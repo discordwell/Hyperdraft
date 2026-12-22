@@ -4,18 +4,17 @@ Pokemon TCG AI — Scoring Functions
 _score_attacker, _score_attack, _score_evolution, _score_energy_attachment,
 _score_energy_target (via _score_investment_target), _score_retreat_urgency
 (via _compute_retreat_urgency), _score_basic_play, _score_trainer,
-_score_trainer_text_fallback, _evaluate_board, _estimate_damage, helpers.
+_score_trainer_text_fallback, _estimate_damage, helpers.
 
 All functions are free functions that accept the adapter as their first
 argument so they can call adapter helpers and read difficulty settings.
 """
-import random
 from typing import Optional, TYPE_CHECKING
 
-from src.engine.types import GameState, CardType, ZoneType
+from src.engine.types import GameState, CardType
 from src.engine.pokemon_energy import PokemonEnergySystem
 from src.engine.pokemon_combat import PokemonCombatManager
-from src.ai.pokemon.context import TurnContext, EnergyPlan
+from src.ai.pokemon.context import TurnContext
 from src.ai.pokemon.trainers import TRAINER_SCORERS
 from src.ai.pokemon.attacks import ATTACK_SCORERS, EVOLUTION_SCORERS
 
@@ -125,7 +124,6 @@ def _score_attacker(adapter, pokemon: 'GameObject', state: GameState,
     score += remaining / 10.0
 
     # Attack availability and damage output
-    energy_system = PokemonEnergySystem(state)
     combat_mgr = PokemonCombatManager(state)
     available_attacks = combat_mgr.get_available_attacks(pokemon.id)
 
@@ -1183,87 +1181,3 @@ def _score_trainer_text_fallback(adapter, card: 'GameObject', state: GameState,
             score -= 5.0
 
     return score
-
-
-# ══════════════════════════════════════════════════════════════
-#  BOARD EVALUATION
-# ══════════════════════════════════════════════════════════════
-
-def _evaluate_board(adapter, player_id: str, state: GameState) -> float:
-    """
-    Evaluate board state from player's perspective.
-
-    Components:
-    - Pokemon HP (30%): total remaining HP comparison
-    - Board presence (25%): number of Pokemon in play
-    - Energy (20%): total energy attached
-    - Prize cards (15%): prizes remaining comparison
-    - Hand size (10%): card advantage
-
-    Returns: -1.0 (losing) to 1.0 (winning)
-    """
-    opp_id = adapter._opponent_id(state, player_id)
-    if not opp_id:
-        return 0.0
-
-    player = state.players.get(player_id)
-    opponent = state.players.get(opp_id)
-    if not player or not opponent:
-        return 0.0
-
-    energy_system = PokemonEnergySystem(state)
-
-    # HP comparison
-    my_hp = sum(
-        adapter._remaining_hp(state.objects[pid])
-        for pid in adapter._get_all_in_play(state, player_id)
-        if pid in state.objects
-    )
-    opp_hp = sum(
-        adapter._remaining_hp(state.objects[pid])
-        for pid in adapter._get_all_in_play(state, opp_id)
-        if pid in state.objects
-    )
-    total_hp = my_hp + opp_hp
-    hp_score = (my_hp - opp_hp) / total_hp if total_hp > 0 else 0.0
-
-    # Board presence
-    my_count = len(adapter._get_all_in_play(state, player_id))
-    opp_count = len(adapter._get_all_in_play(state, opp_id))
-    total_count = my_count + opp_count
-    board_score = (my_count - opp_count) / max(total_count, 1)
-
-    # Energy
-    my_energy = sum(
-        energy_system.get_total_energy(pid)
-        for pid in adapter._get_all_in_play(state, player_id)
-    )
-    opp_energy = sum(
-        energy_system.get_total_energy(pid)
-        for pid in adapter._get_all_in_play(state, opp_id)
-    )
-    total_energy = my_energy + opp_energy
-    energy_score = (my_energy - opp_energy) / max(total_energy, 1)
-
-    # Prize cards (fewer remaining = winning)
-    my_prizes = player.prizes_remaining
-    opp_prizes = opponent.prizes_remaining
-    total_prizes = my_prizes + opp_prizes
-    # Inverted: fewer prizes remaining = better for us
-    prize_score = (opp_prizes - my_prizes) / max(total_prizes, 1)
-
-    # Hand size
-    my_hand = len(adapter._get_hand(state, player_id))
-    opp_hand_zone = state.zones.get(f"hand_{opp_id}")
-    opp_hand = len(opp_hand_zone.objects) if opp_hand_zone else 0
-    total_hand = my_hand + opp_hand
-    hand_score = (my_hand - opp_hand) / max(total_hand, 1)
-
-    total = (
-        hp_score * 0.30 +
-        board_score * 0.25 +
-        energy_score * 0.20 +
-        prize_score * 0.15 +
-        hand_score * 0.10
-    )
-    return max(-1.0, min(1.0, total))

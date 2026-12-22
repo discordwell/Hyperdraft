@@ -1,8 +1,10 @@
 // A press during a replay the player did not start (the foe's turn after END TURN; app/App.tsx, app/store.ts). By finger:
 // a tap on a control ends the replay and goes on to that control, when it is still there and live (one tap opens the
 // deck during the foe's turn); a tap on END TURN during the foe's turn ends the replay and no turn that has not begun.
-// By mouse, as pinned on the desk (store.test.ts, §6.10): a press only skips, and the still moment after the replay
-// holds every control that commits, so END TURN pressed again ends no new turn. On a fight of the game served, the clock
+// By mouse the same, for a card of the hand and for a control the mouse came to since its last press (one click lifts a
+// card, or opens the deck); a mouse still where it last pressed only skips, and the still moment after the replay holds
+// every control that commits (store.test.ts, §6.10), so END TURN pressed again ends no new turn. On a fight of the game
+// served, the clock
 // held so the replay plays until the page ends it, in both browsers. During the player's own play (§6.10: its controls
 // stay live), UNDO takes the play back at the first tap or click.
 
@@ -88,13 +90,44 @@ test.describe("by mouse, as on the desk", () => {
     expect(await revision(page), "the new turn was not ended: its controls are still a moment").toBe(t.after);
   });
 
-  test("a click on the deck during the foe's turn only skips (the desk's rule, unchanged)", async ({ page }) => {
+  test("a click on the deck during the foe's turn ends the replay and opens the deck, in one click", async ({ page }) => {
     const click = (p: Point) => page.mouse.click(p.x, p.y);
     const t = await foesTurn(page, click);
     test.skip(t.deck === null, "the fight draws no deck control");
     await click(t.deck!);
-    await page.waitForTimeout(400);
-    expect(await deckOpen(page), "the click skipped and opened nothing").toBe(false);
+    await expect.poll(() => busy(page), { message: "the click ended the foe's turn" }).toBe(false);
+    await expect.poll(() => deckOpen(page), { message: "and opened the deck" }).toBe(true);
+    expect(await revision(page)).toBe(t.after);
+  });
+
+  // Regression (a game's lead, 2026-12-22): a click on a card during the foes' turn only skipped it, and so did the
+  // next, so a card took three clicks to lift. The clock is moved until the turn's replay has dealt a card that stays.
+  test("a click on a card dealt while the turn still plays ends the replay and lifts the card, in one click", async ({ page }) => {
+    const click = (p: Point) => page.mouse.click(p.x, p.y);
+    const t = await foesTurn(page, click);
+    let card: (Point & { readonly uid: string }) | null = null;
+    for (let i = 0; i < 600 && card === null; i++) {
+      await page.evaluate(() => (window as unknown as Win).__yard.clock.advance(50));
+      if (!(await busy(page))) break;
+      card = await page.evaluate(() => {
+        const live = new Set((window as unknown as Win).__yard.legal().map((l) => l.key));
+        if (live.size === 0) return null;
+        for (const el of document.querySelectorAll<HTMLElement>('[data-card-zone="hand"][data-card-uid]')) {
+          const b = el.closest<HTMLButtonElement>("button");
+          if (b === null || b.disabled || el.closest("[data-action-key]") !== null) continue;
+          const r = el.getBoundingClientRect();
+          const p = { x: r.left + Math.min(r.width / 2, 20), y: r.top + Math.min(r.height / 2, 40) };
+          if (document.elementFromPoint(p.x, p.y)?.closest("[data-card-uid]") === el) return { ...p, uid: el.dataset["cardUid"]! };
+        }
+        return null;
+      });
+    }
+    test.skip(card === null, "the turn's replay ends as its cards are dealt");
+    await click(card!);
+    await expect.poll(() => busy(page), { message: "the click ended the turn's replay" }).toBe(false);
+    const lifted = () => page.evaluate((uid) => document.querySelector(`[data-card-zone="hand"][data-card-uid="${uid}"]`)?.closest('[data-selected="true"], [aria-pressed="true"]') !== null, card!.uid);
+    await expect.poll(lifted, { message: "and lifted the card" }).toBe(true);
+    expect(await revision(page), "and spent nothing").toBe(t.after);
   });
 });
 

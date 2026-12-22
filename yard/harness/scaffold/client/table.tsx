@@ -9,6 +9,7 @@ import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Poi
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
+import { spokenText } from "./pack.tsx";
 
 export const HERO: FigureId = "player";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
@@ -79,7 +80,7 @@ export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { r
     stage,
     bandTop,
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
-    slots: (count) => handRow(count, w - HAND_X - END_COLUMN, SLOT, SLOT.gap, SLOTS),
+    slots: (count) => handRow(count, w - HAND_X - END_COLUMN, SLOT, SLOT.gap, 1),
     figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * (plateW + GAP), Math.min(280, stage.h * 0.72), plateW))],
   };
 }
@@ -217,7 +218,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
   return {
     uid,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
-    text: c.text,
+    text: spokenText(c.card, plus > 0 ? 1 : 0, c.text),
     kind: c.type,
     rarity: c.rarity,
     art: null,

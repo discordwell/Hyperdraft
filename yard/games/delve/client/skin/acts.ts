@@ -190,7 +190,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   delve_longshift: ["rest", "here", in_("flask", 1.1), null, along],
   delve_kit: ["gather", "block", in_("sack", 1.1), null, along],
   delve_barrow: ["topple", "block", null, null, { of: "roll", item: in_("cart", 1, I.wood) }],
-  delve_aside: ["gather", "block", in_("cloth", 1.3, I.scarf), null],
+  delve_aside: ["gather", "block", in_("cloth", .85, I.scarf), null],
   delve_clear: ["throw", "block", in_("spade", 1.35), null, { of: "throw", item: in_("stone", .8), spin: 1 }, dust],
   delve_rubble: ["gather", "block", in_("stone", 1.1), null, dust],
   delve_wind: ["rest", "here", null, in_("pick"), { of: "call" }],

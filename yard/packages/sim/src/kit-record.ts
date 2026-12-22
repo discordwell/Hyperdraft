@@ -8,7 +8,7 @@ import type { Action, EventBlock, Game, GameEvent, GameState, LegalAction, Obser
 import type { KitFight, KitRow } from "./kit-row.ts";
 
 /** The part of a row the run itself says. */
-export type RunPart = Pick<KitRow, "result" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "relics">;
+export type RunPart = Pick<KitRow, "result" | "act" | "day" | "end" | "fights" | "cards" | "rests" | "forks" | "gifts" | "deck" | "home" | "relics">;
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 type Gift = { readonly place: string; readonly fights: number; readonly act: number; readonly offered: string[]; readonly names: string[]; readonly took: string[] };
@@ -54,8 +54,12 @@ export class RunRecord {
     if (this.fighting && last !== undefined) last.hpOut = run.hp;
     const result = screen.screen === "over" ? screen.result : "capped";
     const died = result === "lost" && last !== undefined && !last.won && last.hpOut === 0 ? last : null;
-    const deck = Object.values(run.deck).filter((c) => (c.lifetime ?? "run") === "run");
     const start = this.game.content.tuning.starterTier ?? 0;
+    const named = (c: GameState["run"]["deck"][keyof GameState["run"]["deck"]]): string => `${c.card}${tierOf(c) > start ? "+" : ""}`;
+    // Cards a module keeps out of every fight are owned and not played: a build from before has no such thing.
+    const out = (core as { readonly mechSitsOut?: typeof core.mechSitsOut }).mechSitsOut?.(this.game, run) ?? new Set();
+    const owned = Object.values(run.deck).filter((c) => (c.lifetime ?? "run") === "run");
+    const home = owned.filter((c) => out.has(c.uid));
     return {
       result,
       act: run.act,
@@ -66,7 +70,8 @@ export class RunRecord {
       rests: this.rests.map((r) => r.rest),
       forks: this.forks,
       gifts: this.gifts.map(({ act, offered, took, names }) => ({ act, offered, took, names })),
-      deck: deck.map((c) => `${c.card}${tierOf(c) > start ? "+" : ""}`),
+      deck: owned.filter((c) => !out.has(c.uid)).map(named),
+      ...(home.length === 0 ? {} : { home: home.map(named) }),
       relics: [...run.relics],
     };
   }

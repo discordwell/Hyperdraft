@@ -758,7 +758,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // HG (ask T5-chassis-text 3): where the game words its tiers, a card raised says the tier it reaches ("Drive Home is
         // raised to bluesilver."); the first game's words none: "Jab+ is upgraded.".
         const raised = after.run.deck.find((c) => c.uid === e.card);
-        lines.push(raised?.tierMark.word == null ? `${n.card(e.card)} is upgraded.` : `${raised.name} is raised to ${raised.tierMark.word}.`);
+        lines.push(w.upgrade !== undefined ? `${raised?.name ?? n.card(e.card)} is ${w.upgrade.done.toLowerCase()}.` : raised?.tierMark.word == null ? `${n.card(e.card)} is upgraded.` : `${raised.name} is raised to ${raised.tierMark.word}.`);
         break;
       }
       case "mech":

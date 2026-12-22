@@ -287,6 +287,16 @@ function trainOn(s: GameState): Pick<LtView, "cars" | "boarders"> {
 
 const without = (r: Readonly<Record<string, number>>, drop: (k: string, v: number) => boolean): Record<string, number> => Object.fromEntries(Object.entries(r).filter(([k, v]) => !drop(k, v)));
 
+/** `r` with what stands at keys a and b exchanged, either one empty. */
+function swapped(r: Readonly<Record<string, number>>, a: string, b: string): Record<string, number> {
+  const out: Record<string, number> = { ...r };
+  delete out[a];
+  delete out[b];
+  if (r[b] !== undefined) out[a] = r[b];
+  if (r[a] !== undefined) out[b] = r[a];
+  return out;
+}
+
 function foldTrain(v: LtView, e: GameEvent): Pick<LtView, "cars" | "boarders" | "lays"> {
   const { cars, boarders, lays } = v;
   if (clearsLays(e)) return e.e === "turnStarted" ? { cars, boarders, lays: [] } : { cars: {}, boarders: {}, lays: [] };
@@ -311,6 +321,10 @@ function foldTrain(v: LtView, e: GameEvent): Pick<LtView, "cars" | "boarders" | 
       if (foe === undefined) return { cars, boarders, lays };
       return { cars, boarders: { ...without(boarders, (_, f) => f === foe), [at]: foe }, lays };
     }
+    // A Coupling Rod's swap (acts.ts `swapCars`): the two cars, and a boarder riding either, change flatcars. Regression
+    // (A1 r1 integrator): with no swap told the fold kept each car on its old flatcar, and the replay ended on a mismatch.
+    case "swap":
+      return { cars: swapped(cars, at, String(e.n)), boarders: swapped(boarders, at, String(e.n)), lays };
     default:
       return { cars, boarders, lays };
   }
@@ -355,15 +369,27 @@ function reveals(e: GameEvent): boolean {
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
 
+/**
+ * The pack's state with the scenes of the row it came to seen, as core's own step sees them at the player's next action
+ * (run/map.ts `passRowScenes`): a lay and a lift are the player's actions too, so a scene drawn over a fight is not drawn
+ * again once one is made. The state itself where no scene shows.
+ */
+export function scenesSeen(inner: GameState): GameState {
+  if (inner.run.map?.scenes === undefined) return inner;
+  const out = structuredClone(inner);
+  delete out.run.map!.scenes;
+  return out;
+}
+
 function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
   switch (a.t) {
     case "lay": {
       const lays = byFlatcar([...s.lays, { card: a.card, flatcar: a.flatcar }]);
-      return { ok: true, state: { inner: s.inner, lays, seam: [] }, action: a, log: [layBlock([{ e: "laid", card: a.card, flatcar: a.flatcar }])] as unknown as Log<LtEvent> };
+      return { ok: true, state: { inner: scenesSeen(s.inner), lays, seam: [] }, action: a, log: [layBlock([{ e: "laid", card: a.card, flatcar: a.flatcar }])] as unknown as Log<LtEvent> };
     }
     case "lift": {
       const flatcar = s.lays.find((l) => l.card === a.card)!.flatcar;
-      return { ok: true, state: { inner: s.inner, lays: s.lays.filter((l) => l.card !== a.card), seam: [] }, action: a, log: [layBlock([{ e: "lifted", card: a.card, flatcar }])] as unknown as Log<LtEvent> };
+      return { ok: true, state: { inner: scenesSeen(s.inner), lays: s.lays.filter((l) => l.card !== a.card), seam: [] }, action: a, log: [layBlock([{ e: "lifted", card: a.card, flatcar }])] as unknown as Log<LtEvent> };
     }
     case "inner": {
       const r = step(g, s.inner, a.action);

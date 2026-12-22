@@ -1,11 +1,13 @@
 """
 Triggered abilities as stack items (CR 603.2 / 603.3).
 
-Tests the TriggeredStackItem class, the pending_triggers queue,
-APNAP ordering, and the auto_resolve_triggers default flag.
+Tests the TriggeredStackItem class, the pending_triggers queue and APNAP ordering.
 """
 
 import sys
+
+import pytest
+
 sys.path.insert(0, __import__("pathlib").Path(__file__).resolve().parents[1].as_posix())
 
 from src.engine import (
@@ -16,9 +18,10 @@ from src.engine import (
 from src.engine.stack import (
     TriggeredStackItem, StackItemType,
     process_pending_triggers,
-    auto_resolve_pending_triggers,
 )
 from src.cards.interceptor_helpers import make_etb_trigger
+
+pytestmark = pytest.mark.priority
 
 
 # ---------------------------------------------------------------------------
@@ -89,12 +92,11 @@ def _make_engine_game():
 # Tests
 # ---------------------------------------------------------------------------
 
-def test_etb_trigger_queues_when_auto_resolve_disabled():
-    """With auto_resolve_triggers=False, ETB queues a TriggeredStackItem."""
-    print("\n=== Test: ETB queues TriggeredStackItem (no auto-resolve) ===")
+def test_a_trigger_waits_for_the_next_priority_window():
+    """An enters trigger is queued as a TriggeredStackItem and does nothing yet."""
+    print("\n=== Test: ETB queues TriggeredStackItem ===")
     game = _make_engine_game()
     aid = game._alice_id  # type: ignore[attr-defined]
-    game.state.options.auto_resolve_triggers = False
 
     obj = _make_perm(game.state, "Helper", aid, life_gain_amount=3)
 
@@ -114,7 +116,7 @@ def test_etb_trigger_queues_when_auto_resolve_disabled():
 
     # The trigger should have been queued, NOT fired.
     assert game.state.players[aid].life == pre, (
-        f"With auto_resolve_triggers=False, life should not change yet. "
+        f"Life should not change yet. "
         f"Got {game.state.players[aid].life}, expected {pre}."
     )
     assert len(game.state.pending_triggers) == 1, (
@@ -127,41 +129,12 @@ def test_etb_trigger_queues_when_auto_resolve_disabled():
     print("  OK")
 
 
-def test_auto_resolve_triggers_default_resolves_immediately():
-    """With auto_resolve_triggers=True (default), trigger fires immediately."""
-    print("\n=== Test: auto_resolve_triggers=True fires inline ===")
-    game = _make_engine_game()
-    aid = game._alice_id  # type: ignore[attr-defined]
-    # Default is True — leave it.
-
-    obj = _make_perm(game.state, "Helper", aid, life_gain_amount=3)
-    game.state.players[aid].life = 20
-
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': obj.id,
-            'to_zone_type': ZoneType.BATTLEFIELD,
-        },
-        source=obj.id,
-    ))
-
-    # The effect should have run inline.
-    assert game.state.players[aid].life == 23, (
-        f"Auto-resolve should fire trigger inline; expected life 23, "
-        f"got {game.state.players[aid].life}."
-    )
-    assert game.state.pending_triggers == []
-    print("  OK")
-
-
 def test_apnap_ordering_active_player_first():
     """Triggers from multiple players resolve AP first then NAP (CR 603.3b)."""
     print("\n=== Test: APNAP ordering ===")
     game = _make_engine_game()
     aid = game._alice_id  # type: ignore[attr-defined]
     bid = game._bob_id  # type: ignore[attr-defined]
-    game.state.options.auto_resolve_triggers = False
 
     a = _make_perm(game.state, "AliceCard", aid, life_gain_amount=1)
     b = _make_perm(game.state, "BobCard", bid, life_gain_amount=1)
@@ -202,7 +175,6 @@ def test_replacement_effect_does_not_go_on_stack():
 
     game = _make_engine_game()
     aid = game._alice_id  # type: ignore[attr-defined]
-    game.state.options.auto_resolve_triggers = False
 
     # Build a creature with a replacement that doubles life gain.
     char = Characteristics(types={CardType.CREATURE}, power=1, toughness=1)
@@ -245,42 +217,6 @@ def test_replacement_effect_does_not_go_on_stack():
         f"Replacement should double 2->4. Life {pre} -> {game.state.players[aid].life}"
     )
     print("  OK: replacement fired inline, doubled the life gain")
-
-
-def test_pending_triggers_drain_via_helper():
-    """auto_resolve_pending_triggers drains in APNAP order and resolves."""
-    print("\n=== Test: auto_resolve_pending_triggers drains queue ===")
-    game = _make_engine_game()
-    aid = game._alice_id  # type: ignore[attr-defined]
-    bid = game._bob_id  # type: ignore[attr-defined]
-    game.state.options.auto_resolve_triggers = False
-
-    a = _make_perm(game.state, "AliceCard", aid, life_gain_amount=2)
-    b = _make_perm(game.state, "BobCard", bid, life_gain_amount=5)
-
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': a.id, 'to_zone_type': ZoneType.BATTLEFIELD},
-        source=a.id,
-    ))
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': b.id, 'to_zone_type': ZoneType.BATTLEFIELD},
-        source=b.id,
-    ))
-
-    # Now drain.
-    out = auto_resolve_pending_triggers(game.state, game.stack)
-    # Each trigger emits 1 LIFE_CHANGE event.
-    assert len(out) == 2
-    # Process the events through the pipeline so life changes apply.
-    for ev in out:
-        game.emit(ev)
-
-    assert game.state.players[aid].life == 22
-    assert game.state.players[bid].life == 25
-    assert game.stack.is_empty()
-    print("  OK: both triggers resolved, life changes applied")
 
 
 def test_trigger_fizzles_on_illegal_target_at_resolution():
@@ -351,8 +287,6 @@ def test_marker_event_fires_when_trigger_queued():
     print("\n=== Test: TRIGGERED_ABILITY_PUT_ON_STACK marker ===")
     game = _make_engine_game()
     aid = game._alice_id  # type: ignore[attr-defined]
-    # auto_resolve True => trigger drains inline + emits marker via event log.
-
     obj = _make_perm(game.state, "Helper", aid, life_gain_amount=1)
     pre_log_size = len(game.state.event_log)
 
@@ -361,6 +295,7 @@ def test_marker_event_fires_when_trigger_queued():
         payload={'object_id': obj.id, 'to_zone_type': ZoneType.BATTLEFIELD},
         source=obj.id,
     ))
+    process_pending_triggers(game.state, game.stack)
 
     markers = [
         e for e in game.state.event_log[pre_log_size:]
@@ -373,49 +308,17 @@ def test_marker_event_fires_when_trigger_queued():
     print(f"  OK: marker emitted (description={m.payload.get('description')!r})")
 
 
-def test_chained_triggers_drain_recursively():
-    """A trigger that emits an event triggering another trigger drains both."""
-    print("\n=== Test: chained triggers drain recursively ===")
-    game = _make_engine_game()
-    aid = game._alice_id  # type: ignore[attr-defined]
-
-    a = _make_perm(game.state, "AliceCardA", aid, life_gain_amount=1)
-    b = _make_perm(game.state, "AliceCardB", aid, life_gain_amount=2)
-
-    game.state.players[aid].life = 20
-    # Both ETBs fire — should both queue, both resolve.
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': a.id, 'to_zone_type': ZoneType.BATTLEFIELD},
-        source=a.id,
-    ))
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={'object_id': b.id, 'to_zone_type': ZoneType.BATTLEFIELD},
-        source=b.id,
-    ))
-
-    assert game.state.players[aid].life == 23, (
-        f"Both ETB triggers should resolve. Life: {game.state.players[aid].life}"
-    )
-    assert game.state.pending_triggers == []
-    print("  OK: chained triggers all resolved")
-
-
 # ---------------------------------------------------------------------------
 # Runner
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
     tests = [
-        test_etb_trigger_queues_when_auto_resolve_disabled,
-        test_auto_resolve_triggers_default_resolves_immediately,
+        test_a_trigger_waits_for_the_next_priority_window,
         test_apnap_ordering_active_player_first,
         test_replacement_effect_does_not_go_on_stack,
-        test_pending_triggers_drain_via_helper,
         test_trigger_fizzles_on_illegal_target_at_resolution,
         test_marker_event_fires_when_trigger_queued,
-        test_chained_triggers_drain_recursively,
     ]
     passed = 0
     failed = 0

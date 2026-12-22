@@ -8,10 +8,69 @@ When you ask "what's this creature's power?", the query runs through
 all relevant interceptors to compute the final value.
 """
 
+import re
+from functools import lru_cache
+from typing import Optional
+
+from . import faults
+from .face_down import is_face_down
 from .types import (
-    GameState, GameObject, Interceptor, InterceptorPriority,
-    CardType, Color
+    GameState, GameObject, Interceptor, InterceptorAction, InterceptorPriority, InterceptorResult,
+    CardType, Color, Event, EventType, ZoneType,
 )
+
+
+def interceptor_is_live(
+    interceptor: Interceptor,
+    state: GameState,
+    subject_id: Optional[str] = None,
+) -> bool:
+    """Whether ``interceptor`` applies now: the one rule the pipeline, the
+    queries and the cost queries share.
+
+    A card's interceptors are registered when the card is created, in every
+    zone (``Game.create_object``), and gated here when they are read.
+
+    - A duration other than ``while_on_battlefield`` (``forever``,
+      ``end_of_turn``, ``until_leaves``, ``permanent``...) is live wherever its
+      card is. A card that must act from another zone declares it this way.
+    - No duration, or ``while_on_battlefield``: live while its card is on the
+      battlefield, or when the read is about the card itself (``subject_id``),
+      so a card's rule about itself ("this costs 1 less", a power that counts
+      something) holds in every zone.
+    """
+    duration = getattr(interceptor, 'duration', None) or 'while_on_battlefield'
+    if duration != 'while_on_battlefield':
+        return True
+    if subject_id is not None and interceptor.source == subject_id:
+        return True
+    source = state.objects.get(interceptor.source)
+    return bool(source and source.zone == ZoneType.BATTLEFIELD)
+
+
+def live_queries(state: GameState, subject_id: Optional[str]) -> list[Interceptor]:
+    """The QUERY interceptors that apply to a read about ``subject_id``, by timestamp."""
+    queries = state.interceptors.of(InterceptorPriority.QUERY)
+    if not queries:
+        return queries
+    known = state.known
+    if known is None:
+        return [i for i in queries if interceptor_is_live(i, state, subject_id)]
+    by_subject = known.get("live queries")
+    if by_subject is None:
+        live, asleep = [], set()
+        for i in queries:
+            if interceptor_is_live(i, state):
+                live.append(i)
+            else:
+                asleep.add(i.source)
+        by_subject = known["live queries"] = dict.fromkeys(asleep)
+        by_subject["others"] = live
+    if subject_id not in by_subject:
+        return by_subject["others"]
+    if by_subject[subject_id] is None:  # a card off the battlefield also answers for itself
+        by_subject[subject_id] = [i for i in queries if interceptor_is_live(i, state, subject_id)]
+    return by_subject[subject_id]
 
 
 def get_power(obj: GameObject, state: GameState) -> int:
@@ -23,23 +82,7 @@ def get_power(obj: GameObject, state: GameState) -> int:
     turn" can override the base.
     """
     power = obj.characteristics.power if obj.characteristics.power is not None else 0
-
-    # Get all QUERY interceptors that affect power, sorted by timestamp
-    interceptors = sorted(
-        [i for i in state.interceptors.values()
-         if i.priority == InterceptorPriority.QUERY
-         and _is_power_query(i, obj, state)],
-        key=lambda i: i.timestamp
-    )
-
-    # Apply each interceptor in order
-    for interceptor in interceptors:
-        result = interceptor.handler(
-            _make_query_event('power', obj, power),
-            state
-        )
-        if result.transformed_event:
-            power = result.transformed_event.payload.get('value', power)
+    power = _apply_queries('power', obj, state, power)
 
     # Apply temporary PT modifiers (from PT_MODIFICATION events)
     if hasattr(obj.state, 'pt_modifiers'):
@@ -60,22 +103,7 @@ def get_toughness(obj: GameObject, state: GameState) -> int:
     so becomes_creature-style effects can override the base.
     """
     toughness = obj.characteristics.toughness if obj.characteristics.toughness is not None else 0
-
-    # Get all QUERY interceptors that affect toughness
-    interceptors = sorted(
-        [i for i in state.interceptors.values()
-         if i.priority == InterceptorPriority.QUERY
-         and _is_toughness_query(i, obj, state)],
-        key=lambda i: i.timestamp
-    )
-
-    for interceptor in interceptors:
-        result = interceptor.handler(
-            _make_query_event('toughness', obj, toughness),
-            state
-        )
-        if result.transformed_event:
-            toughness = result.transformed_event.payload.get('value', toughness)
+    toughness = _apply_queries('toughness', obj, state, toughness)
 
     # Apply temporary PT modifiers (from PT_MODIFICATION events)
     if hasattr(obj.state, 'pt_modifiers'):
@@ -91,24 +119,7 @@ def get_toughness(obj: GameObject, state: GameState) -> int:
 
 def get_types(obj: GameObject, state: GameState) -> set[CardType]:
     """Get computed types of an object."""
-    types = set(obj.characteristics.types)
-
-    interceptors = sorted(
-        [i for i in state.interceptors.values()
-         if i.priority == InterceptorPriority.QUERY
-         and _is_types_query(i, obj, state)],
-        key=lambda i: i.timestamp
-    )
-
-    for interceptor in interceptors:
-        result = interceptor.handler(
-            _make_query_event('types', obj, types),
-            state
-        )
-        if result.transformed_event:
-            types = result.transformed_event.payload.get('value', types)
-
-    return types
+    return _apply_queries('types', obj, state, set(obj.characteristics.types))
 
 
 def get_subtypes(obj: GameObject, state: GameState) -> set[str]:
@@ -120,24 +131,7 @@ def get_subtypes(obj: GameObject, state: GameState) -> set[str]:
     dual-write the underlying field on install so direct readers stay
     consistent.
     """
-    subtypes = set(obj.characteristics.subtypes)
-
-    interceptors = sorted(
-        [i for i in state.interceptors.values()
-         if i.priority == InterceptorPriority.QUERY
-         and _is_subtypes_query(i, obj, state)],
-        key=lambda i: i.timestamp
-    )
-
-    for interceptor in interceptors:
-        result = interceptor.handler(
-            _make_query_event('subtypes', obj, subtypes),
-            state
-        )
-        if result.transformed_event:
-            subtypes = result.transformed_event.payload.get('value', subtypes)
-
-    return subtypes
+    return _apply_queries('subtypes', obj, state, set(obj.characteristics.subtypes))
 
 
 def get_supertypes(obj: GameObject, state: GameState) -> set[str]:
@@ -147,50 +141,58 @@ def get_supertypes(obj: GameObject, state: GameState) -> set[str]:
     ``obj.characteristics.supertypes`` directly, so copy helpers also
     dual-write the underlying field on install.
     """
-    supertypes = set(obj.characteristics.supertypes)
-
-    interceptors = sorted(
-        [i for i in state.interceptors.values()
-         if i.priority == InterceptorPriority.QUERY
-         and _is_supertypes_query(i, obj, state)],
-        key=lambda i: i.timestamp
-    )
-
-    for interceptor in interceptors:
-        result = interceptor.handler(
-            _make_query_event('supertypes', obj, supertypes),
-            state
-        )
-        if result.transformed_event:
-            supertypes = result.transformed_event.payload.get('value', supertypes)
-
-    return supertypes
+    return _apply_queries('supertypes', obj, state, set(obj.characteristics.supertypes))
 
 
 def get_colors(obj: GameObject, state: GameState) -> set[Color]:
     """Get computed colors of an object."""
-    colors = set(obj.characteristics.colors)
+    return _apply_queries('colors', obj, state, set(obj.characteristics.colors))
 
-    interceptors = sorted(
-        [i for i in state.interceptors.values()
-         if i.priority == InterceptorPriority.QUERY
-         and _is_colors_query(i, obj, state)],
-        key=lambda i: i.timestamp
-    )
 
-    for interceptor in interceptors:
-        result = interceptor.handler(
-            _make_query_event('colors', obj, colors),
-            state
-        )
-        if result.transformed_event:
-            colors = result.transformed_event.payload.get('value', colors)
+# The static keywords the engine applies by asking ``has_ability``, in the
+# spelling its callers ask for. Keywords with a parameter (ward N, protection
+# from X, landwalk) and triggered keywords (prowess) are left out: their
+# effects need their own code.
+PRINTED_KEYWORDS = frozenset({
+    'flying', 'reach', 'trample', 'menace', 'deathtouch', 'lifelink',
+    'vigilance', 'haste', 'defender', 'first_strike', 'double_strike',
+    'hexproof', 'shroud', 'indestructible', 'flash',
+})
 
-    return colors
+
+# Keywords outside the table that a keyword line may list among the table's
+# ("Menace, ward {2}, haste", "Prowess, haste", "Trample, firebending 4, haste").
+_OTHER_KEYWORD_PART = re.compile(r'(prowess|changeling|ward\b|firebending \d|protection from )')
+
+
+@lru_cache(maxsize=None)
+def printed_keywords(text: Optional[str]) -> frozenset[str]:
+    """The keywords of ``PRINTED_KEYWORDS`` that rules text prints as keywords.
+
+    Real-set cards carry their keywords only in rules text. With reminder text
+    in parentheses removed, each line is split on ``,``, ``;`` and ``.``; the
+    keywords are the parts at the start of the line that are keywords, ignoring
+    case. "Flying", "Vigilance, flying. Whenever ..." and "Haste. Temporal — ..."
+    give their keywords. A keyword inside a sentence gives none: "Equipped
+    creature has flying.", "Flying. Limit Break 10 — Sephiroth has haste,
+    double strike, and indestructible as long as ..." gives only flying.
+    """
+    found = set()
+    for line in (text or "").splitlines():
+        for part in re.split(r'[,;.]', re.sub(r'\(.*?\)', '', line)):
+            part = part.strip().lower()
+            name = part.replace(' ', '_')
+            if name in PRINTED_KEYWORDS:
+                found.add(name)
+            elif part and not _OTHER_KEYWORD_PART.match(part):
+                break
+    return frozenset(found)
 
 
 def has_ability(obj: GameObject, ability_name: str, state: GameState) -> bool:
-    """Check if object has a specific ability (keyword or other)."""
+    """Check if object has a specific ability (keyword or other): a keyword
+    ability, a keyword printed in its card's rules text (not while face down),
+    a Hearthstone state flag, or a grant from a live QUERY interceptor."""
     # Legacy call shape: has_ability(obj, state, "taunt")
     if isinstance(ability_name, GameState) and isinstance(state, str):
         ability_name, state = state, ability_name
@@ -211,6 +213,12 @@ def has_ability(obj: GameObject, ability_name: str, state: GameState) -> bool:
         if aliases & normalized:
             return True
 
+    card_def = getattr(obj, 'card_def', None)
+    if card_def is not None and not is_face_down(obj):
+        printed = aliases & printed_keywords(getattr(card_def, 'text', None))
+        if printed and aliases & _granted_after_queries(obj, state, printed):
+            return True
+
     # Check Hearthstone state flags (keywords can be set directly on state)
     hs_state_keywords = {
         'divine_shield': bool(getattr(obj.state, 'divine_shield', False)),
@@ -222,17 +230,8 @@ def has_ability(obj: GameObject, ability_name: str, state: GameState) -> bool:
             return True
 
     # Check granted abilities via QUERY interceptors
-    interceptors = [
-        i for i in state.interceptors.values()
-        if i.priority == InterceptorPriority.QUERY
-        and _is_abilities_query(i, obj, state)
-    ]
-
-    for interceptor in interceptors:
-        result = interceptor.handler(
-            _make_query_event('abilities', obj, []),
-            state
-        )
+    for interceptor in _live_queries('abilities', obj, state):
+        result = _answer(interceptor, _make_query_event('abilities', obj, []), state)
         if result.transformed_event:
             granted = result.transformed_event.payload.get('granted', [])
             granted_aliases = {
@@ -261,22 +260,21 @@ def is_creature(obj: GameObject, state: GameState) -> bool:
 # Helper functions
 # =============================================================================
 
-def _make_query_event(query_type: str, obj: GameObject, current_value) -> 'Event':
+_QUERY_EVENT_TYPES = {
+    'power': EventType.QUERY_POWER,
+    'toughness': EventType.QUERY_TOUGHNESS,
+    'types': EventType.QUERY_TYPES,
+    'subtypes': EventType.QUERY_SUBTYPES,
+    'supertypes': EventType.QUERY_SUPERTYPES,
+    'colors': EventType.QUERY_COLORS,
+    'abilities': EventType.QUERY_ABILITIES,
+}
+
+
+def _make_query_event(query_type: str, obj: GameObject, current_value) -> Event:
     """Create a pseudo-event for query interceptors."""
-    from .types import Event, EventType
-
-    type_map = {
-        'power': EventType.QUERY_POWER,
-        'toughness': EventType.QUERY_TOUGHNESS,
-        'types': EventType.QUERY_TYPES,
-        'subtypes': EventType.QUERY_SUBTYPES,
-        'supertypes': EventType.QUERY_SUPERTYPES,
-        'colors': EventType.QUERY_COLORS,
-        'abilities': EventType.QUERY_ABILITIES,
-    }
-
     return Event(
-        type=type_map.get(query_type, EventType.QUERY_POWER),
+        type=_QUERY_EVENT_TYPES.get(query_type, EventType.QUERY_POWER),
         payload={
             'object_id': obj.id,
             'value': current_value,
@@ -284,71 +282,60 @@ def _make_query_event(query_type: str, obj: GameObject, current_value) -> 'Event
     )
 
 
-def _is_power_query(interceptor: Interceptor, obj: GameObject, state: GameState) -> bool:
-    """Check if interceptor is a power query for this object."""
-    from .types import Event, EventType
-    test_event = Event(type=EventType.QUERY_POWER, payload={'object_id': obj.id})
+def _live_queries(query_type: str, obj: GameObject, state: GameState) -> list[Interceptor]:
+    """The live QUERY interceptors that answer ``query_type`` for ``obj``, by timestamp."""
+    live = live_queries(state, obj.id)
+    if not live:
+        return live
+    probe = Event(type=_QUERY_EVENT_TYPES[query_type], payload={'object_id': obj.id})
+    return [i for i in live if _accepts(i, probe, state)]
+
+
+def _answer(interceptor: Interceptor, event: Event, state: GameState) -> InterceptorResult:
+    """What a query interceptor makes of ``event``; nothing when its card's code trips."""
     try:
-        return interceptor.filter(test_event, state)
-    except:
-        return False
+        return interceptor.handler(event, state)
+    except Exception:
+        faults.tripped(state, interceptor.source, "ability")
+        return _NO_ANSWER
 
 
-def _is_toughness_query(interceptor: Interceptor, obj: GameObject, state: GameState) -> bool:
-    """Check if interceptor is a toughness query for this object."""
-    from .types import Event, EventType
-    test_event = Event(type=EventType.QUERY_TOUGHNESS, payload={'object_id': obj.id})
+_NO_ANSWER = InterceptorResult(InterceptorAction.PASS)
+
+
+def _apply_queries(query_type: str, obj: GameObject, state: GameState, value):
+    """Run ``value`` through each live query interceptor for ``obj`` in turn."""
+    for interceptor in _live_queries(query_type, obj, state):
+        result = _answer(interceptor, _make_query_event(query_type, obj, value), state)
+        if result.transformed_event:
+            value = result.transformed_event.payload.get('value', value)
+    return value
+
+
+def _granted_after_queries(obj: GameObject, state: GameState, printed) -> set[str]:
+    """``printed`` keywords run through the live abilities queries for ``obj``
+    as their starting ``granted`` list. A query that replaces the list ("loses
+    all abilities", ``make_type_overwrite_aura``) takes them away; one that adds
+    to it (``make_keyword_grant``) keeps them."""
+    granted = list(printed)
+    for interceptor in _live_queries('abilities', obj, state):
+        event = _make_query_event('abilities', obj, [])
+        event.payload['granted'] = list(granted)
+        result = _answer(interceptor, event, state)
+        if result.transformed_event:
+            granted = result.transformed_event.payload.get('granted', granted)
+    names = {value.lower().replace("_", " ") for value in granted if isinstance(value, str)}
+    return names | {value.replace(" ", "_") for value in names}
+
+
+def _accepts(interceptor: Interceptor, event: Event, state: GameState) -> bool:
     try:
-        return interceptor.filter(test_event, state)
-    except:
-        return False
-
-
-def _is_types_query(interceptor: Interceptor, obj: GameObject, state: GameState) -> bool:
-    """Check if interceptor is a types query for this object."""
-    from .types import Event, EventType
-    test_event = Event(type=EventType.QUERY_TYPES, payload={'object_id': obj.id})
-    try:
-        return interceptor.filter(test_event, state)
-    except:
-        return False
-
-
-def _is_subtypes_query(interceptor: Interceptor, obj: GameObject, state: GameState) -> bool:
-    """Check if interceptor is a subtypes query for this object."""
-    from .types import Event, EventType
-    test_event = Event(type=EventType.QUERY_SUBTYPES, payload={'object_id': obj.id})
-    try:
-        return interceptor.filter(test_event, state)
-    except:
-        return False
-
-
-def _is_supertypes_query(interceptor: Interceptor, obj: GameObject, state: GameState) -> bool:
-    """Check if interceptor is a supertypes query for this object."""
-    from .types import Event, EventType
-    test_event = Event(type=EventType.QUERY_SUPERTYPES, payload={'object_id': obj.id})
-    try:
-        return interceptor.filter(test_event, state)
-    except:
-        return False
-
-
-def _is_colors_query(interceptor: Interceptor, obj: GameObject, state: GameState) -> bool:
-    """Check if interceptor is a colors query for this object."""
-    from .types import Event, EventType
-    test_event = Event(type=EventType.QUERY_COLORS, payload={'object_id': obj.id})
-    try:
-        return interceptor.filter(test_event, state)
-    except:
+        return bool(interceptor.filter(event, state))
+    except Exception:
+        faults.tripped(state, interceptor.source, "ability")
         return False
 
 
 def _is_abilities_query(interceptor: Interceptor, obj: GameObject, state: GameState) -> bool:
     """Check if interceptor is an abilities query for this object."""
-    from .types import Event, EventType
-    test_event = Event(type=EventType.QUERY_ABILITIES, payload={'object_id': obj.id})
-    try:
-        return interceptor.filter(test_event, state)
-    except:
-        return False
+    return _accepts(interceptor, Event(type=EventType.QUERY_ABILITIES, payload={'object_id': obj.id}), state)

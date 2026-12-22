@@ -18,8 +18,8 @@ export type ShellStep<G extends GameShape> = {
   readonly entry: RunLogAction;
   readonly before: ObsOf<G>;
   /**
-   * The actions the engine listed then, by key and name. The engine may take more than it lists (a look at the top of a
-   * pile lists a few answers and takes any), so the choice is not always among them.
+   * The actions the engine listed then, by key and name, and the one taken where the list left it out (a look at the top
+   * of a pile lists a few answers and takes any), so the choice is always among them.
    */
   readonly options: readonly { readonly key: string; readonly name: string }[];
   readonly name: string;
@@ -104,6 +104,7 @@ export function replayShellRun<G extends GameShape>(game: ReplayGame<G>, log: Ru
   let ended: "won" | "lost" | null = null;
   for (const entry of log.actions) {
     const options = e.legal(before).map((l) => ({ key: l.key as string, name: e.name(before, l.key) }));
+    if (!options.some((o) => o.key === entry.key)) options.push({ key: entry.key, name: nameIn(e, before, entry.key) });
     // The engine alone says whether a key can be done: `legal` may list a sample of them (a course dragged freely).
     const r = tried(e, state, entry.key);
     if (!r.ok) return refuse(`${entry.key} was refused (${r.reason})`, entry.n);

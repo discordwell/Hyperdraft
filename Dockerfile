@@ -3,13 +3,10 @@
 # Hyperdraft production image.
 #
 # Stage 1 builds the React frontend (vite -> /build/frontend/dist).
-# Stage 2 is the python runtime that serves the API, the built SPA and the
-# roguelikes (built on the deploying machine by scripts/roguelike/build-yard.sh
-# into roguelike/<game>/ and copied in with the rest of the context: the shared
-# host's disk had no room for a Node 25 + ffmpeg build stage, 2026-12-06), plus the `claude` CLI used by the in-container ultra-agent /
-# auto-repair / training features (Phase 2-4 of the Hosted Claude Code rollout).
+# Stage 2 is the python runtime that serves the API and the built SPA, plus the `claude` CLI used by the in-container
+# ultra-agent / auto-repair / training features (Phase 2-4 of the Hosted Claude Code rollout).
 #
-# Card art, SCP art and YARD's art are intentionally NOT baked into the image;
+# The roguelikes, card art, SCP art and YARD's art are intentionally NOT baked into the image;
 # they are bind-mounted at runtime from the host (see docker-compose.prod.yml).
 
 # === Stage 1: build the React frontend ===
@@ -65,11 +62,9 @@ COPY . .
 # Replace any host-built frontend/dist with the stage-1 fresh build.
 COPY --from=frontend-builder /build/frontend/dist ./frontend/dist
 
-# The roguelike shelf came in with `COPY . .` above: deploy.sh builds it into
-# the context first (scripts/roguelike/build-yard.sh): roguelike/games.json,
-# one folder per game (src/server/roguelike.py serves each at /roguelike/<id>/),
-# and roguelike/_runlog/server.mjs, the run log service compose's `runlog` runs.
-RUN test -f roguelike/games.json && test -f roguelike/_runlog/server.mjs
+# The run log service compose's `runlog` runs came in with `COPY . .` above:
+# deploy.sh bundles it into the context first (scripts/roguelike/build-runlog.sh).
+RUN test -f roguelike/_runlog/server.mjs
 
 # Storage subdirs used by the in-container claude features (Phase 2-4).
 RUN mkdir -p storage/ultra-agent storage/repair storage/training storage/logs
@@ -82,6 +77,10 @@ RUN git init -q \
     && git config user.name "auto-repair baseline" \
     && git add -A \
     && git commit -q -m "image baseline"
+
+# The container writes no bytecode (PYTHONDONTWRITEBYTECODE), so the code is
+# compiled here, once, and not again at every start.
+RUN echo __pycache__/ >> .git/info/exclude && python -m compileall -q src
 
 EXPOSE 8030
 

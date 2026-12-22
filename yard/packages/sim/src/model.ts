@@ -13,8 +13,9 @@
 // the one given (the search only applies actions it enumerated itself).
 
 import type { Action, CardUid, EncSim, Game, GameState, Seed, StatusStacks, Statuses } from "@yard/core";
-import { chooseCard, cloneState, createLog, doneChoosing, encSim, mechAct, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
+import { actInTurn, chooseCard, cloneState, createLog, doneChoosing, encSim, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
 import { honestSample } from "./honest-sample.ts";
+import { listsMoves } from "./moves.ts";
 import { restKey } from "./rest-key.ts";
 
 // ---------------------------------------------------------------------------
@@ -117,14 +118,14 @@ export function simIn(game: Game, state: GameState): EncSim {
   return encSim({ game, state, log: quiet });
 }
 
-/** Applies a play, a scry answer or a hand choice in place. */
+/** Makes a move of the turn (moves.ts), a scry answer or a hand choice in place. */
 export function applyInPlace(es: EncSim, a: Action): void {
   switch (a.t) {
     case "play":
       playCard(es, a.card, a.target, a.how);
       return;
     case "mech":
-      mechAct(es, a.id, a.payload);
+      actInTurn(es, a.id, a.payload);
       return;
     case "scryPlace":
       placeScried(es, a.window);
@@ -136,7 +137,7 @@ export function applyInPlace(es: EncSim, a: Action): void {
       doneChoosing(es);
       return;
     default:
-      throw new Error(`applyInPlace: ${a.t} is not a play or a choice`);
+      throw new Error(`applyInPlace: ${a.t} is not a move or a choice`);
   }
 }
 
@@ -235,7 +236,10 @@ export function outcomeKey(es: EncSim): string {
   };
   const bag = (uids: readonly CardUid[]): string => uids.map(card).sort().join(",");
   let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${statusKey(es.game, p.statuses)}|${p.firstDrinkUsed ? 1 : 0}|`;
-  k += enc.piles.hand.map((h) => card(h.uid) + (h.paired ? "p" : "")).join(",");
+  const hand = enc.piles.hand.map((h) => card(h.uid) + (h.paired ? "p" : ""));
+  // Playing one copy of a card or the other leaves the same hand in another order. A game whose modules list its moves
+  // reads its hand as a set; the others' keys keep the order they always had.
+  k += (listsMoves(es.game) ? hand.sort() : hand).join(",");
   k += `|${enc.piles.window.map(card).join(",")}|${bag(enc.piles.discard)}:${bag(enc.piles.exhausted)}|${bag(enc.piles.habits)}|${bag(enc.piles.unseen)}|`;
   k += enc.enemies
     .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(es.game, e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}${e.justIn ? "j" : ""}`)

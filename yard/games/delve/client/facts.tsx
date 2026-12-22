@@ -28,7 +28,7 @@ import { engine } from "./engine.tsx";
 import type { KeepsakeOffer } from "./fixtures.ts";
 import { KEEPSAKES, PIECE, holdKeepsakes, offerKeepsakes } from "./fixtures.ts";
 import { runCounts } from "./stats.tsx";
-import { COURSE_SPAN, figuresOf, wavesCameIn } from "./table.tsx";
+import { COURSE_SPAN, dealtHealth, figuresOf, waveFigure, wavesCameIn, wavesComing } from "./table.tsx";
 import { GO_ON } from "../mechanics/course/events.ts";
 import { atBunk, nightsAt } from "./bunk.tsx";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
@@ -117,6 +117,8 @@ export const facts: FactsTable<Shape> = {
     // Wren's tag draws her health as her next turn starts (ADDENDUM-13 item 1).
     Object.assign(t, { [VALUE.afterHp(HERO)]: turn.after.hero.next, [VALUE.afterBlock(HERO)]: turn.after.hero.block, [VALUE.afterHit(HERO)]: turn.after.hero.struck });
     for (const f of turn.after.foes) Object.assign(t, { [VALUE.afterHp(foeFigure(f.uid))]: f.hp, [VALUE.afterBlock(foeFigure(f.uid))]: f.block, ...(f.hit === null || f.hit[0] === undefined ? {} : { [VALUE.afterHit(foeFigure(f.uid))]: f.hit[0].n }) });
+    // Each foe of a wave waiting past the light, by the health it comes in with.
+    if (e.view === "encounter") wavesComing(e).arrivals.flatMap((x) => Array.from({ length: x.count }, () => x.enemy)).forEach((enemy, k) => Object.assign(t, { [valueField.hp(waveFigure(k))]: dealtHealth(o.inner, enemy) }));
     // Each wave foe the Work as laid brings in and strikes, on its waiting figure (A4 carry, ADDENDUM 10 item 4).
     if (e.view === "encounter") for (const [fig, c] of wavesCameIn(e, turn.after)) if (c.struck > 0) Object.assign(t, { [VALUE.afterHp(fig)]: c.hp, [VALUE.afterBlock(fig)]: c.block });
     for (const w of turn.after.walls) t[VALUE.wallAfter(w.at)] = w.health;

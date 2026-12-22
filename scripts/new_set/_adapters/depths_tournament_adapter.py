@@ -151,7 +151,7 @@ class DecisionTracker:
         return d
 
     async def choose_regroup_action(self, state, player_id):
-        action = self.inner.choose_maneuver_action(state, player_id)
+        action = self.inner.choose_regroup_action(state, player_id)
         if action is not None and not _is_done(action):
             self.actions_taken += 1
         d = _action_to_dict(action, "DEPTHS_END_REGROUP")

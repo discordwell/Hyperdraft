@@ -1,7 +1,6 @@
 """Clankers — multi-part robot assembly battler engine core.
 
-See ``docs/games/clankers.md`` for the design and
-``docs/games/clankers_contract.md`` for the Stage-1 interface contract.
+See ``docs/games/clankers.md`` for the design.
 
 State convention: this engine uses **flat attribute-attached state on GameState**
 (the same pattern Cats / Depths use):
@@ -24,8 +23,8 @@ on the standard CardDefinition (cats pattern). Factories do
 ``card_def.compute_cost = N`` etc., and readers use
 ``getattr(card_def, "compute_cost", 0)`` defensively.
 
-Public API: see §4 of the contract. Consumed by ``clankers_combat.py``,
-``clankers_turn.py``, ``clankers_adapter.py``, and Stage-4 card sets.
+Consumed by ``clankers_combat.py``, ``clankers_turn.py``,
+``clankers_adapter.py``, the server mode and the CLAN card set.
 """
 
 from __future__ import annotations
@@ -54,7 +53,7 @@ from src.engine.types import (
 
 
 # =============================================================================
-# Constants (see contract §4)
+# Constants
 # =============================================================================
 
 CLANKERS_HAND_FLOOR = 7
@@ -572,7 +571,7 @@ def detach_part(state: GameState, part_obj_id: str) -> list[Event]:
 def _base_power(chassis: GameObject) -> int:
     """Chassis printed power + sum of attached parts' power_bonus.
 
-    Per contract clarification: we read attached parts directly here rather
+    We read attached parts directly here rather
     than requiring each attached part to register a TRANSFORM interceptor.
     Equivalent semantics, simpler control flow, fewer cards needing extra
     boilerplate. Card-level static effects (e.g. Structure global "+1 power")
@@ -698,7 +697,7 @@ def emit_refill_query(
 ) -> list[Event]:
     """Allocate-phase refill. Emit CLANKERS_HAND_REFILL_QUERY + default-draws-to-7.
 
-    Per contract: the turn manager asks the AI ``choose_refill(state, player_id)``
+    The turn manager asks the AI ``choose_refill(state, player_id)``
     and passes the resulting bool in as ``take``. We honour the may-decision
     by either drawing to 7 or emitting the CLANKERS_REFILL_DECLINED marker.
 
@@ -775,18 +774,18 @@ def emit_refill_query(
 def activate_deathclock_if_needed(state: GameState) -> list[Event]:
     """Containment Failure (deathclock) check.
 
-    First call when both libraries are empty: set
+    First call once either library holds
+    ``CLANKERS_DEATHCLOCK_TRIGGER_LIBRARY_SIZE`` (5) cards or fewer: set
     ``state.clankers_containment_failure = True``, ``containment_turn = 0``,
     no damage yet (the tick fires on the NEXT trigger).
 
     Subsequent calls (containment_failure already set): increment turn,
-    compute damage = CLANKERS_DEATHCLOCK_BASE * (CLANKERS_DEATHCLOCK_MULTIPLIER ** turn),
-    emit CLANKERS_CONTAINMENT_FAILURE_TICK + a DAMAGE event on each player's
-    Core.
+    compute damage = CLANKERS_DEATHCLOCK_BASE * (CLANKERS_DEATHCLOCK_MULTIPLIER ** (turn - 1)),
+    so 2, 4, 8, ...; emit CLANKERS_CONTAINMENT_FAILURE_TICK and a
+    CLANKERS_WORKSHOP_DAMAGE event for each player with a Core.
 
-    Idempotent within a turn — the contract is "called at the end of each
-    turn"; calling twice in the same Cleanup will tick twice. The turn
-    manager must call exactly once per turn end.
+    Not idempotent within a turn: calling it twice ticks twice. The turn
+    manager calls it once per Allocate.
     """
     _init_clankers_state(state)
     pids = list(state.players.keys())
@@ -980,7 +979,7 @@ def death_cascade(state: GameState, chassis_obj_id: str) -> list[Event]:
 
         # OBJECT_DESTROYED so generic graveyard / leaves-battlefield observers
         # also fire. This is what the pipeline-level death-cascade hook keys
-        # on per the contract §10.
+        # on.
         events.append(Event(
             type=EventType.OBJECT_DESTROYED,
             payload={
@@ -1045,6 +1044,26 @@ def _move_card_to_scrap(state: GameState, player_id: str, obj: GameObject) -> No
     obj.controller = player_id
 
 
+def play_refusal(state: GameState, player_id: str, card_obj_id: str) -> Optional[str]:
+    """Why ``player_id`` cannot play ``card_obj_id`` now, or None if they can.
+
+    The checks ``play_card_from_hand`` makes before it pays: the card exists
+    and has a definition, and its printed ``compute_cost`` is no more than the
+    pool. The printed cost, because the cost discounts are transforms on
+    CLANKERS_COMPUTE_SPEND that change state when they apply, so asking them
+    for a price before paying would use them up.
+    """
+    _init_clankers_state(state)
+    obj = state.objects.get(card_obj_id)
+    if obj is None or obj.card_def is None:
+        return "That card cannot be played"
+    cost = int(getattr(obj.card_def, "compute_cost", 0) or 0)
+    available = int(state.clankers_compute_pool.get(player_id, 0))
+    if cost > available:
+        return f"Costs {cost} compute, you have {available}"
+    return None
+
+
 def play_card_from_hand(
     state: GameState,
     player_id: str,
@@ -1060,20 +1079,14 @@ def play_card_from_hand(
         card's resolve_fn via the synthetic event payload.
 
     Pays compute_cost first, then performs the action. Returns the event list
-    in dispatch order: COMPUTE_SPEND → type-specific events.
+    in dispatch order: COMPUTE_SPEND → type-specific events; ``[]`` when
+    ``play_refusal`` names a reason, before anything irreversible.
     """
-    _init_clankers_state(state)
-    obj = state.objects.get(card_obj_id)
-    if obj is None or obj.card_def is None:
+    if play_refusal(state, player_id, card_obj_id) is not None:
         return []
-
+    obj = state.objects[card_obj_id]
     cd = obj.card_def
     compute_cost = int(getattr(cd, "compute_cost", 0) or 0)
-
-    # Validate affordability before doing anything irreversible.
-    available = int(state.clankers_compute_pool.get(player_id, 0))
-    if compute_cost > available:
-        return []
 
     events: list[Event] = []
     events.extend(_spend_compute(state, player_id, compute_cost, card_obj_id))
@@ -1232,7 +1245,7 @@ def _play_structure(state: GameState, player_id: str, obj: GameObject) -> list[E
 
 
 # =============================================================================
-# Card factories (see contract §4)
+# Card factories
 # =============================================================================
 
 def make_chassis(
@@ -1982,7 +1995,7 @@ def make_core_passive(
 
 
 # =============================================================================
-# Mode adapter (lazy-built; see cats.py:1233 for pattern)
+# Mode adapter (lazy-built; the pattern of cats.py)
 # =============================================================================
 
 def _clankers_mode_adapter_class():
@@ -2001,6 +2014,8 @@ def _clankers_mode_adapter_class():
             events instead of auto-losing the game.
           - setup_starting_hands: setup_clankers_player already drew the
             opening 7, so skip the MTG mulligan flow.
+          - skips_turn_order_setup: the server mode set the turn order and
+            opened turn 1, so Game.start_game leaves the game as it is.
 
         Damage persists across turns in Clankers (chassis.state.damage_marked
         is intentionally NOT cleared on cleanup) — we rely on
@@ -2032,6 +2047,14 @@ def _clankers_mode_adapter_class():
             the standard MTG mulligan flow."""
             return True
 
+        def skips_turn_order_setup(self):
+            """The server mode's ``setup_game`` has already set the turn order
+            and opened the first player's turn 1. ``Game.start_game`` returns
+            at once, so it neither reorders the seats nor resets the turn
+            count to 0 (which made the first turn read "Turn 0" and skewed
+            each seat's compute)."""
+            return True
+
         def create_combat_manager(self, state):
             # ClankersCombatManager accepts either a Game or a GameState.
             # The mode_adapter factory only has ``state``; the manager will
@@ -2047,14 +2070,11 @@ def _clankers_mode_adapter_class():
             if hasattr(game.turn_manager, "set_ai_player"):
                 game.turn_manager.set_ai_player(player_id)
 
-        def includes_game_log_in_state(self):
-            return True
-
     return ClankersModeAdapter
 
 
 def ClankersModeAdapter(*args, **kwargs):
     """Public constructor — produces a ClankersModeAdapter instance via the
-    lazy class builder. Mirrors the cats.py:1270 pattern."""
+    lazy class builder. Mirrors the pattern of cats.py."""
     cls = _clankers_mode_adapter_class()
     return cls(*args, **kwargs)

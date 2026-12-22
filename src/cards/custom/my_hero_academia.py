@@ -65,42 +65,6 @@ def _self_keyword_setup(*keywords: str) -> Callable[[GameObject, GameState], lis
     return _setup
 
 
-def make_quirk_ability(source_obj: GameObject, tap_cost: bool, effect_fn: Callable[[Event, GameState], list[Event]]) -> Interceptor:
-    """
-    Quirk - Activated ability unique to each hero.
-    If tap_cost is True, requires tapping to activate.
-    """
-    def quirk_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.ACTIVATE:
-            return False
-        return (event.payload.get('source') == source_obj.id and
-                event.payload.get('ability') == 'quirk')
-
-    def quirk_handler(event: Event, state: GameState) -> InterceptorResult:
-        events = []
-        if tap_cost:
-            events.append(Event(
-                type=EventType.TAP,
-                payload={'object_id': source_obj.id},
-                source=source_obj.id
-            ))
-        events.extend(effect_fn(event, state))
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=events
-        )
-
-    return Interceptor(
-        id=new_id(),
-        source=source_obj.id,
-        controller=source_obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=quirk_filter,
-        handler=quirk_handler,
-        duration='while_on_battlefield'
-    )
-
-
 def make_plus_ultra_bonus(source_obj: GameObject, power_bonus: int, toughness_bonus: int, threshold: int = 5) -> list[Interceptor]:
     """
     Plus Ultra - This creature gets +X/+Y as long as you have N or less life.
@@ -2198,20 +2162,6 @@ EXPLOSIVE_POWER = make_enchantment(
 # =============================================================================
 
 # --- Legendary Creatures ---
-
-def deku_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """One For All - gets bigger each turn, Plus Ultra bonus"""
-    from src.cards.interceptor_helpers import make_upkeep_trigger
-
-    def upkeep_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.COUNTER_ADDED,
-            payload={'object_id': obj.id, 'counter_type': '+1/+1', 'amount': 1},
-            source=obj.id
-        )]
-    interceptors = [make_upkeep_trigger(obj, upkeep_effect)]
-    interceptors.extend(make_plus_ultra_bonus(obj, 3, 3))
-    return interceptors
 
 def _deku_setup(obj, state):
     # Upkeep: put a +1/+1 counter on {this}. No bundle for upkeep-add-counters;
@@ -6264,8 +6214,6 @@ MY_HERO_ACADEMIA_CARDS = {
     "All For One, Quirk Thief": ALL_FOR_ONE_QUIRK_THIEF,
     "Hatsume Mei, Babies of Genius": HATSUME_BABIES_OF_GENIUS,
 }
-
-print(f"Loaded {len(MY_HERO_ACADEMIA_CARDS)} My Hero Academia: Heroes Rising cards")
 
 
 # =============================================================================
