@@ -111,7 +111,7 @@ const unitsOf = (x: FireCtx, who: Who | "self"): StatusUnit[] => (who === "self"
 function carryFall(x: StandCtx, op: OpOf<"carryStatus">, foe: FoeRef, held: Readonly<Partial<Record<StatusWord, number>>>): void {
   const n = held[op.status] ?? 0;
   if (n <= 0 || x.port.foes().includes(foe)) return;
-  const front = x.port.foes()[0];
+  const front = x.front(x.thing);
   if (front !== undefined) x.port.status(front, op.status, n, x.thing.uid);
 }
 
@@ -140,7 +140,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     fire: (op, x) => {
       const n = amountAt(x.r.t, op.stacks, x.tier, x.s.tier);
       if (n <= 0) return;
-      for (const u of unitsOf(x, op.who)) x.port.status(u, op.status, n, x.s.uid);
+      for (const u of unitsOf(x, op.who)) if (u === "wren" || !x.w.stopped.has(u)) x.port.status(u, op.status, n, x.s.uid);
     },
     words: (op, s) => (op.who === "self" ? `you gain ${s.n(op.stacks)} ${statusName(op.status)}` : `${SUBJECT[op.who]} gains ${s.n(op.stacks)} ${statusName(op.status)}`),
     // A thing that stands puts it on at every Work (Moonstone).
@@ -206,7 +206,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     part: "P-quarry",
     fields: { from: is.word("front"), to: is.who, status: is.status },
     fire: (op, x) => {
-      const front = x.port.foes()[0];
+      const front = x.front();
       if (front === undefined) return;
       const n = x.port.stacks(front, op.status);
       if (n <= 0) return;
@@ -216,8 +216,9 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     worth: () => 0,
     scales: (op) => cracksScale(op.status),
   },
-  // S6 (Shatter): one hit for `per` times the foe's stacks, read before the hit; with `clear` the stacks are spent first,
-  // so a foe the hit fells carries none of them on (Fault Line).
+  // S6 (Shatter): one hit for `per` times the foe's stacks, read before the hit; with `clear` the stacks are spent as it
+  // lands, before its harm, so a foe the hit fells carries none of them on (Fault Line), and a foe that stops it keeps
+  // them (2026-12-22, course/foes).
   hitStatus: {
     part: "P-quarry",
     fields: { who: is.who, status: is.status, per: is.or(is.whole, is.size), clear: is.bool },
@@ -225,8 +226,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
       for (const f of x.foes(op.who)) {
         if (!x.port.foes().includes(f)) continue;
         const amount = amountAt(x.r.t, op.per, x.tier, x.s.tier) * x.port.stacks(f, op.status);
-        if (op.clear) x.port.strip(f, op.status);
-        x.hit([f], () => amount);
+        x.hit([f], () => amount, op.clear ? { spends: op.status } : {});
         if (x.port.over()) return;
       }
     },

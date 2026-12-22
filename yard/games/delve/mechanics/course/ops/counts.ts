@@ -205,7 +205,7 @@ export const leftInHand = (x: Pick<WorkCtx, "port" | "w">): readonly InHand[] =>
 
 /** The front foe's count of something the port reads, or 0 with no foe standing. */
 const front = (x: WorkCtx, read: (foe: number) => number): number => {
-  const f = x.port.foes()[0];
+  const f = x.front();
   return f === undefined ? 0 : read(f);
 };
 

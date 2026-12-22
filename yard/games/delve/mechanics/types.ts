@@ -617,6 +617,8 @@ export type FoeState = {
   to?: number;
   /** The cards, lights or blocks it has taken. */
   holds?: readonly number[];
+  /** It hangs over its block `at` and stands in no line: only what is under it, or a hit on every foe, finds it. */
+  hangs?: true;
   /** The number on it. */
   n?: number;
   /** It carries a lamp, one of the lights lit while it stands (ops/counts.ts `lightsLit`). */

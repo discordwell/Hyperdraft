@@ -117,8 +117,8 @@ export function foesEnter(es: EncSim, c: CourseState): void {
 /** Wren's turn starts: every foe standing takes its place on the course as it now is. */
 export const foesReady = (es: EncSim, c: CourseState): void => each(es, c, "readies", (hook, x) => hook(x));
 
-/** Whether any foe stops this hit, whichever foe it was for: asked of each hit in the Work, and of a hit back in the foes' turn (index.ts `afterHit`). */
-export const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>
+/** Whether any foe stops this hit, whichever foe it was for. */
+const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>
   c.foes !== undefined &&
   es.enc.enemies.some((e) => {
     const a = asked(es, c, e.uid);
@@ -201,6 +201,12 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
       if (guard > 0) tally.push({ foe, ...by, health: 0, guard });
     },
   };
+}
+
+/** What of a hit made outside the Work gets in on a foe, by the same hooks (a Buttress's hit back in the foes' turn, Get Behind the Wall's as Wren's turn starts): 0 where it does not find the foe from its block, or is stopped. */
+export function getsIn(es: EncSim, c: CourseState, foe: FoeRef, hit: FoeHit): number {
+  const ask = foesInWork(es, () => c);
+  return ask.line("front", hit.block, hit.block + hit.width - 1).includes(foe) ? ask.lets(foe, hit) : 0;
 }
 
 /** The Work has ended: every foe with a move to make reads the row, the noise and the tally. */
