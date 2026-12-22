@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../../packages/core/src/index.ts";
 import { legalAction, legalActions } from "../../../../packages/core/src/index.ts";
 import type { Act } from "../../mechanics/types.ts";
-import { turnAhead } from "../../mechanics/train/forecast.ts";
+import { endsAsSaid, playsAsSaid } from "../helpers/ahead.ts";
 import { fightWith, gameWith, inHand } from "../helpers/own-cards.ts";
 import { act, endTurn, fixture, play, read, trainIn } from "../helpers/train-fixture.ts";
 
@@ -68,7 +68,7 @@ describe("Slingshot: you can play Cinders, each for 0 and 7 damage", () => {
       expect(inHand(game, slung, uid).text).toMatch(/^Play: Deal 7 damage, and it's gone\./);
     }
     const foe = foeOf(game, slung);
-    const after = play(slung, held, foe.uid, game).state;
+    const after = playsAsSaid(game, slung, `play:${held}:e${foe.uid}`);
     expect(foeOf(game, after).hp).toBe(foe.hp - 7);
     // It is gone for the fight: not in the discard pile, and it burned nobody.
     const { piles } = read(after, game).enc;
@@ -194,9 +194,10 @@ describe("cards that cost nothing to lay", () => {
     const { s, hand } = fightWith(game, { hand: ["headbutt"], cars: ["coal_shovel"], energy: 3 });
     const foe = foeOf(game, s);
     const laid = lay(game, s, hand[0]!, 2);
+    const { said, state } = endsAsSaid(game, laid);
     // Twice as it couples, and once in the next turn's pass.
-    expect(turnAhead(game, laid, "")!.cars.filter((c) => c.card === hand[0]).map((c) => c.when)).toEqual(["laid", "laid", "pass"]);
-    expect(foeOf(game, endTurn(laid, "", game).state).hp).toBe(foe.hp - 15);
+    expect(said.cars.filter((c) => c.card === hand[0]).map((c) => c.when)).toEqual(["laid", "laid", "pass"]);
+    expect(foeOf(game, state).hp).toBe(foe.hp - 15);
   });
 });
 

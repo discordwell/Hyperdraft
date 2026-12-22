@@ -9,7 +9,8 @@
 //     it("Flywheel, played after two repeats, hits for 12", …);   // each new card: a test a side that plays it
 //   });
 //
-// A test that plays a card makes its fight with `own-cards.ts`, or on the pack's own cards with `train-fixture.ts`.
+// A test that plays a card makes its fight with `own-cards.ts`, or on the pack's own cards with `train-fixture.ts`, and
+// holds the page to what happens with `ahead.ts`: `playsAsSaid` plays the card, `endsAsSaid` ends the turn.
 
 import { expect, it } from "vitest";
 import { cardTextAt } from "../../../../packages/core/src/index.ts";
