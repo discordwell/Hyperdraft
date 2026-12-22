@@ -129,7 +129,7 @@ export const engine: Engine<Shape> = {
     fresh: NEW_PROFILE,
     parse: (raw) => {
       const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Profile>;
-      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [] };
+      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [], ...(typeof r.met === "object" && r.met !== null ? { met: r.met } : {}) };
     },
     started: (profile, state) => (profile.coldOpensSeen.includes(state.run.coldOpen) ? profile : { ...profile, coldOpensSeen: [...profile.coldOpensSeen, state.run.coldOpen] }),
     afterRun: (profile, state) => profileAfterRun(profile, state),

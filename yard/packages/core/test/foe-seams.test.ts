@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EnemyUid, Game, GameState, Mechanic } from "../src/index.ts";
-import { addEnemy, arrivalOrigin, bossCase, caseId, cloneState, createLog, legalAction, newRun, observe, seed, startEncounter, step } from "../src/index.ts";
+import { addEnemy, arrivalOrigin, caseId, cloneState, createLog, legalAction, newRun, observe, seed, startEncounter, step } from "../src/index.ts";
 import { DUMMY, cairn, fixture } from "../../sim/test/contract/fixture.ts";
 
 const withRisk = (risk: Partial<Mechanic>): Game => {
@@ -80,16 +80,4 @@ describe("a module's say about a foe", () => {
     const s = strike(game, start, first!);
     expect(fight(game, s).enemies.map((e) => e.enemy)).toEqual([DUMMY]);
   });
-});
-
-it("ends an act on one of its bosses by the run's seed, the same one whenever it is asked", () => {
-  const act = fixture.content.acts[0];
-  const other = caseId("scaffold_flags");
-  const game: Game = { ...fixture, content: { ...fixture.content, acts: [{ ...act, boss: { ...act.boss, others: [other] } }] } };
-  const picks = Array.from({ length: 40 }, (_, i) => bossCase(game, newRun(game, { seed: seed(i + 1), difficulty: "regular" }).run));
-  expect(new Set(picks)).toEqual(new Set([act.boss.fallback, other]));
-  expect(picks).toEqual(Array.from({ length: 40 }, (_, i) => bossCase(game, newRun(game, { seed: seed(i + 1), difficulty: "regular" }).run)));
-  // For a player, no two runs in a row end on the same one, whatever their seeds.
-  const played = Array.from({ length: 6 }, (_, i) => bossCase(game, newRun(game, { seed: seed(i + 1), difficulty: "regular", profile: { runsPlayed: i, coldOpensSeen: [] } }).run));
-  expect(played.every((c, i) => i === 0 || c !== played[i - 1])).toBe(true);
 });

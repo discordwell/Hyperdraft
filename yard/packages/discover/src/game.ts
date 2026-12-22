@@ -2,7 +2,7 @@
 // id, read from its manifest (`yard/games/<id>/game.json`) as every other command reads `--game`.
 
 import { resolve } from "node:path";
-import { packUrl, readManifest } from "../../core/node/manifest.ts";
+import { onCore, packUrl, readManifest } from "../../core/node/manifest.ts";
 import { pathToFileURL } from "node:url";
 import type { Game } from "@yard/core";
 import type { BotSpec, GameRef } from "@yard/sim";
@@ -33,7 +33,7 @@ export function gameRefOf(value: string): GameRef {
   const at = value.indexOf("#");
   if (at > 0) return { module: value.slice(0, at), export: value.slice(at + 1) };
   if (value === "") throw new Error("--game <id> or --game <module>#<export> is needed");
-  const m = readManifest(value);
+  const m = onCore(readManifest(value));
   return { module: packUrl(m), export: m.pack.export };
 }
 

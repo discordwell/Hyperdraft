@@ -1129,11 +1129,9 @@ def test_capital_structure_arb_human_path_emits_target_choice():
     assert pc.choice_type == "target"
     option_ids = {opt["id"] for opt in pc.options}
     assert ally_a.id in option_ids and ally_b.id in option_ids
-    # No counters / arb buff applied yet.
+    # No counters applied yet.
     assert ally_a.state.counters.get("leverage", 0) == lev_a_before
     assert ally_b.state.counters.get("leverage", 0) == lev_b_before
-    assert not game.state.turn_data.get(f"fin_arb_buff_{ally_a.id}")
-    assert not game.state.turn_data.get(f"fin_arb_buff_{ally_b.id}")
     assert _fin_stack_depth(game) == fs_before
     print("[PASS] DA Capital Structure Arb human-path emits target choice")
 
@@ -1307,7 +1305,6 @@ def test_phase4_migration_ai_paths_resolve_inline():
     _capital_structure_arb_resolve(resolve_event, game.state)
     assert game.state.pending_choice is None
     assert strong.state.counters.get("leverage", 0) == 3
-    assert game.state.turn_data.get(f"fin_arb_buff_{strong.id}") == 2
 
     print("[PASS] DA Phase 4 migration: all 8 AI paths resolve inline")
 

@@ -8,8 +8,9 @@ import { P, random, step as defaultStep, type Step } from './palette.ts';
 import { buildAt, atmosphere, finish, group, mesh, box, egg, rod, ring, cord, loft, plate, weather, soot, type Pt } from './materials.ts';
 import { landing, fallout } from './landing.ts';
 import { horizon } from './sky.ts';
+import { undercity } from './undercity.ts';
 
-export const places = ['holy-ground', 'no-mans-land', 'deep-end', 'home', 'last-park', 'pump-room'] as const;
+export const places = ['holy-ground', 'no-mans-land', 'deep-end', 'home', 'last-park', 'pump-room', 'undercity'] as const;
 const screenVertex = `
 varying vec2 st;
 void main(){
@@ -881,6 +882,17 @@ function buildWorld(backdrop: string, title: boolean, step: Step, aspect:number)
       });
     }
     return {root,reflect,animate(_time:number){}};
+  }
+  if(backdrop==='undercity'||backdrop==='bg.city.drain'){
+    const scene=new T.Group(), {drain,clock,wide}=undercity(scene), apron=fightTerraces(scene,'undercity');
+    finish(scene,1,step,true);
+    batches(scene,[drain,apron]);
+    // The drain is as wide as the stage is, and the deck across its mouth spans it (see the fights' aprons below).
+    fitView(scene,a=>{
+      drain.scale.x=wide.value=Math.max(1,a/1.9);
+      apron.scale.x=apron.scale.y*a/2;
+    });
+    return {root:scene,animate(time:number){clock.value=time;}};
   }
   const intro = backdrop === 'procession';
   const front = backdrop.includes('no-mans-land') || backdrop.includes('front');

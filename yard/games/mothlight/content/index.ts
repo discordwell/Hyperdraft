@@ -3,6 +3,7 @@ import { indexById, CHASSIS_WORDS, CLASSIC_STATUSES } from "../../../packages/co
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { cards, cardKey } from "./cards.ts";
 import { acts, enemies, fights, leads } from "./coasts.ts";
+import { DECK_KINDS } from "./deck-kinds.ts";
 import { economy } from "./economy.ts";
 import { lanterns, relics } from "./relics.ts";
 import { road } from "./road.ts";
@@ -26,4 +27,5 @@ export const game: Game = {
     economy, map: road, leaveRelics: "any",
     tuning,
   },
+  deckKinds: DECK_KINDS,
 };

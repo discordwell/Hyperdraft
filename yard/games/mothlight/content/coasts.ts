@@ -1,7 +1,7 @@
 // The three coasts: which foes meet you together, and where. No foe is in more than a third of a coast's fights, and
 // each pair is picked so that one makes the other harder.
 
-import type { ActDef, ActNo, CaseDef, CaseId, EnemyId, LeadDef } from "../../../packages/core/src/index.ts";
+import type { ActDef, ActNo, BossDef, CaseDef, CaseId, EnemyId, LeadDef } from "../../../packages/core/src/index.ts";
 import { caseId, leadId } from "../../../packages/core/src/index.ts";
 import { cast, enemies } from "./foes.ts";
 
@@ -27,12 +27,13 @@ function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
     });
   }
   const all = (tier: CaseDef["tier"]) => list.filter((f) => f.tier === tier).map((f) => cases.get(f)!) as [CaseId, ...CaseId[]];
-  const [first] = all("normal"), [last, ...others] = all("boss");
+  const [keeper, ...others] = all("boss").map((fallback): BossDef => ({ variants: [], fallback }));
+  const open = all("normal")[0];
   // Core still asks each act for a lead board, which nothing on the road reads.
   const lead = leadId(`moth_${act}_lead`);
-  leads.push({ id: lead, act, kind: "street", title: name, text: "", lifespan: 1, cold: { cold: "vanish" }, target: { kind: "case", case: first }, reads: [] });
+  leads.push({ id: lead, act, kind: "street", title: name, text: "", lifespan: 1, cold: { cold: "vanish" }, target: { kind: "case", case: open }, reads: [] });
   return {
-    act, name, coldOpens: [first], boss: { variants: [], fallback: last, ...(others.length === 0 ? {} : { others }) },
+    act, name, coldOpens: [open], boss: keeper!, ...(others.length === 0 ? {} : { others: { bosses: others } }),
     midpoint: lead, elites: [lead], pool: [], street: [lead],
   };
 }

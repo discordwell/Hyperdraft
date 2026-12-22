@@ -158,6 +158,7 @@ describe("the parties' words to the line", () => {
       [FOE_STATUS.lantern, "hitBonus", "never"],
       [FOE_STATUS.oath, "hitBonus", "never"],
       [FOE_STATUS.cue, "hitBonus", "never"],
+      [FOE_STATUS.upLate, "hitBonus", "never"],
       [FOE_STATUS.yanked, "dealsLess", "never"],
     ]);
   });
@@ -608,6 +609,8 @@ function hitsAsSaid(game: Game): string[] {
       s = r.state;
     }
     if (e!.role === "boss" || (e!.mech?.[LINE] as { role?: string } | undefined)?.role === "boss") continue;
+    // Bedtime's hits grow by its habit, which its trait says and its plate counts (line/habits.ts `upLate`).
+    if ((e!.mech?.[LINE] as { habit?: { does: string } } | undefined)?.habit?.does === "upLate") continue;
     for (const [a, hits] of byAct) if (new Set(hits).size > 1) faults.push(`${id} ${a} grows with no words: ${hits.join(", ")}`);
   }
   return faults;

@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
-import { drive, fireHook, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, stepFilledStaging } from "@yard/core";
+import { drive, fireHook, lying, lyingLeave, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging } from "@yard/core";
 import type { HookEvent } from "@yard/core";
 import { stepComplete } from "./progress.ts";
 import { placeHeld } from "./spend.ts";
@@ -38,6 +38,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   const s = progressSteps(es.enc.progress).find((x) => x.key === key);
   if (s === undefined || s.filled) return;
   const beat = openBeatIndex(es.enc.progress.beats);
+  const lay = lying(es).length > 0;
   s.filled = true;
   es.log.open("caseStep", s.def.name);
   // Rules 175 and 184: its line is said and those it takes out of the picture leave, the moment it fills.
@@ -48,6 +49,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   resolveAtOnce(es, s.def.onFill, { src: "step", step: key });
   if (es.enc.outcome === null && openSteps(es.enc.progress).length > 0) {
     fireAtOnce(es, { on: "anyStepFilled" }, (source) => source.src !== "enemy" || stood.has(source.enemy));
+    lyingLeave(es, "anyStepFilled");
     // V26: the player's reactions come after the enemies' (rule 140).
     fireAtOnce(es, { on: "playerStepFilled", optional: false });
     if (es.enc.outcome === null) refreshSwappedIntents(es);
@@ -58,11 +60,15 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   settle(es);
   // Rule 28: the symbols held for later steps are placed as a beat opens.
   if (openBeatIndex(es.enc.progress.beats) !== beat) placeHeld(es);
+  // The fill may have taken the last of them off the floor (core engine/down.ts): the room is then as clear as after a fall.
+  if (lay && lying(es).length === 0) settleFight(es);
 }
 
 /** Rules 35, 37, 40, 183: fill the open beat's complete steps (a Defeat or two-way step already true), left to right, then check victory. */
 export function settle(es: EncSim): void {
   if (es.enc.outcome !== null) return;
+  // Whoever lies beaten and is only wanted beaten now stays down (core engine/down.ts), and a Defeat step reads him.
+  stayDown(es);
   // fillStep settles again afterwards, so every complete step fills in order, beat after beat as each opens.
   const ready = openSteps(es.enc.progress).find((s) => stepComplete(es, s));
   if (ready !== undefined) fillStep(es, ready.key, false);
