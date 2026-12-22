@@ -73,7 +73,7 @@ export const steward: CaseDef = {
   place: cutMirrored,
   opening: null,
   people: [],
-  enemies: [cast(PICKET_CAPTAIN, "the walking delegate"), slot(SANDHOG), { ...cast(FLATFOOT, "the company cop"), ifFlag: SPECIAL_POLICE }],
+  enemies: [cast(PICKET_CAPTAIN, "the walking delegate"), slot(SANDHOG), cast(FLATFOOT, "the company cop")],
   // Nobody watches the clock here: what you do brings them, one as each step fills.
   waves: [day9Torpedo, wave([cast(SANDHOG, "the gang boss")], null, undefined, { via: TRENCH_LADDER }), wave([slot(TORPEDO)], null, undefined, { via: TRENCH_LADDER })],
   scene: { name: "The Cut", pattern: null },

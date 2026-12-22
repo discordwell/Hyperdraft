@@ -1,6 +1,6 @@
 // Act 2 of the run (run-whole.md): Black Water.
 
-import type { ActDef, EndingSlot, Line } from "@yard/core";
+import type { ActDef, EndingSlot, LeadId, Line } from "@yard/core";
 import { panel } from "../panel.ts";
 import { fightBosses, fightLeads } from "./fights/index.ts";
 import { BOTH_SIDES } from "./fights/both-sides.ts";
@@ -33,18 +33,21 @@ const act2Closing: readonly EndingSlot[] = [
   panel("ledger"),
 ];
 
+/** What day 1 can bring; whatever the run was not dealt of it stays away. */
+const OPENINGS = [A2_11, A2_25, A2_26] as const;
+
 export const act2Def: ActDef = {
   act: 2,
   gold: { normal: { min: 14, max: 24 }, elite: { min: 30, max: 44 }, boss: { min: 90, max: 110 } },
   // Story v3 7.2 and 11: ACT TWO · BLACK WATER (C11; it was Dry Work).
   name: "Black Water",
   coldOpens: act2ColdOpens,
-  opensOn: [A2_11, A2_25, A2_26],
+  opensOn: OPENINGS,
   boss: act2BossDef,
   others: { bosses: fightBosses, midpoints: fightLeads("midpoint"), lateCases: [BOTH_SIDES] },
   midpoint: A2_MIDPOINT,
   elites: [...act2EliteLeads, ...fightLeads("elite")],
-  pool: [...act2PoolLeads, ...act2StayedLeads.map((l) => l.id), ...fightLeads("pool")],
+  pool: [...act2PoolLeads, ...act2StayedLeads.map((l) => l.id), ...fightLeads("pool")].filter((l) => !(OPENINGS as readonly LeadId[]).includes(l)),
   street: [act2StreetLeads[0].id, ...act2StreetLeads.slice(1).map((l) => l.id)],
   // Act2-staged.md section 3, renamed by story v2 C7: the special police from day 5, the strike broken from day 9 (rule 185,
   // the same shape as Act 1).

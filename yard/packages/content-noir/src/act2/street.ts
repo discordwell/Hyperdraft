@@ -196,8 +196,8 @@ export const picketCoffee: CaseDef = {
   place: picketLine,
   opening: { who: { by: "enemy", enemy: TORPEDO, cast: SPECIAL_POLICEMAN }, says: "Coffee's for working men. You working?" },
   people: [{ who: OLD_SANDHOG, at: 0.07, figure: "person.old_miner" }],
-  enemies: [cast(TORPEDO, SPECIAL_POLICEMAN), slot(PRECINCT_DICK), later(SPECIAL_POLICE, FLATFOOT)],
-  waves: [day9Torpedo, wave([slot(GOON), slot(SANDHOG)], null)],
+  enemies: [cast(TORPEDO, SPECIAL_POLICEMAN), slot(PRECINCT_DICK), slot(GOON)],
+  waves: [day9Torpedo, wave([slot(SANDHOG), slot(FLATFOOT)], null)],
   scene: { name: "The Picket Line", pattern: null },
   beats: [
     together(step("ask_the_old_man", "Ask the old man", [symbols(4, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: OLD_SANDHOG }, onFill: [call] })),

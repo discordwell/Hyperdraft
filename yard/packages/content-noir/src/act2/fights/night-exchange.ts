@@ -74,7 +74,7 @@ export const nightExchange: Fight = {
       opens: true,
       says: "The night girl wants a smoke, mister. Five turns at her board, and whoever rings, rings for you.",
       by: "bust/dot",
-      story: { channel: "phone" },
+      story: { channel: "phone", circles: ["lantern", "street"] },
     },
   ],
   spot: { district: "lantern_row", spot: [0.53, 0.61] },
