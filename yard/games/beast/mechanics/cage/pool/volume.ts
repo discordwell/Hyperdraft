@@ -24,7 +24,8 @@ export const VOLUME_KINDS = {
   // as 15, where multiplied it was 27.
   louder: { name: "Louder!", group: "volume", route: "volume", role: "multiplier", aimed: false, rarity: "uncommon", base: face(1, c("louder", 1)), upgraded: face(1, c("louder", 2)) },
   // 2026-12-22 (the cards round): its better face is as loud as the loudest card before it, as printed, so it cannot chain.
-  encore: { name: "Encore", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "common", base: face(3, c("draw", 1)), upgraded: face(3, c("draw", 1), c("loudAsTop")) },
+  // Its count is read before its draw: a face says no number past a draw it cannot know (core text/hand.ts `playParts`).
+  encore: { name: "Encore", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "common", base: face(3, c("draw", 1)), upgraded: face(3, c("loudAsTop"), c("draw", 1)) },
   // The route's converter (draft-1 144; it takes draft-2's Feedback and the codex draft's Two at a Time): the panic the
   // big noise put on the cage, its own cost, becomes Fright on what is loose, and the cage is calmed.
   // 2026-12-21 (LN743): and a third of it bars, so it pays with nothing loose too. The least of the found calms' pay, for

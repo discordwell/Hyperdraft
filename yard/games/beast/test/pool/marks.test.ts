@@ -78,14 +78,15 @@ describe("P-marks", () => {
 });
 
 describe("Jittery (synthesis 7): each card aimed at it frightens it that much more, once a card; the stacks add", () => {
-  it("Peekaboo makes a thing Jittery 3, and the next card aimed at it frightens it 3 more", () => {
+  it("Peekaboo makes a thing Jittery 3 as it frightens it, and the next card aimed at it frightens it 3 more", () => {
     const r = room([{ nerve: 40, push: 3 }, { nerve: 40, push: 3 }]);
     playOn(r, "peekaboo", 1);
-    expect(r.fright(1)).toBe(3);
+    // 2026-12-22: 1, then its Jittery 1 and 1, then its Jittery 2 and 1.
+    expect(r.fright(1)).toBe(1 + 2 + 3);
     expect(jitteryOn(r.s, 1)).toBe(3);
     // Surprise!: its aim lands Jittery's 3, then its own 5, then its Loud 1 on everything.
     playOn(r, "surprise", 1);
-    expect(r.fright(1)).toBe(3 + 3 + 5 + 1);
+    expect(r.fright(1)).toBe(6 + 3 + 5 + 1);
     expect(r.fright(2)).toBe(1);
   });
 
@@ -205,12 +206,6 @@ describe("Cut to Black in a real fight, through the port's read of the count", (
 });
 
 describe("Cornered and the count answered (synthesis 9.13; the fixer's F9)", () => {
-  it("Got You Again frightens 5 for each time it got out", () => {
-    const r = room([{ nerve: 60, push: 3, hit: 6 }], { s: { cornered: { [key(1)]: 2 } } });
-    playOn(r, "got_you", 1);
-    expect(r.fright(1)).toBe(5 + 10 + 1);
-  });
-
   it("There, There takes its Cornered off and forgets the times it got out, so the next turn's start leaves it uncornered", () => {
     const r = room([{ nerve: 60, push: 3, hit: 6 }], { s: { cornered: { [key(1)]: 2 } } });
     r.thing(1).cornered = 6;
@@ -222,11 +217,15 @@ describe("Cornered and the count answered (synthesis 9.13; the fixer's F9)", () 
     expect(r.fright(1)).toBe(3);
   });
 
-  it("Lose Count lowers its count by 4", () => {
-    const r = room([{ nerve: 60, push: 3, hit: 6, counts: 1 }]);
+  it("Lose Count takes its Cornered and its whole count off, and the next turn's start leaves it with neither", () => {
+    const r = room([{ nerve: 60, push: 3, hit: 6, counts: 1 }], { s: { cornered: { [key(1)]: 2 } } });
     r.thing(1).count = 6;
+    r.thing(1).cornered = 6;
     playOn(r, "lose_count", 1);
-    expect(r.thing(1).count).toBe(2);
+    expect([r.thing(1).count, r.thing(1).cornered, r.s.cornered[key(1)]]).toEqual([0, 0, undefined]);
+    // The count goes on from nothing: 1 for the move it made.
+    turnStartRules(r.s, r.port, r.ctx, 2);
+    expect([r.thing(1).count, r.thing(1).cornered]).toEqual([1, 0]);
   });
 
   it("Cut to Black: its next move takes no hit bonus, Cornered's or the count's; the next turn's start gives both back, the escapes and the count kept", () => {
@@ -246,13 +245,15 @@ describe("Cornered and the count answered (synthesis 9.13; the fixer's F9)", () 
     expect(marksOf(r.s).unbonus).toEqual({});
   });
 
-  it("Lose Count after Cut to Black in one turn lowers the count it gets back", () => {
+  it("Lose Count after Cut to Black in one turn takes off the count it would get back, and is paid for it", () => {
     const r = room([{ nerve: 60, push: 3, hit: 6, counts: 1 }]);
     r.thing(1).count = 5;
     playOn(r, "cut_to_black", 1);
-    playOn(r, "lose_count", 1, { uid: 101 });
+    const f = r.fright(1);
+    playOn(r, "lose_count", 1, { uid: 101, better: true });
+    expect(r.fright(1) - f).toBe(4 + 3 * 5);
     turnStartRules(r.s, portFor(r, null), r.ctx, 2);
-    expect(r.thing(1).count).toBe(5 - 4 + 1);
+    expect(r.thing(1).count).toBe(1);
   });
 
   it("a burst that lets it out again keeps Cut to Black's move without Cornered", () => {
@@ -414,9 +415,9 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
   const note = (id: string, table = STATUSES): string => table.find((d: StatusDef) => d.id === id)!.note!;
 
   it("each note ends with the pack's answers, in the words the fixer gave", () => {
-    expect(note(CORNERED)).toBe("Cornered: it got out of your cage, and each of its hits lands half again as hard for each time, until it is caged. There, There takes it off. Cut to Black skips it for one move.");
+    expect(note(CORNERED)).toBe("Cornered: it got out of your cage, and each of its hits lands half again as hard for each time, until it is caged. There, There takes it off. Lose Count takes it off. Cut to Black skips it for one move.");
     expect(note(STARSTRUCK)).toBe("Starstruck: its hits are a quarter softer until it is caged. Short Circuit cashes it in.");
-    expect(note(COUNTED)).toBe("Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.");
+    expect(note(COUNTED)).toBe("Counted: every hit lands harder by the count. Lose Count takes it off. Cut to Black skips it for one move.");
   });
 
   it("every card of the pack that carries an answer is named in the note of each status it acts on", () => {
@@ -458,8 +459,9 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
     const count = room([{ nerve: 60, push: 3, hit: 6, counts: 1 }]);
     count.thing(1).count = 5;
     playOn(count, "lose_count", 1);
-    expect(count.thing(1).count).toBe(1);
-    expect(note(COUNTED)).toContain("Lose Count lowers it.");
+    expect(count.thing(1).count).toBe(0);
+    expect(note(COUNTED)).toContain("Lose Count takes it off.");
+    count.thing(1).count = 5;
     playOn(count, "cut_to_black", 1, { uid: 101 });
     expect(count.thing(1).count).toBe(0);
     expect(note(COUNTED)).toContain("Cut to Black skips it for one move.");
@@ -468,16 +470,16 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
 
 describe("words, worth and growth", () => {
   it("each card says its own words at both faces, its readers in the words plan.scalesSaid holds", () => {
-    expect(textAt("peekaboo", 0)).toBe("Give a thing 3 Jittery: each card you aim at it frightens it 1 more for each Jittery. Frighten it 3. Quiet.");
-    expect(textAt("short_circuit", 1)).toBe("Frighten a thing 5. Frighten it 8 for each Starstruck on it. Loud 2.");
-    expect(textAt("got_you", 0)).toContain("for each time it got out");
+    expect(textAt("peekaboo", 0)).toBe("Frighten a thing 1 and give it 1 Jittery, three times. Each time counts as a card you aim at it. Quiet.");
+    expect(textAt("short_circuit", 1)).toBe("Frighten a thing 5, and 6 more for each Starstruck on any loose thing, then take them all off. Loud 2.");
+    expect(textAt("got_you", 0)).toContain("4 more for each time you have already aimed a card at it this turn");
     expect(textAt("tally_marks", 0)).toBe("Put up 4 bars. Put up 5 bars for each cell A Hundred Days shut this run. Quiet.");
     expect(textAt("night_shift", 0)).toBe("For the rest of the fight, draw 1 more card at the start of each turn. Used up. Quiet.");
     expect(textAt("steel_bars", 0)).toBe("Put up 9 bars. Weld the bars: nothing can cut them until your next turn. Quiet.");
     expect(textAt("quiet_set", 1)).toBe("Calm the cage. The next 2 cards you play this turn are quiet. Draw a card, and 1 more for every 8 panic calmed. Quiet.");
     expect(textAt("found_you", 0)).toBe("Frighten a thing 9. Find every hiding thing: each shows its intent. Loud 2.");
     expect(textAt("there_there", 0)).toBe("Take a thing's Cornered off, and forget the times it got out. Frighten it 3. Quiet.");
-    expect(textAt("lose_count", 0)).toBe("Lower a thing's count by 4. Frighten it 4. Used up. Quiet.");
+    expect(textAt("lose_count", 0)).toBe("Take a thing's Cornered and its whole count off. Frighten it 4. Used up. Quiet.");
     expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck: its hits are a quarter softer until it is caged. Used up. Quiet.");
     expect(textAt("musical_chairs", 0)).toBe("Give every loose thing 3 Jittery: each card you aim at one frightens it 1 more for each Jittery. Draw a card. Quiet.");
   });
@@ -500,8 +502,8 @@ describe("words, worth and growth", () => {
 
   it("its readers grow with the counts the skeleton names", () => {
     const grows = (k: KindKey) => cageScales(game, game.content.cards[cardId(`beast_${k}`)]!);
-    expect(grows("short_circuit")).toEqual(["Starstruck on it"]);
-    expect(grows("got_you")).toEqual(["times it got out"]);
+    expect(grows("short_circuit")).toEqual(["Starstruck on it", "Starstruck on what is loose"]);
+    expect(grows("got_you")).toEqual(["aims at it this turn"]);
     expect(grows("tally_marks")).toEqual(["cells A Hundred Days shut"]);
   });
 

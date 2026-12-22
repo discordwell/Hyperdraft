@@ -48,7 +48,7 @@ import { REFUSED, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { STORY_URLS, lensSmudgeSvg, look, onLens, warmPictures } from "./art.tsx";
-import { CageCounts, CagePlate, DareChips, Ends, ThingLine, breakPreview, endKeyStale, endKeyTaken } from "./cage.tsx";
+import { CageCounts, CagePlate, DareChips, Ends, ThingLine, breakPreview, picksOn, endKeyStale, endKeyTaken } from "./cage.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
@@ -61,7 +61,7 @@ import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, betOf, cageOf, cagedOf, caughtByEvery, chipNumber, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, HAND_WORDS, betOf, cageOf, cagedOf, caughtByEvery, chipNumber, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, handNumbers, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, stageDress, standing, thingNow, traitsLine, turnShown, slotOf, cardNumbers } from "./table.tsx";
 import { NOW_MARK } from "./phone/marks.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneFight } from "./phone/play.tsx";
@@ -392,9 +392,14 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly n: numbe
  * pause), drawn where the ends of the turn stand and never over the hand, and never drawn as the end of the turn (L100):
  * what to pick, how many are left, and where the card goes (T3-noise-count (2)).
  */
-export function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }; readonly spot: Rect; readonly giving?: CageView["giving"] | undefined }) {
+export function ChoicePrompt(props: { readonly choice: PickChoice; readonly spot: Rect; readonly giving?: CageView["giving"] | undefined; readonly oneRow?: boolean }) {
+  return props.giving === undefined ? <PickPrompt choice={props.choice} spot={props.spot} /> : <GivingPrompt giving={props.giving} left={props.choice.remaining} spot={props.spot} oneRow={props.oneRow === true} />;
+}
+
+type PickChoice = { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number };
+
+function PickPrompt(props: { readonly choice: PickChoice; readonly spot: Rect }) {
   const top = props.choice.choice === "topdeck";
-  if (props.giving !== undefined) return <GivingPrompt giving={props.giving} left={props.choice.remaining} spot={props.spot} />;
   const tip = useTip(top ? { title: "Put a card back on top", line: "Pick a card from your hand. It goes on top of your draw pile, so it's the first card you draw next turn." } : { title: "Use a card up", line: "Pick a card from your hand to use up for this fight." }, { focusable: false });
   return (
     <span {...tip} data-region="choice" className="display" style={{ ...at(props.spot, { height: undefined }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
@@ -413,14 +418,14 @@ export function ChoicePrompt(props: { readonly choice: { readonly choice: "topde
 /**
  * The prompt of a card that takes as many cards as he likes and is as loud as he gives (Jumble Sale; the cards round,
  * 2026-12-22): its Loud and the cards it draws, as they would be were he to stop here, so each card given is seen to
- * raise both.
+ * raise both. `oneRow`: on a phone, whose things' moves stand under the prompt.
  */
-function GivingPrompt(props: { readonly giving: NonNullable<CageView["giving"]>; readonly left: number; readonly spot: Rect }) {
+function GivingPrompt(props: { readonly giving: NonNullable<CageView["giving"]>; readonly left: number; readonly spot: Rect; readonly oneRow: boolean }) {
   const { loud, draw } = props.giving;
   const said = `Stop now and this card is ${loud === 0 ? "quiet" : `Loud ${loud}`} and draws you ${draw === 1 ? "a card" : `${draw} cards`}.`;
   const tip = useTip({ title: "Use up any cards", line: `Pick as many cards from your hand as you like to use up for this fight. ${said}` }, { focusable: false });
   return (
-    <span {...tip} data-region="choice" aria-label={said} className="display" style={{ ...at(props.spot, { height: undefined }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
+    <span {...tip} data-region="choice" aria-label={said} className="display" style={{ ...at(props.spot, { height: undefined }), display: "flex", flexDirection: props.oneRow ? "row" : "column", alignItems: "center", justifyContent: "center", gap: props.oneRow ? 14 : 4, textAlign: "center" }}>
       <span data-words="prompt" style={{ fontSize: "var(--fs-lg)" }}>
         USE UP ANY OF <span data-value-of="choice-left">{props.left}</span>
       </span>
@@ -536,6 +541,9 @@ export function AheadNote(props: { readonly up: { readonly n: number; readonly l
 
 // ---- the hand's faces ------------------------------------------------------------------------------------------------------
 
+/** The least size a hand card's words are drawn at: `HAND_WORDS` on a card larger than `SLOT`, else the face's own steps. */
+const wordsLeast = (w: number): number | undefined => (w > SLOT.w ? HAND_WORDS : undefined);
+
 /** How far a fanned card's whole face is drawn above its spine, in design px, when it is shown (the peek). */
 const PEEK_LIFT = 44;
 
@@ -577,12 +585,13 @@ export function liftOf(aim: number | null, slots: readonly HandSlot[], inSlot: r
  * Regression (T7 r10 p1, looker-screen 4, 2026-12-15): at 1024 a narrow Jump Scare's own tooltip opened over its peek's
  * words, so the card could not be read while pointed at.
  */
-export function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: number; readonly y: number }; readonly room: number; readonly o: Observation | null }) {
-  const left = Math.max(0, Math.min(props.room - CARD.w, props.slot.x));
+export function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: number; readonly y: number }; readonly room: number; readonly size?: { readonly w: number; readonly h: number }; readonly o: Observation | null }) {
+  const { w, h } = props.size ?? CARD;
+  const left = Math.max(0, Math.min(props.room - w, props.slot.x));
   return (
-    <div data-peek="" data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left, top: props.slot.y - PEEK_LIFT, width: CARD.w, height: CARD.h, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
-      <LoudOver face={faceOf(props.card, -1, props.o)} w={CARD.w} h={CARD.h}>
-        <Card face={faceOf(props.card, -1, props.o)} w={CARD.w} h={CARD.h} zone="peek" playable={props.card.playable} kindWord={false} />
+    <div data-peek="" data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left, top: props.slot.y - PEEK_LIFT, width: w, height: h, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
+      <LoudOver face={faceOf(props.card, -1, props.o)} w={w} h={h}>
+        <Card face={faceOf(props.card, -1, props.o)} w={w} h={h} zone="peek" playable={props.card.playable} kindWord={false} textLeast={wordsLeast(w)} />
       </LoudOver>
     </div>
   );
@@ -902,7 +911,7 @@ export function LoudOffCard(props: { readonly face: CardFace; readonly w: number
   const f = props.face;
   return (
     <LoudOver face={{ ...f, cost: null }} w={props.w} h={props.h}>
-      <Card face={{ ...f, cost: null }} w={props.w} h={props.h} zone={ZONE.hand} playable={props.playable} kindWord={false} tips selected={props.selected} spine={props.spine} says={props.says} onPointerDown={props.onPointerDown} />
+      <Card face={{ ...f, cost: null }} w={props.w} h={props.h} zone={ZONE.hand} playable={props.playable} kindWord={false} tips selected={props.selected} spine={props.spine} says={props.says} textLeast={wordsLeast(props.w)} onPointerDown={props.onPointerDown} />
     </LoudOver>
   );
 }
@@ -1608,7 +1617,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The cage's pick a card held or pointed at makes (Last One In, A Hundred Days; T3-noise-count (3)).
   const heldCard = card === null ? null : (held.hand.find((h) => h.uid === card) ?? null);
   const pick = heldCard === null ? null : pickOf(o, heldCard);
-  const pickOn = pick === null || cage === null ? null : cage.picks[pick];
+  const pickOn = cage === null ? [] : picksOn(cage, pick);
   const startCardDrag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
     startDrag({
       uid,
@@ -1753,8 +1762,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, pointerEvents: "none" }} />}
             {/* The thing as drawn takes a card dropped on it too, however wide it reaches (the Rat Swarm's heap). */}
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ ...at(figureBox(s, e.enemy as string, played)), pointerEvents: "none" }} />}
-            {t.stand !== "cage" && <IntentRow figure={t.figure} intent={intentOf(shown, caught, played)} u={1} style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />}
-            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn === uid ? pick : null} play={play} />}
+            {t.stand !== "cage" && <IntentRow figure={t.figure} intent={intentOf(shown, caught, played, cage?.waiting)} u={1} style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />}
+            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} play={play} />}
             {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={dragOver === uid || (drag === null && overThing === uid)} />}
           </div>
         );
@@ -1764,7 +1773,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}
         rows={l.things.flatMap((t) => {
           const e = t.stand === "cage" ? things.find((x) => (x.uid as unknown as number) === t.uid) : undefined;
-          return e === undefined ? [] : [{ figure: t.figure, intent: intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played) }];
+          return e === undefined ? [] : [{ figure: t.figure, intent: intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played, cage?.waiting) }];
         })}
       />
       {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
@@ -1796,12 +1805,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const down = plays.length > 0 ? startCardDrag(h.uid) : undefined;
             const drawn = narrowCard ? (
               <NarrowCard face={whole} numbers={handNumbers(o, h)} w={r.w} h={r.h} playable={playable} selected={aim === h.uid} says={says} onPointerDown={down} />
-            ) : loudFace(whole).cost !== null && !r.spine && (whole.cost === null || !loudBesideTitle(whole.title, r.w)) ? (
+            ) : loudFace(whole).cost !== null && !r.spine && (whole.cost === null || !loudBesideTitle(whole.title, r.w, whole.upgraded)) ? (
               <LoudOffCard face={whole} w={r.w} h={r.h} playable={playable} selected={aim === h.uid} spine={r.spine} says={says} onPointerDown={down} />
             ) : (
               // A spine's name and numbers are drawn by `SpineMarks`, so the shell's own spine name is not asked for (no
               // `inSight`): a spine named twice read its name twice.
-              <Card face={whole} w={r.w} h={r.h} zone={ZONE.hand} playable={playable} kindWord={false} tips selected={aim === h.uid} spine={r.spine} says={says} onPointerDown={down} />
+              <Card face={whole} w={r.w} h={r.h} zone={ZONE.hand} playable={playable} kindWord={false} tips selected={aim === h.uid} spine={r.spine} says={says} textLeast={wordsLeast(r.w)} onPointerDown={down} />
             );
             // A card that cannot be played now (Hard's junk; A Hundred Days with the cage empty) is drawn faded, and
             // says why when pointed at (round 1's lookers, 2026-12-11; T3-noise-count (3)).
@@ -1878,7 +1887,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               </div>
             );
           })}
-          {peeked !== null && <Peek card={peeked.card} slot={peeked.slot} room={l.hand.w} o={o} />}
+          {peeked !== null && <Peek card={peeked.card} slot={peeked.slot} room={l.hand.w} size={slotOf(l.size)} o={o} />}
         </div>
       </div>
       {/* The piles at the band's left (2.2): drawn from, discarded to, played this turn, used up this fight. */}

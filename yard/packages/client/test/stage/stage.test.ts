@@ -167,5 +167,7 @@ describe("the stage", () => {
       m.run(400);
     }
     expect(checked).toBeGreaterThan(60);
-  });
+    // Every recorded fight state is replayed: 2.3 s alone on the doubled pool's frames (2026-12-20); the default 5 s cut
+    // the test off beside the suite's other files on a loaded machine.
+  }, 30_000);
 });

@@ -17,7 +17,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
 import { at, trophyRule } from "../../mechanics/cage/ops/index.ts";
 import { marksOf } from "../../mechanics/cage/ops/marks.ts";
-import { STATUS_LIST, applyCardEv, endOfTurn, hypeRead, pushOf, turnStartRules } from "../../mechanics/cage/rules.ts";
+import { applyCardEv, endOfTurn, hypeRead, pushOf, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageTuning } from "../../mechanics/cage/tuning.ts";
 import { cageLine } from "../../mechanics/cage/words.ts";
 import { cageRelicWorth } from "../../mechanics/cage/value.ts";
@@ -360,8 +360,7 @@ describe("P-trophies: words from data, and worth", () => {
     expect(word("echo_chamber")).toMatch(/^Half the big noise/);
     expect(word("whistle")).toContain(`Loud ${cageTuning(game).bigLoud} or more`);
     expect(word("tally_wall")).toContain(game.content.cards[kindId("hundred_days" as KindKey)]?.name ?? "A Hundred Days");
-    // Prop Box says the list the cage counts (rules.ts STATUS_LIST, TT-0.4), so a mark the list gains is in its words.
-    expect(word("prop_box")).toContain(`for each of these on it: ${STATUS_LIST.map((m) => m.name).slice(0, -1).join(", ")}`);
+    expect(word("prop_box")).toContain("for each kind of mark on it");
     // A3 r2 (judge-true-text, minor): Read is a choice at a Rest stop; the map has no Read stop.
     expect(word("reading_glasses")).toBe(`Choosing Read at a Rest stop makes ${game.content.economy.studyUpgrades + 1} cards better, not ${game.content.economy.studyUpgrades}.`);
     expect(word("snack_bag")).toBe("After each fight you win, heal 4 health.");

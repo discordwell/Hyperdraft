@@ -22,8 +22,8 @@ export const SHOW_KINDS = {
   hype_man: { name: "Hype Man", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(3, c("hype", 2), c("hypeByLoose", 2)), upgraded: face(3, c("hype", 2), c("hypeByLoose", 3)) },
   // A3 r1 (synthesis 5.4, d1 117): Hype 3 and Block 5, quiet, so the maker that guards is worth its place.
   wait_for_it: { name: "Wait For It", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(0, c("hype", 3), block(5)), upgraded: face(0, c("hype", 5), block(5)) },
-  // A3 r1 (synthesis 5.4, d1 118, d2 190): a maker that pays now, aimed.
-  shout_out: { name: "Shout-Out", group: "show", route: "show", role: "maker", aimed: true, rarity: "common", base: face(1, c("scare", 5), c("hype", 2)), upgraded: face(1, c("scare", 8), c("hype", 2)) },
+  // A3 r1 (synthesis 5.4, d1 118, d2 190): a maker that pays now, aimed. 2026-12-22: every mark in the game feeds the Show.
+  shout_out: { name: "Shout-Out", group: "show", route: "show", role: "maker", aimed: true, rarity: "common", base: face(1, c("scare", 5), c("hype", 1), c("hypeByMarks", 2)), upgraded: face(1, c("scare", 5), c("hype", 1), c("hypeByMarks", 3)) },
   // A3 r1 (synthesis 5.4, d1 119; the fixer's F1): On Camera's maker, aimed. Each copy adds one On Camera to its thing.
   // A3 r2 (content.counts-explained: On Camera showed what it does in 2 fights of 49, its one move Hype and no reader in
   // a deck of its makers): it reads a count too, so the On Camera an earlier Thumbnail Face put on lands in the next.
@@ -50,7 +50,9 @@ export const SHOW_KINDS = {
   // noise, and Going Live feeds Go Viral and Premiere Night from it (LN238: no card names that).
   // Its fire census on the game's drafter (A3 r2): still never played, held in the hand for a noise a deck may not make;
   // it draws the card it holds the place of, so it never costs the hand a card (LN88).
-  going_live: { name: "Going Live", group: "show", route: "show", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("hype", 1), c("hypeByNoise", 100), c("draw", 1)), upgraded: face(0, c("hype", 1), c("hypeByNoise", 150), c("draw", 1)) },
+  // The cards round, 2026-12-22: its better face read one and a half times the noise, and two of them under the better
+  // Superfan and Hype Man made 127 Hype in a turn (81 now): each is as loud as what it gives, and the next reads that.
+  going_live: { name: "Going Live", group: "show", route: "show", role: "reader", aimed: false, pocket: true, rarity: "uncommon", base: face(0, c("hype", 1), c("hypeByNoise", 100), c("draw", 1)), upgraded: face(0, c("hype", 1), c("hypeByNoise", 100), c("draw", 2)) },
   // A3 r1 (synthesis 5.4, d1 122 re-made per judge-bold 5; the fixer's F1 and F2): a power, Hype each turn for each On
   // Camera on a loose thing, with a floor of Hype.
   // The owner's words, his example of how much a better face should add (LN734, 2026-12-21): "Something like Live Stream

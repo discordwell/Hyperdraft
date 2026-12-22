@@ -166,7 +166,7 @@ function Guide(props: { readonly page: PageKind; readonly covered: boolean; read
   } catch {
     return null;
   }
-  return <Bubble key={step.id} id={step.id} at={step.at} words={words} phone={phone} onSkip={() => set("done")} />;
+  return <Bubble key={step.id} id={step.id} at={step.at} clear={step.clear} words={words} phone={phone} onSkip={() => set("done")} />;
 }
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -186,33 +186,35 @@ const SCAN = 8;
  * Regression (shell-wiki verify, round 3): the guide cleared only its target. Step 2 of bench-wiki's guide ("Then press
  * FIRE.") stood over UNDO on a phone with its SKIP over UNDO's centre: a tap meant for UNDO ended the guide for good
  * and undid nothing.
+ *
+ * `about`, what else its words speak about (game.ts `TutorialStep.clear`), it covers least of all, before any control:
+ * none of it wherever a place in the box is clear of it. Regression (the owner, 2026-12-22): the Beast's first words,
+ * "Click a card, then click a thing to frighten it.", stood on the numbers of two of the three things.
  */
-export function guidePlace(t: Box, size: { readonly w: number; readonly h: number }, skip: Box, room: { readonly w: number; readonly h: number }, controls: readonly Box[]): { readonly x: number; readonly y: number } {
+export function guidePlace(t: Box, size: { readonly w: number; readonly h: number }, skip: Box, room: { readonly w: number; readonly h: number }, controls: readonly Box[], about: readonly Box[] = []): { readonly x: number; readonly y: number } {
   const fits = (at: { readonly x: number; readonly y: number }): boolean => {
     if (meets({ ...at, w: size.w, h: size.h }, t)) return false;
     const s = { x: at.x + skip.x, y: at.y + skip.y, w: skip.w, h: skip.h };
     return !controls.some((c) => meets(s, c));
   };
-  const pressed = (at: { readonly x: number; readonly y: number }): number => controls.reduce((n, c) => n + overlap({ ...at, w: size.w, h: size.h }, c), 0);
-  const beside = placeTip(t, size, room, [t, ...controls]);
-  if (fits(beside) && pressed(beside) === 0) return beside;
+  const over = (at: { readonly x: number; readonly y: number }, what: readonly Box[]): number => what.reduce((n, c) => n + overlap({ ...at, w: size.w, h: size.h }, c), 0);
+  const beside = placeTip(t, size, room, [t, ...about, ...controls]);
+  if (fits(beside) && over(beside, about) === 0 && over(beside, controls) === 0) return beside;
   const cx = t.x + t.w / 2;
   const cy = t.y + t.h / 2;
   let best: { readonly x: number; readonly y: number } | null = null;
-  let bestPressed = Infinity;
-  let bestFar = Infinity;
+  let least: readonly [number, number, number] = [Infinity, Infinity, Infinity];
   const xMax = Math.max(0, room.w - size.w);
   const yMax = Math.max(0, room.h - size.h);
   for (let y = 0; y <= yMax + SCAN - 1; y += SCAN) {
     for (let x = 0; x <= xMax + SCAN - 1; x += SCAN) {
       const at = { x: Math.min(x, xMax), y: Math.min(y, yMax) };
       if (!fits(at)) continue;
-      const n = pressed(at);
-      const far = Math.hypot(at.x + size.w / 2 - cx, at.y + size.h / 2 - cy);
-      if (n < bestPressed || (n === bestPressed && far < bestFar)) {
+      const rank = [over(at, about), over(at, controls), Math.hypot(at.x + size.w / 2 - cx, at.y + size.h / 2 - cy)] as const;
+      const k = rank.findIndex((n, i) => n !== least[i]);
+      if (k >= 0 && rank[k]! < least[k]!) {
         best = at;
-        bestPressed = n;
-        bestFar = far;
+        least = rank;
       }
     }
   }
@@ -226,12 +228,15 @@ export function guidePlace(t: Box, size: { readonly w: number; readonly h: numbe
  * What a finger or the pointer can press now inside `box` (Tip.tsx `ACTING`, the cards a hand holds), in its design
  * pixels: drawn (a box, not hidden), not disabled, not under an inert layer, and not the guide's own.
  */
-function liveControls(box: HTMLElement, scale: number): Box[] {
+const liveControls = (box: HTMLElement, scale: number): Box[] =>
+  drawn(box, scale, `${ACTING}, [data-card-zone=hand]`, (el) => (el as HTMLButtonElement).disabled !== true && el.getAttribute("aria-disabled") !== "true");
+
+/** Where everything `what` names is drawn in `box`, in its design pixels: a box, not hidden, not under an inert layer, not the guide's own. */
+function drawn(box: HTMLElement, scale: number, what: string, is: (el: HTMLElement) => boolean = () => true): Box[] {
   const b = box.getBoundingClientRect();
   const out: Box[] = [];
-  for (const el of box.querySelectorAll<HTMLElement>(`${ACTING}, [data-card-zone=hand]`)) {
-    if (el.closest("[data-region=guide], [inert]") !== null) continue;
-    if ((el as HTMLButtonElement).disabled === true || el.getAttribute("aria-disabled") === "true") continue;
+  for (const el of box.querySelectorAll<HTMLElement>(what)) {
+    if (el.closest("[data-region=guide], [inert]") !== null || !is(el)) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === "hidden") continue;
     out.push({ x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale });
@@ -239,8 +244,8 @@ function liveControls(box: HTMLElement, scale: number): Box[] {
   return out;
 }
 
-/** The guide's words beside what they point at, never over it nor over a live control; a ring round it; Skip. */
-function Bubble(props: { readonly id: string; readonly at: string; readonly words: string; readonly phone: boolean; readonly onSkip: () => void }) {
+/** The guide's words beside what they point at, never over it, what they speak about or a live control; a ring round it; Skip. */
+function Bubble(props: { readonly id: string; readonly at: string; readonly clear: string | undefined; readonly words: string; readonly phone: boolean; readonly onSkip: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ readonly target: Box; readonly x: number; readonly y: number } | null>(null);
   const measure = () => {
@@ -256,7 +261,7 @@ function Bubble(props: { readonly id: string; readonly at: string; readonly word
     const room = { w: box.offsetWidth, h: box.offsetHeight };
     const s = el.querySelector<HTMLElement>("[data-guide-skip]");
     const skip = s === null ? { x: 0, y: 0, w: 0, h: 0 } : { x: s.offsetLeft, y: s.offsetTop, w: s.offsetWidth, h: s.offsetHeight };
-    const at = guidePlace(t, size, skip, room, liveControls(box, scale));
+    const at = guidePlace(t, size, skip, room, liveControls(box, scale), props.clear === undefined ? [] : drawn(box, scale, props.clear));
     setPlace((p) => (p !== null && p.x === at.x && p.y === at.y && p.target.x === t.x && p.target.y === t.y && p.target.w === t.w && p.target.h === t.h ? p : { target: t, ...at }));
   };
   useLayoutEffect(measure);

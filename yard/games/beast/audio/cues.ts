@@ -186,6 +186,11 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   entered: null,
   script: null,
   derealized: null,
+  // The Hard tuning (2026-12-22): the Doorman's door swinging back on him; the Fright it and a cell give him is heard as
+  // Fright landing.
+  swung: "door.held",
+  allOne: null,
+  part: null,
 };
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */

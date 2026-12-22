@@ -29,13 +29,14 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExtern
 import { PopoutTerms, Words } from "./Words.tsx";
 import { looked, tipLook } from "../app/looks.ts";
 import { swallowReleaseClick } from "./click.ts";
+import { eventNow, whenHeld } from "./hold.ts";
 import { BoxContext } from "../app/box.ts";
 import { StoreContext } from "../app/context.tsx";
 import type { CardFace } from "../game.ts";
 import type { InputKind } from "../app/input.ts";
 import { inputKind, useInputKind } from "../app/input.ts";
 import { EXPLAIN_DEPTH, EXPLANATION, ExplainContext, HOLD_KEY, IN_GRACE_MS, IN_HOVER_MS, isHoldKey } from "./explain.ts";
-import { cardPage, hasPage, pagesNow, setGameTerms, subscribePages, termPageNamed, wantPages } from "../wiki/pages.ts";
+import { cardPage, hasPage, pagesNow, setGameTerms, setThingPages, subscribePages, thingPageNamed, wantPages } from "../wiki/pages.ts";
 import { cardFaceOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { PHONE } from "../theme/css.ts";
@@ -94,9 +95,6 @@ type PointerAt = { readonly pointerType: string; readonly clientX: number; reado
  */
 export type TouchAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly timeStamp?: number };
 
-/** Now, on the clock pointer events' `timeStamp` is on. */
-const eventNow = (): number => (typeof performance === "undefined" ? Date.now() : performance.now());
-
 /** Hover opens after this, long-press after that (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
 /** How long after the page's first drawing its wiki file is read, out of the way of what it draws with. */
@@ -151,7 +149,7 @@ export class Tips {
    * The finger's press under way, claimed by the innermost anchor under it (`touchDown`): its hold's timer, and where it
    * came down. `ev` is the press's event, which every anchor the press bubbles through hands in.
    */
-  private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly timer: ReturnType<typeof setTimeout> } | null = null;
+  private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly off: () => void } | null = null;
   /** Whether a tap of the press under way may open words (`holdOnly`: a tap during a replay the player did not start skips it). */
   private tapsOpen = true;
   private readonly on: TipsOn;
@@ -449,15 +447,14 @@ export class Tips {
     // Regression (delve-phone's second player, 2026-12-20): timed from the handler, a finger held 400 ms on a page busy
     // as it landed lifted before the timer ran, read as a tap, and the control under it acted.
     const at = e.timeStamp ?? eventNow();
-    const timer = setTimeout(() => {
-      if (this.pressing?.timer !== timer) return;
+    const off = whenHeld(at, TIP_PRESS_MS, () => {
       this.pressing = null;
       // The page took the anchor away while the finger held it: it opens none.
       if (!p.from.isConnected) return;
       this.take(p, e.pointerId);
       this.show(p.id, p.words(), p.el, true, p.from);
-    }, Math.max(0, TIP_PRESS_MS - (eventNow() - at)));
-    this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, at, timer };
+    });
+    this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, at, off };
   }
   /** A finger moved: past the slop, the press under way is no hold and no tap (touch rule 2). */
   touchMove(e: TouchAt): void {
@@ -526,7 +523,7 @@ export class Tips {
     return this.pressing !== null;
   }
   private dropPress(): void {
-    if (this.pressing !== null) clearTimeout(this.pressing.timer);
+    this.pressing?.off();
     this.pressing = null;
   }
   hide(id: number): void {
@@ -717,8 +714,8 @@ export const tips = new Tips();
 /**
  * The wiki page of what an explanation explains: the one it was opened with, else its anchor's: the thing's
  * `data-thing`, the word's term (`data-term`, a status chip's `data-term-of`), the card it is or holds (wiki/pages.ts
- * `cardPage`), else the term its title names whole ("Cracks 2"). Null where none is known; whether the build holds the
- * page is wiki/pages.ts `hasPage`.
+ * `cardPage`), else the term its title names whole ("Cracks 2"), else what the game says of that title (game.ts
+ * `WikiParts.thingPage`). Null where none is known; whether the build holds the page is wiki/pages.ts `hasPage`.
  */
 export function pageOfOpen(o: Pick<Open, "page" | "el" | "from" | "words">): string | null {
   if (o.page != null) return o.page;
@@ -730,7 +727,7 @@ export function pageOfOpen(o: Pick<Open, "page" | "el" | "from" | "words">): str
   if (term !== null) return `t:${term}`;
   const card = cardFaceOf(a);
   if (card !== null) return cardPage(card.face);
-  return termPageNamed(o.words.title);
+  return thingPageNamed(o.words.title);
 }
 
 /** What Tab stops on: links, controls that are not disabled, and anything given a tab index of 0 or more. */
@@ -1304,7 +1301,10 @@ export function TipLayer() {
   const store = useContext(StoreContext);
   const phone = useContext(BoxContext)?.form === "phone";
   const input = useInputKind();
-  useEffect(() => setGameTerms(store?.game.words.terms, store?.game.words.title), [store]);
+  useEffect(() => {
+    setThingPages(store?.game.wiki?.thingPage);
+    setGameTerms(store?.game.words.terms, store?.game.words.title);
+  }, [store]);
   // The wiki file is read once the page has drawn, so the first click on a thing opens its page (LN496).
   // Regression (2026-12-21): it was asked for when an explanation was first held, so until then a click on a foe, a card
   // or a trophy opened nothing: only the terms' pages are known without it.

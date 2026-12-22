@@ -24,6 +24,8 @@ export type RunRow = {
   readonly fightHp: readonly number[];
   /** HP as the act's boss case starts, or null when the run never reached it. */
   readonly bossHp: number | null;
+  /** The deck's size as each boss case started, in order (the doubled pool's measure (c) reads a line arm's offers by it). */
+  readonly bossDecks?: readonly number[];
   /** Seconds the bot spent deciding over the run, and in all (with stepping and metrics). */
   readonly botSeconds: number;
   readonly seconds: number;
@@ -131,6 +133,9 @@ export type Stats = {
   /** Runs that reached a boss case, and their HP as it started, summed. */
   bossReached: number;
   bossHpSum: number;
+  /** The deck's size as the i-th boss case of a run started, summed, and the runs that reached it. */
+  bossDeckSum: number[];
+  bossDeckN: number[];
   encounters: Record<string, EncounterStat>;
   cards: Record<string, CardStat>;
   relics: Record<string, RelicStat>;
@@ -159,6 +164,8 @@ export function newStats(): Stats {
     fightHpN: [],
     bossReached: 0,
     bossHpSum: 0,
+    bossDeckSum: [],
+    bossDeckN: [],
     encounters: {},
     cards: {},
     relics: {},
@@ -211,6 +218,8 @@ export function mergeStats(into: Stats, from: Stats): void {
   into.daySum += from.daySum;
   into.bossReached += from.bossReached;
   into.bossHpSum += from.bossHpSum;
+  (from.bossDeckSum ?? []).forEach((v, i) => (into.bossDeckSum[i] = (into.bossDeckSum[i] ?? 0) + v));
+  (from.bossDeckN ?? []).forEach((v, i) => (into.bossDeckN[i] = (into.bossDeckN[i] ?? 0) + v));
   from.hpCurveSum.forEach((v, i) => (into.hpCurveSum[i] = (into.hpCurveSum[i] ?? 0) + v));
   from.hpCurveN.forEach((v, i) => (into.hpCurveN[i] = (into.hpCurveN[i] ?? 0) + v));
   from.fightHpSum.forEach((v, i) => (into.fightHpSum[i] = (into.fightHpSum[i] ?? 0) + v));
@@ -296,6 +305,8 @@ export function formatStats(s: Stats, label: string): string {
   const fight = s.fightHpSum.map((v, i) => (v / Math.max(1, s.fightHpN[i] ?? 1)).toFixed(0)).slice(0, 15);
   line(`   mean HP as each encounter ended (before any heal; 0 for a loss): ${fight.join(" ")}`);
   line(`   reached the boss: ${s.bossReached} (${pct(s.bossReached, s.runs).trim()}), mean HP as it started ${(s.bossHpSum / Math.max(1, s.bossReached)).toFixed(1)}`);
+  const decks = (s.bossDeckSum ?? []).map((v, i) => `${(v / Math.max(1, s.bossDeckN[i] ?? 1)).toFixed(1)} (${s.bossDeckN[i] ?? 0} runs)`);
+  if (decks.length > 0) line(`   mean deck size as each boss starts: ${decks.join(", ")}`);
   const c = s.cost;
   line(
     `   cost: ${(s.seconds / Math.max(1, s.runs)).toFixed(3)} s per run (bot ${(s.botSeconds / Math.max(1, s.runs)).toFixed(3)} s), ` +

@@ -172,7 +172,7 @@ describe("P-dread: each word played", () => {
     playKind(r, "flicker", null);
     // Each small thing: 5 + 2 (Cold Spot) + 3 x 3 now: past its nerve, so it runs in and puts up its push (its panic in it).
     expect(r.s.inCage).toEqual([1, 2]);
-    const pushed = r.s.inCage.reduce((n, u) => n + kitOf(r.s, r.port, r.ctx).pushOf(r.thing(u)), 0);
+    const pushed = r.s.inCage.reduce((n, u) => n + kitOf(r.s, r.port, r.ctx).pushOf(r.port.things().find((x) => x.uid === u)!), 0);
     expect(r.s.bars - bars).toBe(pushed);
     expect(cagePush(r.s, r.port, r.ctx) <= r.s.bars).toBe(true);
     // Disarmed as its card is done: the next card's run-in puts up nothing.

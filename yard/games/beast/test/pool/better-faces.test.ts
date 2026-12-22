@@ -22,9 +22,9 @@ import { toExhausted } from "../../../../packages/core/src/index.ts";
 const LOUDER: readonly KindKey[] = ["lights_out", "make_noise", "mic_drop", "hello"];
 /**
  * Cards whose two faces differ in noise alone, so the plain face's Loud would leave them one card: each waits on a better
- * face that needs a new word (the round's parts 2c and 2e). The leave ends by itself as that face is written.
+ * face that needs a new word (the round's part 2e). The leave ends by itself as that face is written.
  */
-const WAITS: readonly KindKey[] = ["prize", "last_one", "house", "conga_line"];
+const WAITS: readonly KindKey[] = ["conga_line"];
 
 const all = Object.entries(KINDS) as unknown as readonly (readonly [KindKey, Kind])[];
 const sameActs = (k: Kind): boolean => JSON.stringify(k.base.ops) === JSON.stringify(k.upgraded.ops);
@@ -51,7 +51,7 @@ describe("a card is as loud on its better face as on its plain one", () => {
     };
     expect(noiseFaults([but("selfie", { loud: 1 })])).toEqual(["selfie: Loud 0/1"]);
     expect(noiseFaults([but("selfie", {}, { loud: 1 })])).toEqual(["selfie: Loud 1/0"]);
-    expect(noiseFaults([but("prize", { ops: [...(KINDS.prize as Kind).base.ops, { cage: "bars", n: 2 }] })])).toEqual(["prize: Loud 1/0"]);
+    expect(noiseFaults([but("conga_line", { loud: 0, ops: [...(KINDS.conga_line as Kind).base.ops, { cage: "bars", n: 2 }] }, { loud: 1 })])).toEqual(["conga_line: Loud 1/0"]);
   });
 });
 
@@ -100,10 +100,15 @@ type Row = { readonly card: KindKey; readonly from?: Opening; readonly then?: re
 
 const ROWS: readonly Row[] = [
   // The marks and the plain finds.
-  { card: "selfie", from: { stars: 2 }, plain: { him: 4, stars: 3 }, better: { him: 4 + 4 * 2, stars: 3 } },
+  { card: "selfie", from: { stars: 2 }, plain: { him: 4, stars: 3 }, better: { him: 4 + 4 * 3, stars: 3 } },
   { card: "double_take", from: { fright: 10, caged: [0] }, plain: { him: 2 * 10 + 1, panic: 1 }, better: { him: 2 * (10 + 3) + 1, panic: 1 } },
   { card: "never_seen", from: { stars: 1, creep: 3, prized: true }, plain: { him: 3 + 6 * 3 + 1 }, better: { him: 3 + 9 * 3 + 1 } },
-  { card: "short_circuit", from: { stars: 2 }, plain: { him: 5 + 6 * 2 + 2, stars: 0 }, better: { him: 5 + 8 * 2 + 2, stars: 2 } },
+  { card: "short_circuit", from: { stars: 2 }, plain: { him: 5 + 6 * 2 + 2, stars: 0 }, better: { him: 5 + 6 * 2 + 2, stars: 0 } },
+  { card: "creepy_mask", plain: { him: 4 + 2 }, better: { him: 4 + 3 } },
+  { card: "over_shoulder", plain: { him: 2 * 4 + 1 }, better: { him: 3 * 4 + 1 } },
+  // Its own Jittery answers its next hits: 1, then 1 + 1, then 2 + 1, then 3 + 1.
+  { card: "peekaboo", plain: { him: 1 + 2 + 3 }, better: { him: 1 + 2 + 3 + 4 } },
+  { card: "shout_out", from: { stars: 2, creep: 3, prized: true }, plain: { him: 5 + 1, hype: 1 + 2 * 3 }, better: { him: 5 + 1, hype: 1 + 3 * 3 } },
   { card: "trick_or_treat", plain: { him: 2 * 2, creep: 2 }, better: { him: 2 * 2, creep: 3 } },
   { card: "slam", from: { caged: [0], bars: 4 }, plain: { him: 4 + 3, cells: 1 }, better: { him: 6 + 3, cells: 1 } },
   { card: "hundred_days", from: { caged: [5, 3] }, plain: { cells: 1, panic: 3, hand: 0 }, better: { cells: 1, panic: 0, hand: 0 } },
@@ -119,7 +124,7 @@ const ROWS: readonly Row[] = [
   { card: "like_sub", from: { caged: [0] }, plain: { camera: 1, hype: 2, panic: 2 }, better: { camera: 1, hype: 2 + 2, panic: 2 } },
   { card: "turn_it_up", from: { hype: 6 }, plain: { hype: 9, hand: 2 }, better: { hype: 9, hand: 3 } },
   { card: "hype_man", from: { caged: [0] }, plain: { hype: 2 + 2 * 2, him: 3, panic: 3 }, better: { hype: 2 + 3 * 2, him: 3, panic: 3 } },
-  { card: "going_live", from: { noise: 9 }, plain: { hype: 1 + 9, hand: 1, him: 0 }, better: { hype: 1 + 13, hand: 1, him: 0 } },
+  { card: "going_live", from: { noise: 9 }, plain: { hype: 1 + 9, hand: 1, him: 0 }, better: { hype: 1 + 9, hand: 2, him: 0 } },
   // The turn's start gives the better face's 1 with nothing On Camera, and 1 for the On Camera on the Counting Man.
   { card: "live_stream", then: ["door"], plain: { hype: 2 }, better: { hype: 2 + 1 } },
   { card: "live_stream", then: ["like_sub", "door"], plain: { hype: 2 + 3 + 3 }, better: { hype: 2 + 3 + 1 + 3 } },

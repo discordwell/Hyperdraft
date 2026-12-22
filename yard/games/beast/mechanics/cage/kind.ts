@@ -75,6 +75,8 @@ export const bet = (n: number): KindOp => ({ bet: n, as: "bet" });
 /** A bet on n heads whose win also puts bars up as the next fight starts, and a bet on n bars to spare or fewer (types.ts `DARE_CARD_EVS`). */
 export const betAhead = (n: number): KindOp => ({ bet: n, as: "betAhead" });
 export const betTight = (n: number): KindOp => ({ bet: n, as: "betTight" });
+/** A card that hits more than once (2026-12-22): its act `times` times, each hit after the first one more card aimed at its thing (ops/aims.ts `aimAgain`). */
+export const hits = (times: number, ...ops: KindOp[]): readonly KindOp[] => Array.from({ length: times }, (_, i) => (i === 0 ? ops : [c("aimAgain"), ...ops])).flat();
 /** A face: its Loud number, then its operations. */
 export const face = (loud: number, ...ops: KindOp[]): KindFace => ({ ops, loud });
 /** Half again, at least one more: the size of a better number. */

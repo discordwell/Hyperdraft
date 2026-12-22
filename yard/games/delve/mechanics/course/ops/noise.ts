@@ -18,6 +18,7 @@ import { arrivedOf, marksOf } from "../../noise/index.ts";
 import { NOISE_TUNING, noiseNumber } from "../../noise/tuning.ts";
 import { countWords, rise } from "./counts.ts";
 import { SCALES } from "../scales.ts";
+import { stepsAt } from "../tiers.ts";
 import { is } from "./family.ts";
 import type { Family, PortSlice } from "./family.ts";
 
@@ -66,22 +67,22 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush"> = {
   },
   noise: {
     part: "P-noise",
-    fields: { n: is.count },
+    fields: { n: is.whole },
     fire: (op, x) => {
-      for (let i = 0; i < op.n; i++) x.port.emit("rang", 1, aboutAt(x.s.uid, x.b));
+      for (let i = stepsAt(op.n, x.s.tier); i > 0; i--) x.port.emit("rang", 1, aboutAt(x.s.uid, x.b));
     },
     // The integrator (2026-12-12; P-noise's open 2): the game's ring where the words are said for a game, the pack's else.
-    words: (op, s) => `it makes ${s.ring === undefined ? ringsSaid(op.n) : noiseNumber(op.n * s.ring)} noise as it fires`,
+    words: (op, s) => `it makes ${s.ring === undefined ? ringsSaid(s.n(op.n)) : noiseNumber(s.n(op.n) * s.ring)} noise as it fires`,
     // Its price is the noise module's: what the noise wakes is priced at the leaf as an arrival told (noise `value`).
     worth: () => 0,
     scales: () => [],
   },
   hush: {
     part: "P-noise",
-    fields: { n: is.count },
-    fire: (op, x) => x.port.hush(op.n),
+    fields: { n: is.whole },
+    fire: (op, x) => x.port.hush(stepsAt(op.n, x.s.tier)),
     // Short (LN159): when it falls and how far is rule noise.hush's.
-    words: (op) => `the noise falls by ${op.n}, this Work's own noise included`,
+    words: (op, s) => `the noise falls by ${s.n(op.n)}, this Work's own noise included`,
     // The noise it takes off is priced where the noise prices it: an arrival it keeps from waking (noise `value`).
     worth: () => 0,
     scales: () => [],

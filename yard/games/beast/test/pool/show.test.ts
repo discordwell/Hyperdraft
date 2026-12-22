@@ -112,10 +112,7 @@ describe("On Camera: each card whose Fright or Loud reaches it gives Hype, one f
         if (![...reader].some((w) => /By/.test(w))) continue;
         for (const b of keys) if (a !== b && [...reader].every((w) => words(b, tier).has(w))) held.push(`${tier}: ${KINDS[a].name} in ${KINDS[b].name}`);
       }
-    // 2026-12-22 (the cards round): Short Circuit's better face leaves the Starstruck on, so its words stand in Selfie's.
-    // Their jobs are apart by number: Selfie makes the count, quietly, and Short Circuit is paid twice as much for it.
-    expect(held).toEqual(["upgraded: Short Circuit in Selfie"]);
-    expect(num("short_circuit", "upgraded", "scareByStar")).toBeGreaterThanOrEqual(2 * num("selfie", "upgraded", "scareByStar"));
+    expect(held).toEqual([]);
   });
 
   it("the Hype comes as it reaches, so a reader later in the same card reads it", () => {
@@ -199,11 +196,16 @@ describe("Live Stream: Hype at each turn's start for each On Camera on a loose t
 // on the quiet turn for its floor: content.dud-census, +0.00).
 describe("Going Live: the big noise this turn as Hype, and it waits in the hand", () => {
   for (const tier of TIERS) {
-    it(`gives its floor and ${tier === "base" ? "all" : "one and a half times"} the big noise, rounded down (${tier})`, () => {
+    it(`gives its floor and all the big noise (${tier})`, () => {
       const r = room([BIG], { s: { noise: 9 } });
-      expect(hypeOf(r, () => playKind(r, "going_live", null, undefined, tier))).toBe(num("going_live", tier, "hype") + (tier === "base" ? 9 : 13));
+      expect(hypeOf(r, () => playKind(r, "going_live", null, undefined, tier))).toBe(num("going_live", tier, "hype") + 9);
     });
   }
+  // 2026-12-22: at one and a half times the noise two of them made 127 Hype here, the Volume and the Show feeding each other.
+  it("two of them after Superfan and Hype Man, all at their better faces on three loose things, give about 80 Hype", () => {
+    const r = room([BIG, BIG, BIG]);
+    expect(hypeOf(r, () => (["superfan", "hype_man", "going_live", "going_live"] as const).forEach((k) => playKind(r, k, null, undefined, "upgraded")))).toBe(81);
+  });
   it("stays in the hand as the turn ends where it is not played (core pocket)", () => {
     const def = game.content.cards[kindId("going_live")]!;
     if (def.type === "junk") throw new Error("Going Live is a card of the pack");

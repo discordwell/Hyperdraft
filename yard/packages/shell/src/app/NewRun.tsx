@@ -1,4 +1,5 @@
-// The shell's new-run page, for a game that gives none (game.ts `Views.newRun`): Regular or Hard. A game shows one
+// The shell's new-run page, for a game that gives none (game.ts `Views.newRun`): Regular or Hard, opened on the one the
+// player started last (Store.lastDifficulty, 2026-12-22). A game shows one
 // tuning (the maintainer's ruling for every game, 2026-12-08, from the owner's "we shouldn't have two selectors", BRIEF
 // 5.19): only a game whose manifest says it is still in tuning (`inTuning`) offers its named tunings here, preselected
 // from the page's address, the saved run's, or the game's default (ShellState.variant). Otherwise a variant is played by
@@ -37,7 +38,7 @@ export function NewRun() {
   const store = useStore();
   const snap = useSnap();
   const variants = store.game.engine.variants;
-  const [difficulty, setDifficulty] = useState<Difficulty>("regular");
+  const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
   const [variant, setVariant] = useState<string | null>(snap.shell.variant);
   // On a phone the page is a few hundred px high: the same column, closer.
   const phone = useForm() === "phone";
