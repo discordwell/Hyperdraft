@@ -1685,7 +1685,7 @@ function thingView(game: Game, state: GameState, o: ThingOffer, wilds: Parameter
   if (o.gives !== "exhibit") return o;
   const flag = game.content.flags[o.flag]!;
   // It is not yours yet: "the letters …", where the flag means "You have the letters …".
-  const text = capitalize(flag.meaning.replace(/^You have /, ""));
+  const text = capitalize(flag.meaning.replace("You have ", ""));
   return { gives: "exhibit", flag: o.flag, name: flag.name ?? text, text, ...(o.owes === undefined ? {} : { owes: game.content.favors![o.owes]!.name }) };
 }
 

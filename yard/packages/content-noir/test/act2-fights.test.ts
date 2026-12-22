@@ -88,6 +88,14 @@ describe("Soldier Dace", () => {
     expect(hpOf(play(noir, next, view(next).hand[0]!.uid as number, 1), "soldier_dace")).toBe(at - 6);
   });
 
+  it("and a card that hits again says what its second hit does to him", () => {
+    const t = start(noir, { case: "soldier_dace", deck: ["knock_heads", "duck", "jab", "jab", "jab"] });
+    const card = view(t).hand.find((h) => h.card === "knock_heads")!;
+    expect([card.paired, card.text]).toEqual([true, "Deal 5 damage to all enemies. Paired: deal 1 and 5 damage to all enemies."]);
+    const u = play(noir, t, card.uid as number);
+    expect([hpOf(t, "soldier_dace") - hpOf(u, "soldier_dace"), hpOf(t, "sweets_malloy") - hpOf(u, "sweets_malloy")]).toEqual([6, 10]);
+  });
+
   it("feels every hit once the second step is full", () => {
     const told = edit(s, (x) => { for (const b of enc(x).progress.beats.slice(0, 2)) for (const st of b.steps) (st as { filled: boolean }).filled = true; });
     expect(traits(told, "soldier_dace")).toEqual([]);
