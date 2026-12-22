@@ -85,6 +85,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return gap !== null && el(`row:${gap[1]}`) !== null;
   }, [el]);
 
+  const rest = useCallback((move: Move | null, was?: Move) => setRested((now) => (was && now !== was ? now : move)), []);
+
   const drop = useCallback(() => {
     setHold(null);
     setBy(null);
@@ -423,6 +425,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       }
       if (!was) return;
       const target = was.slid ? document.elementFromPoint(e.clientX, e.clientY) : was.target;
+      if (was.slid && s.sent && was.id !== null) note('Your last move is still on its way', POINTER);
       if (was.slid && (!was.hand || dataset(target, 'hand') === null)) return; // slid along the hand, and let go in it
       tap(target, e.clientX, e.clientY, was.touch);
     };
@@ -517,8 +520,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)),
     open: (spot) => !sent && asked.spots.has(spot),
-    make, rest: setRested, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, asked, aim, aimed, seen, ways, beside, marked, raised, looking, notes, moves, make, drop, note, look, bind, el, keys, stands]);
+    make, rest, drop, note, look, bind, el, keys, stands,
+  }), [game, table, board, zone, hold, by, sent, asked, aim, aimed, seen, ways, beside, marked, raised, looking, notes, moves, make, rest, drop, note, look, bind, el, keys, stands]);
 
   return (
     <Here.Provider value={value}>

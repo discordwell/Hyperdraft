@@ -322,5 +322,6 @@
   .clk-box-of-buttons .t-end { order: 2; }
 }
 @media (prefers-reduced-motion: reduce) { .clk-saw, .clk-chalk path { animation: none !important; } }
-.clk-box-of-buttons .t-reminder { bottom: 100%; padding: 1px 7px; }
-@media (max-width: 700px) { .clk-box-of-buttons .t-reminder { font-size: 11px; } }
+.clk-box-of-buttons .t-reminder { right: 0; top: calc(100% + 5px); bottom: auto; padding: 0; max-width: none; background: none; color: #2b2a22; }
+@media (min-width: 701px) { .clk-bench .clk-box-of-buttons:has(.t-reminder) { padding-bottom: calc(var(--s) * 26px); } }
+@media (max-width: 700px) { .clk-box-of-buttons .t-reminder { right: 0; top: auto; bottom: 100%; padding: 1px 7px; background: color-mix(in srgb, var(--t-panel) 88%, transparent); font-size: 11px; } }

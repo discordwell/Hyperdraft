@@ -28,6 +28,8 @@ BENCH, PRIZES, HAND = 5, 6, 7
 WEAKNESS, RESISTANCE = 2, 30  # an attack's damage to the Active: so many times as much, so much less
 POISON, BURN, CONFUSION = 10, 20, 30  # what a condition costs: between turns, or on tails when it attacks
 LOCKS = ("asleep", "paralyzed", "confused")  # one of these at a time
+TYPE_NAMES = {"C": "Colorless", "R": "Fire", "W": "Water", "G": "Grass", "L": "Lightning", "P": "Psychic", "D": "Darkness",
+              "F": "Fighting", "M": "Metal", "N": "Dragon"}
 _MASK = (1 << 64) - 1
 
 
@@ -343,6 +345,22 @@ class Game:
         off = 1 if m.tool and self.tool(m) == "Sparkling Crystal" and "tera" in self.face(m).tags else 0
         short = sum(max(0, cost.count(letter) - have.count(letter)) for letter in set(cost) if letter != "C")
         return short <= off and len(have) >= len(cost) - off
+
+    def unpaid(self, me: int, m: Mon, attack: Attack) -> str:
+        """The letters of the cost that no Energy on it pays, kinds before Colorless. Nothing when it ``can_pay``."""
+        cost, have = self.cost(me, m, attack), self.letters(m)
+        out = ""
+        for letter in cost.replace("C", ""):
+            if letter in have:
+                have.remove(letter)
+            else:
+                out += letter
+        out += "C" * max(0, cost.count("C") - len(have))
+        return out[1:] if m.tool and self.tool(m) == "Sparkling Crystal" and "tera" in self.face(m).tags else out
+
+    def attacks_twice(self, me: int, m: Mon) -> bool:
+        """Whether a second attack may follow its first."""
+        return not (self.again and self.seats[me].active is m) and self.has(m, "Festival Lead") and self.stadium_name() == "Festival Grounds"
 
     def retreat_cost(self, m: Mon) -> int:
         card = self.face(m)
@@ -709,7 +727,8 @@ def _basic(card: Card) -> bool:
 
 def _place_active(g: Game, seat: int) -> None:
     s = g.seats[seat]
-    g.ask(seat, "opening", "Choose your Active Pokémon.", g.names(c for c in s.hand if _basic(g.cards[c])), _active_placed,
+    first = "You go first: no attack and no Supporter on that turn" if seat == g.first else "They go first"
+    g.ask(seat, "opening", f"{first}. Choose your Active Pokémon.", g.names(c for c in s.hand if _basic(g.cards[c])), _active_placed,
           where="hand", label="Start with {}", secret=True, always=True)
 
 
@@ -944,20 +963,26 @@ def retreat_payments(g: Game, m: Mon) -> list[tuple[str, ...]]:
     return [got for got in sets if len(got) == n]
 
 
-def why_attack(g: Game, me: int, index: int) -> Optional[str]:
-    if g.turn == 1:
+def why_still(g: Game, me: int, m: Mon) -> Optional[str]:
+    """Why it cannot attack at all, whatever Energy it has: in this turn of its side's, or in the one that comes next."""
+    if g.turn <= 1 and me == g.first:
         return "No attack on the very first turn"
+    if "paralyzed" in m.status or "asleep" in m.status and me == g.mover:  # one that sleeps now may wake before its turn
+        return f"{g.face(m).name} is {'paralyzed' if 'paralyzed' in m.status else 'asleep'}"
+    return f"{g.face(m).name} can't attack this turn" if g.mark(m, "rest") else None
+
+
+def why_attack(g: Game, me: int, index: int) -> Optional[str]:
     m = g.seats[me].active
-    for lock in ("asleep", "paralyzed"):
-        if lock in m.status:
-            return f"{g.face(m).name} is {lock}"
-    if g.mark(m, "rest"):
-        return f"{g.face(m).name} can't attack this turn"
+    if why := why_still(g, me, m):
+        return why
     attack = g.attacks(m)[index]
-    if not g.can_pay(me, m, attack):
-        short = len(g.cost(me, m, attack)) - len(m.energy)
-        return f"Needs {short} more Energy" if short > 0 else "Needs another kind of Energy"
-    return None
+    if g.can_pay(me, m, attack):
+        return None
+    lacks = g.unpaid(me, m, attack)
+    any_kind = lacks.count("C")
+    kinds = [f"{lacks.count(c)} {TYPE_NAMES[c]}" if lacks.count(c) > 1 else TYPE_NAMES[c] for c in dict.fromkeys(lacks) if c != "C"]
+    return f"Needs {' and '.join(kinds + ([f'{any_kind} more'] if any_kind else []))} Energy"
 
 
 # ---------------------------------------------------------------- the moves
@@ -1038,8 +1063,7 @@ def strike(g: Game, me: int, attack: Attack) -> None:
 def _attacked(g: Game, me: int, mid: str, last: bool) -> None:
     """After an attack: a second one where it may be made (Festival Lead), else the turn ends."""
     m = g.seats[me].active
-    if (not last and m is not None and m.id == mid and g.has(m, "Festival Lead")
-            and g.stadium_name() == "Festival Grounds" and g.seats[1 - me].active is not None):
+    if not last and m is not None and m.id == mid and g.attacks_twice(me, m) and g.seats[1 - me].active is not None:
         g.again = True
         g.phase = "main"
         return

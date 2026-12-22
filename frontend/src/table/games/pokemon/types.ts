@@ -11,7 +11,12 @@ export interface Strike {
   printed?: string;
   damage: number | string;
   paid?: boolean;
-  short?: number;
+  /** The kinds of Energy it still needs, one for each bead. */
+  missing?: Type[];
+  /** Why it cannot attack at all in this turn of its side's, or in its next one. */
+  cannot?: string;
+  /** A second attack may follow at once: `leaves` and `knocks_out` count both. */
+  attacks_twice?: boolean;
   /** What it does to the other Active now, with everything counted; `now_most` when a choice or coin still decides. */
   now?: number;
   now_most?: number;
@@ -29,6 +34,8 @@ export interface Card {
   type?: Type;
   ace_spec?: boolean;
   same_as?: string;
+  /** While you choose from a pile: so many cards of this name lie there. */
+  copies_here?: number;
   stage?: 'Basic' | 'Stage 1' | 'Stage 2';
   evolves_from?: string | null;
   prizes?: number;
@@ -105,7 +112,7 @@ export interface PokemonBoard extends Board {
 /** One thing inside a step (`Pokemon.beats`). `on` and `by` are Pokémon in play. */
 export interface PkBeat {
   kind: 'flip' | 'damage' | 'counters' | 'poison' | 'burn' | 'recoil' | 'heal' | 'status' | 'shrug' | 'well' | 'ko'
-    | 'find' | 'recover' | 'discard' | 'draw' | 'prize' | 'mulligan';
+    | 'look' | 'find' | 'recover' | 'discard' | 'draw' | 'prize' | 'mulligan';
   seat?: Who;
   on?: string;
   by?: string;
