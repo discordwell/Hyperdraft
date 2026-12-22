@@ -192,7 +192,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const guest = page!.guest;
   const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe');
   const quiet = !!guest?.name && !guest.here && page!.moving === guest.side;
-  const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? 'Your turn'
+  const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? game.yourMove?.(board!) ?? 'Your turn'
     : quiet && table.thinking ? `${guest!.name} has gone quiet. Tell it to go on in its own app.` : table.thinking ? `${mover} is thinking` : mover;
   return (
     <header className="t-strip" data-said={said ? '' : undefined}>

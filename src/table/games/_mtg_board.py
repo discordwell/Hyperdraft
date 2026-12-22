@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import random
+import re
 import urllib.parse
 from typing import Any, Optional
 
@@ -192,6 +193,15 @@ def _stops(game: Any, seat: str) -> Optional[dict[str, Any]]:
 # What is asked
 # ---------------------------------------------------------------------------
 
+_COST = re.compile(r"^Additional cost: (\w+) (\d+) (\w+)\(s\)")
+
+
+def _asks(prompt: str) -> str:
+    """The engine's question in plain words."""
+    said = _COST.sub(lambda m: f"{m[1]} a {m[3]}" if m[2] == "1" else f"{m[1]} {m[2]} {m[3]}s", prompt)
+    return said[:1].upper() + said[1:]
+
+
 def _ask(game: Any, seat: str, show: Any) -> Optional[dict[str, Any]]:
     from src.ai.mtg.hand import HAND
 
@@ -220,7 +230,7 @@ def _ask(game: Any, seat: str, show: Any) -> Optional[dict[str, Any]]:
     source = choice.source_id if choice is not None and choice.source_id in game.state.objects else None
     if source and words.sees(source):
         show(source)
-    prompt = choice.prompt if choice is not None else f"Put {most} on the bottom of your library"
+    prompt = _asks(choice.prompt) if choice is not None else f"Put {most} on the bottom of your library"
     return {**ask, "prompt": prompt, "source": source, "options": listed, "picked": list(me["picked"]) if me else [],
             "least": least, "most": most}
 

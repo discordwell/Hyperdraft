@@ -85,9 +85,11 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
         moved.add(from);
         const body = el(`thing:${from}`)?.querySelector<HTMLElement>('.ty-lift'), grow = Number(el(`thing:${from}`)?.style.getPropertyValue('--k')) || 1;
         body?.animate(motion(way, (b.x - a.x) / grow, (b.y - a.y) / grow), { duration: TIME, easing: 'ease-in-out' });
-        el(`thing:${from}`)?.animate([{ zIndex: 900 }, { zIndex: 900 }], { duration: TIME });
+        const own = el(`thing:${from}`);
+        own?.setAttribute('data-strikes', '');
+        setTimeout(() => own?.removeAttribute('data-strikes'), TIME);
       }
-      out.push({ mark, x: b.x, y: b.y, dx: a ? a.x - b.x : 0, dy: a ? a.y - b.y : 0, n, late: TIME * FELT });
+      out.push({ mark, x: b.x, y: b.y, dx: a ? a.x - b.x : 0, dy: a ? a.y - b.y : 0, n: card(to) ? n : null /* a life says itself what it loses */, late: TIME * FELT });
       if (!still) el(`thing:${to}`)?.querySelector<HTMLElement>('.ty-lift, .ty-pole')?.animate([{ transform: 'none' }, { transform: 'translate(5px, 4px) rotate(2deg)' }, { transform: 'translate(-5px, 0) rotate(-2deg)' }, { transform: 'none' }], { duration: 260, delay: TIME * FELT });
     }
     draw(out);

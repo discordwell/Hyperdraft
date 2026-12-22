@@ -93,7 +93,7 @@ class DraftTable(TableGame):
     def deal(self, setup: Setup) -> Dealt:
         lists = setup.options.get("lists") or [registry.deck_list(d) for d in setup.decks]
         people = tuple(s for s in (setup.you, setup.guest) if s is not None)
-        game = new_game((list(lists[0]), list(lists[1])), setup.seed, people)
+        game = new_game((list(lists[0]), list(lists[1])), setup.seed, people, setup.options.get("prizes") or (None, None))
         bots = {seat: self.bot(seat, setup.decks[k], setup.level, setup.seed) for k, seat in enumerate(SEATS) if k not in people}
         return Dealt(game, SEATS, bots)
 
