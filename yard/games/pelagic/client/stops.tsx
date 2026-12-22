@@ -31,7 +31,7 @@ import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import { terms } from "../wiki/terms.ts";
 import { FALL } from "../mechanics/types.ts";
-import { p } from "../skin/palette.ts";
+import { frame } from "../skin/unknowns/frame.ts";
 import { RunBar, barHeight } from "./bar.tsx";
 import { faceOf, upgradesOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
@@ -175,19 +175,29 @@ function Water(props: { readonly o: Observation | null; readonly box: DesignBox;
   );
 }
 
+/** The picture of the story a page tells, by its art key, and where it and the page's words stand. */
+type Met = MetLayout & { readonly art: string };
+
 /**
- * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot.
+ * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot. A page
+ * with a story to tell (`met`) shows its picture and keeps the body to the words' own place.
  */
-export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly children: ReactNode }) {
+export function StopPage(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly region: string; readonly head: ReactNode; readonly foot: ReactNode | null; readonly met?: Met; readonly children: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const o = pageObs(props.m);
   const l = stopLayout(props.box, o, props.foot !== null);
+  const met = props.met;
   return (
     <>
       <Water o={o} box={props.box} top={barHeight(props.box, o)} />
+      {met !== undefined && (
+        <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden" }}>
+          <Art artKey={met.art} w={met.picture.w} h={met.picture.h} style={{ objectPosition: "left center" }} />
+        </div>
+      )}
       <RunBar m={props.m} box={props.box} send={props.send} />
-      <div data-region={props.region} className="col" style={{ ...at(l.body), gap: 0 }}>
-        <div ref={list} data-scroll={props.region} className="col" style={{ flex: "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad }}>
+      <div data-region={props.region} className="col" style={{ ...at(met?.words ?? l.body), gap: 0, ...(met?.over === true ? { justifyContent: "center" } : {}) }}>
+        <div ref={list} data-scroll={props.region} className={met?.over === true ? "plate col" : "col"} style={{ flex: met?.over === true ? "0 1 auto" : "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad }}>
           {/* Centred where it is short, from its top where it scrolls. */}
           <div className="col" style={{ marginBlock: "auto", alignItems: "center", gap: l.gap, width: "100%" }}>
             {props.head}
@@ -633,64 +643,28 @@ export function unknownNow(o: Observation): UnknownNow | null {
   return { piece, title: scene?.title ?? STOP_WORDS.unknown, line, ways, step, cards };
 }
 
+/** Where an Unknown's picture and its words stand in the page's body, and whether the words stand over the picture. */
+export type MetLayout = { readonly picture: Rect; readonly words: Rect; readonly over: boolean };
+
 /**
- * Who is met at an Unknown, by its piece: the card whose picture shows them (bible/story.ts, each scene's `when`). A
- * piece with nobody drawn for it has the act's water alone.
+ * The picture fills a wide desk's body, the words over its last third, where it has only water (skin/unknowns/frame.ts).
+ * A narrower box, a phone's among them, has that third cut away and the words beside the picture. No box is upright
+ * (packages/shell/src/layout/screens.ts `FORMS`).
  */
-const MET: Readonly<Record<string, string>> = {
-  "a1-lanterns": "lanternfish",
-  "a1-net": "kit_freed",
-  "a1-swarm": "kit_sparks",
-  "a2-rainbows": "comb_jelly",
-  "a2-left": "kit_deserter",
-  "a3-warm": "vent_shrimp",
-  "a3-walkers": "kit_pigs",
-};
-
-/** The cords of the ghost net: a slack mesh hung from two points, torn at one side and ragged at its foot. */
-const CORDS = ((): { readonly mesh: string; readonly rope: string; readonly floats: readonly (readonly [number, number])[] } => {
-  const at = (u: number, v: number): readonly [number, number] => [
-    18 + 264 * u + 9 * v * Math.sin(5 * v + 2.2 * u) - 26 * v * (u - 0.5),
-    16 + 30 * Math.sin(Math.PI * u) + 6 * u + v * (142 + 20 * Math.sin(6.5 * u + 0.6)),
-  ];
-  const point = (u: number, v: number) => at(u, v).map((n) => n.toFixed(1)).join(" ");
-  const torn = (u: number, v: number) => ((u - 0.8) / 0.15) ** 2 + ((v - 0.62) / 0.24) ** 2 < 1;
-  const [across, down, fine] = [11, 7, 6];
-  let mesh = "";
-  for (const way of [1, -1])
-    for (let k = -down; k <= across + down; k++) {
-      let drawing = false;
-      for (let i = 0; i <= down * fine; i++) {
-        const v = i / (down * fine);
-        const u = (k + (way * i) / fine) / across;
-        const here = u >= 0 && u <= 1 && !torn(u, v) && v < 0.88 + 0.12 * Math.sin(k * 2.4);
-        if (here) mesh += `${drawing ? "L" : "M"}${point(u, v)}`;
-        drawing = here;
-      }
-    }
-  const along = Array.from({ length: 25 }, (_, i) => i / 24);
-  return { mesh, rope: along.map((u, i) => `${i === 0 ? "M" : "L"}${point(u, 0)}`).join(""), floats: [0.08, 0.25, 0.42, 0.58, 0.75, 0.92].map((u) => at(u, 0)) };
-})();
-
-/** The old net the fish of The Ghost Net hang in, over their picture. */
-function GhostNet() {
-  return (
-    <svg viewBox="0 0 300 200" preserveAspectRatio="none" fill="none" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-      <path d={CORDS.mesh} stroke={p.ink} strokeOpacity={0.55} strokeWidth={2.6} transform="translate(0.8 1.2)" />
-      <path d={CORDS.mesh} stroke={p.cream} strokeWidth={1.3} />
-      <path d={CORDS.rope} stroke={p.ink} strokeOpacity={0.6} strokeWidth={5} />
-      <path d={CORDS.rope} stroke={p.cream} strokeWidth={3} />
-      {CORDS.floats.map(([x, y]) => (
-        <ellipse key={x} cx={x} cy={y} rx={7} ry={4.6} fill={p.drift} stroke={p.ink} strokeWidth={1.2} />
-      ))}
-    </svg>
-  );
+export function metLayout(box: DesignBox, body: Rect, pad: number): MetLayout {
+  const { x, y, w, h } = body;
+  const told = frame.story / frame.h;
+  const free = Math.round(Math.min(480, w - 0.92 * frame.story * Math.max(w / frame.w, h / frame.h) - 2 * pad));
+  if (box.form !== "phone" && free >= 320) return { picture: body, words: { x: x + w - free - pad, y: y + pad, w: free, h: h - 2 * pad }, over: true };
+  const wide = Math.round(Math.min(told * h, w - (box.form === "phone" ? 300 : 340)));
+  const high = Math.round(Math.min(h, wide / told));
+  return { picture: { x, y: y + Math.round((h - high) / 2), w: wide, h: high }, words: { x: x + wide, y, w: w - wide, h }, over: false };
 }
 
 /**
- * An Unknown (screens.json "Event"): a picture, a line or two, and two or three ways, each saying on its button what it
- * costs and what it gives (LN2045). A way that asks a card shows the cards to pick from next; a practice shows each
- * beside what it becomes.
+ * An Unknown (screens.json "Event"): the picture of its story, a line, and two or three ways, each saying on its button
+ * what it costs and what it gives (LN2045). A way that asks a card shows the cards to pick from next; a practice shows
+ * each beside what it becomes.
  */
 export function Unknown(props: Props) {
   const m = props.model;
@@ -701,35 +675,27 @@ export function Unknown(props: Props) {
   const others = othersOf(m, drawn);
   const l = stopLayout(props.box, o, others.length > 0);
   const phone = props.box.form === "phone";
-  const wide = isWide(props.box);
-  // What she meets there, in its own water; a step that asks a card shows the cards alone.
-  const met = now?.step !== null || now.piece === null ? undefined : MET[now.piece];
-  const tall = phone ? Math.min(120, l.body.h - 2 * l.pad - l.head - l.gap) : wide ? 280 : 190;
+  const foot = others.length === 0 ? null : <Foot box={props.box} others={others} />;
+  const title = <Title glyph="stop-unknown" word={now?.title ?? STOP_WORDS.unknown} thing={THING.term(TERM.unknown)} box={props.box} />;
+  if (now?.step === null && now.piece !== null) {
+    return (
+      <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title} met={{ art: ART.met(now.piece), ...metLayout(props.box, l.body, l.pad) }}>
+        {now.line !== null && (
+          <p data-line="unknown" style={{ margin: 0, width: "100%", fontSize: phone ? "var(--fs-sm)" : "var(--fs-lg)", lineHeight: 1.35 }}>
+            {now.line.by !== null && <span className="display">{now.line.by}: </span>}
+            {now.line.text}
+          </p>
+        )}
+        {now.ways.map((w) => (
+          <WayButton key={w.key} w={w} tap={l.tap} phone={phone} />
+        ))}
+      </StopPage>
+    );
+  }
   const faces = facesFor(props.box, l, now?.cards.length ?? 0, { under: 24 + l.gap, pair: now?.step === "practise" });
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={others.length === 0 ? null : <Foot box={props.box} others={others} />} head={<Title glyph="stop-unknown" word={now?.title ?? STOP_WORDS.unknown} thing={THING.term(TERM.unknown)} box={props.box} />}>
-      {now !== null && (
-        <div className="row" style={{ gap: l.gap * 1.5, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", width: "100%", maxWidth: wide ? 1120 : 880 }}>
-          {met !== undefined && (
-            <span aria-hidden="true" data-region="met" style={{ width: Math.round(tall * 1.5), height: tall, flex: "none", borderRadius: "var(--radius)", overflow: "hidden", position: "relative" }}>
-              <Art artKey={ART.card(met)} w={2 * tall} h={tall} fit="cover" />
-              {now?.piece === "a1-net" && <GhostNet />}
-            </span>
-          )}
-          <div className="col" style={{ gap: l.gap, alignItems: now.step === null ? "stretch" : "center", minWidth: 0, flex: "1 1 auto", maxWidth: wide ? 620 : 520 }}>
-            {now.line !== null && now.step === null && (
-              <p data-line="unknown" style={{ margin: 0, fontSize: phone ? "var(--fs-sm)" : wide ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1.35 }}>
-                {now.line.by !== null && <span className="display">{now.line.by}: </span>}
-                {now.line.text}
-              </p>
-            )}
-            {now.step !== null && <p style={{ margin: 0, fontSize: "var(--fs-md)" }}>{STOP_WORDS.step[now.step] ?? ""}</p>}
-            {now.ways.map((w) => (
-              <WayButton key={w.key} w={w} tap={l.tap} phone={phone} />
-            ))}
-          </div>
-        </div>
-      )}
+    <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title}>
+      {now !== null && now.step !== null && <p style={{ margin: 0, fontSize: "var(--fs-md)" }}>{STOP_WORDS.step[now.step] ?? ""}</p>}
       {now !== null && now.cards.length > 0 && (now.step === "practise" ? <StepPairs cards={now.cards} size={faces} gap={l.gap} /> : <Offered zone="unknown" size={faces} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key, tip: { title: c.name, line: c.face.text } }))} />)}
     </StopPage>
   );
@@ -740,7 +706,7 @@ function WayButton(props: { readonly w: Way; readonly tap: number; readonly phon
   const w = props.w;
   const tip = useTip(STOP_WORDS.wayTip(w.name, w.price, w.gives));
   return (
-    <ActionButton actionKey={w.key} tip={tip} control="way" style={{ minHeight: props.tap, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, padding: props.phone ? "6px 12px" : "8px 14px", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
+    <ActionButton actionKey={w.key} tip={tip} control="way" style={{ width: "100%", minHeight: props.tap, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, padding: props.phone ? "6px 12px" : "8px 14px", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
       <span className="display" style={{ fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)" }}>
         {w.name}
       </span>
