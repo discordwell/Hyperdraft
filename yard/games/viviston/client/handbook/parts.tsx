@@ -100,7 +100,7 @@ function Side({ list }: { readonly list: readonly string[] }) {
       <thead><tr><th /><th><small>{PARTS_SAY.filters.grip}</small>{PARTS_SAY.as.null}</th><th><Mark name="own" size={18} />{PARTS_SAY.as.own}</th><th><Mark name="metal" size={18} />{PARTS_SAY.as.metal}</th><th>{PARTS_SAY.source}</th></tr></thead>
       <tbody>{list.map((id) => (
         <tr key={id}>
-          <th><To to={`c:${id}`} className="hb-row"><span className="hb-art"><PartArt id={id} /></span><span><b>{nameOf(id)}</b><small><Grain rarity={cards[id]?.rarity ?? ""} /><OnNow id={id} />{startsWith(id) > 0 && !hers?.parts.has(id) && <span>{PARTS_SAY.has(startsWith(id))}</span>}</small></span></To></th>
+          <th><To to={`c:${id}`} className="hb-row"><PartArt id={id} /><span><b>{nameOf(id)}</b><small><Grain rarity={cards[id]?.rarity ?? ""} /><OnNow id={id} />{startsWith(id) > 0 && !hers?.parts.has(id) && <span>{PARTS_SAY.has(startsWith(id))}</span>}</small></span></To></th>
           {([null, "own", "metal"] as const).map((way) => <td key={`${way}`}>{way === null || tongue.more(id) ? <span className="hb-way-line"><Weighs id={id} way={way} size={14} /><span><Changed id={id} way={way} /> <OnNow id={id} way={way} /></span>{way !== null && <Mark name={way} size={16} />}</span> : null}</td>)}
           <td className="hb-from">{sourcesOf(id).map((s) => (s === "wreck" ? words.list(carriersOf(id).map(nameOf)) : PARTS_SAY.from[s])).join("; ")}</td>
         </tr>

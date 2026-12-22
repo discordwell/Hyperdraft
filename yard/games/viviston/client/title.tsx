@@ -19,19 +19,8 @@ import { Mark } from "./marks.tsx";
 import type { Props } from "./parts.tsx";
 import { Water } from "./water.tsx";
 import { Opener, SoundSwitch, bodyOf, isPhone } from "./parts.tsx";
-import { dealt } from "./shapes.ts";
 import { rowOf } from "./streak.ts";
 import { TITLE, TITLE_WORDS } from "./words.ts";
-
-
-/** The name as a deckhand has it across the knuckles: four letters and four, each put in by hand. */
-function Name() {
-  return (
-    <h1 className="hf-name" aria-label={TITLE}>
-      {TITLE.split(" ").map((word) => <span key={word} aria-hidden="true">{[...word].map((letter, i) => { const r = dealt(`${word}${i}`); return <i key={i} style={{ transform: `rotate(${((r() - 0.5) * 5).toFixed(2)}deg) translateY(${((r() - 0.5) * 0.07).toFixed(3)}em)` }}>{letter}</i>; })}</span>)}
-    </h1>
-  );
-}
 
 export function Title({ box, model, send }: Props) {
   const store = useStore();
@@ -54,9 +43,9 @@ export function Title({ box, model, send }: Props) {
   return (
     <div className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
       <Water place="title" />
-      <Her {...body} size={box} view={phone ? within(box, 104, h - 58, 0.7) : within(box, 222, h - 104)} />
+      <Her {...body} size={box} view={phone ? within(box, 104, h - 58, 0.7) : within(box, 236, h - 112)} />
       <div className="hf-title">
-        <Name />
+        <h1 className="hf-name">{TITLE}</h1>
         <p className="hf-hook">{TITLE_WORDS.hook}</p>
         {sure !== null ? (
           <div className="hf-ways">

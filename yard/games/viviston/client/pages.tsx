@@ -7,20 +7,18 @@ import type { CardInDeck, CardOffer, Use } from "../rules/types.ts";
 import { painted } from "./art.ts";
 import { Holding } from "./holding.tsx";
 import { StoryPage } from "./story.tsx";
-import { Hide, PartCard, PartFits, PartTile } from "./card.tsx";
+import { OPEN, OpenPart, PartCard, PartFits, PartTile } from "./card.tsx";
 import { nameOf } from "./engine.ts";
 import type { Pile } from "./face.ts";
 import { faceOf, named, piles } from "./face.ts";
 import type { Laid } from "./fit.ts";
 import { below, fit, letters, lettersAt } from "./fit.ts";
-import { Box, Face, Hand, Hands, Mark, Portrait, WreckShape } from "./marks.tsx";
+import { Box, Figure, Hand, Hands, Mark, Portrait, WreckShape } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, restOf } from "./parts.tsx";
 import { boxPart, racksOf } from "./her.ts";
 import { HIGH } from "./her-layer.tsx";
 import { personSays, picturesOf, seamOf, signalWords } from "./say.ts";
-import type { Pt } from "./shapes.ts";
-import { dealt, skinned, smooth } from "./shapes.ts";
 import type { Will } from "./point.ts";
 import { ABOARD, ARM, FURTHER, GRAVES, HOME, LIFEBOAT, PARTS, PORT, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, boxes, days } from "./words.ts";
 
@@ -36,11 +34,12 @@ const small = (card: CardOffer, w: number, h: number): boolean => (h > 200 ? let
 const MOST = 1.8;
 /** A card on a page: whole where there is room, lying on its side or small on a phone. */
 export function Shown({ card, w, h, foot }: { readonly card: CardOffer; readonly w: number; readonly h: number; readonly foot?: ReactNode }) {
+  if (w >= OPEN.w && h >= OPEN.h) return <OpenPart card={card} w={w} h={h} foot={foot} />;
   if (small(card, w, h)) return <PartTile card={card} w={Math.min(w, h / 1.02)} />;
-  if (h < w * 1.05) return <PartCard card={card} w={w} tall={h / w} wide foot={foot} />;
+  if (h < w * (h > 200 ? 0.95 : 1.05)) return <PartCard card={card} w={w} tall={h / w} wide foot={foot} />;
   // A narrow one is drawn out, so that its words need not be small.
   if (h > 200 && w < 190) return <PartFits card={card} w={w} h={Math.min(h, w * MOST)} foot={foot} />;
-  return <PartCard card={card} w={Math.min(w, h / 1.42)} foot={foot} />;
+  return <PartCard card={card} w={w} tall={Math.min(1.42, h / w)} foot={foot} />;
 }
 
 // ---------------------------------------------------------------------------
@@ -53,18 +52,18 @@ export function WrecksPage(props: Props) {
   if (page === null || obs === null) return null;
   const phone = isPhone(box);
   const { w, h } = box.size;
-  const top = phone ? 124 : h * 0.375;
+  const top = phone ? 124 : h * 0.345;
   const cols = page.wrecks.length;
   const left = page.wrecks.filter((x) => x.fate === null);
   // A wreck that is dealt with keeps its room: nothing moves under the pointer.
   const cards = Math.max(1, page.wrecks.reduce((sum, x) => sum + x.parts.length, 0));
   const gap = phone || cards > 6 ? 8 : 16;
   const room = w - (phone ? 24 : 96) - cols * (phone ? 14 : 44) - gap * cards;
-  const cardW = Math.min(phone ? 196 : 206, room / cards);
+  const cardW = Math.min(phone ? 196 : cards > 3 ? 226 : 255, room / cards);
   // Eat and Strip stand side by side where the cards over them are wide enough for that, in smaller letters if need be.
   const elseOf = (n: number): "row" | "small" | "column" => { const wide = n * (cardW + gap); return wide >= (phone ? 210 : 310) ? "row" : !phone && wide >= 256 ? "small" : "column"; };
   // The further forms of the part pointed at lie below them.
-  const cardH = h - top - (phone ? 98 : page.wrecks.some((x) => elseOf(x.parts.length) === "column") ? 350 : 316);
+  const cardH = h - top - (phone ? 98 : page.wrecks.some((x) => elseOf(x.parts.length) === "column") ? 358 : 324);
   return (
     <Page {...props} at="wrecks" rest={top} foot={left.length === 0 && model.legal.has("on") ? <Go k="on">{SIGNAL.leave}</Go> : undefined}>
       <Head under={left.length === 0 ? null : <Exchange obs={obs} room={page.graft} />}>{WRECKS.title(left.length)}</Head>
@@ -73,7 +72,7 @@ export function WrecksPage(props: Props) {
         {page.wrecks.map((x, i) => (
           <section key={i} className="hf-wreck" data-fate={x.fate ?? "held"}>
             <span className="hf-held" {...(x.fate === null ? { "data-held": "" } : {})}><WreckShape id={x.foe} n={i + 1} w={phone ? 92 : 214} h={phone ? 50 : 122} /></span>
-            <h2 className="hf-order">{nameOf(x.foe)}</h2>
+            <h2>{nameOf(x.foe)}</h2>
             <div className="hf-fated">
               <div className="hf-offers" inert={x.fate !== null}>
                 <div className="hf-row" style={{ gap }}>
@@ -133,25 +132,30 @@ export function AboardPage(props: Props) {
   return page === null ? null : <Somebody {...props} at="aboard" who={page.who} from={ABOARD[page.from]} foot={<Go k="on">{ABOARD.on}</Go>} />;
 }
 
+/** A few things to choose from have the page's whole breadth: the gap between them, and where they begin. */
+const fewOf = (box: Props["box"]): readonly [gap: number, rest: number] => (isPhone(box) ? [8, restOf(box)] : [28, box.size.h * 0.4]);
+const across = (box: Props["box"], n: number, gap: number, phone: number): number => (isPhone(box) ? Math.min(phone, (box.size.w - 40 - gap * (n - 1)) / n) : Math.min(540, (box.size.w - 128 - gap * (n - 1)) / n));
 export function ArmPage(props: Props) {
   const page = askOf(props, "arm");
   if (page === null) return null;
   const phone = isPhone(props.box);
+  const [gap, rest] = fewOf(props.box);
   const more = page.kinds.every((kind) => !("room" in ((ARMS as Readonly<Record<string, { readonly fight?: { readonly on?: object } }>>)[kind]?.fight?.on ?? {})));
   return (
-    <Page {...props} at="arm">
+    <Page {...props} at="arm" rest={rest}>
       <Head under={ARM.under((props.model.obs?.arms.length ?? 0) + 1, more)}>{ARM.title}</Head>
-      <div className="hf-row hf-offer">{page.kinds.map((kind) => <Choice key={kind} k={`arm:${kind}`} className="hf-take" control="arm" maybe={{ is: "arm", kind }}><ArmCard kind={kind} w={phone ? 226 : 300} h={phone ? 186 : 380} /></Choice>)}</div>
+      <div className="hf-row hf-offer" style={{ gap }}>{page.kinds.map((kind) => <Choice key={kind} k={`arm:${kind}`} className="hf-take" control="arm" maybe={{ is: "arm", kind }}><ArmCard kind={kind} w={across(props.box, page.kinds.length, gap, 226)} h={phone ? 186 : props.box.size.h - rest - 96} /></Choice>)}</div>
     </Page>
   );
 }
 function ArmCard({ kind, w, h }: { readonly kind: string; readonly w: number; readonly h: number }) {
   const url = painted(`arm/${kind}`);
-  const at = h < 200 ? 0.55 : 0.64;
+  const pic = <span className="hf-organ" data-ground="true">{url !== null && <img src={url} alt="" />}</span>;
+  if (h > 200) return <span className="hf-bare" data-family="grown" style={{ width: w, height: h, fontSize: 18 }}>{pic}<span className="hf-words"><b>{nameOf(kind)}</b><Lines id={kind} /></span></span>;
   return (
-    <span className="hf-card hf-arm" data-family="grown" style={{ width: w, height: h, fontSize: h < 200 ? 12 : 17 }}>
-      <Hide family="grown" id={kind} w={w} h={h} pic={{ url, w, h: h * at }} />
-      <span className="hf-words" style={{ top: h * (at - 0.02) }}><b>{nameOf(kind)}</b><Lines id={kind} /></span>
+    <span className="hf-card hf-arm" data-family="grown" style={{ width: w, height: h, fontSize: 12 }}>
+      <span className="hf-organ" data-ground="true" style={{ width: w, height: h * 0.55 }}>{url !== null && <img src={url} alt="" />}</span>
+      <span className="hf-words" style={{ top: h * 0.53 }}><b>{nameOf(kind)}</b><Lines id={kind} /></span>
     </span>
   );
 }
@@ -165,13 +169,14 @@ export function PartsPage(props: Props) {
   if (page === null || model.obs === null) return null;
   const { obs } = model;
   const phone = isPhone(box);
-  const { w, h } = box.size;
-  const cardW = Math.min(phone ? 200 : 250, (w - (phone ? 40 : 260)) / page.cards.length - (phone ? 8 : 26));
+  const { h } = box.size;
+  const [gap, rest] = fewOf(box);
+  const cardW = across(box, page.cards.length, gap, 200);
   return (
-    <Page {...props} at="parts" foot={<Go k="none" quiet>{PARTS.none}</Go>}>
+    <Page {...props} at="parts" rest={rest} foot={<Go k="none" quiet>{PARTS.none}</Go>}>
       <Head under={<Exchange obs={obs} room={page.take} />}>{PARTS[page.from]}</Head>
-      <div className="hf-row hf-offer">
-        {page.cards.map((c) => <Choice key={c.id} k={`take:${c.id}`} className="hf-take" control="take" can={page.take} quiet maybe={{ is: "card", card: c }} will={joins(page.take.overboard)} card={c} send={send}><Shown card={c} w={cardW} h={phone ? 176 : h * 0.42} /></Choice>)}
+      <div className="hf-row hf-offer" style={{ gap }}>
+        {page.cards.map((c) => <Choice key={c.id} k={`take:${c.id}`} className="hf-take" control="take" can={page.take} quiet maybe={{ is: "card", card: c }} will={joins(page.take.overboard)} card={c} send={send}><Shown card={c} w={cardW} h={phone ? 176 : h - rest - 116} /></Choice>)}
       </div>
     </Page>
   );
@@ -214,8 +219,7 @@ export function FurtherPage(props: Props) {
   const card = obs.deck.find((c) => c.uid === page.uid);
   const pays = FURTHER.pays(page.days, page.price);
   const will: Will = { ...(page.days > 0 ? { day: obs.day + page.days, lights: Math.max(0, obs.lights - page.days) } : {}), ...(page.price > 0 ? { containers: obs.containers - page.price } : {}) };
-  const w = phone ? 200 : 236;
-  const h = phone ? 176 : w * 1.42;
+  const [w, h] = phone ? [200, 176] : [400, box.size.h - restOf(box) - 122];
   const of = card === undefined ? piles(obs.deck.filter((c) => can.has(c.uid))) : [];
   // Both ways of the one pointed at are read at the foot of this page.
   const table = tableOf(box, of.map((p) => p.card), wideOf(box), undefined, 118);
@@ -227,7 +231,7 @@ export function FurtherPage(props: Props) {
       ) : (
         <div className="hf-row hf-offer hf-fork">
           <Choice k="way:own" className="hf-take" control="way-own" maybe={{ is: "further", uid: card.uid, way: "own" }} will={will}><b className="hf-tag">{FURTHER.own}</b><Shown card={{ id: card.id, level: 1, way: "own" }} w={w} h={h} /></Choice>
-          <span className="hf-now"><Shown card={card} w={w * 0.82} h={h * 0.82} /></span>
+          <span className="hf-now"><Shown card={card} w={w * (phone ? 0.82 : 0.7)} h={h * 0.82} /></span>
           <Choice k="way:metal" className="hf-take" control="way-metal" maybe={{ is: "further", uid: card.uid, way: "metal" }} will={will}><b className="hf-tag">{FURTHER.metal}</b><Shown card={{ id: card.id, level: 1, way: "metal" }} w={w} h={h} /></Choice>
         </div>
       )}
@@ -304,11 +308,10 @@ export function LifeboatPage(props: Props) {
 
 /** What it costs, standing beside the thing: the very containers it takes, which are the last in her racks. */
 const Price = ({ n, have, racks, size }: { readonly n: number; readonly have: number; readonly racks: number; readonly size: number }) => <span className="hf-price" data-poor={n > have}><span>{Array.from({ length: n }, (_, i) => <Box key={i} i={n > have ? i : have - 1 - i} racks={racks} size={size} />)}</span><b>{boxes(n)}</b></span>;
-/** Something to be had that is no part of the ship, on a card like any other. */
-function Deed({ id, picture, name, w, h, children }: { readonly id: string; readonly picture: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
+/** Something to be had that is no part of the ship, laid out like a part. */
+function Deed({ picture, name, w, h, children }: { readonly picture: ReactNode; readonly name: string; readonly w: number; readonly h: number; readonly children: ReactNode }) {
   return (
     <span className="hf-card hf-wide" data-family="grown" style={{ width: w, height: h, fontSize: Math.max(9.5, Math.min(h * 0.1, w * 0.056, 16)) }}>
-      <Hide family="grown" id={id} w={w} h={h} />
       <span className="hf-deed-pic">{picture}</span>
       <span className="hf-words"><b>{name}</b><span>{children}</span></span>
     </span>
@@ -338,8 +341,8 @@ export function PortPage(props: Props) {
   // On a phone there is no room for a long one: it is small then, and a tap shows the whole of it.
   const bare = (card: CardOffer): boolean => letters(faceOf(card), cardW, cardH, 9) === 0;
   return (
-    <Page {...props} at="port" bare rest={rest} foot={<Go k="leave">{PORT.leave}</Go>}>
-      <h1 className="hf-corner-head">{PORT.title}</h1>
+    <Page {...props} at="port" rest={rest} foot={<Go k="leave">{PORT.leave}</Go>}>
+      <Head>{PORT.title}</Head>
       <div className="hf-port" style={{ gridTemplateColumns: `repeat(${cols}, ${slipW}px)`, gridAutoRows: slipH, gap }}>
         {page.deals.map((d) => {
           const { goods } = d;
@@ -355,16 +358,16 @@ export function PortPage(props: Props) {
               <span className="hf-goods">
                 {!d.done && <Price n={d.price} have={obs.containers} racks={obs.racks.all} size={phone ? 11 : 24} />}
                 {goods.kind === "part" ? bare(goods.card) ? <PartTile card={goods.card} w={cardH / 1.02} /> : <PartFits card={goods.card} w={w} h={cardH} size={letters(faceOf(goods.card), w, cardH, 9)} />
-                  : goods.kind === "person" ? <Deed id={goods.id} name={nameOf(goods.id)} w={w} h={cardH} picture={<Face id={goods.id} size={Math.min(cardW * (phone ? 0.26 : 0.32), cardH * 0.62)} />}><Lines id={goods.id} /></Deed>
-                  : goods.kind === "blood" ? <Deed id={d.key} name={PORT.blood(d.done ? 0 : d.gets)} w={w} h={cardH} picture={<Mark name="blood" size={mark} />}>{d.done ? PORT.bloodGone : d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n)}</Deed>
-                  : <Deed id={d.key} name={d.done ? PORT.surgeryGone.name : PORT.surgery} w={w} h={cardH} picture={<Mark name="own" size={mark} />}>{d.done ? PORT.surgeryGone.line : PORT.surgeryIs}</Deed>}
+                  : goods.kind === "person" ? <Deed name={nameOf(goods.id)} w={w} h={cardH} picture={<Figure id={goods.id} w={cardW * (phone ? 0.27 : 0.35)} h={cardH * 0.92} />}><Lines id={goods.id} /></Deed>
+                  : goods.kind === "blood" ? <Deed name={PORT.blood(d.done ? 0 : d.gets)} w={w} h={cardH} picture={<Mark name="blood" size={mark} />}>{d.done ? PORT.bloodGone : d.gets > 0 ? PORT.bloodIs(obs.blood + d.gets, obs.bloodMax) : PORT.bloodFull(goods.n)}</Deed>
+                  : <Deed name={d.done ? PORT.surgeryGone.name : PORT.surgery} w={w} h={cardH} picture={<Mark name="own" size={mark} />}>{d.done ? PORT.surgeryGone.line : PORT.surgeryIs}</Deed>}
               </span>
             </Choice>
           );
         })}
         <Choice k="home" className="hf-slip" control="home" can={page.home} quiet>
           <span className="hf-slip-head" style={{ height: head }}><span><b>{PORT.home.title}</b><Wants can={page.home} done={PORT.home.done}>{PORT.home.wants}</Wants></span></span>
-          <span className="hf-goods"><Deed id="home" name={page.home.why === "done" ? PORT.home.gone.name : PORT.home.name} w={slipW - pad * 2} h={cardH} picture={<Mark name="home" size={mark} />}>{page.home.why === "done" ? PORT.home.gone.line : PORT.home.line}</Deed></span>
+          <span className="hf-goods"><Deed name={page.home.why === "done" ? PORT.home.gone.name : PORT.home.name} w={slipW - pad * 2} h={cardH} picture={<Mark name="home" size={mark} />}>{page.home.why === "done" ? PORT.home.gone.line : PORT.home.line}</Deed></span>
         </Choice>
       </div>
     </Page>
@@ -379,16 +382,15 @@ export function QuietPage(props: Props) {
   const will = daysWill(obs, page.days, page.after);
   const size = phone ? 34 : 78;
   const price = <span className="hf-takes">{QUIET.costs(page.days)}</span>;
-  const [bw, bh] = phone ? [186, 146] : [304, 272];
+  const [bw, bh] = phone ? [186, 146] : [384, 272];
   const deed = { className: "hf-deed", style: { width: bw, height: bh } };
-  const skin = (id: string): ReactNode => <svg className="hf-hide" viewBox={`0 0 ${bw} ${bh}`} width={bw} height={bh} aria-hidden="true"><defs><radialGradient id={`deed-${id}`} cx="34%" cy="16%" r="92%"><stop offset="0" stopColor="#fff6ee" /><stop offset=".5" stopColor="#f0dacd" /><stop offset="1" stopColor="#bf8686" /></radialGradient></defs><path d={smooth(Array.from({ length: 9 }, (_, i): Pt => { const a = (i / 9) * Math.PI * 2; const r = 0.95 + dealt(`${id}${i}`)() * 0.07; return [bw * (0.5 + 0.49 * r * Math.cos(a)), bh * (0.5 + 0.49 * r * Math.sin(a))]; }))} fill={`url(#deed-${id})`} /></svg>;
   return (
     <Page {...props} at="quiet" foot={<Go k="leave" quiet>{QUIET.leave}</Go>}>
       <Head>{QUIET.title}</Head>
       <div className="hf-row hf-offer hf-still">
-        <Choice k="heal" {...deed} control="heal" can={page.heal} will={{ ...will, blood: page.heal.to }}>{skin("heal")}<Mark name="blood" size={size} /><b>{QUIET.heal.title}</b><span className="hf-good">{QUIET.heal.gives(page.heal.n)}</span>{price}</Choice>
-        <Choice k="further" {...deed} control="further" can={page.further} will={will}>{skin("further")}<Mark name="own" size={size} /><b>{QUIET.further.title}</b><span>{QUIET.further.line}</span>{price}</Choice>
-        <Choice k="grow" {...deed} control="grow" can={page.grow} will={will}>{skin("grow")}<Mark name="her" size={size} /><b>{QUIET.grow.title}</b><span>{QUIET.grow.line(page.grow.n)}</span>{price}</Choice>
+        <Choice k="heal" {...deed} control="heal" can={page.heal} will={{ ...will, blood: page.heal.to }}><Mark name="blood" size={size} /><b>{QUIET.heal.title}</b><span className="hf-good">{QUIET.heal.gives(page.heal.n)}</span>{price}</Choice>
+        <Choice k="further" {...deed} control="further" can={page.further} will={will}><Mark name="own" size={size} /><b>{QUIET.further.title}</b><span>{QUIET.further.line}</span>{price}</Choice>
+        <Choice k="grow" {...deed} control="grow" can={page.grow} will={will}><Mark name="her" size={size} /><b>{QUIET.grow.title}</b><span>{QUIET.grow.line(page.grow.n)}</span>{price}</Choice>
       </div>
       {page.grow.open && <p className="hf-under-row"><Exchange obs={obs} room={page.grow} /></p>}
     </Page>
@@ -415,9 +417,8 @@ export function GraveyardPage(props: Props) {
             <Choice k={t.key} className="hf-take" control={`thing-${i}`} can={t.lifted ? { open: true, why: null } : t} {...(t.card === null ? { lit: undefined } : { maybe: { is: "card" as const, card: t.card }, will: joins(obs.racks.free <= 0), card: t.card, send, peek: small(t.card, cardW, cardH) })}>
               <span className="hf-want"><Hands n={t.hands} size={phone ? 15 : 24} /></span>
               {t.card !== null ? <Shown card={t.card} w={cardW} h={cardH} /> : (
-                <span className="hf-card hf-salvage" data-family="start" style={{ width: cardW, height: phone ? cardW * 1.02 : cardH, fontSize: phone ? 11 : cardW * 0.077 } as CSSProperties}>
-                  <svg className="hf-hide" data-family="start" viewBox={`0 0 ${cardW} ${cardH}`} preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true"><path className="fill" d={skinned(t.salvage, cardW, cardH, 0.5)} /><path className="rim" d={skinned(t.salvage, cardW, cardH, 0.5)} /></svg>
-                  <span className="hf-pic hf-heap">{t.salvage === "larder" || t.salvage === "tank" || t.salvage === "surgery" ? <Mark name="blood" size={cardW * 0.36} /> : t.salvage === "crate" || t.salvage === "stack" ? <span className="hf-stack">{Array.from({ length: t.salvage === "crate" ? 1 : 4 }, (_, j) => <Box key={j} i={i * 3 + j} size={cardW * (phone ? 0.13 : 0.2)} />)}</span> : <Mark name="graveyard" size={cardW * 0.4} />}</span>
+                <span className="hf-card hf-salvage" style={{ width: cardW, height: phone ? cardW * 1.02 : cardH, fontSize: phone ? 11 : cardW * 0.077 } as CSSProperties}>
+                  <span className="hf-heap">{t.salvage === "larder" || t.salvage === "tank" || t.salvage === "surgery" ? <Mark name="blood" size={cardW * 0.36} /> : t.salvage === "crate" || t.salvage === "stack" ? <span className="hf-stack">{Array.from({ length: t.salvage === "crate" ? 1 : 4 }, (_, j) => <Box key={j} i={i * 3 + j} size={cardW * (phone ? 0.13 : 0.2)} />)}</span> : <Mark name="graveyard" size={cardW * 0.4} />}</span>
                   <span className="hf-words" style={{ top: "50%" }}><b>{nameOf(t.salvage)}</b><span>{t.words}</span></span>
                 </span>
               )}
