@@ -1,0 +1,86 @@
+// The cards that stay at home. She owns every card she takes (core's `run.deck`); those listed in `FallRun.home` are in no
+// fight. A card taken goes into the deck and the one she has cast least comes out; the deck never holds fewer than the
+// act's least beside its sources. All of it only where a card can be left at home (`FallTuning.collection`).
+//
+// `FallRun.cast` has a row for every such card from the moment it is placed, so one without a row has just been taken.
+
+import type { CardInstance, Game, RunState, SettingOffer } from "../../../../packages/core/src/index.ts";
+import { cardDef, deckCards } from "../../../../packages/core/src/index.ts";
+import type { FallRun } from "../types.ts";
+import { cardOf } from "./data.ts";
+import { fallTuning } from "./tuning.ts";
+
+/** The cards she took last that no new card sends home: one just taken has not had a fight to be cast in. */
+const FRESH = 2;
+
+/** How many cards beside its sources a deck holds at least in this act. */
+export const leastIn = (game: Game, act: number): number => fallTuning(game).least[Math.min(Math.max(act, 1), 3) - 1]!;
+
+/** A follower or a trick: what the least counts, and what a new card may send home. */
+const counts = (game: Game, c: CardInstance): boolean => {
+  const kind = cardOf(game, c.card)?.kind;
+  return kind === "follower" || kind === "trick";
+};
+/** What may be left at home: any card but a plain source, which follows the deck, and Hard's silt. */
+const canStay = (game: Game, c: CardInstance): boolean => {
+  const card = cardOf(game, c.card);
+  return card !== null && card.source?.basic !== true;
+};
+/** Her cards, in the order she came by them. */
+const owned = (run: RunState): CardInstance[] => deckCards(run).sort((a, b) => a.uid - b.uid);
+const castOf = (r: FallRun, c: CardInstance): number => r.cast[c.uid] ?? 0;
+
+/** A row for each follower and trick she starts with, so none of them reads as just taken. */
+export const firstRows = (game: Game, run: RunState): Record<string, number> => Object.fromEntries(owned(run).filter((c) => counts(game, c)).map((c) => [c.uid, 0]));
+
+/**
+ * The run's state with every card in its place: a card just taken goes in, and where the deck then holds more than the
+ * least, the card cast least goes home, never one of the last two taken before it, the oldest of two cast alike. A deck
+ * below the least, as an act begins or a card is given up, is filled from home: the most cast first, then the newest.
+ */
+export function placed(game: Game, run: RunState, r: FallRun): FallRun {
+  const all = owned(run);
+  const mine = all.filter((c) => counts(game, c));
+  const taken = mine.filter((c) => r.cast[c.uid] === undefined);
+  const cast = Object.fromEntries(all.filter((c) => r.cast[c.uid] !== undefined || taken.includes(c)).map((c) => [c.uid, castOf(r, c)]));
+  if (!fallTuning(game).collection) return { ...r, home: [], cast };
+  const home = new Set(r.home.filter((uid) => all.some((c) => c.uid === uid)));
+  const least = leastIn(game, run.act);
+  const down = (): CardInstance[] => mine.filter((c) => !home.has(c.uid));
+  for (const one of taken) {
+    const before = mine.filter((c) => c.uid < one.uid);
+    const fresh = new Set(before.slice(-FRESH));
+    const out = down()
+      .filter((c) => c.uid < one.uid && !fresh.has(c))
+      .sort((a, b) => castOf(r, a) - castOf(r, b) || a.uid - b.uid)[0];
+    if (out !== undefined && down().length > least) home.add(out.uid);
+  }
+  const back = mine.filter((c) => home.has(c.uid)).sort((a, b) => castOf(r, b) - castOf(r, a) || b.uid - a.uid);
+  while (down().length < least && back.length > 0) home.delete(back.shift()!.uid);
+  return { ...r, home: [...home].sort((a, b) => a - b), cast };
+}
+
+const HOME = "home";
+const DOWN = "down";
+
+/** Each card she can leave at home or put back, as a setting between fights. */
+export function homeMenu(game: Game, run: RunState, r: FallRun): SettingOffer[] {
+  if (!fallTuning(game).collection) return [];
+  const all = owned(run).filter((c) => canStay(game, c));
+  const spare = all.filter((c) => counts(game, c) && !r.home.includes(c.uid)).length > leastIn(game, run.act);
+  return all.flatMap((c): SettingOffer[] => {
+    const name = `${cardDef(game.content, c.card).name}${c.tier > 0 ? "+" : ""}`;
+    const now = `cast ${castOf(r, c)} ${castOf(r, c) === 1 ? "time" : "times"}`;
+    if (r.home.includes(c.uid)) return [{ payload: `${DOWN}:${c.uid}`, name: `Put ${name} in the deck`, now }];
+    return spare || !counts(game, c) ? [{ payload: `${HOME}:${c.uid}`, name: `Leave ${name} at home`, now }] : [];
+  });
+}
+
+/** The run's state after one of `homeMenu`'s. */
+export function setHome(r: FallRun, payload: string): FallRun {
+  const [what, uid] = payload.split(":");
+  const rest = r.home.filter((x) => x !== Number(uid));
+  if (what === DOWN) return { ...r, home: rest };
+  if (what === HOME) return { ...r, home: [...rest, Number(uid)].sort((a, b) => a - b) };
+  throw new Error(`${payload} is not a card to leave at home or to put back`);
+}
