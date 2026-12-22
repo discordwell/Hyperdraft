@@ -267,6 +267,12 @@ function sentences(ops: readonly CourseOp[], tier: number, t: CourseTuning, say:
   return out;
 }
 
+/** What a card does at a tier, with nothing of where it stands or of its width: what the page says of a thing beside the course. */
+export function doesText(data: CourseCardData, tier: number, t: CourseTuning): string {
+  const say: Say = { spike: data.kind === "spike", grows: data.spike?.grows ?? 0, beside: goesBeside(data, t), edges: "card that hits", starter: STONE, tier, own: tier, t, n: (s) => amountAt(t, s, tier, tier), ring: ONE_NOISE.ring };
+  return sentences(data.ops, tier, t, say).map((x) => `${x}.`).join(" ");
+}
+
 /**
  * The first sentence of a card that stands. One that moves beside the course after its Work (standing.ts `goesBeside`:
  * a Lampstone, Temper, Light the Room) says so, and where a light is it still shines (T4 round 4; LN87); any other keeps its block for
