@@ -6,7 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePlay } from '../here';
-import type { About } from '../module';
+import { aboutOf } from '../module';
 import { thing } from './acting';
 import { CloseSign } from './icons';
 import { Words, termsIn } from './Words';
@@ -48,7 +48,7 @@ export function Inspect() {
   }, [id, pinned, beside, el, card, asked]);
 
   if (id === null || !card) return null;
-  const about: About = game.about?.(card, id, board) ?? { text: typeof card.text === 'string' ? card.text : undefined };
+  const about = aboutOf(game, card, id, board);
   const terms = game.terms ?? {};
   const first = [...new Set([...(about.terms ?? []).filter((t) => t in terms), ...termsIn(about.text ?? '', terms)])];
   const explained = [...first, ...asked.filter((t) => !first.includes(t))];

@@ -2022,7 +2022,7 @@ def new_game(lists: tuple[list[str], list[str]], seed: int) -> Game:
     """Deal two lists of card names; seat 0 plays first. Stands at the first opening hand."""
     g = Game(seed)
     for seat, names in enumerate(lists):
-        for name in names:
+        for name in rng(g).sample(names, len(names)):       # an id says nothing about its card
             oid = new_id(g)
             g.obj[oid] = Obj(oid, card_named(name), seat, "lib")
             g.lib[seat].append(oid)

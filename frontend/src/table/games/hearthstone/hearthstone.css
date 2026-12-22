@@ -11,14 +11,21 @@
 .hs { position: absolute; inset: 0; overflow: hidden; background: #8c8176; }
 .hs > * { position: absolute; }
 .hs-wall { inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.hs-light { inset: 0; width: 100%; height: 100%; mix-blend-mode: soft-light; opacity: .95; filter: blur(6px) saturate(1.5); pointer-events: none; }
+.hs-light { inset: 0; width: 100%; height: 100%; mix-blend-mode: hard-light; opacity: .5; filter: blur(5px) saturate(1.7); pointer-events: none; }
 
 /* ---- glass: the same picture twice, without the sun and with it */
 .hs-glass { position: absolute; inset: 0; display: block; opacity: 0; transition: opacity .35s; }
-.hs-glass[data-ready] { opacity: 1; }
+.hs-glass[data-ready], .hs-glass[data-shape] { opacity: 1; }
 .hs-glass > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hs-glass > .hs-on { opacity: var(--day, 0); transition: opacity .55s; }
-.hs-glass > .t-painting { opacity: calc(.45 + .55 * var(--day, 0)); }
+/* A painting whose glass is not cut yet: in the pane's own shape, with a line of lead round it. */
+.hs-glass > .t-painting { position: absolute; inset: 0; box-sizing: border-box; border: 2px solid #2a2530; opacity: calc(.45 + .55 * var(--day, 0)); }
+.hs-glass[data-shape=pane] > .t-painting { border-radius: 50% 50% 0 0 / 8.5% 8.5% 0 0; }
+.hs-glass[data-shape=hero] > .t-painting { border-radius: 50% 50% 0 0 / 28% 28% 0 0; }
+.hs-glass[data-shape=round] > .t-painting { border-radius: 50%; }
+.hs-glass[data-shape=stone] > .t-painting { border: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+:where(.t-table[data-game=hearthstone]) { --day: 1; } /* a card shown on a panel is lit; on the table the sun decides */
+:where(.t-table[data-game=hearthstone] :is(.hs, .t-held-card, .t-moving)) { --day: 0; }
 [data-lit] { --day: 1; }
 
 /* ---- gems */
@@ -41,7 +48,8 @@
 .hs-gem[data-gem=health][data-more=more] .hs-numeral path { stroke: #7a3a00; }
 .hs-gem[data-gem=mana][data-more=less] { --fill: linear-gradient(155deg, #f2fff2 18%, #b6efb9 50%, #58c07b 90%); }
 .hs-gem[data-change] { z-index: 6; animation: hs-swell .16s both; }
-.hs-gem .hs-delta { position: absolute; left: -20%; top: -46%; width: 140%; height: 56%; }
+.hs-gem[data-gem] .hs-delta { left: -20%; top: -46%; width: 140%; height: 56%; }
+.hs-gem[data-gem=mana] .hs-delta { top: -34%; }
 .hs-gem .hs-delta path, .hs-gem:is([data-gem]) .hs-delta path { fill: #fff8e6; stroke: #b01028; stroke-width: 18; paint-order: stroke; }
 .hs-gem[data-change=good] .hs-delta path { stroke: #167345; }
 @keyframes hs-swell { from { transform: scale(1); } to { transform: scale(1.24); } }
@@ -85,6 +93,16 @@
 .hs-scroll b { display: block; font-size: 1.2em; line-height: 1.1; margin-bottom: 3px; }
 .t-inspect .hs-scroll { display: none; }
 .t-announce-card .hs-scroll { margin: 10cqw 2.4cqw 0; }
+.t-announce-words { display: none; } /* the frame's; here they stand on the scroll */
+
+/* A card over the kiln runs together into the stone it will be. */
+.t-table[data-game=hearthstone] .t-held-card { clip-path: polygon(50% -70%, 170% 50%, 50% 170%, -70% 50%); transition: scale .16s, clip-path .22s cubic-bezier(.3, .9, .4, 1), filter .22s; }
+.t-table[data-game=hearthstone]:has(.hs[data-aim=hearth]) .t-held-card { clip-path: polygon(50% 12%, 86% 44%, 50% 78%, 14% 44%); scale: 1.05; filter: brightness(1.5) saturate(1.5) drop-shadow(0 0 14px #ff9a2e); }
+.t-table[data-game=hearthstone]:has(.hs[data-aim=hearth]) .t-held-card :is(.hs-gem, .hs-tabs, .hs-plate) { opacity: 0; }
+.t-table[data-game=hearthstone]:has(.hs[data-aim=hearth]) .t-held-card { --day: 1; }
+.t-moving .hs-stone[data-gone] > .hs-glass { animation: hs-melt .36s forwards; }
+.t-moving .hs-stone[data-gone] > .hs-gem { display: none; }
+@keyframes hs-melt { to { transform: scale(1.25, .3) translateY(120%); filter: brightness(2.4) blur(2px); } }
 
 /* ---- the great window */
 .hs-window { border-radius: 0; }
@@ -111,6 +129,8 @@
 .hs-minion .hs-gem { --g: 31cqw; }
 .hs-minion .hs-attack { left: -5cqw; bottom: -5cqw; }
 .hs-minion .hs-health { right: -5cqw; bottom: -5cqw; }
+.hs-row:has(> :nth-child(6)) .hs-attack { left: -1cqw; }
+.hs-row:has(> :nth-child(6)) .hs-health { right: -1cqw; }
 .hs[data-phone] .hs-minion .hs-gem { --g: 36cqw; }
 .hs-minion > .t-fate[data-kind=dies] { background: none; color: transparent; }
 .hs-over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; clip-path: polygon(0 11%, 12% 6%, 30% 2%, 50% 0, 70% 2%, 88% 6%, 100% 11%, 100% 100%, 0 100%); }
@@ -119,10 +139,10 @@
 .hs-iron circle { fill: #c5c0cd; stroke: #45424d; stroke-width: 1; }
 .hs-second { position: absolute; inset: -3cqw; z-index: 2; border-radius: 48cqw 48cqw 5cqw 5cqw / 24cqw 24cqw 5cqw 5cqw; border: 2.6cqw solid #ffcf4d; background: linear-gradient(125deg, rgb(255 255 255 / .55) 8%, rgb(255 246 208 / .12) 30%, rgb(255 255 255 / .34) 46%, rgb(255 240 190 / .1) 60%); box-shadow: 0 0 5cqw rgb(255 205 80 / .85), inset 0 0 6cqw rgb(255 225 140 / .7); pointer-events: none; }
 .hs-minion[data-shield=goes] .hs-second { animation: hs-goes .5s infinite alternate; }
-.hs-veil { position: absolute; inset: 3cqw 0 0; z-index: 1; background: repeating-linear-gradient(93deg, rgb(38 28 58 / .82) 0 5cqw, rgb(66 50 92 / .74) 8cqw 10cqw, rgb(30 22 48 / .84) 15cqw); clip-path: polygon(0 11%, 12% 6%, 30% 2%, 50% 0, 70% 2%, 88% 6%, 100% 11%, 100% 94%, 90% 100%, 80% 95%, 70% 100%, 60% 95%, 50% 100%, 40% 95%, 30% 100%, 20% 95%, 10% 100%, 0 94%); pointer-events: none; }
+.hs-veil { position: absolute; inset: 3cqw 0 0; z-index: 1; background: repeating-linear-gradient(93deg, rgb(38 28 58 / .74) 0 4cqw, rgb(96 78 132 / .42) 8cqw 11cqw, rgb(30 22 48 / .76) 16cqw); clip-path: polygon(0 11%, 12% 6%, 30% 2%, 50% 0, 70% 2%, 88% 6%, 100% 11%, 100% 94%, 90% 100%, 80% 95%, 70% 100%, 60% 95%, 50% 100%, 40% 95%, 30% 100%, 20% 95%, 10% 100%, 0 94%); pointer-events: none; }
 @keyframes hs-goes { to { opacity: .15; } }
-.hs-jewels { position: absolute; left: 50%; bottom: -3cqw; z-index: 2; display: flex; gap: 2.5cqw; translate: -50% 0; }
-.hs-jewels i { display: grid; place-items: center; width: 17cqw; height: 17cqw; border-radius: 50%; font-size: 11cqw; color: #fff6dc; background: #5a4a8a; box-shadow: 0 0 0 1.6cqw var(--came), 0 1.5cqw 3cqw rgb(0 0 0 / .5); }
+.hs-jewels { position: absolute; left: -4cqw; bottom: 30cqw; z-index: 2; display: flex; flex-direction: column-reverse; gap: 3cqw; }
+.hs-jewels i { display: grid; place-items: center; width: 20cqw; height: 20cqw; border-radius: 50%; font-size: 13.5cqw; color: #fff6dc; background: #5a4a8a; box-shadow: 0 0 0 1.8cqw var(--came), 0 1.5cqw 3cqw rgb(0 0 0 / .5); }
 .hs-jewels i[data-jewel=Lifesteal] { background: #a3122e; }
 .hs-jewels i[data-jewel=Poison] { background: #2c7a34; }
 .hs-jewels i[data-jewel=Windfury] { background: #2f6fb0; }
@@ -164,6 +184,9 @@
 [data-calls] .hs-fire { transform: scale(1, 1.1); }
 .hs-kiln[data-fire=roars] { filter: brightness(1.18); }
 .hs-pips { position: absolute; left: 50%; bottom: 4%; display: flex; gap: calc(8 * var(--u)); translate: -50% 0; font-size: calc(26 * var(--u)); }
+.hs-pips[data-can] { align-items: center; padding: calc(4 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u)) calc(6 * var(--u)); background: #f3e8cf; border-radius: calc(26 * var(--u)); box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 calc(5 * var(--u)) calc(12 * var(--u)) rgb(20 10 10 / .5); white-space: nowrap; }
+.hs-pips b { font: 700 calc(20 * var(--u)) / 1 var(--t-display); color: #3b1519; }
+.hs[data-phone] .hs-pips[data-can] { padding: 0; background: none; box-shadow: none; }
 .hs-pips i { display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #3a2b2a; color: #7b6660; box-shadow: 0 0 0 calc(2 * var(--u)) #1f1716; }
 .hs-pips i[data-on] { background: #ffd873; color: #b3300c; }
 .hs-pips i[data-goes] { animation: hs-goes .4s infinite alternate; }
@@ -206,6 +229,7 @@
 .hs-behind > * { position: absolute !important; left: 0; top: 0; width: calc(36 * var(--u)) !important; height: calc(48 * var(--u)); aspect-ratio: auto; filter: drop-shadow(-1px 0 1px rgb(0 0 0 / .6)); }
 
 /* ---- your hand, and the end of your turn */
+@media (hover: hover) { .t-table[data-game=hearthstone] .t-hand-card:not([data-held], :focus-visible):hover { transform: translate(var(--x), calc(var(--sink) - 5%)) rotate(var(--turn)); } }
 .hs-hand[data-place]::after { content: none; }
 .hs-hand .t-hand { height: 100%; }
 .hs-hand .t-hand-gauge { width: calc(var(--t-card-w) * 1.1); }
@@ -213,6 +237,7 @@
 .t-table[data-game=hearthstone] .t-hand-card { aspect-ratio: 146 / 190; border-radius: 6px; }
 .t-table[data-game=hearthstone] .t-hand-card::after { box-shadow: none !important; }
 .hs-hand[data-can=spot] { box-shadow: 0 0 calc(40 * var(--u)) calc(12 * var(--u)) rgb(255 222 140 / .55); }
+.hs-controls { pointer-events: none; } /* it lies over your deck and graveyard */
 .hs-controls .t-controls { position: absolute; inset: 0; display: block; }
 .hs-disc { position: absolute; right: calc(18 * var(--u)); top: calc(2 * var(--u)); width: calc(160 * var(--u)); height: calc(160 * var(--u)); border-radius: 50%; }
 .hs-disc[data-sun=you] { --day: 1; }
@@ -220,18 +245,20 @@
 .hs-controls .t-button { position: absolute; border-radius: 6px; font-family: var(--t-display); }
 .hs-controls .t-end { right: calc(12 * var(--u)); bottom: calc(7 * var(--u)); width: calc(172 * var(--u)); min-height: calc(46 * var(--u)); padding: 0 6px; font-size: calc(23 * var(--u)); line-height: 1.05; background: #f3e8cf; color: #3b1519; box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 calc(6 * var(--u)) calc(12 * var(--u)) rgb(20 10 10 / .45); }
 .hs-controls .t-end::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(150 * var(--u)); }
+.hs-controls[data-nothing] .t-end:not([data-quiet]) { background: #ffd873; animation: hs-ready 1.4s infinite alternate ease-in-out; }
+@keyframes hs-ready { to { box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 0 calc(26 * var(--u)) calc(9 * var(--u)) #ffd873; } }
 .hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(7 * var(--u)); width: calc(104 * var(--u)); min-height: calc(56 * var(--u)); padding: 4px 6px; font-size: calc(19 * var(--u)); background: radial-gradient(circle at 40% 25%, #cfeecb, #6fb58a 55%, #3c8263); color: #0f2f22; box-shadow: 0 0 0 calc(3 * var(--u)) var(--came), 0 calc(4 * var(--u)) calc(9 * var(--u)) rgb(20 10 10 / .4); }
 .hs-controls .t-undo[aria-disabled] { filter: grayscale(.8) brightness(.8); opacity: .75; }
 .hs-controls .t-undo small { font-size: max(11px, calc(12.5 * var(--u))); }
 
 /* ---- said on the iron between the rows */
-.hs[data-phase=mulligan] .hs-ask { top: calc(124 * var(--u)); }
-.hs-ask { left: 50%; top: calc(344 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: #f3e8cf; color: #3b1519; font: 700 calc(21px) / 1.15 var(--t-display); box-shadow: 0 0 0 3px var(--came), 0 8px 26px rgb(0 0 0 / .5); border-radius: 5px; }
+.hs-ask { left: 50%; top: calc(106 * var(--u)); z-index: 12; display: flex; align-items: center; gap: 14px; max-width: 94%; translate: -50% -50%; padding: 9px 10px 9px 20px; background: #f3e8cf; color: #3b1519; font: 700 calc(21px) / 1.15 var(--t-display); box-shadow: 0 0 0 3px var(--came), 0 8px 26px rgb(0 0 0 / .5); border-radius: 5px; }
 .hs-ask:not(:has(button)) { padding-right: 20px; }
 .hs-ask .t-button { background: #8e1527; color: #fff6e2; }
 .hs-lie { position: static !important; }
-.hs-unsure { left: 50%; bottom: calc(210 * var(--u)); z-index: 12; translate: -50% 0; padding: 5px 14px; border-radius: 4px; background: #2b2630; color: #fbeecb; }
-.hs-opening { left: 50%; top: calc(176 * var(--u)); z-index: 10; display: flex; justify-content: center; gap: calc(26 * var(--u)); translate: -50% 0; }
+.hs-ask ~ .hs-unsure { top: calc(148 * var(--u)); }
+.hs-unsure { left: 50%; top: calc(106 * var(--u)); z-index: 12; width: max-content; translate: -50% -50%; padding: 5px 14px; border-radius: 4px; background: #2b2630; color: #fbeecb; }
+.hs-opening { left: 50%; top: calc(164 * var(--u)); z-index: 10; display: flex; justify-content: center; gap: calc(26 * var(--u)); translate: -50% 0; }
 .hs-dealt { width: calc(196 * var(--u)); border-radius: 0; transition: transform .2s, filter .2s; }
 .hs-dealt::after { content: none !important; }
 .hs-dealt .hs-scroll { margin-top: calc(14 * var(--u)); font-size: max(12.5px, calc(16 * var(--u))); box-shadow: 0 0 0 2px var(--came), 0 6px 16px rgb(0 0 0 / .4); }
@@ -245,6 +272,8 @@
 }
 .hs[data-phone] .hs-gem { --g: calc(40 * var(--u)); }
 .hs[data-phone] .hs-minion .hs-gem { --g: 40cqw; }
+.hs[data-phone] .hs-jewels { bottom: 36cqw; }
+.hs[data-phone] .hs-jewels i { width: 24cqw; height: 24cqw; font-size: 16cqw; }
 .hs[data-phone] .hs-mana .hs-gem { --g: 100%; }
 .hs[data-phone] .hs-hero .hs-gem { --g: calc(40 * var(--u)); bottom: calc(-4 * var(--u)); }
 .hs[data-phone] .hs-hero .hs-armor { left: auto; right: calc(-4 * var(--u)); --g: calc(34 * var(--u)); }
@@ -263,7 +292,8 @@
 .hs[data-phone] .hs-controls .t-end { width: calc(100 * var(--u)); right: 0; bottom: calc(6 * var(--u)); min-height: 44px; font-size: 16px; }
 .hs[data-phone] .hs-controls .t-end::before { height: calc(100 * var(--u)); }
 .hs[data-phone] .hs-controls .t-undo { left: calc(4 * var(--u)); bottom: calc(6 * var(--u)); width: calc(76 * var(--u)); min-height: 44px; font-size: 15px; }
-.hs[data-phone] .hs-ask { top: calc(270 * var(--u)); font-size: 17px; width: max-content; }
+.hs[data-phone] .hs-unsure { top: calc(172 * var(--u)); font-size: 13px; }
+.hs[data-phone] .hs-ask { top: calc(80 * var(--u)); font-size: 17px; width: max-content; }
 .hs[data-phone] .hs-opening { top: calc(160 * var(--u)); gap: calc(8 * var(--u)); width: 96%; }
 .hs[data-phone] .hs-dealt { flex: 0 1 calc(120 * var(--u)); width: auto; min-width: 0; }
 .hs[data-phone] .hs-dealt .hs-scroll { font-size: 11.5px; padding: 6px 5px; line-height: 1.2; }

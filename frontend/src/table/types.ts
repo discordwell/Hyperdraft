@@ -48,6 +48,12 @@ export type Beat = {
   good?: boolean;
   /** The board from this beat on, by path: `{ 'c12.health': 2, 'foe.minions': [...] }`. */
   set?: Record<string, unknown>;
+  /** A card held up with its words while this beat lasts. The source of a beat of kind `trap`, `spring` or `secret` is, by itself. */
+  shows?: string;
+  /** Its line in the log. After the name of `by`, from its verb on ("springs the trap Jaws"); without `by`, a whole line.
+   * Default: made of the names and numbers above. */
+  says?: string;
+  by?: Who;
 } & Record<string, unknown>;
 
 export interface Step<B extends Board = Board> {
@@ -90,6 +96,8 @@ export interface Page<B extends Board = Board> {
   game: string;
   level: Level;
   decks: Record<Who, Deck>;
+  /** What this match is one of several in (a draft and its three matches); null for a match by itself. */
+  run?: string | null;
   /** The number of the last step there is; `steps` holds those after the one asked from. */
   last: number;
   steps: Step<B>[];

@@ -130,7 +130,7 @@ def test_a_cold_layer_keeps_the_light_out_and_makes_looking_there_dearer():
     C.do(s, Move("play", "Cold Layer", (MID,)))
     C.do(s, Move("play", "Whisper Below"))
     assert not s.seen(s.boats["Triton"]) and s.price(s.boats["Triton"]) == 3
-    assert [s.lit[d] for d in C.DEPTHS] == [True, True, False, True, True]
+    assert s.lit == ((True, True, False, True, True), (True,) * 5)  # for the one who laid it only
 
 
 def test_a_phantom_grows_unseen_and_a_guess_at_a_shape_knows_how_far():
@@ -196,7 +196,7 @@ def test_moves_can_be_told_apart_and_say_no_hidden_name(seed):
         for a in PORT.legal(game, d):
             if a.disabled_reason or a.kind != "launch":
                 continue
-            lit = game.sea.lit[int(a.placement[-1])]
+            lit = game.sea.lit[me][int(a.placement[-1])]
             assert (held[a.source].name in heard(game.sea, a)) == lit
 
 
@@ -213,6 +213,23 @@ def test_a_move_that_might_meet_a_mine_says_so_whatever_the_shape_is():
         s = sea({"Hammerhead": PERISCOPE}, {theirs: MID})
         dive = next(a for a in PORT.legal(DepthsGame(s), PORT.decision(DepthsGame(s))) if a.id == "dive:Hammerhead")
         assert dive.chance
+
+
+def test_what_a_flagship_gives_its_boats_holds_from_the_first_turn():
+    s = C.new_sea((FLEETS["silent"], FLEETS["deep"]), 1)
+    boat = s.put(0, CARDS["Stalker"], MID)
+    assert s.power(boat) > CARDS["Stalker"].power
+    s.find(boat)
+    assert s.power(boat) == CARDS["Stalker"].power
+
+
+@pytest.mark.parametrize("theirs", ["Magnetic Mine", "Rubber Decoy"])
+def test_a_shot_past_a_dark_shape_says_that_it_may_be_guarded(theirs):
+    s = sea({"Hammerhead": PERISCOPE}, {"Triton": DEEP, theirs: MID})
+    s.find(s.boats["Triton"])
+    s.boats["Triton"].loaded = s.boats["f1"].loaded = False
+    fire = next(a for a in PORT.legal(DepthsGame(s), PORT.decision(DepthsGame(s))) if a.id == "fire:Hammerhead:Triton")
+    assert fire.chance
 
 
 def test_every_card_can_be_played_and_does_something():

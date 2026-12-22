@@ -113,14 +113,19 @@ def _called(s, c, p):
         s.run.called = True
 
 
-def _crewless(s, c):
-    s.ask(THIEVES, "find", c, sorted((x for x in s.deck[THIEVES] if s.cards[x].kind == CREW), key=lambda x: x))
+def _for_hire(s):
+    return sorted(x for x in s.deck[THIEVES] if s.cards[x].kind == CREW and s.cards[x].cost <= s.money[THIEVES])
+
+
+def _hires(s, c):
+    s.ask(THIEVES, "find", c, _for_hire(s))
 
 
 def _joins(s, c, kind, x, options):
     s.deck[THIEVES].remove(x)
-    s.hand[THIEVES].append(x)
-    s.tell("fetch", side=THIEVES, card=x)
+    s.money[THIEVES] -= s.cards[x].cost
+    s.table[THIEVES].append(x)
+    s.tell("play", side=THIEVES, card=x, target=None)
     s.shuffle(s.deck[THIEVES])
 
 
@@ -184,7 +189,7 @@ def _pressed(s, c, kind, x, options):
         s.look(x[1])
 
 
-job("sprint", "Archive Sprint", "core/archive-sprint", "Look at the top 5 cards of your deck and take 2.", cost=1,
+job("sprint", "Archive Sprint", "core/archive-sprint", "Look at the top 5 cards of your deck and take 2.", cost=0,
     _if=lambda s, c: len(s.deck[THIEVES]) >= 5, _play=_files, _answer=_filed)
 job("press", "The Press Conference", "szb/szb-press-conference-anomaly",
     "Point at a laid card. The guards show it to you, or pay you 4 money.", cost=0,
@@ -200,14 +205,14 @@ job("photograph", "The Leaked Photograph", "goi/goi-public-leak-cell-anomaly",
     "Look at a cell: what lies in it and every door before it.", cost=0,
     _targets=_unseen, _play=_survey)
 job("embassy", "The Anomalous Embassy", "goi/goi-anomalous-embassy-anomaly",
-    "Take one of the crew from your deck into your hand.", cost=0,
-    _if=lambda s, c: any(s.cards[x].kind == CREW for x in s.deck[THIEVES]), _play=_crewless, _answer=_joins)
+    "One of the crew comes straight from your deck to the table. You pay for them.", cost=0,
+    _if=lambda s, c: bool(_for_hire(s)), _play=_hires, _answer=_joins)
 job("coldtrail", "The Cold Trail", "mnr/mnr-cold-trail-reopened",
     "Take all the heat off a laid card. Gain 1 money for each.", cost=1,
     _targets=lambda s, c: [p for p in s.laid() if s.cells[p].heat], _play=_cool)
-job("fire", "The Burning Elevator", "kbo/kbo-burning-elevator-anomaly", "Wreck a closed door.", cost=2,
+job("fire", "The Burning Elevator", "kbo/kbo-burning-elevator-anomaly", "Wreck a door, open or closed.", cost=1,
     _targets=lambda s, c: [(p, d) for p in range(len(s.cells)) for d in s.cells[p].doors
-                           if d in s.shut and s.cards[d].key != "front"],
+                           if s.cards[d].key != "front"],
     _play=lambda s, c, t: s.wreck(t[1]))
 job("riot", "The Witness Riot", "goi/goi-witness-riot-anomaly", "The guards lose 4 money.", cost=1, _play=_robbed)
 job("picket", "The Parahuman Picket", "goi/goi-parahuman-picket-anomaly",
@@ -216,7 +221,7 @@ job("picket", "The Parahuman Picket", "goi/goi-parahuman-picket-anomaly",
 job("stampede", "The Civic Panic", "szb/szb-civic-panic-anomaly",
     "This turn, the first break-in into each place takes no action.", cost=3, _play=lambda s, c: s.once.add("free runs"))
 job("bell", "The Volunteer Bell", "eth/eth-volunteer-bell-anomaly",
-    "Draw 2 cards. If it burns instead, draw 2 cards.", cost=1, _play=lambda s, c: s.draw(THIEVES, 2),
+    "Draw 3 cards. If it burns instead, draw 2.", cost=1, _play=lambda s, c: s.draw(THIEVES, 3),
     _burned=lambda s, c: s.draw(THIEVES, 2))
 job("injury", "The Moral Injury", "eth/eth-moral-injury-anomaly",
     "Burn a card of your choice and gain 4 money. If it burns itself, gain 4.", cost=0,

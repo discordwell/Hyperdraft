@@ -36,6 +36,7 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, children }: 
   const spread = n > 1 ? Math.min(fan, n * 3.2) : 0;
   const lean = size.card * 1.4 * Math.sin((spread / 2) * (Math.PI / 180)); // how far the outer cards lean out of their own width
   const step = n > 1 ? Math.min(size.card * 0.93, (size.width - size.card - 2 * lean) / (n - 1)) : 0;
+  const reach = Math.max(0, (size.width - size.card * 1.5) / 2); // a raised card is larger: the outermost still comes up whole
   const { Face } = play.game;
   return (
     <div ref={box} className={`t-hand ${className}`} data-hand="" role="group" aria-label="Your hand">
@@ -48,7 +49,7 @@ export function Hand({ zone = 'you.hand', className = '', fan = 16, children }: 
             key={c.id} id={c.id} ghost={c.ghost} className="t-hand-card"
             data-raised={play.raised === c.id && play.hold === null ? '' : undefined}
             style={{
-              '--x': `${off * step}px`, '--turn': `${turn}deg`,
+              '--x': `${off * step}px`, '--up-x': `${Math.max(-reach, Math.min(reach, off * step))}px`, '--turn': `${turn}deg`,
               '--sink': `${Math.abs(turn) ** 1.6 * 0.42}px`, zIndex: i + 1,
             } as CSSProperties}
           >

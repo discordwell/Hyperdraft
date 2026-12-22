@@ -1,31 +1,33 @@
-import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { SHELF_URL } from '../roguelike/games';
-import { CARD_GAMES } from './cards';
-import { CardShelfPage, halves, ShelfPage } from './Shelf';
+import DoorPage from '../table/Door';
+import { CARD_GAMES, sorted } from './cards';
+import { CardShelfPage, halves, OlderBoardsPage, ShelfPage } from './Shelf';
 
 const NOIR = { id: 'four-dollars', title: 'Harrow, 1931', hook: 'You’re a private eye.', cover: 'cover.webp', difficulties: ['regular', 'hard'], wiki: true };
 const DELVE = { ...NOIR, id: 'delve', title: 'Delve!', hook: 'You built a house but *somebody* blew it up.', cover: null, wiki: false };
 const FORMAT = { key: 'yard.noir.save', v: 1, schema: 9, contentHash: 'this-build' };
-const save = (screenName: string, contentHash = 'this-build', schema = 9) =>
-  JSON.stringify({ v: 1, schema, contentHash, state: { run: { day: 3 }, screen: { screen: screenName } } });
+const run = (screenName: string) => ({ run: { day: 3 }, screen: { screen: screenName } });
+const save = (state: object, more = {}) => JSON.stringify({ v: 1, schema: 9, contentHash: 'this-build', state, ...more });
 
-configure({ asyncUtilTimeout: 10_000 }); // the old games' half is loaded when Play is pressed, slowly on a busy machine
+configure({ asyncUtilTimeout: 4_000 }); // the old doors are loaded when they open, slowly on a busy machine
 
-/** What answers each address: a body, a status, or nothing at all ("down"). An address not here answers 404. */
+/** What answers each address: a body, a status, a refusal ("down"), nothing ever ("silent"), or a promise of one of them.
+ * An address not here answers 404. */
 let served: Record<string, unknown>;
 let sent: [string, unknown][];
 beforeEach(() => {
-  vi.resetModules();
   localStorage.clear();
   sent = [];
   served = { [SHELF_URL]: { games: [NOIR, DELVE] }, '/roguelike/four-dollars/save-format.json': FORMAT, '/api/table/games': { games: [] } };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-    if (init?.method === 'POST') sent.push([url, JSON.parse(String(init.body))]);
-    const body = served[url.replace(/\?.*/, '')];
+    if (init?.method === 'POST') sent.push([url, JSON.parse(String(init.body ?? null))]);
+    const body = await served[url.replace(/\?.*/, '')];
     if (body === 'down') throw new TypeError('Failed to fetch');
+    if (body === 'silent') return new Promise<Response>((_, no) => init?.signal?.addEventListener('abort', () => no(new DOMException('', 'AbortError'))));
     return typeof body === 'number' || body === undefined ? new Response('{}', { status: body ?? 404 }) : Response.json(body);
   });
 });
@@ -44,7 +46,7 @@ describe('the shelf', () => {
   it('has the roguelikes first, in the order the site lists them, then the card games under the link to them', async () => {
     open();
     await screen.findByTestId('shelf-delve');
-    expect(screen.getAllByRole('article').map((a) => a.dataset.testid)).toEqual(['four-dollars', 'delve', ...CARD_GAMES.map((g) => g.id)].map((id) => `shelf-${id}`));
+    expect(screen.getAllByRole('article').map((a) => a.dataset.testid)).toEqual(['four-dollars', 'delve', ...sorted().boxes.map((g) => g.id)].map((id) => `shelf-${id}`));
     expect(box('four-dollars').getByRole('link', { name: 'Play Harrow, 1931' }).getAttribute('href')).toBe('/roguelike/four-dollars/');
     expect(screen.getByRole('link', { name: 'Traditional deckbuilders' }).getAttribute('href')).toBe('/draft');
     // A game with no wiki had a link to one that answered 404 (2026-12-08).
@@ -52,11 +54,11 @@ describe('the shelf', () => {
     expect(box('delve').queryByRole('link', { name: 'Delve! wiki' })).toBeNull();
   });
 
-  it('stands with every card game when nothing on the server answers', async () => {
+  it('stands with every card game that has a board when nothing on the server answers', async () => {
     served = { [SHELF_URL]: 'down', '/api/table/games': 'down' };
     open();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.getAllByRole('article')).toHaveLength(CARD_GAMES.length);
+    expect(screen.getAllByRole('article')).toHaveLength(sorted().boxes.length);
   });
 
   it('fills whole rows whatever the number of roguelikes', () => {
@@ -67,12 +69,17 @@ describe('the shelf', () => {
   });
 
   // A deploy that changed a game's content had the page promise a run the game then refused; later it promised none for
-  // a run of a tuning the game does continue (2026-12-08).
+  // a run of a tuning the game does continue (2026-12-08). Three games keep the run beside things of their own, and
+  // were never offered (2026-12-22).
   it.each([
-    ['a run in progress', save('board'), {}, 'Continue'],
-    ['a run that is over', save('over'), {}, 'Play'],
-    ['a run of another build', save('board', 'the-build-before'), {}, 'Play'],
-    ['a run of a retired tuning', save('board', 'retired', 8), { retired: ['retired'] }, 'Continue'],
+    ['a run in progress', save(run('board')), {}, 'Continue'],
+    ['a run that is over', save(run('over')), {}, 'Play'],
+    ['a run beside things of its own', save({ inner: run('encounter'), row: [], ring: null }), {}, 'Continue'],
+    ['a run beside things of its own that is over', save({ inner: run('over'), row: [] }), {}, 'Play'],
+    ['a won run whose ending it still shows', save(run('over'), { won: true }), {}, 'Continue'],
+    ['a run of another build', save(run('board'), { contentHash: 'the-build-before' }), {}, 'Play'],
+    ['a run of a named variant', save(run('board'), { contentHash: 'longer' }), { variants: { longer: 'longer' } }, 'Continue'],
+    ['a run of a retired tuning', save(run('board'), { contentHash: 'retired', schema: 8 }), { retired: ['retired'] }, 'Continue'],
     ['a save it cannot read', '{not json', {}, 'Play'],
   ])('offers what the roguelike will do with %s', async (_what, saved, more, word) => {
     served['/roguelike/four-dollars/save-format.json'] = { ...FORMAT, ...more };
@@ -82,6 +89,32 @@ describe('the shelf', () => {
     await soon();
     expect(box('four-dollars').getByRole('link', { name: `${word} Harrow, 1931` })).toBeInTheDocument();
     expect(box('delve').getByRole('link', { name: 'Play Delve!' })).toBeInTheDocument();
+  });
+
+  it('offers the run when the visitor comes Back to the shelf as they left it, and waits for no other game\'s answer', async () => {
+    served['/roguelike/delve/save-format.json'] = 'silent';
+    open();
+    await screen.findByTestId('shelf-four-dollars');
+    localStorage.setItem(FORMAT.key, save(run('board')));
+    fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }));
+    expect(await box('four-dollars').findByRole('link', { name: 'Continue Harrow, 1931' })).toBeInTheDocument();
+  });
+
+  // On a phone and a slow line every picture was fetched at once, and the first took twelve seconds (2026-12-22).
+  it('asks for the pictures of the first screen, and for the others as they come near', async () => {
+    const near: IntersectionObserverCallback[] = [];
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(seen: IntersectionObserverCallback) {
+        near.push(seen);
+      }
+      observe() {}
+      disconnect() {}
+    });
+    const { container } = open();
+    await screen.findByTestId('shelf-delve');
+    expect(container.querySelectorAll('img')).toHaveLength(2);
+    act(() => near.forEach((seen) => seen([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)));
+    expect(container.querySelectorAll('img').length).toBeGreaterThanOrEqual(2 + sorted().boxes.length);
   });
 
   // The link stands after every roguelike, so a visitor presses it far down the page; the next page opened as far down.
@@ -97,23 +130,77 @@ describe('the shelf', () => {
 });
 
 describe('a card game on the shelf', () => {
-  const HEARTHSTONE = { id: 'hearthstone', name: 'Hearthstone', decks: [], first: { you: 'a', foe: 'b' }, levels: ['regular', 'hard'] };
-
-  it('deals its even first match at once and opens it', async () => {
-    served['/api/table/games'] = { games: [HEARTHSTONE] };
+  // Every Play asked the table for its list first; one list that never came turned all of them off for good (2026-12-22).
+  it('deals its even first match at once and opens it, and waits for no list of games', async () => {
+    served['/api/table/games'] = 'silent';
     served['/api/table'] = { id: 'm1' };
     open(<CardShelfPage />);
-    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' }));
+    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
     expect(await screen.findByRole('status')).toHaveTextContent('/play/m1');
-    expect(sent).toEqual([['/api/table', { game: 'hearthstone', level: 'regular' }]]);
+    expect(sent).toEqual([['/api/table', { game: 'hearthstone', level: 'hard' }]]);
+  });
+
+  it('begins a draft with its packs, and goes on at its table between two matches', async () => {
+    served['/api/draft'] = { id: 'd1' };
+    const { unmount } = open(<CardShelfPage />);
+    fireEvent.click(box('draft').getByRole('button', { name: 'Play Draft' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('/draft/draft/run/d1');
+    unmount();
+    localStorage.setItem('hyperdraft:draft:run', JSON.stringify({ id: 'd1', level: 'hard', at: 'The deck' }));
+    served['/api/draft/d1'] = { id: 'd1', phase: 'build' };
+    open(<CardShelfPage />);
+    expect(box('draft').getByRole('link', { name: 'Continue Draft' }).getAttribute('href')).toBe('/draft/draft/run/d1');
+  });
+
+  // A visitor who had gone to another page was thrown into the match when it was there (2026-12-22).
+  it('lets go a match that opens after the visitor has gone elsewhere', async () => {
+    let answer = (_: unknown) => {};
+    served['/api/table'] = new Promise((ok) => {
+      answer = ok;
+    });
+    open(<CardShelfPage />);
+    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    fireEvent.click(box('cats').getByRole('link', { name: 'Cats: decks and rules' }));
+    answer({ id: 'm1' });
+    await soon();
+    expect(screen.getByRole('status')).toHaveTextContent('/draft/cats');
+  });
+
+  it('opens the game pressed last when the first is slow', async () => {
+    const answers: ((page: unknown) => void)[] = [];
+    Object.defineProperty(served, '/api/table', { get: () => new Promise((ok) => answers.push(ok)) });
+    open(<CardShelfPage />);
+    for (const [id, name] of [['hearthstone', 'Nine Fires'], ['cats', 'Cats']]) fireEvent.click(box(id).getByRole('button', { name: `Play ${name}` }));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    expect(sent.map(([, body]) => (body as { game: string }).game)).toEqual(['hearthstone', 'cats']);
+    answers[1]({ id: 'cats-match' });
+    expect(await screen.findByRole('status')).toHaveTextContent('/play/cats-match');
+    answers[0]({ id: 'hearthstone-match' });
+    await soon();
+    expect(screen.getByRole('status')).toHaveTextContent('/play/cats-match');
+  });
+
+  it('says so when no answer ever comes', async () => {
+    served['/api/table'] = 'silent';
+    vi.useFakeTimers();
+    try {
+      open(<CardShelfPage />);
+      fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(screen.getByRole('alert')).toHaveTextContent('did not open');
+      expect(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('says so when the match does not open, and can be pressed again', async () => {
-    served['/api/table/games'] = 'down';
+    served['/api/table'] = 'down';
     open(<CardShelfPage />);
-    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' }));
+    fireEvent.click(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('did not open');
-    expect(box('hearthstone').getByRole('button', { name: 'Play Hearthstone' })).toBeEnabled();
+    expect(box('hearthstone').getByRole('button', { name: 'Play Nine Fires' })).toBeEnabled();
   });
 
   it('goes on with the match that was left, and forgets one the server no longer has', async () => {
@@ -122,9 +209,44 @@ describe('a card game on the shelf', () => {
     served['/api/table/m1'] = { over: null };
     served['/api/table/m2'] = 404;
     open(<CardShelfPage />);
-    expect(box('hearthstone').getByRole('link', { name: 'Continue Hearthstone' }).getAttribute('href')).toBe('/play/m1');
+    expect(box('hearthstone').getByRole('link', { name: 'Continue Nine Fires' }).getAttribute('href')).toBe('/play/m1');
     expect(await box('cats').findByRole('button', { name: 'Play Cats' })).toBeInTheDocument();
     expect(Object.keys(JSON.parse(localStorage.getItem('hyperdraft:table:left')!) as object)).toEqual(['hearthstone']);
-    expect(box('hearthstone').getByRole('link', { name: 'Continue Hearthstone' })).toBeInTheDocument();
+    expect(box('hearthstone').getByRole('link', { name: 'Continue Nine Fires' })).toBeInTheDocument();
+  });
+});
+
+/** One still waiting for its board; none is when the last has landed, and what follows goes with the old doors. */
+const [waiting] = sorted().older;
+
+describe('which card games have a box', () => {
+  it('has a place for every game with a board', () => {
+    const boards = Object.keys(import.meta.glob('../table/games/*/index.tsx')).map((path) => path.split('/')[3]);
+    expect(CARD_GAMES.map((g) => g.id)).toEqual(expect.arrayContaining(boards));
+  });
+
+  it('leaves a game without its board to the older boards, and one still being built to neither', () => {
+    const ids = (drawn: string[]) => Object.values(sorted((id) => drawn.includes(id))).map((games) => games.map((g) => g.id));
+    const [boxes, older] = ids(['cats', 'pokemon']);
+    expect(boxes).toEqual(['pokemon', 'cats']);
+    expect(older).toContain('mtg');
+    expect(older).not.toContain('kindling');
+    // Kindling stands in Pokémon's place, and Pokémon goes behind the link.
+    const [now, then] = ids(['cats', 'pokemon', 'kindling']);
+    expect(now).toEqual(['kindling', 'cats']);
+    expect(then).toContain('pokemon');
+  });
+
+  // Magic's own page, which needs nothing of the table, said the server did not answer (2026-12-22).
+  it.skipIf(!waiting)('keeps each older game at its old door, whatever the table answers', async () => {
+    served['/api/table/games'] = 'down';
+    render(
+      <MemoryRouter initialEntries={['/draft/older']}>
+        <Routes><Route path="/draft/older" element={<OlderBoardsPage />} /><Route path="/draft/:game" element={<DoorPage />} /></Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('link', { name: waiting.name }));
+    expect(await screen.findByRole('button', { name: 'Play' })).toBeEnabled();
+    expect(screen.getByRole('heading', { name: waiting.name })).toBeInTheDocument();
   });
 });

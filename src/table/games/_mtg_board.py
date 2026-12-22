@@ -102,7 +102,7 @@ def _side(game: Any, pid: str, seat: str, seen: list, shown: Any) -> dict[str, A
 def mana(game: Any, pid: str) -> dict[str, int]:
     """What the untapped sources can make: the most of each colour, and in total."""
     sources = game.mana_system.get_untapped_mana_sources(pid)
-    out = {"total": sum(max((len(o) for o in s.options), default=0) for s in sources)}
+    out = {"total": sum(s.most for s in sources)}
     for kind, n in game.mana_system.get_available_mana(pid).items():
         if n:
             out[kind.value] = n
@@ -308,7 +308,7 @@ def happening(game: Any, seat: str, kind: str, source: Optional[str], facts: dic
     foe = P._other(game, seat)
     active = "you" if state.active_player == seat else "foe"
     name = words.name(source) if source else ""
-    by, targets = active, ()
+    by, targets, beats = active, (), ()
     if kind == "stack":
         item = next((i for i in game.stack.items if i.id == facts["item"]), None)
         by = "you" if item is not None and controller_of(item) == seat else "foe"
@@ -333,4 +333,14 @@ def happening(game: Any, seat: str, kind: str, source: Optional[str], facts: dic
         took = [f"{'you take' if pid == seat else 'they take'} {n}" for pid, n in hit.items() if n]
         targets = tuple(dict.fromkeys(to for _, to, _ in facts["strikes"]))
         label = ("First strike" if facts["first"] else "Combat damage") + (": " + ", ".join(took) if took else "")
-    return Happening(kind, label, board(game, seat), by, source, targets)
+        beats = _blows(facts["strikes"], facts["sent"])
+    return Happening(kind, label, board(game, seat), by, source, targets, beats)
+
+
+def _blows(strikes: list, sent: list[str]) -> tuple[dict[str, Any], ...]:
+    """The blows of a combat, one attacker after another: whom it hits, and what the ones before it strike back."""
+    lanes: dict[str, list] = {a: [] for a in sent}
+    for source, target, amount in strikes:
+        lanes.setdefault(source if source in lanes else target, []).append([source, target, amount])
+    return tuple({"kind": "blow", "source": blows[0][0], "targets": list(dict.fromkeys(to for _, to, _ in blows)), "blows": blows}
+                 for blows in lanes.values() if blows)

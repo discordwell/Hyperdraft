@@ -7,8 +7,8 @@
 
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
-import { CardShelfPage, ShelfPage } from './shelf/Shelf';
-import { DOOR, DRAFT, ROGUELIKE } from './routes';
+import { CardShelfPage, OlderBoardsPage, ShelfPage } from './shelf/Shelf';
+import { DOOR, DRAFT, OLDER, ROGUELIKE } from './routes';
 
 // Code-split: mode views + heavyweight pages are loaded on-demand
 const GameView = lazy(() => import('./pages/GameView'));
@@ -35,6 +35,7 @@ const ClankersGameView = lazy(() => import('./pages/ClankersGameView').then(m =>
 const DraftWiki = lazy(() => import('./pages/DraftWiki'));
 const CardGameDoor = lazy(() => import('./table/Door'));
 const CardGameMatch = lazy(() => import('./table/Match'));
+const CardGameRun = lazy(() => import('./table/Run'));
 const OldRooms = lazy(() => import('./OldRooms'));
 
 function LoadingFallback() {
@@ -69,7 +70,7 @@ function NewPageAtTop() {
 /** The shelf, a game's door and a match on the table need none of it. */
 function OldRoomsWhereNeeded() {
   const { pathname } = useLocation();
-  const without = pathname === DOOR || pathname === DRAFT || pathname.startsWith('/play/') || /^\/draft\/[^/]+\/?$/.test(pathname);
+  const without = pathname === DOOR || pathname === DRAFT || pathname.startsWith('/play/') || /^\/draft\/[^/]+(\/run\/[^/]+)?\/?$/.test(pathname);
   return without ? null : <Suspense fallback={null}><OldRooms /></Suspense>;
 }
 
@@ -82,8 +83,10 @@ export function App() {
         <Routes>
           <Route path={DOOR} element={<ShelfPage />} />
           <Route path={DRAFT} element={<CardShelfPage />} />
+          <Route path={OLDER} element={<OlderBoardsPage />} />
           <Route path={`${DRAFT}/:game/wiki`} element={<DraftWiki />} />
           <Route path={`${DRAFT}/:game`} element={<CardGameDoor />} />
+          <Route path={`${DRAFT}/:game/run/:runId`} element={<CardGameRun />} />
           <Route path="/play/:matchId" element={<CardGameMatch />} />
           {/* An old address of the roguelikes. */}
           <Route path={ROGUELIKE} element={<Navigate to={DOOR} replace />} />

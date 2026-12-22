@@ -1,6 +1,7 @@
 /** Numbers. Four shapes, always the same: a diamond is mana, an amber point Attack, a red round Health, a shield Armor.
  *  The numerals are written with a broad nib. A gem shows what a move being weighed would make of its number. */
-import { usePlay, valueAt } from '../../kit';
+import { useMaybePlay } from '../../here';
+import { valueAt } from '../../kit';
 
 /** Strokes on a box 60 wide and 100 high; `L` and `C` as in a path. */
 const STROKES: Record<string, string> = {
@@ -78,12 +79,15 @@ export interface GemProps {
   quiet?: boolean;
   /** What it was printed as: more shines, less is dull. */
   printed?: number;
+  /** What it would be, where the board after the move does not say it: a minion that falls is a card with its printed numbers again. */
+  falls?: boolean;
 }
 
-export function Gem({ kind, of, n, most, className = '', label, good = 'up', floats = true, quiet, printed }: GemProps) {
-  const { board, preview, bind } = usePlay();
-  const now = of ? valueAt(board, of) : n, change = (of && preview?.change(of)) || null;
-  if (now === undefined && !change) return null;
+export function Gem({ kind, of, n, most, className = '', label, good = 'up', floats = true, quiet, printed, falls }: GemProps) {
+  const play = useMaybePlay(); // none in a picture outside a match, where nothing is `of` a board
+  const now = of ? play && valueAt(play.board, of) : n, will = (of && play?.preview?.change(of)) || null;
+  const change = !falls ? will : kind === 'health' ? { to: 0, by: -Number(now) } : null;
+  if ((now ?? null) === null && !change) return null;
   if (quiet && !now && !change) return null;
   const shown = change ? change.to : now, size = Number(shown);
   const way = !change ? undefined : change.by === null ? 'unsure' : (change.by > 0) === (good === 'up') ? 'good' : 'bad';
@@ -91,7 +95,7 @@ export function Gem({ kind, of, n, most, className = '', label, good = 'up', flo
   const text = shown === null || shown === undefined ? '' : String(shown);
   return (
     <span
-      ref={of && floats ? bind(`stat:${of}`) : undefined} className={`hs-gem ${className}`} data-gem={kind} data-good={good} data-change={way}
+      ref={of && floats ? play?.bind(`stat:${of}`) : undefined} className={`hs-gem ${className}`} data-gem={kind} data-good={good} data-change={way}
       data-more={printed !== undefined && size !== printed ? (size > printed ? 'more' : 'less') : undefined}
       aria-label={label ? `${label} ${now ?? ''}${change ? `, would be ${text}` : ''}` : undefined}
     >

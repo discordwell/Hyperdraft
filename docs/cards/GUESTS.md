@@ -20,7 +20,7 @@ An AI with no code can open a match itself (`games`, `new_match`) and hands its 
 | `play` | makes the line, stops where something was turned up, then waits for the other side and answers with the next turn |
 | `wait`, `note`, `handbook` | holds until its move; keeps its plan with the match; the rest of the handbook |
 
-Every "your move" comes with the lines weighed for four seconds, since an AI that has to ask plays most turns without. One call plays a turn and brings back the next, and a card's text is told once, so a turn costs the AI a few hundred words to read. There is no session: a restart, a new chat or another app goes on with the same code.
+Every "your move" comes with the lines weighed for four seconds, since an AI that has to ask plays most turns without. One call plays a turn and brings back the next, and a card's text is told once, so a turn costs the AI a few hundred words to read. A call answers within 50 seconds whatever it waits for, since an app gives up after a minute: when the other side took most of that, the position comes without lines and says that `think` gives them. There is no session: a restart, a new chat or another app goes on with the same code.
 
 What comes from outside (the AI's name, its remarks) is one plain line of limited length, shown as text. What a person writes never reaches the AI.
 
@@ -31,8 +31,8 @@ Everything works from `board()` and the port, with nothing to write. A game make
 - **`label`** on every move that stands alone in words, no two alike: "Raider hits the left Wall". An AI sees no board.
 - **`TableGame.heard(game, action)`** where a move names something hidden: "Plays a secret".
 - **`TableGame.tell(board)`**: the position in a few lines, better than the default. It also gets previewed boards, where a value may be `{"unsure": true}` (`telling.value` writes "?").
-- **`TableGame.play_out(game, seat, seed)`**: plays a dealt copy on to the end for both sides with the game's quickest sensible player and says what `seat` got (1, 0.5, 0). This is what makes `think` strong: a line is weighed by playing it on hundreds of times. It wants milliseconds a match, so the game's class has `copied()`.
-- **`TableGame.lines`** gives six to ten lines that differ in what they do, not in where a wall stands; the playing out picks among them.
+- **`TableGame.play_out(game, seat, seed)`**: plays a dealt copy on to the end for both sides with the game's quickest sensible player and says what `seat` got (1, 0.5, 0). This is what makes `think` strong: a line is weighed by playing it on hundreds of times. It wants milliseconds, so the game's class has `copied()`; a few turns and then a good judge of the position beat a whole match played on badly (Hearthstone's judge has learned from its own matches: `scripts/table/hearth_learn.py`). `try_line` may do the same faster than the port does. Where it takes long, fewer lines are weighed.
+- **`TableGame.lines`** gives six to ten lines that differ in what they do, not in where a wall stands; the playing out picks among them. It keeps to the seconds it is given.
 - **`TableGame.library(game, seat)`**: the names left in a deck, for the chances. The default reads the shared engine's zones; a game with a core of its own writes three lines.
 - **`TableGame.bot`** if its registry is not `src/ai/<id>/registry.py` or its Hard is not a `PlannerBot`.
 - **The handbook**: `src/table/guides/<game>/game.md` for the game and `<deck>.md` (the deck's id in lower case with dashes) for each deck. Parts begin with `## `. `The game`, `The plan` and `What to keep` are read out when the AI sits down, so together they stay under 350 words; the rest (`Against <deck>`, `Lines`, `Traps`, a card's name) it asks for by heading. Write what a master knows and the search cannot see: what wins the match, what to hold and for what, when to turn from building to killing.

@@ -4,7 +4,7 @@ Your bowl holds 7, theirs 4. Lead for the bowl with your best cats: every trick 
 
 ## What to keep
 
-Doctor Naptime for the moment the bowl is full: he sends everyone to the sunbeam and you start again. The Bedraggled Earl for when theirs is nearly full: he wins and both cats go to their bowl. Cinnamon Bun is worth 5 at the bowl even when all are sick.
+Doctor Naptime for the moment the bowl is full: he sends everyone to the sunbeam and you start again. The Bedraggled Earl for when theirs is nearly full: he wins and both cats go to their bowl. Cinnamon Bun is worth 5 at the bowl even when all are sick. The Brigadier for a cat of theirs whose power would hurt your bowl.
 
 ## Lines
 

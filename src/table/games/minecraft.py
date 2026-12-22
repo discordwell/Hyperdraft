@@ -93,6 +93,9 @@ class Minecraft(TableGame):
                     "base": [{"piece": piece(w.pieces[p]) if p else None, "lit": C.square_lit(w, i, q)} for q, p in enumerate(w.grid[i])]}
             if own:
                 told["crafts"] = {name: _named(C.recipe_cost(w, i, name)) for name in C.RECIPES}
+                for name, made in C.MADE.items():  # what is crafted has a face like any card
+                    spec = C.card(made)
+                    cards[name] = {"name": made, "kind": spec.kind, "cost": told["crafts"][name], **_numbers(spec), **_words(spec)}
             return told
 
         def ground(i: int, lane: int) -> dict[str, Any]:

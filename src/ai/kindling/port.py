@@ -164,7 +164,7 @@ def move_id(m: Move) -> str:
 
 
 def _draws(does: tuple[C.Do, ...]) -> bool:
-    return any(d.op in ("draw", "seek", "fall", "reap", "gulp") for d in does)
+    return any(d.op in ("draw", "refill", "seek", "fall", "reap", "gulp") for d in does)
 
 
 def turns_up(st: State, m: Move) -> bool:
@@ -258,16 +258,20 @@ def _why_not_play(st: State, me: int, card: Card) -> str:
     for d in card.does:
         if d.op == "relight" and side.candles >= C.CANDLES:
             return "All your candles burn"
-        if d.op in ("draw", "seek", "gulp") and not side.deck:
+        if d.op in ("draw", "refill", "seek", "gulp") and not side.deck:
             return "Your deck is empty"
-        if d.op == "fast" and (side.fed or C.feeds(st, me) <= 0):
-            return "You have fed this turn"
+        if d.op == "refill" and side.deck:
+            return f"You hold {d.n} cards without it"
+        if d.op == "reap":
+            return "Your deck is empty" if not side.deck else "Your creature in front holds no light"
         if d.op == "back" and len(side.bench) >= C.BENCH:
             return "The bench is full"
         if d.op == "swap" and side.front is not None and side.front.stuck:
             return "Your creature in front is held fast"
         if d.who == "foe" and foe.front is None:
             return "Nobody stands in front of you"
+        if d.who == "bench unlit":
+            return "Every creature on your bench holds a light" if side.bench else "Your bench is empty"
     return {"mine hurt": "None of your creatures is hurt", "bench": "Your bench is empty", "foe bench": "Their bench is empty",
             "foe lit": "No enemy holds a light", "ghost": "You have no ghost", "any ghost": "There is no ghost", "large": "Every creature is small",
             "mine lit": "None of your creatures holds a light", "foe": "They have no creature"}.get(

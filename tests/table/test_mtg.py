@@ -85,6 +85,15 @@ def test_the_foes_attack_shows_how_it_ends_while_you_place_blockers():
     assert after["you"] > before["you"]
 
 
+def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
+    match = table({"board": ["Sentinel of the Nameless City", "Llanowar Elves"]}, {"board": ["Demon Wall"]})
+    do(match, "Attack with everything")
+    do(match, "Declare the attack")
+    damage = next(s for s in match.steps if s.kind == "damage")
+    assert [len(b["blows"]) for b in damage.beats] == [1, 1]
+    assert sum(n for b in damage.beats for _, _, n in b["blows"]) == 20 - damage.board["foe"]["life"]
+
+
 # ---------------------------------------------------------------------------
 # Cards that do what they print
 # ---------------------------------------------------------------------------
@@ -245,3 +254,20 @@ def test_cards_exiled_face_down_are_a_number_and_a_preview_keeps_them_so():
         assert match.board()[side]["exile_face_down"] == n and not match.board()[side]["exile"]
     shown = match.preview("go:end")["board"]
     assert not shown["foe"]["exile"]
+
+
+def test_badgermole_cub_pays_with_the_mana_it_adds():
+    match = table({"board": ["Forest"] * 3 + ["Spider Manifestation", "Llanowar Elves"] + ["Badgermole Cub"] * 2,
+                   "hand": ["Nature's Rhythm"]}, {})
+    assert match.board()["you"]["mana"]["total"] == 9
+    assert "Cast Nature's Rhythm with X = 7" in labels(match)
+    do(match, "Cast Nature's Rhythm with X = 7")
+    you = match.board()["you"]
+    assert (you["mana"]["total"], you["pool"]) == (0, {})
+
+
+def test_a_land_too_many_is_not_tapped():
+    """One Llanowar Elves pays for two beside a Badgermole Cub: the land stays for the next card."""
+    match = table({"board": ["Forest", "Llanowar Elves", "Badgermole Cub"], "hand": ["Bear Cub", "Llanowar Elves"]}, {})
+    do(match, "Cast Bear Cub")
+    assert "Cast Llanowar Elves" in labels(match)

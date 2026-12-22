@@ -4,8 +4,9 @@ The game the table holds is a ``Hearth``: the core and a count of what was playe
 
 A move's id is ``<kind>[:<card or attacker>[:<target>]][:<option>]``. ``PORT`` is the bots' port, whose words are read
 by the other seat, so it names nothing that seat cannot see (a trap burned face down, a card put back in the mulligan).
-``HAND`` is the person's, which names their own cards, takes the mulligan a card at a time, and lists what cannot be
-done now with the reason.
+``HAND`` is the person's, which names their own cards, takes the mulligan a card at a time, lists what cannot be
+done now with the reason, and lets a stone be played straight from the hearth: ``back+`` before the id of the play is
+taking the card back and playing it, in one move.
 
 ``chance``: a move that turns something up is found by making it on a copy of the game (``Game.blind``); while the enemy
 has a trap face down, any attack or minion played may set it off, so all of those are chance, whatever the trap is.
@@ -14,14 +15,16 @@ from __future__ import annotations
 
 import random
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.cards.hearth import decks  # noqa: F401  (the cards register themselves)
-from src.engine.hearthstone_core import CARDS, MINION, SPELL, Card, Game, Illegal, Move, Side, Stone, new_game
+from src.engine.hearthstone_core import (CARDS, MINION, SIDE_FIELDS, SPELL, Card, Game, Illegal, Move, Side, Stone,
+                                         new_game)
 
 SEATS = ("p1", "p2")
+BACK = "back+"
 
 
 @dataclass
@@ -98,7 +101,18 @@ class HearthPort:
         if g.over or SEATS[g.seat] != d.seat:
             return []
         listed = [self.action(game, m) for m in g.legal()]
-        return listed + self._refused(g, listed) if self.person and d.kind == "main" else listed
+        if not self.person or d.kind != "main":
+            return listed
+        listed += [a for m in g.legal() if m.kind == "take" for a in self._straight(game, m)]
+        return listed + self._refused(g, listed)
+
+    def _straight(self, game: Hearth, take: Move) -> list[Action]:
+        """The ways to play a stone's card at once."""
+        look = Hearth(game.core.clone())
+        look.core.do(take)
+        plays = [self.action(look, m) for m in look.core.legal() if m.kind == "play" and m.src == take.src]
+        name = self._name(game.core, take.src)
+        return [replace(a, id=BACK + a.id, label=f"Take back {name} and play it" + a.label.removeprefix(f"Play {name}")) for a in plays]
 
     def action(self, game: Hearth, m: Move) -> Action:
         g = game.core
@@ -116,8 +130,17 @@ class HearthPort:
             return Move(a.kind, at)
         return Move(a.kind, int(a.source or 0), at, a.modes[0] if a.modes else -1)
 
+    def moves(self, a: Action) -> list[Move]:
+        """The core's moves that ``a`` stands for: two where a stone is played straight from the hearth."""
+        return [Move("take", int(a.source or 0)), self.move(a)] if a.id.startswith(BACK) else [self.move(a)]
+
     def words(self, game: Hearth, a: Action) -> str:
         """What this port calls the move, about to be made in ``game``."""
+        if a.id.startswith(BACK):
+            g = game.core.clone()
+            took = self._label(g, take := Move("take", int(a.source or 0)))
+            g.do(take)
+            return f"{took}, then {self._label(g, self.move(a))}"
         return self._label(game.core, self.move(a))
 
     @staticmethod
@@ -255,9 +278,11 @@ class HearthPort:
             return Result(False, a.disabled_reason)
         move = self.move(a)
         seat = g.active
-        card = next((c for c in g.sides[seat].hand if c.id == move.src), None) if move.kind in ("play", "burn") else None
         g.log, g.blind = [], False
         try:
+            if a.id.startswith(BACK):
+                g.do(Move("take", move.src))
+            card = next((c for c in g.sides[seat].hand if c.id == move.src), None) if move.kind in ("play", "burn") else None
             g.do(move)
         except Illegal as why:
             return Result(False, str(why))
@@ -295,7 +320,7 @@ class HearthPort:
         g = game.core
         return {"turn": g.turn, "active": g.active, "phase": g.phase, "rng": g.rng,
                 "sides": [{k: repr([(m.id, m.key, m.atk, m.hp, m.kw, m.swings, m.sick, m.frozen) for m in s.board]
-                                   if k == "board" else getattr(s, k)) for k in s.__slots__} for s in g.sides]}
+                                   if k == "board" else getattr(s, k)) for k in SIDE_FIELDS} for s in g.sides]}
 
 
 PORT = HearthPort(person=False)
