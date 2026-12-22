@@ -16,7 +16,7 @@ Phantom strikes for two more once their Bed is gone, so break the Bed first and 
 
 Creeper Ambush puts a 6 damage charge on any empty square, lit or not: beside the Bed it is the whole Bed, or it is 6 to the face.
 
-Ravager grows with every block destroyed, theirs or yours: let Creeper strike first.
+Ravager grows with everything of theirs that is destroyed, a torch as well as a golem: let the others strike first.
 
 ## Traps
 

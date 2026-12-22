@@ -188,3 +188,9 @@ def haunt(h: Haunt) -> str:
 @_told
 def size(card: Card) -> str:
     return SIZES[card.size]
+
+
+@_told
+def becomes(card: Card, forms: tuple[Card, ...]) -> str:
+    """What it can grow into, and with which lights."""
+    return f"Grows into {', or into '.join(f'{f.name} with {lights(f.needs)}' for f in forms)}." if forms else ""

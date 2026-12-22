@@ -94,7 +94,7 @@ def run_strategy_pass_report(
     """Run the compact strategy-pass measurement suite and write a JSON report."""
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    card_sets = list(set_codes or ["FDN"])
+    card_sets = list(set_codes or ["MTG"])
 
     ai_summary = run_fixed_decision_benchmark(out / "ai", seed=seed)
     deck_metrics = {}

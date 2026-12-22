@@ -34,7 +34,7 @@ def constants() -> dict[str, object]:
         "SQUARES": _WORDS[C.SQUARES], "DAYS": _WORDS[C.DAYS], "NIGHTS": _WORDS[C.NIGHTS], "FIST": C.fist(bare, 0),
         "TORCH": _amounts(C.RECIPES["torch"]), "WALL": _amounts(C.RECIPES["wall"]), "SWORD": _amounts(C.RECIPES["sword"]),
         "SWORD_HITS": C.card("Iron Sword").atk, "WALL_HEALTH": C.card("Wall").hp, "BED_HEALTH": C.card("Bed").hp,
-        "MORE": " more ".join(_amounts(tuple(b - a for a, b in zip(*C.START))).split()), "DECK": len(DECKS["builder"]),
+        "MORE": re.sub(r"(\d+) ", r"\1 more ", _amounts(tuple(b - a for a, b in zip(*C.START)))), "DECK": len(DECKS["builder"]),
         "COPIES": _WORDS[max(names.count(n) for names in DECKS.values() for n in names)],
     }
 
@@ -49,7 +49,7 @@ MANUAL = (
         ("Can I stay at home?", "Yes. Then every strike has to come through your base."),
         ("Does a mob hit me back when I strike it?", "Yes, by its attack. Armor takes its share of that."),
         ("What if I strike a monster inside my own base?", "You stay at home."),
-        ("Can I mine and strike in one turn?", "No, one of the two."),
+        ("Can I mine and strike in one turn?", "One of the two, unless you carry an Iron Pickaxe."),
     ), "test_you_as_the_wiki_tells_it"),
     ("mining", "Mining", (
         "Where you mine yourself you dig one deeper, and the next time there is more.",
@@ -93,7 +93,7 @@ MANUAL = (
     ), (
         ("Does it light the squares across the corner?", "No. Only left, right, before and behind."),
         ("What happens to folk when it gets dark around them?", "They stay, and can strike. They cannot mine until there is light."),
-        ("What happens to monsters in the light?", "Nothing, except to those that burn."),
+        ("What happens to monsters in the light?", "Nothing, unless they burn or their card says so."),
         ("Does anything in my base keep monsters out?", "Each thing keeps them off its own square, lit or not."),
         ("How does a torch go out?", "One hit is enough. In a lane, once nobody guards it."),
     ), "test_light_as_the_wiki_tells_it"),
@@ -102,7 +102,7 @@ MANUAL = (
         "A monster inside your base is past all that. It strikes you, or something beside it.",
     ), (
         ("How do I get rid of it?", "Strike it yourself, or with a mob in the lane before it."),
-        ("Can it act in the turn it comes?", "No, unless it is quick."),
+        ("Can it act in the turn it comes?", "No, unless it is quick or a card says so."),
         ("Does it leave in the morning?", "No. It stays until it is destroyed."),
         ("Can I build where it stands?", "No."),
     ), "test_the_base_as_the_wiki_tells_it"),
