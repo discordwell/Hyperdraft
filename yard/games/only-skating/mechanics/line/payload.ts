@@ -18,6 +18,7 @@ import type { BarRead, LinePayload, LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, kindsOn, packBar, parsePayload, payloadText } from "../types.ts";
 import { blessingSize } from "./bar.ts";
 import { foeLineOf } from "./data.ts";
+import { fire } from "./effects.ts";
 import { deal, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
 import { payHeld, rideOn } from "./ride.ts";
@@ -235,7 +236,10 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid): void {
     if (ultimates > 0 && holds(es, "marble_bearings")) addBlock(es, { unit: "player" }, ultimates * t.parts.marbleBearings);
     if (kindsOn(bar).length >= 3 && holds(es, "patchwork_deck")) addBlock(es, { unit: "player" }, t.parts.patchworkDeck);
   }
+  const landed = s.cards;
   freshLine(es, s);
+  // What a landed card does as it lands is done on the empty line her next turn starts from.
+  if (es.enc.outcome === null) fire(es, s, "land", {}, landed);
 }
 
 /** Skates with Velvet (promise 32): the line's feats are landed for the gods, and the fight is won with the secret ending. */

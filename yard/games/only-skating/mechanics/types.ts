@@ -124,10 +124,10 @@ export const CARD_ACTS: readonly CardAct[] = ["windUp", "scabOver", "deathGrip"]
 export type Moment = "play" | "ride" | "land" | "hurt" | "hit" | "turn" | "gripSpent" | "third";
 
 /** What a clause may count (`line/effects.ts` `COUNTS`): a reader's counts, and these, which count the card's own print too. */
-export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tricksThisTurn" | "before" | "lost" | "spent";
+export type CountKey = ReaderCount | "grinds" | "hands" | "grip" | "block" | "tricksThisTurn" | "tricksInLine" | "before" | "lost" | "spent";
 
 /** What a clause may do (`line/effects.ts` `ACTS`); a card act is one of them. */
-export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top";
+export type ActKey = CardAct | "points" | "times" | "again" | "block" | "grip" | "put" | "lose" | "strike" | "draw" | "energy" | "top" | "hand";
 
 /** One thing done: `n` of it, for each `per` counted where it names a count; `kind`, the symbol `put` puts. */
 export type Do = { readonly act: ActKey; readonly n: number; readonly per?: CountKey; readonly kind?: Kind };
@@ -279,8 +279,8 @@ export type LineState = {
   receiver: boolean;
   /** Landings this fight (Hunger, the codex arm's: her first landing in a fight). */
   landings: number;
-  /** What the turn just ended owes her next one: cards to draw and energy, from a clause that happened outside her turn. */
-  next: { draw: number; energy: number };
+  /** What a clause outside her turn owes her next one: cards to draw, energy, and cards that come back to her hand, by uid. */
+  next: { draw: number; energy: number; back: number[] };
 };
 
 /** One item of what a landing deals, as the Land button shows it, item by item (2.3, promise 3): "17 × 1.5 + 6". */

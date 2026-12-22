@@ -14,13 +14,14 @@
 // stops them, in the codex arm they pass it (`lineBeforeBlock`).
 
 import type { EncSim, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
-import { addBlock, dealHit, emitMech, loseHp } from "../../../../packages/core/src/index.ts";
+import { addBlock, dealHit, emitMech } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
 import { LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
+import { fire, loseHealth, spendGrip } from "./effects.ts";
 import { foesAtRide, foesAtTurnStart, foesBeforeBlock } from "./foes.ts";
 import { LINE_SOURCE } from "./landing.ts";
 import { lineTuning } from "./tuning.ts";
@@ -69,6 +70,9 @@ export function rideOn(es: EncSim, s: LineState): void {
   s.rode = true;
   // Air (the codex arm's): Block as she rides on, before the closing-in hit and their turn.
   if (blessingWorks(es, "air")) addBlock(es, { unit: "player" }, blessingSize(es, "air", "block", 0));
+  // What rides with her happens first: Block it gives meets the closing-in hit.
+  fire(es, s, "ride");
+  if (es.enc.outcome !== null) return;
   const trick = s.cards.length > 0 ? rideTrickOf(s.bar) : null;
   if (s.held > 0 && trick !== "deadHang") payHeld(es, s);
   s.riding = trick;
@@ -95,7 +99,7 @@ function wipeOut(es: EncSim, s: LineState): void {
   const t = lineTuning(es.game);
   s.wipedOut = true;
   emitMech(es, LINE, LINE_EV.wipedOut, t.wipeOut.hp);
-  loseHp(es, { unit: "player" }, t.wipeOut.hp, LINE_SOURCE);
+  loseHealth(es, s, t.wipeOut.hp);
 }
 
 /** Her turn's start: after a ride, spend a Grip or wipe out (promise 8), then decay (promise 10); the turn's counts reset; Foresight's Grip; Wire Pads' and Toe Caps' Block; the foes' turn-start rules (`foes.ts` `foesAtTurnStart`). */
@@ -107,7 +111,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     if (s.tookOnRide) {
       s.paidRides += 1;
       if (s.grip > 0) {
-        s.grip -= 1;
+        spendGrip(es, s, 1);
         emitMech(es, LINE, LINE_EV.grip, s.grip);
       } else wipeOut(es, s);
     }
@@ -131,6 +135,7 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   // Foresight (the Catch's, session): she starts every turn with 1 Grip more.
   if (blessingWorks(es, "foresight")) s.grip += debtTuning(es.game).blessings.foresight?.["grip"] ?? 0;
   foesAtTurnStart(es, s);
+  fire(es, s, "turn");
 }
 
 /** Before Block: the codex arm's closing-in hit (and what Dead Hang held) passes Block (promise 53); a foe's `loot` hit takes coin (`foes.ts` `foesBeforeBlock`). Notes her health, so `afterHit` knows whether the hit got through. */
@@ -147,8 +152,11 @@ export function lineBeforeBlock(es: EncSim, s: LineState, hit: IncomingHit): Hit
 export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
   const before = hpBefore.get(es.enc);
   hpBefore.delete(es.enc);
-  const took = before !== undefined && es.run.hp < before;
-  if (!took) return;
+  const lost = before === undefined ? 0 : Math.max(0, before - es.run.hp);
+  // A foe's hit is heard whether her Block stopped it or not; the health it took, by what rides with her.
+  if (hit.source.src === "enemy") fire(es, s, "hit", { foe: hit.source.enemy });
+  if (lost <= 0) return;
+  fire(es, s, "hurt", { lost });
   if (s.rode && s.cards.length > 0) s.tookOnRide = true;
   if (hit.flags.includes(dueFlag("flip"))) s.noSaves = true;
   if (hit.flags.includes(dueFlag("hands")) && s.grip > 0) {

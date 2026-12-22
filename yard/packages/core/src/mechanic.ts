@@ -24,6 +24,9 @@ export type MechanicId = string;
 
 export type MechanicRole = "defining" | "risk";
 
+/** A counted amount as it stands: `n`, said right after the words `after` of the card's text. */
+export type AmountNow = { readonly n: number; readonly after: string };
+
 /**
  * What a module's public event is about, each part where the module knows it (HG; ask T7-mech-about): the card that did
  * it, the place it stands in the module's own order (delve's block, from 0), the enemy it touched. A screen stamps the
@@ -262,10 +265,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly costLess?: (es: EncSim, s: S, card: CardUid, face: CardFace) => number;
   /**
-   * The amount a card's number reads now, where it reads one of the module's counts (ask beast T5-card-now: "(15 now)"
-   * in the hand and the text game), or null where it reads none. Read without changing the state. Absent: none.
+   * What a hand card's counted words come to now, where it counts one of the module's things (ask beast T5-card-now:
+   * "(15 now)" in the hand and the text game), and the words of its text it stands `after`; null where it counts none.
+   * Read without changing the state. Absent: none.
    */
-  readonly amountNow?: (es: EncSim, s: S, card: CardUid) => number | null;
+  readonly amountNow?: (es: EncSim, s: S, card: CardUid) => AmountNow | null;
   /**
    * What a relic this module reads by its id is worth to a run, in the leaf's unit (one point of the hero's health) a
    * fight, as the run policy weighs a relic's passives (ask beast T5-relic-value: every trophy the cage reads by its id
@@ -713,6 +717,18 @@ export function mechCostLess(es: EncSim, card: CardUid, face: CardFace): number 
     if (less !== undefined) n += Math.max(0, guarded(es, m, "costLess", () => less(es, mechState(es, m), card, face)));
   }
   return n;
+}
+
+/** A hand card's words with what each module's count in them comes to now (`amountNow`): "for each spin on the bar (9 now)". */
+export function mechTextNow(es: EncSim, card: CardUid, text: string): string {
+  let out = text;
+  for (const m of modulesOf(es.game)) {
+    const now = m.amountNow;
+    const said = now === undefined ? null : guarded(es, m, "amountNow", () => now(es, mechState(es, m), card));
+    const at = said === null ? -1 : out.indexOf(said.after);
+    if (said !== null && at >= 0) out = `${out.slice(0, at + said.after.length)} (${said.n} now)${out.slice(at + said.after.length)}`;
+  }
+  return out;
 }
 
 /** Why a module refuses this play, or null. */

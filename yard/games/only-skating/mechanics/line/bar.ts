@@ -61,21 +61,27 @@ export function printOf(es: EncSim, s: LineState, d: CardLine, tier: number): Ba
  */
 export function putOnBar(es: EncSim, s: LineState, add: BarRead): void {
   if (barSize(add) === 0) return;
-  const t = lineTuning(es.game);
-  const kindsBefore = kindsOn(s.printed).length;
+  const block = blockOf(es, s, add);
   for (const k of KINDS) {
     s.bar[k] += add[k];
     if (add[k] > 0) s.printed[k] += 1;
   }
   s.tricksThisTurn += 1;
   s.grip += add.hands;
+  addBlock(es, PLAYER, block);
+}
+
+/** The Block these symbols give as a trick puts them on the bar: a grind spot's, Organ Trucks', Brass Kicktail's and Bone's. Reads; writes nothing. */
+export function blockOf(es: EncSim, s: LineState, add: BarRead): number {
+  const t = lineTuning(es.game);
   let block = 0;
   if (spotPays(s, "grind")) block += add.grind * t.spot.grindBlock;
   if (holds(es, "organ_trucks")) block += add.grind * t.parts.organTrucks;
   if (holds(es, "brass_kicktail")) block += add.spin * t.parts.brassKicktail;
   // Bone (the codex arm's): Block on a turn she plays two kinds, as the second kind of the turn goes on.
-  if (kindsBefore < 2 && kindsOn(s.printed).length >= 2 && blessingWorks(es, "bone")) block += blessingSize(es, "bone", "block", 0);
-  addBlock(es, PLAYER, block);
+  const kinds = KINDS.filter((k) => s.printed[k] > 0 || add[k] > 0).length;
+  if (kindsOn(s.printed).length < 2 && kinds >= 2 && blessingWorks(es, "bone")) block += blessingSize(es, "bone", "block", 0);
+  return block;
 }
 
 /** Spin's multiplier for `spin` symbols (promises 11, 12, 29): the arm's curve, its spot curve at a spin spot. */

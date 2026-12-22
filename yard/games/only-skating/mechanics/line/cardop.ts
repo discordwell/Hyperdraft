@@ -10,60 +10,26 @@
 // Wheels' card after a ride; a wipe-out's energy and Afterglow's after a ride. "After a ride" is read as the closing-in
 // count above 0 at the turn's draw: only a landing sets it back, and a fight opens at 0 (promise 7).
 
-import type { Amount, CardFace, CardOpTextAt, CardUid, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { addBlock, defOf, emitMech, faceOf, opsIn } from "../../../../packages/core/src/index.ts";
-import { blessingsCounted, blessingWorks, debtsLetGo } from "../state.ts";
-import type { CardLine, LineState, Reader, ReaderCount } from "../types.ts";
-import { LINE, LINE_EV, barSize, kindsOn } from "../types.ts";
-import { blessingSize, holds, printOf, putOnBar } from "./bar.ts";
-import { cardLineOf, symbolsAt } from "./data.ts";
+import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
+import { addBlock, defOf, emitMech, faceOf, pushEffect, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
+import { blessingsCounted, blessingWorks } from "../state.ts";
+import type { ActKey, CardLine, LineCard, LineState, Reader } from "../types.ts";
+import { CARD_ACTS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
+import type { At } from "./effects.ts";
+import { ACTS, COUNTS, countSaid, fire, firePlay, fxNow } from "./effects.ts";
+import { blessingSize, blockOf, holds, printOf, putOnBar } from "./bar.ts";
+import { cardLineOf, pointsAt, symbolsAt } from "./data.ts";
 import { lockPlayed } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
 import { trickOpWords } from "./words.ts";
 
 const PLAYER = { unit: "player" } as const;
 
-/** A reader's count as the bar and her state stand now (types.ts `ReaderCount`). */
-export function readerCount(es: EncSim, s: LineState, count: ReaderCount): number {
-  switch (count) {
-    case "otherSpins":
-      return s.bar.spin;
-    case "otherGrinds":
-      return s.bar.grind;
-    case "otherFlips":
-      return s.bar.flip;
-    case "handsWithGrip":
-      return Math.min(s.bar.hands, s.grip);
-    case "kinds":
-      return kindsOn(s.bar).length;
-    case "paidRides":
-      return s.paidRides;
-    case "grindBlock":
-      return grindBlockOf(es, s);
-    case "blessings":
-      return blessingsCounted(es);
-    case "debtsLetGo":
-      return debtsLetGo(es);
-  }
+/** What a reader pays now at a tier: its step times its count (`effects.ts` `COUNTS`), rounded down (Lean On It: half the Block of the grind tricks in the line). */
+export function readerPays(es: EncSim, s: LineState, by: CardUid, r: Reader, tier: number): number {
+  const at: At = { es, s, by, mine: null, on: "play", was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block, lost: 0, spent: 0, foe: null, ops: [] };
+  return Math.floor(r.per[tier > 0 ? 1 : 0] * COUNTS[r.count].read(at) + 1e-9);
 }
-
-/**
- * The Block printed on the grind tricks in the line (Lean On It): for each card in it that put a grind, the Block its face
- * gives at its tier. A card no longer in the run's deck gives none. The starter puts no grind, so none of it counts
- * (promise 18, LN297).
- */
-export function grindBlockOf(es: EncSim, s: LineState): number {
-  let n = 0;
-  for (const c of s.cards) {
-    if (c.put.grind <= 0 || es.run.deck[c.uid as CardUid] === undefined) continue;
-    const face = faceOf(es.game, es.run, c.uid as CardUid);
-    for (const op of face === null ? [] : opsIn(face.effect)) if (op.op === "block" && typeof op.amount === "number") n += op.amount;
-  }
-  return n;
-}
-
-/** What a reader pays now at a tier: its step times its count, rounded down (Lean On It: half the Block of the grind tricks in the line). */
-export const readerPays = (es: EncSim, s: LineState, r: Reader, tier: number): number => Math.floor(r.per[tier > 0 ? 1 : 0] * readerCount(es, s, r.count) + 1e-9);
 
 /** A card's line data and tier by its uid, or null for a card that carries none. */
 function dataOf(es: EncSim, uid: CardUid): { readonly d: CardLine; readonly tier: number } | null {
@@ -72,10 +38,14 @@ function dataOf(es: EncSim, uid: CardUid): { readonly d: CardLine; readonly tier
   return d === null ? null : { d, tier: es.run.deck[uid]!.tier };
 }
 
+/** Every third trick of a turn is heard. */
+const THIRD = 3;
+
 /**
  * A card joins the line with `n` points: its reader reads first (the bar without its own print), then its print goes on
- * the bar. A trick (a card that prints) adds Shrine Nose's points if it is the turn's first and Cracked Deck's for each
- * blessing counted. The codex arm locks a played trick out of the deck until she lands.
+ * the bar. A trick (a card that prints) adds Shrine Nose's points
+ * if it is the turn's first and Cracked Deck's for each blessing counted. The codex arm locks a played trick out of the
+ * deck until she lands.
  */
 function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   const at = dataOf(es, uid);
@@ -89,7 +59,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   if (trick && holds(es, "cracked_deck")) points += t.parts.crackedDeck * blessingsCounted(es);
   let read = 0;
   if (d.reader !== undefined) {
-    const pays = readerPays(es, s, d.reader, tier);
+    const pays = readerPays(es, s, uid, d.reader, tier);
     if (d.reader.pays === "block") addBlock(es, PLAYER, pays);
     else read = pays;
   }
@@ -103,12 +73,26 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   putOnBar(es, s, add);
   if (trick && t.bargain === "codex" && !s.locked.includes(uid as number)) s.locked.push(uid as number);
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
+  if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third");
+}
+
+/** A trick in the line happens again: it joins once more with its points as printed, its other words (Block, a draw, its clauses) done again. True when it did. */
+export function doAgain(es: EncSim, s: LineState, t: LineCard): boolean {
+  const uid = t.uid as CardUid;
+  const at = dataOf(es, uid);
+  const face = es.run.deck[uid] === undefined ? null : faceOf(es.game, es.run, uid);
+  if (at === null || face === null) return false;
+  join(es, s, uid, pointsAt(at.d, at.tier));
+  const rest = face.effect.filter((op) => !(op.op === "mech" && op.id === LINE && op.ev === "trick"));
+  if (rest.length > 0) pushEffect(es, rest, { source: { src: "card", card: uid, attack: false }, target: null, subject: null, paired: false }, null);
+  return true;
 }
 
 /**
  * The line's card operations. `apply`: `trick` adds the card's points (trick or plain) and puts its print on the bar
  * (`bar.ts` `printOf`, `putOnBar`), with a reader's count read now, never its own print; the codex arm locks a played
- * trick out of the deck until she lands (`LineState.locked`); `windUp`, `scabOver`, `deathGrip` set the line's state.
+ * trick out of the deck until she lands (`LineState.locked`); a card act does what the registry says (`effects.ts`
+ * `ACTS`), and `fx` runs its clauses, its print on the bar and the Block before it gained.
  * `text`: the operation's words, from `words.ts`.
  */
 export const lineCardOp: {
@@ -116,21 +100,11 @@ export const lineCardOp: {
   readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt) => string;
 } = {
   apply: (es, s, ev, n, at) => {
-    switch (ev) {
-      case "trick":
-        return join(es, s, at.card, n);
-      case "windUp":
-        s.windUps += n;
-        return;
-      case "scabOver":
-        s.keepBlock = true;
-        return;
-      case "deathGrip":
-        if (!s.deathGrip.spent) s.deathGrip.armed = true;
-        return;
-      default:
-        throw new Error(`a card says ${ev} to the line, a word it does not know (line.check refuses it)`);
-    }
+    if (ev === "trick") return join(es, s, at.card, n);
+    if (ev === "fx") return firePlay(es, s, at.card);
+    if (!(CARD_ACTS as readonly string[]).includes(ev)) throw new Error(`a card says ${ev} to the line, a word it does not know (line.check refuses it)`);
+    const act = ev as ActKey;
+    ACTS[act].apply({ es, s, by: at.card, mine: null, on: "play", was: { bar: s.bar, grip: s.grip }, block: es.enc.player.block, lost: 0, spent: 0, foe: null, ops: [] }, n, { act, n });
   },
   text: (ev, n, said, at) => trickOpWords(ev, n, said, at),
 };
@@ -144,18 +118,22 @@ export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, _face: Card
 }
 
 /**
- * The turn's draw: Night Wheels' card and Wings' cards after a ride. The codex arm's locked tricks are held out first, so
+ * The turn's draw: what a clause outside her turn owes it, Night Wheels' card and Wings' cards after a ride. The codex arm's locked tricks are held out first, so
  * no draw or shuffle brings one back. "After a ride" is `rode` (the turn just ended rode), never the closing-in count:
  * the same turns, but the count's job is the hit (T5 r7, content.counts-explained found it changing the hand).
  */
 export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
   lockPlayed(es, s);
+  for (const uid of s.next.back) if (es.enc.piles.discard.includes(uid as CardUid)) toHandOrDiscard(es, uid as CardUid);
+  s.next.back = [];
   const night = s.rode && holds(es, "night_wheels") ? lineTuning(es.game).parts.nightWheels : 0;
   const wings = s.rode && blessingWorks(es, "wings") ? blessingSize(es, "wings", "cards", 0) : 0;
-  return chassis + night + wings;
+  const owed = s.next.draw;
+  s.next.draw = 0;
+  return chassis + night + wings + owed;
 }
 
-/** After the turn's draw: a wipe-out's energy less (promise 8), Afterglow's energy after a ride, the codex arm's Dark God's Wheels on a fight's first turn. */
+/** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy after a ride, the codex arm's Dark God's Wheels on a fight's first turn. */
 export function lineAfterDraw(es: EncSim, s: LineState): void {
   let delta = 0;
   const t = lineTuning(es.game);
@@ -165,14 +143,21 @@ export function lineAfterDraw(es: EncSim, s: LineState): void {
     s.wipedOut = false;
   }
   if (s.rode && blessingWorks(es, "afterglow")) delta += blessingSize(es, "afterglow", "energy", 1);
+  delta += s.next.energy;
+  s.next.energy = 0;
   if (delta === 0) return;
   es.enc.player.energy = Math.max(0, es.enc.player.energy + delta);
   es.log.emit({ e: "energy", delta, after: es.enc.player.energy });
 }
 
-/** What a reader in hand would add now ("(15 now)"; core `amountNow`), or null for a card that reads nothing. */
-export function readerNow(es: EncSim, s: LineState, card: CardUid): number | null {
+/** What a card in hand counts to now ("(15 now)", after its count's words; core `amountNow`): its reader's pay, else its first counted clause's; null for a card that counts nothing. */
+export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | null {
   const at = dataOf(es, card);
-  if (at?.d.reader === undefined) return null;
-  return readerPays(es, s, at.d.reader, at.tier);
+  const arm = lineTuning(es.game).bargain;
+  if (at?.d.reader !== undefined) return { n: readerPays(es, s, card, at.d.reader, at.tier), after: countSaid(at.d.reader.count, arm) };
+  const face = es.run.deck[card] === undefined ? null : faceOf(es.game, es.run, card);
+  const block = (face?.effect ?? []).reduce((n, op) => n + (op.op === "block" && typeof op.amount === "number" ? op.amount : 0), 0);
+  const print = at === null ? emptyBar() : printOf(es, s, at.d, at.tier);
+  const now = fxNow(es, s, card, print, block + blockOf(es, s, print));
+  return now === null ? null : { n: now.n, after: countSaid(now.per, arm) };
 }
