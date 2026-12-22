@@ -26,7 +26,6 @@ const TITLES: Readonly<Record<number, string>> = {
 
 /** The rules that lean on another by its number inside a sentence, and what each means by it. */
 const POINTERS: Readonly<Record<number, readonly [string, string]>> = {
-  107: ["(in Act 1, one of three, rule 150)", "(in Act 1, one of three)"],
   126: ["at rule 123's odds after a normal case", "at the odds of a normal case's reward"],
   144: ["never becomes Paired by rule 91", "never becomes Paired"],
   147: ["its own hint symbol by rule 113", "its own hint symbol"],
@@ -42,11 +41,20 @@ const POINTERS: Readonly<Record<number, readonly [string, string]>> = {
 
 const POINTER = /\s*\((?:order|rules? \d+(?:(?:,| and| to)+ \d+)*)\)/g;
 
-/** The pack's rules as a player's pages, in the pack's order. */
+const asPage = (n: number, text: string): string => {
+  const [from, to] = POINTERS[n] ?? ["", ""];
+  return text.replace(from, to).replace(/\*\*|\*/g, "").replace(POINTER, "").trim();
+};
+
+/** The pack's rules as a player's pages, in the pack's order. A rule that came without a title here reads under its first words. */
 export const rules: readonly AskRule[] = Object.entries(wiki.rules).map(([n, text]) => {
-  const title = TITLES[Number(n)];
-  if (title === undefined) throw new Error(`wiki/rules.ts: rule ${n} has no title`);
-  const [from, to] = POINTERS[Number(n)] ?? ["", ""];
-  if (!text.includes(from)) throw new Error(`wiki/rules.ts: rule ${n} no longer says "${from}"`);
-  return { id: n, title, text: text.replace(from, to).replace(/\*\*|\*/g, "").replace(POINTER, "").trim() };
+  const page = asPage(Number(n), text);
+  return { id: n, title: TITLES[Number(n)] ?? page.split(/[,.;:]/)[0]!, text: page };
 });
+
+/** Where this file and the pack no longer say the same rule. The page draws all the same: the game's test reads this, so
+ * a rule its lane rewrites never takes the game down with it. */
+export const behind = (all: Readonly<Record<string, string>> = wiki.rules): string[] => [
+  ...Object.keys(all).filter((n) => TITLES[Number(n)] === undefined).map((n) => `rule ${n} has no title`),
+  ...Object.entries(POINTERS).filter(([n, [from]]) => !(all[n] ?? "").includes(from)).map(([n, [from]]) => `rule ${n} no longer says "${from}"`),
+];

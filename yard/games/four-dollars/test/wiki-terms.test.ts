@@ -8,6 +8,7 @@ import { noir, wiki } from "../../../packages/content-noir/src/index.ts";
 import { askFor } from "../../../packages/wiki/bin/ask.ts";
 import { termsShapeFaults } from "../../../packages/wiki/src/load-terms.ts";
 import { compileTerms, findTerms, questionLine } from "../../../packages/wiki/src/registry.ts";
+import { behind } from "../wiki/rules.ts";
 import { rules, terms } from "../wiki/terms.ts";
 
 const compiled = compileTerms(terms, wiki.title);
@@ -34,6 +35,11 @@ describe("Harrow's terms", () => {
     const ids = new Set(rules.map((r) => r.id));
     expect(terms.terms.flatMap((t) => t.rules).filter((r) => !ids.has(r))).toEqual([]);
     expect(terms.terms.filter((t) => t.page.length === 0).map((t) => t.id)).toEqual([]);
+  });
+
+  it("take each of the pack's rules under a title, and stand when its lane rewrites one", () => {
+    expect(behind()).toEqual([]);
+    expect(behind({ ...wiki.rules, 126: "The shop sells cards.", 999: "A new rule." })).toEqual(["rule 999 has no title", `rule 126 no longer says "at rule 123's odds after a normal case"`]);
   });
 
   it("are found in a card's words as the word is meant", () => {
