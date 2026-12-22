@@ -109,6 +109,21 @@ function paired(before: readonly KitRow[], after: readonly KitRow[]): Pair[] {
   });
 }
 
+/**
+ * How many more runs each player gets, `most` at the most, when a run of each takes `cost` seconds: they have the same
+ * share of `seconds`, and what a quick player leaves of its share goes to the slower ones.
+ */
+export function shared(cost: readonly number[], seconds: number, most: number): number[] {
+  const runs = cost.map(() => 0);
+  let left = Math.max(0, seconds);
+  const quickFirst = cost.map((each, i) => ({ each, i })).sort((a, b) => a.each - b.each);
+  quickFirst.forEach(({ each, i }, done) => {
+    runs[i] = each === 0 ? most : Math.min(most, Math.floor(left / (cost.length - done) / each));
+    left -= runs[i]! * each;
+  });
+  return runs;
+}
+
 // ---- the table -----------------------------------------------------------------------------------------------------
 
 /** The fights that ended the most runs, each with how many runs met it. */

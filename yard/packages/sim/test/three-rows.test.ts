@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { KitFight, KitRow } from "../src/kit-row.ts";
 import { TAKE, cardsHash, worthsOf } from "../src/find-cards.ts";
-import { deadliest, differences, tableOf } from "../src/three-rows.ts";
+import { deadliest, differences, shared, tableOf } from "../src/three-rows.ts";
 import { unit } from "../src/model.ts";
 
 /** A made-up roll: the same for the same numbers. */
@@ -83,6 +83,19 @@ describe("what it says changed", () => {
   it("ends with a line for each player, and says so where nothing changed", () => {
     const text = tableOf([{ player: "blind", before: build(3, 0.3), after: build(3, 0.3) }]);
     expect(text.split("\n").at(-1)).toBe("blind: no difference 40 runs can show");
+  });
+});
+
+describe("the runs each player gets in the time there is", () => {
+  it("gives a slow player what the quick ones leave, and nobody more than asked for", () => {
+    expect(shared([1, 10, 100], 3000, 32)).toEqual([32, 32, 26]);
+    expect(shared([100, 1, 10], 600, 32)).toEqual([2, 32, 28]);
+    expect(shared([1, 1, 1], 1000, 32)).toEqual([32, 32, 32]);
+  });
+
+  it("gives none where the time is up, and leaves a player that cannot play out of the sharing", () => {
+    expect(shared([1, 10, 100], -5, 32)).toEqual([0, 0, 0]);
+    expect(shared([1, 0, 100], 1032, 32)).toEqual([32, 32, 10]);
   });
 });
 

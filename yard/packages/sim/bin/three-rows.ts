@@ -29,7 +29,7 @@ import { kitHash } from "../src/kit.ts";
 import { brought, releases } from "../src/readings-watch.ts";
 import { seedsOf } from "../src/seeds.ts";
 import type { Played } from "../src/three-rows.ts";
-import { tableOf } from "../src/three-rows.ts";
+import { shared, tableOf } from "../src/three-rows.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -116,9 +116,9 @@ function playBuild(build: Build, args: readonly string[], runs: number, out: str
 const rowsIn = (file: string): KitRow[] => (existsSync(file) ? readRows(readFileSync(file, "utf8")) : []);
 const hashOf = (text: string): string => createHash("sha256").update(text).digest("hex").slice(0, 8);
 
-/** Says every half minute how many runs are in the files, of `each` that every one of them is to have, for as long as `work` goes on. */
-async function watched<T>(files: readonly string[], each: number, work: Promise<T>): Promise<T> {
-  const tick = setInterval(() => console.error(`  ${files.reduce((s, f) => s + Math.min(each, rowsIn(f).length), 0)} of ${each * files.length} runs`), 30_000);
+/** Says every half minute how many runs there are of those wanted, for as long as `work` goes on. */
+async function watched<T>(there: () => number, wanted: number, work: Promise<T>): Promise<T> {
+  const tick = setInterval(() => console.error(`  ${there()} of ${wanted} runs`), 30_000);
   try {
     return await work;
   } finally {
@@ -148,7 +148,8 @@ async function knownCards(builds: readonly Build[], workers: number): Promise<st
     const of = (n: string): Build => builds[names.indexOf(n)]!;
     const until = Date.now() + missing.length * FIND.minutes * 60_000;
     console.error(`finding out which cards are good on ${missing.map((n) => short(of(n).commit)).join(" and ")}, once for these cards: runs whose cards are drawn at random, for ${missing.length * FIND.minutes} minutes at most`);
-    const why = (await watched(missing.map(drawn), FIND.runs, Promise.all(missing.map((n) => drawRuns(of(n), drawn(n), workers, until))))).find((w) => w !== null);
+    const there = (): number => missing.reduce((s, n) => s + Math.min(FIND.runs, rowsIn(drawn(n)).length), 0);
+    const why = (await watched(there, FIND.runs * missing.length, Promise.all(missing.map((n) => drawRuns(of(n), drawn(n), workers, until))))).find((w) => w !== null);
     if (why !== undefined) throw new Say(`the cards' worths cannot be found on this build: ${why}. Name the good ones with --good`);
     for (const n of missing) {
       const rows = rowsIn(drawn(n));
@@ -175,20 +176,16 @@ function goodCards(named: string, builds: readonly Build[]): string[][] {
   return builds.map((b) => asked.flatMap((x) => idIn(b, x) ?? []));
 }
 
-type Arm = { readonly player: "blind" | "habits" | "careful"; readonly build: Build; readonly args: readonly string[]; readonly file: string; why: string | null };
+const PLAYERS = ["blind", "habits", "careful"] as const;
+type Player = (typeof PLAYERS)[number];
+type Arm = { readonly player: Player; readonly build: Build; readonly args: readonly string[]; readonly file: string; why: string | null };
 
 const secondsOf = (rows: readonly KitRow[]): number => rows.reduce((s, r) => s + r.seconds, 0) / Math.max(1, rows.length);
 
-async function playArms(arms: readonly Arm[], runs: number, workers: number): Promise<void> {
+async function playArms(arms: readonly Arm[], runs: Readonly<Record<Player, number>>, workers: number): Promise<void> {
   const able = arms.filter((a) => a.why === null);
-  await watched(able.map((a) => a.file), runs, Promise.all(able.map(async (a) => void (a.why = await playBuild(a.build, [...a.args, "--seeds", "dev", "--from", "0"], runs, a.file, workers)))));
-}
-
-/** The most seeds, up to `RUNS`, whose runs still to play fit in `seconds` of all the workers. */
-function fitting(arms: readonly Arm[], seconds: number): number {
-  const costs = arms.filter((a) => a.why === null).map((a) => ({ each: secondsOf(rowsIn(a.file)), have: rowsIn(a.file).length }));
-  for (let n = RUNS; n > FIRST; n--) if (costs.reduce((s, c) => s + c.each * Math.max(0, n - c.have), 0) <= seconds) return n;
-  return FIRST;
+  const wanted = (): number => able.reduce((s, a) => s + Math.min(runs[a.player], rowsIn(a.file).length), 0);
+  await watched(wanted, able.reduce((s, a) => s + runs[a.player], 0), Promise.all(able.map(async (a) => void (a.why = await playBuild(a.build, [...a.args, "--seeds", "dev", "--from", "0"], runs[a.player], a.file, workers)))));
 }
 
 // ---- the command ---------------------------------------------------------------------------------------------------
@@ -231,24 +228,28 @@ async function main(a: ReadonlyMap<string, string>): Promise<void> {
     const told = player !== "careful" ? "" : good === undefined ? `-${hashOf(readFileSync(args.at(-1)!, "utf8"))}` : `-${hashOf(args.join())}`;
     return { player, build: builds[i]!, args, file: join(out, `${short(builds[i]!.commit)}.${player}${told}.${kit}.jsonl`), why: null };
   };
-  const arms = (["blind", "habits", "careful"] as const).flatMap((p) => ([0, 1] as const).map((i) => arm(p, i, p === "careful" ? careful[i]! : ["--player", p])));
+  const arms = PLAYERS.flatMap((p) => ([0, 1] as const).map((i) => arm(p, i, p === "careful" ? careful[i]! : ["--player", p])));
 
   const from = Date.now();
-  let runs = asked;
+  const each = (n: number): Record<Player, number> => ({ blind: n, habits: n, careful: n });
+  let runs = each(asked);
   if (!a.has("runs")) {
-    await playArms(arms, FIRST, workers);
-    runs = fitting(arms, MINUTES * 60 * workers - ((Date.now() - from) / 1000) * workers);
+    await playArms(arms, each(FIRST), workers);
+    const cost = PLAYERS.map((p) => arms.filter((x) => x.player === p && x.why === null).reduce((s, x) => s + secondsOf(rowsIn(x.file)), 0));
+    const more = shared(cost, MINUTES * 60 * workers - ((Date.now() - from) / 1000) * workers, RUNS - FIRST);
+    runs = { blind: FIRST + more[0]!, habits: FIRST + more[1]!, careful: FIRST + more[2]! };
   }
   await playArms(arms, runs, workers);
 
-  const seeds = new Set(seedsOf("dev", runs));
-  const played = (["blind", "habits", "careful"] as const).map((player): Played => {
+  const played = PLAYERS.map((player): Played => {
+    const seeds = new Set(seedsOf("dev", runs[player]));
     const [b, c] = arms.filter((x) => x.player === player) as [Arm, Arm];
     const why = [b.why === null ? null : `before: ${b.why}`, c.why === null ? null : `after: ${c.why}`].filter((w) => w !== null).join("; ");
     const mine = (x: Arm): KitRow[] => rowsIn(x.file).filter((r) => seeds.has(r.seed));
     return why === "" ? { player, before: mine(b), after: mine(c) } : { player, before: [], after: [], why: `cannot play this game (${why})` };
   });
-  console.log(`${gameId} on Hard, ${runs} runs of each player on each build, on the same seeds${runs < asked ? `: ${asked} would have taken longer than ${MINUTES} minutes (--runs ${asked} plays them)` : ""}`);
+  const cut = PLAYERS.filter((p, i) => played[i]!.why === undefined && runs[p] < asked);
+  console.log(`${gameId} on Hard, the same seeds before and after${cut.length === 0 ? "" : `. ${asked} runs of ${cut.join(" and ")} would have taken longer than ${MINUTES} minutes: --runs ${asked} plays them`}`);
   console.log(`before: ${short(before.commit)}   after: ${short(after.commit)}\n`);
   console.log(tableOf(played));
   if (!samePlayers(before, after)) console.log("\nThe two builds' own test players differ too (packages/sim), so part of a difference may be theirs. The blind player is the same.");
