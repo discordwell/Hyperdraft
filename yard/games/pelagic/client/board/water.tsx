@@ -25,7 +25,7 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import type { TipProps } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
-import { fallLine, foeLine, followerLine, heroLine, reachLine, strikesLine, together, withLine } from "../after.tsx";
+import { fallLine, foeLine, followerLine, heroLine, reachLine, together, withLine } from "../after.tsx";
 import { bodyLine, kinLine } from "../body.tsx";
 import { asInHand, printedFaceOf } from "../cards.tsx";
 import type { FollowerView, GlyphName, Held, Model, OrderChoice, Shape, TurnView } from "../shape.tsx";
@@ -875,8 +875,9 @@ function HunterAnchor(props: AnchorProps) {
   const { board: b, measure: u } = props;
   const h = b.hunter!;
   const after = b.outcome?.after ?? null;
-  const next = h.does === "hidden" ? " Its next move is hidden." : h.foe.intent === null ? "" : ` Next: ${h.foe.intent.text}.`;
-  const line = withLine(`${termShort(TERM.hunter)} Health ${h.hp} of ${h.max}.${next}`, after === null ? null : together([strikesLine(after, b.lanes.filter((l) => l.foe === h.uid).map((l) => l.ref)), foeLine(after, h.uid, true)])) + eatLine(h.eats, h.uid);
+  // Only what it does next: its life, each strike and what all of them take are said where they stand.
+  const next = h.does === "hidden" ? "Its next move is hidden." : h.foe.intent === null ? termShort(TERM.hunter) : `Next: ${h.foe.intent.text}.`;
+  const line = withLine(next, after === null ? null : foeLine(after, h.uid, true)) + eatLine(h.eats, h.uid);
   const size = hunterSize(b);
   return <FoeAnchor fig={h.fig} uid={h.uid} name={h.name} page={THING.foe(h.foe.enemy as string)} line={line} w={size.w * 0.9 * u.k} h={size.h * 0.9 * u.k} pin={props.pin} k={u.k} aimed={props.aimed.has(h.uid)} on={props.over === DROP.foe(h.uid)} aim={aimOn(props, h.uid)} />;
 }
