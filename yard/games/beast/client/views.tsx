@@ -34,10 +34,12 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { DealOffer, RUN_DEAL_H, RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
+import { DEALS_DRESS } from "./deals.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Card } from "./pictured.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { SCENE_ROWS, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -45,10 +47,12 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { art, pictureReady, warmPictures } from "./art.tsx";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { endLine } from "../../../packages/shell/src/session/past.ts";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { story } from "../bible/story.ts";
@@ -57,8 +61,10 @@ import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, doorsNote, moreAhead } from "./behind.ts";
+import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
 import { CHALK, TAG_ABOVE } from "./skin.tsx";
+import { aheadLine } from "./cage.tsx";
 import { DECK_LINE, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
@@ -150,6 +156,7 @@ function Bar(props: Dressed) {
           <CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
           <BehindItem o={o} />
           <OwedItem o={o} />
+          <AheadItem o={o} />
           {o.run.map !== undefined && <MapButton send={props.send} />}
         </>
       }
@@ -185,6 +192,15 @@ export function owedNow(o: BeastObs): { readonly n: number; readonly line: strin
   const lost = owed.length === 1 ? "A dare was lost as the room cleared." : "Dares were lost as the room cleared.";
   if (!mat) return { n, line: `${lost} You take ${n} at the start of your next fight's first turn.` };
   return { n, line: n === 0 ? `${lost} The Stunt Mat takes it at the start of your next fight.` : `${lost} At the start of your next fight, the Stunt Mat takes the first, and you take ${n}.` };
+}
+
+/** The bars won dares put up as the next fight starts, in the bar between fights beside a forfeit owed (the cards round, 2026-12-22); none with no fight to come. */
+export const aheadNow = (o: BeastObs): number => (moreAhead(gameAt(o), o) ? (o.ahead ?? 0) : 0);
+
+export function AheadItem(props: { readonly o: BeastObs }) {
+  const n = aheadNow(props.o);
+  if (n === 0) return null;
+  return <BarItem glyph="bars" n={`+${n}`} valueOf={undefined} label={`${n} bars for your next fight`} tip={{ title: `${n} bars for your next fight`, line: aheadLine(n) }} />;
 }
 
 /** A page's body: in its window, its parts in a column. */
@@ -757,9 +773,15 @@ export const hatchNanH = (roomH: number): number => Math.max(0, Math.min(72, Mat
 /** A tier that pays on top of the cells: its label on the reward page, and its name in a sentence (the map's word for the Hard room's kind). */
 export const TIER_SAID = { elite: { label: "Hard fight", said: "Hard fight" }, boss: { label: "Boss", said: "boss" } } as const;
 
-/** The pay's title: what the cells paid, and what the fight's tier paid on top. */
+/** All a won fight brought: what its purse gained from the fight's start. */
+export const paidAll = (p: Paid): number => p.pay + (p.tier?.n ?? 0) + (p.extra ?? []).reduce((n, x) => n + x.n, 0);
+
+/** The pay's title: all of it, and each part by what paid it. */
 export function paidTitle(p: Paid): string {
-  return p.tier === undefined ? `${p.pay} prize money for your cells` : `${p.pay + p.tier.n} prize money: ${p.pay} for your cells and ${p.tier.n} for the ${TIER_SAID[p.tier.of].said}`;
+  const gave = (p.extra ?? []).filter((x) => x.n < 0);
+  const parts = [`${p.pay} for your cells`, ...(p.tier === undefined ? [] : [`${p.tier.n} for the ${TIER_SAID[p.tier.of].said}`]), ...(p.extra ?? []).filter((x) => x.n >= 0).map((x) => `${x.n} for ${x.name}`)];
+  const back = gave.map((x) => `, less ${-x.n} you gave for ${x.name}`).join("");
+  return parts.length === 1 && back === "" ? `${p.pay} prize money for your cells` : `${paidAll(p)} prize money: ${namesOf(parts)}${back}`;
 }
 
 /**
@@ -782,8 +804,12 @@ export function paidLine(p: Paid): string {
 export function CellsPaid(props: { readonly paid: Paid }) {
   const p = props.paid;
   const tip = useTip({ title: paidTitle(p), line: paidLine(p) }, { focusable: false });
+  const parts = [
+    ...(p.tier === undefined ? [] : [{ name: TIER_SAID[p.tier.of].label as string, n: p.tier.n, field: VALUE.paidTier as string, attrs: { "data-paid-tier": p.tier.of } as Readonly<Record<string, string>> }]),
+    ...(p.extra ?? []).map((x, i) => ({ name: x.name, n: x.n, field: VALUE.paidExtra(i), attrs: { "data-paid-extra": x.name } })),
+  ];
   return (
-    <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 12, fontSize: "var(--fs-lg)" }}>
+    <div {...tip} data-paid="" role="img" aria-label={paidTitle(p)} className="display" style={{ flex: "none", display: "inline-flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 12, fontSize: "var(--fs-lg)" }}>
       {p.cells.map((c, i) => (
         <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
           {i > 0 && <span style={{ marginRight: 8 }}>+</span>}
@@ -794,20 +820,19 @@ export function CellsPaid(props: { readonly paid: Paid }) {
           </span>
         </span>
       ))}
+      {parts.map((x, i) => (
+        <span key={`p${i}`} {...x.attrs} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <span style={{ marginRight: 6 }}>{x.n < 0 ? "−" : "+"}</span>
+          <span style={{ fontSize: "var(--fs-md)" }}>{x.name}</span>
+          <span data-value-of={x.field}>{Math.abs(x.n)}</span>
+        </span>
+      ))}
       <span>=</span>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK }}>
         <Glyph name="prize" size={22} />
         <span>+</span>
-        <span data-value-of={VALUE.paid}>{p.pay}</span>
+        <span data-value-of={parts.length === 0 ? VALUE.paid : VALUE.paidAll}>{paidAll(p)}</span>
       </span>
-      {p.tier !== undefined && (
-        <span data-paid-tier={p.tier.of} style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK }}>
-          <span style={{ marginRight: 4 }}>{TIER_SAID[p.tier.of].label}</span>
-          <Glyph name="prize" size={22} />
-          <span>+</span>
-          <span data-value-of={VALUE.paidTier}>{p.tier.n}</span>
-        </span>
-      )}
     </div>
   );
 }
@@ -1541,6 +1566,9 @@ export const ENDING_TIPS = {
 /** The ending's one press to the next run, by how this one ended (ui/Again.tsx says the difficulty after it). */
 export const AGAIN_WORDS = { won: "Next video", lost: "Shoot it again" } as const;
 
+/** Words over the ending's picture: his page's paper on its ground, as its captions are. */
+const SAID_OVER: CSSProperties = { padding: "4px 12px", borderRadius: 8, background: "var(--ground)", color: "var(--paper)", fontSize: "var(--fs-lg)", lineHeight: 1.3 };
+
 /** The ending's main control: his paper with his pink round it, as the page marks a thing chosen; the others stay quiet beside it. */
 const MAIN: CSSProperties = { flex: "none", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--focus)" };
 /** On a phone the ending's controls share a column 290 px wide: small letters, the main one a row of its own on the last page. */
@@ -1652,13 +1680,13 @@ const endingFoot = (rows: number): number => rows * 32 + (rows - 1) * 6 + 26 + 1
  * `BlockCard`), each cell's heads and days as the facts give them, at the picture's top right and no lower than the
  * picture. It replaces round 1's "Locked up: 6, in 3 cells", which named what the doors now show (L60).
  */
-function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number; readonly style: CSSProperties | undefined }) {
+function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number }) {
   // On a phone, over the picture's top right, one tap (phone/views.tsx).
   const phone = useForm() === "phone";
-  if (phone) return <PhonePinnedBlock block={props.block} rect={props.rect} style={props.style} />;
+  if (phone) return <PhonePinnedBlock block={props.block} rect={props.rect} />;
   const r = props.rect;
   return (
-    <div data-region="ending-block" style={{ position: "absolute", left: r.x + r.w - BLOCK_W - PAD, top: r.y + PAD, width: BLOCK_W, ...props.style }}>
+    <div data-region="ending-block" style={{ position: "absolute", left: r.x + r.w - BLOCK_W - PAD, top: r.y + PAD, width: BLOCK_W }}>
       <BlockCard block={props.block} w={BLOCK_W} h={Math.max(0, r.h - endingFoot(props.rows) - 2 * PAD)} />
     </div>
   );
@@ -1676,22 +1704,24 @@ function Ending(props: Dressed) {
   // Every page keeps the room of the most lines any page says, so the picture holds still from page to page (Frame.tsx
   // `SceneWindow`, ask T7-scene-steady).
   const rows = Math.max(SCENE_ROWS, ...pages.map((p) => p.lines.length));
-  // The window stands whole once its picture is decoded (the fights decode the story's pictures ahead).
-  const ready = usePictureReady(art.picture(page.picture));
-  const hidden: CSSProperties | undefined = ready ? undefined : { visibility: "hidden" };
   // The end card says no line of the story: that the run is won stands where the lines stand. Regression (G2 r2 p0, the
   // looker-screen 4, 2026-12-17): it stood in small letters at the card's foot under an empty band of lines, a third of
   // the screen at 2560 wide.
   const wonCard = won && last && page.lines.length === 0;
-  const lines: readonly Said[] = wonCard ? [{ by: null, text: WON_WORDS }] : page.lines;
+  const offer = useEndingOffer(won, o?.run.difficulty ?? "regular") && last;
+  // What the run did to his wins in a row (the owner, 2026-12-22: "I want to try streaking on these runs."): under the end
+  // card's words; on a lost run's pages, and on a phone whose deals cover those words, over the picture's foot.
+  const end = useStore().ended()?.end ?? null;
+  const row = end === null ? null : endLine(end);
+  const lines: readonly Said[] = wonCard ? (offer && phone ? [] : [WON_WORDS, ...(row === null ? [] : [row])].map((text) => ({ by: null, text }))) : page.lines;
   const ends = phone ? PHONE_ENDS : undefined;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
-  const again = o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} style={{ ...MAIN, ...ends, ...(phone ? { flex: last ? "1 0 100%" : "1.4 1 0" } : {}) }} />;
+  const again = o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} noDeal={offer} style={{ ...MAIN, ...ends, ...(phone ? { flex: last ? "1 0 100%" : "1.4 1 0" } : {}) }} />;
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
-      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={lines} rows={rows} words="story" style={hidden}>
+      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={lines} rows={rows} words="story">
         <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
           {last ? (
             <>
@@ -1705,12 +1735,14 @@ function Ending(props: Dressed) {
                   </span>
                 )}
                 {won && o !== null && <GateCaught o={o} />}
+                {/* A lost run's button names its deal. */}
+                {!phone && won && <RunDeal />}
               </span>
               <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
                 <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...ends }} onClick={() => props.send({ kind: "title" })}>
                   TITLE SCREEN
                 </TipButton>
-                <ChooseButton send={props.send} style={ends} />
+                <ChooseButton send={props.send} deals={!offer} style={ends} />
                 {again}
               </span>
             </>
@@ -1733,7 +1765,10 @@ function Ending(props: Dressed) {
           )}
         </div>
       </SceneWindow>
-      {last && o !== null && o.block.length > 0 && <PinnedBlock block={o.block} rect={rect} rows={rows} style={hidden} />}
+      {(!won || (offer && phone)) && <EndLine style={{ position: "absolute", left: rect.x + 16, bottom: props.box.size.h - rect.y - rect.h + (phone ? 12 : endingFoot(rows) + 14), ...SAID_OVER }} />}
+      {last && o !== null && o.block.length > 0 && !(offer && phone) && <PinnedBlock block={o.block} rect={rect} rows={rows} />}
+      {/* After a win on Hard he holds out the next videos' contracts, over the picture's foot; on a phone, over all of it. */}
+      {offer && <DealOffer send={props.send} none={false} style={{ position: "absolute", left: rect.x + 24, right: props.box.size.w - rect.x - rect.w + 24, ...(phone ? { top: rect.y + 8, height: 164 } : { bottom: props.box.size.h - rect.y - rect.h + endingFoot(rows) + 20, height: 268 }) }} />}
     </div>
   );
 }
@@ -1786,23 +1821,26 @@ function RaisedToggle(props: { readonly on: boolean; readonly send: Props["send"
 
 function Deck(props: Props) {
   const o = props.model.obs;
+  const dealt = o?.run.tuning?.deal !== undefined;
   const groups = deckGroups(o?.run.deck ?? []);
   // On a phone, the cards as tabs a finger's size (phone/views.tsx).
   if (props.box.form === "phone") {
     const anyRaised = groups.some(({ card: c }) => raisedOf(c, c.uid, o) !== null);
     return (
       <>
+        <RunDeal />
         {anyRaised && <RaisedToggle on={props.model.raised === true} send={props.send} />}
         <PhoneCardTabs cards={groups} o={o} w={drawerBodyW(props.box.size)} zone={ZONE.deck} shown={props.model.raised === true} />
       </>
     );
   }
-  const size = deckFit(groups.length, props.box.size.h);
+  const size = deckFit(groups.length, props.box.size.h - (dealt ? RUN_DEAL_H : 0));
   const on = props.model.raised === true;
   // The toggle stands only where some card has a raised face to show: with none it would change nothing.
   const any = groups.some(({ card: c }) => raisedOf(c, c.uid, o) !== null);
   return (
     <>
+      <RunDeal />
       {any && <RaisedToggle on={on} send={props.send} />}
       {/* Every face hangs its rarity tag over its top since starters wear one too (G2 r2 p0): the first row keeps the tag's
           room under the toggle. */}
@@ -1884,37 +1922,18 @@ export function scenesNow(m: Model): readonly ScenePicture[] {
 }
 
 /**
- * Whether a picture is decoded, drawing again once it is (art.tsx `warmPictures`): a story's panel is drawn with its
- * picture whole, or not yet. Regression (the looker-screen, T7 r7, 2026-12-12): at the boss's shut the act's close drew
- * its lines and CONTINUE over an empty panel, and its picture came about 125 ms later.
- */
-function usePictureReady(url: string | null): boolean {
-  const ready = pictureReady(url);
-  const [, decodedNow] = useState(0);
-  useEffect(() => {
-    if (ready || url === null) return;
-    let live = true;
-    void warmPictures([url]).then(() => live && decodedNow((k) => k + 1));
-    return () => {
-      live = false;
-    };
-  }, [url, ready]);
-  return ready;
-}
-
-/**
  * A scene the run plays as it comes to a row of the plan, over the page the step left, one picture at a time, in the
  * window; CONTINUE goes on, and after the last the page is the player's. The core keeps the scene until the player's
- * next action, so a save taken on it opens on it again (LN40: the template's, kept). The story's painted pictures are
- * decoded as soon as the page is up, and a panel waits for its own.
+ * next action, so a save taken on it opens on it again (LN40: the template's, kept). Its picture is fetched ahead
+ * (next.ts), and its frame draws the scene in code until it is here. Regression (2026-12-22): the scene waited for its
+ * picture, and on a slow line the page under it, the next act's first fight, was shown and pressed before the scene.
  */
 function SceneOver(props: Dressed) {
   const m = props.model;
   const pictures = scenesNow(m);
   const n = Math.min(m.scene, pictures.length - 1);
   const picture = pictures[n];
-  const ready = usePictureReady(picture?.picture === null || picture === undefined ? null : art.picture(picture.picture));
-  if (picture === undefined || !ready) return null;
+  if (picture === undefined) return null;
   const rect = windowOf(props.dress, props.box, pageObs(m));
   return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} />;
 }
@@ -2014,6 +2033,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     rest: null,
     services: { fence: byForm(Shop, PhoneShop), study: byForm(Study, PhoneStudy) },
     ending: at(Ending),
+    deals: DEALS_DRESS,
     // G2: past videos and the Site's book, opened from the cover (history.tsx).
     drawers: { [DRAWER.deck]: Deck, [DRAWER.map]: MapDrawer, [DRAWER.videos]: Videos, [DRAWER.book]: Book, [DRAWER.draw]: DrawDrawer, [DRAWER.discard]: DiscardDrawer },
     route,

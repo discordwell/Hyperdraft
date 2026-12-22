@@ -8,18 +8,19 @@
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { LineState } from "../types.ts";
 import { LINE } from "../types.ts";
-import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineDraw } from "./cardop.ts";
+import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo } from "./cardop.ts";
+import { lineDeckWorth } from "./deck.ts";
 import { fire } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
-import { lineEndTurn, lineTurnEnd } from "./payload.ts";
-import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineTurnStart } from "./ride.ts";
+import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
+import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineKeepsUp, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
 import { initLine } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
-import { lineCardWorth, lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
+import { lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
 import { lineCardText, lineRelicText, lineRules, rulesAt } from "./words.ts";
 
 export const line: Mechanic<LineState> = {
@@ -37,17 +38,22 @@ export const line: Mechanic<LineState> = {
   rulesAt: (game) => rulesAt(lineTuning(game)),
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es) => initLine(es),
-  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), turnEnd: lineTurnEnd },
+  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), shuffled: (es, s) => fire(es, s, "shuffle", { now: true }), turnEnd: lineTurnEnd },
   canPlay: lineCanPlay,
+  costs: lineCosts,
   costLess: lineCostLess,
+  playedTo: linePlayedTo,
+  keepsUp: lineKeepsUp,
   amountNow: lineAmountNow,
   relicWorth: lineRelicWorth,
-  cardWorth: lineCardWorth,
+  deckWorth: lineDeckWorth,
   habitWorth: lineHabitWorth,
   enemyOp: lineEnemyOp,
   cardOp: lineCardOp,
   hitWords: lineHitWords,
   endTurn: lineEndTurn,
+  // A card is aimed only to land the line, so at a foe she may land on.
+  aimable: (es, s, enemy) => landable(es, s).includes(enemy),
   beforeBlock: lineBeforeBlock,
   afterHit: lineAfterHit,
   draw: lineDraw,

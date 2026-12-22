@@ -71,6 +71,8 @@ export function countGlyph(count: Count): GlyphName {
     case "statuses":
     case "cracksFront":
       return "front";
+    case "lost":
+      return "health";
     case "kinds":
     case "hand":
       return "card";

@@ -11,7 +11,7 @@ import bossCheck from "../checks/content/boss-threatens.check.ts";
 import { BossBook } from "../../packages/discover/src/boss.ts";
 import { encounterState, makeBot, publicModel } from "../../packages/sim/src/index.ts";
 import { bossReading, fightOf } from "../plants/content/boss-base.ts";
-import { plantLab } from "../plants/content/census-base.ts";
+import { plantLab } from "../plants/content/lab-base.ts";
 import { withWatch } from "../plants/content/counts-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
