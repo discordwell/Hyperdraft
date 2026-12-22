@@ -36,9 +36,10 @@ export const ENGINES: Readonly<Record<string, readonly CardKey[]>> = {
 /** Nine cards and two parts of a plan, as a run that found it holds them at Act 2's boss: each kind of trick, the long ride, and the pool page's own decks (docs/yard/only-skating/pool.md, "Eight decks"). */
 export const PLANS: Readonly<Record<string, { readonly cards: readonly CardKey[]; readonly parts: readonly PartKey[] }>> = {
   spins: { cards: ["frontside_180", "three_sixty", "windmill", "blur", "overrotate", "big_spin", "vertigo", "red_mist", "storm_eye"], parts: ["bell_metal_bearings", "marble_bearings"] },
-  flips: { cards: ["kickflip", "double_flip", "sticky_feet", "switch_up", "quick_feet", "flip_out", "double_take", "gazelle_flip", "do_a_kickflip"], parts: ["bolts", "brass_kicktail"] },
-  grinds: { cards: ["handrail", "sparks", "caveman", "timber", "axle_stall", "layback", "bluntslide", "ledge_hog", "salad_grind"], parts: ["organ_trucks", "toe_caps"] },
-  hands: { cards: ["hang_on", "stalefish", "roast_beef", "break_a_leg", "method", "grudge", "white_knuckles", "handplant", "death_grip"], parts: ["grip_tape_halo", "slate_tape"] },
+  big: { cards: ["three_sixty", "overrotate", "carve", "kinetic", "cover_shot", "did_you_see_that", "blur", "where_am_i", "backspin"], parts: ["bell_metal_bearings", "marble_bearings"] },
+  flips: { cards: ["kickflip", "double_flip", "sticky_feet", "quick_feet", "showboat", "clean_catch", "double_take", "tre_flip", "nightmare_flip"], parts: ["bolts", "brass_kicktail"] },
+  grinds: { cards: ["handrail", "darkslide", "caveman", "jersey_barrier", "axle_stall", "layback", "bluntslide", "ledge_hog", "sparks"], parts: ["organ_trucks", "toe_caps"] },
+  grips: { cards: ["hang_on", "stalefish", "roast_beef", "break_a_leg", "hold_tight", "late_grab", "ambidextrous", "look_no_hands", "death_grip"], parts: ["grip_tape_halo", "slate_tape"] },
   ride: { cards: ["let_it_ride", "long_way_round", "slow_grind", "handrail", "barricade", "hurricane", "chicken", "hangtime", "bomb_the_hill"], parts: ["long_ride_home", "training_wheels"] },
   slam: { cards: ["slam_section", "loose_board", "hospital_flip", "hospital_flip", "drop_in", "disaster", "crash_test", "take_the_hit", "handplant"], parts: ["swellbow", "knee_pads"] },
   purse: { cards: ["energy_drink", "put_money_on_it", "hush_money", "lunch_money", "photo_incentive", "cover_shot", "whiplash_claim", "kickflip", "double_flip"], parts: ["bail_money", "sponsors_sticker"] },
@@ -48,7 +49,7 @@ export const PLANS: Readonly<Record<string, { readonly cards: readonly CardKey[]
   endless: { cards: ["slow_grind", "hung_up", "no_comply", "backspin", "run_it_back", "broken_record", "bluntslide", "stunt_double", "not_yet"], parts: ["best_trick_medal", "long_ride_home"] },
   burner: { cards: ["push", "shrapnel", "easy_come", "powerslide", "bank_it", "kitchen_sink", "too_easy", "everything_is_a_ledge", "overrotate"], parts: ["sawdust", "worn_in_deck"] },
   never: { cards: ["noise_complaint", "rot", "rail_burn", "axle_stall", "hurricane", "shrapnel", "ledge_hog", "let_it_ride", "hangtime"], parts: ["pit_pass", "training_wheels"] },
-  crowd: { cards: ["say_yes", "crowd_surf", "tough_crowd", "barricade", "dominoes", "cannonball", "come_at_me", "duck", "did_you_see_that"], parts: ["crossed_ledger", "pit_pass"] },
+  crowd: { cards: ["say_yes", "crowd_surf", "tough_crowd", "barricade", "dominoes", "cannonball", "come_at_me", "duck", "when_in_rome"], parts: ["crossed_ledger", "pit_pass"] },
   blood: { cards: ["seeing_stars", "primo", "break_a_leg", "sleep_when_youre_dead", "take_the_hit", "gravel_rash", "rail_burn", "where_am_i", "full_send"], parts: ["knee_pads", "blood_tape"] },
   styles: { cards: ["steeze", "encore", "impossible", "windmill", "vertigo", "no_pads", "pop_out", "fingerflip", "say_your_prayers"], parts: ["pro_model", "worn_in_deck"] },
 };

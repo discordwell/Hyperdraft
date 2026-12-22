@@ -297,9 +297,9 @@ describe("flip", () => {
     const p = read(game, s).enc.piles;
     expect([p.hand.length, p.discard.length]).toEqual([3, 4]);
   });
-  it("Clean Catch: each flip on the bar adds 0.5 more, named in the sum", () => {
+  it("Clean Catch: each flip on the bar adds 1 more, named in the sum", () => {
     const s = played(["clean_catch", "kickflip", "kickflip", "one_foot"]);
-    expect(landingOf(read(game, s), line(s), foeUid(s)).parts.find((p) => p.what === "flips")).toEqual({ what: "flips", n: 2, adds: 1 });
+    expect(landingOf(read(game, s), line(s), foeUid(s)).parts.find((p) => p.what === "flips")).toEqual({ what: "flips", n: 2, adds: 2 });
   });
   it("Ghost Ride: does the trick before it again, each ride", () => {
     const s = ride(ride(played(["kickflip", "ghost_ride"])));

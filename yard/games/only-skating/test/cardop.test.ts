@@ -11,6 +11,7 @@ import { lineAfterDraw, lineCanPlay, lineCardOp, lineDraw, readerNow } from "../
 import { cardLineOf, isPlain, lineCheck, symbolsAt } from "../mechanics/line/data.ts";
 import { line } from "../mechanics/line/index.ts";
 import { freshLine } from "../mechanics/line/state.ts";
+import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import type { BlessingId, DebtRun, Kind, LineState } from "../mechanics/types.ts";
 import { KINDS, barOf } from "../mechanics/types.ts";
 import type { FightOpts } from "./helpers/fight.ts";
@@ -163,9 +164,9 @@ describe("a card played into the line", () => {
     expect(() => lineCardOp.apply(es, lineState(fixture, st), "bail", 1, { card: handUid(fixture, st, "kickflip") as CardUid, target: null })).toThrow(/does not know/);
   });
 
-  it("Shrine Nose: the turn's first trick adds 4, a plain card first takes none of it; Cracked Deck: each trick 1 more a blessing awake", () => {
+  it("Shrine Nose: the turn's first trick adds 4, a plain card first takes none of it; Cracked Deck: each trick its points more a blessing awake", () => {
     expect(after(["ollie", "kickflip", "pop_shove_it"], { parts: ["shrine_nose"] }).s.cards.map((c) => c.points)).toEqual([6, 9 + 4, 5]);
-    expect(after(["ollie", "kickflip"], { parts: ["cracked_deck"], debt: holding(["callus", "more"]) }).s.cards.map((c) => c.points)).toEqual([6, 9 + 2]);
+    expect(after(["ollie", "kickflip"], { parts: ["cracked_deck"], debt: holding(["callus", "more"]) }).s.cards.map((c) => c.points)).toEqual([6, 9 + 2 * LINE_TUNING.parts.crackedDeck]);
   });
 
   it("a card that prints a grind cannot be played while she is Roped, and says so; another kind can", () => {
