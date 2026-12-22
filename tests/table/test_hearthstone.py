@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import random
+from math import inf
 
 import pytest
 
@@ -247,7 +248,7 @@ def test_the_lines_weighed_for_a_visiting_ai_do_not_hang_on_what_it_cannot_see()
         second = next(c for c in game.core.sides[foe].deck if c.key == "powder_keg")
         game.core.sides[foe].deck = kept + [second._replace(key=other)]
         game.core.sides[foe].hearth.append(Stone(first._replace(key=trap), True))
-        return [[a.label for a in line] for line in GAME.lines(game, "p1", "Warrior", 5.0, seed)]
+        return [[a.label for a in line] for line in GAME.lines(game, "p1", "Warrior", inf, seed)]  # no clock: one that runs out on a busy machine leaves only "End turn"
 
     for seed in range(12):
         assert seen("snare", seed) == seen("powder_keg", seed)
@@ -275,9 +276,7 @@ def before_a_trap(trap: str) -> tuple[Hearth, int, int]:
     g.sides[me].mana = 9
     mine = stand(game, me, "trapper")
     held = hold(game, me, "pack_mother")[0]
-    of = {c.key: c for c in g.sides[foe].deck if c.key in TRAPS}
-    ids = sorted(c.id for c in of.values())  # which trap has which id says nothing
-    assert len(ids) == len(TRAPS), of
+    ids = [g.make(k).id for k in TRAPS]  # which trap has which id says nothing
     first, *rest = [Card(id, key) for id, key in zip(ids, (trap, *(k for k in TRAPS if k != trap)))]
     g.sides[foe].deck = [c for c in g.sides[foe].deck if c.key not in TRAPS][:3] + rest
     g.sides[foe].hearth.append(Stone(first, True))
@@ -606,6 +605,20 @@ def test_the_forge_that_melted_a_stone_feeds_itself():
         stones, cards = len(s.hearth), len(s.deck)
         g.do(next(m for m in g.legal() if m.kind == "power"))
         assert (len(s.hearth) - stones, cards - len(s.deck)) == ((1, 1) if melted else (0, 0))
+
+
+def test_a_card_with_a_condition_may_choose_a_hero_too():
+    game, me, foe = table("Rogue", "Mage")
+    g = game.core
+    g.sides[me].mana = 9
+    stand(game, foe, "temple_guardian")
+    first, knives = hold(game, me, "red_cut", "twin_knives")
+    face = g.sides[foe].hero_id
+    assert Move("play", knives, face) not in g.legal(), "nothing was played before it"
+    g.do(Move("play", first, face))
+    left = g.sides[foe].life
+    g.do(Move("play", knives, face))
+    assert g.sides[foe].life < left
 
 
 def test_the_last_fire_throws_its_stones_one_by_one_and_tells_the_whole_blow():
