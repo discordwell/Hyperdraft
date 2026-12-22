@@ -15,8 +15,8 @@ import { edit, endTurn, fightOf, flat, inHand, lineIn, play, read } from "./help
 import { plantHand } from "./helpers/fixture.ts";
 import { marked, viewOf } from "./helpers/proof.ts";
 
-/** Every foe a fight opens with whose hit is harder the next time by itself (the Gorged Crawler, who grows too, only walks in once a room is cleared). */
-const GROW = ["bailiff_flip", "bailiff_grind", "bailiff_hands", "cook", "huntsman", "knight_captain", "lord", "marshal", "oathless", "old_no", "pay_wagon", "rails_bailiff", "shrine_walker", "velvet"];
+/** Every foe whose hit is harder the next time by itself. */
+const GROW = ["bailiff_flip", "bailiff_grind", "bailiff_hands", "cook", "huntsman", "knight_captain", "lord", "marshal", "oathless", "old_no", "pay_wagon", "rails_bailiff", "shrine_walker", "swarm_mother", "velvet"];
 
 type Shown = { readonly uid: number; readonly enemy: string; readonly intent: { readonly parts: readonly { readonly part: string; readonly perHit?: number }[] } | null };
 const foesSeen = (s: GameState): readonly Shown[] => (observe(game, s).screen as unknown as { enemies: readonly Shown[] }).enemies;
@@ -35,6 +35,17 @@ const rested = (s: GameState): GameState =>
     for (const e of es.enc.enemies) if (e.enemy === foe("velvet")) e.hp = 1;
   });
 
+/** A fight with each of its rooms standing, first to last: a landing of three kinds and more points than anybody has clears the one before. */
+function roomsOf(k: string, difficulty: "regular" | "hard"): GameState[] {
+  const out = [rested(fightOf(game, fight(k), Array.from({ length: 10 }, () => "ollie"), { act: FIGHTS[k]!.act, difficulty }))];
+  while (read(game, out.at(-1)!).enc.waves.some((w) => w.came === 0)) {
+    const on = plantHand(game, out.at(-1)!, ["ollie"]);
+    const s = marked(play(game, on, inHand(game, on, "ollie")[0]!).state, { bar: { spin: 1, grind: 1, hands: 1, flip: 0 }, trickPoints: 1e6, sand: 0, grabbedBy: null });
+    out.push(rested(endTurn(game, s, `land:${read(game, s).enc.enemies[0]!.uid as number}`).state));
+  }
+  return out;
+}
+
 describe("a hit that grows by itself", () => {
   it("is told ahead: in every fight, what a foe is told to hit for the next time is what it then hits for", () => {
     const told = new Set<string>();
@@ -42,8 +53,8 @@ describe("a hit that grows by itself", () => {
     const untold = new Set<string>();
     const wrong: string[] = [];
     for (const k of FIGHT_KEYS) {
-      for (const difficulty of ["regular", "hard"] as const) {
-        let s = rested(fightOf(game, fight(k), Array.from({ length: 10 }, () => "ollie"), { act: FIGHTS[k]!.act, difficulty }));
+      for (const difficulty of ["regular", "hard"] as const) for (const room of roomsOf(k, difficulty)) {
+        let s = room;
         /** By foe and move: the hit it was last shown with, and what it was told to be next. */
         const said = new Map<string, { readonly was: number; readonly to: number | null }>();
         for (let turn = 1; turn <= 7; turn++) {
@@ -68,7 +79,7 @@ describe("a hit that grows by itself", () => {
     expect(wrong).toEqual([]);
     expect([...told].sort()).toEqual(GROW);
     expect([...untold].sort()).toEqual(["bedtime", "pay_wagon", "trooper"]);
-  }, 90_000);
+  }, 240_000);
 });
 
 // ---- a god's feat with his Bailiff away ------------------------------------------------------------------------------------

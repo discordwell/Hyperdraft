@@ -154,10 +154,11 @@ describe("the page as the story writes it (6.3)", () => {
   });
 
   // 2026-12-22: a run with 400 coin in hand met no Shop in the whole of Act 2.
+  // The way down to the undercity is a road of its own, chosen past the fork's other ways, and is not held to it.
   it("keeps a Shop ahead of every stop of the first four rows, whichever side of the page she is on", () => {
     for (const [n, a, map] of MAPS) {
       const byId = new Map(map.stops.map((s) => [s.id, s]));
-      for (const s of map.stops.filter((x) => x.row <= 3)) expect([...aheadOf(map, s.id)].some((t) => byId.get(t)!.kind === "shop"), `seed ${n} act ${a} ${s.id}`).toBe(true);
+      for (const s of map.stops.filter((x) => x.row <= 3 && x.detour !== true)) expect([...aheadOf(map, s.id)].some((t) => byId.get(t)!.kind === "shop"), `seed ${n} act ${a} ${s.id}`).toBe(true);
     }
   });
 
