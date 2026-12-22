@@ -464,6 +464,7 @@ function observe(es: EncSim, s: Json): Json {
     rime: b === null && free[i] !== true,
     face: face === i,
     ...(c.sand?.[String(i)] === undefined ? {} : { sand: c.sand[String(i)]! }),
+    ...(c.stones?.[i] === undefined ? {} : { stone: true as const }),
   }));
   const view: CourseView = {
     place: c.place,
