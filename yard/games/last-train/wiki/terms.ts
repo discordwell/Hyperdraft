@@ -24,6 +24,7 @@ import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { cardData } from "../mechanics/train/data.ts";
+import { LONG_SIDING_DRAW } from "../mechanics/train/index.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/words.ts";
 import type { Act, ActKind, FoeData, Hears, Tally } from "../mechanics/types.ts";
@@ -227,7 +228,7 @@ export const terms: GameTerms = {
       short: "The locomotive, then your flatcars, then the caboose. Each card coupled on a flatcar is a carriage.",
       page: [
         `You start a run with ${START} flatcars. Each Pick-up adds one, up to ${MOST}.`,
-        "At the start of each turn the train makes its pass: every carriage activates once, from front to back.",
+        "At the start of each turn, after you draw, the train makes its pass: every carriage activates once, from front to back, unless a foe stands on it or Drag holds it.",
         "Every fight starts with empty flatcars. The cards you coupled go back into your deck when a fight ends.",
       ],
       rules: ["train.cars", "train.run", "train.coupled"],
@@ -273,9 +274,9 @@ export const terms: GameTerms = {
       short: "A card coupled on a flatcar. It does its Couple line as it couples, and again in every pass.",
       page: [
         "Lay a card on a free flatcar, and it couples when you end your turn. From then on it is a carriage.",
-        "It costs nothing more. It activates once as it couples, then once in each pass.",
+        "It costs no more energy. It activates once as it couples, then once in each pass, unless a foe stands on it or Drag holds it.",
         "It stays on the train, and out of your draw, until the fight ends or something takes it off.",
-        "Four things take one off: a hit that gets past your Block, the hook, a foe that pulls it off, or a card of yours that says so.",
+        `Five things take one off: a hit that gets past your Block, the hook, a foe that pulls it off, a card of yours that says so, or a card you lay on it with ${fit("swing_coupling")}.`,
       ],
       rules: ["train.cars", "train.coupled", "train.leaves", "train.run"],
     }),
@@ -288,7 +289,7 @@ export const terms: GameTerms = {
       short: "What the card does when you use it from your hand. It happens at once, and the card goes to your discard pile.",
       page: [
         "It costs the number on the card.",
-        "Its hits land on the foe you aim it at.",
+        "Its hits land on the foe you aim it at. If that foe falls before the last hit, the rest go to the foe your train would hit.",
         "The card goes to your discard pile, and you draw it again later in the fight.",
         "Play a card for what you need now. Lay it for a little every turn.",
       ],
@@ -302,7 +303,7 @@ export const terms: GameTerms = {
       short: `Put a card from your hand on a free flatcar. It costs the number on the card, and never less than ${t.layFloor}. It couples when you end your turn.`,
       page: [
         "Drag the card onto a free flatcar, or tap the card and then the flatcar.",
-        `Laying costs the same as playing, but never less than ${t.layFloor}: a card that costs 0 to play costs ${t.layFloor} to lay.`,
+        `Laying costs the same as playing, but never less than ${t.layFloor}: a card that costs 0 to play costs ${t.layFloor} to lay. With ${fit("flying_switch")} the card you lay nearest the locomotive each turn is free.`,
         "Until you end your turn you can take it back, and its energy with it.",
         "When you end your turn the card couples and activates at once.",
       ],
@@ -317,7 +318,7 @@ export const terms: GameTerms = {
       page: [
         "To couple a card, lay it on a free flatcar and end your turn.",
         "It activates once as it couples, before the foes act, then once in each pass.",
-        "It rides until the fight ends or something takes it off the train. Then its card is yours to draw again.",
+        "It rides until the fight ends or something takes it off the train. Then you can draw its card again, unless the hook holds it.",
       ],
       rules: ["train.lay", "train.whistle", "train.coupled", "train.run"],
     }),
@@ -341,12 +342,12 @@ export const terms: GameTerms = {
       name: "activate",
       kind: "keyword",
       forms: ["[Aa]ctivate[sd]?", "[Aa]ctivating", "[Aa]ctivations?", "[Ff]ire[sd]?(?! Brand)", "[Ff]iring"],
-      short: "The carriage does its Couple line now, at no cost.",
+      short: "The carriage does its Couple line now. It costs no energy.",
       page: [
         "A carriage activates as it couples, once in each pass, and once more in a highball.",
         "Some cards activate a carriage again, on top of its own turn.",
         "A carriage a foe stands on can't be activated.",
-        "One card can't activate the same carriage twice in one chain, so two cards that activate each other soon stop.",
+        "All that one card sets off is a chain. In one chain a card can't activate the same carriage twice, so two cards that activate each other soon stop.",
       ],
       rules: ["train.again", "train.run", "train.whistle", "train.highball", "train.sit-out"],
     }),
@@ -369,7 +370,7 @@ export const terms: GameTerms = {
         "Drag holds your rearmost carriages, as many as your Drag. A highball runs past it.",
         "A foe standing on a carriage holds it in a highball too, until you beat the foe.",
         "A carriage that sits out still rides: it can be hit, and it still counts as your front or rear carriage.",
-        `${card("dead_mans_switch")} works even then: it goes off when it leaves the train.`,
+        `Two cards work even then: ${card("dead_mans_switch")} goes off when it leaves the train, and a ${card("semaphore")} that has activated once goes on aiming your train.`,
       ],
       rules: ["train.sit-out", "train.highball"],
     }),
@@ -384,7 +385,7 @@ export const terms: GameTerms = {
         "Holding it costs nothing, and there is no most.",
         "A card spends only what its line says. If you hold less, it spends none and does nothing, unless the card says what it does without.",
         "In a pass, Heat made by a carriage is there for every carriage behind it.",
-        `Only ${card("runaway_boiler")} makes it hurt: 1 damage for every ${t.boilerEvery} Heat you still hold when you end your turn.`,
+        `Only ${card("runaway_boiler")} makes it hurt. On a turn you play it or it activates, you take 1 damage for every ${t.boilerEvery} Heat left at the end, once the cards you laid and any highball have run.`,
       ],
       rules: ["train.heat", "train.spend"],
     }),
@@ -398,7 +399,7 @@ export const terms: GameTerms = {
         "Foes lay it on your train, and it adds up: with 2 Drag your last two carriages do nothing in the pass.",
         "It counts carriages, not flatcars. A dead carriage counts as one.",
         "It never wears off. A highball clears all of it, and so does beating every foe ahead and alongside.",
-        "It holds the pass only. It never stops a highball, or a card as it couples.",
+        "It holds the pass only. It never stops a highball, a card as it couples, or a carriage that a card you play activates.",
       ],
       rules: ["train.sit-out", "train.foes", "train.highball", "train.heat"],
     }),
@@ -412,6 +413,7 @@ export const terms: GameTerms = {
         `Call it as you end your turn. It costs ${t.highball} energy, or ${t.biggerWhistle} with ${fit("bigger_whistle")}.`,
         "It runs after the cards you laid have coupled, and before the foes act.",
         "Every carriage activates in order, Drag or no Drag, and then all your Drag is gone. A carriage a foe stands on still sits out.",
+        "Drag a foe lays after the highball, in that same turn, holds your next pass.",
         `Each carriage that ran throws one Cinder onto your next draw. ${fit("spark_arrestor")} throws ${numberWord(ash.arrestor)} fewer.`,
         `Playing ${card("open_her_up")} is a highball too: at once, for the card's own cost.`,
       ],
@@ -523,8 +525,8 @@ export const terms: GameTerms = {
       name: "past your hand",
       kind: "term",
       forms: ["past your hand"],
-      short: `Cards you draw this turn after your first ${draws}. ${card("whistle_stop")} counts them.`,
-      page: [`The ${draws} cards you draw as the turn starts don't count.`, "Every card a card or a carriage draws you after that does."],
+      short: `Cards you draw this turn after the ones you start it with. ${card("whistle_stop")} counts them.`,
+      page: [`The ${draws} cards you draw as the turn starts don't count, or ${numberWord(game.content.tuning.draw - LONG_SIDING_DRAW)} with ${fit("long_siding")}.`, "Every card a card or a carriage draws you after that does."],
       rules: [],
     }),
     // ---- hits, on you and on the train -------------------------------------------------------------------------------
