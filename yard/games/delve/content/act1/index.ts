@@ -153,18 +153,18 @@ const FIGHTS: readonly Fight[] = [
   // A blind Digger comes up through the floor, and a second on turn 2 or when the first falls, as the wolves' third
   // comes (T5 r3's first fight): no light means anything to them, so the first night's answer here is a wall or Guard
   // (story 5.3, "Which things are night things"). Two at once struck 20 on the first turn, past the other cold opens.
-  { id: IDS.floor, scene: "a1.open.floor", role: "open", foes: [kept("noonman")], wave: { foes: [kept("noonman")], turn: 2, via: FLOOR } },
+  { id: IDS.floor, scene: "a1.open.floor", role: "open", foes: [own("noonman")], wave: { foes: [own("noonman")], turn: 2, via: FLOOR } },
 
   // The middle: the rock has Marl cornered at the back of his old tunnel, behind it.
-  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [kept("stone")], people: [at(MARL, 0.9)] },
+  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], people: [at(MARL, 0.9)] },
 
   // The plain fights, from the second row.
-  { id: IDS.rock, scene: "a1.rock", role: "pool", foes: [kept("stone")], row: ROW.second },
+  { id: IDS.rock, scene: "a1.rock", role: "pool", foes: [own("stone")], row: ROW.second },
   // The flock grazes behind Wren, and the wolves come at them through her.
   { id: IDS.flock, scene: "a1.flock", role: "pool", foes: [kept("wolf"), kept("wolf"), kept("wolf")], people: [at(FLOCK, 0.05)], row: ROW.second },
   // A Great Digger under the orchard's trees: a lone big one.
   { id: IDS.orchard, scene: "a1.orchard", role: "pool", foes: [own("delver")], row: ROW.second },
-  { id: IDS.bear, scene: "a1.bear", role: "pool", foes: [kept("bear")], row: ROW.second },
+  { id: IDS.bear, scene: "a1.bear", role: "pool", foes: [own("bear")], row: ROW.second },
   // The vein rings: its seam holds more bluesilver than the meadow's, and digging it out wakes the hill (the noise).
   { id: IDS.vein, scene: "a1.vein", role: "pool", foes: [own("pebble"), own("pebble")], seam: { metal: 2, ore: 6 }, row: ROW.second },
   { id: IDS.rocks, scene: "a1.rocks", role: "pool", foes: [own("pebble"), own("pebble"), own("pebble")], row: ROW.third, follows: IDS.rock },
@@ -173,15 +173,15 @@ const FIGHTS: readonly Fight[] = [
   { id: IDS.down, scene: "a1.down", role: "pool", foes: [own("dam"), kept("wolf")], row: ROW.third },
   // Two Diggers dug the hollow toward the house (the probe pack's Under the Floor: client/facts.tsx reads its two
   // Diggers, the front one read and the one behind unread).
-  { id: IDS.burrow, scene: "a1.burrow", role: "pool", foes: [kept("noonman"), kept("noonman")], row: ROW.third },
+  { id: IDS.burrow, scene: "a1.burrow", role: "pool", foes: [own("noonman"), own("noonman")], row: ROW.third },
   // Below the middle.
   // The burrow's diggers, grown: a Great Digger in front of a small one.
-  { id: IDS.diggers, scene: "a1.diggers", role: "pool", foes: [own("delver"), kept("noonman")], row: ROW.afterMiddle, follows: IDS.burrow },
+  { id: IDS.diggers, scene: "a1.diggers", role: "pool", foes: [own("delver"), own("noonman")], row: ROW.afterMiddle, follows: IDS.burrow },
   { id: IDS.diggings, scene: "a1.diggings", role: "pool", foes: [own("gnawer"), own("gnawer"), own("gnawer")], row: ROW.afterMiddle },
   // The mule is cornered at the far end, behind the things that have it.
   { id: IDS.mule, scene: "a1.mule", role: "pool", foes: [own("gnawer"), own("gnawer"), kept("wolf")], people: [at(MULE, 0.93)], row: ROW.afterMiddle },
   // Rocks round something much bigger: the Great Tor's ring, the last fight before the bunk's row.
-  { id: IDS.late, scene: "a1.late", role: "pool", foes: [kept("stone"), own("pebble")], row: ROW.afterMiddle },
+  { id: IDS.late, scene: "a1.late", role: "pool", foes: [own("stone"), own("pebble")], row: ROW.afterMiddle },
 
   // The harder fights.
   { id: IDS.ice, scene: "a1.ice", role: "elite", foes: [kept("thaw")], row: ROW.third },

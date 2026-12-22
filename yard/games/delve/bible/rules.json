@@ -237,7 +237,7 @@
     {
       "id": "course.snaps",
       "by": "course",
-      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work.",
+      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work. The Den Mother snaps past any wall, and only Guard meets it.",
       "kind": "exact",
       "examples": [
         "snap",
@@ -660,7 +660,7 @@
     },
     {
       "n": 24,
-      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
+      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap but the Den Mother's.",
       "rules": [
         "course.snaps"
       ],

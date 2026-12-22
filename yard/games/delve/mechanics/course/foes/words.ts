@@ -30,6 +30,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe}'s spear answers ${at}${for_}.`;
     case "bite":
       return `${foe} bites at ${at}${for_}.`;
+    case "snaps":
+      return s.n === 0 ? `${foe} snaps back at ${at}. Your Guard takes it.` : `${foe} snaps back at ${at}, and ${n} gets past your Guard.`;
     case "pick":
       return `${foe}'s pick fires on ${at}${for_}.`;
     case "stops":
@@ -38,6 +40,12 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${at} takes ${n} from ${foe} and no more. The coil ends there.`;
     case "sticks":
       return `${at} sticks in ${foe}.`;
+    case "splits":
+      return `${foe} splits.`;
+    case "rolls":
+      return "card" in on ? `${foe} rolls into ${at}${for_}.` : `${foe} rolls down ${at} at you${for_}.`;
+    case "digs":
+      return `${foe} digs ${n} ore out of your seam.`;
     case "throws":
       return `${foe} throws down ${at}.`;
     case "pushes":

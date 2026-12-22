@@ -147,6 +147,13 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(hero ? I.ash : I.stone, 6,leg+11,6, 9,4,5, hero ? "weave" : "rock");
     b(hero ? I.peat : I.iron, 9,leg+11,6, 2,4,5);
   }
+  const ore = Number(/^ore-(\d)$/.exec(s.doing)?.[1] ?? 0);
+  if (ore > 0) {
+    // What it has dug, in a creel on its back: a lump for each ore.
+    b(I.furDeep, 9,leg+2,6, 11,9,8, "weave");
+    b(I.wood, 8,leg+10,5, 13,2,10, "grain");
+    for (let i=0;i<ore;i++) b(I.bluesilver, 9+(i%3)*4,leg+12+3*Math.floor(i/3),7+(i%2)*3, 4,4,4, "glass", i%3);
+  }
   if (id === "watch") {
     // His lamp, on a short pole at his far shoulder: the block it lights is the course's (foe-things.tsx).
     b(I.oak, size+4,2,5, 2,neck+9,2, "grain");
@@ -425,6 +432,18 @@ function crag(m: Model, id: string, p: Creature, s: Stance) {
     const x = Math.floor(w/2) - 1 + (i%3 === 1 ? 2 : 0);
     b(p.accent, x,leg+i*3,-1, 3,3,1, tor ? "glass" : "leaf");
     if (tor) b(I.gold, x,leg+i*3,-1, 1,2,1, "glass");
+  }
+  // The cards stuck in it, each cut in at a slant, and a crack from each.
+  const stuck = Number(/^stuck-(\d)$/.exec(s.doing)?.[1] ?? 0);
+  for (let i = 0; i < stuck; i++) {
+    const y = leg+h-5-6*i, x = i%2 ? w-5 : -5;
+    about(m, x+4,y+2, i%2 ? 24 : -24, () => {
+      b(I.paper, x,y-1,-5, 9,11,2, "weave");
+      b(I.azure, x+1,y+4,-5.6, 7,4,1, "glass");
+      b(I.text, x+1,y+8.4,-5.6, 5,1.2,1);
+    });
+    b(I.coal, i%2 ? 3 : 4,y-3,-1.4, 5,1.4,1);
+    b(I.coal, i%2 ? 2 : 8,y-6,-1.4, 1.4,4,1);
   }
   });
 }

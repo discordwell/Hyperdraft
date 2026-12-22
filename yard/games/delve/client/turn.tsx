@@ -230,7 +230,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   const edgesUp = Object.fromEntries((course?.blocks ?? []).flatMap((b) => (b.stands?.edgesUp === undefined || b.stands.edgesUp === (upNow.get(b.stands.uid) ?? 0) ? [] : [[b.stands.uid, b.stands.edgesUp - (upNow.get(b.stands.uid) ?? 0)] as const])));
   // What the snaps take from Wren in the Work (T7 r3 fixer, 2026-12-09, looker-first-timer F8: her tag read "28 health
   // left" and nothing said three snaps cost the 18).
-  const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped").length;
+  const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped").length + f.signs.filter((s) => s.kind === "snaps").length;
   // What stands on the last block as the Work leaves the course (LN106): the forecast's own Work says which thing keeps
   // its block and which goes beside the course, so the page keeps no rule of its own on it.
   const onFace = course?.blocks[course.len - 1]?.stands?.uid ?? null;

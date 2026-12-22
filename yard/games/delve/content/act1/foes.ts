@@ -1,7 +1,7 @@
 // Act one's new foes, the Long Meadow (A4, the acts rough, the act-one author, 2026-12-18): the kinds the story's Act 1
-// pieces need beside the six the probe pack built (story 7.1 and 12). The six kept kinds (Starving Wolf, Risen Stone,
-// Digger, Woken Bear, The Thaw, The Great Tor) stay in content/foes.ts at their numbers: LN43 holds Act 1's curve on
-// Hard as the owner approved it, so nothing tuned is reopened.
+// pieces need beside the six the probe pack built (story 7.1 and 12). Of those six, the kinds that ask no question yet
+// stay in content/foes.ts at their numbers; one that does is here, at the size its question needs (2026-12-22, the foes'
+// round). LN43 holds Act 1's curve on Hard as the owner approved it, and the round keeps it.
 //
 // Every number here is a draft, written at the meadow's own size (content/foes.ts sizes the kept kinds to the same
 // band: a plain foe 16 to 47 health with hits of 8 to 17, the elite 70, the boss 123). A plain fight of the act holds 40
@@ -10,11 +10,17 @@
 // every turn; these batter walls, reach past them or grow, and the sims set each by what the act's plain fights cost
 // (the run's results/A4/r1/p0/author-act-one.md). A6 tunes them.
 //
-// Each foe cycles its moves in a fixed order, so the order is the pattern a player reads (rule light.order: the dark
+// Each foe but the Risen Stone cycles its moves in a fixed order, so the order is the pattern a player reads (rule light.order: the dark
 // hides the next move, never the order). Each is its own figure for the art plan:
 //
-// - Fieldstone: a small risen stone, a night thing. It rolls into you twice, battering your walls, then settles and
-//   grows harder. The Walking Rocks of the first night, the field's rocks and the rocks that come to a ringing vein.
+// - Risen Stone (kept; 2026-12-22, course/foes/stone.ts): a slab got up in the night. The first card to strike it each
+//   Work sticks in it, and the third splits it. Alone at the first rock, at the back of Marl's tunnel and in the Tor's ring.
+// - Woken Bear (kept; 2026-12-22, course/foes/bear.ts): it strikes once, and once more for each noise the Work makes.
+//   Alone in its hill.
+// - Digger (kept from the probe pack; 2026-12-22, course/foes/noonman.ts): a blind digger that takes an ore a turn off
+//   Wren's seam and carries it, harder for each, until it falls.
+// - Fieldstone: a small risen stone, a night thing. It rolls down a marked block of the course twice, then settles and
+//   grows harder (2026-12-22, course/foes/pebble.ts). The Walking Rocks of the first night, the field's rocks and the rocks that come to a ringing vein.
 // - Standing Stone: the Stone Ring, the act's second harder fight. Three stand in the ring and move as one: they face
 //   in (Guard and Rise), lean on you, then topple onto your walls. A Lampstone set down makes every one of them shy.
 // - Den Mother: the wolves' den under the meadow. She snarls and every Starving Wolf in the room bites harder for the
@@ -24,7 +30,7 @@
 // - Root Gnawer: a small beast of the dark that chews roots and timber props. Its gnaw batters walls. In Marl's old
 //   diggings, and where Tansy's mule is cornered.
 
-import type { ActionDef, ActionId, EnemyDef, EnemyId, HowDone, Op } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, ActionId, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CourseFoeData, HitFlag } from "../../mechanics/types.ts";
 import { RISE } from "../statuses.ts";
@@ -50,6 +56,8 @@ type Foe = {
   readonly snaps?: number;
   readonly first?: readonly Move[];
   readonly cycle: readonly [Move, ...Move[]];
+  /** The odds of a foe that picks its move at random, one for each move of `cycle`; absent: it makes them in order. */
+  readonly odds?: readonly number[];
 };
 
 /** The Starving Wolf's id, as content/foes.ts keys it (`delve_wolf`): that file joins this one's kinds, so it is not imported. */
@@ -57,11 +65,15 @@ const WOLF: EnemyId = enemyId("delve_wolf");
 
 // ---- the act's new kinds ----------------------------------------------------------------------------------------
 
-const ROLL = move("Roll", "earth", hit(8, 1, "batter"));
+const ROLL = move("Roll", "earth", hit(8, 1, "reach"));
 const SETTLE = move("Settle", null, guard(4), rise(1));
 const FACE_IN = move("Face In", null, guard(6), rise(1));
 
 const FOES = {
+  stone: { name: "Risen Stone", role: "regular", hp: 40, night: true, cycle: [move("Crush", "earth", hit(16)), move("Grind", "earth", hit(9)), move("Settle", null, guard(6), rise(2))], odds: [9, 6, 5] },
+  // Two Swipes, each a move of its own, so a fight saved while the first was a Maul goes on.
+  bear: { name: "Woken Bear", role: "regular", hp: 47, night: true, cycle: [move("Swipe", "bite", hit(10)), move("Swipe", "bite", hit(10)), move("Roar", null, rise(3))] },
+  noonman: { name: "Digger", role: "regular", hp: 23, night: false, cycle: [move("Strike", "fist", hit(8)), move("Two Blows", "fist", hit(4, 2)), move("Stand Firm", null, guard(6))] },
   pebble: { name: "Fieldstone", role: "regular", hp: 20, night: true, cycle: [ROLL, ROLL, SETTLE] },
   // The ring opens on Face In, so its first turn sets up and its second lands (LN74; boss.due-within). Topple batters:
   // a wall that held the lean is struck twice as hard (an old wall never holds it for good).
@@ -96,7 +108,7 @@ function defOf(key: ActOneFoeKey): EnemyDef {
     acts: [1],
     role: f.role,
     hp: f.hp,
-    pattern: { actions, opener, then: { kind: "cycle", order }, swaps: [] },
+    pattern: { actions, opener, then: f.odds === undefined ? { kind: "cycle", order } : { kind: "pick", options: order.map((action, i): PickOption => ({ action, weight: f.odds![i]!, notTwice: false })) as [PickOption, ...PickOption[]] }, swaps: [] },
     triggers: [],
     mech: { course },
   };
