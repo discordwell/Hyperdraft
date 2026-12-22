@@ -144,7 +144,7 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
         <Ask board={board} />
         <Shards />
         <Blows l={l} />
-        {preview && !preview.sure && <span className="hs-unsure">Something face down could change this</span>}
+        {preview && !preview.sure && <span className="hs-unsure">Something hidden could change this</span>}
       </div>
     </Scale.Provider>
   );

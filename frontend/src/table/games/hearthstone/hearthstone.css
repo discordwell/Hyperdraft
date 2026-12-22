@@ -62,6 +62,7 @@
 /* ---- a card in the hand or a pile: glass that has not been set yet */
 .hs-card { position: relative; display: block; width: 100%; aspect-ratio: 146 / 190; container-type: inline-size; }
 .hs-held { display: block; width: 100%; height: 100%; position: relative; }
+.hs-held:not([data-lit]) { --day: .24; }
 .hs-card > .hs-glass[data-shape=round] { inset: 9cqw 1cqw auto; height: auto; aspect-ratio: 1; }
 .hs-card > .hs-glass[data-shape=plate] { inset: 0 11cqw; }
 .hs-card .hs-gem { --g: 32cqw; }
@@ -70,6 +71,16 @@
 .hs-card .hs-health { right: -4cqw; bottom: -4cqw; }
 .hs-plate { position: absolute; left: 50%; bottom: 2cqw; z-index: 2; display: flex; gap: 7cqw; min-width: 44cqw; justify-content: center; translate: -50% 0; padding: 2cqw 8cqw 2.5cqw; background: #f3e8cf; color: #3b1519; font-size: 19cqw; line-height: 1; box-shadow: 0 0 0 1.4cqw var(--came), 0 3cqw 5cqw rgb(20 10 10 / .4); clip-path: none; border-radius: 3cqw; }
 .hs-plate:empty { display: none; }
+/* In a full hand the next card covers the right side of this one: its health moves in beside its attack, and over it when even that is covered.
+ * (The first child of a hand is the frame's gauge.) */
+.t-hand:has(> :nth-child(9)) > :not(:last-child) .hs-health { right: 10cqw; }
+.t-hand:has(> :nth-child(10)) > :not(:last-child) .hs-health { right: 21cqw; }
+.t-hand:has(> :nth-child(11)) > :not(:last-child) .hs-health { right: 31cqw; }
+.t-hand:has(> :nth-child(10)) > :not(:last-child) .hs-plate { left: 36%; }
+.hs[data-phone] .t-hand:has(> :nth-child(6)) > :not(:last-child) .hs-health { right: 28cqw; }
+.hs[data-phone] .t-hand:has(> :nth-child(7)) > :not(:last-child) .hs-health { right: 42cqw; }
+.hs[data-phone] .t-hand:has(> :nth-child(8)) > :not(:last-child) .hs-health { right: auto; left: -4cqw; bottom: 25cqw; }
+.hs[data-phone] .t-hand:has(> :nth-child(7)) > :not(:last-child) .hs-plate { left: -3cqw; translate: 0; min-width: 0; padding-inline: 5cqw; }
 .hs-tabs { position: absolute; left: -2cqw; top: 31cqw; z-index: 2; display: grid; justify-items: start; gap: 3cqw; }
 .hs-tab { display: flex; align-items: center; gap: 2cqw; padding: 2cqw 3cqw; border-radius: 0 3cqw 3cqw 0; font-size: 14cqw; line-height: 1; color: #fff3d6; background: #a5300c; box-shadow: 0 0 0 1.2cqw var(--came); }
 .hs-tab .hs-effect { font-size: 13cqw; }

@@ -13,7 +13,7 @@ function tell(step: Step<Hearthstone>, before: Hearthstone) {
   const at = step.targets.length ? card(step.targets[0]) : null;
   const on = at ? ` on ${at}` : '';
   switch (step.kind) {
-    case 'play': return step.source && [...before.you.hearth, ...before.foe.hearth].includes(step.source) ? `takes ${card(step.source)} back and plays it${on}` : `plays ${card(step.source)}${on}`;
+    case 'play': return step.source && [...before.you.hearth, ...before.foe.hearth].includes(step.source) ? `plays ${card(step.source)} from the hearth${on}` : `plays ${card(step.source)}${on}`;
     case 'burn': return `burns ${card(step.source)}${on}`;
     case 'take': return `takes ${card(step.source)} back`;
     case 'attack': return `attacks ${at} with ${card(step.source)}`;
