@@ -46,7 +46,8 @@ export const PROMISES = [
   "The face is the last block; a digging card there digs if its tier reaches the seam and otherwise does as written; ore is paid as the fight closes and never taken back.",
   "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
   "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
-  "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+  // 2026-12-22 (dig on): it cancelled it before, so the last Work's dig was free.
+  "What the noise had told as a fight is won goes on to wait with the act's boss; a written arrival still comes (rule 180).",
   "`noise` writes none of `course`'s state, and charges once.",
   "A spike stands or is set beside the course, rings, and has no top. Struck Lode fires at every Work with no further act and adds one to its number. Raise the Fold, Temper and Light the Room read a count and never grow with the Works that pass.",
   "The draw is two more than the course's blocks, and one more for every four different cards found on the way.",

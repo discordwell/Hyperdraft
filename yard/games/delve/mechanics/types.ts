@@ -729,14 +729,17 @@ export type EventMet = {
   readonly event: string;
   readonly choice?: number;
   readonly fell?: number;
+  /** At one that is dug (2026-12-22; course/digsite.ts), the blocks broken so far, in order. */
+  readonly dug?: readonly number[];
   readonly on?: true;
 };
 
 /**
  * `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2); `met`, the events the
- * run has come to, in order (absent: none).
+ * run has come to, in order (absent: none); `on`, how many times she dug on (course/digon.ts) at the last fight's stop
+ * she did (absent: never).
  */
-export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[] };
+export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[]; readonly on?: { readonly act: number; readonly stop: string; readonly n: number } };
 
 // ---- the row: the end-turn payload (2.2, 6.1) ----------------------------------------------------------------------
 
@@ -959,6 +962,7 @@ export const COURSE_EVENTS = {
   unfired: "the fight ended in the Work with laid cards to the right still to fire, which do not (n: how many)",
   snapped: "a foe snapped back at Wren (n: what it snaps for); the narration's line before the snap's hit",
   harder: "a harder fight was won and paid ore beyond what was dug, as the fight closed (n: the ore; LN117)",
+  dugOn: "she dug on in the face of a fight won, between fights (n: the ore; course/digon.ts)",
   // A3 r1, the pool's events (each said by words.ts `tell` and `tellAbout`; emitted by the family that names it).
   statused: "a foe or Wren gained a status from a card (n: the stacks; about: the card, and the foe when it is one)",
   ticked: "a status did its damage now, by a card (n: the damage; about: the card and the foe)",
@@ -989,6 +993,11 @@ export const COURSE_EVENTS = {
   returned: "the King's cards laid this fight went back to him as it was won (n: how many)",
   landed: "a foe that fell joined the deck as a wall (n: its health; about: its card, and the block it lies on where one was free)",
   rose: "a felled foe's wall broke and it got up (n: the health it has; about: its card and the block it left)",
+  // 2026-12-22, the events that are dug (course/digsite.ts), between fights.
+  swung: "a block of an event's face broke, and the act heard it (n: the noise)",
+  stirred: "sleepers beside the block opened an eye (n: how many)",
+  woke: "a sleeper woke (n: 1)",
+  climbed: "she climbed back out of what she dug (n: the noise)",
 } as const;
 export type CourseEvent = keyof typeof COURSE_EVENTS;
 
@@ -998,6 +1007,7 @@ export const NOISE_EVENTS = {
   told: "a tell showed: something stirs past the light (n: its level)",
   arrived: "a told arrival came in (n: its level)",
   neverCame: "the fight was won with this many arrivals told and not come (n: how many)",
+  waits: "a fight was won, and what the noise had told and not brought in went on to wait with the act's boss (n: how many)",
 } as const;
 export type NoiseEvent = keyof typeof NOISE_EVENTS;
 
@@ -1013,7 +1023,12 @@ export type Told = {
   readonly due: number;
   /** The turn Brace the Door held it back in, once ever: it comes a turn after the one its roll says. Absent: never held. */
   readonly held?: number;
+  /** It waited here with the act's boss (`NoiseRun.waits`), so it comes on `due` itself, with no roll. Absent: this fight told it. */
+  readonly waited?: true;
 };
+
+/** One of an act's fights' told arrivals that waits with the act's boss: its kind, and the level it was told at or has grown to. */
+export type Wait = { readonly kind: string; readonly level: number };
 
 /** `enc.mech.noise`: the noise in one fight (2.10). Noise is counted in units, `NoiseTuning.unit` to one noise. */
 export type NoiseState = {
@@ -1033,8 +1048,11 @@ export type NoiseState = {
   arrived: number;
 };
 
-/** `run.mech.noise`: the act's count (2.10), in units, and the act it counts. It starts again at each seam between acts. */
-export type NoiseRun = { act: number; count: number };
+/**
+ * `run.mech.noise`: the act's count (2.10), in units, the act it counts, and who waits with that act's boss, the first to
+ * come in first (2026-12-22; noise/waits.ts). Both start again at each seam between acts. Absent `waits`: nobody.
+ */
+export type NoiseRun = { act: number; count: number; waits?: Wait };
 
 // ---- tuning: each module's numbers and switches, under `content.tuning.mech.<id>` ---------------------------------
 //
@@ -1102,6 +1120,11 @@ export type CourseTuning = {
    * raise at the forge (LN117, LN45 (3)). 0 pays none.
    */
   readonly harderOre: readonly number[];
+  /** Dig on (2026-12-22; course/digon.ts): the ore each one gives, by place, and the most at one fight. */
+  readonly digOnOre: readonly number[];
+  readonly digOnMost: number;
+  /** The levels he who waits with the boss already gains each time she digs on. */
+  readonly digOnLevels: number;
   /** Cards the course never lays: the forks' "never laid" control. Empty in play. */
   readonly dead: readonly string[];
   // ---- the roads (round 5, round 6, LN92; forks mason-blow and temper-step, 16.4) ----
@@ -1183,9 +1206,12 @@ export type NoiseTuning = {
   readonly cellHarder: number;
   /**
    * Fork won-fight (synthesis F3; LN36 (3)): "cancels", what the noise told never comes once the room is cleared (as
-   * decided); "comes", it all comes in at once as the room would be cleared, through the contract's `cleared`.
+   * first decided); "comes", it all comes in at once as the room would be cleared, through the contract's `cleared`;
+   * "waits" (2026-12-22, dig on), it goes on to the act's boss and comes in there.
    */
-  readonly wonFight: "cancels" | "comes";
+  readonly wonFight: "cancels" | "comes" | "waits";
+  /** The turn of the boss's fight at whose start he who waits there comes in. */
+  readonly waitTurn: number;
   /** Works in a row that bring no foe nearer to falling before the dark draws in (rule noise.draws-in). */
   readonly drawsInAfter: number;
   /** The most foes the noise has in a fight at once, standing or on their way: at that many a mark wakes nothing. */

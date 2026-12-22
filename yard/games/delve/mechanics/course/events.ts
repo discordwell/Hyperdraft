@@ -16,6 +16,9 @@ import { EVENTS, EVENT_BY_ID, betOf, givesOf, walksOn } from "../../content/even
 import type { CourseRun, EventMet } from "../types.ts";
 import { NIGHT_ACT, bunkApply, bunkMenu } from "./bunk.ts";
 import { actMetal, cardsOfKind, change, getWord, keepsakesLeft, priceWord, worth } from "./changes.ts";
+import { DIG_ON, digOnApply, digOnMenu } from "./digon.ts";
+import type { Dig } from "./digsite.ts";
+import { digApply, digAt, digMenu } from "./digsite.ts";
 import { forgeApply, forgeMenu, oreOf } from "./forge.ts";
 import { kindId } from "./kinds.ts";
 
@@ -81,7 +84,7 @@ export function canTake(game: Game, run: RunState, r: Json | null, c: EventChoic
 /** The act's events the run may meet next: not met before, and with a choice besides Walk on it can take now. */
 function drawable(game: Game, run: RunState, r: Json | null): EventDef[] {
   const met = new Set(metOf(r).map((m) => m.event));
-  return EVENTS.filter((e) => e.acts.includes(run.act as 1 | 2 | 3) && !met.has(e.id) && e.choices.some((c) => !walksOn(c) && canTake(game, run, r, c)));
+  return EVENTS.filter((e) => e.acts.includes(run.act as 1 | 2 | 3) && !met.has(e.id) && (e.dig !== undefined || e.choices.some((c) => !walksOn(c) && canTake(game, run, r, c))));
 }
 
 /** The event at the stop the run stands on, where it is one: its stop, the event, and what the run did there. */
@@ -100,6 +103,12 @@ export function eventHere(game: Game, run: RunState, r: Json | null): EventHere 
   const pool = drawable(game, run, r);
   const def = drawFrom(mapSeed(map), rngKeys.event(run.act, here.id, "pick"), 0, pool, (e) => e.id);
   return def === undefined ? null : { stop: here.id, def, met: null };
+}
+
+/** The site at an event that is dug, as the run left it; null at one that is not, and at one a run saved before it was dug has chosen at. */
+export function digOf(run: RunState, here: EventHere): Dig | null {
+  const map = run.map;
+  return here.def.dig === undefined || map === undefined || here.met?.choice !== undefined ? null : digAt(run, mapSeed(map), here.stop, here.def.dig, here.met?.dug ?? []);
 }
 
 // ---- words -----------------------------------------------------------------------------------------------------------
@@ -153,6 +162,8 @@ export function eventMenu(game: Game, run: RunState, r: Json | null, at?: HubAt)
   if (at !== undefined && at.screen !== "board") return [];
   const here = eventHere(game, run, r);
   if (here === null) return [];
+  const dig = digOf(run, here);
+  if (dig !== null) return here.met?.on === true ? [] : digMenu(game, run, dig, here.def);
   if (here.met !== null) return here.met.on === true ? [] : [{ payload: GO_ON, name: "Go on", price: "nothing", forced: true }];
   return here.def.choices
     .map((c, i) => ({ c, i }))
@@ -193,6 +204,12 @@ export function eventApply(sim: Sim, r: Json | null, payload: string): Json {
   const run = sim.state.run;
   const here = eventHere(sim.game, run, r);
   if (here === null) throw new Error(`no event stands here to take ${payload}`);
+  const dig = digOf(run, here);
+  if (dig !== null) {
+    const done = here.met?.on === true ? null : digApply(sim, r, dig, here.def.id, payload);
+    if (done === null) throw new Error(`the site here does not take ${payload} now`);
+    return withMet(done.r, { act: run.act, stop: here.stop, event: here.def.id, dug: done.dug, ...(done.on ? { on: true as const } : {}) });
+  }
   if (payload === GO_ON) {
     if (here.met === null || here.met.on === true) throw new Error("nothing has been chosen here to go on from");
     return withMet(r, { ...here.met, on: true });
@@ -224,16 +241,17 @@ export function saidAt(here: EventHere): string | null {
 /**
  * The course's acts between fights: the event the run stands at, while it waits on a choice or a Go on, else Keld's
  * forge (forge.ts), so the forge is open again once the event is done; and before the forge's raises, the bunk's nights
- * while it waits on one (bunk.ts).
+ * while it waits on one (bunk.ts). After a fight won, dig on stands behind the raises (digon.ts).
  */
 export const courseHub: HubActs = {
   menu: (game, run, r, at) => {
     const given = eventMenu(game, run, r, at);
-    return given.length > 0 ? given : [...bunkMenu(game, run), ...forgeMenu(game, run, r)];
+    return given.length > 0 ? given : [...bunkMenu(game, run), ...forgeMenu(game, run, r), ...digOnMenu(game, run, r, at)];
   },
   apply: (sim, r, payload) => {
     if (payload.startsWith("event:")) return eventApply(sim, r, payload);
+    if (payload === DIG_ON) return digOnApply(sim, r);
     return NIGHT_ACT.test(payload) ? bunkApply(sim, r, payload) : forgeApply(sim, r, payload);
   },
-  trap: (_game, payload) => isTrap(payload),
+  trap: (_game, payload) => payload === DIG_ON || isTrap(payload),
 };

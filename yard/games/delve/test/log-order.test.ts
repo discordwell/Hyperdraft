@@ -11,7 +11,7 @@
 // f3793bc54, Wren going down to a snap-back with cards laid to its right: "You take 6. The fight is over, so the 2
 // cards to the right do not fire. You go down." The Work said its unfired cards as it stopped, and core tells "You go
 // down" as the fight closes (encounter.ts `finishEncounter`). The lines told only because a fight is over are the
-// course's `unfired` and the noise's `neverCame` (a won fight's arrivals told and not come); each comes after the event
+// course's `unfired` and the noise's `waits` and `neverCame` (a won fight's arrivals told and not come); each comes after the event
 // that says why the fight ended: Wren's going down, or the last foe's fall.
 
 import { describe, expect, it } from "vitest";
@@ -155,6 +155,7 @@ describe("the battle log tells a foe's hit before what it caused (ADDENDUM-13 it
 const OVER: readonly (readonly [by: string, ev: string])[] = [
   [COURSE, "unfired"],
   [NOISE, "neverCame"],
+  [NOISE, "waits"],
 ];
 const isOver = (e: GameEvent): boolean => e.e === "mech" && OVER.some(([by, ev]) => e.by === by && e.ev === ev);
 
@@ -218,7 +219,7 @@ describe("the battle log tells why a fight ended before what its end does (ADDEN
       ["mattock", "mattock", "mattock", "chisel", "chisel", "chisel", "pick", "pick"],
       ["wall", "wall", "brace", "pick", "pick", "mattock", "chisel", "lamp"],
     ];
-    const reached = { lostMidCourse: 0, wonMidCourse: 0, neverCame: 0 };
+    const reached = { lostMidCourse: 0, wonMidCourse: 0, waits: 0 };
     const wrong: string[] = [];
     for (const act of [1, 2, 3])
       for (const c of Object.values(game.content.cases).filter((x) => x.act === act))
@@ -234,7 +235,7 @@ describe("the battle log tells why a fight ended before what its end does (ADDEN
                 if (told === null) continue;
                 wrong.push(...told.wrong.map((w) => `[${c.id}] hp ${hp} deck ${d} turn ${t + 1} row "${payload}": ${w}`));
                 if (told.over.includes(`${COURSE}.unfired`)) reached[told.result === "loss" ? "lostMidCourse" : "wonMidCourse"]++;
-                if (told.over.includes(`${NOISE}.neverCame`)) reached.neverCame++;
+                if (told.over.includes(`${NOISE}.waits`)) reached.waits++;
               }
               const next = endTurn(s, rows[0] ?? "");
               if (next === null) break;
@@ -243,6 +244,6 @@ describe("the battle log tells why a fight ended before what its end does (ADDEN
           }
     expect(wrong.slice(0, 10), `${wrong.length} out of order`).toEqual([]);
     // The sweep reaches the class: a fight lost and a fight won with cards still to fire, and a won fight's arrivals.
-    for (const k of ["lostMidCourse", "wonMidCourse", "neverCame"] as const) expect(reached[k], k).toBeGreaterThan(0);
+    for (const k of ["lostMidCourse", "wonMidCourse", "waits"] as const) expect(reached[k], k).toBeGreaterThan(0);
   });
 });

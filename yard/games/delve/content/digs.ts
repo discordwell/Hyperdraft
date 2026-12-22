@@ -21,10 +21,11 @@ export type Prize = { readonly k: "card"; readonly kind: KindKey } | { readonly 
 export type GoldAt = (deep: number) => readonly [number, number];
 
 /**
- * What a sleeper does awake. `waits`: he goes ahead through the rock and stands in the next room (noise/waits.ts).
+ * What a sleeper does awake. `waits`: he goes ahead through the rock and stands in the next room (noise/waits.ts), and
+ * each after him makes him `grows` levels heavier instead.
  * `bites`: he takes that much health as she climbs out past him, by the act.
  */
-export type Woken = { readonly k: "waits"; readonly foe: ActOneFoeKey } | { readonly k: "bites"; readonly hp: readonly [number, number, number] };
+export type Woken = { readonly k: "waits"; readonly foe: ActOneFoeKey; readonly grows: number } | { readonly k: "bites"; readonly hp: readonly [number, number, number] };
 
 /** Which swings a sleeper hears: those on the blocks that touch his own, or those below him in a shaft. */
 export type Hears = "touching" | "below";
@@ -62,7 +63,7 @@ const SEAM: DigDef = {
   prize: { k: "card", kind: "lamp" },
   hears: "touching",
   wakes: 2,
-  woken: { k: "waits", foe: "pebble" },
+  woken: { k: "waits", foe: "pebble", grows: 2 },
   climb: false,
 };
 

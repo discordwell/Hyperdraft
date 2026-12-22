@@ -1,7 +1,7 @@
 // An event that is dug (2026-12-22; content/digs.ts): the face at the stop, what a swing at a block does, what woke, what
 // the way out costs, and what each is worth. events.ts lists its acts and keeps which blocks she broke (`EventMet.dug`).
 //
-// Every swing is a noise on the act's count, the one the fights add to (noise/index.ts `hearInAct`). What a sleeper that
+// Every swing is a noise on the act's count, the one the fights add to (noise/act.ts `hearInAct`). What a sleeper that
 // goes ahead does in the next room is the noise's too (`sendAhead`). Nothing here has a rule of its own for either.
 //
 // What is known. Every block shows what kind of thing it holds, from the start, and who sleeps where. The one thing not
@@ -15,7 +15,9 @@ import type { DigDef, DigKey } from "../../content/digs.ts";
 import { DIGS, SWING_NOISE } from "../../content/digs.ts";
 import { actOneFoeId } from "../../content/act1/foes.ts";
 import type { ArrivalView } from "../noise/index.ts";
-import { actNoisePrice, arrivalPrice, hearInAct, oneMore, sendAhead } from "../noise/index.ts";
+import { actNoisePrice, arrivalPrice, hearInAct } from "../noise/act.ts";
+import { oneMore, sendAhead } from "../noise/index.ts";
+import type { Wait } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { change, getWord, keepsakesLeft, worth } from "./changes.ts";
 
@@ -121,13 +123,13 @@ export function swingAt(game: Game, run: RunState, d: Dig, at: number): Swing {
   return { gives: holds(game, run, d, at), noise: SWING_NOISE, stirs, wakes: after.filter((i) => !was.includes(i)) };
 }
 
-/** Who goes to the next room for each one that wakes here, where what wakes goes on ahead. */
-export const waiter = (d: Dig): { readonly kind: string; readonly level: number } | null => (d.def.woken.k === "waits" ? { kind: actOneFoeId(d.def.woken.foe), level: 1 } : null);
+/** Who goes to the next room for each one that wakes here, where what wakes goes on ahead, and how much heavier each after the first makes him. */
+export const waiter = (d: Dig): { readonly wait: Wait; readonly grows: number } | null => (d.def.woken.k === "waits" ? { wait: { kind: actOneFoeId(d.def.woken.foe), level: 1 }, grows: d.def.woken.grows } : null);
 
 /** Who would stand in the next room once one more wakes here, or null where what wakes stays. */
 export function nextRoom(game: Game, run: RunState, d: Dig): ArrivalView | null {
   const w = waiter(d);
-  return w === null ? null : oneMore(game, run, w, "next").who;
+  return w === null ? null : oneMore(game, run, w.wait, w.grows).who;
 }
 
 // ---- worth -------------------------------------------------------------------------------------------------------------
@@ -156,7 +158,7 @@ function standing(game: Game, run: RunState, d: Dig, dug: readonly number[], pri
  */
 export function swingWorths(game: Game, run: RunState, d: Dig): ReadonlyMap<number, number> {
   const w = waiter(d);
-  const price = { noise: actNoisePrice(game, run), waits: w === null ? 0 : arrivalPrice(game, run, w.kind, w.level) };
+  const price = { noise: actNoisePrice(game, run), waits: w === null ? 0 : arrivalPrice(game, run, w.wait.kind, w.wait.level) };
   const now = standing(game, run, d, d.dug, price);
   const best = new Map<number, number>();
   type Way = { readonly first: number; readonly dug: readonly number[]; readonly v: number };
@@ -246,7 +248,7 @@ export function digApply(sim: Sim, r: Json | null, d: Dig, event: string, payloa
   const w = waiter(d);
   for (const _ of s.wakes) {
     emitMech(sim, COURSE, "woke", 1);
-    if (w !== null) sendAhead(game, run, w, "next");
+    if (w !== null) sendAhead(run, w.wait, w.grows);
   }
   return { r: next, dug: [...d.dug, at], on: false };
 }

@@ -310,14 +310,19 @@ export const wikiData: PackWikiData = {
         rules: rules("course.face", "course.forge"),
       },
       {
+        title: "Dig on, if you dare",
+        text: `After a fight won, but not the act's boss's, the face stands open. Dig on takes ${COURSE.digOnOre[0]} more ore from it on the meadow, ${COURSE.digOnOre[1]} in the caves and ${COURSE.digOnOre[2]} in the Old Country, and what the noise wakes goes on ahead to wait with the act's boss. You can do it ${COURSE.digOnMost} times after a fight, and each time after the first the one who waits comes heavier.`,
+        rules: rules("course.dig-on"),
+      },
+      {
         title: "The dark",
         text: "Each place's dark does one thing. On the meadow, the foes behind the front foe hide their intents while unlit, and their hits pass Guard. In the caves, every unlit night thing is Ravenous. In the Old Country, no intent shows until a light stands. A light lights every foe.",
         rules: rules("light.fell", "light.salt", "light.hall"),
       },
       {
         title: "Noise brings more",
-        text: `Each ore dug and each ring makes noise. Each time the fight's noise comes to a multiple of ${NOISE.mark}, the dark hears you: a tell shows at the start of the next turn, and something comes in a turn or two after, stronger at each noise level. When the room is cleared, what the noise woke and has not come in never comes.`,
-        rules: rules("noise.heard", "noise.mark", "noise.bill", "noise.level", "noise.won"),
+        text: `Each ore dug and each ring makes noise. Each time the fight's noise comes to a multiple of ${NOISE.mark}, the dark hears you: a tell shows at the start of the next turn, and something comes in a turn or two after, stronger at each noise level. When the room is cleared, what the noise woke and has not come in goes on ahead and waits with the act's boss.`,
+        rules: rules("noise.heard", "noise.mark", "noise.bill", "noise.level", "noise.won", "noise.waits"),
       },
       {
         title: "The act remembers",
