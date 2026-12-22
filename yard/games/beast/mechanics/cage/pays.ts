@@ -23,7 +23,8 @@ export type CagePays = {
 };
 
 export function paysOf(s: CageState, port: CagePort, ctx: RuleCtx): CagePays {
-  if (s.oneHand !== undefined) return { at: s.inCage.length, rungs: [], shut: [] };
+  // A one-hand room pays by its own signs (one-hand.ts).
+  if (s.oneHand !== undefined) return { at: 0, rungs: [], shut: [] };
   const mixed = ctx.r.mixed_bag;
   const all = port.things();
   const inside = s.inCage.flatMap((uid) => all.filter((th) => th.uid === uid));

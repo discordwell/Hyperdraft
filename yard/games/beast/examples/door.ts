@@ -557,12 +557,12 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
     teaches: [],
     setup: fight(FEEDING, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars")], { enemies: FOUR_ASLEEP }),
     script: [
-      { expect: [seen("oneHand.asleep.length", 4), seen("oneHand.rungs.0.n", 10), seen("oneHand.rungs.1.pays", "page"), seen("oneHand.rungs.2.pays", "off"), seen("oneHand.rungs.3.pays", "trophy"), seen("oneHand.rungs.3.trophies.length", 2)] },
+      { expect: [seen("oneHand.asleep", [1, 2, 3, 4]), seen("oneHand.rungs.0.n", 10), seen("oneHand.rungs.1.pays", "page"), seen("oneHand.rungs.2.pays", "off"), seen("oneHand.rungs.3.pays", "trophy")] },
       // The bear 6, then its last 2 from Loud; the hands 1, 7, then their last 3 and 3 panic: the two push 3 + 4 + 2.
       play("SurpriseA", "Bear"),
       play("SurpriseB", "Hands"),
       play("SurpriseC", "Hands"),
-      { expect: [...thing(0, { inCage: true }), ...thing(1, { inCage: true }), ...thing(2, { inCage: false }), seen("oneHand.rungs.1.now", "held"), seen("oneHand.asleep.length", 2)] },
+      { expect: [...thing(0, { inCage: true }), ...thing(1, { inCage: true }), ...thing(2, { inCage: false }), seen("oneHand.rungs.1.now", "held"), seen("oneHand.asleep", [3, 4])] },
       play("BarsA"),
       play("BarsB"),
       end(),

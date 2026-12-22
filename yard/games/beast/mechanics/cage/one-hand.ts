@@ -117,7 +117,7 @@ export function oneHandView(es: EncSim, s: CageState, inside: readonly number[])
     return {
       ...(typeof rung.at === "number" ? { heads: rung.at } : { on: things.find((th) => th.enemy === rung.at)?.uid ?? null }),
       pays: pay.pays,
-      ...(pay.pays === "money" ? { n: pay.n } : pay.pays === "trophy" ? { trophies: pay.trophies.map((relic) => ({ relic, name: es.game.content.relics[relic]!.name, text: relicText(es.game, es.game.content.relics[relic]!) })) } : {}),
+      ...(pay.pays === "money" ? { n: pay.n } : pay.pays === "trophy" ? { trophies: pay.trophies.map((relic) => ({ relic, name: es.game.content.relics[relic]!.name, text: relicText({ game: es.game, combat: null }, es.game.content.relics[relic]!) })) } : {}),
       ...(got[i] ? { now: "got" as const } : then[i] ? { now: "held" as const } : {}),
     };
   });
