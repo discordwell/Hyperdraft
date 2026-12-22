@@ -100,7 +100,7 @@ describe("an intent's chips", () => {
     expect(chips[0]!.tip.line).toBe("Gives Mayor Hale back 12 health.");
   });
 
-  it("draws an arrival as the door, the faces of who comes and how many; at its cap dashed with 0 and why", () => {
+  it("draws an arrival as the door, the faces of who comes and how many; at its cap nobody, and why", () => {
     const boss = ref("v2-boss");
     const ledger = chipsOf(boss, "The Ragman");
     expect(ledger.map(look)).toEqual([{ family: "board", sym: "arrive", times: null, n: "1", riders: [], byThen: null, faces: ["debtor"] }]);
@@ -109,8 +109,9 @@ describe("an intent's chips", () => {
     const drain = cellar.scene.intent!;
     expect(drain.nothing).toBe("noEffect");
     const pick = intentChips(drain, { actor: null, you: cellar.statuses, meter: cellar.meter, steps: [] });
-    expect(pick.map(look)).toEqual([{ family: "none", sym: "arrive", times: null, n: "0", riders: [], byThen: null, faces: ["sewer_rat"] }]);
-    expect(pick[0]!.tip.line).toBe(`${drain.text}. Nothing this turn.`);
+    // Nobody comes, so nobody is announced: no face and no 0.
+    expect(pick.map(look)).toEqual([{ family: "none", sym: "hesitate", times: null, n: null, riders: [], byThen: null, faces: [] }]);
+    expect(pick[0]!.tip.line).toBe("1 Sewer Rat arrives, up to 4 Sewer Rats. Nothing this turn.");
     // Screen look 1, defect 10: the dashed 0 alone read as "empty"; the action is struck out as well, "does nothing now".
     expect(pick[0]!.nothing).toBe(true);
     expect(chipsOf(cellar, "Sewer Rat").every((c) => !c.nothing)).toBe(true);

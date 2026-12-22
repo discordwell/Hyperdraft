@@ -9,6 +9,8 @@ import { StruckSymbol } from "../shared/ui/Glyph.tsx";
 import { Sym as Mark } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Fact, PayCoin } from "../run/parts.tsx";
+import { PAYS } from "../shared/layout/encounter.ts";
+import { thingsOf, waysListed } from "./pays.ts";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
 
@@ -118,11 +120,7 @@ function Pay(props: { readonly pay: PayingView; readonly size: number }) {
 }
 
 /** Whether every way the case can pay stands in a list under it: where there is more than one, and the picture has the room. */
-const listed = (m: EncounterModel): boolean => m.layout.phone !== true && (m.enc.paying?.ways.length ?? 0) > 1 && thingsOf(m) === null;
-
-/** The things a case pays with while they are still in the room (a room rule's `things`, mechanics case/rooms). */
-type Thing = { readonly name: string; readonly says: string; readonly inside: boolean };
-const thingsOf = (m: EncounterModel): readonly Thing[] | null => ((m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly things?: readonly Thing[] } | null | undefined)?.things ?? null;
+const listed = (m: EncounterModel): boolean => m.layout.phone !== true && waysListed(m.enc);
 
 /** How far in from the left the list reaches where it hangs under the steps, in design pixels. */
 const LIST_REACH = 290;
@@ -135,12 +133,12 @@ export function PaysList(props: { readonly m: EncounterModel; readonly under: bo
   const { m } = props;
   const paying = listed(m) ? m.enc.paying : undefined;
   const lesson = m.layout.phone === true ? undefined : m.enc.job?.says;
-  const things = m.layout.phone === true ? null : thingsOf(m);
+  const things = m.layout.phone === true ? null : thingsOf(m.enc);
   if (paying === undefined && lesson === undefined && things === null) return null;
   const u = m.layout.u;
   const beside = m.extras.some((e) => e.kind === "person" && e.feet.x < LIST_REACH * u);
   return (
-    <div data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={{ ...(beside ? { top: 0, left: `calc(100% + ${8 * u}px)` } : { top: `calc(100% + ${(props.under ? 34 : 8) * u}px)` }), fontSize: Math.max(13, 16 * u) }}>
+    <div data-region="pays" role="group" aria-label="What it pays" className="enc-pays-list" style={{ ...(beside ? { top: 0, left: `calc(100% + ${8 * u}px)` } : { top: `calc(100% + ${(props.under ? PAYS.tabs : PAYS.bare) * u}px)` }), fontSize: Math.max(13, 16 * u) }}>
       {lesson !== undefined && <span className="enc-pays" data-pays="open">{lesson}</span>}
       {things?.map((t) => (
         <span key={t.name} className="enc-pays" data-pays={t.inside ? "now" : "not"} aria-label={`${t.name}: ${t.says}, ${t.inside ? "still inside" : "carried out"}.`} style={t.inside ? undefined : { textDecoration: "line-through" }}>
