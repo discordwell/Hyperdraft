@@ -36,14 +36,14 @@ import { comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { baseSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
-import { caseSteps, openBeatIndex, opsIn, progressSteps } from "./query.ts";
+import { caseSlots, caseSteps, openBeatIndex, opsIn, progressSteps } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { energyCarryCap, spendLimit } from "./engine/turn.ts";
 import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
-import { actDef, actElites, firstEliteBy, lastFreeDay, leadInfo, payText, rewardsOf } from "./run/leads.ts";
+import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadInfo, payText, rewardsOf } from "./run/leads.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { bossCase, mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { endingPanels, passPay, wayPaid } from "./run/rewards.ts";
@@ -578,7 +578,12 @@ export type AheadView = {
   readonly lastDay: number;
   /** The days to come whose fight the rules fix, in day order; the boss's last. */
   readonly days: readonly AheadDay[];
+  /** The two the act is about, as this run was dealt them (run/deal.ts), known from its first day: its boss, and its midpoint until it is closed. */
+  readonly people: { readonly boss: AheadPerson; readonly midpoint: AheadPerson | null };
 };
+
+/** Somebody the act holds in store: the case, the title it goes by, the one it is about, and the day it comes to the board (a midpoint) or is fought (the boss). */
+export type AheadPerson = { readonly case: CaseId; readonly title: string; readonly who: { readonly enemy: EnemyId; readonly name: string } | null; readonly day: number };
 
 /**
  * A day to come whose fight the rules fix: `late`, the act's late case on the day before the boss (rule 107); `midpoint`,
@@ -586,7 +591,7 @@ export type AheadView = {
  * must be followed by this day (rule 132); `boss`, the act's boss by the form its flags choose now (rule 105). `name`:
  * the case's name, or the lead's title for a lead that must be followed.
  */
-export type AheadDay = { readonly day: number; readonly kind: "late" | "midpoint" | "harder" | "boss"; readonly name: string };
+export type AheadDay = { readonly day: number; readonly kind: "late" | "midpoint" | "harder" | "boss"; readonly name: string; readonly case: CaseId };
 
 /** The lead board's map of the act ahead (`BoardView.ahead`). */
 export function aheadView(game: Game, run: RunState): AheadView {
@@ -594,12 +599,35 @@ export function aheadView(game: Game, run: RunState): AheadView {
   const lastDay = game.content.economy.daysPerAct;
   const open = new Set(run.leads.map((l) => l.lead as string));
   const days: AheadDay[] = [];
-  if (open.has(act.midpoint)) days.push({ day: lastFreeDay(game, run), kind: "midpoint", name: leadDef(game.content, act.midpoint).title });
-  const first = actElites(game, run)[0];
-  if (run.difficulty === "hard" && first !== undefined && open.has(first)) days.push({ day: firstEliteBy(game, run), kind: "harder", name: leadDef(game.content, first).title });
-  if (act.lateCase !== undefined && run.day < lastDay - 1) days.push({ day: lastDay - 1, kind: "late", name: caseDef(game.content, act.lateCase).name });
-  days.push({ day: lastDay, kind: "boss", name: caseDef(game.content, bossCase(game, run)).name });
-  return { day: run.day, lastDay, days: days.filter((d) => d.day >= run.day).sort((a, b) => a.day - b.day) };
+  const caseOf = (lead: LeadDef): CaseId => (lead.target.kind === "case" ? lead.target.case : lead.target.routes[0].case);
+  const mid = leadDef(game.content, act.midpoint);
+  const boss = bossCase(game, run);
+  if (open.has(act.midpoint)) days.push({ day: lastFreeDay(game, run), kind: "midpoint", name: mid.title, case: caseOf(mid) });
+  const first = act.elites[0];
+  if (run.difficulty === "hard" && first !== undefined && open.has(first)) days.push({ day: firstEliteBy(game, run), kind: "harder", name: leadDef(game.content, first).title, case: caseOf(leadDef(game.content, first)) });
+  if (act.lateCase !== undefined && run.day < lastDay - 1) days.push({ day: lastDay - 1, kind: "late", name: caseDef(game.content, act.lateCase).name, case: act.lateCase });
+  days.push({ day: lastDay, kind: "boss", name: caseDef(game.content, boss).name, case: boss });
+  const midCase = caseOf(mid);
+  return {
+    day: run.day, lastDay, days: days.filter((d) => d.day >= run.day).sort((a, b) => a.day - b.day),
+    people: {
+      boss: { case: boss, title: caseDef(game.content, boss).name, who: whoItIsAbout(game, boss), day: lastDay },
+      midpoint: caseIsPlayable(game, run, midCase) ? { case: midCase, title: mid.title, who: whoItIsAbout(game, midCase), day: MIDPOINT_DAY } : null,
+    },
+  };
+}
+
+/** The one a case is about: of its people, who comes in first and who comes later, the one with the most health. Null for a room with nobody in it. */
+export function whoItIsAbout(game: Game, id: CaseId): { readonly enemy: EnemyId; readonly name: string } | null {
+  let best: { readonly enemy: EnemyId; readonly name: string } | null = null;
+  let most = 0;
+  for (const slot of caseSlots(caseDef(game.content, id))) {
+    const def = game.content.enemies[slot.enemy];
+    if (def === undefined || def.hp <= most) continue;
+    most = def.hp;
+    best = { enemy: slot.enemy, name: slot.cast?.cast === "fixed" ? slot.cast.name : def.name };
+  }
+  return best;
 }
 
 /** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes, and `instead`, one of the choices of the stop stood on (HubOffer). */

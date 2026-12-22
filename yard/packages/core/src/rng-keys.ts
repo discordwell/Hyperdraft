@@ -65,8 +65,6 @@ export const rngKeys = {
   lead: (act: ActNo, day: number) => key(`lead/a${act}/${day}`),
   /** Rule 121: which days the act's elite leads arrive. */
   eliteDays: (act: ActNo) => key(`eliteDays/a${act}`),
-  /** The order the act's elites are dealt in, where it has more than a run meets (run/leads.ts actElites). */
-  eliteOrder: (act: ActNo) => key(`eliteOrder/a${act}`),
   /** The run's first choice's cards, drawn from a longer list (content `FirstChoice.draw`; ask delve A3-seeds). */
   firstChoice: () => key("firstChoice"),
   /** The partner a card of the run's first choice comes with (content `FirstChoice.partners`): a stream a card, apart from every other draw. */
@@ -89,6 +87,8 @@ export const rngKeys = {
   coin: (enc: EncounterKey, wave: number) => key(`coin/${enc}/w${wave}`),
   /** Rule 146 for an arrival that names a cast (SummonOp.cast) and for a later wave's enemy (rule 176), by the arrival's origin. */
   arrivalCast: (enc: EncounterKey, origin: EnemyOrigin) => key(`cast/${enc}/arrival/${origin}`),
+  /** Who stands in one of an act's places, where the content lists several (run/deal.ts): "boss", "midpoint", "late", "elites". */
+  deal: (act: ActNo, place: string) => key(`deal/a${act}/${place}`),
   /** Rule 161: Act 1's cold-open variant when no profile chooses it. */
   coldOpen: () => key("coldOpen"),
   /** Rules 166, 167: whether the Attack card at `place` (from 0) in rule 13's draw of `turn` misses. */

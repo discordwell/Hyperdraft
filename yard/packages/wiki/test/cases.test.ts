@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, CaseTier, Game, PatternDef } from "@yard/core";
-import { actionId, enemyId, observe, stepKey } from "@yard/core";
+import { actionId, enemyId, goldText, observe, stepKey } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { renderObservation } from "@yard/protocol";
 import { encounterState } from "@yard/sim";
@@ -91,7 +91,7 @@ describe("on-fill sentences", () => {
     // tune-midcheck T1 (2026-12-06): on the Roofs he is warned, and the swaps are already his from turn 1.
     expect(steps("the_roofs").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees.");
     expect(steps("sorkins_vault").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
-    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Flames: 8 damage to you” instead of “Smoke: 5 damage to you”.");
+    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Flames: 10 damage to you” instead of “Smoke: 6 damage to you”.");
     expect(steps("big_sals_back_office").find((s) => s.name === "Talk terms")!.onFill).toBe("When it fills, the next wave comes in.");
     expect(steps("the_jungle_under_the_viaduct")[0]!.onFill).toBe("When it fills, every Jungle Buzzard flees and every Pickpocket flees.");
   });

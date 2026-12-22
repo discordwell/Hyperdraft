@@ -1,0 +1,17 @@
+// The cases built on the first plan's bands and shapes (encounter v2): the lints that hold a case to a band of incoming
+// damage, a last wave on turn 4 or 5, and a person who always grows read these. The fights of
+// docs/yard/four-dollars/fights.md have their own numbers and their own shapes, each measured against the health its page
+// says it costs, so they are left out: an act's new fights are added here once, as a list.
+
+import type { Content } from "@yard/core";
+import { fights as act1 } from "../src/act1/fights/index.ts";
+import { fightsPack } from "../src/act2/fights/index.ts";
+
+const NEW = [{ cases: act1.map((f) => f.case), enemies: act1.flatMap((f) => f.enemies) }, fightsPack];
+const cases: ReadonlySet<string> = new Set(NEW.flatMap((p) => p.cases.map((c) => c.id)));
+const enemies: ReadonlySet<string> = new Set(NEW.flatMap((p) => p.enemies.map((e) => e.id)));
+
+const without = <T>(all: Readonly<Record<string, T>>, ids: ReadonlySet<string>): Record<string, T> => Object.fromEntries(Object.entries(all).filter(([id]) => !ids.has(id)));
+
+/** `content` with the first plan's cases and people only. */
+export const oldPlan = (content: Content): Content => ({ ...content, cases: without(content.cases, cases), enemies: without(content.enemies, enemies) });

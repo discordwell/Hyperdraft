@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { WikiTerm } from "@yard/core";
-import { CANONICAL, drunkChances } from "@yard/core";
+import { CANONICAL, drunkChances, goldText } from "@yard/core";
 import { wiki } from "@yard/content-noir";
 import { buildWiki } from "../src/build.ts";
 import { compileTerms, familiarLine, findTerms } from "../src/glossary.ts";

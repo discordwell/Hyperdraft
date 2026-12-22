@@ -83,7 +83,7 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
         out.push({ part: { part: "arrives" }, family: "board", n: String(op.count), note: content.enemies[op.enemy]?.name ?? "" });
         break;
       case "call":
-        out.push({ part: { part: "call" }, family: "board", n: "", note: "next wave" });
+        out.push({ part: { part: "call" }, family: "board", n: "", note: op.upTo === undefined ? "next wave" : `the next one waiting, up to ${op.upTo} in the room` });
         break;
       case "flee":
         out.push({ part: { part: "flees" }, family: "board", n: "", note: "" });

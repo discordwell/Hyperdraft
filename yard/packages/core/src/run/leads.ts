@@ -8,7 +8,7 @@ import type { Sym } from "../symbols.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { OpenLead, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { drawFrom, rollBelow, rollFrom, shuffled } from "../rng.ts";
+import { drawFrom, rollBelow, rollFrom } from "../rng.ts";
 import { caseDef, leadDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
@@ -16,6 +16,7 @@ import type { OfferSlot } from "./economy.ts";
 import { goldBounds, goldMid, goldText, offerSlots } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
+import { dealtAct } from "./deal.ts";
 import { moneyWord, relicWord, wordsOf } from "../text/words.ts";
 import { article } from "../text/grammar.ts";
 
@@ -99,21 +100,17 @@ function hintsOf(cases: readonly CaseDef[]): Sym[] {
 // ---------------------------------------------------------------------------
 // The act's leads
 
-export function actDef(game: Game, run: RunState): ActDef {
+/** The run's act as the run was dealt it (deal.ts). */
+export function actDef(game: Game, run: Pick<RunState, "act" | "deal">): ActDef {
   const act = game.content.acts.find((a) => a.act === run.act);
   if (act === undefined) throw new Error(`no act ${run.act}`);
-  return act;
+  return dealtAct(act, run);
 }
 
-/**
- * The elite leads this act offers, in order (rules 121, 132): the first of its list, or, where the act has more elites
- * than Hard asks, of the list as this run's seed deals it.
- */
+/** The elite leads this act offers, in order (rules 121, 132), as the run was dealt them. */
 export function actElites(game: Game, run: RunState): readonly LeadId[] {
-  const { elites } = actDef(game, run);
-  const most = game.content.economy.hard.elites;
-  const dealt = elites.length > most ? shuffled(run.seed, rngKeys.eliteOrder(run.act), elites) : elites;
-  return dealt.slice(0, run.difficulty === "hard" ? most : REGULAR_ELITES);
+  const wanted = run.difficulty === "hard" ? game.content.economy.hard.elites : REGULAR_ELITES;
+  return actDef(game, run).elites.slice(0, wanted);
 }
 
 /**
@@ -280,7 +277,7 @@ export function flagReaders(game: Game, run: RunState, flag: FlagId, day: number
   // This act's cases a lead can still reach (a board day), or its late case on its own day or before.
   const ahead = (c: CaseDef): boolean => (day <= lastFreeDay(game, run) || (c.id === late && day < lastDay)) && caseIsPlayable(game, run, c.id);
   const out: CaseDef[] = Object.values(content.cases).filter((c) => c.tier !== "boss" && (c.act > run.act || (c.act === run.act && ahead(c))) && caseReads(game, c).has(flag));
-  for (const act of content.acts) {
+  for (const act of content.acts.map((a) => dealtAct(a, run))) {
     const bossAhead = act.act > run.act || (act.act === run.act && day <= lastDay);
     if (!bossAhead) continue;
     const bossCases = [...act.boss.variants.map((v) => v.case), act.boss.fallback];
@@ -413,7 +410,8 @@ export function leadsGoCold(sim: Sim): void {
  * act's ten pool texts for five cases left the street cases almost never
  * offered). `draw` is the keyed draw (rng.ts drawFrom, rule 129): each lead
  * goes by its own roll, so a lead offered or closed earlier changes the day's
- * lead only when it is the one drawn. Null when nothing is left.
+ * lead only when it is the one drawn. A case the player's last run met waits
+ * at the bottom of the pile (deal.ts). Null when nothing is left.
  */
 function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) => LeadDef | undefined): LeadDef | null {
   const act = actDef(game, run);
@@ -422,7 +420,10 @@ function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) =>
     .map((id) => leadDef(game.content, id))
     .filter((l) => routeCases(l).some((c) => caseIsPlayable(game, run, c)));
   const onBoard = new Set(run.leads.flatMap((open) => routeCases(leadDef(game.content, open.lead))));
-  const drawn = draw(pool) ?? null;
+  // The deal: a lead to a case the last run met is drawn only when every other left is on the board already.
+  const last = run.deal?.last ?? [];
+  const unmet = last.length === 0 ? [] : pool.filter((l) => !routeCases(l).some((c) => last.includes(c) || onBoard.has(c)));
+  const drawn = draw(unmet.length > 0 ? unmet : pool) ?? null;
   if (drawn !== null && !routeCases(drawn).some((c) => onBoard.has(c))) return drawn;
   // A street lead whose case can no longer be played is not drawn either: the board would list it with no way to follow
   // it (delve T5 r6 F6: a street lead to Act 3's cold open, already won, on day 2 or 3 of every run). Every street case

@@ -25,26 +25,14 @@ import { BIG_SAL_OFFICE, E, TAR_STREET } from "../src/act1/cases.ts";
 import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { SEEDS, caseVersions, incomingStill, largestRow } from "./incoming.ts";
+import { oldPlan } from "./old-plan.ts";
 import { noir as atOnce } from "./verify/helpers.ts";
 import { beatLineFromTheFirstWave, eliteNotGrowing, emptyRoomsThatDoNotBurn, facingFaults, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, optionalsWithNoPay, quietFirstTurns, spotsInTheRow, stepShapeFaults, tipsOutsideOptionals, uncappedGrowth } from "./encounter-lints.ts";
 
 const content = noir.content;
 const cases = Object.values(content.cases);
-/**
- * The content without the fights that say an odd rule of their own (fights.md; mechanics case `says`): what their waves,
- * first turns, steps and growth are is that rule's, so the lints of a plain case's shape do not read them.
- */
-const plain: Content = (() => {
-  const own = cases.filter((c) => (c.mech?.["case"] as { says?: unknown } | undefined)?.says !== undefined);
-  const theirs = new Set(own.flatMap((c) => caseSlots(c).map((s) => s.enemy)));
-  const kept = cases.filter((c) => !own.includes(c));
-  const met = new Set(kept.flatMap((c) => caseSlots(c).map((s) => s.enemy)));
-  return {
-    ...content,
-    cases: Object.fromEntries(kept.map((c) => [c.id, c])),
-    enemies: Object.fromEntries(Object.entries(content.enemies).filter(([, e]) => met.has(e.id) || !theirs.has(e.id))),
-  };
-})();
+/** The content without the fights whose waves, first turns, steps and growth are their own odd rule's (old-plan.ts). */
+const plain: Content = oldPlan(content);
 const plainCases = Object.values(plain.cases);
 
 /**
@@ -107,7 +95,7 @@ describe("lint 25: an ordinary case's last wave has at least the first wave's HP
 
   // The seven cases game2-check and the lint named (ruling 25) were resized by tune-attrition (2026-12-05).
   it("holds for every ordinary case, each version of its flags, but the first passes listed for the tuning wave", () => {
-    expect(lastWavesWeaker(atOnce, SEEDS.slice(0, 20))).toEqual(Object.keys(LAST_WAVE_UNTIL_TUNED));
+    expect(lastWavesWeaker({ ...atOnce, content: oldPlan(atOnce.content) }, SEEDS.slice(0, 20))).toEqual(Object.keys(LAST_WAVE_UNTIL_TUNED));
   }, 120_000);
 });
 
@@ -161,9 +149,10 @@ describe("lint 14: every case with enemies has a last wave, no earlier than turn
     expect(lint14(plainCases)).toEqual([]);
   });
 
-  // Rule 176 names a step's on-fill effect as the one thing that calls a wave, so no other case effect may (rule 138).
-  it("only a step's on-fill effect calls the next wave", () => {
-    const calls = (effect: Effect) => opsIn(effect).some((op) => op.op === "call");
+  // Rule 176: a step's on-fill effect calls the next wave (rule 138), and a room that holds so many calls until it is full
+  // (`upTo`: Going Up's car). No other case effect does.
+  it("only a step's on-fill effect calls the next wave, and a room that holds so many", () => {
+    const calls = (effect: Effect) => opsIn(effect).some((op) => op.op === "call" && op.upTo === undefined);
     const bad = cases.flatMap((c) => [
       ...(c.optional !== null && calls(c.optional.reward) ? [`${c.id} optional`] : []),
       ...(c.rival !== null && calls(c.rival.result) ? [`${c.id} rival`] : []),
@@ -309,7 +298,7 @@ function encounterFaults(): string[] {
     ...harmlessEnemies(plain).map((f) => `lint 16: ${f}`),
     ...quietFirstTurns(plain).map((f) => `lint 16: ${f}`),
     ...eliteNotGrowing(plain).map((f) => `lint 17: ${f}`),
-    ...emptyRoomsThatDoNotBurn(content).map((f) => `lint 19: ${f}`),
+    ...emptyRoomsThatDoNotBurn(plain).map((f) => `lint 19: ${f}`),
     ...cases.flatMap((c) => namedButNotDrawn(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => facingFaults(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => namedWithNoSecondWay(content, c)).map((f) => `lint 21: ${f}`),

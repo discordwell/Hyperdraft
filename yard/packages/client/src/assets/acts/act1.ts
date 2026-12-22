@@ -69,6 +69,7 @@ export const act1Look: ActLook = {
   },
   paintedAs: { mr_plumb: "professor", mr_osgood: "butler", victor: "goon" },
   standsAs: { colonel_bixby: "debtor" },
+  wears: {},
   facesAs: { colonel_bixby: "motorman" },
   voices: [],
 };
