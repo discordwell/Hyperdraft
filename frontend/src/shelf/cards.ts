@@ -46,7 +46,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'A house cut open, and curtains.', at: '2026-12-22T07:00:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    faces: ['clankers/CLAN/apex_hulk.png', 'clankers/CLAN/bulwark_frame.png'] },
+    news: { said: 'A machine hall, and a crane to build with.', at: '2026-12-22T07:30:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
     news: { said: 'Balloons on Wall Street.', at: '2026-12-22T07:00:00Z' } },
 ];
