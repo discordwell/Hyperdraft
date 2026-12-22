@@ -757,20 +757,35 @@ export const WORK_LOOK: CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  gap: 8,
   border: "var(--stroke) solid var(--game-ink-key)",
   borderRadius: 0,
   boxShadow: "inset 0 -7px 0 var(--game-ink-work-deep), 0 3px 0 var(--game-ink-key)",
 };
+
+/** Work's word at its widest, as a share of its type's size: its four capitals in the display face. */
+const WORK_EM = 3.16;
+/**
+ * Work's glyph, the gap and its word, in a button `w` by `h`: as large as the form draws them, and whole, clear of both
+ * edges. Regression (2026-12-22): at 1024 by 768 the glyph and the word filled the button from edge to edge, and the "K"
+ * lay on its border.
+ */
+export function workFace(w: number, h: number, phone: boolean): { readonly glyph: number; readonly gap: number; readonly px: number } {
+  const [most, px, gap, pad] = phone ? ([22, 16, 4, 5] as const) : ([34, 26, 8, 9] as const);
+  const room = w - 2 * pad;
+  const glyph = Math.round(Math.min(most, h * 0.5, room * 0.27));
+  return { glyph, gap, px: Math.min(px, Math.floor(((room - glyph - gap) / WORK_EM) * 10) / 10) };
+}
 
 function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null }) {
   const won = props.turn?.after.won === true;
   // The course as the cards and the keywords name it (T7 r4 fixer, 2026-12-09, looker-first-timer F5: Work called it "your row").
   // Work's page in the wiki is its term's (a hold's explanation goes there; its click is the Work's).
   const tip = useTip({ title: "Work", line: won ? "Everything on the course fires, block by block from the left, and the fight ends." : "Everything on the course fires, block by block from the left. Then the foes act.", key: "W" }, { page: "t:work" });
+  const phone = isPhone(props.l);
+  const face = workFace(props.l.work.w, props.l.work.h, phone);
   return (
-    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": "" }} style={{ ...place(props.l.work), fontSize: isPhone(props.l) ? 16 : "var(--fs-xl)", ...WORK_LOOK, ...(isPhone(props.l) ? { gap: 4, padding: "0 6px", zIndex: "var(--z-live)" } : {}) }}>
-      <Glyph name="work" size={Math.round(Math.min(isPhone(props.l) ? 22 : 34, props.l.work.h * 0.5))} />
+    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": "" }} style={{ ...place(props.l.work), ...WORK_LOOK, fontSize: face.px, gap: face.gap, padding: 0, ...(phone ? { zIndex: "var(--z-live)" } : {}) }}>
+      <Glyph name="work" size={face.glyph} />
       WORK
     </ActionButton>
   );

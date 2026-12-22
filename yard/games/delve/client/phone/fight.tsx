@@ -89,6 +89,72 @@ export const intentRoom = (names: boolean): number => 4 + (names ? INTENT_NAMED_
  * three rows beside its forecast's tag).
  */
 export const headFootLeast = (names: boolean): number => BAR_H + intentRoom(names) - 4;
+/**
+ * One mark of a foe's intent as its row reckons it: its number's digits (0: none), the hits of a blow that lands more
+ * than once ("2×": its digits, 0 for one hit), and the letters of its name where Names prints it.
+ */
+export type HeadMark = { readonly digits: number; readonly hits: number; readonly name: number };
+
+/**
+ * How a foe's intent is drawn over its head: each mark with a press of its own, or `joined`, all of them on one plate
+ * that is one press (its figure's words, which list every mark); `u` its scale.
+ */
+export type HeadRow = { readonly joined: boolean; readonly u: number };
+
+/**
+ * A mark as the shell draws it at a scale of 1 (PlateParts.tsx `ChipFace`): its glyph, its frame and padding, its number;
+ * and a joined row's one plate (IntentChips.tsx `IntentRow`): its frame and padding, and the room between two marks on it.
+ * The tests hold them to what the shell draws.
+ */
+export const HEAD_MARK = { glyph: 20, frame: 13, gap: 2, px: 18, hitsPx: 12.6, plate: 11, joined: 4 } as const;
+/**
+ * A row by form: the least a mark is wide (a finger's on a phone), the room between two, and whether a row too wide for
+ * its place is joined. A mouse reads each mark by its own hover, so a desk's row only shrinks.
+ */
+const HEAD_FORM = { phone: { least: TAP, gap: 0, joins: true }, desk: { least: 0, gap: 6, joins: false } } as const;
+export type HeadForm = keyof typeof HEAD_FORM;
+/** The least a foe's marks shrink: a number never under a phone's text. */
+export const HEAD_U_LEAST = TEXT_LEAST / HEAD_MARK.px;
+/** The room between two foes' rows. */
+export const HEAD_GAP = 2;
+
+const markInk = (m: HeadMark): number => HEAD_MARK.glyph + (m.digits > 0 ? HEAD_MARK.gap + textW(m.digits, HEAD_MARK.px, "digits") + (m.hits > 0 ? textW(m.hits + 1, HEAD_MARK.hitsPx, "digits") : 0) : 0);
+
+/** A row's width as it is drawn. */
+export function headWidth(marks: readonly HeadMark[], row: HeadRow, form: HeadForm): number {
+  if (marks.length === 0) return 0;
+  const { least, gap } = HEAD_FORM[form];
+  if (row.joined) return row.u * (HEAD_MARK.plate + marks.reduce((w, m) => w + markInk(m), 0) + (marks.length - 1) * HEAD_MARK.joined);
+  return marks.reduce((w, m) => w + Math.max(least, row.u * (HEAD_MARK.frame + markInk(m)), textW(m.name, TEXT_LEAST)), 0) + (marks.length - 1) * gap * row.u;
+}
+
+/**
+ * How each foe's intent is drawn over its head, left to right (`x` its middle), so no row lies over another nor past
+ * `right`. A row that has its room is drawn whole. Where two meet, the longer gives way: on a phone it is joined on one
+ * plate, and in either form drawn smaller, down to a phone's least text; where that is not enough, so is the row beside
+ * it. Regression (2026-12-22): on every phone, and at 1024 by 768 beside four miners, the King's marks in the light (his
+ * Stand in the Dark has five) lay over the numbers of the miners beside him, and a miner's hit of 17 read "1".
+ */
+export function headRows(rows: readonly { readonly x: number; readonly marks: readonly HeadMark[] }[], right: number, form: HeadForm): HeadRow[] {
+  const out = rows.map((): HeadRow => ({ joined: false, u: 1 }));
+  const half = (i: number): number => headWidth(rows[i]!.marks, out[i]!, form) / 2;
+  const beside = (i: number): number[] => [i - 1, i + 1].filter((j) => rows[j] !== undefined && rows[j]!.marks.length > 0);
+  const tight = (i: number): boolean => half(i) > Math.min(right - rows[i]!.x, ...beside(i).map((j) => Math.abs(rows[j]!.x - rows[i]!.x) - half(j) - HEAD_GAP)) + 0.01;
+  const longest = rows.map((_, i) => i).filter((i) => rows[i]!.marks.length > 1).sort((a, b) => rows[b]!.marks.length - rows[a]!.marks.length || a - b);
+  const gave = longest.filter((i) => {
+    if (!tight(i)) return false;
+    if (HEAD_FORM[form].joins) out[i] = { joined: true, u: 1 };
+    return true;
+  });
+  const shrink = (pick: () => number[]): void => {
+    const able = () => pick().filter((i) => out[i]!.u > HEAD_U_LEAST);
+    for (let at = able(); at.length > 0; at = able()) for (const i of at) out[i] = { ...out[i]!, u: Math.max(HEAD_U_LEAST, out[i]!.u - 0.02) };
+  };
+  shrink(() => gave.filter(tight));
+  shrink(() => [...new Set(gave.filter(tight).flatMap(beside))]);
+  return out;
+}
+
 /** The rim of the light at the stage's right: room for a told arrival a person can make out at 660 px. */
 export const RIM_LEAST = 64;
 /** Each later told arrival's chip stands this much higher (a chip at 0.64, with no name under it on a phone). */
