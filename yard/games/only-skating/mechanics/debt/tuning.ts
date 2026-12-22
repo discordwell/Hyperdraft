@@ -13,14 +13,13 @@ export const DEBT_TUNING: DebtTuning = {
   perRun: 8,
   // LN569: the gods have seen it, in Act 1 (2.6).
   seen: "act1",
-  // Health by act, a first hit by act, 35% more for each blessing she held when she took his, doubling each turn he stands.
-  // Act 1's Bailiff is 20 health and hits for 2 (2026-12-22): at 30 and 4, taking a second gift lost 22 of 41 runs in Act 1,
-  // most in the fight right after it; at these numbers, 1 of 10.
-  // Act 4's hits for 4, not that attempt's 16 (2026-12-22): the last two blessings, which the secret ending needs, are taken
-  // at the pump room and their Bailiffs stand at the park from its first turn. At 16 they hit 50 and 55 before she had two
-  // hands of tricks, and no line of any deck lived to the 8x4. At 4 they hit 12 and 14 and still double: the owner's "kind
-  // of weak, but they scale very quickly" (LN621).
-  bailiff: { hp: [20, 70, 160, 220], hit: [2, 7, 14, 12], perBlessing: 0.35, times: 2 },
+  // Health by act, a first hit by act, half again for each blessing she held when she took his, doubling each turn he
+  // stands: the owner's "kind of weak, but they scale very quickly" (LN621). Act 1's is weak because two may come after
+  // her in the first fights (at 30 health and a hit of 4, a second gift lost 22 of 41 runs there). One gift she can pay
+  // for costs little; it is the fourth and the seventh, unpaid, that hurt.
+  // Act 4's hits for little: the last two gifts, which the secret ending needs, are taken at the pump room, and their
+  // Bailiffs come at the park. Hitting for 16 there, no line of any deck lived to the 8x4 (2026-12-22).
+  bailiff: { hp: [20, 70, 160, 180], hit: [2, 7, 14, 4], perBlessing: 0.5, times: 2 },
   // 2.8 (draft-1's sizes): the Carver's hit half again as hard; the Scab's rots half her Block; the Catch's takes 1 Grip.
   manners: { cut: 1.5, rot: 0.5, grip: 1 },
   // A Bailiff on her side hits for this much for each trick of his god's kind she has landed this fight, by act: next to

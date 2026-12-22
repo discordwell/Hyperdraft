@@ -159,10 +159,10 @@ describe("a debt's Bailiff in her fights (promise 44)", () => {
 // ---- promise 45: his size, his doubling hit, knocked out ------------------------------------------------------------------
 
 describe("a Bailiff's size (promise 45)", () => {
-  it("promise 45: his first hit is 35% larger for each blessing she held when she took his debt", () => {
+  it("promise 45: his first hit is larger by `perBlessing` for each blessing she held when she took his debt", () => {
     const s = fightOf(fixture, FX.rail, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act: 3, debt: owing("grind", "hands", "flip") });
     const sizes = debtIn(fixture, s).owed.map((d) => bailiffSize(fixture, read(fixture, s).run, d));
-    expect(sizes.map((x) => x.hit)).toEqual([1, 1.35, 1.7].map((x) => Math.round(T.hit[2]! * x)));
+    expect(sizes.map((x) => x.hit)).toEqual([0, 1, 2].map((n) => Math.round(T.hit[2]! * (1 + n * T.perBlessing))));
     expect(sizes.map((x) => x.hp)).toEqual([T.hp[2], T.hp[2], T.hp[2]]);
   });
 
@@ -223,7 +223,7 @@ describe("a Bailiff's size (promise 45)", () => {
     const [first, second] = debtIn(fixture, s).owed;
     expect(bailiffSize(fixture, es.run, first!).hit).toBe(T.hit[0]);
     // The Carver's hits half again as hard (2.8).
-    expect(bailiffSize(fixture, es.run, second!).hit).toBe(Math.round(T.hit[0]! * 1.35 * 1.5));
+    expect(bailiffSize(fixture, es.run, second!).hit).toBe(Math.round(T.hit[0]! * (1 + T.perBlessing) * 1.5));
   });
 });
 
