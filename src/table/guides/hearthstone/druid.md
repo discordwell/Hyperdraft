@@ -10,11 +10,11 @@ Late, a giant a turn, taken back and played in the same turn. Ember Mountain cos
 
 ## What to keep
 
-Sapling Rite, Spring Rain, Forest Kirin to burn, one giant to burn.
+Sapling Rite, Forest Kirin to burn, one giant to burn. Spring Rain wants a hearth with something in it: keep it only beside a giant.
 
 ## Lines
 
-- The Old River burned on turn two, Awaken with Spring Rain on turn four of your own: a 9/9 with Taunt.
+- Spring Rain with three or four giants in the hearth: each of them comes back two turns sooner.
 - Forest Kirin in the hearth, The Old River beside it for three turns: 10 becomes 2.
 - Count Ember Mountain after taking it back: there is one stone less, so it costs 1 more than you think. The number on the stone already says so.
 - Grandfather Tree: cards while you are safe, 8 life when you are not.

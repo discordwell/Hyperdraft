@@ -26,6 +26,7 @@ LIVES = 1.0  # life, against everything else
 TRAP_SET, GLOWING = 2.2, 1.6
 STONES = 1.0
 INVEST = 0.12  # each mana of a stone's printed cost: it gets cheaper there and can come back
+RIPE = 0.12  # each mana it has got cheaper there
 MANA_LEFT = 0.55  # mana still to be spent after something was turned up
 STONE = (4.6, 4.5, 4.2, 3.8, 3.3, 2.8, 2.3, 1.8, 1.4, 1.0)  # the first stone, the second, ...
 
@@ -125,7 +126,7 @@ def side_value(g: Game, seat: int, known: Optional[frozenset]) -> float:
             v += TRAP_SET
         elif d.glow is not None or d.glow_aura is not None:
             v += GLOWING
-        v += INVEST * d.cost
+        v += INVEST * d.cost + RIPE * min(stone.card.less, d.cost)
     hand = s.hand
     if known is None:
         v += AVERAGE_CARD * len(hand)

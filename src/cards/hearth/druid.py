@@ -17,8 +17,12 @@ spell(D, "sapling_rite", "Sapling Rite", 2, "Burn the top card of your deck.", "
       lambda g, me, src, t: g.burn_top(me), playable=lambda g, me: None if len(g.sides[me].hearth) < 9 else "Your hearth is full")
 
 
-spell(D, "spring_rain", "Spring Rain", 0, "Gain 2 mana this turn.", "kamigawa/petals_of_insight",
-      lambda g, me, src, t: g.gain_mana(me, 2))
+def _rain(g, me, src, t):
+    g.ripen(me, 2)
+    g.draw(me)
+
+
+spell(D, "spring_rain", "Spring Rain", 1, "The cards in your hearth cost 2 less. Draw a card.", "kamigawa/petals_of_insight", _rain)
 
 
 def _thorn(g, me, src, t):
