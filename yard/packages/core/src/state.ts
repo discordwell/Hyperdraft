@@ -623,6 +623,10 @@ export type EncounterState = {
   noRelic?: true;
   /** Gold paid in this encounter, to an enemy (engine/answer.ts) or onto the case. Absent while none is. */
   goldPaid?: number;
+  /** The cards of the deck this fight is played without (content CaseDef.dealt). Absent where all are in it. */
+  undealt?: readonly CardUid[];
+  /** Symbols bought with your own health in this fight: each costs more than the one before it. */
+  pints?: number;
   /** How often each enemy has been paid off this encounter (engine/answer.ts), by uid, for a price that grows. Absent while none has. */
   paidOff?: Readonly<Record<EnemyUid, number>>;
   /** Cards spent so far, for the `spentThisEncounter` count. Absent while none is. */
@@ -690,7 +694,7 @@ export type RewardRoll =
    */
   | { readonly choice: "prizeCards"; readonly cards: readonly CardId[]; readonly key?: RngKey }
   /** Work on the deck a case paid (`RewardGrant` deck), done on the study screen, which comes back to these choices. */
-  | { readonly choice: "deck"; readonly does: DeckWork; readonly n: number }
+  | { readonly choice: "deck"; readonly does: DeckWork; readonly n: number; /** Only these cards. */ readonly of?: readonly CardUid[] }
   /** Somebody owes you one; past the rack's room, which one goes is picked on the study screen. */
   | { readonly choice: "favor"; readonly favor: FavorId }
   /** The run's own first choice (content `FirstChoice`), its cards or its relics, as the data lists them: no roll. */
@@ -739,7 +743,7 @@ export type Screen =
    * `does`: what each pick does to a card in place of Study's upgrade, or "letGo": which of those who owe you one goes,
    * the rack being full. `then`: work a case paid, not a day off; done, the case's other choices come.
    */
-  | { readonly screen: "study"; left: number; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly then?: Extract<Screen, { screen: "reward" }> }
+  | { readonly screen: "study"; left: number; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly of?: readonly CardUid[]; readonly then?: Extract<Screen, { screen: "reward" }> }
   | { readonly screen: "over"; readonly result: "won" | "lost" };
 
 export type ScreenKind = Screen["screen"];

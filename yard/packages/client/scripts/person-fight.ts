@@ -66,10 +66,13 @@ try {
   await page.goto(url);
   await page.waitForFunction(() => "__yard" in globalThis, null, { timeout: 120_000 });
   await page.evaluate(() => (globalThis as unknown as Hooks).__yard.ready());
-  /** Him on the stage, asked for by his own name or by his paintings' (`major_dix_farrell` is `major_farrell` in the fight). */
+  /**
+   * Him on the stage, asked for by his own name or by his paintings' (`major_dix_farrell` is `major_farrell` in the fight).
+   * Null too where the fight is over before he came: a stage goes with its fight.
+   */
   const figure = (id: string) => {
     const names = [id, ...Object.keys(noir.content.enemies).filter((e) => artIdOf(e) === id)];
-    return page.evaluate((names) => (globalThis as unknown as Hooks).__yardStage.probe().figures.find((f) => names.includes(f.id)) ?? null, names);
+    return page.evaluate((names) => (globalThis as unknown as Partial<Hooks>).__yardStage?.probe().figures.find((f) => names.includes(f.id)) ?? null, names);
   };
   const load = async (id: string): Promise<void> => {
     const save = firstTurnState(noir, id);

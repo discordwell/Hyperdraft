@@ -63,6 +63,7 @@ export type { ForecastOpts, TurnForecast } from "./engine/forecast.ts";
 export { coreOps } from "./ops/index.ts";
 export { hesitate, showMove } from "./ops/changeIntent.ts";
 export { attackNow } from "./ops/attack.ts";
+export { tradedHealth } from "./ops/trade.ts";
 export { grantText } from "./ops/reward.ts";
 export * from "./text/grammar.ts";
 export * from "./text/render.ts";
