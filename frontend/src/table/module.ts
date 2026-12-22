@@ -71,8 +71,9 @@ export interface GameModule<B extends Board = Board> {
   /** The game has a wiki page (`/draft/<id>/wiki`). */
   wiki?: boolean;
 
-  /** How a step reads, without the name of who did it: "plays Fireball on Leper Gnome". Default: its label. */
-  tell?: (step: Step<B>, before: B, name: (who: string) => string) => ReactNode;
+  /** How a step reads, from its verb on: "plays Fireball on Leper Gnome". The frame puts the name before it, and turns the
+   * verb for "You". Default: "Warrior: " and the step's label. */
+  tell?: (step: Step<B>, before: B) => string;
   /** Why the match ended, in words: "Your hero fell". Default: the server's words. */
   cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>) => string;
   /** What the strip and the banner call this turn. Default: "Turn 4". */

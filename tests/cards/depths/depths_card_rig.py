@@ -2,7 +2,7 @@
 
 Each seat gets ``setup_depths_player`` with a SUBS Flagship and no deck. With
 no deck the opening draw comes from an empty library and the seat loses; the
-rig undoes that, as ``tests/ai/depths/puzzle_setup.py`` does.
+rig undoes that.
 """
 
 from __future__ import annotations

@@ -5,7 +5,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { usePlay } from '../play';
+import { usePlay } from '../here';
 import type { About } from '../module';
 import { thing } from './acting';
 import { CloseSign } from './icons';
