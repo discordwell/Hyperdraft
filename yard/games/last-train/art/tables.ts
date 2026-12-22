@@ -648,12 +648,12 @@ export const art: GameArt = {
     a2_close: {
       act: 2,
       scene:
-        "Side-on at night on the pale slag flats under an iron-blue sky full of white steam. At the right of the picture the Company Town, a whole town of sheds and chimneys on great iron wheels, has sat down in the slag like a tired animal, its furnaces going dark. Oxen climb out of its great wheels and walk toward the train. In front, a long slate-blue steam locomotive with raspberry-pink driving wheels and its cars run toward screen-left; on the flat deck of the last car two old oxen stand side by side, one brown and one thin and grey, each with half of one broken wooden yoke on his neck. On a low ridge on the horizon, a very tall gentleman sits a huge charcoal horse, watching without a word, in a new long black frock coat of deep charcoal slate open over a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat; his long shadow reaches all the way down the slag to the line.",
+        "Side-on at night on the pale slag flats under an iron-blue sky full of white steam. At the right of the picture the Company Town, a whole town of sheds and chimneys on great iron wheels, has sat down in the slag like a tired animal, its furnaces going dark. Oxen climb out of its great wheels and walk toward the train. In front, a long slate-blue steam locomotive with raspberry-pink driving wheels and its cars run toward screen-left, a small brown-and-white spotted cow standing in its open cab; on the flat deck of the last car two old oxen stand side by side, one brown and one thin and grey, each with half of one broken wooden yoke on his neck. On a low ridge on the horizon, a very tall gentleman sits a huge charcoal horse, watching without a word, in a new long black frock coat of deep charcoal slate open over a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat; his long shadow reaches all the way down the slag to the line. He and his horse are small enough to stand whole in the middle of the picture's height, his hat well below the top: the top fifth of the picture is only sky and steam, and the train's rails lie no lower than four fifths of the way down, with open slag under them.",
       cast: [
         { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman, here in a new long black frock coat over his waistcoat" },
         CAST.engine,
         { file: "panel.a2_late.png", who: "the two old oxen, each with half of one yoke, and a wheel of the Company Town" },
-        CAST.town,
+        { file: "panel.a2_open.png", who: "the spotted cow in the open cab, and the Company Town, a town on great wheels" },
       ],
     },
     // The rest of the story's scenes, each a picture of its own (a player's run, 2026-12-22: the Devil riding beside the

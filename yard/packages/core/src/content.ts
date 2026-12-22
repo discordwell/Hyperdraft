@@ -546,6 +546,8 @@ export type EnemySlot = {
   readonly late?: true;
   /** The move of its order it opens on (delve, 2026-12-22: of three alike that come in together each opens on another); absent, the first. */
   readonly opensOn?: ActionId;
+  /** It starts this many moves into its pattern, the opener's counted: two of one kind start a move apart. The first wave's only; absent, none. */
+  readonly skip?: number;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
@@ -851,8 +853,8 @@ export type FenceDef = {
   readonly fixed?: number;
   readonly fixedMarkup?: Bps;
   /**
-   * How many of the first shelf's `cards`, its first slots, are attacks; absent, none is asked for (a
-   * player's run of a game, 2026-12-22: his first two shops sold no card that hits).
+   * How many of the first shelf's `cards`, its first slots, are attacks; absent, none is asked for (Last Train, a
+   * player's run, 2026-12-22: his first two shops sold no card that hits).
    */
   readonly attacks?: number;
   /**
