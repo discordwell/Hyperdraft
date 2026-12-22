@@ -26,9 +26,7 @@ import { touchable } from "../engine/lookup.ts";
 import { statusesOf } from "../engine/statuses.ts";
 import { computeHit, dealHit, hitFactors, hitOn, isAttack } from "../engine/damage.ts";
 import { actorOf, aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
-import { andList, besideAmount, besideHits, hitsPhrase, quantity, saysEqual, shownAmount, unitPhrase, voiceOf, words } from "../text/grammar.ts";
-
-const EACH_ENEMY = new RegExp("for each enemy(?! )");
+import { EACH_ENEMY, andList, besideAmount, besideHits, hitsPhrase, quantity, saysEqual, shownAmount, unitPhrase, voiceOf, words } from "../text/grammar.ts";
 
 export const damage: OpModule<"damage"> = {
   execute(op, ctx, es) {

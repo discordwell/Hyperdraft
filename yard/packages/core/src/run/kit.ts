@@ -7,6 +7,7 @@ import type { Game, Sim } from "../rules.ts";
 import type { KitPiece, RunState, StartSource } from "../state.ts";
 import type { Sym } from "../symbols.ts";
 import { cardDef, deckCards } from "../engine/lookup.ts";
+import { faceSymbols } from "../query.ts";
 import { runCondition } from "./flags.ts";
 import { dealtAct } from "./deal.ts";
 
@@ -145,8 +146,7 @@ function deckSymbols(game: Game, run: RunState): Map<Sym, number> {
   const out = new Map<Sym, number>();
   for (const c of deckCards(run)) {
     const def = cardDef(game.content, c.card);
-    if (def.type === "junk") continue;
-    for (const s of def.symbols) if (s !== "wild") out.set(s, (out.get(s) ?? 0) + 1);
+    for (const s of faceSymbols(def, c.tier)) if (s !== "wild") out.set(s, (out.get(s) ?? 0) + 1);
   }
   return out;
 }

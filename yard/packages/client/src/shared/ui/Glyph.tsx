@@ -40,13 +40,29 @@ export function StruckSymbol(props: { readonly name: CardSymbol; readonly size?:
   );
 }
 
-/** A row of symbol glyphs, each with its name for screen readers; the ones a room's rule does not count now after them, struck. */
-export function Symbols(props: { readonly symbols: readonly CardSymbol[]; readonly struck?: readonly CardSymbol[] | undefined; readonly size?: number; readonly gap?: number }) {
+/**
+ * A row of symbol glyphs, each with its name for screen readers; the ones a room's rule does not count now after them,
+ * struck. `was`: the symbols the card shows now, when this is its upgrade's foot, so the ones it gains are marked new.
+ */
+export function Symbols(props: { readonly symbols: readonly CardSymbol[]; readonly struck?: readonly CardSymbol[] | undefined; readonly was?: readonly CardSymbol[] | undefined; readonly size?: number; readonly gap?: number }) {
+  const had = [...(props.was ?? props.symbols)];
+  const gained = props.symbols.map((s) => {
+    const at = had.indexOf(s);
+    if (at >= 0) had.splice(at, 1);
+    return at < 0;
+  });
   return (
     <span className="symbols" style={{ display: "inline-flex", gap: props.gap ?? 2 }} aria-label={props.symbols.join(" ")}>
-      {props.symbols.map((s, i) => (
-        <Glyph key={i} glyph={{ set: "symbol", name: s }} size={props.size ?? 18} title={s} />
-      ))}
+      {props.symbols.map((s, i) => {
+        const glyph = <Glyph key={i} glyph={{ set: "symbol", name: s }} size={props.size ?? 18} title={s} />;
+        return gained[i] === true ? (
+          <mark key={i} className="up-new" data-up="symbol" style={{ display: "inline-flex" }}>
+            {glyph}
+          </mark>
+        ) : (
+          glyph
+        );
+      })}
       {props.struck?.map((s, i) => (
         <StruckSymbol key={`struck-${i}`} name={s} size={props.size ?? 18} />
       ))}

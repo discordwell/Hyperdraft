@@ -8,7 +8,8 @@
 // start of turns 1 to 5 and again after that turn's plays, the deck playing
 // its first legal play until none is left and then spending to its limit;
 // and once more with the deck doing nothing at all, so a rival's meter
-// climbs. The card under test is put in the hand with 3 energy, as a draw
+// climbs. Then the first state of each case as a Grit deck and a scry deck
+// meet it: 4 Grit, the draw pile seen, 10 cards scried. The card under test is put in the hand with 3 energy, as a draw
 // could have put it: on the right, Paired if it shares a symbol with the card
 // to its left (rule 91).
 
@@ -72,6 +73,14 @@ function reachedStates(): GameState[] {
       }
     }
   }
+  const opened = new Map(out.map((s) => [enc(s).caseId, s] as const));
+  for (const s of opened.values())
+    out.push(edit(s, (c) => {
+      const { piles, player } = enc(c);
+      player.statuses.grit = 4;
+      piles.window.push(...piles.unseen.splice(0));
+      enc(c).scried = 10;
+    }));
   return out;
 }
 

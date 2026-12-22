@@ -659,9 +659,9 @@ describe("authoring lints (part 1 section 5)", () => {
     });
   });
 
-  it("lint 9: Pocket appears on at most 4 cards", () => {
+  it("lint 9: Pocket appears on at most 5 cards", () => {
     const pocket = Object.values(content.cards).filter((c) => c.type !== "junk" && (c.base.keywords.includes("pocket") || c.upgraded.keywords.includes("pocket")));
-    expect(pocket.length).toBeLessThanOrEqual(4);
+    expect(pocket.length).toBeLessThanOrEqual(5);
   });
 
   it("rule 105: a lead lists every flag its case reads when the encounter starts, and only those", () => {

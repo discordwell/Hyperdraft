@@ -14,7 +14,7 @@ import { rngKeys } from "../rng-keys.ts";
 import { deckCards, defOf, dropFromRun, faceOf } from "./lookup.ts";
 import { fireHook, staticsOf } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
-import { checkPairOnDraw } from "./pairs.ts";
+import { checkPairOnDraw, makePaired } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
 import { rollMarks } from "./drunk.ts";
 import { mechKeptHand, mechSitsOut, runCardDrawn, runCardExhausted, runShuffled } from "../mechanic.ts";
@@ -98,6 +98,7 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
     if (card.miss === true || card.dead === true) es.log.emit({ e: "marked", card: uid, miss: card.miss === true, dead: card.dead === true });
     drawn += 1;
     checkPairOnDraw(hooks, index);
+    if (es.enc.turnState.drawsPaired === true) makePaired(hooks, uid);
     runHooks(hooks);
     fireHook(hooks, { on: "cardDrawn", card: uid });
     runHooks(hooks);
@@ -161,7 +162,13 @@ export function toDiscard(es: EncSim, uid: CardUid): void {
 export function toExhausted(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;
   move(es, uid, "exhausted", () => piles.exhausted.push(uid) - 1);
+  noteExhausted(es);
   runCardExhausted(es, uid);
+}
+
+/** One more card Exhausted this turn. */
+export function noteExhausted(es: EncSim): void {
+  es.enc.turnState.exhausted = (es.enc.turnState.exhausted ?? 0) + 1;
 }
 
 const isFleeting = (es: EncSim, uid: CardUid): boolean => faceOf(es.game, es.run, uid)?.keywords.includes("fleeting") === true;
@@ -240,7 +247,7 @@ export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
 export function discardHandAtEndOfTurn(es: EncSim): void {
   for (const h of es.enc.piles.hand.filter((x) => isFleeting(es, x.uid))) vanish(es, h.uid);
   const candidates = es.enc.piles.hand.filter((h) => !faceOf(es.game, es.run, h.uid)?.keywords.includes("pocket"));
-  const kept = new Set<CardUid>([...mechKeptHand(es), ...candidates.filter((h) => h.free === true).map((h) => h.uid)]);
+  const kept = new Set<CardUid>([...mechKeptHand(es), ...candidates.filter((h) => h.free === true || es.enc.turnState.handStays === true).map((h) => h.uid)]);
   const toTop: CardUid[] = [];
   for (const keep of staticsOf(es, "endOfTurnKeep")) {
     const open = candidates.filter((h) => !kept.has(h.uid));

@@ -58,6 +58,7 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: re
   const face = upgraded ? def.upgraded : def.base;
   const parts: string[] = [];
   if (face.keywords.includes("pocket")) parts.push("Pocket.");
+  if (face.keywords.includes("steady")) parts.push("Never misses.");
   parts.push(body === undefined ? effectText(tc, face.effect, face) : body.join(" "));
   if (face.keywords.includes("both")) parts.push("Has Both.");
   if (face.spent !== undefined && face.spent.length > 0) parts.push(`Spent: ${clauses(withVoice(tc, "you"), face.spent)}.`);
@@ -237,6 +238,8 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return "atLeast" in cond ? comparePhrase(tc, cond.of, cond.atLeast, true) : comparePhrase(tc, cond.of, cond.atMost, false);
     case "targetDefeated":
       return "if this defeats the target";
+    case "targetHurt":
+      return "if the target has half its health or less";
     case "targetAboutToAttack":
       return `if the target is ${cond.is ? "" : "not "}about to attack`;
     case "subjectHas":
@@ -313,7 +316,7 @@ function groups(effect: Effect): Group[] {
     const last = out[out.length - 1];
     if (op.op === "applyStatus") {
       const apart = (o: ApplyStatusOp) => doubles(o) || countedOnAll(o) || typeof o.stacks !== "number";
-      if (last?.kind === "statuses" && sameJson(last.ops[0]!.target, op.target) && !apart(op) && !apart(last.ops[0]!)) {
+      if (last?.kind === "statuses" && sameJson(last.ops[0]!.target, op.target) && ((!apart(op) && !apart(last.ops[0]!)) || (!doubles(op) && !doubles(last.ops[0]!) && sameJson(last.ops[0]!.stacks, op.stacks)))) {
         out[out.length - 1] = { ...last, ops: [...last.ops, op] };
       } else {
         out.push({ kind: "statuses", ops: [op], at });
@@ -338,14 +341,16 @@ function ifSentence(tc: TextCtx, op: Extract<Op, { op: "if" }>, prev: Op | null)
     return `${effectText(tc, op.else, null)} Paired: ${then} instead.`;
   }
   const cond = conditionText(tc, op.cond);
-  const extra = op.else.length === 0 ? more(tc, op.then, prev) : null;
+  const extra = more(tc, op.then, prev);
   // After a condition on the target, the clause calls it "it" (the doubled pool's review, 2026-12-20: "If the target
   // has 3 or more Shaken, make an enemy Hesitate" named one enemy two ways).
-  const lead = `${capitalize(cond)}, ${extra ?? (cond.includes(THE_TARGET) ? then.replace(MAKE_AN_ENEMY, "make it") : then)}.`;
+  const does = cond.includes(THE_TARGET) ? then.replace(MAKE_AN_ENEMY, "make it") : cond.includes(THE_METER) ? then.replace(THE_METER, "it") : then;
+  const lead = `${capitalize(cond)}, ${extra ?? does}.`;
   return op.else.length === 0 ? lead : `${lead} Otherwise, ${clauses(tc, op.else)}.`;
 }
 
 const THE_TARGET = "the target";
+const THE_METER = "the rival's meter";
 /** changeIntent's clause on the chosen enemy (ops/changeIntent.ts). */
 const MAKE_AN_ENEMY = "make an enemy";
 
@@ -381,7 +386,15 @@ export function passivesText(tc: TextCtx, passives: Passives): string {
   return [...passives.statics.map((m) => staticText(tc, m)), ...passives.triggers.map((t) => triggerText(tc, t))].join(" ");
 }
 
+/** A trigger in words. What it does only on a condition is a sentence of its own: "..., gain 3 Block for each enemy about to attack. If no enemy is about to attack, draw 1 card." */
 export function triggerText(tc: TextCtx, trigger: Trigger): string {
+  const at = trigger.effect.findIndex((op, i) => i > 0 && op.op === "if");
+  if (at === -1) return triggerSentence(tc, trigger);
+  const enemy = trigger.on === "anyStepFilled" || trigger.on === "meterFull";
+  return [triggerSentence(tc, { ...trigger, effect: trigger.effect.slice(0, at) }), ...effectSentences(() => withVoice(tc, enemy ? "it" : "you"), trigger.effect.slice(at))].join(" ");
+}
+
+function triggerSentence(tc: TextCtx, trigger: Trigger): string {
   const enemy = trigger.on === "anyStepFilled" || trigger.on === "meterFull";
   const vtc = withVoice(tc, enemy ? "it" : "you");
   const body = clauses(vtc, trigger.effect);

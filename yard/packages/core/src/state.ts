@@ -465,6 +465,18 @@ export type TurnState = {
   played: number;
   /** V16: the next card played this turn has Both. */
   nextPlayHasBoth: boolean;
+  /** Every card played this turn has Both, each card drawn is Paired, and the hand is not discarded as the turn ends, your Block not taken off as the next starts (the `thisTurn` operation). Absent while not so. */
+  allBoth?: true;
+  drawsPaired?: true;
+  handStays?: true;
+  blockStays?: true;
+  /** Where the card being played goes as its play finishes (the `comeBack` operation). Absent: where it goes by itself. */
+  comesBack?: "hand" | "drawTop";
+  /** The damage the card being played has dealt (or the last one played), and how much of it was left over from what it felled. Absent for none. */
+  dealt?: number;
+  over?: number;
+  /** Cards Exhausted this turn. Absent for none. */
+  exhausted?: number;
   /** The next card played this turn happens twice (the `twice` operation). Absent while none is to. */
   nextPlayTwice?: true;
   /** V15: while rule 21 steps 2 and 3 run, a Fill's wilds wait here to be placed with the turn's symbols; null otherwise. */
@@ -611,6 +623,10 @@ export type EncounterState = {
   piles: Piles;
   /** Rule 46: the row, left to right. */
   enemies: EnemyState[];
+  /** Drink cards whose play has finished this encounter. Absent for none. */
+  drinks?: number;
+  /** The health the attack just made on you took; absent outside the hook that reads it. */
+  tookFromYou?: number;
   /** Those lying where they fell, who will get up (engine/down.ts); absent until somebody has. */
   down?: DownState[];
   /** The favors still to be thrown in this fight, and the card each is thrown as (engine/favors.ts); absent when nobody owes you one. */

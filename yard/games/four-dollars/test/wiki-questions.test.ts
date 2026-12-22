@@ -175,8 +175,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     shows: "The Ragpicker falls while his step is still shut; the case closes the moment the step before it fills.",
     plays: [
       {
-        setup: inCase("the_ragmans_cart_act1", { deck: [card("Haymaker", "haymaker", true), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Chaser", "chaser"), card("CaseFileB", "case_file")], shuffles: [["Haymaker", "CaseFile", "Snoop", "Chaser", "CaseFileB"]], enemies: { Ragpicker: 1, Debtor: 2 } }),
-        script: [play("Haymaker", "Ragpicker"), check({ check: "case", steps: [[0, 5], "open"] }), play("Chaser"), endTurn("CaseFile", "Snoop", "CaseFileB"), check({ check: "ended", result: "victory", way: "cracked" })],
+        setup: inCase("the_ragmans_cart_act1", { deck: [card("HardWay", "the_hard_way"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Chaser", "chaser"), card("CaseFileB", "case_file")], shuffles: [["HardWay", "CaseFile", "Snoop", "Chaser", "CaseFileB"]], enemies: { Ragpicker: 1, Debtor: 2 } }),
+        script: [play("HardWay", "Ragpicker"), check({ check: "case", steps: [[0, 5], "open"] }), play("Chaser"), endTurn("CaseFile", "Snoop", "CaseFileB"), check({ check: "ended", result: "victory", way: "cracked" })],
       },
     ],
   },
@@ -205,11 +205,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       {
         setup: inCase("big_sals_back_office", {
           relics: [relicId("brass_knuckles")],
-          deck: [card("Bourbon", "bourbon"), ...[1, 2, 3, 4].map((n) => card(`BJ${n}`, "blackjack", true))],
-          shuffles: [["Bourbon", "BJ1", "BJ2", "BJ3", "BJ4"]],
+          deck: [card("Bourbon", "bourbon"), ...[1, 2, 3, 4].map((n) => card(`B${n}`, "burned_bridges"))],
+          shuffles: [["Bourbon", "B1", "B2", "B3", "B4"]],
           enemies: { Goon: 1, Sal: 2, Collector: 3, Again: 4, Third: 5 },
         }),
-        script: [play("Bourbon"), play("BJ1", "Goon"), play("BJ2", "Sal"), play("BJ3", "Collector"), check({ check: "enemies", are: ["Again"] }), play("BJ4", "Again"), check({ check: "enemies", are: ["Third"] }, { check: "screen", is: "encounter" })],
+        script: [play("Bourbon"), play("B1", "Goon"), play("B2", "Sal"), play("B3", "Collector"), check({ check: "enemies", are: ["Again"] }), play("B4", "Again"), check({ check: "enemies", are: ["Third"] }, { check: "screen", is: "encounter" })],
       },
     ],
   },
@@ -300,8 +300,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "no",
     shows: "The Pickpocket shows a Jostle of 6 and is beaten first: only the Mugger's 4 lands.",
     plays: [
-      { setup: ninth([card("H", "haymaker", true), ...jabs(4)]), script: [play("H", "Pickpocket"), check({ check: "enemies", are: ["Mugger"] }), endTurn(), after({ check: "hp", is: 66 })] },
-      { setup: ninth([card("H", "haymaker", true), ...jabs(4)]), script: [endTurn(), after({ check: "hp", is: 60 })] },
+      { setup: ninth([card("H", "burned_bridges"), ...jabs(4)]), script: [play("H", "Pickpocket"), check({ check: "enemies", are: ["Mugger"] }), endTurn(), after({ check: "hp", is: 66 })] },
+      { setup: ninth([card("H", "burned_bridges"), ...jabs(4)]), script: [endTurn(), after({ check: "hp", is: 60 })] },
     ],
   },
   "first-turn": {
@@ -474,14 +474,14 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     shows: "A Duck's 5 Block takes 5 of the 10 coming; the Pickpocket beaten first lands none of his 6.",
     plays: [
       { setup: ninth([card("D1", "duck"), ...jabs(4)]), script: [play("D1"), endTurn(), after({ check: "hp", is: 65 })] },
-      { setup: ninth([card("H", "haymaker", true), ...jabs(4)]), script: [play("H", "Pickpocket"), endTurn(), after({ check: "hp", is: 66 })] },
+      { setup: ninth([card("H", "burned_bridges"), ...jabs(4)]), script: [play("H", "Pickpocket"), endTurn(), after({ check: "hp", is: 66 })] },
     ],
   },
   "stop-attack": {
     says: "fact",
     shows: "The Pickpocket's 6 never lands once he is beaten, or bluffed. Miss Toole shows her price; paid, she fills no box.",
     plays: [
-      { setup: ninth([card("H", "haymaker", true), ...jabs(4)]), script: [play("H", "Pickpocket"), endTurn(), after({ check: "hp", is: 66 })] },
+      { setup: ninth([card("H", "burned_bridges"), ...jabs(4)]), script: [play("H", "Pickpocket"), endTurn(), after({ check: "hp", is: 66 })] },
       { setup: ninth([card("Bluff", "bluff"), ...jabs(4)]), script: [play("Bluff", "Pickpocket"), endTurn(), after({ check: "hp", is: 66 })] },
     ],
     pack: () => {
@@ -532,11 +532,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       {
         setup: inCase("big_sals_back_office", {
           relics: [relicId("brass_knuckles")],
-          deck: [card("Bourbon", "bourbon"), ...[1, 2, 3, 4].map((n) => card(`BJ${n}`, "blackjack", true))],
-          shuffles: [["Bourbon", "BJ1", "BJ2", "BJ3", "BJ4"]],
+          deck: [card("Bourbon", "bourbon"), ...[1, 2, 3, 4].map((n) => card(`B${n}`, "burned_bridges"))],
+          shuffles: [["Bourbon", "B1", "B2", "B3", "B4"]],
           enemies: { Goon: 1, Sal: 2, Collector: 3, Again: 4 },
         }),
-        script: [play("Bourbon"), play("BJ1", "Goon"), play("BJ2", "Sal"), play("BJ3", "Collector"), check({ check: "enemies", are: ["Again"] }, { check: "screen", is: "encounter" })],
+        script: [play("Bourbon"), play("B1", "Goon"), play("B2", "Sal"), play("B3", "Collector"), check({ check: "enemies", are: ["Again"] }, { check: "screen", is: "encounter" })],
       },
     ],
     pack: () => {
@@ -555,7 +555,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         setup: inCase("the_jungle_under_the_viaduct", { deck: [card("SweetTalk", "sweet_talk"), card("Shot", "shot_of_rye"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck")], shuffles: [["SweetTalk", "Shot", "CaseFile", "Snoop", "Duck"]], coins: [{ wave: 3, later: true }], enemies: { Buzzard: 1, Kid: 2, Bull: 3 } }),
         script: [endTurn("SweetTalk", "Shot"), after({ check: "enemies", are: ["Bull"] }), check({ check: "gold", is: 99 })],
       },
-      { setup: ninth([card("H", "haymaker", true), ...jabs(4)]), script: [play("H", "Pickpocket"), check({ check: "enemies", are: ["Mugger"] }, { check: "gold", is: 99 })] },
+      { setup: ninth([card("H", "burned_bridges"), ...jabs(4)]), script: [play("H", "Pickpocket"), check({ check: "enemies", are: ["Mugger"] }, { check: "gold", is: 99 })] },
     ],
   },
   "rival-what": {

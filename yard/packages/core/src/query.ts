@@ -2,8 +2,10 @@
 // every operation inside an effect, every enemy type a case can bring, and a
 // case's steps beat by beat (rule 183).
 
-import type { CaseDef, CaseStepDef, Content, EnemySlot, PatternDef, StepDef } from "./content.ts";
+import type { CardDef, CaseDef, CaseStepDef, Content, EnemySlot, PatternDef, StepDef } from "./content.ts";
 import type { EnemyId } from "./ids.ts";
+import type { CardSymbol } from "./symbols.ts";
+import { inSymbolOrder } from "./symbols.ts";
 import type { Effect, Op, Trigger } from "./ops.ts";
 import type { CaseProgress, StepState } from "./state.ts";
 
@@ -22,6 +24,11 @@ export function opsIn(effect: Effect): Op[] {
   };
   walk(effect);
   return out;
+}
+
+/** What a card shows at its foot at a tier, in rule 1's order: the face's own symbols where it has them, else the card's; none on Junk (rule 9). */
+export function faceSymbols(def: CardDef, tier: number): CardSymbol[] {
+  return def.type === "junk" ? [] : inSymbolOrder((tier > 0 ? def.upgraded : def.base).symbols ?? def.symbols);
 }
 
 const patternEffects = (p: PatternDef | null): Effect[] => (p === null ? [] : p.actions.map((a) => a.effect));

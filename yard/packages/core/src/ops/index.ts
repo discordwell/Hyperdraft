@@ -42,6 +42,12 @@ import { trade } from "./trade.ts";
 import { twice } from "./twice.ts";
 import { spread } from "./spread.ts";
 import { mech } from "./mech.ts";
+import { comeBack } from "./comeBack.ts";
+import { takeGrit } from "./takeGrit.ts";
+import { shakeOff } from "./shakeOff.ts";
+import { bleedNow } from "./bleedNow.ts";
+import { soberUp } from "./soberUp.ts";
+import { thisTurn } from "./thisTurn.ts";
 
 export const coreOps: CoreOps = {
   damage,
@@ -85,4 +91,10 @@ export const coreOps: CoreOps = {
   turnAround,
   drawUntil,
   mech,
+  comeBack,
+  takeGrit,
+  shakeOff,
+  bleedNow,
+  soberUp,
+  thisTurn,
 };

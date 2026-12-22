@@ -1,7 +1,7 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
+import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, Symbols, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { SYMBOLS, actionId, stepKey } from "@yard/core";
 import type { CaseRoom } from "@yard/mechanics";
 
@@ -39,6 +39,12 @@ export const ifAttacking = (then: Effect, otherwise: Effect = []): Op => ({ op: 
 export const ifQuiet = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: false }, then, else: otherwise });
 /** `base`, plus `n` for each enemy about to attack. */
 export const perAttacker = (n: number, base = 0): Amount => ({ base, per: n, of: { count: "aboutToAttack" } });
+
+/** More than a hand holds: "Exhaust any number", "draw until your hand is full". */
+export const ANY_NUMBER = 10;
+
+/** A face that shows more at its foot than the card does. */
+export const shows = <F extends CardFace>(symbols: Symbols, on: F): F => ({ ...on, symbols });
 
 export const setFlag = (flag: FlagId): Op => ({ op: "setFlag", flag });
 
