@@ -140,6 +140,7 @@ async function check(a: Ask): Promise<Checked> {
   const tests = async (): Promise<void> => {
     const from = performance.now();
     const { files, configs } = testsUnder(`games/${a.game}`);
+    // They advise, so they give way to the build and the page (`nice`), which all else waits for.
     // Outside the game no tests are run: said by the folder they are in.
     const outside = new Set(a.changed.filter((f) => f.startsWith("yard/") && !f.startsWith(`yard/games/${a.game}/`)).map((f) => /^yard\/(?:(?:packages|games|tools)\/[^/]+|[^/]+(?=\/))/.exec(f)?.[0] ?? null).filter((f) => f !== null));
     for (const d of outside) notRun.push(`those of ${d}, which lands too`);
@@ -164,7 +165,7 @@ async function check(a: Ask): Promise<Checked> {
     let bad = 0;
     for (const [n, s] of suites.entries()) {
       const out = join(scratch, `tests-${n}.json`);
-      const t = theTests.signal.aborted ? null : await run("tests", bin("vitest"), ["run", ...s.args, "--passWithNoTests", `--maxWorkers=${TEST_WORKERS}`, "--reporter=json", `--outputFile=${out}`], PART_MS, theTests.signal);
+      const t = theTests.signal.aborted ? null : await run("tests", "nice", ["-n", "10", bin("vitest"), "run", ...s.args, "--passWithNoTests", `--maxWorkers=${TEST_WORKERS}`, "--reporter=json", `--outputFile=${out}`], PART_MS, theTests.signal);
       if (t === null || t.hung || !existsSync(out)) {
         notRun.push(t !== null && !t.hung ? `${s.name}, which did not start: ${lines(`${t.out}\n${t.err}`).slice(-1).join("")}` : `${s.name}, ${t === null ? "not begun" : "not finished"} when the rest was done`);
         // What a config of its own would have run is not known: none of its files is called lost.
