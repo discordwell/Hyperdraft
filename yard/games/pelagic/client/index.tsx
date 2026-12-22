@@ -37,6 +37,7 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { tutorial } from "./guide.tsx";
 import { INTRO } from "./intro.ts";
 import type { Shape } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";
@@ -76,6 +77,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   facts,
   audio: pelagicAudio<Shape>(bedAt(game)),
   hooks: null,
+  tutorial,
   forms: ["desk", "phone"],
   wiki: { cardFace: (card) => printedFaceOf(card, 0) },
   upgradesOf,

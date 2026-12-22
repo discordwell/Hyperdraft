@@ -16,9 +16,8 @@ import { FALL, FALL_EV } from "../mechanics/types.ts";
 import { figureOf } from "../skin/roster.ts";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE } from "./shape.tsx";
-import type { Clash } from "./strikes.ts";
+import { isHunter, weightOf } from "./foes.ts";
 import { blowOf, clashes } from "./strikes.ts";
-import { isHunter, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type Kid = GameEvent | Block<GameEvent>;

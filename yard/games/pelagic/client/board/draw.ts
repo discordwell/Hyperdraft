@@ -448,7 +448,7 @@ function losses(g: G, s: Scene): void {
 }
 
 /** What an Act does, for its button's picture. */
-const deedOf = (act: Fish["act"]): Deed => (act?.asks != null ? "sink" : /\bsplits\b/.test(act?.does ?? "") ? "split" : "stone");
+const deedOf = (act: Fish["act"]): Deed => (act?.does?.startsWith("sink") === true ? "sink" : act?.does?.startsWith("split") === true ? "split" : "stone");
 
 /** Where a green button of the seabed stands now: it comes up to meet the fish. */
 export function seabedButton(s: Pick<Scene, "m" | "mood">, kind: "eat" | "act"): Pt & { readonly r: number } {

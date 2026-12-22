@@ -7,21 +7,21 @@
 // same stand in one band a finger high, each a finger's size, and the hand's cards are pictures with their cost, name and numbers.
 
 import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses } from "../../../packages/core/src/index.ts";
-import type { DesignBox, Intent, IntentChip, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Intent, IntentChip, Rect, StageFigure, StageScene, StatusChip } from "../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { game } from "../content/index.ts";
-import { TERM, terms } from "../content/terms.ts";
-import { foeOf } from "../mechanics/fall/data.ts";
+import { TERM } from "../content/term-ids.ts";
 import { EAT_GONE, eatShown } from "../mechanics/fall/words.ts";
-import { figureOf } from "./art.tsx";
+import { figureOf } from "../skin/roster.ts";
 import { BAR_H, barHeight } from "./bar.tsx";
 import { boardOf } from "./board/board.ts";
 import { measureOf } from "./board/measure.ts";
 import { restOf } from "./board/stand.ts";
+import { isBoss, isHunter, statusLine, termShort, weightOf } from "./foes.ts";
 import type { Depth, FightLayout, Model } from "./shape.tsx";
 import { ART, DEPTH_OF_ACT, mechOf, pageObs } from "./shape.tsx";
 
-export { TERM };
+export { TERM, isBoss, isHunter, statusLine, termShort, weightOf };
 
 // ---- the layout ---------------------------------------------------------------------------------------------------------
 
@@ -103,12 +103,6 @@ export function slotsOf(box: DesignBox, l: Pick<FightLayout, "hand">, n: number)
 
 // ---- the foes ---------------------------------------------------------------------------------------------------------
 
-/** Whether a foe is a boss (core EnemyDef.role). */
-export const isBoss = (e: Pick<EnemyView, "enemy">): boolean => game.content.enemies[e.enemy]?.role === "boss";
-
-/** Whether a foe is the hunt's hunter (its fall data's role), not a kin. */
-export const isHunter = (e: Pick<EnemyView, "enemy">): boolean => foeOf(game, e.enemy)?.role === "hunter";
-
 /** The foes standing, the hunter first, then each kin in the order the engine lists them. */
 export function foesInOrder(enemies: readonly EnemyView[]): readonly EnemyView[] {
   return [...enemies.filter(isHunter), ...enemies.filter((e) => !isHunter(e))];
@@ -119,15 +113,6 @@ export function encounterOf(o: Observation | null): EncounterView | null {
   return o !== null && o.screen.view === "encounter" ? o.screen : null;
 }
 
-/** How heavy a foe moves, by its role. */
-export function weightOf(enemy: string): Weight {
-  const role = game.content.enemies[enemy as keyof typeof game.content.enemies]?.role;
-  return role === "boss" ? "boss" : role === "elite" ? "heavy" : "medium";
-}
-
-/** A status's line for its tooltip: the game's own note (content statuses), else its name. */
-export const statusLine = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.note ?? (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
-
 /** The statuses a figure holds, each with its count (`screen.glyphs`): Grown, Stung, Dazzled. */
 export function statusChips(s: Statuses): StatusChip[] {
   return (Object.keys(s) as (keyof Statuses)[]).flatMap((k) => {
@@ -136,13 +121,6 @@ export function statusChips(s: Statuses): StatusChip[] {
     const shown = game.words?.statusCounts?.[k as string];
     return [{ glyph: k as string, n, tip: statusLine(k as string), ...(shown === undefined ? {} : { shown }) }];
   });
-}
-
-/** A term's popout sentence (the game's terms, LN2087), by its id: the one place a mark's meaning is said. */
-export function termShort(id: string): string {
-  const t = terms.terms.find((x) => x.id === id);
-  if (t === undefined) throw new Error(`client/table.tsx: the game's terms have no ${id}`);
-  return t.short;
 }
 
 /**
