@@ -33,8 +33,8 @@
 // drawn again from public information (public-sample.ts), and under
 // hideIntents (V34f) the enemies' hidden intents do nothing in it, so the
 // Scene's number is before them. A choice still pending is dropped, so the
-// rest of a paused card does not run in it. You never fall to 0 HP in it, so
-// every hit is counted.
+// rest of a paused card does not run in it. Where you would fall to 0 HP it is
+// played again with health to spare, so every hit is counted.
 //
 // What a page says of the end of a turn is `lost`, `foes` and `unknown`: the
 // health it costs you by the start of your next turn, whatever took it, each
@@ -67,7 +67,7 @@ import { statusTableOf } from "../statuses.ts";
 
 const quiet = createLog(false);
 
-/** Added to your health on the copy and to the most you can have: so much that no hit ends the forecast before the last one, and what heals you still stops where it would. */
+/** Added to your health on the copy where you would fall, and to the most you can have: so much that no hit ends the forecast before the last one, and what heals you still stops where it would. */
 const SPARE = 1_000_000_000;
 
 /** The fight on a copy that knows no more than the player does: its unseen order and its rolls to come are drawn again from public information. */
@@ -215,15 +215,21 @@ export function intentAction(at: EncSim, actor: IntentActor, intent: ShownIntent
 
 /** What follows if you end your turn now with `opts.payload` (nothing by default). Changes nothing in `es`. */
 export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast {
-  const told = uncompared(() => playEnd(es, opts, SPARE));
-  if (told.lost < es.run.hp || es.game.rules.mechanics.defining.keepsUp === undefined) return told;
-  // A module may keep her up as she falls (only-skating's Bail Money), which only her real health shows.
-  const { lost, foes } = uncompared(() => playEnd(es, opts.payload === undefined ? {} : { payload: opts.payload }, 0));
-  return lost < es.run.hp ? { ...told, lost, foes } : told;
+  return uncompared(() => {
+    // With the health she has: a rule may read it (Harrow's man in the mirror changes places with her) or keep her up as
+    // she falls (only-skating's Bail Money).
+    const { told, fell } = playEnd(es, opts, 0);
+    if (fell === null) return told;
+    // She falls, and it is played again with health to spare, so what would land after that is counted too.
+    const over = playEnd(es, fell === "turn" ? opts : opts.payload === undefined ? {} : { payload: opts.payload }, SPARE).told;
+    const all = fell === "turn" ? over : told;
+    // What she changes for his health there is the spare too, and says nothing.
+    return over.lost < SPARE / 2 ? { ...all, lost: Math.max(told.lost, over.lost), foes: over.foes } : { ...all, lost: told.lost, foes: told.foes };
+  });
 }
 
-/** The end of the turn on a copy where she has `spare` more health than she has. */
-function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
+/** The end of the turn on a copy where she has `spare` more health than she has, and whether she fell there: before the enemy turn was over (nothing has heard it then), or as her next turn opened. */
+function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told: TurnForecast; readonly fell: "turn" | "opening" | null } {
   const none = payloadsOf(es.game).none(es);
   const payload = opts.payload ?? none;
   const staged = payload !== none;
@@ -262,7 +268,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
   let kept: readonly CardUid[] = es.enc.piles.hand.map((h) => h.uid);
   // The copy's encounter, once its enemy turn has run: who is still on the board, and whether the case closed.
   let ended: { readonly enemies: readonly { readonly uid: EnemyUid }[]; readonly outcome: unknown } | null = null;
-  const told = toldWave(es.enc);
+  let fell: "turn" | "opening" | null = null;
+  const toldNow = toldWave(es.enc);
 
   if (plays) {
     let acting: Entry | null = null;
@@ -272,11 +279,14 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
     let wave = false;
     // The enemies the end of your turn brings in, by uid, before the enemy turn begins.
     const brought = new Map<EnemyUid, Mark | null>();
+    // What `listen` is told, kept until it is known that she stands.
+    let unheard: [GameEvent, boolean][] | null = [];
     const log: EventLog = {
       enabled: true,
       emit(e) {
         events += 1;
-        opts.listen?.(e, enemyTurn);
+        if (unheard === null) opts.listen?.(e, enemyTurn);
+        else if (opts.listen !== undefined) unheard.push([e, enemyTurn]);
         if (e.e === "hit" && e.target.unit === "player" && acting !== null) {
           hits += e.amount;
           // A module's step before Block (ask T3-contract 1) took `taken` of it; Block absorbed of the rest.
@@ -304,7 +314,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
         if (isFoundOut(e)) foundOut = true;
         if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
-        if (e.e === "waveIn") wave = e.wave === told;
+        if (e.e === "waveIn") wave = e.wave === toldNow;
         else if (e.e === "arrived" && wave) comes.push(e.def);
         else wave = false;
       },
@@ -362,6 +372,9 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
     };
     // An end that leaves the turn going on is done, and then the turn is ended.
     if (!endTurnThroughEnemyTurn(sim, payload, watch, opts.between) && sim.enc.outcome === null) endTurnThroughEnemyTurn(sim, payloadsOf(sim.game).none(sim), watch, opts.between);
+    if (sim.enc.outcome === "loss") fell = "turn";
+    else for (const [e, theirs] of unheard) opts.listen?.(e, theirs);
+    unheard = null;
     // Rule 39: won before the enemy turn began (the spend filled the last step, or a pass at the end of the turn).
     closes = !enemyTurn && sim.enc.outcome === "victory";
     // Rules 47 and 54: the enemies just in, on the board now or brought in by the end of your turn, sit the enemy turn
@@ -381,6 +394,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
       bleedNext = overTimeStacks(statusTableOf(sim.game), sim.enc.player.statuses);
       opts.after?.(encSim({ game: sim.game, state: cloneState(sim.state), log }));
       openPlayerTurn(next);
+      if (next.enc.outcome === "loss") fell = "opening";
     }
     // Each just in that still stands shows that move as your next turn opens, where a room's own rule may stop it.
     for (const e of later?.enc.enemies ?? []) {
@@ -436,7 +450,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
   if (es.enc.enemies.some((e) => hiddenNow.has(e.uid) && !e.justIn)) unknown.push({ why: "hiddenIntents" });
   if (met) unknown.push({ why: "unseenCard" });
   if (foundOut) unknown.push({ why: "foundOut" });
-  return {
+  const told: TurnForecast = {
     lost,
     foes: then,
     unknown,
@@ -454,6 +468,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
     kept,
     bleedNext,
   };
+  return { told, fell };
 }
 
 /**

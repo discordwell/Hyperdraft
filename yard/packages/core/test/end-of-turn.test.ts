@@ -76,12 +76,15 @@ it("END TURN's number is all the health she has lost as her next turn begins, an
   expect(told.unknown).toEqual([]);
 });
 
-it("counts on past her last health, but not where a module keeps her up", () => {
+it("counts on past her last health, but with the health she has where a rule keeps her up or changes it", () => {
   expect(toldAndDone(fight({}, 5)).told.lost).toBe(8);
   const keepsUp = (es: EncSim, s: { kept: boolean }): boolean => !s.kept && ((s.kept = true), (es.run.hp = 1), true);
   const once = { init: () => ({ kept: false }), keepsUp } as unknown as Partial<Mechanic>;
   const { told, lost } = toldAndDone(fight(once, 5, 0));
   expect([told.lost, lost]).toEqual([4, 4]);
+  // A rule that gives her somebody else's health: 60 for her 5, less the 5 past Block.
+  const swapped = toldAndDone(fight({ hooks: { turnEnd: (es: EncSim) => void (es.run.hp = 60) } }, 5, 0));
+  expect([swapped.told.lost, swapped.lost]).toEqual([-50, -50]);
 });
 
 it('"At the end of your turn" comes before the module\'s own turn end, with the hand and the energy still there, and the number has it', () => {
