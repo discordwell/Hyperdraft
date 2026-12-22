@@ -31,6 +31,7 @@ import { asInHand, printedFaceOf } from "../cards.tsx";
 import type { FollowerView, GlyphName, Held, Model, OrderChoice, Shape, TurnView } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE } from "../shape.tsx";
 import { ORDER, RISE } from "../foes.ts";
+import type { HandSlot } from "../table.tsx";
 import { TERM, besideLanes, layoutFor, presentedHand, slotsOf, statusChips, statusLine, termShort } from "../table.tsx";
 import { game } from "../../content/index.ts";
 import type { EatView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
@@ -280,7 +281,7 @@ export function Water(props: Props) {
   const layout = box === null ? null : layoutFor(m, box);
   const cards = presentedHand(m)?.hand.length ?? 0;
   const last = box === null || layout === null || !lifts ? undefined : slotsOf(box, layout, cards + 1).at(-1);
-  const empty: Rect | null = last === undefined ? null : { x: layout!.hand.x + Math.min(last.x, layout!.hand.w - last.w), y: layout!.hand.y + last.y, w: last.w, h: last.h };
+  const empty: HandSlot | null = last === undefined ? null : { ...last, x: layout!.hand.x + Math.min(last.x, layout!.hand.w - last.w), y: layout!.hand.y + last.y };
   const u: Measure = empty === null ? props.measure : { ...props.measure, slot: (empty.x + empty.w / 2 - stage.x) / props.measure.k };
 
   // The scene takes what the page draws, before the browser paints either.
@@ -563,14 +564,14 @@ export function Water(props: Props) {
  * The empty place at the hand's end that waits for one that may rise. With the fish over it (`turn`), its card lies there
  * as the engine has it once it has risen: its new cost, and the body it would join with.
  */
-function RiseSlot(props: { readonly rect: Rect; readonly fish: Fish; readonly turn: TurnView | null; readonly phone: boolean }) {
+function RiseSlot(props: { readonly rect: HandSlot; readonly fish: Fish; readonly turn: TurnView | null; readonly phone: boolean }) {
   const { rect, fish: f, phone } = props;
   const key = riseKey(f.view);
   const card = props.turn === null || key === null ? undefined : ahead(props.turn, { t: "key", key })?.now?.fall.hand.find((h) => h.card === f.view.card);
   const face = card === undefined ? null : printedFaceOf(f.view.kind, f.view.tier);
   return (
     <div data-region="rise-slot" aria-hidden="true" style={{ ...at(rect), pointerEvents: "none", ...(face === null ? { boxSizing: "border-box", borderRadius: phone ? 8 : 12, border: "2px dashed var(--line)", background: PLATE.slot, color: "var(--paper)", display: "flex", alignItems: "center", justifyContent: "center", opacity: 0.6 } : { borderRadius: 10, outline: "3px dashed var(--game-glow)", outlineOffset: 2, opacity: 0.94 }) }}>
-      {face === null ? <Glyph name="rise" size={phone ? 24 : 46} /> : <Card face={asInHand(face, card!)} w={rect.w} h={rect.h} kindWord={false} tips={false} />}
+      {face === null ? <Glyph name="rise" size={phone ? 24 : 46} /> : <Card face={asInHand(face, card!)} w={rect.w} h={rect.h} kindWord={false} tips={false} brief={rect.brief ? true : rect.less ? "cut" : false} />}
     </div>
   );
 }
