@@ -544,6 +544,7 @@ function fireOver(es: EncSim, uid: CardUid, r: Reading): number {
  *   - a block a foe shuts (a pick on it): a card's hit, as a frozen one is;
  *   - a stone: the card spent on it, but for the stones the digging cards of a hand break as they fire;
  *   - what a foe strikes for by what it has in its sack, each turn left;
+ *   - the other way, the health of a Risen Stone that the cards stuck in it have done with;
  *   - the foes a Mender can still get up, standing or lying, as their health in the room, and never more than the Mender's
  *     own, whose fall ends it. Only the lying priced, a Miner at 1 health was worth more than the same Miner felled.
  */
@@ -556,7 +557,7 @@ function foesHold(es: EncSim, r: Reading, turns: number, foeHp: number): number 
   v += shutBlocks(c).size * hit;
   v += Math.max(0, Object.keys(c.stones ?? {}).length - drawn(es, c, t, (d) => (d.digs ?? 0) > 0)) * hit;
   const own = foesOwn(es, c);
-  v += own.blows * turns;
+  v += own.blows * turns - FOE_HP * own.spent;
   for (const { by, health } of own.raises) v += FOE_HP * Math.min(health, by.hp + by.block / 2);
   return v;
 }

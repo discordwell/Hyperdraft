@@ -3,7 +3,7 @@
 // row through `shutBlocks`. No other file names a foe.
 
 import type { EffectCtx, EncSim, EnemyState, EnemyUid, FoeRules, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
-import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, runEffect, showAction, statusTableOf } from "../../../../../packages/core/src/index.ts";
+import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, runEffect, showAction, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
@@ -32,6 +32,7 @@ import { noonman } from "./noonman.ts";
 import { pebble } from "./pebble.ts";
 import { serpent } from "./serpent.ts";
 import { shell } from "./shell.ts";
+import { stone } from "./stone.ts";
 import { bare } from "./stones.ts";
 import { stowe } from "./stowe.ts";
 import { tender } from "./tender.ts";
@@ -57,6 +58,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   pebble,
   serpent,
   shell,
+  stone,
   stowe,
   tender,
   tender2: tender,
@@ -167,6 +169,12 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
       const [thing] = c.built.splice(at, 1);
       sign("throws", { card: uid });
       falls(c, dataFn(es.game), coursePort(es), thing!);
+    },
+    fall: () => {
+      if (e === null || enemyByUid(es, e.uid) === null) return;
+      // One more foe she has felled, as the Work counts them.
+      c.fallen = (c.fallen ?? 0) + 1;
+      loseHp(es, { unit: "enemy", uid: e.uid }, e.hp, by.source);
     },
     lands: (amount) => {
       if (amount !== undefined) return lands(amount);
@@ -370,15 +378,18 @@ export function foesCount(es: EncSim, c: CourseState, laid: readonly LaidCard[],
   const tally = [...hits, ...crackHarm(es, c, laid, cracked)];
   const done = { laid: laid.map((l) => ({ uid: l.uid, at: l.at, width: l.width, dug: dug.has(l.uid) })), noise: Math.max(0, workNoise(es, t, heard).units / t.unit), tally };
   each(es, c, "counted", (hook, x) => (x.move === null ? undefined : hook(x, done)));
+  each(es, c, "ends", (hook, x) => hook(x));
 }
 
-/** What only the foes' own states know of the fight to come, for the player's leaf (value.ts `foesHold`): what they strike for a turn by what they hold, and the health each can still get up. */
-export function foesOwn(es: EncSim, c: CourseState): { readonly blows: number; readonly raises: readonly { readonly by: EnemyState; readonly health: number }[] } {
+/** What only the foes' own states know of the fight to come, for the player's leaf (value.ts `foesHold`): what they strike for a turn by what they hold, the health they have left that is as good as gone, and the health each can still get up. */
+export function foesOwn(es: EncSim, c: CourseState): { readonly blows: number; readonly spent: number; readonly raises: readonly { readonly by: EnemyState; readonly health: number }[] } {
   let blows = 0;
+  let spent = 0;
   const raises: { by: EnemyState; health: number }[] = [];
   each(es, c, "blows", (hook, x) => void (blows += hook(x)));
+  each(es, c, "spent", (hook, x) => void (spent += hook(x)));
   each(es, c, "raises", (hook, x) => void raises.push({ by: enemyByUid(es, x.foe as EnemyUid)!, health: hook(x) }));
-  return { blows, raises };
+  return { blows, spent, raises };
 }
 
 /** Whether a foe that stands pushes the course along each turn. A foe that has fallen has left `c.foes`. */

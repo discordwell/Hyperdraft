@@ -38,6 +38,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} lets ${n} of ${at} in.`;
     case "sticks":
       return `${at} sticks in ${foe}.`;
+    case "splits":
+      return `${foe} splits.`;
     case "rolls":
       return "card" in on ? `${foe} rolls into ${at}${for_}.` : `${foe} rolls down ${at} at you${for_}.`;
     case "digs":

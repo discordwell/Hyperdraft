@@ -55,13 +55,13 @@ const SPIKE_GROWS: ModuleExample = {
     enemies: { R: 1 },
   },
   script: [
-    { expect: [{ check: "enemyHp", enemy: "R", is: 36 }] },
+    { expect: [{ check: "enemyHp", enemy: "R", is: 40 }] },
     { act: { do: "endTurn", payload: "{Lode}@0" } },
     {
       expect: [
         { check: "events", id: "course", are: ["fired:1@0/Lode", "built:1@0/Lode", "loosed:1@0/Lode", "rang:1@0/Lode"] },
         { check: "observed", id: "course", at: "blocks.0.stands.n", is: 1 },
-        { check: "enemyHp", enemy: "R", is: 33 },
+        { check: "enemyHp", enemy: "R", is: 37 },
         { check: "observed", id: "noise", at: "heard", is: 1 },
       ],
     },
@@ -70,7 +70,7 @@ const SPIKE_GROWS: ModuleExample = {
       expect: [
         { check: "events", id: "course", are: ["fired:1@0/Lode", "loosed:1@0/Lode", "rang:1@0/Lode"] },
         { check: "observed", id: "course", at: "blocks.0.stands.n", is: 2 },
-        { check: "enemyHp", enemy: "R", is: 27 },
+        { check: "enemyHp", enemy: "R", is: 31 },
         { check: "observed", id: "noise", at: "heard", is: 2 },
       ],
     },
@@ -335,12 +335,12 @@ const LIGHT_ROOM: ModuleExample = {
         { check: "observed", id: "course", at: "blocks.0.free", is: true },
         { check: "observed", id: "course", at: "foes.1.lit", is: true },
         { check: "observed", id: "course", at: "lights", is: 1 },
-        { check: "intent", actor: "D2", is: "Two Blows 6x2" },
+        { check: "intent", actor: "D2", is: "Two Blows 8x2" },
       ],
     },
     { act: { do: "endTurn", payload: "" } },
     // Still lit beside the course a Work later (LN442: "a light that stays lit for the rest of the fight").
-    { expect: [{ check: "events", id: "course", are: ["fired:1@-1/Light", "rang:1/Light"] }, { check: "observed", id: "course", at: "beside.0.name", is: "Light the Room" }, { check: "observed", id: "course", at: "lights", is: 1 }, { check: "observed", id: "course", at: "foes.1.lit", is: true }] },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@-1/Light", "rang:1/Light", "sign:1@3", "sign:1@3"] }, { check: "observed", id: "course", at: "beside.0.name", is: "Light the Room" }, { check: "observed", id: "course", at: "lights", is: 1 }, { check: "observed", id: "course", at: "foes.1.lit", is: true }] },
   ],
 };
 
@@ -391,7 +391,7 @@ const UNLIT_STRIKE: ModuleExample = {
   setup: {
     ...base,
     case: fightId(3),
-    deck: [card("Wall", "wall", 2), card("Lamp", "lamp"), ...braces(4)],
+    deck: [card("Wall", "wall", 3), card("Lamp", "lamp"), ...braces(4)],
     shuffles: [["BraceA", "BraceB", "BraceC", "BraceD", "Wall", "Lamp"], ["Wall", "BraceA", "BraceB", "BraceC", "BraceD", "Lamp"], ["Lamp", "BraceD", "BraceA", "BraceB", "BraceC"]],
     picks: [],
     enemies: { D1: 1, D2: 2 },
@@ -401,13 +401,13 @@ const UNLIT_STRIKE: ModuleExample = {
     // Guard 12: the front Digger's 10 meets it; the unlit one's 10 passes it.
     { act: { do: "endTurn", payload: "{BraceA}@0,{BraceB}@1" } },
     { afterEnemyTurn: [{ check: "hp", is: 60 }, { check: "block", is: 2 }] },
-    // Guard 18 and a wall of 16: the front Digger's 6 and 6 meet Guard; the unlit one's 6 and 6 meet the wall.
+    // Guard 18 and a wall of 24, each Digger with its second ore: the front one's 8 and 8 meet Guard; the unlit one's meet the wall.
     { act: { do: "endTurn", payload: "{Wall}@0,{BraceA}@1,{BraceB}@2,{BraceC}@3" } },
-    { afterEnemyTurn: [{ check: "hp", is: 60 }, { check: "block", is: 6 }] },
-    { expect: [{ check: "observed", id: "course", at: "blocks.0.stands.health", is: 4 }] },
+    { afterEnemyTurn: [{ check: "hp", is: 60 }, { check: "block", is: 2 }] },
+    { expect: [{ check: "observed", id: "course", at: "blocks.0.stands.health", is: 8 }] },
     // A lampstone lights every foe: the one behind shows its intent.
     { act: { do: "endTurn", payload: "{Lamp}@1" } },
-    { expect: [{ check: "observed", id: "course", at: "foes.1.lit", is: true }, { check: "intent", actor: "D2", is: "Strike 11" }] },
+    { expect: [{ check: "observed", id: "course", at: "foes.1.lit", is: true }, { check: "intent", actor: "D2", is: "Strike 12" }] },
   ],
 };
 

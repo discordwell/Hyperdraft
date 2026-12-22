@@ -47,6 +47,8 @@ export type FoeCtx = {
   readonly throwDown: (uid: number) => void;
   /** Strikes one wall of hers and nothing else, wherever it stands: what passes it is lost. */
   readonly strikeWall: (uid: number, amount: number) => void;
+  /** It falls now, whatever health it has left. */
+  readonly fall: () => void;
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
   readonly stone: (block: number) => boolean;
 };
@@ -99,6 +101,8 @@ export type Foe = {
   readonly fired?: (x: FoeCtx, at: AtBlock) => void;
   /** The Work has ended, before the noise is heard and the hand goes. */
   readonly counted?: (x: FoeCtx, done: WorkDone) => void;
+  /** The Work has ended, as in `counted`, whatever move it has. */
+  readonly ends?: (x: FoeCtx) => void;
   /** The move it shows for its next turn, by name, given the one its order chose. */
   readonly shows?: (x: FoeCtx, picked: string) => string;
   /** Its move's attack as it lands now: the number on its head, read from what `counted` wrote; null as the move says it. Rise and the rest come after. */
@@ -114,6 +118,8 @@ export type Foe = {
   // What only its own state knows and the test player has to (value.ts `foesHold`), as numbers of its rule, never prices.
   /** The full health of every foe it can still get up, standing or lying. */
   readonly raises?: (x: FoeCtx) => number;
+  /** How much of the health it has left is as good as gone by its own rule. */
+  readonly spent?: (x: FoeCtx) => number;
   /** What it strikes for a turn by what it holds, on average over its order, before her Guard. */
   readonly blows?: (x: FoeCtx) => number;
   /** While it stands, everything on the course moves one block right each turn and falls off its end. */

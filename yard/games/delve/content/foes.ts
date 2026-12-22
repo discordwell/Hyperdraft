@@ -67,7 +67,6 @@ const FOES = {
   // left of the hits turns every snap; the measures are in the run's results/T5/r2/p0/fixer.md.
   // Its double bite is "Tear", not "Snap": "snaps" is the course's word for the hit back (T5 r3 looker-screen S20).
   wolf: { name: "Starving Wolf", hp: 12, night: true, snaps: 6, role: "regular", moves: [move("Bite", "bite", hit(6)), move("Tear", "bite", hit(3, 2)), move("Howl", null, rise(2))], weights: [5, 3, 2] },
-  stone: { name: "Risen Stone", hp: 28, night: true, role: "regular", moves: [move("Crush", "earth", hit(11)), move("Frost Grind", "earth", rimed(6, 1)), move("Settle", null, guard(8), rise(2))], weights: [9, 6, 5] },
   bear: { name: "Woken Bear", hp: 36, night: true, role: "regular", moves: [move("Maul", "bite", hit(12)), move("Swipe", "bite", hit(6, 2)), move("Roar", null, rise(3))] },
   // Its name read as a stand-in ("Ice-Cave Thing"; T5 r4 looker-first-timer); the story says only that it thaws.
   thaw: { name: "The Thaw", hp: 60, night: true, role: "elite", moves: [move("Breath of Rime", "water", rimed(5, 2)), move("Crush", "earth", hit(16)), move("Shards", "water", hit(5, 3))], weights: [3, 4, 3] },
@@ -121,7 +120,6 @@ const DRAFT_ONE_BLOCKS: Readonly<Record<Place, number>> = { fell: 3, salt: 4, ha
  */
 export const FELL_SIZE: Readonly<Record<KeptKey, Scale>> = {
   wolf: { hp: 1, hit: 1 },
-  stone: { hp: 1, hit: 1.15 },
   bear: { hp: 1, hit: 1.15 },
   thaw: { hp: 0.9, hit: 1.15 },
   tor: { hp: 0.95, hit: 1.25 },

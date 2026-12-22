@@ -430,6 +430,18 @@ function crag(m: Model, id: string, p: Creature, s: Stance) {
     b(p.accent, x,leg+i*3,-1, 3,3,1, tor ? "glass" : "leaf");
     if (tor) b(I.gold, x,leg+i*3,-1, 1,2,1, "glass");
   }
+  // The cards stuck in it, each cut in at a slant, and a crack from each.
+  const stuck = Number(/^stuck-(\d)$/.exec(s.doing)?.[1] ?? 0);
+  for (let i = 0; i < stuck; i++) {
+    const y = leg+h-5-6*i, x = i%2 ? w-5 : -5;
+    about(m, x+4,y+2, i%2 ? 24 : -24, () => {
+      b(I.paper, x,y-1,-5, 9,11,2, "weave");
+      b(I.azure, x+1,y+4,-5.6, 7,4,1, "glass");
+      b(I.text, x+1,y+8.4,-5.6, 5,1.2,1);
+    });
+    b(I.coal, i%2 ? 3 : 4,y-3,-1.4, 5,1.4,1);
+    b(I.coal, i%2 ? 2 : 8,y-6,-1.4, 1.4,4,1);
+  }
   });
 }
 

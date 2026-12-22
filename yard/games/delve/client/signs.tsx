@@ -118,6 +118,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   breaks: { as: "ground", glyph: "boulder", title: "The stone breaks", rank: 26 },
   stops: { as: "tag", glyph: "stopped", title: "Stopped", rank: 70 },
   sticks: { as: "tag", glyph: "stuck", title: "Sticks", rank: 68 },
+  splits: { as: "tag", glyph: "stuck", title: "Splits", rank: 69, good: true },
   throws: { as: "tag", glyph: "thrown", title: "Thrown down", rank: 66 },
   pick: { as: "tag", glyph: "foe-pick", title: "Pick", rank: 60, blow: true },
   rolls: { as: "tag", glyph: "rolls", title: "Rolls here", rank: 57, blow: true },

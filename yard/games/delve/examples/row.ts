@@ -52,7 +52,7 @@ const events = (...are: string[]) => ({ check: "events" as const, id: COURSE, ar
 const refused = (payload: string, is: string | null) => ({ check: "refused" as const, payload, is });
 
 const WOLF = { howl: moveOf("wolf", 3) };
-const STONE = { grind: moveOf("stone", 2), settle: moveOf("stone", 3) };
+const BREATH = moveOf("thaw", 1);
 
 export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.work-order -----------------------------------------------------------------------------------------
@@ -170,16 +170,16 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       work("{PickA}@0,{Lamp}@1,{BraceA}@2"),
       {
         expect: [
-          events("fired:1@0/PickA", "fired:1@1/Lamp", "built:1@1/Lamp", "fired:1@2/BraceA", "beside:1@1/Lamp"),
+          events("fired:1@0/PickA", "fired:1@1/Lamp", "built:1@1/Lamp", "fired:1@2/BraceA", "beside:1@1/Lamp", "sign:1@3", "sign:1@3"),
           seen("beside.0.name", "Lampstone"),
           seen("blocks.1.stands", null),
           seen("blocks.1.free", true),
           seen("foes.1.lit", true),
-          { check: "intent", actor: "DiggerB", is: "Two Blows 6x2" },
+          { check: "intent", actor: "DiggerB", is: "Two Blows 8x2" },
         ],
       },
       work("{PickA}@0,{PickB}@1,{BraceA}@2"),
-      { expect: [events("fired:1@-1/Lamp", "fired:1@0/PickA", "fired:1@1/PickB", "fired:1@2/BraceA"), seen("beside.0.name", "Lampstone")] },
+      { expect: [events("fired:1@-1/Lamp", "fired:1@0/PickA", "fired:1@1/PickB", "fired:1@2/BraceA", "sign:1@3", "sign:1@3"), seen("beside.0.name", "Lampstone")] },
     ],
   },
 
@@ -188,14 +188,14 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "full-course",
     title: "With every block taken or frozen, a Pick is laid over a wall, and the wall goes to the discard pile as the Work starts",
     teaches: [],
-    // Walking Rocks: the Risen Stone's Frost Grind leaves rime on the rightmost free block.
-    setup: fight(2, [card("WallA", "wall"), card("WallB", "wall"), card("Cairn", "cairn"), card("PickA", "pick"), card("BraceA", "brace")], {
+    // The Ice Cave: the Thaw's Breath of Rime leaves rime on the rightmost free block.
+    setup: fight(6, [card("WallA", "wall"), card("WallB", "wall"), card("Cairn", "cairn"), card("PickA", "pick"), card("BraceA", "brace")], {
       shuffles: [["WallA", "WallB", "Cairn", "PickA", "BraceA"], ["PickA", "BraceA"], ["WallA", "PickA", "BraceA"]],
       picks: [
-        { actor: "Stone", turn: 1, action: STONE.grind },
-        { actor: "Stone", turn: 2, action: STONE.settle },
+        { actor: "Thaw", turn: 1, action: BREATH },
+        { actor: "Thaw", turn: 2, action: BREATH },
       ],
-      enemies: { Stone: 1 },
+      enemies: { Thaw: 1 },
     }),
     script: [
       work("{WallA}@0,{WallB}@1,{Cairn}@2"),
@@ -210,7 +210,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       work("{PickA}@0"),
       {
         expect: [
-          events("cleared:1@0/WallA", "fired:1@0/PickA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/Cairn", "alone:0@2/Cairn"),
+          events("cleared:1@0/WallA", "fired:1@0/PickA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/Cairn", "alone:0@2/Cairn", "rimed:2", "walled:7@1/WallB"),
           seen("blocks.0.stands", null),
           // The wall went to the discard pile, so the next shuffle deals it.
           { check: "hand", is: ["WallA", "PickA", "BraceA"] },

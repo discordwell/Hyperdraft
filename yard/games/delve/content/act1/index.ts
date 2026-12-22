@@ -156,10 +156,10 @@ const FIGHTS: readonly Fight[] = [
   { id: IDS.floor, scene: "a1.open.floor", role: "open", foes: [own("noonman")], wave: { foes: [own("noonman")], turn: 2, via: FLOOR } },
 
   // The middle: the rock has Marl cornered at the back of his old tunnel, behind it.
-  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [kept("stone")], people: [at(MARL, 0.9)] },
+  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], people: [at(MARL, 0.9)] },
 
   // The plain fights, from the second row.
-  { id: IDS.rock, scene: "a1.rock", role: "pool", foes: [kept("stone")], row: ROW.second },
+  { id: IDS.rock, scene: "a1.rock", role: "pool", foes: [own("stone")], row: ROW.second },
   // The flock grazes behind Wren, and the wolves come at them through her.
   { id: IDS.flock, scene: "a1.flock", role: "pool", foes: [kept("wolf"), kept("wolf"), kept("wolf")], people: [at(FLOCK, 0.05)], row: ROW.second },
   // A Great Digger under the orchard's trees: a lone big one.
@@ -181,7 +181,7 @@ const FIGHTS: readonly Fight[] = [
   // The mule is cornered at the far end, behind the things that have it.
   { id: IDS.mule, scene: "a1.mule", role: "pool", foes: [own("gnawer"), own("gnawer"), kept("wolf")], people: [at(MULE, 0.93)], row: ROW.afterMiddle },
   // Rocks round something much bigger: the Great Tor's ring, the last fight before the bunk's row.
-  { id: IDS.late, scene: "a1.late", role: "pool", foes: [kept("stone"), own("pebble")], row: ROW.afterMiddle },
+  { id: IDS.late, scene: "a1.late", role: "pool", foes: [own("stone"), own("pebble")], row: ROW.afterMiddle },
 
   // The harder fights.
   { id: IDS.ice, scene: "a1.ice", role: "elite", foes: [kept("thaw")], row: ROW.third },
