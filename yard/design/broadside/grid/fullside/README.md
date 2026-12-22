@@ -24,11 +24,12 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 ## Where it differs from its design
 
 - A card that does not fire (Shutter, Trapdoor) counts, and stays in its gun. The design spent it.
-- Roll Call does not count the small ships that are out, it calls them home. When its side fires, all small ships come back to the hand, lost ones and Bombers that have struck too. They cost no order that turn. The card is then out for the fight.
+- Roll Call does not count the small ships that are out, it calls them home. When its side fires, all small ships come back to the hand, lost ones too. They cost no order that turn. The card is then out for the fight.
 - On Hard a loaded gun stops 1 of a hit, not all of it. More foes come on Hard, and 2 lights come back between fights, not 4. Regular has none of the three.
 - A Freighter comes on one space a turn, not two.
 - Her Torpedo hits for 1 more than the number of the side it leaves, not for 5. With a plain 5, one of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn.
-- Bombers hit for 4, and 1 more for each other small ship that is out. They are out for the fight once they have struck, unless a Flight Deck takes them home.
+- Bombers hit for 4, and 1 more for each other small ship that is out. Once they have struck they come home, to the cards that are spent, or to the hand with a Flight Deck.
+- Fighters cost two orders once some have been shot down in this fight, until a Roll Call brings those back. The first deck has one, so they change nothing there. A Trapdoor costs no order in a gun that a foe stands before: the Winch brings one there, and so does the wheel.
 - The Winch and the Tug cost no order. Hard Over costs none while the wheel is over.
 - Double Charge is Hard Over, the card for the wheel: it counts 1, and 3 on the turn after she swings. As a plain 2 it was the best card anywhere.
 - The first deck is six Charges, two Shutters, a Held Breath, a Hard Over, Fighters and a Winch, not eight Charges, two Shutters and two Tugs.
@@ -53,15 +54,15 @@ Whole voyages, a card of one plan after each fight:
 
 | Player | Hard: come home | First fight | Second | Third | Regular: come home |
 |---|---|---|---|---|---|
-| THREE | 49 of 100 (192 voyages) | 83 won, 9.5 lights left | 89, 7.5 left | 66, 5.4 left | 98 (48) |
-| THREE, and takes any card and part | 40 (96) | 84, 9.5 left | 85, 8.1 left | 55, 5.0 left | |
-| THREE, and takes no card and no part | 15 (96) | 84, 9.5 left | 88, 7.5 left | 20, 4.6 left | |
-| TWO | 2 (96) | 55 | 30 | 13 | |
-| NEXT | 1 (96) | 48 | 52 | 4 | 19 (48) |
-| PLAIN | 0 (96) | 29 | 21 | 0 | 40 (48) |
+| THREE | 47 of 100 (192 voyages) | 89 won, 9.4 lights left | 86, 7.5 left | 62, 5.6 left | 98 (48) |
+| THREE, and takes any card and part | 48 (192) | 89, 9.4 left | 90, 7.9 left | 60, 5.6 left | |
+| THREE, and takes no card and no part | 21 (192) | 89, 9.4 left | 88, 7.6 left | 27, 5.7 left | |
+| TWO | 1 (96) | 55 | 45 | 4 | |
+| NEXT | 0 (96) | 32 | 52 | 0 | 19 (48) |
+| PLAIN | 0 (96) | 24 | 43 | 0 | 40 (48) |
 
 - The second and third fights are counted of those who came to them.
-- The first row is counted with the rules as they are. The other rows, and the cards below, had a Flight Deck that sent out Fighters every fourth turn; every fifth changed the first row from 48 to 49.
+- Hard is counted from seed 501 with the rules as they are (22 December, after the last change to Fighters, Bombers and Trapdoor). Before that change and on other seeds the first three rows were 49, 40 and 15. Regular was not counted again.
 - The bolder cards (below) made Regular easier: before them THREE came home in 88, NEXT in 13 and PLAIN in 2. Hard was set again for them, Regular was not.
 - THREE weighs lights more on Hard than on Regular (4 against 1.6 in `worth`). With the old weight it brought home fewer. A bar for the strongest player has to be set against the best weight.
 - A Toll Boat more in the first or the middle fights changed nothing: 53 to 56 of 100, against 53 without.
@@ -73,24 +74,28 @@ Whole voyages, a card of one plan after each fight:
 
 A fresh player of another toy won a voyage and said: "The starting cards did the work." So it was counted here too, with `count/taken.mjs`: the same voyages on Hard, once with nothing taken and once with each card or part, played by THREE. A use means that its own words happen: a Hard Over counts 3 or is laid free, a Held Breath has waited, a Tug takes a hit.
 
-Before, only one of eleven cards was worth taking. The table gives how often a card is used for its own words in the very next fight, for each copy in the deck, and in how many of 100 fights at least once. "It gave" is the voyages of 100 that come home with it, less those with no card: 40 before (89 voyages), 35 now (108). Each such number can be 5 off.
+Before, only one of eleven cards was worth taking. The table gives how often a card is used for its own words in the very next fight, for each copy in the deck, and in how many of 100 fights at least once. "It gave" is the voyages of 100 that come home with it, less those with no card: 40 before (89 voyages), 38 now (170, seeds 501 to 692). Each such number can be 5 off.
 
 | Card | Used, before | It gave | What was changed | Used now | It gives now |
 |---|---|---|---|---|---|
-| Fighters | 0.9 (99) | +22 | nothing, but not at a Freighter | 1.0 (99) | +30 |
-| Grit | 0.5 (36) | -7 | nothing; the counted player | 0.7 (49) | +21 |
-| Tug | 1.1 (63) | -5 | costs no order | 1.3 (78) | +15 |
-| Shutter | 0.6 (71) | +3 | nothing | 0.5 (71) | +12 |
-| Roll Call | 0.5 (51) | -12 | nothing | 0.5 (48) | +11 |
-| Hard Over | 0.4 (63) | -4 | costs no order while the wheel is over | 2.2 (98) | +9 |
-| Torpedo | 0.4 (34) | -4 | 1 more than the number of its side | 1.0 (75) | +9 |
-| Held Breath | 0.1 (18) | -5 | grows by 2 a turn, not 1 | 0.7 (78) | +5 |
-| Trapdoor | 0.9 (87) | -1 | nothing | 0.9 (85) | +4 |
-| Bombers | 0.0 (2) | -27 | hit for 4, not 2 | 0.9 (92) | -2 |
+| Bombers | 0.0 (2) | -27 | hit for 4, not 2; come home after they strike | 1.4 (93) | +20 |
+| Shutter | 0.6 (71) | +3 | nothing | 0.5 (71) | +17 |
+| Hard Over | 0.4 (63) | -4 | costs no order while the wheel is over | 2.1 (98) | +15 |
+| Fighters | 0.9 (99) | +22 | two orders once some are lost; not at a Freighter | 1.0 (98) | +14 |
+| Roll Call | 0.5 (51) | -12 | nothing | 0.5 (49) | +12 |
+| Torpedo | 0.4 (34) | -4 | 1 more than the number of its side | 0.9 (67) | +12 |
+| Grit | 0.5 (36) | -7 | nothing; the counted player | 0.6 (52) | +11 |
+| Trapdoor | 0.9 (87) | -1 | costs no order where a foe stands before the gun | 0.8 (76) | +11 |
+| Tug | 1.1 (63) | -5 | costs no order | 1.3 (80) | +7 |
+| Held Breath | 0.1 (18) | -5 | grows by 2 a turn, not 1 | 0.8 (79) | +2 |
 | a second Winch | 0.5 (58) | -23 | costs no order; no longer offered, one is in the first deck | | |
 
 - **Orders are scarce here, cards are not.** That is why "costs no order" makes a card bold, and a larger number often does not.
 - Part of it was the counted player: it laid a Grit that counted nothing, and a Hard Over whether she was about to swing or not. It looks at that now (`nextTurn` in `minds.mjs`). Grit went from -7 to +18 by that alone.
+- **Fighters, Bombers and Trapdoor.** Before the last change they gave +21, +4 and +8 on seeds 201 to 392, where 37 come home with nothing taken. Fighters were far ahead of every other card, and the other two gave nothing to go for.
+  - Fighters: one flight out at a time changed nothing (+22). Only at a foe that does not shoot this turn, only at a foe beside her, or never at a Chaser made Hard harder, for the first deck has one: 14, 22 and 31 came home with nothing taken. Two orders once some are lost leaves the first deck as it was, and gives +12.
+  - Bombers: no order for them gave +7, a strike at once +4, home only with another small ship out +4, home always +15.
+  - Trapdoor: a hit stopped whole gave +11, no order anywhere +14, a count of 1 while it waits +15, no order where a foe stands before the gun +13. The last one goes with the Winch and the wheel.
 - Tried and left: Grit with 1 more (+26 to +29, the best card of all), Fighters for two orders (+5), a Held Breath that grows by 1.
 
 The parts are counted in the last fight. "Won" is that fight won of 100, less the same fights with no part: 35 before (79 fights), 18 now (130).
@@ -243,7 +248,8 @@ What is open:
 
 - Grit is the best single card for The Boats half way through a run, and it belongs to another plan.
 - Give Hard Over nothing instead of 1 while she has not swung, and a dull player falls from 24 to 16 of 100. One Great Side then loses about 8.
-- Fighters are the best card of all by some way (+30), and the Bombers and the Trapdoor give next to nothing. No person has said yet whether that is felt.
+- With cards of a plan 47 of 100 voyages on Hard come home, with any card that lies there 48, with none 21 (192 each, seeds 501 to 692). So taking cards matters, and which ones does not show in this. Before the last change it was 49, 40 and 15 on other seeds.
+- Held Breath (+2) gives the least now.
 - On a phone some labels still touch: the number of an order over a foe's mark, and a foe's mark at the edge of a side's button.
 
 ## Tried and left out
