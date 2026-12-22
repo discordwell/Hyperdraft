@@ -7,8 +7,9 @@ import type { CardView, FenceView } from "../../../../packages/core/src/index.ts
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
-import { AgainButton, ChooseButton } from "../../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, ChooseButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { DealOffer, RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
@@ -229,6 +230,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const { send, box } = props;
   const beaten = useStore().ended()?.by?.foe != null;
   const o = obsOf(props);
+  const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
   if (o?.screen.view !== "over") return null;
   const { run, road } = o, won = o.screen.result === "won";
   return (
@@ -241,8 +243,8 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       foot={
         <>
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
-          <ChooseButton<Shape> send={send} className="quiet" />
-          <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={send} className="go" />
+          <ChooseButton<Shape> send={send} deals={!offer} className="quiet" />
+          <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={send} noDeal={offer} className="go" />
         </>
       }
     >
@@ -251,6 +253,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
           <div>
             <h1>{won ? "She sees your light." : "Your light went out."}</h1>
             <p>{endedWords(won, run, road)} {burnedWords(road)}</p>
+            <RunDeal />
             <EndLine />
           </div>
           {beaten ? <BeatBy size={84} /> : road.lostTo !== null && (
@@ -260,6 +263,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
             </span>
           )}
         </header>
+        {offer && <DealOffer<Shape> send={send} none={false} style={{ height: 184 }} />}
         <Way way={road.way} won={won} wide={box.size.w - 48} />
         <div className="ph-last-row">
           <Relics o={o} most={12} size={36} />

@@ -23,7 +23,7 @@ function offered(held: readonly (typeof A)[]): readonly string[] {
   const g = world({ cases: [mkCase("x")], leads: [], acts: [mkAct({ boss: "boss" }), mkAct({ act: 2, coldOpens: ["x"], boss: "boss2" })] });
   const s = sim(g);
   s.state.run.day = 5;
-  playCase(s, C("x"));
+  playCase(s, C("x"), false);
   encSim(s).enc.bonusRewards.push({ grant: "relicOf", relics: [A, B] });
   s.state.run.relics.push(...held);
   win(s);

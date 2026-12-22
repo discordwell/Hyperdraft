@@ -124,6 +124,17 @@ describe("a module's rules for its foes", () => {
     expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => e.uid)).toEqual([first, second, third]);
   });
 
+  it("gets a fallen foe up with part of its health and the move it was about to make, which it makes that turn", () => {
+    const es = fight({ gone: (sim, _s, _foe, was) => raiseFallen(sim, was, { hp: 3, acts: true }) }, { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }] });
+    const uid = es.enc.enemies[0]!.uid;
+    const before = projectView(es.state);
+    const block = capture(es, () => defeatEnemies(es, [uid], "killed"));
+    expect(es.enc.enemies.map((e) => [e.uid, e.hp, e.intent?.action])).toEqual([[uid, 3, A.jab]]);
+    expect(es.enc.outcome).toBeNull();
+    expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => [e.uid, e.hp])).toEqual([[uid, 3]]);
+    expect(labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:player")).length).toBe(1);
+  });
+
   it("a foe called to stand before its caller comes in right in front of it, and the view has it there", () => {
     const es = fight({}, { caseId: K.plain, enemies: [{ enemy: E.dummy }, { enemy: E.dummy }, { enemy: E.dummy }] });
     const [first, second, third] = es.enc.enemies.map((e) => e.uid);

@@ -74,10 +74,10 @@ it("starts an ambush's foes with the Flame its stop says", () => {
     const says = observe(game, fight).run.map!.stops.find(s => s.id === stop.id)!.says;
     if (fight.screen.screen !== "encounter") throw new Error(fight.screen.screen);
     const flames = fight.screen.enc.enemies.map(e => e.statuses.grit ?? 0);
-    // On top of what a foe that stands alone starts with anyway.
-    const alone = (game.content.cases[fight.screen.enc.caseId]!.mech?.["foes"] as { flame: number } | undefined)?.flame ?? 0;
+    // On top of what the dark gives it.
+    const dark = (game.content.cases[fight.screen.enc.caseId]!.mech?.["foes"] as { dark: number } | undefined)?.dark ?? 0;
     expect(says).toContain(`each foe starts with ${AMBUSH_FLAME[on]} more Flame`);
-    expect(new Set(flames)).toEqual(new Set([AMBUSH_FLAME[on] + alone]));
+    expect(new Set(flames)).toEqual(new Set([AMBUSH_FLAME[on] + dark]));
   }
 });
 
@@ -198,6 +198,30 @@ it("a lantern with one light buys no card, relic, upgrade, gold or health for go
     expect(viewOf(three.state, three.stop, choice.id, answer.id).not, `${choice.name}: ${answer.says}`).toBeNull();
   }
   expect(asked).toBeGreaterThan(3);
+});
+
+// Regression (a first player, 2026-12-22): five lights went out at an answer with 55 gold in hand, and the relic that keeps them had said nothing.
+it("Lamplighter's Fee keeps the lantern at an answer that would put it out, and says so", () => {
+  const { state, stop } = first(3, (s, st) => choiceAt(st.run, s)?.id === "slack", 3);
+  const choice = choices.find(c => c.id === "slack")!;
+  const line = (at: GameState) => answersAt(game, at.run, at.run.mech!["wick"]!, stop, choice).find(a => a.id === "wait")!.lines[0]!.text;
+  expect(line(state)).toBe("Your lantern goes out, and its 6 Flame with it");
+  state.run.relics.push(relicId("moth_fee"));
+  expect(line(state)).toBe("Pay 10 gold, and your lantern stays lit");
+  const after = act(structuredClone(state), "mech:wick:wait");
+  expect([lanternOf(after.run).lit, after.run.gold]).toEqual([3, state.run.gold - 10]);
+  state.run.gold = 9;
+  expect(lanternOf(act(state, "mech:wick:wait").run).lit).toBe(0);
+});
+
+// Regression (a first player, 2026-12-22): the Old Shark's card came plain to a lit lantern.
+it("Reading Lamp upgrades the card an answer gives, as the answer says", () => {
+  const { state, stop } = first(3, (s, st) => choiceAt(st.run, s)?.id === "shark", 3);
+  state.run.relics.push(relicId("moth_reading"));
+  const said = answersAt(game, state.run, state.run.mech!["wick"]!, stop, choices.find(c => c.id === "shark")!).find(a => a.id === "tooth")!.lines.find(l => l.card !== undefined)!;
+  const after = act(state, "mech:wick:tooth");
+  const got = Object.values(after.run.deck).find(c => state.run.deck[c.uid] === undefined)!;
+  expect([said.text.endsWith("+"), said.card, got.tier]).toEqual([true, { id: got.card, tier: 1 }, 1]);
 });
 
 it("draws the act's chart from the same number and the same ways before and after an answer opens the next row", () => {

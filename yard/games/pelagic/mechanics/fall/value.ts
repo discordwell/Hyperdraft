@@ -13,6 +13,7 @@ import type { Colour, FallState, Follower } from "../types.ts";
 import { COLOURS, FALL } from "../types.ts";
 import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf } from "./data.ts";
 import { allMine, foeRead, hunterOf, kinOf, kinPower, powerOf, toughnessOf } from "./floor.ts";
+import { ROSE } from "./ledger.ts";
 import type { Deeds, With, Yield } from "./middling.ts";
 import { NOTHING, deedsOf, keepsakeYield, plus, priceOf } from "./middling.ts";
 import { offNow } from "./mana.ts";
@@ -555,7 +556,7 @@ export function outlooks(es: EncSim, s: FallState, hunter: EnemyState): readonly
 // ---- the module's members --------------------------------------------------------------------------------------------------------
 
 export function fallValue(es: EncSim, s: FallState, runWorth?: number): number {
-  const won = fallWonValue(es, s, runWorth);
+  const won = fallWonValue(es, s, runWorth) + fallTuning(es.game).likes.rise * (s.flags[ROSE] ?? 0);
   const hunter = hunterOf(es);
   if (es.enc.outcome !== null || hunter === null) return won;
   const played = felt(Math.max(...outlooks(es, s, hunter).map((o) => o.health))) - es.run.hp;

@@ -73,12 +73,8 @@ const EVENT_CARDS: readonly CardId[] = EVENTS.flatMap((e) => e.choices)
   .flatMap((c) => [...givesOf(c), ...(betOf(c) ?? []).flatMap((o) => o.gets)])
   .flatMap((g) => (g.k === "card" ? [kindId(g.kind) as CardId] : []));
 
-/** The kinds of card the deck holds or can still be given: by a reward, a trader or an event, here or ahead. */
-function cardsOf(a: Ahead): readonly CardId[] {
-  const held = Object.values(a.run.deck).map((c) => c.card);
-  const more = a.later.length > 0 || ["fight", "fence"].includes(a.here ?? "") || a.stops.some((s) => ["fight", "fence", "event"].includes(doesAt(a.game, s)));
-  return [...new Set([...held, ...(more ? [...rewardCards(a.game).map((c) => c.id), ...EVENT_CARDS] : [])])];
-}
+/** Whether a card can still be given: by a reward, a trader or an event, here or ahead. */
+const cardsCome = (a: Ahead): boolean => a.later.length > 0 || ["fight", "fence"].includes(a.here ?? "") || a.stops.some((s) => ["fight", "fence", "event"].includes(doesAt(a.game, s)));
 
 /** A foe still to come that hits where no wall stands in the way: it snaps, or its move reaches past them. */
 function unwalled(a: Ahead): boolean {
@@ -114,20 +110,61 @@ const KINDS: readonly { readonly says: RegExp; readonly is: (game: Game, card: s
   { says: /(?<!\bpast your )\bwalls?\b/, is: (game, card) => cardData(game, card)?.wall !== undefined },
 ];
 
+/** One thing a sentence leaves to the run's cards: a card it names, a kind of card, or a status. */
+type Need = {
+  /** The game's cards that would do. */
+  readonly cards: ReadonlySet<string>;
+  /** Whether a reward, a trader or an event gives one of them. */
+  readonly given: boolean;
+  /** The status, which another keepsake's words may bring as well. */
+  readonly status?: string;
+};
+type Asks = { readonly comes: readonly ((a: Ahead) => boolean)[]; readonly needs: readonly Need[] };
+
+function asksOf(game: Game, says: string): Asks {
+  const gives = says.split(/\.(?:\s|$)/)[0]!;
+  const all = Object.values(game.content.cards);
+  const given = new Set<string>([...rewardCards(game).map((c) => c.id), ...EVENT_CARDS]);
+  const need = (does: (c: (typeof all)[number]) => boolean, status?: string): Need => {
+    const cards = new Set<string>(all.filter(does).map((c) => c.id));
+    return { cards, given: [...cards].some((id) => given.has(id)), ...(status === undefined ? {} : { status }) };
+  };
+  const named = [...new Set(all.map((c) => c.name))].filter((name) => names(gives, name));
+  // A status with its number is the keepsake's own to give; one without is a card's, or another keepsake's.
+  const statuses = statusTableOf(game).map((s) => s.name).filter((name) => new RegExp(`(?<!\\d )\\b${name}\\b(?! \\d)`).test(gives));
+  return {
+    comes: THINGS.filter((t) => t.says.test(gives)).map((t) => t.comes),
+    needs: [
+      ...named.map((name) => need((c) => c.name === name)),
+      ...KINDS.filter((k) => k.says.test(gives)).map((k) => need((c) => k.is(game, c.id))),
+      ...statuses.map((name) => need((c) => cardText(game, c, 1)?.includes(name) === true, name)),
+    ],
+  };
+}
+
+/**
+ * What each sentence asks, read once a game: its words and its cards stay as they are while runs are played.
+ * Regression (2026-12-22): every offer read every keepsake against every card's name, and dealing a run took twelve times as long.
+ */
+const asked = new WeakMap<Game, Map<string, Asks>>();
+function asksIn(game: Game, says: string): Asks {
+  let of = asked.get(game);
+  if (of === undefined) asked.set(game, (of = new Map()));
+  let asks = of.get(says);
+  if (asks === undefined) of.set(says, (asks = asksOf(game, says)));
+  return asks;
+}
+
 /** Whether everything the first sentence of these words names can still come to this run. */
 export function canAct(game: Game, run: RunState, says: string): boolean {
-  const gives = says.split(/\.(?:\s|$)/)[0]!;
+  const { comes, needs } = asksIn(game, says);
+  if (comes.length === 0 && needs.length === 0) return true;
   const a = aheadOf(game, run);
-  if (!THINGS.every((t) => !t.says.test(gives) || t.comes(a))) return false;
-  const cards = cardsOf(a);
-  if (!Object.values(game.content.cards).every((c) => !names(gives, c.name) || cards.some((id) => game.content.cards[id]!.name === c.name))) return false;
-  if (!KINDS.every((k) => !k.says.test(gives) || cards.some((id) => k.is(game, id)))) return false;
-  // A status with its number is the keepsake's own to give; one without is a card's, or another keepsake's.
-  const others = run.relics.map((r) => game.content.relics[r]?.says ?? "");
-  return statusTableOf(game).every((s) => {
-    const asks = new RegExp(`(?<!\\d )\\b${s.name}\\b(?! \\d)`).test(gives);
-    return !asks || others.some((w) => w.includes(s.name)) || cards.some((id) => cardText(game, game.content.cards[id]!, 1)?.includes(s.name) === true);
-  });
+  if (!comes.every((c) => c(a))) return false;
+  if (needs.length === 0) return true;
+  const more = cardsCome(a);
+  const held = Object.values(run.deck);
+  return needs.every((n) => (more && n.given) || held.some((c) => n.cards.has(c.card)) || (n.status !== undefined && run.relics.some((r) => game.content.relics[r]?.says?.includes(n.status!) === true)));
 }
 
 /** Whether a run may be offered this keepsake: it can still do what it says. */

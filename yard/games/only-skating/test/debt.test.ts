@@ -9,7 +9,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameState, Mechanic } from "../../../packages/core/src/index.ts";
-import { defeatEnemies, endTurnThroughEnemyTurn, faceOf, finishEncounter, mechCardOp, mechComing, mechEnemyOp, mechKeptBlock, playCost, runCleared } from "../../../packages/core/src/index.ts";
+import { defeatEnemies, endTurnThroughEnemyTurn, faceOf, finishEncounter, mechCardOp, mechComing, mechEnemyOp, mechKeptBlock, playCost, observe, runCleared } from "../../../packages/core/src/index.ts";
+import { game as shipped } from "../content/index.ts";
 import { DUES } from "../mechanics/debt/bailiff.ts";
 import { SIGN_HERE, SIGN_HERE_DEF, debtCheck } from "../mechanics/debt/fight.ts";
 import { debt } from "../mechanics/debt/index.ts";
@@ -17,7 +18,7 @@ import { debtCarried } from "../mechanics/debt/run.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { BlessingId, DebtRun, DebtState, Kind } from "../mechanics/types.ts";
 import { DEBT } from "../mechanics/types.ts";
-import { act, debtIn, endTurn, fightOf, play, read } from "./helpers/fight.ts";
+import { act, debtIn, endTurn, fightOf, inHand, mechEvents, play, read } from "./helpers/fight.ts";
 import { FIXTURE_STATUSES, FOE, FX, fixture, plantHand, withContent, withTuning } from "./helpers/fixture.ts";
 
 // ---- the game, the deck and the debts ------------------------------------------------------------------------------------
@@ -150,6 +151,39 @@ describe("the blessings the debt acts on (promise 43)", () => {
     // The trooper's 6 takes it; her next turn starts with 5 again.
     expect(read(quiet, endTurn(quiet, s, "ride").state).enc.player.block).toBe(5);
     expect(read(quiet, fightOf(quiet, FX.rail, DECK, { debt: asleep("callus") })).enc.player.block).toBe(0);
+  });
+
+  it("a card in play answers a blessing's Block: Everything Is a Ledge puts a grind on the bar as Callus gives it, and the fight goes on", () => {
+    let s = plantHand(shipped, fightOf(shipped, "a1_first_boots", [...DECK, "everything_is_a_ledge"], { debt: awake("callus") }), ["everything_is_a_ledge"]);
+    s = play(shipped, s, inHand(shipped, s, "everything_is_a_ledge")[0]!).state;
+    const next = endTurn(shipped, s, "ride");
+    expect(read(shipped, next.state).enc.player.block).toBe(5);
+    expect(mechEvents(next.events).map((e) => e.ev)).toContain("fired");
+  });
+
+  // `players`, 2026-12-22: the screen stopped as it worked out what riding on costs ("L62: the risk module debt wrote the
+  // defining module line's state in turnStart"): a blessing's Block, as her turn starts, raised a card in the line by it.
+  it("whatever waits in the line, or is held, may answer a blessing's Block as her turn starts: no card and no part stops the game or its page", () => {
+    const cards = Object.values(shipped.content.cards).filter((c) => c.rarity !== "starter").map((c) => c.id as string);
+    const held = Object.keys(shipped.content.relics);
+    const stops: string[] = [];
+    const rides = (what: string, deck: readonly string[], parts: readonly string[]): void => {
+      try {
+        let s = fightOf(shipped, "a1_first_boots", deck, { debt: awake("callus"), parts });
+        s = edit(shipped, plantHand(shipped, s, [...deck.slice(-1), "ollie"]), (es) => (es.enc.player.energy = 9));
+        for (const c of [...deck.slice(-1), "ollie"]) {
+          const uid = inHand(shipped, s, c)[0];
+          if (uid !== undefined && observe(shipped, s).legal.some((l) => l.action.t === "play" && l.action.card === uid)) s = play(shipped, s, uid).state;
+        }
+        // Some ask her something first, or land by themselves: nothing to ride on with.
+        if (observe(shipped, s).legal.some((l) => l.key === "endTurn:ride")) observe(shipped, endTurn(shipped, s, "ride").state);
+      } catch (e) {
+        stops.push(`${what}: ${String(e).slice(0, 160)}`);
+      }
+    };
+    for (const c of cards) rides(c, [...DECK, c], []);
+    for (const p of held) rides(p, [...DECK, "ollie"], [p]);
+    expect(stops).toEqual([]);
   });
 
   it("promise 43: Overgrowth awake starts a fight with 8 Block and keeps her Block between turns; asleep, neither", () => {

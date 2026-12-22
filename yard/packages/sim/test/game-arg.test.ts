@@ -11,6 +11,9 @@ import { PROBE_FIGHTS, probe1 } from "../../content-probe/src/index.ts";
 import { gameIds } from "../../core/node/manifest.ts";
 import { describeSpec, findLoops, needBench, oneGame, parseFlags, probeDefaults, rand, randomEncounterSetup } from "../src/index.ts";
 import { testDir } from "../../tmp/src/test.ts";
+import { ownLock } from "./own-lock.ts";
+
+ownLock();
 
 const BIN = fileURLToPath(new URL("../bin/", import.meta.url));
 

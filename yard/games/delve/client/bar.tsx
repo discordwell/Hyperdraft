@@ -14,6 +14,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { namedIn } from "./named.tsx";
 import { keepsakePage } from "./things.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { KIT_DOES, pieceOf } from "../content/kit.ts";
@@ -157,7 +158,7 @@ const KEEPSAKE_PX = 24;
 /** A keepsake on the bar: its picture (`relic/<id>`), its name and what it does a tooltip. Never a control. */
 function Keepsake(props: { readonly relic: string; readonly name: string; readonly text: string }) {
   // Its page in the wiki (`r:<id>`): a click on it opens it (kit/shell-things' `data-thing`).
-  const tip = useTip({ title: props.name, line: props.text }, { page: keepsakePage(props.relic) });
+  const tip = useTip({ title: props.name, line: props.text, ...namedIn(props.text) }, { page: keepsakePage(props.relic) });
   return (
     <span {...tip} role="img" aria-label={props.name} data-relic={props.relic} style={{ display: "inline-flex", flex: "none", width: KEEPSAKE_PX, height: KEEPSAKE_PX, borderRadius: 4, overflow: "hidden" }}>
       <Art artKey={keepsakeArt(props.relic)} w={KEEPSAKE_PX} h={KEEPSAKE_PX} fit="contain" />

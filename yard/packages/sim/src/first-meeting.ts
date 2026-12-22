@@ -16,7 +16,7 @@
 //
 // It is read from the observation alone. A move the screen hid teaches nothing until the fight is over.
 //
-// A kit file: it runs in builds from before it, so it uses only names of core they all have.
+// A kit file: it runs in builds from before it, so a name of core that some lack is looked for first.
 
 import type { Effect, EnemyDef, Game, Json, Observation, Op } from "@yard/core";
 import * as core from "@yard/core";
@@ -149,9 +149,14 @@ export class Meetings {
     return { ...def, pattern: { ...def.pattern, actions: [said(first), ...rest.map(said)] } };
   }
 
-  /** Whether a foe on this screen has something left to find out. */
-  unsure(obs: Observation): boolean {
-    return obs.screen.view === "encounter" && obs.screen.enemies.some((e) => this.asKnown(e.enemy) !== this.foes[e.enemy]);
+  /** Whether the run has met a foe: its first fight is over, or the game has shown its rule. */
+  hasMet(foe: string): boolean {
+    return this.met.has(foe);
+  }
+
+  /** Whether a foe has something the run has not found out. */
+  hides(foe: string): boolean {
+    return this.asKnown(foe) !== this.foes[foe];
   }
 
   /** What the run knows, spelled out: the same words for the same knowledge. */
