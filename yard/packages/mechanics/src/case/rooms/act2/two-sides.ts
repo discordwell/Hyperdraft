@@ -1,5 +1,6 @@
 // Both Sides of the Street (fights.md 28): two sides of a row who swing at each other. Each man takes on the one across
-// from him, the first of the one side on the first of the other, and as men fall whoever is left closes up.
+// from him, the first of the one side on the first of the other, and as men fall whoever is left closes up. A side's spare
+// men double up on the other's, or do what the side says they do.
 
 import type { ActionId, EncSim, EnemyId, EnemyState } from "@yard/core";
 import { enemyByUid, showMove } from "@yard/core";
@@ -7,18 +8,21 @@ import { closeNow } from "../../steps.ts";
 import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
-/** One side: who they are, whom they are against, the swing each has at each of those (by the name he goes by here, or his kind), and what one does with nobody left to swing at. */
-type Side = { readonly who: EnemyId; readonly against: readonly EnemyId[]; readonly at: Readonly<Record<string, ActionId>>; readonly alone: ActionId };
-const sidesOf = (es: EncSim): readonly Side[] => (roomOf(es).rule as unknown as { readonly sides: readonly Side[] }).sides;
+/** One side: who they are, whom they are against, the swing each has at each of those (by the name he goes by here, or his kind), what one does with nobody left to swing at, and what one does with nobody across from him. */
+type Side = { readonly who: EnemyId; readonly against: readonly EnemyId[]; readonly at: Readonly<Record<string, ActionId>>; readonly alone: ActionId; readonly spare?: ActionId };
+export const sidesOf = (es: EncSim): readonly Side[] => (roomOf(es).rule as unknown as { readonly sides: readonly Side[] }).sides;
 
 const up = (es: EncSim, who: readonly EnemyId[]): readonly EnemyState[] => who.flatMap((k) => es.enc.enemies.filter((e) => e.enemy === k));
 
-function swingOf(es: EncSim, e: EnemyState): ActionId | null {
+/** The swing this man has now, or null for somebody who is on neither side. */
+export function swingOf(es: EncSim, e: EnemyState): ActionId | null {
   const side = sidesOf(es).find((s) => s.who === e.enemy);
   if (side === undefined) return null;
   const across = up(es, side.against);
   if (across.length === 0) return side.alone;
-  const him = across[up(es, [side.who]).findIndex((x) => x.uid === e.uid) % across.length]!;
+  const at = up(es, [side.who]).findIndex((x) => x.uid === e.uid);
+  if (at >= across.length && side.spare !== undefined) return side.spare;
+  const him = across[at % across.length]!;
   return side.at[him.cast ?? him.enemy] ?? side.alone;
 }
 

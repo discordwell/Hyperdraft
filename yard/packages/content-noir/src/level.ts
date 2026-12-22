@@ -91,7 +91,7 @@ function askingMore<T>(x: T, k: number): T {
 }
 
 /** Cases that ask in a way of their own (all in one turn; out of ten cards; lines that last a turn), and what theirs is times. */
-const ITS_OWN: Readonly<Record<string, number>> = { the_old_mans_last_box: 1.17, ten_cards: 1.1, the_night_exchange: 1 };
+const ITS_OWN: Readonly<Record<string, number>> = { the_old_mans_last_box: 1.17, ten_cards: 1.1, the_night_exchange: 1, the_judges_private_bottle: 1 };
 
 /** One of an act's cases at the act's level: what its steps ask on Hard, and the days' growth unless it names its own. */
 export function levelledCase(c: CaseDef, act: 2 | 3): CaseDef {

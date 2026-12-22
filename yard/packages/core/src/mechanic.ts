@@ -97,8 +97,8 @@ export type FoeRules<S = Json> = {
   readonly reach?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
   /** What one of your hits comes to on it, its Block still to meet: read wherever one lands or its number is shown. Changes nothing. */
   readonly takes?: (es: EncSim, s: S, foe: EnemyUid, amount: number) => number;
-  /** One of your hits has met it, its Block or its health. */
-  readonly struck?: (es: EncSim, s: S, foe: EnemyUid) => void;
+  /** One of your hits has met it, its Block or its health; `source` says what of yours did it (engine/second.ts `yourDoing`). */
+  readonly struck?: (es: EncSim, s: S, foe: EnemyUid, source: EffectSource) => void;
   /** What stands on it now by this rule, shown beside its kind's own traits (content TraitDef). */
   readonly traits?: (es: EncSim, s: S, foe: EnemyUid) => readonly FoeTrait[];
   /** Its move is made and it still stands. */
@@ -1719,7 +1719,7 @@ export function mechFoeTakes(es: EncSim, foe: EnemyUid, amount: number): number 
 }
 
 /** One of your hits has met this foe (`FoeRules.struck`). */
-export const runFoeStruck = (es: EncSim, foe: EnemyUid): void => foeRule(es, "struck", (rule, s) => rule(es, s, foe));
+export const runFoeStruck = (es: EncSim, foe: EnemyUid, source: EffectSource): void => foeRule(es, "struck", (rule, s) => rule(es, s, foe, source));
 
 /** What stands on this foe by the modules' rules now (`FoeRules.traits`). */
 export function mechFoeTraits(es: EncSim, foe: EnemyUid): readonly FoeTrait[] {

@@ -635,6 +635,8 @@ export type WaveDef = {
    * strikes it.
    */
   readonly afterTurnEnd?: true;
+  /** It comes on its turn and no sooner: not into an empty room, and not a turn earlier on Hard or in a soured case. */
+  readonly onItsTurn?: true;
 };
 
 /**

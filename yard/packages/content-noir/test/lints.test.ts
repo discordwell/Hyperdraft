@@ -299,6 +299,11 @@ const NAMES_A_KIND_NOT_WORKED_WITH: Readonly<Record<string, string>> = {
   // The words table's name (round 3, "What they're digging" became "What the deep shift digs"): read at the heading's
   // face behind them, never waiting on one of them.
   "lint 21: down_number_nine what_the_deep_shift_digs: names Deep Shift but does not say so (names)": "worked at the heading's face, not with the Deep Shift",
+  // Felling him is no way to name him: he fires first, which is the whole case (the room rule `last_word`).
+  "lint 21: everybody_sit_down it_was_you_julian: names Julian Voorhees but does not also fill when they are defeated": "you name him, and he fires",
+  // The three of him hang on the rotunda's wall from the start, and each comes down when the one before has fallen.
+  "lint 21: election_night recount_the_third: names Hale, 1909, who is neither in the first wave nor waiting in the picture": "he is in the second portrait",
+  "lint 21: election_night recount_the_cut: names Hale, 1929, who is neither in the first wave nor waiting in the picture": "he is in the third portrait",
 };
 
 /** Every fault lints 15, 16, 17, 19, 20 (who a step names) and 21 (a step worked with an enemy) find in the noir content. */

@@ -43,12 +43,12 @@ export const bothSides: Fight = {
     id: BOTH_SIDES, name: "Both Sides of the Street", act: 2, tier: "normal", street: false,
     // It is always the day before the vote, so nobody has had longer to get ready.
     grows: { days: [2, 9], healthBps: [10000, 10000] },
-    mech: says("The strikers aren't yours to hit. Hit a Special, and this turn he comes for you. Shaken and Exposed aren't hits.", "A Special you hit comes for you", {
+    mech: says("The strikers aren't yours to hit. A Special you hit comes for you, and so does one with no striker across from him.", "A Special you hit comes for you", {
       rule: {
         id: "two_sides",
         sides: [
           { who: STRIKER, against: [SPECIAL, STRAKE], at: { ...movesOf(DEPUTIES, picketSign), [STRAKE]: picketSign[DEPUTIES.length]!.id }, alone: holdsTheLine.id },
-          { who: SPECIAL, against: [STRIKER], at: movesOf(PICKET, axeHandle), alone: comes.id },
+          { who: SPECIAL, against: [STRIKER], at: movesOf(PICKET, axeHandle), alone: comes.id, spare: comes.id },
         ],
       },
     }),
@@ -56,12 +56,12 @@ export const bothSides: Fight = {
     opening: { who: { by: "enemy", enemy: SPECIAL, cast: DEPUTIES[0] }, says: "Deputized at noon, bud. Go home." },
     people: [{ who: DUNNE, at: 0.05 }],
     enemies: [cast(STRIKER, PICKET[0]), cast(STRIKER, PICKET[1]), cast(SPECIAL, DEPUTIES[0]), cast(SPECIAL, DEPUTIES[1])],
-    waves: [wave([cast(SPECIAL, DEPUTIES[2])], 3), wave([slot(STRAKE)], 5)],
+    waves: [wave([cast(SPECIAL, DEPUTIES[2])], 3), wave([slot(STRAKE)], 4)],
     scene: { name: "Fulton Street", pattern: null },
     beats: [
       together(
-        step("read_walts_report", "Read Walt's report out loud", [symbols(3, "lips", "book")], { at: 0.24, pose: "book" }),
-        step("stop_the_truck", "Stop the truck", [symbols(3, "boot", "key")], { at: 0.32, pose: "force" }),
+        step("read_walts_report", "Read Walt's report out loud", [symbols(4, "lips", "book")], { at: 0.24, pose: "book" }),
+        step("stop_the_truck", "Stop the truck", [symbols(4, "boot", "key")], { at: 0.32, pose: "force", subject: { thing: "the truck", at: 0.38 } }),
       ),
       together(step("get_gorskis_name_on_it", "Get Gorski's name on it", [symbols(3, "book", "lips")], { at: 0.2, pose: "book", line: { who: { by: "person", person: DUNNE }, says: "Sit down in Number Nine, then. Gate Nine's mine to open." } })),
     ],

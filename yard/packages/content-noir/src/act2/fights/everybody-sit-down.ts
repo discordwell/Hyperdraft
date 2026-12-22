@@ -17,12 +17,12 @@ const NAMED = "it_was_you_julian";
 /** What he fires for, and what each turn of talk puts on it. */
 const SHOT = 16;
 const TALK = 5;
-/** What each of them does to you once they are on their feet. */
-const UP = 8;
+/** What each of them does to you on their feet. */
+const UP = 6;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const fires = action("fires", "Fires", [attack({ base: SHOT, per: TALK, of: { count: "turn" } })], "gun");
-/** Everybody sits until one of them is hit, and then nobody does (the room rule `last_word`). */
+/** Everybody sits, but for a turn in which one of them is hit. */
 const guest = (id: EnemyId, name: string, up: ActionDef, ...more: ActionDef[]): EnemyDef =>
   ({ id, name, acts: [2], role: "bruiser", hp: 30, named: true, triggers: [], pattern: untilRuled(until("anyHit", up, action("sits", "Sits", [])), up, ...more) });
 const poker = action("the_poker", "The Poker", [attack(UP)], "club");
@@ -35,7 +35,7 @@ export const everybodySitDown: Fight = {
   kase: {
     id: SIT_DOWN, name: "Everybody Sit Down", act: 2, tier: "normal", street: false,
     mech: says(`Name him, and he fires before it's over: ${SHOT}, and ${TALK} more for each turn you've talked.`, `He fires for ${SHOT}, and ${TALK} a turn`, {
-      rule: { id: "last_word", who: JULIAN, fires: fires.id, shot: SHOT, talk: TALK, up: { [JULIAN]: poker.id, [MOTHER]: decanter.id, [COUSIN_1]: golfClub.id, [COUSIN_2]: ridingCrop.id, [DOCTOR]: blackBag.id } },
+      rule: { id: "last_word", who: JULIAN, fires: fires.id, shot: SHOT, talk: TALK },
     }),
     // Until the drawing room is painted: the best room on Crown Hill.
     place: { plate: "bg/case/the_civic_improvement_ball", mirror: false, ways: [] },
@@ -49,7 +49,7 @@ export const everybodySitDown: Fight = {
         step("the_glass", "The glass", [symbols(3, "lens", "key")], { at: 0.26, pose: "lens" }),
         step("the_alibi", "The alibi", [symbols(3, "lips", "book")], { at: 0.32, pose: "lips" }),
       ),
-      together(step(NAMED, "It was you, Julian", [symbols(2, "boot", "lens", "lips", "key", "book")], { at: 0.36, pose: "force", names: JULIAN })),
+      together(step(NAMED, "It was you, Julian", [symbols(2, "boot", "lens", "lips", "key", "book")], { at: 0.36, pose: "lips", names: JULIAN })),
     ],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [{ when: [], says: "From the family, for your silence", gold: { min: 16, max: 24 }, card: false, gives: [{ grant: "card", tier: "elite" }] }],

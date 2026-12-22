@@ -331,14 +331,21 @@ describe("Everybody Sit Down", () => {
   /** Everything said but the name. */
   const ready = (x: GameState): GameState => edit(x, (d) => { for (const st of enc(d).progress.beats[0]!.steps) (st as { filled: boolean }).filled = true; });
 
-  it("has everybody in a chair until one of them is hit, and nobody after", () => {
+  it("has everybody in a chair but for a turn in which one of them is hit", () => {
     const t = end(noir, s);
     expect(shows(t)).toEqual(Array(5).fill("sits"));
     const hit = play(noir, t, view(t).hand[0]!.uid as number, 3);
     expect(shows(hit)).toEqual(["his_black_bag", "a_golf_club", "the_decanter", "a_riding_crop", "the_poker"]);
     const next = end(noir, hit);
-    expect(next.run.hp).toBe(hit.run.hp - 40);
-    expect(shows(next)).toEqual(shows(hit));
+    expect(next.run.hp).toBe(hit.run.hp - 30);
+    expect(shows(next)).toEqual(shows(t));
+  });
+
+  it("keeps them in their chairs when it is a habit in play that hurts them", () => {
+    const h = start(noir, { case: "everybody_sit_down", deck: ["connections", ...Array<string>(19).fill("jab")] });
+    const t = end(noir, play(noir, h, view(h).hand.find((x) => (x.card as string) === "connections")!.uid as number));
+    expect(hpOf(t, "julian_voorhees")).toBeLessThan(hpOf(h, "julian_voorhees"));
+    expect(shows(t)).toEqual(Array(5).fill("sits"));
   });
 
   it("lets him fire before the case is over, for more the longer you talked", () => {
@@ -396,7 +403,7 @@ describe("The Night Exchange", () => {
     // A lens takes Crown Hill's call, so nobody is sent for.
     const heard = pitch(t, "snoop");
     expect(rang(heard)).toEqual([]);
-    expect(rang(end(noir, t))).toEqual(["crown_hill_rang_thursday"]);
+    expect(rang(end(noir, t))).toEqual(["crown_hill_rang_for_the_midpoint"]);
   });
 
   it("is five turns long, whatever you answer", () => {

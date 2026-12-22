@@ -2,18 +2,16 @@
 // lines light each turn and go dead as it ends; what you catch is what you are paid, and two of them you had better not miss.
 
 import type { Effect, RewardGrant, Sym } from "@yard/core";
-import { caseId, flagId, leadId, personId, stepKey } from "@yard/core";
+import { caseId, leadId, personId } from "@yard/core";
 import { inOrder, says, step, symbols, together } from "../../dsl.ts";
 import { LOCAL_12, owes } from "../../favors.ts";
 import type { Fight } from "../fight.ts";
+import { RANG_BOSS, RANG_MIDPOINT } from "../flags.ts";
 
 const NIGHT_EXCHANGE = caseId("the_night_exchange");
 export const A2_26 = leadId("a2_26_the_night_exchange");
 const OPAL = personId("opal_finch");
 
-/** Crown Hill rang for somebody and nobody told the paper, so there is one more man at the act's midpoint, or at its boss. */
-export const RANG_THURSDAY = flagId("crown_hill_rang_thursday");
-export const RANG_ELECTION = flagId("crown_hill_rang_election");
 const CROWN_HILL_1 = "crown_hill_the_first_time";
 const CROWN_HILL_2 = "crown_hill_again";
 
@@ -28,7 +26,7 @@ export const nightExchange: Fight = {
     mech: says("Three lines light each turn and go dead when it ends. Spend a line's symbol to take the call.", "These lines go dead when the turn ends", {
       rule: {
         id: "lines",
-        rings: { [CROWN_HILL_1]: RANG_THURSDAY, [CROWN_HILL_2]: RANG_ELECTION },
+        rings: { [CROWN_HILL_1]: RANG_MIDPOINT, [CROWN_HILL_2]: RANG_BOSS },
         warns: { [CROWN_HILL_1]: "Let Crown Hill ring, and it's one more man at the midpoint", [CROWN_HILL_2]: "Let Crown Hill ring, and it's one more man at the boss" },
       },
     }),
@@ -70,10 +68,6 @@ export const nightExchange: Fight = {
     pays: [{ when: [], says: "A night's work", gold: 0, card: true }],
   },
   people: [{ id: OPAL, name: "Opal Finch" }],
-  flags: [
-    { id: RANG_THURSDAY, meaning: "Crown Hill rang on Thursday night and you let it ring. One more man is at the midpoint." },
-    { id: RANG_ELECTION, meaning: "Crown Hill rang about the election and you let it ring. One more man stands with the act's boss." },
-  ],
   leads: [
     {
       def: { id: A2_26, act: 2, kind: "pool", title: "The Night Exchange", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: NIGHT_EXCHANGE }, reads: [] },
