@@ -56,7 +56,7 @@ import { fightsLeft } from "./run/worn.ts";
 import { callerAct, callerNow, wayWords } from "./run/callers.ts";
 import { caseHere, jobDef, jobSays, morePeople } from "./run/jobs.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
-import { bossCase, mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
+import { bossCase, mustFollow, offDutyBar, offDutyLosers, offDutyUsable } from "./run/days.ts";
 import { endingPanels, passPay, wayPaid } from "./run/rewards.ts";
 import { asTraded, keptNames } from "./run/fence.ts";
 import type { MapView } from "./run/map.ts";
@@ -651,8 +651,10 @@ export type BoardView = {
    * when one may, or none is left.
    */
   readonly offDutyNot: string | null;
-  /** Rule 109 (ruling 22): how many of the off-duty actions left can still be taken this act, each as soon as the rule allows. */
+  /** Rule 109 (ruling 22): how many of the off-duty actions left can still be taken this act, each as soon as the rule allows, with the leads that have to be followed on the days between. */
   readonly offDutyUsable: number;
+  /** The leads that cost a day off if followed today: fewer could still be taken after than now. */
+  readonly offDutyLosers: readonly LeadId[];
   /**
    * Rule 110: the HP Rest would heal today (30% of max HP rounded down, no more than is missing; 0 at full HP), whether
    * or not Rest may be taken today, so a client shows Rest's heal without stepping the engine (loops-verify gap 2).
@@ -1622,7 +1624,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       return encounterView(encSim({ game, state, log: quietLog }), legal);
     case "board": {
       // A run on a map (run/map.ts) goes on along its paths, shown in `run.map`: its board has no leads and no days off.
-      if (onMap(game)) return { view: "board", ...hubView(game, state), noDaysOff: true, offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, restHeals: restHealOf(game, run), mustFollow: null, leads: [] };
+      if (onMap(game)) return { view: "board", ...hubView(game, state), noDaysOff: true, offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, offDutyLosers: [], restHeals: restHealOf(game, run), mustFollow: null, leads: [] };
       return {
         view: "board",
         ...hubView(game, state),
@@ -1631,6 +1633,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         offDutyLeft: run.offDutyLeft,
         offDutyNot: offDutyNotText(game, run),
         offDutyUsable: offDutyUsable(game, run),
+        offDutyLosers: offDutyLosers(game, state),
         restHeals: restHealOf(game, run),
         mustFollow: mustFollow(game, state),
         ahead: aheadView(game, run),

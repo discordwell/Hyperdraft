@@ -156,7 +156,7 @@ function boardOn(day: number, actLog: { readonly followed: number; readonly last
 
 // Ruling 22 (2026-12-04, built in the retuning's engine): "Days off are earned, not taken up front": none before a lead
 // is followed in the act and none on the day after another (rule 109). The board says which (`offDutyNot`) and how many
-// of those left the act's days still allow (`offDutyUsable`).
+// can still be taken (`offDutyUsable`).
 describe("the board's days off, earned (ruling 22)", () => {
   // BUILD-WORDS W4: a padlock where CLOSED stood, and its reason under the pointer in the words table's sentences
   // (new:office:padlock-no-lead and :padlock-yesterday), not the core's words the text game cites its rule after.
@@ -181,17 +181,16 @@ describe("the board's days off, earned (ruling 22)", () => {
     expect(tagsWith(closedDaysOff(store), { "data-dayoff": "rest", "data-closed": "true" })).toHaveLength(0);
   });
 
-  it("draws the days off left as pips, those the act's days no longer fit hollow", async () => {
+  it("draws the days off that can still be taken as pips, the last of them marked when any lead today would lose it", async () => {
     await assets();
     const { store, board } = boardOn(9, { followed: 4, lastOffDuty: 0 });
     expect(board.offDutyUsable).toBeLessThan(board.offDutyLeft);
     store.goHub({ at: "map" });
     const markup = render(store);
-    const pips = markup.slice(markup.indexOf(`data-off-duty-left="${board.offDutyLeft}"`));
+    const pips = markup.slice(markup.indexOf(`data-off-duty-left="${board.offDutyUsable}"`));
     const drawn = [...pips.slice(0, pips.indexOf("</span></span>") + 14).matchAll(/class="count-pip" data-on="(\w+)"/g)].map((x) => x[1]);
-    // Only those left: the act's total moves with relics (Late Hours) and the observation does not carry it.
-    expect(drawn).toEqual([...Array<string>(board.offDutyUsable).fill("true"), ...Array<string>(board.offDutyLeft - board.offDutyUsable).fill("out")]);
-    expect(markup).toContain(`data-off-duty-usable="${board.offDutyUsable}"`);
+    expect(board.offDutyLosers).toEqual(board.leads.map((l) => l.lead));
+    expect(drawn).toEqual([...Array<string>(board.offDutyUsable - 1).fill("true"), "goes"]);
   });
 
   // Screen look 5, defect 2 (2026-12-05): STUDY said the base economy's 2 while the Forged Library Card made Study give 3.

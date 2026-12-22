@@ -182,17 +182,17 @@ export const playerRules: Readonly<Record<number, string>> = {
   106: "An act has 12 days, and on each day you do exactly one thing.",
   107: "Act 1's day 1 is its cold open, a fixed case, one of four (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, where the Ashworth House takes the form for the kit (rule 193).",
   108: "On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
-  109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. Unused ones are lost when the act ends.",
+  109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. One that the days left no longer have room for is lost: the page shows only those that can still be taken, and says when going out on a lead would lose one.",
   110: "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the shop** (buy cards and relics, or have a card removed). Looking at one first costs nothing.",
   111: "If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.",
-  112: "Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it is open, what happens if it goes cold, and a red pencil ring if its case holds an elite.",
+  112: "Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it can be followed, what happens if it goes cold, and a red pencil ring if its case holds an elite.",
   113: "A lead's hint symbol is the symbol named by the most steps of its case. A step names each of its symbols once, a Defeat step or way names boot, and an optional step does not count. A tie goes to the symbol named earliest along the case, then to the first in symbol order.",
-  114: "Three leads are on the board on the act's first board day (day 2 in Act 1, day 1 after it), and one new lead arrives on each day after that to day 10.",
+  114: "Three leads are on the board on the act's first board day (day 2 in Act 1, day 1 after it), and one new lead arrives on each day after that to day 10, unless the midpoint takes every day left (rule 120).",
   115: "Each day after the first board day starts in this order: its flags are set (rule 185), leads past their last day go cold, then the day's new lead arrives.",
   185: "Each act sets a calendar flag on days 5 and 9, and the ordinary cases that read them bring harder people.",
   116: "The board holds at most 4 leads that are not follow-ups. When another arrives, the one of them with the earliest last day is pushed out: the older on a tie, and never the midpoint or Hard's first elite. A lead pushed out vanishes; it never sours or sets a flag.",
   117: "Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan: their last day is the day they join plus their lifespan.",
-  118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. A consequence whose flag no case still to come reads vanishes instead, and the lead shows so.",
+  118: "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**: a flag that changes a named later case, after which the lead's own case cannot be played. A lead that would sour with no day left to follow it, or a consequence whose flag no case still to come reads, vanishes instead, and the lead shows so.",
   119: "Following a lead plays its case. Following one route of a split lead (rule 147) closes the other route.",
   120: "Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.",
   121: "Each act offers 2 elite leads: the first arrives on a rolled day of 2, 3 or 5 (on Act 1's day 2, as one of the three leads), the second on a rolled day from 6 to 9.",
@@ -200,7 +200,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   158: "A lead that would sour on the boss's day, on a late case's day or when the act ends vanishes instead, and the lead shows that it vanishes. Leads still open when the act ends go cold.",
   // The hot tip (story v2 BUILD R7; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed, after the
   // seam's order (186).
-  187: "**A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, the tip pays 15 gold instead.",
+  187: "**A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, or none that could be followed that day, the tip pays 15 gold instead.",
 
   // Rewards, the shop and upgrades
   123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.",
@@ -216,7 +216,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   // Difficulty
   130: "You choose Regular or Hard at the start of a run.",
   131: "On Hard, every lead is open 1 day less than on Regular, but never less than 1 day.",
-  132: "On Hard, each act offers 3 elite leads. The third arrives on a rolled day from 3 to 10 other than day 4 and the other elites' days. The first never goes cold and must be followed by day 10, or day 9 in an act with a late case.",
+  132: "On Hard, each act offers 3 elite leads. The third arrives on a rolled day from 3 to 10 other than day 4 and the other elites' days. The first never goes cold and must be followed by day 9, or day 8 in an act with a late case, so the day before the midpoint's last is always yours.",
   133: "On Hard, you heal 3 HP after a case and 90% of your missing HP between acts, rounded down.",
   134: "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
   135: "On Hard, your starting deck holds Hangover, a Junk card that can never be removed.",
