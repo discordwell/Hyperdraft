@@ -339,7 +339,7 @@ describe("page.look-alike: no two cards open alike and differ in what stays or l
       const addsSaid = said !== null ? Number(said[1]) + Number(said[2]) * n : leans !== null ? Number(leans[1]) + n : Number(/^\+(\d+) to the line/.exec(text)?.[1] ?? 0);
       const blockGot = read(g, s).enc.player.block - block;
       const ownBlock = sentences(text).reduce((sum, x) => sum + Number(/^Gain (\d+) Block\.$/.exec(x)?.[1] ?? 0), 0);
-      expect([c.reader, n > 0, after.trickPoints + after.plainPoints - points, blockGot]).toEqual([c.reader, true, addsSaid, ownBlock + Number(blockSaid?.own ?? 0) + Number(blockSaid?.per ?? 0) * n]);
+      expect([c.reader, n > 0, after.trickPoints + after.plainPoints - points, blockGot]).toEqual([c.reader, true, addsSaid, ownBlock + Number(blockSaid?.["own"] ?? 0) + Number(blockSaid?.["per"] ?? 0) * n]);
     }
   });
 

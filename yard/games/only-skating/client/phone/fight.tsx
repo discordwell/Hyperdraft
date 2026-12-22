@@ -46,7 +46,6 @@ import type { HandCard } from "../table.tsx";
 import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, nameInSight, nameNeeds, placeIn, presentedHand, standing } from "../table.tsx";
 import { LETTER } from "../closer.tsx";
 import { PhoneBar } from "./bar.tsx";
-import { SmallCard } from "./card.tsx";
 import { PhoneLine } from "./line.tsx";
 import { BAND_PAD, CARD_W_LEAST, END_W, PILE, RING, RING_ROOM, STICKER_H, WHEEL, phoneCard, phoneHandRow, phoneLayoutOf } from "./table.ts";
 
@@ -393,7 +392,7 @@ export function PhoneFight(props: Props) {
             const drawn = faceOf(h, h.uid, herOf(o, mech));
             const face = (
               <>
-                <SmallCard first="icons" covered={r.inSight < r.w} face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice === null ? costSays(drawn, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
+                <Card spine face={drawn} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} inSight={nameInSight(r, h.name)} marksIn={r.inSight} says={choice === null ? costSays(drawn, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.58)} />}
               </>
             );

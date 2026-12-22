@@ -12,9 +12,9 @@
 
 import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
 import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
-import { blessingsCounted, blessingWorks } from "../state.ts";
+import { bailiffsCalled, blessingsCounted, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, Reader } from "../types.ts";
-import { CARD_ACTS, DEBT, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
+import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import type { At } from "./effects.ts";
 import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
@@ -212,7 +212,7 @@ const STAGE_HOLDS = 6;
 
 /** Why a card cannot be played now: a grind trick on a roped turn, a Bailiff called to a full stage, or a card that would do nothing at all. */
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardFace): string | null {
-  const called = face.effect.reduce((n, op) => n + (op.op === "mech" && op.id === DEBT && op.ev === "call" ? op.n : 0), 0);
+  const called = bailiffsCalled(face);
   if (called > 0 && es.enc.enemies.length + called > STAGE_HOLDS) return `There is no room for ${numberWord(called)} more.`;
   const at = dataOf(es, card);
   if (at === null) return es.run.deck[card] === undefined || defOf(es.game, es.run, card).type === "habit" ? null : idle(es, s, card, face);
