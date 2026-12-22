@@ -5,18 +5,24 @@ import type { BossDef, LeadDef, LeadId } from "@yard/core";
 import type { Fight, FightLead } from "../../act2/fight.ts";
 import type { ActPack } from "../../pack.ts";
 import type { CaseStory, LeadStory } from "../../story/types.ts";
+import { aroundTheBlock } from "./around-the-block.ts";
 import { bailiff } from "./bailiff.ts";
 import { courtroom } from "./courtroom.ts";
 import { croupier } from "./croupier.ts";
+import { deadLetterOffice } from "./dead-letter.ts";
 import { fortyMen } from "./forty-men.ts";
+import { freeClinic } from "./free-clinic.ts";
+import { funhouse } from "./funhouse.ts";
 import { incline } from "./incline.ts";
+import { lindauers } from "./lindauers.ts";
 import { otherSloane } from "./other-sloane.ts";
 import { quietHouse } from "./quiet-house.ts";
 import { strandAtMyDoor } from "./strand.ts";
+import { tenCards } from "./ten-cards.ts";
 import { undertaker } from "./undertaker.ts";
 import { wrongHusband } from "./wrong-husband.ts";
 
-export const act3Fights: readonly Fight[] = [wrongHusband, strandAtMyDoor, undertaker, fortyMen, courtroom, incline, quietHouse, croupier, otherSloane, bailiff];
+export const act3Fights: readonly Fight[] = [wrongHusband, strandAtMyDoor, undertaker, fortyMen, courtroom, incline, quietHouse, croupier, otherSloane, bailiff, deadLetterOffice, lindauers, funhouse, freeClinic, aroundTheBlock, tenCards];
 
 const leads: readonly FightLead[] = act3Fights.flatMap((f) => f.leads);
 const byLead = <T>(of: (l: FightLead) => T | undefined): Readonly<Record<LeadId, T>> =>

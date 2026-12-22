@@ -572,18 +572,28 @@ def reaches(part, parts, m, z, over, j, tall):
 
 def joined(m, parts, part):
     """What a thing hides behind each part that breaks it in two: straight across, from one broken edge to the other."""
-    out = np.zeros_like(m)
     _, bits = cv2.connectedComponents(m.astype(np.uint8))
     near = grow(m, 4)
+    breaks = []
     for p, q in parts.items():
         if p == part or not (q & near).any():
             continue
         ends = m & grow(q, 5)
-        if len(np.unique(bits[ends])) < 2:
+        ids = np.unique(bits[ends])
+        if len(ids) < 2:
             continue
         hull = np.zeros(m.shape, np.uint8)
         cv2.fillConvexPoly(hull, cv2.convexHull(np.argwhere(ends)[:, ::-1].astype(np.int32)), 1)
-        out |= (hull > 0) & ~m
+        breaks.append((int(((hull > 0) & ~m).sum()), p, ids, hull > 0))
+    # The smallest first, and once two pieces are joined nothing else joins them: a shovel is broken by the fist on it, not by
+    # the shawl it lies on from end to end.
+    out, piece = np.zeros_like(m), {i: i for i in range(1, bits.max() + 1)}
+    for _, _, ids, hull in sorted(breaks, key=lambda b: b[:2]):
+        if len({piece[i] for i in ids}) < 2:
+            continue
+        old, new = {piece[i] for i in ids}, piece[ids[0]]
+        piece = {i: new if k in old else k for i, k in piece.items()}
+        out |= hull & ~m
     return out & (sum(parts.values(), np.zeros(m.shape, int)) > 0)
 
 

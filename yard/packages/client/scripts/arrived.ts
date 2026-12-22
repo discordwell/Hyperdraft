@@ -35,6 +35,9 @@ const bodied = (poses: Lists["poses"], people: Lists["people"]): string[] => {
   return [...Object.entries(poses).flatMap(([id, l]) => l.map((p) => `char.${id}.${p}`)), ...people.map((id) => `person.${id}`)].filter((f) => made.has(f)).sort();
 };
 
+/** One a line: several builders add people at once, and git keeps every side's line (.gitattributes, `merge=union`). */
+const lines = (l: readonly string[]): string => (l.length === 0 ? "[]" : `[\n${l.map((s) => `  ${JSON.stringify(s)},`).join("\n")}\n]`);
+
 /** Writes the lists where they changed; says whether they did. Run before anything loads the catalog. */
 export async function writeArrived(folder: string | null): Promise<boolean> {
   const l = await listsOf(folder);
@@ -44,11 +47,11 @@ export async function writeArrived(folder: string | null): Promise<boolean> {
     "/** The poses painted of each person of the new fights, by the name his paintings go by. */",
     `export const POSES: Readonly<Record<string, readonly string[]>> = {\n${Object.keys(l.poses).sort().map((id) => `  ${id}: ${JSON.stringify(l.poses[id])},`).join("\n")}\n};`,
     "/** Those who only stand by and are painted. */",
-    `export const PEOPLE: readonly string[] = ${JSON.stringify([...l.people].sort())};`,
+    `export const PEOPLE: readonly string[] = ${lines([...l.people].sort())};`,
     "/** Whose face there is, painted or cut from the standing painting (`bust.<name>`). */",
-    `export const FACES: readonly string[] = ${JSON.stringify(l.faces)};`,
+    `export const FACES: readonly string[] = ${lines(l.faces)};`,
     "/** Of these paintings, the ones with a 3D body: whose own he stands in, not the one he borrowed. */",
-    `export const BODIES: readonly string[] = ${JSON.stringify(l.bodies)};`,
+    `export const BODIES: readonly string[] = ${lines(l.bodies)};`,
     "",
   ].join("\n");
   if (existsSync(GEN) && readFileSync(GEN, "utf8") === text) return false;
