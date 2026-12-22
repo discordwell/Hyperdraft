@@ -1,0 +1,165 @@
+/**
+ * Where everything lies: the water's five depths, and a berth for every boat. The rules know a boat's depth and nothing
+ * of left and right; a boat keeps to the place it was launched at, and gives way only as far as its neighbours need.
+ */
+import { DEPTHS, SIDES, howSeen, type Card, type DepthsBoard, type Seen } from '../board';
+import type { Who } from '../../../types';
+import { hullOf } from './hulls';
+import { clamp, mix } from './maths';
+
+export interface Metrics {
+  W: number;
+  H: number;
+  phone: boolean;
+  /** Where the glass cuts the sea. */
+  water: number;
+  /** The middle line of each depth. */
+  band: number[];
+  pitch: number;
+  /** The length of an ordinary boat. */
+  boat: number;
+  /** Mine to the left of it, theirs to the right. */
+  middle: number;
+  lead: number;
+  left: number;
+  right: number;
+  /** The hand's top edge when it stands up. */
+  hand: number;
+}
+
+export function measure(W: number, H: number): Metrics {
+  const phone = W < 700;
+  if (phone) {
+    const water = Math.round(clamp(H * 0.135, 96, 124));
+    const foot = 216;
+    const pitch = (H - foot - water - 14) / 4.55;
+    return { W, H, phone, water, pitch, band: DEPTHS.map((d) => water + 8 + pitch * (d + (d ? 0.06 : 0))), boat: clamp(W * 0.43, 140, 230), middle: W * 0.5, lead: 14, left: 24, right: W - 6, hand: H - foot + 6 };
+  }
+  const water = Math.round(clamp(H * 0.225, 150, 260));
+  const pitch = (H - 112 - water) / 4.52;
+  return { W, H, phone, water, pitch, band: DEPTHS.map((d) => water + 10 + pitch * (d + (d ? 0.05 : 0))), boat: clamp(Math.min(W * 0.19, H * 0.36), 190, 380), middle: W * 0.545, lead: 36, left: 66, right: W - 22, hand: H - 176 };
+}
+
+/** The light's lower edge on the screen, when it has come to this depth. */
+export const lightEdge = (m: Metrics, light: number): number => (light >= 4 ? m.H : m.band[light] + (light === 0 ? 0.42 : 0.5) * m.pitch);
+
+/** The depth a point is nearest to. */
+export function depthAt(m: Metrics, y: number): number {
+  let best = 0;
+  for (const d of DEPTHS) if (Math.abs(m.band[d] + (d ? 0 : 16) - y) < Math.abs(m.band[best] + (best ? 0 : 16) - y)) best = d;
+  return best;
+}
+
+export interface Berth {
+  id: string;
+  who: Who;
+  card: Card;
+  seen: Seen;
+  x: number;
+  y: number;
+  /** Its length as it is drawn, and how much its row has made it smaller. */
+  long: number;
+  high: number;
+  k: number;
+  depth: number;
+}
+
+/** What a dark shape measures: the more was paid, the more there is of it. */
+export const darkLength = (card: Card): number => 0.68 + 0.055 * Math.min(8, (card.paid?.[0] ?? 0) + (card.paid?.[1] ?? 0));
+
+export class Berths {
+  /** Where along the width each boat would like to lie, 0 at the far left and 1 at the far right. */
+  private wants = new Map<string, number>();
+
+  /** The person put it down here. */
+  put(id: string, x: number, m: Metrics): void {
+    this.wants.set(id, clamp(x / m.W, 0.04, 0.96));
+  }
+
+  forget(alive: (id: string) => boolean): void {
+    for (const id of this.wants.keys()) if (!alive(id)) this.wants.delete(id);
+  }
+
+  lay(board: DepthsBoard, m: Metrics): Map<string, Berth> {
+    const out = new Map<string, Berth>();
+    const rows = DEPTHS.map((d) => ({
+      you: board.you.boats.filter((id) => board.cards[id]?.depth === d),
+      foe: board.foe.boats.filter((id) => board.cards[id]?.depth === d),
+    }));
+    for (const who of SIDES) {
+      for (const d of DEPTHS) {
+        const ids = rows[d][who];
+        if (!ids.length) continue;
+        const free = !rows[d][who === 'you' ? 'foe' : 'you'].length;
+        const [from, to] = this.span(m, who, free);
+        const row = ids.map((id) => {
+          const card = board.cards[id];
+          const seen = howSeen(card, who === 'you');
+          const hull = hullOf(card);
+          const long = m.boat * (seen === 'dark' ? darkLength(card) : hull.long);
+          return { id, card, seen, hull, long, x: this.want(id, who, d, long, m, rows, out) * m.W, y: 0 };
+        }).sort((a, b) => a.x - b.x);
+        // Bows and sterns may cross a little; past that the whole row is drawn smaller, or in two files.
+        const TUCK = 0.86;
+        const files = row.length > (m.phone ? 2 : 3) ? 2 : 1;
+        const need = row.reduce((sum, b) => sum + b.long, 0) * TUCK / (files === 2 ? 1.7 : 1);
+        const k = Math.min(1, (to - from) / need);
+        row.forEach((b, i) => { b.y = files === 2 ? (i % 2 ? 0.2 : -0.2) * m.pitch : 0; });
+        const gap = (i: number) => ((row[i - 1].long + row[i].long) / 2) * k * TUCK / (files === 2 ? 1.7 : 1);
+        const half = (b: { long: number }) => (b.long * k) / 2;
+        for (let pass = 0; pass < 24; pass++) {
+          for (let i = 1; i < row.length; i++) {
+            const short = gap(i) - (row[i].x - row[i - 1].x);
+            if (short > 0) {
+              row[i - 1].x -= short / 2;
+              row[i].x += short / 2;
+            }
+          }
+          for (const b of row) b.x = clamp(b.x, Math.min(from + half(b), to - half(b)), Math.max(from + half(b), to - half(b)));
+        }
+        for (const b of row) {
+          const long = b.long * k;
+          out.set(b.id, { id: b.id, who, card: b.card, seen: b.seen, depth: d, k, long, high: b.seen === 'dark' ? long * 0.34 : (long * b.hull.h) / b.hull.w, x: b.x, y: m.band[d] + (d ? b.y : Math.max(0, b.y)) });
+        }
+      }
+    }
+    return out;
+  }
+
+  private span(m: Metrics, who: Who, free: boolean): [number, number] {
+    const over = (m.right - m.left) * (free ? 0.12 : m.phone ? 0.03 : 0);
+    return who === 'you' ? [m.left, m.middle + over - (m.phone ? 0 : 10)] : [m.middle - over + (m.phone ? 0 : 10), m.right];
+  }
+
+  /** Where a boat lies along the width: where it was, or for a new one the emptiest water of its own half. */
+  private want(id: string, who: Who, depth: number, long: number, m: Metrics, rows: { you: string[]; foe: string[] }[], laid: Map<string, Berth>): number {
+    const known = this.wants.get(id);
+    if (known !== undefined) return known;
+    const [from, to] = this.span(m, who, false);
+    const flag = id === 'f0' || id === 'f1';
+    let best = who === 'you' ? mix(from, to, 0.34) : mix(from, to, 0.62);
+    if (!flag) {
+      let most = -Infinity;
+      for (let i = 0; i <= 12; i++) {
+        const x = mix(from + long / 2, to - long / 2, i / 12);
+        let room = 0;
+        for (const d of [depth - 1, depth, depth + 1]) {
+          for (const other of rows[d]?.[who] ?? []) {
+            const at = laid.get(other)?.x ?? (this.wants.has(other) ? this.wants.get(other)! * m.W : null);
+            if (at === null || other === id) continue;
+            const apart = Math.abs(at - x) / long;
+            room -= Math.max(0, 1.15 - apart) * (d === depth ? 3 : 1);
+          }
+        }
+        // nearer to the enemy, if nothing speaks against it
+        room -= Math.abs(i / 12 - (who === 'you' ? 0.72 : 0.28)) * 0.5;
+        if (room > most) {
+          most = room;
+          best = x;
+        }
+      }
+    }
+    this.wants.set(id, best / m.W);
+    return best / m.W;
+  }
+}
