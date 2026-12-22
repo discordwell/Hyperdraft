@@ -54,6 +54,9 @@ export const gainBlock = (amount: number): Op => ({ op: "gainBlock", amount, tar
 export const summon = (enemy: EnemyId, count: number, upTo: number | null = null): Op => ({ op: "summon", enemy, count, upTo });
 export const advance = (n: number): Op => ({ op: "advance", n });
 export const fleeAll = (enemy: EnemyId): Op => ({ op: "flee", target: { sel: "named", enemy } });
+/** What he was about to do this turn, he does not. */
+export const heHesitates = (enemy: EnemyId): Op => ({ op: "changeIntent", target: { sel: "named", enemy }, to: "hesitate" });
+export const exposes = (enemy: EnemyId, stacks: number): Op => apply("exposed", stacks, { sel: "named", enemy });
 /** The one enemy shown under a fixed cast name flees (rule 146): Stanley Kowalczyk, talked out, walks; the other Pickpockets stay. */
 export const fleeCast = (enemy: EnemyId, cast: string): Op => ({ op: "flee", target: { sel: "named", enemy, cast } });
 /** Rules 138 and 176: a step's on-fill effect brings the next wave in now (nothing when none is left). */
@@ -190,6 +193,12 @@ type Swap = { readonly when: PatternSwap["when"]; readonly from: ActionDef; read
 function swapsOf(swaps: readonly Swap[]): PatternSwap[] {
   return swaps.map((s) => ({ when: s.when, from: s.from.id, to: s.to.id }));
 }
+
+/** Nothing: what is left of a move that a step has put a stop to. */
+export const HESITATES = action("hesitate", "Hesitate", []);
+
+/** Once this step has filled he does `to` where he would have done `from`: nothing, unless it is said. */
+export const onceFilled = (step: string, from: ActionDef, to: ActionDef = HESITATES): Swap => ({ when: { swap: "stepFilled", step: stepKey(step) }, from, to });
 
 /** Rule 48: an opener done once in order, then a cycle repeated. */
 export function cycle(opener: readonly ActionDef[], order: NonEmpty<ActionDef>, swaps: readonly Swap[] = []): PatternDef {

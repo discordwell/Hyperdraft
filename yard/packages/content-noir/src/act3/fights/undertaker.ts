@@ -6,7 +6,7 @@ import { caseId, enemyId, leadId } from "@yard/core";
 import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, always, attack, cycle, defeat, onHard, saysOnHard, step, summon, symbols, together } from "../../dsl.ts";
+import { action, always, attack, cycle, defeat, exposes, fleeAll, heHesitates, onHard, onceFilled, saysOnHard, step, summon, symbols, together } from "../../dsl.ts";
 
 const CASE = caseId("the_undertaker");
 const CRALE = enemyId("amos_crale");
@@ -30,6 +30,8 @@ const people: readonly EnemyDef[] = [
   { id: BEARER, name: "Pallbearer", acts: [3], role: "minion", hp: 48, triggers: [], pattern: always("puts_a_shoulder_in", "Puts a Shoulder In", [attack(8)], "fist") },
 ];
 
+const another = action("another_of_the_sons", "Another of the Sons", [summon(BEARER, 1, BEARERS)]);
+
 export const undertaker: Fight = {
   kase: {
     id: CASE, name: "The Undertaker", act: 3, tier: "elite", street: false,
@@ -39,11 +41,12 @@ export const undertaker: Fight = {
     people: [],
     enemies: [slot(CRALE), slot(BEARER), slot(BEARER)],
     waves: [],
-    scene: { name: "Crale and Sons", pattern: cycle([], [action("another_of_the_sons", "Another of the Sons", [summon(BEARER, 1, BEARERS)])]), at: { x: 0.42, lift: 0.5 } },
+    // The register has no sons in it, so nobody comes once it is read.
+    scene: { name: "Crale and Sons", pattern: cycle([], [another], [onceFilled("the_register", another)]), at: { x: 0.42, lift: 0.5 } },
     beats: [
       together(
-        step("the_register", "The register", [symbols(3, "lens", "book")], { at: 0.2, pose: "book" }),
-        step("the_one_thats_nailed_shut", "The one that's nailed shut", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the box that's nailed shut", at: 0.49 } }),
+        step("the_register", "The register", [symbols(3, "lens", "book")], { at: 0.2, pose: "book", onFill: [fleeAll(BEARER)] }),
+        step("the_one_thats_nailed_shut", "The one that's nailed shut", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the box that's nailed shut", at: 0.49 }, onFill: [heHesitates(CRALE), exposes(CRALE, 3)] }),
         step("defeat_crale", "Defeat Amos Crale", [defeat(CRALE)], { at: 0.36, pose: "boot" }),
       ),
     ],
