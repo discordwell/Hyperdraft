@@ -39,6 +39,7 @@ import {
   intentHidden,
   loseBlock,
   loseHp,
+  shuffleIn,
   statusTableOf,
   tierMark,
   toDiscard,
@@ -244,9 +245,9 @@ export function portOf(es: EncSim): TrainPort {
       const drew = drawCards(es, n);
       return { n: drew, cinders: drew === 0 ? 0 : es.enc.piles.hand.slice(-drew).filter((h) => isCinder(h.uid)).length };
     },
-    shuffle: () => {
-      throw new Error("not built: shuffle");
-    },
+    shuffle: () => void shuffleIn(es),
+    // The deck's own first order is core's shuffle 1.
+    shuffles: () => Math.max(0, es.enc.shuffles - 1),
     cinders: (n) => {
       for (let i = 0; i < n; i++) newInHand(cardDef(es.game.content, CINDER), 0);
     },

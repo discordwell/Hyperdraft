@@ -11,10 +11,10 @@ import { foesOf } from "../strike.ts";
 import { FLAGGED, MEANS, PRICE } from "../worth.ts";
 
 export const GUARD: Family<
-  "block" | "flag" | "rattle" | "strength" | "throwOff" | "drag",
+  "block" | "flag" | "rattle" | "strength" | "throwOff",
   "block" | "named" | "blockCars" | "wallCars" | "flagged" | "goesForTrain" | "foeHits",
   "stopped" | "foeHits" | "struck" | "boarded" | "felled",
-  "noSmoke" | "moreBlock" | "keepBlock" | "blockToHeat" | "noHits" | "softer" | "takesAll" | "holds" | "carHolds" | "decoy" | "saves" | "safe" | "dragSlips" | "seeTwo"
+  "noSmoke" | "moreBlock" | "keepBlock" | "blockToHeat" | "noHits" | "softer" | "takesAll" | "holds" | "carHolds" | "decoy" | "saves" | "safe" | "seeTwo"
 > = {
   acts: {
     block: {
@@ -35,7 +35,6 @@ export const GUARD: Family<
     rattle: actToBuild("rattle"),
     strength: actToBuild("strength"),
     throwOff: actToBuild("throwOff"),
-    drag: actToBuild("drag"),
   },
   tallies: {
     block: { reads: (ctx) => ctx.port.block(), each: "Block you have", many: "Block you have", whole: "your Block", asks: (least) => `if you have ${least} Block or more`, mean: MEANS.block, grows: SCALE_COUNTS.block },
@@ -75,7 +74,6 @@ export const GUARD: Family<
     decoy: holdToBuild("decoy", "any"),
     saves: holdToBuild("saves", "any"),
     safe: holdToBuild("safe", "any"),
-    dragSlips: holdToBuild("dragSlips", "add"),
     seeTwo: holdToBuild("seeTwo", "any"),
   },
 };

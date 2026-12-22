@@ -13,7 +13,7 @@ import { at, hearsOf } from "../types.ts";
 import type { ActAt, Doing } from "./acts.ts";
 import { doActs, holdsTrue } from "./acts.ts";
 import type { Chain } from "./run.ts";
-import { sitsOut } from "./run.ts";
+import { newChain, sitsOut } from "./run.ts";
 import { sideOf } from "./side.ts";
 import { carAt, coupledFlatcars, flatcarOf } from "./who.ts";
 
@@ -53,6 +53,14 @@ export function hear(ctx: TrainCtx, what: Hears, about: About, nth: Nth, chain: 
   }
   for (const l of [...s.lasting]) if (l.rule.do === "on" && s.lasting.includes(l) && l.left !== 0) answerLasting(ctx, l, l.rule, what, about, nth, chain);
   for (const b of port.bolted()) answer(ctx, b.rules, { face: "bolted", key: b.key }, b.key, what, about, nth, chain);
+}
+
+/** The fight is won: what is bolted on hears it, though every act of the fight has stopped. */
+export function hearWon(ctx: TrainCtx): void {
+  if (!ctx.port.uses("won")) return;
+  const after: TrainCtx = { ...ctx, port: { ...ctx.port, over: () => false } };
+  const nth = tallied(after, "won");
+  for (const b of after.port.bolted()) answer(after, b.rules, { face: "bolted", key: b.key }, b.key, "won", {}, nth, newChain("hand"));
 }
 
 /** Whether anything hears a thing now: a carriage, what a card played left, or what is bolted on. */

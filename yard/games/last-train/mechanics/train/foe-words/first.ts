@@ -4,10 +4,11 @@
 import type { FoeCar, TrainCtx } from "../../types.ts";
 import { at } from "../../types.ts";
 import { byRole, foeOwn } from "../foes.ts";
+import { holding } from "../holds.ts";
 import { LIT_BY_FOE, leave, light } from "../run.ts";
 import { TRAIN_TUNING } from "../tuning.ts";
 import { FOE_CAR, boardsAt, foesCar } from "./cars.ts";
-import type { FoeWord, FoeWordRow, Said } from "./rows.ts";
+import type { FoeTrait, FoeTraitRow, FoeWord, FoeWordRow, Said } from "./rows.ts";
 
 function board(ctx: TrainCtx, { by, car }: Said): void {
   if (by === null) return;
@@ -43,14 +44,21 @@ function town(ctx: TrainCtx, { n, by }: Said): void {
 /** A verb and "alight" around a carriage's name: the long name goes last. */
 const setsAlight = (car: FoeCar): string => (FOE_CAR[car].includes(",") ? `sets alight ${FOE_CAR[car]}` : `sets ${FOE_CAR[car]} alight`);
 
+/** Lays n more Drag on the train, whoever does, but for the first so much of a fight that slips off (`dragSlips`, counted by its name for all who hold it). */
+export function layDrag(ctx: TrainCtx, n: number): void {
+  const { used } = ctx.s.fight;
+  const slips = Math.min(Math.max(0, n), Math.max(0, holding(ctx, "dragSlips", 0) - (used["dragSlips"] ?? 0)));
+  if (slips > 0) used["dragSlips"] = (used["dragSlips"] ?? 0) + slips;
+  if (n - slips <= 0) return;
+  ctx.s.drag += n - slips;
+  ctx.port.emit("drag", n - slips);
+}
+
 export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "light" | "hook" | "pull" | "town">, FoeWordRow>> = {
   // Ask T7-cold-words: the cold read (T7 r1, words.cold-read-list) found "lays 2 Drag", "boards your rear car" and "hooks
   // your rear car" did not read; each is said as the client's intent tooltip says it (client/table.tsx).
   drag: {
-    does: (ctx, { n }) => {
-      ctx.s.drag += Math.max(0, n);
-      if (n > 0) ctx.port.emit("drag", n);
-    },
+    does: (ctx, { n }) => layDrag(ctx, n),
     says: (n) => `adds ${n} Drag to your train`,
   },
   // With no such car, or another boarder there, he boards the car nearest it (T5 r1 finding 13).
@@ -85,4 +93,10 @@ export const FIRST_WORDS: Readonly<Record<Extract<FoeWord, "drag" | "board" | "l
     // It shells the rear car once its models stand at their most.
     names: (ctx, _said, foes) => (byRole(foes, "model").length >= ctx.t.townModels ? foesCar(ctx, "rear", null) : null),
   },
+};
+
+/** One in the way takes the carriages' single hits (aim.ts); one in the smoke hides its move (foes.ts `smoked`). */
+export const FIRST_TRAITS: Readonly<Record<Extract<FoeTrait, "inWay" | "smoke">, FoeTraitRow>> = {
+  inWay: { says: () => "It stands in the way: your carriages hit it before any other foe. A card you play can reach past it." },
+  smoke: { says: () => "It rides in the smoke: its next move is hidden until something hits it that turn." },
 };

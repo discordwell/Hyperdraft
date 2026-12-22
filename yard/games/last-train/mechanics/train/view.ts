@@ -43,6 +43,8 @@ export type TrainView = {
   readonly aim: number | null;
   /** The carriages the foes' shown moves go for on the train as it stands, in train order (types.ts `carsNamed`). */
   readonly named: readonly number[];
+  /** Whether each foe's move after the one it shows is to be read beside it (`seeTwo`): the order of its moves is the observation's own (core `MovesView`). */
+  readonly seesTwo: boolean;
 };
 
 /** The carriages that sit out the next pass for Drag: the rearmost loaded ones, as many as the Drag. */
@@ -57,7 +59,7 @@ function dragged(s: TrainState): ReadonlySet<number> {
 export type ObservedCard = { readonly name: string; readonly key: string; readonly tier: number };
 
 /** What the player sees of the train (the observation's `mech.train`). `cards`: each card uid's name, kind and tier, by uid as text. `goneFor`: the carriages the foes are going for. */
-export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<string, ObservedCard>>, goneFor: readonly number[] = []): Json {
+export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<string, ObservedCard>>, goneFor: readonly number[] = [], seesTwo = false): Json {
   const data = dataOf(game);
   const drag = dragged(s);
   // The loaded carriages as the acts read them (run.ts `coupledFlatcars`), for each one's words where it stands.
@@ -103,6 +105,7 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     cab: s.cab,
     aim: s.aim,
     named: goneFor,
+    seesTwo,
   };
   return view as unknown as Json;
 }

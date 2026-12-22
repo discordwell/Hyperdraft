@@ -68,8 +68,11 @@ export type CarWork = {
 /** One hit a foe lands: what Block took of it, what a car took and whether that car is lost, and what reached Daisy. */
 export type FoeHit = { readonly amount: number; readonly blocked: number; readonly car: { readonly flatcar: number; readonly card: number | null; readonly took: number } | null; readonly reached: number };
 
-/** One foe's act: its hits, the Drag it lays, the car it climbs onto, takes off or sets alight. */
-export type FoeWork = { readonly foe: number; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly lights: number | null; readonly builds: boolean };
+/**
+ * One foe's act: its hits, the Drag it lays, the car it climbs onto, takes off or sets alight, or makes sit out the next
+ * pass; the money and the Heat it takes; whether it turns the train round.
+ */
+export type FoeWork = { readonly foe: number; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean };
 
 /** Cows that climb aboard a card's carriage, or into the cab (`card` null). Those whose carriage goes climb again. */
 export type CowsClimb = { readonly when: When; readonly card: number | null; readonly flatcar: number | null; readonly n: number };
@@ -93,9 +96,10 @@ export type TurnAhead = {
   readonly foes: Readonly<Record<string, Left & { readonly falls: "before" | "after" | null }>>;
   /**
    * Daisy's health when the player next acts, and what took it: the foes' hits, the Boiler's burn (`boiler`), the Cinders
-   * that burned in her hand (`cinders`). `falls`: she falls. `unseen`: a foe acts whose intent is hidden.
+   * that burned in her hand (`cinders`), what her own cards cost her and a foe that pricks (`own`). `falls`: she falls.
+   * `unseen`: a foe acts whose intent is hidden.
    */
-  readonly daisy: Left & { readonly falls: boolean; readonly unseen: boolean; readonly hits: number; readonly blocked: number; readonly byCars: number; readonly boiler: number; readonly cinders: number };
+  readonly daisy: Left & { readonly falls: boolean; readonly unseen: boolean; readonly hits: number; readonly blocked: number; readonly byCars: number; readonly boiler: number; readonly cinders: number; readonly own: number };
   readonly heat: Left;
   /** The Cinders in the hand that burn as the turn ends. */
   readonly burned: number;
@@ -211,7 +215,7 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
 
   const hp = new Map(now.map((e) => [e.uid, e.hp]));
   const felled = new Map<number, "before" | "after">();
-  const daisy = { n: state.run.hp, falls: false, hits: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0 };
+  const daisy = { n: state.run.hp, falls: false, hits: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 };
   const cars: Write<CarWork>[] = [];
   const acts: Write<FoeWork>[] = [];
   const cows: CowsClimb[] = [];
@@ -231,8 +235,9 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
   let left: { readonly work: Write<CarWork>; readonly depth: number } | null = null;
   /** The carriage burning up. */
   let burning: Write<Omit<Gone, "sure">> | null = null;
-  /** Why Daisy's next loss of health comes, told just before it. */
+  /** Why Daisy's next loss of health comes, told just before it. `landing`: a foe's hit, whose own numbers say it. */
   let why: "boiler" | "cinders" | null = null;
+  let landing = false;
   let unseen = false;
   let beforeActs: Healths | null = null;
   let beforeDraw: Healths | null = null;
@@ -293,10 +298,14 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
         break;
       case "hook":
       case "pull":
+      case "tip":
+      case "cut":
+      case "kick":
         if (act !== null) act.takes = flatcar;
         break;
       case "loose":
       case "uncouple":
+      case "saved":
         break;
       case "drag":
         if (act !== null) act.drag += e.n;
@@ -309,6 +318,15 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
         return;
       case "build":
         if (act !== null) act.builds = true;
+        return;
+      case "freeze":
+        if (act !== null) act.rests = flatcar;
+        return;
+      case "halve":
+        if (act !== null) act.lets += e.n;
+        return;
+      case "turned":
+        if (act !== null) act.turns = true;
         return;
       default:
         return;
@@ -352,6 +370,7 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
         daisy.hits += e.amount;
         daisy.blocked += e.absorbed;
         daisy.byCars += took;
+        landing = e.amount - e.absorbed - took > 0;
         // The train tells the car a hit knocks loose, then core the hit.
         act?.hits.push({ amount: e.amount, blocked: e.absorbed, car: took > 0 && left !== null ? { flatcar: left.work.flatcar, card: left.work.card, took } : null, reached: e.amount - e.absorbed - took });
         left = null;
@@ -361,7 +380,9 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
         if (e.unit.unit === "player") {
           daisy.n = Math.max(0, e.after);
           if (why !== null) daisy[why] -= e.delta;
+          else if (!landing && e.delta < 0) daisy.own -= e.delta;
           why = null;
+          landing = false;
           break;
         }
         hp.set(e.unit.uid as number, Math.max(0, e.after));
@@ -372,6 +393,9 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
         break;
       case "energy":
         if (e.delta > 0 && top !== undefined) top.energy += e.delta;
+        break;
+      case "gold":
+        if (act !== null && e.delta < 0) act.robs -= e.delta;
         break;
       case "cardMoved":
         // A card a carriage takes off the train comes to the hand too, and is not drawn.
@@ -409,7 +433,7 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
       left = null;
       let uid = row.shift();
       while (uid !== undefined && (hp.get(uid) ?? 0) <= 0) uid = row.shift();
-      if (uid !== undefined) acts.push((act = { foe: uid, hits: [], drag: 0, boards: null, takes: null, lights: null, builds: false }));
+      if (uid !== undefined) acts.push((act = { foe: uid, hits: [], drag: 0, boards: null, takes: null, lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false }));
     }
   };
   closed = (block) => {
@@ -577,7 +601,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
   const s = state.screen.screen === "encounter" ? (state.screen.enc.mech?.[TRAIN] as unknown as TrainState | undefined) : undefined;
   return {
     foes: falls ? {} : Object.fromEntries(stood.map((uid) => [String(uid), { n: 0, sure: true, falls: "before" as const }])),
-    daisy: { n: falls ? 0 : state.run.hp, sure: true, falls, unseen: false, hits: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0 },
+    daisy: { n: falls ? 0 : state.run.hp, sure: true, falls, unseen: false, hits: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 },
     heat: { n: s?.heat ?? 0, sure: true },
     burned: 0,
     cinders: 0,

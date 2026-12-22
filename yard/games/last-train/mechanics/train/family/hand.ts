@@ -7,11 +7,11 @@
 //   They are drawn cards all the same: counted, and heard.
 
 import type { Drew, TrainCtx } from "../../types.ts";
-import { SCALE_COUNTS } from "../../types.ts";
+import { SCALE_COUNTS, countOf } from "../../types.ts";
 import type { Doing } from "../acts.ts";
 import { amount } from "../acts.ts";
 import { counted } from "../face.ts";
-import { hear, tallied } from "../hear.ts";
+import { happens, hear, tallied } from "../hear.ts";
 import type { Family } from "../rows.ts";
 import { actToBuild, hearsToBuild, holdToBuild, tallyToBuild } from "../rows.ts";
 import type { Chain } from "../run.ts";
@@ -28,8 +28,14 @@ function draws(ctx: TrainCtx, n: number): Drew {
   return { n, cinders: 0 };
 }
 
-/** Each card of a draw is counted and heard, `past` for one past the turn's first hand. */
+/** Each time the discard pile has gone into the draw pile since the last look is heard: a draw that ran out sent it, core's own as a turn starts among them, or an act did. */
+export function hearShuffles(ctx: TrainCtx, chain: Chain): void {
+  while (countOf(ctx.s.fight, "shuffled") < ctx.port.shuffles()) happens(ctx, "shuffled", {}, chain);
+}
+
+/** Each card of a draw is counted and heard, `past` for one past the turn's first hand; the shuffle it made, if any, before them. */
 function hearDrawn(ctx: TrainCtx, drew: Drew, past: boolean, chain: Chain): void {
+  hearShuffles(ctx, chain);
   if (drew.n <= 0) return;
   const nth = tallied(ctx, "drawn", drew.n);
   const nthPast = past ? tallied(ctx, "drawnPast", drew.n) : null;

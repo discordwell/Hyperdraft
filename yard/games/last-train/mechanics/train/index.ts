@@ -32,6 +32,7 @@ import { cinderHit, costsLess, goesTo, healthFor } from "./family/play.ts";
 import { foesCar } from "./foe-words/cars.ts";
 import { endsTheFight, enemyOpApply, enemyOpText, settleFoes, smoked } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
+import { hearWon } from "./hear.ts";
 import { holdsNow } from "./holds.ts";
 import { trainValue } from "./value.ts";
 import { trainCardWorth } from "./worth.ts";
@@ -91,6 +92,14 @@ function cardsOf(es: EncSim, s: TrainState): Record<string, ObservedCard> {
 /** The face a Cinder is played with where something lets it be: the train's own play, aimed at a foe. */
 const CINDER_FACE: CardFace = { cost: 0, keywords: [], effect: [{ op: "mech", id: TRAIN, ev: "play", n: 0, target: { sel: "chosen" } }] };
 
+/** A fight closes: one won is heard by what is bolted on, and the cows it spared ride with the run from now on (`notes.spared`, which the foes keep). */
+function closes(es: EncSim, s: TrainState | null, r: TrainRun): TrainRun {
+  if (s === null || es.enc.outcome !== "victory") return trainRunClose(es, s, r);
+  hearWon(ctxOf(es, s));
+  const spared = s.fight.notes["spared"] ?? 0;
+  return trainRunClose(es, s, spared === 0 ? r : { ...r, cows: (r.cows ?? 0) + spared });
+}
+
 const payloadsByGame = new WeakMap<Game, EndTurnPayloads>();
 
 /** The train's end of the turn in this game. */
@@ -133,7 +142,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
     berthsOnTop(es, berthsIn(es, s).map((b) => b.card));
     return s;
   },
-  run: { init: trainRunInit, close: trainRunClose, carried: (game, r, fight, run) => trainCarried(game, r, fight?.s ?? null, run ?? null) },
+  run: { init: trainRunInit, close: closes, carried: (game, r, fight, run) => trainCarried(game, r, fight?.s ?? null, run ?? null) },
   hub: trainHub,
   hooks: {
     turnStart: (es, s) => turnStarts(ctxOf(es, s)),
@@ -226,7 +235,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
   relicText: (game, relic) => relicWords(game, relic),
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,
-  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s)),
+  observe: (es, s) => trainObserve(es.game, s, cardsOf(es, s), carsAimed(es, s), holdsNow(ctxOf(es, s), "seeTwo")),
   narrate: (view, words) => trainNarrate(view, words),
   tell: (ev, words) => trainTell(ev, words),
 };

@@ -90,7 +90,8 @@ export function handDrawn(ctx: TrainCtx, berths: readonly Lay[], drew?: Drew): v
   for (const b of back) comeBack(ctx, b);
   hearFirstHand(ctx, drew ?? { n: drawn.length, cinders: drawn.filter((c) => c.cinder).length });
   happens(ctx, "turnStart", {}, startChain());
-  if (!noPass) runTrain(ctx, "run");
+  if (noPass) port.emit("still", 0);
+  else runTrain(ctx, "run");
   settleFoes(ctx);
 }
 

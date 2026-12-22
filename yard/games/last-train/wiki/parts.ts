@@ -14,6 +14,7 @@ import { FOES } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { FightKey, FoeKey } from "../content/keys.ts";
 import { CHART } from "../content/map.ts";
+import { foeTraitsSay } from "../mechanics/train/foe-words/table.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import type { CaseData, Trouble } from "../mechanics/types.ts";
@@ -56,9 +57,8 @@ export function foeParts(id: string): OwnPart[] {
   const d = foe.data;
   const lines = [
     `It ${STANDS[d.at]}.`,
-    ...(d.inWay === true ? ["It stands in the way: your carriages hit it before any other foe. A card you play can reach past it."] : []),
     ...(d.at === "aboard" ? ["The carriage it stands on sits out every pass and every Highball until you beat it."] : []),
-    ...(d.smoke === true ? ["It rides in the smoke: its next move is hidden until something hits it that turn."] : []),
+    ...foeTraitsSay(d, (k) => one(FOES[k as FoeKey].name)),
   ];
   if (d.town !== undefined) {
     const model = FOES[d.town.model as FoeKey].name;

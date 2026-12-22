@@ -22,8 +22,9 @@ import type { CardData, CaseData, FoeData, FoeRole, OwnWords } from "../types.ts
 import { PAINTS, ROUTES, THROUGH, TRAIN, TROUBLES, flatActs } from "../types.ts";
 import { aimsAtTarget, doneAsPlayed, needsTarget } from "./cards.ts";
 import { isFoeCar } from "./foe-words/cars.ts";
-import { foeWordOf } from "./foe-words/table.ts";
+import { foeWordOf, traitToBuild } from "./foe-words/table.ts";
 import { ownProblem } from "./own.ts";
+import { notBuilt } from "./rows.ts";
 import { isObj, rulesProblem, sideProblem, whole } from "./shape.ts";
 
 const ROLE: Readonly<Record<FoeRole, true>> = { hangman: true, hook: true, town: true, model: true, devil: true, herd: true };
@@ -106,8 +107,8 @@ function foeDataProblem(raw: Json | undefined): string | null {
   return null;
 }
 
-/** An enemy's train data as written, and with its numbers on Hard. */
-type Foes = { readonly regular: FoeData | null; readonly hard: FoeData | null };
+/** An enemy's train data as written, and with its numbers on Hard. `toBuild`: something of its own that has no row yet (foe-words/rows.ts). */
+type Foes = { readonly regular: FoeData | null; readonly hard: FoeData | null; readonly toBuild: string | null };
 const foes = new WeakMap<EnemyDef, Foes>();
 
 /** Another foe at the health it has on Hard. */
@@ -124,7 +125,7 @@ function read(enemy: EnemyDef): Foes {
       ...(regular.calls === undefined ? {} : { calls: onHard(regular.calls) }),
       ...(regular.then === undefined ? {} : { then: onHard(regular.then) }),
     };
-    foes.set(enemy, (data = { regular, hard }));
+    foes.set(enemy, (data = { regular, hard, toBuild: regular === null ? null : traitToBuild(regular) }));
   }
   return data;
 }
@@ -132,10 +133,13 @@ function read(enemy: EnemyDef): Foes {
 /** An enemy's train data, or null. */
 export const foeData = (enemy: EnemyDef): FoeData | null => read(enemy).regular;
 
-/** An enemy's train data by its id, its numbers those of the difficulty played, or null for one the game lacks or that carries none. */
+/** An enemy's train data by its id as a fight reads it, its numbers those of the difficulty played, or null for one the game lacks or that carries none. */
 export function foeDataOf(game: Game, enemy: EnemyId, difficulty: Difficulty = "regular"): FoeData | null {
   const def = game.content.enemies[enemy];
-  return def === undefined ? null : read(def)[difficulty === "hard" ? "hard" : "regular"];
+  if (def === undefined) return null;
+  const { toBuild, ...data } = read(def);
+  if (toBuild !== null) notBuilt(toBuild);
+  return data[difficulty === "hard" ? "hard" : "regular"];
 }
 
 // ---- a case ----------------------------------------------------------------------------------------------------------

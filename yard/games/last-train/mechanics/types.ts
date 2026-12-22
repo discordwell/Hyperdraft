@@ -280,7 +280,8 @@ export type EndStep = "laid" | "lever" | "end";
  *   alone.
  * - `stops`: Block stands to stop the whole of the hit now landing. Set before Block and read once the hit has landed, so
  *   it is false whenever nothing is landing.
- * - `hitFoes`: the foes something hit this turn (the smoke lifts, 3.9).
+ * - `hitFoes`: the foes something hit this turn (the smoke lifts, 3.9). `reached`: the health each foe's hits have taken
+ *   from Daisy since the turn began, by the foe (`rob` asks whether any of its hit got to her).
  * - `lineup`: the coupled cards as the foes' turn began, front to back (set as the whistle ends), or null before it. A
  *   foe's word that names a car by its place (a hit on the rear, front or third car, the hook, the Devil's reach, a
  *   fire) reads the car so named here, so it lands on the car its intent named, wherever that car stands by then: a
@@ -303,6 +304,7 @@ export type TurnTally = {
   highballs: number[];
   thrown: number;
   hitFoes: number[];
+  reached: Record<string, number>;
   lineup: number[] | null;
   aimed: boolean;
   ending: EndStep | null;
@@ -445,9 +447,18 @@ export type TrainRun = {
  * - `returned` (card): a card of the train is back in the hand.
  * - `laterBlock` (n): Block promised for the next turn, told once a turn's end, its whole, as `later` is.
  * - `tuned` (card, flatcar): a carriage works as if upgraded for the rest of the fight.
+ * - `still`: the train makes no pass as the turn starts, for that was promised away.
+ * - `tip`, `cut`, `kick` (card, flatcar): a foe tips a carriage off the rails, cuts the back one off, or kicks one loose: told
+ *   in place of `loose` (`leave`'s `told`). `saved` (card, flatcar): a carriage takes a whole hit and is destroyed by it.
+ *   `freeze` (card, flatcar): a foe stops one for the next pass.
+ * - `halve` (n the Heat lost): a foe lets half your boiler out. `turned` (n the carriages): the train is turned end for end.
+ * - `off` (flatcar, foe): a foe is thrown off a carriage. `prick` (foe; n the health): hitting it costs Daisy, her loss told
+ *   next. `stampede` (foe; n the health): a beast felled runs her down, her loss told next. `spared` (n the cows): the fight
+ *   is over with cattle standing, and they ride with her.
+ * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "tuned"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "tuned", "still", "tip", "cut", "kick", "freeze", "saved", "halve", "turned", "off", "prick", "stampede", "spared"] as const;
 
 // ---- the ash: `enc.mech.ash` (3.6, 5, 6.2) -------------------------------------------------------------------------
 
@@ -577,8 +588,9 @@ export type TrainPort = {
   readonly loseBlock: (n: number) => void;
   /** Draws up to n cards. */
   readonly draw: (n: number) => Drew;
-  /** Shuffles the discard pile into the draw pile now. */
+  /** Shuffles the discard pile into the draw pile now. `shuffles`: how often it has gone there this fight, whatever sent it. */
   readonly shuffle: () => void;
+  readonly shuffles: () => number;
   /** Puts n new Cinders, or n copies of a card, into the hand for this fight (what finds no place there goes to the discard pile). */
   readonly cinders: (n: number) => void;
   readonly copies: (uid: number, n: number) => void;

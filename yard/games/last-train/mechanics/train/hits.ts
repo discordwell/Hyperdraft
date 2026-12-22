@@ -10,8 +10,9 @@
 
 import type { HitAnswer } from "../../../../packages/core/src/index.ts";
 import type { FoeCar, TrainCtx } from "../types.ts";
-import { at } from "../types.ts";
+import { THROUGH, at } from "../types.ts";
 import { FOE_CAR, foesCar, isFoeCar } from "./foe-words/cars.ts";
+import { HIT_WORDS } from "./foe-words/hurt.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { holding } from "./holds.ts";
@@ -30,19 +31,25 @@ export function carFlag(flag: string): FoeCar | null {
  * the rest; the car's share is what core tells as taken (T5 r1 finding 3: a 1-energy car took a 26 whole).
  */
 export function carHit(ctx: TrainCtx, hit: { readonly amount: number; readonly flags: readonly string[]; readonly source: number | null }, block: number): HitAnswer {
-  ctx.s.turn.stops = hit.amount > 0 && block >= hit.amount;
+  const { turn } = ctx.s;
+  turn.stops = hit.amount > 0 && block >= hit.amount;
+  const over = hit.amount - Math.min(hit.amount, Math.max(0, block));
+  const held = over <= 0 ? 0 : carMeets(ctx, hit, over);
+  if (hit.source !== null && over > held) turn.reached[String(hit.source)] = (turn.reached[String(hit.source)] ?? 0) + over - held;
+  return { pass: hit.amount - held, block: true };
+}
+
+/** What the carriage a hit is aimed at takes of the `over` that gets past Block, coming loose where it must; none without one. */
+function carMeets(ctx: TrainCtx, hit: { readonly flags: readonly string[]; readonly source: number | null }, over: number): number {
   const car = hit.flags.map(carFlag).find((c) => c !== null) ?? null;
   const flatcar = car === null ? null : foesCar(ctx, car, hit.source);
-  if (flatcar === null) return { pass: hit.amount, block: true };
-  const blocked = Math.min(hit.amount, Math.max(0, block));
-  const over = hit.amount - blocked;
-  if (over <= 0) return { pass: hit.amount, block: true };
+  if (flatcar === null) return 0;
   const { held, loose } = carTakes(ctx, flatcar, over);
   if (loose) {
     leave(ctx, flatcar, "discard");
     settleFoes(ctx);
   }
-  return { pass: hit.amount - held, block: true };
+  return held;
 }
 
 /** The hit `carHit` met has landed: one Block took the whole of is heard. */
@@ -76,6 +83,7 @@ function carTakes(ctx: TrainCtx, flatcar: number, over: number): { readonly held
  * took nothing).
  */
 export function hitWords(flag: string, mine?: number | null): string | null {
+  if (flag === THROUGH) return HIT_WORDS[THROUGH].says();
   const car = carFlag(flag);
   if (car === null) return null;
   return car === "mine" && mine === null ? "it stands on no carriage, so it hits you" : `on ${FOE_CAR[car]}`;

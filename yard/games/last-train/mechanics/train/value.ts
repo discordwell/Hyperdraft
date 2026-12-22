@@ -214,6 +214,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       return { n: drew, cinders: 0 };
     },
     shuffle: none,
+    shuffles: real.shuffles,
     cinders: none,
     copies: none,
     gainEnergy: (n) => {

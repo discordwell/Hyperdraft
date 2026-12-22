@@ -33,6 +33,10 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `pickUp`: a Pick-up as a fight closes (`n` the carriages after it, 0 at the cap).
  * - `lay`, `lift`: a card laid in the turn, or taken back; `rest`: a carriage misses its turn in the pass; `out`: a fire goes
  *   out; `returned`: a card is back in the hand; `tuned`: a carriage works as if upgraded; `laterBlock`: Block promised.
+ * - `still`: no pass this turn. `tip`, `cut`, `kick`, `saved`: a carriage gone (`about` its card and carriage), and how.
+ *   `freeze`: one stopped for the next pass.
+ *   `halve`: Heat a foe let out (`n`). `turned`: the train is turned round. `off`: a foe thrown off a carriage. `prick`,
+ *   `stampede`: what costs her health next. `spared`: the cows that ride with her from now on (`n`).
  * - `firing` (a carriage starting to activate) and `aim` (the sight moved) are the screen's marks and say no line.
  *
  * `card`: the name of the card the event is about, where the port gives it (port.ts `emit`). Core's `tell`, which sees
@@ -80,6 +84,19 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   returned: (_ev, _w, card) => `${card ?? "A card"} comes back to your hand.`,
   laterBlock: (ev) => `You have ${ev.n} more Block next turn.`,
   tuned: (ev, _w, card) => `${cardOn(ev, card)} works as if upgraded for the rest of the fight.`,
+  still: () => "The train makes no pass this turn.",
+  tip: (ev, _w, card) => `${cardOn(ev, card)} is tipped off the rails and destroyed.`,
+  cut: (ev, _w, card) => `${cardOn(ev, card)} is cut off your train.`,
+  kick: (ev, _w, card) => `${cardOn(ev, card)} is kicked off your train.`,
+  freeze: (ev, _w, card) => `${cardOn(ev, card)} is frozen, and sits out the next pass.`,
+  saved: (ev, _w, card) => `${cardOn(ev, card)} takes the whole hit and is destroyed.`,
+  halve: (ev) => `Half your boiler is let out: ${ev.n} Heat gone.`,
+  turned: () => "The train is turned end for end.",
+  off: (ev) => `A foe is thrown off ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}.`,
+  // What each costs her is the chassis's next line.
+  prick: () => "It pricks you as you hit it.",
+  stampede: () => "It stampedes over you as it falls.",
+  spared: (ev) => `You spared the cattle: ${ev.n === 1 ? "1 cow rides" : `${ev.n} cows ride`} with you from now on.`,
 };
 
 /** Whether a line can name the card: the port gave its name and the event says its carriage. */

@@ -207,13 +207,14 @@ export function WorkLines(props: { readonly lines: readonly { readonly from: Poi
 
 // ---- what comes at her ------------------------------------------------------------------------------------------------
 
-/** One row of the working of what comes at Daisy: a hit, or what the boiler or the Cinders burn. */
+/** One row of the working of what comes at Daisy: a hit, what the boiler or the Cinders burn, or what her own cards cost her. */
 export type ComesRow = { readonly from: string; readonly glyph: string; readonly amount: number; readonly blocked: number; readonly car: FoeHit["car"]; readonly reached: number };
 
 /** Every loss the turn brings, in the order it comes. */
 export function comesOf(a: TurnAhead, foe: (uid: number) => string): readonly ComesRow[] {
   const d = a.daisy;
   return [
+    ...(d.own > 0 ? [{ from: "Your cards", glyph: "health", amount: d.own, blocked: 0, car: null, reached: d.own }] : []),
     ...(d.boiler > 0 ? [{ from: "Boiler", glyph: "heat", amount: d.boiler, blocked: 0, car: null, reached: d.boiler }] : []),
     ...(d.cinders > 0 ? [{ from: "Cinders", glyph: "cinder", amount: d.cinders, blocked: 0, car: null, reached: d.cinders }] : []),
     ...a.acts.flatMap((x) => x.hits.map((h) => ({ from: foe(x.foe), glyph: h.car === null ? "hit" : "car-hit", amount: h.amount, blocked: h.blocked, car: h.car, reached: h.reached }))),

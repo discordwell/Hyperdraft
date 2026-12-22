@@ -1,6 +1,6 @@
 // The pass and the train itself: a carriage set off again, two that change places, the Highball; what counts the
-// carriages and how often each has activated; what makes a pass longer, and what holds of the train's length and its
-// lever.
+// carriages and how often each has activated; Drag, which stops the back ones; what makes a pass longer, and what holds
+// of the train's length and its lever.
 //
 // `activate` and `swap` are activations. Each asks the chain's rule once for the whole act (run.ts `claim`), so "twice"
 // is two. A card played, a carriage's own fire and an answer may set carriages off, and, under `chain: "loop"`, a carriage
@@ -139,10 +139,10 @@ export function howMany(who: Who): number {
 export const mayAnswer = (hears: string): boolean => (MAY_ACTIVATE as readonly string[]).includes(hears);
 
 export const PASS: Family<
-  "activate" | "swap" | "highball" | "sitOut" | "tune" | "copy",
+  "activate" | "swap" | "highball" | "sitOut" | "tune" | "copy" | "drag",
   "repeatsTurn" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "cars" | "full" | "atBack",
   "pass" | "repeat" | "turnStart" | "turnEnd",
-  "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "morePasses" | "mirror" | "tuned" | "boxcars" | "noWideOpen"
+  "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "morePasses" | "mirror" | "tuned" | "boxcars" | "noWideOpen" | "dragSlips"
 > = {
   acts: {
     activate: { does: activate, says: activateSays, there: activateThere, worth: (a) => howMany(a.who) * ONE_MORE * (a.times ?? 1) },
@@ -165,6 +165,7 @@ export const PASS: Family<
     sitOut: actToBuild("sitOut"),
     tune: actToBuild("tune"),
     copy: actToBuild("copy"),
+    drag: actToBuild("drag"),
   },
   tallies: {
     repeatsTurn: {
@@ -223,5 +224,6 @@ export const PASS: Family<
     tuned: holdToBuild("tuned", "any"),
     boxcars: holdToBuild("boxcars", "add"),
     noWideOpen: holdToBuild("noWideOpen", "any"),
+    dragSlips: holdToBuild("dragSlips", "add"),
   },
 };

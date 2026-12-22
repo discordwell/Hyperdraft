@@ -184,9 +184,11 @@ export function fakePort(f: FakeFight): TrainPort {
       return { n: took.length, cinders: took.filter((uid) => f.cards.get(uid)?.cinder === true).length };
     },
     shuffle: () => {
+      if (f.discard.length === 0) return;
       f.draws.push(...f.discard.splice(0));
       f.log.push({ e: "shuffle" });
     },
+    shuffles: () => f.log.filter((x) => x.e === "shuffle").length,
     cinders: (n) => give("cinder", 0, true, n),
     copies: (uid, n) => {
       const c = f.cards.get(uid)!;
