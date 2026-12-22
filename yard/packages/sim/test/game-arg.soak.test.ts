@@ -1,6 +1,6 @@
 // BUILD.md X1's check as a test: every sim command run with `--game probe` plays the probe pack or refuses naming the
 // part the probe lacks, and none loads another game's pack. Each command runs at its smallest size, one at a time on one
-// worker, under a loader hook (fixtures/game-trap.ts) that fails an import of packages/content-noir or content-anchor on
+// worker, under a loader hook (fixtures/game-trap.ts) that fails an import of packages/content-noir on
 // any thread. About 40 s.
 //
 // Found by the integrator's plant (2026-12-07): coverage.ts reading `manifestOf(DEFAULT_GAME)` in place of
@@ -68,7 +68,7 @@ describe("every sim command with --game probe", () => {
       const r = spawnSync(process.execPath, ["--import", TRAP, join(SIM, "bin", `${bin}.ts`), ...args], {
         cwd: join(SIM, "..", ".."),
         encoding: "utf8",
-        env: { ...process.env, YARD_GAME_TRAP: "/packages/content-noir/,/packages/content-anchor/" },
+        env: { ...process.env, YARD_GAME_TRAP: "/packages/content-noir/" },
         timeout: 300_000,
       });
       const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;

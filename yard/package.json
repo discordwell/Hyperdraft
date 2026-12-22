@@ -49,7 +49,6 @@
     "sim:ends": "node packages/sim/bin/ends.ts",
     "sim:growth": "node packages/sim/bin/growth.ts",
     "sim:text-digest": "node packages/sim/bin/text-digest.ts",
-    "anchor:baseline": "node packages/content-anchor/bin/baseline.ts",
     "discover": "node packages/discover/bin/discover.ts",
     "discover:pass": "node packages/discover/bin/pass.ts",
     "discover:plant": "node packages/discover/bin/plant-check.ts",
