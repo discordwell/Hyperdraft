@@ -587,14 +587,11 @@ describe("10. Happens twice", () => {
 });
 
 describe("11. New counts", () => {
-  it("counts the other cards in the hand, the draw pile, the deck, all Bleeding, twelves of Block, and what the hand lacks", () => {
+  it("counts the other cards in the hand, the draw pile, the deck, all Bleeding, and what the hand lacks", () => {
     const ink = fight(["squid", ...FILL]);
     expect(marks(play(ink, "play:1:e1"))).toEqual({ shaken: 1, bleeding: nums("squid")[1]! + 4 });
     expect(lost(play(fight(["low", ...FILL, ...FILL]), "play:1:e1"))).toEqual([nums("low")[0]! + 6]);
     expect(lost(play(fight(["low+", "fold"]), "play:1:e1"))).toEqual([2 * nums("low+")[0]!]);
-    const reef = fight(["reef+", ...FILL]);
-    enc(reef).player.block = 20;
-    expect(page(play(reef, "play:1")).energy).toBe(4);
     const shells = fight(["shells+", ...FILL], { room: "1_pier" });
     enc(shells).enemies[1]!.statuses.bleeding = 4;
     expect(page(play(shells, "play:1:e1")).block).toBe(4 + nums("shells+")[0]!);
@@ -747,9 +744,8 @@ describe("14. Prices other than energy", () => {
 
 describe("15. What a card says", () => {
   it("says what it counts while that comes to nothing", () => {
-    const s = fight(["echo", "reef+", "kiln", "fold", "fold", ...FILL]);
+    const s = fight(["echo", "fold", "kiln", "fold", "fold", ...FILL]);
     expect(says(s, "Echo Chamber")).toBe(`Deal ${nums("echo")[0]} damage, once for each other card you played this turn.`);
-    expect(says(s, "Reef Knot")).toContain("Gain 1 energy for every 12 Block you have.");
     expect(says(s, "Salt Kiln")).toContain("Gain 1 Flame for each card burned this fight.");
     expect(says(play(s, "play:4"), "Echo Chamber")).toBe(`Deal ${nums("echo")[0]} damage.`);
   });
@@ -789,6 +785,22 @@ describe("Small things", () => {
     // Kingfisher: 1 energy pays for it, and felling the foe gives 1 back.
     expect(won(["diver"], 1, "play:1:e1")).toMatchObject({ lit: 3, last: "lit" });
     expect(won(["diver"], 2, "play:1:e1")).toMatchObject({ lit: 0, last: "out" });
+  });
+
+  it("gives Reef Knot's energy back at 12 Block, its own counted", () => {
+    const left = (card: string, block: number): number => {
+      const s = fight([card, ...FILL]);
+      enc(s).player.block = block;
+      return page(play(s, "play:1")).energy;
+    };
+    expect([left("reef", 6), left("reef", 7), left("reef+", 1), left("reef+", 2)]).toEqual([2, 3, 2, 3]);
+  });
+
+  it("makes of two cards as many Fireflies as Ash Moths says, and burns no third", () => {
+    for (const [card, each] of [["ashmoths", 2], ["ashmoths+", 3]] as const) {
+      const s = play(fight([card, "fold", "fold", "fold", ...FILL]), "play:1", "chooseCard:2", "chooseCard:3");
+      expect([card, hand(s).filter((c) => c === "Firefly").length, page(s).exhausted.length]).toEqual([card, 2 * each, 2]);
+    }
   });
 
   it("pays for Letters Home played as for Letters Home burned", () => {
