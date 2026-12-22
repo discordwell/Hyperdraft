@@ -86,7 +86,7 @@ export const WORKS_CARDS = {
       [{ do: "hit", n: 3, doubles: "ownRepeats" }],
       [{ do: "hit", n: 5, doubles: "ownRepeats" }],
     ],
-    own: { coupled: "Deal {hit} damage. Each time it repeats this turn, the damage doubles." },
+    own: { played: "Deal {hit} damage, doubled for each time your front carriage has repeated this turn.", coupled: "Deal {hit} damage, doubled for each time it has repeated this turn." },
   },
   double_header: {
     name: "Double-Header", rarity: "rare", cost: [3, 2], paint: "bone",

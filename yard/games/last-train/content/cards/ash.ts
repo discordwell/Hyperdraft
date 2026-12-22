@@ -99,6 +99,10 @@ export const ASH_CARDS = {
       [{ do: "while", what: "playCinders", n: 7 }],
       [{ do: "while", what: "playCinders", n: 10 }],
     ],
+    own: {
+      played: "Put {throw} Cinders in your hand. This turn you can play Cinders for free. Each deals {playCinders} damage.",
+      coupled: "You can play Cinders for free. Each deals {playCinders} damage.",
+    },
   },
   ashes_to_ashes: {
     name: "Ashes to Ashes", rarity: "rare", cost: [2, 2], paint: "ash",

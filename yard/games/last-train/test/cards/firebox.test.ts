@@ -47,7 +47,7 @@ describe("the Firebox's cards", () => {
       says: "Play: Spend # Heat to Rattle every foe for # turns and draw a card; without it, Rattle them for # turn. Couple: Spend # Heat to Rattle every foe for # turn.",
     },
     meltdown: {
-      says: "Play: Spend all your Heat. Deal # damage to every foe for each. Set your whole train alight. Couple: When this carriage is destroyed, spend all your Heat and deal # damage to every foe for each.",
+      says: "Play: Spend all your Heat. Deal # damage to every foe for each. Set your train alight. Couple: When it's destroyed, spend all your Heat. Deal # damage to every foe for each.",
       grows: [SCALE_COUNTS.heat],
     },
   });

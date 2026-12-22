@@ -124,5 +124,9 @@ export const FIREBOX_CARDS = {
       [{ do: "on", hears: "lost", who: "self", then: [{ do: "spend", n: "all" }, { do: "hit", n: 4, per: "took", to: "all" }] }],
       [{ do: "on", hears: "lost", who: "self", then: [{ do: "spend", n: "all" }, { do: "hit", n: 6, per: "took", to: "all" }] }],
     ],
+    own: {
+      played: "Spend all your Heat. Deal {hit} damage to every foe for each. Set your train alight.",
+      coupled: "When it's destroyed, spend all your Heat. Deal {hit} damage to every foe for each.",
+    },
   },
 } satisfies CardRows;
