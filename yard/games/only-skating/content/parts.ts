@@ -74,6 +74,7 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   no_skating_sign: { name: "No Skating Sign", rarity: "common", from: { fight: "a1-under-last" } },
   heavy_wheels: { name: "Heavy Wheels", rarity: "common", from: "run" },
   kicker: { name: "Kicker", rarity: "common" },
+  sawdust: { name: "Sawdust", rarity: "common" },
   loose_trucks: { name: "Loose Trucks", rarity: "boss" },
   twin_tail: { name: "Twin Tail", rarity: "boss" },
   pro_model: { name: "Pro Model", rarity: "rare" },

@@ -14,7 +14,7 @@ import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, EncSim, EnemyU
 import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, Reader } from "../types.ts";
-import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
+import { CARD_ACTS, DEBT, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import type { At } from "./effects.ts";
 import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
@@ -117,7 +117,8 @@ export function doAgain(es: EncSim, s: LineState, t: LineCard, now = true): bool
     if (now) return [op];
     if (op.op === "draw" && typeof op.n === "number") return (s.next.draw += op.n), [];
     if (op.op === "gainEnergy" && typeof op.n === "number") return (s.next.energy += op.n), [];
-    if (op.op === "scry") return [];
+    // What waits for her to pick a card waits for nothing in their turn.
+    if (op.op === "scry" || op.op === "exhaustFromHand") return [];
     return op.op === "mech" && op.id === LINE && op.ev === "fx" ? [{ ...op, ev: "fxNext" }] : [op];
   });
   if (rest.length > 0) pushEffect(es, rest, { source: { src: "card", card: uid, attack: false }, target: null, subject: null, paired: false }, null);
@@ -205,8 +206,12 @@ function idle(es: EncSim, s: LineState, card: CardUid, face: CardFace): string |
   return `You have ${held === 0 ? "no" : `only ${held}`} ${purse.none}.`;
 }
 
-/** Why a card cannot be played now: a grind trick on a roped turn, or a card that would do nothing at all. */
+/** The most foes the stage has room for: past it, nobody else walks in on a card's word. */
+const STAGE_HOLDS = 6;
+
+/** Why a card cannot be played now: a grind trick on a roped turn, a Bailiff called to a full stage, or a card that would do nothing at all. */
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardFace): string | null {
+  if (es.enc.enemies.length >= STAGE_HOLDS && face.effect.some((op) => op.op === "mech" && op.id === DEBT && op.ev === "call")) return "There is no room for one more.";
   const at = dataOf(es, card);
   if (at === null) return es.run.deck[card] === undefined || defOf(es.game, es.run, card).type === "habit" ? null : idle(es, s, card, face);
   if (s.roped && symbolsHere(es, s, at.d, at.tier).grind > 0) return "Roped: no grinds this turn.";

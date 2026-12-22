@@ -84,6 +84,7 @@ export function rideOn(es: EncSim, s: LineState): void {
   if (s.cards.length > 0) s.ridden = (s.ridden ?? 0) + 1;
   if (s.rides === 1) fire(es, s, "firstRide");
   fire(es, s, "ride");
+  fire(es, s, "end");
   if (es.enc.outcome !== null) return;
   const trick = s.cards.length > 0 ? rideTrickOf(s.bar) : null;
   if (s.held > 0 && trick !== "deadHang") payHeld(es, s);
@@ -194,6 +195,8 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
     if (size > 0 && standing(es, s, "holdBar") > 0) stood(es, s, "holdBar");
     const lost = size - barSize(s.bar);
     if (lost > 0) emitMech(es, LINE, LINE_EV.decayed, lost);
+    for (let i = 0; i < lost; i++) fire(es, s, "shed");
+    if (es.enc.outcome !== null) return;
   }
   s.bailed = false;
   habitsAtTurnStart(es, s);
@@ -236,6 +239,15 @@ export function ledgerSends(es: EncSim, from: EnemyUid): EnemyUid | null {
   if (!hers(from)) return null;
   const others = es.enc.enemies.filter((e) => e.hp > 0 && !hers(e.uid)).sort((a, b) => hurtable(es, b.uid) - hurtable(es, a.uid));
   return others[0]?.uid ?? null;
+}
+
+/** Block coming to her: under No Pads none of it is Block, it is points (`blockPoints`). */
+export function lineBlockComing(es: EncSim, s: LineState, n: number): number {
+  const each = standing(es, s, "blockPoints");
+  if (each === 0) return n;
+  addPoints(s, null, n * each);
+  stood(es, s, "blockPoints");
+  return 0;
 }
 
 /** Before Block: a Bailiff's hit under the Crossed Ledger is another foe's; the codex arm's closing-in hit (and what Dead Hang held) passes Block (promise 53); a foe's `loot` hit takes coin (`foes.ts` `foesBeforeBlock`). Notes her health, so `afterHit` knows whether the hit got through. */

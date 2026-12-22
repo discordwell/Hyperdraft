@@ -182,6 +182,11 @@ export const PART_SHOTS: Readonly<Record<PartKey, PartShot>> = {
     const side = [[-1.3, -.6], [1, -.6], [1, .62], [.6, .3], [.1, -.06], [-.5, -.36]] as const; k.cut(C.ply, side, 1.1); k.cut(C.wood, [[-1.3, -.56], [-.5, -.32], [.1, -.02], [.6, .34], [1, .66], [1, .76], [.56, .42], [.06, .06], [-.52, -.24], [-1.32, -.5]], 1.2);
     for (const x of [.2, .6]) k.box(C.mud, .08, .5, 1.14, { at: [x, -.36, 0] }); k.cut(glow(C.white), [[-.16, .8], [.5, 1.28], [.4, 1.42], [1.1, 1.5], [.76, .88], [.66, 1.04], [0, .58]], .06, { at: [.36, 0, .4] });
   } },
+  sawdust: { ground: 0x4b6a9b, from: [-10, 8], build(k) {
+    k.cut(C.steel, Array.from({ length: 40 }, (_, i) => { const a = i*Math.PI/20, r = i%2 === 0 ? 1.02 : .84; return [Math.cos(a+(i%2)*.12)*r, Math.sin(a+(i%2)*.12)*r] as const; }), .06, { at: [.1, .3, 0] }); k.rod(C.red, [.1, .3, .02], [.1, .3, .1], .4); k.rod(C.black, [.1, .3, .08], [.1, .3, .16], .13);
+    k.box(C.wood, 2.5, .44, .5, { at: [0, -.62, .12] }); k.box(C.ply, 2.52, .1, .52, { at: [0, -.42, .12] });
+    k.put(cone(.02, .62, .56), C.yellow, { at: [-.66, -.66, .6] }); for (const [x, y] of [[-.98, -.16], [-.72, .02], [-.44, -.2], [-1.2, .1], [-1.02, .36]] as const) k.ball(C.yellow, .085, { at: [x, y, .5] });
+  } },
   loose_trucks: { ground: 0x3f8f4f, from: [-14, 4], lean: -20, build(k) {
     k.truck(C.steel, { at: [0, -.34, 0] }, C.orange); k.rod(C.brass, [-.12, .3, 0], [.2, 1.02, 0], .1); k.rod(C.dark, [.16, .92, 0], [.26, 1.14, 0], .24, .24, 6);
     for (const [s, a] of [[-1, 130], [1, -10]] as const) for (const r of [.5, .7]) k.ring(C.white, r, .05, { at: [s*.98, -.34, .3], turn: [0, 0, a] }, 60);

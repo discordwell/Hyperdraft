@@ -14,6 +14,7 @@ import type { FightOpts } from "./helpers/fight.ts";
 import { fewestKind, kindOf, lineOffersRelic } from "../mechanics/line/data.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
 import type { DebtRun, Landing, LineState, LineView } from "../mechanics/types.ts";
+import { barSize } from "../mechanics/types.ts";
 import { godOf } from "../mechanics/debt/bailiff.ts";
 import { act, edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
@@ -355,6 +356,18 @@ describe("the parts at work", () => {
     if (head?.choice !== "card") throw new Error("no card reward");
     const after = act(game, s, legalActions(game, s).find((l) => l.action.t === "takeCard")!.key).state;
     expect(Object.keys(after.run.deck)).toHaveLength(Object.keys(s.run.deck).length + head.options.length);
+  });
+
+  it("Sawdust: each symbol the bar loses adds 5 to the line, its own card or not", () => {
+    const rode = (parts: readonly PartKey[]): readonly [number, number, number] => {
+      let s = edit(game, at(parts, ["five_forty", "kickflip"]), (es) => void ((es.enc.player.energy = 9), (es.enc.player.block = 99)));
+      for (const k of ["five_forty", "kickflip"]) s = play(game, s, one(s, k)).state;
+      const r = endTurn(game, s, "ride");
+      return [barSize(lineIn(game, s).bar) - barSize(lineIn(game, r.state).bar), lineIn(game, r.state).trickPoints, seen(r.events).filter(([k]) => k === "sawdust").length];
+    };
+    const [none, dust] = [rode([]), rode(["sawdust"])];
+    expect(none[0]).toBeGreaterThan(0);
+    expect(dust).toEqual([none[0], none[1] + 5 * none[0], none[0]]);
   });
 
   it("Loose Trucks: she falls before the first turn, which has its usual energy, and has one more every turn after", () => {

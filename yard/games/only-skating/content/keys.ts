@@ -171,6 +171,19 @@ export const CARD_KEYS = [
   "stunt_double",
   "no_comply",
   "bomb_the_hill",
+  "push",
+  "shrapnel",
+  "easy_come",
+  "too_easy",
+  "pop_out",
+  "no_pads",
+  "sweep_the_spot",
+  "hold_my_drink",
+  "full_send",
+  "seeing_stars",
+  "sleep_when_youre_dead",
+  "dominoes",
+  "say_yes",
 ] as const;
 export type CardKey = (typeof CARD_KEYS)[number];
 export const card = (k: CardKey): CardId => cardId(k);
@@ -227,6 +240,7 @@ export const PART_KEYS = [
   "no_skating_sign",
   "heavy_wheels",
   "kicker",
+  "sawdust",
   "loose_trucks",
   "twin_tail",
   "pro_model",

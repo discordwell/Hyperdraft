@@ -73,6 +73,9 @@ const SWELLBOW: readonly Clause[] = [{ on: "wipeOut", do: [{ act: "block", n: 10
 /** The order of a long turn. */
 const TWIN_TAIL: readonly Clause[] = [{ on: "third", do: [{ act: "twice", n: 1 }] }];
 
+/** Decay pays. */
+const SAWDUST: readonly Clause[] = [{ on: "shed", do: [{ act: "points", n: 5 }] }];
+
 /** The lap starts the mix. */
 const WORN_IN: readonly Clause[] = [{ on: "shuffle", do: [{ act: "fill", n: 1 }] }];
 
@@ -350,6 +353,16 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     did: plus,
     worth: (w) => 0.4 * w.landings * 8 * w.foe,
     reads: ["land"],
+  },
+
+  sawdust: {
+    says: (_p, t) => fxSays(SAWDUST, t),
+    did: (n) => `+${n} to the line`,
+    // A symbol goes on most rides, and more where cards sell the bar.
+    worth: (w) => (w.rides + 0.5) * 5 * w.times * w.foe,
+    makes: ["line"],
+    reads: ["bar", "decay"],
+    fx: SAWDUST,
   },
 
   // ---- ways to change the whole run ---------------------------------------------------------------------------------------
