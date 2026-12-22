@@ -70,7 +70,7 @@ export type BookProps = {
 };
 
 export function Book({ at, go, back, close, hers = null }: BookProps) {
-  const [shelf, setShelf] = useState<Shelf>("parts");
+  const [shelf, setShelf] = useState<Shelf>(hers === null ? "how" : "parts");
   const [typed, setTyped] = useState("");
   const root = useRef<HTMLDivElement>(null), body = useRef<HTMLDivElement>(null);
   const page = at === null ? undefined : entryAt.get(at);

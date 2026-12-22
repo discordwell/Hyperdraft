@@ -61,8 +61,8 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   const often = COVER.find((what) => !known(what)), hurt = often === "cover" || (hit !== null && hit.n >= 7 && f.blood <= f.max * (often === "cover2" ? 0.8 : 0.5));
   say(often ?? "cover", hit !== null && crate !== undefined && able && hurt ? `w${hit.rib}` : undefined, `This rib is hit for ${hit?.n ?? 0}. A container held in front of it takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);
   say("late", f.foes.find((x) => x.kind === "usualChannels"), "Our first act waits a turn.");
-  // A ship that fires or goes off though it is caught speaks for itself.
-  const fast = f.foes.find((x: Foe) => rules.caught(f, x) && !x.acts.some((a) => does(x, a, rules.ends(f), caughtIn(rules, f))) && !rules.ends(f).events.some((e) => e.t === "gun" && e.id === x.id));
+  // A ship that fires or goes off though it is caught speaks for itself, and of one that breaks as the turn ends this is the smaller thing.
+  const fast = f.foes.find((x: Foe) => rules.caught(f, x) && rules.ends(f).state.foes.some((y) => y.id === x.id) && !x.acts.some((a) => does(x, a, rules.ends(f), caughtIn(rules, f))) && !rules.ends(f).events.some((e) => e.t === "gun" && e.id === x.id));
   say("caught", fast, fast !== undefined && rules.goesOn(fast.kind) ? "Caught. It can't fire now." : "Caught. It does nothing now.");
   say("shell", f.things.find((x: Thing) => typeof x.land === "number" && !held(x.id)), "Catch it before it lands.");
   const box = f.things.find((x) => x.kind === "crate" && x.home === null && held(x.id)), used = box === undefined ? 0 : rules.ends(f).events.reduce((n, e) => n + (e.t === "grow" && e.id === box.id && (e.n ?? 0) < 0 ? -(e.n as number) : 0), 0);

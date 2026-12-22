@@ -64,7 +64,7 @@ export const RUN_WORDS: RunWords = {
     return it.containers > 0 ? `Nobody is left to come aboard: take on ${many(it.containers, "container")} for it` : "Nobody is left to come aboard, and no rack is free: nothing";
   },
   gain: (name) => `${name} comes aboard`,
-  fight: (rank) => (rank === "hard" ? "Win a hard fight first" : "Win a fight first"),
+  fight: (rank) => (rank === "hard" ? "Beat a prison ship first" : "Win a fight first"),
   next: (how, came) => `${BEGIN_WORDS[how]}${now(came)?.begins === 0 ? ", and that was so already" : ""}`,
   know: (what) => KNOW_WORDS[what],
   promise: () => "We will hear of this again",
