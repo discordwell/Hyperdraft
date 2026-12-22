@@ -450,6 +450,27 @@ function fieldText(data: CourseCardData, tier: number, t: CourseTuning, say: Say
 /** Whether a card's numbers change with the tier it fires at, its own metal the same: a card lifted a tier says other words. */
 export const tiered = (data: CourseCardData, t: CourseTuning): boolean => courseText(data, 1, t, undefined, undefined, undefined, undefined, 0) !== courseText(data, 0, t);
 
+/** Whether a raise from `tier` changes the card's words, and so one of its numbers: the forge makes no other. */
+export const raiseTells = (data: CourseCardData, tier: number, t: CourseTuning): boolean => courseText(data, tier + 1, t) !== courseText(data, tier, t);
+
+const neverOf = new WeakMap<object, Map<string, boolean>>();
+/** Whether no raise changes the card at any tier (Struck Lode, Temper), worked out once a content's card. */
+export function neverRaised(game: Game, card: string): boolean {
+  let known = neverOf.get(game.content);
+  if (known === undefined) neverOf.set(game.content, (known = new Map()));
+  let never = known.get(card);
+  if (never === undefined) {
+    const data = cardData(game, card);
+    const t = courseTuning(game);
+    never = data !== null && !Array.from({ length: game.content.tuning.topTier ?? 1 }, (_, tier) => tier).some((tier) => raiseTells(data, tier, t));
+    known.set(card, never);
+  }
+  return never;
+}
+
+/** What the card of such a card says (2026-12-22: a fresh player found it in no list of the forge, and nothing said why). */
+export const NEVER_RAISED = "No forge raises it.";
+
 /** The edges' names, worked out once a content's cards (data.ts `cardData`, the same): every card's words ask for them, and read over the whole pool each time they took a third of an observation. */
 const edgesOf = new WeakMap<object, string>();
 
@@ -483,7 +504,7 @@ export function cardText(game: Game, card: CardDef, tier: number, held: readonly
   const data = keptData(held, printed, card.id);
   const t = courseTuning(game);
   // A4 r2 (LN456): under Keld's Stamp a Pick says the numbers of the tier it fires at (keepsakes.ts `faceTiers`).
-  return `${courseText(data, tier + faceTiers(held, card.id), t, edgeNames(game), starterTier(game), noiseWords(game), card.name, own)}${unseenKind(game, data)}${isLent(game, card.id) ? ` ${ON_LOAN}` : ""} Width ${cardWidth(card, data, t)}.`;
+  return `${courseText(data, tier + faceTiers(held, card.id), t, edgeNames(game), starterTier(game), noiseWords(game), card.name, own)}${unseenKind(game, data)}${neverRaised(game, card.id) ? ` ${NEVER_RAISED}` : ""}${isLent(game, card.id) ? ` ${ON_LOAN}` : ""} Width ${cardWidth(card, data, t)}.`;
 }
 
 /**
