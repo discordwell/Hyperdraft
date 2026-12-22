@@ -721,7 +721,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.hider", text: "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it." },
   // A4 r3 (the act-one author; LN703, LN716): each famous SCP keeps what it is known for as its rule.
   { id: "cage.still", text: "SCP-173 cannot move while you look at it, and you look at it while the last card you played this turn was aimed at it. Play anything else, and it has its move back. A card's Loud alone is not a look." },
-  { id: "cage.shy", text: "SCP-096 must not be looked at: each card aimed at it makes every hit it makes after that 2 harder. A card's Loud frightens it without a look." },
+  { id: "cage.shy", text: "SCP-096 must not be looked at. It only sobs until you aim a card at it, and from then on it runs at you every turn. A card's Loud alone is not a look." },
   // A4 r3 (the integrator; LN698, LN701, LN741): the antimemetic field, one rule with two strengths (field.ts).
   { id: "cage.field", text: "An antimemetic field shows on the thing that has it, and says how often it takes a card: every card you play, or every second card you play in a turn, as the Grey Man's does. While that thing is on the board, each such card discards a random card from your hand once it is done. A field ends when its thing is shut in." },
   // Promise 18 (13.5, G2: no card is refused by its target; index.ts `canPlay`, rules.ts `pickLock`, `pickRunner`).
@@ -808,7 +808,7 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     case "fell":
       return `${it} ${verb("falls", "fall")} off whoever ran in, and ${verb("lies", "lie")} on the floor.`;
     case "faced":
-      return `${it} saw you look, and every hit ${verb("it makes", "they make")} is ${n} harder.`;
+      return `${it} saw you look, and ${verb("runs", "run")} at you every turn from now on.`;
     case "panicked":
       // Told as the Fright lands, which may be before the thing runs in (T5 r7, looker-first-timer F11: "pushes harder in
       // the cage" came before "runs into the cage"); the cage's line says what it pushes with once it is in.

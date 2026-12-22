@@ -830,11 +830,6 @@ export function find(s: CageState, port: CagePort, aim: ThingView): void {
  */
 function aimAt(s: CageState, port: CagePort, ctx: RuleCtx, aim: ThingView): void {
   find(s, port, aim);
-  // A4 r3 (the act-one author, LN703, LN716): it must not be looked at (SCP-096). It is no prize: no bait reads it.
-  if ((aim.shy ?? 0) > 0) {
-    port.count(aim.uid, aim.shy ?? 0);
-    port.emit("faced", aim.shy ?? 0, aim.uid);
-  }
   // Megaphone names itself where its Fright lands, before the chassis names the card (T5 r9, looker-screen S5). B4:
   // its copies this turn stack, each his Hype more.
   const hype = hypeRead(s, ctx);

@@ -183,8 +183,9 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The Hard rooms (LN703, LN729, LN738). Before the middle room: SCP-173 in the corridor, moths at the light: two that hit
   // on turn one, and since 2026-12-22 a third that winds up, for the room cost 10 health on Hard once SCP-173 could be held still.
   { key: "room_173", scene: "a1-statue", kind: "hard", things: ["scp_173", "moth", "moth", "moth"], people: [RUTH_BEHIND] },
-  // After it: SCP-096 in its cell, a night guard who looked.
-  { key: "room_096", scene: "a1-sobbing", kind: "hard", things: ["scp_096", "guard"], people: [RUTH_BEHIND] },
+  // After it: SCP-096 out of its cell, and two night guards, one who hits on turn one and one who winds up (2026-12-22: with
+  // one guard, looking at it cost 3 more health than not; with two, 9).
+  { key: "room_096", scene: "a1-sobbing", kind: "hard", things: ["scp_096", "guard", "guard"], people: [RUTH_BEHIND] },
   // After it: SCP-1048 in the toy store, a bear it built beside it, two more to come.
   { key: "room_1048", scene: "a1-bears", kind: "hard", things: ["scp_1048", "bear"], calls: ["bear", "bear"], people: [RUTH_BEHIND] },
   // The same thing in both doorways: two of it, side by side. A plain fight since A4 r3.
