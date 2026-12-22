@@ -27,6 +27,7 @@ import type { Listens } from "../peek.tsx";
 import { IN_THE_WAY, PEEK_GAP, PEEK_LIFT, Peekable, closesOn, inDrawer, nextFace, peekAt } from "../peek.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
+import { HAND_SAYS, heldFor } from "../phone/words.tsx";
 import { PEEK_LINE, courseOf, faceOf, raisesTo } from "../table.tsx";
 
 const frames = script(null).frames;
@@ -637,5 +638,21 @@ describe("a peek opens on every page that draws a card (any card anywhere shows 
       if (!raisesTo(offered[i]!)) expect(page, offered[i]!.name).not.toContain(`data-peek-of="${uid}"`);
       else expect(page, offered[i]!.name).toContain(`data-peek-of="${uid}" data-peek-tier="${offered[i]!.tier + 1}"`);
     });
+  });
+});
+
+// The owner's fresh player, 2026-12-22: the right-click's own view, open on the raised faces, still said "Right-click it to
+// see it raised."
+describe("a card's words once they are held", () => {
+  const words = { title: "Pick", line: `Hit the front foe for 5. ${PEEK_LINE}` };
+
+  it("no longer say how to open what is open, by a mouse or a finger", () => {
+    expect(heldFor("mouse", words)).toEqual({ ...words, held: "Hit the front foe for 5." });
+    expect(heldFor("touch", words)).toMatchObject({ line: "Hit the front foe for 5. Hold it to see it raised.", held: "Hit the front foe for 5." });
+  });
+
+  it("keep a phone's hand card's way to its faces, a tap, and any other words as they are", () => {
+    expect(heldFor("touch", words, HAND_SAYS).held).toBeUndefined();
+    expect(heldFor("mouse", { title: "Rubble", line: "It is never laid." })).toEqual({ title: "Rubble", line: "It is never laid." });
   });
 });

@@ -254,7 +254,7 @@ export class Store<G extends GameShape> {
       const { engine, slice, views } = this.game;
       const obs = engine.observe(state);
       const shell = this.shellState();
-      return views.route(slice.model({ obs, shown: obs, view: engine.present(state), legal: engine.legal(obs), local: slice.init(), shell }), shell).view === "fight";
+      return views.route(slice.model({ obs, shown: obs, view: engine.present(state), legal: engine.legal(obs), local: slice.init(), shell, profile: this.profileNow() }), shell).view === "fight";
     } catch {
       return false;
     }
@@ -347,7 +347,7 @@ export class Store<G extends GameShape> {
     const obs = this.session?.obs() ?? null;
     const legal = this.session?.legal() ?? [];
     const view: ViewOf<G> | null = this.session === null ? null : this.replayer.view();
-    const model = this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal, local: this.local, shell });
+    const model = this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal, local: this.local, shell, profile: this.profileNow() });
     return { shell, model, obs, legal };
   }
 
@@ -699,7 +699,10 @@ export class Store<G extends GameShape> {
   /** The profile a new run starts from: a finished run's on its session, else the slot's read again by the engine. */
   private profileNow(): ProfileOf<G> {
     if (this.session !== null && this.session.mode === "run") return this.session.profile;
-    return this.slot.profile === null ? this.game.engine.profiles.fresh : this.game.engine.profiles.parse(this.slot.profile);
+    const { profiles } = this.game.engine;
+    if (this.slot.profile === null) return profiles.fresh;
+    const kept = profiles.parse(this.slot.profile);
+    return this.slot.view.kind === "stale" ? (profiles.refused?.(kept) ?? kept) : kept;
   }
 
   private keptNow(): unknown {

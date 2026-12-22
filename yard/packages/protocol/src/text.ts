@@ -295,7 +295,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (st !== "") you.push(st);
   // A case with no step (X4b) has no track to show.
   const track = v.beats.length > 0 || v.optional !== null || v.meter !== null;
-  const lines = [`${v.case.name}, turn ${v.turn}`, ...(you.length > 0 ? [`You: ${you.join(", ")}`] : []), ...(track ? [`${capital(w.fight)}:`] : [])];
+  const lines = [`${v.case.name}, turn ${v.turn}`, ...(you.length === 0 ? [] : [`You: ${you.join(", ")}`]), ...(track ? [`${capital(w.fight)}:`] : [])];
   // Rule 183: steps numbered along the case; a beat of several steps says they are open together, its steps set in
   // under the header so that it ends where the beat ends (ruling 15, 2026-12-04).
   let n = 0;
@@ -320,7 +320,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names, plainEnd);
     const move = e.justIn ? `just in, does not act this turn${rule(w, 54)}; next turn: ${shown}` : shown;
     // A foe that is a creature with a body of its own ("1/5"; core mechanic.ts `foeBody`) is said by it, and by its Block only with some.
-    const life = `${e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`}${e.block > 0 || (e.body === undefined && uses("block")) ? `, ${blockWord(w)} ${e.block}` : ""}`;
+    const body = e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`;
+    const life = uses("block") && (e.body === undefined || e.block > 0) ? `${body}, ${blockWord(w)} ${e.block}` : body;
     lines.push(`  ${who}: ${life}${st === "" ? "" : `, ${st}`}; ${move}`);
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }
@@ -347,7 +348,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     return next === undefined ? [] : [`${foeName(e, v.enemies, w)} will ${midSentence(next)}`];
   });
   const unnamed = hidden.length > named.length ? ", and what the hidden intents bring" : "";
-  // A game with no Block says in its own lines what of its foes' hits lands, and on what.
+  // Without Block the sum of the foes' numbers is nobody's: the module's lines say what will reach the hero.
   if (uses("block")) lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);

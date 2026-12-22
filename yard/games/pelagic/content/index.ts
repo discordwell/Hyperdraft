@@ -72,9 +72,10 @@ const economy: Economy = {
   startGold: 60,
   // The fall pays the mana; core spends no energy (types.ts `PLAY`).
   energy: 0,
-  // The rules know no such limits: a hand is cut only as a turn ends, and a chain ends by itself. Core's two stand out of reach.
-  handCap: 99,
-  playsPerTurn: { limit: 999, shownFrom: 999 },
+  // In her turn a hand has no limit (she lets go of what is over eight as it ends); the chassis's own stands past any
+  // deck. The plays of a turn stop where the fall's own chains do, at 99.
+  handCap: 60,
+  playsPerTurn: { limit: 99, shownFrom: 80 },
   healAfterCase: { regular: 0, hard: 0 },
   bossHealMissing: { regular: 9000, hard: 9000 },
   restHeal: 3000,

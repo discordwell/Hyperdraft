@@ -9,6 +9,7 @@ import { termPath } from "../glossary.ts";
 import type { Chip } from "../intents.ts";
 import { healthSaid, roleSaid } from "../cases.ts";
 import type { CardFacts, EnemyFacts, Model, PersonFacts, RelicFacts } from "../model.ts";
+import { relicRarity } from "../model.ts";
 import type { RichOpts } from "./html.ts";
 import { a, esc, glyph, picture, rel, rich } from "./html.ts";
 
@@ -162,7 +163,7 @@ ${enemyPicture(e, e.def.name, "pic-figure")}
 
 export function relicMedal(model: Model, from: string, r: RelicFacts, link: boolean): string {
   const name = link ? a(from, relicPath(r), esc(r.def.name), "rm-name") : `<span class="rm-name">${esc(r.def.name)}</span>`;
-  return `<article class="relic rm-${esc(r.def.rarity)}">${picture(r.art, "", "pic-relic")}<div class="rm-body">${name}<span class="rm-rarity">${esc(cap(r.def.rarity))} ${esc(relicWord(wordsOf(model.game)))}</span><p class="rm-text">${rich(r.text, roPlay(model, from))}</p></div></article>`;
+  return `<article class="relic rm-${esc(r.def.rarity)}">${picture(r.art, "", "pic-relic")}<div class="rm-body">${name}<span class="rm-rarity">${esc(cap(relicRarity(r.def.rarity)))} ${esc(relicWord(wordsOf(model.game)))}</span><p class="rm-text">${rich(r.text, roPlay(model, from))}</p></div></article>`;
 }
 
 export function personTile(from: string, p: PersonFacts, link: boolean): string {

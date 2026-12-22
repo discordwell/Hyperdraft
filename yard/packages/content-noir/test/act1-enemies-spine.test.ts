@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CaseId, Content, Effect, EnemyDef, EventLog, FlagId, Game, GameState, Mark, Op, PatternDef, Sym } from "@yard/core";
 import { actionText, bossCase, cardId, cardUid, caseSlots, caseSteps, contentHash, enemyUid, hintSymbol, indexById, initialRun, observe, OPS_ALLOWED_IN, peopleAt, progressSteps, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { noir, noirStatuses, noirWords } from "../src/index.ts";
-import { CUFFLINK, FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../src/flags.ts";
+import { CUFFLINK, FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../src/act1/flags.ts";
 import { act1Enemies, JUNGLE_BUZZARD, MACK, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "../src/act1/enemies.ts";
 import { act1Elites, PEACOAT, PROFESSOR } from "../src/act1/elites.ts";
 import { act1Boss, DEBTOR, RAGMAN, READ_THE_DEBTS } from "../src/act1/boss.ts";
