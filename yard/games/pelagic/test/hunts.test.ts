@@ -1,7 +1,7 @@
 // The hunts (T4 unit hunts, 2026-12-19): the 26 foes, the 20 fights and the seven kit pieces of content/keys.ts, as
 // content/{foes,fights,kit}.ts write them, joined to the fixture's game (test/helpers/fixture.ts) until the pack lands.
 // Each fight opens through the engine as its data says; the shark is section 9's; Carmine's fight opens on the whale
-// with his ring eating first and the kit on Maren's side.
+// with his ring round him and the kit on Maren's side.
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, EnemyState, Game, GameState } from "../../../packages/core/src/index.ts";
@@ -36,6 +36,9 @@ const order = (key: string): readonly string[] => {
   if (then.kind !== "cycle") throw new Error(`${key} has no cycle`);
   return then.order;
 };
+
+/** The first move a foe makes in a fight: the one it opens on, else its round's first. */
+const firstOf = (key: string): string => defOf(key).pattern.opener[0] ?? order(key)[0]!;
 
 describe("the hunts' content", () => {
   it("holds the 26 foes and the 20 fights of keys.ts, in its order, each fight led by its own hunter", () => {
@@ -94,14 +97,23 @@ describe("the fights, through the engine", () => {
       expect(es.enc.enemies.map((e) => e.enemy)).toEqual([foeId(hunterOf(f.key)), ...FIGHT_SPECS[f.key]!.kin.map(foeId)]);
       for (const e of es.enc.enemies) expect([f.key, e.hp]).toEqual([f.key, game.content.enemies[e.enemy]!.hp]);
       expect([f.key, fallIn(game, s).fall]).toEqual([f.key, f.key === "boss-3" ? WHALE : 0]);
-      // Each foe shows the move it opens on, else its first, or the next where that is an Eat over an empty fall (fall-hunt).
-      for (const e of es.enc.enemies) {
-        const key = FOES.find((k) => foeId(k) === e.enemy)!;
-        const [opens] = defOf(key).pattern.opener;
-        const [first, second] = order(key);
-        expect([f.key, shown(e)]).toEqual([f.key, opens ?? (first!.startsWith("eat") && fallIn(game, s).fall === 0 ? second : first)]);
-      }
+      for (const e of es.enc.enemies) expect([f.key, shown(e)]).toEqual([f.key, firstOf(FOES.find((k) => foeId(k) === e.enemy)!)]);
     }
+  });
+
+  // The owner, 2026-12-22: "on your first turn they're already eating ... you're not getting that food". Regression: a
+  // squid's round began with Eat 2, so Carmine's ring ate 8 of the whale's 20 before a follower of hers could eat, and a
+  // squid Called over food ate before it did anything else.
+  it("no foe's first move in a fight is an Eat, food on the floor or not, a Called kin's included", () => {
+    const eats = (key: string, id: string) => defOf(key).pattern.actions.find((a) => a.id === id)!.effect.some((op) => op.op === "mech" && op.ev === "eat");
+    for (const key of FOES) expect([key, eats(key, firstOf(key))]).toEqual([key, false]);
+    const s = open("boss-3");
+    expect(fallIn(game, s).fall).toBe(WHALE);
+    expect(enemiesOf(s).map(shown)).toEqual(["call", "strike_2", "strike_2", "strike_2", "strike_2"]);
+    // Carmine's Call comes over the whale's 20 as well: the squid it brings strikes first.
+    const next = endTurn(game, s).state;
+    expect(fallIn(game, next).fall).toBe(WHALE);
+    expect(shown(enemiesOf(next).at(-1)!)).toBe("strike_2");
   });
 
   // The owner, 2026-12-21: "taking unavoidable T1 damage feels bad"; the first ink is worth holding for a strike seen coming.
@@ -144,12 +156,12 @@ describe("the fights, through the engine", () => {
     expect(seen).toEqual(["grow_1", "strike_7_through", "strike_13_through", "strike_7_through"]);
   });
 
-  it("opens Carmine's fight on the whale's 20 with his ring of four showing Eat 2, his Call first, and the kit on her side", () => {
+  it("opens Carmine's fight on the whale's 20 with his ring of four striking, his Call first, and the kit on her side", () => {
     const kit = ["kit-first", "kit-freed", "kit-sparks", "kit-deserter", "kit-unfed", "kit-pigs"];
     const s = open("boss-3", kit);
     const [carmine, ...ring] = enemiesOf(s);
     expect([carmine!.hp, shown(carmine!)]).toEqual([72, "call"]);
-    expect(ring.map(shown)).toEqual(["eat_2", "eat_2", "eat_2", "eat_2"]);
+    expect(ring.map(shown)).toEqual(["strike_2", "strike_2", "strike_2", "strike_2"]);
     expect(fallIn(game, s).fall).toBe(WHALE);
     // The floor's six: the first ones there's three bodies, then the pieces in the run's order; the rest wait.
     const f = fallIn(game, s);

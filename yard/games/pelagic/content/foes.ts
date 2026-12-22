@@ -11,9 +11,12 @@
 // rounded), which the fall's value reads as its strike a turn (value.ts).
 //
 // One kind of squid stands in five fights (the contract's six kinds of kin; the simulation sized them 2/1 to 3/3):
-// it is 2/2 and shows Eat 2, Strike 2, Wait, round and round, so Carmine's ring eats first as section 10 asks. In a
-// fight that opens on an empty fall its Eat shows the next move (fall-hunt), so it strikes first there. Section 10's
-// ring strikes 3: that wants a squid of its own (see the unit's report).
+// it is 2/2 and shows Strike 2, Wait, Eat 2, round and round. Section 10's ring strikes 3: that wants a squid of its own
+// (see the unit's report).
+//
+// No foe's first move in a fight is an Eat, a Called kin's included (the owner, 2026-12-22: "on your first turn they're
+// already eating ... you're not getting that food"): a follower that joins is new and cannot eat, so food that lies there
+// as a fight opens was the hunt's alone. Section 10's ring ate first over the whale's 20.
 //
 // A kin's moves say when it can block (2026-12-21, the owner: "just do it the Magic way!"): one that strikes or eats is
 // tapped in her next turn, and one that waits is not. So a squid can block one turn in three, a thread, a light, a
@@ -92,15 +95,15 @@ type KinSpec = { readonly name: string; readonly family: Family; readonly power:
 /** The six kinds of kin. A kin strikes for its power (`foesCheck`); its health is its toughness. */
 export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   // Carmine's pack (flashes): the stragglers, his biggest's, the cold and frozen packs, and his ring.
-  "kin-squid": { name: "Squid", family: "flashes", power: 2, toughness: 2, moves: (p) => [eat(2), reach(p), wait], acts: [1, 2, 3] },
+  "kin-squid": { name: "Squid", family: "flashes", power: 2, toughness: 2, moves: (p) => [reach(p), wait, eat(2)], acts: [1, 2, 3] },
   // The stingers' threads: whatever a thread touches dies.
   "kin-thread": { name: "Thread", family: "threads", power: 1, toughness: 3, stings: true, moves: (p) => [wait, reach(p)], acts: [1] },
   // The small lights beside the lure hunters.
   "kin-light": { name: "Little Light", family: "lure", power: 2, toughness: 2, moves: (p) => [strike(p), wait], acts: [2] },
   // The fish Auntie Glim's light draws in: she Calls them, none stands as her fight opens.
   "kin-drawn": { name: "Bristlemouth", family: "lure", power: 2, toughness: 2, moves: (p) => [strike(p), wait], acts: [2] },
-  // The scavengers: they eat what falls, then strike.
-  "kin-hagfish": { name: "Hagfish", family: "slime", power: 2, toughness: 2, moves: (p) => [eat(1), strike(p)], acts: [3] },
+  // The scavengers: they strike, then eat what fell.
+  "kin-hagfish": { name: "Hagfish", family: "slime", power: 2, toughness: 2, moves: (p) => [strike(p), eat(1)], acts: [3] },
   // Shell and legs: slow, hard to kill, a blocker first.
   "kin-isopod": { name: "Isopod", family: "legs", power: 1, toughness: 5, moves: (p) => [wait, strike(p)], acts: [3] },
 };
@@ -120,7 +123,7 @@ type HunterSpec = { readonly name: string; readonly hp: number; readonly dark?: 
  * while the floor glows, promise 24), and its moves in order. Names are the animals the story's scenes show.
  *
  * They make room for the ink (2026-12-21). The owner: "taking unavoidable T1 damage feels bad"; "the first ink should be
- * completely invincible". So a hunter whose first move would be a strike opens on a Grow instead (`OPENS`), and once a
+ * completely invincible". So a hunter whose first move would be a strike or an Eat opens on a Grow instead (`OPENS`), and once a
  * round of its moves it strikes big: the biggest of its strikes goes Through, which one small guard cannot stop, and its
  * intent says so. The strikes are the ink's check's start, 2 more on each and 4 more again on the biggest (2 on each hit
  * of a Twice), measured before the draw brought her a source each turn and before the kin tapped: the balance sets them.
@@ -154,12 +157,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "boss-3": { name: "Carmine", hp: 72, moves: [call("kin-squid"), reach(10), eat(4), reach(16, "through")] },
 };
 
-/** What a hunter opens on where its round of moves would begin with a strike, or with an Eat that finds the floor empty and shows the strike after it. */
+/** What a hunter opens on where its round of moves would begin with a strike or an Eat. */
 const OPENS: ActionDef = grow(1);
-const strikesFirst = (moves: Moves): boolean => {
-  const first = moves.find((m) => m.effect.every((op) => op.op !== "mech" || op.ev !== "eat"));
-  return first !== undefined && first.effect.some((op) => op.op === "attack");
-};
+const needsOpener = ([first]: Moves): boolean => first.effect.some((op) => op.op === "attack" || (op.op === "mech" && op.ev === "eat"));
 
 const ROLE = { normal: "regular", elite: "elite", boss: "boss" } as const satisfies Readonly<Record<(typeof FIGHTS)[number]["tier"], EnemyDef["role"]>>;
 
@@ -168,7 +168,7 @@ const hunterFoe = (fight: (typeof FIGHTS)[number]): EnemyDef => {
   if (h === undefined) throw new Error(`no hunter for the fight ${fight.key}`);
   const power = strikePowerOf(h.moves);
   const data: FallFoe = h.dark === true ? { role: "hunter", family: fight.family, power, dark: true } : { role: "hunter", family: fight.family, power };
-  return foe(hunterOf(fight.key), h.name, ROLE[fight.tier], h.hp, data, h.moves, [fight.act], strikesFirst(h.moves) ? OPENS : null);
+  return foe(hunterOf(fight.key), h.name, ROLE[fight.tier], h.hp, data, h.moves, [fight.act], needsOpener(h.moves) ? OPENS : null);
 };
 
 /** The 26 foes (14.5), in content/keys.ts's order: a hunter for each fight, then the six kin. */
