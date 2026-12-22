@@ -2,7 +2,7 @@
 
 Stay home and be paid for it. Embankment and Bastion Frame first, then Mortar Lieutenant, which shoots their robots one by one with nothing hitting back. Riot Mortar goes on robots that do not attack: 2 workshop each, every turn. Every ready robot repairs 2 at the end of your turn, and one with no damage takes 1 from their workshop instead.
 
-You are behind until your fifth turn and ahead after it. Time is yours.
+You are behind in workshop until your sixth turn and ahead from the seventh. Time is yours.
 
 ## What to keep
 
@@ -10,11 +10,15 @@ In the first hand: Mortar Lieutenant above all, Embankment, Bastion Frame, Conta
 
 ## The turns that decide it
 
-Your third: a Lieutenant, on the floor and shooting at once, because a shot from home needs no rest. Then your fifth and sixth, when Counterweight Walker with armour on it hits for half of all its body.
+The first one with 4 compute: a Lieutenant, on the floor and shooting at once, because a shot from home needs no rest.
+
+Your fifth: with three robots standing you win two matches of three, with fewer one of three. Then Counterweight Walker with armour on it hits for half of all its body.
 
 ## Lines
 
 Lieutenant with a Stunner Arm or a Mortar on it shoots for that much more. A shot from home does not use up your attack.
+
+Containment Recall is your best program against every deck: a tall robot goes back to the hand and its guns fall into the yard in your turn.
 
 Repair Subroutine turns the damage on a wall into a hit on theirs: let a wall soak first.
 
@@ -28,11 +32,11 @@ Vault Bracer takes no mount: it goes over the gun of a robot that is full.
 
 ## Against each deck
 
-Forge: Containment Recall for the one robot they have put everything on. The chassis goes back to the hand and its guns fall in the yard in your turn.
+Forge: Recall for the one robot they have put everything on. A big gun of theirs from the yard on a robot of yours wins most of these matches.
 
-Ethos is the hard one: it hits past your armour and picks up your mortars. Two Lieutenants before anything else, and attack earlier than you like.
+Ethos is the hard one. Vault Chassis makes each of their programs cost 1 more while it is ready, so do not attack with it.
 
-Mirth: Workshop Sprinkler, and Bastion Frame with a Riot Baton. Count their Joyful Walkers before you set the Sprinkler up.
+Mirth: Workshop Sprinkler. With it you win four of five, without it one of eight. It does nothing worth 3 compute against the others.
 
 ## Traps
 

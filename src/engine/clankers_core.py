@@ -77,7 +77,8 @@ class Card:
     needs: Optional[Callable] = None  # a program: (state, seat) -> its targets, a list of ids; None when it has none
 
     def __post_init__(self) -> None:
-        faults.spare(self, self.name, power=0, aura=0, price=0, prices=0, dodges=False, needs=(), targets=())
+        faults.spare(self, self.name, power=0, aura=0, price=0, prices=0, their_prices=0, dodges=False, needs=(),
+                     targets=())
 
     def __reduce__(self):
         return card, (self.name,)
@@ -428,7 +429,12 @@ def flag_on(r: Robot, key: str) -> bool:
 
 def _cuts(s: State, i: int) -> list[tuple[Callable, Optional[Robot]]]:
     """What changes a seat's prices, and the robot it is on."""
-    return [(c.on["prices"], r) for c, r, _ in sources(s, i) if "prices" in c.on]
+    out = [(c.on["prices"], r) for c, r, _ in sources(s, i) if "prices" in c.on]
+    for r in s.seats[1 - i].floor:
+        if r.ready and "their_prices" in r.card.on:
+            out.append((r.card.on["their_prices"], r))
+            break  # the second one adds nothing
+    return out
 
 
 def price(s: State, i: int, c: Card, r: Optional[Robot] = None, *, yard: bool = False, alone: bool = False,
@@ -452,9 +458,9 @@ def fire(s: State, i: int, moment: str, **more: Any) -> None:
     ``ally_breaks``, and ``part_off`` (a part came off any robot). To the cards of one robot (``fire_on``):
     ``welded_here``, ``attacks``, ``blocks``, ``clashes`` (it traded hits), ``through`` (n went on into the workshop),
     ``wins`` (the robot it fought broke and it stands). To the card itself: ``build``, ``weld``, ``set up``,
-    ``comes_off``, ``run``. Read, not told: ``power``, ``aura``, ``price``, ``prices``, ``mounts``, ``shuts``, ``dodges``,
-    ``always_blocks``, ``cuts``, ``ignores_first``, ``takes_parts``, ``keeps_parts``, ``melts``, ``doubles``, ``twice``,
-    ``cap``, ``guards``."""
+    ``comes_off``, ``run``. Read, not told: ``power``, ``aura``, ``price``, ``prices``, ``their_prices``, ``mounts``,
+    ``shuts``, ``dodges``, ``always_blocks``, ``cuts``, ``ignores_first``, ``takes_parts``, ``keeps_parts``, ``melts``,
+    ``doubles``, ``twice``, ``cap``, ``guards``."""
     for c, r, p in sources(s, i):
         fn = c.on.get(moment)
         if fn:

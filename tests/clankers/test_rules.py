@@ -460,3 +460,12 @@ def test_a_scout_brings_compute_next_turn_when_the_robot_it_rides_on_gets_throug
     C.do(s, ("end",))
     C.do(s, ("end",))
     assert s.seats[0].compute == C.compute_on(s.turn) + riding
+
+
+def test_programs_cost_one_more_across_from_a_vault_chassis_that_is_ready(s):
+    salvo, gun = C.card("Scrap Salvo"), C.card("Riot Mortar")
+    host = stand(s, 0, "Smelter Frame")
+    one, other = stand(s, 1, "Vault Chassis"), stand(s, 1, "Vault Chassis")
+    assert C.price(s, 0, salvo) == salvo.cost + 1 and C.price(s, 0, gun, host) == gun.cost and C.price(s, 1, salvo) == salvo.cost
+    one.ready = other.ready = False
+    assert C.price(s, 0, salvo) == salvo.cost
