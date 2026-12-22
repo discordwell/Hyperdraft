@@ -112,6 +112,17 @@ def test_a_win_of_two_moves_goes_before_a_strong_attack(seed):
     assert g.over and g.winner == 0
 
 
+def test_a_hurt_one_in_front_falls_to_the_counters_once_it_is_sent_back():
+    """Boss's Orders sends Goldeen, 40 HP left, to the Bench: Phantom Dive takes the new one in front and its counters take
+    Goldeen, the last two Prize cards (Hard against Hard, 2026-12-22): it hit Goldeen where it stood and took one."""
+    g = position(["Drakloak", ("Drakloak", "PR"), ("Dragapult ex", "PR", 0, "Sparkling Crystal"), "Manaphy", "Drakloak"],
+                 [("Goldeen", "", 10), "Grookey", "Grookey", "Grookey"], turn=9, prizes=(2, 6), hand=(
+                     "Boss's Orders", "Buddy-Buddy Poffin", "Crispin", "Fire Energy", "Iono", "Night Stretcher", "Psychic Energy",
+                     "Psychic Energy", "Rare Candy", "Ultra Ball"))
+    turn(g)
+    assert g.over and g.winner == 0
+
+
 @pytest.mark.parametrize("mine, theirs, hand", [
     # Miraidon ex took two Prize cards and stood there with 90 HP before the next Charizard ex.
     ([("Miraidon ex", "LLL", 180, "Bravery Charm"), "Latias ex", ("Iron Hands ex", "L", 0, "Bravery Charm"), "Iron Hands ex", "Fezandipiti ex"],
