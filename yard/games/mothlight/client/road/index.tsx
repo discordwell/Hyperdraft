@@ -21,7 +21,7 @@ export function RoadPage(props: Props) {
   const o = obsOf(props);
   if (o === null || o.screen.view !== "board") return null;
   const { lit } = model;
-  if (lit?.run.map !== undefined) return <Chart key={`lit-${lit.run.act}`} box={box} map={lit.run.map} road={lit.road} lantern={lit.lantern} act={lit.run.act} open={{}} moving={moves(props)} onLit={() => send({ kind: "local", msg: { t: "swept" } })} />;
+  if (lit?.run.map !== undefined && model.shell.settings.speed !== "instant") return <Chart key={`lit-${lit.run.act}`} box={box} map={lit.run.map} road={lit.road} lantern={lit.lantern} act={lit.run.act} open={{}} moving={moves(props)} onLit={() => send({ kind: "local", msg: { t: "swept" } })} />;
   if (o.road.choice !== null) return <Dark key={o.road.choice.stop} box={box} act={o.run.act} choice={o.road.choice} deck={o.run.deck} />;
   const off = (what: string) => model.legal.find(l => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
   if (off("rest") !== null || off("study") !== null) return <Cove box={box} act={o.run.act} rest={off("rest")} study={off("study")} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
