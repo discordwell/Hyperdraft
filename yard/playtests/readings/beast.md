@@ -1,11 +1,10 @@
-# Everybody Back In: the build of 22 December 2026, 19:12 (6d4e1cab6), read by 19:49
+# Everybody Back In: the Doorman with his keys (2655b1ea1), read by 22:41 on 22 December 2026
 
-- **The build that is live since 19:48 (c44feef2c) has the same fights,** so this page holds for it too. Only the rooms with one hand of cards changed after this reading: some bars stand in them from the start and they pay more.
-- **On Hard the strongest test player won 25 of 38 runs, so 50 to 79 in 100.** From the same starts it won 16 on the build of 17:12. The player with a person's habits won 5 of 40, so 5 to 26 in 100, no more than before.
-- **For the strong player it got easier on the way, not at the end:** 32 of its 38 runs reach the last fight, where 22 of 38 did on the build of 18:01.
-- **The Front Gate, the last fight,** takes 32 health in 8 or 9 turns. Coming with 55 health or more the strong player beat it 19 times in 21, with 45 to 54 twice in 5, with less 4 times in 6. It still ends most of its lost runs (7 of 13).
-- **The player with habits falls earlier:** of its 35 lost runs 9 end in Act 1, 14 in Act 2 and 12 in Act 3; O-5 ended 6, The Grey Man 5, The Plague Doctor 4. Eight of 40 runs saw the last fight.
-- **SCP-096's new room, Don't Look (Act 1, hard),** takes 14 to 18 health. Nobody who came in with 45 or more was lost in it; 3 of the 11 that came with less were.
-- **The Mask (Act 3, hard) is gentle now:** 20 health, 13 met, none ended (12 of 38 on the build of 17:12).
-- **Ordinary rooms that take most:** The Storm Drains (Act 3) 24, The Barricade (Act 1) 17, First One Out (Act 3) 15.
-- How: 78 runs on Hard from forty starts, by test players that see only what a player sees. Two more, both by the strongest, had no end in 25 minutes and are not counted. Kinds of deck were not forced on this build.
+- **The build that is live since 22:28 (f56bcfad4) has the same fights,** with one deal more and small changes beside, so this page holds for it too.
+- **On Hard it is harder than the build of 19:12.** The strongest test player won 19 of 40 runs, so 33 to 63 in 100; on the 38 starts both builds have it won 18, where it won 25. The player with a person's habits won 7 of 40, so 9 to 32 in 100 (5 before).
+- **The Doorman, the last fight,** hangs a key on his ring for each card put to work and takes 37 health in 8 turns, where he took 31. Of all that came to him with 45 health or more 46 of 76 beat him; with less, 9 of 20.
+- **Four of the six kinds of deck do well against him, two do not:** coming with 45 health or more, Creeped Out beat him 2 times in 7 and the Crowd 2 in 5. The Show, the Volume, Bars and the Giveaway together did 22 in 34.
+- **O-5, the boss of Act 2, ends the most runs of a player with habits,** 11 of the 28 that met her. Coming with less than 45 health 16 of 34 fell to her, with more 12 of 122. She herself takes what she took.
+- **Act 3 got dearer in three rooms:** The Kennels 18 health (7 before), The Queue 14, and it ended four runs, The Mask 22. The Storm Drains and First One Out got cheaper, 16 and 12.
+- **Acts 1 and 2 cost what they did:** 5 and 7 health an ordinary fight.
+- How: 175 runs on Hard: 40 each by two test players that see only what a player sees, and 95 with the deck held to one of six kinds.
