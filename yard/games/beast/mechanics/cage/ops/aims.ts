@@ -47,7 +47,7 @@ const starsLoose = (things: readonly ThingView[]): number => things.reduce((n, t
 /** A prize for one thing, and what its move would have hit him for as its Fright. */
 function prizeBack(w: WordAct, th: ThingView): void {
   const looked = w.s.fam?.aims?.looked;
-  const blow = looked?.uid === th.uid ? looked.blow : th.blow;
+  const blow = looked?.uid === th.uid ? looked.blow : th.blow();
   w.kit.prize(th.uid);
   w.port.emit("aims:back", blow, th.uid);
   w.kit.frighten(th.uid, blow);
@@ -78,7 +78,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       if (aim !== undefined) prizeBack(w, aim);
       return;
     case "prizeAllBack":
-      for (const th of kit.loose()) prizeBack(w, th);
+      for (const th of kit.reached()) prizeBack(w, th);
       return;
     case "scareByStars": {
       if (aim === undefined) return;
@@ -88,7 +88,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     }
     case "unstarLoose":
-      for (const th of kit.loose()) if (th.stars > 0) port.setStars(th.uid, 0);
+      for (const th of kit.reached()) if (th.stars > 0) port.setStars(th.uid, 0);
       return;
     case "blockByLoose": {
       const block = n * kit.loose().length;
@@ -133,6 +133,10 @@ function text(ev: PoolCardEv, _k: number, q: Quantity, who: Who, said: Said): st
 function line(ev: string, n: number, names: readonly string[]): string | null {
   const it = names[0] ?? "It";
   switch (ev) {
+    // The card's next hit on the same thing: his figure and the numbers show it, and the hit has its own line. Regression
+    // (the fresh player, 2026-12-22): it was read aloud as "Cage: aims:again 0."
+    case "aims:again":
+      return "";
     case "aims:first":
       return `This is the first card you aim at ${it} this turn, so there is nothing to count.`;
     case "aims:back":
@@ -230,7 +234,8 @@ export const aims: Family = {
     aim: ({ s, th }) => {
       const st = aimsOf(s);
       st.at[key(th.uid)] = (st.at[key(th.uid)] ?? 0) + 1;
-      if (th.still === true && th.blow > 0) st.looked = { uid: th.uid, blow: th.blow };
+      const blow = th.still === true ? th.blow() : 0;
+      if (blow > 0) st.looked = { uid: th.uid, blow };
     },
     played: ({ s }) => {
       if (s.fam?.aims?.looked !== undefined) delete s.fam.aims.looked;

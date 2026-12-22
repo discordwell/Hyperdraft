@@ -1,9 +1,9 @@
-# Delve!: the build of 22 December 2026 (5f3dc1d9f), read on 22 December 2026
+# Delve!: the build of 22 December 2026, 13:40 (53ce9b604), read by 13:42
 
-- **It plays as the builds of 07:20 and 08:15.** Against the build of 08:15 all 42 runs of both on the same seeds came out alike to the last card and point of health; against the one of 07:20 78 of 102 did, and as many were won.
-- **A fight can stand still for ever, and now in two places:** Caught Out (Act 1), seed 2000150, for both players; and the Stone Ring (Act 1), seed 2000276, with a deck of lights. In each a hundred turns pass without an end.
-- **Light the Room still carries runs** (the build of 07:20): taken in Act 1 it won 62 of 63, without it 39 of 49 (likely). Two fights in three took no health at all there. Raise the Fold is a trap: 7 of 13 with it, 94 of 99 without (likely).
-- The strongest test player won 43 of 49 runs, so 76 to 94 in 100. The lost ones ended in Act 1 (2), Act 2 (3) and Act 3 (1). The Mason (Act 2's boss) ended the most, 3 of the 47 that met it, all of them met at full health.
-- The player with a person's habits won 44 of 51 runs, so 74 to 93 in 100; too close to call whether the habits cost it wins. The lost ones ended in Act 1 (1), Act 2 (3) and Act 3 (3). The Mason again ended the most, 3 of 50.
-- Each kind of deck forced, its cards always taken and the other kinds' never: Edges 40 of 45, Cairns 26 of 36, Cracks 23 of 35, Light 28 of 44, Walls 26 of 45 and Ore 22 of 44; the player's own choice of deck 43 of 49. Two of six win about as often as that or more; the bar is three. Light (likely), Walls (likely) and Ore (sure) fall short. Cracks may fall short, too few runs to tell.
-- How: 364 runs on Hard in 17 minutes. To fit more runs in, both players skip playing ahead between fights, which takes 16 times as long: on 12 runs played both ways, skipping it lost 1 and won 0. The player with habits is the strongest one made to choose as people do: it improves cards rather than rest, and takes the hard fight and every gift. "Sure" is something luck does less than once in 1000, "likely" less than once in 20.
+- **On Hard the strongest test player won 26 of 60 runs, so 32 to 56 in 100**; on e416678ac, the build before, 25 of the same 60. The lost ones ended in Act 1 (1), Act 2 (19) and Act 3 (14).
+- **The player with a person's habits won 14 of 60, so 14 to 35 in 100; on the build before, 26.** The new digging does it: this player takes every gift, so it digs on every time, and The Great Tor, Act 1's boss, then ended 18 of its 60 runs (2 before).
+- **Digging on costs runs, and most in Act 1.** The strongest player, 40 runs each way: never digging on won 14, digging once after each fight 12, digging each time it may 7. What The Great Tor took from it: 5, 18 and 32 of 70 health; the runs it ended there: 1, 6 and 16. Left to choose, the strongest never dug in Acts 1 and 2, and dug in Act 3 only (15 of 40 won).
+- So a strong person learns to leave the dig alone before Act 3, and one who takes what is offered often loses the run at the first boss.
+- **The Keystone is mended:** it took 13 of 70 health (22 before) and ended none of the 38 runs that met it (7 before).
+- **The Mason, Act 2's boss, ends the most runs now:** 13 of the 53 that met it (8 of 54 before), for 30 health (22 before). In Act 3 it is The Shield-bearer still, 6 of 22, for 29 health.
+- How: 280 runs on Hard by test players that see only what a player sees, in their quick form (they do not play ahead between fights). Cards at random and Regular were not played again.

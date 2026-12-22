@@ -19,7 +19,7 @@ import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { BeastTuning } from "../mechanics/types.ts";
 import { ACT_DEFS, ACT_ENEMIES, CASES, FLAGS, LEADS } from "./fights.ts";
 import { INTRO } from "./intro.ts";
-import { CORNERED, COUNTED, PREFIX, trophyId } from "./keys.ts";
+import { BAG, CORNERED, COUNTED, PREFIX, trophyId } from "./keys.ts";
 import { PEOPLE, PLAN } from "./map.ts";
 import { NAN_DRAWS, NAN_TEN, RELICS } from "./relics.ts";
 import { STARSTRUCK_BPS, STATUSES } from "./statuses.ts";
@@ -57,8 +57,8 @@ const economy: Economy = {
   startGold: 20,
   // A card costs nothing to play: its price is its Loud number (promise 2).
   energy: 0,
-  // No card is played twice in a turn (`playedStaysOut`), so the plays a turn never pass the hand: a cap on them that
-  // no hand reaches.
+  // No card is played twice in a turn (`playedStaysOut`) but one a thing hands back (cage/foes/gold.ts), so the plays a
+  // turn never pass the hand by more than that: a cap on them that no hand reaches.
   handCap: HAND_CAP,
   playsPerTurn: { limit: 60, shownFrom: 50 },
   // Health carries from fight to fight (2.8): the plan's Rest rooms heal (12.6). The heal between acts is the bible's
@@ -91,7 +91,10 @@ const economy: Economy = {
   // could offer, a shelf of Nan's own, two of the cards only she sells (mechanics/cage/pool/nan.ts), at a fifth over a
   // card's price as Spire's colourless shelf costs over its class cards (uncommon 18, rare 36). One of her five at half
   // price, as Spire's shop puts one card on sale (the same notes).
-  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } } },
+  // 2026-12-22 (the owner, BRIEF 5.103, that our games stop sharing one way of paying and selling; own.md): her lift
+  // brings those on trays, two things on each, bought whole or not at all: each trophy, and each of her own two, with one
+  // of the five beside it, never two cards of one kind of deck. The good thing comes with a card that takes room in the bag.
+  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } }, trays: { kinds: Object.fromEntries(DECK_KINDS.flatMap((k) => k.cards.map((c) => [c, k.id]))) } },
   // A3 r1 (synthesis 12.4, draft-1 10): a fight offers 55, 38 and 7 in a hundred (common, uncommon, rare) and a Hard room
   // 35, 45 and 20, for a pool of 35, 53 and 30 that A3 took past the probe's 49 (LN247; LN364 read the probe's odds of 60,
   // 35 and 5 at 61, 36 and 16 percent of runs showing a given one). A boss offers rares only (B5.14-rarity-boss): core
@@ -233,7 +236,7 @@ const words: Partial<Words> = {
   // LN229 (asks T5-status-count, T7-shaken-count): Cornered and the count are what they add. A3 r1 (synthesis 3, B6):
   // Starstruck stacks, read by Short Circuit and counted by Never Seen This Before, so its count is said as the chassis
   // says a count.
-  statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds" },
+  statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" },
   // LN229 (ask T7-health-forms): a thing loses nerve ("loses 5 nerve to Surprise!"), where its row's label is "nerve left".
   healthLost: "nerve",
   // T5 r5 triage F10: a burst lets a thing out at half its nerve, which read "Hall Moth 1 mends 4, to 4." as healing.

@@ -2,7 +2,7 @@
 // docs/yard/delve/mechanic/synthesis.md that the module holds (2, 6, 13, 14, 16, 20, 21, 23, and 1 and 7 through the
 // engine), the rules it adds around the Work (rime, the draw, the first hand, the dark of each place), and the
 // contract's X4b members as the course gives them (the forge between fights, a card's words on every screen, an event's
-// words in the narration, rime as an enemy's word). Its value at the search's leaf, and a player that reads it, are in
+// words in the narration, frozen blocks). Its value at the search's leaf, and a player that reads it, are in
 // value.test.ts (T4 round 3 moved them there, so the unit that owns value.ts owns its examples). T4 round 4 adds the
 // three roads through the engine (9.0's mason and smith, promises 28 and 29), the forecast with Temper's lift (promise
 // 30), Light the Room keeping its block (promise 33; LN99), a spike first in the first hand (promise 20, round 6), and
@@ -220,36 +220,19 @@ describe("the seam (2.9)", () => {
   });
 });
 
-describe("rime (2.8): a foe's rime freezes the rightmost free blocks through Wren's next turn", () => {
-  it("the Thaw's Frost Breath freezes blocks 3 and 4 for the next turn", () => {
-    const s = fightOf("thaw", ["pick", ...BRACES]);
-    const { state, events } = work(s, "");
-    expect(courseEvents(events)).toContain("rimed:2");
-    expect(courseIn(state).rime).toEqual({ n: 2, until: 2 });
-    const [b] = inHand(state, "brace");
-    expect(legalAction(fixture, state, `endTurn:${b}@3`)).toBeNull();
-    expect(legalAction(fixture, state, `endTurn:${b}@1`)).not.toBeNull();
-    expect(view(state).mech![COURSE]).toMatchObject({ blocks: [{ rime: false }, { rime: false }, { rime: true }, { rime: true }] });
-  });
-
-  it("rime thaws at the start of the turn after, and two rimes in one foes' turn add up", () => {
-    const s = edit(fightOf("thaw", BRACES), (es, c) => {
-      const hit = { amount: 5, attack: true, flags: ["rime:2"], source: { src: "enemy" as const, enemy: foeAt(fightOf("thaw", BRACES), 0) } };
-      course.beforeBlock!(es, c as never, hit);
-      course.beforeBlock!(es, c as never, hit);
-    });
-    expect(courseIn(s).rime).toEqual({ n: 4, until: 2 });
+// What the Thaw freezes, and when, is in foe-thaw.test.ts.
+describe("frozen blocks (2.8)", () => {
+  it("a fight saved before 2026-12-22 holds how many were frozen, not which: they are the rightmost free ones, and they thaw at the start of the turn after", () => {
+    const s = edit(fightOf("thaw", BRACES), (_es, c) => void (c.rime = { n: 2, until: 1 }));
+    const [b] = inHand(s, "brace");
+    expect(legalAction(fixture, s, `endTurn:${b}@3`)).toBeNull();
+    expect(legalAction(fixture, s, `endTurn:${b}@1`)).not.toBeNull();
+    expect(view(s).mech![COURSE]).toMatchObject({ blocks: [{ rime: false }, { rime: false }, { rime: true }, { rime: true }] });
     const thawed = edit(s, (es, c) => {
-      es.enc.turn = 3;
+      es.enc.turn = 2;
       course.hooks.turnStart!(es, c as never);
     });
     expect(courseIn(thawed).rime).toEqual({ n: 0, until: 0 });
-  });
-
-  it("X4b's enemy word: { op: \"mech\", id: \"course\", ev: \"rime\" } freezes as the hit word does, and says so", () => {
-    const s = edit(fightOf("thaw", BRACES), (es, c) => course.enemyOp!.apply(es, c as never, "rime", 2, null));
-    expect(courseIn(s).rime).toEqual({ n: 2, until: 2 });
-    expect(course.enemyOp!.text("rime", 2)).toBe("freezes the 2 rightmost blocks of the course with nothing built on them for your next turn");
   });
 });
 
@@ -330,6 +313,9 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
   /** The move a foe's plate lists first: its opener's first, then its cycle's. */
   const firstMove = (p: PatternDef) => p.opener[0] ?? (p.then.kind === "cycle" ? p.then.order[0] : null);
 
+  /** The move further on that a foe of a fight's first wave opens on, as Miners who come in together do; undefined for the rest. */
+  const opensOn = (g: Game, id: string, i: number) => g.content.cases[id as keyof typeof g.content.cases]!.enemies[i]?.opensOn;
+
   /**
    * Every foe of the game's fights, at each fight's start, whose pattern repeats (a cycle): the ones that do not open on
    * the first move their plate lists, by fight and kind. Empty when every one opens on its first.
@@ -338,10 +324,17 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
     const off: string[] = [];
     for (const id of Object.keys(g.content.cases)) {
       const s = opening(g, id);
-      for (const e of read(s, g).enc.enemies) {
+      read(s, g).enc.enemies.forEach((e, i) => {
         const p = g.content.enemies[e.enemy]!.pattern;
-        if (p.then.kind === "cycle" && e.intent?.action !== firstMove(p)) off.push(`${id}: ${e.enemy} opens on ${e.intent?.action}`);
-      }
+        if (p.then.kind !== "cycle") return;
+        const order = [...p.opener, ...p.then.order];
+        const first = opensOn(g, id, i) ?? firstMove(p);
+        const shows = e.intent!.action;
+        // Of the two Hall Miners who open the King's fight, the second closes ranks first, by his own rule (course/foes/hallminer.ts).
+        const second = e.enemy === "delve_hallminer" && read(s, g).enc.enemies.findIndex((x) => x.enemy === e.enemy) < i;
+        // A move that is none of its order's (the Miner's pick) stands over it, and the order runs on under it.
+        if (e.cursor.taken !== order.indexOf(first!) + 1 || (order.includes(shows) && shows !== (second ? order[1] : first))) off.push(`${id}: ${e.enemy} opens on ${shows}`);
+      });
     }
     return off;
   }
@@ -361,7 +354,8 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
    * The text game's half: in each of the Old Country's fights at its start, unlit and with a Lampstone standing beside
    * the course, each foe's line is followed by its moves in the content's order. LN94 (2026-12-11, the maintainer; ask
    * T5-moves-first-turn): a foe that repeats its moves has its first marked next before it has moved, unread or not,
-   * since it opens on that move whatever the dark hides (the content's `firstMoveShown`); once it has moved unread,
+   * since it opens on that move whatever the dark hides (the content's `firstMoveShown`), and of Miners who come in
+   * together the second has its second marked (`opensOn`); once it has moved unread,
    * none is marked. A foe that picks says so and has none marked. Returns what is wrong, by fight and foe; empty when
    * every line is right.
    */
@@ -379,8 +373,10 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
         // A4 (2026-12-18): a foe called in on the foes' turn (the Horn Hall's miner) has not moved yet, so its first is next.
         const there = new Set(read(s, g).enc.enemies.map((e) => e.uid));
         if (lines.length !== foes.length) wrong.push(`${f.name}, ${when}: ${lines.length} lines of moves for ${foes.length} foes`);
+        const seen = view(x, g).enemies;
         foes.forEach((e, i) => {
           const line = lines[i] ?? "";
+          const at = when === "unlit, moved" ? e.cursor.taken - 1 : (e.cursor.from ?? 0);
           const p = g.content.enemies[e.enemy]!.pattern;
           const name = (id: string) => p.actions.find((a) => a.id === id)!.name;
           const order = [...p.opener, ...(p.then.kind === "cycle" ? p.then.order : p.then.options.map((o) => o.action))].map(name);
@@ -388,9 +384,11 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
             inOrder(line, order) &&
             (p.then.kind === "pick"
               ? line.includes("picks at random") && !line.includes("(next)")
-              : when === "unlit, moved" && there.has(e.uid)
-                ? line.includes("which is next is not seen") && !line.includes("(next)")
-                : line.includes(`${order[0]} (next)`) && !line.includes("which is next is not seen"));
+              : !order.includes(name(e.intent!.action))
+                ? line.includes(`this turn ${name(e.intent!.action)} instead`) && !line.includes("(next)")
+                : when === "unlit, moved" && there.has(e.uid) && seen[i]!.intentHidden === true
+                  ? line.includes("which is next is not seen") && !line.includes("(next)")
+                  : line.includes(`${order[at % order.length]} (next)`) && !line.includes("which is next is not seen"));
           if (!right) wrong.push(`${f.name}, ${when}, ${e.enemy}: "${line}"`);
         });
       }
@@ -402,7 +400,7 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
   // the lost move.
   it("promise 27: the rule is the course's, in 2.11's words", () => {
     expect(course.rules.find((r) => r.id === "light.order")?.text).toBe(
-      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. A foe that loses a move skips it, and its order runs on from the move after.",
+      "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Some foes who come in together open apart, the second further on in its order than the first. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them.",
     );
   });
 
@@ -426,7 +424,7 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
     expect(offFirst(pack)).toEqual([]);
   });
 
-  it("promise 27: in the Old Country with no light every intent is unread, and each foe's pattern lists its moves in the content's order, lit or not", () => {
+  it("promise 27: in the Old Country with no light every intent is unread but what a foe does on the course or to a light, and each foe's pattern lists its moves in the content's order, lit or not", () => {
     const hall = hallFights();
     expect(hall.length).toBeGreaterThan(0);
     for (const f of hall) {
@@ -434,7 +432,10 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
       // The Lampstone stands beside the course, as after the Work it is laid.
       const lit = edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, -1, { width: 0 }), pack);
       const shown = (x: GameState) => view(x, pack).enemies.map((e) => e.intentHidden === true);
-      expect([f.name, shown(s)]).toEqual([f.name, shown(s).map(() => true)]);
+      // 2026-12-22: the front Miner's pick lies on the course, a Hound bites at its block, a Lamp-eater eats a light, and the Lamp-thief's Snatch counts those in his sack.
+      const kinds = read(s, pack).enc.enemies.map((e) => (e.enemy as string).replace("delve_", ""));
+      const marks = kinds.map((k, i) => (k === "household" ? kinds.indexOf(k) === i : ["hound", "hungry", "thief"].includes(k)));
+      expect([f.name, shown(s)]).toEqual([f.name, marks.map((m) => !m)]);
       expect([f.name, shown(lit)]).toEqual([f.name, shown(s).map(() => false)]);
       for (const e of read(s, pack).enc.enemies) {
         const p = pack.content.enemies[e.enemy]!.pattern;
@@ -449,14 +450,14 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
     }
   });
 
-  // A4 (2026-12-18): the Stone Hound, which act three adds, picks its bites too.
-  it("promise 27: the lamp-eater and the stone hound are the foes of the Old Country whose plates say they pick their moves at random", () => {
+  // 2026-12-22, the foes' round: the Lamp-eater and the Stone Hound picked theirs before it.
+  it("promise 27: every foe of the Old Country keeps an order, and none picks its moves at random", () => {
     const picks = new Set<string>();
     for (const f of hallFights()) {
       const s = opening(pack, f.id);
       for (const e of read(s, pack).enc.enemies) if (enemyPattern(pack, s, e.uid)?.then.kind === "pick") picks.add(e.enemy);
     }
-    expect([...picks].sort()).toEqual([packFoe("hound"), packFoe("hungry")].sort());
+    expect([...picks]).toEqual([]);
   });
 
   it("break: a dark that rolls a foe's moves on before the first is shown, caught by promise 27's example", () => {
@@ -1268,7 +1269,7 @@ describe("the course's words: a card's text from its course data, and the course
       cairn: "Stays on its block. Every card to the right gains a tier.",
       // A3 r1 B2: separate hits, said as one hit's size and how many (the true-text judge's T5).
       drive: "Hit the front foe for 5 once, or more with Cairns standing: 2 hits with one, 4 with two, 7 with three, 11 with four, and more after. You find Cairns among the rewards.",
-      topple: "Throw down every wall to the left but Raise the Fold, and hit the front foe for their health and 5 more. They go to the discard pile.",
+      topple: "Hit the front foe for 5. Walls to its left but Raise the Fold go to the discard pile: each hits for their total health.",
       dazzle: "Hit every lit foe for 6, and for 5 more for each Blinded it holds.",
       pail: "Once it fires, it is gone for the rest of the fight. Every night thing stops still, as it would at dawn, for a turn (it loses its next move) and takes 10.",
       // A6 r1 (2026-12-21; LN749): Muffle also lifts the card after it a tier.

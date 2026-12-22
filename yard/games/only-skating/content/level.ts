@@ -92,6 +92,8 @@ function scaled(def: EnemyDef, by: ActLevel & { readonly called: number }): Enem
         wages = { from: o.n, to };
         return { ...o, n: to };
       }
+      // What breaks an aim is a share of the foe's health, and grows with it.
+      if (o.op === "mech" && o.id === LINE && o.ev === "aim" && typeof o.n === "number") return { ...o, n: times(o.n, hp) };
       return o;
     });
   const actions = def.pattern.actions.map((x) => ({ ...x, effect: effect(x.name, x.effect) })) as unknown as EnemyDef["pattern"]["actions"];

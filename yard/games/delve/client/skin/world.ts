@@ -103,10 +103,9 @@ function night(r: Raster, clear: (x: number) => boolean, moon: number | null) {
 }
 
 // ADDENDUM-13 item 3 (2026-12-20): Tansy at the door, at night. The house's
-// door stands at the left and her handcart at the right, each in the `side`
-// texels her shelves leave free, and so do the stars and the moon. Behind her
-// wares there is only the sky, the bluffs and the yard. A side too narrow for
-// its piece goes without it.
+// door stands in the `side` texels at the left and her handcart in those at the
+// right, and so do the stars and the moon. Between them there is only the sky,
+// the bluffs and the yard. A side too narrow for its piece goes without it.
 export function doorstep(w: number, h: number, side: number) {
   const r=land(w,h);
   night(r,x => x < side || x >= w-side,side >= 12 ? Math.round(w-side/2) : null);
@@ -144,13 +143,16 @@ function hearth(r: Raster, x: number, z: number, u: number) {
 
 // 2026-12-22: the house at night, for the bunk's page: its door and lit window
 // in the `left` texels the page leaves free, and Keld's forge burning in the
-// yard `right` texels from the far edge, where the page's own forge stands.
+// yard, whole, just left of the `right` texels the page's own forge takes and
+// low enough that her anvil shows under the page's choices. On a page too
+// narrow for the house the window still stands whole at the edge.
+const HOUSE_W = 48, HEARTH_W = 35;
 export function homeyard(w: number, h: number, left: number, right: number) {
   const r=land(w,h);
   night(r,() => true,Math.round((w-right)*.62));
   heights(r,false);
-  const door = groundAt(r,left+3,62,1);
-  const fire = groundAt(r,w-right-14,40,1);
+  const door = groundAt(r,Math.max(left+3,HOUSE_W),62,1);
+  const fire = groundAt(r,w-right-HEARTH_W,31,1);
   r.lamp(door.x-12,40,door.z-4,30);
   r.lamp(fire.x+12,10,fire.z-2,34);
   yard(r,10);

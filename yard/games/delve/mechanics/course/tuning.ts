@@ -50,7 +50,16 @@ export const COURSE_TUNING: CourseTuning = {
   // it"): a harder fight pays ore worth about one working at the forge beyond what was dug, in its place's metal. A
   // first number, each place's own forge price as it stands above; A2 tunes it.
   harderOre: [3, 4, 6],
+  // 2026-12-22 (dig on): about a third of the ore a plain fight's seam holds (`seamOre`), and at most three times a fight,
+  // about the whole seam again.
+  digOnOre: [1, 2, 3],
+  digOnMost: 3,
+  // 2026-12-22: read at the bosses' doors, the same boards and shuffles with him and without him (30 boards, Hard, the
+  // reference player). An act's first three digs, at 4 levels each, cost about 1, 0 and 5 health in Act 1 and 1, 6 and 8 in
+  // Acts 2 and 3, and each dig after that about 4 more. One level a dig cost next to nothing.
+  digOnLevels: 4,
   dead: [],
+  wallOffers: 2,
   // The roads (T3 rounds 5 and 6, synthesis 6.1 and 16.4; the decided rule is synthesis/r6/rules/Y.json): each value is
   // the fork's as-decided arm. Forks mason-blow and temper-step (bible/forks.json) read every key below.
   // T5 r8 closed fork mason-blow on its arm strike-base (bible/forks.json; the run's results/T5/r8/p1/fixer.md, on

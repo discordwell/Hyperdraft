@@ -10,7 +10,9 @@ import { glowCards } from "../../content/cards/glow.ts";
 import { guardCards } from "../../content/cards/guard.ts";
 import { tideCards } from "../../content/cards/tide.ts";
 import { wingCards } from "../../content/cards/wing.ts";
+import { wickOf } from "../../mechanics/wick.ts";
 import type { MothObs, Shape } from "../engine.tsx";
+import { BEACON } from "../skin/light.ts";
 import { enemyId, weightOf } from "../table.tsx";
 import { climb, struck } from "./light.ts";
 import { hz } from "./kit.ts";
@@ -44,7 +46,12 @@ const share = (n: number, at: At): number => n / Math.max(1, (at.obs ?? at.befor
 const LOW = 0.25;
 
 /** How many cards the turn has played, this one with them. */
-const playNumber = (at: At): number => (fightOf(at.before)?.mech?.["wick"] as { readonly played?: number } | undefined)?.played ?? 0;
+const playNumber = (at: At): number => (fightOf(at.before) === null ? 0 : wickOf(fightOf(at.before)!)?.played ?? 0);
+/** Whether this energy counts as 1. */
+const isOne = (n: number | null, at: At): boolean => {
+  const fight = fightOf(at.obs) ?? fightOf(at.before);
+  return n !== null && ((fight === null ? null : wickOf(fight)?.ones) ?? [1]).includes(n);
+};
 
 /** From how much, past Block, a hit is felt: one in five of an act's hits passes the first, one in fifty the second. */
 const FELT = [[75, "weight.3", 9], [40, "weight.2", 6], [20, "weight.1", 4]] as const;
@@ -56,8 +63,11 @@ const FELT = [[75, "weight.3", 9], [40, "weight.2", 6], [20, "weight.1", 4]] as 
  */
 function blow(e: Event<"hit">, within: Within, at: At): Ask[] {
   const play = blockOf(within, "play");
-  const byCard = play !== null && blockOf(within, "trigger") === null;
-  const hits = (within[0] === undefined ? [e] : flat(play ?? within[0])).filter((x): x is Event<"hit"> => x.e === "hit" && x.target.unit === "enemy");
+  const all = within[0] === undefined ? [e] : flat(play ?? within[0]);
+  // A play's own hits come first; what a Power or a relic answers it with comes once its words are done.
+  const answered = all.findIndex((x) => x.e === "triggered");
+  const byCard = play !== null && blockOf(within, "trigger") === null && (answered < 0 || all.indexOf(e) < answered);
+  const hits = (play === null || answered < 0 ? all : byCard ? all.slice(0, answered) : all.slice(answered)).filter((x): x is Event<"hit"> => x.e === "hit" && x.target.unit === "enemy");
   const k = Math.max(0, hits.indexOf(e));
   if (!byCard) {
     const rate = Math.min(1.8, semitones(Math.min(9, 1.2 * k) - Math.log2(Math.max(2, e.amount) / 8)));
@@ -99,13 +109,18 @@ function energy(e: Event<"energy">, within: Within, at: At): Ask[] {
   const play = blockOf(within, "play");
   if (play === null || flat(play).filter((x) => x.e === "energy").at(-1) !== e) return [];
   const before = fightOf(at.before)?.energy ?? null;
-  if (e.after === 1 && before !== 1) {
-    const lit = Math.min(ASKED.length, at.obs?.lantern.lit ?? 0);
-    const more = ASKED.slice(0, lit).map((n, i): Ask => ({ ...struck(hz(n)), gain: -5 - i, after: 290 + 115 * i }));
-    return [{ sound: "wick.catch", dip: 5 }, ...more];
-  }
-  if (e.after === 0 && before === 1) return [{ sound: "wick.out" }];
+  // The wick says itself that it catches (`caught`).
+  if (isOne(e.after, at)) return [];
+  if (e.after === 0 && isOne(before, at)) return [{ sound: "wick.out" }];
   return e.delta > 0 ? [{ sound: "flame.up", rate: 1.3, gain: -8 }] : [];
+}
+
+/** Each time the wick catches; the figure it asks is heard once a play. */
+function caught(e: Event<"mech">, within: Within, at: At): Ask[] {
+  const play = blockOf(within, "play");
+  if (play !== null && flat(play).find((x) => x.e === "mech" && x.ev === "catch") !== e) return [{ sound: "wick.catch" }];
+  const lit = Math.min(ASKED.length, at.obs?.lantern.lit ?? 0);
+  return [{ sound: "wick.catch", dip: 5 }, ...ASKED.slice(0, lit).map((n, i): Ask => ({ ...struck(hz(n)), gain: -5 - i, after: 290 + 115 * i }))];
 }
 
 function status(e: Event<"status">, within: Within): Ask[] {
@@ -131,15 +146,14 @@ function moved(e: Event<"cardMoved">, within: Within): Ask[] {
   return [];
 }
 
-/** A fight won: a keeper's beacon first, then what became of the lantern. */
+/** A fight won, as the stage tells its end (beats.tsx `endOf`): a keeper's beacon first, then what became of the lantern. */
 function won(at: At): Ask[] {
   const boss = (fightOf(at.before)?.enemies ?? []).some((x) => weightOf(x.enemy) === "boss");
   const last = at.obs?.lantern.last;
-  const lamp = last === "lit" ? "lantern.kept" : last === "out" ? "lantern.out" : "fight.won";
-  if (!boss) return [{ sound: lamp, after: 250, dip: last === "lit" ? 6 : 3 }];
-  // The third keeper's beacon is in the sound of the night's end.
-  if (at.obs?.run.act === 3) return [];
-  return [{ sound: "beacon", after: 900, dip: 12, alone: 8500 }, ...(last === "dark" ? [] : [{ sound: lamp, after: 5200, gain: -3 } as const])];
+  const lamp = last === "lit" || last === "kept" ? "lantern.kept" : last === "out" ? "lantern.out" : "fight.won";
+  if (!boss) return [{ sound: lamp, after: 160, dip: last === "lit" ? 6 : 3 }];
+  // After the third the night's end is heard, and nothing over it.
+  return [{ sound: "beacon", after: BEACON.wick, dip: 12, alone: 8500 }, ...(last === "dark" || at.obs?.run.act === 3 ? [] : [{ sound: lamp, after: 5200, gain: -3 } as const])];
 }
 
 function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
@@ -174,18 +188,18 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "intent":
       return e.hesitate && blockOf(within, "play") !== null ? [{ sound: "hush" }] : [];
     case "mech":
-      return e.by === "wick" && e.ev === "carried" ? [{ sound: "lantern.carried", dip: 4 }] : [];
+      if (e.by !== "wick") return [];
+      return e.ev === "carried" ? [{ sound: "lantern.carried", dip: 4 }] : e.ev === "catch" ? caught(e, within, at) : [];
     case "arrived":
       return [{ sound: voiceOf(e.def, weightOf(e.def)), gain: -2 }];
     case "defeated": {
       const foe = foeOf(e.enemy, at);
-      if (foe !== null && weightOf(foe) === "boss") return [{ sound: "keeper.falls", dip: 10, alone: 4000 }];
+      // A keeper that comes back as something else has not fallen yet: its great fall is for the fight's end.
+      if (foe !== null && weightOf(foe) === "boss" && fightOf(at.obs) === null) return [{ sound: "keeper.falls", dip: 10, alone: 4000 }];
       return [{ sound: "foe.falls" }, ...(foe === null ? [] : [{ sound: voiceOf(foe, weightOf(foe)), rate: 0.72, gain: -5 }])];
     }
     case "encounterStarted":
       return [{ sound: (fightOf(at.obs)?.enemies ?? []).some((x) => weightOf(x.enemy) !== "medium") ? "fight.hard" : "fight.begins", dip: 4 }];
-    case "encounterEnded":
-      return e.result === "victory" ? won(at) : [];
     case "day":
       return [{ sound: "oar" }];
     case "actStarted":
@@ -217,6 +231,7 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
     return laid ? [{ sound: "card.lay" }, ...climb(playNumber(at) + 1, fightOf(at.before)?.turn ?? 1)] : [];
   }
   if (cue.block.block === "endTurn") return [{ sound: "turn.over" }];
+  if (cue.block.block === "encounterEnd") return flat(cue.block).some((e) => e.e === "encounterEnded" && e.result === "victory") ? won(at) : [];
   if (cue.block.block !== "enemyAct") return [];
   const who = seen.find((b) => b.beat === "turn")?.who;
   const foe = (fightOf(at.before)?.enemies ?? []).find((e) => enemyId(e.uid) === who);

@@ -12,9 +12,11 @@ import { readManifest } from "../core/node/manifest.ts";
 import { hasPlan, shellModule, termsFile, termsModule } from "./bin/build.ts";
 import type { HomeFile, IconInks } from "./node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "./node/icons.ts";
+import { yardChecks } from "./node/checks.ts";
 import { earlyTitle, withEarlyTitle } from "./node/early.ts";
 import { withWaitingPage } from "./node/waiting.ts";
 import { yardPack } from "./node/pack.ts";
+import type { Copies } from "./node/pictures.ts";
 import { picturesCache, yardPictures } from "./node/pictures.ts";
 import { yardTerms } from "./node/terms.ts";
 import type { BuildFile } from "./src/app/build.ts";
@@ -95,21 +97,27 @@ function homeScreen(m: Manifest): Plugin {
 /**
  * The game's title in its built page, drawn before the script has come (node/early.ts). A client whose title draws only
  * in a browser has the waiting page alone, and the build says so. Not on the dev server, whose page is its source's.
+ * `copies`: a painting's file in the page is its copy's (node/pictures.ts).
  */
-function titleFirst(m: Manifest): Plugin {
+function titleFirst(m: Manifest, copies: Copies): Plugin {
   return {
     name: "yard-title-first",
     apply: "build",
     transformIndexHtml: {
       order: "post",
       handler: async (html, { bundle = {} }) => {
-        const title = await earlyTitle(m, hasPlan(m));
+        const files = new Map(Object.values(bundle).flatMap((f) => (f.type === "asset" ? f.originalFileNames.map((from) => [resolve(import.meta.dirname, from), `./${f.fileName}`] as const) : [])));
+        const sent = new Map(await Promise.all([...copies].map(async ([painting, copy]) => [painting, await copy] as const)));
+        const urlOf = (address: string): string | null => {
+          const file = address.replace(/^\/@fs/, "").replace(/\?.*$/, "");
+          return files.get(sent.get(file) ?? file) ?? null;
+        };
+        const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf });
         if ("none" in title) {
           console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`);
           return html;
         }
-        const files = new Map(Object.values(bundle).flatMap((f) => (f.type === "asset" ? f.originalFileNames.map((from) => [resolve(import.meta.dirname, from), `./${f.fileName}`] as const) : [])));
-        return withEarlyTitle(html, title, (file) => files.get(file.replace(/^\/@fs/, "").replace(/\?.*$/, "")) ?? null);
+        return withEarlyTitle(html, title, urlOf);
       },
     },
   };
@@ -158,9 +166,14 @@ const LIBRARIES = [
 /** A library's file goes by the library's name alone: Vite's own names say which of the page's scripts ask for it. */
 const plainName = (chunk: { readonly name: string }): string => `assets/${chunk.name.split("~")[0]}-[hash].js`;
 
+/** A pack hands out its rules' examples, which the text game and the tests play: its page takes none, and their files do nothing by themselves (the bundler cannot tell, and kept them: 8 KB). */
+const EXAMPLES = [{ test: /[\\/]games[\\/][^\\/]+[\\/]examples[\\/]/, sideEffects: false }];
+
+const copies: Copies = new Map();
+
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname)), react(), buildFile(COMMIT), homeScreen(manifest), titleFirst(manifest)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), react(), buildFile(COMMIT), homeScreen(manifest), titleFirst(manifest, copies)],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),
@@ -174,5 +187,5 @@ export default defineConfig({
   resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
   server: { port: 4318, strictPort: true, fs: { allow: [YARD] } },
   preview: { port: 4318, strictPort: true },
-  build: { outDir: `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, rolldownOptions: { output: { chunkFileNames: plainName, codeSplitting: { groups: LIBRARIES } } } },
+  build: { outDir: `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: { groups: LIBRARIES } } } },
 });

@@ -74,6 +74,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   defeated: "picked",
   // Nobody of this game gets up again.
   stoodUp: "silent",
+  moved: "silent",
   favor: "silent",
   answered: "silent",
   encounterStarted: ["fight.start"],
@@ -139,6 +140,8 @@ type ModuleSounds<E extends string, S> = { readonly [K in E]: S } & { readonly [
  */
 export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   ran: "thing.runs",
+  // A thing's own rule at work (mechanics/cage/foes): so far each of them is one getting out of the cage.
+  sign: "thing.runs",
   shut: "door.shut",
   held: "door.held",
   burst: "door.burst",
@@ -149,8 +152,6 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   found: "thing.found",
   prized: "thing.prized",
   panicked: "fright.panic",
-  // A thing that counts his cards gives the cage panic: the same jolt as a thing's.
-  rattled: "fright.panic",
   barsUp: "bars.up",
   barsDown: "bars.down",
   hypeUp: "hype.up",

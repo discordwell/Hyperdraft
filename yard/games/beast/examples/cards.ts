@@ -15,10 +15,12 @@
 // (mechanics/cage/words.ts `cageView`).
 
 import type { Check, DeckEntry, ExampleSetup, ExampleStep, Json, MechAction, MechCheck, ModuleExample } from "../../../packages/core/src/index.ts";
+import { ownStatus } from "../../../packages/core/src/index.ts";
 import { ACT_ONE_THINGS } from "../content/act1/things.ts";
-import { ACT_TWO_THINGS } from "../content/act2/things.ts";
+import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import { pieceCaseId } from "../content/fights.ts";
-import { COUNTED } from "../content/keys.ts";
+import { BAG, COUNTED } from "../content/keys.ts";
+import { FREE_CARDS } from "../mechanics/cage/bag-words.ts";
 import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -111,9 +113,9 @@ const handFive: ModuleExample = {
     // Hello, Everybody! frightens every loose thing 2, and its Loud 2 lands on both.
     play("Hello"),
     expect(hand(), left("G1", 3), left("G2", 3), shown("bars", 6), { check: "block", is: 5 }),
-    // The cage is empty, so its bars stay; each guard's Baton hits 6, 12 into 5 Block.
+    // The cage is empty, so its bars stay; both guards wind up.
     end(),
-    expect({ check: "turn", is: 2 }, hand("Surprise3", "Bars2", "Duck2", "Surprise4", "Bars3"), { check: "hp", is: 63 }, shown("bars", 6)),
+    expect({ check: "turn", is: 2 }, hand("Surprise3", "Bars2", "Duck2", "Surprise4", "Bars3"), { check: "hp", is: 70 }, shown("bars", 6)),
   ],
 };
 
@@ -286,13 +288,13 @@ const hypeHolds: ModuleExample = {
     expect(left("G1", 8), left("G2", 13), shown("hype", 2 * WAIT)),
     play("Duck1"),
     play("Bars1"),
-    // Two Batons, 12 into 5 Block. No card is left in his hand, so Wait For It adds nothing as the turn ends.
+    // Both guards wind up. No card is left in his hand, so Wait For It adds nothing as the turn ends.
     end(),
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 63 }, shown("hype", 2 * WAIT)),
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, shown("hype", 2 * WAIT)),
     play("Duck2"),
-    // Two Cut the Bars, 18 into 5 Block, and 4 of the 6 bars cut.
+    // Two blows of 15, 30 into 5 Block. Nothing has run in, so nobody cuts a bar.
     end(),
-    expect({ check: "turn", is: 3 }, { check: "hp", is: 50 }, shown("bars", 2), shown("hype", 2 * WAIT)),
+    expect({ check: "turn", is: 3 }, { check: "hp", is: 45 }, shown("bars", 6), shown("hype", 2 * WAIT)),
   ],
 };
 
@@ -302,22 +304,22 @@ const megaphoneTurn: ModuleExample = {
   teaches: [],
   // A3 r1: Megaphone draws a card (its floor, the fixer's F2), Bars1; the discard's shuffle into the next hand stated.
   setup: room("guards", [W(1), W(2), card("Megaphone", "megaphone"), S(1), D(1), B(1), S(2), D(2), B(2), S(3)], { G1: 1, G2: 2 }, {
-    shuffles: [order("Wait1", "Wait2", "Megaphone", "Surprise1", "Duck1", "Bars1", "Surprise2", "Duck2", "Bars2", "Surprise3"), order("Bars1", "Wait1", "Wait2", "Megaphone", "Surprise1", "Duck1")],
+    shuffles: [order("Wait1", "Wait2", "Megaphone", "Surprise1", "Duck1", "Bars1", "Surprise2", "Duck2", "Bars2", "Surprise3"), order("Bars1", "Wait1", "Wait2", "Megaphone", "Surprise1")],
   }),
   script: [
     play("Wait1"),
     play("Wait2"),
     // Its Loud lands on both guards.
     play("Megaphone"),
-    expect(shown("turn", ["each card you aim at a thing frightens it by your Hype too", `as your turn ends, gain ${2 * WAIT_LEFT} Hype for each card left in your hand`]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
+    expect(shown("turn", ["each card you aim at a thing frightens it by your Hype too", `as your turn ends, gain ${2 * WAIT_LEFT} Hype for each card left in your hand, and next turn they come back, besides your five`]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
     // Its Hype, then Surprise!'s 5, then its Loud 1.
     play("Surprise1", "G1"),
     expect(left("G1", 14 - loudOf("megaphone") - 2 * WAIT - 6), left("G2", 13 - loudOf("megaphone")), said(`megaphoneHit:${2 * WAIT}/Surprise1`)),
     play("Bars1"),
     expect(left("G1", 14 - loudOf("megaphone") - 2 * WAIT - 6), left("G2", 13 - loudOf("megaphone")), shown("bars", 6)),
-    // Duck is left in his hand: each Wait For It pays for it as the turn ends.
+    // Duck is left in his hand: each Wait For It pays for it as the turn ends, and it comes back beside the next five.
     end(),
-    expect({ check: "turn", is: 2 }, shown("turn", []), shown("hype", 2 * WAIT + 2 * WAIT_LEFT), pile("exhausted"), hand("Surprise2", "Duck2", "Bars2", "Surprise3", "Bars1")),
+    expect({ check: "turn", is: 2 }, shown("turn", []), shown("hype", 2 * WAIT + 2 * WAIT_LEFT), pile("exhausted"), hand("Duck1", "Surprise2", "Duck2", "Bars2", "Surprise3", "Bars1")),
     // No Megaphone this turn: Surprise! is 5 and its Loud 1.
     play("Surprise3", "G2"),
     expect(left("G2", 13 - loudOf("megaphone") - 6), left("G1", Math.max(0, 14 - loudOf("megaphone") - 2 * WAIT - 6 - 1))),
@@ -399,8 +401,8 @@ const bigNoise: ModuleExample = {
   ],
 };
 
-/** An Office Security's nerve (content/act2/things.ts): the two at the Offices' cold open, The Nets. */
-const SECURITY = ACT_TWO_THINGS.security.nerve;
+/** A Floodlight Moth's nerve (content/act3/things.ts): the three at the Yard's floodlights. */
+const BIG_MOTH = ACT_THREE_THINGS.big_moth.nerve;
 
 const bigNoiseTwice: ModuleExample = {
   id: "big-noise-twice",
@@ -408,15 +410,15 @@ const bigNoiseTwice: ModuleExample = {
   teaches: [],
   // A3 r1: on two big things, whom two big cards and Jump Scare's splash do not run in. A4 r1 (the integrator,
   // 2026-12-19): the probe's pair of Rat Swarms (nerve 19) is the Same Thing twice in the act's Side by Side, which they
-  // would run in, so the two Office Security of the Offices' cold open (nerve 21) stand in it.
-  setup: room("a2_nets", [card("Jump", "jump_scare"), card("HypeMan", "hype_man"), card("Wall1", "wall_of_sound"), card("Wall2", "wall_of_sound"), D(1), S(1), S(2), B(1), B(2), D(2)], { Sec1: 1, Sec2: 2 }, { act: 2 }),
+  // would run in. 2026-12-22: two of the Yard's three Floodlight Moths, since an Office Security's net takes the fifth card.
+  setup: room("a3_floodlights", [card("Jump", "jump_scare"), card("HypeMan", "hype_man"), card("Wall1", "wall_of_sound"), card("Wall2", "wall_of_sound"), D(1), S(1), S(2), B(1), B(2), D(2)], { Moth1: 1, Moth2: 2, Moth3: 3 }, { act: 3 }),
   script: [
-    play("Jump", "Sec1"),
-    expect(shown("noise", loudOf("jump_scare")), left("Sec1", SECURITY - n("jump_scare", "scare") - JUMP_BESIDE), left("Sec2", SECURITY - JUMP_BESIDE)),
+    play("Jump", "Moth1"),
+    expect(shown("noise", loudOf("jump_scare")), left("Moth1", BIG_MOTH - n("jump_scare", "scare") - JUMP_BESIDE), left("Moth2", BIG_MOTH - JUMP_BESIDE)),
     play("Wall1"),
     expect(shown("bars", WALL)),
     play("HypeMan"),
-    expect(shown("noise", loudOf("jump_scare") + loudOf("hype_man")), left("Sec1", SECURITY - n("jump_scare", "scare") - JUMP_BESIDE - loudOf("hype_man")), left("Sec2", SECURITY - JUMP_BESIDE - loudOf("hype_man"))),
+    expect(shown("noise", loudOf("jump_scare") + loudOf("hype_man")), left("Moth1", BIG_MOTH - n("jump_scare", "scare") - JUMP_BESIDE - loudOf("hype_man")), left("Moth2", BIG_MOTH - JUMP_BESIDE - loudOf("hype_man"))),
     play("Wall2"),
     expect(shown("bars", WALL + n("wall_of_sound", "bars") + n("wall_of_sound", "barsByNoise") * (loudOf("jump_scare") + loudOf("hype_man")))),
   ],
@@ -428,25 +430,24 @@ const LO = (n: number): DeckEntry => card(`LightsOut${n}`, "lights_out");
 
 const hundredDays: ModuleExample = {
   id: "hundred-days",
-  title: "Two chairs and a night guard in a cage 26 bars short: A Hundred Days shuts the guard, the hardest pusher, in a cell of its own for a hundred days, and the 6 bars stay up",
+  title: "Two chairs and a night guard in a cage 5 bars short: A Hundred Days shuts the guard, the hardest pusher, in a cell of its own for a hundred days, and the 6 bars stay up",
   teaches: [],
-  setup: room("chairs", [LO(1), LO(2), card("Jump", "jump_scare"), card("Hundred", "hundred_days"), B(1), S(1), S(2), S(3), B(2), B(3)], { C1: 1, C2: 2, G: 3 }),
+  setup: room("chairs", [LO(1), LO(2), card("Hundred", "hundred_days"), B(1), S(1), S(2), S(3), B(2), B(3)], { C1: 1, C2: 2, G: 3 }),
   script: [
-    play("Bars1"),
-    // Loud 5 twice: each chair 10 of 8, so both run in with 2 panic; the guard 10 of 14.
+    // Loud 5 twice: each chair takes 8 of its 10, and the 4 they roll on bring the guard to 14 of 14 (foes/chair.ts).
     play("LightsOut1"),
     play("LightsOut2"),
-    expect(shown("things.0.inCage", true), shown("things.1.inCage", true), left("G", 4)),
-    // Jump Scare's 12 takes the guard 8 past its nerve, and its Loud 3 lands in the cage too: chairs push 8, the guard 16.
-    play("Jump", "G"),
-    expect(shown("push", 32), shown("bars", 6), shown("picks.lockOne", 3)),
+    // Up after they are in, so the guard has cut none.
+    play("Bars1"),
+    expect(shown("things.0.inCage", true), shown("things.1.inCage", true), shown("things.2.inCage", true)),
+    expect(shown("push", 11), shown("bars", 6), shown("picks.lockOne", 3)),
     play("Hundred"),
     expect(
       said("locked:100/Hundred"),
       { check: "enemies", are: ["C1", "C2"] },
       shown("cells", 1),
       shown("bars", 6),
-      shown("push", 16),
+      shown("push", 6),
       pile("exhausted", "Hundred"),
     ),
   ],
@@ -499,11 +500,26 @@ const hiderFound: ModuleExample = {
     play("Surprise1", "M1"),
     expect(left("C", 7), { check: "intent", actor: "C", is: "none" }),
     play("Selfie", "C"),
-    expect(said("found:0/Selfie"), left("C", 3), { check: "intent", actor: "C", is: "Roll Into 3" }),
+    expect(said("found:0/Selfie"), left("C", 3), { check: "intent", actor: "C", is: "Roll Back: winds up, and hits for 5 next turn" }),
     play("Duck1"),
     end(),
-    // A3 r1 (B6): Selfie's Starstruck lasts until the rack is caged, so its next move is a quarter softer too.
-    expect({ check: "turn", is: 2 }, { check: "intent", actor: "C", is: "Swivel 3" }),
+    // A3 r1 (B6): Selfie's Starstruck lasts until the rack is caged, so its next move is a quarter softer.
+    expect({ check: "turn", is: 2 }, { check: "intent", actor: "C", is: "Roll Into 3" }),
+  ],
+};
+
+const windsUp: ModuleExample = {
+  id: "winds-up",
+  title: "Of three moths one hits on turn one and two wind up for 10 each: that turn they hit nobody, and the next they hit for the 10 they said",
+  teaches: [],
+  setup: room("moths", [D(1), B(1), D(2), B(2), D(3), S(1), S(2), S(3), S(4), B(3)], { M1: 1, M2: 2, M3: 3 }),
+  script: [
+    expect({ check: "intent", actor: "M1", is: "Batter 4" }, { check: "intent", actor: "M2", is: "Circle the Light: winds up, and hits for 10 next turn" }, { check: "incoming", is: 4 }),
+    end(),
+    expect({ check: "hp", is: 66 }, { check: "intent", actor: "M1", is: "Dive at the Light 6" }, { check: "intent", actor: "M2", is: "Drop from the Ceiling 10" }, { check: "incoming", is: 26 }),
+    end(),
+    // From here each keeps its own order.
+    expect({ check: "hp", is: 40 }, { check: "intent", actor: "M1", is: "Batter 4" }, { check: "intent", actor: "M2", is: "Batter 4" }),
   ],
 };
 
@@ -541,8 +557,8 @@ const stillWatched: ModuleExample = {
     expect(said("watched:0/Surprise1"), left("S", 20)),
     play("Duck1"),
     end(),
-    // Its move is gone; each moth's Batter, 8 into 5 Block.
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 67 }, { check: "intent", actor: "S", is: "Snap 14" }),
+    // Its move is gone; one moth's Batter goes into 5 Block, and the other winds up.
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, { check: "intent", actor: "S", is: "Snap 14" }),
   ],
 };
 
@@ -600,28 +616,41 @@ const fieldGrey: ModuleExample = {
   ],
 };
 
-// ---- cage.tally: a thing that counts his cards -------------------------------------------------------------------------
+// ---- cage.bag: the last boss counts the deck -----------------------------------------------------------------------------
 
-const tallyCounts: ModuleExample = {
-  id: "tally-counts",
-  title: "The Thing up the Flagpole counts the extra cards he draws: the first is free, and three more give the cage 1, 2 and 3 panic. Duck halves it, the empty cage keeps it, and the next turn it counts from none",
+/** Three cards more than he lets in free. */
+const FULL_BAG: readonly DeckEntry[] = Array.from({ length: FREE_CARDS + 3 }, (_, i) => D(i + 1));
+const AFTER_YOU = ACT_THREE_THINGS.gate_one.moves[0].hit;
+
+const bagChecked: ModuleExample = {
+  id: "bag-checked",
+  title: `The last boss counts a deck of ${FREE_CARDS + 3} as it comes in: three over, so its first hit of ${AFTER_YOU} lands for ${AFTER_YOU + 3}`,
   teaches: [],
-  setup: room("a3_pole", [card("Gift", "gift_card"), card("Count1", "head_count"), card("Count2", "head_count"), card("Count3", "head_count"), D(1), S(1), S(2), B(1), B(2), D(2), HELLO, B(3), S(3)], { P: 1, M1: 2, M2: 3 }),
+  setup: room("a3_gate", FULL_BAG, { B: 1 }, { act: 3 }),
   script: [
-    expect(shown("own", 0), shown("nextDraw", null)),
-    play("Gift"),
-    expect(shown("own", 0), shown("nextDraw", 1)),
-    // Head Count draws a card, and none more for an empty cage.
-    play("Count1"),
-    expect(said("rattled:1/Count1", "idle:0/Count1"), shown("own", 1), shown("nextDraw", 2)),
-    play("Count2"),
-    play("Count3"),
-    expect(said("rattled:3/Count3", "idle:0/Count3"), shown("own", 6), shown("nextDraw", 4), shown("push", 0)),
-    play("Duck1"),
-    expect(said("calmed:3/Duck1"), shown("own", 3)),
+    expect({ check: "status", unit: "B", status: ownStatus(BAG), is: 3 }),
     end(),
-    // The five he is dealt are not counted.
-    expect({ check: "turn", is: 2 }, shown("own", 3), shown("nextDraw", null)),
+    expect({ check: "hp", is: 70 - AFTER_YOU - 3 }, { check: "status", unit: "B", status: ownStatus(BAG), is: 3 }),
+  ],
+};
+
+// ---- cage.out: a thing that gets out without a burst ---------------------------------------------------------------------
+
+const slipsOut: ModuleExample = {
+  id: "slips-out",
+  title: "A Shutter Crawler slips out of a door with 7 bars to spare: it is loose at half its nerve with no panic and not Cornered, and makes its move with the others",
+  teaches: [],
+  setup: room("a3_dock", [card("Jump", "jump_scare"), S(1), B(1), B(2), B(3), S(2), S(3), S(4), HELLO, S(5)], { C1: 1, C2: 2, C3: 3 }, { act: 3 }),
+  script: [
+    play("Jump", "C1"),
+    play("Surprise1", "C1"),
+    play("Bars1"),
+    play("Bars2"),
+    play("Bars3"),
+    // Its nerve is 16 and its push 6: 5 panic makes that 11, and 18 bars hold it with 7 to spare.
+    expect(shown("things.0.panic", 5), shown("push", 11), shown("bars", 18), shown("door.press", "shut")),
+    end(),
+    expect(shown("cells", 0), shown("bars", 0), shown("things.0.inCage", false), shown("things.0.panic", 0), shown("things.0.out", 0), left("C1", 8), { check: "hp", is: 49 }),
   ],
 };
 
@@ -730,10 +759,11 @@ export const CARD_EXAMPLES: readonly ModuleExample[] = [
   hundredEmpty,
   lastOneIn,
   hiderFound,
+  windsUp,
   countPrize,
   stillWatched,
   shyFaced,
   hitsAimed,
-  tallyCounts,
+  bagChecked, slipsOut,
   workedExample,
 ];

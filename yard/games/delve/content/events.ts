@@ -16,6 +16,7 @@
 import type { Line, Speaker } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
+import type { DigKey } from "./digs.ts";
 
 /** Who keeps an event, where somebody does: their bust stands on its page (client views.tsx `HOSTS`). */
 export type EventHost = "smith" | "trader" | "surveyor";
@@ -38,6 +39,9 @@ export type Change =
   | { readonly k: "card"; readonly kind: KindKey }
   | { readonly k: "lose"; readonly kind: KindKey }
   | { readonly k: "keepsake" };
+
+/** A change that is so much of a thing. */
+export type Amount = Extract<Change, { readonly n: number }>;
 
 /** One way a gamble falls: its odds against the others, what it gives or takes, and what is said as it falls. */
 export type Outcome = { readonly weight: number; readonly gets: readonly Change[]; readonly says: string };
@@ -64,7 +68,10 @@ export type EventDef = {
   readonly opening: Line;
   /** The story's piece it tells, where the story has one (bible/story.ts), so a run that meets it reads as intended. */
   readonly scene?: string;
+  /** Its choices; none at one that is dug. */
   readonly choices: readonly EventChoice[];
+  /** The place it is dug at, a swing at a time (2026-12-22; content/digs.ts), where it is. */
+  readonly dig?: DigKey;
 };
 
 /** Walk on: nothing paid, nothing taken. Every event has it, so a run can always pass one by. */
@@ -115,17 +122,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
-    id: "seam", name: "A Lampstone Seam", acts: [1], scene: "a1.seam", opening: openingOf("a1.seam"),
-    choices: [
-      { label: "Chip out one piece", pays: [lose(4)], gets: [card("lamp")], says: "The rocks twitch, but the piece comes free." },
-      {
-        label: "Take the whole seam", pays: [], gets: { bet: [
-          { weight: 1, gets: [card("lamp"), gold(25)], says: "You get the whole seam out, and the rocks never move." },
-          { weight: 1, gets: [lose(10)], says: "The rocks wake up, and you run with nothing." },
-        ] },
-      },
-      WALK_ON,
-    ],
+    id: "seam", name: "A Lampstone Seam", acts: [1], scene: "a1.seam", opening: openingOf("a1.seam"), dig: "seam", choices: [],
   },
   {
     // Keld's bench as the map held it before (content/map.ts `BENCH`): her stone cards, now for gold.
@@ -146,35 +143,10 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
-    id: "well", name: "A Dry Well", acts: [1, 2], opening: n("An old well, long dry, with coins shining at the bottom."),
-    choices: [
-      {
-        label: "Climb down for the coins", pays: [], gets: { bet: [
-          { weight: 2, gets: [gold(40)], says: "You climb back up with a pocket full of coins." },
-          { weight: 1, gets: [lose(8)], says: "The rope gives, and you fall the last of the way." },
-        ] },
-      },
-      {
-        label: "Throw a coin in and wish", pays: [pay(10)], gets: { bet: [
-          { weight: 1, gets: [heal(15)], says: "You feel better at once." },
-          { weight: 1, gets: [], says: "Nothing happens." },
-        ] },
-      },
-      WALK_ON,
-    ],
+    id: "well", name: "A Dry Well", acts: [1, 2], opening: n("An old well, long dry, with coins shining at the bottom."), dig: "well", choices: [],
   },
   {
-    id: "chalk", name: "Marl's Chalk", acts: [2], scene: "a2.chalk", opening: openingOf("a2.chalk"),
-    choices: [
-      { label: "Dig where it points", pays: [lose(8)], gets: [ore(4)], says: "Under the arrow is a pocket of lake-iron." },
-      {
-        label: "Follow the arrow down", pays: [], gets: { bet: [
-          { weight: 1, gets: [{ k: "keepsake" }], says: "At the end of the tunnel is something somebody left behind." },
-          { weight: 1, gets: [lose(10)], says: "The tunnel ends in a den, and the den is full." },
-        ] },
-      },
-      WALK_ON,
-    ],
+    id: "chalk", name: "Marl's Chalk", acts: [2], scene: "a2.chalk", opening: openingOf("a2.chalk"), dig: "chalk", choices: [],
   },
   {
     id: "camp", name: "An Old Camp", acts: [2], scene: "a2.camp", opening: openingOf("a2.camp"),
@@ -216,25 +188,10 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
-    id: "table", name: "A Laid Table", acts: [3], scene: "a3.table", opening: openingOf("a3.table"),
-    choices: [
-      {
-        label: "Sit down and eat", pays: [], gets: { bet: [
-          { weight: 2, gets: [heal(15)], says: "It's all still good." },
-          { weight: 1, gets: [lose(6)], says: "The bread is stone, and you break a tooth on it." },
-        ] },
-      },
-      { label: "Take the silver", pays: [lose(6)], gets: [gold(70)], says: "The King's folk catch you at it, but you get away with the silver." },
-      WALK_ON,
-    ],
+    id: "table", name: "A Laid Table", acts: [3], scene: "a3.table", opening: openingOf("a3.table"), dig: "table", choices: [],
   },
   {
-    id: "sky", name: "The Low Sky", acts: [3], scene: "a3.sky", opening: openingOf("a3.sky"),
-    choices: [
-      { label: "Dig out one star", pays: [lose(8)], gets: [ore(6)], says: "The star comes out of the sky as a lump of roots-metal." },
-      { label: "Dig out two stars", pays: [lose(18)], gets: [ore(12)], says: "Two stars come down as roots-metal, and rock comes down with them." },
-      WALK_ON,
-    ],
+    id: "sky", name: "The Low Sky", acts: [3], scene: "a3.sky", opening: openingOf("a3.sky"), dig: "sky", choices: [],
   },
 ];
 

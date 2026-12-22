@@ -51,7 +51,7 @@
     {
       "id": "course.full",
       "by": "course",
-      "text": "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay frozen.",
+      "text": "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block.",
       "kind": "behaviour",
       "examples": [
         "full-course"
@@ -86,7 +86,9 @@
       "kind": "stacks",
       "examples": [
         "drive-home",
-        "count-rises"
+        "count-rises",
+        "topple-walls",
+        "burst-ore"
       ],
       "twice": "count-rises"
     },
@@ -217,6 +219,24 @@
       ]
     },
     {
+      "id": "course.stone",
+      "by": "course",
+      "text": "A stone a foe leaves lies on its block until a card is laid there. A card that digs breaks it and fires. Any other card breaks it and does not fire. A wide card breaks every stone under it, and nothing that stands can be under one.",
+      "kind": "behaviour",
+      "examples": [
+        "stone"
+      ]
+    },
+    {
+      "id": "course.frozen",
+      "by": "course",
+      "text": "A block a foe freezes takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does.",
+      "kind": "behaviour",
+      "examples": [
+        "frozen"
+      ]
+    },
+    {
       "id": "light.fell",
       "by": "course",
       "text": "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe.",
@@ -228,7 +248,7 @@
     {
       "id": "course.snaps",
       "by": "course",
-      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work.",
+      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work. The Den Mother snaps past any wall, and only Guard meets it.",
       "kind": "exact",
       "examples": [
         "snap",
@@ -257,7 +277,7 @@
     {
       "id": "light.hall",
       "by": "course",
-      "text": "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands.",
+      "text": "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands. What a foe does on the course, or to a light, shows all the same.",
       "kind": "behaviour",
       "examples": [
         "hall-dark"
@@ -266,7 +286,7 @@
     {
       "id": "light.order",
       "by": "course",
-      "text": "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. A foe that loses a move skips it, and its order runs on from the move after.",
+      "text": "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Some foes who come in together open apart, the second further on in its order than the first. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them.",
       "kind": "exact",
       "examples": [
         "moves-order",
@@ -313,7 +333,7 @@
     {
       "id": "noise.one-a-work",
       "by": "noise",
-      "text": "One Work wakes one arrival, however many marks it passed. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3.",
+      "text": "One Work wakes one arrival, however many marks it passed. While three things it woke are here or on their way, a mark wakes nothing. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3.",
       "kind": "exact",
       "examples": [
         "one-a-work"
@@ -322,7 +342,7 @@
     {
       "id": "noise.draws-in",
       "by": "noise",
-      "text": "There is no safe place to wait. When 6 Works in a row bring no foe nearer to falling, the dark draws in: each turn starts with Rise for every foe standing, 1, then 2, then 4, twice as much each turn, until a foe is nearer. A foe is nearer when its health is lower than it has been yet, or it falls. A foe the noise woke counts only once none of the fight's own stands.",
+      "text": "There is no safe place to wait. When 6 Works in a row bring no foe nearer to falling, the dark draws in: each turn starts with Rise for every foe standing, 1, then 2, then 4, twice as much each turn, until a foe is nearer. A foe is nearer once it has lost a quarter of its full health since that last happened, or it falls. A foe the noise woke, or another foe called in, counts only once none of the fight's own stands.",
       "kind": "exact",
       "examples": [
         "draws-in"
@@ -331,7 +351,7 @@
     {
       "id": "noise.level",
       "by": "noise",
-      "text": "An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it 30% more health and 2 more on each hit.",
+      "text": "An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it 30% more health and 2 more on each hit. On Hard, what the noise wakes in the second and third acts has less health than a foe of its kind who belongs to the fight.",
       "kind": "exact",
       "examples": [
         "noise-level"
@@ -349,7 +369,7 @@
     {
       "id": "noise.won",
       "by": "noise",
-      "text": "When the room is cleared, what the noise told and had not brought in never comes. The room being empty does not bring it in early.",
+      "text": "When the room is cleared, what the noise told and had not brought in goes on ahead, with what the winning Work woke, and waits with the act's boss. The room being empty does not bring it in early. In the boss's own fight it never comes: that fight ends as he falls.",
       "kind": "behaviour",
       "examples": [
         "noise-won",
@@ -357,9 +377,18 @@
       ]
     },
     {
+      "id": "noise.waits",
+      "by": "noise",
+      "text": "One waits with an act's boss: the first to go ahead. Each after him that a fight's noise told makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn 2. One that woke at an Event you dug waits in your next fight by the same rule, and goes on to the boss if that fight is won before he comes in. He does not wait past his act.",
+      "kind": "exact",
+      "examples": [
+        "noise-waits"
+      ]
+    },
+    {
       "id": "noise.act-count",
       "by": "noise",
-      "text": "Everything heard goes on to the act's count: each ore dug and each ring. Each fight won adds 1 more noise to it, and a harder fight 2. Each later fight of the act opens a noise level higher for every 12 noise of it, with a tell on its first turn. The count starts again at each new act.",
+      "text": "Everything heard goes on to the act's count: each ore dug, each ring, and each swing at an Event you dig at. Each fight won adds 1 more noise to it, and a harder fight 2. Each later fight of the act opens a noise level higher for every 12 noise of it, with a tell on its first turn. The count starts again at each new act.",
       "kind": "exact",
       "examples": [
         "act-count",
@@ -383,6 +412,24 @@
       "examples": [
         "forge-step",
         "forge-free"
+      ]
+    },
+    {
+      "id": "course.dig-on",
+      "by": "course",
+      "text": "After a fight won, but not the act's boss's, Wren may dig on: 1 ore of the place's metal on the meadow, 2 in the caves, 3 in the Old Country. Each time, one of what that fight's noise sends goes ahead to wait with the act's boss, or makes the one who waits there come 4 levels heavier. She may dig on 3 times after a fight, until she goes on.",
+      "kind": "exact",
+      "examples": [
+        "dig-on"
+      ]
+    },
+    {
+      "id": "course.dig-event",
+      "by": "course",
+      "text": "At some Events Wren digs. Each swing breaks one block that touches open space, gives her what the block holds, and makes 1 noise on the act's count. Things sleep in the rock. One wakes once it has heard the swings its page shows, and then waits in her next fight, or bites as she climbs out. A loose stone falls on her once the block under it is gone. She may stop after any swing, and climbing out of a hole makes noise too.",
+      "kind": "exact",
+      "examples": [
+        "dig-event"
       ]
     },
     {
@@ -492,7 +539,7 @@
     },
     {
       "n": 10,
-      "text": "A won fight cancels what the noise had told; a written arrival still comes (rule 180).",
+      "text": "What the noise had told as a fight is won goes on to wait with the act's boss; a written arrival still comes (rule 180).",
       "rules": [
         "noise.won"
       ],
@@ -651,7 +698,7 @@
     },
     {
       "n": 24,
-      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
+      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap but the Den Mother's.",
       "rules": [
         "course.snaps"
       ],

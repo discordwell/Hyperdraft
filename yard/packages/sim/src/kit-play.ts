@@ -18,6 +18,7 @@ import { applyOverrides } from "../src/overrides.ts";
 import { makeBot } from "../src/task.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
+import { signedFlags } from "./signed-table.ts";
 
 /** The player asked for makes no sense to this build or this kit: its message is for the person who asked. */
 export class NoSuchPlayer extends Error {}
@@ -122,18 +123,27 @@ export async function playerOf(ask: Ask): Promise<Player> {
   const known = new Set<string>([...LAYS.map((l) => l.flag), "routeNumbers", "draft"]);
   for (const [k, v] of Object.entries(laid)) if (!known.has(k)) throw new NoSuchPlayer(`this kit has no --${k} ${v}`);
 
-  const config = parse(ask.game, flags);
+  let config = parse(ask.game, flags);
   const game = applyOverrides(base, config.overrides);
+  for (const flag of ["prefer", "omit"] as const) forcesSomething(game, flag, config.spec[flag] ?? []);
+  let signed: string[] | null = null;
   const make = async (game: Game, salt: number): Promise<Bot> => {
     // A player that rolls (a random draft, a loose hand) rolls by its salt too. 17 is the sim's own.
-    const { spec } = salt === 0 ? config : parse(ask.game, [...flags, "--salt", String(17 + salt)]);
+    const { spec } = salt === 0 ? config : parse(ask.game, [...(signed ?? flags), "--salt", String(17 + salt)]);
     const under = (g: Game): Bot => (Blind === null ? makeBot(g, spec) : new Blind(g));
     let bot = under(game);
     for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid, make: under });
     return bot;
   };
   // Made once now, so a player this build cannot make is refused before any run.
-  await make(game, 0);
+  try {
+    await make(game, 0);
+  } catch (e) {
+    signed = e instanceof Error && e.message.includes("is not this game's") ? signedFlags(flags, YARD, join(YARD, "games", ask.game), { id: ask.game, name: base.content.name }) : null;
+    if (signed === null) throw e;
+    config = parse(ask.game, signed);
+    await make(game, 0);
+  }
   const plays = [...(Blind === null ? flags : [name]), ...LAYS.flatMap((l) => (laid[l.flag] === undefined ? [] : [`--${l.flag}`, l.said?.(laid[l.flag]!) ?? laid[l.flag]!]))].join(" ");
   return {
     plays,
@@ -143,6 +153,18 @@ export async function playerOf(ask: Ask): Promise<Player> {
       return playOne(ask.game, its, await make(its, start.salt), start, plays, config.overrides, cut);
     },
   };
+}
+
+/**
+ * A list of cards to take or to leave has at least one name this build knows. A name no card has is passed over without
+ * a word, so a list of nothing but such names plays the player as it is and its rows read as the forced deck's
+ * (2026-12-22: Delve!'s kinds without their `delve_`, four rows of one player). A list made for a newer build may still
+ * name a few cards this one has not.
+ */
+export function forcesSomething(game: Game, flag: "prefer" | "omit", names: readonly string[]): void {
+  const { cards, relics } = game.content;
+  if (names.length === 0 || names.some((n) => Object.hasOwn(cards, n) || Object.hasOwn(relics, n))) return;
+  throw new NoSuchPlayer(`--${flag}: this build has no card or relic named ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` or any of the ${names.length - 3} after it` : ""}. Its cards are named like ${Object.keys(cards).slice(0, 3).join(", ")}`);
 }
 
 /** Where the build reads its games' manifests; a build with one game alone has none, and its sim knows no `--game`. */

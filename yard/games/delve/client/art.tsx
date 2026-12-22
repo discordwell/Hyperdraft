@@ -5,6 +5,7 @@
 import { backdrop, courseStone, pitch, strata } from "./skin/rooms.ts";
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
+import { LIES } from "./foe-looks.ts";
 import type { BlockLook, Look, Place } from "./shape.tsx";
 import { HOUSE_ART, RUN_ART } from "./shape.tsx";
 import { INK } from "./skin.tsx";
@@ -53,8 +54,8 @@ function courseBlock(b: BlockLook): Drawn {
   return size => courseStone(b).svg(size, "xMidYMax meet");
 }
 
-/** The keepsake an art key (`relic/<id>`) draws; a frame's stand-in (fixtures.ts) wears the picture of the one it is named for. */
-const keepsakeOf = (key: string) => keepsake(key.slice("relic/".length).replace(/^delve_(keepsake_)?/, ""));
+/** The keepsake an art key (`relic/<id>`) draws. */
+const keepsakeOf = (key: string) => keepsake(key.slice("relic/".length).replace(/^delve_/, ""));
 
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
 const missing: Drawn = (size) => svg(size, rect(1, 1, size.w - 2, size.h - 2, INK.panelHi, ` stroke="${INK.key}" stroke-width="2"`) + `<path d="M0 0L${n(size.w)} ${n(size.h)}" stroke="${INK.key}" stroke-width="1"/>`);
@@ -88,7 +89,7 @@ export const portraitArt = (enemy: string): string => `enemy/${enemy}`;
 export const stage: StageTable = {
   renderer: Theatre,
   poses: posesOf,
-  looks: key => ({ hit: "flash", defeat: familyOf(key) === "stone" || key === "enemy/delve_hound" ? "stone" : "fade" }),
+  looks: key => ({ hit: "flash", defeat: key.endsWith(`+${LIES}`) ? "stays" : familyOf(key) === "stone" || key === "enemy/delve_hound" ? "stone" : "fade" }),
   backdrop: (key) => ({ drawn: art.standIn(key) }),
   pool: "rings",
 };

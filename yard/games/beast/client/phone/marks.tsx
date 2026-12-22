@@ -14,7 +14,7 @@ import { game } from "../../content/index.ts";
 import { CORNERED } from "../../content/keys.ts";
 import { countedWhy } from "../table.tsx";
 import { IN_CAGE_TIP, STATUS_GLYPH, breakPreview, corneredLine, familyWords, markN, pickWords, pushOfLine, statusWords } from "../cage.tsx";
-import type { CageThing, CardPick, GlyphName, PlayPreview } from "../shape.tsx";
+import type { CageThing, CardPick, GlyphName, PlayPreview, SignMark } from "../shape.tsx";
 import { CLASS_GLYPH, FAMILY_GLYPH, MARK_GLYPH, VALUE, thingFigure } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { chipNumber } from "../table.tsx";
@@ -42,7 +42,7 @@ type BlockWords = Parameters<typeof BLOCK_TIP>[1];
  * (cage.tsx `breakPreview`): an exact break, the panic it adds, the panic a calm leaves, or the push it leaves. The Fright alone
  * is the line's own dashed number.
  */
-export function lineChips(x: CageThing, e: (Pick<EnemyView, "block" | "statuses"> & Partial<Pick<EnemyView, "enemy">>) | null, block: BlockWords, pick: CardPick | null, preview: PlayPreview["things"][string] | null, calming = false): readonly LineChip[] {
+export function lineChips(x: CageThing, e: (Pick<EnemyView, "block" | "statuses"> & Partial<Pick<EnemyView, "enemy">>) | null, block: BlockWords, pick: CardPick | null, preview: PlayPreview["things"][string] | null, calming = false, signs: readonly SignMark[] = []): readonly LineChip[] {
   const fig = thingFigure(x.uid);
   const out: LineChip[] = [];
   if (e !== null && e.block > 0) out.push({ key: "block", glyph: "block", n: e.block, tip: BLOCK_TIP(e.block, block), attrs: {} });
@@ -57,6 +57,7 @@ export function lineChips(x: CageThing, e: (Pick<EnemyView, "block" | "statuses"
     const counts = game.words?.statusCounts?.[id];
     out.push({ key: `status-${id}`, glyph, n: counts === "none" ? null : counts === "adds" ? `+${n}` : n, tip: statusWords(id, n, countedWhy(e?.enemy)), attrs: { "data-status-of": fig, "data-status": glyph } });
   }
+  for (const m of signs) out.push({ key: m.key, glyph: m.glyph, n: m.n, tip: m.tip, attrs: { "data-sign": m.glyph, "data-sign-on": fig, "data-preview": "" }, tone: "warn" });
   if (pick !== null) out.push({ key: "pick", glyph: "pick", n: null, tip: pickWords(pick), attrs: { "data-pick": pick, "data-pick-of": fig }, tone: "his" });
   const told = breakPreview(x, preview, calming);
   if (preview !== null && told !== null && told.mark !== "fright") {
@@ -101,20 +102,20 @@ export function tabMarks(numbers: readonly CardNumber[], loud: number | null, w:
 /** A number its count makes now, underlined: the mark that moves among those printed (a desk's chips wear it too). */
 export const NOW_MARK: CSSProperties = { borderBottom: "1.5px solid currentColor", paddingBottom: 1 };
 
-/** The foot of a card's tab, `w` px wide: its marks and, at the end, its Loud (null: none). */
-export function TabMarks(props: { readonly numbers: readonly CardNumber[]; readonly loud?: number | null; readonly w: number; readonly most: number }) {
+/** The foot of a card's tab, `w` px wide: its marks and, at the end, its Loud (null: none), each on `paper` where a picture is behind them. */
+export function TabMarks(props: { readonly numbers: readonly CardNumber[]; readonly loud?: number | null; readonly w: number; readonly most: number; readonly paper?: CSSProperties | undefined }) {
   const loud = props.loud ?? null;
   return (
     <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: MARK_GAP, fontSize: MARK_PX, lineHeight: 1, whiteSpace: "nowrap" }}>
       {tabMarks(props.numbers, loud, props.w, props.most).map((x, i) => (
-        <span key={i} data-card-number={x.glyph} data-now={x.now} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+        <span key={i} data-card-number={x.glyph} data-now={x.now} style={{ display: "inline-flex", alignItems: "center", gap: 1, ...props.paper }}>
           <Glyph name={x.glyph} size={MARK_PX} />
           {x.now ? <span style={NOW_MARK}>{chipNumber(x)}</span> : chipNumber(x)}
           {x.per !== undefined && <Glyph name={x.per} size={MARK_PX} />}
         </span>
       ))}
       {loud !== null && (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: "auto" }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: "auto", ...props.paper }}>
           <Glyph name="loud" size={MARK_PX} />
           {loud}
         </span>

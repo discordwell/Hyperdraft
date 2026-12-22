@@ -17,7 +17,7 @@ import type { ScaleWord } from "../scales.ts";
 import { SCALES } from "../scales.ts";
 import { amountAt, sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
-import { SCALE_OF, countAtLeaf, countWords } from "./counts.ts";
+import { SCALE_OF, countAtLeaf, countWords, works } from "./counts.ts";
 import { is } from "./family.ts";
 import type { Family, FireCtx, PortSlice, StandCtx } from "./family.ts";
 
@@ -111,14 +111,14 @@ const unitsOf = (x: FireCtx, who: Who | "self"): StatusUnit[] => (who === "self"
 function carryFall(x: StandCtx, op: OpOf<"carryStatus">, foe: FoeRef, held: Readonly<Partial<Record<StatusWord, number>>>): void {
   const n = held[op.status] ?? 0;
   if (n <= 0 || x.port.foes().includes(foe)) return;
-  const front = x.port.foes()[0];
+  const front = x.front(x.thing);
   if (front !== undefined) x.port.status(front, op.status, n, x.thing.uid);
 }
 
 /** After a tick: each carrier standing acts on the foes the tick felled (they fell to no hit, so the strike's riders did not). */
 function carryTicked(x: FireCtx, fell: readonly { readonly foe: FoeRef; readonly held: Readonly<Partial<Record<StatusWord, number>>> }[]): void {
   if (fell.length === 0) return;
-  for (const thing of [...x.c.built]) {
+  for (const thing of x.c.built.filter(works)) {
     const data = x.r.data(thing.card);
     for (const o of data.ops) if (o.op === "carryStatus") for (const f of fell) carryFall({ ...x, thing, data }, o, f.foe, f.held);
   }
@@ -140,7 +140,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     fire: (op, x) => {
       const n = amountAt(x.r.t, op.stacks, x.tier, x.s.tier);
       if (n <= 0) return;
-      for (const u of unitsOf(x, op.who)) x.port.status(u, op.status, n, x.s.uid);
+      for (const u of unitsOf(x, op.who)) if (u === "wren" || !x.w.stopped.has(u)) x.port.status(u, op.status, n, x.s.uid);
     },
     words: (op, s) => (op.who === "self" ? `you gain ${s.n(op.stacks)} ${statusName(op.status)}` : `${SUBJECT[op.who]} gains ${s.n(op.stacks)} ${statusName(op.status)}`),
     // A thing that stands puts it on at every Work (Moonstone).
@@ -206,7 +206,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     part: "P-quarry",
     fields: { from: is.word("front"), to: is.who, status: is.status },
     fire: (op, x) => {
-      const front = x.port.foes()[0];
+      const front = x.front();
       if (front === undefined) return;
       const n = x.port.stacks(front, op.status);
       if (n <= 0) return;
@@ -216,17 +216,18 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     worth: () => 0,
     scales: (op) => cracksScale(op.status),
   },
-  // S6 (Shatter): one hit for `per` times the foe's stacks, read before the hit; with `clear` the stacks are spent first,
-  // so a foe the hit fells carries none of them on (Fault Line).
+  // S6 (Shatter): one hit for `per` times the foe's stacks, read before the hit; with `clear` the stacks are spent as it
+  // lands, before its harm, so a foe the hit fells carries none of them on (Fault Line), and a foe that stops it keeps
+  // them (2026-12-22, course/foes).
   hitStatus: {
     part: "P-quarry",
     fields: { who: is.who, status: is.status, per: is.or(is.whole, is.size), clear: is.bool },
     fire: (op, x) => {
-      for (const f of x.foes(op.who)) {
+      const all = x.foes(op.who);
+      for (const f of all) {
         if (!x.port.foes().includes(f)) continue;
         const amount = amountAt(x.r.t, op.per, x.tier, x.s.tier) * x.port.stacks(f, op.status);
-        if (op.clear) x.port.strip(f, op.status);
-        x.hit([f], () => amount);
+        x.hit([f], () => amount, { ...(op.clear ? { spends: op.status } : {}), sweeps: all.length > 1 });
         if (x.port.over()) return;
       }
     },
@@ -240,11 +241,12 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     fields: { who: is.who, size: is.size },
     fire: (op, x) => {
       const each = x.sized(x.tier, op.size);
-      for (const f of x.foes(op.who)) {
+      const all = x.foes(op.who);
+      for (const f of all) {
         const k = x.port.statuses(f);
         for (let i = 0; i < k; i++) {
           if (!x.port.foes().includes(f) || x.port.over()) break;
-          x.hit([f], each);
+          x.hit([f], each, { sweeps: all.length > 1 });
         }
         if (x.port.over()) return;
       }
@@ -260,6 +262,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     fire: (op, x) => {
       for (const f of x.foes(op.who)) {
         const n = x.port.strip(f, op.what);
+        if (op.what === "guard") x.port.foesAsk?.stripped(f, { card: x.s.uid, block: x.b, width: x.s.width }, n);
         if (op.gain !== true || n <= 0) continue;
         if (op.what === "guard") x.port.guard(n);
         else x.port.status("wren", op.what, n, x.s.uid);

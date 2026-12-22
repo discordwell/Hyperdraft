@@ -38,8 +38,11 @@ export function rise(k: number): number {
   return k <= 0 ? 0 : (k * (k + 1)) / 2;
 }
 
-/** A thing that stands on the course now: on a block (`at` >= 0) and not lying flat. Beside the course is not on it. */
-export const onCourse = (b: Built): boolean => b.at >= 0 && !b.flat;
+/** Whether a thing is under no foe's shield, where it would do nothing (2026-12-22, types.ts `Built.under`). */
+export const works = (b: Built): boolean => b.under !== true;
+
+/** A thing that stands on the course now: on a block (`at` >= 0), not lying flat, and under no foe's shield. Beside the course is not on it. */
+export const onCourse = (b: Built): boolean => b.at >= 0 && !b.flat && works(b);
 
 /** A thing that stands, on the course or beside it (a thing beside the course is never flat). */
 const stands = (b: Built): boolean => b.at < 0 || onCourse(b);
@@ -90,13 +93,17 @@ export function doubling(c: CourseState, data: (card: string) => CourseCardData,
   return m;
 }
 
+/** How many lights a thing is while it stands, before the doubling: its own, and the one a wall holds for a Lamp Niche. */
+export const lightWeight = (c: CourseState, data: (card: string) => CourseCardData, b: Built): number => feedWeight(c, data(b.card), "light", b.tier) + (b.lamp === true ? 1 : 0);
+
 /**
  * The things of `kind` standing, each by its weight, before the doubling. A fight lit for the fight (`litAlways`: Sun-Stone,
- * a fight the kit's colour lights) holds one light of its own, with no card (A4 r2, LN444: one count for light).
+ * a fight the kit's colour lights) holds one light of its own, with no card (A4 r2, LN444: one count for light), and so
+ * does each foe that carries a lamp, while it stands (2026-12-22, the Stair Watch).
  */
 function standingWeight(c: CourseState, data: (card: string) => CourseCardData, kind: FeedKind): number {
-  let n = kind === "light" && c.litAlways ? 1 : 0;
-  for (const b of c.built) if (countsAt(b, kind)) n += feedWeight(c, data(b.card), kind, b.tier) + (kind === "light" && b.lamp === true ? 1 : 0);
+  let n = kind === "light" ? (c.litAlways ? 1 : 0) + Object.values(c.foes ?? {}).filter((f) => f.lamp === true).length : 0;
+  for (const b of c.built) if (countsAt(b, kind) && !(kind === "light" && b.dark === true)) n += kind === "light" ? lightWeight(c, data, b) : feedWeight(c, data(b.card), kind, b.tier);
   return n;
 }
 
@@ -104,7 +111,7 @@ function standingWeight(c: CourseState, data: (card: string) => CourseCardData, 
  * Whether a thing standing is a light: its card is one (`isLight`), or it is a wall that holds a Lamp Niche's light (A4
  * r3, LN468: `Built.lamp`, counted while the wall stands).
  */
-export const lightStands = (b: Built, data: (card: string) => CourseCardData): boolean => stands(b) && (isLight(data(b.card)) || b.lamp === true);
+export const lightStands = (b: Built, data: (card: string) => CourseCardData): boolean => stands(b) && b.dark !== true && (isLight(data(b.card)) || b.lamp === true);
 
 /**
  * How many things of kind `kind` stand now (`feeds`; S10, S12): a Cairn built to the left of the card that reads it in
@@ -204,7 +211,7 @@ export const leftInHand = (x: Pick<WorkCtx, "port" | "w">): readonly InHand[] =>
 
 /** The front foe's count of something the port reads, or 0 with no foe standing. */
 const front = (x: WorkCtx, read: (foe: number) => number): number => {
-  const f = x.port.foes()[0];
+  const f = x.front();
   return f === undefined ? 0 : read(f);
 };
 
@@ -316,10 +323,9 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     }
     case "oreDug":
       return ["ore dug this fight", "ore dug this fight"];
-    case "oreBeyond": {
-      const said = "ore dug this Work, and for each ore dug before it beyond the seam's own";
-      return [said, said];
-    }
+    // What it counts from before the Work is a sentence of its own (`ORE_BEFORE`).
+    case "oreBeyond":
+      return ["ore dug this Work", "ore dug this Work"];
     case "oreLeft":
       return ["ore left in the seam", "ore left in the seam"];
     case "marks":
@@ -346,6 +352,9 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
       return ["time it has fired this fight", "times it has fired this fight"];
   }
 }
+
+/** What the count `oreBeyond` takes from before this Work, after the words of the hit that reads it (Burst the Vein). */
+export const ORE_BEFORE = "Ore dug before it counts too, if beyond the seam's own";
 
 /** The words a count is said in after "for each" (words.ts reads them for `hitPer`): "ore dug this fight". */
 export function countWords(count: Count, say?: CountSay): string {

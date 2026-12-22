@@ -6,6 +6,8 @@
 import type { ClientInfo } from "@yard/protocol";
 import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, storageKey } from "../game.ts";
+import type { Checks } from "../hooks/checks.ts";
+import { checksOf, fetchChecks } from "../hooks/checks.ts";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { Beater, GivenUp, Past, PastRun, RunEnd, RunSaid } from "../session/past.ts";
 import { withRun } from "../session/past.ts";
@@ -15,6 +17,7 @@ import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
+import type { Settling } from "../ui/settle.ts";
 import { onLook } from "./looks.ts";
 
 /** Why a press behind the run's introduction is refused. */
@@ -105,6 +108,8 @@ export class Store<G extends GameShape> {
   readonly planned: boolean;
   /** The build's commit (StoreDeps.commit, or `nameCommit` once the file beside the page answers), or null. */
   commit: string | null;
+  /** What only a page under test reads of the game: null on a player's page as the site has it. */
+  checks: Checks<G> | null;
   private readonly deps: StoreDeps<G>;
   /** The last step the player took in this session (`lastStep`). */
   private lastCommitted: Committed<G> | null = null;
@@ -170,10 +175,13 @@ export class Store<G extends GameShape> {
   private readonly stoodAt = new Map<FigureId, number>();
   /** Whether a stage draws the fights (the app's parts): with none, every figure stands. */
   hasStage = false;
+  /** When each control came into the open, of a game whose controls settle before they take a press (ui/settle.ts); else null. */
+  settling: Settling | null = null;
 
   constructor(deps: StoreDeps<G>) {
     this.deps = deps;
     this.game = deps.game;
+    this.checks = checksOf(deps.game);
     this.inTuning = deps.inTuning === true;
     this.planned = deps.planned === true;
     this.commit = deps.commit ?? null;
@@ -316,6 +324,14 @@ export class Store<G extends GameShape> {
     if (commit === this.commit) return;
     this.commit = commit;
     this.emit();
+  }
+
+  /** Has the game's frames and facts here (hooks/hooks.ts), and draws the page again with what they say of it. */
+  async wantChecks(): Promise<Checks<G>> {
+    if (this.checks !== null) return this.checks;
+    this.checks = await fetchChecks(this.game);
+    this.emit();
+    return this.checks;
   }
 
   private emit(): void {

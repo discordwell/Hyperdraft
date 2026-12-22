@@ -124,8 +124,9 @@ export function nightOf(step: Pick<Committed<Shape>, "before" | "after" | "actio
   const card = (o: Committed<Shape>["before"]) => o.inner.run.deck.find((c) => String(c.uid) === uid);
   const was = card(step.before);
   const is = card(step.after);
-  if (on === "sit" && is !== undefined) return { on, uid: is.uid as unknown as number, tier: is.tier };
-  return on === "burn" && was !== undefined ? { on, card: was } : null;
+  const tiles = forgeTiles(step.before, step.before.legal).length;
+  if (on === "sit" && is !== undefined) return { on, tiles, uid: is.uid as unknown as number, tier: is.tier };
+  return on === "burn" && was !== undefined ? { on, tiles, card: was } : null;
 }
 
 /**
@@ -140,13 +141,13 @@ export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): Ca
 }
 
 /**
- * Escape (`Slice.cancel`): a peek held open closes, else the trader's deck opened for her removal shuts with nothing
- * taken (ADDENDUM-12, LN539), else the bunk's list with the night still to spend, else the pick goes, or nothing is held.
+ * Escape (`Slice.cancel`): a peek held open closes, else the deck opened at the trader's shuts with nothing taken (LN539),
+ * else the bunk's list with the night still to spend, else the pick goes, or nothing is held.
  */
 export const cancel = (l: Local): Local | null => {
   if ((l.peek ?? null) !== null) return { ...l, peek: null };
   if (l.removing === true) return { ...l, removing: false };
-  if ((l.night ?? null) !== null) return { ...l, night: null };
+  if ((l.night ?? null) !== null) return { ...l, night: null, nightPick: null };
   return l.aim === null ? null : { ...l, aim: null };
 };
 
@@ -166,6 +167,7 @@ export const slice: Slice<Shape> = {
     rested: i.local.rested,
     spent: i.local.spent ?? null,
     night: i.local.night ?? null,
+    nightPick: i.local.nightPick ?? null,
     peek: i.local.peek ?? null,
     hintsDone: i.local.hintsDone ?? [],
     credits: i.local.credits ?? false,
@@ -188,7 +190,7 @@ export const slice: Slice<Shape> = {
       case "removing":
         return { ...local, removing: msg.open };
       case "night":
-        return { ...local, night: msg.open };
+        return { ...local, night: msg.open, nightPick: msg.pick ?? null };
     }
   },
   // Every local message writes the save again (the shell's store), CONTINUE's among them. What a fight's end gave back and
@@ -239,6 +241,7 @@ export const slice: Slice<Shape> = {
       rested: night?.on === "sleep" ? night.heals : stays ? local.rested : 0,
       spent: night !== null && night.on !== "sleep" ? night : stays ? (local.spent ?? null) : null,
       night: null,
+      nightPick: null,
       peek: null,
       hintsDone: hintsAfter(step, local.hintsDone ?? []),
       credits: false,

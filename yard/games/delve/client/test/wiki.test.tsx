@@ -110,7 +110,16 @@ describe("the wiki's pages of delve's things", () => {
       ["t:shaken", "How do I make a foe weaker?"],
       ["t:cracks", "Is there poison?"],
       ["t:width", "What does a card cost?", "Is there mana or energy?"],
-      ["t:mend", "How do I heal?"],
+      // Regression (a fresh player, 2026-12-22): "rest" was answered with what a tier is, and "boss", "map", "shop" and
+      // "elite" with nothing; "heal" said what the word means on a card and not where Wren is healed.
+      ["u:run.healing", "How do I heal?", "heal", "healing"],
+      ["u:run.rest", "rest", "What does a Rest do?", "sleep"],
+      ["u:run.boss", "boss", "bosses"],
+      ["u:run.map", "map", "stops"],
+      ["u:run.trader", "shop", "trader", "How do I remove a card?"],
+      ["u:run.hard-fight", "elite", "hard fight"],
+      ["u:run.event", "event"],
+      ["u:run.ends", "How do I win?"],
       ["t:used-up", "What does exhaust mean?", "Why did my card disappear?"],
       ["t:forge", "How do I upgrade a card?"],
       ["t:gold", "How do I get money?"],
@@ -139,8 +148,7 @@ describe("the wiki's pages of delve's things", () => {
   it("names, on every thing it draws, a page wiki/ask.json holds", () => {
     const named = new Map<string, string>();
     for (const p of allPages()) for (const m of p.markup.matchAll(/ data-thing="([^"]+)"/g)) named.set(m[1]!, `${p.form} ${p.id}`);
-    // The keepsakes a frame's fixture stands in (client/fixtures.ts `delve_keepsake_*`) are no pack's: no player meets them.
-    for (const [page, where] of named) if (!page.startsWith("r:delve_keepsake_")) expect(ids.has(page), `${page} (${where})`).toBe(true);
+    for (const [page, where] of named) expect(ids.has(page), `${page} (${where})`).toBe(true);
     // Foes, keepsakes, cards and terms are each named somewhere.
     for (const kind of ["e:", "r:", "c:", "t:"]) expect([...named.keys()].some((k) => k.startsWith(kind)), kind).toBe(true);
   });

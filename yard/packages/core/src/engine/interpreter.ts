@@ -23,16 +23,19 @@ import type { Amount, Condition, Count, Effect, Op, Sel } from "../ops.ts";
 import type { EncSim } from "../rules.ts";
 import type { Choice, EffectCtx, Frame } from "../state.ts";
 import type { GameEvent, UnitRef } from "../events.ts";
+import { idiv } from "../math.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import { finishCardPlay } from "./encounter.ts";
 import { spendLimit } from "./turn.ts";
+import { toldWave, waveSlotsAt } from "./waves.ts";
 import { aboutToAttack } from "./intents.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
-import { opsIn, progressSteps } from "../query.ts";
-import { faceOf, touchable } from "./lookup.ts";
+import { opsIn, progressSteps, windowsLit } from "../query.ts";
+import { caseDef, defOf, faceOf, touchable } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
+import { mechCount } from "../mechanic.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
 export function runEffect(es: EncSim, effect: Effect, ctx: EffectCtx, done: Frame["done"]): void {
@@ -162,7 +165,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     }
     case "statusStacks": {
       const unit = selectUnits(es, c.target, ctx)[0];
-      return unit === undefined ? 0 : (statusesOf(es, unit)[c.status] ?? 0);
+      return unit === undefined ? 0 : idiv(statusesOf(es, unit)[c.status] ?? 0, c.every ?? 1);
     }
     case "filledSteps":
       return progressSteps(enc.progress).filter((s) => s.filled).length;
@@ -174,14 +177,30 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.enemies.length;
     case "beaten":
       return enc.defeated.length;
+    case "litWindows":
+      return windowsLit(caseDef(es.game.content, enc.caseId), enc.progress).filter((lit) => lit).length;
+    case "topCost": {
+      const top = enc.piles.window[0];
+      return top === undefined ? 0 : (faceOf(es.game, es.run, top)?.cost ?? 0);
+    }
+    case "tagged":
+      return enc.tagged?.length ?? 0;
     case "aboutToAttack":
       return enc.enemies.filter((e) => aboutToAttack(es, e)).length;
+    case "comingIn": {
+      const next = toldWave(enc);
+      return next === null ? 0 : waveSlotsAt(es, next).length;
+    }
+    case "turn":
+      return enc.turn;
     case "energy":
       return enc.player.energy;
     case "playedThisTurn":
       return c.only === "drink" ? enc.turnState.drinksPlayed : enc.turnState.played;
     case "pairedInHand":
       return enc.piles.hand.filter((h) => h.paired).length;
+    case "held":
+      return enc.piles.hand.filter((h) => defOf(es.game, es.run, h.uid).type !== "junk").length;
     case "exhausted":
       return enc.piles.exhausted.length;
     case "scriedThisEncounter":
@@ -192,6 +211,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return spendLimit(es);
     case "block":
       return enc.player.block;
+    case "mech":
+      return mechCount(es, c.id, c.of, ctx);
   }
 }
 

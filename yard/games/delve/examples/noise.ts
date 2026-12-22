@@ -68,7 +68,7 @@ const braces = (from: number, n: number, at = 0): string =>
 
 export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   {
-    // noise.heard; promise 11. On the meadow a stone Pick digs 2 ore. The bear's moves repeat: Maul, Swipe, Roar.
+    // noise.heard; promise 11. On the meadow a stone Pick digs 2 ore. The bear's moves repeat: Swipe, Swipe, Roar.
     id: "noise-heard",
     title: "Each ore dug makes one noise unless a Muffle quiets it, a spike rings once each time it fires, and nothing is heard twice",
     teaches: [],
@@ -165,14 +165,15 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       // Nothing came in turn 1: the tell shows at turn 2's start, and its wolf comes next turn or the one after.
       expect(noiseSaid("marked:1", "told:1"), { check: "enemies", are: ["Bear"] }, heard("told.0.name", "Starving Wolf"), heard("told.0.soonest", 1), heard("told.0.latest", 2)),
       work(braces(6, 4)),
+      // The Bear struck four times on the first turn, the most it does, at Guard 18.
       // In at turn 3's start, behind the front and unlit, so its move is unread.
-      expect(noiseSaid("arrived:1"), { check: "enemies", are: ["Bear", "Wolf"] }, heard("told", []), shown("foes.1.front", false), shown("foes.1.lit", false), { check: "hp", is: 70 }),
+      expect(noiseSaid("arrived:1"), { check: "enemies", are: ["Bear", "Wolf"] }, heard("told", []), shown("foes.1.front", false), shown("foes.1.lit", false), { check: "hp", is: 20 }),
       work(braces(12, 4)),
       // The bear roars; the wolf, just in, does nothing in this foes' turn.
-      expect({ check: "hp", is: 70 }),
+      expect({ check: "hp", is: 20 }),
       work(braces(18, 4)),
-      // The bear's Maul meets the Braces' Guard. The wolf bites from the dark, past Guard.
-      expect({ check: "hp", is: 62 }),
+      // The bear's Swipe meets the Braces' Guard. The wolf bites from the dark, past Guard.
+      expect({ check: "hp", is: 12 }),
     ],
   },
   {
@@ -188,9 +189,9 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
     }),
     script: [
       // Before any Work the rim shows what the next mark would wake.
-      expect(heard("next.name", "Crawler"), heard("next.level", 1), heard("next.hp", 38)),
+      expect(heard("next.name", "Crawler"), heard("next.level", 1), heard("next.hp", 33)),
       work(`${braces(1, 3)},{Mattock}@3`),
-      expect(noiseSaid("marked:2", "told:2"), heard("level", 2), heard("told.0.level", 2), heard("told.0.hp", 49), heard("told.1", null)),
+      expect(noiseSaid("marked:2", "told:2"), heard("level", 2), heard("told.0.level", 2), heard("told.0.hp", 43), heard("told.1", null)),
       work(braces(7, 5)),
       expect(noiseSaid("arrived:2"), { check: "enemies", are: ["Watch", "Crawler"] }, heard("told", []), heard("owed", null)),
       work(braces(14, 5)),
@@ -200,12 +201,12 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     // noise.draws-in (2026-12-22). Six Works of Braces bring the bear no nearer to falling. Its own Roars, in turns 3 and
-    // 6, give it Rise 3 each; the dark's drawing in adds 1 as turn 7 starts, then 2 as turn 8 does. The Pick of turn 8's
-    // Work takes health off it, so nothing is added as turn 9 starts.
+    // 6, give it Rise 3 each; the dark's drawing in adds 1 as turn 7 starts, then 2 as turn 8 does. The bluesilver
+    // Mattock of turn 8's Work takes half its health, so nothing is added as turn 9 starts.
     id: "draws-in",
-    title: "When six Works in a row bring no foe nearer to falling, every foe gains Rise as each turn starts, 1, then 2, until one is hurt",
+    title: "When six Works in a row bring no foe nearer to falling, every foe gains Rise as each turn starts, 1, then 2, until one loses a quarter of its health",
     teaches: [],
-    setup: fight(4, [...cards("Brace", "brace", 42), card("Pick", "pick"), ...cards("Brace", "brace", 11, 43)], { enemies: { Bear: 1 } }),
+    setup: fight(4, [...cards("Brace", "brace", 42), card("Mattock", "mattock", 2), ...cards("Brace", "brace", 11, 43)], { enemies: { Bear: 1 } }),
     script: [
       work(braces(1, 4)),
       work(braces(7, 4)),
@@ -220,7 +221,7 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       expect(heard("draws.turns", 1), heard("draws.rise", 2), { check: "status", unit: "Bear", status: RISE, is: 7 }),
       work(braces(37, 4)),
       expect(heard("draws.rise", 4), { check: "status", unit: "Bear", status: RISE, is: 9 }),
-      work(`{Pick}@0,${braces(43, 3, 1)}`),
+      work(`{Mattock}@0,${braces(43, 2, 2)}`),
       expect(heard("draws", null), { check: "status", unit: "Bear", status: RISE, is: 9 }),
     ],
   },
@@ -239,26 +240,22 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
         { key: "noise/{enc}/1", index: 0 },
         { key: "noise/{enc}/2", index: 0 },
       ],
-      picks: [
-        { actor: "CrawlerA", turn: 3, action: move("crawler", 1) },
-        { actor: "CrawlerB", turn: 3, action: move("crawler", 1) },
-      ],
     }),
     script: [
       expect(heard("carried", 1), heard("level", 1), heard("told.0.level", 1)),
       work(`${braces(1, 4)},{Pick}@4`),
       // The first crawler comes in at level 1, as its tell was owed; the mark's tell is owed at level 2.
-      expect(noiseSaid("marked:2", "arrived:1", "told:2"), { check: "enemyHp", enemy: "CrawlerA", is: 38 }, heard("told.0.level", 2)),
+      expect(noiseSaid("marked:2", "arrived:1", "told:2"), { check: "enemyHp", enemy: "CrawlerA", is: 33 }, heard("told.0.level", 2)),
       work(braces(7, 5)),
-      // The second: 30% more health, and each of its hits 2 harder. A crawler at the first level, unlit in the caves,
-      // bites 13 (its Bite, and 3 for the dark's Ravenous).
-      expect(noiseSaid("arrived:2"), { check: "enemyHp", enemy: "CrawlerB", is: 49 }, { check: "intent", actor: "CrawlerA", is: "Bite 13" }, { check: "intent", actor: "CrawlerB", is: "Bite 15" }),
+      // The second: 30% more health, and each of its hits 2 harder. A crawler at the first level bites 10: the Stair
+      // Watch's lamp settles the dark's Ravenous.
+      expect(noiseSaid("arrived:2"), { check: "enemyHp", enemy: "CrawlerB", is: 43 }, { check: "intent", actor: "CrawlerA", is: "Bite 10" }, { check: "intent", actor: "CrawlerB", is: "Bite 12" }),
     ],
   },
   {
     // noise.won; promise 10. Roots-metal Picks: one digs the meadow's 4 ore, and each of the next two fells a Digger.
     id: "noise-won",
-    title: "When the room is cleared, what the noise told and had not brought in never comes",
+    title: "When the room is cleared, what the noise told and had not brought in goes on ahead to wait with the act's boss",
     teaches: [],
     setup: fight(3, [card("PickA", "pick", 4), ...cards("Brace", "brace", 5), card("PickB", "pick", 4), card("PickC", "pick", 4), ...cards("Brace", "brace", 4, 6)], {
       enemies: { DiggerA: 1, DiggerB: 2 },
@@ -268,24 +265,20 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       expect(noiseSaid("marked:1", "told:1"), heard("told.0.name", "Starving Wolf")),
       work("{PickB}@0,{PickC}@1"),
       // The empty room brought nothing in.
-      expect({ check: "ended", result: "victory" }, noiseSaid("neverCame:1")),
+      expect({ check: "ended", result: "victory" }, noiseSaid("waits:1"), { check: "carried", id: NOISE, at: "waits", is: { kind: "delve_wolf", level: 1 } }),
     ],
   },
   {
     // noise.won; promise 10. Out of the Lake holds a third eel the cleared room brings in (rule 180). A bluesilver Pick
-    // digs 3 lake-iron ore; roots-metal Mattocks fell an eel each; roots-metal Braces hold the eels' bites. The told
+    // digs 3 lake-iron ore; roots-metal Mattocks fell an eel each, a tier more for the second, whose Coil is 10 Guard; roots-metal Braces hold the eels' Shocks. The told
     // arrival's roll is stated as the later turn.
     id: "written-wave",
-    title: "A third eel still comes in when the first two fall; what the noise told never comes once the fight is won",
+    title: "A third eel still comes in when the first two fall; what the noise told waits with the act's boss once the fight is won",
     teaches: [],
-    setup: fight(8, [card("Pick", "pick", 2), ...cards("Brace", "brace", 6, 1, 4), card("MattockA", "mattock", 4), card("MattockB", "mattock", 4), ...cards("Brace", "brace", 5, 7, 4), card("MattockC", "mattock", 4), ...cards("Brace", "brace", 6, 12, 4)], {
+    setup: fight(8, [card("Pick", "pick", 2), ...cards("Brace", "brace", 6, 1, 4), card("MattockA", "mattock", 4), card("MattockB", "mattock", 5), ...cards("Brace", "brace", 5, 7, 4), card("MattockC", "mattock", 4), ...cards("Brace", "brace", 6, 12, 4)], {
       act: 2,
       enemies: { EelA: 1, EelB: 2, EelC: 3 },
       rolls: [{ key: "noise/{enc}/2", index: 1 }],
-      picks: [
-        { actor: "EelA", turn: 1, action: move("eel", 1) },
-        { actor: "EelB", turn: 1, action: move("eel", 1) },
-      ],
     }),
     script: [
       work(`${braces(1, 4)},{Pick}@4`),
@@ -294,7 +287,23 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       // The two eels fall; the third comes in, and the fight goes on. The told one is still coming.
       expect({ check: "enemies", are: ["EelC"] }, noiseSaid(), heard("told.0.name", "Lake Eel")),
       work("{MattockC}@0"),
-      expect({ check: "ended", result: "victory" }, noiseSaid("neverCame:1")),
+      expect({ check: "ended", result: "victory" }, noiseSaid("waits:1")),
+    ],
+  },
+  {
+    // noise.waits (2026-12-22, dig on). A wolf the act's fights left behind them waits in the Great Tor's room, a level
+    // heavier for another.
+    id: "noise-waits",
+    title: "Who waits with the boss shows from the fight's first turn, and steps in front of him as turn 2 starts",
+    teaches: [],
+    setup: fight(7, cards("Brace", "brace", 18), {
+      mech: { [NOISE]: { act: 1, count: 0, waits: { kind: "delve_wolf", level: 2 } } },
+      enemies: { Tor: 1, Wolf: 2 },
+    }),
+    script: [
+      expect(heard("told.0.level", 2), heard("told.0.latest", 1), { check: "enemies", are: ["Tor"] }),
+      work(braces(1, 4)),
+      expect(noiseSaid("arrived:2"), { check: "enemies", are: ["Wolf", "Tor"] }, { check: "enemyHp", enemy: "Wolf", is: 21 }),
     ],
   },
   {

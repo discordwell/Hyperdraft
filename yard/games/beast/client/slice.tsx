@@ -15,7 +15,8 @@ import type { Block, Committed, Delivered, Log, Slice } from "../../../packages/
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHistory } from "./history.tsx";
 import { seamAt, seamOf } from "./seam.ts";
-import type { BeastEvent, CageTold, Healed, Local, PastVideo, Shape } from "./shape.tsx";
+import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
+import type { BeastEvent, BeastObs, CageTold, Healed, Local, PastVideo, Shape, WasCut } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
 
@@ -37,13 +38,31 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   }
   if (e.e !== "mech" || e.by !== CAGE) return told;
   const was = told ?? { ran: [], burst: false };
-  if (e.ev === "ran" && e.about?.foe !== undefined) return { ...was, ran: [...was.ran, e.about.foe as unknown as number] };
+  // One that got out by a thing's own rule stands where it stood (mechanics/cage/foes).
+  const out = outIn(e);
+  if (out !== null) return { ...was, ran: was.ran.filter((uid) => uid !== out), out: [...(was.out ?? []), out] };
+  if (e.ev === "ran" && e.about?.foe !== undefined) {
+    const uid = e.about.foe as unknown as number;
+    return { ...was, ran: [...was.ran, uid], ...(was.out === undefined ? {} : { out: was.out.filter((x) => x !== uid) }) };
+  }
   if (e.ev === "burst") return { ...was, ran: [], burst: true };
   // A door shuts on everything in the cage (rules.ts `door`: `shut`, then the bars its cell `taken`).
   if (e.ev === "shut") return { ...was, shut: was.shut ?? 0 };
   if (e.ev === "taken" && was.shut !== undefined) return { ...was, shut: was.shut + e.n };
   return told;
 }
+
+/** The cards he was cut for, as a cue tells of one more: two Clerks' cuts for one card are one number. */
+export function cutsAfter(cuts: readonly WasCut[], d: Pick<Delivered<BeastEvent>, "cue">): readonly WasCut[] {
+  const sign = d.cue.t === "event" ? signIn(d.cue.event) : null;
+  if (sign === null || sign.kind !== "cuts" || !("card" in sign.on)) return cuts;
+  const card = sign.on.card;
+  const n = (sign.n ?? 0) + (cuts.find((c) => c.card === card)?.n ?? 0);
+  return [...cuts.filter((c) => c.card !== card), { card, n }];
+}
+
+/** Those of them still out as a step begins: a card given back to him is out no more, and none is as a turn begins. */
+const stillOut = (cuts: readonly WasCut[], o: BeastObs): readonly WasCut[] => cuts.filter((c) => o.turn?.played.includes(c.card) === true);
 
 /**
  * Escape (`Slice.cancel`): the pick goes; else his deck opened over Nan's hatch shuts, nothing taken out and nothing
@@ -103,6 +122,7 @@ export const slice: Slice<Shape> = {
     rest: i.local.rest,
     scene: i.local.scene,
     told: i.local.told,
+    cuts: i.local.cuts ?? [],
     shell: i.shell,
     seam: i.local.seam ?? null,
     raised: i.local.raised ?? false,
@@ -121,7 +141,7 @@ export const slice: Slice<Shape> = {
       case "restSeen":
         return { ...local, rest: null };
       case "scene":
-        return { ...local, scene: local.scene + 1 };
+        return { ...local, scene: msg.to ?? local.scene + 1 };
       case "raised":
         return { ...local, raised: !(local.raised ?? false) };
       case "video":
@@ -147,13 +167,15 @@ export const slice: Slice<Shape> = {
     const history = historyAfter(local.history ?? NO_HISTORY, step, plans);
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
     // His deck shuts over Nan's hatch with any step: a card taken out, or a buy, leaves her page as it now is (LN539).
-    const { seam: _seam, plans: _plans, history: _history, removing: _removing, ...kept } = local;
+    const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, ...kept } = local;
+    const cuts = stillOut(local.cuts ?? [], step.before);
     return {
       ...kept,
       aim: null,
       rest: healed,
       scene: 0,
       told: null,
+      ...(cuts.length === 0 ? {} : { cuts }),
       ...(seam === null ? {} : { seam }),
       ...(plans.length === 0 ? {} : { plans }),
       ...(local.history === undefined && history === NO_HISTORY ? {} : { history }),
@@ -161,7 +183,9 @@ export const slice: Slice<Shape> = {
   },
   onCue: (d, local) => {
     const told = toldAfter(local.told, d);
-    return told === local.told ? local : { ...local, told };
+    const was = local.cuts ?? [];
+    const cuts = cutsAfter(was, d);
+    return told === local.told && cuts === was ? local : { ...local, told, ...(cuts === was ? {} : { cuts }) };
   },
   // The page draws the newest observation from here, which holds who is in the cage.
   onSettle: (obs, local) => ({ ...local, told: null, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),

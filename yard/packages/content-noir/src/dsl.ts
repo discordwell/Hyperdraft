@@ -1,7 +1,7 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
+import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { actionId, stepKey } from "@yard/core";
 import type { CaseRoom } from "@yard/mechanics";
 
@@ -36,7 +36,7 @@ export const ifPaired = (then: Effect, otherwise: Effect = []): Op => ({ op: "if
 /** "If the target is about to attack, ..." */
 export const ifAttacking = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: true }, then, else: otherwise });
 /** "If the target is not about to attack, ..." */
-export const ifQuiet = (then: Effect): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: false }, then, else: [] });
+export const ifQuiet = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "targetAboutToAttack", is: false }, then, else: otherwise });
 /** `base`, plus `n` for each enemy about to attack. */
 export const perAttacker = (n: number, base = 0): Amount => ({ base, per: n, of: { count: "aboutToAttack" } });
 
@@ -83,7 +83,7 @@ export function mechanicalPose(goals: StepGoals): AugiePose {
   return way === undefined ? "boot" : way.accepts[0];
 }
 
-export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece" | "payroll">> = {}): CaseStepDef {
+export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "startFrom" | "at" | "pose" | "names" | "faces" | "subject" | "line" | "piece" | "payroll" | "life">> = {}): CaseStepDef {
   return {
     key: stepKey(key),
     name,
@@ -100,6 +100,7 @@ export function step(key: string, name: string, goals: StepGoals, extra: Partial
     ...(extra.startFrom === undefined ? {} : { startFrom: extra.startFrom }),
     ...(extra.piece === undefined ? {} : { piece: extra.piece }),
     ...(extra.payroll === undefined ? {} : { payroll: extra.payroll }),
+    ...(extra.life === undefined ? {} : { life: extra.life }),
   };
 }
 
@@ -138,6 +139,12 @@ export function action(id: string, name: string, effect: Effect, how?: HowDone):
 
 /** An action you can stop: with a card of this symbol pitched at him, or with gold (core engine/answer.ts). */
 export const stoppedBy = (answer: Answer, a: ActionDef): ActionDef => ({ ...a, answer });
+
+/** An action he drops for another of his, `instead`, this turn, once you do what he minds (core engine/second.ts). Put `instead` in his pattern with `also`. */
+export const until = (when: SecondMove["when"], instead: ActionDef, a: ActionDef): ActionDef => ({ ...a, second: { when, to: instead.id } });
+
+/** A pattern with actions beside its own: the second moves of those it has. */
+export const also = (p: PatternDef, ...more: readonly ActionDef[]): PatternDef => ({ ...p, actions: [...p.actions, ...more] });
 
 /** Every action a pattern names, each once, in first-use order. */
 function actionsOf(used: readonly ActionDef[]): NonEmpty<ActionDef> {

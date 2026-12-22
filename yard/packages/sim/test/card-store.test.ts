@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CardStore } from "../src/card-store.ts";
 import { FIND, TAKE, worthsOf } from "../src/find-cards.ts";
-import { HELD, Held, holdFile, isHeld } from "../src/hold-file.ts";
+import { holdFile, isHeld } from "../src/hold-file.ts";
 import type { KnownCards } from "../src/known-cards.ts";
 import { drawnRuns } from "./drawn-runs.ts";
 import { testDir } from "../../tmp/src/test.ts";
@@ -19,10 +19,9 @@ describe("a file of rows", () => {
     const gone = spawnSync(process.execPath, ["-e", ""]).pid;
     writeFileSync(`${file}.lock`, String(gone));
     expect(isHeld(file)).toBe(false);
-    holdFile(file);
+    expect(holdFile(file)).toBe(null);
     expect(isHeld(file)).toBe(true);
-    expect(() => holdFile(file)).toThrow(Held);
-    expect(() => holdFile(file)).toThrow(HELD);
+    expect(holdFile(file)).toEqual({ heldBy: process.pid });
   });
 });
 

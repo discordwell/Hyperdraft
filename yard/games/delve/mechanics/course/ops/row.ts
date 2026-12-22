@@ -100,7 +100,7 @@ export function stayFirst(c: CourseState, port: Pick<WorkPort, "hand" | "emit">,
   return first;
 }
 
-/** No block freezes now (Sand the Blocks): index.ts `rime` freezes nothing while it holds. */
+/** No block freezes now (Sand the Blocks): foes/frost.ts `freeze` freezes nothing while it holds. */
 export const saltedNow = (c: CourseState): boolean => rowMarks(c).salted === true;
 
 /** Every foe's hit meets the walls before Wren's Guard now, one that reaches past walls too (Get Behind the Wall): index.ts `beforeBlock` reads it. */
@@ -370,7 +370,9 @@ export const ROW_OPS: Family<RowOp> = {
     { who: is.word("farthest") },
     (o, x) => {
       const [far] = x.foes(o.who);
-      if (far !== undefined && x.port.foes().length > 1) x.port.pull(far);
+      // 2026-12-22: only a foe that stands in the line is moved in it (course/foes `line`).
+      const line = x.port.foesAsk?.line("farthest", -1, -1) ?? x.port.foes();
+      if (far !== undefined && line.length > 1 && line.includes(far)) x.port.pull(far);
     },
     () => "the farthest foe moves to the front",
   ),
@@ -378,7 +380,7 @@ export const ROW_OPS: Family<RowOp> = {
   // S40 Sand the Blocks: every frozen block thaws, and no block freezes before the next Work. A thaw alone was a card that
   // did nothing: rime frozen for this turn is spent once this Work fires, and the Work is where a card fires, so the frost
   // it cleared would have cleared itself before it mattered again. The salt is what it buys: the foes' rime in the turn
-  // after it freezes nothing (index.ts `rime` reads `saltedNow`).
+  // after it freezes nothing (foes/frost.ts `freeze` reads `saltedNow`).
   thaw: op<"thaw">(
     {},
     (_op, x) => {
@@ -495,6 +497,16 @@ const BY: EffectSource = { src: "scene" };
 /** Wren draws `n` more as her next turn starts, after the turn's own draw (core's delayed effect, rule 13's end). */
 function drawLater(es: EncSim, n: number): void {
   if (n > 0) es.enc.delayed.push({ effect: [{ op: "draw", n }], source: BY, turn: es.enc.turn + 1 });
+}
+
+/** A foe takes a card that was held for next turn: one that would stay in the hand stays no more, and of one called back to it (Keld's Heirloom, `returnNext`) the one more draw that would bring it goes too. */
+export function letGo(es: EncSim, card: number): void {
+  const c = courseState(es);
+  if (c !== null && handStays(c).includes(card)) mark(c, { stay: handStays(c).filter((uid) => uid !== card) });
+  const zone = zoneOf(es.enc, card as CardUid);
+  if (zone !== "window" && zone !== "unseen") return;
+  const at = es.enc.delayed.findIndex(({ turn, effect: [op, ...rest] }) => turn === es.enc.turn + 1 && rest.length === 0 && op?.op === "draw" && op.n === 1);
+  if (at !== -1) es.enc.delayed.splice(at, 1);
 }
 
 /** A card of the hand, or of the zone `from`, goes on top of the draw pile with one more draw next turn: it is in next turn's hand beside the turn's own draw. */

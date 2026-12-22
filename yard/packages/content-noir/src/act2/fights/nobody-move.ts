@@ -19,9 +19,9 @@ const people: readonly EnemyDef[] = [
     // 146 on Hard.
     id: PIKE, name: "Lonnie Pike", acts: [2], role: "elite", hp: 132, triggers: [], behind: { enemy: AGNES, unless: "shaken" },
     traits: [{ id: "behind_her", name: "Behind Agnes", says: "Your hits on him land on Agnes. Shake him, and they land on him.", while: "covered" }],
-    pattern: cycle([action("nobody_move", "Nobody Move", [])], [
+    pattern: cycle([], [
       stoppedBy({ symbol: "lips" }, action("waves_it_at_you", "Waves It at You", [attack(22)], "gun")),
-      action("shoots_the_ceiling", "Shoots the Ceiling", [attack(16), summon(TORPEDO, 1, 1)], "gun"),
+      action("shoots_the_ceiling", "Shoots the Ceiling", [attack(18), summon(TORPEDO, 1, 1)], "gun"),
       stoppedBy({ symbol: "lips" }, action("loses_his_temper", "Loses His Temper", [attack(28)], "gun")),
     ]),
   },
