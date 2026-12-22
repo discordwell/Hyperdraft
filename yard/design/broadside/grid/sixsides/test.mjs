@@ -33,11 +33,25 @@ test('a row beside the wheel shows what comes when that is ordered and nothing e
   everyFight((s) => {
     const D = rules.deals(s); if (D.length < 4) return
     for (const { wheel, state } of D.slice(1)) {
-      const k = wheel && rules.legal(s).find((q) => q.to?.wheel === wheel && !q.card.startsWith('safeSwing'))?.key; if (wheel && !k) continue // a Safe Swing shows a future of its own, when it is held over the row
+      const k = wheel && rules.legal(s).find((q) => q.to?.wheel === wheel && !/^(safeSwing|returnFire)/.test(q.card))?.key; if (wheel && !k) continue // these show a future of their own, when they are held over the row
       const bodies = (q) => JSON.stringify([rules.see(q).me.at, rules.see(q).me.face, rules.see(q).foes, rules.see(q).me.hull]), first = k ? rules.step(s, k).state : s; if (!k && s.wheel) continue
       assert.equal(bodies(rules.step(rules.step(first, 'end').state, 'end').state), bodies(state))
     }
   })
+})
+test('Return Fire: in two turns, and in that turn only, a hit on a side with three cards also hits the foe that fired it', () => {
+  let sent = 0, kept = 0
+  for (const { id } of rules.LINEUPS) for (let seed = 1; seed <= 12; seed++) {
+    const due = []; let s = rules.start(seed, id, 'hard', 'back')
+    while (!rules.over(s)) {
+      const k = rules.legal(s).find((q) => q.key.startsWith('wheel:returnFire'))?.key; if (k) { due[s.turn + 2] = true; s = press(s, k) }
+      s.side = s.side.map((_, i) => Array.from({ length: (s.turn + i) % 2 ? 3 : 2 }, () => ({ id: 'charge', fresh: false }))) // every other side is full
+      const held = Object.fromEntries(rules.SIDES.map((n, i) => [n, s.side[i].length])), { state, events } = rules.step(s, 'end')
+      const shots = events.filter((e) => e.t === 'hit' && e.to === 'me' && !e.who && s.foes.some((f) => f.id === e.by)), full = shots.filter((e) => { const was = held[e.side]; held[e.side] -= e.out; return was >= 3 })
+      const back = events.filter((e) => e.by === 'returnFire').map((e) => e.to); assert.deepEqual(back, due[s.turn] ? full.map((e) => e.by) : []); sent += back.length; if (due[s.turn]) kept += shots.length - full.length; s = state
+    }
+  }
+  assert.ok(sent > 10 && kept > 10, `${sent} sent back, ${kept} not`)
 })
 test('what End turn says it costs is what it costs, and looking changes nothing', () => {
   everyFight((s, key, to) => { const was = JSON.stringify(s), f = future(rules, s); rules.deals(s); assert.equal(JSON.stringify(s), was); if (key === 'end') assert.equal(f.cost, rules.see(s).me.hull - rules.see(to.state).me.hull) })

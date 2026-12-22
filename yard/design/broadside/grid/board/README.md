@@ -65,3 +65,24 @@ while the pointer is on the row. A side named in a row and its three cells on he
 
 A board with an edge that she never leaves the middle of: `export const TURNS = { pitch: 0.74 }` in the rules. The picture turns with her, her bow is always to the right, and the rows run up and down; pitch says how
 steeply it looks down (0.9 without it). While she swings nothing is previewed (`table.swings`): what is drawn then would stand where she will lie and not where she is.
+
+**A voyage** (`voyage.js`): three fights in a row with one deck. It is the first line of the menu as soon as a toy brings two things in its `rules.mjs`:
+
+    export const VOYAGE = { fights, cards, parts, mends }
+
+| | |
+|---|---|
+| `fights` | one entry for each fight: the id of a line-up, or a list of ids of which the voyage's seed picks one. The first is played with the starting deck |
+| `cards` | the ids that can be offered. After each fight but the last, three of them lie there, and None beside them |
+| `parts` | `[{ id, moves }]`. Before the last fight three lie there, and one has to be taken. One of the three is always a part with `moves: true`, a new way to move |
+| `mends` | how many lights come back between two fights (0 without it) |
+| `deck` | the ids of the starting deck, if it is not the first of `DECKS` |
+
+and `start(seed, lineup, difficulty, deck)` where `deck` may also be `{ deck: [ids], parts: [ids], lights }`: what she has by now. `lights` is null before the first fight. Where a part stands on her deck is
+the toy's business. The names and texts come from `words.cards` and `words.parts` (`{ id: { name, text } }`). The page says what the deck is, and gives no advice. Undo ends there; closing the page ends the voyage.
+
+`options.dawn?.(table)` is called when the last fight is won, and awaited before the last page. `table.voyage` is `{ seed, leg, deck, parts, lights, offer }`, or null.
+Everything but the pages runs in node, so whole voyages can be counted: `sail`, `fight`, `beaten`, `take`.
+
+**Three rows at the wheel.** A toy without `deals` that exports `before(state)`, `{ f3: ['port'] }` with `port`, `starboard`, `bow` or `stern`, gets them: with the pointer on a wheel order, who will stand before
+which side the turn after, for port, for straight on and for starboard. On a phone the row of the order just given stands under it. What stands before her bow or her stern is dim: she has no guns there.
