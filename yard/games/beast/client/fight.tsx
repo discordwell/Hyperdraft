@@ -50,7 +50,6 @@ import { game } from "../content/index.ts";
 import { eatsPorridge, holdsWholeDeck } from "../mechanics/cage/deals.ts";
 import { NOT_TWICE } from "../mechanics/cage/foes/head.ts";
 import { REFUSED, nameList, numberWord } from "../mechanics/cage/words.ts";
-import { filedAs } from "../mechanics/cage/foes/clerk.ts";
 import { signText } from "../mechanics/cage/foes/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
@@ -66,10 +65,10 @@ import { DeckItem, deckCount } from "./bag.tsx";
 import { DeskBar } from "./desk-bar.tsx";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
-import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand, WasCut } from "./shape.tsx";
+import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
-import { CutStamp, FiledTab, OVER_IT, StaysNote, TypedKey, WishMark, cutOf, endsHeld, landsOn, missedBy, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
+import { CutStamp, OVER_IT, StaysNote, TypedKey, WishMark, cutOf, endsHeld, landsOn, missedBy, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { CHALK, Loud, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import { asWho } from "./who.ts";
@@ -1519,22 +1518,6 @@ export function keepPlaces(prev: Places | null, turn: string, hand: readonly num
 }
 
 /**
- * The places of a hand that lies A to Z, as a loose Clerk files it (mechanics/cage/foes/clerk.ts `filedAs`; 2026-12-22):
- * the cards still to be dealt have theirs from the first. A card played leaves its place empty, as `keepPlaces` leaves
- * it, and a card drawn has the whole hand laid afresh round it.
- */
-export function filedPlaces(prev: Places | null, turn: string, cards: readonly { readonly uid: number; readonly name: string }[]): Places {
-  if (prev !== null && prev.turn === turn && cards.every((c) => prev.at.has(c.uid))) return prev;
-  const once = cards.filter((c, i) => cards.findIndex((x) => x.uid === c.uid) === i);
-  const by = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-  return { turn, at: new Map([...once].sort((a, b) => by(filedAs(a.name), filedAs(b.name))).map((c, i) => [c.uid, i])) };
-}
-
-/** Whether the hand lies A to Z: a Clerk is loose. It lies so until the turn ends once it has, though he runs in. */
-export const filesHand = (cage: CageView | null, prev: Places | null, turn: string): boolean => cage?.things.some((x) => !x.inCage && x.foe?.ask === "clerk") === true || prev?.turn === filedKey(turn);
-export const filedKey = (turn: string): string => `${turn}:filed`;
-
-/**
  * The card pointed at, while it is still in the hand as drawn: a card that leaves the hand fires no pointer-leave, so its
  * pointing ends with it. Regression (round 1's looker-screen, 2026-12-11): a card's forecast stayed on screen after the
  * card was gone.
@@ -1744,7 +1727,7 @@ const REFUSAL_MS = 2600;
  * fight unit, T7 r10, 2026-12-15): the page drew only their count, while the facts place each at "played" and
  * `screen.installed-card-seen` holds every card placed off the chassis's piles to be drawn where it is.
  */
-export function OutCards(props: { readonly cards: readonly HandCard[]; readonly rect: Rect; readonly o: Observation | null; readonly most?: number | null; readonly types?: ReturnType<typeof typedCard>; readonly cuts?: readonly WasCut[]; readonly still?: boolean }) {
+export function OutCards(props: { readonly cards: readonly HandCard[]; readonly rect: Rect; readonly o: Observation | null; readonly most?: number | null; readonly types?: ReturnType<typeof typedCard>; }) {
   const n = props.cards.length;
   const words = PILE_TIPS.played;
   const raise = props.cards.map((c) => raisedOf(c, c.uid, props.o)).find((r) => r !== null) ?? null;
@@ -1771,7 +1754,6 @@ export function OutCards(props: { readonly cards: readonly HandCard[]; readonly 
               </span>
             </RaisedFace>
             {props.types?.card === c.uid && <TypedKey n={props.types.n} times={props.types.times} size={26} style={{ left: (OUT_CARD.w - 26) / 2, top: OUT_CARD.h - 31 }} />}
-            {(props.cuts ?? []).filter((x) => x.card === c.uid).map((x) => <CutStamp key="cut" n={x.n} w={OUT_CARD.w} h={OUT_CARD.h} spine was={props.still === true ? "lies" : "comes"} />)}
           </span>
         ))
       )}
@@ -1952,6 +1934,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const typed = typing?.typed ?? {};
   // What the turn's end does by the things' rules, and which bars count at its door: as it stands, or with the card held.
   const signsNow = shownTurn?.signs ?? [];
+  const ends = endsHeld(heldPlays, signsNow);
   const barsAt = cage === null ? null : (preview ?? cage);
   const barsThen = barsAt === null ? { bars: 0, then: false } : { bars: barsAt.bars, ...(barsAt.counted === undefined ? {} : { counted: barsAt.counted }), then: preview !== null && (cage?.counted === undefined || preview.bars - (preview.counted?.bars ?? 0) !== cage.bars - cage.counted.bars) };
   const calming = cage?.things.some((x) => x.inCage && (aimedAt(x.uid)?.panic ?? x.panic) < x.panic) ?? false;
@@ -1987,9 +1970,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const hero = l.stands.get(HERO)!;
   // The hand's places this turn (`keepPlaces`): a played card's slot stays empty, so nothing slides under the pointer.
   const turnKey = placesKey(m.shell.session, enc.case.id as string, v?.turn ?? 0);
-  const filed = filesHand(cage, places.current, turnKey);
-  const toCome = encounterOf(m.obs);
-  const kept = filed ? filedPlaces(places.current, filedKey(turnKey), [...held.hand, ...(toCome !== null && toCome.turn === (v?.turn ?? enc.turn) ? toCome.hand : [])]) : keepPlaces(places.current, turnKey, held.hand.map((x) => x.uid));
+  const kept = keepPlaces(places.current, turnKey, held.hand.map((x) => x.uid));
   places.current = kept;
   // The row is as long as the turn's hand was, so a card played at its end does not re-centre the rest; and while the
   // turn's hand is dealt, as long as the hand it is dealt to, so the row is laid once and nothing slides as each card
@@ -1998,8 +1979,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const inSlot: (HandCard | undefined)[] = Array.from({ length: slotCount }, () => undefined);
   for (const h of held.hand) inSlot[kept.at.get(h.uid)!] = h;
   const slots = revealed(l.slots(slotCount), inSlot.map((x) => x !== undefined));
-  // A played card's place stays empty, so the tab of a filed hand goes by the first card still in it.
-  const firstHeld = slots.find((_, i) => inSlot[i] !== undefined);
   const peekAt = peekOf(peek, aim, slots, inSlot);
   const peeked = peekAt < 0 || drag !== null ? null : { card: inSlot[peekAt]!, slot: slots[peekAt]! };
   const liftAt = liftOf(aim, slots, inSlot);
@@ -2154,7 +2133,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      <Signs things={signed} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} ends={endsHeld(heldPlays, signsNow)} endsNow={signsNow} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
+      <Signs things={signed} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} ends={ends} endsNow={signsNow} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
       <CagedIntents
         cage={l.cage}
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}
@@ -2179,7 +2158,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <RoomSpot width={band.width} words={roomWords(total, cage?.caged ?? caged.length, inCage, coming.length)} />
         {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
         <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x - l.window.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
-          {filed && firstHeld !== undefined && <FiledTab x={firstHeld.x} />}
           {slots.map((r, i) => {
             const h = inSlot[i];
             const spot = { position: "absolute", left: r.x, top: r.y - (i === liftAt ? PICK_LIFT : 0), width: r.w, height: r.h, zIndex: i + 1 } as const;
@@ -2190,8 +2168,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const playable = choice === null ? h.playable : chosen !== null;
             const says = choice === null ? playSays(h, plays, enc, nowTurn) : choiceSays(h.uid, chosen);
-            // What a loose Clerk would cut him for it (signs.tsx `CutStamp`), with the thing it is held over where there is one.
-            const cut = cutOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null), h.uid);
+            // What a Clerk cuts him for it if it is still here as the turn ends (signs.tsx `CutStamp`), and what one is cutting him for it now.
+            const cut = cutOf(ends, h.uid);
+            const wasCut = m.cuts?.find((x) => x.card === h.uid);
             const own = cardSays(shownTurn, sureOf(plays.map((k) => nowTurn?.previews[k.key] ?? null)), () => h.name);
             const does = cut === null ? own || null : `${signText(cut, (u) => things.find((x) => (x.uid as unknown as number) === u)?.name ?? "It", () => h.name)} ${own}`.trim();
             const wish = wishOf(sureOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null)), h.uid);
@@ -2287,8 +2266,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 {cage?.better?.includes(h.uid) === true && <BetterMark name={h.name} />}
                 {wish !== null && <WishMark wish={wish} name={h.name} />}
                 {types?.card === h.uid && <TypedKey n={types.n} times={types.times} size={r.spine ? 28 : 44} style={{ left: r.spine ? 0 : 6, top: r.spine ? r.h * 0.5 : r.h * 0.51 - 46 }} />}
-                {keeper !== null && keeps.includes(h.uid) && <StaysNote by={keeper} filed={filed} w={r.spine ? r.inSight : r.w} size={28} />}
-                {cut !== null && <CutStamp n={cut.n ?? 0} w={r.spine ? r.inSight : r.w} h={r.h} spine={r.spine} />}
+                {keeper !== null && keeps.includes(h.uid) && <StaysNote by={keeper} w={r.spine ? r.inSight : r.w} size={28} />}
+                {wasCut !== undefined ? (
+                  <CutStamp key="was" n={wasCut.n} w={r.spine ? r.inSight : r.w} h={r.h} spine={r.spine} was={levelOf(m.shell.settings.motion) === "off" ? "lies" : "comes"} />
+                ) : cut !== null && <CutStamp n={cut.n ?? 0} w={r.spine ? r.inSight : r.w} h={r.h} spine={r.spine} />}
                 {r.spine && <SpineMarks face={whole} numbers={handNumbers(o, h)} inSight={r.inSight} w={r.w} h={r.h} />}
               </div>
             );
@@ -2303,7 +2284,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <Pile pile="draw" words={pileTip("draw", played)} n={held.draw} rect={l.piles.draw} send={() => send({ kind: "drawer", open: DRAWER.draw })} />
       )}
       <Pile pile="discard" words={pileTip("discard", played)} n={held.discard} rect={l.piles.discard} send={() => send({ kind: "drawer", open: DRAWER.discard })} />
-      <OutCards cards={held.out} rect={l.piles.played} o={o} most={toPlay?.limit ?? null} types={types} cuts={m.cuts ?? []} still={levelOf(m.shell.settings.motion) === "off"} />
+      <OutCards cards={held.out} rect={l.piles.played} o={o} most={toPlay?.limit ?? null} types={types} />
       <Pile pile="exhausted" words={pileTip("exhausted", played)} n={held.exhausted} rect={l.exhausted} />
       {/* The ends of the turn, or the pending choice in their place: never over the hand, never drawn as the turn's end (L100). */}
       {choice !== null ? (
