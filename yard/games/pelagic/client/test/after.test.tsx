@@ -37,7 +37,7 @@ import type { FallEv, Keyword, Told, ToldOf } from "../../mechanics/types.ts";
 import { FALL, FALL_EV, payloadText } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import type { After, FallPayload, Outcome, PgState, Shape } from "../shape.tsx";
-import { VALUE } from "../shape.tsx";
+import { VALUE, mechOf } from "../shape.tsx";
 import { dice, loose, looseOrders } from "./loose.ts";
 import { afterOf, orderOf, outcomeOf, played, problemIn, quiet } from "../turn.tsx";
 
@@ -231,6 +231,7 @@ describe("the numbers on the board before END TURN", () => {
         const o = outcomeOf(at.inner, d)!;
         const a = o.after;
         const hunter = theHunter(quiet(at.inner)) as number | null;
+        const frenzied = mechOf(engine.observe(at))!.fall.hunter?.stage === 3;
         const always = new Map<string, string>();
         // What a dark strike may add is a question beside it, never the number it already is (2026-12-22).
         if (a.hp !== at.inner.run.hp) always.set(VALUE.hpAfter, String(a.hp));
@@ -239,8 +240,9 @@ describe("the numbers on the board before END TURN", () => {
         for (const [uid, f] of Object.entries(a.foes)) {
           const e = at.inner.screen.screen === "encounter" ? at.inner.screen.enc.enemies.find((x) => (x.uid as number) === Number(uid)) : undefined;
           if (Number(uid) === hunter && f.hp !== e?.hp) always.set(VALUE.foeAfter(Number(uid)), String(f.hp));
-          if (Number(uid) !== hunter && f.eats > 0) always.set(VALUE.foeEats(Number(uid)), String(f.eats));
         }
+        // What each foe that shows Eat will get, nothing among it: the hunter's too (CLIENT.md 3.9).
+        for (const e of o.eats) if (e.foe === hunter || (a.foes[e.foe]?.dies ?? null) === null) always.set(VALUE.foeEats(e.foe), String(e.n));
         for (const [id, f] of Object.entries(a.followers)) {
           const body = o.strikers[Number(id)] ?? f.body;
           const now = fallOf(quiet(at.inner))!.followers.find((x) => x.id === Number(id))!;
@@ -254,7 +256,9 @@ describe("the numbers on the board before END TURN", () => {
           if (f.dies === null && f.takes > 0) math.set(VALUE.takes(Number(id)), `−${f.takes}`);
         }
         for (const [uid, f] of Object.entries(a.foes)) if (Number(uid) !== hunter && f.dies === null && f.loses > 0) math.set(VALUE.foeLoses(Number(uid)), `−${f.loses}`);
-        for (const x of o.strikes) if (x.comes) math.set(VALUE.reaches(x.ref), x.reaches > 0 ? `−${x.reaches}` : "0");
+        // Once it frenzies two of its strikes come: what of each reaches her is always in sight (board/water.tsx).
+        const reaches = o.strikes.filter((x) => x.comes).map((x) => [VALUE.reaches(x.ref), x.reaches > 0 ? `−${x.reaches}` : "0"] as const);
+        for (const [k, v] of reaches) (frenzied ? [always, math] : [math]).forEach((m) => m.set(k, v));
         const verdict = hunter !== null && a.foes[hunter]?.dies != null && a.hp > 0 ? "wins" : a.hp === 0 ? "dies" : null;
         verdicts[verdict ?? "none"]++;
         for (const box of [boxOf(1440, 900, "desk"), boxOf(844, 390, "phone")]) for (const [on, want] of [[false, always], [true, math]] as const) {
