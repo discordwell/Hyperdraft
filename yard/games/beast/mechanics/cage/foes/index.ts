@@ -245,7 +245,7 @@ export const foesOutside = (s: CageState, loose: readonly ThingView[]): readonly
 // ---- the door ----------------------------------------------------------------------------------------------------------------
 
 /** The steps before the bars are counted, in order. */
-const BEFORE_DOOR = ["types", "walks", "pulls"] as const;
+const BEFORE_DOOR = ["types", "walks", "overnight", "pulls"] as const;
 
 /** Whether any thing on the board may change the cage before a door at the turn's end is judged. */
 export const foesWalkIn = (s: CageState): boolean => asking(s).some((a) => BEFORE_DOOR.some((k) => a.foe[k] !== undefined));
