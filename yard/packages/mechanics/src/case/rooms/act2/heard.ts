@@ -15,6 +15,6 @@ export const heardRule: RoomRule<Heard | null> = {
   observe: (_es, s) => s,
   narrate: (now) => {
     const dead = (now as Heard | null)?.dead ?? [];
-    return dead.length === 0 ? [] : [`Dead this turn, for you pitched ${dead.length === 1 ? "it" : "them"} last turn: ${dead.join(", ")}.`];
+    return dead.length === 0 ? [] : [`Dead this turn, for you spent ${dead.length === 1 ? "it" : "them"} last turn: ${dead.join(", ")}.`];
   },
 };

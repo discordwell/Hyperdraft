@@ -36,12 +36,12 @@ export const bailiff: Fight = {
   kase: {
     id: CASE, name: "The Bailiff Calls", act: 3, tier: "elite", street: false,
     mech: says(`Each turn he tags your newest relic, and it's off for this fight. ${TAGS === 5 ? "Five" : TAGS} tags, and he leaves with the last one.`, `${TAGS === 5 ? "Five" : TAGS} tags, and he's gone`),
-    place: { plate: "bg/case/sorkin_writes_everything_down", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_bailiff_calls", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: LOTT }, says: "Nothing personal, Mr. Sloane. It's alphabetical." },
     people: [],
     enemies: [slot(LOTT)],
     waves: [wave([slot(MOVER)], 3), wave([slot(MOVER)], 5)],
-    scene: { name: "Sorkin's Counter", pattern: null },
+    scene: { name: "The Landing on Cable Street", pattern: null },
     beats: [
       together(
         // 5 on Hard.
@@ -56,7 +56,7 @@ export const bailiff: Fight = {
   leads: [
     {
       def: { id: leadId("a3_59_the_bailiff_calls"), act: 3, kind: "elite", title: "The Bailiff Calls", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "There's a man at Sorkin's with a writ for everything you own. He asked me how you spell Sloane.",
+      says: "There's a man on your landing with a writ for everything you own. He asked me how you spell Sloane.",
       by: "bust/super",
       pin: "bust/super",
       story: { channel: "door" },
@@ -64,7 +64,7 @@ export const bailiff: Fight = {
   ],
   spot: { district: "flats", spot: [0.62, 0.66] },
   story: {
-    speaker: "bust/super", knows: ["flats"],
+    speaker: "bust/super", head: "bust/ezra_lott", knows: ["flats"],
     cracked: ["The writ was for the fella who had your office before you. He's been dead since '26."],
     hands: {},
   },
