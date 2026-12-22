@@ -139,6 +139,8 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const l = phoneFight(box, enemies.map((e) => e.uid));
   const hand = presentedHand(m)!;
   const inHand = (uid: number | null): HandCard | null => (uid === null ? null : (hand.hand.find((x) => x.uid === uid) ?? null));
+  // A card gone from the hand is no longer held: drawn again, it would come up by itself.
+  if (read !== null && inHand(read) === null) setRead(null);
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const chosen = (uid: number): ActionKey | null => (choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === uid)?.key ?? null));
   const held = inHand(dragged ?? m.aim ?? read);

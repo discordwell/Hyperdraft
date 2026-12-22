@@ -207,6 +207,14 @@ const CSS = `
 .ph-dark-asks h2 { font-size: 24px; line-height: 1.1; ${RIM} }
 .ph-dark-asks p { margin: 0 0 2px; font-size: 14px; line-height: 1.3; ${RIM} }
 .ph-dark-asks p span { display: block; }
+/* On the lowest windows three answers fit under the story where they can. */
+@media (max-height: 400px) {
+  .ph-dark-asks { gap: 6px; padding: 0 12px 4px 0; }
+  .ph-dark-asks h2 { font-size: 21px; line-height: 1; }
+  .ph-dark-asks p { margin: -3px 0 0; line-height: 1.2; }
+  [data-form="phone"] .ph-dark-asks button.ph-answer { gap: 0; padding: 4px 14px 5px; line-height: 1.25; }
+  [data-form="phone"] .ph-dark-asks button.ph-answer:has(> i) { min-height: 62px; }
+}
 .ph-last { width: 100%; height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; display: flex; flex-direction: column; gap: 10px; padding: 16px 24px 24px; -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); }
 .ph-last > * { flex: none; }
 .ph-last header { display: flex; align-items: center; gap: 20px; min-height: 45%; ${RIM} }
