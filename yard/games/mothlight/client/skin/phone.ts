@@ -268,6 +268,9 @@ const CSS = `
 .tip:has(.ph-rows) [data-explain-card] { display: none; }
 .ph-rows { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; line-height: 1.3; }
 .ph-rows li { display: grid; grid-template-columns: 24px 1fr; gap: 6px; align-items: start; }
+.ph-rows li:has(> span:first-child:empty) { grid-template-columns: 1fr; }
+.ph-rows li > span:first-child:empty { display: none; }
+.tip:has(.ph-rows[data-all]) [data-tip-terms] { display: none !important; }
 [data-form="phone"] .tip { --fs-sm: 14px; --fs-xs: 13px; padding: 8px 12px !important; }
 [data-form="phone"] .tip .display { font-size: 17px !important; }
 [data-form="phone"] .tip:has(.ph-rows:not([data-listed=""])) { top: 50px !important; max-height: calc(100% - 66px - clamp(92px, 28%, 120px)) !important; }
