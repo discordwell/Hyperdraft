@@ -39,7 +39,7 @@ class Finance(TableGame):
         return [Deck(name, name, DECK_LINE[name], DECK_FACE[name]) for name in DECKS]
 
     def first_match(self) -> tuple[str, str]:
-        return "Bear Raid", "Quick Money"
+        return "Bull Run", "Old Money"                 # you borrow, as the introduction says, and they are slow enough to let you
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
