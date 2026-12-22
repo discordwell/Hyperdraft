@@ -2,8 +2,9 @@
 // `clientOf`). A client with its own build runs that build where it is, as before the shell (the first game's writes
 // its own dist/); a client the shell draws is built by the shell for that game alone, into dist/<id>/, with its
 // save-format.json beside the page (`writeSaveFormat`), for a game that names its terms (its wiki/terms.ts) the wiki's
-// words as wiki/ask.json (`writeShellAsk`; packages/wiki/src/ask.ts), and for a game with a wiki/build.ts its own page of
-// its rules as wiki/index.html (`buildOwnWiki`).
+// words as wiki/ask.json (`writeShellAsk`; packages/wiki/src/ask.ts), for a game with a wiki/build.ts its own page of its
+// rules as wiki/index.html (`buildOwnWiki`), and for a game with a plan the page a run is planned from as plan.html
+// (`writePlan`; packages/wiki/src/plan/).
 //
 //   node packages/shell/bin/build.ts [--game ID] [--dry-run]     --dry-run prints the command and runs nothing
 
@@ -12,6 +13,8 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Manifest } from "../../core/node/manifest.ts";
 import { SHELL, clientOf, gameArg, readManifest } from "../../core/node/manifest.ts";
+import { planFileOf } from "../../wiki/src/plan/load.ts";
+import type { SkinOf } from "../../wiki/src/plan/look.ts";
 import { ENVELOPE_VERSION, KEY, clientRefusal, namespaceOf, storageKey, storagePrefix } from "../src/game.ts";
 
 /**
@@ -82,6 +85,22 @@ export function buildOwnWiki(m: Manifest, dist: string): string | null {
   return page;
 }
 
+/**
+ * Writes `<dist>/plan.html` for a game the shell draws whose runs can be planned (packages/wiki/src/plan/load.ts): what a
+ * run gives, in the colours of the game's first skin. Its path, or null for a game with no plan.
+ */
+export async function writePlan(m: Manifest, dist: string): Promise<string | null> {
+  const { loadPlan, writePlanPage } = await import("../../wiki/src/plan/load.ts");
+  // Loading the client takes seconds, so a game with no plan does not.
+  if ((await loadPlan(m).catch(() => undefined)) === null) return null;
+  const { loadShellClient } = await import("../node/load.ts");
+  const client = (await loadShellClient(m)) as { readonly skin?: { readonly skins: readonly SkinOf[] } };
+  return writePlanPage(m, dist, client.skin?.skins[0] ?? null);
+}
+
+/** Whether a game has the page a run is planned from: the page's title and its wiki lead to it (vite.config.ts). */
+export const hasPlan = (m: Manifest): boolean => existsSync(join(m.root, planFileOf(m.id)));
+
 /** How a game's client is built: in which folder, the command, and the environment it adds. */
 export type BuildCommand = { readonly cwd: string; readonly cmd: string; readonly args: readonly string[]; readonly env: Readonly<Record<string, string>>; readonly dist: string };
 
@@ -102,7 +121,7 @@ export function shellModule(id: string | undefined): { readonly id: string; read
   return { id, module: join(m.root, c.module) };
 }
 
-/** Builds the game's client (`buildCommand`) and, for a game the shell draws, its save format, its ask file and its own wiki page if it has one; throws on a failure. */
+/** Builds the game's client (`buildCommand`) and, for a game the shell draws, its save format, its ask file, and its own wiki page and its plan's if it has them; throws on a failure. */
 export async function buildClient(m: Manifest): Promise<BuildCommand> {
   const b = buildCommand(m);
   const status = spawnSync(b.cmd, b.args, { cwd: b.cwd, stdio: "inherit", env: { ...process.env, ...b.env } }).status;
@@ -111,6 +130,7 @@ export async function buildClient(m: Manifest): Promise<BuildCommand> {
     await writeSaveFormat(m, b.dist);
     await writeShellAsk(m, b.dist);
     buildOwnWiki(m, b.dist);
+    await writePlan(m, b.dist);
   }
   return b;
 }
