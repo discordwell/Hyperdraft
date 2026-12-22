@@ -42,7 +42,7 @@ export const diamondRing: Build = (kit) => {
   cut.shape(gem, ["#78a2f6", 0.7, 0.03, 0.3, STONE]);
   times(8, (i) => { const a = (i / 8) * TAU; cut.plume(["#ffffff", 0, 0.2, 0.6, STONE], 1, [11.6 * sin(a), 4, 11.6 * cos(a), 0.34], [6.4 * sin(a), 9.4, 6.4 * cos(a), 0.34]); });
   cut.rotation.x = 0.5;
-  for (const [a, long, w] of [[0, 36, 1], [PI / 2, 36, 1], [PI / 4, 21, 0.7], [-PI / 4, 21, 0.7]] as const) for (const s of sides) rays.plume(["#ffffff", 0, 0.2, 1, STONE], 0.5, [0, 0, 0, w * 1.6], [s * long * 0.3 * cos(a), s * long * 0.3 * sin(a), 0, w * 0.6], [s * long * cos(a), s * long * sin(a), 0, 0]);
+  for (const [a, long, w] of [[0, 36, 1], [PI / 2, 36, 1], [PI / 4, 21, 0.7], [-PI / 4, 21, 0.7]] as const) for (const s of sides) rays.plume(["#dfe9ff", 0, 0.2, 0.86, STONE], 0.5, [0, 0, 0, w * 1.6], [s * long * 0.3 * cos(a), s * long * 0.3 * sin(a), 0, w * 0.6], [s * long * cos(a), s * long * sin(a), 0, 0]);
   kit.moves(({ time, wind, strike, hit, move, tell }) => {
     const flare = move === 1 ? max(wind * 0.6, strike) : 0, glitter = move === 0 ? strike : 0, fallen = tell("fallen"), jab = max(hit, 0.8 * glitter), beat = 0.5 + 0.5 * sin(time * 2.6);
     kit.lamps[EDGE] = (0.85 + 0.12 * sin(time * 5) + 0.7 * strike + 0.5 * hit) * (1 - fallen);

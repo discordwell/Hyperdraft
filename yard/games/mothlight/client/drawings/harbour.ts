@@ -33,17 +33,20 @@ const sprat: Drawing = (strike, hurt) =>
   + path("M122 134Q152 128 158 154Q138 164 122 148Z", red, 3) + eye(70, 116, strike ? 25 : 28, light, hurt, 0)
   + line(strike ? "M16 140L42 134M16 140L40 152" : hurt ? "M20 146Q30 138 40 146" : "M18 142Q30 150 44 146", ink, 5) + star(132, 98, 13);
 
+/** Two boards hinged at the nozzle, the leather in pleats between them, its face on it: full, or pressed flat as it blows. */
 const bellows: Drawing = (strike, hurt) => {
-  const big = strike ? 0.86 : hurt ? 1.12 : 1;
-  return path("M212 128L246 84Q236 128 246 174Z", weed, 4) + path("M110 52Q132 6 172 24Q156 44 164 62Z", weed, 4)
-    + path(strike ? "M54 120L6 106V150L54 140Z" : "M58 118L14 112V146L58 142Z", brass, 4) + path(strike ? "M10 102H-2V154H10Z" : "M18 106H6V152H18Z", brass, 3)
-    + (strike ? line("M-2 92Q-10 128 -2 164", "#dffcff", 0) + repeat(3, i => line(`M${2 - i} ${88 - i * 9}q10 -10 22 -4`, "#bff4ff", 4)) : "")
-    + group(`translate(136 128) scale(${big}) translate(-136 -128)`, path("M46 128Q54 34 136 32Q222 36 226 128Q222 222 136 226Q54 222 46 128Z", red, 4)
-      + repeat(6, i => line(`M${78 + i * 25} ${[60, 42, 36, 38, 50, 74][i]}Q${64 + i * 29} 128 ${78 + i * 25} ${[196, 214, 220, 218, 206, 182][i]}`, "#6a1734", 4)) + line("M72 78Q92 52 122 46", "#ffd0bc", 5)
-      + path("M126 166Q160 150 178 178Q156 206 128 190Z", weed, 3) + star(176, 110, 18, gold))
-    + eyes(94, 112, 24, strike ? 13 : 16, light, hurt, strike ? 24 : 12) + line(hurt ? "M80 150Q94 140 108 150" : "M78 148Q94 156 110 148", ink, 5);
+  const open = strike ? 26 : hurt ? 78 : 60, top = 132 - open, low = 132 + open;
+  const pleat = (k: number) => `L${204 - (k % 2) * 9} ${low - ((low - top) * k) / 8}`;
+  const board = (s: number) => path(`M62 ${132 + s * 16}L198 ${132 + s * open}Q212 ${132 + s * (open + 4)} 226 ${132 + s * (open + 6)}`, "none", 17) + line(`M62 ${132 + s * 16}L198 ${132 + s * open}Q212 ${132 + s * (open + 4)} 226 ${132 + s * (open + 6)}`, gold, 9)
+    + path(`M214 ${132 + s * (open + 8)}l22 ${s * 26}l4 ${s * -16}l10 ${s * -4}l-14 ${s * -12}z`, weed, 3) + oval(228, 132 + s * (open + 5), 7, brass, 7, 3);
+  return group(`rotate(${hurt ? 9 : strike ? -4 : 0} 128 132)`, repeat(4, (i) => path(`M${104 + i * 24} ${120 - open * (0.42 + i * 0.16)}q4 -26 24 -30q-2 18 0 24z`, i % 2 ? brass : weed, 3))
+    + path(`M62 118L200 ${top}${repeat(7, (i) => pleat(7 - i))}L200 ${low}L62 146Z`, red, 4)
+    + repeat(3, (i) => line(`M${74} ${126 + i * 6}L196 ${top + ((low - top) * (i + 1)) / 4}`, "#5d1310", 3))
+    + (strike ? "" : repeat(6, (i) => path(`M${150 + (i % 2) * 28} ${132 + (Math.floor(i / 2) - 1) * open * 0.62 - 4}l15 -1l-14 7z`, ivory, 2)))
+    + board(-1) + board(1)
+    + path("M66 112L44 118L30 116L28 148L44 146L66 152Z", brass, 4) + oval(29, 132, 6, ink, 13) + (strike ? line("M18 122Q8 126 2 120M18 132H0M18 142Q8 138 2 144", "#dff6ff", 4) : "")
+    + oval(106, 132, 38, ink, 19) + eyes(105, 131, 16, 12, LIT[1], hurt, 16));
 };
-
 const seal: Drawing = (strike, hurt) =>
   path("M150 190Q212 178 236 210Q246 236 218 228Q226 244 200 238Q160 236 140 218Z", deep, 4)
   + path(hurt ? "M58 214Q44 128 98 102Q160 82 196 140Q220 190 196 226Q120 244 58 214Z" : "M74 224Q58 160 76 112Q96 66 132 74Q186 96 204 166Q212 214 190 230Q120 244 74 224Z", deep, 4)

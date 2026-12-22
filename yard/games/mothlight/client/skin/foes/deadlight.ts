@@ -7,7 +7,7 @@ import { EYES, TAU, clamp, dice, fade, gold, ink, ivory, max, mix, ramp, sides, 
 const { sin, cos, abs, PI } = Math;
 const LAMP = 2;
 const horn = fade(["#0c0a16", 0.42, 0.24, 0.02], ["#4a3c74", 0.42, 0.2, 0.07], 0, 1), shin = fade(["#3a1d6e", 0.26, 0.32, 0.05], ["#9a5fe0", 0.26, 0.24, 0.13], 0, 1), stoneWhite = fade(["#6d6a86", 0.06, 0.6, 0.04], ["#ece8ee", 0.08, 0.42, 0.14], 0, 1);
-const slate: Finish = ["#3a2f66", 0.2, 0.4, 0.05], bare: Finish = ["#8c879c", 0.04, 0.8, 0.04];
+const slate: Finish = ["#3a2f66", 0.2, 0.4, 0.05];
 
 const lampGlow = (glow: number): Finish => ["#fff3cf", 0, 0.2, glow, LAMP];
 
@@ -133,12 +133,17 @@ export const deadLight: Build = (kit) => {
   doorAndWindows(lower, upper);
   lantern(kit, top, false);
   times(8, (i) => { const a = (i / 8) * TAU + 0.4; lower.plume(shin.from, 0.4, [22 * sin(a), -4, 22 * cos(a), 2.2], [23 * sin(a), -9, 23 * cos(a), 2], [22 * sin(a), -15 - (i % 3) * 3, 22 * cos(a), 0]); });
-  // Ten courses of loose stone, one gone for each blow it has taken.
+  // Its crust: ten clumps of barnacles that stand out from the tower on every side, one gone for each blow it has taken.
+  const shell = fade(["#6d5f9a", 0.1, 0.6, 0.05], ["#fbf3ff", 0.12, 0.34, 0.3], -3, 7, "z");
+  const barnacle = (part: Part, x: number, y: number, size: number, lean: number) => {
+    const at = (g: Parameters<Part["shape"]>[0]) => g.rotateX(PI / 2).rotateY(lean).translate(x, y, 0);
+    part.shape(at(new kit.three.LatheGeometry(([[1.3, -0.4], [1.12, 0.35], [0.74, 1.2], [0.56, 1.2], [0.44, 0.7]] as const).map(([r, h]) => new kit.three.Vector2(r * size, h * size)), 11)), shell);
+    part.shape(at(new kit.three.SphereGeometry(size * 0.54, 9, 4).scale(1, 0.4, 1).translate(0, 0.72 * size, 0)), ink);
+  };
   const stones = Array.from({ length: 10 }, (_, i) => {
-    const h = 0.1 + ((i * 7) % 10) * 0.088, a = -1.15 + ((i * 3) % 7) * 0.4 + roll() * 0.12, x = wall(h) * sin(a), z = wall(h) * cos(a), stone = joint(tower, x, h * HIGH, z);
-    stone.rotation.set(0, a, (roll() - 0.5) * 0.3);
-    stone.block(["#d9d3e2", 0.06, 0.5, 0.09], 0, 0, -0.5, 8.4 + roll() * 3, 6 + roll() * 1.4, 3.6, 1);
-    stone.block(bare, 0, 0, -1.4, 10 + roll() * 3, 7.4 + roll(), 2.6, 0.5);
+    const h = 0.09 + ((i * 7) % 10) * 0.09, a = ([-1.5, 1.45, -0.7, 0.75, 0.1] as const)[i % 5]! + (roll() - 0.5) * 0.24, x = wall(h) * sin(a), z = wall(h) * cos(a), stone = joint(tower, x, h * HIGH, z);
+    stone.rotation.set(0, a, (roll() - 0.5) * 0.5);
+    barnacle(stone, 0, 0, 4.6 + roll() * 0.9, 0); barnacle(stone, -5.6, 2.6 - roll() * 4, 3 + roll(), -0.35); barnacle(stone, 5, 3.4 - roll() * 5, 2.8 + roll(), 0.35); barnacle(stone, 0.8 + roll() * 2, -6, 2.4 + roll() * 0.8, 0);
     return { stone, x, y: h * HIGH, z, a };
   });
   const great = limb(kit, -21, -25, 17, 0.92), small = limb(kit, 22, -26, 17, 0.5);
