@@ -1,5 +1,5 @@
 // What `pnpm yard playable` says of how a game plays, beside whether it can be played: five lines at most, each a hint
-// and none a verdict (the owner, 2026-12-21: a gate is advice).
+// and none a verdict.
 //
 //   wins      a strong test player wins next to no run on Hard
 //   boss      a boss or a hard fight most of whose turns, once it is set up, do nothing to the player
