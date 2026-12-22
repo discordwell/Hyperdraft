@@ -10,7 +10,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import type { Listed } from "./phone/hand.tsx";
-import type { CourseView, GlyphName, Model } from "./shape.tsx";
+import type { CourseView, DelveObs, GlyphName, Model } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import { signText } from "../mechanics/course/foes/words.ts";
 import type { FoeSign } from "../mechanics/types.ts";
@@ -24,8 +24,8 @@ import { blockAt, cellAt, foeNameIn, foesDid, foeNamed, pageObs, rosterOf } from
 type Now = "lit" | "hangs" | "laid-pick" | "waits" | "covers" | "lies";
 /** The kinds the page draws: what a foe is doing now, and what it will do. */
 export type SignKind = FoeSign["kind"] | Now;
-/** One mark on something of hers: a foe's own sign, or what it is doing already. */
-export type Sign = Omit<FoeSign, "kind"> & { readonly kind: SignKind };
+/** One mark on something of hers: a foe's own sign, or what it is doing already. `away`: on a light the page does not show yet, one a foe still has. */
+export type Sign = Omit<FoeSign, "kind"> & { readonly kind: SignKind; readonly away?: true };
 
 /** What each foe with a place on the course is doing there, by its key. */
 const NOW: { readonly [ask: string]: Now | undefined } = { watch: "lit", crawler: "hangs", household: "laid-pick", hound: "waits", bearer: "covers" };
@@ -81,7 +81,26 @@ export function signsOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Sign
   if (o === null || o.turn === null) return [];
   const done = foesDid(m).length;
   const { signs } = o.turn.after;
-  return each([...nowAfter(signsNow(o.turn.course), signs.slice(0, done)), ...signs.slice(done)]);
+  return each([...nowAfter(signsNow(o.turn.course), signs.slice(0, done)), ...awayOf(signs.slice(done), thingsOn(o))]);
+}
+
+/** The cards laid and the things that stand on the page, by uid. */
+const thingsOn = (o: DelveObs): ReadonlySet<number> =>
+  new Set([...o.row.map((l) => l.uid), ...(o.turn?.course.blocks.flatMap((b) => (b.stands === null ? [] : [b.stands.uid])) ?? []), ...(o.turn?.course.beside.map((b) => b.uid) ?? [])]);
+
+/**
+ * The signs with those on a light a foe still has marked `away`, as its head wears them: a light shaken loose was taken
+ * again in the same turn, and the page showed only that it fell out (2026-12-22, seen with the Lamp-thief). The card
+ * that shakes one loose says so itself, and those that come back as a foe falls are said once.
+ */
+function awayOf(signs: readonly FoeSign[], here: ReadonlySet<number>): readonly Sign[] {
+  const isAway = (s: FoeSign) => "light" in s.on && !here.has(s.on.light);
+  const count = (foe: number, kind: FoeSign["kind"]) => signs.filter((s) => s.foe === foe && s.kind === kind).length;
+  return signs.flatMap((s, i): readonly Sign[] => {
+    if (!isAway(s)) return [s];
+    if (s.kind === "gives" && (count(s.foe, "gives") <= count(s.foe, "shakes") || signs.findIndex((x) => x.foe === s.foe && x.kind === "gives" && isAway(x)) !== i)) return [];
+    return [{ ...s, away: true }];
+  });
 }
 
 /** The names in a sign's words, by uid, as the page writes them: a foe's, and a card's or a light's. */
@@ -165,7 +184,10 @@ export function signsOn(signs: readonly Sign[]): SignsOn {
     if (lookOf(s).as === "range") range.push(s);
     else if ("block" in s.on) put(maps.block, s.on.block, s);
     else if ("card" in s.on) put(maps.card, s.on.card, s);
-    else if ("light" in s.on) put(maps.light, s.on.light, s);
+    else if ("light" in s.on) {
+      put(maps.light, s.on.light, s);
+      if (s.away === true) put(maps.foe, s.foe, s);
+    }
     else put(maps.foe, s.on.foe, s);
   }
   return { ...maps, range };
@@ -200,6 +222,12 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   covers: (foe) => `${foe}'s shield is over this block. A card laid here hurts nobody.`,
   lies: () => "Any card can be laid here to break it. One that digs still fires. Any other does nothing.",
 };
+/** Of a light no page shows yet, so the log's name for it would name none she sees. */
+const AWAY_WORDS: { readonly [K in SignKind]?: (foe: string) => string } = {
+  takes: (foe) => `${foe} takes back the light that falls out.`,
+  eats: (foe) => `${foe} eats the light that comes back.`,
+  gives: (foe) => `Each light ${foe} has is yours again, lit.`,
+};
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
 
 /** A thing's signs in words, worst first, as its hover and a phone's hold list them: a title, its number, and the line the log will say. */
@@ -207,7 +235,7 @@ export const signsListed = (signs: readonly Sign[] = [], names: Names): readonly
   signs.map((s) => ({
     glyph: lookOf(s).glyph,
     title: lookOf(s).title,
-    line: isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe)) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe),
+    line: (s.away === true ? AWAY_WORDS[s.kind]?.(names.foe(s.foe)) : undefined) ?? (isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe)) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe)),
     ...(s.n === undefined || zeroed(s) ? {} : { n: s.n }),
   }));
 
