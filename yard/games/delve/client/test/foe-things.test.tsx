@@ -8,7 +8,7 @@ import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
-import { doneTo, goesBy, headsOver, thingsOn } from "../foe-things.tsx";
+import { doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
 import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView } from "../shape.tsx";
@@ -51,19 +51,24 @@ describe("what the foes have on the course", () => {
     const said = (sign: FoeSign) => ({ e: "mech", by: "course", ev: "sign", n: sign.n ?? 1, about: { own: sign } }) as unknown as DelveEvent;
     const rest = { inner: { hp: 70, gold: 0, deck: [], encounter: { turn: 1, energy: 0, block: 0, drunk: 0, statuses: {}, hand: [], window: [], unseen: [], discard: [], exhausted: [], habits: [], enemies: [], beats: [], meter: 0, augie: 0, held: { symbols: [], wilds: 0 } } }, row: [], fired: 0 } as unknown as DelveView;
     const bite: FoeSign = { foe: 7, kind: "bite", on: { block: 2 }, n: 9 }, stone: FoeSign = { foe: 7, kind: "stone", on: { block: 0 } };
-    const worked = { e: "row", row: [], card: null, from: null, to: null } as unknown as DelveEvent;
+    const letGo = { e: "cardMoved", card: 3, from: "hand", to: "discard" } as unknown as DelveEvent;
+    const cleared = { e: "row", row: [], card: null, from: null, to: null } as unknown as DelveEvent;
     const seenOn = (turn: number, view: DelveView) => stillDone({ obs: at(turn), shown: null, view });
 
-    it("draws the Hound's head back as the Work ends, and still counts its bite as told", () => {
-      const bitten = engine.fold(rest, said(bite)), over = engine.fold(bitten, worked);
+    // Regression (2026-12-22, seen in the Shell-Beast's film): the shell struck back while still shut, and from the second
+    // turn on no bite and no shut shell would have shown.
+    it("draws the Hound's head back as the Work ends and the foes act, and brings it down again in the next Work", () => {
+      const bitten = engine.fold(rest, said(bite)), over = engine.fold(bitten, letGo);
       expect(seenOn(1, bitten)).toEqual([bite]);
       expect(seenOn(1, over)).toEqual([]);
       expect(foesDid({ obs: at(1), shown: null, view: over })).toEqual([bite]);
+      const next = engine.fold(engine.fold(over, { e: "turnStarted", turn: 2 } as DelveEvent), cleared);
+      expect(seenOn(2, engine.fold(next, said(bite)))).toEqual([bite]);
     });
 
     // Regression (2026-12-22, seen in the Hod-carrier's film): his stones landed, went as the next turn started, and came back with its page.
     it("leaves a stone where it landed until the page is the next turn's, whatever is told after that turn has started", () => {
-      const landed = engine.fold(engine.fold(engine.fold(rest, worked), said(stone)), { e: "turnStarted", turn: 2 } as DelveEvent);
+      const landed = engine.fold(engine.fold(engine.fold(rest, letGo), said(stone)), { e: "turnStarted", turn: 2 } as DelveEvent);
       const later: FoeSign = { foe: 8, kind: "stops", on: { card: 3 } };
       expect(seenOn(1, engine.fold(landed, said(later)))).toEqual([stone]);
       expect(seenOn(2, landed)).toEqual([]);
@@ -105,6 +110,13 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ ask: "thief", n: 3 }, { done: [sign("takes")] })).toBe("sack-4");
     expect(does({ ask: "crawler", at: 3 })).toBe("hangs");
     expect(does({ ask: undefined })).toBeNull();
+  });
+
+  it("turns the shield as its bearer does, and has it for no other foe", () => {
+    const bearer = { uid: 7, ask: "bearer", from: 3, to: 5 } as unknown as CourseView["foes"][number];
+    expect(shieldAt(bearer, [sign("stops")])).toEqual({ from: 3, to: 5 });
+    expect(shieldAt(bearer, [{ foe: 7, kind: "turns", on: { block: 0, to: 2 } }])).toEqual({ from: 0, to: 2 });
+    expect(shieldAt({ uid: 7, ask: "hound", at: 2 } as unknown as CourseView["foes"][number], [])).toBeNull();
   });
 
   it("puts what the King takes in his own arms until his next turn, and then in the Hall Miner's he hands it to", () => {

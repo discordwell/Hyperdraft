@@ -578,7 +578,7 @@ export const engine: Engine<Shape> = {
   // the folded view when a replay settles, so a count left standing hid the forecast on every later turn (T7 r1 p1
   // fixer, 2026-12-09: the lookers' worst finding).
   fold: (v, e) => {
-    if (e.e === "row") return { ...v, ...(e.card === null ? { worked: turnIn(v) } : {}), row: e.row, fired: e.card === null ? 0 : v.fired };
+    if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "encounterStarted") {
       const { signs: _signs, worked: _worked, falls: _falls, ...rest } = v;
       v = rest;
@@ -586,7 +586,13 @@ export const engine: Engine<Shape> = {
     if (e.e === "defeated" && e.how === "killed") v = { ...v, falls: { ...v.falls, [e.enemy]: (v.falls?.[e.enemy as unknown as number] ?? 0) + 1 } };
     const sign = signIn(e as GameEvent);
     if (sign !== null) return { ...v, signs: [...(v.signs ?? []).filter((x) => x.turn >= turnIn(v) - 1), { turn: turnIn(v), sign }] };
-    if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) return { ...v, fired: v.fired + 1 };
+    if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) {
+      const { worked: _worked, ...on } = v;
+      return { ...on, fired: v.fired + 1 };
+    }
+    // The Work is over as the hand is let go: the row's own event is the step's last, after the foes have acted and the
+    // next turn has started.
+    if (e.e === "cardMoved" && e.from === "hand" && e.to === "discard" && v.worked !== turnIn(v)) v = { ...v, worked: turnIn(v) };
     if (e.e === "mech" && e.by === COURSE && oreWonBy(e.ev, e.n) > 0) return { ...v, ore: (v.ore ?? 0) + oreWonBy(e.ev, e.n) };
     const inner = foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES);
     return e.e === "encounterEnded" ? { ...v, inner, ore: 0 } : { ...v, inner };
