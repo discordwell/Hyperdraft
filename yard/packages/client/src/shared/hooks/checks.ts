@@ -18,7 +18,7 @@ import { CUTSCENE_REGIONS } from "../facts.ts";
 import type { StageProbe } from "../../stage/app.ts";
 import { STAGE_CAPS } from "../../stage/resolution.ts";
 import { figureIn } from "../assets/figure-in.ts";
-import { parseSpendPayload } from "@yard/core";
+import { coming, parseSpendPayload } from "@yard/core";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 type Figure = StageProbe["figures"][number];
@@ -704,7 +704,8 @@ function heart(e: EncounterView): string[] {
   if (e.pending !== null || e.incoming.unknown.length > 0) return [];
   const tag = document.querySelector("[data-region=player-plate] [data-heart-tag]");
   const shown = tag === null ? 0 : Number(tag.getAttribute("data-heart-tag"));
-  return shown === e.incoming.afterBlock ? [] : [`the heart tag says ${shown}; the observation's Incoming gets ${e.incoming.afterBlock} past Block`];
+  const { afterBlock } = coming(e.incoming);
+  return shown === afterBlock ? [] : [`the heart tag says ${shown}; the observation's Incoming gets ${afterBlock} past Block`];
 }
 
 /** The band's tiles: each step's pips placed, ghosts and count. */

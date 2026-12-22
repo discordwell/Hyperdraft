@@ -22,13 +22,13 @@ import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineSt
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { yoursHits } from "../debt/bailiff.ts";
 import { barLanded, holds } from "./bar.ts";
-import { takesNow } from "./company.ts";
+import { lastOfHers, stampsFor, takesNow, waitsNow } from "./company.ts";
 import { chipperView } from "./chipper.ts";
 import { crowdView } from "./crowd.ts";
 import { readerNow, staleKind } from "./cardop.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV } from "./foes.ts";
-import { getsUpWith, managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
+import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitsBack } from "./habits.ts";
 import { timesOf } from "./bar.ts";
 import { counted, landingOf, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
@@ -150,6 +150,8 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   words.push(...yoursWords(es, s, landing, settled));
   const thrown = hatCoin(es, landing);
   if (thrown > 0) words.push(`${thrown} coin in the hat.`);
+  const again = stampsFor(es, s, landing.deals);
+  if (again !== null) words.push(`Beats your best: one more ${cardName(es, again)}.`);
   const goesOn = landsFree(es, s);
   const cleared = landing.up.length === 0 && landing.fells.length === es.enc.enemies.length;
   const anyway = goesOn || cleared ? 0 : closesAnyway(es, s);
@@ -338,6 +340,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const skate = open ? skateFor(es, s) : null;
   const line = counted(es, s, null);
   const parts = timesNow(es, s);
+  const [waits, beats] = [waitsNow(es, s), lastOfHers(es, s)];
   const view: LineView = {
     cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: x.points, plain: x.plain, ...(line.framed.has(x) ? { framed: x.framed! } : {}) })),
     points: { tricks: line.tricks, plain: line.plain },
@@ -363,7 +366,8 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     counter: counter.words,
     missing: counter.missing,
     notches: s.notches,
-    company: { eaten: s.company.eaten, feeds: (s.plays ?? 0) === 0 && holds(es, "can_of_worms"), best: s.company.best, free: [...s.company.stamped, ...s.company.free], put: s.company.put.length, takes: takesNow(es) },
+    company: { eaten: s.company.eaten, feeds: (s.plays ?? 0) === 0 && holds(es, "can_of_worms"), best: s.company.best, stamped: s.company.stamped, fresh: s.company.fresh ?? [], waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid) }, takes: takesNow(es, s) },
+    beats: beats === null ? null : cardName(es, beats),
     sent: es.enc.enemies.flatMap((e) => {
       const to = e.hp > 0 ? ledgerSends(es, e.uid) : null;
       return to === null ? [] : [{ from: e.uid as number, to: to as number }];
@@ -403,6 +407,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   if (m.worms > 0) out.push(`  Worms in your bearings: ${m.worms === 1 ? "one spin" : `${m.worms} spins`} of your landing ${m.worms === 1 ? "counts" : "count"} for nothing.`);
   if (m.hush?.next === true) out.push("  Shh: the next trick scores nothing.");
   if (m.sign !== null) out.push(`  The sign says NO ${KIND_WORD[m.sign.kind].many.toUpperCase()}: each one hits you for ${m.sign.hits}.`);
+  if (m.long !== null) out.push(`  Too long: ${longSays(m.long)}`);
   for (const c of v.cards) if (c.framed !== undefined) out.push(`  In a frame: ${c.name} scores only if you land on the foe who has it.`);
   const c = v.crowd;
   if (c !== null && c.asks !== null) out.push(`  The crowd asks what you came to do: ${c.asks.map((x) => `${KIND_WORD[x.kind].many} (${x.tricks} in your deck)`).join(", ")}. Each one in a landing adds ${figure(c.step)} more than the last.`);

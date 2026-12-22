@@ -49,7 +49,6 @@ def touches(body):
 
 def look(net, im):
     """Which way a face looks; its bust's middle, its side, and how far across the face itself is, in the picture's pixels; and how large the head is, with how sure. None where no face is sure."""
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../packages/client/tools/relief"))
     from draft import keypoints
 
     P, sure = keypoints(net, np.asarray(im))
@@ -85,7 +84,7 @@ def open_(jobs, weights):
             im = ImageOps.mirror(im)
         if not j["figure"]:
             im.convert("RGB").save(j["raw"], compress_level=1)
-            said.append({"key": j["key"], "pieces": 0, "dropped": 0, "touches": [], "looks": None, "face": None, "big": None})
+            said.append({"key": j["key"], "pieces": 0, "dropped": 0, "touches": [], "looks": None, "face": None, "big": None, "across": None})
             continue
         if j["wipe"] is not None:
             im = im.convert("RGBA")
@@ -102,7 +101,8 @@ def open_(jobs, weights):
             way, face, big = look(net, im)
         if j["face"] is not None:
             face = [v * im.width for v in j["face"]]
-        said.append({"key": j["key"], "pieces": pieces, "dropped": dropped, "touches": touches(body), "looks": way, "face": face, "big": big})
+        across = np.where(body.any(0))[0]
+        said.append({"key": j["key"], "pieces": pieces, "dropped": dropped, "touches": touches(body), "looks": way, "face": face, "big": big, "across": [int(across[0]), int(across[-1])]})
     print(json.dumps(said))
 
 
@@ -128,8 +128,10 @@ def light(im, reading):
     """Where the light falls from: how much brighter than what lies about it a point is, against which way it faces."""
     from scipy import ndimage as ndi
 
+    from relief import about
+
     r = np.load(reading)
-    x, y, s = (int(v) for v in r["box"])
+    x, y, s = about(im)
     n = r["n"].astype(np.float32)
     t = n.shape[1]
     ys, xs = np.mgrid[0:t, 0:t]
@@ -139,9 +141,9 @@ def light(im, reading):
     q[ok] = im[py[ok].astype(int), px[ok].astype(int)]
     solid = ndi.binary_erosion(q[..., 3] > 0.95, iterations=2)
     w = solid.astype(np.float32)
-    about = lambda v: v - ndi.gaussian_filter(v * w, 12) / (ndi.gaussian_filter(w, 12) + 1e-6)
-    lum = about(np.log(q[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32) + 0.03))[solid]
-    N = np.stack([about(n[i])[solid] for i in range(3)], 1)
+    round_it = lambda v: v - ndi.gaussian_filter(v * w, 12) / (ndi.gaussian_filter(w, 12) + 1e-6)
+    lum = round_it(np.log(q[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32) + 0.03))[solid]
+    N = np.stack([round_it(n[i])[solid] for i in range(3)], 1)
     good = np.abs(lum) < np.percentile(np.abs(lum), 85)
     right, up, _ = np.linalg.lstsq(N[good], lum[good], rcond=None)[0]
     # The painted set's own reads -0.45 to 0.12 across and 0.26 to 0.59 up.
@@ -193,6 +195,7 @@ def sheet(files, to):
 
 
 if __name__ == "__main__":
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../packages/client/tools/relief"))
     what, jobs, *rest = sys.argv[1:]
     with open(jobs) as f:
         jobs = json.load(f)

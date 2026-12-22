@@ -19,8 +19,11 @@ const caseRows: Readonly<Record<CaseId, number>> = Object.fromEntries(([1, 2, 3]
   return plain.slice(Math.ceil(plain.length / 2)).map(kase => [kase.id, HEAVY_FROM] as const);
 }));
 
-/** What a warm bed at a cove costs, and it heals to full. Four runs of six ended with 250 gold and more and nothing left to buy (first players, 2026-12-22). */
-export const BED = 70;
+/**
+ * What a warm bed at a cove costs, and what each one bought adds to the next: it heals to full. Four runs of six ended with
+ * 250 gold and more and nothing left to buy; at one price for ever it was bought without a thought (first players, 2026-12-22).
+ */
+export const BED = { base: 70, step: 40 };
 
 /** What each foe of an ambush starts with, by act: it pays better than the fight beside it, and hits harder. */
 export const AMBUSH_FLAME: Readonly<Record<ActNo, number>> = { 1: 2, 2: 3, 3: 4, 4: 4 };
@@ -29,7 +32,7 @@ export const road: MapRules = {
   kinds: {
     fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 10 },
     hard: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 5 },
-    cove: { does: { does: "either", of: ["rest", "study"], acts: `pay ${BED} gold and heal to full` }, word: "Cove", weight: 3 },
+    cove: { does: { does: "either", of: ["rest", "study"], acts: "pay gold and heal to full" }, word: "Cove", weight: 3 },
     shop: { does: { does: "fence" }, word: "Shop", weight: 3 },
     wreck: { does: { does: "event", says: "a relic or gold" }, word: "Wreck", weight: 1 },
     dark: { does: { does: "event", says: "a choice" }, word: "Dark water", weight: 7, hidden: true },
@@ -69,7 +72,7 @@ export type Change =
   | { readonly do: "allGold"; readonly least: number }
   | { readonly do: "health"; readonly n: number | "all" }
   | { readonly do: "mostHealth"; readonly n: number }
-  /** Lights the lantern if it is out, and the next fight starts with 2 Flame for each `n`. */
+  /** Lights the lantern if it is out, and the next fight starts with the Flame of `n` lights more. */
   | { readonly do: "lantern"; readonly n: number }
   /** `least`: only a lantern with so many lights will do, so what one fight lit does not buy a rare card. */
   | { readonly do: "lanternOut"; readonly goldEach?: number; readonly least?: number }
