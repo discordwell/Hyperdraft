@@ -22,12 +22,16 @@ export const FOES = {
   rig: { hull: 36, r: 0.85, run: [3.5, 6], turn: 60, wish: "curl", want: 3, chain: 3, guns: [{ side: "touch", hit: 14 }] },
   load: { hull: 24, r: 0.9, run: [3.5, 6], turn: 60, wish: "curl", want: 3, chain: 3, load: true, guns: [{ side: "touch", hit: 14 }] },
 
+  // The Freeway: traffic, in lanes, off one end of the road and in at the other. What is wrecked stays in its lane.
+  // Looks at its phone: where it is next turn, and the turn after, is known. Shove it, and it lives in another lane.
+  phone: { hull: 24, r: 0.8, run: [7, 7], turn: 0, wish: "on", lanes: true, guns: [{ side: "touch", hit: 15 }] },
+
   bus: { hull: 64, r: 0.95, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, guns: [{ side: "bow", reach: 4.5, hit: 14 }] },
   trailer: { hull: 40, r: 0.8, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, shuts: true, guns: [{ side: "port", reach: 2.6, hit: 8 }, { side: "starboard", reach: 2.6, hit: 8 }] },
 } as const satisfies Record<string, Kind>;
 
-/** How much tougher drivers are and how much harder they hit, by act. */
-export const ACTS = [{ hull: 1, hits: 1 }, { hull: 1.7, hits: 1.25 }, { hull: 2.5, hits: 1.5 }] as const;
+/** How much tougher drivers are and how much harder they hit, by act, and whether a wreck stays on the road. */
+export const ACTS = [{ hull: 1, hits: 1 }, { hull: 1.7, hits: 1.25, wrecks: true }, { hull: 2.5, hits: 1.5 }] as const;
 
 type G = Group & LineUp & { readonly foes: readonly (keyof typeof FOES)[] };
 type Rows = Pick<G, "foes" | "at">;
@@ -42,6 +46,11 @@ const wide = { foes: ["rig", "load", "load", "courier"], at: [[1.5, 2.6, 190], [
 const rush = { foes: ["paper", "courier", "milk", "camper", "tailgater", "paper"], at: [[0.7, 2.9, 190], [1.1, -2.3, 170], [4, -3.5, 200], [6, 1, 180], [-11.2, 1.5, 0, 2], [11.4, 0, 180, 3]] } as const satisfies Rows;
 const tails = { foes: ["tailgater", "tailgater", "sunday", "courier", "camper"], at: [[-6.5, 4.6, -40], [-11.2, -1.5, 0, 2], [1, 1.4, 180], [5, -2, 180], [11.2, 0, 180, 2]] } as const satisfies Rows;
 const jam = { foes: ["rig", "load", "load", "sunday", "milk", "courier"], at: [[2, -3, 170], [4.1, -3.4, 170], [6.2, -3.8, 170], [0.5, 1.6, 180], [6, 2.5, 190], [11.2, 1, 180, 2]] } as const satisfies Rows;
+
+// The Freeway's lanes run at -4.5, -1.5, 1.5 and 4.5, and everybody drives to the right, as you do.
+// Traffic to cross: the lanes are never all full, and the one who comes to meet you has to cross them too.
+const dial = { foes: ["phone", "phone", "paper", "phone"], at: [[-10.4, -1.5, 0], [-2, 1.5, 0], [8.5, -3, 180], [-9, 4.5, 0, 2]] } as const satisfies Rows;
+
 const school = { foes: ["bus", "trailer", "trailer", "trailer", "trailer", "trailer"], at: [[0, 3.6, 180], [2.15, 3, 180], [4.3, 2.4, 180], [6.45, 1.8, 180], [8.6, 1.2, 180], [10.75, 0.6, 180]] } as const satisfies Rows;
 
 export const GROUPS = {
@@ -57,7 +66,7 @@ export const GROUPS = {
   bossOne: { act: 1, rank: "boss", ...school },
 
   // Until these roads have drivers of their own, they have those of the first, tougher.
-  gateTwo: { act: 2, rank: "fight", soft: true, ...sunday },
+  dial: { act: 2, rank: "fight", soft: true, ...dial },
   roundTwo: { act: 2, rank: "fight", ...milk },
   pairTwo: { act: 2, rank: "fight", ...wide },
   picketTwo: { act: 2, rank: "hard", ...rush },

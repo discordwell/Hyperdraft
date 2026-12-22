@@ -160,6 +160,8 @@ export const DRIVER_WORDS: DriverWords = {
   straight: () => "Never turns",
   heavy: () => "Too heavy to shove, and a crash hurts it half as much",
   left: () => "Is left behind when the ship in front is wrecked",
+  lanes: () => "Keeps to the lanes. Where the road ends it drives off, and comes in again at the other end",
+  on: (hit) => `Never looks up. It goes straight on and crashes into the first thing in its lane, for ${hit}. It takes ${K.CRASH} for each space it had left`,
 };
 
 /** The item on Gloria's clipboard, one a fight. */

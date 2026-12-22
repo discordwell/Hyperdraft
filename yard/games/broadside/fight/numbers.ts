@@ -38,6 +38,8 @@ export const K = {
   LINK: 2.15,
   /** How much harder a driver is hit that aims at you. */
   AIMS: 2,
+  /** The middles of the lanes of a road that has them, from its left side to its right. */
+  LANES: [-4.5, -1.5, 1.5, 4.5],
   /** The width of what lies on the road behind you. */
   WAKE: 0.7,
 } as const;
