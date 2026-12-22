@@ -19,6 +19,8 @@ import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
+import { KEEP } from "../mechanics/course/keepsakes.ts";
+import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
 import { QUESTIONS } from "./questions.ts";
 import { RUN_PAGES } from "./run.ts";
@@ -279,14 +281,14 @@ const KEEPSAKE_SAYS: Readonly<Record<string, Says>> = {
   feltboots: { reads: [T.mark] },
   crock: NONE,
   vest: { makes: [T.guard] },
-  hardhat: { reads: [T.dark, T.guard, T.ravenous] },
+  hardhat: { reads: [T.dark, T.guard] },
   saltpouch: NONE,
   wedgebag: { status: { term: T.cracks, on: "foes", ways: ["puts"] } },
   gloves: { status: { term: T.rise, on: "you", ways: ["puts"] } },
   strap: { makes: [T.ore, T.noise], reads: [T.dig] },
   oresack: { makes: [T.ore], reads: [T.arrival] },
   file: { reads: [T.forge, T.edge] },
-  apron: { reads: [T.snap] },
+  apron: { reads: [T.snap, T.wall] },
   pocketmirror: { reads: [T.dark] },
   coldchisel: { status: { term: T.undermined, on: "foes", ways: ["puts"] } },
   hobnails: NONE,
@@ -692,7 +694,7 @@ export const terms: GameTerms = {
         "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls.",
         "In the caves every unlit night thing is Ravenous: each of its hits deals more.",
         "In the Old Country no foe's intent shows until a light stands.",
-        "While you carry a Hard Hat, hits from the meadow's dark meet your Guard, and no night thing in the caves is Ravenous.",
+        `While you carry a Hard Hat, each hit from a foe in the dark deals ${KEEP.hardhat.less} less, in every place, and your Guard meets it on the meadow too.`,
         "The dark hides the move a foe will make next, never the order of the moves it repeats.",
       ],
       rules: ["light.fell", "light.salt", "light.hall", "light.order"],
@@ -765,7 +767,7 @@ export const terms: GameTerms = {
       page: [
         `${listed(SNAPS)} ${SNAPS.length === 1 ? "snaps" : "snap"}.`,
         "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. Its page gives the number.",
-        "The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it.",
+        "The snap is a hit of its own: it meets her Guard even from the dark, its Rise does not add to it, and a Hard Hat takes nothing off it.",
         "A wall laid to the left of the hits stands before they land. The Den Mother snaps past any wall, and only Guard meets it.",
         "A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work.",
       ],
@@ -1003,7 +1005,7 @@ export const terms: GameTerms = {
       kind: "status",
       forms: ["Ravenous"],
       short: "In the caves every unlit night thing is Ravenous: each point adds 1 to every hit it makes.",
-      page: ["It lasts while the night thing stands unlit. A light settles it, and it stops being Ravenous.", "No card or keepsake gives it, and while you carry a Hard Hat none has it."],
+      page: ["It lasts while the night thing stands unlit. A light settles it, and it stops being Ravenous.", `No card or keepsake gives it. While you carry a Hard Hat, each hit from the dark deals ${KEEP.hardhat.less} less, as much as Ravenous adds.`],
       rules: ["light.salt"],
     }),
     row({
