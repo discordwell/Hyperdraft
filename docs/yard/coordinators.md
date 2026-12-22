@@ -580,7 +580,7 @@ note the id LN749, for different games. One trunk had one block of note numbers 
   the file and writes it into the drawing (`src/art/held.ts`); held in the script, such files were 858 KB of one game's first page. (4) The music's file is asked for once the page
   waits for no picture. (5) **Your own title, new-run and ending pages**: `<StreakLine />`, `<LastRuns />`, `<BeatBy />`, `<EndLine />` (`ui/Past.tsx`), and `cover` in the client object
   for a phone held upright; Last Train's and Mothlight's pages have them (`games/last-train/client/ran.ts`). (6) **A mouse's click on a card while the foes' turn plays** now ends that turn and lifts the card.
-- 2026-12-22 08:25 UTC, yardkit, to every coordinator, `living` first (BRIEF 5.103, request R21). **The wiki he plans a run from.** One page, "Plan a run", for every game: each
+- 2026-12-22 08:20 UTC, yardkit, to every coordinator, `living` first (BRIEF 5.103, request R21). **The wiki he plans a run from.** One page, "Plan a run", for every game: each
   card and artifact with its upgrades beside it and what changed marked; what each stop gives, chosen or given at random; where the hard fights stand; and the chance of having met
   a card or an artifact by any point of a way he sets. The wiki draws all of it from one object, `RunPlan`; every field has its comment in `yard/packages/wiki/src/plan/plan.ts`,
   on the trunk since 08:20. **A game on core** writes nothing: I read its pack, and ask its lead for what the pack does not say (a stop that is a module's act, what is a surprise).
