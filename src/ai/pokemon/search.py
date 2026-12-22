@@ -12,12 +12,12 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from src.ai.pokemon.port import PORT, Move
+from src.ai.pokemon.think import _Z, mon_key, options
 from src.ai.pokemon.value import FACTS, LORE, Value, known, lack
 from src.engine import pokemon_core as C
 from src.engine.pokemon_core import Game, Mon
 
 WON = 100.0
-_Z = [random.Random(7).getrandbits(61) for _ in range(400)]
 
 
 @dataclass
@@ -32,17 +32,6 @@ class Effort:
     ahead: int = 1  # turns played on from there: the reply, then on for both
 
 
-# ---------------------------------------------------------------- positions that are the same
-def mon_key(g: Game, m: Mon) -> int:
-    k = known(g, m)
-    if k.key is None:
-        cards = g.cards
-        k.key = hash((k.card.n, sum([_Z[cards[e].n] for e in m.energy]), cards[m.tool].n if m.tool else 0, m.damage,
-                      m.status, m.came if m.came == g.turn else 0, m.grew if m.grew == g.turn else 0,
-                      m.used if m.used == g.turn else 0, len(m.cards), m.marks))
-    return k.key
-
-
 def key(g: Game) -> tuple:
     cards = g.cards
     parts = []
@@ -54,100 +43,6 @@ def key(g: Game) -> tuple:
     a = g.asked
     return (parts[0], parts[1], cards[g.stadium[0]].n if g.stadium else 0, g.turn, g.phase, g.again, g.over,
             (a.seat, a.options, a.data) if a is not None else None)
-
-
-# ---------------------------------------------------------------- moves worth a look
-def wanted(g: Game, me: int, m: Mon, letter: str) -> bool:
-    """Whether an Energy of this kind does anything for it."""
-    card = g.face(m)
-    have = "".join(g.letters(m))
-    if card.name == "Chien-Pao ex" and letter == "W":
-        return True
-    if card.name == "Munkidori" and letter == "D":
-        return "D" not in have
-    if any(lack(have + letter, cost) < lack(have, cost) for cost in LORE.costs[card.n]):
-        return True
-    return m is g.seats[me].active and len(have) < g.retreat_cost(m)
-
-
-def throwing(g: Game, listed: list[Move]) -> list[Move]:
-    """Hail Blade's Energy: as many as it takes to Knock Out and no more, those that are missed least first."""
-    me = g.asked.seat
-    mons, target = g.seats[me].mons(), g.seats[1 - me].active
-    thrown = g.asked.data[0]
-    left = g.left(target)
-    enough = thrown and g.dealt(me, mons[0], target, 60 * thrown) >= left
-    if enough:
-        return [("stop",)]
-    least = max((m for m in listed if m[0] == "pick"),
-                key=lambda m: next(len(x.energy) - 3 * (x is mons[0]) for x in mons if m[1] in x.energy))
-    if thrown and g.dealt(me, mons[0], target, 60 * (thrown + sum(g.letters(x).count("W") for x in mons))) < left:
-        return [least, ("stop",)]
-    return [least]
-
-
-def options(g: Game, value: Optional[Value] = None) -> list[Move]:
-    """The moves that may matter: of targets that are alike only the first, and no Energy where it does nothing."""
-    a = g.asked
-    if a is not None and a.source == "Hail Blade":
-        return throwing(g, C.moves(g))
-    listed = PORT.moves(g)
-    if a is not None:
-        if a.kind == "discard" and value is not None and len(listed) > 4:  # what is held least dear
-            w, cards = value.w, g.cards
-            return sorted(listed, key=lambda m: w[FACTS.held[cards[m[1]].n]] if m[0] == "pick" else 9.0)[:4]
-        if a.where != "play" or len(listed) < 3:
-            return listed
-        seen: set = set()
-        out = []
-        for move in listed:
-            if move[0] == "pick":
-                m = g.mon(move[1])
-                k = (mon_key(g, m), m is g.seats[g.owner(m.id)].active, g.owner(m.id))
-                if k in seen:
-                    continue
-                seen.add(k)
-            out.append(move)
-        return out
-    me = g.mover
-    s = g.seats[me]
-    seen = set()
-    out = []
-    psychic = None
-    for move in listed:
-        what = move[0]
-        if what in ("energy", "evolve", "play", "ability") and len(move) > 2:
-            m = g.mon(move[2])
-            if what == "energy" and not wanted(g, me, m, g.cards[move[1]].type):
-                continue
-            if what == "ability":
-                name = g.face(g.mon(move[1])).ability.name
-                if name == "Super Cold":
-                    if not wanted(g, me, m, "W"):
-                        continue
-                elif name == "Psychic Embrace":
-                    if g.face(m).name not in ("Drifloon", "Scream Tail") and not wanted(g, me, m, "P"):
-                        continue
-                k = (what, name, mon_key(g, m), m is s.active or m is g.seats[1 - me].active)
-            else:
-                k = (what, g.cards[move[1]].n, mon_key(g, m), m is s.active or m is g.seats[1 - me].active)
-            if k in seen:
-                continue
-            seen.add(k)
-        elif what == "ability":
-            m = g.mon(move[1])
-            k = (what, mon_key(g, m), m is s.active)
-            if k in seen:
-                continue
-            seen.add(k)
-        elif what == "retreat":
-            m = g.mon(move[1])
-            k = (what, mon_key(g, m), tuple(sorted(g.cards[e].n for e in move[2:])))
-            if k in seen:
-                continue
-            seen.add(k)
-        out.append(move)
-    return out
 
 
 # ---------------------------------------------------------------- the search

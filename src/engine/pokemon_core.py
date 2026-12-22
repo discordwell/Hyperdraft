@@ -1064,12 +1064,12 @@ def moves(g: Game) -> list[tuple[str, ...]]:
                 aims = aims_of(g, me, cid)
                 out += [("play", cid)] if aims is None else [("play", cid, aim) for aim in aims]
         for m in mine:
-            a = g.face(m).ability
-            if a is not None and a.use is not None and why_ability(g, me, m) is None:
-                if a.aims is None:
+            ability = g.face(m).ability
+            if ability is not None and ability.use is not None and why_ability(g, me, m) is None:
+                if ability.aims is None:
                     out.append(("ability", m.id))
                 else:
-                    out += [("ability", m.id, aim) for aim in a.aims(g, me, m)]
+                    out += [("ability", m.id, aim) for aim in ability.aims(g, me, m)]
         if g.stadium and cards[g.stadium[0]].ability is not None and why_stadium(g, me) is None:
             out.append(("stadium",))
         if why_retreat(g, me) is None:

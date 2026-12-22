@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from src.cards.pokemon.printed.cards import CARDS
 from src.engine.pokemon_core import ENERGY, ITEM, POKEMON, PRIZES, SUPPORTER, TOOL, Attack, Card, Game, Mon
@@ -197,7 +197,8 @@ class Known:
             facts.append((F["hurt2" if card.prizes == 2 else "hurt1"], min(1.0, m.damage / top)))
         if m.tool:
             facts.append((FACTS.tool[cards[m.tool].n], 1.0))
-        self.worth, self.worth_to, self.key = 0.0, None, None
+        self.worth, self.key = 0.0, -1
+        self.worth_to: Any = None
 
 
 def known(g: Game, m: Mon) -> Known:
@@ -383,8 +384,8 @@ class Value:
         out: list[tuple[int, float]] = []
         around(g, me, out)
         total = 0.0
-        for k, v in out:
-            total += w[k] * v
+        for fact, amount in out:
+            total += w[fact] * amount
         for i, sign in ((me, 1.0), (1 - me, -1.0)):
             for m in g.seats[i].mons():
                 k = known(g, m)
