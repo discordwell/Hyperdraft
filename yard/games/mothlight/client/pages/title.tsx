@@ -79,7 +79,7 @@ export function NewRun(props: Props) {
   const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
   const [variant, setVariant] = useState<string | null>(props.model.shell.variant);
   const ways: readonly { readonly v: Difficulty; readonly name: string; readonly line: string }[] = [
-    { v: "regular", name: "Regular", line: "The crossing as it is meant to be." },
+    { v: "regular", name: "Regular", line: "Easier fights. Good for a first run." },
     { v: "hard", name: "Hard", line: store.game.words.hard ?? HARD_LINE },
   ];
   const notes: ReactNode[] = [];
