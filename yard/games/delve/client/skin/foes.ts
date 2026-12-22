@@ -6,7 +6,7 @@
 // tips backward; below 0 they come down at her.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { ROLLS_INTO, TAKES_TOLL } from "../foe-looks.ts";
+import { DIGS_SEAM, ROLLS_INTO, TAKES_TOLL } from "../foe-looks.ts";
 import { poseAt, type Motion } from "./motions.ts";
 
 export type Blow = {
@@ -19,6 +19,7 @@ export type Blow = {
 };
 export const STILL: Blow = { tilt: 0, up: 0, spin: 0, low: 0, stride: 0, reach: 0, rise: 0, nod: 0, jaw: 0, bend: 0, arm: 0, hand: 0, wrist: 0 };
 
+const between = (a: Blow, b: Blow, u: number): Blow => Object.fromEntries((Object.keys(b) as (keyof Blow)[]).map((k) => [k, a[k]+(b[k]-a[k])*u])) as Blow;
 const fall = (u: number) => u**2.6;
 const out = (u: number) => 1-(1-u)**3;
 
@@ -62,6 +63,9 @@ const BLOWS = {
   /** Over and over along the ground to where it is going, a knock back off what stands there, and home the way it came. */
   tumble: { keys: [[0,STILL],[.1,{low:2,spin:22}],[.5,{low:0,spin:-720},fall],[.6,{up:6,spin:-690},out],[.7,{up:0,spin:-640},fall],[1,STILL]] },
 
+  /** Its pick goes over its shoulder, down into the seam at its feet, and is wrenched out. */
+  dig: { keys: [[0,STILL],[.3,{arm:150,wrist:-160,tilt:14,low:0},out],[.5,{arm:34,wrist:-140,tilt:-36,low:4,rise:-3,stride:20},fall],[.6,{arm:42,wrist:-120,tilt:-30}],[.76,{arm:96,wrist:-150,tilt:12,low:0,stride:0},out],[1,STILL]] },
+
   /** What strikes at no one: a call with the head thrown up, a roar on the hind legs, and a stand taken. */
   howl: { keys: [[0,STILL],[.18,{nod:-14,low:2}],[.42,{nod:58,rise:3,jaw:4,low:0,tilt:9},out],[.72,{nod:62,jaw:5}],[1,STILL]] },
   roar: { keys: [[0,STILL],[.18,{low:3}],[.42,{tilt:64,low:0,nod:-22,jaw:5,stride:44},out],[.74,{tilt:60,nod:-30,jaw:6,stride:30}],[1,STILL]] },
@@ -82,18 +86,22 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"],
 };
 
-/** What a foe's own move that strikes nobody looks like, by the move's name (foe-looks.ts), and how much of it is done as its beat ends: the rest goes on under what comes of it. */
-export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; readonly held: number }>> = {
+/** What a foe's own move that strikes nobody looks like, by the move's name (foe-looks.ts), how much of it is done as its beat ends (the rest goes on under what comes of it), and how far short of its block it stops, of its height. */
+export const OWN_MOVES: Readonly<Record<string, { readonly blow: BlowName; readonly held: number; readonly short?: number }>> = {
   [TAKES_TOLL]: { blow: "pocket", held: 1 },
   [ROLLS_INTO]: { blow: "tumble", held: .5 },
+  [DIGS_SEAM]: { blow: "dig", held: .66, short: .55 },
 };
 
 /** From its last blow to its end, and a call from its beginning. */
 const AFTER = 360, CALL = 680;
 
-type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number; /** Where halfway through it is, from its own place, where it goes somewhere by itself. */ readonly way?: Way };
-type Way = { readonly x: number; readonly y: number };
-const NOWHERE: Way = { x: 0, y: 0 };
+type Striking = { readonly blow: BlowName; readonly began: number; readonly of: number; readonly contacts: number[]; landed: number; /** When it is over, where that is not told by its last blow. */ readonly over?: number; /** Where halfway through it is, from its own place, where it goes somewhere by itself. */ readonly way?: Way; /** What it was about as this began, where it was off its own place. */ readonly from?: { readonly way: Way; readonly body: Blow } };
+/** How far across and down from its own place, and how much of the act is over as it turns for home. */
+type Way = { readonly x: number; readonly y: number; readonly stays: number };
+const NOWHERE = { x: 0, y: 0 } as const;
+/** A foe that was off its own place goes on from there over this long. */
+const ONWARD = 240, BLEND = 90;
 
 /** The foes that strike, each from its attack's beat until it is home again. */
 export class Foes {
@@ -104,7 +112,8 @@ export class Foes {
 
   /** A foe's attack begins at `t`; its first of `hits` blows is due at `blow`. With none it calls, or takes its stand. */
   begin(who: FigureId, blows: readonly [BlowName, BlowName], hits: number, t: number, blow: number) {
-    this.acts.set(who, { blow: blows[hits > 0 ? 0 : 1], began: t, of: hits, contacts: [hits > 0 ? Math.max(blow, t+1) : t+CALL/2], landed: hits > 0 ? 0 : 1 });
+    const off = this.off(who, t), body = this.acts.get(who)?.way === undefined ? null : this.body(who, t, 0);
+    this.acts.set(who, { blow: blows[hits > 0 ? 0 : 1], began: t, ...(body === null ? {} : { from: { way: { ...off, stays: 0 }, body } }), of: hits, contacts: [hits > 0 ? Math.max(blow, t+1) : t+CALL/2], landed: hits > 0 ? 0 : 1 });
     this.last = who;
   }
 
@@ -114,10 +123,14 @@ export class Foes {
   }
 
   /** How far from its own place a thing it does by itself has `who` at `t`, across and down. */
-  off(who: FigureId, t: number): Way {
+  off(who: FigureId, t: number): { readonly x: number; readonly y: number } {
     const a = this.acts.get(who);
+    if (a?.from !== undefined) {
+      const left = 1-Math.min(1, Math.max(0, (t-a.began)/ONWARD));
+      return { x: a.from.way.x*left, y: a.from.way.y*left };
+    }
     if (a?.way === undefined || a.over === undefined) return NOWHERE;
-    const at = Math.min(1, Math.max(0, (t-a.began)/(a.over-a.began))), u = at < .5 ? (at/.5)**1.8 : 1-Math.max(0, (at-.56)/.44)**1.3;
+    const at = Math.min(1, Math.max(0, (t-a.began)/(a.over-a.began))), u = at < .5 ? (at/.5)**1.8 : 1-Math.max(0, (at-a.way.stays)/(1-a.way.stays))**1.3;
     return { x: a.way.x*u, y: a.way.y*u };
   }
 
@@ -151,8 +164,9 @@ export class Foes {
       this.acts.delete(who);
       return null;
     }
-    const body = poseAt(BLOW[a.blow], at, next, STILL), walks = Math.min(1, Math.max(0, at < .5 ? (.36-at)/.1 : (at-.6)/.12));
-    return gone < 1 || walks === 0 || a.way !== undefined ? body : { ...body, stride: body.stride+walks*30*Math.sin(gone*Math.PI/7) };
+    const own = poseAt(BLOW[a.blow], at, next, STILL), u = a.from === undefined ? 1 : Math.min(1, (t-a.began)/BLEND);
+    const body = u === 1 ? own : between(a.from!.body, own, u), walks = Math.min(1, Math.max(0, at < .5 ? (.36-at)/.1 : (at-.6)/.12));
+    return gone < 1 || walks === 0 ? body : { ...body, stride: body.stride+walks*30*Math.sin(gone*Math.PI/7) };
   }
 
   /** Whether any foe is still about its blow. */

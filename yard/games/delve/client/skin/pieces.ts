@@ -326,6 +326,18 @@ function ore(v: View, r: Running, actor: Actor, p: Of<"ore">, since: number) {
   }
 }
 
+/** What a foe carried as it fell: `n` ore out of the creel at `x`, `up` px off the floor, from `t0` to `t1`. */
+export type Spilt = { readonly x: number; readonly up: number; readonly n: number; readonly t0: number; readonly t1: number };
+/** Each lump falls, lies a moment, and leaps into her bag, at `to` across the stage and `bag` down it. */
+export function looseOre(v: View, o: Spilt, to: number, bag: number) {
+  for (let i = 0; i < o.n; i++) {
+    const late = .3*i/o.n, s = ((v.t-o.t0)/(o.t1-o.t0)-late)/(1-late);
+    if (s <= 0 || s >= 1) continue;
+    const a = chance(i, 3), down = clamp(s/.4), on = both(clamp((s-.5)/.5)), lies = o.x+(a-.35)*20*v.k*v.unit*down, foot = v.floor-v.k*v.unit;
+    put(v, thing({ kind: "ore", size: .55+.15*a, ink: I.bluesilver }, down < 1 || on > 0 ? Math.floor(s*14)*30 : 0, v.k), [lies+(to-lies)*on, foot-o.up*(1-down*down)+(bag-foot)*on-o.up*2.4*on*(1-on)]);
+  }
+}
+
 function crack(v: View, r: Running, actor: Actor, p: Of<"crack">, since: number) {
   if (since < 0) return;
   const foes = targets(r, actor), from = r.move.stand === "foe" ? r.mark-6*actor.ground.cell : r.mark;

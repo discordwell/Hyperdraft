@@ -69,3 +69,7 @@ export const GETS_UP = "gets-up";
 export const TAKES_TOLL = "takes-toll";
 /** A Fieldstone's own move where something stands on its block: it rolls to that block (the beat's `n`, from 0) and into it, and home again. */
 export const ROLLS_INTO = "rolls-into";
+/** A Digger's own move as its turn starts: to its side of the seam (the block `n`) and its pick into it, before its blow. */
+export const DIGS_SEAM = "digs-seam";
+/** What a felled Digger carried, `n` ore, tumbles out of its creel and goes to her. */
+export const SPILLS = "spills";

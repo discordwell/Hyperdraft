@@ -7,7 +7,7 @@ import type { FoeSign } from "../../mechanics/types.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { ROLLS_INTO, doingOf } from "../foe-looks.ts";
+import { DIGS_SEAM, ROLLS_INTO, SPILLS, doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
 import { doneTo, goesBy, headsOver, shieldAt, thingsOn } from "../foe-things.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -172,6 +172,19 @@ describe("what a foe holds or does on the stage", () => {
     expect(rolls("wall")).toEqual([[ROLLS_INTO, 3]]);
     expect(rolls("cairn")).toEqual([[ROLLS_INTO, 3]]);
     expect(rolls(null)).toEqual([["strikes", 1]]);
+  });
+
+  it("sends a Digger to the seam before its blow, and what it carried to her once it falls", () => {
+    const put = (over: object) => foeFight([{ key: "noonman", ...over }, { key: "noonman" }], ["pick"], { hard: true, lit: true, len: 4, before: (es, c) => void (c.foes = { ...c.foes, [es.enc.enemies[0]!.uid]: { ask: "noonman", n: 2 } } as never) });
+    const f = put({}), who = foeFigure(f.foes[0]!), { laid } = flights({ inner: f.s, row: [] });
+    const dug = laid.findIndex((c) => c.beats.some((b) => b.beat === "own" && b.who === who && b.move === DIGS_SEAM && b.n === 3)), struck = laid.findIndex((c) => c.beats.some((b) => b.beat === "attack" && b.who === who));
+    expect(dug).toBeGreaterThanOrEqual(0);
+    expect(struck).toBeGreaterThan(dug);
+    expect(laid[struck]!.at - laid[dug]!.at, "it digs first").toBeGreaterThan(400);
+    // The seam's count and its creel wait for the pick: the sign is told as the dig is done.
+    expect(foesDid({ obs: null, shown: null, view: laid[dug]!.view } as never).filter((s) => s.foe === f.foes[0])).toEqual([]);
+    const g = put({ hp: 1 });
+    expect(flights({ inner: g.s, row: [{ uid: g.uids[0]! as unknown as number, at: 0 }] }).beats).toContainEqual(expect.objectContaining({ beat: "own", move: SPILLS, who: foeFigure(g.foes[0]!), n: 2 }));
   });
 
   it("turns the shield as its bearer does, and has it for no other foe", () => {

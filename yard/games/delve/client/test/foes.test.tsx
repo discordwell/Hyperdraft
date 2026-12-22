@@ -38,7 +38,7 @@ describe("the foes' blows", () => {
 
   it("rolls to where it is going, is there as the beat ends, and is home again as it stops", () => {
     const f = new Foes();
-    f.takes("e1", "tumble", 1000, 800, { x: -300, y: 20 });
+    f.takes("e1", "tumble", 1000, 800, { x: -300, y: 20, stays: .56 });
     expect(f.off("e1", 1000).x).toBeCloseTo(0);
     expect(f.off("e1", 1200).x).toBeGreaterThan(-150);
     expect(f.off("e1", 1400)).toEqual({ x: -300, y: 20 });

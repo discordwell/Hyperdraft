@@ -96,8 +96,8 @@ export const movedBy = (px: number): CSSProperties => (px === 0 ? {} : { transfo
 export const GONE: CSSProperties = { opacity: 0, animation: "delve-gone var(--t-slow) ease-in" };
 /** Off its block to the right and down, the way the Mason's push and a thrown thing both go. */
 const THROWN: CSSProperties = { opacity: 0, transform: "translate(72%, 120%) rotate(24deg)", animation: "delve-thrown var(--t-slow) ease-in" };
-/** A wall as a rock rolls into it: the rock is on its way for as long as its beat lasts (beats.tsx `HOLD.rolls`). */
-const JOLTED: CSSProperties = { animation: "delve-jolts var(--t-slow) ease-out calc(var(--t-slow)*1.3)" };
+/** A wall as a rock rolls into it. */
+const JOLTED: CSSProperties = { animation: "delve-jolts var(--t-slow) ease-out" };
 /** Ore a Digger has dug, on its way out of the seam to the foes' side (2026-12-22, the coordinator: "a thing the player sees leave"). */
 export const LEAVES: CSSProperties = { opacity: 0, transform: "translate(180%, -260%) scale(.7)", animation: "delve-ore var(--t-slow) ease-out" };
 /** What the foes have done so far to one thing of hers, `step` px from block to block; null while it stands as it was. */
