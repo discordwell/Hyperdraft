@@ -25,6 +25,7 @@ import { countsRead } from "./scales.ts";
 import { STAGE_WORD, creatureName } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
 import { whoGoes } from "./verbs/join.ts";
+import { costWords, countSaid } from "./words.ts";
 
 // ---- bodies ---------------------------------------------------------------------------------------------------------------
 
@@ -192,6 +193,7 @@ export type HandView = {
   readonly clouds: readonly Colour[];
   /** Who would sink to make room if it joined now: a follower, or the newcomer itself; null while there is a place. */
   readonly room: number | "new" | null;
+  /** What it counts, as it stands now; none where its sentence says the number itself ("(3 now)", words.ts). */
   readonly counts: readonly CountNow[];
 };
 
@@ -432,7 +434,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     aims: aimsOf(es, s, face.ask, legal({ way: "whole" })),
     clouds: cloudsOf(es, uid),
     room: goes === null || goes === "new" ? goes : goes.id,
-    counts: nowOf(es, s, countsRead(game, face.rule), Number(uid), null),
+    counts: countSaid(face.text) !== null ? [] : nowOf(es, s, countsRead(game, face.rule), Number(uid), null),
   };
 }
 
@@ -620,17 +622,13 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   return lines;
 }
 
-const costWord = (c: ManaCost): string => {
-  const parts = [...(c.generic > 0 ? [String(c.generic)] : []), ...COLOURS.filter((x) => (c.pips[x] ?? 0) > 0).map((x) => `${c.pips[x]} ${COLOUR_WORD[x]}`)];
-  return parts.length === 0 ? "nothing" : parts.join(" and ");
-};
 const sameCost = (a: ManaCost, b: ManaCost): boolean => a.generic === b.generic && COLOURS.every((c) => (a.pips[c] ?? 0) === (b.pips[c] ?? 0));
 
 /** What only this moment tells of a card in her hand: its cost now, what it counts, who would make room for it. */
 function handLines(v: FallView, mine: ReadonlyMap<number, string>): string[] {
   const out = v.hand.flatMap((h): string[] => {
     const parts: string[] = [];
-    if (h.cost !== null && !sameCost(h.cost.now, h.cost.printed)) parts.push(`costs ${costWord(h.cost.now)}`);
+    if (h.cost !== null && !sameCost(h.cost.now, h.cost.printed)) parts.push(`costs ${costWords(h.cost.now)} now`);
     if (h.counts.length > 0) parts.push(countWords(h.counts));
     if (h.room !== null) parts.push(h.room === "new" ? "would itself sink to make room" : `${mine.get(h.room) ?? "a follower"} ${h.room} would sink to make room`);
     return parts.length === 0 ? [] : [`#${h.card} ${parts.join("; ")}`];
