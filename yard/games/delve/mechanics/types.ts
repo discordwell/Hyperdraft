@@ -230,7 +230,7 @@ export type PoolOp =
    */
   | { readonly op: "statusOnHits"; readonly at: "right"; readonly status: StatusWord; readonly stacks: Size; readonly from?: number }
   /** 2026-12-22, a standing rider: while this stands, each hit of an edge to its right is `per` more for each of the status on its foe (Quarryman's Bar). */
-  | { readonly op: "statusLifts"; readonly at: "right"; readonly status: StatusWord; readonly per: number }
+  | { readonly op: "statusLifts"; readonly at: "right"; readonly status: StatusWord; readonly per: Whole }
   /**
    * 2026-12-22: the hits of the card there give the status to the foes they land on: every hit `stacks` (Wedge), or the
    * first hit alone as many as it deals past Guard ("dealt": Scoring Iron).
