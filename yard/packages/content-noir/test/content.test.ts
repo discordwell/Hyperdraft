@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionDef, ActionId, CardDef, CaseDef, CaseStepDef, Condition, Content, Effect, EnemyDef, EnemyId, FlagId, Goal, Op, Passives, PatternDef, StepDef, StepGoals } from "@yard/core";
 import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, cardId, drunkFree, enemiesOfCase, grownStep, mulBps, opsIn as opsInAll, relicId, triggerFeedsItself, triggerText } from "@yard/core";
 import type { Trigger } from "@yard/core";
-import { content, noir } from "../src/index.ts";
+import { content, noir, noirStory } from "../src/index.ts";
 import { FIRE_UNANSWERED } from "../src/act1/flags.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
 import { flagRuns } from "./flag-runs.ts";
@@ -364,8 +364,14 @@ describe("noir content integrity", () => {
     }
     return bad;
   }
+  /** The last wave comes again (rule 182), and here it brings nobody twice: each with why. */
+  const NEVER_AGAIN: Readonly<Record<string, string>> = {
+    "election_night/recount_the_cut: hale_1929": "the three Hales come one after another, and with the third down every step is done",
+  };
   it("rule 35: a Defeat step or way that names a type names the one enemy of that type its case can bring", () => {
-    expect(cases.flatMap(defeatsOfManyEnemies)).toEqual([]);
+    const bad = cases.flatMap(defeatsOfManyEnemies);
+    expect(bad.filter((b) => !(b in NEVER_AGAIN))).toEqual([]);
+    for (const k of Object.keys(NEVER_AGAIN)) expect(bad, k).toContain(k);
   });
   it("rule 35 catches a Defeat named on an enemy a beat brings in twice, or also summons by other means", () => {
     const house = cases.find((c) => c.id === "the_ashworth_house_bell_candle")!;
@@ -377,12 +383,15 @@ describe("noir content integrity", () => {
 
   // Rule 183 (encounter v2's A3, 2026-12-04): the owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve
   // the symbols." A Defeat step of an elite or boss stands in a beat with a symbol step, so a spend counts during the fight.
-  it("rule 183: an elite's or boss's Defeat step stands in a beat beside a symbol step", () => {
+  // Soldier Dace asks his symbols first, in two steps a blow can also close, and then the man himself.
+  const SYMBOLS_FIRST: readonly string[] = ["soldier_dace"];
+  it("rule 183: an elite's or boss's Defeat step stands in a beat beside a symbol step, or after the beats that ask them", () => {
     const bad: string[] = [];
+    for (const id of SYMBOLS_FIRST) expect(caseOf(id).beats.slice(0, -1).every((b) => b.steps.some((st) => st.goals.some((g) => g.goal === "symbols"))), id).toBe(true);
     for (const c of cases.filter((x) => x.tier !== "normal")) {
       for (const b of c.beats) {
         const defeatOnly = b.steps.filter((st) => st.goals.every((g) => g.goal === "defeat"));
-        if (defeatOnly.length > 0 && !b.steps.some((st) => st.goals.some((g) => g.goal === "symbols"))) bad.push(`${c.id}: ${defeatOnly.map((st) => st.key).join(", ")}`);
+        if (defeatOnly.length > 0 && !SYMBOLS_FIRST.includes(c.id) && !b.steps.some((st) => st.goals.some((g) => g.goal === "symbols"))) bad.push(`${c.id}: ${defeatOnly.map((st) => st.key).join(", ")}`);
       }
     }
     expect(bad).toEqual([]);
@@ -498,7 +507,7 @@ describe("operations per slot (OPS_ALLOWED_IN)", () => {
 });
 
 describe("authoring lints (part 1 section 5)", () => {
-  it("lint 2: a case's last beat asks for 2+ symbols or holds a Defeat step, after any Rewrite too (the wine cellar excepted)", () => {
+  it("lint 2: a case's last beat asks for 2+ symbols or holds a Defeat step, after any Rewrite too (the wine cellar and the door that takes one knock at a time excepted)", () => {
     // Each step of the last beat as it stands, or as a Rewrite aimed at it would leave it; the beat fails in its weakest shape.
     const shapes = (c: CaseDef): StepGoals[][] => {
       const last = c.beats[c.beats.length - 1]!.steps;
@@ -507,14 +516,14 @@ describe("authoring lints (part 1 section 5)", () => {
     };
     const fails = (beat: StepGoals[]) => !beat.flat().some((g) => g.goal === "defeat") && beat.flat().reduce((n, g) => n + (g.goal === "symbols" ? g.count : 0), 0) < 2;
     const bad: string[] = [];
-    for (const c of cases) if (c.id !== "wine_cellar" && shapes(c).some(fails)) bad.push(c.id);
-    expect(bad).toEqual([]);
-    expect(shapes(caseOf("wine_cellar")).some(fails), "the exception is still needed").toBe(true);
+    for (const c of cases) if (shapes(c).some(fails)) bad.push(c.id);
+    expect(bad.sort()).toEqual(["knock_three_times", "wine_cellar"]);
   });
 
   it("lint 4: each Rewrite appears once in its pattern and aims at a step that can still be unfilled when it acts", () => {
     const bad: string[] = [];
-    const rewrites = (a: ActionDef) => opsIn(a.effect).some((op) => op.op === "rewriteStep");
+    // One that moves a step's count by so many (`grow`) does as much each time (the Tin Derby's crank); one that gives it a new goal does nothing twice.
+    const rewrites = (a: ActionDef) => opsIn(a.effect).some((op) => op.op === "rewriteStep" && !("grow" in op.to));
     const once = (where: string, p: PatternDef | null) => {
       if (p === null) return;
       for (const a of p.actions.filter(rewrites)) {
@@ -567,10 +576,12 @@ describe("authoring lints (part 1 section 5)", () => {
    */
   const UNREAD_UNTIL_THE_STORY_BUILD: Readonly<Record<string, string>> = {};
   const awaitsTheStoryBuild = (write: string): boolean => write in UNREAD_UNTIL_THE_STORY_BUILD;
+  /** Read by what a close says of it: who walked down the hill with you, on the Midnight Incline's last page. */
+  const told = new Set<string>(noirStory.cases.flatMap((c) => (c.swap ?? []).flatMap((s) => s.when.flatMap((w) => (w.cond === "flag" ? [w.flag as string] : [])))));
   /** Read by every ordinary case of its act (`ActDef.joins`), not by one the run model can name. */
   const joins = new Set<string>(content.acts.flatMap((a) => (a.joins === undefined ? [] : [a.joins.flag])));
   const joined = (write: string): boolean => joins.has(write.split(" @ ")[0]!);
-  const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS || awaitsTheStoryBuild(write) || joined(write);
+  const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS || awaitsTheStoryBuild(write) || joined(write) || told.has(write.split(" @ ")[0]!);
   // The run model over the whole content takes about 18 s: the two tests that read it are sweeps, `pnpm game:soak`'s, and
   // the model is built in the first of them, since a tag cannot skip a describe body. `pnpm game` holds the model on
   // Act 1 alone, R16's test below, and each act's model alone, the act-by-act test below, as their samples (L2,
@@ -628,7 +639,7 @@ describe("authoring lints (part 1 section 5)", () => {
     };
     const unread = sites((m) => m.writes).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.reads, (a) => a >= act).has(flagOf(site))));
     const unwritten = sites((m) => m.reads).filter(([site, acts]) => !acts.some((act) => flagsIn((m) => m.writes, (a) => a <= act).has(flagOf(site))));
-    expect(unread.map(([site]) => site).filter((site) => !awaitsTheStoryBuild(site) && !joined(site))).toEqual([]);
+    expect(unread.map(([site]) => site).filter((site) => !awaitsTheStoryBuild(site) && !joined(site) && !told.has(flagOf(site)))).toEqual([]);
     expect(unwritten.map(([site]) => site).filter((site) => !kindExhibits.some((f) => f === flagOf(site)))).toEqual([]);
     // Each exemption is still needed: a write nothing reads.
     for (const write of Object.keys(UNREAD_UNTIL_THE_STORY_BUILD)) expect(unread.map(([site]) => site), write).toContain(write);

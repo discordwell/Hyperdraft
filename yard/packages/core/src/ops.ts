@@ -434,9 +434,9 @@ const PASSIVE = [
   "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "restoreSymbols", "mech", "repeat",
 ] as const satisfies readonly OpKind[];
 
-/** An enemy's intent's operations; `meter`, rule 60's drain, is a Scene's (Sluice Gate Nine's water going down) or a man's who starts a new page (content RivalDef `page`). */
+/** An enemy's intent's operations; `meter`, rule 60's drain, is a Scene's (Sluice Gate Nine's water going down) or a man's who starts a new page (content RivalDef `page`). `call` lets the next people in: the elevator's doors, the Wire Chief at his switchboard. */
 const INTENT = [
-  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "meter", "cuff", "nextEnergy", "playsYours", "tag", "trade", "mech", "if",
+  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "meter", "cuff", "nextEnergy", "playsYours", "tag", "trade", "call", "mech", "if",
 ] as const satisfies readonly OpKind[];
 
 /**
@@ -458,8 +458,7 @@ export const OPS_ALLOWED_IN = {
   /** What a card does if you still hold it as the turn ends. */
   held: PASSIVE,
   intent: INTENT,
-  /** A Scene's actions: an enemy's, and `call`, a room that lets its next people in (the elevator's doors). */
-  scene: [...INTENT, "call"],
+  scene: INTENT,
   caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "getOut", "untag", "giveBack", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;

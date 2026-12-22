@@ -26,7 +26,7 @@ const follow = (s: GameState): GameState => act(noir, s, { t: "follow", lead: s.
 /** The fight closed by its steps this turn, whoever is standing still standing; `down` of them beaten before that. */
 const closed = (s: GameState, down = 0, turn = 1): GameState => {
   const ready = edit(setHand(s, [1, 2]), (c) => {
-    const e = enc(c) as { turn: number; enemies: { enemy: never; cast: null }[]; defeated: unknown[] };
+    const e = enc(c) as unknown as { turn: number; enemies: { enemy: never; cast: null }[]; defeated: unknown[] };
     e.turn = turn;
     for (const x of e.enemies.splice(0, down)) e.defeated.push({ enemy: x.enemy, cast: x.cast });
     for (const st of progressSteps(enc(c).progress)) for (const g of st.def.goals) if (g.goal === "symbols") st.placed = g.count - 1;

@@ -9,7 +9,7 @@ export const TUESDAYS_MAP = flagId("tuesdays_map");
 export const DEAD_MANS_RECEIPT = flagId("dead_mans_receipt");
 export const KIND_EXHIBITS: readonly FlagId[] = [DOCS_CARBONS, TUESDAYS_MAP, DEAD_MANS_RECEIPT];
 export const exhibitFlags: readonly FlagDef[] = [
-  { id: DOCS_CARBONS, name: "Doc's carbon copies", meaning: "You have Doc's copies of nine death certificates, signed the day before." },
+  { id: DOCS_CARBONS, name: "Doc's copies", meaning: "You have Doc's copies of nine death certificates, signed the day before." },
   { id: TUESDAYS_MAP, name: "Old Tuesday's chalk map", meaning: "You have Old Tuesday's map of every chalked door in Harrow." },
   { id: DEAD_MANS_RECEIPT, name: "a dead man's receipt", meaning: "You have the receipt out of a dead man's pocket." },
 ];

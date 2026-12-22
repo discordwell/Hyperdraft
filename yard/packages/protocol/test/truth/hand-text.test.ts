@@ -43,7 +43,7 @@ describe("hand card numbers", () => {
 
   it("Throw the Book at Him's hits follow its own Exhaust choice, so the screen prints the rule", () => {
     const s = begin(["throw_the_book", "snoop", "snoop", "snoop", "snoop"]);
-    expect(textOf(s, 1)).toContain("Deal 6 damage once, plus once for each card Exhausted this encounter.");
+    expect(textOf(s, 1)).toContain("Deal 6 damage once, plus once for each card Exhausted this case.");
   });
 
   it("Cast a Wide Net's Shaken follows its own scry, so the screen prints the rule, not the window's size before it", () => {
@@ -54,7 +54,7 @@ describe("hand card numbers", () => {
   it("Clear Your Head's energy follows its own Exhaust choice, so the screen prints the rule", () => {
     const s = begin(["clear_your_head", "jab", "duck", "snoop", "jab", "duck"]);
     expect(textOf(s, 1)).not.toMatch(/Gain \d+ energy/);
-    expect(textOf(s, 1)).toContain("Gain energy equal to the number of cards Exhausted this encounter.");
+    expect(textOf(s, 1)).toContain("Gain energy equal to the number of cards Exhausted this case.");
   });
 
   it("a Habit in hand prints its passive's count as the rule: the energy it reads is not known until the turn ends", () => {
@@ -111,11 +111,11 @@ describe("hand card numbers", () => {
     const quiet = gameWith({ cases: [caseOf("ht_quiet", { enemies: [POST], steps: [bigStep()] })] });
     const s = start(quiet, { case: "ht_quiet", deck: ["knock_down_drag_out", "tip_off", "snap_judgment", "shot_of_rye", "jab", "knock_down_drag_out", "duck", "duck", "duck", "duck"] });
     const words = (x: GameState, uid: number) => screen(quiet, x).hand.find((h) => h.uid === uid)!.text;
-    expect(words(s, 1)).toBe("Deal 5 damage (once for each turn of this encounter).");
+    expect(words(s, 1)).toBe("Deal 5 damage (once for each turn of this case).");
     // Nobody is about to attack: at 0 the words alone say what it waits on.
     expect(words(s, 2)).toBe("Draw 1 card for each enemy about to attack.");
     expect(words(act(quiet, s, { t: "play", card: cardUid(4), target: null }).state, 3)).toBe("Fill 1 (1 for each card you played this turn). Exhaust.");
-    expect(words(act(quiet, s, spendAction([])).state, 6)).toBe("Deal 5 damage twice (once for each turn of this encounter).");
+    expect(words(act(quiet, s, spendAction([])).state, 6)).toBe("Deal 5 damage twice (once for each turn of this case).");
   });
 
   it("Public Record beside a Habit that draws on a kill prints its rule when a kill between two hits draws a card nobody has seen", () => {

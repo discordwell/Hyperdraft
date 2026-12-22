@@ -418,9 +418,30 @@ describe("the interface's own words say \"mark\" only in two names and Ida's not
   // it would be a stale name.
   const KEPT = /\b(Marked Bill|Marked Deck)\b|Ida Pruitt, her mark/g;
   const said = (text: string): boolean => MARK.test(text.replace(KEPT, ""));
-  // A literal's words without its markup (a tag's attributes, an SVG's paths) or a code expression (`${marks.missPaid}`;
-  // an expression that holds a string keeps it); a style sheet is no words at all.
-  const words = (text: string): string => (/\{[^{}]*;[^{}]*\}/.test(text) ? "" : text.replace(/<[^>]*>/g, " ").replace(/\$\{[^"'`{}]*\}/g, " "));
+  /** A template's text without its code: of each `${...}` only the strings in it are kept, those of a template inside it too. */
+  const spoken = (text: string): string => {
+    const open: ("text" | "code" | '"' | "'")[] = ["text"];
+    let out = "";
+    for (let i = 0; i < text.length; i++) {
+      const at = open.at(-1)!;
+      const c = text[i]!;
+      if (at === "code") {
+        if (c === "}") open.pop();
+        else if (c === "{") open.push("code");
+        else if (c === "`") open.push("text");
+        else if (c === '"' || c === "'") open.push(c);
+        else continue;
+        out += " ";
+      } else if (at === "text" && c === "$" && text[i + 1] === "{") {
+        open.push("code");
+        i++;
+      } else if (open.length > 1 && c === (at === "text" ? "`" : at)) open.pop();
+      else out += c;
+    }
+    return out;
+  };
+  // A literal's words without its markup (a tag's attributes, an SVG's paths) or its code; a style sheet is no words at all.
+  const words = (text: string): string => (/\{[^{}]*;[^{}]*\}/.test(spoken(text)) ? "" : spoken(text).replace(/<[^>]*>/g, " "));
   // The development checks and fixtures speak to a builder, not a player.
   const forPlayers = (path: string): boolean => !/packages\/client\/src\/shared\/hooks\/|packages\/wiki\/src\/checks\.ts/.test(path);
 
@@ -438,6 +459,12 @@ describe("the interface's own words say \"mark\" only in two names and Ida's not
     expect(["Harrow, 1931", "enc-tile-mark enc-tile-coming", "data-rarity-mark", "Marked Bill", "Marked Deck", "Ida Pruitt, her mark"].filter(said)).toEqual([]);
     expect(["her mark", "Tuesday's mark on the door"].filter(said)).toHaveLength(2);
     expect(["a marked bill", "Marked Bill's mark"].filter(said)).toHaveLength(2);
+  });
+
+  it("reads what a template says, not its code: a string in it, and a template in it, are words", () => {
+    expect(words('<b>${mark("other")}As a run starts</b>').trim().replace(/\s+/g, " ")).toBe("other As a run starts");
+    expect(said(words('${xs.map((x) => `<i>${esc(x)} the marks</i>`).join("")}'))).toBe(true);
+    expect(said(words("<svg>${Object.entries(MARKS).map(([k, d]) => `<path d=\"${d}\"/>`)}</svg>"))).toBe(false);
   });
 
   it("is not in the wiki's rules, glossary or how-it-differs", () => {
