@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { book, run } from "../content/index.ts";
 import { loose, pick } from "../rules/dice.ts";
 import type { CardOffer, RunState } from "../rules/types.ts";
-import { choose, play } from "../players/run.ts";
+import { pilot, play } from "../players/run.ts";
 import { begin, find, must, otherDice, press, quick, quickDoor, wander } from "./quick.ts";
 
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
@@ -20,7 +20,7 @@ function freeze<T>(x: T): T {
 describe("a run", () => {
   test("is the same for the same seed and presses, through a save, and no step changes the state it was given", () => {
     for (const seed of seeds(3)) {
-      const { end, keys } = play(seed, "hard", (s) => choose(s));
+      const { end, keys } = play(seed, "hard", pilot());
       let s = run.newRun({ seed, difficulty: "hard" });
       for (const key of keys) {
         const r = run.step(freeze(JSON.parse(JSON.stringify(s)) as RunState), key);

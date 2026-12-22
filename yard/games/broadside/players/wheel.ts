@@ -1,0 +1,384 @@
+// The players at the wheel. Both plan a whole turn: what goes to the wheel, the course, what is loaded where. Neither
+// sees the draw pile: they plan on a copy of the fight in which it was dealt again.
+//
+//   person   looks at eight plans, picked as a hand would, and takes the best by what the page foretells: the hull it
+//            ends on, what the drivers have left, where it ends. It never asks what the drivers will do after that.
+//   strong   tries every kind of course and every card in every place, makes the best plans better a card at a time,
+//            and plays the next turn out from the last few. It is the ceiling.
+
+import { fight } from "../content/index.ts";
+import { abeam, ahead, beside, type Drive, drive, newDrive, RAD, type Side, SIDES, sideOf } from "../fight/geo.ts";
+import type { Fight, Foe, Kit } from "../fight/index.ts";
+import { PARTS, tow } from "../fight/plot.ts";
+import type { Die } from "../rules/dice.ts";
+
+const { K } = fight;
+type Course = { readonly len: number; readonly turn: number };
+export type Plan = { readonly wheel: readonly string[]; readonly course: Course; readonly swing: number; readonly load: readonly (readonly [string, Side])[] };
+/** The keys of a turn. Without "end" at its end, it stops at a card that draws: what comes next is planned with those cards in sight. */
+export type Turn = readonly string[];
+export type Wheel = "person" | "strong";
+
+// ---------------------------------------------------------------------------
+// What is painted on the road.
+
+const FOES: readonly Drive[] = Array.from({ length: 12 }, newDrive);
+const HEAD = newDrive();
+const MINE = newDrive();
+
+/** Each driver's painted course, into FOES, by its place among the drivers. */
+function paint(s: Fight): void {
+  const chain = s.foes.filter((f) => fight.kindOf(f).chain);
+  const [head] = chain;
+  if (head) tow(drive(HEAD, head.x, head.y, head.h, head.plan.len, head.plan.turn), chain);
+  s.foes.forEach((f, i) => {
+    const to = FOES[i];
+    if (!to) return;
+    const part = chain.indexOf(f);
+    if (part < 0) return void drive(to, f.x, f.y, f.h, f.plan.len, f.plan.turn);
+    const p = PARTS[part] as Drive;
+    [to.n, to.ds] = [p.n, p.ds];
+    for (const k of ["x", "y", "h", "c", "s"] as const) to[k].set(p[k].subarray(0, p.n + 1));
+  });
+}
+
+type Pass = { readonly foe: Foe; readonly gap: number; readonly rake: boolean; readonly run: number };
+/** A course as an eye takes it in: whom it passes on which side, who stands before the front, who will cross the road behind. */
+type Eye = { readonly port: readonly Pass[]; readonly starboard: readonly Pass[]; readonly bow: readonly Pass[]; readonly behind: readonly Foe[]; readonly crash: boolean; /** What is painted over its end, by the side it comes from. */ readonly threat: Record<Side, number> };
+
+function look(s: Fight, c: Course, back = false): Eye {
+  const b = drive(MINE, s.me.x, s.me.y, s.me.h, c.len, c.turn, back);
+  const eye = { port: [] as Pass[], starboard: [] as Pass[], bow: [] as Pass[], behind: [] as Foe[], crash: false, threat: { port: 0, starboard: 0, bow: 0, stern: 0 } };
+  const [ex, ey, eh] = [b.x[b.n]!, b.y[b.n]!, b.h[b.n]!];
+  const rakes = (f: Foe, x: number, y: number): boolean => Math.abs(Math.cos(Math.atan2(f.y - y, f.x - x) - f.h * RAD)) > 0.8;
+  s.foes.forEach((f, i) => {
+    const { r, guns } = fight.kindOf(f);
+    for (let k = 0; k <= b.n && !eye.crash; k++) {
+      const [dx, dy] = [f.x - b.x[k]!, f.y - b.y[k]!];
+      if (Math.hypot(dx, dy) < r * 0.9 + K.ME && dx * b.c[k]! + dy * b.s[k]! > 0) eye.crash = true;
+    }
+    const at = abeam(b, f.x, f.y);
+    if (at >= 0) eye[beside.side === 0 ? "port" : "starboard"].push({ foe: f, gap: beside.gap - r, rake: rakes(f, b.x[at]!, b.y[at]!), run: at * b.ds });
+    const front = ahead(ex, ey, eh, f.x, f.y, r, K.FRONT);
+    if (front > 0) eye.bow.push({ foe: f, gap: front, rake: rakes(f, ex, ey), run: c.len });
+    const p = FOES[i];
+    if (!p) return;
+    cross: for (let k = 0; k <= p.n; k += 2) for (let j = 0; j <= b.n; j += 2) if (Math.hypot(p.x[k]! - b.x[j]!, p.y[k]! - b.y[j]!) < r + K.WAKE) { eye.behind.push(f); break cross; }
+    if (f.open === 0) return;
+    for (const u of guns) {
+      const far = u.reach ?? 0;
+      let from = -1;
+      if (u.side === "touch") { for (let k = 1; k <= p.n && from < 0; k++) if (Math.hypot(p.x[k]! - ex, p.y[k]! - ey) < r + K.BODY) from = k - 1; }
+      else if (u.side === "bow") { if (ahead(p.x[p.n]!, p.y[p.n]!, p.h[p.n]!, ex, ey, K.BODY, far) > 0) from = p.n; }
+      else { const k = abeam(p, ex, ey); if (k >= 0 && beside.side === (u.side === "port" ? 0 : 1) && beside.gap - K.BODY <= far) from = k; }
+      if (from >= 0) eye.threat[sideOf(ex, ey, eh / RAD, p.x[from]!, p.y[from]!)] += fight.bite(s, u);
+    }
+  });
+  eye.port.sort((p, q) => p.run - q.run);
+  eye.starboard.sort((p, q) => p.run - q.run);
+  return eye;
+}
+
+// ---------------------------------------------------------------------------
+// Where a card plainly fits.
+
+/** What a card does to one ship it honks at, as its text says it, in points of that ship's hull. */
+function harm(s: Fight, k: Kit, waited: number, wheels: number, f: Foe, m: number, count: number, run: number): number {
+  const once = k.hit > 0 ? k.hit + k.tally * count + k.wait * waited + k.spill * wheels : k.run > 0 ? Math.floor(run) : 0;
+  const burning = s.foes.filter((o) => o.burn > 0).length;
+  const burn = k.burn + k.kindle * burning + (k.bellows > 0 ? f.burn * (k.bellows - 1) : 0);
+  const now = (once > 0 ? (once + s.drill) * k.times * m : 0) + k.flash * f.burn * m;
+  return Math.min(f.hp + 4, now + (burn * (burn + 1)) / 3) + (k.drill > 0 ? 4 * k.times : 0) + (k.tar > 0 ? 7 : 0) + k.push + (k.tow > 0 ? 2 : 0) + (k.spread > 0 ? 1 : 0);
+}
+
+/** What a card is good for in a side, on this course; 0 when it does nothing there this turn. */
+function fits(s: Fight, eye: Eye, uid: string, side: Side, wheels: number, guard: number): number {
+  const k = fight.kitOf(s, uid);
+  if (k.guard > 0) return Math.min(k.guard, Math.max(0, eye.threat[side] - guard)) + 0.4;
+  if (k.answer > 0) return eye.threat[side] > 0 ? 6 * k.answer : 1.5;
+  if (k.loader > 0) return side === "port" || side === "starboard" ? 7 : 0;
+  if (k.keep > 0) return side === "bow" ? 5 : 0;
+  if (k.prow > 0) return eye.crash ? 9 : 3;
+  if (side === "stern") return eye.behind.reduce((n, f) => n + (k.mines > 0 ? k.mines : harm(s, k, 0, wheels, f, 1, 0, 0)), 0) + (k.smoke ? 3 : 0);
+  return eye[side].reduce((n, p, i) => {
+    if (side !== "bow" && p.gap > K.REACH * k.far) return n;
+    const m = (p.rake ? 2 : 1) * (p.foe.tar === s.turn ? (p.foe.tarBy ?? 2) : 1) * (side !== "bow" && p.gap <= K.CLOSE ? k.close : 1);
+    const mute = k.mute > 0 ? fight.kindOf(p.foe).guns.reduce((x, u) => Math.max(x, fight.bite(s, u)), 0) * 0.4 : 0;
+    return n + harm(s, k, 0, wheels, p.foe, m, i, p.run) + mute;
+  }, 0);
+}
+
+/** The hand laid into the sides, each time the card and the place that plainly fit best; what is left fills what is free, for next turn. */
+function stow(s: Fight, eye: Eye, out: readonly string[]): [string, Side][] {
+  const hand = s.hand.filter((u) => !out.includes(u));
+  const load: [string, Side][] = [];
+  const free: Record<Side, number> = { port: 0, starboard: 0, bow: 0, stern: 0 };
+  const guard: Record<Side, number> = { port: s.skin, starboard: s.skin, bow: s.skin, stern: s.skin };
+  for (const side of SIDES) {
+    free[side] = fight.room(s, side) - fight.used(s, side);
+    for (const l of s.ports[side]) guard[side] += l.g ?? 0;
+  }
+  while (hand.length > 0) {
+    let best: [string, Side] | null = null;
+    let most = 0;
+    for (const uid of hand) {
+      const k = fight.kitOf(s, uid);
+      for (const side of k.sides) {
+        if (free[side] < k.room) continue;
+        const v = fits(s, eye, uid, side, out.length, guard[side]) / k.room + (side === "port" || side === "starboard" ? 0.2 : 0);
+        if (v > most) [best, most] = [[uid, side], v];
+      }
+    }
+    if (best === null) break;
+    const [uid, side] = best;
+    const k = fight.kitOf(s, uid);
+    hand.splice(hand.indexOf(uid), 1);
+    free[side] -= k.room;
+    guard[side] += k.guard;
+    load.push(best);
+  }
+  return load;
+}
+
+// ---------------------------------------------------------------------------
+// Laying a plan on the road.
+
+/** The fight with the plan laid, and the keys that lay it; null when the rules refuse a key. */
+function lay(s: Fight, p: Plan): { state: Fight; keys: string[] } | null {
+  let at = s;
+  const keys: string[] = [];
+  const press = (key: string): boolean => {
+    const act = fight.read(at, key);
+    if (!act) return false;
+    at = fight.step(at, act).state;
+    keys.push(key);
+    return true;
+  };
+  for (const uid of p.wheel) {
+    const side = SIDES.find((x) => at.ports[x].some((l) => l.c === uid));
+    if (!press(side === undefined ? `helm:${uid}` : `unload:${side}:${at.ports[side].findIndex((l) => l.c === uid)}`)) return null;
+  }
+  for (const [uid, side] of p.load) if (!press(`load:${uid}:${side}`)) return null;
+  const to = fight.clamp(at, p.course.len, p.course.turn);
+  if ((to.len !== at.plan.len || to.turn !== at.plan.turn) && !press(`sail:${to.len}:${to.turn}`)) return null;
+  if (p.swing !== 0 && at.helm.skid === 1 && !press(`swing:${p.swing}`)) return null;
+  return { state: at, keys };
+}
+
+type Tried = { readonly plan: Plan; readonly keys: readonly string[]; readonly next: Fight; readonly worth: number };
+function attempt(s: Fight, plan: Plan, judge: (next: Fight) => number): Tried | null {
+  const r = lay(s, plan);
+  if (!r) return null;
+  const { next } = fight.forecast(r.state);
+  return { plan, keys: r.keys, next, worth: judge(next) };
+}
+
+const kit = (s: Fight, uid: string): Kit => fight.kitOf(s, uid);
+const says = (s: Fight, uid: string, v: string): boolean => kit(s, uid).helm.some((u) => u.v === v);
+
+/** Cards nobody thinks twice about: one that draws goes to the wheel first, and with Fuzzy Dice some card always does. */
+function opener(s: Fight): string | null {
+  const draws = s.hand.find((u) => says(s, u, "draw"));
+  // Two that draw would draw each other for ever once nothing else is left in the piles.
+  if (draws !== undefined && [...s.draw, ...s.gone].some((u) => !says(s, u, "draw"))) return draws;
+  if ((s.rules["bell"] ?? 0) === 0 || s.helm.n > 0) return null;
+  const spare = s.hand.filter((u) => fight.steers(s, u) && !kit(s, u).once);
+  return spare.sort((a, b) => plain(s, a) - plain(s, b))[0] ?? null;
+}
+/** How much a card is missed when it goes to the wheel. */
+const plain = (s: Fight, uid: string): number => {
+  const k = kit(s, uid);
+  return (k.hit * k.times + k.tally + k.wait + k.spill + k.burn * 1.5 + k.guard * 0.7 + k.run * 6 + k.mines + k.loader * 9 + k.keep * 7 + k.answer * 6 + k.tar * 3 + k.mute * 3 + k.drill * 8 + k.prow * 3 + k.push) / k.room;
+};
+/** What goes to the wheel whatever the course: more top speed for the whole fight. */
+const always = (s: Fight): string[] => s.hand.filter((u) => says(s, u, "top"));
+
+const near = (s: Fight, x: number, y: number): Foe | undefined => [...s.foes].sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+/** The bend that brings the front round to a ship, as far as the wheel goes. */
+function towards(s: Fight, f: Foe | undefined, len: number): number {
+  if (!f) return 0;
+  const off = Math.atan2(f.y - s.me.y, f.x - s.me.x) / RAD - s.me.h;
+  const turn = ((((off + 180) % 360) + 360) % 360) - 180;
+  const most = fight.most(s, len);
+  return Math.max(-most, Math.min(most, turn));
+}
+
+// ---------------------------------------------------------------------------
+// The person.
+
+/** What the page foretells, as a person reads it: the hulls, the wrecks, the fires, and whether the ship ends near them and facing them. */
+function read(next: Fight): number {
+  const over = fight.over(next);
+  if (over !== null) return over === "won" ? 1000 + next.hp : -1000;
+  let v = next.hp * (next.hp < next.max * 0.35 ? 1.5 : 1);
+  for (const side of SIDES) for (const l of next.ports[side]) v += (l.g ?? 0) * 0.4;
+  for (const f of [...next.foes, ...next.due]) v -= Math.max(1, f.hp - Math.min(3, f.burn) * 1.5) * 0.8 + 6;
+  const f = near(next, next.me.x, next.me.y);
+  if (f) {
+    const d = Math.hypot(f.x - next.me.x, f.y - next.me.y);
+    const facing = ((f.x - next.me.x) * Math.cos(next.me.h * RAD) + (f.y - next.me.y) * Math.sin(next.me.h * RAD)) / (d || 1);
+    v -= Math.max(0, d - 4) * 0.8 + (1 - facing) * 2;
+  }
+  return v;
+}
+
+function person(s: Fight, d: Die): Turn {
+  const tried: Tried[] = [];
+  const free = always(s);
+  const at = lay(s, { wheel: free, course: s.plan, swing: 0, load: [] })?.state ?? s;
+  const consider = (course: Course, wheel: readonly string[] = free, back = false, bumpers?: Record<Side, number>): void => {
+    const eye = look(s, course, back);
+    if (bumpers) for (const side of SIDES) eye.threat[side] = Math.max(eye.threat[side], bumpers[side]);
+    const t = attempt(s, { wheel, course, swing: 0, load: stow(s, eye, wheel) }, read);
+    if (t) tried.push(t);
+  };
+  const best = (): Tried => tried.reduce((a, b) => (b.worth > a.worth ? b : a));
+
+  // 1 to 4: on as she goes, a little either way, round to the nearest driver.
+  const { len } = s.me;
+  const some = 0.5 * fight.most(at, len);
+  consider({ len, turn: 0 });
+  consider({ len, turn: some });
+  consider({ len, turn: -some });
+  const { lo, hi } = fight.reach(at);
+  const chase = near(s, s.me.x, s.me.y);
+  const far = chase && Math.hypot(chase.x - s.me.x, chase.y - s.me.y) > 6 ? hi : len;
+  consider({ len: far, turn: towards(at, chase, far) });
+  // 5: one close pass, door to door with whoever the fan lets her get closest to.
+  let close: Course | null = null;
+  let least = 99;
+  for (const l of [lo, (lo + hi) / 2, hi]) for (const q of [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1]) {
+    const c = fight.clamp(at, l, q * fight.most(at, l));
+    const eye = look(s, c);
+    if (eye.crash) continue;
+    const gap = Math.min(...eye.port.map((p) => p.gap), ...eye.starboard.map((p) => p.gap));
+    if (gap < least) [close, least] = [c, gap];
+  }
+  if (close) consider(close);
+  // 6: a card at the wheel, the one missed least, for a sharper turn the way she already leans.
+  const lean = best().plan.course;
+  const spare = s.hand.filter((u) => fight.steers(s, u) && !free.includes(u) && !kit(s, u).once);
+  const back = spare.find((u) => says(s, u, "back"));
+  const turner = back ?? spare.filter((u) => kit(s, u).wheel === "turn").sort((a, b) => plain(s, a) - plain(s, b))[0];
+  if (back !== undefined) consider(lean, [...free, back], true);
+  else if (turner !== undefined) consider({ len: lean.len, turn: (Math.sign(lean.turn) || (d() < 0.5 ? 1 : -1)) * (fight.most(at, lean.len) + K.TURN) }, [...free, turner]);
+  // 7: the best of these again, a touch to one side and a touch longer or shorter.
+  const now = best().plan;
+  consider({ len: now.course.len + (d() < 0.5 ? 1 : -1), turn: now.course.turn + (d() < 0.5 ? 15 : -15) }, now.wheel, now.wheel.some((u) => says(s, u, "back")));
+  // 8: the same course, with the bumpers where the page says it will hurt.
+  const last = best();
+  const hurt: Record<Side, number> = { port: 0, starboard: 0, bow: 0, stern: 0 };
+  const r = lay(s, last.plan);
+  if (r && s.hand.some((u) => kit(s, u).guard > 0)) {
+    for (const e of fight.forecast(r.state).events) if (e.t === "hurt" && e.side !== undefined && e.side in hurt) hurt[e.side as Side] += (e.dmg ?? 0) * 2;
+    if (Object.values(hurt).some((n) => n > 0)) consider(last.plan.course, last.plan.wheel, last.plan.wheel.some((u) => says(s, u, "back")), hurt);
+  }
+  return [...best().keys, "end"];
+}
+
+// ---------------------------------------------------------------------------
+// The strong player.
+
+const LINES = 6;
+const DEEP = 4;
+const GUESSES = 2;
+
+/** The courses of the fan, `l` lengths by `q` bends. */
+function fan(at: Fight, l: number, q: number): Course[] {
+  const { lo, hi } = fight.reach(at);
+  const seen = new Map<string, Course>();
+  for (let i = 0; i < l; i++) {
+    const len = lo + ((hi - lo) * i) / Math.max(1, l - 1);
+    for (let j = 0; j < q; j++) {
+      const c = fight.clamp(at, len, ((2 * j) / (q - 1) - 1) * fight.most(at, len));
+      seen.set(`${c.len}:${c.turn}`, c);
+    }
+  }
+  return [...seen.values()];
+}
+
+/** The best a quick look finds: every free course, loaded as plainly fits. */
+function quick(s: Fight): number {
+  paint(s);
+  let best = -1000;
+  for (const course of fan(s, 3, 7)) {
+    const t = attempt(s, { wheel: [], course, swing: 0, load: stow(s, look(s, course), []) }, fight.value);
+    if (t && t.worth > best) best = t.worth;
+  }
+  return best;
+}
+
+function strong(s: Fight): Turn {
+  const free = always(s);
+  const old = SIDES.flatMap((side) => s.ports[side].filter((l) => l.old).map((l) => l.c));
+  const spare = [...s.hand.filter((u) => fight.steers(s, u) && !free.includes(u) && !says(s, u, "back") && !kit(s, u).once).sort((a, b) => plain(s, a) - plain(s, b)), ...old.filter((u) => fight.steers(s, u)).sort((a, b) => plain(s, a) - plain(s, b))];
+  const [t1, t2] = spare.filter((u) => kit(s, u).wheel === "turn");
+  const [g1] = spare.filter((u) => kit(s, u).wheel === "thrust");
+  const back = s.hand.find((u) => says(s, u, "back"));
+  const wheels = [[], [t1], [t1, t2], [g1], [g1, t1], ...(back === undefined ? [] : [[back], [back, t1]])].filter((w) => w.every((u) => u !== undefined)).map((w) => [...free, ...(w as string[])]);
+  const tried = new Map<string, Tried>();
+  const consider = (plan: Plan): Tried | null => {
+    const t = attempt(s, plan, fight.value);
+    if (t) {
+      const had = tried.get(t.keys.join(" "));
+      if (had) return had;
+      tried.set(t.keys.join(" "), t);
+    }
+    return t;
+  };
+  const isBack = (wheel: readonly string[]): boolean => wheel.some((u) => says(s, u, "back"));
+  for (const wheel of wheels) {
+    const at = lay(s, { wheel, course: s.plan, swing: 0, load: [] })?.state;
+    if (at) for (const course of fan(at, 4, 11)) consider({ wheel, course, swing: 0, load: stow(s, look(s, course, isBack(wheel)), wheel) });
+  }
+  const top = (n: number): Tried[] => [...tried.values()].sort((a, b) => b.worth - a.worth).slice(0, n);
+
+  // Each of the best made better, one change at a time, until none helps.
+  for (const from of top(LINES)) {
+    let at = from;
+    for (let round = 0; round < 4; round++) {
+      const { plan } = at;
+      const more: Plan[] = [];
+      for (const [dl, dt] of [[0, 5], [0, -5], [0, 15], [0, -15], [0.5, 0], [-0.5, 0], [1, 0], [-1, 0]] as const) more.push({ ...plan, course: { len: plan.course.len + dl, turn: plan.course.turn + dt } });
+      const idle = s.hand.filter((u) => !plan.wheel.includes(u) && !plan.load.some(([c]) => c === u));
+      for (const u of idle) {
+        for (const side of kit(s, u).sides) more.push({ ...plan, load: [...plan.load, [u, side]] });
+        plan.load.forEach(([, side], i) => { if (kit(s, u).sides.includes(side)) more.push({ ...plan, load: plan.load.map((l, j) => (j === i ? [u, side] : l)) }); });
+        if (fight.steers(s, u) && !kit(s, u).once) more.push({ ...plan, wheel: [...plan.wheel, u] });
+      }
+      plan.load.forEach(([u, side], i) => {
+        const rest = plan.load.filter((_, j) => j !== i);
+        for (const to of kit(s, u).sides) if (to !== side) more.push({ ...plan, load: [...rest, [u, to]] });
+        for (const u2 of plan.load.slice(i + 1)) if (u2[1] !== side) more.push({ ...plan, load: plan.load.map((l) => (l[0] === u ? [u, u2[1]] : l[0] === u2[0] ? [u2[0], side] : l)) });
+        if (fight.steers(s, u) && !kit(s, u).once) more.push({ ...plan, wheel: [...plan.wheel, u], load: rest });
+      });
+      if (plan.wheel.some((u) => says(s, u, "skid"))) for (const swing of [-135, -90, -45, 45, 90, 135, 180]) more.push({ ...plan, swing });
+      let better = at;
+      for (const p of more) { const t = consider(p); if (t && t.worth > better.worth + 0.01) better = t; }
+      if (better === at) break;
+      at = better;
+    }
+  }
+
+  const last = top(DEEP);
+  const [first] = last as [Tried];
+  if (fight.over(first.next) !== null) return [...first.keys, "end"];
+  let best = first;
+  let most = -1e9;
+  for (const t of last) {
+    if (fight.over(t.next) !== null) continue;
+    let sum = 0;
+    for (let g = 0; g < GUESSES; g++) sum += quick(fight.guess(t.next, g + 1));
+    if (sum > most) [best, most] = [t, sum];
+  }
+  return [...best.keys, "end"];
+}
+
+/** The keys of the turn, up to its end or to a card that draws. */
+export function turn(f: Fight, wheel: Wheel, d: Die): Turn {
+  const s = fight.guess(f, Math.floor(d() * 1e6));
+  paint(s);
+  const first = opener(s);
+  if (first !== null) return [`helm:${first}`];
+  return wheel === "person" ? person(s, d) : strong(s);
+}

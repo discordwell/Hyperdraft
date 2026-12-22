@@ -11,7 +11,7 @@ import { RunLogBox } from "../../../packages/shell/src/session/runlog.ts";
 import { Session } from "../../../packages/shell/src/session/session.ts";
 import type { Shape } from "../client/engine.ts";
 import { engine } from "../client/engine.ts";
-import { choose } from "../players/run.ts";
+import { pilot } from "../players/run.ts";
 import type { Difficulty, RunState } from "../rules/types.ts";
 
 const game = { id: "broadside", ns: namespaceOf("broadside"), engine };
@@ -35,11 +35,12 @@ describe("a run on the page", () => {
   it("opens again on the same page with the same steps to take back, at every step of a whole run", () => {
     const store = memoryStore();
     const s = begin(11, store);
+    const next = pilot();
     const pages = new Set<string>();
     while (s.legal().length > 0) {
       const { page } = s.obs();
       pages.add("ask" in page ? page.ask : page.at);
-      expect(s.act(choose(stateIn(store))).ok).toBe(true);
+      expect(s.act(next(stateIn(store))).ok).toBe(true);
       const again = saved(store);
       expect(again.obs()).toEqual(s.obs());
       expect(again.undoDepth()).toBe(s.undoDepth());
@@ -51,11 +52,12 @@ describe("a run on the page", () => {
   it("takes back every step since the last thing it was shown, one at a time, and none before that", () => {
     const store = memoryStore();
     const s = begin(4, store);
+    const next = pilot();
     let taken = 0;
     for (let i = 0; i < 250 && s.legal().length > 0; i++) {
       const before = s.obs();
       const depth = s.undoDepth();
-      const r = s.act(choose(stateIn(store)));
+      const r = s.act(next(stateIn(store)));
       if (!r.ok) throw new Error(r.reason);
       const now = r.committed.shown.at(-1);
       const reveals = now !== undefined && "e" in now && now.e === "now" && now.reveals;
@@ -74,7 +76,8 @@ describe("a run on the page", () => {
     let ids = 0;
     const box = new RunLogBox({ ns: game.ns, storage: memoryStore(), url: "http://play.test/runlog", transport: { post: () => Promise.resolve(200), beacon: () => true }, commit: null, now: () => 1_700_000_000_000, randomId: () => `0000-test-${String(++ids).padStart(4, "0")}`, enabled: true });
     const s = begin(7, store, "hard", box);
-    while (s.legal().length > 0) s.act(choose(stateIn(store)));
+    const next = pilot();
+    while (s.legal().length > 0) s.act(next(stateIn(store)));
     const { log } = readRunLog((s.recordLines() ?? []).map((l) => `${JSON.stringify(l)}\n`).join(""));
     const r = replayShellRun(game, log, null);
     if (!r.ok) throw new Error(r.refusal.reason);
