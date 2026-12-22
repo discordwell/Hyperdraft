@@ -27,7 +27,7 @@ HEARTH_MAX = 9
 FIRE = 1  # the mana a hearth gives with no stone in it
 DRAWS = 2
 LATE_FIRE = 1  # more mana for the seat that does not start, on its first turn
-OPENING = (3, 6)  # cards dealt to the seat that starts, and to the other
+OPENING = (4, 6)  # cards dealt to the seat that starts, and to the other
 
 # Keywords, as bits.
 TAUNT, RUSH, CHARGE, SHIELD, LIFESTEAL, POISON, STEALTH, WINDFURY = (1 << i for i in range(8))
@@ -170,7 +170,7 @@ class Minion:
 
 SIDE_FIELDS = ("cls", "hero_id", "power_id", "life", "armor", "mana", "deck", "hand", "board", "hearth", "grave",
                "weapon", "blade", "power_used", "tended", "swings", "hero_atk", "hero_frozen", "tired", "played",
-               "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "extra_burns", "hurt", "melted")
+               "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "extra_burns", "hurt", "melted", "melts")
 
 
 class Side:
@@ -200,6 +200,7 @@ class Side:
         self.spells = 0  # spells cast this turn
         self.taken = 0  # cards taken back this match
         self.melted = 0  # stones melted this match
+        self.melts = 0  # and this turn
         self.dim = 0  # stones that give nothing next turn
         self.dimmed = 0  # stones that give nothing this turn
         self.deaths = 0  # its minions that died this turn
@@ -218,6 +219,7 @@ class Side:
         s.played, s.burned, s.spells, s.dim, s.dimmed, s.list, s.taken, s.lost, s.deaths, s.extra_burns, s.hurt, s.melted = (
             self.played, self.burned, self.spells, self.dim, self.dimmed, self.list, self.taken, self.lost, self.deaths,
             self.extra_burns, self.hurt, self.melted)
+        s.melts = self.melts
         return s
 
 
@@ -391,14 +393,8 @@ class Game:
         return n if n > 0 else 0
 
     def power_cost(self, seat: int) -> int:
-        n = CARDS[self.sides[seat].cls].cost
-        for stone in self.sides[seat].hearth:
-            if not stone.down and (glow := CARDS[stone.card.key].glow) and "power_price" in glow:
-                n -= glow["power_price"]
-        for m in self.sides[seat].board:
-            on = CARDS[m.key].on
-            if on and "power_price" in on:
-                n -= on["power_price"]
+        d = CARDS[self.sides[seat].cls]
+        n = d.cost if d.price is None else d.cost - d.price(self, seat, None)
         return n if n > 0 else 0
 
     # ── events ───────────────────────────────────────────────────────────────
@@ -678,6 +674,7 @@ class Game:
                 s.hearth.remove(stone)
                 s.mana = min(s.mana, FIRE + len(s.hearth))
                 s.melted += 1
+                s.melts += 1
                 s.grave.append(stone.card)
                 self.note("melt", card=id, seat=seat)
                 self.fire("melted", seat, card=stone.card)
@@ -833,7 +830,7 @@ class Game:
         self.active, self.turn = seat, self.turn + 1
         s.dimmed, s.dim = min(s.dim, len(s.hearth)), 0
         s.power_used, s.tended = False, ""
-        s.swings = s.played = s.burned = s.spells = s.extra_burns = 0
+        s.swings = s.played = s.burned = s.spells = s.extra_burns = s.melts = 0
         for side in self.sides:
             side.deaths = side.hurt = 0
         for m in s.board:

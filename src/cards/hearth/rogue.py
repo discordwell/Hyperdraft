@@ -9,11 +9,11 @@ weapon(R, "dagger", "Dagger", 1, 1, 2, "", "kamigawa/sai_of_the_shinobi", token=
 
 
 def _out(g, me, src, t):
-    g.take_back(me, t, 2)
+    g.take_back(me, t)
     g.sides[me].extra_burns -= 1
 
 
-power(R, "Out of the Fire", 1, "Take a card back from your hearth. It costs 2 less. You may burn one more card this turn.",
+power(R, "Out of the Fire", 1, "Take a card back from your hearth. You may burn one more card this turn.",
       "kamigawa/satoru_umezawa", _out, "own:stone",
       playable=lambda g, me: "Your hand is full" if len(g.sides[me].hand) >= 10 else None)
 
