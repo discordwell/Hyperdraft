@@ -34,7 +34,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "ran-in-alone",
       q: "Why did a thing run into the cage when I didn't aim at it?",
-      a: "A thing you didn't aim at runs into the cage when other Fright fills its nerve: a card's Loud, a card that frightens every loose thing, or its Creeped Out.",
+      a: "A thing you didn't aim at runs into the cage when other Fright fills its nerve: a card's Loud, a card that frightens every loose thing, or its Creeped Out. A few things run in with another, and each says so on it.",
       also: ["Why did it run in on its own?", "Why did the other one go in the cage?"],
     },
   ],
@@ -342,7 +342,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hard-differs",
       q: "What is different on Hard?",
-      a: `On Hard, bosses and other big things have ${hardNerve} more nerve. Your deck starts with ${hardCard}, a card that can't be played. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it.`,
+      a: `On Hard, each boss and each Hard fight's big thing has ${hardNerve} more nerve. Your deck starts with ${hardCard}, a card that can't be played. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it.`,
       also: ["How much harder is Hard?", "What does Hard change?"],
     },
   ],

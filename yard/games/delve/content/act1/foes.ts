@@ -10,7 +10,7 @@
 // every turn; these batter walls, reach past them or grow, and the sims set each by what the act's plain fights cost
 // (the run's results/A4/r1/p0/author-act-one.md). A6 tunes them.
 //
-// Each foe but the Risen Stone cycles its moves in a fixed order, so the order is the pattern a player reads (rule light.order: the dark
+// Each foe but the Risen Stone and the Thaw cycles its moves in a fixed order, so the order is the pattern a player reads (rule light.order: the dark
 // hides the next move, never the order). Each is its own figure for the art plan:
 //
 // - Risen Stone (kept; 2026-12-22, course/foes/stone.ts): a slab got up in the night. The first card to strike it each
@@ -19,20 +19,27 @@
 //   Alone in its hill.
 // - Digger (kept from the probe pack; 2026-12-22, course/foes/noonman.ts): a blind digger that takes an ore a turn off
 //   Wren's seam and carries it, harder for each, until it falls.
+// - The Thaw (kept; 2026-12-22, course/foes/thaw.ts): the ice's own beast. Each block that strikes it freezes for the next
+//   turn. The Ice Cave, the act's first harder fight. Its name read as a stand-in ("Ice-Cave Thing"; T5 r4
+//   looker-first-timer); the story says only that it thaws.
 // - Fieldstone: a small risen stone, a night thing. It rolls down a marked block of the course twice, then settles and
 //   grows harder (2026-12-22, course/foes/pebble.ts). The Walking Rocks of the first night, the field's rocks and the rocks that come to a ringing vein.
 // - Standing Stone: the Stone Ring, the act's second harder fight. Three stand in the ring and move as one: they face
-//   in (Guard and Rise), lean on you, then topple onto your walls. A Lampstone set down makes every one of them shy.
+//   in (Guard and Rise), lean on you, then topple onto your walls. One that is struck goes to the back of the ring
+//   (2026-12-22, course/foes/ringstone.ts). A Lampstone set down makes every one of them shy.
 // - Den Mother: the wolves' den under the meadow. She snarls and every Starving Wolf in the room bites harder for the
 //   rest of the fight, the noise's wolves too, so she is the one to fell first.
-// - Great Digger: a digger as big as a cart, blind like the small ones (no light means anything to it). It heaves,
-//   digs under your walls (its hits reach past them), and digs in. Under the orchard, and at the burrow's end.
-// - Root Gnawer: a small beast of the dark that chews roots and timber props. Its gnaw batters walls. In Marl's old
-//   diggings, and where Tansy's mule is cornered.
+// - Great Digger: a digger as big as a cart, blind like the small ones (no light means anything to it). It heaves and
+//   goes under the ground, and comes up through a block of the course (2026-12-22, course/foes/delver.ts). Under the
+//   orchard, and at the burrow's end.
+// - Root Gnawer: a small beast of the dark that chews roots and timber props. It brings down what has stood longest on the
+//   course, and with nothing there it bites (2026-12-22, course/foes/gnawer.ts). In Marl's old diggings, and where
+//   Tansy's mule is cornered.
 
 import type { ActionDef, ActionId, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CourseFoeData, HitFlag } from "../../mechanics/types.ts";
+import { COURSE } from "../../mechanics/types.ts";
 import { RISE } from "../statuses.ts";
 
 // ---- the parts of a move -----------------------------------------------------------------------------------------
@@ -58,6 +65,8 @@ type Foe = {
   readonly cycle: readonly [Move, ...Move[]];
   /** The odds of a foe that picks its move at random, one for each move of `cycle`; absent: it makes them in order. */
   readonly odds?: readonly number[];
+  /** Moves its own rule makes in place of one of its order (course/foes). */
+  readonly asides?: readonly Move[];
 };
 
 /** The Starving Wolf's id, as content/foes.ts keys it (`delve_wolf`): that file joins this one's kinds, so it is not imported. */
@@ -74,13 +83,17 @@ const FOES = {
   // Two Swipes, each a move of its own, so a fight saved while the first was a Maul goes on.
   bear: { name: "Woken Bear", role: "regular", hp: 47, night: true, cycle: [move("Swipe", "bite", hit(17)), move("Swipe", "bite", hit(17)), move("Roar", null, rise(3))] },
   noonman: { name: "Digger", role: "regular", hp: 23, night: false, cycle: [move("Strike", "fist", hit(9)), move("Two Blows", "fist", hit(4, 2)), move("Stand Firm", null, guard(6))] },
+  // The ids of its moves go by their order here: a fight saved before 2026-12-22 holds them. Its frost takes about half
+  // of her strikes, so it holds 42 health where it held 70, and strikes as hard as it did.
+  thaw: { name: "The Thaw", role: "elite", hp: 42, night: true, cycle: [move("Breath", "water", hit(12)), move("Crush", "earth", hit(23)), move("Shards", "water", hit(8, 3))], odds: [3, 4, 3] },
   pebble: { name: "Fieldstone", role: "regular", hp: 20, night: true, cycle: [ROLL, ROLL, SETTLE] },
   // The ring opens on Face In, so its first turn sets up and its second lands (LN74; boss.due-within). Topple batters:
   // a wall that held the lean is struck twice as hard (an old wall never holds it for good).
-  ringstone: { name: "Standing Stone", role: "elite", hp: 30, night: true, first: [FACE_IN], cycle: [move("Lean", "earth", hit(8)), move("Topple", "earth", hit(10, 1, "batter")), FACE_IN] },
+  ringstone: { name: "Standing Stone", role: "elite", hp: 26, night: true, first: [FACE_IN], cycle: [move("Lean", "earth", hit(8)), move("Topple", "earth", hit(10, 1, "batter")), FACE_IN] },
   dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 4, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(7)), move("Tear", "bite", hit(3, 2))] },
-  delver: { name: "Great Digger", role: "regular", hp: 44, night: false, cycle: [move("Heave", "fist", hit(14)), move("Dig Under", "earth", hit(6, 2, "reach")), move("Dig In", null, guard(10))] },
-  gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7, 1, "batter")), move("Nip", "bite", hit(3, 2))] },
+  // A fight saved while it dug in, its third move until 2026-12-22, goes on with a Heave.
+  delver: { name: "Great Digger", role: "regular", hp: 28, night: false, cycle: [move("Heave", "fist", hit(15)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(15))] },
+  gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7))], asides: [move("Bring Down", null, { op: "mech", id: COURSE, ev: "fells", n: 1 })] },
 } as const satisfies Record<string, Foe>;
 
 export type ActOneFoeKey = keyof typeof FOES;
@@ -100,6 +113,7 @@ function defOf(key: ActOneFoeKey): EnemyDef {
   };
   const opener = (f.first ?? []).map(idOf);
   const order = f.cycle.map(idOf) as [ActionId, ...ActionId[]];
+  (f.asides ?? []).forEach(idOf);
   const actions = distinct.map((m, i): ActionDef => ({ id: actionId(`${key}_${i + 1}`), name: m.name, effect: [...m.does], ...(m.how === undefined ? {} : { how: m.how }) })) as [ActionDef, ...ActionDef[]];
   const course: CourseFoeData = f.snaps === undefined ? { night: f.night } : { night: f.night, snaps: f.snaps };
   return {

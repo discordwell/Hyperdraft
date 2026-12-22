@@ -43,7 +43,7 @@ const ENEMIES = Object.keys(game.content.enemies);
  * change list, `pnpm art:handoff --game delve`). A kind painted is taken off the list, which the test below asks.
  */
 const ADDED_FOES: ReadonlySet<string> = new Set(
-  ["pebble", "ringstone", "dam", "delver", "gnawer", "hod", "climber", "foreman", "hound", "hornblower", "thief", "bearer", "hallminer"].map((k) => `delve_${k}`),
+  ["pebble", "ringstone", "dam", "delver", "gnawer", "hod", "climber", "foreman", "hound", "toll", "hornblower", "thief", "bearer", "hallminer"].map((k) => `delve_${k}`),
 );
 const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "lamp", "light-room", "temper", "lode", "spike", "stands"];
 const MATERIALS: readonly Material[] = [...TIER_NAMES, "lampstone"];
@@ -111,7 +111,7 @@ describe("the glyphs", () => {
   // Regression (G2 r1 p1, looker-screen 9): with Names on, a fight of three lit foes read 31 words at rest against its 30,
   // "Comes to nothing" under each foe's move among them: that move names itself in one word, and none in more than three.
   it("names each glyph a foe's move or status wears in three words at most, a move that comes to nothing in one", () => {
-    for (const name of ["hit", "guard", "rise", "ravenous", "reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits", "front", "lit", "dark", "night", "stone", "lost", "void"] as const)
+    for (const name of ["hit", "guard", "rise", "ravenous", "reach", "batter", "snap", "arrive", "flee", "act", "unread", "waits", "front", "lit", "dark", "night", "stone", "lost", "void"] as const)
       expect(glyphs[name].title.split(" ").length, name).toBeLessThanOrEqual(3);
     expect(glyphs.void.title).toBe("Fizzles");
   });

@@ -1,10 +1,13 @@
 // The Lamp-thief (mechanics/course/foes/thief.ts; 2026-12-22): "He takes your brightest light each turn. The first card
-// each Work to do 40 shakes one loose." Each turn is played as it was shown (`asShown`).
+// each Work to do 40 shakes one loose. Each one shaken loose makes the next take 40 more." Each turn is played as it was
+// shown (`asShown`).
 
 import { describe, expect, it } from "vitest";
 import type { CourseState } from "../mechanics/types.ts";
 import type { CardUid, EncSim } from "../../../packages/core/src/index.ts";
 import { toHandOrDiscard } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
+import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { dataFn } from "../mechanics/course/data.ts";
 import { lightsLit } from "../mechanics/course/ops/counts.ts";
@@ -23,15 +26,33 @@ const signs = (f: FoeFight) => asShown(f).signs.map((s) => [s.kind, s.on]);
 const holding = (n: number) => (es: EncSim, c: CourseState): void => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { n, own: { sack: Array.from({ length: n }, () => null) } });
 
 describe("the Lamp-thief takes the brightest light each turn", () => {
-  it.each([[false, 570, [24, 22, 8]], [true, 1349, [27, 36, 14]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
+  it("every other move of his on Hard is the Snatch; on Regular one in three", () => {
+    const moves = (hard: boolean): string[] => {
+      const alone = fight([], { hard });
+      let f = { ...alone, s: encounterState(game, { caseId: fightId(306), difficulty: hard ? "hard" : "regular", soured: false, deck: [], relics: [], flags: [], hp: 900 }, 1) };
+      const out: string[] = [];
+      for (let i = 0; i < 7; i++) {
+        const es = read(f.s, game);
+        const e = es.enc.enemies[0]!;
+        out.push(game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent!.action)!.name);
+        f = { ...f, s: press({ ...f, payload: "" }).next };
+      }
+      return out;
+    };
+    expect(moves(true)).toEqual(["Snatch", "Cosh", "Snatch", "Cosh", "Snatch", "Slip Away", "Snatch"]);
+    expect(moves(false)).toEqual(["Snatch", "Cosh", "Slip Away", "Snatch", "Cosh", "Slip Away", "Snatch"]);
+  });
+
+  it.each([[false, 570, [24, 22, 8]], [true, 1349, [36, 36, 14]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
     expect(read(fight([], { hard }).s, game).enc.enemies[0]!.hp).toBe(hp);
     expect(["Snatch", "Cosh", "Slip Away"].map((move) => asShown(fight(["lamp"], { hard, move, before: (_es, c) => void Object.assign(c, { litAlways: true }) })).lost)).toEqual(blows);
   });
 
-  it("his Snatch strikes past walls once for each light in the sack, four times at most, and shows its number in the dark", () => {
-    const lost = (n: number, row: Row = []) => asShown(fight(row, { before: holding(n) })).lost;
-    expect([0, 1, 3, 4, 6].map((n) => lost(n, ["lamp"]))).toEqual([0, 9, 27, 36, 36]);
-    expect(lost(3, ["lamp", "wall"]), "past the wall").toBe(27);
+  it("his Snatch strikes past walls once for each light in the sack, three times at most on Hard and four on Regular, and shows its number in the dark", () => {
+    const lost = (n: number, row: Row = [], hard = true) => asShown(fight(row, { hard, before: holding(n) })).lost;
+    expect([0, 1, 3, 4, 6].map((n) => lost(n, ["lamp"]))).toEqual([0, 12, 36, 36, 36]);
+    expect([3, 4, 6].map((n) => lost(n, ["lamp"], false))).toEqual([24, 32, 32]);
+    expect(lost(3, ["lamp", "wall"]), "past the wall").toBe(36);
     expect(headOf(fight([]))).not.toBeNull();
   });
 
@@ -42,7 +63,7 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
     expect([sack(turn.next, f), lights(turn.next)]).toEqual([4, 1]);
     const alike = fight(["lamp", "lamp"]);
     const took = asShown(alike);
-    expect([took.signs.map((x) => x.on), took.lost], "three blows, not four").toEqual([[{ light: uid(alike, 1) }], 27]);
+    expect([took.signs.map((x) => x.on), took.lost], "the light he took is not in it").toEqual([[{ light: uid(alike, 1) }], 36]);
     expect(signs(fight(["pick"])), "no light of hers").toEqual([]);
     expect(signs(fight(["lamp"], { foes: [{ key: "thief", stilled: true }] })), "no move").toEqual([]);
   });
@@ -52,7 +73,7 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
     const turn = asShown(f);
     // It falls out in the Work, so his Snatch strikes twice; he takes it again after.
     expect(turn.signs.map((x) => x.kind)).toEqual(["shakes", "gives", "takes"]);
-    expect([turn.lost, sack(turn.next, f), courseIn(turn.next, game).built]).toEqual([18, 3, []]);
+    expect([turn.lost, sack(turn.next, f), courseIn(turn.next, game).built]).toEqual([24, 3, []]);
     const shaken = (row: Row, hard = true) => asShown(fight(row, { hard })).signs.filter((x) => x.kind === "shakes").length;
     const pick36: Row = [{ kind: "pick", tier: 5 }];
     expect([shaken(pick36), shaken(pick36, false)]).toEqual([0, 1]);
@@ -60,6 +81,27 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
     expect(shaken([{ kind: "mattock", tier: 4 }, { kind: "mattock", tier: 4 }]), "the first of two").toBe(1);
     expect(shaken(Array.from({ length: 5 }, () => ({ kind: "pick", tier: 4 }) as const)), "24 five times").toBe(0);
     expect(asShown(fight([{ kind: "mattock", tier: 4 }], { before: holding(0) })).signs, "an empty sack").toEqual([]);
+  });
+
+  it("each light shaken loose this fight makes the next take 40 more from one card on Hard, and a light he takes back does not make it less; on Regular it is 30 every time", () => {
+    // A Mattock of `tier` in Work after Work, against a thief who always has a light to lose: what he asked before each, and whether one fell.
+    const works = (hard: boolean, tier: 5 | 6, times: number) => {
+      const f = fight([{ kind: "mattock", tier }], { hard, foes: [{ key: "thief", hp: 5000 }], before: (es, c) => (holding(9)(es, c), void (es.run.hp = es.run.maxHp = 900)) });
+      const did = asShown(f).hits[0]![1];
+      const out: [number | undefined, boolean][] = [];
+      for (let s = f.s, i = 0; i < times; i++) {
+        const asks = stateOfFoe(s, f.foes[0]!)?.asks;
+        const turn = asShown({ ...f, s });
+        out.push([asks, turn.signs.some((x) => x.kind === "shakes")]);
+        s = edit(turn.next, (es) => void toHandOrDiscard(es, uid(f, 0) as CardUid), game);
+      }
+      return { did, out };
+    };
+    const hard = works(true, 6, 5);
+    expect(hard.did).toBeGreaterThanOrEqual(80);
+    expect(hard.did).toBeLessThan(120);
+    expect(hard.out).toEqual([[40, true], [80, true], [120, false], [120, false], [120, false]]);
+    expect(works(false, 5, 3).out).toEqual([[30, true], [30, true], [30, true]]);
   });
 
   it("what he took last falls out first, and when he falls the whole sack is hers, lit beside the course", () => {

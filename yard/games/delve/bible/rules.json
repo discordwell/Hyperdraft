@@ -51,7 +51,7 @@
     {
       "id": "course.full",
       "by": "course",
-      "text": "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay frozen.",
+      "text": "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block.",
       "kind": "behaviour",
       "examples": [
         "full-course"
@@ -226,6 +226,15 @@
       ]
     },
     {
+      "id": "course.frozen",
+      "by": "course",
+      "text": "A block a foe freezes takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does.",
+      "kind": "behaviour",
+      "examples": [
+        "frozen"
+      ]
+    },
+    {
       "id": "light.fell",
       "by": "course",
       "text": "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe.",
@@ -340,7 +349,7 @@
     {
       "id": "noise.level",
       "by": "noise",
-      "text": "An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it 30% more health and 2 more on each hit.",
+      "text": "An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it 30% more health and 2 more on each hit. On Hard, what the noise wakes in the second and third acts has less health than a foe of its kind who belongs to the fight.",
       "kind": "exact",
       "examples": [
         "noise-level"

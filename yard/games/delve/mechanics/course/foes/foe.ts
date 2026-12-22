@@ -9,7 +9,7 @@
 // What a foe leaves on the course for good (a stone) is the course's, not the foe's: `FoeState` goes when it falls.
 
 import type { EncSim, FallenFoe, FoeAttack } from "../../../../../packages/core/src/index.ts";
-import type { AtBlock, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, Tallied } from "../../types.ts";
+import type { AtBlock, Built, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, Tallied } from "../../types.ts";
 
 /** What every hook of a foe is given. */
 export type FoeCtx = {
@@ -43,10 +43,10 @@ export type FoeCtx = {
   readonly show: (move: string) => void;
   /** Makes a move now, the one it shows or the one named. */
   readonly make: (move?: string) => void;
-  /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so. */
-  readonly throwDown: (uid: number) => void;
-  /** Strikes one wall of hers and nothing else, wherever it stands: what passes it is lost. */
-  readonly strikeWall: (uid: number, amount: number) => void;
+  /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so, by its own sign where it has one. */
+  readonly throwDown: (uid: number, as?: "throws" | "gnaws") => void;
+  /** Brings the blow of the move it shows down on one wall of hers and nothing else, wherever it stands: a hit as any other, but what passes that wall is lost. */
+  readonly strikeWall: (uid: number) => void;
   /** It falls now, whatever health it has left. */
   readonly fall: () => void;
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
@@ -85,6 +85,8 @@ export type Foe = {
   readonly readies?: (x: FoeCtx) => void;
   /** Blocks no card may be laid on now. */
   readonly shuts?: (me: FoeState, len: number) => readonly number[];
+  /** The blocks, first and last, where nothing of hers does anything but dig while it stands: no hit, Guard, wall or light, and no count of what stands there. */
+  readonly covers?: (me: FoeState) => readonly [number, number] | null;
   /** The line as a hit from blocks `from` to `to` finds it, front to back; `who` is the end the hit looks from. -1 beside the course. A hit on every foe asks nothing. */
   readonly line?: (x: FoeCtx, line: readonly FoeRef[], who: "front" | "farthest", from: number, to: number) => readonly FoeRef[];
   /** The Work comes to a block, before it fires, an empty one too. */
@@ -124,6 +126,6 @@ export type Foe = {
   readonly spent?: (x: FoeCtx) => number;
   /** What it strikes for a turn by what it holds, on average over its order, before her Guard. */
   readonly blows?: (x: FoeCtx) => number;
-  /** While it stands, everything on the course moves one block right each turn and falls off its end. */
-  readonly pushes?: true;
+  /** The Works a thing of hers on the course has, the next one with them, before this foe has it down, as things stand; Infinity where it leaves it alone. */
+  readonly works?: (x: FoeCtx, thing: Built) => number;
 };

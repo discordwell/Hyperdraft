@@ -87,7 +87,7 @@ describe("what a foe holds, at the leaf", () => {
     const sack = (n: number) => worth(edit(foeFight([{ key: "thief" }], ["chisel"], { hard: true }).s, (es, c) => void (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "thief", n, holds: [] } }), game));
     expect(sack(2) - sack(3)).toBeGreaterThan(THIEF.snatch[1] / 3);
     expect(sack(2) - sack(3)).toBeCloseTo(sack(1) - sack(2), 9);
-    expect(sack(THIEF.most + 1)).toBe(sack(THIEF.most));
+    expect(sack(THIEF.most[1] + 1)).toBe(sack(THIEF.most[1]));
   });
 
   it("a card he carries costs the same however long the fight is, so that her best card does not wait in the hand", () => {
@@ -133,5 +133,19 @@ describe("what a foe holds, at the leaf", () => {
     expect(lost("maren", "wall", 5)).toBeGreaterThan(lost("maren", "wall", 3));
     // A Cairn raises the card after it besides, wherever the foe is.
     expect(lost("maren", "cairn", 4)).toBeGreaterThan(lost("bearer", "cairn", 4));
+  });
+
+  it("a thing where the Great Digger comes up next, and the one a Root Gnawer brings down first, is worth the Works it has", () => {
+    const stand = (foe: string, ...at: number[]) => {
+      const row: Row = Array.from({ length: 5 }, (_, i) => (at.includes(i) ? { stands: { kind: "guide" as const, tier: 3 } } : null));
+      return worth(foeFight([{ key: foe, hp: 200, full: 200 }], row, { hard: true }).s);
+    };
+    expect(stand("delver", 0)).toBeGreaterThan(stand("delver", 1));
+    expect(stand("delver", 0)).toBeCloseTo(stand("delver", 2), 9);
+    expect(stand("noonman", 0)).toBeCloseTo(stand("noonman", 1), 9);
+    // Of two, the one it brings down second has a Work more than the first.
+    const second = (foe: string) => stand(foe, 0, 1) - stand(foe, 0) - (stand(foe, 0) - stand(foe));
+    expect(second("gnawer")).toBeGreaterThan(0);
+    expect(second("noonman")).toBeCloseTo(0, 9);
   });
 });

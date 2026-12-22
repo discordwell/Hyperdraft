@@ -10,7 +10,7 @@
 // for the caves' course here as the meadow's are; act three's are written at their size in the Old Country, and an arm
 // that shortens its course plays them as written (A4 r1 integrator: they have no draft-1 size to fall back to).
 //
-// In the chassis's words (T4 architect, unit 4): a hit word is a flag on its `attack` (`batter`, `reach`, `rime:N`;
+// In the chassis's words (T4 architect, unit 4): a hit word is a flag on its `attack` (`batter`, `reach`, `stretch`;
 // types.ts `HitFlag`), Guard is `gainBlock`, Rise is the pack's `rise` status, and a foe that picks at random has a
 // `pick` pattern with the simulation's odds as whole weights. Each foe says on `mech.course` whether it is a night thing
 // (2.11). Names are this world's (story section 12, "The foes, kind for kind"; T3 round 3, LN48, LN50). Keys keep the
@@ -26,7 +26,7 @@ import { ACT_ONE_ENEMIES, ACT_ONE_FOE_KEYS } from "./act1/foes.ts";
 import type { ActTwoKey } from "./act2/foes.ts";
 import { ACT_TWO_KEYS, sizedTwo } from "./act2/foes.ts";
 import type { Act3Key } from "./act3/foes.ts";
-import { ACT3_ENEMIES, ACT3_FOE_KEYS } from "./act3/foes.ts";
+import { ACT3_ENEMIES, ACT3_FOE_KEYS, act3FoeId } from "./act3/foes.ts";
 import { onHard } from "./hard.ts";
 import { RISE } from "./statuses.ts";
 
@@ -39,8 +39,6 @@ type Part =
 
 const hit = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: [] });
 const batter = (n: number, times = 1): Part => ({ k: "hit", n, times, flags: ["batter"] });
-/** A hit that leaves rime on `blocks` of the course (the simulation's `rime` part, carried on the hit it came with). */
-const rimed = (n: number, blocks: number): Part => ({ k: "hit", n, times: 1, flags: [`rime:${blocks}`] });
 const guard = (n: number): Part => ({ k: "guard", n });
 const rise = (n: number): Part => ({ k: "rise", n });
 
@@ -67,8 +65,6 @@ const FOES = {
   // left of the hits turns every snap; the measures are in the run's results/T5/r2/p0/fixer.md.
   // Its double bite is "Tear", not "Snap": "snaps" is the course's word for the hit back (T5 r3 looker-screen S20).
   wolf: { name: "Starving Wolf", hp: 12, night: true, snaps: 6, role: "regular", moves: [move("Bite", "bite", hit(6)), move("Tear", "bite", hit(3, 2)), move("Howl", null, rise(2))], weights: [5, 3, 2] },
-  // Its name read as a stand-in ("Ice-Cave Thing"; T5 r4 looker-first-timer); the story says only that it thaws.
-  thaw: { name: "The Thaw", hp: 60, night: true, role: "elite", moves: [move("Breath of Rime", "water", rimed(5, 2)), move("Crush", "earth", hit(16)), move("Shards", "water", hit(5, 3))], weights: [3, 4, 3] },
   // T5 r3 (LN32 (1)): the meadow's boss snaps too, so it asks for the first fight's order again and a careless row
   // loses it.
   tor: { name: "The Great Tor", hp: 100, night: true, snaps: 6, role: "boss", moves: [move("Slam", "earth", hit(14)), move("Gather", null, guard(10), rise(2)), move("Batter", "earth", batter(9)), move("Hail", "earth", hit(7, 2))] },
@@ -119,7 +115,6 @@ const DRAFT_ONE_BLOCKS: Readonly<Record<Place, number>> = { fell: 3, salt: 4, ha
  */
 export const FELL_SIZE: Readonly<Record<KeptKey, Scale>> = {
   wolf: { hp: 1, hit: 1 },
-  thaw: { hp: 0.9, hit: 1.15 },
   tor: { hp: 0.95, hit: 1.25 },
 };
 
@@ -190,6 +185,15 @@ export const ENEMIES: readonly EnemyDef[] = [
   ...ACT_TWO_KEYS.map((k) => sizedFor(k, COURSE_TUNING.lengths)),
   ...ACT3_ENEMIES.map((e, i) => onHard(ACT3_FOE_KEYS[i]!, e)),
 ];
+
+/**
+ * The health each kind the noise wakes in Acts 2 and 3 comes in at on Hard, by its id (the noise's tuning `hardHp`): its
+ * own there before Hard's growth (hard.ts `GROWS`). 2026-12-22, as asked: "What the noise wakes must not grow with the
+ * growth." A longer fight digs more, so it wakes more; what it wakes made it longer again.
+ */
+export const WOKEN_ON_HARD: Readonly<Record<string, number>> = Object.fromEntries(
+  [...(["eel", "crawler"] as const).map((k) => sizedTwo(k, placeSize("salt", COURSE_TUNING.lengths))), ...ACT3_ENEMIES.filter((e) => (["hound", "hallminer"] as const).some((k) => e.id === act3FoeId(k)))].map((e) => [e.id, e.hardBaseHp ?? e.hp]),
+);
 
 /**
  * The content paths, each with its value, that size the pack's foes for courses of `lengths` blocks: what a fork's arm

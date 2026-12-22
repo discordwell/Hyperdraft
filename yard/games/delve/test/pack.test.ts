@@ -85,13 +85,13 @@ function playInText(runSeed: number, difficulty: Difficulty): TextRun {
 //
 // A4 (2026-12-18, the acts rough): every act's foes and fights are now its own (content/act1/, act2/, act3/). The
 // simulation's seventeen kinds keep their keys, names and health; the twenty fights keep their ids, places and tiers;
-// five fights changed their foes (10 and 11 come in two waves, 19 is the Shield-bearer and the Mender, 20 the King
+// seven fights changed their foes (10, 11, 12 and 15 come in two waves, 19 is the Shield-bearer and the Mender, 20 the King
 // behind his rank), and each act's noise wakes its own kinds.
 // Each change is said in its file. The table holds each fight's first wave.
 const SIM_FIGHTS: readonly (readonly [Place, string])[] = [
   ["fell", "wolf wolf"], ["fell", "stone"], ["fell", "noonman noonman"], ["fell", "bear"], ["fell", "wolf wolf wolf"], ["fell", "thaw"], ["fell", "tor"],
-  ["salt", "eel eel"], ["salt", "shell"], ["salt", "crawler crawler"], ["salt", "watch"], ["salt", "shell eel"], ["salt", "serpent"], ["salt", "maren"],
-  ["hall", "household household household"], ["hall", "household tender"], ["hall", "hungry hungry"], ["hall", "household household tender"], ["hall", "bearer tender2"], ["hall", "hallminer hallminer stowe"],
+  ["salt", "eel eel"], ["salt", "shell"], ["salt", "crawler crawler"], ["salt", "watch"], ["salt", "shell"], ["salt", "serpent"], ["salt", "maren"],
+  ["hall", "household"], ["hall", "household tender"], ["hall", "hungry hungry"], ["hall", "household household tender"], ["hall", "bearer tender2"], ["hall", "hallminer hallminer stowe"],
 ];
 const SIM_TIER: Readonly<Record<number, string>> = { 6: "elite", 7: "boss", 13: "elite", 14: "boss", 19: "elite", 20: "boss" };
 /** The simulation's seventeen kinds. */
@@ -111,19 +111,19 @@ const SIM_FELL_HIT = 1.25;
  * rest 1.15. (T5 r3's were 1.3 health and 1.2 hits, the Tor whole at 1.5.) 2026-12-10, T5 round 6 (LN65; the run's
  * results/T5/r6/p1/fixer.md): the Thaw at 0.9 of its health, sized on dev seeds and confirmed on unseen confirm seeds.
  */
-const T3_R4_SIZE: Readonly<Record<"wolf" | "thaw" | "tor", { readonly hp: number; readonly hit: number }>> = {
-  wolf: { hp: 1, hit: 1 }, thaw: { hp: 0.9, hit: 1.15 }, tor: { hp: 0.95, hit: 1.25 },
+const T3_R4_SIZE: Readonly<Record<"wolf" | "tor", { readonly hp: number; readonly hit: number }>> = {
+  wolf: { hp: 1, hit: 1 }, tor: { hp: 0.95, hit: 1.25 },
 };
 /** sim.ts `FOES`: each meadow foe's first hitting move, its name and its hit at draft-1's size. */
 const SIM_FELL_HITS: Readonly<Record<keyof typeof T3_R4_SIZE, readonly [string, number]>> = {
-  wolf: ["Bite", 6], thaw: ["Crush", 16], tor: ["Slam", 14],
+  wolf: ["Bite", 6], tor: ["Slam", 14],
 };
 /** 2.11: what the dark woke, every act's: the King, his folk and the Mason's crew are not. */
-const NIGHT: readonly FoeKey[] = ["wolf", "thaw", "tor", "stone", "bear", "pebble", "ringstone", "dam", "gnawer", "eel", "shell", "crawler", "serpent", "climber"];
+const NIGHT: readonly FoeKey[] = ["wolf", "tor", "stone", "bear", "thaw", "pebble", "ringstone", "dam", "gnawer", "eel", "shell", "crawler", "serpent", "climber"];
 /** 6.2 as A4 writes it: what each act's noise wakes. The meadow a wolf; the caves an eel at the water and a crawler off the walls; the Old Country a stone hound, and the King's fight his own rank. */
 const WAKES: Readonly<Record<Place, readonly FoeKey[]>> = { fell: ["wolf"], salt: ["eel", "crawler"], hall: ["hound", "hallminer"] };
 /** The foes sized to the question each asks (2026-12-22), no longer the simulation's. Each one's own test holds its health. */
-const RESIZED: readonly SimKey[] = ["stone", "bear", "noonman", "eel", "shell", "crawler", "watch", "household", "tender", "tender2", "hungry", "serpent", "maren", "stowe"];
+const RESIZED: readonly SimKey[] = ["stone", "bear", "noonman", "thaw", "eel", "shell", "crawler", "watch", "household", "tender", "tender2", "hungry", "serpent", "maren", "stowe"];
 /** Section 3: a card's width; every kind not named is one block wide. */
 const WIDE: Partial<Readonly<Record<KindKey, number>>> = { mattock: 2, sledge: 3 };
 
@@ -196,7 +196,7 @@ const STORY_FOES: Readonly<Record<FoeKey, string>> = {
   eel: "Lake Eel", shell: "Coiled Shell-Beast", crawler: "Crawler", watch: "Stair Watch", serpent: "Lake Serpent", maren: "The Mason",
   hod: "Hod-carrier", climber: "Ravine Climber", foreman: "Foreman",
   household: "King's Miner", tender: "Mender", tender2: "Mender", hungry: "Lamp-eater", stowe: "The King",
-  hound: "Stone Hound", hornblower: "Horn-blower", thief: "Lamp-thief", bearer: "Shield-bearer", hallminer: "Hall Miner",
+  hound: "Stone Hound", toll: "Toll-taker", hornblower: "Horn-blower", thief: "Lamp-thief", bearer: "Shield-bearer", hallminer: "Hall Miner",
 };
 const STORY_FIGHTS: readonly string[] = [
   "Wolves at the Door", "An Old Tunnel", "The Burrow", `Bear in ${MOUNTAIN}`, "Three Wolves", "The Ice Cave", "The Great Tor",
@@ -266,9 +266,9 @@ describe("the probe pack", () => {
     expect(cards.filter((c) => c.type !== "junk").map((c) => c.id).sort()).toEqual(Object.keys(KINDS).map((k) => kindId(k as keyof typeof KINDS)).sort());
     expect(cards.filter((c) => c.type === "junk")).toHaveLength(1);
     expect(Object.keys(game.content.enemies)).toHaveLength(FOE_KEYS.length);
-    // A4 (2026-12-18): the simulation's seventeen and thirteen new; twenty fights an act in the meadow, fifteen in the
+    // A4 (2026-12-18): the simulation's seventeen and fourteen new; twenty fights an act in the meadow, fifteen in the
     // caves, twelve in the Old Country.
-    expect(FOE_KEYS).toHaveLength(30);
+    expect(FOE_KEYS).toHaveLength(31);
     expect([1, 2, 3].map((act) => Object.values(game.content.cases).filter((c) => c.act === act).length)).toEqual([20, 15, 12]);
     for (let n = 1; n <= 20; n++) expect(game.content.cases[fightId(n)], `fight ${n}`).toBeDefined();
     expect(game.content.starterDeck).toEqual(STARTER.map(kindId));

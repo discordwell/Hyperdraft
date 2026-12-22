@@ -27,14 +27,19 @@ export class Settling {
     this.since.set(el, at);
   }
 
+  /** Whether `control`, and all it stands in, has stood in the open long enough at `at`. */
+  settled(control: Standing, at: number): boolean {
+    for (let x: Standing | null = control; x !== null; x = x.parentElement) {
+      const since = this.since.get(x);
+      if (since !== undefined && at - since < this.ms) return false;
+    }
+    return true;
+  }
+
   /** Whether a press at `at` on `control` goes to it; `turns`: its name where it only turns a page (it sends no action). */
   takes(control: Standing, turns: string | null, at: number): boolean {
     const again = turns !== null && this.last?.name === turns && at - this.last.at < this.ms;
-    if (!again)
-      for (let x: Standing | null = control; x !== null; x = x.parentElement) {
-        const since = this.since.get(x);
-        if (since !== undefined && at - since < this.ms) return false;
-      }
+    if (!again && !this.settled(control, at)) return false;
     this.last = turns === null ? null : { name: turns, at };
     return true;
   }
@@ -55,6 +60,11 @@ export function watchSettling(root: Element, s: Settling): () => void {
   });
   seen.observe(root, { childList: true, subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["inert", "data-action-key"] });
   return () => seen.disconnect();
+}
+
+/** Whether every such control under `root` takes a press at `at`: what a press made by a test waits for (page.ts `ShellHooks.pressable`). */
+export function allSettled(s: Settling, root: ParentNode, at: number): boolean {
+  return [...root.querySelectorAll(MOVES)].every((el) => el.closest(EXEMPT) !== null || s.settled(el, at));
 }
 
 /** Whether a press on `target` at `at` goes where it landed: always where it landed on no such control. */

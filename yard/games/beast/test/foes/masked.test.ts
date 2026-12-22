@@ -1,6 +1,7 @@
 // The Masked Man (mechanics/cage/foes/masked.ts): once a fight he burns the last cell open.
 
 import { describe, expect, it } from "vitest";
+import { projectView } from "../../../../packages/core/src/index.ts";
 import { cageIn, read } from "../helpers/cage-fixture.ts";
 import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
@@ -19,6 +20,7 @@ describe("the Masked Man", () => {
     const turn = asShown(foeFight(["masked", small], [], { bars: 20 }));
     expect([kinds(turn), turn.said, turn.lost]).toEqual([[["burns", { cell: 0 }]], ["Masked Man burns open the last cell you shut."], 6]);
     expect(cage(turn.after).cells).toEqual([]);
+    expect(projectView(turn.after.s).encounter!.caged, "nobody is shut in now").toBeUndefined();
     const back = read(turn.after.s, turn.after.game).enc.enemies[1]!;
     expect([back.enemy, back.maxHp - back.hp]).toEqual(["beast_a2_specimen", 4]);
   });
@@ -52,6 +54,14 @@ describe("the Masked Man", () => {
     });
     const both = asShown(cells);
     expect([kinds(both), cage(both.after).cells, both.lost]).toEqual([[["burns", { cell: 1 }], ["burns", { cell: 0 }]], [], 12]);
+  });
+
+  // Regression (2026-12-22): a prize on the one in front left the second showing his own move, with a cell there to burn.
+  it("a prize on the first leaves the one cell to the second, who shows it at once", () => {
+    const f = foeFight(["masked", "masked", "kennel_dog"], ["prize"], { before: (_es, c) => void c.cells.push({ heads: 1, kinds: ["beast_a2_clerk"], classes: ["safe"], row: 0, hundred: false }) });
+    const given = playIn(f, 0, 0);
+    expect(shows(given)[1]).toBe("Burn It Open");
+    expect(kinds(asShown(given))).toEqual([["burns", { cell: 0 }]]);
   });
 
   it("one who comes out of a cell has no gas", () => {

@@ -9,9 +9,9 @@ import type { Errand } from "../../src/shared/assets/ahead.ts";
 import { CATALOG } from "../../src/shared/assets/catalog.gen.ts";
 import type { Here } from "../../src/shared/assets/next.ts";
 import { filesOf, nextFrom } from "../../src/shared/assets/next.ts";
-import { initAssets } from "../../src/shared/assets/resolve.ts";
+import { initAssets, resolveAsset, undrawn } from "../../src/shared/assets/resolve.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { ActorView, posesOf, poseShape } from "../../src/stage/actors.ts";
+import { ActorView, loadPose, posesOf, poseShape } from "../../src/stage/actors.ts";
 import { hasBody, loadBody } from "../../src/stage/body.ts";
 import { GEO, realArt } from "../stage/art-geometry.ts";
 
@@ -99,6 +99,26 @@ describe("what comes next", () => {
   });
 });
 
+describe("someone with no painting", () => {
+  // Regression (the owner's line, 2026-12-22): three men of Act 3 had none yet, and every page fetched the drawings in
+  // code before its first scene.
+  it("has the drawings fetched for him, and nobody painted does", async () => {
+    await initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.filter((r) => r.contentId !== "mr_pope").map((r) => [r.file, `${r.file}.webp`])), standins: {} }), async () => null);
+    const asked: string[] = [];
+    vi.stubGlobal("Image", class { onerror = () => {}; set src(url: string) { asked.push(url); queueMicrotask(() => this.onerror()); } });
+    try {
+      expect(undrawn(resolveAsset("char/mr_pope/idle", 3))).toBe(true);
+      await loadPose("mugger", "idle", 3);
+      expect(asked).toEqual(["art/B/char.mugger.idle.webp"]);
+      expect(undrawn(resolveAsset("char/mr_pope/idle", 3))).toBe(true);
+      await loadPose("mr_pope", "idle", 3);
+      expect(asked[1]).toMatch(/^data:image\/svg/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe("a fighter in the 3D fight", () => {
   it("asks for the body he stands in first, for the ones he strikes in once the scene stands, and for none nobody made", async () => {
     const asked: string[] = [];
@@ -133,7 +153,8 @@ describe("a fighter in the 3D fight", () => {
     for (const [id, c] of Object.entries(GEO.characters))
       for (const [pose, m] of Object.entries(c.poses)) {
         const art = poseShape(id, pose, 1);
-        if (art === null || art.width !== m.width) continue;
+        // One repainted since the test's measures were taken (art-geometry.json) is another picture.
+        if (art === null || art.width !== m.width || art.height !== m.height) continue;
         same++;
         for (const k of ["top", "bottom", "left", "right", "feetX"] as const) expect(Math.abs(art[k] - m[k]), `${id} ${pose} ${k}`).toBeLessThan(0.02 * m.width);
       }

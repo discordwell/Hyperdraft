@@ -51,7 +51,7 @@ const F = {
   neverSeen: { aimed: true, ops: [["scareByStatuses", 4]], loud: 1 },
   doubleTake: { aimed: true, ops: [["doubleFright", 0]], loud: 1 },
   rattle: { ops: [["rattle", 50]], loud: 0 },
-  behind: { ops: [["behind", 50]], loud: 0 },
+  behind: { ops: [["blockByBars", 2]], loud: 0 },
   bigReveal: { ops: [["reveal", 3]], loud: 0 },
   coolDown: { ops: [["cooldown", 3]], loud: 0 },
   unboxing: { aimed: true, ops: [["scare", 6], ["scareByHype", 3]], loud: 1 },
@@ -223,13 +223,13 @@ function promise8(end: EndFn, start: TurnStartFn): void {
  * reads, spends it. A converter of a family's own count (Starstruck, Creeped Out) is read by its part's test.
  */
 function promise17(apply: ApplyFn): void {
-  // T5 r7: Rattle the Bars spends the half it reads, as Behind the Bars does.
+  // T5 r7: Rattle the Bars spends the half it reads. Behind the Bars reads them and spends none (2026-12-22).
   const rattle = fakeRoom([BIG, BIG], { s: { bars: 20 } });
   playFace(rattle, F.rattle, null, apply);
   expect([rattle.fright(1), rattle.fright(2), rattle.s.bars]).toEqual([10, 10, 10]);
   const behind = fakeRoom([BIG], { s: { bars: 20 } });
   playFace(behind, F.behind, null, apply);
-  expect([behind.hero.block, behind.s.bars]).toEqual([10, 10]);
+  expect([behind.hero.block, behind.s.bars]).toEqual([10, 20]);
   const reveal = fakeRoom([BIG], { s: { hype: 6 } });
   playFace(reveal, F.bigReveal, null, apply);
   expect([reveal.s.hype, reveal.fright(1)]).toEqual([0, 18]);

@@ -102,8 +102,8 @@ type Fight = {
   readonly role: Role;
   /** Front first. */
   readonly foes: readonly [Foe, ...Foe[]];
-  /** A written wave (rule 180): the foes the cleared room brings in, by `via`; `turn` brings it sooner. */
-  readonly wave?: { readonly foes: readonly [Foe, ...Foe[]]; readonly turn?: number; readonly via?: Way };
+  /** A written wave (rule 180): the foes the cleared room brings in, by `via`; `turn` brings it sooner, and with `after` they stand up once the Work is done, so the rest of the row strikes none of them (core `WaveDef.afterTurnEnd`). */
+  readonly wave?: { readonly foes: readonly [Foe, ...Foe[]]; readonly turn?: number; readonly via?: Way; readonly after?: true };
   readonly people?: readonly Person[];
   /** The fight's own seam, where the piece is about one (`mech.course.seam`); else the meadow's. */
   readonly seam?: { readonly metal: Tier; readonly ore: number };
@@ -158,8 +158,9 @@ const FIGHTS: readonly Fight[] = [
   // (story 5.3, "Which things are night things"). Two at once struck 20 on the first turn, past the other cold opens.
   { id: IDS.floor, scene: "a1.open.floor", role: "open", foes: [own("noonman")], wave: { foes: [own("noonman")], turn: 2, via: FLOOR } },
 
-  // The middle: the rock has Marl cornered at the back of his old tunnel, behind it.
-  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], people: [at(MARL, 0.9)] },
+  // The middle: the rock has Marl cornered at the back of his old tunnel, behind it. When it splits, what chewed the props
+  // comes up the tunnel at what she built against the rock (2026-12-22).
+  { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], wave: { foes: [own("gnawer")], after: true }, people: [at(MARL, 0.9)] },
 
   // The plain fights, from the second row.
   { id: IDS.rock, scene: "a1.rock", role: "pool", foes: [own("stone")], row: ROW.second },
@@ -180,8 +181,9 @@ const FIGHTS: readonly Fight[] = [
   // Diggers, the front one read and the one behind unread).
   { id: IDS.burrow, scene: "a1.burrow", role: "pool", foes: [own("noonman"), own("noonman")], row: ROW.third },
   // Below the middle.
-  // The burrow's diggers, grown: a Great Digger in front of a small one.
-  { id: IDS.diggers, scene: "a1.diggers", role: "pool", foes: [own("delver"), own("noonman")], row: ROW.afterMiddle, follows: IDS.burrow },
+  // The burrow's diggers, grown: a small one stands firm in front of a Great Digger, so one blow lands on the first turn
+  // (2026-12-22: both struck then, and 9 openings of 40 had no row that lost nothing; now 1 has none).
+  { id: IDS.diggers, scene: "a1.diggers", role: "pool", foes: [opensOn("noonman", "Stand Firm"), own("delver")], row: ROW.afterMiddle, follows: IDS.burrow },
   { id: IDS.diggings, scene: "a1.diggings", role: "pool", foes: [own("gnawer"), own("gnawer"), own("gnawer")], row: ROW.afterMiddle },
   // The mule is cornered at the far end, behind the things that have it.
   { id: IDS.mule, scene: "a1.mule", role: "pool", foes: [own("gnawer"), own("gnawer"), kept("wolf")], people: [at(MULE, 0.93)], row: ROW.afterMiddle },
@@ -189,7 +191,7 @@ const FIGHTS: readonly Fight[] = [
   { id: IDS.late, scene: "a1.late", role: "pool", foes: [own("stone"), own("pebble")], row: ROW.afterMiddle },
 
   // The harder fights.
-  { id: IDS.ice, scene: "a1.ice", role: "elite", foes: [kept("thaw")], row: ROW.third },
+  { id: IDS.ice, scene: "a1.ice", role: "elite", foes: [own("thaw")], row: ROW.third },
   { id: IDS.ring, scene: "a1.ring", role: "elite", foes: [own("ringstone"), own("ringstone"), own("ringstone")], row: ROW.third },
 
   // The boss.
@@ -236,7 +238,7 @@ function caseOf(f: Fight): CaseDef {
   const waves: WaveDef[] =
     f.wave === undefined
       ? []
-      : [{ enemies: f.wave.foes.map(slot) as [EnemySlot, ...EnemySlot[]], turn: f.wave.turn ?? null, ...(f.wave.via === undefined ? {} : { via: f.wave.via.id }) }];
+      : [{ enemies: f.wave.foes.map(slot) as [EnemySlot, ...EnemySlot[]], turn: f.wave.turn ?? null, ...(f.wave.via === undefined ? {} : { via: f.wave.via.id }), ...(f.wave.after === true ? { afterTurnEnd: true } : {}) }];
   const course: CourseCaseData = f.seam === undefined ? { place: PLACE } : { place: PLACE, seam: f.seam };
   const noise: NoiseCaseData = { sends: SENDS };
   return {

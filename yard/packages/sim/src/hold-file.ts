@@ -3,6 +3,9 @@
 import { linkSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { atEnd } from "../../tmp/src/index.ts";
 
+/** What a command says of a file another one holds; a command that started it knows by these words to wait. */
+export const HELD = "is being written by another command";
+
 /** Takes `file` for this process until it ends, by `<file>.lock`; or names the process that has it and still runs. */
 export function holdFile(file: string): { readonly heldBy: number } | null {
   const lock = `${file}.lock`;
@@ -17,7 +20,9 @@ export function holdFile(file: string): { readonly heldBy: number } | null {
       } catch (e) {
         if ((e as NodeJS.ErrnoException).code !== "EEXIST" || tries > 3) throw e;
         const pid = pidIn(lock);
-        if (pid !== null && alive(pid)) return { heldBy: pid };
+        // Let go since. The lock is not removed: it may be a third command's by now.
+        if (pid === null) continue;
+        if (alive(pid)) return { heldBy: pid };
         rmSync(lock, { force: true });
       }
     }
@@ -28,7 +33,13 @@ export function holdFile(file: string): { readonly heldBy: number } | null {
   return null;
 }
 
-/** Null: let go between the look and the read. */
+/** Whether a process that still runs has `file`. */
+export function isHeld(file: string): boolean {
+  const pid = pidIn(`${file}.lock`);
+  return pid !== null && alive(pid);
+}
+
+/** Null: there is no lock, or it was let go between the look and the read. */
 function pidIn(lock: string): number | null {
   try {
     return Number(readFileSync(lock, "utf8"));

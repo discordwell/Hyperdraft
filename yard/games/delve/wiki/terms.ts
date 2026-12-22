@@ -508,7 +508,7 @@ export const terms: GameTerms = {
       forms: ["(?:blocks?|Block(?= \\d))"],
       short: "A place on the course. A card takes as many touching free blocks as its width.",
       page: ["The course is a row of blocks, counted from the left.", "A card takes as many touching free blocks as its width.", "A thing that stands keeps its block for the fight.", "A frozen block takes no card.", "Sand the Blocks sands its own block and the blocks you leave empty: next turn the card laid on one gains tiers."],
-      rules: ["course.width", "course.stands", "course.full", "course.sand", "course.stone"],
+      rules: ["course.width", "course.stands", "course.full", "course.sand", "course.stone", "course.frozen"],
     }),
     row({
       id: T.width,
@@ -798,9 +798,9 @@ export const terms: GameTerms = {
       name: "rime",
       kind: "term",
       forms: ["rime", "frozen", "freezes?", "thaws?"],
-      short: "Some foes freeze the rightmost free blocks of the course for your next turn. A frozen block takes no card.",
-      page: ["Some foes' moves freeze the rightmost free blocks of the course for your next turn.", "A frozen block takes no card.", "When the course is full, blocks under rime stay frozen."],
-      rules: ["course.full"],
+      short: "A foe can freeze blocks of the course for your next turn. A frozen block takes no card.",
+      page: ["A foe can freeze blocks of the course for your next turn: the Thaw freezes the blocks you strike it from.", "A frozen block takes no card.", "A block where something stands does not freeze, and the last free block never does.", "Sand the Blocks thaws every block, and none freezes before your next Work."],
+      rules: ["course.frozen"],
     }),
     row({
       id: T.seam,
@@ -966,7 +966,7 @@ export const terms: GameTerms = {
       forms: ["gold"],
       canonical: "gold",
       short: "The run's money. Fights pay it, and the Trader takes it.",
-      page: ["Fights pay gold.", MORE_GOLD, "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
+      page: ["Fights pay gold.", MORE_GOLD, "The Trader sells keepsakes and a few cards for it, and takes a card out of your deck for it."],
       rules: [],
     }),
     // The deals (deals/): each says its own face here, as on every page. Whose wagers they are is not said: the King is

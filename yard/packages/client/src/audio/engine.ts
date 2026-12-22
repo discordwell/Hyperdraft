@@ -14,7 +14,7 @@ import { skin } from "../shared/theme/skin.ts";
 import type { BedId, Beds } from "./beds.ts";
 import type { Sound, SoundId } from "./cues.ts";
 import { busOf, markSounds, soundsFor } from "./cues.ts";
-import type { AudioFile, AudioIndex, BedFormat } from "./files.ts";
+import type { AudioFile, AudioIndex, BedFormat, SfxFormat } from "./files.ts";
 import { BED_TYPES, audioIndex, bedUrl, sfxUrl } from "./files.ts";
 import { AUDIO_MANIFEST } from "./manifest.gen.ts";
 import type { Duck, Voice } from "./mixer.ts";
@@ -219,6 +219,7 @@ export class AudioEngine {
   private ambience: BedLayer | null = null;
   private index: AudioIndex | null = null;
   private format: BedFormat = "webm";
+  private sfxAs: SfxFormat = "wav";
   /** Media elements loaded inside the first press, so a browser that wants a gesture per element (iOS Safari) lets the beds play later. */
   private readonly elements: HTMLAudioElement[] = [];
   private readonly buffers = new Map<string, Promise<Loaded>>();
@@ -309,11 +310,12 @@ export class AudioEngine {
     void audioIndex()
       .then((j) => {
         this.index = j;
+        this.sfxAs = j.sfxAs.includes("flac") && probe.canPlayType("audio/flac") !== "" ? "flac" : "wav";
         this.setBeds(this.beds, true);
         // Every effect decoded before its first hit, but behind the scene's pictures and a few at a time: one take of each
         // first. A cue that needs a sound sooner loads it itself.
         const takes = (which: (v: number) => boolean): Errand[] =>
-          Object.entries(j.sfx).flatMap(([id, n]) => Array.from({ length: n }, (_, v) => v).filter(which).map((v) => ({ name: sfxUrl(id, v), go: () => this.load(sfxUrl(id, v)) })));
+          Object.entries(j.sfx).flatMap(([id, n]) => Array.from({ length: n }, (_, v) => v).filter(which).map((v) => ({ name: sfxUrl(id, v, this.sfxAs), go: () => this.loadEffect(id, v) })));
         ahead.wantSounds(takes((v) => v === 0), takes((v) => v > 0));
       });
   }
@@ -397,15 +399,24 @@ export class AudioEngine {
   // -------------------------------------------------------------------------
   // Effects
 
-  /** Fetches and decodes a file once. */
-  load(url: string): Promise<Loaded> {
+  /** An effect's take; where the browser says it reads FLAC and then does not, its WAV, and the WAVs from then on. */
+  private loadEffect(id: string, take: number): Promise<Loaded> {
+    if (this.sfxAs === "wav") return this.load(sfxUrl(id, take, "wav"));
+    return this.load(sfxUrl(id, take, "flac"), async (ctx) => {
+      this.sfxAs = "wav";
+      return ctx.decodeAudioData(await (await fetch(sfxUrl(id, take, "wav"))).arrayBuffer());
+    });
+  }
+
+  /** Fetches and decodes a file once. `unread`: what to play in place of one the browser cannot decode. */
+  load(url: string, unread?: (ctx: AudioContext) => Promise<AudioBuffer>): Promise<Loaded> {
     const ctx = this.ctx;
     if (ctx === null) return Promise.resolve({ ok: false, error: "no context" });
     let p = this.buffers.get(url);
     if (p === undefined) {
       p = fetch(url)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: HTTP ${r.status}`))))
-        .then((b) => ctx.decodeAudioData(b))
+        .then((b) => ctx.decodeAudioData(b).catch((e: unknown) => (unread === undefined ? Promise.reject(e) : unread(ctx))))
         .then((buf): Loaded => ({ ok: true, buf, peakDb: peakDb(buf) }))
         .catch((e: unknown): Loaded => ({ ok: false, error: String(e) }))
         .then((l) => {
@@ -470,12 +481,12 @@ export class AudioEngine {
     }
     const k = this.serial.get(s.id) ?? 0;
     this.serial.set(s.id, k + 1);
-    const url = sfxUrl(s.id, k % n);
+    const url = sfxUrl(s.id, k % n, this.sfxAs);
     const at = ctx.currentTime + LEAD - Math.min(LEAD, Math.max(0, lateMs) / 1000) + ((s.delay ?? 0) * speedFactor) / 1000;
     const ready = this.decoded.get(url);
     if (ready !== undefined) log(this.start(s, ready, at), url);
     else
-      void this.load(url).then((l) => {
+      void this.loadEffect(s.id, k % n).then((l) => {
         // A buffer that arrives within 80 ms still plays; later, it would land on the wrong moment.
         log(ctx.currentTime > at + 0.08 ? "late" : this.start(s, l, Math.max(at, ctx.currentTime)), url);
       });

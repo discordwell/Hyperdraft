@@ -626,11 +626,12 @@ test("S21 guided-4, S22 inspect-enemy", async ({ page }) =>
     check("console", "No console error", errors.length === 0, errors.join("; "));
 
     errors = await open(page, WIDE, S1);
-    await page.locator("[data-enemy-uid]").first().click({ button: "right" });
+    // A right click holds the enemy's explanation (the wiki in the game, 2026-12-22); a click opens the panel.
+    await page.locator("[data-enemy-uid] [data-enemy-hp]").first().click();
     const panel = await text(page, "[data-region=inspect]");
     // Screen look 1, defect 7 (audit 5.3 C4): what it does now is its chip, count first, and its pattern follows as chips.
     const inspected = pickerOf(await obs(page));
-    check("S22 1440", `The panel shows RAGPICKER, ${inspected.hp}, what it does now as the hook and ${inspected.hook}, its pattern as chips with the move shown now ringed, and a wiki link`, /RAGPICKER/.test(panel) && panel.includes(inspected.hp) && (await page.locator(`[data-region=inspect] [data-inspect-now] [data-chip-sym=hook][data-chip-n="${inspected.hook}"]`).count()) === 1 && (await page.locator("[data-region=inspect] [data-pattern-move][data-now=true]").count()) > 0 && (await page.locator("[data-region=inspect] a").count()) > 0, panel.slice(0, 200));
+    check("S22 1440", `The panel shows RAGPICKER, ${inspected.hp}, what it does now as the hook and ${inspected.hook}, its pattern as chips with the move shown now ringed, and a way to its wiki page`, /RAGPICKER/.test(panel) && panel.includes(inspected.hp) && (await page.locator(`[data-region=inspect] [data-inspect-now] [data-chip-sym=hook][data-chip-n="${inspected.hook}"]`).count()) === 1 && (await page.locator("[data-region=inspect] [data-pattern-move][data-now=true]").count()) > 0 && (await page.locator('[data-region=inspect] [data-inspect-wiki="e:ragpicker"]').count()) === 1, panel.slice(0, 200));
     await shoot(page, "S22-inspect-enemy");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),

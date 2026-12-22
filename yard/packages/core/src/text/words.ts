@@ -248,6 +248,11 @@ export type Words = {
    */
   readonly hardJunk?: string;
   /**
+   * What a junk card says before how long it lasts, a sentence: "Can't be played." Absent: how long it lasts alone, the
+   * first game's, whose players know the word Junk.
+   */
+  readonly unplayed?: string;
+  /**
    * The noun the narration's "loses N" and "N off its" sentences say a thing loses, where the health word is a label
    * ("nerve left 0/14" and "loses 5 nerve"; ask beast T7-health-forms: "loses 5 nerve left to Surprise!"). Absent:
    * `health`, and for the hero `heroHealth`.
@@ -330,6 +335,9 @@ export const answerThing = (a: { readonly symbol?: Sym | null; readonly gold?: n
 /** The same as an action's words end on it: "a key stops it", "10 gold stops it, 5 more each time". */
 export const answerSays = (a: Answer, w: Pick<Words, "money">): string =>
   `${answerThing(a, w)} ${"symbol" in a && a.symbol === "lips" ? "stop" : "stops"} it${"gold" in a && a.more > 0 ? `, ${a.more} more each time` : ""}`;
+
+/** What makes somebody do his second move instead (engine/second.ts): "hit him", "hit anybody", "pitch at His coat pocket". */
+export const secondWhen = (when: "hit" | "anyHit" | "reach", step: string | null): string => (when === "hit" ? "hit him" : when === "anyHit" ? "hit anybody" : `pitch at ${step ?? "what he guards"}`);
 
 /**
  * A stop's pay said with no money where it pays none (ask beast T4-zero-pay, 2026-12-13): a fight's pay lists its money

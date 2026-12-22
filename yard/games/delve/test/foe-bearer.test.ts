@@ -1,20 +1,28 @@
-// The Shield-bearer (mechanics/course/foes/bearer.ts; 2026-12-22): "Nothing strikes from the half of your course his
-// shield covers. He turns it to the half that hurt more." Each turn is played as it was shown (`asShown`).
+// The Shield-bearer (mechanics/course/foes/bearer.ts; 2026-12-22): "Once he has moved, his shield covers half your
+// course. Nothing under it does anything but dig. He turns it to the half that hurt more." Each turn is played as it was
+// shown (`asShown`), with his shield up on the right unless a test says otherwise.
 
 import { describe, expect, it } from "vitest";
+import type { EncSim, GameState } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { CRACKS } from "../content/statuses.ts";
-import { read } from "./helpers/course-fixture.ts";
-import type { FoePut, Row } from "./helpers/foe-fight.ts";
+import { dataFn } from "../mechanics/course/data.ts";
+import type { KindKey } from "../mechanics/course/kinds.ts";
+import { KINDS, kindId } from "../mechanics/course/kinds.ts";
+import { digsAnywhere } from "../mechanics/course/ops/dig.ts";
+import { lightsLit } from "../mechanics/course/ops/counts.ts";
+import type { CourseState } from "../mechanics/types.ts";
+import { courseIn, read } from "./helpers/course-fixture.ts";
+import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, press, stateOfFoe } from "./helpers/foe-fight.ts";
 
 const BEARER: readonly FoePut[] = [{ key: "bearer" }, { key: "tender2" }];
-const fight = (row: Row, opts: { readonly foes?: readonly FoePut[]; readonly len?: number; readonly hard?: boolean; readonly left?: true } = {}) =>
-  foeFight(opts.foes ?? BEARER, row, {
-    len: opts.len ?? 6,
-    hard: opts.hard ?? true,
-    ...(opts.left === true ? { before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { from: 0, to: 2 }) } : {}),
-  });
+/** His shield up over a half of the course, as he has it once he has moved. */
+const up = (half: "left" | "right", more: (es: EncSim) => void = () => undefined) => (es: EncSim, c: CourseState): void => {
+  Object.assign(c.foes![es.enc.enemies[0]!.uid]!, half === "right" ? { from: Math.floor(c.len / 2), to: c.len - 1 } : { from: 0, to: Math.ceil(c.len / 2) - 1 });
+  more(es);
+};
+const fight = (row: Row, opts: { readonly foes?: readonly FoePut[]; readonly len?: number; readonly hard?: boolean; readonly over?: "left" | "right" | "none" } = {}) =>
+  foeFight(opts.foes ?? BEARER, row, { len: opts.len ?? 6, hard: opts.hard ?? true, ...(opts.over === "none" ? {} : { before: up(opts.over ?? "right") }) });
 type Fight = ReturnType<typeof fight>;
 const at = (block: number, card: Row[number]): Row => [...Array.from({ length: block - 1 }, () => null), card];
 const under = (s: Fight["s"], f: Fight) => {
@@ -23,14 +31,25 @@ const under = (s: Fight["s"], f: Fight) => {
 };
 
 describe("the Shield-bearer covers half the course", () => {
-  it.each([[false, 215, [10, 20, 24]], [true, 660, [15, 30, 34]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
+  it.each([[false, 215, [10, 20, 24]], [true, 423, [11, 21, 24]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
     const f = fight([], { hard, foes: [{ key: "bearer" }] });
     expect(read(f.s, game).enc.enemies[0]!.hp).toBe(hp);
     expect(["Set the Shield", "Bash", "Shove"].map((move) => asShown(fight([], { hard, foes: [{ key: "bearer", move }] })).lost)).toEqual(blows);
   });
 
-  it("the right half as the fight opens: a hit from there is stopped, whichever foe it was for, and said once a card", () => {
-    expect(under(fight([]).s, fight([]))).toEqual([4, 6]);
+  it("once he has moved: her first Work has the whole course, then it is over the half that did more harm, the right one if neither did, and nowhere while he has lost his move", () => {
+    expect([1, 2, 3, 4, 5, 6].map((b) => asShown(fight(at(b, "pick"), { over: "none" })).hits.length)).toEqual([1, 1, 1, 1, 1, 1]);
+    for (const [row, on] of [[at(2, "pick"), [1, 3]], [at(5, "pick"), [4, 6]], [[], [4, 6]]] as const) {
+      const f = fight(row, { over: "none" });
+      const turn = asShown(f);
+      expect(turn.signs.filter((x) => x.kind === "turns")).toEqual([{ foe: f.foes[0], kind: "turns", on: { block: on[0] - 1, to: on[1] - 1 } }]);
+      expect(under(turn.next, f)).toEqual(on);
+    }
+    const still = fight(["pick"], { over: "none", foes: [{ key: "bearer", stilled: true }] });
+    expect(stateOfFoe(asShown(still).next, still.foes[0]!)!.from).toBeUndefined();
+  });
+
+  it("a hit from under it is stopped, whichever foe it was for, and said once a card", () => {
     expect([1, 2, 3, 4, 5, 6].map((b) => asShown(fight(at(b, "pick"))).hits.length)).toEqual([1, 1, 1, 0, 0, 0]);
     const f = fight(at(4, "hail"));
     const turn = asShown(f);
@@ -47,11 +66,67 @@ describe("the Shield-bearer covers half the course", () => {
     expect([turned.signs.map((s) => s.on), under(turned.next, five)]).toEqual([[{ block: 0, to: 2 }], [1, 3]]);
   });
 
-  it("what is no hit works under it: Guard, and Cracks laid without a hit", () => {
-    const row: Row = [null, null, null, "brace", "featherplug"];
-    const turn = asShown(fight(row));
-    expect(turn.lost).toBeLessThan(asShown(fight([])).lost);
-    expect(read(turn.next, game).enc.enemies.some((e) => ((e.statuses as Readonly<Record<string, number>>)[CRACKS] ?? 0) > 0)).toBe(true);
+  /** All the fight is after a turn that one card or thing could have changed: her side, the foes, and the course but for `uid`. */
+  const left = (s: GameState, uid: number | null) => {
+    const { enc, run } = read(s, game);
+    const { built, seam, dug, ...c } = courseIn(s, game);
+    return { hp: run.hp, guard: enc.player.block, on: enc.player.statuses, foes: enc.enemies.map((e) => [e.hp, e.block, e.statuses]), built: built.filter((b) => b.uid !== uid), len: c.len, lights: lightsLit(courseIn(s, game), dataFn(game)), seam, dug };
+  };
+  const wounded = { before: up("right", (es) => void (es.run.hp = 60)) };
+  const kinds = Object.keys(KINDS) as KindKey[];
+  const digs = (k: KindKey) => dataFn(game)(kindId(k)).ops.some(digsAnywhere);
+  /** Three plain cards on the open left, and `put` alone in the middle of the covered half of ten blocks: no card digs on the face from there. */
+  const beside = (put: Row, stilled?: true): FoeFight => foeFight([{ key: "bearer", ...(stilled === true ? { stilled } : {}) }, { key: "tender2" }], ["wall", { kind: "drive", tier: 2 }, "temper", null, null, ...put], { hard: true, len: 10, ...wounded });
+
+  it.each(kinds.filter((k) => !digs(k)))("%s laid under it does nothing, and says so", (kind) => {
+    const f = beside([kind]);
+    const turn = asShown(f);
+    const uid = f.uids.at(-1)!;
+    expect(turn.signs.filter((x) => x.kind === "stops")).toEqual([{ foe: f.foes[0], kind: "stops", on: { card: uid }, n: 0 }]);
+    expect(left(turn.next, null)).toEqual(left(asShown(beside([])).next, null));
+  });
+
+  it.each(kinds.filter((k) => dataFn(game)(kindId(k)).kind !== "move" && dataFn(game)(kindId(k)).kind !== "edge" && !digs(k)))("%s standing under it does nothing and counts for nothing, and stays as it was", (kind) => {
+    // He has lost his move, so the shield stays where it is for the Mender's.
+    const f = beside([{ stands: { kind, health: 9 } }], true);
+    const uid = f.uids.at(-1)! as number;
+    const was = courseIn(f.s, game).built.find((b) => b.uid === uid)!;
+    const turn = asShown(f);
+    expect(left(turn.next, uid)).toEqual(left(asShown(beside([], true)).next, null));
+    expect({ ...courseIn(turn.next, game).built.find((b) => b.uid === uid), under: true }).toEqual({ ...was, under: true });
+  });
+
+  it("a card that digs still digs under it, on the seam's face or from anywhere, and does nothing else", () => {
+    const dug = (row: Row) => {
+      const f = foeFight(BEARER, row, { hard: true, len: 6, ...wounded });
+      const turn = asShown(f);
+      const { dug: ore, seam: _seam, ...rest } = left(turn.next, null);
+      return { ore, rest, stops: turn.signs.filter((x) => x.kind === "stops").length };
+    };
+    const none = dug([]);
+    // The Plug Drill's Cracks ride on its dig: they are no dig. A Claim Cairn is not built.
+    for (const row of [at(6, { kind: "pick", tier: 3 }), at(6, { kind: "drill", tier: 3 }), ...kinds.filter(digs).map((k) => at(4, { kind: k, tier: 3 }))]) {
+      const did = dug(row);
+      expect([did.ore > 0, did.rest, did.stops], JSON.stringify(row.at(-1))).toEqual([true, none.rest, 0]);
+    }
+    const stands = foeFight([{ key: "bearer", stilled: true }], [null, null, null, null, { stands: { kind: "claimcairn", tier: 3 } }], { hard: true, len: 6, before: up("right") });
+    expect(courseIn(asShown(stands).next, game).dug, "one that stands digs on").toBeGreaterThan(0);
+  });
+
+  it("what stands works again once he turns the shield, and in the same Work once he falls", () => {
+    const row: Row = [{ kind: "pick", tier: 3 }, null, null, { stands: { kind: "wall", health: 90 } }, { stands: { kind: "lode", tier: 3 } }];
+    const wall = (s: GameState, f: Fight) => courseIn(s, game).built.find((b) => b.uid === f.uids[3])!.health;
+    const f = fight(row, { foes: [{ key: "bearer" }] });
+    const first = asShown(f);
+    // The right was covered as he struck, so his blow met no wall; then he turned the shield to the Pick.
+    expect([first.hits.length, first.lost, wall(first.next, f), under(first.next, f)]).toEqual([1, 11, 90, [1, 3]]);
+    const second = asShown({ ...f, s: first.next, payload: "" });
+    expect(second.hits.length, "Struck Lode strikes").toBeGreaterThan(0);
+    expect(wall(second.next, f), "the wall mends 5, and his Bash of 21 batters it").toBe(53);
+    const felled = fight(row, { foes: [{ key: "bearer", hp: 5 }, { key: "tender2" }] });
+    const turn = asShown(felled);
+    expect(turn.hits.map(([foe]) => foe), "the Pick on him, then Struck Lode on the Mender").toEqual(felled.foes);
+    expect(turn.signs.filter((x) => x.kind === "stops")).toEqual([]);
   });
 
   it("he turns it after his move to the half that did more harm, to any foe, and leaves it where neither did or he has lost his move", () => {
@@ -61,7 +136,7 @@ describe("the Shield-bearer covers half the course", () => {
     expect(under(turn.next, f)).toEqual([1, 3]);
     expect(under(asShown(fight([])).next, f), "no harm").toEqual([4, 6]);
     expect(under(asShown(fight(["pick"], { foes: [{ key: "bearer", stilled: true }] })).next, f), "no move").toEqual([4, 6]);
-    const back = fight(at(5, "pick"), { left: true });
+    const back = fight(at(5, "pick"), { over: "left" });
     expect(under(asShown(back).next, back)).toEqual([4, 6]);
   });
 
@@ -71,7 +146,7 @@ describe("the Shield-bearer covers half the course", () => {
     const turn = asShown(first);
     expect(turn.hits.reduce((n, [, amount]) => n + amount, 0)).toBe(36);
     expect(under(turn.next, first)).toEqual([1, 3]);
-    const second = fight([{ stands: { kind: "capstone", tier: 2 } }, { kind: "cairn", tier: 2 }, { kind: "cairn", tier: 2 }, null, { kind: "brace", tier: 2 }], { left: true });
+    const second = fight([{ stands: { kind: "capstone", tier: 2 } }, { kind: "cairn", tier: 2 }, { kind: "cairn", tier: 2 }, null, { kind: "brace", tier: 2 }], { over: "left" });
     expect(under(asShown(second).next, second)).toEqual([1, 3]);
   });
 
@@ -84,6 +159,6 @@ describe("the Shield-bearer covers half the course", () => {
     const row: Row = [{ stands: "buttress" }, null, { stands: { kind: "wall", health: 40 } }];
     const foes: readonly FoePut[] = [{ key: "bearer", move: "Bash" }];
     expect(asShown(fight(row, { foes })).hits.length).toBe(1);
-    expect(asShown(fight(row, { foes, left: true })).hits).toEqual([]);
+    expect(asShown(fight(row, { foes, over: "left" })).hits).toEqual([]);
   });
 });

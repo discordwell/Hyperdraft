@@ -27,7 +27,7 @@ export const pebble: Foe = {
     }
     const wall = there.health > 0 && x.data(there.card).wall !== undefined;
     x.sign("rolls", { card: there.uid }, wall ? x.lands() : undefined);
-    if (wall) x.strikeWall(there.uid, x.lands());
+    if (wall) x.strikeWall(there.uid);
     else x.throwDown(there.uid);
     return true;
   },

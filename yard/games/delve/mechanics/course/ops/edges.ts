@@ -39,20 +39,21 @@ const nextAtLeaf = (at: number, width: number, len: number): number => (at < 0 ?
 const rightAtLeaf = (at: number, width: number, len: number): number => (at < 0 ? 0 : Math.max(0, len - (at + width)));
 
 /** A card on the course as the count of edges reads it: laid or standing, by its first block. */
-export type EdgeSlot = { readonly tier: Tier; readonly width: number; readonly data: CourseCardData };
+export type EdgeSlot = { readonly tier: Tier; readonly width: number; readonly data: CourseCardData; readonly under?: boolean };
 
 /**
  * How many edges the card in each block is this Work, 0 for a card that is none: an edge is one, or as many as its face
  * says (Sledge two); and the card just after a Draw the Edge is an edge whatever it is, and counts as many more as that
  * says at its own metal. It is read from the row as laid, so Temper counts an edge drawn to its right though it fires
- * first. A Draw the Edge that fires twice gives its tiers twice and counts once.
+ * first. A Draw the Edge that fires twice gives its tiers twice and counts once. A card under a foe's shield is none and
+ * draws none (2026-12-22).
  */
 export function edgesOn(slots: readonly (EdgeSlot | null | undefined)[]): number[] {
-  const out = Array.from(slots, (s) => (s?.data.kind === "edge" ? (s.data.edgesAs ?? 1) : 0));
+  const out = Array.from(slots, (s) => (s?.data.kind === "edge" && s.under !== true ? (s.data.edgesAs ?? 1) : 0));
   slots.forEach((s, b) => {
-    if (s === null || s === undefined) return;
+    if (s === null || s === undefined || s.under === true) return;
     const next = b + s.width;
-    if ((slots[next] ?? null) === null) return;
+    if ((slots[next] ?? null) === null || slots[next]!.under === true) return;
     for (const op of s.data.ops) if (op.op === "asEdge") out[next] = Math.max(1, out[next]!) + stepsAt(op.n, s.tier);
   });
   return out;

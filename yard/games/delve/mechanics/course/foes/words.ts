@@ -48,6 +48,12 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} digs ${n} ore out of your seam.`;
     case "throws":
       return `${foe} throws down ${at}.`;
+    case "cracks":
+      return `${foe} goes under, and ${at} cracks.`;
+    case "bursts":
+      return `${foe} comes up through ${at}.`;
+    case "gnaws":
+      return `${foe} brings down ${at}.`;
     case "pushes":
       return `${foe} pushes ${at}.`;
     case "takes":
@@ -66,6 +72,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${at} shakes a light out of ${foe}'s sack.`;
     case "turns":
       return `${foe} turns his shield to ${at}.`;
+    case "rounds":
+      return `${foe} goes to the back of the ring.`;
     case "hands":
       return `${foe} hands what he held to ${at}.`;
     case "gives":
