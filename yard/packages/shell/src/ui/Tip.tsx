@@ -1060,8 +1060,33 @@ export const EXPLAIN_WORDS = {
   holdAfter: "to hold it.",
 } as const;
 
-/** The size an upgrade's face is drawn at in an explanation: on a phone its rules text stays at 12 px (`PHONE.rules`). */
-const UPGRADE_FACE = { desk: { w: 120, h: 168 }, phone: { w: 96, h: 134 } } as const;
+type FaceSize = { readonly w: number; readonly h: number };
+/** The sizes an upgrade's face is drawn at in an explanation, the least first: on a phone its rules text stays at 12 px (`PHONE.rules`). */
+const UPGRADE_FACE: { readonly desk: readonly [FaceSize, ...FaceSize[]]; readonly phone: readonly [FaceSize, ...FaceSize[]] } = {
+  desk: [{ w: 120, h: 168 }, { w: 144, h: 202 }],
+  phone: [{ w: 96, h: 134 }, { w: 120, h: 168 }, { w: 144, h: 202 }],
+};
+
+/**
+ * A card's upgrades in a row, all at the least size that holds every one's words whole; many tiers scroll inside the
+ * explanation, sideways. Regression (LN528, 2026-12-22): on a phone each stood at 96 by 134 whatever it said, and the
+ * last lines of one game's longer cards, a third of them, were cut off inside the face with no way to read them.
+ */
+function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly phone: boolean }) {
+  const sizes = props.phone ? UPGRADE_FACE.phone : UPGRADE_FACE.desk;
+  const [at, setAt] = useState(0);
+  const size = sizes[at] ?? sizes[0];
+  const larger = at + 1 < sizes.length ? () => setAt(at + 1) : undefined;
+  return (
+    <div data-upgrade-faces="" style={{ display: "flex", gap: 8, overflowX: "auto", overscrollBehavior: "contain", touchAction: "pan-x", paddingBottom: 2 }}>
+      {props.ups.map((u, i) => (
+        <div key={i} data-upgrade={i + 1} style={{ flex: "none" }}>
+          <Card face={u} w={size.w} h={size.h} tips kindWord={false} onCut={larger} />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 /**
  * A card's part of its explanation: its own words (where the explanation is not already its words alone) and, held, its
@@ -1072,7 +1097,6 @@ function CardSection(props: { readonly face: CardFace; readonly held: boolean; r
   const store = useContext(StoreContext);
   if (store === null) return null;
   const ups = props.held ? (store.game.upgradesOf?.(props.face, store.getSnapshot().model) ?? null) : null;
-  const size = props.phone ? UPGRADE_FACE.phone : UPGRADE_FACE.desk;
   return (
     <div data-explain-card={props.face.title} style={{ marginTop: 4 }}>
       {props.words && props.face.text.trim() !== "" && (
@@ -1090,14 +1114,7 @@ function CardSection(props: { readonly face: CardFace; readonly held: boolean; r
             <div className="small" style={{ fontSize: props.phone ? PHONE.text : "var(--fs-xs)", marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
               {ups.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades}
             </div>
-            {/* Many tiers scroll inside the explanation, sideways; a face is never shrunk under the text floor. */}
-            <div data-upgrade-faces="" style={{ display: "flex", gap: 8, overflowX: "auto", overscrollBehavior: "contain", touchAction: "pan-x", paddingBottom: 2 }}>
-              {ups.map((u, i) => (
-                <div key={i} data-upgrade={i + 1} style={{ flex: "none" }}>
-                  <Card face={u} w={size.w} h={size.h} tips kindWord={false} />
-                </div>
-              ))}
-            </div>
+            <UpgradeFaces key={ups.map((u) => `${u.title}|${u.text}`).join("\n")} ups={ups} phone={props.phone} />
           </div>
         ))}
     </div>
@@ -1119,7 +1136,7 @@ const FINGER_TITLE: CSSProperties = { width: "min-content", flex: "1 0 auto", ma
 /** The widest an explanation stands: a card's shows its upgrades' faces side by side, up to three. */
 function widthFor(face: CardFace | null, held: boolean, phone: boolean): number {
   if (face === null || !held) return WIDTH;
-  const f = phone ? UPGRADE_FACE.phone : UPGRADE_FACE.desk;
+  const [f] = phone ? UPGRADE_FACE.phone : UPGRADE_FACE.desk;
   return Math.max(WIDTH, 3 * f.w + 2 * 8 + 24);
 }
 
