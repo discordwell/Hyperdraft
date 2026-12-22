@@ -65,6 +65,7 @@ import { byFlags, doorsNote, moreAhead } from "./behind.ts";
 import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
 import { CHALK, TAG_ABOVE } from "./skin.tsx";
+import { aheadLine } from "./cage.tsx";
 import { DECK_LINE, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
@@ -156,6 +157,7 @@ function Bar(props: Dressed) {
           <CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
           <BehindItem o={o} />
           <OwedItem o={o} />
+          <AheadItem o={o} />
           {o.run.map !== undefined && <MapButton send={props.send} />}
         </>
       }
@@ -191,6 +193,15 @@ export function owedNow(o: BeastObs): { readonly n: number; readonly line: strin
   const lost = owed.length === 1 ? "A dare was lost as the room cleared." : "Dares were lost as the room cleared.";
   if (!mat) return { n, line: `${lost} You take ${n} at the start of your next fight's first turn.` };
   return { n, line: n === 0 ? `${lost} The Stunt Mat takes it at the start of your next fight.` : `${lost} At the start of your next fight, the Stunt Mat takes the first, and you take ${n}.` };
+}
+
+/** The bars won dares put up as the next fight starts, in the bar between fights beside a forfeit owed (the cards round, 2026-12-22); none with no fight to come. */
+export const aheadNow = (o: BeastObs): number => (moreAhead(gameAt(o), o) ? (o.ahead ?? 0) : 0);
+
+export function AheadItem(props: { readonly o: BeastObs }) {
+  const n = aheadNow(props.o);
+  if (n === 0) return null;
+  return <BarItem glyph="bars" n={`+${n}`} valueOf={undefined} label={`${n} bars for your next fight`} tip={{ title: `${n} bars for your next fight`, line: aheadLine(n) }} />;
 }
 
 /** A page's body: in its window, its parts in a column. */

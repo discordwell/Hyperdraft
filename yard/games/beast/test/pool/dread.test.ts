@@ -361,7 +361,7 @@ describe("P-dread: its trophies", () => {
 
   it("Creepy Doll: every thing starts the fight Creeped Out 2, which lands with the first card of turn 1", () => {
     const r = room(["creepy_doll"]);
-    at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: kitOf(r.s, r.port, r.ctx), block: [] });
+    at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: kitOf(r.s, r.port, r.ctx), block: [], ahead: 0 });
     expect([creepOf(r.s, 1), creepOf(r.s, 2)]).toEqual([DREAD_TROPHY.doll, DREAD_TROPHY.doll]);
     turnStartRules(r.s, r.port, r.ctx, 1);
     bare(r);
