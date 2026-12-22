@@ -14,6 +14,8 @@ describe("the end-of-turn forecast", () => {
     const { store } = s1();
     const step = (s: string) => s as StepKey;
     const plan: EndTurnPlan = {
+      lost: 0,
+      foes: {},
       landing: {
         steps: [
           { step: step("who_sent_you"), optional: false, adds: 1, after: 1 },

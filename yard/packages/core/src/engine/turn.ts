@@ -54,6 +54,46 @@ export function startPlayerTurn(es: EncSim): void {
   const { economy, tuning } = es.game.content;
   const player = enc.player;
   log.open("turnStart", `Turn ${enc.turn + 1}`);
+  openPlayerTurn(es);
+  if (enc.outcome === null) {
+    // V34e: with energy carried over, rule 13's "set to 3" is "gain 3".
+    const carried = hasStatic(es, "energyCarry") ? player.energy : 0;
+    const energy = carried + Math.max(0, economy.energy + staticTotal(es, "energyPerTurn"));
+    if (energy !== player.energy) {
+      log.emit({ e: "energy", delta: energy - player.energy, after: energy });
+      player.energy = energy;
+    }
+    drawCards(es, mechDraw(es, Math.max(0, tuning.draw + staticTotal(es, "drawPerTurn"))), drunkChances(enc.turnState.drunkRead, tuning));
+    // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
+    drive(es);
+    // The modules after the draw (ask last-train T3-run-after-draw): last-train's train runs here.
+    runAfterDraw(es);
+    drive(es);
+  }
+  if (enc.outcome === null) {
+    fireHook(es, { on: "turnStart" });
+    drive(es);
+  }
+  if (enc.outcome === null) runDeals(es);
+  // V11: effects stored for this turn, after relics and Habits, in the order
+  // stored. They go on the stack together, the first on top, so one that
+  // pauses for a choice carries the rest into `pending` with it.
+  const due = takeDue(es);
+  if (enc.outcome === null) {
+    runLines(es, due);
+    drive(es);
+  }
+  log.close();
+}
+
+/**
+ * The start of the turn as far as the draw, which is as far as a player can know it: the Block that goes, Bleeding, and
+ * what the modules do as a turn starts (beast: a lost dare's forfeit). The forecast plays it on its copy, so the health
+ * it says you will have is the one the turn begins with.
+ */
+export function openPlayerTurn(es: EncSim): void {
+  const { enc, log } = es;
+  const player = enc.player;
   enc.turn += 1;
   enc.phase = "player";
   // Rule 24: this turn's spend limit changes start from nothing.
@@ -75,36 +115,8 @@ export function startPlayerTurn(es: EncSim): void {
     // 2026-12-04, the owner (BRIEF 5.3): "alcohol takes a turn to start affecting you": Drunk is read as the turn
     // starts, before it drops (rules 13, 165), so a drink costs nothing on the turn it is taken.
     enc.turnState.drunkRead = player.drunk;
-    const chances = drunkChances(player.drunk, tuning);
     runTurnStart(es);
-    // V34e: with energy carried over, rule 13's "set to 3" is "gain 3".
-    const carried = hasStatic(es, "energyCarry") ? player.energy : 0;
-    const energy = carried + Math.max(0, economy.energy + staticTotal(es, "energyPerTurn"));
-    if (energy !== player.energy) {
-      log.emit({ e: "energy", delta: energy - player.energy, after: energy });
-      player.energy = energy;
-    }
-    drawCards(es, mechDraw(es, Math.max(0, tuning.draw + staticTotal(es, "drawPerTurn"))), chances);
-    // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
-    drive(es);
-    // The modules after the draw (ask last-train T3-run-after-draw): last-train's train runs here.
-    runAfterDraw(es);
-    drive(es);
   }
-  if (enc.outcome === null) {
-    fireHook(es, { on: "turnStart" });
-    drive(es);
-  }
-  if (enc.outcome === null) runDeals(es);
-  // V11: effects stored for this turn, after relics and Habits, in the order
-  // stored. They go on the stack together, the first on top, so one that
-  // pauses for a choice carries the rest into `pending` with it.
-  const due = takeDue(es);
-  if (enc.outcome === null) {
-    runLines(es, due);
-    drive(es);
-  }
-  log.close();
 }
 
 /**

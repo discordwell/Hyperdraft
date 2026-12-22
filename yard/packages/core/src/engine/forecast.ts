@@ -34,6 +34,11 @@
 // Scene's number is before them. A choice still pending is dropped, so the
 // rest of a paused card does not run in it. You never fall to 0 HP in it, so
 // every hit is counted.
+//
+// What a page says of the end of a turn is `lost`, `foes` and `unknown`: the
+// health it costs you by the start of your next turn, whatever took it, each
+// foe as it stands then, and why either may come out worse. `hits` and
+// `pastBlock` are the enemy turn's part of it alone.
 
 import type { CardUid, EnemyId, EnemyOrigin, EnemyUid } from "../ids.ts";
 import type { ActionDef, Mark } from "../content.ts";
@@ -41,7 +46,6 @@ import type { GameEvent } from "../events.ts";
 import type { SummonOp } from "../ops.ts";
 import type { EncSim, EventLog } from "../rules.ts";
 import type { EffectCtx, ShownIntent } from "../state.ts";
-import { freshTurnState } from "../state.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
@@ -49,9 +53,9 @@ import { encSim, enemyByUid, enemyDef, faceOf } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { hasStatic } from "./triggers.ts";
 import type { PayloadFire } from "../mechanic.ts";
-import { mechHidesIntent, payloadsOf, runTurnStart } from "../mechanic.ts";
+import { mechHidesIntent, payloadsOf } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
-import { endTurnThroughEnemyTurn, runTurnEnd } from "./turn.ts";
+import { endTurnThroughEnemyTurn, openPlayerTurn, runTurnEnd } from "./turn.ts";
 import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
@@ -60,8 +64,25 @@ import { statusTableOf } from "../statuses.ts";
 
 const quiet = createLog(false);
 
-/** The copy's HP: so high that no hit ends the forecast before the last one. */
-const UNHURT = 1_000_000_000;
+/** Added to your health on the copy and to the most you can have: so much that no hit ends the forecast before the last one, and what heals you still stops where it would. */
+const SPARE = 1_000_000_000;
+
+/** The fight on a copy that knows no more than the player does: its unseen order and its rolls to come are drawn again from public information. */
+function publicCopy(es: EncSim, log: EventLog): EncSim {
+  const state = cloneState(es.state);
+  redrawPiles(state, SCREEN_SEED);
+  return encSim({ game: es.game, state, log });
+}
+
+/** Why part of what ending the turn does cannot be known to you. Each is drawn as its cause (ui-v2 D7: never a bare "?"). */
+export type PlanUnknown =
+  /** V34f (Smoked Glasses): the enemies' intents are hidden, so their hits are left out. */
+  | { readonly why: "hiddenIntents" }
+  /** An end-of-turn effect draws or shuffles cards you have not seen, so what follows may differ. */
+  | { readonly why: "unseenCard" };
+
+/** A foe as your next turn begins: its health and its Block, both 0 for one that has gone by then. */
+export type FoeThen = { readonly hp: number; readonly block: number };
 
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
@@ -105,6 +126,17 @@ export type ActorForecast = {
 };
 
 export type TurnForecast = {
+  /**
+   * The health you will have lost when your next turn begins, whatever took it: the hits past your Block, your Bleeding,
+   * a price a module takes as this turn ends or as the next one starts, less what heals you. Below 0 where you end up
+   * with more. It counts on past your last health, so `lost >= run.hp` is a fall. With anything in `unknown`, it is the
+   * part that is known. The next turn has begun once all that comes before its draw is done (turn.ts `openPlayerTurn`).
+   */
+  readonly lost: number;
+  /** Each foe as your next turn begins, by its id: everyone on the board now, and everyone who has come in by then. */
+  readonly foes: Readonly<Record<EnemyUid, FoeThen>>;
+  /** What of it cannot be known, and why; empty when the numbers are what happens. */
+  readonly unknown: readonly PlanUnknown[];
   /** Each enemy on the board now. */
   readonly enemies: ReadonlyMap<EnemyUid, ActorForecast>;
   /** Each enemy the end of your turn brings in and still on the board as the enemy turn ends, in the order it came: each just in (rule 54). */
@@ -131,8 +163,6 @@ export type TurnForecast = {
   readonly bySource: readonly { readonly actor: EnemyUid | null; readonly hits: number; readonly pastBlock: number }[];
   /** What the cards you still hold do to you as your turn ends (engine/held.ts), in hand order: part of `hits` and `pastBlock`. */
   readonly fromHand: readonly { readonly card: CardUid; readonly hits: number; readonly pastBlock: number }[];
-  /** The copy met a card the player has not seen (a draw or a shuffle at the end of the turn), so what lands may differ from it. */
-  readonly drew: boolean;
   /** Rule 39 (or a pass, rule 181): the encounter was won at the end of your turn, before anyone acted. */
   readonly closes: boolean;
   /** The hand cards still in your hand when the enemy turn starts (rule 19's exceptions: Pocket, endOfTurnKeep). */
@@ -151,8 +181,8 @@ export type ForecastOpts = {
    * The copy as the end of your turn leaves it, before the enemy turn (`endTurnThroughEnemyTurn`'s `between`; not
    * called where the encounter ended there), and as the enemy turn leaves it: a screen reads what each figure will hold
    * from the engine's own run of the turn (Pelagic's numbers on the board before END TURN, 2026-12-21). Read `between`'s
-   * copy, never change it. `after` comes once the forecast has read all it reads, so a module may play on in its copy
-   * what it does as the next turn starts (delve's Get Behind the Wall, 2026-12-22).
+   * copy, never change it. `after` has a copy of its own, where the fight goes on past the enemy turn, so a module may
+   * play on in it what it does as the next turn starts (delve's Get Behind the Wall, 2026-12-22); `listen` hears it.
    */
   readonly between?: (copy: EncSim) => void;
   readonly after?: (copy: EncSim) => void;
@@ -174,8 +204,17 @@ export function intentAction(at: EncSim, actor: IntentActor, intent: ShownIntent
   return { def, ctx };
 }
 
-/** The enemy turn that follows if you end your turn now with `opts.payload` (nothing by default). Changes nothing in `es`. */
+/** What follows if you end your turn now with `opts.payload` (nothing by default). Changes nothing in `es`. */
 export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast {
+  const told = playEnd(es, opts, SPARE);
+  if (told.lost < es.run.hp || es.game.rules.mechanics.defining.keepsUp === undefined) return told;
+  // A module may keep her up as she falls (only-skating's Bail Money), which only her real health shows.
+  const { lost, foes } = playEnd(es, opts.payload === undefined ? {} : { payload: opts.payload }, 0);
+  return lost < es.run.hp ? { ...told, lost, foes } : told;
+}
+
+/** The end of the turn on a copy where she has `spare` more health than she has. */
+function playEnd(es: EncSim, opts: ForecastOpts, spare: number): TurnForecast {
   const none = payloadsOf(es.game).none(es);
   const payload = opts.payload ?? none;
   const staged = payload !== none;
@@ -204,15 +243,18 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
   let met = false;
   let closes = false;
   let bleedNext = 0;
+  let lost = 0;
+  const then: Record<EnemyUid, FoeThen> = {};
+  const standing = (at: EncSim): void => {
+    for (const e of at.enc.enemies) then[e.uid] = { hp: e.hp, block: e.block };
+  };
+  standing(es);
   let kept: readonly CardUid[] = es.enc.piles.hand.map((h) => h.uid);
   // The copy's encounter, once its enemy turn has run: who is still on the board, and whether the case closed.
   let ended: { readonly enemies: readonly { readonly uid: EnemyUid }[]; readonly outcome: unknown } | null = null;
   const told = toldWave(es.enc);
 
   if (plays) {
-    const state = cloneState(es.state);
-    redrawPiles(state, SCREEN_SEED);
-    state.run.hp = UNHURT;
     let acting: Entry | null = null;
     let events = 0;
     let enemyTurn = false;
@@ -264,8 +306,9 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
       close() {},
       take: () => [],
     };
-    const sim = encSim({ game: es.game, state, log });
-    ended = sim.enc;
+    const sim = publicCopy(es, log);
+    sim.run.hp += spare;
+    sim.run.maxHp += spare;
     sim.enc.pending = null;
     for (const e of sim.enc.enemies) if (hiddenNow.has(e.uid) && e.intent !== null) e.intent = { ...e.intent, unseen: true };
     let mark = { events: 0, swaps: 0 };
@@ -313,7 +356,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     // Rules 47 and 54: the enemies just in, on the board now or brought in by the end of your turn, sit the enemy turn
     // out, so the watch never met them; each one still standing as it ends shows the move it makes in the turn after,
     // its numbers read there with your Exposed and Shaken dropped as your next turn ends.
-    if (sim.enc.outcome === null) {
+    if (sim.enc.outcome === null && (brought.size > 0 || sim.enc.enemies.some((e) => enemies.get(e.uid)?.justIn))) {
       const later = encSim({ game: sim.game, state: cloneState(sim.state), log: quiet });
       decayStatuses(later, "player");
       for (const e of sim.enc.enemies) {
@@ -328,15 +371,21 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
         arrivals.set(e.uid, { ...now({ actor: "enemy", uid: e.uid }, unknown ? null : e.intent, true), at: later, arrival: { origin: e.origin, from: brought.get(e.uid) ?? null }, unknown });
       }
     }
-    // What follows reads the next turn's Drunk, after every hit has landed.
+    ended = { enemies: [...sim.enc.enemies], outcome: sim.enc.outcome };
     met = drew;
-    if (sim.enc.outcome === null) {
+    const nextDrunk = sim.enc.player.drunk;
+    // Your next turn as far as its draw, with no one listening: `listen` hears this turn's end and the enemy turn.
+    const next = encSim({ game: sim.game, state: sim.state, log: quiet });
+    if (ended.outcome === null) {
       bleedNext = overTimeStacks(statusTableOf(sim.game), sim.enc.player.statuses);
-      const next = sim.enc.player.drunk;
-      // The turn after is shown as it will read, Breath Mints' drop on a dry turn included, wherever it stands.
-      drunk = { next, then: next > 0 ? dryTurnDrunk(sim) : 0 };
+      opts.after?.(encSim({ game: sim.game, state: cloneState(sim.state), log }));
+      openPlayerTurn(next);
     }
-    opts.after?.(sim);
+    lost = es.run.hp + spare - sim.run.hp;
+    for (const e of es.enc.enemies) then[e.uid] = { hp: 0, block: 0 };
+    standing(sim);
+    // The turn after is shown as it will read, Breath Mints' drop on a dry turn included, wherever it stands.
+    if (ended.outcome === null) drunk = { next: nextDrunk, then: nextDrunk > 0 ? dryTurnDrunk(next) : 0 };
   }
 
   const shown = (x: Entry): ActorForecast => {
@@ -365,7 +414,14 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     if (x.justIn && stands && !closes && ended.outcome === null) return null;
     return stands ? "closes" : "falls";
   };
+  const unknown: PlanUnknown[] = [];
+  // Only the hits of enemies that act are left out; one just in lands nothing in the coming enemy turn (rule 54).
+  if (es.enc.enemies.some((e) => hiddenNow.has(e.uid) && !e.justIn)) unknown.push({ why: "hiddenIntents" });
+  if (met) unknown.push({ why: "unseenCard" });
   return {
+    lost,
+    foes: then,
+    unknown,
     enemies: new Map([...enemies].map(([uid, x]) => [uid, shown(x)])),
     arrivals: [...arrivals.values()].map(shown),
     scene: shown(scene),
@@ -376,7 +432,6 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     comes,
     bySource,
     fromHand,
-    drew: met,
     closes,
     kept,
     bleedNext,
@@ -384,20 +439,13 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
 }
 
 /**
- * Rule 172's second turn of the night, on the forecast's copy after the enemy
- * turn: the next turn's drop (rule 82), then a turn that plays nothing and
- * spends nothing, with its end-of-turn effects (Breath Mints after a dry
- * turn). Its start-of-turn effects and its draw are left out: nothing there
- * moves Drunk, and the draw would read the unseen pile.
+ * Rule 172's second turn of the night, on the forecast's copy as your next turn has opened (the drop of rule 82 is in
+ * it): a turn that plays nothing and spends nothing, with its end-of-turn effects (Breath Mints after a dry turn). Its
+ * draw and what follows that are left out: nothing there moves Drunk, and the draw would read the unseen pile.
  */
-function dryTurnDrunk(sim: EncSim): number {
-  const enc = sim.enc;
-  enc.turn += 1;
-  enc.phase = "player";
-  enc.turnState = freshTurnState();
-  runTurnStart(sim);
-  runTurnEnd(sim, payloadsOf(sim.game).none(sim));
-  return enc.player.drunk;
+function dryTurnDrunk(next: EncSim): number {
+  runTurnEnd(next, payloadsOf(next.game).none(next));
+  return next.enc.player.drunk;
 }
 
 /**
@@ -408,9 +456,7 @@ function dryTurnDrunk(sim: EncSim): number {
 export function payloadForecast(es: EncSim, payload: string): readonly PayloadFire[] | null | undefined {
   const p = payloadsOf(es.game);
   if (p.forecast === undefined) return undefined;
-  const state = cloneState(es.state);
-  redrawPiles(state, SCREEN_SEED);
-  const copy = encSim({ game: es.game, state, log: quiet });
+  const copy = publicCopy(es, quiet);
   if (p.problem(copy, payload) !== null) return null;
   return p.forecast(copy, payload);
 }
