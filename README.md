@@ -1,0 +1,1 @@
+Simulation rows of the test players (packages/sim/src/kit-row.ts says what a row is), packed by folder: here-* on the lead's machine, wN-* on worker N. A folder's name is the build's commit or the question.
