@@ -335,7 +335,7 @@
   .clk-core[data-side=foe] .clk-if { left: -1.3em; translate: none; }
   .clk-core[data-side=you] .clk-if { left: 1.3em; translate: -100% 0; }
   .clk-item > .clk-price { font-size: calc(var(--s) * 12px); }
-  .clk-item > .clk-duo { font-size: calc(var(--s) * 11px); }
+  .clk-item > .clk-duo { right: auto; left: 0; font-size: calc(var(--s) * 11px); } /* the next card lies over its right side */
   .clk-print-box { --print: calc(var(--s) * 9px); width: calc(var(--s) * 84px); height: calc(var(--s) * 84px); }
   .clk-gauge { right: auto; left: calc(var(--s) * 10px); top: auto; bottom: calc(var(--s) * 24px); }
   .clk-gauge small { font-size: calc(var(--s) * 13px); }
