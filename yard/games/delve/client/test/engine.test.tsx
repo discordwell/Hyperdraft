@@ -6,8 +6,7 @@
 // engine unit, 2026-12-11): what stands on the face once the Work is done is the forecast's (LN106), `alone` counts the
 // cards to its right (ask T5-alone-line), what stands beside the course is listed with its own fires (asks T4-beside,
 // T5-beside-marks), and each road's scaler reads its count off the module's own Work (asks T4-drive-op, T4-road-ops,
-// T5-fold-chip). G2 (the fixtures unit, 2026-12-12): a state on a fixture keeps it through every step, and no state a
-// run makes names one, so a recorded run replays as before (LN25).
+// T5-fold-chip).
 
 import { describe, expect, it } from "vitest";
 import type { GameEvent, GameState, RelicId } from "../../../../packages/core/src/index.ts";
@@ -24,11 +23,10 @@ import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
-import { driveTimes, foldSteps, goesBeside, temperTiers } from "../../mechanics/course/standing.ts";
+import { driveTimes, foldGives, goesBeside, temperTiers } from "../../mechanics/course/standing.ts";
 import type { CourseOp, CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
-import { withFixture } from "../fixtures.ts";
 import { firstFight } from "./first-fight.tsx";
 import { KEY } from "../shape.tsx";
 import type { DelveEvent, DelveObs, DelveState, DelveView, Laid, Scale } from "../shape.tsx";
@@ -462,7 +460,7 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     const [w1, w2] = uidsOf(one, "wall");
     const fold = uidsOf(one, "fold")[0]!;
     const laid = layRow(one, [[fold, 0], [w1!, 1], [w2!, 2]]);
-    expect(engine.observe(laid).turn!.scales[fold]).toEqual({ op: "foldMend", count: 2, steps: foldSteps(opOf("fold", "foldMend"), courseAfter(laid), rules.data, rules.t), counts: true });
+    expect(engine.observe(laid).turn!.scales[fold]).toEqual({ op: "foldMend", count: 2, gives: foldGives(opOf("fold", "foldMend"), courseAfter(laid), rules.data, rules.t), counts: true });
 
     const two = fightWith(1, ["wall", "wall", "fold", "fold", "pick"]);
     const [f1, f2] = uidsOf(two, "fold");
@@ -582,29 +580,11 @@ describe("the readers of people's runs (LN25)", () => {
   });
 });
 
-describe("a state on a fixture (G2)", () => {
-  it("keeps its fixture through a lay, a lift, a Work and the pack's own steps, to the fight's reward", () => {
-    let s = withFixture(fightAt(3), "keepsakes");
-    const first = lays(engine.observe(s))[0]!;
-    s = act(s, first.key).state;
-    expect(s.fixture).toBe("keepsakes");
-    s = act(s, KEY.lift((first.action as { card: number }).card)).state;
-    expect(s.fixture).toBe("keepsakes");
-    s = act(s, KEY.work).state;
-    expect(s.fixture).toBe("keepsakes");
-    const run = playUntil(s, (a) => a.after.inner.screen.view === "reward");
-    expect(run.state.inner.screen.screen).toBe("reward");
-    for (const a of run.steps) expect(a.state.fixture, a.key).toBe("keepsakes");
-    const skip = engine.observe(run.state).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
-    expect(act(run.state, skip.key).state.fixture).toBe("keepsakes");
-  });
-
-  it("never comes from a run: no state of a whole run names one, and its keys replay to the same states and marks (LN25)", () => {
+describe("a whole run", () => {
+  it("replays by its keys to the same states and marks (LN25)", () => {
     const s = start(7);
-    expect("fixture" in s).toBe(false);
     const run = playUntil(s, () => false, 3000);
     expect(engine.ended(run.steps.at(-1)!.log)).not.toBeNull();
-    for (const a of run.steps) expect("fixture" in a.state, a.key).toBe(false);
     const marks = (steps: readonly Act[]) => JSON.stringify(steps.flatMap((a) => engine.marks!(a.log, a.before, a.after)));
     let q = start(7);
     const again: Act[] = [];

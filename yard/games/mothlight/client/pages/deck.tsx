@@ -7,6 +7,8 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import type { Model } from "../engine.tsx";
 import type { ShoreProps } from "../shore.tsx";
+import { PHONE_LEAST, plainFace } from "../phone/face.tsx";
+import { ReadFirst, useReading } from "../phone/sheet.tsx";
 import { faceOf } from "../table.tsx";
 
 const SIZE = { desk: { w: 168, h: 234 }, phone: { w: 132, h: 186 } } as const;
@@ -53,13 +55,24 @@ export function Pile({ of, keys = [], children }: { readonly of: number; readonl
   );
 }
 
-export function Deck({ model, box }: { readonly model: Model; readonly box: ShoreProps["box"] }) {
+type DeckProps = { readonly model: Model; readonly box: ShoreProps["box"] };
+
+export const Deck = (props: DeckProps) => <ReadFirst box={props.box}><Piles {...props} /></ReadFirst>;
+
+function Piles({ model, box }: DeckProps) {
   const { w, h } = SIZE[box.form === "phone" ? "phone" : "desk"];
+  const read = useReading();
   return (
     <div className="deck" data-zone="deck">
       {pilesOf(model.obs?.run.deck ?? []).map(({ card, uids }) => (
         <Pile key={card.uid} of={uids.length}>
-          <Card face={faceOf(card)} w={w} h={h} zone="deck" tips />
+          {read === null ? (
+            <Card face={faceOf(card)} w={w} h={h} zone="deck" tips />
+          ) : (
+            <button type="button" className="ph-card" aria-label={card.name} style={{ width: w, height: h }} onClick={() => read({ face: faceOf(card), k: null })}>
+              <Card face={plainFace(faceOf(card))} w={w} h={h} zone="deck" textLeast={PHONE_LEAST} />
+            </button>
+          )}
         </Pile>
       ))}
     </div>

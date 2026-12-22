@@ -17,7 +17,11 @@ export type Difficulty = "regular" | "hard";
 // Cards (rules 1-11)
 
 /** Rules 6-8. Drink is an operation (DrinkOp), not a keyword, because its place in the text matters. */
-export type Keyword = "exhaust" | "both" | "pocket";
+/**
+ * `fleeting`: the card lives only in the hand. When the turn ends, or anything would move it to a pile, it leaves the
+ * run; one played or Exhausted is Exhausted. `unplayable`: it takes a place in the hand and cannot be played.
+ */
+export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable";
 
 export type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 export type Archetype = "bruiser" | "legwork" | "grifter" | "fixer" | "scholar" | "bridge" | "neutral" | "drink" | "starter";
@@ -570,6 +574,8 @@ export type EnemySlot = {
   readonly opensOn?: ActionId;
   /** It starts this many moves into its pattern, the opener's counted: two of one kind start a move apart. The first wave's only; absent, none. */
   readonly skip?: number;
+  /** Moves of its kind it makes once, in this order, before its own order begins (the Beast, 2026-12-22: the room says who winds up first, and its order says nothing of it); absent, none. */
+  readonly opensWith?: readonly ActionId[];
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
@@ -861,7 +867,7 @@ export type SecondShelf = {
 
 /**
  * The shop's stock (rule 126): `cards` on its first shelf, `halfPrice` of them at half price, `relics`, and a second shelf
- * where the game gives one. `stays`: "open", the shop stays open after a buy or a removal that leaves nothing to pay for,
+ * where the game gives one. `trays`: nothing is sold alone. `stays`: "open", the shop stays open after a buy or a removal that leaves nothing to pay for,
  * until the player leaves it (delve ADDENDUM-15 item 3, 2026-12-20). Absent: such a step leaves it, on a map always and on
  * the lead board where the content says `oneWay` (run/fence.ts `leaveIfOneWay`).
  */
@@ -872,6 +878,13 @@ export type FenceDef = {
   readonly ownRelics?: number;
   readonly halfPrice: number;
   readonly secondShelf?: SecondShelf;
+  /**
+   * The shop sells trays, two things on each, bought whole or not at all: every relic and every card of the second shelf
+   * with one of the first shelf's `cards` beside it, which is then sold no other way. A tray costs what the dearer of its
+   * two would, and `halfPrice` counts trays. `kinds`: the kind of a card that has one, for no tray holds two cards of one
+   * kind (stated here and not read off `Game.deckKinds`, which moves no content hash: what a shop sells must).
+   */
+  readonly trays?: { readonly kinds: Readonly<Record<string, string>> };
   readonly stays?: "open";
   /** "none": this shop takes no card out of the deck. Absent: one a visit, for `Economy.removal`'s price. */
   readonly removal?: "none";
@@ -1234,6 +1247,11 @@ export type MapSpacing = {
   readonly first: readonly StopKind[];
   /** The kinds the row before the last fight holds. Default: every `rest` kind (none: any kind). */
   readonly beforeLast: readonly StopKind[];
+  /**
+   * A kind of that row every way can still end on: each stop of the row before it leads to one, and a stop that leads to
+   * more than one stop there leads to something else as well, so the last fork is a choice. Default: none is asked for.
+   */
+  readonly lastFork?: StopKind;
   /** Kinds never met twice in a row along a path. Default: every kind but the plain fights. */
   readonly notTwice: readonly StopKind[];
   /** The first row a kind may stand on, by kind. Default: harder fights and rests from row 2, shops and studies from row 1. */
@@ -1333,13 +1351,16 @@ export type Detour = { readonly act: ActNo; readonly from: number; readonly road
  * A kind's count on an act's map (`MapRules.counts`): at least `least` stops of it and at most `most`, each reached from
  * the start by at least `ways` routes (2: never a stop only one way leads to). `before`: how many of them stand on the
  * rows before `row`, at least `least` and at most `most`; the rest stand from `row` on (beast LN729, the owner,
- * 2026-12-21: "one elite before the midpoint choke / then 2 after").
+ * 2026-12-21: "one elite before the midpoint choke / then 2 after"). `then`: from each of them some way on meets a stop
+ * of `kind` before the row `before`, so whoever a hard fight has hurt can mend before the next room every route runs
+ * through (beast, 2026-12-22: three hard rooms in four led to the last guard post with no Rest on any way).
  */
 export type KindCount = {
   readonly least?: number;
   readonly most?: number;
   readonly ways?: number;
   readonly before?: { readonly row: number; readonly least?: number; readonly most?: number };
+  readonly then?: { readonly kind: StopKind; readonly before: number };
 };
 
 /**

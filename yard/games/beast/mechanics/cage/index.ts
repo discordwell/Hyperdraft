@@ -503,6 +503,11 @@ export const cage: Mechanic = {
         kit.openCell();
         return;
       }
+      if (ev === "winds" || ev === "windsLong") {
+        // It changes nothing: the blow it says is a move of its own, next turn's or the one after.
+        if (by !== null) pointOf(es, st).port.sign({ foe: by, kind: ev, on: { thing: by }, n });
+        return;
+      }
       // A4 r3: a spider's Derealizing does nothing at its move; the gate takes it away as the turn ends (gate.ts).
       if (ev === "fade") return;
       throw new Error(`a thing says ${ev} to the cage, which hears ${BUILT_ENEMY_EVS.join(", ")} (cage.check refuses it)`);

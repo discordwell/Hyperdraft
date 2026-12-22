@@ -119,7 +119,7 @@ export function mapStops(game: Game): OwnStop[] {
         : d.does === "prize"
           ? `It holds no fight: it offers a choice of ${d.relics ?? 0} trophies, and you take one or leave both.`
           : d.does === "fence"
-            ? `Nan sells ${eco.fence.cards} cards and ${eco.fence.relics} trophies, and takes a card out of your deck for prize money.`
+            ? `Nan's lift brings trays, two things on each, sold together at one price. She also takes a card out of your deck for prize money.`
             : `It gives one of two: rest, and heal ${pct(eco.restHeal)} of your maximum health, rounded down, no more than you are missing; or Read, and make ${eco.studyUpgrades} of your cards better.`;
     const said = k.hidden === true ? `${k.word} stops` : k.word.endsWith("s") ? k.word : `${k.word}s`;
     out.push({ id: k.word.toLowerCase().replace(/[^a-z]+/g, "-"), name: k.word, line, said: [said] });
@@ -150,7 +150,7 @@ export function runParts(game: Game): OwnPart[] {
         "A Fight or Hard fight stop holds a fight; every Unknown stop holds a fight too.",
         ...(storeSays === null ? [] : [storeSays]),
         `A Rest stop gives one of two: rest, and heal ${pct(eco.restHeal)} of your maximum health, rounded down, no more than you are missing; or Read, and make ${eco.studyUpgrades} of your cards better.`,
-        `At a Shop stop Nan sells ${eco.fence.cards} cards and ${eco.fence.relics} trophies. A common card costs ${eco.cardPrice.common} prize money, an uncommon ${eco.cardPrice.uncommon} and a rare ${eco.cardPrice.rare}. A common trophy costs ${eco.relicPrice.common}, an uncommon ${eco.relicPrice.uncommon} and a rare ${eco.relicPrice.rare}. She takes a card out of your deck for ${eco.removal.base} prize money, and ${eco.removal.step} more for each card she has taken before.`,
+        `At a Shop stop Nan's lift brings ${eco.fence.relics + (eco.fence.secondShelf?.cards ?? 0)} trays with two things on each, and you buy a tray whole or not at all. ${eco.fence.relics} hold a trophy and a card, and ${eco.fence.secondShelf?.cards ?? 0} hold a card only she sells and another card. A tray costs what the dearer of its two things costs, and one tray is at half price. A common card costs ${eco.cardPrice.common} prize money, an uncommon ${eco.cardPrice.uncommon} and a rare ${eco.cardPrice.rare}; her own cards cost ${pct(eco.fence.secondShelf?.price?.markup ?? 0)} more. A common trophy costs ${eco.relicPrice.common}, an uncommon ${eco.relicPrice.uncommon} and a rare ${eco.relicPrice.rare}. She takes a card out of your deck for ${eco.removal.base} prize money, and ${eco.removal.step} more for each card she has taken before.`,
         ...(nan === null ? [] : [nan]),
         `Between the acts you heal ${pct(eco.bossHealMissing.regular)} of the health you are missing (on Hard ${pct(eco.bossHealMissing.hard)}).`,
       ],

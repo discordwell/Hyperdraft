@@ -501,7 +501,8 @@ export type BookMove = { readonly name: string; readonly hit: number; readonly t
  * `enemyOpText`: "cuts 2 bars off the cage").
  */
 export function movesOf(e: EnemyDef): readonly BookMove[] {
-  return e.pattern.actions.map((a: ActionDef) => {
+  // A wind-up hits nobody and says the move after it, which is in the list (2026-12-22).
+  return e.pattern.actions.filter((a) => !a.effect.some((op) => op.op === "mech" && op.id === CAGE && (op.ev === "winds" || op.ev === "windsLong"))).map((a: ActionDef) => {
     const does = a.effect.flatMap((op) => (op.op === "mech" && op.id === CAGE ? [enemyOpText(op.ev, typeof op.n === "number" ? op.n : 0)] : []));
     const more = does.length === 0 ? {} : { does };
     const hit = a.effect.find((op): op is AttackOp => op.op === "attack");
