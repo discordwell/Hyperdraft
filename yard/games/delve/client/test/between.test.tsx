@@ -355,6 +355,20 @@ describe("a keepsake offered", () => {
     expect(drawn(said)).toContain("Go on");
   });
 
+  // Regression (seen on the pages, 2026-12-22): Keld's bust hung beside her picture, taller than it and outside its row,
+  // so it covered the first words of the story under them. A bust stands in the picture's row and is no taller.
+  it("stands an event's keeper in the row of its picture, no taller, clear of the words under it", () => {
+    for (const id of [FRAME.bench, FRAME.cache]) {
+      const page = pageOf(storeOf(frame(id)));
+      const styleOf = (attr: string) => page.match(new RegExp(`<span[^>]*${attr}="[^"]*"[^>]*style="([^"]*)"`))?.[1] ?? "";
+      const tall = (style: string) => Number(style.match(/(?:^|;)height:(\d+)px/)?.[1]);
+      const bust = styleOf("data-host"), picture = styleOf("data-event-art");
+      expect(bust, id).not.toContain("position");
+      expect(tall(picture), id).toBeGreaterThan(0);
+      expect(tall(bust), id).toBeLessThanOrEqual(tall(picture));
+    }
+  });
+
   // A4 r3 (2026-12-19; LN470, LN481): with no count of the King's keepers' things, each is shown as it is gained, on the
   // reward of the fight that gave it: its picture, its name and what it does in his fight.
   it("shows a keeper's thing on the reward of the fight that gave it, by its name and what it does", () => {
