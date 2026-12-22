@@ -21,10 +21,14 @@ export type Picture = {
 };
 export type Pictures = { readonly all: readonly Picture[]; readonly unused: readonly Picture[] };
 
-/** A picture's own name, and the thing's it is of: `foe/tug.hurt.relief.webp` is `tug.hurt.relief`, of `tug`. */
-export const idOf = (name: string): { readonly whole: string; readonly of: string } => {
+/**
+ * The names a picture's thing may go by: `tug.hurt.relief` whole, and of `tug`; `char.tug.hurt` of `char`, `tug.hurt`
+ * and `tug`, since a folder may keep all its kinds together.
+ */
+export const idsOf = (name: string): readonly string[] => {
   const whole = name.slice(name.lastIndexOf("/") + 1).replace(PICTURE, "");
-  return { whole, of: whole.split(".")[0]! };
+  const parts = whole.split(".");
+  return [...new Set([whole, parts[0]!, parts.slice(1).join("."), parts.slice(1, -1).join(".")])].filter((x) => x !== "");
 };
 
 export function picturesOf(root: string, id: string, asked: Pick<Asked, "globs" | "named">): Pictures {
@@ -41,7 +45,7 @@ export function picturesOf(root: string, id: string, asked: Pick<Asked, "globs" 
     .sort()
     .map((file): Picture => ({ file, name: file.split("/").slice(-2).join("/"), here: here.has(file) }));
   const said = ({ name }: Picture): boolean => {
-    const { whole } = idOf(name);
+    const [whole] = idsOf(name) as [string];
     const folder = name.slice(0, name.indexOf("/"));
     // `moth.idle`, `stand-wilf`: made of names the code has, whichever way it puts them together.
     return asked.named(whole) || asked.named(`${folder}/${whole}`) || whole.split(/[._-]+/).every((x) => x === "" || asked.named(x));

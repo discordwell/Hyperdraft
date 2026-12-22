@@ -1,7 +1,7 @@
 // Finds a game's written lines in what a page says: by their words in order, whatever stands between them (a mark, a tag, a
 // capital, a sign), and round what the game put into them.
 
-import { idOf } from "./pictures.ts";
+import { idsOf } from "./pictures.ts";
 
 /** A text's words, with no marks and no capitals: "It's cold." is `its cold`. */
 const wordsOf = (text: string): string[] => text.toLowerCase().replace(/['’]/g, "").match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -18,7 +18,7 @@ export function picturesFrom(names: readonly string[]): { readonly held: (markup
   const all = new Set(names);
   const by = new Map<string, string[]>();
   const plain = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-  for (const n of names) for (const id of new Set(Object.values(idOf(n)).map(plain))) by.set(id, [...(by.get(id) ?? []), n]);
+  for (const n of names) for (const id of new Set(idsOf(n).map(plain))) by.set(id, [...(by.get(id) ?? []), n]);
   return {
     held: (markup) => [...markup.matchAll(/([\w@-]+\/[\w.@-]+)["')?&]/g)].map((m) => m[1]!).filter((x) => all.has(x)),
     named: (told) => [...new Set(told.split(/\s+/))].flatMap((x) => (x.length > 60 ? [] : (by.get(plain(x)) ?? by.get(plain(x.slice(x.lastIndexOf("/") + 1))) ?? []))),

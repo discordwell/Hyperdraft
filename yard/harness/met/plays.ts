@@ -119,8 +119,9 @@ async function ownPlayer(m: Manifest, e: E): Promise<Player> {
 async function work(g: Given): Promise<void> {
   const say = (t: Told): void => parentPort!.postMessage(t);
   const m = g.manifest;
-  const [{ loadClientWith }, { marks, portals, readsStores }, { parser }] = await Promise.all([import("../../packages/shell/node/load.ts"), import("../../packages/shell/node/marked.ts"), import("../../packages/shell/node/ast.ts")]);
+  const [{ loadClientWith }, { marks, portals, presses, readsStores }, { parser }] = await Promise.all([import("../../packages/shell/node/load.ts"), import("../../packages/shell/node/marked.ts"), import("../../packages/shell/node/ast.ts")]);
   readsStores();
+  presses();
   const home = `${join(m.root, "yard/games", m.id)}/`;
   const { plugin, ran } = marks(await parser(), (p) => p.startsWith(home));
   type Mod = { readonly Drawing: new (game: unknown) => Drawer };
@@ -135,7 +136,7 @@ async function work(g: Given): Promise<void> {
   const pictures = new Set<string>();
   drawing.standing((text) => {
     for (const l of find(saidIn(text))) standing.add(l);
-    for (const p of shown.held(text)) pictures.add(p);
+    for (const p of [...shown.held(text), ...shown.named(text)]) pictures.add(p);
   });
   const next = new Int32Array(g.next);
   for (;;) {
@@ -153,7 +154,7 @@ async function work(g: Given): Promise<void> {
     let why: string | null = null;
     try {
       end = drawing.run({ ...play, seed: job.seed, difficulty: job.difficulty, until: performance.now() + Math.max(0, g.until - Date.now()), cap: CAP }, (text, where) => {
-        if (where === "the state" || where === "fight, told") for (const p of shown.named(text)) named.add(p);
+        if (where === "the state" || where === "fight, told" || where === "the log") for (const p of shown.named(text)) named.add(p);
         if (where === "the state") return;
         if (where !== "the log" && where !== "fight, told") page++;
         for (const l of find(saidIn(text))) {

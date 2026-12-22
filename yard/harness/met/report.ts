@@ -135,7 +135,9 @@ export function rowsOf(lines: readonly Line[], all: readonly Line[]): readonly R
   for (const [file, group] of grouped((l) => l.file)) if (whole(group)) take(file, "the whole file", group, null);
   for (const group of grouped((l) => `${l.file} ${partsOf(l.key)[0]}`).values()) if (whole(group)) take(group[0]!.file, partsOf(group[0]!.key)[0]!, group, null);
   const like = likes(all);
-  const fields = [...new Set([...left].flatMap((l) => like(l).slice(0, 1)))].sort((a, b) => b.lines.length - a.lines.length);
+  // The field all of whose lines these are, before a wider one of which they are a part.
+  const share = (x: Like): number => x.lines.filter((l) => left.has(l)).length / x.lines.length;
+  const fields = [...new Set([...left].flatMap((l) => like(l).toSorted((a, b) => share(b) - share(a) || b.lines.length - a.lines.length).slice(0, 1)))].sort((a, b) => share(b) - share(a) || b.lines.length - a.lines.length);
   for (const f of fields) {
     const group = f.lines.filter((l) => left.has(l));
     if (group.length < 3) continue;
