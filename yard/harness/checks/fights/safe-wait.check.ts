@@ -30,7 +30,7 @@ const check: Check = {
   rows: [ROW],
   level: "engine",
   cls: "band",
-  holds: { stage: false, why: "a safe wait; the fight still ends" },
+  side: { is: "advice", why: "a safe wait; the fight still ends" },
   target: "wait.cost",
   stages: ["T5", "A2", "A4", "A6", "F1"],
   plants: ["fights.wait-free"],

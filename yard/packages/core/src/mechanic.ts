@@ -8,11 +8,11 @@
 // `riskWrote`'s comparison of the defining module's JSON before and after.
 
 import type { Action } from "./actions.ts";
-import type { CardDef, CardFace, RelicDef } from "./content.ts";
+import type { CardDef, CardFace, CaseTier, RelicDef } from "./content.ts";
 import type { Amount } from "./ops.ts";
 import type { CardId, CardUid, EnemyId, EnemyUid, RelicId } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
-import type { EffectSource, EncounterState, GameState, RunState } from "./state.ts";
+import type { EffectSource, EncounterState, GameState, ModuleWord, RunState } from "./state.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
 
@@ -59,6 +59,13 @@ export type HitAnswer = { readonly pass: number; readonly block: boolean };
 /** One way to play a card of the hand: the foe it is aimed at, and the module's own text for the rest ("" for nothing). */
 export type PlayWay = { readonly target: EnemyUid | null; readonly how: string };
 
+/** What a module reads a typed play or act with: what it shows of itself, and the hand's cards and the foes by their typed names. */
+export type TypedAt = {
+  readonly view: Json;
+  readonly card: (named: string) => CardUid | null;
+  readonly foe: (named: string) => EnemyUid | null;
+};
+
 /**
  * How the cards of the hand may be played, where a play names more than one foe (a follower, a set of cards, a way to
  * cast it). The defining module's only, and then the whole say: core asks it for every play and reads no target off a
@@ -71,6 +78,11 @@ export type Plays<S extends Json = Json> = {
   readonly problem: (es: EncSim, s: S, card: CardUid, way: PlayWay) => string | null;
   /** The way in words, after the card's name ("on Bosun", "young"); "" for one that names nothing. */
   readonly name: (es: EncSim, s: S, card: CardUid, way: PlayWay) => string;
+  /**
+   * The way a player typed after the card's name, as the text game takes it, listed or not: the way, why it names none,
+   * or null for words that are not a way of this module's. Absent: only the listed ways can be typed.
+   */
+  readonly read?: (typed: string, card: CardUid, at: TypedAt) => PlayWay | { readonly refused: string } | null;
 };
 
 /** A module's acts in the player's turn that are no card's play: action `mech`, with the module's own payload. */
@@ -78,6 +90,8 @@ export type Acts<S extends Json = Json> = {
   readonly menu: (es: EncSim, s: S) => readonly string[];
   readonly problem: (es: EncSim, s: S, payload: string) => string | null;
   readonly name: (es: EncSim, s: S, payload: string) => string;
+  /** The act a player typed, listed or not: its payload, why it names none, or null for words that are no act's. */
+  readonly read?: (typed: string, at: TypedAt) => string | { readonly refused: string } | null;
   /** Does it. It may push effects (`runEffect`), and one that asks for a choice pauses the turn as a card's does. */
   readonly apply: (es: EncSim, s: S, payload: string) => void;
 };
@@ -157,6 +171,21 @@ export type EndTurnPayloads = {
  * turn, from 1.
  */
 export type PayloadFire = { readonly at: number; readonly card: CardUid; readonly tier: number; readonly times: number };
+
+/** What a step between fights did as `Mechanic.run.settle` is asked: the deck changed, a card reward was passed, or a day starts. */
+export type RunStep = "card" | "pass" | "day";
+
+/**
+ * The place of a card reward being filled, as `Mechanic.offerWeight` reads it: `place` of `of`, counted from 0, on the page
+ * of a fight of this tier. `roll`: a whole number below `below` from the page's own stream, the same at every place of the
+ * page for the same `n` (0 to 99), so a module may choose which place keeps a rule and no other roll of the run moves.
+ */
+export type OfferPlace = {
+  readonly place: number;
+  readonly of: number;
+  readonly tier: CaseTier | "rare" | "power";
+  readonly roll: (n: number, below: number) => number;
+};
 
 /**
  * One thing a module offers between fights (X4b): its payload, and its name and price as the board says them; `gives`,
@@ -282,6 +311,9 @@ export type MechRule = { readonly id: string; readonly text: string };
  */
 export type CardOpTextAt = { readonly game: Game; readonly held: readonly string[] };
 
+/** How a screen and the text game say a module's choice of cards from the hand: taking one, before its name, and stopping. */
+export type HandChoiceWords = { readonly pick: string; readonly done: string };
+
 /** A fault a module's `check` finds in the game's content. */
 export type MechFault = { readonly code: string; readonly path: string; readonly message: string };
 
@@ -323,7 +355,18 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * says its run state as before. `run`: the run it is carried in, so a line can name the run's cards (last-train T5 r1
    * finding 13: a Berth's card was named nowhere once chosen).
    */
-  readonly run?: { readonly init: (game: Game, run: RunState) => R; readonly close: (es: EncSim, s: S | null, r: R) => R; readonly carried?: (game: Game, r: R, fight?: { readonly es: EncSim; readonly s: S | null }, run?: RunState) => string | null };
+  readonly run?: {
+    readonly init: (game: Game, run: RunState) => R;
+    readonly close: (es: EncSim, s: S | null, r: R) => R;
+    readonly carried?: (game: Game, r: R, fight?: { readonly es: EncSim; readonly s: S | null }, run?: RunState) => string | null;
+    /**
+     * Sets right what follows the deck by itself, as a step between fights changes it: pelagic's plain sources, which no
+     * player sets. Asked after a card is taken, bought, taken out or made better, after a card is passed, and as each
+     * day starts, before the run goes straight on into a fight. Its run state is stored back. Asked twice on one deck, it
+     * changes nothing the second time. A module's own `hub` and `settings` set it right themselves, in their `apply`.
+     */
+    readonly settle?: (sim: Sim, r: R, after: RunStep) => R;
+  };
   /** Its act between fights, on the board (X4b): delve's forge. */
   readonly hub?: HubActs<R>;
   /** Its setting between fights, never in `legalActions` (ask T3-settings): pelagic's basic sources. */
@@ -406,6 +449,17 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly sitsOut?: (run: RunState, r: R | null) => readonly CardUid[];
   /**
+   * Choices of cards from the hand that its cards' words ask for (choose.ts `beginModuleChoice`; beast, 2026-12-22):
+   * core's one pause for up to n cards of the hand, on every screen, for every player and for undo, where the module
+   * says what becomes of each card. `take` moves a chosen card out of the hand; `words` say the choice ("discard",
+   * "discard no more"); `pick` is the test players' answer: the next card to choose, or null to stop.
+   */
+  readonly handChoice?: {
+    readonly take: (es: EncSim, s: S, ev: string, card: CardUid) => void;
+    readonly words: (ev: string) => HandChoiceWords;
+    readonly pick: (es: EncSim, s: S, ev: string) => CardUid | null;
+  };
+  /**
    * Whether an enemy whose health runs out is defeated (ask T3-zero-say; the defining module's only): absent, it is, as
    * killed, when the chassis settles (rule 58); "stays", it stays on the board at 0, showing its intent, until this
    * module removes it (core `defeatEnemies`), and no card aims at it meanwhile.
@@ -476,10 +530,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * LN2008, LN2031). Every roll `rollCardOffer` makes reads it: a fight's card reward, an elite's take and a prize stop's
    * rolled card. The shop's stock does not (its shelves are the trunk's). The rarity is rolled first, as before; then
    * each card of that rarity is drawn with odds in proportion to its weight (rng.ts `drawWeighted`). A weight is a
-   * whole number from 1 to `WEIGHT_MOST` (1000), never 0, so every card stays possible; core throws on any other. A
-   * module whose every weight is 1 rolls what a module with no weight rolls. Absent: every card even, the draw as before.
+   * whole number from 1 to `WEIGHT_MOST` (1000), or 0 for a card that may not stand at this place: the place then holds
+   * one of the others, of the rarity rolled where one is left and of any where none is, and where every card weighs 0 the
+   * place is drawn as if none did. A module whose every weight is 1 rolls what a module with no weight rolls. Absent:
+   * every card even, the draw as before.
    */
-  readonly offerWeight?: (game: Game, run: RunState, card: CardId) => number;
+  readonly offerWeight?: (game: Game, run: RunState, card: CardId, at: OfferPlace) => number;
   /**
    * How many arrivals it has told that have not come in yet (HG; ask T5-chassis-text 1: delve's noise's told and owed).
    * The screen then does not say the last of the fight's foes are in: beating those standing wins the fight only before
@@ -550,9 +606,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * The game's word for a card's tier (X4c; ask T4-tier-word): delve's slate, bluesilver, salt-iron, roots-metal. A card
    * then reads by the word, "Pick (bluesilver)", with no "+" (core observe.ts `tierMark`, the one reading of every
    * screen, the text game and the wiki). Absent: a card is marked "+" for each tier above the game's starting tier. It
-   * words every tier from 0 to the game's top tier (`mechanic.contract` holds it).
+   * words every tier from 0 to the game's top tier (`mechanic.contract` holds it), or answers null for a tier whose
+   * cards read by their name alone (Pelagic's plain ones; only its practised ones wear a word).
    */
-  readonly tierWord?: (tier: number) => string;
+  readonly tierWord?: (tier: number) => string | null;
   /**
    * What a card this module fires grows with (BRIEF 5.24; harness unit HJ): the counts the card's effect grows with, each
    * in the module's words ("fires before it this Work"), or core's "turns" for a thing that grows each turn by itself;
@@ -979,9 +1036,9 @@ export function mechAimable(es: EncSim, enemy: EnemyUid, card: CardUid): boolean
  * A card's weight in a card reward's roll for this run (`offerWeight`), or null where the defining module states none:
  * the roll then draws every card even, as before.
  */
-export function mechOfferWeight(game: Game, run: RunState): ((card: CardId) => number) | null {
+export function mechOfferWeight(game: Game, run: RunState): ((card: CardId, at: OfferPlace) => number) | null {
   const weigh = game.rules.mechanics.defining.offerWeight;
-  return weigh === undefined ? null : (card) => weigh(game, run, card);
+  return weigh === undefined ? null : (card, at) => weigh(game, run, card, at);
 }
 
 /** Ask 6: whether a module hides this enemy's intent (core's `intentHidden` adds the `hideIntents` static). */
@@ -1095,6 +1152,28 @@ export function mechPlayedTo(es: EncSim, card: CardUid): PlayedTo | null {
 export function mechSitsOut(game: Game, run: RunState): ReadonlySet<CardUid> {
   const m = (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
   return new Set(m?.sitsOut?.(run, mechRunState(run, m)) ?? []);
+}
+
+/** The module whose word asked for cards of the hand, with its `handChoice`; throws for one that takes none. */
+function handChoiceOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly choice: NonNullable<Mechanic["handChoice"]> } {
+  const m = modulesOf(game).find((x) => x.id === id);
+  if (m?.handChoice === undefined) throw new Error(`no module ${id} takes cards chosen from the hand`);
+  return { m, choice: m.handChoice };
+}
+
+/** A card chosen from the hand for a module's word: the module moves it out of the hand (choose.ts `chooseCard`). */
+export function mechTakeChosen(es: EncSim, by: ModuleWord, card: CardUid): void {
+  const { m, choice } = handChoiceOf(es.game, by.id);
+  guarded(es, m, "handChoice", () => choice.take(es, mechState(es, m), by.ev, card));
+}
+
+/** How the module says its choice (`HandChoiceWords`). */
+export const mechChoiceWords = (game: Game, by: ModuleWord): HandChoiceWords => handChoiceOf(game, by.id).choice.words(by.ev);
+
+/** The test players' next card for a module's choice, or null to stop (sim turn-search.ts `handChoice`). */
+export function mechChoicePick(es: EncSim, by: ModuleWord): CardUid | null {
+  const { m, choice } = handChoiceOf(es.game, by.id);
+  return guarded(es, m, "handChoice", () => choice.pick(es, mechState(es, m), by.ev));
 }
 
 /** The words of an attack's hit words (`hitWords`), each from the first module that words it, in the flags' order; a word none words is left out. */
@@ -1275,4 +1354,15 @@ export function applyHub(sim: Sim, id: MechanicId, payload: string): void {
   const run = sim.state.run;
   const next = guardedAt(sim.game, run, null, m, "hub.apply", () => hub.apply(sim, mechRunState(run, m), payload));
   run.mech = { ...(run.mech ?? {}), [m.id]: next };
+}
+
+/** Asks each module to set right what follows the deck by itself (`run.settle`), its run state stored back. */
+export function settleRun(sim: Sim, after: RunStep): void {
+  const run = sim.state.run;
+  for (const m of modulesOf(sim.game)) {
+    const settle = m.run?.settle;
+    if (settle === undefined) continue;
+    const next = guardedAt(sim.game, run, null, m, "run.settle", () => settle(sim, mechRunState(run, m), after));
+    run.mech = { ...(run.mech ?? {}), [m.id]: next };
+  }
 }

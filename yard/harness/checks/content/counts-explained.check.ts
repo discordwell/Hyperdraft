@@ -84,7 +84,7 @@ const check: Check = {
   gameRows: true,
   level: "engine",
   cls: "band",
-  holds: { stage: false, why: "a count unexplained; the game plays" },
+  side: { is: "advice", why: "a count unexplained; the game plays" },
   target: "counts.explained",
   stages: ["T5", "A2", "A3", "A4", "A6", "F1"],
   plants: ["content.count-idle"],

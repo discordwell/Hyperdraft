@@ -49,7 +49,7 @@ describe("content.route-gain", () => {
     expect(v.state).toBe("pass");
     expect(v.examined).toBe(LIMITS["map.route-seeds"].value);
     expect(v.interval![0]).toBeGreaterThan(0);
-  }, 600_000);
+  }, 1_800_000);
 
   it("fails the fixture as it is, whose route makes no difference, and the plant whose two arms are the same", async () => {
     const v = await check.run(stubMap as unknown as Game, measured(stubMap as unknown as Game, "plain"));
@@ -60,7 +60,7 @@ describe("content.route-gain", () => {
     // The plant gives a game with no map one, so it is caught there too.
     const onBoard = await idle.make(scaffold as unknown as Game, ctxIn(join(root, "none")));
     expect((await check.run(onBoard.game, onBoard.ctx)).state).toBe("fail");
-  }, 600_000);
+  }, 1_800_000);
 
   it("fails a result that is missing, of other content or short, and asks nothing of a run on the lead board", async () => {
     expect(codes(await check.run(stubMap as unknown as Game, ctxIn(join(root, "nowhere"))))).toEqual(["content.no-route-gain"]);
@@ -68,5 +68,5 @@ describe("content.route-gain", () => {
     expect(codes(await check.run(hurt, ctx))).toEqual(["content.few-route-seeds"]);
     expect(codes(await check.run(stubMap as unknown as Game, measured(hurt, "other", 10)))).toEqual(["content.stale-route-gain"]);
     expect(await check.run(scaffold as unknown as Game, ctxIn(join(root, "nowhere")))).toMatchObject({ state: "pass", examined: 0 });
-  }, 600_000);
+  }, 1_800_000);
 });

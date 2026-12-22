@@ -147,7 +147,7 @@
     "holder": {
       "kind": "default",
       "path": "harness/run/state.ts",
-      "example": "`advance` merges a stage only when `yard check --stage` passed on what it changed: a gate that ran no check, a refused check, a gate not passed or an open ask to its lane blocks the merge (DESIGN 2.6)"
+      "example": "every landed commit is read by its stage's checks and long measures, which the harness's own players make in whole runs (`pnpm yard read`); what they find is filed worst first with the stage that can mend it, and the next round of a tuning stage is decided by it (DESIGN 2.6)"
     },
     "proposed": []
   },
@@ -1312,7 +1312,7 @@
     "holder": {
       "kind": "default",
       "path": "harness/run/stage.ts",
-      "example": "stage end lists every process that works in one of the stage's lanes or names one in its command, refuses the merge while any is left, and reaps what the end itself started"
+      "example": "stage end stops every process the stage left working in one of its lanes, names one that is not the stage's (a preview served from outside the lane) with the line that stops it, and reaps what the end itself started"
     },
     "proposed": []
   },
@@ -1359,7 +1359,7 @@
     "holder": {
       "kind": "default",
       "path": "harness/run/lanes.ts",
-      "example": "each lane has one loop of its own, `pnpm game` with no browser for gameplay, words and the harness and `pnpm gfx` for graphics, run at the merged head within its budget from LIMITS, scaled by the bench read just before the loop for load from outside the harness only and by at most 2, and stage end carries a green loop that runs past it as slow and fails one still running at its hard stop"
+      "example": "each lane has one loop of its own, `pnpm game` with no browser for gameplay, words and the harness and `pnpm gfx` for graphics; the reading of each landed commit runs it whole beside the run, and says a loop still running at its hard stop was not read (harness/run/reading.ts)"
     },
     "proposed": []
   },
@@ -2409,7 +2409,7 @@
     "holder": {
       "kind": "default",
       "path": "harness/run/guard.ts",
-      "example": "stage end refuses a diff that shrinks a tracked source file to less than half its lines, or deletes one, unless a checkpoint states the reason in a `Shrinks:` line"
+      "example": "stage end names, for the stage that can mend it, a diff that shrinks a tracked source file to less than half its lines, or deletes one, unless a checkpoint states the reason in a `Shrinks:` line"
     },
     "proposed": []
   },
@@ -4543,14 +4543,14 @@
     "id": "B5.29-round-kept",
     "date": "2026-12-11",
     "quote": "So here's the thing. Maybe when you're playing and you notice that a card is bad, that's good data. It doesn't mean throw the round out. It means maybe that card needs retuning or, more importantly, maybe you should figure out why it's bad.",
-    "rule": "A round whose findings are tuning is kept: the session's judgment of a gate fails it only on the gate's own words it names, carries every other finding forward as a late note placed at the stage that does it, and the fix ladder starts fresh drafts only after the gate's own words failed twice running.",
+    "rule": "A round whose findings are tuning is kept: it lands, and every finding is carried forward as a late note placed at the stage that can mend it, where a card found bad is data on why it is bad.",
     "mark": "instruction",
     "binding": "kept",
     "scope": "every-game",
     "holder": {
       "kind": "default",
       "path": "harness/cmd/advance.ts",
-      "example": "`advance --judged T3=fail` with no `--unmet <n>` naming the gate's words is refused; `--judged T3=pass --carry \"T5: <finding>\"` writes the finding as a late note placed at T5; run/state.ts fixLoop takes the new-drafts rung only when this failure and the one before were of the gate's words"
+      "example": "a round that plays lands whatever its checks, measures and lookers found, and no round is opened for any of it: each finding is a late note at the first later stage that can mend it (run/found.ts; harness/test/found.test.ts, harness/test/lanes-run/landing.test.ts)"
     },
     "proposed": []
   },
@@ -5136,7 +5136,7 @@
     "holder": {
       "kind": "default",
       "path": "harness/run/guard.ts",
-      "example": "a stage the owner's send-back keeps (`yard back --keep`) has its end hold each file of its result it changes or removes, with no round opened, until a checkpoint names the finding that made it false (`--kept <path>=\"<the finding>\"`), as a shrink states its reason"
+      "example": "a stage the owner's send-back keeps (`yard back --keep`) has its end name each file of its result it changes or removes, for the stage that can mend it, unless a checkpoint names the finding that made it false (`--kept <path>=\"<the finding>\"`), as a shrink states its reason"
     },
     "proposed": []
   },
@@ -6409,7 +6409,7 @@
     "holder": {
       "kind": "default",
       "path": "harness/run/measured.ts",
-      "example": "a measured gate's first round asks its measures in full (--full); one fix round follows, asked as changed only; a band or advisory still failing after it is carried as a late note to the tuning stage that owns it and the stage passes, while a gate check still failing holds it (harness/test/lanes-run/hz-rounds.test.ts)"
+      "example": "the long measures are made after a stage has landed, by its reading: its first round's in full (--full), every later round's as changed only; a band still failing opens no round, and is filed as a late note to the tuning stage that owns it (harness/test/hz-measured.test.ts, harness/test/found.test.ts)"
     },
     "proposed": []
   },
@@ -6482,8 +6482,8 @@
     "scope": "every-game",
     "holder": {
       "kind": "default",
-      "path": "harness/run/play-copy.ts",
-      "example": "every stage end whose merge changes the game's own files builds the newest play copy again, and STATUS.md opens with how to play the game now: that copy, the trunk's client by pnpm yard play --build, or the text game (harness/test/stage/play-copy.test.ts, harness/test/hz-play-now.test.ts)"
+      "path": "harness/run/playable.ts",
+      "example": "a stage lands as soon as its game can be played through, which `pnpm yard playable` answers in minutes at its end; `advance` then says the commit is ready to host, and the tests, checks and measures of it run beside the next stage's work; every landing that changes the game's own files builds the newest play copy again, and STATUS.md opens with how to play the game now (harness/test/lanes-run/landing.test.ts, harness/test/stage/play-copy.test.ts, harness/test/hz-play-now.test.ts)"
     },
     "proposed": []
   },
@@ -6498,7 +6498,7 @@
     "holder": {
       "kind": "default",
       "path": "harness/run/state.ts",
-      "example": "a stage at work when a stage before it changes keeps its round: its result is read and its gate is read, and the next round it opens starts from that result and mends it on what changed; a step back the runner would take by itself over work already done is carried as a late note and an ask on the next stop page, and pnpm yard withdraw takes back a step back already taken (harness/test/ia-rounds.test.ts, harness/test/ia-withdraw.test.ts, harness/test/lanes-run/ia-follow.test.ts)"
+      "example": "a stage at work when a stage before it changes keeps its round: its result is read and it lands, and the next round it opens starts from that result and mends it on what changed; a step back the runner would take by itself over work already done is carried as a late note and an ask on the next stop page, and pnpm yard withdraw takes back a step back already taken (harness/test/ia-rounds.test.ts, harness/test/ia-withdraw.test.ts, harness/test/lanes-run/ia-follow.test.ts)"
     },
     "proposed": []
   },
@@ -6513,7 +6513,7 @@
     "holder": {
       "kind": "default",
       "path": "harness/checks/registry.ts",
-      "example": "every check states whether its failure holds a stage, read from the registry, and a holding one names the clause of LN385 it falls under (12 of 114 hold); a failure that holds opens fix rounds as before, every other gets one fix round and is carried to the stage that owns it (harness/test/ia-holds.test.ts, harness/test/ia-rounds.test.ts)"
+      "example": "each check's registration says which side of the line it is on: a finding that the game cannot be played through holds its stage and opens fix rounds, a key or a private thing is taken out, and everything else opens no round: its stage lands, and it is filed worst first with the stage that can mend it (harness/test/side.test.ts, harness/test/found.test.ts, harness/test/lanes-run/landing.test.ts)"
     },
     "proposed": []
   },
@@ -7036,6 +7036,20 @@
     "holder": {
       "kind": "check",
       "id": "screen.phone-turn"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN4015",
+    "date": "2026-12-12",
+    "quote": "If I pick a card I should be able to drop it back in my hand unless I've moved it into the play area (because sometimes I will click on a card and I don't actually want to play it). This is in Mothlight but it goes for all the games as well. Something like a block card: I need to drag it fully to make it clear that I want to play, instead of releasing it back into my hand just because I'm clicking.",
+    "rule": "A click or a tap on a card never spends it: a card is played by a drag to its place, or by picking it and then pressing its place, and let go over the hand it goes back.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.a-click-keeps-the-card"
     },
     "proposed": []
   },

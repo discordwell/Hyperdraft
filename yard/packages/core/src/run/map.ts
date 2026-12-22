@@ -795,7 +795,7 @@ function doesSays(game: Game, run: RunState, does: EitherDoes): string {
     const n = economyValue(game, run, "studyUpgrades");
     return `make ${n} ${n === 1 ? "card" : "cards"} better`;
   }
-  return `spend ${moneyWord(wordsOf(game))} on cards, or pay to remove one`;
+  return `spend ${moneyWord(wordsOf(game))} on cards${game.content.economy.fence.removal === "none" ? "" : ", or pay to remove one"}`;
 }
 
 /** Every stop the player can still reach from where it stands, by the map's paths (ask beast T5-unknown-passed). */

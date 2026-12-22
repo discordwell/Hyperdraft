@@ -76,7 +76,7 @@ export function latestJobResult(runs: string, game: string, stage: string): { re
 
 /**
  * The faults of a job result before its numbers are read: none to read, a halt, an unfinished job, another game's or
- * another stage's. A part the job refused (`lacks`) fails the gate, unless it is one of `listed`, the parts the gate
+ * another stage's. A part the job refused (`lacks`) fails the check, unless it is one of `listed`, the parts the check
  * names for its seat to make by hand (the pilot's count by mechanic action, which no tool makes yet).
  */
 export function resultFaults(got: ReturnType<typeof latestJobResult>, at: { readonly runs: string; readonly game: string; readonly stage: string; readonly row: RowId; readonly listed: readonly string[] }): { readonly faults: Fault[]; readonly listed: string[] } {

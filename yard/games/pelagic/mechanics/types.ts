@@ -62,6 +62,8 @@ export type Face = {
   readonly ask?: Ask;
   /** Asked by a follower's Act. */
   readonly actAsk?: Ask;
+  /** What a follower's Act does, in a word or two, for its button: "sink another". */
+  readonly act?: string;
 };
 export type FallCard = {
   readonly kind: CardKind;
@@ -332,6 +334,9 @@ export type FallRun = {
   passed: number;
   readonly met?: readonly Met[];
   readonly pending?: Pending;
+  /** What cards have grown in fights won, by their numbers in the deck: `grown` for the rest of the run, `next` for the next fight they join. */
+  readonly grown?: Readonly<Record<string, number>>;
+  readonly next?: Readonly<Record<string, number>>;
 };
 
 // ---- what is told: `emitMech`'s `ev`, for the log, the beats and the forecast -----------------------------------------------
@@ -375,6 +380,7 @@ export const FALL_EV = {
   strike: "strike", // a striker wounds the hunter; n: damage
   blow: "blow", // a striker's blow lands on what blocks it; n: damage
   guard: "guard", // a guard meets a strike in the hunt's turn; n: damage taken
+  reaches: "reaches", // a strike of the hunt's reaches Maren; n: the health she loses; about.foe
   rise: "rise", // a follower told to rise goes up to her hand; n: its id
   huntEats: "hunt-eats", // the hunt eats; n: food; about.foe
   huntGrows: "hunt-grows", // a foe Grows; n: by how much; about.foe

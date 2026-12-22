@@ -3,42 +3,20 @@
 // `node harness/bin/yard.ts check` from the lane's own tree as it does on a real machine. Nothing here touches the
 // repository the tests run from.
 
-import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { StageId } from "../../graph.ts";
 import { stageOf } from "../../graph.ts";
-import { type LaneConfig, configPath, writeJson } from "../../run/lanes.ts";
 import { whereStage } from "../../run/stage.ts";
 import { artFolder } from "../../scaffold/scaffold.ts";
-import { run, scratch, type Scratch } from "../stage/scratch.ts";
+import { run, scratch, type Scratch, type ScratchData } from "../stage/scratch.ts";
 import { ensureLanes } from "../../scaffold/lanes.ts";
 import { YARD } from "../toy.ts";
 
 export type LaneRepo = Scratch;
 
 /** A lane repository as plain data, to hand from one thread to another. */
-export type LaneData = Pick<Scratch, "root" | "repo" | "remote" | "lanes" | "loopFile" | "game" | "first">;
-
-export const laneData = (s: LaneRepo): LaneData => ({ root: s.root, repo: s.repo, remote: s.remote, lanes: s.lanes, loopFile: s.loopFile, game: s.game, first: s.first });
-
-/** A lane repository another thread made, read back from its data. */
-export function adoptLaneRepo(d: LaneData): LaneRepo {
-  const s: LaneRepo = {
-    ...d,
-    procs: [],
-    config(patch) {
-      const c = JSON.parse(readFileSync(configPath(d.repo), "utf8")) as LaneConfig;
-      writeJson(configPath(d.repo), { ...c, ...patch });
-    },
-    loop(mode) {
-      writeFileSync(d.loopFile, mode);
-    },
-    remove() {
-      rmSync(d.root, { recursive: true, force: true });
-    },
-  };
-  return s;
-}
+export const laneData = ({ root, repo, remote, lanes, loopFile, playableFile, game, first }: LaneRepo): ScratchData => ({ root, repo, remote, lanes, loopFile, playableFile, game, first });
 
 /**
  * `sparse`: the lanes are set up as `yard new` sets them up on a machine with none (scaffold/lanes.ts `ensureLanes`):

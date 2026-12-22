@@ -14,7 +14,7 @@ import { wordsOf } from "./text/words.ts";
 import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
+import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
@@ -23,8 +23,8 @@ import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
-import type { Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechCardHead, mechCardText, mechComing, mechFellToWin, mechActName, mechFoeBody, mechPlayName, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import type { HandChoiceWords, Json } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechPlayName, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -460,10 +460,12 @@ export type EncounterView = {
    * `by` is the card whose text scries, being played or a Habit in play, so its words can be read while the cards
    * are arranged ("If your window holds 4 or more cards"); null when a relic or anything else scries (scry look,
    * defect 3, 2026-12-06). `take`: the scry's answer is the one card it takes into the hand (state.ts Choice).
+   * A choice a module's word asked for (mechanic.ts `handChoice`) carries the word and how the
+   * module says it (`own`), for what becomes of the card is the module's; absent, the chassis's Exhaust.
    */
   readonly pending:
     | { readonly choice: "scryPlace"; readonly window: readonly CardView[]; readonly revealed: readonly CardView[]; readonly shuffledAt: number | null; readonly by: CardView | null; readonly take?: 1 }
-    | { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }
+    | { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; readonly own?: HandChoiceWords & { readonly ev: string } }
     | null;
   /** V34f (Smoked Glasses): enemy intents are not shown (each enemy's `intent` is null) and are left out of `incoming`; the Scene's still shows. */
   readonly intentsHidden: boolean;
@@ -660,6 +662,8 @@ export type FenceView = {
   readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean }[];
   readonly removalPrice: number;
   readonly removalUsed: boolean;
+  /** This shop takes no card out (content `FenceDef.removal`): the page then lists no removal at all. Absent where it does. */
+  readonly noRemoval?: true;
   /**
    * The cards of the deck whose last copy the removal never takes (content `kept`), each named once, so the shop's page
    * says why (beast promise 14; T5 r5 triage: the text game's shop said nothing of them). Absent where the deck holds none.
@@ -1318,7 +1322,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         ? null
         : pending.choice.choice === "scryPlace"
           ? { choice: "scryPlace", window: enc.piles.window.map(cview), revealed: pending.choice.revealed.map(cview), shuffledAt: pending.choice.shuffledAt, by: scrySource(pending, cview), ...(pending.choice.take === undefined ? {} : { take: pending.choice.take }) }
-          : { choice: pending.choice.choice, remaining: pending.choice.remaining },
+          : { choice: pending.choice.choice, remaining: pending.choice.remaining, ...ownChoice(game, pending.choice) },
     intentsHidden: hidden,
     ...mechView(es),
     ...unusedView(game),
@@ -1337,6 +1341,12 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       unknown: plan.unknown,
     },
   };
+}
+
+/** A module's choice of cards from the hand: its word, and how the module says it. */
+function ownChoice(game: Game, choice: Exclude<Choice, { readonly choice: "scryPlace" }>): { readonly own?: HandChoiceWords & { readonly ev: string } } {
+  if (choice.choice !== "exhaustFromHand" || choice.by === undefined) return {};
+  return { own: { ev: choice.by.ev, ...mechChoiceWords(game, choice.by) } };
 }
 
 function relicView(game: Game, relic: RelicId): { relic: RelicId; name: string; text: string } {
@@ -1437,7 +1447,8 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic), price: r.price, sold: r.sold })),
         removalPrice: screen.stock.removalPrice,
         removalUsed: screen.stock.removalUsed,
-        ...(keptNames(game, run).length === 0 ? {} : { kept: keptNames(game, run) }),
+        ...(game.content.economy.fence.removal === "none" ? { noRemoval: true as const } : {}),
+        ...(keptNames(game, run).length === 0 || game.content.economy.fence.removal === "none" ? {} : { kept: keptNames(game, run) }),
         ...hubView(game, state),
       };
     }

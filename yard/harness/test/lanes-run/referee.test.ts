@@ -1,8 +1,8 @@
 // A several stage ends by its referee's lists (harness unit HW, gap 3). The fourth game's story (last-train T2,
-// 2026-12-13) passed its registered checks with its referee's findings of the gate's own words unfixed (a character
+// 2026-12-13) passed its registered checks with its referee's findings of the stage's own words unfixed (a character
 // speaks after he is taken, in 208 of 1000 sampled runs) and its findings of tuning carried nowhere; the session filed
-// each by hand as a late note (LN275 to LN278). Now: a finding of the gate is mended in the round (shapes/several.js) or,
-// in a result from before, read as the round's open item; a finding of tuning is a late note at the stage it names when
+// each by hand as a late note (LN275 to LN278). Now: a finding of the stage's words is mended in the round (shapes/several.js) or,
+// in a result from before, listed as what the round left open; a finding of tuning is a late note at the stage it names when
 // the stage ends; a reading for the owner is asked on the next stop page; one no stage can take is journaled with why
 // and asked there too. On a scratch repository with a bare remote and the dry run's stub session.
 
@@ -12,6 +12,7 @@ import { readLateNotes } from "../../brief/late-notes.ts";
 import type { JournalRow } from "../../run/journal.ts";
 import { ownerReadings } from "../../run/referee.ts";
 import { readStop } from "../../stop/read.ts";
+import { openFound } from "../../run/found.ts";
 import { DryRun, drive } from "../dryrun/session.ts";
 import { CONFIG_DIR } from "../stage/scratch.ts";
 
@@ -44,23 +45,17 @@ const REFEREE = {
 const mergedT2 = (run: DryRun) => () => ofKind(run.journal(), "merge").some((r) => r.stage === "T2");
 
 describe("a several stage whose referee found faults", () => {
-  it("from a round launched before the shape mended them: its gate finding opens a look round; at its end the tuning is carried, the rest said", async () => {
+  it("from a round launched before the shape mended them: it lands, its finding of the stage's own words is on the list, its tuning is carried, the rest said", async () => {
     const run = new DryRun({ name: "a referee's lists, old shape", stops: [1], verdicts: {}, work: { "T2:1": { agents: [REFEREE] } } });
     made.push(run);
-    await drive(run, () => undefined, () => ofKind(run.journal(), "gate").some((r) => r.stage === "T2"));
-    const opened = run.state().stages["T2"]!;
-    // Its registered checks passed, and the round is not closed on a finding of the gate's own words.
-    expect(ofKind(run.journal(), "gate").find((r) => r.stage === "T2")).toMatchObject({ round: 1, blocking: [] });
-    expect([opened.round, opened.role, opened.status]).toEqual([2, "look-fix", "ready"]);
-    expect(opened.why).toBe(`1 defect still open: ${GATE}`);
-
     await drive(run, () => undefined, mergedT2(run));
     const t2 = run.state().stages["T2"]!;
-    expect([t2.status, t2.round]).toEqual(["done", 2]);
+    expect([t2.status, t2.round, t2.outcome]).toEqual(["done", 1, "listed"]);
+    expect(openFound(run.state()).find((f) => f.kind === "defect")).toMatchObject({ stage: "T2", round: 1, what: GATE });
     const notes = readLateNotes(run.dir);
     const carried = notes.filter((n) => n.rule.includes(TUNING));
     expect(carried.map((n) => [n.placed, n.by, n.rule])).toEqual([["T3", "maintainer", `T2's referee (round 1) found, for this stage: ${TUNING}`]]);
-    expect(notes.some((n) => n.rule.includes(DONE_STAGE) || n.rule.includes(NO_STAGE) || n.rule.includes(OWNER) || n.rule.includes(GATE))).toBe(false);
+    expect(notes.some((n) => n.rule.includes(DONE_STAGE) || n.rule.includes(NO_STAGE) || n.rule.includes(OWNER))).toBe(false);
     const j = run.journal();
     expect(ofKind(j, "referee").map((r) => [String(r.key).split("|")[0], r["why"] ?? r["placed"]])).toEqual([
       ["referee-carried", "T3"],

@@ -30,7 +30,7 @@ import { healRun, panelsOf } from "./rewards.ts";
 import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
-import { ON_BOARD, applyHub, hubOffers, settingOffers } from "../mechanic.ts";
+import { ON_BOARD, applyHub, hubOffers, settingOffers, settleRun } from "../mechanic.ts";
 import { choosingAt, dayScenes, ensureMap, nextStops, onMap, settleEvent, stopAt, travel, travelActions, waitsAt } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
@@ -76,6 +76,7 @@ export function startDay(sim: Sim): void {
   sim.log.emit({ e: "day", act: run.act, day: run.day, ...(scenes.length === 0 ? {} : { scenes }) });
   // Rule 185: from its day on, so a run that reaches a later day by any road holds every flag before it.
   for (const flag of calendar) setFlag(sim, flag);
+  settleRun(sim, "day");
   // A run on a map (run/map.ts): its day is its row, from 1; the act's map is made as its first day starts, and the
   // board lists the stops of the next row. No lead, cold open or boss day: the map's last stop is the boss. A scene of
   // the row shows until the player's next action, whatever the run goes straight on to (engine/step.ts).
