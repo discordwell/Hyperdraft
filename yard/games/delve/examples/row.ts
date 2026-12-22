@@ -274,26 +274,26 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "guard-first",
     title: "Each hit meets Guard first, then the wall nearer the foes, then Wren, while a reach passes the walls and a batter strikes them twice as hard",
     teaches: [],
-    // The Lamp-thief: Snatch (a reach of 9, three times), Cosh (a batter of 22), then Slip Away (a blow of 8).
+    // The Lamp-thief: Snatch (a reach of 8, three times), Cosh (a batter of 22), then Slip Away (a blow of 8).
     setup: fight(306, [card("WallA", "wall"), card("WallB", "wall"), card("BraceA", "brace")], { enemies: { Thief: 1 } }),
     script: [
-      // The Snatch's three reaches of 9: Guard 6 meets the first, and all pass the walls, which keep 10 each.
+      // The Snatch's three reaches of 8: Guard 6 meets the first, and all pass the walls, which keep 10 each.
       work("{WallA}@0,{WallB}@1,{BraceA}@2"),
-      { expect: [{ check: "hp", is: 49 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 10)] },
+      { expect: [{ check: "hp", is: 52 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 10)] },
       // The walls mend to 15. The Cosh of 22, and no Guard: it batters WallB's 15 and WallA's 15 down at twice the strike
       // (8 of it each), and 6 land on Wren.
       work(""),
       {
         expect: [
           events("fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "walled:15@1/WallB", "broke:1@1/WallB", "walled:15@0/WallA", "broke:1@0/WallA"),
-          { check: "hp", is: 43 },
+          { check: "hp", is: 46 },
           seen("blocks.0.stands", null),
           seen("blocks.1.stands", null),
         ],
       },
       // The walls built again. The blow of 8 as he slips away: Guard 6, then 2 on WallB.
       work("{WallA}@0,{WallB}@1,{BraceA}@2"),
-      { expect: [{ check: "hp", is: 43 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 8)] },
+      { expect: [{ check: "hp", is: 46 }, seen("blocks.0.stands.health", 10), seen("blocks.1.stands.health", 8)] },
     ],
   },
 

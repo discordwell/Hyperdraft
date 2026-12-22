@@ -146,7 +146,9 @@ const FOES = {
   // one a call, while fewer than two stand; otherwise he jabs. Struck down, the calling stops.
   hornblower: {
     // 2026-12-22 (the foes' round): the noise of her Work says which of the two he makes (mechanics/course/foes/hornblower.ts).
-    name: "Horn-blower", hp: [70, 78], role: "regular", acts: [2, 3],
+    // His health is the Hod-carrier's, not the design's 70 / 78: behind a Watch and a Miner of 100, a deck of stone and
+    // bluesilver won 2 of 8 on the stair with 78 and 4 of 8 with 50, where it won 6 of 6 at the Ravine and the Scaffold.
+    name: "Horn-blower", hp: [50, 57], role: "regular", acts: [2, 3],
     moves: [move("Sound the Horn", null, call("household", 2))], asides: [move("Jab", "club", hit([8, 12]))],
   },
   // An elite (story a3.thief): he takes her lights, and his Snatch strikes past walls once for each in his sack
