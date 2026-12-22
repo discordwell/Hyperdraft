@@ -727,6 +727,8 @@ export type FenceDef = {
   readonly halfPrice: number;
   readonly secondShelf?: SecondShelf;
   readonly stays?: "open";
+  /** "none": this shop takes no card out of the deck. Absent: one a visit, for `Economy.removal`'s price. */
+  readonly removal?: "none";
   /**
    * How many of the first shelf's `cards` are drawn from the cards sold only at the shop (`CardDef.shopOnly`), its last
    * slots (ask only-skating T3-coin-shop, LN538); absent, none.
