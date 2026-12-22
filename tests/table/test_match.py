@@ -176,5 +176,5 @@ def test_every_move_says_what_it_is(game, seed):
         for a in moves:
             assert any(c.isalpha() for c in a.label), a
             assert not re.search(r"\bc[0-9a-f]{7}\b", a.label), a
-            assert a.source or a.targets or len([b for b in moves if b.kind == a.kind]) < 5, f"{game}: touches nothing: {a}"
+            assert a.source or a.targets or a.placement or len([b for b in moves if b.kind == a.kind]) < 5, f"{game}: touches nothing: {a}"
         match.act(rng.choice(match.legal(match.mover)).id, match.mover)
