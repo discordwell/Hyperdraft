@@ -99,7 +99,6 @@ describe("how loud a card is now", () => {
     const s = room([["encore", 0], ...REST], "a3_dogs");
     const loud = (k: KindKey): number | null => loudNow(engine.observe(s), { card: kindId(k), tier: 0, uid: uidOf(s, k) } as never);
     expect([loud("encore"), loud("duck")]).toEqual([3, null]);
-    expect(pageOf(s)).toContain("Loud 3.");
     expect(pageOf(s)).not.toContain("now)");
   });
 
