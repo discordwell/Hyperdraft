@@ -21,7 +21,7 @@ let phone = false, floor, space, light, air, clock = 0, she = null
 /** a low sun, a blue hour, and a floor of ice under the cells */
 export function begin(s, o = {}) {
   phone = !!o.phone; U.uFine.value = phone || without('windows') ? 0 : 1
-  space = s; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
+  space = s; s.covered = true /* the ice lies under all of the picture */; s.dir.copy(SUN); s.sun.color.set('#ffd9b0'); s.sun.intensity = 3.6; s.scene.children.find((c) => c.isHemisphereLight).color.set('#7d8fc4')
   s.sun.shadow.autoUpdate = false; light = new Light({ glows: 900, streaks: 600, marks: 60, bits: 1 }); air = weather({ phone }); s.scene.add(floor = ice(), curtains(), splinters(), light); if (air.steam) s.scene.add(air.steam); globalThis.setTimeout(tune, 900)
 }
 /** The seconds of a side of n guns. A few guns are a short breath; all of them are the hush, the chord and the quiet after it. */
