@@ -264,6 +264,15 @@ describe("what a fight starts and ends with", () => {
     expect(play(s, hand[0]!, foeOf(game, s).uid, game).state.screen.screen).not.toBe("encounter");
   });
 
+  // Regression (random trains, 2026-12-22): a Cinder coupled as a dead carriage was still read off the train as the win was
+  // heard, when its card had left the deck.
+  it("a fight won with a Cinder on the train ends, whatever counts the carriages as it does", () => {
+    const game = gameWith({ headbutt: { cost: 0, played: [hits(99)] } }, { headlamp: on("won", [{ do: "heal", n: 2, per: "wallCars" }, { do: "heal", n: 1, per: "cars" }]) });
+    const { s: dealt, hand } = fightWith(game, { hand: ["headbutt", "cinder"], cars: ["brace"], fittings: ["headlamp"] });
+    const s = edit(dealt, (_es, t) => void (t.cars["2"] = hand[1]! as number), game);
+    expect(play(s, hand[0]!, foeOf(game, s).uid, game).state.screen.screen).not.toBe("encounter");
+  });
+
   it("Company Time and the Milk Bar: 1 more energy every turn, or 1 less on the first", () => {
     const more = gameWith({}, { cab_lantern: [{ do: "while", what: "moreEnergy", n: 1 }] });
     const s = fightOf("first", STARTER, { game: more, seed: 1, fittings: ["cab_lantern"] });
