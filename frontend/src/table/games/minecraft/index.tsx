@@ -15,6 +15,15 @@ import './minecraft.css';
 const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
 const COMES: Partial<Record<Kind, string>> = { folk: 'comes into the light', monster: 'comes into the dark', block: 'takes strikes for what is behind it', building: 'takes strikes for what is behind it' };
 
+/** Who stands behind the figure on a deck's picture. */
+const COMPANY: Record<string, [string, string]> = {
+  builder: ['Village Watchtower', 'Iron Golem'],
+  miner: ['Ender Dragon', 'stuff diamond'],
+  raider: ['Ravager', 'Creeper'],
+  compleated: ['Vorinclex, Voice of Hunger', 'Phyrexian Walker'],
+  horrors: ['The Old Watcher', 'Cave Dweller'],
+};
+
 /** Behind the door: a morning in this world. */
 function Morning() {
   const own = useRef<HTMLCanvasElement>(null);
@@ -75,7 +84,7 @@ export default defineGame<McBoard>({
   Board: World,
   Face,
   Picture: Morning,
-  DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}><Picture of={`figure ${deck.id}`} /></span>,
+  DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}>{COMPANY[deck.id]?.map((of) => <Picture key={of} of={of} className="mc-company" />)}<Picture of={`figure ${deck.id}`} /></span>,
   terms: words,
   wiki: true,
   about: (card) => ({

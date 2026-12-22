@@ -99,7 +99,7 @@
 .mc .mc-craft[data-can=use], .mc .mc-worn[data-can=spot] { box-shadow: inset 0 5px 0 #4a3a1a, 0 0 0 4px #ffd45a, 0 4px 0 4px #b8862a, 0 -4px 0 4px #fff0b0; background: #4a3524; }
 .mc .mc-craft:not([data-can=use]) .mc-picture { filter: brightness(.6) saturate(.6); }
 .mc .mc-craft[data-held] .mc-picture { opacity: .25; }
-.mc-hand { width: 100%; align-self: center; --t-card-w: 124px; }
+.mc-hand { width: 100%; align-self: center; --t-card-w: min(124px, calc((var(--foot) - 6px) / 1.4)); }
 .mc-slide { min-width: 0; }
 .mc-right { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 172px; }
 .mc .t-controls { display: flex; flex-direction: column; gap: 10px; }
@@ -203,11 +203,26 @@
 .mc[data-phone] .mc-says > span { font-size: 18px; white-space: normal; text-align: center; max-width: 340px; }
 .mc[data-phone] .mc-asked { top: 40px; width: max-content; max-width: 94%; font-size: 18px; }
 
+@media (max-height: 925px) { /* a low window has a low foot */
+  .mc:not([data-phone]) .mc-foot { padding-bottom: 2px; }
+  .mc:not([data-phone]) .mc-right { gap: 3px; }
+  .mc:not([data-phone]) .t-controls { gap: 7px; }
+  .mc:not([data-phone]) .t-controls .t-end:not([data-quiet]) { min-height: 48px; }
+  .mc:not([data-phone]) .t-pile { font-size: 17px; }
+}
+
 @media (prefers-reduced-motion: reduce) { .mc canvas, .mc-over-world { transition: none; } .mc * { animation: none !important; } }
 
 /* ---- the door and the introduction */
 .mc-door { image-rendering: pixelated; opacity: .75; }
-.mc-deck { display: grid; place-items: center; width: 100%; height: 100%; padding: 8%; background: linear-gradient(#58b3d2, #a6dcd6 62%, #72a54f 62%, #4c8a58); }
+.mc-deck { container-type: size; position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(#58b3d2, #a6dcd6 62%, #72a54f 62%, #4c8a58); }
+.mc-deck .mc-picture { width: 84%; height: auto; }
+.mc-deck .mc-company { display: none; }
+@container (aspect-ratio < .9) { /* the deck you have chosen: its best company stands behind you */
+  .mc-deck .mc-picture { position: absolute; width: 98%; bottom: 2%; }
+  .mc-deck .mc-company { display: block; width: 82%; bottom: 35%; left: -22%; filter: brightness(.82); }
+  .mc-deck .mc-company + .mc-company { left: auto; right: -14%; width: 62%; }
+}
 .mc-deck[data-deck=raider] { background: linear-gradient(#8a63ab, #f5a58f 62%, #6f8d50 62%, #4a4353); }
 .mc-deck[data-deck=miner] { background: linear-gradient(#4c4a6e, #65628a 62%, #434265 62%, #2c2a4c); }
 .mc-deck[data-deck=compleated] { background: linear-gradient(#1f4a48, #58a088 62%, #2a2636 62%, #17141f); }
