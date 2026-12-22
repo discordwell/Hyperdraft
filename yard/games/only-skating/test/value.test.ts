@@ -16,8 +16,9 @@ import { plan } from "../bible/plan.ts";
 import { game as pack } from "../content/index.ts";
 import { PART_KEYS, STARTER as PACK_STARTER, card, part } from "../content/keys.ts";
 import { line } from "../mechanics/line/index.ts";
+import { deckOfNames, lineDeckWorth } from "../mechanics/line/deck.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
-import { BLOCK_HP, FOE_HP, dueAtStart, lineCardWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue, nextHand } from "../mechanics/line/value.ts";
+import { BLOCK_HP, FOE_HP, dueAtStart, lineProgress, lineRelicWorth, lineValue, lineWonValue, nextHand } from "../mechanics/line/value.ts";
 import type { LineState } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, inHand, mechEvents, play, read } from "./helpers/fight.ts";
@@ -415,26 +416,30 @@ describe("what the parts and the cards are worth to the run policy", () => {
     for (const k of PART_KEYS) expect(dot(PRIOR_WEIGHTS, relicFeatures(def(k), 12, PRIOR_RATES, 0, fixture)), k).toBeGreaterThan(0);
   });
 
-  it("every card has a price; a fix that adds a symbol is worth more", () => {
-    for (const k of FIXTURE_CARDS) {
-      const w = lineCardWorth(fixture, cardId(k), false);
-      expect(Number.isFinite(w), k).toBe(true);
-    }
-    const worth = (k: string, up = false) => lineCardWorth(fixture, cardId(k), up);
-    // A Brace lays no line: the energy it costs is all the line says of it, and its Block is core's to weigh.
-    expect(worth("ollie")).toBeGreaterThan(worth("brace"));
-    expect(worth("kick_turn", true)).toBeGreaterThan(worth("kick_turn"));
-    expect(worth("hang_on", true)).toBeGreaterThan(worth("hang_on"));
+  /** What a card is priced at beside these, in health a fight: the deck with it less the deck without. */
+  const beside = (cards: readonly string[], k: string): number => {
+    const deck = deckOfNames([...PACK_STARTER, ...cards]);
+    return lineDeckWorth(pack, [...deck, ...deckOfNames([k])]) - lineDeckWorth(pack, deck);
+  };
+  const HANDS = ["japan", "stalefish", "white_knuckles", "hold_tight"];
+  const SPINS = ["three_sixty", "frontside_180", "backspin", "five_forty"];
+  const GRINDS = ["feeble", "smith", "body_armour", "slow_grind"];
+
+  it("a card is priced by the deck it joins", () => {
+    // What a Grip multiplies wants hands; what a grind strikes for wants grinds.
+    expect(beside(HANDS, "ambidextrous")).toBeGreaterThan(beside(SPINS, "ambidextrous") + 2);
+    expect(beside(GRINDS, "sparks")).toBeGreaterThan(beside(SPINS, "sparks"));
+    // The same card is worth less where it is drawn in place of better ones.
+    expect(beside(["deja_vu", "smith+", "smith+", "body_varial+", "dead_weight+", "white_knuckles+"], "feeble")).toBeLessThan(beside([], "feeble") / 2);
+    // A fix is worth having.
+    expect(beside(GRINDS, "smith+")).toBeGreaterThan(beside(GRINDS, "smith"));
   });
 
-  // Priced by the rules' own sizes, every Style led every trick, a grind that gives Block came last, and the player
-  // drafted Kitchen Sinks past the Handrails that win fights (players/worths.ts reads both columns).
-  it("the drafter ranks cards as fights do: a trick that wins them over a Style few decks can feed", () => {
-    const run = botOptions(parseFlags(["--game", "only-skating", "--bot", "t2", "--policy", "prior"]).spec).run;
+  it("the drafter takes a card that wins fights over one few decks can feed, and that over nothing", () => {
+    const run = botOptions(parseFlags(["--game", "only-skating", "--bot", "t2", "--policy", "games/only-skating/players/run-policy.json"]).spec).run;
     const score = (k: Parameters<typeof card>[0]): number => dot(run.weights, rewardFeatures(pack, PACK_STARTER.map((c) => [c, false] as const), 1, [[card(k) as string, false]], run)[0]!);
     for (const good of ["handrail", "white_knuckles", "body_armour", "flip_out", "frontside_180"] as const)
       for (const narrow of ["rot", "crash_test", "centrifuge", "red_mist"] as const) expect(score(good), `${good} over ${narrow}`).toBeGreaterThan(score(narrow));
-    // Taking a good card beats passing.
     expect(score("handrail")).toBeGreaterThan(0);
   });
 });

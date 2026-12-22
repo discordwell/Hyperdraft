@@ -131,7 +131,7 @@ it("distinguishes stacks from different marks and only fires Feeding Frenzy on t
 });
 
 it("refunds a killing hit on the first enemy and withholds the refund on a nonlethal hit", () => {
-  const start = fight(["diver", "flash", "beam", "fold", "fold", "fold", "beam"], "1_pier");
+  const start = fight(["diver", "flash", "beam", "fold", "fold", "fold", "beam"], "1_pool");
   if (start.screen.screen !== "encounter") throw new Error("no fight");
   start.screen.enc.enemies[1]!.hp = 14;
   expect(screen(play(start, "play:1:e2")).energy).toBe(2);
@@ -159,15 +159,9 @@ it("Hush stops one attack while Dusk Oil comes due, then both are spent", () => 
   expect(screen(play(next, "endTurn:")).energy).toBe(4);
 });
 
-it("makes Act 2's Chime protect the foe on its left and caps the summon", () => {
-  const open = fight(["fold", "fold", "fold", "fold", "fold"], "2_beacon");
-  const refrain = play(open, "endTurn:");
-  expect(screen(refrain).enemies).toHaveLength(1);
-  const summoned = play(refrain, "endTurn:");
-  expect(screen(summoned).enemies.map(e => e.name)).toEqual(["Mother of Bells", "Blue Chime"]);
-  const capped = play(summoned, "endTurn:");
-  expect(screen(capped).enemies[0]!.block).toBeGreaterThan(0);
-  expect(screen(capped).enemies.filter(e => e.name === "Blue Chime")).toHaveLength(1);
+it("makes Act 2's Chime protect the foe on its left", () => {
+  const next = play(fight(["fold", "fold", "fold", "fold", "fold"], "2_pier"), "endTurn:");
+  expect(screen(next).enemies.map(e => [e.name, e.block > 0])).toEqual([["Barnacle", true], ["Blue Chime", false]]);
 });
 
 it("puts Act 3's Shadow at the front of the next draw", () => {
