@@ -25,7 +25,7 @@ import { makersOf } from "../../content/statuses.ts";
 import { trophiesOf } from "./data.ts";
 import { poolCounts } from "./ops/index.ts";
 import { cagePort, viewOf } from "./port.ts";
-import { cagePush, corneredStacks, frightOf, ownPanic, spookedOn } from "./rules.ts";
+import { cagePush, corneredStacks, frightOf, ownPanic, setOwnPanic, spookedOn } from "./rules.ts";
 import { cageTuning } from "./tuning.ts";
 import type { CageView } from "./words.ts";
 import { cageObserve } from "./words.ts";
@@ -81,13 +81,6 @@ function setPanic(s: CageState, e: EnemyState, n: number): void {
   s.panic[key(e.uid)] = to;
 }
 
-/** The cage's own panic set to n; the cards that gave it stay counted. */
-function setOwn(s: CageState, n: number): void {
-  const cards = s.dug?.cards ?? 0;
-  if (whole(n) === 0 && cards === 0) delete s.dug;
-  else s.dug = { cards, panic: whole(n) };
-}
-
 /**
  * The push in the cage set to n, through its panic: the last thing in takes what is added, and what is taken comes off
  * the last thing in first, then off the cage's own. The things' own push stays, so the push falls no lower than it; with
@@ -110,7 +103,7 @@ function setPush(es: EncSim, s: CageState, n: number): void {
     else s.panic[key(uid)] = has - off;
     change += off;
   }
-  if (change < 0) setOwn(s, ownPanic(s) + change);
+  if (change < 0) setOwnPanic(s, whole(ownPanic(s) + change));
 }
 
 /** A thing's Cornered set to n times it got out, its stacks sized from its shown hit as a burst sizes them. */
@@ -173,9 +166,9 @@ export function cageCounts(): readonly CountDef[] {
       name: "the cage's own panic",
       on: "fight",
       read: (_es, s) => ownPanic(stateOf(s)),
-      set: (_es, s, n) => setOwn(stateOf(s), n),
-      says: "The first card I draw after my five is free, and each one after it that turn adds 1 more than the last. It pushes on the bars with what is in my cage, so the door costs me health or the cage bursts. It stays until I calm the cage or the door shuts.",
-      // Raised by a card that draws; lowered by a calm (a card) and by the turn's door. Taken away, a short cage holds.
+      set: (_es, s, n) => setOwnPanic(stateOf(s), whole(n)),
+      says: "A thing that counts my cards puts it there while it is loose. It pushes on the bars with what is in my cage, so the door costs me health or the cage bursts. It stays until I calm the cage or the door shuts.",
+      // Raised by a card such a thing counts; lowered by a calm (a card) and by the turn's door. Taken away, a short cage holds.
       claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "costs", when: "turn-end" }] },
       mechanic: "the cage",
     },

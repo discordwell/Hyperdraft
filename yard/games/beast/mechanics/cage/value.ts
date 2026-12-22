@@ -39,7 +39,7 @@ import type { CageState, Cell, RuleCtx } from "../types.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { cagePort, stacksOf } from "./port.ts";
 import { frightOf, inCage, ownPanic, pushOf } from "./rules.ts";
-import { CAGE_POOL, cageTuning, digPrice } from "./tuning.ts";
+import { CAGE_POOL, cageTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a thing's nerve left, and of a thing standing (eval.ts `EVAL_WEIGHTS.enemyHp`, `enemyAlive`). */
 export const FOE_HP = 0.6;
@@ -248,8 +248,6 @@ const A_FIGHT = {
   hit: 5,
   card: 5,
   loudInCage: 2,
-  /** The cards a turn has drawn after its deal when a card that draws lands. */
-  dug: 1,
   /** The share of a hand a card of the deck is drawn in, and the share of decks that hold a Hype reader. */
   drawn: 0.5,
   reader: 0.5,
@@ -410,12 +408,7 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
   const fright = (x: number): number => FOE_HP * Math.min(x, k.nerve);
   const bars = (x: number): number => BAR * Math.min(x, 2 * k.push);
   const block = (x: number): number => Math.min(x, f.hit * f.loose);
-  // A card drawn is the starter's Surprise!, less the panic it gives the cage, a bar a point, after one card drawn before it.
-  const cards = (x: number): number => {
-    let v = x * f.card * FOE_HP;
-    for (let i = 1; i <= Math.round(x); i++) v -= BAR * digPrice(f.dug + i);
-    return v;
-  };
+  const cards = (x: number): number => x * f.card * FOE_HP;
   const hype = (x: number): number => x * f.perHype * FOE_HP * f.drawn * f.reader;
   const share = (x: number): number => (x * n) / 100;
   switch (o.ev) {

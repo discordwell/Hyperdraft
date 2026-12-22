@@ -61,8 +61,8 @@ type Position = {
   readonly relics?: readonly TrophyKey[];
   /** Make Some Noise!'s power already down. */
   readonly amp?: true;
-  /** The cards drawn this turn after the deal, their panic calmed since. */
-  readonly dug?: number;
+  /** What the first thing has counted this turn, its panic calmed since. */
+  readonly tallied?: number;
 };
 
 /** The position as a state of the pack: the room dealt on a seed, then set as the position says. */
@@ -96,7 +96,7 @@ function position(p: Position): GameState {
       c.bars = p.bars ?? 0;
       c.hype = p.hype ?? 0;
       if (p.amp === true) c.powers.amp = 1;
-      if (p.dug !== undefined) c.dug = { cards: p.dug, panic: 0 };
+      if (p.tallied !== undefined) c.tally = { [es.enc.enemies[0]!.uid]: p.tallied };
     },
     pack,
   );
@@ -434,13 +434,13 @@ both(
   },
 );
 
-// A card that draws, at the turn's first draw and at its fifth (rules.ts `dig`: the first is free, each after it gives the
-// cage 1 panic more than the last). First, before a card that runs a thing in: the search once valued a line that stops at
-// a draw by small searches of the rest of the turn, which ranked the draw last (A2 r1, dev seed 1000584).
+// A card that draws, before a card that runs a thing in: the search once valued a line that stops at a draw by small
+// searches of the rest of the turn, which ranked the draw last (A2 r1, dev seed 1000584). And a draw that costs, under a
+// thing that counts the cards he draws (rules.ts `tallied`).
 both(
-  "a draw first, and a draw's price",
+  "a draw first, and a draw that is counted",
   {
-    what: "Encore, a free card and Loud 3, before Last One In runs a moth onto bars that just hold it: after it, its noise is 3 panic",
+    what: "Encore, a card and Loud 3, before Last One In runs a moth onto bars that just hold it: after it, its noise is 3 panic",
     at: { fight: "moths", hand: ["last_one", "encore"], pile: ["duck", "duck", "duck", "duck", "duck", "duck"], things: [{ fright: 4 }, { fright: 0 }], bars: 4 },
     holds: (t) => {
       expect(placeOf(t, "encore")).toBe(0);
@@ -448,8 +448,8 @@ both(
     },
   },
   {
-    what: "Read Me the Rules after four cards drawn: 9 panic for two Hellos, on bars that just hold a moth",
-    at: { fight: "moths", hand: ["read_rules"], pile: ["hello", "hello", "hello", "hello", "hello", "hello"], things: [{ caged: true }, { fright: 0 }], bars: 4, dug: 4 },
+    what: "Read Me the Rules with the Flagpole loose and four cards drawn: 7 panic for two Hellos, on bars that just hold a moth",
+    at: { fight: "a3_pole", hand: ["read_rules"], pile: ["hello", "hello", "hello", "hello", "hello", "hello"], things: [{ fright: 0 }, { caged: true }], bars: 9, tallied: 4 },
     holds: (t) => expect([t.plays, t.end]).toEqual([[], "press"]),
   },
 );

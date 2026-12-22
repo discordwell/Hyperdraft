@@ -38,6 +38,7 @@ export const T = {
   hold: "hold-the-door",
   burst: "burst",
   field: "antimemetic-field",
+  tally: "counts-your-cards",
   calm: "calm",
   loud: "loud",
   quiet: "quiet",
@@ -509,7 +510,6 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   [`t:${T.read}`]: ["upgrade", "upgrades", "upgraded", "improve"],
   [`t:${T.shop}`]: ["store", "merchant", "buy", "remove a card", "take a card out", "taking a card out", "cards from my deck", "expensive"],
   "u:cage.hand": ["energy", "mana", "cost", "how many cards"],
-  "u:cage.dig": ["draw more cards", "draw a card", "card draw", "draw pile"],
 };
 
 export const terms: GameTerms = {
@@ -552,22 +552,16 @@ export const terms: GameTerms = {
       name: "panic",
       kind: "term",
       forms: ["panic"],
-      short: "Fright past a thing's nerve, and what the cards you draw after your five give the cage. Every point of it in the cage pushes the bars one harder.",
-      page: [
-        "Fright past a thing's nerve is panic.",
-        "In the cage every point of panic pushes the bars one harder.",
-        "The cage has panic of its own too, on no thing. The first card you draw after your five is free, and each one after it that turn gives the cage 1 more than the last.",
-        "Calming the cage takes it off: all of it, or half with Duck.",
-        "The cage's own panic stays through a burst and in an empty cage. Only a calm or a shut door takes it off, and after a door shut in the middle of a turn the next card is the first again.",
-      ],
-      rules: ["cage.panic", "cage.dig"],
+      short: "Fright past a thing's nerve. In the cage every point of it pushes the bars one harder.",
+      page: ["Fright past a thing's nerve is panic.", "In the cage every point of panic pushes the bars one harder.", "Calming the cage takes it off: all of it, or half with Duck."],
+      rules: ["cage.panic"],
     }),
     row({
       id: T.push,
       name: "push",
       kind: "term",
       forms: ["push", "pushes"],
-      short: "How hard what is in the cage pushes on the bars: each thing's own push and its panic, and the cage's own panic.",
+      short: "How hard what is in the cage pushes on the bars: each thing's own push, and its panic.",
       page: [
         "Once in the cage, a thing pushes the bars with its own push, shown on it.",
         // W1 r1, looker-rules F5: a thing's push is its own, whatever its class (the Director is Safe and pushes 22).
@@ -668,17 +662,31 @@ export const terms: GameTerms = {
       rules: ["cage.field"],
     }),
     row({
+      id: T.tally,
+      name: "counts your cards",
+      kind: "term",
+      forms: ["counts your (?:cards|draws|noise)"],
+      short: "While it is loose, each card it counts past the free ones gives the cage panic: 1, then 2, then 3. In the cage it counts nothing.",
+      page: [
+        "Some things count while they are loose: the extra cards you draw, the cards you play, or the loud ones. Each says which, and how many a turn are free.",
+        "Every one past those gives the cage panic of its own, 1 more than the last. It pushes with what is in the cage.",
+        "In the cage such a thing counts nothing, and each turn it counts from none.",
+        "The cage's own panic stays through a burst and in an empty cage. Only a calm or a shut door takes it off.",
+      ],
+      rules: ["cage.tally"],
+    }),
+    row({
       id: T.calm,
       name: "calm",
       kind: "term",
       forms: ["calm", "calms", "calmed", "calming"],
-      short: "Calming the cage takes the panic off everything in it, and the cage's own. Duck takes half, and any other calm takes it all.",
+      short: "Calming the cage takes panic off everything in it. Duck takes half, and any other calm takes it all.",
       page: [
-        "Calming the cage takes the panic off everything in it, and the cage's own.",
-        "Duck leaves each thing half its panic, rounded down, and the cage half its own.",
+        "Calming the cage takes panic off everything in it.",
+        "Duck leaves each thing half its panic, rounded down.",
         "Any other calm leaves none: each thing falls back to its nerve. It also pays you for the panic it takes off, in bars, cards or Hype.",
       ],
-      rules: ["cage.panic", "cage.dig"],
+      rules: ["cage.panic"],
     }),
     row({
       id: T.loud,

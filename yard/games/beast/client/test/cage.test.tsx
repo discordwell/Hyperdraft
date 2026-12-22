@@ -21,6 +21,7 @@ import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { fightId, trophyId } from "../../content/keys.ts";
+import { pieceCaseId } from "../../content/fights.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE_COUNT_IDS } from "../../mechanics/cage/counts.ts";
@@ -200,10 +201,12 @@ function scenes(): readonly { readonly name: string; readonly state: GameState; 
   const marked0 = fightWithHand([["selfie", 5], ["creepy_mask", 5]], { selfie: 1, creepy_mask: 1 });
   const [m1, m2] = enemies(marked0);
   const marked = play(play(marked0, "selfie", m1!.uid), "creepy_mask", m2!.uid);
-  const dug = play(play(fight([["previously_on", 12]]), "previously_on"), "previously_on");
+  // The Flagpole counts the extra cards he draws (mechanics/cage/rules.ts `tallied`).
+  const pole = encounterState(game, { caseId: pieceCaseId({ key: "a3_pole" }), difficulty: "regular", soured: false, deck: deckOf([["previously_on", 12]]), relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
+  const counted = play(play(pole, "previously_on"), "previously_on");
   return [
     { name: "the first turn", state: first },
-    { name: "cards drawn after the deal", state: dug },
+    { name: "a thing that counts his cards", state: counted },
     { name: "a short cage", state: short },
     { name: "after a burst", state: burst },
     { name: "Hype, the big noise and a dare", state: shown },
@@ -224,9 +227,9 @@ describe("the cage's parts on a fight", () => {
       const numbers = numbersIn(markup);
       expect(numbers.length, s.name).toBeGreaterThan(0);
       for (const x of numbers) {
-        // A preview's number, a status's count (screen.truth reads it by `data-status`), a forfeit and the held door's
-        // hits are not fields of the turn's truth.
-        const aside = x.path.some((a) => a["data-preview"] !== undefined || a["data-forfeit"] !== undefined || a["data-hits-after"] === "hold" || (a["data-status"] !== undefined && a["data-status"] !== "cornered"));
+        // A preview's number, a status's count (screen.truth reads it by `data-status`), a mark's, a forfeit and the held
+        // door's hits are not fields of the turn's truth.
+        const aside = x.path.some((a) => a["data-preview"] !== undefined || a["data-forfeit"] !== undefined || a["data-hits-after"] === "hold" || a["data-mark"] !== undefined || (a["data-status"] !== undefined && a["data-status"] !== "cornered"));
         if (aside) continue;
         expect(x.field, `${s.name}: the number ${x.n} names no field`).not.toBeNull();
         expect(truth[x.field!], `${s.name}: the field ${x.field} is not the turn's`).toBeDefined();
@@ -235,14 +238,16 @@ describe("the cage's parts on a fight", () => {
     }
   });
 
-  it("draw the cage's own panic beside its push, and under the draw pile what the next card gives it", () => {
-    const state = all.find((s) => s.name === "cards drawn after the deal")!.state;
+  it("draw what a thing has counted under it, the cage's own panic beside its push, and under the draw pile what the next card gives it", () => {
+    const state = all.find((s) => s.name === "a thing that counts his cards")!.state;
     const { markup, t } = parts(state);
     expect(t.cage.own).toBeGreaterThan(0);
     expect(numbersIn(markup).find((x) => x.field === VALUE.own)?.n).toBe(t.cage.own);
     const pile = numbersIn(render(createElement(PileCount, { n: 5, field: VALUE.draw, price: t.cage.nextDraw })));
     expect(pile.map((x) => [x.field, x.n])).toEqual([[VALUE.draw, 5], [VALUE.nextDraw, t.cage.nextDraw]]);
-    // Before he has drawn a card this turn, neither is there.
+    const chip = numbersIn(markup).find((x) => x.path.some((a) => a["data-mark"] === "tally"));
+    expect(chip?.n).toBe(t.cage.things.flatMap((x) => x.marks).find((m) => m.id === "tally")!.n);
+    // Where nothing counts, none of it is there.
     const first = parts(all[0]!.state);
     expect([first.t.cage.own, first.t.cage.nextDraw, numbersIn(first.markup).some((x) => x.field === VALUE.own)]).toEqual([0, null, false]);
   });

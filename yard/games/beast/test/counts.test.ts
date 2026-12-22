@@ -65,8 +65,8 @@ const MOVES: Readonly<Record<(typeof CAGE_COUNT_IDS)[number], () => { readonly s
   // The same moth 2 past its nerve: the cage bursts.
   panic: () => ({ s: edit(fightOf("moths", []), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid, 2), (c.bars = THING.moth.push))), action: "endTurn:press" }),
   push: () => ({ s: edit(fightOf("moths", []), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid, 2), (c.bars = THING.moth.push))), action: "endTurn:press" }),
-  // The moth at its nerve, and 2 panic of the cage's own from the cards he drew.
-  own: () => ({ s: edit(fightOf("moths", []), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid), (c.bars = THING.moth.push), (c.dug = { cards: 3, panic: 2 }))), action: "endTurn:press" }),
+  // The moth at its nerve, and 2 panic of the cage's own.
+  own: () => ({ s: edit(fightOf("moths", []), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid), (c.bars = THING.moth.push), (c.own = 2))), action: "endTurn:press" }),
   // The Unboxing on the eyes at Hype 5.
   hype: () => {
     const s = edit(handOf(fightOf("eyes", [...STARTER_DECK, "unboxing"]), ["unboxing"]), (_es, c) => void (c.hype = 5));
@@ -259,9 +259,9 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const masked = handOf(fightOf("moth", deck), ["creepy_mask"]);
     step1("spooked", "card", masked, playOf(masked, "creepy_mask", 0), 0);
     step1("push", "turn", panicky, endTurn(panicky, "press").state);
-    // The cage's own panic: a second card drawn after the deal raises it; a calm and the turn's door lower it, and a burst
+    // The cage's own panic: a card a loose thing counts raises it; a calm and the turn's door lower it, and a burst
     // leaves it.
-    const drawn = handOf(edit(fightOf("moths", deck), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid), (c.bars = 40), (c.dug = { cards: 3, panic: 3 }))), ["read_rules", "duck"]);
+    const drawn = handOf(edit(fightOf("typing", deck), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid), (c.bars = 40), (c.own = 3))), ["read_rules", "duck"]);
     step1("own", "card", drawn, playOf(drawn, "read_rules"));
     step1("own", "card", drawn, playOf(drawn, "duck"));
     step1("own", "turn", drawn, endTurn(drawn, "press").state);

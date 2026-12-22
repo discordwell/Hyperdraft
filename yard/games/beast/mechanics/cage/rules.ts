@@ -23,11 +23,11 @@
 // surplus, The Padded Cage lets every burst out at three quarters of the nerve, The Stick of Chalk grows with the heads
 // past the first, and Mixed Bag pays once more for each class past the first (index.ts).
 
-import type { CageCardEv, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
+import type { CageCardEv, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, PoolCardEv, RuleCtx, TallyOf, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { CAGE_POOL, burstFright, digPrice } from "./tuning.ts";
+import { CAGE_POOL, burstFright, tallyPrice } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
@@ -104,8 +104,14 @@ export function hypeRead(s: CageState, ctx: RuleCtx): number {
   return acts("hypeRead") ? at.hypeRead({ s, ctx }, s.hype) : s.hype;
 }
 
-/** The cage's own panic, on no thing: what the cards drawn after the turn's deal gave it (`dig`). */
-export const ownPanic = (s: CageState): number => s.dug?.panic ?? 0;
+/** The cage's own panic, on no thing: what a thing that counts his cards gave it (`tallied`). */
+export const ownPanic = (s: CageState): number => s.own ?? 0;
+
+/** Set the cage's own panic: none is no field, so a fight with nothing that counts reads as it always has. */
+export function setOwnPanic(s: CageState, n: number): void {
+  if (n > 0) s.own = n;
+  else delete s.own;
+}
 
 /** The push of everything in the cage and of its own panic, summed (2.4: the plate's "bars 6 / push 7"); an empty cage has none. */
 export function cagePush(s: CageState, port: CagePort, ctx: RuleCtx): number {
@@ -263,12 +269,13 @@ function runIn(s: CageState, port: CagePort, ctx: RuleCtx): void {
  * (B7), and not in the cage under Earplugs. A card whose Loud is the big noise's size adds what landed to the big noise.
  * Party Popper draws on every card whose Loud is `popperLoud` or more (B8: no first; promise 25: no rule fires on a count
  * reaching a number, so `popperNth` and `popperCount` are read no more, and the integrator drops them from types.ts).
+ * True for a card that was loud.
  *
  * A card's Loud is the Loud it has as it lands: an Encore (Loud 3) under The Bullhorn is a card of Loud 5, counted in the
  * big noise at 5 and twice under Make Some Noise! (T5 r5 triage F3: the big noise read the printed Loud). The Bullhorn
  * itself reads the Loud as printed, so it lifts only a card a deck drafts as big.
  */
-function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): void {
+function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): boolean {
   // The families' `loud` point first (A3 r1: Up to Eleven, Quiet on Set!, Superfan), on the card this port is made for.
   const card = port.card();
   const n = acts("loud") ? at.loud({ s, ctx, card }, printed) : printed;
@@ -279,12 +286,12 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): voi
   const lift = !ctx.r.bullhorn ? 0 : (bigPrinted ? ctx.t.bullhorn : 0) + (card?.aimed === true && s.bigPlayed > 0 ? CAGE_POOL.bullhornAimed : 0);
   if (bigPrinted) s.bigPlayed += 1;
   const loud = n + lift;
-  if (loud <= 0) return;
+  if (loud <= 0) return false;
   // A trophy that changes a number says so where it changes it (T5 r7, looker-screen S3).
   if (lift > 0) port.emit("bullhorn", loud);
   if (loud === 1 && ctx.r.indoor) {
     port.emit("indoor", 0);
-    return;
+    return false;
   }
   const isBig = loud >= ctx.t.bigLoud;
   let landed = loud;
@@ -302,6 +309,7 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): voi
     dig(s, port, 1);
   }
   if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, loud, landed, big: isBig });
+  return true;
 }
 
 /** A card word that did nothing says why (T5 r7, looker-screen S9). */
@@ -343,7 +351,7 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   if (!how.hundred) {
     // Every door but A Hundred Days' shuts on the whole cage, so its push is the cage's.
     s.bars = barsLeftBy(s, ctx, how, cagePush(s, port, ctx), before);
-    delete s.dug;
+    setOwnPanic(s, 0);
   }
   const cell: Cell = { heads, kinds: views.map((th) => th.enemy), classes: views.map((th) => th.cls), row: port.row(), hundred: how.hundred };
   s.cells.push(cell);
@@ -471,21 +479,32 @@ function addHype(s: CageState, port: CagePort, n: number): void {
   port.emit("hypeUp", n);
 }
 
-/** Draw n cards after the turn's deal, a card's draw or a trophy's: each gives the cage its price in panic. */
+/**
+ * He did it `n` times more (types.ts `Tally`): each loose thing that counts it counts them, and each past its free ones
+ * gives the cage 1 panic more than the last. A thing in the cage counts nothing, so running it in first is the answer.
+ */
+function tallied(s: CageState, port: CagePort, of: TallyOf, n: number): void {
+  if (n <= 0) return;
+  for (const th of loose(s, port)) {
+    if (th.tally?.of !== of) continue;
+    const had = s.tally?.[key(th.uid)] ?? 0;
+    (s.tally ??= {})[key(th.uid)] = had + n;
+    let gave = 0;
+    for (let k = 1; k <= n; k++) gave += tallyPrice(had + k, th.tally.free);
+    if (gave === 0) continue;
+    setOwnPanic(s, ownPanic(s) + gave);
+    port.emit("rattled", gave, th.uid);
+  }
+}
+
+/** Draw n cards after the turn's deal, a card's draw or a trophy's: a thing may count them. */
 function dig(s: CageState, port: CagePort, n: number): number {
   const got = n > 0 ? port.draw(n) : 0;
-  if (got === 0) return 0;
-  const dug = (s.dug ??= { cards: 0, panic: 0 });
-  let gave = 0;
-  for (let k = 0; k < got; k++) gave += digPrice(++dug.cards);
-  if (gave > 0) {
-    dug.panic += gave;
-    port.emit("dug", gave);
-  }
+  tallied(s, port, "drawn", got);
   return got;
 }
 
-/** Draw n cards a card makes him draw, counted for Previously On. `deal`: they are the turn's deal, and cost nothing. */
+/** Draw n cards a card makes him draw, counted for Previously On. `deal`: they are the turn's deal, which nothing counts. */
 function draw(s: CageState, port: CagePort, n: number, deal = false): void {
   if (n <= 0) return;
   const got = deal ? port.draw(n) : dig(s, port, n);
@@ -529,7 +548,7 @@ function calm(s: CageState, port: CagePort, ctx: RuleCtx, keep = 0): number {
   // The cage's own panic is calmed like any other, with nothing in the cage too.
   const own = ownPanic(s);
   if (own > 0) {
-    s.dug!.panic = shareFloor(own, keep);
+    setOwnPanic(s, shareFloor(own, keep));
     taken += own - ownPanic(s);
   }
   if (taken > 0) calming(s).taken += taken;
@@ -675,12 +694,15 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
         s.chalk.ready = 0;
         frightenLoose(s, port, ctx, chalk);
       }
-      noise(s, port, n, ctx);
+      const heard = noise(s, port, n, ctx);
       runIn(s, port, ctx);
       s.chalk.ready += s.chalk.pending;
       s.chalk.pending = 0;
       if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card });
       payCalm(s, port, ctx);
+      // The card is done, so one that ran the counting thing in is not counted.
+      tallied(s, port, "played", 1);
+      if (heard) tallied(s, port, "loud", 1);
       return;
     }
     case "scareLoose":
@@ -914,8 +936,7 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.louder = 0;
   s.megaphone = 0;
   s.drawn = 0;
-  if (ownPanic(s) > 0) s.dug!.cards = 0;
-  else delete s.dug;
+  delete s.tally;
   s.bigPlayed = 0;
   s.popperCount = 0;
   s.marks = [];

@@ -739,15 +739,14 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     expect(r.hero.hand).toBe(2);
     applyCardEv(r.s, r.port, "barsByClasses", 5, null, r.ctx);
     expect(r.s.bars).toBe(16 + 10);
-    // The push is the two things' 10 and the 1 panic the second card drawn gave the cage.
     applyCardEv(r.s, r.port, "barsByPush", 100, null, r.ctx);
-    expect(r.s.bars).toBe(26 + 11);
+    expect(r.s.bars).toBe(26 + 10);
     applyCardEv(r.s, r.port, "scareByPush", 50, 3, r.ctx);
-    expect(r.fright(3)).toBe(6);
+    expect(r.fright(3)).toBe(5);
     applyCardEv(r.s, r.port, "drawByBars", 8, null, r.ctx);
     expect(r.hero.hand).toBe(2 + 4);
     applyCardEv(r.s, r.port, "double", 0, null, r.ctx);
-    expect(r.s.bars).toBe(74);
+    expect(r.s.bars).toBe(72);
     expect(r.s.drawn).toBe(6);
   });
 

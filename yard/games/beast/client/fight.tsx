@@ -344,7 +344,7 @@ export const PILE_NAMES = { draw: "Draw", discard: "Discard", played: "Played", 
 
 /** A pile's words behind its hover (2.2: five a turn, no energy; a card played stays out until the turn ends). */
 export const PILE_TIPS = {
-  draw: { title: "Draw pile", line: "Cards still to draw. You draw five each turn, and the first one a card draws you after them is free." },
+  draw: { title: "Draw pile", line: "Cards still to draw. You draw five each turn." },
   discard: { title: "Discard pile", line: "Cards from earlier turns. It's shuffled into a new draw pile when that runs out." },
   played: { title: "Cards played this turn", line: "A card you play stays out until the turn ends, then goes to the discard pile. No card is played twice in a turn." },
   exhausted: { title: "Used up", line: "Cards used up this fight. They come back for the next one." },

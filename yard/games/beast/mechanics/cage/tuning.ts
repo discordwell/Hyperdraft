@@ -60,8 +60,8 @@ export const CAGE_POOL: CagePoolTuning = { scaffoldBars: 4, bullhornAimed: 1, pa
  */
 export const burstFright = (nerve: number, t: Pick<CageTuning, "burstBps">, padded = false): number => Math.floor((nerve * (padded ? CAGE_POOL.paddedBps : t.burstBps)) / 10000);
 
-/** The panic the `n`th card drawn after the turn's deal gives the cage: the first is free, and each after it gives 1 more than the last. */
-export const digPrice = (n: number): number => Math.max(0, n - 1);
+/** The panic a thing that counts his cards gives the cage at the `n`th it counts in a turn: none for the first `free`, then 1, and 1 more for each after. */
+export const tallyPrice = (n: number, free: number): number => Math.max(0, n - free);
 
 /** The cage's tuning in this game: the content's `tuning.mech.cage` over the defaults. */
 export function cageTuning(game: Game): CageTuning {

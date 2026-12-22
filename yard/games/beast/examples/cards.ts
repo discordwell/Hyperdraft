@@ -117,40 +117,6 @@ const handFive: ModuleExample = {
   ],
 };
 
-// ---- cage.dig: a card drawn past the five gives the cage panic -------------------------------------------------------
-
-const digPriced: ModuleExample = {
-  id: "dig-priced",
-  title: "He draws five cards more after his five: the first is free, and the rest give the cage 1, 2, 3 and 4 panic. The empty cage keeps it, Duck halves it, and the door takes the last of it",
-  teaches: [],
-  setup: room("tenant", [card("Rules1", "read_rules"), card("Rules2", "read_rules"), card("Count", "head_count"), S(1), S(2), B(1), D(1), B(2), D(2), HELLO, B(3), B(4)], { Moth: 1 }),
-  script: [
-    play("Surprise1", "Moth"),
-    play("Rules1"),
-    expect(said("dug:1/Rules1"), shown("own", 1), shown("nextDraw", 2)),
-    choose("Duck1"),
-    play("Rules2"),
-    expect(said("dug:5/Rules2"), shown("own", 6), shown("nextDraw", 4)),
-    choose("Surprise2"),
-    // Head Count draws a card, and none more for an empty cage.
-    play("Count"),
-    expect(said("dug:4/Count", "idle:0/Count"), shown("own", 10), shown("push", 0)),
-    end(),
-    // The five he is dealt give it nothing.
-    expect({ check: "turn", is: 2 }, shown("own", 10), shown("nextDraw", null)),
-    // The moth runs in 4 past its nerve: its own 4, its panic and the cage's.
-    play("Surprise2", "Moth"),
-    expect(shown("push", 18)),
-    // Duck halves both: 2 and 5.
-    play("Duck1"),
-    expect(said("calmed:7/Duck1"), shown("own", 5), shown("push", 11)),
-    play("Bars3"),
-    play("Bars4"),
-    end(),
-    expect({ check: "ended", result: "victory" }),
-  ],
-};
-
 // The second shuffle is Read Me the Rules' draw on the second turn: the first turn's five cards, in this order.
 const playedStaysOut: ModuleExample = {
   id: "played-stays-out",
@@ -625,6 +591,32 @@ const fieldGrey: ModuleExample = {
   ],
 };
 
+// ---- cage.tally: a thing that counts his cards -------------------------------------------------------------------------
+
+const tallyCounts: ModuleExample = {
+  id: "tally-counts",
+  title: "The Thing up the Flagpole counts the extra cards he draws: the first is free, and four more give the cage 1, 2, 3 and 4 panic. Duck halves it, the empty cage keeps it, and the next turn it counts from none",
+  teaches: [],
+  setup: room("a3_pole", [card("Rules1", "read_rules"), card("Rules2", "read_rules"), card("Count", "head_count"), D(1), S(1), S(2), B(1), B(2), D(2), HELLO, B(3), S(3)], { P: 1, M1: 2, M2: 3 }),
+  script: [
+    expect(shown("own", 0), shown("nextDraw", null)),
+    play("Rules1"),
+    expect(said("rattled:1/Rules1"), shown("own", 1), shown("nextDraw", 2)),
+    choose("Surprise1"),
+    play("Rules2"),
+    expect(said("rattled:5/Rules2"), shown("own", 6), shown("nextDraw", 4)),
+    choose("Surprise2"),
+    // Head Count draws a card, and none more for an empty cage.
+    play("Count"),
+    expect(said("rattled:4/Count", "idle:0/Count"), shown("own", 10), shown("push", 0)),
+    play("Duck1"),
+    expect(said("calmed:5/Duck1"), shown("own", 5)),
+    end(),
+    // The five he is dealt are not counted.
+    expect({ check: "turn", is: 2 }, shown("own", 5), shown("nextDraw", null)),
+  ],
+};
+
 // ---- the worked example (synthesis 11; cage.door, cage.field) -------------------------------------------------------
 
 // The room and the deck of synthesis 11: the boss (nerve 68, push 23, Keter, counts 1, the field of every second card)
@@ -722,7 +714,6 @@ const workedExample: ModuleExample = {
 export const CARD_EXAMPLES: readonly ModuleExample[] = [
   handFive,
   fieldGrey,
-  digPriced,
   playedStaysOut,
   keptAlone,
   firstHand,
@@ -743,5 +734,6 @@ export const CARD_EXAMPLES: readonly ModuleExample[] = [
   stillWatched,
   shyFaced,
   hitsAimed,
+  tallyCounts,
   workedExample,
 ];

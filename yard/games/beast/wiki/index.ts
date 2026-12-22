@@ -148,8 +148,8 @@ export const wikiData: PackWikiData = {
         title: "Every card is free",
         // W1 r2, looker-rules F8: not every card in a hand can be played (Hard's Buffering never can, and a card that picks
         // its own thing waits for one that fits).
-        text: "There is no energy: playing a card costs nothing, and no card is played twice in a turn. Drawing more than your five does cost: the first card is free, and each one after it gives the cage 1 more panic than the last.",
-        rules: rules("cage.hand", "cage.dig"),
+        text: "There is no energy: playing a card costs nothing, and no card is played twice in a turn.",
+        rules: rules("cage.hand"),
       },
       {
         title: "Loud cards scare everything",

@@ -306,8 +306,8 @@ export function pushOfLine(x: CageThing): string {
 /** A class by the name the Site's book gives it (history.tsx), said on a thing's push. */
 export const CLASS_NAME: Readonly<Record<CageThing["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
-/** The number a mark's chip draws: how many wait behind the Doorman's doors, and what his cards can still take this turn. */
-export const markN = (m: CageThing["marks"][number]): number | null => (m.id === "doors" || m.id === "parts" ? (m.n ?? null) : null);
+/** The number a mark's chip draws: how many wait behind the Doorman's doors, what his cards can still take this turn, and what a thing that counts his cards has counted. */
+export const markN = (m: CageThing["marks"][number]): number | null => (m.id === "doors" || m.id === "parts" || m.id === "tally" ? (m.n ?? null) : null);
 
 /** Cornered's hover: the count's sentence, and how many times it got out. */
 export function corneredLine(out: number): string {
