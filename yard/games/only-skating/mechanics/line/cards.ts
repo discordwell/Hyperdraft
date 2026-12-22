@@ -244,7 +244,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   // The hand as a price: what she cannot pay for this turn.
   call_it_a_night: { name: "Call It a Night", rarity: "common", kind: null, cost: same(0), fx: [[{ ...discard(does("draw", 1, "spent"), does("energy")), next: true }], [{ ...discard(does("draw", 1, "spent"), does("energy", 1, "spent")), next: true }]] },
   blindside: { name: "Blindside", rarity: "uncommon", kind: "spin", cost: less(1), points: same(3), symbols: sym({ spin: 1 }), fx: same([discard({ ...put("spin"), per: "spent" })]) },
-  hush_money: { name: "Hush Money", rarity: "uncommon", kind: null, cost: same(0), pocket: [false, true], fx: same([pay(20, does("halve"))]) },
+  hush_money: { name: "Hush Money", rarity: "uncommon", kind: null, cost: same(0), pocket: [false, true], fx: same([pay(10, does("halve"))]) },
   // The room, and the deck that goes round.
   barricade: { name: "Barricade", rarity: "common", kind: "grind", cost: same(1), points: same(3), symbols: sym({ grind: 1 }), fx: [[when("play", does("block", 4, "foes"))], [when("play", does("block", 4, "foes")), when("ride", does("block", 4, "foes"))]] },
   victory_lap: { name: "Victory Lap", rarity: "uncommon", kind: null, style: true, cost: same(1), fx: [[when("shuffle", does("energy", 2))], [when("shuffle", does("energy", 2), does("draw", 2))]] },
@@ -308,8 +308,8 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   disaster: { name: "Disaster", rarity: "common", kind: "spin", cost: same(1), points: same(8), symbols: sym({ spin: 2 }), fx: [[when("ride", does("wipe"))], [when("ride", does("wipe"), does("points", 15))]] },
   juggling_act: { name: "Juggling Act", rarity: "rare", kind: "flip", cost: same(1), points: same(6), symbols: sym({ flip: 1 }), fx: [[when("play", { ...put("flip"), per: "inHand" })], [when("play", { ...put("flip", 2), per: "inHand" })]] },
   duck: { name: "Duck!", rarity: "common", kind: null, cost: less(1), fx: same([when("play", does("block", 0.5, "coming"))]), draw: same(1) },
-  steeze: { name: "Steeze", rarity: "uncommon", kind: "flip", style: true, cost: less(1), fx: same([when("turn", { ...put("flip"), per: "styles" })]) },
-  encore: { name: "Encore", rarity: "rare", kind: "flip", cost: less(2), points: same(2), symbols: sym({ flip: 1 }), fx: same([when("play", does("again", 1, "styles"))]) },
+  steeze: { name: "Steeze", rarity: "uncommon", kind: "flip", style: true, cost: less(1), fx: same([when("turn", { ...put("flip", 2), per: "styles" })]) },
+  encore: { name: "Encore", rarity: "rare", kind: "flip", cost: less(1), points: same(2), symbols: sym({ flip: 1 }), fx: same([when("play", does("again", 1, "styles"))]) },
   fingerflip: { name: "Fingerflip", rarity: "uncommon", kind: "flip", cost: same(0), points: same(0), symbols: sym({ flip: 1 }), fx: [[{ ...when("play", does("again")), spend: 2 }], [{ ...when("play", { ...does("again", 1, "spent"), every: 2 }), spend: "all" }]] },
   cover_shot: { name: "Cover Shot", rarity: "uncommon", kind: "spin", cost: same(1), points: same(5), symbols: sym({ spin: 1 }), fx: [[when("seven20", does("coin", 15))], [when("seven20", does("coin", 5, "spins"))]] },
   too_cool: { name: "Too Cool", rarity: "common", kind: null, style: true, cost: same(1), fx: [[when("land", does("block", 3, "inHand"))], [when("end", does("block", 3, "inHand"))]] },
@@ -324,7 +324,7 @@ export const POOL: Readonly<Record<CardKey, PoolCard>> = {
   impossible: { name: "Impossible", rarity: "rare", kind: "flip", cost: less(4), points: same(20), symbols: sym({ flip: 2 }), fx: same([when("held", does("cheaper", 1, "tricksInLine"))]) },
   // What a bad day pays, and the small change of a turn.
   did_you_see_that: { name: "Did You See That?", rarity: "uncommon", kind: "spin", style: true, cost: less(1), fx: same([when("seven20", does("halve"))]) },
-  whiplash_claim: { name: "Whiplash Claim", rarity: "uncommon", kind: null, style: true, cost: same(1), fx: [[when("hurt", does("coin", 1, "lost"))], [when("hurt", does("coin", 2, "lost"))]] },
+  whiplash_claim: { name: "Whiplash Claim", rarity: "uncommon", kind: null, style: true, cost: less(1), fx: same([when("hurt", does("coin", 2, "lost"))]) },
   salad_grind: { name: "Salad Grind", rarity: "uncommon", kind: "grind", snap: same(true), cost: same(1), points: same(3), symbols: sym({ grind: 1 }), block: same(4), fx: [[when("play", does("heal", 4))], [when("play", does("heal", 3, "kinds"))]] },
   bluntslide: { name: "Bluntslide", rarity: "uncommon", kind: "grind", cost: same(1), points: same(2), symbols: sym({ grind: 1 }), block: same(3), fx: [[when("play", does("block", 1, "before"))], [when("play", does("block", 2, "before"))]] },
   nightmare_flip: { name: "Nightmare Flip", rarity: "common", kind: "flip", cost: same(1), points: same(12), symbols: sym({ flip: 2 }), fx: [[when("play", { ...does("pebble"), to: "top" })], [when("play", { ...does("pebble"), to: "discard" })]] },
