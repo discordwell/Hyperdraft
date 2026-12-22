@@ -53,11 +53,18 @@ export const WORKS = { machines: 3, price: { small: 40, great: 60 }, page: 30, s
 export const PAGES = { most: 2 }
 export const HALLS = {
   kitchens: { name: 'The Winter Kitchens', watches: 1, dearer: 10 },
-  loft: { name: 'The Choir Loft', orders: 1, mended: 0 },
+  loft: { name: 'The Bellows Loft', orders: 1, mended: 0 },
   signal: { name: 'The Signal Room', wheelNow: true, next: 'first' },
-  reading: { name: 'The Reading Room', shown: 5, must: true },
+  reading: { name: 'The Reading Room', shown: 5, none: { petition: 1 } }, // whoever takes none of the five
   stores: { name: 'The Long Stores', places: 2, price: 0.5, watches: -1 },
   nurseries: { name: 'The Night Nurseries', districts: 4, petition: 1 },
+}
+/**
+ * Whatever has a drawback can be left where it is, wherever it comes from: a fight, a captain, a wreck, an answer, a promise kept, a wall. This stands beside it as one more choice and says what stays as it is.
+ * It costs nothing and pays nothing, and what else belongs to the same answer or promise is given all the same.
+ */
+export const LEFT = {
+  order: 'No card. The deck stays as it is.', machine: 'No part. Her places stay as they are.', ship: 'They sail home. The deck stays as it is.', hall: 'No hall. Nothing aboard her changes.',
 }
 /** How the next fight begins harder: a price in kind. */
 export const NEXT = {
