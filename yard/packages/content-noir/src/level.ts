@@ -114,7 +114,10 @@ function askingMore<T>(x: T, k: number): T {
   if (Array.isArray(x)) return x.map((y) => askingMore(y as unknown, k)) as T;
   if (typeof x !== "object" || x === null || "payroll" in x) return x;
   const goal = x as Partial<SymbolsGoal>;
-  if (goal.goal === "symbols") return goal.count! > 1 ? { ...x, hardCount: times(goal.count!, k) } : x;
+  if (goal.goal === "symbols") {
+    const hardCount = goal.count! > 1 ? times(goal.count!, k) : goal.count!;
+    return hardCount === goal.count ? x : { ...x, hardCount };
+  }
   return Object.fromEntries(Object.entries(x).map(([key, y]) => [key, askingMore(y as unknown, k)])) as T;
 }
 

@@ -2,7 +2,7 @@
 // 133, 135-137, 148). Unit: run layer (U5).
 
 import type { CaseId } from "../ids.ts";
-import type { ActDef, CaseDef, CaseStepDef, Economy, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveDef, WaveTurn } from "../content.ts";
+import type { ActDef, CaseDef, CaseStepDef, Economy, EnemyDef, Growth, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
@@ -10,7 +10,7 @@ import { caseSteps } from "../query.ts";
 import type { Bps } from "../math.ts";
 import { idiv, mulBps, mulBpsCeil } from "../math.ts";
 import { adjusted, economyValue } from "./economy.ts";
-import { nobodyComes, runStatics } from "./worn.ts";
+import { isAbout, nobodyComes, runStatics } from "./worn.ts";
 
 /** The symbol way of a step, if it has one (rule 37 allows at most one). */
 export function symbolsWay(goals: StepGoals): SymbolsGoal | null {
@@ -75,7 +75,7 @@ export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured:
   const def = own ? { ...plain, beats: plain.beats.map((b) => ({ ...b, steps: b.steps.map((s) => asked(s, run.difficulty)) as unknown as typeof b.steps })) as unknown as typeof plain.beats } : plain;
   const { economy, tuning } = game.content;
   const later = (tuning.waveOffset ?? 0) - (run.difficulty === "hard" ? economy.hard.waveEarlier : 0) - (soured ? 1 : 0);
-  const moved = heldOff(game, run, later === 0 ? def : { ...def, waves: def.waves.map((w) => (w.onItsTurn === true ? w : { ...w, turn: shiftedTurn(w.turn, later) })) });
+  const moved = heldOff(game, run, later === 0 ? def : { ...def, waves: def.waves.map((w) => ({ ...w, turn: shiftedTurn(w.turn, later) })) });
   const extra = (run.difficulty === "hard" && run.act >= 2 ? economy.hard.largestStepExtra : 0) + (soured ? 1 : 0) + (def.tier === "boss" && run.act === game.content.acts[game.content.acts.length - 1]!.act ? readOut(game, run) : 0);
   // A case with no step (X4b) has no step to grow.
   if (extra === 0 || moved.beats.length === 0) return moved;
@@ -85,14 +85,10 @@ export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured:
   return { ...moved, beats: [first!, ...rest] };
 }
 
-/** Whether a step of the case is to beat somebody this wave brings: without him it could never be closed. */
-const wanted = (def: CaseDef, w: WaveDef): boolean =>
-  caseSteps(def).some((s) => s.goals.some((g) => g.goal === "defeat" && w.enemies.some((e) => (typeof g.enemy === "string" ? e.enemy === g.enemy : e.cast?.cast === "fixed" && e.cast.name === g.enemy.cast))));
-
-/** The case with what you carry against whoever is still to come: nobody does but a man the case is about, or the first of them does so many turns later (ops.ts `arrivals`). */
+/** The case with what you carry against whoever is still to come: nobody does past the one it is about, or the first of them does so many turns later (ops.ts `arrivals`). */
 function heldOff(game: Game, run: RunState, def: CaseDef): CaseDef {
   if (def.waves.length === 0) return def;
-  if (nobodyComes(game, run)) return { ...def, waves: def.waves.filter((w) => wanted(def, w)) };
+  if (nobodyComes(game, run)) return { ...def, waves: def.waves.slice(0, def.waves.findLastIndex((w) => w.enemies.some((s) => isAbout(def, s.enemy))) + 1) };
   const later = runStatics(game, run, "arrivals").reduce((n, s) => n + (s.first === "never" ? 0 : s.first.later), 0);
   const first = def.waves.findIndex((w) => w.turn !== null);
   return later === 0 || first === -1 ? def : { ...def, waves: def.waves.map((w, i) => (i === first ? { ...w, turn: shiftedTurn(w.turn, later) } : w)) };

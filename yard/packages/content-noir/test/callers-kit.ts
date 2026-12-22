@@ -18,15 +18,15 @@ export const morningsOf = (actNo: ActNo, lead: LeadId) => (who: string, more: Pa
   return { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
 };
 /** That answer given, that action taken: the one whose key ends so. */
-export function act(s: GameState, key: string): GameState {
-  const a = legalActions(noir, s).find((l) => l.key.endsWith(key));
-  if (a === undefined) throw new Error(`${key} is not offered: ${legalActions(noir, s).map((l) => l.key).join(" ")}`);
-  const r = step(noir, s, a.action);
+export function act(s: GameState, key: string, game = noir): GameState {
+  const a = legalActions(game, s).find((l) => l.key.endsWith(key));
+  if (a === undefined) throw new Error(`${key} is not offered: ${legalActions(game, s).map((l) => l.key).join(" ")}`);
+  const r = step(game, s, a.action);
   if (!r.ok) throw new Error(r.rejected.reason);
   return r.state;
 }
-export const fight = (id: string, relics: readonly string[], more: { flags?: readonly FlagId[]; gold?: number; act?: ActNo } = {}): GameState =>
-  buildExampleState(noir, { case: caseId(id), difficulty: "regular", act: more.act ?? 3, hp: 900, gold: more.gold ?? 0, deck: Array.from({ length: 12 }, (_, i) => ({ label: `c${i}`, card: CLEAR, upgraded: false })), relics: relics.map((r) => relicId(r)), flags: more.flags ?? [], shuffles: [], picks: [], enemies: {} });
+export const fight = (id: string, relics: readonly string[], more: { flags?: readonly FlagId[]; gold?: number; act?: ActNo } = {}, game = noir): GameState =>
+  buildExampleState(game, { case: caseId(id), difficulty: "regular", act: more.act ?? 3, hp: 900, gold: more.gold ?? 0, deck: Array.from({ length: 12 }, (_, i) => ({ label: `c${i}`, card: CLEAR, upgraded: false })), relics: relics.map((r) => relicId(r)), flags: more.flags ?? [], shuffles: [], picks: [], enemies: {} });
 export const seen = (s: GameState) => {
   const o = observe(noir, s).screen;
   if (o.view !== "encounter") throw new Error(`on ${o.view}`);
@@ -37,12 +37,12 @@ export const waves = (s: GameState) => (s.screen.screen === "encounter" ? s.scre
 export const says = (s: GameState, relic: string): string | undefined => observe(noir, s).run.relics.find((r) => r.relic === relic)?.text;
 
 /** The fight played to its end: a card played, then as many as may go spent on the case. */
-export function won(s: GameState): GameState {
+export function won(s: GameState, game = noir): GameState {
   let x = s;
   for (let i = 0; i < 400 && x.screen.screen === "encounter"; i++) {
-    const may = legalActions(noir, x);
+    const may = legalActions(game, x);
     const ends = may.filter((l) => l.action.t === "endTurn").sort((a, b) => b.key.length - a.key.length);
-    x = act(x, ((i % 2 === 0 ? may.find((l) => l.action.t === "play") : undefined) ?? ends[0] ?? may[0]!).key);
+    x = act(x, ((i % 2 === 0 ? may.find((l) => l.action.t === "play") : undefined) ?? ends[0] ?? may[0]!).key, game);
   }
   return x;
 }

@@ -279,8 +279,8 @@ function forecastHeld(shown: number, events: readonly LogEntry[], next: GameStat
  * Rule 180 (encounter v2, 2026-12-04): in a case with enemies an enemy turn
  * never starts on an empty board, since a cleared room brings the next wave,
  * passes the case, or brings an elite's or boss's last wave back; where beating everybody closes nothing (CaseDef
- * `shut`), or where they come on their turn and not before (WaveDef `onItsTurn`), or something you carry keeps them away,
- * the fight goes on in the empty room. Counts the
+ * `shut`), or where they come on their turn and not before (WaveDef `onItsTurn`), or something he carries keeps the rest
+ * away (core run/worn.ts), the fight goes on in the empty room. Counts the
  * board from `before` through the step's events up to the enemy turn's block, those lying beaten who will get up (core
  * engine/down.ts) with it.
  */

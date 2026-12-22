@@ -2,8 +2,8 @@
 // what it says there and goes by itself.
 
 import { describe, expect, it } from "vitest";
-import type { RelicId } from "@yard/core";
-import { buildExampleState, caseId, leadId, legalActions, observe, relicId } from "@yard/core";
+import type { Game, RelicId } from "@yard/core";
+import { buildExampleState, caseId, caseSteps, leadId, legalActions, observe, relicId } from "@yard/core";
 import { SAL_MASKED } from "../src/act3/enemies.ts";
 import { SAL_TAKEN } from "../src/act3/flags.ts";
 import { CLEAR, act, fight, list, morningsOf, noir, says, seen, waves, won } from "./callers-kit.ts";
@@ -30,6 +30,15 @@ describe("callers in Act 3", () => {
     const s = fight("the_midnight_reading", ["a_dark_window"]);
     expect(waves(s)).toEqual([]);
     expect(seen(s).enemies.every((e) => e.intent === null)).toBe(true);
+  });
+
+  // Alderman Ashworth comes through the glass as his house's second beat opens and Graves comes to his own door on turn 2:
+  // kept out like anybody else, they left the last case and an elite's that nobody could win or lose.
+  it("and whoever a Defeat step names comes all the same, so every case can be closed", () => {
+    const wilds = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [CLEAR]: { ...noir.content.cards[CLEAR]!, symbols: ["wild"] } } } } as Game;
+    const named = Object.values(noir.content.cases).filter((c) => c.act === 3 && caseSteps(c).some((x) => x.goals.length === 1 && x.goals[0].goal === "defeat" && !c.enemies.some((e) => e.enemy === (x.goals[0] as { enemy: unknown }).enemy)));
+    expect(named.map((c) => c.id)).toEqual(expect.arrayContaining(["ashworths_mirrors", "the_ashworth_house_bell_candle"]));
+    for (const c of named) expect(["cracked", "passed"], c.id).toContain(won(fight(c.id, ["a_dark_window"], {}, wilds), wilds).run.lastEncounter?.way);
   });
 
   it("the broken mirror lasts two cases, says how many are left, and keeps a beaten man down", () => {
