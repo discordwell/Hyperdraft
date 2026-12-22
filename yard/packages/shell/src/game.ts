@@ -990,11 +990,11 @@ export type CardFace = {
    */
   readonly marks?: readonly (readonly CardMark[])[];
   /**
-   * What playing it takes besides its cost, as it stands now (Last Train's health for the energy she is short of): a mark
+   * What playing it takes besides its cost, as it stands now (health, for the energy she is short of): a mark
    * under the cost, off the name, wherever the face is drawn.
    */
   readonly also?: CardMark;
-  /** What the game has pinned on this card, by the name its `CardSlots.pinned` draws it by (Last Train's bill of sale). */
+  /** What the game has pinned on this card, by the name its `CardSlots.pinned` draws it by (a bill of sale). */
   readonly pinned?: string;
 };
 
