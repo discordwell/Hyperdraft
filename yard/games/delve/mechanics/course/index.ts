@@ -687,7 +687,7 @@ const RULES: readonly MechRule[] = [
   // T3 round 3 (LN53; 2.11, promise 27): the dark's answer a player can see. The order is the foe's own pattern in the
   // content, which `observe` never hides; the content's `movesShown` has the text game list it (LN67), and the plate
   // that lists it on the fight screen is ask T3-moves-order.
-  { id: "light.order", text: "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Of King's Miners who come in together, the second opens on the second of his moves and the third on the third. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them." },
+  { id: "light.order", text: "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Some foes who come in together open apart: the second on the second of its moves, and the third on the third. A foe that loses a move skips it, and its order runs on from the move after. It runs on too under a move that is none of them." },
 ];
 
 /** What a foe's own rule does in its move's place, as the move it shows says it; the rule itself does it (course/foes). */

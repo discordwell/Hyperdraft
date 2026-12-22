@@ -154,9 +154,9 @@ export function Stats(props: ViewProps<Shape>): ReactNode {
   const o = props.model.shown ?? props.model.obs;
   if (o === null) return null;
   return (
-    <div data-stats="" style={{ marginTop: 16, paddingLeft: 4 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 16, paddingLeft: 4 }}>
       <RunDeal />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "14px 28px" }}>
+      <div data-stats="" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "14px 28px" }}>
         {statLines(o).map((l) => (
           <StatLine key={l.id} line={l} />
         ))}

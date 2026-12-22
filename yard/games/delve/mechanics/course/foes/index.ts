@@ -31,6 +31,7 @@ import { serpent } from "./serpent.ts";
 import { shell } from "./shell.ts";
 import { bare } from "./stones.ts";
 import { stowe } from "./stowe.ts";
+import { tender } from "./tender.ts";
 import { thief } from "./thief.ts";
 import { watch } from "./watch.ts";
 import { signText } from "./words.ts";
@@ -52,6 +53,8 @@ export const FOES: { readonly [key: string]: Foe } = {
   serpent,
   shell,
   stowe,
+  tender,
+  tender2: tender,
   thief,
   watch,
 };
@@ -82,10 +85,10 @@ export function ruleOf(enemy: string): readonly string[] {
 
 const patternOf = (es: EncSim, e: EnemyState) => enemyDef(es.game.content, e.enemy).pattern;
 
-/** The name of the move a foe makes in the foes' turn to come; null when it makes none. `stood`: it stood as the Work under way began, so it has its move there though it came in this turn. */
-function moveOf(es: EncSim, foe: FoeRef, stood = false): string | null {
+/** The name of the move a foe makes in the foes' turn to come; null when it makes none, as one that came in this turn. */
+function moveOf(es: EncSim, foe: FoeRef): string | null {
   const e = enemyByUid(es, foe as EnemyUid);
-  if (e === null || (e.justIn && !stood) || e.intent === null || e.intent.hesitate || es.enc.outcome !== null) return null;
+  if (e === null || e.justIn || e.intent === null || e.intent.hesitate || es.enc.outcome !== null) return null;
   return actionDef(patternOf(es, e), e.intent.action).name;
 }
 
@@ -126,7 +129,7 @@ function say(es: EncSim, sign: FoeSign): void {
   });
 }
 
-function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, stood = false): FoeCtx {
+function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
   const line = es.enc.enemies;
   const e = enemyByUid(es, foe as EnemyUid);
   const by: EffectCtx = { source: { src: "enemy", enemy: foe as EnemyUid }, target: null, subject: null, paired: false };
@@ -138,7 +141,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, stood = fa
     foe,
     me,
     hard: es.run.difficulty === "hard",
-    move: moveOf(es, foe, stood),
+    move: moveOf(es, foe),
     order: e === null ? "" : orderOf(es, e),
     // Core's origins: `s` a slot of the fight's list, `w` one of a wave's.
     written: e !== null && /^[sw]\d/.test(e.origin),
@@ -187,19 +190,19 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, stood = fa
 type Asked = { readonly foe: Foe; readonly x: FoeCtx };
 
 /** The foe's question with what its hooks are given; null for a foe that asks none. */
-function asked(es: EncSim, c: CourseState, uid: FoeRef, stood = false): Asked | null {
+function asked(es: EncSim, c: CourseState, uid: FoeRef): Asked | null {
   const me = c.foes?.[uid];
   const foe = me === undefined ? undefined : FOES[me.ask];
-  return me === undefined || foe === undefined ? null : { foe, x: ctxOf(es, c, uid, me, stood) };
+  return me === undefined || foe === undefined ? null : { foe, x: ctxOf(es, c, uid, me) };
 }
 
 /** Every foe standing that asks a question and has the hook `k`, front to back, each read as its turn in the line comes. */
-function each<K extends keyof Foe>(es: EncSim, c: CourseState, k: K, ask: (hook: NonNullable<Foe[K]>, x: FoeCtx) => void, stood?: ReadonlySet<FoeRef>): void {
+function each<K extends keyof Foe>(es: EncSim, c: CourseState, k: K, ask: (hook: NonNullable<Foe[K]>, x: FoeCtx) => void): void {
   if (c.foes === undefined) return;
   for (const uid of es.enc.enemies.map((e) => e.uid)) {
     if (es.enc.outcome !== null) return;
     if (enemyByUid(es, uid) === null) continue;
-    const a = asked(es, c, uid, stood?.has(uid));
+    const a = asked(es, c, uid);
     const hook = a?.foe[k];
     if (a !== null && hook !== undefined) ask(hook as NonNullable<Foe[K]>, a.x);
   }
@@ -266,14 +269,13 @@ export const FOE_RULES: FoeRules = {
 /** The foes' part of one Work, through its port; it keeps the Work's tally. */
 export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInWork {
   const tally: Tallied[] = [];
-  const stood = new Set<FoeRef>(es.enc.enemies.map((e) => e.uid));
   const on = (foe: FoeRef): Asked | null => {
     const c = state();
     return c === null ? null : asked(es, c, foe);
   };
   const atBlock = (k: "before" | "fired", at: AtBlock): void => {
     const c = state();
-    if (c !== null) each(es, c, k, (hook, x) => (x.move === null ? undefined : hook(x, at)), stood);
+    if (c !== null) each(es, c, k, (hook, x) => (x.move === null ? undefined : hook(x, at)));
   };
   return {
     tally,

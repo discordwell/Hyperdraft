@@ -291,7 +291,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         // In the caves every foe's move shows, one's that hangs over the course too.
         const f = fight(["wedge", "pick"], { place: "salt", foes: [{ ...d, hp: 90_000 }], hp: 90_000, seed });
         return Array.from({ length: TURNS }, (_, turn) => {
-          const shown = f.next();
+          // The foe itself, wherever it stands in the line: one it calls stands in front of it.
+          const shown = f.next(f.screen.enemies.findIndex((e) => e.enemy === d.id));
           // Some foes take a card or a block: the row is laid on the turns it may be.
           const row = rows[turn % rows.length]!;
           f.work(f.may(row) ? row : "");
