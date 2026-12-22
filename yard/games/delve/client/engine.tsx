@@ -12,7 +12,7 @@
 // so no run a player plays or a reader replays meets one.
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, passPaid, passSaid, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, wordsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
@@ -213,10 +213,8 @@ function innerName(o: Observation, key: ActionKey): string {
       const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((c) => c.card === a.card) : undefined;
       return offer === undefined ? "Take the card" : `Take ${offer.name}${offer.partner === undefined ? "" : ` and ${offer.partner.name}`}`;
     }
-    case "skipCard": {
-      const pay = passPaid(o, a);
-      return pay === null ? "Skip the card" : `Skip the card for ${passSaid(pay, wordsOf(game))}`;
-    }
+    case "skipCard":
+      return "Skip the card";
     case "travel": {
       // A stop of the act's map by its kind's word and what it holds and pays, as its tooltip says it (shell RunMap):
       // "Hard fight: 30 gold, a card and 3 bluesilver ore" (A1 r2, 2026-12-12, LN162).
@@ -283,10 +281,7 @@ function marksOf(log: Log<DelveEvent>, before: DelveObs): RunMark[] {
  */
 function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   if (o.screen.view !== "reward") return null;
-  // The take first: a card taken changes no health, so what its step gives back is the way's own. A skip's heals too
-  // (core `passPay`), and says that on its control.
-  const skip = o.legal.find((l) => l.action.t === "skipCard");
-  const choice = o.legal.find((l) => l.action.t === "takeCard") ?? skip;
+  const choice = o.legal.find((l) => l.action.t === "skipCard") ?? o.legal.find((l) => l.action.t === "takeCard");
   if (choice === undefined) return null;
   // The step as the pack takes it. A run on the map goes straight on from a row with one way on and nothing else to do,
   // a rest's among them, by the map's own rule (core run/days.ts `startDay`; WORDS.md rule 8), but for the act's boss and
@@ -299,20 +294,15 @@ function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   if (next.view !== "encounter") return null;
   // Whether it is its act's boss, and the act it begins (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8).
   const boss = next.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
-  const back = (a: Action, s: GameState) => Math.max(0, s.run.hp - state.run.hp - (passPaid(o, a)?.health ?? 0));
-  const heal = back(choice.action, r.state);
-  // A skip that heals first can leave less to give back (health stops at its most): the tooltip says so.
-  const passed = skip === undefined || skip === choice || passPaid(o, skip.action) === null ? null : step(g, state, skip.action);
-  const skipHeal = passed !== null && passed.ok ? back(skip!.action, passed.state) : heal;
-  const heals = { ...(heal > 0 ? { heal } : {}), ...(skipHeal !== heal ? { skipHeal } : {}) };
   if (r.state.run.act === state.run.act) {
     // A rest the run comes to on the way (the bunk's row before a boss) mends health, and the line says by how much (A1 r2,
-    // 2026-12-12, LN162).
+    // 2026-12-12, LN162): a card taken changes no health, so what the step gives back is the rest's.
+    const heal = Math.max(0, r.state.run.hp - state.run.hp);
     // A harder fight the run goes straight on to says what it pays here, where its way would have (LN117 (1)).
-    return { name: next.case.name, boss, act: null, ...heals, ...(g.content.cases[next.case.id]?.tier === "elite" ? { harder: orePay(g, next.case.id) } : {}) };
+    return { name: next.case.name, boss, act: null, ...(heal > 0 ? { heal } : {}), ...(g.content.cases[next.case.id]?.tier === "elite" ? { harder: orePay(g, next.case.id) } : {}) };
   }
-  // The heal between the acts.
-  return { name: next.case.name, boss, act: r.state.run.act, ...heals, heal };
+  // A card taken changes no health, so what the step gives back is the heal between the acts.
+  return { name: next.case.name, boss, act: r.state.run.act, heal: Math.max(0, r.state.run.hp - state.run.hp) };
 }
 
 /** The ore a harder fight pays beyond what is dug in it (course/forge.ts `harderPay`), as the pages draw and say it; null for any other fight. */
@@ -429,12 +419,10 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * test/fixtures/hosted-3f5abb6cb.
  * The hosted pack whose King's Great Blow is cut in two on Hard alone (0a5c…, e2f4…): its saves are
  * test/fixtures/hosted-9f7b3f97c.
- * The hosted 7b2af148c (4458…, and 2982… its ring-and-a-half), before passing a card paid: its saves are
- * test/fixtures/hosted-7b2af148c.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307", "4458fca0446bfda1"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104", "298271c14047a969"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307", "4458fca0446bfda1", "07d4740bbbdc9336", "eb5bd7e38d38419b"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104", "298271c14047a969", "671dc20f485d26de", "23b8b8302a0fca40"]],
 ];
 
 /**

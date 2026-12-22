@@ -82,7 +82,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "advisory",
-  holds: { stage: false, why: "a card played by a press on it; UNDO takes it back and the game plays" },
+  side: { is: "advice", why: "a card played by a press on it; UNDO takes it back and the game plays" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.click-spends-card", "screen.let-go-plays-card", "screen.picked-place-gone"],
   reads: ["facts"],

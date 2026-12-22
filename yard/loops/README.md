@@ -4,6 +4,11 @@ The owner, 2026-12-05 (`docs/yard/BRIEF.md` 5.6): "I want a super efficient setu
 graphics loop." and "We'll do the full integration test once at the very end." Each loop is one command, fast
 enough to run after every change, and neither needs the other.
 
+A red loop is a finding, and holds no stage (the owner, 2026-12-21, BRIEF 5.89). A stage's end asks one thing, whether
+the game can be played through: `pnpm yard playable --game <id>`, minutes, which walks whole runs by the rules, builds
+the client and plays one run in a browser (`harness/run/playable.ts`). Once the stage has landed, its loops run whole on
+the landed commit beside the next stage's work, and each failing step goes to the stage that can mend it (DESIGN 2.6).
+
 | Command | Loop | What it does | When |
 |---|---|---|---|
 | `pnpm game` | gameplay | Plays and measures the game with no browser: the engine, the content, the rules' text, the text game, the simulated players, the sims. Never builds or tests the client; compiles it (`tsc -p packages/client`, seconds) so the trunk always compiles. Its budget is 90 s; 66 to 71 s on 4 workers at ordinary load (bench 1.00 to 1.08 before each run, 2026-12-08, L2; 198 s before it). | After every change |
@@ -155,18 +160,18 @@ belong to its owner.
   fire census at a small size (`packages/sim/bin/coverage.ts 300 30 20`), which fails on a crash, a broken invariant
   or a run that never ends, and after it the sweeps (`sweeps`); the harness runner's dry run (`harness/test/dryrun`,
   about 4 minutes): the stage graph walked on stubs through every failure path, each lane stage through a real lane of
-  a scratch repository with a bare remote; the lanes' tests (`harness/test/stage`, about 50 s): `stage start`,
-  checkpoints and `stage end` on scratch repositories; and `advance` in its lanes (`harness/test/lanes-run`, about 35
-  s): a check file refused at `run.stage-end`, a session killed mid-lane, a late row, a stage parked and resumed; and
+  a scratch repository with a bare remote; the lanes' tests (`harness/test/stage`, about 7 minutes): `stage start`,
+  checkpoints and `stage end` on scratch repositories; and `advance` in its lanes (`harness/test/lanes-run`, about 20
+  minutes): what holds a landing and what does not, a landed commit's reading, a session killed mid-lane, a late row, a
+  stage parked and resumed; and
   the machine's tests (`harness/test/machine`, about 40 s): the reaper, the disk plan, jobs, the bench and the browser
   guard, on processes and scratch folders of their own. Every soak test carries its own timeout, long enough for a
   loaded machine. `--lab` adds `lab-soak`, the strategy lab's acceptance (`packages/discover/test/*.soak.test.ts`: lab
   passes on the planted and probe games at 2 workers each, 20 to 40 minutes, more than any soak's budget): run it after
   a change to the lab, the pilots or the sim's search, and before a review stop.
-- **A loop's budget at a stage end** (DESIGN 2.5, L86): `stage end` reads the bench (`pnpm yard bench`) just before
-  each loop and scales the budget only for load from outside the harness's own process tree, by at most 2. The bench's
-  work is fixed, so a loop slowed by its own tests earns nothing. `pnpm game` itself prints its time and does not stop
-  at its budget.
+- **A loop's budget** (DESIGN 2.5, L86): `pnpm game` prints its time and does not stop at its budget. The reading of a
+  landed commit stops a loop still running at its hard stop, `loop.hard-stop` times its budget with a loaded machine
+  allowed for, and says it was not read. `pnpm yard bench` says how much of the machine's load is the harness's own.
 - **The trace gate** (`packages/sim/src/trace.ts`, `test/trace/digest.txt`): every named skill plays 6 Regular and 2
   Hard runs and 12 sampled encounters, and the expert's first build plays the STAND-IN bench; each item's digest of
   every action, search result, event and result must match the one recorded. A speed-up never re-records it; a
