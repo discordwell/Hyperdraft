@@ -171,6 +171,18 @@ export const FIGHT_WORDS: FightWords = {
   hot: (n) => `Every card that hits also burns ${n}`,
   spark: () => "A burning ship that is wrecked throws its burn on every ship within 4",
   parade: (n) => `Pass 3 ships in one drive and you draw ${n} more next turn`,
+  nod: (n) => `Crash into a ship and you draw ${n} more next turn`,
+  cruise: (n) => `Drive exactly as far as last turn and your honks are ${n} louder on the way`,
+  cup: () => `Drive ${K.SLOW} or less without a crash and you keep the cards in your hand`,
+  siphon: (n) => `For each ship that is wrecked you can go faster or slower next turn${n === 1 ? "" : `, ${times(n)}`}`,
+  sensor: () => "You stop right before a ship and do not crash, unless you stood right before it already",
+  mirror: (n) => `Door to door starts ${n} farther away, for both of you`,
+  star: (n) => `Do the examiner's item and all your honks are ${n} louder this fight`,
+  hole: (n) => `Every drive loses a cone halfway. A cone hits for ${n}`,
+  sign: (n) => `Every third turn, every ship loses ${n} hull for each space it drives, yours too`,
+  gather: () => "Drivers who would come later are all there on turn 2",
+  porch: (n) => `For each driver within ${K.PORCH} of you when a turn begins, your honks are ${n} louder that turn`,
+  signal: (percent) => `Every driver aims at where a hard left would take you, and hits ${percent}% harder`,
   bell: (n) => `The first card at the wheel each turn draws ${n === 1 ? "a card" : `${n} cards`}`,
 };
 

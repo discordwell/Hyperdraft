@@ -99,7 +99,7 @@ function View(props: BoardProps) {
       pay: ({ item: { pay: [u] } }) => ({ pic: pictureOf(u?.v ?? "") ?? "gold", n: `${u?.v === "loud" ? "+" : ""}${typeof u?.["n"] === "number" ? u["n"] : 1}` }),
       act: (key) => newest.current.act(key),
       clock: () => newest.current.clock(),
-      onPlan: (_s, fc, sums) => cost(fc.over === "won" ? "✓" : `−${sums.me.n}`, fc.over === "won" || sums.me.n === 0 ? "#0a7a4c" : "#e0143c"),
+      onPlan: (_s, fc, sums) => cost(fc.over === "won" ? "✓" : sums.me.n === 0 ? "0" : `−${sums.me.n}`, fc.over === "won" || sums.me.n === 0 ? "#0a7a4c" : "#e0143c"),
     });
     board.current = it;
     (globalThis as { board?: Mounted }).board = it;

@@ -26,12 +26,14 @@ export const CARD_NAMES: Record<keyof typeof CARDS, string> = {
 };
 
 export const ARTIFACT_NAMES: Record<keyof typeof ARTIFACTS, string> = {
-  strongbox: "Strongbox", shipwright: "Shipwright's Tools", clearout: "Empty Hold", sealed: "Sealed Crate",
-  surgeon: "Ship's Surgeon", purse: "Fat Purse", ledger: "Merchant's Ledger", spyglass: "Spyglass", crane: "Dock Crane", keel: "Iron Keel", logbook: "Logbook", hammock: "Good Timber",
-  whetstone: "Whetstone", hermit: "Old Habits", gunner: "Old Horn", awning: "Bumper Sticker", rack: "Toaster", rudder: "Little Tug",
+  strongbox: "Full Ashtray", shipwright: "Owner's Manual", clearout: "Trash Bag", sealed: "Somebody Else's Mail",
+  surgeon: "Duct Tape", purse: "Swear Jar", ledger: "Coupon Book", spyglass: "Binoculars", crane: "Bumper Jack", keel: "Second Coat of Paint", logbook: "Punch Card", hammock: "Mechanic's Number",
+  whetstone: "Sticker Chart", hermit: "Old Habits", gunner: "Old Horn", awning: "Bumper Sticker", rack: "Toaster", rudder: "Little Tug",
   roofrack: "Roof Rack", power: "Power Steering", decals: "Flame Decals", jerry: "Jerry Can", finger: "Foam Finger", dice: "Fuzzy Dice",
+  bobble: "Bobblehead", cruise: "Cruise Control", cupHolder: "Cup Holder", siphon: "Siphon Hose", sensor: "Parking Sensor", mirrors: "Side Mirrors", tires: "Bald Tires", star: "Gold Star", hole: "Hole in the Trunk",
   chair: "Perfectly Good Chair", dog: "Dog", cone: "Traffic Cone", otherBag: "His Other Bag", toy: "Toy From the Bag", ornament: "Hood Ornament", papers: "Forty Years of Papers", microphone: "Microphone", cups: "Good Cups",
-  furnace: "Marching Band", press: "Carpool", overload: "Racing Stripe", mint: "Stolen Mint",
+  furnace: "Marching Band", press: "Carpool", overload: "Racing Stripe", mint: "Found Wallet",
+  stopSign: "Stop Sign on an Arm", porch: "Porch Light", signal: "Stuck Turn Signal",
 };
 
 export const EVENT_NAMES: Record<keyof typeof EVENTS, string> = {
@@ -52,7 +54,7 @@ export const GROUP_NAMES: Record<keyof typeof GROUPS, string> = {
   gateThree: "The Chauffeurs", roundThree: "Cream Delivery", pairThree: "Private Party", picketThree: "The Motorcade", tailThree: "The Escort", bossThree: "Gloria",
 };
 
-export const ODD_NAMES: Record<keyof typeof ODD, string> = { toolkit: "Toolkit", plating: "Spare Plating", crate: "Unmarked Crate", mould: "Casting Mould", patching: "Tar and Planks" };
+export const ODD_NAMES: Record<keyof typeof ODD, string> = { toolkit: "Toolkit", plating: "Spare Fender", crate: "Mystery Box", mould: "Key Copier", patching: "Patch Kit" };
 
 export const STOP_NAMES: Record<StopKind, string> = { fight: "Fight", hard: "Hard Fight", shop: "Gas Station", dock: "Garage", unknown: "Roadside", find: "Gift Shop", boss: "Boss" };
 
