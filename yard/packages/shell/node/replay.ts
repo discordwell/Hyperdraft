@@ -79,7 +79,7 @@ export function replayShellRun<G extends GameShape>(game: ReplayGame<G>, log: Ru
   for (const entry of log.actions) {
     const before = e.observe(state);
     const options = e.legal(before).map((l) => ({ key: l.key as string, name: e.name(before, l.key) }));
-    if (!options.some((o) => o.key === entry.key)) return refuse(`${entry.key} is not legal there`, entry.n);
+    // The engine alone says whether a key can be done: `legal` may list a sample of them (a course dragged freely).
     const r = e.step(state, entry.key as ActionKey);
     if (!r.ok) return refuse(`${entry.key} was refused (${r.reason})`, entry.n);
     if (entry.hash !== undefined && stateHash(r.state) !== entry.hash) return refuse("the state after it differs from the one recorded", entry.n);

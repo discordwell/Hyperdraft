@@ -8,7 +8,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
-import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
+import type { CardFaceView, Observation, PassPay } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -157,7 +157,7 @@ function PhonePage(props: Dressed & { readonly region: string; readonly children
 }
 
 /** The plain ways on (SKIP, LEAVE, BACK), each at its place in the column's foot. */
-function Ways(props: { readonly l: Laid; readonly legal: readonly Legal<Shape>[]; readonly names: readonly string[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords> }) {
+function Ways(props: { readonly l: Laid; readonly legal: readonly Legal<Shape>[]; readonly names: readonly string[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords>; readonly pass?: PassPay | undefined }) {
   return (
     <>
       {props.legal.map((l, i) => {
@@ -165,7 +165,7 @@ function Ways(props: { readonly l: Laid; readonly legal: readonly Legal<Shape>[]
         if (r === null) return null;
         return (
           <div key={l.key} data-way="" style={{ ...box(r), display: "flex" }}>
-            <PlainButton l={l} back={props.back === true && l.action.t === "finishStudy"} many={(props.offered ?? 0) > 1} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} />
+            <PlainButton l={l} back={props.back === true && l.action.t === "finishStudy"} many={(props.offered ?? 0) > 1} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} pass={l.action.t === "skipCard" ? props.pass : undefined} />
           </div>
         );
       })}
@@ -223,7 +223,7 @@ function SheetAct(props: { readonly k: ActionKey | null; readonly reason?: strin
 // ---- the run page -------------------------------------------------------------------------------------------------------
 
 /** What the plan's key says, a tap away on a phone. */
-export const KEY_TIP = { title: "Key", line: "What the marks on the plan mean." } as const;
+export const KEY_TIP = { title: "Key", line: "What the signs on the plan mean." } as const;
 
 /**
  * The run page on a phone: the row over the plan (the heal just taken, or what the Rest room offers, one or the other;
@@ -369,7 +369,7 @@ export function PhoneReward(props: Dressed) {
         const r = rectOf(l, `bonus ${i + 1}`);
         return r === null ? null : <PhoneBonus key={x.k ?? x.name} b={x} r={r} />;
       })}
-      <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} offered={parts.trophies.length} />
+      <Ways l={l} legal={parts.plain} names={parts.plain.map((_, i) => `way ${i + 1}`)} offered={parts.trophies.length} pass={parts.pass} />
       {shown !== null && (
         <PhoneSheet
           room={{ x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar }}

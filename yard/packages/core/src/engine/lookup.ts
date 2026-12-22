@@ -97,6 +97,9 @@ function newOrigin(run: RunState, card: CardId, at: GainPlace | "start"): CardOr
   return `${stem}${cards.filter((c) => c.origin.startsWith(stem)).length}` as CardOrigin;
 }
 
+/** Whether the run gained this card on its way: a starting card's origin is its place in the starting deck alone. */
+export const gainedOnTheWay = (c: Pick<CardInstance, "origin">): boolean => c.origin.includes("/");
+
 /** Deck cards in uid order. */
 export function deckCards(run: RunState): CardInstance[] {
   return Object.values(run.deck);

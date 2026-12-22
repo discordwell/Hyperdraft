@@ -8,7 +8,7 @@
 import type { Content, CaseDef, Goal, StepDef, Tuning } from "./content.ts";
 import type { Mechanics } from "./mechanic.ts";
 import type { EffectCtx, CaseProgress, EncounterState, Frame, GameState, RunState } from "./state.ts";
-import type { EnemyUid } from "./ids.ts";
+import type { CardUid, EnemyUid } from "./ids.ts";
 import type { Op, OpKind, OpOf } from "./ops.ts";
 import type { BlockKind, EventBlock, GameEvent } from "./events.ts";
 import type { StatusStacks, StatusTable } from "./statuses.ts";
@@ -56,6 +56,14 @@ export type EncSim = Sim & {
 };
 
 /**
+ * Where a card is read, so a card that counts something can say the number its count makes now (ask beast, the cards
+ * round, 2026-12-22): the run it is in or offered to; the fight under way, null off one; and its uid where it is in the
+ * hand and can be played now, null anywhere else (a pile, the deck, an offer), where a count of the fight's prints as
+ * its rule.
+ */
+export type CardNow = { readonly run: RunState; readonly fight: EncSim | null; readonly inHand: CardUid | null };
+
+/**
  * How an operation is rendered. `combat` is set when the text is shown during
  * an encounter: numbers then come from the same functions the executor uses
  * (rule 47, wiki R1), so shown and dealt numbers cannot differ.
@@ -81,6 +89,8 @@ export type TextCtx = {
    * In a fight they are `combat.es.run.relics`.
    */
   readonly relics?: readonly string[];
+  /** Where the card is read, for a number a count makes (`CardNow`): the run's pages give the run, a fight's hand the fight. */
+  readonly now?: CardNow;
   /**
    * Who the text speaks about: card, relic and Habit text speaks to the player
    * ("deal 6 damage"), intent text describes the actor ("gains 10 Block").
