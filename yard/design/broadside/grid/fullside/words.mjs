@@ -35,6 +35,8 @@ export const WORDS = {
   about: Object.fromEntries(['first', 'great', 'boats', 'anvil'].map((id, i) => [id, given.decks[i].text])),
   held: '<i>no light</i><b>0</b>', // on a gun that stops a hit whole; the short one is for a phone. (The lead, 2026-12-22: "say it as it is, where the shot stands")
   last: { astern: 'turn a side to it', sinks: 'could sink her' }, // on the last one alone: why it has not turned away
+  // in a Freighter's box, before it is too late to turn. (The lead, 2026-12-22: "A hit astern costs 2 more than her two end guns suggest"; and why it shows no timer.)
+  astern: '2 of them at her stern, where she has no gun', inWay: (name) => `The ${name} is in its way. When that is gone, it comes on.`,
   free: 'Free this turn', freeGun: 'Free, in an open gun', // on a small ship that a Roll Call has brought home
   cards: {
     shell: card('charge', RED), shutter: card('shutter', GREEN, { text: 'Takes two hits. Does not fire, but counts 1 when another gun of its side does.' }), // the lead, 2026-12-22: "alone on a side the number is 0: say when it counts"
@@ -52,7 +54,7 @@ export const WORDS = {
   kinds: {
     her: { name: 'She', text: 'Five guns a side. None at her ends.' },
     toll: foe('tollBoat', { piece: 'layer', text: `${given.foes.tollBoat.text} ${COSTS} ${LEE}` }) /* five fighters cannot be seen at this height */, fireboat: foe('fireBoat', { text: `${given.foes.fireBoat.text} ${COSTS}` }), pilot: foe('chaser', { text: given.foes.chaser.text.replace('An open one costs 1 light.', 'An open gun costs 1 light, a loaded one none.') }), torpedoer: foe('torpedoBoat', { text: `${given.foes.torpedoBoat.text} ${LEE}` }),
-    breaker: foe('freighter', { text: given.foes.freighter.text.replace('2 spaces a turn', '1 space a turn').replace('three middle guns.', `three middle guns. ${COSTS}`) }),
+    breaker: foe('freighter', { text: given.foes.freighter.text.replace('2 spaces a turn', '1 space a turn').replace('three middle guns.', `three middle guns. ${COSTS} Astern, it hits both guns 5 and her stern.`) }),
     torpedo: { name: given.things['their torpedo'].name, text: given.things['their torpedo'].text.replace('Runs 2 spaces a turn and hits', 'Reaches her at the end of next turn and hits').replace('Any shot stops it.', `Any shot stops it. ${COSTS}`), piece: 'torpedo' },
     barge: { name: given.cards.tug.name, text: given.cards.tug.text, piece: 'tugs' },
   },

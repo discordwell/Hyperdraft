@@ -97,7 +97,8 @@ export function faceOf(s, p) {
 export const bodyOf = (s, p) => { const face = faceOf(s, p); return { id: name(p), kind: p.kind, n: p.id, at: at(s, p), face, facing: [...SQUARE.dirs[face]], cells: cellsOf(p).map(([f, l]) => cell(s, f, l)), hull: p.needs, hullMax: Math.max(p.needs, FOES[p.kind]?.needs ?? (p.kind === 'barge' ? 2 : 1)), mine: p.side === 'mine' } }
 export const name = (p) => `${p.side === 'foe' ? 'f' : 's'}${p.id}`
 
-const beam = (s, S, g) => s.pieces.filter((p) => zone(p) === S && Math.abs(p.f - 2 + g) <= wide(p)).sort((a, b) => Math.abs(a.l) - Math.abs(b.l))
+/** Who lies before gun g of side S, the nearest first. Her shots pass over her own Torpedo: sent out past a loaded gun, it was wrecked by the side it had come from (2026-12-22). */
+const beam = (s, S, g) => s.pieces.filter((p) => zone(p) === S && Math.abs(p.f - 2 + g) <= wide(p) && !(p.side === 'mine' && p.kind === 'torpedo')).sort((a, b) => Math.abs(a.l) - Math.abs(b.l))
 /** End Guns: their two guns fire out over that end of her when nobody is beside them.
  *  (Counted 2026-12-22 on Hard: while they never fired sideways they were used in 65 of 100 last fights and won none more than no part at all.) */
 const overBow = (s, S, g) => s.parts[g] === 'battery' && !beam(s, S, g).length
