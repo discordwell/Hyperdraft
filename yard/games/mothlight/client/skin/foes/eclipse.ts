@@ -2,7 +2,7 @@
 // Dark, which a held light burns a hole in.
 
 import type { Build, Finish, Part } from "./kit.ts";
-import { EYES, PIERCED, TAU, clamp, dice, fade, ink, max, mix, moon, sides, times } from "./kit.ts";
+import { EYES, PIERCED, TAU, clamp, dice, fade, ink, max, mix, sides, times } from "./kit.ts";
 
 const { sin, cos, abs, PI } = Math;
 const EDGE = 2, STONE = 3;
@@ -21,7 +21,7 @@ export const diamondRing: Build = (kit) => {
   // What it had for an eye has narrowed to a cut.
   const eye = joint(disc, -3, 0, 6);
   eye.oval(["#8fa6e8", 0.3, 0.2, 0.5], 0, 0, 0, 16, 4.6, 1.4, -0.06);
-  eye.oval(moon, 0, 0, 0.8, 14.4, 3.4, 1.4, -0.06);
+  eye.oval(["#e6eeff", 0.1, 0.2, 0.8, EYES], 0, 0, 0.8, 14.4, 3.4, 1.4, -0.06);
   const pupil = joint(eye, 0, 0, 2);
   pupil.oval(ink, 0, 0, 0.4, 1.4, 3.2, 0.8);
   disc.plume(blaze, 0.6, [-24, 10.6, 3, 0.2], [-6, 9, 7, 1.4], [15, 3.6, 5.4, 0.2]);
@@ -39,8 +39,8 @@ export const diamondRing: Build = (kit) => {
   const facets: readonly (readonly [number, number])[] = [[0, 9.4], [6.4, 9.4], [11.6, 4], [0, -12.6]];
   const gem = new three.LatheGeometry(facets.map(([r, y]) => new three.Vector2(r, y)).reverse(), 8).toNonIndexed();
   gem.computeVertexNormals();
-  cut.shape(gem, ["#9fc0ff", 0.7, 0.03, 0.62, STONE]);
-  times(8, (i) => { const a = (i / 8) * TAU; cut.plume(["#ffffff", 0, 0.2, 0.85, STONE], 1, [11.6 * sin(a), 4, 11.6 * cos(a), 0.34], [6.4 * sin(a), 9.4, 6.4 * cos(a), 0.34]); });
+  cut.shape(gem, ["#78a2f6", 0.7, 0.03, 0.3, STONE]);
+  times(8, (i) => { const a = (i / 8) * TAU; cut.plume(["#ffffff", 0, 0.2, 0.6, STONE], 1, [11.6 * sin(a), 4, 11.6 * cos(a), 0.34], [6.4 * sin(a), 9.4, 6.4 * cos(a), 0.34]); });
   cut.rotation.x = 0.5;
   for (const [a, long, w] of [[0, 36, 1], [PI / 2, 36, 1], [PI / 4, 21, 0.7], [-PI / 4, 21, 0.7]] as const) for (const s of sides) rays.plume(["#ffffff", 0, 0.2, 1, STONE], 0.5, [0, 0, 0, w * 1.6], [s * long * 0.3 * cos(a), s * long * 0.3 * sin(a), 0, w * 0.6], [s * long * cos(a), s * long * sin(a), 0, 0]);
   kit.moves(({ time, wind, strike, hit, move, tell }) => {
@@ -124,9 +124,11 @@ export const lastDark: Build = (kit) => {
   cloak(behind, far, 92, 36, -32, 0, 0.62);
   cloak(front, dark, 74, 26, -36, 0, 0.15);
   // Its stars, seven handfuls, that go out as it fails.
-  times(77, (i) => {
+  const set: (readonly [number, number])[] = [];
+  times(110, (i) => {
     const k = (roll() * 2 - 1) * 0.92, y = mix(24 - 40 * abs(k) ** 3, -26 + 22 * k * k, roll()), size = 1.2 + 3.4 * roll() ** 2.6, tint: Finish = [i % 4 === 0 ? "#ffdfa0" : i % 3 ? "#cfdcff" : "#b99cff", 0.1, 0.2, 1.25, STARS + (i % GROUPS)];
-    if (abs(k * 74 + 6) < 17 && abs(y + 6) < 15) return;
+    if ((abs(k * 74 + 6) < 17 && abs(y + 6) < 15) || set.some(([x, o]) => Math.hypot(x - k * 74, o - y) < 6)) return;
+    set.push([k * 74, y]);
     front.glint(k * 74, y, 15 + 9 * k * k, size > 1.7 ? size * 1.5 : 1.3, tint);
   });
   // The last of the ring hangs about its head in pieces.
