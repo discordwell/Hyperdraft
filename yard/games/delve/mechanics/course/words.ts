@@ -765,6 +765,8 @@ export type BlockView = {
   readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly edgesUp?: number; readonly of?: number } | null;
   readonly free: boolean;
   readonly rime: boolean;
+  /** 2026-12-22: the foe that holds it shut this turn, by name (foes/index.ts `shutBy`: the King's Miner's pick lies on it). */
+  readonly held?: string;
   readonly face: boolean;
   /** 2026-12-22 (Sand the Blocks): the tiers the card laid there this turn gains, on a sanded block. */
   readonly sand?: number;
@@ -847,6 +849,7 @@ function faceLine(v: CourseView): string {
   const last = v.blocks[v.len - 1];
   if (last?.stands != null) return `${last.stands.name} on the last block covers the face, so nothing can dig`;
   if (last?.rime === true) return "the face is frozen this turn, so nothing can be laid on it";
+  if (last?.held !== undefined) return `${last.held} holds the face this turn, so nothing can be laid on it`;
   if (v.reach.length > 0) {
     const way = (r: CourseView["reach"][number]) => `${r.name} on block ${r.at + 1}${r.after === undefined ? "" : ` once ${r.after.join(" and ")} ${r.after.length > 1 ? "are" : "is"} laid to its left`}`;
     return `dig it with ${[...new Set(v.reach.map(way))].join(" or ")}`;
@@ -902,7 +905,7 @@ const firedLine = (n: number, grows: number): string | null => (grows > 0 && n >
 /** A block as the course line shows it: frozen is the one word for rime on the screen (T5 r4 looker-first-timer F4). */
 function blockLine(b: BlockView): string {
   const face = b.face ? " (the face)" : "";
-  if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : b.stone === true ? "a stone (a card that digs breaks it and fires, any other is spent on it)" : "free"}${b.sand === undefined ? "" : `, sanded (a card laid here gains ${tiers(b.sand)})`}${face}`;
+  if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : b.held !== undefined ? `held by ${b.held} (no card can be laid here this turn)` : b.stone === true ? "a stone (a card that digs breaks it and fires, any other is spent on it)" : "free"}${b.sand === undefined ? "" : `, sanded (a card laid here gains ${tiers(b.sand)})`}${face}`;
   const s = b.stands;
   const what = s.wall ? (s.flat ? `${s.name}, flat` : `${s.name}, health ${s.health}`) : s.name;
   const fired =

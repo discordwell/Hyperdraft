@@ -23,8 +23,8 @@ import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, saltedNow, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
-import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, saysOf, seenInDark, stopped } from "./foes/index.ts";
-import { cardName, coursePort, emitAbout, strikeFromBehind } from "./port.ts";
+import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, saysOf, seenInDark, shutBy, stopped } from "./foes/index.ts";
+import { cardName, coursePort, emitAbout, foeName, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
 import { goesBeside, temperTiers } from "./standing.ts";
@@ -458,11 +458,16 @@ function observe(es: EncSim, s: Json): Json {
   };
   const digsThere = (h: (typeof diggers)[number]) => liftFor(h) !== undefined;
   const nameOf = (uid: number) => name(es.run.deck[uid as CardUid]?.card ?? "");
+  // A block a foe holds is shut and not frozen (2026-12-22, the King's Miner: the page drew frost under his pick).
+  const holder = (i: number): string | null => {
+    const by = shutBy(c, i);
+    return by === null ? null : foeName(es, by);
+  };
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
     stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(r.data(b.card).ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {}), ...countsTo(r.data(b.card)) },
     free: free[i] ?? false,
-    rime: b === null && free[i] !== true,
+    ...(b !== null || free[i] === true ? { rime: false } : holder(i) === null ? { rime: true } : { rime: false, held: holder(i)! }),
     face: face === i,
     ...(c.sand?.[String(i)] === undefined ? {} : { sand: c.sand[String(i)]! }),
     ...(c.stones?.[i] === undefined ? {} : { stone: true as const }),
