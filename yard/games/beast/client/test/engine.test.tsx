@@ -293,6 +293,7 @@ function afterPlay(a: Act) {
   return {
     bars: view.bars,
     push: view.push,
+    own: view.own,
     door: view.door,
     block: a.after.screen.block,
     // His Hype as the cage holds it, read by a card of the deck or not (LN675).

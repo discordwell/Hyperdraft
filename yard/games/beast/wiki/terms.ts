@@ -544,7 +544,7 @@ export const terms: GameTerms = {
         "In the cage every point of panic pushes the bars one harder.",
         "The cage has panic of its own too, on no thing. The first card you draw after your five is free, and each one after it that turn gives the cage 1 more than the last.",
         "Calming the cage takes it off: all of it, or half with Duck.",
-        "The cage's own panic stays through a burst and in an empty cage. Only a calm or a shut door takes it off.",
+        "The cage's own panic stays through a burst and in an empty cage. Only a calm or a shut door takes it off, and after a door shut in the middle of a turn the next card is the first again.",
       ],
       rules: ["cage.panic", "cage.dig"],
     }),
