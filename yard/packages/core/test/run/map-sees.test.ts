@@ -56,7 +56,7 @@ describe("what a kind's own fights pay", () => {
   it("pays the stop's gold and rolls the card at its odds, in the tier's place", () => {
     const base = lit(9);
     const c = base.content;
-    const odds = { ...c.economy.offerOdds, normal: { common: 10000, uncommon: 0, rare: 0 }, elite: { common: 0, uncommon: 0, rare: 10000 } };
+    const odds = { ...c.economy.offerOdds, normal: { common: 10000, uncommon: 0, rare: 0 }, elite: { common: 0, uncommon: 10000, rare: 0 } };
     const rarePity = { ...c.economy.rarePity, start: 0, perCommon: 0 };
     // A second row's stops are ambushes, so one fight of each kind is won.
     const map = { ...c.map!, spacing: { ...c.map!.spacing, through: { 1: "ambush" } } };
@@ -76,7 +76,7 @@ describe("what a kind's own fights pay", () => {
           const kind = map.stops.find((x) => x.id === s.run.map!.at)!.kind as keyof typeof paid;
           paid[kind].push(s.run.gold - gold);
           const head = s.screen.queue[0]!;
-          if (head.choice === "card") expect(g.content.cards[head.options[0]!.card]!.rarity).toBe(kind === "ambush" ? "rare" : "common");
+          if (head.choice === "card") expect(g.content.cards[head.options[0]!.card]!.rarity).toBe(kind === "ambush" ? "uncommon" : "common");
         }
         gold = s.run.gold;
       }
