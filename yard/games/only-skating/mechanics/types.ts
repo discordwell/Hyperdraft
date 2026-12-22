@@ -385,10 +385,11 @@ export type LineState = {
 export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; readonly company?: Company };
 /**
  * What whoever came up out of the undercity with her has done (`line/company.ts`), its cards by uid: the symbols the worms
- * have eaten; her best landing since the Inspector came, and the cards it has stamped, free for good; the cards Lost
- * Property has put by for the next fight, and those of the last one's still free in this.
+ * have eaten; her best landing since the Inspector came, and the tricks he has had made out again, free for good; the
+ * card Lost Property holds for her, and the turns it has waited.
  */
-export type Company = { readonly eaten: Bar; readonly best: number; readonly stamped: readonly number[]; readonly put: readonly number[]; readonly free: readonly number[] };
+export type Company = { readonly eaten: Bar; readonly best: number; readonly stamped: readonly number[]; readonly waits?: Waits | null };
+export type Waits = { readonly uid: number; readonly turns: number };
 /** Points a card has for good past the printed ones, by its uid. */
 export type Notches = Readonly<Record<string, number>>;
 
@@ -675,10 +676,13 @@ export type LineView = {
   /** The points each of her cards has for good past the printed ones. */
   readonly notches: Notches;
   /**
-   * Whoever came up with her: the symbols eaten and whether the next card she plays is (`feeds`); her best landing; the
-   * cards that cost nothing, by uid; how many are put by for the next fight, and the one that is if her turn ends now.
+   * Whoever came up with her: the symbols eaten and whether the next card she plays is (`feeds`); her best landing, and
+   * the tricks made out again for it, by uid, free for good; the card that waits and for how many turns it has, and the
+   * one that will if her turn ends now.
    */
-  readonly company: { readonly eaten: BarRead; readonly feeds: boolean; readonly best: number; readonly free: readonly number[]; readonly put: number; readonly takes: number | null };
+  readonly company: { readonly eaten: BarRead; readonly feeds: boolean; readonly best: number; readonly stamped: readonly number[]; readonly waits: (Waits & { readonly name: string }) | null; readonly takes: number | null };
+  /** The trick she would have one more of for a landing that beats her best: the line's last; null where there is none, or nobody to make it out. */
+  readonly beats: string | null;
   /** Each Bailiff who hits another foe in her place (the Crossed Ledger), and who he hits. */
   readonly sent: readonly { readonly from: number; readonly to: number }[];
 };

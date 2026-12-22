@@ -22,7 +22,7 @@ import type { Bar, BarRead, EndPrice, GodTrick, Kind, LandPrice, Landing, LineSt
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { yoursHits } from "../debt/bailiff.ts";
 import { barLanded, holds } from "./bar.ts";
-import { takesNow } from "./company.ts";
+import { lastOfHers, stampsFor, takesNow, waitsNow } from "./company.ts";
 import { crowdView } from "./crowd.ts";
 import { readerNow, staleKind } from "./cardop.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
@@ -149,6 +149,8 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   words.push(...yoursWords(es, s, landing, settled));
   const thrown = hatCoin(es, landing);
   if (thrown > 0) words.push(`${thrown} coin in the hat.`);
+  const again = stampsFor(es, s, landing.deals);
+  if (again !== null) words.push(`Beats your best: one more ${cardName(es, again)}, free.`);
   const goesOn = landsFree(es, s);
   if (goesOn) words.push("Your turn goes on.");
   return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, brings, goesOn };
@@ -334,6 +336,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const skate = open ? skateFor(es, s) : null;
   const line = counted(es, s, null);
   const parts = timesNow(es, s);
+  const [waits, beats] = [waitsNow(es, s), lastOfHers(es, s)];
   const view: LineView = {
     cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: x.points, plain: x.plain, ...(line.framed.has(x) ? { framed: x.framed! } : {}) })),
     points: { tricks: line.tricks, plain: line.plain },
@@ -358,7 +361,8 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     counter: counter.words,
     missing: counter.missing,
     notches: s.notches,
-    company: { eaten: s.company.eaten, feeds: (s.plays ?? 0) === 0 && holds(es, "can_of_worms"), best: s.company.best, free: [...s.company.stamped, ...s.company.free], put: s.company.put.length, takes: takesNow(es) },
+    company: { eaten: s.company.eaten, feeds: (s.plays ?? 0) === 0 && holds(es, "can_of_worms"), best: s.company.best, stamped: s.company.stamped, waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid) }, takes: takesNow(es, s) },
+    beats: beats === null ? null : cardName(es, beats),
     sent: es.enc.enemies.flatMap((e) => {
       const to = e.hp > 0 ? ledgerSends(es, e.uid) : null;
       return to === null ? [] : [{ from: e.uid as number, to: to as number }];

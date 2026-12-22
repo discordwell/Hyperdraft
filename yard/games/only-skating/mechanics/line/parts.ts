@@ -525,17 +525,18 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   finders_keepers: {
     works: (c) => costOf(c) >= 2,
-    says: () => "Each turn it keeps the last card left in your hand. The next fight starts with all of them in your hand, free.",
-    did: (n) => `${n} for the next fight`,
-    worth: (w) => 2 * (w.card + 1.3 * w.energy),
+    says: () => "Each turn it holds the dearest card left in your hand. Play that card and it's free, and goes off once more for every turn it waited.",
+    did: (n) => `${numberWord(n + 1)} times over`,
+    // A card more every turn, free, and as good again for each turn it waited.
+    worth: (w) => w.turns * (w.card + 1.3 * w.energy) + 2 * w.turns * w.symbol("spin"),
     reads: ["energy"],
   },
   stamp_of_approval: {
     works: (c) => isTrick(c.card) && costOf(c) >= 2,
-    says: () => "Each time you beat your best landing, the last trick in it is free for good.",
+    says: () => "Each time you beat your best landing, you get another of its last trick, free for good.",
     did: (n) => `${n}, your best`,
-    // Four or five stamped by the middle of what is left of the run, each in her hand about once a fight.
-    worth: (w) => 4 * 1.2 * w.energy,
+    // Five more by the middle of what is left of the run, each in her hand in half the fights.
+    worth: (w) => 5 * 0.5 * (1.5 * w.energy + 9 * w.times * w.foe + 2 * w.symbol("spin")),
     reads: ["land", "energy"],
   },
 };

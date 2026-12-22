@@ -80,7 +80,7 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
 export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null): LineRun | null {
   const notches = s?.notches ?? before?.notches ?? {};
   const bar = s !== null && es.enc.outcome === "victory" && es.run.relics.includes(part("long_ride_home")) ? { ...(s.wonWith ?? s.bar) } : null;
-  const company = { ...(s?.company ?? before?.company ?? NO_COMPANY), free: [] };
+  const company = s?.company ?? before?.company ?? NO_COMPANY;
   return bar === null && Object.keys(notches).length === 0 && noCompany(company) ? null : { bar, notches, company };
 }
 

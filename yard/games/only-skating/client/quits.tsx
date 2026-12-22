@@ -97,11 +97,14 @@ const BESIDE: Readonly<Record<RoadPart, number>> = { can_of_worms: 0.42, finders
 const FRAMES = `@keyframes skate-beside { 0%, 100% { transform: none } 50% { transform: scale(1.03, .97) } }
 @keyframes skate-beside-does { 0% { transform: none } 30% { transform: translateY(-14%) scale(1.12) } 100% { transform: none } }`;
 
-/** What it has to show for itself in this run, over it: tricks eaten, cards put by, her best landing. */
-function tally(key: PartKey, c: LineView["company"]): string | null {
-  if (key === "can_of_worms") return barSize(c.eaten) > 0 ? `${barSize(c.eaten)} eaten` : null;
-  if (key === "finders_keepers") return c.put > 0 ? `${c.put} put by` : null;
-  return c.best > 0 ? `Best ${c.best}` : null;
+/** What its sign says over it: tricks eaten; the card that waits, and how often it goes off; her best landing beside the one her line is worth now, `lit` once that beats it. */
+function tally(key: PartKey, line: LineView): { readonly says: string; readonly lit?: true } | null {
+  const c = line.company;
+  if (key === "can_of_worms") return barSize(c.eaten) > 0 ? { says: `${barSize(c.eaten)} eaten` } : null;
+  if (key === "finders_keepers") return c.waits === null ? null : { says: `${c.waits.name} \u00d7${c.waits.turns + 1}` };
+  const now = Math.max(0, ...line.lands.map((l) => l.landing.deals));
+  if (now > c.best) return { says: line.beats === null ? `Beats ${c.best}` : `Beats ${c.best}: +1 ${line.beats}`, lit: true };
+  return c.best === 0 ? null : { says: now > 0 ? `${now} of ${c.best}` : `Best ${c.best}` };
 }
 
 /** Whoever came up with her, standing behind her through every fight. A picture, never a control: its part is in the run bar. */
@@ -112,14 +115,14 @@ export function Companion(props: { readonly line: LineView; readonly relics: Obs
   const { feet, height } = props.hero;
   const tall = height * BESIDE[q.key as RoadPart], broad = (tall / q.tall) * q.wide * q.broad;
   const now = props.pops.filter((p) => p.relic === relic).at(-1);
-  const says = tally(q.key, props.line.company);
+  const sign = tally(q.key, props.line);
   return (
     <div data-region="companion" aria-hidden="true" style={{ position: "absolute", left: Math.max(4, feet.x - height * 0.4 - broad), top: feet.y - tall, width: broad, height: tall, pointerEvents: "none" }}>
       <style>{FRAMES}</style>
       <div key={now?.k ?? "still"} style={{ transformOrigin: "50% 100%", animation: now === undefined ? "skate-beside 2.4s ease-in-out infinite" : "skate-beside-does .6s ease-out" }}>
         <QuitterFigure relic={relic} tall={tall} />
       </div>
-      {says !== null && <span className="display" style={{ ...SIGN, position: "absolute", right: 0, bottom: "100%", fontSize: props.phone === true ? "var(--fs-sm)" : "var(--fs-md)" }}>{says}</span>}
+      {sign !== null && <span className="display" data-lit={sign.lit} style={{ ...SIGN, ...(sign.lit === true ? { background: SIGN_RED } : {}), position: "absolute", right: 0, bottom: "100%", fontSize: props.phone === true ? "var(--fs-sm)" : "var(--fs-md)" }}>{sign.says}</span>}
     </div>
   );
 }
