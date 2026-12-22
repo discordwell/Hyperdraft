@@ -209,7 +209,7 @@ grown("sunplume", "Sunplume", (E, E), ("downy", "emberchick"), 7, hit("Fan the F
 vast("twinblade", "Twinblade", (E, E, S, S), ("helmbeak", "sunplume"), 11, hit("Both Blades", 4, 3, times=2),
      art=_r("aurelia_the_warleader_ex"), powers=[on("came", Do("hurt", 3, "foe"))])
 vast("highsun", "Highsun", (S, S, S, ANY), ("helmbeak", "sunplume"), 12, hit("High Noon", 4, 7), art=_r("razia_boros_archangel"),
-     powers=[on("grown", Do("relight", 1)), on("came", Do("hurt", 1, "foe bench"))])
+     powers=[on("grown", Do("relight", 1))])
 
 # ── Loners: they never grow ──────────────────────────────────────────────────
 _of("Loners", "glow")
