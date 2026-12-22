@@ -106,6 +106,7 @@ export const RUN_CSS = `
 .lead-hook { display: block; flex: none; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
 .lead-pays, .pay { display: inline-flex; align-items: center; gap: 6px; }
+.pay-way { font-size: 13px; margin-right: 4px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
 .hint-disc { display: inline-flex; flex: none; }
 .hint-disc .fact { width: 30px; height: 30px; justify-content: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); border: var(--stroke-hair) solid var(--ink); }

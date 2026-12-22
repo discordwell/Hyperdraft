@@ -13,7 +13,8 @@ REMOTE_DIR ?= /opt/hyperdraft
 # (yard/games/<id>/release.json "art", in Git LFS), at the ref that deploys
 # (scripts/roguelike/pinned-art.sh). docker-compose.prod.yml mounts the host's
 # art-runs read-only and the server reads each game's folder from it, so a pin
-# that names a new folder needs only this seed, no compose change.
+# that names a new folder needs only this seed, no compose change. publish.sh
+# runs it for the one folder a game it publishes reads, when that is not whole.
 YARD_ART_REF ?= origin/main
 YARD_ART_DIRS = $(shell scripts/roguelike/pinned-art.sh $(YARD_ART_REF))
 
@@ -22,6 +23,7 @@ help:
 	@echo "  seed-art        Pull card art + scp-art onto the production host via Git LFS."
 	@echo "                  Idempotent. Run after first deploy or when art changes."
 	@echo "  seed-art-local  Same as seed-art but for the local checkout."
+	@echo "  (publish a roguelike: scripts/roguelike/publish.sh <id>)"
 	@echo "  seed-yard-art   Pull the art every roguelike's release pin names onto the production host via Git LFS."
 	@echo "  seed-yard-art-local  Same as seed-yard-art but for the local checkout."
 	@echo "  docker-build    Build the production image locally (no push)."
@@ -49,9 +51,7 @@ seed-art-local:
 # pictures, from the LFS pointers in $(YARD_ART_REF) on THIS machine, streamed
 # to the host as a tar; the host turns each pointer into its picture with
 # `git lfs smudge` and needs no `git fetch`. Fails while a pointer is left.
-# Run it BEFORE the deploy that moves a pin to a new folder: deploy.sh's step 4
-# stops, with the old site still up, while a pinned folder is not whole on the
-# host. The script goes up with the seed (the host's copy may be an older
+# The script goes up with the seed (the host's copy may be an older
 # deploy's), and .lfsconfig is the host's from any earlier deploy.
 seed-yard-art:
 	@for dir in $(YARD_ART_DIRS); do \

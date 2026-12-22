@@ -1,20 +1,68 @@
-import type { Mechanic } from "../../../packages/core/src/index.ts";
-import { changeStacks } from "../../../packages/core/src/index.ts";
+import type { EncSim, EnemyUid, Game, Json, Mechanic } from "../../../packages/core/src/index.ts";
+import { applyStatus, drive, emitMech, fireHook } from "../../../packages/core/src/index.ts";
 
-export const wickRule = "End your turn with exactly 1 energy to gain 2 Grit (+2 damage per hit for this fight).";
+/**
+ * `spark`: Flame for ending a turn on exactly one energy. `carry`: Flame the next fight starts with for each fight in a
+ * row won on exactly one; 0 switches the carried flame off, to measure what it is worth.
+ */
+export const WICK_TUNING = { spark: 2, carry: 2 };
+export const wickRule = "End your turn with exactly 1 energy to gain 2 Flame: +2 damage per hit for this fight.";
+export const carryRule = "Win a fight with exactly 1 energy left and your lantern stays lit: start the next one with 2 Flame, and 2 more for each win like it in a row. Miss once and it goes out.";
 const options = () => [""];
 
-export const wick: Mechanic = {
+/** What the run keeps: how many fights in a row were won with one energy left, and what the last fight did to it. */
+export type Lantern = { readonly lit: number; readonly last: "lit" | "out" | "dark" | null };
+/** What a fight keeps: the fights in a row it began with. */
+export type Carried = { readonly lit: number };
+
+const tuned = (game: Game): typeof WICK_TUNING => (game.content.tuning as { readonly mech?: { readonly wick?: typeof WICK_TUNING } }).mech?.wick ?? WICK_TUNING;
+
+/** The Flame a fight begins with after `lit` such wins in a row. */
+export const flameOf = (lit: number, game?: Game): number => (game === undefined ? WICK_TUNING : tuned(game)).carry * lit;
+
+export const lanternOf = (run: { readonly mech?: Readonly<Record<string, Json>> }): Lantern => (run.mech?.["wick"] as Lantern | undefined) ?? { lit: 0, last: null };
+
+const kindle = (sim: EncSim, stacks: number) => {
+  applyStatus(sim, { unit: "player" }, "grit", stacks, { source: { src: "case" }, target: null as EnemyUid | null, subject: null, paired: false });
+  drive(sim);
+};
+
+/** What the next fight's opening Flame is worth, in health, to a player who could keep it. */
+const worth = (lit: number): number => 6 + 2 * Math.min(8, lit);
+
+const mechanic: Mechanic<Carried, Lantern> = {
   id: "wick", role: "defining", secondWay: false, writes: ["statuses"], tuning: {},
-  rules: [{ id: "wick.spark", text: wickRule }], check: () => [],
+  rules: [{ id: "wick.spark", text: wickRule }, { id: "wick.carry", text: carryRule }], check: () => [],
+  init: (_, run) => ({ lit: run?.lit ?? 0 }),
+  run: {
+    init: () => ({ lit: 0, last: null }),
+    close: (sim, fight) => {
+      const lit = fight?.lit ?? 0;
+      if (sim.enc.player.energy === 1) return { lit: lit + 1, last: "lit" };
+      return { lit: 0, last: lit > 0 ? "out" : "dark" };
+    },
+    carried: (game, run) => (run.lit === 0 ? null : `lantern lit: next fight starts with ${flameOf(run.lit, game)} Flame`),
+  },
+  value: (sim, fight) => (sim.enc.outcome === "victory" && sim.enc.player.energy === 1 && tuned(sim.game).carry > 0 ? worth(fight.lit) : 0),
+  observe: (es, fight) => ({ lit: fight.lit, next: flameOf(fight.lit + 1, es.game), played: es.enc.turnState.played }),
   hooks: {
+    turnStart(sim, fight) {
+      const flame = flameOf(fight.lit, sim.game);
+      if (sim.enc.turn !== 1 || flame === 0) return;
+      emitMech(sim, "wick", "carried", flame, () => `Your lantern is still lit. ${flame} Flame.`);
+      kindle(sim, flame);
+    },
     turnEnd(sim) {
-      if (sim.enc.player.energy === 1) changeStacks(sim, { unit: "player" }, "grit", 2);
+      // The wick lights before end-turn Habits read Flame and before the Jar carries energy.
+      if (sim.enc.player.energy === 1) kindle(sim, tuned(sim.game).spark);
+      fireHook(sim, { on: "turnEnd" });
+      drive(sim);
     },
   },
   endTurn: {
     none: () => "", menu: options, cards: () => [], search: { seeds: options },
-    problem: (_, payload) => payload === "" ? null : "The wick lights automatically.",
-    name: () => "end turn (keep exactly 1 energy for +2 Grit)",
+    problem: (_, payload) => (payload === "" ? null : "The wick lights automatically."),
+    name: () => "end turn (keep exactly 1 energy for +2 Flame)",
   },
 };
+export const wick = mechanic as unknown as Mechanic;

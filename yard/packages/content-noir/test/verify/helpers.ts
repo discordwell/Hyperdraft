@@ -22,9 +22,17 @@ import type {
   Sym,
 } from "@yard/core";
 import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, progressSteps, scryShown, spendAction, step, stepKey } from "@yard/core";
-import { noir, noirStatuses, noirWords } from "../../src/index.ts";
+import { noir as shipped, noirStatuses, noirWords } from "../../src/index.ts";
 
-export { noir };
+const { firstInWait: _waits, ...tuning } = shipped.content.tuning;
+/**
+ * The game with its people acting from turn 1 and each kind of case paying one sum, for the tests that read a card, a
+ * rule or a case's staging turn by turn. That nobody swings on turn 1 of the real game is act1-fights.test.ts's.
+ */
+export const noir: Game = {
+  ...shipped,
+  content: { ...shipped.content, tuning, economy: { ...shipped.content.economy, gold: { normal: 15, elite: 30, boss: 100 } } },
+};
 
 // ---------------------------------------------------------------------------
 // Content

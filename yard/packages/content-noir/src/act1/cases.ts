@@ -98,13 +98,12 @@ export const ninthStreet: CaseDef = {
  * (lint 19), and cards that target an enemy cannot be played (rule 71). The owner, 2026-12-02 (BRIEF 1.4):
  * "Sometimes there are no enemies and a clock instead: a burning building that deals damage until the symbols are
  * done." The owner, 2026-12-04 (BRIEF 5.4): "I don't want a timer." So the fire burns every enemy turn and its number
- * changes only when something happens in the picture: 5, then 8 from the moment the door is open, since the open
+ * changes only when something happens in the picture: more from the moment the door is open, since the open
  * door draws the fire (rule 139). It no longer grows with the turn's number.
  */
-// tune-attrition (2026-12-05): 5, then 8 through the door (were 4 and 6), so a hand without Block pays; no person in it,
-// so the calendar (rule 185) does not size it.
-const fire = action("fire", "Smoke", [damage(5, { target: player })], "flame");
-const fireThroughTheDoor = action("fire_through_the_door", "Flames", [damage(8, { target: player })], "flame");
+// A hand without Block pays; no person in it, so the calendar (rule 185) does not size it.
+const fire = action("fire", "Smoke", [damage(6, { target: player })], "flame");
+const fireThroughTheDoor = action("fire_through_the_door", "Flames", [damage(10, { target: player })], "flame");
 
 export const tarStreet: CaseDef = {
   id: TAR_STREET, name: "Smoke Over Tar Street", act: 1, tier: "normal", street: false,

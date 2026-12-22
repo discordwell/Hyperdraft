@@ -104,9 +104,10 @@ export type Condition =
   | { readonly cond: "statusesOnEnemies"; readonly statuses: NonEmpty<StatusId> }
   /** The case has a rival meter that has not filled. */
   | { readonly cond: "hasMeter" }
-  /** V8: the count, read as the `if` is reached, is at least or at most the number. The turn number stays with `turnIs`. */
+  /** V8: compare the count as the `if` is reached. The turn number stays with `turnIs`. */
   | { readonly cond: "compare"; readonly of: Count; readonly atLeast: number }
   | { readonly cond: "compare"; readonly of: Count; readonly atMost: number }
+  | { readonly cond: "compare"; readonly of: Count; readonly exactly: number }
   /** V9: an earlier operation of this effect took the chosen target off the board (rules 58, 70). */
   | { readonly cond: "targetDefeated" }
   /**
@@ -359,7 +360,7 @@ export const OPS_ALLOWED_IN = {
   intent: INTENT,
   /** A Scene's actions: an enemy's; `meter`, rule 60's drain (Sluice Gate Nine's water going down); and `call`, a room that lets its next people in (the elevator's doors). */
   scene: [...INTENT, "meter", "call"],
-  caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "if"],
+  caseEffect: ["summon", "flee", "changeIntent", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "tip", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
 

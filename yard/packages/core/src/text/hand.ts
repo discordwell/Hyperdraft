@@ -58,7 +58,7 @@ export function handCardText(es: EncSim, uid: CardUid): string {
   if (face === null) return cardText(later, def, upgraded);
   const aimed = needsTarget(face);
   const blind = effectSentences(playParts(es, uid, null), face.effect);
-  const each = aimed ? targetsOf(es, face).map((target) => effectSentences(playParts(es, uid, target), face.effect)) : [blind];
+  const each = aimed ? targetsOf(es, uid, face).map((target) => effectSentences(playParts(es, uid, target), face.effect)) : [blind];
   const body = blind.map((s, k) => (each.length > 0 && each.every((t) => t[k] === each[0]![k]) ? each[0]![k]! : s));
   return cardText(later, def, upgraded, body);
 }

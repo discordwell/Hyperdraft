@@ -1,0 +1,93 @@
+"""Mage: the moon's scholars. Every card you burn goes off, and goes off again."""
+from src.cards.hearth.kit import *
+
+M = "Mage"
+
+hero(M, "Ayame of the Moon", "kamigawa/cloud_cuckoo_land", "Everything you burn goes off. Then make it go off again.")
+power(M, "Moonbeam", 2, "Deal 1 damage to any target.", "kamigawa/patron_of_the_moon",
+      lambda g, me, src, t: g.hit(t, 1, g.sides[me].power_id, me), "any:character")
+
+spell(M, "moon_spark", "Moon Spark", 1, "Deal {3} damage to a minion. Ember: Deal 1 damage to any target.",
+      "kamigawa/force_spike", lambda g, me, src, t: g.hit(t, 3, src.id, me, spell=True), "any:minion",
+      ember=lambda g, me, card, t: g.hit(t, 1, card.id, me), ember_target="any:character")
+
+spell(M, "star_charts", "Star Charts", 3, "Draw 2 cards. Ember: Draw a card.", "kamigawa/reality_chip_bearer",
+      lambda g, me, src, t: g.draw(me, 2), ember=lambda g, me, card, t: g.draw(me))
+
+
+def _cold_moon(g, me, src, t):
+    for m in g.sides[1 - me].board[:]:
+        g.hit(m.id, 1, src.id, me, spell=True)
+        g.freeze(m.id)
+
+
+spell(M, "cold_moon", "Cold Moon", 3, "Deal {1} damage to all enemy minions and Freeze them. Ember: Freeze an enemy minion.",
+      "kamigawa/eye_of_nowhere_diviner", _cold_moon, ember=lambda g, me, card, t: t and g.freeze(t),
+      ember_target="foe:minion")
+
+
+def _wave(n, spell):
+    def do(g, me, src, t):
+        for m in g.sides[1 - me].board[:]:
+            g.hit(m.id, n, src.id, me, spell=spell)
+    return do
+
+
+spell(M, "rising_tide", "Rising Tide", 6,
+      "Deal {4} damage to all enemy minions. Ember: Deal 1 damage to all enemy minions.", "kamigawa/tide_of_knowledge",
+      _wave(4, True), ember=_wave(1, False))
+
+spell(M, "falling_star", "Falling Star", 4, "Deal {6} damage to any target. Ember: Deal 2 damage to the enemy hero.",
+      "kamigawa/cancel", lambda g, me, src, t: g.hit(t, 6, src.id, me, spell=True), "any:character",
+      ember=lambda g, me, card, t: g.hit(foe_hero(g, me), 2, card.id, me))
+
+minion(M, "cloud_reader", "Cloud Reader", 2, 2, 2, "Your spells deal 1 more damage. Glow: Your spells deal 1 more damage.",
+       "kamigawa/soratami_savant", spell_damage=1, glow={"spell_damage": 1})
+
+
+def _lantern_moth(g, me, m, seat, info):
+    if seat == me:
+        for other in g.sides[1 - me].board[:]:
+            g.hit(other.id, 1, m.id, me)
+        g.hit(foe_hero(g, me), 1, m.id, me)
+        g.settle()
+
+
+minion(M, "sky_dancer", "Sky Dancer", 3, 2, 4, "After you burn a card, deal 1 damage to all enemies.",
+       "kamigawa/soratami_cloudskater", on={"burned": _lantern_moth}, worth=3)
+
+
+def _echo(g, me, src, t):
+    stone = next((s for s in g.sides[me].hearth if s.card.id == t), None)
+    if stone is not None:
+        g.ember_somewhere(me, stone.card)
+
+
+spell(M, "echo", "Echo", 1, "A card in your hearth does its Ember again.", "kamigawa/reverberate", _echo, "own:stone",
+      target_if=lambda g, me, s: s.card.d.ember is not None,
+      ember=lambda g, me, card, t: g.hit(t, 1, card.id, me), ember_target="any:character")
+
+minion(M, "moonlit_warden", "Moonlit Warden", 4, 3, 5, "Freezes whatever it damages.", "kamigawa/soratami_mirror_guard",
+       on={"freezes": True}, worth=1)
+
+minion(M, "mirror_twin", "Mirror Twin", 4, 3, 4, "Your Embers happen twice.", "kamigawa/higure_mirror_reflection",
+       on={"embers": 1}, worth=2)
+
+minion(M, "scroll_keeper", "Scroll Keeper", 5, 3, 5, "When played: Take a spell back from your hearth. It costs 3 less.",
+       "kamigawa/tamiyo_field_researcher", target="own:stone", target_if=lambda g, me, s: s.card.d.kind == "spell",
+       play=lambda g, me, m, t: t and g.take_back(me, t, 3))
+
+
+def _moon_queen(g, me, m, t):
+    for card in stones(g, me, lambda c: c.d.ember is not None):
+        if g.over:
+            return
+        spec = card.d.ember_target
+        at = g.targets("foe:" + spec.split(":")[1], me) if spec else [0]
+        if at:
+            g.ember(me, card, g.pick(at))
+
+
+minion(M, "moon_queen", "The Moon Queen", 8, 6, 6,
+       "When played: Every card in your hearth does its Ember again, at random enemies.",
+       "kamigawa/the_wandering_emperor_cloud_sovereign", play=_moon_queen)

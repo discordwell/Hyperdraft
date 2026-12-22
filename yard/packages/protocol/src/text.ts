@@ -124,10 +124,10 @@ function sentence(s: string): string {
   return s.endsWith(".") ? s : `${s}.`;
 }
 
-/** "Jab #1 (1) [boot]"; an offered card has no uid yet. */
+/** "Jab #1 (1) [boot]", or a module's head in place of the energy cost ("Whisk #8 (1 Glow, 1/1 follower)"); an offered card has no uid yet. */
 function cardHead(c: CardFaceView | CardView): string {
   const name = `${cardLabel(c)}${"uid" in c ? ` #${c.uid}` : ""}`;
-  const cost = c.cost === null ? "" : ` (${c.cost})`;
+  const cost = c.head !== undefined ? ` (${c.head})` : c.cost === null ? "" : ` (${c.cost})`;
   const symbols = c.symbols.length === 0 ? "" : ` [${c.symbols.join(", ")}]`;
   return `${name}${cost}${symbols}`;
 }
@@ -320,7 +320,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
     const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names, plainEnd);
     const move = e.justIn ? `just in, does not act this turn${rule(w, 54)}; next turn: ${shown}` : shown;
-    lines.push(`  ${who}: ${healthWord(w)} ${e.hp}/${e.maxHp}, ${blockWord(w)} ${e.block}${st === "" ? "" : `, ${st}`}; ${move}`);
+    // A foe that is a creature with a body of its own ("1/5"; core mechanic.ts `foeBody`) is said by it, and by its Block only with some.
+    const life = e.body === undefined || e.block > 0 ? `${e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`}, ${blockWord(w)} ${e.block}` : e.body;
+    lines.push(`  ${who}: ${life}${st === "" ? "" : `, ${st}`}; ${move}`);
     if (e.moves !== undefined) lines.push(`    ${movesLine(e.moves)}`);
   }
   // Ask T3-caged: who a module caged this fight, in the game's word ("Scaffold Dummy is roped in.").
@@ -351,6 +353,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(allHidden && v.enemies.length > 0 && named.length === 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} ${w.incomingAfter ?? "after Block"}${plainEnd === null ? "" : ` ${plainEnd}`}${named.length === 0 ? "" : `; ${named.join("; ")}`}${unnamed}`);
   // Each module's own lines (core mechanic.ts narrate), as the observation carries them.
   for (const l of v.mechLines ?? []) lines.push(l);
+  if (v.paying !== undefined) lines.push(`Pays by how it ends. Now: ${v.paying.now.text}. ${v.paying.ways.map((p) => `${p.says}: ${p.text}`).join("; ")}.`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
   const read = v.drinking.thisTurn;
@@ -394,7 +397,10 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.plays !== null) lines.push(`${v.plays.text}.`);
   const p = v.pending;
   if (p !== null) {
-    if (p.choice === "scryPlace") {
+    if (p.choice === "scryPlace" && p.take === 1) {
+      lines.push("You look at these cards, and take one:");
+      [...p.window, ...p.revealed].forEach((c, i) => lines.push(`  ${i + 1}. ${card(c)}`));
+    } else if (p.choice === "scryPlace") {
       // Rules 86-90 (2026-12-06, BRIEF 5.12): the whole scry at once, the window's cards and the new ones, one answer.
       lines.push("Scry: your window and the cards this scry revealed, in the order you would draw them now:");
       // The window's texts are listed above; the new cards' are here.
@@ -428,6 +434,15 @@ const MUST_FOLLOW: Readonly<Record<120 | 132, (day: number) => string>> = {
 function hubLines(hub: BoardView["hub"], before: string): string[] {
   if (hub === undefined) return [];
   return [`${before} you can also:`, ...hub.map((h) => `  ${hubName(h)}${h.gives === undefined ? "" : `: ${h.gives}`}`)];
+}
+
+/**
+ * The modules' settings (core mechanic.ts Settings; ask T3-settings): typed as each reads, as often as wanted, and never
+ * among the numbered actions. Only a game with a setting shows them, so every other game's text is unchanged.
+ */
+function settingLines(settings: BoardView["settings"]): string[] {
+  if (settings === undefined) return [];
+  return ["You can set these as often as you like, typed as each reads:", ...settings.map((x) => `  ${x.name}${x.now === undefined ? "" : ` (${x.now})`}`)];
 }
 
 /**
@@ -556,7 +571,7 @@ function board(v: BoardView, w: Words): string[] {
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once${ruleCited(w, "rule 122")}.`);
   }
   // The modules' acts between fights (X4b): none ends the day.
-  lines.push(...hubLines(v.hub, "Before the next fight"));
+  lines.push(...hubLines(v.hub, "Before the next fight"), ...settingLines(v.settings));
   return lines;
 }
 
@@ -581,7 +596,7 @@ function reward(v: RewardView, w: Words): string[] {
       ? [`${v.choice.take === null ? capital(choose) : `${v.choice.take}: ${choose}`}${v.choice.picks === undefined ? "" : ` (${v.choice.picks} of them go in your deck)`}:`, ...v.choice.options.flatMap(offer)]
       : [v.choice.choice === "prizeRelic" ? (v.choice.options.length === 1 ? "Take it, or leave it:" : `Take a ${relic}, or leave them:`) : `Choose a ${relic}:`, ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
   // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
-  return [...choice, ...hubLines(v.hub, "Before you choose")];
+  return [...choice, ...hubLines(v.hub, "Before you choose"), ...settingLines(v.settings)];
 }
 
 function fence(v: FenceView, w: Words): string[] {
@@ -594,6 +609,9 @@ function fence(v: FenceView, w: Words): string[] {
     `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`,
     // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).
     ...(v.kept === undefined || v.kept.length === 0 ? [] : [`  Never your last ${orList(v.kept)}${w.keptWhy === undefined ? "" : `: ${w.keptWhy}`}.`]),
+    // The acts of the modules listed here (core HubActs.atFence; ask T3-button-screens) and their settings.
+    ...hubLines(v.hub, "Before you leave"),
+    ...settingLines(v.settings),
   ];
 }
 
@@ -637,7 +655,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       break;
     case "board":
       // A run on a map goes on along its paths: the board is the map (core run/map.ts).
-      lines.push(...(r.map === undefined ? board(s, w) : [...mapLines(r.map, w), ...hubLines(s.hub, "Before the next stop")]));
+      lines.push(...(r.map === undefined ? board(s, w) : [...mapLines(r.map, w), ...hubLines(s.hub, "Before the next stop"), ...settingLines(s.settings)]));
       break;
     case "reward":
       // The run's own first choice is titled in the game's words, apart from a fight's reward (HT-a, content firstChoice).

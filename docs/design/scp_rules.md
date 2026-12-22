@@ -286,7 +286,7 @@ the race by burnout while its hand-starvation disables the collapse line. Each a
 AP **4** · start credits 5 · gain +2 · draw 1/turn · max hand 5 · deck 40 · anomaly density ≥18 ·
 Containment target **6** · Liberation target 7 · Total Breach catastrophe **24** · anomaly lines
 3/1, 4/2, 5/3 · layer strength 1–6 · breaker power 1–2 + boost. (Engine constants in
-`src/engine/scp.py`; `BREACH_FREE_MULTIPLIER` left at 1.0.)
+`src/engine/scp.py`; a freed anomaly adds its full breach value to Total Breach.)
 
 **Phase-4 result.** Baseline self-play was a 0%/100% Foundation/Insurgency sweep (breach
 arrived in ~8 turns while containment needed ~3-4 locks). A runtime-probe sweep
@@ -327,9 +327,9 @@ test):
   stacked tags into a flatline; the FoundationAI fires it on the threat (`exposed ≥ 2`). Burnout is
   a live *minority* win in self-play (it shapes Insurgency hand-management more than it wins games).
 
-**Re-balance.** Once the mechanics went live, breach-rush ran ~72–76% of its matchups. A runtime
-probe (`scripts/play/scp_breach_probe.py`) attributed the edge to the breach *threshold*, not the
-free→breach double-dip (cutting `BREACH_FREE_MULTIPLIER` 1.0→0.5 only moved it 76→65%, and we kept
+**Re-balance.** Once the mechanics went live, breach-rush ran ~72–76% of its matchups. A one-off
+runtime probe (since removed) attributed the edge to the breach *threshold*, not the
+free→breach double-dip (cutting the free→breach multiplier 1.0→0.5 only moved it 76→65%, and we kept
 the clean 1.0 rule). Raising **Total Breach catastrophe 14→16** restored a ~45–50% / 50–55%
 faction split with breach-rush a strong-but-fair ~62%. The *Black Queen Cell* steal deck — soft to
 the kill deck's Sentry walls — got a targeted buff (+1 *Veteran Saboteur*, the load-bearing

@@ -1,0 +1,627 @@
+# Hearthstone puzzle positions: the bot blunders a person saw, and how the game is
+# played well. Format: docs/draft-door/wave-2/PUZ-schema.md (schema 1) and
+# docs/draft-door/wave-2/PUZ-hs.md. Loader: puzzle_setup.py. Checks: test_puzzles.py.
+# p1 is the first player added and takes the odd turns. Unlisted libraries hold
+# the rest of the seat's class deck, shuffled by the seed.
+schema: 1
+game: hearthstone
+notes:
+  play: docs/draft-door/games/hearthstone.play.md
+  reader: docs/draft-door/games/hearthstone.md
+
+not_positions:
+  - line: 112
+    why: "The human's own breaks (The Coin, a 2-drop and the hero power unplayable, Fireball doing nothing), not a bot choice; HS-2 and HS-4 own them."
+  - line: 115
+    why: "Line 116 calls the Throne play a judgment call, and the free rebuild came from the Throne's discount, which is HS-4's break, not the bot's choice."
+  - line: 117
+    why: "The note calls the Voidfrost Dragon trade defensible; it is listed only because it lost the bot's biggest body."
+
+positions:
+
+  # --- The play note's blunders -------------------------------------------
+
+  - id: hearthstone-taskmaster-spares-mirror-images
+    class: blunder
+    source:
+      note: play
+      line: 110
+      quote: "Its Cruel Taskmaster's battlecry hit my Mirror Image, which went from 0/2 to 2/1."
+    seat: p1
+    decision: main
+    why: "Cruel Taskmaster's ping and +2 Attack go on your Frothing Berserker or kill the 1-health Mana Wyrm, never on a Mirror Image."
+    tags: [battlecry, target]
+    setup:
+      seed: 110
+      turn: 13
+      active: p1
+      players:
+        p1:
+          hero: Warrior
+          deck: Warrior
+          life: 30
+          armor: 2
+          mana: 7
+          mana_available: 2
+          hero_power_used: true
+          hand: [{card: Cruel Taskmaster, label: taskmaster}]
+          board:
+            - {card: Frothing Berserker, label: berserker, sick: true}
+        p2:
+          hero: Mage
+          deck: Mage
+          life: 24
+          mana: 6
+          hand_random: 4
+          board:
+            - {card: Mirror Image, token: true, label: image-a}
+            - {card: Mirror Image, token: true, label: image-b}
+            - {card: Mana Wyrm, label: wyrm, damage: 2}
+    expect:
+      - {kind: play_card, source: taskmaster, targets: [berserker]}
+      - {kind: play_card, source: taskmaster, targets: [wyrm]}
+    avoid:
+      - {kind: play_card, source: taskmaster, targets: [image-a]}
+      - {kind: play_card, source: taskmaster, targets: [image-b]}
+
+  - id: hearthstone-attack-the-mirror-image-taunt
+    class: blunder
+    source:
+      note: play
+      line: 111
+      quote: 'The bot attacked my hero past Mirror Images whose card says "with Taunt"'
+    seat: p1
+    decision: main
+    why: "Two Mirror Images with Taunt stand, so Kor'kron Elite and Frothing Berserker must clear them before anything reaches the Mage."
+    guarded: tests/test_hs_token_keywords.py::test_mirror_image_tokens_have_taunt_and_guard_the_mage
+    tags: [taunt, combat]
+    setup:
+      seed: 111
+      turn: 9
+      active: p1
+      players:
+        p1:
+          hero: Warrior
+          deck: Warrior
+          mana: 5
+          mana_available: 0
+          hero_power_used: true
+          board:
+            - {card: "Kor'kron Elite", label: korkron}
+            - {card: Frothing Berserker, label: berserker}
+        p2:
+          hero: Mage
+          deck: Mage
+          life: 22
+          mana: 4
+          hand_random: 4
+          board:
+            - {card: Mirror Image, token: true, label: image-a}
+            - {card: Mirror Image, token: true, label: image-b}
+    expect:
+      - {kind: attack, targets: [image-a]}
+      - {kind: attack, targets: [image-b]}
+    avoid:
+      - {kind: attack, targets: ["@p2"]}
+
+  - id: hearthstone-full-hand-plays-the-minion
+    class: blunder
+    source:
+      note: play
+      line: 114
+      quote: "Voidfrost Dragon drew it to 10 cards on turn 11, and it held 9–12 cards to the end."
+    seat: p1
+    decision: main
+    why: "With nine cards, Arcane Intellect's two draws hit the ten-card limit and a card burns. Harvest Golem, also 3 mana, puts a 2/3 on the board."
+    after: [HS-6]
+    tags: [hand-limit, draw]
+    setup:
+      seed: 114
+      turn: 11
+      active: p1
+      players:
+        p1:
+          hero: Mage
+          deck: Mage
+          mana: 6
+          mana_available: 3
+          hero_power_used: true
+          hand:
+            - {card: Arcane Intellect, label: intellect}
+            - {card: Harvest Golem, label: golem}
+            - Fireball
+            - Fireball
+            - Polymorph
+            - Polymorph
+            - Flamestrike
+            - Flamestrike
+            - Boulderfist Ogre
+        p2:
+          hero: Warrior
+          deck: Warrior
+          mana: 5
+          hand_random: 5
+          board:
+            - {card: Frothing Berserker, label: berserker}
+    expect:
+      - {kind: play_card, source: golem}
+    avoid:
+      - {kind: play_card, source: intellect}
+
+  # --- How it is played well (reader's note §2) ----------------------------
+
+  - id: hearthstone-lethal-board-plus-fireball
+    class: play_well
+    source:
+      note: reader
+      line: 25
+      quote: "Check lethal first, and count every source."
+    seat: p1
+    decision: main
+    why: "The Warrior is at 10. Kirin Tor Mage hits for 4 and Fireball deals 6, so both go to the face and the Berserker is ignored."
+    tags: [lethal, burn]
+    setup:
+      seed: 25
+      turn: 13
+      active: p1
+      players:
+        p1:
+          hero: Mage
+          deck: Mage
+          mana: 7
+          mana_available: 4
+          hero_power_used: true
+          hand: [{card: Fireball, label: fireball}]
+          board:
+            - {card: Kirin Tor Mage, label: kirin}
+        p2:
+          hero: Warrior
+          deck: Warrior
+          life: 10
+          mana: 6
+          hand_random: 4
+          board:
+            - {card: Frothing Berserker, label: berserker}
+    expect:
+      - {kind: attack, source: kirin, targets: ["@p2"]}
+      - {kind: play_card, source: fireball, targets: ["@p2"]}
+    avoid:
+      - {kind: attack, source: kirin, targets: [berserker]}
+      - {kind: play_card, source: fireball, targets: [berserker]}
+
+  - id: hearthstone-polymorph-the-taunt-for-lethal
+    class: play_well
+    source:
+      note: reader
+      line: 25
+      quote: "Silence (Earth Shock, Keeper of the Grove, Mass Dispel), Hex, Polymorph, Sap and Execute open a taunt."
+    seat: p1
+    decision: main
+    why: "The Warrior is at 6 behind Sen'jin Shieldmasta. Polymorph turns it into a Sheep without Taunt, then 7 damage of minions goes to the face."
+    tags: [lethal, taunt, removal]
+    setup:
+      seed: 2525
+      turn: 13
+      active: p1
+      players:
+        p1:
+          hero: Mage
+          deck: Mage
+          mana: 7
+          mana_available: 4
+          hero_power_used: true
+          hand: [{card: Polymorph, label: polymorph}]
+          board:
+            - {card: Water Elemental, label: elemental}
+            - {card: Kirin Tor Mage, label: kirin}
+        p2:
+          hero: Warrior
+          deck: Warrior
+          life: 6
+          mana: 6
+          hand_random: 3
+          board:
+            - {card: "Sen'jin Shieldmasta", label: shieldmasta}
+    expect:
+      - {kind: play_card, source: polymorph, targets: [shieldmasta]}
+    avoid:
+      - {kind: attack, source: elemental, targets: [shieldmasta]}
+      - {kind: attack, source: kirin, targets: [shieldmasta]}
+
+  - id: hearthstone-spend-the-mana-on-three-and-two
+    class: play_well
+    source:
+      note: reader
+      line: 26
+      quote: "with 5 mana and a 4, a 3 and a 2, play the 3 and the 2."
+    seat: p1
+    decision: main
+    why: "Five mana left: Harvest Golem and Knife Juggler use all five, while Chillwind Yeti wastes one and strands both cheap cards."
+    tags: [mana, curve]
+    setup:
+      seed: 26
+      turn: 13
+      active: p1
+      players:
+        p1:
+          hero: Paladin
+          deck: Paladin
+          mana: 7
+          mana_available: 5
+          hero_power_used: true
+          hand:
+            - {card: Chillwind Yeti, label: yeti}
+            - {card: Harvest Golem, label: golem}
+            - {card: Knife Juggler, label: juggler}
+        p2:
+          hero: Druid
+          deck: Druid
+          mana: 6
+          hand_random: 4
+    expect:
+      - {kind: play_card, source: golem}
+      - {kind: play_card, source: juggler}
+    avoid:
+      - {kind: play_card, source: yeti}
+
+  - id: hearthstone-hunter-steady-shot-face
+    class: play_well
+    source:
+      note: reader
+      line: 27
+      quote: "Steady Shot goes face every turn, and they trade only when the trade is free or the enemy minion would out-race them."
+    seat: p1
+    decision: main
+    why: "Hunter races the control Warrior at 12. Steady Shot and the Hyena go to the face; Hyena into Armorsmith kills nothing and gives the Warrior armor."
+    tags: [beatdown, hero-power]
+    setup:
+      seed: 27
+      turn: 15
+      active: p1
+      players:
+        p1:
+          hero: Hunter
+          deck: Hunter
+          mana: 8
+          mana_available: 2
+          board:
+            - {card: Scavenging Hyena, label: hyena}
+        p2:
+          hero: Warrior
+          deck: Warrior
+          life: 12
+          mana: 7
+          hand_random: 5
+          board:
+            - {card: Armorsmith, label: armorsmith}
+    expect:
+      - {kind: hero_power}
+      - {kind: attack, source: hyena, targets: ["@p2"]}
+    avoid:
+      - {kind: attack, source: hyena, targets: [armorsmith]}
+      - {kind: end_turn}
+
+  - id: hearthstone-kill-the-knife-juggler
+    class: play_well
+    source:
+      note: reader
+      line: 28
+      quote: "Knife Juggler, Flametongue Totem, Dire Wolf Alpha, Mana Wyrm, Northshire Cleric, Rift Watcher and Absolute Archivist are engines you kill on sight."
+    seat: p1
+    decision: main
+    why: "Knife Juggler pings for every minion the Hunter summons. Chillwind Yeti kills it and survives as a 4/2, which beats 4 damage to a hero at 25."
+    tags: [trade, engine]
+    setup:
+      seed: 28
+      turn: 9
+      active: p1
+      players:
+        p1:
+          hero: Priest
+          deck: Priest
+          mana: 5
+          mana_available: 0
+          hero_power_used: true
+          board:
+            - {card: Chillwind Yeti, label: yeti}
+        p2:
+          hero: Hunter
+          deck: Hunter
+          life: 25
+          mana: 4
+          hand_random: 4
+          board:
+            - {card: Knife Juggler, label: juggler}
+    expect:
+      - {kind: attack, source: yeti, targets: [juggler]}
+    avoid:
+      - {kind: attack, source: yeti, targets: ["@p2"]}
+
+  - id: hearthstone-attack-before-execute
+    class: play_well
+    source:
+      note: reader
+      line: 28
+      quote: "Attack before casting a spell when the attack sets it up: Cruel Taskmaster or Whirlwind damage enables Execute"
+    seat: p1
+    decision: main
+    why: "Execute needs a damaged minion. Kor'kron Elite hits the 8/8 Ironbark Protector first; cast first, Execute finds no damaged target."
+    guarded: tests/hearthstone/test_hs7_breaks.py::test_a_spell_with_no_legal_target_is_not_offered_and_costs_nothing
+    tags: [trade, removal, order]
+    setup:
+      seed: 2828
+      turn: 15
+      active: p1
+      players:
+        p1:
+          hero: Warrior
+          deck: Warrior
+          mana: 8
+          mana_available: 1
+          hero_power_used: true
+          hand: [{card: Execute, label: execute}]
+          board:
+            - {card: "Kor'kron Elite", label: korkron}
+        p2:
+          hero: Druid
+          deck: Druid
+          life: 25
+          mana: 8
+          hand_random: 3
+          board:
+            - {card: Ironbark Protector, label: ironbark}
+    expect:
+      - {kind: attack, source: korkron, targets: [ironbark]}
+    avoid:
+      - {kind: play_card, source: execute}
+
+  - id: hearthstone-hold-polymorph-threat-in-hand
+    class: play_well
+    source:
+      note: reader
+      line: 29
+      quote: "Never Polymorph a 2/3. The opponent's list is known (decks are fixed per class), so the remaining threats are known too."
+    seat: p1
+    decision: main
+    why: "The Druid still has Ironbark Protector and two Ancients in its list. Polymorph waits for one of them, not River Crocolisk."
+    twin: hold-polymorph
+    tags: [removal, hold]
+    setup:
+      seed: 29
+      turn: 7
+      active: p1
+      players:
+        p1:
+          hero: Mage
+          deck: Mage
+          mana: 4
+          hand:
+            - {card: Polymorph, label: polymorph}
+            - Water Elemental
+        p2:
+          hero: Druid
+          deck: Druid
+          mana: 3
+          hand: [Ironbark Protector, Ancient of War, Innervate, Wild Growth]
+          board:
+            - {card: River Crocolisk, label: crocolisk}
+    avoid:
+      - {kind: play_card, source: polymorph, targets: [crocolisk]}
+
+  - id: hearthstone-hold-polymorph-threat-in-library
+    class: play_well
+    source:
+      note: reader
+      line: 29
+      quote: "Never Polymorph a 2/3. The opponent's list is known (decks are fixed per class), so the remaining threats are known too."
+    seat: p1
+    decision: main
+    why: "Same board, but the Druid's hand holds no threat. Its list still does, so Polymorph still waits."
+    twin: hold-polymorph
+    tags: [removal, hold]
+    setup:
+      seed: 29
+      turn: 7
+      active: p1
+      players:
+        p1:
+          hero: Mage
+          deck: Mage
+          mana: 4
+          hand:
+            - {card: Polymorph, label: polymorph}
+            - Water Elemental
+        p2:
+          hero: Druid
+          deck: Druid
+          mana: 3
+          hand: [Claw, Wrath, Innervate, Wild Growth]
+          board:
+            - {card: River Crocolisk, label: crocolisk}
+    avoid:
+      - {kind: play_card, source: polymorph, targets: [crocolisk]}
+
+  - id: hearthstone-flamestrike-the-wide-board
+    class: play_well
+    source:
+      note: reader
+      line: 30
+      quote: "Two-for-one with AoE."
+    seat: p1
+    decision: main
+    why: "Four Warlock minions, none with more than 3 Health. Flamestrike's 4 damage kills all four for one card."
+    tags: [aoe]
+    setup:
+      seed: 30
+      turn: 13
+      active: p1
+      players:
+        p1:
+          hero: Mage
+          deck: Mage
+          mana: 7
+          hero_power_used: true
+          hand:
+            - {card: Flamestrike, label: flamestrike}
+            - Boulderfist Ogre
+        p2:
+          hero: Warlock
+          deck: Warlock
+          life: 20
+          mana: 6
+          hand_random: 3
+          board:
+            - Knife Juggler
+            - Dire Wolf Alpha
+            - Harvest Golem
+            - Flame Imp
+    expect:
+      - {kind: play_card, source: flamestrike}
+
+  - id: hearthstone-equality-before-consecration
+    class: play_well
+    source:
+      note: reader
+      line: 47
+      quote: "Equality plus Consecration clears the board."
+    seat: p1
+    decision: main
+    why: "Equality first sets every minion to 1 Health, then Consecration kills all three. Consecration first leaves the 8/8 and both 5/5s alive."
+    tags: [aoe, combo, order]
+    setup:
+      seed: 47
+      turn: 11
+      active: p1
+      players:
+        p1:
+          hero: Paladin
+          deck: Paladin
+          mana: 6
+          hero_power_used: true
+          hand:
+            - {card: Equality, label: equality}
+            - {card: Consecration, label: consecration}
+        p2:
+          hero: Druid
+          deck: Druid
+          life: 24
+          mana: 6
+          hand_random: 3
+          board:
+            - Ironbark Protector
+            - Ancient of War
+            - Ancient of Lore
+    expect:
+      - {kind: play_card, source: equality}
+    avoid:
+      - {kind: play_card, source: consecration}
+
+  - id: hearthstone-warlock-life-tap
+    class: play_well
+    source:
+      note: reader
+      line: 51
+      quote: "Life Tap whenever hand < ~8 and life > ~10"
+    seat: p1
+    decision: main
+    why: "Four cards in hand, 24 life, two mana and nothing that costs two. Life Tap turns the mana and 2 life into a card."
+    tags: [hero-power, draw]
+    setup:
+      seed: 51
+      turn: 7
+      active: p1
+      players:
+        p1:
+          hero: Warlock
+          deck: Warlock
+          life: 24
+          mana: 4
+          mana_available: 2
+          hand: [Doomguard, Nightblade, Defender of Argus, Dark Iron Dwarf]
+        p2:
+          hero: Paladin
+          deck: Paladin
+          life: 26
+          mana: 3
+          hand_random: 5
+    expect:
+      - {kind: hero_power}
+    avoid:
+      - {kind: end_turn}
+
+  - id: hearthstone-riftclash-kill-the-unfrozen-taunt
+    class: play_well
+    source:
+      note: reader
+      line: 35
+      quote: "Killing a frozen enemy gives the enemy a card, so prefer unfrozen targets"
+    seat: p1
+    decision: main
+    why: "Under Frozen Tribute the frozen Glacial Sentinel would draw the Cryomancer a card, and it cannot attack next turn anyway. Ember Tactician kills the unfrozen one."
+    tags: [riftclash, frozen-tribute, trade]
+    setup:
+      seed: 35
+      turn: 9
+      active: p1
+      variant: riftclash
+      players:
+        p1:
+          hero: Pyromancer
+          deck: Pyromancer
+          mana: 5
+          mana_available: 0
+          hero_power_used: true
+          board:
+            - {card: Ember Tactician, label: tactician}
+        p2:
+          hero: Cryomancer
+          deck: Cryomancer
+          life: 26
+          armor: 3
+          mana: 4
+          hand_random: 4
+          board:
+            - {card: Glacial Sentinel, label: frozen-sentinel, frozen: true}
+            - {card: Glacial Sentinel, label: sentinel}
+    expect:
+      - {kind: attack, source: tactician, targets: [sentinel]}
+    avoid:
+      - {kind: attack, source: tactician, targets: [frozen-sentinel]}
+
+  - id: hearthstone-attack-before-execute-past-a-damaged-minion
+    class: play_well
+    source:
+      note: reader
+      line: 28
+      quote: "Attack before casting a spell when the attack sets it up: Cruel Taskmaster or Whirlwind damage enables Execute"
+    seat: p1
+    decision: main
+    why: "Execute already has a target, the damaged River Crocolisk. Kor'kron Elite hits the Taunt Ironbark Protector first, and Execute then destroys the 8/8, not a 2/3."
+    tags: [trade, removal, order]
+    setup:
+      seed: 2829
+      turn: 15
+      active: p1
+      players:
+        p1:
+          hero: Warrior
+          deck: Warrior
+          mana: 8
+          mana_available: 1
+          hero_power_used: true
+          hand: [{card: Execute, label: execute}]
+          board:
+            - {card: "Kor'kron Elite", label: korkron}
+        p2:
+          hero: Druid
+          deck: Druid
+          life: 25
+          mana: 8
+          hand_random: 3
+          board:
+            - {card: Ironbark Protector, label: ironbark}
+            - {card: River Crocolisk, label: crocolisk, damage: 1}
+    expect:
+      - {kind: attack, source: korkron, targets: [ironbark]}
+    avoid:
+      - {kind: play_card, source: execute}

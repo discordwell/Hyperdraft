@@ -18,19 +18,17 @@ Patterns checked:
 Drift is reported per-card with the failing clause and the code value found.
 Cards too complex to parse heuristically go in SKIPPED_CARDS with reason.
 
-Run: PYTHONPATH=. python tests/test_clan_text_drift.py
+Run: python3 -m pytest tests/test_clan_text_drift.py
 """
 
 from __future__ import annotations
 
-import re
-import sys
 import inspect
-from typing import Optional
+import re
 
-# Imports gate on engine + card pool availability.
+import pytest
+
 from src.cards.clankers.CLAN import CLAN_CARDS
-from src.engine.types import CardType
 
 
 # ---------------------------------------------------------------------------
@@ -77,8 +75,6 @@ SKIPPED_CARDS: dict[str, str] = {
     "Heavy Forge":        "conditional cost reduction (weapons)",
     "ETHOS-7":            "first-Transient discount is conditional",
     "Shared Bus":         "first-part discount is conditional",
-    # SUBROUTINE-α — grants +2 compute, but text references "scrap a card";
-    # the +2 number IS in code; let it be checked. Actually checking this.
     # Burnout Protocol — "double" not a literal numeric
     "Burnout Protocol":   "'double' is multiplicative, not literal numeric",
     # Big-ticket: cards that are simple vanillas — text says "Vanilla" so
@@ -436,47 +432,17 @@ def check_keywords(card_name: str, card_def) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# Test runner
+# One test per card
 # ---------------------------------------------------------------------------
 
-def run_drift_checks():
-    """Walk every card, run drift checks, report."""
-    total = 0
-    skipped_count = 0
-    failures: dict[str, list[str]] = {}
-    skipped_listed: list[str] = []
-
-    for name, cd in CLAN_CARDS.items():
-        total += 1
-        if name in SKIPPED_CARDS:
-            skipped_count += 1
-            skipped_listed.append(f"  - {name}: {SKIPPED_CARDS[name]}")
-            continue
-        all_failures = []
-        all_failures.extend(check_drift(name, cd))
-        all_failures.extend(check_keywords(name, cd))
-        if all_failures:
-            failures[name] = all_failures
-
-    print(f"\n=== CLAN text drift check ===")
-    print(f"  total cards: {total}")
-    print(f"  skipped:     {skipped_count}")
-    print(f"  failures:    {len(failures)}")
-
-    if skipped_listed:
-        print(f"\n--- SKIPPED CARDS ({len(skipped_listed)}) ---")
-        for line in skipped_listed:
-            print(line)
-
-    if failures:
-        print(f"\n--- DRIFT FAILURES ({len(failures)}) ---")
-        for card_name, msgs in failures.items():
-            print(f"\n  {card_name}:")
-            for m in msgs:
-                print(f"    - {m}")
-        return 1
-    return 0
+def _card_param(name: str):
+    if name in SKIPPED_CARDS:
+        return pytest.param(name, id=name, marks=pytest.mark.skip(reason=SKIPPED_CARDS[name]))
+    return pytest.param(name, id=name)
 
 
-if __name__ == "__main__":
-    sys.exit(run_drift_checks())
+@pytest.mark.parametrize("card_name", [_card_param(n) for n in sorted(CLAN_CARDS)])
+def test_card_text_matches_code(card_name: str):
+    card_def = CLAN_CARDS[card_name]
+    failures = check_drift(card_name, card_def) + check_keywords(card_name, card_def)
+    assert not failures, f"{card_name}: " + "; ".join(failures)

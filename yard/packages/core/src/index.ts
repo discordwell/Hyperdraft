@@ -16,6 +16,7 @@ export * from "./state.ts";
 export * from "./actions.ts";
 export * from "./events.ts";
 export * from "./rules.ts";
+export * from "./deck-kinds.ts";
 export * from "./mechanic.ts";
 export * from "./chassis.ts";
 export * from "./tunings.ts";

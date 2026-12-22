@@ -16,6 +16,7 @@ import { ctxOf } from "../../mechanics/train/port.ts";
 import type { TrainView } from "../../mechanics/train/words.ts";
 import type { TrainState } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
+import { scenesSeen } from "../engine.tsx";
 import { facts, frames, heldChip } from "../facts.tsx";
 import type { FightObs, LtObs, LtState } from "../shape.tsx";
 import { FIG, VALUE, ZONE } from "../shape.tsx";
@@ -148,7 +149,7 @@ describe("the facts between fights", () => {
 
   // The seam is read off the state, never off a fixed content (the architect's shape rule 1): a seam made here on a page
   // between fights, and each seam the walk crossed where the content declares one (frames.test.tsx holds which).
-  it("state the act seam the step played, each picture with every line said in it, and none past it", () => {
+  it("state the pictures the step played, its act seam then its row's scenes, each with every line said in it, and none past them", () => {
     const page = frame("reward");
     const made: readonly EndingPanel[] = [
       { panel: "scene/close", lines: [{ name: "Daisy", says: "One." }, { name: "The Devil", says: "Two." }] },
@@ -159,11 +160,15 @@ describe("the facts between fights", () => {
       { id: "scene/open", lines: ["Three."] },
     ]);
     expect(facts.scenes!(obsOf(page))).toEqual([]);
-    for (const f of all.filter((x) => x.tags.some((t) => t.startsWith("seam:")))) {
+    const scenes = all.filter((x) => x.tags.some((t) => t.startsWith("seam:")));
+    expect(scenes.some((f) => f.id.startsWith("scene-"))).toBe(true);
+    for (const f of scenes) {
       const s = f.save as LtState;
-      expect(s.seam.length, f.id).toBeGreaterThan(0);
-      expect(facts.scenes!(obsOf(s)), f.id).toEqual(s.seam.map((p) => ({ id: p.panel, lines: p.lines.map((l) => l.says) })));
-      expect(facts.scenes!(obsOf({ ...s, seam: [] })), f.id).toEqual([]);
+      const rows = obsOf(s).inner.run.map?.scenes ?? [];
+      expect(s.seam.length + rows.length, f.id).toBeGreaterThan(0);
+      expect(facts.scenes!(obsOf(s)), f.id).toEqual([...s.seam, ...rows.flatMap((x) => x.panels)].map((p) => ({ id: p.panel, lines: p.lines.map((l) => l.says) })));
+      // Once gone on from (core's next step, or a lay: engine.tsx `scenesSeen`), none.
+      expect(facts.scenes!(obsOf({ ...s, inner: scenesSeen(s.inner), seam: [] })), f.id).toEqual([]);
     }
   });
 });

@@ -6,7 +6,7 @@ import type { Game, Sim } from "../rules.ts";
 import type { GameState, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
-import { deckCards, leadDef } from "../engine/lookup.ts";
+import { deckCards, dropFromRun, leadDef } from "../engine/lookup.ts";
 import { runCondition, setFlag } from "./flags.ts";
 import {
   actDef,
@@ -31,10 +31,16 @@ import { healRun, panelsOf } from "./rewards.ts";
 import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
-import { applyHub, hubOffers } from "../mechanic.ts";
-import { choosingAt, dayScenes, ensureMap, nextStops, onMap, stopAt, travel, travelActions, waitsAt } from "./map.ts";
+import { ON_BOARD, applyHub, hubOffers, settingOffers, settleRun, stopActHere, stopOffers } from "../mechanic.ts";
+import { choosingAt, dayScenes, ensureMap, mapRulesOf, markActed, nextStops, onMap, playSceneAct, rowScenes, settleEvent, stopAt, travel, travelActions, waitsAt } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
+
+/**
+ * Whether a map's board holds something to do beside its one way on: a module's act (X4b) or setting (ask T3-settings: a
+ * setting stands before a travel the board would take by itself). With nothing, the board goes straight on.
+ */
+const holdsMore = (game: Game, run: RunState): boolean => hubOffers(game, run).length > 0 || settingOffers(game, run, ON_BOARD).length > 0;
 
 /** Rule 107: day 1's case. Act 1's is the run's chosen variant (rule 150); later acts have one. */
 function coldOpen(game: Game, run: RunState): CaseId {
@@ -72,18 +78,21 @@ export function startDay(sim: Sim): void {
   sim.log.emit({ e: "day", act: run.act, day: run.day, ...(scenes.length === 0 ? {} : { scenes }) });
   // Rule 185: from its day on, so a run that reaches a later day by any road holds every flag before it.
   for (const flag of calendar) setFlag(sim, flag);
+  settleRun(sim, "day");
   // A run on a map (run/map.ts): its day is its row, from 1; the act's map is made as its first day starts, and the
   // board lists the stops of the next row. No lead, cold open or boss day: the map's last stop is the boss. A scene of
-  // the row shows until the player's next action, whatever the run goes straight on to (engine/step.ts).
+  // the row shows until the player's next action, whatever the run goes straight on to (engine/step.ts); one that does a
+  // module's act does it now (`RowScene.does`), before the row's stops are chosen.
   if (onMap(game)) {
     const map = ensureMap(sim);
     if (scenes.length > 0) map.scenes = scenes.map((x) => x.scene);
+    for (const x of rowScenes(mapRulesOf(game)!, run.act, run.day - 1)) playSceneAct(sim, x);
     const next = nextStops(map);
     sim.log.close();
     state.screen = { screen: "board" };
     // WORDS.md rule 8, no screen with one choice: a stop with one way on, and nothing else to do before it, goes straight
     // on, unless it is one the game has wait for the player's press (content `MapRules.waits`).
-    if (next.length === 1 && hubOffers(game, run).length === 0 && !waitsAt(game, run, next[0]!)) travel(sim, next[0]!.id);
+    if (next.length === 1 && !holdsMore(game, run) && !waitsAt(game, run, next[0]!)) travel(sim, next[0]!.id);
     return;
   }
   const opening = openingDay(game, run);
@@ -126,11 +135,12 @@ function goStraightOn(sim: Sim): void {
  * A map's board a step between fights leaves with one way on and nothing else (ask delve G2-after-raise; WORDS.md rule
  * 8): a module's act taken there (a forge raise) that leaves no other act travels on, as `startDay` does on arriving at
  * such a stop, and waits where it would (content `MapRules.waits`). The step's log says what the act did, for the page
- * it comes to. The lead board keeps its page after a module's act (X4b: the act ends no day).
+ * it comes to. The lead board keeps its page after a module's act (X4b: the act ends no day). At an event stop, a way
+ * taken that leaves none ends its day (map.ts `settleEvent`).
  */
 function goOnFromBoard(sim: Sim): void {
   const { game, state } = sim;
-  if (!onMap(game) || state.screen.screen !== "board" || hubOffers(game, state.run).length > 0) return;
+  if (!onMap(game) || settleEvent(sim) || state.screen.screen !== "board" || holdsMore(game, state.run)) return;
   if (choosingAt(game, state.run) !== null) return;
   const ways = travelActions(game, state);
   const way = ways.length === 1 ? ways[0]! : null;
@@ -172,11 +182,7 @@ export function endDay(sim: Sim): void {
     run.offDutyLeft = economyValue(game, run, "offDutyPerAct");
     run.actLog = { followed: 0, lastOffDuty: 0 };
     run.fenceVisits = 0;
-    for (const card of deckCards(run)) {
-      if (card.lifetime !== "act") continue;
-      delete run.deck[card.uid];
-      sim.log.emit({ e: "cardRemoved", card: card.uid });
-    }
+    for (const card of deckCards(run)) if (card.lifetime === "act") dropFromRun(sim, card.uid);
   }
   startDay(sim);
 }
@@ -297,9 +303,13 @@ export function boardAction(sim: Sim, action: Action): void {
     case "walkBeat":
       return walkBeat(sim);
     case "mech": {
+      // One of the offers of the stop stood on (a module's act at a stop, content `StopDoes` mech): the stop's one act.
+      const here = stopActHere(sim.game, sim.state.run);
+      const atStop = here !== null && here.id === action.id && stopOffers(sim.game, sim.state.run, here).some((o) => o.payload === action.payload);
       // One of the choices of the stop stood on (mechanic.ts `HubOffer.instead`) ends its day, as its rest does.
       const chosen = choosingAt(sim.game, sim.state.run) !== null && hubOffers(sim.game, sim.state.run).some((h) => h.offer.instead === true && h.action.id === action.id && h.action.payload === action.payload);
       applyHub(sim, action.id, action.payload);
+      if (atStop) markActed(sim.state.run.map!, here.stop);
       return chosen ? endDay(sim) : goOnFromBoard(sim);
     }
     case "travel":
