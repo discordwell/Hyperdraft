@@ -3,11 +3,13 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { cardIn, played, springs, type Played } from './beats';
 import type { GameModule } from './module';
 import type { Board, Page, Step, Who } from './types';
+import { LIFE } from './heard';
 import { UNSEEN, changeAt, diesByDefault, fatesOf } from './kit/compare';
 import type { Table } from './useTable';
 import { Sheet } from './kit/Sheet';
 
-export type Teller = (step: Step, before: Board) => ReactNode;
+/** `most`: for a line of so many letters; a longer one goes without what stands in brackets at its end. */
+export type Teller = (step: Step, before: Board, most?: number) => ReactNode;
 
 /** Who a side is, as the frame names it: "You", the AI that sits there, or its deck. */
 export function nameOf(page: Omit<Page, 'steps'>, who: Who): string {
@@ -26,11 +28,11 @@ export function toYou(said: string): string {
   });
 }
 
-/** "Your", "Warrior's"; where both play the same deck, "Their". */
+/** "Your", "Warrior's", "Monarchs'"; where both play the same deck, "Their". */
 export function whose(page: Omit<Page, 'steps'>, who: Who): string {
   const name = nameOf(page, who);
   if (name === 'You') return 'Your';
-  return who === 'foe' && name === page.decks.you.name ? 'Their' : `${name}'s`;
+  return who === 'foe' && name === page.decks.you.name ? 'Their' : `${name}${name.endsWith('s') ? "'" : "'s"}`;
 }
 
 /** Who won, as the page says it. */
@@ -83,29 +85,34 @@ export function tellBeat({ beat, board }: Played, before: Board, game: GameModul
   return `${head ? `${head}. ` : ''}${parts.join(', ')}`;
 }
 
+/** A thing that happened inside a step. `hurt`: which side itself had less life after it. */
+export interface Line { says: string; card: string | null; hurt: Who[] }
+const SIDES: readonly Who[] = ['you', 'foe'];
+const hurtIn = (was: Board, is: Board): Who[] => SIDES.filter((who) => Object.entries(is[who]).some(([key, value]) => LIFE.test(key) && Number(value) < Number(was[who][key])));
+
 /** What happened inside a step, a line each; last, who is gone that no beat has told of. */
-export function insideOf(step: Step, before: Board, game: GameModule, page: Omit<Page, 'steps'>): { says: string; card: string | null }[] {
-  const lines: { says: string; card: string | null }[] = [];
+export function insideOf(step: Step, before: Board, game: GameModule, page: Omit<Page, 'steps'>): Line[] {
+  const lines: Line[] = [];
   let at = before;
   for (const one of played(step, before, game.beat)) {
     const says = tellBeat(one, at, game, page);
-    if (says) lines.push({ says, card: cardIn(one.beat) ?? one.beat.source ?? null });
+    if (says) lines.push({ says, card: cardIn(one.beat) ?? one.beat.source ?? null, hurt: hurtIn(at, one.board) });
     at = one.board;
   }
   if (step.undoes === null) {
     const gone = [...fatesOf(at, step.board, game.dies ?? diesByDefault)].filter(([, f]) => f.kind === 'dies').map(([id]) => at.cards[id]?.name).filter(Boolean);
-    if (gone.length) lines.push({ says: `Gone: ${listed(gone)}`, card: null });
+    if (gone.length) lines.push({ says: `Gone: ${listed(gone)}`, card: null, hurt: [] });
   }
   return lines;
 }
 
 export function teller(game: GameModule, page: Omit<Page, 'steps'>): Teller {
-  return (step, before) => {
+  return (step, before, most = Infinity) => {
     if (step.by === null) return step.label;
     const name = nameOf(page, step.by);
     const who = <b className="t-who" data-who={step.by}>{name}</b>;
     if (!game.tell) return <>{who}: {step.label}</>;
-    const said = game.tell(step, before);
+    const all = game.tell(step, before), said = name.length + all.length > most ? all.replace(/ \([^()]*\)$/, '') : all;
     if (/^· /.test(said)) return said.slice(2);
     return said && <>{who} {name === 'You' ? toYou(said) : said}</>;
   };

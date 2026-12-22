@@ -102,7 +102,7 @@ class Clankers(TableGame):
                 "ready": r.ready, "built_this_turn": r.fresh and s.active == i, "stays_exhausted_next_turn": r.stuck,
                 "may_attack": i == s.active and why is None and not s.fought, "why_it_may_not_attack": why,
                 "may_attack_next_turn": not (r.stuck or C.flag(r, "rooted") or C.shut(r)),
-                "may_block": (r.ready or C.flag_on(r, "always_blocks")) and not C.shut(r), "sent": r.id in s.sent,
+                "may_block": C.why_no_block(r) is None, "held_by": C.shut(r), "sent": r.id in s.sent,
                 "hits_smaller_by": c.hard + sum(p.card.hard for p in r.parts), "hits_the_chassis_first": C.flag(r, "needle")}
             if c.acts:
                 told["can_do"] = acts(c, r, None, i)
@@ -259,7 +259,9 @@ def _told(board: dict[str, Any]) -> str:
             marks.append("built this turn, so it cannot attack yet")
         marks += [words for key, words in (("stays_exhausted_next_turn", "stays exhausted next turn"), ("sent", "sent to attack"),
                                            ("hits_the_chassis_first", "hits the chassis first")) if c[key] is True]
-        if c["may_attack_next_turn"] is False and c["stays_exhausted_next_turn"] is False:
+        if c["held_by"]:
+            marks.append(f"{val(c['held_by'])} keeps it from attacking and blocking")
+        elif c["may_attack_next_turn"] is False and c["stays_exhausted_next_turn"] is False:
             marks.append("cannot attack")
         if c["hits_smaller_by"]:
             marks.append(f"every hit on it {val(c['hits_smaller_by'])} smaller")

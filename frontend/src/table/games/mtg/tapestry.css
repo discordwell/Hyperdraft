@@ -65,6 +65,9 @@
 .ty-sign { display: grid; place-items: center; width: calc(var(--u) * 27); height: calc(var(--u) * 27); border-radius: 50%; background: var(--ink); color: var(--cream); box-shadow: 0 0 0 calc(var(--u) * 1.6) var(--gold); pointer-events: auto; }
 .ty-sign svg { width: 68%; height: 68%; } .ty-sign[data-lost] { opacity: .42; } .ty-sign[data-gained] { background: var(--up); }
 .ty-count { font-weight: 800; font-size: calc(var(--u) * 27); color: var(--cream); text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 0 5px var(--ink), 0 0 7px var(--ink); }
+.ty-leaves { position: absolute; left: 50%; bottom: calc(100% + var(--u) * 5); transform: translateX(-50%); display: grid; justify-items: center; padding: calc(var(--u) * 3) calc(var(--u) * 11); border-radius: calc(var(--u) * 14); background: var(--ink); color: #ffdf8d; font: 700 calc(var(--u) * 19)/1.2 Grenze, serif; text-align: center; white-space: nowrap; box-shadow: 0 0 0 calc(var(--u) * 1.6) var(--gold); pointer-events: auto; }
+[data-ghost] .ty-leaves { left: auto; right: 0; transform: none; }
+.ty-leaves svg { display: inline; width: calc(var(--u) * 15); height: calc(var(--u) * 15); margin-right: calc(var(--u) * 5); vertical-align: -.1em; } .ty-tag:has(.ty-pt s) .ty-leaves { bottom: calc(100% + var(--u) * 25); }
 .ty-snail { width: calc(var(--u) * 40); height: calc(var(--u) * 27); pointer-events: auto; }
 .ty-plate[data-kind=loyalty] .ty-tag { top: calc(var(--u) * -20); }
 .ty-loyalty { position: relative; display: grid; place-items: center; min-width: calc(var(--u) * 58); height: calc(var(--u) * 52); background: var(--cream); font-size: calc(var(--u) * 36); font-weight: 800; box-shadow: 0 0 0 calc(var(--u) * 3) var(--ink); clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); }
@@ -132,6 +135,9 @@
 .ty-face-in { position: relative; display: block; height: 100%; border-radius: 5.6cqw; background: var(--rim); color: #21172a; font-family: Grenze, Palatino, serif; font-feature-settings: 'lnum'; box-shadow: 0 0 0 1cqw #21172a, 0 5cqw 11cqw #0d061366, 0 1cqw 3cqw #0d061366; }
 .ty-pic { position: absolute; left: 4.4cqw; right: 4.4cqw; top: 4.4cqw; height: 104cqw; border-radius: 2.5cqw; overflow: hidden; box-shadow: 0 0 0 1cqw #21172a; }
 .ty-face .mx-cost { position: absolute; left: -3cqw; top: -4.4cqw; gap: .6cqw; font-size: 16.5cqw; } .ty-face .mx-pip { box-shadow: 0 0 0 1.2cqw #21172a, 0 1.5cqw 2cqw #0d061399; font-family: Grenze, serif; }
+/* What else it can be cast for: under its cost, and with a moon where it then leaves at end of turn. */
+.ty-also { position: absolute; left: -3cqw; top: 18.5cqw; display: flex; align-items: center; gap: .6cqw; font-size: 13cqw; } .ty-also[data-paid] { top: -4.4cqw; font-size: 16.5cqw; }
+.ty-face .ty-also .mx-cost { position: static; font-size: inherit; } .ty-also > .mx-pip { background: #21172a; color: #ffdf8d; } .ty-also em { padding: 0 2.5cqw; border-radius: 99px; background: #21172a; color: #f3e8cc; font: 700 10cqw/1.35 Grenze, serif; }
 .ty-face .ty-changed .mx-pip { box-shadow: 0 0 0 1.2cqw #21172a, 0 0 0 2.8cqw #ffdf8d; }
 .ty-name { position: absolute; left: 2.5cqw; right: 2.5cqw; bottom: 2cqw; height: 25cqw; display: grid; place-items: center; text-align: center; text-wrap: balance; font-weight: 700; font-size: 13cqw; line-height: .95; }
 .ty-name[data-long='1'] { font-size: 11.8cqw; } .ty-name[data-long='2'] { font-size: 10.4cqw; }
@@ -185,7 +191,9 @@
 .ty-offer { left: 50%; top: 44%; z-index: 16; width: max-content; max-width: calc(100% - var(--u) * 24); display: grid; justify-items: center; gap: calc(var(--u) * 10); padding: calc(var(--u) * 16) calc(var(--u) * 20); transform: translate(-50%, -50%); background: var(--cream); box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink), inset 0 0 0 calc(var(--u) * 4) var(--cream), inset 0 0 0 calc(var(--u) * 5.4) #b99a63, 0 14px 60px #0d0613cc; }
 .ty-offer .t-choice { position: static; max-width: 100%; padding: 0; background: none; box-shadow: none; color: var(--ink); animation: none; }
 .ty-offer .t-choice-head { font: 700 calc(var(--u) * 26)/1.15 Grenze, serif; text-align: center; text-wrap: balance; } .ty-offer .t-choice-row { gap: calc(var(--u) * 14); padding: calc(var(--u) * 12) calc(var(--u) * 10) calc(var(--u) * 8); }
-.t-table .ty-offer .t-choice-one { width: calc(var(--u) * min(172, 1240 / var(--n))); padding: 0; background: none; border-radius: 10px; } .ty-offer .t-choice-one > span { position: relative; width: 100%; }
+.t-table .ty-offer .t-choice-one { position: relative; width: calc(var(--u) * min(172, 1240 / var(--n))); padding: 0; background: none; border-radius: 10px; } .ty-offer .t-choice-one > span { position: relative; width: 100%; }
+/* What a tap has picked is said on the card itself: the rows stay where they are under the finger. */
+.ty-offer .t-again { position: absolute; left: 0; right: 0; bottom: 0; max-width: none; margin: 0; padding: calc(var(--u) * 6) calc(var(--u) * 4); border-radius: 0 0 9px 9px; background: var(--gold); color: var(--ink); font: 700 calc(var(--u) * 19)/1.05 Grenze, serif; text-align: center; text-wrap: balance; }
 .ty-offer .t-choice-one[data-aimed] { box-shadow: 0 0 0 calc(var(--u) * 5) var(--gold); } .ty .t-hand-card:has(> .ty-chosen) { translate: 0 calc(var(--u) * -26); }
 .ty .ty-chosen { position: absolute; z-index: 3; right: calc(var(--u) * -8); top: calc(var(--u) * -10); width: calc(var(--u) * 40); height: auto; border-radius: 50%; background: var(--up); color: #fff; box-shadow: 0 0 0 calc(var(--u) * 2.4) var(--ink); font: 700 calc(var(--u) * 28)/calc(var(--u) * 40) Grenze, serif; text-align: center; } .ty-fig > .ty-chosen { scale: calc(1 / var(--k)); }
 .ty-whose { position: absolute; right: -3%; bottom: 25%; padding: calc(var(--u) * 2) calc(var(--u) * 9); border-radius: 99px; background: #2c6b3f; color: #fff; font: 700 calc(var(--u) * 19)/1.15 Grenze, serif; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink); } .ty-whose[data-foe] { background: var(--down); }
@@ -246,6 +254,8 @@
   .ty-tag { gap: calc(var(--u) * 2); top: calc(var(--u) * -6); } .ty-sign { width: calc(var(--u) * 19); height: calc(var(--u) * 19); } .ty-signs { gap: calc(var(--u) * 2); }
   .ty .ty-chosen { right: calc(var(--u) * -4); top: calc(var(--u) * -6); width: calc(var(--u) * 27); font-size: calc(var(--u) * 19); line-height: calc(var(--u) * 27); }
   .ty-more { font-size: calc(var(--u) * 14); min-width: calc(var(--u) * 20); } .ty-snail { width: calc(var(--u) * 28); height: calc(var(--u) * 19); } .ty-count { font-size: calc(var(--u) * 19); }
+  .ty-leaves { padding: calc(var(--u) * 2) calc(var(--u) * 7); border-radius: calc(var(--u) * 10); font-size: calc(var(--u) * 12); } .ty-leaves svg { width: calc(var(--u) * 10); height: calc(var(--u) * 10); margin-right: calc(var(--u) * 3); } .ty-tag:has(.ty-pt s) .ty-leaves { bottom: calc(100% + var(--u) * 16); }
+  .ty-offer .t-again { font-size: calc(var(--u) * 13); }
   .ty-called { top: calc(var(--u) * 24); font-size: calc(var(--u) * 12 * var(--s)); }
   .ty-loyalty { min-width: calc(var(--u) * 38); height: calc(var(--u) * 34); font-size: calc(var(--u) * 24); }
   .ty-land { width: calc(var(--u) * 34); height: calc(var(--u) * 34); } .ty-num { --s: .47; } .ty-num { top: calc(var(--u) * 17); height: calc(var(--u) * 42); font-size: calc(var(--u) * 45); }
@@ -259,7 +269,7 @@
   .ty[data-mode=full] .t-hand-card, .ty[data-mode=full] .t-hand-card[data-can=use] { transform: translate(var(--x), var(--sink)) rotate(var(--turn)); }
   .ty[data-mode=full] .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -34%) scale(1.5); }
   .ty-buttons { left: calc(var(--u) * 8); right: calc(var(--u) * 8); bottom: calc(var(--u) * 6); width: auto; display: flex; flex-direction: row-reverse; } .ty .t-controls { flex: 1; } .ty-beside { flex: none; } .ty-beside .ty-small { max-width: calc(var(--u) * 54); } .ty-beside .ty-never { max-width: none; width: calc(var(--u) * 70); }
-  .t-table .ty .t-controls > .t-undo.t-button { flex: none; width: calc(var(--u) * 48); font-size: 0; } .ty .t-undo > span { font-size: calc(var(--u) * 24); }
+  .t-table .ty .t-controls > .t-undo.t-button { flex: none; width: calc(var(--u) * 48); font-size: 0; } .t-table .ty .t-controls > .t-undo.t-button[data-back] { width: calc(var(--u) * 76); font-size: calc(var(--u) * 19); } .ty .t-undo[data-back] > span { display: none; } .ty .t-undo > span { font-size: calc(var(--u) * 24); }
   .t-table .ty .ty-small { white-space: normal; text-wrap: balance; line-height: .95; }
   .t-table .ty .t-controls > .t-button { min-height: calc(var(--u) * 44); font-size: calc(var(--u) * 21); } .t-table .ty .t-controls > .t-end { font-size: calc(var(--u) * 24); } .t-table .ty .ty-small { min-height: calc(var(--u) * 44); font-size: calc(var(--u) * 16); }
   .ty-could { padding: calc(var(--u) * 3) calc(var(--u) * 7); font-size: calc(var(--u) * 15.5); } .ty-if-blocks { font-size: calc(var(--u) * 17); }

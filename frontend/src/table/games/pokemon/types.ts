@@ -15,6 +15,8 @@ export interface Strike {
   missing?: Type[];
   /** Why it cannot attack at all in this turn of its side's, or in its next one. */
   cannot?: string;
+  /** It would do no damage now though it is made for it, and why. */
+  nothing?: string;
   /** A second attack may follow at once: `leaves` and `knocks_out` count both. */
   attacks_twice?: boolean;
   /** What it does to the other Active now, with everything counted; `now_most` when a choice or coin still decides. */
@@ -129,4 +131,6 @@ export interface PkBeat {
   prizes?: number;
   arts?: string[];
   names?: string[];
+  /** Of cards off the top of the deck: none of them could be taken. */
+  missed?: boolean;
 }

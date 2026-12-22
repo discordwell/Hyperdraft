@@ -3,8 +3,10 @@ and takes the one that fares best.
 
 ``plan(world, seat, level, rng)`` works on worlds dealt from what the seat may know (``core.deal_hidden``):
 
+0. Hard first looks for a line that wins this turn whatever is hidden (``win.py``), and plays it.
 1. A beam search over its own turn. Lines that reach one position are one line. Regular stops here: it sees its own turn.
-2. For the best lines, the other side answers with a quick greedy turn, in a few deals of what is hidden.
+2. For the best lines, the other side answers with a quick greedy turn, in a few deals of what is hidden. A line after
+   which the other side wins with what lies open (``win.py`` again) counts for less than any that lives.
 3. The best of those are played on by a quick player for both sides, in the same deals, and the worse half drops out
    until one is left. At the table this goes on for as long as the clock allows.
 
@@ -22,6 +24,7 @@ from typing import Any, Callable, Optional
 
 from src.ai.core.port import Action, Decision
 from src.ai.minecraft.port import SEATS, SHOWS, act_id
+from src.ai.minecraft.win import seen, winning
 from src.engine import minecraft_core as C
 from src.engine.minecraft_core import BLOCK, FOLK, MONSTER, World
 
@@ -256,9 +259,9 @@ def _gaps(w: World, base: int) -> int:
 
 def key(w: World) -> tuple:
     s = w.seats[w.me]
-    return (tuple((m.id, m.lane, m.sq, m.hp, m.atk, m.tired, m.moved, m.pump) for m in sorted(w.pieces.values(), key=lambda m: m.id)),
+    return (tuple((m.id, m.card.name, m.lane, m.sq, m.hp, m.atk, m.tired, m.moved, m.fresh, m.pump) for m in sorted(w.pieces.values(), key=lambda m: m.id)),
             tuple(s.mats), tuple(sorted(s.hand)), s.acted, tuple(s.mined), tuple(s.depth), tuple(s.gear), tuple(w.torch),
-            w.seats[1 - w.me].hp, w.seats[1 - w.me].oil, s.hp, w.ask, w.fog, w.shift, s.out)
+            w.seats[1 - w.me].hp, w.seats[1 - w.me].oil, s.hp, w.ask, w.fog, w.shift, w.rush, s.out)
 
 
 def sensible(w: World) -> list[tuple]:
@@ -290,10 +293,12 @@ class Level:
     worlds: int  # deals of the hidden cards the answer is looked at in
     finals: int = 0  # how many of the best lines are then played on
     plays: int = 0   # plays in all, over the finals
+    wins: int = 0    # moves tried in the search for a win this turn
+    dies: int = 0    # and for theirs, after each line that is weighed
     far: int = 8     # quick turns a line is played on, both sides' counted
 
 
-LEVELS = {"hard": Level(12, 12, 4, 6, 240), "regular": Level(3, 0, 0)}
+LEVELS = {"hard": Level(12, 12, 4, 6, 240, 4000, 600), "regular": Level(3, 0, 0)}
 
 
 SECONDS = {"hard": 3.0, "regular": 1.0}  # at the table, where a person waits
@@ -309,6 +314,8 @@ def plan(world: World, seat: int, level: Level, rng: random.Random, spent: Calla
 
 def ranked(world: World, seat: int, level: Level, rng: random.Random, spent: Callable[[], float] = float) -> list[list[tuple]]:
     """The lines it weighed, best first. ``spent`` is the share of its time that is gone; at 1 it goes by what it has."""
+    if level.wins and (line := winning(seen(world, seat), level.wins)):
+        return [list(line)]
     root = world.copy()
     C.deal_hidden(root, seat, rng)
     seeds = [rng.getrandbits(32) for _ in range(level.worlds)]
@@ -328,6 +335,8 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random, spent: Cal
                 answer(c)
                 total += value(c, seat)
                 lost += c.over == 1 - seat
+            if level.dies and lost < len(seeds) and falls(w, seat, level.dies):
+                total, lost = total - 2 * WIN * len(seeds), len(seeds)
             lives = lives or lost * 4 <= len(seeds)
             weighed.append((total / len(seeds) + 0.15 * v0, line, w))
             if spent() >= 1.0:
@@ -338,6 +347,13 @@ def ranked(world: World, seat: int, level: Level, rng: random.Random, spent: Cal
     if level.finals > 1 and len(weighed) > 1:
         weighed = played_on(weighed[:level.finals], seat, level, rng, spent) + weighed[level.finals:]
     return [list(line) for _, line, _ in weighed]
+
+
+def falls(w: World, seat: int, nodes: int) -> bool:
+    """Whether the other side wins in its next turn with what lies open, once ``seat`` ends its turn here."""
+    c = w.copy()
+    C.apply(c, ("end",))
+    return c.over is None and winning(seen(c, 1 - seat), nodes) is not None
 
 
 def _lines(root: World, seat: int, width: int, spent: Callable[[], float]) -> list[tuple[float, tuple, World]]:
@@ -545,7 +561,7 @@ class Bot:
         found: list[list[tuple]] = []
         while not found or clock() + 3 * took < until:
             began = clock()
-            found = ranked(world, SEATS.index(self.seat), Level(self.level.beam * wide, self.level.lines * wide, self.level.worlds + wide), self.rng)
+            found = ranked(world, SEATS.index(self.seat), Level(self.level.beam * wide, self.level.lines * wide, self.level.worlds + wide, wins=self.level.wins, dies=self.level.dies), self.rng)
             took, wide = clock() - began, wide * 2
         return [line for _, line, _ in apart([(0.0, tuple(line), world) for line in found], 8, 1)]
 

@@ -92,7 +92,7 @@ def test_lands_as_the_wiki_tells_it():
         assert may(table({"board": [colour] * 2, "hand": ["Spider Manifestation"]}, {}), "Cast Spider"), "{R/G}: either pays"
 
     match = table({"hand": ["Breeding Pool"]}, {})
-    do(match, "Play Breeding Pool"), do(match, "Yes")
+    do(match, "Play Breeding Pool"), do(match, "Breeding Pool: Pay 2 life")
     assert side(match)["life"] == 18 and side(match)["mana"]["total"] == 1
     many = table({"board": ["Forest"] * 3, "hand": ["Blooming Marsh"]}, {})
     few = table({"board": ["Forest"] * 2, "hand": ["Blooming Marsh"]}, {})
