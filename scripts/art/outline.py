@@ -6,6 +6,7 @@ An outline is an SVG path on a square of 1000, holes left out, with the place it
 behind it). Names already in the file are kept unless given again. Needs rembg, opencv and numpy (nothing the server needs).
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -45,7 +46,7 @@ def outline(path: Path, session) -> dict:
 def main() -> None:
     out, pictures = Path(sys.argv[1]), [Path(p) for p in sys.argv[2:]]
     found = json.loads(out.read_text()) if out.exists() else {}
-    session = new_session("isnet-general-use")
+    session = new_session(os.environ.get("MODEL", "isnet-general-use"))  # birefnet-general-lite finds dark figures on dark ground
     for picture in pictures:
         found[picture.stem] = outline(picture, session)
         out.write_text(json.dumps(found, separators=(",", ":"), sort_keys=True).replace("},", "},\n"))
