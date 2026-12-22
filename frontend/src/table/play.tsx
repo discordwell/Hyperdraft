@@ -13,7 +13,7 @@ import type { GameModule } from './module';
 import { PRESS_MS, dataset, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
-import { changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
+import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
 import { NONE, TABLE, answer, can, hasThings, isUse, marksOnly, openTo, place, question, refusalOf, refusedAt, standingOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 /** px a thing let go beside what it can be aimed at still finds it: a fingertip, or the gap between two units. */
@@ -193,16 +193,23 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const ways = chosen ?? (lying?.aimless ? lying.ways : null);
   const beside = ways || !lying ? null : lying.ways;
 
+  /** The moves still open to a hold whose next answer lies nowhere on the board (a card of a pile): they are chosen from in a row of cards. */
+  const unseen = useCallback((held: Hold): Move[] | null => {
+    const { spots } = questionOf(held);
+    return [...spots.keys()].every((s) => s === TABLE || stands(s)) ? null : openTo(moves, held, nowhere);
+  }, [questionOf, stands, moves, nowhere]);
+
   const give = useCallback((spot: Spot) => {
     const got = answer(moves, hold ?? NOTHING, spot, nowhere);
     if (!got) return;
+    const lie = got.kind === 'more' ? unseen(got.hold) : null;
     if (got.kind === 'move') {
       setAim(spot);
       make(got.move);
-    } else if (got.kind === 'ways') {
+    } else if (got.kind === 'ways' || lie) {
       setAim(spot);
       setBy(letGo);
-      setWays(got.moves);
+      setWays(got.kind === 'ways' ? got.moves : lie);
     } else {
       taken.current = null;
       setHold(got.hold);
@@ -210,14 +217,16 @@ export function PlayProvider({ game, table, children, strip, over }: {
       setAim(null);
       setMark(null);
     }
-  }, [moves, hold, nowhere, make]);
+  }, [moves, hold, nowhere, make, unseen]);
 
-  const aimed = useMemo(() => {
-    if (rested) return rested;
-    if (ways || aim === null) return null;
+  /** The move that is looked at; and where what is still to be chosen lies nowhere on the board, the last of the ways too. */
+  const [aimed, orElse] = useMemo((): [Move | null, Move | null] => {
+    if (rested) return [rested, null];
+    if (ways || aim === null) return [null, null];
     const got = answer(moves, hold ?? NOTHING, aim, nowhere);
-    return got?.kind === 'move' ? got.move : null;
-  }, [rested, ways, aim, moves, hold, nowhere]);
+    const lie = got?.kind === 'more' ? unseen(got.hold) : null;
+    return got?.kind === 'move' ? [got.move, null] : lie ? [lie[0], lie[lie.length - 1]] : [null, null];
+  }, [rested, ways, aim, moves, hold, nowhere, unseen]);
 
   // Look at the aimed move once the pointer rests on it.
   const { look: ask } = table;
@@ -226,8 +235,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (!aimed || sent) return;
     let live = true;
     const timer = setTimeout(() => {
-      void ask(aimed).then((seen) => {
+      void Promise.all([ask(aimed), orElse && orElse !== aimed ? ask(orElse) : null]).then(([first, other]) => {
         if (!live) return;
+        const seen = first.ok && other?.ok ? { ...first, board: agreed(board, first.board, other.board) } : first;
         if (!seen.ok) {
           if (seen.reason !== 'late') note(seen.reason, aim);
           return;

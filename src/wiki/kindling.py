@@ -62,7 +62,7 @@ MANUAL = (
         "A small creature attacks for free. A larger one must hold as many lights as the attack asks for, of any kind. It uses none of them up.",
     ), (
         ("Does the other one hit back?", "No, unless a card says so."),
-        ("What if nobody stands there?", "Then a candle goes out."),
+        ("What if their front is empty?", "Then a candle goes out."),
         ("Does damage left over go on to somebody else?", "No."),
         ("Can I attack in the first turn of the match?", "No. The other side is the first who can."),
         ("Can a creature attack in the turn it came?", "Yes, if it is in front."),
