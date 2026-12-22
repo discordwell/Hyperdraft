@@ -14,7 +14,7 @@ export const KIND_EXHIBITS: readonly FlagId[] = [DOCS_CARBONS, TUESDAYS_MAP, DEA
 export const FELDS_NAMES = flagId("felds_names");
 export const exhibitFlags: readonly FlagDef[] = [
   { id: FELDS_NAMES, name: "Feld's names", meaning: "You have the names of forty people who never came back for their shoes." },
-  { id: DOCS_CARBONS, name: "Doc's carbon copies", meaning: "You have Doc's copies of nine death certificates, signed the day before." },
+  { id: DOCS_CARBONS, name: "Doc's copies", meaning: "You have Doc's copies of nine death certificates, signed the day before." },
   { id: TUESDAYS_MAP, name: "a map of the chalked doors", meaning: "You have a map of every door in Harrow with a chalk mark on it." },
   { id: DEAD_MANS_RECEIPT, name: "a dead man's receipt", meaning: "You have the receipt out of a dead man's pocket." },
   { id: BLACK_GLASS_SLAB, name: "a slab of black glass", meaning: "You have a slab of black glass out of the trunk under Pier Six." },

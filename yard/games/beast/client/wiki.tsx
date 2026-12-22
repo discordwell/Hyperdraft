@@ -127,11 +127,11 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     done: (s) => s.model.aim !== null || s.step?.action.t === "play" || s.step?.action.t === "endTurn",
   },
   {
-    // As a Loud card is picked up, beside the marks it puts on every loose thing; and after one was dragged out.
+    // As a Loud card is picked up, beside the marks it puts on every thing not shut in; and after one was dragged out.
     id: "noise",
     says: (s) => {
       const n = loudInPlay(s.model) ?? 0;
-      return `Loud ${n}: the noise frightens every loose thing by ${n} as well.`;
+      return `Loud ${n}: the noise frightens everything by ${n}, in the cage too.`;
     },
     at: AIMED_CARD,
     clear: FIGHT,

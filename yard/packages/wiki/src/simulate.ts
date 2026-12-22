@@ -242,9 +242,11 @@ export type ClaimResult = {
 /**
  * Checks one claim over every track of its enemy or Scene. `swaps` maps an
  * action to the actions a pattern swap (rule 139) can show in its place, so a
- * swapped action counts as the one it replaced.
+ * swapped action counts as the one it replaced. `setByFight` are the moves the
+ * fight itself sets (a hunter of Pelagic with nothing to eat): a turn that shows
+ * one is passed over, for the pattern gave that turn another.
  */
-export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map(), caseSwaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map()): ClaimResult {
+export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map(), caseSwaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map(), setByFight: readonly ActionId[] = []): ClaimResult {
   const is = (got: ActionId, want: ActionId) => got === want || (swaps.get(want)?.includes(got) ?? false);
   switch (claim.kind) {
     case "opens": {
@@ -253,7 +255,7 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       for (const t of tracks)
         claim.actions.forEach((a, i) => {
           const got = t.actions.get(i);
-          if (got === undefined) return;
+          if (got === undefined || setByFight.includes(got)) return;
           seen++;
           if (!is(got, a)) bad++;
         });
@@ -264,7 +266,7 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       let bad = 0;
       for (const t of tracks)
         for (const [i, got] of t.actions) {
-          if (i < claim.after) continue;
+          if (i < claim.after || setByFight.includes(got)) continue;
           // A move the game's own rule shows stands in the order's place, and the order runs on under it: one the rule
           // chose of the order's (`Track.ruled`), or one that no order holds (2026-12-22, Delve!'s Crawler over block 1).
           if (t.ruled?.has(i) === true || !claim.order.some((want) => is(got, want))) continue;
@@ -278,7 +280,7 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       let hits = 0;
       for (const t of tracks)
         for (const [i, got] of t.actions) {
-          if (i < claim.from || (claim.through !== null && i > claim.through)) continue;
+          if (i < claim.from || (claim.through !== null && i > claim.through) || setByFight.includes(got)) continue;
           seen++;
           if (is(got, claim.action)) hits++;
         }

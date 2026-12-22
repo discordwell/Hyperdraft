@@ -8,8 +8,8 @@
 // bluesilver one's 8, lake-iron 12, roots-metal 24, then 10 more a tier: mechanics/course/tuning.ts `magnitude`). The
 // roads' fights are the Lamp-thief's (STILL): his first move reaches past walls, his second breaks them, and the first
 // card in a Work to do 30 shakes a light out of his sack (`shaken`). Each road's count rising is played
-// where its own rule is: the Cairn's in drive-home and count-rises, the Fold's in fold-strike (one counted wall, then
-// two, in one row), Temper's in temper-row (two edges, one on the face).
+// where its own rule is: the Cairn's in drive-home and count-rises, the Fold's in fold-strike (two
+// other walls, then three, in one row), Temper's in temper-row (two edges, one on the face).
 
 import type { ActionId, DeckEntry, ModuleExample } from "../../../packages/core/src/index.ts";
 import { actionId } from "../../../packages/core/src/index.ts";
@@ -150,65 +150,64 @@ const TOPPLE_WALLS: ModuleExample = {
 // course.count (2026-12-22): Burst the Vein counts the ore as the Work ends, each for more than the one before.
 const BURST_ORE: ModuleExample = {
   id: "burst-ore",
-  title: "Each ore adds more to Burst the Vein than the one before: it hits for 6 with two ore, and for 20 with four",
+  title: "Each ore adds more to Burst the Vein than the one before: it hits for 12 with three ore, and for 42 with six",
   teaches: [],
   setup: { ...base, case: fightId(7), deck: [card("Burst", "burst"), card("Shake", "shake"), card("Pick", "pick")], shuffles: [], picks: [], enemies: { Tor: 1 } },
   script: [
     { expect: [{ check: "enemyHp", enemy: "Tor", is: 123 }] },
-    // The Pick digs two on the face, after Burst the Vein's block.
+    // It shakes one loose itself, and the Pick digs two on the face, after Burst the Vein's block.
     { act: { do: "endTurn", payload: "{Burst}@0,{Pick}@3" } },
-    { expect: [{ check: "observed", id: "course", at: "dug", is: 2 }, { check: "enemyHp", enemy: "Tor", is: 117 }] },
-    // Two more from the Pick and two that Shake Loose shakes loose, which hits for 5 itself.
+    { expect: [{ check: "observed", id: "course", at: "dug", is: 2 }, { check: "enemyHp", enemy: "Tor", is: 111 }] },
+    // The one loose from before and one more, two from the Pick, and two that Shake Loose shakes loose, which hits for 5 itself.
     { act: { do: "endTurn", payload: "{Burst}@0,{Shake}@1,{Pick}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "Tor", is: 92 }] },
+    { expect: [{ check: "enemyHp", enemy: "Tor", is: 64 }] },
   ],
 };
 
-// course.fold-strike, promise 28: under the Fold each wall gains the Fold's size (5) times the steps of the other walls
-// standing from the second, and hits the front foe for all it gains. Built under it, a wall hits at once for what it
-// will gain: 5 with one wall (nothing more), 10 with two (one step), 20 with three (three steps).
+// course.fold-strike, promise 28: a card laid next to a wall gives it the Fold's size (5), 3 times that with two other walls
+// standing and 6 times with three, and the wall hits the front foe for it. What a wall gains on its own hits nothing.
 const FOLD_STRIKE: ModuleExample = {
   id: "fold-strike",
-  title: "Under Raise the Fold each wall gains its size once for each step of the other walls standing from the second, and hits the front foe for it",
+  title: "Under Raise the Fold a card laid next to a wall gives it health, more for each other wall standing, and the wall hits the front foe for that much",
   teaches: [],
   setup: {
     ...STILL,
-    deck: [card("Fold", "fold"), card("WallA", "wall"), card("WallB", "wall"), card("WallC", "wall"), card("WallD", "wall"), ...braces(2)],
-    shuffles: [["Fold", "WallA", "WallB", "WallC", "WallD", "BraceA", "BraceB"], ["WallD", "BraceA", "BraceB"]],
+    deck: [card("Fold", "fold"), card("WallA", "wall"), card("WallB", "wall"), card("WallC", "wall"), ...braces(3)],
+    shuffles: [["Fold", "WallA", "WallB", "WallC", "BraceA", "BraceB", "BraceC"], ["WallC", "BraceA", "BraceB", "BraceC"]],
   },
   script: [
-    // Built in order: hits of 5, 10 and 20, 35 in all.
-    { act: { do: "endTurn", payload: "{Fold}@0,{WallA}@1,{WallB}@2,{WallC}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 535 }, { check: "observed", id: "course", at: "blocks.3.stands.health", is: 10 }] },
-    // Three walls standing, three steps: the Fold and each wall gain 5 + 15 and hit for 20. A fourth built after them
-    // makes six steps and hits at once for 5 + 30: 80 and 35, 115 in all. The 35 shakes a light loose. Then his Cosh of
-    // 22 batters WallD, WallC and 4 of WallB at twice the strike, and he takes the light back.
-    { act: { do: "endTurn", payload: "{WallD}@4" } },
+    // Block 2 stays free. WallB, laid next to WallA, gives it 15, since two other walls stand by then.
+    { act: { do: "endTurn", payload: "{Fold}@0,{WallA}@2,{WallB}@3" } },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 555 }, { check: "observed", id: "course", at: "blocks.2.stands.health", is: 25 }] },
+    // A Brace between the Fold and WallA gives each 15, and WallC, the third other wall, gives WallB 30: hits of 15, 15
+    // and 30. The 5 each wall gains on its own hits nothing.
+    { act: { do: "endTurn", payload: "{BraceA}@1,{WallC}@4" } },
     {
       expect: [
         {
           check: "events",
           id: "course",
           are: [
-            "fired:1@0/Fold", "rang:1@0/Fold", "mended:20@0/Fold",
-            "fired:1@1/WallA", "mended:20@1/WallA",
-            "fired:1@2/WallB", "mended:20@2/WallB",
-            "fired:1@3/WallC", "mended:20@3/WallC",
-            "fired:1@4/WallD", "built:1@4/WallD", ...shaken("WallD"),
-            "walled:10@4/WallD", "broke:1@4/WallD", "walled:30@3/WallC", "broke:1@3/WallC", "walled:4@2/WallB", LIGHT_OUT,
+            "fired:1@0/Fold", "rang:1@0/Fold", "mended:5@0/Fold",
+            "fired:1@1/BraceA", "mended:15@0/Fold", "mended:15@2/WallA",
+            "fired:1@2/WallA", "mended:5@2/WallA",
+            "fired:1@3/WallB", "mended:5@3/WallB",
+            "fired:1@4/WallC", "built:1@4/WallC", "mended:30@3/WallB", ...shaken("WallB"),
+            // His second move breaks walls.
+            "walled:10@4/WallC", "broke:1@4/WallC", "walled:22@3/WallB", LIGHT_OUT,
           ],
         },
-        { check: "enemyHp", enemy: "M", is: 420 },
+        { check: "enemyHp", enemy: "M", is: 495 },
       ],
     },
   ],
 };
 
-// course.fold-strike's last sentence. A3 r1 (cap 5, 2026-12-12; LN167 R3: copies add): every Fold standing counts, so a
-// bluesilver Fold (8 a step) and a stone one (5) give each wall 13 a step, and each Fold rings.
+// course.fold-strike's last sentence. A3 r1 (cap 5, 2026-12-12; LN167 R3: copies add): every Fold standing counts, so with
+// two drystone walls a bluesilver Fold (8) and a stone one (5) give 3 times 13, and each Fold rings.
 const FOLD_TWO: ModuleExample = {
   id: "fold-two",
-  title: "Two Folds add up: each wall gains both Folds' sizes for each step, and both Folds ring",
+  title: "Two Folds add up: a card laid next to a wall gives it what both Folds give, and both Folds ring",
   teaches: [],
   setup: {
     ...STILL,
@@ -216,33 +215,13 @@ const FOLD_TWO: ModuleExample = {
     shuffles: [["FoldA", "WallA", "WallB", "FoldB", "BraceA", "BraceB", "BraceC"], ["BraceA", "BraceB", "BraceC"]],
   },
   script: [
-    // A4 (2026-12-18): the walls and both Folds in one Work, so the Thief's Cosh, his second move, comes after the Work
-    // the example reads. The walls fire before the Folds to their right stand; both Folds are built, and both ring.
+    // FoldA is laid next to WallB and gives it 24. FoldB is laid next to FoldA, and by then both count: 24 and 15.
     { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1,{FoldA}@2,{FoldB}@3" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB"] },
+        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "mended:24@1/WallB", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB", "mended:39@2/FoldA", ...shaken("FoldA"), LIGHT_OUT] },
         { check: "observed", id: "noise", at: "heard", is: 2 },
-      ],
-    },
-    // Two drystone walls, one step: every wall gains both Folds' sizes, 8 and 5, on its own mend: 18 for a stone wall,
-    // 21 for the bluesilver Fold. Each hits for all it gains. Then his Cosh of 22 batters
-    // FoldB flat and 16 off FoldA.
-    { act: { do: "endTurn", payload: "" } },
-    {
-      expect: [
-        {
-          check: "events",
-          id: "course",
-          are: [
-            "fired:1@0/WallA", "mended:18@0/WallA",
-            "fired:1@1/WallB", "mended:18@1/WallB",
-            "fired:2@2/FoldA", "rang:1@2/FoldA", "mended:21@2/FoldA",
-            "fired:1@3/FoldB", "rang:1@3/FoldB", "mended:18@3/FoldB",
-            "walled:28@3/FoldB", "flat:1@3/FoldB", "walled:16@2/FoldA",
-          ],
-        },
-        { check: "enemyHp", enemy: "M", is: 495 },
+        { check: "enemyHp", enemy: "M", is: 507 },
       ],
     },
   ],

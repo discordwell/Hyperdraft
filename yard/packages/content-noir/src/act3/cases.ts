@@ -42,8 +42,9 @@ export const manInTheRain: CaseDef = {
   place: jungleInTheRain,
   opening: { who: { by: "person", person: TUESDAY }, says: "That's Whistling Joe. I buried him myself in August." },
   people: [{ who: TUESDAY, at: 0.03 }],
-  enemies: [cast(HOLLOW_MAN, MAN_IN_THE_RAIN_NAME), slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
-  waves: [tenantOut, wave([cast(USHER, "the hearse man"), slot(USHER), later(LEAGUE_KNOWS, USHER)], LAST_WAVE_TURN.normal)],
+  // Everybody is here when you walk in, the hearse man too, and nobody comes later.
+  enemies: [cast(HOLLOW_MAN, MAN_IN_THE_RAIN_NAME), cast(USHER, "the hearse man"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
+  waves: [tenantOut],
   scene: { name: "Under the Viaduct", pattern: null },
   // In order: the name is read off the palms.
   beats: inOrder(
@@ -72,12 +73,10 @@ export const lamplightersRound: CaseDef = {
   place: { plate: "bg/case/chalk_on_the_water_tower", mirror: false, ways: [{ id: YARD_OFFICE, at: { x: 0.8, lift: 0.4 } }] },
   opening: null,
   people: [],
-  enemies: [slot(LAMPLIGHTER), cast(MASKED_GUEST, "a masked gentleman"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
-  // The Masked Guest keeps one Lamplighter now (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was
-  // one guy who was calling two dudes"), so the one he rang in on turn 1 comes in the turn-2 wave instead, at the same
-  // time (rule 177): the first three turns stay in lint 8's band (they fell to 8.3 of 10). The whole-run tune
-  // measures it.
-  waves: [wave([slot(LAMPLIGHTER), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2), wave([slot(LAMPLIGHTER), slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE })],
+  enemies: [slot(LAMPLIGHTER), cast(MASKED_GUEST, "a masked gentleman")],
+  // The gentleman rings for a Lamplighter of his own, so nobody else comes in on turn 2 (the owner, BRIEF 5.13: "It's more
+  // like there was one guy who was calling two dudes").
+  waves: [tenantOut, wave([slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE })],
   scene: { name: "The Lamp Post", pattern: cycle([], [lamplight], [{ when: { swap: "stepFilled", step: stepKey("put_out_the_lamp") }, from: lamplight, to: action("dark", "The Lamp Is Out", []) }]), at: THE_LAMP_POST },
   // In order: the lamp is why they came.
   beats: inOrder(
@@ -93,21 +92,22 @@ export const lamplightersRound: CaseDef = {
 
 const THE_STONE = 0.44;
 
-/** Two of the League's men stand between Augie and the stone, and the column has to come off it before the run. */
+/** One of the League's men stands between Augie and the stone, and each thing done there calls another of them in. */
 export const stopPress: CaseDef = {
   id: STOP_PRESS, name: "Stop the Presses", act: 3, tier: "normal", street: false,
   place: { plate: "bg/case/stop_press", mirror: false, ways: [] },
   opening: { who: { by: "enemy", enemy: USHER }, says: "The League has paid for this page, sir. Kindly step back." },
   people: [{ who: FOREMAN, at: 0.05 }],
-  enemies: [slot(USHER), slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
-  waves: [tenantOut, wave([slot(LAMPLIGHTER), slot(LAMPLIGHTER), slot(MASKED_GUEST), later(LEAGUE_KNOWS, USHER)], LAST_WAVE_TURN.normal)],
+  enemies: [slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
+  // Nobody watches the clock here: what you do brings them, one as each step fills.
+  waves: [wave([slot(USHER)], null), wave([slot(MASKED_GUEST)], null), tenantOut],
   scene: { name: "The Composing Room", pattern: null },
   // In order, then together: the type is read first, to know which column; then the press and the column are two jobs.
   beats: [
-    together(step("the_reversed_type", "Read the type backwards", [symbols(3, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the stone", at: THE_STONE }, startProgress: [{ flag: FIRE_UNANSWERED, amount: 1 }] })),
+    together(step("the_reversed_type", "Read the type backwards", [symbols(3, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the stone", at: THE_STONE }, startProgress: [{ flag: FIRE_UNANSWERED, amount: 1 }], onFill: [call] })),
     together(
-      step("the_foreman", "Ask the foreman", [symbols(2, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: FOREMAN } }),
-      step("pull_the_column", "Pull the column", [symbols(3, "lens", "key")], { at: 0.34, pose: "key", subject: { thing: "the stone", at: THE_STONE } }),
+      step("the_foreman", "Ask the foreman", [symbols(2, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: FOREMAN }, onFill: [call] }),
+      step("pull_the_column", "Pull the column", [symbols(3, "lens", "key")], { at: 0.34, pose: "key", subject: { thing: "the stone", at: THE_STONE }, onFill: [call] }),
     ),
   ],
   // Story v3 10.3 (story v2 BUILD R7): every optional step pays something small; the wire room hears where the act's
