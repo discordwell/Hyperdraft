@@ -147,19 +147,24 @@ describe("the numbers on the board before END TURN", () => {
         const next = st.state.screen.screen === "encounter" && st.state.screen.enc.outcome === null ? st.state : null;
         if (next !== null) {
           const nfs = fallOf(quiet(next))?.followers ?? [];
-          for (const [id, f] of Object.entries(truth.after.followers)) if (!truth.left.has(Number(id)) && !o!.stings.some((x) => x.follower === Number(id) && x.sinks)) expect(f.dies !== null, `${at}: follower ${id}`).toBe(!nfs.some((x) => x.id === Number(id)));
+          // What her next turn's start did is no part of this turn: who left the floor then, and what the hunter lost by it (Rusty Bell).
+          const dawn = blocks(st.events as unknown as LogEntry[], ["turnStart"]);
+          const leftThen = new Set(dawn.flatMap((e) => (e.e === "mech" && ([FALL_EV.sink, FALL_EV.leave, FALL_EV.rise] as readonly string[]).includes(e.ev) ? [e.about?.block] : [])));
+          const lostThen = (uid: number): number => dawn.reduce((n, e) => (e.e === "hp" && e.unit.unit === "enemy" && (e.unit.uid as number) === uid ? n + e.delta : n), 0);
+          for (const [id, f] of Object.entries(truth.after.followers)) if (!truth.left.has(Number(id)) && !leftThen.has(Number(id))) expect(f.dies !== null, `${at}: follower ${id}`).toBe(!nfs.some((x) => x.id === Number(id)));
           for (const [uid, f] of Object.entries(truth.after.foes)) if (f.dies !== null) expect(next.screen.screen === "encounter" && next.screen.enc.enemies.some((e) => (e.uid as number) === Number(uid))).toBe(false);
           // Maren's health as her next turn starts.
           expect(truth.after.hp, at).toBe(next.run.hp);
           const hunter = theHunter(quiet(s.inner)) as number;
-          expect(truth.after.foes[hunter]?.hp, at).toBe(next.screen.screen === "encounter" ? next.screen.enc.enemies.find((e) => (e.uid as number) === hunter)?.hp : null);
+          const hp = next.screen.screen === "encounter" ? next.screen.enc.enemies.find((e) => (e.uid as number) === hunter)?.hp : undefined;
+          expect(truth.after.foes[hunter]?.hp, at).toBe(hp === undefined ? undefined : hp - lostThen(hunter));
         }
         // The preview, held to the turn where it says it can be known.
         if (shown.hidden) {
           unknown++;
           // The turn's end is known all the same: each strike, meal and death there.
           expect(endOf(shown), at).toEqual(endOf(truth.after));
-          // A guess is never drawn as a fact (the undo check, 2026-12-21): whatever the dark strike changed wears its sign.
+          // A guess is never drawn as a fact (the undo check, 2026-12-21; a guard a Beckon pulled away, 2026-12-22): whatever the dark strike changed wears its sign.
           for (const [id, f] of Object.entries(shown.followers)) {
             const did = truth.after.followers[Number(id)]!;
             if (!f.doubt) expect({ takes: did.takes, dies: did.dies }, `${at}: follower ${id}`).toEqual({ takes: f.takes, dies: f.dies });
