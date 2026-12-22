@@ -588,6 +588,7 @@ const OUT_FOOT = 22;
 /**
  * A card of Daisy's opened deck, with the carriage it rides. A phone's small card has no room for a Play and a Couple
  * at a size to read: it shows its name and picture, and says them when held and once it is picked.
+ * Each small card anchors its words itself, as every control must be seen to (test/tips.test.tsx, screen.tip-every-control).
  */
 function OutCard(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; readonly berth: number | undefined; readonly phone: boolean }) {
   const { at, phone } = props;
@@ -599,7 +600,7 @@ function OutCard(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; re
   const berth = spine || (phone && at.large) ? undefined : props.berth;
   const foot = berth === undefined || phone ? 0 : OUT_FOOT;
   return (
-    <span {...(bare && key !== null ? tip : {})} style={{ position: "relative", display: "block", marginBottom: at.large ? 0 : foot }}>
+    <span {...(!at.large && key !== null ? tip : {})} style={{ position: "relative", display: "block", marginBottom: at.large ? 0 : foot }}>
       <Card face={bare ? { ...face, text: NO_WORDS } : face} w={at.w} h={at.large ? at.h - foot : OUT_FACE[phone ? "phone" : "desk"].h} zone={at.zone} selected={at.selected} pick tips={!spine} spine={spine} inSight={at.inSight} kindWord={false} />
       {berth !== undefined && <BerthMark flatcar={berth} name={face.title} at={phone ? { right: -4, bottom: 6 } : { right: 6, bottom: 2 - OUT_FOOT }} />}
     </span>

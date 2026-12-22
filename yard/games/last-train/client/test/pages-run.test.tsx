@@ -385,13 +385,19 @@ describe("a page's piles as the window is dragged", () => {
 // and the shed 96 by 146, and the Ash Hopper's words ran past them. Each card's copies are one pile, each copy the
 // control of its own action, and the faces stand at the least that holds every card's words or larger.
 describe("a deck's copies as piles, on the Cash Cow's page and in the engine shed", () => {
+  /** A deck by what its copies share: the card and its words. */
+  const kindsOf = <C extends { readonly card: unknown; readonly text: string }>(deck: readonly C[]): ReadonlyMap<string, readonly C[]> => {
+    const out = new Map<string, C[]>();
+    for (const c of deck) out.set(`${c.card}:${c.text}`, [...(out.get(`${c.card}:${c.text}`) ?? []), c]);
+    return out;
+  };
   const sizes = [[1024, 768], [1280, 720], [1440, 900]] as const;
 
   it("draws the starter deck's copies as one pile a card, each copy its own control, none under the least face", () => {
     // Her deck open (LN539), as a press of the removal's control opens it.
     const m = modelOf(seen.shop!, { removing: true });
     const o = m.obs!.inner;
-    const kinds = Map.groupBy(o.run.deck, (c) => `${c.card}:${c.text}`);
+    const kinds = kindsOf(o.run.deck);
     for (const [w, h] of sizes) {
       const html = draw(m, Shop, w, h);
       expectPage(m, html);
@@ -405,7 +411,7 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
 
   it("keeps a Berth's card out of its copies' pile, its carriage on it, and says why a card that can't go stays", () => {
     const m0 = modelOf(seen.shop!, { removing: true });
-    const kinds = Map.groupBy(m0.obs!.inner.run.deck, (c) => `${c.card}:${c.text}`);
+    const kinds = kindsOf(m0.obs!.inner.run.deck);
     const [rides, stays] = [...kinds.values()].filter((c) => c.length > 1).map((c) => c[0]!.uid as unknown as number);
     const m = { ...m0, obs: { ...m0.obs!, berths: [{ flatcar: 2, card: rides! }] }, legal: m0.legal.filter((l) => l.key !== `removeCard:${stays}`) };
     const html = draw(m, Shop);
