@@ -54,3 +54,11 @@
 - NO new healing. When the collection comes in, passing a card heals 4: then the hunts get those 15 to 25 health an act back.
 - Way back: value-tools/n7.txt. If it lands outside 9 to 14, interpolate between the states measured; a state to stand by is wanted by about 12:45 (first build for the owner about 13:00 UTC).
 - Kit: unfed 1/3 Gulp 1, pigs two 1/2 Gulp 1, first two 1/1 without Gulp, freed and fed deserter 1/2 (value-tables/8-kit.txt).
+
+## 11:38
+- 2c5814d48 (n7, n8): 6 of 24 bold runs (value-tables/9-bold-runs-3.txt). Next step n9.txt (Act 2 plain without Through on the heavies, Act 3 plain softer, Act 1's Stragglers, Fangs and Shark eased, Carmine 175 + 100): runs in /tmp/bold4-read.txt. The lead: 9 to 14 = send the sha, stop tuning wins, then the same 24 seeds with the strongest player (no --habits) and with Bones and Rise leaning; at 7, 8 or 15 send it all the same.
+- After that: keepsakes in Acts 2 and 3, those under 2, Coelacanth, Bone Worm, Grenadier.
+
+## 11:55
+- 48d5004ee (n9): 5 of 24 (value-tables/10-bold-runs-4.txt): Act 1 4 fell, Act 2 6 of 20, Act 3 9 of 14. Prices a fight were near the targets, so an act's sum must be nearer 50 to 55 than 62. Cost follows the turns: plain fights of Acts 2 and 3 cost 4 in 5 turns, 7 in 6, 13 in 7; hard ones 8 in 6, 14 in 7, 28 in 8.
+- Running: n10.txt (5 to 10% less health in Acts 2 and 3, softer frenzy, Carmine 165 + 95), /tmp/bold5-read.txt, due about 12:12. pelagic/main 07d0ee45f is merged in.
