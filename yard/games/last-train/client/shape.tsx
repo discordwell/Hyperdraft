@@ -450,18 +450,33 @@ export function cardKind(o: Observation, uid: number): string | null {
   return c === undefined ? null : String(c.card);
 }
 
+const COUNTED: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
+const SHARE: Readonly<Record<string, string>> = { "half of ": "½", "one and a half times ": "1½" };
+
+/** What a card gives, by its own words (the shell's narrow faces): a number it takes from her is none of it. */
 const MARKS: readonly MarkRule[] = [
-  { find: /(\d+) (?:more )?damage(?: (three) times)?/, glyph: "hit", text: (m) => `${m[1]}${m[2] === undefined ? "" : "×3"}` },
+  { find: /(?<!take |\d)(\d+) (?:more )?damage(?: (\w+) times)?/i, glyph: "hit", text: (m) => `${m[1]}${m[2] === undefined || COUNTED[m[2]] === undefined ? "" : `×${COUNTED[m[2]]}`}` },
+  { find: /damage equal to/i, glyph: "hit", text: () => "=" },
   { find: /(\d+) Block/, glyph: "guard" },
+  { find: /(?<=equal to )(half of |one and a half times )?your Block/, glyph: "guard", text: (m) => SHARE[m[1] ?? ""] ?? "" },
   { find: /(?:gain|generate) (\d+) Heat/i, glyph: "heat" },
+  { find: /(double|triple) your Heat/i, glyph: "heat", text: (m) => (m[1]!.toLowerCase() === "double" ? "×2" : "×3") },
   { find: /draw (\d+|a) card/i, glyph: "draw", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
   { find: /gain (\d+) energy/, glyph: "energy" },
-  { find: /fires? (?:your|both|every)|run again|activate/i, glyph: "fire" },
+  { find: /activate/i, glyph: "fire" },
+  { find: /highball now/i, glyph: "highball" },
+  { find: /flag [\w ]+? for (\d+) turn/i, glyph: "exposed" },
+  { find: /set (?:your )?(two|three)?[\w ]*alight/i, glyph: "light", text: (m) => (m[1] === undefined ? "" : String(COUNTED[m[1]])) },
+  { find: /(\d+|a) cows? (?:climbs? )?aboard/i, glyph: "cows", text: (m) => (m[1] === "a" ? "1" : m[1]!) },
 ];
 
-/** What a card gives played, and under it what its car gives coupled, for a hand too large for the words. */
+/**
+ * What a card gives played, and under it what its carriage gives coupled, for a hand too large for the words. Regression
+ * (the merge with the shell's hand, 2026-12-22): what a card gives "Couple for 1:" was left out, Buckshot's five shots
+ * were marked as one, and Runaway Boiler's burn of its own driver as a hit it deals.
+ */
 function marksIn(text: string): NonNullable<CardFace["marks"]> {
-  const [play = "", couple] = text.split(/Couple: /);
+  const [play = "", couple] = text.split(/Couple(?: for \d+)?: /);
   const coupled = couple === undefined ? [] : marksOf(couple, MARKS, 2);
   return [...marksOf(play, MARKS, 2), ...coupled.map((row) => [{ glyph: "couple" }, ...row])];
 }

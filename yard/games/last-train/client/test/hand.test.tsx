@@ -26,7 +26,9 @@ import { glyphs } from "../glyphs.tsx";
 import { HAND_LAY, trainLayout } from "../layout.tsx";
 import { NO_RIDING } from "../rail/parts.ts";
 import type { AshView, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
+import { faceOf } from "../shape.tsx";
 import { skins } from "../skin.tsx";
+import { viewAt } from "../table.tsx";
 
 const trainOf = (g: GameState): TrainState | null => (g.screen.screen === "encounter" ? ((g.screen.enc.mech as Record<string, unknown>)["train"] as TrainState) : null);
 
@@ -133,5 +135,28 @@ describe("a slot a played card left", () => {
     const m = drawn(r.state, box(1440, 900));
     expect(m).not.toContain("data-slot=");
     expect(m).toContain('data-card-zone="hand"');
+  });
+});
+
+// A hand of more cards than stand whole shows each by its name and marks (the shell's NarrowFace).
+describe("the marks on a card too narrow for its words", () => {
+  const defs = Object.values(game.content.cards);
+  const marks = (id: string, tier = 0): string => (faceOf(viewAt(defs.find((d) => String(d.id) === id)!, tier), 0).marks ?? []).map((row) => row.map((m) => `${m.glyph ?? ""}${m.text === undefined || m.text === "" ? "" : ` ${m.text}`}`).join(", ")).join(" / ");
+
+  // Regression (the merge with the shell's hand, 2026-12-22): what a card gives "Couple for 1:" was left out, five shots
+  // were marked as one, and the burn a card gives its own driver as a hit it deals.
+  it("say what its words give, played and coupled", () => {
+    expect(marks("buckshot")).toBe("hit 2×5 / couple, hit 1×3");
+    expect(marks("clinkers_rake")).toBe("hit 9, draw 1 / couple, hit 7, draw 1");
+    expect(marks("runaway_boiler")).toBe("heat ×2");
+    expect(marks("cow_tipping")).toBe("hit =, guard / couple, hit =, guard ½");
+    expect(marks("semaphore")).toBe("exposed 2 / couple, exposed 1");
+    expect(marks("cowcatcher", 1)).toBe("guard 11 / couple, guard 3, cows 2");
+    expect(marks("open_her_up")).toBe("highball / couple, fire");
+    expect(marks("kerosene", 1)).toBe("light 3 / couple, light");
+  });
+
+  it("are on every card that can be played", () => {
+    expect(defs.filter((d) => d.type !== "junk").flatMap((d) => [0, 1].filter((t) => marks(String(d.id), t) === "").map((t) => `${d.name}, ${t}`))).toEqual([]);
   });
 });
