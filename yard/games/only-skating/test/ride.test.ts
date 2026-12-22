@@ -184,8 +184,8 @@ function promise8(game: Game): void {
   const covered = plant(game, fightOf(game, FX.pair, STARTER), { points: 6, grip: 1, block: 2 + 7 + 3 });
   const kept = endTurn(game, covered, "ride").state;
   expect([lineIn(game, kept).grip, hpOf(covered) - hpOf(kept)], "Block covered the turn").toEqual([1, 0]);
-  // A ride that took health is a ride she paid for (Long Way Round, Trench Wheels); one under cover is not.
-  expect([lineIn(game, one).paidRides, lineIn(game, kept).paidRides]).toEqual([1, 0]);
+  // Every ride on the line is counted, under cover or not (Long Way Round, Trench Wheels).
+  expect([lineIn(game, one).ridden, lineIn(game, kept).ridden, lineIn(game, three).ridden]).toEqual([1, 1, 3]);
 }
 
 describe("Grip and the wipe-out", () => {

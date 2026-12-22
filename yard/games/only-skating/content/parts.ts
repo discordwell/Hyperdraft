@@ -15,6 +15,7 @@
 
 import type { EconomyField, RelicDef, RelicPlace, RelicRarity } from "../../../packages/core/src/index.ts";
 import type { PartKey } from "./keys.ts";
+import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import { PART_KEYS, fight, part } from "./keys.ts";
 
 export type PartFrom = "run" | "shop" | "gone" | { readonly fight: string; readonly too?: true };
@@ -24,6 +25,8 @@ export type PartSpec = {
   readonly from?: PartFrom;
   /** A rule of the run it switches on. */
   readonly run?: EconomyField;
+  /** What it adds to her most health as she gets it, or takes from it. */
+  readonly most?: number;
 };
 
 export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
@@ -51,6 +54,26 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   shopping_cart: { name: "Shopping Cart", rarity: "uncommon", from: "shop", run: "wholeOffer" },
   bail_money: { name: "Bail Money", rarity: "uncommon", from: "shop" },
   stencil: { name: "Stencil", rarity: "common", from: "shop", run: "fixCopies" },
+  locals_only: { name: "Locals Only", rarity: "common", from: "run" },
+  long_ride_home: { name: "Long Ride Home", rarity: "rare", from: "run" },
+  cargo_shorts: { name: "Cargo Shorts", rarity: "boss" },
+  blood_tape: { name: "Blood Tape", rarity: "boss" },
+  dumpster_key: { name: "Dumpster Key", rarity: "uncommon", from: "run", run: "passRemoves" },
+  sponsors_sticker: { name: "Sponsor's Sticker", rarity: "uncommon", from: "shop" },
+  knee_pads: { name: "Knee Pads", rarity: "common" },
+  double_set: { name: "Double Set", rarity: "boss" },
+  bolts: { name: "Bolts", rarity: "rare" },
+  training_wheels: { name: "Training Wheels", rarity: "rare", from: "run" },
+  cleaver: { name: "The Cleaver", rarity: "boss", from: { fight: "a2-boss" } },
+  grip_tape_halo: { name: "Grip Tape Halo", rarity: "boss" },
+  thin_soles: { name: "Thin Soles", rarity: "boss", most: -LINE_TUNING.parts.thinHealth },
+  bald_grip_tape: { name: "Bald Grip Tape", rarity: "uncommon", from: "run" },
+  best_trick_medal: { name: "Best Trick Medal", rarity: "uncommon" },
+  pit_pass: { name: "Pit Pass", rarity: "uncommon" },
+  swellbow: { name: "Swellbow", rarity: "common" },
+  no_skating_sign: { name: "No Skating Sign", rarity: "common", from: { fight: "a1-under-last" } },
+  heavy_wheels: { name: "Heavy Wheels", rarity: "common", from: "run" },
+  kicker: { name: "Kicker", rarity: "common" },
 };
 
 /** Where a part comes from, as core reads it; undefined for one dealt anywhere, and for a shop's, whose rarity says it. */
@@ -71,6 +94,7 @@ export function partDefOf(key: PartKey): RelicDef {
     rarity: p.from === "shop" ? "fence" : p.rarity,
     passives: { triggers: [], statics: p.run === undefined ? [] : [{ mod: "economy", field: p.run, set: 1 }] },
     ...(place === undefined ? {} : { place }),
+    ...(p.most === undefined ? {} : { maxHp: p.most }),
   };
 }
 

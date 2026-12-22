@@ -23,7 +23,7 @@ export type TriggerSource =
   | { readonly src: "enemy"; readonly enemy: EnemyUid };
 
 /** A step as a client draws it. `size` is the symbol goal's count, or null; a Rewrite changes it. */
-export type TrackStep = { readonly key: StepKey; readonly placed: number; readonly size: number | null; readonly filled: boolean };
+export type TrackStep = { readonly key: StepKey; readonly placed: number; readonly size: number | null; readonly filled: boolean; readonly lost?: true };
 /** Rule 183: one beat of the case track as the fold sees it. */
 export type TrackBeat = { readonly steps: readonly TrackStep[] };
 
@@ -129,9 +129,10 @@ export type GameEvent =
   | { readonly e: "held"; readonly added: number; readonly symbols: readonly Sym[]; readonly wilds: number }
   /**
    * `line`: the step's own line (rule 175, CaseStepDef.line), said as it fills, absent when it has none or its enemy
-   * speaker is gone. `leaves`: the bystanders whose `until` is this step, who leave the picture now (rule 184).
+   * speaker is gone. `leaves`: the bystanders whose `until` is this step, who leave the picture now (rule 184). `lost`: it
+   * was somebody's life, and it was not filled in time (StepDef `life`).
    */
-  | { readonly e: "stepFilled"; readonly step: StepKey; readonly optional: boolean; readonly line?: Line; readonly leaves?: readonly PersonId[] }
+  | { readonly e: "stepFilled"; readonly step: StepKey; readonly optional: boolean; readonly lost?: true; readonly line?: Line; readonly leaves?: readonly PersonId[] }
   | { readonly e: "rewritten"; readonly step: StepKey; readonly to: StepDef; readonly placed: number }
   /**
    * Rule 183: the next beat opens, its steps now taking progress, and Augie walks to its first step (encounter v2

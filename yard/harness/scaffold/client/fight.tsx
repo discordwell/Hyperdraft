@@ -27,6 +27,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Shape, Tried } from "./engine.tsx";
+import { isStandIn } from "./art.tsx";
+import { Counts } from "./counts.tsx";
 import type { Layout, Placed } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { BAR_H, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
@@ -104,6 +106,12 @@ function PlaySays(props: { readonly hp: number; readonly after: number; readonly
   return <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>{props.after <= 0 ? "Falls" : <>{props.hp} &rarr; {props.after}</>}</span>;
 }
 
+/** A stand-in figure's name, across its chest: every foe is the same figure until it has its own picture, and then this goes. */
+function StandInName(props: { readonly name: string; readonly of: Placed }) {
+  const { feet, height } = props.of;
+  return <span data-words="stand-in" aria-hidden="true" className="display" style={{ position: "absolute", left: feet.x, top: feet.y - height * 0.52, transform: "translate(-50%, -50%)", maxWidth: props.of.plate.w, padding: "2px 10px", textAlign: "center", fontSize: "var(--fs-lg)", background: "var(--ink)", color: "var(--paper)", borderRadius: 6, zIndex: "var(--z-live)", pointerEvents: "none" }}>{props.name}</span>;
+}
+
 /** The layout a page of the run stands in: its window and the dressed bar's height over it, or none. */
 export function framedOf(dress: Dress | null, box: Props["box"], o: Parameters<Dress["bar"]>[0]): { readonly window: Layout["window"]; readonly bar: number } | null {
   if (dress === null) return null;
@@ -174,7 +182,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <Plate plate={heroPlate(o, enc, v, hp, choice === null && end !== null)} name="You" rect={hero.plate} />
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
-        const plate = enemyPlate(e, v, enc.intentsHidden);
+        const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts);
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} rect={foeRect(f)} />
@@ -187,6 +195,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
+      <Counts counts={(o as Tried).counts ?? []} at={hero.intent} />
+      {enemies.map((e) => (isStandIn(`enemy/${e.enemy}`) ? <StandInName key={e.uid} name={e.name} of={placed(enemyId(e.uid))} /> : null))}
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div
         data-region="band"
