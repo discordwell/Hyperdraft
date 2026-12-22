@@ -736,7 +736,7 @@ export type ThingView = {
  * aimed, and `words`, the cage's words on its face, for a word that holds from the card's first act on (`stopAtNerve`:
  * Megaphone's Fright lands before the card's own). Absent: none that do.
  */
-export type CardInfo = { readonly uid: number; readonly kind: string; readonly usedUp: boolean; readonly aimed: boolean; readonly words?: readonly string[] };
+export type CardInfo = { readonly uid: number; readonly kind: string; readonly usedUp: boolean; readonly aimed: boolean; readonly words?: readonly string[]; /** A quiet Block card, one of which his first hand always holds (port.ts `quietBlock`). */ readonly quietBlock?: true };
 
 /**
  * The rules' port onto the fight: the one way `cage/rules.ts` reads and writes the encounter. `cage/port.ts` gives the
@@ -812,6 +812,8 @@ export type CagePort = {
   readonly useUpTop: (n: number) => number;
   /** He chooses up to n cards of his hand for the word `ev`, one at a time (core `beginModuleChoice`); the fight waits for him. */
   readonly askHand: (ev: PoolCardEv, n: number) => void;
+  /** A card's name, by its uid. */
+  readonly cardName: (card: number) => string;
   /** The cards of his hand, in its order. */
   readonly hand: () => readonly CardInfo[];
   /** A thing takes a card of his: it is in no pile of his until the thing gives it back (box.ts `held`; cage/foes). */
@@ -908,6 +910,8 @@ export type OutKind = (typeof OUT_KINDS)[number];
 
 /** What else a thing does by a rule of its own, one a line; its words are in cage/foes/words.ts. */
 export const ACT_KINDS = [
+  "takes",
+  "givesBack",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 

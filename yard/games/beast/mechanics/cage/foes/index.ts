@@ -10,10 +10,12 @@ import type { BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf }
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { crawler } from "./crawler.ts";
 import { fenceWalker } from "./fence_walker.ts";
+import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
+  security,
   specimen,
   crawler,
   fence_walker: fenceWalker,
@@ -59,7 +61,7 @@ const selfOf = (s: CageState, { me, uid }: Asked): FoeSelf => ({ s, uid, me, ins
 function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
   const { s, port, ctx, kit } = p;
   const now = (): ThingView | undefined => port.things().find((th) => th.uid === uid);
-  return {
+  const x: FoeCtx = {
     s, port, ctx, kit, uid, me,
     hard: ctx.hard === true,
     get th() {
@@ -82,17 +84,20 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
       if (cards.length === 0) return;
       for (const card of cards) port.take(card);
       me.holds = [...(me.holds ?? []), ...cards];
+      x.sign("takes", { thing: uid }, cards.length);
     },
     giveBack: (cards = me.holds ?? []) => {
       if (cards.length === 0) return;
       const left = (me.holds ?? []).filter((card) => !cards.includes(card));
       if (left.length > 0) me.holds = left;
       else delete me.holds;
+      x.sign("givesBack", { thing: uid }, cards.length);
       port.give(cards);
       foesDrew(p);
     },
     strike: (amount) => port.strike(uid, amount),
   };
+  return x;
 }
 
 /** Asks the hook `k` of every thing still on the board that has it, front to back, each read as its turn in the line comes. */
@@ -260,7 +265,7 @@ export const foes: Family = {
       foesEnter(p);
       runs.turnStart!(p);
     },
-    afterDraw: (p) => each(p, "starts", (hook, x) => hook(x)),
+    afterDraw: (p) => each(p, "starts", (hook, x) => hook(x, p.turn)),
     burst: (p) => foeFalls(p, p.th.uid, "burst"),
   },
 };

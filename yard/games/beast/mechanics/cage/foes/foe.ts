@@ -83,8 +83,8 @@ export type Foe = {
   readonly outside?: (x: FoeSelf) => boolean;
 
   // ---- his turn ----
-  /** His turn's cards have been dealt. */
-  readonly starts?: (x: FoeCtx) => void;
+  /** His turn's cards have been dealt: the fight's `turn`, from 1. */
+  readonly starts?: (x: FoeCtx, turn: number) => void;
   /** Cards have come to his hand after the deal: he drew, or a thing gave some back. */
   readonly drew?: (x: FoeCtx) => void;
   /** Why this card of his hand cannot be played now, in words after "cannot play:"; null where it can. */
