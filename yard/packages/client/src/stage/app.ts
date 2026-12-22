@@ -65,6 +65,12 @@ export type StageDeps = {
 
 /** What a whole figure is drawn toward in the 3D fight, and how far: paper on a hit, ink out of the light, a reflection's silver. */
 const PAPER = { color: inkOf(skin.color.paper), k: skin.stage.flash };
+/** One lying beaten (rig.ts `lie`): how far over he has gone, how far his place's middle is moved toward his feet, half his thickness, how much narrower his stride is there, and how far behind those standing he is drawn. */
+const LYING_TURN = 1.46;
+const LYING_SHIFT = 0.42;
+const LYING_THICK = 0.07;
+const LYING_NARROW = 0.42;
+const LYING_BEHIND = 0.3;
 const INK = { color: inkOf(skin.color.ink), k: 1 };
 /** How lit the shape is that stands for a fighter until his body has come. */
 const UNLIT = 0.12;
@@ -590,9 +596,11 @@ export class StageApp {
       const body = s.body === null ? 0 : (s.body.rise + s.body.nod + s.body.waist) * r.height;
       idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)},${Math.round((r.height * s.skew) / IDLE_STEP)},${Math.round(body / IDLE_STEP)};`;
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
-      const depth = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing, r.role === "boss" || r.role === "elite");
+      const depth = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing, r.role === "boss" || r.role === "elite") - LYING_BEHIND * s.lie;
+      const height = r.height * (inRow(r) ? rowK : 1);
       const solid = city && r.kind === "fighter" && hasBody(artIdOf(r.id));
-      const stance = city ? v.stance(r, s, solid ? (file) => bodyState(file) === "ready" : undefined) : null;
+      const upright = city ? v.stance(r, s, solid ? (file) => bodyState(file) === "ready" : undefined) : null;
+      const stance = upright === null || s.lie === 0 ? upright : { ...upright, x: upright.x - height * LYING_SHIFT * s.lie, y: upright.y - height * LYING_THICK * s.lie, sx: upright.sx * (1 - LYING_NARROW * s.lie), turn: upright.turn + s.lie * LYING_TURN };
       if (solid) v.askBodies((file, feet) => void this.track(loadBody(file, feet)));
       // Whoever fights is a 3D body, never a painting (the owner, 2026-12-12: "Just have one and just have it be the 3D one"):
       // the one made for him (body.ts), or until he has one the cast's (noir-cast.ts). Someone waiting at a door or a window
@@ -607,14 +615,15 @@ export class StageApp {
         v.root.visible = v.floor.visible = false;
       } else if (city && r.kind === "fighter" && !v.awaiting()) {
         const unit = 5 / scene.height;
-        const height = r.height * (inRow(r) ? rowK : 1);
-        const left = (s.x - scene.width / 2) * unit;
-        const up = (scene.height / 2 - s.y + height * .5) * unit;
+        // Lying, he has gone over backwards about his feet, and is drawn about the middle of his place, on the floor.
+        const over = s.lie * LYING_TURN;
+        const left = (s.x - scene.width / 2 + height * s.lie * (.5 * Math.sin(LYING_TURN) - LYING_SHIFT)) * unit;
+        const up = (scene.height / 2 - s.y + height * (.5 * Math.cos(over) + LYING_THICK * s.lie)) * unit;
         const strength = Math.abs(r.lunge.at(t)) / Math.max(1,height * .45);
         const attack = level === "off" ? 0 : Math.min(1, strength + (/attack|strike|swing|punch|throw/.test(s.pose) ? .65 : 0));
         const actor = city.place(String(r.who), r.who === "augie" ? "hero" : r.id, left, up, height * unit, seconds, attack, s.flash ? 1 : 0, 0, s.alpha, coming ? UNLIT : s.value);
-        actor.rotation.z = -s.rotation - s.skew * .45;
-        actor.scale.x *= s.sx;
+        actor.rotation.z = -s.rotation - s.skew * .45 - over;
+        actor.scale.x *= s.sx * (1 - LYING_NARROW * s.lie);
         actor.scale.y *= s.sy;
         stood.push({ who: r.who, depth, as: { actor } });
         v.root.visible = false;

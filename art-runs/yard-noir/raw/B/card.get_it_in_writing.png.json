@@ -1,0 +1,15 @@
+{
+ "out": "art-runs/yard-noir/raw/B/card.get_it_in_writing.png",
+ "prompt": "A card illustration for a noir detective card game, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: Close on a sweating man's hand signing a typed page with a fountain pen while a big hand presses the page flat beside it; the type is only rows of short grey bars. No letters or numbers anywhere in the picture. The ground behind it is a bright peacock blue.\nStyle: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. One subject, seen close, against a flat painted ground of one clear colour, which the picture names, with no props, scenery or other figures.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+ "transparent": false,
+ "refs": [],
+ "width": 1536,
+ "height": 1024,
+ "mode": "RGB",
+ "sha256": "e0d22394b51d43459beaf365793d8c5cc78dfd44619c865830d90aad241a7af0",
+ "generation_id": "adefa003-cd8d-49bc-b8dc-adccbf1d3cd3",
+ "session_rollout": "~/.codex/sessions/2026/12/21/rollout-2026-12-21T22-59-03-01a29c54-f504-75c1-b122-9e252e5df797.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a29c54-f504-75c1-b122-9e252e5df797/exec-f2deff9c-dc9b-4ee9-9048-8cb90c305898.png",
+ "wall_seconds": 83.0,
+ "tool_seconds": 22.0
+}

@@ -34,7 +34,7 @@ from src.cards.hearthstone.paladin import REDEMPTION
 from src.cards.interceptor_helpers import get_adjacent_minions
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

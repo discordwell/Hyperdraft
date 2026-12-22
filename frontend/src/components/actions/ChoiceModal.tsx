@@ -58,13 +58,42 @@ export function ChoiceModal({
   const effectType = (pendingChoice as DivideAllocationChoice).effect_type ?? 'damage';
   const isDivideAllocation = choice_type === 'divide_allocation';
 
-  // Normalize options - handle both raw string IDs and object options
-  // Object options may include extended properties like name, type, life (for divide_allocation)
+  // Build a lookup map of card data by ID
+  const cardLookup = useMemo(() => {
+    const lookup: Record<string, CardData> = {};
+
+    // Add battlefield cards
+    battlefield.forEach((card) => {
+      lookup[card.id] = card;
+    });
+
+    // Add hand cards
+    hand.forEach((card) => {
+      lookup[card.id] = card;
+    });
+
+    // Add graveyard cards
+    Object.values(graveyard).forEach((cards) => {
+      cards.forEach((card) => {
+        lookup[card.id] = card;
+      });
+    });
+
+    return lookup;
+  }, [battlefield, hand, graveyard]);
+
+  // Normalize options - handle both raw string IDs and object options.
+  // Object options may include extended properties like name, type, life (for divide_allocation).
+  // An option's label is its `label`, else its `name`, else its `text` (a Spree
+  // mode at the wave-3 base), else the name of a card the board holds with its
+  // id, else the id: no row is blank, and a card id is never printed when the
+  // board knows the card.
   type OptionInput = string | {
     id: string;
     label?: string;
     description?: string;
     name?: string;
+    text?: string;
     type?: string;
     life?: number;
     index?: number;
@@ -79,12 +108,13 @@ export function ChoiceModal({
         if (player) {
           return { id: opt, label: `${player.name} (${player.life} life)`, description: undefined };
         }
-        return { id: opt, label: opt, description: undefined };
+        return { id: opt, label: cardLookup[opt]?.name ?? opt, description: undefined };
       }
       // Preserve all properties from the option object
-      return { ...opt };
+      const label = opt.label || opt.name || opt.text || cardLookup[opt.id]?.name || (opt.id != null ? String(opt.id) : '');
+      return { ...opt, label };
     });
-  }, [rawOptions, players]);
+  }, [rawOptions, players, cardLookup]);
 
   // Reset selection when pending choice changes
   useEffect(() => {
@@ -213,30 +243,6 @@ export function ChoiceModal({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [choice_type, options, isSelectionValid, isLoading, handleConfirm, toggleSelection, onCancel]);
-
-  // Build a lookup map of card data by ID
-  const cardLookup = useMemo(() => {
-    const lookup: Record<string, CardData> = {};
-
-    // Add battlefield cards
-    battlefield.forEach((card) => {
-      lookup[card.id] = card;
-    });
-
-    // Add hand cards
-    hand.forEach((card) => {
-      lookup[card.id] = card;
-    });
-
-    // Add graveyard cards
-    Object.values(graveyard).forEach((cards) => {
-      cards.forEach((card) => {
-        lookup[card.id] = card;
-      });
-    });
-
-    return lookup;
-  }, [battlefield, hand, graveyard]);
 
   // Check if we should render options as cards (grid).
   // Many non-target choices still present a list of card/permanent IDs.

@@ -14,6 +14,7 @@ from typing import Optional, TYPE_CHECKING
 from src.engine.types import (
     GameState, ZoneType, CardType,
 )
+from src.engine.yugioh_turn import ygo_targets
 
 if TYPE_CHECKING:
     from src.engine.types import GameObject
@@ -116,6 +117,9 @@ class YugiohAIAdapter:
         summon_priority = set((self.strategy or {}).get('summon_priority', []))
         for obj in hand:
             if CardType.YGO_MONSTER not in obj.characteristics.types:
+                continue
+            # A monster summoned only by its own procedure (Lava Golem) is not this bot's to play.
+            if ygo_targets(obj.card_def):
                 continue
             if (self.difficulty in ("hard", "ultra")
                     and obj.name in set_priority
@@ -505,16 +509,28 @@ class YugiohAIAdapter:
             ):
                 continue
 
-            target = self._find_best_visible_monster(opp_monsters)
+            declared = ygo_targets(card_def)
+            if declared and sum(t.count for t in declared) != 1:
+                continue
             if any(term in blob for term in ("destroy", "banish", "return", "bounce")):
                 if not opp_monsters:
                     continue
+                if declared:
+                    # The best of the opponent's monsters the card may target; none, no activation.
+                    target = self._find_best_visible_monster(
+                        [m for m in opp_monsters if declared[0].legal(state, player_id, m)])
+                    if target is None:
+                        continue
+                    return {'action_type': 'activate_trap', 'card_id': obj.id, 'targets': [target.id]}
                 action = {'action_type': 'activate_trap', 'card_id': obj.id}
+                target = self._find_best_visible_monster(opp_monsters)
                 if target:
                     action['targets'] = [target.id]
                 return action
 
             if any(term in blob for term in ("draw", "damage", "inflict")):
+                if declared:
+                    continue  # a targeted Trap (Magic Cylinder) is not activated without a target
                 return {'action_type': 'activate_trap', 'card_id': obj.id}
 
         return None

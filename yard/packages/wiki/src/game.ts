@@ -58,6 +58,8 @@ export type Source = {
   readonly exampleWords?: ExampleWords;
   /** How the game's examples name what they show (examples.ts `ExampleStyle`), or the first game's way. */
   readonly exampleStyle?: ExampleStyle;
+  /** `left out`: the site holds nothing of the last act's own foes and fights (left-out.ts); absent, it folds them away until asked. */
+  readonly lastAct?: "left out";
 };
 
 const busted = new Set<string>([...PEOPLE, ...SPEAKERS, ...Object.keys(BUST_OF)]);
@@ -138,7 +140,7 @@ export const noirArt: GameArt = {
       // Rule 60's water, as the screen draws it (client symbols.ts partSymbol): the Scene's harm to a kind as the water's
       // hit, a drain as the advance glyph.
       case "harm":
-        return "water";
+        return p.how === null ? "water" : HOW_SYMBOL[p.how];
       case "drain":
         return "advance";
       default:

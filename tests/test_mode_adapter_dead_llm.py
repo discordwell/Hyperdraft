@@ -8,10 +8,11 @@ The Pokemon fix (commit 9995e472) added two guards to ``pkm.py``:
      flagged ``is_finished=True`` so the engine doesn't churn for hours
      past the spectator wall-time cap.
 
-Every non-MTG mode adapter (YGO, HS, MC, Finance, SCP, Depths) has the
-same shape and the same latent bug. These tests confirm the guards are
-wired uniformly. MTG uses the priority pipeline and is exempt; Cats had
-the per-turn frame from day one and uses a non-future action path.
+Every non-MTG mode adapter on the shared loop (YGO, HS, MC, Finance,
+Depths) has the same shape and the same latent bug. These tests confirm the
+guards are wired uniformly. MTG uses the priority pipeline and is exempt;
+Cats had the per-turn frame from day one and uses a non-future action path;
+SCP plays its own turns (tests/test_scp_server_turns.py, SCP-4).
 
 The tests use a minimal ``StubSession`` instead of constructing full
 real engines per adapter — each adapter touches the same surface
@@ -31,7 +32,6 @@ from src.server.modes.hs import HearthstoneModeAdapter
 from src.server.modes.ygo import YugiohModeAdapter
 from src.server.modes.mc import MinecraftModeAdapter
 from src.server.modes.finance import FinanceModeAdapter
-from src.server.modes.scp import SCPModeAdapter
 from src.server.modes.depths_mode import DepthsModeAdapter
 
 
@@ -82,11 +82,16 @@ class _StubSession:
     _pending_player_id: Optional[str] = None
     _action_processed_event: Optional[asyncio.Event] = None
     _game_log: list = field(default_factory=list)
+    _consecutive_timeouts: int = 0
     on_state_change: Optional[Callable] = None
     mode: str = "bot_vs_bot"
 
     def _record_frame(self, action: Optional[dict] = None) -> None:
         self.replay_frames.append({"action": action})
+
+    def finish_match(self) -> None:
+        self.is_finished = True
+        self.winner_id = self.game.get_winner()
 
     def get_client_state(self, pid: str) -> Any:
         class _S:
@@ -97,12 +102,18 @@ class _StubSession:
 
 # Each entry: (label, AdapterClass, streak_attr, fallback_action_type, frame_prefix)
 ADAPTERS = [
-    ("ygo", YugiohModeAdapter, "_ygo_consecutive_timeouts", "end_phase", "YGO"),
-    ("hs", HearthstoneModeAdapter, "_hs_consecutive_timeouts", "HS_END_TURN", "HS"),
-    ("mc", MinecraftModeAdapter, "_mc_consecutive_timeouts", "MC_END_TURN", "MC"),
-    ("finance", FinanceModeAdapter, "_fin_consecutive_timeouts", "FIN_END_TURN", "FIN"),
-    ("scp", SCPModeAdapter, "_scp_consecutive_timeouts", "SCP_END_TURN", "SCP"),
-    ("depths", DepthsModeAdapter, "_depths_consecutive_timeouts", "DEPTHS_END_TURN", "DEPTHS"),
+    # The modes on the shared ModeAdapter loop count timeouts in one session
+    # member; each id keeps the per-mode counter name it had, so test ids stay.
+    pytest.param("ygo", YugiohModeAdapter, "_consecutive_timeouts", "end_phase", "YGO",
+                 id="ygo-YugiohModeAdapter-_ygo_consecutive_timeouts-end_phase-YGO"),
+    pytest.param("hs", HearthstoneModeAdapter, "_consecutive_timeouts", "HS_END_TURN", "HS",
+                 id="hs-HearthstoneModeAdapter-_hs_consecutive_timeouts-HS_END_TURN-HS"),
+    pytest.param("mc", MinecraftModeAdapter, "_consecutive_timeouts", "MC_END_TURN", "MC",
+                 id="mc-MinecraftModeAdapter-_mc_consecutive_timeouts-MC_END_TURN-MC"),
+    pytest.param("finance", FinanceModeAdapter, "_consecutive_timeouts", "FIN_END_TURN", "FIN",
+                 id="finance-FinanceModeAdapter-_fin_consecutive_timeouts-FIN_END_TURN-FIN"),
+    pytest.param("depths", DepthsModeAdapter, "_consecutive_timeouts", "DEPTHS_END_TURN", "DEPTHS",
+                 id="depths-DepthsModeAdapter-_depths_consecutive_timeouts-DEPTHS_END_TURN-DEPTHS"),
 ]
 
 

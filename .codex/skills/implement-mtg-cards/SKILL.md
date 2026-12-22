@@ -134,7 +134,7 @@ python -m pytest tests/test_<relevant>.py -q
 Run broader suites when touching shared engine/helpers:
 
 ```bash
-python tests/test_lorwyn.py
+python tests/test_fae_but_mid.py
 python tests/test_layer_nightmares.py
 python tests/test_degenerate.py
 python -m pytest tests/ -q

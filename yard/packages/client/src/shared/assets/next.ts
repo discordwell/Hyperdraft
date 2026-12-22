@@ -6,6 +6,7 @@ import type { ActNo, CaseDef, CaseId, Content, Game, Seed } from "@yard/core";
 import { coldOpenFor } from "@yard/core";
 import { leadBringers, leadCorners, leadPictures, noirCity, noirStory } from "@yard/content-noir";
 import type { ClientProfile } from "../session/profile.ts";
+import { fileAt } from "./carried.ts";
 import { artIdOf } from "./catalog.ts";
 import { faceFigure } from "./heads.ts";
 import { catalogRow, isReal, plateKeyOf, resolveAsset } from "./resolve.ts";
@@ -102,7 +103,7 @@ export function filesOf(keys: readonly string[], act: number): string[] {
   const out = new Set<string>();
   for (const k of keys) {
     if (k.startsWith("relief/") || k.startsWith("bodies/")) {
-      out.add(k.startsWith("relief/") ? `${k}.webp` : k);
+      out.add(fileAt(k.startsWith("relief/") ? `${k}.webp` : k));
       continue;
     }
     // A place a case names without a row of its own is its act's (resolve.ts `plateKeyOf`).

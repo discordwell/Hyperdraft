@@ -12,7 +12,7 @@ export const BIG_SAL = enemyId("big_sal");
 export const PEACOAT = enemyId("peacoat");
 export const PROFESSOR = enemyId("professor");
 
-const shakedown = action("shakedown", "Shakedown", [attack(8)], "fist");
+const shakedown = action("shakedown", "Shakedown", [attack(10)], "fist");
 
 export const act1Elites: readonly EnemyDef[] = [
   {
@@ -54,7 +54,7 @@ export const act1Elites: readonly EnemyDef[] = [
     // comment): 70, and Laugh It Off's Grit 3.
     id: PEACOAT, name: "The Peacoat", acts: [1], role: "elite", hp: 70,
     pattern: cycle([], [
-      action("two_swings", "Two Swings", [attack(5, 2)], "fist"),
+      action("two_swings", "Two Swings", [attack(6, 2)], "fist"),
       action("laugh_it_off", "Laugh It Off", [gainBlock(12), apply("grit", 3, self)]),
     ]),
     triggers: [],
@@ -72,7 +72,7 @@ export const act1Elites: readonly EnemyDef[] = [
     // tune-cards (2026-12-06): 62 (x1.4 with the other elites; Big Sal's comment); extra loose 90, Hold Forth's Grit 4.
     id: PROFESSOR, name: "The Professor", acts: [1], role: "elite", hp: 90,
     pattern: cycle([], [
-      action("rap_the_knuckles", "Rap the Knuckles", [attack(8), apply("shaken", 2, player)], "club"),
+      action("rap_the_knuckles", "Rap the Knuckles", [attack(10), apply("shaken", 2, player)], "club"),
       // tune-cards (2026-12-06, BRIEF 5.10): 2 Grit (was 1), as Big Sal's count.
       action("hold_forth", "Hold Forth", [gainBlock(12), apply("grit", 4, self)]),
       action("class_is_in_session", "Class Is in Session", [summon(PICKPOCKET, 1, 1)]),

@@ -11,8 +11,7 @@
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
 import { caseId, contentHash, createLog, initialRun, observe, SCHEMA, seed, spendAction, startEncounter } from "@yard/core";
-import { noir } from "../src/index.ts";
-import { act, edit, enc, end, flatEvents, play, start } from "./verify/helpers.ts";
+import { act, edit, enc, end, flatEvents, play, start, noir } from "./verify/helpers.ts";
 
 const screen = (s: GameState): EncounterView => {
   const o = observe(noir, s);
@@ -62,7 +61,7 @@ describe("Twelve Dollars and a Watch (encounter v2 6.6, the late elite)", () => 
     expect(onBoard(s)).toEqual(["pickpocket", "pickpocket", "peacoat"]);
     expect(screen(s).stage.waiting).toEqual([]);
     // Two Swings 5 twice since tune-fights (2026-12-06).
-    expect(intents(s)).toEqual(["Duck Away: gains 6 Block", "Duck Away: gains 6 Block", "Two Swings 5x2"]);
+    expect(intents(s)).toEqual(["Duck Away: gains 6 Block", "Duck Away: gains 6 Block", "Two Swings 6x2"]);
   });
 
   it("through the crowd, who paid him and the Peacoat are open together; Augie works who paid him on the man (the jab)", () => {
@@ -109,7 +108,7 @@ describe("The School on Cable Street (encounter v2 6.6, the Hard elite)", () => 
     expect(screen(s).scene.tell).toMatchObject({ text: "The Professor comes in", at: 0.9 });
     s = end(noir, s, []);
     expect(onBoard(s)).toEqual([STANLEY, "pickpocket", "pickpocket", "professor"]);
-    expect(intents(s)).toEqual(["Duck Away: gains 6 Block", "Duck Away: gains 6 Block", "Duck Away: gains 6 Block", "Rap the Knuckles: 8 damage and 2 Shaken on you"]);
+    expect(intents(s)).toEqual(["Duck Away: gains 6 Block", "Duck Away: gains 6 Block", "Duck Away: gains 6 Block", "Rap the Knuckles: 10 damage and 2 Shaken on you"]);
   });
 
   it("past the lookouts the picture changes to the school, and the Professor greets his visitor; the boy and the teacher are open together", () => {
@@ -280,9 +279,9 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     const inTheCab = { x: 0.495, lift: 0.16 };
     expect(people(s)).toEqual([["The driver", inTheCab]]);
     expect(augie(s)).toMatchObject({ at: 0.38, pose: "force", faces: "right" });
-    expect(screen(s).scene.intent?.text).toBe("Cold water: 5 damage to you");
+    expect(screen(s).scene.intent?.text).toBe("Cold water: 6 damage to you");
     s = spendAll(s, [1, 2, 3]);
-    expect(screen(s).scene.intent?.text).toBe("Rising water: 7 damage to you");
+    expect(screen(s).scene.intent?.text).toBe("Rising water: 9 damage to you");
     expect(augie(s)).toMatchObject({ at: 0.4, pose: "lens", faces: "right" });
     expect(people(s)).toEqual([["The driver", inTheCab]]);
     s = end(noir, edit(s, (c) => { enc(c).turnState.spendDelta = 1; }), [6, 7, 8]);
@@ -295,7 +294,7 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     let s = start(noir, { case: "two_drunks_swinging_act1", deck: ducks(20) });
     expect(screen(s).stage.line).toMatchObject({ name: "the big one", says: "Nobody talks about Rosie like that. Nobody!" });
     expect(onBoard(s)).toEqual(["the big one", "the little one"]);
-    expect(intents(s)).toEqual(["Swing: 3 damage and gains 2 Grit", "Jostle 5"]);
+    expect(intents(s)).toEqual(["Swing: 4 damage and gains 2 Grit", "Jostle 6"]);
     expect(screen(s).scene.intent?.text).toBe("A drink for you: adds a temporary Sneaky Pete to your hand");
     s = end(noir, s, []);
     expect(enc(s).piles.hand.map((h) => s.run.deck[h.uid]!.card)).toContain("sneaky_pete");

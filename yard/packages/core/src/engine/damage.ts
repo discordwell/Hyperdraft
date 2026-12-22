@@ -8,11 +8,12 @@ import type { StatusStacks, StatusTable } from "../statuses.ts";
 import { CLASSIC_STATUSES, statusKit, statusTableOf } from "../statuses.ts";
 import type { Tuning } from "../content.ts";
 import type { UnitRef } from "../events.ts";
+import type { Sel } from "../ops.ts";
 import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
 import { enemyByUid } from "./lookup.ts";
 import { settle } from "./encounter.ts";
-import { runAfterHit, runBeforeBlock } from "../mechanic.ts";
+import { runAfterHit, runBeforeBlock, runBlockGained } from "../mechanic.ts";
 
 /**
  * Rule 65's factors in basis points. Shaken cuts a third (rule 75; 2026-12-06, BRIEF 5.8, the owner: "Weaken, the
@@ -57,10 +58,14 @@ export function computeHit(base: number, attacker: StatusStacks | null, target: 
   return Math.max(0, mulBps(withGrit, factor));
 }
 
-/** Whether damage from this source with this operation kind is an attack (rule 64). */
-export function isAttack(source: EffectSource, op: "damage" | "attack"): boolean {
+/**
+ * Whether damage from this source with this operation kind is an attack (rule 64): an enemy's `attack` on you, an Attack
+ * card's damage, and an enemy's damage to another it names (two men swinging at each other), so Grit, Shaken and Exposed
+ * count there as they do on you.
+ */
+export function isAttack(source: EffectSource, op: "damage" | "attack", target?: Sel): boolean {
   if (op === "attack") return source.src === "enemy";
-  return source.src === "card" && source.attack;
+  return source.src === "enemy" ? target?.sel === "named" : source.src === "card" && source.attack;
 }
 
 /** The live enemy a unit ref names, or null for the player. Throws for a removed enemy. */
@@ -140,6 +145,7 @@ export function addBlock(es: EncSim, unit: UnitRef, n: number): void {
   if (e === null) es.enc.player.block += n;
   else e.block += n;
   es.log.emit({ e: "block", unit, delta: n, after: e === null ? es.enc.player.block : e.block });
+  if (e === null) runBlockGained(es, n);
 }
 
 /**

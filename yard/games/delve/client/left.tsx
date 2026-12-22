@@ -21,7 +21,7 @@ export const nth = (k: number): string => {
   return `${k}${teen ? "th" : (["th", "st", "nd", "rd"][k % 10] ?? "th")}`;
 };
 
-/** What the Work does with one card left in the hand: it fires from it, it stays there, both, or neither. */
+/** What the Work does with one card left in the hand: it fires from it, it stays there, both, it leaves the fight, or none of these. */
 export function handChips(left: LeftInHand, uid: number): readonly LeftChip[] {
   const k = left.fires.findIndex((f) => f.uid === uid);
   const fire = left.fires[k];
@@ -32,6 +32,7 @@ export function handChips(left: LeftInHand, uid: number): readonly LeftChip[] {
     out.push({ glyph: "lamp", mark: nth(k + 1), words: { title: "Fires from your hand", line: `After this Work it fires${times} from your hand, ${nth(k + 1)}, at tier ${fire.tier} (${tierName(fire.tier)}).` } });
   }
   if (stay !== undefined) out.push({ glyph: "waits", mark: stay.up === 0 ? "" : `+${stay.up}`, words: { title: "Stays in your hand", line: `After this Work it stays in your hand for next turn${stay.up === 0 ? "" : `, ${tiers(stay.up)} higher for the rest of the fight`}.` } });
+  if (left.gone.includes(uid)) out.push({ glyph: "exhausted", mark: "", words: { title: "Leaves the fight", line: "This Work takes it out of the fight." } });
   return out;
 }
 

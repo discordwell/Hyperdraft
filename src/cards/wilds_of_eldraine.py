@@ -48,6 +48,10 @@ from src.cards.interceptor_helpers import (
     make_castable_from_graveyard,
     make_castable_from_exile,
     make_castable_from_library_top,
+    make_cost_reduction,
+    exile_cards_named,
+    legal_target_ids,
+    topmost_spell,
 )
 from src.engine.targeting import (
     TargetRequirement, TargetFilter,
@@ -2236,48 +2240,17 @@ def kellans_lightblades_resolve(targets: list, state: GameState) -> list[Event]:
 
 
 # --- DISDAINFUL STROKE ---
-def _disdainful_stroke_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute Disdainful Stroke - counter target spell with MV >= 4."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-    return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': target_id}, source=choice.source_id)]
-
-
 def disdainful_stroke_resolve(targets: list, state: GameState) -> list[Event]:
-    """Counter target spell with mana value 4 or greater."""
-    stack_zone = state.zones.get('stack')
-    caster_id = None
-    spell_id = None
-    if stack_zone:
-        for obj_id in stack_zone.objects:
-            obj = state.objects.get(obj_id)
-            if obj and obj.name == "Disdainful Stroke":
-                caster_id = obj.controller
-                spell_id = obj.id
-                break
-    if caster_id is None:
-        caster_id = state.active_player
-    if spell_id is None:
-        spell_id = "disdainful_stroke_spell"
+    """Counter target spell with mana value 4 or greater.
 
-    def get_mana_value(o):
-        mc = o.characteristics.mana_cost or ""
-        return sum(1 for c in mc if c in 'WUBRG') + sum(int(c) for c in mc if c.isdigit())
-
-    valid_targets = [obj.id for obj in state.objects.values()
-                     if obj.zone == ZoneType.STACK and get_mana_value(obj) >= 4 and obj.id != spell_id]
-    if not valid_targets:
+    The target was chosen as Disdainful Stroke was cast, from the spells its
+    requirement accepts (mana value 4 or greater), and is checked as it
+    resolves (``legal_target_ids``)."""
+    spell = topmost_spell(state)
+    ids = legal_target_ids(state, spell, targets)
+    if spell is None or not ids:
         return []
-
-    choice = create_target_choice(
-        state=state, player_id=caster_id, source_id=spell_id,
-        legal_targets=valid_targets,
-        prompt="Choose a spell with mana value 4 or greater to counter"
-    )
-    choice.choice_type = "target_with_callback"
-    choice.callback_data['handler'] = _disdainful_stroke_execute
-    return []
+    return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': ids[0]}, source=spell.id)]
 
 
 # --- ICE OUT ---
@@ -2435,50 +2408,34 @@ def faerie_fencing_resolve(targets: list, state: GameState) -> list[Event]:
 
 
 # --- THE END ---
-def _the_end_execute(choice, selected, state: GameState) -> list[Event]:
-    """Execute The End - exile target creature or planeswalker."""
-    target_id = selected[0] if selected else None
-    if not target_id:
-        return []
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
-    # Simplified - just exile the target
-    return [Event(type=EventType.EXILE, payload={'object_id': target_id}, source=choice.source_id)]
+def the_end_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """This spell costs {2} less to cast if your life total is 5 or less: a
+    cost reduction of its own, read from the hand as it is cast."""
+    return [make_cost_reduction(obj, applies_to=lambda card, player_id, st: st.players[player_id].life <= 5,
+                                amount=2, self_only=True)]
 
 
 def the_end_resolve(targets: list, state: GameState) -> list[Event]:
-    """Exile target creature or planeswalker."""
-    stack_zone = state.zones.get('stack')
-    caster_id = None
-    spell_id = None
-    if stack_zone:
-        for obj_id in stack_zone.objects:
-            obj = state.objects.get(obj_id)
-            if obj and obj.name == "The End":
-                caster_id = obj.controller
-                spell_id = obj.id
-                break
-    if caster_id is None:
-        caster_id = state.active_player
-    if spell_id is None:
-        spell_id = "the_end_spell"
+    """Exile target creature or planeswalker. Search its controller's
+    graveyard, hand, and library for any number of cards with the same name
+    as that permanent and exile them. That player shuffles, then draws a card
+    for each card exiled from their hand this way.
 
-    valid_targets = [obj.id for obj in state.objects.values()
-                     if obj.zone == ZoneType.BATTLEFIELD and
-                     (CardType.CREATURE in obj.characteristics.types or CardType.PLANESWALKER in obj.characteristics.types)]
-    if not valid_targets:
+    The target was chosen as The End was cast and is checked as it resolves
+    (``legal_target_ids``): with no legal target it does nothing. The caster
+    chooses among the namesakes found (a bot takes all, ``exile_cards_named``)."""
+    spell = topmost_spell(state)
+    ids = legal_target_ids(state, spell, targets)
+    target = state.objects.get(ids[0]) if ids else None
+    if spell is None or target is None:
         return []
-
-    choice = create_target_choice(
-        state=state, player_id=caster_id, source_id=spell_id,
-        legal_targets=valid_targets,
-        prompt="Choose a creature or planeswalker to exile"
-    )
-    choice.choice_type = "target_with_callback"
-    choice.callback_data['handler'] = _the_end_execute
-    return []
+    player, name = target.controller, target.name
+    state._game.emit(Event(type=EventType.ZONE_CHANGE,
+                           payload={'object_id': target.id, 'from_zone_type': ZoneType.BATTLEFIELD,
+                                    'to_zone_type': ZoneType.EXILE},
+                           source=spell.id))
+    return exile_cards_named(state, chooser=spell.controller, player=player, name=name,
+                             source_id=spell.id, label="The End")
 
 
 # --- PLUNGE INTO WINTER ---
@@ -4180,9 +4137,23 @@ def restless_bivouac_setup(obj: GameObject, state: GameState) -> list[Intercepto
 
 
 def restless_cottage_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever this land attacks, create a Food token and exile up to one target card from a graveyard."""
+    """{2}{B}{G}: a 4/4 black and green Horror creature until end of turn. Whenever it attacks, a Food token and up to
+    one card exiled from a graveyard."""
+    from src.cards.interceptor_helpers import make_animate_ability
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    make_animate_ability(obj, "{2}{B}{G}", 4, 4, subtypes={'Horror'}, colors={Color.BLACK, Color.GREEN},
+                         description="{2}{B}{G}: This land becomes a 4/4 Horror creature until end of turn.")
+
+    def exile_one(choice, selected, st: GameState) -> list[Event]:
+        card = st.objects.get(selected[0]) if selected else None
+        if card is None or card.zone != ZoneType.GRAVEYARD:
+            return []
+        return [Event(type=EventType.ZONE_CHANGE, source=obj.id,
+                      payload={'object_id': card.id, 'from_zone_type': ZoneType.GRAVEYARD, 'to_zone_type': ZoneType.EXILE})]
+
     def attack_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
+        food = [Event(
             type=EventType.OBJECT_CREATED,
             payload={
                 'name': 'Food Token',
@@ -4193,6 +4164,16 @@ def restless_cottage_setup(obj: GameObject, state: GameState) -> list[Intercepto
             },
             source=obj.id
         )]
+        buried = [state.objects[oid] for pid in state.players if pid != obj.controller
+                  for oid in state.zones[f"graveyard_{pid}"].objects]
+        buried += [state.objects[oid] for oid in state.zones[f"graveyard_{obj.controller}"].objects]
+        if not buried:
+            return food
+        return food + create_choice_and_resolve(
+            state, choice_type="target", player_id=obj.controller,
+            prompt="Restless Cottage: exile up to one card from a graveyard",
+            options=[{"id": c.id, "label": c.name, "name": c.name} for c in buried],
+            source_id=obj.id, min_choices=0, max_choices=1, handler=exile_one, heuristic_pick=[buried[0].id])
     return [make_attack_trigger(obj, attack_effect)]
 
 
@@ -5420,10 +5401,9 @@ def korvold_and_the_noble_thief_setup(obj: GameObject, state: GameState) -> list
         exile_zone = s.zones.get('exile')
         if not lib_zone or not exile_zone:
             return []
-        # Top three (top = last in our model).
-        to_exile = list(lib_zone.objects[-3:])
+        to_exile = list(lib_zone.objects[:3])
         events: list[Event] = []
-        for cid in reversed(to_exile):
+        for cid in to_exile:
             cand = s.objects.get(cid)
             if cand is None:
                 continue
@@ -5811,27 +5791,9 @@ def johann_apprentice_sorcerer_setup(obj: GameObject, state: GameState) -> list[
     W7 wires the cast-from-top permission via cast_permission. The "look at
     top" allowance is a UI/visibility concern (handled by the harness for
     AI / human alike), and the once-per-turn limiter is enforced via a
-    cast-trigger that disables the permission for the rest of the turn.
+    watcher that ends the permission for the rest of the turn.
     """
-    # Continuous: any instant or sorcery on top of Johann's controller's
-    # library is castable from the library top zone (caller still pays its
-    # printed cost). We only grant it for instant/sorcery cards by using a
-    # cost_modifier that returns the printed cost only when the card type
-    # matches, and otherwise leave the permission active for typing
-    # observation. We also gate via a per-turn marker on state.turn_data.
-    def _is_instant_or_sorcery(card_obj: GameObject, _st: GameState):
-        if card_obj is None:
-            return ManaCost.parse(card_obj.characteristics.mana_cost or "") if card_obj else None
-        types = card_obj.characteristics.types
-        if CardType.INSTANT not in types and CardType.SORCERY not in types:
-            # Returning None here makes the override a no-op (printed cost).
-            return None
-        # Return the printed cost so legality + cost are correct.
-        return ManaCost.parse(card_obj.characteristics.mana_cost or "")
-
-    interceptors = make_castable_from_library_top(
-        obj, duration='permanent', cost_modifier=_is_instant_or_sorcery,
-    )
+    interceptors = make_castable_from_library_top(obj, duration='permanent')
 
     # Once-per-turn: when a spell is cast from the top of the library that
     # was permitted by Johann, mark turn_data and let the per-turn check
@@ -5859,16 +5821,15 @@ def johann_apprentice_sorcerer_setup(obj: GameObject, state: GameState) -> list[
         state.turn_data.setdefault('_w7_johann_used_by', set()).add(obj.controller)
         return InterceptorResult(action=InterceptorAction.PASS)
 
-    # Augment the cost_modifier with the once-per-turn gate by replacing
-    # the permission interceptor's filter to check the marker. Easiest
-    # implementation: wrap by adding a TRANSFORM interceptor on the cast
-    # query that disables Johann's permission once the marker is set.
+    # The permission holds for an instant or sorcery, until one was cast.
     primary = interceptors[0]
     original_filter = primary.filter
 
     def gated_filter(event: Event, state: GameState) -> bool:
-        used = state.turn_data.get('_w7_johann_used_by') or set()
-        if obj.controller in used:
+        if obj.controller in (state.turn_data.get('_w7_johann_used_by') or ()):
+            return False
+        card = state.objects.get(event.payload.get('card_id'))
+        if card is None or not card.characteristics.types & {CardType.INSTANT, CardType.SORCERY}:
             return False
         return original_filter(event, state)
 
@@ -5882,8 +5843,6 @@ def johann_apprentice_sorcerer_setup(obj: GameObject, state: GameState) -> list[
         filter=cast_filter,
         handler=cast_handler,
         duration='while_on_battlefield',
-        is_triggered_ability=True,
-        effect_fn=lambda e, s: (cast_handler(e, s).new_events or []),
     ))
 
     return interceptors
@@ -7516,6 +7475,7 @@ THE_END = make_instant(
     colors={Color.BLACK},
     text="This spell costs {2} less to cast if your life total is 5 or less.\nExile target creature or planeswalker. Search its controller's graveyard, hand, and library for any number of cards with the same name as that permanent and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.",
     resolve=the_end_resolve,
+    setup_interceptors=the_end_setup,
     target_requirements=[TargetRequirement(
         filter=TargetFilter(types={CardType.CREATURE, CardType.PLANESWALKER}),
         count=1, label="target creature or planeswalker",
@@ -8410,12 +8370,10 @@ def feral_encounter_resolve(targets: list, state: GameState) -> list[Event]:
     spell_obj = state.objects.get(spell_id)
     if spell_obj is None:
         return []
-    # Top five (top = last in our model). Walk top-down looking for the
-    # first creature card; exile it. The rest stay in their (already-random)
-    # library order.
-    top_five = list(lib_zone.objects[-5:])
+    # Walk the top five from the top and exile the first creature card; the rest stay where they are.
+    top_five = list(lib_zone.objects[:5])
     chosen_id: str | None = None
-    for cid in reversed(top_five):
+    for cid in top_five:
         cand = state.objects.get(cid)
         if cand is None:
             continue
@@ -9833,5 +9791,3 @@ WILDS_OF_ELDRAINE_CARDS = {
     "Provisions Merchant": PROVISIONS_MERCHANT,
     "Wildwood Mentor": WILDWOOD_MENTOR,
 }
-
-print(f"Loaded {len(WILDS_OF_ELDRAINE_CARDS)} Wilds_of_Eldraine cards")

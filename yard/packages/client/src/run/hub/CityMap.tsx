@@ -28,7 +28,7 @@ import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
 import { LeadCard, useCardWords } from "../LeadCard.tsx";
 import { dayWayOn } from "./way-on.ts";
-import { Fact } from "../parts.tsx";
+import { Fact, PayCoin } from "../parts.tsx";
 import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
 import { Backdrop, Face } from "./parts.tsx";
 import type { Pin } from "./places.ts";
@@ -40,7 +40,7 @@ const MAP_W = 3200;
 const MAP_H = 2000;
 
 /** How far the map is darkened under each act's lights (the lights layer is what the night lit, laid over the dusk map). */
-const MAP_DARK: Readonly<Record<ActNo, number>> = { 1: 0.9, 2: 0.76, 3: 0.68 };
+const MAP_DARK: Readonly<Record<ActNo, number>> = { 1: 0.9, 2: 0.76, 3: 0.68, 4: 0.68 };
 
 /** The painted city darkened under the act's lights, as the map and the walk home both show it. */
 export function MapGround(props: { readonly act: ActNo }) {
@@ -79,7 +79,7 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
         ))}
       </span>
       {l.tip === true && <TipMark size={14} />}
-      {pay !== undefined && <Fact sym="coin" n={pay.gold} size={14} focusable={false} tip={{ title: `${pay.gold} gold`, line: "" }} />}
+      {pay !== undefined && <PayCoin pay={pay} size={14} focusable={false} />}
       {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
       {pay?.relic === true && <Fact sym="relic" size={14} focusable={false} tip={{ title: "A relic", line: "" }} />}
       {/* The piece its case would give today (rule 190; Her Mark 4c, K4): gone the day the kit would not take it. */}

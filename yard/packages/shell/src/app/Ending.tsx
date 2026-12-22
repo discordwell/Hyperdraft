@@ -24,7 +24,7 @@ export function EndingParts(props: { readonly title?: string; readonly again?: s
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
   return (
     <div className="col" style={{ alignItems: "center", gap: phone ? PHONE.gap : 18, textAlign: "center" }}>
-      <h1 style={{ fontSize: phone ? "var(--fs-xl)" : "var(--fs-title)", lineHeight: 1.1 }}>{props.title ?? OVER[won === null ? "over" : won ? "won" : "lost"]}</h1>
+      <h1 style={{ fontSize: phone ? "var(--fs-xl)" : "var(--fs-title)", lineHeight: 1.1, textWrap: "balance" }}>{props.title ?? OVER[won === null ? "over" : won ? "won" : "lost"]}</h1>
       <BeatBy />
       <EndLine style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }} />
       <LastRuns />

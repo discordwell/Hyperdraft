@@ -45,7 +45,7 @@ from src.cards.hearthstone.rogue import FAN_OF_KNIVES
 from src.cards.hearthstone.druid import MARK_OF_THE_WILD, SWIPE
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

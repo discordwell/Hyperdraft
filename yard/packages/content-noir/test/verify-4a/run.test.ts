@@ -4,8 +4,8 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
 import { contentHash, createLog, finishEndedEncounters, giveRelic, initialRun, legalActions, newRun, relicId, SCHEMA, seed, spendAction, startDay, startEncounter, step } from "@yard/core";
-import { A1_1B, A1_3B, A1_8B, A1_MIDPOINT, THE_LEDGER_CAGE, noir } from "../../src/index.ts";
-import { flatEvents, start } from "../verify/helpers.ts";
+import { A1_1B, A1_3B, A1_8B, A1_MIDPOINT, THE_LEDGER_CAGE } from "../../src/index.ts";
+import { flatEvents, start, noir } from "../verify/helpers.ts";
 
 const G = noir;
 function board(day: number, leads: { lead: string; lastDay: number }[]): GameState {

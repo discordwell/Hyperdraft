@@ -158,11 +158,12 @@ The carnival's winter quarters · plate `case/the_ragmans_cart_act1`
 
 - **Says:** "The hug: 6, and twice your Block."
 - **Who:** Victor, 110. T1 he stands up, and you both think it over. Then in turn: a paw, 14; a hug, 6 and twice your Block, after which he has 2 Exposed. From T6 the paw lands twice, 9 each. Colonel Bixby, his trainer, is asleep on a bale.
-- **Asks:** beat Victor (he sits down; nobody hurts the bear), and *What's under his straw*, lens or key 4. Optional *The honey cake*, lips or key 3: he skips his next hug, and there is a third relic to choose from. He was sleeping on it.
+- **Asks:** beat Victor (he sits down; nobody hurts the bear), and *What's under his straw*, lens or key 4. Optional *The honey cake*, lips or key 3: he stops what he was about to do this turn, paw or hug, and (when pay that counts is in) there is a third relic to choose from. He was sleeping on it.
 - **Pays:** an elite's prize.
 - **Breaks:** all the Block you can get, every turn.
 - **Best:** Block the paw, drop your guard for the hug, hit him while he is open. **Wrong:** 30 Block into a hug. It comes for 66, and 36 gets through.
 - **Cost** 14 · Works today, less the third relic
+- **Built** 2026-12-22. 14.2 played carefully, 24.9 with the owner's habits, 22.2 blind, on the decks of days 4 to 11; nobody careful or with his habits died of it. Every one of them beat him with fists or by his straw in five or six turns.
 
 ### Ordinary cases
 
@@ -276,13 +277,14 @@ The back door of the morgue · plate `case/a_clean_pair_of_hands`
 
 *Two undertakers, one body, and each is paid by the head.*
 
-- **Says:** "Whoever is still standing takes the body."
-- **Who:** Mr. Plumb, 28, buries the Flats on credit. Mr. Osgood, 36, has the county contract. T1 they argue. T2 each hits the other for 8. T3 both turn on you, 7 each: you are touching the customer. Then it repeats.
-- **Asks:** together *Who he was*, lens or book 3, and *Sign for him*, lips or key 3.
-- **Pays** by who is standing when it closes. Plumb alone: a card, and he owes you one. Osgood alone: 30 to 40 gold, and the body is ashes by noon. Both: 12 to 18 gold and a card. Neither: 10 gold.
-- **Rewards:** Shaken and Exposed, aimed. Each is a vote.
+- **Says:** "The one left standing pays you. Plumb, left: a card. Osgood, right: 30 to 40 gold."
+- **Who:** Mr. Plumb, 28, buries the Flats on credit. Mr. Osgood, 36, has the county contract. Each turn from T2 one of them hits the other for 8 and the other one hits you for 10: you are touching the customer. Then they change about. The last one standing has only you.
+- **Asks:** together *Who he was*, lens or book 4, and *Sign for him*, lips or key 4.
+- **Pays** by who is standing when it closes. Plumb alone: 12 to 20 gold and a card, and (when favors are in) he owes you one in place of the gold. Osgood alone: 30 to 40 gold, and the body is ashes by noon. Both: 12 to 20 gold. Neither: 10 gold.
+- **Rewards:** Shaken and Exposed, aimed. Each is a vote: Exposed on Osgood and Plumb's cane does the work.
 - **Best:** pick your man on turn 1 and let the other one do half the work. **Wrong:** hit them both.
 - **Cost** 5 · its own pay · Works today, less the favor
+- **Built** 2026-12-22. As first written both argued on T1 and quarrelled on T2, and it closed before either touched you: it cost nothing. Now it costs 2.0 played carefully, 3.3 with the owner's habits and 4.4 blind; a fifth of the time by fists.
 
 #### 17. Visiting Hours
 St. Brendan's, Ward C, two in the morning · plate `case/wine_cellar`, whitewashed, beds and screens
@@ -1214,7 +1216,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 
 **All of them** play by rules 1 to 8, and:
 
-- **The asks come down.** In Acts 2 and 3 an ordinary case asks 9 at most, all steps together, as Hard shows it, and no step more than 5. An opening, a midpoint or an elite asks 11 at most. Today those of Act 3 ask 11 to 15.
+- **The asks come down.** In Act 2 an ordinary case asks 9 at most, all steps together, as Hard shows it, and no step more than 5. An opening, a midpoint or an elite asks 11 at most. In Act 3 an ordinary case asks 11 at most too, and no step more than 6; Stop the Presses, the last car, the Dead Cart, Two Drunks, the Paddy Wagon and Coffee in the Jungle ask 9. (They asked 11 to 15. Played at 9, every one was closed in about two turns by careful and careless players alike, before anybody they put down could stand up again, for 6 health where 10 was hoped. At 11 it is three turns.)
 - **They stop arriving on the same turns.** 41 of 46 ordinary cases send their people on the same turns today.
   - *Somebody comes late,* on T4 or T5, as now: Closing Time at the Anchor, Ninth Street Shakedown, Sorkin Writes Everything Down, Two Drunks Swinging, The Ragman's Cart, Crates Off the Molly B., Rosa Hears Things, Glass Plates, The New Lamp, The Dead Cart.
   - *Everybody is here when you walk in,* the biggest of the late ones with them, and nobody comes later: Down in the Wine Cellar, The Shell Game, The Paddy Wagon, Coffee in the Jungle, Dips on the Trolley, The Hill Account, The Numbers Man, The Man in the Rain, The Last Car Up the Hill.
@@ -1367,17 +1369,18 @@ What you did for people, what you can prove, and what you let him have. All thre
 | Kid Donnelly | Down in the Third | Hits one person for 30 in Act 1, 45, 60. He never misses | boot |
 | Mr. Plumb | Two Undertakers | Takes away one person, no elite and no boss, with 20 health or less in Act 1, 30, 40; or anyone lying down, for good | lens |
 | Sparrow Quinn | Day Twenty | Scry 8, then draw 2 | lens |
-| Mrs. Abernathy | Mrs. Abernathy Goes In | 12 to everybody, 24 if you have had a drink this fight | book |
+| Mrs. Abernathy | Mrs. Abernathy Goes In | 12 to everybody, 24 if you are Drunk 1 or more | book |
 | Jimmy Zelenko | The Old Man's Last Box | Fills 3 on any step | key |
 | Captain Toomey | Too Heavy | Gets you out. The fight ends and pays nothing. Not at a boss | key |
-| Local 12 | Bread over the Wall | 30 Block, and it stays next turn | boot |
+| Local 12 | Bread over the Wall | 20 Block, and 20 more at the start of your next turn | boot |
 | Emil Ostrow | Glass Plates | Flash powder: nobody acts this turn | lens |
-| Judge Birdsall | The Judge's Private Bottle | One step takes any symbol for the rest of the fight | book |
+| Judge Birdsall | The Judge's Private Bottle | The step that asks the most takes any symbol for the rest of the fight | book |
 | Mrs. Sabo | The Wrong Husband | Heals 20 | lips |
 | Madame Zofia | Five at Table | Any card from your discard pile, or an Exhausted one, to your hand, free | lips |
 | Caspar Lund | The Client Wants to Go | Pays for one thing at the Fence, any price | book |
 | Lt. Strand | Strand at My Door | Arrests one person who is no elite and no boss | any |
 
+- **On the screen** they are calling cards in the left margin of the fight, named, with OWE YOU ONE over them. A press raises the man's card with what he does; a drag, or a press on somebody, throws it. Between fights they lie on the run's bar. The first two still to be made are Madame Zofia's (a pick out of a pile) and Caspar Lund's (the Fence).
 - **At the last boss** a favor you still hold can be spent tonight, or it stands up as a witness. In the Courtroom it swears the witness of its symbol whole. At the Ashworth House the ritual step of its symbol starts 2 full. On the Incline it fills 2 of a name.
 - **What it asks you:** Emil's flash in Act 2, when you are at 11 health, or a window dark in Act 3.
 

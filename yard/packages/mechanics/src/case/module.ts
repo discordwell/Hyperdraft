@@ -1,11 +1,13 @@
 // The case track's spend, the first game's defining module (core mechanic.ts; rules 21-29). Its one action is the
 // end-turn payload, the spend (core engine/turn.ts spendPayload: "4,9", "4,9:opt"): the cards whose symbols go onto
 // the case's steps. Its state is the case's goals (core Rules.goals, `enc.progress`), which the chassis reads, so it
-// keeps none of its own.
+// keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
 import type { CardUid, EncSim, Mechanic } from "@yard/core";
 import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, parseSpendPayload, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { endTurnSpend } from "./spend.ts";
+import { saysOf } from "./rooms/rule.ts";
+import type { Says } from "./rooms/rule.ts";
 
 /** Rule 42: whether an optional step is open, so a spend may put symbols on it first. */
 export function hasOpenOptional(es: EncSim): boolean {
@@ -120,6 +122,11 @@ export const caseModule: Mechanic = {
       endTurnSpend(es, p.spend, p.optionalFirst);
     },
   },
+  observe: (es) => {
+    const says = saysOf(es);
+    return says === null ? null : { says };
+  },
+  narrate: (view) => [`The odd rule here: ${(view as { readonly says: Says }).says.line}`],
   endTurn: {
     none: () => "",
     menu: spendMenu,

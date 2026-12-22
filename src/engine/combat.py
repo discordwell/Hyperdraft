@@ -7,21 +7,24 @@ Handles the combat phase:
 - Combat Damage (with first strike split)
 - End of Combat
 
-Uses simplified Foundations-era rules where damage assignment
-no longer requires ordering blockers first.
+An attacker's damage among several blockers is its controller's to divide
+(``divide_damage``; ``CombatState.damage_order`` when they chose).
 """
 
+from collections import Counter
+import inspect
 from dataclasses import dataclass, field
+from itertools import combinations
 from typing import Callable, Optional, TYPE_CHECKING
-from enum import Enum, auto
 
 from .types import (
-    GameState, GameObject, Event, EventType, CardType, ZoneType
+    GameState, GameObject, Event, EventType, ZoneType
 )
+from .mana import summoning_sick
 from .queries import get_power, get_toughness, is_creature, has_ability
 
 if TYPE_CHECKING:
-    from .turn import TurnManager, Step
+    from .turn import TurnManager
     from .priority import PrioritySystem
     from .pipeline import EventPipeline
 
@@ -70,6 +73,9 @@ class CombatState:
     # Which attackers are blocked
     blocked_attackers: set[str] = field(default_factory=set)
 
+    # The order an attacker's controller chose to strike its blockers in; without one, ``divide_damage`` picks
+    damage_order: dict[str, list[str]] = field(default_factory=dict)
+
     # Damage assignments
     attacker_damage: dict[str, DamageAssignment] = field(default_factory=dict)
     blocker_damage: dict[str, DamageAssignment] = field(default_factory=dict)
@@ -77,6 +83,36 @@ class CombatState:
     # Tracking
     combat_damage_dealt: bool = False
     first_strike_damage_dealt: bool = False
+
+
+def divide_damage(power: int, blockers: list[tuple[int, int]], ordered: bool = False) -> list[int]:
+    """How an attacker's damage falls on its blockers, each given as (lethal damage, worth): the amounts, in order.
+
+    The attacking player divides it as they choose (CR 510.1c). ``ordered``: they chose, and each blocker in turn
+    takes lethal damage while it lasts. Otherwise the blockers killed are those worth most together (on a tie, for
+    less damage, then the earlier ones). What is left falls on the first one still standing; damage beyond lethal
+    for all of them is not given out: a trampler's goes on to the player, any other's changes nothing."""
+    lethal = [need for need, _ in blockers]
+    if ordered or sum(lethal) <= power:
+        killed: set[int] = set()
+        left = power
+        for i, need in enumerate(lethal):
+            if need > left:
+                break
+            killed.add(i)
+            left -= need
+    else:
+        few = range(len(blockers)) if len(blockers) <= 10 else sorted(
+            range(len(blockers)), key=lambda i: -blockers[i][1] / max(1, lethal[i]))[:10]
+        fits = (picked for n in range(len(few) + 1) for picked in combinations(few, n)
+                if sum(lethal[i] for i in picked) <= power)
+        killed = set(max(fits, key=lambda picked: (sum(blockers[i][1] for i in picked), -sum(lethal[i] for i in picked))))
+        left = power - sum(lethal[i] for i in killed)
+    amounts = [need if i in killed else 0 for i, need in enumerate(lethal)]
+    standing = next((i for i in range(len(blockers)) if i not in killed), None)
+    if standing is not None:
+        amounts[standing] = left
+    return amounts
 
 
 class CombatManager:
@@ -96,7 +132,6 @@ class CombatManager:
         # Callbacks for getting player decisions
         self.get_attack_declarations: Optional[Callable[[str, list[str]], list[AttackDeclaration]]] = None
         self.get_block_declarations: Optional[Callable[[str, list[AttackDeclaration], list[str]], list[BlockDeclaration]]] = None
-        self.get_damage_assignment: Optional[Callable[[str, list[str], int], list[tuple[str, int]]]] = None
 
     def reset_combat(self) -> None:
         """Reset combat state for a new combat phase."""
@@ -250,10 +285,11 @@ class CombatManager:
         defending_players = self._get_defending_players()
 
         for defender_id in defending_players:
-            # Get attackers this player needs to block
+            # The attackers this player may block: those attacking them or a
+            # planeswalker they control (CR 506.2, 509.1a).
             relevant_attackers = [
                 a for a in self.combat_state.attackers
-                if a.defending_player_id == defender_id
+                if self._attacks_player_or_their_permanent(a, defender_id)
             ]
 
             if not relevant_attackers:
@@ -267,11 +303,8 @@ class CombatManager:
                 defender_id, relevant_attackers, legal_blockers
             )
 
-            # Process declarations
-            for decl in declarations:
-                if not self._can_block(decl.blocker_id, decl.blocking_attacker_id, defender_id):
-                    continue
-
+            accepted, _refused = self.check_blocks(defender_id, declarations)
+            for decl in accepted:
                 self.combat_state.blockers.append(decl)
                 self.combat_state.blocked_attackers.add(decl.blocking_attacker_id)
                 blocker = self.state.objects.get(decl.blocker_id)
@@ -293,6 +326,15 @@ class CombatManager:
             await self.priority_system.run_priority_loop()
 
         return events
+
+    def _attacks_player_or_their_permanent(self, attack: AttackDeclaration, player_id: str) -> bool:
+        """Whether ``attack`` is on ``player_id`` or on a permanent they
+        control (a planeswalker): an attack on a planeswalker carries the
+        planeswalker's id as its defender."""
+        if attack.defending_player_id == player_id:
+            return True
+        attacked = self.state.objects.get(attack.defending_player_id)
+        return attacked is not None and attacked.controller == player_id
 
     async def _combat_damage_step(self) -> list[Event]:
         """
@@ -371,50 +413,31 @@ class CombatManager:
                 continue
 
             if attacker_decl.attacker_id in self.combat_state.blocked_attackers:
-                # Blocked - damage blockers
+                # A blocked attacker stays blocked when its blockers leave,
+                # and assigns its damage only among those still on the
+                # battlefield: with none left and no trample it deals no
+                # combat damage (CR 510.1c).
                 blockers = [
-                    b.blocker_id for b in self.combat_state.blockers
-                    if b.blocking_attacker_id == attacker_decl.attacker_id
+                    bid for bid in self.get_blockers_of(attacker_decl.attacker_id)
+                    if bid in self.state.objects
+                    and self.state.objects[bid].zone == ZoneType.BATTLEFIELD
                 ]
+                assignments = self._damage_among(attacker, blockers, attacker_decl.defending_player_id, power)
 
-                if blockers:
-                    # Get damage assignment
-                    assignments = await self._get_attacker_damage_assignment(
-                        attacker_decl.attacker_id, blockers, power
-                    )
-
-                    for target_id, amount in assignments:
-                        if amount > 0:
-                            event = Event(
-                                type=EventType.DAMAGE,
-                                payload={
-                                    'target': target_id,
-                                    'amount': amount,
-                                    'source': attacker_decl.attacker_id,
-                                    'is_combat': True
-                                },
-                                source=attacker_decl.attacker_id
-                            )
-                            self._emit_event(event)
-                            events.append(event)
-
-                    # Trample - excess damage to defending player
-                    if has_ability(attacker, 'trample', self.state):
-                        total_assigned = sum(a[1] for a in assignments)
-                        excess = power - total_assigned
-                        if excess > 0:
-                            event = Event(
-                                type=EventType.DAMAGE,
-                                payload={
-                                    'target': attacker_decl.defending_player_id,
-                                    'amount': excess,
-                                    'source': attacker_decl.attacker_id,
-                                    'is_combat': True
-                                },
-                                source=attacker_decl.attacker_id
-                            )
-                            self._emit_event(event)
-                            events.append(event)
+                for target_id, amount in assignments:
+                    if amount > 0:
+                        event = Event(
+                            type=EventType.DAMAGE,
+                            payload={
+                                'target': target_id,
+                                'amount': amount,
+                                'source': attacker_decl.attacker_id,
+                                'is_combat': True
+                            },
+                            source=attacker_decl.attacker_id
+                        )
+                        self._emit_event(event)
+                        events.append(event)
             else:
                 # Unblocked - damage defending player/planeswalker
                 event = Event(
@@ -532,20 +555,9 @@ class CombatManager:
         if creature.state.tapped:
             return False
 
-        # Check summoning sickness (can't attack unless haste).
-        # A creature is summoning sick iff it entered the battlefield at or after
-        # the current turn began. `turn_start_timestamp` is stamped at turn-begin
-        # (turn.py run_turn). The previous check compared entered_zone_at against
-        # the LIVE timestamp, which bumps on every event after entry — so a
-        # creature read as sick for only one tick and could then attack the turn
-        # it was cast. Fall back to that legacy probe only when no turn has run
-        # (turn_start_timestamp == 0), e.g. direct-combat unit harnesses.
-        ez = getattr(creature, 'entered_zone_at', None)
-        if ez is not None:
-            turn_start = getattr(self.state, 'turn_start_timestamp', 0) or 0
-            sick = (ez >= turn_start) if turn_start else (ez == self.state.timestamp)
-            if sick and not has_ability(creature, 'haste', self.state):
-                return False
+        # Summoning sickness: entered at or after this turn began, no haste.
+        if summoning_sick(creature, self.state):
+            return False
 
         # Check for "can't attack" abilities. A creature with the temporary
         # 'can_attack_despite_defender' override (set EOT by abilities like
@@ -591,56 +603,87 @@ class CombatManager:
 
         return blockers
 
-    def _can_block(
+    def check_blocks(
+        self,
+        defender_id: str,
+        declarations: list[BlockDeclaration]
+    ) -> tuple[list[BlockDeclaration], list[tuple[BlockDeclaration, str]]]:
+        """Split a defender's block declarations into the legal ones and the
+        refused ones, each refusal with a reason a player can be shown."""
+        accepted: list[BlockDeclaration] = []
+        refused: list[tuple[BlockDeclaration, str]] = []
+        for decl in declarations:
+            reason = self._block_refusal(decl.blocker_id, decl.blocking_attacker_id, defender_id)
+            if reason:
+                refused.append((decl, reason))
+            else:
+                accepted.append(decl)
+
+        # A creature blocks one attacker (CR 509.1a): its first legal
+        # declaration stands, and a later one is refused.
+        blocking: set[str] = set()
+        for decl in list(accepted):
+            if decl.blocker_id in blocking:
+                accepted.remove(decl)
+                name = self.state.objects[decl.blocker_id].name
+                refused.append((decl, f"{name} can block only one attacker"))
+            blocking.add(decl.blocker_id)
+
+        # Menace (CR 702.110b) is a rule about the whole block: an attacker
+        # with menace can't be blocked except by two or more creatures.
+        blocker_count = Counter(d.blocking_attacker_id for d in accepted)
+        lone_on_menace = {
+            attacker_id for attacker_id, count in blocker_count.items()
+            if count == 1 and has_ability(self.state.objects[attacker_id], 'menace', self.state)
+        }
+        for decl in [d for d in accepted if d.blocking_attacker_id in lone_on_menace]:
+            accepted.remove(decl)
+            name = self.state.objects[decl.blocking_attacker_id].name
+            refused.append((decl, f"{name} has menace: block it with two or more creatures"))
+        return accepted, refused
+
+    def _block_refusal(
         self,
         blocker_id: str,
         attacker_id: str,
         defender_id: str
-    ) -> bool:
-        """Check if a creature can block a specific attacker."""
+    ) -> Optional[str]:
+        """Why this creature can't block that attacker, or None if it can."""
         blocker = self.state.objects.get(blocker_id)
         attacker = self.state.objects.get(attacker_id)
 
         if not blocker or not attacker:
-            return False
+            return "That creature is not on the battlefield"
 
-        # Must be controlled by defending player
+        if blocker.zone != ZoneType.BATTLEFIELD or not is_creature(blocker, self.state):
+            return f"{blocker.name} is not a creature on the battlefield"
+
         if blocker.controller != defender_id:
-            return False
+            return f"{blocker.name} is not yours"
 
-        # Must be untapped
         if blocker.state.tapped:
-            return False
+            return f"{blocker.name} is tapped"
 
-        # Check evasion abilities
+        if has_ability(blocker, 'cant_block', self.state):
+            return f"{blocker.name} can't block"
+
         if (has_ability(attacker, 'unblockable', self.state) or
                 has_ability(attacker, 'cant_be_blocked', self.state)):
-            return False
+            return f"{attacker.name} can't be blocked"
 
         if has_ability(attacker, 'flying', self.state):
-            # Can only be blocked by flying or reach
             if not (has_ability(blocker, 'flying', self.state) or
                     has_ability(blocker, 'reach', self.state)):
-                return False
+                return f"{attacker.name} has flying: only a creature with flying or reach can block it"
 
-        if has_ability(attacker, 'menace', self.state):
-            # Must be blocked by two or more creatures
-            current_blockers = [
-                b for b in self.combat_state.blockers
-                if b.blocking_attacker_id == attacker_id
-            ]
-            # This is simplified - proper menace check would need all blockers
-            pass
-
+        # Shadow (CR 702.28b) works both ways.
         if has_ability(attacker, 'shadow', self.state):
-            # Can only be blocked by shadow creatures
             if not has_ability(blocker, 'shadow', self.state):
-                return False
+                return f"{attacker.name} has shadow: only a creature with shadow can block it"
+        elif has_ability(blocker, 'shadow', self.state):
+            return f"{blocker.name} has shadow: it can block only a creature with shadow"
 
-        # Check protection
-        # (Would check if blocker has protection from attacker's qualities)
-
-        return True
+        return None
 
     def _get_first_strike_creatures(self) -> list[str]:
         """Get creatures with first strike or double strike."""
@@ -705,9 +748,11 @@ class CombatManager:
         player_id: str,
         legal_attackers: list[str]
     ) -> list[AttackDeclaration]:
-        """Get attack declarations from a player."""
+        """Get attack declarations from a player; an async handler (a person
+        answering a pending choice) is awaited."""
         if self.get_attack_declarations:
-            return self.get_attack_declarations(player_id, legal_attackers)
+            result = self.get_attack_declarations(player_id, legal_attackers)
+            return await result if inspect.isawaitable(result) else result
 
         # Default: no attacks
         return []
@@ -718,37 +763,39 @@ class CombatManager:
         attackers: list[AttackDeclaration],
         legal_blockers: list[str]
     ) -> list[BlockDeclaration]:
-        """Get block declarations from a player."""
+        """Get block declarations from a player; an async handler is awaited."""
         if self.get_block_declarations:
-            return self.get_block_declarations(player_id, attackers, legal_blockers)
+            result = self.get_block_declarations(player_id, attackers, legal_blockers)
+            return await result if inspect.isawaitable(result) else result
 
         # Default: no blocks
         return []
 
-    async def _get_attacker_damage_assignment(
-        self,
-        attacker_id: str,
-        blocker_ids: list[str],
-        power: int
+    def lethal_damage(self, attacker: GameObject, blocker: GameObject) -> int:
+        """What ``attacker`` must assign to kill ``blocker``: its toughness less the damage on it, or 1 from an
+        attacker with deathtouch (CR 702.2c)."""
+        lethal = max(0, get_toughness(blocker, self.state) - blocker.state.damage)
+        return min(lethal, 1) if has_ability(attacker, 'deathtouch', self.state) else lethal
+
+    def _damage_among(
+        self, attacker: GameObject, blocker_ids: list[str], defender_id: str, power: int
     ) -> list[tuple[str, int]]:
-        """Get damage assignment for an attacker vs blockers."""
-        if len(blocker_ids) == 1:
-            # Single blocker gets all damage
-            return [(blocker_ids[0], power)]
-
-        if self.get_damage_assignment:
-            return self.get_damage_assignment(attacker_id, blocker_ids, power)
-
-        # Default: split evenly (simplified)
-        per_blocker = power // len(blocker_ids)
-        remainder = power % len(blocker_ids)
-
-        assignments = [(bid, per_blocker) for bid in blocker_ids]
-        if remainder > 0:
-            # Give remainder to first blocker
-            assignments[0] = (assignments[0][0], assignments[0][1] + remainder)
-
-        return assignments
+        """A blocked attacker's damage among the blockers still there (``divide_damage``). With trample
+        (CR 702.19b) what is beyond lethal for all of them goes to the player or planeswalker attacked."""
+        chosen = self.combat_state.damage_order.get(attacker.id)
+        if chosen:
+            blocker_ids = sorted(blocker_ids, key=lambda bid: chosen.index(bid) if bid in chosen else len(chosen))
+        blockers = [self.state.objects[bid] for bid in blocker_ids]
+        facts = [(self.lethal_damage(attacker, b),
+                  0 if has_ability(b, 'indestructible', self.state)
+                  else max(0, get_power(b, self.state)) + get_toughness(b, self.state)) for b in blockers]
+        amounts = divide_damage(power, facts, ordered=bool(chosen))
+        spare = power - sum(amounts)
+        if has_ability(attacker, 'trample', self.state):
+            return [*zip(blocker_ids, amounts), (defender_id, spare)]
+        if amounts:
+            amounts[0] += spare
+        return list(zip(blocker_ids, amounts))
 
     # Combat query helpers
 

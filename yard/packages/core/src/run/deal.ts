@@ -53,7 +53,7 @@ export function dealFor(game: Game, setup: { readonly seed: Seed; readonly diffi
     places[act.act] = { ...(boss === undefined ? {} : { boss }), ...(midpoint === undefined ? {} : { midpoint }), ...(late === undefined ? {} : { late }), ...(elites === undefined ? {} : { elites }) };
   }
   const runs = setup.runsPlayed ?? 0;
-  const last = runs === 0 ? [] : (Object.keys(met) as CaseId[]).filter((c) => met[c] === runs).sort();
+  const last = runs === 0 ? [] : (Object.keys(met) as CaseId[]).filter((c) => met[c] === runs).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   return Object.keys(places).length === 0 && last.length === 0 ? undefined : { places, last };
 }
 

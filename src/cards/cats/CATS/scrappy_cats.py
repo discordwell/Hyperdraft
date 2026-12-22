@@ -1,185 +1,53 @@
-"""CATS — Scrappy-category Cats (7 cards).
-
-Scrappy cats install the Scrappy rule when played as Pounce: LOWEST Value
-wins. The scrappy cat wins by being the underdog. Effects often reward
-losing tricks or playing junk cards.
-
-Capabilities exercised: trick-time triggers (on_lose), pile-time triggers
-(on_enter_pile), and vanilla cards.
-"""
+"""CATS — the 7 Scrappy Cats. As Pounce a Scrappy card sets Scrappy: lowest Value wins; on a tie,
+fewer pile cards wins."""
 
 from __future__ import annotations
 
-from src.engine import (
-    Event,
-    EventType,
-    GameObject,
-    GameState,
-    Interceptor,
-    InterceptorAction,
-    InterceptorPriority,
-    InterceptorResult,
-    new_id,
-)
-from src.engine.cats import make_cat_card
+from src.engine.cats_core import CAT, CardSpec, DRAW, ENTER, LOSE, SNACK, Triggered, WIN
 
-from .sleek_cats import _on_win_trigger, _on_lose_trigger, _on_enter_pile_trigger
+from .card import card
 
-
-# ---------------------------------------------------------------------------
-# Scrappy 1: Gary Junior — vanilla low (scrappy bait)
-# ---------------------------------------------------------------------------
-
-GARY_JUNIOR = make_cat_card(
-    name="Gary Junior",
-    value=1,
-    category="Scrappy",
-    text="Gary's son. Gary's eye. (Different eye.)",
+GARY_JUNIOR = card(
+    CardSpec("Gary Junior", CAT, 1, "Scrappy"),
     rarity="common",
+    flavor="Gary's son. Gary's eye. (Different eye.)",
 )
 
-
-# ---------------------------------------------------------------------------
-# Scrappy 2: The Alley Phantom — on-lose draw
-# ---------------------------------------------------------------------------
-
-def alley_phantom_setup(obj: GameObject, state: GameState):
-    def react(ev: Event, st: GameState):
-        return [
-            Event(
-                type=EventType.DRAW,
-                payload={"player": obj.controller, "count": 1, "reason": "alley_phantom_skulk"},
-                source=obj.id,
-            )
-        ]
-    return [_on_lose_trigger(obj, react)]
-
-
-THE_ALLEY_PHANTOM = make_cat_card(
-    name="The Alley Phantom",
-    value=2,
-    category="Scrappy",
-    text="When the Phantom loses a trick, draw a card. She prefers the shadows anyway.",
+THE_ALLEY_PHANTOM = card(
+    CardSpec("The Alley Phantom", CAT, 2, "Scrappy", effects=(Triggered(LOSE, DRAW),)),
     rarity="uncommon",
-    setup_interceptors=alley_phantom_setup,
+    flavor="She prefers the shadows anyway.",
 )
 
-
-# ---------------------------------------------------------------------------
-# Scrappy 3: One-Tooth Eduardo — vanilla mid
-# ---------------------------------------------------------------------------
-
-ONE_TOOTH_EDUARDO = make_cat_card(
-    name="One-Tooth Eduardo",
-    value=4,
-    category="Scrappy",
-    text="Eduardo has one tooth. It's enough. It's plenty.",
+ONE_TOOTH_EDUARDO = card(
+    CardSpec("One-Tooth Eduardo", CAT, 4, "Scrappy"),
     rarity="common",
+    flavor="Eduardo has one tooth. It's enough. It's plenty.",
 )
 
-
-# ---------------------------------------------------------------------------
-# Scrappy 4: Princess Mayhem the Fourth — on-win, snack-pile bonus
-# (Naming chain: I (origin lost), II (also lost), III is Commander, IV plays.)
-# ---------------------------------------------------------------------------
-
-def mayhem_iv_setup(obj: GameObject, state: GameState):
-    def react(ev: Event, st: GameState):
-        return [
-            Event(
-                type=EventType.DRAW,
-                payload={"player": obj.controller, "count": 1, "reason": "mayhem_iv_chaos"},
-                source=obj.id,
-            )
-        ]
-    return [_on_win_trigger(obj, react)]
-
-
-PRINCESS_MAYHEM_THE_FOURTH = make_cat_card(
-    name="Princess Mayhem the Fourth",
-    value=3,
-    category="Scrappy",
-    text="When Princess Mayhem the Fourth wins a trick, draw a card. The Mayhem dynasty endures.",
+PRINCESS_MAYHEM_THE_FOURTH = card(
+    CardSpec("Princess Mayhem the Fourth", CAT, 3, "Scrappy", effects=(Triggered(WIN, DRAW),)),
     rarity="rare",
-    setup_interceptors=mayhem_iv_setup,
+    flavor="The Mayhem dynasty endures.",
 )
 
-
-# ---------------------------------------------------------------------------
-# Scrappy 5: The Yowling Stranger — vanilla high (scrappy bomb if rule flips)
-# ---------------------------------------------------------------------------
-
-THE_YOWLING_STRANGER = make_cat_card(
-    name="The Yowling Stranger",
-    value=8,
-    category="Scrappy",
-    text="No one knows this cat. Everyone knows this cat. The neighborhood weeps at 4 a.m.",
+THE_YOWLING_STRANGER = card(
+    CardSpec("The Yowling Stranger", CAT, 8, "Scrappy"),
     rarity="uncommon",
+    flavor="No one knows this cat. Everyone knows this cat. The neighborhood weeps at 4 a.m.",
 )
 
-
-# ---------------------------------------------------------------------------
-# Scrappy 6: The Bedraggled Earl — on-enter-snack draw (snack synergy)
-# ---------------------------------------------------------------------------
-
-def bedraggled_earl_setup(obj: GameObject, state: GameState):
-    def react(ev: Event, st: GameState):
-        return [
-            Event(
-                type=EventType.DRAW,
-                payload={"player": obj.controller, "count": 1, "reason": "bedraggled_earl_snack"},
-                source=obj.id,
-            )
-        ]
-    return [_on_enter_pile_trigger(obj, "pile_snack", react)]
-
-
-THE_BEDRAGGLED_EARL = make_cat_card(
-    name="The Bedraggled Earl",
-    value=5,
-    category="Scrappy",
-    text="When the Earl enters your Snack pile, draw a card. Title intact. Dignity, less so.",
+THE_BEDRAGGLED_EARL = card(
+    CardSpec("The Bedraggled Earl", CAT, 5, "Scrappy", effects=(Triggered(ENTER, DRAW, pile=SNACK),)),
     rarity="rare",
-    setup_interceptors=bedraggled_earl_setup,
+    flavor="Title intact. Dignity, less so.",
 )
 
-
-# ---------------------------------------------------------------------------
-# Scrappy 7: Maximum Carnage — top of curve, on-win and on-lose both fire
-# ---------------------------------------------------------------------------
-
-def maximum_carnage_setup(obj: GameObject, state: GameState):
-    def react_lose(ev: Event, st: GameState):
-        return [
-            Event(
-                type=EventType.DRAW,
-                payload={"player": obj.controller, "count": 1, "reason": "maximum_carnage_lose"},
-                source=obj.id,
-            )
-        ]
-
-    return [
-        _on_lose_trigger(obj, react_lose),
-    ]
-
-
-# Nerf: dropped the on-win +1 score bonus (deckbuilding-pass flagged her as
-# the second strongest card — Value 10 with positive payoff in both win+lose
-# paths is too much). Keeping the lose-draw consolation; the 10 Value alone
-# is still a top-tier stat. Card text updated.
-MAXIMUM_CARNAGE = make_cat_card(
-    name="Maximum Carnage",
-    value=10,
-    category="Scrappy",
-    text="Lose: draw a card. (Win is its own reward; the curtains are ruined.)",
+MAXIMUM_CARNAGE = card(
+    CardSpec("Maximum Carnage", CAT, 10, "Scrappy", effects=(Triggered(LOSE, DRAW),)),
     rarity="mythic",
-    setup_interceptors=maximum_carnage_setup,
+    flavor="Win is its own reward; the curtains are ruined.",
 )
-
-
-# ---------------------------------------------------------------------------
-# Aggregate
-# ---------------------------------------------------------------------------
 
 SCRAPPY_CATS = [
     GARY_JUNIOR,

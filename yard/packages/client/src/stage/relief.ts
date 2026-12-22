@@ -2,6 +2,7 @@
 // and the depth, by which the 3D stage lights and rounds a painting (standing.ts) and folds a body's cloth.
 
 import * as THREE from "three";
+import { fileAt } from "../shared/assets/carried.ts";
 import { raster } from "./actors.ts";
 
 export type Relief = { readonly map: THREE.DataTexture; readonly w: number; readonly h: number; readonly data: Uint8Array };
@@ -13,7 +14,7 @@ const read = new Map<string, Relief | null>();
 export function loadRelief(key: string): Promise<Relief | null> {
   let p = reliefs.get(key);
   if (p === undefined) {
-    p = raster(`relief/${key}.webp`)
+    p = raster(fileAt(`relief/${key}.webp`))
       .then((c) => {
         const w = Math.floor(c.width / 3);
         const h = c.height;

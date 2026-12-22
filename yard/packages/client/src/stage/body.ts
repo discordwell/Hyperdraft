@@ -6,6 +6,7 @@
 
 import * as THREE from "three";
 import { ahead } from "../shared/assets/ahead.ts";
+import { fileAt } from "../shared/assets/carried.ts";
 import { MADE } from "./made.ts";
 import { loadRelief } from "./relief.ts";
 
@@ -104,7 +105,7 @@ export function loadBody(file: string, feet: Feet): Promise<Body | null> {
 }
 
 async function fetchBody(file: string, feet: Feet): Promise<Body> {
-  const [bin, sheet] = await Promise.all([fetch(`bodies/${file}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(file)))), new THREE.TextureLoader().loadAsync(`bodies/${file}.webp`), loadRelief(file)]);
+  const [bin, sheet] = await Promise.all([fetch(fileAt(`bodies/${file}.bin`)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(file)))), new THREE.TextureLoader().loadAsync(fileAt(`bodies/${file}.webp`)), loadRelief(file)]);
   const { head, mesh } = await unpack(bin);
   sheet.flipY = false;
   sheet.colorSpace = THREE.NoColorSpace;

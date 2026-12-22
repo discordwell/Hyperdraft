@@ -168,3 +168,50 @@ deploy.
 | The door, shelf and Draft page fit a phone | Door and shelf yes; Draft overflows by 21 px (defect 5) |
 | LFS objects are on the LFS server | True for all 430 |
 | `yard.yml` passes on a clean runner | Passed in a clean Linux container; not run on GitHub |
+
+## 2026-12-19: the home page shows the roguelikes first
+
+The owner, 2026-12-19: "okay well when I go to hyperdraft.discordwell.com
+let's have it show the roguelikes first and foremost because they're new, and
+then at the end there's a link to the traditional deckbuilders!"
+
+The page keeps the door's look: the same masthead, plates, type and tokens.
+Only the order and the sizes changed.
+
+- **`/` is the shelf.** It has the heading "Roguelike deckbuilders" and the
+  shelf's line. Then each game in `/roguelike/games.json` gets a row, in the
+  list's order: cover, title, hook, difficulties, note, Play or Continue, and
+  the rules wiki. The page reads the list once (`ShelfList` in `Shelf.tsx`).
+  The two doors and "Choose a game mode" are gone.
+- **One link at the end** goes to `/draft`, after the last game. It is the
+  Draft door's plate made smaller: the card fan, "Traditional deckbuilders",
+  "Pick a deck and play a card game against a bot.", "Draft · 10 games" and
+  "Choose game →". "Traditional deckbuilders" is the owner's name for these
+  games, and it matches the page's "Roguelike deckbuilders". The line says
+  what they are, and the foot names the page the link opens. Nothing on it is
+  promotional (`brand.md`). The code marks this placement and order with a
+  comment dated 2026-12-19.
+- **The old address still works.** `/roguelike`, and `/roguelike/` (the
+  games' own link back), redirect to `/`. Draft's "Roguelike →" now goes to
+  `/`.
+- **A returning visitor.** "Last visited" marks either the Draft link or the
+  game played last. `hd.door` now holds `draft` or `roguelike:<id>`. A bare
+  `roguelike` saved by the two-door page marks nothing. Continue works as
+  before: a game shows it only for a saved run that the served build will
+  load.
+- **On a phone.** These sizes have no sideways scroll: 390×844, 844×390,
+  932×430, 430×932, 800×360 and 360×800. Every link is at least 44 px on its
+  smaller side. "Rules wiki" was 13 px tall before. On a phone, in either
+  orientation, the small mono words are 12 px (they were 9.5 to 11 px).
+  While the list loads, it holds a screen's height, so the Draft link never
+  shows first and then jumps down. On a screen 500 px tall or less (a phone
+  on its side), the space above the games and before the Draft link is the
+  phone's, so more of the first game shows.
+- **A link opens its page at the top.** The Draft link is at the end of a
+  long page, and the router kept the scroll offset from page to page, so
+  `/draft` opened at its third section. Now a link opens its page at the
+  top. The browser's Back and Forward still return the visitor to where
+  they were (`App.tsx`).
+- **Shots.** 11 is the first view and 12 is the end of the page, each at
+  1440×900 and 390×844. They show the five games the site lists today.
+  Shots 01, 03, 04 and 09 show the page before this change.

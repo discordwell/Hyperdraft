@@ -2,11 +2,11 @@
 // promise's check shown failing on a map planted to break it.
 
 import { describe, expect, it } from "vitest";
-import type { Game, MapRules, MapState, MapStop } from "../../src/index.ts";
+import type { CaseDef, Game, MapRules, MapState, MapStop } from "../../src/index.ts";
 import { LAST_STOP } from "../../src/content.ts";
 import { dealOnEntry, mapFaults, mapView, makeMap, minForks, nextStops, routeMeasure, rowOf, spacingOf, waitsAt } from "../../src/run/map.ts";
 import { initialRun } from "../../src/run/new-run.ts";
-import { seed } from "../../src/ids.ts";
+import { enemyId, seed } from "../../src/ids.ts";
 import { mkAct, mkCase, world } from "./world.ts";
 
 const KINDS: MapRules["kinds"] = {
@@ -196,6 +196,52 @@ describe("MapRules.once: a road meets each fight once", () => {
     ];
     const m: MapState = { act: 1, stops, at: "2a", taken: ["1a", "2a"], passed: [] };
     expect(dealOnEntry(g, run, m, stops[1]!)).toBe(mkCase("n3").id);
+  });
+});
+
+// MapRules.apart: a reader of one page saw the same fight on two stops of a row, and met the same room twice running
+// under two names.
+describe("MapRules.apart: no fight stands beside or right after one with the same foes", () => {
+  const room = (id: string, enemies: number): CaseDef => ({ ...mkCase(id), enemies: Array.from({ length: enemies }, () => ({ enemy: enemyId("goon"), cast: null, ownStep: null })) });
+  // Six cases of four rooms: n1 and n5 are one room under two names, and so are n2 and n6.
+  const pool = [room("n1", 1), room("n2", 2), room("n3", 3), room("n4", 4), room("n5", 1), room("n6", 2)];
+  const foes = (c: string | null) => pool.find((x) => x.id === c)?.enemies.length ?? null;
+  const rules: MapRules = { ...RULES, kinds: { ...KINDS, fight: { ...KINDS["fight"]!, does: { does: "fight", tier: "normal", cases: pool.map((c) => c.id) } } }, rows: 6, width: [2, 3], spacing: { first: ["fight"], notTwice: ["elite", "rest", "shop", "study"], from: { fight: 0, elite: 2, rest: 2, shop: 1, study: 1 } } };
+  const of = (r: MapRules): Game => {
+    const g = world({ cases: pool });
+    return { ...g, content: { ...g.content, map: r } };
+  };
+  /** Pairs of plain fights with one room: on a row, or one after the other on a road past stops that are no fight. */
+  const repeats = (m: MapState): string[] => {
+    const byId = new Map(m.stops.map((s) => [s.id, s]));
+    const next = (id: string): MapStop[] => byId.get(id)!.to.flatMap((t) => (byId.get(t)!.case === null ? next(t) : [byId.get(t)!]));
+    return m.stops.flatMap((s) => (foes(s.case) === null ? [] : [...rowOf(m, s.row).filter((x) => x.col > s.col), ...next(s.id)].filter((x) => foes(x.case) === foes(s.case)).map((x) => `${s.id} ${x.id}`)));
+  };
+
+  it("without it most maps show one; with it none, and every map keeps its other promises", () => {
+    const seeds = SEEDS.slice(0, 120);
+    expect(seeds.filter((s) => repeats(mapOf(of(rules), s)).length > 0).length).toBeGreaterThan(seeds.length / 2);
+    const g = of({ ...rules, apart: true });
+    for (const s of seeds) {
+      const m = mapOf(g, s);
+      expect(repeats(m), `seed ${s}`).toEqual([]);
+      expect(mapFaults(g, m), `seed ${s}`).toEqual([]);
+    }
+  });
+
+  it("a fight dealt as it is entered has not the foes just fought, nor those beside it or next on its road", () => {
+    const g = of({ ...rules, apart: true, kinds: { ...rules.kinds, again: { does: { does: "fight", tier: "normal", cases: pool.map((c) => c.id) }, word: "Fight", weight: 0, dealt: "entered" } } });
+    const stops: MapStop[] = [
+      { id: "1a", row: 0, col: 0, kind: "fight", case: pool[0]!.id, to: ["2a", "2b"] },
+      { id: "2a", row: 1, col: 0, kind: "again", case: null, to: ["3a"] },
+      { id: "2b", row: 1, col: 1, kind: "fight", case: pool[1]!.id, to: ["3a"] },
+      { id: "3a", row: 2, col: 0, kind: "fight", case: pool[2]!.id, to: ["4a"] },
+      { id: "4a", row: 3, col: 0, kind: LAST_STOP, case: null, to: [] },
+    ];
+    for (let n = 1; n <= 20; n++) {
+      const run = initialRun(g, { seed: seed(n), difficulty: "regular" });
+      expect(dealOnEntry(g, run, { act: 1, stops, at: "2a", taken: ["1a", "2a"], passed: [] }, stops[1]!), `seed ${n}`).toBe(pool[3]!.id);
+    }
   });
 });
 

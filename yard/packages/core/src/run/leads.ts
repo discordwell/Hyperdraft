@@ -13,7 +13,7 @@ import { caseDef, leadDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
 import type { OfferSlot } from "./economy.ts";
-import { goldMid, goldText, offerSlots } from "./economy.ts";
+import { goldBounds, goldMid, goldText, offerSlots } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
 import { dealtAct } from "./deal.ts";
@@ -107,7 +107,7 @@ export function actDef(game: Game, run: Pick<RunState, "act" | "deal">): ActDef 
   return dealtAct(act, run);
 }
 
-/** The elite leads this act offers, in order (rules 121, 132). */
+/** The elite leads this act offers, in order (rules 121, 132), as the run was dealt them. */
 export function actElites(game: Game, run: RunState): readonly LeadId[] {
   const wanted = run.difficulty === "hard" ? game.content.economy.hard.elites : REGULAR_ELITES;
   return actDef(game, run).elites.slice(0, wanted);
@@ -157,7 +157,7 @@ export function isMidpoint(game: Game, run: RunState, lead: LeadId): boolean {
 
 /** Rule 132: on Hard the act's first elite never goes cold and must be followed by day 10 (day 9 in an act with a late case). */
 export function isForcedElite(game: Game, run: RunState, lead: LeadId): boolean {
-  return run.difficulty === "hard" && actDef(game, run).elites[0] === lead;
+  return run.difficulty === "hard" && actElites(game, run)[0] === lead;
 }
 
 /** Rules 120 and 132: leads that never go cold. */
@@ -630,7 +630,15 @@ export type TakePay = { readonly tier: TakeTier; readonly slots: readonly OfferS
  * rounded down (economy.ts `goldMid`), with the range itself in `goldRange` so a page can say "10 to 20"; `goldRange` is
  * absent for a flat number.
  */
-export type LeadPay = { readonly gold: number; readonly goldRange?: GoldRange; readonly relic: boolean; readonly card: boolean; readonly takes: readonly TakePay[] };
+export type LeadPay = {
+  readonly gold: number;
+  readonly goldRange?: GoldRange;
+  readonly relic: boolean;
+  readonly card: boolean;
+  readonly takes: readonly TakePay[];
+  /** Which way of ending the case this is the pay for, where it pays by how it ends (content `PayWay`): "Plumb standing". */
+  readonly says?: string;
+};
 
 /**
  * What a lead going cold does as the board shows it (rules 115, 118, 120, 132): never (the midpoint, Hard's forced
@@ -662,8 +670,27 @@ export function joinsTake(kase: Pick<CaseDef, "tier">, soured: boolean): boolean
   return kase.tier === "elite" && !soured;
 }
 
+/** What this act's fights of a tier pay: one number, or a range (content `goldRange`). */
+export function tierGold(game: Game, run: RunState, tier: CaseTier, times = 1): GoldRange {
+  const { lo, hi } = goldRange(game.content.economy, tier, times, game.content.acts.find((a) => a.act === run.act));
+  return { min: lo, max: hi };
+}
+
+/** A `Gold` as a pay states it: its middle, and the range itself where it is one. */
+const goldPay = (g: GoldRange): Pick<LeadPay, "gold" | "goldRange"> => ({ gold: goldMid(g), ...(g.min === g.max ? {} : { goldRange: g }) });
+
+/** Every pay a case can end in: one, by its tier, or one for each of its own ways (content `CaseDef.pays`), in their order. */
+export function rewardsOf(game: Game, run: RunState, kase: PaidCase, soured: boolean): LeadPay[] {
+  const pay = rewardOf(game, run, kase, soured);
+  return kase.pays === undefined ? [pay] : kase.pays.map((w) => ({ ...withoutGold(pay), ...goldPay(goldBounds(w.gold)), card: pay.card && w.card, says: w.says }));
+}
+
+const withoutGold = ({ gold: _gold, goldRange: _range, ...rest }: LeadPay): Omit<LeadPay, "gold" | "goldRange"> => rest;
+
+type PaidCase = Pick<CaseDef, "tier" | "onClose" | "pays" | "goldTimes">;
+
 /** Rules 100, 118: what a case pays by its tier and its own close; a soured lead pays no card, but its take still comes. */
-export function rewardOf(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean): LeadPay {
+export function rewardOf(game: Game, run: RunState, kase: PaidCase, soured: boolean): LeadPay {
   let joined = false;
   // Each take keeps what it offers: a power first (trunk check B: the lead had called it rares).
   const takes = kase.onClose.flatMap((op): TakePay[] => {
@@ -672,10 +699,7 @@ export function rewardOf(game: Game, run: RunState, kase: Pick<CaseDef, "tier" |
     joined ||= joins;
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
-  // The tier's range however the game states it (content `goldRange`): a `gold` that is a range, or a flat one and its spread.
-  const { lo, hi } = goldRange(game.content.economy, kase.tier);
-  const gold: GoldRange = { min: lo, max: hi };
-  return { gold: goldMid(gold), ...(lo === hi ? {} : { goldRange: gold }), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
+  return { ...goldPay(tierGold(game, run, kase.tier, kase.goldTimes)), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
 }
 
 /** A take's one choice in words: "a card of 5: a power, a rare and 3 at elite odds". */
@@ -692,19 +716,24 @@ function takeText(slots: readonly OfferSlot[]): string {
  * game's modules pay in their own words, run/map.ts `modulePays`) after the card and before a take. A tier whose gold is
  * drawn from a range (`Economy.goldSpread`) says the range, "10 to 20 gold", never its middle alone (only-skating T4 r4).
  */
-export function rewardText(game: Game, run: RunState, kase: Pick<CaseDef, "tier" | "onClose">, soured: boolean, more: readonly string[] = []): string {
-  const pay = rewardOf(game, run, kase, soured);
+export function rewardText(game: Game, run: RunState, kase: PaidCase, soured: boolean, more: readonly string[] = []): string {
+  return rewardsOf(game, run, kase, soured).map((p) => (p.says === undefined ? payText(game, p, more) : `${p.says}: ${payText(game, p, more)}`)).join("; ");
+}
+
+/** One pay in words, without the way it is for: "12 to 18 gold and a card". */
+export function payText(game: Game, pay: LeadPay, more: readonly string[] = []): string {
   // The game's own words for its money and its relic, "gold" and "relic" where it gives none (ask beast T4-money-words).
   const w = wordsOf(game);
-  const parts = [`${goldText(pay.goldRange ?? pay.gold)} ${moneyWord(w)}`, ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
-  return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
+  const gold = pay.goldRange ?? pay.gold;
+  const parts = [...(pay.says !== undefined && gold === 0 ? [] : [`${goldText(gold)} ${moneyWord(w)}`]), ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? ["a card"] : []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
+  return parts.length < 2 ? (parts[0] ?? "nothing") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
 }
 
 export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
   const def = leadDef(game.content, open.lead);
   const cases = routeCases(def).map((c) => caseDef(game.content, c));
   const rewards = [...new Set(cases.map((c) => rewardText(game, run, c, open.soured)))];
-  const pays = [...new Map(cases.map((c) => rewardOf(game, run, c, open.soured)).map((p) => [JSON.stringify(p), p])).values()];
+  const pays = [...new Map(cases.flatMap((c) => rewardsOf(game, run, c, open.soured)).map((p) => [JSON.stringify(p), p])).values()];
   // It goes cold the day after its last day (rule 115).
   const action = coldAction(game, run, open, open.lastDay + 1);
   const goesCold: LeadCold = neverCold(game, run, def.id)
