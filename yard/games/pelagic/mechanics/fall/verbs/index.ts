@@ -464,8 +464,10 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   feast: v("stays", 0, (c, stays) => {
     const n = c.s.fall;
-    for (const f of [...c.s.followers]) gulp(c.es, c.s, f, n, c.cause, "gulp", true);
-    if (!stays) c.s.fall = Math.max(0, c.s.fall - n);
+    let ate = false;
+    for (const f of [...c.s.followers]) ate = gulp(c.es, c.s, f, n, c.cause, "gulp", true) > 0 || ate;
+    // With nobody to eat it, it lies where it was.
+    if (!stays && ate) c.s.fall = Math.max(0, c.s.fall - n);
   }),
   grow: v("b n", 2, (c, b, n) => {
     if (isFollower(b)) grow(c.es, c.s, b, whole(n), c.cause);

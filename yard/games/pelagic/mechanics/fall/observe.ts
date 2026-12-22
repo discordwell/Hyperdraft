@@ -25,7 +25,7 @@ import { countsRead } from "./scales.ts";
 import { deedDone, fightDeeds } from "./run.ts";
 import { KEYWORD_WORD, STAGE_WORD, creatureName, deedSaid } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
-import { grownBefore, whoGoes } from "./verbs/join.ts";
+import { grownBefore, swallowed, whoGoes } from "./verbs/join.ts";
 import { actWord, costWords, countSaid } from "./words.ts";
 
 // ---- bodies ---------------------------------------------------------------------------------------------------------------
@@ -77,6 +77,8 @@ type Creature = {
   readonly young: number | null;
   /** What its lines count, as it stands now. */
   readonly counts: readonly CountNow[];
+  /** What is inside it until it leaves: a kin it swallowed with its body ("Squid 2/2"), cards it took. */
+  readonly holds: readonly string[];
 };
 
 /** A guest aboard: its own body, which is in its host's numbers. */
@@ -291,6 +293,10 @@ function creature(es: EncSim, s: FallState, f: Follower): Creature {
     text: face?.text ?? "",
     young: foodNeeded(es, s, f),
     counts: face === null ? [] : nowOf(es, s, countsRead(game, face.rule, (when) => !AS_IT_CAME.has(when)), f.card, f),
+    holds: [
+      ...swallowed(es, s, f).map((k) => `${enemyDef(game.content, k.enemy).name} ${bodyWord({ power: k.power + k.growth, toughness: k.toughness + k.growth })}`),
+      ...f.held.map((uid) => game.content.cards[es.run.deck[uid as CardUid]!.card]!.name),
+    ],
   };
 }
 
@@ -585,6 +591,7 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   marks.push(...f.keywords.filter((kw) => !words.includes(KEYWORD_WORD[kw])).map((kw) => `has ${KEYWORD_WORD[kw]}`));
   if (f.gulp > 0 && !words.includes(`Gulp ${f.gulp}`)) marks.push(`has Gulp ${f.gulp}`);
   if (f.counts.length > 0) marks.push(countWords(f.counts));
+  if (f.holds.length > 0) marks.push(`holds ${andList(f.holds)}`);
   if (f.tapped) marks.push("tapped");
   else if (f.isNew && !f.ready) marks.push("new: can guard, not strike, eat or act");
   if (f.act !== null && (f.act.can || f.ready)) marks.push(f.act.can ? "can act" : "cannot act now");

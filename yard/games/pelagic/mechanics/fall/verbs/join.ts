@@ -396,16 +396,22 @@ export function swallow(es: EncSim, s: FallState, f: Follower, e: EnemyState): n
   defeatEnemies(es, [e.uid], "taken");
   return power;
 }
+/** The kin it has inside, with the body each came with and what it had grown. */
+export function swallowed(es: EncSim, s: FallState, f: Follower): readonly { readonly enemy: EnemyId; readonly power: number; readonly toughness: number; readonly growth: number }[] {
+  const start = `${SWALLOWED}${f.id} `;
+  return Object.entries(s.flags).flatMap(([k, growth]) => {
+    if (!k.startsWith(start)) return [];
+    const enemy = k.slice(start.length) as EnemyId;
+    const hp = es.game.content.enemies[enemy]?.hp;
+    return [{ enemy, power: foeOf(es.game, enemy)?.power ?? 0, toughness: typeof hp === "number" ? hp : 1, growth }];
+  });
+}
 /** What it swallowed is out again: on the hunt's side, or on hers. */
 export function spit(es: EncSim, s: FallState, f: Follower, cause: Cause, mine: boolean): void {
-  const start = `${SWALLOWED}${f.id} `;
-  for (const [k, growth] of Object.entries(s.flags)) {
-    if (!k.startsWith(start)) continue;
-    delete s.flags[k];
-    const enemy = k.slice(start.length) as EnemyId;
+  for (const { enemy, power, toughness, growth } of swallowed(es, s, f)) {
+    delete s.flags[`${SWALLOWED}${f.id} ${enemy}`];
     if (mine) {
-      const hp = es.game.content.enemies[enemy]?.hp;
-      join(es, s, { key: enemy, power: foeOf(es.game, enemy)?.power ?? 0, toughness: typeof hp === "number" ? hp : 1 }, { cause, growth });
+      join(es, s, { key: enemy, power, toughness }, { cause, growth });
       continue;
     }
     if (s.risen) continue;

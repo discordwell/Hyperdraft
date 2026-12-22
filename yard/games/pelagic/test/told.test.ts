@@ -67,6 +67,11 @@ describe("the text game shows a thing as it is", () => {
     expect(screen(w)).toMatch(/Ocean Sunfish 200, 1\/1 \(young, needs 2 more food/);
   });
 
+  it("whom a Black Swallower holds", () => {
+    const w = new Water({ hand: ["black-swallower"], kin: ["kin-squid-1"] }).cast("black-swallower", { at: "kin-squid-1" });
+    expect(screen(w)).toMatch(/Black Swallower 200, 4\/5 \([^)]*holds Squid 2\/2/);
+  });
+
   it("who makes room is said ahead, whatever the cards drawn before it", () => {
     const w = new Water({ hand: ["krill"], floor: ["fry", "rockfish", "rockfish", "rockfish", "rockfish", "rockfish"], keepsakes: ["cork"], turn: { joined: 3 } });
     expect(ahead(w, "play Krill")).toContain("The floor is full, and Fry 100 makes room.");
