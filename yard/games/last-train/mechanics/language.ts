@@ -70,8 +70,7 @@
  * - `cinders`: Cinders in your hand. `hand`: cards in your hand (a card being played has left it).
  * - `cars`: loaded carriages, those with a card laid this turn among them. `full`: 1 if every carriage is loaded, one with
  *   a card laid this turn too, else 0. `atBack`: 1 if this is the back carriage, else 0. `wallCars`: coupled carriages
- *   whose Couple side makes Block. `cinderCars`: coupled Cinders. `colours`: the different paints among the coupled
- *   carriages.
+ *   whose Couple side makes Block. `colours`: the different paints among the coupled carriages.
  * - `cows`: the cows aboard the train. `cowCars`: carriages with one aboard. `cowsThere`: the cows aboard the very carriage
  *   the act is putting cows on.
  * - `named`: carriages a foe is going for. `flagged`: 1 if the act's foe is Flagged, else 0. `goesForTrain`: 1 if what the
@@ -90,7 +89,7 @@ export type Tally =
   | "heatRun" | "heatCars" | "otherHeatCars" | "aheadHeat" | "hitCars" | "blockCars"
   | "repeatsTurn" | "cardsPlayed" | "laid" | "drawn" | "drawnPast" | "heatTurn" | "spentTurn"
   | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "foeHits"
-  | "cinders" | "hand" | "cars" | "full" | "atBack" | "wallCars" | "cinderCars" | "colours"
+  | "cinders" | "hand" | "cars" | "full" | "atBack" | "wallCars" | "colours"
   | "cows" | "cowCars" | "cowsThere" | "named" | "flagged" | "goesForTrain"
   | "heat" | "block" | "energy" | "health" | "scrip"
   | "ownRepeats" | "frontRepeats" | "itsFires"

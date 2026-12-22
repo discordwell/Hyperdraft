@@ -231,7 +231,7 @@ function lightThere(a: ActOf<"light">, _w: Saying, p: Place): Part | null {
 
 export const LOAD: Family<
   "heat" | "multiply" | "boiler" | "spend" | "burn" | "throw" | "destroy" | "cows" | "light" | "gather" | "putOut",
-  "heat" | "heatRun" | "heatCars" | "aheadHeat" | "cinders" | "otherHeatCars" | "heatTurn" | "spentTurn" | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "cinderCars" | "cows" | "cowCars" | "cowsThere",
+  "heat" | "heatRun" | "heatCars" | "aheadHeat" | "cinders" | "otherHeatCars" | "heatTurn" | "spentTurn" | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "cows" | "cowCars" | "cowsThere",
   "lost" | "burned" | "spent" | "cowAboard",
   "firstHeat" | "cinderHeat" | "boilerEvery" | "fewerCinders" | "softCinders" | "moreHeat" | "burnLate" | "fireproof" | "spareFires" | "sharedHerd" | "cowsCount"
 > = {
@@ -340,7 +340,6 @@ export const LOAD: Family<
     lostSelf: tallyToBuild("lostSelf"),
     lostLately: tallyToBuild("lostLately"),
     burnedFight: tallyToBuild("burnedFight"),
-    cinderCars: tallyToBuild("cinderCars"),
     cows: tallyToBuild("cows"),
     cowCars: tallyToBuild("cowCars"),
     cowsThere: tallyToBuild("cowsThere"),

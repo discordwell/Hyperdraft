@@ -39,7 +39,7 @@ const TALLIES: Readonly<Record<Tally, Reads>> = {
   heatRun: "any", heatCars: "any", otherHeatCars: "place", aheadHeat: "place", hitCars: "any", blockCars: "any",
   repeatsTurn: "any", cardsPlayed: "any", laid: "any", drawn: "any", drawnPast: "any", heatTurn: "any", spentTurn: "any",
   lostFight: "any", lostSelf: "any", lostLately: "any", burnedFight: "any", foeHits: "any",
-  cinders: "any", hand: "any", cars: "any", full: "any", atBack: "place", wallCars: "any", cinderCars: "any", colours: "any",
+  cinders: "any", hand: "any", cars: "any", full: "any", atBack: "place", wallCars: "any", colours: "any",
   cows: "any", cowCars: "any", cowsThere: "cows", named: "any", flagged: "any", goesForTrain: "any",
   heat: "any", block: "any", energy: "any", health: "any", scrip: "any",
   ownRepeats: "place", frontRepeats: "any", itsFires: "heard",

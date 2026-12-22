@@ -116,7 +116,6 @@ const TALLY_TERMS: Readonly<Record<Tally, TermId | null>> = {
   full: T.train,
   atBack: T.rear,
   wallCars: T.block,
-  cinderCars: T.dead,
   colours: T.colour,
   cows: T.cows,
   cowCars: T.cows,
