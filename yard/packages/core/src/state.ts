@@ -112,8 +112,8 @@ export type KitPiece = FindDef & { readonly from: CaseId | "carried" | "topUp" |
 /** Who stands in one act's places this run, by the content's own ids (a boss by its fallback case); a place not named is as the act lists it. */
 export type DealtPlaces = { readonly boss?: CaseId; readonly midpoint?: LeadId; readonly late?: CaseId; readonly elites?: readonly LeadId[]; readonly openings?: readonly LeadId[]; /** Who may call at the office, in the order they come (content `Callers`). */ readonly callers?: readonly string[] };
 
-/** The run's deal (run/deal.ts): its places by act, and the cases the player's last run met, whose leads are drawn last. */
-export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[] };
+/** The run's deal (run/deal.ts): its places by act, the cases the player's last run met, whose leads are drawn last, and the relics its first choice held (content `offersRelics`). */
+export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces>>>; readonly last: readonly CaseId[]; readonly relics?: readonly RelicId[] };
 
 export type RunState = {
   readonly seed: Seed;
@@ -162,6 +162,8 @@ export type RunState = {
   worn?: Readonly<Record<RelicId, number>>;
   /** The cards and relics offered to this run and left, in order, in a game with somebody who sells them back (content `CallerGift` leftBehind). */
   leftBehind?: { readonly cards: readonly CardId[]; readonly relics: readonly RelicId[] };
+  /** The relics shown to this run in the act named, and those of its first choice, in a game that offers them `fresh` (content `offersRelics`). */
+  shown?: { readonly act: ActNo; readonly relics: readonly RelicId[]; readonly first: readonly RelicId[] };
   /** Rules 122, 146: cases closed this run, in order. */
   closed: CaseId[];
   /** How many ordinary cases of this run ended with everybody on the floor and a step still open. Absent: none. */

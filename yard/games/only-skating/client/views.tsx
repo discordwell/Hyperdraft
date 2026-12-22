@@ -33,7 +33,8 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BAR_H, RunBar, placeNow } from "./bar.tsx";
-import { FixNotes, OfferNotes, PartNote } from "./pops.tsx";
+import { FixNotes, OfferNotes, PartNote, offerNotes } from "./pops.tsx";
+import { PAGE_CARD, PageCard, cardMost, pickSize } from "./pick.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
@@ -63,7 +64,7 @@ const PAD = 16;
 /** The band the offer stands in at a page's foot (the map, a Rest, a reward): the gods' line over a row of gifts and Walk on. */
 const OFFER_BAND = 212;
 
-const CARD = { w: 152, h: 212 } as const;
+const CARD = PAGE_CARD;
 const SHOP_CARD = { w: 120, h: 168 } as const;
 /**
  * A card drawn small (a Fix of a big deck on a small page). 108 wide: at 96 a name that filled its face ("Brace+",
@@ -175,10 +176,10 @@ const WORD: Readonly<Record<string, string>> = { skipCard: "Skip", leaveRelic: "
  * Offered cards, each the button that takes it, drawn as the hand draws them, with what it costs where it costs; a right
  * click on one, or a finger's hold, holds its explanation with its upgrades (the shell's, index.tsx `upgradesOf`; LN528).
  */
-function Offered(props: { readonly cards: readonly OfferedCard[]; readonly zone: string; readonly onLook?: (name: string) => void; readonly size?: { readonly w: number; readonly h: number } | undefined; readonly width?: number | undefined; readonly style?: CSSProperties | undefined }) {
+function Offered(props: { readonly cards: readonly OfferedCard[]; readonly zone: string; readonly onLook?: (name: string) => void; readonly size?: { readonly w: number; readonly h: number } | undefined; readonly gap?: number; readonly width?: number | undefined; readonly style?: CSSProperties | undefined }) {
   const size = props.size ?? CARD;
   return (
-    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: CARD_GAP, flexWrap: "wrap", width: props.width, ...props.style }}>
+    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: props.gap ?? CARD_GAP, flexWrap: "wrap", width: props.width, ...props.style }}>
       {props.cards.map((c) => (
         <OfferedOne key={c.uid} card={c} zone={props.zone} size={size} {...(props.onLook === undefined ? {} : { onLook: props.onLook })} />
       ))}
@@ -198,7 +199,7 @@ function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; 
     return (
       <span className="col" style={{ alignItems: "center", gap: 4 }}>
         <LookAt at={c.at} label={c.face.name} tip={c.tip ?? { title: c.face.name, line: c.key === null ? `You need ${c.price ?? 0} coin.` : "Take a closer look. Looking is free." }} onLook={props.onLook} style={BARE}>
-          <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />
+          <PageCard face={faceOf(c.face, c.uid)} size={props.size} zone={props.zone} />
         </LookAt>
         {c.price !== undefined && <Price n={c.price} on={c.key} full={c.full} />}
       </span>
@@ -206,7 +207,7 @@ function OfferedOne(props: { readonly card: OfferedCard; readonly zone: string; 
   return (
     <ActionButton actionKey={c.key} style={{ ...BARE, minHeight: 0, minWidth: 0, textTransform: "none" }}>
       {/* No kind word: a trick said ATTACK on the reward and nothing in the hand (the rules looker's found 2). */}
-      <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />
+      <PageCard face={faceOf(c.face, c.uid)} size={props.size} zone={props.zone} />
     </ActionButton>
   );
 }
@@ -270,7 +271,8 @@ function stopSaysOf(o: Observation, starts: string): string | null {
  * rest, with the health it gives back, or fix a card. The gods' offer stands beside them, as it does at every Rest.
  *
  * The last one, the pump room, keeps its scene's picture and who is in it, and once she has rested or fixed, its door:
- * the map's page there held one dotted line to one stop.
+ * the map's page there held one dotted line to one stop. She stands in the middle of that picture, so what is chosen
+ * hangs on the wall over her head, where nobody is at any width of the window.
  */
 function RestStop(props: Props) {
   const m = props.model;
@@ -287,7 +289,7 @@ function RestStop(props: Props) {
     <>
       <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="rest" foot={band} />
       <Bar {...props} />
-      <Body region="rest" rect={under(props, band === undefined ? {} : { bottom: band })} style={{ flexDirection: "row", gap: 28, ...(last ? { alignItems: "flex-end" } : {}) }}>
+      <Body region="rest" rect={under(props, band === undefined ? {} : { bottom: band })} style={{ flexDirection: "row", gap: 28, ...(last ? { alignItems: "flex-start" } : {}) }}>
         {door !== null && (
           <Choice k={door.key} glyph="boss" word="Drop in" tip={{ title: door.name, line: "The last fight." }} claim={{}}>
             {door.name}
@@ -326,7 +328,7 @@ export function PlaceBehind(props: { readonly o: Observation | null; readonly w:
 }
 /** How much of the page's ground lies over the place behind it: the ending's. */
 const PLACE_DIM = 0.72;
-/** The pump room's: its people are seen, and the choices stand below their faces. */
+/** The pump room's: its people are seen, and the choices stand clear of her. */
 const PUMP_DIM = 0.25;
 /** Whether she is at the run's last Rest, before the one fight of its last act. */
 export const atPump = (o: Observation | null): boolean => (o?.run.act ?? 0) >= 4;
@@ -423,6 +425,11 @@ export function Home(props: { readonly rect: Rect; readonly feet: number }) {
   );
 }
 
+/** The heights round a page's offered cards: "Fight won", a boss lying down beside his name, her line, what her parts say, Skip; and the column's gap. */
+const ROUND_CARDS = { won: 36, down: 106, told: 48, note: 46, way: 48, gap: 18 } as const;
+/** The gap between cards as large as those. */
+const PICK_GAP = 24;
+
 function Reward(props: Props) {
   const m = props.model;
   const o = pageObs(m);
@@ -438,6 +445,14 @@ function Reward(props: Props) {
   const home = o?.screen.view === "reward" && o.screen.opening === true && relics.length > 0;
   const { w, h } = props.box.size;
   const partW = home ? Math.min(HOME_PART_W, offerWidth(relics.length)) : offerWidth(relics.length);
+  // What stands over the cards and under them, each with the column's gap: they have the rest of the page.
+  const { won: wonH, down, told, note, way, gap } = ROUND_CARDS;
+  const rows = [...(m.won != null ? [m.beaten == null ? wonH : down] : []), ...(m.won != null && m.told != null ? [told] : []), ...(o !== null && choice?.choice === "card" && offerNotes(o.run, choice.all === true) > 0 ? [note] : []), ...(choice?.choice === "thing" ? [wonH] : []), way];
+  const left = { w: body.w, h: body.h - rows.reduce((n, x) => n + x + gap, 0) };
+  const picked = (n: number, between: number): Size => {
+    const size = pickSize(n, left, between, cardMost(h));
+    return size.w < CARD.w ? CARD : size;
+  };
   return (
     <>
       {home ? <Home rect={{ x: 0, y: BAR_H, w, h: h - BAR_H }} feet={Math.max(0, body.y + body.h - HOME_PARTS_H + HOME_FEET_IN - BAR_H)} /> : <PlaceBehind o={o} w={w} h={h} region="reward" foot={band} />}
@@ -451,7 +466,7 @@ function Reward(props: Props) {
         {!home && m.won != null && <FightWon coin={m.won} boss={m.beaten ?? null} />}
         {!home && m.won != null && m.told != null && <ToldLine text={m.told} />}
         {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} all={choice.all === true} />}
-        {choice?.choice === "card" && <Offered zone={ZONE.reward} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
+        {choice?.choice === "card" && <Offered zone={ZONE.reward} size={picked(choice.options.length, PICK_GAP)} gap={PICK_GAP} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
         {/* A Stash met on the map is titled so: after a fight on a one-way road it read as the fight's reward (the first-timer's found 13). */}
         {choice?.choice === "thing" && (
           // Its word alone: the map key's stash glyph is a cross, which at a page's head read as a close (T7 r2,
@@ -460,7 +475,7 @@ function Reward(props: Props) {
             {STASH_WORD}
           </h2>
         )}
-        {choice?.choice === "thing" && <StashThings things={choice.options} legal={legal} size={{ w: 172, h: 240 }} gap={28} />}
+        {choice?.choice === "thing" && <StashThings things={choice.options} legal={legal} size={picked(choice.options.length, 28)} gap={28} />}
         {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.min(300, Math.round(body.h * 0.4))} />}
         {/* A part offered (the first stash's, a hard fight's, a boss's): its picture, name and what it does, the button that takes it. */}
         {relics.length > 0 && (
@@ -530,8 +545,8 @@ export function FightWon(props: { readonly coin: number; readonly boss?: Beaten 
 const SHELF = { gap: 14, between: 40, parts: 162, label: 24, price: 26, leave: 44 } as const;
 /** The Shop's cards as large as two shelves of them, their words and prices, the parts' shelf and Leave fit in the page's room. */
 export function shopCard(r: Size): Size {
-  const fits = (c: Size) => 7 * (c.w + 12) + SHELF.between <= r.w && 2 * (c.h + SHELF.label + SHELF.price) + SHELF.parts + 3 * SHELF.gap + SHELF.leave <= r.h;
-  return fits(CARD) ? CARD : SHOP_CARD;
+  const size = pickSize(7, { w: r.w - SHELF.between - CARD_GAP, h: (r.h - SHELF.parts - 3 * SHELF.gap - SHELF.leave) / 2 - SHELF.label - SHELF.price }, CARD_GAP, cardMost(r.h));
+  return size.w < CARD.w ? SHOP_CARD : size;
 }
 
 /**

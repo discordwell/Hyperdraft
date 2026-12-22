@@ -169,7 +169,7 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
  * stand until her next action (slice.tsx `onSettle`). `n` is the event's own (a debt's id, or the health cut).
  */
 /** `n`: the debt's id, or for a Bailiff come over to her his god's place in `KINDS`. */
-export type Said = { readonly ev: "letGo" | "seen" | "bailiff" | "turned" | "hangs" | "receiver" | "enough"; readonly n: number };
+export type Said = { readonly ev: "letGo" | "seen" | "away" | "bailiff" | "turned" | "hangs" | "receiver" | "enough"; readonly n: number };
 
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
@@ -495,14 +495,16 @@ export const GLYPHS = [
   "line", "trick", "spin", "grind", "hands", "flip", "otherkind", "plain", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "ride", "skate", "sand", "seized", "crowd",
   // the gods: a debt is a crack, a blessing its god's mark
   "debt", "god-spin", "god-grind", "god-hands", "god-flip",
+  // what a hit that grows by itself will be the next time
+  "grows",
   // statuses on a foe, and her marks
   "strongbox", "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "framed",
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
   "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
-  // and whoever came up out of it with her: a card eaten for good if she plays it, put by for the next fight, or free
+  // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again
   "worm", "put_by", "stamped", "chip",
-  // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, and the health he gets back up with
-  "seen", "fat", "gets_up",
+  // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
+  "seen", "fat", "gets_up", "long",
   // intents, by the parties' wants (packet section 4) and their acts
   "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages", "aim", "collect", "hook",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)

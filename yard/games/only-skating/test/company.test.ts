@@ -51,41 +51,64 @@ describe("who came up with her", () => {
     expect(lineIn(game, third).bar).toEqual({ spin: 3, grind: 1, hands: 0, flip: 0 });
   });
 
-  it("Finders Keepers puts by the last card left in her hand each turn, the winning one too, and the next fight has them all in her hand, free until played", () => {
-    let s = at(["finders_keepers"], ["ollie", "kickflip", "five_forty"]);
-    const dear = one(s, "five_forty");
-    s = endTurn(game, s, "ride").state;
-    expect(hand(s)).not.toContain(dear);
-    // In her hand again by hand: the one the winning turn leaves over.
-    s = plantHand(game, s, ["kickflip", "ollie"]);
-    const left = hand(s).at(-1)!;
-    const next = goesOn(wins(s, ["kickflip"]));
-    expect(hand(next).slice(0, 2)).toEqual([dear, left]);
-    const played = play(game, next, dear).state;
-    expect(energy(played)).toBe(energy(next));
-    expect(lineIn(game, played).company.free).toEqual([left]);
+  it("the Can of Worms eats a copy out of the Wood Chipper like any first card, and the deck loses the one card that was fed", () => {
+    // Found 2026-12-22 in the rows: a copy played first left the worms hungry, so a player with both parts lost what each is for.
+    const s = at(["can_of_worms", "wood_chipper"], ["five_forty", "ollie"]);
+    const fed = one(s, "five_forty");
+    const won = wins(act(game, s, `mech:line:feed:${fed}`).state, ["five_forty", "ollie"]);
+    expect(Object.keys(won.run.deck).map(Number)).toEqual(Object.keys(s.run.deck).map(Number).filter((uid) => uid !== fed));
+    expect(lineIn(game, goesOn(won)).bar).toEqual({ spin: 3, grind: 0, hands: 0, flip: 0 });
   });
 
-  // A card kept and then taken out at a Shop stayed "put by" for the rest of the run (found by whole runs, 2026-12-22).
-  it("a card put by that has left her deck before the next fight is put by no longer", () => {
+  it("Finders Keepers holds the dearest card left in her hand, over the fight's end too, and it goes off once more for each turn it waited, free", () => {
+    let s = edit(game, at(["finders_keepers"], ["ollie", "five_forty", "kickflip"]), (es) => void (es.enc.enemies[0]!.hp = 900));
+    const dear = one(s, "five_forty");
+    s = endTurn(game, s, "ride").state;
+    expect(hand(s)).toContain(dear);
+    expect(lineIn(game, s).company.waits).toEqual({ uid: dear, turns: 1 });
+    // The winning turn is one it waited too, and what came to her hand after it is not held in its place.
+    s = plantHand(game, s, ["kickflip", "ollie", "five_forty"]);
+    const next = goesOn(wins(s, ["kickflip"]));
+    expect(hand(next)).toContain(dear);
+    expect(lineIn(game, next).company.waits).toEqual({ uid: dear, turns: 2 });
+    const played = play(game, next, dear).state;
+    expect(energy(played)).toBe(energy(next));
+    expect(lineIn(game, played).bar.spin).toBe(3 * 3);
+    expect(lineIn(game, played).cards.map((c) => c.uid)).toEqual([dear, dear, dear]);
+    expect(lineIn(game, played).company.waits).toBeNull();
+  });
+
+  // A card kept and then taken out at a Shop stayed kept for the rest of the run (found by whole runs, 2026-12-22).
+  it("a card that waits and has left her deck before the next fight waits no longer", () => {
     const s = at(["finders_keepers"], ["ollie", "five_forty"]);
     const gone = one(s, "five_forty");
     const won = wins(s, ["ollie"]);
     const { [gone]: _, ...deck } = won.run.deck as Record<number, unknown>;
     const next = goesOn({ ...won, run: { ...won.run, deck: deck as typeof won.run.deck } });
-    expect(lineIn(game, next).company).toMatchObject({ put: [], free: [] });
+    expect(lineIn(game, next).company.waits).toBeNull();
   });
 
-  it("the Stamp of Approval makes the last trick of a landing free for good when it beats her best, and not when it does not", () => {
+  it("the Stamp of Approval gives her another of the last trick of a landing that beats her best, for good, in her next hand and free until played, and nothing for one that does not", () => {
+    const size = (x: GameState): number => Object.keys(x.run.deck).length;
     let s = edit(game, at(["stamp_of_approval"], ["ollie", "five_forty", "fifty_fifty"]), (es) => void (es.enc.enemies[0]!.hp = 900));
-    const [dear, small] = [one(s, "five_forty"), one(s, "fifty_fifty")];
+    const [dear, small, had] = [one(s, "five_forty"), one(s, "fifty_fifty"), size(s)];
     s = endTurn(game, play(game, s, dear).state, `land:${firstFoe(s)}`).state;
-    expect(lineIn(game, s).company.stamped).toEqual([dear]);
+    const [again] = lineIn(game, s).company.stamped;
+    expect(s.run.deck[again as keyof typeof s.run.deck]).toMatchObject({ card: s.run.deck[dear as keyof typeof s.run.deck]!.card, lifetime: "run" });
+    // In her hand at once while the fight goes on.
+    expect(hand(s)).toContain(again);
+    expect(energy(play(game, s, again!).state)).toBe(energy(s));
     s = plantHand(game, s, ["fifty_fifty", "five_forty"]);
     s = endTurn(game, play(game, s, small).state, `land:${firstFoe(s)}`).state;
-    expect(lineIn(game, s).company.stamped).toEqual([dear]);
-    const next = plantHand(game, goesOn(wins(plantHand(game, s, ["ollie"]), ["ollie"])), ["five_forty"]);
-    expect(energy(play(game, next, dear).state)).toBe(energy(next));
+    expect(size(s)).toBe(had + 1);
+    const next = goesOn(wins(plantHand(game, s, ["ollie"]), ["ollie"]));
+    expect(Object.keys(next.run.deck).map(Number)).toContain(again);
+    expect(lineIn(game, next).company.stamped).toEqual([again]);
+    // One she has not played yet is in the first hand of the next fight, and is an ordinary card once she has.
+    expect(hand(next)).toContain(again);
+    const spent = play(game, next, again!).state;
+    expect(energy(spent)).toBe(energy(next));
+    expect(lineIn(game, spent).company.fresh).toEqual([]);
   });
 
   it("what they have done is kept through a fight they do nothing in, and a run without them keeps nothing", () => {

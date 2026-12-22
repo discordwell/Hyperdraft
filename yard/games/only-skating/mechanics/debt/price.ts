@@ -7,7 +7,7 @@ import type { Game } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import type { Way } from "../feats.ts";
 import { KIND_WORD, askWords, waysToPay } from "../feats.ts";
-import type { Kind, Seen } from "../types.ts";
+import type { DebtTuning, Kind, Seen } from "../types.ts";
 import { bailiffFor, perTrick } from "./bailiff.ts";
 
 /** The last act a debt can be owed in (the Last Park's). */
@@ -23,6 +23,9 @@ export function debtPrice(game: Game, god: Kind, act: number, held: number, seen
   const at = (a: number): PriceIn => ({ act: a, ways: waysToPay(god, a, seen), asks: askWords(god, a, seen), bailiff: bailiffFor(game, god, a, held), yours: perTrick(game, a) });
   return { god, now: at(act), next: act < LAST_ACT ? at(act + 1) : null };
 }
+
+/** How much more a Bailiff hits for with each blessing she held as she took his: "as much again", or a share of it. */
+export const moreEach = (t: DebtTuning): string => (t.bailiff.perBlessing === 1 ? "as much again" : `${Math.round(t.bailiff.perBlessing * 100)} per cent more`);
 
 /** The price as words: what pays it, who comes until then, what he does once it is paid, and what the next act makes of it. */
 export function priceWords(p: DebtPrice): string {
