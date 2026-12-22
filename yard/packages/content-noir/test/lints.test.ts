@@ -89,8 +89,6 @@ const LAST_WAVE_UNTIL_TUNED: Readonly<Record<string, string>> = Object.fromEntri
     "lint 25: rosa_hears_things: last wave 48 HP against the first's 76, and 16.0 a turn against 27.0",
     "lint 25: rosa_hears_things with special_police: last wave 70 HP against the first's 102, and 25.0 a turn against 30.7",
     "lint 25: rosa_hears_things with special_police, strike_broken: last wave 70 HP against the first's 102, and 25.0 a turn against 30.7",
-    "lint 25: the_hill_account: last wave 48 HP against the first's 58, and 16.0 a turn against 17.0",
-    "lint 25: last_call_at_the_gilded_bell: last wave 42 HP against the first's 58, and 12.7 a turn against 17.0",
   ].map((x) => [x, "its first wave's swings can be answered"]),
 );
 
