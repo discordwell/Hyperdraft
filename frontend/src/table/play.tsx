@@ -479,7 +479,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
       note(no, thing(id!));
       return;
     }
-    const spot = !kept ? spotAt(x, y, touch) : s.asked.spots.has(thing(id!)) ? thing(id!) : null;
+    // A card in the hand rises when it is pressed, and then the finger may be nearer to the one beside it: the one pressed is meant.
+    const itself = kept || dataset(target, 'hand') !== null;
+    const spot = itself && id !== null && s.asked.spots.has(thing(id)) ? thing(id) : kept ? null : spotAt(x, y, touch);
     if (spot !== null) {
       // What is held is given to what is touched (a finger is shown first). Where nothing is held, the first only points it out.
       const shown = s.hold ? s.aim : s.mark, same = (one: Move[] = [], other: Move[] = []) => one.length === 1 && other.length === 1 && one[0] === other[0];
