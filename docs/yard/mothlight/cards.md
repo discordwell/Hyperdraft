@@ -448,18 +448,25 @@ Used by Burn Both Ends, White Flame, Breakers, Updraft and Black Candle.
 
 The test player drafts by `mechanics/measured.ts`: what each card and relic saves in the fights of Act 2, in a deck with no plan and in a deck of its own kind. `players/worth.ts` writes that table. Run it again after a change to a card, a relic or a foe.
 
-On 22 December, before beacons took the lights and with the old Open the Sluice, the test player won 49 of 60 runs on Hard, and about three in ten ordinary fights ended on turn 1. That is too easy. Three trials on the same day say why:
+All of what follows is from 22 December, on Hard. The foes changed between the rows, so each row holds for its own build.
 
-| Trial | Runs won on Hard | Ordinary fights over on turn 1, Acts 2 and 3 |
+| Build | Runs won | Ordinary fights that a card of turn 1 ended, Acts 2 and 3 |
 |---|---|---|
+| Before beacons took the lights, with the old Open the Sluice | 49 of 60 | about 30 in 100 |
 | Foes of Acts 2 and 3 with about half more health | 16 of 19 | 16 and 17 in 100 |
 | The same, with Letters Home, Burn the Boats and Daybreak weaker | 21 of 30 | 11 and 15 in 100 |
 | Those three weaker, most lone foes with twice the health, hard fights with 30 to 40 in 100 more | 17 of 25 | 11 and 11 in 100 |
 | Beacons take the lights; Comet Tail, Breakers and Open the Sluice strike once; foes hit 1.2 and 1.25 times as hard | 18 of 30 | 6 and 11 in 100 |
-| **As it is now:** the same, foes hit 1.25 and 1.4 times as hard, and a lone one starts with 4 or 6 Flame | 13 of 30 | 7 and 15 in 100 |
+| Common cards nearer to the starting ones; Burn the Boats and Smoulder have a price; foes start with Flame while the lantern is dark; the cards that double are weaker | 32 of 120 | 10 and 10 in 100 |
+| That build with the carried Flame switched off | 14 of 120 | not read |
 
-The last column counts fights that a card of the first turn ended. Counted by whether a foe got to move at all, it is 9 and 23 in 100 now.
+On Regular the build of 32 in 120 won 38 of 60. More health makes a fight last, and does not make it cost more. The README has the numbers after foes hit harder on Hard.
 
-So more health makes a fight last, and does not make it cost more. Foes that stand alone cost 1 to 2 health however long they stand; pairs cost 7 to 9.
+**A middling card costs little to add.** Four trials, each on the build of its hour:
 
-The test player passes no card, and ends a run with about 39. The same fights without the third of its chosen cards that is worth least cost a little more, not less. A middling card neither costs nor gives much here.
+- The decks that 16 runs brought to their bosses fought the same 30 fights again. Three Soot more cost 0.8 health a fight, give or take 1.5. One or three of the cards that the test player nearly always leaves cost nothing that can be told.
+- The test player passes no card, and ends a run with about 38. Made to pass what saves less than 4 health a fight, it passed two cards a run and won 9 of 40, against 7 of 40.
+- With the common cards almost at the numbers of the starting ones it won 20 of 80, and took as many cards.
+- With each starting card a point stronger it won 37 of 120, against 32 of 120, and 42 in 100 of Act 1's ordinary fights ended on turn 1, against 35. So the starting cards have their old numbers.
+
+A fight is over in two to four turns, and a deck of 38 still holds its ten starting cards, so a new card nearly always takes the place of a worse one. A number on a card does not change that. A smaller deck would: more ways to lose a starting card, or fewer cards offered.
