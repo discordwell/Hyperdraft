@@ -81,7 +81,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
           const path = t.paths.get(b.id), to = ends.get(b.id), color = b.mine ? YOU : THEM; if (!path || path.length < 2) continue
           const pts = path.map(sc.flat), a = pts.at(-2), z = pts.at(-1); low.line(pts, 2, color, 0.65 * one(b.id), { dash: 9 }); if (to) low.tip(z, Math.atan2(z[1] - a[1], z[0] - a[0]), 13, color, 0.9 * one(b.id))
         }
-        const next = ends.get('me'), f = sc.face(next.face), [x, z] = sc.flat(next.at); outline(low, next.cells, WHITE, 0.85, { w: 2.6, wash: 0.05 }); low.tip([x + Math.cos(f) * sc.S * 3.4, z + Math.sin(f) * sc.S * 3.4], f, 26, WHITE, 0.95)
+        const next = ends.get('me'), f = sc.face(next.face), [x, z] = sc.flat(next.at); outline(low, next.cells, WHITE, 0.85, { w: 2.6, wash: 0.05, but: own /* not along the side she has there now: on her hull it is a zigzag */ }); low.tip([x + Math.cos(f) * sc.S * 3.4, z + Math.sin(f) * sc.S * 3.4], f, 26, WHITE, 0.95)
         tag([x + Math.cos(f) * sc.S * 4.3, z + Math.sin(f) * sc.S * 4.3], 0, 'next turn', 'when')
       }
     }
