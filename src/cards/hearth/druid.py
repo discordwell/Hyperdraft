@@ -8,10 +8,10 @@ hero(D, "Old Mossbeard", "kamigawa/boseiju_who_shelters_all", "Grow more stones 
 
 def _claw(g, me, src, t):
     g.sides[me].hero_atk += 1
-    g.armor(me, 1)
+    g.ripen(me, 1)
 
 
-power(D, "Bark and Claw", 2, "Your hero has +1 Attack this turn. Gain 1 Armor.", "kamigawa/forest_whispering_glade", _claw)
+power(D, "Bark and Claw", 2, "Your hero has +1 Attack this turn. The cards in your hearth cost 1 less.", "kamigawa/forest_whispering_glade", _claw)
 
 spell(D, "sapling_rite", "Sapling Rite", 2, "Burn the top card of your deck.", "kamigawa/llanowar_elves",
       lambda g, me, src, t: g.burn_top(me), playable=lambda g, me: None if len(g.sides[me].hearth) < 9 else "Your hearth is full")

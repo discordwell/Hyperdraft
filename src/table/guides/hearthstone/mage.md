@@ -6,11 +6,11 @@ Early, burn for the Ember: Moon Spark and Coal Thrower finish small minions, Lan
 
 In the middle, put Sky Dancer or Mirror Twin into play before you burn: the Dancer scatters 3 damage with each burn, the Twin makes each Ember happen twice. Clear the enemy's side whenever three or more stand there.
 
-Late, Scroll Keeper copies a spell of your hearth into your hand for 3 less, and the stone stays: Rising Tide or Falling Star the turn after. The Moon Queen repeats every Ember in your hearth at random enemies. Falling Star, Moonbeam and Embers finish the hero.
+Late, Scroll Keeper copies a spell of your hearth into your hand for 3 less, and the stone stays: Rising Tide or Falling Star the turn after. The Moon Queen costs 1 less for each Ember in your hearth and makes them all happen again, at random enemies: from about your sixth turn she is cheap. Falling Star, Moonbeam and Embers finish the hero.
 
 ## What to keep
 
-Cloud Reader, Sky Dancer, Star Charts, Coal Thrower, and one dear card to burn first: Rising Tide (its Ember is a small wave) or The Moon Queen.
+Cloud Reader, Sky Dancer, Star Charts, Coal Thrower, and one dear card to burn first: Falling Star or Rising Tide. Do not burn The Moon Queen: she gets cheap in your hand.
 
 ## Lines
 
@@ -23,5 +23,5 @@ Cloud Reader, Sky Dancer, Star Charts, Coal Thrower, and one dear card to burn f
 ## Traps
 
 - Do not spend Falling Star on a minion that Rising Tide will kill next turn: it is a fifth of the enemy's life.
-- The Moon Queen counts what is still in the hearth. Do not take Ember cards back just before her.
+- The Moon Queen counts what is still in the hearth, for her price and for what she does. Do not take Ember cards back just before her.
 - Embers are not spells: Cloud Reader does not make them stronger.
