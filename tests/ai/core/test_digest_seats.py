@@ -1,6 +1,6 @@
 """``state_digest`` tells the seats apart: each card's owner and controller count, as seat indexes.
 
-The planner merges positions by this digest, so two positions that differ only in who owns or
+A search may merge positions by this digest, so two positions that differ only in who owns or
 controls a card must not hash equal, or the beam drops one of them as a repeat.
 """
 from __future__ import annotations
