@@ -447,6 +447,10 @@ On 22 December, before beacons took the lights and with the old Open the Sluice,
 | Foes of Acts 2 and 3 with about half more health | 16 of 19 | 16 and 17 in 100 |
 | The same, with Letters Home, Burn the Boats and Daybreak weaker | 21 of 30 | 11 and 15 in 100 |
 | Those three weaker, most lone foes with twice the health, hard fights with 30 to 40 in 100 more | 17 of 25 | 11 and 11 in 100 |
+| Beacons take the lights; Comet Tail, Breakers and Open the Sluice strike once; foes hit 1.2 and 1.25 times as hard | 18 of 30 | 6 and 11 in 100 |
+| **As it is now:** the same, foes hit 1.25 and 1.4 times as hard, and a lone one starts with 4 or 6 Flame | 13 of 30 | 7 and 15 in 100 |
+
+The last column counts fights that a card of the first turn ended. Counted by whether a foe got to move at all, it is 9 and 23 in 100 now.
 
 So more health makes a fight last, and does not make it cost more. Foes that stand alone cost 1 to 2 health however long they stand; pairs cost 7 to 9.
 

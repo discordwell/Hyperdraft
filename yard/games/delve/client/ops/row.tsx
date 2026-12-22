@@ -11,7 +11,7 @@ import { g } from "./line.tsx";
 /** The foes a line names, after its number, as table.tsx's lines name them. */
 const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}`, arrived: ` ${g("arrive")}` };
 const NEXT = "→";
-const AFTER = "↻";
+export const AFTER = "↻";
 /** On the last card of the row. */
 const LAST = "→|";
 /** The tiers a card gives beside what it does; nothing for none. */
