@@ -270,8 +270,9 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
       n = Math.floor(n / 2);
     }
   }
-  if ((s.flags["turn.miss"] ?? 0) > 0) {
-    s.flags["turn.miss"]! -= 1;
+  const misses = s.flags["turn.miss"] ?? 0;
+  if (misses > 0) {
+    s.flags["turn.miss"] = misses - 1;
     return { pass: 0, block: true };
   }
   const word = (w: string): boolean => hit.flags.includes(w);

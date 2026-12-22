@@ -246,7 +246,6 @@ export function drawHunt(es: EncSim, s: FallState): void {
 export function huntBegins(es: EncSim, s: FallState): void {
   const foes = es.enc.enemies.map((e) => e.uid);
   for (const uid of foes) foeState(s, uid).tapped = false;
-  s.flags["hunterStrikes"] = 0;
   oneThing(es, s, () => {
     for (const uid of foes) {
       const now = foeState(s, uid);
@@ -286,10 +285,7 @@ const isHitFlag = (flag: string): flag is HitFlag => (HIT_FLAGS as readonly stri
 
 /** Each word of a strike as the terms name it. */
 const HIT_WORD: Readonly<Record<HitFlag, string>> = { light: "light", heavy: "heavy", through: "Through", beckon: "Beckon", gape: "Gape", sting: "Threads" };
-export const fallHitWords = (game: Game, flag: string): string | null => {
-  void game;
-  return isHitFlag(flag) ? HIT_WORD[flag] : null;
-};
+export const fallHitWords = (_game: Game, flag: string): string | null => (isHitFlag(flag) ? HIT_WORD[flag] : null);
 
 /** A kin's power and toughness, as printed or as they stand, and its odd rule; null for the hunter, a life total. */
 export function fallFoeBody(game: Game, enemy: EnemyId, now?: { readonly es: EncSim; readonly uid: EnemyUid }): string | null {
