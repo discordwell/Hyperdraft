@@ -266,6 +266,8 @@ const words: Partial<Words> = {
  */
 export const game: Game = {
   content,
+  // A run saved on an earlier build goes on (client/engine.tsx `goesOn`): the game changes several times a day.
+  anyBuild: true,
   rules: { ...rules, mechanics: { defining: cage, risk: dare } },
   tunings: withDeals(beastTunings(content), DEALS),
   statuses: STATUSES,

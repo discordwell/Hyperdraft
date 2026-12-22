@@ -288,8 +288,8 @@ const opens = (act: Block<DelveEvent>, at: At): boolean => {
 /** Each comes a moment after the one before it, once what goes first is done; the last starts its blow, from where it is by then. */
 function opened(act: Block<DelveEvent>, sign: FoeSign, at: At): readonly Beat[] {
   if (signsOf(act).findLast((s) => OPENS.has(s.kind)) !== sign) return [{ beat: "hold", ms: HOLD.next }];
-  // What a Gnawer brings down is all it does.
-  const blow = sign.kind === "gnaws" ? [] : strikesIn(act, sign.foe, at);
+  // What a Gnawer brings down is all it does, but where it bites as well.
+  const blow = sign.kind === "gnaws" && !flat(act).some(isHeroHit) ? [] : strikesIn(act, sign.foe, at);
   return blow.length === 0 ? [{ beat: "hold", ms: HOLD.moves }] : blow;
 }
 

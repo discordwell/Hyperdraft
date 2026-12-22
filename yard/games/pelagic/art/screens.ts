@@ -71,7 +71,7 @@ import type { Part } from "../../../tools/art/check/rules.ts";
 const GAME = "pelagic";
 /** The client's tag for a composed screen (client/shape.tsx `composeTag`): `compose:<name>`, one frame a name. */
 const COMPOSE = "compose";
-/** The template's tag for a picture of a scene the run plays over a page (client/facts.tsx): `scene:<k>`, k pictures gone on from. */
+/** The tag for the picture an act begins on, over its first page (client/facts.tsx): `scene:<act>`. */
 const ROW_SCENE = "scene";
 /**
  * Chromium's software GL, LN2038: loops/picture-diff.ts `SOFTWARE`, written again here because that module imports
@@ -132,7 +132,7 @@ function introScreen(f: Frame): number | null {
   return tagValue(f, INTRO_SCREEN_TAG) === null ? null : introScreenOf(f.tags) + 1;
 }
 
-/** The pictures of a row's scene a frame has gone on from, when it is tagged `scene:<k>`; else null. */
+/** The act whose first picture a frame draws, when it is tagged `scene:<act>`; else null. */
 function rowScene(f: Frame): number | null {
   const v = tagValue(f, ROW_SCENE);
   return v === null || !/^\d+$/.test(v) ? null : Number(v);
@@ -526,14 +526,14 @@ async function compose(gl: Opened, job: Job, size: Size, timed: boolean, srcs: (
 /**
  * Photographs one scene whole at one size, as the player sees it. An intro screen: the page's facts say which screen it
  * drew and its picture, and a frame that draws no intro, or another screen than its tag names, is a problem; a stand-in
- * is not (a picture not made yet is drawn as its stand-in), and the line says so. A row's scene: the page must draw the
- * scene's picture its tag names over itself (`data-page-over` = `scene:<k + 1>`, page.ts `SCENE_OVER`).
+ * is not (a picture not made yet is drawn as its stand-in), and the line says so. The picture an act begins on: the page
+ * must draw the one its tag names over itself (`data-page-over` = `scene:<act>`, page.ts `SCENE_OVER`).
  */
 async function composeScene(gl: Opened, job: Job, size: Size, out: string): Promise<SceneWritten> {
   const { file, shot, problems } = await photograph(gl, job, size);
   const n = introScreen(job.frame);
   if (n === null) {
-    const want = `${SCENE_OVER}:${(rowScene(job.frame) ?? 0) + 1}`;
+    const want = `${SCENE_OVER}:${rowScene(job.frame)}`;
     const over = await gl.page.evaluate((a) => document.body.getAttribute(a), ATTR.pageOver);
     if (over !== want) problems.push(`scene: frame ${job.frame.id} is tagged ${ROW_SCENE}:${rowScene(job.frame)} and the page draws ${over === null ? "nothing" : over} over itself, not ${want}`);
     writeFileSync(join(out, file), shot);

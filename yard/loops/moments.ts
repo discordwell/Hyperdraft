@@ -1,9 +1,13 @@
 // The moments of a run, each by a name a person would say: "act 3 the board", "act 2 fight boss The Hangman turn 2". A run
 // is played there by the rules, by a test player (heads.ts `quick`), so what a page is opened on is a state a person can
 // come to, with the deck and the health such a run has: act 3 is seen in a game's first hour, and not after two of play.
+//
+//   node loops/moments.ts <game> <file> <words> [<words>]...    the first of these a run comes to, written to a file that
+//   `pnpm yard look "run <file>"` opens: the walk goes on while a page is still being built. Exits 1 where none comes to any
 
+import { readFileSync, writeFileSync } from "node:fs";
 import type { Manifest } from "../packages/core/node/manifest.ts";
-import { packUrl } from "../packages/core/node/manifest.ts";
+import { packUrl, readManifest } from "../packages/core/node/manifest.ts";
 import type { GameState } from "../packages/core/src/index.ts";
 import { caseDef } from "../packages/core/src/index.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
@@ -127,6 +131,9 @@ export class Runs {
         if (w.end !== "cut") this.walked.push(w);
         const got = looked(w);
         if (got !== null) return got;
+        // A run that was won has been through every act there is.
+        const act = /(?:^|\s)act\s+\d+(?:\s|$)/i.exec(words)?.[0];
+        if (w.end === "won" && act !== undefined && momentNamed(w.moments, act) === null) return { none: `the game has no${act.toLowerCase().trimEnd().replace(/^\s*/, " ")}: the run of seed ${seed} was won without one` };
       }
     }
     const far = this.walked.flatMap((w) => w.moments.slice(-1)).map((x) => x.name).sort().at(-1);
@@ -139,4 +146,27 @@ export async function runsOf(m: Manifest): Promise<Runs> {
   const e = (await loadShellClient(m)).engine as unknown as E;
   const pack = ((await import(packUrl(m))) as Readonly<Record<string, { readonly content?: unknown }>>)[m.pack.export];
   return new Runs(e, await headsOf(m, e), pack?.content);
+}
+
+/** A moment with the run it is of, as a file holds it. */
+export type Found = { readonly walked: Walked; readonly moment: Moment };
+export const readFound = (file: string): Found => JSON.parse(readFileSync(file, "utf8")) as Found;
+
+if (import.meta.main) {
+  const [game, file, ...asked] = process.argv.slice(2);
+  if (game === undefined || file === undefined || asked.length === 0) throw new Error("usage: node loops/moments.ts <game> <file> <words> [<words>]...");
+  const runs = await runsOf(readManifest(game));
+  process.exitCode = 1;
+  for (const words of asked) {
+    const got = runs.find(words);
+    if ("none" in got) {
+      console.log(got.none);
+      continue;
+    }
+    // The run's other moments stay behind: each holds a whole state.
+    writeFileSync(file, JSON.stringify({ walked: { ...got.walked, moments: [got.moment] }, moment: got.moment } satisfies Found));
+    console.log(got.moment.name);
+    process.exitCode = 0;
+    break;
+  }
 }

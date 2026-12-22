@@ -14,6 +14,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { look } from "./art.tsx";
 import { OreCount } from "./bar.tsx";
@@ -78,6 +79,19 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const FIND_NAMES: Readonly<Partial<Record<Find["is"], string>>> = { star: "A star", bread: "Bread", goblet: "A goblet", silver: "The silver", dish: "A covered dish", knife: "A knife" };
 const many = (n: number, one: string, more: string): string => (n === 1 ? one : `${n} ${more}`);
 
+/** What lies in a block, as a person calls it, and what it is: said alike from beside it and from afar. */
+function findWords(b: DigBlock): { readonly title: string; readonly is: readonly string[] } | null {
+  if (b.words === null) return null;
+  const called = b.is === null ? undefined : FIND_NAMES[b.is];
+  return called !== undefined ? { title: called, is: [`${cap(b.words)}.`] } : { title: cap(b.words), is: b.is === "lamp" ? ["It goes into your deck."] : [] };
+}
+
+/** A find past her reach (2026-12-22, a first player: from afar the Lampstone's words were only that she must dig to it). */
+export function farWords(b: DigBlock): { readonly title: string; readonly line: string } | null {
+  const find = findWords(b);
+  return find === null ? null : { title: find.title, line: [...find.is, "Dig to the block beside it first."].join(" ") };
+}
+
 /** What a swing at a block does, in words. */
 export function swingWords(v: DigView, b: DigBlock): { readonly title: string; readonly line: string } {
   const s = b.swing!;
@@ -87,11 +101,11 @@ export function swingWords(v: DigView, b: DigBlock): { readonly title: string; r
   const heard = `The swing makes ${s.noise} noise.`;
   if (b.either !== null) return { title: "The arrow", line: `As likely as not it is true, and ${b.either.words} lies under it. If not, it is a den: it bites for ${b.either.hp}, and what lives there ${goes}. ${heard}` };
   if (s.den) return { title: "A den", line: `It bites for ${s.hp}, and the ${name} in it ${goes}. ${heard}` };
-  const called = b.is === null ? undefined : FIND_NAMES[b.is];
-  const title = called ?? (b.words !== null ? cap(b.words) : b.kind === "loose" ? "A loose stone" : "Stone");
+  const find = findWords(b);
+  const title = find?.title ?? (b.kind === "loose" ? "A loose stone" : "Stone");
   const where = v.hears === "touching" ? "beside it" : "in the wall";
   const lines = [
-    ...(called !== undefined ? [`${cap(b.words!)}.`] : b.words !== null ? (b.is === "lamp" ? ["It goes into your deck."] : []) : b.kind === "mark" && v.arrow?.drew === null ? ["It may hide a mark that says who drew the arrow."] : ["Nothing is in it."]),
+    ...(find !== null ? find.is : b.kind === "mark" && v.arrow?.drew === null ? ["It may hide a mark that says who drew the arrow."] : ["Nothing is in it."]),
     ...(s.falls.length === 0 ? [] : [`${many(s.falls.length, "A loose stone falls", "loose stones fall")} on you: ${s.hp} health.`]),
     heard,
     ...(s.stirs === 0 || v.hears === "turns" ? [] : [v.hears === "all" ? `The ${name} opens an eye.` : name === null ? "One in the wall opens an eye." : `The ${name} beside it opens an eye.`]),
@@ -147,11 +161,14 @@ function Much(props: { readonly of: Amount; readonly metal: number; readonly siz
   );
 }
 
+/** The card a find is, drawn under its words; nothing for a find that is none. */
+const cardIn = (b: DigBlock): Pick<TipWords, "extra"> => (b.is === "lamp" && b.words !== null ? namedIn(b.words) : {});
+
 /** A block she reaches: the button that breaks it, what it gives on its foot, and an eye where one hears it. */
 function Block(props: { readonly v: DigView; readonly b: DigBlock; readonly at: number; readonly k: ActionKey | null; readonly r: Rect; readonly phone: boolean }) {
   const { v, b, r, phone } = props;
   const s = b.swing!;
-  const tip = useTip(swingWords(v, b));
+  const tip = useTip({ ...swingWords(v, b), ...cardIn(b) });
   const size = phone ? 15 : 22;
   const holds = b.holds;
   return (
@@ -193,7 +210,7 @@ function Block(props: { readonly v: DigView; readonly b: DigBlock; readonly at: 
 }
 
 /** What she cannot reach yet, or who sleeps: its words alone. */
-function Shut(props: { readonly words: { readonly title: string; readonly line: string }; readonly r: Rect; readonly attrs?: Readonly<Record<string, string>> }) {
+function Shut(props: { readonly words: TipWords; readonly r: Rect; readonly attrs?: Readonly<Record<string, string>> }) {
   const tip = useTip(props.words, { focusable: false });
   return <span {...tip} {...props.attrs} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ position: "absolute", left: props.r.x, top: props.r.y, width: props.r.w, height: props.r.h }} />;
 }
@@ -308,8 +325,8 @@ export function DigPage(props: ViewProps<Shape> & { readonly ev: EventPage; read
         if (s !== undefined && !b.open) return <Shut key={at} words={sleeperWords(v, s)} r={blockRect(l, v.w, at)} attrs={{ "data-sleeper": String(s.heard) }} />;
         const marks = markWords(v, at);
         if (marks !== null) return <Shut key={at} words={marks} r={blockRect(l, v.w, at)} />;
-        if (b.open || b.swing !== null || b.words === null) return null;
-        return <Shut key={at} words={{ title: cap(b.words), line: "Dig to the block beside it first." }} r={blockRect(l, v.w, at)} />;
+        const far = b.open || b.swing !== null ? null : farWords(b);
+        return far === null ? null : <Shut key={at} words={{ ...far, ...cardIn(b) }} r={blockRect(l, v.w, at)} />;
       })}
       {!climbing && swings.map(({ b, at, k }) => (
         <Block key={at} v={v} b={b} at={at} k={k} r={pressRect(l, v.w, at, phone)} phone={phone} />

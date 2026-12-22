@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { StageProps, StageProbe } from "../../../../packages/shell/src/game.ts";
+import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
@@ -197,6 +198,7 @@ export function Theatre(props: StageProps) {
     let active = true, shown = "";
     let facts: StageProbe;
     function draw() {
+      end.drew();
       const p = latest.current, { w, h } = p.scene.rect;
       size(el, w, h, p.scale, p.form);
       gpu.begin(w, h);
@@ -250,6 +252,8 @@ export function Theatre(props: StageProps) {
       });
       for (const block of thrown) if (!tossed.includes(block)) block.style.translate = block.style.rotate = "";
       thrown = tossed;
+      const dusk = document.querySelector<HTMLElement>("[data-dusk]");
+      if (dusk !== null) dusk.style.opacity = String(stage.dusk());
       for (const parts of moved) if (!now.includes(parts)) {
         parts.style.transform = parts.style.opacity = "";
         parts.style.removeProperty("--foe-under");
@@ -257,6 +261,7 @@ export function Theatre(props: StageProps) {
       }
       moved = now;
     }
+    const end = frameEnd(() => { if (active) draw(); });
     const lost = (e: Event) => e.preventDefault();
     const restore = () => {
       gpu = batch(gl);
@@ -274,15 +279,15 @@ export function Theatre(props: StageProps) {
     replay.setReach((who, target) => who === HERO ? 0 : director.reachMs(who, target === HERO_OUT ? HERO : target));
     replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
     replay.setPlaced(() => stage.placed());
-    const off = replay.subscribe(cue => stage.cue(cue), draw);
+    const off = replay.subscribe(cue => { stage.cue(cue); end.ask(); });
     place.current();
-    latest.current.onApi({ ready: async () => {}, probe: () => facts, draw });
+    latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
     let last = 0;
     clock.loop(() => {
       if (!active) return false;
       const idle = !latest.current.frozen && levelOf(latest.current.motion()) !== "off";
       if (facts.moving || stage.moving() || (idle && clock.now()-last >= 50)) {
-        draw();
+        end.ask();
         last = clock.now();
       }
       return true;

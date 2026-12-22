@@ -85,6 +85,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // King's mend.
   // 2026-12-22 (the first turn): the second opens on Close Ranks, and strikes from turn two. His Two Blows beside the
   // first one's pick were 38 on Hard with nothing laid.
+  // 2026-12-22 (as asked: 22 to 24, from 39): with two of them standing the first lays his pick every other turn
+  // (mechanics/course/foes/household.ts). A Mender who waits, a lighter one or one who gets them up at half their health
+  // took none of it off.
   { n: 18, slot: "pool", kind: "normal", name: "The Menders' Yard", scene: "a3.yard", foes: ["household", "household", "tender"], turnOne: { 1: { opensOn: actionId("household_3") } }, gives: "dew" },
   // A weak caller behind a strong foe (B5.13-weak-caller): a Miner in front, the Horn-blower behind him calling more. Its
   // seam is a metal softer than the act's, as in act two, so more of her Picks can answer him (2026-12-22).

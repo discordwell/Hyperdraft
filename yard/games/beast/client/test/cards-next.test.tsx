@@ -5,13 +5,15 @@
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/cards-next.test.tsx
 
 import { describe, expect, it } from "vitest";
+import { newRun, seed } from "../../../../packages/core/src/index.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { cardsNext } from "../cards-next.ts";
+import { cardsNext, cardsOn } from "../cards-next.ts";
+import { engine, shopsNext } from "../engine.tsx";
 import client from "../index.tsx";
-import type { BeastObs, Model, Shape } from "../shape.tsx";
+import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
 import { keyOf } from "../skin/acts.ts";
 import { pictureQueue } from "../skin/queue.ts";
 
@@ -98,5 +100,17 @@ describe("the cards the player may see next", () => {
     expect(next[0]).toBe("surprise");
     expect(next.slice(1, 3).sort()).toEqual(["duck", "put_up_bars"]);
     expect(new Set(next).size).toBe(next.length);
+  });
+
+  it("are, on the plan, those the shops ahead sell, and looking changes nothing", () => {
+    const s = structuredClone(newRun(game, { seed: seed(1), difficulty: "regular" }));
+    const { stops } = s.run.map!, shop = (id: string): boolean => stops.find((x) => x.id === id)?.kind === "shop";
+    const before = stops.find((x) => x.to.some(shop))!;
+    s.screen = { screen: "board" };
+    Object.assign(s.run.map!, { at: before.id, taken: [...s.run.map!.taken, before.id] });
+    const was = JSON.stringify(s), pages = shopsNext(engine.observe(s as unknown as BeastState)).map((look) => look());
+    expect(pages.map((o) => o?.screen.view)).toEqual(before.to.filter(shop).map(() => "fence"));
+    for (const o of pages) expect(cardsOn(o!).length).toBeGreaterThan(0);
+    expect(JSON.stringify(s)).toBe(was);
   });
 });

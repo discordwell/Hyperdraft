@@ -119,7 +119,7 @@ export function stage(game: Game, o: Stage = {}): GameState {
     for (const b of o.floor ?? [])
       s.followers.push({
         id: s.nextId++, joined: ++s.joins, card: null, key: "pup", tier: 0, growth: 0, damage: 0, pump: { power: 0, toughness: 0 }, isNew: false, tapped: false, quick: false, stood: 1,
-        stung: 0, young: null, guests: [], held: [], num: 0, more: 0, clear: false, wake: false, until: null, rise: false, ...b,
+        stung: 0, young: null, guests: [], held: [], num: 0, more: 0, clear: false, wake: false, until: null, ...b,
       });
     for (const [i, marks] of Object.entries(o.foes ?? {})) {
       const e = es.enc.enemies[Number(i)]!;
