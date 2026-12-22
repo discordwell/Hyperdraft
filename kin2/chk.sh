@@ -1,5 +1,2 @@
 cd ~/wt/kin
-MATCH=2e344df0e76044e6 node /tmp/kin2/act.mjs desk 2 g1 wait=3500 shot=end "tap=.kin-story-fall:nth-of-type(3)" wait=900 shot=back &
-MATCH=2aee3eb125f84026 node /tmp/kin2/act.mjs phone 2 g2 wait=3500 shot=end &
-node /tmp/kin2/act.mjs phone 900018 g3 "tap=Hold Fast@.3,.4" shot=tap &
-wait
+node /tmp/kin2/act.mjs desk 900020 t2 "drag=Helmbeak@.5,.5>[data-place=form_twinblade]" "eval=(()=>{window.__l=[];const o=Element.prototype.animate;Element.prototype.animate=function(k,t){window.__l.push([this.className,JSON.stringify(k).slice(0,60),t.delay,t.duration]);return o.call(this,k,t)};window.__h=[];const t0=performance.now();const p=document.querySelector('.kin-being:not([data-front]) .kin-paper');(function f(){window.__h.push([Math.round(performance.now()-t0),getComputedStyle(document.querySelector('.kin-being:not([data-front]) .kin-paper')).translate]);if(performance.now()-t0<2500)requestAnimationFrame(f)})();return 1})()" up=0 wait=2600 "eval=window.__l" "eval=window.__h"

@@ -35,4 +35,28 @@ async def laid(body: dict):
     s.save = nothing
     s.drive()
     return m.id
-r = app.router.routes; r.insert(0, r.pop())
+
+@app.post('/api/mid')
+async def mid(body: dict):
+    import random
+    from src.ai.mtg import registry as R, port as P
+    from src.ai.mtg.stops import step_name
+    decks = tuple(body.get('decks') or random.Random(body['seed']).sample(sorted(R._decks()), 2))
+    class Mid(MagicTable):
+        def deal(self, setup):
+            m = R.build_match(body['seed'], decks[0], decks[1], R.BOTS['regular'](1, decks[0]), R.BOTS['regular'](2, decks[1])); g = m.game
+            P.PORT.start(g); seats = list(g.state.players)
+            while (d := P.PORT.decision(g)) is not None:
+                if g.state.turn_number >= body['turn'] and d.seat == seats[0] and d.kind == 'main' and step_name(g) == 'main1' and g.state.active_player == seats[0]: break
+                P.PORT.apply(g, m.bots[d.seat].decide(g, d, P.PORT))
+            else: raise RuntimeError('over at turn %s' % g.state.turn_number)
+            sit(g, seats[0])
+            return Dealt(g, (seats[0], seats[1]), {seats[1]: MagicTable().bot(seats[1], decks[1], 'regular', 1)})
+    try: m = await asyncio.to_thread(lambda: Match(uuid.uuid4().hex[:16], Setup('mtg', decks, 0, 'regular', 1), Mid()))
+    except RuntimeError as e: return str(e)
+    s = T._seated[m.id] = T.Seated(m, None)
+    async def nothing(): pass
+    s.save = nothing
+    s.drive()
+    return m.id
+r = app.router.routes; r.insert(0, r.pop()); r.insert(0, r.pop())

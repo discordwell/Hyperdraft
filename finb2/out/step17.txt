@@ -1,0 +1,4 @@
+6365 matches 56390 positions
+93942 pos, ridge 300.0: scale 1.21 held-out 0.5087 right 74.5; learned from 0.4856
+93942 pos, ridge 1000.0: scale 1.19 held-out 0.5130 right 74.0; learned from 0.4923
+kept ridge 30.0 scale 1.05

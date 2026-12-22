@@ -1,113 +1,113 @@
-Charizard: start | Charmander: 51 of 4621, Chi-Yu: 52 of 7972, Duskull: 49 of 1786, Fezandipiti ex: 46 of 652, Pidgey: 50 of 2491
-Charizard: first attack | first, attack on own turn 2: 58 of 5072, first, attack on own turn 3: 54 of 2175, first, attack on own turn 4: 44 of 629, first, attack on own turn 5: 33 of 600, second, attack on own turn 1: 50 of 2452, second, attack on own turn 2: 54 of 4224, second, attack on own turn 3: 45 of 1018, second, attack on own turn 4: 42 of 424, second, attack on own turn 5: 31 of 426
-Charizard: first KO | loses the first: 39 of 9862, takes the first Knock Out: 66 of 7660
-Charizard: begins | first : 53 of 8723, second : 49 of 8799
-Chien-Pao: start | Chien-Pao ex: 53 of 7330, Frigibax: 36 of 4950, Iron Bundle: 38 of 1633, Mew ex: 46 of 1913, Radiant Greninja: 49 of 1696
-Chien-Pao: first attack | first, attack on own turn 2: 57 of 5507, first, attack on own turn 3: 44 of 2085, first, attack on own turn 4: 28 of 610, first, attack on own turn 5: 10 of 286, second, attack on own turn 2: 50 of 6201, second, attack on own turn 3: 32 of 1595, second, attack on own turn 4: 19 of 515, second, attack on own turn 5: 11 of 261
-Chien-Pao: first KO | loses the first: 16 of 4422, takes the first Knock Out: 55 of 13100
-Chien-Pao: begins | first : 49 of 8639, second : 42 of 8883
-Dragapult: start | Bloodmoon Ursaluna ex: 50 of 2722, Dreepy: 50 of 14797
-Dragapult: first attack | first, attack on own turn 2: 52 of 3300, first, attack on own turn 3: 62 of 3415, first, attack on own turn 4: 48 of 1160, first, attack on own turn 5: 34 of 622, second, attack on own turn 1: 38 of 2054, second, attack on own turn 2: 61 of 3380, second, attack on own turn 3: 50 of 1772, second, attack on own turn 4: 39 of 762, second, attack on own turn 5: 33 of 376
-Dragapult: first KO | loses the first: 35 of 11105, takes the first Knock Out: 75 of 6414
-Dragapult: begins | first : 52 of 8759, second : 47 of 8760
-Festival: start | Applin: 49 of 7577, Goldeen: 52 of 5372, Grookey: 44 of 3148, Manaphy: 43 of 1421
-Festival: first attack | first, attack on own turn 2: 59 of 6794, first, attack on own turn 3: 44 of 1215, first, attack on own turn 4: 36 of 384, first, attack on own turn 5: 23 of 214, second, attack on own turn 1: 42 of 3736, second, attack on own turn 2: 50 of 3820, second, attack on own turn 3: 31 of 604, second, attack on own turn 4: 23 of 216, second, attack on own turn 5: 17 of 158
-Festival: first KO | loses the first: 33 of 10145, takes the first Knock Out: 69 of 7373
-Festival: begins | first : 53 of 8813, second : 43 of 8705
-Gardevoir: start | Drifloon: 42 of 1700, Manaphy: 46 of 1612, Mimikyu: 52 of 2619, Munkidori: 49 of 4189, Ralts: 46 of 4515, Scream Tail: 42 of 2884
-Gardevoir: first attack | first, attack on own turn 2: 47 of 2297, first, attack on own turn 3: 54 of 3594, first, attack on own turn 4: 48 of 1826, first, attack on own turn 5: 32 of 1021, second, attack on own turn 1: 36 of 447, second, attack on own turn 2: 54 of 2876, second, attack on own turn 3: 47 of 3013, second, attack on own turn 4: 43 of 1309, second, attack on own turn 5: 32 of 686
-Gardevoir: first KO | loses the first: 37 of 12243, takes the first Knock Out: 69 of 5273
-Gardevoir: begins | first : 48 of 8916, second : 46 of 8603
-Miraidon: start | Bloodmoon Ursaluna ex: 55 of 1391, Fezandipiti ex: 55 of 656, Iron Hands ex: 50 of 1516, Iron Thorns ex: 51 of 958, Latias ex: 60 of 1081, Miraidon ex: 63 of 9011, Raikou: 53 of 1614, Squawkabilly ex: 57 of 1291
-Miraidon: first attack | first, attack on own turn 2: 70 of 4146, first, attack on own turn 3: 57 of 2980, first, attack on own turn 4: 45 of 815, first, attack on own turn 5: 35 of 671, second, attack on own turn 1: 76 of 2997, second, attack on own turn 2: 60 of 2567, second, attack on own turn 3: 47 of 2043, second, attack on own turn 4: 36 of 596, second, attack on own turn 5: 29 of 439
-Miraidon: first KO | loses the first: 29 of 4779, takes the first Knock Out: 70 of 12736
-Miraidon: begins | first : 59 of 8709, second : 58 of 8809
+Charizard: start | Charmander: 50 of 3366, Chi-Yu: 51 of 6133, Duskull: 47 of 1102, Fezandipiti ex: 51 of 460, Pidgey: 49 of 1123
+Charizard: first attack | first, attack on own turn 2: 58 of 3595, first, attack on own turn 3: 53 of 1417, first, attack on own turn 4: 48 of 428, first, attack on own turn 5: 30 of 394, second, attack on own turn 1: 50 of 1687, second, attack on own turn 2: 54 of 3076, second, attack on own turn 3: 42 of 728, second, attack on own turn 4: 41 of 260, second, attack on own turn 5: 24 of 269
+Charizard: first KO | loses the first: 37 of 6760, takes the first Knock Out: 66 of 5424
+Charizard: begins | first : 53 of 6002, second : 48 of 6182
+Chien-Pao: start | Chien-Pao ex: 58 of 5081, Frigibax: 42 of 3451, Iron Bundle: 43 of 1145, Mew ex: 51 of 1310, Radiant Greninja: 50 of 1198
+Chien-Pao: first attack | first, attack on own turn 2: 63 of 3729, first, attack on own turn 3: 52 of 1537, first, attack on own turn 4: 31 of 432, first, attack on own turn 5: 22 of 220, second, attack on own turn 2: 54 of 4220, second, attack on own turn 3: 39 of 1173, second, attack on own turn 4: 22 of 348, second, attack on own turn 5: 15 of 186
+Chien-Pao: first KO | loses the first: 21 of 3276, takes the first Knock Out: 62 of 8909
+Chien-Pao: begins | first : 55 of 6030, second : 46 of 6155
+Dragapult: start | Bloodmoon Ursaluna ex: 49 of 1694, Dreepy: 50 of 9039, Manaphy: 49 of 1450
+Dragapult: first attack | first, attack on own turn 2: 53 of 2010, first, attack on own turn 3: 62 of 2732, first, attack on own turn 4: 46 of 785, first, attack on own turn 5: 33 of 395, second, attack on own turn 1: 34 of 1146, second, attack on own turn 2: 61 of 2396, second, attack on own turn 3: 49 of 1440, second, attack on own turn 4: 35 of 511, second, attack on own turn 5: 30 of 280
+Dragapult: first KO | loses the first: 36 of 7834, takes the first Knock Out: 75 of 4349
+Dragapult: begins | first : 53 of 6119, second : 47 of 6064
+Festival: start | Applin: 50 of 5193, Goldeen: 54 of 3794, Grookey: 45 of 2217, Manaphy: 42 of 977
+Festival: first attack | first, attack on own turn 2: 62 of 4720, first, attack on own turn 3: 44 of 851, first, attack on own turn 4: 33 of 234, first, attack on own turn 5: 21 of 141, second, attack on own turn 1: 43 of 2532, second, attack on own turn 2: 50 of 2717, second, attack on own turn 3: 33 of 428, second, attack on own turn 4: 27 of 138, second, attack on own turn 5: 19 of 124
+Festival: first KO | loses the first: 35 of 7048, takes the first Knock Out: 70 of 5133
+Festival: begins | first : 56 of 6106, second : 44 of 6075
+Gardevoir: start | Drifloon: 41 of 1119, Manaphy: 45 of 1188, Mimikyu: 52 of 1821, Munkidori: 47 of 2871, Ralts: 44 of 3188, Scream Tail: 42 of 1996
+Gardevoir: first attack | first, attack on own turn 2: 44 of 1850, first, attack on own turn 3: 53 of 2503, first, attack on own turn 4: 45 of 1104, first, attack on own turn 5: 35 of 629, second, attack on own turn 1: 37 of 414, second, attack on own turn 2: 55 of 2212, second, attack on own turn 3: 47 of 1911, second, attack on own turn 4: 39 of 780, second, attack on own turn 5: 27 of 442
+Gardevoir: first KO | loses the first: 36 of 8473, takes the first Knock Out: 69 of 3706
+Gardevoir: begins | first : 46 of 6210, second : 45 of 5973
+Miraidon: start | Fezandipiti ex: 44 of 642, Iron Hands ex: 44 of 1565, Iron Thorns ex: 51 of 773, Latias ex: 55 of 868, Miraidon ex: 58 of 6191, Raikou: 48 of 1159, Squawkabilly ex: 55 of 986
+Miraidon: first attack | first, attack on own turn 2: 65 of 2877, first, attack on own turn 3: 55 of 2109, first, attack on own turn 4: 38 of 586, first, attack on own turn 5: 30 of 436, second, attack on own turn 1: 70 of 2108, second, attack on own turn 2: 51 of 1731, second, attack on own turn 3: 40 of 1423, second, attack on own turn 4: 35 of 393, second, attack on own turn 5: 23 of 304
+Miraidon: first KO | loses the first: 22 of 3155, takes the first Knock Out: 65 of 9025
+Miraidon: begins | first : 56 of 6083, second : 52 of 6101
 
-Charizard v Gardevoir:  | Dusknoir used: 78 of 1608, not: 40 of 1896
-Charizard v Festival:  | Scorching Earth used: 46 of 2292, not: 39 of 1212
-Charizard v Festival:  | Chi-Yu was in front: 43 of 2647, not: 45 of 857
-Charizard v Dragapult:  | Chi-Yu was in front: 45 of 1967, not: 58 of 1538
-Charizard:  | Pidgeot ex used: 51 of 1373, not: 51 of 16149
-Charizard:  | Dusknoir used: 63 of 4530, not: 47 of 12992
-Charizard v Chien-Pao:  | not: 74 of 1736, they use Moonlight Shuriken: 30 of 1769
-Charizard v Gardevoir:  | not: 81 of 783, they use Ghost Eye: 50 of 2721
-Charizard v Miraidon:  | not: 74 of 643, they use Volt Cyclone: 46 of 2861
-Charizard:  | Unfair Stamp played: 46 of 6692, not: 54 of 10830
-Charizard:  | Evolution used: 47 of 6891, not: 53 of 10631
+Charizard v Gardevoir:  | Dusknoir used: 78 of 1128, not: 39 of 1309
+Charizard v Festival:  | Scorching Earth used: 46 of 1591, not: 40 of 845
+Charizard v Festival:  | Chi-Yu was in front: 44 of 1847, not: 45 of 589
+Charizard v Dragapult:  | Chi-Yu was in front: 47 of 1452, not: 58 of 985
+Charizard:  | Pidgeot ex used: 50 of 873, not: 50 of 11311
+Charizard:  | Dusknoir used: 63 of 2996, not: 46 of 9188
+Charizard v Chien-Pao:  | not: 66 of 1146, they use Moonlight Shuriken: 26 of 1291
+Charizard v Gardevoir:  | not: 77 of 512, they use Ghost Eye: 52 of 1925
+Charizard v Miraidon:  | not: 78 of 493, they use Volt Cyclone: 48 of 1944
+Charizard:  | Unfair Stamp played: 44 of 4651, not: 54 of 7533
+Charizard:  | Evolution used: 47 of 4771, not: 52 of 7413
 
-Chien-Pao:  | Moonlight Shuriken used: 59 of 8288, not: 34 of 9234
-Chien-Pao v Charizard:  | Moonlight Shuriken used: 70 of 1769, not: 26 of 1736
-Chien-Pao v Dragapult:  | Moonlight Shuriken used: 77 of 1489, not: 42 of 2015
-Chien-Pao v Festival:  | Moonlight Shuriken used: 54 of 2452, not: 26 of 1052
-Chien-Pao v Gardevoir:  | Moonlight Shuriken used: 48 of 2215, not: 34 of 1290
-Chien-Pao v Gardevoir:  | Buster Tail used: 62 of 1161, not: 34 of 2344
-Chien-Pao v Gardevoir:  | not: 48 of 1662, they use Ghost Eye: 39 of 1843
-Chien-Pao v Gardevoir:  | Baxcalibur was in front: 52 of 1735, not: 35 of 1770
-Chien-Pao v Gardevoir: their Manaphy | Manaphy: 38 of 1962, no Manaphy: 49 of 1543
-Chien-Pao v Festival: their Manaphy | Manaphy: 37 of 1822, no Manaphy: 55 of 1682
-Chien-Pao v Dragapult: their Manaphy | no Manaphy: 57 of 3504
-Chien-Pao v Miraidon:  | not: 57 of 1210, they use Photon Blaster: 22 of 2294
-Chien-Pao v Miraidon:  | not: 56 of 934, they use Volt Cyclone: 26 of 2570
-Chien-Pao: Frigibax after own first turn | 0: 42 of 1921, 1: 47 of 4506, 2: 49 of 5412, 3: 43 of 5683
+Chien-Pao:  | Moonlight Shuriken used: 60 of 5862, not: 42 of 6323
+Chien-Pao v Charizard:  | Moonlight Shuriken used: 74 of 1291, not: 34 of 1146
+Chien-Pao v Dragapult:  | Moonlight Shuriken used: 63 of 1089, not: 49 of 1348
+Chien-Pao v Festival:  | Moonlight Shuriken used: 55 of 1733, not: 30 of 704
+Chien-Pao v Gardevoir:  | Moonlight Shuriken used: 59 of 1502, not: 42 of 935
+Chien-Pao v Gardevoir:  | Buster Tail used: 67 of 1002, not: 41 of 1435
+Chien-Pao v Gardevoir:  | not: 56 of 1232, they use Ghost Eye: 48 of 1205
+Chien-Pao v Gardevoir:  | Baxcalibur was in front: 61 of 1233, not: 43 of 1204
+Chien-Pao v Gardevoir: their Manaphy | Manaphy: 51 of 1502, no Manaphy: 53 of 935
+Chien-Pao v Festival: their Manaphy | Manaphy: 39 of 1335, no Manaphy: 58 of 1102
+Chien-Pao v Dragapult: their Manaphy | Manaphy: 52 of 1981, no Manaphy: 66 of 456
+Chien-Pao v Miraidon:  | not: 58 of 720, they use Photon Blaster: 38 of 1717
+Chien-Pao v Miraidon:  | not: 68 of 734, they use Volt Cyclone: 33 of 1703
+Chien-Pao: Frigibax after own first turn | 0: 50 of 1311, 1: 51 of 3115, 2: 55 of 3732, 3: 47 of 4027
 
-Dragapult:  | Evolution used: 57 of 7982, not: 44 of 9537
-Dragapult: Drakloak in play at own third turn | 0: 33 of 5795, 1: 56 of 5945, 2: 68 of 3838, 3: 74 of 1104, 4: 88 of 51
-Dragapult: Dreepy line after first turn | 0: 34 of 380, 1: 40 of 2824, 2: 47 of 4358, 3: 54 of 5807, 4: 55 of 4146
-Dragapult v Chien-Pao:  | not: 43 of 3504
-Dragapult:  | not: 50 of 17519
-Dragapult:  | Blood Moon used: 39 of 3991, not: 53 of 13528
-Dragapult v Charizard:  | Blood Moon used: 37 of 700, not: 52 of 2805
-Dragapult v Chien-Pao:  | Blood Moon used: 44 of 1086, not: 43 of 2418
-Dragapult v Festival:  | Blood Moon used: 26 of 489, not: 62 of 3015
-Dragapult v Gardevoir:  | Blood Moon used: 29 of 727, not: 65 of 2776
-Dragapult v Miraidon:  | Blood Moon used: 48 of 989, not: 41 of 2514
-Dragapult v Gardevoir:  | not: 56 of 1128, they use Ghost Eye: 58 of 2375
+Dragapult:  | Evolution used: 57 of 5455, not: 44 of 6728
+Dragapult: Drakloak in play at own third turn | 0: 32 of 3657, 1: 55 of 4262, 2: 65 of 2906, 3: 71 of 857, 4: 87 of 45
+Dragapult: Dreepy line after first turn | 0: 30 of 437, 1: 41 of 1864, 2: 48 of 3370, 3: 54 of 3830, 4: 56 of 2681
+Dragapult v Chien-Pao:  | Manaphy in play by own turn 2: 47 of 1841, not: 38 of 596
+Dragapult:  | not: 50 of 12183
+Dragapult:  | Blood Moon used: 39 of 2547, not: 53 of 9636
+Dragapult v Charizard:  | Blood Moon used: 41 of 454, not: 50 of 1983
+Dragapult v Chien-Pao:  | Blood Moon used: 44 of 747, not: 45 of 1690
+Dragapult v Festival:  | Blood Moon used: 20 of 303, not: 60 of 2133
+Dragapult v Gardevoir:  | Blood Moon used: 33 of 440, not: 62 of 1996
+Dragapult v Miraidon:  | Blood Moon used: 43 of 603, not: 44 of 1834
+Dragapult v Gardevoir:  | not: 65 of 822, they use Ghost Eye: 53 of 1614
 
-Festival: Bench after first turn | 0: 30 of 1145, 1: 43 of 2253, 2: 46 of 3500, 3: 49 of 3609, 4: 53 of 3036, 5: 55 of 3975
-Festival v Chien-Pao:  | Manaphy in play by own turn 2: 62 of 1498, not: 49 of 2006
-Festival:  | Thwackey in play by own turn 2: 58 of 6880, not: 42 of 10638
-Festival:  | Thwackey in play by own turn 3: 58 of 10319, not: 35 of 7199
-Festival:  | Black Belt's Training played: 52 of 10327, not: 43 of 7191
-Festival v Charizard:  | not: 61 of 1212, they use Scorching Earth: 54 of 2292
-Festival v Miraidon:  | not: 39 of 2145, they use Amp You Very Much: 26 of 1358
-Festival:  | Rapid Draw used: 51 of 9083, not: 45 of 8435
+Festival: Bench after first turn | 0: 31 of 801, 1: 43 of 1594, 2: 50 of 2449, 3: 50 of 2560, 4: 54 of 2087, 5: 55 of 2690
+Festival v Chien-Pao:  | Manaphy in play by own turn 2: 60 of 1103, not: 46 of 1334
+Festival:  | Thwackey in play by own turn 2: 60 of 5043, not: 42 of 7138
+Festival:  | Thwackey in play by own turn 3: 59 of 7465, not: 34 of 4716
+Festival:  | Black Belt's Training played: 55 of 7020, not: 43 of 5161
+Festival v Charizard:  | not: 60 of 845, they use Scorching Earth: 54 of 1591
+Festival v Miraidon:  | not: 47 of 1793, they use Amp You Very Much: 27 of 643
+Festival:  | Rapid Draw used: 53 of 6068, not: 46 of 6113
 
-Gardevoir v Chien-Pao:  | Manaphy in play by own turn 2: 63 of 1537, not: 52 of 1968
-Gardevoir:  | Ghost Eye used: 51 of 10220, not: 41 of 7299
-Gardevoir v Charizard:  | Ghost Eye used: 50 of 2721, not: 19 of 783
-Gardevoir v Chien-Pao:  | Ghost Eye used: 61 of 1843, not: 52 of 1662
-Gardevoir v Dragapult:  | Ghost Eye used: 42 of 2375, not: 44 of 1128
-Gardevoir v Festival:  | Ghost Eye used: 59 of 1200, not: 40 of 2303
-Gardevoir v Miraidon:  | Ghost Eye used: 48 of 2081, not: 39 of 1423
-Gardevoir:  | Munkidori used: 53 of 14715, not: 14 of 2804
-Gardevoir:  | Balloon Blast used: 37 of 2132, not: 48 of 15387
-Gardevoir:  | Roaring Scream used: 39 of 2703, not: 48 of 14816
-Gardevoir v Miraidon:  | not: 57 of 726, they use Electro Fall: 41 of 2778
-Gardevoir: Kirlia at own third turn | 0: 38 of 7588, 1: 53 of 6374, 2: 58 of 3006, 3: 62 of 325, 4: 58 of 20
-Gardevoir v Charizard:  | not: 60 of 1896, they use Dusknoir: 22 of 1608
-Gardevoir:  | Secret Box played: 47 of 7740, not: 46 of 9779
+Gardevoir v Chien-Pao:  | Manaphy in play by own turn 2: 51 of 1221, not: 45 of 1216
+Gardevoir:  | Ghost Eye used: 51 of 7177, not: 38 of 5006
+Gardevoir v Charizard:  | Ghost Eye used: 48 of 1925, not: 23 of 512
+Gardevoir v Chien-Pao:  | Ghost Eye used: 52 of 1205, not: 44 of 1232
+Gardevoir v Dragapult:  | Ghost Eye used: 47 of 1614, not: 35 of 822
+Gardevoir v Festival:  | Ghost Eye used: 59 of 960, not: 40 of 1476
+Gardevoir v Miraidon:  | Ghost Eye used: 52 of 1473, not: 40 of 964
+Gardevoir:  | Munkidori used: 52 of 10204, not: 14 of 1979
+Gardevoir:  | Balloon Blast used: 36 of 1567, not: 47 of 10616
+Gardevoir:  | Roaring Scream used: 36 of 1846, not: 47 of 10337
+Gardevoir v Miraidon:  | not: 59 of 557, they use Electro Fall: 44 of 1880
+Gardevoir: Kirlia at own third turn | 0: 36 of 5142, 1: 51 of 4460, 2: 60 of 2166, 3: 56 of 258, 4: 60 of 10
+Gardevoir v Charizard:  | not: 61 of 1309, they use Dusknoir: 22 of 1128
+Gardevoir:  | Secret Box played: 46 of 5701, not: 46 of 6482
 
-Miraidon:  | Volt Cyclone used: 63 of 13750, not: 43 of 3768
-Miraidon:  | Amp You Very Much used: 70 of 3509, not: 56 of 14009
-Miraidon v Charizard:  | Amp You Very Much used: 51 of 643, not: 49 of 2861
-Miraidon v Charizard:  | Volt Cyclone used: 54 of 2861, not: 26 of 643
-Miraidon v Charizard:  | Electro Fall used: 47 of 2116, not: 53 of 1388
-Miraidon v Charizard:  | Photon Blaster used: 56 of 1945, not: 41 of 1559
-Miraidon v Chien-Pao:  | Amp You Very Much used: 82 of 238, not: 65 of 3266
-Miraidon v Chien-Pao:  | Volt Cyclone used: 74 of 2570, not: 44 of 934
-Miraidon v Chien-Pao:  | Electro Fall used: 68 of 1772, not: 64 of 1732
-Miraidon v Chien-Pao:  | Photon Blaster used: 78 of 2294, not: 43 of 1210
-Miraidon v Dragapult:  | Amp You Very Much used: 78 of 488, not: 54 of 3015
-Miraidon v Dragapult:  | Volt Cyclone used: 60 of 2813, not: 46 of 690
-Miraidon v Dragapult:  | Electro Fall used: 58 of 2175, not: 56 of 1328
-Miraidon v Dragapult:  | Photon Blaster used: 58 of 2365, not: 55 of 1138
-Miraidon v Festival:  | Amp You Very Much used: 74 of 1358, not: 61 of 2145
-Miraidon v Festival:  | Volt Cyclone used: 72 of 2681, not: 47 of 822
-Miraidon v Festival:  | Electro Fall used: 65 of 2298, not: 68 of 1205
-Miraidon v Festival:  | Photon Blaster used: 68 of 1111, not: 65 of 2392
-Miraidon v Gardevoir:  | Amp You Very Much used: 71 of 782, not: 51 of 2722
-Miraidon v Gardevoir:  | Volt Cyclone used: 57 of 2825, not: 48 of 679
-Miraidon v Gardevoir:  | Electro Fall used: 59 of 2778, not: 43 of 726
-Miraidon v Gardevoir:  | Photon Blaster used: 60 of 1941, not: 50 of 1563
-Miraidon v Dragapult:  | Battle Cage played: 57 of 3159, not: 61 of 344
-Miraidon: Generators in the first two turns | 0: 44 of 3297, 1: 59 of 6669, 2: 64 of 5251, 3: 68 of 2301
+Miraidon:  | Volt Cyclone used: 59 of 9142, not: 39 of 3042
+Miraidon:  | Amp You Very Much used: 69 of 2098, not: 51 of 10086
+Miraidon v Charizard:  | Amp You Very Much used: 49 of 357, not: 45 of 2080
+Miraidon v Charizard:  | Volt Cyclone used: 52 of 1944, not: 22 of 493
+Miraidon v Charizard:  | Electro Fall used: 42 of 1265, not: 50 of 1172
+Miraidon v Charizard:  | Photon Blaster used: 45 of 1695, not: 48 of 742
+Miraidon v Chien-Pao:  | Amp You Very Much used: 70 of 219, not: 55 of 2218
+Miraidon v Chien-Pao:  | Volt Cyclone used: 67 of 1703, not: 32 of 734
+Miraidon v Chien-Pao:  | Electro Fall used: 59 of 894, not: 55 of 1543
+Miraidon v Chien-Pao:  | Photon Blaster used: 62 of 1717, not: 42 of 720
+Miraidon v Dragapult:  | Amp You Very Much used: 79 of 413, not: 51 of 2024
+Miraidon v Dragapult:  | Volt Cyclone used: 59 of 1831, not: 46 of 606
+Miraidon v Dragapult:  | Electro Fall used: 58 of 1413, not: 52 of 1024
+Miraidon v Dragapult:  | Photon Blaster used: 54 of 1821, not: 61 of 616
+Miraidon v Festival:  | Amp You Very Much used: 73 of 643, not: 53 of 1793
+Miraidon v Festival:  | Volt Cyclone used: 62 of 1750, not: 48 of 686
+Miraidon v Festival:  | Electro Fall used: 56 of 1559, not: 62 of 877
+Miraidon v Festival:  | Photon Blaster used: 49 of 1306, not: 69 of 1130
+Miraidon v Gardevoir:  | Amp You Very Much used: 69 of 466, not: 49 of 1971
+Miraidon v Gardevoir:  | Volt Cyclone used: 55 of 1914, not: 44 of 523
+Miraidon v Gardevoir:  | Electro Fall used: 56 of 1880, not: 41 of 557
+Miraidon v Gardevoir:  | Photon Blaster used: 50 of 1701, not: 58 of 736
+Miraidon v Dragapult:  | Battle Cage played: 55 of 2170, not: 58 of 267
+Miraidon: Generators in the first two turns | 0: 39 of 2273, 1: 54 of 4768, 2: 59 of 3649, 3: 64 of 1494

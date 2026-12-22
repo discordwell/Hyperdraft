@@ -7,20 +7,29 @@ ap = argparse.ArgumentParser(); ap.add_argument("sea"); ap.add_argument("a"); ap
 ap.add_argument("--seconds", type=float, default=60); ap.add_argument("--procs", type=int, default=4); ap.add_argument("--seed", type=int, default=1)
 ap.add_argument("--same", action="store_true"); ap.add_argument("--decks", default=""); ap.add_argument("--out"); ap.add_argument("--cards", action="store_true"); ap.add_argument("--pair", default="")
 ask = ap.parse_args()
-sys.path.insert(0, f"/tmp/depthsbal/s/{ask.sea}")
+TREE = ask.sea.startswith("t/")
+sys.path.insert(0, f"/tmp/depthsbal/{ask.sea}" if TREE else f"/tmp/depthsbal/s/{ask.sea}")
+import importlib
 import src.engine.depths_core as C
 from src.cards.depths.fleets import FLEETS
 HARD = dict(beam=8, ends=12, worlds=3, steps=10); REG = dict(beam=2, ends=2, worlds=1, steps=6)
 def load(spec):
     snap, _, rest = spec.partition(":")
+    if TREE:
+        m = importlib.import_module(f"src.ai.d_{snap}.think"); return m, effort(m, rest)
     name = "think_" + snap.replace("-", "_").replace("/", "_")
     if name not in sys.modules:
+        jf = f"/tmp/depthsbal/s/{snap}/src/ai/depths/judge.py"
+        if os.path.exists(jf):
+            js = importlib.util.spec_from_file_location("judge_" + name, jf); jm = importlib.util.module_from_spec(js); sys.modules["src.ai.depths.judge"] = jm; sys.modules["judge_" + name] = jm; js.loader.exec_module(jm)
         s = importlib.util.spec_from_file_location(name, f"/tmp/depthsbal/s/{snap}/src/ai/depths/think.py"); m = importlib.util.module_from_spec(s); sys.modules[name] = m; s.loader.exec_module(m)
-    m = sys.modules[name]; e = {}
+    m = sys.modules[name]; return m, effort(m, rest)
+def effort(m, rest):
+    e = {}
     for x in filter(None, rest.split(",")):
         if x in ("hard", "regular"): e.update(vars(m).get("LEVEL_FIELDS", {}).get(x) or (HARD if x == "hard" else REG))
         else: k, v = x.split("="); e[k] = type(getattr(m.Effort(1, 1, 1, 1), k))(float(v))
-    return m, m.Effort(**e)
+    return m.Effort(**e)
 def play(decks, seed, bots):
     s = C.new_sea((FLEETS[decks[0]], FLEETS[decks[1]]), seed); ts = [m.Thinker(i, e, random.Random(seed * 2 + i)) for i, (m, e) in enumerate(bots)]
     queue = []; spent = [0.0, 0.0]; asked = [0, 0]; worst = [0.0, 0.0]; used = [collections.Counter(), collections.Counter()]; drawn = [set(), set()]

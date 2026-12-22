@@ -1,0 +1,1 @@
+{"v": 1, "game": "four-dollars", "title": "Harrow, 1931", "build": "438b91f7b97b3334", "pages": [{"id": "t:burn", "kind": "term", "title": "Burn", "text": "Hurts.\nReads it: Night Mother", "reads": ["f:nm"]}], "later": [{"id": "f:nm", "kind": "foe", "title": "Night Mother", "text": "x", "act": 2}]}

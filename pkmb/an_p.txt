@@ -1,117 +1,117 @@
-52559 matches
+36550 matches
 
-#### Charizard: wins 51(17522); first 53(8723) second 49(8799); turns 13.1
- v: Chien-Pao 52(3505); Dragapult 51(3505); Festival 43(3504); Gardevoir 57(3504); Miraidon 51(3504)
- opening hand, points more with it: Buddy-Buddy Poffin +4; Arven +4; Charizard ex +4; Professor's Research +3; Nest Ball +3; Unfair Stamp +3; Iono +2; Fezandipiti ex +2; Rare Candy +2; Charmander +1; Chi-Yu +1; Fire Energy +1; Ultra Ball +0; Duskull -0; Pidgey -1; Pidgeot ex -1; Counter Catcher -1; Dusknoir -2; Charmeleon -2; Boss's Orders -2; Night Stretcher -3; Super Rod -3; Dusclops -3; Technical Machine: Evolution -3
- start: Chi-Yu 52(7846); Charmander 51(4710); Pidgey 50(2436); Duskull 49(1821); Fezandipiti ex 46(709)
- on the table at first turn: 1: 50(7662); 2: 52(6435); 3: 52(2680); 4: 47(637)
+#### Charizard: wins 50(12184); first 53(6002) second 48(6182); turns 13.0
+ v: Chien-Pao 45(2437); Dragapult 51(2437); Festival 44(2436); Gardevoir 57(2437); Miraidon 54(2437)
+ opening hand, points more with it: Arven +6; Buddy-Buddy Poffin +4; Professor's Research +4; Charizard ex +4; Unfair Stamp +3; Fezandipiti ex +3; Fire Energy +2; Charmander +1; Iono +1; Nest Ball +1; Chi-Yu +1; Rare Candy +0; Charmeleon -0; Ultra Ball -1; Counter Catcher -1; Pidgey -2; Technical Machine: Evolution -2; Pidgeot ex -2; Duskull -2; Boss's Orders -2; Dusclops -3; Dusknoir -3; Night Stretcher -5; Super Rod -5
+ start: Chi-Yu 51(6046); Charmander 50(3415); Duskull 47(1127); Pidgey 49(1104); Fezandipiti ex 51(492)
+ on the table at first turn: 1: 49(5355); 2: 51(4502); 3: 51(1841); 4: 52(418)
  came by own turn (2,3,4,later,never):
-    Charmander               2:51(16991) 3:37(274) 4:29(63) 5+:29(48) no:28(146)
-    Charizard ex             2:60(8428) 3:52(4534) 4:44(1814) 5+:32(1324) no:19(1422)
-    Duskull                  2:51(11415) 3:49(2077) 4:47(1065) 5+:46(1336) no:60(1629)
-    Chi-Yu                   2:50(11472) 3:44(1519) 4:46(1199) 5+:47(1581) no:66(1751)
-    Fezandipiti ex           2:52(8580) 3:50(1695) 4:48(1305) 5+:43(1947) no:52(3995)
-    Charmeleon               2:53(6210) 3:51(1726) 4:51(1318) 5+:50(2042) no:48(6226)
-    Pidgey                   2:47(4225) 3:41(1173) 4:40(1115) 5+:35(1742) no:58(9267)
-    Dusclops                 2:54(3412) 3:51(1367) 4:54(1235) 5+:53(2112) no:49(9396)
-    Dusknoir                 2:59(495) 3:61(653) 4:62(681) 5+:66(1466) no:48(14227)
-    Pidgeot ex               2:66(228) 3:50(223) 4:45(264) 5+:41(644) no:51(16163)
- first attack on own turn: 0: 1(502); 1: 50(2452); 2: 56(9296); 3: 51(3193); 4: 43(1053); 5: 37(504); 6: 31(249)
- attacks a match / KOs: Burning Darkness 3.01/2.48; Scorching Earth 0.74/0.30; Evolution 0.39/0.01; Gust 0.08/0.00; Steady Firebreathing 0.05/0.01; Combustion 0.04/0.00; Cruel Arrow 0.03/0.02; Blustery Wind 0.02/0.02; Fire Blast 0.00/0.00; Blazing Destruction 0.00/0.00
- abilities: Fezandipiti ex 1.13; Dusknoir 0.26; Pidgeot ex 0.24; Dusclops 0.15
- played: Rare Candy 1.74; Arven 1.53; Buddy-Buddy Poffin 1.53; Ultra Ball 1.11; Nest Ball 1.02; Professor's Research 0.96; Chi-Yu 0.90; Iono 0.72; Night Stretcher 0.63; Technical Machine: Evolution 0.58; Boss's Orders 0.53; Super Rod 0.51; Charmander 0.48; Charizard ex 0.45; Charmeleon 0.38; Unfair Stamp 0.38; Dusclops 0.32; Duskull 0.28; Counter Catcher 0.23; Fezandipiti ex 0.22; Dusknoir 0.11; Pidgey 0.08
- lost by: [('prizes', 7937), ('no_pokemon', 383), ('deck_out', 287)] short losses (<=6 turns) 257
+    Charmander               2:51(11877) 3:36(144) 4:41(41) 5+:26(27) no:32(95)
+    Charizard ex             2:59(5885) 3:52(3169) 4:43(1259) 5+:32(912) no:21(959)
+    Duskull                  2:49(7637) 3:50(1446) 4:46(814) 5+:44(996) no:65(1291)
+    Chi-Yu                   2:50(7862) 3:41(1001) 4:45(857) 5+:44(1106) no:70(1358)
+    Fezandipiti ex           2:50(6168) 3:51(1187) 4:47(977) 5+:44(1309) no:55(2543)
+    Charmeleon               2:53(4347) 3:49(1227) 4:52(953) 5+:48(1344) no:48(4313)
+    Dusclops                 2:53(2266) 3:48(918) 4:49(837) 5+:51(1369) no:50(6794)
+    Pidgey                   2:47(2815) 3:38(723) 4:35(697) 5+:33(1142) no:58(6807)
+    Dusknoir                 2:51(352) 3:60(493) 4:61(531) 5+:62(1076) no:48(9732)
+    Pidgeot ex               2:61(158) 3:56(142) 4:48(183) 5+:40(401) no:50(11300)
+ first attack on own turn: 0: 0(330); 1: 50(1687); 2: 56(6671); 3: 49(2145); 4: 45(688); 5: 32(351); 6: 25(144)
+ attacks a match / KOs: Burning Darkness 3.11/2.50; Scorching Earth 0.77/0.31; Evolution 0.39/0.01; Steady Firebreathing 0.06/0.01; Gust 0.06/0.00; Combustion 0.04/0.00; Blustery Wind 0.02/0.02; Cruel Arrow 0.02/0.01; Fire Blast 0.01/0.00; Blazing Destruction 0.00/0.00
+ abilities: Fezandipiti ex 1.16; Dusknoir 0.25; Pidgeot ex 0.22; Dusclops 0.13
+ played: Rare Candy 1.71; Arven 1.45; Buddy-Buddy Poffin 1.44; Ultra Ball 1.28; Nest Ball 1.01; Professor's Research 0.87; Chi-Yu 0.84; Iono 0.63; Night Stretcher 0.60; Technical Machine: Evolution 0.57; Charmander 0.51; Super Rod 0.48; Boss's Orders 0.46; Charizard ex 0.44; Charmeleon 0.39; Unfair Stamp 0.38; Duskull 0.33; Dusclops 0.30; Fezandipiti ex 0.25; Counter Catcher 0.22; Dusknoir 0.11; Pidgey 0.07
+ lost by: [('prizes', 5620), ('deck_out', 213), ('no_pokemon', 204)] short losses (<=6 turns) 141
 
-#### Chien-Pao: wins 46(17522); first 49(8639) second 42(8883); turns 12.0
- v: Charizard 48(3505); Dragapult 57(3504); Festival 45(3504); Gardevoir 43(3505); Miraidon 34(3504)
- opening hand, points more with it: Chien-Pao ex +12; Irida +11; Nest Ball +7; Radiant Greninja +7; Ultra Ball +3; Mew ex +3; Buddy-Buddy Poffin +1; Baxcalibur +1; Rare Candy +0; Water Energy +0; Iono -0; Arctibax -0; Prime Catcher -1; Switch -1; Boss's Orders -1; Professor's Research -2; Counter Catcher -2; Artazon -2; Earthen Vessel -2; Iron Bundle -3; Superior Energy Retrieval -4; Frigibax -5; Super Rod -5
- start: Chien-Pao ex 53(7278); Frigibax 36(5012); Mew ex 46(1904); Radiant Greninja 48(1695); Iron Bundle 38(1633)
- on the table at first turn: 1: 43(10669); 2: 49(5159); 3: 52(1450); 4: 53(230)
+#### Chien-Pao: wins 51(12185); first 55(6030) second 46(6155); turns 11.8
+ v: Charizard 55(2437); Dragapult 55(2437); Festival 48(2437); Gardevoir 52(2437); Miraidon 44(2437)
+ opening hand, points more with it: Chien-Pao ex +12; Irida +11; Nest Ball +7; Radiant Greninja +5; Mew ex +4; Ultra Ball +3; Professor's Research +3; Baxcalibur +2; Buddy-Buddy Poffin +1; Arctibax +0; Iono -0; Water Energy -1; Rare Candy -1; Earthen Vessel -2; Prime Catcher -2; Switch -2; Super Rod -2; Boss's Orders -2; Iron Bundle -2; Artazon -4; Superior Energy Retrieval -5; Frigibax -6
+ start: Chien-Pao ex 58(5038); Frigibax 42(3501); Mew ex 52(1306); Radiant Greninja 50(1195); Iron Bundle 43(1145)
+ on the table at first turn: 1: 48(7467); 2: 53(3542); 3: 57(1011); 4: 55(156)
  came by own turn (2,3,4,later,never):
-    Frigibax                 2:46(17035) 3:27(266) 4:25(73) 5+:21(43) no:25(105)
-    Chien-Pao ex             2:48(15919) 3:33(708) 4:21(294) 5+:21(229) no:10(372)
-    Baxcalibur               2:54(9111) 3:47(4310) 4:30(1688) 5+:20(1036) no:25(1377)
-    Radiant Greninja         2:50(11988) 3:44(1005) 4:34(641) 5+:28(928) no:37(2960)
-    Mew ex                   2:49(6764) 3:44(1959) 4:37(1541) 5+:24(2137) no:54(5121)
-    Arctibax                 2:45(4086) 3:43(1925) 4:36(1160) 5+:28(1752) no:51(8599)
-    Iron Bundle              2:42(4433) 3:41(667) 4:37(451) 5+:25(749) no:49(11222)
- first attack on own turn: 0: 0(462); 1: -; 2: 53(11708); 3: 39(3680); 4: 24(1125); 5: 11(349); 6: 12(116)
- attacks a match / KOs: Hail Blade 2.26/2.04; Moonlight Shuriken 0.71/0.94; Buster Tail 0.33/0.31; Tackle 0.04/0.00; Genome Hacking 0.02/0.01; Refrigerated Stream 0.02/0.01; Sharp Fin 0.01/0.00; Frost Smash 0.01/0.01
- abilities: Baxcalibur 9.96; Chien-Pao ex 4.30; Radiant Greninja 2.71; Mew ex 0.92; Iron Bundle 0.65
- played: Irida 1.85; Superior Energy Retrieval 1.82; Nest Ball 1.36; Chien-Pao ex 1.35; Rare Candy 1.17; Buddy-Buddy Poffin 0.92; Arctibax 0.59; Artazon 0.58; Ultra Ball 0.53; Earthen Vessel 0.50; Iono 0.46; Super Rod 0.43; Radiant Greninja 0.36; Prime Catcher 0.35; Boss's Orders 0.32; Switch 0.31; Professor's Research 0.30; Baxcalibur 0.30; Iron Bundle 0.25; Mew ex 0.24; Frigibax 0.24; Counter Catcher 0.09
- lost by: [('prizes', 8902), ('no_pokemon', 466), ('deck_out', 160)] short losses (<=6 turns) 169
+    Frigibax                 2:51(11866) 3:34(166) 4:35(43) 5+:34(29) no:26(81)
+    Chien-Pao ex             2:53(11079) 3:34(502) 4:28(195) 5+:24(149) no:11(260)
+    Baxcalibur               2:59(6208) 3:55(3070) 4:34(1195) 5+:30(793) no:21(919)
+    Radiant Greninja         2:55(8349) 3:47(678) 4:43(471) 5+:35(596) no:40(2091)
+    Mew ex                   2:54(4591) 3:49(1355) 4:44(1077) 5+:31(1392) no:56(3770)
+    Arctibax                 2:51(3079) 3:51(1370) 4:48(845) 5+:40(1079) no:53(5812)
+    Iron Bundle              2:44(2337) 3:47(496) 4:38(341) 5+:33(513) no:54(8498)
+ first attack on own turn: 0: 0(340); 1: -; 2: 58(7949); 3: 46(2710); 4: 27(780); 5: 23(239); 6: 18(97)
+ attacks a match / KOs: Hail Blade 2.29/2.08; Moonlight Shuriken 0.73/0.87; Buster Tail 0.43/0.40; Tackle 0.04/0.00; Genome Hacking 0.02/0.02; Refrigerated Stream 0.02/0.01; Sharp Fin 0.01/0.00; Frost Smash 0.01/0.01
+ abilities: Baxcalibur 9.92; Chien-Pao ex 4.15; Radiant Greninja 2.71; Mew ex 0.91; Iron Bundle 0.51
+ played: Superior Energy Retrieval 2.02; Irida 1.85; Chien-Pao ex 1.40; Nest Ball 1.33; Rare Candy 1.14; Buddy-Buddy Poffin 0.88; Arctibax 0.60; Artazon 0.55; Ultra Ball 0.50; Earthen Vessel 0.45; Super Rod 0.41; Iono 0.37; Radiant Greninja 0.33; Prime Catcher 0.31; Baxcalibur 0.31; Switch 0.30; Professor's Research 0.28; Boss's Orders 0.28; Mew ex 0.24; Frigibax 0.21; Iron Bundle 0.16
+ lost by: [('prizes', 5597), ('no_pokemon', 351), ('deck_out', 57)] short losses (<=6 turns) 125
 
-#### Dragapult: wins 50(17519); first 52(8759) second 47(8760); turns 12.6
- v: Charizard 49(3505); Chien-Pao 43(3504); Festival 57(3504); Gardevoir 57(3503); Miraidon 43(3503)
- opening hand, points more with it: Arven +14; Buddy-Buddy Poffin +7; Drakloak +5; Iono +4; Professor's Research +3; Nest Ball +2; Dragapult ex +1; Rare Candy +1; Bloodmoon Ursaluna ex +0; Dreepy -0; Artazon -1; Night Stretcher -1; Ultra Ball -1; Crispin -1; Fire Energy -2; Psychic Energy -2; Counter Catcher -2; Switch -3; Sparkling Crystal -3; Technical Machine: Evolution -3; Boss's Orders -3; Super Rod -3; Earthen Vessel -4
- start: Dreepy 50(14742); Bloodmoon Ursaluna ex 50(2777)
- on the table at first turn: 1: 50(13653); 2: 49(3471); 3: 50(379); 4: 56(16)
+#### Dragapult: wins 50(12183); first 53(6119) second 47(6064); turns 12.6
+ v: Charizard 49(2437); Chien-Pao 45(2437); Festival 55(2436); Gardevoir 57(2436); Miraidon 44(2437)
+ opening hand, points more with it: Arven +14; Buddy-Buddy Poffin +7; Drakloak +6; Professor's Research +5; Iono +3; Nest Ball +2; Artazon +2; Dreepy +1; Dragapult ex +1; Bloodmoon Ursaluna ex +0; Ultra Ball -0; Rare Candy -1; Technical Machine: Evolution -1; Fire Energy -2; Night Stretcher -2; Crispin -2; Manaphy -3; Boss's Orders -3; Psychic Energy -3; Switch -3; Earthen Vessel -3; Sparkling Crystal -4; Counter Catcher -4; Super Rod -6
+ start: Dreepy 50(9003); Bloodmoon Ursaluna ex 50(1708); Manaphy 49(1472)
+ on the table at first turn: 1: 50(8806); 2: 50(2945); 3: 48(400); 4: 47(32)
  came by own turn (2,3,4,later,never):
-    Dreepy                   2:50(17329) 3:45(80) 4:43(30) 5+:38(21) no:20(59)
-    Drakloak                 2:55(13836) 3:44(1323) 4:43(571) 5+:34(584) no:9(1205)
-    Dragapult ex             2:67(6055) 3:58(5987) 4:44(1756) 5+:30(1215) no:2(2506)
-    Bloodmoon Ursaluna ex    2:51(10441) 3:57(1797) 4:62(1160) 5+:56(1155) no:36(2966)
- first attack on own turn: 0: 0(678); 1: 38(2054); 2: 56(6680); 3: 58(5187); 4: 44(1922); 5: 37(665); 6: 25(216)
- attacks a match / KOs: Phantom Dive 2.72/2.91; Jet Headbutt 0.47/0.12; Evolution 0.46/0.00; Blood Moon 0.27/0.23; Petty Grudge 0.22/0.00; Dragon Headbutt 0.18/0.07; Bite 0.15/0.02
- abilities: Drakloak 4.91
- played: Drakloak 1.72; Buddy-Buddy Poffin 1.57; Nest Ball 1.55; Dragapult ex 1.32; Crispin 1.26; Ultra Ball 1.18; Night Stretcher 0.88; Arven 0.85; Iono 0.78; Boss's Orders 0.73; Earthen Vessel 0.67; Sparkling Crystal 0.64; Artazon 0.63; Technical Machine: Evolution 0.59; Dreepy 0.43; Professor's Research 0.39; Rare Candy 0.38; Super Rod 0.37; Switch 0.31; Counter Catcher 0.25; Bloodmoon Ursaluna ex 0.25
- lost by: [('prizes', 6552), ('no_pokemon', 2228), ('deck_out', 12)] short losses (<=6 turns) 947
+    Dreepy                   2:50(11920) 3:41(104) 4:47(38) 5+:55(31) no:17(90)
+    Drakloak                 2:55(9750) 3:41(903) 4:39(402) 5+:34(384) no:8(744)
+    Manaphy                  2:50(8167) 3:53(1298) 4:58(554) 5+:51(658) no:42(1506)
+    Dragapult ex             2:67(4053) 3:58(4509) 4:41(1262) 5+:27(851) no:2(1508)
+    Bloodmoon Ursaluna ex    2:50(4723) 3:55(1506) 4:58(1277) 5+:50(1610) no:43(3067)
+ first attack on own turn: 0: 0(488); 1: 34(1146); 2: 57(4406); 3: 58(4172); 4: 42(1296); 5: 34(431); 6: 28(141)
+ attacks a match / KOs: Phantom Dive 2.72/2.92; Jet Headbutt 0.51/0.13; Evolution 0.45/0.00; Blood Moon 0.24/0.21; Petty Grudge 0.19/0.00; Dragon Headbutt 0.18/0.07; Bite 0.11/0.01
+ abilities: Drakloak 5.22
+ played: Drakloak 1.84; Dragapult ex 1.48; Buddy-Buddy Poffin 1.47; Ultra Ball 1.35; Crispin 1.31; Nest Ball 1.01; Night Stretcher 0.95; Iono 0.83; Arven 0.81; Boss's Orders 0.69; Sparkling Crystal 0.63; Artazon 0.62; Technical Machine: Evolution 0.60; Earthen Vessel 0.60; Dreepy 0.50; Professor's Research 0.39; Super Rod 0.38; Switch 0.37; Bloodmoon Ursaluna ex 0.36; Rare Candy 0.34; Counter Catcher 0.24; Manaphy 0.18
+ lost by: [('prizes', 4942), ('no_pokemon', 1147), ('deck_out', 12)] short losses (<=6 turns) 527
 
-#### Festival: wins 48(17518); first 53(8813) second 43(8705); turns 12.0
- v: Charizard 57(3504); Chien-Pao 55(3504); Dragapult 43(3504); Gardevoir 53(3503); Miraidon 34(3503)
- opening hand, points more with it: Professor's Research +15; Buddy-Buddy Poffin +8; Nest Ball +7; Iono +6; Goldeen +5; Arven +3; Applin +3; Bug Catching Set +2; Grookey -0; Hyper Aroma -1; Manaphy -2; Festival Grounds -2; Thwackey -2; Dipplin -2; Seaking -2; Grass Energy -2; Vitality Band -3; Defiance Band -4; Super Rod -4; Boss's Orders -4; Night Stretcher -4; Black Belt's Training -5
- start: Applin 49(7512); Goldeen 52(5300); Grookey 43(3284); Manaphy 42(1422)
- on the table at first turn: 1: 46(9173); 2: 51(5953); 3: 50(2024); 4: 51(328)
+#### Festival: wins 50(12181); first 56(6106) second 44(6075); turns 12.0
+ v: Charizard 56(2436); Chien-Pao 52(2437); Dragapult 45(2436); Gardevoir 53(2436); Miraidon 42(2436)
+ opening hand, points more with it: Professor's Research +15; Buddy-Buddy Poffin +9; Goldeen +5; Iono +5; Nest Ball +5; Bug Catching Set +3; Applin +3; Arven +3; Grookey -0; Seaking -0; Festival Grounds -1; Thwackey -2; Dipplin -2; Hyper Aroma -2; Grass Energy -2; Defiance Band -3; Super Rod -3; Vitality Band -3; Manaphy -4; Boss's Orders -4; Night Stretcher -4; Black Belt's Training -5
+ start: Applin 50(5143); Goldeen 54(3742); Grookey 45(2319); Manaphy 42(977)
+ on the table at first turn: 1: 48(6404); 2: 52(4136); 3: 52(1402); 4: 57(215)
  came by own turn (2,3,4,later,never):
-    Applin                   2:49(16905) 3:39(251) 4:25(52) 5+:8(36) no:4(274)
-    Grookey                  2:51(14980) 3:47(960) 4:34(480) 5+:23(357) no:22(741)
-    Dipplin                  2:56(12082) 3:47(2699) 4:35(956) 5+:19(682) no:3(1099)
-    Goldeen                  2:52(11976) 3:43(1573) 4:39(1047) 5+:33(1137) no:46(1785)
-    Thwackey                 2:58(6880) 3:57(3439) 4:49(2021) 5+:38(2246) no:23(2932)
-    Seaking                  2:62(4945) 3:56(2622) 4:51(2117) 5+:44(2845) no:32(4989)
-    Manaphy                  2:49(5484) 3:46(1718) 4:38(1758) 5+:36(2491) no:57(6067)
- first attack on own turn: 0: 1(377); 1: 42(3736); 2: 56(10614); 3: 39(1819); 4: 31(600); 5: 20(209); 6: 18(93)
- attacks a match / KOs: Do the Wave 5.04/2.27; Rapid Draw 1.26/0.49; Tumbling Attack 0.43/0.02; Smash Kick 0.10/0.00; Beat 0.02/0.01; Whirlpool 0.01/0.00; Branch Poke 0.01/0.00
- abilities: Thwackey 3.27
- played: Dipplin 2.85; Bug Catching Set 2.23; Buddy-Buddy Poffin 1.77; Festival Grounds 1.60; Night Stretcher 1.42; Thwackey 1.40; Applin 1.36; Professor's Research 1.16; Nest Ball 0.94; Seaking 0.94; Grookey 0.92; Hyper Aroma 0.78; Black Belt's Training 0.77; Vitality Band 0.74; Boss's Orders 0.70; Defiance Band 0.59; Super Rod 0.50; Iono 0.50; Goldeen 0.42; Arven 0.35; Manaphy 0.22
- lost by: [('prizes', 7885), ('no_pokemon', 1089), ('deck_out', 67)] short losses (<=6 turns) 481
+    Applin                   2:51(11716) 3:38(179) 4:27(48) 5+:26(25) no:4(213)
+    Grookey                  2:52(10704) 3:46(597) 4:33(230) 5+:32(195) no:16(455)
+    Dipplin                  2:57(8327) 3:51(1882) 4:38(651) 5+:19(457) no:2(864)
+    Goldeen                  2:53(8004) 3:45(939) 4:41(724) 5+:34(992) no:51(1522)
+    Thwackey                 2:60(5043) 3:57(2422) 4:52(1364) 5+:38(1429) no:20(1923)
+    Seaking                  2:64(3222) 3:56(1526) 4:49(1276) 5+:46(2051) no:38(4106)
+    Manaphy                  2:50(3802) 3:43(1296) 4:43(1278) 5+:39(1636) no:58(4169)
+ first attack on own turn: 0: 1(296); 1: 43(2532); 2: 57(7437); 3: 40(1279); 4: 31(372); 5: 25(149); 6: 16(64)
+ attacks a match / KOs: Do the Wave 5.06/2.34; Rapid Draw 1.18/0.46; Tumbling Attack 0.44/0.02; Smash Kick 0.10/0.00; Beat 0.02/0.01; Branch Poke 0.01/0.00; Whirlpool 0.01/0.00
+ abilities: Thwackey 3.53
+ played: Dipplin 2.85; Bug Catching Set 2.21; Buddy-Buddy Poffin 1.73; Festival Grounds 1.60; Thwackey 1.48; Night Stretcher 1.40; Applin 1.39; Professor's Research 1.16; Nest Ball 0.94; Grookey 0.88; Seaking 0.83; Hyper Aroma 0.78; Black Belt's Training 0.74; Vitality Band 0.73; Boss's Orders 0.69; Defiance Band 0.58; Super Rod 0.54; Iono 0.48; Goldeen 0.41; Arven 0.33; Manaphy 0.24
+ lost by: [('prizes', 5257), ('no_pokemon', 814), ('deck_out', 56)] short losses (<=6 turns) 354
 
-#### Gardevoir: wins 47(17519); first 48(8916) second 46(8603); turns 15.4
- v: Charizard 43(3504); Chien-Pao 57(3505); Dragapult 43(3503); Festival 47(3503); Miraidon 45(3504)
- opening hand, points more with it: Secret Box +7; Mimikyu +5; Arven +4; Buddy-Buddy Poffin +4; Professor's Research +3; Munkidori +3; Kirlia +3; Psychic Energy +1; Nest Ball +1; Artazon +1; Ralts +1; Iono +0; Technical Machine: Evolution -0; Darkness Energy -0; Ultra Ball -0; Earthen Vessel -0; Gardevoir ex -1; Manaphy -2; Night Stretcher -2; Counter Catcher -2; Bravery Charm -3; Boss's Orders -3; Drifloon -4; Super Rod -5; Scream Tail -6
- start: Ralts 46(4656); Munkidori 50(4149); Scream Tail 42(2816); Mimikyu 52(2601); Drifloon 42(1692); Manaphy 45(1605)
- on the table at first turn: 1: 47(9183); 2: 47(6007); 3: 46(1926); 4: 47(367)
+#### Gardevoir: wins 46(12183); first 46(6210) second 45(5973); turns 15.1
+ v: Charizard 43(2437); Chien-Pao 48(2437); Dragapult 43(2436); Festival 47(2436); Miraidon 47(2437)
+ opening hand, points more with it: Arven +6; Mimikyu +6; Secret Box +6; Buddy-Buddy Poffin +6; Professor's Research +4; Iono +2; Munkidori +2; Kirlia +1; Psychic Energy +1; Ralts +1; Manaphy +0; Technical Machine: Evolution -0; Earthen Vessel -0; Artazon -1; Darkness Energy -1; Nest Ball -1; Counter Catcher -2; Night Stretcher -2; Ultra Ball -3; Boss's Orders -3; Gardevoir ex -3; Scream Tail -4; Drifloon -4; Bravery Charm -4; Super Rod -4
+ start: Ralts 44(3267); Munkidori 47(2846); Scream Tail 42(1964); Mimikyu 53(1808); Manaphy 45(1181); Drifloon 41(1117)
+ on the table at first turn: 1: 45(6451); 2: 46(4155); 3: 46(1311); 4: 44(243)
  came by own turn (2,3,4,later,never):
-    Ralts                    2:47(16154) 3:44(652) 4:40(219) 5+:43(202) no:32(292)
-    Munkidori                2:48(14718) 3:43(1248) 4:40(571) 5+:40(612) no:28(370)
-    Kirlia                   2:51(12258) 3:44(2071) 4:36(1051) 5+:38(1464) no:6(675)
-    Mimikyu                  2:48(14229) 3:40(784) 4:35(350) 5+:41(573) no:39(1583)
-    Gardevoir ex             2:54(4003) 3:54(5722) 4:49(2594) 5+:43(3588) no:7(1612)
-    Manaphy                  2:46(5826) 3:41(2370) 4:38(1692) 5+:41(3182) no:57(4449)
-    Scream Tail              2:41(4010) 3:34(921) 4:30(1236) 5+:37(3688) no:59(7664)
-    Drifloon                 2:43(3815) 3:33(913) 4:28(1003) 5+:31(2788) no:57(9000)
- first attack on own turn: 0: 1(450); 1: 36(447); 2: 51(5173); 3: 51(6607); 4: 46(3135); 5: 34(1139); 6: 30(343)
- attacks a match / KOs: Miracle Force 2.25/1.76; Ghost Eye 1.83/0.59; Evolution 0.55/0.00; Mind Bend 0.30/0.09; Roaring Scream 0.22/0.10; Balloon Blast 0.16/0.08; Slap 0.13/0.01; Psyshot 0.03/0.00; Gust 0.03/0.00
- abilities: Gardevoir ex 6.50; Kirlia 3.97; Munkidori 3.47
- played: Earthen Vessel 2.46; Kirlia 1.98; Gardevoir ex 1.67; Bravery Charm 1.66; Buddy-Buddy Poffin 1.50; Iono 1.44; Arven 1.11; Artazon 0.99; Boss's Orders 0.98; Technical Machine: Evolution 0.97; Professor's Research 0.85; Night Stretcher 0.73; Super Rod 0.66; Nest Ball 0.62; Ralts 0.61; Munkidori 0.48; Secret Box 0.44; Counter Catcher 0.34; Scream Tail 0.28; Manaphy 0.27; Ultra Ball 0.23; Drifloon 0.15; Mimikyu 0.11
- lost by: [('prizes', 8549), ('deck_out', 410), ('no_pokemon', 368)] short losses (<=6 turns) 214
+    Ralts                    2:46(11143) 3:41(489) 4:37(199) 5+:43(168) no:30(184)
+    Munkidori                2:47(10241) 3:44(898) 4:41(362) 5+:41(399) no:27(283)
+    Kirlia                   2:51(8692) 3:41(1392) 4:37(666) 5+:33(976) no:7(457)
+    Mimikyu                  2:48(10008) 3:37(540) 4:27(210) 5+:37(369) no:36(1056)
+    Gardevoir ex             2:55(3104) 3:53(3818) 4:47(1730) 5+:39(2313) no:9(1218)
+    Manaphy                  2:46(4405) 3:36(1663) 4:36(1176) 5+:42(2106) no:57(2833)
+    Scream Tail              2:41(2659) 3:32(622) 4:26(803) 5+:33(2225) no:57(5874)
+    Drifloon                 2:41(2595) 3:31(600) 4:27(743) 5+:31(2051) no:56(6194)
+ first attack on own turn: 0: 1(338); 1: 37(414); 2: 50(4062); 3: 51(4414); 4: 43(1884); 5: 31(676); 6: 32(246)
+ attacks a match / KOs: Miracle Force 2.15/1.65; Ghost Eye 1.82/0.65; Evolution 0.61/0.00; Mind Bend 0.31/0.08; Roaring Scream 0.21/0.09; Balloon Blast 0.17/0.09; Slap 0.15/0.01; Psyshot 0.04/0.00; Gust 0.03/0.00
+ abilities: Gardevoir ex 7.31; Kirlia 4.28; Munkidori 3.48
+ played: Earthen Vessel 2.39; Kirlia 1.91; Bravery Charm 1.66; Gardevoir ex 1.62; Buddy-Buddy Poffin 1.48; Iono 1.37; Technical Machine: Evolution 0.98; Artazon 0.97; Boss's Orders 0.96; Arven 0.95; Professor's Research 0.87; Night Stretcher 0.74; Super Rod 0.67; Ralts 0.62; Nest Ball 0.62; Munkidori 0.50; Secret Box 0.47; Ultra Ball 0.34; Counter Catcher 0.33; Manaphy 0.27; Scream Tail 0.23; Drifloon 0.16; Mimikyu 0.11
+ lost by: [('prizes', 6056), ('deck_out', 294), ('no_pokemon', 268)] short losses (<=6 turns) 157
 
-#### Miraidon: wins 59(17518); first 59(8709) second 58(8809); turns 14.3
- v: Charizard 49(3504); Chien-Pao 66(3504); Dragapult 57(3503); Festival 66(3503); Gardevoir 55(3504)
- opening hand, points more with it: Nest Ball +12; Miraidon ex +10; Latias ex +6; Electric Generator +5; Professor's Research +5; Squawkabilly ex +3; Arven +1; Iono +1; Iron Thorns ex +1; Switch -0; Battle Cage -1; Night Stretcher -2; Fezandipiti ex -2; Bravery Charm -2; Raikou -2; Bloodmoon Ursaluna ex -3; Prime Catcher -3; Lightning Energy -3; Energy Switch -3; Boss's Orders -4; Iron Hands ex -4
- start: Miraidon ex 63(8956); Raikou 53(1603); Iron Hands ex 50(1566); Bloodmoon Ursaluna ex 55(1392); Squawkabilly ex 57(1284); Latias ex 60(1088); Iron Thorns ex 51(963); Fezandipiti ex 56(666)
- on the table at first turn: 1: 57(7518); 2: 60(6598); 3: 61(2691); 4: 62(625)
+#### Miraidon: wins 54(12184); first 56(6083) second 52(6101); turns 14.2
+ v: Charizard 46(2437); Chien-Pao 56(2437); Dragapult 56(2437); Festival 58(2436); Gardevoir 53(2437)
+ opening hand, points more with it: Nest Ball +11; Miraidon ex +10; Electric Generator +6; Latias ex +5; Professor's Research +5; Squawkabilly ex +4; Iron Thorns ex +1; Arven +1; Switch +1; Iono +0; Raikou -1; Bravery Charm -2; Night Stretcher -2; Prime Catcher -3; Battle Cage -3; Lightning Energy -3; Energy Switch -3; Boss's Orders -4; Fezandipiti ex -4; Iron Hands ex -5
+ start: Miraidon ex 58(6161); Iron Hands ex 44(1602); Raikou 48(1155); Squawkabilly ex 55(982); Latias ex 55(866); Iron Thorns ex 52(774); Fezandipiti ex 44(644)
+ on the table at first turn: 1: 52(5950); 2: 55(4091); 3: 57(1878); 4: 52(232)
  came by own turn (2,3,4,later,never):
-    Miraidon ex              2:61(14923) 3:47(735) 4:43(471) 5+:38(575) no:50(814)
-    Iron Thorns ex           2:61(14045) 3:45(543) 4:43(336) 5+:35(535) no:56(2059)
-    Iron Hands ex            2:56(9498) 3:55(1710) 4:51(1482) 5+:54(2439) no:81(2389)
-    Raikou                   2:61(13770) 3:46(452) 4:47(356) 5+:41(538) no:57(2402)
-    Latias ex                2:65(10401) 3:55(1151) 4:47(883) 5+:43(2163) no:53(2920)
-    Fezandipiti ex           2:60(6200) 3:60(1348) 4:54(1216) 5+:47(3037) no:64(5717)
-    Bloodmoon Ursaluna ex    2:57(4372) 3:57(907) 4:51(1145) 5+:48(3440) no:66(7654)
-    Squawkabilly ex          2:61(5310) 3:42(310) 4:40(248) 5+:35(967) no:61(10683)
- first attack on own turn: 0: 1(264); 1: 76(2997); 2: 66(6713); 3: 53(5023); 4: 41(1411); 5: 36(611); 6: 30(292)
- attacks a match / KOs: Volt Cyclone 2.09/1.35; Electro Fall 1.01/0.64; Photon Blaster 0.83/0.63; Arm Press 0.39/0.24; Amp You Very Much 0.28/0.25; Blood Moon 0.27/0.22; Motivate 0.06/0.00; Cruel Arrow 0.01/0.01
- abilities: Miraidon ex 2.24; Fezandipiti ex 0.99; Squawkabilly ex 0.23
- played: Electric Generator 3.09; Bravery Charm 2.47; Nest Ball 1.88; Arven 1.60; Battle Cage 1.30; Professor's Research 1.24; Boss's Orders 1.00; Night Stretcher 0.55; Miraidon ex 0.50; Switch 0.50; Prime Catcher 0.46; Iono 0.43; Iron Hands ex 0.36; Bloodmoon Ursaluna ex 0.22; Fezandipiti ex 0.22; Energy Switch 0.19; Latias ex 0.15; Squawkabilly ex 0.08; Iron Thorns ex 0.06; Raikou 0.05
- lost by: [('prizes', 6762), ('no_pokemon', 310), ('deck_out', 149)] short losses (<=6 turns) 193
+    Miraidon ex              2:56(10053) 3:40(619) 4:38(408) 5+:40(473) no:54(631)
+    Iron Hands ex            2:52(8025) 3:47(1114) 4:50(925) 5+:55(1188) no:83(932)
+    Iron Thorns ex           2:56(9494) 3:40(473) 4:33(305) 5+:33(412) no:53(1500)
+    Raikou                   2:55(9476) 3:43(412) 4:36(342) 5+:42(395) no:55(1559)
+    Latias ex                2:59(7537) 3:48(792) 4:41(592) 5+:37(1308) no:52(1955)
+    Fezandipiti ex           2:54(4571) 3:51(968) 4:45(880) 5+:43(2099) no:62(3666)
+    Squawkabilly ex          2:56(3324) 3:35(222) 4:30(202) 5+:28(609) no:56(7827)
+ first attack on own turn: 0: 1(217); 1: 70(2108); 2: 60(4608); 3: 49(3532); 4: 37(979); 5: 27(415); 6: 30(183)
+ attacks a match / KOs: Volt Cyclone 2.06/1.34; Photon Blaster 1.16/0.86; Electro Fall 0.91/0.60; Arm Press 0.35/0.20; Amp You Very Much 0.25/0.23; Motivate 0.06/0.00; Cruel Arrow 0.01/0.01
+ abilities: Miraidon ex 2.19; Fezandipiti ex 1.03; Squawkabilly ex 0.21
+ played: Electric Generator 3.09; Bravery Charm 2.46; Nest Ball 1.85; Arven 1.59; Battle Cage 1.30; Professor's Research 1.26; Boss's Orders 0.91; Iron Hands ex 0.62; Night Stretcher 0.55; Switch 0.55; Miraidon ex 0.52; Prime Catcher 0.48; Iono 0.41; Fezandipiti ex 0.23; Energy Switch 0.20; Latias ex 0.15; Squawkabilly ex 0.08; Iron Thorns ex 0.07; Raikou 0.06
+ lost by: [('prizes', 5308), ('no_pokemon', 221), ('deck_out', 98)] short losses (<=6 turns) 148

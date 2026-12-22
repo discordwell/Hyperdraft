@@ -1,0 +1,1 @@
+cd /tmp/look-probe && exec env -i PATH="$PATH" HOME=/tmp/look-probe/home REPAIR_ENABLED=false HYPERDRAFT_PICTURES_AHEAD=0 LOG_FILE_PATH=/tmp/look-probe/app.log HYPERDRAFT_TABLE_DIR=/tmp/look-probe/table HYPERDRAFT_YARD_SHELF=/tmp/look-probe/none ~/venv/bin/python -m uvicorn srv:socket_app --host 127.0.0.1 --port 8439

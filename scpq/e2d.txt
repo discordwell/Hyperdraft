@@ -1,0 +1,1 @@
+ca0069dabae942e9{"won":false,"cause":"burned out","turns":4,"broke":false}[["cell/1",4,"The Basement Ocean"],["cell/2",1,"The Singing Vending Machine"],["cell/3",0,"The Concrete Saint"]] backs 1 foe 1[]

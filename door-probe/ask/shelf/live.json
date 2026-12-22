@@ -1,0 +1,56 @@
+{
+ "games": [
+  {
+   "id": "four-dollars",
+   "game": "four-dollars",
+   "title": "Four-Dollars",
+   "hook": null,
+   "formerly": [],
+   "cover": null,
+   "difficulties": [
+    "regular",
+    "hard"
+   ],
+   "screen": null,
+   "contentHash": "h-four-dollars",
+   "saveKey": "yard.four-dollars.save",
+   "storage": "yard.four-dollars.",
+   "runlogFormat": 1,
+   "wiki": false,
+   "art": null,
+   "commit": "aaaaaaaa",
+   "note": null,
+   "news": null,
+   "date": "2026-12-21T00:00:00+00:00",
+   "version": "aaaaaaaa-dbc047f7fe23",
+   "published": "2026-12-22T10:59:12+00:00",
+   "was": []
+  },
+  {
+   "id": "delve",
+   "game": "delve",
+   "title": "Delve",
+   "hook": null,
+   "formerly": [],
+   "cover": null,
+   "difficulties": [
+    "regular",
+    "hard"
+   ],
+   "screen": null,
+   "contentHash": "h-delve",
+   "saveKey": "yard.delve.save",
+   "storage": "yard.delve.",
+   "runlogFormat": 1,
+   "wiki": false,
+   "art": null,
+   "commit": "aaaaaaaa",
+   "note": null,
+   "news": null,
+   "date": "2026-12-21T00:00:00+00:00",
+   "version": "aaaaaaaa-039f3dd79efd",
+   "published": "2026-12-22T10:59:12+00:00",
+   "was": []
+  }
+ ]
+}

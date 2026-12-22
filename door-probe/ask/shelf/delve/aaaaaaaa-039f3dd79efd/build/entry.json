@@ -1,0 +1,1 @@
+{"id": "delve", "game": "delve", "title": "Delve", "hook": null, "formerly": [], "cover": null, "difficulties": ["regular", "hard"], "artStyle": null, "screen": null, "contentHash": "h-delve", "saveKey": "yard.delve.save", "storage": "yard.delve.", "runlogFormat": 1}

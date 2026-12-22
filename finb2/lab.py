@@ -32,9 +32,10 @@ def play(seed,da,db,A,B,first=None,trace=None):
     f=C.new_floor(seed,(F.deck(da),F.deck(db)),first); f.log=[]
     minds=[pilot(A,0,seed*2+1),pilot(B,1,seed*2+2)]
     st=defaultdict(float); played=[set(),set()]; seen=[set(),set()]; mt=[0.0,0.0]; mx=[0.0,0.0]; n=[0,0]
-    opened=None; early=[set(),set()]
+    opened=None; early=[set(),set()]; tl=[]; ls=[defaultdict(int),defaultdict(int)]
     while f.winner is None and f.turn<100:
         m=C.to_move(f)
+        if f.phase=='main' and (not tl or tl[-1][0]!=f.turn): tl.append([f.turn,f.active]+[x for i in (0,1) for x in (f.seats[i].capital,sum(f.attack(p) for p in f.seats[i].floor),f.seats[i].debt,len(f.seats[i].hand))])
         if opened is None and f.phase!='deal': opened=[sorted(c.name for _,c in f.seats[i].hand) for i in (0,1)]
         if isinstance(minds[m],Q):
             t=time.process_time()
@@ -60,9 +61,9 @@ def play(seed,da,db,A,B,first=None,trace=None):
         for i in (0,1): seen[i].update(c.name for _,c in f.seats[i].hand)
         why=C.apply(f,mv); assert why is None,(mv,why)
         for e in f.log:
-            if e['what']=='capital' and e['n']<0: st['L:'+e['why']]-=e['n']
+            if e['what']=='capital' and e['n']<0: st['L:'+e['why']]-=e['n']; ls[e['seat']][e['why']]-=e['n']
     for i in (0,1): seen[i].update(played[i]); seen[i].update(c.name for _,c in f.seats[i].hand)
-    return dict(da=da,db=db,A=A,B=B,w=f.winner,first=f.first,turn=f.turn,cause=f.cause,t=mt,mx=mx,n=n,played=[sorted(x) for x in played],seen=[sorted(x) for x in seen],open=opened,early=[sorted(x) for x in early],st=dict(st))
+    return dict(da=da,db=db,A=A,B=B,w=f.winner,first=f.first,turn=f.turn,cause=f.cause,t=mt,mx=mx,n=n,played=[sorted(x) for x in played],seen=[sorted(x) for x in seen],open=opened,early=[sorted(x) for x in early],tl=tl,loss=ls,st=dict(st))
 def job(a):
     try: return a,play(*a)
     except Exception as e:

@@ -1,0 +1,1 @@
+cd /tmp/door-probe && exec env -i PATH="$PATH" HOME=/tmp/door-probe/home REPAIR_ENABLED=false HYPERDRAFT_PICTURES_AHEAD=0 LOG_FILE_PATH=/tmp/door-probe/app.log HYPERDRAFT_YARD_SHELF=/tmp/door-probe/shelf HYPERDRAFT_YARD_ART_ROOT=/tmp/door-probe/art-runs ~/venv/bin/python -m uvicorn src.server.main:socket_app --host 127.0.0.1 --port 8438

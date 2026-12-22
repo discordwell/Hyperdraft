@@ -61,9 +61,17 @@ def out(w):
     crowd(w); w.seats[1 - w.me].out = 2; w.seats[w.me].out = None
 def blaze(w):
     crowd(w); hand(w, w.me, "Blaze", "Furnace", "Ender Dragon", "Hollowed Villager", "Steve's Helper", "Alex's Scout", "Phantom", "Herobrine")
+def three(w):
+    crowd(w); hand(w, w.me, "Creeper Ambush", "Zombie", "Spider")
+def fourhand(w):
+    crowd(w); hand(w, w.me, "Creeper Ambush", "Zombie", "Spider", "Wither Skeleton")
+def fivehand(w):
+    crowd(w); hand(w, w.me, "Creeper Ambush", "Zombie", "The Old Watcher", "Wither Skeleton", "Skinwalker")
+def tenhand(w):
+    crowd(w); hand(w, w.me, "Creeper Ambush", "Zombie", "The Old Watcher", "Wither Skeleton", "Skinwalker", "Ender Dragon", "Sheoldred, the Whispering One", "The Man from the Fog", "Furnace", "Herobrine")
 def empty(w):
     pass
-SCENES = {9001: crowd, 9002: four, 9003: fog, 9004: fognight, 9005: dark, 9006: blood, 9007: out, 9008: blaze}
+SCENES = {9001: crowd, 9002: four, 9003: fog, 9004: fognight, 9005: dark, 9006: blood, 9007: out, 9008: blaze, 9011: three, 9012: fourhand, 9013: fivehand, 9014: tenhand}
 was = M.Minecraft.deal
 def deal(self, setup):
     d = was(self, setup)

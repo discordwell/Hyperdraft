@@ -1,0 +1,9 @@
+                       rG         rH
+corridor              38%        40%       39%
+blackfiles            32%        43%       38%
+nightshift            45%        39%       42%
+secondchance          71%        74%       72%
+                      46%        49%       48%  of 800
+G burned out 13%  G locked up 35%  T stolen 51%  T time 1%  
+G draw 5.15, G drop 0.67, G gain 3.13, T draw 3.58, T drop 2.75, T gain 1.42, arrest 0.03, back 1.10, break 2.79, break paid 9.20, burn 24.07, close 2.62, door cell 3.52, door office 0.44, gazed 0.01, half 19.09, heat 7.90, laid lie 7.46, laid true 6.49, leave 1.26, lie burn 10.22, lie heat 7.27, lock 2.04, look 0.76, met 8.89, moves 109.58, open lie 6.77, open office 0.09, open true 4.94, press paid 0.41, press shown 0.51, rescue 0.53, runs 12.89, runs office 0.85, slips 0.36, stays 0.02, steal cell 4.56, steal office 0.03, swap 0.37, take 2.09, way 2.99, wreck 0.13, 
+166.6 s, 624.76 ms a match

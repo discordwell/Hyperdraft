@@ -1,0 +1,28 @@
+Borrow 1 on Bull Calf {"from":{"x":221.9921875,"y":613.578125,"l":184.671875,"w":74.640625,"h":98.8125,"t":564.171875},"to":[{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}],"last":{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}} t-place fi-pump < fi-till < fi-ledge < fi-street < fi-street
+Borrow 1 on Bull Calf 2 {"from":{"x":280.9921875,"y":613.578125,"l":243.671875,"w":74.640625,"h":98.8125,"t":564.171875},"to":[{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}],"last":{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}} t-place fi-pump < fi-till < fi-ledge < fi-street < fi-street
+Borrow 1 on Stag {"from":{"x":281,"y":600.1796875,"l":246,"w":70,"h":125.609375,"t":537.375},"to":[{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}],"last":{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}} t-place fi-pump < fi-till < fi-ledge < fi-street < fi-street
+Borrow 1 on Bull Calf {"from":{"x":112.65625,"y":600.421875,"l":62.234375,"w":100.84375,"h":125.125,"t":537.859375},"to":[{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}],"last":{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}} t-place fi-pump < fi-till < fi-ledge < fi-street < fi-street
+Borrow 1 on Bull Calf {"from":{"x":112.65625,"y":598.71875,"l":60.6875,"w":103.9375,"h":128.53125,"t":534.453125},"to":[{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}],"last":{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}} t-place fi-pump < fi-till < fi-ledge < fi-street < fi-street
+Borrow 1 on Bull Calf {"from":{"x":112.65625,"y":600.421875,"l":62.234375,"w":100.84375,"h":125.125,"t":537.859375},"to":[{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}],"last":{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}} t-place fi-pump < fi-till < fi-ledge < fi-street < fi-street
+Borrow 1 on Bull Calf {"from":{"x":98.984375,"y":598.71875,"l":47.015625,"w":103.9375,"h":128.53125,"t":534.453125},"to":[{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}],"last":{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}} t-place fi-pump < fi-till < fi-ledge < fi-street < fi-street
+Borrow 1 on Bull Calf {"from":{"x":98.9921875,"y":595.3046875,"l":43.921875,"w":110.140625,"h":135.359375,"t":527.625},"to":[{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}],"last":{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}} t-place fi-pump < fi-till < fi-ledge < fi-street < fi-street
+Borrow 1 on Bull Calf {"from":{"x":98.9921875,"y":593.6015625,"l":42.375,"w":113.234375,"h":138.765625,"t":524.21875},"to":[{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}],"last":{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}} t-place fi-pump < fi-till < fi-ledge < fi-street < fi-street
+Borrow 1 on Stag {"from":{"x":181,"y":600.1796875,"l":146,"w":70,"h":125.609375,"t":537.375},"to":[{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}],"last":{"x":81,"y":805,"l":62,"w":38,"h":42,"t":784}} t-place fi-pump < fi-till < fi-ledge < fi-street < fi-street
+{
+ "game": "finance",
+ "size": "phone",
+ "moves": 40,
+ "over": null,
+ "pressed": 68,
+ "previews": 35,
+ "preview_ms": {
+  "median": 76,
+  "worst": 101
+ },
+ "wrong": {
+  "could not be made on the board: borrow (Borrow 1 on Bull Calf)": 7,
+  "could not be made on the board: borrow (Borrow 1 on Bull Calf 2)": 1,
+  "could not be made on the board: borrow (Borrow 1 on Stag)": 2,
+  "off the side: 24Golden Calf": 2
+ }
+}

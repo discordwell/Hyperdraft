@@ -1,0 +1,33 @@
+{
+ "row": {
+  "id": "delve",
+  "game": "delve",
+  "title": "Delve",
+  "hook": null,
+  "formerly": [],
+  "cover": null,
+  "difficulties": [
+   "regular",
+   "hard"
+  ],
+  "screen": null,
+  "contentHash": "h-delve",
+  "saveKey": "yard.delve.save",
+  "storage": "yard.delve.",
+  "runlogFormat": 1,
+  "wiki": false,
+  "art": null,
+  "commit": "aaaaaaaa",
+  "note": null,
+  "news": null,
+  "date": "2026-12-21T00:00:00+00:00",
+  "version": "aaaaaaaa-039f3dd79efd"
+ },
+ "files": {
+  "assets/index.js": "8bceaff3be145c5173988fb3a616bf56ce7fe2500f390eb81cab1f8d140909e1",
+  "entry.json": "f4d43ddb676c84c190d486d05ec008aa6c49133ff6d5ba2bba17e8dc51a5c224",
+  "index.html": "ae07fa6aa760170335d9544e8442f244961d073ac0168cb8cc0b06f23cde7717",
+  "save-format.json": "c5770e4cbbeeda4773f88a1d228930ab039f8869c1d6a771577e8c736f4bb57f",
+  "wiki/ask.json": "839674d27f88c257c0bf42d66e21a811d0532464f2c90d116ead6abec562f2d1"
+ }
+}

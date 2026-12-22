@@ -7,16 +7,22 @@ HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.environ.get('ROOT') or 
 from src.engine import clankers_core as C
 from src.ai.clankers import bot as B
 from dataclasses import replace, fields
+_J={}
+def judge(f):
+    from src.ai.clankers import judge as J
+    if f not in _J: _J[f]=J.Judge(json.load(open(os.path.join(HERE,f))))
+    return _J[f]
 def level(spec):
     if '.py' in spec:
         f,_,rest=spec.partition('@'); m=importlib.import_module(os.path.basename(f)[:-3]); return m.make(rest)
-    name,_,ch=spec.partition(':'); lv=getattr(B,name.upper()); w=B.Weights()
+    name,_,ch=spec.partition(':'); lv=getattr(B,name.upper()); w=None; e=None
     for kv in filter(None,ch.split(',')):
         k,v=kv.split('=')
-        if k.startswith('w.'): w=replace(w,**{k[2:]:float(v)})
+        if k=='judge': w=judge(v)
+        elif k=='end': e=judge(v)
         else:
             t=type(getattr(lv,k)); lv=replace(lv,**{k:(v in('1','True')) if t is bool else t(float(v))})
-    return lambda seat,rng:B.Bot(seat,lv,rng,w)
+    return lambda seat,rng:B.Bot(seat,lv,rng,w or B.JUDGE,False,e or w or B.JUDGE)
 def game(seed,decks,specs,watch=None):
     s=C.new_game(seed,*decks); s.log=None; bots=[level(x)(C.SEATS[i],random.Random(seed*7+i)) for i,x in enumerate(specs)]
     P=[collections.Counter(),collections.Counter()]; M=[collections.Counter(),collections.Counter()]; top=[0.,0.]; seen=[collections.Counter(),collections.Counter()]

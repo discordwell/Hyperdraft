@@ -1,0 +1,52 @@
+Mimikyu falls to Miraidon [('Electro Fall', 1237)]
+Mimikyu falls to Festival [('Do the Wave', 1447), ('Rapid Draw', 224), ('Tumbling Attack', 9), ('Beat', 4), ('Branch Poke', 2)]
+Mimikyu falls to Charizard [('*Dusknoir', 1036), ('Scorching Earth', 230), ('*Dusclops', 121), ('Fire Blast', 18), ('Steady Firebreathing', 11)]
+Mimikyu falls to Chien-Pao [('Buster Tail', 774), ('Moonlight Shuriken', 662), ('Frost Smash', 10), ('Refrigerated Stream', 10), ('Tackle', 3)]
+Mimikyu falls to Dragapult [('Phantom Dive', 581), ('Dragon Headbutt', 126), ('Bite', 5)]
+Iron Thorns ex falls to Chien-Pao [('Hail Blade', 1212), ('Buster Tail', 57), ('Genome Hacking', 15), ('Moonlight Shuriken', 7), ('Frost Smash', 2)]
+Iron Thorns ex falls to Charizard [('Burning Darkness', 1137), ('*Dusknoir', 108), ('*Dusclops', 66), ('Scorching Earth', 17), ('Blustery Wind', 4)]
+Iron Thorns ex falls to Dragapult [('Phantom Dive', 1467), ('Jet Headbutt', 44), ('Dragon Headbutt', 8), ('Blood Moon', 1), ('Bite', 1)]
+Iron Thorns ex falls to Festival [('Do the Wave', 1250), ('Rapid Draw', 182), ('Tumbling Attack', 21), ('Whirlpool', 2), ('Smash Kick', 1)]
+Iron Thorns ex falls to Gardevoir [('Miracle Force', 678), ('Ghost Eye', 448), ('*Munkidori', 167), ('Balloon Blast', 21), ('Mind Bend', 18)]
+Charizard ex falls to Chien-Pao [('Hail Blade', 2267), ('Genome Hacking', 76), ('Tackle', 5), ('Buster Tail', 3), ('Moonlight Shuriken', 1)]
+Charizard ex falls to Festival [('Do the Wave', 2220), ('Rapid Draw', 91), ('Tumbling Attack', 12), ('Smash Kick', 5), ('Beat', 4)]
+Charizard ex falls to Dragapult [('Phantom Dive', 1772), ('Blood Moon', 196), ('Jet Headbutt', 103), ('Dragon Headbutt', 11)]
+Charizard ex falls to Miraidon [('Photon Blaster', 956), ('Volt Cyclone', 482), ('Electro Fall', 317), ('Amp You Very Much', 92), ('Arm Press', 58)]
+Charizard ex falls to Gardevoir [('Ghost Eye', 594), ('Miracle Force', 450), ('*Munkidori', 80), ('Balloon Blast', 72), ('Mind Bend', 10)]
+Gardevoir ex falls to Miraidon [('Photon Blaster', 746), ('Volt Cyclone', 376), ('Electro Fall', 196), ('Arm Press', 151), ('Amp You Very Much', 129)]
+Gardevoir ex falls to Chien-Pao [('Hail Blade', 2208), ('Genome Hacking', 8), ('Buster Tail', 4), ('Moonlight Shuriken', 3)]
+Gardevoir ex falls to Festival [('Do the Wave', 1510), ('Rapid Draw', 236), ('Tumbling Attack', 6), ('Beat', 2)]
+Gardevoir ex falls to Charizard [('Burning Darkness', 3067)]
+Gardevoir ex falls to Dragapult [('Phantom Dive', 1555), ('Blood Moon', 254), ('Jet Headbutt', 92), ('Dragon Headbutt', 11), ('Bite', 1)]
+Dragapult ex falls to Chien-Pao [('Hail Blade', 2461), ('Buster Tail', 6), ('Genome Hacking', 3), ('Tackle', 1), ('Moonlight Shuriken', 1)]
+Dragapult ex falls to Charizard [('Burning Darkness', 2703), ('*Dusknoir', 109), ('*Dusclops', 27), ('Blustery Wind', 17), ('Scorching Earth', 4)]
+Dragapult ex falls to Festival [('Do the Wave', 1069), ('Rapid Draw', 418), ('Tumbling Attack', 5), ('Beat', 5), ('Smash Kick', 2)]
+Dragapult ex falls to Gardevoir [('Miracle Force', 2143), ('Ghost Eye', 371), ('*Munkidori', 76), ('Balloon Blast', 56), ('Roaring Scream', 9)]
+Dragapult ex falls to Miraidon [('Photon Blaster', 1416), ('Arm Press', 333), ('Electro Fall', 291), ('Volt Cyclone', 206), ('Amp You Very Much', 68)]
+Baxcalibur falls to Gardevoir [('Miracle Force', 556), ('*Munkidori', 21), ('Roaring Scream', 17), ('Balloon Blast', 16), ('Ghost Eye', 9)]
+Baxcalibur falls to Charizard [('Burning Darkness', 480), ('*Dusknoir', 17), ('*Dusclops', 6), ('Scorching Earth', 4), ('Blustery Wind', 3)]
+Baxcalibur falls to Festival [('Do the Wave', 1021), ('Rapid Draw', 88), ('Tumbling Attack', 4), ('Beat', 3), ('Smash Kick', 1)]
+Baxcalibur falls to Miraidon [('Photon Blaster', 252), ('Volt Cyclone', 129), ('Arm Press', 120), ('Electro Fall', 35), ('Amp You Very Much', 9)]
+Baxcalibur falls to Dragapult [('Phantom Dive', 464), ('Blood Moon', 78), ('Jet Headbutt', 10)]
+Manaphy falls to Miraidon [('Volt Cyclone', 840), ('Electro Fall', 345), ('Photon Blaster', 185), ('Amp You Very Much', 161), ('Arm Press', 79)]
+Manaphy falls to Chien-Pao [('Hail Blade', 945), ('Moonlight Shuriken', 361), ('Buster Tail', 264), ('Refrigerated Stream', 5), ('Genome Hacking', 2)]
+Manaphy falls to Charizard [('Burning Darkness', 1276), ('Scorching Earth', 98), ('*Dusknoir', 91), ('*Dusclops', 38), ('Cruel Arrow', 11)]
+Manaphy falls to Dragapult [('Phantom Dive', 677), ('Jet Headbutt', 64), ('Dragon Headbutt', 49), ('Bite', 2), ('Petty Grudge', 1)]
+Manaphy falls to Festival [('Do the Wave', 1106), ('Rapid Draw', 158), ('Beat', 3), ('Branch Poke', 1), ('Tumbling Attack', 1)]
+Manaphy falls to Gardevoir [('Ghost Eye', 496), ('Miracle Force', 284), ('*Munkidori', 252), ('Mind Bend', 31), ('Balloon Blast', 19)]
+Charizard Charizard ex  {2: '58 of 5870', 3: '52 of 3162', 4: '43 of 1258', 5: '32 of 909', 99: '23 of 985'}
+Chien-Pao Baxcalibur  {2: '59 of 6208', 3: '55 of 3062', 4: '34 of 1194', 5: '30 of 792', 99: '22 of 929'}
+Dragapult Dragapult ex  {2: '66 of 4048', 3: '58 of 4489', 4: '41 of 1259', 5: '27 of 849', 99: '4 of 1538'}
+Festival Dipplin  {2: '56 of 8148', 3: '50 of 1860', 4: '37 of 642', 5: '18 of 451', 99: '22 of 1080'}
+Festival Thwackey  {2: '60 of 4944', 3: '56 of 2383', 4: '50 of 1328', 5: '32 of 1309', 99: '30 of 2217'}
+Gardevoir Gardevoir ex  {2: '55 of 3099', 3: '53 of 3811', 4: '47 of 1728', 5: '38 of 2282', 99: '12 of 1263'}
+Gardevoir Kirlia  {1: '54 of 2815', 2: '49 of 5677', 3: '41 of 1405', 4: '37 of 691', 5: '33 of 1046', 99: '14 of 549'}
+Miraidon Iron Thorns ex  {0: '54 of 1816', 1: '58 of 6913', 2: '41 of 765', 3: '40 of 473', 4: '33 of 305', 5: '33 of 412', 99: '53 of 1500'}
+Charizard Dusknoir Gardevoir {2: '84 of 49', 3: '84 of 43', 4: '85 of 55', 5: '79 of 73', 99: '54 of 2217'}
+Charizard Pidgeot ex  {2: '61 of 158', 3: '56 of 142', 4: '48 of 183', 5: '40 of 401', 99: '50 of 11300'}
+Charizard Pokémon in play after the first turn: {1: '46 of 637', 2: '46 of 1478', 3: '51 of 2600', 4: '53 of 2640', 5: '51 of 2226', 6: '49 of 2570'}
+Chien-Pao Pokémon in play after the first turn: {1: '39 of 554', 2: '46 of 1680', 3: '50 of 2807', 4: '53 of 3183', 5: '54 of 2507', 6: '53 of 1454'}
+Dragapult Pokémon in play after the first turn: {1: '36 of 1094', 2: '45 of 2612', 3: '52 of 3260', 4: '54 of 3045', 5: '55 of 1853', 6: '49 of 318'}
+Festival Pokémon in play after the first turn: {1: '31 of 801', 2: '43 of 1594', 3: '50 of 2449', 4: '50 of 2560', 5: '54 of 2087', 6: '55 of 2690'}
+Gardevoir Pokémon in play after the first turn: {1: '38 of 675', 2: '41 of 1661', 3: '41 of 2295', 4: '47 of 2599', 5: '49 of 2340', 6: '50 of 2613'}
+Miraidon Pokémon in play after the first turn: {1: '35 of 1034', 2: '43 of 1340', 3: '52 of 2037', 4: '57 of 2681', 5: '58 of 1678', 6: '58 of 3253'}

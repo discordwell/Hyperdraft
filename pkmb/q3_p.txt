@@ -1,0 +1,70 @@
+Counter({'prizes': 32780, 'no_pokemon': 3005, 'deck_out': 730, 'draw': 35})
+one Pokémon at the start of a later own turn: {'Chien-Pao': '18 of 1522', 'Gardevoir': '24 of 1471', 'Miraidon': '32 of 1916', 'Dragapult': '20 of 4556', 'Festival': '14 of 2525', 'Charizard': '31 of 1374'}
+Charizard turns with an Energy attached out of the first three: {0: '54 of 942', 1: '55 of 3549', 2: '50 of 4830', 3: '42 of 2568'}
+Chien-Pao turns with an Energy attached out of the first three: {0: '31 of 163', 1: '39 of 753', 2: '48 of 2318', 3: '53 of 8703'}
+Festival turns with an Energy attached out of the first three: {0: '14 of 219', 1: '31 of 1089', 2: '49 of 3541', 3: '55 of 6846'}
+Dragapult turns with an Energy attached out of the first three: {0: '29 of 41', 1: '41 of 676', 2: '52 of 3933', 3: '53 of 7077'}
+Miraidon turns with an Energy attached out of the first three: {0: '39 of 88', 1: '42 of 672', 2: '50 of 2323', 3: '55 of 8726'}
+Gardevoir turns with an Energy attached out of the first three: {0: '22 of 27', 1: '36 of 421', 2: '45 of 3311', 3: '47 of 8277'}
+Charizard Prize cards at own turn 4: {'behind': '31 of 5791', 'ahead': '80 of 3275', 'even': '60 of 2466'}
+Chien-Pao Prize cards at own turn 4: {'even': '45 of 2480', 'behind': '17 of 3945', 'ahead': '78 of 5220'}
+Festival Prize cards at own turn 4: {'behind': '24 of 5564', 'even': '62 of 2299', 'ahead': '86 of 3386'}
+Dragapult Prize cards at own turn 4: {'behind': '32 of 6079', 'ahead': '86 of 2680', 'even': '66 of 2652'}
+Miraidon Prize cards at own turn 4: {'ahead': '76 of 5311', 'even': '48 of 3099', 'behind': '22 of 3191'}
+Gardevoir Prize cards at own turn 4: {'behind': '33 of 7595', 'even': '60 of 2787', 'ahead': '86 of 1566'}
+sacrifice {'Dusclops when they need 1': '4 of 101', 'Dusclops when they need 2': '32 of 180', 'Dusclops when they need 3': '58 of 1315', 'Dusknoir when they need 1': '8 of 166', 'Dusknoir when they need 2': '45 of 350', 'Dusknoir when they need 3': '69 of 2509'}
+Iono {"('ahead', 2)": '42 of 294', "('ahead', 3)": '68 of 3207', "('behind', 1)": '21 of 5276', "('behind', 2)": '26 of 6208', "('behind', 3)": '35 of 17985', "('even', 1)": '33 of 449', "('even', 2)": '48 of 806', "('even', 3)": '50 of 15537'}
+Stamp {"('ahead', 2)": '46 of 24', "('ahead', 3)": '73 of 431', "('behind', 1)": '18 of 421', "('behind', 2)": '29 of 599', "('behind', 3)": '43 of 2427', "('even', 1)": '29 of 29', "('even', 2)": '56 of 93', "('even', 3)": '57 of 627'}
+('Charizard', 'Artazon') 9202 Duskull 41; Charmander 27; Chi-Yu 22; Pidgey 10;
+('Charizard', 'Arven') 24947 Rare Candy 42; Technical Machine: Evolution 29; Buddy-Buddy Poffin 17; Night Stretcher 8; Counter Catcher 3; Unfair Stamp 1; Nest Ball 0;
+('Charizard', 'Buddy-Buddy Poffin') 29404 Charmander 80; Duskull 15; Pidgey 4;
+('Charizard', 'Nest Ball') 12030 Fezandipiti ex 41; Charmander 21; Duskull 19; Chi-Yu 14; Pidgey 6;
+('Charizard', 'Night Stretcher') 5778 Fire Energy 64; Charizard ex 22; Pidgeot ex 4; Dusclops 4; Charmeleon 2; Chi-Yu 2; Charmander 1;
+('Charizard', 'Quick Search') 2704 Boss's Orders 28; Charizard ex 20; Rare Candy 20; Dusknoir 8; Charmeleon 4; Super Rod 3; Night Stretcher 3;
+('Charizard', 'Super Rod') 13276 Fire Energy 68; Duskull 6; Chi-Yu 6; Dusknoir 5; Charizard ex 4; Pidgeot ex 3; Dusclops 2;
+('Charizard', 'Ultra Ball') 45225 Charizard ex 23; Buddy-Buddy Poffin 12; Ultra Ball 8; Fire Energy 7; Dusknoir 6; Chi-Yu 6; Iono 4;
+('Chien-Pao', 'Artazon') 12776 Frigibax 64; Iron Bundle 36;
+('Chien-Pao', 'Buddy-Buddy Poffin') 2163 Frigibax 100;
+('Chien-Pao', 'Earthen Vessel') 5248 Ultra Ball 25; Iron Bundle 13; Water Energy 11; Boss's Orders 8; Artazon 8; Buddy-Buddy Poffin 8; Arctibax 6;
+('Chien-Pao', 'Hail Blade') 91266 Water Energy 100;
+('Chien-Pao', 'Irida') 44561 Superior Energy Retrieval 24; Baxcalibur 22; Chien-Pao ex 19; Rare Candy 17; Buddy-Buddy Poffin 4; Radiant Greninja 4; Earthen Vessel 4;
+('Chien-Pao', 'Nest Ball') 15589 Chien-Pao ex 36; Radiant Greninja 27; Mew ex 26; Frigibax 6; Iron Bundle 5;
+('Chien-Pao', 'Shivery Chill') 2852 Water Energy 100;
+('Chien-Pao', 'Super Rod') 11322 Water Energy 93; Iron Bundle 2; Chien-Pao ex 2; Frigibax 1; Arctibax 1; Baxcalibur 0; Radiant Greninja 0;
+('Chien-Pao', 'Superior Energy Retrieval') 42610 Ultra Ball 16; Buddy-Buddy Poffin 13; Artazon 9; Arctibax 8; Frigibax 8; Iron Bundle 8; Rare Candy 6;
+('Chien-Pao', 'Ultra Ball') 17192 Water Energy 17; Baxcalibur 15; Chien-Pao ex 10; Iron Bundle 7; Ultra Ball 7; Radiant Greninja 6; Boss's Orders 6;
+('Dragapult', 'Artazon') 9538 Dreepy 78; Manaphy 22;
+('Dragapult', 'Arven') 17489 Technical Machine: Evolution 27; Buddy-Buddy Poffin 20; Sparkling Crystal 16; Rare Candy 11; Earthen Vessel 7; Counter Catcher 7; Switch 7;
+('Dragapult', 'Buddy-Buddy Poffin') 15093 Dreepy 82; Manaphy 18;
+('Dragapult', 'Crispin') 29243 Fire Energy 52; Psychic Energy 48;
+('Dragapult', 'Earthen Vessel') 19083 Psychic Energy 70; Ultra Ball 7; Switch 3; Boss's Orders 3; Counter Catcher 2; Fire Energy 2; Buddy-Buddy Poffin 2;
+('Dragapult', 'Nest Ball') 8159 Dreepy 39; Bloodmoon Ursaluna ex 37; Manaphy 24;
+('Dragapult', 'Night Stretcher') 8861 Fire Energy 36; Dragapult ex 29; Drakloak 16; Dreepy 9; Manaphy 5; Bloodmoon Ursaluna ex 5; Psychic Energy 0;
+('Dragapult', 'Recon Directive') 61169 Ultra Ball 11; Crispin 11; Dragapult ex 10; Iono 9; Boss's Orders 7; Drakloak 7; Night Stretcher 5;
+('Dragapult', 'Super Rod') 9245 Fire Energy 41; Psychic Energy 28; Dreepy 19; Manaphy 6; Bloodmoon Ursaluna ex 4; Dragapult ex 2; Drakloak 1;
+('Dragapult', 'Ultra Ball') 46757 Drakloak 17; Dragapult ex 16; Psychic Energy 11; Ultra Ball 8; Buddy-Buddy Poffin 6; Switch 5; Fire Energy 5;
+('Festival', 'Artazon') 6129 Applin 48; Grookey 23; Manaphy 20; Goldeen 9;
+('Festival', 'Arven') 7255 Vitality Band 31; Buddy-Buddy Poffin 19; Hyper Aroma 15; Bug Catching Set 14; Defiance Band 13; Night Stretcher 8; Super Rod 0;
+('Festival', 'Boom Boom Groove') 42957 Festival Grounds 23; Grass Energy 13; Black Belt's Training 12; Dipplin 9; Hyper Aroma 8; Applin 7; Seaking 7;
+('Festival', 'Buddy-Buddy Poffin') 31645 Applin 67; Grookey 22; Goldeen 8; Manaphy 3;
+('Festival', 'Bug Catching Set') 29981 Grass Energy 34; Dipplin 22; Thwackey 17; Grookey 15; Applin 11;
+('Festival', 'Hyper Aroma') 25088 Dipplin 61; Thwackey 28; Seaking 12;
+('Festival', 'Nest Ball') 10279 Goldeen 49; Grookey 26; Manaphy 14; Applin 11;
+('Festival', 'Night Stretcher') 13743 Applin 41; Dipplin 32; Grass Energy 18; Grookey 5; Goldeen 2; Manaphy 1; Thwackey 1;
+('Festival', 'Super Rod') 15504 Grass Energy 43; Applin 28; Dipplin 13; Seaking 4; Grookey 4; Goldeen 3; Thwackey 3;
+('Gardevoir', 'Artazon') 21614 Munkidori 46; Ralts 26; Manaphy 11; Drifloon 7; Scream Tail 6; Mimikyu 5;
+('Gardevoir', 'Arven') 21221 Technical Machine: Evolution 30; Earthen Vessel 25; Buddy-Buddy Poffin 17; Bravery Charm 16; Counter Catcher 5; Night Stretcher 2; Secret Box 2;
+('Gardevoir', 'Buddy-Buddy Poffin') 28477 Ralts 69; Mimikyu 25; Manaphy 5; Drifloon 2;
+('Gardevoir', 'Earthen Vessel') 61927 Psychic Energy 46; Darkness Energy 27; Ultra Ball 5; Buddy-Buddy Poffin 5; Artazon 3; Technical Machine: Evolution 3; Drifloon 2;
+('Gardevoir', 'Nest Ball') 6573 Munkidori 55; Ralts 14; Manaphy 12; Scream Tail 10; Drifloon 5; Mimikyu 4;
+('Gardevoir', 'Night Stretcher') 6707 Darkness Energy 43; Gardevoir ex 18; Kirlia 15; Scream Tail 8; Drifloon 5; Munkidori 4; Ralts 3;
+('Gardevoir', 'Refinement') 50943 Psychic Energy 47; Buddy-Buddy Poffin 13; Ultra Ball 9; Artazon 5; Drifloon 4; Scream Tail 3; Technical Machine: Evolution 3;
+('Gardevoir', 'Secret Box') 35885 Artazon 13; Professor's Research 12; Technical Machine: Evolution 11; Buddy-Buddy Poffin 11; Psychic Energy 11; Iono 7; Ultra Ball 6;
+('Gardevoir', 'Super Rod') 16182 Darkness Energy 22; Gardevoir ex 20; Munkidori 14; Kirlia 12; Ralts 9; Scream Tail 8; Drifloon 6;
+('Gardevoir', 'Ultra Ball') 11971 Gardevoir ex 27; Psychic Energy 25; Buddy-Buddy Poffin 10; Ultra Ball 5; Munkidori 4; Iono 3; Technical Machine: Evolution 3;
+('Miraidon', 'Artazon') 771 Raikou 100;
+('Miraidon', 'Arven') 32599 Electric Generator 46; Bravery Charm 41; Night Stretcher 4; Switch 3; Prime Catcher 2; Energy Switch 2; Nest Ball 1;
+('Miraidon', 'Energy Switch') 1784 Lightning Energy 100;
+('Miraidon', 'Nest Ball') 21929 Latias ex 31; Miraidon ex 30; Fezandipiti ex 19; Iron Hands ex 10; Squawkabilly ex 7; Iron Thorns ex 1; Raikou 1;
+('Miraidon', 'Night Stretcher') 4837 Lightning Energy 97; Iron Hands ex 1; Squawkabilly ex 1; Latias ex 0; Fezandipiti ex 0; Raikou 0; Iron Thorns ex 0;
+('Miraidon', 'Tandem Unit') 26818 Iron Hands ex 36; Iron Thorns ex 30; Raikou 27; Miraidon ex 7;

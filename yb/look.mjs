@@ -69,6 +69,14 @@ if (process.argv[1].endsWith('look.mjs')) {
   await page.evaluate(() => { localStorage.setItem('hyperdraft:table:intro', '["yugioh"]') })
   for (const name of what.split(',')) {
     if (name === 'door') { await wait(1500); await shot(`${size}-door`); console.log(await problems()); continue }
+    if (name.startsWith('end')) {
+      let p = await post('/api/table', { game: 'yugioh', level: 'regular', seed: Number(name.slice(3)) || 11, deck: 'warrior', foe_deck: 'goat' }); const id = p.id
+      const r = (m) => ({ summon: 0, call: 0, set: 1, play: 2, use: 2, answer: 1, attack: 3, pick: 1, guess: 4, turn: 7, flip: 6, pass: 3.5, end: 6.5 })[m.kind] ?? 5
+      for (let n = 0; n < 400 && !p.over; n++) { p = await until(id, p); if (p.over) break; p = await (await fetch(`${base}/api/table/${id}?since=${p.last - 1}`)).json(); const own = p.moves.filter((m) => !m.why_not); if (!own.length) break; const m = own.sort((x, y) => r(x) - r(y))[0]; p = await post(`/api/table/${id}/move`, { move: m.id, at: p.last }) }
+      await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-over', { timeout: 30000 }).catch(() => {}); await wait(1800); await shot(`${size}-${name}`)
+      const b = await page.locator('.yg-story svg').boundingBox().catch(() => null); if (b) { await page.mouse.move(b.x + b.width * .45, b.y + b.height / 2); await wait(400); await shot(`${size}-${name}-near`); if (size === 'desk') { await page.locator('.yg-story-blows button').last().click(); await wait(1500); await shot(`${size}-${name}-back`) } }
+      console.log(name, id, await problems()); continue
+    }
     if (name === 'intro') { const p = await post('/api/table', { game: 'yugioh', level: 'regular', seed: 3 }); await page.evaluate(() => localStorage.removeItem('hyperdraft:table:intro')); await page.goto(`${base}/play/${p.id}`); await wait(2500); await shot(`${size}-intro1`); await wait(1600); await shot(`${size}-intro1b`); await page.click('.t-intro .t-main'); await wait(1600); await shot(`${size}-intro2`); await wait(1500); await shot(`${size}-intro2b`); await page.evaluate(() => { localStorage.setItem('hyperdraft:table:intro', '["yugioh"]') }); console.log(await problems()); continue }
     const s = SIT[name]; let g; try { g = await find(s.want, s) } catch (e) { console.log(name, String(e)); continue }
     await page.goto(`${base}/play/${g.id}`); await page.waitForSelector('.yg-court', { timeout: 20000 }); await wait(1800)

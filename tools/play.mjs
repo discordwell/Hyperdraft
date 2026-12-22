@@ -72,7 +72,7 @@ for (; n < Number(count); n++) {
     const goals = to.length ? to : [await free()]; last = goals[0]
     if (touch) { // tap it, then each spot twice: the first shows, the second does
       await tap(from); await wait(260); if (fresh) await shot(name + '-held')
-      if (to.length || !(await page.locator('.t-choice').count())) for (const [i, g0] of goals.entries()) { const g = last = to.length ? (await spots(m))[i] ?? g0 : await free(); await tap(g); await wait(to.length ? 420 : 0); if (fresh && to.length) await shot(name + '-aim'); if (to.length && (await now()).last === s.last) await tap(g); await wait(150) }
+      if (to.length || !(await page.locator('.t-choice').count())) for (const [i, g0] of goals.entries()) { const g = last = to.length ? (await spots(m))[i] ?? g0 : await free(); await tap(g); await wait(to.length ? 420 : 0); if (fresh && to.length) await shot(name + '-aim'); if (to.length && (await now()).last === s.last && !(await page.locator('.t-choice-one').count())) await tap(g); await wait(150) }
     } else {
       const g = goals[0]; await page.mouse.move(from.x, from.y); await page.mouse.down()
       for (let i = 1; i <= 8; i++) { await page.mouse.move(from.x + (g.x - from.x) * i / 8, from.y + (g.y - from.y) * i / 8); await wait(14) }

@@ -1,0 +1,33 @@
+{
+ "row": {
+  "id": "four-dollars",
+  "game": "four-dollars",
+  "title": "Four-Dollars",
+  "hook": null,
+  "formerly": [],
+  "cover": null,
+  "difficulties": [
+   "regular",
+   "hard"
+  ],
+  "screen": null,
+  "contentHash": "h-four-dollars",
+  "saveKey": "yard.four-dollars.save",
+  "storage": "yard.four-dollars.",
+  "runlogFormat": 1,
+  "wiki": false,
+  "art": null,
+  "commit": "aaaaaaaa",
+  "note": null,
+  "news": null,
+  "date": "2026-12-21T00:00:00+00:00",
+  "version": "aaaaaaaa-dbc047f7fe23"
+ },
+ "files": {
+  "assets/index.js": "b41301b1f0307882eec6433261919647fd44586ecb392d3db67a149ff4b10074",
+  "entry.json": "bd87d19e782e9da95fbcae5d17cffa26a6eea7ad58316279b1d40ff13a5fb3cd",
+  "index.html": "ae07fa6aa760170335d9544e8442f244961d073ac0168cb8cc0b06f23cde7717",
+  "save-format.json": "463846abd5a607e4fc374c598cf1f4f54fc336d50c8b3200aaffbeb0294e8724",
+  "wiki/ask.json": "b47626cf078bec7ab93fa9b628b86c4054d4b6e2a0e063ebba227c66dfcd1316"
+ }
+}

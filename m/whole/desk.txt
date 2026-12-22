@@ -1,0 +1,18 @@
+{
+ "game": "mtg",
+ "size": "desk",
+ "moves": 32,
+ "over": {
+  "won": false,
+  "cause": "life",
+  "turns": 11,
+  "broke": false
+ },
+ "pressed": 55,
+ "previews": 28,
+ "preview_ms": {
+  "median": 135,
+  "worst": 299
+ },
+ "wrong": {}
+}
