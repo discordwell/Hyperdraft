@@ -28,7 +28,7 @@ import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/regist
 import type { MadeBy, RoleReading, Unseen, Way } from "../../../packages/wiki/src/roles.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
 import type { MakersSeen, ProbeOptions, Seen } from "./makers-probe.ts";
-import { NOT_HELD, TERM_STAGES, TRUE_TO_ENGINE, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
+import { WIKI_WORDS, TERM_STAGES, TRUE_TO_ENGINE, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
 
 /** What the check is given beside the context: a probe's reading, where a plant or a test gives one. */
 export type MakersCtx = Parameters<Check["run"]>[1] & { readonly terms?: GameTerms | null; readonly reading?: RoleReading; readonly title?: string; readonly makers?: MakersSeen };
@@ -182,7 +182,7 @@ const check: Check = {
   rows: [TRUE_TO_ENGINE],
   level: "engine",
   cls: "gate",
-  holds: NOT_HELD,
+  side: WIKI_WORDS,
   stages: [...TERM_STAGES],
   plants: ["wiki.maker-unlisted", "wiki.maker-side", "wiki.maker-way", "wiki.maker-line"],
   needs: "each status's term (and each term a count names, and the game's Block) in `yard/games/<game>/wiki/terms.ts` lists in `makes` every card and trophy that makes it, read from the game's data by `rolesOf` with the game's reading of its own ops, which says whom each gives a status to and how; a status's page says how a player comes by it in the lines roles.ts `makerLines` writes from that reading.",

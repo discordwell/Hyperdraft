@@ -1,4 +1,4 @@
-// The test players see what passing a card pays (core `passPay`; the owner, 2026-12-22, BRIEF 5.95): the run policy
+// The test players see what passing a card pays (core `passPay`; in a game whose deck is chosen from a collection: BRIEF 5.101): the run policy
 // scores the skip by the weights that price a rest's health and a card's money, the lift drafter holds a card's lift
 // against it in the table's own unit, and the hub search counts it in health. Each priced a pass at nothing before.
 

@@ -45,7 +45,7 @@ function heldChip(p: PartView): { readonly glyph: string; readonly n: number | n
 }
 
 export const facts: FactsTable<Shape> = {
-  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 12 },
+  budgets: { title: 16, newRun: 16, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
   truth: (o) => {
     const t: Record<string, number> = { [valueField.hp(HERO)]: o.run.hp, [valueField.maxHp(HERO)]: o.run.maxHp, gold: o.run.gold, deck: o.run.deck.length };
     const behind = behindCount(game, o);
