@@ -7,7 +7,7 @@ import type { FOES, GROUPS } from "./foes.ts";
 import type { ODD } from "./shop.ts";
 import type { StopKind } from "../rules/types.ts";
 
-export const TITLE = "Broadside";
+export const TITLE = "Student Driver";
 
 export const CARD_NAMES: Record<keyof typeof CARDS, string> = {
   gun: "Honk", blast: "Merge", plate: "Bumper",
@@ -16,7 +16,7 @@ export const CARD_NAMES: Record<keyof typeof CARDS, string> = {
   wheel: "Running Start", spill: "White Knuckles", prow: "Bull Bar", sail: "Overdrive", skid: "Parking Brake", back: "Back It Up",
   sledge: "Cut Them Off", spin: "Wrong Way", stare: "Rubberneck", pile: "Pile-Up", save: "Buckle Up", burst: "Double Park", heavy: "Right of Way",
   hook: "Tow Rope", chain: "High Beams", lookout: "Look Both Ways", answer: "Car Alarm", tip: "Insurance Claim",
-  leak: "Unpaid Ticket", ballast: "Parking Ticket",
+  leak: "Unpaid Ticket", ballast: "Parking Ticket", bag: "The Bag", yellow: "Gloria's Ticket",
 };
 
 export const ARTIFACT_NAMES: Record<keyof typeof ARTIFACTS, string> = {
@@ -24,12 +24,16 @@ export const ARTIFACT_NAMES: Record<keyof typeof ARTIFACTS, string> = {
   surgeon: "Ship's Surgeon", purse: "Fat Purse", ledger: "Merchant's Ledger", spyglass: "Spyglass", crane: "Dock Crane", keel: "Iron Keel", logbook: "Logbook", hammock: "Good Timber",
   whetstone: "Whetstone", hermit: "Old Habits", gunner: "Old Horn", awning: "Bumper Sticker", rack: "Toaster", rudder: "Little Tug",
   roofrack: "Roof Rack", power: "Power Steering", decals: "Flame Decals", jerry: "Jerry Can", finger: "Foam Finger", dice: "Fuzzy Dice",
-  smith: "The Smith",
+  chair: "Perfectly Good Chair", dog: "Dog", cone: "Traffic Cone", otherBag: "His Other Bag", toy: "Toy From the Bag", ornament: "Hood Ornament", papers: "Forty Years of Papers", microphone: "Microphone", cups: "Good Cups",
   furnace: "Marching Band", press: "Carpool", overload: "Racing Stripe", mint: "Stolen Mint",
 };
 
 export const EVENT_NAMES: Record<keyof typeof EVENTS, string> = {
-  wreck: "The Wreck", broker: "The Broker", raiders: "Raiders", doctor: "The Doctor", gambler: "The Gambler", foundry: "The Foundry", shrine: "The Shrine", convoy: "The Convoy",
+  armchair: "The Armchair", junkyard: "The Junkyard", parking: "The Parking Spot", yardSale: "The Yard Sale", roundabout: "The Roundabout", lemonade: "The Lemonade Stand", tugboats: "The Tugboats", bag: "The Bag", envelope: "The Envelope",
+  ride: "The Ride", carwash: "The Car Wash", breakdown: "The Breakdown", dog: "The Dog",
+  witness: "The Witness", insurance: "The Insurance Man", jam: "The Traffic Jam", roadwork: "Road Work", drivethrough: "The Drive-Through", oldTicket: "The Old Ticket", newlyweds: "The Newlyweds", break: "The Break", postcard: "The Postcard",
+  lemonadeTwo: "The Lemonade Building", tugboatsTwo: "The Tugboats Again", bagTwo: "The Bag Again", letter: "The Letter",
+  whiteShip: "The White Ship", parkingLot: "The Parking Lot", shed: "The Shed", microphone: "The Microphone", telescope: "The Telescope", beach: "The Beach", newlywedsTwo: "The Newlyweds Again", sea: "The Sea", house: "The House",
 };
 
 export const FOE_NAMES: Record<keyof typeof FOES, string> = {
@@ -44,9 +48,9 @@ export const GROUP_NAMES: Record<keyof typeof GROUPS, string> = {
 
 export const ODD_NAMES: Record<keyof typeof ODD, string> = { toolkit: "Toolkit", plating: "Spare Plating", crate: "Unmarked Crate", mould: "Casting Mould", patching: "Tar and Planks" };
 
-export const STOP_NAMES: Record<StopKind, string> = { fight: "Fight", hard: "Hard Fight", shop: "Shop", dock: "Dock", unknown: "Unknown", find: "Artifact", boss: "Boss" };
+export const STOP_NAMES: Record<StopKind, string> = { fight: "Fight", hard: "Hard Fight", shop: "Gas Station", dock: "Garage", unknown: "Roadside", find: "Gift Shop", boss: "Boss" };
 
-export const ACT_NAMES = ["Act 1", "Act 2", "Act 3"];
+export const ACT_NAMES = ["Side Streets", "The Freeway", "The Coast Road"];
 
 /** Every name by its id. Ids are one family: no card shares one with an artifact. */
 export const NAMES: Readonly<Record<string, string>> = { ...CARD_NAMES, ...ARTIFACT_NAMES };

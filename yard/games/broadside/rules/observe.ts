@@ -4,7 +4,7 @@
 import type { Book } from "./book.ts";
 import { ahead, stopOf } from "./chart.ts";
 import { asked, berthsOf, pickable, rulesOf } from "./reckon.ts";
-import type { Act, Ask, CardInDeck, CardOffer, Difficulty, Held, Rank, Rules, RunState, Stop, Tally } from "./types.ts";
+import type { Act, Ask, Begin, CardInDeck, CardOffer, Difficulty, Held, Rank, Rules, RunState, Stop, Tally, Use } from "./types.ts";
 
 /** What winning a fight pays, for the chart to say before it is chosen. */
 export type Pay = { readonly gold: readonly [number, number]; readonly artifact: boolean; readonly cards: number };
@@ -27,7 +27,7 @@ export type Page =
   | { readonly at: "fight"; readonly rank: Rank; readonly group: string; readonly fight: unknown }
   | { readonly at: "shop"; readonly cards: readonly SeenWare<CardOffer>[]; readonly artifacts: readonly SeenWare<{ readonly id: string }>[]; readonly odd: readonly SeenWare<{ readonly id: string; readonly words: string }>[]; readonly removal: { readonly price: number; readonly open: boolean } | null }
   | { readonly at: "dock"; readonly berths: readonly { readonly id: string; readonly words: string; readonly open: boolean; /** Hull this mends, exactly. */ readonly mends: number }[] }
-  | { readonly at: "event"; readonly id: string; readonly choices: readonly { readonly id: string; readonly price: string; readonly gain: string; readonly open: boolean }[] }
+  | { readonly at: "event"; readonly id: string; readonly choices: readonly { readonly id: string; readonly price: string; readonly gain: string; /** The same in verbs, for the page to draw. */ readonly pays: readonly Use[]; readonly gives: readonly Use[]; readonly open: boolean }[] }
   | { readonly at: "seam"; /** Hull mended on the way to the next act. */ readonly mends: number }
   | { readonly at: "end"; readonly won: boolean };
 
@@ -41,6 +41,8 @@ export type Observation = {
   readonly deck: readonly CardInDeck[];
   readonly artifacts: readonly Held[];
   readonly rules: Rules;
+  /** What the next fight will begin with, and what the last boss will. */
+  readonly begins: readonly Begin[];
   readonly chart: { readonly stops: readonly SeenStop[]; readonly at: string | null; readonly boss: string };
   readonly page: Page;
   readonly legal: readonly Act[];
@@ -51,7 +53,7 @@ export function observe(book: Book, s: RunState, legal: readonly Act[]): Observa
   const rules = rulesOf(book, s);
   return {
     difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, hull: s.hull, hullMax: s.hullMax, gold: s.gold,
-    deck: s.deck, artifacts: s.artifacts, rules, legal, tally: s.tally,
+    deck: s.deck, artifacts: s.artifacts, rules, begins: s.begins, legal, tally: s.tally,
     chart: { stops: seenStops(book, s, rules, legal), at: s.path.at(-1) ?? null, boss: s.boss },
     page: pageOf(book, s, rules, legal),
   };
@@ -108,7 +110,7 @@ function pageOf(book: Book, s: RunState, rules: Rules, legal: readonly Act[]): P
     case "event":
       return {
         at: "event", id: place.id,
-        choices: (book.events[place.id]?.choices ?? []).map((c) => ({ id: c.id, price: tongue.words(c.price), gain: tongue.words(c.gain), open: can.has(`choose:${c.id}`) })),
+        choices: (book.events[place.id]?.choices ?? []).map((c) => ({ id: c.id, price: tongue.words(c.price), gain: tongue.words(c.gain), pays: c.price, gives: c.gain, open: can.has(`choose:${c.id}`) })),
       };
     case "seam":
       return { at: "seam", mends: Math.round((s.hullMax - s.hull) * numbers.mend[s.difficulty]) };

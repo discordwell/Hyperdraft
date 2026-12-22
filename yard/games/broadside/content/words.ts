@@ -2,9 +2,10 @@
 
 import type { EVENTS } from "./events.ts";
 import type { Moment } from "./numbers.ts";
-import type { DriverWords, FightWords, ItemWords } from "../fight/index.ts";
+import type { DriverWords, FightWords, ItemWords, RoadsideWords } from "../fight/index.ts";
 import { K } from "../fight/numbers.ts";
 import type { RunWords } from "../rules/run-verbs.ts";
+import type { Begin } from "../rules/types.ts";
 import type { Phrases } from "../rules/verbs.ts";
 
 const many = (n: number, one: string, more = `${one}s`): string => (n === 1 ? `a ${one}` : `${n} ${more}`);
@@ -16,24 +17,46 @@ const when = (what: string) => (every: number): string => (every === 1 ? `When y
 // ---------------------------------------------------------------------------
 // The verbs of the run.
 
+/** How the next fight begins, by name, and what that is. */
+export const BEGIN_WORDS: Readonly<Record<Begin, { readonly title: string; readonly line: string }>> = {
+  tailed: { title: "Tailed", line: "In the next fight there is one more driver, right behind you" },
+  wrongWay: { title: "Wrong way", line: "In the next fight you are in their lane, and they honk half again as hard" },
+  cold: { title: "Cold engine", line: "In the next fight your top speed is 5" },
+  noBrakes: { title: "No brakes", line: "In the next fight only a card at the wheel slows you down" },
+  seen: { title: "They saw you", line: "In the next fight everybody is there already, and a quarter tougher" },
+  deaf: { title: "Ringing ears", line: "In the next fight every driver starts with half its hull" },
+  late: { title: "Late", line: "Gloria misses her first turn in the last fight" },
+};
+
+/** What a choice promises, by the stop it promises. */
+const PROMISES: Readonly<Partial<Record<keyof typeof EVENTS, string>>> = {
+  lemonadeTwo: "You'll see them again", tugboatsTwo: "You'll see them again", bagTwo: "You'll see him again", letter: "You'll hear more about it",
+  beach: "You'll see her again", newlywedsTwo: "You'll see them again", sea: "You'll see how he likes it", house: "You'll see if it gets there",
+};
+
 export const RUN_WORDS: RunWords = {
-  gold: (n) => `Gain ${n} gold`,
-  pay: (n) => `Pay ${n} gold`,
-  heal: (n) => `Mend ${n} hull`,
-  repair: (percent) => (percent === 0 ? "Mends nothing" : `Mend ${percent}% of the hull`),
+  gold: (n) => `Get ${n} coins`,
+  pay: (n) => `Pay ${n} coins`,
+  heal: (n) => `Repair ${n}`,
+  repair: (percent) => (percent === 0 ? "Repairs nothing" : percent === 100 ? "Repair all your hull" : `Repair ${percent}% of your hull`),
   hurt: (n) => `Lose ${n} hull`,
-  hullMax: (n) => (n > 0 ? `Gain ${n} max hull` : `Lose ${-n} max hull`),
-  card: (name, n) => (n > 1 ? `Add ${n} ${name} cards to your deck` : `Add ${name} to your deck`),
-  remove: (n) => `Remove ${many(n, "card")}`,
-  upgrade: (n) => `Upgrade ${many(n, "card")}`,
+  hullMax: (n) => (n > 0 ? `Get ${n} max hull` : `Lose ${-n} max hull`),
+  card: (name, n, up) => (n > 1 ? `${n} ${name} cards go into your deck` : `${name}${up ? ", tuned up," : ""} goes into your deck`),
+  lose: (name) => `${name} leaves your deck`,
+  stays: (name) => `${name} stays in your deck`,
+  salvage: () => "Get back one of three cards you left behind, tuned up",
+  next: (how) => BEGIN_WORDS[how].line,
+  promise: (id) => PROMISES[id as keyof typeof EVENTS] ?? "You'll see them again",
+  remove: (n) => `Throw out ${many(n, "card")}`,
+  upgrade: (n) => `Tune up ${many(n, "card")}`,
   copy: (n) => `Copy ${many(n, "card")}`,
   draft: (rarity) => `Take one of three ${rarity === null ? "" : `${rarity} `}cards`,
-  artifact: () => "Find an artifact",
-  gain: (name) => `Gain ${name}`,
-  fight: (rank) => (rank === "hard" ? "Win a hard fight" : "Win a fight"),
+  artifact: () => "Find a souvenir",
+  gain: (name) => `Get the ${name.replace(/^The /, "")}`.replace("Get the His", "Get His").replace("Get the Forty", "Get Forty"),
+  fight: (rank) => (rank === "hard" ? "Win a hard fight now" : "Win a fight now"),
   offer: (n) => `Fights offer ${Math.abs(n) === 1 ? "one" : Math.abs(n)} ${n > 0 ? "more" : "less"} card`,
-  price: (percent) => `Shops cost ${Math.abs(percent)}% ${percent < 0 ? "less" : "more"}`,
-  repairs: (percent) => (percent <= -100 ? "Docks cannot mend the hull" : `Docks mend ${Math.abs(percent)}% ${percent < 0 ? "less" : "more"}`),
+  price: (percent) => `Gas stations cost ${Math.abs(percent)}% ${percent < 0 ? "less" : "more"}`,
+  repairs: (percent) => (percent <= -100 ? "Garages cannot repair the hull" : `Garages repair ${Math.abs(percent)}% ${percent < 0 ? "less" : "more"}`),
 };
 
 // ---------------------------------------------------------------------------
@@ -97,6 +120,15 @@ export const FIGHT_WORDS: FightWords = {
   bell: (n) => `The first card at the wheel each turn draws ${n === 1 ? "a card" : `${n} cards`}`,
 };
 
+/** The verbs of what the roadside hands over. */
+export const ROADSIDE_WORDS: RoadsideWords = {
+  coneEach: (hit) => `There is a cone in front of every driver. A cone hits for ${hit}`,
+  strange: () => "A card you don't own is in your hand, tuned up, for this fight",
+  quiet: () => "No driver can honk on the first turn",
+  bull: (by) => `Crashing into a ship hits ${harder(by)} and costs you nothing`,
+  cups: (n) => `If you lost no hull last turn, your honks are ${n} louder. Lose any, and it starts over`,
+};
+
 /** What each driver does. "You" is the student; it hits its friends just as hard. */
 export const DRIVER_WORDS: DriverWords = {
   ahead: (reach, hit) => `Honks ahead at everything in line within ${reach}, for ${hit}`,
@@ -133,51 +165,82 @@ export const PHRASES: Phrases = {
     hardWon: after("hard fight"),
     cardTaken: when("take a card"),
     cardPassed: when("take no card"),
-    cardRemoved: when("remove a card"),
-    cardUpgraded: when("upgrade a card"),
+    cardRemoved: when("throw out a card"),
+    cardUpgraded: when("tune up a card"),
     cardCopied: when("copy a card"),
     bought: when("buy something"),
-    shop: when("enter a shop"),
-    dock: when("dock"),
-    event: when("meet something unknown"),
-    actBegun: () => "When an act begins",
+    shop: when("stop for gas"),
+    dock: when("stop at a garage"),
+    event: when("stop at the roadside"),
+    actBegun: () => "When a road begins",
     fightBegun: () => "When a fight begins",
     turnBegun: (every) => (every === 1 ? "Each turn" : `Every ${nth(every)} turn`),
   } satisfies Record<Moment, (every: number) => string>,
-  dock: (words) => `Docks can also do this: ${words}`,
+  dock: (words) => `Garages can also do this: ${words}`,
   unplayable: "Cannot be played.",
 };
 
-/** What each event says, and what each of its choices is called. Prices and gains are said by their verbs. */
-export const EVENT_WORDS: { readonly [E in keyof typeof EVENTS]: { readonly says: string; readonly choices: Readonly<Record<(typeof EVENTS)[E]["choices"][number]["id"], string>> } } = {
-  wreck: { says: "A ship lies broken in two. Her strongroom is still shut.", choices: { dive: "Go in after it", strip: "Take her fittings" } },
-  broker: { says: "\"I buy, I sell, I get rid of things.\"", choices: { clear: "Get rid of something", buy: "See what he has", sell: "Sell him some plating" } },
-  raiders: { says: "Raiders are towing a prize home. They have seen you.", choices: { board: "Take it from them", ransom: "Pay to pass, and learn a trick" } },
-  doctor: { says: "\"Sit down. This will only hurt the ship.\"", choices: { mend: "Pay for a proper job", graft: "Let him try something" } },
-  gambler: { says: "He puts three cards on the table, face down.", choices: { wager: "Bet the ship", cheat: "Cheat" } },
-  foundry: { says: "The furnaces are lit and nobody is watching them.", choices: { work: "Pay for the furnace", hire: "Hire the smith", burn: "Do it yourselves" } },
-  shrine: { says: "Sailors leave things here for luck. Some of them are worth a lot.", choices: { lighten: "Leave something", rob: "Take something" } },
-  convoy: { says: "A rich convoy, well guarded. The captain waves.", choices: { raid: "Attack", trade: "Trade" } },
+/** Who speaks at a stop, what they say, and what each choice is called. Prices and gains are said by their verbs. */
+type StopWords<E extends keyof typeof EVENTS> = { readonly who: string; readonly says: string; readonly choices: Readonly<Record<(typeof EVENTS)[E]["choices"][number]["id"], string>> };
+export const EVENT_WORDS: { readonly [E in keyof typeof EVENTS]: StopWords<E> } = {
+  armchair: { who: "Jo", says: "Pull over. That's a perfectly good chair.", choices: { roof: "Tie it to the roof", sell: "Sell it to the other ship" } },
+  junkyard: { who: "Moose", says: "That's off the old flagship. Can I press it? Just once.", choices: { press: "Let her press it", buy: "Buy it for her", take: "Just take it" } },
+  parking: { who: "Mr. Pell", says: "While we're stopped, we might practice parking.", choices: { slowly: "Take all morning over it", shove: "Shove the shiny ships along", sidewalk: "Park on the sidewalk" } },
+  yardSale: { who: "A woman in a lawn chair", says: "The torpedoes are ten coins, but you have to take the skis.", choices: { torpedoes: "Take the torpedoes and the skis", sell: "Put something of yours on the table" } },
+  roundabout: { who: "The wife", says: "Which one's the way out? He won't ask.", choices: { lead: "Lead them out", around: "Go around with them a few times" } },
+  lemonade: { who: "The girl", says: "It's ten coins a cup. Or it's fifty and you own half.", choices: { cup: "Buy a cup", half: "Buy half", wash: "Wash the cups for them" } },
+  tugboats: { who: "Jo", says: "Don't you dare honk.", choices: { wait: "Wait for all six", wall: "Go around the back, along the wall" } },
+  bag: { who: "Hitchhiker", says: "Hold this for me, would you? I'll get it back from you later.", choices: { trunk: "Put it in the trunk", look: "Look inside" } },
+  envelope: { who: "Sal", says: "Give this to Mr. Pell. Don't say who it's from.", choices: { lap: "Put it in his lap", tell: "Tell her he's right there" } },
+
+  ride: { who: "Hitchhiker", says: "Is anybody sitting up front?", choices: { front: "Squeeze him in up front", roof: "Put him on the roof" } },
+  carwash: { who: "Jo", says: "My window doesn't close.", choices: { wash: "Pay for the wash", twice: "Go through twice", sneak: "Stick to the ship in front and don't pay" } },
+  breakdown: { who: "One of four men", says: "Do you know anything about engines?", choices: { yes: "Say yes", no: "Say no, and stand there with them", sell: "Sell them a piece of yours" } },
+  dog: { who: "Moose", says: "He's better at it than we are.", choices: { honk: "Honk back at him for a while", wait: "Wait for his owner", take: "Leave a note and take the dog" } },
+
+  witness: { who: "Officer Dunn", says: "You were right there. Which one of them did it?", choices: { point: "Point at one", own: "Say you did it" } },
+  insurance: { who: "The insurance man", says: "Insurance? It covers fire and flood. It doesn't cover driving.", choices: { buy: "Buy some", fire: "Set fire to something first, then buy some", week: "Tell him about your week" } },
+  jam: { who: "A man with tongs", says: "We've been here since Thursday. That's my wife. We met on Friday.", choices: { chair: "Pull up a chair", armor: "Sell him some armor for the grill", honk: "Honk until something moves" } },
+  roadwork: { who: "The foreman", says: "This is a twelve-man job.", choices: { dig: "Get in and dig", watch: "Stand and watch with the others", cone: "Take one of their cones" } },
+  drivethrough: { who: "The speaker", says: "That's forty-two large fries. Please drive up to the window.", choices: { fries: "Pay for the fries", steal: "Take the bag for the ship behind you" } },
+  oldTicket: { who: "Officer Dunn", says: "I've been trying to give Gloria this ticket for thirty years. You might catch her.", choices: { take: "Take it", lunch: "Have lunch with him" } },
+  newlyweds: { who: "The bride", says: "We got married this morning, and we've been trying to merge ever since.", choices: { let: "Let them in", first: "Go first" } },
+  break: { who: "Wes", says: "I've got a fifteen-minute break. How far can you get in fifteen minutes?", choices: { far: "Find out", watch: "Watch the gas station for him" } },
+  postcard: { who: "Jo", says: "It's for my sister. I haven't said who's driving.", choices: { stamp: "Buy her a stamp", race: "Tell her we'll be there before it is" } },
+  lemonadeTwo: { who: "The girl", says: "You still own half. Do you want it in coins or in lemonade?", choices: { coins: "In coins", lemonade: "In lemonade" } },
+  tugboatsTwo: { who: "Moose", says: "That's the little one!", choices: { rope: "Take the rope", push: "Let all six of them push" } },
+  bagTwo: { who: "Hitchhiker", says: "You've still got my bag. People usually sell it.", choices: { give: "Give it back", ask: "Ask him what's in it" } },
+  letter: { who: "Mr. Pell", says: "It says I have kind hands. I think it's from the bank.", choices: { sal: "Tell him it's from Sal", bank: "Agree that it's from the bank" } },
+
+  whiteShip: { who: "Gloria", says: "I'm admiring the view, darling. Drive on.", choices: { gas: "Leave some gas and don't say anything", ornament: "Take her hood ornament" } },
+  parkingLot: { who: "Jo", says: "She was the same with the bathroom.", choices: { four: "Park across four of them", one: "Park nicely in one and have a rest" } },
+  shed: { who: "Mr. Pell", says: "I taught all of these. That one's a baker now.", choices: { read: "Let him read for a while", papers: "Take the papers home for him", tear: "Find yours and tear it up" } },
+  microphone: { who: "Jo", says: "Is this on? Gloria, it's Jo. You need to sweep this road.", choices: { jo: "Let her finish", moose: "Let Moose honk into it", take: "Take the microphone" } },
+  telescope: { who: "Moose", says: "Are they all coming here?", choices: { lights: "Leave your lights on so they can follow", look: "Put some coins in and look around" } },
+  beach: { who: "Moose", says: "Quick, put it on her windshield!", choices: { windshield: "Put the ticket on her windshield", picnic: "Eat her picnic" } },
+  newlywedsTwo: { who: "The groom", says: "You're the one who let us in! Do you need a toaster? We got four.", choices: { toaster: "Take a toaster", open: "Help them open the rest" } },
+  sea: { who: "Wes", says: "I thought it'd be about the size of a parking lot.", choices: { drive: "Let him drive for a bit", stay: "Stay until the sun's down" } },
+  house: { who: "Jo", says: "She got the good cups out.", choices: { tea: "Sit down and have some tea", cups: "Take the good cups" } },
 };
 
 /** The page between two acts: what ended, and why the next begins. */
 export const SEAMS: readonly { readonly title: string; readonly says: string }[] = [
-  { title: "The gate is open", says: "Behind it the charts are older, and nobody has marked the wrecks." },
-  { title: "The Admiral is sunk", says: "His last order was to wake something. Go and see what." },
+  { title: "The freeway", says: "Everybody is already going very fast." },
+  { title: "The coast road", says: "The gate opened at last. Behind it there is no traffic at all." },
 ];
 
-export const DOCK_WORDS: Readonly<Record<string, string>> = { repair: "Repair", refit: "Refit", overhaul: "Overhaul", temper: "Temper" };
+export const DOCK_WORDS: Readonly<Record<string, string>> = { repair: "Repair", refit: "Tune up", overhaul: "Overhaul" };
 
-export const END_WORDS = { won: "You are through.", lost: (name: string) => `Sunk by ${name.replace(/^The /, "the ")}.` } as const;
+export const END_WORDS = { won: "You passed.", lost: (name: string) => `Towed. It was ${name.replace(/^The /, "the ")}.` } as const;
 
 /** What the buttons say. */
 export const BUTTONS = {
-  pass: (pays: { readonly gold: number; readonly hull: number } | null) => (pays ? `Take none: gain ${pays.gold} gold, mend ${pays.hull} hull` : "Take none"),
+  pass: (pays: { readonly gold: number; readonly hull: number } | null) => (pays ? `Take none: get ${pays.gold} coins, repair ${pays.hull}` : "Take none"),
   decline: (n: number) => (n > 1 ? "Take none" : "Leave it"),
-  leave: "Sail on",
+  leave: "Drive on",
   back: "Go back",
-  remove: "Remove a card",
-  on: "Sail on",
+  remove: "Throw out a card",
+  on: "Drive on",
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -189,21 +252,21 @@ export type Tip = { readonly title: string; readonly line: string };
 export const TITLE_WORDS = {
   hook: "You're taking your driving test in a battleship.",
   go: "Continue",
-  fresh: "New run",
-  regular: { title: "Regular", line: "Foes hit softer. Between acts the whole hull is mended." },
-  hard: { title: "Hard", line: "Foes hit as hard as they can. Between acts three quarters of the damage is mended." },
-  /** A new run would end the saved one: the press must be made twice. */
-  sure: "Give up the saved run?",
+  fresh: "Take the test",
+  regular: { title: "Regular", line: "Drivers honk softer. Between two roads all your hull is repaired." },
+  hard: { title: "Hard", line: "Drivers honk as hard as they can. Between two roads three quarters of the damage is repaired." },
+  /** A new test would end the saved one: the press must be made twice. */
+  sure: "Give up the test you are taking?",
   yes: "Give it up",
   no: "Keep it",
 } as const;
 
 export const BAR_WORDS = {
-  hull: { title: "Hull", line: "At 0 the ship sinks and the run ends. Docks mend it." },
-  gold: { title: "Gold", line: "Shops take it, and some people you meet." },
+  hull: { title: "Hull", line: "At 0 you are towed and the test is over. Garages repair it." },
+  gold: { title: "Coins", line: "Gas stations take them, and some people at the roadside." },
   deck: { title: "Your deck", line: "Every card you own." },
-  chart: { title: "The chart", line: "Every stop of this act." },
-  artifacts: { title: "Artifacts", line: "What you have found." },
+  chart: { title: "The map", line: "Every stop on this road." },
+  artifacts: { title: "Souvenirs", line: "What you have picked up." },
 } as const satisfies Record<string, Tip>;
 
 export const UNDO_WORDS = {
@@ -217,60 +280,60 @@ export const UNDO_WORDS = {
 export const CHART_WORDS = {
   /** Under the pointer, by the kind of stop. */
   kinds: {
-    fight: "Beat them for gold and a card.",
-    hard: "Harder. It also pays an artifact.",
-    shop: "Buy cards and artifacts, or get rid of a card.",
-    dock: "Mend the hull, or upgrade a card.",
-    unknown: "Something happens. Now and then it is a fight or a shop.",
-    find: "An artifact, for nothing.",
-    boss: "The end of this act.",
+    fight: "Beat them for coins and a card.",
+    hard: "Harder. It also pays a souvenir.",
+    shop: "Buy cards and souvenirs, or throw out a card.",
+    dock: "Repair the hull, or tune up a card.",
+    unknown: "Somebody is at the roadside. Now and then it is a fight or a gas station.",
+    find: "A gift shop: a souvenir, for nothing.",
+    boss: "The end of this road.",
   },
-  gold: (lo: number, hi: number) => `${lo} to ${hi} gold`,
+  gold: (lo: number, hi: number) => `${lo} to ${hi} coins`,
   cards: (n: number) => (n === 1 ? "one card" : `one of ${n} cards`),
-  artifact: "an artifact",
+  artifact: "a souvenir",
   pays: (list: readonly string[]) => `Pays ${list.join(", ")}.`,
   far: "You can no longer get there.",
 } as const;
 
 export const OFFER_WORDS = {
-  title: { opening: "Take one with you", fight: "Won", hard: "Won", boss: "Won", find: "Something in the water", event: null },
+  title: { opening: "Take one with you", fight: "Won", hard: "Won", boss: "Won", find: "The gift shop", event: null },
   card: "Take a card",
-  artifact: "Take an artifact",
+  artifact: "Take a souvenir",
   /** Over each half of a page that offers both. */
-  half: { cards: "One card", artifacts: "One artifact" },
+  half: { cards: "One card", artifacts: "One souvenir" },
 } as const;
 
 export const PICK_WORDS = {
-  title: { remove: "Remove a card", upgrade: "Upgrade a card", copy: "Copy a card" },
+  title: { remove: "Throw out a card", upgrade: "Tune up a card", copy: "Copy a card" },
   /** The button that does it, by what is being done. */
-  doIt: { remove: "Remove", upgrade: "Upgrade", copy: "Copy" },
+  doIt: { remove: "Throw out", upgrade: "Tune up", copy: "Copy" },
   left: (n: number) => (n > 1 ? `${n} to go` : ""),
   none: "Pick one to see it",
 } as const;
 
-export const SHOP_WORDS = { title: "Shop", sale: "Half price", poor: (n: number) => `${n} gold short`, removed: "Done here" } as const;
+export const SHOP_WORDS = { title: "Gas Station", sale: "Half price", poor: (n: number) => `${n} coins short`, removed: "Done here" } as const;
 
-export const DOCK_PAGE = { title: "Dock", says: "One job, then you sail.", mends: (n: number) => `+${n}`, whole: "Nothing to mend" } as const;
+export const DOCK_PAGE = { title: "Big Sal's Garage", says: "One job, then you drive.", mends: (n: number) => `+${n}`, whole: "Nothing to repair" } as const;
 
 export const PILE_WORDS = {
   deck: "Your deck",
   draw: "To draw",
   gone: "Discarded",
-  artifacts: "Artifacts",
-  chart: "The chart",
+  artifacts: "Souvenirs",
+  chart: "The map",
   close: "Close",
   empty: "Empty",
   /** The draw pile is shown sorted, never in its order. */
   shuffled: "Shown sorted, not in the order you will draw them",
   sort: { build: "Kind", cost: "Cost", name: "Name", taken: "Oldest" },
-  upgrade: "Upgraded",
-  most: "Fully upgraded",
+  upgrade: "Tuned up",
+  most: "Tuned up",
   tap: "Tap a card to see it",
 } as const;
 
 export const CARD_WORDS = {
-  rarity: { starter: "Starting card", common: "Common", uncommon: "Uncommon", rare: "Rare", curse: "Dead weight" },
-  upgraded: (text: string) => `Upgraded: ${text}`,
+  rarity: { starter: "Starting card", common: "Common", uncommon: "Uncommon", rare: "Rare", curse: "Ticket" },
+  upgraded: (text: string) => `Tuned up: ${text}`,
   /** What it gives at the wheel, whatever else it says. */
   wheel: { turn: "At the wheel: steer sharper.", thrust: "At the wheel: go faster or slower." },
   costs: (n: number) => `Costs ${n}.`,
@@ -304,24 +367,24 @@ export const END_PAGE = {
   stops: "stops",
   fights: "fights won",
   hard: "hard fights won",
-  bosses: "bosses sunk",
+  bosses: "bosses beaten",
   turns: "turns",
   hullLost: "hull lost",
-  gold: "gold earned",
+  gold: "coins earned",
   taken: "cards taken",
-  removed: "removed",
-  upgraded: "upgraded",
+  removed: "thrown out",
+  upgraded: "tuned up",
 } as const;
 
 /** What a step did, a line each, for the log and for a screen reader. */
 export const LOG_WORDS = {
-  gold: (n: number) => (n < 0 ? `Paid ${-n} gold.` : `Gained ${n} gold.`),
-  hull: (n: number) => (n < 0 ? `Lost ${-n} hull.` : `Mended ${n} hull.`),
-  hullMax: (n: number) => (n < 0 ? `Lost ${-n} max hull.` : `Gained ${n} max hull.`),
+  gold: (n: number) => (n < 0 ? `Paid ${-n} coins.` : `Got ${n} coins.`),
+  hull: (n: number) => (n < 0 ? `Lost ${-n} hull.` : `Repaired ${n}.`),
+  hullMax: (n: number) => (n < 0 ? `Lost ${-n} max hull.` : `Got ${n} max hull.`),
   added: (name: string) => `Added ${name}.`,
-  removed: (name: string) => `Removed ${name}.`,
-  upgraded: (name: string) => `Upgraded ${name}.`,
-  artifact: (name: string) => `Gained ${name}.`,
+  removed: (name: string) => `${name} left your deck.`,
+  upgraded: (name: string) => `Tuned up ${name}.`,
+  artifact: (name: string) => `Got ${name}.`,
   spoke: (name: string) => `${name} worked.`,
   fight: (name: string) => `Fighting ${name}.`,
   won: (name: string) => `Beat ${name}.`,
@@ -329,10 +392,10 @@ export const LOG_WORDS = {
 
 /** The words of the rules, each with what it means: marked wherever a sentence uses one. */
 export const TERM_WORDS = {
-  hull: { name: "Hull", forms: ["hull"], short: "What the ship can take. At 0 she sinks and the run ends." },
-  upgrade: { name: "Upgrade", forms: ["[Uu]pgrade[sd]?"], short: "A card can be upgraded once. Hold a right click on it, or press it long, to see what it becomes." },
-  "hard-fight": { name: "Hard fight", forms: ["hard fights?"], short: "Stronger foes. It pays more gold and an artifact." },
-  dock: { name: "Dock", forms: ["[Dd]ocks?"], short: "A stop where you mend the hull or upgrade a card." },
+  hull: { name: "Hull", forms: ["hull"], short: "What the ship can take. At 0 you are towed and the test is over." },
+  upgrade: { name: "Tune up", forms: ["[Tt]une[sd]? up"], short: "A card can be tuned up once. Hold a right click on it, or press it long, to see what it becomes." },
+  "hard-fight": { name: "Hard fight", forms: ["hard fights?"], short: "Tougher drivers. It pays more coins and a souvenir." },
+  dock: { name: "Garage", forms: ["[Gg]arages?"], short: "A stop where you repair the hull or tune up a card." },
   wheel: { name: "The wheel", forms: ["the wheel"], short: "Any card can go to the wheel instead of a side. It buys a sharper turn or more speed, for this turn." },
   bumper: { name: "Bumper", forms: ["[Bb]umper"], short: "Stops that much harm to its side of the ship. It stays until it is used up." },
   burn: { name: "Burn", forms: ["[Bb]urns?"], short: "A ship loses that much hull before it drives, and then burns 1 less." },

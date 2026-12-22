@@ -3,6 +3,7 @@
 // function, so what the page foretells is what happens.
 
 import { abeam, ahead, beside, bit, crosses, type Drive, drive, newDrive, norm, pathOf, r3, RAD, rim, type Side, SIDES, sideOf } from "./geo.ts";
+import { begin } from "./begin.ts";
 import { K } from "./numbers.ts";
 import { bendTo, type Clipboard, doneBy, goal } from "./item.ts";
 import { bearing, chase, covers, inWake, PARTS, plot, tow } from "./plot.ts";
@@ -130,7 +131,7 @@ export function rulesOf(book: FightBook) {
   const reach = (s: Fight): { lo: number; hi: number } => {
     const l = s.me.len;
     const more = K.THRUST * s.helm.thrust;
-    return { lo: Math.max(K.SLOW, l - K.CHANGE - more), hi: Math.max(l, Math.min(l + K.CHANGE, s.top)) + more };
+    return { lo: Math.max(K.SLOW, l - (rule(s, "brakes") < 0 ? 0 : K.CHANGE) - more), hi: Math.max(l, Math.min(l + K.CHANGE, s.top)) + more };
   };
   /** The most a drive of that length bends, either way. */
   const most = (s: Fight, len: number): number => Math.min(270, steer(Math.max(rule(s, "keel") > 0 ? K.KEEL : K.LEAST, K.HELM - 5 * len), 5) + K.TURN * s.helm.turn);
@@ -381,7 +382,7 @@ export function rulesOf(book: FightBook) {
     const back = s.helm.back === 1;
     const b = drive(MINE, me.x, me.y, me.h, p.len, p.turn, back);
     const half = back ? b.n / 2 : b.n;
-    const prow = Math.max(0, ...s.ports.bow.map((l) => kitOf(s, l.c).prow));
+    const prow = Math.max(rule(s, "bull"), ...s.ports.bow.map((l) => kitOf(s, l.c).prow));
     const far = (side: Side): number => Math.max(1, ...s.ports[side].map((l) => kitOf(s, l.c).far));
     const reachOf = { port: K.REACH * far("port"), starboard: K.REACH * far("starboard") };
     const at = (k: number): Stamp => ({ at: r3(k / b.n), by: "me" });
@@ -778,13 +779,17 @@ export function rulesOf(book: FightBook) {
       foes: [], due: [], wakes: [], mines: [], item: { kind: "spot", x: 0, y: 0, h: 0, last: 0, pay: [], worth: 0, done: "no" }, n: 0, foesMax: 0, earned: [],
     };
     const mirror = rand(s) < 0.5 ? -1 : 1;
+    const driver = (kind: string, x: number, y: number, h: number): Foe => {
+      const k = kinds[kind] as Kind;
+      const hull = Math.round(k.hull * tough);
+      return { id: `f${s.n++}`, kind, x: r3(x), y: r3(y), h: norm(h), len: k.chain ? 4.5 : k.run[0] + 1, hp: hull, max: hull, burn: 0, plan: { len: 0, turn: 0 }, mute: 0, open: k.parks ? 0 : 1 };
+    };
     setup.foes.forEach((kind, i) => {
       const k = kinds[kind] as Kind;
       const [x, y, h, turn] = group?.at[i] ?? [3 + (i % 3) * 3, (i % 2 === 0 ? 1 : -1) * (1.5 + i), 180];
       // The parts of a long ship keep their distance; everybody else stands about where they should.
       const [dx, dy] = k.chain || turn ? [0, 0] : [rand(s) - 0.5, rand(s) - 0.5];
-      const hull = Math.round(k.hull * tough);
-      const f: Foe = { id: `f${s.n++}`, kind, x: r3(x + dx), y: r3((y + dy) * mirror), h: norm(h * mirror), len: k.chain ? 4.5 : k.run[0] + 1, hp: hull, max: hull, burn: 0, plan: { len: 0, turn: 0 }, mute: 0, open: k.parks ? 0 : 1 };
+      const f = driver(kind, x + dx, (y + dy) * mirror, h * mirror);
       if (turn) s.due.push({ ...f, turn });
       else s.foes.push(f);
     });
@@ -793,7 +798,7 @@ export function rulesOf(book: FightBook) {
     deal(s, s.rules["hand"] ?? 5);
     moment(s, "fightBegun");
     moment(s, "turnBegun");
-    plot(s, kinds, { reach, most });
+    begin(s, setup.begins ?? [], { kind: kindOf, driver, enter, plot: (f) => plot(f, kinds, { reach, most }) });
     return { ...s, foesMax: [...s.foes, ...s.due].reduce((n, f) => n + f.max, 0) };
   }
 

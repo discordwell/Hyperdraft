@@ -27,5 +27,5 @@ export function berthsOf(book: Book, s: RunState): readonly Berth[] {
 export function pickable(book: Book, s: RunState, why: PickWhy): readonly CardInDeck[] {
   if (why === "upgrade") return s.deck.filter((c) => book.tongue.more(c.id, c.level));
   if (why === "copy") return s.deck.filter((c) => book.cards[c.id]?.rarity !== "curse");
-  return s.deck.length > 1 ? s.deck : [];
+  return s.deck.length > 1 ? s.deck.filter((c) => book.cards[c.id]?.bound !== true) : [];
 }

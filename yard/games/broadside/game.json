@@ -1,6 +1,6 @@
 {
   "id": "broadside",
-  "title": "Broadside",
+  "title": "Student Driver",
   "hook": "Steer a warship. Where you stop decides who you hit and who hits you.",
   "pack": { "module": "yard/games/broadside/content/index.ts", "export": "run" },
   "client": "yard/games/broadside/client/index.tsx"
