@@ -146,19 +146,20 @@ describe("the ask file of a game the shell draws", () => {
     });
 
     // A boss's second shape is a surprise in its own act too: opened by the act alone, its page stood in the game's list
-    // of foes from the act's first stop.
-    it("tells what a foe comes back as only once it has stood: no page or line before that names it", async () => {
+    // of foes from the act's first stop. That the boss comes back is none, for its plate says so from the start (the lead
+    // of Mothlight, 2026-12-22): its page left that out until it had happened.
+    it("says from the start that a foe comes back, and has no page of what rises before that has stood", async () => {
       const { game } = await three();
       const [eel, whale] = ["Eel", "Whale"].map((name) => Object.values(game.content.enemies as Readonly<Record<string, EnemyDef>>).find((d) => d.name === name)!);
       const traits = [{ id: "bites", name: "Bites", says: "It bites." }, { id: "back", name: "Comes back", says: "When it falls, the Kraken." }];
       const enemies = { ...game.content.enemies, [eel!.id]: { ...eel!, traits }, kraken: { ...eel!, id: "kraken" as EnemyDef["id"], name: "Kraken" } };
-      const f = shellAskFile({ ...game, content: { ...game.content, enemies } }, "stub", stub.title, terms, { foldsFrom: 2, comesBack: { trait: "back", as: { [eel!.id]: ["kraken"] } } });
+      const f = shellAskFile({ ...game, content: { ...game.content, enemies } }, "stub", stub.title, terms, { foldsFrom: 2, comesBack: { [eel!.id]: ["kraken"] } });
       expect(f.later!.map((p) => p.id)).toEqual(["e:eel", `e:${whale!.id}`]);
-      expect(JSON.stringify([f.pages, f.later])).not.toMatch(/Kraken|kraken|Comes back/);
-      expect(f.later![0]!.text).toContain("Bites: It bites.");
+      expect(JSON.stringify(f.pages)).not.toMatch(/Kraken|kraken/);
+      expect(f.later![0]!.text).toContain("Bites: It bites.\nComes back: When it falls, the Kraken.");
+      expect(JSON.stringify(f.later)).not.toContain("e:kraken");
       expect(f.met!.map((p) => [p.id, p.met])).toEqual([["e:eel", ["e:kraken"]], ["e:kraken", ["e:kraken"]]]);
-      expect(f.met![0]!.text).toContain("Comes back: When it falls, the Kraken.");
-      expect(f.met![0]!.links).toContain("e:kraken");
+      expect(f.met![0]).toMatchObject({ text: f.later![0]!.text, links: expect.arrayContaining(["e:kraken"]) });
     });
   });
 

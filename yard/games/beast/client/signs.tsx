@@ -188,19 +188,19 @@ function Hush(props: { readonly who: string; readonly inside: boolean; readonly 
   );
 }
 
-/** Who a card aimed at a thing lands on instead, of the signs of its play: the guard that steps in front (mechanics/cage/foes/gate_guard.ts). */
+/** Who a card aimed at a thing lands on instead, of the signs of its play: the one that steps in front (mechanics/cage/foes/runner.ts `stepsIn`). */
 export const landsOn = (pv: PlayPreview | null): { readonly from: number; readonly to: number } | null => {
   const s = pv?.does.find((x) => x.kind === "stepsIn");
   return s === undefined || !("thing" in s.on) ? null : { from: s.on.thing, to: s.foe };
 };
 
-/** The aim that bends: his chalk from his hand to the thing he aims at, dashed, and from there to the one that steps in front, whole. */
-function Bends(props: { readonly hand: Point; readonly aimed: Rect; readonly guard: Rect; readonly stage: Rect; readonly u: number }) {
-  const { hand, aimed, guard, stage, u } = props;
+/** The aim that bends: his chalk from his hand to the thing he aims at, dashed, and from there to the one in the way, whole. */
+function Bends(props: { readonly hand: Point; readonly aimed: Rect; readonly big: Rect; readonly stage: Rect; readonly u: number }) {
+  const { hand, aimed, big, stage, u } = props;
   const mid = (r: Rect, k: number): Point => ({ x: r.x + r.w / 2, y: r.y + r.h * k });
   const from = mid(aimed, 0.16);
-  const to = mid(guard, 0.3);
-  const over = Math.min(hand.y, from.y, guard.y) - 70 * u;
+  const to = mid(big, 0.3);
+  const over = Math.min(hand.y, from.y, big.y) - 70 * u;
   const aim = `M${hand.x} ${hand.y}Q${(hand.x + from.x) / 2} ${over} ${from.x} ${from.y}`;
   const turn = { x: from.x + (from.x > to.x ? 46 : -46) * u, y: Math.max(from.y, to.y) + 70 * u };
   const bend = `M${from.x} ${from.y}C${turn.x} ${from.y + 20 * u} ${turn.x} ${turn.y} ${to.x} ${to.y}`;
@@ -368,8 +368,8 @@ export function Signs(props: SignsProps) {
   const loose = props.things.filter((t) => !t.x.inCage);
   const w = 48 * u;
   const lands = landsOn(props.preview);
-  const [aimed, guard] = [loose.find((t) => t.x.uid === lands?.from), loose.find((t) => t.x.uid === lands?.to)];
-  const bend = aimed === undefined || guard === undefined ? null : ([aimed, guard] as const);
+  const [aimed, big] = [loose.find((t) => t.x.uid === lands?.from), loose.find((t) => t.x.uid === lands?.to)];
+  const bend = aimed === undefined || big === undefined ? null : ([aimed, big] as const);
   // What leans now, or with nothing leaning yet, what would once the card held has run something in.
   const leaning = loose.filter((t) => t.x.leans === true);
   const wouldLean = loose.filter((t) => props.preview !== null && t.after?.leans === true);
@@ -398,7 +398,7 @@ export function Signs(props: SignsProps) {
   return (
     <>
       {hushes.map((x) => <Hush key={String(x.inCage)} who={x.name} inside={x.inCage} eats={ate(x.uid)} cage={props.cage} stage={props.stage} mouth={props.mouth} u={u} />)}
-      {bend !== null && <Bends hand={props.hand} aimed={bend[0].box} guard={bend[1].box} stage={props.stage} u={u} />}
+      {bend !== null && <Bends hand={props.hand} aimed={bend[0].box} big={bend[1].box} stage={props.stage} u={u} />}
       {leanN > 0 && <Leans n={leanN} who={(leaning.length > 0 ? leaning : wouldLean).map((t) => t.x.name)} faint={leaning.length === 0} cage={props.cage} u={u} />}
       {loose.map((t) => {
         const cards = (t.x.foe?.holds ?? []).flatMap((c) => props.small(c) ?? []);

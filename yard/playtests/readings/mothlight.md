@@ -1,5 +1,6 @@
 # Mothlight: the build of 22 December 2026, 13:43 (78a46cd22), read by 13:54
 
+- The build e1a7071ca, hosted after this one, is not read: there was time for 39 runs only, too few to say anything of it. So this page stays.
 - **On Hard the strongest test player won 2 of 40 runs, so 1 to 17 in 100**; the player with a person's habits 3 of 40, so 3 to 20. On f11bbef8d, the last build this page read, the strongest won 28 of 246. No run ended in Act 1, about half in Act 2 and half in Act 3, no one fight ended more than 5, and none stood still.
 - **It is worn down, not beaten.** The strongest comes to Act 1's boss with 49 of 61 health, to Act 2's boss with 23 and to the last boss with 7. No boss takes more than 10. Act 3's ordinary fights ended 10 of its runs and 19 of the other's.
 - **The 86 new cards are why.** In Act 2's first ordinary fights a deck's chosen cards save about 2 of 61 health; with the old cards they saved about 6. So a deck gets no stronger as it grows, while the foes do.
