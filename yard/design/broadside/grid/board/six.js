@@ -132,8 +132,12 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
       ...(hits.length ? [`<li class="bad${sent.length ? ' sent' : ''}"><div>${bare.length ? `${n} ${n === 1 ? 'hit' : 'hits'} on ${at.length > 2 ? `${at.length} sides` : beside(at)}` : words.guard[0].toUpperCase() + words.guard.slice(1)}</div>${bare.length ? cost(bare) : ''}${sent.length ? `<span>${falls ? `wrecks ${falls}` : 'sent back'}</span>` : bare.length && bare.length < hits.length ? `<span>${esc(words.guards?.(sum(hits.filter((h) => h.guard))) ?? words.guard)}</span>` : ''}</li>`] : []),
       ...list.filter((q) => q.on.length).map(who)], rest: list.filter((q) => !q.on.length).map(who) }
   }
-  const side = (n) => `<u data-side="${n}">${n}</u>`
-  const beside = (on) => (on.length === 2 && on.every((n) => n.includes(' ')) && on[0].split(' ')[0] === on[1].split(' ')[0] ? `<u data-side="${on.join()}">${on[0].split(' ')[0]}, both sides</u>` : on.map(side).join(' + '))
+  const side = (n, say = n) => `<u data-side="${n}">${say}</u>`
+  /** Two sides in as few words as they take, for the rows keep to their width: "port, both sides", "port + starboard stern". */
+  const beside = (on) => {
+    const [a, b] = on.map((n) => n.split(' ')); if (on.length !== 2 || a.length < 2 || b.length < 2) return on.map((n) => side(n)).join(' + ')
+    return a[0] === b[0] ? `<u data-side="${on.join()}">${a[0]}, both sides</u>` : a[1] === b[1] ? `${side(on[0], a[0])} + ${side(on[1])}` : on.map((n) => side(n)).join(' + ')
+  }
   const dark = (d) => d.over === 'lost' && d.V.me.hull <= 0, doomed = (D, is = dark) => D?.length > 1 && D.slice(1).every(is)
   /** most: so many lines, and how many more there are. */
   function says(d, most = 99, D = null) {
