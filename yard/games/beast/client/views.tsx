@@ -71,6 +71,8 @@ import { BagLine, DeckItem, bagWords, planNote } from "./bag.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
 import { Book, Videos } from "./history.tsx";
 import { CardsCell, fullestOf } from "./offer.tsx";
+import type { Tray } from "./trays.tsx";
+import { DECK_TRAYS, Lift, TrayForSale, decksOf, trayCards, trayThing, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { chapterAct, seamPictures } from "./seam.ts";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
@@ -402,7 +404,7 @@ function Bare(props: { readonly face: CardFace; readonly card: Pick<CardFaceView
 }
 
 /** Why a thing on offer cannot be taken now, behind a hover on it. */
-function NotNow(props: { readonly title: string; readonly why: string; readonly children: ReactNode; readonly kept?: boolean }) {
+export function NotNow(props: { readonly title: string; readonly why: string; readonly children: ReactNode; readonly kept?: boolean }) {
   const tip = useTip({ title: props.title, line: props.why });
   // A card Nan keeps is marked as such, apart from a thing he cannot afford (`data-not-now`).
   return (
@@ -416,7 +418,7 @@ function NotNow(props: { readonly title: string; readonly why: string; readonly 
  * Words a screen reader and the cold read take as the control's, drawn nowhere: the shell's own pattern (ui/Offer.tsx),
  * a box a pixel square, clipped to nothing.
  */
-const UNSEEN: CSSProperties = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
+export const UNSEEN: CSSProperties = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
 
 /**
  * A price in prize money: the glyph and the number, said after what it buys as "…, for 50". Regression (the cold read,
@@ -520,7 +522,7 @@ export function offerWords(what: Offer["what"], heal: number, held = false, stud
       if (held) return { glyph: "page", label: studyLabel(study), n: null, tip: heldTip(study) };
       return { glyph: "page", label: studyLabel(study), n: null, tip: { title: "Ruth reads you a page", line: `Pick ${cardsWord(study)} of your deck, one at a time, and she makes each better.` } };
     case "fence":
-      return { glyph: "shop", label: "Shop", n: null, tip: { title: SHOP_HEADING, line: "Buy cards and trophies, or pay to take a card out." } };
+      return { glyph: "shop", label: "Shop", n: null, tip: { title: SHOP_HEADING, line: "Buy a tray of two things, or pay to take a card out." } };
   }
 }
 
@@ -912,42 +914,25 @@ function Reward(props: Dressed) {
 
 // ---- Nan's hatch (the shop) ---------------------------------------------------------------------------------------------
 
-/** A card for sale: its price, and `full` where it is at her half price (LN538): the price it would be, struck out. */
-type ForSale = Offered & { readonly price: number; readonly sold: boolean; readonly full?: number };
-type TrophyForSale = TrophyOffered & { readonly price: number; readonly sold: boolean };
-
-/**
- * The shop's controls: each card for sale, on her first shelf (`cards`) and on her own (`own`: core `FenceView.secondShelf`,
- * cards only she sells; LN538, 2026-12-19), each trophy, each card of the deck she would take out, and leaving.
- */
-export function shopParts(m: Model): { readonly cards: readonly ForSale[]; readonly own: readonly ForSale[]; readonly trophies: readonly TrophyForSale[]; readonly removal: number | null; readonly remove: readonly Offered[]; readonly plain: readonly Legal<Shape>[] } {
+/** The shop's controls: each tray on her lift (trays.tsx), each card of the deck she would take out, and leaving. */
+export function shopParts(m: Model): { readonly trays: readonly Tray[]; readonly removal: number | null; readonly remove: readonly Offered[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
   const legal = m.legal;
-  if (o === null || o.screen.view !== "fence") return { cards: [], own: [], trophies: [], removal: null, remove: [], plain: [...legal] };
+  if (o === null || o.screen.view !== "fence") return { trays: [], removal: null, remove: [], plain: [...legal] };
   const s = o.screen;
-  const sale = (c: FenceView["cards"][number], uid: number): ForSale => ({ card: c.card, uid, price: c.price, sold: c.sold, k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card) });
-  // Her first shelf's card at half price (core `fence.halfPrice`; LN538, LN541): its price under the one its rarity lists.
-  const listed = gameAt(o).content.economy.cardPrice as Readonly<Record<string, number | undefined>>;
-  const cards = s.cards.map((c, i) => {
-    const full = listed[c.card.rarity];
-    return { ...sale(c, 2000 + i), ...(full !== undefined && c.price < full ? { full } : {}) };
-  });
-  const own = (s.secondShelf ?? []).map((c, i) => sale(c, 2100 + i));
-  const trophies = s.relics.map((r) => ({ relic: r.relic, name: r.name, text: r.text, price: r.price, sold: r.sold, k: r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic) }));
+  const trays = traysOf(s, legal);
   const remove = s.removalUsed ? [] : o.run.deck.map((c) => ({ card: c, uid: c.uid, k: keyOf(legal, (a) => a.t === "removeCard" && a.card === c.uid) }));
-  return { cards, own, trophies, removal: s.removalUsed ? null : s.removalPrice, remove, plain: leftOver(legal, [...cards.map((c) => c.k), ...own.map((c) => c.k), ...trophies.map((t) => t.k), ...remove.map((r) => r.k)]) };
+  return { trays, removal: s.removalUsed ? null : s.removalPrice, remove, plain: leftOver(legal, [...trays.map((t) => t.k), ...remove.map((r) => r.k)]) };
 }
 
 /**
- * Her own shelf's caption (LN538, 2026-12-19; the owner: a shop's cards "a wider and different selection worth paying
- * for"): the words over the cards only she sells, what they mean in its tooltip.
+ * Her own cards' caption (LN538, 2026-12-19; the owner: a shop's cards "a wider and different selection worth paying
+ * for"): the words on the rim under a card only she sells, what they mean in its tooltip.
  */
 export const OWN_SHELF = { title: "Only at Nan's", line: "Cards no fight gives you. Any deck can use them." } as const;
 const OWN_CAPTION_H = 22;
-/** The caption's room over the shelf, clear of the rarity tags pinned over its cards' tops. */
-const OWN_CAPTION_GAP = 14;
 
-function OwnCaption() {
+export function OwnCaption() {
   const tip = useTip(OWN_SHELF, { focusable: false });
   return (
     <span {...tip} className="small" data-own-caption="" style={{ height: OWN_CAPTION_H, lineHeight: `${OWN_CAPTION_H}px`, flex: "none" }}>
@@ -956,35 +941,17 @@ function OwnCaption() {
   );
 }
 
-/**
- * A card for sale on a shelf: an empty space marked sold once bought, else the card, its price under it; at her half
- * price (LN538, LN541, 2026-12-19: Spire's shop puts one card on sale), marked "Half price" on a slip at its top, its
- * full price struck out before its price.
- */
-function SaleCard(props: { readonly c: ForSale; readonly o: Observation; readonly w: number; readonly h: number }) {
-  const c = props.c;
-  if (c.sold) return <SoldSpace w={props.w} h={props.h + PRICE_H + 4} what={c.card.name} />;
-  const button = <CardButton card={c.card} uid={c.uid} o={props.o} k={c.k} zone="shop" w={props.w} h={props.h} reason={notNow(c.sold, c.price, props.o.run.gold)} under={<Price n={c.price} full={c.full} />} />;
-  if (c.full === undefined) return button;
-  return (
-    <span style={{ position: "relative", display: "inline-flex" }}>
-      {button}
-      <HalfMark />
-    </span>
-  );
-}
-
-/** The words over a card at her half price (LN538): a slip on its top edge. A picture, never a control. */
+/** The words over a tray at her half price (LN538): a slip on its top edge. A picture, never a control. */
 export const HALF_PRICE = "Half price";
 /**
- * How far the slip stands over its card's top edge, clear of the name under it. Regression (seen on the pages,
- * 2026-12-22): it stood 10 px over, and hid the first line of a name of two lines ("CUT TO" of Cut to Black).
+ * How far the slip stands over its tray's top edge, clear of the names under it and of the cards' rarity tags beside it. Regression (seen on the pages,
+ * 2026-12-22): it stood 10 px over a card, and hid the first line of a name of two lines ("CUT TO" of Cut to Black).
  */
 const HALF_OVER = 18;
 
-function HalfMark() {
+export function HalfMark() {
   return (
-    <span data-half-price="" className="display" style={{ position: "absolute", left: "50%", top: -HALF_OVER, transform: "translateX(-50%)", whiteSpace: "nowrap", padding: "1px 8px", lineHeight: 1.25, borderRadius: 999, background: "var(--paper)", color: "var(--ink)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", pointerEvents: "none" }}>
+    <span data-half-price="" className="display" style={{ position: "absolute", left: "24%", top: -HALF_OVER, transform: "translateX(-50%)", whiteSpace: "nowrap", padding: "1px 8px", lineHeight: 1.25, borderRadius: 999, background: "var(--paper)", color: "var(--ink)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", pointerEvents: "none" }}>
       {HALF_PRICE}
     </span>
   );
@@ -997,85 +964,9 @@ function HalfMark() {
  */
 export const notNow = (sold: boolean, price: number, gold: number): string => (sold ? "Sold." : `It costs ${price} prize money, and you have ${gold}.`);
 
-/** A trophy for sale: its picture, name and price, what it does when pointed at; the button that buys it. */
-function TrophySale(props: { readonly t: TrophyForSale; readonly gold: number }) {
-  const t = props.t;
-  const short = notNow(t.sold, t.price, props.gold);
-  const tip = useTip({ title: `${t.name}: ${t.price} prize money`, line: t.text });
-  const why = useTip({ title: `${t.name}: ${t.price} prize money`, line: `${short} ${t.text}` });
-  // One that cannot be bought says why behind a hover on it, as a card for sale does: a disabled button takes no hover in
-  // some browsers. Regression (the first-timer, T7 r2, 2026-12-11): a trophy he could not afford was dashed, and its
-  // hover said nothing of why. The button inside says the same, since the shell opens the innermost tooltip under the
-  // pointer: the looker-rules and the first-timer (T7 r6, 2026-12-12) read only "Not enough prize money." there.
-  if (t.k === null)
-    return (
-      <NotNow title={`${t.name}: ${t.price} prize money`} why={`${short} ${t.text}`}>
-        <TrophySaleButton t={t} tip={why} reason={short} />
-      </NotNow>
-    );
-  return <TrophySaleButton t={t} tip={tip} reason={short} />;
-}
-
-function TrophySaleButton(props: { readonly t: TrophyForSale; readonly tip: ReturnType<typeof useTip> | undefined; readonly reason: string }) {
-  const t = props.t;
-  const tip = props.tip;
-  return (
-    <ActionButton actionKey={t.k} reason={props.reason} tip={tip} attrs={thingAttr(trophyPage(t.relic))} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 12px 6px 6px", minHeight: 0, width: TROPHY_W, textTransform: "none", whiteSpace: "normal", textAlign: "left", ...(t.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
-      <span aria-hidden="true" style={{ width: 52, height: 52, flex: "none", borderRadius: "var(--radius)", overflow: "hidden" }}>
-        <Art artKey={`relic/${t.relic}`} w={52} h={52} fit="contain" />
-      </span>
-      <span className="col" style={{ gap: 2, minWidth: 0 }}>
-        <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
-          {t.name}
-        </span>
-        <Price n={t.price} />
-      </span>
-    </ActionButton>
-  );
-}
-
-/** The goods' cards at most this wide, the gap between two, and the room under each for its price. */
-const GOODS_W = 164;
-const GOODS_GAP = 10;
-const PRICE_H = 24;
-/** A trophy for sale's width, and the gap between a row's parts. */
-const TROPHY_W = 220;
-const ROW_GAP = 18;
-/** A trophy for sale's height, and its column's for `n` of them. */
-const TROPHY_H = 64;
-const trophiesH = (n: number): number => (n === 0 ? 0 : n * TROPHY_H + (n - 1) * 10);
-
-/**
- * A card or a trophy sold: its place on the shelf left empty, with SOLD chalked in it, so it never looks like one he only
- * cannot afford. Regression (the looker-screen, T7 r3, 2026-12-12): a card bought faded exactly as one he could not afford,
- * and only its hover said "Sold."
- */
-function SoldSpace(props: { readonly w: number; readonly h: number; readonly what: string }) {
-  const tip = useTip({ title: `${props.what}: sold`, line: "You bought it. It's in your deck now." });
-  return (
-    <span {...tip} data-sold="" role="img" aria-label={`${props.what}: sold`} className="display" style={{ width: props.w, height: props.h, flex: "none", display: "grid", placeItems: "center", boxSizing: "border-box", border: `var(--stroke) dashed var(--line)`, borderRadius: "var(--radius-card)", color: CHALK, fontSize: "var(--fs-lg)" }}>
-      Sold
-    </span>
-  );
-}
-
 /** The shop's heading, as every page between fights has one (the looker-screen and the first-timer, T7 r3). */
 export const SHOP_HEADING = "The Shop";
 const HEADING_H = 34;
-
-/**
- * The goods' cards on the shop's page: as wide as `GOODS_W`, narrower where the room's height, less what else stands on
- * the page (`rest`), does not hold a row of them for each shelf, or where its width does not hold the longest row: `row`'s
- * cards and what stands `beside` them. Regression (seen on the pages, 2026-12-22): at 1728 by 934 they stood 128 px wide
- * with the page's lower third empty, their words at 11 px.
- */
-export function goodsSize(room: { readonly w: number; readonly h: number }, rest: number, shelves: number, row: { readonly cards: number; readonly beside: number }): { readonly w: number; readonly h: number } {
-  const each = (room.h - rest) / Math.max(1, shelves) - PRICE_H - 4;
-  const across = (room.w - row.beside - (row.cards - 1) * GOODS_GAP) / Math.max(1, row.cards);
-  const h = Math.max(60, Math.min(Math.round(GOODS_W * ASPECT), Math.floor(across * ASPECT), Math.floor(each)));
-  return { w: Math.round(h / ASPECT), h };
-}
-
 
 /**
  * The shop's page stands from its top, so a part that goes below (the take-out row once a card is out) moves nothing
@@ -1114,25 +1005,26 @@ function Shop(props: Dressed) {
   // The card taken out, by name, for the take-out's place once it is done (the page keeps no word of which: the engine's
   // shop says only that its removal is used).
   const [gone, setGone] = useState<string | null>(null);
+  // The tray under the pointer, for what its cards would do to the bag.
+  const [over, setOver] = useState<string | null>(null);
   return (
     <Page {...props} region="fence" style={SHOP_BODY}>
       {(room, o) => {
         if (o.screen.view !== "fence") return null;
-        const head = 28;
         const leave = parts.plain.length > 0 ? 44 : 0;
         const nan = nanSays(o);
         const face = hatchNanH(room.h);
-        const own = parts.own.length > 0;
-        // Two rows of wares (LN538, LN539): the five a fight could offer and the trophies; her own shelf, under its
-        // caption, and her take-out's offer. His deck is drawn only once the offer is pressed, over her page.
-        const fixed = leave + head + Math.max(HEADING_H, face) + 3 * GAP + (nan === null ? 0 : STORY_LINE_H + GAP) + OWN_CAPTION_H + OWN_CAPTION_GAP;
-        const row = { cards: parts.cards.length, beside: parts.trophies.length > 0 ? TROPHY_W + ROW_GAP : 0 };
-        const even = goodsSize(room, fixed, 2, row);
-        // The first row is as tall as its trophies' column where that is taller than its cards (three trophies, LN541).
-        const tall = trophiesH(parts.trophies.length);
-        const goods = tall > even.h + PRICE_H + 4 ? goodsSize({ w: room.w, h: room.h - tall }, fixed, 1, row) : even;
+        // The trays by decks of the lift, the take-out beside the last of them. His deck is drawn only once the take-out's
+        // offer is pressed, over her page.
+        const decks = decksOf(parts.trays.length);
+        const thing = trayThing(room, leave + Math.max(HEADING_H, face) + 2 * GAP + (nan === null ? 0 : STORY_LINE_H + GAP), decks);
         const offer = takeOutOffer(o.screen, parts, o.run.gold);
         const opened = props.model.removing === true && offer === "open";
+        const takeOut = <TakeOutOffer key="take-out" offer={offer} n={o.screen.removalPrice} gold={o.run.gold} ends={removalEnds(o.screen, o.run.gold, gameAt(o))} gone={gone} w={thing.w} h={thing.h} send={props.send} />;
+        const rows = Array.from({ length: decks }, (_, d) => [
+          ...parts.trays.slice(d * DECK_TRAYS, (d + 1) * DECK_TRAYS).map((t) => <TrayForSale key={t.id} t={t} o={o} w={thing.w} h={thing.h} onOver={setOver} />),
+          ...(d === decks - 1 ? [takeOut] : []),
+        ]);
         return (
           <>
             <div className="col" inert={opened} aria-hidden={opened ? true : undefined} style={{ alignItems: "center", gap: GAP, flex: "none", width: "100%" }}>
@@ -1140,33 +1032,9 @@ function Shop(props: Dressed) {
               <div className="row" style={{ gap: 14, alignItems: "center", flex: "none" }}>
                 {face >= 40 && <NanPicture w={Math.round((face * 4) / 3)} h={face} />}
                 <Heading glyph="shop" words={SHOP_HEADING} />
-                <BagLine o={o} by={1} />
+                <BagLine o={o} by={parts.trays.filter((t) => t.id === over && !t.sold).reduce((n, t) => n + trayCards(t), 0)} />
               </div>
-              <div className="row" style={{ gap: ROW_GAP, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap", flex: "none", marginTop: HALF_OVER - GAP }}>
-                <div className="row" data-zone="shop" data-glide="" style={{ gap: GOODS_GAP, flexWrap: "nowrap" }}>
-                  {parts.cards.map((c) => (
-                    <SaleCard key={c.uid} c={c} o={o} w={goods.w} h={goods.h} />
-                  ))}
-                </div>
-                {parts.trophies.length > 0 && (
-                  <div data-region="options" className="col" style={{ gap: 10 }}>
-                    {parts.trophies.map((t) => (t.sold ? <SoldSpace key={t.relic} w={TROPHY_W} h={TROPHY_H} what={t.name} /> : <TrophySale key={t.relic} t={t} gold={o.run.gold} />))}
-                  </div>
-                )}
-              </div>
-              <div className="row" style={{ gap: ROW_GAP, alignItems: "flex-end", justifyContent: "center", flexWrap: "nowrap", flex: "none" }}>
-                {own && (
-                  <div className="col" style={{ alignItems: "center", gap: OWN_CAPTION_GAP, flex: "none" }}>
-                    <OwnCaption />
-                    <div className="row" data-zone="own" data-glide="" style={{ gap: GOODS_GAP, flexWrap: "nowrap" }}>
-                      {parts.own.map((c) => (
-                        <SaleCard key={c.uid} c={c} o={o} w={goods.w} h={goods.h} />
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <TakeOutOffer offer={offer} n={o.screen.removalPrice} gold={o.run.gold} ends={removalEnds(o.screen, o.run.gold, gameAt(o))} gone={gone} w={goods.w} h={goods.h} send={props.send} />
-              </div>
+              <Lift decks={rows} />
               <Plain legal={parts.plain} />
             </div>
             {opened && <NanTakeOut o={o} parts={parts} ends={removalEnds(o.screen, o.run.gold, gameAt(o))} top={0} send={props.send} onTaken={setGone} />}

@@ -227,19 +227,20 @@ describe("the run's pages on a phone", () => {
     }
   });
 
-  it("stands Nan's shelf at the layout's goods, the take-out behind one control, and LEAVE", () => {
+  it("stands Nan's trays at the layout's, each one control with its two things and its tag, the take-out behind one, and LEAVE", () => {
     for (const s of PHONES) {
       const { markup, model, box } = onPhone(frame("shop"), s);
       const o = pageObs(model)!;
       const parts = shopParts(model);
-      const faces = tagsWith(markup, { "data-card-zone": "shop" }).filter((t) => /data-control="face-/.test(t));
-      const goods = parts.cards.length + parts.own.length;
-      expect(faces.length, at(s)).toBe(goods);
-      const l = phoneShopLayout(box.size, { bar: barNeedsOf(o, true), cards: goods, trophies: parts.trophies.length, removal: true, story: markup.includes("data-story-line") });
-      for (const t of faces) {
-        expect(Math.abs(boxOf(t).w - l.goods.w), at(s)).toBeLessThanOrEqual(1);
+      const trays = tagsWith(markup, { "data-tray": null });
+      expect(trays.length, at(s)).toBe(parts.trays.length);
+      const l = phoneShopLayout(box.size, { bar: barNeedsOf(o, true), trays: parts.trays.length, removal: true, story: null });
+      for (const [i, t] of trays.entries()) {
+        expect(boxOf(t), at(s)).toEqual(l.parts.find((p) => p.name === `tray ${i + 1}`)!.r);
         expect(Math.min(boxOf(t).w, boxOf(t).h), at(s)).toBeGreaterThanOrEqual(TAP);
       }
+      expect(tagsWith(markup, { "data-mini": null }).length, at(s)).toBe(2 * parts.trays.length);
+      expect(tagsWith(markup, { "data-tag": null }).length, at(s)).toBe(parts.trays.length);
       // The take-out is one control; his deck is not drawn until it is pressed.
       const open = tagsWith(markup, { "data-control": "take-out-open" });
       expect(open.length, at(s)).toBe(1);
