@@ -5,12 +5,12 @@
 // Two of a kind start a move apart (`startOf`), so their turns differ, but where a row or a room says otherwise.
 
 import type { ActionDef, EnemyDef, NonEmpty, Op, StatusTable } from "../../../packages/core/src/index.ts";
-import { actionId } from "../../../packages/core/src/index.ts";
+import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import type { FoeData, TrainEnemyEv } from "../mechanics/types.ts";
 import { THROUGH, TRAIN } from "../mechanics/types.ts";
 import type { Does, FoeRow, Move } from "./foes/rows.ts";
 import type { ActNo, FoeKey } from "./keys.ts";
-import { FOE_KEYS, FOE_ROWS, foe } from "./keys.ts";
+import { FOE_KEYS, FOE_ROWS } from "./keys.ts";
 
 export type Foe = FoeRow & { readonly act: ActNo };
 
@@ -111,10 +111,8 @@ function bothData(f: FoeData, hard: FoeData): FoeData {
   };
 }
 
-/** The enemy definition of a foe at both difficulties: its first moves as core's opener, its cycle after, its train data. */
-export function foeDefOf(key: FoeKey): EnemyDef {
-  const hard = HARD[key];
-  const f = FOES[key];
+/** An enemy of a foe as each difficulty has it: its first moves as core's opener, its cycle after, its train data. */
+export function enemyOf(key: string, f: Foe, hard: Foe): EnemyDef {
   const action = (id: string, m: Move, onHard: Move): ActionDef => {
     const effect = effectOf(m);
     const hardEffect = effectOf(onHard);
@@ -123,7 +121,7 @@ export function foeDefOf(key: FoeKey): EnemyDef {
   const opener = [...(f.waits === undefined ? [] : [action("wait", f.waits, hard.waits!)]), ...(f.first === undefined ? [] : [action("0", f.first, hard.first!)])];
   const cycle = f.cycle.map((m, i) => action(String(i + 1), m, hard.cycle[i]!));
   return {
-    id: foe(key),
+    id: enemyId(key),
     name: f.name,
     acts: [f.act],
     role: f.role,
@@ -136,4 +134,4 @@ export function foeDefOf(key: FoeKey): EnemyDef {
 }
 
 /** Every foe, in keys.ts's order. */
-export const ENEMIES: readonly EnemyDef[] = FOE_KEYS.map(foeDefOf);
+export const ENEMIES: readonly EnemyDef[] = FOE_KEYS.map((key) => enemyOf(key, FOES[key], HARD[key]));

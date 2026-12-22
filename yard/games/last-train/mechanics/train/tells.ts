@@ -32,7 +32,7 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `swap`: two carriages change places (`about` the one nearer the locomotive, `n` the other's number).
  * - `pickUp`: a Pick-up as a fight closes (`n` the carriages after it, 0 at the cap).
  * - `lay`, `lift`: a card laid in the turn, or taken back; `rest`: a carriage misses its turn in the pass; `out`: a fire goes
- *   out; `returned`: a card is back in the hand; `tuned`: a carriage works as if upgraded; `laterBlock`: Block promised.
+ *   out; `returned`: a card is back in the hand; `tuned`: a carriage works as if upgraded; `laterBlock`: Block promised; `eased`: Drag taken off (`n`).
  * - `still`: no pass this turn. `tip`, `cut`, `kick`, `saved`: a carriage gone (`about` its card and carriage), and how.
  *   `freeze`: one stopped for the next pass.
  *   `halve`: Heat a foe let out (`n`). `turned`: the train is turned round. `off`: a foe thrown off a carriage. `prick`,
@@ -83,6 +83,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   rest: (ev, _w, card) => `${cardOn(ev, card)} sits out this pass.`,
   returned: (_ev, _w, card) => `${card ?? "A card"} comes back to your hand.`,
   laterBlock: (ev) => `You have ${ev.n} more Block next turn.`,
+  eased: (ev) => `${ev.n} Drag off your train.`,
   tuned: (ev, _w, card) => `${cardOn(ev, card)} works as if upgraded for the rest of the fight.`,
   still: () => "The train makes no pass this turn.",
   tip: (ev, _w, card) => `${cardOn(ev, card)} is tipped off the rails and destroyed.`,

@@ -23,10 +23,10 @@
 //   for ever. A Coupling Rod sets off no Coupling Rod that a Coupling Rod set off.
 // - **A listener** hears a thing once for each time it happens, once it has happened: carriages first, front to back as
 //   they stood then, then what cards played have left (in the order played), then the fittings (in the order got). It
-//   hears whatever its carriage does, but not while the carriage sits out the pass under way (Drag, a foe aboard). It
-//   hears its own loss even then. An answer activates nothing, but for five words' answers: under `lost`, `shuffled`,
-//   `played`, `coupled` and `turnEnd` it may, and then it is the root of a chain of its own, and nothing its answer sets
-//   off is heard by it again until that chain is done.
+//   hears whatever its carriage does, but not while the carriage sits out the pass under way (Drag, a foe aboard). Even
+//   then it hears its own loss, and the foe that climbs onto it. An answer activates nothing, but for five words' answers:
+//   under `lost`, `shuffled`, `played`, `coupled` and `turnEnd` it may, and then it is the root of a chain of its own, and
+//   nothing its answer sets off is heard by it again until that chain is done.
 // - **What holds** holds while its card is coupled: Drag, a foe aboard and a pass sat out change nothing. A card laid this
 //   turn has not coupled: it does, hears and holds nothing yet, though its carriage counts as loaded and it has left the
 //   hand.

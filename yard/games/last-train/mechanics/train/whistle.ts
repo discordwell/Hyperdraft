@@ -158,12 +158,13 @@ function burnHand(ctx: TrainCtx): void {
 
 /**
  * A highball: the whole train runs now, ignoring Drag and clearing it, and once more for each of `morePasses`. The cars
- * of its first pass are the ash's to bill (`turn.highballs`), but for a `clean` one, which throws nothing. Its energy is
- * the caller's. Returns the cars that ran.
+ * of its first pass are the ash's to bill (`turn.highballs`), but for a `clean` one, which throws nothing; both are
+ * Highballs of the turn. Its energy is the caller's. Returns the cars that ran.
  */
 export function highball(ctx: TrainCtx, clean = false): number {
   const n = runTrain(ctx, "highball");
   for (let i = holding(ctx, "morePasses", 0); i > 0 && !ctx.port.over(); i--) runTrain(ctx, "highball");
+  ctx.s.turn.highballed += 1;
   if (!clean) ctx.s.turn.highballs.push(n);
   return n;
 }

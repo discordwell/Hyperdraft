@@ -150,8 +150,8 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "devil" | "herd";
  * - `mad`: it gains n Strength when another of its kind falls.
  * - `herd`: felled, it stampedes and costs Daisy `stampede` health; still standing as the fight ends, `spared` cows ride
  *   with her for the rest of the run.
- * - `calls`: the foe its `call` brings, one at a time. `then`: the foe that stands in its place once it falls (the Devil,
- *   aboard), with what that foe starts with.
+ * - `calls`: the foe its `call` brings, one at a time. `then`: the foe that comes in its place once it has fallen and no
+ *   foe stands (the Devil, aboard), with what that foe starts with. One a fight.
  */
 export type FoeData = {
   readonly at: Trouble;
@@ -271,7 +271,8 @@ export type EndStep = "laid" | "lever" | "end";
  * - `swung`: the cards laid over a loaded carriage (Swing Coupling), coupled at once: each activates as the turn ends, as
  *   any laid card does.
  * - `boilers`: Runaway Boiler clauses to pay at the whistle. `highballs`: the cars that ran in each highball this turn (the
- *   whistle's and a hand's), told to the ash at the whistle. `thrown`: Cinders thrown this turn by acts, told there too.
+ *   whistle's and a hand's), told to the ash at the whistle. `highballed`: how many there were, those that throw nothing
+ *   among them. `thrown`: Cinders thrown this turn by acts, told to the ash there too.
  * - `aimed`: the player has moved the sight this turn.
  * - `ending`: the step the turn's end is in (`EndStep`), from the whistle's start through the foes' turn, or null before
  *   it. While it is set, a card a train act draws and energy it gives go to `TrainState.next`, for they would go with the
@@ -302,6 +303,7 @@ export type TurnTally = {
   swung: number[];
   boilers: number;
   highballs: number[];
+  highballed: number;
   thrown: number;
   hitFoes: number[];
   reached: Record<string, number>;
@@ -336,11 +338,12 @@ export type FightTally = {
 };
 
 /**
- * What is there as the next turn starts: cards with its draw, then energy and Block, the cards that couple again (`back`,
- * each on the carriage it stood on or the first empty one, and nowhere with none empty), and whether the train makes no
- * pass.
+ * What is there as the next turn starts: cards with its draw, the cards that come back to the hand (`hand`) and those that
+ * couple again (`back`, each on the carriage it stood on or the first empty one), energy and Block, and whether the train
+ * makes no pass. A card that comes back is off the piles before the draw, so the draw never takes it; one that finds no
+ * empty carriage goes back to the discard pile, and one the Hangman's hook holds stays there.
  */
-export type Promised = { draw: number; energy: number; block: number; back: Lay[]; noPass: boolean };
+export type Promised = { draw: number; energy: number; block: number; hand: number[]; back: Lay[]; noPass: boolean };
 
 /**
  * The train in a fight (3.1 to 3.5, 10).
@@ -445,7 +448,8 @@ export type TrainRun = {
  * - `lay` and `lift` (card, flatcar; n the energy): a card is laid on a carriage in the turn, or taken back.
  * - `out` (card, flatcar): the fire on a carriage goes out. `rest` (card, flatcar): a carriage misses its turn in the pass.
  * - `returned` (card): a card of the train is back in the hand.
- * - `laterBlock` (n): Block promised for the next turn, told once a turn's end, its whole, as `later` is.
+ * - `laterBlock` (n): Block promised for the next turn, told once a turn's end, its whole, as `later` is. `eased` (n): so
+ *   much Drag is off the train, by a card of yours.
  * - `tuned` (card, flatcar): a carriage works as if upgraded for the rest of the fight.
  * - `still`: the train makes no pass as the turn starts, for that was promised away.
  * - `tip`, `cut`, `kick` (card, flatcar): a foe tips a carriage off the rails, cuts the back one off, or kicks one loose: told
@@ -458,7 +462,7 @@ export type TrainRun = {
  * Money taken and a foe called are core's own events (`gold`, `arrived`).
  */
 export const FIRST_EVENTS = ["light", "burnUp", "cows", "cab", "wide", "burned", "held", "later", "laterEnergy", "aim"] as const;
-export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "tuned", "still", "tip", "cut", "kick", "freeze", "saved", "halve", "turned", "off", "prick", "stampede", "spared"] as const;
+export const GROWN_EVENTS = ["lay", "lift", "out", "rest", "returned", "laterBlock", "eased", "tuned", "still", "tip", "cut", "kick", "freeze", "saved", "halve", "turned", "off", "prick", "stampede", "spared"] as const;
 
 // ---- the ash: `enc.mech.ash` (3.6, 5, 6.2) -------------------------------------------------------------------------
 

@@ -82,6 +82,7 @@ export function freshTurn(): TurnTally {
     swung: [],
     boilers: 0,
     highballs: [],
+    highballed: 0,
     thrown: 0,
     hitFoes: [],
     reached: {},

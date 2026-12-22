@@ -3,7 +3,7 @@
 // fittings.
 //
 // - A carriage that sits out the pass under way hears nothing in it but its own loss, which `leave` (run.ts) asks of it
-//   with the side it had as it went.
+//   with the side it had as it went; and one a foe climbs onto hears that foe climb.
 // - Each answer has a chain of its own, in the pass it is heard in: it counts to that pass, and what it activates it may
 //   activate once. While an answer is under way its listener is deaf, so nothing it sets off comes round to it.
 // - An answer of a carriage that dealt damage is itself heard, as damage a carriage dealt.
@@ -45,7 +45,7 @@ export function hear(ctx: TrainCtx, what: Hears, about: About, nth: Nth, chain: 
   for (const uid of coupledFlatcars(ctx).map((f) => s.cars[at(f)]!)) {
     if (port.over()) return;
     const f = flatcarOf(ctx, uid);
-    if (f === null || sitsOut(ctx, f, chain.how)) continue;
+    if (f === null || (sitsOut(ctx, f, chain.how) && !(what === "boarded" && about.card === uid))) continue;
     const side = sideOf(ctx, uid);
     if (side === null) continue;
     const dealt = answer(ctx, side, { face: "coupled", card: uid, flatcar: f, activated: false, by: null, root: uid, heard: true }, String(uid), what, about, nth, chain);
