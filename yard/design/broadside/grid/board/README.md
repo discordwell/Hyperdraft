@@ -114,3 +114,6 @@ In the first look with `near(p, k)`: `k` is 1 while the eye stands in her town a
 
 **Three rows at the wheel.** A toy without `deals` that exports `before(state)`, `{ f3: ['port'] }` with `port`, `starboard`, `bow` or `stern`, gets them: with the pointer on a wheel order, who will stand before
 which side the turn after, for port, for straight on and for starboard. On a phone the row of the order just given stands under it. What stands before her bow or her stern is dim: she has no guns there.
+
+If the toy also exports `stands(state)`, `{ f3: { gun: 'gun 4, Shutter', costs: 2, wait: 1 } }`, each foe has a row of its own: the gun it stands before, and in red the lights it costs there when it fires, filled when it fires at that END and framed when later. The sum stands beside the name of the swing.
+A foe in `see` may bring `adds`, words after what its fire costs, and `says`, a line of its own in its box.

@@ -41,6 +41,7 @@ function marks(t, future) {
     if (hot === side && shot) { // every gun that goes, every row, who is wrecked, and whom it is too small for
       for (const line of shot.lines) { t.outline(sc.high, [line.from], '#fff3cf', 1, { w: 4, y: sc.UP + 0.6 }); for (const c of line.cells) sc.low.poly(sc.poly(c, 0.96), '#ffe39a', 0.32, 0.5) }
       for (const q of v.foes.concat(v.small)) if (shot.gone.includes(q.id)) t.tag(sc.flat(q.at), 16, '✕', 'doom')
+      for (const h of through(v, shot)) { const q = v.foes.find((o) => o.id === h.to); t.tag(sc.flat(q.at), 0, `${h.shot} flies on`, 'weak') }
       for (const h of shot.hits) { const q = !h.dmg && v.foes.find((o) => o.id === h.to); if (q) t.tag(sc.flat(q.at), 0, `${h.stopped} is not enough for ${q.hull}`, 'weak') }
     }
   }
@@ -48,16 +49,32 @@ function marks(t, future) {
   for (const q of now.foes) foe(t, q, falls.has(q.id))
   for (const q of now.small) if (q.mine && q.kind === 'barge') t.tag(sc.flat(q.at), 6, q.hull, `keeps ${from(now.me, q.at)[1] < 0 ? 'port' : ''}`)
   for (const q of now.small) if (q.mine && q.hits) t.tag(sc.flat(q.at), 6, q.hits, 'keeps')
+  runs(t, future)
   coming(t, future)
+}
+
+/** Whom her torpedoes meet, before they are sent: with one lifted, at every place it can go; with one under way, beside it. */
+function runs(t, future) {
+  const up = t.root.classList.contains('carrying') && t.spots().filter((q) => /^card:/.test(q.key) && t.seen.hand.find((c) => c.uid === q.key.split(':')[1])?.id === 'torpedo'), sc = t.scene
+  const say = (q, long) => { const at = sc.flat(q.at), who = q.kind && kinds[q.kind].name, late = q.in ? (q.in > 1 ? `in ${q.in} turns ` : 'next turn ') : ''
+    t.tag(at, 0, !who ? (long ? 'meets nobody' : '–') : q.wrecks ? (long ? `${late}wrecks the ${who}` : `✕ ${q.hull}`) : long ? `${late}meets the ${who}<br>${q.n} is not enough for ${q.hull}` : `${q.n} < ${q.hull}`, `meets${q.wrecks ? ' good' : ''}${long ? ' long' : ''}${from(t.seen.me, q.at)[1] < 0 ? ' port' : ''}`) }
+  if (up?.length) for (const p of up) say(rules.meets(t.state, p.key).at(-1), p.key === t.over)
+  else for (const q of rules.meets(future.state)) say(q, true) // with the order under the pointer done already
 }
 
 /** What stands under a side's number: whom it wrecks if it fires now; if nobody, who is meant and why not. (The lead, 2026-12-22: "name who is meant, and say 'no gun faces the Fire Boat'".) */
 function fireSays(v, side, shot, later) {
   const n = v.me.power[side], the = (q) => `the ${kinds[q.kind].name}`
   if (!n) return later ? 'next turn' : v.me.loads.some((g) => g.side === side && g.id && !g.laid) ? 'no card here fires' : side
-  if (shot?.gone?.length) return `fire: wrecks ${shot.gone.length > 1 ? shot.gone.length : kinds[[...v.foes, ...v.small].find((q) => q.id === shot.gone[0])?.kind]?.name ?? 1}`
+  if (shot?.gone?.length) return `fire: wrecks ${shot.gone.length > 1 ? `${shot.gone.length}${through(v, shot).length ? '<br>flies on through' : ''}` : kinds[[...v.foes, ...v.small].find((q) => q.id === shot.gone[0])?.kind]?.name ?? 1}`
   const bare = v.foes.filter((q) => q.bare === side).sort((a, b) => a.hull - b.hull)[0], weak = v.foes.find((q) => shot?.hits.some((h) => !h.dmg && h.to === q.id))
   return bare && (bare.hull <= n || !weak) ? `no gun faces ${the(bare)}` : weak ? `too small for ${the(weak)}` : 'fire: nobody there'
+}
+
+/** Whom a side wrecks behind somebody it wrecks: what is left of that shot flies on, and the next gun fires through where the first one was. (The lead, 2026-12-22, when somebody had to work out why "wrecks 2": "One line or a mark that the side flies on through".) */
+const through = (v, shot) => {
+  const at = (q) => q.cells.map((c) => from(v.me, c)), gone = v.foes.filter((q) => shot.gone.includes(q.id)), wide = (q) => (q.kind === 'breaker' ? 1 : 0)
+  return shot.hits.filter((h) => { const q = h.dmg && gone.find((o) => o.id === h.to); return q && gone.some((o) => { const [f, l] = at(q)[0], [g, m] = at(o)[0]; return o !== q && l * m > 0 && Math.abs(m) < Math.abs(l) && Math.abs(f - g) <= wide(o) + wide(q) }) })
 }
 
 /** One gun, told beside her rail and not on her: a name and a number. Gold counts now, dark counts from next turn. A thin line leads to the gun. */
@@ -69,8 +86,8 @@ function gun(t, g, struck, out) {
 }
 /** A foe, in one mark above it, so that those behind each other are all read: the shot that wrecks it, and the turns until it shoots. Gold: a side that is ready wrecks it now. */
 function foe(t, q, falls) {
-  const n = q.wait, breaks = q.kind === 'breaker', said = q.hides ? (breaks ? 'waits' : 'hides') : n === null ? '' : n === 0 ? 'now' : `in ${n}`
-  t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks && !q.hides ? 'hits ' : ''}${said}</span>` : ''}${q.carries ? `<em>${cards[q.carries].name}${q.carries === 'bombers' ? ` ${q.due === 1 ? 'now' : 'next turn'}` : ''}</em>` : q.last ? `<em>${WORDS.last[q.last]}</em>` : ''}`, `needs${falls ? ' falls' : ''}`)
+  const n = q.wait, breaks = q.kind === 'breaker', said = n === null ? (q.hides ? (breaks ? 'waits' : 'hides') : q.held ? 'held off' : '') : n === 0 ? 'now' : `in ${n}`
+  t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks && n !== null ? 'hits ' : ''}${said}</span>` : ''}${q.carries ? `<em>${cards[q.carries].name}${q.carries === 'bombers' ? ` ${q.due === 1 ? 'now' : 'next turn'}` : ''}</em>` : q.last ? `<em>${WORDS.last[q.last]}</em>` : ''}`, `needs${falls ? ' falls' : ''}`)
 }
 /** Who comes at the end of this turn and of the next, where they will be. */
 function coming(t, future) {
