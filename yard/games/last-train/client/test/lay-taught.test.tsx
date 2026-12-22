@@ -118,7 +118,7 @@ describe("the fight says where it is on the line", () => {
 // T7 r1 p1, looker-rules 2: each fight's closing line was said only in the narration, and no page drew it.
 describe("the reward after a fight", () => {
   it("says the fight's closing line under its name, by who says it", () => {
-    const close = closingOf("a1_heelers", false)!;
+    const close = closingOf("a1_heelers")!;
     const m = unescape(drawn("reward"));
     expect(m).toContain('data-said="close"');
     expect(m).toContain(close.text);
