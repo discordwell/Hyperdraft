@@ -4,13 +4,13 @@ An offer of three cards should make him think: "Okay I might be able to try and 
 has said most often about our cards. A machine cannot see it, so one reader drafts through thirty offers and says which were real choices.
 Run it on every new pool, and again when a third of the cards have changed. It is advice: a list of edits, each answered by the lead.
 
-    pnpm sim:offers --game <id> --deal DIR      30 offers in 20 s: DIR/run-1..3/{deck,01..10}.md, and DIR/pool.md
+    pnpm sim:offers --game <id> --deal DIR      30 offers in 20 s: DIR/run-1..3/{deck,01..10}.md, words.md, pool.md
 
 The reader gets this page, `docs/yard/HIS-WORDS.md` and DIR. Not our notes on the game, and not what the cards are meant to do.
 
 ## The draft
 
-For each run, read `deck.md`, then the offers in order, one file at a time. Take one or pass, and hold the deck you make: what is in it now
+Read `words.md`, the game's glossary: it is what a player is told. For each run, read `deck.md`, then the offers in order, one file at a time. Take one or pass, and hold the deck you make: what is in it now
 decides the next offer. Write each answer before you open the next file:
 
 - what you took, and the card you nearly took;

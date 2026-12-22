@@ -4,7 +4,8 @@
 //
 // Plays whole runs and writes DIR/run-<n>/deck.md, the deck a run starts with, and DIR/run-<n>/<k>.md, its k-th offer of
 // cards: where it came, and each card as the page prints it, with what its upgrade says. Nothing says what the player
-// took. DIR/pool.md is every card a run can offer, to be read after the draft. A run that made fewer than `--each` offers is played again on the next seed.
+// took. DIR/words.md is the game's glossary, and DIR/pool.md every card a run can offer, to be read after the draft. A run
+// that made fewer than `--each` offers is played again on the next seed.
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -14,6 +15,7 @@ import { cardTextAt, legalAction, newRun, observe, seed, step } from "@yard/core
 import type { SkillName } from "../src/index.ts";
 import { SKILLS, gameRefOf, loadGame, makeBot, manifestOf, parseFlags, splitFlags } from "../src/index.ts";
 import { publicModel } from "../src/model.ts";
+import { loadTerms } from "../../wiki/src/load-terms.ts";
 
 const { values: v } = parseArgs({
   options: { game: { type: "string" }, deal: { type: "string" }, runs: { type: "string", default: "3" }, each: { type: "string", default: "10" }, seed: { type: "string", default: "1" }, skill: { type: "string", default: "greedy" }, difficulty: { type: "string", default: "regular" } },
@@ -56,6 +58,8 @@ function offersOf(runSeed: number): { readonly deck: readonly string[]; readonly
 const out = resolve(v.deal);
 mkdirSync(out, { recursive: true });
 const pool = Object.values(game.content.cards).filter((c) => c.rarity !== "starter" && c.rarity !== "special");
+const terms = await loadTerms(manifestOf(v.game));
+if (terms !== null) writeFileSync(join(out, "words.md"), `# The game's words\n\n${terms.terms.map((x) => `- **${x.name}**: ${x.short}`).join("\n")}\n`);
 const line = (c: CardDef): string => `- **${c.name}** (${c.type}, ${c.type === "junk" ? "no cost" : (c.base.cost ?? "no cost")}): ${cardTextAt({ game, combat: null }, c, 0)}`;
 writeFileSync(join(out, "pool.md"), `# Every card a run can offer\n${[...new Set(pool.map((c) => c.rarity))].map((r) => `\n## ${r}\n\n${pool.filter((c) => c.rarity === r).map(line).join("\n")}\n`).join("")}`);
 const [runs, each] = [Number(v.runs), Number(v.each)];
