@@ -53,7 +53,7 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 
 - Six Sides: with a strong deck, this turn only still wins almost half of the hard fights. Two Sides wins far less than The Crowd.
 - Full Side: the middle card of an offer costs One Great Side something in 76 of 100 offers, Give It Back in 52, The Boats in only 12; Roll Call is a bad pick in every deck. The counting tools are in `fullside/count/`.
-- Her Shadow: the count of the middle card is not finished.
+- Her Shadow: the middle card of an offer costs the full side something in 82 of 100 offers, the small ships in all, but the deck that crushes in only 33: it is the weakest and still wants anything. This turn only wins 20 and 38 of 100 of the two fights in the middle and none of the last two, and no voyage; what wins there is the Torpedo and the Fighters. The bare first deck and a Laden Freighter can stay beside each other forever. The deck Dead Weight loses the last two fights. The counting tool is `shadow/count.mjs`.
 - Nobody has listened to the sound.
 - Speed, measured once on the owner's own screen at double density: the board and a turn take the card 4 of 17 milliseconds, so there is room for much more of her. In the first lamp, from the first light on, the card says 40 and single pictures take 50: something there is heavy.
 - The asleep ship's town is plainer than the instrument's.
