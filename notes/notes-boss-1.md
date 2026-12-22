@@ -22,3 +22,7 @@ IDEAS so far: (1) THE SWORD: "A guard that lives through his sword keeps it." sw
 19:55 v8 BY HAND end-1.4 seed 51 (f4): T3 Silt in the ink halves the 8, the Feather Star alone takes it (gives up a small break); T4 Krill, ghost and a full Wreckfish in line against 10: 8, 3, and the Wreckfish takes 3: it is 14/4; T5 to T7 it strikes 14 a turn while the Jelly guards twice; won T7, cost 18.
 20:05 v8 BY HAND end-1.1 seed 61 (f5): T3 Silt halves the 8 for the Snipe Eel (two fry); T4 Fry, Fry, Rockfish stop the 10 and make it six sunk: two Coelacanths join; T5 Squat Lobster sinks all five sources, 17/17, takes the 12 alone: 29/17; T6 it strikes for the last 44 with the Coelacanths. Won T6, cost 2.
  BY HAND on v8, six fights: 25, 15 (same seed, one turn later), 30 (vent-6), 30 (shoal-6), 18 (end-1.4), 2 (end-1.1): mean 20, turns 6 to 8. DONE by hand. Left: the plate's stage line, last measure on the worker, Regular once, commit, StructuredOutput.
+19:35 real time. FINAL = v8, now the scratch's own boss-1 (commit 0333fcec1652d6d79fb0a5d9c43e0338f30f6dc1 in ~/wt/try-boss-1; bb/old.mjs is today's one). Same seeds, old -> new:
+  bold (knows), end-1.4..6, 18 fights: 9.6 -> 18.3, turns 8.6 -> 7.6. looks, starter and end-1.4..6, 21 fights: 39 -> 29, 2 lost -> none.
+  small bot, 4 seeds, new: end-1.1 0.3, 1.2 0, 1.3 1 (two and three Coelacanths), 1.4 9.5, 1.5 18, 1.6 20.5, gulp 16.8, rise 24.3, bones 25.3, shoal 26, vent 33.3; 44 of 44 won, 6.5 to 8.3 turns. Regular, looks: 13.5.
+  By hand 25, 15, 30, 30, 18, 2: mean 20.

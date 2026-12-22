@@ -19,3 +19,12 @@
 - (The clock times above are the files' own, read back; I had guessed them at first.)
 ## 18:56 Measures begin
 - The bot's rough fight now has those with Rise go up and come down (value.ts `up`, middling.ts Deeds `again`, `joined`: learned by doing it, no card named). Tools: ~/coordinator/rise-tools (go.sh runs ab.ts on a worker in a tree of its own; got.sh fetches and reads). r1 = 12 seeds, three points of a run, ways end0 end1 mine0 mine1 and mine1 with the bot liking a rise by 2 and 4 more, w2.
+## 19:10 r1 read (20 fights a way, paired on seed, deck and fight; stopped there, enough to choose)
+- Health lost a fight, Hard, the search player: as it was (end0) 22.2 +-5.2, one lost. A (end1) 20.9, against as it was -1.4 +-3.1: nothing. B (mine0) 15.8, -6.4 +-4.2. C (mine1) 13.2, -9.0 +-4.6. Liking a rise by 2 or 4 more changes nothing (-8.8): the bot sees what rising is worth by itself.
+- So C, measured as well as by hand. 1.96 standard errors: a gain is likely, its size is not known.
+## 19:10 C built in the rules (commits 6a9c5238e and after): an act 'rise:f3' like an Act, memo.rose on the card, once a turn by the card's uid. Gone: the order r at END TURN, the one-turn Rise mark, risers in the hand's limit.
+- Cards: Moray, Feather Star, Cleaner Shrimp (plain; practised: 'and can still guard') have the word; Dim Water 'When you lay it, any follower can rise.'; The Night Rise 'all followers have Rise and join Quick', practised 2 less each rise.
+- r2 (w1, seeds 1..14) and r2b (w2, 101..114): rise, bones, shoal, gulp, vent at three points, the rule as committed. The workers are crowded (load 35 to 50 on 8 cores).
+## 19:19 The lead's count of rising turns (players, addendum 72), and what I take from it
+- Asked: does "it strikes, then rises" (D) beat C, since half of the gains were paid for with a strike? Reckoned by the turns, not measured: over two turns D gives one strike and one joining, on guard in one hunt's turn; or two joinings and no guard. C gives one strike and one joining, on guard in one; or two joinings and on guard in both. So C has all that D has and one line more, the price falls the same, and D needs an order at END TURN. D is out.
+- Asked: is there one worth rising a second time at two and three mana? Old pool: Lanternfish did 85 of 139 rises. Now Moray and Nautilus at three, Feather Star, Cleaner Shrimp, Glass Shrimp and Snipe Eel at two. The next measure counts rises by card.

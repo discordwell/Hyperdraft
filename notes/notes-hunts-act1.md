@@ -13,3 +13,4 @@ Goal: the six hunts of docs/yard/pelagic/anew/hunts-more.md in the rules, land a
 - By hand, second numbers: Mackerel starter 33 about 25 lost by turn 8 (too much, taken back); Thresher shoal-6 seed 9 lost 9 by turn 6 with the hunter at 26.
 - By hand, third numbers: Humpback shoal-6 seed 3: won turn 7, lost 17, and every turn asked who is worth a place (cards no place could take went into the ink). Thresher rise-6 seed 3: 11 lost by turn 6, hunter at 21; the tail turns asked for the one 4/4 to go alone, the rest to eat or guard.
 - away is told after the hunter is gone, so the log says it once.
+- By hand: Mackerel vent-6 seed 8, fourth numbers: 6 lost by turn 5, hunter at 16; quiet turns went to Settle and a meal, loud ones to three guards.

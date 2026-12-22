@@ -109,3 +109,11 @@
 18:51 addendum 69: 91 written lines met by nobody (pnpm yard met --game pelagic --unused). The best get a place that never holds a player up (one line on the reward's page, a boss's fall), the rest go. Trunk joined at 4ccbaa993, 72 projects typecheck.
 18:55 addendum 70: players run Bones and Vent forced on the same thirty starts, both about 19:35; the count of turns a riser had and gave up about 19:30. Nothing asked.
 18:56 Coelacanth (uncommon, 7/6, joins free after four sank): in 28 of 36 run decks, up to three copies at once on turn 4. Decided: one joins for every four that sink; one copy keeps all its strength. value does it after its thirty strong runs, which first count its share.
+19:07 asked for 2 more workers: w1 at 48, w2 at 35 on 8 cores.
+19:10 addendum 71: room for one more worker; the bosses' measures go there.
+- 19:15 third worker up (w4); bosses' measures and the suites on 4ccbaa993 go there. Released when bosses and Act 3's hunts are in.
+- 19:19 addendum 72: of 616 turns a follower could rise, half bring a gain and half of those cost a strike or health; free ones are small; Lanternfish is 85 of 139 rises. Passed to rise with "it strikes, then rises" as a third rule to try. Vent forced 0 of its first 8, Bones 4 of 9: value looks at Vent after Coelacanth.
+- 19:19 played by hand on 4ccbaa993: Tiger Shark (won T6, 3 health; whose food it is was a real choice on turn 2) and the Humpback's start; both rules read clearly. Left as they are.
+- 19:19 Rise: rule C chosen by the lane and by me: 'Once a turn it can go back to your hand, 1 cheaper', done in her turn like an Act. 20 paired fights: 9.0 +-4.6 health less than as it was; A 1.4, B 6.4. Moray, Feather Star and Cleaner Shrimp get the word.
+- 19:24 addendum 73: Vent forced 2 of 13, Bones 8 of 17; Vent ends mostly in Act 2, in no one fight. Followers standing, turn by turn, due 19:45. On the board for value.
+- 19:26 Coelacanth landed (862b9103e): one joins for every four that sink; one copy a little better than before, second and third copies far less (2: 11.2 against 7.8 lost a fight; 3: 11.6 against 4.8; none 22.3).

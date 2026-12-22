@@ -4,6 +4,8 @@
 - Read both hands; played today's hand at 1728 by 934 (mouse) and 844 by 390 (finger): 11 kinds of card, ink of 1, 2 and 3 cards, a card too dear, 11 cards held.
 - Merged pelagic/screen d6a5925b9 (the taller cards).
 - This list written before any code.
+- Built and pushed (pelagic/onehand). How each line came out: SAME where it says SAME. 9 to 12, 33, 45, 46 and 47 do as before through a round-about of ours (named under `harness:`), except that a PULL on a card of no use on a desk is silent (a press says why), and on a phone a tap on one opens its tooltip as a page. 5, 26 and 54 to 56 as written there. 51: since the hand of 10fa68d9c a card dragged onto the water answers too. 24: not slower (see the report).
+- Merged pelagic/screen again (the story's pictures, six hunts, the hand's drop that answers).
 
 ## What our hand does today, line by line
 SAME = the shared hand does it the same. OTHER = it does it otherwise (which is better, and why). CANNOT = see the `harness:` lines.
@@ -91,10 +93,11 @@ SAME = the shared hand does it the same. OTHER = it does it otherwise (which is 
 
 ## harness: lines (each met by playing Pelagic on the hand; line numbers of yard-trunk's Hand.tsx, plays.ts, now.ts as merged here)
 Where Pelagic goes round one meanwhile, the round-about is named, so it can be deleted when the hand has it.
+harness: Hand.tsx:267 A BUG, and the first to mend: a card played keeps its marks (`settle` returns on "play" before `setMarks`, and marks are kept by uid). Play Quake with one source marked, UNDO it, or draw it again a turn later with only drags in between, and drag it once onto the water: it plays at once with the old mark (plays.ts:175 lets a card with marks go by its first drop). Wanted: a play clears the marks. Picking the card up by a press clears them, a drag does not. Nothing goes round it; client/test/cards.browser.ts faults on it for the cards of any number (Squat Lobster, Quake, Argonaut, Feel Around).
 harness: Hand.tsx:624 the lifted card has one size and is always drawn: over a place it covers the numbers the play would make there. Wanted: the game says, by the place it is over, a size, how far over the pointer, or not drawn at all (DragLayer has `sizeAt` and `clear`). Round it: `heldCss` in client/hand.tsx.
 harness: Hand.tsx:210 a place whose key is not in the legal list is a disabled button: a drop there plays, a press does nothing. A list that leaves out some sets of things (any number of followers) is common. Wanted: a press sends what a drop sends. Round it: such places go by `gives` (`sent` in cardsOf).
 harness: Hand.tsx:552 a `shut` place takes no press: with the card up the press goes through to the open table and plays the card there. Wanted: it says its word and the card stays up. Round it: `shut` in cardsOf, `shutBy` in fight.tsx `give`.
-harness: Hand.tsx:552 a card with a `why` that is up has no place at the open table: a press there does nothing, or presses what lies under. Wanted: what a drop there does (plays.ts:164: back, and why). Round it: `water-refuses` in fight.tsx.
+harness: Hand.tsx:552 a card with a `why` that is up has no place at the open table: a press there does nothing, or presses what lies under. Wanted: what a drop there does (plays.ts:172: back, and why). Round it: `water-refuses` in fight.tsx.
 harness: Hand.tsx:482 on a desk a press or a pull on a card that can go nowhere is silent: only its tooltip says why, after a moment. Wanted: the `why` over the card, as for one let go on the table. Round it: the click round `<Hand>` in fight.tsx (a pull stays silent).
 harness: Hand.tsx:132 on a phone a tap on a card that can go nowhere opens its tooltip as a page over the game's own `look`, which line 481 opens by the same tap; the page hides most of the table and must be closed. Wanted: the look alone. Nothing goes round it.
 harness: Hand.tsx:342 and :591, now.ts:64 the number keys cannot be given to the game: in Pelagic 1 to 9 pick a fish (the owner's three ways to give an order). Wanted: `keys={false}`, no badges. Round it: fightKeys takes every digit, `[data-hand-key]` is hidden.
