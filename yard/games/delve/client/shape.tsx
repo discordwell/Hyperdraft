@@ -293,17 +293,17 @@ export type Beside = {
  * What a card that reads a count reads in the Work as laid, by its op (mechanics/types.ts CourseOp; asks T4-drive-op,
  * T4-road-ops, T5-fold-chip): the count, what it gives at that count, and whether the Work counts it (one Fold and one
  * Temper count, the larger; of two alike, the one to the left). Read off the forecast's own Work and the module's own
- * functions (course/standing.ts `driveTimes`, `foldSteps`, `temperTiers`), never a copy of their rules.
+ * functions (course/standing.ts `driveTimes`, `foldGives`, `temperTiers`), never a copy of their rules.
  *
  * - `hitStanding` (Drive Home): `count` Cairns standing as it fires; it hits `times` of its size.
- * - `foldMend` (Raise the Fold): `count` other walls standing (standing.ts `foldCounted`); every wall mends `steps` times the Fold's own more.
+ * - `foldMend` (Raise the Fold): `count` other walls standing (standing.ts `foldCounted`); a card laid next to a wall gives it `gives` times the Fold's own size.
  * - `edgeTier` (Temper): `count` edges it counts laid this Work; every edge laid fires `tiers` higher.
  * - `countLaid` (Counting Stones): `count` cards counted once the Work is done, since the last that fired more; every
  *   `of`th fires `times` times.
  */
 export type Scale =
   | { readonly op: "hitStanding"; readonly count: number; readonly times: number }
-  | { readonly op: "foldMend"; readonly count: number; readonly steps: number; readonly counts: boolean }
+  | { readonly op: "foldMend"; readonly count: number; readonly gives: number; readonly counts: boolean }
   | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly counts: boolean }
   | { readonly op: "countLaid"; readonly count: number; readonly of: number; readonly times: number };
 

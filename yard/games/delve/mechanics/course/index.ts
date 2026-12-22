@@ -79,13 +79,6 @@ export function foundWidth(game: Game, deck: Readonly<Record<string, { readonly 
 /** The course's length a fight opens with: the place's, at most the cap where there is one (cap 1, bold B8: 0 is no top). */
 const openLength = (t: CourseTuning, pi: number): number => (t.cap > 0 ? Math.min(t.cap, t.lengths[pi]!) : t.lengths[pi]!);
 
-/** Rule course.fold-strike's sentence for a wall built under the Fold, by `foldFresh` (fork mason-blow). */
-const FOLD_FRESH: Readonly<Record<CourseTuning["foldFresh"], string>> = {
-  whole: "A wall built while the Fold stands hits at once, for what it will gain, and a Rampart gives that much Guard. ",
-  base: "A wall built while the Fold stands hits at once, for its own gain alone, and a Rampart gives that much Guard. ",
-  none: "",
-};
-
 /**
  * Rule course.forge's sentence (4.2; forge.ts `forgeMenu`, `forgePrice`): raises while the ore lasts (LN43), each as high
  * as the ore's metal, at each metal's price from the tuning.
@@ -556,12 +549,9 @@ const RULES: readonly MechRule[] = [
   { id: "course.spike", text: spikeRule() },
   // Round 5 (2.4, "What a card counts" and "The rise"; 16.0 item 7): what a road counts, and the rise. A `stacks` rule.
   { id: "course.count", text: countRule() },
-  // Rounds 5 and 6 (section 3, promise 28); T5 r8 closed fork mason-blow on strike-base, so its first strike is read off
-  // the tuning as decided (`foldFresh`). An `exact` rule.
-  // A1 (text.rule-sentence, at most 45 words a sentence): its first sentence split in two.
-  // 2026-12-21: it counted "the walls standing" straight after "each wall, the Fold among them", so the Fold and one wall
-  // read as two and promised a step the Work does not give (standing.ts `foldCounted`: the other walls, no Fold).
-  { id: "course.fold-strike", text: `While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. The Fold counts the other walls standing, never itself or a second Fold. With two of them each wall gains the Fold's own size once, with three 3 times, with four 6 times, and more after; with one, nothing more. Each wall hits the front foe for all it gains. ${FOLD_FRESH[COURSE_TUNING.foldFresh]}${foldCopiesWords(COURSE_TUNING)}` },
+  // Section 3, promise 28 (2026-12-22: the walls hit for what they gained by themselves, so three of them won a fight with
+  // nothing laid). The Fold counts the other walls, no Fold (standing.ts `foldCounted`). An `exact` rule.
+  { id: "course.fold-strike", text: `While Raise the Fold stands and is not flat, each card laid next to a wall, on either side, gives that wall health each time it fires. The Fold is a wall too. It gives its own size, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself or a second Fold. Walls hit the front foe for all the health cards give them, and for none of what they gain on their own at each Work. ${foldCopiesWords(COURSE_TUNING)}` },
   // Round 5 (section 3, promise 29), with LN92 (4) (2026-12-11, the maintainer): in the Work it is set Temper lifts the
   // edges to its right one step fewer, as decided (`temperSet` "fewer"; fork temper-step), and no rule forbids a
   // first-Work kill (LN74). An `exact` rule.
