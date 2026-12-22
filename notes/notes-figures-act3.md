@@ -9,3 +9,4 @@
 - skin.test.ts fails on "siphonophore: The Long One, Siphonophore" (a card and an old hunter share a body), not from these figures.
 - 18:29 MEND round started (goosebeak, rattails worst; also coils of brisinga and phantom_jelly, mop_crab's strike end, claws). Pictures in /tmp/fig-act3/mend.
 - 18:35 mended in the file, not committed yet: goosebeak (tusks, straight mouth, gape, rams forward), rattails (three bigger fish, teeth, striker clear of the others), phantom_jelly and brisinga coils, mop_crab claws and strike, carrier_crab claws folded at rest. No lids or brows: packet-lime-mat.md forbids them.
+- 18:39 MEND done at 013477c2c (after f1151efa8), not pushed. Pictures: /tmp/fig-act3/mend/{before,before2}.png against mend/web/big.png, small2.png, small-strike.png; counts.png is new. roster.ts has the Blue's rows twice since merge 5133bd271 (stand-ins from pelagic/screen on lines 15-16 above the real ones): tsc fails there, not mine.

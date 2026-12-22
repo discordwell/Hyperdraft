@@ -169,3 +169,14 @@ All in ~/coordinator/value-tools; whole measures go to w2 (mine) or w1, never to
 3. Two builds against each other: the same seeds for both and `pair.py`; about 24 runs tell 10 health of a boss, no less.
 4. A whole act with foes tried without a commit: `mkfoes.sh <commit>`, then `act1.sh <name> <ways.json> 200 401 24 2000001`; ways.json lays turns, health and frenzy over a hunter ("boss-1": {"turns": "G1 | L4 L2 | ..."}); `act1read.py /tmp/a1/<name>-bold.jsonl --short`.
 5. Which turn took what: `byturn.ts <log dir>` on whole runs, or act1read.py without --short.
+
+## 18:46 Act 1, the setting that holds (b2e6381ff)
+- Three strikes on turns 4 and 5 (hard 4, 5, 6), the frenzy on turn 8 (hard 9) and of two strikes. Fresh seeds: looks 143 of 300 past Act 1 (48%; 175, 58%, with what was landed at 17:39), 11.1 / 19.4 a fight; bold 24 from 2000101: 3.0 (51% free) / 7.0 (19% free), before 1.9 (67%) / 3.5 (40%).
+- Tried and left: hunts with more bite only from stop 5 on (looks 38%, bold 3.5): no better than the same bite all through, so `caseRows` is no way out.
+- The aims (bold 4 to 6 and a third free, looks 45 to 60) cannot both be had by numbers of today's three: 1 health more for the bold in a plain fight costs about 10 looks players of 100.
+- RISE is another lane's from 18:45 (~/wt/rise). For it: tries.ts has giant_larvacean, feather_star, bomber_worm and moray with Rise, --likes 3 makes the bot like a rise, and it counts the turns on which a rise was possible; never run on more than two fights.
+
+## 19:02 Coelacanth, and what is under way on w2
+- Coelacanth said before: "When four followers have sunk in a fight, it joins free, from wherever it is." / practised "Each time four followers have sunk in a fight, it joins free, from wherever it is, or a copy does." Now (f1603b4bf, not landed until measured): "For every four followers that sink in a fight, one Coelacanth joins free, from wherever it is." / practised "For every three ...". The rule: joinfree(me,n) lets one of a name join for each n.
+- strong.sh <name> <place> <runs> (30 Hard runs of the players' strongest on 152a02963, places 240 to 269, rows ~/results/strong/hard30.jsonl), strongread.py, holdread.py (which cards decks hold). That player is `--bot p4 --max-steps 50000 --probes 1 --distinct 1`, not my bold bot.
+- Queued behind it: coel.ts (none to three copies, rule before and after; coelread.py), then tries of Grab at any foe (cost 1, cost 2, cost 2 and a card), Punch (grows 1), Cannonball (twice, two fry, home, draw, food) in ~/results/tries-gp.jsonl and tries-cb.jsonl.
