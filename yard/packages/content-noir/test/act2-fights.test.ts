@@ -554,12 +554,12 @@ describe("The Bag Man", () => {
 describe("Coffee on the Picket Line", () => {
   it("puts a cup a turn in your hand, which stays there till it is drunk or handed on", () => {
     const s = start(noir, { case: "coffee_on_the_picket_line_act2", deck: Array<string>(12).fill("jab") });
-    expect([held(s, "cup_of_coffee"), byEndTurn(s)]).toEqual([1, "6 cups in the pot"]);
+    expect([held(s, "cup_of_coffee"), byEndTurn(s)]).toEqual([1, "5 cups in the pot"]);
     const t = play(noir, s, uidOf(s, "cup_of_coffee"));
-    expect(byEndTurn(t)).toBe("5 cups in the pot");
+    expect(byEndTurn(t)).toBe("4 cups in the pot");
     const u = end(noir, t);
     expect(held(u, "cup_of_coffee")).toBe(1);
-    expect([held(end(noir, u), "cup_of_coffee"), byEndTurn(end(noir, u))]).toEqual([1, "5 cups in the pot"]);
-    expect(byEndTurn(pitch(u, "cup_of_coffee"))).toBe("4 cups in the pot");
+    expect([held(end(noir, u), "cup_of_coffee"), byEndTurn(end(noir, u))]).toEqual([1, "4 cups in the pot"]);
+    expect(byEndTurn(pitch(u, "cup_of_coffee"))).toBe("3 cups in the pot");
   });
 });

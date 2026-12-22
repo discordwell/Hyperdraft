@@ -177,9 +177,9 @@ const picketLine: Place = { plate: "bg/district/cut", mirror: true, ways: [] };
 const SPECIAL_POLICEMAN = "the special policeman";
 
 /** Cups in the pot; what one drunk heals, and what one handed to a picket blocks as he stands by you; and how many left loosen a tongue. */
-const CUPS = 6;
+const CUPS = 5;
 const WARM = 3;
-const LINKED = 8;
+const LINKED = 5;
 const ENOUGH = 3;
 const CUP = cardId("cup_of_coffee");
 const cup = { ...face(0, [{ op: "heal", amount: WARM }], ["exhaust"]), once: true, spent: [block(LINKED)] } as const;

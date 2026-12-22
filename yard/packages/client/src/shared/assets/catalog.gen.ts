@@ -627,6 +627,7 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"person/ninth_ward_voters","kind":"person","contentId":"ninth_ward_voters","file":"person.ninth_ward_voters","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/mrs_urban","kind":"person","contentId":"mrs_urban","file":"person.young_wife","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/captain_toomey","kind":"person","contentId":"captain_toomey","file":"person.landlady","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"person/opal_finch","kind":"person","contentId":"opal_finch","file":"person.opal_finch","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/company_doctor","kind":"person","contentId":"company_doctor","file":"person.professor","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/mr_pryce","kind":"person","contentId":"mr_pryce","file":"person.mr_pryce","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"person/mrs_sabo","kind":"person","contentId":"mrs_sabo","file":"person.mrs_sabo","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -846,6 +847,7 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"bust/inspector","kind":"bust","contentId":"inspector","file":"bust.ostrow","parent":"bust/ostrow","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"bust/man_on_the_hose","kind":"bust","contentId":"man_on_the_hose","file":"bust.stevedore","parent":"bust/stevedore","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"bust/captain_toomey","kind":"bust","contentId":"captain_toomey","file":"bust.landlady","parent":"bust/landlady","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
+  {"key":"bust/old_sandhog","kind":"bust","contentId":"old_sandhog","file":"bust.pit_miner","parent":"bust/pit_miner","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"bust/nurse_marrow","kind":"bust","contentId":"nurse_marrow","file":"bust.housekeeper","parent":"bust/housekeeper","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"standinFacing":"right"},
   {"key":"bg/district/flats","kind":"bgDistrict","contentId":"flats","file":"bg.district.flats","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bg/district/narrows","kind":"bgDistrict","contentId":"narrows","file":"bg.district.narrows","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1005,11 +1007,11 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"scene/after_hours_at_lindauers","kind":"scene","contentId":"after_hours_at_lindauers","file":"scene.after_hours_at_lindauers","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/air","kind":"scene","contentId":"air","file":"scene.air","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/around_the_block","kind":"scene","contentId":"around_the_block","file":"scene.around_the_block","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
-  {"key":"scene/ashworth_study","kind":"scene","contentId":"ashworth_study","file":"scene.ashworth_study","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
-  {"key":"scene/ashworths_mirrors","kind":"scene","contentId":"ashworths_mirrors","file":"scene.ashworths_mirrors","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
 ];
 
 const PART_2: readonly CatalogRow[] = [
+  {"key":"scene/ashworth_study","kind":"scene","contentId":"ashworth_study","file":"scene.ashworth_study","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
+  {"key":"scene/ashworths_mirrors","kind":"scene","contentId":"ashworths_mirrors","file":"scene.ashworths_mirrors","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/bennys_envelope","kind":"scene","contentId":"bennys_envelope","file":"scene.bennys_envelope","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/big_sals_back_office","kind":"scene","contentId":"big_sals_back_office","file":"scene.big_sals_back_office","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/both_sides_of_the_street","kind":"scene","contentId":"both_sides_of_the_street","file":"scene.both_sides_of_the_street","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
@@ -1508,11 +1510,11 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"panel/a3.road","kind":"panel","contentId":"a3.road","file":"panel.a3.road","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/room9.coffee","kind":"panel","contentId":"room9.coffee","file":"panel.room9.coffee","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/room9.tag","kind":"panel","contentId":"room9.tag","file":"panel.room9.tag","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"panel/room9.statement","kind":"panel","contentId":"room9.statement","file":"panel.room9.statement","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"panel/room9.face_down","kind":"panel","contentId":"room9.face_down","file":"panel.room9.face_down","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
 ];
 
 const PART_3: readonly CatalogRow[] = [
+  {"key":"panel/room9.statement","kind":"panel","contentId":"room9.statement","file":"panel.room9.statement","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"panel/room9.face_down","kind":"panel","contentId":"room9.face_down","file":"panel.room9.face_down","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/room9.last_page","kind":"panel","contentId":"room9.last_page","file":"panel.room9.last_page","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/mirror_open","kind":"panel","contentId":"mirror_open","file":"panel.mirror_open","standin":null,"facing":"right","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"duty/study","kind":"duty","contentId":"study","file":"duty.study","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},

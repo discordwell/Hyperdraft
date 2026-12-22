@@ -14,7 +14,7 @@ const STRAKE = enemyId("captain_strake");
 
 /** The men on the picket, and the specials who come for them: each has a name, so that each can be swung at. */
 const PICKET = ["Stan Novak", "Big Joe Kral"] as const;
-const DEPUTIES = ["Moss", "Crane", "Pruitt"] as const;
+const DEPUTIES = ["Moss", "Crane", "Tate"] as const;
 /** What the paper pays for the story, by how many of the picket are standing at the end of it. */
 const PAYS = [15, 30, 45] as const;
 
