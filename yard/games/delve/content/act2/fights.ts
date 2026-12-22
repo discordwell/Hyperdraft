@@ -26,7 +26,7 @@ import type { Piece } from "../kit.ts";
 import { gives } from "../kit.ts";
 import { bossOpening } from "../told.ts";
 import type { InActTwo } from "./foes.ts";
-import { foeIdTwo } from "./foes.ts";
+import { foeIdTwo, slotsTwo } from "./foes.ts";
 import { sceneTwo } from "./scenes.ts";
 
 /** Where a fight stands in the act (story 6.1): what the act's map makes of it. */
@@ -133,16 +133,14 @@ export function closeOf(f: ActTwoFight): string {
 /** A fight's name: its piece's title. */
 export const nameOf = (f: ActTwoFight): string => sceneTwo(f.key).title;
 
-const slotOf = (key: InActTwo): EnemySlot => ({ enemy: foeIdTwo(key), cast: null, ownStep: null });
-
 function caseOf(f: ActTwoFight): CaseDef {
   const course: CourseCaseData = { place: "salt", ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.over === undefined ? {} : { over: f.over }) };
   const noise: NoiseCaseData = { sends: foeIdTwo(f.sends) };
-  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: f.then.map(slotOf) as [EnemySlot, ...EnemySlot[]], turn: null }];
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: null }];
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
-    opening: openingOf(f), people: [], enemies: f.foes.map(slotOf), waves,
+    opening: openingOf(f), people: [], enemies: slotsTwo(f.foes), waves,
     scene: { name: "The King's Stair", pattern: null },
     // No step: the cleared room passes the case (content/fights.ts).
     beats: [],

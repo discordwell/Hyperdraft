@@ -13,7 +13,7 @@
 // The data is content/foes.ts's shape (a move is its name, how its hits are done, and its parts) so the integrator can
 // join it to that table; `ACT_TWO_ENEMIES` builds it here the way that file does, so the act stands on its own.
 
-import type { ActionDef, ActionId, Difficulty, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, ActionId, Difficulty, EnemyDef, EnemyId, EnemySlot, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import { SHOCK } from "../../mechanics/course/foes/eel.ts";
 import type { CourseFoeData, HitFlag } from "../../mechanics/types.ts";
@@ -63,6 +63,8 @@ export type ActTwoFoe = {
   readonly opener?: Move;
   /** The cycle's order by the moves' places in `moves`, where it is not their listed order (the moves keep their ids). */
   readonly order?: readonly number[];
+  /** Of its kind who come in together, each opens one place further on in its order (act three's too). */
+  readonly opensApart?: true;
 };
 
 // ---- the act's foes ------------------------------------------------------------------------------------------------
@@ -70,7 +72,7 @@ export type ActTwoFoe = {
 export const FOES_TWO = {
   // 2026-12-22 (the foes' round): every other turn it asks where the row breaks (course/foes/eel.ts). Its moves keep
   // their places, so a saved fight's intent is still one of its moves: the Shock stands where its Lash did.
-  eel: { name: "Lake Eel", hp: [50, 57], night: true, role: "regular", moves: [move("Bite", "bite", hit([11, 17])), move("Coil", null, guard(10), rise(2)), move("Shock", "water", hit(SHOCK, 1, "stretch"))], order: [2, 0, 2, 1] },
+  eel: { name: "Lake Eel", hp: [50, 57], night: true, role: "regular", moves: [move("Bite", "bite", hit([11, 17])), move("Coil", null, guard(10), rise(2)), move("Shock", "water", hit(SHOCK, 1, "stretch"))], order: [2, 0, 2, 1], opensApart: true },
   // 2026-12-22 (the foes' round): its shell is its question (course/foes/shell.ts), so it closes up no more; a fight saved
   // on that move Snaps, and its order goes on.
   shell: { name: "Coiled Shell-Beast", hp: [84, 96], night: true, role: "regular", moves: [move("Snap", "bite", hit([20, 30])), move("Snap", "bite", hit([20, 30])), move("Spines", "bite", hit([7, 10], 3))], order: [1, 2] },
@@ -200,6 +202,16 @@ export function sizedTwo(key: ActTwoKey, courseSize: Scale = SIZE_TWO): EnemyDef
     triggers: [],
     mech: { course },
   };
+}
+
+/** The foes of one wave, front first, each on the move it opens on: the second of two Eels on Bite, so that one of them shocks each turn (2026-12-22, the foes' critic: both at once took 66 of her health on the first). */
+export function slotsTwo(keys: readonly InActTwo[]): readonly EnemySlot[] {
+  return keys.map((key, i) => {
+    const f: ActTwoFoe | null = key === "household" || key === "hornblower" ? null : FOES_TWO[key];
+    const order = f?.order ?? [];
+    const nth = keys.slice(0, i).filter((k) => k === key).length % Math.max(1, order.length);
+    return { enemy: foeIdTwo(key), cast: null, ownStep: null, ...(f?.opensApart !== true || nth === 0 ? {} : { opensOn: actionId(`${key}_${order[nth]! + 1}`) }) };
+  });
 }
 
 /** Act two's foes, as the content's enemies. */
