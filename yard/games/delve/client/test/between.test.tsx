@@ -15,6 +15,7 @@ import type { RelicId } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, cardsForSale } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, Legal, View } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -49,6 +50,10 @@ vi.mock("../peek.tsx", async (actual) => {
   const react = await import("react");
   return { ...real, Peekable: (p: { readonly uid: number; readonly children: ReactNode }) => react.createElement("span", { "data-peek-of": String(p.uid) }, p.children) };
 });
+
+// Told as what a press opened is drawn: its effect, which no page drawn to markup runs, keeps the press's second off it.
+const openedByPress = vi.hoisted(() => vi.fn());
+vi.mock("../../../../packages/shell/src/ui/click.ts", async (actual) => ({ ...(await actual<typeof import("../../../../packages/shell/src/ui/click.ts")>()), useOpenedByPress: openedByPress }));
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -282,6 +287,24 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     expect(store.getSnapshot().model.rested).toBe(nights.heals);
   });
 
+  // Regression (the kit's proof of a control behind a click, 2026-12-22): a double click on Keld's night, or two quick
+  // taps, raised whichever card of her list came to stand where the choice had been, and the night was spent.
+  it("opens each list as what a press opened, so the press's second takes no card of it, on the desk and on a phone", () => {
+    const phone = boxFor({ w: 750, h: 340 }, "phone");
+    if (!phone.ok) throw new Error("no phone box");
+    for (const box of [BOX, phone.box])
+      for (const work of ["sit", "burn"] as const) {
+        const store = bunk();
+        const page = () => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+        openedByPress.mockClear();
+        page();
+        expect(openedByPress, `${box.form} ${work} shut`).not.toHaveBeenCalled();
+        store.send({ kind: "local", msg: { t: "night", open: work } });
+        page();
+        expect(openedByPress, `${box.form} ${work} open`).toHaveBeenCalledTimes(1);
+      }
+  });
+
   it("opens each list over the page, every card of it a control, and shuts it with the night unspent", () => {
     for (const work of ["sit", "burn"] as const) {
       const store = bunk();
@@ -296,7 +319,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
         expect(open.includes(`data-action-key="${html(p.key)}"`), p.key).toBe(work === "sit");
         expect(open.includes(`data-control="${TAKE_OUT.pick(p.card.uid as unknown as number)}"`), p.key).toBe(work === "burn");
       }
-      expect(open).toContain(`data-control="${work === "sit" ? CONTROL.nightBack : WAY_BACK}"`);
+      expect(open).toContain(`data-control="${WAY_BACK}"`);
       expect(open.includes("data-pane-tier=")).toBe(work === "sit");
       const shut = slice.cancel!({ ...slice.init(), night: work });
       expect(shut?.night).toBeNull();
@@ -554,8 +577,8 @@ describe("a keepsake offered", () => {
 
 describe("the trader's page", () => {
   // A4 r4 fixer (2026-12-20; LN34, B5.21-words): her page at rest holds the service page's budget (facts.tsx
-  // `budgets.service`) whatever her line says. Her second shelf (ADDENDUM-12) set "Half price", "Only at Tansy's", three
-  // keepsakes and her removal's offer beside the line, and the graphics loop's frame `trader` held 32 words of 30.
+  // `budgets.service`) whatever her line says. Her second shelf (ADDENDUM-12) set "Only at Tansy's", three keepsakes and
+  // her removal beside the line, and the graphics loop's frame `trader` held 32 words of 30.
   it("keeps its words at rest inside the service page's budget, with her removal in reach, used or out of reach", () => {
     const s = frame(FRAME.trader);
     const o = engine.observe(s);
@@ -566,7 +589,7 @@ describe("the trader's page", () => {
     const over: string[] = [];
     for (const [name, at] of [["in reach", s], ["used", used], ["out of reach", short]] as const) {
       const page = pageOf(storeOf(at));
-      expect(drawn(page), name).toContain("Buy a card");
+      expect(drawn(page), name).toContain("Drag a card of yours onto one of hers.");
       const words = wordsAtRest(page);
       if (words.length > facts.budgets.service!) over.push(`${name} (${words.length}): ${words.join(" ").replaceAll("&#x27;", "'")}`);
     }
@@ -686,12 +709,12 @@ describe("every card a page draws stands in its peek (L118: any card anywhere sh
     expect(peeks(pageOf(storeOf(s)))).toBe(cards.length + forgeTiles(o, o.legal).length);
   });
 
-  it("on the trader: each card she sells", () => {
+  it("on the trader: each card she trades or sells, and each card of the pack", () => {
     const s = frame(FRAME.trader);
     const o = engine.observe(s);
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
-    // ADDENDUM-12 (2026-12-19; LN538): both her shelves. Her opened deck's cards are the shell's to raise (ui/TakeOut.tsx).
-    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length);
+    // Her opened deck's cards are the shell's to raise (ui/TakeOut.tsx).
+    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + o.inner.run.deck.length);
   });
 
   it("in the deck's drawer: every card of the deck", () => {

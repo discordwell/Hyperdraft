@@ -358,7 +358,7 @@ export const coldOpenRoll: RunExample = {
   title: "The cold open, rolled",
   teaches: [161],
   setup: { difficulty: "regular", seed: 1, start: { at: "morning", day: 1 } },
-  script: [expect({ check: "day", is: 1 }, { check: "playing", case: caseId("somebodys_been_in_her_room") })],
+  script: [expect({ check: "day", is: 1 }, { check: "playing", case: caseId("box_forty_one") })],
 };
 
 /** With a profile, the first cold open you have not seen. */
