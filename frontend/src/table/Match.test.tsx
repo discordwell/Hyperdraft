@@ -223,6 +223,21 @@ describe('a match in the page', () => {
     });
   });
 
+  it('a card let go on its own ghost, where it is shown to go, is played', async () => {
+    first = page([step(0, board())], { moves: [move('rock', { source: 'rock' }), MOVES[2]] });
+    preview = { ok: true, sure: true, board: board({ you: { hand: ['bolt'], units: ['rock'] } }) };
+    await sit('Rock');
+    under(document.querySelector('.t-board')!);
+    point('pointerdown', screen.getByLabelText('Rock'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(document.querySelector('[data-ghost]')).toHaveAccessibleName('Rock'));
+    under(document.querySelector('[data-ghost]')!);
+    point('pointermove', window, 52, 24);
+    point('pointerup', window, 52, 24);
+    await waitFor(() => expect(moves()).toEqual(['rock']));
+  });
+
   it('a unit put down that asks for a target stands where it was put, nothing else moves, and a click beside keeps it in hand', async () => {
     const units = { units: ['imp', 'elf'] };
     const cards = { ...board().cards, elf: { name: 'Elf', health: 1 }, hound: { name: 'Hound', health: 1 } };
