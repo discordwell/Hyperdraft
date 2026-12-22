@@ -343,7 +343,7 @@ export function rulesOf(book: FightBook) {
   }
   function hush(f: Foe, side: Side | "all", ev: Ev[], e: Stamp): void {
     f.mute |= side === "all" ? ALL : bit(side);
-    ev.push({ ...e, t: "mute", to: f.id, side });
+    ev.push({ ...e, t: "mute", to: f.id, quiet: side });
   }
   /** How many there are of what a card counts. */
   function count(s: Fight, of: Count, f: Foe, run: number, at: ReadonlySet<string>): number {
@@ -790,7 +790,7 @@ export function rulesOf(book: FightBook) {
         ev.push({ ...e(last), t: "crash", to: into === "me" ? "me" : into.id, from: f.id, x: r3((f.x + x) / 2), y: r3((f.y + y) / 2) });
         if (into === "me") hurtMe(s, hit, f.x, f.y, ev, e(last), f);
         else hurtFoe(s, into, hit * blame, ev, e(last));
-        stops({ ...e(last), by: idOf(into) });
+        stops({ at: r3(last / b.n), act, by: idOf(into) });
         ignite(s, into !== "me" && isFoe(into) ? [f, into] : [f], ev, e(last));
         continue;
       }

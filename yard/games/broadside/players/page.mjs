@@ -31,7 +31,7 @@ const { chromium } = createRequire(join(import.meta.dirname, "../../../packages/
 const browser = await chromium.launch({ executablePath, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio"] });
 const page = await (await browser.newContext(v.phone ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : { viewport: { width: 1728, height: 934 } })).newPage();
 const faults = [];
-page.on("pageerror", (e) => faults.push(String(e)));
+page.on("pageerror", (e) => faults.push(String(e.stack ?? e).slice(0, 900)));
 page.on("console", (m) => m.type() === "error" && faults.push(m.text()));
 // The road is drawn in software here, which takes a whole core: nothing is painted but for a picture.
 await page.addInitScript(() => {

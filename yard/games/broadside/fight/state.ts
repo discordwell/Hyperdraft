@@ -157,7 +157,10 @@ export type Ev = {
   readonly to?: string;
   readonly from?: string;
   readonly id?: string;
-  readonly side?: Gun["side"] | "all";
+  /** The side it came from, of whoever did it. */
+  readonly side?: Gun["side"];
+  /** The side of `to` that cannot honk now. */
+  readonly quiet?: Side | "all";
   readonly card?: string;
   readonly dmg?: number;
   readonly hp?: number;
