@@ -74,8 +74,8 @@ export const GOLD: Cards = {
       rule: ["struck: sting(it,2)"],
     },
     practised: {
-      text: "What hits it or blocks it is Stung as much as its own power, at least 2.",
-      rule: ["struck: sting(it,max(2,pw(it)))"],
+      text: "What hits it or blocks it is Stung as much as this one's power, at least 2.",
+      rule: ["struck: sting(it,max(2,pw(me)))"],
     },
     fact: "A small pink jelly that glows when a wave shakes it.",
   }),
@@ -330,11 +330,11 @@ export const GOLD: Cards = {
     name: "Mirrorbelly", animal: "mirrorbelly", rarity: "uncommon", step: 4, builds: ["sting"],
     cost: cost(1, "glow", "heat"), body: [1, 4],
     plain: {
-      text: "Whatever a foe does to it, damage or Sting, that foe gets too.",
+      text: "A foe that hits it takes the whole hit too, and any Sting it gives.",
       rule: ["struck: hit(it,n)", "stung if foe: sting(foe,n)"],
     },
     practised: {
-      text: "Whatever a foe does to any of your guards, damage or Sting, that foe gets too.",
+      text: "A foe that hits any of your followers takes the whole hit too, and any Sting it gives.",
       rule: ["struck yours: hit(it,n)", "stung yours if foe: sting(foe,n)"],
     },
     fact: "Has a mirror under its belly that throws light back down.",

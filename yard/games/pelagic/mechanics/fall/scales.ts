@@ -85,6 +85,7 @@ const BY_HAND: readonly (readonly [RegExp, string])[] = [
   [/\beatsources\(/, "sources you name"],
   [/\blook\([^)]*grow=/, "followers it turns up"],
   [/\bguests\(/, "guests it carries"],
+  [/^static guard_(?:each|all)\b/, "other guards"],
   [/\bburnednow\b|^vents.*\bn\b/, "food burned at once"],
   [/^struck.*\b(?:n|took)\b/, "damage it takes"],
   [/^static (?:eat|grow)_each\b/, "food your followers eat"],

@@ -172,7 +172,7 @@ export const HEAT: Cards = {
     },
     practised: {
       text: "Guest. What strikes its host is Stung as much as it dealt, at least 2.",
-      rule: ["struck host if not raked: sting(it,max(2,n))"],
+      rule: ["struck host if not raked: sting(it,max(2,took))"],
     },
     fact: "Carrier crabs hold one on their backs with their last pair of legs.",
   }),
