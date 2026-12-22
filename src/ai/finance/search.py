@@ -11,7 +11,7 @@ import random
 from dataclasses import dataclass
 from typing import Callable, Optional
 
-from src.ai.finance.worth import WEIGHTS, Weights, capital_worth, piece_worth, worth
+from src.ai.finance.worth import WEIGHTS, Weights, capital_worth, exposure, piece_worth, worth
 from src.engine import finance_core as C
 from src.engine.finance_core import HIDDEN, Floor, Move, Piece
 
@@ -23,6 +23,9 @@ class Level:
     answers: int        # lines looked at again after the other seat's turn (0: none)
     answer_nodes: int   # positions looked at in that turn
     worlds: int         # deals of the hidden cards the answers are read in
+
+
+STEP = 0.04             # of two lines that end alike, the shorter: nobody carries a Debt from one Trader to another for fun
 
 
 # ---------------------------------------------------------------- blocks
@@ -158,6 +161,7 @@ class Line:
     moves: tuple[tuple[Move, ...], ...]
     floor: Floor        # before the turn's end
     value: float
+    safe: bool = False  # looked at because it leaves the least open to the other side's next attack
 
 
 def plan(f: Floor, seat: int, level: Level, w: Weights = WEIGHTS, rng: Optional[random.Random] = None,
@@ -199,8 +203,13 @@ def plan(f: Floor, seat: int, level: Level, w: Weights = WEIGHTS, rng: Optional[
         beam = grown[:level.width]
     lines.sort(key=lambda x: -x.value)
     top = lines[:max(8, level.answers * 2)]
+    if level.answers and exposure(top[0].floor, seat) > 0.6:
+        for line in sorted(lines, key=lambda x: (exposure(x.floor, seat), -x.value))[:level.answers]:
+            line.safe = True
+            if not any(line is x for x in top):
+                top.append(line)
     for line in top:                                   # the turn's end itself: what the cards do then, and the Rate
-        line.value = _ended(line.floor, seat, w)
+        line.value = _ended(line.floor, seat, w) - STEP * len(line.moves)
     top.sort(key=lambda x: -x.value)
     return top
 
@@ -208,7 +217,8 @@ def plan(f: Floor, seat: int, level: Level, w: Weights = WEIGHTS, rng: Optional[
 def _ended(f: Floor, seat: int, w: Weights) -> float:
     g = f.copy()
     C.apply(g, ("end",))
-    return worth(g, seat, w)
+    v = worth(g, seat, w)
+    return v if g.winner is not None else v - w.danger * min(1.0, max(0.0, 2 * exposure(g, seat) - 1))
 
 
 def answered(f: Floor, seat: int, level: Level, w: Weights = WEIGHTS) -> float:

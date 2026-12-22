@@ -22,6 +22,7 @@ class Weights:
     low: float = 9.0            # how sharply Capital gets dear: value(c) = capital*c - low*3/(c+1)
     due: float = 0.3           # a Debt that would fall due if its Trader died: this share of its Capital
     tomorrow: float = 0.35       # the next day's Rate on the Debt still there, this share of it
+    danger: float = 6.0         # when the other side's Traders alone could take all the Capital left
 
 
 WEIGHTS = Weights()
@@ -108,6 +109,20 @@ def side_worth(f: Floor, seat: int, w: Weights = WEIGHTS) -> float:
 def _between(c: float, after: float, w: Weights) -> float:
     after = max(after, 0.35)
     return w.capital * after - w.low * 3.0 / (after + 1)
+
+
+def exposure(f: Floor, seat: int) -> float:
+    """The share of ``seat``'s Capital that the other side's Traders, as they stand, take in their next attack once
+    each of ``seat``'s ready Traders has blocked the biggest it can."""
+    s, foe = f.seats[seat], f.seats[1 - seat]
+    walls = sorted((f.health(p) for p in s.floor if not p.spent), reverse=True)
+    through = 0
+    for n, p in sorted(((f.attack(p), p) for p in foe.floor if C.ONE_DAY not in p.words), key=lambda x: -x[0]):
+        if walls and not f.has(p, SLIPS):
+            wall = walls.pop(0)
+            n = max(0, n - wall) if p.has(TRAMPLES) else 0
+        through += n
+    return through / max(1, s.capital)
 
 
 def worth(f: Floor, seat: int, w: Weights = WEIGHTS) -> float:

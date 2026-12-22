@@ -604,7 +604,7 @@ def _whale(f, me, aims):
             f.leave(p, "hand")
 
 
-_trader("Whale", 7, 6, 8, 4, "When it comes, their Traders that cost 3 or less go back to their hand.", POOL, play=_whale)
+_trader("Whale", 6, 5, 7, 4, "When it comes, their Traders that cost 3 or less go back to their hand.", POOL, play=_whale)
 _fixture("Dark Pool", 2, "The first order you lay face down each turn draws you a card.", POOL,
          ordered=lambda f, me, seat, card: _pool(f, me, seat, card))
 

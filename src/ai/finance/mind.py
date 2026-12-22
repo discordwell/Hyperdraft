@@ -100,12 +100,13 @@ class Mind:
         lines = S.plan(self._world(f), self.seat, level, self.w, no_debt=self.no_debt, clock=clock)
         if not level.answers or lines[0].floor.winner is not None:
             return lines
-        short = lines[:level.answers]
-        total = [0.0] * len(short)
+        short = lines[:level.answers] + [line for line in lines[level.answers:] if line.safe]
+        total = [-S.STEP * len(line.moves) * level.worlds for line in short]
         for _ in range(level.worlds):
+            deal = self.rng.getrandbits(32)            # every line meets the same hand, or luck decides between them
             for i, line in enumerate(short):
                 g = line.floor.copy()
-                S.redeal(g, self.seat, self.rng)
+                S.redeal(g, self.seat, random.Random(deal))
                 total[i] += S.answered(g, self.seat, level, self.w)
             if clock is not None and clock():
                 break
