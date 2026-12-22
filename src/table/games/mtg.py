@@ -98,7 +98,7 @@ class _Watched:
         mover = P.PORT.decision(game).seat
         said = {seat: _said(game, seat, a, mover) for seat in _readers(game)}
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
-        own = {seat: view.board(game, seat) for seat in said} if a.id in _LETS_GO else {}
+        own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
         since = len(game.state.event_log)
 
         def tell(g: Any, kind: str, source: Optional[str], **facts: Any) -> None:
@@ -170,7 +170,7 @@ class MagicTable(TableGame):
     id, name, port, hand = "mtg", "Magic", _BotPort(), _PersonPort()
     asides = frozenset({"stop", "hold", "mana"})
     #: Nothing in the rules reads what has happened longer ago than the move it happened in.
-    passing = {"GameState.event_log": EventLog(), "PrioritySystem._zone_abilities": {}}
+    passing = {"GameState.event_log": EventLog(), "Interceptors._by_priority": None, "PrioritySystem._zone_abilities": {}}
 
     def decks(self) -> list[Deck]:
         return [Deck(key, name, line, view.picture("art", card)) for key, (name, line, card) in DECKS.items()]

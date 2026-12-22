@@ -136,6 +136,8 @@ def _thought_over(work: asyncio.Future) -> None:
 
 async def _told(seated: table.Seated, chair: Seat, until: float) -> str:
     """The position, and at its move what we think of it: an AI that has to ask for that plays most turns without."""
+    if seated.now is not seated.match.now:
+        await seated.save()  # a restart forgets nothing that somebody was told
     said = await asyncio.to_thread(chair.report)
     if not chair.mine or not chair.worth_thinking():
         return said
@@ -144,10 +146,10 @@ async def _told(seated: table.Seated, chair: Seat, until: float) -> str:
 
 async def _their_turn(seated: table.Seated, chair: Seat, until: float) -> str:
     """Hold until it is the guest's move, then tell it."""
-    match = seated.match
-    await seated.until(lambda: chair.mine or match.ended is not None, min(WAIT_S, until - time.monotonic()))
+    ready = lambda: seated.now.mover == chair.seat or seated.now.ended is not None
+    await seated.until(ready, min(WAIT_S, until - time.monotonic()))
     chair.guest.heard_now()
-    if chair.mine or match.ended is not None:
+    if ready():
         return await _told(seated, chair, until)
     return "They are still at it. Call `wait` again."
 

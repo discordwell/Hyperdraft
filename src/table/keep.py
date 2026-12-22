@@ -17,6 +17,7 @@ import enum
 import functools
 import importlib
 import inspect
+import itertools
 import json
 import random
 import types
@@ -287,6 +288,7 @@ class _Reader:
     def __init__(self, printed: Printed, kinds: list[list], fresh: Any):
         self.printed, self.kinds, self.fresh = printed, kinds, fresh
         self.made: list[Any] = []
+        self.likes: dict[type, Any] = {}
         self.shapes = [self.shape(*kind) for kind in kinds]
 
     def shape(self, module: str, name: str, *names: Any) -> tuple[Any, Any, Any]:
@@ -411,7 +413,15 @@ class _Reader:
                 return kind(**held)
             except TypeError as why:
                 raise Unfit(f"{kind.__name__}: {why}") from None
-        return self.filled(self.number(kind.__new__(kind)), w[2:], names, gained)
+        try:
+            made = self.number(kind.__new__(kind))
+        except TypeError:  # compiled, it runs its constructor for that, and the constructor asks for something
+            at = len(self.made)
+            self.number(None)  # nothing in such an object leads back to it
+            held = dict(self.each(names, w[2:]))
+            made = self.made[at] = self.another(kind, held)
+            return self.filled(made, held.items(), gained)
+        return self.filled(made, self.each(names, w[2:]), gained)
 
     def _b(self, w: list) -> Any:
         kind, names, gained = self.shapes[w[1]]
@@ -422,13 +432,17 @@ class _Reader:
         else:
             for key in parts:
                 made[key] = next(parts)
-        return self.filled(made, w[3:], names, gained)
+        return self.filled(made, self.each(names, w[3:]), gained)
 
-    def filled(self, made: Any, values: list, names: list[str], gained: list[str]) -> Any:
-        kind, held = type(made), {}
+    def each(self, names: list[str], values: list) -> Iterator[tuple[str, Any]]:
         for name, v in zip(names, values):
-            value = _GONE if v == UNSET and type(v) is list else self.read(v)
-            if value is not _GONE and (name in _names(kind) or hasattr(made, "__dict__")):
+            if not (v == UNSET and type(v) is list):
+                yield name, self.read(v)
+
+    def filled(self, made: Any, fields: Iterable[tuple[str, Any]], gained: list[str]) -> Any:
+        kind, held = type(made), {}
+        for name, value in fields:
+            if name in _names(kind) or hasattr(made, "__dict__"):
                 held[name] = value
                 try:
                     object.__setattr__(made, name, value)
@@ -450,30 +464,42 @@ class _Reader:
                 return field.default
             if field is not None and field.default_factory is not dataclasses.MISSING:
                 return field.default_factory()
-        sample = self.constructed(kind, name, held)
+        sample = next((s for s in self.ways_to_make(kind, held) if hasattr(s, name)), None)
         if sample is None:
-            sample = next((s for s in _instances(self.fresh, kind)), None)
+            sample = next(_instances(self.fresh, kind), None)
         if sample is None:
             raise Unfit(f"{kind.__name__} has gained {name}, and nothing says how that begins")
         value = getattr(sample, name, _GONE)
         return type(value)(value) if isinstance(value, (list, dict, set)) else value
 
-    def constructed(self, kind: type, name: str, held: dict[str, Any]) -> Any:
-        card = next(iter(self.printed.cards.values()), None)
+    def another(self, kind: type, held: dict[str, Any]) -> Any:
+        """A new object of a compiled class whose constructor asks for something: a copy of one in the match dealt anew, or by
+        the constructor."""
+        if kind not in self.likes:
+            self.likes[kind] = next(_instances(self.fresh, kind), None)
+        if copied := getattr(self.likes[kind], "copied", None) or getattr(self.likes[kind], "copy", None):
+            return copied()
+        made = next(self.ways_to_make(kind, held), None)
+        if made is None:
+            raise Unfit(f"no empty {kind.__module__}.{kind.__name__} can be made now that it is compiled: give its constructor a "
+                        "default for every argument, or give the class a copy() and have one in every match from the deal on")
+        return made
+
+    def ways_to_make(self, kind: type, held: dict[str, Any]) -> Iterator[Any]:
+        """New objects of ``kind`` by its constructor. An argument is the field of that name, or else what it is by itself or
+        any card, or, where it has to be given, whichever thing held the constructor will take."""
         try:
-            asked = list(inspect.signature(kind).parameters.values())
+            asked = [p for p in inspect.signature(kind).parameters.values() if p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)]
         except (TypeError, ValueError):
-            return None
-        for stand_in in (None, card):
-            given = {p.name: held.get(p.name, stand_in) for p in asked
-                     if p.kind in (p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY) and (p.name in held or p.default is p.empty or stand_in is card)}
+            return
+        card = [*itertools.islice(self.printed.cards.values(), 1)]
+        ways = [[held[p.name]] if p.name in held else [*held.values(), None, *card] if p.default is p.empty else [p.default, *card]
+                for p in asked]
+        for given in itertools.islice(itertools.product(*ways), 1000):
             try:
-                sample = kind(**given)
+                yield kind(**dict(zip([p.name for p in asked], given)))
             except Exception:  # it wanted something else: the next way
                 continue
-            if hasattr(sample, name):
-                return sample
-        return None
 
 
 def _instances(top: Any, kind: type) -> Iterator[Any]:

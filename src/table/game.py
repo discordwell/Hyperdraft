@@ -241,6 +241,8 @@ class TableGame:
                 position = keep.write(game, self._shared, self.passing)
             except keep.Unkept as why:
                 log.warning("%s: a position is not kept, for it holds %s", self.id, why)
+            except Exception:  # the match is there to be played, also when it cannot be written down whole
+                log.exception("%s: a position could not be kept", self.id)
         return {"position": position, "digest": None if position else self.digest(game)}
 
     def digest(self, game: Any) -> Optional[str]:

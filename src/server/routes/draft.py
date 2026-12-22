@@ -9,7 +9,6 @@ import asyncio
 import json
 import random
 import re
-import time
 import uuid
 from collections import OrderedDict
 from pathlib import Path
@@ -26,7 +25,6 @@ from src.table.game import Setup
 
 router = APIRouter(prefix="/draft", tags=["draft"], dependencies=[Depends(touched)])
 _ID = re.compile(r"[0-9a-f]{16}")
-KEEP_S = 60 * 24 * 3600
 _open: "OrderedDict[str, Drafting]" = OrderedDict()     # the runs asked for lately; every one is on disk
 _locks: dict[str, asyncio.Lock] = {}
 
@@ -50,21 +48,15 @@ def _load(run_id: str) -> Drafting:
         if not _ID.fullmatch(run_id) or not path.is_file():
             raise HTTPException(status_code=404, detail="This draft is over and gone.")
         try:
-            drafting = Drafting(Run(**json.loads(path.read_text())))
+            drafting = Drafting(Run.of(json.loads(path.read_text())))
         except (Refused, TypeError):
             raise HTTPException(status_code=410, detail="The cards have changed since this draft began.")
+        _save(drafting.run)     # with its packs, when it was begun before they were kept
         _open[run_id] = drafting
         while len(_open) > 200:
             _open.popitem(last=False)
     _open.move_to_end(run_id)
     return drafting
-
-
-def _tidy() -> None:
-    now = time.time()
-    for path in _folder().glob("*.json"):
-        if now - path.stat().st_mtime > KEEP_S:
-            path.unlink(missing_ok=True)
 
 
 async def _page(drafting: Drafting) -> dict[str, Any]:
@@ -77,8 +69,11 @@ async def _page(drafting: Drafting) -> dict[str, Any]:
             run.matches.pop()
             await asyncio.to_thread(_save, run)
         else:
-            over = seated.match.ended
-            if over is not None:
+            over = seated.now.ended
+            if over is not None and seated.match.broke:      # nobody lost it: it is dealt again
+                run.matches.pop()
+                await asyncio.to_thread(_save, run)
+            elif over is not None:
                 await asyncio.to_thread(drafting.ended, over.winner == seated.match.you)
                 await asyncio.to_thread(_save, run)
     return await asyncio.to_thread(drafting.page)
@@ -109,7 +104,6 @@ async def begin(ask: Begin) -> dict[str, Any]:
     drafting = await asyncio.to_thread(Drafting, Run(uuid.uuid4().hex[:16], seed, ask.level))
     _open[drafting.run.id] = drafting
     await asyncio.to_thread(_save, drafting.run)
-    await asyncio.to_thread(_tidy)
     return await _page(drafting)
 
 

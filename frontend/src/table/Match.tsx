@@ -1,8 +1,8 @@
 /** `/play/<match>`: a board with the frame around it. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { DRAFT, doorOf, playOf } from '../routes';
-import { table as server } from './api';
+import { DRAFT, doorOf } from '../routes';
+import { table as server, type TableError } from './api';
 import { End } from './End';
 import { Connect, Said } from './Guest';
 import { Intro } from './Intro';
@@ -10,7 +10,7 @@ import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
 import { PACES, forget, introSeen, isLeft, keepPicked, leftMatches, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import type { GameModule } from './module';
-import { useOpening } from './opening';
+import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
 import { usePlay } from './here';
 import { PlayProvider } from './play';
@@ -56,7 +56,7 @@ function Match({ id }: { id: string }) {
   }, [gone, id]);
 
   const door = page?.game ?? was?.game;
-  if (gone) return <Plain title={gone}>{door && <Link className="t-button t-main" to={doorOf(door)}>New match</Link>}</Plain>;
+  if (gone) return <Gone why={gone} id={id} door={door} />;
   if (loaded.state === 'none') return <Plain title="This game has no board here yet." />;
   if (loaded.state === 'failed') return <Plain title="The game did not load."><button type="button" className="t-button t-main" onClick={() => location.reload()}>Try again</button></Plain>;
   if (loaded.state === 'loading' || !table.board) return <Waiting />;
@@ -68,6 +68,21 @@ function Match({ id }: { id: string }) {
     <Dressed game={loaded.game} page="match">
       <Framed table={table} game={loaded.game} pace={pace} setPace={keepPace} />
     </Dressed>
+  );
+}
+
+/** The match cannot go on. Where the server still knows its decks, they are dealt again. */
+function Gone({ why, id, door }: { why: TableError; id: string; door: string | undefined }) {
+  const { busy, failed, open } = useOpening();
+  return (
+    <Plain title={why.message}>
+      {why.status === 410 ? (
+        <button type="button" className="t-button t-main" disabled={busy !== null} onClick={() => open('again', async () => ({ to: await server.again(id) }))}>
+          Deal the same decks again
+        </button>
+      ) : door && <Link className="t-button t-main" to={doorOf(door)}>New match</Link>}
+      {failed && <p role="alert">{NOT_OPENED}</p>}
+    </Plain>
   );
 }
 
@@ -97,7 +112,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
     setPanel(null);
   }, [game.id]);
 
-  const rematch = () => open('again', async () => ({ to: playOf((await server.again(page.id)).id) }));
+  const rematch = () => open('again', async () => ({ to: await server.again(page.id) }));
 
   const { Board } = game;
   return (
@@ -161,6 +176,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const lines = useMemo(() => standing(steps), [steps]);
   const say = coming ?? (table.lookingBack || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
   const said = say && say.by !== null ? tell(say, steps[say.n - 1]?.board ?? say.board) : null;
+  const news = step?.kind === 'still' && step.label ? `${step.label}. ` : ''; // the match goes on under cards that have changed
   const at = lines.findIndex((s) => s.n === step?.n);
   const to = (i: number) => {
     const next = lines[i];
@@ -201,7 +217,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
       <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>
       <span className="t-strip-turn">{game.turnName?.(board!) ?? `Turn ${board!.turn}`}</span>
       <span className="t-strip-said" aria-live="polite">
-        {table.offline ? 'The server does not answer. Trying again.' : said ?? whose}
+        {table.offline ? 'The server does not answer. Trying again.' : said ?? `${news}${whose ?? ''}`}
       </span>
       {onEnd && <button type="button" className="t-button t-main" onClick={onEnd}>{table.over?.won && !page!.watch ? 'You won' : 'The end'}</button>}
       <span className="t-strip-decks">{page!.watch && `${nameOf(page!, 'you')}, `}{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>

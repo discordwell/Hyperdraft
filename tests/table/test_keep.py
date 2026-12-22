@@ -66,8 +66,8 @@ def test_the_same_rules_give_the_match_back_with_what_can_be_taken_back(game, tm
 
 @pytest.mark.parametrize("game", KEPT)
 def test_a_field_the_rules_have_gained_begins_as_in_a_new_match(game):
-    """The commonest change to a class. Each field that begins by itself is taken out of the position in turn, as if it had
-    not been there."""
+    """The commonest change to a class. Each field that begins by itself (an id does not) is taken out of the position in turn,
+    as if it had not been there."""
     rules, match = table_game(game), begin(game, 7)
     walk(match, random.Random(7), 12)
     text = rules.position(match.game)["position"]
@@ -76,7 +76,7 @@ def test_a_field_the_rules_have_gained_begins_as_in_a_new_match(game):
         if "<locals>" in name:  # a function
             continue
         asked = inspect.signature(getattr(importlib.import_module(module), name)).parameters
-        for field in (f for f in fields if f not in asked or asked[f].default is not inspect.Parameter.empty):
+        for field in (f for f in fields if f != "id" and (f not in asked or asked[f].default is not inspect.Parameter.empty)):
             at = 2 + fields.index(field)
             old_kinds, old_body = json.loads(text)
             old_kinds[n].remove(field)
@@ -94,10 +94,11 @@ def _without(body, kind: int, at: int):
     def look(w):
         if type(w) is not list:
             return w
-        if w[:2] == ["o", kind]:
-            dropped.append(w[at])
-            w = w[:at] + w[at + 1:]
-        return [w[0], *map(look, w[1:])] if w else w
+        if w[:2] in (["o", kind], ["b", kind]):
+            here = at + (w[0] == "b")  # what it holds stands before its fields
+            dropped.append(w[here])
+            w = w[:here] + w[here + 1:]
+        return [look(x) for x in w]
 
     def numbered(w) -> bool:
         return type(w) is list and w != [] and (w[0] not in "tfpeg" or any(map(numbered, w[1:])))
