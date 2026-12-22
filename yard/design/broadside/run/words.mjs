@@ -41,7 +41,7 @@ export const WORDS = {
     place: "A chain lies across the way out. There is a house on the middle link, with a garden, and smoke coming out of the chimney. Everything that floats has made fast to it. The Harbormaster stands at her gate in a coat and slippers.",
     says: [["The Harbormaster", "You're taking the fire out of my children's stove."], ["Una Hale", "She's right. We are."]],
     answers: {
-      light: { order: "Send a light back to them", then: "Sabine: \"Kiln End and the Nurseries have said they'll sit in the dark. The lamps are going over now.\"" },
+      boilers: { order: "Send a light back to them", then: "Sabine: \"Kiln End and the Nurseries have said they'll sit in the dark. The lamps are going over now.\"" },
       ask: { order: "Ask her what she would do", then: "\"I'd have asked us first.\" Then she tells you what else, and it is good advice. The boats use the time." },
       on: { order: "Go on", then: "At the house, somebody takes in the washing." },
     },

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
 import { fresh, road } from './road.mjs'
-import { FIGHT, HARD, LAMP, LIGHTS, QUIET, STOPS, TAKEN_BACK, WRECK } from './table.mjs'
+import { DISTRICTS, FIGHT, HARD, QUIET, STOPS, TAKEN_BACK, WALL, WRECK } from './table.mjs'
 import { WORDS as SAID } from './words.mjs'
 
 const TOYS = ['fullside', 'sixsides', 'shadow'], ROADS = 200, MOST = 6000
@@ -19,7 +19,7 @@ function to(R, kind, seed0 = 1, hard = 'hard') {
   for (let seed = seed0; seed < seed0 + 60; seed++) {
     let s = R.start(seed, hard); const die = dice(seed, 'to')
     for (let n = 0; !R.over(s) && n < MOST; n++) {
-      if (s.place === 'fight') { if (R.see(s).stop.kind === kind) return s; s = ends(R, s, s.lights); continue }
+      if (s.place === 'fight') { if (R.see(s).stop.kind === kind) return s; s = ends(R, s, s.districts); continue }
       if (R.see(s).stop.kind === kind) return s
       const keys = R.legal(s), go = keys.find((k) => k.key === 'sail'), free = keys.filter((k) => /^(card:none|part:leave|answer:(leave|hold|on)|leave:|next:|after:)/.test(k.key))
       s = R.step(s, go ? 'sail' : die.of(free.length ? free : keys).key).state
@@ -58,17 +58,17 @@ for (const { id, rules, words } of toys) {
       while (!R.over(s)) {
         assert.ok(n++ < MOST, `${seed}: she never comes to an end`)
         seen.add(R.see(s).stop.kind)
-        if (s.place === 'fight' && die() < 0.2) { s = ends(R, s, die() < 0.01 ? 0 : 1 + Math.floor(die() * s.lights)); continue }
+        if (s.place === 'fight' && die() < 0.2) { s = ends(R, s, die() < 0.01 ? 0 : 1 + Math.floor(die() * s.districts)); continue }
         const keys = R.legal(s); assert.ok(keys.length, `${seed}: nothing can be done at stop ${s.at}, ${s.place}, ${R.see(s).stop.kind}, asked for ${R.see(s).asks}`)
         const go = keys.find((k) => k.kind === 'go'), was = s
         s = R.step(s, go && die() < 0.3 ? go.key : die.of(keys).key).state
         if (n % 40 === 0) { const back = JSON.parse(JSON.stringify(s)); assert.equal(R.opens(back), null); assert.deepEqual(R.legal(back), R.legal(s)) }
-        if (was.place === 'stop') { assert.ok(s.lights > 0 || s.end, 'a stop never ends her'); assert.ok(s.goodwill >= 0) }
+        if (was.place === 'stop') { assert.ok(s.districts > 0 || s.end, 'a stop never ends her'); assert.ok(s.goodwill >= 0) }
       }
       out[s.end]++
     }
     for (const kind of ['desk', 'fight', 'hard', 'hail', 'wreck', 'quiet', 'works', 'chain']) assert.ok(seen.has(kind), `nobody came to ${kind}`)
-    assert.ok(out.won > ROADS / 4, `the first lamp was lit ${out.won} times`)
+    assert.ok(out.won > ROADS / 4, `the first wall was opened ${out.won} times`)
   })
 }
 
@@ -80,8 +80,8 @@ test('a press costs nothing: whatever he points at, she has lost nothing until s
     for (let i = 0; i < 40; i++) { const keys = R.legal(s).filter((k) => k.kind === 'want'); s = R.step(s, die.of(keys).key).state; assert.deepEqual(what(s), was, kind) }
   }
 })
-test('her lights are her money: every light still lit pays, and a dark one does not', () => {
-  for (const [kind, pays] of [['fight', FIGHT.goodwill], ['hard', HARD.goodwill]]) for (const left of [12, 5, 1]) { const s = to(R, kind), t = ends(R, { ...s, lights: 12 }, left); assert.equal(t.goodwill - s.goodwill, pays * left); assert.equal(t.deck.length - s.deck.length, left <= 6 ? 1 : 0, 'with half of them dark somebody writes') }
+test('her districts are her money: every one still at work pays, and a lost one does not', () => {
+  for (const [kind, pays] of [['fight', FIGHT.goodwill], ['hard', HARD.goodwill]]) for (const left of [12, 5, 1]) { const s = to(R, kind), t = ends(R, { ...s, districts: 12 }, left); assert.equal(t.goodwill - s.goodwill, pays * left); assert.equal(t.deck.length - s.deck.length, left <= 6 ? 1 : 0, 'with half of them lost somebody writes') }
 })
 test('the wheel answers one stop late: two stops at the quay, then the one after the next, and to change the next one costs a petition', () => {
   for (let seed = 1; seed < 30; seed++) {
@@ -95,9 +95,9 @@ test('the wheel answers one stop late: two stops at the quay, then the one after
   }
   assert.fail('nowhere another way')
 })
-test('one road from the quay to the first lamp, and what the lamp gives', () => {
+test('one road from the quay to the first wall, and what the wall gives', () => {
   let s = to(R, 'chain', 5); s = press(R, s, has(R, s, 'answer:').at(-1), 'sail'); assert.equal(s.place, 'fight'); assert.equal(s.fighting, s.chart.last)
-  const t = ends(R, s, 4); assert.equal(t.end, 'won'); assert.equal(t.of, LIGHTS.hard[0] + LAMP.lights); assert.equal(t.lights, 4 + Math.ceil((LIGHTS.hard[0] - 4) * LAMP.mends) + LAMP.lights); assert.ok(t.people > 0); assert.deepEqual(R.legal(t), [])
+  const t = ends(R, s, 4); assert.equal(t.end, 'won'); assert.equal(t.of, DISTRICTS.hard[0] + WALL.districts); assert.equal(t.districts, 4 + Math.ceil((DISTRICTS.hard[0] - 4) * WALL.mends) + WALL.districts); assert.ok(t.people > 0); assert.deepEqual(R.legal(t), [])
 })
 test('a new card is in the first hand of the next fight, and the last one of a lost road lies in the drawer', () => {
   let s = press(R, R.start(4, 'hard'), 'card:0', 'next:0'); s = press(R, s, ...has(R, s, 'after:').slice(0, 1), 'sail'); const id = s.deck.at(-1)
@@ -110,9 +110,9 @@ test('in quiet water a card is drilled for the drilled one, and what he can dril
   const { then, watches } = D.see(t); assert.equal(n(then.deck, 'shell'), n(s.deck, 'shell') - 1); assert.equal(n(then.deck, 'double'), n(s.deck, 'double') + 1); assert.equal(watches.left, QUIET.watches - QUIET.drill.watches)
   assert.equal(n(D.see(press(D, t, 'not:0')).then.deck, 'shell'), n(s.deck, 'shell'))
 })
-test('a wreck: a look further in is paid with lights at once, and never with the last', () => {
-  const s = { ...to(R, 'wreck'), lights: WRECK.looks[1] + 1 }, t = press(R, s, 'further'); assert.equal(t.lights, s.lights); const u = press(R, t, 'look'); assert.equal(u.lights, 1); assert.equal(u.here.shown, 2)
-  assert.deepEqual(has(R, { ...s, lights: WRECK.looks[1] }, 'further'), [])
+test('a wreck: a look further in is paid with districts at once, and never with the last', () => {
+  const s = { ...to(R, 'wreck'), districts: WRECK.looks[1] + 1 }, t = press(R, s, 'further'); assert.equal(t.districts, s.districts); const u = press(R, t, 'look'); assert.equal(u.districts, 1); assert.equal(u.here.shown, 2)
+  assert.deepEqual(has(R, { ...s, districts: WRECK.looks[1] }, 'further'), [])
 })
 test('her deck has so many places: with a part too many he says which one goes', () => {
   const s = { ...to(R, 'works', 2), goodwill: 500 }, parts = ['a', 'b', 'c', 'd', 'e'].slice(0, R.HARBOR.places), t = press(R, { ...s, parts, ways: [] }, has(R, s, 'buy:')[0]); assert.equal(R.see(t).asks, 'off')
