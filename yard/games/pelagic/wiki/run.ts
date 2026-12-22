@@ -79,7 +79,7 @@ export function pays(game: Game, id: string): string | null {
   const of = `one of ${numberWord(eco.offerSize)} cards`;
   const pass = `Pass the cards, and you heal ${t.pass.heal} and get ${t.pass.catch} catch more.`;
   if (fight.tier === "normal") return `${t.catch.normal} catch, and ${of}. ${pass}`;
-  if (fight.tier === "elite") return `${t.catch.elite} catch, a keepsake, and ${of}, none of them common. ${pass}`;
+  if (fight.tier === "elite") return `${t.catch.elite} catch, ${eco.eliteRelicOffer === 1 ? "a keepsake" : `one of ${numberWord(eco.eliteRelicOffer)} keepsakes`}, and ${of}, none of them common. ${pass}`;
   return `${t.catch.boss} catch, one of two keepsakes that only this boss gives, and ${of}, all of them rare. ${pass} Between the acts you get back ${share(eco.bossHealMissing.regular)} of the health you have lost.`;
 }
 
