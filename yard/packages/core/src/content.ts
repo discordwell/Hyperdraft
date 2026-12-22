@@ -199,7 +199,12 @@ export type ActionDef = {
   readonly how?: HowDone;
   /** What you can give him in your turn so that he does not do it (engine/answer.ts). */
   readonly answer?: Answer;
+  /** Another of his pattern's actions, which he does instead this turn once you do what he minds (engine/second.ts). */
+  readonly second?: SecondMove;
 };
+
+/** `hit`: you hit him; `anyHit`: you hit anybody; `reach`: you put a symbol on this step. */
+export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: StepKey }; readonly to: ActionId };
 
 /**
  * The price of an action not being done: one card with this symbol (or a wild) pitched at him, which uses one of the

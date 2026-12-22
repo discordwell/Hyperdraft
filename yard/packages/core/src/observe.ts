@@ -159,7 +159,12 @@ export type IntentView = {
   readonly parts: readonly PartView[];
   /** What you can give him so that he does not do it (engine/answer.ts); absent when nothing stops it, and for Hesitate. */
   readonly answer?: AnswerView;
+  /** What he does instead this turn, once you do what he minds (engine/second.ts); absent when there is no such thing. */
+  readonly second?: SecondView;
 };
+
+/** An intent's second move: what makes him (`step`: the name of the step he guards, for `reach`), and the move as it would land. */
+export type SecondView = { readonly when: "hit" | "anyHit" | "reach"; readonly step: string | null; readonly name: string; readonly text: string; readonly parts: readonly PartView[] };
 
 /**
  * An intent's answer: the symbol a card pitched at him must show, or the gold he takes now. `cards`: the cards of the

@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, Payroll, Sym, Tuning } from "@yard/core";
-import { callWave, defeatEnemy, effectiveSymbols, faceOf, hasStatic, inSymbolOrder, lying, openSteps, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
+import { callWave, defeatEnemy, effectiveSymbols, faceOf, hasStatic, inSymbolOrder, lying, openSteps, provoke, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
@@ -284,6 +284,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       es.log.emit({ e: "placed", step: s.key, optional: false, n: s.placed - had, after: s.placed });
       // Encounter v2 2.6: Augie stands at the step he last put symbols on.
       if (n > 0) workStep(es, s.key);
+      if (n > 0) provoke(es, { reach: s.key });
       // Rule 33: settle fills a complete step, with its on-fill effect; the rest is then planned again.
       if (pays !== undefined) for (let due = paidBy(pays, s.placed) - paidBy(pays, had); due > 0; due--) payOff(es, pays);
       settle(es);

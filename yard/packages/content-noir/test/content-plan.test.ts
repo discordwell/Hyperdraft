@@ -122,8 +122,8 @@ describe("reward cards: part 1 section 5's, by source file, as part 4 prints the
     expect(upgradeText(tc, def)).toBe(row.upgraded);
   });
 
-  it("3 Junk cards: Bruise, Hangover, Chalked Palm", () => {
-    expect(Object.values(content.cards).filter((c) => c.type === "junk").map((c) => c.name).sort()).toEqual(["Bruise", "Chalked Palm", "Hangover"]);
+  it("4 Junk cards: Bruise, Hangover, Chalked Palm, and the Signed Statement you take home from Captain Royce", () => {
+    expect(Object.values(content.cards).filter((c) => c.type === "junk").map((c) => c.name).sort()).toEqual(["Bruise", "Chalked Palm", "Hangover", "Signed Statement"]);
   });
 });
 

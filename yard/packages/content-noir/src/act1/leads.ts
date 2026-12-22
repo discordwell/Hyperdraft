@@ -90,7 +90,7 @@ export const act1Leads: readonly LeadDef[] = [
   {
     id: A1_7, act: 1, kind: "pool", title: "Smoke Over Tar Street",
     lifespan: 2,
-    cold: { cold: "consequence", flag: FIRE_UNANSWERED, says: "The Jungle Under the Viaduct gets one more enemy." },
+    cold: { cold: "consequence", flag: FIRE_UNANSWERED, says: "One of the men who set it turns up at a big case later." },
     target: { kind: "case", case: TAR_STREET }, reads: [],
   },
 

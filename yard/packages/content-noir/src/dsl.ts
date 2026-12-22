@@ -1,7 +1,7 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
+import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { actionId, stepKey } from "@yard/core";
 import type { CaseRoom } from "@yard/mechanics";
 
@@ -138,6 +138,12 @@ export function action(id: string, name: string, effect: Effect, how?: HowDone):
 
 /** An action you can stop: with a card of this symbol pitched at him, or with gold (core engine/answer.ts). */
 export const stoppedBy = (answer: Answer, a: ActionDef): ActionDef => ({ ...a, answer });
+
+/** An action he drops for another of his, `instead`, this turn, once you do what he minds (core engine/second.ts). Put `instead` in his pattern with `also`. */
+export const until = (when: SecondMove["when"], instead: ActionDef, a: ActionDef): ActionDef => ({ ...a, second: { when, to: instead.id } });
+
+/** A pattern with actions beside its own: the second moves of those it has. */
+export const also = (p: PatternDef, ...more: readonly ActionDef[]): PatternDef => ({ ...p, actions: [...p.actions, ...more] });
 
 /** Every action a pattern names, each once, in first-use order. */
 function actionsOf(used: readonly ActionDef[]): NonEmpty<ActionDef> {

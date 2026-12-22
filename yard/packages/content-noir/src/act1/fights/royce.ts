@@ -73,7 +73,7 @@ export const royce: BossFight = {
   where: { district: "flats", spot: [0.26, 0.6] },
   close: {
     speaker: "bust/augie", head: "bust/flatfoot",
-    cracked: ["He'd shot Fenn at supper and put the book in with the lost property. \"The Hill staked him,\" he said. \"Her paper went back up.\" Dot walked out on her own feet. I took the book."],
+    cracked: ["He'd shot the Ragman at supper and put his book in with the lost property. \"The Hill staked him,\" he said. \"Her paper went back up.\" Dot walked out on her own feet. I took the book."],
     knows: [],
   },
 };

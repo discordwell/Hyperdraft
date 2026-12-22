@@ -400,8 +400,8 @@ describe("noir content integrity", () => {
     }
   });
 
-  it("section 3.2: every lead is open 2, 4 or 6 days", () => {
-    for (const lead of leads) expect([2, 4, 6], lead.id).toContain(lead.lifespan);
+  it("section 3.2: every lead is open 2, 3, 4 or 6 days", () => {
+    for (const lead of leads) expect([2, 3, 4, 6], lead.id).toContain(lead.lifespan);
   });
 
   it("every flag in the table is read or written somewhere", () => {
@@ -745,9 +745,9 @@ describe("section 6.1 to 6.3 tables", () => {
     });
   });
 
-  it("section 5: three Junk cards, each saying when it leaves (rules 9, 135, 145)", () => {
+  it("section 5: four Junk cards, each saying when it leaves (rules 9, 135, 145)", () => {
     const junk = Object.values(content.cards).flatMap((c) => (c.type === "junk" ? [[c.id, c.leaves]] : []));
-    expect(Object.fromEntries(junk)).toEqual({ bruise: "encounter", hangover: "never", chalked_palm: "act" });
+    expect(Object.fromEntries(junk)).toEqual({ bruise: "encounter", hangover: "never", signed_statement: "shop", chalked_palm: "act" });
     expect(content.hardJunk).toBe("hangover");
   });
 
@@ -876,7 +876,7 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
     const shape = (id: string) => [lead(id).kind, lead(id).lifespan, lead(id).cold];
     expect(shape("a1_1_wine_cellar")).toEqual(["pool", 4, { cold: "vanish" }]);
     expect(shape("a1_6_ninth_street")).toEqual(["pool", 4, { cold: "vanish" }]);
-    expect(shape("a1_7_tar_street")).toEqual(["pool", 2, { cold: "consequence", flag: "fire_unanswered", says: "The Jungle Under the Viaduct gets one more enemy." }]);
+    expect(shape("a1_7_tar_street")).toEqual(["pool", 2, { cold: "consequence", flag: "fire_unanswered", says: "One of the men who set it turns up at a big case later." }]);
     expect(shape("a1_9_big_sal")).toEqual(["elite", 4, { cold: "sour" }]);
   });
 

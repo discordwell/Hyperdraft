@@ -33,6 +33,7 @@ export * from "./engine/log.ts";
 export * from "./engine/lookup.ts";
 export * from "./engine/encounter.ts";
 export * from "./engine/answer.ts";
+export * from "./engine/second.ts";
 export * from "./engine/deals.ts";
 export * from "./engine/held.ts";
 export * from "./engine/down.ts";

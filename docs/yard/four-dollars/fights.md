@@ -88,12 +88,12 @@ Dot hid here nine days as Number Thirty-One. Her partner is still dancing, with 
 
 - **Says:** "The band calls a symbol, and it counts twice this turn. Cards you don't use stay in your hand, and he hits you 3 harder for each one."
 - **Who:** Major Farrell, floor judge, 60. T1 he reads the rules. From T2 the ruler: 8, and 3 more for each card you are still holding (Junk is no use to anybody, and does not count). A Mugger comes down from the balcony on T3, a Pickpocket on T5, and two if the fire on Tar Street was left to burn. The tune goes through all five symbols in a dealt order before any comes round again, and the next two are always shown.
-- **Asks:** together *Number Thirty-One's locker*, key or lens 4, and *Wake Eddie without stopping him*, lips or boot 4. Then *Off the floor*, boot or key 3. Optional *Let him sit down*, lips 1: heals 6.
+- **Asks:** together *Number Thirty-One's locker*, key or lens 5, and *Wake Eddie without stopping him*, lips or boot 5. Then *Off the floor*, boot or key 4. Optional *Let him sit down*, lips 1: heals 6.
 - **Pays:** gold and a card. The same beat as the Jungle: Eddie has her coat, and what the Ragman told her: lucky ones learn pockets, the rest go up the Hill.
 - **Breaks:** pitching whatever is left over.
 - **Best:** holding is free on T1, so keep the two cards the next tune wants and play the rest. **Wrong:** sit on the big hit for later, at 3 a turn.
 - **Cost** 10 · Built
-- **Built** 2026-12-22. DANCE_ROWS A ruler that only counted cards cost nothing to anybody who could pitch two, so it starts at 8. The balcony sends nobody who leaves you Exposed: the ruler hit for half as much again, and the line on the screen says 3.
+- **Built** 2026-12-22. On Hard, days 2 to 11 (40 a row): 8 played blind, 3 with the owner's habits, 3 to 4 played carefully, in four to five turns; one blind player in forty lost. (The Jungle with the same decks: 5 and 1.) A ruler that only counted cards cost nothing to anybody who could pitch two, so it starts at 8. The balcony sends nobody who leaves you Exposed: the ruler hit for half as much again, and the line on the screen says 3.
 
 ### Boss
 
@@ -108,7 +108,7 @@ Royce is the captain Augie testified against three years ago, and he walked, out
 - **Who:** Captain Royce, 209. T1 "Sit down, Augie. You signed for me every Friday." T2 the blackjack, 13. T3 *Sign or Bleed*, 24. Then the two in turn, and 2 Grit a turn from T6. On the turns he shows 24 you hold **Sign It** (0: he does not swing this turn, and a Signed Statement goes into your deck; or pitch it unsigned, a book). A Patrolman, 24, stands by from the start: 8 a turn.
 - **Signed Statement:** Junk. It stays until the run ends or the shop takes it out. Each one still in your deck at the last boss makes his biggest step ask 1 more.
 - **Asks:** together *The captain's drawer*, lens or book 3: the Patrolman sees the Ragman's book, and goes home; and *The keys to the cells*, key or boot 3. Then *Read him his testimony*, book or lips 3 (he has 3 Exposed), and beat Royce.
-- **Pays:** the boss's prize, then the closing scene the act has: the book, the lighter, the gray gloves. The close carries the same facts as Fenn's: "He'd shot Fenn at supper and put the book in with the lost property. 'The Hill staked him,' he said. 'Her paper went back up.' Dot walked out on her own feet. I took the book."
+- **Pays:** the boss's prize, then the closing scene the act has: the book, the lighter, the gray gloves. The close carries the same facts as Fenn's: "He'd shot the Ragman at supper and put his book in with the lost property. 'The Hill staked him,' he said. 'Her paper went back up.' Dot walked out on her own feet. I took the book."
 - **Breaks:** calling a junk card free.
 - **Best:** the drawer first, and sign once, on the turn 24 would land with nothing in front of it. **Wrong:** sign every time, because it costs nothing tonight.
 - **Cost** 20 health, or a paper that follows you · **Needs** a card that puts junk in your deck for the run (small); statements read at the last boss

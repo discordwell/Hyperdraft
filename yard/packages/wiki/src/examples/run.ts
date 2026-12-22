@@ -109,7 +109,8 @@ export const morning: RunExample = {
   teaches: [104, 105, 112, 113, 115, 118, 149, 185],
   setup: {
     difficulty: "regular",
-    seed: 1,
+    // A seed that deals the Jungle as the act's midpoint, and not the Dance.
+    seed: 3,
     start: { at: "morning", day: 5 },
     board: [open(L.ninth, 4), open(L.sal, 4), open(L.tar, 4), open(L.midpoint, 11)],
     unoffered: [L.sorkin],
@@ -202,7 +203,7 @@ export const midpoint: RunExample = {
   id: "the-midpoint",
   title: "The midpoint lead on day 11",
   teaches: [120],
-  setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 11 }, board: [open(L.chalk, 11), open(L.midpoint, 11)], offDutyLeft: 2 },
+  setup: { difficulty: "regular", seed: 3, start: { at: "board", day: 11 }, board: [open(L.chalk, 11), open(L.midpoint, 11)], offDutyLeft: 2 },
   script: [
     expect(
       { check: "lead", lead: L.midpoint, cold: "never goes cold" },

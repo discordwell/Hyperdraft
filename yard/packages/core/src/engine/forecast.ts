@@ -339,7 +339,8 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     // Rule 49: the Scene shows an intent every turn, an action with no effect by its name alone (teeth, 2026-12-07: the
     // loft's "Interest due in 3" counts down to the interest; BRIEF 5.10, the owner reads a fight by eye). An enemy's
     // action that never does anything is no intent at all.
-    const named = x.intent !== null && x.actor.actor === "scene";
+    // One that would do something else if you did what he minds (engine/second.ts) is shown too: it is a warning.
+    const named = x.intent !== null && (x.actor.actor === "scene" || intentAction(x.at, x.actor, x.intent).def.second !== undefined);
     const visible = x.intent !== null && !(x.actor.actor === "enemy" && hidden(x.at, x.actor.uid)) && (hesitates || something || named);
     return { actor: x.actor, intent: x.intent, at: x.at, shown: visible, nothing: visible && !hesitates && something && x.stopped !== true ? nothingWhy(x) : null, justIn: x.justIn, arrival: x.arrival, unknown: x.unknown, hits: x.hits, pastBlock: x.pastBlock, came: x.came };
   };

@@ -38,10 +38,10 @@ export const dance: Fight = {
     scene: { name: "The Starlight Ballroom", pattern: null },
     beats: [
       together(
-        step("number_thirty_ones_locker", "Number Thirty-One's locker", [symbols(4, "key", "lens")], { at: 0.16, pose: "key", faces: "left" }),
-        step("wake_eddie", "Wake Eddie without stopping him", [symbols(4, "lips", "boot")], { at: 0.4, pose: "lips" }),
+        step("number_thirty_ones_locker", "Number Thirty-One's locker", [symbols(5, "key", "lens")], { at: 0.16, pose: "key", faces: "left" }),
+        step("wake_eddie", "Wake Eddie without stopping him", [symbols(5, "lips", "boot")], { at: 0.4, pose: "lips" }),
       ),
-      together(step("off_the_floor", "Off the floor", [symbols(3, "boot", "key")], { at: 0.3, pose: "boot" })),
+      together(step("off_the_floor", "Off the floor", [symbols(4, "boot", "key")], { at: 0.3, pose: "boot" })),
     ],
     optional: { key: stepKey("let_him_sit_down"), name: "Let him sit down", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 6 }] },
     rival: null, onClose: [], followUps: [],
@@ -58,5 +58,5 @@ export const dance: Fight = {
     passed: ["The Ragman taught her pockets. \"That's for the lucky ones,\" she told me. \"The rest go up the Hill.\" Then she left me her coat, and that's all I know, mister."],
     hands: {},
   },
-  comes: { channel: "phone", circles: ["lantern", "street"] },
+  comes: { channel: "phone" },
 };
