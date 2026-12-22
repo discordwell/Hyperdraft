@@ -215,28 +215,14 @@ def test_oscorp_scientist_etb_loot():
 
 
 def test_the_lizard_upkeep_counter():
-    """Test The Lizard ETB: scry 1 + controller +2 life + each opp -1 life (spice-pass redesign)."""
-    print("\n=== Test: The Lizard ETB (scry + life swing) ===")
-
+    """At the beginning of your upkeep, put a +1/+1 counter on The Lizard."""
     game = Game()
-    p1 = game.add_player("Curt")
-    p2 = game.add_player("Villain")
-
-    card_def = SPIDER_MAN_CUSTOM_CARDS["The Lizard"]
-
-    p1_initial_life = p1.life
-    p2_initial_life = p2.life
-    print(f"Starting life - p1: {p1_initial_life}, p2: {p2_initial_life}")
-
-    # Use helper to properly trigger ETB once
-    creature = create_and_enter_battlefield(game, card_def, p1.id)
-
-    print(f"Life after ETB - p1: {p1.life}, p2: {p2.life}")
-
-    # _spmc_the_lizard_setup ETB: controller gains 2, each opponent loses 1
-    assert p1.life == p1_initial_life + 2, f"Expected p1 life {p1_initial_life + 2}, got {p1.life}"
-    assert p2.life == p2_initial_life - 1, f"Expected p2 life {p2_initial_life - 1}, got {p2.life}"
-    print("PASSED")
+    p1, p2 = game.add_player("Curt"), game.add_player("Villain")
+    lizard = create_on_battlefield_no_etb(game, SPIDER_MAN_CUSTOM_CARDS["The Lizard"], p1.id)
+    for player, counters in ((p1, 1), (p2, 1), (p1, 2)):
+        game.state.active_player = player.id
+        game.emit(Event(type=EventType.PHASE_START, payload={'phase': 'upkeep'}))
+        assert lizard.state.counters.get('+1/+1', 0) == counters
 
 
 def test_madame_web_upkeep_scry():
@@ -298,41 +284,14 @@ def test_crime_boss_death_trigger_treasures():
 
 
 def test_symbiote_tendril_combat_damage_counter():
-    """Test Symbiote Tendril death trigger: scry 1 + each opp -1 (spice-pass redesign).
-
-    Old behavior was +1/+1 counter on combat damage; spice-pass swapped to death-trigger
-    tendril dispersal that drains each opponent for max(1, Symbiotes you control)."""
-    print("\n=== Test: Symbiote Tendril Death Trigger (drain) ===")
-
+    """Whenever Symbiote Tendril deals combat damage to a player, put a +1/+1 counter on it."""
     game = Game()
-    p1 = game.add_player("Eddie")
-    p2 = game.add_player("Hero")
-
-    card_def = SPIDER_MAN_CUSTOM_CARDS["Symbiote Tendril"]
-
-    # Create on battlefield (no ETB, testing death trigger)
-    creature = create_on_battlefield_no_etb(game, card_def, p1.id)
-
-    p2_initial_life = p2.life
-    print(f"Starting opponent life: {p2_initial_life}")
-
-    # Emit death (ZONE_CHANGE from battlefield to graveyard)
-    game.emit(Event(
-        type=EventType.ZONE_CHANGE,
-        payload={
-            'object_id': creature.id,
-            'from_zone': 'battlefield',
-            'from_zone_type': ZoneType.BATTLEFIELD,
-            'to_zone': 'graveyard',
-            'to_zone_type': ZoneType.GRAVEYARD
-        }
-    ))
-
-    print(f"Opponent life after death: {p2.life}")
-    # _spmc_symbiote_tendril_death_setup: each opp -max(1, symbiote_count).
-    # Only this Tendril is a Symbiote and it's leaving the battlefield, so drain = 1.
-    assert p2.life == p2_initial_life - 1, f"Expected p2 life {p2_initial_life - 1}, got {p2.life}"
-    print("PASSED")
+    p1, p2 = game.add_player("Eddie"), game.add_player("Hero")
+    tendril = create_on_battlefield_no_etb(game, SPIDER_MAN_CUSTOM_CARDS["Symbiote Tendril"], p1.id)
+    for combat, counters in ((False, 0), (True, 1)):
+        game.emit(Event(type=EventType.DAMAGE, source=tendril.id, payload={
+            'target': p2.id, 'source': tendril.id, 'amount': 1, 'is_combat': combat}))
+        assert tendril.state.counters.get('+1/+1', 0) == counters
 
 
 def test_hobgoblin_etb_goblin_tokens():
@@ -415,88 +374,21 @@ def test_rhino_attack_power_boost():
 # =============================================================================
 
 def test_spider_hulk_etb_counters():
-    """Test Spider-Hulk ETB: scry 1 + controller +max(2, spiders+1) life + each opp -1 (spice-pass).
-
-    Old behavior put 4 +1/+1 counters on ETB; spice-pass redesigned this to a gamma-rage
-    scry + life swing scaling with Spider ally count (min 2 even with no Spiders).
-    """
-    print("\n=== Test: Spider-Hulk ETB (scry + life swing) ===")
-
+    """Spider-Hulk enters with four +1/+1 counters on it."""
     game = Game()
     p1 = game.add_player("Bruce")
-    p2 = game.add_player("Villain")
-
-    card_def = SPIDER_MAN_CUSTOM_CARDS["Spider-Hulk"]
-
-    p1_initial_life = p1.life
-    p2_initial_life = p2.life
-
-    # Use helper to properly trigger ETB once
-    creature = create_and_enter_battlefield(game, card_def, p1.id)
-
-    print(f"Life after ETB - p1: {p1.life}, p2: {p2.life}")
-
-    # No Spider allies, so controller gains max(2, 0+1) = 2; each opponent loses 1
-    assert p1.life == p1_initial_life + 2, f"Expected p1 life {p1_initial_life + 2}, got {p1.life}"
-    assert p2.life == p2_initial_life - 1, f"Expected p2 life {p2_initial_life - 1}, got {p2.life}"
-
-    # No +1/+1 counters in the redesign
-    counters = creature.state.counters.get('+1/+1', 0)
-    assert counters == 0, f"Expected 0 +1/+1 counters in redesign, got {counters}"
-    print("PASSED")
+    hulk = create_and_enter_battlefield(game, SPIDER_MAN_CUSTOM_CARDS["Spider-Hulk"], p1.id)
+    assert hulk.state.counters.get('+1/+1', 0) == 4
 
 
 def test_spider_hulk_takes_damage_counter():
-    """Test Spider-Hulk ETB scales with Spider allies (spice-pass redesign).
-
-    Old behavior: +1/+1 counter on damage taken. Spice-pass removed the damage trigger
-    entirely and replaced it with an ETB that scales life gain by Spider allies
-    (max(2, spiders+1)). This verifies the ally-scaling branch and confirms no
-    damage-taken counter trigger fires anymore.
-    """
-    print("\n=== Test: Spider-Hulk Ally Scaling + No Damage Counter ===")
-
+    """Whenever Spider-Hulk takes damage, put a +1/+1 counter on it."""
     game = Game()
     p1 = game.add_player("Bruce")
-    p2 = game.add_player("Villain")
-
-    # Drop two Spider allies into play (no ETB), so spiders+1 = 3 will beat the min of 2
-    spider_colony_def = SPIDER_MAN_CUSTOM_CARDS["Spider Colony"]
-    create_on_battlefield_no_etb(game, spider_colony_def, p1.id, name="Spider Ally 1")
-    create_on_battlefield_no_etb(game, spider_colony_def, p1.id, name="Spider Ally 2")
-
-    card_def = SPIDER_MAN_CUSTOM_CARDS["Spider-Hulk"]
-
-    p1_initial_life = p1.life
-    p2_initial_life = p2.life
-
-    # Use helper to properly trigger ETB once
-    creature = create_and_enter_battlefield(game, card_def, p1.id)
-
-    print(f"Life after ETB with 2 Spider allies - p1: {p1.life}, p2: {p2.life}")
-
-    # Spider count = 2 Colonies + Spider-Hulk itself (it has the Spider subtype) = 3
-    # Controller gains max(2, 3+1) = 4; each opponent loses 1
-    assert p1.life == p1_initial_life + 4, f"Expected p1 life {p1_initial_life + 4}, got {p1.life}"
-    assert p2.life == p2_initial_life - 1, f"Expected p2 life {p2_initial_life - 1}, got {p2.life}"
-
-    counters_after_etb = creature.state.counters.get('+1/+1', 0)
-
-    # Confirm the old damage-taken trigger is gone: dealing damage should NOT add a counter
-    game.emit(Event(
-        type=EventType.DAMAGE,
-        payload={
-            'target': creature.id,
-            'source': 'enemy',
-            'amount': 3,
-            'is_combat': False
-        }
-    ))
-
-    counters_after_damage = creature.state.counters.get('+1/+1', 0)
-    assert counters_after_damage == counters_after_etb, \
-        f"Damage-taken counter trigger should be gone; expected {counters_after_etb}, got {counters_after_damage}"
-    print("PASSED")
+    hulk = create_and_enter_battlefield(game, SPIDER_MAN_CUSTOM_CARDS["Spider-Hulk"], p1.id)
+    game.emit(Event(type=EventType.DAMAGE, payload={
+        'target': hulk.id, 'source': 'enemy', 'amount': 3, 'is_combat': False}))
+    assert hulk.state.counters.get('+1/+1', 0) == 5
 
 
 def test_spider_colony_etb_tokens():

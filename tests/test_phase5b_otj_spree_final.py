@@ -87,14 +87,20 @@ def make_spell(game, owner_id, card_def, zone=ZoneType.HAND):
 def submit_spree(game, player_id, indices):
     choice = game.state.pending_choice
     assert choice is not None, "expected pending Spree choice"
-    payload = [{"index": i} for i in indices]
+    payload = [str(i) for i in indices]  # what the client sends: each option's id
     return game.submit_choice(choice.id, player_id, payload)
 
 
 def submit_target(game, player_id, target_id):
+    """Answer a chosen mode's target prompt, which the cast opens before the
+    cost is paid (CR 601.2c); the last answer puts the spell on the stack."""
     choice = game.state.pending_choice
     assert choice is not None, "expected pending target choice"
     return game.submit_choice(choice.id, player_id, [target_id])
+
+
+def option_ids(choice) -> list:
+    return [o["id"] if isinstance(o, dict) else o for o in choice.options]
 
 
 def make_bear(game, owner_id, name="Bear", power=2, toughness=2, subtypes=None):
@@ -189,12 +195,12 @@ def test_getaway_glamer_flicker_mode_fires():
     add_mana(game, p1.id, "C", 1)
     cast_spell(game, p1.id, spell)
     submit_spree(game, p1.id, [0])  # Flicker mode
-    pre = game.stack.resolve_top()
     pc = game.state.pending_choice
     assert pc is not None, "expected target prompt for flicker mode"
-    assert target.id in pc.options
-    ok, msg, events = submit_target(game, p1.id, target.id)
+    assert target.id in option_ids(pc)
+    ok, msg, _ = submit_target(game, p1.id, target.id)
     assert ok, msg
+    events = game.stack.resolve_top()
     zone_changes = [e for e in events if e.type == EventType.ZONE_CHANGE]
     assert zone_changes, f"expected exile via ZONE_CHANGE; got {[e.type for e in events]}"
     found = any(
@@ -235,12 +241,12 @@ def test_trash_the_town_counters_mode_targeted():
     add_mana(game, p1.id, "C", 2)
     cast_spell(game, p1.id, spell)
     submit_spree(game, p1.id, [0])  # counters mode
-    pre = game.stack.resolve_top()
     pc = game.state.pending_choice
     assert pc is not None, "expected target prompt for counters mode"
-    assert bear.id in pc.options
-    ok, msg, events = submit_target(game, p1.id, bear.id)
+    assert bear.id in option_ids(pc)
+    ok, msg, _ = submit_target(game, p1.id, bear.id)
     assert ok, msg
+    events = game.stack.resolve_top()
     counters = [e for e in events
                 if e.type == EventType.COUNTER_ADDED
                 and e.payload.get('amount') == 2]
@@ -283,12 +289,12 @@ def test_insatiable_avarice_draw_loss_mode():
     add_mana(game, p1.id, "B", 3)  # {B} base + {B}{B} mode
     cast_spell(game, p1.id, spell)
     submit_spree(game, p1.id, [1])  # draw/loss mode (targeted)
-    pre = game.stack.resolve_top()
     pc = game.state.pending_choice
     assert pc is not None, "expected target prompt for draw/loss mode"
     # Target self for simplicity.
-    ok, msg, events = submit_target(game, p1.id, p1.id)
+    ok, msg, _ = submit_target(game, p1.id, p1.id)
     assert ok, msg
+    events = game.stack.resolve_top()
     draws = [e for e in events
              if e.type == EventType.DRAW and e.payload.get('amount') == 3]
     life_change = [e for e in events

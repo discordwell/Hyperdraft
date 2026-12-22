@@ -26,6 +26,8 @@ from src.server import ask
 from src.server.ask import AskSettings
 from src.server.roguelike import mount_roguelikes
 
+from roguelike_shelf import folder, put
+
 KEY = "sk-test-not-a-real-key"
 GAME = "delve"
 PAGES = [
@@ -36,20 +38,15 @@ PAGES = [
 ]
 
 
-def _game(root: Path, gid: str = GAME, *, build: str = "b1", pages: list | None = None, formerly: list | None = None, wiki: bool = True) -> None:
-    """A listed game with its page and, unless ``wiki`` is false, its wiki/ask.json."""
-    listed = json.loads((root / "games.json").read_text())["games"] if (root / "games.json").exists() else []
-    listed = [g for g in listed if g["id"] != gid] + [{"id": gid, "title": "The King Below", "formerly": formerly or [], "art": None, "wiki": wiki}]
-    root.mkdir(parents=True, exist_ok=True)
-    (root / "games.json").write_text(json.dumps({"games": listed}))
-    (root / gid / "wiki").mkdir(parents=True, exist_ok=True)
-    (root / gid / "index.html").write_text("game")
-    if wiki:
-        _ask_json(root, gid, build=build, pages=pages)
+def _game(root: Path, gid: str = GAME, *, build: str = "b1", pages: list | None = None, formerly: list | None = None, ask_json: str | None = "") -> None:
+    """A published game with its page and its wiki/ask.json: of ``pages``, or ``ask_json`` as it is (None: no wiki)."""
+    if ask_json == "":
+        ask_json = json.dumps({"v": 1, "game": gid, "title": "The King Below", "build": build, "pages": PAGES if pages is None else pages})
+    put(root, gid, {"index.html": "game", **({"wiki/ask.json": ask_json} if ask_json else {})}, title="The King Below", formerly=formerly or [])
 
 
-def _ask_json(root: Path, gid: str = GAME, *, build: str = "b1", pages: list | None = None) -> None:
-    (root / gid / "wiki" / "ask.json").write_text(json.dumps({"v": 1, "game": gid, "title": "The King Below", "build": build, "pages": PAGES if pages is None else pages}))
+def _wiki(root: Path) -> ask.Wiki | None:
+    return ask.read_wiki(folder(root, GAME) / "wiki" / "ask.json")
 
 
 def _reply(answer: str = "Each Crack takes 1 health as the foe's turn starts, past Guard.", held: bool = True, pages: list | None = None, stop: str = "end_turn", text: str | None = None) -> dict:
@@ -456,7 +453,7 @@ def test_a_repeated_question_makes_no_model_call(tmp_path, model):
         _post(client, q="How do Cracks work?", kind="why", state={"action": "x"})
         assert len(model.seen) == 3
         # A new build of the wiki is asked afresh.
-        _ask_json(tmp_path, build="b2")
+        _game(tmp_path, build="b2")
         _post(client, q="How do Cracks work?")
         assert len(model.seen) == 4
 
@@ -517,15 +514,14 @@ def test_settings_from_the_environment():
 
 def test_no_such_game_or_no_wiki_is_404(tmp_path, model):
     _game(tmp_path)
-    _game(tmp_path, "beast", wiki=False)
-    _game(tmp_path, "skating")
-    (tmp_path / "skating" / "wiki" / "ask.json").write_text('{"v": 2, "pages": []}')
+    _game(tmp_path, "beast", ask_json=None)
+    _game(tmp_path, "skating", ask_json='{"v": 2, "pages": []}')
     # Nested past what the JSON decoder takes: it raised RecursionError, no ValueError, and the ask answered 500.
-    _game(tmp_path, "deep")
-    (tmp_path / "deep" / "wiki" / "ask.json").write_text('{"v": 1, "pages": ' + "[" * 30000 + "]" * 30000 + "}")
-    (tmp_path / "unlisted" / "wiki").mkdir(parents=True)
-    (tmp_path / "unlisted" / "index.html").write_text("x")
-    _ask_json(tmp_path, "unlisted")
+    _game(tmp_path, "deep", ask_json='{"v": 1, "pages": ' + "[" * 30000 + "]" * 30000 + "}")
+    # A build on the disk that nothing names live.
+    _game(tmp_path, "unlisted")
+    live = json.loads((tmp_path / "live.json").read_text())
+    (tmp_path / "live.json").write_text(json.dumps({"games": [g for g in live["games"] if g["id"] != "unlisted"]}))
     with _app(tmp_path, model) as client:
         assert (_post(client, gid="unlisted").status_code, _post(client, gid="unlisted").json()["reason"]) == (404, "no-game")
         assert (_post(client, gid="beast").status_code, _post(client, gid="beast").json()["reason"]) == (404, "no-wiki")
@@ -544,10 +540,10 @@ def test_a_former_id_answers_for_its_game(tmp_path, model):
     assert len(model.seen) == 1
 
 
-# StaticFiles answers a POST 405: the route must be registered before the game's mount, which takes every path under it.
+# The games' own route answers a POST 405: the ask must be registered before it, since it takes every path under a game.
 def test_the_route_wins_over_the_games_files(tmp_path, model):
     _game(tmp_path)
-    (tmp_path / GAME / "ask").write_text("a file named ask")
+    (folder(tmp_path, GAME) / "ask").write_text("a file named ask")
     with _app(tmp_path, model) as client:
         assert _post(client).status_code == 200
         assert client.get("/roguelike/delve/").text == "game"
@@ -665,7 +661,7 @@ REAL = [
 
 def _picked(tmp_path, q, state=None):
     _game(tmp_path, pages=REAL)
-    wiki = ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json")
+    wiki = _wiki(tmp_path)
     return [p.id for p in ask.pick(wiki, q, state)]
 
 
@@ -699,7 +695,7 @@ def test_a_question_of_the_hand_sends_the_draw_rule_and_a_question_of_drawing_no
     aside = {"id": "c:aside", "kind": "card", "title": "Set Aside", "text": "Set Aside (wood): Put a card from your hand under it. Each turn it gives that card back to your hand. Width 1.", "links": []}
     satchel = {"id": "c:satchel", "kind": "card", "title": "Satchel", "text": "Satchel (wood): Keep one in your hand. Width 1.", "links": []}
     _game(tmp_path, pages=REAL + [aside, satchel])
-    wiki = ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json")
+    wiki = _wiki(tmp_path)
     got = [p.id for p in ask.pick(wiki, "How many cards are in my hand each turn?")]
     assert "u:course.draw" in got[:2] and "c:satchel" in got, got
     assert "c:satchel" not in [p.id for p in ask.pick(wiki, "When do I draw?")]
@@ -717,7 +713,7 @@ def test_the_pages_that_say_the_named_term_come_first(tmp_path):
         {"id": "c:loose_lips", "kind": "card", "title": "Loose Lips", "text": "Loose Lips: Apply 1 Shaken to all enemies.", "links": []},
     ] + [{"id": f"c:filler{i}", "kind": "card", "title": f"Filler {i}", "text": "Draw a card.", "links": []} for i in range(12)]
     _game(tmp_path, pages=pages)
-    wiki = ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json")
+    wiki = _wiki(tmp_path)
     got = [p.id for p in ask.pick(wiki, "Which cards put Shaken on enemies?")]
     assert got[:3] == ["t:shaken", "c:loose_lips", "c:sweet_talk"] and got.index("c:tip_off") < got.index("u:21"), got
 
@@ -728,7 +724,7 @@ def test_the_pages_that_say_the_named_term_come_first(tmp_path):
 def test_the_pages_a_question_names_are_bounded_together(tmp_path):
     long = [{"id": f"c:card{i}", "kind": "card", "title": f"Stone{i}", "text": f"Stone{i}: lay stones. " * 120, "links": []} for i in range(10)]
     _game(tmp_path, pages=long)
-    wiki = ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json")
+    wiki = _wiki(tmp_path)
     got = ask.pick(wiki, " ".join(f"Stone{i}" for i in range(10)))
     assert got[0].id == "c:card0" and len(got) > 1
     assert sum(len(p.body) for p in got) <= ask.NAMED_CHARS < sum(len(p.body) for p in wiki.pages)
@@ -751,7 +747,7 @@ def test_a_why_finds_pages_by_the_states_words_but_the_question_names_them(tmp_p
 # and the ask wrote them again (verifier round 3).
 def test_each_page_is_named_by_what_it_is_and_says_its_makers_once(tmp_path):
     _game(tmp_path, pages=REAL)
-    wiki = ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json")
+    wiki = _wiki(tmp_path)
     heads = {p.id: p.heading for p in wiki.pages}
     assert (heads["t:cracks"], heads["t:guard"], heads["c:wedge"], heads["r:sunstone"], heads["e:wolf"]) == ("Cracks (a game term)", "Guard (a keyword)", "Wedge (a card)", "Sun-Stone (a trophy)", "Starving Wolf (a foe)")
     assert (heads["u:course.guard-first"], heads["u:12"]) == ("Guard first (a rule)", "A rule about Guard")
@@ -798,7 +794,7 @@ def test_a_term_by_its_verb_the_foes_asked_for_and_the_term_a_reason_names_are_s
         {"id": "e:bull", "kind": "foe", "title": "Yard Bull", "text": "HP 24.\nClub: 11 damage and 2 Shaken on you", "links": []},
     ] + [{"id": f"c:filler{i}", "kind": "card", "title": f"Filler {i}", "text": f"Filler {i}: you can spend another card this turn.", "links": []} for i in range(12)]
     _game(tmp_path, pages=pages)
-    wiki = ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json")
+    wiki = _wiki(tmp_path)
 
     def picked(q, state=None):
         return [p.id for p in ask.pick(wiki, q, state)]

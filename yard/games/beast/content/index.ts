@@ -6,6 +6,7 @@
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
+import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef, Words } from "../../../packages/core/src/index.ts";
 import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
@@ -263,4 +264,11 @@ const words: Partial<Words> = {
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the cage and the
  * dare, the variants (variants/: as decided) and the deals (deals/).
  */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: cage, risk: dare } }, tunings: withDeals(beastTunings(content), DEALS), statuses: STATUSES, words };
+export const game: Game = {
+  content,
+  rules: { ...rules, mechanics: { defining: cage, risk: dare } },
+  tunings: withDeals(beastTunings(content), DEALS),
+  statuses: STATUSES,
+  words,
+  deckKinds: DECK_KINDS,
+};

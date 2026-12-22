@@ -22,7 +22,7 @@ export function useEndingOffer(won: boolean, difficulty: Difficulty): boolean {
  * The main control of an ending: `label` is the game's ("Next video"), and after it what the next run plays: the
  * difficulty, or the deal just lost with, the same again. `noDeal`: the deals lie beside it, and this is the way on with none.
  */
-export function AgainButton<G extends GameShape>(props: { readonly label: string; readonly difficulty: Difficulty; readonly send: Send<G>; readonly noDeal?: boolean; readonly style?: CSSProperties | undefined }) {
+export function AgainButton<G extends GameShape>(props: { readonly label: string; readonly difficulty: Difficulty; readonly send: Send<G>; readonly noDeal?: boolean; readonly className?: string | undefined; readonly style?: CSSProperties | undefined }) {
   const store = useStore();
   const on = DIFFICULTY_NAME[props.difficulty];
   const deal = props.noDeal === true ? null : store.deal();
@@ -32,6 +32,7 @@ export function AgainButton<G extends GameShape>(props: { readonly label: string
       words={{ title: props.label, line: deal !== null ? `Start a new run on ${on} with the same deal now.` : props.noDeal === true ? `Start a new run on ${on} with no deal now.` : `Start a new run on ${on} now.` }}
       data-control="again"
       data-move-on="new-run"
+      className={props.className}
       style={props.style}
       onClick={() => props.send({ kind: "newRun", difficulty: props.difficulty, variant, again: true })}
     >
@@ -42,11 +43,11 @@ export function AgainButton<G extends GameShape>(props: { readonly label: string
 }
 
 /** The quiet way to the new-run page, where the other difficulty is, and the deals once the player is offered some. `deals` false where they lie on this page already. */
-export function ChooseButton<G extends GameShape>(props: { readonly send: Send<G>; readonly deals?: boolean; readonly style?: CSSProperties | undefined }) {
+export function ChooseButton<G extends GameShape>(props: { readonly send: Send<G>; readonly deals?: boolean; readonly className?: string | undefined; readonly style?: CSSProperties | undefined }) {
   const offered = useStore().dealsNow()?.offered.length ?? 0;
   const words = props.deals !== false && offered > 0 ? { title: "Choose a deal", line: "See the deals laid out for your next run on Hard." } : { title: "Choose how hard", line: "Pick Regular or Hard, then start a run." };
   return (
-    <TipButton words={words} data-control="choose-run" data-move-on="new-run" style={{ ...QUIET, ...props.style }} onClick={() => props.send({ kind: "newRunPage" })}>
+    <TipButton words={words} data-control="choose-run" data-move-on="new-run" className={props.className} style={props.className === undefined ? { ...QUIET, ...props.style } : props.style} onClick={() => props.send({ kind: "newRunPage" })}>
       {words.title}
     </TipButton>
   );
