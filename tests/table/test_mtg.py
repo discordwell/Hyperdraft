@@ -1,0 +1,139 @@
+"""Magic at the table: what is asked of a person, what happens by itself, and cards that once did not do what they print."""
+from __future__ import annotations
+
+from tests.table.mtg_table import Passer, do, labels, names, table
+
+
+def moves(match) -> list[str]:
+    """What the person may do, without the settings and the taps by hand."""
+    return [l for l in labels(match) if not l.startswith(("Tap ", "Stop at", "Do not stop", "Keep priority"))]
+
+
+def story(match, since: int = 0) -> list[tuple]:
+    return [(s.by, s.kind) for s in match.steps[since:] if s.kind != "still"]
+
+
+# ---------------------------------------------------------------------------
+# When you are asked
+# ---------------------------------------------------------------------------
+
+def test_your_own_spell_happens_by_itself_and_can_be_taken_back():
+    match = table({"board": ["Mountain"] * 2, "hand": ["Hexing Squelcher"]}, {})
+    do(match, "Cast Hexing Squelcher")
+    assert names(match, "you", "creatures") == ["Hexing Squelcher"]
+    assert match.board()["stack"] == [] and match.turn_of == "you"
+    assert match.undo() is None
+    assert names(match, "you", "hand") == ["Hexing Squelcher"]
+
+
+def test_you_are_asked_when_you_could_answer_and_only_then():
+    foe = {"board": ["Forest"] * 3, "hand": ["Sentinel of the Nameless City"]}
+    could = table({"board": ["Island"] * 2, "hand": ["Negate", "It'll Quench Ya!"]}, foe, active="foe",
+                  bot=lambda: Passer(["Cast Sentinel"]))
+    assert could.board()["ask"]["kind"] == "respond"
+    assert [i["name"] for i in could.board()["stack"]] == ["Sentinel of the Nameless City"]
+    assert any(l.startswith("Cast It'll Quench Ya!") for l in labels(could))
+    assert not any(l.startswith("Cast Negate") for l in labels(could)), "it counters no creature spell"
+    could_not = table({"board": ["Island"] * 2, "hand": ["Negate"]}, foe, active="foe", bot=lambda: Passer(["Cast Sentinel"]))
+    assert could_not.board()["active"] == "you", "their whole turn went by with nothing to ask"
+    assert ("foe", "cast") in story(could_not)
+
+
+def test_a_land_that_asks_as_it_enters_does_not_wait_on_the_stack():
+    match = table({"hand": ["Steam Vents"]}, {"board": ["Island"] * 2, "hand": ["Spell Snare"]})
+    do(match, "Play Steam Vents")
+    assert match.board()["stack"] == [] and match.board()["ask"]["kind"] == "choice"
+    do(match, "Yes")
+    assert match.board()["you"]["life"] == 18
+    assert match.board()["you"]["mana"]["total"] == 1
+
+
+def test_damage_among_blockers_is_divided_by_the_attacker():
+    match = table({"board": ["Sentinel of the Nameless City"]}, {"board": ["Badgermole Cub", "Llanowar Elves", "Formidable Speaker"]},
+                  bot=lambda: Passer(["Llanowar Elves", "Badgermole Cub blocks"]))
+    match.bots[match.board()["foe"]["id"]].decide = _all_block(match)
+    do(match, "Attack them with Sentinel")
+    do(match, "Declare the attack")
+    ask = match.board()["ask"]
+    assert ask["kind"] == "divide" and len(ask["options"]) == 3
+    do(match, next(l for l in labels(match) if "Badgermole Cub" in l))
+    do(match, next(l for l in labels(match) if "Llanowar Elves" in l))
+    assert names(match, "foe", "graveyard") == ["Badgermole Cub", "Llanowar Elves"]
+
+
+def _all_block(match):
+    passer = Passer()
+
+    def decide(game, d, port):
+        if d.kind != "block":
+            return passer.decide(game, d, port)
+        return max(port.legal(game, d), key=lambda a: len(a.blocks))
+    return decide
+
+
+def test_the_foes_attack_shows_how_it_ends_while_you_place_blockers():
+    match = table({"board": ["Demon Wall"]}, {"board": ["Sentinel of the Nameless City", "Llanowar Elves"]}, active="foe",
+                  bot=lambda: Passer(["Attack you with", "Attack with"]))
+    if match.board()["combat"] is None:
+        return  # the other side saw no attack
+    before = match.board()["combat"]["result"]
+    block = next(a for a in match.legal() if a.kind == "guard")
+    after = match.preview(block.id)["board"]["combat"]["result"]
+    assert after["you"] > before["you"]
+
+
+# ---------------------------------------------------------------------------
+# Cards that do what they print
+# ---------------------------------------------------------------------------
+
+def test_restless_lands_become_creatures_and_attack():
+    match = table({"board": ["Overgrown Tomb"] * 4 + ["Restless Cottage"]}, {"graveyard": ["Shock"]})
+    for start in ("Restless Cottage", "Attack them with Restless Cottage", "Declare the attack", "Choose their Shock"):
+        do(match, start)
+    assert match.board()["foe"]["life"] == 16
+    assert names(match, "foe", "exile") == ["Shock"] and names(match, "you", "others") == ["Food Token"]
+
+    match = table({"board": ["Watery Grave"] * 4 + ["Restless Reef"]}, {})
+    for start in ("Restless Reef", "Attack them with Restless Reef", "Declare the attack", "Choose them"):
+        do(match, start)
+    assert match.board()["foe"]["life"] == 16 and len(names(match, "foe", "graveyard")) == 4
+
+
+def test_soulstone_sanctuary_stays_a_creature_of_every_type():
+    match = table({"board": ["Mountain"] * 4 + ["Soulstone Sanctuary", "Hired Claw"]}, {})
+    for start in ("Soulstone Sanctuary", "Attack them with Soulstone Sanctuary", "Declare the attack"):
+        do(match, start)
+    assert match.board()["foe"]["life"] == 16, "3 from the land and 1 from Hired Claw, which sees a Lizard attack"
+    assert match.board()["active"] == "you" and "Soulstone Sanctuary" in names(match, "you", "creatures")
+
+
+def test_demolition_field_gives_each_player_a_basic_land():
+    match = table({"board": ["Mountain"] * 2 + ["Demolition Field"], "library": ["Plains"] * 5},
+                  {"board": ["Steam Vents"], "library": ["Island"] * 3}, bot=lambda: Passer(["Island", "Choose Island"]))
+    do(match, "Demolition Field on their Steam Vents")
+    do(match, "Choose your Plains")
+    assert names(match, "you", "lands") == ["Mountain", "Mountain", "Plains"]
+    assert names(match, "foe", "lands") == ["Island"]
+
+
+def test_accumulate_wisdom_lets_you_choose():
+    match = table({"board": ["Island"] * 2, "hand": ["Accumulate Wisdom"], "library": ["Forest", "Shock", "Plains", "Swamp", "Island"]}, {})
+    do(match, "Cast Accumulate Wisdom")
+    do(match, "Choose your Plains")
+    assert names(match, "you", "hand") == ["Forest", "Plains"], "the first card was the turn's draw"
+
+
+def test_ultima_ends_the_turn():
+    match = table({"board": ["Plains"] * 5, "hand": ["Ultima"] + ["Plains"] * 8}, {"board": ["Llanowar Elves"]})
+    do(match, "Cast Ultima")
+    assert match.board()["step"] == "cleanup" and match.board()["ask"]["kind"] == "choice", "down to seven cards"
+    assert names(match, "you", "exile") == ["Ultima"] and names(match, "foe", "graveyard") == ["Llanowar Elves"]
+
+
+def test_monument_to_endurance_waits_on_the_stack():
+    match = table({"board": ["Mountain"] * 3 + ["Monument to Endurance"], "hand": ["Tersa Lightshatter", "Shock"]}, {})
+    for start in ("Cast Tersa", "Choose your Shock", "Done"):
+        do(match, start)
+    assert story(match)[-2:] == [("you", "trigger"), ("you", "resolve")]
+    do(match, "Monument to Endurance: Each opponent loses 3 life")
+    assert match.board()["foe"]["life"] == 17

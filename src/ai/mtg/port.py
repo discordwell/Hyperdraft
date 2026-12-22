@@ -22,6 +22,7 @@ The cursor (``state._mtg_port``), JSON values only:
               "bottom": how many of the kept hand's cards are being chosen for the bottom, or 0}
     seen      per seat, the cards a choice showed it: [[object id, zone key]]; redeal pins them
     person    None, or the seat a person plays and when they are asked (``stops.py``); their port is ``hand.py``
+    script    None, or (``play_out``, on a copy) this combat's declarations: nobody is asked, and play stops after it
 
 Decisions (``Decision.kind``):
 
@@ -78,7 +79,7 @@ from src.engine.spree import castable_spree_modes, get_spree_minmax, is_spree_ca
 from src.engine.spree import total_with_modes
 from src.engine.targeting import Target, TargetingSystem, TargetRequirement
 from src.engine.turn import Phase, Step
-from src.engine.types import EventType, ZoneType
+from src.engine.types import Event, EventType, ZoneType
 
 CURSOR = "_mtg_port"
 MAX_LISTED = 4096  # the most actions one decision lists (the puzzle loader's _MAX_LISTED)
@@ -147,7 +148,7 @@ def _cursor(game: Any) -> dict[str, Any]:
 
 def _new_cursor(game: Any, seg: str) -> dict[str, Any]:
     cur = {"seg": seg, "window": None, "decision": None, "extra": False, "first": [], "regular": [],
-           "mull": None, "seen": {pid: [] for pid in game.state.players}, "person": None}
+           "mull": None, "seen": {pid: [] for pid in game.state.players}, "person": None, "script": None}
     setattr(game.state, CURSOR, cur)
     return cur
 
@@ -165,8 +166,8 @@ _watch = threading.local()
 
 @contextmanager
 def watching(told: Callable[..., None]) -> Iterator[None]:
-    """Inside, ``told(game, kind, source, **facts)`` is called in this thread after each thing that happens: a spell
-    or ability put on the stack ("stack") or resolved ("resolve"), a turn begun ("turn"), attackers and blockers
+    """Inside, ``told(game, kind, source, **facts)`` is called in this thread after each thing that happens: an action
+    taken, before anything it sets off ("did"), a spell or ability put on the stack ("stack") or resolved ("resolve"), a turn begun ("turn"), attackers and blockers
     declared ("attack", "block"), combat damage dealt ("damage"). What it kills is dead by then."""
     before = getattr(_watch, "told", None), getattr(_watch, "due", None)
     _watch.told, _watch.due = told, []
@@ -179,6 +180,11 @@ def watching(told: Callable[..., None]) -> Iterator[None]:
 def _happened(kind: str, source: Optional[str] = None, **facts: Any) -> None:
     if getattr(_watch, "told", None) is not None:
         _watch.due.append((kind, source, facts))
+
+
+def _did(game: Any, source: Optional[str] = None) -> None:
+    if getattr(_watch, "told", None) is not None:
+        _watch.told(game, "did", source)
 
 
 def _tell(game: Any) -> None:
@@ -212,6 +218,14 @@ def _advance(game: Any) -> None:
             return
 
 
+def play_out(world: Any, attacks: list, blocks: list) -> None:
+    """Take a copy to the end of its next or present combat with these declarations ([attacker, target] and [blocker,
+    attacker] pairs) and nobody doing anything else. Declarations already made stand."""
+    cur = _cursor(world)
+    cur.update(person=None, decision=None, script={"attacks": attacks, "blocks": blocks})
+    _advance(world)
+
+
 def _open_window(game: Any, then: str) -> None:
     """``run_priority_loop``'s opening: state-based actions, triggers, passes cleared,
     priority to the active player. ``then`` is the segment after the window closes."""
@@ -222,6 +236,7 @@ def _open_window(game: Any, then: str) -> None:
     _go(cur, then)
     if ps.priority_player:
         cur["window"] = {"log": [], "n": 0}
+    _tell(game)
 
 
 def _settle_state(game: Any) -> None:
@@ -232,7 +247,6 @@ def _settle_state(game: Any) -> None:
     run_sync(ps._put_triggers_on_stack())
     for item in stack.items[held:]:
         _happened("stack", item.source_id, item=item.id)
-    _tell(game)
 
 
 def _source_of(item: Any) -> str:
@@ -299,7 +313,10 @@ def _segment_step(game: Any) -> bool:
         cm.reset_combat()
         active = tm.active_player
         person = stops.person_of(cur, active)
-        if person is not None and person["done"] == tm.turn_number:
+        if cur["script"] is not None:
+            can = cm._get_legal_attackers(active)
+            _attacks_declared(game, [AttackDeclaration(a, t) for a, t in cur["script"]["attacks"] if a in can])
+        elif person is not None and person["done"] == tm.turn_number:
             _attacks_declared(game, [])
         elif active and cm._get_legal_attackers(active) and not game.is_game_over():
             tm._set_step(Step.DECLARE_ATTACKERS)
@@ -317,7 +334,10 @@ def _segment_step(game: Any) -> bool:
     elif seg == "declare_blockers":
         defender = _defender(game)
         person = stops.person_of(cur, defender)
-        if defender is not None and (pairs := _block_pairs(game, defender)) and not game.is_game_over():
+        if cur["script"] is not None:
+            pairs = _block_pairs(game, defender) if defender is not None else []
+            _blocks_declared(game, [BlockDeclaration(b, a) for b, a in cur["script"]["blocks"] if (b, a) in pairs])
+        elif defender is not None and (pairs := _block_pairs(game, defender)) and not game.is_game_over():
             tm._set_step(Step.DECLARE_BLOCKERS)
             if person is not None:
                 kept = [p for p in person["placed"] if tuple(p) in pairs]
@@ -359,6 +379,8 @@ def _segment_step(game: Any) -> bool:
         tm._set_step(Step.END_OF_COMBAT)
         run_sync(tm._emit_step_start())
         _open_window(game, "after_combat")
+    elif seg == "after_combat" and cur["script"] is not None:
+        return False
     elif seg == "after_combat":
         battlefield = state.zones.get("battlefield")
         for oid in list(battlefield.objects if battlefield else []):
@@ -516,17 +538,21 @@ def _window_step(game: Any) -> None:
         _close_window(cur)
         return
     _settle_state(game)
+    _tell(game)
     if ps._is_game_over():
         _close_window(cur)
         return
-    choice = state.pending_choice
-    if choice is not None and ps.is_ai_player(choice.player) and ps.game is not None:
+    choice, script = state.pending_choice, cur["script"]
+    if choice is not None and (script or ps.is_ai_player(choice.player)) and ps.game is not None:
         ps.game.submit_choice(choice.id, choice.player, ps._auto_choice_fallback(choice))
         return
     if choice is not None:
         _decide_choice(game, choice)
         return
     holder = ps.priority_player
+    if script is not None:
+        _take(game, PlayerAction(type=ActionType.PASS, player_id=holder), [])
+        return
     legal = ps.get_legal_actions(holder)
     offers = [la for la in legal if _offerable(game, la)]
     person = stops.person_of(cur, holder)
@@ -595,6 +621,9 @@ def _take(game: Any, action: PlayerAction, legal: list) -> tuple[bool, str]:
                 for event in ps.stack.resolve_top():
                     ps._emit_event(event)
                 _happened("resolve", _source_of(top), item=top.id, by=stops.controller_of(top))
+                if game.state.turn_data.pop("end_the_turn", False):
+                    _end_the_turn(game, top)
+                    return True, ""
             ps.passed_players.clear()
             ps.priority_player = tm.active_player
         else:
@@ -621,10 +650,27 @@ def _take(game: Any, action: PlayerAction, legal: list) -> tuple[bool, str]:
         return False, reason
     ps.passed_players.clear()
     ps._answer(action, True, "")
+    _did(game, action.card_id or action.source_id)
     top = None if game.stack.is_empty() else game.stack.top()
     if top is not None and len(game.stack.items) > held:
         _happened("stack", _source_of(top), item=top.id)
     return True, ""
+
+
+def _end_the_turn(game: Any, by: Any) -> None:
+    """CR 724.1: every spell and ability on the stack is exiled, ``by`` that says so with them, what has triggered is
+    forgotten, and the cleanup step comes next."""
+    state, cur = game.state, _cursor(game)
+    cards = [item.card_id for item in [*game.stack.items, by] if getattr(item, "card_id", None)]
+    game.stack.items.clear()
+    for oid in cards:
+        if oid in state.objects and state.objects[oid].zone in (ZoneType.STACK, ZoneType.GRAVEYARD):
+            game.emit(Event(type=EventType.ZONE_CHANGE, source=by.source_id, payload={
+                "object_id": oid, "from_zone_type": state.objects[oid].zone, "to_zone_type": ZoneType.EXILE}))
+    run_sync(game.priority_system._check_state_based_actions())
+    state.pending_triggers.clear()
+    _close_window(cur)
+    _go(cur, "cleanup")
 
 
 # ---------------------------------------------------------------------------
@@ -1097,6 +1143,7 @@ def _apply_choice(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
     ok, reason, _events = game.submit_choice(choice.id, d.seat, selected)
     if ok:
         _decided(game)
+        _did(game)
     return ok, reason
 
 

@@ -1,7 +1,8 @@
 """The card games' paintings, at the size they are drawn: ``/api/pic/<set>/<path>?w=640`` answers a small WebP.
 
 The paintings are PNGs of 1 to 3 MB. Each width is made once and kept beside the matches on the storage volume.
-``HYPERDRAFT_PICTURES`` names another checkout to read them from (a worktree has none of its own).
+``HYPERDRAFT_PICTURES`` names another checkout to read them from (a worktree has none of its own). Magic's come from
+Scryfall: ``/api/pic/mtg/art/Shock`` is the painting, ``/api/pic/mtg/face/Shock`` the whole card (``scryfall.py``).
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 
+from . import scryfall
 from .cache_headers import FOREVER
 from .client_pages import file_inside
 
@@ -31,6 +33,9 @@ router = APIRouter(prefix="/pic", tags=["pictures"])
 
 
 def _find(which: str, name: str) -> Path | None:
+    if which == "mtg":
+        kind, _, card = name.partition("/")
+        return scryfall.find(kind, card, MADE / "mtg")
     for folder in SETS.get(which, ()):
         found = file_inside(ROOT / folder, name)
         if found is not None and found.suffix.lower() in KINDS and found.stat().st_size > 1024:  # less is a Git LFS pointer
@@ -42,7 +47,8 @@ def _make(source: Path, width: int) -> Path:
     from PIL import Image
 
     stat = source.stat()
-    key = hashlib.sha256(f"{source.relative_to(ROOT)}|{stat.st_size}|{int(stat.st_mtime)}|{width}".encode()).hexdigest()[:24]
+    where = source.relative_to(ROOT if source.is_relative_to(ROOT) else MADE)
+    key = hashlib.sha256(f"{where}|{stat.st_size}|{int(stat.st_mtime)}|{width}".encode()).hexdigest()[:24]
     made = MADE / f"{key}.webp"
     if not made.is_file():
         MADE.mkdir(parents=True, exist_ok=True)

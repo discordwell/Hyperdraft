@@ -2049,7 +2049,13 @@ def restless_prairie_setup(obj: GameObject, state: GameState) -> list[Intercepto
 
 
 def restless_reef_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Whenever this land attacks, target player mills four cards."""
+    """{2}{U}{B}: a 4/4 blue and black Shark creature with deathtouch until end of turn. Whenever it attacks, target
+    player mills four cards."""
+    from src.cards.interceptor_helpers import make_animate_ability
+
+    make_animate_ability(obj, "{2}{U}{B}", 4, 4, subtypes={'Shark'}, colors={Color.BLUE, Color.BLACK}, keywords=['deathtouch'],
+                         description="{2}{U}{B}: This land becomes a 4/4 Shark creature with deathtouch until end of turn.")
+
     def handle_target_choice(choice, selected: list, game_state: GameState) -> list[Event]:
         if not selected:
             return []

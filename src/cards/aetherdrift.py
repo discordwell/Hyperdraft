@@ -5423,12 +5423,12 @@ def monument_to_endurance_setup(obj: GameObject, state: GameState) -> list[Inter
         card = st.objects.get(event.payload.get('object_id'))
         return card is not None and card.zone != ZoneType.HAND and card.owner == obj.controller
 
-    def choose(event: Event, st: GameState) -> InterceptorResult:
+    def choose(event: Event, st: GameState) -> list[Event]:
         key = f"monument_to_endurance:{obj.id}"
         used = st.turn_data.setdefault(key, set())
         left = [i for i in range(len(modes)) if i not in used]
         if not left:
-            return InterceptorResult(action=InterceptorAction.REACT)
+            return []
 
         def chosen(choice, selected, s2: GameState) -> list[Event]:
             index = selected[0] if selected else None
@@ -5439,16 +5439,16 @@ def monument_to_endurance_setup(obj: GameObject, state: GameState) -> list[Inter
 
         lowest = min(st.players[pid].life for pid in st.players if pid != obj.controller)
         pick = 2 if 2 in left and lowest <= 3 else left[0]
-        events = create_choice_and_resolve(
+        return create_choice_and_resolve(
             st, choice_type="modal", player_id=obj.controller,
             prompt="Monument to Endurance: choose one that hasn't been chosen this turn",
             options=[{"index": i, "text": modes[i]} for i in left],
             source_id=obj.id, handler=chosen, heuristic_pick=[pick],
         )
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
 
     return [Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
-                        filter=discarded, handler=choose, duration='while_on_battlefield')]
+                        filter=discarded, duration='while_on_battlefield', is_triggered_ability=True, effect_fn=choose,
+                        handler=lambda e, s: InterceptorResult(action=InterceptorAction.REACT, new_events=choose(e, s)))]
 
 
 MONUMENT_TO_ENDURANCE = make_artifact(

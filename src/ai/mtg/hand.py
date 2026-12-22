@@ -21,14 +21,15 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Result
 from src.ai.mtg import port as P
 from src.ai.mtg import stops
+from src.ai.mtg.words import Words, apart, listed
 from src.engine.combat import BlockDeclaration
-from src.engine.priority import ActionType, PlayerAction
-from src.engine.types import ZoneType
+from src.engine.priority import ActionType
 
 PLACING = ("send", "home", "send_all", "guard", "unguard", "pick", "drop", "stop", "hold")
 _STEP_WORDS = {"upkeep": "upkeep", "draw": "draw step", "main1": "main phase", "begin": "beginning of combat",
@@ -63,32 +64,33 @@ class HandPort(P.MTGPort):
     # -- listing -------------------------------------------------------------
 
     def legal(self, game: Any, d: Decision) -> list[Action]:
-        me, seat = person(game), d.seat
+        me, seat, words = person(game), d.seat, Words(game, d.seat)
         base = P.MTGPort.decision(self, game)
         moves: list[Action] = []
         if base.kind == "mulligan":
-            return super().legal(game, base)
+            return words.moves(super().legal(game, base), seat)
         if base.kind in ("choice", "target"):
-            return _dividing(game, me) if me["divide"] else _choosing(game, seat, me)
+            return _dividing(game, words, me) if me["divide"] else apart(_choosing(game, words, seat, me))
         if base.kind in ("main", "respond"):
             legal = game.priority_system.get_legal_actions(seat)
-            moves += _plainly(game, seat, [a for a in P.priority_actions(game, seat, legal) if a.id != "pass"])
+            moves += [replace(a, label=words.move(a, seat)) for a in P.priority_actions(game, seat, legal) if a.id != "pass"]
         if base.kind == "main":
             if stops.step_name(game) == "main1":
-                moves += _sending(game, seat, me)
-                moves.append(Action("go:combat", "Go to combat", "combat"))
+                moves += _sending(game, words, seat, me)
+                if _combat_matters(game, seat, me):
+                    moves.append(Action("go:combat", "Go to combat without attacking yet", "combat"))
             moves.append(Action("go:end", "End turn", "end"))
         elif base.kind == "attack":
-            moves += _sending(game, seat, me)
+            moves += _sending(game, words, seat, me)
             if not me["placed"]:
                 moves.append(Action("go:attack", "No attack", "attack"))
         elif d.kind == "block":
-            moves += _guarding(game, seat, me)
+            moves += _guarding(game, words, seat, me)
         else:
-            moves.append(_passing(game, seat))
+            moves.append(_passing(game, words, seat))
         if base.kind in ("main", "respond"):
-            moves += _by_hand(game, legal)
-        return moves + _settings(me)
+            moves += _by_hand(game, words, legal)
+        return apart(moves) + _settings(me)
 
     # -- applying ------------------------------------------------------------
 
@@ -167,44 +169,11 @@ def _pairs(placed: list) -> str:
     return ",".join(f"{a}>{b}" for a, b in placed)
 
 
-def _name(game: Any, ident: str) -> str:
-    return P._name(game, ident)
-
-
 # ---------------------------------------------------------------------------
-# Spells and abilities
+# Mana, and letting things happen
 # ---------------------------------------------------------------------------
 
-def _plainly(game: Any, seat: str, actions: list[Action]) -> list[Action]:
-    """The port's actions in words a player reads: the modes by what they say, the opponent as "them"."""
-    foe, out = P._other(game, seat), []
-    for a in actions:
-        label = re.sub(r"^Activate ([^:]+): ", r"\1: ", a.label.split(" → ")[0])
-        if a.modes:
-            label = re.sub(r" \[modes [^\]]*\]", "", label) + ": " + "; ".join(mode_texts(game, a.source, a.modes))
-        if a.targets:
-            label += " → " + ", ".join("them" if t == foe else "you" if t == seat else _name(game, t) for t in a.targets)
-        out.append(_with(a, label))
-    return out
-
-
-def _with(a: Action, label: str) -> Action:
-    return Action(a.id, label, a.kind, source=a.source, targets=a.targets, modes=a.modes, x=a.x, chance=a.chance)
-
-
-def mode_texts(game: Any, card: str, modes: tuple[int, ...] = ()) -> list[str]:
-    """What a Spree card's modes say, all of them or those named."""
-    from src.engine.spree import get_spree_modes, is_spree_card
-
-    obj = game.state.objects.get(card)
-    if obj is None or not is_spree_card(obj):
-        return []
-    texts = [getattr(m, "text", None) or getattr(m, "description", None) or f"mode {i + 1}"
-             for i, m in enumerate(get_spree_modes(obj))]
-    return [texts[i] for i in modes] if modes else texts
-
-
-def _by_hand(game: Any, legal: list) -> list[Action]:
+def _by_hand(game: Any, words: Words, legal: list) -> list[Action]:
     """The mana abilities a payment would use by itself, to tap by hand; one for each thing a source can make."""
     out = []
     for la in legal:
@@ -213,44 +182,49 @@ def _by_hand(game: Any, legal: list) -> list[Action]:
         source = la.source_id or la.card_id
         makes = "".join(re.findall(r"\{([WUBRGC])\}", la.description.partition("Add")[2])) or "mana"
         out.append(Action(P._encode("act", la.source_id, [("c", la.card_id), ("ab", la.ability_id)]),
-                          f"Tap {_name(game, source)} for {makes}", "mana", source=source, placement=makes))
+                          f"Tap {words.card(source)} for {makes}", "mana", source=source, placement=makes))
     return out
 
 
-def _passing(game: Any, seat: str) -> Action:
-    top = None if game.stack.is_empty() else game.stack.top()
-    chance = P._pass_is_chance(game, seat)
-    if top is None:
-        return Action("pass", "Go on", "pass", chance=chance)
-    return Action("pass", f"Let {_name(game, P._source_of(top))} happen", "pass", source=P._source_of(top), chance=chance)
+def _passing(game: Any, words: Words, seat: str) -> Action:
+    top = None if game.stack.is_empty() else P._source_of(game.stack.top())
+    return Action("pass", words.passing(), "pass", source=top, chance=P._pass_is_chance(game, seat))
 
 
 # ---------------------------------------------------------------------------
 # Attackers and blockers
 # ---------------------------------------------------------------------------
 
-def _sending(game: Any, seat: str, me: dict) -> list[Action]:
+def _combat_matters(game: Any, seat: str, me: dict) -> bool:
+    """Whether going to combat is anything else than ending the turn: somebody may attack, or something waits for it."""
+    state = game.state
+    if game.combat_manager._get_legal_attackers(seat) or "begin" in me["stops"]["you"]:
+        return True
+    return any("beginning of combat" in (getattr(o.card_def, "text", None) or "") for i in state.zones["battlefield"].objects
+               if (o := state.objects[i]).controller == seat)
+
+
+def _sending(game: Any, words: Words, seat: str, me: dict) -> list[Action]:
     can = game.combat_manager._get_legal_attackers(seat)
     aims = P._defenders_of(game, seat) if can else []
     at = {a: t for a, t in me["placed"]}
-    foe = P._other(game, seat)
-    out = [Action(f"send:{c}>{t}", f"Attack {'' if t == foe else _name(game, t) + ' '}with {_name(game, c)}", "send",
+    out = [Action(f"send:{c}>{t}", f"Attack {words.thing(t)} with {words.card(c)}", "send",
                   source=c, targets=(t,)) for c in can for t in aims if at.get(c) != t]
-    out += [Action(f"home:{c}", f"Keep {_name(game, c)} home", "home", source=c) for c in at]
+    out += [Action(f"home:{c}", f"Keep {words.card(c)} home", "home", source=c) for c in at]
     if len(can) - len(at) > 1:
         out.append(Action("send_all", "Attack with everything", "send_all"))
     if at:
-        out.append(Action("go:attack", f"Attack with {len(at)}", "attack", attackers=tuple(at), targets=tuple(at.values())))
+        out.append(Action("go:attack", f"Declare the attack: {listed([words.card(c) for c in at])}", "attack", attackers=tuple(at), targets=tuple(at.values())))
     return out
 
 
-def _guarding(game: Any, seat: str, me: dict) -> list[Action]:
+def _guarding(game: Any, words: Words, seat: str, me: dict) -> list[Action]:
     at = {b: a for b, a in me["placed"]}
-    out = [Action(f"guard:{b}>{a}", f"{_name(game, b)} blocks {_name(game, a)}", "guard", source=b, targets=(a,))
+    out = [Action(f"guard:{b}>{a}", f"{words.card(b)} blocks {words.card(a)}", "guard", source=b, targets=(a,))
            for b, a in P._block_pairs(game, seat) if at.get(b) != a]
-    out += [Action(f"unguard:{b}", f"{_name(game, b)} does not block", "unguard", source=b) for b in at]
+    out += [Action(f"unguard:{b}", f"{words.card(b)} does not block", "unguard", source=b) for b in at]
     refused = game.combat_manager.check_blocks(seat, [BlockDeclaration(b, a) for b, a in me["placed"]])[1]
-    out.append(Action("go:block", f"Block with {len(at)}" if at else "No blocks", "block",
+    out.append(Action("go:block", f"Declare the blocks: {listed([words.card(b) for b in at])}" if at else "No blocks", "block",
                       blocks=tuple((b, a) for b, a in at.items()), disabled_reason=refused[0][1] if refused else None))
     return out
 
@@ -267,9 +241,9 @@ def _still_to_order(game: Any, divide: dict) -> list[str]:
     return rest if left > 0 and any(need[b] <= left for b in rest) else []
 
 
-def _dividing(game: Any, me: dict) -> list[Action]:
+def _dividing(game: Any, words: Words, me: dict) -> list[Action]:
     divide = me["divide"]
-    return [Action(f"first:{b}", f"{_name(game, divide['attacker'])} strikes {_name(game, b)}"
+    return [Action(f"first:{b}", f"{words.card(divide['attacker'])} strikes {words.card(b)}"
                                  + (" next" if divide["order"] else " first"), "first", source=divide["attacker"], targets=(b,))
             for b in _still_to_order(game, divide)]
 
@@ -288,31 +262,31 @@ def open_choice(game: Any, seat: str) -> tuple[list, int, int, Any]:
     return list(choice.options or []), max(choice.min_choices, 0), min(choice.max_choices, len(choice.options or [])), choice
 
 
-def _choosing(game: Any, seat: str, me: dict) -> list[Action]:
+def _choosing(game: Any, words: Words, seat: str, me: dict) -> list[Action]:
     options, least, most, choice = open_choice(game, seat)
     if most <= 1:
-        return [_with_target(game, a) for a in P.choice_actions(game, seat)]
+        return [_with_target(game, words, a) for a in P.choice_actions(game, seat)]
     picked, out = me["picked"], []
     for option in options:
         ident = P.option_id(option)
-        text, label = json.dumps(ident, separators=(",", ":")), P._option_label(game, option)
+        text = json.dumps(ident, separators=(",", ":"))
         card = ident if isinstance(ident, str) and ident in game.state.objects else None
+        label = words.option(option)
         if ident in picked:
-            out.append(Action(f"drop:{text}", f"Not {label}", "drop", source=card))
+            out.append(Action(f"drop:{text}", f"Do not choose {label}", "drop", source=card))
         elif len(picked) < most:
-            out.append(Action(f"pick:{text}", label, "pick", source=card))
+            out.append(Action(f"pick:{text}", f"Choose {label}", "pick", source=card))
     ok, why = (len(picked) >= least, f"Choose {least}") if choice is None else choice.validate_selection(picked)
     if len(picked) < least:
         ok, why = False, f"Choose {least if least == most else f'at least {least}'}"
-    out.append(Action("done", "Done" if picked else "None", "done", disabled_reason=None if ok else why))
+    out.append(Action("done", f"Done: {words.all(picked)}" if picked else "Choose nothing", "done", disabled_reason=None if ok else why))
     return out
 
 
-def _with_target(game: Any, a: Action) -> Action:
-    """A choice of one card or player, with what it is on: the client lights it up on the board."""
-    ids = [i for i in json.loads(a.id.partition(":")[2])
-           if isinstance(i, str) and (i in game.state.objects or i in game.state.players)]
-    return Action(a.id, a.label, a.kind, targets=tuple(ids), chance=a.chance)
+def _with_target(game: Any, words: Words, a: Action) -> Action:
+    """A choice of one thing, with what it is on: the client lights it up on the board."""
+    ids = tuple(i for i in P.selection(a.id) if isinstance(i, str) and (i in game.state.objects or i in game.state.players))
+    return replace(a, label=words.choosing(a), targets=ids)
 
 
 # ---------------------------------------------------------------------------
