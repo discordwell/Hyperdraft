@@ -185,10 +185,12 @@ const shoesOf = (air: number): Build => kit => {
       const hop = index === hopIndex ? sin(cycle * hopOrder.length * PI - slot * PI) * 12 * (1 - attack) : 0;
       const attackLift = index === 2 ? 10 : index === 3 ? 0 : index === 4 ? 8 : index === 0 ? -8 : 0;
       const kick = index === 2 ? 2 : index === 3 ? 2 : index === 4 ? 1 : 0;
-      shoe.position.x = left - attack * kick + hit * (index % 2 ? 2 : -2);
-      shoe.position.y = up + hop + attack * attackLift + hit * (16 + index % 2 * 3);
+      // Every one of them back on its heel, its toe up at him.
+      const heel = kit.stands('heels', time);
+      shoe.position.x = left - attack * kick + hit * (index % 2 ? 2 : -2) + 4 * heel;
+      shoe.position.y = up + hop * (1 - heel) + attack * attackLift + hit * (16 + index % 2 * 3) + 7 * heel;
       shoe.position.z = depth + sin(time * 3.1 + index) * .8;
-      shoe.rotation.z = (air > 0 ? (index % 2 ? .16 : -.2) : 0) + .035 * sin(time * 4 + index) + attack * (index % 2 ? .09 : -.07) + hit * (index % 2 ? .18 : -.16);
+      shoe.rotation.z = (air > 0 ? (index % 2 ? .16 : -.2) : 0) + .035 * sin(time * 4 + index) + attack * (index % 2 ? .09 : -.07) + hit * (index % 2 ? .18 : -.16) - .72 * heel;
       shoe.rotation.y = .03 * cos(time * 3 + index) + attack * .05 + hit * (index % 2 ? -.16 : .14);
       shoe.rotation.x = hit * (index % 2 ? .28 : -.25);
     });

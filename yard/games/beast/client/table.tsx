@@ -28,6 +28,7 @@ import { game } from "../content/index.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { keyOf } from "../mechanics/cage/foes/index.ts";
+import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
@@ -36,7 +37,7 @@ import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from
 import { gameAt } from "./acts.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
-import { DOORMAN_READY, stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, readyFor, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
@@ -91,7 +92,21 @@ export function standing(m: Pick<Model, "obs" | "shown" | "view">): readonly Ene
   const enc = encounterOf(pageObs(m));
   const v = m.view?.encounter ?? null;
   if (enc === null || v === null) return [];
-  return enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid));
+  return [...enc.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid)), ...cameIn(m)];
+}
+
+/**
+ * The things the step being replayed has brought in so far, as the newest observation gives them: the page's own, the
+ * step's first, has none of them until the step is over. Regression (the browser's rest check, 2026-12-22): each thing
+ * that came in as the room was cleared was drawn only once the whole turn had played, so nothing was seen through its
+ * beat and then it stood there, its next move and its nerve a moment after it.
+ */
+export function cameIn(m: Pick<Model, "obs" | "shown" | "view">): readonly EnemyView[] {
+  const enc = encounterOf(pageObs(m));
+  const now = encounterOf(m.obs);
+  const v = m.view?.encounter ?? null;
+  if (enc === null || now === null || v === null || now === enc || now.case.id !== enc.case.id) return [];
+  return now.enemies.filter((e) => v.enemies.some((x) => x.uid === e.uid) && !enc.enemies.some((x) => x.uid === e.uid));
 }
 
 /**
@@ -171,7 +186,25 @@ const COMING_UID = 1_000_000;
  * Regression (a first-time player, 2026-12-22): "The room is cleared: more come in" was the first word of a third moth,
  * after the door had shut on the last two, and the bar over the hand grew from two parts to three.
  */
-export function comingOf(m: Pick<Model, "obs" | "shown">): readonly { readonly uid: number; readonly enemy: string; readonly name: string }[] {
+export function comingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Coming[] {
+  const here = new Set(outOfTheDark(m).values());
+  return toCome(m).filter((x) => !here.has(x.uid));
+}
+type Coming = { readonly uid: number; readonly enemy: string; readonly name: string };
+
+/** Each thing the step has brought in that stood dark in its place until then, by its uid: the uid it stood there under. */
+export function outOfTheDark(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, number> {
+  const left = [...toCome(m)];
+  const out = new Map<number, number>();
+  for (const e of cameIn(m)) {
+    const i = left.findIndex((x) => x.enemy === (e.enemy as string));
+    if (i >= 0) out.set(e.uid as unknown as number, left.splice(i, 1)[0]!.uid);
+  }
+  return out;
+}
+
+/** The things to come as the page's observation says them, those already in with them. */
+function toCome(m: Pick<Model, "obs" | "shown">): readonly Coming[] {
   const o = pageObs(m);
   const next = encounterOf(o)?.ifCleared ?? null;
   const cage = cageOf(o);
@@ -611,9 +644,9 @@ function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, 
   );
 }
 
-/** How much bigger than it was the Rat Swarm stands, by the push its rule has given it (2026-12-22). */
+/** How much bigger than it was the Rat Swarm stands, by the push his cards have given it this turn (2026-12-22). */
 const grown = (x: CageThing | null, enemy: string, g: Game): number =>
-  x === null || keyOf(enemy) !== "rats" ? 1 : 1 + Math.min(0.28, 0.04 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push)));
+  x === null || keyOf(enemy) !== "rats" ? 1 : 1 + Math.min(0.4, 0.04 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push)));
 
 /** The fallen on the page's floor (shape.tsx `BeastObs.fallen`): the presented observation's, the room the page draws. */
 export const fallenOf = (m: Pick<Model, "obs" | "shown">): readonly Fallen[] => pageObs(m)?.fallen ?? [];
@@ -679,17 +712,13 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const turn = turnShown(m);
     const gotUp = (uid: number, enemy: string): boolean => keyOf(enemy) === "extra_dog" && turn !== null && !turn.signs.some((x) => x.kind === "sits" && x.foe === uid);
     const now = (uid: number): CageThing | null => lineOf(turn?.cage ?? cageOf(o), uid);
-    /** Whether the move it shows will hit him: not one it hides, nor one it has lost. */
-    const strikes = (uid: number): boolean => {
-      const e = standing(m).find((y) => (y.uid as unknown as number) === uid);
-      return e !== undefined && e.intentHidden !== true && e.intent !== null && !e.intent.hesitate && e.intent.parts.some((p) => p.part === "hit");
-    };
     // How a thing stands for as long as its rule or its next move holds it so (skin/foe-acts.ts `STANCES`; 2026-12-22).
     const stanceOf = (uid: number, enemy: string): Stance | null => {
       const x = now(uid);
       if (x === null) return null;
       if (x.leans === true) return "leans";
-      const row = (turn?.cage ?? cageOf(o))!.things;
+      const cage = (turn?.cage ?? cageOf(o))!;
+      const row = cage.things;
       switch (keyOf(enemy)) {
         case "patient":
           return x.inCage ? "lies" : null;
@@ -703,13 +732,14 @@ export function sceneWith(dress: Dress | null): SceneOf {
           const move = enc.enemies.find((e) => e.uid === uid)?.intent;
           return move == null || move.hesitate ? null : (DIAL[move.name] ?? null);
         }
-        case "fence_walker":
-          return !x.inCage && strikes(uid) ? "stalks" : null;
         // They hold the next loose one behind them, and the bear whoever pushes hardest in there with it.
         case "hands":
           return !x.inCage && row.slice(row.indexOf(x) + 1).some((y) => !y.inCage) ? "holds" : null;
         case "bear":
           return x.inCage && row.some((y) => y !== x && y.inCage && y.marks.some((k) => k.id === "halved")) ? "hugs" : null;
+        // One more card, and the bars up are too few for it.
+        case "rats":
+          return x.inCage && cage.push + SWELL > cage.bars ? "strains" : null;
         // What he does next, on his body as well as over his head.
         case "gate_one":
         case "gate_two": {
@@ -722,11 +752,21 @@ export function sceneWith(dress: Dress | null): SceneOf {
     };
     // SCP-173 has come a step nearer to him for each move it made, as far as the room lets it (mechanics/cage/foes/scp_173.ts).
     const nearer = (uid: number, height: number): number => Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP * height;
+    // How it stands while the move over its head will hit him as he ends the turn (skin/foe-acts.ts `READY`; 2026-12-22):
+    // not one it hides, has lost, or is shut in before, and not once its blow has landed.
+    const readyOf = (uid: number, enemy: string, stand: ThingStand): Stance | null => {
+      const move = standing(m).find((y) => (y.uid as unknown as number) === uid);
+      if (move === undefined || move.intentHidden === true || move.intent === null || move.intent.hesitate) return null;
+      if (!move.intent.parts.some((p) => p.part === "hit" && p.perHit * p.hits > 0)) return null;
+      if (m.told?.struck?.includes(thingFigure(uid)) === true || (stand === "cage" && caughtByEvery(m.obs?.turn ?? turn, uid))) return null;
+      return readyFor(keyOf(enemy), move.intent.name);
+    };
     // A heap of Left Shoes is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
     const inAir = (uid: number, enemy: string): boolean => figureAir(look.figureArt(enemy)) > 0 && turn?.cage.things.find((x) => x.uid === uid)?.foe?.misses === true;
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];
     // Only the things the presented view holds stand as fighters; the shut stay down in their cells.
     const loose = new Set(standing(m).map((e) => thingFigure(e.uid as unknown as number)));
+    const dark = outOfTheDark(m);
     const shut = new Set(cagedOf(m).map((c) => thingFigure(c.uid)));
     for (const t of l.things) {
       const s = l.stands.get(t.figure)!;
@@ -740,9 +780,10 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand));
+        const was = dark.get(t.uid);
         const feet = local(s.feet);
-        figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false });
+        figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false, ...(was === undefined ? {} : { was: thingFigure(was) }) });
       }
     }
     figures.push(...fallenFigures(fallenOf(m), l));

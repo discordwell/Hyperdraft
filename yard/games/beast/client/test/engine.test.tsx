@@ -364,8 +364,8 @@ describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)
   // not seen.
   it("can be taken back when it showed nothing, the move the statue loses and has back among it", () => {
     const f = foeFight([{ key: "scp_173", move: "Snap" }], ["surprise", "duck"]);
-    const looks = act(f.s as BeastState, `play:${f.hand[0]}:e${f.things[0]}`);
-    const away = act(looks.state, `play:${f.hand[1]}`);
+    const looks = act(f.s as BeastState, `play:${f.hand[0]}:e${f.things[0]}` as ActionKey);
+    const away = act(looks.state, `play:${f.hand[1]}` as ActionKey);
     expect([looks, away].map((a) => events(a.log).flatMap((e) => (e.e === "intent" ? [e.hesitate] : [])))).toEqual([[true], [false]]);
     for (const a of [looks, away]) expect(engine.undoable({ t: "play" } as never, a.log)).toBe(true);
     const shown = [{ block: "play", label: "", children: [{ e: "intent", actor: 1, action: "x", hesitate: false }] }] as unknown as Log<BeastEvent>;
