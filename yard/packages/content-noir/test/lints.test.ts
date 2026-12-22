@@ -316,6 +316,7 @@ const GROWS_IN_HIS_OWN_TIME: Readonly<Record<string, string>> = {
 /** Lint 16's readings that are not faults: a harmless turn the player can change, each with how. */
 const HIS_TO_CHANGE: Readonly<Record<string, string>> = {
   "lint 16: big_sal: can show two harmless actions in a row": "he counts his money only while nobody hits him; hit, he swings",
+  "lint 16: professor: can show two harmless actions in a row": "only once Stanley is talked out, and that is what talking him out buys",
 };
 
 /** Every fault lints 15, 16, 17, 19, 20 (who a step names) and 21 (a step worked with an enemy) find in the noir content. */

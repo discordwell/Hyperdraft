@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, EncounterView, GameState } from "@yard/core";
-import { observe, spendAction } from "@yard/core";
+import { observe, progressSteps, spendAction } from "@yard/core";
 import { act, edit, enc, end, flatEvents, gameWith, play, start, noir } from "./verify/helpers.ts";
 
 const screen = (s: GameState, game = noir): EncounterView => {
@@ -203,8 +203,8 @@ describe("The Ashworth Study (encounter v2 6.6)", () => {
   });
 
   it("the cabinet is reached by the reverse shot: the bookcase comes to Augie's side", () => {
-    // Two Cross-References [lens, key, book]: the search's 5 in one spend.
-    const s = end(noir, studyOf(["cross_reference", "cross_reference", ...ducks(13)]), [1, 2]);
+    // Cross-Reference [lens, key, book] and Gumshoe [lens, key]: the last 4 of the search's 5 in one spend.
+    const s = end(noir, edit(studyOf(["cross_reference", "gumshoe", ...ducks(13)]), (c) => void (progressSteps(enc(c).progress)[0]!.placed = 1)), [1, 2]);
     expect(open(s)).toEqual(["The locked cabinet"]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/ashworth_study", mirror: true });
     expect(augie(s)).toMatchObject({ at: 0.14, pose: "key" });

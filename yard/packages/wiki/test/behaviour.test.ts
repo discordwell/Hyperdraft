@@ -24,7 +24,7 @@ describe("enemy sentences", () => {
     expect(text(MUGGER)).toBe("Every turn: Swing: 4 damage and gains 2 Grit.");
     expect(text(BIG_SAL)).toBe(
       // An action is written out the first time a page names it and by name after (tune-fights, 2026-12-06).
-      "Always opens with Shakedown 13, then repeats in order: Call the Boys: 1 Goon arrives, up to 1 Goon, then Count the Money: gains 10 Block and 4 Grit, then Count the Money again.",
+      "Always opens with Shakedown 13, then repeats in order: Call the Boys: 1 Goon arrives, up to 1 Goon, then Count the Money: gains 10 Block and 4 Grit, then Count the Money again. Once the step “The ledger” fills, Hesitate replaces Call the Boys.",
     );
   });
 

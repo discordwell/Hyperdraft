@@ -24,7 +24,7 @@ describe("Scene sentences", () => {
   });
 
   it("say what a wave does the first time it comes in (ruling 27: the car barn as the dry agents board)", () => {
-    const facts = caseFacts(noir).find((c) => c.def.id === "rye_on_the_trolley")!;
+    const facts = caseFacts(noir).find((c) => c.def.id === "rye_on_the_trolley_act2")!;
     // Wave 1: wave 0 is the man the calendar brings from day 9 (rule 185).
     // The Rewrite by its step's name (Words.rewriteBy, 4d item 3), where the chassis says "Rewrite step 2 to 6 of key or book".
     expect(facts.waves[1]).toContain('The first time it comes in, "Before the next stop" turns into "Off at the car barn" (6 of key or book).');
