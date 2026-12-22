@@ -16,7 +16,7 @@ import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, PREFIX, thingId, trophyId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
-import { plain } from "../../test/helpers/foe-fight.ts";
+import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
@@ -49,6 +49,8 @@ function fightOf(key: string, deck: readonly KindKey[], hand: readonly KindKey[]
     p.hand.push({ uid, paired: false });
   }
   p.unseen = unseen;
+  // SCP-173's room is these tests' big thing and two small ones: its third moth (2026-12-22) stays out.
+  if (key === "room_173") encOf(s).enemies.splice(3);
   return s;
 }
 
@@ -360,13 +362,14 @@ describe("a card's preview", () => {
 });
 
 describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)", () => {
-  // It loses its next move at each card aimed at it, and the lost move's event counted as a move he had not seen.
-  it("can be taken back when it showed nothing, the move the statue loses among it", () => {
-    const s = fightOf("room_173", STARTER, ["surprise", "surprise", "put_up_bars"]);
-    const statue = encOf(s).enemies.find((e) => (e.enemy as string) === `${PREFIX}scp_173`)!.uid as number;
-    const a = act(s, playKey(s, "surprise", statue));
-    expect(events(a.log).filter((e) => e.e === "intent").map((e) => e.e === "intent" && e.hesitate)).toEqual([true]);
-    expect(engine.undoable({ t: "play" } as never, a.log)).toBe(true);
+  // It loses its next move at a card aimed at it and has it back at the next one, and each event counted as a move he had
+  // not seen.
+  it("can be taken back when it showed nothing, the move the statue loses and has back among it", () => {
+    const f = foeFight([{ key: "scp_173", move: "Snap" }], ["surprise", "duck"]);
+    const looks = act(f.s as BeastState, `play:${f.hand[0]}:e${f.things[0]}` as ActionKey);
+    const away = act(looks.state, `play:${f.hand[1]}` as ActionKey);
+    expect([looks, away].map((a) => events(a.log).flatMap((e) => (e.e === "intent" ? [e.hesitate] : [])))).toEqual([[true], [false]]);
+    for (const a of [looks, away]) expect(engine.undoable({ t: "play" } as never, a.log)).toBe(true);
     const shown = [{ block: "play", label: "", children: [{ e: "intent", actor: 1, action: "x", hesitate: false }] }] as unknown as Log<BeastEvent>;
     expect(engine.undoable({ t: "chooseCard" } as never, shown), "a new move shown").toBe(false);
     expect(engine.undoable({ t: "play" } as never, shown), "a move the card held had shown on the sign").toBe(true);

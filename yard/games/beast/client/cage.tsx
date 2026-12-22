@@ -825,7 +825,7 @@ function Claimed(props: { readonly claims: readonly Says[]; readonly children: R
   );
 }
 
-/** The hits after an end, by its glyph: all of it, and what reaches his health past his Block (VALUE.hits, VALUE.hitsPast). */
+/** The hits after an end, by its glyph: all of it, and what reaches his health past the bars and his Block, or which of the two stops it all (VALUE.hits, VALUE.hitsPast). */
 function HitsUnder(props: { readonly o: EndOffer; readonly fields: boolean }) {
   const h = props.o.hits;
   const ends = props.o.endsRun;
@@ -838,7 +838,7 @@ function HitsUnder(props: { readonly o: EndOffer; readonly fields: boolean }) {
     <span {...tip} data-hits-after={props.o.payload} data-ends-run={ends ? "" : undefined} role="img" aria-label={hitsLine(h, "When the turn ends, they", ends)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 17, whiteSpace: "nowrap", flex: "none", ...(ends ? { ...WARN, padding: "0 5px", borderRadius: 12 } : {}) }}>
       <Glyph name="hit" size={18} />
       {blocked ? <span data-value-of={f(VALUE.hits)}>{h.total}</span> : <span data-value-of={f(VALUE.hitsPast)}>{h.afterBlock}</span>}
-      {stopped && <Glyph name="block" size={16} />}
+      {stopped && <Glyph name={h.bars === h.total ? "bars" : "block"} size={16} />}
       {blocked && !stopped && (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2 }}>
           <Glyph name="health" size={15} />−<span data-value-of={f(VALUE.hitsPast)}>{h.afterBlock}</span>
@@ -1086,10 +1086,10 @@ function HoldDoor(props: { readonly o: EndOffer; readonly w: number; readonly h:
 
 // ---- the counts a card brings (T3-noise-count (1), T5-chalk-shown; LN175) --------------------------------------------------------
 
-/** The cards still at work, for their chip's hover: for the rest of the fight, and this turn. */
+/** The cards still at work, for their chip's hover: this fight, and this turn. */
 export function powersLine(cage: CageCountsProps["cage"]): string {
   const said = (lead: string, xs: readonly string[]): string => (xs.length === 0 ? "" : `${lead}, ${xs.join("; ")}.`);
-  return [said("For the rest of the fight", cage.fight), said("This turn", cage.turn)].filter((s) => s !== "").join(" ");
+  return [said("This fight", cage.fight), said("This turn", cage.turn)].filter((s) => s !== "").join(" ");
 }
 
 /**
@@ -1166,11 +1166,11 @@ export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = nu
     if (d.now === "lost") return { title: "Dare lost", line: `The door shut with panic in the cage, or the cage burst. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
     return { title: `Dare: ${CLEAN_DOOR}`, line: `If it does, you get ${cleanPaySaid(d.pays, d.clean.perHead, MONEY)}. If it doesn't, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
   }
-  const spare = `with ${d.bet} bars to spare or fewer`;
-  const pays = `${d.pays} ${MONEY}${d.ahead === undefined ? "" : `, and ${d.ahead} bars up as your next fight starts`}`;
-  if (d.now === "won") return { title: "Dare met", line: `Your door shut ${d.tight === true ? spare : `on ${headWord(d.bet)} or more`}. As the turn ends it pays ${pays}.` };
-  if (d.now === "lost") return { title: "Dare lost", line: `Your door ${d.tight === true ? `did not shut ${spare}` : `shut on fewer than ${headWord(d.bet)}`}. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
-  return { title: `Dare: the next door shuts${d.tight === true ? `, not held, ${spare}` : ` on ${headWord(d.bet)} or more`}`, line: `If it does, you get ${pays}. If it doesn't, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
+  const spare = `with ${d.bet} or fewer to spare`;
+  const pays = `${d.pays} ${MONEY}${d.ahead === undefined ? "" : `, and ${d.ahead} bars next fight`}`;
+  if (d.now === "won") return { title: "Dare met", line: `Your door${d.tight === true ? `'s bars held ${spare}` : ` shut on ${headWord(d.bet)} or more`}. As the turn ends it pays ${pays}.` };
+  if (d.now === "lost") return { title: "Dare lost", line: `Your door${d.tight === true ? `'s bars did not hold ${spare}` : ` shut on fewer than ${headWord(d.bet)}`}. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
+  return { title: `Dare: the next door${d.tight === true ? `'s bars hold ${spare}` : ` shuts on ${headWord(d.bet)} or more`}`, line: `If ${d.tight === true ? "they do" : "it does"}, you get ${pays}. If ${d.tight === true ? "they don't" : "it doesn't"}, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
 }
 
 const DARE_CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 6px", minHeight: 24, boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", fontSize: 15, whiteSpace: "nowrap", flex: "none" };

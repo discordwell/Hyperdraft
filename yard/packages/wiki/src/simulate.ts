@@ -10,8 +10,8 @@
 // pattern reads HP. An enemy that no case brings gets a plain arena of its
 // own, so every enemy on the wiki is simulated.
 
-import type { Action, ActionId, ActNo, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef, PatternSwap, PieceKind } from "@yard/core";
-import { KIT_KINDS, bossesOf, caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, mechFoeMove, mechFoePuts, progressSteps, step, stepKey } from "@yard/core";
+import type { Action, ActionId, ActNo, CardId, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef, PatternSwap, PieceKind } from "@yard/core";
+import { KIT_KINDS, bossesOf, caseId, cloneState, compareRiskWrites, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, mechFoeMove, mechFoePuts, progressSteps, step, stepKey } from "@yard/core";
 import { encounterState, rand, randomPolicy } from "@yard/sim";
 import type { Claim } from "./behaviour.ts";
 import type { Readings } from "./own.ts";
@@ -184,11 +184,26 @@ function kitFor(game: Game, id: CaseId): PieceKind[] | null {
   return null;
 }
 
-/** Plays every case (or the ones named) `seeds` times and returns every enemy's and every Scene's tracks. `readings`: the game's own of its foes' sentences (own.ts). */
-export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId[], readings: Readings = {}): Tracks {
+/**
+ * Plays every case (or the ones named) `seeds` times and returns every enemy's and every Scene's tracks. `readings`: the
+ * game's own of its foes' sentences (own.ts). `strongDeck`: every fourth fight holds these cards, each upgraded, in place
+ * of the starter deck, so that what only a strong turn brings out of a foe is seen too (own.ts `WikiOwn.strongDeck`).
+ */
+export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId[], readings: Readings = {}, strongDeck: readonly CardId[] = []): Tracks {
+  // Thousands of fights of a pack the gates have read: half of their time went to that comparison (2026-12-22).
+  compareRiskWrites(false);
+  try {
+    return simulated(game, seeds, only, readings, strongDeck);
+  } finally {
+    compareRiskWrites(true);
+  }
+}
+
+function simulated(game: Game, seeds: number, only: readonly CaseId[] | undefined, readings: Readings, strongDeck: readonly CardId[]): Tracks {
   const sim = simGame(game);
   const flagIds = Object.keys(game.content.flags) as FlagId[];
-  const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
+  const starter = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
+  const strong = strongDeck.map((card) => ({ card, upgraded: true }));
   const out = new Map<EnemyId, Track[]>();
   const sceneOut = new Map<CaseId, Track[]>();
   for (const id of only ?? sim.cases) {
@@ -205,6 +220,7 @@ export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId
       // case's piece swaps are seen deciding and not with the kinds at even odds.
       const pieces = new Set<PieceKind>(kitFor(game, id) ?? (s % 4 === 0 ? KIT_KINDS : s % 2 === 0 ? KIT_KINDS.filter(() => odds.chance(0.5)) : []));
       const kit = [...pieces].map((kind) => ({ kind, name: kind }));
+      const deck = strong.length > 0 && s % 4 === 1 ? strong : starter;
       let state = encounterState(sim.game, { caseId: id, difficulty: "regular", soured: false, deck, relics: [], flags, hp: SIM_HP, ...(kit.length === 0 ? {} : { kit }) }, s);
       const started = new Set(flags);
       const fight: Fight = { game: sim.game, content: sim.game.content, enemies: new Map(), scene: { actions: new Map(), shown: [], flags: started, pieces }, flags: started, pieces, readings };

@@ -1,9 +1,10 @@
-# Everybody Back In: the build of 22 December 2026, 13:46 (4f60ff62e), read by 14:20
+# Everybody Back In: the build of 22 December 2026, 16:01 (65bbdf420), read by 16:48
 
-- **On Hard our test players win it 3 times in 110 runs.** The strongest player's own choice 1 of 24, so 1 to 20 in 100, its first win in this game; the player with a person's habits 0 of 29, so 0 to 12; the six kinds of deck forced 2 of 57 (Creeped Out 1 of 13, the Crowd 1 of 9, Bars, the Giveaway, the Show and the Volume 0 of 35). Runs still being played when we stopped are left out, and the longest are won more often, so the true rate is a little higher.
-- **They get further than on 4104a24a9:** 45 of the 107 lost runs ended in Act 3, where 21 of 131 did; 46 in Act 2 and 16 in Act 1. In this game the test player chooses its decks badly; where runs end and what a fight takes is the part to trust.
-- **The Front Gate, Act 3's boss, is the wall:** 14 met it, it ended 11, for 46 of 70 health, and they came with 51.
-- **Act 2 wears a run down before its hard rooms.** One to One ended 11 of the 51 runs that met it, but 9 of those came from two starts, straight from The White Room, seven of them with 16 health or less. It takes 20 health on average. The White Room before it took from those nine 14 to 47.
-- **Rooms that take most for an ordinary one:** The Loading Dock 24, Loose Dogs 20, Lab Rats 17, The Queue 16, The White Room 15, The Coat Rack 14 (Act 1). The Control Room ended the most ordinary runs, 9 of 64.
-- **Hard rooms:** Through the Walls 22 health (ended 8 of 33), The Machine Room 27 (6 of 14), Hard to Destroy 21 (5 of 11), Keep Looking 15 (none of 58), Bear Hugs 8 (none of 47).
-- How: played on 5190fa521, which differs from this build only in The Clerk's cut (3 for 2), The Crawler's spare bars (1 for 4) and the words of The Head of the Table; 110 runs on Hard by test players that see only what a player sees.
+- **On Hard our test players win it 23 times in 172 runs;** on 1a6290187, the build before, 9 in 170. The strongest player's own choice 7 of 40, so 9 to 32 in 100; the player with a person's habits 4 of 39, so 4 to 24; the six kinds of deck forced 12 of 93 (the Show 4 of 13, the Giveaway 3 of 16, the Crowd 2 of 16, the Volume 2 of 16, Bars 1 of 16, Creeped Out 0 of 16). Four long runs are left out; long runs are won more often.
+- **The way through Act 3 is mended.** Of the 120 runs that entered it, 81 met The Front Gate, so 59 to 75 in 100; on the build before 33 of 107. They stand at 43 health at the fifth stop (30 before), and nobody falls at the first two.
+- **The Front Gate is now what ends a run:** 58 of the 81 that met it, for 45 of the 53 health they bring, in 8 or 9 turns; 23 beat it. The Doorman is being changed for the next build.
+- **The Mask** ended 10 of the 34 that met it, for 27 health; **First One Out** 12 of 113, for 18, the dearest ordinary room by far in what it ends.
+- **O-5, Act 2's last fight:** 27 health, ended 24 of 144. **The Grey Man, Act 1's:** 22 health, ended 5 of 169.
+- **Ordinary rooms that take most:** The Barricade (Act 1) 22, First One Out 18, The Typing Pool (Act 2) 17, The Storm Drains 17. The Loading Dock takes 13 now (25 before), Loose Dogs 10 (22).
+- Most lost runs still end in Act 3 (97 of 149); 44 end in Act 2, 8 in Act 1.
+- How: 172 runs on Hard from forty starts, by test players that see only what a player sees. They choose their decks badly in this game; where runs end and what a room takes is the part to trust.

@@ -48,8 +48,9 @@ help them:
 - a control that takes an action says so, `data-action-key="<key>"`. What has none, a drag on a canvas, is taken by the page's hook;
 - the pack gives a door to its fight, `game.content.door` with `forecast` and `value` (`games/broadside/rules/fight-door.ts`). A player then looks an
   action ahead. With none, players pick at random and die in the first act;
-- its own player is `pilot()` in `players/run.ts`: called with nothing it gives a player for one run, from a state to its next key. It is what
-  walks the later acts.
+- its own two players are `pilots` in `players/run.ts`, `{ looks: (seed) => (s) => key, knows: (seed) => (s) => key }` (`loops/heads.ts`): one that
+  chooses as a newcomer does, by looks, and one that knows what things are worth. Write both with the first table of the game's balance: the
+  first act is set by the first, the last by the second. The second walks the later acts here. A single `pilot()` is read as the second.
 
 `pnpm play`, `sim:runs` and `gfx:hand` read core's rules and refuse it by name: it brings players of its own (`games/broadside/players/`).
 `node loops/own-walk.ts --game X` is its sixty runs alone, in half a minute.
@@ -63,5 +64,8 @@ help them:
 | `pnpm yard alive --wait` | for a lead with builders at work, run in the background: it ends when one of them stands still behind a tool call that was lost, and names it. Without `--wait`: when each last wrote a line, what it waits for, and which messages it has not read |
 | `node loops/page-speed.ts --game X` | after `pnpm client:build --game X`: the wait from the press on Hard until the page moves freely, and the milliseconds of a frame, its draw calls and triangles, where the run begins and in a fight; with `--act 3`, a fight of act 3 at its fullest, and as it moves from its start to its end. On a machine with a graphics card |
 | `pnpm play --game X` | the same game in the terminal, for reading what a fight really says |
+| `pnpm yard heads --game X` | how far two test players get on Hard, one that takes what looks best and one that knows, each beside its aim. From a game's first hour on; about two minutes, and `--seconds 600` for a game whose fights are long |
 | `pnpm sim:runs --game X --skill expert --runs 60` | how often it is won, how long it runs, where runs end |
+| `pnpm client:build --game X`, then `pnpm yard touch --game X` | puts each card in a real hand and uses it every way a player would, answers what it asks, and presses every control. It says what leads nowhere, worst first, each with the command that shows it. `--card "Name"` tries one. A few minutes |
+| `pnpm yard look --game X`, then `pnpm yard look press "End turn"` | a browser that stays open and takes one order at a time: `run act 3 boss`, `state <card>`, `press`, `hover`, `drag <card> to <foe, table or hand>`, `key`, `picture`, `said`, `close`. Each order gives a picture; `said` is only what is drawn, so a player who judges the screen can be handed it. `run` alone lists a whole run's moments, and `run` with any of their words (`run act 3`, `run act 2 shop`, `run boss turn 2`, `run last fight`, `run next`) opens the page there, reached by the rules: how act 3 is seen in a game's first hour |
 | `pnpm client:build --game X`, then `pnpm gfx:hand --game X` | takes up the cards of every kind of hand in a browser and says which do not answer. It reads the last build |

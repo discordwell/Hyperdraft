@@ -169,6 +169,7 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   gone: null,
   paid: "cash.register",
   paidMixed: "cash.double",
+  paidRungs: "cash.register",
   // A card word that did nothing: a dud.
   idle: "ui.dud",
   // The trophies that gain Hype are the crowd as any Hype is; the ones that change the noise each have their own.

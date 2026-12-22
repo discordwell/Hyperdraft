@@ -63,6 +63,10 @@ describe("a control that has just come up", () => {
     s.came(take.parentElement!, 1016);
     expect(s.settled(take, 1300, false), "TAKE, beside the card he pressed").toBe(true);
     expect(s.settled(take, 1300, true), "a second click where he pressed").toBe(false);
+    s.came(take.parentElement!, Infinity, 1016);
+    expect(s.settled(take, 1300, false), "not drawn yet").toBe(false);
+    s.came(take.parentElement!, 1900, 1016);
+    expect(s.settled(take, 2000, false), "drawn late on a busy page").toBe(true);
   });
 
   it("nor after a card of his hand, nor what comes by itself", () => {
@@ -74,5 +78,19 @@ describe("a control that has just come up", () => {
     s.pressed(2000, false);
     s.came(end, 2800);
     expect(s.settled(end, 3000, false), "what came long after his press").toBe(false);
+  });
+
+  it("takes no click whose press came down on what stood there before", () => {
+    const s = new Settling(MS);
+    const back = inside(null);
+    const end = inside(null);
+    expect(s.takes(back, null, 1000)).toBe(true);
+    expect(s.takes(back, null, 1150), "the second press, before the first has closed the page").toBe(true);
+    expect(s.clicks(back, 1050), "the first press's click").toBe(true);
+    s.came(end, Infinity);
+    expect(s.clicks(end, 1200), "the second's, on what came up and is not drawn yet").toBe(false);
+    s.came(end, 1900);
+    expect(s.clicks(end, 2000)).toBe(false);
+    expect(s.clicks(end, 2400)).toBe(true);
   });
 });

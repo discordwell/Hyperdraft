@@ -29,7 +29,7 @@ import { CAGE } from "../mechanics/types.ts";
 import { exampleWords } from "./examples.ts";
 import { BASED_ON, LICENCE_LINE, NOTICE } from "./notice.ts";
 import { caseParts, enemyParts, mapStops, runParts } from "./parts.ts";
-import { READINGS } from "./readings.ts";
+import { READINGS, STRONG_DECK } from "./readings.ts";
 
 /** The rule sections by the player's words: the cage's rules, and the dares'. */
 const SECTION_TITLES: Readonly<Record<string, string>> = { cage: "The cage", dare: "Dares" };
@@ -237,6 +237,7 @@ export const wikiData: PackWikiData = {
     runParts: runParts(game),
     stops: mapStops(game),
     readings: READINGS,
+    strongDeck: STRONG_DECK,
     // The only move the game itself sets that no thing's own rule puts in is the spider's, on the last turn of the act.
     lines: { flags: "What the run remembers", called: ON_LAST_TURN },
   },

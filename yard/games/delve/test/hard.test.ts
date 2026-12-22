@@ -55,6 +55,8 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   // Lifted by her row to the most it can be, his Rise in it.
   household: { Pick: (_n, _rise, on) => onEither(MINERS_PICK.most, on) },
   hound: {},
+  // Its Break is less for the ore she digs, and never more than its move says.
+  maren: {},
   // Two of them together strike half as hard.
   hungry: {},
 };
@@ -187,7 +189,7 @@ describe.each(["regular", "hard"] as const)("a foe's blows on %s", (difficulty) 
 describe("the first turn of a fight on Hard", () => {
   const FULL = run("hard").maxHp;
   const PLENTY = 500;
-  const GUARDS = new Set(["guard", "guardPer", "guardRise", "guardIfDigs", "guardFrom", "doubleGuard", "halfGuard", "braceDoor", "strip", "stone"]);
+  const GUARDS = new Set(["guard", "guardPer", "guardRise", "guardIfDigs", "doubleGuard", "halfGuard", "braceDoor", "strip", "stone"]);
   /** Every card with no wall, no Guard and no stilling in it, once at stone and once at lake-iron: a worst row lifts high and fells nothing. */
   const CARDS = (Object.keys(KINDS) as KindKey[])
     .filter((k) => !("wall" in KINDS[k].course) && !allOps(KINDS[k].course).some((o) => GUARDS.has(o.op)))

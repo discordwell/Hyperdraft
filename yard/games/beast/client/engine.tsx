@@ -16,7 +16,8 @@ import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/sr
 import { fallenIn } from "../art/fallen.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
-import { trophiesOf } from "../mechanics/cage/data.ts";
+import { runRow, trophiesOf } from "../mechanics/cage/data.ts";
+import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
@@ -39,9 +40,10 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
 /**
  * Undo (SPEC §6.9): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
  * pile or into `revealed`, no shuffle, no new move of a thing's, no arrival, no new turn, no end of the fight or the run.
- * A move lost shows nothing. Regression (a first-time player, 2026-12-22): no card aimed at SCP-173, which loses its next
- * move each time, could be taken back, "because it showed you something you hadn't seen". Nor does a move a play itself
- * changes (SCP-914's copy, SCP-682's growth): the card held showed it on the thing's sign before it was played.
+ * A move lost shows nothing, and nor does one it has back. Regression (a first-time player, 2026-12-22): no card aimed at
+ * SCP-173, which loses its next move each time, could be taken back, "because it showed you something you hadn't seen".
+ * Nor does a move a play itself changes (SCP-914's copy, SCP-682's growth): the card held showed it on the thing's sign
+ * before it was played.
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
 const reveals = (by: Action["t"]) => (e: GameEvent): boolean => {
@@ -49,7 +51,7 @@ const reveals = (by: Action["t"]) => (e: GameEvent): boolean => {
     case "cardMoved":
       return e.from === "unseen" || e.to === "revealed";
     case "intent":
-      return !e.hesitate && by !== "play";
+      return !e.hesitate && e.again !== true && by !== "play";
     case "shuffled":
     case "arrived":
     case "turnStarted":
@@ -87,22 +89,13 @@ function planRow(state: GameState): number {
 }
 
 /**
- * The run's row he stands on, as the cage chalks a cell's row (cage/port.ts `row`): every row of the acts before this
- * one, then the plan's row; 0 off the plan. A cell's days and the cells a fight shut read this one measure.
- */
-function runRow(state: GameState): number {
-  const row = planRow(state);
-  return row === 0 ? 0 : (state.run.act - 1) * (played(state).content.map?.rows ?? 0) + row;
-}
-
-/**
  * His block (synthesis 5, 12.2): every cell shut in an earlier fight, in order, each with a chalk mark for each row of
  * the run climbed since it was shut, across the acts' seams (ask G2-cell-act), and the hundred (`CageTuning.hundred`,
  * the owner's number, LN7) more for a cell A Hundred Days shut.
  */
 function blockOf(state: GameState): BlockCell[] {
   const run = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
-  const now = runRow(state);
+  const now = runRow(played(state), state.run);
   const hundred = cageTuning(played(state)).hundred;
   return (run?.cells ?? []).map((c) => ({ heads: c.heads, kinds: [...c.kinds], classes: [...c.classes], days: Math.max(0, now - c.row) + (c.hundred ? hundred : 0), hundred: c.hundred }));
 }
@@ -132,10 +125,15 @@ function cageIn(state: GameState): CageState | null {
   return s.screen === "encounter" ? ((s.enc.mech?.[CAGE] as unknown as CageState | null | undefined) ?? null) : null;
 }
 
-/** The fight just won, by its case id, on the reward page after it (core `run.lastEncounter`); null elsewhere. */
+/**
+ * The fight just won, by its case id, on the reward page after it (core `run.lastEncounter`); null elsewhere, and on the
+ * Stores' trophy, which follows no fight. Regression (photographs of a whole run, 2026-12-22): the Stores' page said
+ * "BONUS -5 = +-5", the prize money given back at the fight before them.
+ */
 function wonLastOf(state: GameState, o: Observation): string | null {
+  if (o.screen.view !== "reward" || (o.screen.choice.choice === "prizeRelic" && o.screen.opening !== true)) return null;
   const last = state.run.lastEncounter;
-  return o.screen.view === "reward" && last !== null && last.result === "victory" ? (last.case as string) : null;
+  return last !== null && last.result === "victory" ? (last.case as string) : null;
 }
 
 /**
@@ -148,7 +146,7 @@ function wonLastOf(state: GameState, o: Observation): string | null {
 function paidOf(state: GameState, o: Observation): Paid | undefined {
   if (wonLastOf(state, o) === null || (o.screen.view === "reward" && o.screen.opening === true)) return undefined;
   const cells = (state.run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? [];
-  const now = runRow(state);
+  const now = runRow(played(state), state.run);
   let at = cells.length;
   while (at > 0 && cells[at - 1]!.row === now) at--;
   const mixed = trophiesOf({ run: state.run } as never).mixed_bag;
@@ -170,8 +168,13 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
   const dares = (state.run.mech?.[DARE] as unknown as DareRun | undefined)?.paid ?? 0;
   const extra = [
     ...(dares === 0 ? [] : [{ name: "Dares won", n: dares, glyph: "dare" as const }]),
-    ...(block?.extra ?? []).map((x) => (x.from === "trophy" ? { name: TROPHIES.donation_box.name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, short: "Bonus", glyph: "liked" as const })),
+    ...(block?.extra ?? []).filter((x) => x.from !== "rung").map((x) => (x.from === "trophy" ? { name: TROPHIES.donation_box.name, n: x.n, glyph: "trophy" as const } : { name: stepOf(g, last)?.name ?? "Bonus", n: x.n, short: "Bonus", glyph: "liked" as const })),
   ];
+  // A one-hand room pays by its signs and no cell's square (mechanics/cage/one-hand.ts).
+  if (oneHandOf(g, last) !== null) {
+    const signs = (block?.extra ?? []).reduce((n, x) => n + (x.from === "rung" ? x.n : 0), 0);
+    return signs === 0 && extra.length === 0 ? undefined : { rungs: true, pay: signs, cells: [], mixed: false, ...(extra.length === 0 ? {} : { extra }) };
+  }
   return pay === 0 && tier === undefined && extra.length === 0 ? undefined : { pay, cells: shut, mixed: shut.some((c) => c.pays > c.heads * c.heads), ...(tier === undefined ? {} : { tier }), ...(extra.length === 0 ? {} : { extra }) };
 }
 
