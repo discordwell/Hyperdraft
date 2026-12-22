@@ -10,13 +10,16 @@ import math
 from typing import Any, Optional
 
 from src.engine.scp_core import (ALARM, BAIL, CREW, DOOR, DOORS_EACH, GUARDS, MONSTER, MOST_HEAT, OFFICE, SHOT, TARGET, THIEVES, TRAP,
-                                 WALL, Site)
+                                 WALL, Move, Site)
 
-GUARD = dict(money=0.652, bank=0.893, lie=4.98, liecell=0.797, moncell=1.71, wide=0.0683, lieheat=0.0502, monheat=0.613,
+GUARD: dict[str, Any] = dict(money=0.652, bank=0.893, lie=4.98, liecell=0.797, moncell=1.71, wide=0.0683, lieheat=0.0502, monheat=0.613,
              heatrand=-0.00389, doors=1.93, stack=-0.693, office=-0.638, close=4.52, bluffclose=0.395, keep=0.00658, bare=-0.00153)
-THIEF = dict(money=0.555, card=1.08, risk=3.46, point=0.415, deny=6.7, bank=8.95, hand=3.8, office=-0.067,
+THIEF: dict[str, Any] = dict(money=0.555, card=1.08, risk=3.46, point=0.415, deny=6.7, bank=8.95, hand=3.8, office=-0.067,
              unknown=1.94, b0=0.0255, bheat=-0.181, bnight=-0.273, bdoor=0.52, bmoved=-0.287, bpool=0.508, bias=0.452,
              balarm=-0.294, bstop=-0.213, bnear=-0.805)
+
+
+END: Move = ("end",)
 
 
 # ------------------------------------------------------------------ what the thieves make of a laid card
@@ -40,13 +43,26 @@ def pool(s: Site) -> tuple[float, float, list[int]]:
 
 
 def belief(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]]) -> float:
-    """The chance, to the thieves, that a monster lies in ``place``. One hot enough to be locked up would have been, if
+    """The chance, to the thieves, that a monster lies in ``place``. In a world somebody dealt, ``p["peek"]`` moves it that
+    far to the truth: so thieves are played who read a site better than this rule of thumb does."""
+    chance = _guess(s, place, p, pooled)
+    if "peek" in p:
+        chance += p["peek"] * ((1.0 if s.cards[s.cells[place].card].kind == MONSTER else 0.0) - chance)
+    return chance
+
+
+def _guess(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]]) -> float:
+    """One hot enough to be locked up would have been, if
     it lay there before the guards' last turn. A closed alarm stops nobody and makes a lie burn more, so it is mostly a
     liar who has paid for it; and guards who lose by one more theft seldom leave a monster to be stolen."""
     share = pooled[0]
     cell = s.cells[place]
     if cell.card in s.seen:
         return 1.0 if s.cards[cell.card].kind == MONSTER else 0.0
+    if "read" in p:  # somebody who read the site better before this turn's play began (``read.py``), good for this turn
+        turn, known = p["read"]
+        if turn == s.turn and place in known and known[place][0] == cell.laid:
+            return known[place][1]
     if share <= 0:
         return 0.0
     if cell.laid < s.turn - 1 - (s.seat == GUARDS):
@@ -117,6 +133,11 @@ def way_cost(s: Site, door: int, place: int, p: dict, chance: float) -> tuple[fl
     return best
 
 
+def warms(s: Site, door: int, place: int, move: Optional[tuple]) -> int:
+    """The heat this way past a closed door puts on what lies behind it: a lie there burns that much more."""
+    return s.bite(door, place) if move == ("take",) and s.cards[door].door == ALARM else 0
+
+
 def inside(s: Site, place: int, p: dict, chance: float, worth: float, cards: int = 0, heat: int = 0, called: bool = False) -> float:
     """What opening the last door is worth to the thieves, ``cards`` lost and ``heat`` added on the way."""
     hand = len(s.hand[THIEVES]) - cards
@@ -133,9 +154,19 @@ def inside(s: Site, place: int, p: dict, chance: float, worth: float, cards: int
     if cell.card in s.seen:
         worth = s.worth(cell.card, THIEVES) if s.cards[cell.card].kind == MONSTER else worth
     win = worth * p["point"] * _urgent(s, THIEVES) + near * worth * p["deny"] * _urgent(s, GUARDS)
-    if s.score[THIEVES] + worth >= TARGET[THIEVES]:
-        win += 12
+    left = TARGET[THIEVES] - s.score[THIEVES]
+    if "last" not in p:
+        win += 12 if worth >= left else 0
+    elif left <= 4:  # by how many of the monsters it may be would win the match, not by whether their average would
+        win += 12 * p["last"] * (float(worth >= left) if cell.card in s.seen else enough_for(s, left))
     return chance * win + (1 - chance) * (.4 * cell.heat - lose + (cell.heat * p["money"] if called else 0))
+
+
+def enough_for(s: Site, left: int) -> float:
+    """The share of the monsters the thieves have not seen that are worth ``left`` points or more."""
+    worths = [s.cards[c].worth for zone in (s.deck[GUARDS], s.hand[GUARDS], [x.card for x in s.cells if x.card >= 0]) for c in zone
+              if c not in s.seen and s.cards[c].kind == MONSTER]
+    return sum(w >= left for w in worths) / len(worths) if worths else 0.0
 
 
 def worth_office(s: Site, share: float) -> float:
@@ -145,26 +176,41 @@ def worth_office(s: Site, share: float) -> float:
     return share if hand else 0.0
 
 
+def ways_past(s: Site) -> float:
+    """How many closed doors the thieves can walk past this turn whatever door it is; one who only takes shots counts half."""
+    n = 0.0
+    for c in s.table[THIEVES]:
+        key = s.cards[c].key
+        if key == "borrowedlock" or key == "redline" and c not in s.once and len(s.hand[THIEVES]) > 2:
+            n += 1
+        elif key == "king":
+            n += .5
+    return n
+
+
 def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]], called: bool = False, dark: bool = False,
                    skip: int = -1) -> float:
     """What a break-in into ``place`` is worth, its action not counted."""
     share, worth, _need = pooled
     chance = share if place == OFFICE else belief(s, place, p, pooled)
     cost = 0.0
-    money = cards = 0
+    money = cards = hot = 0
     ok = 1.0
     purse = s.money[THIEVES]
     doors = s.cells[place].doors
     funds = s.money[GUARDS]
     walls = any(WALL in s.cards[c].breaks for c in s.table[THIEVES])
+    past = 0.0 if walls or "past" not in p else p["past"] * ways_past(s)
     for i, d in enumerate(doors):
         if len(doors) - 1 - i == skip:
             continue
         if d in s.shut:
-            k, _m, n, burn = way_cost(s, d, place, p, chance)
+            k, m, n, burn = way_cost(s, d, place, p, chance)
             if k >= 60:
                 return -9.0
-            cost += k
+            warm = warms(s, d, place, m)
+            hot += warm
+            cost += k - warm * p["card"] * (1 - chance)  # ``inside`` counts what the heat burns
             money += n
             cards += burn
             if money > purse:
@@ -173,8 +219,11 @@ def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, lis
             q = min(1.0, funds / 3) * p["unknown"]
             cost += .9 * q
             if not walls:
-                ok *= 1 - .4 * q
-    v = inside(s, place, p, chance, worth, cards, 0, called) - cost
+                got = min(1.0, past)  # of this door they can walk past, should it be closed
+                past -= got
+                cost += .7 * got * min(1.0, q)
+                ok *= 1 - .4 * q * (1 - got)
+    v = inside(s, place, p, chance, worth, cards, hot, called) - cost
     return v * ok - (1 - ok) * 1.0
 
 
@@ -213,7 +262,7 @@ def thieves_main(s: Site, r: Any, p: dict) -> tuple:
         return ("end",)
     pooled = pool(s)
     rnd = r.random
-    best, pick = 0.05, ("end",)
+    best, pick = 0.05, END
     laid = s.laid()
     runs = {}
 
@@ -294,9 +343,9 @@ def thieves_main(s: Site, r: Any, p: dict) -> tuple:
                     offer(.55 * s.cells[place].heat - cost + (1.0 if s.cells[place].heat >= 2 else 0), ("play", c, place))
         elif key == "fire":
             for place in range(len(s.cells)):
-                for d in s.cells[place].doors:
+                for i, d in enumerate(s.cells[place].doors):
                     if d in s.shut and cards[d].key != "front":
-                        offer(1.0 + .35 * s.strength(d, place) + (.6 if place in laid else 0) - cost, ("play", c, (place, d)))
+                        offer(1.0 + .35 * s.strength(d, place) + (.6 if place in laid else 0) - cost, ("play", c, (place, i)))
         elif key == "riot":
             offer(.42 * min(4, s.money[GUARDS]) + .6 - cost, ("play", c))
         elif key == "picket":
@@ -325,15 +374,19 @@ def thieves_door(s: Site, r: Any, p: dict) -> tuple:
     pooled = pool(s)
     chance = pooled[0] if run.place == OFFICE else belief(s, run.place, p, pooled)
     cost, move, _money, burn = way_cost(s, door, run.place, p, chance)
+    hot = warms(s, door, run.place, move)
     rest = 0.0
     for d in run.path[run.at + 1:]:
         if d in s.shut:
-            rest += min(8.0, way_cost(s, d, run.place, p, chance)[0])
+            k, m, _n, _b = way_cost(s, d, run.place, p, chance)
+            rest += min(8.0, k)
+            hot += warms(s, d, run.place, m)
+    rest -= hot * p["card"] * (1 - chance)  # ``inside`` counts what the heat burns
     if move is None:
         return ("back",) if not run.trapped else s.moves()[0]
     if run.trapped:
         return move
-    v = inside(s, run.place, p, chance, pooled[1], burn, run.heat, run.called) - cost - rest + .8
+    v = inside(s, run.place, p, chance, pooled[1], burn, run.heat + hot, run.called) - cost - rest + .8
     return move if v > 0 else ("back",)
 
 
@@ -374,7 +427,7 @@ def guards_main(s: Site, r: Any, p: dict) -> tuple:
                     ready = (w, q)
     if ready is not None:
         return ("heat", ready[1])
-    best, pick = 0.05, ("end",)
+    best, pick = 0.05, END
 
     def offer(v: float, m: tuple) -> None:
         nonlocal best, pick

@@ -1,14 +1,14 @@
 {
- "commit": "79cd9ddc2b4d6c7959aa67c16171d5b2684df93f",
+ "commit": "fc74eaff0ab54204ff27842b2b19bc34a53d4ea0",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-22T13:01:45Z",
+ "moved": "2026-12-22T17:08:20Z",
  "news": {
-  "said": "Set the whole train on fire",
-  "at": "2026-12-22T13:01:45Z"
+  "said": "The train has its own sounds",
+  "at": "2026-12-22T17:08:20Z"
  }
 }

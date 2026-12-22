@@ -102,7 +102,7 @@ def label(f: Floor, seat: int, move: Move, called: dict[str, str]) -> str:
         return f"Keep {called[move[1]]} after all" if move[1] in f.sent else f"Swap {called[move[1]]}"
     if kind == "keep":
         return f"Swap {len(f.sent)} and begin" if f.sent else "Keep this hand"
-    bill = f.rate(seat) * f.seats[seat].debt
+    bill, _ = C.reckon(f, seat)
     return f"End the turn and pay {bill} Capital on your Debt" if bill else "End the turn"
 
 

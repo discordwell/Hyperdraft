@@ -1,20 +1,30 @@
 """Depths on the table: four fleets, and the sea as one side sees it."""
 from __future__ import annotations
 
+import random
 import time
-from typing import Any, Optional
+from collections import Counter
+from typing import Any, Optional, Sequence
 
+from src.ai.core.fork import as_world
 from src.ai.core.port import Action, Result
+from src.ai.core.seeds import bot_rng
 from src.ai.depths import registry
-from src.ai.depths.port import PORT, SIDE, DepthsGame, heard, in_the_way
-from src.ai.depths.think import play_out
+from src.ai.depths.port import PORT, SIDE, DepthsGame, guessed, heard, hull_left, in_the_way, landed, move_id, torpedo_damage
+from src.ai.depths.think import Effort, Thinker, answered, carry_on, is_now, may_be, play_out, redeal, shapes_of
 from src.cards.depths.fleets import FLEETS, KEYWORDS
 from src.cards.depths.fleets.cards import CARDS
 from src.engine import depths_core as C
-from src.engine.depths_core import DEPTH_NAMES, Boat, Card, Move, Sea
+from src.engine.depths_core import DEPTH_NAMES, Boat, Card, Held, Move, Sea
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 from src.table.telling import short, value
+
+LOOK = Effort(beam=10, ends=14, worlds=3, steps=12)  # for the lines that a guest's four seconds are spent on
+#: Turns that a line is played on for, and judged there. Of the chances that 0 to 8 turns tell for 480 positions of Hard against Hard,
+#: one turn's come nearest to who won (mean square .160; three .164, eight .199), and it is the cheapest.
+AHEAD = 1
+GUESSES = 200  # deals from which a guest is told what a dark shape may be
 
 
 def _printed(card: Card) -> dict[str, Any]:
@@ -25,45 +35,46 @@ def _printed(card: Card) -> dict[str, Any]:
 
 
 def _aims(sea: Sea, boat: Boat, me: int) -> dict[str, Any]:
-    """What this boat of mine would do to each enemy I can see, and what each of theirs in the torpedo's way would take
-    and give back if it steps in: None for a dark shape, which may be anything."""
+    """What this boat of mine would do to each enemy it can fire at if nobody steps in, and what comes of it when one of
+    theirs in the torpedo's way does: None for a dark shape, which may be anything."""
     power, aims = sea.power(boat), {}
     if sea.active != me or sea.shot is not None or not boat.loaded or boat.fresh and not boat.has("quick"):
         return aims
     for other in sea.boats.values():
         if other.side == me or not sea.seen(other):
             continue
-        n, near = sea.reach(boat, other.depth, power), in_the_way(sea, boat, other)
-        guards: dict[str, Any] = {b.id: None for b in near if not b.known}
-        if len(guards) < len(near):
-            fired = sea.copy()  # firing may do something of its own before anybody answers
-            C.do(fired, Move("fire", boat.id, (other.id,)))
-            guards.update(_answers(fired, [b.id for b in near if b.known]))
-        aims[other.id] = {"damage": n, "sinks": n >= other.left, "loss": power - n, "guards": guards}
+        n = sea.reach(boat, other.depth, power)
+        if not n:
+            continue
+        fire = Move("fire", boat.id, (other.id,))
+        fired = sea.copy()  # firing may do something of its own before anybody answers
+        C.do(fired, fire)
+        aims[other.id] = {"damage": n, "loss": power - n, "hull_left": hull_left(sea, landed(sea, fire), me),
+                          "guards": {**{b.id: None for b in in_the_way(sea, boat, other) if not b.known}, **_answers(sea, fired, me)}}
     return aims
 
 
-def _answers(sea: Sea, ids: list[str]) -> dict[str, Any]:
-    """What each of these boats would take of the torpedo under way as its guard, and what its own does to the shooter."""
-    if sea.shot is None:
+def _answers(before: Sea, fired: Sea, me: int) -> dict[str, Any]:
+    """What comes of the torpedo under way in ``fired`` for each boat that I know and that can step in: what it takes, what
+    it fires back, and the hull that every boat is then left with whose hull is another than ``before``."""
+    if fired.shot is None:
         return {}
-    shooter = sea.boats[sea.shot.shooter]
-    guards = {}
-    for b in (sea.boats[i] for i in ids if i in sea.boats):
-        takes, back = sea.shot_reach(b.depth), sea.reach(b, shooter.depth)
-        guards[b.id] = {"takes": takes, "sinks": takes >= b.left, "back": back, "sinks_it": back >= shooter.left}
+    shooter, guards = fired.shot.shooter, {}
+    for b in fired.guards():
+        if b.side == me or before.boats[b.id].known:
+            after = landed(fired, Move("guard", b.id, (shooter,)))
+            guards[b.id] = {"takes": torpedo_damage(after, b.id), "back": torpedo_damage(after, shooter), "hull_left": hull_left(before, after, me)}
     return guards
 
 
 def _shot(sea: Sea, me: int) -> Optional[dict[str, Any]]:
-    """The torpedo under way, and what each boat that lies in its way would take and give back."""
+    """The torpedo under way: what comes of it if nobody steps in, and if one of my boats that can does."""
     if sea.shot is None:
         return None
     shooter, target = sea.boats[sea.shot.shooter], sea.boats[sea.shot.target]
-    n = sea.shot_reach(target.depth)
-    guards = _answers(sea, [b.id for b in sea.guards()]) if shooter.side != me else {}
-    return {"from": shooter.id, "to": target.id, "power": sea.shot.power, "damage": n, "sinks": n >= target.left,
-            "seen": sea.seen(shooter), "look": sea.price(shooter), "guards": guards}
+    return {"from": shooter.id, "to": target.id, "power": sea.shot.power, "damage": sea.shot_reach(target.depth),
+            "hull_left": hull_left(sea, landed(sea, Move("let")), me), "seen": sea.seen(shooter), "look": sea.price(shooter),
+            "guards": _answers(sea, sea, me) if shooter.side != me else {}}
 
 
 def board(game: DepthsGame, seat: str) -> dict[str, Any]:
@@ -189,8 +200,83 @@ def tell(board: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _may_be_names(sea: Sea, me: int, id_: str) -> list[str]:
+    """Every card that this dark shape may be for side ``me``."""
+    theirs, shape = sea.sides[1 - me], sea.boats[id_]
+    cards = [h.card for h in theirs.library + theirs.hand] + [b.card for b in shapes_of(sea, 1 - me)]
+    return sorted({c.name for c in cards if may_be(c, shape)})
+
+
+def _make_it(sea: Sea, shape: Boat, name: str) -> None:
+    """In this deal the dark ``shape`` is the card ``name``, if a copy lies in hand or library: what it was goes there."""
+    if shape.card.name == name:
+        return
+    side = sea.sides[shape.side]
+    for zone in (side.library, side.hand):
+        for i, held in enumerate(zone):
+            if held.card.name == name:
+                zone[i] = Held(held.id, shape.card)
+                is_now(shape, held.card, sea.turn)
+                sea._gather_auras()
+                return
+
+
+def changes(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+    """What is different between two boards of one side: the purses and Flagships, then each boat that came, went or changed."""
+    said = []
+    for key, who in (("you", "you"), ("foe", "they")):
+        was, now = before[key], after[key]
+        found = [f"{what} {value(was[k])} -> {value(now[k])}" for k, what in
+                 (("hull", "Flagship"), ("torpedoes", "Torpedoes"), ("sonar", "Sonar"), ("hand_size", "cards in hand")) if was[k] != now[k]]
+        said += [f"{who}: {', '.join(found)}"] if found else []
+    boats = lambda board: [i for key in ("you", "foe") for i in _listed(board[key].get("boats"))]
+    were, are = boats(before), boats(after)
+    mine = set(_listed(before["you"].get("boats")) + _listed(after["you"].get("boats")))
+    told = {key: isinstance(after[key].get("boats"), list) and len(_listed(after[key]["boats"])) == len(after[key]["boats"]) for key in ("you", "foe")}
+    for i in dict.fromkeys(were + are):
+        a, b = before["cards"].get(i), after["cards"].get(i)
+        name = f"[{short(i)}] {'your ' if i in mine else 'their '}{value((b if i in are else a or {}).get('name', '?'))}"
+        if i not in are:
+            said.append(f"{name}: {'gone' if told['you' if i in mine else 'foe'] else 'may be gone'}")
+        elif i not in were:
+            said.append(f"{name}: comes in at {_depth(b.get('depth'))}")
+        elif diffs := _boat_changes(a, b):
+            said.append(f"{name}: {', '.join(diffs)}")
+    drawn = [after["cards"].get(i, {}) for i in _listed(after["you"].get("hand")) if i not in before["cards"]]
+    if drawn:
+        said.append("you draw " + ", ".join(value(c.get("name", "?")) for c in drawn))
+    return said
+
+
+def _listed(zone: Any) -> list[str]:
+    """What surely lies there: a card the deals do not agree on is ``{"unsure": True}``, and so is a whole zone when they count it differently."""
+    return [i for i in zone if isinstance(i, str)] if isinstance(zone, list) else []
+
+
+def _depth(d: Any) -> str:
+    return DEPTH_NAMES[d] if isinstance(d, int) else "?"
+
+
+def _boat_changes(a: dict[str, Any], b: dict[str, Any]) -> list[str]:
+    said = []
+    if a.get("known") is not True and b.get("known") is True:
+        said.append(f"it is {value(b.get('power'))}/{value(b.get('left'))}")
+    elif a.get("left") != b.get("left"):
+        said.append(f"hull {value(a.get('left'))} -> {value(b.get('left'))}")
+    if a.get("damage") != b.get("damage") and b.get("known") is not True:
+        said.append(f"has taken {value(b.get('damage'))}")
+    if a.get("depth") != b.get("depth"):
+        said.append(f"now at {_depth(b.get('depth'))}")
+    if a.get("seen") != b.get("seen"):
+        said.append({"True": "seen", "False": "dark"}.get(str(b.get("seen")), "seen ?"))
+    if a.get("loaded") != b.get("loaded"):
+        said.append({"True": "loaded", "False": "torpedo spent"}.get(str(b.get("loaded")), "loaded ?"))
+    return said
+
+
 class Depths(TableGame):
     id, name, port = "depths", "Depths", PORT
+    lets = frozenset({"let"})
     passing = {"Sea.events": None, "DepthsGame.last": []}
 
     def decks(self) -> list[Deck]:
@@ -220,21 +306,105 @@ class Depths(TableGame):
     def play_out(self, game: DepthsGame, seat: str, seed: int) -> float:
         return play_out(game.sea, SIDE[seat])
 
+    def try_line(self, game: DepthsGame, seat: str, line: Sequence[Action], seed: int) -> float:
+        """On the core, and with the other side's answer to each shot: the port's way ends a line at its first shot that somebody
+        may guard."""
+        sea, me = game.sea.copy(), SIDE[seat]
+        until = sea.turn + (2 if sea.shot is None else 1)  # when its next turn begins, also for a line that does not end this one
+        redeal(sea, me, random.Random(seed))
+        for action in line:
+            if C.to_move(sea) != me:
+                sea = answered(sea)
+            move = next((m for m in C.moves(sea) if move_id(m) == action.id), None)
+            if move is None:
+                break
+            C.do(sea, move)
+        return carry_on(sea, me, until - sea.turn)
+
     def lines(self, game: DepthsGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
-        bot, end = self.bot(seat, deck, "hard", seed), time.monotonic() + seconds
-        found = []
-        for line in bot.thinker.lines(game.sea, 3, lambda: time.monotonic() > end):
+        """Whole turns, each up to the first card that it turns up. What a shot does is said as if nobody stepped in."""
+        end = time.monotonic() + seconds
+        thinker, found = Thinker(SIDE[seat], LOOK, bot_rng(seed)), []
+        for line in thinker.lines(game.sea, LOOK.ends, lambda: time.monotonic() > end):
             world, said = game.copied(), []
-            bot.thinker.deal(world.sea)
+            thinker.deal(world.sea)
             for move in line:
                 if move not in C.moves(world.sea):
                     break
                 said.append(PORT.action(world.sea, move))
-                if said[-1].chance or not PORT.apply(world, said[-1]).ok or world.sea.shot is not None:
+                if not self.foresee(world, said[-1], seat)[0].ok or world.sea.winner is not None or said[-1].chance and self.news(world):
                     break
             if said and tuple(said) not in found:
                 found.append(tuple(said))
         return found
+
+    def news(self, game: DepthsGame) -> bool:
+        return any(e["kind"] in ("draw", "found", "mine") for e in game.last)
+
+    def line(self, moves: Sequence[Action]) -> list[str]:
+        """After a move that shows what a dark shape is, a label names what it was in one deal: the handle stands for it."""
+        said, open_ = [], False
+        for m in moves:
+            said.append(short(m.id) if open_ and m.kind != "end" else m.label)
+            open_ = open_ or m.chance and (m.kind == "play" or m.kind in ("look", "launch") and bool(m.targets))
+        return said
+
+    def listed(self, moves: Sequence[Action]) -> str:
+        """A launch on one line with its depths, and a shot that stays dark on the line of the plain one."""
+        able = [m for m in moves if not m.disabled_reason]
+        ids, said = {m.id for m in able}, {}
+        for m in able:
+            up = " (turns something up)" if m.chance and m.kind not in ("fire", "end") else ""
+            if m.kind == "launch":
+                name, _, rest = m.label.partition(" at ")
+                line = said.setdefault((m.source, m.targets), [name + "".join(rest.partition(" and find ")[1:])])
+                line.append(f"{short(m.id)} {DEPTH_NAMES[int(m.placement[-1])]}{up}")
+            elif not (m.id.endswith(":dark") and m.id.removesuffix(":dark") in ids):
+                dark = f"; {short(m.id)}:dark does it and stays dark (1 Sonar)" if f"{m.id}:dark" in ids else ""
+                said[m.id] = [f"{short(m.id)}  {m.label}{up}{dark}"]
+        return "\n".join(line[0] + (": " + ", ".join(line[1:]) if line[1:] else "") for line in said.values())
+
+    def guessed(self, game: DepthsGame, action: Action) -> str:
+        return guessed(game.sea, action)
+
+    def worlds(self, game: DepthsGame, seat: str) -> list[DepthsGame]:
+        """Deals that between them make every dark shape each card that it may be, with other cards next to be drawn."""
+        me, n, worlds = SIDE[seat], 0, []
+        most = 2
+        while n < most:
+            world = as_world(game.copied(), seat)
+            sea = world.sea
+            redeal(sea, me, random.Random(n))
+            for shape in shapes_of(sea, 1 - me):
+                names = _may_be_names(game.sea, me, shape.id)
+                most = max(most, len(names))
+                if names:
+                    _make_it(sea, shape, names[n % len(names)])
+            worlds.append(world)
+            n += 1
+        return worlds
+
+    def hidden(self, game: DepthsGame, seat: str, foe: str) -> str:
+        """What each dark shape may be, and what they may hold: by the prices paid, the depths and the cards not seen yet."""
+        me, theirs = SIDE[seat], SIDE[foe]
+        shapes, held = shapes_of(game.sea, theirs), Counter()
+        may = {shape.id: Counter() for shape in shapes}
+        for n in range(GUESSES):
+            sea = game.sea.copy()
+            redeal(sea, me, random.Random(n))
+            for id_, names in may.items():
+                names[sea.boats[id_].card.name] += 1
+            held.update({h.card.name for h in sea.sides[theirs].hand})
+        odds = lambda names, most: ", ".join(f"{name} {max(1, round(100 * n / GUESSES))}%" for name, n in
+                                             sorted(names.items(), key=lambda x: (-x[1], x[0]))[:most])
+        said = [f"[{short(shape.id)}] Contact {shape.contact} " + (f"can only be {next(iter(names))}" if len(names := may[shape.id]) == 1 else
+                                                                   f"may be: {odds(names, 9)}") for shape in shapes]
+        if held:
+            said.append(f"They hold {len(game.sea.sides[theirs].hand)} cards you have not seen. Likeliest to be in hand: {odds(held, 8)}")
+        return "\n".join(said) or "They hold no card."
+
+    def changes(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+        return changes(before, after)
 
     def foresee(self, game: DepthsGame, action: Action, seat: str) -> tuple[Result, bool]:
         """A shot the other side may answer is shown as if nobody stepped in; whether somebody does is theirs to say."""
@@ -297,6 +467,8 @@ def _sources(before: Sea, after: Sea, by: str, target: str, said: list[dict[str,
     side = 1 - boats[target].side
     if by == "Black Sea Doctrine":
         return [b.id for b in before.of(side) if b.card.kind == C.BOAT and not before.seen(b)]
+    if "ram" in CARDS[by].keys:  # out of the boat that it sank
+        return next([e["target"]] for e in reversed(said) if e["kind"] == "sunk" and boats[e["target"]].side != side)
     own = [b.id for b in boats.values() if b.side == side and b.card.name == by]
     for kind in ("sunk", "moves", "fire"):
         for e in reversed(said):

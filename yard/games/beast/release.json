@@ -1,14 +1,14 @@
 {
- "commit": "5061fb0752b66f905b79b5dc009e6b1d41ebc98b",
+ "commit": "ffc791577d0c8277edb549dcc26445b477638334",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-22T12:54:41Z",
+ "moved": "2026-12-22T18:01:57Z",
  "news": {
-  "said": "Act 1's things have tricks now",
-  "at": "2026-12-22T12:54:41Z"
+  "said": "Keep a card, and the Clerk cuts",
+  "at": "2026-12-22T18:01:57Z"
  }
 }

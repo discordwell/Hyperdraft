@@ -79,7 +79,9 @@ class TableGame:
     port: GamePort  # the bots' port
     hand: GamePort  # the person's, where it differs (one attacker at a time, say); the same ``port`` otherwise
     looks: int = 3  # in how many deals a move that turns something up is previewed; what they agree on is shown as sure
+    enough: int = 0  # play-outs of all a turn's lines together after which more no longer make better choices (measured)
     asides: frozenset[str] = frozenset()  # kinds of move that are no play (a setting): an AI is not told of them
+    lets: frozenset[str] = frozenset()  # kinds of answer that leave a move as it was foreseen: a guest's line goes on after them
 
     def __init_subclass__(cls) -> None:
         if hasattr(cls, "port") and not hasattr(cls, "hand"):
@@ -145,6 +147,32 @@ class TableGame:
         """``board`` in words for an AI, which sees no picture. The cards' own texts are told beside it, once each."""
         return telling.position(board)
 
+    def changes(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+        """What is different between two boards of one side, in words for an AI, a line each and what matters most first."""
+        return telling.changes(before, after)
+
+    def listed(self, moves: Sequence[Action]) -> str:
+        """The moves an AI can make now, one a line: the handle, then the words."""
+        return telling.listed(moves)
+
+    def news(self, game: Any) -> bool:
+        """Whether the move just made, which turned something up, told so much that a guest's line stops there to be thought over."""
+        return True
+
+    def line(self, moves: Sequence[Action]) -> list[str]:
+        """The words of a line that is not played yet. Its labels were made in one deal of what is hidden: a game whose labels
+        would name there what is only guessed says less."""
+        return [m.label for m in moves]
+
+    def guessed(self, game: Any, action: Action) -> str:
+        """What an AI is told of a move the other side would make in ``game``, a deal of what is hidden: its label. A game whose
+        labels speak from the mover's side, or name what is only guessed in this deal, says it as the other side would hear it."""
+        return action.label
+
+    def hidden(self, game: Any, seat: str, foe: str) -> Optional[str]:
+        """What ``seat`` can work out about what it cannot see, in words. None: the odds of ``unseen`` are told."""
+        return None
+
     def unseen(self, game: Any, seat: str, foe: str) -> Optional[dict[str, Any]]:
         """What ``foe`` may hold: ``cards``, the names of its cards ``seat`` has not seen, and ``held``, how many of
         them are in hand. From a deal of what is hidden, which holds the same cards as the true one, sorted so that
@@ -158,6 +186,11 @@ class TableGame:
         known = [c for c in seat_sees["foe"].get("hand") or [] if c in seat_sees["cards"]]
         held = [foe_sees["cards"][c]["name"] for c in hand if c not in known]
         return {"cards": sorted(held + library), "held": len(held)}
+
+    def odds(self, game: Any, seat: str) -> str:
+        """What ``seat`` can make of the hidden cards on the table, told to an AI under the lines weighed for it. Nothing it may
+        not know. Empty: nothing to add."""
+        return ""
 
     def library(self, game: Any, seat: str) -> Optional[list[str]]:
         """The names of the cards left in ``seat``'s deck, or None if the game does not say."""

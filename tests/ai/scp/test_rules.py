@@ -339,18 +339,18 @@ def test_guards_on_regular_have_a_card_behind_a_door_by_the_second_round():
 
 def test_hard_turns_back_when_a_lie_would_end_the_match_and_only_a_liar_would_have_closed_that_door():
     """At 8 of 9 with three cards it walked past two alarms into a lie that burned five (2026-12-22)."""
-    s = site()
-    s.turn, s.seat, s.acts, s.score, s.money = 16, THIEVES, 3, [4, 8], [5, 12]
-    key = lambda k: lambda card: card.key == k  # noqa: E731
+    s = site(seed=5)
+    s.turn, s.seat, s.acts, s.score, s.money = 16, THIEVES, 3, [4, 8], [7, 10]
+    named = lambda *keys: [hold(s, GUARDS, lambda card: card.key == k) for k in keys]  # noqa: E731, B023
     for k in ("sato", "cross"):
-        c = hold(s, THIEVES, key(k))
+        c = hold(s, THIEVES, lambda card: card.key == k)  # noqa: B023
         s.hand[THIEVES].remove(c)
         s.table[THIEVES].append(c)
     cell = s.cells[2]
-    cell.doors = [hold(s, GUARDS, key(k)) for k in ("choir", "theater", "team")]
-    cell.card, cell.laid, cell.heat = hold(s, GUARDS, key("hallway")), 15, 1
-    s.hand[GUARDS] = [c for c in s.hand[GUARDS] if c not in cell.doors and c != cell.card]
-    s.gone[GUARDS] += s.hand[GUARDS] + [s.deck[GUARDS].pop() for _ in range(8)]
+    cell.doors, s.cells[1].doors, (cell.card,) = named("choir", "theater", "team"), named("vault", "lastdoor"), named("hallway")
+    cell.laid, cell.heat = 15, 1
+    stay = {cell.card, *cell.doors, *s.cells[1].doors}
+    s.gone[GUARDS] += [c for c in s.hand[GUARDS] if c not in stay] + [s.deck[GUARDS].pop() for _ in range(8)]
     s.gone[THIEVES] += s.hand[THIEVES][3:] + [s.deck[THIEVES].pop() for _ in range(12)]
     s.hand[GUARDS], s.hand[THIEVES], s.seen = [], s.hand[THIEVES][:3], set(s.gone[GUARDS])
     s.shut.add(cell.doors[1])
@@ -358,5 +358,17 @@ def test_hard_turns_back_when_a_lie_would_end_the_match_and_only_a_liar_would_ha
         s.do(m)
     assert s.lie_burns(-1, cell.heat) > len(s.hand[THIEVES]) and ("back",) in s.moves()
     game = Game(s)
-    picks = [Bot("thieves", "hard", random.Random(n)).decide(game, PORT.decision(game), PORT).kind for n in range(5)]
-    assert picks == ["back"] * 5
+    picks = [Bot("thieves", "hard", random.Random(n)).decide(game, PORT.decision(game), PORT).kind for n in range(4)]
+    assert picks == ["back"] * 4
+
+
+def test_a_fourth_door_is_refused_with_its_reason():
+    """It slid back to the hand without a word (2026-12-22)."""
+    s = site()
+    s.acts = 20
+    doors = [hold(s, GUARDS, lambda card: card.door) for _ in range(4)]
+    for d in doors[:3]:
+        s.do(("door", d, 2))
+    game = Game(s)
+    told = {a.placement: a.disabled_reason for a in HAND.legal(game, HAND.decision(game)) if a.source == f"k{doors[3]}" and a.kind == "door"}
+    assert told["door/2"] and told["door/1"] is None

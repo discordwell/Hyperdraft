@@ -1030,7 +1030,8 @@ def _option_label(game: Any, option: Any) -> str:
                 return str(option[key])
         option = option_id(option)
     if isinstance(option, bool):
-        return "Yes" if option else "No"
+        says = (game.state.pending_choice.callback_data or {}).get("says") if game.state.pending_choice else None
+        return (says or ("Yes", "No"))[not option]
     if isinstance(option, str):
         return _name(game, option)
     return str(option)
