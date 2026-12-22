@@ -128,9 +128,10 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
     return [fared[i] for i in alive] + sorted((f for i, f in enumerate(fared) if i not in alive), key=lambda f: (-f.tries, -f.mean))
 
 
-def look_twice(rules: TableGame, game: Any, seat: str, fared: list[Weighed], seed: int, *, until: float = 0.0, deals: int = 24) -> list[Weighed]:
-    """The first lines once more, best first: in how many ``deals`` the other side has a win after them that playing on missed."""
-    first, clock = fared[:SHOWN], _Clock(until)
+def look_twice(rules: TableGame, game: Any, seat: str, fared: list[Weighed], seed: int, *, own: Sequence[Line] = (), until: float = 0.0,
+               deals: int = 24) -> list[Weighed]:
+    """The first lines and ``own`` once more, best first: in how many ``deals`` the other side has a win after them that playing on missed."""
+    first, clock = [w for i, w in enumerate(fared) if i < SHOWN or w.line in own], _Clock(until)
     if not all(w.tries for w in first):
         return fared
     for n in range(deals):
@@ -144,7 +145,7 @@ def look_twice(rules: TableGame, game: Any, seat: str, fared: list[Weighed], see
             break
         for w, struck in zip(first, got):
             w.looked, w.struck = w.looked + (struck is not None), w.struck + bool(struck)
-    return sorted(first, key=lambda w: -w.mean) + fared[SHOWN:]
+    return sorted(first, key=lambda w: -w.mean) + [w for w in fared if w not in first]
 
 
 def best(rules: TableGame, game: Any, seat: str, deck: str, seconds: float, seed: int, own: Sequence[Line] = ()) -> list[Weighed]:
@@ -161,7 +162,7 @@ def best(rules: TableGame, game: Any, seat: str, deck: str, seconds: float, seed
     if not lines:
         return []
     early = until - seconds * AGAIN if type(rules).refuted is not TableGame.refuted else until
-    return look_twice(rules, game, seat, weigh(rules, game, seat, lines, seed, until=early, keep=own), seed, until=until)
+    return look_twice(rules, game, seat, weigh(rules, game, seat, lines, seed, until=early, keep=own), seed, own=own, until=until)
 
 
 def _done(line: Line) -> frozenset:
