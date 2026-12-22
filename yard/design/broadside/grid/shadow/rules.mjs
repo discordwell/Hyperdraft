@@ -15,7 +15,7 @@ export const FOES_OF = {
 }
 export const LINEUPS = Object.keys(FIGHTS).map((id) => ({ id, name: FIGHTS[id].name, about: FIGHTS[id].asks }))
 export const DECKS = {
-  first: [...n(3, 'charge'), 'double', 'shutter', 'gust', 'hook', 'tug', 'fighters', 'torpedo'],
+  first: [...n(2, 'charge'), ...n(2, 'double'), 'shutter', 'gust', 'hook', 'tug', 'fighters', 'torpedo'],
   side: [...n(2, 'charge'), ...n(3, 'double'), ...n(2, 'breath'), 'hands', 'echo', 'shutter', 'tug'],
   under: [...n(2, 'charge'), 'double', ...n(3, 'hook'), 'deep', ...n(2, 'shutter'), 'tug'], // no Winch: with two of them whoever never steers won 45 of 100 of The Winter Convoy
   boats: [...n(3, 'escort'), ...n(3, 'tug'), 'double', 'charge', 'torpedo', 'bombers', 'anchor', 'shutter'],
@@ -24,13 +24,13 @@ export const DECKS = {
 export const VOYAGE = {
   fights: ['morning', ['ferries', 'depot'], ['convoy', 'last']], mends: 2,
   cards: ['roll', 'breath', 'hands', 'echo', 'hook', 'winch', 'deep', 'escort', 'tug'],
-  parts: [{ id: 'telegraph', moves: true }, { id: 'bowTugs', moves: true }, { id: 'breech' }, { id: 'grapnels' }, { id: 'davits' }],
+  parts: [{ id: 'telegraph', moves: true }, { id: 'bowTugs', moves: true }, { id: 'breech' }, { id: 'grapnels' }],
 }
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const LIGHTS = { hard: RULES.lights, regular: 18 }, BAYS = ['port bow', 'port middle', 'port stern', 'starboard bow', 'starboard middle', 'starboard stern']
 
 /** Where each part stands on her: [ahead, across], and the piece that stands there. */
-const STANDS = { telegraph: [-2, 0, 'thruster'], bowTugs: [3, 0, 'claw'], breech: [0, 0, 'twin'], grapnels: [0, 0, 'anchor'], davits: [1, 0, 'hangar'] }
+const STANDS = { telegraph: [-2, 0, 'thruster'], bowTugs: [3, 0, 'claw'], breech: [0, 0, 'twin'], grapnels: [0, 0, 'anchor'] }
 /** deck: one of DECKS, or on a voyage what she has by now: { deck, parts, lights: what is left of them }. */
 export function start(seed, lineup, difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = LIGHTS[difficulty]

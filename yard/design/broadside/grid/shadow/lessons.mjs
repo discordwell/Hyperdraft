@@ -26,7 +26,7 @@ export const lessons = [
 
 const scenes = [
   [{ state: board([['depot', 11, 6, 2, { count: 1 }]], { at: [5, 6], bays: side(['breath', 2]), orders: 2 }), keys: ['wheel:1', 'end', 'fire', 'end'] }],
-  [{ state: board([['freighter', 7, 3, 1, { count: 1, to: [7, 3, 1] }]], { bays: { 1: 'hook' }, orders: 2 }), keys: ['wheel:-1', 'fire', 'end', 'end'] }],
+  [{ state: board([['freighter', 7, 3, 1, { count: 1, to: [7, 3, 1] }]], { bays: { 1: 'hook' }, orders: 2 }), keys: ['wheel:-1', 'end', 'end'] }],
   [{ state: board([['chaser', 8, 4, 1, { count: 1, to: [8, 4, 1] }], ['toll', 7, 9, 3, { to: [7, 9, 3] }]], { at: [5, 6], bays: { 0: 'double', 1: 'charge', 4: 'charge' }, orders: 2 }), keys: ['fire', 'end'] }],
   [{ state: board([['freighter', 8, 2, 1, { count: 1, to: [8, 2, 1] }]], { bays: { 0: 'charge', 1: 'charge' } }), keys: ['fire', 'end'] }, { state: board([['freighter', 8, 2, 1, { count: 1, to: [8, 2, 1] }]], { bays: side('charge') }), keys: ['fire', 'end'] }],
   [{ state: board([['freighter', 7, 3, 1, { held: 3 }]], { at: [5, 6], bays: { 1: 'shutter' } }), keys: ['end', 'end'] }, { state: board([['freighter', 7, 3, 1, { held: 3 }]], { at: [5, 6], bays: { 1: 'charge' } }), keys: ['fire', 'end', 'end'] }],
