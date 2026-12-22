@@ -32,9 +32,11 @@ type Move = Strike | { readonly does: "eat" | "grow" | "rake"; readonly n: numbe
 type Word = Exclude<HitFlag, "light" | "heavy">;
 export type Turn = readonly [Move, ...Move[]];
 
-/** A light strike goes Through; a heavy one stops at a guard unless it says so. */
+/** A light strike goes Through; a heavy one stops at a guard unless it says so, or the hunter frenzies (`frenzied`). */
 const light = (n: number, ...words: Word[]): Strike => ({ does: "strike", n, flags: ["light", "through", ...words] });
 const heavy = (n: number, ...words: Word[]): Strike => ({ does: "strike", n, flags: ["heavy", ...words] });
+/** Once a hunter frenzies, no guard stops a strike of its whole: every one goes Through. A body that comes back each turn could else take the heavy one away for good. */
+const frenzied = (turn: Turn): Turn => turn.map((m) => (m.does === "strike" && !m.flags.includes("through") ? { ...m, flags: [...m.flags, "through"] } : m)) as unknown as Turn;
 const eat = (n: number): Move => ({ does: "eat", n });
 const grow = (n: number): Move => ({ does: "grow", n });
 const rake = (n: number): Move => ({ does: "rake", n });
@@ -75,6 +77,7 @@ type HunterSpec = {
   /** Its strikes' numbers show only while the floor glows. */
   readonly dark?: true;
   readonly turns: readonly [Turn, ...Turn[]];
+  /** What it does round and round once it frenzies; every strike of it goes Through, said or not. */
   readonly frenzy: readonly [Turn, ...Turn[]];
   /** How much stronger each strike is with each frenzied turn: 1 where nothing is said. */
   readonly grows?: number;
@@ -213,9 +216,10 @@ function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   const h = HUNTER_SPECS[fight.key];
   if (h === undefined) throw new Error(`no hunter for the fight ${fight.key}`);
   const opener = h.turns.map((t, i) => actionOf(`turn_${i + 1}`, t, h.how));
-  const frenzy = h.frenzy.map((t, i) => actionOf(`frenzy_${i + 1}`, t, h.how));
+  const raging = h.frenzy.map(frenzied);
+  const frenzy = raging.map((t, i) => actionOf(`frenzy_${i + 1}`, t, h.how));
   // A turn that eats and strikes, over an empty fall: the strike alone.
-  const dry = [...h.turns.map((t, i) => [`turn_${i + 1}_dry`, t] as const), ...h.frenzy.map((t, i) => [`frenzy_${i + 1}_dry`, t] as const)].flatMap(([id, t]) => {
+  const dry = [...h.turns.map((t, i) => [`turn_${i + 1}_dry`, t] as const), ...raging.map((t, i) => [`frenzy_${i + 1}_dry`, t] as const)].flatMap(([id, t]) => {
     const rest = t.filter((m) => m.does !== "eat");
     return rest.length === t.length || rest.length === 0 ? [] : [actionOf(id, rest, h.how)];
   });

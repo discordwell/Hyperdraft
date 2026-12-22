@@ -3,7 +3,10 @@
 // the contrast too.
 
 import { describe, expect, it } from "vitest";
-import { FIGHTS } from "../content/keys.ts";
+import type { EnemyId } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { FIGHTS, hunterOf } from "../content/keys.ts";
+import { foeOf, idOf } from "../mechanics/fall/data.ts";
 import { fallIntentHidden } from "../mechanics/fall/foes.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import type { Row } from "./helpers/water.ts";
@@ -118,7 +121,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   "dazzle-block": { says: "no", plays: [[{ floor: ["grenadier"], kin: ["kin-isopod-1"] }, (w) => w.end([["grenadier", "s"]]), { dealt: 0 }], [{ floor: ["grenadier"], hand: ["bomber-worm"], kin: ["kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-isopod-1" }).end([["grenadier", "s"]]), { dealt: 2 }]] },
   // The Broadbill strikes for 4 on turn 2 and twice for 4 on turn 3.
   "dazzle-hunter": {
-    says: "fact",
+    says: "no",
     plays: [
       [{ hunt: "boss-1", hand: ["bomber-worm", "bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).end(), { hurt: 4 + 2 + 4 }],
       [{ hunt: "boss-1", hand: ["bomber-worm", "bomber-worm"] }, (w) => w.end().cast("bomber-worm", { at: "hunter" }).cast("bomber-worm", { at: "hunter" }).end(), { hurt: 4 + 2 + 2 }],
@@ -189,6 +192,28 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     ],
   },
   "held-two": { says: "yes", plays: [[{ hand: ["false-bottom", "false-bottom", "rockfish"] }, (w) => w.cast("false-bottom").cast("false-bottom").cast("rockfish"), { dealt: 2 }]] },
+  // ---- how the words meet
+  "hunt-shares": { says: "fact", plays: [[{ hunt: "a1-shark", food: 3 }, (w) => w.end().end().end(), { food: 0 }], [{ kin: ["kin-hagfish-1", "kin-hagfish-1"], food: 1 }, (w) => w.end().end(), { kin: ["kin-hagfish-1 3/3", "kin-hagfish-1 2/2"], food: 0 }]] },
+  "vent-or-eat": { says: "fact", plays: [[{ floor: ["ventworm", "goatfish"], hand: ["scraps"] }, (w) => w.cast("scraps").end([["goatfish", "e"]]), { dealt: 0, floor: ["ventworm 1/4", "goatfish 3/4"] }], [{ floor: ["ventworm", "goatfish"], hand: ["scraps"] }, (w) => w.cast("scraps").end(), { dealt: 6 }]] },
+  "strike-kin": { says: "no", plays: [[{ floor: ["wreckfish"], kin: ["kin-squid-1"] }, (w) => w.end([["wreckfish", "s"]]), { dealt: 4, kin: ["kin-squid-1 2/2"] }], [{ floor: ["wreckfish"], kin: ["kin-squid-1"] }, refused((w) => w.end([["wreckfish", "s>kin-squid-1"]])), {}]] },
+  "through-sum": { says: "fact", plays: [[{ floor: ["fry"] }, (w) => w.end([["fry", "g>h"]]), { hurt: 2 }], [{ floor: ["grenadier^1"] }, (w) => w.end([["grenadier", "g>h"]]), { hurt: LIGHT - 2 - 1 }]] },
+  "shoal-both": { says: "yes", plays: [[{ floor: ["krill", "krill"] }, (w) => w.end([["krill", "s"], ["krill", "s"]]), { dealt: 4 }]] },
+  "shoal-blocked": { says: "yes", plays: [[{ floor: ["krill^4", "fry"], kin: ["kin-isopod-1"] }, (w) => w.end([["krill", "s"], ["fry", "s"]]), { dealt: 5 + 1, floor: ["krill 5/5"] }]] },
+  "rise-pay": { says: "yes", plays: [[{ hand: ["lanternfish"] }, (w) => w.cast("lanternfish").end([["lanternfish", "r"]]).cast("lanternfish"), { paid: 1 }]] },
+  "act-new": { says: "no", plays: [[{ hand: ["splitting-star"] }, refused((w) => w.cast("splitting-star").act("splitting-star")), {}], [{ hand: ["splitting-star"] }, (w) => w.cast("splitting-star").end().act("splitting-star"), { floor: ["splitting-star 1/1", "splitting-star 1/1"] }], [{ hand: ["splitting-star"], keepsakes: ["ships-bell"] }, (w) => w.cast("splitting-star").act("splitting-star"), { floor: ["splitting-star 1/1", "splitting-star 1/1"] }]] },
+  "young-counts": { says: "yes", plays: [[{ hand: ["false-bottom", "wreckfish"], food: 3 }, (w) => w.cast("false-bottom").cast("wreckfish", { young: true }), { dealt: 1 }], [{ hand: ["false-bottom", "wreckfish"], food: 3 }, (w) => w.cast("false-bottom").cast("wreckfish", { young: true }).end().end([["wreckfish", "e"]]).end([["wreckfish", "e"]]), { dealt: 2 }]] },
+  "young-does": { says: "fact", plays: [[{ hand: ["wreckfish"] }, (w) => w.cast("wreckfish", { young: true }).end().end([["wreckfish", "s"]]), { dealt: 1 }], [{ hand: ["wreckfish"] }, (w) => w.cast("wreckfish", { young: true }).end([["wreckfish", "g>h"]]), { hurt: 2, food: 1 }]] },
+  // A Thread hits the 3/3 for 1 and leaves it Stung 2: were the two added, it would sink.
+  "sting-damage": { says: "no", plays: [[{ floor: ["rockfish^1"], kin: ["kin-thread-1"] }, (w) => w.end().end([["rockfish", "g>kin-thread-1"]]), { floor: ["rockfish 3/3"], also: (w) => expect(w.follower("rockfish").damage).toBe(2) }]] },
+  "dazzle-odd": { says: "fact", plays: [[{ hunt: "a1-shark", hand: ["bomber-worm"] }, (w) => w.cast("bomber-worm", { at: "hunter" }).end(), { hurt: 2 }], [{ hunt: "a1-shark" }, (w) => w.end(), { hurt: 5 }]] },
+  "ink-trick": { says: "no", plays: [[{ floor: ["grouper"], hand: ["nip"] }, (w) => w.ink("nip:h"), { floor: ["grouper 2/3"], dealt: 1 }], [{ floor: ["grouper"], hand: ["nip"] }, (w) => w.cast("nip", { at: "hunter" }), { floor: ["grouper 3/3"], dealt: 2 }]] },
+  "ink-again": { says: "no", plays: [[{ hand: ["krill", "krill", "krill"] }, refused((w) => w.ink("krill").ink("krill", "krill")), {}]] },
+  "new-again": { says: "yes", plays: [[{ floor: ["wreckfish"], hand: ["undertow"] }, refused((w) => w.cast("undertow", { name: ["wreckfish"] }).cast("wreckfish").end([["wreckfish", "s"]])), {}], [{ floor: ["wreckfish"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["wreckfish"] }).cast("wreckfish").end([["wreckfish", "g>h"]]), { hurt: 0 }]] },
+  "frenzy-when": {
+    says: "no",
+    plays: [],
+    holds: () => expect([...new Set(FIGHTS.map((f) => foeOf(game, idOf(hunterOf(f.key)) as EnemyId)!.stages!.frenzies))].sort()).toEqual([5, 6, 7]),
+  },
 };
 
 const ALL = Object.values(QUESTIONS).flat();

@@ -197,11 +197,11 @@ export const HEAT: Cards = {
     name: "Ventworm", animal: "pompeii worm", rarity: "uncommon", step: 2, builds: ["vent", "bones"], starts: true,
     cost: cost(2, "heat"), body: [1, 4],
     plain: {
-      text: "As your turn ends, Vent all the food you dropped this turn, your dead's too.",
+      text: "As your turn ends, Vent all the food you dropped this turn, and what your followers left as they sank.",
       rule: ["ends: vent(mydropped)"],
     },
     practised: {
-      text: "As your turn ends, Vent all the food you dropped this turn, your dead's too. Your smallest follower grows 1 for each.",
+      text: "As your turn ends, Vent all the food you dropped this turn, and what your followers left as they sank. Your smallest follower grows 1 for each.",
       rule: ["ends: vent(mydropped); grow(small,burnednow)"],
     },
     fact: "Lives in water hot enough to cook it, with its head out in the cold.",
@@ -252,12 +252,12 @@ export const HEAT: Cards = {
     name: "Cannonball", rarity: "uncommon", step: 2, builds: ["bones", "gulp"],
     cost: cost(1, "heat"),
     plain: {
-      text: "Sink a follower. The hunter takes its power.",
+      text: "Sink a follower. The hunter takes damage equal to its power.",
       rule: ["cast: w=pw(aim); sink(aim); hit(hunter,w)"],
       ask: one("mine"),
     },
     practised: {
-      text: "Sink a follower. The hunter takes its power and its toughness.",
+      text: "Sink a follower. The hunter takes damage equal to its power and its toughness.",
       rule: ["cast: w=pw(aim)+th(aim); sink(aim); hit(hunter,w)"],
       ask: one("mine"),
     },

@@ -21,7 +21,7 @@ const said = (text: string): string[] => findTerms(compiled, text).map((h) => h.
 describe("the game's words", () => {
   it("have a page each, and each question stands on a page there is", () => {
     expect(termsShapeFaults(terms)).toEqual([]);
-    const ids = new Set(terms.terms.map((t) => `t:${t.id}`));
+    const ids = new Set([...terms.terms.map((t) => `t:${t.id}`), ...Object.keys(game.content.cards).map((id) => `c:${id}`)]);
     expect(Object.keys(terms.questions ?? {}).filter((p) => !ids.has(p))).toEqual([]);
   });
 

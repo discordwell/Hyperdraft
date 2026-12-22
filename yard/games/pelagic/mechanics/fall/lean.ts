@@ -9,7 +9,7 @@ import { cardOf, idOf } from "./data.ts";
 import { fallTuning } from "./tuning.ts";
 
 /** How likely a card is by its colours: her sources give all of them, some of them or it has none, none of them. */
-const LEAN = { all: 3, some: 2, none: 1 } as const;
+export const LEAN = { all: 3, some: 2, none: 1 } as const;
 const BRISTLEMOUTH = idOf("bristlemouth");
 
 /** The colours her sources give. */

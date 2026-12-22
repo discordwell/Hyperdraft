@@ -52,7 +52,7 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 
 ## 3. One thing at a time
 
-Whatever happens is finished before the next thing it set off begins. Those that wait for a thing answer in this order: tricks you hold, followers in the order they joined (guests with their host), keepsakes. "For each" is counted as the line starts. One line happens at most 99 times a turn.
+Whatever happens is finished before the next thing it set off begins. Those that wait for a thing answer in this order: tricks you hold, followers in the order they joined (guests with their host), keepsakes. "For each" is counted as the line starts. Where one line brings several followers, each joins, is answered and makes room before the next one joins. One line happens at most 99 times a turn.
 
 **Nothing is ever asked of you after END TURN.** What a card has to pick then, it picks: the hunter if it hurts, your biggest if it helps, your smallest if it sinks one.
 
@@ -115,7 +115,7 @@ A card of two colours does both. A card of none does the one you pick. A source 
 - **You lay one source a turn.** It gives its mana at once, unless it says otherwise. A card may let you lay more. A source taken back to your hand can be laid again and gives its mana again. A source that sinks goes to your spent pile. Each lay counts.
 - **Mana stones** count as sources and are not laid. No card sinks or moves them.
 - **Tricks that say "for the rest of the fight"** stay in one of Maren's arms, and go back to your deck when the fight ends. Two of the same both work. They cost nothing to keep.
-- **The hunter's plate** shows three stages and the turn each begins. It **circles** on turn 1: it Grows 1, nothing strikes and nothing eats. It **hunts** from turn 2: light strikes, which go Through, and heavy ones, which mostly do not, take turns. It **frenzies** from the turn on its plate: both every turn, each stronger every turn, without end. No card moves the stages. This takes the place of the rule from turn 20.
+- **The hunter's plate** shows three stages and the turn each begins. It **circles** on turn 1: it Grows 1, nothing strikes and nothing eats. It **hunts** from turn 2: light strikes, which go Through, and heavy ones, which mostly do not, take turns. It **frenzies** from the turn on its plate: both every turn, all of them Through, each stronger every turn, without end. No card moves the stages. This takes the place of the rule from turn 20.
 - **Food, and when a foe eats**, stay exactly as they are.
 - **Its words.** *Gape*: what it sinks leaves no food. *Beckon*: your smallest untapped follower must stand in its way. *Rakes N*: every follower takes N. *Threads*: what they hit, or what hits them, is Stung 2. *Dark*: its numbers show only while the floor glows, which it does while a follower of yours with Glow among its colours stands on it.
 - **Carmine has a second body.** When he falls he eats every squid of his own still standing and rises, at 90 health and 10 for each. He Calls no more. What was left of the blow is gone, and so are his marks. Every other hunter falls once.

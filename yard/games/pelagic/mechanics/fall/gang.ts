@@ -148,7 +148,7 @@ export const UNKNOWN_WAYS: Readonly<Record<string, readonly UnknownWay[]>> = {
 export const UNKNOWN_BRINGS: Readonly<Record<string, KitPiece>> = { "a3-walkers": "kit-pigs" };
 
 /** Whether the game can do what a way asks: a fight at once and a tip have no place on the map yet. */
-const built = (w: UnknownWay): boolean => w.cost.pay !== "fight" && w.gain.get !== "tip";
+export const built = (w: UnknownWay): boolean => w.cost.pay !== "fight" && w.gain.get !== "tip";
 
 /** An act's Unknowns that can be dealt: the story's pieces of the act with two ways or more built. */
 export function unknownPool(act: number): readonly string[] {
@@ -272,7 +272,7 @@ export function wayOpen(game: Game, run: RunState, stop: string, w: UnknownWay):
 }
 
 /** A way's price in words, as its button says it. */
-function priceWords(game: Game, w: UnknownWay): string {
+export function priceWords(game: Game, w: UnknownWay): string {
   switch (w.cost.pay) {
     case "nothing":
       return "free";
@@ -290,7 +290,7 @@ function priceWords(game: Game, w: UnknownWay): string {
 }
 
 /** What a way gives, in words, its amount said: the story's words where no number is in them. */
-function gainWords(game: Game, piece: string, i: number, w: UnknownWay): string {
+export function gainWords(game: Game, piece: string, i: number, w: UnknownWay): string {
   const a = amounts(game);
   if (w.gain.get === "heal") return `${a.littleHeal} health back`;
   if (w.gain.get === "catch") return `${a.someCatch} catch`;

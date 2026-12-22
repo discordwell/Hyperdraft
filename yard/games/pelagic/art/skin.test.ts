@@ -100,7 +100,7 @@ describe("the run page", () => {
 
 const { makeCast, subjectOf } = await import("../skin/cast.ts");
 const { makeWorld } = await import("../skin/seabed.ts");
-const { figureOf } = await import("../skin/roster.ts");
+const { animalOf, figureOf } = await import("../skin/roster.ts");
 const { game } = await import("../content/index.ts");
 const { cardOf } = await import("../mechanics/fall/data.ts");
 
@@ -129,7 +129,8 @@ describe("the client stage", () => {
 
   it("keeps each new hunter and Rockfish intact through its poses and returns to its resting shape", () => {
     for (const id of ["rockfish", "jelly", "thread", "siphonophore", "lancetfish", "blue_shark",
-      "biggest", "bigfin", "fangtooth", "sea_spider"] as const) {
+      "biggest", "bigfin", "fangtooth", "sea_spider", "dragonfish", "loosejaw", "daggertooth", "hagfish_knot",
+      "giant_isopod", "unfed", "little_light", "lightfish", "long_legs", "pack_leader"] as const) {
       const actor = figure(id);
       const bounds = () => new T.Box3().setFromObject(actor.root, true);
       const rest = bounds();
@@ -144,6 +145,23 @@ describe("the client stage", () => {
       actor.pose("idle");
       expect(bounds().equals(rest), id).toBe(true);
     }
+  });
+
+  // The Dragonfish and the Loosejaw both stood as the Gulper, the Giant Isopod as its own kin, and the Little Lights as her
+  // Lanternfish (the lead's sheet of every foe, 2026-12-22).
+  it("gives every hunter and each kind of kin a body that no other foe and none of her fish has", () => {
+    const wearers = new Map<string, Set<string>>();
+    for (const { id, name } of Object.values(game.content.enemies)) {
+      const body = animalOf("foe", id);
+      wearers.set(body, (wearers.get(body) ?? new Set()).add(name));
+    }
+    for (const card of Object.values(game.content.cards)) {
+      // A foe that has come over to her keeps its body: a kin by its name, and the squid left behind in the cold.
+      if (cardOf(game, card.id)?.kind !== "follower" || /^kit.deserter/.test(card.id)) continue;
+      const body = animalOf("follower", card.id);
+      if (wearers.has(body)) wearers.get(body)!.add(card.name);
+    }
+    expect([...wearers].filter(([, names]) => names.size > 1).map(([body, names]) => `${body}: ${[...names].join(", ")}`)).toEqual([]);
   });
 
   it("skips idle flashes and brings them back on the first lit frame", () => {

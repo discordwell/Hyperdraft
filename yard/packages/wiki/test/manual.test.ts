@@ -42,6 +42,18 @@ describe("the manual", () => {
     expect(laterActNames(model).length).toBeGreaterThan(0);
   });
 
+  // Regression (2026-12-22): Pelagic's Carmine's Biggest, an enemy of Act 1, failed the manual for naming Carmine of Act 3.
+  it("lets an Act 1 enemy's own name hold a later one's, and still hears the later one named alone", () => {
+    const later = laterActNames(model)[0]!;
+    const first = model.enemies.find((e) => e.def.acts.includes(1))!;
+    const called = { ...model, enemies: [...model.enemies, { ...first, def: { ...first.def, name: `${later}'s Dog` } }] };
+    expect(laterActMentions(called, `${later}'s Dog bites.`)).toEqual([]);
+    expect(laterActMentions(called, `${later} bites, and ${later}'s Dog.`)).toContain(later);
+    // One that stands in Act 1 too, under the same name, is met there.
+    const both = { ...model, enemies: [...model.enemies, { ...first, def: { ...first.def, name: later } }] };
+    expect(laterActNames(both)).not.toContain(later);
+  });
+
   // Regression: an ordered Markdown list renumbers its items, so rule 151 after rule 11 rendered as 12.
   it("writes each rule with its own number, not as an ordered list", () => {
     expect(md).toContain("- **151.** An effect may make a symbol wild");

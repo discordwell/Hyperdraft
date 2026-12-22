@@ -15,6 +15,6 @@ export function flagsOf(argv: readonly string[]): Flags {
 
 /** The turn search with the probes the test players' measures set, at a width a fight can be watched at. */
 export function searcher(game: Game, flags: Flags): SearchBot {
-  const t2: T2Params = { ...T2_DEFAULTS, beam: flags.number("beam", T2_DEFAULTS.beam), maxNodes: flags.number("nodes", T2_DEFAULTS.maxNodes), probes: true, distinct: true, maxSteps: flags.number("steps", 15_000) };
+  const t2: T2Params = { ...T2_DEFAULTS, beam: flags.number("beam", T2_DEFAULTS.beam), maxNodes: flags.number("nodes", T2_DEFAULTS.maxNodes), probes: true, distinct: true, maxSteps: flags.number("steps", 6_000) };
   return new SearchBot(game, { ...BOT_DEFAULTS, t2 });
 }

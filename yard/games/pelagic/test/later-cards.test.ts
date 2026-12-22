@@ -78,7 +78,11 @@ const CARDS: Readonly<Record<string, readonly Test[]>> = {
   "hatching+": [[{ floor: ["fry", "big^2"], hand: ["hatching+"] }, (w) => w.cast("hatching+"), { floor: ["big 7/7", "big 7/7"] }]],
   "the-shoal-turns": [[{ floor: ["big"], hand: ["plain", "the-shoal-turns"] }, (w) => w.cast("plain").cast("the-shoal-turns").end([["big", "s"]]), { dealt: 5 + 2 + 5 }]],
   "the-shoal-turns+": [[{ floor: ["big", "plain"], hand: ["the-shoal-turns+"] }, (w) => w.cast("the-shoal-turns+"), { dealt: 7, floor: ["big 6/6", "plain 3/3"] }]],
-  "the-bloom": [[{ hand: ["the-bloom", "drown"] }, (w) => w.cast("the-bloom").cast("drown", { name: ["fry"] }), { dealt: 1, floor: Array(5).fill("fry 1/1") as string[], also: (w) => expect(w.follower("fry").quick).toBe(false) }]],
+  "the-bloom": [
+    // Each of the six joins, is answered and makes room before the next: 1 to 6 food, and the last one's own as it sinks.
+    [{ floor: ["sea-lily"], hand: ["the-bloom"] }, (w) => w.cast("the-bloom"), { food: 1 + 2 + 3 + 4 + 5 + 6 + 1, dealt: 1 }],
+    [{ hand: ["the-bloom", "drown"] }, (w) => w.cast("the-bloom").cast("drown", { name: ["fry"] }), { dealt: 1, floor: Array(5).fill("fry 1/1") as string[], also: (w) => expect(w.follower("fry").quick).toBe(false) }],
+  ],
   "the-bloom+": [[{ hand: ["the-bloom+", "drown"] }, (w) => w.cast("the-bloom+").cast("drown", { name: ["fry"] }), { dealt: 1, also: (w) => expect(w.follower("fry").quick).toBe(true) }]],
   // ---- Drift
   "brittle-star": [[{ floor: ["brittle-star"], kin: [S1] }, (w) => w.end([["brittle-star", `g>${S1}`]]), { food: 2 }]],

@@ -196,7 +196,7 @@ export function describeScene(game: Game, pattern: PatternDef, kase?: CaseDef): 
       for (const st of b.steps) said(`Once the step “${st.name}” has filled, `, st.onFill);
     });
   }
-  return { sentences, claims: base.claims, swapsBack: [...base.swapsBack, ...caseSwaps], ...(caseSwaps.length === 0 ? {} : { caseSwaps }) };
+  return { ...base, sentences, swapsBack: [...base.swapsBack, ...caseSwaps], ...(caseSwaps.length === 0 ? {} : { caseSwaps }) };
 }
 
 function stepNameOf(game: Game, key: string): string {
