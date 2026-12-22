@@ -8,10 +8,12 @@ import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, M
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
+import { shutBy } from "./foes/index.ts";
 import { edgesApart } from "./deals.ts";
 import { keptData } from "./keepsakes.ts";
 import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
+import { foeName } from "./port.ts";
 import type { RowWords, Span } from "./row.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceOf, freeBlocks } from "./work.ts";
@@ -177,7 +179,7 @@ function wallFields(wall: Obj, where: string, out: string[]): void {
 export function parseCaseData(v: Json | undefined, where = "mech.course"): { readonly data: CourseCaseData | null; readonly problems: readonly string[] } {
   const out: string[] = [];
   if (!isObj(v)) return { data: null, problems: [`${where} is missing: a fight names its place`] };
-  strays(v, ["place", "seam", "litWhen"], where, out);
+  strays(v, ["place", "seam", "litWhen", "over"], where, out);
   if (!one(PLACES, v["place"])) out.push(`${where}.place is not one of ${PLACES.join(", ")}`);
   const seam = v["seam"];
   if (seam !== undefined) {
@@ -185,6 +187,7 @@ export function parseCaseData(v: Json | undefined, where = "mech.course"): { rea
     else strays(seam, ["metal", "ore"], `${where}.seam`, out);
   }
   if (v["litWhen"] !== undefined && typeof v["litWhen"] !== "string") out.push(`${where}.litWhen is not a flag`);
+  if (v["over"] !== undefined && v["over"] !== "last") out.push(`${where}.over is not "last"`);
   return out.length === 0 ? { data: v as unknown as CourseCaseData, problems: [] } : { data: null, problems: out };
 }
 
@@ -213,7 +216,7 @@ export function rimeOf(flag: string): number | null {
   return m === null ? null : Number(m[1]);
 }
 
-const HIT_WORDS = (flag: string): boolean => flag === "batter" || flag === "reach" || rimeOf(flag) !== null;
+const HIT_WORDS = (flag: string): boolean => flag === "batter" || flag === "reach" || flag === "stretch" || rimeOf(flag) !== null;
 
 // ---- reading the content ------------------------------------------------------------------------------------------
 
@@ -283,7 +286,7 @@ export function courseOf(es: EncSim): CourseState {
 // ---- the row's view of the fight -----------------------------------------------------------------------------------
 
 /** A card's width on the course: its face's cost (section 11); a spike keeps the tuning's `spikeWidth`. */
-function widthOf(es: EncSim, uid: CardUid, data: CourseCardData, t: CourseTuning): number {
+export function widthOf(es: EncSim, uid: CardUid, data: CourseCardData, t: CourseTuning): number {
   return data.kind === "spike" ? t.spikeWidth : (cardFaceOf(es.game, es.run, uid)?.cost ?? 1);
 }
 
@@ -346,6 +349,8 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
     // card fits beside the rest of the row (row.ts `fitsBeside`), or says it fits nowhere now.
     holds: (b, uid, fits) => {
       const s = c.built.find((x) => x.at >= 0 && x.at <= b && b < x.at + x.width);
+      const by = shutBy(c, b);
+      if (by !== null) return `${foeName(es, by)} holds block ${b + 1}`;
       if (s === undefined) return `block ${b + 1} is frozen`;
       const there = `${named(s.uid)} is on block ${b + 1}`;
       return fits.length === 0 ? `${there}, so ${named(uid)} fits nowhere on the course now` : `${there}, so lay ${named(uid)} on ${fitWords(fits)}`;
@@ -363,9 +368,10 @@ export function laidCards(es: EncSim, row: readonly Laid[], t: CourseTuning): La
   });
 }
 
-/** The front foe: the first standing enemy (2.8), or null for an empty room. */
+/** The front foe: the first that stands in the line (2.8), or null for an empty line. One that hangs over a block stands in none (2026-12-22, types.ts `FoeState.hangs`). */
 export function frontOf(es: EncSim): EnemyUid | null {
-  return es.enc.enemies[0]?.uid ?? null;
+  const foes = (es.enc.mech?.[COURSE] as unknown as CourseState | undefined)?.foes;
+  return es.enc.enemies.find((e) => foes?.[e.uid]?.hangs !== true)?.uid ?? null;
 }
 
 // ---- the check ----------------------------------------------------------------------------------------------------

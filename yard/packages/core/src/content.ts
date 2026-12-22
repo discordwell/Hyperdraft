@@ -116,14 +116,17 @@ export type HabitCardDef = CardCommon & {
 /**
  * Rule 9: Junk cannot be played or spent, shows no symbols, and says when it
  * leaves your deck. It has no upgrade, so it has no faces.
- * `encounter` = Bruise; `act` = Chalked Palm (rule 145); `never` = Hangover (rule 135, never removable).
+ * `encounter` = Bruise; `act` = Chalked Palm (rule 145); `never` = Hangover (rule 135, never removable); `shop` = Signed
+ * Statement: yours until the shop takes it out.
  */
 export type JunkCardDef = {
   readonly type: "junk";
   readonly id: CardId;
   readonly name: string;
   readonly rarity: "special";
-  readonly leaves: "encounter" | "act" | "never";
+  readonly leaves: "encounter" | "act" | "never" | "shop";
+  /** Each one in your deck at the last boss makes his largest symbol step ask this many more (run/difficulty.ts). */
+  readonly lastBossAsks?: number;
   /**
    * What the card is for, in a sentence a person would say ("The hard setting deals you this: a dead card in every
    * hand you draw it."), said on its face after its rule (ask beast T7-junk-words: the hard setting's junk said only
@@ -204,7 +207,12 @@ export type ActionDef = {
   readonly how?: HowDone;
   /** What you can give him in your turn so that he does not do it (engine/answer.ts). */
   readonly answer?: Answer;
+  /** Another of his pattern's actions, which he does instead this turn once you do what he minds (engine/second.ts). */
+  readonly second?: SecondMove;
 };
+
+/** `hit`: you hit him; `anyHit`: you hit anybody; `reach`: you put a symbol on one of these steps. */
+export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: NonEmpty<StepKey> }; readonly to: ActionId };
 
 /**
  * The price of an action not being done: one card with this symbol (or a wild) pitched at him, which uses one of the
@@ -246,7 +254,7 @@ export type PatternDef = {
 };
 
 /** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text); `hardSays`, that on Hard, where a number in it is one Hard changes (`hardEffect`). `while: "covered"`: it stands only while somebody is in front of him (`behind`). */
-export type TraitDef = { readonly id: string; readonly name: string; readonly says: string; readonly hardSays?: string; readonly while?: "covered" };
+export type TraitDef = { readonly id: string; readonly name: string; readonly says: string; readonly hardSays?: string; readonly while?: "covered" | "still" };
 
 export type EnemyDef = {
   readonly id: EnemyId;
@@ -272,8 +280,11 @@ export type EnemyDef = {
   readonly shares?: true;
   /** Not yours to hit: no card aims at him, and a hit or a status on every enemy passes him by. A trait of his says why. */
   readonly untouchable?: true;
-  /** As each of your turns starts, and while he stands, he puts one of these in your hand, `more.n` from turn `more.from` on (engine/deals.ts). A trait of his says so. */
-  readonly deals?: { readonly card: CardId; readonly more?: { readonly from: number; readonly n: number } };
+  /**
+   * As each of your turns starts, and while he stands, he puts one of these in your hand, `more.n` from turn `more.from`
+   * on; with `beside`, only on the turns he shows one of those moves (engine/deals.ts). A trait of his says so.
+   */
+  readonly deals?: { readonly card: CardId; readonly more?: { readonly from: number; readonly n: number }; readonly beside?: readonly ActionId[] };
   /** He keeps `enemy` in front of him: your hits on him land on that one, while he has no `unless` on him (a trait says so). */
   readonly behind?: { readonly enemy: EnemyId; readonly unless: StatusId };
 };
@@ -530,6 +541,8 @@ export type OptionalStepDef = {
   readonly name: string;
   readonly goal: SymbolsGoal;
   readonly reward: Effect;
+  /** What filling it does by the case's own rule, a clause; its tile is named then, since it is no bonus on the side. */
+  readonly does?: string;
 };
 
 /** Rules 60-62. */
@@ -561,6 +574,8 @@ export type EnemySlot = {
   readonly ifFlag?: FlagId;
   /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
   readonly late?: true;
+  /** The move of its order it opens on (delve, 2026-12-22: of three alike that come in together each opens on another); absent, the first. */
+  readonly opensOn?: ActionId;
   /** It starts this many moves into its pattern, the opener's counted: two of one kind start a move apart. The first wave's only; absent, none. */
   readonly skip?: number;
 };
@@ -591,6 +606,13 @@ export type WaveDef = {
    * number alone." Its tell and the cleared room's preview say it.
    */
   readonly onIn?: Effect;
+  /**
+   * Rule 180, for a room cleared inside the defining module's turn end (delve's Work, 2026-12-22, as asked: "what comes in
+   * must not be struck by the rest of the row that felled the first"): it comes in once that turn end is done, before the
+   * enemies act, and sits their turn out as any arrival does. Absent, it comes in at once and what is left of the turn end
+   * strikes it.
+   */
+  readonly afterTurnEnd?: true;
 };
 
 /**
@@ -656,6 +678,8 @@ export type CaseDef = {
   readonly onClose: Effect;
   /** The lit windows somebody here lives on, one for each of these steps, which goes dark as it fills: what the `litWindows` count reads, and what stands lit in the picture. */
   readonly windows?: NonEmpty<StepKey>;
+  /** So many of the coming cards lie face up on the draw pile all through the fight (engine/zones.ts turnUp). Absent: only what you scry. */
+  readonly faceUp?: number;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
   readonly spare?: EnemyId;
   /** Rule 96: joins the board after the rewards. */
@@ -743,6 +767,8 @@ export type ActDef = {
   readonly pool: readonly LeadId[];
   /** What this act's fights pay by their tier, in place of the economy's (`goldRange`). Absent, or a tier left out: the economy's. */
   readonly gold?: { readonly [T in CaseTier]?: Gold };
+  /** The share of her missing health given back as this act begins, in place of the economy's `bossHealMissing`. Absent: the economy's. */
+  readonly healsIn?: Economy["bossHealMissing"];
   /** Rules 111, 149: drawn when the pool runs out, and when walking the beat. */
   readonly street: NonEmpty<LeadId>;
   /**
@@ -879,6 +905,13 @@ export type FenceDef = {
    * sells at a hard fight's odds, its mechanic synthesis 2.11).
    */
   readonly odds?: "normal" | "elite";
+  /**
+   * The first shelf is traded for and never sold: a card of the deck pays for one there of its own rarity, and the card
+   * comes at the tier of the one given, so work put into a card goes with it. A starting card is worth less than a common:
+   * it pays for one with `starter` in money on top (run/fence.ts `tradeWorth`). Such a shelf has no price, so none of it
+   * is at half price or a tier up. Absent: the first shelf is sold for money. (delve, 2026-12-22; BRIEF 5.103)
+   */
+  readonly trade?: { readonly starter: number };
 };
 
 /** What passing a card pays (`Economy.passPays`): health, never past the most she can have, and money. */
@@ -1273,10 +1306,12 @@ export type MapRules = {
    * one-way hop between other stops is taken at once either way. "rooms": every stop that is the one way on from a stop
    * the player has stood on this act, so the map is shown before each room after the act's first (beast LN676,
    * 2026-12-20: "the player sees the map before each room"); the act's first stop is still taken as the act opens.
+   * "acted": the one way on that a module's act on the board leaves, so the act ends on the map it was done on (delve,
+   * 2026-12-22: a player's forge raise on the map started the next fight by itself).
    * Absent: every stop with one way on and nothing else to do before it is taken at once (WORDS.md rule 8). (delve
    * ADDENDUM 10 item 7, 2026-12-19.)
    */
-  readonly waits?: readonly ("last" | "idle" | "rooms")[];
+  readonly waits?: readonly ("last" | "idle" | "rooms" | "acted")[];
   /**
    * How an act after the first opens (only-skating T2 round 5, 2026-12-20; B5.14-seams: "instead of going from a force
    * battle to a force battle"). With "fork", a first row every path runs through (`spacing.through[0]`) whose kind deals
@@ -1421,7 +1456,8 @@ export type Content = {
    * A run on a map goes on by its own rule (run/map.ts). The same holds after a step between fights that leaves one way
    * on (asks delve A1-fence-one-choice, G2-fence-one-way, G2-fence-buy): a buy or a removal at the Fence that leaves
    * nothing to pay for leaves it (run/fence.ts), on a map always and on the lead board where this says "on". A
-   * module's act on a map's board that leaves one way travels on (run/days.ts, G2-after-raise).
+   * module's act on a map's board that leaves one way travels on (run/days.ts, G2-after-raise), unless the map's
+   * `waits` says "acted".
    */
   readonly oneWay?: "on";
   /**

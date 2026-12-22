@@ -1,10 +1,10 @@
 // The client is a static site: `base: "./"` makes every asset URL relative, so
 // the build works from any subpath (SPEC §12). The core runs in the page.
 //
-// The title's WIKI button opens `wiki/index.html` beside the page, so the build
+// The settings link to `wiki/index.html` beside the page, so the build
 // copies the wiki (`pnpm wiki:build` writes packages/wiki/dist) to dist/wiki.
-import { execFileSync } from "node:child_process";
-import { cpSync, existsSync } from "node:fs";
+import { execFile, execFileSync } from "node:child_process";
+import { cpSync, existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
@@ -17,22 +17,44 @@ import { withWaitingPage } from "../shell/node/waiting.ts";
 import { carriesItsFiles } from "./scripts/carry.ts";
 import { madeBodies } from "./scripts/made-bodies.ts";
 import { skin } from "./src/shared/theme/skin.ts";
-import { KEYWORDS } from "./src/shared/ui/card/keyword-rows.ts";
 
 const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
 const OUT = fileURLToPath(new URL("dist", import.meta.url));
 const PUBLIC = fileURLToPath(new URL("public", import.meta.url));
 
+const ASK = fileURLToPath(new URL("../wiki/bin/ask.ts", import.meta.url));
+
+/** The game's wiki beside the page: the file its pages in the game are read from, and its own site where it is built. */
 function wikiBesideThePage(): Plugin {
   return {
     name: "yard-wiki",
     apply: "build",
     closeBundle() {
+      execFileSync(process.execPath, [ASK, "--game", "four-dollars", "--out", OUT], { stdio: "inherit" });
       if (!existsSync(`${WIKI}/index.html`)) {
-        console.warn("The wiki is not built (pnpm wiki:build), so the title's WIKI button has no page to open.");
+        console.warn("The wiki is not built (pnpm wiki:build), so the settings' link to it has no page to open.");
         return;
       }
       cpSync(WIKI, `${OUT}/wiki`, { recursive: true });
+    },
+  };
+}
+
+/** The dev server makes the file the wiki's pages in the game are read from as it is asked for. */
+function wikiInDev(): Plugin {
+  return {
+    name: "yard-wiki-dev",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (!(req.url ?? "").split("?")[0]!.endsWith("/wiki/ask.json")) return next();
+        const dir = fileURLToPath(new URL(".wiki", import.meta.url));
+        execFile(process.execPath, [ASK, "--game", "four-dollars", "--out", dir], (err) => {
+          if (err !== null) return next(err);
+          res.setHeader("content-type", "application/json");
+          res.end(readFileSync(`${dir}/wiki/ask.json`));
+        });
+      });
     },
   };
 }
@@ -104,15 +126,6 @@ function homeScreen(): Plugin {
   };
 }
 
-/** The card keywords' rows, worked out here once: the page carries them and not the rules they come from (card/keyword-rows.ts). */
-function keywordRows(): Plugin {
-  return {
-    name: "yard-keyword-rows",
-    apply: "build",
-    transform: { filter: { id: /\/shared\/ui\/card\/keyword-rows\.ts$/ }, handler: () => ({ code: `export const KEYWORDS = ${JSON.stringify(KEYWORDS)};`, map: null }) },
-  };
-}
-
 /** The face the title is set in, asked for beside the first script: the title waits for both, and a stylesheet names a face only to text on the page. */
 function titleFace(): Plugin {
   return {
@@ -131,7 +144,7 @@ function titleFace(): Plugin {
 
 export default defineConfig({
   base: "./",
-  plugins: [react(), carriesItsFiles(PUBLIC, OUT), wikiBesideThePage(), runlogInDev(), homeScreen(), titleFace(), keywordRows()],
+  plugins: [react(), carriesItsFiles(PUBLIC, OUT), wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace()],
   define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), __BODIES__: JSON.stringify(madeBodies()) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },

@@ -1195,8 +1195,8 @@ tail. The zine: paper, many inks, her pen, and one blank page. A blessing: somet
   *One Session*. The pack keeps to its three built acts (`BUILT_ACTS` there) until Act 4 is built.
 - **Act 4's fight is built and not yet dealt** (T4 round 4): the Last Park, its foes and its case are in the pack
   (`content/park.ts`) and fought directly in `test/park.test.ts`, as Act 3's in core until ask `T2-fourth-act` is
-  answered. The seam into it heals her fully on Regular, so the pump room's Rest is a fix and the gods' last offer there
-  (LN634; `PARK_SEAM`).
+  answered. The seam into it gives back half of what she is missing, so the pump room's Rest is a choice of a rest or a
+  fix, with the gods' last offer beside it (LN634; `healsInto`).
 - **What the played build never showed (LN578):** the call before the first fight (the pack's intro holds no line of
   it), a way in on every fight, and an ending. Since T4 round 4 every fight opens on its way in (LN548); the call and the
   ending are still missing, and the ending waits for Act 4.

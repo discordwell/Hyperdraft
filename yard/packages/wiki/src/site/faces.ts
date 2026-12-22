@@ -4,6 +4,7 @@
 // model; the art itself is filled in by the game's client (html.ts picture).
 
 import { mechFoeBody, relicWord, wordsOf } from "@yard/core";
+import { foeHealth } from "../behaviour.ts";
 import type { Term } from "../glossary.ts";
 import { termPath } from "../glossary.ts";
 import type { Chip } from "../intents.ts";
@@ -148,8 +149,8 @@ export function hpSaid(model: Model, e: EnemyFacts): string {
   // A creature with a body of its own is said by it (core mechanic.ts `foeBody`: Pelagic's "1/5").
   const body = mechFoeBody(model.game, e.def.id);
   if (body !== null) return body;
-  const hard = [...new Set(e.hpHard.map((h) => h.hp))];
-  return `${e.hpRegular} ${healthSaid(model.game)}${hard.length === 1 && hard[0] !== e.hpRegular ? `, ${hard[0]} on Hard` : ""}`;
+  const { regular, hard } = foeHealth(model.game, e.def);
+  return `${regular} ${healthSaid(model.game)}${hard === null ? "" : `, ${hard} on Hard`}`;
 }
 
 /** An enemy's portrait tile: its figure, name, role and HP, and the chips of every intent it can show. */

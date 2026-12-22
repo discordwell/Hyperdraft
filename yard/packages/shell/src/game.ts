@@ -975,9 +975,9 @@ export type CardSlots = {
    */
   readonly frame?: "rarity" | "game";
   /**
-   * How large a held card's upgrades are drawn on a desk, in design px, for a game that offers its cards large; its
-   * explanation then stands beside the card where a side has room, so the two are read together. Absent: the shell's
-   * sizes, and the place of any explanation.
+   * The size a held card's upgrades are laid out at on a desk, in design px, for a game that offers its cards large: each
+   * is drawn from there as large as the card it is of (never smaller than this), and its explanation stands beside the
+   * card where a side has room, so the two are read together; the card is marked `data-held-card` meanwhile. Absent: the shell's sizes, and the place of any explanation.
    */
   readonly upgrade?: { readonly w: number; readonly h: number };
 };
@@ -1045,6 +1045,8 @@ export type PlateModel = {
    * draws that part striped. Absent: none.
    */
   readonly soon?: { readonly hp: number; readonly loses: number };
+  /** The health in each part its bar is cut into, counted from none (delve's Lake Serpent and its coils). Absent: one bar, uncut. */
+  readonly part?: number;
 };
 
 // ---------------------------------------------------------------------------
@@ -1474,6 +1476,11 @@ export type GameClient<G extends GameShape> = {
    * (`fx` and `between()` stop at 1440). Absent: the box stops at 1440 by 900 and stands in the middle, as it always did.
    */
   readonly fillsWindow?: boolean;
+  /**
+   * How long a control that moves the game on stands in the open before it takes a press, in ms (ui/settle.ts): a click
+   * meant for what stood there before goes nowhere. Absent: it takes one at once, as it always did.
+   */
+  readonly settleMs?: number;
   /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended
