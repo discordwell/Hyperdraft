@@ -91,6 +91,16 @@ it("a foe's rule stands on its plate with its number", () => {
   expect(chip("e2", "crust")).toContain('aria-label="Crust 6. ');
 });
 
+it("a card can be taken back after a foe has turned its move for it", () => {
+  const { state, obs, enc } = fight("encounter-moth_2_mast");
+  const attack = obs.legal.find(l => l.action.t === "play" && l.action.target !== null)!;
+  const r = client.engine.step(state, attack.key as unknown as ActionKey);
+  if (!r.ok) throw new Error(r.reason);
+  const now = client.engine.observe(r.state).screen;
+  expect(now.view === "encounter" && now.enemies[0]!.intent!.name).not.toBe(enc.enemies[0]!.intent!.name);
+  expect(client.engine.undoable(attack.action, r.log)).toBe(true);
+});
+
 it("tells of a card held over a foe exactly what playing it does, in every fight", () => {
   const starts = frames.filter(f => /^encounter-moth_\w+$/.test(f.id) && !f.id.includes("-blow"));
   expect(starts.length).toBeGreaterThan(40);
