@@ -353,7 +353,7 @@ export type ShopNeeds = { readonly bar: BarNeeds; readonly cards: number; readon
 
 /**
  * Nan's hatch: her face, "The Shop" and her line over the shelf of cards (each a tap raising its whole face and BUY), in
- * the column her trophies, TAKE A CARD OUT (which opens the deck to pick from, `phoneTakeOutLayout`) and LEAVE.
+ * the column her trophies, TAKE A CARD OUT (which opens the deck to pick from, the shell's `TakeOut`) and LEAVE.
  */
 export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly goods: { readonly w: number; readonly h: number } } {
   const col = column(size);
@@ -392,7 +392,7 @@ export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly 
   return { size, parts, goods };
 }
 
-/** A card of the deck as a tab (the deck's drawer, the take-out, Ruth's page): its name in two lines at 12 px, its marks. */
+/** A card of the deck as a tab (the deck's drawer, Ruth's page): its name in two lines at 12 px, its marks. */
 export const DRAWER_TAB = { least: 128, h: 56 } as const;
 
 /** Tabs of `n` cards in columns of `body`, as many rows as stand whole; the rest scroll in it. */
@@ -403,26 +403,6 @@ function tabGrid(body: Rect, n: number, layer: number, inside: string): { readon
   const parts: Part[] = [];
   for (let k = 0; k < Math.min(n, cols * fit); k++) parts.push(part(`card ${k + 1}`, "control", { x: body.x + (k % cols) * (w + GAP), y: body.y + Math.floor(k / cols) * (DRAWER_TAB.h + GAP), w, h: DRAWER_TAB.h }, { in: inside, layer, px: 12 }));
   return { parts, cols, scrolls: n > cols * fit };
-}
-
-/**
- * Taking a card out at Nan's hatch, over the shop: why some cards stay in (`KEPT_LINE`), his deck as tabs (a tap picks
- * one, a tap again lets it go; a tab dragged onto TAKE OUT takes it out), and TAKE OUT with its price and, where it ends
- * the visit, "Ends your visit", in the right thumb's corner. The close mark puts the deck away.
- */
-export function phoneTakeOutLayout(size: Size, need: { readonly cards: number; readonly ends: boolean }): Page & { readonly scrolls: boolean } {
-  const sheet: Rect = { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H };
-  const parts: Part[] = [part("sheet", "area", sheet, { layer: 1 })];
-  parts.push(part("title", "words", { x: SIDE, y: sheet.y + 4, w: size.w - 2 * SIDE - TAP - GAP, h: 22 }, { in: "sheet", layer: 1, px: 16 }));
-  parts.push(part("kept", "words", { x: SIDE, y: sheet.y + 26, w: size.w - 2 * SIDE - TAP - GAP, h: lineH(12) + 2 }, { in: "sheet", layer: 1, px: 12 }));
-  parts.push(part("close", "control", { x: size.w - SIDE - TAP, y: sheet.y + 2, w: TAP, h: TAP }, { in: "sheet", layer: 1 }));
-  const foot = { x: size.w - SIDE - COL_W, y: size.h - FOOT - TAP - (need.ends ? lineH(12) + 2 : 0), w: COL_W, h: TAP };
-  parts.push(part("take out", "control", foot, { in: "sheet", layer: 1, px: 13 }));
-  if (need.ends) parts.push(part("ends visit", "words", { x: foot.x, y: foot.y + TAP + 1, w: COL_W, h: lineH(12) }, { in: "sheet", layer: 1, px: 12 }));
-  const body: Rect = { x: SIDE, y: sheet.y + TAP + GAP, w: foot.x - GAP - SIDE, h: size.h - FOOT - (sheet.y + TAP + GAP) };
-  const g = tabGrid(body, need.cards, 1, "sheet");
-  parts.push(...g.parts);
-  return { size, parts, scrolls: g.scrolls };
 }
 
 // ---- Ruth's page ------------------------------------------------------------------------------------------------------
@@ -556,12 +536,15 @@ export const COVER_BUTTON = { w: 136, h: TAP } as const;
 
 /**
  * The title (cover.tsx `Cover`): his video's cover card at the left, over the picture of him: the title, the line, the
- * hook, the play disc (CONTINUE, or NEW RUN), and the other buttons (NEW RUN, SETTINGS, CREDITS, PAST VIDEOS, THE BOOK)
- * two to a row beside the disc, three to a row where the box is too short for the card at two.
+ * hook, his wins in a row with the marks of his last runs (`ran`), the play disc (CONTINUE, or NEW RUN), and the other buttons (NEW RUN, SETTINGS, CREDITS, PAST VIDEOS, THE BOOK)
+ * two to a row beside the disc, three to a row where the box is too short for the card at two. Where a save that was not
+ * loaded is said on the card too (`refusedChars`), the shortest phone has no room for both, and his runs give theirs
+ * (`ran` false).
  */
-export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly titleChars: number; readonly hookChars: number }): Page & { readonly titlePx: number; readonly cols: number } {
+export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly ran: boolean; readonly titleChars: number; readonly hookChars: number; readonly refusedChars?: number }): Page & { readonly titlePx: number; readonly cols: number; readonly ran: boolean } {
   const room = size.h - 2 * FOOT;
-  const shape = (cols: number) => {
+  const refused = need.refusedChars ?? 0;
+  const shape = (cols: number, ran = need.ran) => {
     const cardW = Math.min(size.w - 2 * SIDE, Math.max(COVER_DISC + cols * COVER_BUTTON.w + cols * GAP + 6 + 2 * 16, Math.round(size.w * 0.56)));
     const inner = cardW - 2 * 16;
     // The title on one line, as the desk's cover sets it: as large as TITLE_PX, smaller where its letters need it.
@@ -569,11 +552,12 @@ export function phoneTitleLayout(size: Size, need: { readonly buttons: number; r
     const hookH = need.hookChars === 0 ? 0 : linesOf(need.hookChars, 13, inner) * lineH(13);
     const rows = Math.ceil(need.buttons / cols);
     const playH = Math.max(COVER_DISC, rows * TAP + (rows - 1) * GAP);
-    const h = 12 + lineH(titlePx) + 4 + lineH(14) + 6 + hookH + (hookH === 0 ? 0 : 10) + playH + 12;
-    return { cols, cardW, inner, titlePx, hookH, h };
+    const refusedH = refused === 0 ? 0 : 6 + linesOf(refused, 12, inner) * lineH(12);
+    const h = 12 + lineH(titlePx) + 4 + lineH(14) + 6 + hookH + (hookH === 0 ? 0 : 10) + (ran ? TAP + 6 : 0) + playH + 12 + refusedH;
+    return { cols, cardW, inner, titlePx, hookH, h, ran };
   };
-  const two = shape(2);
-  const t = two.h <= room ? two : shape(3);
+  const tries = [shape(2), shape(3), ...(refused === 0 ? [] : [shape(2, false), shape(3, false)])];
+  const t = tries.find((x) => x.h <= room) ?? tries.at(-1)!;
   const card: Rect = { x: SIDE, y: Math.max(FOOT, size.h - FOOT - t.h), w: t.cardW, h: Math.min(t.h, room) };
   const parts: Part[] = [part("him", "picture", { x: 0, y: 0, w: size.w, h: size.h }, { layer: -1 }), part("card", "area", card)];
   let y = card.y + 12;
@@ -585,11 +569,18 @@ export function phoneTitleLayout(size: Size, need: { readonly buttons: number; r
     parts.push(part("hook", "words", { x: card.x + 16, y, w: t.inner, h: t.hookH }, { in: "card", px: 13 }));
     y += t.hookH + 10;
   }
+  if (t.ran) {
+    // His wins in a row, and the marks of his last runs, each a finger wide.
+    const marks = 4 * TAP;
+    parts.push(part("wins in a row", "words", { x: card.x + 16, y, w: t.inner - marks - 8, h: TAP }, { in: "card", px: 13 }));
+    for (let k = 0; k < 4; k++) parts.push(part(`run ${k + 1}`, "explain", { x: card.x + 16 + t.inner - marks + k * TAP, y, w: TAP, h: TAP }, { in: "card" }));
+    y += TAP + 6;
+  }
   parts.push(part("disc", "control", { x: card.x + 16, y, w: COVER_DISC, h: COVER_DISC }, { in: "card" }));
   const bx = card.x + 16 + COVER_DISC + GAP + 6;
   const bw = Math.floor((card.x + card.w - 16 - bx - (t.cols - 1) * GAP) / t.cols);
   for (let k = 0; k < need.buttons; k++) parts.push(part(`button ${k + 1}`, "control", { x: bx + (k % t.cols) * (bw + GAP), y: y + Math.floor(k / t.cols) * (TAP + GAP), w: bw, h: TAP }, { in: "card", px: 13 }));
-  return { size, parts, titlePx: t.titlePx, cols: t.cols };
+  return { size, parts, titlePx: t.titlePx, cols: t.cols, ran: t.ran };
 }
 
 // ---- the drawers ----------------------------------------------------------------------------------------------------

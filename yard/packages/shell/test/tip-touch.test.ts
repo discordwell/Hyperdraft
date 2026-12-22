@@ -9,7 +9,7 @@ import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
 import type { TipProps } from "../src/ui/Tip.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { TIP_PRESS_MS, TIP_SLOP, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
+import { TIP_PRESS_MS, TIP_SLOP, TAP_WHOLE, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
 import { tagsWith } from "./helpers.ts";
 
 /** A page's window and document, as the tooltips listen on them. `closest` stands for where a press lands. */
@@ -243,6 +243,14 @@ describe("which anchors act when tapped", () => {
     expect(actsOf(el(false), true)).toBe(true);
     expect(actsOf(el(true, { "data-tip-acts": "false" }))).toBe(false);
     expect(actsOf(el(false, { "data-tip-acts": "true" }))).toBe(true);
+  });
+
+  // Regression (the Beast's shop, webkit by finger, 2026-12-22): a tap on a card of the deck opened for a card to take out
+  // opened the card's words, and the card was not picked.
+  it("a mark or a face with words of its own acts where the control round it is pressed whole", () => {
+    const on = (within: string) => Object.assign(el(false), { closest: (sel: string) => (sel === `[${within}]` ? {} : null) }) as unknown as Element;
+    expect(actsOf(on(TAP_WHOLE))).toBe(true);
+    expect(actsOf(on("data-card"))).toBe(false);
   });
 });
 
