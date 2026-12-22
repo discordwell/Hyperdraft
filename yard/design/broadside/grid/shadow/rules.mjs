@@ -18,7 +18,7 @@ export const DECKS = {
   first: [...n(2, 'charge'), ...n(2, 'double'), 'shutter', 'gust', 'hook', 'tug', 'fighters', 'torpedo'],
   side: [...n(2, 'charge'), ...n(3, 'double'), ...n(2, 'breath'), 'hands', 'echo', 'shutter', 'tug'],
   under: [...n(2, 'charge'), 'double', ...n(3, 'hook'), 'deep', ...n(2, 'shutter'), 'tug'], // no Winch: with two of them a player that turned the wheel blindly won 45 of 100 of The Winter Convoy
-  boats: [...n(3, 'escort'), ...n(3, 'tug'), 'double', 'charge', 'torpedo', 'bombers', 'anchor', 'shutter'],
+  boats: [...n(2, 'escort'), 'tug', ...n(4, 'charge'), 'torpedo', 'bombers', 'anchor'], // three Escorts and three Tugs won 78 of 100 of The Chain Ferries for a player that never turns the wheel
 }
 /** Three fights in a row: ../board/voyage.js. One card of each plan lies in every offer (a full side, under her, small ships), so a plan can be taken twice, and both copies lie in the next first hand.
  *  No Hook: the first deck has the one that matters (without it she wins 18 of the last fights and not 45), and more of it was the best card in every deck (22 December). */
