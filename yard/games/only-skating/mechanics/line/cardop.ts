@@ -183,7 +183,8 @@ export function lineCosts(es: EncSim, s: LineState, card: CardUid, face: CardFac
 /**
  * Where a card goes as its play finishes, by her parts: a plain one Snaps under Razor Tail, a copy out of the Wood Chipper
  * is gone, and the worms have the fight's first out of the deck for good, but never the last card that adds to a line, as
- * at the shop. A Style stays in play for this fight and is gone after it.
+ * at the shop. A copy out of the Chipper is food as well, and costs the deck nothing: else the two parts starve each other.
+ * A Style stays in play for this fight and is gone after it.
  */
 export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo | null {
   s.plays = (s.plays ?? 0) + 1;
@@ -192,16 +193,19 @@ export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo 
   const snaps = holds(es, "razor_tail") && plainCard(es, card);
   if (snaps) partDid(es, "razor_tail", 1);
   else if (holds(es, "flat_bar") && face.cost !== lineTuning(es.game).parts.flatCost) partDid(es, "flat_bar", lineTuning(es.game).parts.flatCost);
-  const eaten = s.plays === 1 && holds(es, "can_of_worms") && es.run.deck[card]?.lifetime === "run" && removable(es.game, es.run).some((c) => c.uid === card);
+  const chip = isChip(s, card);
+  const eaten = s.plays === 1 && holds(es, "can_of_worms") && (chip || (es.run.deck[card]?.lifetime === "run" && removable(es.game, es.run).some((c) => c.uid === card)));
   if (eaten) {
     const gone = es.run.deck[card]!;
-    s.lost = [...(s.lost ?? []), { card: gone.card, upgraded: gone.tier > 0 }];
     eats(es, s, card);
-    loseForRun(es, card);
+    if (!chip) {
+      s.lost = [...(s.lost ?? []), { card: gone.card, upgraded: gone.tier > 0 }];
+      loseForRun(es, card);
+    }
     partDid(es, "can_of_worms", barSize(s.company.eaten));
   }
   playedOnce(s, card);
-  return snaps || ((eaten || isChip(s, card)) && defOf(es.game, es.run, card).type !== "habit") ? "exhausted" : playedBack(es, card) ? "hand" : null;
+  return snaps || ((eaten || chip) && defOf(es.game, es.run, card).type !== "habit") ? "exhausted" : playedBack(es, card) ? "hand" : null;
 }
 
 /** How much less a card in hand costs now: what its own words say (`cheaper`), and all of it for the turn's first grind trick under Wax. */
