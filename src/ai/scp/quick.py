@@ -19,9 +19,10 @@ THIEF = dict(money=0.45, card=0.9, risk=3.0, point=1.7, deny=1.6, bank=5.0, hand
 
 
 # ------------------------------------------------------------------ what the thieves make of a laid card
-def pool(s: Site) -> tuple[float, float, float]:
-    """Of the guards' cards the thieves have not seen: the share that are monsters, their mean worth, their mean need."""
-    n = m = w = need = 0
+def pool(s: Site) -> tuple[float, float, list[int]]:
+    """Of the guards' cards the thieves have not seen: the share that are monsters, their mean worth, what each needs."""
+    n = m = w = 0
+    need: list[int] = []
     cards, seen = s.cards, s.seen
     for zone in (s.deck[GUARDS], s.hand[GUARDS], [c.card for c in s.cells if c.card >= 0]):
         for c in zone:
@@ -31,19 +32,26 @@ def pool(s: Site) -> tuple[float, float, float]:
                 if card.kind == MONSTER:
                     m += 1
                     w += card.worth
-                    need += card.need
+                    need.append(card.need)
     if not m:
-        return 0.0, 2.0, 3.0
-    return m / n, w / m, need / m
+        return 0.0, 2.0, need
+    return m / n, w / m, need
 
 
-def belief(s: Site, place: int, p: dict, share: float) -> float:
-    """The chance, to the thieves, that a monster lies in ``place``."""
+def belief(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]]) -> float:
+    """The chance, to the thieves, that a monster lies in ``place``. One hot enough to be locked up would have been, if
+    it lay there before the guards' last turn."""
+    share = pooled[0]
     cell = s.cells[place]
     if cell.card in s.seen:
         return 1.0 if s.cards[cell.card].kind == MONSTER else 0.0
     if share <= 0:
         return 0.0
+    if cell.laid < s.turn - 1 - (s.seat == GUARDS):
+        still = sum(n > cell.heat for n in pooled[2]) / len(pooled[2])
+        if not still:
+            return 0.0
+        share = share * still / (share * still + 1 - share)
     if share >= 1:
         return 1.0
     z = (p["b0"] + p["bheat"] * (cell.heat - 2) + p["bnight"] * ((s.turn - cell.laid) // 2 - 1) + p["bdoor"] * (len(cell.doors) - 1)
@@ -123,11 +131,11 @@ def worth_office(s: Site, share: float) -> float:
     return share if hand else 0.0
 
 
-def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, float], called: bool = False, dark: bool = False,
+def break_in_value(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]], called: bool = False, dark: bool = False,
                    skip: int = -1) -> float:
     """What a break-in into ``place`` is worth, its action not counted."""
     share, worth, _need = pooled
-    chance = share if place == OFFICE else belief(s, place, p, share)
+    chance = share if place == OFFICE else belief(s, place, p, pooled)
     cost = 0.0
     money = cards = 0
     ok = 1.0
@@ -283,7 +291,7 @@ def thieves_door(s: Site, r: Any, p: dict) -> tuple:
     run = s.run
     door = run.path[run.at]
     pooled = pool(s)
-    chance = pooled[0] if run.place == OFFICE else belief(s, run.place, p, pooled[0])
+    chance = pooled[0] if run.place == OFFICE else belief(s, run.place, p, pooled)
     cost, move, _money, burn = way_cost(s, door, run.place, p, chance)
     rest = 0.0
     for d in run.path[run.at + 1:]:
@@ -300,7 +308,7 @@ def thieves_door(s: Site, r: Any, p: dict) -> tuple:
 def thieves_last(s: Site, r: Any, p: dict) -> tuple:
     run = s.run
     pooled = pool(s)
-    chance = pooled[0] if run.place == OFFICE else belief(s, run.place, p, pooled[0])
+    chance = pooled[0] if run.place == OFFICE else belief(s, run.place, p, pooled)
     return ("open",) if inside(s, run.place, p, chance, pooled[1], 0, run.heat, run.called) + .3 > 0 else ("back",)
 
 

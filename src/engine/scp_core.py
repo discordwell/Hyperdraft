@@ -25,7 +25,7 @@ CREW, GEAR, JOB = "crew", "gear", "job"  # the thieves'
 BOSS = "boss"
 WALL, SHOT, ALARM = "wall", "shot", "alarm"  # what a closed door does to thieves who do not break it
 
-ACTIONS = 4
+ACTIONS = [4, 4]
 GAIN = 2
 START_MONEY = 5
 START_HAND = 5
@@ -806,7 +806,7 @@ class Site:
             return
         self.once.clear()
         late = "fewer" if side == GUARDS else "less"
-        self.acts = max(1, ACTIONS + sum(f(self, c) for c, f in self.hook(side, "acts")) + self.flags.pop(late, 0))
+        self.acts = max(1, ACTIONS[side] + sum(f(self, c) for c, f in self.hook(side, "acts")) + self.flags.pop(late, 0))
         if side == THIEVES:
             self.flags.pop("backed", None)
         self.flags.pop("runs", None) if side == THIEVES else None

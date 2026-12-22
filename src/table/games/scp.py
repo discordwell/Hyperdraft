@@ -1,0 +1,164 @@
+"""SCP on the table: four sites against four crews of thieves.
+
+``board`` is written for a screen that says little: every number a move turns on is here, worked out by the rules.
+"""
+from __future__ import annotations
+
+from typing import Any, Optional
+
+from src.ai.core.port import Action
+from src.ai.scp import registry
+from src.ai.scp.port import HAND, PORT, SEATS, card_id
+from src.cards.scp.site import CREWS, DECKS, SITES
+from src.engine import scp_core as C
+from src.engine.scp_core import GUARDS, MONSTER, OFFICE, THIEVES
+from src.table.game import Dealt, Deck, Setup, TableGame
+from src.table.games._ladder import deal_from
+
+NAMES = {"wall": "Wall", "shot": "Shot", "alarm": "Alarm"}
+
+
+def art(card: C.Card) -> str:
+    return f"scp/{card.art}.png"
+
+
+class SCP(TableGame):
+    id, name, port, hand = "scp", "SCP", PORT, HAND
+
+    def decks(self) -> list[Deck]:
+        return [Deck(d.key, d.name, d.line, art(d.boss), "guards" if d.side == GUARDS else "thieves") for d in SITES + CREWS]
+
+    def first_match(self) -> tuple[str, str]:
+        return "serpent", "corridor"
+
+    def seat_for(self, deck: str) -> Optional[int]:
+        return DECKS[deck].side
+
+    def deal(self, setup: Setup) -> Dealt:
+        return deal_from(registry, setup)
+
+    # ---------------------------------------------------------------- what a seat sees
+    def board(self, game: Any, seat: str) -> dict[str, Any]:
+        s, me = game.site, SEATS.index(seat)
+        cards: dict[str, Any] = {}
+
+        def show(c: int, **now: Any) -> str:
+            """One card, by the id this seat knows it by, with its numbers as they are."""
+            key = card_id(s, c, me)
+            if not key.startswith("k"):
+                cards[key] = {"hidden": True, "side": SEATS[s.cards[c].side], **now}
+                return key
+            card = s.cards[c]
+            face = {"name": card.name, "kind": card.kind, "side": SEATS[card.side], "text": card.text, "art": art(card),
+                    "cost": card.cost}
+            if card.kind == MONSTER:
+                face.update(need=card.need, worth=s.plus[c] if c in s.plus else card.worth)
+            if card.door:
+                face.update(door=card.door, strength=card.strength, bite=card.bite)
+            if card.kind == C.CREW:
+                face.update(breaks=list(card.breaks), power=card.power)
+            cards[key] = {**face, **now}
+            return key
+
+        def door(d: int, place: int) -> str:
+            shut = d in s.shut
+            if not shut and card_id(s, d, me).startswith("door"):
+                return show(d, shut=False)
+            ways = [s.toll(d, x, place) for x in s.breakers(d)]
+            return show(d, shut=shut, strength=s.strength(d, place), bite=s.bite(d, place), cost=s.price(d, place),
+                        break_for=min(ways) if ways else None)
+
+        def cell(p: int) -> dict[str, Any]:
+            at = s.cells[p]
+            out: dict[str, Any] = {"place": f"cell/{p}", "corridor": f"door/{p}", "heat": at.heat,
+                                   "doors": [door(d, p) for d in at.doors], "card": None}
+            if at.card >= 0:
+                mine_or_known = card_id(s, at.card, me).startswith("k")
+                real = s.cards[at.card].kind == MONSTER
+                now: dict[str, Any] = {"laid": True, "nights": (s.turn - at.laid) // 2, "known": at.card in s.seen}
+                if mine_or_known and real:
+                    now.update(need=s.need(at.card, p), can_lock=s.can_lock(p))
+                out["card"] = show(at.card, **now)
+                out["changed"] = at.moved >= s.turn - 1 and at.moved >= 0
+                out["lie_burns"] = s.lie_burns(at.card if mine_or_known and not real else -1, at.heat)
+            return out
+
+        def side(who: int) -> dict[str, Any]:
+            own, hand = who == me, s.hand[who]
+            known = [c for c in hand if card_id(s, c, me).startswith("k")]
+            boss = next(c for c in s.table[who] if s.cards[c].kind == C.BOSS)
+            return {"side": SEATS[who], "score": s.score[who], "target": C.TARGET[who], "money": s.money[who],
+                    "actions": s.acts if s.seat == who and s.over is None else 0, "actions_each": C.ACTIONS[who],
+                    "boss": show(boss, used=boss in s.once), "hand": [show(c) for c in known], "hand_size": len(hand),
+                    "hand_limit": s.hand_limit(who), "library": len(s.deck[who]), "graveyard": [show(c) for c in s.gone[who]],
+                    "won": [show(c) for c in s.won[who]],
+                    "table": [show(c, used=c in s.once) for c in s.table[who] if c != boss], "own": own}
+
+        run = s.run
+        return {"turn": (s.turn + 1) // 2, "last_turn": C.MAX_TURNS // 2, "active": "you" if s.seat == me else "foe",
+                "you": side(me), "foe": side(1 - me),
+                "office": {**cell(OFFICE), "open_to_run": "office" not in s.once},
+                "cells": [cell(p) for p in range(1, len(s.cells))],
+                "run": None if run is None else self._run(s, run, me, show),
+                "question": self._question(s, me, show), "cards": cards}
+
+    @staticmethod
+    def _run(s: Any, run: Any, me: int, show: Any) -> dict[str, Any]:
+        """The break-in under way: which door they stand before, what each way past it takes, and the stake behind it."""
+        at = run.path[run.at] if run.at < len(run.path) else None
+        here = s.cells[run.place]
+        out = {"place": f"cell/{run.place}", "office": run.place == OFFICE, "at": run.at, "met": run.met,
+               "path": [card_id(s, d, me) for d in run.path if d in here.doors], "purse": run.purse, "no_way_back": run.trapped,
+               "dark": run.dark, "called": run.called, "door": None if at is None else card_id(s, at, me),
+               "heat": run.heat if run.place == OFFICE else here.heat,
+               "lie_burns": run.heat if run.place == OFFICE else 0 if run.called else s.lie_burns(-1, here.heat)}
+        return out
+
+    @staticmethod
+    def _question(s: Any, me: int, show: Any) -> Optional[dict[str, Any]]:
+        """What a card asks somebody, and the cards to choose among when the choice is yours."""
+        if not s.asks:
+            return None
+        seat, kind, c, options = s.asks[-1]
+        picks = []
+        if seat == me and kind != "heat":
+            for x in options:
+                x = x[0] if isinstance(x, tuple) else x
+                if isinstance(x, int) and x >= 0:
+                    picks.append(show(x))
+        return {"who": "you" if seat == me else "foe", "kind": kind, "card": show(c), "cards": picks}
+
+    # ---------------------------------------------------------------- what happened inside a move
+    def beats(self, before: Any, after: Any, action: Action, seat: str) -> list[dict[str, Any]]:
+        """The rules' own account of the move, in order, with every card this seat may not know left out."""
+        s, me = after.site, SEATS.index(seat)
+        out = []
+        for e in s.log or ():
+            e = dict(e)
+            for key in ("card", "was", "by"):
+                if isinstance(e.get(key), int):
+                    e[key] = self._told(s, e, e[key], me)
+            if "cards" in e:
+                e["cards"] = [f"k{c}" for c in e["cards"]]
+            if "side" in e:
+                e["side"] = "you" if e["side"] == me else "foe"
+            if "winner" in e:
+                e["winner"] = "you" if e["winner"] == me else "foe"
+            if isinstance(e.get("place"), int):
+                e["place"] = f"cell/{e['place']}"
+            e.pop("target", None)
+            out.append(e)
+        return out
+
+    @staticmethod
+    def _told(s: Any, e: dict[str, Any], c: int, me: int) -> Optional[str]:
+        """The id of a card in an account: public deeds name it, the rest only to the seat that may know it."""
+        if c < 0:
+            return None
+        if e["what"] in PUBLIC or s.cards[c].side == me or not s.hidden_from(me, c):
+            return f"k{c}"
+        return None
+
+
+PUBLIC = {"play", "use", "close", "break", "take", "open", "lie", "steal", "lock", "wreck", "lost", "drop", "burn", "stays", "rescue"}
+GAME = SCP()
