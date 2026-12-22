@@ -213,6 +213,7 @@
    "facing": "left",
    "poses": [
     "attack",
+    "defeat",
     "idle"
    ],
    "head": [
@@ -367,6 +368,9 @@
    "facing": "left",
    "poses": [
     "attack1",
+    "attack2",
+    "contact",
+    "defeat",
     "idle"
    ],
    "head": [
@@ -487,18 +491,20 @@
    "height": 0.4705,
    "canvas": [
     930,
-    978
+    1012
    ],
    "baseline": 974,
    "anchor": 487,
    "facing": "left",
    "poses": [
+    "attack",
+    "defeat",
     "idle"
    ],
    "head": [
     0.5081,
-    0.213,
-    0.0753
+    0.2058,
+    0.0727
    ]
   },
   "cousin_otto": {
@@ -544,6 +550,8 @@
    "anchor": 426,
    "facing": "left",
    "poses": [
+    "attack",
+    "defeat",
     "idle"
    ],
    "head": [
@@ -734,6 +742,7 @@
    "anchor": 452,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
@@ -865,19 +874,21 @@
   "fingers_farrow": {
    "height": 0.4368,
    "canvas": [
-    863,
-    908
+    941,
+    969
    ],
    "baseline": 904,
    "anchor": 452,
    "facing": "left",
    "poses": [
+    "attack",
+    "defeat",
     "idle"
    ],
    "head": [
-    0.539,
-    0.1701,
-    0.0766
+    0.4945,
+    0.1594,
+    0.0719
    ]
   },
   "flatfoot": {
@@ -1096,6 +1107,8 @@
    "facing": "left",
    "poses": [
     "attack1",
+    "attack2",
+    "defeat",
     "idle"
    ],
    "head": [
@@ -1108,19 +1121,21 @@
    "height": 0.4537,
    "canvas": [
     897,
-    943
+    944
    ],
    "baseline": 939,
    "anchor": 470,
    "facing": "left",
    "poses": [
     "attack1",
+    "attack2",
+    "defeat",
     "idle"
    ],
    "head": [
     0.5424,
-    0.1711,
-    0.0726
+    0.171,
+    0.0725
    ]
   },
   "hales_shadow": {
@@ -1410,19 +1425,21 @@
    "height": 0.4284,
    "canvas": [
     846,
-    891
+    1108
    ],
-   "baseline": 887,
+   "baseline": 1104,
    "anchor": 443,
    "facing": "left",
    "poses": [
     "attack",
+    "attack2",
+    "defeat",
     "idle"
    ],
    "head": [
     0.5136,
-    0.2293,
-    0.0833
+    0.3807,
+    0.0684
    ]
   },
   "lt_strand": {
@@ -1454,6 +1471,7 @@
    "facing": "left",
    "poses": [
     "attack",
+    "defeat",
     "idle"
    ],
    "head": [
@@ -1729,6 +1747,24 @@
     0.0992
    ]
   },
+  "mrs_abernathy": {
+   "height": 0.4326,
+   "canvas": [
+    855,
+    900
+   ],
+   "baseline": 896,
+   "anchor": 448,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4979,
+    0.21,
+    0.0765
+   ]
+  },
   "mrs_van_alst": {
    "height": 0.4284,
    "canvas": [
@@ -1798,6 +1834,24 @@
     0.4708,
     0.1708,
     0.0734
+   ]
+  },
+  "nickels": {
+   "height": 0.4116,
+   "canvas": [
+    813,
+    856
+   ],
+   "baseline": 852,
+   "anchor": 426,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5566,
+    0.1797,
+    0.0827
    ]
   },
   "nightbird": {
@@ -2129,6 +2183,8 @@
    "anchor": 487,
    "facing": "left",
    "poses": [
+    "attack",
+    "defeat",
     "idle"
    ],
    "head": [
@@ -2158,20 +2214,21 @@
   "roy_dolan": {
    "height": 0.4705,
    "canvas": [
-    930,
+    1059,
     978
    ],
    "baseline": 974,
-   "anchor": 487,
+   "anchor": 616,
    "facing": "left",
    "poses": [
     "attack",
+    "defeat",
     "idle"
    ],
    "head": [
-    0.44,
+    0.5082,
     0.1854,
-    0.0878
+    0.0879
    ]
   },
   "runner": {
@@ -2204,6 +2261,42 @@
     "hit",
     "contact",
     "defeat"
+   ]
+  },
+  "sawyer_1": {
+   "height": 0.4368,
+   "canvas": [
+    863,
+    908
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5234,
+    0.2336,
+    0.0805
+   ]
+  },
+  "sawyer_2": {
+   "height": 0.3611,
+   "canvas": [
+    714,
+    751
+   ],
+   "baseline": 747,
+   "anchor": 374,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5139,
+    0.1901,
+    0.1007
    ]
   },
   "seance_banker": {
@@ -2358,6 +2451,7 @@
    "facing": "left",
    "poses": [
     "attack",
+    "defeat",
     "idle"
    ],
    "head": [
@@ -2387,17 +2481,18 @@
   "special": {
    "height": 0.4368,
    "canvas": [
-    863,
+    876,
     908
    ],
    "baseline": 904,
    "anchor": 452,
    "facing": "left",
    "poses": [
+    "attack",
     "idle"
    ],
    "head": [
-    0.5515,
+    0.5434,
     0.1848,
     0.087
    ]
@@ -2494,6 +2589,24 @@
     0.106
    ]
   },
+  "the_butcher": {
+   "height": 0.4705,
+   "canvas": [
+    930,
+    978
+   ],
+   "baseline": 974,
+   "anchor": 487,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4287,
+    0.1759,
+    0.0761
+   ]
+  },
   "the_conductor": {
    "height": 0.4621,
    "canvas": [
@@ -2511,6 +2624,24 @@
     0.4554,
     0.1792,
     0.0731
+   ]
+  },
+  "the_doorman": {
+   "height": 0.4453,
+   "canvas": [
+    880,
+    926
+   ],
+   "baseline": 922,
+   "anchor": 461,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.3871,
+    0.2047,
+    0.086
    ]
   },
   "the_wrong_one": {
@@ -2641,6 +2772,8 @@
    "facing": "left",
    "poses": [
     "attack",
+    "attack2",
+    "defeat",
     "idle"
    ],
    "head": [
@@ -2871,6 +3004,21 @@
     0.1048
    ]
   },
+  "carmine": {
+   "height": 0.4116,
+   "canvas": [
+    480,
+    783
+   ],
+   "baseline": 779,
+   "anchor": 158,
+   "facing": "right",
+   "head": [
+    0.407,
+    0.1082,
+    0.098
+   ]
+  },
   "chairman": {
    "height": 0.399,
    "canvas": [
@@ -2929,6 +3077,21 @@
     0.3765,
     0.1009,
     0.1559
+   ]
+  },
+  "company_doctor": {
+   "height": 0.42,
+   "canvas": [
+    365,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 112,
+   "facing": "right",
+   "head": [
+    0.3888,
+    0.099,
+    0.0847
    ]
   },
   "company_guard": {
@@ -3195,6 +3358,21 @@
    "baseline": 771,
    "anchor": 123,
    "facing": "right"
+  },
+  "irma_krantz": {
+   "height": 0.4116,
+   "canvas": [
+    390,
+    783
+   ],
+   "baseline": 779,
+   "anchor": 191,
+   "facing": "right",
+   "head": [
+    0.5428,
+    0.1136,
+    0.0808
+   ]
   },
   "judge_birdsall": {
    "height": 0.4411,
@@ -3496,6 +3674,21 @@
    "anchor": 199,
    "facing": "left"
   },
+  "sparrow_quinn": {
+   "height": 0.63,
+   "canvas": [
+    731,
+    1194
+   ],
+   "baseline": 1190,
+   "anchor": 308,
+   "facing": "right",
+   "head": [
+    0.5739,
+    0.1108,
+    0.1046
+   ]
+  },
   "strand": {
    "height": 0.42,
    "canvas": [
@@ -3525,6 +3718,21 @@
    "baseline": 739,
    "anchor": 181,
    "facing": "right"
+  },
+  "telegram_boy": {
+   "height": 0.42,
+   "canvas": [
+    372,
+    798
+   ],
+   "baseline": 794,
+   "anchor": 111,
+   "facing": "right",
+   "head": [
+    0.2924,
+    0.1036,
+    0.0826
+   ]
   },
   "the_tollman": {
    "height": 0.5042,

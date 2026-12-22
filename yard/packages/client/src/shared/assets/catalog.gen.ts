@@ -749,6 +749,9 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"bust/truck_driver","kind":"bust","contentId":"truck_driver","file":"bust.truck_driver","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/vail","kind":"bust","contentId":"vail","file":"bust.vail","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/yard_man","kind":"bust","contentId":"yard_man","file":"bust.yard_man","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/carmine","kind":"bust","contentId":"carmine","file":"bust.carmine","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/irma_krantz","kind":"bust","contentId":"irma_krantz","file":"bust.irma_krantz","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"bust/telegram_boy","kind":"bust","contentId":"telegram_boy","file":"bust.telegram_boy","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/agnes_bloor","kind":"bust","contentId":"agnes_bloor","file":"bust.agnes_bloor","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/alden_rooke","kind":"bust","contentId":"alden_rooke","file":"bust.counselor_rooke","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"bust/alderman_fitch","kind":"bust","contentId":"alderman_fitch","file":"bust.alderman_fitch","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
@@ -1004,12 +1007,12 @@ const PART_1: readonly CatalogRow[] = [
   {"key":"scene/box_forty_one","kind":"scene","contentId":"box_forty_one","file":"scene.box_forty_one","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/captain_royce","kind":"scene","contentId":"captain_royce","file":"scene.captain_royce","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/chalk_on_the_water_tower","kind":"scene","contentId":"chalk_on_the_water_tower","file":"scene.chalk_on_the_water_tower","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
-  {"key":"scene/closing_time_at_the_anchor","kind":"scene","contentId":"closing_time_at_the_anchor","file":"scene.closing_time_at_the_anchor","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
-  {"key":"scene/coffee_in_the_jungle_act1","kind":"scene","contentId":"coffee_in_the_jungle_act1","file":"scene.coffee_in_the_jungle_act1","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
-  {"key":"scene/coffee_in_the_jungle_act3","kind":"scene","contentId":"coffee_in_the_jungle_act3","file":"scene.coffee_in_the_jungle_act3","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
 ];
 
 const PART_2: readonly CatalogRow[] = [
+  {"key":"scene/closing_time_at_the_anchor","kind":"scene","contentId":"closing_time_at_the_anchor","file":"scene.closing_time_at_the_anchor","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
+  {"key":"scene/coffee_in_the_jungle_act1","kind":"scene","contentId":"coffee_in_the_jungle_act1","file":"scene.coffee_in_the_jungle_act1","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
+  {"key":"scene/coffee_in_the_jungle_act3","kind":"scene","contentId":"coffee_in_the_jungle_act3","file":"scene.coffee_in_the_jungle_act3","standin":null,"facing":"left","poseScale":1,"role":null,"act":3,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/coffee_on_the_picket_line_act2","kind":"scene","contentId":"coffee_on_the_picket_line_act2","file":"scene.coffee_on_the_picket_line_act2","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/crates_off_the_molly_b","kind":"scene","contentId":"crates_off_the_molly_b","file":"scene.crates_off_the_molly_b","standin":null,"facing":"left","poseScale":1,"role":null,"act":2,"pose":null,"parent":null,"standinFacing":"left"},
   {"key":"scene/cuffed_to_the_witness","kind":"scene","contentId":"cuffed_to_the_witness","file":"scene.cuffed_to_the_witness","standin":null,"facing":"left","poseScale":1,"role":null,"act":1,"pose":null,"parent":null,"standinFacing":"left"},
@@ -1507,12 +1510,12 @@ const PART_2: readonly CatalogRow[] = [
   {"key":"panel/intro/dot","kind":"hub","contentId":"panel/intro/dot","file":"panel.intro.dot","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"panel/intro/stove","kind":"hub","contentId":"panel/intro/stove","file":"panel.intro.stove","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"shop/pawnshop","kind":"hub","contentId":"shop/pawnshop","file":"shop.pawnshop","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"shop/gilded_bell","kind":"hub","contentId":"shop/gilded_bell","file":"shop.gilded_bell","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"dayoff/library","kind":"hub","contentId":"dayoff/library","file":"dayoff.library","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
-  {"key":"office/window.3.lamps","kind":"hub","contentId":"office/window.3.lamps","file":"office.window.3.lamps","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
 ];
 
 const PART_3: readonly CatalogRow[] = [
+  {"key":"shop/gilded_bell","kind":"hub","contentId":"shop/gilded_bell","file":"shop.gilded_bell","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"dayoff/library","kind":"hub","contentId":"dayoff/library","file":"dayoff.library","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"office/window.3.lamps","kind":"hub","contentId":"office/window.3.lamps","file":"office.window.3.lamps","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"office/prop/chalk_cage","kind":"hub","contentId":"office/prop/chalk_cage","file":"office.prop.chalk_cage","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"office/prop/sal_card","kind":"hub","contentId":"office/prop/sal_card","file":"office.prop.sal_card","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"office/prop/pawn_ticket","kind":"hub","contentId":"office/prop/pawn_ticket","file":"office.prop.pawn_ticket","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},

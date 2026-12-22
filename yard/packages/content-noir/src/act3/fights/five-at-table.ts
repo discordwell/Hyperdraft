@@ -32,7 +32,7 @@ export const fiveAtTable: Fight = {
     mech: says(`Three of these five are dead, and the dead do the same thing every turn. Spend any card on one to say so. Wrong costs ${INSULT} gold.`, "The dead repeat", { rule: { id: "seance", dead: 3, loud: raps.id, acts: [raps.id, kicks.id, stares.id, weeps.id], insult: INSULT } }),
     place: { plate: "bg/case/five_at_table", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: five[1].id }, says: "Is there anybody here? Knock once if you are not." },
-    people: [{ who: ZOFIA, at: { x: 0.94, lift: 0.06 } }],
+    people: [{ who: ZOFIA, at: { x: 0.08, lift: 0.05 } }],
     enemies: five.map((e) => slot(e.id)),
     waves: [],
     scene: { name: "Madame Zofia's, over the Laundry", pattern: null },
