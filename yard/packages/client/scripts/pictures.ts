@@ -96,8 +96,8 @@ export async function placePictures(from: string, pictures: readonly Picture[], 
   return { files, said };
 }
 
-/** The pictures a room is made of, all opaque: each has a tiny copy. */
-const ROOM = /^(?:bg|panel|shop|dayoff)\.|^map\.harrow$|^office\.window\./;
+/** The pictures a room is made of: each has a tiny copy. */
+const ROOM = /^(?:bg|panel|shop|dayoff|duty)\.|^map\.harrow$|^office\.(?:base$|window\.)/;
 /** The tiny copy's width in pixels, and its quality. */
 const TINY_W = 28;
 const TINY_Q = 0.4;
