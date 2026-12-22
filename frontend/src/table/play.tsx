@@ -67,6 +67,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const askedAt = useRef(0); // when the board that asks this came up
   const refused = useRef<string | null>(null); // the thing under the pointer that what is held cannot be aimed at
   const taken = useRef<{ x: number; y: number } | null>(null); // where it was taken up, until it has been put somewhere
+  const takenAt = useRef(0);
   const [rested, setRested] = useState<Move | null>(null);
   const [chosen, setWays] = useState<Move[] | null>(null);
   const [nowhere, setNowhere] = useState(NONE);
@@ -298,6 +299,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const pick = useCallback((id: string, how: Grip, at: { x: number; y: number } | null) => {
     const next = takenUp(live.current.moves, id);
     taken.current = at;
+    takenAt.current = performance.now();
     setEarly([]); // what was clicked after it was meant for a board nobody had seen
     setInHand(!!el(thing(id))?.closest('[data-hand]'));
     setMark(null);
@@ -319,11 +321,18 @@ export function PlayProvider({ game, table, children, strip, over }: {
     const under = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-thing]:not([data-ghost])'); // its ghost stands where it would go
     return (from !== null && Math.hypot(x - from.x, y - from.y) < AWAY[ofHand ? 'hand' : 'table']) || under?.dataset.thing === held.source;
   }, []);
+  /** Under a card that stands lifted, down to the hand it came from. */
+  const beneath = useCallback((x: number, y: number): boolean => {
+    const { hold: held, inHand: ofHand, by: grip } = live.current;
+    if (!held?.source || !ofHand || grip === 'drag') return false;
+    const card = el(thing(held.source))?.getBoundingClientRect(), hand = el('hand')?.getBoundingClientRect();
+    return !!card && !!hand && x >= card.left && x <= card.right && y >= card.top && y < hand.top;
+  }, [el]);
   /** There, or over the hand or its buttons ("Put back"): only what is lit under the point itself counts there, and let go
    * anywhere else there it is put back. A board marks with `data-hand` where else that is so: a hand it draws itself, one's own
    * half of the floor. */
-  const athome = useCallback((x: number, y: number): boolean => onself(x, y) || (live.current.hold !== null && (
-    within(el('hand'), x, y) || !!document.elementFromPoint(x, y)?.closest('[data-hand]:not([data-ghost]), .t-controls button'))), [onself]);
+  const athome = useCallback((x: number, y: number): boolean => onself(x, y) || beneath(x, y) || (live.current.hold !== null && (
+    within(el('hand'), x, y) || !!document.elementFromPoint(x, y)?.closest('[data-hand]:not([data-ghost]), .t-controls button'))), [onself, beneath]);
 
   /** The lit spot under a point; with `near`, the closest one within a fingertip. What is held and aimed at things finds
    * the nearest thing anyway: the gap between two units is no way to miss. */
@@ -409,7 +418,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const second = (s.hold && !touch) || shown === spot || (shown !== null && same(s.asked.spots.get(shown), s.asked.spots.get(spot)));
       const marks = !s.hold && s.asked.spots.get(spot)!.every(marksOnly);
       const asks = s.hold && spot !== TABLE && answer(s.moves, s.hold, spot, nowhere)?.kind === 'ways'; // nothing to show yet: which of them is asked at once
-      if (marks || asks || (second && (s.hold || at - markedAt.current > TWICE_MS))) give(spot);
+      // Two quick taps are one act, wherever a card on its way up lets the second fall through to. A thing touched is meant.
+      const apart = s.hold ? !touch || spot.startsWith('thing:') || at - takenAt.current > TWICE_MS : at - markedAt.current > TWICE_MS;
+      if (marks || asks || (second && apart)) give(spot);
       else if (s.hold || at > askedAt.current) { // one on its way before the question was seen is no answer to it
         setAim(spot);
         if (s.hold) return;
