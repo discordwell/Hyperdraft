@@ -5,6 +5,8 @@ import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
 import { levelOf } from "../stage/level.ts";
 import { graphicsOf } from "../stage/graphics.ts";
+/** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
+const UNIT = .92, MIDDLE = .53;
 
 export function makeStage(style:Cinema) {
   return function CinemaStage(props:StageProps) {
@@ -18,7 +20,9 @@ export function makeStage(style:Cinema) {
     const surface = canvas.current;
     if (failed || !surface) return;
     const {clock,replay,table} = latest.current;
-    const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true});
+    const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true,
+      plays:(who,name)=>scene.plays(who,name),
+      drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; }});
     const director = driver.director;
     director.enters = true;
     let scene:ReturnType<typeof world>;
@@ -42,7 +46,11 @@ export function makeStage(style:Cinema) {
         if (Number.isNaN(rig.born)) rig.born = stamp;
         const pose = director.sampleOf(rig,stamp,{now:stamp,reduced,idles:idle,level,scale:width/1440});
         const rise = (pose.body?.rise ?? 0) * rig.height;
-        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + (pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0));
+        // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
+        const move = director.actAt(rig,stamp);
+        const act = move && scene.plays(rig.who,move.name) ? move : null;
+        const lean = act ? 0 : pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0;
+        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + lean);
         let hit = pose.flash ? 1 : 0, guard = 0;
         for (const effect of director.fx) {
           if (reduced || effect.who !== rig.who || stamp < effect.t0) continue;
@@ -50,16 +58,18 @@ export function makeStage(style:Cinema) {
           if (effect.kind === "impact") hit = Math.max(hit,power);
           if (effect.kind === "guard") guard = Math.max(guard,power);
         }
-        const size = rig.height * .92;
+        const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
-        const up = (height/2-pose.y+rig.height*.53+rise-director.punchDownAt(stamp))*unit;
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value);
+        const up = (height/2-pose.y+rig.height*MIDDLE+rise-director.punchDownAt(stamp))*unit;
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp));
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
         if (rig.kind === "down") { group.scale.y *= .52; group.position.y -= size * unit * .24; }
         group.rotation.z = -pose.rotation-pose.skew*.45;
-        return {id:rig.who,pose:pose.pose,x:pose.x,y:pose.y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
-          box:{x:pose.x-size*.5,y:pose.y-size,w:size,h:size}};
+        const [across,aloft] = scene.stands(rig.who);
+        const x = pose.x+across*size, y = pose.y-aloft*size;
+        return {id:rig.who,pose:pose.pose,x,y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
+          box:{x:x-size*.5,y:y-size,w:size,h:size},...(act ? {act:{name:act.name,at:act.at}} : {})};
       });
       scene.draw(time);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};

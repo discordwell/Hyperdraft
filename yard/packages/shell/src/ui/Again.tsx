@@ -6,10 +6,8 @@
 import type { CSSProperties } from "react";
 import type { Difficulty, GameShape, Send } from "../game.ts";
 import { useStore } from "../app/context.tsx";
+import { DIFFICULTY_NAME } from "../session/past.ts";
 import { TipButton } from "./Button.tsx";
-
-/** A difficulty as a sentence names it. */
-export const DIFFICULTY_NAME: Readonly<Record<Difficulty, string>> = { regular: "Regular", hard: "Hard" };
 
 /** A control beside the main one: the page's own ink on its ground, with a thin line round it. */
 export const QUIET: CSSProperties = { background: "transparent", color: "inherit", border: "var(--stroke-hair) solid currentColor" };
