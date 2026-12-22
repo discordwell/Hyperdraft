@@ -1,12 +1,15 @@
 // The board as it is seen: space, the cells, the pieces of ../pieces, what is painted on the cells, and the acts of a turn played on them.
 // It knows no rule. It is told where everybody is (bodies, as `see` gives them) and what happens (acts, from acts.js).
 import * as T from 'three'
-import { begin, bolt, drop, frame, make, METRES, play, pose, ROW, sound } from '../pieces/pieces.js'
+import * as pieces from '../pieces/pieces.js'
+import { her as ship } from '../her/ships.js'
 import { hear } from '../pieces/sound.js'
 import { hexes, makeSpace, squares } from '../pieces/space.js'
 import { gridOf, rim } from './cells.js'
 import { hulk, openField } from './open.js'
 
+// she is drawn by ../her, everything else by ../pieces
+const { bolt, METRES, ROW, sound } = pieces, by = (kind) => (kind === 'her' ? ship : pieces), make = (kind, o) => by(kind).make(kind, o), pose = (p, o) => by(p.kind).pose(p, o), play = (p, motion, o) => by(p.kind).play(p, motion, o), drop = (p) => by(p.kind).drop(p)
 const S = 50, UP = 21, PITCH = 0.9, TAU = Math.PI * 2
 const slowly = (q) => { q = Math.min(1, Math.max(0, q)); return q * q * q * (q * (6 * q - 15) + 10) }
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quickly = (q) => { q = Math.min(1, Math.max(0, q)); return 1 - (1 - q) ** 3 }
@@ -36,7 +39,7 @@ class Paint extends T.Mesh {
 /** kinds: { [kind]: { piece } } from the toy's words, naming a piece of ../pieces. */
 export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }), cam = new T.PerspectiveCamera(26, 1, 2, 9000), space = makeSpace(R, { shadow: phone ? 1536 : 2048 })
-  begin(space.scene)
+  pieces.begin(space.scene); ship.begin(space, { phone })
   const low = new Paint(-9), high = new Paint(3); high.material.depthTest = false; space.scene.add(low, high) // what is painted on a cell of hers wins over what stands there
   let g = null, B = null, W = 1, H = 1, box = [0, 0, 1, 1], clock = 0, size = [1, 1]
   const on = new Map() // id -> piece; piece.rate: how fast its motion runs
@@ -136,7 +139,9 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   // ------------------------------------------------ a turn, act by act
   const wait = (s) => new Promise((go) => { if (s <= 0) return go(); waits.add({ t: clock + s, go }) })
   /** plays one motion so that it takes `s` seconds (null: as it was made). Nothing waits for it. */
-  const go = (p, motion, o, s = null) => { cut(p); void play(p, motion, o); void Promise.resolve().then(() => Promise.resolve()).then(() => { if (p.act) p.rate = s < 0 ? 1 : s ? p.act.len / s : 1.25 }); return p }
+  const go = (p, motion, o, s = null) => { cut(p); void play(p, motion, o); void Promise.resolve().then(() => Promise.resolve()).then(() => { if (p.act) p.rate = s < 0 ? 1 : s ? p.act.len / s : 1.25; else if (motion === 'move' || motion === 'turn') slide(p, o, s ?? 0.5) }); return p }
+  /** A ship that has no such motion of its own is carried there. */
+  const slide = (p, { to = [p.at0.x, p.at0.z], turn = p.at0.turn }, s) => loose.add({ p, a: [p.at0.x, p.at0.z], b: to, t0: clock, t1: clock + s, ease: slowly, turn: [p.at0.turn, wrap(turn - p.at0.turn)] })
   const carry = (id, to, t0, t1, ease = slowly, arc = null) => { const p = on.get(id); if (p) loose.add({ p, a: [p.at0.x, p.at0.z], b: flat(to), t0: clock + t0, t1: clock + t1, ease, arc }) }
 
   /** Sides told to fire together are one long roll of guns, and each is told when its own begins. */
@@ -199,7 +204,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     for (const p of on.values()) if (p.act && p.act.t0 != null) p.act.t0 -= dt * ((p.rate ?? 1) - 1)
     for (const p of on.values()) { if (p.rides?.turn !== undefined && !p.act) aboard(p); p.gone?.() }
     const moved = follow(dt)
-    frame(cam, clock); space.render(cam); return moved
+    ship.frame(cam, clock); pieces.frame(cam, clock); space.render(cam); return moved
   }
 
   return {
