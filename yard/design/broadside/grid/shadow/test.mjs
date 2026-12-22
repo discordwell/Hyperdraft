@@ -53,3 +53,9 @@ test('Fire counts what is left when the foes have fired: a card shot out first b
   assert.deepEqual(lost, [1]); assert.equal(left.full.port, false); assert.deepEqual(left.n, [1, 0, 1, 0, 0, 0])
   for (const g of f.events.filter((e) => e.t === 'gun')) { assert.equal(g.full, false); assert.equal(g.shot, left.n[g.bay]) }
 })
+test('what needs no gun and no place goes out once a fight: Bombers that have struck, Fighters and an Anchor do not come back', () => { // 22 December: a judge won with four Bombers, three Fighters and no gun, looking no further than the next shot
+  let s = board([['freighter', 9, 1, 2], ['toll', 12, 9, 2]], { orders: 3, hand: ['fighters', 'bombers', 'anchor'], deck: ['winch', 'winch', 'winch', 'winch'] }); const all = (q) => [...q.hand.map((c) => c.id), ...q.deck, ...q.pile]
+  for (const id of ['fighters', 'bombers', 'anchor']) s = rules.step(s, rules.legal(s).find((a) => a.card === s.hand.find((c) => c.id === id).uid).key).state
+  for (let i = 0; i < 4 && !s.over; i++) s = rules.step(s, 'end').state
+  assert.equal(s.boats.length, 0); assert.deepEqual([...new Set(all(s))], ['winch'])
+})

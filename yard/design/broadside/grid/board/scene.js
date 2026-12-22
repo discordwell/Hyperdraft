@@ -220,15 +220,10 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     await wait(0.6)
   }
 
-  /** Something enormous has come down on something: the clock drags for a moment and the whole picture shakes. k: 1 for the biggest there is. */
-  let drag = 0, quake = 0
+  /** Something enormous has come down on something: the clock drags for a moment. The picture never shakes: she does not notice. k: 1 for the biggest there is. */
+  let drag = 0
   const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  const jolt = (k = 1) => { if (calm) return; drag = Math.max(drag, 0.55 * k); quake = Math.max(quake, k) }
-  function render(dt) {
-    if (quake <= 0) return space.render(cam)
-    const { x, z } = cam.position, far = S * 0.09 * quake * quake; cam.position.x += Math.sin(clock * 71) * far; cam.position.z += Math.sin(clock * 53 + 1) * far; cam.updateMatrixWorld(true)
-    space.render(cam); cam.position.x = x; cam.position.z = z; cam.updateMatrixWorld(true); quake -= dt * 1.1
-  }
+  const jolt = (k = 1) => { if (!calm) drag = Math.max(drag, 0.55 * k) }
   /** One picture. dt in seconds. */
   function tick(dt) {
     if (!B) return false
@@ -239,7 +234,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     for (const p of on.values()) if (p.act && p.act.t0 != null) p.act.t0 -= dt * ((p.rate ?? 1) - 1)
     for (const p of on.values()) { if (p.rides?.turn !== undefined && !p.act) aboard(p) }
     const moved = follow(dt)
-    ship.frame(cam, clock); pieces.frame(cam, clock); boats.frame(cam, clock, on.get('me')); render(real); return moved
+    ship.frame(cam, clock); pieces.frame(cam, clock); boats.frame(cam, clock, on.get('me')); space.render(cam); return moved
   }
 
   return {

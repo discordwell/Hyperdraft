@@ -23,7 +23,7 @@ export const FOES = {
   depot: { size: 5, wide: 2, go: 0, hits: 3, reach: 99, every: 4, sends: 1, worth: 25 },
 }
 /** count: what it brings when it goes off. No count: it never fires. */
-export const CARDS = {
+export const CARDS = { // Anchor, Fighters and Bombers go out once a fight: what works without a gun or a place must not come back (a deck of Bombers won without one)
   charge: { count: () => 1 },
   double: { count: () => 2 },
   breath: { count: (s, c) => 1 + c.waited },
@@ -109,7 +109,7 @@ function reach(s, f, n, by, at = midOf(f)) {
 }
 function gone(s, f, why) { s.foes = s.foes.filter((q) => q !== f); say({ t: 'gone', id: fid(f), at: midOf(f), why }) }
 function sunk(s, p, why = 'destroyed') { // a small ship of hers, or a torpedo
-  const list = p.kind === 'torpedo' ? 'torps' : 'boats'; s[list] = s[list].filter((q) => q !== p); if (p.card) s.pile.push(p.card)
+  const list = p.kind === 'torpedo' ? 'torps' : 'boats'; s[list] = s[list].filter((q) => q !== p)
   say({ t: 'gone', id: `s${p.id}`, at: [p.x, p.y], why })
 }
 /** A shot that flies along face `way` and lands on her cell [x, y]: at bow or stern it costs lights, on a bay the card there takes it whole. */
@@ -165,21 +165,21 @@ export function lay(s, i, b, at) {
   const now = asNow(s, c.id)
   if (now === 'anchor') {
     if (!marksOf(s, c.id).includes(at)) return false
-    s.helm = { by: Number(at.slice(1)), in: 1 }; s.anchored = 1; s.pile.push(c.id); say({ t: 'use', id: now }); say({ t: 'order', is: 'begins', what: 'wheel', by: s.helm.by, in: 1 }); if (RULES.seen) settle(s) // they see it fall, and run
+    s.helm = { by: Number(at.slice(1)), in: 1 }; s.anchored = 1; say({ t: 'use', id: now }); say({ t: 'order', is: 'begins', what: 'wheel', by: s.helm.by, in: 1 }); if (RULES.seen) settle(s) // they see it fall, and run
   } else if (now === 'winch') {
     if (!marksOf(s, c.id).includes(at)) return false
     const f = s.foes.find((q) => fid(q) === at); say({ t: 'use', id: now }); for (const [x, y] of hauls(s, f)) { f.x = x; f.y = y; say({ t: 'shove', id: at, at: midOf(f), by: now }) }
     f.pulled = 1; f.to = f.to && { ...f.to, x: f.x, y: f.y, face: f.face }; s.pile.push(c.id)
   } else if (now === 'fighters') {
     const f = s.foes.find((q) => fid(q) === at && FOES[q.kind].size === 1), p = s.torps.find((q) => `s${q.id}` === at && !q.mine); if (!f && !p) return false
-    say({ t: 'use', id: now }); if (f) reach(s, f, 1, 'fighters'); else sunk(s, p); s.pile.push(c.id); won(s)
+    say({ t: 'use', id: now }); if (f) reach(s, f, 1, 'fighters'); else sunk(s, p); won(s)
   } else {
     if (!canLay(s, c.id, b)) return false
     say({ t: 'use', id: now })
     if (now === 'tug') { s.tugs[b] = { id: s.next++, holds: 2, card: c.id }; say({ t: 'new', piece: tugOf(s, b) }) }
     else if (now === 'bombers' || now === 'torpedo') {
-      const [x, y] = berth(s, b), p = { id: s.next++, kind: now, x, y, face: (s.face + (b < 3 ? 3 : 1)) % 4, mine: 1, card: c.id }
-      if (now === 'torpedo') { delete p.card; s.pile.push(c.id); s.torps.push(p) } else s.boats.push(p)
+      const [x, y] = berth(s, b), p = { id: s.next++, kind: now, x, y, face: (s.face + (b < 3 ? 3 : 1)) % 4, mine: 1 }
+      if (now === 'torpedo') { s.pile.push(c.id); s.torps.push(p) } else s.boats.push(p)
       say({ t: 'new', piece: smallOf(p) })
     } else s.bays[b] = { card: c.id, takes: CARDS[c.id].takes ?? 1, waited: 0 }
   }

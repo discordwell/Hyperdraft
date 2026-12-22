@@ -14,7 +14,7 @@ export const DECKS = {
   first: [...n(4, 'charge'), 'double', 'shutter', 'shutter', 'gust', 'hook', 'tug', 'fighters', 'torpedo'],
   side: [...n(2, 'charge'), ...n(3, 'double'), ...n(2, 'breath'), 'hands', 'echo', 'shutter', 'tug'],
   under: [...n(3, 'double'), ...n(4, 'hook'), ...n(2, 'gust'), 'shutter', 'tug'],
-  weight: [...n(2, 'anchor'), ...n(4, 'winch'), ...n(2, 'shutter'), 'fighters', ...n(2, 'bombers')],
+  weight: [...n(2, 'anchor'), ...n(3, 'winch'), 'shutter', ...n(2, 'torpedo'), ...n(2, 'bombers')],
 }
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const LIGHTS = { hard: RULES.lights, regular: 18 }, BAYS = ['port bow', 'port middle', 'port stern', 'starboard bow', 'starboard middle', 'starboard stern']
