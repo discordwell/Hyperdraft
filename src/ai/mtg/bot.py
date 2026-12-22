@@ -537,7 +537,7 @@ def _state_of(obj: Any) -> tuple:
 def _shape(game: Any, seat: str) -> tuple:
     """What a line foresaw, near enough: the seat's cards, everything in play and how it lies, and both lives."""
     state = game.state
-    table = tuple((o, state.objects[o].state.tapped, tuple(sorted(state.objects[o].state.counters.items())))
-                  for o in state.zones["battlefield"].objects)
-    return (game.turn_manager.phase, state.turn_number, tuple(sorted(_hand(game, seat))), table,
+    table = sorted((obj.controller, obj.name, bool(obj.state.tapped), sorted(obj.state.counters.items()))
+                   for obj in map(state.objects.get, state.zones["battlefield"].objects))
+    return (game.turn_manager.phase, state.turn_number, sorted(state.objects[o].name for o in _hand(game, seat)), table,
             tuple(p.life for p in state.players.values()), len(state.zones[f"hand_{P._other(game, seat)}"].objects))

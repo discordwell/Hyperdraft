@@ -23,6 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import get_types, is_creature
 from typing import Callable
 from src.cards.interceptor_helpers import (
     make_etb_trigger, make_death_trigger, make_attack_trigger,
@@ -72,7 +73,7 @@ from src.engine.targeting import (
 def _on_battlefield(state: GameState, oid: str, card_type=None) -> bool:
     obj = state.objects.get(oid)
     return bool(obj and obj.zone == ZoneType.BATTLEFIELD
-                and (card_type is None or card_type in obj.characteristics.types))
+                and (card_type is None or card_type in get_types(obj, state)))
 
 
 def _make_typecycling_setup(mana_cost: str, land_subtype):
@@ -2260,7 +2261,7 @@ def hexing_squelcher_setup(obj: GameObject, state: GameState) -> list[Intercepto
 
     def mine(target: GameObject, st: GameState) -> bool:
         return target.controller == obj.controller and (
-            target.id == obj.id or CardType.CREATURE in target.characteristics.types)
+            target.id == obj.id or is_creature(target, st))
 
     return [
         make_granted_ward(obj, mine, life_cost=2),

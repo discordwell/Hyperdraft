@@ -1,6 +1,8 @@
 """Magic at the table: what is asked of a person, what happens by itself, and cards that once did not do what they print."""
 from __future__ import annotations
 
+import pytest
+
 from tests.table.mtg_table import Passer, do, labels, names, table
 
 
@@ -110,6 +112,26 @@ def test_soulstone_sanctuary_stays_a_creature_of_every_type():
         do(match, start)
     assert match.board()["foe"]["life"] == 16, "3 from the land and 1 from Hired Claw, which sees a Lizard attack"
     assert match.board()["active"] == "you" and "Soulstone Sanctuary" in names(match, "you", "creatures")
+
+
+@pytest.mark.parametrize("spell", ["Day of Judgment", "Deadly Cover-Up", "Ultima", "Requiting Hex", "Harvester of Misery"])
+def test_a_land_that_is_a_creature_counts_as_one(spell):
+    """These once read what the card is printed as, so a land that had become a creature lived through all of them."""
+    lands = ["Plains", "Swamp"] * 5
+    match = table({"board": [*lands, "Soulstone Sanctuary", ("Llanowar Elves", {"counters": {"+1/+1": 5}})], "hand": [spell]}, {})
+    do(match, "Soulstone Sanctuary")
+    do(match, next(l for l in labels(match) if l.startswith(f"Cast {spell}") and "Elves" not in l))
+    sanctuary = [c for c in match.board()["cards"].values() if c["name"] == "Soulstone Sanctuary"]
+    assert "Soulstone Sanctuary" not in names(match, "you", "creatures") or sanctuary[0]["toughness"] == 1
+
+
+def test_ouroboroid_makes_your_animated_lands_grow_too():
+    match = table({"board": ["Forest"] * 4 + ["Soulstone Sanctuary", "Ouroboroid"]}, {"board": ["Llanowar Elves"]})
+    for start in ("Soulstone Sanctuary", "Attack them with Soulstone Sanctuary", "Declare the attack"):
+        do(match, start)
+    assert match.board()["ask"]["kind"] == "attack", "they have grown since: the attack is asked again"
+    do(match, "Declare the attack")
+    assert match.board()["foe"]["life"] == 16
 
 
 def test_demolition_field_gives_each_player_a_basic_land():
