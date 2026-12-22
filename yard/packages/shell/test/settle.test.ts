@@ -53,4 +53,26 @@ describe("a control that has just come up", () => {
     expect(s.takes(other, "take", 1000), "another button in its place").toBe(false);
     expect(s.takes(other, null, 1000), "nor one that sends an action").toBe(false);
   });
+
+  // Regression (the Beast's own page, 2026-12-22): TAKE within half a second of the card that opened its sheet, and START
+  // within half a second of NEW RUN, went nowhere.
+  it("but takes one at once where he pressed elsewhere to bring it up, and never under that press", () => {
+    const s = new Settling(MS);
+    const take = inside(inside(null));
+    s.pressed(1000, false);
+    s.came(take.parentElement!, 1016);
+    expect(s.settled(take, 1300, false), "TAKE, beside the card he pressed").toBe(true);
+    expect(s.settled(take, 1300, true), "a second click where he pressed").toBe(false);
+  });
+
+  it("nor after a card of his hand, nor what comes by itself", () => {
+    const s = new Settling(MS);
+    const end = inside(null);
+    s.pressed(1000, true);
+    s.came(end, 1010);
+    expect(s.settled(end, 1300, false), "END TURN where DONE stood, as the pick closed the choice").toBe(false);
+    s.pressed(2000, false);
+    s.came(end, 2800);
+    expect(s.settled(end, 3000, false), "what came long after his press").toBe(false);
+  });
 });

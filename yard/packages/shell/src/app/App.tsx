@@ -530,7 +530,7 @@ export function App() {
         swallowClick.current = false;
         const from = lastPress.current;
         lastPress.current = { x: e.clientX, y: e.clientY };
-        if (settling !== null && e.button === 0 && !pressSettled(settling, e.target, e.timeStamp)) {
+        if (settling !== null && e.button === 0 && !pressSettled(settling, e.target, e.timeStamp, from)) {
           e.preventDefault();
           e.stopPropagation();
           swallowClick.current = true;

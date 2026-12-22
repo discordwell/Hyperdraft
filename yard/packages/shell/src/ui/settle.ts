@@ -9,12 +9,20 @@
 // control that moves the game on takes no press until it has stood in the open for `settleMs`. The control just pressed,
 // drawn again for the next page of the same telling (CONTINUE, CONTINUE), takes the next press at once.
 
+//
+// What comes up because he pressed something else waits only under that press: he saw it come and went to it. Regression
+// (the same page's own player, 2026-12-22): TAKE on the sheet a card opened, and START on the page NEW RUN opened, went
+// nowhere for half a second though neither lay where he had pressed. A card of his hand is not such a press: the pick
+// that closed the choice above was one, and DONE was still where he was going.
+
 /** An element as the rule reads it: itself and what it stands in. */
 export type Standing = { readonly parentElement: Standing | null };
 
 export class Settling {
   private readonly since = new WeakMap<object, number>();
   private last: { readonly name: string; readonly at: number } | null = null;
+  /** When he last pressed something that is not a card of his hand (`EXEMPT`); null where his last press was one. */
+  private opened: number | null = null;
 
   private readonly ms: number;
 
@@ -27,19 +35,26 @@ export class Settling {
     this.since.set(el, at);
   }
 
-  /** Whether `control`, and all it stands in, has stood in the open long enough at `at`. */
-  settled(control: Standing, at: number): boolean {
+  /** He pressed the page at `at`; `hand`: a card of his hand, or where one picked up can go. */
+  pressed(at: number, hand: boolean): void {
+    this.opened = hand ? null : at;
+  }
+
+  /** Whether `control`, and all it stands in, has stood in the open long enough at `at`; `under`: his last press was where it stands now. */
+  settled(control: Standing, at: number, under = true): boolean {
     for (let x: Standing | null = control; x !== null; x = x.parentElement) {
       const since = this.since.get(x);
-      if (since !== undefined && at - since < this.ms) return false;
+      if (since === undefined || at - since >= this.ms) continue;
+      if (!under && this.opened !== null && since >= this.opened && since - this.opened < this.ms) continue;
+      return false;
     }
     return true;
   }
 
   /** Whether a press at `at` on `control` goes to it; `turns`: its name where it only turns a page (it sends no action). */
-  takes(control: Standing, turns: string | null, at: number): boolean {
+  takes(control: Standing, turns: string | null, at: number, under = true): boolean {
     const again = turns !== null && this.last?.name === turns && at - this.last.at < this.ms;
-    if (!again && !this.settled(control, at)) return false;
+    if (!again && !this.settled(control, at, under)) return false;
     this.last = turns === null ? null : { name: turns, at };
     return true;
   }
@@ -67,9 +82,14 @@ export function allSettled(s: Settling, root: ParentNode, at: number): boolean {
   return [...root.querySelectorAll(MOVES)].every((el) => el.closest(EXEMPT) !== null || s.settled(el, at));
 }
 
-/** Whether a press on `target` at `at` goes where it landed: always where it landed on no such control. */
-export function pressSettled(s: Settling, target: EventTarget | null, at: number): boolean {
-  const el = target instanceof Element ? target.closest<HTMLElement>(MOVES) : null;
-  if (el === null || el.closest(EXEMPT) !== null) return true;
-  return s.takes(el, el.hasAttribute("data-action-key") ? null : (el.getAttribute("data-control") ?? el.getAttribute("data-move-on")), at);
+/** Whether a press on `target` at `at` goes where it landed: always where it landed on no such control. `last`: where on the page he pressed before. */
+export function pressSettled(s: Settling, target: EventTarget | null, at: number, last: { readonly x: number; readonly y: number } | null): boolean {
+  const on = target instanceof Element ? target : null;
+  const el = on?.closest<HTMLElement>(MOVES) ?? null;
+  const hand = on !== null && on.closest(EXEMPT) !== null;
+  const goes = el === null || hand || s.takes(el, el.hasAttribute("data-action-key") ? null : (el.getAttribute("data-control") ?? el.getAttribute("data-move-on")), at, last === null || holds(el.getBoundingClientRect(), last));
+  if (goes) s.pressed(at, hand);
+  return goes;
 }
+
+const holds = (r: DOMRect, p: { readonly x: number; readonly y: number }): boolean => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
