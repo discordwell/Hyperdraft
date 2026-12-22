@@ -134,18 +134,22 @@ describe("the probe pack", () => {
   });
 
   it("each thing at the simulation's nerve, push, class and hits, with the Grey Man's count", () => {
+    // The moves it goes round; what a room has it open with (content/act1 `TURN_ONE`) is turn-one.test.ts's.
+    const round = (k: (typeof THING_KEYS)[number]) => {
+      const { actions, then } = thing(k).pattern;
+      const order: readonly string[] = then.kind === "cycle" ? then.order : [];
+      return actions.filter((a) => order.includes(a.id));
+    };
     for (const k of THING_KEYS) {
       const e = thing(k);
       const [nerve, push, cls, hits] = SIM_FOES[k];
       const data = e.mech?.[CAGE] as ThingData | undefined;
-      // The moves it goes round; what a room has it open with (content/act1 `TURN_ONE`) is turn-one.test.ts's.
-      const round = e.pattern.then.kind === "cycle" ? e.pattern.then.order : [];
-      const moves = e.pattern.actions.filter((a) => round.includes(a.id)).map((a) => a.effect.flatMap((op) => (op.op === "attack" ? [[op.amount, op.times]] : [])));
+      const moves = round(k).map((a) => a.effect.flatMap((op) => (op.op === "attack" ? [[op.amount, op.times]] : [])));
       expect([k, e.hp, data?.push, data?.cls, moves]).toEqual([k, nerve, push, cls, hits.map((h) => [h])]);
       expect([k, e.pattern.then.kind, e.pattern.opener, data?.hides]).toEqual([k, "cycle", [], undefined]);
     }
     // No move of theirs says a word to the cage (12.1): what each asks is a rule of its own (mechanics/cage/foes).
-    expect(THING_KEYS.flatMap((k) => thing(k).pattern.actions.flatMap((a) => a.effect.filter((op) => op.op === "mech")))).toEqual([]);
+    expect(THING_KEYS.flatMap((k) => round(k).flatMap((a) => a.effect.filter((op) => op.op === "mech")))).toEqual([]);
     // 12.4 and LN249: he counts 1 a move, and the cage writes it, so no move of his carries a status of its own.
     expect(THING_KEYS.flatMap((k) => ((thing(k).mech?.[CAGE] as ThingData).counts === undefined ? [] : [[k, (thing(k).mech?.[CAGE] as ThingData).counts]]))).toEqual([["grey", 1]]);
     expect(THING_KEYS.flatMap((k) => thing(k).pattern.actions.flatMap((a) => a.effect.filter((op) => op.op === "applyStatus")))).toEqual([]);
