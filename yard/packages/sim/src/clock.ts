@@ -8,9 +8,10 @@
 // length nothing here is read.
 //
 // What a turn brought nearer is counted on the foes that stood as it began, and one who comes in as the last of them has
-// fallen was on his way whatever the player did: the leaf's price of him is given back. A helper of 2 health whose fall
-// brings in his master of 139 was left standing for seventy turns while his fall read as so much more to do. But where
-// somebody comes for each who falls and others still stand, felling him is no way on.
+// fallen was on his way whatever the player did: the leaf's price of him is given back, but for what the game's modules had
+// counted for him before he came. A helper of 2 health whose fall brings in his master of 139 was left standing for
+// seventy turns while his fall read as so much more to do. But where somebody comes for each who falls and others still
+// stand, felling him is no way on.
 //
 // Where one foe's fall alone ends the fight, that foe is all that stands before the end. With his helpers counted too, a
 // boss who builds a bigger helper for each one felled was further from his end after every hit than after none.
@@ -45,6 +46,8 @@ export type Clock = {
   readonly from: Left;
   /** What this turn owes the end, less what the start of the next one brings by itself: a leaf stands before that start. */
   readonly owes: number;
+  /** What the game's modules said the fight was worth (core `mechValue`), whoever is still to come counted. */
+  readonly told: number;
 };
 
 /** What a search that begins at `es` knows at its root, with the fight's clock where the fight is past an ordinary length. */
@@ -54,7 +57,7 @@ export function clocked(ctx: LeafContext, es: EncSim): LeafContext {
   const last = lastFoes(es);
   const from = leftAt(es, last);
   const owes = sum(from, last) / Math.max(FEWEST, CUT - turn) - atNextStart(es, last);
-  return { ...ctx, clock: { late: turn - ORDINARY, last, from, owes } };
+  return { ...ctx, clock: { late: turn - ORDINARY, last, from, owes, told: core.mechValue(es) } };
 }
 
 /** How much nearer the start of the next turn brings the end after a turn of nothing: a burn that works then is seen in no leaf. */
@@ -76,11 +79,16 @@ export function timeCost(clock: Clock | undefined, es: EncSim): number {
   return EACH * late * short + TIE * Math.max(0, sum(from, last) - nearer);
 }
 
-/** What an open leaf is given back for the foes who came in as the last of those who stood fell, by the prices `w` it paid for them. */
+/**
+ * What an open leaf is given back for the foes who came in as the last of those who stood fell: the prices `w` it paid for
+ * them, less what the modules no longer hold against it for their coming.
+ */
 export function cameAnyway(clock: Clock | undefined, es: EncSim, w: Pick<EvalWeights, "enemyHp" | "enemyAlive">): number {
   if (clock === undefined || clock.last.length > 0) return 0;
   const now = leftAt(es, clock.last);
-  return cleared(clock.from, now) ? [...now.foes.values()].reduce((n, hp) => n + w.enemyHp * hp + w.enemyAlive, 0) : 0;
+  if (now.foes.size === 0 || !cleared(clock.from, now)) return 0;
+  const paid = [...now.foes.values()].reduce((n, hp) => n + w.enemyHp * hp + w.enemyAlive, 0);
+  return Math.max(0, paid - Math.max(0, core.mechValue(es) - clock.told));
 }
 
 /** Whether all the foes who stood have fallen. */
