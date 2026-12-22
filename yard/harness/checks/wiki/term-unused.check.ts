@@ -8,7 +8,7 @@
 import type { Game } from "../../../packages/core/src/index.ts";
 import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { KEYWORDED, NOT_HELD, TERM_STAGES, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
+import { KEYWORDED, WIKI_WORDS, TERM_STAGES, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
 
 /** The terms no player text says, as faults; the status rows nobody meets; how many terms were read. */
 export async function unusedTerms(game: Game, terms: GameTerms, file: string, title?: string): Promise<{ readonly faults: Fault[]; readonly quiet: string[]; readonly examined: number }> {
@@ -47,7 +47,7 @@ const check: Check = {
   rows: [KEYWORDED],
   level: "data",
   cls: "gate",
-  holds: NOT_HELD,
+  side: WIKI_WORDS,
   stages: [...TERM_STAGES],
   plants: ["wiki.term-unsaid"],
   needs: "every term in the game's terms (`yard/games/<game>/wiki/terms.ts`, from the scaffold's `yard/harness/scaffold/wiki/terms.ts`) is a word the game's own text says, in one of its forms.",

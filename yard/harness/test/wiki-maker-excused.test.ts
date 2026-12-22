@@ -41,7 +41,7 @@ describe("wiki.maker-excused", () => {
     expect(bare.state).toBe("pass");
     expect((bare.faults ?? []).map((f) => f.code)).toEqual(["wiki.no-registry"]);
     expect(makerExcused.cls).toBe("advisory");
-    expect(makerExcused.holds.stage).toBe(false);
+    expect(makerExcused.side.is).toBe("advice");
   });
 
   it("names a test by the maker's id and the term's id or name, and reads a game's own test files", async () => {

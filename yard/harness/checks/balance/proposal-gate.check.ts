@@ -85,7 +85,7 @@ const check: Check = {
   gameRows: true,
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a tuning change's record; tuning takes it" },
+  side: { is: "advice", why: "a tuning change's record; tuning takes it" },
   stages: ["A6", "A7", "F3"],
   plants: ["balance.cut-ungrounded"],
   needs:

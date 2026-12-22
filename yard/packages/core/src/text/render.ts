@@ -33,6 +33,7 @@ import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
 import { defeatedWord, wordsOf } from "./words.ts";
 import { kitHolds } from "../run/kit.ts";
+import { walkMove } from "../engine/walk.ts";
 
 /** Whether a status lasts the encounter (ticks never). */
 function lasts(tc: TextCtx, id: StatusKey): boolean {
@@ -124,6 +125,14 @@ export function effectSentences(at: PartCtx, effect: Effect): string[] {
   return out;
 }
 
+/** A foe's move in a fight: each part read from the state the parts before it leave (rule 68). Any other effect: as `tc` is. */
+function movePartCtx(tc: TextCtx, effect: Effect): PartCtx {
+  const combat = tc.combat;
+  if (combat === null || combat.countsUnknown === true) return () => tc;
+  const walk = walkMove(combat.es, combat.ctx, effect);
+  return (part) => ({ ...tc, combat: { ...combat, es: walk(part) } });
+}
+
 /**
  * An effect as lower-case clauses in one sentence, joined with "and" ("gain 1
  * energy and draw 1 card"). With `orders`, they join as separate orders, with
@@ -134,7 +143,8 @@ export function effectSentences(at: PartCtx, effect: Effect): string[] {
 export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: boolean } = {}): string {
   const held = heldNow(tc, effect);
   if (held !== null) return held;
-  const parts = groups(effect).map((item) => (item.kind === "statuses" ? statusGroupText(tc, item.ops) : opText(tc, item.op)));
+  const at = movePartCtx(tc, effect);
+  const parts = groups(effect).map((item) => (item.kind === "statuses" ? statusGroupText(tc, item.ops, (k) => at(item.at + k)) : opText(at(item.at), item.op)));
   if (voiceOf(tc) === "you") {
     // An order after a clause that names its own subject says who does it (the doubled pool's review, 2026-12-20:
     // "Spent: your Drunk drops by 2 and gain 6 Block" reads "and you gain 6 Block").
