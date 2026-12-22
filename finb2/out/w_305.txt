@@ -1,0 +1,175 @@
+== turn 0 seat 1 rate 1 tape [1, 1, 0, 3]
+   0: cap 40 cash 0 hand ['Bull Calf', 'Rocket Boots', 'Bull Calf', 'Merger', 'Buyout', 'Groundhog', 'To the Moon']
+      
+   1: cap 40 cash 0 hand ['Bear Cub', 'Downgrade', 'Hedgehog', 'Bear Market', 'Bear Market']
+      
+     1 keep
+     0 keep
+== turn 1 seat 1 rate 1 tape [1, 1, 0, 3]
+   0: cap 40 cash 0 hand ['Bull Calf', 'Bull Calf', 'Merger', 'Groundhog', 'Stag', 'Dove', 'Unicorn']
+      
+   1: cap 40 cash 1 hand ['Bear Cub', 'Downgrade', 'Hedgehog', 'Bear Market', 'Bear Market', 'Rate Hike']
+      
+     1 play Bear Cub ()
+     1 end
+== turn 2 seat 0 rate 1 tape [1, 1, 0, 3]
+   0: cap 40 cash 1 hand ['Bull Calf', 'Bull Calf', 'Merger', 'Groundhog', 'Stag', 'Dove', 'Unicorn', 'Golden Calf']
+      
+   1: cap 40 cash 0 hand ['Downgrade', 'Hedgehog', 'Bear Market', 'Bear Market', 'Rate Hike']
+      [Bear Cub 1/3 new]
+     0 end
+== turn 3 seat 1 rate 1 tape [1, 0, 3, 1]
+   0: cap 40 cash 1 hand ['Bull Calf', 'Bull Calf', 'Merger', 'Groundhog', 'Stag', 'Dove', 'Unicorn', 'Golden Calf']
+      
+   1: cap 40 cash 2 hand ['Downgrade', 'Hedgehog', 'Bear Market', 'Bear Market', 'Rate Hike', 'Forced Sale']
+      [Bear Cub 1/3]
+     1 play Hedgehog ()
+     1 send Bear Cub
+     1 fight
+     1 end
+== turn 4 seat 0 rate 1 tape [1, 0, 3, 1]
+   0: cap 39 cash 2 hand ['Bull Calf', 'Bull Calf', 'Merger', 'Groundhog', 'Stag', 'Dove', 'Unicorn', 'Golden Calf', 'Buyout']
+      
+   1: cap 40 cash 0 hand ['Downgrade', 'Bear Market', 'Bear Market', 'Rate Hike', 'Forced Sale']
+      [Bear Cub 1/3 z] [Hedgehog 1/4 D0/1 new]
+     0 play Bull Calf ()
+     0 borrow Bull Calf 2
+     0 play Bull Calf ()
+     0 borrow Bull Calf 2
+     0 play Dove ()
+     0 borrow Dove 1
+     0 end
+== turn 5 seat 1 rate 0 tape [0, 3, 1, 1]
+   0: cap 39 cash 1 hand ['Merger', 'Groundhog', 'Stag', 'Unicorn', 'Golden Calf', 'Buyout']
+      [Bull Calf 3/5 D2/2 new] [Bull Calf 3/5 D2/2 new] [Dove 3/3 D1/1 new]
+   1: cap 40 cash 3 hand ['Downgrade', 'Bear Market', 'Bear Market', 'Rate Hike', 'Forced Sale', 'Grizzly']
+      [Bear Cub 3/3] [Hedgehog 1/4 D0/1]
+     1 play Downgrade ('Bull Calf',)
+     1 borrow Hedgehog 1
+     1 play Forced Sale ('Bull Calf',)
+     1 send Bear Cub
+     1 send Hedgehog
+     1 fight
+     0 block Bull Calf Bear Cub
+     0 done
+     1 end
+== turn 6 seat 0 rate 0 tape [0, 3, 1, 1]
+   0: cap 35 cash 3 hand ['Merger', 'Groundhog', 'Stag', 'Unicorn', 'Golden Calf', 'Buyout', 'Bailout']
+      [Bull Calf 0/5 D2/0] [Dove 3/3 D1/1]
+   1: cap 40 cash 0 hand ['Bear Market', 'Bear Market', 'Rate Hike', 'Grizzly']
+      [Bear Cub 3/3 z] [Hedgehog 2/4 D1/1 z]
+     0 play Golden Calf ()
+     0 send Dove
+     0 fight
+     0 borrow Golden Calf 1
+     0 end
+== turn 7 seat 1 rate 3 tape [3, 1, 1, 2]
+   0: cap 35 cash 1 hand ['Merger', 'Groundhog', 'Stag', 'Unicorn', 'Buyout', 'Bailout']
+      [Bull Calf 1/7 D2/0] [Dove 4/5 D1/1 z] [Golden Calf 3/4 D1/1 new]
+   1: cap 36 cash 4 hand ['Bear Market', 'Bear Market', 'Rate Hike', 'Grizzly', 'Short Sale']
+      [Bear Cub 3/3] [Hedgehog 2/4 D1/1]
+     1 play Short Sale ('Golden Calf',)
+     1 repay Hedgehog 1
+     1 play Bear Market ()
+     1 send Hedgehog
+     1 fight
+     0 block Bull Calf Hedgehog
+     0 done
+     1 end
+== turn 8 seat 0 rate 2 tape [3, 1, 1, 2]
+   0: cap 34 cash 4 hand ['Merger', 'Groundhog', 'Stag', 'Unicorn', 'Buyout', 'Bailout', 'Too Big to Fail']
+      [Bull Calf 0/5 D2/0] [Dove 3/3 D1/1]
+   1: cap 36 cash 0 hand ['Bear Market', 'Rate Hike', 'Grizzly']
+      [Bear Cub 3/3] [Hedgehog 1/4 D0/1 z] [Bear Market 0/0 new]
+     0 play Stag ()
+     0 borrow Stag 1
+     0 play Bailout ()
+     0 end
+== turn 9 seat 1 rate 1 tape [1, 1, 2, 0]
+   0: cap 34 cash 0 hand ['Merger', 'Groundhog', 'Unicorn', 'Buyout', 'Too Big to Fail', 'Umbrella']
+      [Bull Calf 0/3] [Dove 0/3 D0/1] [Stag 1/3 D0/2 new]
+   1: cap 36 cash 5 hand ['Bear Market', 'Rate Hike', 'Grizzly', 'Rate Hike']
+      [Bear Cub 1/3] [Hedgehog 1/4 D0/1] [Bear Market 0/0]
+     1 play Grizzly ()
+     1 borrow Hedgehog 1
+     1 send Hedgehog
+     1 fight
+     0 done
+     1 play Rate Hike ()
+     1 end
+== turn 10 seat 0 rate 2 tape [1, 1, 2, 0]
+   0: cap 32 cash 5 hand ['Merger', 'Groundhog', 'Unicorn', 'Buyout', 'Too Big to Fail', 'Umbrella', 'Bailout']
+      [Bull Calf 0/3] [Dove 0/3 D0/1] [Stag 1/3 D0/2]
+   1: cap 33 cash 1 hand ['Bear Market', 'Rate Hike']
+      [Bear Cub 1/3] [Hedgehog 2/4 D1/1 z] [Grizzly 5/5 D0/3 new] [Bear Market 0/0]
+     0 play Buyout ('Grizzly',)
+     0 play Merger ('Grizzly', 'Bull Calf')
+     0 borrow Stag 2
+     0 play Too Big to Fail ()
+     0 borrow Dove 1
+     0 play Umbrella ('Grizzly',)
+     0 end
+== turn 11 seat 1 rate 1 tape [1, 2, 0, 1]
+   0: cap 32 cash 0 hand ['Groundhog', 'Unicorn', 'Bailout', 'Unicorn']
+      [Dove 3/3 D1/1] [Stag 5/3 D2/2] [Grizzly 8/9 D5/3 new+Umbrella] [Too Big to Fail 0/0 new]
+   1: cap 33 cash 5 hand ['Bear Market', 'Rate Hike', 'Short Sale']
+      [Bear Cub 3/3] [Hedgehog 2/4 D1/1] [Bear Market 0/0]
+     1 play Short Sale ('Stag',)
+     1 play Bear Market ()
+     1 repay Hedgehog 1
+     1 end
+== turn 12 seat 0 rate 0 tape [1, 2, 0, 1]
+   0: cap 32 cash 5 hand ['Groundhog', 'Unicorn', 'Bailout', 'Unicorn', 'Rocket Boots']
+      [Dove 3/3 D1/1] [Grizzly 8/9 D5/3+Umbrella] [Too Big to Fail 0/0]
+   1: cap 33 cash 1 hand ['Rate Hike']
+      [Bear Cub 3/3] [Hedgehog 1/4 D0/1] [Bear Market 0/0] [Bear Market 0/0 new]
+     0 play Unicorn ()
+     0 borrow Unicorn 5
+     0 send Grizzly
+     0 fight
+     1 done
+     0 play Unicorn ()
+     0 borrow Unicorn 2
+     0 play Rocket Boots ('Unicorn',)
+     0 borrow Unicorn 2
+     0 end
+== turn 13 seat 1 rate 2 tape [2, 0, 1, 1]
+   0: cap 32 cash 2 hand ['Groundhog', 'Bailout']
+      [Dove 3/3 D1/1] [Grizzly 8/9 D5/3 z+Umbrella] [Unicorn 7/6 D5/8 new] [Unicorn 6/6 D4/11 new+Rocket Boots] [Too Big to Fail 0/0]
+   1: cap 25 cash 5 hand ['Rate Hike', 'Hedgehog']
+      [Bear Cub 3/3] [Hedgehog 1/4 D0/1] [Bear Market 0/0] [Bear Market 0/0]
+     1 play Hedgehog ()
+     1 end
+== turn 14 seat 0 rate 0 tape [2, 0, 1, 1]
+   0: cap 32 cash 5 hand ['Groundhog', 'Bailout', 'Charging Bull']
+      [Dove 3/3 D1/1] [Grizzly 8/9 D5/3+Umbrella] [Unicorn 7/6 D5/8] [Unicorn 6/6 D4/11+Rocket Boots] [Too Big to Fail 0/0]
+   1: cap 25 cash 3 hand ['Rate Hike']
+      [Bear Cub 3/3] [Hedgehog 1/4 D0/1] [Hedgehog 1/4 D0/1 new] [Bear Market 0/0] [Bear Market 0/0]
+     0 send Grizzly
+     0 send Unicorn
+     0 send Unicorn
+     0 fight
+     1 block Hedgehog Unicorn
+     1 block Bear Cub Unicorn
+     1 done
+     0 play Charging Bull ()
+     0 borrow Charging Bull 1
+     0 repay Unicorn 2
+     0 end
+== turn 15 seat 1 rate 0 tape [0, 1, 1, 0]
+   0: cap 32 cash 0 hand ['Groundhog', 'Bailout']
+      [Dove 3/3 D1/1] [Grizzly 8/9 D5/3 z+Umbrella] [Unicorn 7/6 D5/8 z] [Unicorn 4/6 D2/11 z+Rocket Boots] [Charging Bull 6/5 D1/3 new] [Too Big to Fail 0/0]
+   1: cap 11 cash 5 hand ['Rate Hike', 'Margin Call']
+      [Hedgehog 1/4 D0/1] [Bear Market 0/0] [Bear Market 0/0]
+     1 end
+== turn 16 seat 0 rate 0 tape [0, 1, 1, 0]
+   0: cap 32 cash 5 hand ['Groundhog', 'Bailout', 'Dove']
+      [Dove 3/3 D1/1] [Grizzly 8/9 D5/3+Umbrella] [Unicorn 7/6 D5/8] [Unicorn 4/6 D2/11+Rocket Boots] [Charging Bull 6/5 D1/3] [Too Big to Fail 0/0]
+   1: cap 11 cash 5 hand ['Rate Hike', 'Margin Call']
+      [Hedgehog 1/4 D0/1] [Bear Market 0/0] [Bear Market 0/0]
+     0 send Grizzly
+     0 send Unicorn
+     0 fight
+     1 block Hedgehog Grizzly
+     1 done
+WINNER 0 16 out of Capital

@@ -1,0 +1,113 @@
+
+-- turn 1 (round 1, light Surface) A = wolfpack
+   A T3 S2 hand[Pack Runner, Coastal Raider, Sea Scout, Quick Reload, Old Campaigner] Mid: Flagship Fenris 2/25 dark
+   B T1 S1 hand[Pressure Hull Veteran, Resupply Run, Twin Screws, Dive Order, Pressure Hull Veteran] Mid: Flagship Leviathan 2/25 dark
+  A: Launch Coastal Raider at Periscope
+  A: End the turn
+
+-- turn 2 (round 1, light Surface) B = deep
+   A T1 S2 hand[Pack Runner, Sea Scout, Quick Reload, Old Campaigner] Peris: Coastal Raider 2/3 dark; Mid: Flagship Fenris 2/25 dark
+   B T4 S3 hand[Pressure Hull Veteran, Resupply Run, Twin Screws, Dive Order, Pressure Hull Veteran, Pressure Probe] Mid: Flagship Leviathan 2/25 dark
+  B: Launch Pressure Hull Veteran at Periscope
+  B: Launch Pressure Probe at Periscope
+  B: Your Flagship rises to Periscope
+  B: Play Resupply Run
+  B: Look at contact 1 at Periscope (1 Sonar)
+  B: Your Flagship fires at their Coastal Raider: 2 damage (3 → 1) unless it is guarded
+  A: Your Coastal Raider guards: it takes 2 damage (3 → 1) and fires back for 2 damage (25 → 23)
+  B: End the turn
+
+-- turn 3 (round 2, light Surface) A = wolfpack
+   A T4 S4 hand[Pack Runner, Sea Scout, Quick Reload, Old Campaigner, Pack Leader] Peris: Coastal Raider 2/1; Mid: Flagship Fenris 2/25 dark
+   B T2 S0 hand[Twin Screws, Dive Order, Pressure Hull Veteran, Crush-Depth Doctrine] Peris: Flagship Leviathan 2/23, Pressure Hull Veteran 2/5 dark, Pressure Probe 1/2 dark
+  A: Launch Pack Leader at Periscope
+  A: Launch Sea Scout at Periscope and find contact 2
+  A: Your Flagship rises to Periscope
+  A: Your Coastal Raider rises to the Surface
+  A: Your Flagship fires at their Flagship: 3 damage (23 → 20) unless it is guarded
+  B: Let it hit your Flagship: 3 damage (23 → 20)
+  A: End the turn
+
+-- turn 4 (round 2, light Surface) B = deep
+   A T0 S4 hand[Pack Runner, Quick Reload, Old Campaigner] Surfa: Coastal Raider 4/1; Peris: Flagship Fenris 3/25, Pack Leader 2/4 dark, Sea Scout 2/1 dark
+   B T5 S2 hand[Twin Screws, Dive Order, Pressure Hull Veteran, Crush-Depth Doctrine, Pressure Hull Veteran] Peris: Flagship Leviathan 2/20, Pressure Hull Veteran 2/5 dark, Pressure Probe 1/2
+  B: Launch Pressure Hull Veteran at Periscope
+  B: Your Flagship rises to the Surface
+  B: Your Flagship fires at their Coastal Raider: 2 damage (1 → 0, sinks) unless it is guarded
+  A: Your Coastal Raider guards: it takes 2 damage (1 → 0, sinks) and fires back for 4 damage (20 → 16)
+  B: Play Dive Order
+  B: Launch Pressure Hull Veteran at Periscope
+  B: Your Pressure Hull Veteran 1 rises to Periscope
+  B: End the turn
+
+-- turn 5 (round 3, light Surface) A = wolfpack
+   A T3 S6 hand[Pack Runner, Quick Reload, Old Campaigner, Sea Scout] Peris: Flagship Fenris 3/25, Pack Leader 2/4 dark, Sea Scout 2/1 dark
+   B T0 S0 hand[Twin Screws, Crush-Depth Doctrine, Twin Screws, Shadow Vector] Peris: Flagship Leviathan 2/18 dark, Pressure Hull Veteran 2/5 dark, Pressure Hull Veteran 2/5 dark; Mid: Pressure Probe 1/2 dark, Pressure Hull Veteran 2/5 dark
+  A: Your Flagship dives to Mid (1 Sonar)
+  A: Launch Pack Runner at Periscope
+  A: Launch Sea Scout at Periscope and find their Pressure Probe
+  A: End the turn
+
+-- turn 6 (round 3, light Surface) B = deep
+   A T0 S5 hand[Quick Reload, Old Campaigner] Peris: Pack Leader 2/4 dark, Sea Scout 2/1 dark, Pack Runner 3/2 dark, Sea Scout 2/1 dark; Mid: Flagship Fenris 2/25 dark
+   B T3 S2 hand[Twin Screws, Crush-Depth Doctrine, Twin Screws, Shadow Vector, Triton] Peris: Flagship Leviathan 2/18 dark, Pressure Hull Veteran 2/5 dark, Pressure Hull Veteran 2/5 dark; Mid: Pressure Probe 1/2, Pressure Hull Veteran 2/5 dark
+  B: Your Flagship rises to the Surface
+  B: Play Twin Screws
+  B: Your Pressure Probe dives to Deep (1 Sonar)
+  B: Play Crush-Depth Doctrine
+  B: Your Pressure Hull Veteran 3 dives to Deep
+  B: End the turn
+
+-- turn 7 (round 4, light Periscope) A = wolfpack
+   A T3 S7 hand[Quick Reload, Old Campaigner, Wolf Cub] Peris: Pack Leader 2/4, Sea Scout 2/1, Pack Runner 3/2, Sea Scout 2/1; Mid: Flagship Fenris 2/24 dark
+   B T0 S0 hand[Twin Screws, Shadow Vector, Triton, Salvage Diver, Deep Lurker] Surfa: Flagship Leviathan 2/18; Peris: Pressure Hull Veteran 2/5, Pressure Hull Veteran 2/5; Deep: Pressure Probe 1/2 dark, Pressure Hull Veteran 2/5 dark
+  A: Launch Old Campaigner at the Surface
+  A: Your Flagship rises to Periscope
+  A: Your Flagship fires at their Flagship: 2 damage (18 → 16) unless it is guarded
+  B: Your Pressure Hull Veteran 1 guards: it takes 3 damage (5 → 2) and fires back for 2 damage (24 → 22)
+  A: Your Pack Leader fires at their Flagship: 1 damage (18 → 17) unless it is guarded
+  B: Your Flagship guards: it takes 1 damage (18 → 17) and fires back for 1 damage (4 → 3)
+  A: Your Pack Runner fires at their Flagship: 4 damage (17 → 13) unless it is guarded
+  B: Let it hit your Flagship: 4 damage (17 → 13)
+  A: Your Sea Scout 3 rises to the Surface
+  A: Your Sea Scout 5 rises to the Surface
+  A: Your Pack Leader rises to the Surface
+  A: Your Sea Scout 3 fires at their Flagship: 2 damage (13 → 11)
+  A: Your Sea Scout 5 fires at their Flagship: 2 damage (11 → 9)
+  A: Your Pack Runner dives to Mid (1 Sonar)
+  A: Look at their Pressure Probe at Deep (2 Sonar)
+  A: End the turn
+
+-- turn 8 (round 4, light Periscope) B = deep
+   A T0 S4 hand[Quick Reload, Wolf Cub] Surfa: Pack Leader 2/3, Sea Scout 2/1, Sea Scout 2/1, Old Campaigner 4/4; Peris: Flagship Fenris 2/22; Mid: Pack Runner 2/2 dark
+   B T3 S2 hand[Twin Screws, Shadow Vector, Triton, Salvage Diver, Deep Lurker, Crush-Depth Doctrine] Surfa: Flagship Leviathan 2/9; Peris: Pressure Hull Veteran 2/2, Pressure Hull Veteran 2/5; Deep: Pressure Probe 1/2, Pressure Hull Veteran 2/5 dark
+  B: Play Twin Screws
+  B: Your Flagship dives to Periscope
+  B: Your Pressure Hull Veteran 1 dives to Mid
+  B: Your Pressure Probe dives to Crush
+  B: Launch Deep Lurker at Crush
+  B: Launch Pressure Probe at Mid
+  B: Launch Bathyscaphe at Mid
+  B: Your Flagship fires at their Flagship: 2 damage (19 → 17)
+  B: Your Pressure Hull Veteran 4 fires at their Flagship: 2 damage (17 → 15)
+  B: Your Pressure Hull Veteran 4 dives to Mid
+  B: Your Pressure Hull Veteran 3 rises to Mid
+  B: Your Pressure Hull Veteran 1 fires at their Flagship: 1 damage (14 → 13)
+  B: Launch Pressure Probe at the Surface
+  B: Your Pressure Hull Veteran 3 fires at their Flagship: 1 damage (13 → 12)
+  B: End the turn
+
+-- turn 9 (round 5, light Periscope) A = wolfpack
+   A T3 S6 hand[Quick Reload, Wolf Cub, Quick Reload] Surfa: Pack Leader 2/3, Sea Scout 2/1, Sea Scout 2/1, Old Campaigner 4/4; Peris: Flagship Fenris 2/12; Mid: Pack Runner 2/2 dark
+   B T0 S0 hand[Shadow Vector, Triton, Salvage Diver, Crush-Depth Doctrine, Black Demon, Salvage Diver, Black Demon] Surfa: Pressure Probe 1/2; Peris: Flagship Leviathan 2/15; Mid: Pressure Hull Veteran 2/2, Pressure Hull Veteran 2/5, Pressure Hull Veteran 2/5 dark, Pressure Probe 1/2 dark, Bathyscaphe 0/5 dark; Crush: Pressure Probe 1/2 dark, Deep Lurker 5/3 dark
+  A: Launch Wolf Cub at the Surface
+  A: Your Flagship rises to the Surface
+  A: Your Pack Leader fires at their Pressure Probe 8: 2 damage (2 → 0, sinks) unless it is guarded
+  B: Your Pressure Probe 8 guards: it takes 2 damage (2 → 0, sinks) and fires back for 1 damage (3 → 2)
+  A: Your Old Campaigner fires at their Flagship: 3 damage (15 → 12)
+  A: Your Sea Scout 3 fires at their Flagship: 1 damage (12 → 11)
+  A: Your Flagship fires at their Flagship: 5 damage (11 → 6)
+  A: Your Pack Runner rises to Periscope
+  A: Your Pack Runner fires at their Flagship: 6 damage (6 → 0, sinks)
+Outcome(winner='p1', cause='The Flagship was sunk by Pack Runner', turns=9)
+{'p1': (4.13, 9.08), 'p2': (5.1, 13.83)}

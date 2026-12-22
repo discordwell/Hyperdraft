@@ -33,7 +33,7 @@ def solve(A,b):
             if r!=i:
                 f=M[r][i]/M[i][i]; M[r]=[u-f*v for u,v in zip(M[r],M[i])]
     return [M[i][n]/M[i][i] for i in range(n)]
-FLOOR={'dire':3.0,'doomed':6.0,'near':3.0,'lethal':6.0,'guard':.1,'guards':1.0,'tall':.3,'move':0}   # how far a number that is 0 is pushed
+FLOOR={'guards':3.0,'cap':1.5,'dire':3.0,'doomed':6.0,'near':3.0,'lethal':6.0,'guard':.1,'guards':1.0,'tall':.3,'move':0}   # how far a number that is 0 is pushed
 def tune(lv,base,V,N,pool,width,only,seed,deck=''):
     names=[k for k in only if FLOOR.get(k)!=0]; size={k:max(abs(base.get(k,0))*width,FLOOR.get(k,10*width if k[:3] in ('on.','yar') else .02)*(1 if '.' in k else width)) for k in names}; rng=random.Random(seed); Z=[]; jobs=[]
     for k in range(V):
@@ -46,7 +46,7 @@ def tune(lv,base,V,N,pool,width,only,seed,deck=''):
 if __name__=='__main__':
     p=int(lab.opt('-p','4')); width=float(lab.opt('-w','.3')); out=lab.opt('-o'); only=lab.opt('-only'); steps=int(lab.opt('-r','1')); sd=int(lab.opt('-s','1')); gain=float(lab.opt('-g','1')); deck=lab.opt('-deck',''); ALL='-all' in sys.argv; ALL and sys.argv.remove('-all')
     lv,base,V,N=sys.argv[1],json.load(open(sys.argv[2])),int(sys.argv[3]),int(sys.argv[4]); base={**J.SEARCH,**base}
-    only=['on.'+c for c in sorted(set(C.decks()[deck].cards)|({'Tinkerling'} if deck=='mirth' else set())) if C.card(c).kind!='program'] if deck else only.split(',') if only else [n for n in J.NAMES]+list(J.SEARCH)
+    only=['on.'+c for c in sorted(set(C.decks()[deck].cards)|({'Tinkerling'} if deck=='mirth' else set())) if C.card(c).kind!='program'] if deck and not only else only.split(',') if only else [n for n in J.NAMES]+list(J.SEARCH)
     with mp.Pool(p) as pool:
         for r in range(steps):
             t0=time.time(); eff,se,size=tune(lv,base,V,N,pool,width,only,sd+r,deck)

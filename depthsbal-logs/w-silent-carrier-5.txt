@@ -1,0 +1,118 @@
+
+-- turn 1 (round 1, light Surface) A = silent
+   A T3 S2 hand[Whisper Below, Diesel Whisper, Operational Brief, Rubber Decoy, Magnetic Mine] Mid: Flagship Umbra 2/25 dark
+   B T1 S1 hand[Patrol Bomber, Ditching Run, Air Cover, Escort Frigate, Escort Frigate] Mid: Flagship Aurora 2/25 dark
+  A: Launch Rubber Decoy at Deep
+  A: Launch Diesel Whisper at Deep
+  A: End the turn
+
+-- turn 2 (round 1, light Surface) B = carrier
+   A T0 S2 hand[Whisper Below, Operational Brief, Magnetic Mine] Mid: Flagship Umbra 2/25 dark; Deep: Rubber Decoy 2/1 dark, Diesel Whisper 4/3 dark
+   B T4 S3 hand[Patrol Bomber, Ditching Run, Air Cover, Escort Frigate, Escort Frigate, Dawn Sortie] Mid: Flagship Aurora 2/25 dark
+  B: Launch Escort Frigate at the Surface
+  B: Launch Patrol Bomber at the Surface
+  B: Your Flagship rises to Periscope
+  B: Play Dawn Sortie
+  B: Play Periscope Sweep on contact 2
+  B: Look at their Flagship at Mid (1 Sonar)
+  B: Your Flagship fires at their Flagship: 1 damage (25 → 24) unless it is guarded
+  A: Your Flagship guards: it takes 1 damage (25 → 24) and fires back for 1 damage (25 → 24)
+  B: End the turn
+
+-- turn 3 (round 2, light Periscope) A = silent
+   A T3 S4 hand[Whisper Below, Operational Brief, Magnetic Mine, Black Sea Doctrine, Nightfall, Cold Layer] Mid: Flagship Umbra 2/24; Deep: Rubber Decoy 2/1 dark, Diesel Whisper 2/3
+   B T0 S0 hand[Ditching Run, Air Cover, Escort Frigate, Fleet Admiral] Surfa: Escort Frigate 1/5, Patrol Bomber 3/1; Peris: Flagship Aurora 2/24
+  A: Play Whisper Below
+  A: Play Black Sea Doctrine
+  A: Your Flagship fires at their Flagship: 1 damage (24 → 23) unless it is guarded
+  B: Let it hit your Flagship: 1 damage (24 → 23)
+  A: Your Flagship dives to Deep (1 Sonar)
+  A: Your Rubber Decoy rises to Mid
+  A: Your Diesel Whisper rises to Mid
+  A: Play Nightfall
+  A: End the turn
+
+-- turn 4 (round 2, light Surface) B = carrier
+   A T0 S0 hand[Operational Brief, Magnetic Mine, Cold Layer, Night Hunter] Mid: Rubber Decoy 2/1 dark, Diesel Whisper 4/3 dark; Deep: Flagship Umbra 2/24 dark
+   B T3 S2 hand[Ditching Run, Air Cover, Escort Frigate, Fleet Admiral, Chart Plot] Surfa: Escort Frigate 1/5, Patrol Bomber 3/1; Peris: Flagship Aurora 2/20
+  B: Look at their Diesel Whisper at Mid (2 Sonar)
+  B: Your Patrol Bomber fires at their Diesel Whisper: 3 damage (3 → 0, sinks) unless it is guarded
+  A: Your Rubber Decoy guards: it takes 3 damage (1 → 0, sinks) and fires back for 0 damage (1 → 1)
+  B: Launch Escort Frigate at the Surface
+  B: Your Escort Frigate 1 fires at their Diesel Whisper: 1 damage (3 → 2) unless it is guarded
+  A: Let it hit your Diesel Whisper: 1 damage (3 → 2)
+  B: End the turn
+
+-- turn 5 (round 3, light Surface) A = silent
+   A T3 S2 hand[Operational Brief, Magnetic Mine, Cold Layer, Night Hunter, Listening Post, Night Hunter, Snorkel Boat] Mid: Diesel Whisper 2/2; Deep: Flagship Umbra 2/24 dark
+   B T1 S0 hand[Ditching Run, Air Cover, Fleet Admiral, Chart Plot] Surfa: Escort Frigate 1/5, Patrol Bomber 3/1, Escort Frigate 1/5; Peris: Flagship Aurora 2/20
+  A: Launch Snorkel Boat at Mid
+  A: Your Diesel Whisper dives to Deep (1 Sonar)
+  A: Launch Listening Post at Periscope
+  A: Launch Magnetic Mine at Periscope
+  A: Your Flagship rises to Mid
+  A: End the turn
+
+-- turn 6 (round 3, light Surface) B = carrier
+   A T0 S0 hand[Operational Brief, Cold Layer, Night Hunter, Night Hunter] Peris: Listening Post 2/3 dark, Magnetic Mine 2/1 dark; Mid: Flagship Umbra 2/24 dark, Snorkel Boat 6/3 dark; Deep: Diesel Whisper 4/2 dark
+   B T4 S2 hand[Ditching Run, Air Cover, Fleet Admiral, Chart Plot, Drone Swarm] Surfa: Escort Frigate 1/5, Patrol Bomber 3/1, Escort Frigate 1/5; Peris: Flagship Aurora 2/16
+  B: Your Flagship rises to the Surface
+  B: Look at contact 3 at Mid (2 Sonar)
+  B: Play Air Cover
+  B: Your Escort Frigate 1 fires at their Snorkel Boat: 1 damage (3 → 2) unless it is guarded
+  A: Your Snorkel Boat guards: it takes 1 damage (3 → 2) and fires back for 0 damage (5 → 5)
+  B: Your Escort Frigate 3 fires at their Snorkel Boat: 1 damage (2 → 1) unless it is guarded
+  A: Let it hit your Snorkel Boat: 1 damage (2 → 1)
+  B: Your Patrol Bomber fires at their Snorkel Boat: 3 damage (1 → 0, sinks) unless it is guarded
+  A: Your Listening Post guards: it takes 3 damage (3 → 0, sinks) and fires back for 1 damage (1 → 0, sinks)
+  B: End the turn
+
+-- turn 7 (round 4, light Periscope) A = silent
+   A T3 S2 hand[Operational Brief, Cold Layer, Night Hunter, Night Hunter, Listening Post] Peris: Magnetic Mine 0/1; Mid: Flagship Umbra 2/24 dark, Snorkel Boat 2/1; Deep: Diesel Whisper 4/2 dark
+   B T1 S0 hand[Ditching Run, Fleet Admiral, Chart Plot, Drone Swarm] Surfa: Flagship Aurora 2/16, Escort Frigate 1/5, Escort Frigate 1/5
+  A: Launch Night Hunter at Mid
+  A: Your Snorkel Boat dives to Deep (1 Sonar)
+  A: Launch Listening Post at Deep
+  A: Your Diesel Whisper rises to Mid
+  A: End the turn
+
+-- turn 8 (round 4, light Periscope) B = carrier
+   A T0 S0 hand[Operational Brief, Cold Layer, Night Hunter] Peris: Magnetic Mine 0/1; Mid: Flagship Umbra 2/24 dark, Diesel Whisper 4/2 dark, Night Hunter 6/3 dark; Deep: Snorkel Boat 6/1 dark, Listening Post 2/3 dark
+   B T4 S2 hand[Ditching Run, Fleet Admiral, Chart Plot, Drone Swarm, Recon Drone] Surfa: Flagship Aurora 2/11, Escort Frigate 1/5, Escort Frigate 1/5
+  B: Look at contact 6 at Mid (1 Sonar)
+  B: Play Drone Swarm
+  B: Play Ditching Run on your Drone 4 and their Night Hunter
+  B: Your Escort Frigate 1 fires at their Magnetic Mine: 1 damage (1 → 0, sinks)
+  B: Look at their Diesel Whisper at Mid (1 Sonar)
+  B: Your Drone 5 fires at their Diesel Whisper: 1 damage (2 → 1)
+  B: Your Drone 6 fires at their Diesel Whisper: 1 damage (1 → 0, sinks)
+  B: Launch Recon Drone at the Surface
+  B: End the turn
+
+-- turn 9 (round 5, light Periscope) A = silent
+   A T3 S2 hand[Operational Brief, Cold Layer, Night Hunter, Snorkel Boat, Stalker, Black Sea Doctrine] Mid: Flagship Umbra 2/24 dark; Deep: Snorkel Boat 6/1 dark, Listening Post 2/3 dark
+   B T0 S0 hand[Fleet Admiral, Chart Plot] Surfa: Flagship Aurora 2/11, Escort Frigate 1/5, Escort Frigate 1/5, Drone 1/1, Drone 1/1, Recon Drone 1/1
+  A: Launch Stalker at Mid
+  A: Your Snorkel Boat rises to Mid
+  A: Play Cold Layer at Mid
+  A: Your Flagship dives to Deep (1 Sonar)
+  A: End the turn
+
+-- turn 10 (round 5, light Periscope) B = carrier
+   A T0 S1 hand[Operational Brief, Night Hunter, Snorkel Boat, Black Sea Doctrine] Mid: Snorkel Boat 6/1 dark, Stalker 5/3 dark; Deep: Flagship Umbra 2/24 dark, Listening Post 2/3 dark
+   B T3 S2 hand[Fleet Admiral, Chart Plot, Ditching Run] Surfa: Flagship Aurora 2/7, Escort Frigate 1/5, Escort Frigate 1/5, Drone 1/1, Drone 1/1, Recon Drone 1/1
+  B: Look at their Flagship at Deep (2 Sonar)
+  B: Play Chart Plot
+  B: Play Ditching Run on your Drone 5 and their Flagship
+  B: Launch Patrol Bomber at the Surface
+  B: Your Drone fires at their Flagship: 1 damage (20 → 19)
+  B: End the turn
+
+-- turn 11 (round 6, light Periscope) A = silent
+   A T3 S3 hand[Operational Brief, Night Hunter, Snorkel Boat, Black Sea Doctrine, Phantom] Mid: Snorkel Boat 6/1 dark, Stalker 5/3 dark; Deep: Flagship Umbra 2/19, Listening Post 2/3 dark
+   B T0 S0 hand[Fleet Admiral] Surfa: Flagship Aurora 2/7, Escort Frigate 1/5, Escort Frigate 1/5, Drone 1/1, Recon Drone 1/1, Patrol Bomber 3/1
+  A: Play Black Sea Doctrine
+  A: Your Stalker fires at their Flagship: 3 damage (7 → 4) unless it is guarded, and stays dark (1 Sonar)
+  A: End the turn
+Outcome(winner='p1', cause='The Flagship was sunk by Black Sea Doctrine', turns=11)
+{'p1': (3.88, 4.8), 'p2': (3.37, 8.33)}

@@ -1,0 +1,9 @@
+51 matches; first seat 0.510+-0.137; half-turns p10/50/90 17/28/39; in debt 22%; ends {'out of Capital': 51}
+  lost to {'attack': '60%', 'due': '18%', 'rate': '11%', 'Weasel': '5%', 'Grizzly': '4%', 'Monopoly': '2%', 'dry': '1%'}
+                Bull Run Bear Raid Old Money Vulture F Quick Mon The Deep       all
+  Bull Run             -         -         -         -         -         -  0.00 (0)
+  Bear Raid            -         -  0.25/51          -         -         -  0.25 (51)
+  Old Money            -  0.75/51          -         -         -         -  0.75 (51)
+  Vulture Fund         -         -         -         -         -         -  0.00 (0)
+  Quick Money          -         -         -         -         -         -  0.00 (0)
+  The Deep End         -         -         -         -         -         -  0.00 (0)

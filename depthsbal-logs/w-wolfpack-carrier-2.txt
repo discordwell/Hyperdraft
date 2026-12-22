@@ -1,0 +1,122 @@
+
+-- turn 1 (round 1, light Surface) A = wolfpack
+   A T3 S2 hand[Wolfpack Doctrine, Periscope Sweep, Wolf Cub, Wolf Cub, Wolfpack Doctrine] Mid: Flagship Fenris 2/25 dark
+   B T1 S1 hand[Periscope Sweep, Hunter-Killer, Fleet Carrier, Fleet Admiral, Crash Boat] Mid: Flagship Aurora 2/25 dark
+  A: Launch Wolf Cub at Mid
+  A: Launch Wolf Cub at Mid
+  A: Play Periscope Sweep on their Flagship
+  A: Your Flagship fires at their Flagship: 2 damage (25 → 23) unless it is guarded
+  B: Your Flagship guards: it takes 2 damage (25 → 23) and fires back for 2 damage (25 → 23)
+  A: Your Flagship rises to Periscope
+  A: End the turn
+
+-- turn 2 (round 1, light Surface) B = carrier
+   A T1 S1 hand[Wolfpack Doctrine, Wolfpack Doctrine, Echo Repeater] Peris: Flagship Fenris 2/23; Mid: Wolf Cub 1/2 dark, Wolf Cub 1/2 dark
+   B T4 S3 hand[Periscope Sweep, Hunter-Killer, Fleet Carrier, Fleet Admiral, Crash Boat, Patrol Bomber] Mid: Flagship Aurora 2/23
+  B: Launch Hunter-Killer at the Surface
+  B: Look at contact 1 at Mid (2 Sonar)
+  B: Play Periscope Sweep on contact 2
+  B: Your Flagship rises to Periscope
+  B: Your Flagship fires at their Flagship: 2 damage (23 → 21)
+  B: End the turn
+
+-- turn 3 (round 2, light Surface) A = wolfpack
+   A T4 S3 hand[Wolfpack Doctrine, Wolfpack Doctrine, Echo Repeater, Sea Scout] Peris: Flagship Fenris 2/21
+   B T0 S0 hand[Fleet Carrier, Fleet Admiral, Crash Boat, Patrol Bomber, Star Shell] Surfa: Hunter-Killer 4/5; Peris: Flagship Aurora 2/23
+  A: Launch Echo Repeater at Periscope
+  A: Launch Sea Scout at Periscope
+  A: End the turn
+
+-- turn 4 (round 2, light Surface) B = carrier
+   A T1 S3 hand[Wolfpack Doctrine, Wolfpack Doctrine] Peris: Flagship Fenris 2/21, Echo Repeater 1/4 dark, Sea Scout 1/1 dark
+   B T3 S2 hand[Fleet Carrier, Fleet Admiral, Crash Boat, Patrol Bomber, Star Shell, Ditching Run] Surfa: Hunter-Killer 4/5; Peris: Flagship Aurora 2/23
+  B: Look at their Sea Scout at Periscope (1 Sonar)
+  B: Look at contact 3 at Periscope (1 Sonar)
+  B: Your Hunter-Killer fires at their Flagship: 4 damage (21 → 17) unless it is guarded
+  A: Let it hit your Flagship: 4 damage (21 → 17)
+  B: Launch Crash Boat at the Surface
+  B: Launch Patrol Bomber at the Surface
+  B: End the turn
+
+-- turn 5 (round 3, light Surface) A = wolfpack
+   A T4 S5 hand[Wolfpack Doctrine, Wolfpack Doctrine, Wolf Admiral] Peris: Flagship Fenris 2/17, Echo Repeater 1/2
+   B T0 S0 hand[Fleet Carrier, Fleet Admiral, Star Shell, Ditching Run] Surfa: Hunter-Killer 4/5, Crash Boat 4/1, Patrol Bomber 3/1; Peris: Flagship Aurora 2/23
+  A: Your Flagship rises to the Surface
+  A: Your Flagship fires at their Crash Boat: 2 damage (1 → 0, sinks) unless it is guarded
+  B: Your Crash Boat guards: it takes 2 damage (1 → 0, sinks) and fires back for 4 damage (17 → 13)
+  A: Launch Wolf Admiral at the Surface
+  A: Your Flagship fires at their Patrol Bomber: 3 damage (1 → 0, sinks)
+  A: Your Wolf Admiral fires at their Hunter-Killer: 5 damage (5 → 0, sinks)
+  A: Your Echo Repeater rises to the Surface
+  A: End the turn
+
+-- turn 6 (round 3, light Surface) B = carrier
+   A T0 S5 hand[Wolfpack Doctrine, Wolfpack Doctrine] Surfa: Flagship Fenris 2/13, Echo Repeater 1/2, Wolf Admiral 3/4
+   B T3 S2 hand[Fleet Carrier, Fleet Admiral, Star Shell, Ditching Run, Light Carrier] Peris: Flagship Aurora 2/23
+  B: Your Flagship rises to the Surface
+  B: Your Flagship fires at their Echo Repeater: 2 damage (2 → 0, sinks) unless it is guarded
+  A: Your Echo Repeater guards: it takes 2 damage (2 → 0, sinks) and fires back for 1 damage (23 → 22)
+  B: Launch Light Carrier at the Surface
+  B: End the turn
+
+-- turn 7 (round 4, light Periscope) A = wolfpack
+   A T3 S7 hand[Wolfpack Doctrine, Wolfpack Doctrine, Coastal Raider] Surfa: Flagship Fenris 2/13, Wolf Admiral 3/4
+   B T0 S2 hand[Fleet Carrier, Fleet Admiral, Star Shell, Ditching Run] Surfa: Flagship Aurora 2/22, Light Carrier 1/5
+  A: Your Flagship fires at their Flagship: 2 damage (22 → 20) unless it is guarded
+  B: Let it hit your Flagship: 2 damage (22 → 20)
+  A: Play Wolfpack Doctrine
+  A: Your Wolf Admiral fires at their Light Carrier: 5 damage (5 → 0, sinks) unless it is guarded
+  B: Your Light Carrier guards: it takes 5 damage (5 → 0, sinks) and fires back for 1 damage (4 → 3)
+  A: Your Wolf Admiral dives to Periscope (1 Sonar)
+  A: End the turn
+
+-- turn 8 (round 4, light Periscope) B = carrier
+   A T0 S6 hand[Wolfpack Doctrine, Coastal Raider] Surfa: Flagship Fenris 2/13; Peris: Wolf Admiral 3/3
+   B T3 S4 hand[Fleet Carrier, Fleet Admiral, Star Shell, Ditching Run, Drone Swarm] Surfa: Flagship Aurora 2/20
+  B: Play Drone Swarm
+  B: Your Drone 5 fires at their Wolf Admiral: 1 damage (3 → 2)
+  B: Your Drone 6 fires at their Wolf Admiral: 1 damage (2 → 1)
+  B: Your Drone 7 fires at their Wolf Admiral: 1 damage (1 → 0, sinks)
+  B: Your Flagship fires at their Flagship: 2 damage (13 → 11)
+  B: End the turn
+
+-- turn 9 (round 5, light Periscope) A = wolfpack
+   A T3 S8 hand[Wolfpack Doctrine, Coastal Raider, Coastal Raider] Surfa: Flagship Fenris 2/11
+   B T0 S4 hand[Fleet Carrier, Fleet Admiral, Star Shell, Ditching Run] Surfa: Flagship Aurora 2/20, Drone 1/1, Drone 1/1, Drone 1/1
+  A: Launch Coastal Raider at the Surface
+  A: Your Flagship fires at their Flagship: 2 damage (20 → 18)
+  A: End the turn
+
+-- turn 10 (round 5, light Periscope) B = carrier
+   A T1 S8 hand[Wolfpack Doctrine, Coastal Raider] Surfa: Flagship Fenris 2/11, Coastal Raider 4/3
+   B T3 S6 hand[Fleet Carrier, Fleet Admiral, Star Shell, Ditching Run, Recon Drone] Surfa: Flagship Aurora 2/18, Drone 1/1, Drone 1/1, Drone 1/1
+  B: Your Drone 5 fires at their Flagship: 1 damage (11 → 10) unless it is guarded
+  A: Let it hit your Flagship: 1 damage (11 → 10)
+  B: Launch Recon Drone at the Surface
+  B: Play Ditching Run on your Recon Drone and their Coastal Raider
+  B: Your Flagship fires at their Flagship: 2 damage (10 → 8)
+  B: Your Drone 6 fires at their Flagship: 1 damage (8 → 7)
+  B: Your Drone 7 fires at their Flagship: 1 damage (7 → 6)
+  B: Your Flagship dives to Periscope (1 Sonar)
+  B: End the turn
+
+-- turn 11 (round 6, light Periscope) A = wolfpack
+   A T4 S10 hand[Wolfpack Doctrine, Coastal Raider, Long Hunter] Surfa: Flagship Fenris 2/6
+   B T2 S5 hand[Fleet Carrier, Fleet Admiral, Star Shell] Surfa: Drone 1/1, Drone 1/1, Drone 1/1; Peris: Flagship Aurora 2/18
+  A: Launch Coastal Raider at the Surface
+  A: Your Flagship fires at their Drone 5: 2 damage (1 → 0, sinks)
+  A: End the turn
+
+-- turn 12 (round 6, light Periscope) B = carrier
+   A T2 S10 hand[Wolfpack Doctrine, Long Hunter] Surfa: Flagship Fenris 2/6, Coastal Raider 4/3
+   B T6 S7 hand[Fleet Carrier, Fleet Admiral, Star Shell, Drone Swarm] Surfa: Drone 1/1, Drone 1/1; Peris: Flagship Aurora 2/18
+  B: Launch Fleet Carrier at the Surface
+  B: Your Drone 6 fires at their Flagship: 2 damage (6 → 4) unless it is guarded
+  A: Let it hit your Flagship: 2 damage (6 → 4)
+  B: Your Drone 7 fires at their Flagship: 2 damage (4 → 2) unless it is guarded
+  A: Let it hit your Flagship: 2 damage (4 → 2)
+  B: Your Drone 10 fires at their Flagship: 2 damage (2 → 0, sinks) unless it is guarded
+  A: Your Coastal Raider guards: it takes 2 damage (3 → 1) and fires back for 4 damage (1 → 0, sinks)
+  B: Your Drone 11 fires at their Flagship: 2 damage (2 → 0, sinks)
+Outcome(winner='p2', cause='The Flagship was sunk by Drone', turns=12)
+{'p1': (1.35, 3.61), 'p2': (1.55, 3.63)}
