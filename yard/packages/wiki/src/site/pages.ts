@@ -32,7 +32,7 @@ import { rulesInForce } from "../manual.ts";
 import { flagParts } from "../flag-words.ts";
 import type { Credits } from "../../../protocol/src/credits.ts";
 import type { Entity, PageSpec, RichOpts, Site } from "./html.ts";
-import { a, esc, glyph, hookHtml, page as frame, picture, rel, rich, rulePath, sectionPath, spoiler, table, withSprite } from "./html.ts";
+import { a, dressOf, esc, glyph, hookHtml, page as frame, picture, rel, rich, rulePath, sectionPath, spoiler, table, withSprite } from "./html.ts";
 import { cap, cardFace, cardPath, chipGlyph, chipsHtml, enemyPath, enemyPicture, enemyTile, hpSaid, intentIconPath, personTile, rarityCorner, rarityName, relicMedal, relicPath, ro, roPlay, symbolChips, upgradeShows } from "./faces.ts";
 
 /** t title, k kind, u path from the root, x the snippet shown, m more words to match. */
@@ -184,7 +184,7 @@ function orderPage(model: Model): string {
 // The glossary
 
 function termChip(model: Model, from: string, t: Term): string {
-  return a(from, termPath(t), `${t.glyph === undefined ? "" : glyph(t.glyph)}${esc(t.name)}`, `chip kw-${t.kind}`, ` data-tip="t:${esc(t.id)}"`);
+  return a(from, termPath(t), `${t.glyph === undefined ? "" : glyph(t.glyph)}${esc(t.name)}`, `chip kw-${dressOf(t, t.glyph ?? null)}`, ` data-tip="t:${esc(t.id)}"`);
 }
 
 const KIND_TITLE: Readonly<Record<Term["kind"], string>> = { status: "Statuses", symbol: "Symbols", keyword: "Keywords on cards", term: "Terms" };

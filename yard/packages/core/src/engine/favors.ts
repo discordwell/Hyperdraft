@@ -1,7 +1,8 @@
 // Somebody owes you one (docs/yard/four-dollars/fights.md section 8; content `FavorDef`). The run keeps up to RACK favors
 // (`RunState.favors`). A fight sets each on the rack (`enc.rack`) as a card of its act's strength: thrown from there as a
-// hand card is played, on your turn, for nothing, once. It is no card of the deck: never drawn, spent, kept or counted
-// as a card played, and thrown it leaves the run.
+// hand card is played, on your turn, for nothing, once; or spent on the case as a hand card is, in one of your spend
+// slots, for the three symbols it shows. It is no card of the deck: never drawn, kept or counted as a card played, and
+// thrown or spent it leaves the run.
 
 import type { ActNo, CardDef, Content, FavorDef } from "../content.ts";
 import type { CardId, CardUid, EnemyUid, FavorId } from "../ids.ts";
@@ -49,6 +50,12 @@ export function useFavor(es: EncSim, uid: CardUid): void {
   if (at === -1) throw new Error(`card ${uid} is not on the rack`);
   const [used] = es.enc.rack!.splice(at, 1);
   dropFavor(es, used!.favor, "used");
+}
+
+/** A favor spent on the case with the turn's cards: off the rack and out of the run. */
+export function spendFavor(es: EncSim, uid: CardUid): void {
+  es.log.emit({ e: "cardMoved", card: uid, from: "rack", to: "gone", index: 0 });
+  useFavor(es, uid);
 }
 
 /** One favor leaves the run: thrown, or let go for a fourth. */

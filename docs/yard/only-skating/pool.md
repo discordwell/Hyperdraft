@@ -53,7 +53,7 @@ The best turn made something, spent it and repeated it: Hang On's Grip, White Kn
 
 ## The new words
 
-Thirteen rows for `mechanics/line/effects.ts`. `stays` takes the place of Kinetic's `keepSpins`, so the registry grows by twelve.
+Rows of `mechanics/line/effects.ts`. `stays` takes the place of Kinetic's `keepSpins`.
 
 | Word | On a card | What it is | First in |
 |---|---|---|---|
@@ -69,6 +69,11 @@ Thirteen rows for `mechanics/line/effects.ts`. `stays` takes the place of Kineti
 | `coin` | gain 10 coin | An act | cards 3 |
 | `shed` | When you lose a symbol from the bar, | A moment, once for each symbol. Decay, a flip spent to save another, Powerslide, Push, Bank It | cards 4 |
 | `flinch` | it loses its next turn | An act. Core's `hesitate` | parts 1 |
+| `ridden` | for each ride on this line | A count. Every ride with a card in the line, hurt or not. A landing starts it again | cards 4 |
+| `holdBar` | nothing comes off the bar | A thing that is so. A ride, Push and Powerslide leave the bar as it is | cards 4 |
+| `noFall` | you can't wipe out | A thing that is so. A ride asks no Grip either | cards 4 |
+| `end` | Ride or land: | A moment. Her turn's end, whichever it is | cards 5 |
+| `blockPoints` | Block you would gain goes into the line as points instead | A thing that is so. Core asks how much of the Block is hers before she has it (`blockComing`) | cards 5 |
 | `styles` | for each Style you have in play | A count. The Style that asks counts itself | cards 6 |
 
 **One price, five purses.** A clause's `spend` takes Grip today. It also takes coin ("Pay 10 coin to"), the hand ("Discard your hand to"), all your Block, or all your energy. `spent` counts what was paid.
@@ -77,7 +82,7 @@ Thirteen rows for `mechanics/line/effects.ts`. `stays` takes the place of Kineti
 
 - `put` says its count. `again` repeats as often as its number says, and `fill` puts as many as its number says.
 - `turn` names what it turns and the kind it becomes. Ledge Hog turns everything into grinds.
-- `clear` can take one of each kind, for Push once it is fixed.
+- `shave` is `clear` for one of each kind, for Push once it is fixed.
 - `hand` works at once when the moment is `play`, for Primo.
 - `cheaper` can count kinds, symbols, tricks played this turn, tricks in the line, and blessings.
 - A count can go by steps. "1 card for every 5 Block" rounds down.
@@ -170,7 +175,7 @@ Forced to one kind of deck, the test player won 5 to 11 runs in 40 with spins, t
 | **Sweep the Spot** | grind | common | 1, a grind, +3, Block 5 | Snap a card from your hand. | Snap up to three | A thinner deck for this fight. |  |
 | **Dominoes** | flip | uncommon | 1, a flip, +5 | Land: every foe loses 3 health for each foe standing. | as you play it, not as you land | Clears a crowd that one landing cannot reach. | `foes` |
 | **Hold My Drink** | Hands | uncommon | 1, a hand trick, +3 | Land: gain 1 energy next turn for each card left in your hand. | Ride or land | A quiet turn now, a huge one next. | `inHand` |
-| **Say Yes** | none | uncommon | 0, joins no line, Snap | The Catch's Bailiff walks in for this fight. Gain 2 energy and draw 2 cards. | each yes brings another Bailiff (it does not Snap) | More now, and a hit that doubles every turn he stands. |  |
+| **Say Yes** | none | uncommon | 0, joins no line, Snap | Gain 2 energy and draw 2 cards. The Catch's Bailiff walks in for this fight. | each yes brings another Bailiff (it does not Snap) | More now, and a hit that doubles every turn he stands. |  |
 | **Sleep When You're Dead** | none | uncommon | Style, 1 | At the start of your turn, lose 3 health and gain 1 energy. | and draw 1 card | Health buys every turn a little more. |  |
 | **Too Easy** | none | rare | Style, 1 | At the start of your turn, if nothing got through to you last turn, put one of each kind you are missing on the bar. | two of each | A turn blocked whole is a full bar. |  |
 | **Full Send** | spin | uncommon | 0, a spin, +4 | Spend all your energy to put a spin on the bar for each one. | and add 4 to the line for each | What spare energy is for. | the price in energy |
@@ -398,7 +403,7 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 - `coming` is the Incoming number the screen shows, before your Block and without the closing-in hit. Use the one function for both. A hidden move counts as nothing. The forecast plays the turn ahead, so it needs a guard against asking itself.
 - Dominoes counts the foes left after the landing. Once fixed, it counts them as you play it.
 - Chicken's foe loses the move it would show next. The hit comes while its present move still runs, so set it when the next move is shown. A move it loses is only put off. A Bailiff's hit goes on doubling.
-- Say Yes brings the Bailiff that Sign Here brings, at the act's size. He is no debt and pays nothing. When the stage can draw no more foes he does not come, and the card pays nothing either.
+- Say Yes brings the Bailiff that Sign Here brings, at the act's size. He is no debt and pays nothing. With six foes standing there is no room for one more, and the card cannot be played.
 
 **Coin**
 

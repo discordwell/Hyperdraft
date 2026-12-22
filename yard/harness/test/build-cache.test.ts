@@ -115,6 +115,16 @@ describe("the name of a tree", () => {
     expect(treeBuild(repo)).not.toBe(more);
   });
 
+  it("stays the same while the repository around it grows: git then writes objects' names longer", () => {
+    write(repo, "yard/packages/core/src/index.ts", "export const BUILD = 4;\n");
+    const named = [7, 12].map((n) => {
+      git(repo, ["config", "core.abbrev", String(n)]);
+      return treeBuild(repo);
+    });
+    git(repo, ["config", "--unset", "core.abbrev"]);
+    expect(named[1]).toBe(named[0]);
+  });
+
   it("is not given where git cannot say what changed: a changed tree would pass for its commit", () => {
     const broken = join(root, "broken");
     mkdirSync(broken);
