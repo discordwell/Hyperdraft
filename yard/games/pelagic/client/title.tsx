@@ -104,10 +104,13 @@ export function Title(props: ViewProps<Shape>) {
   const [near, setNear] = useState(false);
   const onNewRun = (e: PointerEvent | FocusEvent) => setNear(e.target instanceof Element && e.target.closest('[data-control="new-run"]') !== null);
   const gone = () => setNear(false);
+  // She comes in the browser alone: the page is also drawn in Node, before the script (packages/shell/node/early.ts).
+  const [browser, setBrowser] = useState(false);
+  useEffect(() => setBrowser(true), []);
   return (
     <>
       <style>{DRESS}</style>
-      <Maren box={box} near={near} />
+      {browser && <Maren box={box} near={near} />}
       <div data-title-words={box.form ?? "desk"} onPointerOver={onNewRun} onPointerLeave={gone} onFocus={onNewRun} onBlur={gone} style={{ position: "absolute", top: 0, bottom: 0, ...place.words }}>
         <ShellTitle />
       </div>
@@ -123,13 +126,9 @@ function Maren(props: { readonly box: DesignBox; readonly near: boolean }) {
   const view = useViewport();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState<{ readonly it: Scene; readonly since: number } | null>(null);
-  // Built in the browser alone: the page is also drawn in Node, before the script (packages/shell/node/early.ts).
-  const [here, setHere] = useState(false);
-  useEffect(() => setHere(true), []);
 
   useEffect(() => {
-    const c = canvas.current;
-    if (!here || c === null) return;
+    const c = canvas.current!;
     let made: Scene | null = null;
     let on = true;
     void import("../skin/title.ts").then(({ meet }) => {
@@ -142,7 +141,7 @@ function Maren(props: { readonly box: DesignBox; readonly near: boolean }) {
       made?.destroy();
       setScene(null);
     };
-  }, [here, still, store]);
+  }, [still, store]);
 
   const { x, y, tall } = PLACES[box.form ?? "desk"].her;
   const room: Omit<Room, "ratio"> = { w: view.w, h: view.h, x: (box.offset.x + x * box.size.w * box.scale) / view.w, y: (box.offset.y + y * box.size.h * box.scale) / view.h, tall: (tall * box.size.h * box.scale) / view.h };
@@ -199,5 +198,5 @@ function Maren(props: { readonly box: DesignBox; readonly near: boolean }) {
     scene.it.draw(0);
   }, [near, scene, still, view, box]);
 
-  return here ? createPortal(<canvas ref={canvas} data-maren={scene === null ? "" : "here"} aria-hidden="true" />, document.body) : null;
+  return createPortal(<canvas ref={canvas} data-maren={scene === null ? "" : "here"} aria-hidden="true" />, document.body);
 }
