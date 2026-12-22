@@ -690,6 +690,12 @@ export type StageTable = {
     readonly enters?: EnterLook;
     /** No shadow and no light of the shell's under it: a vehicle on a rail, whose ground the game draws. */
     readonly floor?: false;
+    /**
+     * It leaps at one who stands on higher ground (a dog on the grass at a car on its rail; ask last-train
+     * T6-train-stage): its blow carries it up to its victim, and it drops back as it recoils. Absent: it strikes along
+     * the ground it stands on.
+     */
+    readonly leaps?: true;
   };
   /** A backdrop by key: a picture from the art table, or a drawing made in code (blocks, ground, a room dug out). */
   backdrop(key: string): {

@@ -149,4 +149,22 @@ describe("the train's stage", () => {
     d.prune(1000 + gone);
     expect(d.rigs.has("foe")).toBe(false);
   });
+
+  it("carries a blow up to a victim on higher ground where the figure leaps, and back down; one that does not leap stays on its ground", () => {
+    for (const leaps of [true, false]) {
+      const m = mount([{ id: "e1", x: 1000, y: 700 }], { motion: "full", env: { looks: () => ({ hit: "flash" as const, defeat: "slides" as const, ...(leaps ? { leaps: true as const } : {}) }) } });
+      const home = at(m, "e1", m.now());
+      const top = at(m, "hero", m.now()).y;
+      expect(top).toBeLessThan(home.y - 100);
+      m.play(act("e1", "hero", { amount: 4 }));
+      let least = home.y;
+      for (let i = 0; i < 160; i++) {
+        m.run(16);
+        least = Math.min(least, at(m, "e1", m.now()).y);
+      }
+      if (leaps) expect(least).toBeLessThan(home.y - 60);
+      else expect(least).toBeGreaterThan(home.y - 40);
+      expect(at(m, "e1", m.now()).y).toBeCloseTo(home.y, 0);
+    }
+  });
 });

@@ -252,6 +252,8 @@ export type Rig = {
   readonly knock: Channel;
   /** Up is negative. */
   readonly lift: Channel;
+  /** Up at a victim on higher ground (StageTable.looks `leaps`): px, up is negative. */
+  readonly leap: Channel;
   /** Positive squashes (shorter, wider), negative stretches. */
   readonly squash: Channel;
   /** Radians, positive leans toward the other side; drawn as a skew about the feet, so props stay straight. */
@@ -389,6 +391,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     lunge: new Channel(0),
     knock: new Channel(0),
     lift: new Channel(0),
+    leap: new Channel(0),
     squash: new Channel(0),
     tilt: new Channel(0),
     spin: new Channel(0),
@@ -430,6 +433,9 @@ function rolls(r: Pick<Rig, "looks">): boolean {
   return r.looks.enters !== undefined && r.looks.enters !== "walks";
 }
 
+/** How long a figure takes up to a victim on higher ground, and down again. */
+const LEAP_MS = 240;
+
 /** How long a figure on wheels takes to a place on the line at `y`. */
 function rollMs(r: Pick<Rig, "feetY">, y: number): number {
   return Math.abs(r.feetY - y) > 1 ? beat.roll : beat.shunt;
@@ -442,7 +448,7 @@ function shook(u: number): number {
 
 /** Every channel a move runs on, for pruning, stillness and a snap. */
 function moves(r: Rig): readonly Channel[] {
-  return [r.lunge, r.knock, r.lift, r.squash, r.tilt, r.spin, r.rise, r.nod];
+  return [r.lunge, r.knock, r.lift, r.leap, r.squash, r.tilt, r.spin, r.rise, r.nod];
 }
 
 /** Every channel a rig has. */
@@ -1188,6 +1194,7 @@ export class Director {
     const toward = base + 0.85 * (reach - base);
     const travel = c.blow - Math.min(40, lead / 2);
     const go = travel - t;
+    if (melee(r.throws ?? "blow")) this.leapAt(r, v, Math.max(t, c.blow - LEAP_MS), c.blow);
     switch (r.throws) {
       case "shot":
         r.tilt.to(t, Math.min(100, lead), -2 * DEG, ease.out);
@@ -1236,6 +1243,13 @@ export class Director {
         }
       }
     }
+  }
+
+  /** Up from the ground it stands on to a victim on higher ground, its head at its victim's, there as its blow lands (`leaps`). */
+  private leapAt(r: Rig, v: Rig | undefined, from: number, blow: number): void {
+    if (r.looks.leaps !== true || v === undefined) return;
+    const up = v.feetY - 0.5 * v.height - (r.feetY - 0.62 * r.height);
+    if (up < -0.2 * r.height) r.leap.to(from, blow - from, up, ease.out);
   }
 
   /**
@@ -1523,6 +1537,7 @@ export class Director {
       if (kind === "bite") this.dust(a, t, 0.5);
     }
     // It lands in its victim as drawn on the number's frame, from a step out or from where it stood (BRIEF 5.4).
+    if (a.leap.final() !== 0 && !more) a.leap.to(recoilAt + 40, LEAP_MS, 0, ease.in);
     const reach = (v !== undefined ? this.meet(a, v, t) : null) ?? this.blowReach(a, v, a.pose.at(t));
     const back = a.approach + (reach - a.approach) * (whole ? 0.44 : 0.6);
     a.lunge.set(t, reach);
@@ -1530,7 +1545,8 @@ export class Director {
     // its blow.
     if (whole) a.lunge.to(recoilAt, Math.max(120, t + dur - recoilAt), back, ease.out);
     else a.lunge.to(t + hs, 40, reach + 6 * s, ease.out).to(t + hs + 40, Math.max(120, dur - hs - 40), back, ease.out);
-    mark({ kind: "smear", who: a.who, t0: t, t1: t + 70 });
+    // Its speed lines lie on the ground it left, so a leap has none.
+    if (a.leap.at(t) === 0) mark({ kind: "smear", who: a.who, t0: t, t1: t + 70 });
     if (a.approach > 0) {
       // Out of its place: it holds there for its attack's next blow, and walks home after its last.
       if (!more) this.walkHome(a, t + dur, homeMs);

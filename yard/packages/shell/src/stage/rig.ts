@@ -291,7 +291,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
           : null;
   return {
     x: r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)) + shakeAt(t, r.shake) + waitDrift + (o.carry?.dx ?? 0),
-    y: r.feetY - raised + r.dy.at(t) + r.lift.at(t) + walkBob(t, r.walk) + (idle?.lift ?? 0) * scale + (o.carry?.dy ?? 0),
+    y: r.feetY - raised + r.dy.at(t) + r.lift.at(t) + r.leap.at(t) + walkBob(t, r.walk) + (idle?.lift ?? 0) * scale + (o.carry?.dy ?? 0),
     ground: r.feetY + r.dy.at(t) + (o.carry?.dy ?? 0),
     rotation: r.side * r.spin.at(t),
     skew: lean + (idle?.sway ?? 0),
