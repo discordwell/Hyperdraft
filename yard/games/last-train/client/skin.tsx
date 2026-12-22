@@ -177,6 +177,14 @@ export const nightLine: Skin = {
     heat: INK.lemon,
     drag: INK.steel,
     cinder: PAINT.ash,
+    // ---- the story's scenes (staged.tsx): the ending's morning, the fire going out, an old ox's grey ----
+    "morning-high": "#7FC4EC",
+    "morning-low": "#FCE9B8",
+    "morning-light": INK.lemon,
+    "fire-out": "#6C6A93",
+    "fire-dark": "#2B1E33",
+    ember: "#E8863A",
+    "ox-hide": "#8E8784",
     // ---- rarity marks (finding 7) ----
     "rarity-uncommon": RARITY.uncommon,
     "rarity-rare": RARITY.rare,

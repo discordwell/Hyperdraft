@@ -270,7 +270,7 @@ export function PhoneEndTurn(props: { readonly r: Rect; readonly actionKey: Acti
 }
 
 /** HIGHBALL beside END TURN while the engine offers it: its glyph, its word and its cost in energy under it. */
-export function PhoneHighball(props: { readonly r: Rect; readonly actionKey: ActionKey; readonly cost: number; readonly line: string }) {
+export function PhoneHighball(props: { readonly r: Rect; readonly actionKey: ActionKey; readonly cost: number; readonly cinders: number; readonly line: string }) {
   const tip = useTip({ title: `Highball: ${props.cost} energy`, line: props.line });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} control={CONTROL.highball} style={{ ...at(props.r), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: "0 6px", display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontSize: BAND_PX, lineHeight: 1.05 }}>
@@ -280,6 +280,12 @@ export function PhoneHighball(props: { readonly r: Rect; readonly actionKey: Act
         <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
           <Glyph name="energy" size={14} />
           {props.cost}
+          {props.cinders > 0 && (
+            <span data-highball-cinders={props.cinders} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 3 }}>
+              <Glyph name="cinder" size={15} />
+              {props.cinders}
+            </span>
+          )}
         </span>
       </span>
     </ActionButton>

@@ -16,7 +16,8 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { hasOwnCar } from "./art.tsx";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
 import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
-import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Model, Paint, Shape, TrainLayout } from "./shape.tsx";
+import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
+import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Model, Paint, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
 import { ART, DROP, FIG, cardKind, layKey, liftKey, pageObs, troubleOf } from "./shape.tsx";
 
 export const HERO: FigureId = FIG.hero;
@@ -266,11 +267,14 @@ export function carAimed(flags: readonly string[] | undefined): string | null {
   return f === "car:rear" ? "your rear car" : f === "car:front" ? "your front car" : f === "car:third" ? "your third car" : f === "car:mine" ? "the car it stands on" : "one of your cars";
 }
 
+/** What a Drag does, where the turn does not say which carriages it will hold. */
+const DRAG_RULE = "That many of your last carriages sit out every pass until you highball.";
+
 /** The train's rule for a hit on a car (mechanics/train/words.ts `train.car-hit`): what Block does and who takes it. */
 const CAR_HIT_RULE = rulesAt(trainTuning(game)).find((r) => r.id === "train.car-hit")?.text ?? "";
 
 /** One part of an intent as a chip, with its own words: the move's name and what this part does, never the others'. */
-function chipOf(p: PartView, i: IntentView): IntentChip {
+function chipOf(p: PartView, i: IntentView, drags: string | null = null): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
@@ -301,23 +305,36 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
     case "card":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     case "mech":
-      return { glyph: trainGlyph(p.ev), n: p.n > 0 ? p.n : null, times: 1, tip: said(trainLine(p.ev, p.n, p.text)) };
+      return { glyph: trainGlyph(p.ev), n: p.n > 0 ? p.n : null, times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : said(trainLine(p.ev, p.n, p.text)) };
     default:
       return { glyph: "act", n: null, times: 1, tip: i.text };
   }
 }
 
 /** A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp when intents are hidden. */
-export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  return { chips: i.parts.map((p) => chipOf(p, i)), unread: false };
+  return { chips: i.parts.map((p) => chipOf(p, i, drags)), unread: false };
+}
+
+/**
+ * Which carriages a foe's Drag will hold, as the turn is laid out now: the ones that sit out from next turn's pass.
+ * Regression (a player's look, 2026-12-21): the intent and its hover both said "adds 1 Drag to your train", and the
+ * player learned that the last carriage sits out when a new one went dark.
+ */
+function dragLine(turn: TurnAhead | null, uid: number): string | null {
+  if (turn === null || !turn.acts.some((x) => x.foe === uid && x.drag > 0)) return null;
+  const cs = turn.sitsOut;
+  if (cs.length === 0) return "You have no carriage it can hold now.";
+  return `${cs.length === 1 ? `Your last carriage, no. ${cs[0]}, sits` : `Your last ${cs.length} carriages, no. ${cs.slice(0, -1).join(", ")} and ${cs.at(-1)}, sit`} out every pass until you highball.`;
 }
 
 type Presented = NonNullable<View["encounter"]>;
 
-export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number): PlateModel {
-  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, tip: `Daisy. Health ${hp} of ${o.run.maxHp}.` };
+export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn: TurnAhead | null = null): PlateModel {
+  const after = daisyAfter(turn);
+  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, tip: `Daisy. Health ${hp} of ${o.run.maxHp}.${daisyAfterLine(turn)}`, ...(after === undefined ? {} : { after }) };
 }
 
 /** Whether a status adds to each of its holder's hits (Strength), by the game's table. */
@@ -327,14 +344,16 @@ const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.
  * A foe's plate: its numbers, and its tooltip's line, its health and its next move. The Hangman's engine's Strength
  * says how much of it the cards on his hook give (`hook`: their names, the train's view).
  */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = []): PlateModel {
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, hook: readonly string[] = [], turn: TurnAhead | null = null): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   // T7 r2's cold read: "Its next move is hidden." did not read cold (2 of 3).
   const next = e.intent === null ? "" : hidden ? " You can't see what it does next." : ` Next: ${e.intent.text}.`;
   const hooked = foeRole(String(e.enemy)) === "hangman" && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "car" : `${hook.length} cars`} its hook took.` : "";
   const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
-  return { figure: enemyId(e.uid as unknown as number), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}` };
+  const uid = e.uid as unknown as number;
+  const after = foeAfter(turn, uid, e.hp);
+  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent: intentOf(e.intent, hidden, dragLine(turn, uid)), tip: `Health ${hp} of ${e.maxHp}.${next}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
 }
 
 // ---- the train's cards --------------------------------------------------------------------------------------------
@@ -372,10 +391,9 @@ function nameOf(m: Pick<Model, "obs" | "shown">, uid: number): string {
   return "a card";
 }
 
-/** The flatcar the next fire of the marked whistle comes from (the forecast's first), or null. */
+/** The flatcar the next activation comes from once the turn ends (the turn ahead's first), or null. */
 export function nextToFire(o: LtObs | null): number | null {
-  const f = o?.fight?.forecast?.[0];
-  return f === undefined ? null : f.at + 1;
+  return o?.fight?.end?.cars[0]?.flatcar ?? null;
 }
 
 /**

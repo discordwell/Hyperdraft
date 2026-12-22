@@ -12,7 +12,7 @@
 // events, so a car coupled at the whistle stands on the stage before it fires. The shown log wraps each car's fire and
 // its acts in a `car` block, so the cue table sets the car's pose and shot before its hits (contract.md, `shown`).
 
-import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, PayloadFire, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardUid, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import {
   NEW_PROFILE,
   SCHEMA,
@@ -25,7 +25,6 @@ import {
   legalAction,
   newRun,
   observe,
-  payloadForecast,
   payloadsOf,
   playerEvents,
   playerView,
@@ -38,11 +37,14 @@ import {
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { aimOf } from "../mechanics/train/aim.ts";
+import { turnAhead } from "../mechanics/train/forecast.ts";
 import { highballCost, layCost, parsePayload, payloadOf, whistleEnds } from "../mechanics/train/payload.ts";
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { berthCards } from "../mechanics/train/runstate.ts";
 import type { TrainRun } from "../mechanics/types.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
+import { keepAhead } from "./ahead.tsx";
 import type { AshView, FightObs, Lay, LayEvent, LtAction, LtEvent, LtObs, LtState, LtView, Shape, TrainView } from "./shape.tsx";
 import { ACT_CARD, BLOCK, layKey, liftKey, readKey } from "./shape.tsx";
 
@@ -143,17 +145,20 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   if (train === undefined || ts === null) return null;
   const ctx = ctxOf(es, ts);
   const reserved = s.lays.reduce((n, l, nth) => n + layCost(ctx, l.card, nth), 0);
-  const offered = (highball: boolean): boolean => legal.some((l) => l.key === endKey(s.lays, highball));
-  const forecast = (highball: boolean): readonly PayloadFire[] | null => (offered(highball) ? (payloadForecast(es, payloadOf({ lays: s.lays, highball })) ?? null) : null);
-  return {
+  const ahead = (highball: boolean) => (legal.some((l) => l.key === endKey(s.lays, highball)) ? turnAhead(g, s.inner, payloadOf({ lays: s.lays, highball })) : null);
+  const fight: FightObs = {
     train,
     ash: (o.screen.mech?.[ASH] ?? null) as unknown as AshView | null,
     energy: o.screen.energy - reserved,
     reserved,
     highballCost: highballCost(ctx),
-    forecast: forecast(false),
-    forecastHighball: forecast(true),
+    end: ahead(false),
+    highball: ahead(true),
+    aim: aimOf(ctx),
   };
+  // Any other end of the turn (a card held over a carriage) is read when the page asks for it, from this state.
+  keepAhead(fight, (w) => turnAhead(g, s.inner, payloadOf(w)));
+  return fight;
 }
 
 /** The action a key names on `s`, or null: a lay and a lift by this engine's rule, END TURN and HIGHBALL as offered, every other key as the pack reads it. */

@@ -19,18 +19,19 @@
 // before it fires. The stage moves by beats alone (LN328, LN330): the train's figures are `engine`, `car:<n>` (one id
 // per flatcar, its art `car_<card>` or `car_empty`), `caboose`, Daisy is `hero` (art `player`), each foe `e<uid>`.
 
-import type { Action, CardFaceView, EndingPanel, GameEvent, GameState, Observation, PayloadFire, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, CardFaceView, EndingPanel, GameEvent, GameState, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
+import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { TrainView } from "../mechanics/train/words.ts";
 import type { FoeData, Lay, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { game } from "../content/index.ts";
 import { BERTHS } from "../content/keys.ts";
 
-export type { AshView, Lay, Paint, TrainView, Trouble };
+export type { AshView, Lay, Paint, TrainView, Trouble, TurnAhead };
 
 // ---- keys ----------------------------------------------------------------------------------------------------------
 
@@ -98,10 +99,12 @@ export type FightObs = {
   readonly reserved: number;
   /** What a highball costs now (payload.ts `highballCost`). */
   readonly highballCost: number;
-  /** What END TURN will fire, in order (promise 16: core `payloadForecast` of the marked whistle); null when none is offered. */
-  readonly forecast: readonly PayloadFire[] | null;
-  /** What HIGHBALL will fire, in order; null when the highball is not offered. */
-  readonly forecastHighball: readonly PayloadFire[] | null;
+  /** What END TURN will do with the marked lays, to the player's next choice (forecast.ts `turnAhead`); null when it is not offered. */
+  readonly end: TurnAhead | null;
+  /** What HIGHBALL will do with them; null when it is not offered. */
+  readonly highball: TurnAhead | null;
+  /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
+  readonly aim: number | null;
 };
 
 export type LtObs = {
@@ -166,7 +169,14 @@ export type Local = {
    * its price, the deck opens only on a press of it, and BACK leaves it without removing a card or paying); absent shut.
    */
   readonly removing?: true;
+  /** The end of the turn being played out: its numbers stay on the page until the player's next choice (absent: none). */
+  readonly ending?: Ending;
+  /** The working of the turn is shown on the board (ahead.tsx); this device keeps it across runs. Absent: the summary alone. */
+  readonly details?: true;
 };
+
+/** Which end of the turn is played out. */
+export type Ending = "end" | "highball";
 
 /**
  * A foe felled this fight, by its uid and kind: its place is kept empty until the fight ends. Only a foe that never
@@ -229,7 +239,8 @@ export type Msg =
   | { readonly t: "won"; readonly won: Won }
   | { readonly t: "berthed"; readonly berthed: BerthSet }
   | { readonly t: "picked"; readonly flatcars: number }
-  | { readonly t: "removing"; readonly open: boolean };
+  | { readonly t: "removing"; readonly open: boolean }
+  | { readonly t: "details"; readonly on: boolean };
 
 export type Model = {
   readonly obs: LtObs | null;
@@ -245,6 +256,8 @@ export type Model = {
   readonly picked?: number;
   readonly fallen?: readonly Fallen[];
   readonly removing?: true;
+  readonly ending?: Ending;
+  readonly details?: true;
   readonly shell: ShellState;
 };
 
@@ -320,7 +333,7 @@ export const DROP = {
  * Named controls (`data-control`). The shop's way back from its open deck is the harness's way back (kit/harness-mend's
  * page.ts `WAY_BACK`, "back"), which it presses to prove a removal behind a click leaves the shop as it was (LN539).
  */
-export const CONTROL = { endTurn: "end-turn", highball: "highball", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", removeCard: "remove-card", removeBack: "back" } as const;
+export const CONTROL = { endTurn: "end-turn", highball: "highball", done: "done-choosing", deck: "deck", toTitle: "to-title", newRun: "new-run", continueRun: "continue", settings: "settings", credits: "credits", removeCard: "remove-card", removeBack: "back", details: "details" } as const;
 
 /** The selectors the gesture table and the tests find a control by. */
 export const SEL = {
@@ -357,6 +370,8 @@ export const GLYPHS = [
   "heat", "drag", "cinder", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
+  // the turn as it is laid out (ahead.tsx)
+  "falls", "aim",
   // the chart
   "elite", "last", "water", "shed", "shop", "on", "berth", "ahead", "alongside", "aboard", "unknown", "upgrade",
 ] as const;
