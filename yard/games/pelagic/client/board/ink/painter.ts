@@ -43,9 +43,10 @@ const freeArm = (t: Told): number => Math.min(t.arms.length, t.takes - 1);
 
 /** The three things a card of no colour is held to, in a row at the head of its place. */
 export function orbsAt(slot: Slot, m: Measure): readonly (Pt & { readonly c: Colour; readonly r: number })[] {
-  const r = m.phone ? 21 / m.k : 27;
-  const step = r * 2.5;
-  const first = Math.max(r + 12, slot.x - step);
+  const r = m.phone ? 21 / m.k : 23;
+  const step = r * 2.36;
+  // From the edge of the water behind her, so that whoever attacks from the first place there is not under one.
+  const first = Math.min(m.zone.l + r + 5, slot.x);
   return COLOURS.map((c, i) => ({ c, r, x: first + i * step, y: Math.max(r * 1.2, slot.y - slot.h / 2 - r * 0.35) }));
 }
 

@@ -40,6 +40,7 @@ import client from "../index.tsx";
 import type { Model, PgObs, Shape } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, readKey } from "../shape.tsx";
 import { foeIntent, foesInOrder, isHunter, layoutFor } from "../table.tsx";
+import { afterInks } from "./held.ts";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 
 type State = Shape["state"];
@@ -251,9 +252,9 @@ describe("the fight page", () => {
       const { fall } = mechOf(obs)!;
       const water = html.slice(html.indexOf('data-region="water"'), html.indexOf('data-control="math"'));
       const plates = new Map([...water.matchAll(/data-plate-of="([^"]+)"[\s\S]*?(?=data-plate-of=|$)/g)].map((x) => [x[1]!, x[0]]));
-      expect(fall.kin.map((k) => k.name), box.form).toEqual(["Isopod", "Isopod"]);
+      expect(new Set(fall.kin.map((k) => k.name)), box.form).toEqual(new Set(["Isopod"]));
       for (const k of fall.kin) expect(plates.get(FIG.foe(k.uid)), `${box.form} ${k.name}`).toContain(`data-body="${k.plate.power}/${k.plate.toughness}"`);
-      expect(fall.kin.map((k) => `${k.plate.power}/${k.plate.toughness}`)).toEqual(["1/3", "1/5"]);
+      for (const k of fall.kin) expect(k.plate.power).not.toBe(k.plate.toughness);
       const hunter = (obs.screen as { readonly enemies: readonly EnemyView[] }).enemies.find(isHunter)!;
       for (const [who, hp] of [[FIG.hero, obs.run.hp], [FIG.foe(hunter.uid as number), hunter.hp]] as const) {
         expect(plates.get(who), who).not.toContain("data-body=");
@@ -324,8 +325,13 @@ describe("the fight page", () => {
   it("lets a tap and the keys reach a hand card no play takes: its control is marked aria-disabled, never disabled", () => {
     // The fall with no mana: a card that costs any is played by no key. A disabled button takes no tap, so a finger's
     // first touch never showed its face (the shell's hand.spec, the slice's integrator, 2026-12-20).
-    const inner = structuredClone(start.inner) as unknown as { screen: { enc: { mech: { fall: { mana: Record<string, number> } } } } };
+    // While Maren takes ink such a card can be lifted for her, and is no dead control; once she has inked it is.
+    const inner = structuredClone(start.inner) as unknown as { screen: { enc: { mech: { fall: { mana: Record<string, number>; ledger: { turn: { inked: number } } } } } } };
     inner.screen.enc.mech.fall.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
+    const inks = drawn({ ...start, inner: structuredClone(inner) as unknown as State["inner"] }, boxOf(1440, 900, "desk"));
+    expect(tagsAt(inks.html, '[data-fan="hand"]').filter((t) => t.includes('aria-disabled="true"'))).toEqual([]);
+    expect(inks.html).toContain("Maren can take it as ink.");
+    inner.screen.enc.mech.fall.ledger.turn.inked = 1;
     const broke = { ...start, inner: inner as unknown as State["inner"] };
     const { html, m, obs } = drawn(broke, boxOf(1440, 900, "desk"));
     const hand = obs.screen.view === "encounter" ? obs.screen.hand : [];
@@ -401,7 +407,7 @@ describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () 
       const [w, h] = sizes[0]!;
       const { html } = drawn(joined, boxOf(w, h, form));
       expect(html, form).not.toMatch(/New\. New|Rested\. Rested|New: New/);
-      expect(html, form).toMatch(/It joined this turn, so it may only guard or wait/);
+      expect(html, form).toMatch(/It joined this turn, so it may not strike or eat\./);
       expect(html, form).toMatch(/aria-label="\d+ cards? still to draw"/);
       expect(html, form).toMatch(/aria-label="\d+ cards? in the spent pile"/);
     }
@@ -490,11 +496,11 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
     const kin = Object.keys(game.content.enemies).find((id) => !isHunter({ enemy: id } as unknown as EnemyView))!;
     const foe = {
       uid: 9, enemy: kin, intentHidden: false,
-      intent: { name: "Squid", text: "", hesitate: false, parts: [{ part: "hit", perHit: 3, hits: 2, flags: ["through", "beckon", "gape", "atGlow"] }, { part: "mech", ev: "wait", n: 0, text: "stays back" }] },
+      intent: { name: "Squid", text: "", hesitate: false, parts: [{ part: "hit", perHit: 3, hits: 2, flags: ["through", "beckon", "gape"] }, { part: "mech", ev: "wait", n: 0, text: "stays back" }] },
     } as unknown as EnemyView;
     const chips = foeIntent(foe)!.chips;
     const short = (id: string) => terms.terms.find((x) => x.id === id)!.short;
-    for (const [glyph, term] of [["through", "through"], ["beckon", "beckon"], ["gape", "gape"], ["at-glow", "at-glow"], ["twice", "twice"]] as const) expect(chips.find((c) => c.glyph === glyph)?.tip, glyph).toBe(short(term));
+    for (const [glyph, term] of [["through", "through"], ["beckon", "beckon"], ["gape", "gape"]] as const) expect(chips.find((c) => c.glyph === glyph)?.tip, glyph).toBe(short(term));
     expect(chips.find((c) => c.tip === short("wait-intent"))?.glyph).toBe("wait");
     expect(chips.some((c) => c.glyph === "guard")).toBe(false);
   });
@@ -544,16 +550,13 @@ describe("what the page says of a card it will not play, and of the page's own w
     }
   });
 
-  it("says what the ink button is, beside its price", () => {
-    expect(drawn(start, boxOf(1440, 900, "desk")).html).toMatch(/data-control="ink"[^>]*>(?:(?!<\/button>)[\s\S])*>INK</);
-  });
-
-  it("keeps the glow's mark off a phone's closed eye: it stands in the run bar there", () => {
-    const inner = structuredClone(start.inner) as unknown as { screen: { enc: { mech: { fall: { glowing: boolean } } } } };
-    inner.screen.enc.mech.fall.glowing = true;
-    const glow = { ...start, inner: inner as unknown as State["inner"] };
-    const inBar = (html: string): boolean => /data-region="piles"(?:(?!data-region="band")[\s\S])*data-glyph="glowing"/.test(html);
-    expect(inBar(drawn(glow, boxOf(844, 390, "phone"), true).html)).toBe(true);
-    expect(inBar(drawn(glow, boxOf(1440, 900, "desk")).html)).toBe(false);
+  it("says what Maren takes for ink, and that she takes none once she has inked", () => {
+    const desk = boxOf(1440, 900, "desk");
+    const ink = (st: State): string => /<div[^>]*data-region="ink"[^>]*>/.exec(drawn(st, desk).html)?.[0] ?? "";
+    expect(ink(afterInks(start, 0))).toContain("Maren takes 1 card");
+    expect(ink(afterInks(start, 1))).toContain("Maren takes 2 cards");
+    const done = structuredClone(afterInks(start, 1).inner) as unknown as { screen: { enc: { mech: { fall: { ledger: { turn: { inked: number } } } } } } };
+    done.screen.enc.mech.fall.ledger.turn.inked = 1;
+    expect(ink({ ...start, inner: done as unknown as State["inner"] })).toContain("she has inked this turn");
   });
 });

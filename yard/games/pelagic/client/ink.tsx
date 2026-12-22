@@ -13,6 +13,8 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TERM } from "../content/term-ids.ts";
 import type { FallView, HandView } from "../mechanics/fall/observe.ts";
+import { COLOUR_WORD } from "../mechanics/types.ts";
+import type { Colour } from "../mechanics/types.ts";
 import { InkPainter, armSlot, orbsAt } from "./board/ink/painter.ts";
 import { slotsAt } from "./board/ink/arms.ts";
 import { live } from "./board/live.ts";
@@ -38,9 +40,12 @@ export function inkPlaces(u: Measure, takes: number, wild: boolean, takesNone = 
   const arms: Rect = { x: l, y: top, w: z.x + z.w * 0.62 - l, h: body.y + 10 - top };
   if (!wild) return [{ drop: DROP.maren, rect: arms }, { drop: DROP.maren, rect: body }];
   const orbs = orbsAt(armSlot(takes, u, 0), u);
-  const [from, to] = [Math.min(arms.x, body.x, orbs[0]!.x - orbs[0]!.r), Math.max(arms.x + arms.w, body.x + body.w, orbs[2]!.x + orbs[2]!.r)];
-  const cuts = [from, (orbs[0]!.x + orbs[1]!.x) / 2, (orbs[1]!.x + orbs[2]!.x) / 2, to];
-  return orbs.map((o, i) => ({ drop: DROP.pearl(o.c), rect: { x: cuts[i]!, y: 0, w: cuts[i + 1]! - cuts[i]!, h: body.y + body.h } }));
+  const mid = (i: number): number => (orbs[i]!.x + orbs[i + 1]!.x) / 2;
+  const cuts = [Math.min(l, orbs[0]!.x - orbs[0]!.r), mid(0), mid(1), Math.max(l + arms.w, orbs[2]!.x + orbs[2]!.r + 6)];
+  return [
+    ...orbs.map((o, i) => ({ drop: DROP.pearl(o.c), rect: { x: cuts[i]!, y: 0, w: cuts[i + 1]! - cuts[i]!, h: arms.y + arms.h } })),
+    ...orbs.map((o, i) => ({ drop: DROP.pearl(o.c), rect: { ...body, x: body.x + (i * body.w) / 3, w: body.w / 3 } })),
+  ];
 }
 
 type Props = {
@@ -58,6 +63,17 @@ type Props = {
   /** A card in an arm goes back to the hand. */
   readonly onBack: (uid: number) => void;
 };
+
+/** A part of her a card may be let go on; `card`: the one picked up by a press, for which it is a button. */
+function InkPlace(props: { readonly drop: string; readonly control: string; readonly rect: Rect; readonly card: string | null; readonly does: string; readonly onPress: () => void }) {
+  const colour = colourAt(props.drop);
+  const tip = useTip({ title: colour == null ? "Ink" : COLOUR_WORD[colour], line: `Press to give ${props.card ?? "it"} to Maren. ${props.does}` }, { page: THING.term(TERM.ink) });
+  return (
+    <div data-drop={props.drop} style={{ ...at(props.rect), pointerEvents: props.card === null ? "none" : "auto" }}>
+      {props.card !== null && <UiButton control={props.control} label={`Give ${props.card} to Maren${colour == null ? "" : `, as ${COLOUR_WORD[colour]}`}`} tip={tip} onClick={props.onPress} attrs={{ tabIndex: "-1" }} style={{ position: "absolute", inset: 0, padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", outline: "none", boxShadow: "none", cursor: "pointer" }}>{null}</UiButton>}
+    </div>
+  );
+}
 
 export function Ink(props: Props) {
   const { fall, stage, u, phone, arms, held } = props;
@@ -132,6 +148,7 @@ export function Ink(props: Props) {
       },
     });
   };
+  const doesOf = (cs: readonly Colour[]): string => cs.map((c) => `${COLOUR_WORD[c]}: ${fall.ink.does[c]}.`).join(" ");
   const wild = held !== null && held.view.clouds.length === 0;
   const places = inkPlaces(u, takes, wild && out > 0, out === 0);
   const name = held?.view.name ?? "";
@@ -139,9 +156,7 @@ export function Ink(props: Props) {
     <>
       {props.planning && <div {...tip} data-region="ink" data-ink={done ? "done" : out === 0 && arms.length === 0 ? "few" : "open"} role="img" aria-label={done ? "Ink: she has inked this turn" : `Ink: Maren takes ${cards}`} style={{ ...at(scaled(u, stage, places[0]!.rect)), pointerEvents: held === null ? "auto" : "none" }} />}
       {props.planning && places.map((p, i) => (
-        <div key={i} data-drop={p.drop} style={{ ...at(scaled(u, stage, p.rect)), pointerEvents: held === null || props.onPress === null ? "none" : "auto" }}>
-          {held !== null && props.onPress !== null && <UiButton control={p.drop === DROP.maren && i === 0 && places.length > 1 ? "ink:arms" : `ink:${p.drop}`} label={`Give ${name} to Maren${colourAt(p.drop) == null ? "" : `, as ${colourAt(p.drop)}`}`} onClick={() => props.onPress!(p.drop)} attrs={{ tabIndex: "-1" }} style={{ position: "absolute", inset: 0, padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", outline: "none", boxShadow: "none", cursor: "pointer" }}>{null}</UiButton>}
-        </div>
+        <InkPlace key={i} drop={p.drop} control={i < places.length / 2 && places.length > 1 ? `ink-up:${p.drop}` : `ink:${p.drop}`} rect={scaled(u, stage, p.rect)} card={held === null || props.onPress === null ? null : name} does={doesOf(colourAt(p.drop) == null ? (held?.view.clouds ?? []) : [colourAt(p.drop)!])} onPress={() => props.onPress?.(p.drop)} />
       ))}
       {props.planning && arms.map((c, i) => {
         const s = armSlot(takes, u, i);

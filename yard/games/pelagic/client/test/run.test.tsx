@@ -107,8 +107,12 @@ function inside(html: string, attr: string): string {
 describe("where each place of a run is drawn", () => {
   // Each route is held to what its page must offer, as the pack's own steps say it.
   it("draws the slope where a way on is open, and the stop's own page while it is being chosen at", () => {
+    // Every kind of stop the content declares with a page of its own is met on the won run, or on the first runs beside it.
+    const pageOf = { either: "rest", fence: `service:${SERVICE.fence}` } as Readonly<Record<string, string>>;
+    const kinds = Object.values(game.content.map!.kinds).map((k) => (k.does.does === "prize" ? (k.hidden === true ? `service:${SERVICE.unknown}` : `service:${SERVICE.treasure}`) : pageOf[k.does.does]));
+    const wanted = ["run", "reward", ...kinds.filter((page) => page !== undefined)];
     const met = new Set<string>();
-    for (const m of PAGES) {
+    const look = (m: Model) => {
       const o = m.obs!;
       const name = routeName(m);
       met.add(name);
@@ -119,16 +123,10 @@ describe("where each place of a run is drawn", () => {
       if (name === `service:${SERVICE.unknown}`) expect([travels(m), m.legal.length > 0]).toEqual([false, true]);
       if (name === `service:${SERVICE.fence}`) expect(o.screen.view).toBe("fence");
       if (name === `service:${SERVICE.treasure}`) expect(o.screen.view === "reward" && o.screen.choice.choice).toBe("prizeRelic");
-    }
-    // Every kind of stop the content declares with a page of its own was met on this run, and so routed above.
-    const kinds = game.content.map!.kinds;
-    const pageOf = { either: "rest", fence: `service:${SERVICE.fence}` } as Readonly<Record<string, string>>;
-    for (const k of Object.values(kinds)) {
-      const page = k.does.does === "prize" ? (k.hidden === true ? `service:${SERVICE.unknown}` : `service:${SERVICE.treasure}`) : pageOf[k.does.does];
-      if (page !== undefined) expect(met).toContain(page);
-    }
-    expect(met).toContain("run");
-    expect(met).toContain("reward");
+    };
+    PAGES.forEach(look);
+    for (let n = 1; n <= 10 && wanted.some((page) => !met.has(page)); n++) pagesOf([...walk(n)]).forEach(look);
+    expect([...met]).toEqual(expect.arrayContaining(wanted));
   });
 });
 

@@ -161,8 +161,8 @@ export type After = {
   /** Each strike at Maren in the hunt's turn, in the order they come. */
   readonly hunt: readonly HuntStrike[];
   /**
-   * A strike of the hunt's is dark, so its turn may do more than these numbers say: to Maren, to a follower free to be
-   * pulled in front of it (`FollowerAfter.doubt`), and to the fall. A card drawn in the turn changes no number here, so it is no doubt.
+   * A strike of the hunt's is dark, so its turn may do more than these numbers say: to Maren, to an untapped follower
+   * it pulls in front of it (`FollowerAfter.doubt`), and to the fall. A card drawn in the turn changes no number here, so it is no doubt.
    */
   readonly hidden: boolean;
 };
@@ -182,7 +182,7 @@ export type FollowerAfter = {
   readonly takes: number;
   /** Where it dies: at the turn's end, in the hunt's turn, or not. */
   readonly dies: "end" | "hunt" | null;
-  /** A dark strike may pull it in front of itself (`After.hidden`; it stands untapped and guards nothing): what it takes is a guess. */
+  /** A dark strike may pull it in front of itself (`After.hidden`; it stands untapped, guard or not): what it takes is a guess. */
   readonly doubt: boolean;
 };
 
@@ -495,12 +495,13 @@ export const ZONE = { hand: "hand", draw: "draw", discard: "discard", exhausted:
  * `data-drop`: where a drag lands. `stage` takes a card that names nothing (a source, a follower, an untargeted trick);
  * `e<uid>`, `f<id>`, `s<uid>`, `c<uid>` a card on the foe, the follower, the laid source or the card it names; `way:<way>`
  * one that may come whole or young; `maren` a card given her as ink, `pearl:<colour>` the colour of one that has none;
- * `act` a follower's Act; `place:<order>` a follower: the attack zone, the water behind Maren, the seabed, the hand's
+ * `pool` a source over her mana, as good as the water; `act` a follower's Act; `place:<order>` a follower: the attack zone, the water behind Maren, the seabed, the hand's
  * band, a lane of the hunt's (the owner, 2026-12-21: "I see a single box, I place my guys in the box").
  */
 export const DROP = {
   stage: "stage",
   maren: "maren",
+  pool: "pool",
   foe: (uid: number) => `e${uid}`,
   follower: (id: number) => `f${id}`,
   source: (uid: number) => `s${uid}`,

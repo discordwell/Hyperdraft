@@ -58,13 +58,17 @@ export function layoutOf(box: DesignBox, opts: { readonly window?: Rect; readonl
     const handX = win.x + z.left + 6;
     return { stage, bandTop, math, verdict: null, endTurn, undo, piles: null, sources: { x: win.x + 4, y, w: z.left - 4, h: 50 }, hand: { x: handX, y: bandTop + 2, w: undo.x - 8 - handX, h: z.card.h } };
   }
-  const x0 = right - z.right;
+  // A small window gives the hand what its two sides can spare, so seven cards and eight keep their words.
+  const wide = Math.min(1, Math.max(0, (W - 1024) / 256));
+  const left = Math.round(z.left - 20 * (1 - wide));
+  const end = Math.round(z.right - 48 * (1 - wide));
+  const x0 = right - end;
   const pad = 12;
   const endTurn: Rect = { x: right - pad - z.end.w, y: bandTop + z.band - pad - z.end.h, ...z.end };
   const undo: Rect = { x: right - pad - z.undo.w, y: bandTop + pad, ...z.undo };
   const verdict: Rect = { x: x0 + pad, y: bandTop + pad, w: undo.x - 8 - (x0 + pad), h: z.undo.h };
   const sources: Rect = { x: x0 + pad, y: undo.y + undo.h + pad, w: endTurn.x - pad - (x0 + pad), h: bandTop + z.band - pad - (undo.y + undo.h + pad) };
-  return { stage, bandTop, math, verdict, endTurn, undo, sources, piles: { x: win.x + 12, y: bandTop + 16, w: z.left - 24, h: z.band - 32 }, hand: { x: win.x + z.left, y: bandTop + 16, w: win.w - z.right - z.left, h: z.card.h } };
+  return { stage, bandTop, math, verdict, endTurn, undo, sources, piles: { x: win.x + 12, y: bandTop + 16, w: left - 20, h: z.band - 32 }, hand: { x: win.x + left, y: bandTop + 16, w: win.w - end - left, h: z.card.h } };
 }
 
 /** The layout of a fight page, or null off one. */
@@ -80,7 +84,7 @@ export function layoutFor(m: Pick<Model, "obs" | "shown">, box: DesignBox, windo
 export type HandSlot = Rect & { readonly brief: boolean; readonly less: boolean };
 
 /** The narrowest a card's words read on it; the narrowest a card is drawn, a finger's width. */
-const WORDS_LEAST = 92;
+const WORDS_LEAST = 72;
 const SLOT_LEAST = PHONE.tap;
 
 /**

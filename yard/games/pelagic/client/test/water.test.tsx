@@ -35,7 +35,7 @@ import client from "../index.tsx";
 import type { Model, Msg, OrderChoice, PgState, Shape } from "../shape.tsx";
 import { DROP, FIG, KEY, mechOf } from "../shape.tsx";
 import { isHunter, layoutFor } from "../table.tsx";
-import { NO_DRAFT, orderOf, sameOrder } from "../turn.tsx";
+import { NO_DRAFT, orderOf, putAt, sameOrder } from "../turn.tsx";
 
 const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
 
@@ -190,7 +190,8 @@ describe("a fish let go", () => {
         expect(press(String(i + 1), m)).toEqual({ kind: "local", msg: { t: "pick", follower: f.id } });
         const picked: Model = { ...m, local: { ...m.local, pick: f.id } };
         for (const [letter_, kind] of [["a", "s"], ["w", "w"], ["e", "e"], ["r", "r"], ["g", "g"]] as const) {
-          const ways = t.choices[f.id]!.filter((c) => c.order.kind === kind && c.key !== null);
+          // One that may strike or eat and still guard keeps what it does as a guard is put to it.
+          const ways = t.choices[f.id]!.filter((c) => c.key !== null && (c.order.kind === kind || (kind === "g" && c.order.guards !== undefined)));
           const got = press(letter_, picked);
           if (ways.length === 0) expect(got).toBeNull();
           else {
@@ -208,7 +209,8 @@ describe("a fish let go", () => {
           const r = engine.step(q, key as never);
           if (r.ok) q = r.state;
         }
-        expect([...seen].sort()).toEqual([...guards].sort());
+        const strikeOf = (key: string): string => key.split(">")[1]!;
+        expect([...seen].map(strikeOf).sort()).toEqual(guards.map(strikeOf).sort());
       });
     }
     expect(given).toBeGreaterThan(40);
@@ -285,9 +287,11 @@ describe("the page with a fish picked up", () => {
         const html = htmlOf(store.getSnapshot().model, store);
         const now = orderOf(t.draft, id);
         for (const c of t.choices[id]!) {
-          const drawn = html.includes(`data-action-key="${KEY.order(id, c.order).replace(">", "&gt;")}"`);
-          // One that strikes or eats and guards besides is put at each in turn (turn.test.tsx `putAt`).
-          if (c.order.kind === "g" || c.order.guards === undefined) expect(drawn, `${id} ${KEY.order(id, c.order)}`).toBe(c.key !== null && !sameOrder(c.order, now));
+          // One that strikes or eats and guards besides is put at each in turn, and keeps the one it had (turn.tsx `putAt`).
+          if (c.order.kind !== "g" && c.order.guards !== undefined) continue;
+          const put = putAt(t, id, c.order);
+          const drawn = html.includes(`data-action-key="${KEY.order(id, put).replace(">", "&gt;")}"`);
+          expect(drawn, `${id} ${KEY.order(id, c.order)}`).toBe(c.key !== null && !sameOrder(put, now));
           if (drawn) offered++;
         }
         store.send({ kind: "local", msg: { t: "pick", follower: null } });
