@@ -45,10 +45,10 @@ import { energyCarryCap, spendLimit } from "./engine/turn.ts";
 import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
-import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadInfo } from "./run/leads.ts";
+import { MIDPOINT_DAY, actDef, caseIsPlayable, firstEliteBy, lastFreeDay, leadInfo, payText, rewardsOf } from "./run/leads.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { bossCase, mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
-import { endingPanels, passPay } from "./run/rewards.ts";
+import { endingPanels, passPay, wayPaid } from "./run/rewards.ts";
 import { keptNames } from "./run/fence.ts";
 import type { MapView } from "./run/map.ts";
 import { actKeepsKit, dealFind } from "./run/kit.ts";
@@ -487,6 +487,8 @@ export type EncounterView = {
     | null;
   /** V34f (Smoked Glasses): enemy intents are not shown (each enemy's `intent` is null) and are left out of `incoming`; the Scene's still shows. */
   readonly intentsHidden: boolean;
+  /** A case that pays by how it ends (content `CaseDef.pays`): what it would pay closing as the room stands now, and every way it can. */
+  readonly paying?: { readonly now: PayingView; readonly ways: readonly PayingView[] };
   /** What each module shows of its state (mechanic.ts observe), by module id; absent when none shows anything. */
   readonly mech?: Readonly<Record<string, Json>>;
   /** Each module's lines for the text game (mechanic.ts narrate of its view), in the modules' order; absent when none has any. */
@@ -1373,6 +1375,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
           ? { choice: "scryPlace", window: enc.piles.window.map(cview), revealed: pending.choice.revealed.map(cview), shuffledAt: pending.choice.shuffledAt, by: scrySource(pending, cview) }
           : { choice: pending.choice.choice, remaining: pending.choice.remaining, ...ownChoice(game, pending.choice) },
     intentsHidden: hidden,
+    ...payingView(es),
     ...mechView(es),
     ...unusedView(game),
     // V11: they happen next turn, so a count in them prints as its rule.
@@ -1560,6 +1563,18 @@ export function observe(game: Game, state: GameState): Observation {
     words: wordsOf(game),
     statuses: statusTableOf(game),
   };
+}
+
+/** A pay and its words: "12 to 18 gold and a card". */
+export type PayingView = LeadPay & { readonly text: string };
+
+/** What a case that pays by how it ends pays as the room stands, as a field to spread: none for a case its tier pays. */
+function payingView(es: EncSim): Pick<EncounterView, "paying"> {
+  const kase = caseDef(es.game.content, es.enc.caseId);
+  const now = wayPaid(es);
+  if (now === null) return {};
+  const ways = rewardsOf(es.game, es.run, kase, es.enc.soured).map((p): PayingView => ({ ...p, text: payText(es.game, p) }));
+  return { paying: { now: ways[kase.pays!.indexOf(now)]!, ways } };
 }
 
 /** The modules' views and their lines, as fields to spread: none when no module shows anything, so the first game's observation is unchanged. */

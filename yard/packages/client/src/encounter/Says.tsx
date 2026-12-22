@@ -1,0 +1,58 @@
+// A fight's odd rule in words (fights.md section 2, rule 2): its line stands large over the hand through the first turn,
+// in which nobody swings, and its short form stays by END TURN for the whole fight. Both are the case's own data
+// (mechanics case/rooms/rule.ts `Says`), so the numbers in them are the rule's.
+
+import type { EncounterModel } from "./model.ts";
+import { useTip } from "../shared/ui/Tip.tsx";
+import { Fact, PayCoin } from "../run/parts.tsx";
+
+type Says = { readonly line: string; readonly short: string };
+
+function saysOf(m: EncounterModel): Says | null {
+  const view = m.enc.mech?.["case"] as { readonly says?: Says } | undefined;
+  return view?.says ?? null;
+}
+
+/** The line, a caption as a comic page sets one: it takes no press, and the hand's cards rise over it. */
+export function SaysLine(props: { readonly m: EncounterModel }) {
+  const { m } = props;
+  const says = saysOf(m);
+  if (says === null || m.enc.turn > 1) return null;
+  const l = m.layout;
+  const across = l.phone === true ? l.backdrop : l.hand;
+  return (
+    <div data-region="says" style={{ position: "absolute", left: across.x, width: across.w, bottom: l.backdrop.h - (l.phone === true ? l.stage.y + l.stage.h * 0.52 : l.bottom.y - 4 * l.u), display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: 1 }}>
+      <span role="note" className="enc-says" style={{ fontSize: 25 * l.u }}>
+        {says.line}
+      </span>
+    </div>
+  );
+}
+
+/** The short form, one line in the spend clip, over END TURN; the whole line is under the pointer. */
+export function SaysShort(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
+  const says = saysOf(props.m);
+  const tip = useTip({ title: "The odd rule here", line: says?.line ?? "" }, { reduced: props.reduced });
+  if (says === null) return null;
+  return (
+    <span {...tip} data-region="says-short" role="note" className="enc-says-short" style={{ fontSize: Math.max(13, 17 * props.m.layout.u), ...(props.m.layout.phone === true ? { flexBasis: "auto" } : {}) }}>
+      {says.short}
+    </span>
+  );
+}
+
+/** What the case pays if it closes as the room stands, for a case that pays by how it ends; every way is under the pointer. */
+export function PaysNow(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
+  const { m } = props;
+  const paying = m.enc.paying;
+  const tip = useTip({ title: "What it pays", line: (paying?.ways ?? []).map((w) => `${w.says}: ${w.text}.`).join(" ") }, { reduced: props.reduced });
+  if (paying === undefined) return null;
+  const size = Math.max(16, 20 * m.layout.u);
+  return (
+    <span {...tip} data-region="pays-now" role="note" aria-label={`It would pay ${paying.now.text} now.`} className="enc-pays">
+      <span>{paying.now.says}:</span>
+      <PayCoin pay={paying.now} size={size} focusable={false} />
+      {paying.now.card && <Fact sym="gift" size={size} focusable={false} tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} />}
+    </span>
+  );
+}

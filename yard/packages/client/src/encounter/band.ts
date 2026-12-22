@@ -101,6 +101,8 @@ export function partLine(p: PartView, stepName: (key: StepKey) => string, who: (
       return words("heal", { n: p.amount }).line;
     case "rewrite":
       return rewriteLine(p, stepName(p.step), who);
+    case "hesitate":
+      return "Nobody swings this turn.";
     default:
       return null;
   }

@@ -14,7 +14,8 @@ export type ChipPart =
   | { readonly part: "block" }
   | { readonly part: "status"; readonly status: StatusId; readonly on: "you" | "self" | "enemies" }
   | { readonly part: "mech"; readonly glyph: string }
-  | { readonly part: "arrives" | "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "harm" | "drain" | "rewrite" | "swap" | "flag" | "heal" | "gold" | "tip" | "hesitate" | "cuff" };
+  | { readonly part: "harm"; readonly how: HowDone | null }
+  | { readonly part: "arrives" | "call" | "flees" | "junk" | "card" | "drinks" | "advance" | "drain" | "rewrite" | "swap" | "flag" | "heal" | "gold" | "tip" | "hesitate" | "cuff" };
 
 /** The chip's colour family, as the fight screen colours them: harm costs you, self hardens the enemy, board moves people, case touches the case. */
 export type ChipFamily = "harm" | "self" | "board" | "case" | "hurt" | "help";
@@ -56,7 +57,7 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
       case "damage": {
         // Rule 60's water: a Scene's damage to every enemy of a kind it names, the kind beside the number.
         if (op.op === "damage" && op.target.sel === "named") {
-          out.push({ part: { part: "harm" }, family: "board", n: num(op.amount), note: op.target.cast ?? content.enemies[op.target.enemy]?.name ?? "" });
+          out.push({ part: { part: "harm", how }, family: "board", n: num(op.amount), note: op.target.cast ?? content.enemies[op.target.enemy]?.name ?? "" });
           break;
         }
         if (op.op === "damage" && op.target.sel !== "player") break;

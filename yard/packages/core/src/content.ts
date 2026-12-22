@@ -195,6 +195,8 @@ export type TraitDef = { readonly id: string; readonly name: string; readonly sa
 export type EnemyDef = {
   readonly id: EnemyId;
   readonly name: string;
+  /** The name is his own ("Mr. Osgood"), so he is never one of a kind of thing: no "each", no "the". An elite and a boss always read so. */
+  readonly named?: true;
   readonly acts: readonly ActNo[];
   readonly role: string;
   readonly hp: number;
@@ -511,6 +513,13 @@ export type WaveDef = {
   readonly onIn?: Effect;
 };
 
+/**
+ * One way a case can pay. The first of a case's ways whose conditions all hold as it closes is the one it pays, read
+ * from the room as it stood; the last holds always. `says` names the way on the lead, in the fight and in the wiki
+ * ("Plumb standing"). A soured lead's card is left out, as everywhere (rule 118).
+ */
+export type PayWay = { readonly when: readonly Condition[]; readonly says: string; readonly gold: Gold; readonly card: boolean };
+
 export type CaseDef = {
   readonly id: CaseId;
   readonly name: string;
@@ -537,6 +546,8 @@ export type CaseDef = {
   readonly opening: Line | null;
   /** Rule 184: the bystanders as the encounter opens; a beat may move them. */
   readonly people: readonly Person[];
+  /** A fight the act's calendar makes harder in health and never in people: from day `from` of its act, everybody in it has `healthBps` of their health. Absent: none. */
+  readonly grows?: { readonly from: number; readonly healthBps: Bps };
   /** Rule 176: the first wave, on the board as your first turn starts. */
   readonly enemies: readonly EnemySlot[];
   /** Rule 176: the later waves, in the case's order; the last is its last wave (rules 181, 182). Empty when `enemies` is (lint 14). */
@@ -549,6 +560,8 @@ export type CaseDef = {
   readonly beats: readonly BeatDef[];
   readonly optional: OptionalStepDef | null;
   readonly rival: RivalDef | null;
+  /** A case that pays by how it ended (`PayWay`), in place of its tier's gold and card. Absent: what its tier pays. */
+  readonly pays?: NonEmpty<PayWay>;
   /** Happens when the case closes, before rewards ("sets letter_found unless the letter burned"). */
   readonly onClose: Effect;
   /** Rule 96: joins the board after the rewards. */
@@ -625,10 +638,12 @@ export type ActDef = {
   readonly boss: BossDef;
   /** Rule 120: day 4's new lead. */
   readonly midpoint: LeadId;
-  /** Rules 121, 132: the first two on Regular, all three on Hard. */
+  /** Rules 121, 132: the act's elites, dealt for the run (run/leads.ts actElites): two of them on Regular, three on Hard. */
   readonly elites: NonEmpty<LeadId>;
   /** Rule 149: leads that are not follow-ups, midpoint or elite. */
   readonly pool: readonly LeadId[];
+  /** What this act's fights pay by their tier, in place of the economy's (`goldRange`). Absent, or a tier left out: the economy's. */
+  readonly gold?: { readonly [T in CaseTier]?: Gold };
   /** Rules 111, 149: drawn when the pool runs out, and when walking the beat. */
   readonly street: NonEmpty<LeadId>;
   /**
@@ -831,12 +846,13 @@ export type Economy = {
  * Rule 100: what a won fight of this tier pays, as a range: the tier's `gold` where it is itself a range (`Gold`; LN540),
  * or a flat `gold` and `Economy.goldSpread` each way (ask only-skating T3-coin-shop, LN540). One number, `lo` equal to
  * `hi`, where the game states neither. The fight draws its gold with run/rewards.ts `caseGold`, and a screen that says a
- * fight's pay before the fight says this range. Throws for a spread that is not a whole number from 0 to the tier's
+ * fight's pay before the fight says this range. An act that states its own (`ActDef.gold`) pays that. Throws for a spread that is not a whole number from 0 to the tier's
  * gold, which would pay a fraction or take gold, and for a tier that states a range both ways.
  */
-export function goldRange(eco: Economy, tier: CaseTier): { readonly lo: number; readonly hi: number } {
-  const gold = eco.gold[tier];
-  const spread = eco.goldSpread?.[tier] ?? 0;
+export function goldRange(eco: Economy, tier: CaseTier, act?: Pick<ActDef, "gold">): { readonly lo: number; readonly hi: number } {
+  const own = act?.gold?.[tier];
+  const gold = own ?? eco.gold[tier];
+  const spread = own === undefined ? (eco.goldSpread?.[tier] ?? 0) : 0;
   if (typeof gold !== "number") {
     if (spread !== 0) throw new Error(`gold.${tier} is a range and goldSpread.${tier} is ${spread}: a tier states its range one way`);
     return { lo: gold.min, hi: gold.max };
@@ -950,6 +966,11 @@ export type Tuning = {
    * is half again); after a fill it comes as it first came. Absent: the returns come as the wave first came.
    */
   readonly lastWaveGrows?: { readonly grit: number; readonly healthBps: Bps };
+  /**
+   * Nobody swings on turn 1: the enemies a fight opens with come in as arrivals do (rule 54), just in, showing what they
+   * do on turn 2, and a Scene that hurts you starts on turn 2. Absent: they act on turn 1.
+   */
+  readonly firstInWait?: true;
   /**
    * Ask delve T3-wave-leaf: the searching players' leaf prices a written wave a cleared room brings (rule 180) as foes
    * already in the room, so felling the last foe is never read as a loss when the wave's fresh foes cost more than the

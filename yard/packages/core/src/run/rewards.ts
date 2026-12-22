@@ -1,8 +1,7 @@
 // Closing a case and its rewards (rules 96, 100-102, 123-125). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PassPay, PlayableCardDef, RelicRarity, StopDoes } from "../content.ts";
-import { goldRange } from "../content.ts";
+import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PassPay, PayWay, PlayableCardDef, RelicRarity, StopDoes } from "../content.ts";
 import type { CardId, RelicId } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
@@ -13,16 +12,16 @@ import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow, rollIndex } from "../rng.ts";
 import { cardDef, caseDef, createCard, gainPlace } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
-import { drive, runEffect } from "../engine/interpreter.ts";
+import { drive, evalCondition, runEffect } from "../engine/interpreter.ts";
 import { activeTriggers, fireHook } from "../engine/triggers.ts";
 import { pushTrigger } from "../engine/interpreter.ts";
 import type { OfferSlot } from "./economy.ts";
-import { economyMods, economyValue, offerSlots } from "./economy.ts";
+import { economyMods, economyValue, goldBounds, offerSlots } from "./economy.ts";
 import { clamp } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { healAfterCase } from "./difficulty.ts";
 import { endDay, startDay } from "./days.ts";
-import { addFollowUps, dropClosedLeads, joinsTake, shiftOpenLeads } from "./leads.ts";
+import { addFollowUps, dropClosedLeads, joinsTake, shiftOpenLeads, tierGold } from "./leads.ts";
 import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
@@ -155,9 +154,15 @@ export function fenceOnlyCards(game: Game): RewardCard[] {
  * likely, drawn once on a key of its own so no other roll of the run moves; one number draws no roll. The log's `gold`
  * says what was paid.
  */
-export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: EncounterKey): number {
-  const { lo, hi } = goldRange(game.content.economy, tier);
-  return hi === lo ? lo : lo + rollIndex(run, rngKeys.gold(enc), hi - lo + 1);
+export function caseGold(game: Game, run: RunState, tier: CaseTier, enc: EncounterKey, way: PayWay | null = null): number {
+  const { min, max } = way === null ? tierGold(game, run, tier) : goldBounds(way.gold);
+  return max === min ? min : min + rollIndex(run, rngKeys.gold(enc), max - min + 1);
+}
+
+/** The way this case is paying as the room stands now (content `CaseDef.pays`), or null for a case its tier pays. */
+export function wayPaid(es: EncSim): PayWay | null {
+  const ctx = { source: { src: "case" as const }, target: null, subject: null, paired: false };
+  return caseDef(es.game.content, es.enc.caseId).pays?.find((w) => w.when.every((c) => evalCondition(es, c, ctx))) ?? null;
 }
 
 /** Relics of these rarities the player does not own, in content order. */
@@ -297,6 +302,7 @@ export function closeCase(es: EncSim): void {
   // on: content that stops at Act 1 still pays them, then wins (rule 102).
   const bossWithExtras = def.tier === "boss" && run.act !== 3;
   es.log.open("reward", def.name);
+  const way = wayPaid(es);
   runCloseEffect(es, def.onClose);
   if (def.told !== undefined) es.log.emit({ e: "told", case: def.id, says: def.told });
   // Rule 102 (run-whole.md R9, 2026-12-06): closing the last act's boss case wins the run and pays nothing. A card, gold
@@ -323,7 +329,7 @@ export function closeCase(es: EncSim): void {
   fireCaseClosed(es, heals);
   // Rules 190, 191: the case's find goes into the kit, or a refused find's 15 gold comes before the case's own.
   dealOnClose(es, def, gainGold);
-  gainGold(es, caseGold(game, run, def.tier, enc.key));
+  gainGold(es, caseGold(game, run, def.tier, enc.key, way));
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardRoll[] = [];
   // Rule 100 (the one tuning's dial, 2026-12-08, BRIEF 5.19, the owner: "consistent double card rewards for elites ... We
@@ -358,7 +364,7 @@ export function closeCase(es: EncSim): void {
   if (def.tier === "elite") choices.push({ choice: "eliteRelic", key: rngKeys.relic(enc.key), ...(more("relics") > 0 ? { more: more("relics") } : {}) });
   // Rule 101: the boss relic; the heal after an Act 1 or 2 boss is rule 186's, between the acts (days.endDay).
   if (bossWithExtras) choices.push({ choice: "bossRelic", key: rngKeys.bossRelics(run.act) });
-  if (!soured && !joined) choices.push({ choice: "card", key: rngKeys.offer(enc.key), tier: def.tier, ...(more("picks") > 0 ? { picks: 1 + more("picks") } : {}) });
+  if (!soured && !joined && way?.card !== false) choices.push({ choice: "card", key: rngKeys.offer(enc.key), tier: def.tier, ...(more("picks") > 0 ? { picks: 1 + more("picks") } : {}) });
   choices.push(...bonus);
   // The run's own first choice, where the game gives it after the first fight (content `FirstChoice` at "firstFight").
   if (firstWon && game.content.firstChoice?.at === "firstFight") choices.push(...openingRolls(game));

@@ -229,7 +229,10 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       // the water going down off the red track. A kind it would hurt for nothing now (none of them stands, or no water
       // under them) has no chip: the number is what lands if you end now (rule 47), and nothing lands on nobody.
       case "harm":
-        if (p.amount > 0) out.push({ ...plain("board", String(p.amount), { title: `${i.name} · ${p.name} ${p.amount}`, line: `Each ${p.name} takes ${p.amount}.` }), faces: [p.enemy] });
+        if (p.amount > 0) out.push({ ...plain("board", String(p.amount), { title: `${i.name} · ${p.name} ${p.amount}`, line: p.how === undefined ? `Each ${p.name} takes ${p.amount}.` : `A swing at ${p.name}, not at you.` }), faces: [p.enemy] });
+        break;
+      case "hesitate":
+        out.push(plain("self", null, words("hesitate")));
         break;
       case "drain": {
         const m = ctx.meter;
