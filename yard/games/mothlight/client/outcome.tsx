@@ -1,9 +1,7 @@
 // What the card in your hand would do, shown on the foes before you let go of it: the play itself, run on a copy.
 
-import { useSyncExternalStore } from "react";
 import type { GameEvent, GameState, IntentView, LogEntry } from "../../../packages/core/src/index.ts";
 import { legalAction, observe, step } from "../../../packages/core/src/index.ts";
-import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import type { Placed } from "./table.tsx";
 import { played } from "./played.ts";
 
@@ -55,12 +53,6 @@ function tried(state: GameState, key: string): Outcome | null {
   }
   const page = observe(g, r.state).screen;
   return { you, foes, next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {} };
-}
-
-/** What the hand card being dragged is held over, by its drop name; null with no drag, or over nothing. */
-export function useOver(): string | null {
-  const read = () => drags.get()?.over ?? null;
-  return useSyncExternalStore(drags.subscribe, read, read);
 }
 
 /** The number a play would take, over the plate it takes it from. */

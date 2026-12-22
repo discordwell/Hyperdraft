@@ -43,7 +43,7 @@ it("is given a place, a size and a strength for every mark, at every moment of e
     sheet: (foot, lip, _paint, alpha) => { for (const [x, y] of [...foot, ...lip]) check(x, y); for (let i = 0; i < foot.length; i++) check(alpha(i / (foot.length - 1))); },
     band: (path, wide, _paint, alpha) => path.forEach(([x, y], i) => check(x, y, wide(i / (path.length - 1)), alpha(i / (path.length - 1)))),
   };
-  const at = (id: string, x: number): Spot => ({ id, x, y: 0.2, size: 1.8, foe: id !== "hero" }), pip = at("hero", -2.6), foe = at("e1", 2), other = at("e2", 3.4);
+  const at = (id: string, x: number): Spot => ({ id, art: id, x, y: 0.2, size: 1.8, foe: id !== "hero" }), pip = at("hero", -2.6), foe = at("e1", 2), other = at("e2", 3.4);
   const draw = (name: string, way: "to" | "from", marks: Cut["marks"], paint: (c: Cut, ms: number) => void, ms: number) => {
     for (let t = 0; t <= ms; t += 15) for (const k of [0, 2]) {
       doing = `${name} at ${t} ms`;

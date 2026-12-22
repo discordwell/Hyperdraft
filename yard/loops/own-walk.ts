@@ -6,7 +6,7 @@
 //
 // Players that pick from what is offered meet every kind of action and die early; one that looks an action ahead in a fight
 // goes further, for a game whose pack gives a door to its fight. The later acts are met by the game's own player, where it
-// has one: `pilot()` in its players/run.ts, which gives a state's next key. Exits 0, or 1 on a finding.
+// has one: `pilots.knows` in its players/run.ts (heads.ts), or a `pilot()` there, which gives a state's next key. Exits 0, or 1 on a finding.
 
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -102,8 +102,9 @@ export async function ownGame(m: Manifest): Promise<{ readonly e: E } & Required
   const e = (await loadShellClient(m)).engine as unknown as E;
   const pack = ((await import(packUrl(m))) as Readonly<Record<string, unknown>>)[m.pack.export];
   const players = join(m.root, "yard/games", m.id, "players/run.ts");
-  const pilot = existsSync(players) ? ((await import(pathToFileURL(players).href)) as { readonly pilot?: unknown }).pilot : null;
-  return { e, door: doorOf(pack), pilot: typeof pilot === "function" ? (pilot as Pilot) : null };
+  const own = existsSync(players) ? ((await import(pathToFileURL(players).href)) as { readonly pilot?: Pilot; readonly pilots?: { readonly knows?: (seed: number) => (s: S) => string } }) : {};
+  const knows = own.pilots?.knows;
+  return { e, door: doorOf(pack), pilot: knows !== undefined ? () => knows(1) : (own.pilot ?? null) };
 }
 
 async function main(argv: readonly string[]): Promise<number> {

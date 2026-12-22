@@ -43,6 +43,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   fillsWindow: true,
   forms: ["desk", "phone"],
   bleeds: true,
+  // Sail, the chart's Back and a card's last choice each stood where End turn comes up under a second tap.
+  settleMs: { phone: 600 },
   words: {
     intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",
@@ -76,7 +78,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     // On a phone a card asked for is lifted first, and then goes at the page's own button.
     if (a.t === "chooseCard") return { kind: "click", at, via: [`[data-card-uid="${a.card}"][data-card-zone="hand"]`] };
     // On a phone what is offered is read before it is taken: a tap on it brings the button that takes it (phone/sheet.tsx).
-    if (onPhone() && (READ_FIRST.has(a.t) || a.t === "mech")) return { kind: "click", at, via: [...(burning === undefined ? [] : [`[data-opens="ask-${burning}"]`]), ...first, `[data-opens="${l.key}"]`] };
+    if (onPhone() && (READ_FIRST.has(a.t) || a.t === "mech" || (a.t === "offDuty" && a.what === "rest"))) return { kind: "click", at, via: [...(burning === undefined ? [] : [`[data-opens="ask-${burning}"]`]), ...first, `[data-opens="${l.key}"]`] };
     return first.length === 0 ? { kind: "click", at } : { kind: "click", at, via: first };
   },
   frames,

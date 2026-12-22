@@ -12,6 +12,7 @@
 
 import { useState } from "react";
 import type { CardFaceView, CardSymbol, PartView } from "@yard/core";
+import { relicsOffered } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
 import { noirStory } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -275,7 +276,7 @@ export function Reward(props: { readonly frame: Frame }) {
                   taken.add(o.card);
                   return <Offer key={i} face={o} actionKey={key} act={act} onGhost={setGhost} textFloor={floor} />;
                 })
-              : choice.options.map((o) => <RelicOffer key={o.relic} relic={o.relic} name={o.name} text={o.text} act={act} width={relicWidth} actionKey={keyOf(obs, "takeRelic", (a) => a.relic === o.relic)} />)}
+              : relicsOffered(choice).map((o) => <RelicOffer key={o.relic} relic={o.relic} name={o.name} text={o.text} act={act} width={relicWidth} actionKey={keyOf(obs, "takeRelic", (a) => a.relic === o.relic)} />)}
           </div>
         </div>
         <div className="reward-foot">

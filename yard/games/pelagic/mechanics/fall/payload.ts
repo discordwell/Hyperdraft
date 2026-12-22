@@ -32,8 +32,7 @@ const floorOf = (s: FallState): readonly Follower[] => [...s.followers].sort(byJ
 
 // ---- what is legal ------------------------------------------------------------------------------------------------------------
 
-/** Whether this follower can rise: it has Rise and a card to go back to. */
-const canRise = (es: EncSim, s: FallState, f: Follower): boolean => f.card !== null && has(es, s, f, "rise");
+const canRise = (es: EncSim, s: FallState, f: Follower): boolean => has(es, s, f, "rise");
 
 /** Why this order cannot be taken now, or null. */
 function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownStrike[]): string | null {

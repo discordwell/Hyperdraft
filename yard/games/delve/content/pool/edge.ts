@@ -45,8 +45,9 @@ export const EDGE_KINDS = {
   // It breaks a weak front foe into the big one behind it: what is past the first hits the next twice as hard (S38;
   // 2026-12-22, it went on at its own size).
   crowbar: { name: "Crowbar", width: 2, type: "attack", rarity: "uncommon", course: { kind: "edge", arch: "edge", ops: [{ op: "hit", who: "front", size: s(3), overflow: 2 }] } },
-  // The next edge fires once more for each edge laid in its Work.
-  edgeonedge: { name: "Edge on Edge", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "edge", ops: [{ op: "timesPer", at: "next", count: "edges" }, LIFT_NEXT] } },
+  // 2026-12-22: a common, and it fires the hand's edges for those laid side by side (ops/edges.ts `edgesFromHand`): a deck
+  // of edges won 8 of 44 runs on Hard with ten cards a turn left unlaid.
+  edgeonedge: { name: "Edge on Edge", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "edge", ops: [{ op: "edgesFromHand" }, LIFT_NEXT] } },
   // Its own act (the referee's finding 2), and the forge raises it two tiers a raise (`forgeStep`). Digs as a Pick does.
   // A4 r2 (LN456: it needs a new reason to be a rare, since no edge is worked any more): each time it fires it fires a
   // tier higher for the rest of the fight, so it grows in every Work it is laid, and in each of its fires. 2026-12-22: and it

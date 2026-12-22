@@ -506,7 +506,8 @@ const RAVENOUS: ModuleExample = {
 };
 
 // light.hall, promise 14: in the Old Country no foe's intent shows until a light stands, but for the front Miner's pick
-// (2026-12-22), which lies on the course. Miners who come in together open one move further on each (light.order).
+// (2026-12-22), which lies on the course. Miners who come in together open one move further on each (light.order); the
+// second closes ranks on turn one (content/turn-one.ts), so the light then shows his strike.
 const HALL_DARK: ModuleExample = {
   id: "hall-dark",
   title: "In the Old Country no foe's intent shows until a light stands, but for the pick the King's Miner lays on the course",
@@ -526,7 +527,7 @@ const HALL_DARK: ModuleExample = {
       expect: [
         { check: "observed", id: "course", at: "lit", is: true },
         { check: "intent", actor: "F1", is: "Pick 12" },
-        { check: "intent", actor: "F2", is: "Close Ranks: gains 12 Guard" },
+        { check: "intent", actor: "F2", is: "Strike 14" },
         { check: "intent", actor: "F3", is: "Hammer 20 (batters your walls twice as hard)" },
       ],
     },

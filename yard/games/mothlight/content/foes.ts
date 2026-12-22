@@ -9,6 +9,8 @@ import { cardKey } from "./cards.ts";
 
 export const enemies: EnemyDef[] = [];
 
+/** How much harder the foes of an act hit than their moves were first written: a foe that stands must be felt. */
+const HARDER: Readonly<Partial<Record<ActNo, number>>> = { 2: 1.2, 3: 1.3 };
 const hit = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
 const block = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "self" } });
 const shield = (amount: number): Op => ({ op: "gainBlock", amount, target: { sel: "leftOfSelf" } });
@@ -29,7 +31,9 @@ function foe(act: ActNo, key: string, name: string, role: "regular" | "elite" | 
   const id = enemyId(`moth_${act}_${key}`);
   const actions = [] as unknown as [ActionDef, ...ActionDef[]];
   const softer = (op: Op): Op => (op.op === "attack" && typeof op.amount === "number" && typeof op.times === "number" ? { ...op, amount: op.amount - Math.floor((act - 1) / op.times) } : op);
-  const move = ([label, ...effect]: Move): ActionId => {
+  const harder = (op: Op): Op => (op.op === "attack" && typeof op.amount === "number" ? { ...op, amount: Math.round(op.amount * (HARDER[act] ?? 1)) } : op);
+  const move = ([label, ...written]: Move): ActionId => {
+    const effect = written.map(harder);
     const made = actionId(`${id}_${actions.length}`);
     actions.push({ id: made, name: label, effect: effect.map(softer), hardEffect: effect });
     return made;
@@ -67,6 +71,9 @@ const returns = (says: string, ...then: readonly Rise[]): Rule => ({ is: "return
 
 // ---- Act 1, Glass Harbour: one plain question each ----
 
+/** The Harbour Master's, each with a lamp of the quay. */
+const ARMS = 8;
+
 const harbour = {
   bottlecap: foe(1, "crab", "Bottlecap", "regular", 49, [], ["Pincer", hit(7)], ["Tuck in", block(4), hit(4)], ["Scuttle", hit(4, 2)]),
   dewbell: foe(1, "jelly", "Dewbell", "regular", 27, [], ["Pulse", hit(4)], ["Sting", on("bleeding"), hit(2)]),
@@ -80,7 +87,10 @@ const harbour = {
   port: foe(1, "port", "Port", "elite", 48, [{ is: "twin", n: 18 }], ["Red glare", hit(8)], ["Swing", hit(5), block(5)]),
   starboard: foe(1, "star", "Starboard", "elite", 48, [{ is: "twin", n: 18 }], ["Green glare", hit(3, 2)], ["Swing", hit(9)]),
   snuffer: foe(1, "snuff", "Old Snuffer", "elite", 98, [{ is: "drinks", n: 3 }], ["Pinch", hit(10)], ["Smother", block(8), hit(7)], ["Snuff", hit(13)]),
-  king: foe(1, "boss", "The Buoy King", "boss", 168, [], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
+  king: foe(1, "boss", "The Buoy King", "boss", 145, [{ is: "rights", n: 35 }], ["Black tide", hit(10), block(5)], ["Shipwreck", hit(5, 2)], ["Low water", block(5), hit(6)], ["High water", hit(16)]),
+  // Two hard turns, then three light ones that leave you worse off for the next two: waiting him out costs more each round.
+  master: foe(1, "master", "The Harbour Master", "boss", 160, [{ is: "arms", n: ARMS }],
+    ["Harbour dues", hit(2, ARMS)], ["All hands", hit(3, ARMS)], ["Ink", on("shaken", 1), hit(1, ARMS)], ["Batten down", block(8), hit(1, ARMS)], ["Roll call", hit(1, ARMS), flame(1)]),
 };
 
 // ---- Act 2, the Drowned Choir: a shell, a hide, and foes who listen to what you play ----
@@ -128,7 +138,7 @@ const sound = {
   dial: foe(3, "dial", "Star Dial", "elite", 280, [{ is: "dial" }], ["North", hit(44)], ["East", block(18), hit(20)], ["South", hit(11, 3)], ["West", on("exposed"), shadow, hit(15)]),
   mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "mourns", n: 4 }], ["Veil", block(12), hit(13)], ["Lament", hit(22)], ["Wail", hit(10, 2)]),
 };
-const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: sound.droplet, count: 2, name: "Droplet" }], ["Moonburn", on("bleeding"), hit(11)], ["Falling stars", hit(6, 3)]);
+const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: sound.droplet, count: 2, name: "Droplet" }], ["Moonburn", on("bleeding"), hit(11)], ["Falling stars", hit(5, 3)]);
 const last = foe(3, "last", "The Last Dark", "boss", 200, [{ is: "fears" }], ["Nightfall", hit(40)], ["No stars", hit(17, 2)], ["Hush of the sea", block(18), hit(28)]);
 const ring = foe(3, "ring", "The Diamond Ring", "boss", 185, [{ is: "spines", n: 2 }], ["Glitter", hit(6, 4)], ["Flare", hit(26)]);
 const total = foe(3, "total", "Totality", "boss", 175, [{ is: "hide", n: 5 }], ["Black noon", hit(30)], ["Cold wind", hit(12, 2)]);

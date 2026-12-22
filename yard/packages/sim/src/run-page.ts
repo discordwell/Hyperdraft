@@ -33,6 +33,7 @@ const CHOICES: Readonly<Record<string, string>> = {
   eliteRelic: "a choice of relics",
   bossRelic: "a boss's choice of relics",
   prizeRelic: "a choice of relics",
+  thing: "a choice of what a stop holds",
   reward: "a reward",
   board: "the choice of where to go",
   fence: "the shop",

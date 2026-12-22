@@ -10,7 +10,7 @@ import { lineTuning } from "./tuning.ts";
 /** The spot of a fight whose case names none (the check names it): a floor, the plainest ground, of spin. */
 const NO_SPOT: CaseLine = { spot: "floor", kinds: ["spin"] };
 
-/** The line as a fight opens: empty but for a bar the run kept (`keepLine`), the closing-in count at 0 (as if she had just landed), the spot from the case, Slate Tape's Grip. */
+/** The line as a fight opens: empty but for a bar the run kept (`keepLine`), the closing-in count at 0 (as if she had just landed), the spot from the case. */
 export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
   const t = lineTuning(es.game);
   const kase = caseLineOf(es.game, es.enc.caseId) ?? NO_SPOT;
@@ -20,12 +20,13 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     trickPoints: 0,
     plainPoints: 0,
     bar: kept?.bar == null ? emptyBar() : { ...kept.bar },
-    grip: es.run.relics.includes(part("slate_tape")) ? t.parts.slateTape : 0,
+    grip: 0,
     closing: 0,
     held: 0,
     keepBlock: false,
     printed: emptyBar(),
     tricksThisTurn: 0,
+    shuffled: false,
     mult: 0,
     windUps: 0,
     ridden: 0,
@@ -47,6 +48,10 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     seized: [],
     landedOn: [],
     mostTaken: [],
+    gotUp: [],
+    keptDown: [],
+    biggestOn: [],
+    called: null,
     receiver: false,
     reached: 0,
     cameOut: false,

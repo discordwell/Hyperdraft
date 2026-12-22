@@ -420,19 +420,21 @@ export type Told = ToldOf & { readonly ev: FallEv; readonly n: number };
 /** One of hers that will take its Sting as her next turn starts, and whether it sinks of it. */
 export type StingAhead = { readonly follower: number; readonly n: number; readonly sinks: boolean };
 /**
- * What an action would do, run on a copy with everything hidden taken out of it: every event in order, the state after,
- * and what it cannot know. `draws`: cards that would be drawn or looked at. A number after the first of them may change.
- * `blind`: the foes whose move is hidden, so that nothing of theirs is told and what they do comes on top of it.
- * For END TURN, `hunt`: where in `told` the hunt's turn begins (its length where nothing comes of it), or null where the
+ * One playing of an action on a copy, everything hidden taken out of it: every event in order, and the state after. For
+ * END TURN, `hunt`: where in `told` the hunt's turn begins (its length where nothing comes of it), or null where the
  * fight is over before it; and `stings`: what comes just past `after`, before she can do anything about it.
  */
-export type Ahead<S> = {
-  readonly told: readonly Told[];
-  readonly after: S;
+export type Playing<S> = { readonly told: readonly Told[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[] };
+/**
+ * What an action would do, and what it cannot know. `draws`: cards that would be drawn or looked at, the first of them
+ * before `told[from]`. `others`, played when first asked for: where there are any, the action played on with other cards on top of the deck, a look
+ * answered in each: what is the same in all of them comes so whatever the cards are, and what is not hangs on them.
+ * `blind`: the foes whose move is hidden, so that nothing of theirs is told and what they do comes on top of it.
+ */
+export type Ahead<S> = Playing<S> & {
   readonly unknown: { readonly draws: number; readonly from: number | null };
+  readonly others: () => readonly Playing<S>[];
   readonly blind: readonly number[];
-  readonly hunt: number | null;
-  readonly stings: readonly StingAhead[];
 };
 
 // ---- tuning: `content.tuning.mech.fall` -------------------------------------------------------------------------------------
@@ -468,6 +470,8 @@ export type FallTuning = {
   readonly practice: { readonly price: number; readonly more: number };
   readonly catch: { readonly normal: number; readonly elite: number; readonly boss: number };
   readonly deedPays: number;
+  /** What the searching bot likes beyond what its value sees, in health for each follower that rises. 0 in the game; a measure sets it (`--tuning mech.fall.likes.rise=3`). */
+  readonly likes: { readonly rise: number };
   readonly unknown: { readonly littleHealth: number; readonly someHealth: number; readonly littleCatch: number; readonly someCatch: number; readonly littleHeal: number };
 };
 export type PelagicTuning = Tuning & { readonly mech: { readonly [FALL]: FallTuning } };

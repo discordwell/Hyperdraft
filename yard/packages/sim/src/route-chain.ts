@@ -297,7 +297,8 @@ export function mapWalk(game: Game, obs: Observation): Walk | null {
         return { t: "fight", fight: { tier: does.tier, kind, ...(kase === undefined ? {} : { case: kase }) }, pays: shown?.pays === undefined ? tierPay(game, does.tier) : payOf(shown.pays) };
       }
       case "prize":
-        return { t: "prize", pays: shown?.pays === undefined ? { relics: (does.relics ?? 0) > 0 ? 1 : 0, cards: does.card !== undefined || does.cards !== undefined ? 1 : 0, gold: does.gold ?? 0 } : payOf(shown.pays) };
+        // One of the things it holds counts as a card: the best of them is worth no less.
+        return { t: "prize", pays: shown?.pays === undefined || does.oneOf !== undefined ? { relics: (does.relics ?? 0) > 0 ? 1 : 0, cards: does.card !== undefined || does.cards !== undefined || does.oneOf !== undefined ? 1 : 0, gold: does.gold ?? 0 } : payOf(shown.pays) };
       // A module's act at the stop (core `StopDoes` mech; Last Train's Pick-up and Offer) is, as an event is, the game's own there.
       case "mech":
       case "event":
