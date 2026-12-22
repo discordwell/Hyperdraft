@@ -261,6 +261,31 @@ def test_a_card_that_would_do_nothing_is_refused_and_says_why():
         assert refused.disabled_reason
 
 
+def test_a_listening_post_empties_what_is_launched_beside_it():
+    s = sea({}, {"Listening Post": SURFACE}, hand=("Pack Runner",))
+    C.do(s, next(m for m in C.moves(s) if m.source == "Pack Runner" and m.depth == SURFACE))
+    runner = s.boats["Pack Runner"]
+    assert s.seen(runner) and not runner.loaded
+    s = sea({"Wolf Cub": SURFACE}, {"Listening Post": PERISCOPE})
+    C.do(s, Move("dive", "Wolf Cub", depth=PERISCOPE))
+    assert s.seen(s.boats["Wolf Cub"]) and s.boats["Wolf Cub"].loaded
+
+
+def test_a_jammer_weakens_enemy_aircraft_only():
+    s = sea({"Patrol Bomber": SURFACE, "Hammerhead": SURFACE}, {"Jammer Boat": DEEP})
+    assert s.power(s.boats["Patrol Bomber"]) == CARDS["Patrol Bomber"].power - 1
+    assert s.power(s.boats["Hammerhead"]) == CARDS["Hammerhead"].power
+
+
+def test_crush_depth_doctrine_dives_without_sonar():
+    s = sea({"Wolf Cub": SURFACE}, sonar=0)
+    assert not [m for m in C.moves(s) if m.kind == "dive" and m.source == "Wolf Cub"]
+    s.sides[0].standing.append(Held("d", CARDS["Crush-Depth Doctrine"]))
+    hull = s.flagship(1).left
+    C.do(s, Move("dive", "Wolf Cub", depth=PERISCOPE))
+    assert (s.sides[0].sonar, s.flagship(1).left) == (0, hull - 1)
+
+
 def test_every_wolfpack_doctrine_counts():
     s = sea({"Hammerhead": MID, "Wolf Cub": MID})
     s.sides[0].shots = 2
