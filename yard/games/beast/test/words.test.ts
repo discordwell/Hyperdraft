@@ -140,12 +140,12 @@ describe("a card's words, read from its operations", () => {
     expect(textAt("put_up_bars", 1, g)).toBe("Put up 9 bars. Quiet.");
   });
 
-  // Regression (A1 r1, the verifier's finding 2): Read Me the Rules said only core's put-back, so a second one played
+  // Regression (A1 r1, the verifier's finding 2): Read Me the Rules (Give It Away now) said only core's put-back, so a second one played
   // after the first drew the two cards below the card put back, and nothing the player saw said why (cage.put-back).
   it("core's operations on a card are said in core's words, and another module's word in that module's; a card put back says it waits for the next hand", () => {
-    expect(textAt("read_rules", 0)).toBe("Draw 2 cards, then put a card back on top for next turn. Quiet.");
-    // T5 r9 (looker-rules finding 7): Take Cover 8, its better face 12.
-    expect(textAt("take_cover", 1)).toBe("Gain 12 Block. Quiet.");
+    expect(textAt("give_away", 0)).toContain("raw 2 cards, then put a card back on top for next turn. Quiet.");
+    expect(textAt("read_rules", 0)).toBe("Discard as many as 2 cards from your hand, then draw one more than that. Quiet.");
+    expect(textAt("take_cover", 1)).toBe("Gain 7 Block, and Block you have left stays for your next turn and grows by half. Quiet.");
     // A3 r1: the dares' numbers are P-dares'; the order (the dare first, the cage's words, Used up, the Loud) is the cage's.
     expect(textAt("last_to_leave", 0)).toBe(`Dare: the next door shuts on ${num("last_to_leave", 0, "bet")} or more. Put up ${num("last_to_leave", 0, "bars")} bars. Used up. Quiet.`);
     expect(textAt("double_dare", 0)).toBe(`Dare: the next door shuts on ${num("double_dare", 0, "bet")} or more. Gain ${num("double_dare", 0, "hype")} Hype. Used up. ${loudSaid(faceOf("double_dare", 0).loud)}`);
@@ -258,7 +258,7 @@ describe("openings: no two cards read alike and differ in what stays or leaves (
     for (const tier of [0, 1]) expect(wordsAlike(seen(game, tier)).filter((p) => /Packed House|Bars on the House|Lights Flicker/.test(p))).toEqual([]);
   });
 
-  it("break: a dare card that opens \"Put up 10 bars.\", caught by the look-alike reading beside Steel Bars", () => {
+  it("break: a dare card that opens \"Put up 10 bars.\", caught by the look-alike reading beside Put Up Bars", () => {
     const barsFirst: NonNullable<Mechanic["cardText"]> = (g, c, tier) => {
       const text = cageCardText(g, c, tier);
       return c.id === kindId("last_to_leave") && text !== null ? text.replace(/^(Dare: [^.]*\.) (Put up \d+ bars\.)/, "$2 $1") : text;
@@ -266,7 +266,7 @@ describe("openings: no two cards read alike and differ in what stays or leaves (
     const planted = wordsGame({ ...cage, cardText: barsFirst });
     expect(textAt("last_to_leave", 0, planted)).toMatch(new RegExp(`^Put up ${num("last_to_leave", 0, "bars")} bars\\. Dare: `));
     const pairs = wordsAlike(seen(planted, 0, PROBE)).filter((p) => p.includes("Last to Leave"));
-    expect(pairs.some((p) => p.includes("Steel Bars"))).toBe(true);
+    expect(pairs.some((p) => p.includes("Put Up Bars"))).toBe(true);
     for (const p of pairs) expect(p).toMatch(/open alike \("Put up # bars\."\).*Last to Leave (is )?at exhausted/);
   });
 });
@@ -403,8 +403,11 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     loseBlock: () => 0,
     usedUp: () => 0,
     handSize: () => 0,
+    firstCard: () => false,
     useUpHand: () => 0,
     useUpTop: () => 0,
+    askHand: () => {},
+    fromBox: () => {},
   };
 }
 
@@ -456,7 +459,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
     const s = cageWith({ spooked: [1], prized: [1] });
     const v = cageView(all, new Map([[1, "Hall Moth 1"], [2, "Office Chair 2"]]), s, board(all), ctx(), new Set());
     expect(v.things.map((x) => x.marks.map((m) => m.name))).toEqual([["Spooked", "Prize"], ["Hiding"]]);
-    expect(v.things[0]!.marks[0]!.tip).toBe("Every Loud number lands on it once more for each Spooked.");
+    expect(v.things[0]!.marks[0]!.tip).toBe("Every Loud number lands on it twice.");
     // A3 r1 (B7): Spooked stacks, and its chip carries its number.
     expect(cageView(all, new Map(), cageWith({ spooked: [1, 1] }), board(all), ctx(), new Set()).things[0]!.marks[0]!.n).toBe(2);
     const found = cageView(all, new Map(), cageWith({ found: [2] }), board(all), ctx(), new Set());

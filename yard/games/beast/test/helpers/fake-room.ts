@@ -81,6 +81,8 @@ export type Room = {
   readonly said: (ev: CageEvent) => Emitted[];
   /** The card being played now (`playKind` sets it), which the port names as its card. */
   readonly playing: { card: import("../../mechanics/types.ts").CardInfo | null };
+  /** Whether the card being played is the turn's first (`CagePort.firstCard`): a test that plays one sets it. */
+  readonly turn: { first: boolean };
 };
 
 /** The draft tuning: `CAGE_TUNING`, with a test's changes over it. */
@@ -127,6 +129,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
   const board = [...all];
   // The card `playKind` is playing now, as the real port is made for one card (A3 r1: The Bullhorn reads whether it is aimed).
   const playing: { card: import("../../mechanics/types.ts").CardInfo | null } = { card: null };
+  const turn = { first: false };
   const caged: number[][] = [];
   const atCage: Room["atCage"] = [];
   const events: Emitted[] = [];
@@ -189,6 +192,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       const got = Math.max(0, Math.min(n, hero.pile));
       hero.pile -= got;
       hero.hand += got;
+      s.drawn += got;
       return got;
     },
     block: (n: number) => {
@@ -204,6 +208,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     },
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => playing.card ?? opts.card ?? null,
+    firstCard: () => turn.first,
     loseNerveFrom: (uid: number, n: number) => port.loseNerve(uid, n),
     setStars: (uid: number, n: number) => {
       const x = onBoard(uid);
@@ -238,6 +243,13 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       hero.used += got;
       return got;
     },
+    // He answers at once: as many as he may.
+    askHand: (_ev, n: number) => {
+      hero.hand -= Math.min(n, hero.hand);
+    },
+    fromBox: (uids) => {
+      hero.hand += uids.length;
+    },
   };
   const hits = (uid: number): number => {
     const x = thing(uid);
@@ -245,7 +257,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     const d = x.hit + x.cornered + x.count;
     return x.star ? Math.floor(d * 0.75) : d;
   };
-  return { s, port, ctx: opts.ctx ?? ctxOf(), hero, board, caged, atCage, events, thing, fright, hits, said: (ev) => events.filter((e) => e.ev === ev), playing };
+  return { s, port, ctx: opts.ctx ?? ctxOf(), hero, board, caged, atCage, events, thing, fright, hits, said: (ev) => events.filter((e) => e.ev === ev), playing, turn };
 }
 
 /** The rules' card-word act, or a planted copy of it. */

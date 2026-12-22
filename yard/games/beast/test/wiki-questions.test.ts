@@ -235,7 +235,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       { setup: fight(room("mirror"), { M1: 1, M2: 2 }, [...some(3, "Horn", "air_horn"), ...some(2, "Duck", "duck")]), script: [play("Horn1"), play("Horn2"), now(...thing(0, { fright: 6, inCage: false }), ...thing(1, { inCage: false })), play("Horn3"), now(...thing(0, { fright: 9, inCage: true }), ...thing(1, { fright: 9, inCage: true }))] },
       {
         setup: fight(room("mirror"), { M1: 1, M2: 2 }, [...some(2, "Cold", "cold_spot"), ...some(12, "Duck", "duck")]),
-        script: [play("Cold1"), play("Cold2"), now(...thing(1, { inCage: false })), end(), play("Duck4"), now(...thing(1, { inCage: false })), end(), now(...thing(1, { inCage: false })), play("Duck9"), now(...thing(0, { inCage: true }), ...thing(1, { inCage: true }))],
+        script: [play("Duck1"), play("Duck2"), play("Cold1"), play("Cold2"), now(...thing(1, { inCage: false })), end(), play("Duck4"), now(...thing(1, { inCage: false })), end(), now(...thing(1, { inCage: false })), play("Duck9"), now(...thing(0, { inCage: true }), ...thing(1, { inCage: true }))],
       },
     ],
   },
@@ -318,10 +318,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "block-bars": {
     says: "no",
-    shows: "Behind 20 Block no health goes and the two Night Guards still cut 2 bars each. Behind 5 Block a moth that got out still breaks 6 bars.",
+    shows: "Behind 20 Block no health goes and the two Night Guards still cut 2 bars each. Behind 7 Block a moth that got out still breaks 6 bars.",
     plays: [
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Bars1", "put_up_bars"), ...some(14, "Quiet", "wait_for_it")]), script: [play("Bars1"), end(), play("Quiet5"), play("Quiet6"), play("Quiet7"), play("Quiet8"), now({ check: "block", is: 20 }, seen("bars", 6), hp(58)), end(), now(hp(58), seen("bars", 2))] },
-      { setup: TENANT([...some(2, "Surprise", "surprise"), card("Bars1", "put_up_bars"), ...some(7, "Quiet", "wait_for_it")]), script: [play("Surprise1", "Moth"), play("Surprise2", "Moth"), play("Bars1"), play("Quiet1"), now({ check: "block", is: 5 }), end(), now(seen("bars", 0), hp(70))] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Bars1", "put_up_bars"), ...some(14, "Duck", "duck")]), script: [play("Bars1"), end(), play("Duck5"), play("Duck6"), play("Duck7"), play("Duck8"), now({ check: "block", is: 20 }, seen("bars", 6), hp(58)), end(), now(hp(58), seen("bars", 2))] },
+      { setup: TENANT([...some(2, "Surprise", "surprise"), card("Bars1", "put_up_bars"), ...some(7, "Cover", "take_cover")]), script: [play("Surprise1", "Moth"), play("Surprise2", "Moth"), play("Bars1"), play("Cover1"), now({ check: "block", is: 7 }), end(), now(seen("bars", 0), hp(70))] },
     ],
   },
   "no-dodge": {
@@ -340,11 +340,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "loud-who": {
     says: "fact",
-    shows: "Surprise! aimed at one moth lands its Loud 1 on all three, the caged one among them. Under the Bed, aimed and quiet, reaches its own moth alone.",
+    shows: "Surprise! aimed at one moth lands its Loud 1 on all three, the caged one among them. Under the Bed, aimed and quiet, reaches its own moth alone (Duck comes first, so that its Creeped Out waits for the next turn).",
     plays: [
       {
         setup: fight(fightId("moths"), { M1: 1, M2: 2, M3: 3 }, [...some(3, "Surprise", "surprise"), card("Bed", "under_bed"), card("Duck", "duck")]),
-        script: [play("Bed", "M1"), now(...thing(0, { fright: 2 }), ...thing(1, { fright: 0 }), ...thing(2, { fright: 0 })), play("Surprise1", "M1"), now(...thing(0, { fright: 8, inCage: true }), ...thing(1, { fright: 1 }), ...thing(2, { fright: 1 })), play("Surprise2", "M2"), now(...thing(0, { fright: 9, panic: 1 }), ...thing(1, { fright: 7 }), ...thing(2, { fright: 2 }))],
+        script: [play("Duck"), play("Bed", "M1"), now(...thing(0, { fright: 2 }), ...thing(1, { fright: 0 }), ...thing(2, { fright: 0 })), play("Surprise1", "M1"), now(...thing(0, { fright: 8, inCage: true }), ...thing(1, { fright: 1 }), ...thing(2, { fright: 1 })), play("Surprise2", "M2"), now(...thing(0, { fright: 9, panic: 1 }), ...thing(1, { fright: 7 }), ...thing(2, { fright: 2 }))],
       },
     ],
   },
@@ -422,19 +422,20 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hype-use": {
     says: "fact",
-    shows: "At 3 Hype The Unboxing frightens 15 and not its 6, and The Big Reveal frightens each 13 and not its 4, and leaves none. Surprise! frightens 5 with Hype or without.",
+    shows: "At 2 Hype The Unboxing frightens 12 and not its 6, and The Big Reveal frightens each 10 and not its 4, and leaves none. Surprise! frightens 5 with Hype or without.",
     plays: [
-      { setup: fight(room("a2_white_room"), { Big: 1 }, [card("Box1", "unboxing"), card("Hype", "wait_for_it"), card("Box2", "unboxing"), ...some(2, "Duck", "duck")]), script: [play("Box1", "Big"), now(...thing(0, { fright: 7 })), play("Hype"), now(seen("hype", 3)), play("Box2", "Big"), now(...thing(0, { fright: 7 + 6 + 3 * 3 + 1 }), seen("hype", 3))] },
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "wait_for_it"), card("Reveal", "big_reveal"), ...some(3, "Duck", "duck")]), script: [play("Hype"), play("Reveal"), now(...thing(0, { fright: 4 + 3 * 3 }), ...thing(1, { fright: 4 + 3 * 3 }), seen("hype", 0))] },
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "hype_man"), card("Quiet", "wait_for_it"), card("Surprise", "surprise"), card("Reveal", "big_reveal"), card("Duck", "duck")]), script: [play("Quiet"), play("Surprise", "G1"), now(...thing(0, { fright: 6 }), seen("hype", 3))] },
+      { setup: fight(room("a2_white_room"), { Big: 1 }, [card("Box1", "unboxing"), card("Hype", "wait_for_it"), card("Box2", "unboxing"), ...some(2, "Duck", "duck")]), script: [play("Box1", "Big"), now(...thing(0, { fright: 7 })), play("Hype"), now(seen("hype", 2)), play("Box2", "Big"), now(...thing(0, { fright: 7 + 6 + 3 * 2 + 1 }), seen("hype", 2))] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "wait_for_it"), card("Reveal", "big_reveal"), ...some(3, "Duck", "duck")]), script: [play("Hype"), play("Reveal"), now(...thing(0, { fright: 4 + 3 * 2 }), ...thing(1, { fright: 4 + 3 * 2 }), seen("hype", 0))] },
+      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "hype_man"), card("Quiet", "wait_for_it"), card("Surprise", "surprise"), card("Reveal", "big_reveal"), card("Duck", "duck")]), script: [play("Quiet"), play("Surprise", "G1"), now(...thing(0, { fright: 6 }), seen("hype", 2))] },
     ],
   },
   "hype-get": {
     says: "fact",
-    shows: "Hype Man gives 5, Turn It Up and Wait For It 3 each, and Go Viral makes 11 into 22. Surprise! gives none on a thing that is not On Camera, and 1 on one that is.",
+    shows: "Hype Man gives 5, Turn It Up 3, and Wait For It 2 and as the turn ends 2 for each of the four cards kept. Go Viral makes 10 into 20. Surprise! gives none on a thing that is not On Camera, and 1 on one that is.",
     plays: [
-      { setup: fight(room("a2_white_room"), { Big: 1 }, [card("Man", "hype_man"), card("Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral"), ...some(6, "Duck", "duck")]), script: [play("Man"), now(seen("hype", 5)), play("Wait"), now(seen("hype", 8)), play("Up"), now(seen("hype", 11)), play("Viral"), now(seen("hype", 22))] },
-      { setup: fight(room("a2_white_room"), { Big: 1 }, [...some(2, "Surprise", "surprise"), card("Face", "thumbnail"), card("Up", "wait_for_it"), card("Duck", "duck")]), script: [play("Up"), play("Surprise1", "Big"), now(seen("hype", 3)), play("Face", "Big"), now(seen("hype", 4)), play("Surprise2", "Big"), now(seen("hype", 5))] },
+      { setup: fight(room("a2_white_room"), { Big: 1 }, [card("Man", "hype_man"), card("Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral"), ...some(6, "Duck", "duck")]), script: [play("Man"), now(seen("hype", 5)), play("Wait"), now(seen("hype", 7)), play("Up"), now(seen("hype", 10)), play("Viral"), now(seen("hype", 20))] },
+      { setup: fight(room("a2_white_room"), { Big: 1 }, [card("Wait", "wait_for_it"), card("Up", "turn_it_up"), ...some(8, "Duck", "duck")]), script: [play("Wait"), now(seen("hype", 2)), end(), now(seen("hype", 2 + 2 * 4))] },
+      { setup: fight(room("a2_white_room"), { Big: 1 }, [...some(2, "Surprise", "surprise"), card("Face", "thumbnail"), card("Up", "wait_for_it"), card("Duck", "duck")]), script: [play("Up"), play("Surprise1", "Big"), now(seen("hype", 2)), play("Face", "Big"), now(seen("hype", 3)), play("Surprise2", "Big"), now(seen("hype", 4))] },
     ],
   },
   views: {

@@ -20,7 +20,7 @@ import { breakPreview, picksOn } from "../cage.tsx";
 import type { BeastEvent, BeastObs, CageTurn, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { cardNumbers, chipNumber, pickOf } from "../table.tsx";
-import { turnOf } from "../turn.tsx";
+import { stacksOn, turnOf } from "../turn.tsx";
 
 type Card = readonly [KindKey, 0 | 1];
 
@@ -101,7 +101,7 @@ describe("what the page shows before a play is what the play does", () => {
       const { after, key } = cast(s, k, target);
       const pv = turn(s).previews[key]!;
       const now = turn(after).cage;
-      expect(pv.things).toEqual(Object.fromEntries(now.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage }])));
+      expect(pv.things).toEqual(Object.fromEntries(now.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage, marks: stacksOn(t) }])));
       expect([pv.push, pv.bars, pv.hype, pv.block]).toEqual([now.push, now.bars, cageState(after).hype, after.screen.screen === "encounter" ? after.screen.enc.player.block : null]);
     }
   });
@@ -113,7 +113,7 @@ describe("what the page shows before a play is what the play does", () => {
       const { after, key } = cast(s, k, k === "prize" ? rack.uid : null);
       const pv = turn(s).previews[key]!;
       const loud = (KINDS[k] as Kind).upgraded.loud;
-      expect(pv.things[String(rack.uid)]).toEqual({ fright: rack.fright + loud, panic: 0, push: rack.push, inCage: false, atLeast: true });
+      expect(pv.things[String(rack.uid)]).toEqual({ fright: rack.fright + loud, panic: 0, push: rack.push, inCage: false, marks: {}, atLeast: true });
       expect(breakPreview(rack, pv.things[String(rack.uid)]!)!.title).toBe(`${rack.fright + loud} Fright or more`);
       expect(turn(after).cage.things.find((x) => x.uid === rack.uid)!.fright).toBeGreaterThan(rack.fright + loud);
       // A move that hits for another number makes the same preview.

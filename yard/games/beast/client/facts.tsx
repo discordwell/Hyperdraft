@@ -162,9 +162,11 @@ export const facts: FactsTable<Shape> = {
     const e = fightOf(o);
     if (e === null) return t;
     // The draw pile (the cards put back on top, core's window, and the unseen ones), the cards out this turn (in the
-    // observation's discard pile until the turn ends), the discard pile without them, and the cards used up. The cards out are the turn's (`CageTurn.played`), which is null while the hand
+    // observation's discard pile until the turn ends), the discard pile without them, the cards used up, and those in the Cardboard Box
+    // (in the observation's exhausted pile, named by `standing`). The cards out are the turn's (`CageTurn.played`), which is null while the hand
     // waits on a choice: then which of the discard pile are out cannot be told, and neither count is given.
-    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length });
+    const boxed = e.standing?.length ?? 0;
+    Object.assign(t, { [valueField.block(HERO)]: e.block, [VALUE.draw]: e.window.length + e.unseenCount, [VALUE.exhausted]: e.exhausted.length - boxed, [VALUE.box]: boxed });
     if (o.turn !== null) {
       const out = outNow(o);
       const played = e.discard.filter((c) => out.has(uidOf(c.uid))).length;
@@ -196,7 +198,7 @@ export const facts: FactsTable<Shape> = {
     return t;
   },
   // Where each thing a claim of the page's names stands (page.ts `Says`; LN116, the template's `where`): a card in the
-  // hand, out this turn, in the discard pile, used up or shown by a look; a thing loose, in the cage, or shut in a cell. From the
+  // hand, out this turn, in the discard pile, used up, in the Cardboard Box or shown by a look; a thing loose, in the cage, or shut in a cell. From the
   // observation alone: the generated sweep holds the page's claims to where things are before and after the step.
   where: (o) => {
     const e = fightOf(o);
@@ -206,7 +208,8 @@ export const facts: FactsTable<Shape> = {
     for (const c of e.hand) at[WHERE.card(uidOf(c.uid))] = "hand";
     // While the hand waits on a choice the turn is null, and which of the discard pile are out cannot be told: none is placed.
     if (o.turn !== null) for (const c of e.discard) at[WHERE.card(uidOf(c.uid))] = out.has(uidOf(c.uid)) ? "played" : "discard";
-    for (const c of e.exhausted) at[WHERE.card(uidOf(c.uid))] = "exhausted";
+    const boxed = new Set((e.standing ?? []).map(uidOf));
+    for (const c of e.exhausted) at[WHERE.card(uidOf(c.uid))] = boxed.has(uidOf(c.uid)) ? "box" : "exhausted";
     // The cards a look shows while it waits (the shell's shared look, ui/Sort.tsx): each leaves the look on its answer.
     if (e.pending?.choice === "scryPlace") for (const c of [...e.pending.window, ...e.pending.revealed]) at[WHERE.card(uidOf(c.uid))] = "look";
     const inside = inCageNow(o);
@@ -344,6 +347,9 @@ function cardIn(s: S, name: string): number {
   if (c === undefined) throw new Missed(`no ${name} in the hand`);
   return uidOf(c.uid);
 }
+
+/** The key that picks the hand's first card of that name for the choice the engine waits on. */
+const chooseKey = (s: S, name: string): ActionKey => `chooseCard:${cardIn(s, name)}` as ActionKey;
 
 // ---- a player for the frames: `turnBy` ---------------------------------------------------------------------------------
 
@@ -756,7 +762,7 @@ export function script(variant: string | null = null): { readonly frames: readon
       s = press(s, choiceOf(o, route));
     }
     if (s.screen.screen !== "over" && s.run.act === 1) throw new Missed("the run did not end Act 1");
-    if (s.screen.screen === "over") pushEnding(s);
+    // A run lost here has cells of its own: the lost ending's frame is the one with none (`endingLost`).
     return { played, boss };
   };
   // Framed from the first of `PLAN_SEEDS` whose run plays every scene of the plan. A run that falls short, or stops on a
@@ -1105,14 +1111,24 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("burst-after", press(s, PRESS));
   });
 
-  // Read Me the Rules: two drawn, then a card of the hand back on top (2.2): the choice the engine waits on, which keeps
-  // the hand drawn (L100).
+  // Give It Away: a card given away, two drawn, then a card of the hand back on top (2.2): the choice the engine waits
+  // on, which keeps the hand drawn (L100).
   moment("a card back on top", () => {
-    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "read_rules"] }, ["Read Me the Rules", "Put Up Bars"]);
+    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "give_away"] }, ["Give It Away", "Put Up Bars", "Duck"]);
     // Put Up Bars first: a card out this turn while the hand waits on the choice.
-    const t = play(play(s, "Put Up Bars"), "Read Me the Rules");
-    if (fightOf(packObs(t))?.pending?.choice !== "topdeck") throw new Missed("Read Me the Rules opened no choice");
+    const asked = play(play(s, "Put Up Bars"), "Give It Away");
+    const t = press(asked, chooseKey(asked, "Duck"));
+    if (fightOf(packObs(t))?.pending?.choice !== "topdeck") throw new Missed("Give It Away opened no choice");
     push("fight-choice", t);
+  });
+  // Cardboard Box (2026-12-22): the cage's own choice from the hand, then a card in the box, in none of his piles.
+  moment("a card in the box", () => {
+    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "cardboard_box"] }, ["Cardboard Box", "Duck"]);
+    const asked = play(s, "Cardboard Box");
+    push("fight-box", asked);
+    const t = press(asked, chooseKey(asked, "Duck"));
+    if (fightOf(packObs(t))?.standing?.length !== 1) throw new Missed("no card went in the box");
+    push("fight-boxed", t);
   });
 
   // Sneak Peek: a look at the top of the draw pile, the shared look the shell draws (ui/Sort.tsx) over the fight while
@@ -1335,14 +1351,14 @@ function atLastStop(s: S): S {
 }
 
 /**
- * Won: the Counting Man's room played out by `turnBy` with a deck of plain finds that put bars up and give Block, its
- * cells kept; then the run moved to Act 3 (acts.ts `atAct`) and on to the front gate from the row before it, won as the
+ * Won: SCP-173's room, with its two moths, played out by `turnBy` with a deck of plain finds that put bars up and give
+ * Block, its cells kept; then the run moved to Act 3 (acts.ts `atAct`) and on to the front gate from the row before it, won as the
  * core closes a won fight (`gateWon`).
  */
 export function endingWon(variant: string | null): S {
-  const counted = fightOut(enter(fight("boss"), { variant, seed: RUN_SEED, deck: WINNING_DECK }));
-  if (counted.screen.screen !== "reward") throw new Missed(`the Grey Man's room ended on ${counted.screen.screen}`);
-  const s = gateWon(atLastStop(atAct(counted, 3)));
+  const room = fightOut(enter(fight("room_173"), { variant, seed: RUN_SEED, deck: WINNING_DECK }));
+  if (room.screen.screen !== "reward") throw new Missed(`SCP-173's room ended on ${room.screen.screen}`);
+  const s = gateWon(atLastStop(atAct(room, 3)));
   if (s.screen.screen !== "over" || s.screen.result !== "won") throw new Missed(`the front gate ended on ${s.screen.screen}`);
   return s;
 }

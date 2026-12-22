@@ -844,33 +844,35 @@ through the real `step`. The field's picks are the example's own seed's, and its
 one moved up). Shown: 6.
 
 - Duck: Block 5. Surprise!: 6 of 68. **It is the second card: the field takes the second Put Up Bars.**
-- Steel Bars and Put Up Bars: bars 15, standing in an empty cage. The fourth card leaves no hand to take from.
+- Steel Bars and Put Up Bars: bars 12, standing in an empty cage. The fourth card leaves no hand to take from.
 - End turn: the empty cage keeps its bars. 6 into Block 5: health 69.
 
-**Turn 2.** Hand: The Unboxing, Turn It Up, Duck, Put Up Bars, Found You!. Shown: 9.
+**Turn 2.** Steel Bars puts up 6 more: bars 18. Hand: The Unboxing, Turn It Up, Duck, Put Up Bars, Found You!. Shown: 9.
 
 - Turn It Up: Hype 3, which draws nothing (a card for every 4 Hype), and its noise: 7 of 68.
 - The Unboxing reads Hype 3: 6 and 3 for each, 15, and its noise: 23. **The field takes Found You!.**
-- Duck: Block 5. Put Up Bars: bars 21.
+- Duck: Block 5. Put Up Bars: bars 24.
 - End turn: 9 into Block 5: health 65.
 
 **Turn 3.** Hand: Surprise! ×3, Hello, Everybody!, Put Up Bars. Shown: 6 twice.
 
-- Surprise!: 29. Hello, Everybody!: 33, and **the field takes a Surprise!**. The last Surprise!: 39. Put Up Bars: bars 27.
+- Surprise!: 29. Hello, Everybody!: 33, and **the field takes a Surprise!**. The last Surprise!: 39.
+- The bars already hold his 23, so Put Up Bars stays in hand.
 - End turn: no Duck in hand, so he hits twice into no Block: health 53.
 
 **Turn 4.** Hand: Put Up Bars ×2, Turn It Up, Found You!, Duck. Shown: 17.
 
-- Turn It Up: Hype 6, **a card drawn** (Steel Bars), and 40. Found You!: 51, and **the field takes a Put Up Bars**.
-- Duck: Block 5. The bars already hold his 23, so Put Up Bars and Steel Bars stay in hand.
+- Turn It Up: Hype 6, **a card drawn** (Steel Bars), and 40.
+- Found You!, after three turns: 6 and 4 for each, 18, and its noise: 60. **The field takes a Put Up Bars.**
+- Duck: Block 5. Put Up Bars and Steel Bars stay in hand.
 - End turn: 17 into Block 5: health 41.
 
 **Turn 5.** Hand: Surprise!, The Unboxing, Duck ×2, Steel Bars. Shown: 10.
 
-- The Unboxing reads Hype 6: 24, and its noise. **He runs in**, eight past his nerve: push 31 against 27 bars.
-- Duck calms him by 4: push 27, Block 5. **The field takes Steel Bars.**
-- End turn: the door shuts on him, to the bar. The room is clear on turn 5 at 41 of 70: a cell of one, 1 prize money,
-  and 20 for an act's boss.
+- The Unboxing reads Hype 6: 24, and its noise. **He runs in**, 17 past his nerve: push 40 against 24 bars.
+- Duck takes half his panic: push 31. **The field takes Surprise!.** Steel Bars: bars 30. The second Duck: push 27.
+- End turn: the door shuts on him. The room is clear on turn 5 at 41 of 70: a cell of one, 1 prize money, and 20 for an
+  act's boss.
 
 What each turn asked: on turn 1 which card to play second, since one of the hand goes after it, and to build bars while
 the cage is empty; on turns 2 to 4 how much Fright to buy with health while his count grows; on turn 5 what is left in
