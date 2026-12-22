@@ -5,24 +5,14 @@
 // Times are the stage's (packages/shell/src/stage/driver.ts), so Fast and a skip hurry her with everything else.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import type { Plan, Spot } from "../plan.ts";
 import { moveOf, type Move } from "./acts.ts";
 import { MOTIONS, poseAt } from "./motions.ts";
 import { REST, between, headOf, type Body, type Hands } from "./wren.ts";
 
-/**
- * How far an act is, in the words the shell's own stage uses for one (the kit, 2026-12-22): `at` is 0 as it begins, 0.5 on
- * the very frame its first blow lands and its number shows (it waits there while its other blows land), and 1 home again.
- * `to`: where what it strikes next stands, from the figure's own place, in the figure's own heights. `blows.next`: 0 to 1
- * from one landing to the next.
- */
-export type Act = {
-  readonly name: string;
-  readonly began: number;
-  readonly at: number;
-  readonly to: { readonly across: number; readonly up: number; readonly tall: number } | null;
-  readonly blows: { readonly landed: number; readonly of: number; readonly next: number };
-};
+// How far an act is, is the shell's own `Act`, and means the same here, but for one thing: a card that strikes nobody is
+// at 0.5 on the frame its work is done (`Plan.lead`), where the shell runs such a move evenly.
 
 export type Foe = { readonly near: number; readonly x: number; readonly tall: number; readonly wide: number };
 
