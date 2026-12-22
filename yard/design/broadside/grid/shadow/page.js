@@ -96,13 +96,13 @@ function apart(t) {
   const hits = []; for (const e of [...t.root.querySelectorAll('.tag.hit:not(.held)')].sort((a, b) => box(a).top - box(b).top)) { const b = box(e), by = Math.max(0, ...hits.filter((q) => over(b, q)).map((q) => q.bottom - b.top + 1)); e.style.translate = by ? `0 ${by.toFixed(0)}px` : ''; hits.push(box(e)) } // two bays hit, one beside the other
   const still = [...t.root.querySelectorAll('.tag:is(.chip,.hit)')].map(box), mid = t.scene.px(t.scene.flat(t.seen.me.at), t.scene.UP)[1]
   for (const e of t.root.querySelectorAll('.tag.ns')) { const b = box(e), up = (b.top + b.bottom) / 2 < mid; let by = 0; for (const q of still) if (over({ left: b.left, right: b.right, top: b.top + by, bottom: b.bottom + by }, q)) by = up ? q.top - b.bottom - 1 : q.bottom - b.top + 1; e.style.translate = by ? `0 ${by.toFixed(0)}px` : '' } // the numbers of the shots give way outward
-  const all = [...t.root.querySelectorAll('.tag.needs:not([data-rim])')], taken = [...t.root.querySelectorAll('.tag:is(.hit,.ns,.chip,.runs,.when,.fullside,.needs[data-rim]), .tb-top > *, .tb-first:not(:empty)')].map(box)
+  const all = [...t.root.querySelectorAll('.tag.needs:not([data-rim])')], taken = [...t.root.querySelectorAll('.tag:is(.hit,.ns,.chip,.runs,.when,.fullside,.needs[data-rim]), .tb-first:not(:empty)')].map(box), bar = [...t.root.querySelectorAll('.tb-top > *, .tb-left > *')].map(box)
   const ships = t.seen.foes.map((q) => { const [x, y] = t.scene.px(t.scene.flat(q.at), 4), r = q.cells.length > 1 ? 20 : 12; return { left: x - r, right: x + r, top: y - r, bottom: y + r } })
   for (const e of all.sort((a, b) => !!b.querySelector('.now') - !!a.querySelector('.now'))) {
     const was = SIDES.find((c) => e.classList.contains(c)), at = was ? [was, ...SIDES.filter((c) => c !== was)] : [null, 'down', 'east', 'west'], h = e.offsetHeight + 3; let best = null
-    const put = ([side, by]) => { e.classList.remove(...SIDES); if (side) e.classList.add(side); e.style.marginTop = by ? `${by}px` : '' }
-    for (const spot of [...at.map((c) => [c, 0]), ...at.flatMap((c) => (c === 'down' ? [[c, h]] : c === 'east' || c === 'west' ? [[c, -h], [c, h]] : [[c, -h], [c, -2 * h]]))]) {
-      put(spot); const b = box(e), bad = [...taken, ...ships].reduce((n, q) => n + over(b, q), 0) + (b.left < 4 || b.right > innerWidth - 4 || b.top < 4 ? 500 : 0)
+    const put = ([side, by, aside]) => { e.classList.remove(...SIDES); if (side) e.classList.add(side); e.style.marginTop = by ? `${by}px` : ''; e.style.marginLeft = aside ? `${aside}px` : '' }
+    for (const spot of [...at.map((c) => [c, 0]), ...at.flatMap((c) => (c === 'down' ? [[c, h]] : c === 'east' || c === 'west' ? [[c, -h], [c, h]] : [[c, -h], [c, -h, 36], [c, -h, -36], [c, -2 * h]]))]) {
+      put(spot); const b = box(e), bad = [...taken, ...ships].reduce((n, q) => n + over(b, q), 0) + bar.reduce((n, q) => n + over(b, q) * 5, 0) + (b.left < 4 || b.right > innerWidth - 4 || b.top < 4 ? 500 : 0)
       if (!best || bad < best.bad - 20) best = { spot, bad, b }; if (bad < 20) break
     }
     put(best.spot); taken.push(best.b)

@@ -23,18 +23,28 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 
 - The board has no edge. With one, a player who only hides won 23 of 100, and without it 6. The picture goes and turns with her, and her bow is always on the right.
 - Foes come up ahead of her and are told two turns before. The Depot Ship is moored, and no Winch moves it.
+- Fewer and larger shots: about one at her every other turn, for 2 to 6 lights. A fresh player had called the many small ones sums.
 - Anchor, Fighters and Bombers go out once a fight. A deck of four Bombers, three Fighters and a Shutter won 28 of 100 for a player who only looks at this turn. Now it wins none.
 - Her wake is open water, and a foe that fires out of it fires past every card. Only a Tug stops it. So whoever stays in one place opens the ice around her.
 - After she fires there is steam for a turn, and every card that is no small ship goes out as a Tug.
-- No fight stands still. A Laden Freighter starts at 10 and is 1 less after each time it fires, down to 5, because what it throws is its own ice. The ice goes past every card and every Tug, twice for 1 light. Crushed, it gives 3 lights back. A Chain Ferry that runs beside her, more than three spaces off, can never hit her from there, so it lays its chain anew.
+- A Hook goes off by itself at the first foe that comes past, with no Fire and no steam. So she can lay it and put the wheel over in the same turn, and come down on whom it holds.
+- **Lights out.** With 4 lights or fewer, once a fight, for one order: 1 light is left, no foe fires this turn, none gets further than two spaces, and the wheel answers at once. It is the one bold thing left when she is going down.
+- No fight stands still. A Laden Freighter is 10, 8, 6 and then 4: what it throws is its own ice, and empty it is a Freighter. The ice goes past every card and every Tug, for 4. Crushed, it gives 3 lights back. A Chain Ferry that runs beside her, more than three spaces off, can never hit her from there, so it lays its chain anew. A Depot Ship has three Toll Boats, and left alone it breaks off when they are out.
 - No long tail. When nobody of size 4 or more is left or due, the small ones break off at the end of the next turn, and the page says so.
 - Long Roll, Escort and Deep Note are new. While a Deep Note stands on a bay, one crushing holds everybody else for two turns, and the cracks go across the whole picture.
 
 ## The voyage
 
-Three fights with one deck of ten: one of about 7 turns, one of 8 to 10, and one of 8 to 13. Two lights come back after each.
+Three fights with one deck of ten, six to eight turns each. One light comes back after each.
 Between them there is one card of three, or none. Before the last fight there is one of three parts, and one of them is always a new way to move.
 Nine cards can be offered. Double Charge is not among them, because it is good in every deck. A second Torpedo or Gust is not, because it did nothing.
+
+| Part | What it does |
+|---|---|
+| Telegraph | An order changes how far she goes by one space, one turn late like the wheel |
+| Bow Tugs | Once a fight, for one order, she swings this turn. The foes see it and choose again |
+| Twin Breech | Her middle bays count 1 more |
+| Grapnels | What her guns hit and do not break cannot move for a turn |
 
 ## How it was counted
 
@@ -96,12 +106,17 @@ So there is a wrong card in most offers and seldom an offer without a right one.
 
 ## Tried and left out
 
+- **Foes that stand still in the dark.** Then Lights out crushed four or five ships at once. Whoever never steered waited for 4 lights and won the last fight 93 times of 100, which is more than a player who looks three turns ahead. With one space to get away it was hardly less. With two, never steering wins about none. With no limit the dark was worth nothing.
+- Lights out for a turn in which nobody fires and nothing else. Players who had not ordered the wheel a turn before got nothing from it.
+- Laden Freighters of 10 with five loads, four of them in a fight. Without the dark nobody won. The fights had been made that hard because of it.
+- Davits, a part that brings two Tugs for one card. Used twice a fight, and it won no more than no part.
+- Bow Tugs in every turn, for both orders. A fresh player used them once in a voyage, on the turn they lost. Bow Tugs that nobody sees coming won far more than any other part.
+- Grapnels in the middle bays only. They won no more than no part.
+- A Hook that waits for Fire. It held somebody in 15 of 100 fights.
+- Ice that a Tug stops. One Tug was enough, every deck won alike, and fights stood still.
 - Keeping the hand between turns. It did not make a foreign card cost anything.
 - A card that counts more when she crushes somebody. It helped every deck a little and none much.
-- Three Laden Freighters at once. Nobody won.
-- Ice that a Tug stops. One Tug was enough, and every deck won alike.
-- A Laden Freighter that starts at 7 and stops at 4. The bare first deck won as often as a deck built for it.
 - A Deep Note that takes down whoever stands beside the foe she crushes. It won no more than a dead card.
 - Parts that won no more than none: no steam after she fires, guns that reach 6 and miss what is near, a Tug that takes three hits, doors that stop the first hit or all ice on a full side, a black place one space longer.
-- Parts that were best for every plan: a full side that counts three times, a loaded card that takes one hit more, doors that hold every turn, middle bays that count double, Grapnels in every bay.
+- Parts that were best for every plan: a full side that counts three times, a loaded card that takes one hit more, doors that hold every turn, middle bays that count double.
 - A deck without guns, Dead Weight. PARK won 92 of 100 with it once the Winch cost no order.
