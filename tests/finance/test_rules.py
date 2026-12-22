@@ -99,6 +99,7 @@ def test_what_tramples_goes_through():
 def test_a_face_down_order_waits_for_the_other_seats_turn_and_is_not_named():
     f = table(["Fox"], hand=["Riptide"])
     do(f, "play", "Riptide")
+    assert "Riptide" not in repr(table_game("finance").beats(f, f, None, "p1"))
     attack(f, "Fox")
     assert len(f.seats[0].hidden) == 1
     board = table_game("finance").board(f, "p1")
@@ -186,3 +187,15 @@ def test_the_bots_never_name_what_they_cannot_see():
         bot.clock = None
     a, b = (bot.decide(x, PORT.decision(x), PORT).id for bot, x in zip(made, (f, g)))
     assert a == b
+
+
+def test_a_preview_is_exact_and_not_sure_where_a_face_down_order_lies():
+    game = table_game("finance")
+    f = table(["Fox"], hidden=["Riptide"])
+    do(f, "send", "Fox")
+    look = f.copied()
+    fight = next(a for a in PORT.legal(look, PORT.decision(look)) if a.kind == "fight")
+    result, sure = game.foresee(look, fight, "p0")
+    assert result.ok and not sure and capital(look)[1] == 30 - CARDS["Fox"].attack
+    do(f, "fight")
+    assert hand(f) == ["Fox"] and capital(f)[1] == 30

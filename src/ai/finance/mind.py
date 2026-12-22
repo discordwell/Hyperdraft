@@ -112,7 +112,29 @@ class Mind:
                 break
         if max(total) < -WON / 2:                      # lost whatever it does: it still plays its best turn
             return sorted(short, key=lambda line: -line.value)
-        return [short[i] for i in sorted(range(len(short)), key=lambda i: (-total[i], i))]
+        order = [short[i] for i in sorted(range(len(short)), key=lambda i: (-total[i], i))]
+        return self._played(order[:level.finals], clock) + order[level.finals:] if level.finals else order
+
+    def _played(self, lines: list[S.Line], clock: Optional[Callable[[], bool]]) -> list[S.Line]:
+        """``lines`` by how often they win when both sides play on to the end, all on the same deals; the worse half
+        drops out each time."""
+        won, alive, out = [0.0] * len(lines), list(range(len(lines))), []
+        rounds, played = max(1, (len(lines) - 1).bit_length()), 0
+        for n in range(1, rounds + 1):
+            while played < self.level.matches * n // rounds:
+                deal = self.rng.getrandbits(32)
+                for i in alive:
+                    g = lines[i].floor.copy()
+                    S.redeal(g, self.seat, random.Random(deal))
+                    C.apply(g, ("end",))
+                    won[i] += S.play_out(g, self.seat, w=self.w)
+                played += 1
+                if clock is not None and clock():
+                    break
+            alive.sort(key=lambda i: (-won[i], i))
+            keep = len(alive) if n == rounds else (len(alive) + 1) // 2
+            alive, out = alive[:keep], alive[keep:] + out
+        return [lines[i] for i in alive + out]
 
     def _turn(self, f: Floor, clock) -> list[Move]:
         best = self.ranked(f, clock)[0]
