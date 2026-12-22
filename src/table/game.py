@@ -191,6 +191,12 @@ class TableGame:
                 return False
         return True
 
+    def searched(self, game: Any, seat: str, until: float, seed: int) -> list[tuple[Action, int, float, float]]:
+        """For a game whose own search reads a move's chance better than playing lines on does: each of ``seat``'s moves, how
+        often the search tried it by ``until`` (time.monotonic), how many of those it won, and the sum of the squares of
+        the results. It looks at a bounded number of matches however late ``until`` is. Empty: ``lines`` are weighed."""
+        return []
+
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         """The best few ways to play ``seat``'s turn from here, best first, each up to the first thing it turns up.
         Read from ``seat``'s side: nothing hidden from it may be used."""

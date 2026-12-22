@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import random
+import time
+from dataclasses import replace
 from typing import Any, Optional
 
 from src.ai.core.port import Action
@@ -57,7 +59,7 @@ class SCP(TableGame):
         turn = s.to_move()
         if turn is None or turn[0] != me:
             return []
-        _best, worth = think(s, me, rng, LEVELS["hard"])
+        _best, worth = think(s, me, rng, replace(LEVELS["hard"], seconds=seconds), time.monotonic)
         out = []
         for _value, move in worth[:8]:
             world, line = s.clone(), []

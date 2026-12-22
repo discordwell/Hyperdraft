@@ -33,7 +33,9 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: 
   const cause = causeOf(game, over, last, page);
   // The last blow is a move of somebody's; where a turn only ended, it is the last thing that came of it.
   const before = blow ? steps[blow.n - 1]?.board ?? blow.board : null;
-  const told = !blow || !before ? null : blow.source ? tell(blow, before) : insideOf(blow, before, game, page).pop()?.says ?? null;
+  // In a fight of many that is what did it, not whoever came after.
+  const inside = blow && before && !blow.source ? insideOf(blow, before, game, page).map((line) => line.says) : [];
+  const told = !blow || !before ? null : blow.source ? tell(blow, before) : inside.filter((says) => says?.includes(over.cause)).pop() ?? inside.pop() ?? null;
   return (
     <div className="t-shade t-end-shade">
       <div className="t-sheet t-over" role="dialog" aria-label="The match is over" data-won={over.won === null ? 'none' : String(over.won)}>
