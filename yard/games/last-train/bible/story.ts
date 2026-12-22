@@ -648,7 +648,7 @@ export const story: Bible = {
     { path: "start/slag/cows", text: "Each cow adds 1 to every number on her carriage.", story: true },
     { path: "start/slag/wide", text: "Pull that lever all the way and the whole train burns.", story: true },
     { path: "start/slag/won", text: "That's the slag behind us, and it wasn't even our train.", story: true },
-    { path: "start/slag/run", text: "This train was a loan. A run starts with three bare carriages, and you build your own all the way out of Cow Hell.", story: false },
+    { path: "start/slag/run", text: "This train was a loan. A run starts with four bare carriages, and you build your own all the way out of Cow Hell.", story: false },
     // 6.1: the chart's key, the game's own plain words for the kinds of stop. T7 sets the final words.
     { path: "chart/key/fight", text: "Fight", story: false },
     { path: "chart/key/hard-fight", text: "Hard fight", story: false },
