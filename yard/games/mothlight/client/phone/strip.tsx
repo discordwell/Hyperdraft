@@ -51,7 +51,7 @@ export function Strip(props: { readonly o: MothObs; readonly send: Send; readonl
   const store = useStore();
   const kept = store.getSnapshot().shell.saveError;
   return (
-    <div data-region="run-bar" className="ph-strip display">
+    <div data-region="run-bar" data-tip-through="" className="ph-strip display">
       {props.left}
       <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
       <span className="ph-middle">{kept === null ? props.middle : "Not saving: this browser blocked storage."}</span>
