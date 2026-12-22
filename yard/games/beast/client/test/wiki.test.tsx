@@ -20,7 +20,8 @@ import { playerSaid } from "../../../../packages/wiki/src/said.ts";
 import { shellAskFile } from "../../../../packages/wiki/src/ask.ts";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { forgetPages, setGameTerms, setThingPages, thingPageNamed } from "../../../../packages/shell/src/wiki/pages.ts";
-import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
+import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
+import { answerLocal, termPages } from "../../../../packages/shell/src/wiki/search.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { pieceCaseId } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
@@ -151,6 +152,13 @@ describe("the beast's cards in the wiki", () => {
 });
 
 describe("the ask box, asked in a player's own words", () => {
+  // Regression (Last Train's wiki, 2026-12-22): "How do I heal?" stood on its page and the box gave another answer to it.
+  it("gives each question of the wiki's own its own answer, in every wording it lists, with the wiki file read and without", () => {
+    const file = parseAskFile(JSON.parse(JSON.stringify(shellAskFile(game, "beast", client.words.title, terms))));
+    for (const pages of [file.pages, termPages(terms)])
+      for (const x of pages.flatMap((p) => p.questions ?? [])) for (const q of [x.q, ...(x.also ?? [])]) expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);
+  });
+
   // Regression (2026-12-21): the first was refused by the site's ask and answered with Monster in the Vents by the page;
   // of thirty such questions the page's own search opened with the right page for three.
   it("opens with the page that answers each, the genre's words and a monster's among them", () => {
