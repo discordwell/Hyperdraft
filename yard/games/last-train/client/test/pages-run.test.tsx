@@ -320,6 +320,7 @@ describe("the act seam", () => {
       const o = over(at);
       expect(o?.name).toBe(`scene:${n + 1}`);
       const html = draw(at, o!.view);
+      for (const [i, l] of panels[n]!.lines.entries()) expect(o!.says?.[i]).toContain(l.says);
       for (const l of panels[n]!.lines) expect(html).toContain(l.says.replace(/'/g, "&#x27;"));
       expect(html).toContain(`data-art="${seamPictures(m.obs)[n]!.picture}"`);
       expect(html).toContain('data-control="scene-continue"');

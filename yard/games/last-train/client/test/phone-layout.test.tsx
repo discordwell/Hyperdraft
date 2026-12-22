@@ -228,12 +228,20 @@ describe("the line said as a fight opens, on a phone", () => {
 
   // Regression (a player's run, 2026-12-22): a Rustler's plate, under the carriage he stood on, lay over the dog's head.
   it("stands a lone foe alongside clear of the plate of one aboard, where the ground has the room", () => {
+    // His own: five carriages, the Rustler on the third.
+    let roomy = 0;
     for (const size of PHONE_SIZES)
-      for (const flatcar of [1, 2, 3, 4]) {
-        const l = phoneTrainLayout(box(size), { flatcars: 4, cars: { [String(flatcar)]: ART.car("brace") }, foes: [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar } }, { uid: 2, kind: "heeler", place: { at: "alongside" } }] }, aspectOf);
+      for (const flatcar of [3, 4, 5]) {
+        const l = phoneTrainLayout(box(size), { flatcars: 5, cars: { [String(flatcar)]: ART.car("brace") }, foes: [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar } }, { uid: 2, kind: "heeler", place: { at: "alongside" } }] }, aspectOf);
         const dog = l.foes.find((f) => f.uid === 2)!;
-        expect(meets(dog.box, l.foes.find((f) => f.uid === 1)!.plate), `${size.w}x${size.h}, carriage ${flatcar}`).toBe(false);
+        const his = [l.foes.find((f) => f.uid === 1)!.plate, l.cars[flatcar - 1]!.chip];
+        const left = Math.min(...his.map((r) => r.x)) - (l.hero.plate.x + l.hero.plate.w);
+        const right = l.stage.w - Math.max(...his.map((r) => r.x + r.w));
+        if (Math.max(left, right) < dog.box.w + 16) continue;
+        roomy++;
+        for (const r of his) expect(meets(dog.box, r), `${size.w}x${size.h}, carriage ${flatcar}`).toBe(false);
       }
+    expect(roomy).toBeGreaterThan(5);
   });
 });
 

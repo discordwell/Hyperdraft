@@ -128,7 +128,7 @@ describe("a card's words, read from its acts", () => {
     expect(ownerWordsMissed(game)).toEqual([]);
     for (const k of OWNER_KEYS) expect([k, faceWords(KINDS[k].coupled[0], "coupled")]).toEqual([k, OWNER_WORDS[k]]);
     expect(textAt("coal_shovel", 0)).toBe("Play: Gain 3 Heat. Couple: Generate 2 Heat.");
-    expect(textAt("steam_hammer", 1)).toBe("Play: Spend 2 Heat to deal 16 damage; without it, deal 5 damage. Couple: Spend 2 Heat to deal 16 damage.");
+    expect(textAt("steam_hammer", 1)).toBe("Play: Spend 2 Heat to deal 16 damage; without it, deal 5. Couple: Spend 2 Heat to deal 16 damage.");
   });
 
   it("break: an owner word changed (Coal Shovel's Coupled face \"Gain 2 Heat.\"), caught by promise 14's example", () => {

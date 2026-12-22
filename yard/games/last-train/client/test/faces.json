@@ -16,6 +16,7 @@
   104,
   111,
   120,
+  121,
   126,
   128,
   134,
@@ -371,6 +372,10 @@
      "whole": 40.3,
      "cut": 38
     },
+    "121": {
+     "whole": 40.3,
+     "cut": 38
+    },
     "126": {
      "whole": 40.3,
      "cut": 38
@@ -426,6 +431,10 @@
      "cut": 38
     },
     "120": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "121": {
      "whole": 40.3,
      "cut": 38
     },
@@ -487,6 +496,10 @@
      "whole": 40.3,
      "cut": 38
     },
+    "121": {
+     "whole": 40.3,
+     "cut": 38
+    },
     "126": {
      "whole": 26.9,
      "cut": 25.3
@@ -542,6 +555,10 @@
      "cut": 38
     },
     "120": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "121": {
      "whole": 40.3,
      "cut": 38
     },
@@ -603,6 +620,10 @@
      "whole": 40.3,
      "cut": 38
     },
+    "121": {
+     "whole": 40.3,
+     "cut": 38
+    },
     "126": {
      "whole": 40.3,
      "cut": 38
@@ -661,6 +682,10 @@
      "whole": 40.3,
      "cut": 38
     },
+    "121": {
+     "whole": 40.3,
+     "cut": 38
+    },
     "126": {
      "whole": 40.3,
      "cut": 38
@@ -700,16 +725,16 @@
    "tier": 0,
    "rarity": "common",
    "title": "Steam Hammer",
-   "text": "Play: Spend 2 Heat to deal 12 damage; without it, deal 4 damage. Couple: Spend 2 Heat to deal 12 damage.",
+   "text": "Play: Spend 2 Heat to deal 12 damage; without it, deal 4. Couple: Spend 2 Heat to deal 12 damage.",
    "titleAt10": 62.8,
    "at": {
     "96": {
-     "whole": 107.3,
-     "cut": 101.2
-    },
-    "104": {
      "whole": 93.9,
      "cut": 88.5
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
     },
     "111": {
      "whole": 80.5,
@@ -719,29 +744,33 @@
      "whole": 80.5,
      "cut": 75.9
     },
-    "126": {
+    "121": {
      "whole": 80.5,
      "cut": 75.9
+    },
+    "126": {
+     "whole": 67.1,
+     "cut": 63.3
     },
     "128": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 67.1,
+     "cut": 63.3
     },
     "134": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 67.1,
+     "cut": 63.3
     },
     "141": {
      "whole": 67.1,
      "cut": 63.3
     },
     "149": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 53.7,
+     "cut": 50.6
     },
     "150": {
-     "whole": 67.1,
-     "cut": 63.3
+     "whole": 53.7,
+     "cut": 50.6
     },
     "167": {
      "whole": 53.7,
@@ -758,7 +787,7 @@
    "tier": 1,
    "rarity": "common",
    "title": "Steam Hammer+",
-   "text": "Play: Spend 2 Heat to deal 16 damage; without it, deal 5 damage. Couple: Spend 2 Heat to deal 16 damage.",
+   "text": "Play: Spend 2 Heat to deal 16 damage; without it, deal 5. Couple: Spend 2 Heat to deal 16 damage.",
    "titleAt10": 69.7,
    "at": {
     "96": {
@@ -770,10 +799,14 @@
      "cut": 88.5
     },
     "111": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 80.5,
+     "cut": 75.9
     },
     "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "121": {
      "whole": 80.5,
      "cut": 75.9
     },
@@ -786,12 +819,12 @@
      "cut": 75.9
     },
     "134": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 67.1,
+     "cut": 63.3
     },
     "141": {
-     "whole": 80.5,
-     "cut": 75.9
+     "whole": 67.1,
+     "cut": 63.3
     },
     "149": {
      "whole": 67.1,
@@ -832,6 +865,10 @@
      "cut": 63.3
     },
     "120": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "121": {
      "whole": 53.7,
      "cut": 50.6
     },
@@ -893,6 +930,10 @@
      "whole": 67.1,
      "cut": 63.3
     },
+    "121": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
     "126": {
      "whole": 53.7,
      "cut": 50.6
@@ -948,6 +989,10 @@
      "cut": 63.3
     },
     "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "121": {
      "whole": 67.1,
      "cut": 63.3
     },
@@ -1009,6 +1054,10 @@
      "whole": 80.5,
      "cut": 75.9
     },
+    "121": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
     "126": {
      "whole": 67.1,
      "cut": 63.3
@@ -1064,6 +1113,10 @@
      "cut": 101.2
     },
     "120": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "121": {
      "whole": 93.9,
      "cut": 88.5
     },
@@ -1125,6 +1178,10 @@
      "whole": 120.7,
      "cut": 113.8
     },
+    "121": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
     "126": {
      "whole": 107.3,
      "cut": 101.2
@@ -1180,6 +1237,10 @@
      "cut": 75.9
     },
     "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "121": {
      "whole": 80.5,
      "cut": 75.9
     },
@@ -1241,6 +1302,10 @@
      "whole": 80.5,
      "cut": 75.9
     },
+    "121": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
     "126": {
      "whole": 80.5,
      "cut": 75.9
@@ -1296,6 +1361,10 @@
      "cut": 75.9
     },
     "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "121": {
      "whole": 80.5,
      "cut": 75.9
     },
@@ -1357,6 +1426,10 @@
      "whole": 80.5,
      "cut": 75.9
     },
+    "121": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
     "126": {
      "whole": 80.5,
      "cut": 75.9
@@ -1412,6 +1485,10 @@
      "cut": 88.5
     },
     "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "121": {
      "whole": 80.5,
      "cut": 75.9
     },
@@ -1473,6 +1550,10 @@
      "whole": 93.9,
      "cut": 88.5
     },
+    "121": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
     "126": {
      "whole": 80.5,
      "cut": 75.9
@@ -1528,6 +1609,10 @@
      "cut": 75.9
     },
     "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "121": {
      "whole": 80.5,
      "cut": 75.9
     },
@@ -1589,6 +1674,10 @@
      "whole": 80.5,
      "cut": 75.9
     },
+    "121": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
     "126": {
      "whole": 80.5,
      "cut": 75.9
@@ -1644,6 +1733,10 @@
      "cut": 88.5
     },
     "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "121": {
      "whole": 80.5,
      "cut": 75.9
     },
@@ -1705,6 +1798,10 @@
      "whole": 93.9,
      "cut": 88.5
     },
+    "121": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
     "126": {
      "whole": 80.5,
      "cut": 75.9
@@ -1760,6 +1857,10 @@
      "cut": 63.3
     },
     "120": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "121": {
      "whole": 53.7,
      "cut": 50.6
     },
@@ -1821,6 +1922,10 @@
      "whole": 67.1,
      "cut": 63.3
     },
+    "121": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
     "126": {
      "whole": 53.7,
      "cut": 50.6
@@ -1876,6 +1981,10 @@
      "cut": 50.6
     },
     "120": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "121": {
      "whole": 40.3,
      "cut": 38
     },
@@ -1937,6 +2046,10 @@
      "whole": 40.3,
      "cut": 38
     },
+    "121": {
+     "whole": 40.3,
+     "cut": 38
+    },
     "126": {
      "whole": 40.3,
      "cut": 38
@@ -1992,6 +2105,10 @@
      "cut": 38
     },
     "120": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "121": {
      "whole": 26.9,
      "cut": 25.3
     },
@@ -2053,6 +2170,10 @@
      "whole": 40.3,
      "cut": 38
     },
+    "121": {
+     "whole": 40.3,
+     "cut": 38
+    },
     "126": {
      "whole": 40.3,
      "cut": 38
@@ -2108,6 +2229,10 @@
      "cut": 113.8
     },
     "120": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "121": {
      "whole": 107.3,
      "cut": 101.2
     },
@@ -2169,6 +2294,10 @@
      "whole": 120.7,
      "cut": 113.8
     },
+    "121": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
     "126": {
      "whole": 107.3,
      "cut": 101.2
@@ -2224,6 +2353,10 @@
      "cut": 63.3
     },
     "120": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "121": {
      "whole": 53.7,
      "cut": 50.6
     },
@@ -2285,6 +2418,10 @@
      "whole": 53.7,
      "cut": 50.6
     },
+    "121": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
     "126": {
      "whole": 53.7,
      "cut": 50.6
@@ -2343,6 +2480,10 @@
      "whole": 107.3,
      "cut": 101.2
     },
+    "121": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
     "126": {
      "whole": 80.5,
      "cut": 75.9
@@ -2398,6 +2539,10 @@
      "cut": 113.8
     },
     "120": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "121": {
      "whole": 107.3,
      "cut": 101.2
     },
@@ -2459,6 +2604,10 @@
      "whole": 67.1,
      "cut": 63.3
     },
+    "121": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
     "126": {
      "whole": 67.1,
      "cut": 63.3
@@ -2517,6 +2666,10 @@
      "whole": 80.5,
      "cut": 75.9
     },
+    "121": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
     "126": {
      "whole": 67.1,
      "cut": 63.3
@@ -2556,32 +2709,36 @@
    "tier": 0,
    "rarity": "uncommon",
    "title": "Ash Hopper",
-   "text": "Play: Burn every Cinder in your hand and deal 12 damage for each; without one, deal 4 damage. Couple: Burn every Cinder in your hand and deal 10 damage for each.",
+   "text": "Play: Burn every Cinder in your hand and deal 12 damage for each; without one, deal 4. Couple: Burn every Cinder in your hand and deal 10 damage for each.",
    "titleAt10": 49.2,
    "at": {
     "96": {
-     "whole": 160.9,
-     "cut": 151.7
-    },
-    "104": {
      "whole": 147.5,
      "cut": 139.1
     },
-    "111": {
+    "104": {
      "whole": 134.1,
      "cut": 126.5
     },
-    "120": {
+    "111": {
      "whole": 120.7,
      "cut": 113.8
+    },
+    "120": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "121": {
+     "whole": 107.3,
+     "cut": 101.2
     },
     "126": {
-     "whole": 120.7,
-     "cut": 113.8
+     "whole": 107.3,
+     "cut": 101.2
     },
     "128": {
-     "whole": 120.7,
-     "cut": 113.8
+     "whole": 107.3,
+     "cut": 101.2
     },
     "134": {
      "whole": 107.3,
@@ -2600,12 +2757,12 @@
      "cut": 88.5
     },
     "167": {
-     "whole": 93.9,
-     "cut": 88.5
-    },
-    "188": {
      "whole": 80.5,
      "cut": 75.9
+    },
+    "188": {
+     "whole": 67.1,
+     "cut": 63.3
     }
    }
   },
@@ -2614,36 +2771,40 @@
    "tier": 1,
    "rarity": "uncommon",
    "title": "Ash Hopper+",
-   "text": "Play: Burn every Cinder in your hand and deal 15 damage for each; without one, deal 5 damage. Couple: Burn every Cinder in your hand and deal 12 damage for each.",
+   "text": "Play: Burn every Cinder in your hand and deal 15 damage for each; without one, deal 5. Couple: Burn every Cinder in your hand and deal 12 damage for each.",
    "titleAt10": 56.1,
    "at": {
     "96": {
-     "whole": 187.7,
-     "cut": 177
+     "whole": 174.3,
+     "cut": 164.4
     },
     "104": {
      "whole": 147.5,
      "cut": 139.1
     },
     "111": {
-     "whole": 147.5,
-     "cut": 139.1
+     "whole": 134.1,
+     "cut": 126.5
     },
     "120": {
-     "whole": 120.7,
-     "cut": 113.8
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "121": {
+     "whole": 107.3,
+     "cut": 101.2
     },
     "126": {
-     "whole": 120.7,
-     "cut": 113.8
+     "whole": 107.3,
+     "cut": 101.2
     },
     "128": {
-     "whole": 120.7,
-     "cut": 113.8
+     "whole": 107.3,
+     "cut": 101.2
     },
     "134": {
-     "whole": 120.7,
-     "cut": 113.8
+     "whole": 107.3,
+     "cut": 101.2
     },
     "141": {
      "whole": 107.3,
@@ -2688,6 +2849,10 @@
      "cut": 101.2
     },
     "120": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "121": {
      "whole": 93.9,
      "cut": 88.5
     },
@@ -2749,6 +2914,10 @@
      "whole": 93.9,
      "cut": 88.5
     },
+    "121": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
     "126": {
      "whole": 93.9,
      "cut": 88.5
@@ -2804,6 +2973,10 @@
      "cut": 38
     },
     "120": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "121": {
      "whole": 40.3,
      "cut": 38
     },
@@ -2865,6 +3038,10 @@
      "whole": 40.3,
      "cut": 38
     },
+    "121": {
+     "whole": 40.3,
+     "cut": 38
+    },
     "126": {
      "whole": 40.3,
      "cut": 38
@@ -2920,6 +3097,10 @@
      "cut": 63.3
     },
     "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "121": {
      "whole": 67.1,
      "cut": 63.3
     },
@@ -2981,6 +3162,10 @@
      "whole": 67.1,
      "cut": 63.3
     },
+    "121": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
     "126": {
      "whole": 67.1,
      "cut": 63.3
@@ -3036,6 +3221,10 @@
      "cut": 75.9
     },
     "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "121": {
      "whole": 80.5,
      "cut": 75.9
     },
@@ -3097,6 +3286,10 @@
      "whole": 80.5,
      "cut": 75.9
     },
+    "121": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
     "126": {
      "whole": 67.1,
      "cut": 63.3
@@ -3152,6 +3345,10 @@
      "cut": 63.3
     },
     "120": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "121": {
      "whole": 53.7,
      "cut": 50.6
     },
@@ -3213,6 +3410,10 @@
      "whole": 67.1,
      "cut": 63.3
     },
+    "121": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
     "126": {
      "whole": 53.7,
      "cut": 50.6
@@ -3268,6 +3469,10 @@
      "cut": 63.3
     },
     "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "121": {
      "whole": 67.1,
      "cut": 63.3
     },
@@ -3329,6 +3534,10 @@
      "whole": 67.1,
      "cut": 63.3
     },
+    "121": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
     "126": {
      "whole": 67.1,
      "cut": 63.3
@@ -3368,24 +3577,28 @@
    "tier": 0,
    "rarity": "common",
    "title": "Scalding Jet",
-   "text": "Play: Spend 2 Heat to deal 7 damage to every foe; without it, deal 3 damage to every foe. Couple: Spend 2 Heat to deal 6 damage to every foe.",
+   "text": "Play: Spend 2 Heat to deal 7 damage to every foe; without it, deal 3 to every foe. Couple: Spend 2 Heat to deal 6 damage to every foe.",
    "titleAt10": 52.7,
    "at": {
     "96": {
-     "whole": 134.1,
-     "cut": 126.5
+     "whole": 120.7,
+     "cut": 113.8
     },
     "104": {
      "whole": 120.7,
      "cut": 113.8
     },
     "111": {
-     "whole": 120.7,
-     "cut": 113.8
-    },
-    "120": {
      "whole": 107.3,
      "cut": 101.2
+    },
+    "120": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "121": {
+     "whole": 93.9,
+     "cut": 88.5
     },
     "126": {
      "whole": 93.9,
@@ -3396,12 +3609,12 @@
      "cut": 88.5
     },
     "134": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 80.5,
+     "cut": 75.9
     },
     "141": {
-     "whole": 93.9,
-     "cut": 88.5
+     "whole": 80.5,
+     "cut": 75.9
     },
     "149": {
      "whole": 80.5,
@@ -3426,16 +3639,16 @@
    "tier": 1,
    "rarity": "common",
    "title": "Scalding Jet+",
-   "text": "Play: Spend 2 Heat to deal 9 damage to every foe; without it, deal 4 damage to every foe. Couple: Spend 2 Heat to deal 8 damage to every foe.",
+   "text": "Play: Spend 2 Heat to deal 9 damage to every foe; without it, deal 4 to every foe. Couple: Spend 2 Heat to deal 8 damage to every foe.",
    "titleAt10": 59.6,
    "at": {
     "96": {
-     "whole": 147.5,
-     "cut": 139.1
-    },
-    "104": {
      "whole": 134.1,
      "cut": 126.5
+    },
+    "104": {
+     "whole": 120.7,
+     "cut": 113.8
     },
     "111": {
      "whole": 120.7,
@@ -3445,33 +3658,37 @@
      "whole": 107.3,
      "cut": 101.2
     },
-    "126": {
+    "121": {
      "whole": 107.3,
      "cut": 101.2
     },
+    "126": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
     "128": {
-     "whole": 107.3,
-     "cut": 101.2
+     "whole": 93.9,
+     "cut": 88.5
     },
     "134": {
      "whole": 93.9,
      "cut": 88.5
     },
     "141": {
-     "whole": 93.9,
-     "cut": 88.5
-    },
-    "149": {
-     "whole": 93.9,
-     "cut": 88.5
-    },
-    "150": {
-     "whole": 93.9,
-     "cut": 88.5
-    },
-    "167": {
      "whole": 80.5,
      "cut": 75.9
+    },
+    "149": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "150": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
     },
     "188": {
      "whole": 67.1,
@@ -3500,6 +3717,10 @@
      "cut": 88.5
     },
     "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "121": {
      "whole": 80.5,
      "cut": 75.9
     },
@@ -3561,6 +3782,10 @@
      "whole": 93.9,
      "cut": 88.5
     },
+    "121": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
     "126": {
      "whole": 80.5,
      "cut": 75.9
@@ -3616,6 +3841,10 @@
      "cut": 113.8
     },
     "120": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "121": {
      "whole": 107.3,
      "cut": 101.2
     },
@@ -3677,6 +3906,10 @@
      "whole": 120.7,
      "cut": 113.8
     },
+    "121": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
     "126": {
      "whole": 107.3,
      "cut": 101.2
@@ -3732,6 +3965,10 @@
      "cut": 101.2
     },
     "120": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "121": {
      "whole": 93.9,
      "cut": 88.5
     },
@@ -3793,6 +4030,10 @@
      "whole": 93.9,
      "cut": 88.5
     },
+    "121": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
     "126": {
      "whole": 93.9,
      "cut": 88.5
@@ -3848,6 +4089,10 @@
      "cut": 113.8
     },
     "120": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "121": {
      "whole": 107.3,
      "cut": 101.2
     },
@@ -3909,6 +4154,10 @@
      "whole": 107.3,
      "cut": 101.2
     },
+    "121": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
     "126": {
      "whole": 107.3,
      "cut": 101.2
@@ -3967,6 +4216,10 @@
      "whole": 80.5,
      "cut": 75.9
     },
+    "121": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
     "126": {
      "whole": 80.5,
      "cut": 75.9
@@ -4022,6 +4275,10 @@
      "cut": 88.5
     },
     "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "121": {
      "whole": 80.5,
      "cut": 75.9
     },

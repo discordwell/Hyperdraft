@@ -184,9 +184,6 @@ export const nightLine: Skin = {
     "fire-out": "#6C6A93",
     "fire-dark": INK.plumDeep,
     ember: "#D86C9C",
-    "ox-hide": "#B5ACA9",
-    "ox-shade": "#A0969A",
-    "ox-line": "#46284A",
     // ---- rarity marks (finding 7) ----
     "rarity-uncommon": RARITY.uncommon,
     "rarity-rare": RARITY.rare,

@@ -57,6 +57,8 @@ export const words: Partial<Words> = {
   // is now.
   hardJunk: "It never leaves your deck.",
   toldBy: "hero",
+  // Regression (a player's run, 2026-12-22): a screen reader read out the makers' names of the pictures, "[scene/a1-close]".
+  pictureKeys: "unsaid",
   statusCounts: { [STRENGTH]: "adds" },
   // T5 r1 finding 9 (ask T5-car-took-words, this lane's): a car hit's share is the car's, after Block, and "taken before
   // Block" read as damage to Daisy.

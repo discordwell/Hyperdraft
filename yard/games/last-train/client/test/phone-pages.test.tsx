@@ -6,6 +6,7 @@
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-pages.test.tsx
 
 import { afterEach, describe, expect, it } from "vitest";
+import { faceTexts } from "../../art/faces.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { CONTROL, ZONE } from "../shape.tsx";
 import { layoutOfModel, presentedHand } from "../table.tsx";

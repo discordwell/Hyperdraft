@@ -29,7 +29,7 @@ import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
 import type { Copy } from "../pages.tsx";
 import { AgainButton, QUIET } from "../../../../packages/shell/src/ui/Again.tsx";
-import { AGAIN_WORDS, Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, pilesOf, shedOut } from "../pages.tsx";
+import { AGAIN_WORDS, Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, ShedPair, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, TrainAtRest, trainBuilt, pilesOf, shedOut } from "../pages.tsx";
 import { castName, closingOf, metBefore } from "../said.ts";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, ZONE, faceOf, pageObs } from "../shape.tsx";
@@ -491,7 +491,7 @@ export function PhoneEnding(props: Props) {
       )}
       <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
         <span data-region="ending-picture" style={{ ...at(L.picture), display: "block", borderRadius: won ? 8 : 0, overflow: "hidden" }}>
-          {won ? panel === undefined ? <TrainAtRest carriages={lt?.carriages ?? 3} w={L.picture.w} h={L.picture.h} /> : <Art artKey={panelKey(panel.panel)} w={L.picture.w} h={L.picture.h} fit="cover" /> : <Art artKey="char/villain/idle" w={L.picture.w} h={L.picture.h} fit="contain" alt={castName("villain")} />}
+          {won ? panel === undefined ? <TrainAtRest cars={trainBuilt(props.model)} w={L.picture.w} h={L.picture.h} /> : <Art artKey={panelKey(panel.panel)} w={L.picture.w} h={L.picture.h} fit="cover" /> : <Art artKey="char/villain/idle" w={L.picture.w} h={L.picture.h} fit="contain" alt={castName("villain")} />}
         </span>
         <Abs r={L.lines} style={{ ...SCROLLS_DOWN, fontSize: 13 }}>
           {title !== "" && <h1 style={{ fontSize: 20, margin: "0 0 6px" }}>{title}</h1>}

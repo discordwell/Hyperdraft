@@ -511,12 +511,12 @@ export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fi
   }
   const said = oneBreath(lines);
   const bar = { x: BAR_PARTS.left, y: 3, w: Math.min(PHONE_CAPTION.most + 60, l.bar.w - BAR_PARTS.left - BAR_PARTS.right - fittings * BAR_PARTS.fitting), h: l.bar.h - 4 };
-  const sky = { x: SIDE, y: l.bar.h + 3, w: Math.max(PHONE_CAPTION.least, (l.cars[0]?.chip.x ?? l.stage.w) - 2 * SIDE), h: l.engine.box.y + 16 - l.bar.h - 3 };
+  const sky = { x: SIDE, y: l.bar.h + 3, w: Math.max(PHONE_CAPTION.least, (l.cars[0]?.chip.x ?? l.stage.w) - 2 * SIDE), h: Math.min(l.engine.box.y + 16, l.heat.y - 2) - l.bar.h - 3 };
   // Over the engine only where nobody stands or strikes there (a foe on the line ahead has pushed the train along).
-  const open = ![...l.foes.flatMap((f) => [f.box, intentPress(f.intent)]), l.heat, l.hero.box].some((t) => meets(sky, t));
+  const open = ![...l.foes.flatMap((f) => [f.box, intentPress(f.intent)]), l.hero.box].some((t) => meets(sky, t));
   const fit = [bar, ...(open ? [sky] : [])].flatMap((r) => [PHONE_CAPTION.px, PHONE_CAPTION.small].map((px) => ({ ...r, px, lines: said }))).find((r) => r.w >= PHONE_CAPTION.least && captionNeed(said, r.w, r.px) <= r.h);
   // The longest of them, on the narrowest phones, hang a line under the bar.
-  return fit ?? { ...(bar.w >= PHONE_CAPTION.least || !open ? bar : sky), px: PHONE_CAPTION.small, lines: said };
+  return fit ?? { ...(bar.w >= PHONE_CAPTION.least ? bar : sky), px: PHONE_CAPTION.small, lines: said };
 }
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------

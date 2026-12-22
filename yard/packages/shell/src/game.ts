@@ -396,8 +396,11 @@ export type Views<G extends GameShape> = {
    * A panel over the page, pressed anywhere to go on (an opening, a card between acts), or null. `holds`: the step's
    * replay waits behind it, so nothing of the page under it is played before the player can see it. (A player's
    * look at the fourth game, 2026-12-21: its last boss lost a fifth of his health behind the card before him.)
+   * `says`: what a screen reader hears while it stands there, in place of the step's own lines, which it hears once the
+   * panel is gone. (A player's run of the same game, 2026-12-22: every line of a scene was read out before its first
+   * page was shown.)
    */
-  over(model: ModelOf<G>): { readonly name: string; readonly view: View<G>; readonly holds?: true } | null;
+  over(model: ModelOf<G>): { readonly name: string; readonly view: View<G>; readonly holds?: true; readonly says?: readonly string[] } | null;
   /**
    * Whether a step's replay waits for the scene now: a fight that opens only once its foes are seen (`Waiting`). Absent:
    * it never does.

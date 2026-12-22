@@ -108,6 +108,9 @@ function inner(acts: readonly Act[], face: Face, t: TrainTuning, place?: Place):
   return andList(partsOf(acts, face, t, place).map((p) => (p.alone ? p.sentences.join(" and ") : p.clause)));
 }
 
+/** What a face does without its price, after what it does with it: a hit there says its number alone ("; without it, deal 4"). */
+const less = (acts: readonly Act[], face: Face, t: TrainTuning): string => inner(acts, face, t).replace(/^deal (\d+) damage/, "deal $1");
+
 /**
  * Where a coupled car stands as its words are read: its flatcar, and every flatcar coupled then, its own among them. A
  * Coupled face read at a place names by number the cars its acts reach, and says where there is none, by the rules the
@@ -206,7 +209,7 @@ function partOf(a: Act, face: Face, t: TrainTuning, prev: Act | null): Part {
       return alone(`take 1 damage for every ${t.boilerEvery} Heat remaining at end of turn`);
     case "spend":
       // 2026-12-13, LN216: the owner's Steam Hammer, "Spend 2 Heat to deal 12 damage."
-      return alone(`spend ${a.heat} Heat to ${inner(a.then, face, t)}${a.else === undefined ? "" : `; without it, ${inner(a.else, face, t)}`}`);
+      return alone(`spend ${a.heat} Heat to ${inner(a.then, face, t)}${a.else === undefined ? "" : `; without it, ${less(a.else, face, t)}`}`);
     case "fire":
       return clause(face === "coupled" ? `activate ${CAR.coupled[a.car]}${a.car === "ahead" ? " again" : ""}` : `activate ${CAR.played[a.car]}`);
     case "fireAll":
@@ -235,7 +238,7 @@ function partOf(a: Act, face: Face, t: TrainTuning, prev: Act | null): Part {
     case "aim":
       return alone(a.at === "target" ? "the train's hits go to this foe while it stands" : "the train's hits go to the weakest foe");
     case "burn": {
-      const without = a.else === undefined ? "" : `; without one, ${inner(a.else, face, t)}`;
+      const without = a.else === undefined ? "" : `; without one, ${less(a.else, face, t)}`;
       return alone(a.n === 1 ? `burn a Cinder in your hand to ${inner(a.each, face, t)}${without}` : `burn every Cinder in your hand and ${inner(a.each, face, t)} for each${without}`);
     }
     case "throw":

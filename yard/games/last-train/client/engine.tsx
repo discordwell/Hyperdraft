@@ -363,6 +363,9 @@ function withLastWords(entries: readonly LogEntry[], before: Observation): LogEn
   return walked(entries);
 }
 
+/** A step's log with the lines of the scenes it plays left out. */
+const sceneless = (blocks: readonly EventBlock[]): EventBlock[] => blocks.map((b) => ({ ...b, children: b.children.map((x) => ("block" in x ? sceneless([x])[0]! : x.e === "actEnded" || x.e === "actStarted" ? { ...x, panels: [] } : x)) }));
+
 // ---- the presented view --------------------------------------------------------------------------------------------
 
 /** The cars and boarders of the fight on `s` (empty off a fight); a boarder felled stands nowhere (run.ts `sitsOut`). */
@@ -538,7 +541,8 @@ export const engine: Engine<Shape> = {
   shown: (log, before, after) => withLastWords(soaks(carBlocks([...(playerEvents(packBlocks(log), before.inner, after.inner) as readonly EventBlock[]), ...blocksOf(log).filter(isLay)])), before.inner) as unknown as Log<LtEvent>,
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
-  narrate: (log, before, after) => narrate(packBlocks(log), before.inner, after.inner, { turns: "rule" }),
+  // A scene between acts is said by its own pages as they come (pages.tsx `over`), not all at once with the step.
+  narrate: (log, before, after) => narrate(sceneless(packBlocks(log)), before.inner, after.inner, { turns: "rule" }),
   own: (a) => a.t === "lay" || a.t === "lift" || OWN.has(a.action.t),
   // A lay is taken back like any step; one over a loaded carriage is done at once, and may draw as the old card leaves.
   undoable: (a, log) => a.t === "lift" || (a.t === "lay" ? a.swing !== true || !walk(packBlocks(log), reveals) : UNDOABLE.has(a.action.t) && !walk(packBlocks(log), reveals)),

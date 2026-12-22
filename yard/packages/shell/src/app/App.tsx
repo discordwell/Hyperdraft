@@ -407,7 +407,7 @@ export function App() {
       <WikiLayer />
       {/* One tooltip layer over every page. */}
       <TipLayer />
-      <LiveRegion lines={s.announce} status={s.status} />
+      <LiveRegion lines={over?.says ?? s.announce} status={s.status} />
     </BoxContext.Provider>
   );
   // The ask is drawn over the page, never in its place (AskLayer; `lastBox`).

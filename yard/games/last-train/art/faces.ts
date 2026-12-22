@@ -33,7 +33,7 @@ export const FACES_FILE = join(import.meta.dirname, "..", "client", "test", "fac
 export const KEYWORD_WORDS = ["Block", "Heat", "Drag", "Cinder", "Strength", "carriage", "repeat", "couple", "highball", "whistle"] as const;
 
 /** The face widths measured: the client's (hand, drawer, crate, reward, shed) at the grid's sizes, and the template's old ones. */
-export const WIDTHS = [96, 104, 111, 120, 126, 128, 134, 141, 149, 150, 167, 188] as const;
+export const WIDTHS = [96, 104, 111, 120, 121, 126, 128, 134, 141, 149, 150, 167, 188] as const;
 
 /** A face's padding, as the shell's Card draws it: a narrow face (under 136) 5 px, a wider 7. */
 export const padOf = (w: number): number => (w < 136 ? 5 : 7);

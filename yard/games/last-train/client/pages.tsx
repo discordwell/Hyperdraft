@@ -31,12 +31,12 @@ import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_A
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
 import { BERTHS } from "../content/keys.ts";
-import { ACT_CARD, CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
-import { art } from "./art.tsx";
+import { ACT_CARD, ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, keptDeck, pageObs } from "./shape.tsx";
+import { art, hasOwnCar } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
 import { castName, closingOf, metBefore } from "./said.ts";
-import { Front, atRest, stagingOf } from "./staged.tsx";
+import { Front, actStaging, atRest, painted, shopStaging, stagingOf } from "./staged.tsx";
 import { phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
 import { PhoneScenePanel } from "./phone/scene.tsx";
 
@@ -432,8 +432,12 @@ export const STOKER = { w: 56, h: NOTE_H - 12 } as const;
 // ---- the Cash Cow's shop -----------------------------------------------------------------------------------------------
 
 const SHOP_GAP = 14;
-/** The Cash Cow's picture beside her line (T7 r2 first-timer 17: she spoke and was never pictured). */
-export const TRADER = { w: 56, h: 44 } as const;
+/** The Cash Cow's picture beside her line where the page has no room for her pitch (T7 r2 first-timer 17: she spoke and was never pictured). */
+export const TRADER = { w: 118, h: 55 } as const;
+/** The least of the page under what she sells that her pitch is drawn in. */
+const PITCH_LEAST = 190;
+/** Where her pitch begins, under her line, a row of cards `card` tall with their prices, and the removal's control. */
+const pitchTop = (card: number): number => BAR_H + 12 + 70 + 12 + card + 4 + 24 + 12 + 46 + 14;
 const TRADER_ART = "char/trader/idle";
 /** The Cash Cow beside her line, once she is painted: her stand-in, at this size, was a sliver that read as nothing. */
 export function TraderPicture() {
@@ -493,10 +497,17 @@ export function Shop(props: Props) {
   // LN539: the deck opens only on a press of the removal's one control, and BACK shuts it, removing nothing.
   const open = removing && m.removing === true;
   const setOpen = (v: boolean) => props.send({ kind: "local", msg: { t: "removing", open: v } });
+  const top = pitchTop(card.h);
+  const pitch = !open && props.box.size.h - top >= PITCH_LEAST;
   return (
     <Page {...props} region="shop" style={{ justifyContent: "flex-start", gap: 12 }}>
+      {pitch && (
+        <div data-region="shop-pitch" aria-hidden="true" style={{ position: "absolute", left: -(props.box.bleed?.left ?? 0), right: -(props.box.bleed?.right ?? 0), top: top - BAR_H, bottom: 0, overflow: "hidden", borderTop: "var(--stroke-hair) solid var(--line)" }}>
+          <Front s={shopStaging(backdropOf(o.run.act), trainNow(pageObs(m)))} />
+        </div>
+      )}
       <div className="row" style={{ justifyContent: "center", alignItems: "center", gap: 12, flexWrap: "nowrap" }}>
-        <TraderPicture />
+        {!pitch && <TraderPicture />}
         <Lines lines={said} />
       </div>
       <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", gap: SHOP_GAP, flexWrap: "nowrap" }}>
@@ -730,21 +741,57 @@ export function endingPictures(): readonly ScenePicture[] {
 }
 
 /** A panel's picture with its lines: its own painted picture where it has one, else its place with who speaks stood in it. */
-function picturedOf(panel: string, lines: readonly Said[]): ScenePicture {
+function picturedOf(panel: string, lines: readonly Said[], o: LtObs | null = null): ScenePicture {
+  if (panel.startsWith(ACT_CARD)) {
+    const s = actStaging(panelKey(panel), trainNow(o));
+    return { picture: s.picture, lines, front: <Front s={s} /> };
+  }
   const own = art.picture(`panel/${panel.replace(/^(scene|panel)\//, "").replace(/-/g, "_")}`) !== null;
-  const s = own ? null : stagingOf(panel);
+  // A painted scene is laid again where a wide window cuts it best (staged.tsx `PAINTED`).
+  const s = own ? painted(panelKey(panel)) : stagingOf(panel);
   return s === null ? { picture: panelKey(panel), lines } : { picture: s.picture, lines, front: <Front s={s} /> };
 }
 
 /** The train at rest in the field, on the last page of a run won. */
-export function TrainAtRest(props: { readonly carriages: number; readonly w: number; readonly h: number }) {
-  const s = atRest(props.carriages);
+export function TrainAtRest(props: { readonly cars: readonly string[]; readonly w: number; readonly h: number }) {
+  const s = atRest(props.cars);
   return (
     <span style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
       <Art artKey={s.picture} w={props.w} h={props.h} fit="cover" />
       <Front s={s} />
     </span>
   );
+}
+
+/** How a card's worth stands among the deck's, for the carriages of the last page: the rarest first. */
+const RANK: Readonly<Record<string, number>> = { rare: 0, uncommon: 1, common: 2 };
+
+/**
+ * The train the run built, a car's art for each carriage: what rode in its last fight where it rode, then the rest of
+ * the deck's cards, the rarest first and each kind once, on the carriages that stood empty.
+ */
+export function trainBuilt(m: Model): readonly string[] {
+  const o = pageObs(m);
+  if (o === null) return [ART.empty, ART.empty, ART.empty];
+  const last = m.before?.fight ?? null;
+  const n = Math.max(3, last?.train.flatcars.length ?? o.carriages ?? 3);
+  const kindOf = (uid: number): string | null => cardKind(m.before?.inner ?? o.inner, uid) ?? cardKind(o.inner, uid);
+  const rode = Array.from({ length: n }, (_, i): string | null => {
+    const uid = last?.train.flatcars.find((f) => f.flatcar === i + 1)?.card?.uid ?? m.before?.lays.find((l) => l.flatcar === i + 1)?.card ?? o.berths?.find((b) => b.flatcar === i + 1)?.card;
+    const kind = uid === undefined ? null : kindOf(uid);
+    return kind !== null && hasOwnCar(kind) ? kind : null;
+  });
+  const spare = [...new Set(o.inner.run.deck.filter((c) => RANK[c.rarity] !== undefined).sort((a, b) => RANK[a.rarity]! - RANK[b.rarity]!).map((c) => String(c.card)))].filter((k) => hasOwnCar(k) && !rode.includes(k));
+  return rode.map((k) => { const kind = k ?? spare.shift() ?? null; return kind === null ? ART.empty : ART.car(kind); });
+}
+
+/** The train as it stands between fights: each Berth's car coupled, every other carriage bare. */
+function trainNow(o: LtObs | null): readonly string[] {
+  return Array.from({ length: Math.max(3, o?.flatcars ?? 3) }, (_, i) => {
+    const uid = o?.berths?.find((b) => b.flatcar === i + 1)?.card;
+    const kind = o == null || uid === undefined ? null : cardKind(o.inner, uid);
+    return kind === null || !hasOwnCar(kind) ? ART.empty : ART.car(kind);
+  });
 }
 
 /** The ending's one press to the next run, in Daisy's own words on the page of a run lost (ui/Again.tsx says the difficulty after it). */
@@ -782,7 +829,7 @@ export function Ending(props: Props) {
       {won && title !== "" && <h1 style={{ fontSize: "var(--fs-title)" }}>{title}</h1>}
       {won && (
         <span data-region="ending-picture" style={{ width: w, height: h, borderRadius: 8, overflow: "hidden", display: "block" }}>
-          {panel === undefined ? <TrainAtRest carriages={lt?.carriages ?? 3} w={w} h={h} /> : <Art artKey={panelKey(panel.panel)} w={w} h={h} fit="cover" />}
+          {panel === undefined ? <TrainAtRest cars={trainBuilt(props.model)} w={w} h={h} /> : <Art artKey={panelKey(panel.panel)} w={w} h={h} fit="cover" />}
         </span>
       )}
       {/* A run lost: the Devil on foot, back at his desk at the foot of the road, saying her number (story 8.5). */}
@@ -887,7 +934,7 @@ export function panelKey(panel: string): string {
  */
 export function seamPictures(o: LtObs | null): readonly ScenePicture[] {
   const panels = [...(o?.seam ?? []), ...(o?.inner.run.map?.scenes ?? []).flatMap((x) => x.panels)];
-  const pictures = panels.map((p) => picturedOf(p.panel, p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }))));
+  const pictures = panels.map((p) => picturedOf(p.panel, p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })), o));
   const won = o?.inner.screen.view === "over" && o.inner.screen.result === "won";
   return won ? [...pictures, ...endingPictures()] : pictures;
 }
@@ -915,7 +962,7 @@ export function SeamOver(props: Props) {
     <>
       {/* The land goes by to the window's sides: under a picture and its words it is covered, or it runs past them on both. */}
       <UnderStrip box={props.box} top={BAR_H} ends />
-      <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} />
+      <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={onGo} oneRow />
     </>
   );
 }
@@ -925,6 +972,7 @@ export function SeamOver(props: Props) {
  */
 export const over: Views<Shape>["over"] = (m) => {
   // Nothing of the page under a card is played before the card is closed: no pass of the train runs behind it.
-  if (m.seamAt < picturesOver(m).length) return { name: `${SCENE_OVER}:${m.seamAt + 1}`, view: SeamOver, holds: true };
+  const picture = picturesOver(m)[m.seamAt];
+  if (picture !== undefined) return { name: `${SCENE_OVER}:${m.seamAt + 1}`, view: SeamOver, holds: true, says: picture.lines.map((l) => (l.by === null ? l.text : `${l.by}: ${l.text}`)) };
   return null;
 };

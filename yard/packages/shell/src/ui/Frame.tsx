@@ -66,14 +66,14 @@ const SCENE_KEYFRAMES = "@keyframes yard-scene-in { from { opacity: 0; transform
  * too. A game draws it from `Views.over` while the observation holds a scene, and goes on to the page under it after the
  * last picture; `screen.scene-shown` holds that a scene the state plays is drawn.
  */
-export function ScenePanel(props: { readonly at: WindowAt; readonly picture: ScenePicture; readonly n: number; readonly of: number; readonly level: MotionLevel; readonly onGo: () => void }) {
+export function ScenePanel(props: { readonly at: WindowAt; readonly picture: ScenePicture; readonly n: number; readonly of: number; readonly level: MotionLevel; readonly onGo: () => void; /** The lines and CONTINUE share one row in a window wide enough for both, and the picture takes the height they leave. */ readonly oneRow?: true }) {
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), [props.n]);
   const ms = SCENE_IN_MS[props.level];
   return (
     <div data-region="scene-over" onClick={(e) => inWindow(e.target) && props.onGo()} style={{ position: "absolute", inset: 0 }}>
       {ms > 0 && <style>{SCENE_KEYFRAMES}</style>}
-      <SceneWindow key={props.n} at={props.at} picture={props.picture.picture} front={props.picture.front} lines={props.picture.lines} words="story" by={{ words: "screen" }} style={ms > 0 ? { animation: `yard-scene-in ${ms}ms ease-out both` } : undefined}>
+      <SceneWindow key={props.n} at={props.at} picture={props.picture.picture} front={props.picture.front} lines={props.picture.lines} words="story" by={{ words: "screen" }} {...(props.oneRow === true && props.at.rect.w >= ONE_ROW ? { oneRow: true as const } : {})} style={ms > 0 ? { animation: `yard-scene-in ${ms}ms ease-out both` } : undefined}>
         <div className="row" style={{ alignSelf: "stretch", justifyContent: props.of > 1 ? "space-between" : "flex-end", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
           {props.of > 1 && (
             <div aria-hidden="true" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
@@ -96,6 +96,10 @@ export const PHONE_PICTURE = 0.58;
 /** The shares a scene's picture steps down through on a phone, the first that leaves its words whole beside it. */
 export const PHONE_SCENE_SHARES = [PHONE_PICTURE, 0.5, 0.42, 0.34] as const;
 
+/** The least a scene's window is wide for its lines and what goes on from them to share a row, and the room each side of the lines keeps for the latter. */
+const ONE_ROW = 1300;
+const ROW_SIDE = 190;
+
 /** The lines' room a scene keeps on every page, in caption rows, so its picture stands still from page to page. */
 export const SCENE_ROWS = 2;
 
@@ -110,7 +114,7 @@ const rowsRoom = (rows: number): string => `calc(${rows} * (var(--fs-lg) * 1.3 +
  * page of one line as on a page of two. Regression (ask T7-scene-steady, the third game's slice, 2026-12-11): the
  * picture took what the lines left, and jumped as the player went on through a scene.
  */
-export function SceneWindow(props: { readonly at: WindowAt; readonly picture: string | null; readonly front?: ReactNode; readonly lines: readonly Said[]; readonly words: "line" | "story"; readonly by?: Parameters<typeof Captions>[0]["by"]; readonly pictureRegion?: string; readonly rows?: number; readonly children?: ReactNode; readonly style?: CSSProperties | undefined }) {
+export function SceneWindow(props: { readonly at: WindowAt; readonly picture: string | null; readonly front?: ReactNode; readonly lines: readonly Said[]; readonly words: "line" | "story"; readonly by?: Parameters<typeof Captions>[0]["by"]; readonly pictureRegion?: string; readonly oneRow?: true; readonly rows?: number; readonly children?: ReactNode; readonly style?: CSSProperties | undefined }) {
   const r = props.at.rect;
   const phone = useForm() === "phone";
   const lines = (
@@ -130,10 +134,19 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
         {props.picture !== null && <Art artKey={props.picture} w={Math.round(r.w)} h={Math.round(r.h * 0.75)} fit="cover" />}
         {props.front}
       </div>
-      <div className="col" style={{ flex: "none", alignItems: "center", gap: 10, padding: "12px 16px 14px" }}>
-        {lines}
-        {props.children}
-      </div>
+      {props.oneRow === true ? (
+        <div style={{ flex: "none", position: "relative", padding: `12px ${ROW_SIDE}px` }}>
+          {lines}
+          <div style={{ position: "absolute", left: 16, right: 16, top: 0, bottom: 0, display: "flex", alignItems: "center", pointerEvents: "none" }}>
+            <div style={{ flex: 1, pointerEvents: "auto" }}>{props.children}</div>
+          </div>
+        </div>
+      ) : (
+        <div className="col" style={{ flex: "none", alignItems: "center", gap: 10, padding: "12px 16px 14px" }}>
+          {lines}
+          {props.children}
+        </div>
+      )}
     </div>
   );
 }
