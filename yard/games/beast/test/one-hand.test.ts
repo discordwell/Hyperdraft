@@ -181,6 +181,7 @@ describe("a room one hand long", () => {
       const cage = stateOf(s);
       const uid = e.enc.enemies[0]!.uid as number;
       cage.inCage.push(uid);
+      cage.bars = 0;
       const hits = cageOf(s).door.press;
       const after = end(s);
       const { screen } = after;
