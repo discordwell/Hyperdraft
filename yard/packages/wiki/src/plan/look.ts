@@ -150,6 +150,10 @@ export const PLAN_CSS = `
 .pl-who b { font-size: 13px; }
 .pl-shut { border: 1px dashed var(--pl-soft); border-radius: 4px; padding: 0 12px; }
 .pl-shut > div { padding-bottom: 6px; }
+.pl-shut dl, .pl-shut dd { margin: 0; }
+.pl-shut dt { font-weight: 600; margin-top: 10px; }
+.pl-shut dt:first-child { margin-top: 0; }
+.pl-shut dd ul { margin: 2px 0 0; padding-left: 18px; }
 
 /* What each stop gives. */
 .pl-stops { columns: 420px; column-gap: 34px; }

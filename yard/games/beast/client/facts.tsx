@@ -48,7 +48,7 @@ import { openRaised } from "./raised.tsx";
 import { seamAt, seamPictures } from "./seam.ts";
 import type { BeastObs, BeastState, CageView, Composed, DareView, GlyphName, History, KeptPlan, Msg, SceneShown, Shape } from "./shape.tsx";
 import { heldNow } from "./table.tsx";
-import { COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
+import { barsDrawn, COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
 import { endingPagesOf, paidAll } from "./views.tsx";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
@@ -99,6 +99,12 @@ function partChips(p: PartView): Chip[] {
  * apart from the fight's own drawing of it, so screen.truth holds the one to the other on every frame.
  */
 function intentChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
+  const own = moveChips(x, turn);
+  // An antimemetic field's price of the next card stands beside its move (table.tsx `withTaken`).
+  return turn?.field?.next !== true || turn.field.by !== uidOf(x.uid) ? own : { unread: own?.unread ?? false, chips: [...(own?.chips ?? []), { glyph: "discard", n: 1, times: 1 }] };
+}
+
+function moveChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
   const uid = uidOf(x.uid);
   if (turn !== null && turn.ends.length > 0 && turn.ends.every((e) => e.caught.includes(uid))) return { unread: false, chips: [{ glyph: "cage", n: null, times: 1 }] };
   if (x.intentHidden === true) return { unread: true, chips: [] };
@@ -141,8 +147,9 @@ export const facts: FactsTable<Shape> = {
   // The game's own budgets (an invented, advisory target: `screen.words-at-rest-other`), round 1's: the title is his
   // video's cover, the manifest's title and hook, its three choices and the cover's line (40); the new-run page the
   // shell's with the tunings beside the difficulties (30); the ending in the parity sheet's words under the dress's six
-  // words that stand on every dressed page (30). The rest are the client template's.
-  budgets: { title: 40, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 30 },
+  // words that stand on every dressed page (30), and what beat him with what the run did to his wins in a row (ran.tsx,
+  // 2026-12-22: 14 more, and 8 on the title). The rest are the client template's.
+  budgets: { title: 48, newRun: 30, run: 40, reward: 30, service: 40, rest: 20, ending: 44 },
   truth: (o) => {
     const run = o.run;
     const t: Record<string, number> = {
@@ -192,11 +199,9 @@ export const facts: FactsTable<Shape> = {
     }
     const cage = cageOf(o);
     if (cage !== null) {
-      Object.assign(t, { [VALUE.bars]: cage.bars, [VALUE.push]: cage.push, [VALUE.short]: cage.door.short, [VALUE.cells]: cage.cells, [VALUE.caught]: cage.caged, [VALUE.chalk]: o.turn?.chalk ?? 0 });
+      Object.assign(t, { [VALUE.bars]: barsDrawn(cage), [VALUE.push]: cage.push, [VALUE.short]: cage.door.short, [VALUE.cells]: cage.cells, [VALUE.caught]: cage.caged, [VALUE.chalk]: o.turn?.chalk ?? 0 });
       cage.pays.rungs.forEach((x, i) => Object.assign(t, { [VALUE.pays(i + 1)]: x.least, ...(x.most === x.least ? {} : { [VALUE.paysMost(i + 1)]: x.most }) }));
       cage.pays.shut.forEach((n, i) => (t[VALUE.cellPays(i)] = n));
-      if (cage.own > 0) t[VALUE.own] = cage.own;
-      if (cage.nextDraw !== null) t[VALUE.nextDraw] = cage.nextDraw;
       const hype = hypeDrawn(cage, o.hype);
       if (hype !== null) t[VALUE.hype] = hype.n;
       if (cage.noise !== null) t[VALUE.noise] = cage.noise;

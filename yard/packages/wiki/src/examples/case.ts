@@ -15,18 +15,18 @@ export const defeatStep: RunExample = {
   title: "A Defeat step, and what a defeat pays",
   teaches: [35, 58, 59],
   // Encounter v2 batch B4 (2026-12-04): a man who owes the Ragman pushes the cart and the yard bull waits on the wall;
-  // Which cart asks 5, so Double Shift lets three cards be spent.
+  // Which cart asks 5, so the Typewriter lets three cards be spent.
   setup: inCase("the_ragmans_cart_act1", {
+    relics: [relicId("typewriter")],
     // An upgraded Haymaker (20) puts the Ragpicker (18 HP since tune-attrition, 2026-12-05) down in one hit.
-    deck: [card("Haymaker", "haymaker", true), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Shift", "double_shift", true), card("CaseFileB", "case_file")],
-    shuffles: [["Haymaker", "CaseFile", "Snoop", "Shift", "CaseFileB"]],
+    deck: [card("Haymaker", "haymaker", true), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck"), card("CaseFileB", "case_file")],
+    shuffles: [["Haymaker", "CaseFile", "Snoop", "Duck", "CaseFileB"]],
     enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
     expect({ check: "case", steps: [[0, 5], "open"] }),
     play("Haymaker", "Ragpicker"),
     expect({ check: "enemies", are: ["Debtor"] }, { check: "gold", is: 99 }, { check: "case", steps: [[0, 5], "open"] }),
-    play("Shift"),
     endTurn("CaseFile", "Snoop", "CaseFileB"),
     expect({ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "gold", is: 115 }),
   ],
@@ -39,24 +39,24 @@ export const lastHit: RunExample = {
   title: "The hit that closes a case",
   teaches: [67, 69],
   setup: inCase("the_ragmans_cart_act1", {
+    relics: [relicId("typewriter")],
     deck: [
-      card("JabA", "jab"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Shift", "double_shift", true), card("CaseFileB", "case_file"),
-      card("JabB", "jab"), card("Dragnet", "dragnet"), card("RoughUp", "rough_up"), card("Gumshoe", "gumshoe"), card("Shot", "shot_of_rye"),
+      card("JabA", "jab"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck"), card("CaseFileB", "case_file"),
+      card("JabB", "jab"), card("Roundhouse", "roundhouse", true), card("RoughUp", "rough_up"), card("Gumshoe", "gumshoe"), card("Shot", "shot_of_rye"),
     ],
-    shuffles: [["JabA", "CaseFile", "Snoop", "Shift", "CaseFileB", "JabB", "Dragnet", "RoughUp", "Gumshoe", "Shot"]],
+    shuffles: [["JabA", "CaseFile", "Snoop", "Duck", "CaseFileB", "JabB", "Roundhouse", "RoughUp", "Gumshoe", "Shot"]],
     enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
     play("JabA", "Ragpicker"),
-    play("Shift"),
     endTurn("CaseFile", "Snoop", "CaseFileB"),
     after({ check: "case", steps: ["done", [0, 2]] }, { check: "enemyHp", enemy: "Ragpicker", is: 12 }),
-    // Shot of Rye's energy pays for Rough Up and Dragnet (tune-attrition, 2026-12-05: the Ragpicker holds 18 HP).
+    // Shot of Rye's energy pays for Rough Up and Roundhouse (tune-attrition, 2026-12-05: the Ragpicker holds 18 HP).
     play("Shot"),
     play("RoughUp", "Ragpicker"),
     expect({ check: "enemyHp", enemy: "Ragpicker", is: 3 }),
-    // Dragnet's hit on the Ragpicker fills The good coat's Defeat way, so the Debtor is never hit and nothing is scried.
-    play("Dragnet"),
+    // Roundhouse's hit on the Ragpicker fills The good coat's Defeat way, so the Debtor is never hit and nobody is Exposed.
+    play("Roundhouse"),
     expect({ check: "ended", result: "victory" }, { check: "turn", is: 2 }),
   ],
 };
@@ -334,31 +334,30 @@ export const eliteWaveAgain: RunExample = {
     day: 9,
     flags: [flagId("ragman_paying")],
     relics: [relicId("brass_knuckles")],
-    deck: [card("Bourbon", "bourbon"), card("DC1", "double_cross", true), card("DC2", "double_cross", true), card("DC3", "double_cross", true), card("DC4", "double_cross", true)],
+    deck: [card("Bourbon", "bourbon"), card("BJ1", "blackjack", true), card("BJ2", "blackjack", true), card("BJ3", "blackjack", true), card("BJ4", "blackjack", true)],
     shuffles: [
-      ["Bourbon", "DC1", "DC2", "DC3", "DC4"],
-      ["Bourbon", "DC1", "DC2", "DC3", "DC4"],
+      ["Bourbon", "BJ1", "BJ2", "BJ3", "BJ4"],
+      ["Bourbon", "BJ1", "BJ2", "BJ3", "BJ4"],
     ],
     enemies: { Goon: 1, Sal: 2, Collector: 3, Mugger: 4, AgainGoon: 5, AgainMugger: 6 },
   }),
   script: [
     play("Bourbon"),
     // His boy down: the room is cleared, and the first wave still to come, Big Sal, comes in at once (rule 180).
-    play("DC1", "Goon"),
+    play("BJ1", "Goon"),
     expect({ check: "enemies", are: ["Sal"] }),
-    play("DC2", "Sal"),
-    play("DC3", "Sal"),
-    // Sal down (72 HP, three Paired Double Crosses of 13 and 13): "Talk terms, or put Sal down" fills as he falls, and its call brings the
+    play("BJ2", "Sal"),
+    play("BJ3", "Sal"),
+    // Sal down (72 HP, three Paired Blackjacks of 7 four times): "Talk terms, or put Sal down" fills as he falls, and its call brings the
     // next wave, his collectors, the last, before its own turn (rules 37, 176); his Defeat step fills as his beat opens
     // (rule 35).
-    play("DC4", "Sal"),
+    play("BJ4", "Sal"),
     expect({ check: "enemies", are: ["Collector", "Mugger"] }),
     endTurn(),
     play("Bourbon"),
-    play("DC1", "Collector"),
-    play("DC2", "Mugger"),
+    play("BJ1", "Collector"),
+    play("BJ2", "Mugger"),
     // Cleared with no wave left to come: an elite case is not passed, and its last wave comes in again (rule 182).
-    play("DC3", "Mugger"),
     expect({ check: "enemies", are: ["AgainGoon", "AgainMugger"] }, { check: "screen", is: "encounter" }, { check: "case", steps: ["done", [0, 4], "done"] }),
   ],
 };

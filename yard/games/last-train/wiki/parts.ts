@@ -49,22 +49,16 @@ const pays = (tier: "normal" | "elite" | "boss"): string => {
 
 /** Where a foe stands, as a sentence says it of one. */
 const STANDS: Readonly<Record<Trouble, string>> = { ahead: "stands ahead, on the line", alongside: "rides alongside", aboard: "climbs aboard, onto one of your carriages" };
-/** When your carriages' hits reach a foe there (mechanics/train/aim.ts: a boarder, then ahead, then alongside). */
-const REACHED: Readonly<Record<Trouble, string>> = {
-  aboard: "Your carriages hit it before any foe that isn't on a carriage.",
-  ahead: "Your carriages hit it after a foe on a carriage, and before a foe alongside.",
-  alongside: "Your carriages hit it after a foe on a carriage and after a foe ahead.",
-};
-
 /** What a foe's place does to the train, and a boss's own way with it. */
 export function foeParts(id: string): OwnPart[] {
   const foe = FOES[id as FoeKey];
   if (foe === undefined) return [];
   const d = foe.data;
   const lines = [
-    `It ${STANDS[d.at]}. ${REACHED[d.at]}`,
-    ...(d.at === "aboard" ? ["The carriage it stands on sits out every pass and every highball until you beat it."] : []),
-    ...(d.smoke === true ? ["It rides in the smoke: its intent is hidden until something hits it that turn."] : []),
+    `It ${STANDS[d.at]}.`,
+    ...(d.inWay === true ? ["It stands in the way: your carriages hit it before any other foe. A card you play can reach past it."] : []),
+    ...(d.at === "aboard" ? ["The carriage it stands on sits out every pass and every Highball until you beat it."] : []),
+    ...(d.smoke === true ? ["It rides in the smoke: its next move is hidden until something hits it that turn."] : []),
   ];
   if (d.town !== undefined) {
     const model = FOES[d.town.model as FoeKey].name;
@@ -77,10 +71,11 @@ export function foeParts(id: string): OwnPart[] {
   if (d.role === "hook") {
     lines.push(`Each card its hook holds gives ${inside(FOES.hangman.name)} ${t.hangmanStep} Strength.`);
     lines.push("Beat it, and every card it holds drops into your discard pile.");
+    lines.push(`When ${inside(FOES.hangman.name)} falls, it goes too and the fight is won.`);
   }
   if (d.role === "hangman") {
     const hook = FOES.hook_car.name;
-    lines.push(`${foe.name} takes a carriage off your train late in Act ${foe.act}. Beat it, and the carriage comes back.`);
+    lines.push(`${foe.name} takes your back carriage late in Act ${foe.act}. Beat it, and that carriage comes home.`);
     lines.push(`Each carriage the ${hook} takes off your train gives ${inside(foe.name)} ${t.hangmanStep} Strength, until you beat the ${hook}.`);
   }
   return [{ title: "On the line", lines }];
@@ -103,7 +98,7 @@ export function fightParts(id: string): OwnPart[] {
       lines: [
         ...(data === undefined || c.tier === "boss" ? [] : [`The map marks this fight “${markOf(data.trouble)}”.`]),
         ...who,
-        ...(data?.bringsBackCar === true ? ["Win, and the carriage it took comes back."] : []),
+        ...(data?.bringsBackCar === true ? ["Win, and the carriage it took comes home."] : []),
       ],
     },
   ];
@@ -138,7 +133,7 @@ export const STOPS: readonly OwnStop[] = [
   { id: "pick-up", name: kind("pickup").word, line: "One more carriage for your train.", said: [] },
   { id: "find", name: kind("find").word, line: `${cap(numberWord(FITTINGS_FOUND))} fittings. You take one, or leave both.`, said: [] },
   { id: "water", name: kind("water").word, line: "Heal, or make a card better.", said: [] },
-  { id: "shop", name: kind("shop").word, line: "Cards and fittings for money. For money it also takes a card out of your deck.", said: [] },
+  { id: "shop", name: kind("shop").word, line: "It sells cards and fittings. For a price it also takes a card out of your deck.", said: [] },
   { id: "unknown", name: MAP.unknown ?? "Unknown", line: `You see what it is when you reach it. In Act ${OFFER_ACT} it is ${inside(kind("deal").word)}.`, said: ["Unknown"] },
 ];
 
@@ -155,8 +150,8 @@ export function runParts(): OwnPart[] {
         "You see what each stop is before you choose, but not an Unknown. A fight also shows where its foes will be: ahead, alongside or aboard.",
         `The first row is always a fight. The last is always Water.`,
         `Each act has ${counted("pickup")} Pick-ups. Acts ${and(HARD_ACTS.map(String))} have ${counted("hard")} hard fights each. Act ${OFFER_ACT} has The Offer.`,
-        `On row ${rowOf("a1-switch")} of Act 1 you get one carriage, whichever stop you take.`,
-        `On row ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes a carriage off your train. It comes back when you beat it.`,
+        `On row ${rowOf("a1-switch")} of Act 1 Buck climbs aboard with a carriage of his own, whichever stop you take. He brings three cards, and you may keep one.`,
+        `On row ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage. Your train is one carriage short until you beat it.`,
       ],
     },
     {
@@ -187,7 +182,7 @@ export function runParts(): OwnPart[] {
       title: "Hard",
       lines: [
         `After a fight you heal ${eco.healAfterCase.hard}, not ${eco.healAfterCase.regular}. Between acts you heal ${pct(eco.bossHealMissing.hard)} of the health you have lost.`,
-        `Foes in hard fights, and bosses, have ${pct(eco.hard.eliteBossHp - 10000)} more health, rounded up.`,
+        "Every foe has more health, and each of its hits does 1 more.",
         `Your deck also holds ${one(game.content.cards[game.content.hardJunk]?.name ?? "")}, which never leaves it.`,
       ],
     },

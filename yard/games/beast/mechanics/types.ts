@@ -93,19 +93,8 @@ export type ThingData = {
   readonly parts?: number;
   /** It checks his bag as it comes in (cage/bag.ts): each card of the deck past this many makes every hit of it 1 harder. */
   readonly bag?: number;
-  /** What it counts of his turn while it is loose, and answers with panic on the cage. */
-  readonly tally?: Tally;
 };
 
-/** What a thing may count: the cards drawn after the turn's deal, the cards played, the loud ones among them. */
-export const TALLY_OF = ["drawn", "played", "loud"] as const;
-export type TallyOf = (typeof TALLY_OF)[number];
-/**
- * A thing that counts his cards (rules.ts `tallied`). The owner, 2026-12-11, of a card that draws for nothing: "The only
- * reason not to take it is if there's some sort of a time eater or enemy mechanic that explicitly penalizes you for card
- * play." The first `free` of a turn cost nothing; each past them gives the cage 1 panic more than the last.
- */
-export type Tally = { readonly of: TallyOf; readonly free: number };
 
 /**
  * The front gate's chain (A4 r3, the act-three author, 2026-12-21; LN696, LN697, LN699, LN711, LN723): the enemy ids of
@@ -563,14 +552,6 @@ export type CageState = {
   loudAs?: number;
   /** The highest Loud number printed on a card played this turn (Encore reads it). Absent: none yet. */
   loudest?: number;
-  /**
-   * The cage's own panic, on no thing: what a thing that counts his cards gave it. It pushes with what is in the cage, and
-   * only a calm of the whole cage or a shut door takes it: left in an empty cage or by a burst, a turn past what his bars can hold would be
-   * free again. Absent at none.
-   */
-  own?: number;
-  /** What each loose thing that counts his cards has counted this turn, by uid. */
-  tally?: Record<string, number>;
   /** His Hype (3.2): one way up, down only by a card that spends it. */
   hype: number;
   /** The turn's big noise (2.9, 8.2): the Loud, as it landed, of each card of the big noise's size played this turn. */
@@ -723,7 +704,6 @@ export type ThingView = {
   /** Its data's `allOne` and `parts` (the Doorman Unlocked), where it has them. */
   readonly allOne?: number;
   readonly parts?: number;
-  readonly tally?: Tally;
   /** Its shown intent's largest hit, and how many times it lands (0 and 0 for none): what Cornered is sized from. */
   readonly hit: number;
   readonly times: number;
@@ -787,12 +767,8 @@ export type CagePort = {
   readonly emit: (ev: CageEvent, n: number, foe?: number) => void;
   /** A thing does what its own rule says (cage/foes), told once: the event `sign`. */
   readonly sign: (sign: FoeSign) => void;
-  /** A thing hits him now, in his own turn or as it ends: a hit as any of its moves lands one, so Block stops it. */
-  readonly strike: (by: number, amount: number) => void;
   /** A thing hits him now for `amount`, always: Block stops it, and nothing on it or on him makes it harder or softer (Cornered, Starstruck). */
   readonly strikeFlat: (by: number, amount: number) => void;
-  /** What a hit of `amount` by a thing comes to now, before his Block: what is on it makes it harder or softer. */
-  readonly blowOf: (by: number, amount: number) => number;
 
   // ---- the pool's verbs (A3 r1 contract) ----
   /** The card this port is made for, or null (the turn's end and start, an enemy's word). */
@@ -849,8 +825,6 @@ export type CagePort = {
 export type CageEvent =
   | "ran" | "shut" | "held" | "burst" | "locked" | "calmed" | "cut" | "arrived" | "found" | "prized" | "panicked"
   | "barsUp" | "barsDown" | "hypeUp" | "hypeSpent" | "power" | "megaphone" | "louder"
-  // The panic a thing that counts his cards gave the cage (rules.ts `tallied`), with the thing.
-  | "rattled"
   | "taken" | "paid" | "paidMixed" | "idle"
   | "tinHype" | "ringHype" | "pleaserHype" | "bullhorn" | "indoor" | "confetti" | "popper"
   | "earplugs" | "wildHype" | "megaphoneHit" | "spareKey"
@@ -881,7 +855,7 @@ export type CageEvent =
 export type PoolEvent = `${FamilyId | "trophies" | "dares"}:${string}`;
 export const CAGE_EVENTS: readonly CageEvent[] = [
   "ran", "shut", "held", "burst", "locked", "calmed", "cut", "arrived", "found", "prized", "panicked",
-  "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder", "rattled",
+  "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",
   "taken", "paid", "paidMixed", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced",
@@ -925,16 +899,21 @@ export const OUT_KINDS = [
   "stepsOver",
   "pulled",
   "squeezed",
+  "stepsOut",
 ] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
 
 /** What else a thing does by a rule of its own, one a line; its words are in cage/foes/words.ts. */
 export const ACT_KINDS = [
+  "walksIn",
+  "rams",
   "cuts",
   "sits",
   "types",
   "barks",
   "rolls",
+  "handsBack",
+  "harder",
   "misses",
   "forgets",
   "caps",
@@ -960,6 +939,8 @@ export type FoeSign = {
   readonly on: { readonly thing: number } | { readonly card: number } | { readonly bars: number } | { readonly cell: number };
   /** The number that will happen. */
   readonly n?: number;
+  /** Whom it reaches, where it is on a card and lands on things: the barking on everything that hears the noise. By uid. */
+  readonly to?: readonly number[];
 };
 
 /** What the end of a turn did (2.5, 2.6), for tests and the forecast: the door's mark (null for an empty cage), who it shut in or let out, and the health paid. */

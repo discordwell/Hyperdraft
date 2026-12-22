@@ -25,17 +25,13 @@ export type FoeCtx = PointCtx &
     /** Its place among its own kind on the board, from 0. */
     readonly nth: number;
     /** Says what it does, once. */
-    readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
+    readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number, to?: FoeSign["to"]) => void;
     /** It takes cards of his hand, by uid: in no pile of his, on its line in the page (`me.holds`), and his again as it is shut in or gets out. */
     readonly take: (cards: readonly number[]) => void;
     /** It gives back what it holds, or those named: to his hand, and past a full hand to his discard pile. */
     readonly giveBack: (cards?: readonly number[]) => void;
-    /** It hits him now, a hit as its moves land one: Block stops it. */
-    readonly strike: (amount: number) => void;
     /** It hits him now for just this, the number its sentence says: Block stops it, and neither Cornered nor Starstruck changes it. */
     readonly strikeFlat: (amount: number) => void;
-    /** What that hit comes to before his Block, with what is on it now: the number its sign says. */
-    readonly blowOf: (amount: number) => number;
     /** It shows this move of its own from now, by name, and makes it at its turn. For the turns to come, `shows`. */
     readonly show: (move: string) => void;
   };
@@ -73,7 +69,7 @@ export type FoePoints = { readonly [K in RunPoint]?: (x: FoeCtx, p: Omit<GivenAt
 
 /** One kind of thing's question. Every hook is asked front to back, and may be left out. */
 export type Foe = {
-  /** Its question as a player reads it, one sentence of 20 words at most: first on its hover, in the text game, on its wiki page. */
+  /** Its question as a player reads it, one sentence or two of 20 words at most in all: first on its hover, in the text game, on its wiki page. */
   readonly says: (hard: boolean) => string;
   /** What its hover says in place of `says` once its rule is done for the fight (`me.spent`). */
   readonly spent?: string;
@@ -115,10 +111,10 @@ export type Foe = {
   readonly passes?: (x: FoeCtx, past: number, to: readonly ThingView[]) => number | null | undefined;
   /** The cage's own points. Who goes along with what runs in does it at `ran`, with `x.kit.goIn`. */
   readonly at?: FoePoints;
-  /** Everything a card, an echo or a noise ran in is in, before the echo lands. */
-  readonly ranIn?: (x: FoeCtx) => void;
   /** A card of his is done, its run-in with it: once for the whole card. */
   readonly done?: (x: FoeCtx, card: CardDone) => void;
+  /** Whether a card of his, by uid, comes back to his hand and not to where its face sends it. Asked as its play finishes, after `done`; past a full hand it is discarded. */
+  readonly handsBack?: (x: FoeSelf, card: number) => boolean;
 
   // ---- as his turn ends ----
   // Four steps before the bars are counted, each asked of every thing that is loose as the step starts and still is as its
@@ -133,16 +129,20 @@ export type Foe = {
   readonly pulls?: (x: FoeCtx, at: { readonly inCage: readonly number[]; readonly nth: number }) => void;
   /** The bars it asks for, which the plate by the bars shows while it is in the cage: at most `spare` past the push, or at least `wall` up. */
   readonly bars?: (hard: boolean) => BarsAsked;
+  /** How many of the bars up now count at a door while it is in the cage (rules.ts `barsCounting`). The least any thing in there asks for is what counts. */
+  readonly counts?: (x: FoeSelf) => number;
   /** How it gets out as a door shuts on the cage it is in, in the turn or at its end; null, and it is shut in. All are judged on the same bars, before any gets out. */
   readonly slips?: (x: FoeCtx, door: DoorAt) => OutKind | null;
   /** A door has shut without it, and it is still on the board. */
   readonly shut?: (x: FoeCtx, door: { readonly cell: Cell; readonly held: boolean; readonly mid: boolean }) => void;
 
   // ---- its own move (core `FoeRules`) ----
-  /** The move it shows for the turn to come, by name, given the one its pattern chose. */
-  readonly shows?: (x: FoeCtx, picked: string) => string;
-  /** `shows` picks every move whatever its pattern gives: its moves go in no order, so its wiki page says its rule in place of one. */
-  readonly noOrder?: true;
+  /**
+   * The move it makes in the place of its order's, by name, while `when` holds: asked as each turn's moves are shown,
+   * and in the middle of his turn as a door shuts without it or a prize takes a thing's move. When that is, is what `says` tells: its wiki page gives that sentence with its order, and
+   * the wiki's check holds the sentence in play against a reading of its own (wiki/readings.ts).
+   */
+  readonly puts?: { readonly move: string; readonly when: (x: FoeCtx) => boolean };
   /** Its attack as it lands now, on its sign and as it lands. */
   readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number };
   /** Before its move; true when this is in its move's place. */

@@ -4,10 +4,9 @@
 // Every figure is read from the pack: the economy, the map's kinds, the cage's step pay and each thing's cage data.
 
 import type { CaseDef, EnemyDef, Game, RunState } from "../../../packages/core/src/index.ts";
-import { actionText, withVoice } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
-import { noOrderOf, ruleOf } from "../mechanics/cage/foes/index.ts";
+import { ruleOf } from "../mechanics/cage/foes/index.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { CAGE } from "../mechanics/types.ts";
 
@@ -86,25 +85,18 @@ function hidesIn(game: Game, id: string): string[] {
     .map((c) => c.name);
 }
 
-/** Each of a thing's moves by its name and what it does, as its sign says them. */
-const movesOf = (game: Game, id: string): readonly string[] =>
-  (enemyOf(game, id)?.pattern?.actions ?? []).map((a) => actionText(withVoice({ game, combat: null }, "it"), a, "enemy"));
-
 /** A thing's own part: what it asks (cage/foes), how hard it pushes in the cage, its class, whether it hides, and its count. */
 export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   const t = thingDataOf(game, enemyId);
   if (t === null) return [];
-  // One whose rule picks its every move has no order to say: its rule stands where the order would (its page said the Extra
-  // Dog "alternates Sit and Stare and Fetch", 2026-12-22).
-  const ruled = noOrderOf(enemyId);
-  const lines = [...(ruled ? [] : ruleOf(enemyId)), `In the cage it pushes the bars with ${t.push}. Its class is ${cap(t.cls)}.`];
+  const lines = [...ruleOf(enemyId), `In the cage it pushes the bars with ${t.push}. Its class is ${cap(t.cls)}.`];
   if (t.hides === true) lines.push("It hides: its intent shows once a card is aimed at it.");
   else {
     const rooms = hidesIn(game, enemyId);
     if (rooms.length > 0) lines.push(`It hides in ${and(rooms)}: there its intent shows once a card is aimed at it.`);
   }
   if (t.counts !== undefined) lines.push(`It counts: after each of its moves its count rises by ${t.counts}, and each of its hits lands harder by its count.`);
-  return [...(ruled ? [{ title: "What it does", lines: [`Its moves are ${and(movesOf(game, enemyId))}, in no set order.`, ...ruleOf(enemyId)], place: "moves" as const }] : []), { title: "In the cage", lines }];
+  return [{ title: "In the cage", lines }];
 }
 
 /**

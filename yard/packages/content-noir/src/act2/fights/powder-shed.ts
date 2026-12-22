@@ -5,7 +5,6 @@ import type { CardDef, EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { cardId, caseId, enemyId, leadId } from "@yard/core";
 import { always, damage, face, inOrder, player, says, step, symbols, wave } from "../../dsl.ts";
 import { SANDHOG, TORPEDO } from "../enemies.ts";
-import { GROWS } from "../../act1/fights/fight.ts";
 import type { Fight } from "../fight.ts";
 
 const THE_POWDER_SHED = caseId("the_powder_shed");
@@ -33,7 +32,7 @@ const people: readonly EnemyDef[] = [
 
 export const powderShed: Fight = {
   kase: {
-    id: THE_POWDER_SHED, name: "The Powder Shed", act: 2, tier: "normal", street: false, grows: GROWS,
+    id: THE_POWDER_SHED, name: "The Powder Shed", act: 2, tier: "normal", street: false,
     mech: says(`Lit Stick: 1 energy, ${BLAST} to one man. In your hand when the turn ends, it's ${BLAST} to you.`, "Don't hold a Lit Stick"),
     place: { plate: "bg/case/pour_night", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: RUSK }, says: "Catch." },

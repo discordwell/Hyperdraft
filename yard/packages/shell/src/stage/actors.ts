@@ -507,12 +507,16 @@ export class ActorView {
   /**
    * The layer the game's scenery draws on this figure's drawing (stage/scenery.ts `dress`), laid over the drawing as it
    * is drawn this frame, in the drawing's own px from its corner, in its tint and its flash; and what is drawn under it.
-   * Null until the drawing has loaded.
+   * Null until the drawing has loaded: nothing is drawn on a stand-in, which is another drawing.
    */
   dress(): { readonly pose: PoseArt; readonly layer: Container } | null {
     const art = this.shown;
-    if (art === null || !this.body.visible) return null;
+    if (art === null || art.status === "standin" || !this.body.visible) {
+      if (this.over !== null) this.over.visible = false;
+      return null;
+    }
     this.over ??= this.fig.addChild(new Container());
+    this.over.visible = true;
     this.over.pivot.set(art.feetX, art.bottom);
     this.over.scale.copyFrom(this.body.scale);
     this.over.tint = this.body.tint;

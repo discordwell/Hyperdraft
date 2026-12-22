@@ -38,7 +38,6 @@ export const T = {
   hold: "hold-the-door",
   burst: "burst",
   field: "antimemetic-field",
-  tally: "counts-your-cards",
   calm: "calm",
   loud: "loud",
   quiet: "quiet",
@@ -684,7 +683,7 @@ export const terms: GameTerms = {
       short: "The cage's door. When it shuts, everything in the cage goes into one cell, out of the fight, and a new cage stands.",
       page: [
         "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight.",
-        "Some get out as the door shuts, and you see which before you end your turn.",
+        "Some get out as the door shuts, or are held only by bars that stood before this turn, and you see it before you end your turn.",
         "The cell takes every bar, and a new cage stands.",
         "If the bars are short, you hold the door or the cage bursts.",
       ],
@@ -735,20 +734,6 @@ export const terms: GameTerms = {
         "A field ends when its thing is shut in.",
       ],
       rules: ["cage.field"],
-    }),
-    row({
-      id: T.tally,
-      name: "counts your cards",
-      kind: "term",
-      forms: ["[Cc]ounts your (?:cards|draws|noise)"],
-      short: "While it is loose, each card it counts past the free ones gives the cage panic: 1, then 2, then 3. In the cage it counts nothing.",
-      page: [
-        "A thing can count the extra cards you draw while it is loose. It says how many a turn are free.",
-        "Every one past those gives the cage panic of its own, 1 more than the last. It pushes with what is in the cage.",
-        "In the cage such a thing counts nothing, and each turn it counts from none.",
-        "The cage's own panic stays through a burst and in an empty cage. Only calming the cage or a shut door takes it off.",
-      ],
-      rules: ["cage.tally"],
     }),
     row({
       id: T.calm,

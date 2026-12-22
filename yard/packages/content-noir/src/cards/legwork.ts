@@ -101,8 +101,8 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("case_board"), name: "Case Board", rarity: "rare", archetype: "legwork", type: "habit", symbols: ["lens", "book"],
-    base: habit(1, caseBoard(draw(1))),
-    upgraded: habit(1, caseBoard(gainEnergy(1), draw(1))),
+    base: habit(1, caseBoard(gainEnergy(1), draw(1))),
+    upgraded: habit(1, caseBoard(gainEnergy(1), draw(2))),
   },
   // The doubled pool (plan 2026-12-19, section 4, Legwork): 13 more, in the plan's order.
   {
@@ -122,7 +122,7 @@ export const legworkCards: readonly CardDef[] = [
   },
   {
     id: cardId("tail_him"), name: "Tail Him", rarity: "common", archetype: "legwork", type: "attack", symbols: ["boot", "lens"],
-    base: face(1, [damage(7), ifQuiet([draw(2)])]),
+    base: face(1, [damage(7), ifQuiet([draw(1)])]),
     upgraded: face(1, [damage(11), ifQuiet([draw(2)])]),
   },
   {

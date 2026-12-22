@@ -392,7 +392,7 @@ result file is under `out/`.
   `light.order`; the first hand; the first-hand reading of LN52 (not taken here: it is A2's and A4's); the leaf's mend
   and Drive Home's term (now counting Cairns); the rising shape of Drive Home's count; Drive Home is no edge.
 - **Dropped:** Drive Home in the starter (section 3: the band it fails by construction); Drive Home counting every
-  thing standing (it fed on every route, and the owner's play and T5 r6's six players found it the only route);
+  thing standing (it fed on every route, and T5 r6's six players found it the only route);
   Temper and the Fold adding one at every Work (the brief's "a lasting effect that grows by itself"); round 4's meadow
   sizes (sized for a starter that held Drive Home).
 - **Not touched:** Light the Room and Struck Lode, by LN71.

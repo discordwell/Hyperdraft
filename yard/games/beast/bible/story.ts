@@ -278,11 +278,11 @@ const act1: Scene[] = [
     { optional: { name: "Cage it with the coats still on", pays: [{ kind: "card" }] } }),
   fight("a1-laundry", 1, 2, "The Laundry", host("Every dryer in the laundry is still going round, and moths are coming out of all of them."), host("The dryers are stopping, one by one."),
     { optional: { name: "Go through the pockets", pays: [{ kind: "gold" }] } }),
-  fight("a1-drains", 1, 3, "The Drains", host("The drains are full of rats, and they all move together, like one animal, with a moth riding on top."), host("The whole swarm's in a cage, and not one rat in it will keep still."),
+  fight("a1-drains", 1, 3, "The Drains", host("The drains are full of rats, and they all move together, like one animal. A moth came up with them."), host("The whole swarm's in a cage, and not one rat in it will keep still."),
     { optional: { name: "Count every one of them", pays: [{ kind: "card" }] } }),
-  fight("a1-chairs", 1, 3, "Two Chairs", host("Two office chairs are rolling after me down the block, side by side, and a night guard is riding one."), host("Both chairs are shut in, and they've stopped rolling."),
+  fight("a1-chairs", 1, 3, "Two Chairs", host("Two office chairs are rolling after me down the block, side by side, and a night guard has joined in."), host("Both chairs are shut in, and they've stopped rolling."),
     { optional: { name: "Ride one to its cell", pays: [{ kind: "gold" }] } }),
-  { ...fight("a1-third-chair", 1, 6, "The Third Chair", host("There were three chairs. This one's angry about the other two, and a night guard is riding it."), host("It's got the cell across from them, where it can glare at them.")), slot: "follow-up", follows: "a1-chairs" },
+  { ...fight("a1-third-chair", 1, 6, "The Third Chair", host("There were three chairs. This one's angry about the other two, and so is the night guard."), host("It's got the cell across from them, where it can glare at them.")), slot: "follow-up", follows: "a1-chairs" },
   // The plan's guard posts are its first row and its tenth, so these guards hold the boiler room. Three, as the room
   // holds (content/fights.ts: four hit 44 a turn, past Act 1's rooms; T5 r1, F7).
   fight("a1-barricade", 1, 3, "The Barricade", host("Three night guards have barricaded themselves in the boiler room, and every net they've got is pointed at the door."), host("All three are shut in, and one of them wants to keep his helmet on."),
@@ -420,8 +420,8 @@ const act2: Scene[] = [
   {
     // 2026-12-21, LN702: the site director's name is O-5, the room's title and every line here.
     key: "a2-boss", act: 2, day: 12, slot: "boss", title: "O-5", fight: true,
-    // 2026-12-19, A4 r1 (act two): the guard holding the door is the second thing in her fight.
-    opening: host("O-5's at the lift to the yard, with her coat on, her key in her hand and a guard holding the door."),
+    // 2026-12-19, A4 r1 (act two): the guard is the second thing in her fight. 2026-12-22: she is alone until her first move calls him.
+    opening: host("O-5's at the lift to the yard, with her coat on, her key in her hand and a guard on the way."),
     lines: [say("boss-2", "Stand aside. My people are going home."), host("Congratulations, O-5. You've won a hundred days in a cell!")],
     close: host("She's in a cell with her coat still on."),
   },
@@ -443,7 +443,7 @@ const act2: Scene[] = [
   // any row past its own.
   fight("a2-typing", 2, 2, "The Typing Pool", host("Forty typewriters are all typing the same page, all by themselves."), host("They've all stopped on the same letter."),
     { optional: { name: "Read the page", pays: [{ kind: "tip" }] } }),
-  find("a2-filing", 2, 2, "The Filing Room", host("There are clerks hiding in the filing cabinets, one to a drawer."), host("Every drawer with a clerk in it has my chalk on it now."),
+  find("a2-filing", 2, 2, "The Filing Room", host("There are two clerks in with the files, and neither of them will tell me what he's about to do."), host("Every drawer with a clerk in it has my chalk on it now."),
     { lines: [host("Alphabetical. I love it.")], optional: { name: "Shut every drawer", pays: [{ kind: "gold" }] } }),
   fight("a2-meeting", 2, 2, "The Meeting", host("There's a meeting in here that's been going since the doors opened, and the thing at the head of the table says it isn't over."), host("The meeting's over."),
     { lines: [host("Any other business? No? Great!")], optional: { name: "Take the minutes", pays: [{ kind: "tip" }] } }),

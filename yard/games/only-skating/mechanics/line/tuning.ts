@@ -59,11 +59,29 @@ export const LINE_TUNING: LineTuning = {
     strongboxPer: 5,
     bailCoin: 75,
     bailHealth: 1,
+    cargoFewer: 2,
+    bloodPer: 4,
+    stickerCoin: 15,
+    stickerEnergy: 1,
+    timesMost: 4,
+    cleaver: 10,
+    halo: 1,
+    thinDraw: 2,
+    thinHealth: 25,
+    pitTimes: 2,
+    heavyPoints: 3,
+    heavyFewer: 1,
+    kicker: 2,
   },
 };
 
-/** The line's tuning in this game: the content's `tuning.mech.line` over the defaults. */
+const whole = new WeakMap<object, LineTuning>();
+
+/** The line's tuning in this game: the content's `tuning.mech.line` over the defaults, laid once for each content. */
 export function lineTuning(game: Game): LineTuning {
   const own = (game.content.tuning as Partial<SkateGameTuning>).mech?.line as Partial<LineTuning> | undefined;
-  return own === undefined ? LINE_TUNING : { ...LINE_TUNING, ...own };
+  if (own === undefined) return LINE_TUNING;
+  let t = whole.get(own);
+  if (t === undefined) whole.set(own, (t = { ...LINE_TUNING, ...own }));
+  return t;
 }

@@ -391,6 +391,7 @@ export function App() {
   }, [ask !== null]);
   const { views } = store.game;
   store.hasStage = Stage !== null;
+  store.settling = settling;
   const s = snap.shell;
   const route = routeOf(views, snap);
   const kind = pageKindOf(s, route);

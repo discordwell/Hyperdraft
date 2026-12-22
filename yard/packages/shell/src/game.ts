@@ -635,9 +635,10 @@ export type Beat =
    * the figure's attack after it is struck in it (stage/director.ts `Act`). A `hold` between the two is the move's time to
    * get there. `ms`: the move runs evenly over that long instead; it runs on under the cues after it until another move
    * or a hit cuts it. `after`: how far into its cue it begins, so one cue can hold several, one after another. `at`: whom
-   * the move is aimed at, where no attack follows it.
+   * the move is aimed at, where no attack follows it. `quick`: it holds up nothing after it (a small thing that goes off
+   * by itself, many times a turn).
    */
-  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[] }
+  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean }
   /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
   | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
   /** A card flies between zones (page.ts `data-zone`). */
@@ -764,6 +765,11 @@ export type StageScene = {
    * brackets round each where it stands, on every stage and its fallback (stage/marks.tsx). Absent: none.
    */
   readonly marked?: readonly FigureId[];
+  /**
+   * How the fight stands, as numbers under the game's own names, for a stage of the game's own (`Theatre`) that shows it
+   * in the picture: its light, its weather. The shell's stage reads none of them.
+   */
+  readonly mood?: Readonly<Record<string, number>>;
   /** What the game's own drawing on the stage reads of the scene (`StageTable.scenery`): a train's heat, its act. */
   readonly scenery?: Readonly<Record<string, string | number>>;
   /**
@@ -1139,6 +1145,8 @@ export type IntroScreen = {
   readonly picture: string;
   /** The words under the picture, in order. */
   readonly lines: readonly IntroLine[];
+  /** The painting's own shape, width over height, where it is not the plate's (1672 by 941): its frame takes it, and none of the painting is cut. */
+  readonly aspect?: number;
 };
 
 /**
@@ -1160,6 +1168,8 @@ export type Intro = {
    * Absent: none, the introduction from the box's top.
    */
   readonly phoneBar?: number;
+  /** The same on the desk (app/Intro.tsx `introLayout`): the height in design px of the bar the game draws over the introduction. Absent: none. */
+  readonly bar?: number;
 } & (
   | {
       /** The page's words, a short paragraph each. */
@@ -1174,7 +1184,7 @@ export type Intro = {
 );
 
 /** An intro's screens: its own, or its one page of words as one screen with no picture. */
-export function introScreens(intro: Intro): readonly { readonly picture: string | null; readonly lines: readonly IntroLine[] }[] {
+export function introScreens(intro: Intro): readonly { readonly picture: string | null; readonly lines: readonly IntroLine[]; readonly aspect?: number }[] {
   return intro.screens ?? [{ picture: null, lines: intro.lines }];
 }
 

@@ -37,10 +37,10 @@ import { heldBack } from "./box.ts";
 import { cageCounts } from "./counts.ts";
 import { comeBack, holdsWholeDeck, openTrousers, playedStill, porridgePlay, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
-import { foeAt, foeFalls, foesClose, foesEnter, foesReach, foesShut } from "./foes/index.ts";
+import { foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
-import { cagePort, cardInfo, dryPort, moveNamed, quietBlock } from "./port.ts";
+import { cagePort, cardInfo, dryPort, moveIdOf, moveNamed, quietBlock } from "./port.ts";
 import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, frightenShort, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { cageScales } from "./scales.ts";
@@ -304,9 +304,7 @@ const FOE_RULES: FoeRules = {
     // One that came in during the things' own turn has not taken up its rule yet: core tells of arrivals in his turn alone.
     if (cageOf(s).foes?.[foe] === undefined) foesEnter(pointOf(es, cageOf(s)));
     const a = askedOf(es, s, foe);
-    if (a?.foe.shows === undefined) return picked;
-    const actions = enemyDef(es.game.content, es.enc.enemies.find((e) => e.uid === foe)!.enemy).pattern.actions;
-    return moveNamed(es, foe, a.foe.shows(a.x, actions.find((m) => m.id === picked)!.name));
+    return a?.foe.puts?.when(a.x) === true ? moveNamed(es, foe, a.foe.puts.move) : picked;
   },
   attack: (es, s, foe, as) => {
     const a = askedOf(es, s, foe);
@@ -465,6 +463,8 @@ export const cage: Mechanic = {
     },
     text: cageOpText,
   },
+  // A card a thing on the board gives back to him as it is done (cage/foes; 2026-12-22).
+  playedTo: (_es: EncSim, s: Json, card: CardUid) => (foesHandBack(cageOf(s), card) ? "hand" : null),
   // Cards of his hand a card's word asks for: Read Me the Rules' discards, and what goes in the Cardboard Box (ops/turn.ts).
   handChoice: {
     take: (es: EncSim, s: Json, ev: string, card: CardUid): void => takeChosen(es, cageOf(s), ev, card),
@@ -497,9 +497,10 @@ export const cage: Mechanic = {
       if (ev === "forget") return forget(es, st, n, by);
       if (ev === "swing") return swing(es, st, n, by);
       if (ev === "burn") {
+        // Said before it opens, so that the page shows him at the cell and then who comes out of it.
         const { port, kit } = pointOf(es, st);
-        const cell = kit.openCell();
-        if (cell !== null && by !== null) port.sign({ foe: by, kind: "burns", on: { cell } });
+        if (st.cells.length > 0 && by !== null) port.sign({ foe: by, kind: "burns", on: { cell: st.cells.length - 1 } });
+        kit.openCell();
         return;
       }
       // A4 r3: a spider's Derealizing does nothing at its move; the gate takes it away as the turn ends (gate.ts).
@@ -605,6 +606,10 @@ export const cage: Mechanic = {
   cardText: cageCardText,
   // A4 r1 (the fixer): the room's optional step beside the cage's own view (steps.ts `stepView`).
   // A4 r3: the front gate's chain beside it (gate.ts `gateView`: its stage, and the turn of it, for the captions).
+  foePuts: (game, enemy) => {
+    const put = putsOf(enemy);
+    return put === null ? null : { ...put, move: moveIdOf(game, enemy, put.move) };
+  },
   observe: (es: EncSim, s: Json) => ({
     ...(cageObserve(es, cageOf(s)) as Record<string, Json>),
     ...(stepView(es, cageOf(s)) as unknown as Record<string, Json>),

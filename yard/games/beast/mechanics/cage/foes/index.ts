@@ -17,8 +17,10 @@ import { extraDog } from "./extra_dog.ts";
 import { scp096, scp173 } from "./famous.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { gateGuard } from "./gate_guard.ts";
+import { gold } from "./gold.ts";
 import { head } from "./head.ts";
 import { masked } from "./masked.ts";
+import { oldWing } from "./old_wing.ts";
 import { patient } from "./patient.ts";
 import { quiet } from "./quiet.ts";
 import { runner } from "./runner.ts";
@@ -29,6 +31,9 @@ import { pole } from "./pole.ts";
 import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
 import { stormArm } from "./storm_arm.ts";
+import { tapper } from "./tapper.ts";
+import { thirdChair } from "./third_chair.ts";
+import { twin } from "./twin.ts";
 import { typewriter } from "./typewriter.ts";
 import { vents } from "./vents.ts";
 import { white } from "./white.ts";
@@ -37,6 +42,7 @@ import { white } from "./white.ts";
 export const FOES: Readonly<Record<string, Foe>> = {
   chair,
   shoes,
+  gold,
   big_moth: bigMoth,
   copy,
   extra_dog: extraDog,
@@ -58,6 +64,10 @@ export const FOES: Readonly<Record<string, Foe>> = {
   pole,
   storm_arm: stormArm,
   runner,
+  third_chair: thirdChair,
+  tapper,
+  twin,
+  old_wing: oldWing,
   scp_173: scp173,
   scp_096: scp096,
 };
@@ -74,16 +84,17 @@ export const saysNow = (s: CageState, th: Pick<ThingView, "uid" | "enemy">, hard
 /** What a kind asks of the bars at a door, or null. */
 export const barsOf = (enemy: string, hard: boolean): BarsAsked | null => FOES[keyOf(enemy)]?.bars?.(hard) ?? null;
 
-/** What a kind asks, for its wiki page: on Regular and on Hard where the two differ, then the rest of its rule. */
+/**
+ * What a kind asks, for its wiki page: on Regular and on Hard where the two differ, then the rest of its rule. One that
+ * puts a move in has said the first of it with its order (`putsOf`), so the rest is all.
+ */
 export function ruleOf(enemy: string): readonly string[] {
   const foe = FOES[keyOf(enemy)];
   if (foe === undefined) return [];
+  if (foe.puts !== undefined) return foe.more ?? [];
   const [regular, hard] = [foe.says(false), foe.says(true)];
   return [...(regular === hard ? [regular] : [`On Regular: ${regular}`, `On Hard: ${hard}`]), ...(foe.more ?? [])];
 }
-
-/** Whether a kind's rule picks each of its moves, so that they go in no order. */
-export const noOrderOf = (enemy: string): boolean => FOES[keyOf(enemy)]?.noOrder === true;
 
 /** What a screen sees of what a thing holds; null for one that asks nothing. */
 export function askOf(s: CageState, uid: number): Omit<FoeState, "own"> | null {
@@ -126,7 +137,7 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
     get nth() {
       return asking(s).filter((a) => a.me.ask === me.ask && a.uid < uid).length;
     },
-    sign: (kind, on, n) => port.sign({ foe: uid, kind, on, ...(n === undefined ? {} : { n }) }),
+    sign: (kind, on, n, to) => port.sign({ foe: uid, kind, on, ...(n === undefined ? {} : { n }), ...(to === undefined ? {} : { to }) }),
     take: (cards) => {
       if (cards.length === 0) return;
       for (const card of cards) port.take(card);
@@ -142,9 +153,7 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
       port.give(cards);
       foesDrew(p);
     },
-    strike: (amount) => port.strike(uid, amount),
     strikeFlat: (amount) => port.strikeFlat(uid, amount),
-    blowOf: (amount) => port.blowOf(uid, amount),
     show: (move) => port.showMove(uid, move),
   };
   return x;
@@ -237,11 +246,11 @@ export function foesPass(p: PointCtx, uid: number, past: number, by: readonly nu
   return a?.foe.passes?.(ctxOf(p, a), past, p.kit.loose().filter((th) => th.uid !== uid && !by.includes(th.uid)));
 }
 
-/** Everything that ran in together is in. */
-export const foesRanIn = (p: PointCtx): void => each(p, "ranIn", (hook, x) => hook(x));
-
 /** A card of his is done. */
 export const foesDone = (p: PointCtx, card: CardDone): void => each(p, "done", (hook, x) => hook(x, card));
+
+/** Whether a thing's rule gives the card that is done back to his hand (`Foe.handsBack`). */
+export const foesHandBack = (s: CageState, card: number): boolean => asking(s).some((a) => a.foe.handsBack?.(selfOf(s, a), card) === true);
 
 // ---- the push --------------------------------------------------------------------------------------------------------------
 
@@ -272,14 +281,15 @@ export function foesWalk(p: PointCtx): void {
     const asked: string[] = [];
     each(p, k, (hook, x) => {
       if (x.th.justIn === true || inCage.includes(x.uid) || x.inside) return;
-      const inside = s.inCage.length;
       hook(x, { inCage, nth: asked.filter((ask) => ask === x.me.ask).length });
       asked.push(x.me.ask);
-      // What a noise ran in has been told by its run-in (rules.ts `runIn`).
-      if (k === "walks" && s.inCage.length > inside) foesRanIn(p);
     });
   }
 }
+
+/** Each thing on the board that says which bars count at its door, by uid, with how many of those up now do. */
+export const foesCount = (s: CageState): readonly { readonly uid: number; readonly bars: number }[] =>
+  asking(s).flatMap((a) => (a.foe.counts === undefined ? [] : [{ uid: a.uid, bars: Math.min(s.bars, a.foe.counts(selfOf(s, a))) }]));
 
 /** Who in the cage gets out as this door shuts, and how: each judged on the door as it stands, before any gets out. */
 export function foesSlip(p: PointCtx, door: DoorAt): readonly { readonly uid: number; readonly kind: OutKind }[] {
@@ -291,10 +301,26 @@ export function foesSlip(p: PointCtx, door: DoorAt): readonly { readonly uid: nu
   return out;
 }
 
-/** A door has shut without them. */
-export const foesShutOut = (p: PointCtx, door: { readonly cell: Cell; readonly held: boolean; readonly mid: boolean }): void => each(p, "shut", (hook, x) => hook(x, door));
+/** A door has shut without them; whoever's rule now puts a move in shows it at once. */
+export function foesShutOut(p: PointCtx, door: { readonly cell: Cell; readonly held: boolean; readonly mid: boolean }): void {
+  each(p, "shut", (hook, x) => hook(x, door));
+  foesPutIn(p);
+}
+/** Whoever's rule puts a move in now shows it, in the middle of his turn: a door has shut, or one of them lost its move to a prize. */
+const foesPutIn = (p: PointCtx): void =>
+  each(p, "puts", (put, x) => {
+    if (put.when(x)) p.port.showMove(x.uid, put.move);
+  });
 
 // ---- its own move (core `FoeRules`, wired in cage/index.ts) --------------------------------------------------------------------
+
+/** The move a kind's rule puts in the place of its order's, by name, and when, in its own words (`says`); null for one that makes its order's alone. */
+export function putsOf(enemy: string): { readonly move: string; readonly says: string; readonly hard?: string } | null {
+  const foe = FOES[keyOf(enemy)];
+  if (foe?.puts === undefined) return null;
+  const [regular, hard] = [foe.says(false), foe.says(true)];
+  return { move: foe.puts.move, says: regular, ...(hard === regular ? {} : { hard }) };
+}
 
 /** One thing's question with what its hooks are given; null for a thing that asks none. */
 export function foeAt(p: PointCtx, uid: number): { readonly foe: Foe; readonly x: FoeCtx } | null {
@@ -346,5 +372,9 @@ export const foes: Family = {
     },
     afterDraw: (p) => each(p, "starts", (hook, x) => hook(x, p.turn)),
     burst: (p) => foeFalls(p, p.th.uid, "burst"),
+    prized: (p) => {
+      runs.prized!(p);
+      foesPutIn(p);
+    },
   },
 };

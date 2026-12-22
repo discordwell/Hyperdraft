@@ -45,7 +45,7 @@ export const NIGHT_TAG = "night";
 export const PEEK_TAG = "peek";
 /** G2: a frame's tag that goes on from a won run's summary to its credits, as a press on CONTROL.credits does. */
 export const CREDITS_TAG = "credits";
-/** ADDENDUM-12 (2026-12-19; LN539): a frame's tag that opens the trader's deck for her removal, as a press on CONTROL.remove does. */
+/** ADDENDUM-12 (2026-12-19; LN539): a frame's tag that opens the trader's deck for her removal, as a press on her offer does. */
 export const REMOVING_TAG = "removing";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
@@ -70,7 +70,8 @@ export const facts: FactsTable<Shape> = {
   // loop failed on every title frame. A1 r2 (2026-12-12): the map's rest and trader are pages of their own; the rest's is
   // the run page with its heal said, the trader's says what she does in a line over her cards. A4 r3 (2026-12-19,
   // LN490): the trunk's hook (ce99a7eac) is 24 words and stands as it is, so the title holds 31 words and its budget is 31.
-  budgets: { title: 31, newRun: 30, run: 24, rest: 26, service: 30, reward: 30, ending: 20 },
+  // The wins in a row (2026-12-22) are 8 words more on the title and at most 14 on an ending, with what beat her.
+  budgets: { title: 39, newRun: 30, run: 24, rest: 26, service: 30, reward: 30, ending: 34 },
   truth: (o) => {
     const run = o.inner.run;
     const t: Record<string, number> = {
@@ -133,7 +134,7 @@ export const facts: FactsTable<Shape> = {
   where: (o) => {
     const e = o.inner.screen;
     // At the trader, and between fights, each card of the deck, which her removal's claim says leaves it (views.tsx
-    // `Trader`; A1 r2), and a card burned at the bunk's (bunk.tsx `NightPick`).
+    // `Trader`; A1 r2), and a card burned at the bunk's (both takeout.tsx).
     if (e.view === "fence" || e.view === "board") return Object.fromEntries(o.inner.run.deck.map((c) => [`card:${c.uid}`, "deck"]));
     if (e.view !== "encounter") return {};
     const at: Record<string, string> = {};
@@ -691,7 +692,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("fell-discard", s, ["drawer:discard"]);
   });
 
-  // A row of the map with one way on, on Hard (the owner plays Hard first, LN42): the act's middle fight and its bunk's
+  // A row of the map with one way on, on Hard (LN42): the act's middle fight and its bunk's
   // row before the boss stand alone, so the run goes straight on from the reward before the fight (core run/days.ts
   // `startDay`; LN117 (2)), and the reward names the fight and what a harder one pays. The forge's raises are taken on
   // each reward first, since a raise left to take keeps the run page open (the forge is something to do). The way is
