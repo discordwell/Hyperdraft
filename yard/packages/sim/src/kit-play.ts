@@ -3,8 +3,9 @@
 // A kit file (kit.ts): copied into the build it runs on, where `../src/` is the build's own sim and `@yard/core` its own
 // engine. A name some build lacks is read off a whole module (`import * as`) and looked for before it is used.
 
-import { existsSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import * as core from "@yard/core";
 import type { Difficulty, Game, GameState } from "@yard/core";
@@ -57,7 +58,7 @@ export type PlayedRow = Omit<KitRow, "v" | "game" | "commit" | "player" | "kit">
 type Lay = {
   readonly flag: keyof Laid;
   /** `inner` with `value` of the flag on top. `salt` is the run's; the rest of the flags are in `laid`. */
-  readonly on: (game: Game, inner: Bot, value: string, at: { readonly salt: number; readonly laid: Laid }) => Promise<Bot>;
+  readonly on: (game: Game, inner: Bot, value: string, at: { readonly salt: number; readonly laid: Laid; readonly make: (game: Game) => Bot }) => Promise<Bot>;
   /** `value` as a row says it; absent, as it is. */
   readonly said?: (value: string) => string;
 };
@@ -69,7 +70,7 @@ type Lay = {
 const LAYS: readonly Lay[] = [
   {
     flag: "cards",
-    said: (file) => basename(file),
+    said: (file) => createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 8),
     on: async (game, inner, file) => {
       const { KnownCardsBot, readKnownCards } = await import("./known-cards.ts");
       return new KnownCardsBot(inner, readKnownCards(file, game));
@@ -77,10 +78,10 @@ const LAYS: readonly Lay[] = [
   },
   {
     flag: "habits",
-    on: async (game, inner, name) => {
+    on: async (game, inner, name, { salt, make }) => {
       const { HABITS, HabitBot, isHabits } = await import("./habits.ts");
       if (!isHabits(name)) throw new NoSuchPlayer(`--habits takes ${Object.keys(HABITS).join(", ")}, not ${name}`);
-      return new HabitBot(game, inner, name);
+      return new HabitBot(game, inner, name, { salt, make });
     },
   },
 ];
@@ -128,7 +129,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
     const { spec } = salt === 0 ? config : parse(ask.game, [...flags, "--salt", String(17 + salt)]);
     const under = (g: Game): Bot => (Blind === null ? makeBot(g, spec) : new Blind(g));
     let bot = under(game);
-    for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid });
+    for (const l of LAYS) if (laid[l.flag] !== undefined) bot = await l.on(game, bot, laid[l.flag]!, { salt, laid, make: under });
     return bot;
   };
   // Made once now, so a player this build cannot make is refused before any run.

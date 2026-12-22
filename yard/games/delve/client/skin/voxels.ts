@@ -339,6 +339,15 @@ export class Model {
    * foot: a figure in motion is stood by that point, since its picture's width and foot change with its pose.
    */
   stand(right = false, scale = 1): Standing {
+    const parts = this.standing(right,scale);
+    for (;;) {
+      const next = parts.next();
+      if (next.done) return next.value;
+    }
+  }
+
+  /** `stand`, a few of its boxes at each step, for whoever draws it between other things (stills.ts). */
+  *standing(right = false, scale = 1): Generator<void, Standing> {
     const cubes = this.solids(right,scale);
     let left = Infinity, bottom = Infinity, top = -Infinity, end = -Infinity;
     for (const s of cubes) {
@@ -365,7 +374,8 @@ export class Model {
         if (grain === "glass" && ink === INK.lamp && w*h >= 5) r.lamp(x+w/2,y+h/2,z,8);
       } else if (s.ink[1] === "glass" && s.ink[0] === INK.lamp && 4*s.half[0]*s.half[1] >= 5) r.lamp(...s.middle,8);
     }
-    for (const s of cubes) {
+    for (const [i,s] of cubes.entries()) {
+      if (i%12 === 11) yield;
       if ("box" in s) r.box(...s.box);
       else r.turned(s.middle,s.axes,s.half,...s.ink);
     }

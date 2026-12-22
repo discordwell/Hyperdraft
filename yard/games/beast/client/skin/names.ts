@@ -1,0 +1,11 @@
+// The art keys of figures the page knows by name, apart from the cast that builds them (cast.ts), which comes behind the
+// title (site.tsx).
+
+/** The art key SCP-3125 stands as, on the 2D stage and in the cast. */
+export const SMUDGE = "enemy/scp_3125";
+
+/** The art key the Director stands as (client/art.tsx draws her in code; o5.ts builds her). */
+export const DIRECTOR = "enemy/beast_director";
+
+/** The Doorman at the front gate keeps the Porter's art key (doorman.ts). */
+export const PORTER = "enemy/villain";

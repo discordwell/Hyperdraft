@@ -113,16 +113,22 @@ describe("P-rules: the course's close and the forge (S45)", () => {
     expect(course.run!.close(read(s), { ...c, freeRaise: true } as never, { ore: { 2: 1 } } as never)).toEqual({ ore: { 2: 7 }, free: 1 });
   });
 
-  it("forgeStep (Keld's Heirloom): a card that rises two tiers a raise rises both for one price, no higher than its ore's metal", () => {
-    const g = withCard("pick", { ...KINDS.pick.course, forgeStep: 2 } as unknown as Json);
-    const s = cloneState(fightOf("salttor", ["pick", "brace"], { game: g }));
-    const pick = deckOf(s, "pick")[0]!;
-    const offer = (ore: Record<string, number>) => forgeMenu(g, s.run, { ore }).find((o) => o.payload === `raise:${pick}`);
-    expect([offer({ 3: 4 })?.name.replace(/ #\d+/, ""), offer({ 3: 4 })?.price]).toEqual(["Forge Pick (stone) to lake-iron", "4 lake-iron ore"]);
-    expect(offer({ 2: 3 })?.name.replace(/ #\d+/, "")).toBe("Forge Pick (stone) to bluesilver");
-    // Of two metals the pack holds, the one that lets it rise its whole step.
-    expect(forgeApply({ game: g, state: s, log: createLog(false) }, { ore: { 2: 3, 3: 4 } }, `raise:${pick}`)).toEqual({ ore: { 2: 3, 3: 0 } });
-    expect(s.run.deck[pick]!.tier).toBe(3);
+  // Regression (2026-12-22, a fresh player on Hard): its raise stopped at its ore's metal, and each act's ore is one metal
+  // past the cards of the act before, so "The forge raises it two tiers a time" gave one tier for 3 ore, and one for 4.
+  it("forgeStep (Keld's Heirloom): the act's own ore raises it both tiers its words say, for one price, and so does a raise owed", () => {
+    const rise = (place: "tor" | "salttor", tier: number, ore: Record<string, number>, free = 0) => {
+      const s = cloneState(fightOf(place, [["heirloom", tier], "brace"]));
+      const uid = deckOf(s, "heirloom")[0]!;
+      const o = forgeMenu(fixture, s.run, { ore, free }).find((x) => x.payload === `raise:${uid}`);
+      if (o === undefined) return null;
+      const left = forgeApply({ game: fixture, state: s, log: createLog(false) }, { ore, free }, o.payload);
+      return [o.name.replace(/ #\d+/, ""), o.price, s.run.deck[uid]!.tier, left];
+    };
+    expect(rise("tor", 1, { 2: 3 })).toEqual(["Forge Keld's Heirloom (stone) to lake-iron", "3 bluesilver ore", 3, { ore: { 2: 0 }, free: 0 }]);
+    expect(rise("salttor", 2, { 3: 4 })).toEqual(["Forge Keld's Heirloom (bluesilver) to roots-metal", "4 lake-iron ore", 4, { ore: { 3: 0 }, free: 0 }]);
+    expect(rise("tor", 1, {}, 1)).toEqual(["Forge Keld's Heirloom (stone) to lake-iron", "no ore", 3, { ore: {}, free: 0 }]);
+    // The ore is still a harder metal than the card, and nothing rises past the last.
+    expect([rise("tor", 2, { 2: 9 }), rise("salttor", 3, { 4: 6 })?.[2]]).toEqual([null, 4]);
   });
 
   it("forgeFree (Keld's Commission): a raise owed costs no ore, reaches no higher than the act's own metal, and is spent once", () => {
@@ -262,7 +268,7 @@ describe("P-rules: the course reads the keepsakes and the row's marks where the 
     return courseIn(
       edit(s, (es, c) => {
         c.built.push({ uid: wall, card: es.run.deck[wall]!.card, tier: 1, at: 1, width: 1, health: 10, flat: false, n: 0 });
-        if (marked) (c as CourseState & { row?: object }).row = { reach: true };
+        if (marked) (c as CourseState & { row?: object }).row = { behind: [1] };
         es.enc.player.block = 0;
         course.beforeBlock!(es, c as never, { amount: 3, attack: true, flags: ["reach"], source: { src: "enemy", enemy: foeAt(s, 0) } });
       }),
