@@ -70,7 +70,7 @@ describe("the measures job's spec", () => {
     const runs = join(root, "spec-runs");
     const cmds = (full: boolean) => (gateJobSpec("stub", runs, "T5", ["growth", "strength", "player-cause", "fight-ends"], full)!["chunks"] as { id: string; cmd: string[] }[]).map((c) => [c.id, c.cmd.includes("--full")] as const);
     const full = cmds(true);
-    expect(full.filter(([id]) => id === "growth" || id === "strength")).toEqual([["strength", true], ["growth", true]]);
+    expect(full.filter(([id]) => id === "growth" || id === "strength")).toEqual([["growth", true], ["strength", true]]);
     // sim:cause and sim:ends take `--full` too (builder B), so their reading says it was made in full.
     expect(full.filter(([id]) => id === "player-cause" || id === "fight-ends").every(([, f]) => f)).toBe(true);
     expect(cmds(false).every(([, f]) => !f)).toBe(true);
