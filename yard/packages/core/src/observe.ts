@@ -3,7 +3,7 @@
 // players see only this, never GameState. Plain JSON; protocol renders it as
 // text. Unit: protocol (U7).
 
-import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
 import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, PassPay, Place, Rarity, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
@@ -17,9 +17,10 @@ import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import type { CardOffer, Choice, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
-import type { ActorRef, Effect, Op } from "./ops.ts";
+import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
-import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
+import { cannotPlay, defeatEnemies, needsTarget } from "./engine/encounter.ts";
+import { favorCard, favorDef, favorsOf } from "./engine/favors.ts";
 import { lying, standingHealth, staysDown } from "./engine/down.ts";
 import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
@@ -264,6 +265,18 @@ export type StepView = {
   readonly startedBy?: readonly string[];
 };
 
+/** Somebody who owes you one: his name, what he says as he does it, and what it does in this act. */
+export type FavorView = { readonly favor: FavorId; readonly name: string; readonly says: string; readonly text: string };
+
+/** One on the rack of a fight: the card he is thrown as (`play:<uid>`), what it does now, and why it cannot be thrown now, or null. */
+export type RackView = FavorView & { readonly uid: CardUid; readonly playable: boolean; readonly why: string | null; readonly aimed: boolean };
+
+function favorView(game: Game, run: RunState, favor: FavorId, text?: string): FavorView {
+  const def = favorDef(game.content, favor);
+  const card = cardDef(game.content, favorCard(game.content, favor, run.act));
+  return { favor, name: def.name, says: def.says, text: text ?? cardTextAt({ game, combat: null }, card, 0) };
+}
+
 /** A kit piece as the screens draw it (rules 189-193): its picture resolved (the find's, else `piece/<kind>`). */
 export type KitPieceView = Omit<KitPiece, "picture"> & { readonly picture: string };
 
@@ -407,6 +420,8 @@ export type EncounterView = {
   readonly block: number;
   readonly statuses: Statuses;
   readonly hand: readonly HandCardView[];
+  /** Who owes you one and has not been asked yet in this fight; absent when nobody. */
+  readonly rack?: readonly RackView[];
   /** Rule 85: always visible. */
   readonly window: readonly CardView[];
   readonly unseenCount: number;
@@ -662,8 +677,12 @@ export type FenceView = {
 };
 
 /** `upgrades`: the upgraded face of each card Study can upgrade now, so the choice needs no wiki. */
+/**
+ * `does`: what a pick does in place of an upgrade, and then `upgrades` lists the cards it can be done to as they are;
+ * "letGo": which of those who owe you one goes (RunView.favors). `paid`: a case paid the work, so it takes no day.
+ */
 /** `back`: finishing before a card is made better goes back to the stop's choices (StudyScreen.back); absent otherwise. */
-export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true };
+export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly paid?: true };
 /** `ending`: a won run's ending, the pictures the last act's ending chose (run-whole.md R9); empty when lost or none. */
 export type OverView = { readonly view: "over"; readonly result: "won" | "lost"; readonly ending: readonly EndingPanel[] };
 
@@ -695,6 +714,8 @@ export type RunView = {
    * where the player stands and may go, on every screen. Absent on the lead board.
    */
   readonly map?: MapView;
+  /** Who owes you one, the oldest first, and what each does tonight; absent when nobody does. */
+  readonly favors?: readonly FavorView[];
   /** Rule 189: the kit, in the order its pieces went in; present, possibly empty, in the act that keeps one, from its day 1; absent before. */
   readonly kit?: readonly KitPieceView[];
 };
@@ -1280,6 +1301,12 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         why: cannotPlay(es, h.uid),
       };
     }),
+    ...((rack) => (rack.length === 0 ? {} : { rack }))(
+      (enc.rack ?? []).map(({ favor, card }): RackView => {
+        const face = faceOf(game, es.run, card)!;
+        return { ...favorView(game, es.run, favor, handCardText(es, card)), uid: card, playable: playable.has(card), why: cannotPlay(es, card), aimed: needsTarget(face) };
+      }),
+    ),
     window: enc.piles.window.map(cview),
     unseenCount: enc.piles.unseen.length,
     discard: enc.piles.discard.map(cview),
@@ -1445,13 +1472,13 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
     }
     case "study": {
       const upgrades = legal.flatMap((l) => {
-        if (l.action.t !== "upgrade") return [];
+        if (l.action.t !== "upgrade" && l.action.t !== "removeCard" && l.action.t !== "copyCard") return [];
         const uid = l.action.card;
         const def = defOf(game, run, uid);
         const symbols = printedSymbols(def).map((x) => (wilds.has(x) ? "wild" : x));
-        return [cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, uid, def, run.deck[uid]!.tier + 1, symbols)];
+        return [cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, uid, def, run.deck[uid]!.tier + (l.action.t === "upgrade" ? 1 : 0), symbols)];
       });
-      return screen.back === true ? { view: "study", left: screen.left, upgrades, back: true } : { view: "study", left: screen.left, upgrades };
+      return { view: "study", left: screen.left, upgrades, ...(screen.back === true ? { back: true } : {}), ...(screen.does === undefined ? {} : { does: screen.does }), ...(screen.then === undefined ? {} : { paid: true }) };
     }
     case "over":
       return { view: "over", result: screen.result, ending: screen.result === "won" ? endingPanels(game, run) : [] };
@@ -1494,6 +1521,7 @@ export function observe(game: Game, state: GameState): Observation {
         const map = mapView(game, run);
         return map === null ? {} : { map };
       })(),
+      ...(favorsOf(run).length === 0 ? {} : { favors: favorsOf(run).map((f) => favorView(game, run, f)) }),
       // Rule 189: the kit, from the day 1 of the act that keeps it; a save from before the kit reads as empty.
       ...(actKeepsKit(game, run) ? { kit: (run.kit ?? []).map(kitPieceView) } : {}),
     },

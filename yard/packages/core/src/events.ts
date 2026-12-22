@@ -9,7 +9,7 @@
 // engine/public-sample.ts `playerEvents` keeps of it.
 
 import type { MechAbout, MechanicId } from "./mechanic.ts";
-import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
 import type { ActNo, ColdOutcome, FindDef, Line, Mark, Person, Place, StepDef } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
@@ -36,7 +36,7 @@ export type EncounterWay = "cracked" | "passed";
 export type UnitRef = { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: EnemyUid };
 
 /** Where a card is. `revealed` is a card a scry is placing; `deck` is outside an encounter. */
-export type Zone = "window" | "unseen" | "hand" | "discard" | "exhausted" | "habits" | "resolving" | "revealed" | "deck" | "gone";
+export type Zone = "window" | "unseen" | "hand" | "discard" | "exhausted" | "habits" | "resolving" | "revealed" | "deck" | "rack" | "gone";
 
 export type GameEvent =
   // Cards
@@ -58,6 +58,8 @@ export type GameEvent =
   /** A new card joins the deck. Inside an encounter a `cardMoved` from "deck" then puts it in its pile. */
   | { readonly e: "cardGained"; readonly card: CardUid; readonly def: CardId; readonly tier: number; readonly lifetime: CardLifetime }
   | { readonly e: "cardRemoved"; readonly card: CardUid }
+  /** Somebody owes you one now, or no longer: he did it, or you let him go for another. */
+  | { readonly e: "favor"; readonly favor: FavorId; readonly how: "owed" | "used" | "letGo" }
   | { readonly e: "cardUpgraded"; readonly card: CardUid }
   // Units
   /**

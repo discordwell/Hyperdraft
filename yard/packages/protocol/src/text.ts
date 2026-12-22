@@ -364,6 +364,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(shared === null ? "Hand:" : `Hand (${shared}):`);
   if (v.hand.length === 0) lines.push("  empty");
   for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
+  if (v.rack !== undefined) lines.push("Owes you one (ask any time on your turn, once, for nothing):", ...v.rack.map((f) => `  ${f.name}: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));
   // X4c: a game with no card that scries has no window to show.
   if (uses("window")) lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList(`${w.powers} in play`, v.habits, card));
@@ -592,6 +593,14 @@ function fence(v: FenceView, w: Words): string[] {
 /** "A", "A or B", "A, B or C". */
 const orList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]!}`);
 
+const WORK: Readonly<Record<"upgrade" | "remove" | "copy", string>> = { upgrade: "a card to make better", remove: "a card to throw out", copy: "a card to have a second of" };
+
+/** Work on the deck a case paid, or which of those who owe you one goes when a fourth does. */
+function paidWork(s: Extract<Observation["screen"], { view: "study" }>, favors: NonNullable<Observation["run"]["favors"]>): string[] {
+  if (s.does === "letGo") return ["Only so many people can owe you at once. Pick who no longer does:", ...favors.map((f) => `  ${f.name}: ${f.text}`)];
+  return [`Your pay: pick ${WORK[s.does ?? "upgrade"]}${s.left === 1 ? "" : `, ${s.left} times`}.`, ...s.upgrades.map((c) => `  ${cardHead(c)}: ${c.text}`)];
+}
+
 /**
  * The whole screen: run line (act, day, HP, gold, Drunk), the case track with
  * the open steps marked, enemies with intents and computed numbers, the
@@ -608,7 +617,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   const carried = (r.carried ?? []).map((c) => `, ${c}`).join("");
   // Rule 189: the kit, in the act that keeps one, each piece with its kind.
   const kit = r.kit === undefined ? "" : `, kit: ${r.kit.length === 0 ? "empty" : r.kit.map((p) => `${p.name} (${p.kind})`).join(", ")}`;
-  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(heroHealthWord(w))} ${r.hp}/${r.maxHp}, ${moneyWord(w)} ${r.gold}${carried}, deck ${r.deck.length}${relics}${kit}`];
+  const lines = [`Act ${r.act}, day ${r.day} (${r.difficulty}${tuned}). ${capital(heroHealthWord(w))} ${r.hp}/${r.maxHp}, ${moneyWord(w)} ${r.gold}${carried}, deck ${r.deck.length}${relics}${kit}${r.favors === undefined ? "" : `, owed one by: ${r.favors.map((f) => f.name).join(", ")}`}`];
   const s = obs.screen;
   // A scene of the map's row the run has come to, one printed line a spoken line, on whatever screen the step left: it
   // shows until the next action (core MapView.scenes), so it is said once, and again on a save resumed on it. No
@@ -632,6 +641,10 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       lines.push(...fence(s, w));
       break;
     case "study":
+      if (s.paid === true) {
+        lines.push(...paidWork(s, r.favors ?? []));
+        break;
+      }
       // Four players batched "finish studying" after the last upgrade, which had already ended it (tier 2 pilot 1, missing information 10).
       // At a stop of one thing or another, finishing before a card is fixed goes back to its choices (StudyView.back).
       lines.push(`${w.dayOffName.study}: ${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left. ${w.dayOffName.study} ends by itself after the last one${s.back === true ? `; until one is made, "${studyBackWord(w)}" keeps the other choice` : `, or now with "${w.finishUpgrades}"`}. Upgraded, they read:`);

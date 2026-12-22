@@ -42,6 +42,7 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   handFull: "silent",
   arrived: "silent",
   stoodUp: "silent",
+  favor: "silent",
   waveIn: "silent",
   encounterStarted: "silent",
   turnStarted: "silent",

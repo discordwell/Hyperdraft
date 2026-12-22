@@ -67,6 +67,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   cardGained: () => fixed(350),
   cardRemoved: () => fixed(400),
   cardUpgraded: () => fixed(450),
+  favor: () => fixed(450),
   // A heavy blow holds its pause up to 140 ms (named, notes/motion-design.md 4.10); every other hit as before.
   hit: (e, c) => fixed(220 + windowPause(e.amount, attackerWeight(c))),
   hp: (e, c) => {

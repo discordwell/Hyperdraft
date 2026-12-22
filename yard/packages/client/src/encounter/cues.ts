@@ -50,6 +50,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   handFull: () => ({ fx: "pop", target: "[data-pile=draw]", text: "HAND FULL", dir: "up" }),
   cardGained: null,
   cardRemoved: null,
+  favor: null,
   cardUpgraded: null,
   hit: (e) => ({ fx: "pop", target: unitTarget(e.target), text: e.absorbed > 0 && e.amount === 0 ? `BLOCKED ${e.absorbed}` : e.absorbed > 0 ? `-${e.amount} · BLOCKED ${e.absorbed}` : `-${e.amount}`, dir: "down" }),
   hp: (e) => (e.cause === "heal" ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta}`, dir: "up" } : e.cause === "damage" ? null : { fx: "pop", target: unitTarget(e.unit), text: `${e.delta}`, dir: "down" }),

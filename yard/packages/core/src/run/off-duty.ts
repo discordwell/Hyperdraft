@@ -4,10 +4,13 @@ import type { Action } from "../actions.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { CardInstance, GameState, RunState } from "../state.ts";
 import type { CardUid } from "../ids.ts";
-import { cardDef, cardOf, deckCards } from "../engine/lookup.ts";
+import type { DeckWork } from "../ops.ts";
+import { cardDef, cardOf, createCard, deckCards, gainPlace } from "../engine/lookup.ts";
+import { dropFavor, favorsOf } from "../engine/favors.ts";
 import { mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
-import { healRun } from "./rewards.ts";
+import { healRun, nextChoice } from "./rewards.ts";
+import { removable } from "./fence.ts";
 import { economyValue } from "./economy.ts";
 
 /** Rule 109: an off-duty action is used, on this day (ruling 22's afterLead reads it). */
@@ -49,12 +52,46 @@ function upgradable(game: Game, run: RunState): CardInstance[] {
   return deckCards(run).filter((c) => c.tier < topTier(game) && cardDef(game.content, c.card).type !== "junk");
 }
 
-/** upgrade per not-yet-upgraded playable card while the Study has upgrades left to make, and finishStudy. */
+/** The cards of the deck this work can be done to. */
+export function workable(game: Game, run: RunState, does: DeckWork): CardInstance[] {
+  if (does === "remove") return removable(game, run);
+  return does === "copy" ? deckCards(run).filter((c) => cardDef(game.content, c.card).type !== "junk") : upgradable(game, run);
+}
+
+const WORK_ACTION = { upgrade: "upgrade", remove: "removeCard", copy: "copyCard" } as const satisfies Record<DeckWork, Action["t"]>;
+
+/** One action per card the screen's work can be done to while some is left to do, and finishStudy; or which favor to let go. */
 export function studyActions(game: Game, state: GameState): Action[] {
-  if (state.screen.screen !== "study") return [];
-  const out: Action[] = state.screen.left > 0 ? upgradable(game, state.run).map((c) => ({ t: "upgrade", card: c.uid })) : [];
+  const screen = state.screen;
+  if (screen.screen !== "study") return [];
+  if (screen.does === "letGo") return favorsOf(state.run).map((favor) => ({ t: "letGo", favor }));
+  const does = screen.does ?? "upgrade";
+  const out: Action[] = screen.left > 0 ? workable(game, state.run, does).map((c) => ({ t: WORK_ACTION[does], card: c.uid })) : [];
   out.push({ t: "finishStudy" });
   return out;
+}
+
+/** The study screen's work is done: the day ends, or the choices of the case that paid it go on. */
+function studyDone(sim: Sim): void {
+  const screen = sim.state.screen;
+  if (screen.screen !== "study" || screen.then === undefined) return endDay(sim);
+  sim.state.screen = screen.then;
+  nextChoice(sim, screen.then);
+}
+
+/** Work a case paid. */
+function doWork(sim: Sim, does: DeckWork, uid: CardUid): void {
+  const run = sim.state.run;
+  if (!workable(sim.game, run, does).some((c) => c.uid === uid)) throw new Error(`${does} cannot be done to card ${uid}`);
+  if (does === "upgrade") return raiseTier(sim, uid);
+  if (does === "remove") {
+    delete run.deck[uid];
+    sim.log.emit({ e: "cardRemoved", card: uid });
+    return;
+  }
+  const { card, tier } = cardOf(run, uid);
+  const made = createCard(run, card, tier, "run", gainPlace(sim.state));
+  sim.log.emit({ e: "cardGained", card: made, def: card, tier, lifetime: "run" });
 }
 
 /** Upgrades one card (rule 11); the day ends when none are left or on finishStudy. */
@@ -62,6 +99,19 @@ export function studyAction(sim: Sim, action: Action): void {
   const { game, state } = sim;
   const screen = state.screen;
   if (screen.screen !== "study") throw new Error(`not on the study screen (${screen.screen})`);
+  if (action.t === "letGo") {
+    dropFavor(sim, action.favor, "letGo");
+    return studyDone(sim);
+  }
+  if (screen.then !== undefined || screen.does !== undefined) {
+    const does = screen.does === undefined || screen.does === "letGo" ? "upgrade" : screen.does;
+    if (action.t === "finishStudy") return studyDone(sim);
+    if (action.t !== WORK_ACTION[does]) throw new Error(`not this page's action: ${action.t}`);
+    doWork(sim, does, (action as Extract<Action, { t: "upgrade" | "removeCard" | "copyCard" }>).card);
+    screen.left -= 1;
+    if (screen.left === 0 || workable(game, state.run, does).length === 0) studyDone(sim);
+    return;
+  }
   if (action.t === "finishStudy") {
     // No card made better yet at a stop of one thing or another: back to its choices, the day not ended.
     if (screen.back === true) {

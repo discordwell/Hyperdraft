@@ -86,6 +86,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   cardGained: () => one("card.slide"),
   cardRemoved: () => one("card.rip"),
   cardUpgraded: () => one("ui.stamp"),
+  favor: (e) => one(e.how === "used" ? "step.foot" : "ui.stamp"),
   hit: (e) => {
     const through = e.amount - e.absorbed;
     const blocked = e.absorbed > 0 ? one("hit.blocked") : none;

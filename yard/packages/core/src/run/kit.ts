@@ -58,7 +58,7 @@ export function kitHolds(kit: readonly KitPiece[] | undefined, kind: PieceKind):
  */
 export function dealFind(
   kit: readonly KitPiece[],
-  def: CaseDef,
+  def: Pick<CaseDef, "id" | "tier" | "find">,
 ): { readonly piece: KitPiece; readonly replaced: KitPiece | null } | { readonly refused: FindDef; readonly gold: number } | null {
   const find = def.find;
   if (find === undefined) return null;
@@ -176,6 +176,11 @@ export function topUpKit(sim: Sim): void {
 
 /** Rules 190 and 191 as a case closes (rewards.closeCase, before its gold): its find goes in, or its 15 gold is paid. */
 export function dealOnClose(sim: Sim, def: CaseDef, gainGold: (sim: Sim, delta: number) => void): void {
+  dealFindOf(sim, def, gainGold);
+}
+
+/** Rule 190's deal for one find: the case's own, or one a step or a person paid (`RewardGrant` piece). */
+export function dealFindOf(sim: Sim, def: Pick<CaseDef, "id" | "tier" | "find">, gainGold: (sim: Sim, delta: number) => void): void {
   const run = sim.state.run;
   if (!actKeepsKit(sim.game, run)) return;
   const deal = dealFind(run.kit ?? [], def);

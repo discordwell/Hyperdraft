@@ -15,6 +15,7 @@ export const runCues: EventCueTable<RunCue | null> = {
   mech: null,
   cardGained: () => ({ effect: "fly-to-deck", target: "[data-region=run-bar]" }),
   cardRemoved: () => ({ effect: "tear", target: "[data-region=run-bar]" }),
+  favor: () => ({ effect: "flash", target: "[data-region=favors]" }),
   cardUpgraded: (e) => ({ effect: "stamp-plus", target: `[data-card-uid="${e.card}"]` }),
   hit: null,
   hp: null,

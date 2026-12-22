@@ -31,6 +31,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   handFull: null,
   cardGained: null,
   cardRemoved: null,
+  favor: null,
   cardUpgraded: null,
   hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), e.amount, e.absorbed, attackerOf(d), t, dur),
   hp: (e) => (dir, t) => dir.hp(unit(e.unit), e.cause, e.after, t),

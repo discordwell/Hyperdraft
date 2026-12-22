@@ -112,6 +112,8 @@ function namesOf(before: Observation, after: Observation, events: readonly GameE
     for (const r of obs.run.relics) relics.set(r.relic, r.name);
     if (obs.screen.view === "board") for (const l of obs.screen.leads) leads.set(l.lead, l.title);
     if (obs.screen.view === "encounter") {
+      for (const f of obs.screen.rack ?? []) cards.set(f.uid, f.name);
+      for (const e of obs.screen.down ?? []) enemies.set(e.uid, foeName(e, both, w));
       cases.set(obs.screen.case.id, obs.screen.case.name);
       for (const w of obs.screen.stage.waiting) kinds.set(w.enemy, w.name);
       for (const a of [...(obs.screen.ifCleared?.comes ?? []), ...(obs.screen.scene.tell?.arrivals ?? [])]) kinds.set(a.enemy, a.name);
@@ -717,6 +719,12 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "leadArrived":
         lines.push(`New lead: ${n.lead(e.lead)}${e.soured ? " (soured)" : ""}, open until day ${e.lastDay}.`);
         break;
+      case "favor": {
+        const f = (e.how === "owed" ? after.run : before.run).favors?.find((x) => x.favor === e.favor);
+        const name = f?.name ?? e.favor;
+        lines.push(e.how === "owed" ? `${name} owes you one.` : e.how === "letGo" ? `${name} no longer owes you one.` : `${name}: "${f?.says ?? ""}" That makes you even.`);
+        break;
+      }
       case "cardRemoved":
         lines.push(`${n.card(e.card)} leaves your deck.`);
         break;
