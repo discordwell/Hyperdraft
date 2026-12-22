@@ -2,11 +2,17 @@
 
 `paint_in` fills a hole in a picture so that every small patch of it looks like a patch that is there (coarse to fine; each
 patch looks for its like by its neighbours' finds and by chance: PatchMatch, Barnes and others 2009, with Wexler's vote).
+A patch must also have the hue the hole's surroundings give it, and one from close by is worth more: a shirt is made of
+shirt and not of the trousers.
 """
 import cv2
 import numpy as np
 
 R = 3  # a patch is 7 by 7
+# What it costs to take a patch from as far off as the picture is tall, in squares of a colour's 255 steps; sideways costs a fifth.
+FAR = 6000.0
+# And what a wrong hue costs (its distance runs from 0 to about 1); a lighter or darker fold of the same cloth costs nothing.
+HUE = 90000.0
 
 
 def _offsets():
@@ -15,8 +21,12 @@ def _offsets():
     return dy.ravel(), dx.ravel()
 
 
-def _level(im, hole, seen, start, rounds, rng):
-    """One size of the picture: `im` with a first guess in the hole, `seen` where a patch may be taken from."""
+def _hue(q):
+    return q / (q.sum(-1, keepdims=True) + 40)
+
+
+def _level(im, hole, seen, guess, start, rounds, rng):
+    """One size of the picture: `im` with a first guess in the hole, `seen` where a patch may be taken from, `guess` the smooth filling."""
     H, W = hole.shape
     dy, dx = _offsets()
     P = lambda q: np.pad(q, ((R, R), (R, R)) + ((0, 0),) * (q.ndim - 2), mode="edge")
@@ -42,6 +52,8 @@ def _level(im, hole, seen, start, rounds, rng):
     weight = hw[ty[:, None] + R + dy, tx[:, None] + R + dx]
     weight /= weight.sum(1, keepdims=True)
     source = P(im)
+    has, wants = _hue(cv2.blur(im, (2 * R + 1, 2 * R + 1))), _hue(guess)[ty, tx]
+    off = lambda y, x, i=slice(None): FAR * (((y - ty[i]) / H) ** 2 + 0.2 * ((x - tx[i]) / H) ** 2) + HUE * ((has[y, x] - wants[i]) ** 2).sum(-1)
 
     for _ in range(rounds):
         now = P(im)
@@ -49,7 +61,7 @@ def _level(im, hole, seen, start, rounds, rng):
 
         def cost(y, x):
             d = source[y[:, None] + R + dy, x[:, None] + R + dx] - want
-            return ((d * d).sum(-1) * weight).sum(-1)
+            return ((d * d).sum(-1) * weight).sum(-1) + off(y, x)
 
         best = cost(fy, fx)
 
@@ -59,7 +71,7 @@ def _level(im, hole, seen, start, rounds, rng):
             if len(i) == 0:
                 return
             d = source[y[i][:, None] + R + dy, x[i][:, None] + R + dx] - want[i]
-            c = ((d * d).sum(-1) * weight[i]).sum(-1)
+            c = ((d * d).sum(-1) * weight[i]).sum(-1) + off(y[i], x[i], i)
             w = c < best[i]
             fy[i[w]], fx[i[w]], best[i[w]] = y[i[w]], x[i[w]], c[w]
 
@@ -100,25 +112,25 @@ def paint_in(rgb, seen, hole, guess):
     im = np.where(hole[..., None], guess, rgb).astype(np.float32)
     # Outside both nothing matters; it is given the guess, so no patch is drawn to it.
     im = np.where((hole | seen)[..., None], im, guess)
-    sizes = [(im, seen, hole)]
+    sizes = [(im, seen, hole, guess.astype(np.float32))]
     while min(sizes[-1][1].shape) > 40 and len(sizes) < 5:
-        a, s, h = sizes[-1]
+        a, s, h, g = sizes[-1]
         H, W = (s.shape[0] + 1) // 2, (s.shape[1] + 1) // 2
         small = cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA)
         ss = cv2.resize(s.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA) > 0.99
         hh = cv2.resize(h.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA) > 0.01
         if (cv2.erode(ss.astype(np.uint8), np.ones((7, 7))) > 0).sum() < 60:
             break
-        sizes.append((small, ss, hh))
+        sizes.append((small, ss, hh, cv2.resize(g, (W, H), interpolation=cv2.INTER_AREA)))
     found = None
     for i in range(len(sizes) - 1, -1, -1):
-        a, s, h = sizes[i]
+        a, s, h, g = sizes[i]
         if i < len(sizes) - 1:
             up = cv2.resize(im, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_LINEAR)
             a = np.where(h[..., None], up, a)
         else:
             a = a.copy()
-        im, found = _level(a.astype(np.float32), h, s, found, 5 if i else 2, rng)
+        im, found = _level(a.astype(np.float32), h, s, g, found, 5 if i else 2, rng)
         if found is None:
             return np.where(hole[..., None], guess, rgb)
     return im
