@@ -412,6 +412,9 @@
 
 /* ---- pictures outside a match */
 .yg-piece { position: relative; display: block; overflow: hidden; max-width: none; flex: none; }
+.t-intro-picture:has(> .yg-piece) { grid-template: 100% / 100%; } /* cut on both sides alike where there is less room */
+.wiki-pictures .yg-piece { scale: .96; }
+@container wiki (max-width: 520px) { .wiki-pictures .yg-piece { scale: .6; } }
 .yg-piece-court { position: absolute; display: block; isolation: isolate; }
 .yg-piece .yg-body { position: absolute; }
 .yg-door { position: absolute; inset: 0; overflow: hidden; background: #1c2140; }
@@ -420,13 +423,13 @@
 .yg-deck-stone .yg-paint { margin: 0; inset: 4%; }
 .t-table:has(.yg[data-dull]) .t-announce-card { display: none; }
 
-.yg-turned { position: absolute; left: calc(930 * var(--s)); top: calc(300 * var(--s)); z-index: 9; width: calc(250 * var(--s)); animation: yg-pic-turn 5.6s infinite both; }
+.yg-turned { position: absolute; left: calc(760 * var(--s)); top: calc(300 * var(--s)); z-index: 9; width: calc(250 * var(--s)); animation: yg-pic-turn 5.6s infinite both; }
 .yg-comes { z-index: 5; }
 .yg-comes .yg-body { animation: yg-pic-comes 5.6s infinite both cubic-bezier(.4, 0, .3, 1); }
 .yg-comes .yg-crack { animation: yg-pic-crack 5.6s infinite both; }
 .yg-comes .yg-crack path, .yg-target .yg-crack path { animation: none; }
 .yg-lies .yg-body { animation: yg-pic-lies 5.6s infinite both; }
-.yg-price { position: absolute; left: calc(990 * var(--s)); top: calc(660 * var(--s)); z-index: 10; display: flex; align-items: center; gap: 6px; padding: 4px 9px; background: rgb(28 33 64 / .92); color: #fff6e2; font-size: 14px; white-space: nowrap; }
+.yg-price { position: absolute; left: calc(712 * var(--s)); top: calc(622 * var(--s)); z-index: 10; display: flex; align-items: center; gap: 6px; padding: 4px 9px; background: rgb(28 33 64 / .92); color: #fff6e2; font-size: 14px; white-space: nowrap; }
 .yg-price-falls { color: #ff8d84; font-size: 20px; }
 .yg-price i { padding: 3px 6px 0; background: #b8202f; font: 400 20px/1 Nib, var(--t-font); }
 .yg-strikes { z-index: 5; }
@@ -435,7 +438,7 @@
 .yg-target .yg-crack { animation: yg-pic-crack2 4.6s infinite both; }
 .yg-strength-screen .yg-fight { left: calc(864 * var(--s)); top: calc(286 * var(--s)); animation: yg-pic-numbers 4.6s infinite both; }
 .yg-strength-screen .yg-big { animation: none; }
-.yg-strength-screen .yg-loss { left: calc(1080 * var(--s)); top: calc(150 * var(--s)); animation: yg-pic-numbers 4.6s infinite both; }
+.yg-strength-screen .yg-loss { left: calc(1018 * var(--s)); top: calc(150 * var(--s)); animation: yg-pic-numbers 4.6s infinite both; }
 @keyframes yg-pic-comes { 0%, 12% { transform: none; opacity: 1; } 28%, 60% { transform: translateY(calc(232 * var(--s))); opacity: 1; } 70%, 92% { transform: translateY(calc(290 * var(--s))) scale(.94); opacity: 0; } 93% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes yg-pic-crack { 0%, 49% { opacity: 0; } 51%, 70% { opacity: 1; } 71%, 100% { opacity: 0; } }
 @keyframes yg-pic-lies { 0%, 32% { opacity: 1; } 34%, 90% { opacity: 0; } 98% { opacity: 1; } }

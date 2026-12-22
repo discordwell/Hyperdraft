@@ -3148,19 +3148,17 @@
 "toughness": "3"
 },
 {
-"line": "Skyknight Legionnaire",
-"name": "Skyknight Legionnaire",
-"cost": "{1}{R}{W}",
-"type": "Creature — Human Knight",
-"text": "Flying, haste",
-"rarity": "common",
+"line": "Boros Charm",
+"name": "Boros Charm",
+"cost": "{R}{W}",
+"type": "Instant",
+"text": "Choose one —\n• Boros Charm deals 4 damage to target player or planeswalker.\n• Permanents you control gain indestructible until end of turn.\n• Target creature gains double strike until end of turn.",
+"rarity": "uncommon",
 "colors": "RW",
 "set": "gtc",
-"number": "197",
-"artist": "Anthony Palumbo",
-"picture": "ae8c9948-b52e-4d07-a72a-99ab6be05cc6",
-"power": "2",
-"toughness": "2"
+"number": "148",
+"artist": "Zoltan Boros",
+"picture": "d4ddf9cc-40a7-4b4f-bb51-b08171453c9a"
 },
 {
 "line": "Master Biomancer",
