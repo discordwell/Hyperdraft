@@ -9,6 +9,7 @@ import { stubFamily } from "../ops/family.ts";
 import type { BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf } from "./foe.ts";
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { clerk } from "./clerk.ts";
+import { bear } from "./bear.ts";
 import { bigMoth } from "./big_moth.ts";
 import { chair } from "./chair.ts";
 import { copy } from "./copy.ts";
@@ -18,11 +19,15 @@ import { scp096, scp173 } from "./famous.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { gateGuard } from "./gate_guard.ts";
 import { gold } from "./gold.ts";
+import { guard } from "./guard.ts";
+import { hands } from "./hands.ts";
 import { head } from "./head.ts";
 import { masked } from "./masked.ts";
+import { moth } from "./moth.ts";
 import { oldWing } from "./old_wing.ts";
 import { patient } from "./patient.ts";
 import { quiet } from "./quiet.ts";
+import { rats } from "./rats.ts";
 import { runner } from "./runner.ts";
 import { shoes } from "./shoes.ts";
 import { kennelDog } from "./kennel_dog.ts";
@@ -40,8 +45,13 @@ import { white } from "./white.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
+  moth,
   chair,
   shoes,
+  guard,
+  hands,
+  rats,
+  bear,
   gold,
   big_moth: bigMoth,
   copy,
@@ -240,6 +250,16 @@ export function foeKeeps(s: CageState, port: CagePort, th: ThingView): number | 
 }
 export const foesWait = (s: CageState, port: CagePort, th: ThingView): boolean => foeKeeps(s, port, th) !== null;
 
+/** A thing has run in: every rule that meets a run-in, and then whoever goes along with it, front to back, each a run-in of its own. */
+function foesRan(p: PointCtx & { readonly th: ThingView }): void {
+  runs.ran!(p);
+  each(p, "follows", (hook, x) => {
+    if (x.inside || foesWait(p.s, p.port, x.th) || !hook(x, p.th)) return;
+    x.sign("follows", { thing: x.uid });
+    x.kit.goIn(x.uid);
+  });
+}
+
 /** Where Fright that would be panic on a thing goes by its own rule (`Foe.passes`); `by`: who has passed it on already. */
 export function foesPass(p: PointCtx, uid: number, past: number, by: readonly number[]): number | null | undefined {
   const a = asking(p.s).find((y) => y.uid === uid);
@@ -259,6 +279,15 @@ export function foesPush(s: CageState, ctx: RuleCtx, uid: number): number {
   const me = s.foes?.[uid];
   if (me === undefined) return 0;
   return (me.gathered ?? 0) + (FOES[me.ask]?.pushes?.({ ...selfOf(s, { foe: FOES[me.ask]!, me, uid }), ctx, hard: ctx.hard === true }) ?? 0);
+}
+
+/** Whose push a thing in the cage halves, and which thing does, by uid; null where none does. `caged`: each thing in the cage with its push without that half. */
+export function foesHalve(s: CageState, caged: () => readonly { readonly uid: number; readonly push: number }[]): { readonly by: number; readonly on: number } | null {
+  for (const a of asking(s)) {
+    const on = a.foe.halves !== undefined && s.inCage.includes(a.uid) ? a.foe.halves({ ...selfOf(s, a), caged: caged() }) : null;
+    if (on !== null) return { by: a.uid, on };
+  }
+  return null;
 }
 
 /** Who of the loose things leans on the bars from outside. */
@@ -370,6 +399,7 @@ export const foes: Family = {
       foesEnter(p);
       runs.turnStart!(p);
     },
+    ran: foesRan,
     afterDraw: (p) => each(p, "starts", (hook, x) => hook(x, p.turn)),
     burst: (p) => foeFalls(p, p.th.uid, "burst"),
     prized: (p) => {

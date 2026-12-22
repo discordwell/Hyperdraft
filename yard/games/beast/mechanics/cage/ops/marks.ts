@@ -183,7 +183,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "findAll":
       return "find every hiding thing: each shows its intent";
     case "weld":
-      // No word of what stays or leaves ("move" is one to page.look-alike's reader): the guard's move is Cut the Bars.
+      // No word of what stays or leaves ("move" is one to page.look-alike's reader).
       return `nothing can cut your bars ${until(k)}`;
     case "hushNext":
       return k > 1 ? `the next ${num} cards you play this turn are quiet` : "the next card you play this turn is quiet";
