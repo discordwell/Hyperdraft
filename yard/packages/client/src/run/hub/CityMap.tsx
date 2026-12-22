@@ -464,8 +464,10 @@ export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observat
   // FOLLOW is on the screen (unit hermark-phone: a 456 tall card on a 390 window ran its FOLLOW off the foot).
   const h = isPhone(props.frame) ? Math.min(props.h, H - 52) : props.h;
   const top = Math.max(44, Math.min(H - h - 8, props.y - h / 2));
-  // On a day the office's door takes on (a forced day's lead), no card carries FOLLOW (Her Mark 4c, item 4).
-  const follow = dayWayOn(props.obs, store.game.content) === null;
+  // On a day the office's door takes on (a forced day's lead) that lead's card here carries FOLLOW too: somebody who
+  // came by the map, as on every other day, goes on from it.
+  const way = dayWayOn(props.obs, store.game.content);
+  const follow = way === null || (way.to === "case" && way.lead === props.lead.lead);
   return (
     <>
       {/* A click anywhere off the card puts it back (§3.3). */}

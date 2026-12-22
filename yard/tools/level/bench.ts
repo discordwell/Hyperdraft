@@ -42,9 +42,9 @@ export function kindOf(id: string): Kind {
   if (c.tier === "boss") return "boss";
   if (c.tier === "elite") return "hard";
   const act = acts.find((a) => a.act === c.act)!;
-  if (act.lateCase === id) return "late";
+  if (act.lateCase === id || act.others?.lateCases?.some((x) => x === id) === true) return "late";
   const kind = Object.values(leads).filter((l) => l.target.kind === "case" && l.target.case === id).map((l) => l.kind);
-  if (act.coldOpens.includes(id as CaseId)) return "opening";
+  if (act.coldOpens.includes(id as CaseId) || act.opensOn?.some((x) => leads[x]?.target.kind === "case" && leads[x].target.case === id) === true) return "opening";
   return kind.includes("midpoint") ? "midpoint" : "ordinary";
 }
 
@@ -95,9 +95,9 @@ function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
 const hash = (id: string): number => [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 1);
 
 /** The run stands at this board, and the case begins. */
-function begun(b: Board, id: string): GameState {
+function begun(b: Board, id: string, deal = 0): GameState {
   const run = structuredClone(b.run) as { -readonly [K in keyof RunState]: RunState[K] };
-  run.seed = seed((b.s * 7919 + b.day * 131 + hash(id)) >>> 0);
+  run.seed = seed((b.s * 7919 + b.day * 131 + hash(id) + deal * 104729) >>> 0);
   run.lastEncounter = null; run.difficulty = difficulty;
   const state = { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } } as unknown as GameState;
   const sim = { game: noir, state, log: createLog(false) } as Parameters<typeof startEncounter>[0];
@@ -163,11 +163,15 @@ if (mode === "take") {
   const bot = player(row); const all = boardsIn(file);
   casesOf(what).flatMap((id) => {
     const own = boardsOf(all, id);
-    const take = Math.min(Number(n), own.length); const from = hash(id) % own.length;
-    return Array.from({ length: take }, (_, i) => ({ id, b: own[(from + Math.floor((i * own.length) / take)) % own.length]! }));
-  }).filter((_, i) => i % of === k).forEach(({ id, b }) => {
+    const from = hash(id) % own.length;
+    // More fights than boards: every board again, dealt otherwise.
+    return Array.from({ length: Number(n) }, (_, i) => {
+      const deal = Math.floor(i / own.length); const take = Math.min(own.length, Number(n) - deal * own.length);
+      return { id, deal, b: own[(from + Math.floor(((i % own.length) * own.length) / take)) % own.length]! };
+    });
+  }).filter((_, i) => i % of === k).forEach(({ id, b, deal }) => {
     bot.reset();
-    const [, line] = fight(begun(b, id === HOUSE ? houseOf(b) : id), bot, b.s);
+    const [, line] = fight(begun(b, id === HOUSE ? houseOf(b) : id, deal), bot, b.s);
     print({ row, ...line });
   });
 } else if (mode === "state") {
