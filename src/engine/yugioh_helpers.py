@@ -75,15 +75,8 @@ def _resolve_ygo_query(obj: GameObject, state: GameState,
     ``extra_payload`` is merged into the QUERY event payload so callers can
     expose battle context (battle_opponent_id, etc.) to TRANSFORM handlers.
     """
-    # Sort registered interceptors by timestamp so QUERY layer composes
-    # deterministically.
-    interceptors = sorted(
-        [i for i in state.interceptors.values()
-         if i.priority == InterceptorPriority.QUERY],
-        key=lambda i: i.timestamp,
-    )
     value = base_value
-    for inter in interceptors:
+    for inter in state.interceptors.of(InterceptorPriority.QUERY):
         payload = {'object_id': obj.id, 'value': value}
         if extra_payload:
             payload.update(extra_payload)

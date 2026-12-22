@@ -16,6 +16,7 @@ import importlib
 import io
 import json
 import random
+import re
 import sys
 import time
 from pathlib import Path
@@ -25,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 GAMES = ("cats", "hearthstone", "mtg", "yugioh", "depths", "scp", "clankers", "pokemon", "finance", "minecraft")
 FORK_EVERY = 10
+_ID = re.compile(r"c[0-9a-f]{7}")
 
 
 class _Yugioh:
@@ -73,14 +75,18 @@ def _deal(name: str, seed: int) -> tuple[Any, Any]:
     return match.game, importlib.import_module(f"src.ai.{name}.port").PORT
 
 
-def _facts(name: str, game: Any, port: Any) -> Any:
-    if hasattr(port, "facts"):
-        return port.facts(game)
-    return port.rules.state_facts(game) if hasattr(port.rules, "state_facts") else None
+def _position(game: Any, port: Any) -> str:
+    """The position with no id in it. The facts of some games name counted ids that the state's digest does not know."""
+    from src.ai.core.fork import state_digest
+
+    read = port.facts if hasattr(port, "facts") else getattr(port.rules, "state_facts", lambda game: {})
+    facts, met = read(game), {}
+    told = _ID.sub(lambda m: met.setdefault(m.group(), f"#{len(met)}"), json.dumps(facts, sort_keys=True, default=str))
+    return told + (state_digest(game) if getattr(game.state, "zones", None) is not None else "")
 
 
 def play(name: str, seed: int, moves: int) -> dict[str, Any]:
-    from src.ai.core.fork import fork, state_digest
+    from src.ai.core.fork import fork
     from src.table.ids import Counter, counted
 
     clock, rng = time.process_time, random.Random(seed)
@@ -99,7 +105,7 @@ def play(name: str, seed: int, moves: int) -> dict[str, Any]:
             port.apply(game, offered[i])
             t3 = clock()
             legal_s, apply_s = legal_s + t1 - t0, apply_s + t3 - t2
-            told = f"{d.kind} {len(offered)} {i} {offered[i].kind} {state_digest(game, _facts(name, game, port))}"
+            told = f"{d.kind} {len(offered)} {i} {offered[i].kind} {_position(game, port)}"
             hashes.append(hashlib.sha256(told.encode()).hexdigest()[:12])
             if len(hashes) % FORK_EVERY == 0:
                 t4 = clock()
