@@ -154,3 +154,17 @@ def test_a_fight_can_be_judged_with_a_returned_land_among_the_attackers():
     combat = game.combat_manager.combat_state
     combat.attackers, combat.blocked_attackers = [AttackDeclaration(oid, foe) for oid in board], set(board)
     fight(game)
+
+
+def test_removal_that_gives_them_something_still_goes_to_their_attacker():
+    """Get Lost's Maps read like a gift, so the bot looked at its own enchantments first, and died with the answer in hand."""
+    you = {"life": 6, "hand": ["Get Lost"], "board": ["Hallowed Fountain", "Hallowed Fountain", "Aang's Iceberg", "Seam Rip", "Seam Rip"]}
+    game, me, foe = lay(you, {"board": ["Mightform Harmonizer", "Ouroboroid", "Llanowar Elves"]}, active="foe", at="begin_combat")
+    bot = Bot(me, "hard", random.Random(1))
+    harmonizer = next(o for o in game.state.objects.values() if o.name == "Mightform Harmonizer")
+    harmonizer.state.counters = {"+1/+1": 6}
+    while (d := PORT.decision(game)).seat != me or d.kind == "block":
+        attack = [a for a in PORT.legal(game, d) if "Mightform Harmonizer" in a.label]
+        PORT.apply(game, attack[0] if d.kind == "attack" and attack else PORT.legal(game, d)[0])
+    aimed = bot._aimed(game, [a for a in PORT.legal(game, d) if a.kind == "cast"])
+    assert aimed[0].targets == (harmonizer.id,)

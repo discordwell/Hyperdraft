@@ -323,6 +323,8 @@ class Bot:
         state, seat = world.state, self.seat
         source = state.objects[actions[0].source]
         helps, reach = _intent(source)
+        combat = world.combat_manager.combat_state
+        coming = {a.attacker_id for a in combat.attackers if a.defending_player_id == seat} if world.turn_manager.phase == Phase.COMBAT else set()
 
         def rank(a: Action) -> float:
             total = 0.0
@@ -333,10 +335,11 @@ class Bot:
                 obj = state.objects[t]
                 worth = _thing(world, obj)
                 own = obj.controller == seat if obj.zone == ZoneType.BATTLEFIELD else obj.owner == seat
-                if helps:
+                if helps and obj.zone != ZoneType.STACK:  # Three Steps Ahead copies its own and counters theirs
                     total += worth if own else -worth
                 else:
-                    total += -worth if own else worth + (6.0 if reach and _dies_to(world, obj, reach) else 0.0)
+                    total += -worth if own else (worth + (6.0 if reach and _dies_to(world, obj, reach) else 0.0)
+                                                 + (get_power(obj, state) if t in coming else 0.0))
             return total
 
         return sorted(actions, key=lambda a: -rank(a))
@@ -545,7 +548,9 @@ def _only_arrives(game: Any, a: Action) -> bool:
 
 
 _PASS = Action("pass", "Pass", "pass")
-_HELP = re.compile(r"[Tt]arget (?:creature|land|artifact|permanent)[^.]{0,30} you control|\+\d+/\+\d+|\+1/\+1 counter|[Tt]arget player draws")
+_HELP = re.compile(r"[Tt]arget (?:creature|land|artifact|permanent)[^.]{0,30} you control|\+\d+/\+\d+|\+1/\+1 counter|[Tt]arget player draws"
+                   r"|counters? on target creature|[Uu]ntap (?:another )?target|[Tt]arget creature[^.]{0,30} can't be blocked")
+_HARM = re.compile(r"(?:[Dd]estroy|[Ee]xile) (?:up to one )?(?:other )?target")  # whatever else the card gives (Get Lost's Maps)
 _DAMAGE = re.compile(r"deals (\d+) damage|gets? -\d+/-(\d+)")
 
 
@@ -553,7 +558,7 @@ def _intent(source: Any) -> tuple[bool, int]:
     """Whether a card means its target well, and the damage it can deal."""
     text = source.card_def.text or "" if source.card_def else ""
     reach = [int(a or b) for a, b in _DAMAGE.findall(text)]
-    return bool(_HELP.search(text)) and not reach, max(reach, default=0)
+    return bool(_HELP.search(text)) and not reach and not _HARM.search(text), max(reach, default=0)
 
 
 def _dies_to(world: Any, obj: Any, damage: int) -> bool:
