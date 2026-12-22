@@ -58,9 +58,10 @@ describe("the plan of a run", () => {
     const hand = new Set(ONE_HAND.flat().map((c) => game.content.cases[c]!.name));
     const cards = plan.stops.find((s) => s.id === "odd")!.offers!.filter((o) => o.draws.some((d) => d.pool === "cards"));
     const at = (act: number): number => cards.find((o) => o.acts === undefined || o.acts.includes(act))!.chance!;
-    // Act 1 has no act before it, so its own maps tell the share. In the others more are fights: a run whose last Unknown was one hand long is owed no such room as the act opens.
-    const fights = plan.acts[0]!.hidden!.find((h) => h.title === "What stands behind Unknown")!.who!.filter((w) => !hand.has(w.name)).reduce((n, w) => n + w.chance, 0);
-    expect(Math.abs(at(1) - fights)).toBeLessThan(0.08);
+    // The list behind the press says the same. In Acts 2 and 3 more are fights: a run whose last Unknown was one hand long is owed no such room as the act opens.
+    // Regression (2026-12-22): the list read each act as a run's first, 25 and 21 fights in 100 there.
+    const fights = (act: number): number => plan.acts[act - 1]!.hidden!.find((h) => h.title === "What stands behind Unknown")!.who!.filter((w) => !hand.has(w.name)).reduce((n, w) => n + w.chance, 0);
+    for (const act of [1, 2, 3]) expect(Math.abs(at(act) - fights(act)), `Act ${act}`).toBeLessThan(0.08);
     for (const act of [2, 3]) expect(at(act)).toBeGreaterThan(at(1));
     // A run's first Unknown is always one hand long (content/map.ts `PLAN.some`, `apart`).
     const [first, ...rest] = usualRoute(plan);
