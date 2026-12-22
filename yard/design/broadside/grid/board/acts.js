@@ -1,5 +1,6 @@
 // The events of a turn as acts for the eye, one after another in the order they happened. Pure: it knows no picture and no second.
 // Cells gone one after another by one ship are one long movement, guns that fire one after another are one side, and what a hit does belongs to the shot that made it.
+//   Turned twice on one spot is one long turn.
 //   move  { id, to, n, way, with }     turn { id, to, by, pivot, with }     side { id, side, lines, guns, some: how strong, when only some guns fire }     shot { id, cells, at }     strike { id, at, on }
 //   push  { with }                     held { id, by }                      new { piece }                      gone { id, why }          order { is, text, ... }
 // `with`: [{ id, to, f, crash }] what is carried along; `does`: [{ f, ...hit or gone }]; f: how far through the act, 0 to 1.
@@ -11,7 +12,7 @@ export function acts(events, bodies) {
     if (e.t === 'go') {
       if (now?.do !== 'move' || now.id !== e.id) now = push({ do: 'move', id: e.id, from: at.get(e.id), n: 0 })
       now.to = e.at; now.n++; at.set(e.id, e.at)
-    } else if (e.t === 'turn') { now = push({ do: 'turn', id: e.id, from: at.get(e.id), to: e.at, by: e.by, face: e.face, pivot: e.pivot }); at.set(e.id, e.at) }
+    } else if (e.t === 'turn') { if (now?.do === 'turn' && now.id === e.id) { now.by += e.by; now.face = e.face } else now = push({ do: 'turn', id: e.id, from: at.get(e.id), to: e.at, by: e.by, face: e.face, pivot: e.pivot }); at.set(e.id, e.at) }
     else if (e.t === 'shove' || e.t === 'crash') {
       if (!['move', 'turn', 'push'].includes(now?.do)) now = push({ do: 'push' })
       const had = now.with.find((w) => w.id === e.id)

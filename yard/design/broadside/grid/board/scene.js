@@ -241,7 +241,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         if (on1 || (B.open && !big)) go(p, 'move', { to: [x, z] }, s); else { if (big) sound('deep', p); carry(a.id, a.to, 0, s) }
         along(s); does(s); await wait(big ? s * 0.9 : small(a, list) ? s * 0.25 : s * 0.6)
       } else if (a.do === 'turn' && p) {
-        const s = big ? 3 : 0.34, turn = p.at0.turn + wrap(face(a.face) - p.at0.turn)
+        const s = big ? 3 + (Math.abs(a.by) > 1 ? 1.5 : 0) : 0.34, turn = p.at0.turn + wrap(face(a.face) - p.at0.turn)
         if (big) for (const d of a.does) { const q = d.why === 'crushed' && on.get(d.id); if (q) d.f = reached(p, turn, q) }
         go(p, 'turn', { turn }, s)
         if (big) { const f = p.at0.turn, by = turn - f, k = String(a.from) !== String(a.to) ? (a.pivot ?? 0) * S : 0; sea.swing({ x: p.at0.x + Math.cos(f) * k, z: p.at0.z + Math.sin(f) * k, from: f, by, len: s, ahead: 172 - k, astern: 172 + k }); if (!calm && (B.open || B.turns)) comes = { from: eye.a, by: wrap(turn - eye.a), t0: clock + LATE, t1: clock + s + 0.55 } }

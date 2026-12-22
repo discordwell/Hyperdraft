@@ -36,6 +36,8 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 - A hit on Held Breath costs lights too. Held Breath grows by 2 a turn and ends at 7. Grit counts the cards knocked out this fight, up to 5. Trapdoor counts nothing.
 - A Toll Boat or a Torpedo Boat on the side of a Freighter that comes on hides behind it, and does not shoot from there. So a row forms, and waiting for it pays.
 - With an Anchor the wheel costs no order and answers this turn, every time. The Second Engine draws her ahead at once: all beside her fall back two guns, once a turn. The Flight Deck sends out Fighters of its own every fifth turn, and closes no guns. The End Guns fire ahead when nobody is beside them, and sideways otherwise. The design's versions did little or nothing (see below).
+- Her own shots pass over her own Torpedo. A side that fired after one had gone out past it wrecked it.
+- A Freighter astern hits both guns 5 and the stern between them, 2 lights that no gun can stop.
 - Fighters cannot be sent at a Freighter. It does not shoot, so they would be lost for nothing.
 - She has cells at bow and stern without guns, so that she is the shared ship, three by seven.
 
@@ -115,6 +117,16 @@ Somebody waited two turns for one Freighter that could do nothing. Counted on Ha
 - The rule gave the strongest player about 10 voyages in 100 on Hard. The second Chaser in the first fight takes them back.
 - **The end of a fight, after that** (96 voyages by THREE on Hard). For the last 0.8, 0.9 and 1.1 turns of the three fights nothing can go wrong: even CARELESS, who lays cards anywhere, wins and loses no light more, in four shuffles out of four. It is more than two turns in 0, 0 and 3 of 100 fights. For the last 2.1, 1.7 and 2.5 turns nothing goes wrong for somebody who plays each turn well (PLAIN). In most of those turns two to five foes are still there and want an answer, so no rule was added.
 - A board in the lessons always has somebody who is still to come, so nobody turns away there.
+
+## What a person found: the voyage won with one light
+
+A person who had not seen the game won the Hard voyage with 1 light of 12 on 22 December, and found it fair. What cost them most was not known before it was too late, so the page now says it. Leave the difficulty as it is.
+
+- **The rows at the wheel** (`stands` in `rules.mjs`): who will lie before her bow or her stern, that no gun faces them there, and in red what they take with every gun of hers loaded. They had read a Fire Boat and a Freighter astern as "out of the way".
+  In 132 fourth turns of last fights in which a swing puts those two astern, the red number is 9.8 for that swing and 1.2 for straight on; THREE then loses 9.2 and 7.1 lights in five turns. On turn 1 of the first fight it is 5, 0 and 5, and THREE loses 3.5, 1.2 and 3.6: both Fire Boats come to bow and stern and shoot at once.
+- **A Freighter's turn.** It had no timer while a friend stood in its way, and when the friend left it hit in 1. Its number is now played ahead (`hitsIn`), so that it holds as long as nothing is ordered. Where a friend keeps it away for good it says "held off", and its box says who.
+- **A side that wrecks somebody behind somebody** says "flies on through".
+- **A Torpedo** says before it is sent, at every gun, whom it will meet and whether it is enough (`meets`). Theirs moved into its way.
 
 ## The first deck: six Charges and the Winch
 

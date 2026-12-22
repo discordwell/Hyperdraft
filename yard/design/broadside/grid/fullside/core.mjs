@@ -24,7 +24,7 @@ export const CARDS = {
   breath: { count: (s, c) => Math.min(7, 1 + 2 * c.waited), shoots: 1, open: 1 },
   lamp: { count: () => 0, calls: 1 }, // Roll Call: when its side fires, everybody who is away comes home (the lead, 2026-12-22). Then it is out for the fight: a call that came again and again kept fights going for ever, and won none
   grudge: { count: (s) => Math.min(5, s.lost), shoots: 1 },
-  trap: { count: () => 0, bites: 5 },
+  trap: { count: () => 0, bites: 5, free: (s, S, g) => (S ? [[S, g]] : ['L', 'R'].flatMap((T) => GUNS.map((h) => [T, h])).filter(([T, h]) => !s.guns[T][h] && !s.open[T + h])).some(([T, h]) => inLane(s, T, h)[0]?.side === 'foe') }, // free where a foe stands, so that the Winch, which brings one there, and the wheel go with it
   barge: { ship: 1, free: () => true }, fighters: { ship: 1 }, bombers: { ship: 1 }, torpedo: { ship: 1 }, tow: { now: 1, free: () => true },
 }
 /** Six Charges, two Shutters, and four that each ask something: Held Breath waits, Hard Over is for the wheel, Fighters are spent, and the Winch brings a foe before a gun.
@@ -97,7 +97,8 @@ export function faceOf(s, p) {
 export const bodyOf = (s, p) => { const face = faceOf(s, p); return { id: name(p), kind: p.kind, n: p.id, at: at(s, p), face, facing: [...SQUARE.dirs[face]], cells: cellsOf(p).map(([f, l]) => cell(s, f, l)), hull: p.needs, hullMax: Math.max(p.needs, FOES[p.kind]?.needs ?? (p.kind === 'barge' ? 2 : 1)), mine: p.side === 'mine' } }
 export const name = (p) => `${p.side === 'foe' ? 'f' : 's'}${p.id}`
 
-const beam = (s, S, g) => s.pieces.filter((p) => zone(p) === S && Math.abs(p.f - 2 + g) <= wide(p)).sort((a, b) => Math.abs(a.l) - Math.abs(b.l))
+/** Who lies before gun g of side S, the nearest first. Her shots pass over her own Torpedo: sent out past a loaded gun, it was wrecked by the side it had come from (2026-12-22). */
+const beam = (s, S, g) => s.pieces.filter((p) => zone(p) === S && Math.abs(p.f - 2 + g) <= wide(p) && !(p.side === 'mine' && p.kind === 'torpedo')).sort((a, b) => Math.abs(a.l) - Math.abs(b.l))
 /** End Guns: their two guns fire out over that end of her when nobody is beside them.
  *  (Counted 2026-12-22 on Hard: while they never fired sideways they were used in 65 of 100 last fights and won none more than no part at all.) */
 const overBow = (s, S, g) => s.parts[g] === 'battery' && !beam(s, S, g).length
@@ -145,12 +146,12 @@ export const count = (s, S) => s.guns[S].reduce((n, c) => n + (c?.ready ? value(
 
 /** Fighters have something to take from it. A Freighter does not shoot, it comes on. */
 export const shoots = (p) => p.side === 'foe' && FOES[p.kind]?.shot !== 'crash'
-/** Costs no order: a small ship that has just been called home, or a card whose own words say so. */
-export const free = (s, c) => !!(c.free || CARDS[c.id].free?.(s))
+/** Costs no order: a small ship that has just been called home, or a card whose own words say so: in gun g of side S, or anywhere. */
+export const free = (s, c, S, g) => !!(c.free || CARDS[c.id].free?.(s, S, g))
 /** i: which card of the hand. A gun card into gun g of side S; a barge beside that gun; fighters and bombers onto x; a torpedo out past gun g of side S; a tow of x along by g. */
 export function lay(s, i, S, g, x) {
   const card = s.hand[i]?.id, C = CARDS[card]
-  const { free: many, own } = s.hand[i] ?? {}, paid = card && !free(s, s.hand[i])
+  const { free: many, own } = s.hand[i] ?? {}, paid = card && !free(s, s.hand[i], S, g)
   if (!card || (s.orders < 1 && paid) || s.over) return false
   const t = x !== undefined && s.pieces.find((p) => p.id === x)
   if (card === 'tow') {
@@ -374,7 +375,7 @@ export function end(s) {
   if (s.helm) say({ t: 'order', is: s.helm.in > 1 ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in - 1 })
   for (const a of shots(s)) if (s.pieces.includes(a.p) && !s.over) shoot(s, a)
   if (s.over) return s
-  for (const p of s.pieces.slice()) if (p.bombers && --p.due <= 0) { const n = ships(s) + 3; p.bombers = 0; home(s, 'bombers', !s.parts.includes('deck')); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
+  for (const p of s.pieces.slice()) if (p.bombers && --p.due <= 0) { const n = ships(s) + 3; p.bombers = 0; home(s, 'bombers', !s.parts.includes('deck') && !ships(s)); say({ t: 'shot', id: 'me', cells: [], at: at(s, p) }); hit(s, p, n, 'bombers') }
   for (const p of heavyLast(s)) if (s.pieces.includes(p) && !s.over) go(s, p)
   if (s.over) return s
   for (const t of s.pieces.filter((p) => p.kind === 'torpedo')) if (!s.over) run(s, t)
