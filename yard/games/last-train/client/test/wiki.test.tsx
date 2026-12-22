@@ -180,7 +180,7 @@ describe("the ask box", () => {
 
   // Regression (2026-12-22): a foe answered with its health alone, and only by its whole name ("Repossessor", "Model T-Bone").
   it("answers of a foe by the short of its name, with every move it makes", () => {
-    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)))!;
     for (const [kind, ...asked] of [
       ["yard_bull", "What does the bull do?", "how do I beat the yard bull"],
       ["rail_gang", "what does the gang do"],
