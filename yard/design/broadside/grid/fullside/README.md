@@ -43,19 +43,21 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 Somebody who had never seen the game won a whole voyage on Hard with 12 of 12 lights. A loaded gun stopped every hit whole, so a perfect turn cost nothing, and more foes changed nothing: with five, seven or nine in the first fight the strongest player still kept 10 of 12 lights or lost at once.
 So on Hard a loaded gun stops 1 of a hit. A hit of 2 costs 2 lights at an open gun and 1 at a loaded one, and the Chaser's shot of 1 at every gun is still stopped. Two more things come with it:
 
-- The first fight has two Fire Boats that stand on both sides from the start and shoot in the same turn. A Torpedo Boat and a second Chaser come at the end of turn 3. Nobody can lose a light on turn one.
-- Each of the other fights has one Fire Boat more. It comes on the side she loads less, and its label says so.
+- The first fight has two Fire Boats that stand on both sides from the start and shoot in the same turn. A Torpedo Boat and a second Chaser come at the end of turn 3, and a third Fire Boat after turn 4. Nobody can lose a light on turn one.
+- Each of the two middle fights has one Fire Boat more, and each of the last two has two. They come on the side she loads less, and their label says so.
 
 Whole voyages, a card of one plan after each fight:
 
 | Player | Hard: come home | First fight | Second | Third | Regular: come home |
 |---|---|---|---|---|---|
-| THREE | 43 of 100 (192 voyages) | 98 won, 10.0 lights left | 92, 8.1 left | 47, 5.1 left | 88 (48) |
-| TWO | 3 (96) | 74 | 37 | 12 | |
-| NEXT | 1 (96) | 46 | 50 | 5 | 13 (48) |
-| PLAIN | 0 (96) | 39 | 19 | 0 | 2 (48) |
+| THREE | 46 of 100 (192 voyages) | 85 won, 9.5 lights left | 86, 7.5 left | 63, 5.4 left | 98 (48) |
+| THREE, and takes no card and no part | 15 (96) | 88, 9.7 left | 85, 8.0 left | 20, 5.1 left | |
+| TWO | 4 (96) | 58 | 43 | 17 | |
+| NEXT | 1 (96) | 44 | 64 | 4 | 33 (48) |
+| PLAIN | 0 (96) | 32 | 35 | 0 | 40 (48) |
 
-- The three lower rows were counted without the Fire Boat of the last fight, so on Hard they are at most that. Regular was counted with a seventh Charge in place of the Winch.
+- The second and third fights are counted of those who came to them.
+- The bolder cards (below) made Regular easier: before them THREE came home in 88, NEXT in 13 and PLAIN in 2. Hard was set again for them, Regular was not.
 - THREE weighs lights more on Hard than on Regular (4 against 1.6 in `worth`). With the old weight it brought home fewer. A bar for the strongest player has to be set against the best weight.
 - A Toll Boat more in the first or the middle fights changed nothing: 53 to 56 of 100, against 53 without.
 - Tried and left: everybody loads one turn less (THREE still won 3 of 4 voyages), and one light through every loaded gun, whatever the hit (then the Chaser costs 5 whether the guns are loaded or not).
