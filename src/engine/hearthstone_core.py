@@ -393,14 +393,8 @@ class Game:
         return n if n > 0 else 0
 
     def power_cost(self, seat: int) -> int:
-        n = CARDS[self.sides[seat].cls].cost
-        for stone in self.sides[seat].hearth:
-            if not stone.down and (glow := CARDS[stone.card.key].glow) and "power_price" in glow:
-                n -= glow["power_price"]
-        for m in self.sides[seat].board:
-            on = CARDS[m.key].on
-            if on and "power_price" in on:
-                n -= on["power_price"]
+        d = CARDS[self.sides[seat].cls]
+        n = d.cost if d.price is None else d.cost - d.price(self, seat, None)
         return n if n > 0 else 0
 
     # ── events ───────────────────────────────────────────────────────────────

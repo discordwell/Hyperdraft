@@ -6,8 +6,15 @@ R = "retainer"
 
 hero(P, "Lady Shirogane", "kamigawa/the_wandering_emperor", "Call many small soldiers. Light candles that make them strong.")
 token(P, R, "Retainer", 1, 1, 1, "", "kamigawa/kondas_hatamoto")
-power(P, "Call a Retainer", 2, "Summon a 1/1 Retainer.", "kamigawa/devoted_retainer",
-      lambda g, me, src, t: g.summon(me, R, 2 if g.lit(me, "levy") else 1),
+
+
+def _lights(g, me, card):
+    """The Glows in the hearth."""
+    return sum(1 for x in g.sides[me].hearth if not x.down and (x.card.d.glow is not None or x.card.d.glow_aura is not None))
+
+
+power(P, "Call a Retainer", 3, "Summon a 1/1 Retainer. Costs 1 less for each Glow in your hearth.", "kamigawa/devoted_retainer",
+      lambda g, me, src, t: g.summon(me, R, 2 if g.lit(me, "levy") else 1), price=_lights,
       playable=lambda g, me: None if len(g.sides[me].board) < 6 else "Your side is full")
 
 
@@ -49,8 +56,8 @@ def _shielded(g, me, m, t):
 
 
 minion(P, "fox_guard", "Fox Guard", 2, 2, 2,
-       "Taunt. When played: Give another of your minions Shield. Glow: Your hero power costs 1 less.",
-       "kamigawa/inari_ascendant_foxguard", "Taunt", target="own:minion", play=_shielded, glow={"power_price": 1})
+       "Taunt. When played: Give another of your minions Shield. Glow: Your Retainers arrive with Taunt.",
+       "kamigawa/inari_ascendant_foxguard", "Taunt", target="own:minion", play=_shielded, glow={"summoned": _arrives(0, 0, 1)})
 
 
 def _oath(a, h):

@@ -4,8 +4,8 @@ from src.cards.hearth.kit import *
 W = "Warrior"
 
 hero(W, "Tetsu the Smith", "kamigawa/honor_worn_shaku", "Melt what you burned into armour, steel and fire.")
-power(W, "Plate Up", 2, "Gain 2 Armor, or 4 if you melted a stone this turn.", "kamigawa/stand_together",
-      lambda g, me, src, t: g.armor(me, 4 if g.sides[me].melts else 2))
+power(W, "Plate Up", 2, "Gain 3 Armor. If you melted a stone this turn, burn the top card of your deck.", "kamigawa/stand_together",
+      lambda g, me, src, t: (g.armor(me, 3), g.sides[me].melts and g.burn_top(me)))
 
 
 def _smelt(g, me, src, t):

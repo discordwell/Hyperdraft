@@ -2,9 +2,9 @@
 
 Everything you burn goes off, and then goes off again.
 
-Early, burn for the Ember: Moon Spark and Coal Thrower finish small minions, Star Charts replaces itself. Get one Cloud Reader into the hearth: its Glow makes every spell hit 1 harder for the rest of the match, and nobody can kill it there.
+Early, burn for the Ember: Moon Spark and Coal Thrower finish small minions, Lantern Goblin draws a card. Star Charts burns one more card, and its Ember happens twice: Falling Star is 4 damage to the hero that way, Red Sky Dragon twice 2 wherever you like. Get one Cloud Reader into the hearth: its Glow makes every spell hit 1 harder for the rest of the match, and nobody can kill it there.
 
-In the middle, put Sky Dancer or Mirror Twin into play before you burn: the Dancer hits every enemy for 1 with each burn, the Twin makes each Ember happen twice. Clear the enemy's side whenever three or more stand there.
+In the middle, put Sky Dancer or Mirror Twin into play before you burn: the Dancer scatters 3 damage with each burn, the Twin makes each Ember happen twice. Clear the enemy's side whenever three or more stand there.
 
 Late, Scroll Keeper copies a spell of your hearth into your hand for 3 less, and the stone stays: Rising Tide or Falling Star the turn after. The Moon Queen repeats every Ember in your hearth at random enemies. Falling Star, Moonbeam and Embers finish the hero.
 
@@ -15,7 +15,7 @@ Cloud Reader, Sky Dancer, Star Charts, Coal Thrower, and one dear card to burn f
 ## Lines
 
 - Cloud Reader as a stone, then Rising Tide: 5 to every enemy minion.
-- Mirror Twin, then burn Rising Tide: 2 to every enemy minion for no mana. With Sky Dancer beside it, 3.
+- Mirror Twin, then burn Rising Tide: 2 to every enemy minion for no mana. Star Charts with the Twin in play does an Ember three times.
 - Echo costs 1 and repeats the best Ember in your hearth: Rising Tide's against many small ones, Falling Star's 2 for the last points of life.
 - Cold Moon on a full enemy side is a turn won: nothing there attacks.
 - Moonlit Warden before a large minion: it freezes whatever it fights, every turn.

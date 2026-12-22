@@ -6,7 +6,7 @@ Early, Roof Runner attacks from the dark and draws a card each time. Throwing St
 
 In the middle, play a cheap card first and then the ones that want it: Red Cut (4 instead of 2), Twin Knives (3 damage), Silent Visitor (destroys a minion). The Lone Shadow gets +2/+2 for each card before it.
 
-Your power is the engine: 1 mana, a stone comes back 2 cheaper, and you may burn one more card. Swap every turn: the Ember of the card you burn happens, and you lose no stone. Late, Night Smuggler makes each card you take back 2 cheaper again, Quick Hands takes two and The Grandmaster two more. Out of the Dark comes last: a Shade with Charge for each card you have taken back in the match.
+Your power is the engine: for 1 mana a stone comes back to your hand and you may burn one more card, which gives the mana back at once. Swap every turn: the Ember of the card you burn happens, and you lose no stone. Late, Night Smuggler makes each card you take back 2 cheaper, Quick Hands takes two and The Grandmaster two more. Out of the Dark comes last: a Shade with Charge for each card you have taken back in the match.
 
 ## What to keep
 

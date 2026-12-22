@@ -2,7 +2,7 @@
 
 Grow more stones than anyone, then play what nobody should afford.
 
-Early, Sapling Rite is a second stone in one turn. Burn the giants first: The Old River gets 2 cheaper a turn, and Forest Kirin's Glow takes 2 more off every card that costs 7 or more.
+Early, Sapling Rite is a second stone in one turn. Burn the giants first: The Old River gets 2 cheaper a turn, and Forest Kirin's Glow takes 2 more off every card that costs 7 or more. In play he takes 4 off.
 
 In the middle, hold the table with Wild Swing and The Woods Walk until the first giant. Awaken brings any minion straight out of the hearth for 5, whatever it costs, and it attacks minions at once.
 
