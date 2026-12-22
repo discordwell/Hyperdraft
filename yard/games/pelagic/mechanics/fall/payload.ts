@@ -5,7 +5,7 @@
 // is not named waits. One that can strike or eat and still guard names the strike it goes back to beside its order. A new
 // one guards or rises; it strikes and eats only if it is Quick.
 
-import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Game } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Game, Json } from "../../../../packages/core/src/index.ts";
 import { cardId, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
 import type { FallPayload, FallState, Follower, KinBlock, Order, OrderKind, StrikeRef } from "../types.ts";
@@ -15,6 +15,7 @@ import { canStillGuard, darkStrikes, kinBlocks, shownStrikes, throughLoss } from
 import { idOf } from "./data.ts";
 import { byId, eatsNothing, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, theHunter } from "./floor.ts";
 import { handLimit } from "./hand.ts";
+import type { FallView } from "./observe.ts";
 import { eatsUpTo } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -108,8 +109,9 @@ function readFloor(es: EncSim, s: FallState): Floor {
   };
 }
 
-/** What a strike in the dark is taken to be when a guard is set before it. */
+/** What a strike in the dark is taken to be when a guard is set before it, and how much more than its body a young one is worth keeping. */
 const DARK = 12;
+const YOUNG = 3;
 
 const order = (f: Follower, kind: OrderKind, guards?: StrikeRef): Order => ({ follower: f.id, kind, ...(guards === undefined ? {} : { guards }) });
 
@@ -177,13 +179,13 @@ function spread(fl: Floor, fs: readonly Follower[], into: Map<number, Order>, st
  * Guards as a careful player sets them, the biggest strike first. The least of hers that lives through a strike stands
  * before it. Where none does, one is given up for a strike that would take as much health as it is big: the least of them,
  * since a strike stops at its first guard; or the thickest where it goes Through, and then more behind it that live through
- * what is left. A young one, which would sink of anything, is given up last. Where what gets by would be the end of Maren,
- * no strike is too small for a guard.
+ * what is left. A young one counts for more than the 1/1 it is, being the start of a bigger one. Where what gets by would
+ * be the end of Maren, no strike is too small for a guard.
  */
 function guardAsWanted(fl: Floor, fs: readonly Follower[], into: Map<number, Order>): void {
   const { es, s } = fl;
   const t = fallTuning(es.game);
-  const size = new Map(fs.map((f) => [f.id, sizeOf(es, s, f) + (f.young === null ? 0 : 100)]));
+  const size = new Map(fs.map((f) => [f.id, sizeOf(es, s, f) + (f.young === null ? 0 : YOUNG)]));
   const least = [...fs].sort((a, b) => size.get(a.id)! - size.get(b.id)! || powerOf(es, s, a) - powerOf(es, s, b) || b.joined - a.joined);
   const set = (all: boolean): { readonly guards: ReadonlyMap<number, StrikeRef>; readonly reaches: number } => {
     const free = [...least];
@@ -316,16 +318,28 @@ function nameOf(payload: string, card: (uid: CardUid) => string, fight?: EncSim)
   return `End turn: ${parts.join("; ")}`;
 }
 
-/** The strike `strikeName` names, or null. */
-function readStrike(text: string): StrikeRef | null {
-  const m = /^(?:the hunter's (?:(second|third|fourth|fifth|sixth) )?|(?:.+ )?(\d+)'s )strike$/i.exec(text);
+/** The strike `strikeName` names, or why there is none, or null for no strike's name. */
+function readStrike(text: string, at: Shown): StrikeRef | { readonly refused: string } | null {
+  const m = /^(?:the hunter's (?:(second|third|fourth|fifth|sixth) )?|(.+)'s )strike$/i.exec(text);
   if (m === null) return null;
-  if (m[2] !== undefined) return Number(m[2]);
+  if (m[2] !== undefined && m[2].toLowerCase() === at.hunter?.name.toLowerCase()) return "h";
+  if (m[2] !== undefined) return readWho(m[2], at.kin.map((k) => ({ name: k.name, id: k.uid })), "with the hunt");
   return m[1] === undefined ? "h" : `h${NTH.indexOf(`${m[1].toLowerCase()} ` as (typeof NTH)[number]) + 1}`;
 }
 
+/** Those on the screen an order may name. */
+type Shown = Pick<FallView, "followers" | "kin" | "hunter">;
+/** Who is named: by the number, or by a name that one alone of them has. */
+function readWho(text: string, of: readonly { readonly name: string; readonly id: number }[], where: string): number | { readonly refused: string } {
+  const number = /^(?:.+ )?(\d+)$/.exec(text)?.[1];
+  if (number !== undefined) return Number(number);
+  const alike = of.filter((x) => x.name.toLowerCase() === text.toLowerCase());
+  if (alike.length === 1) return alike[0]!.id;
+  return { refused: alike.length === 0 ? `No ${text} stands ${where}.` : `${alike.length} called ${alike[0]!.name} stand ${where}: say which by its number.` };
+}
+
 /** A turn typed in `nameOf`'s words; null where the text is not in them. */
-function readNamed(text: string, card: (named: string) => CardUid | null): FallPayload | { readonly refused: string } | null {
+function readNamed(text: string, card: (named: string) => CardUid | null, at: Shown): FallPayload | { readonly refused: string } | null {
   const m = /^end turn:\s*(.+)$/i.exec(text);
   if (m === null) return null;
   const [head = "", ...rest] = m[1]!.split(";").map((x) => x.trim());
@@ -333,13 +347,16 @@ function readNamed(text: string, card: (named: string) => CardUid | null): FallP
   // Those named so far whose order comes with the last of them.
   let named: number[] = [];
   for (const part of /^all wait$/i.test(head) ? [] : head.split(/,| and (?!guards? )/i).map((x) => x.trim())) {
-    const o = /^(?:.+ )?(\d+)(?: (strike|guard|eat|rise|wait)s?(?: (?:and guards? )?(.+))?)?$/i.exec(part);
+    const o = /^(.+?)(?: (strike|guard|eat|rise|wait)s?(?: (?:and guards? )?(.+))?)?$/i.exec(part);
     if (o === null) return null;
-    named.push(Number(o[1]));
+    const who = readWho(o[1]!, at.followers, "on your floor");
+    if (typeof who !== "number") return who;
+    named.push(who);
     if (o[2] === undefined) continue;
     const kind = (Object.keys(VERB) as OrderKind[]).find((k) => VERB[k][1] === o[2]!.toLowerCase())!;
-    const guards = o[3] === undefined ? undefined : readStrike(o[3]);
+    const guards = o[3] === undefined ? undefined : readStrike(o[3], at);
     if (guards === null) return null;
+    if (typeof guards === "object") return guards;
     orders.push(...named.map((follower) => ({ follower, kind, ...(guards === undefined ? {} : { guards }) })));
     named = [];
   }
@@ -357,13 +374,15 @@ function readNamed(text: string, card: (named: string) => CardUid | null): FallP
   return { orders, spend };
 }
 
-function readTyped(typed: string, card: (named: string) => CardUid | null): string | { readonly refused: string } | null {
+function readTyped(typed: string, card: (named: string) => CardUid | null, view?: Json): string | { readonly refused: string } | null {
   const w = typed.trim();
   // "end" alone is the orders shown, which the text game knows (protocol names.ts).
   if (/^end( turn)?$/i.test(w)) return null;
-  const p = readNamed(w, card) ?? parsePayload(w);
+  const words = /^end turn:/i.test(w);
+  const p = words ? readNamed(w, card, (view as unknown as FallView | undefined) ?? { followers: [], kin: [], hunter: null }) : parsePayload(w);
+  if (p === null) return { refused: 'say who does what, as in "End turn: Bosun 1 strikes, Whisk 2 and Rockfish 3 guard the hunter\'s strike"' };
   if (!("refused" in p)) return payloadText(p);
-  return /^end turn:/i.test(w) ? p : null;
+  return words ? p : null;
 }
 
 export const fallEndTurn: EndTurnPayloads = {
