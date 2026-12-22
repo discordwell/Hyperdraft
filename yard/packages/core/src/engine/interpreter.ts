@@ -29,7 +29,8 @@ import { finishCardPlay } from "./encounter.ts";
 import { spendLimit } from "./turn.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
-import { progressSteps } from "../query.ts";
+import { opsIn, progressSteps } from "../query.ts";
+import { faceOf } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
@@ -182,6 +183,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.scried;
     case "spendLimit":
       return spendLimit(es);
+    case "block":
+      return enc.player.block;
   }
 }
 
@@ -206,6 +209,17 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "targetDefeated":
       // Rule 70: the card chose a target, and it is no longer on the board (killed or fled, rule 58).
       return ctx.target !== null && !es.enc.enemies.some((e) => e.uid === ctx.target);
+    case "subjectHas": {
+      // F2: "a boot card" is a card that shows a boot, and a wild counts as any one (rule 2); "a Drink card" one with a
+      // Drink operation (rule 173). Nothing where the subject is not a card.
+      if (ctx.subject?.subj !== "card") return false;
+      if (cond.has === "drink") {
+        const face = faceOf(es.game, es.run, ctx.subject.uid);
+        return face !== null && opsIn(face.effect).some((op) => op.op === "drink");
+      }
+      const shows = ctx.shows ?? effectiveSymbols(es, ctx.subject.uid);
+      return shows.includes(cond.has) || shows.includes("wild");
+    }
     case "passed":
       // Rule 181: a case closes with every step filled (cracked) or with one left (passed by fighting); the onClose
       // effect runs as it closes, with the outcome put aside (run/rewards.ts), so the steps say which.
