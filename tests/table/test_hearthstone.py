@@ -666,3 +666,71 @@ def test_a_card_that_counts_the_match_says_how_far_it_has_counted():
     game.core.sides[foe].taken = 4
     board = GAME.board(game, SEATS[me])
     assert board["cards"][str(dark)]["count"] == 4 and "counts 4 now" in GAME.tell(board)
+
+
+@pytest.mark.parametrize("cls, key", [("Priest", "last_rites"), ("Warrior", "hammer_ring")])
+def test_a_card_burned_for_mana_need_not_hurt_your_own(cls, key):
+    """With only your own minions standing its Ember had to hit one of them."""
+    game, me, _ = table(cls)
+    mine, (burned,) = stand(game, me, "temple_guardian"), hold(game, me, key)
+    match = seated(game)
+    name = CARDS[key].name
+    assert [m.label for m in match.legal() if m.id.startswith("burn")] == [f"Burn {name}, Ember on your Temple Guardian (2/7)", f"Burn {name}: hurt nobody"]
+    before, seen = game.core.sides[me].mana, match.preview(f"burn:{burned}")["board"]
+    assert match.act(f"burn:{burned}") is None
+    after = match.game.core.sides[me]
+    assert after.mana == before + 1 and [(m.id, m.hp) for m in after.board] == [(mine, 7)]
+    assert seen["cards"][str(mine)]["health"] == 7
+
+
+def test_the_ember_of_a_card_burned_by_another_may_be_refused_too():
+    game, me, _ = table("Priest")
+    mine, (gleaner, _) = stand(game, me, "temple_guardian"), hold(game, me, "ash_gleaner", "last_rites")
+    stone = lay(game, me, *["lantern_goblin"] * 6)[0]
+    game.core.sides[me].mana = 7
+    make(game, f"play:{gleaner}:{stone}")
+    make(game, next(a.id for a in HAND.legal(game, HAND.decision(game)) if a.label == "Burn Last Rites"))
+    none = next(a for a in HAND.legal(game, HAND.decision(game)) if not a.targets)
+    assert none.label == "Hurt nobody"
+    make(game, none.id)
+    assert game.core.minion(mine)[1].hp == 7 and game.core.ask is None
+
+
+def test_mirror_maiden_may_stay_what_she_is():
+    game, me, _ = table()
+    token, (maiden,) = stand(game, me, "lantern_goblin"), hold(game, me, "mirror_maiden")
+    game.core.sides[me].mana = 5
+    match = seated(game)
+    assert [m.label for m in match.legal() if m.source == str(maiden) and m.kind == "play"] == [
+        "Play Mirror Maiden on your Lantern Goblin (2/2)", "Play Mirror Maiden: copy nobody"]
+    assert match.act(f"play:{maiden}") is None
+    assert match.game.core.minion(maiden)[1].key == "mirror_maiden"
+
+
+def bots_turn(game: Hearth, me: int, cls: str, level: str) -> list[str]:
+    bot, moves = GAME.bot(SEATS[me], cls, level, 3), []
+    while not game.core.over and game.core.active == me:
+        a = bot.decide(game, PORT.decision(game), PORT)
+        moves.append(a.id)
+        assert PORT.apply(game, a).ok
+    return moves
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+@pytest.mark.parametrize("cls, key", [("Priest", "last_rites"), ("Warrior", "hammer_ring")])
+def test_a_bot_burns_for_the_mana_and_spares_its_own(cls, key, level):
+    """The only minion its Ember could hit was its own, so it never burned the card."""
+    game, me, _ = table(cls)
+    goblin, (burned, guardian) = stand(game, me, "lantern_goblin"), hold(game, me, key, "temple_guardian")
+    game.core.sides[me].mana = CARDS["temple_guardian"].cost - 1
+    assert {f"burn:{burned}", f"play:{guardian}"} <= set(bots_turn(game, me, cls, level))
+    assert goblin in [m.id for m in game.core.sides[me].board]
+
+
+@pytest.mark.parametrize("level", ["regular", "hard"])
+def test_a_bot_leaves_mirror_maiden_what_she_is_beside_a_smaller_minion(level):
+    game, me, _ = table()
+    stand(game, me, "lantern_goblin")
+    maiden = hold(game, me, "mirror_maiden")[0]
+    game.core.sides[me].mana, game.core.sides[me].tended = 5, "burn"
+    assert f"play:{maiden}" in bots_turn(game, me, "Mage", level)
