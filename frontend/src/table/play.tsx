@@ -4,7 +4,8 @@
  * Kit components only mark their elements (`data-thing`, `data-place`, `data-row`); one set of listeners on the board
  * turns pointer and keys into picks. So a drag, a tap, a phone and a keyboard all come through `give`, and `give` only
  * ever makes a move from the table's list. A press and release alone never makes one: it takes a thing up, puts it back, or
- * points an answer out, and a second act elsewhere does it. (A land that can only give mana gives it: Undo takes it back.)
+ * points an answer out, and a second act does it: on what it goes to, or on the answer again where something was asked.
+ * (A land that can only give mana gives it: Undo takes it back.)
  * One move at a time: what is clicked while the last one is on its way has its turn after it.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -271,7 +272,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   // While one thing is being aimed at another, nothing on the table moves: a preview brings no ghosts. Only what is held
   // stands where it was put, from the moment it was put there.
-  const aiming = !rested && (made ? made.targets.length > 0 : hasThings(asked));
+  // A card that answers by going somewhere itself is shown there.
+  const goes = !hold && !!aimed && aimed.source !== null && !aimed.targets.length;
+  const aiming = !rested && !goes && (made ? made.targets.length > 0 : hasThings(asked));
   const first = hold?.source && hold.picked.some((p) => p.startsWith('place:') && !isUse(p)) && hasThings(asked) ? openTo(moves, hold, nowhere)[0] : undefined;
   useEffect(() => {
     if (!first || !hold) return;
@@ -287,9 +290,16 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return zoneOf(board, put && put.hold === hold ? put.board : null, path).filter((c) => !c.ghost || c.id === hold?.source);
   }, [aiming, board, seen, put, hold]);
 
+  const marked = useMemo(() => {
+    const got = mark === null || hold ? null : answer(moves, NOTHING, mark, nowhere);
+    return got?.kind === 'move' ? got.move : null;
+  }, [mark, hold, moves, nowhere]);
+  /** Where the card pointed out would go: touched, it goes there. */
+  const goal = marked?.source != null ? marked.placement : null;
+
   // ------------------------------------------------------------------------------------------- pointer and keys
   const now = {
-    table, moves, questionOf, rested, hold, by, aim, mark, inHand, asked, ways, board, raised, looking,
+    table, moves, questionOf, rested, hold, by, aim, mark, marked, goal, inHand, asked, ways, board, raised, looking,
     get sent() { return sent || underWay.current !== null; },
   };
   const live = useRef(now);
@@ -424,6 +434,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
         setMark(spot);
         markedAt.current = at;
       }
+      return;
+    }
+    if (s.goal !== null && dataset(target, 'place') === s.goal) {
+      make(s.marked!);
       return;
     }
     const pays = id === null ? null : tapOf(s.moves, id);
@@ -696,19 +710,14 @@ export function PlayProvider({ game, table, children, strip, over }: {
     setPanels(el);
   }, [bind]);
 
-  const marked = useMemo(() => {
-    const got = mark === null || hold ? null : answer(moves, NOTHING, mark, nowhere);
-    return got?.kind === 'move' ? got.move : null;
-  }, [mark, hold, moves, nowhere]);
-
   const value = useMemo<Play>(() => ({
     game, table, board, hold, by, sent, asked, aim, aimed, preview: seen, ways, beside, marked, raised, looking, notes, pointer, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)),
-    open: (spot) => !sent && asked.spots.has(spot),
+    open: (spot) => !sent && (asked.spots.has(spot) || (goal !== null && spot === place(goal))),
     make, rest, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, asked, aim, aimed, seen, ways, beside, marked, raised, looking, notes, moves, make, rest, drop, note, look, bind, el, keys, stands]);
+  }), [game, table, board, zone, hold, by, sent, asked, aim, aimed, seen, ways, beside, marked, goal, raised, looking, notes, moves, make, rest, drop, note, look, bind, el, keys, stands]);
 
   return (
     <Here.Provider value={value}>
