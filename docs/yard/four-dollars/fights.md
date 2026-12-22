@@ -885,14 +885,14 @@ Night session, Courtroom One · plate `case/night_court`, five tall windows behi
 
 *Five windows are lit behind the bench, and he lives on them. Every witness puts one out.*
 
-- **Says:** "Each lit window mends him 10 a turn. Swear a witness, and one goes dark. A favor you still hold is a witness."
-- **Who:** Corwin Ashworth, 280. T1 he compliments the court. Then in turn: *Cross-examine*, 13 twice; *Objection*, 22, *answer: book* ("Overruled"). From T5, 2 Grit a turn. Each time a witness swears, a Masked Guest comes for him, never more than two up. With all five lit he mends 50.
-- **Asks:** *Swear a witness*, five of them, one each of boot, lens, lips, key and book, 3 symbols apiece, in any order. A favor fills the witness of its own symbol whole (section 8). A kit piece or an exhibit fills 1. After three are sworn, *What I signed*, book or lips 4. Beat Ashworth. The other two witnesses are for you, not for the case.
+- **Says:** "Each lit window mends him 10 a turn. Swear a witness, and one goes dark."
+- **Who:** Corwin Ashworth, 280, *gets up* until everybody has spoken. In turn: *Cross-Examines*, 17 twice; *Objects*, 28, *answer: book* ("Overruled"). From his fourth swing, 2 Grit a turn. Each time a witness swears, a Masked Guest (46, 12, *gets up*) comes for him, never more than two up. With all five lit he mends 50.
+- **Asks:** five witnesses, in any order, 3 symbols apiece: Nell Pacek boot, Doc Hennessy lens, Rosa Quill lips, Abe Sorkin key, Ida Pruitt book. Each says what they saw, and the window over their place in the row goes dark. The kit piece of their symbol starts one at 1, and so does a paper of theirs you kept. Then *Swear yourself*, lips or book 5, and beat Ashworth.
 - **Pays:** the ending the story has: the notes void, Ida at the table, dust and gloves.
-- **Asks you:** what did you do for people? With nobody behind you he mends 50 a turn and you are doing it all yourself. With three favors he starts at 20.
+- **Asks you:** what did you do for people? Whoever owes you one can be thrown tonight or spent on a witness (section 8). With nobody behind you he mends 50 a turn and you are doing it all yourself.
 - **Breaks:** racing.
-- **Best:** all act long, keep the favors whose symbols your deck lacks. **Wrong:** race him with five windows lit.
-- **Cost** most of what you have · **Needs** favors; answer; exhibits and lit windows. The mending works today
+- **Best:** all act long, keep the favors whose symbols your deck lacks; witnesses first, then him. **Wrong:** race him with five windows lit.
+- **Cost** most of what you have · **Needs** favors; answer; exhibits and lit windows
 
 #### 54. The Midnight Incline
 The cable car up Crown Hill · plate `district/crown_hill`, going down past the windows
@@ -1370,9 +1370,9 @@ A case's own **Pays** line is what it pays as a Walk-in. Another kind puts its o
 
 What you did for people, what you can prove, and what you let him have. All three are counted at the last boss.
 
-**Favors.** Somebody owes you one. You carry three. A fourth pushes one out, and you pick which. *Tonight* is once, at any time on your turn, for no energy. A click only looks at it, as with a card: you throw it to use it. *At the end* is the symbol of the witness they make.
+**Favors.** Somebody owes you one. You carry three. A fourth pushes one out, and you pick which. *Tonight* is once, at any time on your turn, for no energy. A click only looks at it, as with a card: you throw it to use it. *Spent* is the symbol a case gets of them three times over, when they go in with the turn's cards in place of one.
 
-| Who | Earned at | Tonight | At the end |
+| Who | Earned at | Tonight | Spent |
 |---|---|---|---|
 | Kid Donnelly | Down in the Third | Hits one person for 30 in Act 1, 45, 60. He never misses | boot |
 | Mr. Plumb | Two Undertakers | Takes away one person, no elite and no boss, with 20 health or less in Act 1, 30, 40; or anyone lying down, for good | lens |
@@ -1389,10 +1389,10 @@ What you did for people, what you can prove, and what you let him have. All thre
 | Lt. Strand | Strand at My Door | Arrests one person who is no elite and no boss | any |
 
 - **On the screen** they are calling cards in the left margin of the fight, named, with OWE YOU ONE over them. A press raises the man's card with what he does; a drag, or a press on somebody, throws it. Between fights they lie on the run's bar. The first two still to be made are Madame Zofia's (a pick out of a pile) and Caspar Lund's (the Fence).
-- **At the last boss** a favor you still hold can be spent tonight, or it stands up as a witness. In the Courtroom it swears the witness of its symbol whole. At the Ashworth House the ritual step of its symbol starts 2 full. On the Incline it fills 2 of a name.
+- **On any case** a favor can be spent like a card: it takes one of the turn's places, puts in three of its symbol, and is gone. So it swears a whole witness in the Courtroom, says a whole name on the Incline and fills most of a rite at the Ashworth House, with no rule of its own for any of them.
 - **What it asks you:** Emil's flash in Act 2, when you are at 11 health, or a window dark in Act 3.
 
-**Exhibits.** The burial slip, Sid's testimony, the letters, the black glass, the pay book, and the ones the game already has. Each fills 1 of *Serve the papers* at any Act 3 opening (up to 3), 1 of *Tell him* on your landing, and 1 of a witness in the Courtroom. **Kit pieces** do what they do now, and fill 1 of a witness, or 2 of a name on the Incline.
+**Exhibits.** The burial slip, Sid's testimony, the letters, the black glass, the pay book, and the ones the game already has. Each fills 1 of *Serve the papers* at any Act 3 opening (up to 3), 1 of *Tell him* on your landing, and 1 of their own witness in the Courtroom. **Kit pieces** do what they do now, and fill 1 of the witness of their symbol.
 
 **Signed Statements.** Each one still in your deck makes the last boss's biggest step ask 1 more.
 

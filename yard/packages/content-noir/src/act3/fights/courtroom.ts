@@ -26,10 +26,10 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 
 /** The cross-examination, his objection, which one book overrules, and from his fourth turn on both with his temper up. */
 const temper = apply("grit", 2, self);
-const cross = action("cross_examines", "Cross-Examines", [attack(13, 2)], "knife");
-const crossLouder = action("cross_examines_louder", "Cross-Examines", [attack(13, 2), temper], "knife");
-const objects = stoppedBy({ symbol: "book" }, action("objects", "Objects", [attack(22)], "club"));
-const objectsLouder = stoppedBy({ symbol: "book" }, action("objects_louder", "Objects", [attack(22), temper], "club"));
+const cross = action("cross_examines", "Cross-Examines", [attack(17, 2)], "knife");
+const crossLouder = action("cross_examines_louder", "Cross-Examines", [attack(17, 2), temper], "knife");
+const objects = stoppedBy({ symbol: "book" }, action("objects", "Objects", [attack(28)], "club"));
+const objectsLouder = stoppedBy({ symbol: "book" }, action("objects_louder", "Objects", [attack(28), temper], "club"));
 
 const people: readonly EnemyDef[] = [
   {
@@ -37,7 +37,7 @@ const people: readonly EnemyDef[] = [
     id: ASHWORTH, name: "Corwin Ashworth", named: true, acts: [3], role: "boss", hp: 254, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([cross, objects, cross], [objectsLouder, crossLouder]),
   },
-  { id: GUEST, name: "Masked Guest", acts: [3], role: "minion", hp: 46, getsUp: { after: 2, healthBps: 5000 }, triggers: [], pattern: always("reaches_over_the_rail", "Reaches over the Rail", [attack(10)], "reach") },
+  { id: GUEST, name: "Masked Guest", acts: [3], role: "minion", hp: 46, getsUp: { after: 2, healthBps: 5000 }, triggers: [], pattern: always("reaches_over_the_rail", "Reaches over the Rail", [attack(12)], "reach") },
 ];
 
 /** Who can say what they saw, by the symbol that swears them: the paper of yours and the piece of the kit that starts them, and what they say. */

@@ -163,3 +163,30 @@ describe("Forty Men at the Pay Window", () => {
     expect(s.run.gold).toBe(0);
   });
 });
+
+describe("Pruitt Against the Ashworth Trust", () => {
+  const COURT = "pruitt_against_the_ashworth_trust";
+  const windows = (s: GameState) => seen(s).windows;
+  const mends = (s: GameState) => seen(s).scene.intent!.parts;
+
+  it("he gets back 10 for each lit window, and a witness puts out the one over their place in the row", () => {
+    // One blow of 60 a turn, and Rosa sworn with the lips of three cards.
+    let s = start(COURT, PUNCH);
+    expect(windows(s)).toEqual([true, true, true, true, true]);
+    s = punch(s, 1);
+    expect(mends(s)).toEqual([{ part: "mend", amount: 50, who: "ashworth_in_court", name: "Corwin Ashworth" }]);
+    for (let t = 0; t < 2 && windows(s)!.every(Boolean); t++) s = pitch(s, 2);
+    const lit = windows(s)!.filter(Boolean).length;
+    expect(lit).toBeLessThan(5);
+    s = punch(s, 1);
+    expect(mends(s)[0]).toMatchObject({ amount: lit * 10 });
+  });
+
+  it("he stands again however often he is beaten, until everybody who will speak has", () => {
+    let s = start(COURT, SWEEP);
+    s = sweep(s);
+    expect(seen(s).down!.map((d) => [d.name, d.up])).toEqual([["Corwin Ashworth", 4]]);
+    for (let t = 2; t <= 4; t++) s = act(s, "endTurn:");
+    expect(seen(s).enemies.map((e) => e.name)).toContain("Corwin Ashworth");
+  });
+});
