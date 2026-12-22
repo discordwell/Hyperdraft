@@ -55,6 +55,7 @@ const COUNTED: readonly (readonly [words: RegExp, now: (at: Counted) => number])
   [/for everything that sank this fight/, ({ s }) => s.ledger.fight.allsunk],
   [/four followers have sunk in a fight/, ({ s }) => s.ledger.fight.mysunk],
   [/for each time it has joined this fight/, ({ s, card }) => s.ledger.timesjoined[String(card)] ?? 0],
+  [/for each time you have played it this fight/, ({ s, card }) => s.flags[`played ${card}`] ?? 0],
   [/for each trick you (?:have )?played(?: before it)?(?: this turn)?/, ({ s }) => s.ledger.turn.tricks],
   [/for each card you (?:drew or played|have played or drawn) this turn/, ({ s }) => s.ledger.turn.cards + s.ledger.turn.drawn],
   [/for each card you have played(?: this turn)?/, ({ s }) => s.ledger.turn.cards],
@@ -135,7 +136,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("drop", "To drop N food is to put N food into the fall now."),
     rule("eat", `A follower told to eat eats up to ${t.eat} food as your turn ends, before anything strikes, and is tapped. Eaters eat in the order they joined.`),
     rule("fed", "Each food a follower eats makes it grow 1."),
-    rule("gulp", "A follower that gulps N eats up to N food at once, and is not tapped by it. One with Gulp N does so each time it strikes, before its strike lands."),
+    rule("gulp", "A follower that gulps N eats up to N food at once, and is not tapped by it. One with Gulp N does so each time it strikes, before its strike lands. Gulps from several places do not add up: the largest counts."),
     rule("vent", `To Vent N is to burn up to N food out of the fall. The hunter takes ${t.vent} for each. With no food in the fall it is no Vent.`),
     // A round.
     rule("round", "A round is your turn and the hunt's turn after it. This turn means since your turn started, and a count of this fight never goes back."),
@@ -180,8 +181,8 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("young", `A follower with Young N can be cast for ${t.young} mana. It is then a 1/1 with no words until it has eaten N food, which is used up. Then it has its full body and words, and it joins.`),
     rule("copy", "A copy has everything the creature has but its card, so off the floor it is gone."),
     // Marks.
-    rule("stung", "A creature that is Stung N takes N, and then N falls by 1: yours as your turn starts, the foes' as the hunt's turn starts. A second Sting adds to the first, and no guard stops it."),
-    rule("dazzled", "A Dazzled kin does nothing and blocks nothing this round. The hunter's next strike is halved for each time it is Dazzled this round."),
+    rule("stung", "A creature that is Stung N takes N, and then N falls by 1, so that Stung 3 takes 3, then 2, then 1: yours as your turn starts, the foes' as the hunt's turn starts. A second Sting adds to the first, and no guard stops it."),
+    rule("dazzled", "A Dazzled kin does nothing and blocks nothing this round. Each time you Dazzle the hunter, one more of its strikes this round is halved: Dazzle it twice, and its next two are."),
     // Ink.
     rule("ink", "Once a turn you can give Maren cards from your hand, and each does what its colour does. The first ink of a fight takes one card, the second two, and so on. The cards go to your spent pile, and it costs nothing else."),
     rule("ink-glow", "A Glow card in the ink flashes: every foe is Dazzled."),
@@ -197,7 +198,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("grows", "When the hunter Grows N, every later strike of its is N bigger."),
     rule("call", "Kin the hunter Calls come as your turn starts."),
     rule("gape", "What a Gape strike sinks leaves no food."),
-    rule("beckon", "A Beckon strike that nobody guards pulls your smallest untapped follower in its way."),
+    rule("beckon", "A Beckon strike pulls your smallest untapped follower in its way, whatever you had put it to do. It meets the strike first, and any guard of yours after it."),
     rule("rake", "When a foe Rakes N, every follower takes N."),
     rule("threads", "What a kin with Threads hits, or what hits it, is Stung 2."),
     rule("shell", "Each hit on a creature with a shell is 1 smaller."),

@@ -263,7 +263,7 @@ export function termsOf(g: Game): GameTerms {
       "Kin are gone when the hunter falls.",
     ], "creature block hunt-turn arrive win"),
     row(TERM.hunter, "Hunter", "term", ["hunters?"], "Whom you fight. When its health is gone, you have won.", ["The hunter has health and no toughness, and its wounds stay from turn to turn.", "The hunter neither blocks nor is blocked.", "The hunter's plate shows the turn from which it strikes hardest."], "win guard-back stages"),
-    row(TERM.foe, "Foe", "term", ["foes?"], "The hunter or one of its kin.", ["A foe is the hunter or one of its kin.", "A card that names a foe can be let go on either."], "creature"),
+    row(TERM.foe, "Foe", "term", ["foes?"], "The hunter or any of its kin.", ["A foe is the hunter or a kin of its.", "A card that names a foe can be let go on either."], "creature"),
     row(TERM.body, "Power and toughness", "term", ["power and toughness", "power", "toughness"], "A creature's two numbers, written 2/3: the damage it deals, then the damage that sinks it.", [
       "Power is the damage a creature deals when it strikes, blocks or guards.",
       "Toughness is how much damage sinks a creature.",
@@ -274,7 +274,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.floor, "Floor", "term", ["floor"], `Where your followers stand. It has ${places} places.`, [
       `Your floor has ${places} places.`,
       "A follower can join a full floor: it does what it does as it joins, and then a fry sinks to make room.",
-      "On a full floor without a fry your smallest follower sinks, which may be the one that just joined.",
+      "On a full floor without a fry your smallest follower sinks, which may be the newcomer.",
     ], "floor full-floor"),
     row(TERM.fry, "Fry", "term", ["fry"], "A 1/1 follower with no words and no card.", ["A fry is a 1/1 with no words.", "A fry has no card, so off the floor it is gone."], "fry full-floor"),
     row(TERM.pup, "Pup", "term", ["pups?"], "A plain follower of the size the card says, with no words and no card.", ["A pup is as big as the card that made it says.", "A pup has no card, so off the floor it is gone."], "fry"),
@@ -330,14 +330,14 @@ export function termsOf(g: Game): GameTerms {
     // calculated. (Is this synergistic with eat? ... Does waiting trigger gulp? ...)"
     row(TERM.gulp, "Gulp N", "keyword", ["Gulp", "gulps?"], "Each time it strikes, it first eats up to N food and grows 1 for each. It is not tapped by the eating.", [
       "A follower with Gulp eats as it strikes, before a kin blocks it and before any damage.",
-      "A follower with Gulp that strikes twice in a turn eats before each strike.",
+      "A follower with Gulp that strikes more than once in a turn eats before each strike.",
       "When a card says a follower gulps, it eats up to that much at once, on your turn, and is not tapped.",
-      "Gulp from two places does not add up: the larger one counts.",
+      "Gulps from several places do not add up: the largest counts.",
     ], "gulp fed"),
     row(TERM.vent, "Vent N", "keyword", ["Vent", "Vents", "Vented", "Venting"], `Burn up to N food out of the heap. The hunter takes ${t.vent} for each.`, [
       `When you Vent, the hunter takes ${t.vent} for each food that burns.`,
       "A Vent goes past every kin.",
-      "With no food in the fall there is no Vent, and nothing that waits for one happens.",
+      "With no food in the fall there is no Vent, and nothing that waits for a Vent happens.",
     ], "vent"),
     // ---- orders
     row(TERM.strikeIntent, "Strike N", "symbol", ["Strikes? [0-9]+", "Strike", "Strikes"], "In the hunt's turn it strikes Maren for N. A guard can stand before it.", [
@@ -349,7 +349,7 @@ export function termsOf(g: Game): GameTerms {
       "Strikers strike in the order they joined, after your followers have eaten.",
       "A striker a kin blocks deals its power to that kin, and the kin deals its power back.",
       "A follower that strikes is tapped, so it cannot guard this round.",
-      "A follower that strikes twice strikes again on the same kin while that one stands, and the hunter after that.",
+      "A follower that strikes twice strikes again on the same kin while that kin stands, and the hunter after that.",
       "A follower that strikes now does so at once, tapped or not, and can still strike or guard this round.",
     ], "strike turn-end tapped twice strikes-now"),
     row(TERM.guard, "Guard", "term", ["guards?", "guarding"], "It stands before one strike and takes it for Maren. It deals its power back to a kin.", [
@@ -364,12 +364,12 @@ export function termsOf(g: Game): GameTerms {
       "A follower that rises loses what it has grown, unless its card says it keeps it.",
     ], "rise turn-end grow"),
     row(TERM.act, "Act", "keyword", ["Act:", "Acts?(?! [0-9])"], "What a follower does by itself when you tell it to, on your turn, at once. It is tapped by it.", ["An Act happens at once, in the middle of your turn.", "A follower that Acts is tapped, so it cannot strike, eat or guard this round.", "A new follower cannot Act until your next turn."], "act tapped new"),
-    row(TERM.waitIntent, "Wait", "symbol", ["Waits?"], "This kin does nothing in the hunt's turn, so it can block in your next one.", ["A kin that shows Wait does not strike and does not eat.", "A Wait leaves a kin untapped, so it can block in your next turn."], "tapped hunt-turn"),
+    row(TERM.waitIntent, "Wait", "symbol", ["Waits?"], "This kin does nothing in the hunt's turn, so it can block in your next turn.", ["A kin that shows Wait does not strike and does not eat.", "A Wait leaves a kin untapped, so it can block in your next turn."], "tapped hunt-turn"),
     row(TERM.wait, "Wait", "term", ["waits?", "waiting"], "It does nothing this round.", ["A follower you put nowhere waits.", "A follower that waits is not tapped, and takes no strike."], "orders"),
-    row(TERM.block, "Block", "term", ["blocks?", "blocked", "blocker", "blocking"], "A kin steps in front of one of your strikers, and the two deal their power to each other.", [
+    row(TERM.block, "Block", "term", ["blocks?", "blocked", "blocker", "blocking"], "A kin steps in front of one of your strikers, and they deal their power to each other.", [
       "Each kin that is not tapped blocks one striker, the biggest kin first.",
       "A kin blocks the biggest striker it sinks and outlives, or else one it outlives, or else one it takes with it.",
-      "A kin that would do none of the three blocks only when the strikes that get by would fell the hunter.",
+      "A kin that can do none of that blocks only when the strikes that get by would fell the hunter.",
       "A kin blocks once a turn.",
     ], "block block-saves"),
     // ---- how a creature stands
@@ -412,7 +412,7 @@ export function termsOf(g: Game): GameTerms {
       "In its frenzy the hunter strikes light and heavy every turn, and each turn stronger, without end.",
     ], "stages"),
     row(TERM.call, "Call", "symbol", ["Calls?"], "The hunter brings more kin. They come as your turn starts.", ["A kin the hunter Calls comes as your turn starts and shows at once what it will do.", `A Call brings none while ${places} kin stand.`], "call arrive floor"),
-    row(TERM.beckon, "Beckon", "symbol", ["Beckon"], "If nobody guards this strike, your smallest follower that is not tapped must stand in its way.", ["A Beckon strike you guard yourself pulls nobody."], "beckon"),
+    row(TERM.beckon, "Beckon", "symbol", ["Beckon"], "Your smallest follower that is not tapped must stand in this strike's way.", ["A Beckon strike pulls your smallest untapped follower, whatever you had put it to do.", "A guard you put before a Beckon strike stands behind the follower it pulled."], "beckon"),
     row(TERM.gape, "Gape", "symbol", ["Gape"], "What this strike sinks leaves no food.", ["A Gape strike leaves you no food from the guards it sinks."], "gape"),
     row(TERM.rake, "Rakes N", "symbol", ["Rakes?(?: [0-9]+)?"], "Every follower of yours takes N.", ["When a foe Rakes, every follower takes it, whether it guards or not."], "rake"),
     row(TERM.threads, "Threads", "symbol", ["Threads"], "What it hits, or what hits it, is Stung 2: it takes 2 as its next turn starts, then 1.", ["A kin with Threads marks your striker it blocks, and your guard it strikes."], "threads stung"),
@@ -453,8 +453,8 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.catch, "Catch", "term", ["catch"], "What fights pay, and what the cleaners take.", ["Catch is yours for the whole run."], ""),
     row(TERM.keepsake, "Keepsake", "term", ["keepsakes?"], "A thing Maren keeps for the run. It works in every fight.", ["A keepsake works by itself, and costs nothing."], ""),
     row(TERM.cleaners, "The cleaners", "term", ["the cleaners"], "The shop: cards, keepsakes and practice, for catch.", ["You can buy as much as you can pay for at the cleaners."], "practice"),
-    row(TERM.deeds, "Deeds", "term", ["deeds?"], "A fight's own aims beside the win. Each one done pays more catch.", [`A deed done pays ${t.deedPays} catch when you win.`], "deeds"),
-    row(TERM.rest, "Rest", "term", ["Rests?"], "A stop where you heal, or practise a card.", ["At a Rest you do one of the two and move on."], ""),
+    row(TERM.deeds, "Deeds", "term", ["deeds?"], "A fight's own aims beside the win. Each deed done pays more catch.", [`A deed done pays ${t.deedPays} catch when you win.`], "deeds"),
+    row(TERM.rest, "Rest", "term", ["Rests?"], "A stop where you heal, or practise a card.", ["At a Rest you do either, and move on."], ""),
     row(TERM.treasure, "Treasure", "term", ["Treasure"], "A stop with a keepsake to take.", ["A Treasure has no fight."], ""),
     row(TERM.unknown, "Unknown", "term", ["Unknown"], "A stop with a choice. Each way through it shows what it costs and what it gives.", ["An Unknown never hides a cost."], ""),
     row(TERM.kit, "The kit", "term", ["the kit"], "Those you met on the way. They stand with you in the last fight.", ["The kit joins as the last fight opens, as many as your floor has places for.", "The rest of the kit joins as places come free."], ""),
