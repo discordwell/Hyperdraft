@@ -298,12 +298,14 @@ export function forced(kinds: readonly DeckKind[], deck: string): readonly [read
 
 /**
  * The runner's flags for an arm (bin/play-build.ts). The habits pass over some rewards by themselves; where a card is
- * drawn or set, that would stand in for the draw, so there the player keeps only the habits that leave rewards alone.
+ * drawn or set, that would stand in for the draw, so there the player has them all but that one. Every run goes its
+ * player's own way: a route is taken up for one form of the player on one build, and the runs of a reading are set beside
+ * one another and beside the build before.
  */
 export function flagsOf(arm: Arm, kinds: readonly DeckKind[]): string[] {
-  const player = (name: string, ...more: string[]): string[] => ["--player", [name, ...(arm.quick ? QUICK : []), ...more].join(" ")];
+  const player = (name: string, ...more: string[]): string[] => ["--player", [name, ...(arm.quick ? QUICK : []), ...more].join(" "), "--route", "own"];
   if (arm.arm === "plain" || (arm.arm === "before" && arm.take === undefined)) return player(arm.who);
-  const habits = arm.who === "habits" ? ["--habits", "bold"] : [];
+  const habits = arm.who === "habits" ? ["--habits", "full-pass"] : [];
   if (arm.arm === "drawn" || arm.arm === "before") return [...player("strongest"), ...habits, "--draft", `random:${arm.take}`];
   const [always, never] = arm.arm === "deck" ? forced(kinds, arm.deck) : [arm.always, arm.never];
   return [...player("strongest", ...always.map((c) => `--prefer ${c}`), ...never.map((c) => `--omit ${c}`)), ...habits];

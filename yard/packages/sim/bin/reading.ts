@@ -185,7 +185,10 @@ const pageBefore = last !== null && last.v === 2 && last.commit === before && !o
 const lastSeeds: readonly BySeed[] = pageBefore?.seeds ?? [];
 const seedsOf = (arm: "plain" | "before"): BySeed[] => bySeed(allPlayed().filter((p) => p.arm.arm === arm), allFailed().filter((f) => f.arm.arm === arm));
 const replayed = (): BySeed[] => seedsOf("before");
-const knownRuns = (who: Who, quick: boolean): number => asThisKit(lastSeeds, lastSeeds, replayed()).find((s) => s.who === who && s.quick === quick && s.kit === kitOf(allPlayed()))?.runs.length ?? 0;
+const knownRuns = (who: Who, quick: boolean): number => {
+  const kit = kitOf(allPlayed().filter((p) => p.arm.arm === "plain" && p.arm.who === who && p.arm.quick === quick));
+  return asThisKit(lastSeeds, lastSeeds, replayed()).find((s) => s.who === who && s.quick === quick && s.kit === kit)?.runs.length ?? 0;
+};
 /** What it says, if the players of this one made it. */
 const known = (): Before | null => (pageBefore === null || pilot === null ? null : knownFrom(pageBefore, { kit: kitOf(allPlayed()), quick: pilot.quick }, SHAPE.plainLeast));
 /** Why the build before cannot be played by these players; then nothing is said of what changed. */

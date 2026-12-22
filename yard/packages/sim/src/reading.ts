@@ -31,7 +31,7 @@ import type { Count } from "./how-sure.ts";
 import { beyond, fisher, groupBy, holm, midranks, rankTest, sureOf } from "./how-sure.ts";
 import { mix, unit } from "./model.ts";
 import type { BySeed, Fights, Met, SeedRun, Signs, Since } from "./reading-since.ts";
-import { alike, asThisKit, bySeed, cameOf, ended, fightsOf, fightsWon, gaveUp, joined, metJoined, metOf, signsOf, sinceOf, tenth, won } from "./reading-since.ts";
+import { alike, asThisKit, bySeed, cameOf, ended, fightsOf, fightsWon, gaveUp, joined, kitIn, metJoined, metOf, signsOf, sinceOf, tenth, won } from "./reading-since.ts";
 
 export type { Count } from "./how-sure.ts";
 export { fisher, groupBy, holm, rankTest, room, signFlip, sureOf } from "./how-sure.ts";
@@ -572,7 +572,7 @@ export function factsOf(r: Read): Facts {
   const replayed = bySeed(then(r.played), then(r.failed));
   const kept = asThisKit(page?.seeds ?? [], page?.seeds ?? [], replayed);
   const seen = new Set(kept.flatMap((s) => s.runs.map((x) => `${s.who} ${s.quick} ${s.kit} ${x[0]}`)));
-  const fresh = then(r.played).filter((p) => !seen.has(`${p.arm.who} ${p.arm.quick} ${p.row.kit} ${p.row.seed}`));
+  const fresh = then(r.played).filter((p) => !seen.has(`${p.arm.who} ${p.arm.quick} ${kitIn(p)} ${p.row.seed}`));
   // Of the runs of one seed by one player, those of this reading come after the page's and stand for them.
   const since = drew ? sinceOf(seedsOf("drawn"), replayed, quick, quick) : sinceOf(plain, joined([...kept, ...replayed]), quick, page === null ? quick : (page.pilot?.quick ?? false));
   const inForm = (ms: readonly Met[]): Met[] => ms.filter((m) => m.quick === quick);
@@ -644,8 +644,8 @@ function keeping(now: Facts, page: Facts | null): Facts {
   return { ...now, ...Object.fromEntries(old.map((q) => [q, page[q]])), kept: Object.fromEntries(old.map((q) => [q, page.kept?.[q] ?? { commit: page.commit, built: page.built }])) };
 }
 
-/** The kit these runs were played with. */
-export const kitOf = (played: readonly Played[]): string => [...new Set(played.map((p) => p.row.kit))].sort().join("+");
+/** The kits these runs count as. */
+export const kitOf = (played: readonly Played[]): string => [...new Set(played.map(kitIn))].sort().join("+");
 
 /** What a build's own reading says of it, for the reading of the next; null where other players made it, or too few runs. */
 export function knownFrom(last: Facts, by: { readonly kit: string; readonly quick: boolean }, least: number): Before | null {

@@ -396,9 +396,15 @@ function signLine(s: Signs, worse: boolean, names: Readonly<Record<string, strin
 /** What the players left out to be quick, and what that did on the runs played both ways. */
 const quickly = (p: Facts["pilot"]): string => (p?.quick ? ` To fit more runs in, both players skip playing ahead between fights, which takes ${Math.round(p.times)} times as long: on ${runs(p.runs)} played both ways, skipping it lost ${p.strongestAlone} and won ${p.quickAlone}.` : "");
 
+/** Whether the player with habits is the strongest one but for them. Flags the strongest has taken up for this game (strongest.ts) are not laid on it, and then the two differ by those too. */
+const likeStrongest = (f: Facts): boolean => {
+  const kit = (who: Who): string | undefined => f.seeds?.find((s) => s.who === who && s.quick === (f.pilot?.quick ?? false))?.kit;
+  return kit("habits") === undefined || kit("strongest") === undefined || kit("habits") === kit("strongest");
+};
+
 /** How the page was read, and what its two words mean. */
 function howLine(f: Facts): string {
-  const habits = f.players.some((p) => p.who === "habits") ? " The player with habits is the strongest one made to choose as people do: it improves cards rather than rest, and takes the hard fight and every gift." : "";
+  const habits = f.players.some((p) => p.who === "habits") ? ` The player with habits is the strongest one made to choose as people do: it improves cards rather than rest, and takes the hard fight and every gift.${likeStrongest(f) ? "" : " It lacks a setting that the strongest one has for this game alone, so the two are not set beside each other."}` : "";
   return `How: ${runs(f.runs)} on Hard in ${f.minutes} ${f.minutes === 1 ? "minute" : "minutes"}.${quickly(f.pilot)}${habits} "Sure" is something luck does less than once in 1000, "likely" less than once in 20.${f.before === null ? " It is set beside no earlier build." : ""}`;
 }
 
@@ -450,7 +456,7 @@ export function lines(f: Facts): string[] {
   if (f.fights?.beside) fights();
   for (const p of f.players) {
     const best = p.who === "strongest" && decks !== null && f.kept?.decks === undefined ? bestLine(p, decks) : null;
-    say(p.who === "strongest" ? 9 : 5, best ?? playerLine(p, p.who === "strongest" ? undefined : strongest));
+    say(p.who === "strongest" ? 9 : 5, best ?? playerLine(p, p.who === "strongest" || !likeStrongest(f) ? undefined : strongest));
   }
   if (!f.fights?.beside) fights();
   if (f.without.length > 0) say(3, `${capital(list(f.without.map((w) => PLAYER[w])))} cannot play this game yet, which is no fault of the build.`);

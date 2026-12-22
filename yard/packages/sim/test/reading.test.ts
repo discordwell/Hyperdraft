@@ -86,6 +86,13 @@ describe("what a page says", () => {
     expect(l[1]).toContain("The Queen again ended the most, 54");
   });
 
+  it("where the strongest has a setting the player with habits lacks, the two are not set beside each other, and the page says why", () => {
+    const f = read([...plain("strongest", 40, 0).map((p) => ({ ...p, row: { ...p.row, player: "strongest --bot t2 --deep 4" } })), ...plain("habits", 10, 30).map((p) => ({ ...p, row: { ...p.row, player: "habits" } }))]);
+    expect(lines(f).join("\n")).not.toContain("than without them");
+    expect(lines(f).at(-1)).toContain("so the two are not set beside each other");
+    expect(lines(read([...plain("strongest", 40, 0), ...plain("habits", 10, 30)])).join("\n")).toContain("fewer than without them (sure)");
+  });
+
   it("a run that never ended is the first line, with its fight and a seed", () => {
     const stuck = row({ result: "capped", act: 2, seed: 777, fights: [{ act: 2, day: 4, case: "f_giant", name: "The Giant", tier: "elite", hpIn: 60, hpOut: 60, maxHp: 70, turns: 100, won: false }] });
     const l = lines(read([...plain("strongest", 15, 15), { arm: PLAIN, row: stuck }]));
@@ -352,6 +359,19 @@ describe("what the last change did", () => {
     expect(f(again(10, 7)).before!.since!.like[0]!.now.runs).toBe(10);
     expect(f(again(10, 7)).fights!.tolls[0]!.then).toMatchObject({ runs: 10 });
     expect(f(again(4)).before!.since!.like[0]!.now.runs).toBe(4);
+  });
+
+  it("a player that has taken up a setting since, by which it wins more, is not the player of the page before, though the kit is the same", () => {
+    const as = (player: string, ps: readonly Played[]): Played[] => ps.map((p) => ({ ...p, row: { ...p.row, player } }));
+    const [weak, strong] = [ran("strongest", false, 60, (s) => s < 20, (s) => (s < 20 ? 14 : 6)), ran("strongest", false, 60, (s) => s < 40, (s) => (s < 40 ? 14 : 6))];
+    const old = onFile(read(as("strongest", weak)));
+    const f = read(as("strongest --bot t2 --deep 4", strong), { before: { ...THEN, commit: old.commit }, last: old });
+    expect(lines(f)[0]).toMatch(/^Too few runs of the build before .* to say what changed\. The page of that build was made with an earlier version of these players/);
+    // The same setting on both, and a run played again with its search bounded: one player.
+    const same = onFile(read(as("strongest --bot t2 --deep 4", weak)));
+    const [first, ...rest] = as("strongest --bot t2 --deep 4", strong);
+    const g = read([{ ...first!, row: { ...first!.row, player: "strongest --bot t2 --deep 4 --max-steps 5000" } }, ...rest], { before: { ...THEN, commit: same.commit }, last: same });
+    expect(lines(g)[0]).toMatch(/^Easier than .*, sure: of 60 runs/);
   });
 
   it("a page before that was made with the player in its other form: like is set beside like, and the two pages' counts are said to be of two players", () => {
@@ -839,10 +859,10 @@ describe("which runs are played", () => {
 
   it("tells the player which cards to take and which to leave", () => {
     const flags = flagsOf({ arm: "set", who: "habits", quick: false, always: ["a"], never: ["t2"] }, []);
-    expect(flags).toEqual(["--player", "strongest --prefer a --omit t2", "--habits", "bold"]);
+    expect(flags).toEqual(["--player", "strongest --prefer a --omit t2", "--route", "own", "--habits", "full-pass"]);
     // A forced deck: its own cards always, one it shares with another kind too, and the other kinds' never.
-    expect(flagsOf({ ...PLAIN, arm: "deck", deck: "tide" }, [{ name: "tide", cards: ["t1", "both"] }, { name: "root", cards: ["r1", "both"] }])).toEqual(["--player", "strongest --prefer t1 --prefer both --omit r1"]);
-    expect(flagsOf({ ...PLAIN, who: "habits", quick: true }, [])).toEqual(["--player", "habits --bot t2"]);
+    expect(flagsOf({ ...PLAIN, arm: "deck", deck: "tide" }, [{ name: "tide", cards: ["t1", "both"] }, { name: "root", cards: ["r1", "both"] }])).toEqual(["--player", "strongest --prefer t1 --prefer both --omit r1", "--route", "own"]);
+    expect(flagsOf({ ...PLAIN, who: "habits", quick: true }, [])).toEqual(["--player", "habits --bot t2", "--route", "own"]);
   });
 });
 
