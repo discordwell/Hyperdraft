@@ -64,7 +64,7 @@ export type Row = {
   readonly picture: string | null;
   readonly status: Status;
   /** The act it belongs to; null for the whole game. */
-  readonly act: 1 | 2 | 3 | null;
+  readonly act: 1 | 2 | 3 | 4 | null;
 };
 
 /** A word: a run of characters between spaces that holds a letter or a digit ("1931" counts; "·" and "—" do not). */

@@ -24,9 +24,11 @@ import type { Beat, Block, Cue, CueTable, FigureId, Log, Swing, Weight } from ".
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
+import { startsFire } from "../mechanics/course/forecast.ts";
 import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
+import { playOf } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, ZONE, foeFigure } from "./shape.tsx";
 
@@ -71,7 +73,8 @@ const ZONE_OF: Readonly<Partial<Record<Zone, string>>> = { hand: ZONE.hand, unse
 // ---- reading the log ---------------------------------------------------------------------------------------------
 
 const isMech = (e: DelveEvent, by: string, ev: string): boolean => e.e === "mech" && e.by === by && e.ev === ev;
-const isFire = (e: DelveEvent): boolean => isMech(e, COURSE, "fired");
+/** A card's turn in the Work: it fires, or does what it does after this Work (course/forecast.ts `startsFire`). */
+const isFire = (e: DelveEvent): boolean => e.e === "mech" && e.by === COURSE && startsFire(e.ev);
 /** A fire of a thing beside the course: it fires from no block (its `about.block` is -1), as the Work starts. */
 const isBesideFire = (e: DelveEvent): boolean => isFire(e) && e.e === "mech" && (e.about?.block ?? 0) < 0;
 
@@ -267,18 +270,25 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (e.by === NOISE) return e.ev === "told" ? [{ beat: "hold", ms: HOLD.told }] : [];
   if (e.by !== COURSE) return [];
   switch (e.ev) {
-    case "fired": {
+    case "fired":
+    case "acted": {
       const blow = wrensBlow(cue, at);
       // With motion off nothing waits for a wind-up (the maintainer's ruling on ask T7-off-pace, LN39 (1)): read where
       // the shell's cue table gives the level, and before it does the hold stands as it was.
       const off = "level" in at && at.level === "off";
+      // The card's own act (BRIEF 5.99, 2026-12-22): she goes where it acts and does what it says, and its blow lands, or its
+      // work is done, as the hold ends (plays.ts).
+      const act = off ? null : playOf(e, placeOf(cue).list, at);
+      if (act !== null) return [act, { beat: "hold", ms: act.plan.lead }, ...(blow === null ? [] : [blow])];
       return blow === null ? [{ beat: "hold", ms: HOLD.fire }] : [{ beat: "hold", ms: off ? 0 : HOLD.strike }, blow];
     }
     case "dug":
     case "quiet": {
       // Dug by the card on the face: the dig is the first thing its fire does.
       const dig = before(cue)[0];
-      return dig !== undefined && isFire(dig) ? [{ beat: "pose", who: HERO, pose: "contact" }, { beat: "hold", ms: HOLD.dig }] : [{ beat: "hold", ms: HOLD.dig }];
+      // Her act is a dig already where her card is known (plays.ts): the pose is for a stage that plays none.
+      const acted = dig?.e === "mech" && playOf(dig, placeOf(cue).list, at) !== null && !("level" in at && at.level === "off");
+      return dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" }, { beat: "hold", ms: HOLD.dig }] : [{ beat: "hold", ms: HOLD.dig }];
     }
     case "walled":
       return [{ beat: "hold", ms: HOLD.wall }];

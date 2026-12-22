@@ -37,8 +37,9 @@ export const MAP: MapRules = {
     // The harder way (LN45 (3), LN46): an elite fight, which says what it pays before it is chosen (core MapStopView
     // `says` and `modules`: the chassis's pay and the ore the course pays a harder fight).
     vein: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 2 },
-    // Up to the house. The bunk: a rest, which mends health. The run carries no food (A4: ask A4-bread, the owner's).
-    bunk: { does: { does: "rest" }, word: "Rest", weight: 1 },
+    // Up to the house. The bunk: a night there is spent one way (2026-12-22; mechanics/course/bunk.ts): asleep, which mends
+    // health, or up with Keld for a raise, or with a card on the fire. The run carries no food (A4: ask A4-bread, the owner's).
+    bunk: { does: { does: "either", of: ["rest"], acts: "raise a card for nothing, or burn one" }, word: "Rest", weight: 1 },
     // An event (A4 r3, 2026-12-19; LN469, LN480): one drawn at random from the act's pool as the run comes to it
     // (content/events.ts), two or three choices, each with a price or a gamble. Keld's bench, which stood here and gave a
     // card for nothing, is one of the pool. The kind keeps its id and weight, so every seed's map and every save's stands.
@@ -69,7 +70,7 @@ export const MAP: MapRules = {
   // ADDENDUM 10 item 7 (2026-12-19): a stop with one way on passed by itself, so leaving the Trader walked through a full
   // health bunk into the boss with no map shown, which reads as a skipped choice. No owner's word asked for that (the
   // ledger's B5.21-one-way-board and LN379: "One way on is fine. Look at the Slay the Spire maps"). The map is shown
-  // before the boss, the boss its one stop, and a bunk at full health is a stop the player passes by choice. The cold
-  // open, the middle fight and a bunk that mends are still gone to at once, as before.
-  waits: ["last", "idle"],
+  // before the boss, the boss its one stop. The cold open, the middle fight and the bunk are still gone to at once; the
+  // bunk waits there on its own choice (2026-12-22), at full health too, so no bunk is passed unseen.
+  waits: ["last"],
 };

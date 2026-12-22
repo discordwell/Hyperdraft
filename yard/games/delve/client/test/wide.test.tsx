@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import type { DesignBox } from "../../../../packages/shell/src/layout/screens.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { laidBox } from "../course.tsx";
 import client from "../index.tsx";
 import { HAND_WIDEST, HAND_WORDS, cellAt, fightLayout, handCardOf, handFull, handSlots } from "../table.tsx";
 
@@ -42,6 +43,13 @@ describe("the hand in a wide window", () => {
 
   it("draws its words no smaller than 14 px of the window", () => {
     expect(HAND_WORDS * box.scale).toBeGreaterThanOrEqual(14);
+  });
+
+  // The hand's cards grew and the course's blocks did not: a laid card, laid out at a hand card's width and scaled to its
+  // block, drew its words at two thirds of their size.
+  it("leaves a card laid on the course its words' size", () => {
+    const l = fightLayout(box, [1, 2, 3], 2, 8, 8, {}, 0, 3, false);
+    expect(laidBox(cellAt(l.course, 0), l.card).k).toBeGreaterThanOrEqual(0.9);
   });
 
   it("keeps every card at its size of before up to 1440 px wide", () => {

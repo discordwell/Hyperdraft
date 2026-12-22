@@ -97,6 +97,12 @@ export type Engine<G extends GameShape> = {
   own(action: ActionOf<G>): boolean;
   /** Whether undo may take a step back: one that showed nothing hidden before it. */
   undoable(action: ActionOf<G>, log: Log<EventOf<G>>): boolean;
+  /**
+   * How many of the steps undo can take back one press takes, and which of them it is named by (an index of `keys`, the
+   * steps' keys from the oldest): for a game with a menu, whose opening and shutting are steps that plan nothing. Absent:
+   * the newest step alone.
+   */
+  undoSpan?(keys: readonly ActionKey[]): { readonly steps: number; readonly named: number };
   /** How a step ended the run, or null. */
   ended(log: Log<EventOf<G>>): "won" | "lost" | null;
   /** Whether a step closes a chunk of the run's record (a fight's end, a new day, the run's end). */
@@ -152,6 +158,8 @@ export type Profiles<G extends GameShape> = {
   /** The profile once a run has started (what a new run counts as seen). */
   started(profile: ProfileOf<G>, state: StateOf<G>): ProfileOf<G>;
   afterRun(profile: ProfileOf<G>, state: StateOf<G>, result: "won" | "lost"): ProfileOf<G>;
+  /** The profile once the run saved with it was refused, a run of another build: the player did not give that run up. */
+  refused?(profile: ProfileOf<G>): ProfileOf<G>;
 };
 
 /**

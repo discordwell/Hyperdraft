@@ -34,12 +34,13 @@ import { faceFor, faceOf, raisesTo } from "./table.tsx";
 /**
  * The card one tier up as `faceOf` draws it, or null for a card with no next tier: junk, and a card at the game's top
  * tier (core `CardFaceView.upgrade`, its words at this tier and the next, null for both). Its tooltip's title says the
- * metal it would be raised to; its line is the raised card's words.
+ * metal it would be raised to; its line is the raised card's words. `to`: the tier and words of the raise on offer, where
+ * it lifts the card another way than one tier (Keld's Heirloom's two).
  */
-export function nextFace(c: CardFaceView, uid: number, o: Observation): Faced | null {
+export function nextFace(c: CardFaceView, uid: number, o: Observation, to?: { readonly tier: number; readonly text: string }): Faced | null {
   if (c.upgrade === null || !raisesTo(c)) return null;
-  const tier = c.tier + 1;
-  const up: CardFaceView = { ...c, tier, upgraded: true, cost: c.upgrade.to.cost, text: c.upgrade.to.text, tierMark: { word: c.tierMark.word === null ? null : tierName(tier), plus: c.tierMark.plus + 1 }, upgrade: null };
+  const tier = to?.tier ?? c.tier + 1;
+  const up: CardFaceView = { ...c, tier, upgraded: true, cost: c.upgrade.to.cost, text: to?.text ?? c.upgrade.to.text, tierMark: { word: c.tierMark.word === null ? null : tierName(tier), plus: c.tierMark.plus + tier - c.tier }, upgrade: null };
   // The card the forge would make, without the tiers it keeps in this fight (A4 r2 fixer, 2026-12-19).
   const f = faceOf(up, uid, o, undefined, undefined, undefined, null, undefined, false);
   return { face: f.face, said: { title: `${c.name}, raised to ${tierName(tier)}`, line: f.said.line } };
