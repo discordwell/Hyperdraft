@@ -163,6 +163,8 @@
 .t-seat-deck[aria-checked=true] { box-shadow: 0 0 0 4px var(--t-accent); }
 .t-initial { font: 700 min(60px, 40cqw) var(--t-display); opacity: .55; }
 .t-door-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
+/* A low window: Play stays in sight while the decks scroll under it. */
+@media (max-height: 880px) and (min-width: 701px) { .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: 0 -48px; padding: 12px 48px; background: var(--t-ground); } .t-door { padding-bottom: 0; } }
 .t-continue { margin-right: auto; min-height: 52px; }
 .t-continue span { font-weight: 450; }
 .t-level { display: flex; gap: 6px; }
