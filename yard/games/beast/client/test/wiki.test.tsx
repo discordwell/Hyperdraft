@@ -154,7 +154,7 @@ describe("the beast's cards in the wiki", () => {
 describe("the ask box, asked in a player's own words", () => {
   // Regression (Last Train's wiki, 2026-12-22): "How do I heal?" stood on its page and the box gave another answer to it.
   it("gives each question of the wiki's own its own answer, in every wording it lists, with the wiki file read and without", () => {
-    const file = parseAskFile(JSON.parse(JSON.stringify(shellAskFile(game, "beast", client.words.title, terms))));
+    const file = parseAskFile(JSON.parse(JSON.stringify(shellAskFile(game, "beast", client.words.title, terms))))!;
     for (const pages of [file.pages, termPages(terms)])
       for (const x of pages.flatMap((p) => p.questions ?? [])) for (const q of [x.q, ...(x.also ?? [])]) expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);
   });

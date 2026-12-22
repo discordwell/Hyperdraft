@@ -111,7 +111,14 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // His pick (Last One In, A Hundred Days): his chalk ring round the one the card would take, and an arrow down to it.
   pick: { svg: chalk("M12 9.2a6.4 6.4 0 1 0 .01 0", 2) + chalk("M12 1.8v5M9.8 4.8L12 7l2.2-2.2", 1.6), title: "Picked" },
 
+  // A thing not in the cage: a figure on open floor.
+  loose: { svg: inked(PERSON(12, 1.15), PALETTE.lilac, 1.4) + line("M2 21.6h20", 2), title: "Loose" },
+
   // ---- a thing's marks and statuses: chips under their owner ----
+  // Any kind of mark: a tag tied to it.
+  mark: { svg: inked("M11.6 5.2h8.6v8.6L12 22l-8.6-8.6Z", PALETTE.cream) + dot(16.6, 8.8, 1.5) + line("M16.6 8.8C17 5 18.6 2.8 22 2.4", 1.4), title: "Mark" },
+  // The cards aimed at it this turn: an arrow into a ring.
+  aimed: { svg: line("M1.8 12h9.4M7.4 7.8l4.2 4.2-4.2 4.2", 2.8) + line(ellipse(17.8, 12, 4.4, 4.4), 2.6), title: "Cards aimed at it" },
   // Cornered: backed into the corner of the room, its hits lifted.
   cornered: { svg: line("M3.4 3v17.6H21", 2.4) + inked(burst(6, 6.8, 3.2, 0, 13.4, 11), PALETTE.lemon, 1.4), title: "Cornered" },
   // Spooked: every Loud number lands on it twice.
