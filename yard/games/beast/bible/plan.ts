@@ -106,7 +106,7 @@ const SCALES_SAID = {
   // reader. A part that words its reader otherwise says so in its report, and the integrator moves the words here.
   // A3 r1's integrator (P-dread's report): Contagious copies all of it; the better faces say "three quarters of".
   "its Creeped Out": /\bfor each Creeped Out on it\b|\b(?:double|twice|half|all|one and a half times|three quarters(?: of)?|a third of|a quarter of|three times) its Creeped Out\b/i,
-  "Creeped Out on what is loose": /\bthe Creeped Out on every loose thing\b|\bturn it all into\b|\ball Creeped Out lands\b/i,
+  "Creeped Out on what is loose": /\bthe Creeped Out on every loose thing\b|\bturn all Creeped Out into\b|\ball Creeped Out lands\b/i,
   "Fright on what is loose": /\b(?:half|three quarters(?: of)?|a third of|a quarter of) its Fright\b/i,
   // 2026-12-22: Slam the Door's better face reads the heads its own door shut in.
   "heads in the cage": /\bfor each head (?:in the cage|shut in)\b/i,
