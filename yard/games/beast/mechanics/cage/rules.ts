@@ -375,14 +375,14 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
     port.emit("popper", ctx.t.popperLoud);
     dig(s, port, ctx, 1);
   }
-  if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, n, loud, landed, big: isBig });
+  if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, loud, landed, big: isBig });
   return landed;
 }
 
 /**
  * A noise lands on everything not shut in: once more on a Spooked thing for each Spooked on it, not in the cage under
  * Earplugs, and as each thing's own rule hears it (cage/foes; 2026-12-22). `rough`: the part of it that may panic a thing;
- * the rest frightens it as far as its nerve. `stray`: it is no card's own.
+ * the rest frightens it as far as its nerve; what its own rule or another's adds as it hears it is of the same kind. `stray`: it is no card's own.
  */
 function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, stray = false }: { readonly landed: number; readonly rough: number; readonly stray?: boolean }): void {
   for (const { uid } of port.things()) {
@@ -391,7 +391,8 @@ function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, 
     if (ctx.r.earplugs && inCage(s, th.uid)) continue;
     const times = 1 + spookedOn(s, th.uid);
     const heard = acts("hears") ? at.hears({ s, ctx, th }, landed * times) : landed * times;
-    frighten(s, port, ctx, th.uid, heard, { most: rough < landed ? Math.max(rough * times, th.left) : heard, stray });
+    const may = rough > 0 ? rough * times + Math.max(0, heard - landed * times) : 0;
+    frighten(s, port, ctx, th.uid, heard, { most: rough < landed ? Math.max(may, th.left) : heard, stray });
   }
 }
 
