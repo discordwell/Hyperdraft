@@ -99,6 +99,8 @@ function play(seen: readonly Seen[], at: (t: number, actor: Actor) => void): Act
       const c = seen[i]!, act = c.beats.find((b): b is ActBeat => planOf(b) !== null);
       if (act !== undefined) actor.begin(act.pose, act.plan, c.t, c.beats.some((b) => b.beat === "attack" && b.who === HERO && b.hits > 0) ? c.t + c.dur : null);
       else if (c.beats.some((b) => b.beat === "hit" && b.who !== HERO)) actor.landed(c.t, c.dur);
+      // As the stage does (skin/stage.ts `cue`): a foe she struck may strike back.
+      if (c.beats.some((b) => b.beat === "hit" && b.who === HERO)) actor.struck(c.t, true);
     }
     at(t, actor);
   }
@@ -176,6 +178,20 @@ describe("Wren in her row", () => {
     expect(Math.abs(actor.x(420) - there)).toBeLessThan(9);
     expect(actor.body(430).hy).toBeGreaterThan(down + 5);
     expect(actor.act(500)?.at).toBe(.5);
+  });
+
+  // Regression (2026-12-22, seen at the Den Mother): she was over her and away as the snap came, which bit at nobody.
+  it("stays by a foe that strikes back at her until that has landed, and then goes on", () => {
+    const at = (bitten: boolean) => {
+      const actor = new Actor(ground(() => "a"));
+      actor.begin("delve_pick", { spot: 1, lead: 300, on: ["w"], blows: ["w"], digs: 0, metal: null, nth: 1, stood: false, then: null, ...(bitten ? { bitten } : {}) }, 0, 300);
+      actor.landed(300, 280);
+      const there = actor.x(300), waits = actor.x(700);
+      actor.struck(900, true);
+      return { stays: Math.abs(waits - there) < 1, home: actor.x(2400), over: !actor.busy(2400) };
+    };
+    expect(at(true)).toEqual({ stays: true, home: 225, over: true });
+    expect(at(false)).toEqual({ stays: false, home: 225, over: true });
   });
 
   it("goes home when a replay ends early, whatever was still to come", () => {
