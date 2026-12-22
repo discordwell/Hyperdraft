@@ -18,7 +18,7 @@ import { game } from "../content/index.ts";
 import { perTrick } from "../mechanics/debt/bailiff.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { askWords } from "../mechanics/feats.ts";
-import { debtRunOf } from "../mechanics/state.ts";
+import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
 import type { DebtRun, Kind, LineState } from "../mechanics/types.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
@@ -212,6 +212,19 @@ export function seizedOf(state: GameState, obs: Observation): readonly Seized[] 
     const c = obs.run.deck.find((d) => (d.uid as number) === x.uid);
     return { by: x.by, card: c === undefined ? "a trick" : cardLabel(c) };
   });
+}
+
+/**
+ * Her deck as every page that shows it says it: a card the Inspector has turned into a free copy costs nothing and says
+ * so, as its stamp does in her hand. Not on the page that doubles one, for the double costs what the card prints.
+ */
+export function freeInDeck(state: GameState, obs: Observation): Observation {
+  const free = new Set(mechOf(obs)?.line.company.stamped ?? lineRunOf(state.run)?.company?.stamped ?? []);
+  if (free.size === 0) return obs;
+  const says = <P extends { readonly cost: number | null; readonly text: string }>(p: P): P => ({ ...p, cost: 0, text: `Free. ${p.text}` });
+  const said = <C extends CardFaceView & { readonly uid: number }>(c: C): C => (free.has(c.uid) ? { ...says(c), upgrade: c.upgrade === null ? null : { ...c.upgrade, to: says(c.upgrade.to) } } : c);
+  const { screen, run } = obs;
+  return { ...obs, run: { ...run, deck: run.deck.map(said) }, screen: screen.view === "study" && screen.does !== "copy" ? { ...screen, upgrades: screen.upgrades.map(said) } : screen };
 }
 
 /**
