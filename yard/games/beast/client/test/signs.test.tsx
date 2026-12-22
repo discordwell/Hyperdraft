@@ -323,6 +323,7 @@ describe("the Extra Dog on the stage", () => {
     expect([company, alone].map((f) => press(f).signs.some((s) => s.kind === "sits"))).toEqual([true, false]);
     expect([company, alone].map((f) => art(f).endsWith("_up"))).toEqual([false, true]);
   });
+});
 
 // Regression (the fresh player, 2026-12-22): under the Grey Man every second card takes one from the hand, and nothing on
 // him or on the hand said that the next card was the one that costs.
