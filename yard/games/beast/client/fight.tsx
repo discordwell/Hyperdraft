@@ -979,6 +979,14 @@ export const LOUD_OFF_TOP = 0.44;
 const LOUD_CHIP_H = 24;
 
 /**
+ * How far in from the card's edge the chip over the picture stands, and how far over the picture's foot: whole inside the
+ * picture, an edge of the card's own paper round it. Regression (a first-time player, 2026-12-22): it hung over the
+ * picture's corner, ink on ink, and read as cut there.
+ */
+const LOUD_OFF_IN = 15;
+const LOUD_OFF_FOOT = 5;
+
+/**
  * A card (`children`, drawn from `face`) whose face carries no Loud chip beside its title, its title too long or its face
  * too narrow for one: its Loud chip over the picture's corner, low in it (`LOUD_OFF_TOP`), when it has a Loud number
  * (table.tsx `loudFace`). A face with its chip beside its title is drawn as it is. A face whose rules are its hover's
@@ -1000,7 +1008,7 @@ export function LoudOver(props: { readonly face: CardFace; readonly w: number; r
     const r = win.getBoundingClientRect();
     const k = b.height > 0 ? b.height / props.h : 1;
     const hgt = r.height / k;
-    const next = hgt >= LOUD_CHIP_H + 4 ? Math.round((r.top - b.top) / k + hgt - LOUD_CHIP_H - 2) : null;
+    const next = hgt >= LOUD_CHIP_H + 2 * LOUD_OFF_FOOT ? Math.round((r.top - b.top) / k + hgt - LOUD_CHIP_H - LOUD_OFF_FOOT) : null;
     setSpot((was) => (was === next ? was : next));
   };
   useLayoutEffect(place);
@@ -1018,9 +1026,9 @@ export function LoudOver(props: { readonly face: CardFace; readonly w: number; r
     <span ref={box} data-loud-off="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
       {props.children}
       {spot !== null && (
-        <span data-narrow-loud="" style={{ position: "absolute", right: Math.min(6, Math.round(props.w * 0.05)), top: spot, pointerEvents: "auto", color: "var(--on-card)", ...chipWhileFlying(flying) }}>
+        <span data-narrow-loud="" style={{ position: "absolute", right: LOUD_OFF_IN, top: spot, pointerEvents: "auto", color: "var(--on-card)", ...chipWhileFlying(flying) }}>
           <NamedUnder glyph="loud">
-            <Loud face={lf} />
+            <Loud face={lf} edged />
           </NamedUnder>
         </span>
       )}
@@ -1550,9 +1558,11 @@ export function dealtTo(newest: Pick<Observation, "screen"> | null, turn: number
  * Each hand card's slot: the one it had earlier this turn, else the first slot no card holds; a new turn lays the hand
  * out afresh. A card played leaves its slot empty until the turn ends, so the card beside it does not slide under the
  * pointer. Regression (round 1's looker-screen, 2026-12-11): the hand closed up after a click play, a card slid under the
- * pointer, and a second click played a card the player had not aimed at.
+ * pointer, and a second click played a card the player had not aimed at. So a card drawn in the turn fills a place left
+ * empty earlier, and never the one the card just played (`just`) left under the pointer. Regression (a first-time player,
+ * 2026-12-22): it always went to the row's end, and Packed House's draw stood behind a hole two cards wide.
  */
-export function keepPlaces(prev: Places | null, turn: string, hand: readonly number[]): Places {
+export function keepPlaces(prev: Places | null, turn: string, hand: readonly number[], just: number | null = null): Places {
   const kept = prev !== null && prev.turn === turn ? prev.at : new Map<number, number>();
   const now = new Set(hand);
   const spots = new Map<number, number>();
@@ -1560,8 +1570,9 @@ export function keepPlaces(prev: Places | null, turn: string, hand: readonly num
     const was = kept.get(uid);
     if (was !== undefined && ![...spots.values()].includes(was)) spots.set(uid, was);
   }
-  for (const [uid, i] of kept) if (!now.has(uid) && ![...spots.values()].includes(i)) spots.set(uid, i);
   const taken = new Set(spots.values());
+  for (const [uid, i] of kept) if (!now.has(uid) && ![...spots.values()].includes(i)) spots.set(uid, i);
+  if (just !== null && spots.has(just)) taken.add(spots.get(just)!);
   let next = 0;
   for (const uid of hand) {
     if (spots.has(uid)) continue;
@@ -2039,7 +2050,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const hero = l.stands.get(HERO)!;
   // The hand's places this turn (`keepPlaces`): a played card's slot stays empty, so nothing slides under the pointer.
   const turnKey = placesKey(m.shell.session, enc.case.id as string, v?.turn ?? 0);
-  const kept = keepPlaces(places.current, turnKey, held.hand.map((x) => x.uid));
+  const kept = keepPlaces(places.current, turnKey, held.hand.map((x) => x.uid), (m.obs as BeastObs | null)?.turn?.played.at(-1) ?? null);
   places.current = kept;
   // The row is as long as the turn's hand was, so a card played at its end does not re-centre the rest; and while the
   // turn's hand is dealt, as long as the hand it is dealt to, so the row is laid once and nothing slides as each card
@@ -2163,7 +2174,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* Each shut thing down in its cell, what the cell pays on its tag; the open cage over what stands in it, bars in front (2.4; packet 9). */}
       <ShutCells m={m} l={l} enemyOf={enemyOf} g={played} theatre={theatre} cage={dealt ? cage : null} door={door} onDoor={setDoor} tally={tally} />
       <OpenCage rect={l.cage} heads={inCage} play={freeAim} shut={shutting} under={door === "there"} tight={tight} burst={burst} tally={tally} />
-      {dealt && cage !== null && !shutting && door !== "there" && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} />}
+      {dealt && cage !== null && !shutting && door !== "there" && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} clear={lifted !== null} />}
       {dealt && cage?.oneHand !== undefined && !shutting && door !== "there" && <RungTag room={cage.oneHand} plays={heldPlays} rect={l.cage} />}
       {dealt && cage?.oneHand !== undefined && <Mores cage={cage} plays={heldPlays} feetOf={(uid) => l.stands.get(thingFigure(uid))?.feet ?? null} />}
       {dealt && <OfferFan offer={cage?.offer} preview={preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf, g: played }, on))} />}
@@ -2216,6 +2227,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           return e === undefined ? [] : [{ figure: t.figure, intent: withTaken(intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played, cage?.waiting, lostBy(lineOf(cage, t.uid))), shownTurn, t.uid, preview) }];
         })}
       />
+      {/* His line is read as the fight opens: no tooltip stands on it while it can stand elsewhere, nor a held card's at all. */}
+      {captionBoxes(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said).map((r, i) => (
+        <div key={i} data-tip-clear="" data-line-clear="" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />
+      ))}
       {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
       {refusal !== null && (
         <span data-region="refusal" role="status" className="display" style={{ ...at(l.refusal), display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", zIndex: "var(--z-live)", pointerEvents: "none" }}>

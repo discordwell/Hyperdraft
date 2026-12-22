@@ -23,7 +23,7 @@ import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, FoeS
 import type { TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, LOUD_BY, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
-import { TROPHY_NUMBERS } from "../../content/relics.ts";
+import { TROPHIES, TROPHY_NUMBERS } from "../../content/relics.ts";
 import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
 import type { ScriptLine } from "../../content/act3/script.ts";
 import { story } from "../../bible/story.ts";
@@ -1186,6 +1186,8 @@ export type CageThing = {
   readonly panic: number;
   /** What it pushes the bars with in the cage: its push and its panic. */
   readonly push: number;
+  /** What of that is neither its own number nor its panic: each trophy's and card's part by its name, and its own rule's (`by` null). Absent with none. */
+  readonly pushed?: readonly { readonly by: string | null; readonly n: number }[];
   readonly inCage: boolean;
   /** How many times it got out of the cage this fight (its Cornered). */
   readonly out: number;
@@ -1371,6 +1373,8 @@ export function cageView(
     const held = s.foes?.[key(th.uid)]?.holds ?? [];
     if (held.length > 0) marks.push(netMark(held.map(port.cardName)));
     if (th.uid === doorman && waiting.length > 0) marks.push(doorsMark(waiting, walked));
+    const pushed: { readonly by: string | null; readonly n: number }[] = [];
+    const push = pushOf(s, port, ctx, th, (by, n) => void pushed.push({ by: by === "rule" ? null : by === "cage_match" ? cardDefOf(by).name : TROPHIES[by].name, n }));
     return {
       uid: th.uid,
       name: names.get(th.uid) ?? `thing ${th.uid}`,
@@ -1378,7 +1382,8 @@ export function cageView(
       nerve: th.nerve,
       fright: frightOf(s, th),
       panic: s.panic[key(th.uid)] ?? 0,
-      push: pushOf(s, port, ctx, th),
+      push,
+      ...(pushed.length === 0 ? {} : { pushed }),
       inCage: inCage(s, th.uid),
       out: s.cornered[key(th.uid)] ?? 0,
       marks,

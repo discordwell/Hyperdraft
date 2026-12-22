@@ -57,7 +57,7 @@ const PRICE = { falls: 460, lies: 330 };
  * The open cage's tag, on `rect`, the cage's own box. `tight`: the door would burst the cage, and it hangs by a corner;
  * `burst`: it has, and as the bars give, the price the tag stood at comes off it and falls to the floor (2026-12-22).
  */
-export function CagePay(props: { readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect; readonly tight?: boolean; readonly burst?: boolean }) {
+export function CagePay(props: { readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect; readonly tight?: boolean; readonly burst?: boolean; /** A card is held: its prices are what he weighs, and every tooltip stands clear of them. */ readonly clear?: boolean }) {
   const { pays, rect, burst = false } = props;
   const store = useStore();
   const moves = useMoves();
@@ -103,7 +103,7 @@ export function CagePay(props: { readonly pays: CageView["pays"]; readonly previ
   const shown = falls === "hangs" ? was : { pays, rect };
   return (
     <>
-      <PayTag tag={tag} pays={shown.pays} rect={shown.rect} preview={falls === null ? props.preview : null} tight={props.tight === true || falls === "hangs"} />
+      <PayTag tag={tag} pays={shown.pays} rect={shown.rect} preview={falls === null ? props.preview : null} tight={props.tight === true || falls === "hangs"} clear={props.clear === true} />
       {lost !== undefined && (
         <div ref={price} aria-hidden="true" data-price-lost="" className="display" style={{ position: "absolute", left: was.rect.x + was.rect.w * 0.52, top: was.rect.y + was.rect.h * 0.2, display: "inline-flex", alignItems: "center", gap: 2, padding: phone ? "1px 3px" : "2px 5px", borderRadius: 4, background: PALETTE.ink, color: PALETTE.paper, border: EDGE, fontSize: phone ? 12 : 17, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3 }}>
           <Glyph name="prize" size={phone ? 12 : 18} />
@@ -122,7 +122,7 @@ const TILT = -7;
  * cage then comes to dashed. Regression (a first-time player, 2026-12-22): Knitted
  * for You held over the last thing loose dashed the 1 of one thing, and its Special Guest, who counts for two, lit 4.
  */
-function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect; readonly tight: boolean }) {
+function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect; readonly tight: boolean; readonly clear: boolean }) {
   const phone = useForm() === "phone";
   const { at, rungs: now } = props.pays;
   const tip = useTip(payTip(props.pays), { focusable: false });
@@ -137,7 +137,7 @@ function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonl
   // Where the drawing hangs it (art.tsx `openCage`): from the middle of the cage's top rail.
   const place: CSSProperties = { left: r.x + r.w * 0.42, top: r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1), transform: `translateX(-50%)${props.tight ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: "50% 0" };
   return (
-    <div {...tip} ref={props.tag} role="img" aria-label={`${payTip(props.pays).title}. ${payTip(props.pays).line}`} data-cage-pays={String(at)} className="display" style={{ ...TAG, position: "absolute", ...place, gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "2px 5px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
+    <div {...tip} ref={props.tag} role="img" aria-label={`${payTip(props.pays).title}. ${payTip(props.pays).line}`} data-cage-pays={String(at)} data-tip-clear={props.clear ? "" : undefined} className="display" style={{ ...TAG, position: "absolute", ...place, gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "2px 5px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
       <Glyph name="prize" size={phone ? 12 : 18} />
       {shown.map((p, i) => {
         const k = from + i + 1;

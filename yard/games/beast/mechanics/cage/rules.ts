@@ -25,7 +25,7 @@
 
 import type { CageCardEv, CageEvent, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, OutKind, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
-import type { PointCtx, RuleKit } from "./ops/family.ts";
+import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeBreaks, foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
@@ -91,8 +91,8 @@ function caged(s: CageState, port: CagePort): readonly ThingView[] {
  * makes of it: the half, once at most whoever halves it (There, There, or a thing in there with it: `halvedBy`), is one of
  * those. A loose thing's is what it would be in the cage as it stands.
  */
-export function pushOf(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView): number {
-  return pushAs(s, ctx, th, inCage(s, th.uid) && halvedBy(s, port, ctx)?.on === th.uid);
+export function pushOf(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, told?: PushTold): number {
+  return pushAs(s, ctx, th, inCage(s, th.uid) && halvedBy(s, port, ctx)?.on === th.uid, told);
 }
 
 /** Whose push a thing in the cage halves now, and which thing does (cage/foes `halves`), by uid; null where none does. */
@@ -100,9 +100,11 @@ export const halvedBy = (s: CageState, port: CagePort, ctx: RuleCtx): { readonly
   s.foes === undefined ? null : foesHalve(s, () => caged(s, port).map((th) => ({ uid: th.uid, push: pushAs(s, ctx, th, false) })));
 
 /** A thing's push, with or without the half a thing in there with it gives it. */
-function pushAs(s: CageState, ctx: RuleCtx, th: ThingView, halved: boolean): number {
-  const own = th.push + (s.foes === undefined ? 0 : foesPush(s, ctx, th.uid)) + (ctx.t.panic === "on" ? (s.panic[key(th.uid)] ?? 0) : 0);
-  return acts("push") ? Math.max(0, at.push({ s, ctx, th, halved }, own)) : own;
+function pushAs(s: CageState, ctx: RuleCtx, th: ThingView, halved: boolean, told?: PushTold): number {
+  const rule = s.foes === undefined ? 0 : foesPush(s, ctx, th.uid);
+  if (rule !== 0) told?.("rule", rule);
+  const own = th.push + rule + (ctx.t.panic === "on" ? (s.panic[key(th.uid)] ?? 0) : 0);
+  return acts("push") ? Math.max(0, at.push({ s, ctx, th, halved, ...(told === undefined ? {} : { told }) }, own)) : own;
 }
 
 /** How many heads a thing counts as in the cage: one, or what the families' `heads` point makes it (A3 r1: Special Guest). */
