@@ -1550,14 +1550,14 @@ export const gateTip = (caught: readonly string[]): { readonly title: string; re
 });
 
 /** The hard rooms walked past, caught at the gate, on a won run's end card: the gate's mark and how many, who behind its hover. */
-function GateCaught(props: { readonly o: BeastObs }) {
+function GateCaught(props: { readonly o: BeastObs; readonly style?: CSSProperties | undefined }) {
   const caught = caughtAtGate(gameAt(props.o), props.o);
   const tip = useTip(gateTip(caught), { focusable: false });
   // On a phone a finger taps it for its words: a tap's height (the beast-phone verifier, r1: 44 by 27).
   const phone = useForm() === "phone";
   if (caught.length === 0) return null;
   return (
-    <span {...tip} role="img" aria-label={gateTip(caught).title} data-gate-caught={caught.length} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", ...(phone ? { minHeight: TAP, minWidth: TAP } : {}) }}>
+    <span {...tip} role="img" aria-label={gateTip(caught).title} data-gate-caught={caught.length} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", ...(phone ? { minHeight: TAP, minWidth: TAP } : {}), ...props.style }}>
       <Glyph name="gate" size={26} />
       <span>{caught.length}</span>
     </span>
@@ -1625,13 +1625,14 @@ function Ending(props: Dressed) {
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
   const again = o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} noDeal={offer} style={{ ...MAIN, ...ends, ...(phone ? { flex: last && !under ? "1 0 100%" : "1.4 1 0" } : {}) }} />;
-  const caught = won && o !== null && <GateCaught o={o} />;
+  const caught = won && o !== null && <GateCaught o={o} style={under ? { flex: "none", padding: "0 8px", borderRadius: 8, background: "var(--ground)", color: "var(--paper)" } : undefined} />;
+  const quiet = under ? { ...ends, background: "var(--ground)" } : ends;
   const ways = (
     <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone && !under ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
-      <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...ends }} onClick={() => props.send({ kind: "title" })}>
+      <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...quiet }} onClick={() => props.send({ kind: "title" })}>
         TITLE SCREEN
       </TipButton>
-      <ChooseButton send={props.send} deals={!offer} style={ends} />
+      <ChooseButton send={props.send} deals={!offer} style={quiet} />
       {again}
     </span>
   );
