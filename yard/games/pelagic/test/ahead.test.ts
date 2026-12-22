@@ -16,6 +16,7 @@ import type { Ahead, Told, ToldOf } from "../mechanics/types.ts";
 import { FALL, FALL_EV } from "../mechanics/types.ts";
 import { fallIn, fightOf, read } from "./helpers/fight.ts";
 import { eat, stage, strike, withHunt } from "./helpers/hunt.ts";
+import { Water } from "./helpers/water.ts";
 
 /** A small keyed generator: the test's own picks, the same on every machine. */
 function dice(seed: number): (n: number) => number {
@@ -127,6 +128,14 @@ describe("what an action is said to do", () => {
     expect(n.past).toBeGreaterThan(200);
     expect(n.left).toBeLessThan(n.past / 20);
   }, 120_000);
+
+  // Regression (found 2026-12-22): one told to strike and still guard a dark hunter's strike was shown doing neither.
+  it("is its strike too where it strikes and still guards what a dark hunter hides", () => {
+    const w = new Water({ hunt: "a2-first-lamp", floor: ["rockfish"] });
+    w.s.flags["turn.wake"] = 1;
+    const told = ahead(w.game, w.state, { t: "endTurn", payload: "100:s>h" })!.told.map((t) => t.ev);
+    expect(told.slice(0, 2)).toEqual(["block", "blow"]);
+  });
 
   it("is told well within a frame of the screen on a busy floor, and so is the whole view", () => {
     const kin = { squid: { power: 2, toughness: 6, moves: [[eat(2)]] }, crab: { power: 2, toughness: 5, moves: [[strike(2)]] } } as const;

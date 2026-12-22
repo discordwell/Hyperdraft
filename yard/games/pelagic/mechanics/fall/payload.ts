@@ -41,8 +41,10 @@ function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownS
   if (o.kind === "w") return null;
   if (o.kind === "r") return has(es, s, f, "rise") ? null : `${who} has no Rise, or no card to rise as.`;
   if (o.guards !== undefined) {
-    // A dark hunter's strikes are not known to the last, so any of them may be guarded.
-    const dark = shown.some((x) => x.hidden === true);
+    // A dark hunter's strikes are not known to the last, so any of them may be guarded; nor is one, as the turn is read
+    // ahead, that shows nothing at all.
+    const hunter = theHunter(es);
+    const dark = shown.some((x) => x.hidden === true) || (hunter !== null && enemyByUid(es, hunter)?.intent === null);
     if (!shown.some((x) => x.ref === o.guards) && !(dark && typeof o.guards === "string")) return typeof o.guards === "string" ? `The hunter shows no such strike for ${who} to guard.` : `${foeName(o.guards, es)} shows no strike for ${who} to guard.`;
   }
   if (o.kind === "g") {
