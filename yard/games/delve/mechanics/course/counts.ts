@@ -19,7 +19,7 @@
 import type { CardId, CountDef, EncSim, Json } from "../../../../packages/core/src/index.ts";
 import { createCard, gainPlace, starterTier, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseState, FeedKind, Tier } from "../types.ts";
-import { dataFn } from "./data.ts";
+import { heldData } from "./data.ts";
 import { fedCount, feedWeight, lightsLit, onCourse } from "./ops/counts.ts";
 import { oreBeyondOf } from "./ops/dig.ts";
 
@@ -31,7 +31,7 @@ const whole = (n: number): number => Math.max(0, Math.round(n));
  * exhausted pile, where it waited while it stood. A light beside the course counts too, so it goes before those on blocks.
  */
 function throwDownTo(es: EncSim, c: CourseState, kind: FeedKind, n: number): void {
-  const data = dataFn(es.game);
+  const data = heldData(es);
   const weight = (b: Built): number => feedWeight(c, data(b.card), kind, b.tier);
   // A4 r3 fixer (2026-12-19; LN444, LN468): a wall that holds a Lamp Niche's light is a light lit too; what is taken is
   // its light, which goes dark, and the wall stands (it is no light by its card, so it was never taken and the count
@@ -61,7 +61,7 @@ function firstFree(c: CourseState): number | null {
  * "encounter"), waiting in the exhausted pile while it stands, as a keepsake's Cairn does at a fight's start.
  */
 function buildUpTo(es: EncSim, c: CourseState, n: number): void {
-  const data = dataFn(es.game);
+  const data = heldData(es);
   const tier = starterTier(es.game) as Tier;
   for (let at = firstFree(c); at !== null && fedCount(c, data, "cairn") < n; at = firstFree(c)) {
     const uid = createCard(es.run, BUILT_CAIRN as CardId, tier, "encounter", gainPlace(es.state));
@@ -74,11 +74,11 @@ function buildUpTo(es: EncSim, c: CourseState, n: number): void {
 
 /** Sets the Cairns standing to `n`: thrown down to it, or built up to it. */
 function setCairns(es: EncSim, c: CourseState, n: number): void {
-  if (fedCount(c, dataFn(es.game), "cairn") > n) throwDownTo(es, c, "cairn", n);
+  if (fedCount(c, heldData(es), "cairn") > n) throwDownTo(es, c, "cairn", n);
   else buildUpTo(es, c, n);
 }
 
-const standing = (kind: FeedKind) => (es: EncSim, s: Json): number => fedCount(stateOf(s), dataFn(es.game), kind);
+const standing = (kind: FeedKind) => (es: EncSim, s: Json): number => fedCount(stateOf(s), heldData(es), kind);
 
 /** The course's counts (`Mechanic.counts`), in the order the screen draws them. */
 export function courseCounts(): readonly CountDef[] {
@@ -105,7 +105,7 @@ export function courseCounts(): readonly CountDef[] {
       id: "lights",
       name: "lights lit",
       on: "fight",
-      read: (es, s) => lightsLit(stateOf(s), dataFn(es.game)),
+      read: (es, s) => lightsLit(stateOf(s), heldData(es)),
       set: (es, s, n) => throwDownTo(es, stateOf(s), "light", whole(n)),
       says: "Each light I set stays lit and lights every foe, so foes in the dark cannot get past my Guard, and the lamplight cards count the lights lit.",
       // Set as the Work fires; a light on a block goes when laid over or thrown down. Taken away, foes are in the dark and

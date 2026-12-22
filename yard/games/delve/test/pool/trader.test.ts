@@ -41,9 +41,9 @@ describe("P-trader: Tansy's own cards, as the skeleton decides them", () => {
 
   it("each says at stone what it does, from its data", () => {
     expect(KEYS.map((k) => [k, text(k)])).toEqual([
-      ["throughstone", `Stays on its block. Each wall standing to its right gains ${M()} health. It counts as a Cairn. Width 1.`],
+      ["throughstone", `Wall ${2 * M()}, +${M()} each fire. It counts as a Cairn. At 0 health it breaks. Width 1.`],
       ["cairnhammer", `Edge. Hit the front foe for ${M()}. Hit the front foe once, for ${M()} for each Cairn standing on the course. Width 1.`],
-      ["claimcairn", "Stays on its block. The seam gains 2 ore; ore dug past the seam's own counts as beyond it. It counts as a Cairn. Width 1."],
+      ["claimcairn", "Stays on its block. At every Work it digs 2 ore from the seam, even with the face covered. It counts as a Cairn. Width 1."],
       ["walling", `Edge. Hit the front foe for ${M()}. Every wall standing gains ${M()} health. Width 1.`],
       ["shalewall", `Wall ${M() + 2}, +${M()} each fire. A foe that hits it gains ${M()} Cracks. At 0 health it breaks. Width 1.`],
       ["mallet", `Edge. Hit the front foe for ${M()}. Every lit foe gains 1 Blinded. Width 1.`],
@@ -60,30 +60,13 @@ describe("P-trader: Tansy's own cards, as the skeleton decides them", () => {
 });
 
 describe("P-trader: what each does in a Work", () => {
-  it("Through-Stone mends each wall to its right at every Work, and counts as a Cairn", () => {
-    const { c } = workOnce([lay(1, "throughstone" as KindKey, 0)], { cards: [wall], course: { built: [built(2, wall, 1, { health: 10 })] } });
-    // The wall's own fire mends its own mend (M) too, after the Through-Stone's M.
-    expect(c.built.find((b) => b.uid === 2)!.health).toBe(10 + M() + M());
-    const counted = workOnce([lay(1, "throughstone" as KindKey, 0), lay(2, "drive", 1)], { foes: [{ hp: 999 }] });
-    // Drive Home with one Cairn standing: 1 + rise(1) separate hits.
-    expect(hitsBy(counted.f.calls, 2)).toHaveLength(2);
-  });
-
+  // Through-Stone and Claim Cairn are played in test/pool/walls-stones.test.ts (2026-12-22).
   it("Cairn Hammer hits once for M, and once more for M for each Cairn standing", () => {
     const none = workOnce([lay(1, "cairnhammer" as KindKey, 0)], { foes: [{ hp: 999 }] });
     const two = workOnce([lay(3, "cairnhammer" as KindKey, 2)], { foes: [{ hp: 999 }], cards: [cairn], course: { built: [built(1, cairn, 0), built(2, cairn, 1)] } });
     expect(callsOf(none.f.calls, "hit").map((h) => h.amount)).toEqual([M()]);
     // Each Cairn lifts the cards to its right a tier, so the hammer fires two tiers up.
     expect(callsOf(two.f.calls, "hit").map((h) => h.amount)).toEqual([M(STONE + 2), 2 * M(STONE + 2)]);
-  });
-
-  it("Claim Cairn puts D ore in the seam at every Work it stands, and counts as a Cairn", () => {
-    const first = workOnce([lay(1, "claimcairn" as KindKey, 0)]);
-    expect(first.c.seam.ore).toBe(first.c.seam.start + 2);
-    const again = workOnce([], { course: { ...first.c, built: first.c.built.map((b) => ({ ...b })) } });
-    expect(again.c.seam.ore).toBe(first.c.seam.start + 4);
-    const counted = workOnce([lay(1, "claimcairn" as KindKey, 0), lay(2, "drive", 1)], { foes: [{ hp: 999 }] });
-    expect(hitsBy(counted.f.calls, 2)).toHaveLength(2);
   });
 
   it("Walling Hammer hits the front foe and mends every wall, the ones to its left among them", () => {
