@@ -549,12 +549,18 @@ def make_spree_resolve(modes: Sequence[SpreeMode]):
     targets as it resolves (``_resolve_spree_mode_chain``).
     """
     mode_list = list(modes)
+    names = tuple(mode.name for mode in mode_list)
+
+    def _has_these(obj: Optional[GameObject]) -> bool:
+        """Whether this is the resolve of ``obj``'s card. Known by its modes and not by ``is``: a copy of the game (every step at
+        the table is one) holds a copy of the function for the spell on its stack, and the card keeps the first."""
+        return getattr(getattr(getattr(obj, "card_def", None), "resolve", None), "spree_modes", None) == names
 
     def _resolving_spell(state: GameState) -> Optional[GameObject]:
         stack_zone = state.zones.get("stack")
         for oid in reversed(stack_zone.objects if stack_zone else []):
             obj = state.objects.get(oid)
-            if obj is not None and getattr(getattr(obj, "card_def", None), "resolve", None) is _resolve:
+            if _has_these(obj):
                 return obj
         return None
 
@@ -573,13 +579,12 @@ def make_spree_resolve(modes: Sequence[SpreeMode]):
                 if not key.startswith(TURN_DATA_SPREE_KEY + ":"):
                     continue
                 obj = state.objects.get(key.split(":", 1)[1])
-                if obj is not None and getattr(getattr(obj, "card_def", None), "resolve", None) is _resolve:
+                if _has_these(obj):
                     spell_obj, chosen = obj, (list(val) if isinstance(val, list) else [int(val)])
                     break
         if spell_obj is None:
             spell_obj = next(
-                (o for o in state.objects.values()
-                 if getattr(getattr(o, "card_def", None), "resolve", None) is _resolve),
+                (o for o in state.objects.values() if _has_these(o)),
                 None,
             )
             if spell_obj is None:
@@ -609,6 +614,7 @@ def make_spree_resolve(modes: Sequence[SpreeMode]):
             events.extend(_run_effect(mode, spell_obj, state, legal.get(idx, [])))
         return events
 
+    _resolve.spree_modes = names
     return _resolve
 
 
