@@ -9,6 +9,7 @@ import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { moodOf } from "./skin/light.ts";
+import { tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -244,7 +245,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
     backdrop: game.content.cases[enc.case.id]!.place.plate,
     figures: l.figures.map((f) => {
       const e = enemies.find((x) => enemyId(x.uid) === f.id);
-      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: f.feet, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false };
+      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: f.feet, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, ...(e === undefined ? {} : { mood: tellsOf(o, v, e) }) };
     }),
     acting: null,
     bandTop: l.bandTop,

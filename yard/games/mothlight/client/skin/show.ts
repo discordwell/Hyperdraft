@@ -2,6 +2,7 @@
 // (theatre.tsx) says where everyone stands and what the light is; nothing here keeps time or reads the game.
 
 import * as THREE from "three";
+import type { Cast } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { mover, release } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
@@ -13,6 +14,7 @@ import type { Pen } from "./pen.ts";
 import { makePen, tint } from "./pen.ts";
 import { makePip } from "./pip.ts";
 import { makeFoe } from "./foes.ts";
+import type { Tells } from "./foes/kit.ts";
 
 /** Where one figure stands this frame, on the glass: its middle, its size, and how it moves. */
 export type Stand = {
@@ -24,6 +26,8 @@ export type Stand = {
   readonly act: Act | null; readonly away: number;
   /** 0 to 1: how far a felled foe has gone down into the sea. */
   readonly sunk: number;
+  /** What a foe's body is told of the fight (tells.ts), eased. */
+  readonly tells?: Tells;
 };
 
 /** What the lantern and the sky say this frame. */
@@ -67,9 +71,9 @@ const DEEP = 1e3;
 
 type Eye = { readonly at: THREE.Vector3; readonly color: THREE.Color; readonly size: number };
 
-/** Where a foe's own light comes from: the brightest spots of its body, found in its shape so a new creature has them too. */
-function eyesOf(root: THREE.Object3D): readonly { readonly part: THREE.Object3D; readonly eye: Eye }[] {
-  const spots: { part: THREE.Object3D; sum: THREE.Vector3; color: THREE.Color; n: number; low: THREE.Vector3; high: THREE.Vector3 }[] = [];
+/** Where a foe's own light comes from: the brightest spots of its body, found in its shape so a new creature has them too; and the lamp of its own each is lit by. */
+function eyesOf(root: THREE.Object3D): readonly { readonly part: THREE.Object3D; readonly eye: Eye; readonly lamp: number }[] {
+  const spots: { part: THREE.Object3D; lamp: number; sum: THREE.Vector3; color: THREE.Color; n: number; low: THREE.Vector3; high: THREE.Vector3 }[] = [];
   const v = new THREE.Vector3(), c = new THREE.Color();
   root.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
@@ -78,8 +82,9 @@ function eyesOf(root: THREE.Object3D): readonly { readonly part: THREE.Object3D;
     for (let i = 0; i < finish.count; i++) {
       if (finish.getZ(i) < 0.9) continue;
       v.fromBufferAttribute(at, i);
-      let s = spots.find((o) => o.part === node && v.distanceTo(o.sum.clone().divideScalar(o.n)) < 9);
-      if (s === undefined) spots.push((s = { part: node, sum: new THREE.Vector3(), color: new THREE.Color(0, 0, 0), n: 0, low: v.clone(), high: v.clone() }));
+      const lamp = finish.getW(i);
+      let s = spots.find((o) => o.part === node && o.lamp === lamp && v.distanceTo(o.sum.clone().divideScalar(o.n)) < 9);
+      if (s === undefined) spots.push((s = { part: node, lamp, sum: new THREE.Vector3(), color: new THREE.Color(0, 0, 0), n: 0, low: v.clone(), high: v.clone() }));
       s.sum.add(v);
       s.low.min(v);
       s.high.max(v);
@@ -88,15 +93,16 @@ function eyesOf(root: THREE.Object3D): readonly { readonly part: THREE.Object3D;
       s.n++;
     }
   });
-  return spots.sort((a, b) => b.n - a.n).slice(0, 4).map(({ part, sum, color, n, low, high }) => ({
-    part, eye: { at: sum.divideScalar(n), color: color.multiplyScalar(1 / n), size: Math.min(22, high.distanceTo(low)) },
+  return spots.sort((a, b) => b.n - a.n).slice(0, 4).map(({ part, lamp, sum, color, n, low, high }) => ({
+    part, lamp, eye: { at: sum.divideScalar(n), color: color.multiplyScalar(1 / n), size: Math.min(22, high.distanceTo(low)) },
   }));
 }
 
 function actor(art: string) {
   const group = new THREE.Group();
   const pip = art === "hero" ? makePip() : null;
-  const model = pip ?? makeFoe(art.replace(/^enemy\//, ""));
+  const foe = pip === null ? makeFoe(art.replace(/^enemy\//, "")) : null, told: { now: Tells } = { now: {} };
+  const model: Cast = foe === null ? pip! : { root: foe.root, plays: foe.plays, animate: (time, attack, hit, act) => foe.animate(time, attack, hit, act, told.now) };
   const moves = mover(model);
   group.add(moves.bob);
   // The water's face, for one that goes down through it; far below everyone else.
@@ -104,7 +110,7 @@ function actor(art: string) {
   if (pip === null) model.root.traverse((node) => {
     if (node instanceof THREE.Mesh) for (const m of [node.material].flat() as THREE.Material[]) m.clippingPlanes = [water];
   });
-  return { group, moves, water, art, pip, stands: [0, 0] as readonly [across: number, up: number], eyes: pip === null ? eyesOf(model.root) : [] };
+  return { group, moves, water, art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: pip === null ? eyesOf(model.root) : [] };
 }
 
 export type Show = ReturnType<typeof makeShow>;
@@ -182,6 +188,10 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       group.scale.set(s.size * shown * s.sx, s.size * shown * s.sy, s.size * shown);
       group.rotation.z = s.turn - 0.35 * s.sunk;
       a.pip?.light(burn);
+      if (a.pip === null) {
+        const near = Math.min(...stands.flatMap((o) => (o.id === s.id || o.id === "hero" || o.alpha < 0.5 ? [] : [Math.abs(o.x - s.x) / s.size])));
+        a.told.now = near === Infinity ? s.tells ?? {} : { ...s.tells, apart: near };
+      }
       // Its light, its shadow and what strikes it go with it where a move of its own takes it.
       const [across, up] = (a.stands = a.moves.animate(time, s.attack, s.hit, s.act, s.away));
       const x = s.x + across * s.size, y = s.y - down + up * s.size;
@@ -195,13 +205,15 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       } else if (group.visible) {
         foes.push({ x, wide: s.size * 0.62 * shown });
         const awake = s.alpha * Math.max(0, 1 - 1.6 * s.sunk);
-        if (awake > 0) for (const { part, eye } of a.eyes) {
+        if (awake > 0) for (const { part, eye, lamp } of a.eyes) {
+          const burns = Math.min(1.4, a.lamps[lamp] ?? 1);
+          if (burns < 0.05) continue;
           at.copy(eye.at);
           part.localToWorld(at);
           const wide = eye.size * part.getWorldScale(new THREE.Vector3()).x * shown;
           const c: readonly [number, number, number] = [0.4 + 0.6 * eye.color.r, 0.4 + 0.6 * eye.color.g, 0.4 + 0.6 * eye.color.b];
-          air.put("dot", at.x, at.y, wide * 3.4, wide * 3.4, 0, c, (0.3 + 0.25 * l.cover + 0.35 * s.attack) * awake, 1, 0, 2.2);
-          if (eyes.length < 4) eyes.push({ x: at.x, y: at.y, z: 0.6, reach: 0.9 + wide, power: (0.34 + 0.5 * s.attack) * awake, color: eye.color });
+          air.put("dot", at.x, at.y, wide * 3.4, wide * 3.4, 0, c, (0.3 + 0.25 * l.cover + 0.35 * s.attack) * awake * burns, 1, 0, 2.2);
+          if (eyes.length < 4) eyes.push({ x: at.x, y: at.y, z: 0.6, reach: 0.9 + wide, power: (0.34 + 0.5 * s.attack) * awake * burns, color: eye.color });
         }
       }
       air.put("dot", x, ground + 0.02, s.size * 1.25, s.size * 0.16, 0, INK, (0.5 * s.alpha * (1 - s.sunk)) / (1 + Math.max(0, up)), 0, 0, -2.5);

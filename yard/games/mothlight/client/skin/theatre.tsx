@@ -10,6 +10,7 @@ import { StandardStage } from "../../../../packages/shell/src/stage/Stage.tsx";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
+import type { Tell, Tells } from "./foes/kit.ts";
 import { makeFray, say } from "./fray.ts";
 import type { Mood } from "./light.ts";
 import { CATCHES, beaconAt, eclipseOf } from "./light.ts";
@@ -112,6 +113,39 @@ function makeWeather(first: Mood) {
   };
 }
 
+/** What each foe's body is told (tells.ts), every number on its way to where it was sent, by the figure's id. */
+function makeTold() {
+  const figures = new Map<string, { readonly numbers: Map<Tell, Drift>; fedAt: number }>();
+  return {
+    /** `came`: it joined a fight under way, so it is seen to get up. */
+    set(t: number, id: string, next: Tells, still: boolean, came: boolean) {
+      let f = figures.get(id);
+      if (f === undefined) {
+        figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER }));
+        const fresh = new Drift(came && !still ? 1 : 0);
+        fresh.send(t + 200, 0, 1300);
+        f.numbers.set("fresh", fresh);
+        return;
+      }
+      if (!still && (next.health ?? 0) > (f.numbers.get("health")?.to ?? 1)) f.fedAt = t;
+      for (const k of Object.keys(next) as Tell[]) if (!f.numbers.has(k)) f.numbers.set(k, new Drift(0));
+      for (const [k, n] of f.numbers) if (k !== "fresh") n.send(t, next[k] ?? 0, still ? 0 : k === "health" ? 220 : 380);
+    },
+    keep(ids: ReadonlySet<string>) { for (const id of figures.keys()) if (!ids.has(id)) figures.delete(id); },
+    /** `fell`: when it was felled, if it was. */
+    at(t: number, id: string, fell: number | undefined): Tells {
+      const f = figures.get(id);
+      if (f === undefined) return {};
+      const fed = t - f.fedAt;
+      return {
+        ...Object.fromEntries([...f.numbers].map(([k, n]) => [k, n.at(t)])),
+        fed: fed < 0 || fed > 3200 ? 0 : Math.min(1, fed / 350, (3200 - fed) / 900),
+        fallen: fell === undefined ? 0 : Math.min(1, Math.max(0, (t - fell) / 260)),
+      };
+    },
+  };
+}
+
 const PLAIN: Mood = { act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0 };
 
 export function Crossing(props: StageProps) {
@@ -133,13 +167,14 @@ export function Crossing(props: StageProps) {
     const director = driver.director;
     director.enters = true;
     const moodNow = (): Mood => ({ ...PLAIN, ...latest.current.scene.mood });
-    const weather = makeWeather(moodNow()), fray = makeFray();
+    const weather = makeWeather(moodNow()), fray = makeFray(), told = makeTold();
     let show: ReturnType<typeof makeShow>;
     try { show = makeShow(surface, moodNow().act, moodNow().beacons); }
     catch (error) { console.warn("Using illustrated stage", error); fail(true); return; }
     const pace = makePace();
-    /** Foes felled: when each begins to go down, and when it is gone. */
-    const felled = new Map<string, readonly [from: number, gone: number]>();
+    /** Foes felled: when each begins to go down, when it is gone, and when it was struck down. */
+    const felled = new Map<string, readonly [from: number, gone: number, at: number]>();
+    let opened = false;
     let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
     let facts: StageProbe;
 
@@ -167,7 +202,7 @@ export function Crossing(props: StageProps) {
         const fell = felled.get(rig.who), sunk = fell === undefined || pose.alpha === 0 ? 0 : Math.min(1, Math.max(0, (stamp - fell[0]) / (fell[1] - fell[0])));
         const size = rig.height * UNIT, down = rig.kind === "down";
         const stand: Stand = {
-          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, act, away: director.awayAt(rig, stamp),
+          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, act, away: director.awayAt(rig, stamp), tells: told.at(stamp, rig.who, fell?.[2]),
           x: (pose.x - w / 2 + director.punchAt(stamp)) * unit,
           y: (h / 2 - pose.y + rig.height * MIDDLE + rise - director.punchDownAt(stamp)) * unit - (down ? size * unit * 0.24 : 0),
           ...(fell === undefined ? { sx: pose.sx, sy: pose.sy * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 } : { sx: 1, sy: 1, turn: 0 }),
@@ -196,6 +231,9 @@ export function Crossing(props: StageProps) {
       if (!playing) { weather.stand(); felled.clear(); }
       const held = now.frozen === true && now.holding?.() !== true;
       weather.set(driver.time.now(), moodNow(), still || held);
+      for (const f of now.scene.figures) if (f.mood !== undefined) told.set(driver.time.now(), f.id, f.mood, still || held, opened);
+      told.keep(new Set([...now.scene.figures.map((f) => f.id), ...director.rigs.keys()]));
+      opened = true;
       if (held) { director.snap(); fray.clear(); }
       draw();
     };
@@ -214,7 +252,7 @@ export function Crossing(props: StageProps) {
       for (const b of cue.beats) if (b.beat === "pose") weather.cue(t, b.pose, still);
       if (!still) for (const b of cue.beats) if (b.beat === "defeat" && b.how === "fall") {
         const gone = t + director.goingMs(b.who, "fall", null);
-        felled.set(b.who, [Math.max(t + 120, gone - SINK_MS), gone]);
+        felled.set(b.who, [Math.max(t + 120, gone - SINK_MS), gone, t]);
       }
       if (cue.snap) fray.clear();
       else fray.cue(cue.beats, t, dur, still);

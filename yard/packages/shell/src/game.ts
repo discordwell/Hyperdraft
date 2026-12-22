@@ -670,6 +670,11 @@ export type StageFigure = {
    * Absent: every pose stands on the feet.
    */
   readonly lifts?: Readonly<Record<string, number>>;
+  /**
+   * How it stands in the fight, as numbers under the game's own names, for a stage of the game's own (`Theatre`) whose
+   * figures show it: a shell shut, a crust worn down. The shell's stage reads none of them.
+   */
+  readonly mood?: Readonly<Record<string, number>>;
 };
 
 /** A figure's pose lifts as the stage takes them (`StageFigure.lifts`), from its finals' manifest entry, both in stage units. */
