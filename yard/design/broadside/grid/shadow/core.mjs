@@ -136,7 +136,7 @@ function sunk(s, p, why = 'destroyed') { // a small ship of hers, or a torpedo
 function hitHer(s, x, y, way, n, by, { clears = 0, through = 0, ice = 0 } = {}) {
   const [dx, dy] = D[s.face], t = (x - s.x) * dx + (y - s.y) * dy, rel = (way - s.face + 4) % 4, across = rel % 2 === 1, b = across ? (rel === 1 ? 0 : 3) + bayAt(t) : -1
   const e = { t: 'hit', by, to: 'me', cell: [x, y], bay: b, dmg: 0, stopped: 0, card: null, lost: false }
-  if (across && s.tugs[b] && !ice) { const q = s.tugs[b]; q.holds--; e.card = 'tug'; e.stopped = n; if (q.holds <= 0) { s.tugs[b] = null; s.pile.push(q.card); e.lost = true } say(e); return }
+  if (across && s.tugs[b] && !ice) { const q = s.tugs[b]; q.holds--; e.card = 'tug'; e.of = q.card; e.stopped = n; if (q.holds <= 0) { s.tugs[b] = null; s.pile.push(q.card); e.lost = true } say(e); return }
   if (across && s.bays[b] && !through) {
     e.card = s.bays[b].card; e.stopped = n
     if (has(s, 'doors') && fullSide(s, b - (b % 3)) && !(s.shut & (b < 3 ? 1 : 2))) { s.shut |= b < 3 ? 1 : 2; e.doors = true }
@@ -212,9 +212,9 @@ export const tugOf = (s, b) => { const [x, y] = cell(s, ROWS[b % 3][b % 3 === 1 
 export function wheel(s, by) { if (s.helm || s.orders < 1 || s.over) return false; s.helm = { by, in: s.delay }; s.orders--; say({ t: 'order', is: 'given', what: 'wheel', by, in: s.delay }); return true }
 /** The wheel answers this turn. They see the Tugs pull, and choose again where to go. */
 export const canPull = (s) => has(s, 'bowTugs') && !s.helm && !s.over && s.orders >= PARTS.bowTugs.orders
-export function pull(s, by) { if (!canPull(s)) return false; s.helm = { by, in: 1 }; s.orders -= PARTS.bowTugs.orders; say({ t: 'order', is: 'begins', what: 'wheel', by, in: 1 }); if (RULES.seen) settle(s); return true }
+export function pull(s, by) { if (!canPull(s)) return false; s.helm = { by, in: 1 }; s.orders -= PARTS.bowTugs.orders; say({ t: 'order', is: 'begins', what: 'wheel', by, in: 1, tugs: 1 }); if (RULES.seen) settle(s); return true }
 export const canRing = (s, by) => has(s, 'telegraph') && !s.speeds && !s.over && s.orders > 0 && s.speed + by >= PARTS.telegraph.slow && s.speed + by <= PARTS.telegraph.fast
-export function ring(s, by) { if (!canRing(s, by)) return false; s.speeds = { to: s.speed + by, in: s.delay }; s.orders--; return true }
+export function ring(s, by) { if (!canRing(s, by)) return false; s.speeds = { to: s.speed + by, in: s.delay }; s.orders--; say({ t: 'order', is: 'given', what: 'speed', by, in: s.delay }); return true }
 export const canFire = (s) => !s.fire && !s.anchored && s.bays.some((c, b) => c && CARDS[c.card].count && !s.tugs[b])
 export function fire(s) { if (!canFire(s) || s.orders < 1 || s.over) return false; s.fire = 1; s.orders--; say({ t: 'order', is: 'given', what: 'fire', in: 1 }); return true }
 export const fullSide = (s, q) => !!(s.bays[q] && s.bays[q + 1] && s.bays[q + 2])

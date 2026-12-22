@@ -1,6 +1,7 @@
 // Counts on whole fights, faster than ../players/table.mjs because it plays core.mjs directly. What it found stands in README.md.
 //   node shadow/count.mjs fights [who=three,once+,shot+,park] [deck=first] [lineup=convoy,last] [seeds=80]
 //   node shadow/count.mjs cards  [plan=side,under,boats] [seeds=80]     a built deck, and with one more card: what the middle and the best card of an offer do
+//   node shadow/count.mjs uses   [who=three] [seeds=80]     every card and part of the offers: how often it does what it says in the very next fight, what a voyage with it wins, and how long a decided fight goes on
 //   node shadow/count.mjs parts  [who=three] [plan=side,under,boats,pass] [seeds=80] [part=none,doors]     whole voyages, the last fight with each part and with none
 // Also: add=hook,hook less=fighters (for fights: cards more, and kinds left out), foe=laden.size.8,laden.throws.2 (other numbers for a foe), from=100 (first seed), left=10 (her lights at the start), cores=4.
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
@@ -110,11 +111,36 @@ export const PLAYERS = {
 for (const who of ['once', 'shot', 'twice']) PLAYERS[`${who}+`] = turns(PLAYERS[who])
 
 // ------------------------------------------------ jobs: { who, seeds: [first, how many], and a fight { lineup, deck, parts, left } or a voyage { own } }
-const play = (who, s, seen = null) => { while (!s.over && s.turn <= 40) { const p = PLAYERS[who](s); C.listen(seen); s = go(s, p); C.listen(null) } return s }
+const play = (who, s, seen = null) => { while (!s.over && s.turn <= 40) { const p = PLAYERS[who](s); C.listen(seen); s = go(s, p); C.listen(null); seen?.push({ t: 'tick', big: [...s.foes, ...s.late].filter((f) => FOES[f.kind].worth > 12).length, all: s.foes.length + s.late.length }) } return s }
+/** A card or a part did what its own words say, and not only what any card does. n: what the bay brought, before a full side doubled it. */
+const DOES = {
+  roll: (e) => e.t === 'gun' && e.full, breath: (e, n) => n > 1, hands: (e, n) => n > 1, echo: (e, n) => n > 1, escort: (e, n) => n > 2,
+  hook: (e, n, next) => e.t === 'gun' && next.some((q) => q.is === 'held'), gust: (e, n, next) => e.t === 'gun' && next.some((q) => q.by === 'gust' || q.t === 'crash'),
+  winch: (e) => e.t === 'use' && e.id === 'winch', deep: (e) => e.t === 'gone' && e.held?.length, torpedo: (e) => e.t === 'hit' && e.by === 'torpedo' && e.to !== 'me', tug: (e) => e.t === 'hit' && e.of === 'tug',
+  telegraph: (e) => e.t === 'order' && e.is === 'given' && e.what === 'speed', bowTugs: (e) => e.t === 'order' && e.tugs, breech: (e) => e.t === 'gun' && e.bay % 3 === 1, doors: (e) => e.t === 'hit' && e.doors, davits: (e) => e.t === 'hit' && e.card === 'tug' && e.lost,
+}
+const does = (what, seen, parts) => { const mine = CARDS[what]?.count ? (e) => e.t === 'gun' && e.card === what : () => true; return seen.filter((e, i) => mine(e) && DOES[what](e, e.t === 'gun' ? e.shot / (e.full ? 2 : 1) / (e.bay % 3 === 1 && parts.includes('breech') ? 2 : 1) : 0, seen.slice(i + 1, (i + 1 + seen.slice(i + 1).findIndex((q) => q.t === 'gun') || 0) || i + 9))).length }
+/** Turns from the end of the last big ship to the end of the fight. */
+const tail = (seen) => { const turns = seen.filter((e) => e.t === 'tick'), i = turns.findIndex((e) => !e.big); return i < 0 ? 0 : turns.length - 1 - i }
 const JOBS = {
   fight({ who, lineup, deck, parts, left, seeds: [from, n] }) {
     const t = { n, won: 0, lights: 0, turns: 0, late: 0, crushed: 0, two: 0 }
     for (let i = from; i < from + n; i++) { const seen = [], s = play(who, C.newFight(i, R.FOES_OF[lineup], { deck, parts, left }), seen), under = seen.filter((e) => e.t === 'gone' && e.why === 'crushed').length; t.crushed += under; t.two += under > 1; t.turns += s.turn; if (s.over === 'won') { t.won++; t.lights += s.lights } if (!s.over) t.late++ }
+    return t
+  },
+  /** The first fight once a seed; then for each card the second fight with it and the last one, and for each part the last one after a second fight without a card. */
+  uses({ who, cards, parts, seeds: [from, n] }) {
+    const t = {}, add = (k, v = 1) => { t[k] = (t[k] ?? 0) + v }
+    const fight = (v, what) => { const seen = [], s = play(who, V.fight(R, v), seen); add('fights'); if (s.over === 'won') { add('ends'); add('tail', tail(seen)); add('long', tail(seen) > 2) } if (what) { const k = does(what, seen, v.parts) / (v.deck.filter((c) => c === what).length || 1); add(`${what} next`); add(`${what} uses`, k); add(`${what} none`, !k) } return s }
+    for (let i = from; i < from + n; i++) {
+      const v = V.sail(R, i), s = fight(v); if (s.over !== 'won') continue; const w = V.beaten(R, v, s)
+      for (const c of [null, ...cards]) {
+        const v2 = V.take(w, c, null), s2 = fight(v2, c), last = s2.over === 'won' && V.beaten(R, v2, s2); add(`${c} sailed`)
+        if (!last) continue; if (fight(V.take(last, null, null)).over === 'won') add(`${c} won`)
+        if (!c) for (const p of parts) { add(`${p} sailed`); if (fight(V.take(last, null, p), p).over === 'won') add(`${p} won`) }
+        if (!c) add('came')
+      }
+    }
     return t
   },
   /** The first two fights once a seed, taking what is in `own` or nothing; then the last one with each part. */
@@ -139,7 +165,7 @@ async function count(jobs, cores, set) {
   return out
 }
 
-if (!isMainThread) parentPort.on('message', (j) => { for (const [kind, k, v] of j.set) (kind === 'rules' ? RULES : FOES[kind])[k] = v; parentPort.postMessage({ id: j.id, t: JOBS[j.own ? 'voyage' : 'fight'](j) }) })
+if (!isMainThread) parentPort.on('message', (j) => { for (const [kind, k, v] of j.set) (kind === 'rules' ? RULES : FOES[kind])[k] = v; parentPort.postMessage({ id: j.id, t: JOBS[j.cards ? 'uses' : j.own ? 'voyage' : 'fight'](j) }) })
 else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   /** The first deck and what was chosen for one plan. `own`: what that plan takes on a voyage, best first. */
   const PLANS = {
@@ -167,5 +193,8 @@ else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else if (what === 'parts') {
     const parts = o.part ? o.part.split(',') : ['none', ...R.VOYAGE.parts.map((p) => p.id)], jobs = o.who.split(',').flatMap((who) => o.plan.split(',').map((p) => ({ who, own: PLANS[p].own, parts, seeds, p }))), out = await count(jobs, cores, set)
     jobs.forEach((j, i) => { const t = out[i]; console.log(`${j.who} ${j.p}: ${t.came} of ${t.n} voyages came to the last fight. Won with ${parts.map((p) => `${p} ${t[p]}`).join(', ')}${t.late ? `; ${t.late} of ${t.came * parts.length} last fights never end` : ''}`) })
-  } else console.log('fights, cards or parts: see the first lines of this file')
+  } else if (what === 'uses') {
+    const [t] = await count([{ who: o.who, cards: R.VOYAGE.cards, parts: R.VOYAGE.parts.map((p) => p.id), seeds }], cores, set), line = (c) => `${c.padEnd(9)} ${(t[`${c} uses`] / t[`${c} next`]).toFixed(1)} times a fight (each copy), never in ${pc(t[`${c} none`], t[`${c} next`])} of 100; ${pc(t[`${c} won`] ?? 0, t[`${c} sailed`])} of 100 won`
+    console.log(`After the first fight, a card (without one ${pc(t['null won'], t['null sailed'])} of 100 won, ${t['null sailed']} each):\n${R.VOYAGE.cards.map(line).join('\n')}\nBefore the last fight, a part (without one ${pc(t['null won'], t.came)} of 100 won, ${t.came} each):\n${R.VOYAGE.parts.map((p) => line(p.id)).join('\n')}\nFrom the last big ship to the end: ${(t.tail / t.ends).toFixed(1)} turns, more than two in ${pc(t.long, t.ends)} of 100 fights`)
+  } else console.log('fights, cards, uses or parts: see the first lines of this file')
 }
