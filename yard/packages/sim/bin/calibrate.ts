@@ -101,7 +101,7 @@ if (fitOut !== null) {
 }
 
 /** The spec with every keyed roll salted by `salt`. */
-const salted = (s: BotSpec, salt: number): BotSpec => ({ ...s, ...(s.fallible === undefined ? {} : { fallible: { ...s.fallible, salt } }), ...(s.spread === undefined ? {} : { spread: { ...s.spread, salt } }) });
+const salted = (s: BotSpec, salt: number): BotSpec => ({ ...s, ...(s.fallible === undefined ? {} : { fallible: { ...s.fallible, salt } }), ...(s.spread === undefined ? {} : { spread: { ...s.spread, salt } }), ...(s.habits === "full" ? { habitsSalt: salt } : {}) });
 const task = (spec: BotSpec, list: readonly number[]): Task => ({ game: flags.game, spec, seeds: list, difficulty: flags.difficulty, overrides: flags.overrides });
 const own: Task[] = Array.from({ length: salts }, (_, salt) => task(salted(flags.spec, salt), seeds));
 const dev: Task[] = devRuns === 0 ? [] : chunk(seedsOf("dev", devRuns, 0), Math.min(flags.taskSize, 25)).map((s) => task(flags.spec, s));
