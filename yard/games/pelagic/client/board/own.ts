@@ -13,6 +13,8 @@ export type Own = {
   readonly word: Said["word"];
   readonly says: string;
   readonly count: Said["count"];
+  /** What is so at this moment, in words, where the count does not say it. */
+  readonly now: string | null;
   /** What the count comes to with the key in the hand and by the end of the plan, where that is another number. */
   readonly then: number | null;
   /** What its body shows (skin/poses.ts `Motion.n`), now and by the plan. */
@@ -28,27 +30,24 @@ const partOf = (i: IntentView | null, ev: string): number | null => {
 };
 export const rests = (e: EnemyView): boolean => partOf(e.intent, "rest") !== null;
 
-/** The number a body wears for a count: how many places the ring has taken, else the count itself. */
-const worn = (own: Said, n: number): number => (own.count?.what === "places" ? own.count.of - n : n);
-
 export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"], out: Outcome | null): Own | null {
   const own = view?.own ?? null;
   if (own === null) return null;
-  if (own.count === null) {
-    const on = rests(foe) || partOf(foe.intent, "tail") !== null ? 1 : 0;
-    return { ...own, then: null, wears: on, will: on };
-  }
-  const { n, what } = own.count;
+  // One that counts nothing shows whether it does this turn what it says it will: it is under, its tail is up.
+  const wears = own.figure ?? (rests(foe) || partOf(foe.intent, "tail") !== null ? 1 : 0);
+  if (own.count === null) return { ...own, then: null, wears, will: wears };
+  const { n, of, what } = own.count;
   // With the key in the hand let go; then all the engine tells of the turn's end, the hunt's turn and what starts the next.
   let then = key?.fall.hunter?.own?.count?.n ?? n;
   for (const t of out?.told ?? []) {
-    if (t.ev === FALL_EV.fewer) then = t.n;
-    else if (t.ev === FALL_EV.huntEats && what === "food" && t.who !== undefined && "e" in t.who && t.who.e === (foe.uid as number)) then += t.n;
+    if (t.ev === FALL_EV.fewer || t.ev === FALL_EV.smells) then = t.n;
+    else if (t.ev === FALL_EV.huntEats && what === "food" && of !== null && t.who !== undefined && "e" in t.who && t.who.e === (foe.uid as number)) then += t.n;
   }
-  if (out?.ring != null) then = out.ring.places;
+  if (what === "places" && out?.ring != null) then = out.ring.places;
   // It may take more than it needs: the count is full at its number.
-  then = Math.min(then, own.count.of);
-  return { ...own, then: then === n ? null : then, wears: worn(own, n), will: worn(own, then) };
+  then = Math.min(then, of ?? then);
+  // A ring drawn in by a place more has a place fewer in it; everything else is worn as it is counted.
+  return { ...own, then: then === n ? null : then, wears, will: what === "places" ? wears + n - then : wears + then - n };
 }
 
 /** The tail of a hunter that shows it, and whom it will hit. */

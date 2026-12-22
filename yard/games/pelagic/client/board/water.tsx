@@ -1008,7 +1008,7 @@ function MarenLife(props: { readonly m: Model; readonly board: Board; readonly u
   const statuses = props.m.view?.encounter?.statuses ?? {};
   // On a desk each status says its own words (`Held`); a phone's marks are too small to tap, so its plate says them.
   const said = u.phone ? statusChips(statuses as Statuses).map((c) => ` ${c.tip}`).join("") : "";
-  const tip = useTip({ title: "Maren", line: `${withLine(`Health ${hp} of ${max}.`, a === null || b.verdict === "wins" ? null : heroLine(a))}${said}` });
+  const tip = useTip({ title: "Maren", line: `${withLine(`Health ${hp} of ${max}.`, a === null || (b.verdict === "wins" && after >= hp) ? null : heroLine(a))}${said}` });
   const size = letter(u, 27, 15);
   // A dark strike that has landed took what nobody could say: from there on her life is what it is, with no promise beside it.
   const struck = b.playing && b.doubt && hp < after;
@@ -1105,17 +1105,18 @@ function Meal(props: { readonly eats: EatView; readonly size: number }) {
 
 /** The rule that is true in this hunt alone, whole, and what it counts by its side. */
 function OwnRule(props: { readonly own: Own; readonly size: number; readonly width: number }) {
-  const { says, count, then } = props.own;
+  const { says, now, count, then } = props.own;
   return (
     <span data-region="own-rule" className="display" style={{ display: "flex", flexDirection: "column", gap: ".25em", width: props.width, padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
       <span>{says}</span>
+      {now !== null && <span style={{ fontWeight: 800, color: "var(--game-hunt)" }}>{now}</span>}
       {count !== null && (
         <span style={{ display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: "0 .5em", fontWeight: 800, whiteSpace: "nowrap", color: "var(--game-hunt)", fontVariantNumeric: "tabular-nums" }}>
-          <Pips count={count} then={then ?? count.n} />
+          {count.of !== null && <Pips n={count.n} of={count.of} then={then ?? count.n} />}
           <span>
             <span data-own-count="">{count.n}</span>
             {then !== null && <span style={{ color: "var(--paper)" }}> → <span data-own-then="">{then}</span></span>}
-            {` of ${count.of}`}
+            {count.of === null ? ` ${count.what}` : ` of ${count.of}`}
           </span>
         </span>
       )}
@@ -1131,8 +1132,8 @@ function TailNumber(props: { readonly h: Hunter; readonly n: number; readonly si
   );
 }
 /** The count as so many marks: those there are, those the plan adds (half lit) or takes (struck out), and those there might be. */
-function Pips(props: { readonly count: NonNullable<Own["count"]>; readonly then: number }) {
-  const { count: { n, of }, then } = props;
+function Pips(props: { readonly n: number; readonly of: number; readonly then: number }) {
+  const { n, of, then } = props;
   return (
     <span aria-hidden="true" style={{ display: "inline-flex", gap: ".22em" }}>
       {Array.from({ length: of }, (_, i) => {

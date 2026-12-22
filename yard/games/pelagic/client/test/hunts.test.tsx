@@ -59,7 +59,9 @@ describe("a hunter's own rule on the page", () => {
   it.each(FIGHTS.map((f) => f.key))("%s: the number its body will wear, her places and who has none are as the plan says", (hunt) => {
     for (const sends of [all, none]) for (const { was, now } of turns({ hunt, floor: FLOOR, food: 4, health: 60 }, 4, sends)) {
       if (now === null) continue;
-      if (was.hunter?.own?.count != null) expect([was.turn, was.hunter.own.will]).toEqual([was.turn, now.hunter?.own?.wears]);
+      // One that has no end, or counts the turns or this turn's own strikes, is not the plan's to change.
+      const counts = was.hunter?.own?.count;
+      if (was.hunter?.own != null && counts != null && counts.of !== null && ["strikes", "food", "places"].includes(counts.what)) expect([was.turn, was.hunter.own.will]).toEqual([was.turn, now.hunter?.own?.wears]);
       expect([was.turn, was.floor.next]).toEqual([was.turn, now.floor.now]);
       const left = new Set(now.fish.map((f) => f.id));
       expect(was.fish.filter((f) => f.crowded && left.has(f.id)).map((f) => f.name)).toEqual([]);
