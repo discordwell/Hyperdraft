@@ -270,6 +270,13 @@ describe("the gods' offer", () => {
     expect(backs(game3, owing)).toHaveLength(1);
   });
 
+  it("the pump room's two follow the fights the run has won: Act 4's one road showed the same two in every run (found 2026-12-22)", () => {
+    const s = boardAt(game3, REST, { act: 4 as ActNo });
+    const wins = Object.values(game3.content.cases).slice(0, 12).map((c) => c.id);
+    const shown = wins.map((c) => takes(game3, { ...s, run: { ...s.run, closed: [c] } }).map((o) => o.payload).sort().join());
+    expect(new Set(shown).size).toBeGreaterThan(3);
+  });
+
   it("LN577: the gods answer in their own words: the god of a blessing taken by its line, and the act's line when she walks on", () => {
     const s = boardAt(game3, REST);
     const o = takes(game3, s)[0]!;

@@ -15,7 +15,7 @@ import { Odds, alike } from "./odds.ts";
 import type { Point } from "./odds.ts";
 import type { Act, Form, Hidden, Kind, Offer, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 import { usualRoute } from "./plan.ts";
-import { PLAN_WORDS as W, cap, count, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
+import { PLAN_WORDS as W, actWord, actsWord, cap, count, luckSays, offerCount, partsOf, percent, span } from "./words.ts";
 
 /** What the page round it brings. */
 export type PlanFrame = {
@@ -42,7 +42,10 @@ const MARKS: Readonly<Record<Stop["as"], string>> = {
 const SPRITE = `<svg class="pl-sprite" aria-hidden="true">${Object.entries(MARKS).map(([k, d]) => `<symbol id="pl-m-${k}" viewBox="0 0 16 16">${d}</symbol>`).join("")}</svg>`;
 const mark = (as: Stop["as"]): string => `<svg class="pl-m" viewBox="0 0 16 16" aria-hidden="true"><use href="#pl-m-${as}"/></svg>`;
 
-const shut = (h: Hidden, rich: (s: string) => string): string => `<details class="pl-shut"><summary>${esc(h.title)}</summary><div>${h.lines.map((l) => `<p>${rich(l)}</p>`).join("")}</div></details>`;
+const SHUT = "pl-shut";
+/** A page's text without what stands behind a press on it. */
+export const openText = (html: string): string => html.replace(new RegExp(`<details class="${SHUT}">.*?</details>`, "gs"), "");
+const shut = (h: Hidden, rich: (s: string) => string): string => `<details class="${SHUT}"><summary>${esc(h.title)}</summary><div>${h.lines.map((l) => `<p>${rich(l)}</p>`).join("")}</div></details>`;
 
 // ---------------------------------------------------------------------------
 // The way
@@ -103,13 +106,22 @@ function crewList(plan: RunPlan, act: Act, frame: PlanFrame): string {
   return rows.length === 0 ? "" : `<details class="pl-who"><summary>Who may stand there</summary><dl>${rows.join("")}</dl></details>`;
 }
 
+/** What the lines of every act that has any say alike, said once over them all; each act keeps what it alone says. */
+function saidOnce(plan: RunPlan): { readonly acts: string; readonly lines: readonly string[] } {
+  const says = plan.acts.flatMap((a, i) => ((a.where ?? []).length === 0 ? [] : [i + 1]));
+  const lines = says.length < 2 ? [] : plan.acts[says[0]! - 1]!.where!.filter((l) => says.every((n) => plan.acts[n - 1]!.where!.includes(l)));
+  return { acts: says.length === plan.acts.length ? "every act" : actsWord(plan, says), lines };
+}
+
 function wayView(plan: RunPlan, frame: PlanFrame, rich: (s: string) => string): string {
+  const once = saidOnce(plan);
   const names = [...new Set(plan.acts.flatMap((a) => a.ways.map((w) => w.name)))];
   const presets = names.map((n, i) => `<button type="button" class="pl-press" data-way="${esc(n)}" aria-pressed="${i === 0}">${esc(n)}</button>`).join("");
-  const acts = plan.acts.map((a, i) => `<article class="pl-act"><h2>${esc(a.name)}</h2><p class="pl-hard">${esc(hardSays(plan, a))}</p>${actTable(plan, a, i)}${(a.where ?? []).map((l) => `<p>${rich(l)}</p>`).join("")}${crewList(plan, a, frame)}${(a.hidden ?? []).map((h) => shut(h, rich)).join("")}</article>`).join("");
+  const acts = plan.acts.map((a, i) => `<article class="pl-act"><h2>${esc(a.name)}</h2><p class="pl-hard">${esc(hardSays(plan, a))}</p>${actTable(plan, a, i)}${(a.where ?? []).filter((l) => !once.lines.includes(l)).map((l) => `<p>${rich(l)}</p>`).join("")}${crewList(plan, a, frame)}${(a.hidden ?? []).map((h) => shut(h, rich)).join("")}</article>`).join("");
   const rows = plan.acts.some((a) => a.rows !== undefined);
   return `<p class="pl-say">${rows ? "A number is how often that kind of stop stands there, in a hundred. " : ""}Press a stop to go that way: every chance on the page follows.</p>
-<div class="pl-ways"><div class="pl-row-of">${presets}</div><p class="pl-sum"></p></div>
+<div class="pl-ways"><div class="pl-row-of">${presets}</div><p class="pl-sum"></p></div>${once.lines.length === 0 ? "" : `
+<div class="pl-every"><h2>In ${esc(once.acts)}</h2>${once.lines.map((l) => `<p>${rich(l)}</p>`).join("")}</div>`}
 <div class="pl-acts">${acts}</div>`;
 }
 
@@ -117,7 +129,7 @@ function wayView(plan: RunPlan, frame: PlanFrame, rich: (s: string) => string): 
 // What each stop gives
 
 function offerHtml(plan: RunPlan, o: Offer, frame: PlanFrame, rich: (s: string) => string): string {
-  const when = [...(o.chance === undefined || o.chance >= 1 ? [] : [`${percent(o.chance)} of the time`]), ...(o.acts === undefined ? [] : [`in ${o.acts.map((a) => plan.acts[a - 1]?.name ?? `Act ${a}`).join(" and ")} only`])];
+  const when = [...(o.chance === undefined || o.chance >= 1 ? [] : [`${percent(o.chance)} of the time`]), ...(o.acts === undefined ? [] : [`in ${actsWord(plan, o.acts)} only`])];
   const parts = partsOf(plan, o).map((p, _, all) => {
     const head = all.length === 1 ? "" : `<b>${esc(count(p.n, p.what))}</b> `;
     if (p.odds.length === 0) return `<p>${head}Any of ${p.of}, each as likely.</p>`;
@@ -129,7 +141,7 @@ function offerHtml(plan: RunPlan, o: Offer, frame: PlanFrame, rich: (s: string) 
   const once = [...new Set(o.draws.map((d) => plan.pools[d.pool]!.leaves))];
   const kinds = [...new Set(o.draws.flatMap((d) => plan.pools[d.pool]!.holds.map((h) => plan.things.find((t) => t.id === h.id)!.kind)))];
   const again = once.includes("owned") ? `One you have never comes again.` : once.includes("seen") ? `One you have seen does not come again${kinds.length === 1 ? ` until every ${plan.kinds.find((k) => k.id === kinds[0])!.one} has` : ""}.` : "";
-  const improved = (o.improved ?? []).flatMap((p, i) => (p > 0 ? [`${plan.acts[i]?.name ?? `Act ${i + 1}`} ${percent(p)}`] : []));
+  const improved = (o.improved ?? []).flatMap((p, i) => (p > 0 ? [`${actWord(plan, i)} ${percent(p)}`] : []));
   const price = Object.entries(o.price ?? {});
   const small = [
     ...(price.length === 0 ? [] : [`Costs: ${price.map(([r, n]) => `${r} ${n}`).join(", ")}.`]),
@@ -167,9 +179,14 @@ const figuresHtml = (f: Form, base: Form | null): string => {
   const all = Object.entries(f.figures ?? {});
   return all.length === 0 ? "" : `<span class="pl-figs">${all.map(([k, v]) => `<span${base !== null && base.figures?.[k] !== v ? ' class="pl-new"' : ""}>${esc(k)} <b>${esc(v)}</b></span>`).join("")}</span>`;
 };
+/** Words in a tag, the spaces at their ends outside it. */
+const around = (tag: string, text: string, say: (s: string) => string): string => {
+  const [, before, words, after] = /^(\s*)([\s\S]*?)(\s*)$/.exec(text)!;
+  return `${before}<${tag}>${say(words!)}</${tag}>${after}`;
+};
 /** What a step says, the words that changed since the step before it marked and those that went struck out. */
 function formHtml(f: Form, base: Form | null, rich: (s: string) => string): string {
-  const words = base === null ? rich(f.text) : changed(base.text, f.text).map((p) => (p.as === "same" ? rich(p.text) : p.as === "new" ? `<mark>${rich(p.text)}</mark>` : `<del>${esc(p.text)}</del>`)).join("");
+  const words = base === null ? rich(f.text) : changed(base.text, f.text).map((p) => (p.as === "same" ? rich(p.text) : p.as === "new" ? around("mark", p.text, rich) : around("del", p.text, esc))).join("");
   return `${figuresHtml(f, base)}<span class="pl-words">${words}</span>`;
 }
 
@@ -190,7 +207,7 @@ function sources(plan: RunPlan, odds: Odds, id: string): string {
       return [...crew.values()].flatMap((w) => (w.offers ?? []).filter(holds).map((o) => row(w.name, o, (a) => (plan.acts[a]!.who?.[s.id] ?? []).some((x) => x.name === w.name))));
     }),
   ].filter((r) => r !== "");
-  return rows.length === 0 ? "" : `<table class="pl-src"><caption>How often one of them has it</caption><thead><tr><th scope="col"></th><th scope="col"></th>${plan.acts.map((a) => `<th scope="col">${esc(a.name)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
+  return rows.length === 0 ? "" : `<table class="pl-src"><caption>How often one of them has it</caption><thead><tr><th scope="col"></th><th scope="col"></th>${plan.acts.map((_, i) => `<th scope="col">${esc(actWord(plan, i))}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
 function listView(plan: RunPlan, kind: Kind, frame: PlanFrame, rich: (s: string) => string): string {
@@ -211,8 +228,8 @@ function listView(plan: RunPlan, kind: Kind, frame: PlanFrame, rich: (s: string)
   const row = (t: Thing): string => {
     const o = odds.get(t.id);
     const href = frame.href?.(t.id) ?? null;
-    const forms = t.forms.map((f, i) => `<div class="pl-form" data-step="${i}"><span class="pl-step">${esc(steps[i] ?? "")}${f.name === undefined || f.name === `${t.name}+` ? "" : ` · ${esc(f.name)}`}</span>${formHtml(f, i === 0 ? null : t.forms[0]!, rich)}</div>`).join("");
-    const cells = o === undefined ? `<p class="pl-from">${esc(t.from ?? "No stop offers it.")}</p>` : `<div class="pl-ends">${plan.acts.map((a, i) => `<span><small>${esc(i === plan.acts.length - 1 ? "End" : a.name)}</small><b data-end="${i}">${percent(o.along[ends[i]!]!.free)}</b></span>`).join("")}</div>`;
+    const forms = t.forms.map((f, i) => `<div class="pl-form" data-step="${i}">${most === 1 ? "" : `<span class="pl-step">${esc(steps[i] ?? "")}${f.name === undefined || f.name === `${t.name}+` ? "" : ` · ${esc(f.name)}`}</span>`}${formHtml(f, i === 0 ? null : t.forms[0]!, rich)}</div>`).join("");
+    const cells = o === undefined ? `<p class="pl-from">${esc(t.from ?? "No stop offers it.")}</p>` : `<div class="pl-ends">${plan.acts.map((_, i) => `<span><small>${esc(i === plan.acts.length - 1 ? "End" : actWord(plan, i))}</small><b data-end="${i}">${percent(o.along[ends[i]!]!.free)}</b></span>`).join("")}</div>`;
     const picture = art(t);
     return `<li class="pl-row" data-id="${esc(t.id)}" data-name="${esc(t.name)}" data-rarity="${esc(t.rarity ?? "")}" data-rank="${Math.max(0, rarities.indexOf(t.rarity ?? ""))}" data-find="${esc(`${t.name} ${t.forms.map((f) => f.text).join(" ")} ${t.rarity ?? ""}`.toLowerCase())}">
 <div class="pl-name">${picture === "" ? "" : `<span class="pl-pic">${picture}</span>`}<span><b>${href === null ? esc(t.name) : `<a href="${esc(href)}">${esc(t.name)}</a>`}</b>${t.rarity === undefined || t.rarity === "" ? "" : `<small>${esc(cap(t.rarity))}</small>`}</span></div>
@@ -221,7 +238,7 @@ ${cells}${o === undefined ? "" : `<div class="pl-more">${sources(plan, o.odds, t
   };
   const open = things.filter((t) => t.hidden !== true);
   const kept = things.filter((t) => t.hidden === true);
-  const head = `<form class="pl-find" data-for="pl-l-${esc(kind.id)}"><label>Find <input type="search" name="words" autocomplete="off" placeholder="a name, a word"></label>${rarities.length < 2 ? "" : `<label>Rarity <select name="rarity"><option value="">all</option>${rarities.map((r) => `<option value="${esc(r)}">${esc(cap(r))}</option>`).join("")}</select></label>`}<label>Order <select name="order"><option value="rank">by rarity</option><option value="name">by name</option><option value="odds">likeliest first</option></select></label><span class="pl-shown-of"><b class="pl-shown">${open.length}</b> of ${open.length}</span></form>`;
+  const head = `<form class="pl-find" data-for="pl-l-${esc(kind.id)}"><label>Find <input type="search" name="words" autocomplete="off" placeholder="a name, a word"></label>${rarities.length < 2 ? "" : `<label>Rarity <select name="rarity"><option value="">all</option>${rarities.map((r) => `<option value="${esc(r)}">${esc(cap(r))}</option>`).join("")}</select></label>`}<label>Order <select name="order">${rarities.length < 2 ? "" : '<option value="rank">by rarity</option>'}<option value="name">by name</option><option value="odds">likeliest first</option></select></label><span class="pl-shown-of"><b class="pl-shown">${open.length}</b> of ${open.length}</span></form>`;
   return `${head}<ul class="pl-list" id="pl-l-${esc(kind.id)}">${open.map(row).join("\n")}</ul>${kept.length === 0 ? "" : `<details class="pl-shut"><summary>${esc(count(kept.length, kind))} the story brings</summary><ul class="pl-list">${kept.map(row).join("\n")}</ul></details>`}`;
 }
 

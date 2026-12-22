@@ -6,8 +6,8 @@
 // content: step, goal and effect text is the engine's, and the Scene's
 // sentences carry claims the simulator checks like an enemy's.
 
-import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, conditionText, enemyCount, goldRange, goldText, healthWord, lateCasesOf, midSentence, observe, opsIn, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
+import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
+import { LAST_WAVE_AGAIN, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, conditionText, enemyCount, favorDef, goesByName, goldRange, goldText, healthWord, lateCasesOf, midSentence, observe, opsIn, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -247,7 +247,7 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
 function enemySaid(game: Game, id: string): string {
   const e = game.content.enemies[id as keyof typeof game.content.enemies];
   if (e === undefined) return id;
-  return /^The /.test(e.name) || e.role === "elite" || e.role === "boss" ? e.name : `the ${e.name}`;
+  return /^The /.test(e.name) || goesByName(e) ? e.name : `the ${e.name}`;
 }
 
 function enemyName(game: Game, id: string): string {
@@ -605,10 +605,11 @@ export function paysText(game: Game, c: CaseDef): string {
   // A pay of none is not said (W1 r1, looker-rules F10: "0 prize money; heal 0 health (Hard 0)" on a fight whose cells
   // pay it): a game whose fights pay their money another way says so in its own lines.
   const heal = eco.healAfterCase.regular === 0 && eco.healAfterCase.hard === 0 ? [] : [`heal ${eco.healAfterCase.regular} ${hp} (Hard ${eco.healAfterCase.hard})`];
-  // A tier's money is a number or a range, whichever way the game states it (core `goldRange`): "15", or "10 to 20".
-  const money = (tier: CaseTier) => {
-    const { lo, hi } = goldRange(eco, tier);
-    return hi === 0 ? [] : [`${goldText(lo === hi ? lo : { min: lo, max: hi })} ${gold}`];
+  // A tier's money is a number or a range, whichever way the game or the act states it (core `goldRange`): "15", or "10 to 20".
+  const money = (g: Gold) => (goldText(g) === "0" ? [] : [`${goldText(g)} ${gold}`]);
+  const goldOf = (tier: CaseTier): Gold => {
+    const { lo, hi } = goldRange(eco, tier, c.goldTimes, game.content.acts.find((a) => a.act === c.act));
+    return lo === hi ? lo : { min: lo, max: hi };
   };
   const n = eco.offerSize;
   const skip = `or skip${eco.passPays === undefined ? "" : ` for up to ${passSaid(eco.passPays, w)}`}`;
@@ -618,7 +619,12 @@ export function paysText(game: Game, c: CaseDef): string {
     // A game with no boss relic is offered none (core `nextChoice` passes over an empty choice).
     const bossRelics = Object.values(game.content.relics).filter((r) => r.rarity === "boss").length;
     const relicOffer = bossRelics === 0 ? [] : [`1 of ${Math.min(n, bossRelics)} boss ${relics}`];
-    return `${[...money("boss"), ...heal, ...relicOffer, `1 of ${n} rare cards`].join("; ")}; then ${pct(missing.regular)} of your missing ${hp} between the acts (Hard ${pct(missing.hard)}) (rules 100, 101 and 186)`;
+    return `${[...money(goldOf("boss")), ...heal, ...relicOffer, `1 of ${n} rare cards`].join("; ")}; then ${pct(missing.regular)} of your missing ${hp} between the acts (Hard ${pct(missing.hard)}) (rules 100, 101 and 186)`;
+  }
+  // A case that pays by how it ends (CaseDef.pays) says each way in place of its tier's money and card.
+  if (c.pays !== undefined) {
+    const ways = c.pays.map((way) => `${way.says}: ${[...money(way.gold), ...(way.card ? [`1 of ${n} cards, ${skip}`] : []), ...(way.owes === undefined ? [] : [`${favorDef(game.content, way.owes).name} owes you one`])].join(" and ") || "nothing"}`);
+    return `${[...ways, ...heal].join("; ")} (rules 96 and 100)`;
   }
   // One relic offered is one relic, not a choice of one.
   const relicOffer = c.tier !== "elite" ? [] : eco.eliteRelicOffer === 1 ? [`1 ${relicWord(w)}`] : [`a choice of ${eco.eliteRelicOffer} ${relics}`];
@@ -627,7 +633,7 @@ export function paysText(game: Game, c: CaseDef): string {
   // cards, then the offer at elite odds (core run/economy.ts offerSlots).
   const takes = c.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "card" && (op.grant.tier === "rare" || op.grant.tier === "power") ? [op.grant.tier] : []));
   const first = (t: "rare" | "power") => (t === "power" ? "a power" : "a rare");
-  const head = [...money(c.tier), ...heal, ...relicOffer];
+  const head = [...money(goldOf(c.tier)), ...heal, ...relicOffer];
   if (c.tier === "elite" && takes.length > 0) {
     const more = takes.slice(1).map((t) => `; its take, 1 of ${n} cards (${first(t)}${t === "power" ? ` and ${n - 1} rares` : ` and ${n - 1} more`})`).join("");
     return `${[...head, `its take, 1 of ${n + 2} cards (${first(takes[0]!)}, a rare and ${n} at elite odds), ${skip}`].join("; ")}${more} (rules 96 and 100)`;

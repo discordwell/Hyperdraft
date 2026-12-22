@@ -2351,7 +2351,7 @@
   "family": null,
   "cost": 0,
   "text": "Discard your hand to draw that many more cards next turn.",
-  "upgrade": "Discard your hand to draw that many more cards next turn and gain 1 more energy.",
+  "upgrade": "Discard your hand to draw that many more cards and gain 1 more energy next turn.",
   "upgrade_cost": 0,
   "job": "Gives up this turn for the next.",
   "enables": [
@@ -2587,7 +2587,7 @@
   "family": "flip",
   "cost": 1,
   "text": "+6 to the line. A flip. When this fells a foe, gain 10 coin.",
-  "upgrade": "+6 to the line. A flip. When this fells a foe, gain 10 coin, and this is back in your hand next turn.",
+  "upgrade": "+6 to the line. A flip. When this fells a foe, gain 10 coin and this is back in your hand next turn.",
   "upgrade_cost": 1,
   "job": "Lands for the last blow, not the biggest.",
   "enables": [
@@ -4639,7 +4639,7 @@
   "name": "Long Ride Home",
   "kind": "keepsake",
   "rarity": "rare",
-  "text": "What is in the line when a fight ends starts the next one.",
+  "text": "The bar you win a fight with starts the next one.",
   "job": "A fight won without landing pays the next.",
   "enables": [
    "kept trick"

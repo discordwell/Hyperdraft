@@ -20,11 +20,11 @@ import type { GlyphName, Landed, SkateObs } from "./shape.tsx";
 /** A number of the sum as the screen writes it: two places at most, none it does not need. */
 export const figure = (x: number): string => String(Number(x.toFixed(2)));
 
-const PART_GLYPH: Readonly<Record<TimesPart["what"], GlyphName>> = { tricks: "trick", spin: "spin", kinds: "otherkind", grip: "grip", flips: "flip", cards: "deck" };
-const PART_WORD: Readonly<Record<TimesPart["what"], { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, cards: { one: "cards", many: "cards" } };
+const PART_GLYPH: Readonly<Record<Exclude<TimesPart["what"], "most">, GlyphName>> = { tricks: "trick", spin: "spin", kinds: "otherkind", grip: "grip", flips: "flip", cards: "deck" };
+const PART_WORD: Readonly<Record<TimesPart["what"], { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, cards: { one: "cards", many: "cards" }, most: { one: "at most", many: "at most" } };
 
 /** The multiplier's parts in words: "1, four tricks +1, two spins +0.5, three kinds +1". */
-export const partsSaid = (parts: readonly TimesPart[]): string => ["1", ...parts.map((p) => (p.what === "cards" ? `cards +${figure(p.adds)}` : `${numberWord(p.n)} ${p.n === 1 ? PART_WORD[p.what].one : PART_WORD[p.what].many} +${figure(p.adds)}`))].join(", ");
+export const partsSaid = (parts: readonly TimesPart[]): string => ["1", ...parts.map((p) => (p.what === "most" ? `and no more than ${p.n}` : p.what === "cards" ? `cards +${figure(p.adds)}` : `${numberWord(p.n)} ${p.n === 1 ? PART_WORD[p.what].one : PART_WORD[p.what].many} +${figure(p.adds)}`))].join(", ");
 
 /**
  * The multiplier's parts in symbols, the 1 it starts at first: how many of each, and what they add. (2026-12-21, the
@@ -35,7 +35,9 @@ export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly
   return (
     <span data-sum={partsSaid(props.parts)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.55), lineHeight: 1, whiteSpace: "nowrap", ...props.style }}>
       <span>1</span>
-      {props.parts.map((p) => (
+      {props.parts.map((p) => p.what === "most" ? (
+        <span key={p.what} style={{ color: "var(--hot)" }}>{`\u2264${p.n}`}</span>
+      ) : (
         <span key={p.what} style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.2) }}>
           <Glyph name={PART_GLYPH[p.what]} size={size} />
           {p.what !== "cards" && <span>{p.n}</span>}

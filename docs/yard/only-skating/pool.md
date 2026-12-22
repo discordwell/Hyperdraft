@@ -244,7 +244,7 @@ A list with nothing left to give deals an ordinary part.
 |---|---|---|---|---|---|
 | **Double Set** | boss | Your first landing each turn does not end it. | any boss | Two landings a turn, for the whole run. | `land` |
 | **Locals Only** | common | Your plain cards are tricks of this spot's kind. | the run list | An Ollie at a rail is a grind, and the multiplier takes it. |  |
-| **Long Ride Home** | rare | What is in the line when a fight ends starts the next one. | the run list | A fight won without landing pays the next. |  |
+| **Long Ride Home** | rare | The bar you win a fight with starts the next one. | the run list | The last landing of a fight pays twice. A landing empties the line, so a line left over at the end of a fight almost never happened, and the part did nothing. |  |
 | **Cargo Shorts** | boss | The cards left in your hand stay there. Draw 2 fewer each turn. | any boss | The hand is a pocket. |  |
 | **Blood Tape** | boss | Out of energy, you can still play cards, for 4 health for each energy you are short. | any boss | Health is the fourth energy. |  |
 | **Bolts** | rare | When you land, your last trick stays in the line. | dealt anywhere | Every landing leaves a start for the next. | `stays` |
@@ -263,10 +263,10 @@ A list with nothing left to give deals an ordinary part.
 | **Bald Grip Tape** | uncommon | Every ride takes a Grip, hurt or not. When you spend a Grip, draw 1 card. | the run list | Turns Grip into cards, and riding into a cost. |  |
 | **Best Trick Medal** | uncommon | “The trick before it” means the biggest trick in the line. | dealt anywhere | Backspin, Bluntslide and Fingerflip stop caring about order. |  |
 | **Pit Pass** | uncommon | When they close in, every foe takes twice the hit. | dealt anywhere | The ride's clock runs for them too. |  |
-| **Sawdust** | common | When you lose a symbol from the bar, add 5 to the line. | dealt anywhere | Decay pays. | `shed` |
 | **Swellbow** | common | When you wipe out, gain 10 Block. | dealt anywhere | A fall is a place to hide. | `wipeOut` |
 | **No Skating Sign** | common | You are never offered the kind you hold fewest of. | Old No's own | Every page is about what you already do. |  |
 | **Heavy Wheels** | common | Your tricks have 3 more points. Draw 1 fewer card each turn. | the run list | Fewer, bigger tricks. |  |
+| **Kicker** | common | What carries on past a foe you fell is doubled. | dealt anywhere | Aim at the smallest first. |  |
 
 ### Landing 4
 
@@ -274,12 +274,12 @@ A list with nothing left to give deals an ordinary part.
 |---|---|---|---|---|---|
 | **Loose Trucks** | boss | 1 more energy every turn. Each fight starts with a wipe-out. | any boss | An energy for 4 health a fight, unless falling is the plan. | `wipe` |
 | **Twin Tail** | boss | Every third trick you play in a turn happens twice. | any boss | The order of a long turn matters. |  |
+| **Sawdust** | common | When you lose a symbol from the bar, add 5 to the line. | dealt anywhere | Decay pays. | `shed` |
 | **Pro Model** | rare | Each fight starts with one of your Styles in play. | dealt anywhere | One Style is enough to build on. |  |
 | **Crossed Ledger** | rare | Your Bailiffs hit the other foes, not you, while any stand. | the Oathless Knight's own | Owe more, on purpose. |  |
 | **Worn-In Deck** | rare | When you shuffle your deck, put one of each kind you are missing on the bar. | the run list | The lap starts the mix. | `shuffle` |
 | **Two-Tone Deck** | rare | A bar of exactly two kinds adds 1.5 to the multiplier, not 0.5. | dealt anywhere | Any two kinds, and no third. |  |
 | **Notched Deck** | rare | The last trick of a landing that fells a foe has 1 more point, for good. | the Huntsman's own | One trick grows all run long. |  |
-| **Kicker** | common | What carries on past a foe you fell is doubled. | dealt anywhere | Aim at the smallest first. |  |
 
 ### Landing 5
 
@@ -423,10 +423,16 @@ Three more are there to be found. **The crowd** wants more foes: Say Yes, Crowd 
 - **Sponsor's Sticker** asks nothing. With under 15 coin it takes nothing and gives nothing.
 - **Loose Trucks'** fall is before the first turn, so that turn has the usual 3 energy.
 - **Pro Model**'s Style is in play before the first turn starts, so Vertigo pays on turn 1. The run's seed picks it.
-- **Long Ride Home** keeps the line and the bar. Closing in starts again.
+- **Long Ride Home** keeps the bar of the landing that won, as it lay there, and no points or cards. Closing in starts again. The multiplier takes the kept symbols, and Grip does not come with them.
+- **Double Set**, and a card that lands in the middle of a turn: a turn she has landed in is not one they close in on, and it does not count up.
+- **Blood Tape** never takes her last health: a card that would is not played. Block does not stop the price, and Knee Pads and Seeing Stars hear it.
+- **Bald Grip Tape** makes nobody fall: with no Grip to take, a ride that did not hurt takes nothing. A Grip spent in the middle of your turn draws at once.
+- **Pit Pass** hits after they do, through the foes' Block, and also where the closing-in hit is held or goes into the line.
+- **Heavy Wheels** puts its points on every trick's face. A plain card under Locals Only is a trick, so it has them too.
+- **No Skating Sign** goes by the cards filed under each kind, Styles too. Where two tie for fewest it is the first of them, in the order spin, grind, hand tricks, flip, and the reward page says which.
 - **Crossed Ledger** sends a Bailiff's hit to the foe with the most health who is not a Bailiff. It is offered only while you owe.
 - **Kicker** doubles each time the landing carries on. The forecast and the blow use one function.
-- **Best Trick Medal** goes by points as they stand, and never picks a copy card. It holds for every card that says "the trick before it".
+- **Best Trick Medal** goes by points as they stand, and never picks a copy card or the card that asks. It holds for every card that says "the trick before it", and the card then says "the biggest trick in the line".
 - **Twin Tail**'s second go counts as a trick, so the next third trick is two away.
 - **Notched Deck** adds its point once a landing.
 

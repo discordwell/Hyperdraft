@@ -207,10 +207,10 @@ const T = ASH_TUNING;
 
 /** One rule an entry, as 3.6 says it, at the ash's decided numbers. */
 const RULES: readonly MechRule[] = [
-  { id: "ash.throw", text: "A highball throws one Cinder for each car that ran in it. They land on top of your draw pile at the start of your next turn, before you draw." },
+  { id: "ash.throw", text: "A highball throws one Cinder for each carriage that ran in it. They land on top of your draw pile at the start of your next turn, before you draw." },
   { id: "ash.burn", text: `A Cinder still in your hand when your turn ends burns away: at the start of your next turn it is gone and you lose ${T.burn} health.` },
   { id: "ash.gone", text: "Cinders are gone when the fight ends." },
-  { id: "ash.apart", text: "The ash never touches the train: it costs you cards in your next hand and health, never a car, Heat or Drag." },
+  { id: "ash.apart", text: "The ash never touches the train: it costs you cards in your next hand and health, never a carriage, Heat or Drag." },
 ];
 
 // ---- the module ------------------------------------------------------------------------------------------------------

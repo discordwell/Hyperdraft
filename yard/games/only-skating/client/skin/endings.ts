@@ -5,7 +5,7 @@ import { box, canvas, egg, group, mesh, rgb, rod, v as point, type Pt } from './
 import { ground, poolOfLight, underSheet } from './pictures.ts';
 import { bendLeg, contact, hover, joint, player, reach, stand, wallShadow } from './blocking.ts';
 import { makeCast } from './cast.ts';
-import { symbols } from './signs.ts';
+import { symbols } from './flat.ts';
 import { surface } from './collection.ts';
 
 // Look down across the unmarked flat in front of the stair. The last

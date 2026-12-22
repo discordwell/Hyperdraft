@@ -3,6 +3,7 @@
 // names a game.
 
 import type { ClientInfo } from "@yard/protocol";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import game from "virtual:yard-game";
 import { App } from "./app/App.tsx";
@@ -10,9 +11,11 @@ import { installAudio, pageShown, windowPresses } from "./audio/install.ts";
 import { browserWorld } from "./audio/player.ts";
 import { readBuildCommit } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
+import { doLeft, takeEarly } from "./app/early.ts";
 import { trackInput } from "./app/input.ts";
 import type { Later } from "./app/later.ts";
 import { behind } from "./app/later.ts";
+import { quiet } from "./art/coming.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { Store } from "./app/store.ts";
 import type { GameShape } from "./game.ts";
@@ -22,10 +25,12 @@ import { keepRun } from "./session/lifecycle.ts";
 import { RunLogBox, browserTransport } from "./session/runlog.ts";
 import { browserStore, readSettings } from "./session/save.ts";
 import { BrowserClock } from "./stage/clock.ts";
-import { Stage, stagePart } from "./stage/Stage.tsx";
+import { Stage, loadFigures, stagePart } from "./stage/Stage.tsx";
 import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
 import { installTouchPage } from "./theme/touch.ts";
+import { PANEL } from "./wiki/Layer.tsx";
+import { wantPages } from "./wiki/pages.ts";
 
 const id = import.meta.env["VITE_YARD_GAME"] as string | undefined;
 const refused = clientRefusal(game, id);
@@ -130,19 +135,38 @@ keepRun(store, {
 const ready = store.skin.fonts.load(document.fonts);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
 const audio = installAudio(store, browserWorld(), windowPresses, pageShown);
-// What the title is drawn without, nearest first (app/later.ts). A page under test is ready once it has it all.
-const parts: readonly Later<unknown>[] = [stagePart(game.stage)].filter((p) => p !== null);
+// What the title is drawn without, nearest first (app/later.ts); the wiki file comes after it, so a click on a thing
+// opens its page (LN496; ui/Tip.tsx). A page under test is ready once it has the parts.
+// Regression (2026-12-21): the file was asked for when an explanation was first held, so until then a click on a foe, a
+// card or a trophy opened nothing: only the terms' pages are known without it.
+const parts: readonly Later<unknown>[] = [stagePart(game.stage), PANEL].filter((p) => p !== null);
 if (hooks) installHooks(store, clock, () => Promise.all([ready, named, ...parts.map((p) => p.want())]).then(() => undefined), audio);
+
+/** He has gone on from the title: its pictures are waited for no more. */
+const goneOn = new Promise<void>((on) => {
+  const look = () => {
+    if (store.getSnapshot().shell.screen === "title") return;
+    stop();
+    on();
+  };
+  const stop = store.subscribe(look);
+  look();
+});
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");
 void ready.then(() => {
-  createRoot(root).render(
-    <StoreContext.Provider value={store}>
-      <PartsContext.Provider value={{ Stage }}>
-        <App />
-      </PartsContext.Provider>
-    </StoreContext.Provider>,
+  // The title that stood before the script (app/early.ts) gives way in one draw, and what he pressed on it is done.
+  const left = takeEarly(root);
+  flushSync(() =>
+    createRoot(root).render(
+      <StoreContext.Provider value={store}>
+        <PartsContext.Provider value={{ Stage, load: loadFigures }}>
+          <App />
+        </PartsContext.Provider>
+      </StoreContext.Provider>,
+    ),
   );
-  void behind(parts);
+  doLeft(root, left);
+  void behind(parts, () => Promise.race([quiet(), goneOn])).then(wantPages);
 });

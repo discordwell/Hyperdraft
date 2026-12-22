@@ -1,7 +1,7 @@
 // The title and the new-run page: the shell's own words and controls (packages/shell/src/app/Title.tsx, NewRun.tsx) at the
 // left, and behind them the whole page wide Scuff on her board under the city's bells, drawn by the look's own code as
-// the fights are (skin/cover.tsx). One picture for both, so she rides on from the one page to the other. A browser with
-// no 3D has the city's plate and her own final in its place.
+// the fights are (skin/cover.tsx). One picture for both, so she rides on from the one page to the other. The city's plate
+// and her own final stand under it until it comes (skin/site.tsx), and for a browser with no 3D.
 
 import type { CSSProperties } from "react";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
@@ -13,7 +13,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART, PLATE } from "./shape.tsx";
-import { CoverPicture } from "./skin/cover.tsx";
+import { CoverPicture } from "./skin/site.tsx";
 
 /** By the page's form: the share of the page at its left the words have, and where she rides in the rest. */
 const LAID = {
@@ -33,16 +33,11 @@ export function Cover(props: ViewProps<Shape>) {
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden", ...COVER_TYPE }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-        {unavailable() ? (
-          <>
-            <Art artKey={PLATE.home} w={w} h={h} fit="cover" />
-            <div style={{ position: "absolute", left: Math.round(w * at.x - tall / 2), top: Math.round(h * at.wheels) - tall, width: tall, height: tall }}>
-              <Art artKey={`${ART.hero}/idle`} w={tall} h={tall} fit="contain" />
-            </div>
-          </>
-        ) : (
-          <CoverPicture still={store.clock.frozen() || levelOf(shell.settings.motion) === "off"} at={at} clock={store.clock} />
-        )}
+        <Art artKey={PLATE.home} w={w} h={h} fit="cover" />
+        <div style={{ position: "absolute", left: Math.round(w * at.x - tall / 2), top: Math.round(h * at.wheels) - tall, width: tall, height: tall }}>
+          <Art artKey={`char/${ART.hero}/idle`} w={tall} h={tall} fit="contain" />
+        </div>
+        {!unavailable() && <CoverPicture still={store.clock.frozen() || levelOf(shell.settings.motion) === "off"} at={at} clock={store.clock} />}
         {/* The page's own dark under the words, gone by the time it reaches her. */}
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to right, var(--back) 8%, transparent 58%)", opacity: 0.88 }} />
       </div>

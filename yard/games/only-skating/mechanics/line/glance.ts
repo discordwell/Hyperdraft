@@ -5,7 +5,7 @@
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
 import type { Kind } from "../types.ts";
 import { KINDS } from "../types.ts";
-import { cardFxOf, cardLineOf, pointsAt, symbolsAt } from "./data.ts";
+import { cardFxOf, cardLineOf, lineHeld, pointsAt, symbolsAt } from "./data.ts";
 
 export type Glance = {
   /** What it puts on the line, its own kind's symbols first; null for a card that joins none. */
@@ -17,10 +17,15 @@ export type Glance = {
   readonly more: boolean;
 };
 
-export function glanceOf(game: Game, card: CardDef, tier: number): Glance {
+/** What the parts she holds, and the ground she is on, change of a card (data.ts `lineHeld`). */
+export type Her = { readonly relics: readonly string[]; readonly spot: Kind | null };
+
+export function glanceOf(game: Game, card: CardDef, tier: number, her: Her = { relics: [], spot: null }): Glance {
   if (card.type === "junk") return { line: null, block: 0, draw: 0, energy: 0, more: false };
   const face = tier > 0 ? card.upgraded : card.base;
-  const line = cardLineOf(game, card);
+  const own = cardLineOf(game, card);
+  const held = own === null ? null : lineHeld(game, own, tier, her.relics, her.spot);
+  const line = held?.d ?? null;
   let block = 0;
   let draw = 0;
   let energy = 0;
@@ -34,5 +39,5 @@ export function glanceOf(game: Game, card: CardDef, tier: number): Glance {
   if (line === null) return { line: null, block, draw, energy, more };
   const bar = symbolsAt(line, tier);
   const kinds = [...KINDS].sort((a, b) => Number(b === line.kind) - Number(a === line.kind));
-  return { line: { symbols: kinds.flatMap((k) => Array.from({ length: bar[k] }, () => k)), points: pointsAt(line, tier) }, block, draw, energy, more };
+  return { line: { symbols: kinds.flatMap((k) => Array.from({ length: bar[k] }, () => k)), points: pointsAt(line, tier) + (held?.more ?? 0) }, block, draw, energy, more };
 }

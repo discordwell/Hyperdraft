@@ -182,6 +182,7 @@ const FOE_EV_ROLES: Readonly<Record<string, readonly RoleOf[]>> = {
   "line:mark": [{ term: "marked", role: "makes", on: "you", way: "puts" }, reads("land")],
   "line:heckle": [{ term: "heckled", role: "makes", on: "you", way: "puts" }, reads("trick")],
   "line:frame": [{ term: "framed", role: "makes", on: "you", way: "puts" }, reads("ride"), reads("land")],
+  "line:aim": [reads("land")],
   "debt:sign": [makes("bailiff")],
   "flag:cue": [reads("ride")],
   "flag:lantern": [reads("blessing")],
