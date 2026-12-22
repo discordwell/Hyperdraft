@@ -7,6 +7,9 @@ import type { Foe } from "./foe.ts";
 /** `own.aimed`: 1 while the last card he played this turn was one he aims. */
 const said = (aimed: boolean) => ({ aimed: aimed ? 1 : 0 });
 
+/** Why an aimed card cannot be played now, said after "cannot play:" and on the card's hover. */
+export const NOT_TWICE = "the Head of the Table takes one thing at a time: play a card you don't aim first";
+
 export const head: Foe = {
   says: () => "One thing at a time: while it's loose, you can't aim two cards in a row.",
   more: [
@@ -19,5 +22,5 @@ export const head: Foe = {
   done: (x, { card }) => {
     if (card !== null) x.me.own = said(card.aimed);
   },
-  shuts: (x, card) => (!x.inside && card.aimed && x.me.own?.["aimed"] === 1 ? "the Head of the Table takes one thing at a time, so play a card you don't aim first" : null),
+  shuts: (x, card) => (!x.inside && card.aimed && x.me.own?.["aimed"] === 1 ? NOT_TWICE : null),
 };
