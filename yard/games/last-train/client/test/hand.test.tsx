@@ -36,7 +36,7 @@ function look(s: LtState): LtObs {
   const legal = o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: { t: "inner" as const, action: l.action } }));
   if (o.screen.view !== "encounter") return { inner: o, lays: [], seam: [], fight: null, legal };
   const mech = o.screen.mech as Record<string, unknown>;
-  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, reserved: 0, highballCost: 0, end: null, highball: null, aim: null, aimed: [] } };
+  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, reserved: 0, highballCost: 0, end: null, highball: null, wide: null, pulls: { highball: { energy: 0, cinders: 0, why: null }, wide: { energy: 0, cinders: 0, why: null } }, unreached: {}, aim: null, aimed: [] } };
 }
 
 function present(s: LtState): LtView {

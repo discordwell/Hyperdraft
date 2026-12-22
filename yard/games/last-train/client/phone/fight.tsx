@@ -9,8 +9,8 @@
 //   (Daisy's, each foe ahead's, each boarder's) a finger tall;
 //   the open ground: the boiler's gauge, the piles and the Cinders at its left corner, the foes alongside at its right,
 //   each plate under its feet;
-//   the band: the hand as a row of name tabs from the left corner, HIGHBALL's place and END TURN in the right corner
-//   where the right thumb rests; where HIGHBALL's place stands empty the tabs take it.
+//   the band: the hand as a row of name tabs from the left corner to the lever, which stands in the right corner where
+//   the right thumb rests, up over the ground.
 // A tap on a hand tab picks the card up (or, for one that can't be played, only shows it): its whole face and words stand
 // in a sheet over the bar and the chips' row (`phoneCardSheet`), and the targets it can go to are ringed on the stage
 // under it, live for the next tap.
@@ -22,10 +22,11 @@
 import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
-import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, RIDER, crateRect, isRider, spread } from "../layout.tsx";
+import type { LeverPlace } from "../layout.tsx";
+import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, LEVER, RIDER, crateRect, isRider, leverPress, leverRows, spread } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { ART, FIG } from "../shape.tsx";
-import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
+import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
 
@@ -33,9 +34,8 @@ import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFx, p
 export const TAB_H = { short: TAP, tall: 56 } as const;
 /** The boiler's gauge at the ground's left corner, beside the piles: its dial (56 by 44) and its count. */
 export const GAUGE_W = 92;
-/** END TURN in the right corner, and HIGHBALL's place beside it, at the narrowest and widest phone. */
-export const END_W = { narrow: 96, wide: 112 } as const;
-export const HIGHBALL_W = { narrow: 112, wide: 128 } as const;
+/** The lever's scale on the shortest and the tallest phone (lever.tsx's units): each notch a finger's size, its words read. */
+export const LEVER_K = { least: 0.6, most: 0.7 } as const;
 /** The piles' and the Cinders' counts at the ground's left corner over the band: a glyph and a number, a tap's size. */
 export const PILE = { w: 56, h: TAP, gap: 4 } as const;
 /** A plate on a phone: the shell's one-row plate (ui/plate/Plate.tsx), a tap tall; Daisy's and a foe's widths. */
@@ -96,23 +96,19 @@ export function stageHigh(W: number, rail: number): number {
 
 /** The phone's own parts of the fight, beside the desk's shape. */
 export type PhoneFightParts = {
-  /** The band's row: the tabs, HIGHBALL's place and END TURN stand in it. */
+  /** The band's row: the tabs stand in it, and the lever's foot. */
   readonly band: Rect;
   /**
    * The boiler's gauge, on the ground's left corner before the piles (`GaugeAt`). Regression (last-train-phone verify
    * r1, handrow.mjs): in the band it took 98 px of the hand's row, and a hand of five scrolled at 750 and 800 wide.
    */
   readonly gauge: Rect;
-  /** The hand's tabs' row beside HIGHBALL's place (also the desk shape's `hand`). */
+  /** The hand's tabs' row, on to the lever (also the desk shape's `hand`). */
   readonly tabs: Rect;
-  /**
-   * The tabs' row while HIGHBALL's place stands empty (no HIGHBALL offered, no choice's prompt): on to END TURN.
-   * Regression (last-train-phone verify r1, handrow.mjs): the row always ended at HIGHBALL's place, so at 750 by 340 a
-   * hand of five scrolled, its fifth card out of sight, with 127 px empty before END TURN.
-   */
-  readonly tabsWide: Rect;
-  readonly highball: Rect;
-  readonly endTurn: Rect;
+  /** The lever, in the right corner; and in its place while the game waits on a choice, the choice's prompt over DONE. */
+  readonly lever: LeverPlace;
+  readonly prompt: Rect;
+  readonly done: Rect;
   /** The draw pile's, the discard pile's and the Cinders' counts, left to right after the gauge. */
   readonly piles: readonly [Rect, Rect, Rect];
   /**
@@ -151,6 +147,14 @@ export function phoneRows(W: number, H: number) {
   return { tabH, bandY, groundFoot, alongPlateY, alongFeet, rail, foeH, engineMost, chipRow };
 }
 
+/** Where the lever stands on a phone: in the right corner, as large as leaves the row of plates under the rail clear of it, and never under a finger's size. */
+export function phoneLeverPlace(size: { readonly w: number; readonly h: number }): LeverPlace {
+  const { rail } = phoneRows(size.w, size.h);
+  const foot = size.h - FOOT - 2;
+  const k = Math.max(LEVER_K.least, Math.min(LEVER_K.most, (foot - (rail + PLATE_UNDER + PLATE_H + 2)) / (LEVER.press + LEVER.foot)));
+  return { k, hub: { x: size.w - GAP - LEVER.right * k, y: foot - LEVER.foot * k } };
+}
+
 /**
  * The fight's layout on a phone: what `trainLayout` takes (layout.tsx), the same shape, the phone's parts beside it.
  * The desk's rules stand where a phone keeps them (one height for every foe; the train shrinks as one; a boarder's
@@ -158,8 +162,14 @@ export function phoneRows(W: number, H: number) {
  * there is room, else over its plate's end), every pressed part a finger's size.
  */
 export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect): PhoneTrainLayout {
-  const ground = arrange(box, input, aspect, "ground");
-  return ground.unplaced === 0 ? ground.l : arrange(box, input, aspect, "band").l;
+  const ways: readonly (readonly [GaugeAt, boolean])[] = [["ground", false], ["ground", true], ["band", false]];
+  let last: PhoneTrainLayout | null = null;
+  for (const [gaugeAt, beside] of ways) {
+    const { l, unplaced } = arrange(box, input, aspect, gaugeAt, beside);
+    if (unplaced === 0) return l;
+    last = l;
+  }
+  return last!;
 }
 
 /**
@@ -169,10 +179,12 @@ export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInpu
  */
 type GaugeAt = "ground" | "band";
 
-/** The fight's layout on a phone with the gauge `gaugeAt`, and how many foes' intents found no place clear of the rest. */
-function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect, gaugeAt: GaugeAt): { readonly l: PhoneTrainLayout; readonly unplaced: number } {
+/**
+ * The fight's layout on a phone with the gauge `gaugeAt`, and how many foes' intents found no place clear of the rest.
+ * `beside`: a lone foe alongside's plate gives up what its intent takes, which stands at the plate's right.
+ */
+function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect, gaugeAt: GaugeAt, beside: boolean): { readonly l: PhoneTrainLayout; readonly unplaced: number } {
   const { w: W, h: H } = box.size;
-  const fx = phoneFx(box.size);
   const rows = phoneRows(W, H);
   const { rail, tabH, bandY, groundFoot, alongPlateY, alongFeet } = rows;
   const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
@@ -184,17 +196,17 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     return Number.isFinite(a) && a > 0 ? a : 1;
   };
 
-  // ---- the band: the tabs, HIGHBALL's place, END TURN in the corner; the gauge and the piles on the ground over it
-  const endW = Math.round(lerp(END_W.narrow, END_W.wide, fx));
-  const hbW = Math.round(lerp(HIGHBALL_W.narrow, HIGHBALL_W.wide, fx));
+  // ---- the band: the tabs, and the lever in the corner; the gauge and the piles on the ground over it
   const band: Rect = { x: 0, y: bandY, w: W, h: tabH };
-  const endTurn: Rect = { x: W - SIDE - endW, y: bandY, w: endW, h: tabH };
-  const highball: Rect = { x: endTurn.x - GAP - hbW, y: bandY, w: hbW, h: tabH };
+  const lever = phoneLeverPlace(box.size);
+  const leverAt = leverPress(lever);
+  const leverAll = leverRows(lever);
+  const done: Rect = { x: leverAt.x, y: bandY, w: leverAt.w, h: tabH };
+  const prompt: Rect = { x: leverAt.x, y: bandY - GAP - TAP, w: leverAt.w, h: TAP };
   const pileY = groundFoot - PILE.h;
   const gauge: Rect = gaugeAt === "ground" ? { x: SIDE, y: pileY, w: GAUGE_W, h: PILE.h } : { x: SIDE, y: bandY, w: GAUGE_W, h: tabH };
   const tabsFrom = gaugeAt === "ground" ? SIDE : gauge.x + gauge.w + GAP;
-  const tabs: Rect = { x: tabsFrom, y: bandY, w: highball.x - GAP - tabsFrom, h: tabH };
-  const tabsWide: Rect = { ...tabs, w: endTurn.x - GAP - tabs.x };
+  const tabs: Rect = { x: tabsFrom, y: bandY, w: leverAt.x - GAP - tabsFrom, h: tabH };
   const pilesFrom = gaugeAt === "ground" ? gauge.x + gauge.w + PILE.gap : SIDE;
   const piles: [Rect, Rect, Rect] = [0, 1, 2].map((i) => ({ x: pilesFrom + i * (PILE.w + PILE.gap), y: pileY, w: PILE.w, h: PILE.h })) as [Rect, Rect, Rect];
   const pilesEnd = piles[2].x + piles[2].w;
@@ -259,7 +271,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const plateWish = (centre: number, w: number, p: { readonly most: number; readonly least: number }) => ({ centre, w: Math.max(p.least, Math.min(p.most, w)) });
   const carCentre = (n: number): number => carSpots[n - 1]!.spot.feet.x;
   const rowFoes = foes.filter((f) => f.place.at !== "alongside");
-  const to = W - SIDE;
+  const to = leverAt.x - GAP;
   const alongW = alongside.map((f) => f.h * wide(f.art));
   const alongWant = alongW.reduce((n, w, i) => n + (i === 0 ? w : w * ALONG_SEEN), 0);
   const heroWish = plateWish(engine.feet.x, El * 0.9, HERO_PLATE);
@@ -276,7 +288,8 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
       ...boardedCars.map((n) => ({ centre: carCentre(n) - (boarderW + PLATE_GAP) / 2, w: chipW })),
     ],
     SIDE,
-    W - SIDE,
+    // On the shorter phones the lever's top reaches the row's foot: the row ends before it.
+    Math.min(W - SIDE, ...leverAll.filter((r) => r.y < rowY + PLATE_H).map((r) => r.x - PLATE_GAP)),
     PLATE_GAP,
   );
   const heroPlate: Rect = { x: row[0]!.x, y: rowY, w: row[0]!.w, h: PLATE_H };
@@ -293,7 +306,8 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const groundFrom = pilesEnd + GAP;
   const from = alongside.length < 2 ? Math.max(groundFrom, ALONG_FROM * W) : Math.max(groundFrom, Math.min(ALONG_FROM * W, to - alongWant));
   const nAlong = Math.max(1, alongside.length);
-  const alongPlateW = Math.min(FOE_PLATE.most, (to - from - PLATE_GAP * (nAlong - 1)) / nAlong);
+  const intentW = beside && nAlong === 1 ? INTENT.w + PLATE_GAP : 0;
+  const alongPlateW = Math.max(FOE_PLATE.least, Math.min(FOE_PLATE.most, (to - (intentW > 0 ? groundFrom : from) - intentW - PLATE_GAP * (nAlong - 1)) / nAlong));
   const alongCentres: number[] = (() => {
     if (alongside.length < 2) return [clearOf([heroPlate, ...rowPlate.values(), ...rowChip.values()], from + (to - from) / 2, alongW[0] ?? 0, SIDE, to)];
     const first = from + alongW[0]! / 2;
@@ -304,7 +318,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     const left = from + (to - from - (nAlong * alongPlateW + (nAlong - 1) * PLATE_GAP)) / 2 + alongPlateW / 2;
     return alongW.map((_, i) => left + plateStep * i);
   })();
-  const alongPlates = spread(alongCentres.map((c) => ({ centre: c, w: alongPlateW })), alongside.length < 2 ? Math.min(groundFrom, from) : from, to, PLATE_GAP);
+  const alongPlates = spread(alongCentres.map((c) => ({ centre: c, w: alongPlateW })), alongside.length < 2 ? Math.min(groundFrom, from) : from, to - intentW, PLATE_GAP);
 
   // ---- the cars' chips: each over its own car, under the bar; a car a foe stands on has its chip under the rail
   const laden = new Set(input.laden ?? []);
@@ -346,7 +360,7 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, aheadW[i]!, f.h), uid: f.uid, place: p, plate: rowPlate.get(f.uid)!, row: true };
   });
   // What an intent stands clear of: everything else a finger presses at rest, and the band.
-  const taken: readonly Rect[] = [bar, heroPlate, heat, dragCount, gauge, ...piles, band, ...placed.map((f) => f.plate), ...cars.map((c) => c.chip)];
+  const taken: readonly Rect[] = [bar, heroPlate, heat, dragCount, gauge, ...piles, band, ...leverAll, ...placed.map((f) => f.plate), ...cars.map((c) => c.chip)];
   const pad = (TAP - INTENT.h) / 2;
   const at = (x: number, y: number): Point => ({ x: inBox(x, INTENT.w), y });
   /**
@@ -422,9 +436,9 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     hand: tabs,
     slots: (n: number): readonly HandSlot[] => Array.from({ length: n }, (_, i) => ({ x: (i * tabs.w) / Math.max(1, n), y: 0, w: tabs.w / Math.max(1, n), h: tabs.h, spine: false, inSight: 1 })),
     counters: { x: SIDE, y: pileY, w: pilesEnd - SIDE, h: groundFoot + GAP + tabH - pileY },
-    endColumn: { x: highball.x, y: bandY, w: W - highball.x, h: tabH },
+    endColumn: { x: leverAt.x, y: bandY, w: W - leverAt.x, h: tabH },
     form: "phone",
-    phone: { band, gauge, tabs, tabsWide, highball, endTurn, piles, sheet, tabH, foeH: rows.foeH },
+    phone: { band, gauge, tabs, lever, prompt, done, piles, sheet, tabH, foeH: rows.foeH },
   };
   return { l, unplaced: unplacedNow };
 }
@@ -438,10 +452,10 @@ export function clearOf(row: readonly Rect[], wish: number, w: number, lo: numbe
   const least = lo + w / 2;
   const most = hi - w / 2;
   if (most < least) return wish;
-  const free = (x: number): boolean => row.every((r) => x + w / 2 <= r.x - 2 || x - w / 2 >= r.x + r.w + 2);
   const at = Math.max(least, Math.min(most, wish));
-  const tries = [at, ...row.flatMap((r) => [r.x - 2 - w / 2, r.x + r.w + 2 + w / 2])].filter((x) => x >= least && x <= most && free(x));
-  return tries.reduce<number | null>((best, x) => (best === null || Math.abs(x - wish) < Math.abs(best - wish) ? x : best), null) ?? wish;
+  const covered = (x: number): number => row.reduce((n, r) => n + Math.max(0, Math.min(x + w / 2, r.x + r.w + 2) - Math.max(x - w / 2, r.x - 2)), 0);
+  const tries = [at, ...row.flatMap((r) => [r.x - 2 - w / 2, r.x + r.w + 2 + w / 2])].filter((x) => x >= least && x <= most);
+  return tries.reduce((best, x) => (covered(x) < covered(best) - 0.5 || (covered(x) < covered(best) + 0.5 && Math.abs(x - wish) < Math.abs(best - wish)) ? x : best));
 }
 
 // ---- the line said as a fight opens ----------------------------------------------------------------------------------
@@ -456,7 +470,7 @@ export const PHONE_CAPTION = { least: 200, most: 420, high: 2 * lineH(13) + 8, g
 /** Where the opening line stands on a phone, the size its words are drawn at there, and its breaths as they are drawn there. */
 export type CaptionRoom = Rect & { readonly px: number; readonly lines: readonly Said[] };
 
-/** What stands on the bar at a phone's left (the money, the day) and right (UNDO, the deck, the settings), and what each fitting held adds. */
+/** What stands on the bar at a phone's left (the money, the day) and right (the deck, the rules, the settings), and what each fitting held adds. */
 const BAR_PARTS = { left: 2 * TAP + 40, right: 4 * TAP, fitting: TAP + 4 } as const;
 
 /** One speaker's breaths as one line: a phone has the height for one bubble a speaker where the desk has it for each breath. */
@@ -485,14 +499,15 @@ export function captionNeed(lines: readonly Said[], w: number, px: number = PHON
  * Where the line said as a fight opens stands on a phone: in the open ground under the row of plates, in the leftmost
  * stretch clear of every figure, plate, intent and count reaching into it; first down to the band (beside the piles),
  * else above the piles; PHONE_CAPTION.most wide, else the whole stretch; its words at 14 px, else 12; the first that
- * holds every breath of `lines` (`captionNeed`). Where none does (two foes alongside take the ground), one bubble a
- * speaker, on the bar between the day and UNDO (`fittings` held stand there too), else over the engine, under the bar.
+ * holds every breath of `lines` (`captionNeed`), else one bubble a speaker. Where none does (two foes alongside take the
+ * ground), that stands on the bar between the day and UNDO (`fittings` held stand there too), else over the engine, under the bar.
  * Regression (a player's run, 2026-12-22): where the ground had no room the line was not said at all, and the first
  * fight's is the one that says which carriage the dogs go for.
  */
 export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fittings = 0): CaptionRoom {
-  const taken: Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, l.engine.box, l.caboose.box, l.phone.gauge, ...l.phone.piles, ...l.foes.flatMap((f) => [f.plate, f.box, intentPress(f.intent)]), ...l.cars.flatMap((c) => [c.chip, c.box])];
+  const taken: Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, l.engine.box, l.caboose.box, l.phone.gauge, ...leverRows(l.phone.lever), ...l.phone.piles, ...l.foes.flatMap((f) => [f.plate, f.box, intentPress(f.intent)]), ...l.cars.flatMap((c) => [c.chip, c.box])];
   const top = Math.max(l.rail + PLATE_UNDER + PLATE_H, ...l.foes.filter((f) => f.place.at !== "alongside").map((f) => f.plate.y + f.plate.h)) + PHONE_CAPTION.gap;
+  const said = oneBreath(lines);
   for (const bottom of [l.phone.band.y - PHONE_CAPTION.gap, l.phone.piles[0].y - PHONE_CAPTION.gap]) {
     if (bottom - top < PHONE_CAPTION.high) continue;
     const spans = taken
@@ -506,10 +521,10 @@ export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fi
     }
     const end = Math.min(l.stage.w - SIDE, ...spans.filter(([a]) => a >= x).map(([a]) => a));
     for (const px of [PHONE_CAPTION.px, PHONE_CAPTION.small])
-      for (const w of [Math.min(PHONE_CAPTION.most, end - x), end - x])
-        if (w >= PHONE_CAPTION.least && captionNeed(lines, w, px) <= bottom - top) return { x, y: top, w, h: bottom - top, px, lines };
+      for (const says of [lines, said])
+        for (const w of [Math.min(PHONE_CAPTION.most, end - x), end - x])
+          if (w >= PHONE_CAPTION.least && captionNeed(says, w, px) <= bottom - top) return { x, y: top, w, h: bottom - top, px, lines: says };
   }
-  const said = oneBreath(lines);
   const bar = { x: BAR_PARTS.left, y: 3, w: Math.min(PHONE_CAPTION.most + 60, l.bar.w - BAR_PARTS.left - BAR_PARTS.right - fittings * BAR_PARTS.fitting), h: l.bar.h - 4 };
   const sky = { x: SIDE, y: l.bar.h + 3, w: Math.max(PHONE_CAPTION.least, (l.cars[0]?.chip.x ?? l.stage.w) - 2 * SIDE), h: Math.min(l.engine.box.y + 16, l.heat.y - 2) - l.bar.h - 3 };
   // Over the engine only where nobody stands or strikes there (a foe on the line ahead has pushed the train along).
