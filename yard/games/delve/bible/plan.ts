@@ -175,7 +175,7 @@ export const plan: Plan = {
   unfired: {
     // A3 r2: core's moveEnemy moved a foe with no event, and the fire census's Tier 0 check read a step's events not
     // adding up to its state on 85 of 114 steps that laid Hook. 2026-12-22: ask A3-move-foe-event is answered.
-    delve_hook: "held out of the pool; core says `moved` since 2026-12-22, so it can come in when the pool takes a card",
+    delve_hook: "held out of the pool since ask A3-move-foe-event; core says `moved` since 2026-12-22, so it can come in when the pool takes a card",
     delve_stick: "held out until ask A1-bread: nothing in the run counts bread",
     delve_luckystone: "held out until ask A3-run-keepsakes: no relic hook leans a card offer",
     delve_ledger: "held out until ask A3-run-keepsakes: no relic hook prices the trader's removal",
