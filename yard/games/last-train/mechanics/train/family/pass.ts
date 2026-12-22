@@ -97,6 +97,8 @@ function swapCars(ctx: TrainCtx, a: number, b: number): void {
 function activateSays(a: ActOf<"activate">, w: Saying, prev: { readonly do: string } | null): Part {
   // 2026-12-13, LN217: the owner's Double Shift, "Activate the preceding carriage again."
   if (w.face === "coupled" && a.who === "ahead") return clause(`activate the preceding carriage ${moreTimes(a.times)}`);
+  // They have had their turn by the time the pass comes to this one.
+  if (w.face === "coupled" && a.who === "allAhead") return clause(`activate every carriage ahead ${moreTimes(a.times)}`);
   if (a.who === "self") return clause(`this carriage activates ${moreTimes(a.times)}`);
   // After a wreck, what is left is the others.
   if (w.place === null && prev?.do === "destroy" && (a.who === "others" || a.who === "all")) return alone(`every other carriage activates${often(a.times)}`);
@@ -193,7 +195,7 @@ export const PASS: Family<
     atBack: tallyToBuild("atBack"),
   },
   hears: {
-    pass: { says: () => "as each pass starts", often: 1.2 },
+    pass: { says: () => "a pass starts", opens: (which) => (which.first === undefined ? "as each pass starts" : null), often: 1.2 },
     repeat: hearsToBuild("repeat"),
     turnStart: hearsToBuild("turnStart"),
     turnEnd: hearsToBuild("turnEnd"),
@@ -201,7 +203,7 @@ export const PASS: Family<
   holds: {
     twice: {
       stack: "any",
-      says: (a, w) => clause(`${carriagesOf(a.who, w)} activates twice each pass`),
+      says: (a, w) => clause(`${carriagesOf(a.who, w)} activates twice each pass${a.who === "rear" ? ", if it isn't the front one too" : ""}`),
       worth: (a) => howMany(a.who) * ONE_MORE,
     },
     moreCars: {

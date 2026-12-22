@@ -117,8 +117,8 @@ export const HAND: Family<
   },
   hears: {
     // 2026-12-13, LN217: the owner's Dining Car, "Whenever you draw your third card this turn, gain 1 energy."
-    drawn: { says: (which) => (which.nth === undefined ? "whenever you draw a card" : `whenever you draw your ${which.nth.map(ordinal).join(" or ")} card this turn`), often: 6 },
-    drawnPast: { says: (which) => (which.nth === undefined ? "whenever you draw a card past your hand" : `whenever you draw your ${which.nth.map(ordinal).join(" or ")} card this turn past your hand`), often: 1, grows: SCALE_COUNTS.drawnPast },
+    drawn: { says: () => "you draw a card", opens: (which) => (which.nth === undefined ? null : `whenever you draw your ${which.nth.map(ordinal).join(" or ")} card this turn`), often: 6 },
+    drawnPast: { says: () => "you draw a card past your hand", opens: (which) => (which.nth === undefined ? null : `whenever you draw your ${which.nth.map(ordinal).join(" or ")} card this turn past your hand`), often: 1, grows: SCALE_COUNTS.drawnPast },
     cinderDrawn: hearsToBuild("cinderDrawn"),
     shuffled: hearsToBuild("shuffled"),
     fight: hearsToBuild("fight"),

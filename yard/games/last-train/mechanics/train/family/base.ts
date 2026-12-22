@@ -7,7 +7,7 @@ import type { Doing } from "../acts.ts";
 import { ask, stay } from "../acts.ts";
 import { counted, inner, plain, withCows } from "../face.ts";
 import type { Family, Part, Saying } from "../rows.ts";
-import { aCarriage, alone, clause, numberWord, often, times } from "../say.ts";
+import { LASTS, aCarriage, alone, clause, numberWord, often, opening, times } from "../say.ts";
 import { hit } from "../strike.ts";
 import { hearsRow, holdRow, tallyRow } from "../table.ts";
 import type { Pricing } from "../worth.ts";
@@ -95,10 +95,8 @@ function onSays(a: Listen, w: Saying): string {
     if (a.first <= 2) return `the first card you play each turn activates this carriage again${a.first === 2 ? ", and so does the second" : ""}`;
     return `the first ${numberWord(a.first)} cards you play each turn each activate this carriage again`;
   }
-  const opens = hearsOf(a).map((h) => hearsRow(h).says(a));
-  // Two things heard read as one: "whenever a foe boards a carriage or its hit is aimed at one".
-  const said = opens.map((s, i) => (i === 0 ? s : s.replace(/^(whenever|when) /, ""))).join(" or ");
-  return `${said}, ${inner(a.then, w)}`;
+  const asks = a.when === undefined ? "" : `, ${tallyRow(a.when.count).asks(a.when.least ?? 1, w.face)}`;
+  return `${opening(hearsOf(a).map(hearsRow), a)}${asks}, ${inner(a.then, w)}`;
 }
 
 /** How often in a turn a listener answers. */
@@ -132,10 +130,11 @@ export const BASE: Family<"hit" | "if" | "on" | "while", "hitCars" | "took" | "h
   },
   hears: {
     // 2026-12-13, LN216: the owner's Salvage Crew, "Whenever a carriage deals damage, draw a card."
-    dealt: { says: (which) => `whenever ${aCarriage(which.who)} deals damage`, often: 1.5, grows: SCALE_COUNTS.hits },
-    hits: { says: (which) => `each time ${aCarriage(which.who)} hits a foe`, often: 2, grows: SCALE_COUNTS.hits },
+    dealt: { says: (which) => `${aCarriage(which.who)} deals damage`, often: 1.5, grows: SCALE_COUNTS.hits },
+    // One hit of several is heard by itself, which "each time" tells from a carriage that has dealt its damage.
+    hits: { says: (which) => `${aCarriage(which.who)} hits a foe`, opens: (which) => (which.first === undefined ? `each time ${aCarriage(which.who)} hits a foe` : null), often: 2, grows: SCALE_COUNTS.hits },
   },
   holds: {
-    hitsMore: { stack: "add", says: (a) => clause(`${a.till === "pass" ? "for the rest of this pass, " : ""}your carriages' hits deal ${a.n} more`), worth: (a) => a.n * 2 },
+    hitsMore: { stack: "add", says: (a) => clause(`${a.till === undefined ? "" : `${LASTS[a.till]}, `}your carriages' hits deal ${a.n} more`), worth: (a) => a.n * 2 },
   },
 };

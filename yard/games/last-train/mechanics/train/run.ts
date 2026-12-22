@@ -131,9 +131,14 @@ function rests(ctx: TrainCtx, uid: number, flatcar: number): boolean {
   return true;
 }
 
-/** Whether the car that has just had its turn, the `nth` to fire in this pass, fires twice in it (`twice`): `{ first: n }` is the first n to fire. */
+/** Whether the car that has just had its turn, the `nth` to fire in this pass, fires twice in it (`twice`): `{ first: n }` is the first n to fire, and the `rear` one of a train of one is the front one. */
 function goesTwice(ctx: TrainCtx, uid: number, nth: number): boolean {
-  return held(ctx, "twice").some((h) => (typeof h.rule.who === "object" && "first" in h.rule.who ? nth <= h.rule.who.first : carriages(ctx, h.rule.who, h).some((f) => ctx.s.cars[at(f)] === uid)));
+  return held(ctx, "twice").some((h) => {
+    const { who } = h.rule;
+    if (typeof who === "object" && "first" in who) return nth <= who.first;
+    if (who === "rear" && coupledFlatcars(ctx).length === 1) return false;
+    return carriages(ctx, who, h).some((f) => ctx.s.cars[at(f)] === uid);
+  });
 }
 
 /** The car fires `times` more in its own turn of a pass, from a root that is no card's. */

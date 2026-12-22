@@ -87,7 +87,8 @@ export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "
   },
   hears: {
     played: {
-      says: (which) => {
+      says: () => "you play a card",
+      opens: (which) => {
         if (which.every !== undefined) return `every ${ordinal(which.every)} card you play in a turn`;
         if (which.first === undefined) return "whenever you play a card";
         return which.first === 1 ? "when you play your first card each turn" : `whenever you play one of your first ${numberWord(which.first)} cards each turn`;
@@ -96,7 +97,8 @@ export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "
       grows: SCALE_COUNTS.cardsPlayed,
     },
     coupled: {
-      says: (which) => (which.who === "self" ? `as ${aCarriage("self")} couples` : `whenever you couple ${which.who === "others" ? "another card" : "a card"}`),
+      says: (which) => `you couple ${which.who === "others" ? "another card" : "a card"}`,
+      opens: (which) => (which.who === "self" ? `as ${aCarriage("self")} couples` : null),
       often: 0.8,
       grows: SCALE_COUNTS.laid,
     },

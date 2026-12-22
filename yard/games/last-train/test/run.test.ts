@@ -10,7 +10,7 @@ import { carAt, freshTurn, leave, newChain, runTrain, sitsOut } from "../mechani
 import type { TrainCtx, TrainState, TrainTuning, Trouble } from "../mechanics/types.ts";
 import { countOf } from "../mechanics/types.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
-import { addCard, fakeCtx, fakeFight, onFlatcar, repeats } from "./helpers/fake-port.ts";
+import { addCard, boltOn, fakeCtx, fakeFight, onFlatcar, repeats } from "./helpers/fake-port.ts";
 
 type Foe = { readonly key: string; readonly hp: number; readonly at: Trouble };
 type Run = (ctx: TrainCtx, how: "run" | "highball") => number;
@@ -361,6 +361,17 @@ describe("the run's locomotive, its last run and the carriage names", () => {
     expect([fired(f), ctx.s.heat, f.energy, repeats(ctx)]).toEqual([[1, 1, 2, 3], 3 + 3 + 2, 4, 1]);
   });
   // T4 r1 verifier, finding 8: paying at two paints passed every test.
+  it("a fitting that has the back carriage activate twice leaves a train of one alone: its back carriage is the front one", () => {
+    const twiceAtTheBack = (cars: readonly (readonly [number, CardKey])[]): number[] => {
+      const { f, ctx } = train(cars);
+      boltOn(f, { do: "while", what: "twice", who: "rear" });
+      runTrain(ctx, "run");
+      return fired(f);
+    };
+    expect(twiceAtTheBack([[1, "brace"], [3, "brace"]])).toEqual([1, 3, 3]);
+    expect(twiceAtTheBack([[3, "brace"]])).toEqual([3]);
+  });
+
   it("Pressure Gauge pays nothing for two paints", () => {
     const { f, ctx } = train([
       [1, "coal_shovel"],

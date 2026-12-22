@@ -1,9 +1,9 @@
 // The pieces every word's sentence is made of: a number as a person says it, clauses joined into a run, a carriage's name.
 // A row's `says` (rows.ts) gives a `Part`; words.ts puts a face's parts together.
 
-import type { CarName, Who } from "../types.ts";
+import type { CarName, Listen, Till, Who } from "../types.ts";
 import { carNamed } from "../types.ts";
-import type { Part, Place, Saying } from "./rows.ts";
+import type { HearsRow, Part, Place, Saying } from "./rows.ts";
 
 /** A small whole number as a person says it; a larger one as digits. */
 export function numberWord(n: number): string {
@@ -59,6 +59,25 @@ export const asMuch = (k: number): string => (k === 1 ? "as much" : `${times(k)}
 
 /** The carriage a thing heard is about, as a listener names it: "a carriage", "another carriage". */
 export const aCarriage = (who: "self" | "others" | "ahead" | undefined): string => (who === "self" ? "this carriage" : who === "others" ? "another carriage" : who === "ahead" ? "the carriage ahead" : "a carriage");
+
+/** Until when what a played card leaves behind lasts. */
+export const LASTS: Readonly<Record<Till, string>> = { pass: "for the rest of this pass", turnEnd: "for the rest of this turn", nextTurn: "until your next turn", fight: "for the rest of this fight" };
+
+/**
+ * How a listener's sentence opens: whenever the thing happens, or only which times of it, a turn's or a fight's. Two things
+ * heard read as one: "whenever a foe climbs aboard a carriage or hits one".
+ */
+export function opening(rows: readonly HearsRow[], a: Listen): string {
+  const until = a.till === undefined ? "" : `${LASTS[a.till]}, `;
+  const own = rows.map((r) => r.opens?.(a) ?? null);
+  if (own.some((o) => o !== null)) return until + rows.map((r, i) => (i === 0 ? (own[0] ?? `whenever ${r.says(a)}`) : (own[i] ?? r.says(a)).replace(/^(whenever|when) /, ""))).join(" or ");
+  const thing = rows.map((r) => r.says(a)).join(" or ");
+  const span = a.inFight === true ? "each fight" : "each turn";
+  if (a.first !== undefined) return `${until}the first ${a.first === 1 ? "time" : `${numberWord(a.first)} times`} ${span} ${thing}`;
+  if (a.nth !== undefined) return `${until}the ${a.nth.map(ordinal).join(" and the ")} time ${span} ${thing}`;
+  if (a.every !== undefined) return `${until}every ${ordinal(a.every)} time ${span} ${thing}`;
+  return `${until}whenever ${thing}`;
+}
 
 /** The carriages a word names, on a card: "your back carriage", "your two back carriages", "every other carriage". */
 export function carriagesOf(who: Who, w: Saying): string {

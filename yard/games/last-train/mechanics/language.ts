@@ -206,7 +206,7 @@ export type Which = {
  * Laying: `freeLays`: a card you lay costs nothing [any]. `laidTimes`: it activates n times as it couples [most].
  *
  * The train: `twice`: the carriages named activate twice in their own turn of a pass [any]; `{ first: n }` is the first n
- * to activate in it. `alightTimes`: an alight one activates n times in it, not two [most]. `burnLate`: alight carriages
+ * to activate in it, and `rear` nobody where the back carriage is the front one too. `alightTimes`: an alight one activates n times in it, not two [most]. `burnLate`: alight carriages
  * last n turns longer [add]. `fireproof`: those named never burn up: when their time is up the fire goes out [any].
  * `spareFires`: the same, for the first n of each fight [add]. `morePasses`: a Highball makes n more [add]. `tuned`: the
  * carriages named work as if upgraded [any]. `mirror`: this one does what the one ahead of it does, n times [add].

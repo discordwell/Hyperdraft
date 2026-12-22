@@ -115,6 +115,7 @@ function spendSays(a: ActOf<"spend">, w: Saying): Part {
   }
   // What takes it says it: "Deal 5 damage, and 4 more for each Heat you spend, up to 5."
   if (a.upTo === true) return a.then === undefined ? alone() : alone(`${purse.pay(a.n).replace(/ (\d+)/, " up to $1")} to ${inner(a.then, w)}${other}`);
+  if (a.then === undefined && a.else === undefined) return alone(purse.pay(a.n));
   // 2026-12-13, LN216: the owner's Steam Hammer, "Spend 2 Heat to deal 12 damage."
   return alone(`${purse.pay(a.n)} to ${inner(a.then ?? [], w)}${other}`);
 }
@@ -347,8 +348,8 @@ export const LOAD: Family<
   hears: {
     // 2026-12-13, LN217: the owner's Dead Man's Switch, "When this carriage is destroyed, activate every other carriage."
     // His word is the game's for a carriage a hit takes off the train (2026-12-22: it was "knocked loose" everywhere else).
-    lost: { says: (which) => `${which.who === "self" ? "when" : which.first === 1 ? "the first time each turn" : "whenever"} ${aCarriage(which.who)} is destroyed`, often: 0.15 },
-    burned: { says: () => "whenever a Cinder burns", often: MEANS.cinders, grows: SCALE_COUNTS.cinders },
+    lost: { says: (which) => `${aCarriage(which.who)} is destroyed`, opens: (which) => (which.who === "self" ? `when ${aCarriage("self")} is destroyed` : null), often: 0.15 },
+    burned: { says: () => "a Cinder burns", often: MEANS.cinders, grows: SCALE_COUNTS.cinders },
     spent: hearsToBuild("spent"),
     cowAboard: hearsToBuild("cowAboard"),
   },

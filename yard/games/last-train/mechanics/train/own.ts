@@ -2,7 +2,7 @@
 // acts', named in braces, so the sentence and what the card does never differ:
 //
 //   {hit}            the `n` of the side's first hit; {block#2} the second block's; {keepBlock} a while's, by what holds
-//   {hit.plus}       another of its fields: plus, times, least, every, first, uses, nth, atLeast, by, bps
+//   {hit.plus}       another of its fields: plus, times, least, every, first, uses, nth, atLeast, from, by, bps
 //   {hit.times|times} the number as a word says it: "twice". Also |cards "a card", |cinders "1 Cinder", |cows "2 cows",
 //                    |word "three", |nth "third"
 //   {ahead} {behind} {front} {rear}   the carriage, by its number where the card stands on the train
@@ -50,7 +50,8 @@ export function ownWords(sentence: string, acts: readonly Act[], w: Saying): str
     if (act === undefined || ns.length === 0) return mark;
     const more = (act.do === "hit" || act.do === "block") && (field === undefined || field === "plus") ? w.cows : 0;
     const say = how === undefined ? String : (SAID[how] ?? String);
-    return ns.map((n) => say(n + more)).join(" or ");
+    // What takes something away says so itself: "draw {moreDraw} fewer".
+    return ns.map((n) => say(Math.abs(n + more))).join(" or ");
   });
 }
 
@@ -70,7 +71,7 @@ export function ownProblem(sentence: string, acts: readonly Act[]): string | nul
   const bare = sentence.replace(MARK, "").match(/\d+/);
   if (bare !== null) return `it says ${bare[0]}, and a number stands as a mark for its act's ({hit}, {block.plus})`;
   for (const [i, act] of flatActs(acts).entries()) {
-    const left = TO_SAY.find((field) => !said.has(`${i}.${field}`) && numbersOf(act, field).some((n) => n !== 1 && !(field === "n" && n === 0)));
+    const left = TO_SAY.find((field) => !said.has(`${i}.${field}`) && numbersOf(act, field).some((n) => Math.abs(n) !== 1 && !(field === "n" && n === 0)));
     if (left !== undefined) return `it leaves out ${nameOf(act)}'s ${left}`;
   }
   return null;

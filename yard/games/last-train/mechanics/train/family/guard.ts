@@ -55,7 +55,7 @@ export const GUARD: Family<
     foeHits: tallyToBuild("foeHits"),
   },
   hears: {
-    stopped: { says: () => "whenever your Block stops a hit completely", often: 0.5 },
+    stopped: { says: () => "your Block stops a hit completely", often: 0.5 },
     foeHits: hearsToBuild("foeHits"),
     struck: hearsToBuild("struck"),
     boarded: hearsToBuild("boarded"),

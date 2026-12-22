@@ -64,8 +64,10 @@ export type TallyRow = {
 
 /** One thing a carriage or a fitting hears. */
 export type HearsRow = {
-  /** How a listener's sentence opens: "whenever a Cinder burns". `which`: the times it answers, where the words say them. */
+  /** The thing as it happens once: "a Cinder burns", "another carriage is destroyed". `which`: whose it is, and how much of it at once, where the words say so. */
   readonly says: (which: Which) => string;
+  /** How a listener's sentence opens, where it is not as every other's: "whenever a Cinder burns", "the first time each turn a Cinder burns" (say.ts `opening`). Null: as every other's. */
+  readonly opens?: (which: Which) => string | null;
   /** How often it happens in a turn, for a card's worth. */
   readonly often: number;
   readonly grows?: ScaleCount;
@@ -101,6 +103,29 @@ export function notBuilt(name: string): never {
 }
 
 export const actToBuild = <K extends ActKind>(name: K): ActRow<K> => ({ does: () => notBuilt(name), says: () => notBuilt(name), worth: () => notBuilt(name), unbuilt: true });
-export const tallyToBuild = (name: Tally): TallyRow => ({ reads: () => notBuilt(name), each: "", asks: () => notBuilt(name), mean: 0, unbuilt: true });
-export const hearsToBuild = (name: string): HearsRow => ({ says: () => notBuilt(name), often: 0, unbuilt: true });
+/** Regression: a count with no row worded as nothing at all ("Deal 2 damage for each."), so a card that waited for it read as finished. */
+export const tallyToBuild = (name: Tally): TallyRow => ({
+  reads: () => notBuilt(name),
+  get each() {
+    return notBuilt(name);
+  },
+  get many() {
+    return notBuilt(name);
+  },
+  get whole() {
+    return notBuilt(name);
+  },
+  asks: () => notBuilt(name),
+  get mean() {
+    return notBuilt(name);
+  },
+  unbuilt: true,
+});
+export const hearsToBuild = (name: string): HearsRow => ({
+  says: () => notBuilt(name),
+  get often() {
+    return notBuilt(name);
+  },
+  unbuilt: true,
+});
 export const holdToBuild = <S extends StandingName>(name: S, stack: Stack): HoldRow<S> => ({ stack, says: () => notBuilt(name), worth: () => notBuilt(name), unbuilt: true });
