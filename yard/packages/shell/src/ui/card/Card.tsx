@@ -554,6 +554,7 @@ export function Card(props: CardProps) {
       data-names={labels && now.names === "after" ? "after" : undefined}
       data-rarity={f.rarity}
       data-upgraded={f.upgraded ? "true" : undefined}
+      data-tier={f.tier}
       data-selected={props.selected === true ? "true" : undefined}
       ref={thing.ref}
       data-thing={thing.on === null || f.id === undefined ? undefined : `c:${f.id}`}

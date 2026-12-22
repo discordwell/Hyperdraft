@@ -14,6 +14,8 @@ import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
 import { Words } from "../ui/Words.tsx";
 import type { ModelAnswer } from "./ask.ts";
 import { askFile, askModel, cutQuestion, hostedPage } from "./ask.ts";
+import type { Answered } from "./questions.ts";
+import { questionsLike } from "./questions.ts";
 import type { Answer } from "./search.ts";
 import { answerLinks, answerLocal, termPages } from "./search.ts";
 import { wiki } from "./store.ts";
@@ -29,6 +31,7 @@ export const WIKI_WORDS = {
   reads: "Reads it",
   rests: "Rests on",
   questions: "Questions",
+  like: "Questions like yours",
   see: "See",
   missing: "No page for that here.",
   why: "Why not?",
@@ -66,6 +69,8 @@ function WikiPanel() {
   const given = store.game.words.terms;
   const [file, setFile] = useState<AskFile | null | undefined>(undefined);
   const [answer, setAnswer] = useState<Drawn | null>(null);
+  // The game's own questions nearest to the one asked: they stay under whatever answers it, and under the answer of one chosen.
+  const [like, setLike] = useState<readonly Answered[]>([]);
   const seq = useRef(0);
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -109,6 +114,7 @@ function WikiPanel() {
     const reason = kind === "why" && state.why !== null ? state.why.reason : null;
     const local: Answer = reason !== null ? { answer: reason, pages: [] } : answerLocal(question, file ?? null, terms, given);
     setAnswer({ ...local, from: reason !== null ? "rules" : "wiki", seq: n });
+    setLike(kind === "why" ? [] : questionsLike(question, pages, terms));
     // What a term is, and nothing more, is its own page's to say, and so is the answer to a question of the game's own:
     // the model is not asked (search.ts `meaningAsked`, questions.ts `questionAsked`).
     if (!hostedPage() || local.term !== undefined || local.asked !== undefined) return;
@@ -123,6 +129,8 @@ function WikiPanel() {
       setAnswer(modelDrawn(m, n, reason));
     });
   };
+  /** One of the game's own questions, chosen from those offered: its answer, which no model's then takes the place of. */
+  const choose = (x: Answered) => setAnswer({ answer: x.question.a, pages: [x.page], asked: x.question.q, named: true, from: "wiki", seq: ++seq.current });
   // A refused action's Why: its reason at once, and the model's answer where the page is the site's.
   const whyAsked = useRef(false);
   useEffect(() => {
@@ -162,7 +170,7 @@ function WikiPanel() {
         </div>
         {file != null && <AskBox tap={tap} onAsk={(q) => ask(q)} />}
         <div ref={body} data-wiki-body="" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: phone ? 13 : "var(--fs-sm)", lineHeight: "var(--lh-body)", paddingBottom: 12 }}>
-          {answer !== null && <AnswerView answer={answer} byId={byId} tap={tap} />}
+          {answer !== null && <AnswerView answer={answer} byId={byId} tap={tap} like={like} onChoose={choose} />}
           {page === null ? <WordsIndex pages={pages} tap={tap} /> : <PageView id={page} byId={byId} tap={tap} />}
         </div>
       </div>
@@ -232,7 +240,16 @@ function Links(props: { readonly ids: readonly string[]; readonly byId: Readonly
   );
 }
 
-export function AnswerView(props: { readonly answer: Drawn; readonly byId: ReadonlyMap<string, AskPage>; readonly tap: number }) {
+type AnswerProps = {
+  readonly answer: Drawn;
+  readonly byId: ReadonlyMap<string, AskPage>;
+  readonly tap: number;
+  /** The game's own questions offered under it, and what choosing one does. */
+  readonly like?: readonly Answered[];
+  readonly onChoose?: (x: Answered) => void;
+};
+
+export function AnswerView(props: AnswerProps) {
   const terms = useTerms();
   const store = useStore();
   const title = store.game.words.title;
@@ -261,7 +278,23 @@ export function AnswerView(props: { readonly answer: Drawn; readonly byId: Reado
       {/* Plain text, never markup: an answer can hold what the player typed. */}
       <p style={{ margin: 0, whiteSpace: "pre-line" }}>{props.answer.answer}</p>
       <Links ids={links} byId={props.byId} tap={props.tap} />
+      <Like of={(props.like ?? []).filter((x) => x.question.q !== props.answer.asked)} tap={props.tap} onChoose={props.onChoose} />
     </section>
+  );
+}
+
+/** The game's own questions nearest to the one asked, each a tap from its answer. */
+function Like(props: { readonly of: readonly Answered[]; readonly tap: number; readonly onChoose: ((x: Answered) => void) | undefined }) {
+  if (props.of.length === 0) return null;
+  return (
+    <div data-wiki-like="" style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
+      <h3 style={{ margin: 0, fontSize: "var(--fs-md)" }}>{WIKI_WORDS.like}</h3>
+      {props.of.map((x) => (
+        <button key={x.question.id} type="button" data-wiki-like-one={x.question.id} onClick={() => props.onChoose?.(x)} style={{ minHeight: props.tap, padding: "4px 8px", textAlign: "left", textTransform: "none", lineHeight: 1.3 }}>
+          {x.question.q}
+        </button>
+      ))}
+    </div>
   );
 }
 
