@@ -28,7 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, PushTold, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeBreaks, foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeBreaks, foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
@@ -1120,7 +1120,10 @@ function prize(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void {
 export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ctx: RuleCtx): EndResult {
   if (acts("turnEnd")) at.turnEnd({ ...pointCtx(s, port, ctx), payload });
   // What acts before the bars are counted, each kind front first (cage/foes; 2026-12-22).
-  if (s.foes !== undefined) foesWalk(pointCtx(s, port, ctx));
+  if (s.foes !== undefined) {
+    foesWalk(pointCtx(s, port, ctx));
+    foesLast(pointCtx(s, port, ctx));
+  }
   if (ctx.t.left !== "none") {
     for (const th of loose(s, port)) {
       if (frightOf(s, th) * 2 < th.nerve) continue;

@@ -7,9 +7,9 @@ import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
 const frights = (f: FoeFight): number[] => f.things.map((_, i) => lineOf(f, i).fright);
 
 describe("the Thing from the Bottom", () => {
-  it("nerve 46, push 17: a card aimed at another lands on it, the whole of it, and its noise on everyone", () => {
+  it("nerve 46, push 13: a card aimed at another lands on it, the whole of it, and its noise on everyone", () => {
     const f = foeFight(["monitor", "runner"], ["surprise"]);
-    expect(lineOf(f, 1)).toMatchObject({ nerve: 46, push: 17 });
+    expect(lineOf(f, 1)).toMatchObject({ nerve: 46, push: 13 });
     const at = playIn(f, 0, 1);
     const g = playIn(f, 0, 0);
     expect(frights(g)).toEqual(frights(at));
@@ -36,7 +36,7 @@ describe("the Thing from the Bottom", () => {
   });
 
   it("its own push holds the door it is alone behind", () => {
-    expect(asShown(foeFight([{ key: "runner", in: true }, "monitor"], [], { bars: 17 })).heads).toBe(1);
-    expect(asShown(foeFight([{ key: "runner", in: true }, "monitor"], [], { bars: 16 })).does).toBe("burst");
+    expect(asShown(foeFight([{ key: "runner", in: true }, "monitor"], [], { bars: 13 })).heads).toBe(1);
+    expect(asShown(foeFight([{ key: "runner", in: true }, "monitor"], [], { bars: 12 })).does).toBe("burst");
   });
 });

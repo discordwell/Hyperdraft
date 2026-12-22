@@ -155,6 +155,8 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "tenant", scene: "a1-tenant", kind: "odd", things: ["moth"], people: [TENANT_AT] },
   // One hand long (content/one-hand.ts): four asleep round their dinner.
   { key: "feeding", scene: "a1-feeding", kind: "odd", oneHand: "feeding", things: ["bear", "moth", "shoes", "guard"] },
+  // One hand long (content/lift.ts): three asleep before the service lift's doors, and the cage is the lift.
+  { key: "lift", scene: "a1-lift", kind: "odd", oneHand: "lift", things: ["chair", "moth", "guard"] },
   // The chair hides among its coats, the coats' moths in front of it (story 12).
   { key: "coat_rack", scene: "a1-coat-rack", kind: "fight", things: ["moth", "moth", "chair"], hides: ["chair"] },
   // In order: two moths, then the third out of the dryers.
@@ -291,7 +293,7 @@ function caseOf(p: Piece): CaseDef {
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_ONE_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {
-    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId))),
+    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId), 1)),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
