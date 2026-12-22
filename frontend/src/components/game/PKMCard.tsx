@@ -1,620 +1,276 @@
 /**
- * PKMCard - Pokemon TCG card component.
+ * PKMCard: one Pokémon card face, at rest at most 8 words (PLAN §3.2 rule 1).
  *
- * Renders a Pokemon card with official card art from pokemontcg.io when available.
- * Falls back to text-based rendering when no image_url is present.
+ * - A Pokémon shows its name, the HP it has left as a number, its type and its Weakness as icons, the Energy
+ *   attached as pips, its status conditions and its Tool as icons. Its attacks are the action bar's.
+ * - A Trainer shows its name and its kind (Item, Supporter, Stadium, Tool); an Energy its name and its pip.
+ * - Every icon and number names itself in a tooltip and links to the glossary (`KeywordTip`); a click on one does
+ *   not play the card. Hover shows the card's rules text in a tooltip; right-click or a held touch opens the kit's
+ *   Inspector (`pkmInspectorCard`) with the full text and the current numbers. Pokémon cards carry no flavor.
  *
- * Overlays runtime game state on top of card images:
- * - Damage counter badge
- * - HP bar showing current HP
- * - Status condition indicators
- * - Attached energy dots
- * - Selection/targeting rings
+ * The root carries `data-card` (the word counter's face) and `data-card-id` (where a floater is drawn).
  */
 
-import { memo } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { cardEnter, typeToBorderClass } from '../../utils/pkmAnimations';
+import { KeywordTip, useTipCovered, type FaceHandlers, type InspectorCard } from '../draft';
 import type { CardData } from '../../types';
 
-// Pokemon type colors
-const TYPE_COLORS: Record<string, string> = {
-  G: 'bg-green-600',     // Grass
-  R: 'bg-red-600',       // Fire
-  W: 'bg-blue-500',      // Water
-  L: 'bg-yellow-400',    // Lightning
-  P: 'bg-purple-500',    // Psychic
-  F: 'bg-orange-700',    // Fighting
-  D: 'bg-gray-800',      // Darkness
-  M: 'bg-gray-400',      // Metal
-  N: 'bg-amber-600',     // Dragon
-  C: 'bg-gray-300',      // Colorless
+export const TYPE_NAMES: Record<string, string> = {
+  G: 'Grass', R: 'Fire', W: 'Water', L: 'Lightning', P: 'Psychic', F: 'Fighting',
+  D: 'Darkness', M: 'Metal', N: 'Dragon', C: 'Colorless',
 };
 
-const TYPE_NAMES: Record<string, string> = {
-  G: 'Grass', R: 'Fire', W: 'Water', L: 'Lightning',
-  P: 'Psychic', F: 'Fighting', D: 'Darkness', M: 'Metal',
-  N: 'Dragon', C: 'Colorless',
+const TYPE_ICONS: Record<string, string> = {
+  G: '🍃', R: '🔥', W: '💧', L: '⚡', P: '🔮', F: '👊', D: '🌑', M: '⚙️', N: '🐉', C: '⭐',
 };
 
-const STATUS_ICONS: Record<string, { label: string; color: string }> = {
-  poisoned: { label: 'PSN', color: 'bg-purple-600' },
-  burned: { label: 'BRN', color: 'bg-orange-600' },
-  asleep: { label: 'SLP', color: 'bg-blue-800' },
-  confused: { label: 'CNF', color: 'bg-yellow-600' },
-  paralyzed: { label: 'PAR', color: 'bg-yellow-400' },
+export const TYPE_PIP: Record<string, string> = {
+  G: 'bg-green-600', R: 'bg-red-600', W: 'bg-blue-500', L: 'bg-yellow-400', P: 'bg-purple-500',
+  F: 'bg-orange-700', D: 'bg-gray-800', M: 'bg-gray-400', N: 'bg-amber-600', C: 'bg-gray-300',
 };
 
-const FoilOverlay = ({ card }: { card: CardData }) =>
-  card.foil ? <div className="card-foil" aria-hidden /> : null;
-const foilHost = (card: CardData) => (card.foil ? 'card-foil-host' : '');
+const STATUS: Record<string, { icon: string; term: string; meaning: string }> = {
+  burned: { icon: '♨️', term: 'Burned', meaning: 'Takes 20 damage at each Checkup, then flips a coin; heads ends it.' },
+  poisoned: { icon: '☠️', term: 'Poisoned', meaning: 'Takes 10 damage at each Checkup.' },
+  asleep: { icon: '💤', term: 'Asleep', meaning: 'Cannot attack or retreat; flips a coin at each Checkup to wake up.' },
+  paralyzed: { icon: '🔒', term: 'Paralyzed', meaning: "Cannot attack or retreat until the end of its owner's next turn." },
+  confused: { icon: '💫', term: 'Confused', meaning: 'Flips a coin to attack; tails puts 30 damage on itself.' },
+};
 
-interface DragPropsType {
-  draggable: boolean;
-  onDragStart: (e: React.DragEvent) => void;
-  onDragEnd: (e: React.DragEvent) => void;
+const TRAINER_KINDS: [string, string][] = [
+  ['SUPPORTER', 'Supporter'], ['ITEM', 'Item'], ['STADIUM', 'Stadium'], ['POKEMON_TOOL', 'Tool'],
+];
+
+/** A Trainer's kind, or null for a Pokémon or an Energy. */
+export function trainerKind(card: CardData): string | null {
+  if (card.types?.includes('POKEMON') || card.types?.includes('ENERGY')) return null;
+  return TRAINER_KINDS.find(([type]) => card.types?.includes(type))?.[1] ?? null;
 }
 
-interface DropPropsType {
-  onDragOver: (e: React.DragEvent) => void;
-  onDragEnter: (e: React.DragEvent) => void;
-  onDragLeave: (e: React.DragEvent) => void;
-  onDrop: (e: React.DragEvent) => void;
+export const isPokemon = (card: CardData) => !!card.types?.includes('POKEMON');
+export const isEnergy = (card: CardData) => !!card.types?.includes('ENERGY');
+
+/** The HP a Pokémon has left: its printed HP less its damage. */
+export function hpLeft(card: CardData): number {
+  return Math.max(0, (card.hp ?? 0) - (card.damage_counters ?? 0) * 10);
 }
 
-interface PKMCardProps {
+/** The card's rules text, as the hover tooltip and the Inspector show it. */
+export function rulesText(card: CardData): string {
+  const lines: string[] = [];
+  if (card.ability_name && card.ability_text) lines.push(`${card.ability_name}: ${card.ability_text}`);
+  for (const attack of card.attacks ?? []) {
+    const damage = attack.damage ? ` ${attack.damage}` : '';
+    lines.push(attack.text ? `${attack.name}${damage}: ${attack.text}` : `${attack.name}${damage}`);
+  }
+  if (!isPokemon(card) && card.text) lines.push(card.text);
+  return lines.join('\n');
+}
+
+const costOf = (cost: { type: string; count: number }[]) =>
+  cost.map((c) => `${c.count} ${TYPE_NAMES[c.type] ?? c.type}`).join(', ');
+
+/** The Inspector's view of a card: full text, attacks with their costs, and the current numbers. */
+export function pkmInspectorCard(card: CardData): InspectorCard {
+  const kind = trainerKind(card);
+  const meta: { label: string; value: string }[] = [];
+  const keywords: { term: string; reminder: string }[] = [];
+  if (isPokemon(card)) {
+    if (card.weakness_type) {
+      const type = TYPE_NAMES[card.weakness_type] ?? card.weakness_type;
+      meta.push({ label: 'Weakness', value: `${type} ×2` });
+      keywords.push({ term: 'Weakness', reminder: `Takes double damage from ${type} attacks.` });
+    }
+    if (card.resistance_type) meta.push({ label: 'Resistance', value: `${TYPE_NAMES[card.resistance_type] ?? card.resistance_type} −30` });
+    meta.push({ label: 'Retreat', value: String(card.retreat_cost ?? 0) });
+    if (card.attached_energy?.length) meta.push({ label: 'Energy', value: card.attached_energy.map((t) => TYPE_NAMES[t] ?? t).join(', ') });
+    if (card.damage_counters) meta.push({ label: 'Damage', value: String(card.damage_counters * 10) });
+    if (card.attached_tool_name) meta.push({ label: 'Tool', value: card.attached_tool_name });
+    for (const attack of card.attacks ?? []) {
+      meta.push({ label: attack.name, value: `${costOf(attack.cost) || 'free'}${attack.damage ? ` · ${attack.damage}` : ''}` });
+    }
+    for (const status of card.status_conditions ?? []) {
+      const s = STATUS[status];
+      if (s) keywords.push({ term: s.term, reminder: s.meaning });
+    }
+    if ((card.prize_count ?? 1) > 1) keywords.push({ term: 'Pokémon ex', reminder: `Gives up ${card.prize_count} Prize cards when knocked out.` });
+  }
+  return {
+    id: card.id,
+    name: card.name,
+    text: rulesText(card) || undefined,
+    subtitle: isPokemon(card)
+      ? [card.evolution_stage, card.pokemon_type ? TYPE_NAMES[card.pokemon_type] : null].filter(Boolean).join(' · ')
+      : kind ?? (isEnergy(card) ? 'Energy' : undefined),
+    stats: isPokemon(card) && card.hp ? `HP ${hpLeft(card)}/${card.hp}` : undefined,
+    artUrl: card.image_url ?? null,
+    engine: 'pokemon',
+    meta,
+    keywords,
+  };
+}
+
+/** An icon or a number that names itself; a click on it does not reach the face. */
+function Tip({ term, meaning, children }: { term: string; meaning: string; children: ReactNode }) {
+  return (
+    <span onClick={(e) => e.stopPropagation()} className="inline-flex">
+      <KeywordTip game="pokemon" term={term} meaning={meaning} className="no-underline">
+        {children}
+      </KeywordTip>
+    </span>
+  );
+}
+
+function Pip({ type }: { type: string }) {
+  const name = TYPE_NAMES[type] ?? type;
+  return (
+    <Tip term={`${name} Energy`} meaning={`A ${name} Energy attached to this Pokémon.`}>
+      <span aria-label={`${name} Energy`} className={`inline-block h-2.5 w-2.5 rounded-full border border-white/50 ${TYPE_PIP[type] ?? TYPE_PIP.C}`} />
+    </Tip>
+  );
+}
+
+/** The Energy a Pokémon holds, as pips. */
+export function EnergyPips({ types }: { types: readonly string[] }) {
+  if (!types.length) return null;
+  return (
+    <span className="flex flex-wrap gap-0.5" data-energy={types.join('')}>
+      {types.map((t, i) => <Pip key={i} type={t} />)}
+    </span>
+  );
+}
+
+export type FaceSize = 'active' | 'bench' | 'hand';
+
+const SIZE: Record<FaceSize, string> = { active: 'w-28 h-36', bench: 'w-20 h-24', hand: 'w-20 h-28' };
+
+export interface PKMCardProps {
   card: CardData;
-  isActive?: boolean;
-  isSelected?: boolean;
-  isValidTarget?: boolean;
-  isOpponent?: boolean;
-  isBeingAttacked?: boolean;
-  compact?: boolean;
+  size?: FaceSize;
+  /** An offered move can land here or start here. */
+  lit?: boolean;
+  /** The card a log line is about, while it plays back. */
+  acting?: boolean;
+  selected?: boolean;
+  /** Nothing the person can do with it now. */
+  dim?: boolean;
+  /** A number that floats over the card ("-30", "+10", "KO"). */
+  floater?: { id: number; text: string } | null;
   onClick?: () => void;
-  onHover?: (card: CardData | null) => void;
-  dragProps?: DragPropsType;
-  isBeingDragged?: boolean;
-  dropProps?: DropPropsType;
-  isDropTarget?: boolean;
-  isDropHovered?: boolean;
+  inspect?: FaceHandlers;
+  dragProps?: { draggable: boolean; onDragStart: (e: React.DragEvent) => void; onDragEnd: (e: React.DragEvent) => void };
+  dropProps?: { onDragOver: (e: React.DragEvent) => void; onDragLeave: (e: React.DragEvent) => void; onDrop: (e: React.DragEvent) => void };
 }
 
 export const PKMCard = memo(function PKMCard({
-  card,
-  isActive = false,
-  isSelected = false,
-  isValidTarget = false,
-  isOpponent = false,
-  isBeingAttacked = false,
-  compact = false,
-  onClick,
-  onHover,
-  dragProps,
-  isBeingDragged = false,
-  dropProps,
-  isDropTarget = false,
-  isDropHovered = false,
+  card, size = 'hand', lit = false, acting = false, selected = false, dim = false, floater = null,
+  onClick, inspect, dragProps, dropProps,
 }: PKMCardProps) {
-  // Build drag/drop visual classes
-  const dragDropClasses = [
-    isBeingDragged ? 'opacity-50 scale-95' : '',
-    isDropTarget && !isDropHovered ? 'ring-2 ring-amber-400 ring-opacity-60' : '',
-    isDropHovered ? 'ring-2 ring-amber-300 bg-amber-900/20' : '',
-  ].filter(Boolean).join(' ');
-  const isEx = card.is_ex;
-  const typeCode = card.pokemon_type || 'C';
-  const typeColor = TYPE_COLORS[typeCode] || TYPE_COLORS.C;
-  const hp = card.hp || 0;
-  const damageCounters = card.damage_counters || 0;
-  const remainingHp = Math.max(0, hp - damageCounters * 10);
-  const hpPercent = hp > 0 ? (remainingHp / hp) * 100 : 100;
-  const statusConditions = card.status_conditions || [];
-  const attachedEnergy = card.attached_energy || [];
-  const imageUrl = card.image_url;
+  const [hover, setHover] = useState(false);
+  // A DisabledReason around the face shows its reason and this text in one tooltip.
+  const covered = useTipCovered();
+  const text = rulesText(card);
+  const kind = trainerKind(card);
+  const pokemon = isPokemon(card);
+  const type = card.pokemon_type || 'C';
+  const ring = selected ? 'ring-2 ring-yellow-300' : acting ? 'ring-2 ring-sky-300' : lit ? 'ring-2 ring-amber-400' : '';
+  const a11y = onClick
+    ? {
+        role: 'button' as const,
+        tabIndex: 0,
+        'aria-label': card.name,
+        onKeyDown: (e: React.KeyboardEvent) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onClick();
+          }
+        },
+      }
+    : {};
 
-  // Accessibility props for interactive card divs
-  const a11y = onClick ? {
-    role: 'button' as const,
-    tabIndex: 0,
-    'aria-label': card.name,
-    onKeyDown: (e: React.KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); }
-    },
-  } : {};
-
-  // Determine if this is an energy card
-  const isEnergy = card.types?.includes('ENERGY');
-  const isTrainer = card.types?.includes('ITEM') || card.types?.includes('SUPPORTER') || card.types?.includes('STADIUM') || card.types?.includes('POKEMON_TOOL');
-  const isPokemon = card.types?.includes('POKEMON');
-
-  // =========================================================================
-  // ENERGY CARD
-  // =========================================================================
-  if (isEnergy) {
-    if (imageUrl) {
-      return (
-        <div
-          {...dragProps}
-          {...dropProps}
-          {...a11y}
-          onClick={onClick}
-          onMouseEnter={() => onHover?.(card)}
-          onMouseLeave={() => onHover?.(null)}
-          className={`
-            relative w-20 h-28 rounded-lg border-2 cursor-pointer overflow-hidden
-            transition-all duration-150 border-gray-500
-            ${isSelected ? 'ring-2 ring-yellow-400 scale-105' : ''}
-            ${dragDropClasses}
-            hover:scale-105
-            ${foilHost(card)}
-          `}
-        >
-          <img
-            src={imageUrl}
-            alt={card.name}
-            className="w-full h-full object-cover"
-            draggable={false}
-          />
-          <FoilOverlay card={card} />
-        </div>
-      );
-    }
-    return (
-      <div
-        {...dragProps}
-        {...dropProps}
-        {...a11y}
-        onClick={onClick}
-        onMouseEnter={() => onHover?.(card)}
-        onMouseLeave={() => onHover?.(null)}
-        className={`
-          relative w-20 h-28 rounded-lg border-2 flex flex-col items-center justify-center cursor-pointer
-          transition-all duration-150
-          ${typeColor} bg-opacity-80 border-gray-500
-          ${isSelected ? 'ring-2 ring-yellow-400 scale-105' : ''}
-          ${dragDropClasses}
-          hover:scale-105
-          ${foilHost(card)}
-        `}
-      >
-        <div className="text-white text-[10px] font-bold text-center leading-tight px-1">
-          {card.name.replace(' Energy', '')}
-        </div>
-        <div className={`w-6 h-6 rounded-full ${typeColor} border border-white/50 mt-1`} />
-        <FoilOverlay card={card} />
-      </div>
-    );
-  }
-
-  // =========================================================================
-  // TRAINER CARD
-  // =========================================================================
-  if (isTrainer && !isPokemon) {
-    if (imageUrl) {
-      return (
-        <div
-          {...dragProps}
-          {...dropProps}
-          {...a11y}
-          onClick={onClick}
-          onMouseEnter={() => onHover?.(card)}
-          onMouseLeave={() => onHover?.(null)}
-          className={`
-            relative w-20 h-28 rounded-lg border-2 cursor-pointer overflow-hidden
-            transition-all duration-150 border-gray-500
-            ${isSelected ? 'ring-2 ring-yellow-400 scale-105 z-10' : ''}
-            ${dragDropClasses}
-            hover:scale-105
-            ${foilHost(card)}
-          `}
-        >
-          <img
-            src={imageUrl}
-            alt={card.name}
-            className="w-full h-full object-cover"
-            draggable={false}
-          />
-          <FoilOverlay card={card} />
-        </div>
-      );
-    }
-    return (
-      <div
-        {...dragProps}
-        {...dropProps}
-        {...a11y}
-        onClick={onClick}
-        onMouseEnter={() => onHover?.(card)}
-        onMouseLeave={() => onHover?.(null)}
-        className={`
-          relative w-20 h-28 rounded-lg border-2 flex flex-col cursor-pointer
-          transition-all duration-150
-          bg-gradient-to-b from-gray-600 to-gray-700 border-gray-500
-          ${isSelected ? 'ring-2 ring-yellow-400 scale-105' : ''}
-          ${dragDropClasses}
-          hover:scale-105
-          ${foilHost(card)}
-        `}
-      >
-        <div className="text-[9px] text-gray-300 uppercase text-center mt-1">
-          {card.types?.find(t => ['ITEM', 'SUPPORTER', 'STADIUM', 'POKEMON_TOOL'].includes(t)) || 'Trainer'}
-        </div>
-        <div className="text-white text-[10px] font-bold text-center px-1 mt-1 leading-tight">
-          {card.name}
-        </div>
-        <div className="text-gray-300 text-[7px] text-center px-1 mt-1 leading-tight flex-1 overflow-hidden">
-          {card.text}
-        </div>
-        <FoilOverlay card={card} />
-      </div>
-    );
-  }
-
-  // =========================================================================
-  // POKEMON CARD - COMPACT (bench view)
-  // =========================================================================
-  if (compact) {
-    if (imageUrl) {
-      return (
-        <div
-          data-card-id={card.id}
-          {...dragProps}
-          {...dropProps}
-          {...a11y}
-          onClick={onClick}
-          onMouseEnter={() => onHover?.(card)}
-          onMouseLeave={() => onHover?.(null)}
-          className={`
-            relative w-20 h-28 rounded-lg border-2 cursor-pointer overflow-hidden
-            transition-all duration-150
-            ${isEx ? 'border-indigo-400' : 'border-gray-600'}
-            ${isSelected ? 'ring-2 ring-yellow-400' : ''}
-            ${isValidTarget ? 'ring-2 ring-red-400 animate-pulse' : ''}
-            ${dragDropClasses}
-            ${foilHost(card)}
-          `}
-        >
-          <img
-            src={imageUrl}
-            alt={card.name}
-            className="w-full h-full object-cover"
-            draggable={false}
-          />
-          {/* Overlay: Name + HP badge at bottom */}
-          <div className="absolute bottom-0 left-0 right-0 bg-black/70 px-1 py-0.5">
-            <div className="text-white text-[7px] font-bold truncate">{card.name}</div>
-            <div className="flex items-center justify-between">
-              <span className={`text-[7px] font-bold ${hpPercent > 50 ? 'text-green-400' : hpPercent > 25 ? 'text-yellow-400' : 'text-red-400'}`}>
-                {remainingHp}/{hp}
-              </span>
-              {/* Attached energy dots */}
-              {attachedEnergy.length > 0 && (
-                <div className="flex gap-0.5">
-                  {attachedEnergy.map((e, i) => (
-                    <div key={i} className={`w-2 h-2 rounded-full ${TYPE_COLORS[e] || TYPE_COLORS.C} border border-white/40`} />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-          {/* HP bar */}
-          {hp > 0 && (
-            <div className="absolute top-0 left-0 right-0 h-1 bg-black/40">
-              <div
-                className={`h-full transition-all ${
-                  hpPercent > 50 ? 'bg-green-500' : hpPercent > 25 ? 'bg-yellow-500' : 'bg-red-500'
-                }`}
-                style={{ width: `${hpPercent}%` }}
-              />
-            </div>
-          )}
-          {/* Damage counter badge */}
-          {damageCounters > 0 && (
-            <div className="absolute top-1 right-1 bg-red-600 text-white text-[7px] font-bold rounded-full w-4 h-4 flex items-center justify-center border border-red-400">
-              {damageCounters}
-            </div>
-          )}
-          {/* Status conditions */}
-          {statusConditions.length > 0 && (
-            <div className="absolute top-1 left-1 flex flex-col gap-0.5">
-              {statusConditions.map((s) => {
-                const info = STATUS_ICONS[s];
-                if (!info) return null;
-                return (
-                  <div key={s} className={`${info.color} text-white text-[5px] font-bold px-0.5 rounded`}>
-                    {info.label}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          <FoilOverlay card={card} />
-        </div>
-      );
-    }
-    // Fallback compact (no image)
-    return (
-      <div
-        data-card-id={card.id}
-        {...dragProps}
-        {...dropProps}
-        {...a11y}
-        onClick={onClick}
-        onMouseEnter={() => onHover?.(card)}
-        onMouseLeave={() => onHover?.(null)}
-        className={`
-          relative w-20 h-12 rounded border-2 flex items-center gap-1 px-1 cursor-pointer
-          transition-all duration-150
-          ${isEx ? 'bg-gradient-to-r from-gray-800 to-indigo-900 border-indigo-400' : 'bg-gray-800 border-gray-600'}
-          ${isSelected ? 'ring-2 ring-yellow-400' : ''}
-          ${isValidTarget ? 'ring-2 ring-red-400 animate-pulse' : ''}
-          ${dragDropClasses}
-          ${foilHost(card)}
-        `}
-      >
-        <div className={`w-3 h-3 rounded-full ${typeColor} flex-shrink-0`} />
-        <div className="flex-1 min-w-0">
-          <div className="text-white text-[8px] font-bold truncate">{card.name}</div>
-          <div className="text-[7px]">
-            <span className={hpPercent > 50 ? 'text-green-400' : hpPercent > 25 ? 'text-yellow-400' : 'text-red-400'}>
-              {remainingHp}
-            </span>
-            <span className="text-gray-500">/{hp}</span>
-          </div>
-        </div>
-        <FoilOverlay card={card} />
-      </div>
-    );
-  }
-
-  // =========================================================================
-  // POKEMON CARD - FULL SIZE (active or hand)
-  // =========================================================================
-  const typeBorder = typeToBorderClass(typeCode);
-
-  if (imageUrl) {
-    const motionEl = (
-      <motion.div
-        data-card-id={card.id}
-        {...dropProps}
-        {...a11y}
-        onClick={onClick}
-        onMouseEnter={() => onHover?.(card)}
-        onMouseLeave={() => onHover?.(null)}
-        variants={cardEnter}
-        initial="initial"
-        animate={isBeingAttacked ? { x: [0, -6, 6, -4, 4, 0], transition: { duration: 0.5 } } : "animate"}
-        className={`
-          relative rounded-lg border-2 cursor-pointer overflow-hidden
-          transition-all duration-150
-          ${isActive ? 'w-40 h-56' : 'w-20 h-28'}
-          ${isEx ? 'border-indigo-400' : typeBorder}
-          ${isSelected ? 'ring-2 ring-yellow-400 scale-105 z-10' : ''}
-          ${isValidTarget ? 'ring-2 ring-red-400 animate-pulse' : ''}
-          ${!isOpponent ? 'hover:scale-105 hover:z-10' : ''}
-          ${dragDropClasses}
-          ${foilHost(card)}
-        `}
-      >
-        <img
-          src={imageUrl}
-          alt={card.name}
-          className="w-full h-full object-cover"
-          draggable={false}
-        />
-
-        {/* HP bar overlay at top */}
-        {hp > 0 && (
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-black/40">
-            <div
-              className={`h-full transition-all ${
-                hpPercent > 50 ? 'bg-green-500' : hpPercent > 25 ? 'bg-yellow-500' : 'bg-red-500'
-              }`}
-              style={{ width: `${hpPercent}%` }}
-            />
-          </div>
-        )}
-
-        {/* Damage counter badge */}
-        {damageCounters > 0 && (
-          <div className={`absolute top-1 right-1 bg-red-600 text-white font-bold rounded-full flex items-center justify-center border border-red-400 shadow-lg ${
-            isActive ? 'text-[10px] w-6 h-6' : 'text-[8px] w-5 h-5'
-          }`}>
-            {damageCounters}
-          </div>
-        )}
-
-        {/* Attached energy overlay (bottom-right) */}
-        {attachedEnergy.length > 0 && (
-          <div className={`absolute ${isActive ? 'bottom-8 right-1' : 'bottom-1 right-1'} flex flex-wrap gap-0.5 max-w-[50%] justify-end`}>
-            {attachedEnergy.map((e, i) => (
-              <div key={i} className={`${isActive ? 'w-3.5 h-3.5' : 'w-2.5 h-2.5'} rounded-full ${TYPE_COLORS[e] || TYPE_COLORS.C} border border-white/50 shadow`} />
-            ))}
-          </div>
-        )}
-
-        {/* Status conditions (bottom-left) */}
-        {statusConditions.length > 0 && (
-          <div className={`absolute ${isActive ? 'bottom-8 left-1' : 'bottom-1 left-1'} flex flex-col gap-0.5`}>
-            {statusConditions.map((s) => {
-              const info = STATUS_ICONS[s];
-              if (!info) return null;
-              return (
-                <div key={s} className={`${info.color} text-white text-[7px] font-bold px-1 rounded shadow`}>
-                  {info.label}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Bottom bar with current HP for active Pokemon */}
-        {isActive && (
-          <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-2 py-1">
-            <div className="flex items-center justify-between">
-              <span className={`text-[10px] font-bold ${hpPercent > 50 ? 'text-green-400' : hpPercent > 25 ? 'text-yellow-400' : 'text-red-400'}`}>
-                HP {remainingHp}/{hp}
-              </span>
-              {card.ability_name && (
-                <div className="bg-red-700 text-white text-[7px] font-bold px-1 rounded" title={card.ability_text || ''}>
-                  {card.ability_name}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        <FoilOverlay card={card} />
-      </motion.div>
-    );
-
-    // Wrap in a plain div for HTML5 drag handlers (framer-motion overrides onDragStart/onDragEnd types)
-    if (dragProps) {
-      return (
-        <div
-          draggable={dragProps.draggable}
-          onDragStart={dragProps.onDragStart}
-          onDragEnd={dragProps.onDragEnd}
-          className="relative"
-        >
-          {motionEl}
-        </div>
-      );
-    }
-
-    return motionEl;
-  }
-
-  // =========================================================================
-  // POKEMON CARD - FALLBACK (no image, text-based)
-  // =========================================================================
   return (
     <div
+      data-card={card.id}
       data-card-id={card.id}
+      data-lit={lit ? '' : undefined}
+      {...a11y}
       {...dragProps}
       {...dropProps}
-      {...a11y}
+      {...inspect}
       onClick={onClick}
-      onMouseEnter={() => onHover?.(card)}
-      onMouseLeave={() => onHover?.(null)}
-      className={`
-        relative rounded-lg border-2 cursor-pointer
-        transition-all duration-150
-        ${isActive ? 'w-32 h-44' : 'w-20 h-28'}
-        ${isEx
-          ? 'bg-gradient-to-b from-gray-900 via-indigo-900 to-gray-900 border-indigo-400'
-          : 'bg-gradient-to-b from-gray-800 to-gray-900 border-gray-600'
-        }
-        ${isSelected ? 'ring-2 ring-yellow-400 scale-105 z-10' : ''}
-        ${isValidTarget ? 'ring-2 ring-red-400 animate-pulse' : ''}
-        ${!isOpponent ? 'hover:scale-105 hover:z-10' : ''}
-        ${dragDropClasses}
-        ${foilHost(card)}
-      `}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      className={`relative flex shrink-0 select-none flex-col rounded-lg border-2 p-1 text-left transition-transform duration-150 ${SIZE[size]} ${
+        pokemon ? (card.is_ex ? 'border-indigo-400 bg-gradient-to-b from-gray-800 to-indigo-950' : 'border-gray-600 bg-gradient-to-b from-gray-800 to-gray-900')
+          : kind ? 'border-gray-500 bg-gradient-to-b from-gray-600 to-gray-700' : `border-gray-500 ${TYPE_PIP[card.pokemon_type ?? ''] ?? 'bg-gray-700'} bg-opacity-80`
+      } ${ring} ${dim ? 'opacity-60' : ''} ${onClick ? 'cursor-pointer hover:-translate-y-0.5' : ''}`}
     >
-      {/* Header: Type + HP */}
-      <div className="flex items-center justify-between px-1.5 pt-1 whitespace-nowrap">
-        <div className={`w-3 h-3 rounded-full ${typeColor} flex-shrink-0`} />
-        <div className="text-[9px] font-bold text-white">
-          {hp}<span className="text-red-400 ml-0.5">HP</span>
-        </div>
-      </div>
-
-      {/* Name */}
-      <div className={`text-center font-bold leading-tight px-1 ${isActive ? 'text-xs' : 'text-[10px]'}`}>
-        <span className="text-white">{card.name}</span>
-      </div>
-
-      {/* HP Bar */}
-      {hp > 0 && (
-        <div className="mx-1.5 mt-1 h-1 bg-gray-700 rounded-full overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-all ${
-              hpPercent > 50 ? 'bg-green-500' : hpPercent > 25 ? 'bg-yellow-500' : 'bg-red-500'
-            }`}
-            style={{ width: `${hpPercent}%` }}
-          />
-        </div>
+      {card.image_url && (
+        <img src={card.image_url} alt="" aria-hidden="true" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full rounded-md object-cover opacity-40" />
       )}
-
-      {/* Damage counters */}
-      {damageCounters > 0 && (
-        <div className="absolute top-0 right-0 -translate-y-1/4 translate-x-1/4 bg-red-600 text-white text-[8px] font-bold rounded-full w-5 h-5 flex items-center justify-center border border-red-400">
-          {damageCounters}
-        </div>
-      )}
-
-      {/* Attacks */}
-      {isActive && card.attacks && card.attacks.length > 0 && (
-        <div className="mt-1 px-1.5 space-y-0.5">
-          {card.attacks.slice(0, 2).map((atk, i: number) => (
-            <div key={i} className="flex items-center justify-between text-[7px]">
-              <div className="flex items-center gap-0.5">
-                {/* Energy cost dots */}
-                {atk.cost && atk.cost.flatMap((c, j: number) =>
-                  Array.from({ length: c.count || 1 }, (_, k) => (
-                    <div key={`${j}-${k}`} className={`w-2 h-2 rounded-full ${TYPE_COLORS[c.type] || TYPE_COLORS.C}`} />
-                  ))
-                )}
-                <span className="text-gray-300 ml-0.5">{atk.name}</span>
-              </div>
-              {atk.damage > 0 && (
-                <span className="text-white font-bold">{atk.damage}</span>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Weakness / Resistance / Retreat */}
-      {isActive && (
-        <div className="flex items-center justify-center gap-2 mt-1 text-[6px] text-gray-400">
-          {card.weakness_type && (
-            <span>W: <span className={`${TYPE_COLORS[card.weakness_type] ? 'text-red-300' : ''}`}>{TYPE_NAMES[card.weakness_type] || '?'}</span></span>
-          )}
-          {card.resistance_type && (
-            <span>R: <span className="text-green-300">{TYPE_NAMES[card.resistance_type] || '?'}</span></span>
-          )}
-          {(card.retreat_cost || 0) > 0 && (
-            <span>RC: {card.retreat_cost}</span>
-          )}
-        </div>
-      )}
-
-      {/* Attached energy */}
-      {attachedEnergy.length > 0 && (
-        <div className="flex items-center justify-center gap-0.5 mt-1">
-          {attachedEnergy.map((e, i) => (
-            <div key={i} className={`w-2.5 h-2.5 rounded-full ${TYPE_COLORS[e] || TYPE_COLORS.C} border border-white/30`} />
-          ))}
-        </div>
-      )}
-
-      {/* Status conditions */}
-      {statusConditions.length > 0 && (
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 flex gap-0.5">
-          {statusConditions.map((s) => {
-            const info = STATUS_ICONS[s];
-            if (!info) return null;
-            return (
-              <div key={s} className={`${info.color} text-white text-[6px] font-bold px-1 rounded`}>
-                {info.label}
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Ability indicator */}
-      {card.ability_name && (
-        <div className="absolute top-1 left-1">
-          <div className="bg-red-700 text-white text-[5px] font-bold px-0.5 rounded" title={card.ability_text || ''}>
-            A
+      {pokemon ? (
+        <>
+          <div className="relative flex items-center justify-between gap-1 text-[11px] font-bold">
+            <Tip term="HP" meaning={`Hit points left: ${hpLeft(card)} of ${card.hp ?? 0}.`}>
+              <span data-hp={hpLeft(card)} className={`tabular-nums ${hpLeft(card) * 2 < (card.hp ?? 0) ? 'text-red-300' : 'text-green-300'}`}>{hpLeft(card)}</span>
+            </Tip>
+            <Tip term={TYPE_NAMES[type] ?? 'Type'} meaning={`A ${TYPE_NAMES[type] ?? 'Colorless'} Pokémon.`}>
+              <span aria-label={`${TYPE_NAMES[type]} type`}>{TYPE_ICONS[type] ?? TYPE_ICONS.C}</span>
+            </Tip>
           </div>
-        </div>
+          <div className={`relative mt-0.5 font-bold leading-tight text-white ${size === 'active' ? 'text-sm' : 'text-[11px]'}`}>{card.name}</div>
+          <div className="relative mt-auto flex flex-wrap items-center gap-1 text-[11px]">
+            {card.weakness_type && (
+              <Tip term="Weakness" meaning={`Takes double damage from ${TYPE_NAMES[card.weakness_type]} attacks.`}>
+                <span aria-label="Weakness" className="text-red-200">{TYPE_ICONS[card.weakness_type]}×2</span>
+              </Tip>
+            )}
+            {(card.status_conditions ?? []).map((s) =>
+              STATUS[s] ? (
+                <Tip key={s} term={STATUS[s].term} meaning={STATUS[s].meaning}>
+                  <span data-status={s} aria-label={STATUS[s].term}>{STATUS[s].icon}</span>
+                </Tip>
+              ) : null,
+            )}
+            {card.attached_tool_name && (
+              <Tip term="Pokémon Tool" meaning={`Holds ${card.attached_tool_name}.`}>
+                <span aria-label="Tool">🔧</span>
+              </Tip>
+            )}
+            {card.ability_name && (
+              <Tip term="Ability" meaning={`${card.ability_name}: ${card.ability_text ?? ''}`}>
+                <span aria-label="Ability">✦</span>
+              </Tip>
+            )}
+          </div>
+          <div className="relative mt-0.5"><EnergyPips types={card.attached_energy ?? []} /></div>
+        </>
+      ) : (
+        <>
+          <div className="relative text-[11px] font-bold leading-tight text-white">{card.name}</div>
+          {kind && <div className="relative mt-auto text-[10px] uppercase tracking-wide text-gray-300">{kind}</div>}
+          {!kind && card.pokemon_type && <div className="relative mt-auto"><Pip type={card.pokemon_type} /></div>}
+        </>
       )}
-
-      <FoilOverlay card={card} />
+      {hover && text && !covered && (
+        <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-[70] mb-1 w-56 -translate-x-1/2 whitespace-pre-wrap rounded bg-gray-900 px-2 py-1 text-xs text-gray-100 shadow-lg ring-1 ring-gray-700">
+          {text}
+        </span>
+      )}
+      {floater && (
+        <motion.span
+          key={floater.id}
+          aria-hidden="true"
+          data-floater=""
+          initial={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 0, y: -28 }}
+          transition={{ duration: 0.9 }}
+          className="pointer-events-none absolute inset-x-0 top-1/3 z-[60] text-center text-lg font-black text-red-300 drop-shadow"
+        >
+          {floater.text}
+        </motion.span>
+      )}
     </div>
   );
 });

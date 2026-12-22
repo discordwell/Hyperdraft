@@ -22,6 +22,7 @@ import { KIT } from "../content/kit.ts";
 import { forgePrice, oreOf } from "../mechanics/course/forge.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
+import { oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { OreByMetal } from "../mechanics/types.ts";
 import { engine } from "./engine.tsx";
@@ -98,7 +99,7 @@ export const facts: FactsTable<Shape> = {
     const course = courseOn(o);
     if (course !== null) {
       t[VALUE.seam] = course.seam.ore;
-      t[VALUE.dug] = course.dug + course.loose;
+      t[VALUE.dug] = oreWonOf(course);
       for (const b of course.blocks) {
         if (b.stands?.wall === true) t[VALUE.wall(b.at)] = b.stands.health;
         if (b.stands?.spike === true) t[VALUE.spike(b.at)] = b.stands.n;

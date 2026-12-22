@@ -135,7 +135,7 @@ export function PhoneOre(props: { readonly items: readonly { readonly metal: num
   };
   const tip = useTip(words, { acts: false, page: "t:ore" });
   return (
-    <span {...tip} role="img" aria-label={`${total} ore${dug === 0 ? "" : `, and ${dug} dug in this fight`}`} data-ore-folded={String(props.items.length)} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+    <span {...tip} role="img" aria-label={`${total} ore${dug === 0 ? "" : `, and ${dug} more from this fight`}`} data-ore-folded={String(props.items.length)} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
       <Glyph name="seam" size={18} />
       <span>{total}</span>
       {dug > 0 && <span style={{ padding: "0 3px", border: "var(--stroke-hair) dashed var(--line)", borderRadius: 4 }}>{`+${dug}`}</span>}

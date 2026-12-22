@@ -41,7 +41,7 @@ export const MASON_KINDS = {
   buttress: { name: "Buttress", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "mason", ops: [{ op: "hitBack", at: "right", size: s(2) }] } },
   // Not a wall: the answer to a foe that batters or reaches (S19). Its walls take a battering hit as a plain one and meet
   // a hit that reaches past walls, and gain a little at every Work, so it does something where no foe does either.
-  gatepost: { name: "Gatepost", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "mason", ops: [{ op: "unbatter", at: "right" }, { op: "mendWalls", at: "right", size: d(1) }] } },
+  gatepost: { name: "Gatepost", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "mason", ops: [{ op: "mendWalls", at: "right", size: d(1) }, { op: "unbatter", at: "right" }] } },
   // Not a wall: while it stands a wall or a Cairn that falls comes back to the hand, higher for the fight (2026-12-22; it
   // was a move that stood one wall again), so Topple and Landslide are thrown to be thrown again.
   rebuild: { name: "Rebuild", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "mason", ops: [{ op: "rebuild", n: [1, 1, 2, 3, 4] }] } },

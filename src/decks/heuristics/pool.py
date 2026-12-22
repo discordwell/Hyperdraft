@@ -12,7 +12,6 @@ other property. Filtering belongs in the scorer / slot-filler.
 
 from __future__ import annotations
 
-from src.cards.set_registry import SET_TO_CARDS
 from src.engine.types import CardDefinition
 
 
@@ -31,6 +30,8 @@ def resolve_pool(set_codes: list[str]) -> dict[str, CardDefinition]:
         (e.g. a reprint that exists in both FDN and WOE), the set listed
         earlier in ``set_codes`` wins.
     """
+    from src.cards.set_registry import SET_TO_CARDS
+
     pool: dict[str, CardDefinition] = {}
     for code in set_codes:
         if not code:

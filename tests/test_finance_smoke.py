@@ -105,12 +105,6 @@ class DecisionTracker:
             self.attacks_declared += len(attackers)
         return attackers
 
-    def choose_blockers(self, state, attacker_ids, player_id):
-        return self.inner.choose_blockers(state, attacker_ids, player_id)
-
-    def choose_discard(self, state, player_id, hand):
-        return self.inner.choose_discard(state, player_id, hand)
-
     def mulligan_decision(self, state, player_id, hand=None):
         return self.inner.mulligan_decision(state, player_id, hand or [])
 

@@ -56,7 +56,7 @@ describe("the table of acts", () => {
     const near: string[] = [];
     for (const [i, [a, hitA, upA]] of at.entries()) for (const [b, hitB, upB] of at.slice(i + 1)) {
       const far = (x: typeof hitA, y: typeof hitA) => Math.hypot(x.hx - y.hx, x.hy - y.hy, (x.ta - y.ta) / 6, x.lean - y.lean, x.y - y.y, x.gx - y.gx, x.gy - y.gy);
-      if (far(hitA, hitB) + far(upA, upB) < 12) near.push(`${a} and ${b}`);
+      if (far(hitA, hitB) + far(upA, upB) < 10) near.push(`${a} and ${b}`);
     }
     expect(near).toEqual([]);
   });

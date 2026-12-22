@@ -2,8 +2,8 @@
 Regression tests for the Hearthstone SECRET legal-action gap.
 
 Audit commit 535b7598 found that both card-play dispatchers
-(`src/engine/hearthstone_legal_actions.py::_execute_card_play` and
-`src/ai/hearthstone_adapter.py::HearthstoneAIAdapter._execute_card_play`)
+(the legal list's `_execute_card_play`, now `src/engine/hearthstone_play.py::play_card`,
+and `src/ai/hearthstone_adapter.py::HearthstoneAIAdapter._execute_card_play`)
 had a MINION/WEAPON/SPELL elif chain that silently no-op'd on SECRET
 cards: mana was never deducted, the card never moved hand → battlefield,
 and the secret's `setup_interceptors` (gated
@@ -91,7 +91,7 @@ def _set_active(game: Game, player_id: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# legal_hearthstone_actions / _execute_card_play (engine dispatcher)
+# legal_hearthstone_actions / play_card (the engine's one play rule)
 # ---------------------------------------------------------------------------
 
 def test_legal_actions_generator_lists_secrets():
@@ -116,9 +116,9 @@ def test_legal_actions_generator_lists_secrets():
 
 
 def test_legal_actions_dispatcher_plays_secret_to_battlefield():
-    """_execute_card_play (engine path) must move a SECRET hand → battlefield,
+    """play_card (engine path) must move a SECRET hand → battlefield,
     deduct mana, and decrement hand."""
-    from src.engine.hearthstone_legal_actions import _execute_card_play
+    from src.engine.hearthstone_play import play_card
 
     game, p1, _p2 = _hs_scene()
     _set_active(game, p1.id)
@@ -127,7 +127,7 @@ def test_legal_actions_dispatcher_plays_secret_to_battlefield():
     p1.mana_crystals_available = 5
     starting_mana = p1.mana_crystals_available
 
-    events = asyncio.run(_execute_card_play(game, p1.id, secret.id, []))
+    events = play_card(game, p1.id, secret.id, []).events
 
     # (a) battlefield contains the secret
     assert secret.id in _battlefield_ids(game), (
@@ -148,7 +148,7 @@ def test_legal_actions_dispatcher_plays_secret_to_battlefield():
 
 def test_legal_actions_dispatcher_activates_secret_interceptor():
     """The secret's interceptor must be registered and active once on battlefield."""
-    from src.engine.hearthstone_legal_actions import _execute_card_play
+    from src.engine.hearthstone_play import play_card
 
     game, p1, _p2 = _hs_scene()
     _set_active(game, p1.id)
@@ -156,7 +156,7 @@ def test_legal_actions_dispatcher_activates_secret_interceptor():
     p1.mana_crystals = 5
     p1.mana_crystals_available = 5
 
-    asyncio.run(_execute_card_play(game, p1.id, secret.id, []))
+    play_card(game, p1.id, secret.id, [])
 
     # The secret_setup wires a REACT interceptor on Explosive Trap.
     secret_interceptors = [
@@ -175,7 +175,7 @@ def test_explosive_trap_fires_on_opponent_attack_via_legal_actions():
     """End-to-end: play Explosive Trap through the legal-action dispatcher,
     then have the opponent attack the hero. Trap must deal 2 damage to all
     enemies (i.e. p1's hero takes none, p2's hero/minions take 2)."""
-    from src.engine.hearthstone_legal_actions import _execute_card_play
+    from src.engine.hearthstone_play import play_card
 
     game, p1, p2 = _hs_scene(p1_class="Hunter", p2_class="Warrior")
     _set_active(game, p1.id)
@@ -184,7 +184,7 @@ def test_explosive_trap_fires_on_opponent_attack_via_legal_actions():
     p1.mana_crystals = 5
     p1.mana_crystals_available = 5
 
-    asyncio.run(_execute_card_play(game, p1.id, secret.id, []))
+    play_card(game, p1.id, secret.id, [])
     assert secret.id in _battlefield_ids(game)
 
     # Hand off the turn to the opponent so the secret's filter (active_player != owner) is satisfied.
@@ -285,7 +285,7 @@ def test_noble_sacrifice_reaches_battlefield_via_ai_path():
 
 def test_freezing_trap_reaches_battlefield_via_legal_actions():
     """Freezing Trap is the second of the 3 shipping starter-deck secrets."""
-    from src.engine.hearthstone_legal_actions import _execute_card_play
+    from src.engine.hearthstone_play import play_card
 
     game, p1, _p2 = _hs_scene()
     _set_active(game, p1.id)
@@ -293,7 +293,7 @@ def test_freezing_trap_reaches_battlefield_via_legal_actions():
     p1.mana_crystals = 5
     p1.mana_crystals_available = 5
 
-    asyncio.run(_execute_card_play(game, p1.id, secret.id, []))
+    play_card(game, p1.id, secret.id, [])
     assert secret.id in _battlefield_ids(game)
 
 
@@ -304,7 +304,7 @@ def test_freezing_trap_reaches_battlefield_via_legal_actions():
 def test_secret_with_insufficient_mana_is_not_played():
     """Regression safety: if the player can't pay, SECRET must NOT slip
     through (the dispatcher's mana-gate runs before the type branch)."""
-    from src.engine.hearthstone_legal_actions import _execute_card_play
+    from src.engine.hearthstone_play import play_card
 
     game, p1, _p2 = _hs_scene()
     _set_active(game, p1.id)
@@ -312,7 +312,7 @@ def test_secret_with_insufficient_mana_is_not_played():
     p1.mana_crystals = 1
     p1.mana_crystals_available = 1
 
-    asyncio.run(_execute_card_play(game, p1.id, secret.id, []))
+    play_card(game, p1.id, secret.id, [])
     # Still in hand, still no mana spent
     assert secret.id in _hand_ids(game, p1.id)
     assert secret.id not in _battlefield_ids(game)

@@ -4,6 +4,7 @@
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
+import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef } from "../../../packages/core/src/index.ts";
 import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
@@ -208,4 +209,4 @@ const content: Content = {
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, delve's two modules,
  * its variants (variants/: as decided, and each fork T5 kept open) and its deals (deals/).
  */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: course, risk: noise } }, tunings: withDeals(delveTunings(content), DEALS), statuses: STATUSES, words };
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: course, risk: noise } }, tunings: withDeals(delveTunings(content), DEALS), statuses: STATUSES, words, deckKinds: DECK_KINDS };

@@ -15,6 +15,7 @@ from src.cards.card_factories import (
 )
 
 from src.engine import (
+    has_ability,
     Event, EventType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     GameObject, GameState, ZoneType, CardType, Color,
@@ -22,9 +23,9 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
-from typing import Optional, Callable
+from typing import Callable
 from src.cards.interceptor_helpers import (
-    make_etb_trigger, make_death_trigger, make_attack_trigger,
+    make_as_enters, make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_static_pt_boost, make_keyword_grant, make_upkeep_trigger,
     make_spell_cast_trigger, make_damage_trigger,
     make_targeted_etb_trigger,
@@ -55,6 +56,8 @@ from src.cards.interceptor_helpers import (
     # Modal resolve.
     make_modal_resolve,
     ModeSpec,
+    # Card helpers shared by the real sets
+    resolving,
 )
 from src.engine.spm_mechanics import (
     is_web_slinging_cast, web_slinging_returned_mv, is_mayhem_cast,
@@ -421,8 +424,7 @@ def j_jonah_jameson_setup(obj: GameObject, state: GameState) -> list[Interceptor
             return False
         if CardType.CREATURE not in attacker.characteristics.types:
             return False
-        # Check if attacker has menace
-        return 'menace' in attacker.characteristics.keywords
+        return has_ability(attacker, 'menace', state)
 
     def menace_attack_effect(event: Event, state: GameState) -> list[Event]:
         return [Event(
@@ -3041,12 +3043,6 @@ def spiderman_2099_setup(obj: GameObject, state: GameState) -> list[Interceptor]
     return [make_end_step_trigger(obj, end_step_effect)]
 
 
-# --- Superior Spider-Man ---
-# Enter as a copy of a graveyard creature (replacement).
-def superior_spiderman_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    return []  # engine gap: enter-as-copy-from-graveyard replacement
-
-
 # --- Symbiote Spider-Man ---
 # Combat damage to player: look at top X, hand 1, rest to GY. Activated graveyard counter+ability transfer.
 def symbiote_spiderman_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
@@ -3404,11 +3400,6 @@ def daily_bugle_building_setup(obj: GameObject, state: GameState) -> list[Interc
         target_kind="creature",
     )
     return []
-
-
-# --- Multiversal Passage ---
-def multiversal_passage_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    return []  # engine gap: choose-basic-land-type + pay-2-life-or-tapped
 
 
 # --- Ominous Asylum ---
@@ -4633,11 +4624,31 @@ SHADOW_OF_THE_GOBLIN = make_enchantment(
     setup_interceptors=shadow_of_the_goblin_setup,
 )
 
+
+def shock_resolve(targets: list, state: GameState) -> list[Event]:
+    """2 damage to the target, if it is still a player or on the battlefield."""
+    spell = resolving(state, "Shock")
+    if spell is None:
+        return []
+    events = []
+    for group in targets or []:
+        for target in group or []:
+            tid = getattr(target, 'id', target)
+            if tid in state.players or (tid in state.objects and state.objects[tid].zone == ZoneType.BATTLEFIELD):
+                events.append(Event(type=EventType.DAMAGE,
+                                    payload={'target': tid, 'amount': 2, 'is_combat': False,
+                                             'is_player': tid in state.players, 'source': spell.id},
+                                    source=spell.id, controller=spell.controller))
+    return events
+
+
 SHOCK = make_instant(
     name="Shock",
     mana_cost="{R}",
     colors={Color.RED},
     text="Shock deals 2 damage to any target.",
+    resolve=shock_resolve,
+    target_requirements=[target_any()],
 )
 
 SHOCKER_UNSHAKABLE = make_creature(
@@ -4898,7 +4909,7 @@ def _scout_the_city_mode_bring_down(state: GameState, caster_id: str, spell_id: 
         oid for oid, o in state.objects.items()
         if (o.zone == ZoneType.BATTLEFIELD
             and CardType.CREATURE in o.characteristics.types
-            and 'flying' in (o.characteristics.keywords or set()))
+            and has_ability(o, 'flying', state))
     ]
     if not legal:
         return []
@@ -5405,7 +5416,6 @@ SUPERIOR_SPIDERMAN = make_creature(
     subtypes={"Hero", "Human", "Spider"},
     supertypes={"Legendary"},
     text="Mind Swap — You may have Superior Spider-Man enter as a copy of any creature card in a graveyard, except his name is Superior Spider-Man and he's a 4/4 Spider Human Hero in addition to his other types. When you do, exile that card.",
-    setup_interceptors=superior_spiderman_setup,
 )
 
 SYMBIOTE_SPIDERMAN = make_creature(
@@ -5620,6 +5630,58 @@ DAILY_BUGLE_BUILDING = make_land(
     text="{T}: Add {C}.\n{1}, {T}: Add one mana of any color.\nSmear Campaign — {1}, {T}: Target legendary creature gains menace until end of turn. Activate only as a sorcery.",
     setup_interceptors=daily_bugle_building_setup,
 )
+
+_BASIC_LAND_TYPES = ("Plains", "Island", "Swamp", "Mountain", "Forest")
+
+
+def _most_wanted_basic_type(player_id: str, state: GameState) -> int:
+    """The index of the basic land type whose colour the player's hand and
+    library ask for most (a hybrid symbol counts for both colours)."""
+    pips = dict.fromkeys(_BASIC_LAND_TYPES, 0)
+    for zone_key in (f"hand_{player_id}", f"library_{player_id}"):
+        zone = state.zones.get(zone_key)
+        for oid in (zone.objects if zone else []):
+            cost = state.objects[oid].characteristics.mana_cost or ""
+            for land_type, colour in zip(_BASIC_LAND_TYPES, "WUBRG"):
+                pips[land_type] += cost.count(colour)
+    return max(range(len(_BASIC_LAND_TYPES)), key=lambda i: pips[_BASIC_LAND_TYPES[i]])
+
+
+def multiversal_passage_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """As it enters: a basic land type is chosen and it becomes that type (so
+    it taps for that colour), then 2 life is paid or it is tapped."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+
+    def pay_or_tap(choice, selected, st: GameState) -> list[Event]:
+        if selected and selected[0] is True:
+            return [Event(type=EventType.LIFE_CHANGE,
+                          payload={'player': obj.controller, 'amount': -2}, source=obj.id)]
+        return [Event(type=EventType.TAP, payload={'object_id': obj.id}, source=obj.id)]
+
+    def type_chosen(choice, selected, st: GameState) -> list[Event]:
+        index = selected[0] if selected else None
+        if not isinstance(index, int) or not 0 <= index < len(_BASIC_LAND_TYPES):
+            return []
+        obj.characteristics.subtypes = set(obj.card_def.characteristics.subtypes) | {_BASIC_LAND_TYPES[index]}
+        life = st.players[obj.controller].life
+        return create_choice_and_resolve(
+            st, choice_type="shockland", player_id=obj.controller,
+            prompt="Pay 2 life to keep Multiversal Passage untapped?",
+            options=[True, False], source_id=obj.id, handler=pay_or_tap,
+            heuristic_pick=[life > 5],
+        )
+
+    def enters(event: Event, st: GameState) -> list[Event]:
+        return create_choice_and_resolve(
+            st, choice_type="modal", player_id=obj.controller,
+            prompt="Multiversal Passage: choose a basic land type",
+            options=[{"index": i, "text": t} for i, t in enumerate(_BASIC_LAND_TYPES)],
+            source_id=obj.id, handler=type_chosen,
+            heuristic_pick=[_most_wanted_basic_type(obj.controller, st)],
+        )
+
+    return [make_as_enters(obj, enters)]
+
 
 MULTIVERSAL_PASSAGE = make_land(
     name="Multiversal Passage",
@@ -5908,5 +5970,3 @@ SPIDER_MAN_CARDS = {
     "Mountain": MOUNTAIN,
     "Forest": FOREST,
 }
-
-print(f"Loaded {len(SPIDER_MAN_CARDS)} Marvels_Spider-Man cards")
