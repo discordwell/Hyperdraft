@@ -12,9 +12,9 @@ import { Fitted, Crate, Scraps, Slip, minus } from './signs';
 import { Sky, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand } from './Street';
 import { Trader } from './Trader';
-import { ahead, drawn, list, num, rateOn, type Card, type FinanceBoard } from './types';
+import { ahead, drawn, list, rateOn, telling, type Card, type FinanceBoard } from './types';
 import TERMS from './terms.json';
-import { endMove } from './words';
+import { bellMove } from './words';
 
 const WHO = ['foe', 'you'] as const;
 
@@ -171,8 +171,10 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
   const air = looked?.kind === 'borrow' ? looked.source : null;
   if (air) pairs.push({ from: 'place:pump', to: `thing:${air}`, kind: 'hose' });
 
-  const end = endMove(table.moves);
-  const bill = num(then?.you?.bill) ?? board.you.bill;
+  const end = bellMove(table);
+  const lifted = play.hold && !play.sent;
+  const { you: purse } = telling(board, play.preview).now;
+  const bill = Math.max(0, purse.capital - purse.capital_after_bill);
   const line = list(attack?.line);
   const force = line.reduce((sum, id) => sum + (board.cards[id]?.attack ?? 0), 0);
   const deal = board.phase === 'deal';
@@ -205,12 +207,12 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
       {!deal && <Grave />}
       {!deal && <Hand />}
       {deal && <Opening />}
-      <div className="fi-controls" data-end={play.hold ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined}>
+      <div className="fi-controls" data-end={lifted ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined}>
         <Controls />
-        {!play.hold && end?.kind === 'end' && bill > 0 && <span className="fi-toll" title={`Ending your turn costs ${bill} Capital`}><Slip>{minus(-bill)}</Slip></span>}
+        {!lifted && end?.kind === 'end' && bill > 0 && <span className="fi-toll" title={`Ending your turn costs ${bill} Capital`}><Slip>{minus(-bill)}</Slip></span>}
         {/* With no bill today the frame's reminder stands in this place. */}
-        {!play.hold && end?.kind === 'end' && board.you.bill > 0 && <span className="fi-sum">{num(then?.you?.debt) ?? board.you.debt} Debt × Rate {num(then?.you?.rate) ?? board.you.rate}</span>}
-        {!play.hold && end?.kind === 'fight' && <b className="fi-force">{force}</b>}
+        {!lifted && end?.kind === 'end' && board.you.bill > 0 && purse.debt * purse.rate === bill && <span className="fi-sum">{purse.debt} Debt × Rate {purse.rate}</span>}
+        {!lifted && end?.kind === 'fight' && <b className="fi-force">{force}</b>}
       </div>
       {picks.length > 0 && <div className="fi-ask"><Choice moves={picks} title={board.ask?.words}>{(m) => <span data-look={m.source ?? undefined}><Face id={m.source!} card={board.cards[m.source!]} size="large" /></span>}</Choice></div>}
       <Blows />
