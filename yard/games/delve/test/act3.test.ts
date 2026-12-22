@@ -49,8 +49,8 @@ const pass = (s: GameState): GameState => act(s, `endTurn:${payloadsOf(game).non
 const count = (s: GameState, id: EnemyId): number => enc(s).enemies.filter((e) => e.enemy === id).length;
 
 /** The King alone: his rank taken off the board, so what Wren loses is his. */
-function kingAlone(pieces: readonly Piece[]): GameState {
-  const s = fight(KING_FIGHT, pieces, 2000);
+function kingAlone(pieces: readonly Piece[], deck = STONE): GameState {
+  const s = fight(KING_FIGHT, pieces, 2000, deck);
   const e = enc(s);
   e.enemies = e.enemies.filter((x) => x.enemy === THE_KING);
   return s;
@@ -77,7 +77,7 @@ describe("act three: the King threatens on his own turns (ask T5-king-idles; LN4
     // His first turn, the shield on his first blow and the horn on his call, raises him for his second (boss.setup).
     const turns = kingTurns(PIECES, 8);
     for (const [i, t] of turns.slice(1).entries()) expect(t.lost, `turn ${i + 2}`).toBeGreaterThan(0);
-    // Without the kit his first turn strikes and calls as well.
+    // Without the kit his first turn strikes, and with no Hall Miner to carry for him he calls one.
     expect(kingTurns([], 1)[0]!.lost).toBeGreaterThan(0);
     expect(kingTurns([], 1)[0]!.called).toBe(true);
   });
@@ -89,22 +89,21 @@ describe("act three: the King threatens on his own turns (ask T5-king-idles; LN4
   });
 
   it("each keeper's thing takes one part off a turn, never a whole turn (story 7.4)", () => {
-    // The shield: his first blow lands on it; his opener still calls.
+    // The shield: his first blow lands on it; one still comes to carry for him.
     const opener = (pieces: readonly Piece[]) => kingTurns(pieces, 1)[0]!;
     expect(opener([]).lost).toBeGreaterThan(0);
     expect(opener(["warmth"])).toEqual({ lost: 0, called: true });
-    // The horn: nobody answers his call. His opener calls one more onto the rank he stands behind, unless the kit holds
-    // the horn, and his Call a Miner still strikes past the walls.
-    const rank = (pieces: readonly Piece[]) => count(pass(fight(KING_FIGHT, pieces, 2000)), RANK);
-    expect(rank([])).toBe(KING.rankAtStart + 1);
-    expect(rank(["song"])).toBe(KING.rankAtStart);
+    // The horn: nobody comes, though he stands with none to carry for him, and he still strikes.
+    expect([opener([]).called, opener(["song"]).called]).toEqual([true, false]);
     expect(kingTurns(["song"], 5)[4]).toEqual({ lost: expect.any(Number), called: false });
     expect(kingTurns(["song"], 5)[4]!.lost).toBeGreaterThan(0);
     // The bucket: nobody patches him.
     const mended = (pieces: readonly Piece[]) => {
       const s = kingAlone(pieces);
       enc(s).enemies[0]!.hp -= 100;
-      return enc(pass(s)).enemies[0]!.hp - enc(s).enemies[0]!.hp;
+      // The Hall Miner who comes stands in front of him.
+      const hp = (at: GameState) => enc(at).enemies.find((e) => e.enemy === THE_KING)!.hp;
+      return hp(pass(s)) - hp(s);
     };
     expect([mended([]), mended(["dew"])]).toEqual([KING.mends, 0]);
     // The sack: every foe of his fight is lit, where the Old Country's dark hides what each is about to do.
@@ -118,12 +117,12 @@ describe("act three: the King threatens on his own turns (ask T5-king-idles; LN4
 });
 
 describe("act three: the King's fight ends with him (ask A3-arrivals-long)", () => {
-  it("his rank leaves the moment he falls, so the fight is won with miners he called still standing", () => {
-    // Two of his turns, so his call has brought one more; then a Sledge that strikes every foe fells him alone.
+  it("his rank leaves the moment he falls, so the fight is won with a miner he called still standing", () => {
+    // Two of his turns alone, so one has come to him; then a Sledge that strikes every foe fells him alone.
     const sledges = Array.from({ length: 10 }, () => ({ card: kindId("sledge"), upgraded: true }));
-    let s = fight(KING_FIGHT, [], 2000, sledges);
+    let s = kingAlone([], sledges);
     s = pass(pass(s));
-    expect(count(s, RANK)).toBeGreaterThan(KING.rankAtStart);
+    expect(count(s, RANK)).toBeGreaterThan(0);
     for (const e of enc(s).enemies) e.hp = e.enemy === THE_KING ? 1 : 1000;
     const sledge = enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === kindId("sledge"))!;
     const after = act(s, `endTurn:${sledge.uid}@0`);

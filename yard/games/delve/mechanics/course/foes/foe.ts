@@ -1,0 +1,119 @@
+// The contract of a foe's own question (2026-12-22, the foes' round: "a rule for each thing, not more health"). A foe
+// is one file here, `foes/<key>.ts`, that fills in the hooks it needs; foes/index.ts holds the table and asks them, and
+// nothing in the Work, the course or the row names a foe.
+//
+// One path: what a foe does is done once, in its hook, and said once, with `x.sign`. The page's marks before Work are
+// those same signs, heard on the copy of the turn the forecast plays (forecast.ts `preview`, `foesTurn`), so a mark
+// cannot say another thing than the fight does.
+//
+// What a foe leaves on the course for good (a stone) is the course's, not the foe's: `FoeState` goes when it falls.
+
+import type { EncSim, FallenFoe, FoeAttack } from "../../../../../packages/core/src/index.ts";
+import type { AtBlock, CourseCardData, CourseState, Dealt, FoeHit, FoeRef, FoeSign, FoeState, Tallied } from "../../types.ts";
+
+/** What every hook of a foe is given. */
+export type FoeCtx = {
+  readonly es: EncSim;
+  readonly c: CourseState;
+  readonly foe: FoeRef;
+  /** Its own state in the fight, which it alone writes; the page reads all of it but `own`. */
+  readonly me: FoeState;
+  readonly hard: boolean;
+  /** The move it makes in the foes' turn to come, by name; null when it makes none (it has lost it, or came in this turn). True in the dark too: a mark on Wren's own things is never hidden. */
+  readonly move: string | null;
+  /** The move its order chose for that turn, by name, whatever move it shows. */
+  readonly order: string;
+  /** The foes of its own kind that stand before it in the line: 0 for the first of them. */
+  readonly nth: number;
+  /** Whether the fight's own list set it (one of its first foes or of a wave), not a call or the noise. */
+  readonly written: boolean;
+  /** A card's course data, by the card's id. */
+  readonly data: (card: string) => CourseCardData;
+  /** The blocks a card may be laid on now with nothing standing there, left to right. */
+  readonly open: () => readonly number[];
+  /** Says what it does to something of Wren's, as it does it: the line in the log and the mark on the page. */
+  readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
+  /** A blow at Wren beside its move, dealt as a move's hit is: its statuses, her Guard and her walls, `flags` as a move's. */
+  readonly strike: (amount: number, flags?: readonly string[]) => void;
+  /** What a blow of `amount` at Wren is with its statuses in it, before her Guard; without an amount, all the hits of the move it shows. */
+  readonly lands: (amount?: number) => number;
+  /** Its Rise now. */
+  readonly rise: number;
+  /** Changes the move it shows, by name. */
+  readonly show: (move: string) => void;
+  /** Makes a move now, the one it shows or the one named. */
+  readonly make: (move?: string) => void;
+  /** Throws down a thing of hers on the course, standing or flat: it leaves its block for the discard pile, and says so. */
+  readonly throwDown: (uid: number) => void;
+  /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
+  readonly stone: (block: number) => boolean;
+};
+
+/** A Work that has ended, as `counted` reads it. */
+export type WorkDone = {
+  /** The cards laid this Work with their blocks, left to right, and whether each dug ore. */
+  readonly laid: readonly { readonly uid: number; readonly at: number; readonly width: number; readonly dug: boolean }[];
+  /** This Work's noise as the rim shows it: ore dug and rings, less what was muffled or hushed; never below 0. */
+  readonly noise: number;
+  /** Everything the Work took from a foe, card by card, in order. */
+  readonly tally: readonly Tallied[];
+};
+
+/**
+ * A foe's hooks, in the turn's order. `before`, `fired`, `counted`, `acts` and `after` belong to its move: they are not
+ * asked while it has none (`FoeCtx.move` null). One that came in this turn, by the noise as the turn started or in the
+ * Work, has none in that Work or in the foes' turn after it (core rule 54). The rest are what it is, and are asked always.
+ */
+export type Foe = {
+  /** Its question in a line or two with its number, word for word as the design has it: on its hover, in the text game and on its wiki page. */
+  readonly says: (hard: boolean) => string;
+  /** The rest of its rule, for its wiki page: what counts and what does not. */
+  readonly more?: readonly string[];
+  /** Her Work changes the move it shows (`FoeCtx.show`), so the page has over its head the one the row as laid will bring. */
+  readonly turns?: true;
+  /** Its moves show in the dark too, all of them or those named: each is a mark on her own things, or counts what was hers. A move that is none of its order's (content `asides`) shows without this. */
+  readonly seen?: true | readonly string[];
+  /** What it has of hers now, in a line on its hover after its question; null with nothing. */
+  readonly has?: (me: FoeState, thing: (uid: number) => string) => string | null;
+  /** It comes in: as the fight opens, with a wave, by a call, or got up again. */
+  readonly enters?: (x: FoeCtx) => void;
+  /** Wren's turn starts, before she draws: the course is as long as it will be and nothing is laid yet. */
+  readonly readies?: (x: FoeCtx) => void;
+  /** Blocks no card may be laid on now. */
+  readonly shuts?: (me: FoeState, len: number) => readonly number[];
+  /** The line as a hit from blocks `from` to `to` finds it, front to back; `who` is the end the hit looks from. -1 beside the course. A hit on every foe asks nothing. */
+  readonly line?: (x: FoeCtx, line: readonly FoeRef[], who: "front" | "farthest", from: number, to: number) => readonly FoeRef[];
+  /** The Work comes to a block, before it fires, an empty one too. */
+  readonly before?: (x: FoeCtx, at: AtBlock) => void;
+  /** It stops a hit on any foe, itself or another (true). A stopped hit does nothing at all. */
+  readonly stops?: (x: FoeCtx, hit: FoeHit) => boolean;
+  /** How much of a hit on it gets in: `hit.amount` for all of it, 0 to stop it. A stopped hit does nothing at all. */
+  readonly lets?: (x: FoeCtx, hit: FoeHit) => number;
+  /** The most a hit on it may land for, its Guard's part and its statuses in it. What it cuts off is lost; a hit cut to 0 is stopped. Absent: no most. */
+  readonly most?: (x: FoeCtx, hit: FoeHit) => number;
+  /** A hit has landed on it and it still stands; the Work's tally so far has it in. */
+  readonly landed?: (x: FoeCtx, hit: FoeHit, dealt: Dealt, tally: readonly Tallied[]) => void;
+  /** A laid card has fired for the last time this Work. */
+  readonly fired?: (x: FoeCtx, at: AtBlock) => void;
+  /** The Work has ended, before the noise is heard and the hand goes. */
+  readonly counted?: (x: FoeCtx, done: WorkDone) => void;
+  /** The move it shows for its next turn, by name, given the one its order chose. */
+  readonly shows?: (x: FoeCtx, picked: string) => string;
+  /** Its move's attack as it lands now: the number on its head, read from what `counted` wrote; null as the move says it. Rise and the rest come after. */
+  readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number } | null;
+  /** Its turn has come: its question before its move, or in place of it (true). */
+  readonly acts?: (x: FoeCtx) => boolean | void;
+  /** Its move is made and it stands. */
+  readonly after?: (x: FoeCtx) => void;
+  /** It has fallen, by any cause. It is off the board already. */
+  readonly falls?: (x: FoeCtx) => void;
+  /** Another foe has fallen while it stands. */
+  readonly sees?: (x: FoeCtx, fallen: FallenFoe) => void;
+  // What only its own state knows and the test player has to (value.ts `foesHold`), as numbers of its rule, never prices.
+  /** The full health of every foe it can still get up, standing or lying. */
+  readonly raises?: (x: FoeCtx) => number;
+  /** What it strikes for a turn by what it holds, on average over its order, before her Guard. */
+  readonly blows?: (x: FoeCtx) => number;
+  /** While it stands, everything on the course moves one block right each turn and falls off its end. */
+  readonly pushes?: true;
+};

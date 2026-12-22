@@ -48,7 +48,8 @@ export function withLasting(text: string): Mended {
 const FACED = ["  for (const e of enc.enemies) {\n    const target = named.some(", "  // The player's Bleeding is priced"] as const;
 const FACING = "function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: Pace, named: readonly DefeatTarget[]): number {\n  const enc = es.enc;\n";
 const LEFT = `export function leftToDo(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
-  const steps = progressSteps(es.enc.progress).filter((s) => s.filled || s.def.goals.some((g) => g.goal === "symbols")).length;
+  const asked = progressSteps(es.enc.progress).filter((s) => s.filled || s.def.goals.some((g) => g.goal === "symbols"));
+  const steps = asked.reduce((n, s) => n + (s.lost === true ? 0.5 : 1), 0);
   return w.stepFilled * steps - facing(caseValue(es, w), es, w, ctx, paceOf(es, w), []);
 }
 `;

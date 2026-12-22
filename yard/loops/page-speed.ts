@@ -1,7 +1,8 @@
 // How fast a game's page is on this machine: the wait from the press that begins a run until the page stands still, and
-// the time of a frame where the run begins and in its first fight.
+// the time of a frame where the run begins and in its first fight. With `--act 3` the fight is one of act 3: timed as it
+// stands at its fullest (fullest.ts), then as it moves, played from its start to its end at full speed.
 //
-//   node loops/page-speed.ts --game ID [--size 1728x934] [--ratio 2] [--difficulty hard] [--seed 1]
+//   node loops/page-speed.ts --game ID [--size 1728x934] [--ratio 2] [--difficulty hard] [--seed 1] [--act 3]
 //
 // The client must be built. A frame is timed with the browser's own limit off (no wait for the screen), so a page drawn
 // faster than the screen shows its real cost. With each place come the parts of it that are the same on any machine: what
@@ -14,7 +15,9 @@ import { withBrowser } from "../packages/lock/src/index.ts";
 import { launch } from "../packages/shell/gfx/browser.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
+import type { Difficulty } from "../packages/shell/src/game.ts";
 import { graphicsOf } from "./client.ts";
+import { type Fullest, fullestFight, readerOf } from "./fullest.ts";
 import { drawsSlowly, no3d } from "./no-3d.ts";
 import { lastPick } from "./own-player.ts";
 import { loopGame, needClient } from "./steps.ts";
@@ -84,6 +87,8 @@ const STOP_MS = 50;
 const QUIET_MS = 1500;
 /** The longest it is waited for. */
 const MOVES_MS = 25_000;
+/** How long a fight is played on: a person's whole fight is watched, a page that draws slowly is not waited for. */
+const PLAYED_MS = 60_000;
 
 async function main(argv: readonly string[]): Promise<number> {
   const m = loopGame(argv);
@@ -96,7 +101,10 @@ async function main(argv: readonly string[]): Promise<number> {
   const seed = Number(flag("--seed", "1"));
   const size = flag("--size", "1728x934");
   const ratio = Number(flag("--ratio", "2"));
-  const difficulty = flag("--difficulty", "hard");
+  const difficulty = flag("--difficulty", "hard") as Difficulty;
+  const act = argv.includes("--act") ? Number(flag("--act", "3")) : null;
+  const full = act === null ? null : fullestFight(e, act, await readerOf(m, e), difficulty);
+  if (act !== null && full === null) throw new Error(`no run came to a fight in act ${act} on ${difficulty}`);
   return withBrowser(`the page speed of ${m.id}`, async (env) => {
     Object.assign(process.env, env);
     const server = await serve(0, dist);
@@ -122,6 +130,10 @@ async function main(argv: readonly string[]): Promise<number> {
       }
       console.log(`  the press on ${difficulty}: ${await pressed(page, (await own.count()) > 0 ? `[data-control="new-${difficulty}"]` : '[data-control="start"]')}`);
       console.log(`  where the run begins: ${frameSaid(await watch(page))}`);
+      if (full !== null) {
+        await later(page, act!, full);
+        return 0;
+      }
       const pick = lastPick(seed);
       for (let n = 0; n < 60 && (await kindOf(page)) !== "fight"; n++) {
         const key = pick(e.legal((await page.evaluate(() => (window as unknown as Win).__yard.observation())) as Parameters<typeof e.legal>[0]));
@@ -140,6 +152,31 @@ async function main(argv: readonly string[]): Promise<number> {
       server.close();
     }
   });
+}
+
+/** The fight of a later act: opened at its fullest, then opened at its start and played as its player played it. */
+async function later(page: Page, act: number, f: Fullest): Promise<void> {
+  await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), f.state);
+  console.log(`  a fight of act ${act} at its fullest (the run of seed ${f.seed}) comes up: ${await settles(page, 0)}`);
+  console.log(`  that fight, waiting for you: ${frameSaid(await watch(page))}`);
+  await page.evaluate(async (s) => {
+    await (window as unknown as Win).__yard.loadSave(s);
+    (window as unknown as Metered).__speed.frames = [];
+  }, f.from);
+  const until = Date.now() + PLAYED_MS;
+  let n = 0;
+  for (const key of f.keys) {
+    if (Date.now() > until) break;
+    const took = await page.evaluate(async (k) => {
+      const y = (window as unknown as Win).__yard;
+      const t = y.act(k);
+      await y.ready();
+      return t;
+    }, key);
+    if (!took.ok) throw new Error(`the page refused ${key}: ${took.reason}`);
+    n++;
+  }
+  console.log(`  that fight as it moves, from its start ${n === f.keys.length ? "to its end" : `cut after ${PLAYED_MS / 1000} s`} (${n} actions): ${frameSaid(await page.evaluate(() => (window as unknown as Metered).__speed.frames))}`);
 }
 
 async function watch(page: Page): Promise<readonly Frame[]> {
