@@ -1,6 +1,7 @@
 /* Finance: a parade on Wall Street. `--u` is one pixel of the drawing the street was thought out on (1728 wide; 390 on a phone).
    Red is money owed and nothing else. Black is Attack, white Health, gold Cash. */
-.fi { position: absolute; inset: 0; overflow: hidden; --red: #d42a2f; --red-2: #a8161f; --ink-dark: #1d1430; --cream: #fff4dc; --gold: #f2b32c; container-type: size; }
+:is(.fi, .fi-screen, .fi-door, .fi-card) { --red: #d42a2f; --red-2: #a8161f; --ink-dark: #1d1430; --cream: #fff4dc; --gold: #f2b32c; }
+.fi { position: absolute; inset: 0; overflow: hidden; container-type: size; }
 .fi *, .fi *::before, .fi *::after { box-sizing: border-box; }
 .fi-drawn { position: absolute; pointer-events: none; user-select: none; max-width: none; }
 .fi-fitted { width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; }
@@ -239,8 +240,13 @@ button.fi-pin { cursor: pointer; }
 
 /* ---- the door and the introduction */
 .fi-door, .fi-screen { position: relative; width: 100%; height: 100%; overflow: hidden; background: center / cover; }
-.fi-door img { position: absolute; bottom: 8%; width: 36%; height: 64%; }
-.fi-door img:nth-child(1) { left: 2%; } .fi-door img:nth-child(2) { left: 28%; width: 46%; height: 78%; bottom: 14%; z-index: 1; } .fi-door img:nth-child(3) { right: 0; }
+.fi-door { background-image: linear-gradient(rgb(24 18 52 / .74), rgb(24 18 52 / .6) 45%, rgb(24 18 52 / .82)), var(--wide); }
+.fi-door img { position: absolute; top: 3%; width: 13%; height: 17%; }
+.fi-door img:nth-child(1) { left: 44%; width: 17%; height: 21%; } .fi-door img:nth-child(2) { left: 62%; top: 1%; } .fi-door img:nth-child(3) { left: 74%; top: 6%; }
+@media (max-width: 700px) {
+  .fi-door { background-image: linear-gradient(rgb(24 18 52 / .7), rgb(24 18 52 / .78)), var(--tall); }
+  .fi-door img:nth-child(1) { left: auto; right: 2%; top: 4%; width: 38%; height: 13%; } .fi-door img:nth-child(n + 2) { display: none; }
+}
 .fi-deck { display: block; width: 100%; height: 100%; padding: 6%; background: linear-gradient(#59b2ee, #cfe8f8); }
 .fi-screen { --u: .62px; container-type: size; display: flex; align-items: flex-end; justify-content: space-evenly; }
 .fi-stage { position: relative; width: 31%; height: 74%; margin-bottom: 9%; }
