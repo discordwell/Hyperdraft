@@ -1,0 +1,219 @@
+// The questions a player asks of Last Train that a page's lines leave to be worked out, how one mechanic meets another
+// most of all, each with its answer in one line (packages/wiki/src/registry.ts `Question`). They stand on the page that
+// answers them, in the game and on the hosted wiki, and the ask box gives the answer to one asked in other words at once.
+//
+// - Every answer is played: test/wiki-questions.test.ts holds a proof for each id here, a fight of the pack through the
+//   real `step`, and fails for a question with none. Change an answer and its proof together.
+// - An answer is whole without the page round it, and opens with "Yes." or "No." where the question can be answered so.
+// - `also` are other ways to say the question. Nothing shows them.
+// - 2026-12-13, LN216 and LN217: the owner's words, "carriage" and "activate", as in terms.ts.
+// - Every number is read from the pack.
+
+import type { Question } from "../../../packages/wiki/src/registry.ts";
+import { FITTINGS } from "../content/fittings.ts";
+import { FOES } from "../content/foes.ts";
+import { game } from "../content/index.ts";
+import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
+import { ashTuning } from "../mechanics/ash/tuning.ts";
+import { KINDS } from "../mechanics/train/cards.ts";
+import { trainTuning } from "../mechanics/train/tuning.ts";
+import { numberWord } from "../mechanics/train/words.ts";
+import type { Act } from "../mechanics/types.ts";
+
+const t = trainTuning(game);
+const ash = ashTuning(game);
+const eco = game.content.economy;
+const draws = numberWord(game.content.tuning.draw);
+const card = (k: CardKey): string => KINDS[k].name;
+const fit = (k: FittingKey): string => FITTINGS[k].name;
+const foe = (k: FoeKey): string => FOES[k].name;
+/** A foe's name inside a sentence, where its article is no capital: "beat the Company Town". */
+const theFoe = (k: FoeKey): string => foe(k).replace(/^The /, "the ");
+
+/** The number of a card's first act of a kind, on a face, before it is made better; looked for inside what a spend or a burn then does. */
+function n(k: CardKey, face: "played" | "coupled", what: "hit" | "heat" | "block" | "spend"): number {
+  const find = (acts: readonly Act[]): number | undefined => {
+    for (const a of acts) {
+      if (a.do === what) return a.do === "spend" ? a.heat : (a as { readonly n: number }).n;
+      const inner = a.do === "spend" ? find(a.then) : a.do === "burn" ? find(a.each) : undefined;
+      if (inner !== undefined) return inner;
+    }
+    return undefined;
+  };
+  const got = find(KINDS[k][face][0]);
+  if (got === undefined) throw new Error(`wiki/questions.ts: ${k}'s ${face} line has no ${what}`);
+  return got;
+}
+
+/** A hit on a carriage used to show who takes what: past its soak, with no Block. */
+const BIG = t.hold + 6;
+const HEAD = { played: n("headbutt", "played", "hit"), coupled: n("headbutt", "coupled", "hit") };
+
+export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
+  // ---- the train ------------------------------------------------------------------------------------------------------
+  "t:train": [
+    { id: "train-keeps", q: "Do my carriages stay on for the next fight?", a: "No. Every fight starts with empty flatcars, and the cards you coupled are back in your deck.", also: ["do coupled cards come back after a fight", "do I lose the cards I couple when the fight ends", "does my train carry over between fights"] },
+  ],
+  "t:flatcar": [
+    { id: "flatcar-gap", q: "Do I have to fill my flatcars in order?", a: "No. Lay a card on any free flatcar. An empty one between two carriages changes nothing: the next carriage is the next card.", also: ["does an empty flatcar in the middle matter", "can I leave a gap in my train", "does it matter which flatcar I use first"] },
+    { id: "flatcar-full", q: "What can I do when all my flatcars are full?", a: `Play cards from your hand, or take a carriage off with ${card("cut_loose")}. With ${fit("swing_coupling")} you can lay a card on a carriage and get the old card back.`, also: ["no free flatcar", "can I replace a carriage", "my train is full"] },
+    { id: "flatcar-more", q: "How do I get more flatcars?", a: `Stop at a Pick-up on the map. Each one adds a flatcar for the rest of the run, up to ${numberWord(t.cap)}. ${fit("long_siding")} adds ${numberWord(t.longSiding)} more.`, also: ["how do I make my train longer", "how do I get a longer train", "what is the most flatcars I can have"] },
+  ],
+  "t:carriage": [
+    { id: "carriage-free", q: "Do carriages cost energy each turn?", a: "No. You pay once, when you lay the card. After that it activates for nothing in every pass.", also: ["do I pay for a carriage every turn", "is a coupled card free after the first turn"] },
+    { id: "carriage-draw", q: "Can I draw a card while it is a carriage?", a: "No. A coupled card is out of your draw until it leaves the train or the fight ends.", also: ["does a coupled card come back to my hand", "is a carriage still in my deck", "will I draw a card I coupled"] },
+    { id: "carriage-worth", q: "When is laying a card better than playing it?", a: `When it will ride for a while. A ${card("headbutt")} deals ${HEAD.played} played. Coupled, it deals ${HEAD.coupled} as you end your turn and ${HEAD.coupled} in each pass, so by the second pass it has done as much.`, also: ["should I play a card or couple it", "is it better to lay or play", "play or couple"] },
+  ],
+  // ---- playing and laying ---------------------------------------------------------------------------------------------
+  "t:lay": [
+    { id: "lay-zero", q: "Does a 0-cost card cost anything to lay?", a: `Yes. It costs ${t.layFloor} to lay, though it is free to play.`, also: ["is it free to lay a card that costs 0", "why does my free card cost 1 to couple", "how much does it cost to couple a 0 energy card"] },
+    { id: "lay-now", q: "Does a card I lay do anything this turn?", a: "Yes. It couples and activates once when you end your turn, before the foes act.", also: ["when does a laid card start working", "does a card work the turn I couple it", "how long until a coupled card activates"] },
+    { id: "lay-many", q: "How many cards can I lay in one turn?", a: "As many as you have energy and free flatcars for.", also: ["can I couple more than one card a turn", "can I lay two cards in the same turn"] },
+    { id: "lay-order", q: "If I lay two cards, which activates first?", a: "The one nearer the locomotive. Both couple first, then they activate from front to back.", also: ["what order do laid cards activate in", "does the order I lay cards in matter"] },
+    { id: "lay-one-highball", q: "What if I lay a card and highball in the same turn?", a: "It activates as it couples, then again in the highball, before the foes act. Your next pass makes it three.", also: ["does a card I just laid run in the highball", "can I lay and highball together", "does a new carriage join the highball"] },
+  ],
+  "t:couple": [
+    { id: "couple-play", q: "What is the difference between Play and Couple?", a: "Play is what a card does once, when you use it from your hand. Couple is what it does as a carriage, when you lay it on a flatcar: at the end of that turn and in every pass after.", also: ["what do the two lines on a card mean", "why does a card have Play and Couple", "why do cards have two effects"] },
+  ],
+  // ---- the pass and activating ----------------------------------------------------------------------------------------
+  "t:pass": [
+    { id: "pass-first", q: "Is there a pass on the first turn of a fight?", a: "Yes, but your flatcars are empty, so nothing happens unless you have a Berth.", also: ["does my train do anything on turn one", "why did nothing happen on the first turn"] },
+    { id: "pass-order", q: "Does the order of my carriages matter?", a: `Yes. They activate from front to back, so a ${card("coal_shovel")} ahead of a ${card("steam_hammer")} pays for its hit in the same pass. Behind it, its Heat comes too late.`, also: ["where should I put a carriage", "which carriage should go first", "should heat carriages go in front"] },
+    { id: "pass-draw", q: "Can I use cards a carriage draws in the pass?", a: "Yes. The pass comes before you play anything, so they are in your hand this turn.", also: ["do carriages draw before my turn", "when does Mail Car draw"] },
+  ],
+  "t:activate": [
+    { id: "activate-boarded", q: "Can I activate a carriage a foe is standing on?", a: "No. It does nothing until the foe is beaten, whatever tries to activate it.", also: ["does Double Shift work on a boarded carriage", "can a card activate a carriage with an enemy on it"] },
+    { id: "activate-dragged", q: "Can I activate a carriage that Drag is holding?", a: `Yes, once the pass is over. Play ${card("double_shift")} and your rear carriage activates, Drag or no Drag.`, also: ["does Drag stop Double Shift", "can a card activate a carriage that is sitting out"] },
+    { id: "activate-loop", q: "Can two carriages activate each other for ever?", a: "No. One card can't activate the same carriage twice in one chain, so it stops.", also: ["can I make an infinite loop", "do two Double Shifts loop"] },
+    { id: "activate-rods", q: "Can one Coupling Rod activate another?", a: `Yes, but it stops there: the one it activates can't activate a ${card("coupling_rod")} in turn.`, also: ["do two Coupling Rods work together", "does Coupling Rod activate Coupling Rod"] },
+  ],
+  "t:repeat-activation": [
+    { id: "repeat-highball", q: `Does a highball count as repeats for ${card("flywheel")}?`, a: `No. In a highball each carriage takes its own turn again. Only an activation made by a card or ${fit("brass_bell")} counts.`, also: ["does Flywheel get stronger in a highball", "what counts as a repeat"] },
+  ],
+  "t:sit-out": [
+    { id: "sit-out-why", q: "Why did my carriage do nothing in the pass?", a: "A foe is standing on it, or Drag held it because it is near the back. Or it needed Heat, Block or a Cinder you didn't have.", also: ["my carriage isn't working", "why didn't my carriage activate", "why is my rear carriage not doing anything"] },
+    { id: "sit-out-hit", q: "Can a carriage that sits out still be hit?", a: "Yes. It still rides, and it still counts as your front or rear carriage.", also: ["is a dragged carriage safe", "can foes knock loose a carriage that isn't working"] },
+    { id: "sit-out-listens", q: `Does ${card("salvage_crew")} draw while it sits out the pass?`, a: `No. A carriage that sits out does nothing in that pass. Only ${card("dead_mans_switch")} still works, when it leaves the train.`, also: ["does Dining Car work under Drag", "do carriages that listen still work when they sit out"] },
+  ],
+  // ---- Heat -----------------------------------------------------------------------------------------------------------
+  "t:heat": [
+    { id: "heat-carries", q: "Does Heat carry over to the next turn?", a: "Yes. It stays until you spend it or the fight ends.", also: ["do I lose my Heat at the end of the turn", "does Heat reset", "can I save up Heat", "does Heat go down"] },
+    { id: "heat-hurts", q: "Does holding a lot of Heat hurt me?", a: `No, unless you played ${card("runaway_boiler")} or it activated this turn. Then you take 1 damage for every ${t.boilerEvery} Heat you hold when you end your turn.`, also: ["is too much Heat bad", "can I overheat", "is there a limit on Heat"] },
+    { id: "heat-short", q: "What if I don't have enough Heat for a card?", a: `It spends none. A played ${card("steam_hammer")} still deals ${KINDS.steam_hammer.played[0].flatMap((a) => (a.do === "spend" ? (a.else ?? []) : [])).flatMap((a) => (a.do === "hit" ? [a.n] : []))[0]}, because its line says so. As a carriage it does nothing.`, also: ["not enough Heat", "what happens when a carriage can't pay its Heat", "can I play Steam Hammer with no Heat"] },
+    { id: "heat-same-pass", q: "Can one carriage spend the Heat another makes in the same pass?", a: "Yes, if the one that makes it is ahead of it.", also: ["is Heat ready at once", "can Steam Hammer use Coal Shovel's Heat straight away"] },
+    { id: "heat-energy", q: "What is the difference between Heat and energy?", a: "Energy pays for playing and laying cards, and it fills up again every turn. Heat is fuel that some cards make and others spend, and it stays until you spend it.", also: ["is Heat the same as energy", "does playing a card cost Heat"] },
+    { id: "heat-highball", q: "Do I make Heat again in a highball?", a: "Yes. Every carriage does its whole Couple line again, so it makes its Heat again, and spends it again too.", also: ["does a highball double my Heat", "do Heat carriages work in a highball"] },
+  ],
+  // ---- Drag -----------------------------------------------------------------------------------------------------------
+  "t:drag": [
+    { id: "drag-highball", q: "Does Drag stop a highball?", a: "No. Every carriage runs past it, and then all your Drag is gone.", also: ["does a highball ignore Drag", "do dragged carriages run in a highball", "what does Drag do to a highball"] },
+    { id: "drag-clear", q: "How do I get rid of Drag?", a: "Highball, or beat every foe ahead and alongside. It never wears off by itself.", also: ["how do I remove Drag", "does Drag wear off", "does Drag go away", "how do I clear Drag"] },
+    { id: "drag-new", q: "Does Drag stop a card I just laid?", a: "Not as it couples: it activates once when you end your turn. From the next pass on, Drag can hold it like any other carriage.", also: ["does a new carriage work under Drag", "does Drag affect coupling"] },
+    { id: "drag-dead", q: "Can a dead carriage take Drag for me?", a: "Yes. Lay a Cinder at the back, and it is the carriage that sits out, so one that works doesn't.", also: ["does Drag count a Cinder on the train", "how do I protect my carriages from Drag", "does a laid Cinder count for Drag"] },
+    { id: "drag-kill", q: "Does Drag go away when I beat the foe that laid it?", a: "Only if no other foe is left ahead or alongside. Otherwise it stays.", also: ["does killing the Yard Bull remove Drag", "do I keep Drag after the foe falls"] },
+  ],
+  // ---- the highball ---------------------------------------------------------------------------------------------------
+  "t:highball": [
+    { id: "highball-before-foes", q: "Does a highball run before the foes act?", a: "Yes. A foe it beats never makes its move.", also: ["do my carriages hit first in a highball", "is a highball before the enemy turn"] },
+    { id: "highball-boarded", q: "Does a carriage with a foe on it run in a highball?", a: "No. It sits out until you beat the foe. A highball runs past Drag, not past a foe.", also: ["does a highball free a boarded carriage", "do boarded carriages activate in a highball"] },
+    { id: "highball-cinders", q: "How many Cinders does a highball throw?", a: "One for each carriage that ran in it. A dead carriage throws none, and neither does one a foe stands on.", also: ["how many Cinders will I get", "do I get a Cinder for every carriage", "does a dead carriage throw a Cinder"] },
+    { id: "highball-twice", q: "Can I highball twice in one turn?", a: `Yes, with ${card("open_her_up")}. Play it for one, then call another as you end your turn.`, also: ["can I use two highballs", "does Open Her Up stack with a highball"] },
+    { id: "highball-new-pass", q: "Do I still get my next pass after a highball?", a: "Yes. The highball is extra. The train makes its pass at the start of your next turn as always.", also: ["does a highball replace the pass", "do I lose my next pass if I highball"] },
+  ],
+  // ---- Cinders and the ash --------------------------------------------------------------------------------------------
+  "t:cinder": [
+    { id: "cinder-rid", q: "How do I get rid of Cinders?", a: `Burn them with ${card("ash_hopper")}, ${card("clinkers_rake")} or ${card("spark_shower")}, lay them on free flatcars for ${t.layFloor} each, or hold them and lose ${ash.burn} health for each.`, also: ["what do I do with Cinders", "how do I remove a Cinder", "how do I clear Cinders from my hand"] },
+    { id: "cinder-block", q: "Does Block stop a Cinder's burn?", a: "No. It costs you health, however much Block you have.", also: ["can I block Cinder damage", "does Block protect me from Cinders"] },
+    { id: "cinder-laid", q: "Does a Cinder I laid still burn me?", a: "No. On a flatcar it is a dead carriage, and it never burns you.", also: ["is a Cinder on the train safe", "what happens when I couple a Cinder"] },
+    { id: "cinder-draw", q: "Do Cinders use up my draw?", a: `Yes. You still draw ${draws} cards, and the Cinders on top are the first of them.`, also: ["do I draw fewer cards because of Cinders", "do Cinders replace my cards", "why did I draw Cinders"] },
+    { id: "cinder-gone", q: "Do Cinders stay in my deck?", a: "No. They are gone when the fight ends.", also: ["do I keep Cinders after the fight", "are Cinders permanent"] },
+    { id: "cinder-burned", q: "Do I lose health when a card burns a Cinder?", a: `No. Only a Cinder still in your hand when you end your turn costs you health.`, also: ["does Ash Hopper hurt me", "does burning a Cinder cost health"] },
+  ],
+  "t:ash": [
+    { id: "ash-good", q: "Are Cinders ever good for me?", a: `Yes. ${card("ash_hopper")} deals ${n("ash_hopper", "played", "hit")} damage for each one it burns when you play it, ${card("clinkers_rake")} turns one into Heat, and ${fit("ash_pan")} makes ${t.ashPan} Heat a pass from each one riding on your train.`, also: ["what are Cinders good for", "can I use Cinders", "which cards use Cinders"] },
+  ],
+  "t:dead-carriage": [
+    { id: "dead-soaks", q: "Can a dead carriage take a hit for me?", a: `Yes. It soaks up as much as ${t.hold} past your Block, like any carriage, and is knocked loose.`, also: ["can I use a Cinder as a decoy", "does a dead carriage protect my other carriages"] },
+  ],
+  // ---- the turn -------------------------------------------------------------------------------------------------------
+  "t:start-of-turn": [
+    { id: "turn-hand", q: "Do I keep the cards I don't play?", a: `No. Your hand goes to your discard pile when you end your turn, and you draw ${draws} new cards.`, also: ["does my hand carry over", "can I hold a card for next turn", "what happens to cards left in my hand"] },
+  ],
+  "t:end-of-turn": [
+    { id: "turn-last-foe", q: "If my carriages beat the last foe as I end my turn, do foes still act?", a: "No. The fight is won at once.", also: ["can I win at the end of my turn", "does the enemy attack if I kill it at the end of my turn"] },
+  ],
+  "t:energy": [
+    { id: "energy-carries", q: "Does energy carry over to the next turn?", a: `No. What you don't use is gone, and you start each turn with ${eco.energy}.`, also: ["can I save energy", "do I keep energy I didn't spend"] },
+    { id: "energy-coupled", q: "Is energy from a carriage any use to me?", a: "Yes, when it comes in the pass: it is yours to spend that turn. Energy it gives as you end your turn is lost.", also: ["when does a carriage give me energy", "is energy from the pass added to my turn"] },
+  ],
+  // ---- hits -----------------------------------------------------------------------------------------------------------
+  "t:block": [
+    { id: "block-carriages", q: "Does my Block protect my carriages?", a: "Yes. A hit on a carriage takes your Block first, and if that stops all of it, the carriage stays on the train.", also: ["does Block save a carriage", "how do I keep a carriage from being knocked loose", "how do I protect my train"] },
+    { id: "block-carries", q: "Does Block carry over to my next turn?", a: "No. What is left goes as your next turn starts. Your carriages make theirs after that, in the pass, so you keep it for the foes' next moves.", also: ["do I lose my Block", "how long does Block last", "does Block stay"] },
+    { id: "block-laid", q: "Does Block from a card I lay help this turn?", a: "Yes. The card activates as you end your turn, before the foes act.", also: ["does a coupled Brace block this turn", "is laying a Block card in time"] },
+    { id: "block-boiler", q: `Does Block stop ${card("runaway_boiler")}'s damage?`, a: "No. It costs you health, however much Block you have.", also: ["can I block the boiler", "does Block help with Runaway Boiler"] },
+  ],
+  "t:knocked-loose": [
+    { id: "loose-lost", q: "Do I lose a card that is knocked loose?", a: "No. It goes to your discard pile, and you can draw it and lay it again in the same fight.", also: ["is my card gone for ever", "what happens to a destroyed carriage", "do I get a carriage back after it is knocked loose"] },
+    { id: "loose-soaks", q: "What soaks up a hit on a carriage?", a: `Your Block first, then the carriage, as much as ${t.hold}, then you.`, also: ["who takes the damage when a carriage is hit", "does a carriage absorb damage", "how much damage does a carriage take"] },
+    { id: "loose-big", q: `How much do I take if a carriage is hit for ${BIG} and I have no Block?`, a: `${BIG - t.hold}. The carriage soaks up ${t.hold} and is knocked loose, and you take the rest.`, also: ["does damage go through a carriage to me", "do I take damage when a carriage is hit"] },
+    { id: "loose-any", q: "Does it take much to knock a carriage loose?", a: "No. If even 1 damage gets past your Block, the carriage is knocked loose.", also: ["how much health does a carriage have", "do carriages have health"] },
+  ],
+  "t:uncouple": [
+    { id: "uncouple-again", q: "Can I use a card again the turn I uncouple it?", a: "Yes. It is back in your hand, so you can play it or lay it for its cost.", also: ["can I play a carriage I took off", "can I move a carriage to another flatcar"] },
+  ],
+  // ---- foes -----------------------------------------------------------------------------------------------------------
+  "t:intent": [
+    { id: "intent-decoy", q: "If I lay a card at the back, does the foe hit that one instead?", a: "Yes, if its intent names your rear carriage. It hits whichever carriage is last when it acts, and the card you laid has coupled by then.", also: ["can I change which carriage a foe hits", "how do I protect my rear carriage", "can I put something behind my best carriage"] },
+    { id: "intent-none", q: "What if a foe aims at a carriage and I have none?", a: "The hit lands on you.", also: ["what happens if there is no rear carriage", "does the attack miss if I have no carriages"] },
+  ],
+  "t:aboard": [
+    { id: "aboard-off", q: "How do I get a foe off my carriage?", a: `Beat it. Your carriages hit it before any other foe. Or take the carriage off with ${card("cut_loose")}: the foe then has nothing to stand on, and hits you.`, also: ["how do I remove a boarder", "there is an enemy on my carriage", "how do I free my carriage"] },
+    { id: "aboard-hurts", q: "Does hitting a foe on my carriage hurt the carriage?", a: "No. Only a foe's hit can knock a carriage loose.", also: ["can I damage my own carriage", "do my own hits knock carriages loose"] },
+    { id: "aboard-dead", q: "Can a foe climb onto a dead carriage?", a: "Yes, if that is the carriage its intent names. Then every carriage that works goes on working.", also: ["can I use a dead carriage against boarders", "how do I stop a foe climbing onto my best carriage"] },
+    { id: "aboard-empty", q: "What does a foe aboard do if I have no carriages?", a: "It has nothing to climb onto, so its hits land on you.", also: ["can a Rustler climb on an empty train", "should I leave my train empty against boarders"] },
+  ],
+  "t:aim": [
+    { id: "aim-who", q: "Who do my carriages hit?", a: "A foe standing on a carriage first, then the first foe ahead, then the first foe alongside.", also: ["how do carriages choose a target", "which enemy does my train attack", "what do my carriages attack"] },
+    { id: "aim-choose", q: "Can I choose who my carriages hit?", a: `With ${card("semaphore")}, yes. Play it at a foe, and your train hits that one until it falls.`, also: ["how do I make my train attack a certain foe", "can I aim my carriages", "how do I change the target of my train"] },
+    { id: "aim-extra", q: "Does extra damage carry over to the next foe?", a: "No. What is left of a hit is lost. The next hit goes to the next foe.", also: ["is overkill damage wasted", "does damage spill over"] },
+    { id: "aim-two", q: `What if I play one ${card("semaphore")} and couple another?`, a: "The one you played wins while its foe stands. After that, your train hits the foe with the least health.", also: ["which Semaphore wins", "do two Semaphores work together"] },
+  ],
+  "t:grit": [
+    { id: "strength-lose", q: "Can a foe lose its Strength?", a: `Only ${theFoe("hangman")} can: what its hook gave it goes when the ${foe("hook_car")} falls. Any other Strength stays for the whole fight.`, also: ["how do I remove Strength", "can I make a foe weaker", "does Strength wear off"] },
+  ],
+  "t:hook": [
+    { id: "hook-decoy", q: "Can I choose what the hook takes?", a: "Yes. It takes the last card on your train, so lay a Cinder or a card you can spare at the back.", also: ["how do I stop the hook taking my carriage", "can the hook take a Cinder", "how do I protect my carriages from the hook"] },
+    { id: "hook-back", q: "Do I get back the cards the hook took?", a: `Yes. Beat the ${foe("hook_car")} and they drop into your discard pile. If the fight ends first, they go back into your deck.`, also: ["does the Hangman keep my cards", "are stolen carriages gone for ever"] },
+  ],
+  "t:model": [
+    { id: "model-win", q: `Do I have to beat the models to beat ${theFoe("company_town")}?`, a: `No. When ${theFoe("company_town")} falls, the fight is won, however many models stand.`, also: ["can I ignore the models", "should I kill the models or the town"] },
+    { id: "model-reach", q: `How do I hit ${theFoe("company_town")} past its models?`, a: `Aim your cards at it, or play ${card("semaphore")} on it. Left alone, your carriages hit a model first.`, also: ["my train keeps hitting the models", "why won't my carriages hit the Town"] },
+  ],
+  "t:smoke": [{ id: "smoke-see", q: "How do I see what a foe in the smoke will do?", a: `Hit it with anything this turn. With ${fit("headlamp")} you always see it.`, also: ["how do I see a hidden intent", "why can't I see the intent"] }],
+  // ---- counts on cards ------------------------------------------------------------------------------------------------
+  "t:past-your-hand": [
+    { id: "past-whistle", q: `Do the ${draws} cards I start the turn with count for ${card("whistle_stop")}?`, a: "No. It counts only the cards you draw after those.", also: ["does the opening draw count for Whistle Stop", "what does past your hand mean"] },
+  ],
+  "c:dining_car": [
+    { id: "dining-opening", q: `Do the ${draws} cards I start the turn with count for ${card("dining_car")}?`, a: "Yes. It counts every card you draw this turn, so as a carriage it gives you 1 energy at the start of nearly every turn.", also: ["does the opening draw count for Dining Car", "when does Dining Car give energy"] },
+    { id: "dining-once", q: `Can ${card("dining_car")} give energy more than once a turn?`, a: "No. Only your third card of the turn does it.", also: ["does Dining Car trigger on the sixth card"] },
+  ],
+  "c:dead_mans_switch": [
+    { id: "switch-when", q: `When does ${card("dead_mans_switch")} go off?`, a: "Whenever its carriage leaves the train: knocked loose, hooked, pulled off or uncoupled. It works even while it sits out.", also: ["does Dead Man's Switch work if I uncouple it", "does Dead Man's Switch work when it is hooked", "what counts as destroyed"] },
+  ],
+  "c:runaway_boiler": [
+    { id: "boiler-twice", q: `If ${card("runaway_boiler")} activates twice in a turn, does it hurt twice?`, a: "Yes. Each time doubles your Heat, and each adds its own damage when you end your turn.", also: ["does Runaway Boiler damage stack", "what if I highball with Runaway Boiler"] },
+  ],
+  "c:salvage_crew": [
+    { id: "salvage-each", q: `Does ${card("salvage_crew")} draw for every hit?`, a: "No. It draws one card each time a carriage activates and hurts a foe, however many hits it lands.", also: ["how many cards does Salvage Crew draw", "does Salvage Crew count Block"] },
+  ],
+  // ---- the run --------------------------------------------------------------------------------------------------------
+  "t:berth": [{ id: "berth-first", q: "Does a Berth's carriage work on the first turn?", a: "Yes. It couples after your first draw, before the first pass.", also: ["is a Berth free", "when does the Berth card couple"] }],
+  "t:water": [
+    { id: "water-heal", q: "How do I heal?", a: `Stop at Water to heal ${Math.round(10000 / eco.restHeal) === 3 ? "a third" : `${eco.restHeal / 100}%`} of your full health. You also heal ${eco.healAfterCase.regular} after each fight, and all you have lost when you beat an act's boss. On Hard both are less.`, also: ["how do I get health back", "can I recover health", "where can I rest"] },
+    { id: "water-better", q: "How do I make a card better?", a: "Stop at Water and choose the engine shed in place of healing. The card you pick is better for the rest of the run.", also: ["how do I upgrade a card", "where can I upgrade", "how do I improve my cards"] },
+  ],
+  "t:shop": [{ id: "shop-remove", q: "How do I take a card out of my deck?", a: `Pay the shop: ${eco.removal.base} the first time, and ${eco.removal.step} more each time after. The Offer in Act 2 pays you for one instead.`, also: ["how do I remove a card", "how do I get rid of a Headbutt", "how do I thin my deck"] }],
+  "u:train.end": [{ id: "fight-win", q: "How do I win a fight?", a: `Beat every foe. Against ${theFoe("company_town")}, beat the Town itself and the fight is won.`, also: ["what ends a fight", "how do I beat a fight", "do I have to kill everything"] }],
+};
