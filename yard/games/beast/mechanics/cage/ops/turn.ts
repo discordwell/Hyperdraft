@@ -92,7 +92,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
   const { s, port, n, aim, kit, ctx } = w;
   const t = turnOf(s);
   const later = (turn: 0 | 1): void => {
-    t.coming[turn] += cageAt.barsPut({ s, ctx, card: port.card() }, n);
+    t.coming[turn] += cageAt.barsPut({ s, ctx, card: port.card(), later: true }, n);
   };
   /** Frighten the card's thing by a count's worth, or say the count is at none. */
   const scareBy = (count: number, none: `turn:${string}`): void => {

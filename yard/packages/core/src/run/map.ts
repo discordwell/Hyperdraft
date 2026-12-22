@@ -341,8 +341,9 @@ const pageOf = (map: Pick<MapState, "stops">): Pick<MapState, "stops"> => {
 /**
  * The kinds' counts (`MapRules.counts`), met where the spacing lets them stand: a counted kind's stop reached by too few
  * routes becomes another kind; one too many becomes another kind; one too few is placed on a stop the spacing allows it
- * on, the plain fights first, never taking a stop from another counted kind. Each choice is rolled, so the map stays
- * the seed's. What cannot be met is left for `mapFaults` to name (and `makeMap` to try again).
+ * on, the plain fights first, never taking a stop from another counted kind; and what must follow it (`KindCount.then`)
+ * is placed on a way on in the same manner. Each choice is rolled, so the map stays the seed's. What cannot be met is
+ * left for `mapFaults` to name (and `makeMap` to try again).
  */
 function meetCounts(
   rules: MapRules,
@@ -369,6 +370,8 @@ function meetCounts(
     if (set !== null && !set.includes(k)) return false;
     if ((sp.from[k] ?? 0) > r || !usable.includes(k)) return false;
     if (sp.notTwice.includes(k) && (parents(r, c).some((p) => kinds[r - 1]![p] === k) || children(r, c).some((x) => kinds[r + 1]![x] === k))) return false;
+    // A kind another must follow before a row (`KindCount.then`) stands no later than two rows before it.
+    if (r + 1 >= (counts[k]?.then?.before ?? Infinity)) return false;
     return ways[r]![c]! >= (counts[k]?.ways ?? 0);
   };
   const pick = <T>(xs: readonly T[]): T => xs[roll(xs.length)]!;
@@ -382,7 +385,7 @@ function meetCounts(
     if (k !== null) kinds[r]![c] = k;
   };
   for (const [k, n] of Object.entries(counts).sort(([a], [b]) => a.localeCompare(b))) {
-    for (const [r, c] of at(k)) if (ways[r]![c]! < (n.ways ?? 0)) leave(r, c);
+    for (const [r, c] of at(k)) if (ways[r]![c]! < (n.ways ?? 0) || r + 1 >= (n.then?.before ?? Infinity)) leave(r, c);
     // The rows the count is met on: the whole map, or with `before` the rows before its row and the rows from it, each
     // with its own share of the count.
     for (const zone of countZones(n, rules.rows)) {
@@ -399,6 +402,23 @@ function meetCounts(
         const [r, c] = pick(plain.length > 0 ? plain : free);
         kinds[r]![c] = k;
       }
+    }
+    // What must follow it: where no way on meets one, one stop on a way on becomes it, the plain fights first.
+    if (n.then === undefined) continue;
+    const { kind: next, before } = n.then;
+    for (const [r, c] of at(k)) {
+      const on: [number, number][] = [];
+      let row = [...children(r, c)];
+      for (let q = r + 1; q < before && row.length > 0; q++) {
+        on.push(...row.map((x): [number, number] => [q, x]));
+        row = [...new Set(row.flatMap((x) => children(q, x)))];
+      }
+      if (on.some(([q, x]) => kinds[q]![x] === next)) continue;
+      const free = on.filter(([q, x]) => !counted.has(kinds[q]![x]!) && fits(next, q, x));
+      const plain = free.filter(([q, x]) => kinds[q]![x] === fallback);
+      if (free.length === 0) continue;
+      const [q, x] = pick(plain.length > 0 ? plain : free);
+      kinds[q]![x] = next;
     }
   }
 }
@@ -537,6 +557,12 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
       for (const s of of) {
         const w = into.get(s.id) ?? 0;
         if (n.ways !== undefined && w < n.ways) out.push(`${s.id} is a ${k}, reached by ${w} way${w === 1 ? "" : "s"}, fewer than ${n.ways}`);
+        const then = n.then;
+        const meets = (id: StopId): boolean => {
+          const x = byId.get(id);
+          return x !== undefined && then !== undefined && x.row < then.before && (x.kind === then.kind || x.to.some(meets));
+        };
+        if (then !== undefined && !s.to.some(meets)) out.push(`${s.id} is a ${k} with no ${then.kind} on any way on before row ${then.before + 1}`);
       }
     }
   }
