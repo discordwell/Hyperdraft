@@ -11,7 +11,7 @@
 // portrait heads the receipt and says whose take they are.
 
 import { useState } from "react";
-import type { CardFaceView, CardSymbol, PartView, PassPay } from "@yard/core";
+import type { CardFaceView, CardSymbol, PartView } from "@yard/core";
 import { partLine, rewardMarks } from "../encounter/band.ts";
 import { noirStory } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -20,12 +20,12 @@ import type { CaseReceipt } from "../shared/session/receipt.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { catalogRow } from "../shared/assets/resolve.ts";
+import { Portrait } from "../shared/ui/Face.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import type { PieceLook } from "../shared/ui/Piece.tsx";
 import { PieceMark, findLook } from "../shared/ui/Piece.tsx";
-import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { DeckStrip, Fact, OFFER_K, RunScreen, faceScaleAt } from "./parts.tsx";
@@ -58,7 +58,7 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
     <div data-region="receipt" className="receipt">
       {head !== null && (
         <span className="receipt-head" data-receipt-head={head} aria-hidden="true">
-          <Art assetKey={head} act={props.act} fit="cover" />
+          <Portrait art={head} act={props.act} />
         </span>
       )}
       {/* How the case ended, never when (screen look 1, defect 8; the owner: "I don't want a timer"). */}
@@ -206,25 +206,11 @@ function RelicOffer(props: { readonly relic: string; readonly name: string; read
   );
 }
 
-const PayPart = (props: { readonly sym: "heart" | "coin"; readonly n: number }) => (
-  <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-    <Sym name={props.sym} size={20} />
-    {`+${props.n}`}
-  </span>
-);
-
-/** Takes none of the cards; what that pays now (core `passPay`) stands on the button in the run bar's own signs. */
-function Skip(props: { readonly actionKey: string | null; readonly pay: PassPay | undefined }) {
-  const pay = props.pay ?? { health: 0, gold: 0 };
-  const parts = [...(pay.health > 0 ? [`${pay.health} HP`] : []), ...(pay.gold > 0 ? [`${pay.gold} gold`] : [])];
-  const tip = useTip({ title: "Skip", line: parts.length === 0 ? "Take none of these cards." : `Take none of these cards and get ${parts.join(" and ")}.` });
+function Skip(props: { readonly actionKey: string | null }) {
+  const tip = useTip({ title: "Skip", line: "Take none of these cards." });
   return (
     <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip} moveOn="skip">
-      <span data-pass-pays={parts.join(" ")} style={{ display: "inline-flex", alignItems: "center", gap: 10, whiteSpace: "nowrap" }}>
-        SKIP
-        {pay.health > 0 && <PayPart sym="heart" n={pay.health} />}
-        {pay.gold > 0 && <PayPart sym="coin" n={pay.gold} />}
-      </span>
+      SKIP
     </ActionButton>
   );
 }
@@ -248,7 +234,7 @@ export function Reward(props: { readonly frame: Frame }) {
   const floor = phone ? phoneTextFloor(faceK) : undefined;
   const scrolls = phone && phoneRewardOverflows(props.frame.size, n, faceK);
   return (
-    <RunScreen region="reward">
+    <RunScreen region="reward" room={snap.room === null ? undefined : { art: snap.room, act }}>
       <div className="reward-grid">
         <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
@@ -265,7 +251,7 @@ export function Reward(props: { readonly frame: Frame }) {
         </div>
         <div className="reward-foot">
           <DeckStrip deck={obs.run.deck} ghost={ghost} />
-          {choice.choice === "card" && <Skip actionKey={keyOf(obs, "skipCard")} pay={choice.pass} />}
+          {choice.choice === "card" && <Skip actionKey={keyOf(obs, "skipCard")} />}
         </div>
       </div>
     </RunScreen>

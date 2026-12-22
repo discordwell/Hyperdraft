@@ -9,7 +9,7 @@ import type { Game, GameState, RelicId } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, renderObservation } from "@yard/protocol";
 import type { BotSpec } from "../src/index.ts";
-import { RUN_DEFAULTS, makeBot, newStats, playMeasuredRun, publicModel, runChoice, scoreRunActions } from "../src/index.ts";
+import { RUN_DEFAULTS, RUN_POLICY, makeBot, newStats, playMeasuredRun, publicModel, runChoice, scoreRunActions, withKey } from "../src/index.ts";
 import { fixture } from "./contract/fixture.ts";
 
 const HEAVY = cardId("scaffold_heavy");
@@ -113,6 +113,18 @@ describe("a first choice whose cards come with partners", () => {
       runChoice(fed, obs, undefined, { archetype: null, omit: new Set(over.omit === undefined ? [] : [over.omit]), prefer: new Set(over.prefer === undefined ? [] : [over.prefer]), upgradeFirst: new Set() });
     expect(only({ prefer: HEAVY })[0]!.legal.key).toBe(`takeCard:${LOOK}`);
     expect(only({ omit: HEAVY }).at(-1)!.legal.key).toBe(`takeCard:${LOOK}`);
+  });
+
+  // LN467 (2026-12-22): the partner joins a deck that already holds the card it came with.
+  it("the run policy reads a weight between the two cards of a pair, and between the deck and each of them", () => {
+    const scored = (extra: Record<string, number>, game: Game = fed): number => {
+      const s = newRun(game, { seed: seed(5), difficulty: "regular" });
+      return scoreRunActions(game, observe(game, s), { ...RUN_POLICY, weights: { ...RUN_POLICY.weights, ...extra } }).find((x) => x.legal.key === `takeCard:${LOOK}`)!.score;
+    };
+    const held = Object.values(s0.run.deck)[0]!.card;
+    expect(scored({ [withKey(LOOK, HEAVY)]: 30 }) - scored({})).toBeCloseTo(30, 6);
+    expect(scored({ [withKey(held, LOOK)]: 5, [withKey(held, HEAVY)]: 7 }) - scored({})).toBeCloseTo(12, 6);
+    expect(scored({ [withKey(LOOK, HEAVY)]: 30 }, pairs({}))).toBeCloseTo(scored({}, pairs({})), 6);
   });
 
   it("the drafter prices a pair as both its cards", () => {

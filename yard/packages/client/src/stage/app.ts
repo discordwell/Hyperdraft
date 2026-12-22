@@ -20,7 +20,7 @@ import type { Delivered } from "../shared/timeline/cue.ts";
 import type { Timeline } from "../shared/timeline/timeline.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Stance } from "./actors.ts";
-import { ActorView, depthOf, inRow, paintingFile, posesOf } from "./actors.ts";
+import { ActorView, depthOf, inRow, paintingFile } from "./actors.ts";
 import { repaintedFrom, type DirectorEnv, type Who } from "./director.ts";
 import { StageDriver } from "./driver.ts";
 import type { Spot } from "./effects.ts";
@@ -28,7 +28,7 @@ import { FxLayer, inkFill, paperFlash } from "./effects.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
 import type { Form } from "../shared/layout/screens.ts";
 import { rowFit } from "../shared/layout/encounter.ts";
-import { fitPlate, loadPlate, placePlate, shadeTexture } from "./plate.ts";
+import { fitPlate, loadPlate, placePlate, plateHere, shadeTexture, tinyOf } from "./plate.ts";
 import { LookLayer } from "./look-layer.ts";
 import { shadeStops } from "./shade.ts";
 import { RainLayer } from "./rain.ts";
@@ -380,8 +380,13 @@ export class StageApp {
     const want = `${s.plateKey}|${s.mirror}`;
     if (want === `${this.plateKey}|${this.plateMirror}` || want === this.plateLoading) return;
     this.plateLoading = want;
+    // Until the painting comes the page shows the place's own small copy behind the canvas (StageCanvas.tsx), never the
+    // place before it.
+    this.plate.visible = plateHere(s.plateKey, s.act) || tinyOf(s.plateKey, s.act) === null;
     void this.track(loadPlate(s.plateKey, s.act)).then((p) => {
-      if (p === null || this.destroyed || this.plateLoading !== want) return;
+      if (this.destroyed || this.plateLoading !== want) return;
+      this.plate.visible = true;
+      if (p === null) return;
       this.plateLoading = "";
       this.plate.texture = p.texture;
       this.plateStatus = p.status;
@@ -541,12 +546,17 @@ export class StageApp {
       this.views.delete(who);
     }
     this.showPlate(t);
+    if (this.cinema === undefined && this.deps.street) this.cinema = street(this.deps.street);
     const row: RowFigure[] = [];
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
-      const loads = v.load(r.id, r.role, scene.act);
+      // In the 3D fight a fighter is a body and his paintings are never shown, so none is fetched; whoever only stands and
+      // waits shows one painting and its relief. Regression (the owner's line, 2026-12-22): the first scene stood empty for
+      // 15 seconds behind the 39 paintings and reliefs of three people, two of them never drawn.
+      const needs = !this.cinema ? "all" : r.kind === "fighter" ? "measures" : "one";
+      const loads = v.load(r.id, r.role, scene.act, needs);
       for (const p of loads) void this.track(p);
-      if (loads.length > 0 && this.deps.street) for (const pose of posesOf(r.id, r.role)) void this.track(loadRelief(paintingFile(r.id, r.role, pose)));
+      if (loads.length > 0 && needs === "one") void this.track(loadRelief(paintingFile(r.id, r.role, "idle")));
       const f = inRow(r) ? v.rowFigure(r) : null;
       if (f !== null) row.push(f);
     }
@@ -557,7 +567,6 @@ export class StageApp {
     const rowK = d.fitRow(end, t);
     this.rowK = rowK;
     this.deps.onRowFit?.(end);
-    if (this.cinema === undefined && this.deps.street) this.cinema = street(this.deps.street);
     const city = this.cinema;
     const seconds = idles && level !== "off" ? now / 1000 : 0;
     const stood: { readonly who: Who; readonly depth: number; readonly stance: Stance; readonly shown: Shown }[] = [];
