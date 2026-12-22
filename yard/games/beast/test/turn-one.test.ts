@@ -84,6 +84,21 @@ describe.each(["regular", "hard"] as const)("Cell Nine on %s", (difficulty) => {
   });
 });
 
+// Regression (the players' runs, 2026-12-22): SCP-106's Pocket Dimension hit for 14 with no more warning than any move has,
+// and in 18 of the 40 turns it came no play kept its loss to 5. He ended 8 of the 33 runs that met him.
+describe.each(["regular", "hard"] as const)("Through the Walls on %s", (difficulty) => {
+  it("has SCP-106 say his big blow a whole turn before it, in a turn that hits nobody", () => {
+    const turns: ReturnType<typeof signs>[number][] = [];
+    let s = enter("a2_rot", difficulty);
+    for (let t = 0; t < 6; t++) {
+      turns.push(signs(s)[0]!);
+      s = endTurn(s);
+    }
+    const blows = turns.flatMap((x, i) => (x.hits > 10 ? [[turns[i - 1]?.hits, turns[i - 1]?.winds, x.hits]] : []));
+    expect(blows).toEqual([[0, 14, 14]]);
+  });
+});
+
 describe("a thing that winds up", () => {
   it("says so as it does it, once each, for what it will hit for", () => {
     const s = enter("guards", "regular");
