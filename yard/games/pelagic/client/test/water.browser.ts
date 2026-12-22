@@ -101,6 +101,25 @@ const SCENES: Readonly<Record<string, () => Promise<void>>> = {
     wants("a new one does not rise", (await floorOf()).includes("nautilus"), true);
     await see("rise-6-refused");
   },
+  // Regression (the lead, by mouse, 2026-12-22): with six cards in the hand the coming card lay under the last of them, its new price covered.
+  room: async () => {
+    const more = [...HAND, "false-bottom", "follow-the-light", "undertow", "jet-away", "goatfish", "grouper", "moray", "comb-jelly"];
+    for (const n of [1, 6, 8, 12]) {
+      await open({ hunt: "a1-first-stragglers", floor: ["lanternfish", "rockfish"], hand: more.slice(0, n) });
+      await carry(await fishAt(100), await middle('[data-zone="hand"]'));
+      await page.waitForTimeout(400);
+      const held = await page.locator('[data-region="rise-slot"]').boundingBox();
+      const hand = await page.locator('[data-zone="hand"]').boundingBox();
+      const cards = await page.locator('[data-zone="hand"] [data-slot]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right));
+      const covers = (x: number): boolean => x > held!.x + 1;
+      wants(`with ${n} in the hand the coming card lies clear of them, inside it`, [cards.some(covers), held!.x + held!.width <= hand!.x + hand!.width + 1], [false, true]);
+      await see(`room-${n}-held`);
+      await letGo();
+      const lies = await page.locator('[data-zone="hand"] [data-slot]').last().boundingBox();
+      wants(`and lies there once she lets go`, Math.abs(lies!.x - held!.x) <= 1, true);
+      await see(`room-${n}-up`);
+    }
+  },
   act: async () => {
     await open({ hunt: "a1-first-stragglers", floor: ["splitting-star", "sea-spider", "krill", "wreckfish"], hand: HAND, food: 3 });
     await carry(await fishAt(100), await middle('[data-drop="act"]'));

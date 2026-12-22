@@ -29,6 +29,8 @@ export const ONES = [
   "block", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy", "guard.holds", "guard.dies", "maren.light", "maren.heavy", "heal",
   // The hunt
   "hunt.winds", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
+  // A hunter's own rule: its quiet turn, one of its shoal gone, its ring drawn in, its tail, and it has had enough
+  "hunt.rests", "hunt.fewer", "hunt.ring", "hunt.tail", "hunt.away",
   // The run
   "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.better", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
   "ui.full",
@@ -124,12 +126,18 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   "hunt-grows": "hunt.grows",
   // A kin that waits does nothing, every round it waits.
   stays: "silent",
-  // Nor does a hunter on its quiet turn.
-  rests: "silent",
-  // The strike that took its health is heard.
-  fewer: "silent",
-  away: "flee",
-  ring: "stage.circles",
+  // A hunter on its quiet turn goes down, or round, and that is heard: nothing else is.
+  rests: "hunt.rests",
+  fewer: "hunt.fewer",
+  away: "hunt.away",
+  ring: "hunt.ring",
+  smells: "stage.hunts",
+  arms: "stage.hunts",
+  // It stirs up mud and comes back with nothing.
+  unfound: "silent",
+  air: "flee",
+  wakes: "stage.hunts",
+  swallowed: "hunt.eats",
   stage: (e) => (e.n >= 3 ? "stage.frenzy" : e.n === 2 ? "stage.hunts" : "stage.circles"),
   arrives: "kin.comes",
   second: "second",
@@ -250,8 +258,9 @@ export function cueOf(e: GameEvent): Cue | null {
   }
 }
 
-/** The two moments no event tells: her turn is over as the hunt sets out, and a foe draws back before it strikes. */
-export const cueOfBeat = (b: Beat): One | null => (b.beat !== "own" ? null : b.move === "hunt" ? "turn.hunt" : b.move === "wind" ? "hunt.winds" : null);
+/** The moments no event tells: her turn is over as the hunt sets out, a foe draws back before it strikes, and a tail comes over before it hits. */
+const OF_BEATS: Readonly<Record<string, One>> = { hunt: "turn.hunt", wind: "hunt.winds", rake: "hunt.tail" };
+export const cueOfBeat = (b: Beat): One | null => (b.beat === "own" && Object.hasOwn(OF_BEATS, b.move) ? OF_BEATS[b.move]! : null);
 
 // ---- the beds ------------------------------------------------------------------------------------------------------------
 

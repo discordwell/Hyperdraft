@@ -2,7 +2,7 @@
 // of its scene (bible/story.ts) and marked on the map with its family's mark.
 //
 // - `kin`: who comes as that turn of hers starts, while fewer than six stand. Turn 1's stand there before her first card.
-// - `food`: what the fall opens on: the whale's in Carmine's fight, a few pieces for the Tiger Shark, nothing in any other.
+// - `food`: what the fall opens on: the whale's in Carmine's fight, a heap for the Rattails, a few pieces for the Tiger Shark, nothing in any other.
 // - `kit`: Carmine's alone, where who comes to the whale stands on Maren's side (content/kit.ts).
 // - `deeds`: Bring everyone through and Don't get touched where nothing is said. Win in a crowd is the Blue Shark's, where
 //   the story places it. Glim's reads Don't get touched alone, since Whisk is gone there. Carmine's reads none: a deed pays
@@ -63,16 +63,29 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a2-first-lamp": { name: "A Little Lamp", kin: { 1: "kin-light", 3: "kin-light" } },
   "a2-first-teeth": { name: "Teeth That Don't Fit", kin: {} },
   "a2-first-cold": { name: "Cold Squid", kin: { 1: "kin-squid", 2: "kin-squid", 4: "kin-squid" } },
+  "a2-seal": { name: "Don't Wake It", kin: { 1: "kin-light", 2: "kin-light", 3: "kin-light" } },
+  "a2-oarfish": { name: "A Sea Serpent", kin: {} },
+  "a2-cookies": { name: "Round Holes", kin: { 3: ["kin-cookie", "kin-cookie", "kin-cookie"], 5: ["kin-cookie", "kin-cookie", "kin-cookie"] } },
+  "a2-blackfish": { name: "One Long Run", kin: {} },
   "a2-fangtooth": { name: "Fangtooth", kin: {} },
   "a2-red": { name: "A Red Light", kin: { 1: "kin-light", 3: "kin-light", 5: "kin-light" } },
   "a2-giant": { name: "The Long Arms", kin: {} },
+  "a2-swallower": { name: "How Much Bigger?", kin: {} },
+  "a2-phronima": { name: "Somebody's Inside", kin: {} },
   "boss-2": { name: "Auntie Glim", kin: { 1: "kin-drawn", 2: "kin-drawn", 4: "kin-drawn", 6: "kin-drawn", 8: "kin-drawn" }, deeds: ["untouched"] },
   // ---- Act 3, the Bottom
   "a3-first-slime": { name: "Hagfish", kin: { 1: "kin-hagfish", 2: "kin-hagfish" } },
   "a3-first-shells": { name: "Shell and Legs", kin: { 1: "kin-isopod", 3: "kin-isopod" } },
   "a3-first-frozen": { name: "Frozen Squid", kin: { 1: "kin-squid", 2: "kin-squid", 3: "kin-squid" } },
+  "a3-rattails": { name: "They Can Smell It", kin: {}, food: 8 },
+  "a3-lizardfish": { name: "Something in the Mud", kin: {} },
+  "a3-wavers": { name: "They're Not Waving", kin: { 1: ["kin-waver", "kin-waver"], 3: ["kin-waver", "kin-waver"] } },
+  "a3-carrier": { name: "It's Carrying Something", kin: { 1: "kin-sponge" } },
   "a3-unfed": { name: "The One That Hasn't Eaten", kin: {} },
   "a3-spider": { name: "Long Legs", kin: { 1: "kin-isopod", 4: "kin-isopod" } },
+  "a3-brisinga": { name: "Eleven Arms", kin: {} },
+  "a3-goosebeak": { name: "One Breath", kin: {} },
+  "a3-phantom": { name: "Four Ribbons", kin: {} },
   "boss-3": { name: "Carmine", kin: { 1: "kin-squid", 2: "kin-squid", 3: "kin-squid", 5: "kin-squid", 7: "kin-squid" }, deeds: [], food: WHALE, kit: true },
 };
 

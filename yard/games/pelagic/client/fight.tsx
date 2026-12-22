@@ -9,7 +9,7 @@
 // shell's own).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { deckSaid } from "../mechanics/fall/words.ts";
 import type { ActionKey, Legal, Rect, Send, Views, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -37,7 +37,7 @@ import { live, risesSaid } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
-import { Water, useHeld, useMath } from "./board/water.tsx";
+import { Water, useHeld, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand } from "./cards.tsx";
 import { packOf } from "./gestures.tsx";
 import { Backs, HandLook, PhoneLook, RING, cardsOf, placesOf, sentence, shutBy, useCardHeld, useEnterFrom } from "./hand.tsx";
@@ -49,7 +49,7 @@ import { CONTROL, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
 import { StoneToken, StonesChoice } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
-import { TERM, encounterOf, layoutFor, presentedHand, sizesOf, slotsOf } from "./table.tsx";
+import { TERM, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf } from "./table.tsx";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
 import { Ways } from "./ways.tsx";
@@ -261,7 +261,7 @@ function MathToggle(props: { /** Null: in a phone's bar, among its marks. */ rea
 /** What this turn comes to, where it ends the fight: said large, before END TURN is pressed. */
 const VERDICT = {
   dies: { words: "YOU DIE", line: "If you end the turn now, the hunt's strikes take the last of your health.", look: PLATE.dying },
-  wins: { words: "YOU WIN", line: "If you end the turn now, the hunter falls.", look: { background: "var(--game-glow)", color: "var(--ink)", borderColor: "var(--paper)" } },
+  wins: { words: "YOU WIN", line: "If you end the turn now, you win the fight.", look: { background: "var(--game-glow)", color: "var(--ink)", borderColor: "var(--paper)" } },
 } as const;
 
 function Verdict(props: { readonly verdict: Board["verdict"]; readonly doubt: boolean; readonly rect: Rect }) {
@@ -370,6 +370,15 @@ export function Fight(props: Props) {
   useEnterFrom(l?.stage ?? null, box.form === "phone");
   const hands = presentedHand(m);
   const board = boardOf(m, held);
+  const riser = useRiser(m, board);
+  // A hand too long for its room scrolls to its end while one that may rise is held, and once its card has come: there it lies.
+  const rose = useRef<number | null>(null);
+  const row = handRow(m);
+  const newest = row.at(-1)?.uid ?? null;
+  useLayoutEffect(() => {
+    if (riser !== null) rose.current = riser.view.card;
+    if (riser !== null || (newest !== null && newest === rose.current)) document.querySelector(`[data-hand] [data-zone="${ZONE.hand}"]`)?.scrollTo({ left: 1e4, behavior: "instant" });
+  }, [riser?.id, newest]);
   if (o === null || enc === null || l === null || hands === null || board === null) return null;
   const { fall } = mechOf(o)!;
   const z = sizesOf(box);
@@ -381,7 +390,7 @@ export function Fight(props: Props) {
   const listed: ReadonlySet<string> = new Set(m.legal.map((x) => x.key as string));
   const legalKey = (k: ActionKey | null | undefined): ActionKey | null => (k !== null && k !== undefined && listed.has(k) ? k : null);
   const spending = t?.spend?.open === true;
-  const viewOf = (uid: number): HandView | null => fall.hand.find((x) => x.card === uid) ?? null;
+  const viewOf = (uid: number): HandView | null => handViewOf(m, uid);
   const cardOfHand = (uid: number): HandCard | null => hands.hand.find((x) => x.uid === uid) ?? null;
   /** What the play she holds comes to at once. */
   const after = t === null || card === null || card.key === null ? null : (ahead(t, { t: "key", key: card.key })?.now ?? null);
@@ -423,12 +432,12 @@ export function Fight(props: Props) {
   const choice = pending !== null && pending.choice !== "scryPlace" ? pending : null;
 
   // ---- the hand
-  // What stands in Maren's arms has left the row.
-  const row = hands.hand.filter((x) => !m.local.arms.some((a) => a.card === x.uid));
-  const slots = slotsOf(box, l, row.length);
+  // The last place is empty while one that may rise is held: its card would lie there (water.tsx `RiseSlot`).
+  const slots = slotsOf(box, l, row.length + (riser === null ? 0 : 1));
   const chosen = (uid: number): ActionKey | null => m.legal.find((x) => { const a = packOf(x); return a?.t === "chooseCard" && (a.card as number) === uid; })?.key ?? null;
   const cards = cardsOf({ row, fall, t, given: m.local.arms.length, held: card, legal: m.legal, answer: spending ? (uid) => legalKey(KEY.spend(uid)) : choice !== null ? chosen : null });
-  const last = slots.at(-1);
+  const last = slots[row.length - 1];
+  const roomEnd = (slots.at(-1)?.x ?? 0) + (slots.at(-1)?.w ?? 0);
   const done = m.legal.find((x) => packOf(x)?.t === "doneChoosing")?.key ?? null;
   const end = board.playing ? null : (legalKey(t?.end.key) ?? endTurnKey(m.legal));
   const endName = (t?.end.name ?? "End turn").toUpperCase();
@@ -515,7 +524,7 @@ export function Fight(props: Props) {
 
       {/* ---- the piles, the limit and the hand */}
       {!phone && piles}
-      <HandLook card={card} phone={phone} arm={armSlot(fall.ink.takes, u, m.local.arms.length).h * u.k} />
+      <HandLook card={card} phone={phone} arm={armSlot(fall.ink.takes, u, m.local.arms.length).h * u.k} room={riser !== null && roomEnd > l.hand.w + 1 ? roomEnd : null} />
       {/* A press or a pull on a card that can go nowhere says why, over it. Regression (Pelagic's screen, 2026-12-22): it refused
           in silence. On a phone its large face says it, and a tap opens no explanation over that. */}
       <div

@@ -130,7 +130,7 @@ describe("the late case's page (rule 107; Her Mark 4b, R2)", () => {
   it("says it is reached as Act 2's late case on day 11, and by no lead", () => {
     const late = noir.content.acts.find((a) => a.act === 2)?.lateCase;
     expect(late).toBeDefined();
-    expect(caseFacts(noir).find((c) => c.def.id === late)!.reachedBy).toEqual(["Act 2's late case, on day 11 (rule 107)."]);
+    expect(caseFacts(noir).find((c) => c.def.id === late)!.reachedBy).toEqual(["Act 2's late case, on day 11 (rule 107), one of 2: the one you have not met first."]);
   });
 });
 
@@ -139,13 +139,13 @@ describe("flag facts", () => {
 
   it("say what sets a flag and what it changes", () => {
     const fire = facts.get("fire_unanswered")!;
-    expect(fire.setBy).toEqual(["the lead “Smoke Over Tar Street” going cold"]);
-    expect(fire.changes[0]).toContain("The Jungle Under the Viaduct");
+    expect(fire.setBy).toEqual([{ says: "the lead “Smoke Over Tar Street” going cold", act: 1 }]);
+    expect(fire.changes[0]!.says).toContain("The Jungle Under the Viaduct");
   });
 
   // joe_named waited for Act 3's reader until it landed (2026-12-06); the Man in the Rain reads it now.
   it("say what a later act's case does with an Act 1 flag", () => {
-    expect(facts.get("joe_named")!.changes).toContain("in The Man in the Rain, the step “Say his name” starts with 3 progress");
+    expect(facts.get("joe_named")!.changes).toContainEqual({ says: "in The Man in the Rain, the step “Say his name” starts with 3 progress", act: 3 });
   });
 });
 

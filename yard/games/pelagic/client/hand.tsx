@@ -198,8 +198,8 @@ function heldCss(card: CardHeld, phone: boolean, arm: number): string {
  * in are lit by what is drawn there. The rings lie under the creatures' numbers, and the held card off them. Her fish have
  * the number keys, so the cards show none.
  */
-export function HandLook(props: { readonly card: CardHeld | null; readonly phone: boolean; readonly arm: number }) {
-  const { card } = props;
+export function HandLook(props: { readonly card: CardHeld | null; readonly phone: boolean; readonly arm: number; readonly room: number | null }) {
+  const { card, room } = props;
   const over = card?.now.over ?? null;
   const of = (name: string, how = "="): string => `[data-hand] :is([data-spot${how}"${name}"], [data-play-ring${how}"${name}"])`;
   const lit = over === null ? "" : `${of(over)} { border: ${PLATE.landing.border} !important; box-shadow: ${PLATE.landing.boxShadow} !important; background: none !important; }`;
@@ -216,7 +216,9 @@ ${of("card:", "^=")} { border-radius: 11px !important; }
 ${of(DROP.stage)} { border: none !important; border-radius: 0 !important; box-shadow: ${edge} !important; background: none !important; }
 ${[of(DROP.maren), of("pearl:", "^="), of("way:", "^=")].join(", ")} { border-color: transparent !important; box-shadow: none !important; background: none !important; }
 ${of(DROP.pool)} { border: 2px dashed var(--game-glow) !important; border-radius: 14px !important; box-shadow: none !important; }
+${room === null ? "" : `[data-hand] > [data-zone="hand"] { overflow-x: auto !important; } [data-hand] > [data-zone="hand"]::after { content: ""; position: absolute; left: ${room - 1}px; top: 0; width: 1px; height: 1px; }`}
 [data-hand-key] { display: none !important; }
+[data-hand-card] { transition: left .16s ease-out; }
 [data-hand-card][data-cant]::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: 9px; background: var(--ink); opacity: .2; pointer-events: none; }
 [data-hand-card][data-cant]:has([aria-disabled])::after { opacity: .42; }
 [data-hand-card][data-cant]:has([data-card-kind="junk"]):not(:has([aria-disabled]))::after { content: none; }`}</style>

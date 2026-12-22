@@ -6,11 +6,12 @@ import type { CardId, CardUid, EncSim, EnemyId, Game } from "../../../../package
 import {
   addEnemy, arrivalOrigin, createCard, deckCards, gainPlace, gainedOnTheWay, loseForRun, playsDeal, raiseTier, starterTier, toDiscard, toExhausted, toHandOrDiscard, zoneOf,
 } from "../../../../packages/core/src/index.ts";
-import type { CourseState, Laid, StoodFoe } from "../types.ts";
+import type { CourseCardData, CourseOp, CourseState, Laid, StoodFoe, WorkRules } from "../types.ts";
 import { cardData, workRules } from "./data.ts";
 import { placeOf } from "./foes/arrive.ts";
 import { kindId } from "./kinds.ts";
 import { emitAbout } from "./port.ts";
+import { idleAt } from "./tiers.ts";
 import { freeBlocks } from "./work.ts";
 
 // ---------------------------------------------------------------------------
@@ -160,3 +161,35 @@ export function handTopple(es: EncSim): void {
   const given = deckCards(es.run).find((d) => d.card === kindId("topple") && !gainedOnTheWay(d));
   if (given !== undefined && zoneOf(es.enc, given.uid) !== "hand") toHandOrDiscard(es, given.uid);
 }
+
+// ---------------------------------------------------------------------------
+// Pass It Down: the two words the row stands on change places. The swap is made here once, on a card's data as the
+// course reads it (data.ts `cardData`), so its face, the preview, the wiki and the test players all say and do the same.
+
+export const passesDown = (game: Game): boolean => playsDeal(game, "pass-it-down");
+
+/** An op that reached the next card reaches every card to the right, and the other way about; Temper's, which names no reach, the next card alone. */
+const turned = (op: CourseOp): CourseOp => {
+  if (op.op === "edgeTier") return { ...op, at: "next" };
+  if (!("at" in op) || (op.at !== "next" && op.at !== "right")) return op;
+  return { ...op, at: op.at === "next" ? "right" : "next" } as CourseOp;
+};
+
+/** A card as a run under the deal plays it. */
+export const passedDown = (d: CourseCardData): CourseCardData => ({
+  ...d,
+  ops: d.ops.map(turned),
+  ...(d.onBuild === undefined ? {} : { onBuild: d.onBuild.map(turned) }),
+  ...(d.onFace === undefined ? {} : { onFace: d.onFace.map(turned) }),
+});
+
+/**
+ * The deal's bound: a card whose words say "the next card" or "every card to the right" fires once a Work, whatever
+ * stands before it. Without it a Swing Through before a Swing Through before a Shim doubled again with each card added.
+ * A Brace asks whether "a card to the right" digs, so it says neither.
+ */
+const saysEither = (d: CourseCardData, own: number): boolean =>
+  d.ops.some((op) => "at" in op && (op.at === "next" || op.at === "right") && op.op !== "guardIfDigs" && !idleAt(op, own));
+
+/** The Work's rule for it (`WorkRules.once`). */
+export const onceRule = (game: Game): Pick<WorkRules, "once"> => (passesDown(game) ? { once: saysEither } : {});

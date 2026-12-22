@@ -19,6 +19,7 @@ import type { FallView } from "./observe.ts";
 import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 import { lies } from "./verbs/card.ts";
+import { ownAway } from "./own.ts";
 import { grownBefore } from "./verbs/join.ts";
 import { nth, numberWord } from "./words.ts";
 
@@ -393,7 +394,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.strike:
       return `${who} strikes the hunter for ${n}`;
     case FALL_EV.blow:
-      return `${who} strikes ${t.foe === undefined ? "its blocker" : foeFrom(es, t, t.foe)} for ${n}`;
+      // A guard bites what struck it: a kin, or a hunter whose rule lets it (`buried`).
+      return t.foe !== undefined && foeFrom(es, t, t.foe) === "The hunter" ? `${who} hits the hunter back for ${n}` : `${who} strikes ${t.foe === undefined ? "its blocker" : foeFrom(es, t, t.foe)} for ${n}`;
     case FALL_EV.guard:
       return `${who} guards and takes ${n}`;
     case FALL_EV.missed:
@@ -413,12 +415,25 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.fewer:
       return `the hunter has health for ${n === 1 ? "one strike" : `${numberWord(n)} strikes`} now`;
     case FALL_EV.away:
-      return `the hunter has eaten ${n} food, and swims away`;
+      return ownAway(es, n);
+    case FALL_EV.swallowed:
+      return `${foeOfTold(es, t, "")} swallows ${who}`;
+    case FALL_EV.smells:
+      return `the hunter smells ${n} food, and strikes ${n} harder this turn`;
+    case FALL_EV.arms:
+      return `${n === 1 ? "one of yours" : `${numberWord(n)} of yours`} struck, and the hunter strikes ${n === 1 ? "once" : `${numberWord(n)} times`} more`;
+    case FALL_EV.unfound:
+      return `${who} strikes, and does not find ${t.foe === undefined ? "the hunter" : foeFrom(es, t, t.foe)}`;
+    case FALL_EV.air:
+      return "the hunter is out of breath, and goes up for air";
     case FALL_EV.ring:
       return `the ring closes a place: your floor has ${numberWord(n)}`;
+    case FALL_EV.wakes:
+      return n > es.enc.turn ? `the hunter wakes, and strikes from turn ${n}` : "the hunter wakes";
     case FALL_EV.stage:
       return `the hunter ${STAGE_WORD[n] ?? "goes on"}`;
     case FALL_EV.arrives:
+      if (t.was !== undefined && t.foe !== undefined && "f" in t.foe) return `${creatureName(es.game, t.was.key)} ${t.foe.f} is with the hunt now, as ${who}${now === null ? "" : `, ${now}`}`;
       return `${foeOfTold(es, t, who)} arrives${now === null ? "" : `, ${now}`}`;
     case FALL_EV.second:
       return `he eats his own and rises again, at ${n}`;

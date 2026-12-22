@@ -6,7 +6,9 @@ import { coreDeal, corePlan, unplanned } from "../../../packages/wiki/src/plan/c
 import type { PlanSource } from "../../../packages/wiki/src/plan/core.ts";
 import { held } from "../../../packages/wiki/src/plan/held.ts";
 import { planFaults } from "../../../packages/wiki/src/plan/plan.ts";
+import { ONE_HAND } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import { oneHandPays } from "../wiki/parts.ts";
 import { own } from "../wiki/plan.ts";
 
 const source: PlanSource = { game, wiki: { title: "Everybody Back In" }, art: { card: (id) => `card/${id}`, relic: (id) => `relic/${id}` } };
@@ -29,6 +31,24 @@ describe("the plan of a run", () => {
     const shut = [...plan.acts.flatMap((a) => a.hidden!.filter((h) => h.title === "What stands behind Unknown")), ...plan.acts.at(-1)!.hidden!.filter((h) => h.title !== "What the last boss does")].flatMap((h) => h.lines);
     expect(shut).toContain("The Front Gate");
     for (const name of [...shut, "Doorman"]) expect(open).not.toContain(name);
+  });
+
+  // Regression (2026-12-22, a reader who planned a Hard run from the wiki alone): it stood behind a press, with no count.
+  it("says in the open what a Hard fight he goes past does, with how many stand and how many one way passes", () => {
+    const sum = (of: (a: (typeof plan.acts)[number]) => number): number => plan.acts.reduce((n, a) => n + of(a), 0);
+    const [stand, least, most] = [sum((a) => a.holds["hard"]!.least), sum((a) => a.passes!["hard"]!.least), sum((a) => a.passes!["hard"]!.most)];
+    expect(sum((a) => a.holds["hard"]!.most)).toBe(stand);
+    const gives = plan.stops.find((s) => s.id === "hard")!.gives!;
+    expect(gives.some((g) => g.includes("goes on ahead to the front gate"))).toBe(true);
+    expect(gives).toContain(`${stand} Hard fights stand in the three acts and one way passes ${least} to ${most} of them, so at least ${stand - most} go on ahead.`);
+  });
+
+  // Regression (the same reader): every Unknown was given a choice of cards, and these rooms' own prizes stood nowhere.
+  it("gives each room one hand long its own prizes behind the press, and says in the open that they pay no cards", () => {
+    const odd = plan.stops.find((s) => s.id === "odd")!;
+    expect(odd.gives!.join(" ")).toMatch(/one hand long.* no other prize money or cards/);
+    const shut = odd.hidden!.flatMap((h) => h.lines);
+    for (const c of ONE_HAND.flat()) expect(shut).toContain(`${game.content.cases[c]!.name}: one hand long. ${oneHandPays(game, c)}`);
   });
 
   it("agrees with ten thousand runs down the usual way", () => {

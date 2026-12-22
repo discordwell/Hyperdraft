@@ -21,7 +21,7 @@ import type { AugiePose } from "../shared/theme/poses.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
 import type { IdleSeed } from "./rig.ts";
 import { hash01, idleSeed, shakeAt } from "./rig.ts";
-import type { StageScene } from "./scene.ts";
+import type { StagePerson, StageScene } from "./scene.ts";
 
 /** A figure on the stage: "augie", an enemy by its uid, or one in the picture but not in the fight, by its scene key ("p:landlady", "w:1:0"). */
 export type Who = "augie" | number | `p:${string}` | `w:${string}`;
@@ -289,7 +289,7 @@ export type Rig = {
   /** The opening a figure is seen through (a way's, the cab's window), on the canvas: it is drawn clipped to it; null for none. */
   clip: readonly { readonly x: number; readonly y: number }[] | null;
   /** The foot of the pole a figure stands on top of, on the canvas (scene.ts `StagePerson.pole`); null for none. */
-  pole: { readonly x: number; readonly y: number } | null;
+  pole: NonNullable<StagePerson["pole"]> | null;
   /** Where the face of a figure seen from the chest up through an opening shows, on the canvas; null otherwise. */
   face: { readonly x: number; readonly y: number } | null;
   /** +1 faces right (Augie), -1 faces left (enemies): the way toward the other side. */

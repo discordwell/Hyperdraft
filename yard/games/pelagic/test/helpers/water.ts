@@ -5,7 +5,7 @@
 import type { Action, EncSim, EnemyUid, Game, GameState, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
 import { SCHEMA, addEnemy, arrivalOrigin, caseId, cardId, contentHash, createLog, encSim, enemyId, initialRun, legalActions, relicId, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { flat } from "./fight.ts";
+import { flat, packWith } from "./fight.ts";
 import { faceAt, cardOf, idOf } from "../../mechanics/fall/data.ts";
 import { foeMark, kinPower, powerOf, sourcesOf, toughnessOf } from "../../mechanics/fall/floor.ts";
 import { fallOf, fallRunOf } from "../../mechanics/state.ts";
@@ -16,6 +16,8 @@ import { HUNT, HUNTER, eat, grow, strike, withHunt } from "./hunt.ts";
 
 /** Health enough that no card fells the hunter. */
 const HEALTH = 200;
+/** What a row plays on where it names no pack. */
+const PACK = packWith();
 const MANA = 20;
 const DECK = ["nip", "scraps", "grouper", "rockfish", "krill", "moray", "settle", "goatfish"];
 
@@ -87,7 +89,7 @@ export class Water {
   readonly game: Game;
   private readonly health: number;
 
-  constructor(given: Given, pack: Game = game) {
+  constructor(given: Given, pack: Game = PACK) {
     const hunt = given.hunt ?? "lone";
     const g = isOwn(hunt) ? packOf(pack, hunt) : pack;
     this.game = g;
@@ -347,7 +349,7 @@ export type After = Partial<Pick<Water, "floor" | "kin" | "hand" | "spent" | "de
 export type Row = readonly [given: Given, does: (w: Water) => unknown, after: After];
 
 /** Plays a row, and gives what came of it beside what it says. */
-export function played([given, does, after]: Row, pack: Game = game): { readonly is: object; readonly said: object } {
+export function played([given, does, after]: Row, pack: Game = PACK): { readonly is: object; readonly said: object } {
   const w = new Water(given, pack);
   does(w);
   const { also, ...said } = after;

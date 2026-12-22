@@ -22,7 +22,7 @@ const coat = given("somebody_elses_coat", "Somebody Else's Coat", "Its owner is 
 const local = given("the_local_goes_in_first", "The Local Goes In First", `As {next} start, everybody there loses ${STONES} health.`, { triggers: [starts([damage(STONES, { target: allEnemies })])] }, { fights: 2, against: "boss" });
 const doctor = given("the_doctors_hard_feelings", "The Doctor's Hard Feelings", "In {next} there's one more man, a Torpedo.", { triggers: [starts([oneMore(TORPEDO)])] }, { fights: 1, against: "elite" });
 const picture = given("your_picture_in_the_ledger", "Your Picture in the Ledger", `They know your face: in {next} everybody there has ${FAME} Grit as you walk in, and each pays twice the gold.`, { triggers: [starts([apply("grit", FAME, allEnemies)])], statics: [{ mod: "economy", field: "goldTimes", set: 2 }] }, { fights: PAPERS });
-const quiet = given("a_quiet_week", "A Quiet Week", "In {next}, nobody new comes in.", { statics: [{ mod: "arrivals", first: "never" }] }, { fights: 1 });
+const quiet = given("a_quiet_week", "A Quiet Week", "In {next}, nobody new comes in but the man you're after.", { statics: [{ mod: "arrivals", first: "never" }] }, { fights: 1 });
 const rates = given("his_rates_in_print", "His Rates in Print", `You start {next} with ${RATES} symbols filled.`, { triggers: [starts([fill(RATES)])] }, { fights: 1, against: "boss" });
 
 export const callerRelics: readonly RelicDef[] = [telephone, coat, local, doctor, picture, quiet, rates];

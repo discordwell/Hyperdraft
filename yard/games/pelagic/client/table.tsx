@@ -12,6 +12,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
+import type { HandView } from "../mechanics/fall/observe.ts";
 import { EAT_GONE, eatShown } from "../mechanics/fall/words.ts";
 import { figureOf } from "../skin/roster.ts";
 import { BAR_H, barHeight } from "./bar.tsx";
@@ -165,8 +166,9 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
       if (p.ev === "grow") return [{ glyph: "grow", n: p.n, times: 1, tip: said(p.text) }];
       // A kin that waits has her followers' own mark for a wait (one mark a thing, LN2088), its line the term's.
       if (p.ev === "wait") return [{ glyph: "wait", n: null, times: 1, tip: termShort(TERM.waitIntent) }];
-      // A hunter's quiet turn, by its own word ("Dive"): the mark is a wait's, for nothing comes of either.
-      if (p.ev === "rest") return [{ glyph: "wait", n: null, times: 1, tip: said(p.text) }];
+      // A hunter's quiet turn, by its own word ("Dive"), or its going up for air: the mark is a wait's, for nothing comes of any.
+      if (p.ev === "rest" || p.ev === "air") return [{ glyph: "wait", n: null, times: 1, tip: said(p.text) }];
+      if (p.ev === "swallow") return [{ glyph: "swallow", n: null, times: 1, tip: said(p.text) }];
       if (p.ev === "tail") return [{ glyph: "tail", n: p.n, times: 1, tip: said(p.text) }];
       return [{ glyph: "hidden", n: null, times: 1, tip: said(p.text) }];
     case "arrives":
@@ -194,7 +196,7 @@ export function foeIntent(e: EnemyView): Intent | null {
 /** What the water draws of a hunter's move beside its strike, which is its lane: an Eat, a Grow, a Call, a Wait. A kin's is where it stands. */
 export function besideLanes(e: EnemyView): readonly IntentChip[] {
   const i = isHunter(e) ? foeIntent(e) : null;
-  return i === null || i.unread ? [] : i.chips.filter((c) => ["eat", "grow", "tail", "call", "wait", "hidden"].includes(c.glyph));
+  return i === null || i.unread ? [] : i.chips.filter((c) => ["eat", "grow", "tail", "swallow", "call", "wait", "hidden"].includes(c.glyph));
 }
 
 // ---- the hand ---------------------------------------------------------------------------------------------------------
@@ -226,6 +228,22 @@ export function presentedHand(m: Pick<Model, "obs" | "shown" | "view">): { reado
   });
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null };
   return { hand, draw: v.unseen.length + v.window.length, discard: v.discard.length };
+}
+
+/** The hand's row: what stands in Maren's arms has left it. */
+export const handRow = (m: Pick<Model, "obs" | "shown" | "view" | "local">): readonly HandCard[] => (presentedHand(m)?.hand ?? []).filter((x) => !m.local.arms.some((a) => a.card === x.uid));
+
+/**
+ * What the page knows of a card of her hand: its body, its cost, what it may name. One that came back while a step still
+ * plays is not in the hand the page shows yet, and is what it is once the step is over. Regression (2026-12-22): a follower
+ * let go over the hand lay there for a moment at its old price.
+ */
+export function handViewOf(m: Pick<Model, "obs" | "shown">, card: number): HandView | null {
+  for (const o of [pageObs(m), m.obs]) {
+    const view = (o === null ? null : mechOf(o))?.fall.hand.find((x) => x.card === card);
+    if (view !== undefined) return view;
+  }
+  return null;
 }
 
 // ---- the stage ----------------------------------------------------------------------------------------------------------

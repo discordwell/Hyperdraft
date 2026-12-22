@@ -20,9 +20,10 @@ export const dare = dareTuning(game);
 const { content } = game;
 const eco = content.economy;
 
-/** A share of ten thousand as a person says it: "half", "a tenth", "nine tenths"; a percent where tenths don't say it. */
+/** A share of ten thousand as a person says it: "half", "a quarter", "a tenth", "nine tenths"; a percent where tenths don't say it. */
 export function share(bps: number): string {
   if (bps === 5000) return "half";
+  if (bps === 2500) return "a quarter";
   if (bps === 1000) return "a tenth";
   return bps % 1000 === 0 ? `${numberWord(bps / 1000)} tenths` : `${bps / 100}%`;
 }

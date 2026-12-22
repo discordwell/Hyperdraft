@@ -8,7 +8,8 @@ import type { Measure, Pt } from "./measure.ts";
 import { along, clamp, lerp, letter } from "./measure.ts";
 import type { Rest } from "./stand.ts";
 import { placeOn, small } from "./saddle.ts";
-import { crowded, fishSize, hunterSize, kinSize, lies, roomy } from "./stand.ts";
+import { tipOf } from "./skin-own.ts";
+import { crowded, den, fishSize, hunterSize, kinSize, lies, roomy } from "./stand.ts";
 import type { Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
@@ -27,7 +28,7 @@ function plateOf(c: Body, hers: boolean, m: Measure): Pin {
   return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: Math.min(lerp(c.y + under, c.y, b), m.H - size * 0.73 - 3), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
 }
 
-function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number) => Pt | null): ReadonlyMap<string, Pin> {
+function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number) => Pt | null, tip: (h: Body) => Pt): ReadonlyMap<string, Pin> {
   const out = new Map<string, Pin>();
   const each = (fig: FigureId, hers: boolean): void => {
     const c = body(fig);
@@ -45,6 +46,11 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
   if (b.hunter !== null) {
     const c = body(b.hunter.fig);
     if (c !== null) out.set(`fig:${b.hunter.fig}`, { x: c.x, y: c.y, fade: c.fade });
+    // Over the end of its tail, clear of the lines that leave it.
+    if (c !== null && b.hunter.tail !== null) {
+      const q = tip(c);
+      out.set("tip", { x: q.x + 34, y: Math.max(20, q.y - 6), fade: c.fade });
+    }
   }
   for (const f of b.fish) {
     const p = f.strike === null ? null : run(f.id);
@@ -81,6 +87,7 @@ export function livePins(s: Scene): ReadonlyMap<string, Pin> {
       const f = s.actor(`f${id}`);
       return k === undefined || f === undefined || rope === undefined ? null : { x: lerp(f.x + f.w * 0.5, k.x - k.w * 0.5, 0.5), y: lerp(f.y, k.y, 0.5) };
     },
+    (h) => tipOf(s, h),
   );
 }
 
@@ -110,8 +117,10 @@ export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, 
       const by = b.kin.find((k) => k.holds?.fish === id);
       const k = by === undefined ? undefined : rest.figures.get(by.fig);
       if (c === undefined) return null;
-      return k === undefined ? { x: m.hunter.x - 190, y: lerp(c.y, m.hunter.y, 0.8) } : { x: lerp(c.x + c.w * 0.5, k.x - k.w * 0.5, 0.5), y: lerp(c.y, k.y, 0.5) };
+      const lair = den(b, m);
+      return k === undefined ? { x: lair.x - 190, y: lerp(c.y, lair.y, 0.8) } : { x: lerp(c.x + c.w * 0.5, k.x - k.w * 0.5, 0.5), y: lerp(c.y, k.y, 0.5) };
     },
+    (h) => tipOf({ tip: null }, h),
   );
 }
 

@@ -8,7 +8,7 @@ import { makeCast, subjectOf } from "../../skin/cast.ts";
 import type { Motion } from "../../skin/poses.ts";
 import { portrait, profile } from "../../skin/profile.ts";
 import { svg } from "../../skin/sea.ts";
-import type { Measure } from "./measure.ts";
+import type { Measure, Pt } from "./measure.ts";
 import { WATER } from "./skin-paint.ts";
 
 /** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1. */
@@ -17,6 +17,8 @@ export type Figure = { readonly id: string; readonly art: string; readonly x: nu
 export type Cast = {
   size(w: number, h: number, ratio: number): void;
   draw(list: readonly Figure[], m: Measure): void;
+  /** Where the part of an animal that its drawing names `tip` was drawn last (the Thresher's tail), or null. */
+  tip(): Pt | null;
   destroy(): void;
 };
 
@@ -38,10 +40,13 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
   renderer.setClearColor(0x000000, 0);
   const camera = new T.OrthographicCamera(-1, 1, HIGH / 2, -HIGH / 2, 0.01, 50);
   camera.position.z = 10;
-  const made = new Map<string, { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number }>();
+  const made = new Map<string, { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null }>();
   let W = 0;
   let H = 0;
+  let tip: Pt | null = null;
+  const at = new T.Vector3();
   return {
+    tip: () => tip,
     size(w, h, ratio) {
       const nw = Math.max(1, Math.round(w * ratio));
       const nh = Math.max(1, Math.round(h * ratio));
@@ -60,6 +65,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         made.delete(id);
       }
       renderer.clear();
+      tip = null;
       const unit = HIGH / m.H;
       for (const x of list) {
         let a = made.get(x.id);
@@ -73,7 +79,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
           // It rolls on its own length first, then turns in the water.
           group.rotation.order = "ZYX";
           group.add(model.root);
-          a = { art: x.art, group, model, flip: subjectOf(x.art)?.flip === false ? 1 : -1 };
+          a = { art: x.art, group, model, flip: subjectOf(x.art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null };
           made.set(x.id, a);
         }
         const k = x.h * unit;
@@ -86,6 +92,11 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         a.group.scale.set(k * way * a.flip, over ? -k : k, k);
         a.group.rotation.set(Math.PI * (over ? x.roll - 1 : x.roll), -way * 0.74 * Math.acos(Math.min(1, Math.abs(x.f))), -x.rot);
         a.model.hold(x.motion, x.light, x.pale);
+        if (a.tip !== null) {
+          a.group.updateMatrixWorld(true);
+          a.tip.getWorldPosition(at);
+          tip = { x: at.x / unit + m.W / 2, y: m.H / 2 - at.y / unit };
+        }
         // Each over the one before it, whole: no fin of one runs through another.
         renderer.clearDepth();
         renderer.render(a.group, camera);
@@ -148,6 +159,7 @@ export function drawFlat(g: CanvasRenderingContext2D, x: Pick<Figure, "art" | "x
 export function castFlat(canvas: HTMLCanvasElement, act: Act): Cast {
   const g = canvas.getContext("2d");
   return {
+    tip: () => null,
     size(w, h, ratio) {
       const W = Math.max(1, Math.round(w * ratio));
       const H = Math.max(1, Math.round(h * ratio));

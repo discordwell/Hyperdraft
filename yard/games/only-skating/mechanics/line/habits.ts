@@ -4,7 +4,7 @@
 // two Handfuls that crawl out of him are a wave of his case.
 
 import type { EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, Game, TraitDef } from "../../../../packages/core/src/index.ts";
-import { capitalize, dealHit, defOf, emitMech, enemyByUid, enemyDef, raiseFallen, toExhausted } from "../../../../packages/core/src/index.ts";
+import { capitalize, caseDef, dealHit, defOf, emitMech, enemyByUid, enemyDef, enemyMaxHp, raiseFallen, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { FoeHabit, HabitKey, Kind, LineState, ManagementView } from "../types.ts";
 import { KINDS, LINE, kindsOn } from "../types.ts";
 import { barLanded } from "./bar.ts";
@@ -41,7 +41,7 @@ export function habitTrait(h: FoeHabit): TraitDef {
 }
 
 /** The kinds of trick in a landing that keep down for good a foe that gets back up. */
-const KEEPS_DOWN = 3;
+export const KEEPS_DOWN = 3;
 
 /** The rule in a line, for a foe that gets up with this much ("half his health", "225 health"). */
 export const getsUpSays = (health: string): string => `When he falls he gets back up once, with ${health}. A landing with ${numberWord(KEEPS_DOWN)} kinds of trick keeps him down.`;
@@ -57,6 +57,26 @@ export const secondPart = (game: Game, enemy: EnemyId, maxHp: number): number =>
 
 /** The same of a foe on the board, in this fight: 0 once it has got up, or is kept down. */
 export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, e.enemy, e.maxHp));
+
+/** The foes the case set out with, one by one: the health each came with, what it gets back up with, and itself while it is on the board. */
+export function ownFoes(es: EncSim): { readonly uid: number; readonly max: number; readonly back: number; readonly on: EnemyState | undefined }[] {
+  const kase = caseDef(es.game.content, es.enc.caseId);
+  return es.enc.arrived.flatMap((origin, i) => {
+    const m = /^s(\d+)$/.exec(origin);
+    const slot = m === null ? undefined : kase.enemies[Number(m[1])];
+    if (slot === undefined) return [];
+    const on = es.enc.enemies.find((e) => (e.uid as number) === i + 1);
+    const max = on?.maxHp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy));
+    return max <= 0 ? [] : [{ uid: i + 1, max, back: secondPart(es.game, slot.enemy, max), on }];
+  });
+}
+
+/** The health of the whole fight: every foe the case set out with as it came, one that gets back up both times, and whoever has come since and stands. */
+export function wholeFight(es: EncSim): number {
+  const own = ownFoes(es);
+  const came = es.enc.enemies.filter((e) => !own.some((o) => o.uid === (e.uid as number)));
+  return Math.max(1, own.reduce((n, o) => n + o.max + o.back, 0) + came.reduce((n, e) => n + e.maxHp, 0));
+}
 
 /** Whether what the line fells as it stands stays down. */
 export const keepsDown = (es: EncSim, s: LineState): boolean => kindsOn(barLanded(es, s.bar)).length >= KEEPS_DOWN;
