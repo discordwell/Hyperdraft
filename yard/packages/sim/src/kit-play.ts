@@ -139,7 +139,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
     play: async (start, cut) => {
       const tuning = start.log?.tuning;
       const its = tuning === undefined ? game : core.withNamedTuning(game, tuning as Parameters<typeof core.withNamedTuning>[1]);
-      return playOne(its, await make(its, start.salt), start, plays, config.overrides, cut);
+      return playOne(ask.game, its, await make(its, start.salt), start, plays, config.overrides, cut);
     },
   };
 }
@@ -188,9 +188,7 @@ function knows(game: string, flags: readonly string[]): boolean {
 const MOST_ACTIONS = 20_000;
 const MOST_TURNS = (harness as { readonly STALL_TURNS?: number }).STALL_TURNS ?? Infinity;
 
-async function playOne(game: Game, bot: Bot, start: Start, plays: string, over: ReturnType<typeof cli.parseFlags>["overrides"], cut?: Cut): Promise<PlayedRow> {
-  const from = process.cpuUsage();
-  const until = cut === undefined ? Infinity : performance.now() + cut.ms;
+async function playOne(id: string, game: Game, bot: Bot, start: Start, plays: string, over: ReturnType<typeof cli.parseFlags>["overrides"], cut?: Cut): Promise<PlayedRow> {
   const { log } = start;
   const difficulty = start.difficulty as Difficulty;
   const extra = over.cards ?? [];
@@ -202,7 +200,9 @@ async function playOne(game: Game, bot: Bot, start: Start, plays: string, over: 
     ...(log?.profile === undefined || log.profile === null ? {} : { profile: log.profile as NonNullable<Parameters<typeof core.newRun>[1]["profile"]> }),
     ...(log?.coldOpen === undefined || log.coldOpen === "" ? {} : { coldOpen: log.coldOpen as NonNullable<Parameters<typeof core.newRun>[1]["coldOpen"]> }),
   });
-  const sameStart = log?.hash === undefined ? undefined : await isState(state, log.hash);
+  const sameStart = log?.hash === undefined ? undefined : await beganThere(id, state, start, log.hash);
+  const from = process.cpuUsage();
+  const until = cut === undefined ? Infinity : performance.now() + cut.ms;
   bot.reset();
   const record = new RunRecord(game, state);
   for (let i = 0; i < MOST_ACTIONS && state.screen.screen !== "over" && performance.now() < until; i++) {
@@ -241,10 +241,39 @@ function saltedModel(m: PublicModel, salt: number): PublicModel {
   return salt === 0 ? m : { ...m, key: mix(m.key, salt), sample: (k) => m.sample(mix(k, salt)) };
 }
 
-/** Whether `state` is the one a run log says it began in; undefined where the build has no such hash. */
-async function isState(state: GameState, hash: string): Promise<boolean | undefined> {
+/** The part of a page's engine (packages/shell/src/engine.ts) that says how it begins a run. */
+type PageEngine = {
+  newRun(setup: { readonly seed: number; readonly difficulty: string; readonly variant: string | null }, profile: unknown): unknown;
+  readonly profiles: { parse(raw: unknown): unknown };
+  readonly pack?: { state(s: unknown): unknown };
+};
+
+/**
+ * Whether `state` is where the log's run began, by the hash in the log. That hash is of the state the page held: the
+ * run's own, or, for a game with an engine of its own for its page, that engine's, which has the run's inside. Undefined
+ * where the build cannot say: it has no such hash, or its page does not load here.
+ */
+async function beganThere(id: string, state: GameState, start: Start, hash: string): Promise<boolean | undefined> {
   const file = join(YARD, "packages/protocol/src/index.ts");
   if (!existsSync(file)) return undefined;
   const { stateHash } = (await import(pathToFileURL(file).href)) as { stateHash?: (s: unknown) => string };
-  return stateHash === undefined ? undefined : stateHash(state) === hash;
+  if (stateHash === undefined) return undefined;
+  if (stateHash(state) === hash) return true;
+  const page = await (pages[id] ??= pageOf(id));
+  if (typeof page === "string") return page === "none" ? false : undefined;
+  const held = page.newRun({ seed: start.seed, difficulty: start.difficulty, variant: start.log?.tuning ?? null }, page.profiles.parse(start.log?.profile ?? null));
+  return stateHash(held) === hash && stateHash(page.pack === undefined ? held : page.pack.state(held)) === stateHash(state);
+}
+
+/** Each game's page engine, loaded once a process: it takes seconds. */
+const pages: Record<string, Promise<PageEngine | "none" | "does not load">> = {};
+
+async function pageOf(id: string): Promise<PageEngine | "none" | "does not load"> {
+  const file = join(YARD, "packages/shell/node/load.ts");
+  if (!existsSync(file)) return "none";
+  type Loader = { shellGameIds(): readonly string[]; loadShellClient(m: unknown): Promise<{ readonly engine: PageEngine }> };
+  const load = (await import(pathToFileURL(file).href)) as Loader;
+  if (!load.shellGameIds().includes(id)) return "none";
+  const { readManifest } = (await import(pathToFileURL(MANIFESTS).href)) as { readManifest(id: string): unknown };
+  return load.loadShellClient(readManifest(id)).then((c) => c.engine, () => "does not load");
 }

@@ -5,7 +5,7 @@
 // the pack before the field (A4 r2), where no card took another from the hand.
 
 import { describe, expect, it } from "vitest";
-import type { EnemyId, GameEvent, GameState } from "../../../packages/core/src/index.ts";
+import type { EnemyId, Game, GameEvent, GameState } from "../../../packages/core/src/index.ts";
 import { createLog, encSim, legalAction, legalActions, step } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { foeId } from "../content/act3/index.ts";
@@ -21,9 +21,9 @@ import { CAGE } from "../mechanics/types.ts";
 
 const DECK = ["put_up_bars", "put_up_bars", "put_up_bars", "duck", "duck", "surprise", "surprise", "surprise", "surprise", "hello"];
 
-/** Act 1's boss room on Regular: the Grey Man and two hall moths, a deck of the starter's ten. */
-function boss(seed = 1): GameState {
-  return encounterState(game, { caseId: fightId("boss"), difficulty: "regular", soured: false, deck: DECK.map((k) => ({ card: kindId(k as "duck"), upgraded: false })), relics: [], flags: [], hp: 70 }, seed);
+/** Act 1's boss room on Regular: the Grey Man, a deck of the starter's ten. */
+function boss(seed = 1, g = game): GameState {
+  return encounterState(g, { caseId: fightId("boss"), difficulty: "regular", soured: false, deck: DECK.map((k) => ({ card: kindId(k as "duck"), upgraded: false })), relics: [], flags: [], hp: 70 }, seed);
 }
 
 const sim = (s: GameState) => encSim({ game, state: s, log: createLog(false) });
@@ -74,10 +74,12 @@ describe("the antimemetic field", () => {
     }
   });
 
-  // The door shuts on him at the turn's end (he is in the cage at his nerve, the bars past his push); the moths fight on,
-  // and his field is gone with him: the second card of the next turn takes nothing.
+  // A hall moth beside him, which his room has not. The door shuts on him at the turn's end (he is in the cage at his nerve,
+  // the bars past his push); the moth fights on, and his field is gone with him: the second card of the next turn takes nothing.
   it("ends when its thing is shut in", () => {
-    const s = structuredClone(boss());
+    const room = game.content.cases[fightId("boss")]!;
+    const pair: Game = { ...game, content: { ...game.content, cases: { ...game.content.cases, [room.id]: { ...room, enemies: [...room.enemies, { ...room.enemies[0]!, enemy: thingId("moth") }] } } } };
+    const s = structuredClone(boss(1, pair));
     const es = sim(s);
     const cage = es.enc.mech![CAGE] as unknown as CageState;
     const him = es.enc.enemies.find((e) => e.enemy === thingId("grey"))!;

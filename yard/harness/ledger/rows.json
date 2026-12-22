@@ -7040,6 +7040,20 @@
     "proposed": []
   },
   {
+    "id": "LN4015",
+    "date": "2026-12-12",
+    "quote": "If I pick a card I should be able to drop it back in my hand unless I've moved it into the play area (because sometimes I will click on a card and I don't actually want to play it). This is in Mothlight but it goes for all the games as well. Something like a block card: I need to drag it fully to make it clear that I want to play, instead of releasing it back into my hand just because I'm clicking.",
+    "rule": "A click or a tap on a card never spends it: a card is played by a drag to its place, or by picking it and then pressing its place, and let go over the hand it goes back.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.a-click-keeps-the-card"
+    },
+    "proposed": []
+  },
+  {
     "id": "LN492",
     "date": "2026-12-19",
     "quote": "We have stable internet back so you can use the local machine. You don't need to use that if it's under load. Use Boat and go ahead and keep the things on Boat but we can start new builds on the local machine.",

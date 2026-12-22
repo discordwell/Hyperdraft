@@ -90,6 +90,18 @@ function handcart(r: Raster, x: number, z: number, u: number) {
   lampPost(r,x+4*u,4*u,z,1);
 }
 
+// The sky over the house at night: a star in each column that `clear` leaves in
+// sight, and the moon at `moon`.
+function night(r: Raster, clear: (x: number) => boolean, moon: number | null) {
+  r.fill(0,0,r.w,r.h,GROUND.fell.sky);
+  for (let i=0;i<r.w;i++) {
+    const x=noise(i,9)%r.w;
+    if (clear(x)) r.fill(x,r.h-1-noise(i,4)%Math.ceil(r.h/2),1,1,i%5 ? I.mist : I.moon);
+  }
+  if (moon !== null) for (let j=-5;j<=5;j++) for (let k=-5;k<=5;k++)
+    if (j*j+k*k < 26 && (j-2)**2+(k-2)**2 > 18) r.fill(moon+j,r.h-14+k,1,1,I.moon);
+}
+
 // ADDENDUM-13 item 3 (2026-12-20): Tansy at the door, at night. The house's
 // door stands at the left and her handcart at the right, each in the `side`
 // texels her shelves leave free, and so do the stars and the moon. Behind her
@@ -97,13 +109,7 @@ function handcart(r: Raster, x: number, z: number, u: number) {
 // its piece goes without it.
 export function doorstep(w: number, h: number, side: number) {
   const r=land(w,h);
-  r.fill(0,0,w,h,GROUND.fell.sky);
-  for (let i=0;i<w;i++) {
-    const x=noise(i,9)%w;
-    if (x < side || x >= w-side) r.fill(x,h-1-noise(i,4)%Math.ceil(h/2),1,1,i%5 ? I.mist : I.moon);
-  }
-  if (side >= 12) for (let j=-5;j<=5;j++) for (let k=-5;k<=5;k++)
-    if (j*j+k*k < 26 && (j-2)**2+(k-2)**2 > 18) r.fill(Math.round(w-side/2)+j,h-14+k,1,1,I.moon);
+  night(r,x => x < side || x >= w-side,side >= 12 ? Math.round(w-side/2) : null);
   heights(r,false);
   const door = side >= 18 ? groundAt(r,side+3,62,1) : null;
   // Her cart is 3 texels a unit where the side is wide enough, else 2. It
@@ -115,6 +121,41 @@ export function doorstep(w: number, h: number, side: number) {
   yard(r,10);
   if (door) houseFront(r,door.x,door.z,2);
   if (cart) handcart(r,cart.x,cart.z,u);
+  return r.contact();
+}
+
+// Keld's forge, its corner at (x, z): a stone hearth with the fire in its
+// mouth and embers on top under a copper hood, and her anvil on its block.
+function hearth(r: Raster, x: number, z: number, u: number) {
+  const put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string, grain: Grain = "grain", light = 0) =>
+    r.box(x+a*u,b*u,z+c*u,w*u,h*u,d*u,ink,grain,light,Math.abs(a+b+c));
+  for (let a=0;a<12;a+=4) for (let b=0;b<8;b+=4) put(a,b,1,4,4,7,I.stone,"rock",-3-(a+b)/4%2);
+  put(3,0,.5,6,5,.5,I.amber,"glass");
+  put(4.5,0,0,3,3,.5,I.flame,"glass",2);
+  put(1,8,2,10,1,5,I.amber,"glass",1);
+  for (const a of [0,10.5]) put(a,8,6,1.5,7,1.5,I.iron,"steel",-4);
+  put(-.5,15,1,13,2,7,I.copper,"bed",-2);
+  put(1.5,17,2.5,9,3,4.5,I.copper,"bed",-3);
+  put(4,20,4,4,8,3,I.stone,"rock",-4);
+  put(-9,0,-1,5,4,4,I.oak,"grain",-2);
+  put(-10,4,-1,8,2,4,I.iron,"steel",-1);
+  put(-11.5,4.5,0,1.5,1,2,I.iron,"steel",-2);
+}
+
+// 2026-12-22: the house at night, for the bunk's page: its door and lit window
+// in the `left` texels the page leaves free, and Keld's forge burning in the
+// yard `right` texels from the far edge, where the page's own forge stands.
+export function homeyard(w: number, h: number, left: number, right: number) {
+  const r=land(w,h);
+  night(r,() => true,Math.round((w-right)*.62));
+  heights(r,false);
+  const door = groundAt(r,left+3,62,1);
+  const fire = groundAt(r,w-right-14,40,1);
+  r.lamp(door.x-12,40,door.z-4,30);
+  r.lamp(fire.x+12,10,fire.z-2,34);
+  yard(r,10);
+  houseFront(r,door.x,door.z,2);
+  hearth(r,fire.x,fire.z,2);
   return r.contact();
 }
 
