@@ -6,6 +6,7 @@
 
 import type { EncSim, EnemyId, EnemyState } from "../../../../../packages/core/src/index.ts";
 import { arrivalOrigin, addEnemy, defeatEnemies } from "../../../../../packages/core/src/index.ts";
+import { fallRunOf } from "../../state.ts";
 import type { Cause, FallState, Follower } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { cardByUid, faceAt, foeOf, owns, wordsOf, youngOf } from "../data.ts";
@@ -18,6 +19,9 @@ import { lies, moveCard } from "./card.ts";
 import { drop } from "./food.ts";
 import { gain } from "./ground.ts";
 import { hit } from "./strike.ts";
+
+/** What cards have grown in fights won, by their numbers: `grown` for the rest of the run, `next` for the next fight they join. */
+export type RunGrowth = { readonly grown?: Readonly<Record<string, number>>; readonly next?: Readonly<Record<string, number>> };
 
 /** What joins: a card by its uid (from the hand or a pile: it leaves it), or a body with none. */
 export type Newcomer =
@@ -49,6 +53,15 @@ const without = <T>(xs: T[], x: T): boolean => {
   return i >= 0;
 };
 
+/** What a card has grown before it joins: in this fight, while it was off the floor, and in the fights before it. */
+function grownBefore(es: EncSim, s: FallState, uid: number): number {
+  const at = String(uid);
+  const { grown, next } = fallRunOf(es.run) as RunGrowth;
+  // What it was to keep for the next fight it joins is there once.
+  const once = s.ledger.timesjoined[at] === undefined ? (next?.[at] ?? 0) : 0;
+  return (s.memo[at]?.growth ?? 0) + (grown?.[at] ?? 0) + once;
+}
+
 export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Follower {
   const id = s.nextId;
   s.nextId += 1;
@@ -63,7 +76,7 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
     if (who.young === true) {
       f.power = f.toughness = 1;
       f.young = Math.max(1, youngOf(face) - keepsakeStatic(es, s, "young_less"));
-    } else growth += s.memo[String(who.card)]?.growth ?? 0;
+    } else growth += grownBefore(es, s, who.card);
     if (lies(es, who.card) === "spent") {
       const n = keepsakeStatic(es, s, "fromspent");
       if (n > 0) f.quick = true;
@@ -116,7 +129,7 @@ export function growUp(es: EncSim, s: FallState, f: Follower, cause: Cause): voi
   const body = wordsOf(es.game, f.key, f.tier).face?.body;
   f.young = null;
   if (body !== undefined) [f.power, f.toughness] = [body.power, body.toughness];
-  if (card !== null) f.growth += s.memo[String(f.card)]?.growth ?? 0;
+  if (card !== null) f.growth += grownBefore(es, s, card.uid);
   hadKeywords(es, s, f);
   tell(es, s, FALL_EV.grown, f.id, { who: { f: f.id }, cause });
   hasJoined(es, s, f, cause);

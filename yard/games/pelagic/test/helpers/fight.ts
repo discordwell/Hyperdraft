@@ -45,11 +45,10 @@ export function packWith(made: Readonly<Record<string, MadeCard>> = {}, keepsake
       return cardDefOf(key, { name: key, rarity: "common", data: { kind: body === undefined ? "trick" : "follower", colours: Object.keys(face.cost.pips) as Colour[], faces: [face, face], builds: [] } });
     }),
   ];
-  const like = Object.values(game.content.relics)[0]!;
   const relics = [
     ...Object.entries(NAMED_KEEPSAKES).map(([key, k]) => ({ key, name: k.name, mech: k.data })),
-    ...Object.entries(keepsakes).map(([key, rule]) => ({ key, name: key, mech: { text: "", rule } })),
-  ].map(({ key, name, mech }) => ({ ...like, id: relicId(idOf(key)), name, mech: mech as unknown as Json }));
+    ...Object.entries(keepsakes).map(([key, rule]) => ({ key, name: key, mech: { [FALL]: { text: "", rule: [rule] } } })),
+  ].map(({ key, name, mech }) => ({ id: relicId(idOf(key)), name, rarity: "common" as const, passives: { triggers: [], statics: [] }, mech: mech as unknown as Json }));
   return { ...game, content: { ...game.content, cards: { ...indexById(defs), ...game.content.cards }, relics: { ...indexById(relics), ...game.content.relics } } };
 }
 
