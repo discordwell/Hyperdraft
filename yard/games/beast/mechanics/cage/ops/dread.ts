@@ -430,7 +430,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "copyCreep":
       return `copy ${shareWord(k)} ${a ? "a thing's" : "its"} Creeped Out onto every other loose thing`;
     case "contagion":
-      return `for the rest of the fight, each thing that runs into the cage copies ${shareWord(k)} its Creeped Out onto every loose thing`;
+      return `for the rest of the fight, each thing that runs in copies ${shareWord(k)} its Creeped Out onto every loose thing`;
     case "creepOnDoor":
       return `for the rest of the fight, each door that shuts gives every loose thing Creeped Out ${num}`;
     case "doubleTick":
@@ -547,7 +547,7 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     case "doubleTick":
       return fright(f.stack * f.ticks) * f.loose;
     case "creepLooseByNoise":
-      return fright(share(Math.floor(k.noise), n) * f.ticks) * f.loose;
+      return fright(((k.noise * n) / 100) * f.ticks) * f.loose;
     // The bars of what the cash-in runs in: the room's push, which the door then needs no card to cover.
     case "barsOnOwnRun":
       return BAR * Math.min(share(k.push, n), 2 * k.push) * f.loose;

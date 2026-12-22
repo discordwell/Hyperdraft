@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AskPage, GameTerms } from "../../wiki/src/registry.ts";
 import { compileTerms } from "../../wiki/src/registry.ts";
-import type { GameShape, TutorialSeen, TutorialStep } from "../src/game.ts";
+import type { CardFace, GameShape, TutorialSeen, TutorialStep } from "../src/game.ts";
 import { RulesText } from "../src/ui/card/Card.tsx";
 import { textParts } from "../src/ui/card/keywords.ts";
 import { Words } from "../src/ui/Words.tsx";
@@ -145,6 +145,23 @@ describe("the wiki panel's pages", () => {
     expect(m).toContain("Makes it");
     expect(m).toContain("Reads it");
     for (const id of ["c:delve_wedge", "r:delve_crackedbell", "c:delve_split"]) expect(tagsWith(m, { "data-wiki-link": id }).length).toBeGreaterThanOrEqual(1);
+  });
+
+  // Regression (the kit, 2026-12-22): the page of a foe or a trophy pointed at on the screen was words alone.
+  it("draws what a page is about beside its name: a foe at rest, a trophy's picture, a card's face; none for a word, nor for a foe with no picture", () => {
+    const foe = delve.pages.find((p) => p.kind === "foe")!;
+    const trophy = delve.pages.find((p) => p.kind === "trophy")!;
+    const card = delve.pages.find((p) => p.kind === "card")!;
+    const drawn = (id: string, game: Partial<typeof tiny>) => render(testStore({ game: { ...tiny, ...game } }).store, createElement(PageView, { id, byId, tap: 44 }));
+    const art = { ...tiny.art, figure: (key: string, pose: string) => (key === `enemy/${foe.id.slice(2)}` && pose === "idle" ? "foe-at-rest.webp" : null) };
+    expect(drawn(foe.id, { art })).toMatch(new RegExp(`data-wiki-picture="${foe.id}"[^>]*><img src="foe-at-rest.webp"`));
+    expect(drawn(foe.id, {})).not.toContain("data-wiki-picture");
+    expect(tagsWith(drawn(trophy.id, {}), { "data-art": `relic/${trophy.id.slice(2)}` })).toHaveLength(1);
+    const face = { title: card.title, text: "Deal 6." } as unknown as CardFace;
+    const m = drawn(card.id, { wiki: { cardFace: (id) => (id === card.id.slice(2) ? face : null) } });
+    expect(tagsWith(m, { "data-wiki-picture": card.id })).toHaveLength(1);
+    expect(tagsWith(m, { "data-card": card.title }).length).toBeGreaterThanOrEqual(1);
+    expect(drawn("t:cracks", { art })).not.toContain("data-wiki-picture");
   });
 
   it("lists the game's words, each a button to its page, and says a page it lacks plainly", () => {

@@ -149,7 +149,7 @@ describe("P-build: the Build's rules, played", () => {
   it("F2: Carry the Set with no Block puts up its own bars and says there is no Block to turn", () => {
     const r = fakeRoom([BIG]);
     playKind(r, "carry_set", null, applyCardEv, "upgraded");
-    expect([r.s.bars, r.said("build:noBlock").length]).toEqual([10, 1]);
+    expect([r.s.bars, r.said("build:noBlock").length]).toEqual([7, 1]);
   });
 
   it("Cage Match takes every bar down as Fright on its thing, one and a half times it at its better face", () => {
@@ -173,14 +173,14 @@ describe("P-build: the Build's rules, played", () => {
     expect([r.s.inCage, r.s.bars]).toEqual([[1], 0]);
   });
 
-  it("Deluxe Cage down: a card's bars go up half again, every copy's percent added (F4)", () => {
+  it("Deluxe Cage down: a card's bars go up half again, twice at its better face, every copy's percent added (F4)", () => {
     const r = fakeRoom([BIG]);
     playKind(r, "deluxe_cage", null);
     const st = famOf(r.s, "build");
     const card = { uid: 9, kind: "beast_put_up_bars", usedUp: false, aimed: false };
     expect([st.up, barsPut({ s: r.s, card, n: 6 }), barsPut({ s: r.s, card: null, n: 6 })]).toEqual([50, 9, 6]);
     playKind(r, "deluxe_cage", null, applyCardEv, "upgraded");
-    expect([st.up, barsPut({ s: r.s, card, n: 6 })]).toEqual([100, 12]);
+    expect([st.up, barsPut({ s: r.s, card, n: 6 })]).toEqual([150, 15]);
   });
 
   // Rules.ts `addBars` calls no family point yet: the integrator adds `barsPut` as its fold (this part's report). Until
@@ -264,11 +264,11 @@ describe("P-build: the words", () => {
       measure: ["Put up 5 bars. This turn, a shut door takes only the bars it needs. Quiet.", "Put up 8 bars. This turn, a shut door takes only the bars it needs. Quiet."],
       brace: ["Gain 6 Block. This turn, holding the door costs 1 health for each bar short. Quiet.", "Gain 9 Block. This turn, holding the door costs 1 health for each bar short. Quiet."],
       not_you: ["The thing in the cage that pushes least goes back out at half its nerve. Put up 4 bars. Quiet.", "The thing in the cage that pushes least goes back out at half its nerve. Put up 6 bars. Quiet."],
-      carry_set: ["Put up 7 bars. Turn half your Block into bars. Loud 1.", "Put up 10 bars. Turn half your Block into bars. Loud 1."],
+      carry_set: ["Put up 7 bars. Turn half your Block into bars. Loud 1.", "Put up 7 bars. Turn all your Block into bars. Loud 1."],
       cage_match: ["Take down every bar, and a thing takes that much Fright. Quiet.", "Take down every bar, and a thing takes one and a half times that much Fright. Quiet."],
       deluxe_cage: [
         "For the rest of the fight, every card that puts up bars puts up half again as many. Put up 4 bars. Used up. Quiet.",
-        "For the rest of the fight, every card that puts up bars puts up half again as many. Put up 6 bars. Used up. Quiet.",
+        "For the rest of the fight, every card that puts up bars puts up twice as many. Put up 4 bars. Used up. Quiet.",
       ],
       check_locks: ["Draw a card. Draw a card for every 8 bars. Quiet.", "Draw a card. Draw a card for every 6 bars. Quiet."],
       double_up: ["Put up 3 bars. Double your bars. Quiet.", "Put up 6 bars. Double your bars. Quiet."],
@@ -355,12 +355,12 @@ describe("P-build: each new card played through the engine at both faces (P6)", 
       expect([cageIn(after).inCage.length, frightOf(after, first), cageIn(after).bars]).toEqual([1, 4, bars("not_you")]);
     });
 
-    it(`Carry the Set${tier ? "+" : ""}: half the Block comes off and goes up as bars`, () => {
+    it(`Carry the Set${tier ? "+" : ""}: ${tier ? "all" : "half"} the Block comes off and goes up as bars`, () => {
       const { s, uid } = opening("eyes_alone", ["carry_set", tier], (es) => {
         es.enc.player.block = 10;
       });
       const after = play(s, uid).state;
-      expect([cageIn(after).bars, read(after).enc.player.block]).toEqual([bars("carry_set") + 5, 5]);
+      expect([cageIn(after).bars, read(after).enc.player.block]).toEqual(tier === 0 ? [bars("carry_set") + 5, 5] : [bars("carry_set") + 10, 0]);
     });
 
     it(`Cage Match${tier ? "+" : ""}: every bar down as Fright on The Eyes`, () => {
@@ -376,7 +376,7 @@ describe("P-build: each new card played through the engine at both faces (P6)", 
       const { s, uid } = opening("eyes", ["deluxe_cage", tier]);
       const after = play(s, uid).state;
       const c = cageIn(after);
-      expect([c.fam?.build?.up, read(after).enc.piles.exhausted.includes(uid)]).toEqual([50, true]);
+      expect([c.fam?.build?.up, read(after).enc.piles.exhausted.includes(uid)]).toEqual([tier === 0 ? 50 : 100, true]);
       expect(c.bars).toBeGreaterThanOrEqual(bars("deluxe_cage"));
     });
   }

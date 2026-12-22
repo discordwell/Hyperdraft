@@ -114,6 +114,7 @@ export function sheetParts(s: CardSheet, layer: number): Part[] {
     part("words", "words", s.words, { in: "sheet", layer, px: s.rulesPx, rules: true }),
     part("peek", "control", s.peek, { in: "sheet", layer }),
     part("close", "control", s.close, { in: "sheet", layer }),
+    part("page", "control", s.page, { in: "sheet", layer, px: 14 }),
     ...(s.act === null ? [] : [part("act", "control", s.act, { in: "sheet", layer, px: 14 })]),
   ];
 }

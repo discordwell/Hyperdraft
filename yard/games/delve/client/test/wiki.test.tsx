@@ -217,6 +217,24 @@ describe("the terms delve draws", () => {
     expect(plain, plain.join("\n")).toEqual([]);
     for (const [where, n] of Object.entries(marked)) expect(n, where).toBeGreaterThan(0);
   });
+
+  // Regression (LN528, 2026-12-22): a hand card is a name tab on a phone, and held it named no card to its explanation, so
+  // it gave neither its page nor its raised faces.
+  it("names the card in each of the hand's tabs, for the explanation a hold opens", () => {
+    const state = firstFight(1);
+    const hand = encounterOf(client.engine.observe(state).inner)?.hand ?? [];
+    const markup = pageAt(state, { w: 750, h: 340 }, "phone", "touch");
+    const tabs = [...markup.matchAll(/<div[^>]* data-tab=""[^>]*>.*?<span[^>]* data-card="([^"]*)" data-card-small=""/gs)].map((m) => m[1]!);
+    expect(hand.length).toBeGreaterThan(0);
+    expect(tabs).toHaveLength(hand.length);
+  });
+
+  // Regression (2026-12-22): a held wolf read "Snaps back 6 6".
+  it("says a listed row's number once", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const names = (rows: Parameters<typeof ListedRows>[0]["rows"]) => [...renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ListedRows, { rows }))).matchAll(/<b>([^<]*)<\/b>/g)].map((m) => m[1]);
+    expect(names([{ glyph: "snap", title: "Snaps back 6", n: 6, line: "" }, { glyph: "hit", title: "Hit", n: 8, line: "" }, { glyph: "front", title: "The front foe", n: null, line: "" }])).toEqual(["Snaps back 6", "Hit 8", "The front foe"]);
+  });
 });
 
 /** A model of a state at rest, with the hints done on this device given. */
