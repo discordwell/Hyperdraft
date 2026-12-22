@@ -52,12 +52,14 @@ export function gain(x: WorkCtx, w: Built, amount: number): void {
 
 /**
  * A wall hits each of `foes` from its block. Each hit is said before it lands, since a hit does not say what dealt it:
- * the replay had Wren swing once for every hit of a wall's (2026-12-22, seen on the page).
+ * the replay had Wren swing once for every hit of a wall's (2026-12-22, seen on the page). What the hit costs the wall
+ * (`lost`) is said once it is said to hit, so the page takes it off the wall then and not under the blow before.
  */
-function wallHits(x: WorkCtx, w: Built, foes: readonly FoeRef[], amount: number): void {
-  for (const foe of foes) {
+function wallHits(x: WorkCtx, w: Built, foes: readonly FoeRef[], amount: number, lost = 0): void {
+  for (const [i, foe] of foes.entries()) {
     if (!x.foes("every").includes(foe)) continue;
     x.port.emit("wallHits", amount, { card: w.uid, block: w.at, foe });
+    if (i === 0 && lost > 0) x.port.emit("robbed", lost, { card: w.uid, block: w.at });
     x.strike(w.uid, [foe], () => amount, { block: w.at, ...(foes.length > 1 ? { sweeps: true } : {}) });
     if (x.port.over()) return;
   }
@@ -84,9 +86,11 @@ export function strikesOff(x: WorkCtx, b: number, end: number): void {
     if (x.port.over()) return;
     const hits = w.health;
     const lost = Math.floor(hits / 2);
+    const foes = x.foes("front", w);
+    // With nobody to hit it keeps what it has.
+    if (foes.length === 0) continue;
     w.health -= lost;
-    if (lost > 0) x.port.emit("robbed", lost, { card: w.uid, block: w.at });
-    wallHits(x, w, x.foes("front", w), hits);
+    wallHits(x, w, foes, hits, lost);
   }
 }
 

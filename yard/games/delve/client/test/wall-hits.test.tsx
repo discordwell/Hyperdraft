@@ -60,7 +60,7 @@ describe("a wall's hit", () => {
     };
     const seen = laid.map((c) => at(c.view));
     // The Pick on block 2 (from 1), the wall with 40, then with 20; it mends 5 as it fires; the second Pick, and the wall with 25, then 13.
-    expect(seen.filter((x, i) => x !== seen[i - 1]).slice(0, 8)).toEqual([",40", "1,40", "1,20", "2,20", "2,25", "3,25", "3,13", "2,13"]);
+    expect(seen.filter((x, i) => x !== seen[i - 1]).slice(0, 8)).toEqual([",40", "1,40", "2,40", "2,20", "2,25", "3,25", "2,25", "2,13"]);
   });
 
   it("costs nothing with motion off, and still no blow of hers", () => {
