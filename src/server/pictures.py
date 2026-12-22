@@ -102,7 +102,7 @@ def _make(source: Path, width: int) -> Path:
     from PIL import Image
 
     stat = source.stat()
-    where = source.relative_to(ROOT if source.is_relative_to(ROOT) else MADE)
+    where = next((source.relative_to(folder) for folder in (ROOT, MADE) if source.is_relative_to(folder)), source)
     key = hashlib.sha256(f"{where}|{stat.st_size}|{int(stat.st_mtime)}|{width}".encode()).hexdigest()[:24]
     made = MADE / f"{key}.webp"
     if not made.is_file():

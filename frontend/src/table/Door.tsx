@@ -1,6 +1,6 @@
 /** `/draft/<game>`: a game's door. The even first match is picked already, so one press plays; any two decks can be. */
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { DRAFT, playOf } from '../routes';
 import { isOldGame } from '../shelf/openMatch';
 import { table as server } from './api';
@@ -41,7 +41,8 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   const [you, setYou] = useState(served.first.you);
   const [foe, setFoe] = useState(served.first.foe);
   const [level, setLevel] = useState<Level>('regular');
-  const [guest, setGuest] = useState<Who | null>(null);
+  const [asked] = useSearchParams(); // the shelf's "Hook it up" comes with ?guest=foe
+  const [guest, setGuest] = useState<Who | null>(asked.get('guest') === 'foe' ? 'foe' : null);
   const [state, setState] = useState<'ready' | 'busy' | 'failed'>('ready');
   const left = leftMatches()[game.id];
   const decks = useMemo(() => new Map(served.decks.map((d) => [d.id, d])), [served]);

@@ -1,5 +1,11 @@
 /** A card game's candidates: a match on SERVER from a fixed deal, played by a player that fills its board, photographed
  * at the start of each of its turns. The strip along the top is cut off: the picture is the board. */
+const ENDS = /end|pass|done/;
+const BLOWS = /attack|strike|raid/;
+/** How many things lie on your side of the board: every id under `you` that is in no hand, pile or yard. */
+const inPlay = (board) => Object.entries(board?.you ?? {}).filter(([where]) => !/hand|grave|discard|deck|library|yard|pile|spent/.test(where))
+  .reduce((n, [, held]) => n + (Array.isArray(held) ? held.length : 0), 0);
+
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 export async function cardGame(page, { id, recipe, server, all }) {
@@ -31,13 +37,20 @@ export async function cardGame(page, { id, recipe, server, all }) {
       taken.push({ name: `turn${mine}`, score: things, png: await page.locator('.t-board').screenshot() });
       if (!all && recipe.pick === `turn${mine}`) return taken;
     }
-    // Its own turn: whatever it can put down, then an end; blows only sometimes, so that the board fills.
+    // Its own turn: whatever puts the most on its side of the board, looked at first; a blow now and then; then an end.
     const turn = board()?.turn;
     for (let n = 0; n < 40; n++) {
       const can = match.moves.filter((m) => !m.why_not);
-      if (!can.length) break;
-      const rank = (m) => (/end|pass|done/.test(m.kind) ? 3 : /attack/.test(m.kind) ? 2 : 1) + ((n * 7 + m.id.length * 3) % 5) / 10;
-      const move = [...can].sort((a, b) => rank(a) - rank(b))[0];
+      const quiet = can.filter((m) => !ENDS.test(m.kind) && !BLOWS.test(m.kind)).slice(0, 24);
+      let best = null, most = inPlay(board());
+      for (const m of quiet) {
+        const seen = await ask(`/${match.id}/preview`, { move: m.id, at: match.last }).catch(() => null);
+        const now = inPlay(seen?.board ?? seen?.steps?.at(-1)?.board ?? board());
+        if (now > most) [best, most] = [m, now];
+      }
+      const end = can.find((m) => ENDS.test(m.kind));
+      const move = best ?? (mine % 2 && can.find((m) => BLOWS.test(m.kind))) ?? end ?? quiet[0] ?? can[0];
+      if (!move) break;
       match = await ask(`/${match.id}/move`, { move: move.id, at: match.last });
       if (match.over || match.turn !== 'you' || board()?.turn !== turn) break;
     }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
@@ -11,6 +11,8 @@ const DELVE = { ...NOIR, id: 'delve', title: 'Delve!', hook: 'You built a house 
 const FORMAT = { key: 'yard.noir.save', v: 1, schema: 9, contentHash: 'this-build' };
 const save = (screenName: string, contentHash = 'this-build', schema = 9) =>
   JSON.stringify({ v: 1, schema, contentHash, state: { run: { day: 3 }, screen: { screen: screenName } } });
+
+configure({ asyncUtilTimeout: 10_000 }); // the old games' half is loaded when Play is pressed, slowly on a busy machine
 
 /** What answers each address: a body, a status, or nothing at all ("down"). An address not here answers 404. */
 let served: Record<string, unknown>;

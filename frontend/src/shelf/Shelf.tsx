@@ -142,11 +142,14 @@ function CardGames({ linked = false }: { linked?: boolean }) {
     <section aria-labelledby="card-games" className="shelf-cards">
       <div className="shelf-head">
         <Heading id="card-games">{linked ? <Link to={DRAFT} data-testid="door-draft">Traditional deckbuilders</Link> : 'Traditional deckbuilders'}</Heading>
+        {/* owner 2026-12-22: "I do want it to be something where people can hook up their own AI and it will actually
+            play them well." The button leads to the first card game's door with that choice made. */}
+        <p className="shelf-guest">Hook up your own AI and it will actually play them well. <Link to={`${doorOf(CARD_GAMES[0].id)}?guest=foe`}>Hook it up</Link></p>
       </div>
       <div className="shelf-small">
         {games.map((g) => (
           <article key={g.id} className="shelf-box" data-testid={`shelf-${g.id}`}>
-            <Link className="shelf-picture" to={doorOf(g.id)} aria-label={`${g.name}: decks and rules`}><Picture id={g.id} name={g.name} /></Link>
+            <Link className="shelf-picture" to={doorOf(g.id)} aria-label={`${g.name}: decks and rules`}><Picture id={g.id} name={g.name} faces={g.faces} /></Link>
             <div className="shelf-words">
               <h3>{g.name}</h3>
               <p>{failed === g.id ? <span role="alert">The match did not open. Try again.</span> : g.line}</p>

@@ -54,6 +54,12 @@
 .shelf-big .shelf-box { grid-column: span 2; }
 .shelf-big .shelf-half { grid-column: span 3; }
 
+/* The door for a person's own AI, on the card games' heading row. */
+.shelf-guest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; font: 400 16px/1.4 var(--font-sans); color: var(--ink-2); }
+.shelf-guest a { padding: 9px 16px; border: 1px solid var(--ink); font-weight: 600; color: var(--ink); }
+.shelf-guest a::after { content: none; }
+.shelf-guest a:hover { background: var(--ink); color: var(--paper); }
+
 /* While the list is on its way its room is kept, so the card games do not stand first and then jump down. */
 .shelf-big[aria-busy="true"] { min-height: 170vh; }
 
@@ -86,10 +92,14 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 0;
   transition: transform .5s cubic-bezier(.2, .7, .2, 1);
 }
 
 .shelf-box:hover .shelf-picture img { transform: scale(1.025); }
+
+.shelf-faces { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; height: 100%; }
+.shelf-faces img { min-height: 0; object-position: 50% 25%; }
 
 .shelf-plate {
   display: grid;
@@ -187,13 +197,22 @@
   .shelf-big { gap: 16px; }
   .shelf-big .shelf-box,
   .shelf-big .shelf-half { grid-column: 1 / -1; }
-  .shelf-small { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .shelf-picture { aspect-ratio: 16 / 9; }
-  .shelf-words { padding: 11px 6px 14px 14px; }
-  .shelf-words h2, .shelf-small .shelf-words h3 { font-size: 28px; }
-  .shelf-words p, .shelf-small .shelf-words p { font-size: 15.5px; }
-  .shelf-ways { padding: 12px 14px 8px 4px; }
-  .shelf-small .shelf-play { min-height: 44px; min-width: 84px; }
+  .shelf-big .shelf-picture { aspect-ratio: 16 / 9; }
+  /* The name and the ways in on one row, the sentence under them over the whole width. */
+  .shelf-big .shelf-box { grid-template: auto auto 1fr / minmax(0, 1fr) auto; }
+  .shelf-big .shelf-words { display: contents; }
+  .shelf-big .shelf-words h2 { align-self: center; padding: 10px 0 0 14px; font-size: 28px; }
+  .shelf-big .shelf-words p { grid-column: 1 / -1; grid-row: 3; margin: 0; padding: 8px 14px 14px; font-size: 15.5px; }
+  .shelf-big .shelf-ways { flex-direction: row-reverse; gap: 14px; padding: 10px 14px 0 4px; }
+  /* Two card games a row, Play along the foot of each. */
+  .shelf-small { gap: 12px; }
+  .shelf-small .shelf-box { grid-template: auto 1fr auto / minmax(0, 1fr); }
+  .shelf-small .shelf-words { padding: 9px 11px 10px; }
+  .shelf-small .shelf-words h3 { font-size: 24px; }
+  .shelf-small .shelf-words p { font-size: 14px; line-height: 1.35; }
+  .shelf-small .shelf-ways { padding: 0; }
+  .shelf-small .shelf-play { min-height: 44px; }
+  .shelf-small .shelf-plate { font-size: 24px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -27,9 +27,11 @@ export async function roguelike(page, { id, recipe, site, all }) {
       return { app: at.app, bar: at['run-bar'], figures: old ? 0 : window.__yard.stage()?.figures.length ?? 0 };
     }, Boolean(old));
     const top = bar ? bar.y + bar.h : app.y;
-    const height = Math.min(app.y + app.h - top, (app.w * 10) / 16);
-    const width = Math.min(app.w, (height * 16) / 9);
-    const clip = { x: app.x + (app.w - width) / 2, y: top, width, height };
+    const trim = recipe.trim ?? 0;
+    const most = app.w - 2 * trim;
+    const height = Math.min(app.y + app.h - top - 2 * trim, (most * 10) / 16);
+    const width = Math.min(most, (height * 16) / 9);
+    const clip = { x: app.x + (app.w - width) / 2, y: top + trim, width, height };
     taken.push({ name, score: figures, png: await page.screenshot({ clip }) });
   }
   if (!taken.length) throw new Error('no fight among its moments');
