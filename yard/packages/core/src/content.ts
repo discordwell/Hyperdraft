@@ -1603,8 +1603,8 @@ export type Callers = { readonly days: readonly number[]; readonly list: readonl
 
 /**
  * Somebody at the office door of a morning with one thing under his coat, for money (run/door.ts): what a caller could
- * give, or a card or a relic picked that morning to suit the run. `price` "shop": what the shop asks for the same, and
- * `Door.asks` on top.
+ * give, or a card or a relic picked that morning to suit the run. `price` "shop": what the shop asks for the same, times
+ * `asks`, his own or everybody's (`Door.asks`).
  */
 export type DoorDef = {
   readonly id: string;
@@ -1618,6 +1618,7 @@ export type DoorDef = {
   readonly acts?: readonly ActNo[];
   readonly sells: CallerGift | { readonly suits: "card" | "relic" };
   readonly price: number | "shop";
+  readonly asks?: Bps;
 };
 
 /** Who may stand at the door, each once an act; `asks`: a price against the shop's; `kinds`: the cards of each kind of deck, for a card that suits yours. */

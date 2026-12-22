@@ -162,8 +162,8 @@ export const playerRules: Readonly<Record<number, string>> = {
   97: "When a case ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
   98: "Your HP carries over between cases and cannot go above your max HP of 70.",
   99: "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
-  100: `A case pays ${GOLD.normal} gold. An elite case pays ${GOLD.elite} gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, and 1 of 5 cards: a power, a rare and 3 at elite odds (soured: a power, 2 rares). A boss case pays ${GOLD.boss} gold. A few cases pay by how they end, and say so.`,
-  101: "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics and choose your card from 3 rares, and then you heal between the acts (rule 186).",
+  100: `A case pays ${GOLD.normal} gold. An elite case pays ${GOLD.elite} gold, your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own, or neither, and 1 of 5 cards: a power, a rare and 3 at elite odds (soured: a power, 2 rares). A boss case pays ${GOLD.boss} gold. A few cases pay by how they end, and say so.`,
+  101: "After the Act 1 and Act 2 bosses you also choose 1 of 3 boss relics, or leave them, and choose your card from 3 rares, and then you heal between the acts (rule 186).",
   102: "Closing the last act's boss case wins the run and pays nothing. An earlier act's boss case ends its act after its rewards.",
   // The seam between acts (story v2 BUILD R1; Her Mark stage 4, wave a, 2026-12-09): the next free number as it landed.
   186: "**(order)** Between two acts, in this order: the boss case's rewards (rule 101); the closing cutscene of the act that ended; the heal between acts, of all your missing HP (90% on Hard), rounded down; the next act's card; its opening cutscene; then the board of its day 1. The heal between acts is not a heal on closing a case, so a relic that stops those does not stop it.",

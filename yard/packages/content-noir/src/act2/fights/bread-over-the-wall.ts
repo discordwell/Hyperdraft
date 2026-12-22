@@ -36,7 +36,7 @@ export const breadOverTheWall: Fight = {
   kase: {
     id: BREAD, name: "Bread over the Wall", act: 2, tier: "normal", street: false,
     mech: says(`You draw up to five, bread included. ${FED} loaves over and you may go.`, "Bread takes up your hand", { rule: { id: "bread", loaf: LOAF, loaves: LOAVES, guard: GUARD, go: ENOUGH } }),
-    place: { plate: "bg/case/chalk_on_the_water_tower", mirror: false, ways: [] },
+    place: { plate: "bg/case/bread_over_the_wall", mirror: false, ways: [] },
     opening: { who: { by: "person", person: NELL }, says: "Throw it high! The wire's hot tonight." },
     people: [{ who: NELL, at: 0.06 }],
     enemies: [slot(GUARD)],

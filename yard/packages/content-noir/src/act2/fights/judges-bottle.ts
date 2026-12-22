@@ -37,7 +37,7 @@ export const judgesBottle: Fight = {
   kase: {
     id: BOTTLE, name: "The Judge's Private Bottle", act: 2, tier: "normal", street: false,
     mech: says(`He asks ${ASKS}, less 1 for each Drunk you are. When the bottle's empty, he goes home.`, "Each Drunk is 1 less to ask", { rule: { id: "by_the_drunk", step: SIGN, asks: ASKS } }),
-    place: { plate: "bg/case/ashworth_study", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_judges_private_bottle", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: JUDGE }, says: "Prohibition stops at that door, son. Sit down." },
     people: [],
     enemies: [slot(JUDGE), slot(NEPHEW_1), slot(NEPHEW_2)],

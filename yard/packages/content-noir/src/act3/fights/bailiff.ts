@@ -29,7 +29,7 @@ const people: readonly EnemyDef[] = [
     id: LOTT, name: "Ezra Lott", named: true, acts: [3], role: "elite", hp: 130, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([], [tags], [{ when: { swap: "stepFilled", step: WRIT }, from: tags, to: empty }]),
   },
-  { id: MOVER, name: "Mover", acts: [3], role: "minion", hp: 46, triggers: [], pattern: always("lifts_with_his_knees", "Lifts with His Knees", [attack(11)], "fist") },
+  { id: MOVER, name: "Mover", acts: [3], role: "minion", hp: 46, triggers: [], pattern: always("lifts_with_his_knees", "Carries You Out", [attack(11)], "fist") },
 ];
 
 export const bailiff: Fight = {
