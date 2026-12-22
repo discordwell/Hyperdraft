@@ -2,6 +2,7 @@
 
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { LogEntry } from "../../../packages/core/src/index.ts";
 import { howFar, whatBeat } from "../../../packages/protocol/src/index.ts";
 import { art, stage } from "./art.tsx";
@@ -66,6 +67,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     const a = l.action;
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"][data-card-zone="hand"]`, to: `[data-drop="${a.target === null ? "stage" : `e${a.target}`}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
+    // The deck opens on its own button, and the card is picked before it is taken.
+    if (a.t === "removeCard") return { kind: "click", at: `[data-action-key="${l.key}"]`, via: [TAKE_OUT.open, TAKE_OUT.pick(a.card)].map((c) => `[data-control="${c}"]`) };
     return { kind: "click", at: `[data-action-key="${l.key}"]` };
   },
   frames,
