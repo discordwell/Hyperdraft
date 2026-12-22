@@ -2,7 +2,7 @@
 // object of a core content type. Unit: noir content (U6).
 
 import type { ActionDef, Amount, Answer, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, Deed, DeedGoal, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, MechData, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, SecondMove, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
-import { actionId, stepKey } from "@yard/core";
+import { SYMBOLS, actionId, stepKey } from "@yard/core";
 import type { CaseRoom } from "@yard/mechanics";
 
 export const chosen = { sel: "chosen" } as const;
@@ -56,8 +56,9 @@ export function rewrite(key: string, to: StepDef): Op {
   return { op: "rewriteStep", step: { step: "key", key: stepKey(key) }, to };
 }
 
+/** The symbols a step takes, in rule 1's order however they are given. */
 export function symbols(count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal {
-  return { goal: "symbols", accepts, count };
+  return { goal: "symbols", accepts: accepts.sort((a, b) => SYMBOLS.indexOf(a) - SYMBOLS.indexOf(b)), count };
 }
 
 export function defeat(enemy: DefeatTarget): DefeatGoal {
