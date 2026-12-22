@@ -344,7 +344,7 @@ export function metSaid(w: Written, p: Played, told: readonly Told[], pictures: 
   const met = told.filter((t) => t.fate === "met" && t.runs > 0);
   const row = (t: Told): string[] => [`${t.runs} of ${t.of}`, `${t.line.file} ${t.line.key}`, `"${words(t.line.text)}"`];
   const seldom = met.filter((t) => t.runs / t.of < SELDOM).sort((a, b) => a.runs / a.of - b.runs / b.of);
-  out.push("", n < 1 / SELDOM ? `SELDOM MET: ${count(n, "run")} are too few to tell` : `SELDOM MET, under 1 run in ${1 / SELDOM}: ${count(seldom.length, "line")}`, ...(seldom.length === 0 ? [] : table(seldom.slice(0, 15).map(row))));
+  out.push("", far < 1 / SELDOM ? `SELDOM MET: ${count(far, "run")} that went far are too few to tell` : `SELDOM MET, under 1 run in ${1 / SELDOM}: ${count(seldom.length, "line")}`, ...(seldom.length === 0 ? [] : table(seldom.slice(0, 15).map(row))));
   const says = met.filter((t) => t.played && isSaid(t.line));
   const [counted, few] = [says.filter((t) => t.of >= ENOUGH), says.filter((t) => t.of < ENOUGH)];
   const worn = counted.filter((t) => t.runs / t.of >= WORN || t.most > 2).sort((a, b) => b.mean - a.mean);
