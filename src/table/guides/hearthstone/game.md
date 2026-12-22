@@ -19,7 +19,7 @@ A minion cannot attack in the turn it arrives (Rush: it can attack minions; Char
 
 ## Against Mage
 
-It loses two in three of the matches that end within seven turns each, so hurry. Your minions with 1 or 2 health die to what it burns. Sky Dancer scatters 3 damage with every burn and Mirror Twin doubles each Ember: kill them first. Rising Tide costs 6 and takes 4 off everything: from then on keep two minions back. Falling Star is 6 to your face.
+It loses two in three of the matches that end within seven turns each, so hurry. Your minions with 1 or 2 health die to what it burns. Sky Dancer scatters 3 damage with every burn and Mirror Twin doubles each Ember: kill them first. Rising Tide costs 6 and takes 4 off everything: from then on keep two minions back. Falling Star is 6 to your face. The Moon Queen becomes a stone again when she dies, so she comes a second time: send her home or take her over, if you can.
 
 ## Against Warrior
 
@@ -35,7 +35,7 @@ The Retainers are nothing until Banner Bearer, Drill Captain or The Field Marsha
 
 ## Against Priest
 
-Hurry: of the matches that end within seven turns each it wins two in ten, of those of ten turns each and more seven in ten. What you burn is its deck as well: Ash Reader copies a stone, Steal the Fire takes one, Speaker for the Ashes calls the best minion in your hearth. Burn your giant late, or take it back before it has 7 mana. Mercy Turned makes its healing hurt you: kill it.
+Hurry: of the matches that end within seven turns each it wins two in ten, of those of ten turns each and more seven in ten. What you burn is its deck as well: Ash Reader copies a stone, Steal the Fire takes one, Speaker for the Ashes calls the best minion in your hearth. Burn your giant late, or take it back before it has 7 mana. Mercy Turned makes its healing hurt you: kill it. Open Heart takes 2 off your whole side and costs 1 less for each minion there: four small ones make it cost 2.
 
 ## Against Rogue
 
@@ -47,7 +47,7 @@ Look at `dim_next`: a Shaman that has dimmed three stones does little next turn.
 
 ## Against Warlock
 
-It hurts itself: Pit Lord costs it 4 life, Grinning Goblin 2, Dark Bargain 2, Midnight Rite the cost of what it burns. Keep pressing and it cannot use its own cards: Feed the Fire costs its hero as much as your minion. Everything Burns takes 3 off everyone. The Last Fire deals 2 for each stone it has: with nine stones and 8 mana that is 18, so stay above it.
+It hurts itself: Pit Lord costs it 4 life, Grinning Goblin 2, Dark Bargain 2, Midnight Rite the cost of what it burns. Keep pressing and it cannot use its own cards: Feed the Fire costs its hero as much as your minion. Everything Burns takes 3 off everyone and melts your face-down stones, so do not set all your traps before it has been played. The Last Fire deals 2 for each stone it has: with nine stones and 8 mana that is 18, so stay above it.
 
 ## Against Druid
 

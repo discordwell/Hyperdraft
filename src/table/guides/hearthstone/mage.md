@@ -8,7 +8,7 @@ In the middle, put Mirror Twin or Sky Dancer into play before you burn: the Danc
 
 You need time: of the matches that end within seven turns each you win one in three, of the longer ones half and more.
 
-Late, Scroll Keeper copies a spell of your hearth into your hand for 3 less, and the stone stays: Rising Tide or Falling Star the turn after. The Moon Queen costs 1 less for each Ember in your hearth and makes them all happen again, at random enemies: from about your sixth turn she is cheap. Falling Star, Moonbeam and Embers finish the hero.
+Late, Scroll Keeper copies a spell of your hearth into your hand for 3 less, and the stone stays: Rising Tide or Falling Star the turn after. The Moon Queen costs 1 less for each Ember in your hearth and makes them all happen again, at random enemies: from about your sixth turn she is cheap. When she dies she is a stone in your hearth: take her back and play her again. Falling Star, Moonbeam and Embers finish the hero.
 
 ## What to keep
 

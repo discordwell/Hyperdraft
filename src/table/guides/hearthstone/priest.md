@@ -19,6 +19,7 @@ Mercy Turned is a good first burn.
 ## Lines
 
 - Mercy Turned, then Open Heart: 2 to everything of theirs, and 2 more to the hero for each of your characters it mends.
+- Open Heart costs 6, and 1 less for each minion they have: let them put out a fourth, then clear them for 2 mana.
 - Bell Ringer hurt by one, then Paper Ward or Mercy on him: cards every turn.
 - Steal the Fire on the stone they are waiting for, the turn before it is cheap enough. It takes a mana from them for good.
 - Ash Gleaner swaps a stone that has grown cheap for a card you do not need.
