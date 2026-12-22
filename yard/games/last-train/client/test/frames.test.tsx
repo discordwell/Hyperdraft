@@ -9,8 +9,10 @@
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, Game, GameState, PlayableCardDef } from "../../../../packages/core/src/index.ts";
 import { legalAction, observe } from "../../../../packages/core/src/index.ts";
-import { introScreens } from "../../../../packages/shell/src/game.ts";
+import { introLine, introScreens } from "../../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
+import ownerWords from "../../bible/owner-words.json" with { type: "json" };
+import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { card } from "../../content/keys.ts";
 import { payloadOf } from "../../mechanics/train/payload.ts";
@@ -21,6 +23,7 @@ import { choiceAt, firstFight, frames } from "../facts.tsx";
 import { INTRO } from "../intro.ts";
 import type { LtState } from "../shape.tsx";
 import { ACT_CARD, troubleOf } from "../shape.tsx";
+import { TITLE_LINE } from "../title.tsx";
 
 const all = frames.scripted();
 const byId = (id: string) => all.find((f) => f.id === id);
@@ -87,6 +90,20 @@ describe("this client's scripted frames", () => {
     expect(intro.length).toBe(introScreens(INTRO).length);
     expect(intro.length).toBeGreaterThanOrEqual(2);
     intro.forEach((f, i) => expect(f.tags).toContain(`${INTRO_SCREEN_TAG}:${i + 1}`));
+  });
+
+  // Regression (2026-12-22): the bible held his line for a new driver, the story's test read the bible, and no page said it.
+  it("says every line the owner worded on the title or in the introduction, each a line of its own", () => {
+    const said = [TITLE_LINE, ...introScreens(INTRO).flatMap((s) => s.lines.map((l) => introLine(l).text))];
+    expect(ownerWords.map((w) => w.text).filter((t) => !said.includes(t))).toEqual([]);
+  });
+
+  it("goes on from each act's opening into the talk aboard as it begins", () => {
+    for (const act of game.content.acts.slice(1)) {
+      const call = story.scenes.find((s) => s.act === act.act && s.slot === "call")!;
+      const said = (act.opening ?? []).flatMap((slot) => [slot[0]!.says ?? []].flat()).map((l) => l.says);
+      expect(said.slice(-call.lines!.length), `act ${act.act}`).toEqual(call.lines!.map((l) => l.text));
+    }
   });
 
   it("holds every case of the pack's first turn, in its act, with its staging blow at each motion level", () => {
