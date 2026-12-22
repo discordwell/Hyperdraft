@@ -180,7 +180,7 @@ describe("this client's scripted frames", () => {
     expect(s!.screen.screen === "encounter" && s!.screen.enc.pending?.choice.choice).toBe("topdeck");
   });
 
-  it("builds what the pack seldom deals on a fight: a foe aboard, a foe in each place, Drag laid, the hook holding a card, the Town's two models, ten flatcars, hands of 10 and 15", () => {
+  it("builds what the pack seldom deals on a fight: a foe aboard, a foe in each place, Drag laid, the hook holding a card, the Town's two models, ten carriages, hands of 10 and 15", () => {
     expect(Object.keys(trainOf(saveOf("fight-aboard").inner).boarders).length).toBeGreaterThan(0);
     expect(trainOf(saveOf("fight-drag").inner).drag).toBeGreaterThan(0);
     expect(trainOf(saveOf("fight-hook").inner).hook.length).toBeGreaterThan(0);
@@ -202,7 +202,7 @@ describe("this client's scripted frames", () => {
   // Regression (G1 r2, art.screens and art.outline): Over the Moon's screen was the ties fight's first turn, its opening
   // line in the figure band (11.8% at 1280 by 720, over the line) and three empty flatcars pale on the canyon's pale rim
   // (five figures out). The fight as it stands most of its length: past its first turn, every flatcar's car coupled.
-  it("plays Act 3's burning ties past the first turn until every flatcar carries its coupled car", () => {
+  it("plays Act 3's burning ties past the first turn until every carriage carries its coupled carriage", () => {
     const s = saveOf("fight-a3-coupled").inner;
     if (s.screen.screen !== "encounter") throw new Error("not a fight");
     expect(String(s.screen.enc.caseId)).toBe("a3_ties");

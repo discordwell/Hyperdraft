@@ -1,6 +1,6 @@
 // The pictures the player meets next, nearest first (the shell's `GameClient.nextPictures`: fetched behind the page,
 // one at a time, so a fight does not open on empty frames on a slow line; ADDENDUM of 2026-12-22): before a run the
-// introduction's; then the act's fight, its place and train and the foes of its first day; the cards of the deck, each
+// introduction's; then the act's fight, its place, the land going by it, the train with its wheels and the foes of its first day; the cards of the deck, each
 // with its car; the cards and fittings a win or the shop may offer; the act's other foes, its boss last; and at the end
 // every other picture of the game.
 
@@ -13,6 +13,12 @@ import type { LtObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 
 type Picture = string | null;
+
+// The land and the wheels, which the train's motion draws itself (rail/land.ts, rail/gear.ts) from files of their own.
+const LAND = import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/land/*.webp", { eager: true, query: "?url", import: "default" });
+const GEAR = import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/gear/*.webp", { eager: true, query: "?url", import: "default" });
+/** An act's land: its files are named `<act>-<part>`. */
+const landOf = (act: number): readonly Picture[] => Object.entries(LAND).flatMap(([file, url]) => (file.includes(`/land/${act}-`) ? [url] : []));
 
 /** The rarities a win offers, the commonest first. */
 const OFFERED = ["common", "uncommon", "rare"] as const;
@@ -41,12 +47,15 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
   return [
     ...(run === undefined ? INTRO.screens!.flatMap((s) => filesOf(art, s.picture)) : []),
     art.picture(backdropOf(act)),
+    ...landOf(act),
     ...[ART.hero, ART.engine, ART.empty, ART.caboose, ART.foe(now)].flatMap(poses),
+    ...Object.values(GEAR),
     ...deck.map(card),
     ...deck.flatMap(car),
     ...offers.map(card),
     ...Object.keys(game.content.relics).map((id) => art.picture(`relic/${id}`)),
     ...later.flatMap((foe) => poses(ART.foe(foe))),
+    ...Object.values(LAND),
     ...FINAL_NAMES.map(finalUrl),
   ];
 }

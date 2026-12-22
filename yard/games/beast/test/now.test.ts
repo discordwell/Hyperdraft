@@ -10,7 +10,7 @@ import { KIND_KEYS, kindId } from "../mechanics/cage/cards.ts";
 import type { AmountNow } from "../mechanics/cage/now.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import { applyCardEv, frightOf, kitOf } from "../mechanics/cage/rules.ts";
-import { ruleCtx } from "../mechanics/cage/index.ts";
+import { ruleCtx } from "../mechanics/cage/data.ts";
 import { cageAmounts } from "../mechanics/cage/words.ts";
 import { famOf } from "../mechanics/cage/ops/index.ts";
 import { turn } from "../mechanics/cage/ops/turn.ts";

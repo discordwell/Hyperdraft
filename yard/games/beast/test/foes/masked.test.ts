@@ -1,0 +1,61 @@
+// The Masked Man (mechanics/cage/foes/masked.ts): once a fight he burns the last cell open.
+
+import { describe, expect, it } from "vitest";
+import { cageIn, read } from "../helpers/cage-fixture.ts";
+import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
+import { asShown, foeFight, lineOf, playIn } from "../helpers/foe-fight.ts";
+
+const cage = (f: FoeFight) => cageIn(f.s, f.game);
+const small: ThingPut = { key: "specimen", in: true };
+/** The move each thing on the board shows, by its name. */
+const shows = (f: FoeFight): (string | undefined)[] => {
+  const es = read(f.s, f.game);
+  return es.enc.enemies.map((e) => es.game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent?.action)?.name);
+};
+const kinds = (f: { readonly signs: readonly { readonly kind: string; readonly on: object }[] }) => f.signs.map((s) => [s.kind, s.on]);
+
+describe("the Masked Man", () => {
+  it("burns the cell shut as the turn ends with the move he makes then: 6, and what was in it is back at half its nerve", () => {
+    const turn = asShown(foeFight(["masked", small], [], { bars: 20 }));
+    expect([kinds(turn), turn.said, turn.lost]).toEqual([[["burns", { cell: 0 }]], ["Masked Man burns open the last cell you shut."], 6]);
+    expect(cage(turn.after).cells).toEqual([]);
+    const back = read(turn.after.s, turn.after.game).enc.enemies[1]!;
+    expect([back.enemy, back.maxHp - back.hp]).toEqual(["beast_a2_specimen", 4]);
+  });
+
+  it("shows it from the moment a door shuts, and has gas for one", () => {
+    const f = foeFight(["masked", small, "kennel_dog"], ["slam", "duck"], { bars: 20 });
+    expect(shows(f)[0]).toBe("Torch");
+    const shut = playIn(f, 0);
+    expect([cage(shut).cells.length, shows(shut)[0]]).toEqual([1, "Burn It Open"]);
+    const after = asShown(shut).after;
+    expect([cage(after).cells.length, shows(after)[0]]).toEqual([0, "Crowbar"]);
+    expect(lineOf(after, 0).foe?.says).toBe("He has no gas left, so he burns no more cells.");
+  });
+
+  it("with no cell he makes his own moves and keeps the gas, and a prize puts the burning off", () => {
+    const f = foeFight(["masked"], []);
+    const quiet = asShown(f);
+    expect([quiet.lost, quiet.signs, lineOf(quiet.after, 0).foe?.spent]).toEqual([10, [], undefined]);
+    const held = foeFight(["masked", small], [], { bars: 20, before: (es) => void (es.enc.enemies[0]!.intent!.hesitate = true) });
+    const next = asShown(held).after;
+    expect([cage(next).cells.length, shows(next)[0]]).toEqual([1, "Burn It Open"]);
+  });
+
+  it("two of them burn the last cell, then the one before it, and with one cell the second keeps his gas", () => {
+    const one = foeFight(["masked", "masked", small, "kennel_dog"], ["slam", "duck"], { bars: 20 });
+    const slammed = playIn(one, 0);
+    expect(shows(slammed).slice(0, 2)).toEqual(["Burn It Open", "Torch"]);
+    const cells = foeFight(["masked", "masked", small], [], {
+      bars: 20,
+      before: (_es, c) => void c.cells.push({ heads: 1, kinds: ["beast_a2_clerk"], classes: ["safe"], row: 0, hundred: false }),
+    });
+    const both = asShown(cells);
+    expect([kinds(both), cage(both.after).cells, both.lost]).toEqual([[["burns", { cell: 1 }], ["burns", { cell: 0 }]], [], 12]);
+  });
+
+  it("one who comes out of a cell has no gas", () => {
+    const after = asShown(foeFight(["masked", { key: "masked", in: true }], [], { bars: 20 })).after;
+    expect(read(after.s, after.game).enc.enemies.map((e) => cage(after).foes?.[e.uid as number]?.spent)).toEqual([true, true]);
+  });
+});

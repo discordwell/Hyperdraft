@@ -14,8 +14,11 @@ export type FxLayerProps = {
   readonly glyphs: GlyphSet;
 };
 
-/** A pop's text: a blow's number taken, Block or health gained with its sign. */
-export const popText = (it: Extract<Item, { kind: "pop" }>): string => (it.of === "hit" ? `-${it.n}` : `+${it.n}`);
+/** The dark edge that keeps a number read over any picture under it (white on a white machine said nothing). */
+const POP_EDGE = "0 0 3px var(--ground), 0 0 3px var(--ground), 0 0 8px var(--ground)";
+
+/** A pop's text: a blow's number taken, by health or by Block, and Block or health gained with its sign. */
+export const popText = (it: Extract<Item, { kind: "pop" }>): string => (it.of === "hit" || it.of === "blocked" ? `-${it.n}` : `+${it.n}`);
 
 function Glyph(props: { readonly glyphs: GlyphSet; readonly name: string; readonly size: number }) {
   const g = props.glyphs[props.name];
@@ -79,7 +82,11 @@ export function FxLayer(props: FxLayerProps) {
         const slam = it.still || it.force === 0 ? undefined : `scale(${1 + it.force * (1 - ease(Math.min(1, f / 0.15)))})`;
         return (
           <div key={it.id} data-fx="pop" data-fx-of={it.of} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: it.at.x - wide / 2, width: wide, top: it.at.y + dy - size, textAlign: "center", opacity, transform: slam }}>
-            <span style={{ fontSize: size, lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap", textShadow: it.force > 0 ? "0 0 4px var(--ink), 0 2px 0 var(--ink)" : undefined }}>{popText(it)}</span>
+            <span style={{ fontSize: size, lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap", textShadow: it.force > 0 ? "0 0 4px var(--ink), 0 2px 0 var(--ink)" : POP_EDGE, ...(it.of === "blocked" ? { display: "inline-flex", alignItems: "center", gap: 4 } : {}) }}>
+              {/* What Block took is said on its shield: it was "-0" over the figure, which said nothing of it. */}
+              {it.of === "blocked" && <Glyph glyphs={props.glyphs} name={props.glyphs["guard"] === undefined ? "block" : "guard"} size={26} />}
+              {popText(it)}
+            </span>
           </div>
         );
       })}

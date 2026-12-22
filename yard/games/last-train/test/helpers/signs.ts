@@ -1,5 +1,5 @@
 // The signs a player sees in a fight, read off the page the game's client draws for it: the number beside the flame on
-// the locomotive, and beside each foe the pictures of its next move and of its Strength. The proofs of the wiki's
+// the locomotive, and beside each foe the pictures of its next move and of its Strength, and what the turn leaves it. The proofs of the wiki's
 // answers about a sign (test/questions/*.ts) hold what the sign says to what the engine then does.
 //
 // The pictures by their names in client/glyphs.tsx: `heat` is the flame, `grit` the fist, `car-hit` the arrow coming
@@ -22,6 +22,8 @@ export type Signs = {
   readonly next: (foe: number) => readonly Sign[];
   /** The pictures by a foe's health. */
   readonly beside: (foe: number) => readonly Sign[];
+  /** The number after a foe's health, what the turn leaves it: 0 with the skull (`falls`), null where none is drawn. */
+  readonly left: (foe: number) => { readonly n: number; readonly skull: boolean } | null;
 };
 
 /** client/test/page-at.tsx, as a test of the Node project reads it (its own types need the DOM's). */
@@ -67,5 +69,9 @@ export async function signsOf(state: GameState): Promise<Signs> {
     flame: flame === undefined ? null : Number(flame),
     next: (foe) => [...over(foe).matchAll(/<[a-z][^>]*data-chip-glyph[^>]*>/g)].map(([tag]) => ({ glyph: attr(tag, "data-chip-glyph")!, n: attr(tag, "data-chip-n") === undefined ? null : Number(attr(tag, "data-chip-n")) })),
     beside: (foe) => tags.filter((x) => attr(x, "data-status-of") === figure(foe)).map((tag) => ({ glyph: attr(tag, "data-status")!, n: Number(/\d+/.exec(attr(tag, "aria-label") ?? "")?.[0] ?? Number.NaN) })),
+    left: (foe) => {
+      const tag = tags.find((x) => attr(x, "data-after-of") === figure(foe));
+      return tag === undefined ? null : { n: Number(attr(tag, "data-after")), skull: attr(tag, "data-after-glyph") === "falls" };
+    },
   };
 }

@@ -691,7 +691,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("fell-discard", s, ["drawer:discard"]);
   });
 
-  // A row of the map with one way on, on Hard (the owner plays Hard first, LN42): the act's middle fight and its bunk's
+  // A row of the map with one way on, on Hard (LN42): the act's middle fight and its bunk's
   // row before the boss stand alone, so the run goes straight on from the reward before the fight (core run/days.ts
   // `startDay`; LN117 (2)), and the reward names the fight and what a harder one pays. The forge's raises are taken on
   // each reward first, since a raise left to take keeps the run page open (the forge is something to do). The way is
@@ -934,12 +934,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push(FRAME.beside, fill(s));
   });
 
-  // Two Folds standing with two drystone walls (ask T5-fold-chip): the Horn-blower alone, whose first turn is his call and
-  // no blow (2026-12-22: the Shell-Beast's first blow brought a wall down), on a deck of six, the walls and the Folds set
-  // on the first Work; the second turn, both Folds standing, both of which the Work counts (A3 r1 cap 5), and a
+  // Two Folds standing with two drystone walls (ask T5-fold-chip): the Lamp-eater, who reaches past every wall
+  // (2026-12-22: the Shell-Beast's first blow brought a wall down), on a deck of six, the walls and the Folds set on
+  // the first Work; the second turn, both Folds standing, both of which the Work counts (A3 r1 cap 5), and a
   // Pick on the face.
   moment("two Folds", () => {
-    let s = enter(named("delve_a2_horn"), { variant, deck: kinds("fold", "fold", "wall", "wall", "pick", "pick") });
+    let s = enter(fight(17), { variant, deck: kinds("fold", "fold", "wall", "wall", "pick", "pick") });
     s = press(layRow(s, "Drystone Wall", "Drystone Wall", "Raise the Fold", "Raise the Fold"), KEY.work);
     const stands = (courseOf(s)?.blocks ?? []).flatMap((b) => (b.stands === null || b.stands.flat || !b.stands.wall ? [] : [b.stands]));
     if (stands.filter((x) => x.spike).length !== 2) throw new Missed("two Folds do not stand after the first Work");

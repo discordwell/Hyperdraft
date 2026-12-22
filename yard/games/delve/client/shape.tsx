@@ -420,7 +420,7 @@ export type DelveView = {
    * and a stone that had landed on it would be gone from it and come back (2026-12-22). Absent: nothing.
    */
   readonly signs?: readonly Happened[];
-  /** The last turn whose Work is over. */
+  /** The last turn whose Work is over, the foes' part of it still to come. */
   readonly worked?: number;
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
@@ -719,7 +719,7 @@ export const GLYPHS = [
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
   // what a foe will do to a thing of Wren's, drawn on it (signs.tsx, 2026-12-22): each a flat shape in one ink
-  "spear", "jaws", "claim", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "horn",
+  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "horn",
   // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from
   // the light that only lights); what the roads count (a Cairn standing, an edge laid; a wall is `wall`)
   "light-room", "cairn", "edge",

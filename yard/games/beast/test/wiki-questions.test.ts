@@ -8,10 +8,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, ActNo, CaseId, Check, DeckEntry, Difficulty, EnemyDef, ExampleSetup, ExampleStep, GameState, Json, MechAction, MechCheck, RunState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, bossCase, cloneState, createLog, encSim, enemyMaxHp, finishEncounter, initialRun, legalActions, makeMap, newRun, observe, relicText, removalPrice, runExample, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, bossCase, cloneState, createLog, encSim, enemyMaxHp, finishEncounter, initialRun, legalActions, makeMap, newRun, observe, ownStatus, relicText, removalPrice, runExample, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
-import { fightId, trophyId } from "../content/keys.ts";
+import { ACT_THREE_THINGS } from "../content/act3/things.ts";
+import { BAG, fightId, trophyId } from "../content/keys.ts";
+import { FREE_CARDS } from "../mechanics/cage/bag-words.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import type { CageState } from "../mechanics/types.ts";
@@ -32,16 +34,11 @@ const TENANT = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({
 const play = (c: string, target: string | null = null): Step => ({ act: { do: "play", card: c, target } });
 const end = (payload: "press" | "hold" = "press"): Step => ({ act: { do: "endTurn", payload } });
 const DUCKS = (n: number): readonly DeckEntry[] => Array.from({ length: n }, (_, i) => card(`Duck${i + 1}`, "duck"));
-/** The Flagpole, which counts the extra cards he draws, and two moths. */
-const POLE = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ key: "a3_pole" }), { P: 1, M: 2, N: 3 }, deck);
-/** Two typewriters, which count the cards he plays: nerve 12, push 5. */
-const DESK = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ key: "a2_desk" }), { T: 1, U: 2 }, deck);
+/** The Flagpole, which counts the extra cards he draws, and a moth. */
+const POLE = (deck: readonly DeckEntry[]): ExampleSetup => fight(pieceCaseId({ key: "a3_pole" }), { P: 1, M: 2 }, deck);
 /** Three cards that draw one each, and two more. */
 const DRAWS = (one: KindKey, two: KindKey): readonly DeckEntry[] => [card("Gift", "gift_card"), card("Count1", "head_count"), card("Count2", "head_count"), card("Extra1", one), card("Extra2", two), ...DUCKS(6)];
 const DRAW_THREE: readonly Step[] = [play("Gift"), play("Count1"), play("Count2")];
-/** Five cards the typewriters let go, then three they count, the last of which runs one of them in. */
-const TYPED: readonly DeckEntry[] = [card("Gift", "gift_card"), card("Count1", "head_count"), card("Count2", "head_count"), card("Over1", "over_shoulder"), card("Over2", "over_shoulder"), ...DUCKS(6)];
-const TYPE_EIGHT: readonly Step[] = [...DRAW_THREE, play("Duck1"), play("Duck2"), play("Duck3"), play("Over1", "T"), play("Over2", "T")];
 const seen = (at: string, is: Json): MechCheck => ({ check: "observed", id: CAGE, at, is });
 const events = (...are: string[]): MechCheck => ({ check: "events", id: CAGE, are });
 /** The thing at a place in board order: its Fright, panic and push, and whether it is in the cage. */
@@ -134,6 +131,9 @@ const answer = (id: string): string => Object.values(QUESTIONS).flat().find((x) 
 const HELLOS = [card("Hello1", "hello"), card("Hello2", "hello"), card("Bars1", "put_up_bars")];
 const HELLO_AND_SURPRISE = [card("Surprise", "surprise"), card("Hello", "hello"), card("Bars1", "put_up_bars")];
 
+/** The last boss's first hit, with nothing over in the bag. */
+const GATE_HIT = ACT_THREE_THINGS.gate_one.moves[0].hit;
+
 const PROOFS: Readonly<Record<string, Proof>> = {
   "break-exact": {
     says: "fact",
@@ -195,22 +195,48 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "stop-counting": {
     says: "fact",
-    shows: "Two loose typewriters give the cage 1 panic each at the sixth card. Both run in by the fourth, eight cards give it none.",
+    shows: "Three extra cards drawn with the Flagpole loose give the cage 3 panic, and the next turn it counts from none. Run in by the fourth card, it lets him draw three for nothing.",
     plays: [
-      { setup: DESK([card("Gift", "gift_card"), ...DUCKS(6)]), script: [play("Gift"), ...[1, 2, 3, 4].map((n) => play(`Duck${n}`)), now(seen("own", 0)), play("Duck5"), now(seen("own", 2))] },
+      { setup: POLE(DRAWS("duck", "duck")), script: [...DRAW_THREE, now(seen("own", 3)), play("Extra1"), now(seen("own", 1)), end(), now(seen("own", 1), seen("nextDraw", null))] },
       {
-        setup: DESK([card("Over1", "over_shoulder"), card("Over2", "over_shoulder"), card("Found1", "found_you"), card("Found2", "found_you"), card("Gift", "gift_card"), card("Count", "head_count"), ...DUCKS(6)]),
-        script: [play("Over1", "T"), play("Over2", "T"), play("Found1", "U"), play("Found2", "U"), now(...thing(0, { inCage: true }), ...thing(1, { inCage: true })), play("Gift"), play("Count"), ...[1, 2].map((n) => play(`Duck${n}`)), now(seen("own", 0))],
+        setup: POLE([card("Over1", "over_shoulder"), card("Over2", "over_shoulder"), card("Over3", "over_shoulder"), card("Last", "last_one"), card("Gift", "gift_card"), card("Count1", "head_count"), ...DUCKS(6)]),
+        script: [play("Over1", "P"), play("Over2", "P"), play("Over3", "P"), play("Last"), now(...thing(0, { inCage: true })), play("Gift"), play("Count1"), now(seen("own", 0), seen("nextDraw", null))],
       },
     ],
   },
+  "bag-size": {
+    says: "fact",
+    shows: `At the last boss, a deck of ${FREE_CARDS} meets its own first hit, and one of ${FREE_CARDS + 3} meets it 3 harder.`,
+    plays: [0, 3].map((over) => ({
+      setup: { ...fight(room("a3_gate"), { B: 1 }, DUCKS(FREE_CARDS + over)), act: 3 as const },
+      script: [now({ check: "status", unit: "B", status: ownStatus(BAG), is: over }), end(), now(hp(70 - GATE_HIT - over))],
+    })),
+  },
+  "bag-lower": {
+    says: "fact",
+    shows: "The Shop takes a card out for prize money, and the deck has one fewer. A card skipped leaves it as it is. Lose Count played on the boss leaves what he counted.",
+    plays: [
+      {
+        setup: { ...fight(room("a3_gate"), { B: 1 }, [card("Lose", "lose_count"), ...DUCKS(FREE_CARDS + 1)]), act: 3 },
+        script: [now({ check: "status", unit: "B", status: ownStatus(BAG), is: 2 }), play("Lose", "B"), now({ check: "status", unit: "B", status: ownStatus(BAG), is: 2 })],
+      },
+    ],
+    holds: () => {
+      const cards = (s: GameState): number => Object.keys(s.run.deck).length;
+      const shop = onto("shop", { with: (run) => void (run.gold = 60) });
+      const out = take(shop, (a) => a.t === "removeCard");
+      expect([cards(out) - cards(shop), out.run.gold < shop.run.gold]).toEqual([-1, true]);
+      const paid = won(onto("fight"));
+      expect(cards(take(paid, (a) => a.t === "skipCard"))).toBe(cards(paid));
+    },
+  },
   "own-panic-off": {
     says: "fact",
-    shows: "At 3 of its own, Duck leaves 1 and Hold Still none. At 9, a burst leaves it 9, and a held door none.",
+    shows: "At 3 of its own, Duck leaves 1 and Hold Still none. With a moth in the cage a burst leaves the 3, and a held door none.",
     plays: [
       { setup: POLE(DRAWS("duck", "hold_still")), script: [...DRAW_THREE, now(seen("own", 3)), play("Extra1"), now(seen("own", 1)), play("Extra2"), now(seen("own", 0))] },
-      { setup: DESK(TYPED), script: [...TYPE_EIGHT, now(seen("own", 9), ...thing(0, { inCage: true })), end(), now(seen("own", 9), ...thing(0, { inCage: false }))] },
-      { setup: DESK(TYPED), script: [...TYPE_EIGHT, end("hold"), now(seen("own", 0))] },
+      { setup: POLE(DRAWS("jump_scare", "last_one")), script: [...DRAW_THREE, play("Extra1", "M"), play("Extra2"), now(seen("own", 3), ...thing(1, { inCage: true })), end(), now(seen("own", 3), ...thing(1, { inCage: false }))] },
+      { setup: POLE(DRAWS("jump_scare", "last_one")), script: [...DRAW_THREE, play("Extra1", "M"), play("Extra2"), end("hold"), now(seen("own", 0))] },
     ],
   },
   "hits-count": {
@@ -255,16 +281,16 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "fright-stays": {
     says: "no",
-    shows: "Surprise! on a Night Guard leaves 6 on it and 1 on the other, there still on the next turn, and two more break it. The Quiet Thing's own move takes its 6 off.",
+    shows: "Surprise! on a Night Guard leaves 6 on it and 1 on the other, there still on the next turn, and two more break it. SCP-914's dial, on 1:1 again, takes the 6 on it off.",
     plays: [
       {
         setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Surprise1", "surprise"), ...some(4, "Duck", "duck"), card("Surprise2", "surprise"), card("Surprise3", "surprise"), ...some(3, "Bars", "put_up_bars")]),
         script: [play("Surprise1", "G1"), end(), now({ check: "turn", is: 2 }, ...thing(0, { fright: 6 }), ...thing(1, { fright: 1 })), play("Surprise2", "G1"), now(...thing(0, { inCage: false })), play("Surprise3", "G1"), now(...thing(0, { fright: 18, inCage: true }))],
       },
-      { setup: fight(room("a2_quiet_room"), { Quiet: 1 }, [card("Surprise", "surprise"), ...some(9, "Duck", "duck")]), script: [play("Surprise", "Quiet"), now(...thing(0, { fright: 6 })), end(), now(...thing(0, { fright: 0 }))] },
+      { setup: fight(room("a2_clockworks"), { Clock: 1, Copy: 2 }, [card("Surprise", "surprise"), ...some(30, "Duck", "duck")]), script: [play("Surprise", "Clock"), end(), ...[5, 10, 15, 20].flatMap((n) => [play(`Duck${n}`), play(`Duck${n + 1}`), play(`Duck${n + 2}`), end()]), now(...thing(0, { fright: 6 }), intent("Clock", "1:1: mends 6")), end(), now(...thing(0, { fright: 0 }))] },
     ],
     // "A few things": those of the first acts whose own moves mend them.
-    holds: () => expect(TOLD.filter((e) => opsOf(e).some((o) => o.op === "mend")).map((e) => e.name)).toEqual(["The Quiet Thing", "SCP-914"]),
+    holds: () => expect(TOLD.filter((e) => opsOf(e).some((o) => o.op === "mend")).map((e) => e.name)).toEqual(["SCP-914"]),
   },
   "ran-in-alone": {
     says: "fact",
@@ -426,7 +452,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "move-order": {
     says: "fact",
-    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. The Head of the Table opens with a move it never makes again. Every thing of the pack goes round its moves, but one of the last act that the fight sets a move for.",
+    shows: "The Hall Monitor goes Patrol, Hall Pass, Detention and Patrol again. The Head of the Table opens with a move it never makes again. Every thing of the pack goes round its moves, but one of the last act that the fight sets a move for, and a Masked Man, whose rule has him burn a cell open once.",
     plays: [
       { setup: fight(fightId("monitor"), { Big: 1, G: 2 }, some(20, "Quiet", "wait_for_it")), script: [now(intent("Big", "Patrol 11")), end(), now(intent("Big", "Hall Pass 6")), end(), now(intent("Big", "Detention 14")), end(), now(intent("Big", "Patrol 11"))] },
       {
@@ -437,7 +463,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     holds: () => {
       expect(THINGS.filter((e) => e.pattern.then.kind !== "cycle" || e.pattern.swaps.length > 0).map((e) => e.name), "things that do not go round their moves").toEqual([]);
       const ordered = (e: EnemyDef) => new Set<string>([...e.pattern.opener, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]);
-      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["Spider Entity"]);
+      expect(THINGS.filter((e) => e.pattern.actions.some((a) => !ordered(e).has(a.id))).map((e) => e.name), "things with a move outside their order").toEqual(["Masked Man", "Spider Entity"]);
       const openers = TOLD.filter((e) => e.pattern.opener.length > 0);
       expect(openers.length, "a few").toBeGreaterThan(2);
       expect(openers.length, "a few").toBeLessThan(TOLD.length / 4);
@@ -463,7 +489,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "fact",
     shows: "At 2 Hype The Unboxing frightens 12 and not its 6, and The Big Reveal frightens each 10 and not its 4, and leaves none. Surprise! frightens 5 with Hype or without.",
     plays: [
-      { setup: fight(room("a2_white_room"), { Big: 1 }, [card("Box1", "unboxing"), card("Hype", "wait_for_it"), card("Box2", "unboxing"), ...some(2, "Duck", "duck")]), script: [play("Box1", "Big"), now(...thing(0, { fright: 7 })), play("Hype"), now(seen("hype", 2)), play("Box2", "Big"), now(...thing(0, { fright: 7 + 6 + 3 * 2 + 1 }), seen("hype", 2))] },
+      { setup: fight(room("a2_lab_last"), { Big: 1 }, [card("Box1", "unboxing"), card("Hype", "wait_for_it"), card("Box2", "unboxing"), ...some(2, "Duck", "duck")]), script: [play("Box1", "Big"), now(...thing(0, { fright: 7 })), play("Hype"), now(seen("hype", 2)), play("Box2", "Big"), now(...thing(0, { fright: 7 + 6 + 3 * 2 + 1 }), seen("hype", 2))] },
       { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "wait_for_it"), card("Reveal", "big_reveal"), ...some(3, "Duck", "duck")]), script: [play("Hype"), play("Reveal"), now(...thing(0, { fright: 4 + 3 * 2 }), ...thing(1, { fright: 4 + 3 * 2 }), seen("hype", 0))] },
       { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Hype", "hype_man"), card("Quiet", "wait_for_it"), card("Surprise", "surprise"), card("Reveal", "big_reveal"), card("Duck", "duck")]), script: [play("Quiet"), play("Surprise", "G1"), now(...thing(0, { fright: 6 }), seen("hype", 2))] },
     ],
@@ -472,9 +498,9 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     says: "fact",
     shows: "Hype Man gives 4 with one thing loose, Turn It Up 3, and Wait For It 2 and as the turn ends 2 for each of the four cards kept. Go Viral makes 9 into 18. Surprise! gives none on a thing that is not On Camera, and 1 on one that is.",
     plays: [
-      { setup: fight(room("a2_white_room"), { Big: 1 }, [card("Man", "hype_man"), card("Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral"), ...some(6, "Duck", "duck")]), script: [play("Man"), now(seen("hype", 4)), play("Wait"), now(seen("hype", 6)), play("Up"), now(seen("hype", 9)), play("Viral"), now(seen("hype", 18))] },
-      { setup: fight(room("a2_white_room"), { Big: 1 }, [card("Wait", "wait_for_it"), card("Up", "turn_it_up"), ...some(8, "Duck", "duck")]), script: [play("Wait"), now(seen("hype", 2)), end(), now(seen("hype", 2 + 2 * 4))] },
-      { setup: fight(room("a2_white_room"), { Big: 1 }, [...some(2, "Surprise", "surprise"), card("Face", "thumbnail"), card("Up", "wait_for_it"), card("Duck", "duck")]), script: [play("Up"), play("Surprise1", "Big"), now(seen("hype", 2)), play("Face", "Big"), now(seen("hype", 3)), play("Surprise2", "Big"), now(seen("hype", 4))] },
+      { setup: fight(room("a2_lab_last"), { Big: 1 }, [card("Man", "hype_man"), card("Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral"), ...some(6, "Duck", "duck")]), script: [play("Man"), now(seen("hype", 4)), play("Wait"), now(seen("hype", 6)), play("Up"), now(seen("hype", 9)), play("Viral"), now(seen("hype", 18))] },
+      { setup: fight(room("a2_lab_last"), { Big: 1 }, [card("Wait", "wait_for_it"), card("Up", "turn_it_up"), ...some(8, "Duck", "duck")]), script: [play("Wait"), now(seen("hype", 2)), end(), now(seen("hype", 2 + 2 * 4))] },
+      { setup: fight(room("a2_lab_last"), { Big: 1 }, [...some(2, "Surprise", "surprise"), card("Face", "thumbnail"), card("Up", "wait_for_it"), card("Duck", "duck")]), script: [play("Up"), play("Surprise1", "Big"), now(seen("hype", 2)), play("Face", "Big"), now(seen("hype", 3)), play("Surprise2", "Big"), now(seen("hype", 4))] },
     ],
   },
   views: {

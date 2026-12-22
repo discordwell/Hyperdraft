@@ -23,6 +23,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, PREFIX, STARSTRUCK, fightId, thingId } from "../../content/keys.ts";
+import { ruleOf } from "../../mechanics/cage/foes/index.ts";
 import { HUNDRED_DAYS_ON } from "../../content/act3/things.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import type { ThingKey } from "../../content/keys.ts";
@@ -30,9 +31,10 @@ import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DARE } from "../../mechanics/types.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { DRESS, INKS, JOKE } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import { Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
+import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
 import { lastCaseOf } from "../behind.ts";
 import { look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
@@ -45,7 +47,7 @@ import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
 import { script } from "../facts.tsx";
 import { DRAWER } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
-import { BAND_H, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
+import { BAND_H, ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
@@ -235,6 +237,17 @@ describe("the fight's layout", () => {
         last = now;
       }
       expect(laid, `bodies laid at some width, ${h} high`).toBeGreaterThan(0);
+    }
+  });
+
+  // Regression (the fresh player, 2026-12-22): DONE of a card's choice lay where END TURN stands. The pick closed the choice,
+  // and the click he meant for DONE ended his turn: 22 health. It stands in the strip under the two ends, where nothing is pressed.
+  it("a choice's DONE stands under END TURN and HOLD DOOR, on neither", () => {
+    const r = render(fightOf("room_173", EXAMPLE_DECK, ["surprise", "duck"], 20));
+    for (const [w, h] of [[1728, 934], [1440, 900], [1280, 800], [1024, 768]] as const) {
+      const l = fightLayout(DRESS, r.model, boxAt(w, h, true))!;
+      expect(l.done.y, `${w}x${h}`).toBeGreaterThanOrEqual(l.ends.y + l.ends.h - ENDS_UNDER);
+      expect(l.done.y + l.done.h, `${w}x${h}: on the page`).toBeLessThanOrEqual(l.ends.y + l.ends.h);
     }
   });
 
@@ -815,6 +828,19 @@ describe("a card in the Cardboard Box", () => {
   });
 });
 
+describe("a card a thing took", () => {
+  it("is counted and named on that thing's line, and is in no pile and not in the Cardboard Box", () => {
+    const { s, hand, things } = foeFight(["security", "clerk"], ["duck", "surprise", "surprise", "bump", "put_up_bars"]);
+    const o = engine.observe(s) as BeastObs;
+    const t = client.facts.truth(o);
+    expect([t[VALUE.box], t[VALUE.exhausted], client.facts.where?.(o)[`card:${hand[4]}`]]).toEqual([0, 0, undefined]);
+    const { markup } = render(s);
+    expect(markup).not.toContain('data-card-zone="box"');
+    expect(markup).toMatch(new RegExp(`data-mark="net" data-mark-of="${thingFigure(things[0]!)}"`));
+    expect(markup).toContain("It holds Put Up Bars.");
+  });
+});
+
 // ---- Give It Away's put-back (T3-noise-count (2); L100) ----------------------------------------------------------------------
 
 describe("a card put back on top of the draw pile", () => {
@@ -945,8 +971,13 @@ describe("a thing whose own rule stops or changes its move", () => {
     const shy = encOf(s).enemies[0]!.uid as unknown as number;
     const { markup } = render(play(s, "surprise", shy));
     expect(markup.split("Each card you aim at it adds 2.").length - 1).toBeGreaterThanOrEqual(2);
-    expect(traitsLine(thingId("scp_096" as ThingKey))).toMatch(/Each card you aim at it makes every hit it makes after that 2 harder/);
-    expect(traitsLine(thingId("scp_173" as ThingKey))).toMatch(/can't move while you look at it/);
+    // Its rule comes first on its hover, as every thing's does (mechanics/cage/foes; 2026-12-22), once, and on its wiki page.
+    for (const [key, room, rule] of [["scp_096", "room_096", "each card you aim at it makes its hits 2 harder."], ["scp_173", "room_173", "aim a card at it, and it loses its next move."]] as const) {
+      const on = engine.observe(fightOf(room, EXAMPLE_DECK, ["surprise", "hello", "duck"])).turn!.cage.things[0]!;
+      expect(figureLine("loose", on).split(rule).length - 1).toBe(1);
+      expect(traitsLine(thingId(key as ThingKey))).toBeNull();
+      expect(ruleOf(thingId(key as ThingKey))[0]).toContain(rule);
+    }
   });
 });
 

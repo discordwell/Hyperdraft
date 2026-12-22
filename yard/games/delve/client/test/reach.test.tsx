@@ -6,7 +6,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CaseId, Difficulty, RelicId } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, CaseId, Difficulty, EnemyId, RelicId } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -97,8 +97,18 @@ describe("a foe whose hits pass walls", () => {
   it("reads each foe's moves at the run's difficulty, and says when only part of a move passes", () => {
     const of = (d: Difficulty, enemy: string) => reachingMoves(engine.observe(fight("delve_fight_306", ["wall"], d)).inner, enemy);
     const foe = (name: string) => Object.entries(game.content.enemies).find(([, e]) => e.name === name)![0];
-    expect(of("regular", foe("Foreman"))).toEqual([]);
-    expect(of("hard", foe("Foreman"))).toEqual([{ name: "Sweep", whole: true }]);
+    // 2026-12-22 (the foes' round): the Foreman's Sweep passes walls on Regular as on Hard, where it did on Hard alone.
+    for (const d of ["regular", "hard"] as const) expect(of(d, foe("Foreman")), d).toEqual([{ name: "Sweep", whole: true }]);
+    // No foe's reach is Hard's alone now, so a Sweep that lands as the wolf's Bite on Hard says which of the two is read.
+    const move = (enemy: string, name: string) => game.content.enemies[enemy as EnemyId]!.pattern!.actions.find((a) => a.name === name)! as { effect: ActionDef["effect"]; hardEffect?: ActionDef["effect"] };
+    const sweep = move(foe("Foreman"), "Sweep");
+    const was = sweep.hardEffect;
+    try {
+      sweep.hardEffect = move("delve_wolf", "Bite").effect;
+      expect([of("regular", foe("Foreman")), of("hard", foe("Foreman"))]).toEqual([[{ name: "Sweep", whole: true }], []]);
+    } finally {
+      sweep.hardEffect = was!;
+    }
     expect(of("hard", "delve_wolf")).toEqual([]);
     expect(of("hard", foe("The King")).map((x) => [x.name, x.whole])).toEqual([["Great Blow", false], ["Stand in the Dark", true]]);
   });

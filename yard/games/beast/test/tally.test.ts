@@ -14,7 +14,8 @@ import { kindId } from "../mechanics/cage/cards.ts";
 import { parseThing, thingDataOf } from "../mechanics/cage/data.ts";
 import { cagePush, endOfTurn, holdPrice, kitOf, ownPanic, setOwnPanic, turnStartRules } from "../mechanics/cage/rules.ts";
 import { tallyPrice } from "../mechanics/cage/tuning.ts";
-import { tallySays, tallyTrait } from "../mechanics/cage/tally-words.ts";
+import { ruleOf } from "../mechanics/cage/foes/index.ts";
+import { tallySays } from "../mechanics/cage/tally-words.ts";
 import type { CageView } from "../mechanics/cage/words.ts";
 import { cageLine, cageNarrate, cageObserve, cageSay, tallyMark } from "../mechanics/cage/words.ts";
 import type { Tally, TrophyKey } from "../mechanics/types.ts";
@@ -195,9 +196,9 @@ describe("what takes the cage's own panic off, and what leaves it", () => {
 describe("the content's things that count", () => {
   const counters = Object.values(game.content.enemies).flatMap((e) => (thingDataOf(game, e.id)?.tally === undefined ? [] : [{ e, tally: thingDataOf(game, e.id)!.tally! }]));
 
-  it("one of Act 2 and one of Act 3, each with the rule as its trait, in its own sentence", () => {
-    expect(counters.map((c) => c.e.acts[0]).sort()).toEqual([2, 3]);
-    for (const { e, tally } of counters) expect(e.traits?.map((t) => [t.name, t.says])).toContainEqual([tallyTrait(tally).name, tallyTrait(tally).says]);
+  it("one, of Act 3, with the rule on its page in its own sentence", () => {
+    expect(counters.map((c) => c.e.acts[0])).toEqual([3]);
+    for (const { e, tally } of counters) expect(ruleOf(e.id)).toContain(tallySays(tally));
   });
 
   it("a word the cage does not have is refused", () => {
@@ -244,7 +245,7 @@ describe("the words say the number the rules push with", () => {
 
   it("the log tells it with its total, and a calm what stays of it", () => {
     const s = edit(start, (_es, c) => setOwnPanic(c, 5), game);
-    expect(cageLine("rattled", 3, ["Typewriter 1"])).toBe("Typewriter 1 counts your cards, and the cage takes 3 panic.");
+    expect(cageLine("rattled", 3, ["The Thing up the Flagpole"])).toBe("The Thing up the Flagpole counts your cards, and the cage takes 3 panic.");
     expect(cageSay(read(s, game), cageIn(s, game), "calmed", 5)).toBe("The cage calms: 5 panic comes off, and 5 stays.");
   });
 });

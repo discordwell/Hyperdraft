@@ -7,11 +7,11 @@ import type { ActorRef } from "../ops.ts";
 import type { EncSim, Game } from "../rules.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import type { ActiveSwap, PatternCursor, ShownIntent } from "../state.ts";
+import type { ActiveSwap, EnemyState, PatternCursor, ShownIntent } from "../state.ts";
 import { rollPick } from "../rng.ts";
 import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
 import { fixTold, tossCoins } from "./waves.ts";
-import { progressSteps } from "../query.ts";
+import { opsIn, progressSteps } from "../query.ts";
 import { hasStatic } from "./triggers.ts";
 import { mechFoeMove, mechHidesIntent } from "../mechanic.ts";
 
@@ -144,14 +144,24 @@ function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Patte
  * shows with it (rule 179).
  */
 export function showIntents(es: EncSim, turn: number): void {
+  // Nobody swings on turn 1 (content Tuning.firstInWait): those a fight opens with are just in, and show turn 2's move.
+  const wait = turn === 1 && es.game.content.tuning.firstInWait === true;
   for (const e of es.enc.enemies) {
+    if (wait) {
+      e.justIn = true;
+      showEnemyIntent(es, e.uid, turn + 1);
+      continue;
+    }
     // Rule 53: one just in (rule 54) keeps the intent it showed as it came in, for this turn, and is just in no more.
     if (e.justIn) e.justIn = false;
     else showEnemyIntent(es, e.uid, turn);
   }
   const scene: IntentActor = { actor: "scene" };
   const pattern = patternOf(es.game, es, scene);
-  es.enc.scene.intent = pattern === null ? null : show(es, scene, pattern, es.enc.scene.cursor, turn);
+  // A room that hurts you (a fire, cold water: its actions say how they hit) waits as its people do; one that only sends
+  // rats up a chute or pours you a drink starts at once.
+  const still = pattern === null || (wait && pattern.actions.some((a) => a.how !== undefined));
+  es.enc.scene.intent = still ? null : show(es, scene, pattern, es.enc.scene.cursor, turn);
   tossCoins(es, turn);
   fixTold(es, turn);
 }
@@ -161,17 +171,6 @@ export function showEnemyIntent(es: EncSim, uid: EnemyUid, turn: number): void {
   const e = enemyByUid(es, uid);
   if (e === null) throw new Error(`enemy ${uid} is not on the board`);
   e.intent = show(es, { actor: "enemy", uid }, enemyDef(es.game.content, e.enemy).pattern, e.cursor, turn);
-}
-
-/**
- * A module changes the move an enemy shows for the turn to come (delve's foes, 2026-12-22), as what its own rule reads
- * changes. Nothing for one that shows none. A turn lost to a Hesitate stays lost.
- */
-export function showAction(es: EncSim, uid: EnemyUid, action: ActionId): void {
-  const intent = enemyByUid(es, uid)?.intent ?? null;
-  if (intent === null || intent.action === action) return;
-  intent.action = action;
-  es.log.emit({ e: "intent", actor: uid, action, hesitate: intent.hesitate });
 }
 
 /** Rule 139 "at once": re-derive shown intents after a swap became active. */
@@ -208,4 +207,11 @@ export function patternOf(game: Game, es: EncSim, actor: IntentActor): PatternDe
  */
 export function intentHidden(es: EncSim, uid: EnemyUid): boolean {
   return hasStatic(es, "hideIntents") || mechHidesIntent(es, uid);
+}
+
+/** Whether this enemy attacks you at the end of this turn, as things stand: what he shows holds an attack, he was not just let in (rule 54) and he does not Hesitate (rule 57). */
+export function aboutToAttack(es: EncSim, e: EnemyState): boolean {
+  if (e.intent === null || e.intent.hesitate || e.justIn) return false;
+  const action = actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);
+  return opsIn(action.effect).some((op) => op.op === "attack");
 }

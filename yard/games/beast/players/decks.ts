@@ -12,7 +12,8 @@ import type { Bot, Decision, PublicModel } from "../../../packages/sim/src/index
 import { simOf } from "../../../packages/sim/src/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, STARTER } from "../mechanics/cage/cards.ts";
-import { cageOf, ruleCtx } from "../mechanics/cage/index.ts";
+import { ruleCtx } from "../mechanics/cage/data.ts";
+import { cageOf } from "../mechanics/cage/index.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import { holdPrice } from "../mechanics/cage/rules.ts";
 import { CAGE } from "../mechanics/types.ts";
