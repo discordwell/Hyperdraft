@@ -66,7 +66,10 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
                                  "loaded": b.loaded, "paid": [b.card.torpedoes, b.card.sonar], "look": 0 if seen else sea.price(b),
                                  "flagship": b.is_flag}
         if known:
-            shown = {**_printed(b.card), **shown, "power": sea.power(b), "left": b.left, "fresh": b.fresh, "moved": b.moved}
+            printed = _printed(b.card)
+            if not b.fresh:  # used up
+                printed["keys"] = [k for k in printed["keys"] if k != KEYWORDS["quick"][0]]
+            shown = {**printed, **shown, "power": sea.power(b), "left": b.left, "fresh": b.fresh, "moved": b.moved}
         else:
             shown.update(name=f"Contact {b.contact}", kind="dark")
         if b.side == me and b.card.kind == C.BOAT:
