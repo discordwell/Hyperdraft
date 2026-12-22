@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { caseDef } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir } from "./fixtures/first-game.ts";
 import type { FightRow } from "../src/index.ts";
 import { applyOverrides, drawSpread, fightBuild, harvestBoards, makeBot, replayBoards, seedsOf } from "../src/index.ts";
 

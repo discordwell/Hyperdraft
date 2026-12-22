@@ -38,10 +38,10 @@ body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-ca
 .gem { position: absolute; left: 50%; bottom: -5px; width: 18px; height: 18px; transform: translateX(-50%); z-index: 1; }
 .gem svg { display: block; overflow: visible; }
 .card { --kind: #44607c; isolation: isolate; }
-.card[data-card-kind="attack"] { --kind: #a8404a; }
-.card[data-card-kind="skill"] { --kind: #1f7183; }
-.card[data-card-kind="power"] { --kind: #6b4a8f; }
-.card[data-card-kind="junk"] { --kind: #5b5a63; }
+.card[data-card-kind="attack" i] { --kind: #a8404a; }
+.card[data-card-kind="skill" i] { --kind: #1f7183; }
+.card[data-card-kind="power" i] { --kind: #6b4a8f; }
+.card[data-card-kind="junk" i] { --kind: #5b5a63; }
 body .card-cost { background: #14284a; border-color: #14284a; color: #fff4d6; }
 body .card-cost[data-playable="false"] { background: transparent; color: var(--on-card); border: 1.5px dashed #7d8794; }
 ${fireInks}
