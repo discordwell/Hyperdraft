@@ -27,6 +27,7 @@ import { cardData } from "../mechanics/course/data.ts";
 import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
+import { playOf } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, ZONE, foeFigure } from "./shape.tsx";
 
@@ -272,13 +273,19 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       // With motion off nothing waits for a wind-up (the maintainer's ruling on ask T7-off-pace, LN39 (1)): read where
       // the shell's cue table gives the level, and before it does the hold stands as it was.
       const off = "level" in at && at.level === "off";
+      // The card's own act (BRIEF 5.99, 2026-12-22): she goes where it acts and does what it says, and its blow lands, or its
+      // work is done, as the hold ends (plays.ts).
+      const act = off ? null : playOf(e, placeOf(cue).list, at);
+      if (act !== null) return [act, { beat: "hold", ms: act.plan.lead }, ...(blow === null ? [] : [blow])];
       return blow === null ? [{ beat: "hold", ms: HOLD.fire }] : [{ beat: "hold", ms: off ? 0 : HOLD.strike }, blow];
     }
     case "dug":
     case "quiet": {
       // Dug by the card on the face: the dig is the first thing its fire does.
       const dig = before(cue)[0];
-      return dig !== undefined && isFire(dig) ? [{ beat: "pose", who: HERO, pose: "contact" }, { beat: "hold", ms: HOLD.dig }] : [{ beat: "hold", ms: HOLD.dig }];
+      // Her act is a dig already where her card is known (plays.ts): the pose is for a stage that plays none.
+      const acted = dig?.e === "mech" && playOf(dig, placeOf(cue).list, at) !== null && !("level" in at && at.level === "off");
+      return dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" }, { beat: "hold", ms: HOLD.dig }] : [{ beat: "hold", ms: HOLD.dig }];
     }
     case "walled":
       return [{ beat: "hold", ms: HOLD.wall }];
