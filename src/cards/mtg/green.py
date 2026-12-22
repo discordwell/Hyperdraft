@@ -32,14 +32,11 @@ def analyze_the_pollen_resolve(targets: list, state: GameState) -> list[Event]:
     caster_id, spell_id = caster_and_spell(state, "Analyze the Pollen")
     spell = state.objects.get(spell_id)
     if spell is not None and getattr(spell.state, 'evidence_collected', False):
-        search = {'filter': 'creature_or_land'}
+        found, wanted = (lambda o, st: bool({CardType.CREATURE, CardType.LAND} & o.characteristics.types)), "creature or land"
     else:
-        search = {'card_type': CardType.LAND, 'basic_only': True}
-    return [Event(
-        type=EventType.SEARCH_LIBRARY,
-        payload={'player': caster_id, 'destination': 'hand', 'reveal': True, **search},
-        source=spell_id,
-    )]
+        found, wanted = basic_land_filter(), "basic land"
+    return open_library_search(state, caster_id, spell_id, filter_fn=found, destination='hand', reveal=True,
+                               prompt=f"Analyze the Pollen: search for a {wanted} card")
 
 
 ANALYZE_THE_POLLEN = make_sorcery(

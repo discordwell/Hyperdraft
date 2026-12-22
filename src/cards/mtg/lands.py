@@ -457,7 +457,7 @@ def restless_cottage_setup(obj: GameObject, state: GameState) -> list[Intercepto
         food = [Event(
             type=EventType.OBJECT_CREATED,
             payload={
-                'name': 'Food Token',
+                'name': 'Food',
                 'controller': obj.controller,
                 'types': [CardType.ARTIFACT],
                 'subtypes': ['Food'],

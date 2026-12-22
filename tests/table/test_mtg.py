@@ -247,7 +247,7 @@ def test_restless_lands_become_creatures_and_attack():
     for start in ("Restless Cottage", "Attack them with Restless Cottage", "Declare the attack", "Choose their Shock"):
         do(match, start)
     assert match.board()["foe"]["life"] == 16
-    assert names(match, "foe", "exile") == ["Shock"] and names(match, "you", "others") == ["Food Token"]
+    assert names(match, "foe", "exile") == ["Shock"] and names(match, "you", "others") == ["Food"]
 
     match = table({"board": ["Watery Grave"] * 4 + ["Restless Reef"]}, {})
     for start in ("Restless Reef", "Attack them with Restless Reef", "Declare the attack", "Choose them"):
