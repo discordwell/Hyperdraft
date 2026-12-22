@@ -12,6 +12,10 @@
 .dp-depth { position: absolute; left: 0; pointer-events: none; }
 .dp-depth[data-can] { pointer-events: auto; }
 .dp .dp-depth::after { display: none; }
+/* The water of a depth takes a boat wherever it is let go. Over a boat only my own half does (the box of the depth itself):
+   what lies in the other half is fired at, or says why it cannot be. */
+.dp-open { position: absolute; inset: 0 auto 0 0; }
+.dp-near { position: absolute; }
 .dp-depth-name { position: absolute; translate: 0 -50%; font: 400 22px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .04em; opacity: 0; transition: opacity .2s; text-shadow: 0 1px 6px #06202a; }
 .t-play[data-holding] .dp-depth[data-can] .dp-depth-name { opacity: .75; }
 .t-play[data-holding] .dp-depth[data-aimed] .dp-depth-name { opacity: 1; }

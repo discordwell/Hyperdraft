@@ -26,6 +26,7 @@ from src.table.match import Match
 SHOWN = 4  # lines told
 REPLIES = 3  # deals in which the other side's answer is looked at
 MOST_MOVES = 40  # of one turn
+WORSE = 0.1  # a line whose chance is so much below the best one's is asked about before it is played
 FEWEST = 6  # deals before a line may drop out
 SEARCHING, PLAYING = 0.3, 0.85  # the shares of the time after which the search and the playing out stop
 
@@ -131,11 +132,36 @@ def best(rules: TableGame, game: Any, seat: str, deck: str, seconds: float, seed
     return weigh(rules, game, seat, lines, seed, until=until, keep=own) if lines else []
 
 
+def _done(line: Line) -> frozenset:
+    """What a line does, whatever the order and wherever a thing is put."""
+    return frozenset(Counter((m.kind, m.source, m.targets) for m in line).items())
+
+
+def known(chair: Seat, line: Line) -> Optional[Weighed]:
+    """How ``line`` fared where the match stands, if it was weighed there: by itself, or as the start of one that was."""
+    at, fared = chair.weighed
+    if at != len(chair.match.log):
+        return None
+    ids = [m.id for m in line]
+    return next((w for w in fared if w.tries and (_done(w.line) == _done(line) or all(m.id == i for m, i in zip(w.line, ids)))), None)
+
+
+def doubt(chair: Seat, line: Line) -> Optional[str]:
+    """What to tell a seat that is about to play a weighed ``line`` much worse than the best; None when it is good enough."""
+    ours, (_, fared) = known(chair, line), chair.weighed
+    if ours is None or fared[0].mean - ours.mean < max(WORSE, fared[0].margin):  # a few deals say nothing yet
+        return None
+    rate = lambda w: f"{100 * w.mean:.0f}% (+-{max(1.0, 100 * w.margin):.0f})"
+    return (f"Nothing is played yet. In the deals we played on, your line wins {rate(ours)} and the best one {rate(fared[0])}: "
+            f"{'; '.join(chair.match.rules.line(fared[0].line))}\n   as moves: {', '.join(telling.short(m.id) for m in fared[0].line)}\n"
+            "`play` that one, or send your own again and it is played.")
+
+
 def told_apart(fared: Sequence[Weighed], own: Sequence[Line], most: int) -> list[Weighed]:
     """The best ``most`` that differ in what is done, not only in where a thing is put; all of ``own``."""
     met, out = set(), []
     for w in fared:
-        done = frozenset(Counter((m.kind, m.source, m.targets) for m in w.line).items())
+        done = _done(w.line)
         if w.line in own or done not in met and len(out) < most:
             out.append(w)
         met.add(done)
@@ -148,7 +174,8 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
     rules, start = match.rules, time.monotonic()
     foe = next(s for s in match.seats if s != seat)
     seed = seed_for(match.setup.seed, f"think:{len(match.log)}", 0)
-    fared = best(rules, match.game, seat, chair.deck, seconds, seed, own)
+    at, fared = len(match.log), best(rules, match.game, seat, chair.deck, seconds, seed, own)
+    chair.weighed = at, fared
     before, said = match.board(seat=seat), []
     for w in told_apart(fared, own, SHOWN):
         if said and w.line not in own and time.monotonic() > start + seconds:
@@ -159,9 +186,9 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
             continue
         n = len(said) + 1
         rate = f" WINS {100 * w.mean:.0f}% of {w.tries} (+-{max(1.0, 100 * w.margin):.0f})" if w.tries else ""
-        told = [f"{n}.{rate}{' YOUR LINE' if w.line in own else ''} {'; '.join(m.label for m in w.line)}",
+        told = [f"{n}.{rate}{' YOUR LINE' if w.line in own else ''} {'; '.join(rules.line(w.line))}",
                 f"   as moves: {', '.join(telling.short(m.id) for m in w.line)}"]
-        told += [f"   - {c}" for c in telling.changes(before, shown["board"])[:14 if n == 1 else 6]]
+        told += [f"   - {c}" for c in rules.changes(before, shown["board"])[:14 if n == 1 else 6]]
         if n == 1 and not chair.drafted and (answer := _answers(match, seat, foe, w.line, chair.other_deck, start + seconds, seed)):
             told.append("   " + answer)  # a drafted deck is its owner's secret, and the guesses would name its cards
         said.append("\n".join(told))
@@ -171,17 +198,18 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
                       "What our search would play, best first (it guesses their hand and looks one turn ahead):", *said, chair.hidden()]).strip()
 
 
-def play_on(match: Match, game: Any, seat: str, bot: Any, until: float) -> list[Action]:
-    """``bot`` plays ``seat``'s moves in ``game`` until the move is somebody else's; the moves it made."""
+def play_on(match: Match, game: Any, seat: str, bot: Any, until: float) -> list[str]:
+    """``bot`` plays ``seat``'s moves in ``game``, a deal, until the move is somebody else's; what is told of them."""
     port, made = match.rules.port, []
     while len(made) < MOST_MOVES and time.monotonic() < until:
         d = port.decision(game)
         if d is None or d.seat != seat or port.outcome(game) is not None:
             break
         move = bot.decide(game, d, port)
+        said = "" if move.kind in telling.ENDS else match.rules.guessed(game, move)
         if not port.apply(game, move).ok:
             break
-        made.append(move)
+        made.append(said)
     return made
 
 
@@ -191,23 +219,25 @@ def _answers(match: Match, seat: str, foe: str, moves: tuple[Action, ...], deck:
     for n in range(REPLIES):
         if time.monotonic() > until and dealt:
             break
-        world = fork_for_seat(match.game, seat, port, random.Random(seed + n))
-        for move in moves:
-            d = port.decision(world)
-            here = next((a for a in port.legal(world, d) if a.id == move.id), None) if d and d.seat == seat else None
-            if here is None or not port.apply(world, here).ok:
-                break
-        d = port.decision(world)
-        if port.outcome(world) is not None or d is None or d.seat != foe:
-            continue
+        world, bot = fork_for_seat(match.game, seat, port, random.Random(seed + n)), match.rules.bot(foe, deck, "regular", seed + n)
         try:
-            made = play_on(match, world, foe, match.rules.bot(foe, deck, "regular", seed + n), until)
+            for move in moves:
+                if match.rules.lets:  # it may answer in the middle of the line
+                    play_on(match, world, foe, bot, until)
+                d = port.decision(world)
+                here = next((a for a in port.legal(world, d) if a.id == move.id), None) if d and d.seat == seat else None
+                if here is None or not port.apply(world, here).ok:
+                    break
+            d = port.decision(world)
+            if port.outcome(world) is not None or d is None or d.seat != foe:
+                continue
+            made = play_on(match, world, foe, bot, until)
         except Exception:  # a bot's fault in a guess is no news for the seat
             continue
         dealt += 1
         over = port.outcome(world)
         lost += over is not None and over.winner == foe
-        seen.update({m.label for m in made if m.kind not in telling.ENDS})
+        seen.update({said for said in made if said})
     if not dealt:
         return ""
     usual = ", ".join(f"{label} ({n} of {dealt})" for label, n in seen.most_common(5))
