@@ -277,7 +277,7 @@
     {
       "id": "light.hall",
       "by": "course",
-      "text": "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands. What a foe does on the course, or to a light, shows all the same.",
+      "text": "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands. What a foe does on the course, or to a light, shows all the same, and so does a move that is none of those it repeats.",
       "kind": "behaviour",
       "examples": [
         "hall-dark"
