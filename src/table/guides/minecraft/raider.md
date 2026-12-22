@@ -10,6 +10,10 @@ A Creeper for their biggest mob or thickest column, never for a bare one. TNT Bl
 
 ## Lines
 
+Skeleton Archer may shoot past a guard at any mob in its lane: take the tired worker or the Wolf Pack behind the golem.
+
+Phantom strikes for two more once their Bed is gone, so break the Bed first and send it after.
+
 Creeper Ambush puts a 6 damage charge on any empty square, lit or not: beside the Bed it is the Bed, or it is 6 to the face.
 
 Ravager grows with every block destroyed, theirs or yours: let Creeper strike first.

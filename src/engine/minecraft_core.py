@@ -61,6 +61,7 @@ GROUND = {
 }
 VEINS = {at: tuple((i, n) for i, n in enumerate(got) if n) for at, got in GROUND.items()}  # the same, as (material, how many)
 DEEPEST = 3
+MASONRY, ENCHANTED, SWEEP = 2, 2, 2  # health a Crafting Table adds to a Wall; what an Enchanting Table adds to your strike; a sweep's damage
 
 START = (cost("1w1s"), cost("2w1s"))  # what each side begins with; going second is worth a wood
 
@@ -78,11 +79,11 @@ class Card:
     cost: tuple = (0, 0, 0, 0, 0)
     atk: int = 0
     hp: int = 0
-    keys: frozenset = frozenset()  # quick, flies, reach, climbs, ranged, digs, oil, burns, glows, worker, bed, wall
-    tags: frozenset = frozenset()
+    keys: frozenset = frozenset()  # what the core looks for: "quick", "flies", "holds"... The card's text or a keyword says it
     work: tuple = (0, 0, 0, 0, 0)  # a worker or a tool: what it mines on top of the ground
     slot: Optional[str] = None
     text: str = ""
+    n: int = 0  # the number its text names, for its hooks
     token: bool = False
     come: Optional[Callable] = None    # (w, m) it comes into play
     ask: Optional[Callable] = None     # (w, m) -> targets to choose from as it comes, then chosen(w, m, target)
@@ -290,7 +291,7 @@ def gear(w: World, seat: int, slot: str) -> Optional[Card]:
 def fist(w: World, seat: int) -> int:
     """What your own strike deals: 1, or your weapon's."""
     weapon = gear(w, seat, WEAPON)
-    return (weapon.atk if weapon else 1) + (2 if has(w, seat, "enchants") else 0)
+    return (weapon.atk if weapon else 1) + (ENCHANTED if has(w, seat, "enchants") else 0)
 
 
 def armor(w: World, seat: int) -> int:
@@ -315,14 +316,15 @@ def column(w: World, seat: int, lane: int, climbs: bool = False) -> list[Piece]:
 
 
 def can_guard(guard: Piece, keys: frozenset) -> bool:
-    return not guard.tired and ("flies" not in keys or bool(guard.card.keys & {"flies", "reach"}))
+    return (not guard.tired and ("flies" not in keys or bool(guard.card.keys & {"flies", "reach"}))
+            and not ("scorns" in keys and guard.card.kind == FOLK))
 
 
 def hidden(w: World, m: Piece) -> bool:
     return "hides" in m.card.keys and not piece_lit(w, m)
 
 
-def lane_targets(w: World, seat: int, lane: int, keys: frozenset, free: bool = False) -> list[str]:
+def lane_targets(w: World, seat: int, lane: int, keys: frozenset = frozenset(), free: bool = False) -> list[str]:
     """What a strike of ``seat`` down ``lane`` may be aimed at: a guard while one stands (unless it is ``free`` to
     pass them), else any mob there, the base ("base": its column, then the player), the player if they stand in this
     lane ("you": past the column), or the lane's torch."""
@@ -331,7 +333,7 @@ def lane_targets(w: World, seat: int, lane: int, keys: frozenset, free: bool = F
     if not free:
         guards = [m.id for m in theirs if can_guard(m, keys)]
         if guards:
-            return guards
+            return guards + [m.id for m in theirs if m.lane == lane and m.id not in guards] if "aims" in keys else guards
     out = ["base"] + (["you"] if w.seats[1 - seat].out == lane else []) + [m.id for m in theirs if m.lane == lane]
     if w.torch[lane]:
         out.append("torch")
@@ -347,7 +349,7 @@ def targets_of(w: World, m: Piece) -> list[str]:
         return ["you"] + [grid[q] for q in BESIDE[m.sq] if grid[q] and w.pieces[grid[q]].owner != m.owner]
     keys = m.card.keys
     unseen = "stalks" in keys and not lane_lit(w, m.lane)
-    if m.moved and not (unseen or "strides" in keys or has(w, m.owner, "portal")):
+    if m.moved and not (unseen or "strides" in keys):
         return []
     return intruders(w, m.owner, m.lane) + lane_targets(w, m.owner, m.lane, keys, unseen)
 
@@ -418,9 +420,7 @@ def legal(w: World, every: bool = False) -> list[tuple]:
     out: list[tuple] = []
     if not s.acted:
         out += [("mine", n) for n in range(3) if not s.mined[n]]
-        weapon = gear(w, seat, WEAPON)
-        keys = weapon.keys if weapon else frozenset()
-        out += [("hit", n, t) for n in range(3) for t in lane_targets(w, seat, n, keys, "snipes" in keys)]
+        out += [("hit", n, t) for n in range(3) for t in lane_targets(w, seat, n)]
         out += [("hit", w.pieces[t].sq % 3, t) for t in intruders(w, seat)]
     for m in w.pieces.values():
         if m.owner != seat or not m.card.mob:
@@ -453,7 +453,7 @@ def legal(w: World, every: bool = False) -> list[tuple]:
 
 def can_work(w: World, m: Piece) -> bool:
     return ("worker" in m.card.keys and not w.seats[m.owner].mined[m.lane]
-            and (not m.moved or has(w, m.owner, "portal"))
+            and not m.moved
             and (m.card.kind == MONSTER or "both" in m.card.keys or lit_for_folk(w, m.owner, m.lane)))
 
 
@@ -583,7 +583,7 @@ def _craft(w: World, recipe: str, place: Optional[str]) -> None:
     else:
         made = raise_token(w, w.me, MADE[recipe], place)
         if recipe == "wall" and has(w, w.me, "masonry"):
-            made.hp = made.top = made.hp + 2
+            made.hp = made.top = made.hp + MASONRY
 
 
 def wear(w: World, seat: int, cid: str) -> None:
@@ -610,8 +610,6 @@ def _play(w: World, cid: str, where: Optional[str]) -> None:
     if spec.kind == EVENT:
         s.grave.append(cid)
         spec.does(w, seat, where)
-        if spec.ask:
-            ask(w, seat, cid, spec.ask(w, seat))
     elif spec.kind == GEAR:
         wear(w, seat, cid)
     else:
@@ -739,22 +737,11 @@ def deal_hidden(w: World, seat: int, rng: random.Random) -> None:
     w.seed, w.rolls = rng.getrandbits(32), 0
 
 
-def look(w: World, seat: int) -> list[str]:
-    """``seat`` sees the other hand."""
-    theirs = w.seats[1 - seat]
-    theirs.shown |= frozenset(theirs.hand)
-    note(w, "look", seat=seat)
-    return list(theirs.hand)
-
-
 def _choose(w: World, option: str) -> None:
     asked, w.ask = w.ask, None
-    m = w.pieces.get(asked.source)
     note(w, "choose", source=asked.source, option=option)
-    if m:
-        m.card.chosen(w, m, option)
-    else:
-        w.card(asked.source).chosen(w, asked.seat, option)
+    m = w.pieces[asked.source]
+    m.card.chosen(w, m, option)
 
 
 def damage(w: World, target: str, n: int, seat: int) -> int:
@@ -815,7 +802,10 @@ def down_the_lane(w: World, seat: int, lane: int, target: str, n: int, keys: fro
     """A strike of ``n`` by ``seat``: its aim, then the column behind it, then the player. What reached the player."""
     foe = 1 - seat
     if target != "base":
+        stops = "stops" in w.pieces[target].card.keys
         n = damage(w, target, n, seat)
+        if stops:
+            return 0
     for p in column(w, foe, lane, "climbs" in keys):
         if n <= 0:
             return 0
@@ -823,8 +813,6 @@ def down_the_lane(w: World, seat: int, lane: int, target: str, n: int, keys: fro
             destroy(w, p)
             continue
         n = damage(w, p.id, n, seat)
-        if "stops" in p.card.keys:
-            return 0
     if n > 0:
         hurt(w, foe, n)
     return n
@@ -852,6 +840,9 @@ def _strike(w: World, mid: str, target: str) -> None:
         through = down_the_lane(w, m.owner, m.lane, target, n, keys)
     if through > 0 and "oil" in keys:
         oil(w, 1 - m.owner, through)
+    if victim and "runs" in keys and victim.id not in w.pieces:
+        back = 0
+        send_home(w, m)
     if victim and victim.card.mob:
         if "deadly" in keys and victim.id in w.pieces:
             destroy(w, victim)
@@ -859,7 +850,7 @@ def _strike(w: World, mid: str, target: str) -> None:
             damage(w, m.id, back, 1 - m.owner)
             if "deadly" in victim.card.keys and m.id in w.pieces:
                 destroy(w, m)
-        if victim.id not in w.pieces and m.card.slew:
+        if victim.id not in w.pieces and m.card.slew and m.id in w.pieces:
             m.card.slew(w, m, victim)
     if through > 0 and m.card.reached:
         m.card.reached(w, m, through)
@@ -893,7 +884,7 @@ def _hit(w: World, lane: int, target: str) -> None:
     if "sweeps" in keys:
         for m in mobs(w, 1 - seat, lane):
             if m is not victim:
-                damage(w, m.id, 2, seat)
+                damage(w, m.id, SWEEP, seat)
 
 
 def _settle(w: World) -> None:

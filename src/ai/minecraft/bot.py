@@ -30,12 +30,13 @@ W = {
 MAT = (0.71, 0.59, 0.83, 1.08, 1.3)  # a wood, a stone, an iron, a redstone, a diamond that a card in hand asks for
 KEY = {
     "flies": 0.66, "ranged": 0.54, "reach": 0.21, "climbs": 0.28, "digs": 0.4, "quick": 0.12, "oil": 0.58, "deadly": 1.77,
-    "sentinel": 0.73, "hides": 0.84, "stalks": 0.6, "strides": 0.18, "dreads": 0.37, "floats": 0.84,
+    "sentinel": 0.73, "hides": 0.84, "stalks": 0.6, "strides": 0.18, "dreads": 0.37, "floats": 0.84, "scorns": 0.5, "aims": 0.4,
+    "stops": 0.6, "runs": 0.8,
 }
 SPECIAL = {
     "Chest": 4.92, "Phyrexian Arena": 3.64, "Beacon": 6.63, "Furnace": 3.17, "Mycosynth Garden": 3.43,
-    "Monster Spawner": 4.13, "Farm Plot": 3.28, "Enchanting Table": 2.67, "Crafting Table": 1.25, "Village Watchtower": 2.54,
-    "Nether Portal": 1.77, "Sculk Catalyst": 1.47, "Sheoldred, the Whispering One": 4.75, "Vorinclex, Voice of Hunger": 2.46,
+    "Monster Spawner": 4.13, "Farm Plot": 3.28, "Enchanting Table": 4.5, "Crafting Table": 1.25, "Village Watchtower": 2.54,
+    "Sculk Catalyst": 1.47, "Sheoldred, the Whispering One": 4.75, "Vorinclex, Voice of Hunger": 2.46,
     "Iron Sword": 2.41, "Iron Pickaxe": 3.84, "Diamond Sword": 5.86, "Diamond Armor": 6.22, "Pillager Patrol": 1.09,
     "Elder Guardian": 0.92, "Sangromancer": 0.58, "Blaze": 1.34,
 }
