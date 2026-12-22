@@ -1,5 +1,6 @@
-// Every relic choice can be left where the game says so (asks delve G2-keepsake-leave, beast T5-trophy-leave; content
-// `leaveRelics` "any"): an elite's and a boss's relic choice list `leaveRelic` beside each relic, and leaving takes none.
+// Every relic choice, and what a prize stop holds, can be left where the game says so (asks delve G2-keepsake-leave, beast
+// T5-trophy-leave; content `leaveRelics` "any"): an elite's and a boss's relic choice list `leaveRelic` beside each relic,
+// a stop's things beside each thing, and leaving takes none.
 // Absent, only a prize stop's choice can be left, as the first game plays.
 
 import { describe, expect, it } from "vitest";
@@ -32,4 +33,20 @@ describe("a relic choice", () => {
       expect(step(game, s, { t: "leaveRelic" }).ok).toBe(false);
     });
   }
+});
+
+describe("the things of a stop", () => {
+  const held = (g: Game): GameState => ({ ...cloneState(newRun(g, { seed: seed(2), difficulty: "regular" })), screen: { screen: "reward", queue: [{ choice: "thing", options: [{ gives: "gold", n: 50 }] }], later: [], followUps: [], bossClosed: false } });
+
+  it("can be left, taking none, where the game says every choice can", () => {
+    const s = held(any);
+    expect(legalActions(any, s).map((l) => l.action.t)).toEqual(["takeThing", "leaveRelic"]);
+    const r = step(any, s, { t: "leaveRelic" });
+    expect(r.ok && r.state.screen.screen).not.toBe("reward");
+    expect(r.ok && r.state.run.gold).toBe(s.run.gold);
+  });
+
+  it("cannot be left in the first game's play", () => {
+    expect(step(game, held(game), { t: "leaveRelic" }).ok).toBe(false);
+  });
 });
