@@ -1,7 +1,7 @@
 // The run's own pages (views.tsx, bar.tsx): where each place of a run is drawn, the catch on every page of the run
 // (`screen.money-always-shown`), the keepsakes held as themselves and never as a count (LN2016), the slope's map on a
 // phone in a box that scrolls down and never sideways (`screen.phone-fits`), and the ending either way. Every run here is
-// the pack's own, played by the greedy player. From yard/:
+// the pack's own, played by the greedy player (runs.ts). From yard/:
 //   node_modules/.bin/vitest run --config games/pelagic/client/vitest.config.ts test/run.test.tsx
 
 import type { ReactNode } from "react";
@@ -16,11 +16,13 @@ import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { render, tagsWith, testStore } from "../../../../packages/shell/test/helpers.ts";
 import { game } from "../../content/index.ts";
+import { TERM } from "../../content/term-ids.ts";
 import { KEEPSAKE_DRAWER, RunBar, keepsakesFit } from "../bar.tsx";
 import { layerOf, mapRows } from "../grid.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { ART, THING, VALUE } from "../shape.tsx";
 import { gangOf } from "../turn.tsx";
+import { walk } from "./runs.ts";
 import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
 import { ENDING_PICTURE, ENDING_SAID, SERVICE, route, viewsOf } from "../views.tsx";
 
@@ -47,18 +49,17 @@ function modelOf(s: GameState): Model {
   };
 }
 
-/** Every state of one run on `n`'s seed, played by the greedy player; healed after each step unless `heal` is false. */
-function walk(n: number, heal = true): GameState[] {
+/** Every state of one run on `n`'s seed, played by the greedy player with nothing eased: a lost one. */
+function lostWalk(n: number): GameState[] {
   const r = rand(1);
   let s = newRun(game, { seed: seed(n), difficulty: "regular" });
   const out: GameState[] = [];
   for (let i = 0; i < 6000; i++) {
     out.push(s);
     if (s.screen.screen === "over") break;
-    const legal = legalActions(game, s);
-    const next = step(game, s, greedyPolicy(r, legal, s, game).action, { events: false });
+    const next = step(game, s, greedyPolicy(r, legalActions(game, s), s, game).action, { events: false });
     if (!next.ok) break;
-    s = heal ? { ...next.state, run: { ...next.state.run, hp: next.state.run.maxHp } } : next.state;
+    s = next.state;
   }
   return out;
 }
@@ -76,7 +77,7 @@ const routeName = (m: Model): string => {
  */
 function wonWalk(): GameState[] {
   for (let n = 1; n <= 40; n++) {
-    const states = walk(n);
+    const states = [...walk(n)];
     const last = states[states.length - 1]!;
     if (last.screen.screen === "over" && observe(game, last).screen.view === "over" && (observe(game, last).screen as { readonly result: string }).result === "won") return states;
   }
@@ -152,11 +153,11 @@ describe("the things of the pages between fights", () => {
           }
       }
     expect(named).toBeGreaterThan(0);
-    // The shop's heading and its clean-out, the catch and the Gang page's item each have one.
+    // The shop's heading has one, and its clean-out the same: the cleaners' page says what they take out.
     const shop = pages.find((m) => routeName(m) === `service:${SERVICE.fence}`);
     expect(shop, "a run that met the cleaners").toBeDefined();
     const html = drawn(DESK, createElement(views.services![SERVICE.fence]!, { model: shop!, box: DESK, send }));
-    for (const id of ["t:the-cleaners", "t:clean-out"]) expect(html).toContain(`data-thing="${id}"`);
+    expect(html).toContain(`data-thing="${THING.term(TERM.cleaners)}"`);
   });
 });
 
@@ -207,8 +208,11 @@ describe("the keepsakes held", () => {
     const drawer = drawn(small, createElement(views.drawers[KEEPSAKE_DRAWER]!, { model: m, box: small, send }));
     expect([...drawer.matchAll(/data-held="([^"]+)"/g)].map((x) => x[1])).toEqual(all.map(ART.relic));
     const desk = drawn(DESK, createElement(RunBar, { m, box: DESK, send }));
-    expect(held(desk)).toEqual(all.map(ART.relic));
-    expect(tagsWith(desk, { "data-control": "keepsakes" })).toHaveLength(0);
+    // The desk's bar has room for more than a run ever finds; past that they are in the drawer too.
+    const wide = keepsakesFit(DESK, m.obs);
+    expect(wide).toBeGreaterThanOrEqual(25);
+    expect(held(desk)).toEqual(all.slice(0, all.length > wide ? wide - 1 : all.length).map(ART.relic));
+    expect(tagsWith(desk, { "data-control": "keepsakes" })).toHaveLength(all.length > wide ? 1 : 0);
   });
 });
 
@@ -266,7 +270,7 @@ describe("the slope on a phone", () => {
 
 describe("the ending", () => {
   const won = modelOf(WON[WON.length - 1]!);
-  const LOST = walk(7, false);
+  const LOST = lostWalk(7);
   const lost = modelOf(LOST[LOST.length - 1]!);
 
   it("is a run's end either way: its own picture, the run's summary and the way back to the title", () => {
