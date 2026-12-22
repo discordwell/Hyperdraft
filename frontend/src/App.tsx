@@ -14,7 +14,6 @@ import { DOOR, DRAFT, OLDER, ROGUELIKE } from './routes';
 const GameView = lazy(() => import('./pages/GameView'));
 const HSGameView = lazy(() => import('./pages/HSGameView'));
 const PKMGameView = lazy(() => import('./pages/PKMGameView'));
-const YGOGameView = lazy(() => import('./pages/YGOGameView').then(m => ({ default: m.YGOGameView })));
 const MCGameView = lazy(() => import('./pages/MCGameView'));
 const DepthsGameView = lazy(() => import('./pages/DepthsGameView').then(m => ({ default: m.DepthsGameView })));
 const SCPGameView = lazy(() => import('./pages/SCPGameView').then(m => ({ default: m.SCPGameView })));
@@ -92,7 +91,6 @@ export function App() {
           <Route path="/game/:matchId" element={<GameView />} />
           <Route path="/game/:matchId/hs" element={<HSGameView />} />
           <Route path="/game/:matchId/pkm" element={<PKMGameView />} />
-          <Route path="/game/:matchId/ygo" element={<YGOGameView />} />
           <Route path="/game/:matchId/mc" element={<MCGameView />} />
           <Route path="/game/:matchId/depths" element={<DepthsGameView />} />
           <Route path="/game/:matchId/scp" element={<SCPGameView />} />
