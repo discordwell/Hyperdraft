@@ -1,5 +1,5 @@
 // Keys on the run screens (SPEC §6.12): a number focuses that lead, reward or
-// upgrade's button, so Enter presses it; R, S and F take an off-duty day; N
+// card of the desk, so Enter presses it; R, S and F take an off-duty day; N
 // skips a card reward. Room 9 moves on at any key.
 
 import type { Snapshot, Store } from "../shared/app/store.ts";
@@ -28,9 +28,10 @@ export function hubKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
     }
     return false;
   }
-  // A day off's look (the owner, 2026-12-06): Esc puts away its removal dialog first, then goes back, nothing spent.
+  // A day off's look (the owner, 2026-12-06): Esc puts away its removal dialog or the card picked up first, then goes back, nothing spent.
   if (e.key === "Escape" && snap.ask !== null) {
     if (snap.removal !== null) store.setRemoval(null);
+    else if (snap.pickedUp !== null) store.pickUp(null);
     else store.askDayOff(null);
     return true;
   }
@@ -88,7 +89,7 @@ export function runKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
       }
       return false;
     case "study":
-      if (digit !== null) return focusNth("[data-region=study] [data-card-uid] button[data-action-key]", digit);
+      if (digit !== null && snap.pickedUp === null) return focusNth("[data-region=study] button[data-pick-up]", digit);
       return false;
     default:
       return false;

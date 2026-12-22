@@ -143,6 +143,8 @@ export type Snapshot = {
   readonly drawer: DrawerKind | null;
   /** The Fence's REMOVE A CARD dialog and the card picked in it (SPEC §7.4). */
   readonly removal: { readonly pick: CardUid | null } | null;
+  /** The key of the card picked up at the desk (run/PickedUp.tsx): what a second press will do to it. */
+  readonly pickedUp: string | null;
   readonly inspect: InspectTarget | null;
   /** One line under the controls: "That is no longer possible.", "2 of 2 spends used." */
   readonly status: string | null;
@@ -332,6 +334,7 @@ export class Store {
   private aimAt: number | null = null;
   private drawer: DrawerKind | null = null;
   private removal: { readonly pick: CardUid | null } | null = null;
+  private pickedUp: string | null = null;
   private inspectTarget: InspectTarget | null = null;
   private status: string | null = null;
   private announce: readonly string[] = [];
@@ -450,6 +453,7 @@ export class Store {
       aimAt: this.aiming === null ? null : this.aimAt,
       drawer: this.drawer,
       removal: this.removal,
+      pickedUp: this.pickedUp,
       inspect: this.inspectTarget,
       status: this.status,
       announce: this.announce,
@@ -815,6 +819,7 @@ export class Store {
     if (off !== this.ask) this.backOutOfDayOff();
     this.ask = off;
     this.removal = null;
+    this.pickedUp = null;
     this.emit();
   }
 
@@ -1061,6 +1066,7 @@ export class Store {
     this.aiming = null;
     this.inspectTarget = null;
     this.removal = null;
+    this.pickedUp = null;
     this.reconcileStaging();
     this.lastKind = r.replay.kind;
     // A heavy enemy's act and a boss's fall are timed by its class (theme/weight.ts; the owner, 2026-12-07, BRIEF 5.16),
@@ -1356,6 +1362,7 @@ export class Store {
     else if (this.inspectTarget !== null) this.inspectTarget = null;
     else if (this.drawer !== null) this.drawer = null;
     else if (this.removal !== null) this.removal = null;
+    else if (this.pickedUp !== null) this.pickedUp = null;
     else if (this.aiming !== null) this.aiming = null;
     else if (this.selected !== null) this.selected = null;
     else if (this.timeline.busy()) this.timeline.finish();
@@ -1386,6 +1393,12 @@ export class Store {
   /** Opens or closes the Fence's removal dialog; `pick` chooses the card REMOVE will send. */
   setRemoval(r: { readonly pick: CardUid | null } | null): void {
     this.removal = r;
+    this.emit();
+  }
+
+  /** Picks a card of the desk up, by the key that would work on it, or puts it back. Nothing is spent by it. */
+  pickUp(key: string | null): void {
+    this.pickedUp = key;
     this.emit();
   }
 
@@ -1429,6 +1442,7 @@ export class Store {
     this.aiming = null;
     this.drawer = null;
     this.removal = null;
+    this.pickedUp = null;
     this.inspectTarget = null;
     this.status = null;
     this.announce = [];

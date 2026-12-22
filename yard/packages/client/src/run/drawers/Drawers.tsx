@@ -269,7 +269,7 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["Board: 1 to 6, Enter", "focus a lead's FOLLOW, then press it; Left or Right moves between them"],
   ["R S F", "rest, study, the shop"],
   ["Reward: 1 to 3, Enter; N", "take a card or relic; skip"],
-  ["Study: 1 to 9, Enter", "focus an UPGRADE, then press it"],
+  ["Study: 1 to 9, Enter", "focus a card, pick it up; Enter again upgrades it"],
 ];
 
 function Help() {
