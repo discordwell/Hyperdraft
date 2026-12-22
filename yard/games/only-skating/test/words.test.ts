@@ -349,11 +349,11 @@ describe("the parts' words", () => {
     const at = (arm: LineTuning["bargain"]) => PART_KEYS.slice(0, 14).map((k) => partWords(k, { ...LINE_TUNING, bargain: arm }));
     expect(at("session")).toEqual([
       "The second trick of a kind you play in a turn puts one more symbol of that kind on the bar.",
-      "Each flip saves one more symbol from decay.",
+      "When you ride on, nothing comes off the bar.",
       "Start each fight with 1 Grip.",
       "Gain 2 Block for each grind you put on the bar.",
-      "Every landing deals a tenth more for each blessing awake.",
-      "Every trick adds 1 more to the line for each blessing awake.",
+      "Every landing deals a quarter more for each blessing awake.",
+      "Every trick adds 2 more to the line for each blessing awake.",
       "Start each fight with 8 Block.",
       "Your first trick each turn adds 4 more to the line.",
       "Gain 2 Block for each spin you put on the bar.",
@@ -361,12 +361,12 @@ describe("the parts' words", () => {
       "After you ride on, draw 1 more card next turn.",
       "Gain 7 Block for each Ultimate you land.",
       "Gain 10 Block when you land three kinds or more.",
-      "Every landing deals 3 more for each ride on this line.",
+      "Every landing deals 10 more for each ride on this line.",
     ]);
     const codex = at("codex");
     expect([codex[4], codex[5], codex[13]]).toEqual([
       "Gain 2 more energy on each fight's first turn.",
-      "Every trick adds 1 more to the line for each blessing you hold.",
+      "Every trick adds 2 more to the line for each blessing you hold.",
       "Your longest kind adds twice as much for each turn the line rode.",
     ]);
     for (const arm of ARMS) {
@@ -376,11 +376,10 @@ describe("the parts' words", () => {
   });
 
   it("a part's numbers are the tuning's: a number moved moves its words", () => {
-    const t: LineTuning = { ...LINE_TUNING, parts: { ...LINE_TUNING.parts, bellMetal: 2, foldedDeck: 2, wheelsShare: 0.2, organTrucks: 3, trenchWheels: 5 } };
+    const t: LineTuning = { ...LINE_TUNING, parts: { ...LINE_TUNING.parts, bellMetal: 2, wheelsShare: 0.2, organTrucks: 3, trenchWheels: 5 } };
     const at = (k: PartKey) => partWords(k, t);
-    expect([at("bell_metal_bearings"), at("folded_deck"), at("gods_wheels"), at("organ_trucks"), at("trench_wheels")]).toEqual([
+    expect([at("bell_metal_bearings"), at("gods_wheels"), at("organ_trucks"), at("trench_wheels")]).toEqual([
       "The second trick of a kind you play in a turn puts two more symbols of that kind on the bar.",
-      "Each flip saves two more symbols from decay.",
       "Every landing deals a fifth more for each blessing awake.",
       "Gain 3 Block for each grind you put on the bar.",
       "Every landing deals 5 more for each ride on this line.",

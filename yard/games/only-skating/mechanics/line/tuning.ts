@@ -39,11 +39,10 @@ export const LINE_TUNING: LineTuning = {
   // 6.3's fourteen parts, the line's numbers.
   parts: {
     bellMetal: 1,
-    foldedDeck: 1,
     slateTape: 1,
     organTrucks: 2,
-    wheelsShare: 0.1,
-    crackedDeck: 1,
+    wheelsShare: 0.25,
+    crackedDeck: 2,
     wirePads: 8,
     shrineNose: 4,
     brassKicktail: 2,
@@ -51,7 +50,7 @@ export const LINE_TUNING: LineTuning = {
     nightWheels: 1,
     marbleBearings: 7,
     patchworkDeck: 10,
-    trenchWheels: 3,
+    trenchWheels: 10,
     // The codex arm's Dark God's Wheels (attempts/codex/rules.json `parts`): 2 more energy on each fight's first turn.
     codexWheels: 2,
     flatCost: 1,

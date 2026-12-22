@@ -8,6 +8,8 @@ import type { PlanSource } from "../../../packages/wiki/src/plan/core.ts";
 import { held } from "../../../packages/wiki/src/plan/held.ts";
 import { planFaults } from "../../../packages/wiki/src/plan/plan.ts";
 import { game } from "../content/index.ts";
+import { PART_KEYS } from "../content/keys.ts";
+import { PARTS } from "../content/parts.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { own } from "../wiki/plan.ts";
@@ -18,10 +20,11 @@ const deal = coreDeal(source, own);
 const most = plan.acts.map((a) => (a.ways.find((w) => w.name === "Most hard fights") ?? a.ways[0]!).stops);
 
 describe("the plan of a run", () => {
-  it("can be drawn, and leaves out only the cards no run brings", () => {
+  it("can be drawn, and leaves out only the cards and parts no run brings", () => {
     expect(planFaults(plan)).toEqual([]);
     const cards = new Map(Object.values(game.content.cards).map((c) => [`c:${c.id}`, c.rarity as string]));
-    expect(unplanned(source, plan).filter((id) => cards.get(id) !== "special")).toEqual([]);
+    const gone = PART_KEYS.filter((k) => PARTS[k].from === "gone").map((k) => `r:${k}`);
+    expect(unplanned(source, plan).filter((id) => cards.get(id) !== "special" && !gone.includes(id))).toEqual([]);
   });
 
   it("holds every blessing of the gods", () => {

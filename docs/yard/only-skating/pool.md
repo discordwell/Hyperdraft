@@ -236,7 +236,7 @@ Where a part comes from is half of what it does.
 
 A list with nothing left to give deals an ordinary part.
 
-A part that only does something beside something else you have is not offered to you without it. Pro Model asks for a Style in your deck, Crossed Ledger for a debt you owe, Best Trick Medal for a card that says "the trick before it", and Cracked Deck and the Dark God's Wheels for a blessing. Dealt to anybody, the Medal did something in 5% of the fights it was held in and the last two in none.
+A part that only does something beside something else you have is not offered to you without it. Pro Model asks for a Style in your deck, Worn-In Deck for a deck of 15 cards or fewer, Crossed Ledger for a debt you owe, Best Trick Medal for a card that says "the trick before it", and Cracked Deck and the Dark God's Wheels for a blessing. Dealt to anybody, the Medal did something in 5% of the fights it was held in and the last two in none.
 
 ### Landing 1: the eight a player notices most
 
@@ -290,7 +290,7 @@ A part that only does something beside something else you have is not offered to
 | **Sawdust** | common | When you lose a symbol from the bar, +5 to the line. | dealt anywhere | Decay pays. | `shed` |
 | **Pro Model** | rare | Each fight starts with one of your Styles in play. | dealt anywhere | One Style is enough to build on. |  |
 | **Crossed Ledger** | rare | Your Bailiffs hit the other foes, not you, while any stand. | the Oathless Knight's own | Owe more, on purpose. |  |
-| **Worn-In Deck** | rare | When you shuffle your deck, put one of each kind you are missing on the bar. | the run list | The lap starts the mix. | `shuffle` |
+| **Worn-In Deck** | rare | When you shuffle your deck, put one of each kind on the bar. | the run list, for a deck of 15 or fewer | The lap starts the mix. | `shuffle` |
 | **Two-Tone Deck** | rare | A bar of exactly two kinds adds 1.5 to the multiplier, not 0.5. | dealt anywhere | Any two kinds, and no third. |  |
 | **Notched Deck** | rare | The last trick of a landing that fells a foe has 1 more point, for good. | the Huntsman's own | One trick grows all run long. |  |
 
@@ -302,6 +302,17 @@ A part that only does something beside something else you have is not offered to
 | **Unbending Plate** | rare | At the start of your turn you lose only half your Block. | the Unbending Captain's own | A wall that lasts. |  |
 | **Bolt Cutters** | uncommon | On the map, you can go to any stop on the next row. | dealt anywhere | Every shop and every hard fight is in reach. |  |
 | **All-Nighter** | uncommon | At a Rest you fix two cards. You can't sleep there any more. | dealt anywhere | Health is not coming back, so be better. |  |
+
+### The parts from before, made bigger
+
+Measured with four parts given to every run, these four did next to nothing: Folded Deck in 13% of the fights it was held in, Trench Wheels in 30% for 3 damage each, and the other two only beside a blessing.
+
+| Part | | It said | It says |
+|---|---|---|---|
+| **Folded Deck** | uncommon | Each flip saves one more symbol from decay. | When you ride on, nothing comes off the bar. |
+| **Trench Wheels** | boss | Every landing deals 3 more for each ride on this line. | 10 more |
+| **The Dark God's Wheels** | boss | Every landing deals a tenth more for each blessing awake. | a quarter more |
+| **Cracked Deck** | rare | Every trick adds 1 more to the line for each blessing awake. | 2 more |
 
 ## Made, spent, heard
 
