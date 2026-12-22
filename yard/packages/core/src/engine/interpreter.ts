@@ -27,11 +27,12 @@ import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import { finishCardPlay } from "./encounter.ts";
 import { spendLimit } from "./turn.ts";
+import { toldWave, waveSlotsAt } from "./waves.ts";
 import { aboutToAttack } from "./intents.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
-import { opsIn, progressSteps } from "../query.ts";
-import { faceOf, touchable } from "./lookup.ts";
+import { opsIn, progressSteps, windowsLit } from "../query.ts";
+import { caseDef, faceOf, touchable } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
@@ -174,8 +175,16 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.enemies.length;
     case "beaten":
       return enc.defeated.length;
+    case "litWindows":
+      return windowsLit(caseDef(es.game.content, enc.caseId), enc.progress).filter((lit) => lit).length;
     case "aboutToAttack":
       return enc.enemies.filter((e) => aboutToAttack(es, e)).length;
+    case "comingIn": {
+      const next = toldWave(enc);
+      return next === null ? 0 : waveSlotsAt(es, next).length;
+    }
+    case "turn":
+      return enc.turn;
     case "energy":
       return enc.player.energy;
     case "playedThisTurn":

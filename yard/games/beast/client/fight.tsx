@@ -64,7 +64,7 @@ import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
-import { CutStamp, FiledTab, TypedKey, cutOf, landsOn, Signs, sureOf, typedCard } from "./signs.tsx";
+import { CutStamp, FiledTab, TypedKey, cutOf, endsHeld, landsOn, Signs, sureOf, typedCard } from "./signs.tsx";
 import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -380,23 +380,6 @@ export function pileTip(pile: keyof typeof PILE_TIPS, g: Game): TipWords {
 /** What a press on a pile that opens says after its words. */
 export const PILE_OPENS = "Click it to see its cards.";
 
-/** The draw pile's words with the price of the next card drawn this turn, once there is one (`CageView.nextDraw`). */
-export const drawPileLine = (price: number | null): string => (price === null ? PILE_TIPS.draw.line : `${PILE_TIPS.draw.line} The next one you draw this turn gives the cage ${price} panic.`);
-
-/** A pile's count, and under it on the draw pile the panic the next card drawn gives the cage, once there is one. */
-export function PileCount(props: { readonly n: number; readonly field: string; readonly price: number | null }) {
-  const n = <span data-value-of={props.field}>{props.n}</span>;
-  if (props.price === null) return n;
-  return (
-    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", gap: 1, lineHeight: 1 }}>
-      {n}
-      <span style={{ display: "inline-flex", alignItems: "center", padding: "0 3px 0 1px", borderRadius: 7, fontSize: 12, ...WARN }}>
-        <Glyph name="panic" size={12} />+<span data-value-of={VALUE.nextDraw}>{props.price}</span>
-      </span>
-    </span>
-  );
-}
-
 /** The cards he can still play this turn, of how many, where his deck is his hand and the pack says how many (`playsPerTurn`); null in any other run. */
 export function playsLeft(g: Game, enc: { readonly plays: { readonly played: number; readonly limit: number } | null } | null): { readonly left: number; readonly limit: number } | null {
   return enc?.plays == null || !holdsWholeDeck(g) ? null : { left: Math.max(0, enc.plays.limit - enc.plays.played), limit: enc.plays.limit };
@@ -436,11 +419,9 @@ function BetterMark(props: { readonly name: string }) {
  * blank. The draw and discard piles open a drawer of their cards while they hold one (`send`). Regression (G2 r1 p1, the
  * looker-rules, 2026-12-17): a click on either did nothing, so what was left to draw or had gone by was never seen.
  */
-function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: TipWords; readonly n: number | null; readonly rect: Rect; readonly send?: (() => void) | undefined; readonly price?: number | null }) {
+function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: TipWords; readonly n: number | null; readonly rect: Rect; readonly send?: (() => void) | undefined }) {
   const opens = props.send !== undefined && props.n !== null && props.n > 0 ? props.send : undefined;
-  const price = props.price ?? null;
-  const said = props.pile === "draw" ? drawPileLine(price) : props.words.line;
-  const words = { title: props.words.title, line: opens === undefined ? said : `${said} ${PILE_OPENS}` };
+  const words = { title: props.words.title, line: opens === undefined ? props.words.line : `${props.words.line} ${PILE_OPENS}` };
   const tip = useSaid(words);
   const field = VALUE[props.pile];
   const style: CSSProperties = { ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: "var(--fs-xl)", ...(props.pile === "played" || props.pile === "exhausted" ? { opacity: 0.85, fontSize: "var(--fs-lg)" } : {}) };
@@ -450,7 +431,7 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: T
     <NamedUnder glyph={props.pile} name={PILE_NAMES[props.pile]}>
       <span data-pile-count="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
         <Glyph name={props.pile} size={props.pile === "draw" || props.pile === "discard" ? 26 : 22} />
-        {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <PileCount n={props.n} field={field} price={price} />}
+        {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={field}>{props.n}</span>}
       </span>
     </NamedUnder>
   );
@@ -1112,7 +1093,9 @@ export function cageNow(m: Pick<Model, "obs" | "shown" | "told">): CageTurn["cag
  */
 export function shutOn(c: CageTurn["cage"], taken: number): CageTurn["cage"] {
   const none = { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 } as const;
-  return { ...c, bars: Math.max(0, c.bars - taken), push: 0, door: none, things: c.things.map((x) => (x.inCage ? { ...x, inCage: false } : x)) };
+  // Nothing is in it that lets only some of the bars count.
+  const { counted: _counted, ...rest } = c;
+  return { ...rest, bars: Math.max(0, c.bars - taken), push: 0, door: none, things: c.things.map((x) => (x.inCage ? { ...x, inCage: false } : x)) };
 }
 
 /** A card picked up whose one play aims at no thing: a click anywhere in the room above the hand plays it. */
@@ -1884,6 +1867,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const typing = heldPlays.length === 0 ? shownTurn : (heldPlays.find((p) => p !== null && typedCard(p.signs) !== null) ?? null);
   const types = typedCard(typing?.signs ?? []);
   const typed = typing?.typed ?? {};
+  // What the turn's end does by the things' rules, and which bars count at its door: as it stands, or with the card held.
+  const signsNow = shownTurn?.signs ?? [];
+  const barsAt = cage === null ? null : (preview ?? cage);
+  const barsThen = barsAt === null ? { bars: 0, then: false } : { bars: barsAt.bars, ...(barsAt.counted === undefined ? {} : { counted: barsAt.counted }), then: preview !== null && (cage?.counted === undefined || preview.bars - (preview.counted?.bars ?? 0) !== cage.bars - cage.counted.bars) };
   const calming = cage?.things.some((x) => x.inCage && (aimedAt(x.uid)?.panic ?? x.panic) < x.panic) ?? false;
   // The cage's pick a card held or pointed at makes (Last One In, A Hundred Days; T3-noise-count (3)).
   const heldCard = card === null ? null : (held.hand.find((h) => h.uid === card) ?? null);
@@ -2069,7 +2056,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      <Signs things={signed} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} small={smallCard} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
+      <Signs things={signed} cage={l.cage} stage={l.stage} preview={preview} typed={typed} sure={sureOf(heldPlays)} ends={endsHeld(heldPlays, signsNow)} endsNow={signsNow} bars={barsThen} him={{ x: hero.feet.x - hero.height * 0.3, y: hero.feet.y - hero.height, w: hero.height * 0.6, h: hero.height }} block={{ now: v?.block ?? enc.block, end: preview?.block ?? v?.block ?? enc.block }} small={smallCard} mouth={{ x: hero.feet.x + hero.height * 0.14, y: hero.feet.y - hero.height * 0.82 }} hand={{ x: hero.feet.x + hero.height * 0.5, y: hero.feet.y - hero.height * 0.58 }} />
       <CagedIntents
         cage={l.cage}
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}
@@ -2210,7 +2197,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {toPlay !== null ? (
         <PlaysLeft {...toPlay} rect={l.piles.draw} />
       ) : (
-        <Pile pile="draw" words={pileTip("draw", played)} n={held.draw} rect={l.piles.draw} send={() => send({ kind: "drawer", open: DRAWER.draw })} price={cage?.nextDraw ?? null} />
+        <Pile pile="draw" words={pileTip("draw", played)} n={held.draw} rect={l.piles.draw} send={() => send({ kind: "drawer", open: DRAWER.draw })} />
       )}
       <Pile pile="discard" words={pileTip("discard", played)} n={held.discard} rect={l.piles.discard} send={() => send({ kind: "drawer", open: DRAWER.discard })} />
       <OutCards cards={held.out} rect={l.piles.played} o={o} most={toPlay?.limit ?? null} types={types} />

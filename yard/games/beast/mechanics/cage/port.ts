@@ -94,7 +94,6 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     ...(d.shy === undefined ? {} : { shy: d.shy }),
     ...(d.allOne === undefined ? {} : { allOne: d.allOne }),
     ...(d.parts === undefined ? {} : { parts: d.parts }),
-    ...(d.tally === undefined ? {} : { tally: d.tally }),
     hit,
     times,
     blow: moveBlow(es, e),
@@ -379,16 +378,12 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     give: (cards) => {
       for (const uid of cards) toHandOrDiscard(es, uid as CardUid);
     },
-    // The last cell's are the last the chassis caged, so those leave its list; each comes back as one that comes in now.
+    // The last cell's are the last the chassis caged: each comes in now, and is among the caged no more.
     letOut: (kinds) => {
-      for (let i = es.enc.defeated.length - 1, left = kinds.length; i >= 0 && left > 0; i--) {
-        if (es.enc.defeated[i]!.caged === undefined) continue;
-        es.enc.defeated.splice(i, 1);
-        left -= 1;
-      }
-      return kinds.map((kind) => {
+      const last = es.enc.defeated.flatMap((d) => d.caged ?? []).slice(-kinds.length);
+      return kinds.map((kind, i) => {
         const id = enemyId(kind);
-        return { uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null }), turn: es.enc.turn };
+        return { uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, was: last[i]! }), turn: es.enc.turn };
       });
     },
     fromBox: (uids) => outOfBox(es, uids),

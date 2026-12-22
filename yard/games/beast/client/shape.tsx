@@ -105,6 +105,9 @@ export type EndOffer = {
 /** It waits for others, so it has its hand up: at its nerve and kept out of the cage by another, or from the start where it goes in last (mechanics/cage/foes/head.ts). */
 export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">): boolean => x.waits === true && x.foe?.n === undefined && (x.fright >= x.nerve || x.foe?.ask === "head");
 
+/** The bars the cage's plate counts: those the door is judged on, which are fewer than are up while the Thing in the Old Wing is in the cage (`CageView.counted`). */
+export const barsDrawn = (c: Pick<CageView, "bars" | "counted">): number => (c.counted?.inside === true ? c.counted.bars : c.bars);
+
 /** The day a thing waits for by its own rule (mechanics/cage/foes/white.ts): "tomorrow" today, then his next card; null for one that waits for none. */
 export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => (x.foe?.ask !== "white" || x.foe.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
 
@@ -118,11 +121,11 @@ export type ThingAfter = { readonly fright: number; readonly panic: number; read
  */
 export type PlayPreview = {
   readonly bars: number;
+  /** Which of the bars count at the door after the play, as `CageView.counted`. */
+  readonly counted?: NonNullable<CageView["counted"]>;
   readonly push: number;
   /** What the cage pays after the play (`CageView.pays`). */
   readonly pays: CageView["pays"];
-  /** The cage's own panic after the play: a draw card's cards give it some, a calm takes it off. */
-  readonly own: number;
   readonly door: DoorForecast;
   readonly block: number;
   /** His health after the play: Final Round holds a short door for some of it (2026-12-22). */
@@ -428,9 +431,6 @@ export const CONTROL = {
   videos: "videos",
   book: "book",
   video: "video",
-  /** A5 (LN539): Nan's take-out offer, which opens his deck over her hatch, and the Back that shuts it. */
-  takeOutOpen: "take-out-open",
-  takeOutBack: "take-out-back",
 } as const;
 
 /** The game's drawers (`Views.drawers`), by name: the deck and the plan over any page; G2's past videos and the Site's book, from the cover. */
@@ -460,9 +460,6 @@ export const VALUE = {
   bars: "bars",
   push: "push",
   short: "short",
-  /** The cage's own panic, a part of its push, and the panic the next card drawn gives it. */
-  own: "cage-panic",
-  nextDraw: "next-draw",
   hype: "hype",
   noise: "noise",
   chalk: "chalk",
@@ -539,8 +536,8 @@ export const GLYPHS = [
   "hit", "cut", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and a nerve in parts
   "swing", "parts",
-  // a thing that counts his cards, and one that holds some
-  "tally", "net",
+  // a thing that holds some of his cards
+  "net",
   // A4 r3 (LN715): a spider entity's Derealizing, fading out of this world as the turn ends
   "fade",
   // a dare: its bet and its forfeit
@@ -558,13 +555,16 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A thing's class mark, by class (2.1: class is how hard it is to hold). */
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
-export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", parts: "parts", tally: "tally", stopped: "oneShort", halved: "push", net: "net" };
+export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", doors: "waits", parts: "parts", stopped: "oneShort", halved: "push", net: "net" };
 /** What a thing's own rule will do to something, drawn on it before it happens. */
 export type SignMark = { readonly key: string; readonly glyph: GlyphName; readonly n: number | null; readonly tip: TipWords };
 /** The mark of what a thing's own rule does, by the sign's kind (mechanics/cage/foes; 2026-12-22): on whatever it touches before it happens, and its stamp as it does. */
 export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   slips: "burst",
   stepsOver: "burst",
+  stepsOut: "burst",
+  walksIn: "push",
+  rams: "hit",
   cuts: "hit",
   sits: "lost",
   types: "loud",

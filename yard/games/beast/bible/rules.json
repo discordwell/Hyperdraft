@@ -93,7 +93,7 @@
     {
       "id": "cage.door",
       "by": "cage",
-      "text": "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. Some get out as the door shuts, and you see which before you end your turn. The cell takes every bar, and a new cage stands. An empty cage keeps its bars.",
+      "text": "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. Some get out as the door shuts, or are held only by bars that stood before this turn, and you see it before you end your turn. The cell takes every bar, and a new cage stands. An empty cage keeps its bars.",
       "kind": "exact",
       "examples": [
         "door-shuts",
@@ -214,15 +214,6 @@
       "kind": "exact",
       "examples": [
         "field-grey"
-      ]
-    },
-    {
-      "id": "cage.tally",
-      "by": "cage",
-      "text": "A thing can count the extra cards you draw while it is loose. It says how many a turn are free. Every one past those gives the cage panic of its own, 1 more than the last: 1, then 2, then 3. It pushes with what is in the cage. A burst or an empty cage leaves it: only calming the cage or a shut door takes it off.",
-      "kind": "exact",
-      "examples": [
-        "tally-counts"
       ]
     },
     {

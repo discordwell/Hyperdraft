@@ -9,6 +9,7 @@ import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { climb } from "../audio/light.ts";
 import { hz } from "../audio/kit.ts";
 import { plainBob } from "../audio/music.ts";
+import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 
 type Heard = Extract<Beat, { readonly beat: "sound" }> & { readonly at: number };
@@ -49,7 +50,7 @@ function walk(seed: number, most: number, held: boolean): Step[] {
   }
   return steps;
 }
-const steps = [walk(12, 2500, true), walk(2, 400, false)].flat();
+const steps = [walk(5, 2500, true), walk(2, 400, false)].flat();
 const sounds = (s: Step) => s.heard.map((h) => h.sound);
 const NOTES: Readonly<Record<string, number>> = { "note.low": hz("F4"), "note.mid": hz("D5"), "note.high": hz("C6") };
 /** How many semitones over C a note is struck, or null for a sound that is no note. */
@@ -127,6 +128,15 @@ describe("a run's sounds", () => {
       else if (!boss) expect(heard).toEqual([said[to.lantern.last!]]);
     }
   });
+
+  it("a keeper's great fall is heard once, as the fight ends, and not as it comes back as something else", () => {
+    const bosses = (g: GameState) => fight(g)?.enemies.filter((e) => game.content.enemies[e.enemy]?.role === "boss").map((e) => e.uid) ?? [];
+    const fell = steps.filter((s) => bosses(s.from).some((uid) => !bosses(s.to).includes(uid)) && engine.observe(s.to).run.hp > 0);
+    const [ends, turns] = [fell.filter((s) => fight(s.to) === null), fell.filter((s) => fight(s.to) !== null)];
+    expect([ends.length > 0, turns.length > 0]).toEqual([true, true]);
+    for (const s of ends) expect(sounds(s).filter((x) => x === "keeper.falls").length).toBe(1);
+    for (const s of turns) expect(sounds(s)).not.toContain("keeper.falls");
+  });
 });
 
 describe("a turn of many plays", () => {
@@ -151,6 +161,7 @@ describe("a turn of many plays", () => {
     state.run.deck[uid] = { uid, card: "moth_chorus" as never, tier: 0, lifetime: "run", origin: "900" as never };
     state.screen.enc.piles.hand.push({ uid, paired: false });
     state.screen.enc.player.energy = 9;
+    state.screen.enc.enemies.splice(1);
     state.screen.enc.enemies[0]!.hp = 400;
     const laid = act(state, "play:900")!;
     const drawn = act(laid.to, "endTurn:")!.heard.filter((h) => h.sound === "blow.stray" || h.sound === "blow.held");

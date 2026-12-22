@@ -37,7 +37,9 @@ export function payRows(pays: CageView["pays"]): readonly { readonly title: stri
   return [...(pays.rungs.length === 0 ? [] : [payTip(pays)]), ...(shut === 0 ? [] : [{ title: `Your shut cells pay ${shut}`, line: PAID }])];
 }
 
-const TAG: CSSProperties = { display: "inline-flex", alignItems: "center", background: PALETTE.paper, color: PALETTE.ink, border: `2.5px solid ${PALETTE.pink}`, borderRadius: 3, whiteSpace: "nowrap", lineHeight: 1 };
+/** The tag's edge, in the prize's colour. */
+const EDGE = `2.5px solid ${PALETTE.pink}`;
+const TAG: CSSProperties = { display: "inline-flex", alignItems: "center", background: PALETTE.paper, color: PALETTE.ink, border: EDGE, borderRadius: 3, whiteSpace: "nowrap", lineHeight: 1 };
 
 /** The prices a phone's short tag has room for: where the cage stands, and the next two. */
 const PHONE_RUNGS = 3;
