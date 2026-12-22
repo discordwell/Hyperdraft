@@ -925,6 +925,7 @@ export const ACT_KINDS = [
   "cuts",
   "types",
   "barks",
+  "forgets",
   "takes",
   "givesBack",
   "burns",

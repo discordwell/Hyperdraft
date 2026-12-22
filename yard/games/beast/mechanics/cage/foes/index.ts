@@ -12,6 +12,7 @@ import { clerk } from "./clerk.ts";
 import { crawler } from "./crawler.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { kennelDog } from "./kennel_dog.ts";
+import { labRat } from "./lab_rat.ts";
 import { masked } from "./masked.ts";
 import { runner } from "./runner.ts";
 import { security } from "./security.ts";
@@ -29,6 +30,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   clerk,
   typewriter,
   kennel_dog: kennelDog,
+  lab_rat: labRat,
   storm_arm: stormArm,
   runner,
 };
@@ -223,8 +225,11 @@ export function foesWalk(p: PointCtx): void {
     const asked: string[] = [];
     each(p, k, (hook, x) => {
       if (x.th.justIn === true || inCage.includes(x.uid) || x.inside) return;
+      const inside = s.inCage.length;
       hook(x, { inCage, nth: asked.filter((ask) => ask === x.me.ask).length });
       asked.push(x.me.ask);
+      // What a noise ran in has been told by its run-in (rules.ts `runIn`).
+      if (k === "walks" && s.inCage.length > inside) foesRanIn(p);
     });
   }
 }
