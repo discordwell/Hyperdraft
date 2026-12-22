@@ -12,7 +12,7 @@ import { PickCard } from "./dark.tsx";
 import { Place, Quiet, RelicPicture, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
 
-export function Shop(props: { readonly box: DesignBox; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[]; readonly legal: readonly { readonly key: ActionKey; readonly action: { readonly t: string } }[] }) {
+export function Shop(props: { readonly box: DesignBox; readonly act: number; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[]; readonly legal: readonly { readonly key: ActionKey; readonly action: { readonly t: string } }[] }) {
   const { stock, gold } = props;
   const wide = wideOf(props.box), k = wide / 1728;
   const [burning, setBurning] = useState(false);
@@ -20,7 +20,7 @@ export function Shop(props: { readonly box: DesignBox; readonly stock: FenceView
   const may = props.deck.filter(c => has(`removeCard:${c.uid}`) !== null);
   const short = gold < stock.removalPrice;
   return (
-    <Place box={props.box} region="fence" picture="shop">
+    <Place box={props.box} region="fence" picture={["shop", props.act]}>
       <style>{roadStyle}</style>
       {stock.cards.map((c, i) => (
         <ActionButton key={i} actionKey={c.sold ? null : has(`buyCard:${c.card.card}`)} className="road-pick" control={`card-${i}`} reason={c.sold ? "Sold" : `It costs ${c.price} gold`} style={{ left: (212 + i * 262) * k - 104, top: 142, width: 208, opacity: c.sold ? 0 : 1 }}>

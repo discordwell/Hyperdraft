@@ -17,14 +17,14 @@ import type { AnswerView, ChoiceView, LineView } from "./view.ts";
 const GLYPH: Readonly<Record<LineView["icon"], string>> = { gold: "gold", health: "health", most: "health", lantern: "lantern", dark: "lantern-out", card: "deck", relic: "relic", soot: "junk", burn: "grit", better: "upgrade", sail: "map", foe: "bleeding", wings: "draw" };
 const keyOf = (answer: string, card?: number): string => `mech:wick:${answer}${card === undefined ? "" : `:${card}`}`;
 
-export function Dark(props: { readonly box: DesignBox; readonly choice: ChoiceView; readonly deck: readonly CardView[] }) {
+export function Dark(props: { readonly box: DesignBox; readonly act: number; readonly choice: ChoiceView; readonly deck: readonly CardView[] }) {
   const { choice } = props;
   const [asking, setAsking] = useState<string | null>(null);
   const asked = choice.answers.find(a => a.id === asking) ?? null;
   const left = wideOf(props.box) - 690;
   const none = choice.answers.every(a => a.not !== null);
   return (
-    <Place box={props.box} region="dark" picture={choice.id} shade={`linear-gradient(90deg, transparent 42%, ${night(0.5)} 64%, ${night(0.72)})`}>
+    <Place box={props.box} region="dark" picture={[choice.id, props.act]} shade={`linear-gradient(90deg, transparent 42%, ${night(0.5)} 64%, ${night(0.72)})`}>
       <style>{roadStyle}</style>
       {asked !== null ? <Burn choice={asked} cards={props.deck.filter(c => asked.burns!.some(uid => uid === c.uid))} wide={wideOf(props.box)} back={() => setAsking(null)} /> : (
         <div style={{ position: "absolute", left, top: 0, bottom: 0, width: 620, display: "flex", flexDirection: "column", justifyContent: "center", gap: 14 }}>

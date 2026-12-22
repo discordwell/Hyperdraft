@@ -11,16 +11,16 @@ import { ROAD } from "./skin/look.ts";
 
 export const HIGH = 898;
 const urls = new Map<string, string>();
-const urlOf = (id: string): string => { const known = urls.get(id) ?? svgUrl(picture(id)); urls.set(id, known); return known; };
+const urlOf = (id: string, act: number): string => { const key = `${id}-${act}`, known = urls.get(key) ?? svgUrl(picture(id, act as 1 | 2 | 3)); urls.set(key, known); return known; };
 
 export const wideOf = (box: DesignBox, bar = BAR_H): number => (HIGH * box.size.w) / (box.size.h - bar);
 
-export function Place(props: { readonly box: DesignBox; readonly region: string; readonly picture?: string; readonly shade?: string; /** A page with no run bar over it stands in the whole window. */ readonly bare?: true; readonly children: ReactNode }) {
+export function Place(props: { readonly box: DesignBox; readonly region: string; /** What is painted there, and the act whose night it is. */ readonly picture?: readonly [string, number]; readonly shade?: string; /** A page with no run bar over it stands in the whole window. */ readonly bare?: true; readonly children: ReactNode }) {
   const bar = props.bare === true ? 0 : BAR_H;
   const scale = (props.box.size.h - bar) / HIGH;
   return (
     <div data-region={props.region} style={{ ...ROAD, position: "absolute", left: 0, right: 0, top: bar, bottom: 0, overflow: "hidden", background: "var(--chart-sea)", color: "var(--pale)", textAlign: "left" }}>
-      {props.picture !== undefined && <img src={urlOf(props.picture)} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "0 50%" }} />}
+      {props.picture !== undefined && <img src={urlOf(...props.picture)} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "0 50%" }} />}
       {props.shade !== undefined && <div style={{ position: "absolute", inset: 0, background: props.shade, pointerEvents: "none" }} />}
       <div style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box, bar), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
     </div>

@@ -1,122 +1,212 @@
-export const WIDTH = 1728;
-export const HEIGHT = 898;
+// What every picture of the road is painted with: a night for each act, its sky and its water, things with a lit side
+// and a dark side, and the one warm light. A picture is one SVG document 1728 by 898; `Paint` gathers it.
 
-const warm = '#ffd584';
-const warmBright = '#fff4bf';
-const moon = '#d9f4e8';
-const ink = '#050b1b';
+import { sheet } from "../../../sprites.ts";
 
-export function seeded(seed: number) {
-  let value = seed >>> 0;
-  return () => {
-    value = Math.imul(value, 1664525) + 1013904223 >>> 0;
-    return value / 4294967296;
-  };
-}
+export const W = 1728, H = 898;
+export type P = readonly [number, number];
+type Stop = readonly [number, string, number?];
 
-export function svg(body: string, defs = ''): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="xMidYMid slice">
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05091a"/><stop offset=".48" stop-color="#0d1c39"/><stop offset=".82" stop-color="#1b3850"/><stop offset="1" stop-color="#315a68"/></linearGradient>
-    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#183c52"/><stop offset=".42" stop-color="#0b263d"/><stop offset="1" stop-color="#030a1b"/></linearGradient>
-    <linearGradient id="waterDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#102d43"/><stop offset="1" stop-color="#020817"/></linearGradient>
-    <linearGradient id="rock" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#263c52"/><stop offset=".4" stop-color="#111c31"/><stop offset="1" stop-color="#040915"/></linearGradient>
-    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3d3040"/><stop offset=".45" stop-color="#211b2c"/><stop offset="1" stop-color="#090d1d"/></linearGradient>
-    <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#40526c"/><stop offset=".55" stop-color="#1b2942"/><stop offset="1" stop-color="#0a1328"/></linearGradient>
-    <radialGradient id="warmGlow"><stop offset="0" stop-color="${warmBright}" stop-opacity=".94"/><stop offset=".12" stop-color="${warm}" stop-opacity=".65"/><stop offset=".46" stop-color="#df9850" stop-opacity=".2"/><stop offset="1" stop-color="#c86c45" stop-opacity="0"/></radialGradient>
-    <radialGradient id="warmCore"><stop stop-color="#fffde0"/><stop offset=".35" stop-color="${warmBright}"/><stop offset="1" stop-color="#d67d43"/></radialGradient>
-    <linearGradient id="moonWash" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c9f7e6" stop-opacity=".12"/><stop offset="1" stop-color="#8bc6c5" stop-opacity="0"/></linearGradient>
-    <linearGradient id="quietFade" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#020817" stop-opacity="0"/><stop offset=".2" stop-color="#020817" stop-opacity=".12"/><stop offset=".55" stop-color="#020817" stop-opacity=".46"/><stop offset="1" stop-color="#020817" stop-opacity=".7"/></linearGradient>
-    <filter id="soft" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="18"/></filter>
-    <filter id="smallSoft" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="7"/></filter>
-    ${defs}
-  </defs>
-  ${body}</svg>`;
-}
+export type Night = { readonly zenith: string; readonly sky: string; readonly low: string; readonly haze: string; readonly moon: string; readonly rim: string; readonly far: string; readonly mid: string; readonly near: string; readonly deep: string; readonly water: string };
+export const nights: readonly [Night, Night, Night] = [
+  { zenith: "#060d22", sky: "#0f2646", low: "#285872", haze: "#6fa5ae", moon: "#fdf3d6", rim: "#b4e0e6", far: "#214862", mid: "#132f4a", near: "#0a1a30", deep: "#050c1a", water: "#0b2039" },
+  { zenith: "#070820", sky: "#191e4d", low: "#364585", haze: "#8295d6", moon: "#e4f1ff", rim: "#a9c8ff", far: "#323b78", mid: "#1e2554", near: "#0e1132", deep: "#07081a", water: "#131942" },
+  { zenith: "#0a0818", sky: "#251738", low: "#5d3459", haze: "#c08492", moon: "#ffe3cf", rim: "#eab4c6", far: "#482b50", mid: "#2b1a3a", near: "#150e25", deep: "#090614", water: "#1f1435" },
+];
+export const FLAME = { heart: "#fff6d8", glow: "#ffd58a", edge: "#f2a24a", ember: "#c4502c" } as const;
 
-export function background(horizon = 455, moonX = 1260, moonY = 190, moonR = 62, seed = 7, waterTone = 'water'): string {
-  const random = seeded(seed);
-  let stars = '';
-  for (let i = 0; i < 64; i++) {
-    const x = 45 + random() * 1450;
-    const y = 30 + random() * Math.max(90, horizon - 180);
-    const r = random() > .9 ? 2.2 : .75 + random() * 1.15;
-    stars += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#d7fff0" opacity="${(.16 + random() * .42).toFixed(2)}"/>`;
+export const f = (x: number): string => String(Math.round(x * 10) / 10);
+export const line = (points: readonly P[], close = false): string => `M${points.map(([x, y]) => `${f(x)} ${f(y)}`).join("L")}${close ? "Z" : ""}`;
+/** A curve through every point. */
+export function curve(points: readonly P[], close = false): string {
+  const n = points.length, at = (i: number): P => (close ? points[(i + n) % n]! : points[Math.max(0, Math.min(n - 1, i))]!);
+  let d = `M${f(points[0]![0])} ${f(points[0]![1])}`;
+  for (let i = 0; i < (close ? n : n - 1); i++) {
+    const [a, b, c, e] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    d += `C${f(b[0] + (c[0] - a[0]) / 6)} ${f(b[1] + (c[1] - a[1]) / 6)} ${f(c[0] - (e[0] - b[0]) / 6)} ${f(c[1] - (e[1] - b[1]) / 6)} ${f(c[0])} ${f(c[1])}`;
   }
-  const crescent = `<circle cx="${moonX}" cy="${moonY}" r="${moonR}" fill="#c9eee1" opacity=".1" filter="url(#soft)"/><circle cx="${moonX}" cy="${moonY}" r="${moonR}" fill="${moon}" opacity=".86"/><circle cx="${moonX + moonR * .27}" cy="${moonY - moonR * .16}" r="${moonR * .88}" fill="#10203a" opacity=".92"/>`;
-  return `<rect width="1728" height="898" fill="url(#sky)"/><path d="M0 ${horizon - 100}Q360 ${horizon - 135} 720 ${horizon - 84}T1450 ${horizon - 112}T1728 ${horizon - 75}V${horizon + 90}H0Z" fill="url(#moonWash)" opacity=".42"/>${stars}${crescent}<rect y="${horizon}" width="1728" height="${898 - horizon}" fill="url(#${waterTone})"/>`;
+  return d + (close ? "Z" : "");
 }
 
-export function farLand(horizon: number, points: string, opacity = .6): string {
-  return `<path d="M0 ${horizon}L${points}L1728 ${horizon}V${horizon + 58}H0Z" fill="#0b1930" opacity="${opacity}"/><path d="M0 ${horizon + 12}L${points}L1728 ${horizon + 12}" fill="none" stroke="#60909a" stroke-width="3" opacity="${opacity * .38}"/>`;
-}
+export class Paint {
+  readonly defs: string[] = [];
+  readonly out: string[] = [];
+  private readonly made = new Map<string, string>();
+  private s: number;
+  readonly night: Night;
+  /** Where the sea begins. */
+  readonly hz: number;
+  constructor(night: Night, hz: number, seed: number) { this.night = night; this.hz = hz; this.s = seed * 7919 + 9176; }
 
-export function haze(y: number, height = 100, opacity = .18): string {
-  return `<path d="M0 ${y}Q270 ${y - 32} 540 ${y - 4}T1080 ${y - 26}T1728 ${y - 12}V${y + height}H0Z" fill="#8ec8bf" opacity="${opacity}" filter="url(#soft)"/>`;
-}
-
-export function waterLines(y: number, seed = 11, intensity = 1): string {
-  const random = seeded(seed);
-  let lines = '';
-  for (let i = 0; i < 54; i++) {
-    const yy = y + 12 + random() * (880 - y);
-    const left = random() * 1060;
-    const length = 18 + random() * (160 - (yy - y) * .07);
-    const opacity = Math.max(.05, (.3 - (yy - y) / 1900) * intensity);
-    lines += `<path d="M${left.toFixed(1)} ${yy.toFixed(1)}q${(length * .27).toFixed(1)} -${(2 + random() * 5).toFixed(1)} ${(length * .52).toFixed(1)} 0t${(length * .48).toFixed(1)} 0" fill="none" stroke="#6eacaa" stroke-width="${(.7 + random() * 2).toFixed(1)}" opacity="${opacity.toFixed(2)}"/>`;
+  roll(): number { return (this.s = (Math.imul(this.s, 1664525) + 1013904223) >>> 0) / 4294967296; }
+  between(a: number, b: number): number { return a + (b - a) * this.roll(); }
+  add(...parts: string[]): void { this.out.push(...parts); }
+  /** Something the picture names: made once, asked for by what it is. */
+  private def(body: (id: string) => string): string {
+    const key = body("?");
+    let id = this.made.get(key);
+    if (id === undefined) { id = `n${this.made.size}`; this.made.set(key, id); this.defs.push(body(id)); }
+    return `url(#${id})`;
   }
-  return lines;
-}
-
-export function reflection(x: number, y: number, width = 150, seed = 3): string {
-  const random = seeded(seed);
-  let marks = `<path d="M${x - width * .2} ${y}Q${x} ${y + 18} ${x + width * .2} ${y}" fill="none" stroke="#ffe4a0" stroke-width="4" opacity=".42"/>`;
-  for (let i = 0; i < 18; i++) {
-    const yy = y + 16 + i * (10 + random() * 12);
-    const span = width * (.16 + random() * .72) * (1 - i / 28);
-    const left = x - span / 2 + (random() - .5) * 34;
-    marks += `<path d="M${left.toFixed(1)} ${yy.toFixed(1)}q${(span * .28).toFixed(1)} ${(-2 + random() * 4).toFixed(1)} ${(span * .7).toFixed(1)} 0t${(span * .3).toFixed(1)} 0" stroke="#e9bb79" stroke-width="${(1 + random() * 3).toFixed(1)}" opacity="${(.08 + (1 - i / 22) * .27).toFixed(2)}" fill="none"/>`;
+  private stops(stops: readonly Stop[]): string { return stops.map(([at, color, a]) => `<stop offset="${at}" stop-color="${color}"${a === undefined ? "" : ` stop-opacity="${a}"`}/>`).join(""); }
+  /** A gradient over the thing it fills, or between two points of the page. */
+  lin(stops: readonly Stop[], to: P = [0, 1], page?: readonly [number, number, number, number]): string {
+    return this.def(id => (page === undefined ? `<linearGradient id="${id}" x1="0" y1="0" x2="${to[0]}" y2="${to[1]}">` : `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(page[0])}" y1="${f(page[1])}" x2="${f(page[2])}" y2="${f(page[3])}">`) + `${this.stops(stops)}</linearGradient>`);
   }
-  return marks;
-}
+  rad(stops: readonly Stop[]): string { return this.def(id => `<radialGradient id="${id}">${this.stops(stops)}</radialGradient>`); }
+  soft(n: number): string { return this.def(id => `<filter id="${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${n}"/></filter>`); }
+  clip(d: string): string { return this.def(id => `<clipPath id="${id}"><path d="${d}"/></clipPath>`); }
+  fade(stops: readonly Stop[], page: readonly [number, number, number, number]): string {
+    const g = this.lin(stops, [0, 1], page);
+    return this.def(id => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${g}"/></mask>`);
+  }
 
-export function warmLight(x: number, y: number, radius = 150): string {
-  return `<circle cx="${x}" cy="${y}" r="${radius}" fill="url(#warmGlow)" opacity=".8" filter="url(#soft)"/><circle cx="${x}" cy="${y}" r="${radius * .44}" fill="url(#warmGlow)" opacity=".58"/><circle cx="${x}" cy="${y}" r="${Math.max(4, radius * .08)}" fill="url(#warmCore)"/>`;
-}
+  // ---- the night -------------------------------------------------------------------------------------------------
 
-export function lantern(x: number, y: number, scale = 1): string {
-  return `<g transform="translate(${x} ${y}) scale(${scale})"><path d="M-15 -30Q0 -43 15 -30L13 -20H-13Z" fill="#161b2a" stroke="#9c815c" stroke-width="3"/><path d="M-22 -21H22L17 24Q0 34 -17 24Z" fill="#2b2631" stroke="#b78a59" stroke-width="3"/><path d="M-11 -13H11L9 18Q0 24 -9 18Z" fill="url(#warmCore)"/><path d="M-18 -8H18M-17 12H17" stroke="#151726" stroke-width="3" opacity=".78"/><path d="M-9 -31Q0 -57 9 -31" fill="none" stroke="#bd9a6a" stroke-width="3"/><path d="M-14 27H14" stroke="#111525" stroke-width="5"/></g>`;
-}
-
-export function rock(x: number, y: number, sx: number, sy: number, detail = true): string {
-  let marks = '';
-  if (detail) {
-    const random = seeded((x * 13 + y * 7) | 0);
-    for (let i = 0; i < 10; i++) {
-      const xx = x + (random() - .5) * sx * .8;
-      const yy = y - random() * sy * .72;
-      marks += `<path d="M${xx.toFixed(1)} ${yy.toFixed(1)}l${(sx * (.05 + random() * .11)).toFixed(1)} ${(sy * (.02 + random() * .08)).toFixed(1)}" stroke="#638393" stroke-width="${(1 + random() * 3).toFixed(1)}" opacity=".32"/>`;
+  sky(moon: { x: number; y: number; r: number; dark?: number } | null, clouds = 0.55): void {
+    const n = this.night;
+    this.add(`<rect width="${W}" height="${this.hz + 2}" fill="${this.lin([[0, n.zenith], [0.5, n.sky], [0.88, n.low], [1, n.haze]])}"/>`);
+    let stars = "";
+    for (let i = 0; i < 170; i++) {
+      const x = this.between(0, W), y = this.roll() ** 1.5 * this.hz * 0.86, r = this.roll() < 0.06 ? this.between(1.7, 2.5) : this.between(0.6, 1.4);
+      if (moon !== null && Math.hypot(x - moon.x, y - moon.y) < moon.r * 1.4) continue;
+      stars += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" opacity="${f(this.between(0.25, 0.95))}"/>`;
+    }
+    this.add(`<g fill="#e9f0ff">${stars}</g>`);
+    if (moon !== null) {
+      const { x, y, r, dark = 0.55 } = moon, disc = `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+      this.add(`<circle cx="${x}" cy="${y}" r="${r * 6}" fill="${this.rad([[0, n.moon, 0.34], [0.2, n.moon, 0.17], [0.5, n.haze, 0.06], [1, n.haze, 0]])}"/>`,
+        `<path d="${disc}" fill="${n.moon}"/>`, `<g clip-path="${this.clip(disc)}"><g fill="${n.haze}" opacity=".28"><circle cx="${f(x + r * 0.42)}" cy="${f(y - r * 0.25)}" r="${f(r * 0.2)}"/><circle cx="${f(x + r * 0.5)}" cy="${f(y + r * 0.34)}" r="${f(r * 0.26)}"/><circle cx="${f(x + r * 0.12)}" cy="${f(y + r * 0.55)}" r="${f(r * 0.13)}"/></g>
+        <circle cx="${f(x - r * dark)}" cy="${f(y - r * 0.12)}" r="${f(r * 1.02)}" fill="${n.sky}" opacity=".94" filter="${this.soft(r * 0.09)}"/></g>`);
+    }
+    if (clouds > 0) this.clouds(moon, clouds);
+  }
+  /** Long torn cloud: dark over the whole sky, bright where the moon is behind it. */
+  private clouds(moon: { x: number; y: number; r: number } | null, a: number): void {
+    const n = this.night, seed = Math.floor(this.roll() * 90);
+    const torn = (color: string, k: number, cut: number, s: number) => {
+      const [r, g, b] = [1, 3, 5].map(i => (parseInt(color.slice(i, i + 2), 16) / 255).toFixed(3));
+      return this.def(id => `<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".0026 .0125" numOctaves="5" seed="${s}"/><feColorMatrix values="0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} ${k} 0 0 0 ${-cut}"/></filter>`);
+    };
+    const all = this.fade([[0, "#fff", 0.5], [0.55, "#fff", 0.9], [1, "#fff", 0]], [0, 0, 0, this.hz]);
+    this.add(`<g mask="${all}" opacity="${a}"><rect width="${W}" height="${this.hz}" filter="${torn(n.low, 4.4, 2.2, seed)}"/></g>`);
+    if (moon !== null) {
+      const near = this.def(id => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><ellipse cx="${moon.x}" cy="${moon.y + 14}" rx="${moon.r * 5.4}" ry="${moon.r * 2.6}" fill="${this.rad([[0, "#fff", 0.95], [0.4, "#fff", 0.5], [1, "#fff", 0]])}"/></mask>`);
+      this.add(`<g mask="${near}" opacity="${a}"><rect width="${W}" height="${this.hz}" filter="${torn(n.moon, 4.4, 2.1, seed)}"/></g>`);
     }
   }
-  return `<path d="M${x - sx / 2} ${y}Q${x - sx * .38} ${y - sy * .55} ${x - sx * .1} ${y - sy * .78}Q${x + sx * .08} ${y - sy} ${x + sx * .27} ${y - sy * .66}Q${x + sx * .47} ${y - sy * .72} ${x + sx / 2} ${y}Z" fill="url(#rock)" stroke="#0a1020" stroke-width="5"/>${marks}`;
-}
+  /** Far hills, each line of them nearer and darker. */
+  hills(y: number, tall: number, color: string, from = 0, to = W, fadeTo: string | null = null): string {
+    let pts: P[] = [[from, y], [from + (to - from) * 0.24, y - tall * this.between(0.5, 1)], [from + (to - from) * 0.55, y - tall * this.between(0.15, 0.6)], [from + (to - from) * 0.8, y - tall * this.between(0.4, 0.9)], [to, y]];
+    for (let t = 0, by = tall * 0.42; t < 5; t++, by *= 0.52) pts = pts.flatMap((p, i) => { const q = pts[i + 1]; return q === undefined ? [p] : [p, [(p[0] + q[0]) / 2, Math.min(y, (p[1] + q[1]) / 2 + (this.roll() - 0.5) * by)] as P]; });
+    return `<path d="${line([...pts, [to, this.hz + 1], [from, this.hz + 1]], true)}" fill="${this.lin([[0, color], [1, fadeTo ?? this.night.low]])}"/>`;
+  }
+  haze(a = 0.5, high = 90): void {
+    this.add(`<rect y="${this.hz - high}" width="${W}" height="${high * 1.5}" fill="${this.lin([[0, this.night.haze, 0], [0.64, this.night.haze, a], [1, this.night.haze, 0]])}"/>`);
+  }
 
-export function pip(x: number, y: number, scale = 1, pose: 'back' | 'side' | 'kneel' = 'back', lit = true): string {
-  const side = pose === 'side' ? 1 : 0;
-  const lanternPart = lit ? lantern(58, -48, .7) : `<g transform="translate(58 -48) scale(.7)"><path d="M-15 -30Q0 -43 15 -30L13 -20H-13Z" fill="#111625" stroke="#5b6173" stroke-width="3"/><path d="M-22 -21H22L17 24Q0 34 -17 24Z" fill="#111625" stroke="#5b6173" stroke-width="3"/><path d="M-18 -8H18M-17 12H17" stroke="#090d1b" stroke-width="3"/></g>`;
-  const wingSide = pose === 'side' ? `<path d="M-9 -62Q-9 -143 48 -181Q83 -145 53 -73L24 -40Z" fill="#a1514c" stroke="#0a1020" stroke-width="6"/><path d="M47 -173Q64 -130 44 -85" fill="none" stroke="#df9b71" stroke-width="7" opacity=".68"/>` : '';
-  return `<g transform="translate(${x} ${y}) scale(${scale})"><ellipse cx="0" cy="18" rx="62" ry="18" fill="#020711" opacity=".7"/><g transform="rotate(${pose === 'kneel' ? -8 : 0})"><path d="M-8 -78Q-56 -141 -98 -111Q-113 -61 -64 -31L-8 -40Z" fill="#88484b" stroke="#070d1d" stroke-width="7"/><path d="M8 -78Q56 -141 98 -111Q113 -61 64 -31L8 -40Z" fill="#9b514e" stroke="#070d1d" stroke-width="7"/><path d="M-82 -101Q-47 -106 -18 -71M82 -101Q47 -106 18 -71" fill="none" stroke="#d59679" stroke-width="6" opacity=".7"/><path d="M-52 -75Q-28 -65 -14 -42M52 -75Q28 -65 14 -42" fill="none" stroke="#e2b18a" stroke-width="5" opacity=".62"/>${wingSide}<path d="M-29 -75Q0 -98 29 -75L42 18Q0 53 -42 18Z" fill="#172137" stroke="#070d1d" stroke-width="6"/><path d="M-43 -66Q0 -85 43 -66L28 -30Q0 -17 -28 -30Z" fill="#d8c9a7" stroke="#0b1220" stroke-width="5"/><circle cx="0" cy="-97" r="29" fill="#172137" stroke="#070d1d" stroke-width="6"/><circle cx="-10" cy="-101" r="5" fill="#d5efe1"/><circle cx="10" cy="-101" r="5" fill="#d5efe1"/><path d="M-21 -113Q-39 -148 -59 -151M21 -113Q39 -148 59 -151" stroke="#1a263d" stroke-width="4" fill="none"/>${lanternPart}<path d="M-24 15L-41 63M24 15L41 63" stroke="#111a2d" stroke-width="14"/><path d="M-58 68L-25 66M25 66L58 68" stroke="#070d1a" stroke-width="12" stroke-linecap="round"/></g></g>`;
-}
+  // ---- the water ------------------------------------------------------------------------------------------------
 
-export function mast(x: number, base: number, height: number, broken = false): string {
-  const top = base - height;
-  return `<path d="M${x - 8} ${base}L${x - 2} ${top}L${x + 9} ${top + 5}L${x + 7} ${base}Z" fill="#13172a" stroke="#506479" stroke-width="3"/>${broken ? `<path d="M${x} ${top + 5}L${x + 57} ${top + 42}" stroke="#11172a" stroke-width="9"/><path d="M${x + 49} ${top + 34}l17 6-12 9" fill="#2d3648"/>` : ''}`;
-}
+  /** The sea from the horizon down, giving back what stands over it. */
+  water(over = "", still = false): void {
+    const n = this.night, deep = H - this.hz;
+    this.add(`<rect y="${this.hz}" width="${W}" height="${deep}" fill="${this.lin([[0, n.low], [0.1, n.far], [0.4, n.water], [1, n.deep]])}"/>`);
+    if (over !== "") {
+      const wave = this.def(id => `<filter id="${id}" filterUnits="userSpaceOnUse" x="0" y="${this.hz}" width="${W}" height="${deep}" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".004 .11" numOctaves="2" seed="4"/><feColorMatrix values="1 0 0 0 0 0 0 0 0 .5 0 0 0 0 0 0 0 0 0 1" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="${still ? 4 : 34}" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="${still ? 0.4 : 1.1}"/></filter>`);
+      this.add(`<g mask="${this.fade([[0, "#fff", still ? 0.75 : 0.62], [0.7, "#fff", still ? 0.4 : 0.1], [1, "#fff", 0]], [0, this.hz, 0, H])}"><g filter="${wave}"><g transform="translate(0 ${2 * this.hz}) scale(1 -1)">${over}</g></g></g>`);
+    }
+    if (still) return;
+    let light = "", dark = "";
+    for (let i = 0; i < 250; i++) {
+      const t = this.roll() ** 1.7, y = this.hz + 3 + t * (deep - 6), long = 8 + t * this.between(40, 170), x = this.between(-60, W);
+      const d = `M${f(x)} ${f(y)}q${f(long / 2)} ${f(-1 - 3 * t)} ${f(long)} 0`;
+      if (i % 3 === 0) dark += d; else light += d;
+    }
+    this.add(`<path d="${light}" stroke="${n.rim}" stroke-opacity=".13" stroke-width="1.5" fill="none"/><path d="${dark}" stroke="${n.deep}" stroke-opacity=".5" stroke-width="2.4" fill="none"/>`);
+  }
+  /** A light lying broken on the water under `x`. */
+  glitter(x: number, reach: number, wide: number, color: string, a = 0.7, from = this.hz + 2): void {
+    let out = "";
+    for (let y = from, i = 0; y < from + reach; y += 3 + ((y - from) / reach) * 11, i++) {
+      const t = (y - from) / reach, w = wide * (0.35 + t * 0.9) * this.between(0.3, 1), off = (this.roll() - 0.5) * wide * (0.25 + t * 0.7);
+      out += `<rect x="${f(x + off - w / 2)}" y="${f(y)}" width="${f(w)}" height="${f(1.6 + t * 2.6)}" rx="1.4" opacity="${(a * (1 - t) ** 1.1 * this.between(0.55, 1)).toFixed(2)}"/>`;
+    }
+    this.add(`<g fill="${color}">${out}</g>`);
+  }
+  /** Water breaking white along the foot of something. */
+  foam(x0: number, x1: number, y: number, a = 0.5): string {
+    let d = "";
+    for (let x = x0; x < x1; x += this.between(14, 40)) d += `M${f(x)} ${f(y + this.between(-3, 4))}q${f(this.between(6, 16))} ${f(this.between(-5, -1))} ${f(this.between(16, 44))} ${f(this.between(-1, 2))}`;
+    return `<path d="${d}" stroke="${this.night.rim}" stroke-opacity="${a}" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+  }
 
-export function planks(x: number, y: number, width: number, height: number, seed = 1): string {
-  const random = seeded(seed);
-  let out = `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="4" fill="url(#wood)" stroke="#080d1b" stroke-width="6"/>`;
-  for (let yy = y + 16; yy < y + height; yy += 24) out += `<path d="M${x + 8} ${yy}Q${x + width * .35} ${yy + (random() * 6 - 3)} ${x + width * .68} ${yy - 1}T${x + width - 8} ${yy + random() * 4 - 2}" stroke="#506071" stroke-width="2" opacity=".36" fill="none"/>`;
-  for (let xx = x + 58; xx < x + width; xx += 92) out += `<path d="M${xx} ${y}l${(random() * 8 - 4).toFixed(1)} ${height}" stroke="#0a1020" stroke-width="4" opacity=".4"/>`;
-  return out;
+  // ---- things ---------------------------------------------------------------------------------------------------
+
+  /**
+   * A thing with volume: its own colour from top to foot, a cool edge on the moon's side, and the warm light falling on
+   * it from where the light stands. `cool` and `hot` are how far that edge reaches in, across and down.
+   */
+  solid(d: string, colors: readonly [string, string], o: { cool?: P; coolA?: number; hot?: { x: number; y: number; r: number; a?: number }; edge?: P; across?: boolean; more?: string } = {}): string {
+    const n = this.night, clip = this.clip(d);
+    return `<path d="${d}" fill="${this.lin([[0, colors[0]], [1, colors[1]]], o.across === true ? [1, 0] : [0, 1])}"/><g clip-path="${clip}">` +
+      (o.more ?? "") +
+      (o.cool === undefined ? "" : `<path d="${d}" fill="none" stroke="${n.rim}" stroke-width="5" stroke-opacity="${o.coolA ?? 0.55}" transform="translate(${o.cool[0]} ${o.cool[1]})" filter="${this.soft(1.4)}"/>`) +
+      (o.hot === undefined ? "" : `<circle cx="${o.hot.x}" cy="${o.hot.y}" r="${o.hot.r}" fill="${this.rad([[0, FLAME.glow, 0.62], [0.4, FLAME.edge, 0.26], [1, FLAME.ember, 0]])}" opacity="${o.hot.a ?? 1}"/>`) +
+      (o.edge === undefined || o.hot === undefined ? "" : `<g mask="${this.def(id => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><circle cx="${o.hot!.x}" cy="${o.hot!.y}" r="${o.hot!.r * 1.5}" fill="${this.rad([[0, "#fff"], [0.6, "#fff", 0.7], [1, "#fff", 0]])}"/></mask>`)}"><path d="${d}" fill="none" stroke="${FLAME.glow}" stroke-width="5" stroke-opacity=".85" transform="translate(${o.edge[0]} ${o.edge[1]})" filter="${this.soft(1.2)}"/></g>`) + "</g>";
+  }
+  /** A rock worn by the sea: its outline, and the planes it breaks into. */
+  rock(x: number, y: number, w: number, h: number, o: { hot?: { x: number; y: number; r: number; a?: number }; tone?: readonly [string, string]; foam?: boolean } = {}): string {
+    const n = this.night;
+    let top: P[] = [[x, y], [x + w * this.between(0.08, 0.16), y - h * this.between(0.42, 0.6)], [x + w * this.between(0.3, 0.42), y - h * this.between(0.86, 1)], [x + w * this.between(0.56, 0.68), y - h * this.between(0.72, 0.94)], [x + w * this.between(0.84, 0.92), y - h * this.between(0.3, 0.5)], [x + w, y]];
+    for (let t = 0, by = h * 0.2; t < 3; t++, by *= 0.5) top = top.flatMap((p, i) => { const q = top[i + 1]; return q === undefined ? [p] : [p, [(p[0] + q[0]) / 2 + (this.roll() - 0.5) * by, (p[1] + q[1]) / 2 + (this.roll() - 0.5) * by] as P]; });
+    const d = line([...top, [x + w * 0.9, y + 8], [x + w * 0.1, y + 8]], true);
+    let planes = "";
+    for (let i = 2; i < top.length - 2; i += 3) { const p = top[i]!, down = y - p[1]; planes += `M${f(p[0])} ${f(p[1])}l${f(this.between(-0.1, 0.24) * w * 0.4)} ${f(down * this.between(0.35, 0.6))}l${f(this.between(-0.16, 0.2) * w * 0.3)} ${f(down * this.between(0.2, 0.4))}`; }
+    const tone = o.tone ?? [n.mid, n.deep];
+    return this.solid(d, tone, { cool: [2, 4], ...(o.hot === undefined ? {} : { hot: o.hot, edge: [o.hot.x > x + w / 2 ? -3 : 3, 4] as P }), more: `<path d="${planes}" stroke="${n.deep}" stroke-width="3" stroke-opacity=".7" fill="none"/><path d="${planes}" stroke="${n.rim}" stroke-width="1.2" stroke-opacity=".22" fill="none" transform="translate(-2 1)"/>` }) +
+      (o.foam === false ? "" : this.foam(x - 6, x + w, y + 5, 0.4));
+  }
+  /** Stone laid in courses inside an outline. */
+  courses(d: string, x0: number, x1: number, y0: number, y1: number, tall: number, long: number, a = 0.35): string {
+    let marks = "";
+    for (let y = y0, r = 0; y < y1; y += tall, r++) {
+      marks += `M${f(x0)} ${f(y)}H${f(x1)}`;
+      for (let x = x0 + (r % 2) * long * 0.5 + this.between(-6, 6); x < x1; x += long * this.between(0.7, 1.3)) marks += `M${f(x)} ${f(y)}v${tall}`;
+    }
+    return `<g clip-path="${this.clip(d)}"><path d="${marks}" stroke="${this.night.deep}" stroke-width="2" stroke-opacity="${a}" fill="none"/><path d="${marks}" stroke="${this.night.rim}" stroke-width="1" stroke-opacity="${a * 0.3}" fill="none" transform="translate(1.500 1.500)"/></g>`;
+  }
+
+  // ---- the warm light -------------------------------------------------------------------------------------------
+
+  glow(x: number, y: number, r: number, a = 0.6): string {
+    return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${this.rad([[0, FLAME.glow, 1], [0.16, FLAME.glow, 0.5], [0.45, FLAME.edge, 0.16], [1, FLAME.edge, 0]])}" opacity="${a}"/>`;
+  }
+  flame(x: number, y: number, h: number): string {
+    const tongue = (s: number, color: string) => `<path transform="translate(${f(x)} ${f(y)}) scale(${f(h * s / 10) } ${f(h * s / 10)})" d="M0 0C-3.400 0-4.600-2.600-3.600-5C-3-6.500-1.200-7.200-.8-10C1.400-8.400 4.300-5.600 4-2.700C3.800-.9 2.200 0 0 0Z" fill="${color}"/>`;
+    return tongue(1, FLAME.edge) + tongue(0.74, FLAME.glow) + tongue(0.44, FLAME.heart);
+  }
+  /** A lantern standing or hanging, lit or not. */
+  lantern(x: number, y: number, h: number, lit = true): string {
+    const w = h * 0.52;
+    return `<g transform="translate(${f(x)} ${f(y)})"><path d="M${f(-w * 0.42)} ${f(-h * 0.72)}L${f(w * 0.42)} ${f(-h * 0.72)}L${f(w * 0.5)} ${f(-h * 0.12)}H${f(-w * 0.5)}Z" fill="${lit ? FLAME.glow : "#1b2a44"}"/>${lit ? this.flame(0, -h * 0.14, h * 0.4) : ""}
+      <path d="M${f(-w * 0.5)} ${f(-h * 0.12)}V0H${f(w * 0.5)}V${f(-h * 0.12)}ZM${f(-w * 0.56)} ${f(-h * 0.7)}L0 ${f(-h * 0.92)}L${f(w * 0.56)} ${f(-h * 0.7)}Z" fill="#241d33"/>
+      <path d="M${f(-w * 0.42)} ${f(-h * 0.72)}L${f(-w * 0.5)} ${f(-h * 0.1)}M${f(w * 0.42)} ${f(-h * 0.72)}L${f(w * 0.5)} ${f(-h * 0.1)}M0 ${f(-h * 0.72)}V${f(-h * 0.1)}M${f(-w * 0.3)} ${f(-h * 0.88)}a${f(w * 0.3)} ${f(h * 0.14)} 0 0 1 ${f(w * 0.6)} 0" stroke="#241d33" stroke-width="${f(Math.max(1.4, h * 0.045))}" fill="none"/></g>`;
+  }
+  /** Sparks, or mist in a beam, thinning as they rise. */
+  sparks(x: number, y: number, wide: number, high: number, n: number, color: string = FLAME.edge): string {
+    let out = "";
+    for (let i = 0; i < n; i++) { const t = this.roll(); out += `<circle cx="${f(x + (this.roll() - 0.5) * wide * (0.3 + t))}" cy="${f(y - t * high)}" r="${f(this.between(0.8, 2.6) * (1 - t * 0.5))}" opacity="${f(0.95 - t * 0.8)}"/>`; }
+    return `<g fill="${color}">${out}</g>`;
+  }
+  /** Pip, the game's own drawing of him put into the night: `h` high, his feet at (x, y). */
+  pip(x: number, y: number, h: number, o: { flip?: boolean; pose?: string; lit?: boolean } = {}): string {
+    const drawn = sheet("hero", o.pose ?? "idle") ?? "";
+    const night = this.def(id => `<filter id="${id}" color-interpolation-filters="sRGB"><feColorMatrix values=".62 0 0 0 0 0 .62 0 0 .01 0 0 .82 0 .04 0 0 0 1 0"/></filter>`);
+    return (o.lit === false ? "" : this.glow(x + (o.flip === true ? -h * 0.26 : h * 0.26), y - h * 0.34, h * 1.9, 0.6)) +
+      `<g transform="translate(${f(x)} ${f(y)})${o.flip === true ? " scale(-1 1)" : ""}" filter="${night}">${drawn.replace(/^<svg[^>]*?viewBox="([^"]*)"[^>]*>/, `<svg x="${f(-h / 2)}" y="${f(-h * 0.86)}" width="${f(h)}" height="${f(h)}" viewBox="$1">`)}</g>`;
+  }
+
+  svg(): string {
+    return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs>${this.defs.join("")}</defs>${this.out.join("")}</svg>`;
+  }
 }

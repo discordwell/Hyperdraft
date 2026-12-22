@@ -1,25 +1,16 @@
-import { cat, cove, falselight, fire, gap, hermit, keeper, lost, loft, moths, names, net, oil, sea, shop, shark, slack, voice, window, won, wreck, burnt } from './scenes.ts';
+// Every picture of the road by its name: a choice in the dark by its own, a place by its name and its act.
 
-export const PICTURES = [
-  'falselight', 'window', 'gap', 'fire', 'cat', 'net',
-  'loft', 'oil', 'hermit', 'burnt', 'moths',
-  'shark', 'keeper', 'slack', 'voice', 'names',
-  'wreck', 'cove', 'shop', 'won', 'lost', 'sea-1', 'sea-2', 'sea-3',
-] as const;
+import * as act1 from "./act1.ts";
+import * as act2 from "./act2.ts";
+import * as act3 from "./act3.ts";
+import * as ends from "./ends.ts";
+import { cove, sea, shop, wreck } from "./stands.ts";
+import type { Act } from "./stands.ts";
 
-const makers: Record<string, () => string> = {
-  falselight, window, gap, fire, cat, net, loft, oil, hermit, burnt, moths,
-  shark, keeper, slack, voice, names, wreck, cove, shop, won, lost,
-  'sea-1': () => sea(1), 'sea-2': () => sea(2), 'sea-3': () => sea(3),
-};
+const choices: Readonly<Record<string, () => string>> = { ...act1, ...act2, ...act3, ...ends };
+const places: Readonly<Record<string, (act: Act) => string>> = { cove, sea, shop, wreck };
 
-const cache = new Map<string, string>();
-
-export function picture(id: string): string {
-  const known = makers[id] ? id : 'sea-1';
-  const previous = cache.get(known);
-  if (previous) return previous;
-  const result = makers[known]!();
-  cache.set(known, result);
-  return result;
+/** The picture named `id`, painted anew each time it is asked for; the act's open sea when nothing has that name. */
+export function picture(id: string, act: Act): string {
+  return choices[id]?.() ?? (places[id] ?? sea)(act);
 }

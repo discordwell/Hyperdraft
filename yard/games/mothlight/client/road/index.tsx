@@ -22,9 +22,9 @@ export function RoadPage(props: Props) {
   if (o === null || o.screen.view !== "board") return null;
   const { lit } = model;
   if (lit?.run.map !== undefined) return <Chart key={`lit-${lit.run.act}`} box={box} map={lit.run.map} road={lit.road} lantern={lit.lantern} act={lit.run.act} open={{}} moving={moves(props)} onLit={() => send({ kind: "local", msg: { t: "swept" } })} />;
-  if (o.road.choice !== null) return <Dark key={o.road.choice.stop} box={box} choice={o.road.choice} deck={o.run.deck} />;
+  if (o.road.choice !== null) return <Dark key={o.road.choice.stop} box={box} act={o.run.act} choice={o.road.choice} deck={o.run.deck} />;
   const off = (what: string) => model.legal.find(l => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
-  if (off("rest") !== null || off("study") !== null) return <Cove box={box} rest={off("rest")} study={off("study")} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
+  if (off("rest") !== null || off("study") !== null) return <Cove box={box} act={o.run.act} rest={off("rest")} study={off("study")} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
   if (o.run.map === undefined) return null;
   return <Chart key={o.run.act} box={box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={stopsOpen(model.legal)} moving={moves(props)} note={model.rest === null ? null : `+${model.rest.heal} health`} />;
 }
@@ -41,7 +41,7 @@ export function ChartOver(props: Props) {
 
 export function Shop(props: Props) {
   const o = obsOf(props);
-  return o?.screen.view === "fence" ? <Market box={props.box} stock={o.screen} gold={o.run.gold} deck={o.run.deck} legal={props.model.legal} /> : null;
+  return o?.screen.view === "fence" ? <Market box={props.box} act={o.run.act} stock={o.screen} gold={o.run.gold} deck={o.run.deck} legal={props.model.legal} /> : null;
 }
 
 export function LastPage(props: Props) {

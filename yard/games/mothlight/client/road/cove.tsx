@@ -6,10 +6,10 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Place, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
 
-export function Cove(props: { readonly box: DesignBox; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
+export function Cove(props: { readonly box: DesignBox; readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
   const k = wideOf(props.box) / 1728;
   return (
-    <Place box={props.box} region="cove" picture="cove" shade={`linear-gradient(0deg, ${night(0.85)}, transparent 42%)`}>
+    <Place box={props.box} region="cove" picture={["cove", props.act]} shade={`linear-gradient(0deg, ${night(0.85)}, transparent 42%)`}>
       <style>{roadStyle}</style>
       <h2 className="display" style={{ position: "absolute", left: 0, right: 0, top: 44, margin: 0, textAlign: "center", fontSize: 50, textShadow: shadowText }}>A quiet cove</h2>
       <Do x={470 * k} actionKey={props.rest} control="rest" name="Rest" does={props.heals > 0 ? `Heal ${props.heals}, to ${props.hp + props.heals} of ${props.most}` : "You are not hurt"} />
