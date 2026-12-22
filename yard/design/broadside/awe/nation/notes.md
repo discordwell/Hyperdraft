@@ -1,0 +1,1 @@
+First pass: let the city-ship run out of frame, using repeated lit floors and a planetary limb to return the missing kilometres; keep the controls quiet and low.
