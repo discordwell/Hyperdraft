@@ -13,16 +13,16 @@ import { enemyByUid, toDiscard } from "../../../../packages/core/src/index.ts";
 import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
 import type { Ask, Cause, Colour, Face, FallAct, FallCard, FallState, Follower, Thing, Way } from "../types.ts";
 import { COLOURS, FALL_EV, PLAY } from "../types.ts";
-import { cardByUid, cardOf, faceAt, wordsOf, youngOf } from "./data.ts";
-import { allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsMost, isFoe, isFollower, isKin, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
+import { cardByUid, cardOf, faceAt, wholeCost, wordsOf, youngOf } from "./data.ts";
+import { allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsMost, has, isFoe, isFollower, isKin, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
 import type { Body, CardLine, CardRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
-import { CAST, costNow, pay, payProblem } from "./mana.ts";
+import { CAST, costFree, costNow, pay, payProblem } from "./mana.ts";
 import type { Named } from "./queue.ts";
 import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "./queue.ts";
 import { castOnce } from "./run.ts";
 import { actWords, playWords } from "./say.ts";
-import { LOOKED, askLooks, costOf, dearest, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
+import { LOOKED, askLooks, costOf, dearest, handOf, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
 import { PLAYED } from "./verbs/index.ts";
 import { lay } from "./verbs/ground.ts";
 import { NEXT_FREE, SAILS } from "./verbs/index.ts";
@@ -257,6 +257,11 @@ function play(es: EncSim, s: FallState, uid: CardUid, target: EnemyUid | null, h
   s.playing = { card: uid, to: kind === "trick" ? "discard" : "exhausted" };
   castOnce(es, uid);
   if (kind !== "source") pay(es, s, uid, costNow(es, s, uid, way.way === "young"));
+  if (kind === "trick" && s.flags[NEXT_FREE] !== undefined) {
+    // One that costs nothing without it leaves it for the next.
+    delete s.flags[NEXT_FREE];
+    if (costFree(costNow(es, s, uid))) s.flags[NEXT_FREE] = 1;
+  }
   if (s.memo[String(uid)]?.off !== undefined) delete s.memo[String(uid)]!.off;
   s.ledger.turn.cards += 1;
   oneThing(es, s, () => {
@@ -290,7 +295,6 @@ const TAKEN = "turn.taken.";
 function playTrick(es: EncSim, s: FallState, uid: number, named: Named, cause: Cause): void {
   const again = s.flags["turn.again"] ?? 0;
   delete s.flags["turn.again"];
-  delete s.flags[NEXT_FREE];
   if (keepsakeStatic(es, s, "firsttrick_free") > 0) s.flags[CAST.trick] = 1;
   // The first OTHER trick of the turn: a trick she holds does not count its own playing.
   const first = s.kept.length > 0 ? keptStatic(es, s, "firstagain", (k) => s.ledger.turn.tricks === (s.flags[`${TAKEN}${k.card}`] ?? 0)) : 0;
@@ -312,15 +316,24 @@ function happens(es: EncSim, s: FallState, uid: number, named: Named, cause: Cau
   const card = cardByUid(es, uid)!;
   const words = wordsOf(es.game, card.key, card.tier);
   if (stays(words)) {
+    const before = heldChanges(es, s);
     // It stays in one of Maren's arms. Twice is two of it.
     for (let i = 0; i < Math.min(times, 9); i++) s.kept.push({ card: uid, key: card.key, tier: card.tier, num: 0 });
     s.flags[`${TAKEN}${uid}`] = 1;
     moveCard(es, s, uid, "floor");
     tell(es, s, FALL_EV.arm, uid, { who: { c: uid }, cause });
+    const after = heldChanges(es, s);
+    if (after.rise > before.rise) tell(es, s, FALL_EV.given, after.rise, { cause, gives: "allrise" });
+    for (const [c, n] of after.costs) if (n !== before.costs.get(c)) tell(es, s, FALL_EV.given, n, { who: { c }, cause, gives: "costs" });
     return;
   }
   for (let i = 0; i < Math.min(times, 99); i++) for (const line of words.on.cast ?? []) runLine(es, s, line, { uid }, named, cause);
 }
+/** What a trick may change by being held, beside what it does later (Night Rise): how many of hers can rise, and what each card of her hand costs. */
+const heldChanges = (es: EncSim, s: FallState): { readonly rise: number; readonly costs: ReadonlyMap<number, number> } =>
+  es.log.enabled
+    ? { rise: s.followers.filter((f) => has(es, s, f, "rise")).length, costs: new Map(handOf(es).map((c) => [c, wholeCost(costNow(es, s, c))])) }
+    : { rise: 0, costs: new Map() };
 /** Whether a trick is one "for the rest of the fight". */
 const stays = (w: Words): boolean => w.armed !== null || Object.values(w.on).some((lines) => lines.some((l) => l.where === "keep"));
 
@@ -391,6 +404,7 @@ export function playAside(es: EncSim, s: FallState): void {
     if (lies(es, uid, s) !== "spent") continue;
     moveCard(es, s, uid, "hand");
     cheaper(es, s, uid, { n: 1, until: null });
+    tell(es, s, FALL_EV.back, 1, { who: { c: uid }, cause: { by: "keepsake", key: "torn_sail" } });
   }
 }
 

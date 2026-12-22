@@ -8,7 +8,7 @@ import type { Delivered } from "../../../packages/shell/src/game.ts";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { game } from "../content/index.ts";
 import type { PartKey } from "../content/keys.ts";
-import { fewestKind } from "../mechanics/line/data.ts";
+import { mostKind } from "../mechanics/line/data.ts";
 import { PART_ROWS, partKey } from "../mechanics/line/parts.ts";
 import { KIND_WORD, numberWord } from "../mechanics/line/say.ts";
 import type { LineView } from "../mechanics/types.ts";
@@ -120,16 +120,16 @@ export function SentMark(props: { readonly line: LineView; readonly foe: number;
   );
 }
 
-/** What her parts change about the cards she is offered: all or none of them, one thrown away for a skip, a kind that never comes. */
+/** What her parts change about the cards she is offered: all or none of them, one thrown away for a skip, one kind and no other. */
 export function OfferNotes(props: { readonly run: Observation["run"]; readonly all: boolean; readonly phone?: boolean }) {
   const { run, all } = props;
   const note = { relics: run.relics, phone: props.phone === true };
-  const never = fewestKind(run.deck.flatMap((c) => game.content.cards[c.card] ?? []));
+  const only = mostKind(run.deck.flatMap((c) => game.content.cards[c.card] ?? []));
   return (
     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px 24px" }}>
       {all && <PartNote part="shopping_cart" {...note} />}
       <PartNote part="dumpster_key" {...note} />
-      <PartNote part="no_skating_sign" says={`No ${KIND_WORD[never].many} here.`} {...note} />
+      <PartNote part="no_skating_sign" says={`Only ${KIND_WORD[only].many} here.`} {...note} />
     </div>
   );
 }

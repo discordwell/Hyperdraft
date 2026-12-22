@@ -1,6 +1,6 @@
 // The slope: one page an act, made from the run's seed as the act starts (core `makeMap`), with the act's own fights on
-// it. Eleven rows of two or three stops, then the boss alone. The first row is the act's three plain fights, side by
-// side, and the last is rests. Rows count from 0 here, as core counts them.
+// it. Eleven rows of two or three stops, then the boss alone. The first row is plain fights, side by side, and the last
+// is rests. Rows count from 0 here, as core counts them.
 //
 // - A hard fight always has a plain way beside it: two or more a page, each reached by two ways or more.
 // - An Unknown pays nothing by itself: its ways are the fall's forced offers (mechanics/fall/gang.ts), and what it holds
@@ -12,8 +12,8 @@ import { STOP } from "./keys.ts";
 
 /** Each kind of stop: what it does, its word on the page's key, and how often it is drawn where it may stand. */
 export const KINDS: Readonly<Record<(typeof STOP)[keyof typeof STOP], StopKindDef>> = {
-  [STOP.fight]: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 46 },
-  [STOP.hard]: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 12 },
+  [STOP.fight]: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 46, dealt: "entered" },
+  [STOP.hard]: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 12, dealt: "entered" },
   [STOP.unknown]: { does: { does: "prize" }, word: "Unknown", weight: 22, hidden: true },
   [STOP.treasure]: { does: { does: "prize", relics: 3 }, word: "Treasure", weight: 6 },
   [STOP.shop]: { does: { does: "fence" }, word: "Shop", weight: 6 },
@@ -40,7 +40,8 @@ export const MAP: MapRules = {
     from: { [STOP.hard]: 2, [STOP.rest]: 2, [STOP.shop]: 1, [STOP.treasure]: 4, [STOP.unknown]: 1 },
   },
   counts: { [STOP.unknown]: { most: UNKNOWNS_A_PAGE }, [STOP.hard]: HARD_A_PAGE },
-  // An act has three plain fights: none stands beside itself, or right after itself on a road.
+  // A fight is dealt as she enters its stop (`dealt`): one this act's road has not met while there is one, then the one
+  // met longest ago, never the one just fought. Dealt as the page was made, two roads in five met one hunt three times.
   apart: true,
   // A stop with one way on waits for a press, so the slope is seen after each stop: a Rest that led straight into the
   // next fight showed nothing of the rest.

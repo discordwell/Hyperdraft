@@ -17,7 +17,7 @@ import { emitMech } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallEv, FallState, Follower, Kept, ToldOf, What, Who } from "../types.ts";
 import { FALL, FALL_EV, LINE_MOST } from "../types.ts";
 import { keepsakeWords, owns, wordsOf } from "./data.ts";
-import { allMine, byId, causeOf, floorStatic, hostOf, isFoe, isFollower, isKin, keptWords, leftOf, stands, topOf, wordsNow } from "./floor.ts";
+import { allMine, borrowing, byId, causeOf, floorStatic, hostOf, isFoe, isFollower, isKin, keptWords, leftOf, stands, topOf, wordsNow } from "./floor.ts";
 import { DID, countFight, countTurn } from "./ledger.ts";
 import type { Bearer, Body, CardLine, CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
@@ -26,7 +26,7 @@ import { fedOnce } from "./run.ts";
 import { saidOf } from "./say.ts";
 import { comeIn, opens } from "./state.ts";
 import { lies, spentOf, takeLooks } from "./verbs/card.ts";
-import { lift, sink, sinkKin, whoMakesRoom } from "./verbs/join.ts";
+import { lift, sink, sinkKin, sinkRaised, whoMakesRoom } from "./verbs/join.ts";
 
 /** What she named as she let a card go, for the lines that read it (`aim`, `aims`, `picked`). */
 export type Named = { readonly aim: Body | CardRef | null; readonly aims: readonly (Body | CardRef)[]; readonly picked: number };
@@ -246,6 +246,7 @@ export const atOnce = (es: EncSim, s: FallState, ev: Ev, x: Told = {}): void => 
 export function oneThing(es: EncSim, s: FallState, run: () => void): void {
   const q = queueOf(s);
   const { busy, items, head } = q;
+  const had = busy || !es.log.enabled ? null : borrowing(es, s);
   Object.assign(q, { busy: true, items: [], head: 0, steps: busy ? q.steps : 0, deep: q.deep + 1 });
   try {
     run();
@@ -267,6 +268,9 @@ export function oneThing(es: EncSim, s: FallState, run: () => void): void {
   } finally {
     Object.assign(q, { busy, items, head, deep: q.deep - 1 });
   }
+  // What it has of the others comes and goes with them, and nobody does it: so it is told once all is done.
+  if (had !== null && es.enc.outcome === null)
+    for (const [id, words] of borrowing(es, s)) if (words !== (had.get(id) ?? "")) tell(es, s, FALL_EV.borrows, words === "" ? 0 : words.split(" ").length, { who: { f: id }, cause: { by: "rule", key: "borrows" } });
 }
 
 /**
@@ -401,7 +405,12 @@ function sinkForRoom(es: EncSim, s: FallState): void {
   sink(es, s, f, cause);
 }
 
-/** A copy in the ink, once its last turn ends, is gone. */
+/** A copy in the ink, once its last turn ends, is gone, with the like of the guests it came with; and what was raised for this turn alone sinks, though who raised it is gone. */
 function stayNoLonger(es: EncSim, s: FallState): void {
-  for (const f of [...s.followers]) if (f.until !== null && f.until <= es.enc.turn) lift(es, s, f, { by: "rule", key: "until" });
+  const over = (f: Follower): boolean => f.until !== null && f.until <= es.enc.turn;
+  for (const f of s.followers.filter(over)) {
+    f.guests = f.guests.filter((g) => !over(g));
+    lift(es, s, f, { by: "rule", key: "until" });
+  }
+  sinkRaised(es, s, { by: "rule", key: "until" });
 }

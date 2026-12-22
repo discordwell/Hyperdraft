@@ -18,6 +18,7 @@
 import type { Intro, IntroLine, IntroScreen } from "../../../packages/shell/src/game.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
+import { introPage } from "./scenes.tsx";
 import { ART } from "./shape.tsx";
 
 /** A line of the bible's as a screen shows it: the scene it is from, its speaker's id in the cast, and its words. */
@@ -56,4 +57,4 @@ const pack = game.content.intro;
 if (pack === undefined) throw new Error("the pack has no intro (content `intro`): its story stage writes one from its story's opening");
 
 /** Who the player is and what she is doing, as the pack says them: the intro question's right answers, never shown. */
-export const INTRO: Intro = { screens: [first, ...rest], who: pack.who, doing: pack.doing };
+export const INTRO: Intro = { screens: [first, ...rest], who: pack.who, doing: pack.doing, draw: introPage };

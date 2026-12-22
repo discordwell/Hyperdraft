@@ -26,6 +26,7 @@ import { cardOf } from "../mechanics/fall/data.ts";
 import type { FallState } from "../mechanics/types.ts";
 import { COLOURS, FALL } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
+import { stingTaken } from "./board/board.ts";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
@@ -155,18 +156,21 @@ export const facts: FactsTable<Shape> = {
   reach: [ZONE.hand],
   // Maren, each follower and each foe as the observation holds them: the statuses written beside a figure. New and Tapped
   // are bodies on the water (a bubble, a creature lying over) and a kin's Grown is in its power and toughness; a strike is
-  // its lane, and a kin's move is where it stands, so the one intent written is what a hunter does beside its strike.
+  // its lane, and a kin's move is where it stands, so the one intent written is what a hunter does beside its strike. A
+  // foe's Sting is written as what it will take, which this turn's strikes may have raised by then.
   figures: (o) => {
     const sc = o.screen;
     if (sc.view !== "encounter") return [];
     const kin = new Set((mechOf(o)?.fall.kin ?? []).map((k) => k.uid));
+    const told = o.plan?.outcome?.told ?? [];
     return [
       { figure: FIG.hero, statuses: held(sc.statuses), intent: null },
       ...sc.enemies.map((x) => {
         // A hunter's strike is its lane in the water, and a kin's move is where it stands: only the rest of a hunter's move is a chip.
         const seen = kin.has(x.uid as number) || x.intentHidden === true || x.intent === null || x.intent.hesitate ? [] : x.intent.parts;
         const chips = seen.flatMap(heldChips).filter((c) => BESIDE.has(c.glyph));
-        return { figure: FIG.foe(x.uid as number), statuses: held(kin.has(x.uid as number) ? { ...x.statuses, grown: 0 } : x.statuses), intent: chips.length === 0 ? null : { unread: false, chips } };
+        const stung = stingTaken(told, x.uid as number);
+        return { figure: FIG.foe(x.uid as number), statuses: held({ ...x.statuses, ...(kin.has(x.uid as number) ? { grown: 0 } : {}), ...(stung === null ? {} : { stung }) }), intent: chips.length === 0 ? null : { unread: false, chips } };
       }),
     ];
   },
@@ -249,12 +253,13 @@ const kindsWith = (what: (f: NonNullable<ReturnType<typeof cardOf>>["faces"][num
 /** The followers with an Act, and the guests. */
 const ACTING = kindsWith((f) => f.rule.some((l) => l.startsWith("act")));
 const GUESTS = kindsWith((f) => f.keywords.some((k) => k.kw === "guest"));
+const RISING = kindsWith((f) => f.keywords.some((k) => k.kw === "rise"));
 
 /** A fight's state with `kind` in place of the first of hers, and nothing in the way of its Act. */
 function withFirst(s: GameState, kind: string): GameState {
   const out = structuredClone(s);
   const f = out.screen.screen === "encounter" ? (out.screen.enc.mech as unknown as Record<string, FallState>)[FALL]?.followers[0] : undefined;
-  if (f !== undefined) Object.assign(f, { key: kind, tier: 0, tapped: false, isNew: false });
+  if (f !== undefined) Object.assign(f, { key: kind, tier: 0, tapped: false, isNew: false, young: null });
   return out;
 }
 
@@ -629,7 +634,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
     const limit = mechOf(engine.observe(fight))?.fall.handLimit ?? 0;
     const over = enter(withHand(fight.inner, limit + 2));
     push("fight-spend", go(over, engine.observe(over).turn?.end.key));
-    // An Act done, where the walk had no follower with one; and two guests on one of hers.
+    // An Act done and a fish told to rise, where the walk had none to do it; and two guests on one of hers.
     const pack = out.find((f) => f.id === "fight-followers")?.save as PgState | undefined;
     if (pack !== undefined) {
       for (const kind of has("fight-act") ? [] : ACTING) {
@@ -637,6 +642,8 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
         push("fight-act", go(at, engine.legal(engine.observe(at)).find((l) => l.key.startsWith(`mech:${FALL}:act:`))?.key));
         if (has("fight-act")) break;
       }
+      const awake = enter(withFirst(pack.inner, RISING[0]!));
+      push("fight-rise", go(awake, Object.values(engine.observe(awake).turn?.choices ?? {}).flat().find((w) => w.order.kind === "r")?.key));
       push("fight-guests", withGuests(pack, GUESTS.slice(0, 2)));
     }
   }

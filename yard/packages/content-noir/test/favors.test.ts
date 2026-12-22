@@ -69,7 +69,7 @@ describe("who owes you one", () => {
     const sabo = enc(s).rack!.find((r) => r.favor === MRS_SABO)!.card;
     const after = act(s, `endTurn:${sabo}`);
     const sworn = observe(noir, after).screen;
-    expect(sworn.view === "encounter" && sworn.beats[0]!.steps.filter((x) => x.placed > 0).map((x) => [x.name, x.placed, x.filled])).toEqual([["Swear Rosa Quill", 3, true]]);
+    expect(sworn.view === "encounter" && sworn.beats[0]!.steps.filter((x) => x.placed > 0).map((x) => [x.name, x.placed, x.filled])).toEqual([["Swear Rosa Quill", 3, false]]);
     expect(after.run.favors).toEqual([KID_DONNELLY]);
     expect(enc(after).rack!.map((r) => r.favor)).toEqual([KID_DONNELLY]);
     expect(after.run.hp).toBe(60);

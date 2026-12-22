@@ -12,6 +12,7 @@ import type { CSSProperties, PointerEvent as ReactPointer, ReactNode } from "rea
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useDesignBox, useForm } from "../../../../packages/shell/src/app/box.ts";
 import type { Statuses } from "../../../../packages/core/src/index.ts";
+import { andList } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Rect, Send, StatusChip } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -652,10 +653,10 @@ const nothing = (): void => undefined;
  * What a follower does, by its card's own words, with what they count as it stands now; of a young one, what it waits for.
  * Regression (the player of 2026-12-22): on the floor its tooltip had its numbers and its strike, and never what it does.
  */
-function saysNow(f: Pick<FollowerView, "text" | "young" | "counts">): string {
+function saysNow(f: Pick<FollowerView, "text" | "young" | "counts" | "holds">): string {
   if (f.young !== null) return `It is young and needs ${f.young} more food to grow up.`;
   if (f.text === "") return "";
-  const text = /[.!?)]$/.test(f.text) ? f.text : `${f.text}.`;
+  const text = `${/[.!?)]$/.test(f.text) ? f.text : `${f.text}.`}${f.holds.length === 0 ? "" : ` It holds ${andList(f.holds)}.`}`;
   return f.counts.length === 0 ? text : `${text} (${f.counts.map((c) => `${c.n} ${c.says}`).join(", ")})`;
 }
 
@@ -670,7 +671,7 @@ function FishAnchor(props: { readonly f: Fish; /** How much bigger than its own 
     live.hover(on ? f.id : null);
     if (named) props.onPoint?.(on);
   };
-  const aboard = f.riders.filter((g) => !g.pale).map((g) => g.name);
+  const aboard = f.riders.filter((g) => !g.pale).map((g) => (g.view.young === null ? g.name : `a young ${g.name} that needs ${g.view.young} more food`));
   const line = [bodyLine(f.view), saysNow(f.view), stungLine(f.stings, "your next turn"), aboard.length === 0 ? "" : `It carries ${aboard.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, f.fresh ? "It joined this turn, so it may not strike or eat." : "", props.line].filter((x) => x !== "").join(" ");
   const words = useTip({ title: f.name, line }, { page: followerPage(f.view.kind) });
   // A guest picked up is seen on its back before it is let go there, where its words would stand.
@@ -1025,9 +1026,13 @@ function Stages(props: { readonly v: HunterView; readonly eats: EatView | null; 
   );
 }
 
-/** On a phone at the top of the water, off the kin that crowd up to its life. That it rises again when it falls, before it does: at what health, and what each kin still standing adds. */
-const SecondBody = (props: { readonly second: NonNullable<HunterView["second"]>; readonly size: number; readonly top: number }) => (
-  <span data-region="second-body" className="display" style={{ ...ROW, position: "absolute", right: 8, top: props.top, zIndex: 3, height: "1.55em", fontSize: props.size, fontWeight: 700, background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)" }}>
-    {`Rises again at ${props.second.health}, +${props.second.each} for each kin standing`}
-  </span>
-);
+/** That the hunter rises again when it falls, before it does, and at what health as the water stands. On a phone at the top of the water, off the kin that crowd up to its life. */
+function SecondBody(props: { readonly second: NonNullable<HunterView["second"]>; readonly size: number; readonly top: number }) {
+  const { health, each, now } = props.second;
+  const tip = useTip({ title: `Rises again at ${now}`, line: `When its health is gone it eats its kin and rises again, at ${health} and ${each} more for each kin still standing.` });
+  return (
+    <span {...tip} data-region="second-body" className="display" style={{ ...ROW, position: "absolute", right: 8, top: props.top, zIndex: 3, height: "1.55em", fontSize: props.size, fontWeight: 700, background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
+      {`Rises again at ${now}`}
+    </span>
+  );
+}

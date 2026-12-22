@@ -4,7 +4,7 @@ import type { EncSim } from "../../../../../packages/core/src/index.ts";
 import type { Cause, FallState, Follower } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { owns } from "../data.ts";
-import { cardStatic, eatsNothing, floorStatic, keepsakeStatic, keptWords, stands } from "../floor.ts";
+import { eatsNothing, floorStatic, foodCounts, keepsakeStatic, keptWords, stands } from "../floor.ts";
 import { countTurn } from "../ledger.ts";
 import { Ctx } from "../lines.ts";
 import { happen, tell } from "../queue.ts";
@@ -22,8 +22,8 @@ export function drop(es: EncSim, s: FallState, n: number, cause: Cause, mine = t
 }
 
 /**
- * It eats up to `n` now and is not tapped by it. A young one's need is used up first; the rest is growth. `whole`: it eats
- * as if the others had not, and the food stays. Returns the food taken.
+ * It eats up to `n` now and is not tapped by it. What a young one needs is used up first, its own and then that of any young
+ * one aboard; the rest is growth. `whole`: it eats as if the others had not, and the food stays. Returns the food taken.
  */
 export function gulp(es: EncSim, s: FallState, f: Follower, n: number, cause: Cause, how: "eat" | "gulp" = "gulp", whole = false): number {
   if (!stands(s, f) || eatsNothing(es, s, f)) return 0;
@@ -32,14 +32,16 @@ export function gulp(es: EncSim, s: FallState, f: Follower, n: number, cause: Ca
   if (!whole) s.fall -= took;
   if (owns(es.run, "glass_shrimp")) s.ledger.used[`ate ${f.id}`] = 1;
   const who = { f: f.id };
-  tell(es, s, how === "eat" ? FALL_EV.eat : FALL_EV.gulp, took, { who, cause });
-  let food = took * Math.max(1, cardStatic(es, s, f, "self_eat"));
-  if (f.young !== null) {
-    const used = Math.min(food, f.young);
-    f.young -= used;
+  let food = took * foodCounts(es, s, f);
+  const young = [f, ...f.guests].filter((b) => b.young !== null);
+  for (const b of young) {
+    const used = Math.min(food, b.young!);
+    b.young! -= used;
     food -= used;
-    if (f.young <= 0) growUp(es, s, f, cause);
   }
+  // Told with what a young one still needs.
+  tell(es, s, how === "eat" ? FALL_EV.eat : FALL_EV.gulp, took, { who, cause });
+  for (const b of young) if (b.young !== null && b.young <= 0) growUp(es, s, b, cause);
   // One who doubles all growth doubles this too, and the two do not multiply.
   const each = floorStatic(es, s, "grow_each") > 0 ? 1 : Math.max(1, floorStatic(es, s, "eat_each"));
   grow(es, s, f, food * each, cause);
@@ -59,7 +61,7 @@ export function grow(es: EncSim, s: FallState, f: Follower, n: number, cause: Ca
 /** No number of a creature's passes this, so a doubling of doublings stays a whole number. */
 export const MOST = 10_000_000;
 
-/** The kept tricks that make a Vent burn hotter: 1 for each food burned this turn before it, 2 for each burned this fight. */
+/** What each kept trick that makes a Vent burn hotter counts before it: the food burned this turn, or this fight. */
 function smokers(es: EncSim, s: FallState): readonly number[] {
   const out: number[] = [];
   for (const k of s.kept) {
@@ -83,10 +85,7 @@ export function vent(es: EncSim, s: FallState, n: number, cause: Cause): number 
   const each = fallTuning(es.game).vent + keepsakeStatic(es, s, "vent_more");
   let damage = burned * each;
   if (s.kept.length > 0) {
-    for (const how of smokers(es, s)) {
-      const before = how >= 2 ? (s.flags[BURNED] ?? 0) : s.ledger.turn.burned;
-      damage += burned * before + (burned * (burned - 1)) / 2;
-    }
+    for (const before of smokers(es, s)) damage += burned * before + (burned * (burned - 1)) / 2;
   }
   if (owns(es.run, "black_smoker")) s.flags[BURNED] = (s.flags[BURNED] ?? 0) + burned;
   tell(es, s, FALL_EV.vent, burned, { cause });

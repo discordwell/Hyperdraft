@@ -131,6 +131,11 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   deed: "silent",
   // One that is another creature now swells into it.
   becomes: "grow",
+  fused: "grow",
+  borrows: "pump",
+  swallows: "gulp",
+  // The card's own move is heard.
+  back: "silent",
   given: "pump",
   // The engine's own `hp` tells it (`cueOf`).
   heals: "silent",
@@ -198,6 +203,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   meterFull: "silent",
   leadArrived: "silent",
   leadGone: "silent",
+  relicWorn: "silent",
   favor: "silent",
   answered: "silent",
   stoodUp: "silent",

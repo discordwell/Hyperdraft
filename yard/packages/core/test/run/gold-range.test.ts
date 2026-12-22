@@ -50,7 +50,7 @@ function takeFirsts(s: TestSim, seen: RewardChoice[]): void {
   while (s.state.screen.screen === "reward") {
     const head = s.state.screen.queue[0]!;
     seen.push(head);
-    rewardAction(s, head.choice === "card" ? { t: "takeCard", card: head.options[0]!.card } : { t: "takeRelic", relic: head.options[0]! });
+    rewardAction(s, head.choice === "card" ? { t: "takeCard", card: head.options[0]!.card } : head.choice === "thing" ? { t: "takeThing", at: 0 } : { t: "takeRelic", relic: head.options[0]! });
   }
 }
 

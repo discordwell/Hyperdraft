@@ -51,6 +51,13 @@ function fightAt(g: Game, s: GameState): unknown {
   return plain({ fall: fallOf(es), foes: es.enc.enemies.map((e) => [e.uid, e.hp, e.maxHp]), hp: es.run.hp, hand: es.enc.piles.hand.map((h) => h.uid), spent: es.enc.piles.discard });
 }
 
+/** What a play may change beside her cards and her mana. */
+function table(g: Game, s: GameState): unknown {
+  const es = read(g, s);
+  const { followers, foes, sources, kept, aside, fall } = fallOf(es)!;
+  return plain({ followers, foes, sources: sources.map((x) => x.card), kept, aside, fall, health: es.enc.enemies.map((e) => [e.uid, e.hp]), hp: es.run.hp });
+}
+
 const KEYS = Object.keys(game.content.cards).filter((k) => cardOf(game, k) !== null && cardOf(game, k)?.source?.basic !== true);
 
 /** Those that draw a card or look at the deck, whatever else they do. */
@@ -77,6 +84,8 @@ function playOne(seed: number, on: (a: Action, said: Ahead<GameState>, did: read
     expect(until === null, `${pick.key}: a draw`).toBe(did.from === null);
     if (said!.blind.length === 0) expect(plain(said!.told.slice(0, until ?? undefined)), pick.key).toEqual(plain(did.told.slice(0, did.from ?? undefined)));
     if (until === null && pick.action.t !== "endTurn" && r.state.screen.screen === "encounter") expect(fightAt(game, said!.after), pick.key).toEqual(fightAt(game, r.state));
+    // What says nothing does nothing. Regression (four who played the rares by hand, 2026-12-22): One Body, and others.
+    if (pick.action.t !== "endTurn" && pick.action.t !== "scryPlace" && until === null && said!.told.every((t) => t.ev === FALL_EV.sounds)) expect(table(game, said!.after), pick.key).toEqual(table(game, s));
     // Nothing of the hunt's own turn is told before it begins, and nothing of hers that strikes after.
     if (pick.action.t === "endTurn" && said!.hunt !== null) {
       const hunts: ReadonlySet<string> = new Set([FALL_EV.huntEats, FALL_EV.huntGrows, FALL_EV.guard, FALL_EV.reaches]);
