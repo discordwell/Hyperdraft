@@ -269,10 +269,11 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     teaches: [],
     setup: fight(4, [card("Fold", "fold"), card("PickA", "pick")], { enemies: { Bear: 1 } }),
     script: [
-      work("{Fold}@0,{PickA}@1"),
+      // The Pick is laid apart from the Fold, so it gives it nothing.
+      work("{Fold}@0,{PickA}@2"),
       {
         expect: [
-          events("fired:1@0/Fold", "built:1@0/Fold", "rang:1@0/Fold", "fired:1@1/PickA", "walled:10@0/Fold", "flat:1@0/Fold"),
+          events("fired:1@0/Fold", "built:1@0/Fold", "rang:1@0/Fold", "fired:1@2/PickA", "walled:10@0/Fold", "flat:1@0/Fold"),
           seen("blocks.0.stands.name", "Raise the Fold"),
           seen("blocks.0.stands.flat", true),
           seen("blocks.0.free", false),
@@ -281,10 +282,10 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
         ],
       },
       // It stands again with 5; the first blow of 17 lays it flat once more, and the second passes it whole.
-      work("{PickA}@1"),
+      work("{PickA}@2"),
       {
         expect: [
-          events("fired:1@0/Fold", "rang:1@0/Fold", "stood:5@0/Fold", "fired:1@1/PickA", "walled:5@0/Fold", "flat:1@0/Fold"),
+          events("fired:1@0/Fold", "rang:1@0/Fold", "stood:5@0/Fold", "fired:1@2/PickA", "walled:5@0/Fold", "flat:1@0/Fold"),
           seen("blocks.0.stands.flat", true),
           { check: "hp", is: 17 },
         ],

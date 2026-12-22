@@ -73,7 +73,8 @@ function leave(s: GameState): GameState {
 /** The blocks she can break now. */
 const within = (d: DigView): number[] => d.blocks.flatMap((b, at) => (b.swing === null ? [] : [at]));
 
-describe("the events that are dug", () => {
+// Up to 200 runs are walked to a dig: seconds here, and a minute and a half on a full machine (2026-12-22).
+describe("the events that are dug", { timeout: 300_000 }, () => {
   it.each(SITES)("$key, act $act: every swing and the way out do what the page said", ({ key, act }) => {
     const runs = atDigs(key, act, 12);
     expect(runs.length).toBe(12);
