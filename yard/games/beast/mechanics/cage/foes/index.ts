@@ -11,6 +11,7 @@ import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { crawler } from "./crawler.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { masked } from "./masked.ts";
+import { runner } from "./runner.ts";
 import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
 import { stormArm } from "./storm_arm.ts";
@@ -23,6 +24,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   crawler,
   fence_walker: fenceWalker,
   storm_arm: stormArm,
+  runner,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */

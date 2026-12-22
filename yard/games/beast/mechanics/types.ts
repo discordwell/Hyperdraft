@@ -651,7 +651,7 @@ export type CageState = {
   whole?: { readonly in: readonly number[]; readonly given: { [uid: string]: number } };
   /** The loudest sound a card has made this turn, as it landed (cage/foes): the card, the noise, and the part of it that may panic a thing. Absent: no sound yet. */
   sound?: { readonly card: number | null; readonly landed: number; readonly rough: number };
-  /** How often a thing's rule has let each thing out of the cage in this fight, by uid (cage/foes; rules.ts `wornOut`). Absent: none has. */
+  /** How often a thing's rule has let each thing out of the cage in this fight, one squeezed out not counted, by uid (cage/foes; rules.ts `wornOut`). Absent: none has. */
   gotOut?: { [uid: string]: number };
   /** While a burned cell's things come in, so that one of them knows where it comes from (cage/foes `enters`). */
   opening?: true;
@@ -912,6 +912,7 @@ export const OUT_KINDS = [
   "slips",
   "stepsOver",
   "pulled",
+  "squeezed",
 ] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
 

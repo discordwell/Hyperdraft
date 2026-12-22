@@ -11,6 +11,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   slips: ({ on }) => `${on} slips out between the bars as the door shuts.`,
   stepsOver: ({ on }) => `${on} steps over the bars as the door shuts.`,
   pulled: ({ who, on }) => `${who} pulls ${on} back out of the cage.`,
+  squeezed: ({ who, on }) => `${who} squeezes ${on} out of the cage.`,
   takes: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "card" : "cards"} of yours.`,
   givesBack: ({ who, n }) => `You get ${n} ${n === 1 ? "card" : "cards"} back from ${who}.`,
   burns: ({ who }) => `${who} burns open the last cell you shut.`,

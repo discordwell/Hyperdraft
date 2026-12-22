@@ -415,8 +415,12 @@ export const wornOut = (s: CageState, uid: number): boolean => (s.gotOut?.[key(u
  */
 function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { readonly foe: number; readonly kind: OutKind }): boolean {
   const th = viewOf(port, uid);
-  if (th === undefined || !inCage(s, uid) || wornOut(s, uid)) return false;
-  (s.gotOut ??= {})[key(uid)] = (s.gotOut?.[key(uid)] ?? 0) + 1;
+  if (th === undefined || !inCage(s, uid)) return false;
+  // What needs the whole cage squeezes out one that is worn out too, and is not counted.
+  if (by.kind !== "squeezed") {
+    if (wornOut(s, uid)) return false;
+    (s.gotOut ??= {})[key(uid)] = (s.gotOut?.[key(uid)] ?? 0) + 1;
+  }
   s.inCage = s.inCage.filter((u) => u !== uid);
   delete s.panic[key(uid)];
   s.escaped = (s.escaped ?? 0) + 1;
