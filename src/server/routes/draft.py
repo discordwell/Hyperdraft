@@ -13,6 +13,7 @@ import json
 import logging
 import random
 import re
+import time
 import uuid
 from collections import OrderedDict
 from pathlib import Path
@@ -28,7 +29,7 @@ from src.server.routes import table
 from src.table import store
 from src.table.drafting import Chair
 from src.table.game import Setup
-from src.table.guest import Guest, new_code
+from src.table.guest import NAMELESS, Guest, new_code
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/draft", tags=["draft"], dependencies=[Depends(touched)])
@@ -65,16 +66,20 @@ def _load(run_id: str) -> Drafting:
             log.warning("draft %s cannot be read: %r", run_id, why)
             raise HTTPException(status_code=410, detail="The cards have changed since this draft began.")
         _save(drafting.run)     # with its packs, when it was begun before they were kept
-        _keep_open(drafting)
-    _open.move_to_end(run_id)
+    _keep_open(drafting)
     return drafting
 
 
 def _keep_open(drafting: Drafting) -> None:
-    """In memory, until ``OPEN_MOST`` others have been asked about since; it is on disk."""
+    """In memory, until ``OPEN_MOST`` others have been asked about since; it is on disk. One that somebody is at stays whatever
+    comes: a second copy of it would write over the first."""
+    drafting.asked = time.monotonic()
     _open[drafting.run.id] = drafting
-    while len(_open) > OPEN_MOST:
-        _open.popitem(last=False)
+    _open.move_to_end(drafting.run.id)
+    for old in list(_open)[:max(0, len(_open) - OPEN_MOST)]:
+        lock, there = _locks.get(old), _open.get(old)
+        if there and time.monotonic() - there.asked > table.QUIET_S and not (lock and lock.locked()):
+            _open.pop(old, None)
 
 
 async def _settle(drafting: Drafting) -> None:
@@ -90,14 +95,14 @@ async def _settle(drafting: Drafting) -> None:
             await asyncio.to_thread(_save, run)
         else:
             over = seated.now.ended
+            if over is not None and seated.guest is not None:       # what it noted there is its notes from here on
+                guest, there = _guest_of(drafting), seated.guest.guest
+                guest.name, guest.notes = there.name or guest.name, there.notes
+                run.guest = guest.kept()
             if over is not None and seated.match.broke:      # nobody lost it: it is dealt again
                 run.matches.pop()
                 await asyncio.to_thread(_save, run)
             elif over is not None:
-                if seated.guest is not None:        # what it noted there is its notes from here on
-                    guest, there = _guest_of(drafting), seated.guest.guest
-                    guest.name, guest.notes = there.name, there.notes
-                    run.guest = guest.kept()
                 await asyncio.to_thread(drafting.ended, over.winner == seated.match.you)
                 await asyncio.to_thread(_save, run)
 
@@ -109,18 +114,11 @@ async def _page(drafting: Drafting) -> dict[str, Any]:
     return {**await asyncio.to_thread(drafting.page), "guest": guest and guest.shown()}
 
 
-_guests: "OrderedDict[str, Guest]" = OrderedDict()      # what the table remembers of the AIs that draft, by their run
-
-
 def _guest_of(drafting: Drafting) -> Optional[Guest]:
-    run = drafting.run
-    if run.guest is None:
-        return None
-    guest = _guests.setdefault(run.id, Guest.of(run.guest))
-    _guests.move_to_end(run.id)
-    while len(_guests) > 200:
-        _guests.popitem(last=False)
-    return guest
+    """The AI that drafts here, if one does, as the table remembers it."""
+    if drafting.guest is None and drafting.run.guest is not None:
+        drafting.guest = Guest.of(drafting.run.guest)
+    return drafting.guest
 
 
 class AtDraft:
@@ -134,6 +132,9 @@ class AtDraft:
         self.drafting.run.guest = self.guest.guest.kept()
         await asyncio.to_thread(_save, self.drafting.run)
 
+    def tell(self) -> None:
+        """Nobody waits here: the page asks again by itself."""
+
     async def go_on(self) -> None:
         """Deal the next match once its guest has asked for it."""
         if self.guest.ready:
@@ -145,8 +146,14 @@ async def seated(run_id: str) -> "AtDraft | table.Seated":
     async with _lock(run_id):
         drafting = await asyncio.to_thread(_load, run_id)
         await _settle(drafting)
-        _guest_of(drafting).heard_now()
-        return await table._at(drafting.run.matches[-1]["match"]) if drafting.phase == "play" else AtDraft(drafting)
+        match = await table._at(drafting.run.matches[-1]["match"]) if drafting.phase == "play" else None
+        guest, here = _guest_of(drafting), AtDraft(drafting)
+        guest.heard_now()
+        name = match and match.guest.guest.name or guest.name or NAMELESS     # it may have said it at the match
+        if name != guest.name:      # and from its first call on the draft's page tells no code
+            guest.name = name
+            await here.save()
+        return match or here
 
 
 class Begin(BaseModel):
@@ -187,7 +194,7 @@ async def open_run(ask: Begin) -> Drafting:
 
 def _lock(run_id: str) -> asyncio.Lock:
     if len(_locks) > 1000:
-        for old in [k for k, lock in _locks.items() if not lock.locked()]:
+        for old in [k for k, lock in _locks.items() if not lock.locked() and k not in _open]:
             del _locks[old]
     return _locks.setdefault(run_id, asyncio.Lock())
 
