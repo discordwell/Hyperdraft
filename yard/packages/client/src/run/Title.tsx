@@ -20,6 +20,7 @@ import { Art } from "../shared/ui/Art.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { openWiki } from "../shared/wiki/store.ts";
 import { Rain, WholePicture, useAnim } from "./parts.tsx";
 import { Harrow } from "../stage/cinema.ts";
 import { guidedSession } from "./teach/guided.ts";
@@ -203,9 +204,9 @@ export function Title() {
           </MenuButton>
         )}
         <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
-          <a href={skin.wikiHref} target="_blank" rel="noreferrer" data-control="wiki" className="link" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", minHeight: "var(--tap-min)", border: "var(--stroke-hair) solid var(--paper)", fontSize: "var(--fs-lg)", textDecoration: "none" }}>
+          <button type="button" data-control="wiki" style={{ flex: 1 }} onClick={() => openWiki()}>
             WIKI
-          </a>
+          </button>
           <button type="button" data-control="settings" style={{ flex: 1 }} onClick={() => store.openDrawer("settings")}>
             SETTINGS
           </button>

@@ -21,13 +21,10 @@ import { variantsOf, withNamedTuning } from "@yard/core";
 import { RECORD_NOTICE } from "@yard/protocol";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { slotEnvelope } from "../shared/session/save.ts";
-import { skin } from "../shared/theme/skin.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { openWiki } from "../shared/wiki/store.ts";
 import { Fact } from "./parts.tsx";
 import { TitleBackdrop } from "./Title.tsx";
-
-/** The wiki's difficulty page, beside the wiki's index (a theme token). */
-export const DIFFICULTY_HREF = `${skin.wikiHref.replace(/index\.html$/, "")}rules/difficulty.html`;
 
 /** One variant on the new-run screen: its title, its sentence as a tooltip, lit when chosen. */
 function VariantOption(props: { readonly name: TuningName; readonly title: string; readonly about: string; readonly chosen: boolean; readonly onChoose: () => void }) {
@@ -103,9 +100,9 @@ export function NewRun() {
             HARD
           </button>
           {/* "?" and not RULES: the variants' two buttons took NEW RUN to 41 words, over its 40 (words.ts RUN_TARGETS). */}
-          <a href={DIFFICULTY_HREF} target="_blank" rel="noreferrer" className="link" aria-label="The difficulty page" title="The wiki's difficulty page" style={{ fontSize: "var(--fs-lg)", display: "flex", alignItems: "center", padding: "0 10px" }}>
-            ? ↗
-          </a>
+          <button type="button" data-control="hard-rules" aria-label="What Hard changes" onClick={() => openWiki("t:hard")} style={{ flex: "none" }}>
+            ?
+          </button>
         </div>
         {/* Once, before this profile's first run, where the page records (docs/yard/site/DESIGN.md 4.4; BUILD-WORDS W10). */}
         {/* Its room is kept on later visits, hidden, so the buttons stand where they stood: the words build's screen look

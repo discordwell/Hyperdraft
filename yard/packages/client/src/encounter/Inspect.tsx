@@ -8,9 +8,10 @@
 import type { EncounterView, EnemyId } from "@yard/core";
 import type { InspectTarget } from "../shared/app/store.ts";
 import { Inspect } from "../shared/ui/Inspect.tsx";
-import { skin } from "../shared/theme/skin.ts";
-import type { Keyword } from "../shared/ui/card/keywords.ts";
-import { keyword, wikiSlug } from "../shared/ui/card/keywords.ts";
+import type { CompiledTerm } from "../../../wiki/src/registry.ts";
+import { Words } from "../shared/ui/Words.tsx";
+import { TERMS, termPage } from "../shared/wiki/terms.ts";
+import { openWiki } from "../shared/wiki/store.ts";
 import { Emphasis } from "./emphasis.tsx";
 import type { EncounterModel, Extra } from "./model.ts";
 import { stepsOf } from "./beats.ts";
@@ -22,18 +23,18 @@ import { IntentChip } from "./IntentChips.tsx";
 import { PatternRow } from "./Pattern.tsx";
 import { standerWords } from "./Standers.tsx";
 
-const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;
-
-function Definitions(props: { readonly list: readonly Keyword[] }) {
-  if (props.list.length === 0) return null;
+/** The words a panel explains, each a way to its page. */
+function Definitions(props: { readonly list: readonly string[] }) {
+  const terms = props.list.map((id) => TERMS.byId.get(id)).filter((t): t is CompiledTerm => t !== undefined);
+  if (terms.length === 0) return null;
   return (
     <div className="col" style={{ gap: 6, marginTop: 8 }} data-definitions="true">
-      {props.list.map((k) => (
-        <div key={k.name} style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
-          <a className="display" href={wiki(k.page)} target="_blank" rel="noreferrer" style={{ color: "inherit", fontSize: "var(--fs-md)" }}>
-            {k.name}
-          </a>{" "}
-          {k.short}
+      {terms.map((t) => (
+        <div key={t.id} style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
+          <button type="button" className="kw kw-link display" data-wiki-link={termPage(t.id)} onClick={() => openWiki(termPage(t.id))} style={{ fontSize: "var(--fs-md)" }}>
+            {t.name}
+          </button>{" "}
+          <Words text={t.short} not={t.id} way="link" />
         </div>
       ))}
     </div>
@@ -74,7 +75,7 @@ function EnemyPanel(props: { readonly m: EncounterModel; readonly e: EncounterVi
   const ctx: IntentContext = { actor: e.statuses, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: e.uid }) ?? null;
   return (
-    <Inspect title={(e.cast ?? e.name).toUpperCase()} wiki={wiki(`enemies/${wikiSlug(e.enemy)}.html`)} place={placeOf(m, "plates")}>
+    <Inspect title={(e.cast ?? e.name).toUpperCase()} page={`e:${e.enemy}`} place={placeOf(m, "plates")}>
       {e.cast !== null && <div>{e.name}</div>}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span className="display" style={{ fontSize: "var(--fs-xl)" }}>
@@ -110,7 +111,7 @@ function WaitingPanel(props: { readonly m: EncounterModel; readonly e: Extra }) 
   const pattern = store.currentSession()?.pattern({ of: "waiting", enemy: e.id as EnemyId, cast: e.cast }) ?? null;
   const ctx: IntentContext = { actor: null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
   return (
-    <Inspect title={(e.cast ?? e.name).toUpperCase()} wiki={wiki(`enemies/${wikiSlug(e.id)}.html`)} place={placeOf(m, "plates")}>
+    <Inspect title={(e.cast ?? e.name).toUpperCase()} page={`e:${e.id}`} place={placeOf(m, "plates")}>
       {e.cast !== null && <div>{e.name}</div>}
       <div>{standerWords(e).line}</div>
       {pattern !== null && (
@@ -131,7 +132,7 @@ function ScenePanel(props: { readonly m: EncounterModel }) {
   const ctx: IntentContext = { actor: null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
   const pattern = store.currentSession()?.pattern({ of: "scene" }) ?? null;
   return (
-    <Inspect title={m.enc.scene.name.toUpperCase()} wiki={wiki(`cases/${wikiSlug(m.enc.case.id)}.html#scene`)} place={placeOf(m, "plates")}>
+    <Inspect title={m.enc.scene.name.toUpperCase()} page="t:scene" place={placeOf(m, "plates")}>
       {i !== null && (
         <div data-inspect-now="true" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <span className="display small">NOW</span>
@@ -162,16 +163,16 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
   if (target.kind === "scene") return <ScenePanel m={m} />;
   const s = stepsOf(m.enc.beats).find((x) => x.key === target.key) ?? (m.enc.optional?.key === target.key ? m.enc.optional : undefined);
   if (s === undefined) return null;
-  const words = [keyword("On-fill"), m.enc.optional?.key === s.key ? keyword("Optional step") : null].filter((k): k is Keyword => k !== null);
+  const optional = m.enc.optional?.key === s.key;
   return (
-    <Inspect title={s.name.toUpperCase()} wiki={wiki("rules/the-case.html")} place={placeOf(m, "hand")}>
+    <Inspect title={s.name.toUpperCase()} page={optional ? "t:optional-step" : "t:step"} place={placeOf(m, "hand")}>
       <div>{s.text}</div>
       {s.onFill !== null && (
         <div style={{ marginTop: 6 }}>
           <Emphasis text={s.onFill} />
         </div>
       )}
-      <Definitions list={s.onFill === null && m.enc.optional?.key !== s.key ? [] : words} />
+      <Definitions list={[...(s.onFill === null ? [] : ["on-fill"]), ...(optional ? ["optional-step"] : [])]} />
     </Inspect>
   );
 }

@@ -1,10 +1,10 @@
 // The client is a static site: `base: "./"` makes every asset URL relative, so
 // the build works from any subpath (SPEC §12). The core runs in the page.
 //
-// The title's WIKI button opens `wiki/index.html` beside the page, so the build
+// The settings link to `wiki/index.html` beside the page, so the build
 // copies the wiki (`pnpm wiki:build` writes packages/wiki/dist) to dist/wiki.
-import { execFileSync } from "node:child_process";
-import { cpSync, existsSync } from "node:fs";
+import { execFile, execFileSync } from "node:child_process";
+import { cpSync, existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
@@ -19,16 +19,39 @@ import { skin } from "./src/shared/theme/skin.ts";
 const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
 const OUT = fileURLToPath(new URL("dist", import.meta.url));
 
+const ASK = fileURLToPath(new URL("../wiki/bin/ask.ts", import.meta.url));
+
+/** The game's wiki beside the page: the file its pages in the game are read from, and its own site where it is built. */
 function wikiBesideThePage(): Plugin {
   return {
     name: "yard-wiki",
     apply: "build",
     closeBundle() {
+      execFileSync(process.execPath, [ASK, "--game", "four-dollars", "--out", OUT], { stdio: "inherit" });
       if (!existsSync(`${WIKI}/index.html`)) {
-        console.warn("The wiki is not built (pnpm wiki:build), so the title's WIKI button has no page to open.");
+        console.warn("The wiki is not built (pnpm wiki:build), so the settings' link to it has no page to open.");
         return;
       }
       cpSync(WIKI, `${OUT}/wiki`, { recursive: true });
+    },
+  };
+}
+
+/** The dev server makes the file the wiki's pages in the game are read from as it is asked for. */
+function wikiInDev(): Plugin {
+  return {
+    name: "yard-wiki-dev",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (!(req.url ?? "").split("?")[0]!.endsWith("/wiki/ask.json")) return next();
+        const dir = fileURLToPath(new URL(".wiki", import.meta.url));
+        execFile(process.execPath, [ASK, "--game", "four-dollars", "--out", dir], (err) => {
+          if (err !== null) return next(err);
+          res.setHeader("content-type", "application/json");
+          res.end(readFileSync(`${dir}/wiki/ask.json`));
+        });
+      });
     },
   };
 }
@@ -102,7 +125,7 @@ function homeScreen(): Plugin {
 
 export default defineConfig({
   base: "./",
-  plugins: [react(), wikiBesideThePage(), runlogInDev(), homeScreen()],
+  plugins: [react(), wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen()],
   define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },

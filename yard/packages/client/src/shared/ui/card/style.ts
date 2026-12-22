@@ -46,6 +46,8 @@ div.enc-band { cursor: default; }
 }
 .up-new { background: var(--spot); color: var(--on-spot); padding: 0 2px; border-radius: 2px; }
 .kw { font-variant-caps: all-small-caps; letter-spacing: 0.03em; border-bottom: 1px dotted currentColor; cursor: help; }
+.kw-link { display: inline; padding: 0; margin: 0; border: none; border-bottom: 1px dotted currentColor; border-radius: 0; background: none; color: inherit; font: inherit; text-transform: inherit; min-height: 0; min-width: 0; cursor: pointer; }
+.kw-link:hover { border-bottom-style: solid; }
 .enc-tip {
   position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);
   width: 280px; padding: 8px 10px; z-index: var(--z-inspect); pointer-events: none; text-align: left;

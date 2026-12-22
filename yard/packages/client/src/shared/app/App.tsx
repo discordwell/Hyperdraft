@@ -3,7 +3,7 @@
 // during a replay the player did not start into a skip, so it never lands on a
 // new control.
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type { Snapshot } from "./store.ts";
 import { useSnap, useStore } from "./context.tsx";
 import type { Ask, Frame, FormResult } from "../layout/screens.ts";
@@ -41,6 +41,10 @@ import { hubKey, runKey } from "../../run/keys.ts";
 import { GuidedEnd } from "../../run/teach/GuidedEnd.tsx";
 import { BUILD_COMMIT, pageTitle, variantShown } from "../../run/variant.ts";
 import { skin } from "../theme/skin.ts";
+import { WikiLayer } from "../wiki/Panel.tsx";
+import { wantPages } from "../wiki/pages.ts";
+import { wiki } from "../wiki/store.ts";
+import { dragOf } from "../../encounter/drag.ts";
 
 /**
  * The design box for the window, laid out in the frame the window changes (viewport.ts; the owner, 2026-12-06, BRIEF
@@ -92,6 +96,9 @@ function systemReduced(): boolean {
   return reducedBySystem;
 }
 
+/** How long after the page first draws its wiki's file is read. */
+const PAGES_AFTER_MS = 1000;
+
 const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebook" | "log">> = { d: "draw", x: "discard", k: "deck", c: "casebook", l: "log" };
 
 /** The screen the timeline presents, in the design box. Exported so tests can render it to markup. */
@@ -133,6 +140,16 @@ export function App() {
   const asking = useRef(false);
   asking.current = ask !== null;
   const swallowClick = useRef(false);
+  // The game's wiki open over the page leaves everything under it as it stood, out of reach until it closes.
+  const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
+  useEffect(() => {
+    if (wikiOpen) dragOf(store).set(null);
+  }, [wikiOpen]);
+  // Its pages are read once the first screen has drawn, so the first click on a word finds its page.
+  useEffect(() => {
+    const t = setTimeout(wantPages, PAGES_AFTER_MS);
+    return () => clearTimeout(t);
+  }, []);
   /** A finger's press during a replay the player did not start: a tap of it skips the replay, a hold does not. */
   const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -176,7 +193,8 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (asking.current) return;
+      // The wiki open over the page has the keys (wiki/Panel.tsx).
+      if (asking.current || wiki.isOpen()) return;
       if (e.repeat || e.metaKey || e.altKey || (e.ctrlKey && e.key !== "z")) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const s = store.getSnapshot();
@@ -253,7 +271,8 @@ export function App() {
       onPointerDownCapture={(e) => {
         if (!store.interceptsInput()) return;
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
-        if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
+        // Nor are the game's wiki and the control that opens it.
+        if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-control=rules]") !== null) return;
         e.preventDefault();
         // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
         if (kindOfPointer(e.pointerType) !== "touch") {
@@ -289,6 +308,7 @@ export function App() {
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
+      <div inert={wikiOpen} style={{ display: "contents" }}>
       <Screen frame={f} />
       {snap.beatPanel !== null && <PanelCard panel={snap.beatPanel} act={snap.obs?.run.act ?? 1} />}
       {snap.closing && (
@@ -304,6 +324,8 @@ export function App() {
       {snap.cutscene !== null && <CutscenePlayer scene={snap.cutscene} frame={f} next={() => store.advanceCutscene()} />}
       {snap.drawer !== null && <Drawers kind={snap.drawer} />}
       <Margin />
+      </div>
+      <WikiLayer />
       {/* One tooltip layer over every screen: the fight's glyphs, the map's pins and the office's places alike (hub look, defect 3). */}
       <TipLayer />
       {/* Any card's upgraded face, by right-click, long-press or U (the owner, 2026-12-06). */}

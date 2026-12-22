@@ -5,17 +5,20 @@
 // closes on release), a 400 ms long-press with a finger or a pen, or U held on a hovered or focused card; Esc or a
 // click anywhere off it closes it, and that click does nothing else. One is open at a time; `PeekLayer` draws it.
 
-import type { MouseEvent, PointerEvent } from "react";
+import type { CSSProperties, MouseEvent, PointerEvent } from "react";
 import { Fragment, useEffect, useRef, useSyncExternalStore } from "react";
 import type { CardFaceView } from "@yard/core";
 import { useSnap } from "../app/context.tsx";
 import { INPUT_ATTR } from "../app/input.ts";
 import { looked, peekLook } from "../app/looks.ts";
 import { skin } from "../theme/skin.ts";
+import { openWiki } from "../wiki/store.ts";
+import { termPage, termsIn } from "../wiki/terms.ts";
 import { PHONE, useForm } from "../layout/phone.ts";
 import { Card } from "./card/Card.tsx";
 import { swallowReleaseClick } from "./click.ts";
-import { keywordList, wikiSlug } from "./card/keywords.ts";
+import type { CompiledTerm } from "../../../../wiki/src/registry.ts";
+import { Words } from "./Words.tsx";
 import { Sym } from "./Sym.tsx";
 import { TIP_PRESS_MS, tips } from "./Tip.tsx";
 
@@ -214,7 +217,11 @@ export function peekFaces(face: CardFaceView): { readonly up: CardFaceView; read
   };
 }
 
-const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;
+/** Goes from the peek to a page of the wiki: the peek closes and the page opens over the same moment. */
+function toWiki(page: string): void {
+  peeks.hide();
+  openWiki(page);
+}
 
 /** The peek's cards' scale at most: over a reward's (1.6). */
 const PEEK_SCALE = 1.9;
@@ -290,7 +297,7 @@ export function PeekLayer(props: { readonly height: number }) {
   // On a phone the faces take the height under the head (a tap tall) and the words stand beside them, so the whole peek
   // is on the screen at once; never larger than 1.2.
   const k = phone ? Math.min(1.2, (props.height - 2 * 8 - 2 * 12 - PHONE.tap - 8) / h) : Math.max(1.2, Math.min(PEEK_SCALE, (props.height - 230) / h));
-  const words = keywordList(`${f.type === "habit" ? "Habit. " : ""}${up.text}`);
+  const words = [...new Set(termsIn(`${f.type === "habit" ? "Habit. " : ""}${up.text}`).map((h) => h.term))];
   const title = `${f.name}${state === "none" ? "" : "+"}`;
   const pair = was === undefined ? [up] : [was, up];
   const faces = pair.map((face, i) => (
@@ -334,54 +341,47 @@ export function PeekLayer(props: { readonly height: number }) {
           <div className="row" style={{ gap: 12, flexWrap: "nowrap", alignItems: "center", flex: "none" }}>
             {faces}
           </div>
-          <PeekWords words={words} wikiCard={wiki(`cards/${wikiSlug(f.card)}.html`)} />
+          <PeekWords words={words} card={f.card} />
         </div>
       ) : (
         <div className="row" style={{ gap: 12, flexWrap: "nowrap", alignItems: "center" }}>
           {faces}
         </div>
       )}
-      {!phone && words.length > 0 && (
-        <div className="col" style={{ gap: 4, width: "100%" }} data-definitions="true">
-          {words.map((kw) => (
-            <div key={kw.name} style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
-              <a className="display" href={wiki(kw.page)} target="_blank" rel="noreferrer" style={{ color: "inherit", fontSize: "var(--fs-md)" }}>
-                {kw.name}
-              </a>{" "}
-              {kw.short}
-            </div>
-          ))}
-        </div>
-      )}
+      {!phone && words.length > 0 && <PeekTerms words={words} style={{ width: "100%" }} />}
       {!phone && (
-        <a href={wiki(`cards/${wikiSlug(f.card)}.html`)} target="_blank" rel="noreferrer" className="display small" style={{ alignSelf: "flex-end" }}>
+        <button type="button" onClick={() => toWiki(`c:${f.card}`)} style={{ alignSelf: "flex-end", minHeight: 28, padding: "0 8px", fontSize: "var(--fs-md)" }}>
           WIKI
-        </a>
+        </button>
       )}
     </div>
   );
 }
 
-/**
- * The peek's words on a phone, beside the faces: each keyword's line (its name a link to its page, words in a sentence)
- * and WIKI, the card's page, a tap's size.
- */
-function PeekWords(props: { readonly words: ReturnType<typeof keywordList>; readonly wikiCard: string }) {
+/** Each word the card's text defines, a way to its page, and what it means. */
+function PeekTerms(props: { readonly words: readonly CompiledTerm[]; readonly style?: CSSProperties }) {
   return (
-    <div className="col" style={{ gap: 4, width: 240, alignSelf: "stretch", justifyContent: "space-between" }} data-definitions="true">
-      <div className="col" style={{ gap: 4 }}>
-        {props.words.map((kw) => (
-          <div key={kw.name} style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
-            <a className="display" href={wiki(kw.page)} target="_blank" rel="noreferrer" style={{ color: "inherit", fontSize: "var(--fs-md)" }}>
-              {kw.name}
-            </a>{" "}
-            {kw.short}
-          </div>
-        ))}
-      </div>
-      <a href={props.wikiCard} target="_blank" rel="noreferrer" className="display" style={{ alignSelf: "flex-end", display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: PHONE.tap, minWidth: PHONE.tap, padding: "0 10px" }}>
+    <div className="col" style={{ gap: 4, ...props.style }} data-definitions="true">
+      {props.words.map((t) => (
+        <div key={t.id} style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
+          <button type="button" className="kw kw-link display" data-wiki-link={termPage(t.id)} onClick={() => toWiki(termPage(t.id))} style={{ fontSize: "var(--fs-md)" }}>
+            {t.name}
+          </button>{" "}
+          <Words text={t.short} not={t.id} way="mark" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The peek's words on a phone, beside the faces, and WIKI, the card's page, a tap's size. */
+function PeekWords(props: { readonly words: readonly CompiledTerm[]; readonly card: string }) {
+  return (
+    <div className="col" style={{ gap: 4, width: 240, alignSelf: "stretch", justifyContent: "space-between" }}>
+      <PeekTerms words={props.words} />
+      <button type="button" onClick={() => toWiki(`c:${props.card}`)} style={{ alignSelf: "flex-end", minHeight: PHONE.tap, minWidth: PHONE.tap, padding: "0 10px" }}>
         WIKI
-      </a>
+      </button>
     </div>
   );
 }
