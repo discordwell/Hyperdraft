@@ -1,14 +1,14 @@
 {
- "commit": "9f8247bb2e7199a3016ee2bb41d479dca2aa7cc4",
+ "commit": "a418341d179cc45a856aaee1fd18c710e330f542",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-22T14:41:57Z",
+ "moved": "2026-12-22T14:50:11Z",
  "news": {
-  "said": "Hard bites in Acts 2 and 3 now",
-  "at": "2026-12-22T14:41:57Z"
+  "said": "Each lead is stamped with its pay",
+  "at": "2026-12-22T14:50:11Z"
  }
 }
