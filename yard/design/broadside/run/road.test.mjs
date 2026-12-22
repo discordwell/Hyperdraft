@@ -118,14 +118,25 @@ test('her deck has so many places: with a part too many he says which one goes',
   const s = { ...to(R, 'works', 2), goodwill: 500 }, parts = ['a', 'b', 'c', 'd', 'e'].slice(0, R.HARBOR.places), t = press(R, { ...s, parts, ways: [] }, has(R, s, 'buy:')[0]); assert.equal(R.see(t).asks, 'off')
   assert.deepEqual(R.see(press(R, t, 'off:b')).then.parts.slice(0, -1), parts.filter((p) => p !== 'b')); assert.equal(R.see(press(R, t, 'off:b')).asks === 'off', false)
 })
+test('what comes with an answer and has a drawback can be left: the price stands, and so does her deck', () => {
+  const was = to(R, 'hail', 2); let seen = 0
+  for (const [hail, { choices }] of Object.entries(STOPS)) for (const [id, [, gives]] of Object.entries(choices)) {
+    const s = { ...was, goodwill: 90, here: { hail, part: Object.keys(full.ROAD.parts)[0], card: Object.keys(full.ROAD.cards)[0] } }; if (!has(R, s, `answer:${id}`).length) continue
+    const t = press(R, s, `answer:${id}`), carries = !!(gives.ship || gives.order || gives.machine); assert.equal(has(R, t, 'gift:').length, carries ? 2 : 0, `${hail}, ${id}`); if (!carries) continue
+    const takes = R.see(t).then, leaves = R.see(press(R, t, 'gift:leave')).then, own = (q) => q.deck.filter((c) => c !== 'petition').length + q.parts.length; seen++
+    assert.equal(own(takes) - own(s), 1, `${hail}, ${id}`); assert.equal(own(leaves), own(s), `${hail}, ${id}`); for (const k of ['districts', 'goodwill', 'next', 'promises']) assert.deepEqual(leaves[k], takes[k], `${hail}, ${id}: ${k}`)
+    assert.deepEqual(R.see(press(R, t, 'gift:leave', 'gift:take')).then.deck, takes.deck)
+  }
+  assert.ok(seen >= 6)
+})
 test('a road of an older build says what is missing, and never throws', () => {
   const s = to(R, 'fight'), old = (more) => R.opens({ ...s, ...more })
   assert.equal(old({}), null); assert.equal(old({ v: 0 }), 'rules'); assert.equal(old({ deck: ['nobody'] }), 'cards'); assert.equal(old({ parts: ['nothing'] }), 'parts'); assert.equal(old({ chart: { ...s.chart, last: 'gone' } }), 'fights'); assert.equal(R.opens({ v: s.v }), 'rules')
 })
 test('the stops say what the document says, word for word, and every answer that can be given has its words', () => {
   const doc = readFileSync(new URL('../../../../docs/yard/broadside/world-ship/first-stops.md', import.meta.url), 'utf8').replace(/^>\s?/gm, '')
-  for (const [id, { place, says, answers }] of Object.entries(SAID)) {
-    assert.ok(doc.includes(place), `${id}: ${place}`); for (const [who, what] of says) assert.ok(doc.includes(`**${who}:** "${what}"`), `${id}, ${who}: ${what}`)
+  for (const [id, { place, says, answers, won }] of Object.entries(SAID)) {
+    assert.ok(doc.includes(place), `${id}: ${place}`); for (const [who, what, when] of [...says, ...(won?.says ?? [])]) assert.ok(doc.includes(when ? `**${who},** ${when}: "${what}"` : `**${who}:** "${what}"`), `${id}, ${who}: ${what}`)
     for (const { order, then } of Object.values(answers)) assert.ok(doc.split('\n').some((l) => l.startsWith(`| **${order}**`) && l.includes(then)), `${id}: ${order}. ${then}`)
     if (STOPS[id].choices) assert.deepEqual(Object.keys(answers).sort(), Object.keys(STOPS[id].choices).sort(), id)
   }
