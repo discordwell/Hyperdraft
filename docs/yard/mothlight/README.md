@@ -29,7 +29,9 @@ Drag a card out of the hand onto the stage or onto a foe. A click or a tap never
 
 ## Numbers on 2026-12-22
 
-The searching test player (`t2`, runs from the `dev` seeds), on Hard: 61 of 160 won, 22% of ordinary fights won on turn 1, no run lost in Act 1. On Regular 41 of 60. These are a bot's numbers: they compare two builds, and do not say how often a person wins. It always walks to the first hard fight listed, so most of the other fights were measured alone, from the decks its runs held.
+The searching test player (`t2`, runs from the `dev` seeds), on Hard: 57 of 160 won, 23% of ordinary fights won on turn 1, no run lost in Act 1. On Regular 39 of 60. These are a bot's numbers: they compare two builds, and do not say how often a person wins.
+
+The seed deals each act one of its hard fights and one of its bosses, and what the last run met goes to the bottom of the pile (`packages/core/src/run/deal.ts`).
 
 Set on the same decks, the hard fights of Acts 2 and 3 cost 10 to 14 of about 50 health and the dearest ordinary ones 9 to 10.
 
