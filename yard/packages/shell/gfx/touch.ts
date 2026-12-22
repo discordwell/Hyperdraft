@@ -89,15 +89,15 @@ export class Toucher {
     return this.page.waitForFunction((r) => (window as unknown as Win).__yard.revision() !== r, from, { timeout: ms }).then(() => true, () => false);
   }
 
-  /** Waits until the page's controls take a press (page.ts `pressable`): a game may have one settle first. */
-  private ready = (): Promise<void> =>
-    this.page.evaluate(async (ms) => {
+  /** Waits until what is drawn at `p` takes a press (page.ts `pressable`): a game may have a control settle first. */
+  private ready = (p: Point): Promise<void> =>
+    this.page.evaluate(async ([p, ms]) => {
       const y = (window as unknown as Win).__yard;
-      for (const t = performance.now(); y.pressable?.() === false && performance.now() - t < ms; ) await new Promise((r) => setTimeout(r, 20));
-    }, SETTLES_MS);
+      for (const t = performance.now(); y.pressable?.(p) === false && performance.now() - t < ms; ) await new Promise((r) => setTimeout(r, 20));
+    }, [p, SETTLES_MS] as const);
 
   private async press(p: Point): Promise<void> {
-    await this.ready();
+    await this.ready(p);
     await this.page.mouse.move(p.x, p.y);
     await this.page.mouse.down();
     await this.page.mouse.up();
@@ -109,7 +109,7 @@ export class Toucher {
    */
   private async carry(from: Point, through: readonly Point[], slow = false): Promise<void> {
     const { mouse } = this.page;
-    await this.ready();
+    await this.ready(from);
     await mouse.move(from.x, from.y);
     await mouse.down();
     await mouse.move(from.x, from.y - 30);

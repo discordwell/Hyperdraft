@@ -577,9 +577,10 @@ export type ShellHooks = {
   /**
    * Whether every control that moves the game takes a press now: a game may have one settle for a moment after it comes
    * into the open (`GameClient.settleMs`), and a press made sooner goes nowhere, as does the second of two quick presses in
-   * one place (ui/click.ts `swallowAgain`). Absent on a page of before these rules.
+   * one place (ui/click.ts `swallowAgain`). With `at`, a point of the window: whether what is drawn there does, which a
+   * card of a hand always does. Absent on a page of before these rules, and one of the first of them asks of every control.
    */
-  pressable?(): boolean;
+  pressable?(at?: { readonly x: number; readonly y: number }): boolean;
   /** Plays what is playing to its end at once. */
   settle(): Promise<void>;
   setSpeed(speed: "normal" | "fast" | "instant"): void;

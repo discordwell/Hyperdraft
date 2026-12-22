@@ -72,9 +72,11 @@ export function touchPage(): void {
   const off = (el: Element): boolean => el.matches(':disabled, [aria-disabled="true"]') || el.closest("[inert]") !== null;
   /** Drawn faded, as a page draws what cannot be used now: it, what it stands in, or the face inside it. */
   const faded = (el: Element): boolean => {
+    // A ring that comes and goes round a place to go to is faded for half of the time, and says the opposite.
+    const pulses = (e: Element): boolean => e.getAnimations().some((a) => a.effect?.getComputedTiming().iterations === Infinity && (a.effect as KeyframeEffect).getKeyframes().some((k) => "opacity" in k || "filter" in k));
     const dim = (e: Element): boolean => {
       const s = getComputedStyle(e);
-      return Number(s.opacity) < 0.7 || /grayscale|saturate|opacity/.test(s.filter);
+      return (Number(s.opacity) < 0.7 || /grayscale|saturate|opacity/.test(s.filter)) && !pulses(e);
     };
     const round = [el, el.parentElement, el.parentElement?.parentElement, el.firstElementChild, el.firstElementChild?.firstElementChild];
     return off(el) || round.some((e) => e !== null && e !== undefined && dim(e));
