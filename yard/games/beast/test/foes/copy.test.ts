@@ -14,6 +14,8 @@ describe("a Wrong Copy", () => {
     const landed = lineOf(big, 1).fright - 6;
     expect(landed).toBeGreaterThan(9);
     expect(moveOf(big, 0)).toBe(`Subscribe and Like! ${Math.floor(landed / 2)}`);
+    // It does that scare back as it lands, and says what it comes to.
+    expect([small.signs, big.signs].map((of) => of.filter((s) => s.kind === "copies").map((s) => s.n))).toEqual([[], [Math.floor(landed / 2)]]);
     // Another small one after it changes nothing: it is the biggest, not the sum and not the last.
     expect(moveOf(playIn(big, 3, 1), 0)).toBe(moveOf(big, 0));
   });

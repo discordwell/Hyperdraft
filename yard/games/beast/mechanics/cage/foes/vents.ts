@@ -15,6 +15,8 @@ export const vents: Foe = {
     "If the cage bursts it is back to its own push.",
   ],
   done: (x, card) => {
-    if ((card.given[x.uid] ?? 0) > 0) x.me.gathered = (x.me.gathered ?? 0) + swell(x.hard);
+    if ((card.given[x.uid] ?? 0) <= 0) return;
+    x.me.gathered = (x.me.gathered ?? 0) + swell(x.hard);
+    x.sign("swells", { thing: x.uid }, swell(x.hard));
   },
 };

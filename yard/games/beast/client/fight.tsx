@@ -29,6 +29,7 @@ import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Card } from "./pictured.tsx";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -62,10 +63,10 @@ import { gameAt } from "./acts.ts";
 import { DeckItem } from "./bag.tsx";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
-import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand } from "./shape.tsx";
+import type { BeastObs, CageThing, CageView, CageTurn, GlyphName, Healed, Healer, Keys, Model, PlayPreview, Shape, ThingStand, WasCut } from "./shape.tsx";
 import { CONTROL, DRAWER, DROP, HERO, SIGN_GLYPH, TAKES_THING, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import type { Signed, SignsProps } from "./signs.tsx";
-import { CutStamp, FiledTab, TypedKey, cutOf, endsHeld, landsOn, missedBy, Signs, sureOf, typedCard } from "./signs.tsx";
+import { CutStamp, FiledTab, OVER_IT, TypedKey, WishMark, cutOf, endsHeld, landsOn, missedBy, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
 import { CHALK, Loud, TAG_ABOVE, TAG_OVER } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
@@ -1706,7 +1707,7 @@ const REFUSAL_MS = 2600;
  * fight unit, T7 r10, 2026-12-15): the page drew only their count, while the facts place each at "played" and
  * `screen.installed-card-seen` holds every card placed off the chassis's piles to be drawn where it is.
  */
-export function OutCards(props: { readonly cards: readonly HandCard[]; readonly rect: Rect; readonly o: Observation | null; readonly most?: number | null; readonly types?: ReturnType<typeof typedCard> }) {
+export function OutCards(props: { readonly cards: readonly HandCard[]; readonly rect: Rect; readonly o: Observation | null; readonly most?: number | null; readonly types?: ReturnType<typeof typedCard>; readonly cuts?: readonly WasCut[]; readonly still?: boolean }) {
   const n = props.cards.length;
   const words = PILE_TIPS.played;
   const raise = props.cards.map((c) => raisedOf(c, c.uid, props.o)).find((r) => r !== null) ?? null;
@@ -1733,11 +1734,18 @@ export function OutCards(props: { readonly cards: readonly HandCard[]; readonly 
               </span>
             </RaisedFace>
             {props.types?.card === c.uid && <TypedKey n={props.types.n} times={props.types.times} size={26} style={{ left: (OUT_CARD.w - 26) / 2, top: OUT_CARD.h - 31 }} />}
+            {(props.cuts ?? []).filter((x) => x.card === c.uid).map((x) => <CutStamp key="cut" n={x.n} w={OUT_CARD.w} h={OUT_CARD.h} spine was={props.still === true ? "lies" : "comes"} />)}
           </span>
         ))
       )}
     </div>
   );
+}
+
+/** Where what he loses and gains is born (the shell's effects): over his chest, and up from there (2026-12-22). At his plate it was born under the bonus at his feet. */
+export function HisNumbers(props: { readonly box: Rect }) {
+  const b = props.box;
+  return <span data-numbers-of={HERO} aria-hidden="true" style={{ position: "absolute", left: b.x, top: b.y + b.h * 0.62, width: b.w, height: 1, pointerEvents: "none" }} />;
 }
 
 /** Where the Cardboard Box stands: on the floor at his feet, between him and the cage. */
@@ -1953,6 +1961,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const inSlot: (HandCard | undefined)[] = Array.from({ length: slotCount }, () => undefined);
   for (const h of held.hand) inSlot[kept.at.get(h.uid)!] = h;
   const slots = revealed(l.slots(slotCount), inSlot.map((x) => x !== undefined));
+  // A played card's place stays empty, so the tab of a filed hand goes by the first card still in it.
+  const firstHeld = slots.find((_, i) => inSlot[i] !== undefined);
   const peekAt = peekOf(peek, aim, slots, inSlot);
   const peeked = peekAt < 0 ? null : { card: inSlot[peekAt]!, slot: slots[peekAt]! };
   const liftAt = liftOf(aim, slots, inSlot);
@@ -2016,6 +2026,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {l.camera.w > 24 && <Camera r={l.camera} />}
       {/* The fallen's hovers first, so a fighter's own hover stays on top where the two meet (LN205). */}
       <FallenSpots fallen={fallenOf(m)} placed={l.fallen} />
+      <HisNumbers box={figureBox(hero, "")} />
       <FigureTip box={figureBox(hero, "")} id={HERO} title={freeAim === null ? "The Beast" : `Play ${freeAim.name}`} line={freeAim === null ? "You. Get every one of them back in a cage." : "Click to play it."} actionKey={freeAim?.key ?? null} />
       {l.things.map((t) => {
         const s = l.stands.get(t.figure)!;
@@ -2093,7 +2104,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 <IntentRow figure={t.figure} intent={withTaken(intentOf(sign.enemy, caught, played, cage?.waiting, sign.prized), shownTurn, uid, preview)} u={1} style={sign.style} />
               </div>
             )}
-            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c))} play={play} />}
+            {thing !== null && <ThingLine thing={thing} enemy={shown} box={rect} preview={aimedAt(uid)} calming={calming} pick={pickOn.includes(uid) ? pick : null} signs={signMarks(shownTurn, preview, uid, (c) => cardNamed(o, c), OVER_IT)} play={play} />}
             {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={uid === (landsOn(preview)?.to ?? (drag === null ? overThing : dragOver))} />}
           </div>
         );
@@ -2123,7 +2134,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <RoomSpot width={band.width} words={roomWords(total, cage?.caged ?? caged.length, inCage, coming.length)} />
         {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
         <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x - l.window.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
-          {filed && slots[0] !== undefined && <FiledTab x={slots[0].x} />}
+          {filed && firstHeld !== undefined && <FiledTab x={firstHeld.x} />}
           {slots.map((r, i) => {
             const h = inSlot[i];
             const spot = { position: "absolute", left: r.x, top: r.y - (i === liftAt ? PICK_LIFT : 0), width: r.w, height: r.h, zIndex: i + 1 } as const;
@@ -2138,6 +2149,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const cut = cutOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null), h.uid);
             const own = cardSays(shownTurn, sureOf(plays.map((k) => nowTurn?.previews[k.key] ?? null)), () => h.name);
             const does = cut === null ? own || null : `${signText(cut, (u) => things.find((x) => (x.uid as unknown as number) === u)?.name ?? "It", () => h.name)} ${own}`.trim();
+            const wish = wishOf(sureOf(card === h.uid && preview !== null ? [preview] : plays.map((k) => nowTurn?.previews[k.key] ?? null)), h.uid);
             const narrowCard = r.w < SLOT.w && !r.spine;
             const whole = faceOf(h, h.uid, o);
             const down = plays.length > 0 ? startCardDrag(h.uid) : undefined;
@@ -2227,6 +2239,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   {control}
                 </RaisedFace>
                 {cage?.better?.includes(h.uid) === true && <BetterMark name={h.name} />}
+                {wish !== null && <WishMark wish={wish} name={h.name} />}
                 {types?.card === h.uid && <TypedKey n={types.n} times={types.times} size={r.spine ? 28 : 44} style={{ left: r.spine ? 0 : 6, top: r.spine ? r.h * 0.5 : r.h * 0.51 - 46 }} />}
                 {cut !== null && <CutStamp n={cut.n ?? 0} w={r.spine ? r.inSight : r.w} h={r.h} spine={r.spine} />}
                 {r.spine && <SpineMarks face={whole} numbers={handNumbers(o, h)} inSight={r.inSight} w={r.w} h={r.h} />}
@@ -2243,7 +2256,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <Pile pile="draw" words={pileTip("draw", played)} n={held.draw} rect={l.piles.draw} send={() => send({ kind: "drawer", open: DRAWER.draw })} />
       )}
       <Pile pile="discard" words={pileTip("discard", played)} n={held.discard} rect={l.piles.discard} send={() => send({ kind: "drawer", open: DRAWER.discard })} />
-      <OutCards cards={held.out} rect={l.piles.played} o={o} most={toPlay?.limit ?? null} types={types} />
+      <OutCards cards={held.out} rect={l.piles.played} o={o} most={toPlay?.limit ?? null} types={types} cuts={m.cuts ?? []} still={levelOf(m.shell.settings.motion) === "off"} />
       <Pile pile="exhausted" words={pileTip("exhausted", played)} n={held.exhausted} rect={l.exhausted} />
       {/* The ends of the turn, or the pending choice in their place: never over the hand, never drawn as the turn's end (L100). */}
       {choice !== null ? (

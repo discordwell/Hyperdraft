@@ -34,6 +34,8 @@ import type { AmountNow } from "../mechanics/cage/now.ts";
 import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
 import { cardPicture } from "./pictured.tsx";
+import { stanced } from "./skin/foe-acts.ts";
+import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
@@ -593,8 +595,20 @@ function cameraSpot(win: Rect, ground: number, hero: Stand): Rect {
 /** Each place's figure's size: its height beside the Beast's as the style stood it, and its reach (art.tsx). */
 function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, FigureSize> {
   const g = gameAt(pageObs(m));
-  return new Map(placesOf(m).map((x) => [x.uid, sizeOf(x.enemy, g)]));
+  const cage = turnShown(m)?.cage ?? cageOf(pageObs(m));
+  return new Map(
+    placesOf(m).map((x) => {
+      const size = sizeOf(x.enemy, g);
+      const k = grown(lineOf(cage, x.uid), x.enemy, g);
+      // As wide in the row as it was, so no other moves over for it.
+      return [x.uid, k === 1 ? size : { ...size, scale: size.scale * k, reach: size.reach / k }];
+    }),
+  );
 }
+
+/** How much bigger than it was the One from the Vents, the Rat Swarm or a Lab Specimen stands, by the push its rule has given it (2026-12-22). */
+const grown = (x: CageThing | null, enemy: string, g: Game): number =>
+  x === null || !["vents", "specimen", "rats"].includes(keyOf(enemy)) ? 1 : 1 + Math.min(0.28, 0.04 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push)));
 
 /** The fallen on the page's floor (shape.tsx `BeastObs.fallen`): the presented observation's, the room the page draws. */
 export const fallenOf = (m: Pick<Model, "obs" | "shown">): readonly Fallen[] => pageObs(m)?.fallen ?? [];
@@ -659,6 +673,27 @@ export function sceneWith(dress: Dress | null): SceneOf {
     // not. Its home is as tall as it stands, so its next move is over its head either way.
     const turn = turnShown(m);
     const gotUp = (uid: number, enemy: string): boolean => keyOf(enemy) === "extra_dog" && turn !== null && !turn.signs.some((x) => x.kind === "sits" && x.foe === uid);
+    const now = (uid: number): CageThing | null => lineOf(turn?.cage ?? cageOf(o), uid);
+    // How a thing stands for as long as its rule holds it so (skin/foe-acts.ts `STANCES`; 2026-12-22).
+    const stanceOf = (uid: number, enemy: string): Stance | null => {
+      const x = now(uid);
+      if (x === null) return null;
+      if (x.leans === true) return "leans";
+      const row = (turn?.cage ?? cageOf(o))!.things;
+      switch (keyOf(enemy)) {
+        case "patient":
+          return x.inCage ? "lies" : null;
+        case "head":
+          return x.waits === true ? "waits" : null;
+        // They hold the next loose one behind them, and the bear whoever pushes hardest in there with it.
+        case "hands":
+          return !x.inCage && row.slice(row.indexOf(x) + 1).some((y) => !y.inCage) ? "holds" : null;
+        case "bear":
+          return x.inCage && row.some((y) => y !== x && y.inCage && y.marks.some((k) => k.id === "halved")) ? "hugs" : null;
+        default:
+          return null;
+      }
+    };
     // A heap of Left Shoes is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
     const inAir = (uid: number, enemy: string): boolean => figureAir(look.figureArt(enemy)) > 0 && turn?.cage.things.find((x) => x.uid === uid)?.foe?.misses === true;
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];
@@ -677,7 +712,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        figures.push({ id: t.figure, art: up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false });
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy));
+        figures.push({ id: t.figure, art, faces: "left", feet: local(s.feet), height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false });
       }
     }
     figures.push(...fallenFigures(fallenOf(m), l));
