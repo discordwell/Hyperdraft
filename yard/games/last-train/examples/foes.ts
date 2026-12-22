@@ -95,20 +95,22 @@ function rustlers(): ExampleSetup {
 /** Turn 1 in the Rustlers: a Brace played for 5, then the Headbutt laid on carriage 1 and a Brace on carriage 2. */
 const rustlersTurn1: readonly Step[] = [play("Brace2"), end(["Butt", 1], ["Brace1", 2])];
 
+/** What the Inspector's second move takes with no Block, his first having made him 1 stronger. */
+const IRON = FOES.brand_inspector.cycle[0]!.does.flatMap((d) => ("hit" in d ? [d.hit] : []))[0]! + 1;
 /**
  * The Brand Inspector, with a deck that reaches no reshuffle by turn 4: turn 1's hand is a Headbutt and four Braces,
  * turn 2's five Braces, turn 3's a Cowcatcher+ and four Braces. He stands on your front carriage with his first move,
- * burns you for 13 with his second (12 and his Strength), and brands the carriage he stands on for 16 with his third.
+ * burns you with his second (`IRON`), and brands the carriage he stands on for 16 with his third.
  */
 function inspector(): ExampleSetup {
   return at("a1_inspector", [deal("Butt", "headbutt"), ...dealBraces(1, 9), deal("CowPlus", "cowcatcher", true), ...dealBraces(10, 18)], { Inspector: 1 });
 }
-/** The Inspector's fight up to turn 3, the brand on its way: the Headbutt laid on carriage 1, which he boards; then his iron taken bare (67). */
+/** The Inspector's fight up to turn 3, the brand on its way: the Headbutt laid on carriage 1, which he boards; then his iron taken bare. */
 const toTheBrand: readonly Step[] = [
   end(["Butt", 1]),
   { expect: [boarded(1, true), sits(1, "boarder")] },
   end(),
-  { expect: [{ check: "hp", is: 67 }, seen("named", [1])] },
+  { expect: [{ check: "hp", is: 80 - IRON }, seen("named", [1])] },
 ];
 
 /** The Hangman Express, whose second move hits for 7, and its Hook Car, whose first move hooks your back carriage and whose second swings at you for 5. */
@@ -256,7 +258,7 @@ export const FOE_EXAMPLES: readonly ModuleExample[] = [
       play("Brace10"),
       { expect: [{ check: "block", is: 16 }] },
       end(),
-      { afterEnemyTurn: [{ check: "hp", is: 67 }, { check: "block", is: 0 }] },
+      { afterEnemyTurn: [{ check: "hp", is: 80 - IRON }, { check: "block", is: 0 }] },
       // He still stands on it, so it sits out this pass too.
       { expect: [events("run:0"), onFlatcar(1, "headbutt"), boarded(1, true)] },
     ],
@@ -270,7 +272,7 @@ export const FOE_EXAMPLES: readonly ModuleExample[] = [
       ...toTheBrand,
       play("Brace10"),
       end(),
-      { afterEnemyTurn: [{ check: "hp", is: 66 }, { check: "pile", pile: "discard", is: [...braces(1, 10), "CowPlus", ...braces(11, 13), "Butt"] }] },
+      { afterEnemyTurn: [{ check: "hp", is: 79 - IRON }, { check: "pile", pile: "discard", is: [...braces(1, 10), "CowPlus", ...braces(11, 13), "Butt"] }] },
       // The carriage is empty, and he stands on none.
       { expect: [events("loose:0@0/Butt", "run:0"), onFlatcar(1, null), boarded(1, false)] },
     ],

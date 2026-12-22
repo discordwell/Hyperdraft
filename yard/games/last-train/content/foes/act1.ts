@@ -1,13 +1,32 @@
 // The foes of Act 1, the Low Country, at Hard's numbers (rows.ts).
+//
+// Each was drawn before its fight could be played, and its "Drawn at" gives those numbers: its health, then its hits in the
+// order of its moves. The rows are what players who search their turn were measured at (players/act-fights.ts, on the
+// builds of an act this far in): a plain fight 4 to 6 turns and 8 to 14 health, a hard one 6 to 8 and 18 to 28, the boss 7
+// to 10 and 20 to 35. Nearly every move makes its foe stronger, so that sitting a fight out behind Block loses it
+// (test/waiting.test.ts).
 
-import type { FoeRows } from "./rows.ts";
-import { block, drag, hit, move, onCar, word } from "./rows.ts";
+import type { FoeRow, FoeRows } from "./rows.ts";
+import { block, drag, everyFoe, hit, move, onCar, word } from "./rows.ts";
+
+/**
+ * A Brand Hand, who climbs onto one end of the train and goes for the carriage he stands on, and then climbs on there again:
+ * climbing on once, he had knocked his own carriage off by turn 2 and the fight asked nothing more. Drawn at 25; 6, 7.
+ */
+const hand = (climb: string, end: "front" | "rear") =>
+  ({
+    name: "Brand Hand", role: "regular", hp: 26, data: { at: "aboard" },
+    cycle: [move(climb, "fist", [word(`board:${end}`), hit(3)], 1), move("Iron It Out", "flame", [onCar(6, "car:mine")], 1), move("Lend a Hand", "fist", [hit(5)], 1)],
+  }) as const satisfies FoeRow;
+
+const JUMP = move("Jump the New One", "fist", [word("board:newest"), hit(4)], 1);
+const SPOT_CHECK = move("Spot Check", null, [word("board:front")], 1);
 
 export const ACT1_FOES = {
-  // The Drag comes on his second move, once there is a train to slow.
+  // The Drag comes on his second move, once there is a train to slow. Drawn at 58; 6, 5, 10.
   yard_bull: {
     name: "Yard Bull", role: "regular", hp: 58, data: { at: "ahead" },
-    cycle: [move("Swing the Lantern", "club", [hit(6)], 1), move("Shut the Gate", "club", [drag(1), hit(5)], 1), move("Bull Rush", "club", [hit(10)], 1)],
+    cycle: [move("Swing the Lantern", "club", [hit(11)], 1), move("Shut the Gate", "club", [drag(1), hit(10)], 1), move("Bull Rush", "club", [hit(17)], 1)],
   },
   // The first fight a run meets, so it gives a train time to stand. Each dog bites nothing on the move it catches up, one on
   // turn 1 and the other on turn 2, and the back carriage is first bitten as turn 2 ends: a card laid on turn 1 has worked
@@ -20,20 +39,70 @@ export const ACT1_FOES = {
     first: move("Catch Up", null, [], 1),
     cycle: [move("Nip the Heels", "bite", [onCar(8, "car:rear")], 1), move("Snap", "bite", [hit(7)], 1)],
   },
+  // One climbs onto each end of the train and stops the carriage there: the two are one kind but for the end (`hand`).
+  brand_hand: hand("Climb On in Front", "front"),
+  brand_hand_rear: { ...hand("Climb On Behind", "rear"), drawnAs: "brand_hand" },
+  // Three small ones, each a move further on than the one before it. Drawn at 17; 5, 7.
+  fence_rider: {
+    name: "Fence Rider", role: "regular", hp: 18, data: { at: "alongside" },
+    cycle: [move("Tilt at the Front", "reach", [onCar(5, "car:front")], 1), move("Post Haste", "club", [hit(8)], 1), move("Sit on the Fence", null, [block(5)], 2)],
+  },
+  // It climbs onto whatever was coupled last, the first on turn 1 and the second on turn 2, and does so again each time
+  // round. Drawn at 30, climbing on once with no hit; 6, 8, 8.
   rustler: {
     name: "Rustler", role: "regular", hp: 30, data: { at: "aboard" },
     waits: move("Ride In Close", "fist", [hit(6)]),
-    first: move("Climb On at the Back", null, [word("board:rear")], 1),
-    cycle: [move("Pry the Coupling", "knife", [onCar(8, "car:mine")], 1), move("Rough Up", "fist", [hit(8)], 1)],
+    first: JUMP,
+    cycle: [move("Pry the Coupling", "knife", [onCar(8, "car:mine")], 1), move("Rough Up", "fist", [hit(9)], 1), JUMP],
   },
+  // Drawn at 27; 3, 8, 6.
+  cow_tipper: {
+    name: "Cow Tipper", role: "regular", hp: 33, data: { at: "aboard" },
+    cycle: [move("Lean On It", "fist", [word("board:middle"), hit(3)], 1), move("Push Comes to Shove", "fist", [hit(8)], 1), move("Leave a Tip", "fist", [word("tip"), hit(6)], 1)],
+  },
+  // Drawn at 58; 5, 3, 9.
+  notice_imp: {
+    name: "Notice Imp", role: "regular", hp: 58, data: { at: "aboard" },
+    first: move("Post a Notice", "reach", [word("board:third"), hit(6)]),
+    cycle: [move("Bill by the Carriage", "reach", [word("bill", 2), hit(4)], 1), move("Final Notice", "reach", [hit(12)], 2)],
+  },
+  // As drawn.
+  gandy_dancer: {
+    name: "Gandy Dancer", role: "regular", hp: 27, data: { at: "ahead" },
+    cycle: [move("Cut In", "club", [drag(1), hit(5)]), move("Dip", "club", [hit(9)]), move("Pick Up the Tempo", null, [everyFoe(1), block(5)])],
+  },
+  // The clowns stand in the way of the rider, and duck together: first, so that they hit on the turn he goes for a carriage.
+  // Drawn at 15; 3, the hit first.
+  rodeo_clown: {
+    name: "Rodeo Clown", role: "regular", hp: 15, data: { at: "alongside", inWay: true }, apart: 0,
+    cycle: [move("Barrel of Laughs", null, [block(6)]), move("Slapstick", "club", [hit(4)])],
+  },
+  // Drawn at 36; 8, 10.
+  bronc_rider: {
+    name: "Bronc Rider", role: "regular", hp: 40, data: { at: "alongside" },
+    cycle: [move("Eight Seconds", "club", [hit(11)], 2), move("Break the Wild One", "club", [onCar(10, "car:hardest")], 1)],
+  },
+  // He climbs back onto the front carriage each time round, so what stands there matters all fight. Drawn at 100, climbing on
+  // once; 13, 15.
   brand_inspector: {
-    name: "The Brand Inspector", role: "elite", hp: 100, data: { at: "aboard" },
-    first: move("Spot Check", null, [word("board:front")], 1),
-    cycle: [move("Hot Iron", "flame", [hit(13)], 1), move("Brand the Carriage", "flame", [onCar(15, "car:mine")], 1)],
+    name: "The Brand Inspector", role: "elite", hp: 140, data: { at: "aboard" },
+    first: SPOT_CHECK,
+    cycle: [move("Hot Iron", "flame", [hit(19)], 1), move("Brand the Carriage", "flame", [onCar(15, "car:mine")], 1), SPOT_CHECK],
   },
-  // It hits harder for each card its hook holds, through the train (`hangmanStep` Strength a card).
+  // One Fence Rider beside him at a time: with one there his whistle is a hit. Drawn at 86; 8, 11 on each end, 14 and 6.
+  ramrod: {
+    name: "The Ramrod", role: "elite", hp: 112, data: { at: "alongside", calls: { foe: "fence_rider", hp: 18 } },
+    cycle: [move("Sit Up Straight", "club", [block(8), hit(11)], 1), move("Both Ends of the Rod", "reach", [onCar(12, "car:front"), onCar(12, "car:rear")], 1), move("Whistle Up a Hand", "reach", [word("call", 12), hit(7)], 1)],
+  },
+  // Its big one comes every third turn, to the timetable. Drawn at 96; 6, 8, 22.
+  milk_train: {
+    name: "The Milk Train", role: "elite", hp: 115, data: { at: "ahead" },
+    cycle: [move("Clear the Crossing", "club", [drag(1), hit(8)]), move("Skim", "club", [hit(9), block(6)]), move("Express Delivery", "water", [hit(25)], 1)],
+  },
+  // It hits harder for each card its hook holds, through the train (`hangmanStep` Strength a card). Drawn at 140; it stood at
+  // 110 while there were 41 cards, and this is the middle.
   hangman: {
-    name: "The Hangman Express", role: "boss", hp: 110, data: { at: "alongside", role: "hangman" }, // grown: 140
+    name: "The Hangman Express", role: "boss", hp: 125, data: { at: "alongside", role: "hangman" },
     cycle: [move("Full Steam", "club", [hit(9)], 1), move("Stoke Up", "club", [block(9), hit(8)], 1), move("Side Rod", "club", [hit(13)], 1)],
   },
   hook_car: {

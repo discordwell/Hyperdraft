@@ -42,8 +42,8 @@ const THIRTEEN: readonly DeckEntry[] = [...TEN, deal("H6", "headbutt"), deal("H7
 
 /** The starter with two Cinders on top. */
 const BURN_DECK: readonly DeckEntry[] = [{ label: "Ash1", card: CINDER, upgraded: false }, { label: "Ash2", card: CINDER, upgraded: false }, ...TEN];
-/** What the Yard Bull's first two moves take with no Block: each hit 1 harder than the last. */
-const BULL_HITS = [0, 1].map((i) => FOES.yard_bull.cycle[i]!.does.flatMap((d) => ("hit" in d ? [d.hit] : []))[0]! + i) as unknown as readonly [number, number];
+/** What the Yard Bull's three moves take with no Block: each hit 1 harder than its row says for each move before it. */
+const BULL_HITS = [0, 1, 2].map((i) => FOES.yard_bull.cycle[i]!.does.flatMap((d) => ("hit" in d ? [d.hit] : []))[0]! + i) as unknown as readonly [number, number, number];
 
 /** Three Braces laid on carriages 1 to 3 at the end of turn 1: the train the Highballs activate. */
 const LAY_THREE = { act: { do: "endTurn", payload: "{B1}@1,{B2}@2,{B3}@3" } } as const;
@@ -188,6 +188,8 @@ const BRACES = [
 // Highballs. Two Cinders are drawn on turn 3, which holds both and Highballs again: the two burn (4 health) and two more
 // land. Through both bills the Heat stays at the Shovel's 5, the Drag is only what the Bull lays (his 1 after the first
 // Highball, none after the second), and the three carriages stand where they were laid.
+/** Health after turn 2, where the three Braces give 6 Block, and after turn 3, where they give 10. */
+const APART_HP = [80 - (BULL_HITS[1] - 6), 80 - (BULL_HITS[1] - 6) - 2 * BURN - (BULL_HITS[2] - 10)] as const;
 const ASH_APART: ModuleExample = {
   id: "ash-apart",
   title: "The ash never touches the train: Cinders that land and burn change no carriage, no Heat and no Drag",
@@ -201,7 +203,7 @@ const ASH_APART: ModuleExample = {
     {
       expect: [
         { check: "events", id: "ash", are: ["thrown:2", "landed:2"] },
-        { check: "hp", is: 80 },
+        { check: "hp", is: APART_HP[0] },
         { check: "observed", id: "train", at: "heat", is: 5 },
         { check: "observed", id: "train", at: "drag", is: 1 },
         ...BRACES,
@@ -212,8 +214,7 @@ const ASH_APART: ModuleExample = {
       expect: [
         // The two held burn as the turn ends; the Highball's own land at the next start.
         { check: "events", id: "ash", are: ["burned:2/#14", "thrown:2", "landed:2"] },
-        // The Braces' 10 Block stops all but 1 of the Bull's hit.
-        { check: "hp", is: 80 - 2 * BURN - 1 },
+        { check: "hp", is: APART_HP[1] },
         { check: "observed", id: "train", at: "heat", is: 5 },
         { check: "observed", id: "train", at: "drag", is: 0 },
         { check: "observed", id: "train", at: "free", is: 0 },

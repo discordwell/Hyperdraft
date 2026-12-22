@@ -13,7 +13,7 @@ import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
 import { plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
 import type { FightKey } from "../content/keys.ts";
-import { FIGHT_KEYS, STARTER, card, fight, foe } from "../content/keys.ts";
+import { FIGHTS, FIGHT_KEYS, STARTER, card, fight, foe } from "../content/keys.ts";
 import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 
@@ -37,34 +37,30 @@ describe("Tier 0 on the probe pack", () => {
 });
 
 describe("the sim's players on the probe pack", () => {
-  for (const bot of ["greedy", "t2"] as const)
-    it(`${bot} finishes each fight with the starter, and wins the first`, () => {
-      const won: FightKey[] = [];
-      for (const f of FIGHT_KEYS) {
-        const player = makeBot(game, { bot });
-        player.reset();
-        let s = start(f);
-        for (let i = 0; s.screen.screen === "encounter"; i++) {
-          if (i > 3000) throw new Error(`${bot} on ${f}: no end`);
-          const l =
-            s.screen.enc.pending !== null
-              ? greedyPolicy(rand(i), legalActions(game, s), s, game)
-              : (() => {
-                  const key = player.decide(observe(game, s), publicModel(game, s)).key;
-                  const x = legalAction(game, s, key);
-                  if (x === null) throw new Error(`${bot} chose ${key} on ${f}, which is not legal`);
-                  return x;
-                })();
-          const r = step(game, s, l.action);
-          if (!r.ok) throw new Error(`${bot} on ${f}: ${l.key} rejected: ${r.rejected.reason}`);
-          s = r.state;
-        }
-        const result = s.run.lastEncounter?.result;
-        expect([f, result === "victory" || result === "loss"]).toEqual([f, true]);
-        if (result === "victory") won.push(f);
+  // One test a fight, for a search plays each for some seconds.
+  describe.each(["greedy", "t2"] as const)("%s", (bot) => {
+    it.each(FIGHT_KEYS)("finishes %s with the starter, and wins the opening", (f) => {
+      const player = makeBot(game, { bot });
+      player.reset();
+      let s = start(f);
+      for (let i = 0; s.screen.screen === "encounter"; i++) {
+        if (i > 3000) throw new Error(`${bot} on ${f}: no end`);
+        const l =
+          s.screen.enc.pending !== null
+            ? greedyPolicy(rand(i), legalActions(game, s), s, game)
+            : (() => {
+                const key = player.decide(observe(game, s), publicModel(game, s)).key;
+                const x = legalAction(game, s, key);
+                if (x === null) throw new Error(`${bot} chose ${key} on ${f}, which is not legal`);
+                return x;
+              })();
+        const r = step(game, s, l.action);
+        if (!r.ok) throw new Error(`${bot} on ${f}: ${l.key} rejected: ${r.rejected.reason}`);
+        s = r.state;
       }
-      expect(won).toContain("a1_heelers");
+      expect(FIGHTS[f].act === 1 && FIGHTS[f].kind === "open" ? ["victory"] : ["victory", "loss"]).toContain(s.run.lastEncounter?.result);
     });
+  });
 });
 
 describe("the gate's check, mechanic.contract, on the probe pack", () => {
