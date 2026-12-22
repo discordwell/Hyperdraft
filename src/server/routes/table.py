@@ -3,6 +3,8 @@
 ``GET /api/table/{id}?since=N&wait=S`` answers at once when there is something after step N, and otherwise holds the
 request up to S seconds until there is. That one request is the reload, the reconnect and the opponent's turn arriving
 a move at a time. Every answer to a move is the same page, so there is one shape to read (``Page``).
+
+Across from the person sits a bot of ours or an AI from outside (``src/server/guests.py`` is its way in).
 """
 from __future__ import annotations
 
@@ -12,13 +14,14 @@ import logging
 import random
 import time
 import uuid
-from typing import Any, Optional
+from typing import Any, Callable, Literal, Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from src.table import store
-from src.table.game import GAME_IDS, LEVELS, Setup, TableGame, table_game
+from src.table.game import GAME_IDS, LEVELS, Setup, table_game
+from src.table.guest import Guest, Seat, new_code
 from src.table.match import Match, Stale
 
 log = logging.getLogger(__name__)
@@ -29,10 +32,11 @@ MAX_WAIT_S = 25.0
 
 
 class Seated:
-    """A match in memory, the task that plays the bot, and whoever waits for the next step."""
+    """A match in memory, the task that plays the bot, the guest if one sits here, and whoever waits for the next step."""
 
-    def __init__(self, match: Match):
+    def __init__(self, match: Match, guest: Optional[Guest] = None):
         self.match = match
+        self.guest = Seat(match, guest) if guest is not None else None
         self.lock = asyncio.Lock()
         self.news = asyncio.Event()
         self.driver: Optional[asyncio.Task] = None
@@ -44,7 +48,7 @@ class Seated:
 
     def drive(self) -> None:
         """Let the bot play while it is its move, one step at a time, off the event loop."""
-        if self.match.turn_of == "foe" and (self.driver is None or self.driver.done()):
+        if self.match.bot_to_move and (self.driver is None or self.driver.done()):
             self.driver = asyncio.create_task(self._drive())
 
     @property
@@ -58,8 +62,20 @@ class Seated:
         except Exception:
             log.exception("the bot's turn broke in match %s", self.match.id)
         finally:
-            await asyncio.to_thread(store.save, self.match)
+            await self.save()
             asyncio.get_running_loop().call_soon(self.tell)
+
+    async def save(self) -> None:
+        await asyncio.to_thread(store.save, self.match, None, self.guest.guest.kept() if self.guest else None)
+
+    async def until(self, ready: Callable[[], bool], seconds: float) -> None:
+        """Wait for something to happen that makes ``ready`` true, at most so long."""
+        deadline = time.monotonic() + seconds
+        while not ready() and (left := deadline - time.monotonic()) > 0:
+            try:
+                await asyncio.wait_for(self.news.wait(), left)
+            except asyncio.TimeoutError:
+                break
 
 
 _seated: dict[str, Seated] = {}
@@ -69,12 +85,13 @@ async def _at(match_id: str) -> Seated:
     seated = _seated.get(match_id)
     if seated is None:
         try:
-            match = await asyncio.to_thread(store.load, match_id)
+            kept = await asyncio.to_thread(store.load, match_id)
         except Stale:
             raise HTTPException(status_code=410, detail="The rules have changed since this match began.")
-        if match is None:
+        if kept is None:
             raise HTTPException(status_code=404, detail="This match is over and gone.")
-        seated = _seated.setdefault(match_id, Seated(match))
+        match, guest = kept
+        seated = _seated.setdefault(match_id, Seated(match, Guest(**guest) if guest else None))
         seated.drive()
     seated.asked = time.monotonic()
     return seated
@@ -89,7 +106,7 @@ def _forget_idle() -> None:
 
 async def _page(seated: Seated, since: int) -> dict[str, Any]:
     match = seated.match
-    mine = match.turn_of == "you" and not seated.thinking
+    mine = match.turn_of == "you" and not seated.thinking and not watched(seated)
     moves = await asyncio.to_thread(match.legal) if mine else []
     over = match.ended
     return {
@@ -99,7 +116,10 @@ async def _page(seated: Seated, since: int) -> dict[str, Any]:
         "decks": _decks_of(match),
         "last": len(match.steps) - 1,
         "steps": [dataclasses.asdict(s) for s in match.steps[max(0, since + 1):]],
-        "turn": None if over else ("you" if mine else "foe"),
+        "turn": None if over else ("you" if mine else "foe"),  # in a watched match nobody here is to move
+        "watch": watched(seated),
+        "moving": match.turn_of,
+        "guest": _guest(seated),
         "ask": match.ask() if mine else None,
         "moves": [_move(a) for a in moves],
         "undo": {"can": mine and match.undo_refusal is None, "why": match.undo_refusal},
@@ -108,9 +128,18 @@ async def _page(seated: Seated, since: int) -> dict[str, Any]:
     }
 
 
+def _guest(seated: Seated) -> Optional[dict[str, Any]]:
+    """The AI's seat as the page shows it: which side, the code that opens it, its name once it has sat down."""
+    if seated.guest is None:
+        return None
+    guest = seated.guest.guest
+    return {"side": "you" if seated.guest.seat == seated.match.you else "foe", "code": guest.code, "name": guest.name,
+            "here": guest.here, "said": guest.said}
+
+
 def _decks_of(match: Match) -> dict[str, Any]:
     names = {d.id: d for d in match.rules.decks()}
-    you = match.setup.you or 0
+    you = match.seats.index(match.you)
     return {who: dataclasses.asdict(names[deck]) if (deck := match.setup.decks[seat]) in names else {"id": deck, "name": deck}
             for who, seat in (("you", you), ("foe", 1 - you))}
 
@@ -126,6 +155,7 @@ class Open(BaseModel):
     deck: Optional[str] = None  # None: the game's even first match
     foe_deck: Optional[str] = None
     level: str = "hard"
+    guest: Optional[Literal["you", "foe"]] = None  # the side an AI from outside plays; on "you" the page watches it
     seed: Optional[int] = None
     options: dict[str, Any] = Field(default_factory=dict)
 
@@ -154,6 +184,11 @@ async def games() -> dict[str, Any]:
 
 @router.post("")
 async def open_match(ask: Open) -> dict[str, Any]:
+    return await _page(await seat(ask), -1)
+
+
+async def seat(ask: Open) -> Seated:
+    """Open a match as asked: the decks named or fitting ones, each in the seat it needs or by the toss."""
     rules = await asyncio.to_thread(table_game, ask.game)
     if rules is None:
         raise HTTPException(status_code=404, detail=f"There is no table for {ask.game}.")
@@ -161,28 +196,32 @@ async def open_match(ask: Open) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=f"The levels are {' and '.join(LEVELS)}.")
     known = {d.id: d for d in rules.decks()}
     first_you, first_foe = rules.first_match()
-    you = ask.deck or first_you
+    if ask.deck is None and ask.foe_deck is not None:
+        you = _someone(rules, ask.foe_deck, first_you, first_foe)
+    else:
+        you = ask.deck or first_you
     foe = ask.foe_deck or (first_foe if ask.deck is None else _someone(rules, you, first_you, first_foe))
     for deck in (you, foe):
         if deck not in known:
             raise HTTPException(status_code=400, detail=f"There is no deck called {deck}.")
-    if rules.seat_for(you) is not None and rules.seat_for(you) == rules.seat_for(foe):
-        raise HTTPException(status_code=400, detail="Both decks play the same side.")
-    return await _deal(rules, you, foe, ask.level, ask.options, ask.seed)
-
-
-async def _deal(rules: TableGame, you: str, foe: str, level: str, options: dict[str, Any], seed: Optional[int] = None) -> dict[str, Any]:
-    """Open a match: the person in the seat their deck needs, or in either by the toss."""
     mine, theirs = rules.seat_for(you), rules.seat_for(foe)
-    seed = seed if seed is not None else random.SystemRandom().getrandbits(31)
-    seat = mine if mine is not None else (1 - theirs if theirs is not None else seed % 2)
-    setup = Setup(rules.id, (you, foe) if seat == 0 else (foe, you), seat, level, seed, options)
+    if mine is not None and mine == theirs:
+        raise HTTPException(status_code=400, detail="Both decks play the same side.")
+    seed = ask.seed if ask.seed is not None else random.SystemRandom().getrandbits(31)
+    at = mine if mine is not None else (1 - theirs if theirs is not None else seed % 2)
+    setup = Setup(ask.game, (you, foe) if at == 0 else (foe, you), None if ask.guest == "you" else at, ask.level, seed,
+                  ask.options, None if ask.guest is None else at if ask.guest == "you" else 1 - at)
     match = await asyncio.to_thread(Match, uuid.uuid4().hex[:16], setup)
     _forget_idle()
-    seated = _seated[match.id] = Seated(match)
-    await asyncio.to_thread(store.save, match)
+    seated = _seated[match.id] = Seated(match, None if ask.guest is None else Guest(new_code()))
+    await seated.save()
     seated.drive()
-    return await _page(seated, -1)
+    return seated
+
+
+def watched(seated: Seated) -> bool:
+    """Nobody at this match's page moves in it: the side it shows is a guest's."""
+    return seated.match.setup.you is None
 
 
 def _someone(rules: Any, you: str, *preferred: str) -> str:
@@ -195,12 +234,15 @@ def _someone(rules: Any, you: str, *preferred: str) -> str:
 @router.get("/{match_id}")
 async def look(match_id: str, since: int = -1, wait: float = 0.0) -> dict[str, Any]:
     seated = await _at(match_id)
-    deadline = time.monotonic() + min(max(wait, 0.0), MAX_WAIT_S)
-    while len(seated.match.steps) - 1 <= since and seated.thinking and (left := deadline - time.monotonic()) > 0:
-        try:
-            await asyncio.wait_for(seated.news.wait(), left)
-        except asyncio.TimeoutError:
-            break
+    match, sat = seated.match, seated.guest and seated.guest.guest.name
+    empty = seated.guest is not None and sat is None
+    owed = match.turn_of == "you" and not seated.thinking and not watched(seated)
+
+    def news() -> bool:  # a step, or the guest sitting down
+        return len(match.steps) - 1 > since or bool(empty and seated.guest.guest.name)
+
+    if (empty or not owed) and match.ended is None:
+        await seated.until(news, min(max(wait, 0.0), MAX_WAIT_S))
     return await _page(seated, since)
 
 
@@ -209,14 +251,14 @@ async def move(match_id: str, ask: Move) -> dict[str, Any]:
     """Make a move. ``refused`` holds the reason when it was not made; ``late`` that the client was behind."""
     seated = await _at(match_id)
     async with seated.lock:
-        late = seated.thinking or ask.at != len(seated.match.steps) - 1
+        late = seated.thinking or watched(seated) or ask.at != len(seated.match.steps) - 1
         refused = None
         if not late:
             try:
                 refused = await asyncio.to_thread(seated.match.act, ask.move)
             except Stale:
                 late = True
-            await asyncio.to_thread(store.save, seated.match)
+            await seated.save()
             seated.tell()
             seated.drive()
         return {**await _page(seated, ask.at), "refused": refused, "late": late}
@@ -226,7 +268,7 @@ async def move(match_id: str, ask: Move) -> dict[str, Any]:
 async def preview(match_id: str, ask: Move) -> dict[str, Any]:
     seated = await _at(match_id)
     async with seated.lock:
-        if seated.thinking or ask.at != len(seated.match.steps) - 1:
+        if seated.thinking or watched(seated) or ask.at != len(seated.match.steps) - 1:
             return {"ok": False, "reason": "late"}
         try:
             return await asyncio.to_thread(seated.match.preview, ask.move)
@@ -238,23 +280,27 @@ async def preview(match_id: str, ask: Move) -> dict[str, Any]:
 async def undo(match_id: str, ask: At) -> dict[str, Any]:
     seated = await _at(match_id)
     async with seated.lock:
-        refused = "Not now" if seated.thinking else await asyncio.to_thread(seated.match.undo)
-        await asyncio.to_thread(store.save, seated.match)
+        refused = "Not now" if seated.thinking or watched(seated) else await asyncio.to_thread(seated.match.undo)
+        await seated.save()
         return {**await _page(seated, ask.at), "refused": refused}
 
 
 @router.post("/{match_id}/again")
 async def again(match_id: str) -> dict[str, Any]:
     """A rematch: the same decks, level and options, dealt anew."""
-    was = (await _at(match_id)).match
-    you = was.setup.you or 0
-    return await _deal(was.rules, was.setup.decks[you], was.setup.decks[1 - you], was.setup.level, was.setup.options)
+    seated = await _at(match_id)
+    was, side = seated.match.setup, seated.match.seats.index(seated.match.you)
+    guest = seated.guest and (await _page(seated, len(seated.match.steps)))["guest"]["side"]
+    return await open_match(Open(game=was.game, deck=was.decks[side], foe_deck=was.decks[1 - side], level=was.level,
+                                 guest=guest, options=was.options))
 
 
 @router.post("/{match_id}/concede")
 async def concede(match_id: str, ask: At) -> dict[str, Any]:
     seated = await _at(match_id)
+    if watched(seated):
+        raise HTTPException(status_code=403, detail="You are watching this match.")
     await asyncio.to_thread(seated.match.concede)
-    await asyncio.to_thread(store.save, seated.match)
+    await seated.save()
     seated.tell()
     return await _page(seated, ask.at)

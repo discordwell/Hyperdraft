@@ -80,7 +80,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
     setPage(rest);
     setOffline(false);
     // A match opened just now plays from the deal; one come back to is shown as it stands.
-    if (opening && held.current.some((s) => s.by === 'you')) setShown(held.current.length - 1);
+    if (opening && held.current.some((s) => s.by === (answer.watch ? 'foe' : 'you'))) setShown(held.current.length - 1);
   }, []);
 
   const failed = useCallback((e: unknown) => {
@@ -89,7 +89,8 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
   }, []);
 
   // One request at a time for whatever comes next, for as long as it is not our move; and until the server answers again.
-  const turn = page?.turn;
+  const empty = !!page?.guest && page.guest.name === null; // its seat waits for an AI: hear of it when it sits down
+  const turn = empty ? 'foe' : page?.turn;
   useEffect(() => {
     if (gone || (page && !offline && (page.over || turn === 'you'))) return;
     const stop = new AbortController();
@@ -99,7 +100,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
         .then((answer) => {
           if (stop.signal.aborted) return;
           take(answer);
-          if (answer.turn === 'foe') next();
+          if (answer.turn === 'foe' || (answer.guest && answer.guest.name === null && !answer.over)) next();
         })
         .catch((e) => {
           if (stop.signal.aborted) return;
@@ -119,20 +120,21 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
 
   // Show the steps one after another: ours at once, the opponent's `pace` apart, each announced before it happens.
   const last = steps.length - 1;
+  const watch = !!page?.watch;
   const show = useCallback((n: number) => setShown((s) => Math.max(s, n)), []);
   useEffect(() => {
     if (shown >= last) return;
     const next = steps[shown + 1];
-    if (next.by !== 'foe') {
+    if (next.by === null || (next.by === 'you' && !watch)) {
       show(next.n);
       return;
     }
     const plain = next.source === null && next.placement === null && next.targets.length === 0;
     const timer = plain ? setTimeout(() => show(next.n), pace * 0.5)
-      : announced < next.n ? setTimeout(() => setAnnounced(next.n), steps[shown]?.by === 'foe' ? pace * 0.45 : pace * 0.2)
+      : announced < next.n ? setTimeout(() => setAnnounced(next.n), steps[shown]?.by === next.by ? pace * 0.45 : pace * 0.2)
         : setTimeout(() => show(next.n), pace * 0.55);
     return () => clearTimeout(timer);
-  }, [shown, announced, last, steps, pace, show]);
+  }, [shown, announced, last, steps, pace, show, watch]);
 
   const caughtUp = shown >= last;
   const yours = page?.turn === 'you' && caughtUp && back === null && !busy;

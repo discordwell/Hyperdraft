@@ -23,6 +23,7 @@ from .pictures import router as pictures_router
 from .routes.wiki import router as wiki_router
 from . import auto_repair, spectator, strategy_doc
 from .client_pages import add_client_pages
+from . import guests
 from .ask import AskSettings
 from .roguelike import mount_roguelikes
 
@@ -264,7 +265,8 @@ async def lifespan(app: FastAPI):
     await spectator.start()
 
     try:
-        yield
+        async with guests.running():
+            yield
     finally:
         # Shutdown
         print("Hyperdraft API Server shutting down...")
@@ -305,6 +307,7 @@ app.include_router(admin_router, prefix="/api")
 app.include_router(wiki_router, prefix="/api")
 app.include_router(table_router, prefix="/api")
 app.include_router(pictures_router, prefix="/api")
+guests.add_guests(app)
 
 # Mount static files for card art
 if CARD_ART_DIR.exists():

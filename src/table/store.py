@@ -1,4 +1,6 @@
-"""Matches on disk: a setup and a list of moves, about 2 KB, so a restart ends no match and a crash can be replayed."""
+"""Matches on disk: a setup and a list of moves, about 2 KB, so a restart ends no match and a crash can be replayed.
+
+A match with a guest has a second small file named after the guest's code, which says which match it sits in."""
 from __future__ import annotations
 
 import dataclasses
@@ -7,7 +9,7 @@ import os
 import re
 import time
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from src.table.game import Setup
 from src.table.match import Match
@@ -15,32 +17,44 @@ from src.table.match import Match
 FOLDER = Path(os.environ.get("HYPERDRAFT_TABLE_DIR", "storage/table"))
 KEEP_S = 14 * 24 * 3600
 _ID = re.compile(r"[0-9a-f]{12,32}")
+_CODE = re.compile(r"[0-9A-Z]{4}-[0-9A-Z]{4}")
 
 
 def _path(match_id: str, folder: Optional[Path] = None) -> Optional[Path]:
     return (folder or FOLDER) / f"{match_id}.json" if _ID.fullmatch(match_id) else None
 
 
-def save(match: Match, folder: Optional[Path] = None) -> None:
+def save(match: Match, folder: Optional[Path] = None, guest: Optional[dict[str, Any]] = None) -> None:
     path = _path(match.id, folder)
     if path is None:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    record = {"id": match.id, "setup": dataclasses.asdict(match.setup), "moves": match.moves, "faults": match.faults,
+    record = {"id": match.id, "setup": dataclasses.asdict(match.setup), "log": match.log, "guest": guest, "faults": match.faults,
               "over": match.ended is not None}
     beside = path.with_suffix(".new")
     beside.write_text(json.dumps(record))
     beside.replace(path)
+    if guest and _CODE.fullmatch(guest["code"]):
+        seat = path.with_name(f"{guest['code']}.json")
+        if not seat.is_file():
+            seat.write_text(json.dumps({"match": match.id}))
 
 
-def load(match_id: str, folder: Optional[Path] = None) -> Optional[Match]:
-    """The match as it was left, or None when there is none. Raises ``Stale`` when today's rules refuse its moves."""
+def match_of(code: str, folder: Optional[Path] = None) -> Optional[str]:
+    """The match a guest's code sits in."""
+    path = (folder or FOLDER) / f"{code}.json"
+    return json.loads(path.read_text())["match"] if _CODE.fullmatch(code) and path.is_file() else None
+
+
+def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, Optional[dict[str, Any]]]]:
+    """The match as it was left and what was kept of its guest, or None when there is none. Raises ``Stale`` when
+    today's rules refuse its moves."""
     path = _path(match_id, folder)
     if path is None or not path.is_file():
         return None
     record = json.loads(path.read_text())
     setup = Setup(**{**record["setup"], "decks": tuple(record["setup"]["decks"])})
-    return Match.replay(match_id, setup, record["moves"])
+    return Match.replay(match_id, setup, record.get("log") or record["moves"]), record.get("guest")
 
 
 def tidy(now: Optional[float] = None, folder: Optional[Path] = None) -> int:
