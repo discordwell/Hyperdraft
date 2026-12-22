@@ -108,6 +108,8 @@ class Seat:
         if match.guest is None:
             raise ValueError("nobody from outside sits in this match")
         self.match, self.guest, self.seat = match, guest, match.guest
+        self.weighed: tuple[int, list[Any]] = (-1, [])  # after so many moves of the match, its lines as ``thinking`` weighed them
+        self.warned = -1  # after so many moves it was asked whether it means its line
 
     # ---------------------------------------------------------------- who and what
     @property

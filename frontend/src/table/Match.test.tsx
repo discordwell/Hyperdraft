@@ -358,6 +358,23 @@ describe('a match in the page', () => {
     expect(bolt.dataset.held).toBe('drag');
   });
 
+  // On a slow phone a tap opened the card's sheet, and the next tap only closed it again (2026-12-22).
+  it.each([['a tap', 90, 'tap'], ['a long press', 700, undefined]])('%s is known by when the finger went up, not by when the page hears of it', async (_, held, by) => {
+    await sit();
+    const bolt = screen.getByLabelText('Bolt'), t0 = performance.now();
+    const at = (type: string, on: Element | Window, ms: number) => {
+      const e = new PointerEvent(type, { bubbles: true, cancelable: true, clientX: 10, clientY: 200, button: 0, pointerType: 'touch', pointerId: 1 });
+      Object.defineProperty(e, 'timeStamp', { value: t0 + ms });
+      fireEvent(on, e);
+    };
+    under(bolt);
+    at('pointerdown', bolt, 0);
+    await waitFor(() => expect(document.querySelector('.t-inspect')).not.toBeNull());
+    at('pointerup', window, held);
+    expect(document.querySelector('.t-inspect') === null).toBe(by !== undefined);
+    expect(bolt.dataset.held).toBe(by);
+  });
+
   // A fourth door before a cell slid back without a word (2026-12-22).
   it('a card let go over a place that will not have it says why', async () => {
     first = page([step(0, board())], { moves: [...MOVES, move('bolt-fire', { source: 'bolt', placement: 'fire', why_not: 'The fire is full' })] });
@@ -971,6 +988,17 @@ describe('a match in the page', () => {
     const lines = within(await screen.findByRole('dialog', { name: 'What happened' })).getAllByRole('listitem').map((l) => l.textContent);
     expect(lines).toEqual(expect.arrayContaining(['Beta springs the trap Jaws', expect.stringMatching(/Imp.*2.*1/), expect.stringContaining('Imp')]));
     expect(lines[lines.length - 1]).toContain('Beta');
+  });
+
+  // Asked something in their half of the turn, one's own half was then not called out (Kindling, 2026-12-22).
+  it('calls out your turn also when you had to answer in it before', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, banner: (b) => (b.you.asked ? null : 'Now you') });
+    first = page([step(0, board({ you: { hand: ['bolt', 'rock'], asked: true } }))]);
+    moved = page([step(1, board())]);
+    await sit();
+    expect(screen.queryByText('Now you')).toBeNull();
+    fireEvent.click(screen.getByText('End turn'));
+    expect(await screen.findByText('Now you')).toBeInTheDocument();
   });
 
   // Won by 11 to the face, and the last page told of the creature that was blocked beside it (2026-12-22).

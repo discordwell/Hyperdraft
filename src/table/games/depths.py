@@ -6,7 +6,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Result
 from src.ai.depths import registry
-from src.ai.depths.port import PORT, SIDE, DepthsGame, heard, in_the_way
+from src.ai.depths.port import PORT, SIDE, DepthsGame, heard, hull_left, in_the_way, landed, torpedo_damage
 from src.ai.depths.think import play_out
 from src.cards.depths.fleets import FLEETS, KEYWORDS
 from src.cards.depths.fleets.cards import CARDS
@@ -25,45 +25,46 @@ def _printed(card: Card) -> dict[str, Any]:
 
 
 def _aims(sea: Sea, boat: Boat, me: int) -> dict[str, Any]:
-    """What this boat of mine would do to each enemy I can see, and what each of theirs in the torpedo's way would take
-    and give back if it steps in: None for a dark shape, which may be anything."""
+    """What this boat of mine would do to each enemy it can fire at if nobody steps in, and what comes of it when one of
+    theirs in the torpedo's way does: None for a dark shape, which may be anything."""
     power, aims = sea.power(boat), {}
     if sea.active != me or sea.shot is not None or not boat.loaded or boat.fresh and not boat.has("quick"):
         return aims
     for other in sea.boats.values():
         if other.side == me or not sea.seen(other):
             continue
-        n, near = sea.reach(boat, other.depth, power), in_the_way(sea, boat, other)
-        guards: dict[str, Any] = {b.id: None for b in near if not b.known}
-        if len(guards) < len(near):
-            fired = sea.copy()  # firing may do something of its own before anybody answers
-            C.do(fired, Move("fire", boat.id, (other.id,)))
-            guards.update(_answers(fired, [b.id for b in near if b.known]))
-        aims[other.id] = {"damage": n, "sinks": n >= other.left, "loss": power - n, "guards": guards}
+        n = sea.reach(boat, other.depth, power)
+        if not n:
+            continue
+        fire = Move("fire", boat.id, (other.id,))
+        fired = sea.copy()  # firing may do something of its own before anybody answers
+        C.do(fired, fire)
+        aims[other.id] = {"damage": n, "loss": power - n, "hull_left": hull_left(sea, landed(sea, fire), me),
+                          "guards": {**{b.id: None for b in in_the_way(sea, boat, other) if not b.known}, **_answers(sea, fired, me)}}
     return aims
 
 
-def _answers(sea: Sea, ids: list[str]) -> dict[str, Any]:
-    """What each of these boats would take of the torpedo under way as its guard, and what its own does to the shooter."""
-    if sea.shot is None:
+def _answers(before: Sea, fired: Sea, me: int) -> dict[str, Any]:
+    """What comes of the torpedo under way in ``fired`` for each boat that I know and that can step in: what it takes, what
+    it fires back, and the hull that every boat is then left with whose hull is another than ``before``."""
+    if fired.shot is None:
         return {}
-    shooter = sea.boats[sea.shot.shooter]
-    guards = {}
-    for b in (sea.boats[i] for i in ids if i in sea.boats):
-        takes, back = sea.shot_reach(b.depth), sea.reach(b, shooter.depth)
-        guards[b.id] = {"takes": takes, "sinks": takes >= b.left, "back": back, "sinks_it": back >= shooter.left}
+    shooter, guards = fired.shot.shooter, {}
+    for b in fired.guards():
+        if b.side == me or before.boats[b.id].known:
+            after = landed(fired, Move("guard", b.id, (shooter,)))
+            guards[b.id] = {"takes": torpedo_damage(after, b.id), "back": torpedo_damage(after, shooter), "hull_left": hull_left(before, after, me)}
     return guards
 
 
 def _shot(sea: Sea, me: int) -> Optional[dict[str, Any]]:
-    """The torpedo under way, and what each boat that lies in its way would take and give back."""
+    """The torpedo under way: what comes of it if nobody steps in, and if one of my boats that can does."""
     if sea.shot is None:
         return None
     shooter, target = sea.boats[sea.shot.shooter], sea.boats[sea.shot.target]
-    n = sea.shot_reach(target.depth)
-    guards = _answers(sea, [b.id for b in sea.guards()]) if shooter.side != me else {}
-    return {"from": shooter.id, "to": target.id, "power": sea.shot.power, "damage": n, "sinks": n >= target.left,
-            "seen": sea.seen(shooter), "look": sea.price(shooter), "guards": guards}
+    return {"from": shooter.id, "to": target.id, "power": sea.shot.power, "damage": sea.shot_reach(target.depth),
+            "hull_left": hull_left(sea, landed(sea, Move("let")), me), "seen": sea.seen(shooter), "look": sea.price(shooter),
+            "guards": _answers(sea, sea, me) if shooter.side != me else {}}
 
 
 def board(game: DepthsGame, seat: str) -> dict[str, Any]:
@@ -297,6 +298,8 @@ def _sources(before: Sea, after: Sea, by: str, target: str, said: list[dict[str,
     side = 1 - boats[target].side
     if by == "Black Sea Doctrine":
         return [b.id for b in before.of(side) if b.card.kind == C.BOAT and not before.seen(b)]
+    if "ram" in CARDS[by].keys:  # out of the boat that it sank
+        return next([e["target"]] for e in reversed(said) if e["kind"] == "sunk" and boats[e["target"]].side != side)
     own = [b.id for b in boats.values() if b.side == side and b.card.name == by]
     for kind in ("sunk", "moves", "fire"):
         for e in reversed(said):
