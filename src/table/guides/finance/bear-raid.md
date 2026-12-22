@@ -32,4 +32,4 @@ Black Swan kills your own that owe, too. Repay first, or have nothing but clean 
 - Old Money: hard, and long. They owe nothing unless you make them, and Elephants win it for them: keep a Forced Sale for him. Downgrade does little here.
 - Vulture Fund: hard. Their dead cost you more than their attacks. Never lend to a Zombie Company, and kill the Hyena before the small ones.
 - Quick Money: even. Grizzly is too big for them: where he was played you won two of three.
-- The Deep End: a little better for you. They get Debt from you and die with it. Play a cheap Trader into the Undertow before the Grizzly.
+- The Deep End: even, and long. They get Debt from you and die with it. Play a cheap Trader into the Undertow before the Grizzly.
