@@ -30,10 +30,16 @@ import { healRun, panelsOf } from "./rewards.ts";
 import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
-import { applyHub, hubOffers } from "../mechanic.ts";
-import { choosingAt, dayScenes, ensureMap, nextStops, onMap, stopAt, travel, travelActions, waitsAt } from "./map.ts";
+import { ON_BOARD, applyHub, hubOffers, settingOffers, settleRun } from "../mechanic.ts";
+import { choosingAt, dayScenes, ensureMap, nextStops, onMap, settleEvent, stopAt, travel, travelActions, waitsAt } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
+
+/**
+ * Whether a map's board holds something to do beside its one way on: a module's act (X4b) or setting (ask T3-settings: a
+ * setting stands before a travel the board would take by itself). With nothing, the board goes straight on.
+ */
+const holdsMore = (game: Game, run: RunState): boolean => hubOffers(game, run).length > 0 || settingOffers(game, run, ON_BOARD).length > 0;
 
 /** Rule 107: day 1's case. Act 1's is the run's chosen variant (rule 150); later acts have one. */
 function coldOpen(game: Game, run: RunState): CaseId {
@@ -70,6 +76,7 @@ export function startDay(sim: Sim): void {
   sim.log.emit({ e: "day", act: run.act, day: run.day, ...(scenes.length === 0 ? {} : { scenes }) });
   // Rule 185: from its day on, so a run that reaches a later day by any road holds every flag before it.
   for (const flag of calendar) setFlag(sim, flag);
+  settleRun(sim, "day");
   // A run on a map (run/map.ts): its day is its row, from 1; the act's map is made as its first day starts, and the
   // board lists the stops of the next row. No lead, cold open or boss day: the map's last stop is the boss. A scene of
   // the row shows until the player's next action, whatever the run goes straight on to (engine/step.ts).
@@ -81,7 +88,7 @@ export function startDay(sim: Sim): void {
     state.screen = { screen: "board" };
     // WORDS.md rule 8, no screen with one choice: a stop with one way on, and nothing else to do before it, goes straight
     // on, unless it is one the game has wait for the player's press (content `MapRules.waits`).
-    if (next.length === 1 && hubOffers(game, run).length === 0 && !waitsAt(game, run, next[0]!)) travel(sim, next[0]!.id);
+    if (next.length === 1 && !holdsMore(game, run) && !waitsAt(game, run, next[0]!)) travel(sim, next[0]!.id);
     return;
   }
   if (run.day >= 3) leadsGoCold(sim);
@@ -123,11 +130,12 @@ function goStraightOn(sim: Sim): void {
  * A map's board a step between fights leaves with one way on and nothing else (ask delve G2-after-raise; WORDS.md rule
  * 8): a module's act taken there (a forge raise) that leaves no other act travels on, as `startDay` does on arriving at
  * such a stop, and waits where it would (content `MapRules.waits`). The step's log says what the act did, for the page
- * it comes to. The lead board keeps its page after a module's act (X4b: the act ends no day).
+ * it comes to. The lead board keeps its page after a module's act (X4b: the act ends no day). At an event stop, a way
+ * taken that leaves none ends its day (map.ts `settleEvent`).
  */
 function goOnFromBoard(sim: Sim): void {
   const { game, state } = sim;
-  if (!onMap(game) || state.screen.screen !== "board" || hubOffers(game, state.run).length > 0) return;
+  if (!onMap(game) || settleEvent(sim) || state.screen.screen !== "board" || holdsMore(game, state.run)) return;
   if (choosingAt(game, state.run) !== null) return;
   const ways = travelActions(game, state);
   const way = ways.length === 1 ? ways[0]! : null;
