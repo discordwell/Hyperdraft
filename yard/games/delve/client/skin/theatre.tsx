@@ -7,7 +7,7 @@ import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { useEarlyPainting } from "../../../../packages/shell/src/art/use-coming.ts";
 import { INK as I } from "../skin.tsx";
-import { HERO } from "../shape.tsx";
+import { HERO, HERO_OUT } from "../shape.tsx";
 import { drawFigure, flat, surface } from "./paint.ts";
 import { FightStage } from "./stage.ts";
 import { chamber, doorstep, entrance, homeyard, titleHero } from "./world.ts";
@@ -105,10 +105,13 @@ export function RestYard(props: { readonly left: number; readonly right: number 
   return <Behind scene="rest" clear={props.left} right={props.right} />;
 }
 
+/** The number of a blow that finds her out in her row starts this far under her feet, as one at home does over her plate. */
+const NUMBER = 8;
+
 // StageDriver owns the replay clock and motion, including skips and arrivals.
 // Resize, placement and the first draw all happen before the browser paints.
 export function Theatre(props: StageProps) {
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), wren = useRef<HTMLSpanElement>(null);
   const latest = useRef(props);
   latest.current = props;
   const place = useRef(() => {});
@@ -128,11 +131,28 @@ export function Theatre(props: StageProps) {
       gpu.begin(w, h);
       const drawn = stage.draw(gpu.stamp, { level: levelOf(p.motion()), frozen: p.frozen });
       gpu.flush();
+      carry();
       facts = drawn.facts;
+      const her = facts.figures.find(f => f.id === HERO);
+      if (her !== undefined) wren.current!.style.transform = `translate(${her.x}px,${her.y+NUMBER}px)`;
       if (shown !== drawn.ids.join("|")) {
         shown = drawn.ids.join("|");
         p.onPresent(drawn.ids);
       }
+    }
+    // A foe's plate and marks go where the stage has it while the ring turns (2026-12-22: "the health plates must not vanish
+    // while the ring turns"), and dim as it passes behind the others'.
+    let moved: readonly HTMLElement[] = [];
+    function carry() {
+      const now = [...stage.carried()].flatMap(([who, { x, behind }]) => {
+        const parts = document.querySelector<HTMLElement>(`[data-parts-of="${CSS.escape(who)}"]`);
+        if (parts === null) return [];
+        parts.style.transform = `translateX(${x}px)`;
+        parts.style.opacity = String(1-.6*behind);
+        return [parts];
+      });
+      for (const parts of moved) if (!now.includes(parts)) parts.style.transform = parts.style.opacity = "";
+      moved = now;
     }
     const lost = (e: Event) => e.preventDefault();
     const restore = () => {
@@ -148,7 +168,7 @@ export function Theatre(props: StageProps) {
     };
     const { director } = stage.driver;
     // Wren's way to what she strikes is in her act's own time (plays.ts), never on top of it.
-    replay.setReach((who, target) => who === HERO ? 0 : director.reachMs(who, target));
+    replay.setReach((who, target) => who === HERO ? 0 : director.reachMs(who, target === HERO_OUT ? HERO : target));
     replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
     replay.setPlaced(() => stage.placed());
     const off = replay.subscribe(cue => { stage.cue(cue); draw(); });
@@ -179,6 +199,8 @@ export function Theatre(props: StageProps) {
   useLayoutEffect(() => place.current(), [props.scene, props.scale]);
   return <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
     <canvas ref={canvas} data-cinema="fight" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />
+    {/* Where Wren is, for the number of a blow that finds her out in her row. */}
+    <span ref={wren} data-card-zone={HERO_OUT} style={{ position: "absolute", left: 0, top: 0 }} />
   </div>;
 }
 
