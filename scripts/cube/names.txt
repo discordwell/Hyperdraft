@@ -145,7 +145,7 @@ Fiery Cannonade
 Pia and Kiran Nalaar
 Hellrider
 Kiln Fiend
-Ripscale Predator
+Burning Sun's Avatar
 # green
 Llanowar Elves
 Experiment One
@@ -182,7 +182,7 @@ Crocanura
 Elephant Guide
 Beast Within
 Tireless Tracker
-Vorstclaw
+Affectionate Indrik
 # two colours
 Soulherder
 Cloudblazer

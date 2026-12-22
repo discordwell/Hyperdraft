@@ -31,7 +31,7 @@ SPELLS = {
         Guttersnipe; Pestermite; Crackling Drake; Murmuring Mystic; Archaeomancer; Flametongue Kavu; Sprite Dragon; Mulldrifter;
         Glorybringer""",
     "UG": """Cloudfin Raptor; Experiment One; Master Biomancer; Llanowar Elves; Shambleshark; Scavenging Ooze;
-        Jadelight Ranger; Travel Preparations; Steel Leaf Champion; Rishkar, Peema Renegade; Man-o'-War; Call of the Herd;
+        Jadelight Ranger; Crocanura; Steel Leaf Champion; Rishkar, Peema Renegade; Man-o'-War; Call of the Herd;
         Eternal Witness; Fathom Mage; Zegana, Utopian Speaker; Armorcraft Judge; Phantasmal Dragon; Sower of Temptation;
         Briarpack Alpha; Thragtusk; Mulldrifter; Verdurous Gearhulk; Renegade Krasis""",
     "BR": """Mogg Fanatic; Shambling Ghast; Carrion Feeder; Village Rites; Blood Artist; Reassembling Skeleton; Young Pyromancer;
@@ -42,7 +42,7 @@ SPELLS = {
         Splinterfright; Eternal Witness; Gorging Vulture; Vampire Nighthawk; Penumbra Spider; Gravedigger; Rhizome Lurcher;
         Ravenous Chupacabra; Stitcher's Supplier; Kessig Cagebreakers; Thragtusk; Gurmag Angler; Izoni, Thousand-Eyed; Reassembling Skeleton;
         Putrefy; Vicious Offering""",
-    "RG": """Llanowar Elves; Rancor; Flame Slash; Experiment One; Bloodrage Brawler; Ram Through; Ripscale Predator; Arc Trail;
+    "RG": """Llanowar Elves; Rancor; Flame Slash; Experiment One; Bloodrage Brawler; Ram Through; Burning Sun's Avatar; Arc Trail;
         Steel Leaf Champion; Garruk's Uprising; Rhythm of the Wild; Keldon Raider; Leafkin Avenger; Bloodbraid Elf;
         Flametongue Kavu; Briarpack Alpha; Call of the Herd; Charging Monstrosaur; Thragtusk; Verdurous Gearhulk; Glorybringer;
         Strangleroot Geist; Domri's Ambush""",

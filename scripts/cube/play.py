@@ -47,7 +47,7 @@ def level_of(text: str) -> dict:
 
 def match(lists, seed: int, levels, positions: bool = False) -> dict:
     g = D.new_game(lists, seed)
-    players = [Player(s, level_of(levels[s]), random.Random(seed * 2 + s)) for s in (0, 1)]
+    players = [Player(s, level_of(levels[s]), random.Random(seed * 2 + s), time.process_time) for s in (0, 1)]
     held, cast, spent, worst, moves, places, turn = (set(), set()), ([], []), [0.0, 0.0], 0.0, 0, [], 0
     while g.over is None and g.turn < 100:
         s = g.ask.seat

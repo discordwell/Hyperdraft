@@ -1,8 +1,12 @@
 """A position set up by hand, and moves made by card name: how the cube's cards are checked by playing them."""
 from __future__ import annotations
 
-from src.cards.cube import BASICS
+from src.cards.cube import BASICS, build
 from src.engine import draft_core as D
+
+#: A 7/7 with nothing else to it, for others to be tried on.
+build({"name": "Vorstclaw", "cost": "{4}{G}{G}", "type": "Creature — Elemental Horror", "text": "", "rarity": "uncommon", "colors": "G",
+       "artist": "", "picture": "", "power": "7", "toughness": "7"})
 
 
 class Scene:
