@@ -62,7 +62,7 @@ class Mind:
         if len(keep) >= 3:
             rest = [c for c in hand if c[0] not in keep and c[1].cost <= 4]
             keep += [c[0] for c in rest[:1]]
-        return [("swap", cid) for cid, _ in hand if cid not in keep] + [("keep",)]
+        return [("swap", cid) for cid, _ in hand if (cid in keep) == (cid in f.sent)] + [("keep",)]  # it turns a card marked before back
 
     def _pick(self, f: Floor) -> Move:
         quick = S.Level(width=2, nodes=30)
