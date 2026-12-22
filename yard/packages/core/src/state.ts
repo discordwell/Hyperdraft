@@ -469,6 +469,8 @@ export type EffectCtx = {
   readonly source: EffectSource;
   /** The enemy chosen when the card was played (rule 71), or null. */
   readonly target: EnemyUid | null;
+  /** What else the play named, in the defining module's text (actions.ts `play.how`). Absent: nothing. */
+  readonly how?: string;
   readonly subject: Subject | null;
   /** Rule 94: whether the played card was Paired as it left the hand. */
   readonly paired: boolean;

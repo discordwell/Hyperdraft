@@ -40,6 +40,8 @@ export type MechAbout = {
    * its step to these cards by share; a module that lands damage on its own event names them here.
    */
   readonly shares?: readonly { readonly card: CardUid; readonly share: number }[];
+  /** The whole of the event as the module holds it, for its own readers alone (its screen, its text, its log). */
+  readonly own?: Json;
 };
 
 /**
@@ -53,6 +55,35 @@ export type IncomingHit = { readonly amount: number; readonly attack: boolean; r
 
 /** What a module's step before Block lets through: `pass` of the hit goes on (0 to its amount); `block: false` sends it past Block. */
 export type HitAnswer = { readonly pass: number; readonly block: boolean };
+
+/** One way to play a card of the hand: the foe it is aimed at, and the module's own text for the rest ("" for nothing). */
+export type PlayWay = { readonly target: EnemyUid | null; readonly how: string };
+
+/**
+ * How the cards of the hand may be played, where a play names more than one foe (a follower, a set of cards, a way to
+ * cast it). The defining module's only, and then the whole say: core asks it for every play and reads no target off a
+ * card's face (rule 71). Core has checked the turn, the hand, the energy and the module's `canPlay` before it asks.
+ */
+export type Plays<S extends Json = Json> = {
+  /** The ways worth listing for this card now, the likeliest first: few, for the search, the bots and the text game. */
+  readonly menu: (es: EncSim, s: S, card: CardUid) => readonly PlayWay[];
+  /** Why this way is not one, in words the text game shows, or null: every legal way is, listed or not. */
+  readonly problem: (es: EncSim, s: S, card: CardUid, way: PlayWay) => string | null;
+  /** The way in words, after the card's name ("on Bosun", "young"); "" for one that names nothing. */
+  readonly name: (es: EncSim, s: S, card: CardUid, way: PlayWay) => string;
+};
+
+/** A module's acts in the player's turn that are no card's play: action `mech`, with the module's own payload. */
+export type Acts<S extends Json = Json> = {
+  readonly menu: (es: EncSim, s: S) => readonly string[];
+  readonly problem: (es: EncSim, s: S, payload: string) => string | null;
+  readonly name: (es: EncSim, s: S, payload: string) => string;
+  /** Does it. It may push effects (`runEffect`), and one that asks for a choice pauses the turn as a card's does. */
+  readonly apply: (es: EncSim, s: S, payload: string) => void;
+};
+
+/** Where a played card goes as its play finishes: the pile's name, "top" for the top of the draw pile. */
+export type PlayedTo = "hand" | "discard" | "exhausted" | "top";
 
 /** What a module's `turnEnd` is given: the turn's payload, and the defining module's public events of this turn end (the risk module's to hear). */
 export type TurnEnd = { readonly payload: string; readonly heard: readonly MechEvent[] };
@@ -357,9 +388,23 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * risk module's runs under the L62 comparison. One card may carry both modules' operations, each firing its own part.
    */
   readonly cardOp?: {
-    readonly apply: (es: EncSim, s: S, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null }) => void;
+    readonly apply: (es: EncSim, s: S, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string }) => void;
     readonly text: (ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt) => string;
   };
+  /** How a card of the hand may be played (`Plays`). Absent: at the foe its face aims at, or at none. */
+  readonly plays?: Plays<S>;
+  /** What the player may do in the turn that is no card's play (`Acts`). Absent: nothing. */
+  readonly acts?: Acts<S>;
+  /**
+   * The defining module's only: where the card whose play is finishing goes, or null for where its face sends it (a card
+   * that came back to the hand by its own words; one that stood on a board and has already fallen).
+   */
+  readonly playedTo?: (es: EncSim, s: S, card: CardUid) => PlayedTo | null;
+  /**
+   * The cards she owns that sit out: in the run's deck, and in no fight's draw pile. Absent: none, so the whole deck is
+   * shuffled up.
+   */
+  readonly sitsOut?: (run: RunState, r: R | null) => readonly CardUid[];
   /**
    * Whether an enemy whose health runs out is defeated (ask T3-zero-say; the defining module's only): absent, it is, as
    * killed, when the chassis settles (rule 58); "stays", it stays on the board at 0, showing its intent, until this
@@ -975,7 +1020,7 @@ function cardOpOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly 
 }
 
 /** A card's `mech` operation, done by the module it names (ask T3-card-mech); a risk module's under the L62 comparison. */
-export function mechCardOp(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null }): void {
+export function mechCardOp(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string }): void {
   const { m, op: take } = cardOpOf(es.game, op.id);
   guarded(es, m, "cardOp", () => take.apply(es, mechState(es, m), op.ev, n, at));
 }
@@ -983,6 +1028,73 @@ export function mechCardOp(es: EncSim, op: { readonly id: MechanicId; readonly e
 /** The module's words for a card's `mech` operation, a clause, its amount said by `said`; `held`, the relics the run holds where the words are read for a run. */
 export function mechCardOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, said: (noun: (n: number) => string) => string, held?: readonly string[]): string {
   return cardOpOf(game, op.id).op.text(op.ev, op.n, said, { game, held: held ?? [] });
+}
+
+/** The ways the defining module lists for playing this card of the hand (`Plays.menu`), or null where it states none. */
+export function mechPlayWays(es: EncSim, card: CardUid): readonly PlayWay[] | null {
+  const m = es.game.rules.mechanics.defining;
+  return m.plays === undefined ? null : m.plays.menu(es, mechState(es, m), card);
+}
+
+/** Why the defining module does not take this way of playing the card, or null; asked only of one that states `plays`. */
+export function mechPlayProblem(es: EncSim, card: CardUid, way: PlayWay): string | null {
+  const m = es.game.rules.mechanics.defining;
+  if (m.plays === undefined) throw new Error(`the defining module ${m.id} states no plays`);
+  return m.plays.problem(es, mechState(es, m), card, way);
+}
+
+/** The way a card is played in words, after its name; "" where the module states no `plays` or the way names nothing. */
+export function mechPlayName(es: EncSim, card: CardUid, way: PlayWay): string {
+  const m = es.game.rules.mechanics.defining;
+  return m.plays === undefined ? "" : m.plays.name(es, mechState(es, m), card, way);
+}
+
+/** Every act the modules list in the player's turn now, defining first; empty for a game whose modules state none. */
+export function mechActs(es: EncSim): readonly Extract<Action, { t: "mech" }>[] {
+  const out: Extract<Action, { t: "mech" }>[] = [];
+  for (const m of modulesOf(es.game)) {
+    const acts = m.acts;
+    if (acts !== undefined) for (const payload of guarded(es, m, "acts.menu", () => acts.menu(es, mechState(es, m)))) out.push({ t: "mech", id: m.id, payload });
+  }
+  return out;
+}
+
+/** The module an act in a fight names, with its `acts`, or null for one no module takes. */
+function actsOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly acts: Acts } | null {
+  const m = modulesOf(game).find((x) => x.id === id);
+  return m?.acts === undefined ? null : { m, acts: m.acts };
+}
+
+/** Why no module takes this act in the player's turn now, or null. */
+export function mechActProblem(es: EncSim, id: MechanicId, payload: string): string | null {
+  const at = actsOf(es.game, id);
+  return at === null ? `nothing here is called ${id}` : guarded(es, at.m, "acts.problem", () => at.acts.problem(es, mechState(es, at.m), payload));
+}
+
+/** An act in words, as the text game lists it. */
+export function mechActName(es: EncSim, id: MechanicId, payload: string): string {
+  const at = actsOf(es.game, id);
+  return at === null ? payload : at.acts.name(es, mechState(es, at.m), payload);
+}
+
+/** Does an act in the player's turn: its module's `apply`; a risk module's under the L62 comparison. */
+export function mechAct(es: EncSim, id: MechanicId, payload: string): void {
+  const at = actsOf(es.game, id);
+  if (at === null) throw new Error(`no module ${id} acts in a fight`);
+  guarded(es, at.m, "acts.apply", () => at.acts.apply(es, mechState(es, at.m), payload));
+}
+
+/** Where the defining module sends the card whose play is finishing (`playedTo`), or null for where its face does. */
+export function mechPlayedTo(es: EncSim, card: CardUid): PlayedTo | null {
+  // The engine's own rule tests play on a game built by hand with no modules.
+  const m = (es.game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
+  return m?.playedTo?.(es, mechState(es, m), card) ?? null;
+}
+
+/** The cards of the run's deck that sit this fight out (`sitsOut`). */
+export function mechSitsOut(game: Game, run: RunState): ReadonlySet<CardUid> {
+  const m = (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining;
+  return new Set(m?.sitsOut?.(run, mechRunState(run, m)) ?? []);
 }
 
 /** The words of an attack's hit words (`hitWords`), each from the first module that words it, in the flags' order; a word none words is left out. */

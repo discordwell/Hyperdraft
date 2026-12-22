@@ -7,8 +7,11 @@ import type { Brand, CardId, CardUid, EnemyUid, LeadId, RelicId } from "./ids.ts
 
 export type Action =
   // Encounter (rules 15, 21, 86)
-  /** `target` is required exactly when the card targets an enemy (rule 71). */
-  | { readonly t: "play"; readonly card: CardUid; readonly target: EnemyUid | null }
+  /**
+   * `target` is required exactly when the card targets an enemy (rule 71). `how`: whatever else the play names, in the
+   * defining module's own text (mechanic.ts Plays), never empty: absent, the play names nothing more.
+   */
+  | { readonly t: "play"; readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string }
   /**
    * The end of the turn, with the defining module's payload (mechanic.ts EndTurnPayloads): its own text, so the
    * key `endTurn:<payload>` names no game's fields. The first game's is its spend: "4,9", "4,9:opt", "".
@@ -48,8 +51,9 @@ export type Action =
   | { readonly t: "upgrade"; readonly card: CardUid }
   | { readonly t: "finishStudy" }
   /**
-   * A module's act between fights (mechanic.ts HubActs, X4b): on the board, with the module's own payload, so the key
-   * `mech:<id>:<payload>` names no game's fields. It does not end the day.
+   * A module's act, with the module's own payload, so the key `mech:<id>:<payload>` names no game's fields. Between
+   * fights it is on the board (mechanic.ts HubActs, X4b) and does not end the day; in a fight it is one of the player's
+   * own turn (mechanic.ts Acts).
    */
   | { readonly t: "mech"; readonly id: string; readonly payload: string }
   /**
@@ -63,7 +67,7 @@ export type ActionType = Action["t"];
 
 /**
  * A canonical string for an action, equal for equal actions, such as
- * `play:12:e3`, `endTurn:4,9:opt` or `scryPlace:7,6,9`. `step` accepts an
+ * `play:12:e3`, `play:12>young`, `endTurn:4,9:opt` or `scryPlace:7,6,9`. `step` accepts an
  * action exactly when its key is among the legal actions' keys, or it answers a
  * pending scry with cards the scry shows (step.ts legalAction).
  */
@@ -73,8 +77,9 @@ export type LegalAction = { readonly key: ActionKey; readonly action: Action };
 
 export type RejectReason =
   /**
-   * The action is not legal in this state; `legal` lists what is. `why`: the defining module's words for an end of the
-   * turn it does not take (mechanic.ts EndTurnPayloads.problem: "card #9 is not in your hand"), absent otherwise.
+   * The action is not legal in this state; `legal` lists what is. `why`: the module's words for an end of the turn, a
+   * play or an act it does not take (mechanic.ts EndTurnPayloads, Plays, Acts: "card #9 is not in your hand"), absent
+   * otherwise.
    */
   | { readonly reason: "illegal"; readonly key: ActionKey; readonly why?: string }
   /** The run is over. */

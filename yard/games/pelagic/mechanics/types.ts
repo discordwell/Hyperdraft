@@ -1,335 +1,315 @@
-// The fall's and the ink's shapes, shared by the T4 units (the T4 architect, round 1, 2026-12-19). `fall` is the
-// defining module and `ink` the risk module (docs/yard/pelagic/mechanic/synthesis.md, sections 3 to 6, 8, 11, 13 and
-// 14; the contract is docs/yard/harness/X4-contract.md). Section numbers below are the synthesis's.
+// Pelagic's shapes: what a card, a hunt and a fight are made of (the rules: docs/yard/pelagic/anew/rules.md). Everything
+// here is plain JSON where it stands in the save: `enc.mech.fall` for a fight, `run.mech.fall` for the run.
 //
-// Every state type here is plain JSON: it lives in the save as `enc.mech.fall`, `enc.mech.ink` and `run.mech.fall`
-// (the ink keeps no run state). Hooks mutate the state they are given, so a field is not readonly where a hook
-// changes it. A card's or a foe's uid is a number in the state (JSON has no brand).
+// Four pieces carry the game (mechanics/fall/):
+//   queue.ts   one thing at a time: an event is finished before the next begins, and those who hear it answer in order;
+//   ledger.ts  one table of counts, of this turn, the last and the fight; the queue fills it, no card keeps a counter;
+//   lines.ts   a card's rule as data, `WHEN [WHOM] [if COND] [once]: DO; DO`, compiled once: a card is content, never code;
+//   a cause on every event: the reason beside a number, the log, the search for loops and the deck page's lines read it.
 //
-// Where a rule needs content data, the data is the module's `mech` entry on a content definition (core's MechData):
-// `mech.fall` on every card (`FallCard`), on every foe (`FallFoe`) and on every case (`FallCase`); a keepsake's numbers
-// are its relic's `mech` (`KeepsakeData`). The fall parses each at the boundary (`fall/data.ts`) and its `check`
-// reports what does not parse. Every card carries `mech.fall`, so the fall words every card (`cardText`) and states
-// what each grows with (`scales`); no card carries `mech.ink` (every card that reads inks is the fall's, 5).
-//
-// The ink reads the fall's public state and never writes it (L62, promise 17). The fall reads the ink's state for the
-// cards that count inks and to refuse an ink she could not pay, through `mechanics/state.ts` alone.
-//
-// LN2017 (every game): a rule that says it marks everything marks what arrives after it. A static (Lantern Shark,
-// Pelican Eel, a keepsake, Glowing) is read where its effect is used, from the floor as it stands then; nothing is
-// stamped on a follower or a foe as it joins.
+// A static ("All followers have Shoal") is read where it is used, from the floor as it stands then; nothing is stamped
+// on a follower as it joins. Growth alone is stored, as a number.
 
 import type { Json, Tuning } from "../../../packages/core/src/index.ts";
 import type { Family } from "../bible/story.ts";
-import type { PoolKeepsakeRule } from "../content/keepsakes.ts";
 
-/** The modules' ids, as the plan names them. */
+/** The module's id, as the plan names it. The ink is its own rule now (section 8): a cloud makes followers and marks. */
 export const FALL = "fall";
-export const INK = "ink";
 
-/** A value at each tier the game has: index 0 is the plain card (`base`), index 1 the practised one (`upgraded`; topTier 1). */
+/** A value at each tier the game has: index 0 is the plain card, index 1 the practised one. */
 export type ByTier<T> = readonly [T, T];
 
-// ---- colours and mana (3.1, 3.2 step 4, 11) ---------------------------------------------------------------------
+// ---- colours and mana --------------------------------------------------------------------------------------------
 
 export type Colour = "glow" | "drift" | "heat";
 export const COLOURS: readonly Colour[] = ["glow", "drift", "heat"];
-/** Each colour as the game writes it. */
 export const COLOUR_WORD: Readonly<Record<Colour, string>> = { glow: "Glow", drift: "Drift", heat: "Heat" };
-/** A cost's coloured part: pips of each colour. */
 export type Pips = Readonly<Partial<Record<Colour, number>>>;
-/** A cost: a generic part any mana pays, and a coloured part only that colour pays (promise 2). */
+/** A cost: a generic part any mana pays, and a coloured part only that colour pays. */
 export type ManaCost = { readonly generic: number; readonly pips: Pips };
-/** Unspent mana this turn by colour; `any` is mana of any colour (Change Colour), spent after the colour itself. */
+/** Unspent mana this turn by colour; `any` is mana of any colour, spent after the colour itself. */
 export type ManaPool = { glow: number; drift: number; heat: number; any: number };
 
-// ---- a card's data: `mech.fall` (8.1, 11.4, 11.6) ---------------------------------------------------------------------
-
-/**
- * A count a card's number reads as it plays (`FallAmount.per`), each in the words `scales` and `plan.scalesSaid` use:
- * - `inks`: inks this fight (Black Water, Out of the Cloud, Long Jet), read from the ink's state;
- * - `shoal`: Shoal followers Maren has (Hot Light);
- * - `fall`: the fall (What Falls doubles it; Hot Plume vents the whole of it);
- * - `putDown`: what her side put into the fall this turn (the Vent Keeper).
- */
-export type FallCount = "inks" | "shoal" | "fall" | "putDown";
-/** A card's number: fixed, or `base` and `each` for every one of a count. */
-export type FallAmount = number | { readonly base?: number; readonly each: number; readonly per: FallCount };
-
-/** Which of Maren's followers a card picks, by size (13: power plus toughness now; a tie, the first to join). No card aims at one (promise 26). */
-export type Pick = "biggest" | "smallest" | "all" | "self";
-
-/** A follower's keyword (8.1; the terms of 13). */
-export type Keyword =
-  | { readonly kw: "shoal" }
-  | { readonly kw: "through" }
-  | { readonly kw: "gulp"; readonly n: number }
-  | { readonly kw: "rich"; readonly n: number }
-  | { readonly kw: "tend"; readonly n: number }
-  | { readonly kw: "shell"; readonly n: number };
-
-/**
- * One clause of what a card does, in the order its words say it. The closed list every card of the slice is built
- * from (8.1, 11.6, LN2068b: few new mechanics). A unit that needs another asks the integrator: it is a contract change.
- * - `damage`: `n` to the foe the card is aimed at (`aimed`; core's chosen target), or to the hunter, past every kin;
- *   `rich` more food when it kills (Nip practised); `chosen`: an ink she chooses this turn counts too, so it is dealt at
- *   the turn's end once that ink is made (Black Water practised, 11.6);
- * - `pump`: followers it picks get +power/+toughness this round; `eatsIfLives`: and eats that much if it lives through
- *   the hunt's turn (Curl Up practised);
- * - `fry`: that many fry (1/1, Shoal, no card) join;
- * - `daze`: a status on the aimed kin or on the biggest kin (`n` of them): Dazzled cannot block; Grabbed neither acts
- *   nor blocks; both this round;
- * - `feed`: put `n` into the fall (Settle);
- * - `sink`: the follower it picks dies (Sinking): it sinks as any death does;
- * - `eat`: the follower it picks gulps up to `n` now: it eats and does not rest (Gobble);
- * - `double`: the fall doubles (What Falls);
- * - `vent`: take up to `n` (all of it, or what was put down this turn) from the fall; the hunter takes the tuning's
- *   `vent` for each (Spout, Hot Plume, the Vent Keeper);
- * - `glow`: the floor glows this round, or the next (`next`: Reef Edge);
- * - `draw`: draw `n`; `ifLooked`: only when a look at the deck came before it this turn (Pick Through, L26);
- * - `look`: look at the top `n` of the deck and take one into the hand, the others to the bottom (core's scry with
- *   `take`); each is a look this turn;
- * - `mana`: add mana of any colour (Change Colour);
- * - `away`: Maren is Away this round (the next hit on her is stopped); `draws`: and draw that many when it stops one (Jet Away practised);
- * - `returnEaten`: what it ate this fight goes back into the fall (Sea Cucumber practised, a `dies` trigger);
- * - `inkLine`: for the rest of the fight, each turn she inks after a follower of hers struck, the hunter takes `each`
- *   for every ink this fight, that turn's counted (F7's lasting Black Water, 14.3; the fall's turn end reads it).
- */
-export type Clause =
-  | { readonly do: "damage"; readonly n: FallAmount; readonly to: "aimed" | "hunter"; readonly rich?: number; readonly chosen?: true }
-  | { readonly do: "pump"; readonly who: Pick; readonly power: FallAmount; readonly toughness: FallAmount; readonly eatsIfLives?: number }
-  | { readonly do: "fry"; readonly n: number }
-  | { readonly do: "daze"; readonly status: "dazzled" | "grabbed"; readonly to: "aimed" | "biggestKin"; readonly n: number }
-  | { readonly do: "feed"; readonly n: number }
-  | { readonly do: "sink"; readonly who: Pick }
-  | { readonly do: "eat"; readonly who: Pick; readonly n: number }
-  | { readonly do: "double" }
-  | { readonly do: "vent"; readonly n: FallAmount | "all" | "putDown" }
-  | { readonly do: "glow"; readonly next?: true }
-  | { readonly do: "draw"; readonly n: number; readonly ifLooked?: true }
-  | { readonly do: "look"; readonly n: number }
-  | { readonly do: "mana"; readonly any: number }
-  | { readonly do: "away"; readonly draws?: number }
-  | { readonly do: "returnEaten" }
-  | { readonly do: "inkLine"; readonly each: number };
-
-/** When a follower's own clauses fire (8.1, 11.6). `strikesWith`: only with at least that many other Shoal strikers. */
-export type Trigger =
-  | { readonly when: "joins" | "dies" | "eats" | "turnEnd" | "survives"; readonly does: readonly Clause[] }
-  | { readonly when: "strikes"; readonly strikesWith?: number; readonly does: readonly Clause[] }
-  | { readonly when: "shoalStrike"; readonly least: number; readonly does: readonly Clause[] };
-
-/**
- * A follower's lasting rule, read where it is used, from the floor as it stands then (LN2017):
- * - `shoalStrikers`: Maren's other Shoal strikers get +`power` (Lantern Shark);
- * - `gulpBites`: her Gulp followers get +`each`/+`each` for each bite, not +1/+1; `self`: its own bites too (Pelican Eel);
- * - `ready`: it joins ready, and may strike or eat the turn it joins (Rockfish practised);
- * - `ventFirst`: its turn-end vent may come before the strikes (Vent Keeper practised).
- */
-export type Static =
-  | { readonly st: "shoalStrikers"; readonly power: number }
-  | { readonly st: "gulpBites"; readonly each: number; readonly self?: true }
-  | { readonly st: "ready" }
-  | { readonly st: "ventFirst" };
-
-/** A card's face at one tier: everything that may change when it is practised (11.6: a clause or when it plays, never a number alone). */
-export type FallFace = {
-  readonly cost: ManaCost;
-  /** A follower's printed power and toughness; absent on a trick and a source. */
-  readonly body?: { readonly power: number; readonly toughness: number };
-  readonly keywords?: readonly Keyword[];
-  /** A trick's clauses, in order. */
-  readonly does?: readonly Clause[];
-  readonly triggers?: readonly Trigger[];
-  readonly statics?: readonly Static[];
-};
-
-/** A source's own (11.4): its colours (two for a seam), whether it comes in rested, and what it does once as it is laid. */
-export type SourceData = { readonly colours: readonly Colour[]; readonly rested?: true; readonly onLay?: readonly Clause[]; readonly basic?: true };
+// ---- a card: `mech.fall` on its definition ----------------------------------------------------------------------------
 
 export type CardKind = "source" | "follower" | "trick";
+export type Keyword =
+  | { readonly kw: "shoal" | "through" | "quick" | "rise" | "guest" }
+  | { readonly kw: "gulp" | "young"; readonly n: number };
+export type KeywordName = Keyword["kw"];
+
+/** The seven ways to build a deck. Offers read it; no page ever says it. */
+export type Build = "shoal" | "gulp" | "vent" | "rise" | "bones" | "sting" | "ink";
 
 /**
- * The one operation on every Pelagic card's face, both tiers: `{ op: "mech", id: "fall", ev: PLAY, n: 0 }`, with
- * `target: { sel: "chosen" }` on an aimed card, after core's `pocket` keyword. The fall's `cardOp` does the whole card
- * from its `mech.fall` at the tier played (`cardDefOf` in fall/data.ts builds the face; `fallCheck` refuses any other).
+ * What a card asks before she lets go of it (rules 3): `of` a foe, a kin, one of hers, any creature, a card in the spent
+ * pile, a card in her hand, or one of her laid sources; how many at least and at most. `that`: an expression of the
+ * lines' language with `it` the thing asked about ("cost(it)<cost(me)", "follower(it)"). With `least` 0 the card may be
+ * let go with nothing named. Named things are read in the lines as `aim` (the first), `aims` (all) and `picked` (how many).
  */
-export const PLAY = "play";
+export type AskOf = "foe" | "kin" | "mine" | "any" | "spent" | "hand" | "sources";
+export type Ask = { readonly of: AskOf; readonly least: number; readonly most: number | "any"; readonly that?: string };
 
-/** `mech.fall` on every card. `aim`: the card is aimed at a foe (any, or a kin only); its face then carries core's chosen target. */
+/** A card's face at one tier. `rule`: its lines (mechanics/fall/lines.ts says the language); `text`: the same in words. */
+export type Face = {
+  readonly cost: ManaCost;
+  /** A follower's printed power and toughness. */
+  readonly body?: { readonly power: number; readonly toughness: number };
+  readonly keywords: readonly Keyword[];
+  readonly rule: readonly string[];
+  readonly text: string;
+  /** Asked as the card is let go: by a trick, by a source as it is laid, by a follower for what it does as it joins. */
+  readonly ask?: Ask;
+  /** Asked by a follower's Act. */
+  readonly actAsk?: Ask;
+};
 export type FallCard = {
   readonly kind: CardKind;
-  readonly faces: ByTier<FallFace>;
-  readonly source?: SourceData;
-  readonly aim?: "foe" | "kin";
-  /** F7 `ink-line`'s other arm: the faces the card plays at under `inkLine: "lasting"` (Black Water, 14.3 F7). */
-  readonly lasting?: ByTier<FallFace>;
+  readonly colours: readonly Colour[];
+  readonly faces: ByTier<Face>;
+  /** `rested`: it gives no mana the turn it is laid. `basic`: a plain source, which follows the deck by itself. */
+  readonly source?: { readonly rested?: true; readonly basic?: true };
+  readonly builds: readonly Build[];
+  /** A card a build starts with: one of the three on an Act 1 page is one. */
+  readonly starts?: true;
 };
+/** The one operation on every card's face: `{ op: "mech", id: "fall", ev: PLAY, n: 0 }`. The module does the whole card. */
+export const PLAY = "play";
 
-// ---- a keepsake's data: a relic's `mech` (8.3) ------------------------------------------------------------------------
+/** A keepsake: a relic's `mech.fall`. Its lines are the cards' own; `fight:`, `won:` and `run:` lines are read outside a turn. */
+export type Keepsake = { readonly rule: readonly string[]; readonly text: string };
 
-/**
- * What a keepsake changes, one rule each (8.3). The fall reads every one but the two the ink reads (`oldShell`,
- * `squirt`). The pool unit adds the slice's ten more as members here through the integrator.
- */
-export type KeepsakeRule =
-  | { readonly k: "firstDeathFeeds"; readonly n: number } // Glass Bottle
-  | { readonly k: "mostHealth"; readonly n: number } // Mussel Shell
-  | { readonly k: "oldShell" } // ink: a bill takes half the health
-  | { readonly k: "squirt"; readonly n: number } // ink: when you ink, each kin takes n for each ink this fight
-  | { readonly k: "combOfLight"; readonly n: number } // a fight starts with n in the fall for each colour among her sources
-  | { readonly k: "firstStrikerThrough" } // Shark Tooth: each turn
-  | { readonly k: "hollowStone"; readonly gulp: number } // every follower of hers has Gulp `gulp`
-  | { readonly k: "ventMore"; readonly n: number } // Warm Stone
-  | { readonly k: "shoalMore"; readonly n: number } // Lantern Shard
-  | { readonly k: "blot" } // on an inked turn the hunt does not eat
-  | { readonly k: "firstStrikerFight"; readonly power: number } // Bill Chip: the first striker each fight, Through and +power
-  | { readonly k: "alwaysGlow" } // Scrap of Glim's light
-  | PoolKeepsakeRule; // the slice's ten more (content/keepsakes.ts)
-export type KeepsakeData = { readonly [FALL]: KeepsakeRule } | { readonly [INK]: KeepsakeRule };
+// ---- how a card is played, and what she does by herself: the module's own texts (core `play.how`, `mech` in a fight) -----
+//
+//   play.how        [WAY;]THING.THING…     WAY: `young` (cast for 1, to be grown), `on=f3` (a guest, aboard follower 3)
+//   act             act:f4[>e2][:THING.THING…]  follower 4's own Act, at foe 2
+//   ink             ink:c12.c15h…          cards of the hand; one of no colour is followed by the colour she picks, g d h
+//   stones          stones:glow.heat       turn 1 of a fight, before anything else: her mana stones' colours
+//   THING           f<follower id>, c<card uid> (hand or spent pile), s<a laid source's card uid>
+//
+// A foe is never named in `how`: it is core's `target`, as every aimed card's is. A set of foes is never asked.
 
-// ---- the hunt's data: `mech.fall` on a foe and a case (10; draft-2 9.1, 9.2) ------------------------------------------
+export type Way = { readonly way: "whole" } | { readonly way: "young" } | { readonly way: "guest"; readonly host: number };
+export type Thing = { readonly t: "f" | "c" | "s"; readonly id: number };
+export type How = { readonly way: Way; readonly things: readonly Thing[] };
+export type FallAct =
+  | { readonly act: "act"; readonly follower: number; readonly target: number | null; readonly things: readonly Thing[] }
+  | { readonly act: "ink"; readonly cards: readonly { readonly card: number; readonly colour?: Colour }[] }
+  | { readonly act: "stones"; readonly colours: readonly Colour[] };
 
-/** The story's families, by their marks (bible/story.ts `Family`). */
-export type { Family };
+// ---- events, their causes and the ledger -------------------------------------------------------------------------------
 
-/**
- * A foe's own: the hunter (the other player: its health is the hunt's life; `fellToWin` names it) or a kin, a creature.
- * A kin's printed `power` is what it deals on the attack and on the block alike, and its toughness is its health
- * (2026-12-21, the owner: "let's just do everything with power & toughness, full MTG!"). `stings`: any damage it deals
- * a follower kills it, on the attack and on the block. `dark`: its strike shows no number until the floor glows
- * (promise 24). `rich`: it leaves that much more when it dies.
- */
-export type FallFoe = { readonly role: "hunter" | "kin"; readonly family: Family; readonly power: number; readonly stings?: true; readonly dark?: true; readonly rich?: number };
+/** Who or what an event is about: a follower by its id, a foe by its uid, a card by its uid. */
+export type Who = { readonly f: number } | { readonly e: number } | { readonly c: number };
+/** What set an event off: a card, a follower (by its card's key), a keepsake, or a rule of the game. `id` tells two of a key apart. */
+export type Cause = { readonly by: "card" | "follower" | "keepsake" | "foe" | "rule"; readonly key: string; readonly id?: number };
 
 /**
- * A foe's word to the fall, in its intent: `{ op: "mech", id: "fall", ev, n }` (core MechOp; the fall's `enemyOp`).
- * `eat`: takes up to `n` from the fall in the hunt's turn; `grow`: the hunter's Grown rises by `n`; `wait`: this kin does
- * nothing in the hunt's turn, so it stands untapped in her next one and may block there. A Call is core's `summon` (at most six stand); a strike is core's
- * `attack` with its hit words (`HitFlag`).
+ * Everything that can happen, and be heard by a line (rules 12). The first block is about a creature, the second about her
+ * turn; the third serves one card each. `starts` and `ends` are her turn's.
  */
-export type FoeEv = "eat" | "grow" | "wait";
-export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait"];
+export type What =
+  | "joins" | "leaves" | "lifted" | "sinks" | "eats" | "strikes" | "hurts" | "struck" | "kills" | "stung" | "dazzled"
+  | "trick" | "lays" | "vents" | "drops" | "draws" | "ink" | "starts" | "ends"
+  | "hostleaves" | "noroom" | "grows" | "survives" | "sourcesinks" | "massstrike";
 
-/** The words on a foe's strike (core AttackOp `flags`), which the fall's `beforeBlock` reads; Twice is core's `times: 2`. */
-export type HitFlag = "through" | "beckon" | "gape" | "atGlow";
-export const HIT_FLAGS: readonly HitFlag[] = ["through", "beckon", "gape", "atGlow"];
+/**
+ * An event of the queue. `who`: whom it happened to; `foe`: the other side of a blow or a mark, which is `it` in "when it
+ * is hit"; `n`: how much. A creature gone from the floor is read as it last stood (`was`).
+ */
+export type Ev = { readonly what: What; readonly who: Who | null; readonly n: number; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly blocked?: true };
+/** A creature as it last stood, for the lines that read one that has sunk or left ("its power", "all it had grown"). */
+export type Was = { readonly key: string; readonly side: "mine" | "kin"; readonly power: number; readonly toughness: number; readonly growth: number; readonly card: number | null };
 
-/** A fight's deeds (12; LN2042): aims beside the win, each paying a little more when the fight ends. */
-export type FightDeed = "together" | "untouched" | "crowd";
+/** What the ledger counts. A turn's counts are since that turn of hers started; a fight's never go back. */
+export type TurnCount =
+  | "joined" | "sunk" | "sunkany" | "lifted" | "tricks" | "cards" | "drawn" | "laid" | "vented" | "burned" | "eaten"
+  | "dropcount" | "mydropped" | "struckcount" | "inked" | "looks";
+export type FightCount = "inks" | "inkcards" | "mysunk" | "allsunk" | "fries" | "sourcessunk";
+export type Ledger = {
+  turn: Record<TurnCount, number>;
+  last: Record<TurnCount, number>;
+  fight: Record<FightCount, number>;
+  /** How often each card has joined this fight, by its uid. */
+  timesjoined: Record<string, number>;
+  /** How often each line has happened this turn, by its own id and its bearer's: `once`, `each` and the 99 read it. */
+  used: Record<string, number>;
+  /** The lines marked `oncefight` that have happened. */
+  spent: string[];
+};
+/** A line happens at most this often a turn. */
+export const LINE_MOST = 99;
 
-/** `mech.fall` on a case: the fall it opens on (the whale, 20), whether the kit stands on Maren's side, and its deeds. */
-export type FallCase = { readonly fall?: number; readonly kit?: true; readonly deeds?: readonly FightDeed[] };
+// ---- the floor -------------------------------------------------------------------------------------------------------
 
-// ---- the fall's fight state: `enc.mech.fall` (6, 3.2) ----------------------------------------------------------------
-
-/** One of Maren's followers on the floor. A follower is no foe: its numbers are the module's, never the chassis's. */
+/** One of her followers, or a guest aboard one. A follower is no foe: its numbers are the module's, never the chassis's. */
 export type Follower = {
-  /** The payload's id for it, from 1, never reused in a fight. */
+  /** Its id in this fight, from 1, never used twice. A follower that leaves and joins again has a new one. */
   readonly id: number;
-  /** The uid of its card, standing in the exhausted pile while it stands (`standing`); null for a fry or a kit piece. */
+  /** The uid of its card, which stands in the exhausted pile while it stands; null for a fry, a pup, a ghost, a copy, a kin or a kit piece. */
   readonly card: number | null;
-  /** Its card's key, "fry", or the kit piece's key (content/keys.ts). */
-  readonly kind: string;
+  /** Its card's key, or "fry", "pup", "ghost", "kin", or a kit piece's key. A copy has the key of what it copies. */
+  readonly key: string;
   readonly tier: number;
-  /** The order it joined in this fight: eaters eat in it, and a tie of size goes to the first. */
+  /** The order it joined in: every "in the order they joined" and every tie reads it. */
   readonly joined: number;
-  isNew: boolean;
-  /** It struck, ate or tended this turn, so it cannot guard in the hunt's turn; untapped as her next turn starts. */
-  tapped: boolean;
-  /** Bites eaten this fight: each +1/+1 till the fight ends (+2/+2 for a Gulp follower under the Pelican Eel). */
-  bites: number;
-  /** Damage on it this round; worn off as her next turn starts (promise 11). */
+  /** Its body without growth: printed, a 1/1 while young, what the card that made it said for a pup or a kin. */
+  power: number;
+  toughness: number;
+  growth: number;
   damage: number;
-  /** This round's +power/+toughness from cards. */
+  /** Power and toughness of this turn alone; a doubling adds here. */
   pump: { power: number; toughness: number };
-  /** Curl Up practised: it eats this much if it lives through the hunt's turn. */
-  eatsIfLives: number;
+  isNew: boolean;
+  tapped: boolean;
+  /** Made Quick by something other than its own card. */
+  quick: boolean;
+  /** Turns of hers it has started on the floor. */
+  stood: number;
+  stung: number;
+  /** Food it still needs to grow up; null when it is grown or was never young. */
+  young: number | null;
+  guests: Follower[];
+  /** Cards under it: a trick swallowed, cards eaten out of the spent pile. */
+  held: number[];
+  /** A number a line of its own remembers (`remember`, `num`). */
+  num: number;
+  /** Extra strikes and passes of this turn: strikes once more, nothing blocks it, strikes or acts and can still guard. */
+  more: number;
+  clear: boolean;
+  wake: boolean;
+  /** Leaves as this turn of hers ends (a copy in the ink, what Firefly Squid raised). */
+  until: number | null;
+  /** Rise given for this turn alone. */
+  rise: boolean;
 };
 
-/** A laid source. Its card stands in the exhausted pile while it is on the floor (promise 29). */
+/** What the module keeps of a foe, by its uid; its health is the chassis's. A kin is a creature: `power` is printed on its data. */
+export type Foe = { growth: number; tapped: boolean; blocked: boolean; stung: number; dazzled: number };
+
+/** A laid source. Its card stands in the exhausted pile while it lies. */
 export type Source = { readonly card: number; readonly colours: readonly Colour[]; readonly laid: number; rested: boolean };
+/** A trick that stays, in one of Maren's arms: "For the rest of the fight". */
+export type Kept = { readonly card: number; readonly key: string; readonly tier: number; num: number };
+/** What the module remembers of a card while it lies in a pile or the hand, by its uid: growth it keeps, mana off it, until which turn. */
+export type Memo = { growth?: number; off?: { n: number; until: number | null } };
+/** A look at the top of the deck that waits for its turn to be asked: the queue is empty first. */
+export type Look = { readonly n: number; readonly spend: boolean; readonly grow: number | null; readonly cause: Cause };
 
 export type FallState = {
-  /** The heap on the floor (4). */
+  /** The heap both sides eat from. */
   fall: number;
   followers: Follower[];
   nextId: number;
   joins: number;
+  foes: Record<string, Foe>;
   sources: Source[];
-  /** Whether a source was laid this turn (one a turn, promise 1). */
-  laid: boolean;
+  /** Her mana stones in this fight: how many, and their colours once she has chosen. */
+  stones: { readonly n: number; colours: Colour[] | null };
+  /** Sources she may still lay this turn. */
+  lays: number;
   mana: ManaPool;
-  /** What her side put into the fall this turn: her dead, Tend, and cards (14.4 `put-down`); emptied at the turn's end. */
-  putDown: number;
-  /**
-   * This round's +power/+toughness a card gave all her followers (Light Up, Out of the Cloud). It is read where a
-   * number is used, so a follower that joins later in the round has it too (LN2017, promise 31); gone as her next turn
-   * starts.
-   */
+  kept: Kept[];
+  /** Cards set aside, and the turn each is played by itself. */
+  aside: { readonly card: number; readonly turn: number }[];
+  memo: Record<string, Memo>;
+  looks: Look[];
+  /** The card being played, and where it goes as its play finishes (core `playedTo`): a verb that moves it sets `to`. */
+  playing: { readonly card: number; to: "hand" | "discard" | "exhausted" | "top" } | null;
+  ledger: Ledger;
+  /** Power and toughness of this turn for every follower, those that join later in it too. */
   floorPump: { power: number; toughness: number };
-  /** F7's lasting Black Water: the hunter takes this for each ink this fight, each turn she inks after a follower struck. */
-  inkLine: number;
-  /** Grown on each foe, by uid: what it ate this fight, and for the hunter its Grow too (14.4 `grown`). */
-  grown: Record<string, number>;
-  /**
-   * The kin that struck or ate in the hunt's last turn, by uid: tapped, so they cannot block in her turn. They untap as
-   * the hunt's next turn begins (2026-12-21, the owner: "just do it the Magic way!").
-   */
-  tapped: number[];
-  glowing: boolean;
-  glowNext: boolean;
-  /** Away: the next hit that reaches her this round is stopped (Jet Away). */
-  away: boolean;
-  awayDraws: number;
-  /** Looks at the deck this turn (Pick Through, L26). */
-  looks: number;
-  /** The foes standing at the fall's last member call: one gone since then died, and sinks (6.4 item 3). */
-  known: number[];
-  /** Her followers that died this fight (Glass Bottle reads the first). */
-  deaths: number;
-  /** The opening six were dealt again (promise 19). */
-  dealtAgain: boolean;
-  /** Kit pieces waiting for a place on a full floor, in the kit's order (promise 30). */
+  /** Switches a trick throws for the turn or the fight ("the next trick happens twice", "a strike at Maren misses"), by name. */
+  flags: Record<string, number>;
+  /** Kit pieces waiting for a place. */
   kitWaiting: string[];
-  /**
-   * The orders of the last turn's end, read in the hunt's turn that follows it: each guard stands against the strike it
-   * names (`beforeBlock`), and the screen shows each follower's order (promise 10).
-   */
+  /** The orders of the last END TURN: each guard stands against the strike it names in the hunt's turn after it. */
   orders: Order[];
-  /** Whether the first striker of this turn, and of this fight, has had its keepsake's gift. */
-  struckThisTurn: boolean;
-  struckThisFight: boolean;
-  /** A hit took her health this fight (Don't get touched, 12): the ink's bill is no hit. */
+  /** A hit took her health this fight. */
   touched: boolean;
-  /** Her health as the hit now landing met the guards: `afterHit` reads whether the hit took any. */
   hpAtHit: number;
-  /** F1's deck foe (`foe: "rival"`, fall/rival.ts): absent under the built arm and before its first play. */
-  rival?: RivalState;
+  /** Carmine's second body has risen. */
+  risen: boolean;
 };
 
-/** F1's deck foe's cards, each the id of a play of its hunter's pattern or a source (fall/rival.ts `RIVAL_SOURCE`). */
-export type RivalState = {
-  /** The cards not yet drawn, sorted: no order is kept. */
-  deck: string[];
-  /** The hand, face up, in the order drawn. */
-  hand: string[];
-  /** The cards played since the deck was last filled, sorted. */
-  spent: string[];
-  /** The card it plays this round, still in the hand until her next turn starts; null: its smallest strike, no card. */
-  playing: string | null;
-  /** The turn its play was chosen on; 0 before its first. */
-  turn: number;
-  /** Draws so far: the counter of the next draw's roll. */
-  draws: number;
-  /** Sources it has laid this fight, one a turn at most: what it can pay each turn (synthesis 10). */
-  laid: number;
-};
+// ---- the end of the turn: the payload ---------------------------------------------------------------------------------
 
-/** An Unknown met: the act, the stop and the piece dealt there (mechanics/fall/gang.ts). */
+/** What a follower does this round: strike, guard one shown strike, eat, rise to her hand, wait. One not named waits. */
+export type OrderKind = "s" | "g" | "e" | "r" | "w";
+export const ORDER_KINDS: readonly OrderKind[] = ["s", "g", "e", "r", "w"];
+/** A shown strike a guard stands against: the hunter's (`h`; its second of the round is `h2`, and so on) or a kin's, by its uid. */
+export type StrikeRef = "h" | `h${number}` | number;
+/** `guards` beside `s` or `e`: one that can strike and still guard names the strike it goes back to. */
+export type Order = { readonly follower: number; readonly kind: OrderKind; readonly guards?: StrikeRef };
+/** Why a kin blocks a striker, in the order it looks: it kills and lives; it lives; both die; it saves the hunter. */
+export type BlockWhy = "kills" | "lives" | "trades" | "saves";
+export type KinBlock = { readonly kin: number; readonly striker: number; readonly why: BlockWhy };
+/** `<id>:<s|g|e|r|w>[><strike>]` joined by commas, then `;spend:<uid>.<uid>` (the cards given up at the hand's limit). */
+export type FallPayload = { readonly orders: readonly Order[]; readonly spend: readonly number[] };
+
+/** The payload as a string, in the one order `parsePayload` reads: orders by follower id, then the cards given up. */
+export function payloadText(p: FallPayload): string {
+  const orders = [...p.orders]
+    .sort((a, b) => a.follower - b.follower)
+    .map((o) => `${o.follower}:${o.kind}${o.guards === undefined ? "" : `>${o.guards}`}`)
+    .join(",");
+  return `${orders}${p.spend.length > 0 ? `;spend:${p.spend.join(".")}` : ""}`;
+}
+
+/** The payload a string names, or why it names none (in words the text game can show). Order of the parts is free. */
+export function parsePayload(s: string): FallPayload | { readonly refused: string } {
+  const [head = "", ...flags] = s.trim().split(";");
+  const orders: Order[] = [];
+  for (const part of head.split(",").map((x) => x.trim()).filter((x) => x !== "")) {
+    const m = /^(\d+):([sgerw])(?:>(h\d*|\d+))?$/.exec(part);
+    if (m === null) return { refused: `"${part}" is not an order: a follower's number, a colon, and s, g, e, r or w` };
+    const kind = m[2] as OrderKind;
+    if (m[3] !== undefined && (kind === "r" || kind === "w")) return { refused: `"${part}": one that rises or waits guards nothing` };
+    if (orders.some((o) => o.follower === Number(m[1]))) return { refused: `follower ${m[1]} has two orders` };
+    const guards = m[3] === undefined ? undefined : m[3].startsWith("h") ? (m[3] as StrikeRef) : Number(m[3]);
+    orders.push({ follower: Number(m[1]), kind, ...(guards === undefined ? {} : { guards }) });
+  }
+  let spend: number[] = [];
+  for (const f of flags.map((x) => x.trim()).filter((x) => x !== "")) {
+    if (!f.startsWith("spend:")) return { refused: `"${f}" is not spend` };
+    spend = f.slice(6).split(".").filter((x) => x !== "").map(Number);
+  }
+  if (spend.some((n) => !Number.isInteger(n) || n < 0)) return { refused: "spend names cards by their numbers" };
+  return { orders, spend };
+}
+
+// ---- the hunt: `mech.fall` on a foe and on a case ----------------------------------------------------------------------
+
+export type { Family };
+/**
+ * A foe's own. The hunter is the other player, a life total; a kin is a creature, its toughness its health. `threads`:
+ * what it hits, or what hits it, is Stung that much. `shell`: each hit on it is that much smaller. `dark`: its numbers
+ * show only while the floor glows. `second`: the body it rises in when it falls, and the health each kin it eats adds.
+ */
+export type FallFoe = {
+  readonly role: "hunter" | "kin";
+  readonly family: Family;
+  readonly power: number;
+  readonly threads?: number;
+  readonly shell?: number;
+  readonly dark?: true;
+  /** The hunter's stages: the turn it begins to hunt, the turn it frenzies, and how much stronger each frenzied turn is. */
+  readonly stages?: { readonly hunts: number; readonly frenzies: number; readonly grow: number };
+  readonly second?: { readonly health: number; readonly each: number };
+};
+/** A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. */
+export type FoeEv = "eat" | "grow" | "wait" | "rake";
+export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake"];
+/** The words on a foe's strike. `light` and `heavy` say its weight; a heavy one stops at a guard unless it says `through`. */
+export type HitFlag = "light" | "heavy" | "through" | "beckon" | "gape" | "sting";
+export const HIT_FLAGS: readonly HitFlag[] = ["light", "heavy", "through", "beckon", "gape", "sting"];
+export type FightDeed = "together" | "untouched" | "crowd";
+/** `mech.fall` on a case: the food it opens on, whether the kit stands with her, its deeds, and the kin that come, by turn. */
+export type FallCase = { readonly fall?: number; readonly kit?: true; readonly deeds?: readonly FightDeed[]; readonly arrivals?: Readonly<Record<string, readonly string[]>> };
+
+// ---- the run: `run.mech.fall` -------------------------------------------------------------------------------------------
+
 export type Met = { readonly act: number; readonly stop: string; readonly piece: string };
-
-/** A choice an Unknown's way asks next: what is given up, then what is taken (`options`: the cards offered, by id). */
 export type Pending = {
   readonly act: number;
   readonly stop: string;
@@ -338,222 +318,120 @@ export type Pending = {
   readonly step: "give" | "take" | "practise" | "out";
   readonly options?: readonly string[];
 };
-
 /**
- * The fall's run state: `run.mech.fall`. The kit, in the order its pieces were brought (story 7.6; promise 30); the
- * Unknowns met, and the choice one asks next (fall-run's contract change, joined by the integrator).
+ * Every card she owns is in core's `run.deck`; those staying home are listed here, and no fight's draw pile holds them.
+ * `cast`: how often she has cast each card, by uid. `fed`: the pairs of cards where one has fed the other in a fight, as
+ * "a>b" by key: the deck page draws a line for each, and never before.
  */
-export type FallRun = { kit: string[]; readonly met?: readonly Met[]; readonly pending?: Pending };
-
-// ---- the ink's state: `enc.mech.ink` (5) -----------------------------------------------------------------------------
-
-/** What the bill takes at her next turn's start: the draw, and health by core's `loseHp`, never below 1 (promise 16). */
-export type Bill = { readonly draw: boolean; readonly health: number };
-
-export type InkState = {
-  /** Inks this fight (the count 14.4 `inks`; also the Inked status's stacks on Maren). */
-  inks: number;
-  /** This round is inked: strikes that reach her in the hunt's turn are halved. */
-  inked: boolean;
-  /** The bill owed, landed as her next turn starts. */
-  owed: Bill | null;
+export type FallRun = {
+  kit: string[];
+  home: number[];
+  cast: Record<string, number>;
+  fed: string[];
+  practised: number;
+  passed: number;
+  readonly met?: readonly Met[];
+  readonly pending?: Pending;
 };
 
-// ---- the end of the turn: the payload (6, "The payload") -----------------------------------------------------------
-
-/** A follower's order: strike, guard (one shown strike), eat, tend, wait. A follower not named waits. */
-export type OrderKind = "s" | "g" | "e" | "t" | "w";
-export const ORDER_KINDS: readonly OrderKind[] = ["s", "g", "e", "t", "w"];
-/** A shown strike a guard is set against: the hunter's (`h`) or a kin's, by its uid. */
-export type StrikeRef = "h" | number;
-export type Order = { readonly follower: number; readonly kind: OrderKind; readonly guards?: StrikeRef };
+// ---- what is told: `emitMech`'s `ev`, for the log, the beats and the forecast -----------------------------------------------
 
 /**
- * Why a kin blocks a striker, in the order it looks for a block (round.ts `blocksNow`): it `kills` the striker and lives;
- * it `lives` through the strike; it `trades`, both dying; or it `saves` the hunter from strikes that would fell it.
+ * The fall's public events, in the log as `{ e: "mech", by: "fall", ev, n, about }`. `about.block` is the follower's id
+ * and `about.foe` the foe's uid where there is one; `about.own` is `ToldOf`, the whole of it with its cause.
  */
-export type BlockWhy = "kills" | "lives" | "trades" | "saves";
-/** A kin's block (promise 9): the kin, by its uid, stands before the striker, by its follower id, and why. */
-export type KinBlock = { readonly kin: number; readonly striker: number; readonly why: BlockWhy };
-
-/** `<id>:<s|g|e|t|w>[><strike>]` joined by commas, then `;ink` and `;spend:<uid>.<uid>`, in that order. */
-export type FallPayload = { readonly orders: readonly Order[]; readonly ink: boolean; readonly spend: readonly number[] };
-
-/** The payload as a string, in the one order `parsePayload` reads: orders by follower id, then the flags. */
-export function payloadText(p: FallPayload): string {
-  const orders = [...p.orders]
-    .sort((a, b) => a.follower - b.follower)
-    .map((o) => `${o.follower}:${o.kind}${o.kind === "g" && o.guards !== undefined ? `>${o.guards}` : ""}`)
-    .join(",");
-  return `${orders}${p.ink ? ";ink" : ""}${p.spend.length > 0 ? `;spend:${p.spend.join(".")}` : ""}`;
-}
-
-/** The payload a string names, or why it names none (in words the text game can show). Order of the parts is free. */
-export function parsePayload(s: string): FallPayload | { readonly refused: string } {
-  const [head = "", ...flags] = s.trim().split(";");
-  const orders: Order[] = [];
-  for (const part of head.split(",").map((x) => x.trim()).filter((x) => x !== "")) {
-    const m = /^(\d+):([sgetw])(?:>(h|\d+))?$/.exec(part);
-    if (m === null) return { refused: `"${part}" is not an order: a follower's number, a colon, and s, g, e, t or w` };
-    const kind = m[2] as OrderKind;
-    if (m[3] !== undefined && kind !== "g") return { refused: `"${part}": only a guard names a strike` };
-    const guards: StrikeRef | undefined = m[3] === undefined ? undefined : m[3] === "h" ? "h" : Number(m[3]);
-    if (orders.some((o) => o.follower === Number(m[1]))) return { refused: `follower ${m[1]} has two orders` };
-    orders.push(guards === undefined ? { follower: Number(m[1]), kind } : { follower: Number(m[1]), kind, guards });
-  }
-  let ink = false;
-  let spend: number[] = [];
-  for (const f of flags.map((x) => x.trim()).filter((x) => x !== "")) {
-    if (f === "ink") ink = true;
-    else if (f.startsWith("spend:")) spend = f.slice(6).split(".").filter((x) => x !== "").map(Number);
-    else return { refused: `"${f}" is not ink or spend` };
-  }
-  if (spend.some((n) => !Number.isInteger(n) || n < 0)) return { refused: "spend names cards by their numbers" };
-  return { orders, ink, spend };
-}
-
-// ---- events (emitMech's `ev`; `tell` words each) -------------------------------------------------------------------
-
-/** The fall's public events of a turn end, in the round's order (3.2 step 6), and of a play. The ink hears them. */
 export const FALL_EV = {
-  spend: "spend", // a card spent at the hand's limit (6.0); n: the card's uid
-  eat: "eat", // a follower eats; n: bites; about.block: its id
-  gulp: "gulp", // a follower gulps: a Gulp follower as it strikes, or by a card; n: bites
+  // her turn
+  join: "join", // a follower joins; n: its id
+  sink: "sink", // a death sinks; n: food it left; `was` in own
+  leave: "leave", // it goes back to her hand, or is gone; n: its id
+  room: "room", // a full floor made room: who sank for it; n: its id (the `sink` follows)
+  eat: "eat", // a follower eats by its order; n: food
+  gulp: "gulp", // a follower gulps, as it strikes or by a card; n: food
+  grow: "grow", // n: by how much
+  pump: "pump", // power this turn; n: how much. A doubling is one
+  drop: "drop", // food put in by a card; n: food
+  vent: "vent", // n: food burned
+  hit: "hit", // a card's or a line's damage to a foe; n: damage
+  hurt: "hurt", // damage to one of hers that is no strike; n: damage
+  sting: "sting", // a mark laid; n: how much
+  stung: "stung", // Sting done as its side's turn starts; n: damage
+  dazzle: "dazzle", // n: 1
+  mana: "mana", // mana gained by a card; n: how much
+  lay: "lay", // a source goes down; n: its card's uid
+  unlay: "unlay", // a laid source sinks or comes back; n: its card's uid
+  look: "look", // a look at the deck; n: cards looked at
+  act: "act", // a follower Acts; n: its id
+  ink: "ink", // she inks; n: the ink's number this fight
+  cloud: "cloud", // one card's cloud; n: the card's uid
+  stones: "stones", // the stones' colours are chosen; n: how many
+  arm: "arm", // a trick goes into one of Maren's arms; n: its card's uid
+  aside: "aside", // a card set aside, or played by itself; n: its card's uid
+  grown: "grown", // a young one is grown; n: its id
+  sounds: "sounds", // a line of a creature, a held trick or a keepsake happens; n: 0. Its cause is who did it
+  // the round
+  spend: "spend", // a card given up at the hand's limit; n: its uid
   block: "block", // a kin blocks a striker; n: the striker's id
   strike: "strike", // a striker wounds the hunter; n: damage
-  sink: "sink", // a death sinks; n: food put in
-  tend: "tend", // n: food put in
-  vent: "vent", // n: food vented
+  blow: "blow", // a striker's blow lands on what blocks it; n: damage
   guard: "guard", // a guard meets a strike in the hunt's turn; n: damage taken
-  huntEats: "hunt-eats", // the hunt eats; n: bites; about.foe
+  rise: "rise", // a follower told to rise goes up to her hand; n: its id
+  huntEats: "hunt-eats", // the hunt eats; n: food; about.foe
+  huntGrows: "hunt-grows", // a foe Grows; n: by how much; about.foe
   stays: "stays", // a kin waits, untapped; about.foe
-  late: "late", // a fight that runs long: the hunter Grows; n: by how much; about.foe
-  join: "join", // a follower joins; n: its id
+  stage: "stage", // the hunter's stage begins; n: 1 circles, 2 hunts, 3 frenzies
+  arrives: "arrives", // kin that the case said would come; n: 1; about.foe
+  second: "second", // Carmine's second body rises; n: its health
   flee: "flee", // the kin flee as the hunter falls; n: how many
-  dealt: "dealt", // the opening six dealt again
-  look: "look", // a look at the deck; n: cards looked at
 } as const;
 export type FallEv = (typeof FALL_EV)[keyof typeof FALL_EV];
+/** `about.own` of each: whom it is about, the other side of it, what set it off, and a gone creature as it last stood. */
+export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was };
 
-/** The ink's public events. */
-export const INK_EV = {
-  ink: "ink", // she inks; n: the ink's number this fight
-  given: "given", // the first ink of a fight, given; n: 1
-  bill: "bill", // the bill lands; n: its health
-  halved: "halved", // a strike halved; n: what it took off
-  squirt: "squirt", // Squirt; n: damage to each kin
-} as const;
-export type InkEv = (typeof INK_EV)[keyof typeof INK_EV];
+// ---- what a play would do (rules 12, "What the screen must show") ----------------------------------------------------------
 
-// ---- what `scales` says (14.6; `mechanic.scales-said` reads them against `plan.scalesSaid`) -----------------------
-
-/** The counts the fall's `scales` names, in its words. A card whose words say a count states it, and states no other. */
-export const SCALE_COUNTS = {
-  fall: "the fall",
-  food: "food taken from the fall",
-  putDown: "put down by you this turn",
-  gulpBites: "bites your Gulp followers eat",
-  shoalStriking: "Shoal followers striking",
-  shoal: "Shoal followers",
-  inks: "inks this fight",
-} as const;
-export type ScaleCount = (typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS];
-
-// ---- tuning: `content.tuning.mech.fall` and `.ink` (sections 3, 4, 5, 11; forks of 14.3) -----------------------------
-
+/** One thing that would happen, as the screen and the text game tell it: the event with its cause. */
+export type Told = ToldOf & { readonly ev: FallEv; readonly n: number };
 /**
- * The fall's numbers and switches. Every fork's built arm is the default (14.3: "T4 builds each fork's first arm as the
- * default and the other arm behind a tuning switch"); a fork's arm sets a value by path (`tuning.mech.fall.<key>`).
+ * What an action would do, run on a copy with everything hidden taken out of it: every event in order, the state after,
+ * and what it cannot know. `draws`: cards that would be drawn or looked at. A number after the first of them may change.
  */
+export type Ahead<S> = { readonly told: readonly Told[]; readonly after: S; readonly unknown: { readonly draws: number; readonly from: number | null } };
+
+// ---- tuning: `content.tuning.mech.fall` -------------------------------------------------------------------------------------
+
 export type FallTuning = {
-  /** Followers a side (3.2 step 4; LN2083). */
+  /** Places on her floor, and how many kin stand at most. */
   readonly floor: number;
-  /** The hand (3.2 step 6; promise 3): its limit, from Act `lateAct` its late limit; the opening hand. */
   readonly hand: { readonly limit: number; readonly late: number; readonly lateAct: number; readonly opening: number };
-  /** Eating takes up to this much (4). */
+  readonly draw: { readonly perTurn: number; readonly sources: readonly [number, number] };
   readonly eat: number;
-  /** A death leaves its printed toughness, at most this much (4). */
+  /** The most food one that sinks leaves. */
   readonly deathMost: number;
-  /** F6 `vent-pay`: the hunter takes this for each food vented (4; LN2075). */
+  /** What the hunter takes for each food vented. */
   readonly vent: number;
-  /** F4 `hunter-feed`: a hunter's bite grows its strikes 1 (`grows`), or heals it `heal` (draft-2's arm). */
-  readonly hunterFeed: { readonly form: "grows" | "heals"; readonly heal: number };
-  /**
-   * A fight that runs long (the owner, 2026-12-21: "Maybe after N turns fish start scaling?"): from her turn `from`, the
-   * hunter Grows `grow` as each of her turns starts, shown in its Grown and in every strike it shows; null, none.
-   */
-  readonly late: { readonly from: number; readonly grow: number } | null;
-  /** F5 `eel`: the Pelican Eel's form (8.1): `gulp` (built), `doubled` (round 1's), `grows` (+1/+1 a food put down). */
-  readonly eel: "gulp" | "doubled" | "grows";
-  /** F7 `ink-line`: Black Water's form: `oneShot` (built) or `lasting` (each inked turn, only while a follower struck). */
-  readonly inkLine: "oneShot" | "lasting";
-  /** F8 `colours` and F12 `shop-lean`: the lean's weights (11.3), each never 0; the shop's card of a missing colour. */
-  readonly lean: { readonly reward: readonly [number, number, number]; readonly shop: readonly [number, number, number]; readonly missing: boolean };
-  /** F8 `colours`: the scalers' pips of their own colour (two, or one). */
-  readonly scalerPips: 2 | 1;
-  /**
-   * F9 `stacking`: the looks in the pool: all three, or Whisk's alone. The probes' look decks read it (players/forks.ts);
-   * the `whisk` arm also sets Feather Star's and Pick Through's rarity to `special` (bible/forks.json), so no offer deals
-   * them in a whole run.
-   */
-  readonly stacking: "three" | "whisk";
-  /** F10 `practice`: a practised card's form: its clause (11.6), or one number raised. */
-  readonly practice: "forms" | "numbers";
-  /** F11 `opening`: six cards and a draw on turn one; seven and a limit of seven; or no draw on turn one. */
-  readonly opening: "six" | "seven" | "noDraw";
-  /**
-   * F15 `draw` (2026-12-21, the owner: a large opening and a one-card draw favour tiny decks; screw and flood are no
-   * fun; "fixing the player's draw, and 'mulliganing' for them"): how her deck deals. `form`: `sure` (turn one's hand
-   * holds `sources[0]` to `sources[1]` sources, and no later turn starts without a source to lay or a card to play while
-   * the deck holds one), or `redeal`, the arm it is compared with (an opening with no source or only sources dealt again
-   * once; the draw as dealt). `perTurn`: the cards a turn's draw brings; `hand.opening` is the opening's size, before turn
-   * one's own draw. `most`: the most sources the button asks for (under `sure` a source comes every turn while the deck
-   * holds one, so a deck wants as many as it has turns to lay them, whatever its size).
-   */
-  readonly draw: { readonly form: DrawForm; readonly perTurn: number; readonly sources: readonly [number, number]; readonly most: number };
-  /** F14 `keeps-place`: Lantern Shard as written (`cost`), or off (`free`). */
-  readonly keepsPlace: "cost" | "free";
-  /** F1 `foe`: the hunt with shown intents, or the deck foe with a public hand and sources of its own (10; LN2081: its strikes grow with what it eats, never a turn count). */
-  readonly foe: "hunt" | "rival";
-  /** Catch a fight pays, flat until the trunk's ranges land (LN2068a): plain, hard, boss. */
+  /** What a Through strike loses more at the first guard, the second, the third and after. */
+  readonly through: readonly number[];
+  readonly guests: number;
+  readonly young: number;
+  /** The clouds: a ghost's toughness, what each kin and the hunter take. */
+  readonly ink: { readonly ghost: number; readonly kin: number; readonly hunter: number };
+  /** The least cards beside its sources a deck holds, by act; her stones, by act. */
+  readonly least: readonly [number, number, number];
+  readonly stones: readonly [number, number, number];
+  /** Whether a card she owns can be left at home (`FallRun.home`). Passing a card pays only where it can (the owner, 2026-12-22). */
+  readonly collection: boolean;
+  readonly pass: { readonly heal: number; readonly catch: number };
+  /** The offers: the chance in a hundred that a page holds another card of a build she owns `of` cards of. */
+  readonly offers: { readonly of: number; readonly again: number; readonly bristlemouth: number };
+  readonly practice: { readonly price: number; readonly more: number };
   readonly catch: { readonly normal: number; readonly elite: number; readonly boss: number };
-  /** What a deed done pays in catch (12). */
   readonly deedPays: number;
-  /** The Unknowns' amounts (story 7.5: "amounts are the tuning's"); the cleaners' price is the shop's common card. */
-  readonly unknown: UnknownAmounts;
+  readonly unknown: { readonly littleHealth: number; readonly someHealth: number; readonly littleCatch: number; readonly someCatch: number; readonly littleHeal: number };
 };
+export type PelagicTuning = Tuning & { readonly mech: { readonly [FALL]: FallTuning } };
 
-/** F15's forms (FallTuning.draw). */
-export type DrawForm = "sure" | "redeal";
-export const DRAW_FORMS: readonly DrawForm[] = ["sure", "redeal"];
-
-/** A little and some health, a little and some catch, and a little healing, as an Unknown's way costs or gives them. */
-export type UnknownAmounts = { readonly littleHealth: number; readonly someHealth: number; readonly littleCatch: number; readonly someCatch: number; readonly littleHeal: number };
-
-/** The ink's numbers (5) and F2 `ink-bill`'s switches. */
-export type InkTuning = {
-  /**
-   * `drawAndHealth` (built): the draw, and `step` x (n - 1) health; `draw`: the draw alone; `health`: `step` a step, no
-   * draw; `alternate`: the draw on the first ink of a fight, the third, the fifth, and nothing on the others; `rising`:
-   * `step` x (n - 1) health and no draw, so the first ink of a fight costs nothing.
-   */
-  readonly bill: "drawAndHealth" | "draw" | "health" | "alternate" | "rising";
-  readonly step: number;
-  /** The first ink of each fight `given` (built), `chosen`, or `free`: chosen, and it bills nothing. */
-  readonly first: "given" | "chosen" | "free";
-  /**
-   * What an ink does to the hunt's turn after it (the owner, 2026-12-21: "halving incoming damage to all of your units
-   * or stopping it entirely"): `me`, what reaches Maren is halved (built); `all`, the hunt's strikes are halved, on her
-   * and on her followers; `stop`, the hunt's strikes deal nothing; `firstStops`, the first ink of a fight stops them and
-   * every later one halves them, as `all`.
-   */
-  readonly form: "me" | "all" | "stop" | "firstStops";
-};
-
-/** The content's tuning with the modules' own, which the pack states in full. */
-export type PelagicTuning = Tuning & { readonly mech: { readonly [FALL]: FallTuning; readonly [INK]: InkTuning } };
-
-// Every state the save holds is plain JSON (core Json); the compiler holds each here.
+// Every state the save holds is plain JSON; the compiler holds each here.
 type IsJson<T> = T extends Json ? true : false;
-const jsonHeld: [IsJson<FallState>, IsJson<FallRun>, IsJson<InkState>, IsJson<FallCard>, IsJson<FallFoe>, IsJson<FallCase>] = [true, true, true, true, true, true];
+const jsonHeld: [IsJson<FallState>, IsJson<FallRun>, IsJson<FallCard>, IsJson<FallFoe>, IsJson<FallCase>, IsJson<Keepsake>] = [true, true, true, true, true, true];
 void jsonHeld;

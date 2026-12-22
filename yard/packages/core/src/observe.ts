@@ -24,7 +24,7 @@ import { drive } from "./engine/interpreter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechCardHead, mechCardText, mechComing, mechFellToWin, mechFoeBody, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechCardHead, mechCardText, mechComing, mechFellToWin, mechActName, mechFoeBody, mechPlayName, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -722,6 +722,11 @@ export type Observation = {
    * end of the turn is legal.
    */
   readonly endTurnNames?: Readonly<Record<string, string>>;
+  /**
+   * What each legal play of a fight names besides its card and its foe ("on Bosun", "young"), and each act of a fight
+   * whole, in the module's words, by the action's key (mechanic.ts Plays.name, Acts.name). Absent when none does.
+   */
+  readonly playNames?: Readonly<Record<string, string>>;
   /**
    * The game's words and statuses, which the text game (protocol) names things by. `observe` always gives both; an
    * observation built by hand may leave them out, and then reads the chassis's words and the classic four.
@@ -1460,6 +1465,7 @@ export function observe(game: Game, state: GameState): Observation {
   const run = state.run;
   const legal = legalActions(game, state);
   const names = endTurnNames(game, state, legal);
+  const played = playNames(game, state, legal);
   const wilds = relicWilds(game, run);
   const under = state.screen.screen === "encounter" ? encSim({ game, state, log: quietLog }) : null;
   return {
@@ -1493,6 +1499,7 @@ export function observe(game: Game, state: GameState): Observation {
     screen: screenView(game, state, legal, wilds),
     legal,
     ...(names === undefined ? {} : { endTurnNames: names }),
+    ...(played === undefined ? {} : { playNames: played }),
     words: wordsOf(game),
     statuses: statusTableOf(game),
   };
@@ -1541,6 +1548,18 @@ export function cardLabel(c: { readonly name: string; readonly tierMark: TierMar
 /** A card as the screen names it, with its uid: "Jab+ #3", "Pick (bluesilver) #3". */
 export function cardOnScreen(game: Game, def: CardDef, tier: number, uid: CardUid): string {
   return `${cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) })} #${uid}`;
+}
+
+/** What the module says of each play and act of a fight among `legal`, by its key (Observation.playNames), or undefined when it says nothing. */
+export function playNames(game: Game, state: GameState, legal: readonly LegalAction[]): Record<string, string> | undefined {
+  if (state.screen.screen !== "encounter") return undefined;
+  const es = encSim({ game, state, log: quietLog });
+  const out: Record<string, string> = {};
+  for (const { key, action } of legal) {
+    const said = action.t === "mech" ? mechActName(es, action.id, action.payload) : action.t === "play" ? mechPlayName(es, action.card, { target: action.target, how: action.how ?? "" }) : "";
+    if (said !== "") out[key] = said;
+  }
+  return Object.keys(out).length === 0 ? undefined : out;
 }
 
 /** The name of each end of the turn among `legal`, by its key (Observation.endTurnNames), or undefined when there is none. */

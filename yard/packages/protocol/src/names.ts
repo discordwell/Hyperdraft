@@ -5,7 +5,7 @@
 // name for something it cannot see.
 
 import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, facesTaken, observe, passSaid, ruleCited, studyBackWord } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, facesTaken, observe, passSaid, playNames, ruleCited, studyBackWord } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -42,12 +42,15 @@ function lookupOf(obs: Observation): Lookup {
   };
 }
 
+/** What a play names besides its card and its foe, in the module's words, after them (core Observation.playNames). */
+const wayOf = (obs: Observation, legal: LegalAction): string => ((way) => (way === undefined ? "" : ` ${way}`))(obs.playNames?.[legal.key]);
+
 function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): string {
   const screen = obs.screen;
   const a = legal.action;
   switch (a.t) {
     case "play":
-      return `play ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}`;
+      return `play ${look.card(a.card)}${a.target === null ? "" : ` -> ${look.enemy(a.target)}`}${wayOf(obs, legal)}`;
     case "endTurn":
       // The defining module's name for its payload, which the observation carries (core observe endTurnNames).
       return obs.endTurnNames?.[legal.key] ?? (a.payload === "" ? "end turn" : `end turn: ${a.payload}`);
@@ -116,7 +119,8 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
     case "mech": {
       // A module's act between fights (X4b), by the name and price the board, the reward screen or the Fence carries for it.
       const offer = screen.view === "board" || screen.view === "reward" || screen.view === "fence" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
-      return offer === undefined ? legal.key : hubName(offer);
+      // One of a fight's (mechanic.ts Acts) is named whole by the observation.
+      return offer === undefined ? (obs.playNames?.[legal.key] ?? legal.key) : hubName(offer);
     }
     case "setting":
       // A module's setting (core mechanic.ts Settings), by the name its screen lists it under; never a numbered action.
@@ -211,7 +215,7 @@ export function spokenName(obs: Observation, key: string): string {
   const a = legal.action;
   const said =
     a.t === "play"
-      ? `play ${look.card(a.card)}${a.target === null ? "" : ` on ${look.enemy(a.target)}`}`
+      ? `play ${look.card(a.card)}${a.target === null ? "" : ` on ${look.enemy(a.target)}`}${wayOf(obs, legal)}`
       : a.t === "endTurn"
         ? // The defining module's name for its payload names its cards as the text game types them, "spend Jab #1".
           nameOf(obs, look, legal, vocabularyOf(obs).words).replace(/ #\d+/g, "")
@@ -229,7 +233,7 @@ export function spokenName(obs: Observation, key: string): string {
  */
 export function nameActions(game: Game, state: GameState, legal: readonly LegalAction[]): NamedAction[] {
   const obs = observe(game, state);
-  return actionNames({ ...obs, legal, endTurnNames: { ...obs.endTurnNames, ...endTurnNames(game, state, legal) } });
+  return actionNames({ ...obs, legal, endTurnNames: { ...obs.endTurnNames, ...endTurnNames(game, state, legal) }, playNames: { ...obs.playNames, ...playNames(game, state, legal) } });
 }
 
 export type ParseResult = { readonly ok: true; readonly legal: LegalAction } | { readonly ok: false; readonly error: string };

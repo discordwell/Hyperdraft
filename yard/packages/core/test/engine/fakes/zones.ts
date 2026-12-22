@@ -42,3 +42,6 @@ export function removeFromHand(es: EncSim, uid: CardUid): void {
   piles.resolving = uid;
   es.log.emit({ e: "cardMoved", card: uid, from: "hand", to: "resolving", index: 0 });
 }
+
+/** No card in these tests is used up by a module as it is played. */
+export const usedUpAsPlayed = (): boolean => false;

@@ -22,10 +22,8 @@ import { story } from "../bible/story.ts";
 import { cardDefOf, idOf } from "../mechanics/fall/data.ts";
 import { fall } from "../mechanics/fall/index.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
-import { ink } from "../mechanics/ink/index.ts";
-import { INK_TUNING } from "../mechanics/ink/tuning.ts";
 import type { PelagicTuning } from "../mechanics/types.ts";
-import { FALL, INK } from "../mechanics/types.ts";
+import { FALL } from "../mechanics/types.ts";
 import { NAMED_CARDS } from "./cards.ts";
 import type { NamedCard } from "./cards.ts";
 import { FIGHT_DEFS, fightId } from "./fights.ts";
@@ -143,7 +141,7 @@ const tuning: PelagicTuning = {
   starterTier: 0,
   exposedBps: 10000,
   shakenBps: 10000,
-  mech: { [FALL]: FALL_TUNING, [INK]: INK_TUNING },
+  mech: { [FALL]: FALL_TUNING },
 };
 
 // ---- the acts ------------------------------------------------------------------------------------------------------
@@ -252,4 +250,4 @@ const words: Partial<Words> = {
 const held = (m: unknown): Mechanic => m as Mechanic;
 
 /** The game, as the manifest's `pack.export` names it. */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(fall), risk: held(ink) } }, statuses: STATUSES, words };
+export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(fall) } }, statuses: STATUSES, words };
