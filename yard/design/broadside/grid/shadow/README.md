@@ -59,6 +59,16 @@ The third plan still wants nearly anything, because it is the weakest.
 
 In The Chain Ferries it is the Torpedo that wins on sight: a ferry keeps to its line, so it always hits. Without it the 55 is 28. In The Depot Ship it is the Fighters: without them the 72 is 52.
 
+**Is there a part everybody should take?** No. The first two fights with a plan, three turns ahead, and then the last one with each part on the same 80 voyages. 10 more or fewer may be chance.
+
+| Plan | None | Telegraph | Bow Tugs | Twin Breech | Iron Doors | Davits |
+|---|---|---|---|---|---|---|
+| A full side, of 62 that came so far | 38 | 45 | 34 | 39 | 39 | 38 |
+| Under her, of 55 | 16 | 19 | 27 | 28 | 22 | 17 |
+| Small ships, of 57 | 21 | 22 | 25 | 27 | 30 | 28 |
+
+Two parts stood here before and won no more than none: no steam after she fires, and guns that reach 6 and miss what is near. Three others were the best for every plan and are out: a full side that counts three times, a loaded card that takes one hit more, and doors that hold every turn.
+
 **What is weak.** With the bare first deck a third of the fights against Laden Freighters never end: nothing on either side breaks the other. Dead Weight wins 50 and 28 of 100 of the fights in the middle and 3 and 7 of the last two.
 
 ## Tried and left out

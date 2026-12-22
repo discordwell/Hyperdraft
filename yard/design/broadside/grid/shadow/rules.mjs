@@ -24,13 +24,13 @@ export const DECKS = {
 export const VOYAGE = {
   fights: ['morning', ['ferries', 'depot'], ['convoy', 'last']], mends: 4,
   cards: ['roll', 'breath', 'hands', 'echo', 'hook', 'gust', 'winch', 'torpedo', 'escort', 'tug'],
-  parts: [{ id: 'telegraph', moves: true }, { id: 'bowTugs', moves: true }, { id: 'breech' }, { id: 'vent' }, { id: 'barrels' }],
+  parts: [{ id: 'telegraph', moves: true }, { id: 'bowTugs', moves: true }, { id: 'breech' }, { id: 'doors' }, { id: 'davits' }],
 }
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const LIGHTS = { hard: RULES.lights, regular: 18 }, BAYS = ['port bow', 'port middle', 'port stern', 'starboard bow', 'starboard middle', 'starboard stern']
 
 /** Where each part stands on her: [ahead, across], and the piece that stands there. */
-const STANDS = { telegraph: [-2, 0, 'thruster'], bowTugs: [3, 0, 'claw'], breech: [0, 0, 'twin'], vent: [-1, 0, 'plating'], barrels: [1, 0, 'turret'] }
+const STANDS = { telegraph: [-2, 0, 'thruster'], bowTugs: [3, 0, 'claw'], breech: [0, 0, 'twin'], doors: [-1, -1, 'plating'], davits: [1, 0, 'hangar'] }
 /** deck: one of DECKS, or on a voyage what she has by now: { deck, parts, lights: what is left of them }. */
 export function start(seed, lineup, difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = LIGHTS[difficulty]
