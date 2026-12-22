@@ -22,11 +22,14 @@ export const audio: GameAudio<Shape> = {
   mix: { crossfadeMs: 2200, ringOn: true },
   at: (obs) => {
     const part = keeperPart(obs);
-    return { act: obs.run.act, boss: part !== null, ...(part === null ? {} : { part }) };
+    // Off a fight, a part means the run is over and won.
+    const home = obs.screen.view === "over" && obs.screen.result === "won" ? 1 : null;
+    return { act: obs.run.act, boss: part !== null, ...(part === null && home === null ? {} : { part: part ?? home! }) };
   },
   bed: (page, at): readonly BedName[] => {
     const sea = seaOf(at.act);
-    if (page === "title" || page === "newRun" || page === "ending") return [sea, "ferry"];
+    // The ferry's tune is for those setting out and those come home; a run lost has only the sea.
+    if (page === "title" || page === "newRun" || (page === "ending" && at.part === 1)) return [sea, "ferry"];
     if (page === "fight" && at.boss) {
       const tune = `keeper.${actOf(at.act)}` as const;
       return at.part === 2 ? [sea, tune, `${tune}.late`] : [sea, tune];

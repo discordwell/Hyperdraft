@@ -104,10 +104,13 @@ describe("the beds", () => {
   it("lay the act's own sea under every page, and the keeper's music over it in two parts", () => {
     for (const act of [1, 2, 3]) {
       for (const page of ["run", "fight", "reward", "service", "rest", "ending"] as const) expect(under(page, act)).toContain(`sea.${act}`);
+      expect(under("ending", act)).toEqual([`sea.${act}`]);
       expect(under("fight", act)).toEqual([`sea.${act}`]);
       expect(under("fight", act, 1)).toEqual([`sea.${act}`, `keeper.${act}`]);
       expect(under("fight", act, 2)).toEqual([`sea.${act}`, `keeper.${act}`, `keeper.${act}.late`]);
     }
+    const over = (result: string) => audio.at!({ run: { act: 3 }, screen: { view: "over", result } } as never);
+    expect([over("won"), over("lost")].map((at) => audio.bed("ending", at))).toEqual([["sea.3", "ferry"], ["sea.3"]]);
     for (const b of [1, 2, 3].map((n) => `keeper.${n}`)) expect((audio.beds[`${b}.late`] as { seconds: number }).seconds).toBe((audio.beds[b] as { seconds: number }).seconds);
   });
 
