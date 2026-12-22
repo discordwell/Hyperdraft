@@ -821,10 +821,13 @@ function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: P
   return v;
 }
 
-/** What still stands between the player and the end of the fight, at the leaf's own prices: the steps not filled and the foes faced. */
+/**
+ * What still stands between the player and the end of the fight, at the leaf's own prices: the foes faced and the steps
+ * not filled. A step only a foe's fall fills is that foe's health and no more.
+ */
 export function leftToDo(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
-  const steps = w.stepFilled * progressSteps(es.enc.progress).length;
-  return steps - facing(caseValue(es, w), es, w, ctx, paceOf(es, w), namedFoes(es, w));
+  const steps = progressSteps(es.enc.progress).filter((s) => s.filled || s.def.goals.some((g) => g.goal === "symbols")).length;
+  return w.stepFilled * steps - facing(caseValue(es, w), es, w, ctx, paceOf(es, w), namedFoes(es, w));
 }
 
 /** What the fight itself is worth at a leaf. */

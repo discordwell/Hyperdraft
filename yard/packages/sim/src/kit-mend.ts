@@ -60,7 +60,7 @@ export function withClock(text: string): Mended {
   const start = text.indexOf("function fightValue(");
   if (start < 0 || at < start || end < 0 || !text.includes(CHARGED)) return { why: "its leaf is not written as the mend expects" };
   const faced = `function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: Pace, named: readonly DefeatTarget[]): number {\n  const enc = es.enc;\n${text.slice(at, end)}  return v;\n}\n\n`;
-  const left = `export function leftToDo(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {\n  return w.stepFilled * progressSteps(es.enc.progress).length - facing(caseValue(es, w), es, w, ctx, paceOf(es, w), []);\n}\n\n`;
+  const left = `export function leftToDo(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {\n  const steps = progressSteps(es.enc.progress).filter((s) => s.filled || s.def.goals.some((g) => g.goal === "symbols")).length;\n  return w.stepFilled * steps - facing(caseValue(es, w), es, w, ctx, paceOf(es, w), []);\n}\n\n`;
   let made = text.slice(0, start) + faced + left + text.slice(start, at) + "  v = facing(v, es, w, ctx, pace, named);\n" + text.slice(end);
   made = made.replace(CHARGED, () => `  if (es.enc.outcome === "loss" || es.run.hp <= 0) return v;\n  const clock = (ctx as { clock?: Clock }).clock;\n  return v + lastingValue(es) - (clock === undefined || es.enc.outcome !== null ? 0 : timeCost(clock, leftToDo(es, w, ctx)));\n`);
   if (text.includes("(hounded(es) ? HOUNDED : 0)")) {
