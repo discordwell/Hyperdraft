@@ -11,7 +11,7 @@
 // actions); the page keeps none of its own (B5.29-page-says).
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useContext, useRef, useState, useSyncExternalStore } from "react";
 import type { ActionKey, Rect, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -27,6 +27,7 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
+import { PresenceContext } from "../../../packages/shell/src/ui/presence.ts";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -52,7 +53,7 @@ import { pressed } from "./phone/rect.tsx";
 import { PhoneIntroRoom } from "./phone/intro.tsx";
 import { answerOf, metBefore, openingOf } from "./said.ts";
 import type { Lost, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
-import { CONTROL, DROP, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
+import { CONTROL, DROP, FIG, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
 import type { FlatcarCards, HandCard, TrainCard } from "./table.tsx";
 import type { PhoneTrainLayout } from "./phone/fight.tsx";
 import { deadCar, dropKey, dropsOf, encounterOf, endsOf, enemyPlate, flatcarCards, foeRole, heroPlate, hookedLine, layOf, laysOf, layoutOfModel, playsOf, presentedHand, stageAim, stageDrop } from "./table.tsx";
@@ -700,6 +701,7 @@ export function Fight(props: Props) {
   const [rest, setRest] = useState<Rest | null>(null);
   const [pointedLay, setPointedLay] = useState<number | null>(null);
   const over = useSyncExternalStore(drags.subscribe, overOf, overOf);
+  const present = useContext(PresenceContext);
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = layoutOfModel(m, box, aspectOf);
@@ -785,11 +787,12 @@ export function Fight(props: Props) {
   // The flatcars a hand card pointed at could be laid on, ringed while it is pointed at (a picked card's are LAY HERE's).
   const pointed = aim === null && peek !== null && choice === null ? new Set(laysOf(m.legal, peek).map((x) => x.flatcar)) : new Set<number>();
   // The fight's opening line, said over the open ground through its first turn (said.ts; T7 r1 verifier finding 1).
+  // Nobody speaks over an empty line: it waits for the first foe to stand there, drawn, as the fight does.
   // A boss says his line as he comes alongside, before the train runs (views.tsx `waits`), and the crew answer him on the
   // first turn. A foe that falls with something to say says it over everything else.
   const caseId = enc.case.id as string;
   const met = metBefore(o.inner, enc.case.name);
-  const opening = m.saying !== undefined ? [m.saying] : v === null || v.turn > 1 || v.enemies.length === 0 ? [] : [...openingOf(caseId, met), ...(v.turn === 1 ? answerOf(caseId) : [])];
+  const opening = m.saying !== undefined ? [m.saying] : v === null || v.turn > 1 || (v.turn === 0 && !v.enemies.some((e) => present === null || present.has(FIG.foe(e.uid as number)))) ? [] : [...openingOf(caseId, met), ...(v.turn === 1 ? answerOf(caseId) : [])];
   const comesAt = { x: l.hero.plate.x, y: l.hero.plate.y + l.hero.plate.h + 8, w: COMES.w };
   const captionAt: (Rect & { readonly px?: number }) | null = opening.length === 0 ? null : phone !== null ? phoneCaptionRoom(phone, opening) : captionRoom(l, comes.length === 0 ? [] : [{ ...comesAt, h: comesHeight(comes.length) }]);
   // Lines from the carriage rested on to what it hits, or from every carriage that hits the foe rested on.

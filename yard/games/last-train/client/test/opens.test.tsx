@@ -3,11 +3,16 @@
 // Devil says his line before the train runs, and he says one as he falls, before the end page. Also what the client's
 // engine tells of a blow on a carriage and of a card laid over a loaded one.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, LogEntry } from "../../../../packages/shell/src/game.ts";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { ActionKey, GameShape, LogEntry } from "../../../../packages/shell/src/game.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
 import { ManualClock } from "../../../../packages/shell/src/stage/clock.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../../content/index.ts";
@@ -15,6 +20,7 @@ import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { card, fight as fightId, fitting } from "../../content/keys.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
 import { beatBoss, take, walkTo, winFight } from "../../test/helpers/chart-walk.ts";
+import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { seamPictures } from "../pages.tsx";
 import { lastWordsOf, lineHold } from "../said.ts";
@@ -36,6 +42,14 @@ function opened(inner: GameState): { readonly store: Store<Shape>; readonly cloc
   store.loadFixture({ inner, lays: [], seam: [] });
   store.setPresent([]);
   return { store, clock, run: async (ms) => { for (let t = 0; t < ms; t += 50) { clock.advance(50); await Promise.resolve(); } } };
+}
+
+/** How many lines are said over the fight's page while these figures stand on its stage. */
+function linesSaid(store: Store<Shape>, present: readonly string[]): number {
+  const desk = boxFor({ w: 1728, h: 934 });
+  if (!desk.ok) throw new Error("no box");
+  const page = createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box: desk.box, model: store.getSnapshot().model, send: sendOf(store) }));
+  return (renderToStaticMarkup(createElement(PresenceContext.Provider, { value: new Set(present) }, page)).match(/data-caption=""/g) ?? []).length;
 }
 
 /** The turn the page's fight shows: 0 before its first turn starts, null off a fight. */
@@ -117,6 +131,8 @@ describe("a fight opens once it can be seen", () => {
     await run(4000);
     expect(foesShown(store).length).toBeGreaterThan(0);
     expect(turnShown(store), "no foe is drawn yet").toBe(0);
+    expect(linesSaid(store, [FIG.hero]), "nobody speaks over an empty line").toBe(0);
+    expect(linesSaid(store, [FIG.hero, ...foesShown(store)])).toBeGreaterThan(0);
     // A press goes on from the line, never from a foe who is not there.
     store.press("endTurn:" as ActionKey);
     await run(2000);

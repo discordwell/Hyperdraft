@@ -535,7 +535,7 @@ export const CLOSE_ROW = 32;
  */
 export const REWARD_AROUND = 210 + CLOSE_ROW;
 
-export type DeckRow = { readonly face: { readonly w: number; readonly h: number }; readonly per: number; readonly scrolls: boolean; readonly h: number };
+export type DeckRow = { readonly face: { readonly w: number; readonly h: number }; readonly foot: number; readonly per: number; readonly scrolls: boolean; readonly h: number };
 
 /**
  * `n` cards of the deck laid at the bottom of the page for a Berth or The Offer (`foot`: a line under each): every one of them whole, side by side in one row while the page is
@@ -544,7 +544,7 @@ export type DeckRow = { readonly face: { readonly w: number; readonly h: number 
  * and the last runs off the page"): one row held them all, each drawn over the one before.
  */
 export function deckRow(n: number, size: { readonly w: number; readonly h: number }, foot = 0): DeckRow {
-  if (n === 0) return { face: BERTH_FACE, per: 0, scrolls: false, h: 0 };
+  if (n === 0) return { face: BERTH_FACE, foot, per: 0, scrolls: false, h: 0 };
   const width = size.w - 2 * PAD - 2 * SCROLLBAR;
   const most = Math.max(1, Math.floor((width + BERTH_GAP) / (FACE_LEAST.w + BERTH_GAP)));
   const rows = Math.ceil(n / most);
@@ -555,11 +555,11 @@ export function deckRow(n: number, size: { readonly w: number; readonly h: numbe
   const w = Math.floor(Math.max(FACE_LEAST.w, Math.min(BERTH_FACE.w, (width - (per - 1) * BERTH_GAP) / per, byH)));
   const h = Math.round(w * FACE_RATIO);
   const all = rows * (h + foot) + (rows - 1) * BERTH_GAP;
-  return { face: { w, h }, per, scrolls: all > room, h: around + Math.min(all, room) };
+  return { face: { w, h }, foot, per, scrolls: all > room, h: around + Math.min(all, room) };
 }
 
 /** The rows `deckRow` laid, as a grid. */
-const rowsStyle = (lay: DeckRow): CSSProperties => ({ display: "grid", gridTemplateColumns: `repeat(${lay.per}, ${lay.face.w}px)`, justifyContent: "center", alignSelf: "stretch", minHeight: 0, gap: BERTH_GAP, ...(lay.scrolls ? { overflowX: "hidden", overflowY: "auto" } : {}) });
+const rowsStyle = (lay: DeckRow): CSSProperties => ({ display: "grid", gridTemplateColumns: `repeat(${lay.per}, ${lay.face.w}px)`, gridAutoRows: lay.face.h + lay.foot, justifyContent: "center", alignSelf: "stretch", minHeight: 0, gap: BERTH_GAP, ...(lay.scrolls ? { overflowX: "hidden", overflowY: "auto" } : {}) });
 
 /** The Berth's fitting as the run holds it: its name and its words (the fitting's own), else its key's. */
 export function fittingOf(o: Observation, fitting: string): { readonly name: string; readonly text: string } {
