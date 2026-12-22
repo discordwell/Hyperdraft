@@ -43,7 +43,7 @@ export const tooHeavy: Fight = {
     // Turned round: the gap in the rail is on Augie's side, and the crate where the two sit.
     place: { plate: "bg/case/too_heavy", mirror: true, ways: [] },
     opening: { who: { by: "person", person: TOOMEY }, says: "Throw your hat in too. I mean it." },
-    people: [{ who: TOOMEY, at: 0.07 }],
+    people: [{ who: TOOMEY, at: 0.085 }],
     enemies: [slot(SITTER), slot(SITTER)],
     waves: [],
     scene: { name: "The River", pattern: cycle([], [action("comes_over_the_side", "Comes over the Side", [attack({ base: 0, per: 1, of: weight })], "water")]), at: { x: 0.5, lift: 0.02 } },
