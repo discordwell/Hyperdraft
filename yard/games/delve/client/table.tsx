@@ -1141,11 +1141,13 @@ export function reachingMoves(o: Observation, enemy: string): readonly Reaching[
   const g = playedGame(o);
   const p = g.content.enemies[enemy as keyof typeof g.content.enemies]?.pattern;
   if (p === undefined) return [];
-  return p.actions.flatMap((a) => {
+  const moves = p.actions.flatMap((a) => {
     const hits = attacksIn(actionDef(p, a.id, o.run.difficulty).effect);
     const past = hits.filter((h) => h.flags?.includes("reach") === true).length;
     return past === 0 ? [] : [{ name: a.name.replace(/^The /, ""), whole: past === hits.length }];
   });
+  // The King's first Stand in the Dark is a move of its own, for the shield that takes its blow: a name is said once.
+  return moves.filter((m, i) => moves.findIndex((x) => x.name === m.name) === i);
 }
 
 const attacksIn = (ops: readonly Op[]): readonly Extract<Op, { op: "attack" }>[] => ops.flatMap((op) => (op.op === "attack" ? [op] : op.op === "if" ? [...attacksIn(op.then), ...attacksIn(op.else ?? [])] : []));
