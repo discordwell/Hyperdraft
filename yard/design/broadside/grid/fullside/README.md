@@ -10,13 +10,14 @@ Open `index.html`. In the address, `#fight` skips the refresher, and `?ship=bloc
 |---|---|
 | `core.mjs` | The rules of the fight, in her frame: cells ahead of her middle, cells to her right |
 | `rules.mjs` | The same rules as the shared table and the players read them; fights, decks, parts |
+| `road.mjs` | The fights of the road she sails (`../../run/README.md`), and which trade meets which. They are not in the menu. `ROAD` in `rules.mjs` is all the road takes from this toy |
 | `words.mjs` | The words, from `../names/fullside.json` |
 | `seat.mjs` | Her from above, small, on the page where a part is taken: its place and its guns are lit. `SEAT` in `core.mjs` says where each part sits |
 | `page.js`, `page.css` | The marks beside her guns, a foe's pill, the button of each side |
 | `lessons.mjs` | The refresher and the eight moving pictures of "Where to be" |
 | `test.mjs` | `node --test fullside/test.mjs` |
 | `mouse.check.mjs` | A hand on the built page, with a mouse and with a finger |
-| `count/` | The design's players on these rules (`minds.mjs`), and how often a deck wins with them (`count.mjs`). `sail.mjs`: whole voyages. `offer.mjs`: is the second offer a choice. `table.mjs`: which card goes with which. `half.mjs`: what a card costs a built deck. `taken.mjs`: how often a card is used |
+| `count/` | The design's players on these rules (`minds.mjs`), and how often a deck wins with them (`count.mjs`). `sail.mjs`: whole voyages. `offer.mjs`: is the second offer a choice. `table.mjs`: which card goes with which. `half.mjs`: what a card costs a built deck. `taken.mjs`: how often a card is used. `road.mjs`: what a fight of the road costs her |
 | `proof.mjs` | The hard fights for the players' table: `node players/table.mjs fullside/proof.mjs` |
 
 After a change to the rules, the words or the page, or to `../board/`: `node board/build.mjs fullside`, from the folder above.
@@ -219,6 +220,22 @@ Somebody waited two turns for one Freighter that could do nothing. Counted on Ha
 - The rule gave the strongest player about 10 voyages in 100 on Hard. The second Chaser in the first fight takes them back.
 - **The end of a fight, after that** (96 voyages by THREE on Hard). For the last 0.8, 0.9 and 1.1 turns of the three fights nothing can go wrong: even CARELESS, who lays cards anywhere, wins and loses no light more, in four shuffles out of four. It is more than two turns in 0, 0 and 3 of 100 fights. For the last 2.1, 1.7 and 2.5 turns nothing goes wrong for somebody who plays each turn well (PLAIN). In most of those turns two to five foes are still there and want an answer, so no rule was added.
 - A board in the lessons always has somebody who is still to come, so nobody turns away there.
+
+## The road's fights
+
+Three for each trade and three for the first stop, in `road.mjs`. The trade is the people in it: whoever meets One Great Side fights large ones and what hides behind them; The Boats, those no gun faces; Give It Back, those who shoot often. Each asks one thing and says it in one line.
+
+Lights of 12 that each costs on Hard, with the first deck and two cards of one plan (`count/road.mjs`, THREE, 24 to 48 fights each, about 0.5 off either way):
+
+| First stop | | One Great Side | | The Boats | | Give It Back | |
+|---|---|---|---|---|---|---|---|
+| A Freighter | 0.8 | Two Freighters | 2.3 | Two Torpedo Boats | 1.7 | Three Fire Boats | 1.7 |
+| Three Toll Boats and a Chaser | 1.4 | One ahead, one astern | 1.9 | Two Chasers | 2.3 | Eight Toll Boats | 2.1 |
+| A Fire Boat on each side | 1.4 | A Laden Freighter | 1.6 | All round you | 2.3 | Two Chasers and a Freighter | 2.0 |
+
+- They take 3.5 to 5 turns. A quarter to a third of them cost nothing, one in twelve costs 5 or more. None was lost by THREE.
+- PLAIN, who sees only this turn, pays 2 to 9 lights for the same fights and loses a third of them; CARELESS loses most. So each asks something.
+- What makes a fight cost lights is two of them who shoot at both sides in the same turn. One more foe that comes later changes little.
 
 ## What a person found: the voyage won with one light
 
