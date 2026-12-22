@@ -24,6 +24,8 @@ export type Sleep = {
 
 export type CutBlock = {
   readonly kind: Kind;
+  /** How rich its gold is against the face's richest, 0 to 1. */
+  readonly rich?: number;
   /** What the prize is, on its block. */
   readonly prize?: "lamp" | "chest";
   readonly sleep?: Sleep;
@@ -51,12 +53,12 @@ export type Cut = {
   readonly over: number;
 };
 
-/** Splinters of gold in a block's face: few and small while it stands behind another, more once it is reached. */
-function gold(r: Raster, x: number, y: number, near: boolean, seed: number) {
-  const spots = [[4, 5, 6, 4], [13, 12, 7, 5], [5, 15, 5, 4], [15, 4, 5, 3], [10, 8, 3, 3]] as const;
-  for (const [i, [a, b, w, h]] of spots.entries()) {
-    if (!near && i % 2 === 1) continue;
-    const k = near ? 1 : 0.6;
+/** Splinters of gold in a block's face: small while it stands behind another, larger once it is reached, and more of them the richer it is. */
+function gold(r: Raster, x: number, y: number, near: boolean, rich: number, seed: number) {
+  const spots = [[4, 5, 6, 4], [13, 12, 7, 5], [5, 15, 5, 4], [14, 4, 6, 4], [9, 9, 4, 4], [1, 10, 4, 3], [17, 18, 4, 3]] as const;
+  const some = Math.round(2 + 5 * rich);
+  for (const [i, [a, b, w, h]] of spots.slice(0, some).entries()) {
+    const k = near ? 1 : 0.65;
     const at = (seed >> i) % 3;
     r.box(x + a + at, y + b, -2, Math.ceil(w * k), Math.ceil(h * k), 3, I.crown, "steel", near ? 2 : 0, seed + i);
     r.fill(x + a + at + 1, y + b + Math.ceil(h * k) - 2, 1, 1, I.flame);
@@ -157,7 +159,9 @@ export function cut(c: Cut): Raster {
     }
   if (c.place === "fell")
     for (let x = -4; x < c.wide; x += 6) {
-      const seed = noise(x, 31);
+      const seed = noise(x, 31), at = Math.floor((x + 3 - x0) / SIDE);
+      // A shaft that opens at the grass is open to the sky.
+      if (c.over === 0 && at >= 0 && at < c.w && c.blocks[at]!.open) continue;
       r.box(x, top - 2, -1, 7, 4, DEEP + 2, I.turf, "leaf", -1, seed);
       r.box(x + (seed % 4), top - 5, -1, 3, 4, 2, I.turf, "leaf", -3, seed);
     }
@@ -175,9 +179,13 @@ export function cut(c: Cut): Raster {
     }
     r.box(x, y, 0, SIDE, SIDE, DEEP, g.course, "rock", b.near ? 0 : -3, seed);
     joint(r, x, y, g.course, b.near);
-    if (b.kind === "gold") gold(r, x, y, b.near, seed);
+    if (b.kind === "gold") gold(r, x, y, b.near, b.rich ?? 0.5, seed);
     if (b.kind === "prize") (b.prize === "chest" ? chest : heart)(r, x, y);
   }
+  // The ring of stones round a shaft's mouth.
+  for (const [at, b] of c.blocks.entries())
+    if (c.over === 0 && at < c.w && b.open)
+      for (const side of [-1, 1]) for (let i = 0; i < 2; i++) r.box(px(at) + (side < 0 ? -9 : SIDE) + (i ? side * -1 : 0), top + 2 + i * 5, -2, 9, 5, 8, I.stone, "rock", -1 - i, at + i + side);
   if (c.ledge !== null) {
     r.box(px(c.ledge), py(c.ledge) - 3, 0, SIDE, 3, DEEP, I.wood, "grain", 0, 2);
     for (const a of [2, SIDE - 5]) r.box(px(c.ledge) + a, py(c.ledge) - 7, 1, 3, 4, 3, I.oak, "grain", -1, a);

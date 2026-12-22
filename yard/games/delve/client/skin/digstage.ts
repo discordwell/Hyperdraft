@@ -14,6 +14,7 @@ import { SIDE, cut } from "./digface.ts";
 import type { MotionName } from "./motions.ts";
 import { MOTIONS, poseAt } from "./motions.ts";
 import { shadow, solid, surface } from "./paint.ts";
+import { tool } from "./tools.ts";
 import type { Raster } from "./voxels.ts";
 import { Model, noise } from "./voxels.ts";
 import type { Body } from "./wren.ts";
@@ -78,6 +79,7 @@ export class DigStage {
           kind: b.kind,
           open: s === undefined ? b.open : bites ? false : s.awake,
           near: b.swing !== null,
+          ...(b.kind === "gold" && v.key === "well" ? { rich: y / (v.h - 1) } : {}),
           ...(b.kind === "prize" ? { prize: v.key === "well" ? ("chest" as const) : ("lamp" as const) } : {}),
           ...(s === undefined ? {} : { sleep: { who: bites ? ("biter" as const) : ("stone" as const), eyes: s.awake ? 2 : s.heard > 0 ? 1 : 0, out: s.awake ? (x === 0 ? 1 : -1) : 0, look: [hx - x, y - hy] as const } }),
         };
@@ -229,3 +231,10 @@ function prizeOf(kind: "lamp" | "chest"): Raster {
   prizes.set(kind, made);
   return made;
 }
+
+/** The pick by itself, as it marks the block the pointer is on. */
+export const pickArt = (size: { readonly w: number; readonly h: number }): string => {
+  const m = new Model();
+  m.turn({ o: [0, 0, 0], axes: [[0.77, -0.64, 0], [0.64, 0.77, 0], [0, 0, 1]] }, () => tool(m, "pick"));
+  return m.project(true).svg(size, "xMidYMid meet");
+};

@@ -12,6 +12,7 @@ import { choicePayload, digOf, eventHere, getsWords, priceWords, saidAt, shortfa
 import type { ActCount } from "../mechanics/noise/act.ts";
 import { actCount } from "../mechanics/noise/act.ts";
 import type { ArrivalView } from "../mechanics/noise/index.ts";
+import { waitsView } from "../mechanics/noise/index.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { firstBlock, standsAt } from "./digwalk.ts";
 
@@ -57,7 +58,9 @@ export type DigView = {
   readonly her: number;
   readonly first: number | null;
   /** The act's count of noise. */
-  readonly noise: ActCount | null;
+  readonly noise: ActCount;
+  /** Who waits in the next fight, or null. */
+  readonly next: ArrivalView | null;
   /** The way out: its act, and what it costs now. */
   readonly out: { readonly payload: string; readonly climb: boolean; readonly noise: number; readonly hp: number };
   /** What one that wakes does: he goes ahead (`who`: he who waits in the next room once one more has woken), or bites for so much. */
@@ -103,6 +106,7 @@ function digView(game: Game, run: RunState, d: Dig, event: string): DigView {
     her: standsAt(d.site, (at, dug) => openAt(d, at, dug), firstBlock(d.site, reach(d, [])), d.dug),
     first,
     noise: actCount(game, run),
+    next: waitsView(game, run, "next"),
     out: { payload: outPayload(event), climb: d.def.climb && d.dug.length > 0, ...wayOut(run, d) },
     woken: woken.k === "bites" || who === null ? { k: "bites", hp: woken.k === "bites" ? woken.hp[run.act - 1]! : 0 } : { k: "waits", who },
   };

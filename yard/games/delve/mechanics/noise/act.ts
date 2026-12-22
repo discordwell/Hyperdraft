@@ -6,7 +6,7 @@ import type { Game, RunState } from "../../../../packages/core/src/index.ts";
 import type { NoiseRun } from "../types.ts";
 import { NOISE } from "../types.ts";
 import type { ArrivalView } from "./index.ts";
-import { arrivalCost, arrivalView, bossOf, caseNoise } from "./index.ts";
+import { actSends, arrivalCost, arrivalView } from "./index.ts";
 import { noiseTuning } from "./tuning.ts";
 
 const countOf = (run: RunState): NoiseRun => {
@@ -14,24 +14,16 @@ const countOf = (run: RunState): NoiseRun => {
   return r !== null && r.act === run.act ? r : { act: run.act, count: 0 };
 };
 
-/** Who the act's noise sends: the kind its boss's fight says, or null where that fight says none. */
-function sends(game: Game, run: Pick<RunState, "act">): string | null {
-  const boss = bossOf(game, run);
-  const own = boss === undefined ? null : caseNoise(boss);
-  return own === null || "fault" in own ? null : own.sends;
-}
-
 /**
  * The act's count as a page shows it: the noise toward the next level and what a level takes; and the first a later fight
  * would wake by it, as heavy as he comes now and as he comes a level higher.
  */
 export type ActCount = { readonly heard: number; readonly of: number; readonly now: ArrivalView; readonly then: ArrivalView };
 
-export function actCount(game: Game, run: RunState): ActCount | null {
+export function actCount(game: Game, run: RunState): ActCount {
   const { unit, actStep } = noiseTuning(game);
   const { count } = countOf(run);
-  const kind = sends(game, run);
-  if (kind === null) return null;
+  const kind = actSends(game, run);
   const level = 1 + Math.floor(count / (actStep * unit));
   return { heard: (count % (actStep * unit)) / unit, of: actStep, now: arrivalView(game, run, kind, level), then: arrivalView(game, run, kind, level + 1) };
 }
@@ -67,7 +59,4 @@ export function fightsAhead(game: Game, run: Pick<RunState, "map">): number {
 }
 
 /** What one noise on the act's count costs the run: its share of a level, and a level brings each fight still ahead one arrival more. */
-export function actNoisePrice(game: Game, run: RunState): number {
-  const kind = sends(game, run);
-  return kind === null ? 0 : (arrivalPrice(game, run, kind, 1) * fightsAhead(game, run)) / noiseTuning(game).actStep;
-}
+export const actNoisePrice = (game: Game, run: RunState): number => (arrivalPrice(game, run, actSends(game, run), 1) * fightsAhead(game, run)) / noiseTuning(game).actStep;

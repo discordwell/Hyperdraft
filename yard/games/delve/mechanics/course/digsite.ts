@@ -131,7 +131,7 @@ export const waiter = (d: Dig): { readonly wait: Wait; readonly grows: number } 
 /** Who would stand in the next room once one more wakes here, or null where what wakes stays. */
 export function nextRoom(game: Game, run: RunState, d: Dig): ArrivalView | null {
   const w = waiter(d);
-  return w === null ? null : oneMore(game, run, w.wait, w.grows).who;
+  return w === null ? null : oneMore(game, run, w.wait, w.grows, "next").who;
 }
 
 // ---- worth -------------------------------------------------------------------------------------------------------------
@@ -250,7 +250,7 @@ export function digApply(sim: Sim, r: Json | null, d: Dig, event: string, payloa
   const w = waiter(d);
   for (const _ of s.wakes) {
     emitMech(sim, COURSE, "woke", 1);
-    if (w !== null) sendAhead(run, w.wait, w.grows);
+    if (w !== null) sendAhead(run, w.wait, w.grows, "next");
   }
   return { r: next, dug: [...d.dug, at], on: false };
 }
