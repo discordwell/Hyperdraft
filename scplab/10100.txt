@@ -1,0 +1,560 @@
+SYS init claude-haiku-5-5
+CALL sit {"name": "Haiku"}
+CALL look {}
+  <- You sit at SCP. You play The Long Corridor; across from you is our own bot with The Serpent's Hand.
+     
+     ## The game
+     One side guards a site, the other breaks in. The guards need 6 points, the thieves 9. A monster is worth its points to whoever ends up with it.
+     
+     **Guards**, 4 actions a turn: lay any card face down in a cell (a card that is no monster is a **lie**), put 1 heat on a laid card (5 at most), put a door before a cell or the office, play a card, draw, or gain 2 money. A monster with the heat it needs, laid in an earlier turn, can be locked up: that scores it.
+     
+     **Thieves**, 3 actions: play crew, gear and jobs, draw, gain 2 money, or break into a cell or (once a turn) the office, which is the guards' hand.
+     
+     **A break-in** meets the doors from the outside in. A door costs the guards nothing until they close it. Before a closed door the thieves break it (strength less their power, in money), walk on (a shot burns cards, an alarm adds heat; nobody walks on through a wall) or turn back. Who met no closed door cannot turn back.
+     
+     A lie burns 1 of the thieves' cards and 1 more for each heat on it. Thieves who must burn a card and have none have lost.
+     
+     ## The plan
+     One cell behind three doors, and the first door you close each turn costs 2 less. Put the first two doors before one cell and the monster behind them, close one door each time they come, and lock up as soon as the heat is there.
+     
+     One cell at a time. With one card lying you win half of your matches, with three one in thre
+  <- Round 1 of 30, your turn.
+     You are the guards: 0 of 6 points, 5 money, 4 of 4 actions left, 6 cards in hand (keeps 6), 24 in the deck
+       your hand: Rain Inside the Elevator [k14], Containment Door Zero [k29], The Recursive Hallway [k19], The Basement Ocean [k15], Rain Inside the Elevator [k22], The Reality Anchors [k12]
+       leader: Warden Vela Cross [k60]
+     They are the thieves: 0 of 9 points, 5 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 25 in the deck
+       leader: Serpent-Speaker Ilya [k61]
+     Office: The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+     Cell 1: empty; no doors
+     Cell 2: empty; no doors
+     Cell 3: empty; no doors
+     Cell 4: empty; no doors
+     Of the guards' cards in the deck, the hand and the cells, the thieves have not seen 30. The monsters among those: 1 The Clockwork Saint (needs 5, worth 3), 3 The Basement Ocean (needs 4, worth 3), 2 Rain Inside the Elevator (needs 3, worth 2), 3 The Concrete Saint (needs 3, worth 2), 1 The Oracle Mold (needs 1, worth 1), 1 The Singing Vending Machine (needs 1, worth 1).
+     
+     What these cards say:
+     Warden Vela Cross: The first door you close each turn costs 2 less.
+     Rain Inside the Elevator: Carrying it out costs the thieves all their money.
+     The Recursive Hallway: 1 stronger each time it is broken.
+     The Basement Ocean: The thieves must pay 3 to carry it out, or it stays.
+     The Reality Anchors: Nobody walks on through a closed door: shots and alarms hold like walls.
+     Serpent-Speaker Ilya: Once a turn, for 1 money, look 
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["door:19:0", "play:12", "door:29:2", "lay:15:2", "end"], "say": "Opening with the top-rated line: a door on the office, The Reality Anchors, a door before cell 2 and The Basement Ocean laid there."}
+  <- You: Put The Recursive Hallway before the office; The Reality Anchors; Put Containment Door Zero before cell 2; Lay The Basement Ocean in cell 2; End turn.
+     
+     Since you looked:
+     - They: Serpent-Speaker Ilya: cell 2
+        - they: money 5 -> 4
+        - [k61] Serpent-Speaker Ilya: used no -> yes
+        - [k15] The Basement Ocean: known no -> yes
+     - They: Draw a card
+        - they: actions 3 -> 2, hand size 6 -> 7, library 24 -> 23
+     - They: Gain 2 money
+        - they: money 4 -> 6, actions 2 -> 1
+     - They: Gain 2 money
+        - they: money 6 -> 8, actions 1 -> 0
+     - They: End turn
+     - They: Throw away Agent No-Name
+        - you: actions 0 -> 4, hand size 2 -> 3, library 24 -> 23
+        - they: hand size 7 -> 6
+        - [k61] Serpent-Speaker Ilya: used yes -> no
+        - [k15] The Basement Ocean: nights 0 -> 1
+        - [k28] The Concrete Saint: new -> your hand
+        - [k49] Agent No-Name: new -> their graveyard
+     
+     Round 2 of 30, your turn.
+     You are the guards: 0 of 6 points, 2 money, 4 of 4 actions left, 3 cards in hand (keeps 6), 23 in the deck
+       your hand: Rain Inside the Elevator [k14], Rain Inside the Elevator [k22], The Concrete Saint [k28]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+     They are the thieves: 0 of 9 points, 8 money, 0 of 3 actions left, 6 cards in hand (keeps 6), 23 in the deck
+       leader: Serpent-Speaker Ilya [k61]
+       thrown away: Agent No-Name
+     Office: The Recursive Hallway [k19], wall, strength 4, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+     
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["heat:2", "draw"], "say": "Putting heat on the Basement Ocean and drawing."}
+  <- You: Heat cell 2; Draw a card.
+     
+     Round 2 of 30, your turn.
+     You are the guards: 0 of 6 points, 2 money, 2 of 4 actions left, 4 cards in hand (keeps 6), 22 in the deck
+       your hand: Rain Inside the Elevator [k14], Rain Inside the Elevator [k22], The Concrete Saint [k28], The Breach Drill [k20]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+     They are the thieves: 0 of 9 points, 8 money, 0 of 3 actions left, 6 cards in hand (keeps 6), 23 in the deck
+       leader: Serpent-Speaker Ilya [k61]
+       thrown away: Agent No-Name
+     Office: The Recursive Hallway [k19], wall, strength 4, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, nobody in the crew breaks it
+     Cell 1: empty; no doors
+     Cell 2: The Basement Ocean [k15], heat 1, a monster worth 3, needs 4 heat, 1 of the guards' turns old, the thieves know it; doors from the outside in: Containment Door Zero [k29], wall, strength 5, open, 0 to close
+     Cell 3: empty; no doors
+     Cell 4: empty; no doors
+     Of the guards' cards in the deck, the hand and the cells, the thieves have not seen 26. The monsters among those: 1 The Clockwork Saint (needs 5, worth 3), 2 The Basement Ocean (needs 4, worth 3), 2 Rain Inside the Elevator (needs 3, worth 2), 3 The Concrete Saint (needs 3, worth 2), 1 The Oracle Mold (needs 1, worth 1), 1 The Singing Vending Machine (needs 1, worth 1).
+     
+     What these cards say:
+     The Breach Drill: Put 3 heat on a laid card.
+     
+     YOUR MOVE (main):
+     end  End turn
+     heat:2  Heat cell 2
+     gain  Gain 2 money
+     draw  Dra
+CALL play {"moves": ["play:20:2", "lock:2", "end"], "say": "Breach Drill heats the Basement Ocean to 4 and I lock it up."}
+  <- You: The Breach Drill: cell 2; Lock up The Basement Ocean in cell 2; End turn.
+     
+     Since you looked:
+     - They: Chief Sato
+        - they: money 8 -> 6, actions 3 -> 2, hand size 7 -> 6
+        - [k19] The Recursive Hallway: break for None -> 1
+        - [k62] The Front Desk: break for None -> 1
+        - [k29] Containment Door Zero: break for None -> 2
+        - [k35] Chief Sato: new -> their table
+     - They: Gain 2 money
+        - they: money 6 -> 8, actions 2 -> 1
+     - They: Agent Lucid Marr
+        - they: money 8 -> 6, actions 1 -> 0, hand size 6 -> 5
+        - [k32] Agent Lucid Marr: new -> their table
+     - They: End turn
+        - you: actions 0 -> 4, hand size 3 -> 4, library 22 -> 21
+        - [k5] The Blindfold Theater: new -> your hand
+     
+     Round 3 of 30, your turn.
+     You are the guards: 3 of 6 points, 0 money, 4 of 4 actions left, 4 cards in hand (keeps 6), 21 in the deck
+       your hand: Rain Inside the Elevator [k14], Rain Inside the Elevator [k22], The Concrete Saint [k28], The Blindfold Theater [k5]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean
+       thrown away: The Breach Drill
+     They are the thieves: 0 of 9 points, 6 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 22 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32]
+       thrown away: Agent No-Name
+     Office: The Recursive Hallway [k19], wall, strength 4, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+     Cell 1: empty; no doors
+     Cell 2: empty; 
+CALL play {"moves": ["lay:14:2", "door:5:2", "heat:2", "draw"], "say": "Laying Rain Inside the Elevator in cell 2 behind the Blindfold Theater, with heat."}
+  <- You: Lay Rain Inside the Elevator in cell 2; Put The Blindfold Theater before cell 2; Heat cell 2; Draw a card; End turn, for nothing else was left to do.
+     
+     Since you looked:
+     - They: Serpent-Speaker Ilya: cell 2
+        - they: money 6 -> 5
+        - [k61] Serpent-Speaker Ilya: used no -> yes
+        - [k14] Rain Inside the Elevator: known no -> yes
+     - They: Break into cell 2
+        - they: actions 3 -> 2
+     
+     Round 3 of 30, their turn.
+     BREAK-IN into cell 2: they stand before The Blindfold Theater [k5], alarm, strength 4, open, 0 to close; a lie would burn 2
+     You are the guards: 3 of 6 points, 0 money, 0 of 4 actions left, 3 cards in hand (keeps 6), 20 in the deck
+       your hand: Rain Inside the Elevator [k22], The Concrete Saint [k28], The Black Vault [k24]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean
+       thrown away: The Breach Drill
+     They are the thieves: 0 of 9 points, 5 money, 2 of 3 actions left, 6 cards in hand (keeps 6), 21 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32]
+       thrown away: Agent No-Name
+     Office: The Recursive Hallway [k19], wall, strength 4, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+     Cell 1: empty; no doors
+     Cell 2: Rain Inside the Elevator [k14], heat 1, a monster worth 2, needs 3 heat, 0 of the guards' turns old, the thieves know it; doors from the outside in: The Blindfold Theater [k5], alarm, strength 4, open, 0 to close; Containme
+CALL play {"moves": ["leave"]}
+  <- You: Leave The Blindfold Theater open.
+     
+     Round 3 of 30, their turn.
+     BREAK-IN into cell 2: they stand before Containment Door Zero [k29], wall, strength 5, open, 0 to close; a lie would burn 2
+     You are the guards: 3 of 6 points, 0 money, 0 of 4 actions left, 3 cards in hand (keeps 6), 20 in the deck
+       your hand: Rain Inside the Elevator [k22], The Concrete Saint [k28], The Black Vault [k24]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean
+       thrown away: The Breach Drill
+     They are the thieves: 0 of 9 points, 5 money, 2 of 3 actions left, 6 cards in hand (keeps 6), 21 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32]
+       thrown away: Agent No-Name
+     Office: The Recursive Hallway [k19], wall, strength 4, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+     Cell 1: empty; no doors
+     Cell 2: Rain Inside the Elevator [k14], heat 1, a monster worth 2, needs 3 heat, 0 of the guards' turns old, the thieves know it; doors from the outside in: The Blindfold Theater [k5], alarm, strength 4, open, 0 to close; Containment Door Zero [k29], wall, strength 5, open, 0 to close
+     Cell 3: empty; no doors
+     Cell 4: empty; no doors
+     Of the guards' cards in the deck, the hand and the cells, the thieves have not seen 23. The monsters among those: 1 The Clockwork Saint (needs 5, worth 3), 2 The Basement Ocean (needs 4, worth 3), 1 Rain Inside the Elevator (needs 3, worth 2), 3 
+CALL play {"moves": ["close"]}
+  <- You: Close Containment Door Zero: 0.
+     
+     Since you looked:
+     - They: Chief Sato breaks it: 2
+        - they: money 5 -> 3
+     - They: Open the last door
+        - they: score 0 -> 2, money 3 -> 0
+        - [k14] Rain Inside the Elevator: cells card -> their won
+     - They: Gain 2 money
+        - they: money 0 -> 2, actions 2 -> 1
+     - They: The Burning Elevator: door 2 before cell 2, Containment Door Zero
+        - they: money 2 -> 1, actions 1 -> 0, hand size 6 -> 5
+        - [k29] Containment Door Zero: cells doors -> your graveyard
+        - [k31] The Burning Elevator: new -> their graveyard
+     - They: End turn
+        - you: actions 0 -> 4, hand size 3 -> 4, library 20 -> 19
+        - [k61] Serpent-Speaker Ilya: used yes -> no
+        - [k19] The Recursive Hallway: cost 1 -> 0
+        - [k5] The Blindfold Theater: cost 1 -> 0
+        - [k6] The Cover Story: new -> your hand
+     
+     Round 4 of 30, your turn.
+     You are the guards: 3 of 6 points, 0 money, 4 of 4 actions left, 4 cards in hand (keeps 6), 19 in the deck
+       your hand: Rain Inside the Elevator [k22], The Concrete Saint [k28], The Black Vault [k24], The Cover Story [k6]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean
+       thrown away: The Breach Drill, Containment Door Zero
+     They are the thieves: 2 of 9 points, 1 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 21 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32]
+       monsters won: Rain Inside the Elevator
+       thrown away: Agent No-Name, T
+CALL play {"moves": ["lay:22:2", "door:24:2", "play:6", "heat:2", "end"]}
+  <- You: Lay Rain Inside the Elevator in cell 2; Put The Black Vault before cell 2; The Cover Story; Heat cell 2; End turn.
+     
+     Since you looked:
+     - They: Serpent-Speaker Ilya: cell 2
+        - they: money 1 -> 0
+        - [k61] Serpent-Speaker Ilya: used no -> yes
+        - [k22] Rain Inside the Elevator: known no -> yes
+     - They: Gain 2 money
+        - they: money 0 -> 2, actions 3 -> 2
+     - They: Gain 2 money
+        - they: money 2 -> 4, actions 2 -> 1
+     - They: The Borrowed Lock
+        - they: money 4 -> 3, actions 1 -> 0, hand size 6 -> 5
+        - [k47] The Borrowed Lock: new -> their table
+     - They: End turn
+        - you: actions 0 -> 4, hand size 1 -> 2, library 19 -> 18
+        - [k61] Serpent-Speaker Ilya: used yes -> no
+        - [k22] Rain Inside the Elevator: nights 0 -> 1
+        - [k16] The Black Vault: new -> your hand
+     
+     Round 5 of 30, your turn.
+     You are the guards: 3 of 6 points, 6 money, 4 of 4 actions left, 2 cards in hand (keeps 6), 18 in the deck
+       your hand: The Concrete Saint [k28], The Black Vault [k16]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean
+       thrown away: The Breach Drill, Containment Door Zero, The Cover Story
+     They are the thieves: 2 of 9 points, 3 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 20 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32], The Borrowed Lock [k47]
+       monsters won: Rain Inside the Elevator
+       thrown away: Agent No-Name, The Burning Elevator
+     Office: The Recursive Hall
+CALL play {"moves": ["door:16:2", "heat:2", "heat:2", "lock:2", "end"]}
+  <- You: Put The Black Vault before cell 2; Heat cell 2; Heat cell 2; Lock up Rain Inside the Elevator in cell 2; End turn.
+     
+     Since you looked:
+     - They: Gain 2 money
+        - they: money 3 -> 5, actions 3 -> 2
+     - They: Archive Sprint
+        - they: actions 2 -> 1, hand size 6 -> 5
+        - [k45] Archive Sprint: new -> their graveyard
+     - They: Take a card
+        - they: hand size 5 -> 6, library 19 -> 18
+     - They: Take a card
+        - they: hand size 6 -> 7, library 18 -> 17
+     - They: The Broken Auction
+        - they: money 5 -> 3, actions 1 -> 0, hand size 7 -> 6
+        - [k53] The Broken Auction: new -> their table
+     - They: The Broken Auction: sell Archive Sprint
+        - they: money 3 -> 6, hand size 6 -> 5
+        - [k53] The Broken Auction: used no -> yes
+        - [k43] Archive Sprint: new -> their graveyard
+     - They: End turn
+        - you: actions 0 -> 4, hand size 1 -> 2, library 18 -> 17
+        - [k53] The Broken Auction: used yes -> no
+        - [k7] The Midnight Budget: new -> your hand
+     
+     Round 6 of 30, your turn.
+     You are the guards: 5 of 6 points, 6 money, 4 of 4 actions left, 2 cards in hand (keeps 6), 17 in the deck
+       your hand: The Concrete Saint [k28], The Midnight Budget [k7]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean, Rain Inside the Elevator
+       thrown away: The Breach Drill, Containment Door Zero, The Cover Story
+     They are the thieves: 2 of 9 points, 6 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 17 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on th
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["lay:7:1", "heat:1", "lay:28:2", "heat:2", "end"]}
+  <- You: Lay The Midnight Budget in cell 1; Heat cell 1; Lay The Concrete Saint in cell 2; Heat cell 2; End turn.
+     
+     Since you looked:
+     - They: Gain 2 money
+        - they: money 6 -> 8, actions 3 -> 2
+     - They: Serpent-Speaker Ilya: cell 1
+        - they: money 8 -> 7
+        - [k61] Serpent-Speaker Ilya: used no -> yes
+        - [k7] The Midnight Budget: known no -> yes
+     - They: Gain 2 money
+        - they: money 7 -> 9, actions 2 -> 1
+     - They: The Broken Auction: sell The Defector in Blue
+        - they: money 9 -> 12, hand size 6 -> 5
+        - [k53] The Broken Auction: used no -> yes
+        - [k56] The Defector in Blue: new -> their graveyard
+     - They: Break into cell 2
+        - they: actions 1 -> 0
+     
+     Round 6 of 30, their turn.
+     BREAK-IN into cell 2: they stand before The Black Vault [k16], wall, strength 8, open, 0 to close; a lie would burn 2
+     You are the guards: 5 of 6 points, 6 money, 0 of 4 actions left, 0 cards in hand (keeps 6), 17 in the deck
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean, Rain Inside the Elevator
+       thrown away: The Breach Drill, Containment Door Zero, The Cover Story
+     They are the thieves: 2 of 9 points, 12 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 16 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32], The Borrowed Lock [k47], The Broken Auction [k53]
+       monsters won: Rain Inside the Elevator
+       thrown away: Agent No-Name, The Burning Elevator, 2 Archive Sprint, The Defector in 
+CALL play {"moves": ["close"]}
+  <- You: Close The Black Vault: 0.
+     
+     Since you looked:
+     - They: The Borrowed Lock: walk past it, and it is used up
+        - [k47] The Borrowed Lock: their table -> their graveyard
+     
+     Round 6 of 30, their turn.
+     BREAK-IN into cell 2: they stand before The Black Vault [k24], wall, strength 8, open, 2 to close; a lie would burn 2
+     You are the guards: 5 of 6 points, 6 money, 0 of 4 actions left, 0 cards in hand (keeps 6), 17 in the deck
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean, Rain Inside the Elevator
+       thrown away: The Breach Drill, Containment Door Zero, The Cover Story
+     They are the thieves: 2 of 9 points, 12 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 16 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32], The Broken Auction [k53]
+       monsters won: Rain Inside the Elevator
+       thrown away: Agent No-Name, The Burning Elevator, 2 Archive Sprint, The Defector in Blue, The Borrowed Lock
+     Office: The Recursive Hallway [k19], wall, strength 4, open, 1 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+     Cell 1: The Midnight Budget [k7], heat 1, a lie, 0 of the guards' turns old, the thieves know it, burns 2; no doors
+     Cell 2: The Concrete Saint [k28], heat 1, a monster worth 2, needs 3 heat, 0 of the guards' turns old; doors from the outside in: The Black Vault [k16], wall, strength 8, CLOSED, 5 to break; The Black Vault [k24], wall, strength 8, open, 2 t
+CALL play {"moves": ["close"]}
+  <- You: Close The Black Vault: 2.
+     
+     Since you looked:
+     - They: Chief Sato breaks it: 5
+        - they: money 12 -> 7
+     
+     Round 6 of 30, their turn.
+     BREAK-IN into cell 2: they stand before The Blindfold Theater [k5], alarm, strength 4, open, 1 to close; a lie would burn 2
+     You are the guards: 5 of 6 points, 4 money, 0 of 4 actions left, 0 cards in hand (keeps 6), 17 in the deck
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean, Rain Inside the Elevator
+       thrown away: The Breach Drill, Containment Door Zero, The Cover Story
+     They are the thieves: 2 of 9 points, 7 money, 0 of 3 actions left, 5 cards in hand (keeps 6), 16 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32], The Broken Auction [k53]
+       monsters won: Rain Inside the Elevator
+       thrown away: Agent No-Name, The Burning Elevator, 2 Archive Sprint, The Defector in Blue, The Borrowed Lock
+     Office: The Recursive Hallway [k19], wall, strength 4, open, 1 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+     Cell 1: The Midnight Budget [k7], heat 1, a lie, 0 of the guards' turns old, the thieves know it, burns 2; no doors
+     Cell 2: The Concrete Saint [k28], heat 1, a monster worth 2, needs 3 heat, 0 of the guards' turns old; doors from the outside in: The Black Vault [k16], wall, strength 8, CLOSED, 5 to break; The Black Vault [k24], wall, strength 8, CLOSED, 5 to break; The Blindfold Theater [k5], alarm, strength 4, 
+CALL play {"moves": ["close"]}
+  <- You: Close The Blindfold Theater: 1.
+     
+     Since you looked:
+     - They: Agent Lucid Marr breaks it: 2
+        - they: money 7 -> 5
+        - [k28] The Concrete Saint: known no -> yes
+     - They: Open the last door
+        - they: score 2 -> 4, hand size 5 -> 3
+        - [k28] The Concrete Saint: cells card -> their won
+        - [k59] The Cold Trail: new -> their graveyard
+        - [k38] The Leaked Photograph: new -> their graveyard
+     - They: End turn
+        - you: actions 0 -> 4, hand size 0 -> 1, library 17 -> 16
+        - [k61] Serpent-Speaker Ilya: used yes -> no
+        - [k53] The Broken Auction: used yes -> no
+        - [k19] The Recursive Hallway: cost 1 -> 0
+        - [k7] The Midnight Budget: nights 0 -> 1
+        - [k16] The Black Vault: cost 2 -> 0, shut yes -> no
+        - [k24] The Black Vault: cost 2 -> 0, shut yes -> no
+        - [k5] The Blindfold Theater: cost 1 -> 0
+     
+     Round 7 of 30, your turn.
+     You are the guards: 5 of 6 points, 3 money, 4 of 4 actions left, 1 cards in hand (keeps 6), 16 in the deck
+       your hand: Last-Door Protocol [k11]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean, Rain Inside the Elevator
+       thrown away: The Breach Drill, Containment Door Zero, The Cover Story
+     They are the thieves: 4 of 9 points, 5 money, 0 of 3 actions left, 3 cards in hand (keeps 6), 16 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32], The Broken Auction [k53]
+       monsters won: Rain Inside the Elevator, The Concrete Saint
+       thrown away: 
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["draw"]}
+  <- You: Draw a card.
+     
+     Round 7 of 30, your turn.
+     You are the guards: 5 of 6 points, 3 money, 3 of 4 actions left, 2 cards in hand (keeps 6), 15 in the deck
+       your hand: Last-Door Protocol [k11], Containment Door Zero [k4]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean, Rain Inside the Elevator
+       thrown away: The Breach Drill, Containment Door Zero, The Cover Story
+     They are the thieves: 4 of 9 points, 5 money, 0 of 3 actions left, 3 cards in hand (keeps 6), 16 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32], The Broken Auction [k53]
+       monsters won: Rain Inside the Elevator, The Concrete Saint
+       thrown away: Agent No-Name, The Burning Elevator, 2 Archive Sprint, The Defector in Blue, The Borrowed Lock, The Cold Trail, The Leaked Photograph
+     Office: The Recursive Hallway [k19], wall, strength 4, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+     Cell 1: The Midnight Budget [k7], heat 1, a lie, 1 of the guards' turns old, the thieves know it, burns 2; no doors
+     Cell 2: empty; doors from the outside in: The Black Vault [k16], wall, strength 8, open, 0 to close; The Black Vault [k24], wall, strength 8, open, 0 to close; The Blindfold Theater [k5], alarm, strength 4, CLOSED, 2 to break
+     Cell 3: empty; no doors
+     Cell 4: empty; no doors
+     Of the guards' cards in the deck, the hand and the cells, the thieves have not seen 17. The monsters among those: 
+CALL play {"moves": ["lay:11:3", "heat:3", "door:4:3", "end"]}
+  <- You: Lay Last-Door Protocol in cell 3; Heat cell 3; Put Containment Door Zero before cell 3; End turn.
+     
+     Since you looked:
+     - They: Gain 2 money
+        - they: money 5 -> 7, actions 3 -> 2
+     - They: Serpent-Speaker Ilya: cell 3
+        - they: money 7 -> 6
+        - [k61] Serpent-Speaker Ilya: used no -> yes
+        - [k11] Last-Door Protocol: known no -> yes
+     - They: Gain 2 money
+        - they: money 6 -> 8, actions 2 -> 1
+     - They: Draw a card
+        - they: actions 1 -> 0, hand size 4 -> 5, library 15 -> 14
+     - They: The Broken Auction: sell The Defector in Blue
+        - they: money 8 -> 11, hand size 5 -> 4
+        - [k53] The Broken Auction: used no -> yes
+        - [k51] The Defector in Blue: new -> their graveyard
+     - They: End turn
+        - you: actions 0 -> 4, hand size 0 -> 1, library 15 -> 14
+        - [k61] Serpent-Speaker Ilya: used yes -> no
+        - [k53] The Broken Auction: used yes -> no
+        - [k7] The Midnight Budget: nights 1 -> 2
+        - [k11] Last-Door Protocol: nights 0 -> 1
+        - [k8] The Doorbreaker Team: new -> your hand
+     
+     Round 8 of 30, your turn.
+     You are the guards: 5 of 6 points, 3 money, 4 of 4 actions left, 1 cards in hand (keeps 6), 14 in the deck
+       your hand: The Doorbreaker Team [k8]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean, Rain Inside the Elevator
+       thrown away: The Breach Drill, Containment Door Zero, The Cover Story
+     They are the thieves: 4 of 9 points, 11 money, 0 of 3 actions left, 4 cards in hand (keeps 6), 14 in the deck
+       leader: Serpent
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["door:8:4", "draw"]}
+  <- You: Put The Doorbreaker Team before cell 4; Draw a card.
+     
+     Round 8 of 30, your turn.
+     You are the guards: 5 of 6 points, 3 money, 2 of 4 actions left, 1 cards in hand (keeps 6), 13 in the deck
+       your hand: The Basement Ocean [k2]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean, Rain Inside the Elevator
+       thrown away: The Breach Drill, Containment Door Zero, The Cover Story
+     They are the thieves: 4 of 9 points, 11 money, 0 of 3 actions left, 4 cards in hand (keeps 6), 14 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32], The Broken Auction [k53]
+       monsters won: Rain Inside the Elevator, The Concrete Saint
+       thrown away: Agent No-Name, The Burning Elevator, 2 Archive Sprint, 2 The Defector in Blue, The Borrowed Lock, The Cold Trail, The Leaked Photograph
+     Office: The Recursive Hallway [k19], wall, strength 4, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+     Cell 1: The Midnight Budget [k7], heat 1, a lie, 2 of the guards' turns old, the thieves know it, burns 2; no doors
+     Cell 2: empty; doors from the outside in: The Black Vault [k16], wall, strength 8, open, 0 to close; The Black Vault [k24], wall, strength 8, open, 0 to close; The Blindfold Theater [k5], alarm, strength 4, CLOSED, 2 to break
+     Cell 3: Last-Door Protocol [k11], heat 1, a lie, 1 of the guards' turns old, the thieves know it, burns 2; doors from the outside in: Containment Do
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["lay:2:2", "heat:2", "end"]}
+  <- You: Lay The Basement Ocean in cell 2; Heat cell 2; End turn.
+     
+     Since you looked:
+     - They: Gain 2 money
+        - they: money 11 -> 13, actions 3 -> 2
+     - They: Gain 2 money
+        - they: money 13 -> 15, actions 2 -> 1
+     - They: The Broken Auction: sell The Anomalous Embassy
+        - they: money 15 -> 18, hand size 5 -> 4
+        - [k53] The Broken Auction: used no -> yes
+        - [k58] The Anomalous Embassy: new -> their graveyard
+     - They: The Door That Opens Sideways: into cell 2, past door 1
+        - they: money 18 -> 17, actions 1 -> 0, hand size 4 -> 3
+        - [k50] The Door That Opens Sideways: new -> their graveyard
+     
+     Round 8 of 30, their turn.
+     BREAK-IN into cell 2: they stand before The Black Vault [k24], wall, strength 8, open, 0 to close; a lie would burn 2
+     You are the guards: 5 of 6 points, 3 money, 0 of 4 actions left, 0 cards in hand (keeps 6), 13 in the deck
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean, Rain Inside the Elevator
+       thrown away: The Breach Drill, Containment Door Zero, The Cover Story
+     They are the thieves: 4 of 9 points, 17 money, 0 of 3 actions left, 3 cards in hand (keeps 6), 13 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32], The Broken Auction [k53]
+       monsters won: Rain Inside the Elevator, The Concrete Saint
+       thrown away: Agent No-Name, The Burning Elevator, 2 Archive Sprint, 2 The Defector in Blue, The Borrowed Lock, The Cold Trail, The Leaked Photograph, T
+CALL play {"moves": ["close"]}
+  <- You: Close The Black Vault: 0.
+     
+     Since you looked:
+     - They: Chief Sato breaks it: 5
+        - they: money 17 -> 12
+     - They: Agent Lucid Marr breaks it: 2
+        - they: money 12 -> 10
+        - [k2] The Basement Ocean: known no -> yes
+     - They: Open the last door
+        - they: score 4 -> 7, money 10 -> 7
+        - [k2] The Basement Ocean: cells card -> their won
+     - They: End turn
+        - you: actions 0 -> 4, hand size 0 -> 1, library 13 -> 12
+        - [k53] The Broken Auction: used yes -> no
+        - [k19] The Recursive Hallway: cost 1 -> 0
+        - [k7] The Midnight Budget: nights 2 -> 3
+        - [k16] The Black Vault: cost 2 -> 0
+        - [k24] The Black Vault: cost 2 -> 0, shut yes -> no
+        - [k5] The Blindfold Theater: cost 1 -> 0
+        - [k4] Containment Door Zero: cost 2 -> 0
+     
+     Round 9 of 30, your turn.
+     You are the guards: 5 of 6 points, 3 money, 4 of 4 actions left, 1 cards in hand (keeps 6), 12 in the deck
+       your hand: The Singing Vending Machine [k1]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean, Rain Inside the Elevator
+       thrown away: The Breach Drill, Containment Door Zero, The Cover Story
+     They are the thieves: 7 of 9 points, 7 money, 0 of 3 actions left, 3 cards in hand (keeps 6), 13 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32], The Broken Auction [k53]
+       monsters won: Rain Inside the Elevator, The Concrete Saint, The Basement Ocean
+       thrown away: Agent No-Name, The Burning Elevator, 2 Archive Sp
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["heat:1", "lay:1:2", "heat:2", "draw"]}
+  <- You: Heat cell 1; Lay The Singing Vending Machine in cell 2; Heat cell 2; Draw a card; End turn, for nothing else was left to do.
+     
+     Since you looked:
+     - They: The Broken Auction: sell The Counterfeit Oracle
+        - they: money 7 -> 10, hand size 4 -> 3
+        - [k53] The Broken Auction: used no -> yes
+        - [k55] The Counterfeit Oracle: new -> their graveyard
+     - They: Gain 2 money
+        - they: money 10 -> 12, actions 3 -> 2
+     - They: Gain 2 money
+        - they: money 12 -> 14, actions 2 -> 1
+     - They: Serpent-Speaker Ilya: cell 2
+        - they: money 14 -> 13
+        - [k61] Serpent-Speaker Ilya: used no -> yes
+        - [k1] The Singing Vending Machine: known no -> yes
+     - They: Break into cell 2
+        - they: actions 1 -> 0
+     
+     Round 9 of 30, their turn.
+     BREAK-IN into cell 2: they stand before The Black Vault [k16], wall, strength 8, open, 0 to close; a lie would burn 2
+     You are the guards: 5 of 6 points, 3 money, 0 of 4 actions left, 1 cards in hand (keeps 6), 11 in the deck
+       your hand: The Oracle Mold [k18]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean, Rain Inside the Elevator
+       thrown away: The Breach Drill, Containment Door Zero, The Cover Story
+     They are the thieves: 7 of 9 points, 13 money, 0 of 3 actions left, 3 cards in hand (keeps 6), 12 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32], The Broken Auction [k53]
+       monsters won: Rain Inside the Elevator, The Concrete Saint, The Basement Ocea
+SYS thinking_tokens None
+SYS thinking_tokens None
+CALL play {"moves": ["leave"]}
+  <- You: Leave The Black Vault open.
+     
+     Round 9 of 30, their turn.
+     BREAK-IN into cell 2: they stand before The Black Vault [k24], wall, strength 8, open, 0 to close; a lie would burn 2
+     You are the guards: 5 of 6 points, 3 money, 0 of 4 actions left, 1 cards in hand (keeps 6), 11 in the deck
+       your hand: The Oracle Mold [k18]
+       leader: Warden Vela Cross [k60]; on the table: The Reality Anchors [k12]
+       monsters won: The Basement Ocean, Rain Inside the Elevator
+       thrown away: The Breach Drill, Containment Door Zero, The Cover Story
+     They are the thieves: 7 of 9 points, 13 money, 0 of 3 actions left, 3 cards in hand (keeps 6), 12 in the deck
+       leader: Serpent-Speaker Ilya [k61]; on the table: Chief Sato [k35], Agent Lucid Marr [k32], The Broken Auction [k53]
+       monsters won: Rain Inside the Elevator, The Concrete Saint, The Basement Ocean
+       thrown away: Agent No-Name, The Burning Elevator, 2 Archive Sprint, 2 The Defector in Blue, The Borrowed Lock, The Cold Trail, The Leaked Photograph, The Anomalous Embassy, The Door That Opens Sideways, The Counterfeit Oracle
+     Office: The Recursive Hallway [k19], wall, strength 4, open, 0 to close; The Front Desk [k62], wall, strength 4, CLOSED, 1 to break
+     Cell 1: The Midnight Budget [k7], heat 2, a lie, 3 of the guards' turns old, the thieves know it, burns 3; no doors
+     Cell 2: The Singing Vending Machine [k1], heat 1, a monster worth 1, needs 1 heat, can be locked up now, 0 of the guards' turns old, the thieves know it; doors from the outside in: The 
+CALL play {"moves": ["close"]}

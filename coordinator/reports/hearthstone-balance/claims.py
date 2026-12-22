@@ -4,7 +4,7 @@ x = sys.argv[1]; T = {k: collections.defaultdict(lambda: [0, 0]) for k in ('keep
 for p in sys.argv[2:]:
     for l in open(p):
         if not l.startswith('EARLY'): continue
-        for a, b, won, ea, eb, st in json.loads(l[6:]):
+        for a, b, won, ea, eb, st, *_ in json.loads(l[6:]):
             if x not in (a, b): continue
             e = ea if a == x else eb; v = won == (0 if a == x else 1); n += 1; w += v
             k = collections.Counter(e['dealt']); k.subtract(e['tossed'])

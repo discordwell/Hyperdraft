@@ -1,0 +1,3 @@
+158 turns 187 s
+old:hard     sure wins taken 167 of 222 | deaths in sight stopped 77 of 98 | brought on itself 4 (of 4) | seconds a turn: mean 1.01 median 0.18 99th 5.51 slowest 8.25
+new:hard     sure wins taken 220 of 222 | deaths in sight stopped 92 of 98 | brought on itself 0 (of 4) | seconds a turn: mean 0.70 median 0.09 99th 6.06 slowest 7.11

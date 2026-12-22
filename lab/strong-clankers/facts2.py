@@ -1,5 +1,5 @@
 import json, collections
-R = [json.loads(l) for l in open('~/lab/strong-clankers/gen1.jsonl')]
+R = [json.loads(l) for f in ('~/lab/strong-clankers/gen1.jsonl', '~/lab/clankers-sure/g_held.jsonl') for l in open(f)]
 won = lambda r, i: .5 if r['winner'] is None else float(r['winner'] == i)
 pct = lambda v: f'{100*sum(v)/len(v):.0f}% of {len(v)}' if v else '-'
 print(R[1]['turns'][3]['moves'][:6], R[1]['turns'][3]['start'].keys())

@@ -112,7 +112,7 @@ def say(sea,m):
 def look(a):
     x,budget,verify=a; out=[]; n=0
     for start,log,end,after in turns(x):
-        n+=1; me=start.active; row=dict(d=x['d'],seed=x['seed'],turn=start.turn,me=me); t=time.time()
+        n+=1; me=start.active; row=dict(d=x['d'],seed=x['seed'],turn=start.turn,me=me,kind=x['kinds'][me]); t=time.time()
         j,r=sure(start,budget); row['sure']=r; row['won']=after.winner==me and end is None; row['nodes']=j.nodes; row['t1']=round(time.time()-t,2)
         if r:
             row['line']=drawn(j,start)
@@ -171,4 +171,7 @@ if __name__=='__main__':
                 f.flush()
         s=[r for r in rows if r['sure']]; print(f"{len(xs)} matches, {n} turns, {time.time()-t:.0f} s; sure wins {len(s)}, taken {sum(r['won'] for r in s)}; undecided {sum(r['sure'] is None for r in rows)}; won without a sure win {sum(r['won'] and not r['sure'] for r in rows)}")
         print('strategy checks failed',sum(c is not True for r in s for c in r['check']),'of',sum(len(r['check']) for r in s))
+        for k in sorted({r['kind'] for r in rows}):
+            q=[r for r in s if r['kind']==k]; h=[r for r in rows if r['kind']==k and not r['won'] and r.get('save')]
+            print(k,'sure wins',len(q),'taken',sum(r['won'] for r in q),'| deaths in sight that could be stopped',len(h),'stopped',sum(r.get('dead') is False for r in h),'| ended dead to it',sum(r.get('dead') is True for r in rows if r['kind']==k))
         d=[r for r in rows if not r['won']]; th=[r for r in d if r['threat']]; print(f"threatened at the start {len(th)}, could be stopped {sum(bool(r['save']) for r in th)}, of those stopped {sum(bool(r['save']) and r['dead'] is False for r in th)}; ended dead {sum(r.get('dead') is True for r in d)}, with a way out {sum(r.get('dead') is True and bool(r['save']) for r in d)}, of these it made itself {sum(r.get('dead') is True and bool(r['save']) and not r['threat'] for r in d)}; undecided {sum(r.get('dead') is None or r['threat'] is None for r in d)}")

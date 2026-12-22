@@ -4,7 +4,7 @@ R = [r for p in sys.argv[1:] if '=' not in p for line in open(p) if line.startsw
 only = [p[5:] for p in sys.argv[1:] if p.startswith('deck=')]
 n, w = collections.Counter(), collections.Counter()
 T = {k: collections.defaultdict(lambda: [0, 0]) for k in ('kept', 'tossed', 'first', 'early', 'burn', 'play', 'foe_play')}
-for a, b, won, ea, eb, st in R:
+for a, b, won, ea, eb, st, *_ in R:
     for i, (x, y, e, s, t) in enumerate(((a, b, ea, st[0], st[1]), (b, a, eb, st[1], st[0]))):
         v = won == i; n[x] += 1; w[x] += v
         kept = collections.Counter(e['dealt']); kept.subtract(e['tossed'])

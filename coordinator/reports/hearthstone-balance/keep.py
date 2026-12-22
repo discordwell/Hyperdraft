@@ -2,7 +2,7 @@
 import sys, json, collections, math
 R = [r for p in sys.argv[1:] for line in open(p) if line.startswith('EARLY') for r in json.loads(line[6:])]
 n, w = collections.Counter(), collections.Counter(); T = collections.defaultdict(lambda: [0, 0])
-for a, b, won, ea, eb, st in R:
+for a, b, won, ea, eb, st, *_ in R:
     for i, (x, e) in enumerate(((a, ea), (b, eb))):
         v = won == i; n[x] += 1; w[x] += v
         kept = collections.Counter(e['dealt']); kept.subtract(e['tossed'])

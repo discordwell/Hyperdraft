@@ -169,3 +169,6 @@ def steal(cost=5, top=9, down=1):  # Steal the Fire: at most `top` cheaper
     put('soul_theft', cost=cost, price=lambda g, me, card: min(top, max(0, len(g.sides[1 - me].hearth) - len(g.sides[me].hearth))))
 MODS['st51'] = ('Priest', lambda: steal(5, 1)); MODS['st52'] = ('Priest', lambda: steal(5, 2))
 MODS['d2'] = ('Druid', lambda: swap('Druid', grandfather_tree=-1, ember_mountain=1))
+MODS['r1'] = ('Rogue', lambda: swap('Rogue', stone_breaker=-1, ash_gleaner=1))
+MODS['r2'] = ('Rogue', lambda: swap('Rogue', smoke_bomb=-1, ash_gleaner=1))
+MODS['d3'] = ('Druid', lambda: swap('Druid', ashborn_falconer=-1, stone_breaker=1))

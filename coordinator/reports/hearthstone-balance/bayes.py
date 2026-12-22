@@ -20,12 +20,13 @@ for i, l in enumerate(OLD):
     for j, x in enumerate(l.split()):
         if i < j: n = 20 if 'Rogue' in (C[i], C[j]) else 145 if {C[i], C[j]} <= SIX else 80; rows.append(('H', C[i], C[j], (), n * float(x) / 100, n))
 T = collections.defaultdict(lambda: [0, 0]); skip = {'flat', 'altar', 'heart', 'swing'}
-FILES = [(p, 'S' if re.match(r'S\d|V', os.path.basename(p)) else 'H') for p in sorted(glob.glob('/tmp/hsb/[ASTUVWXYZ][0-9]*-w*.txt'))]
+FILES = [(p, 'S' if re.match(r'S\d|V', os.path.basename(p)) else 'H') for p in sorted(glob.glob('/tmp/hsb/[AFSTUVWXYZ][0-9]*-w*.txt'))]
+B3 = 'purge moon mercy6 g2 w4 pa1 h4 wl2 d2'.split()  # what lab b3 has in
 for p, lv in FILES:
     for l in open(p):
         if l.startswith('RAW'):
             for r in json.loads(l[4:]):
-                a, b, w, *_ = r; m = tuple(sorted(set(r[5]))) if len(r) > 5 else ()
+                a, b, w, *_ = r; m = tuple(sorted(set(r[5]) if len(r) > 5 else ())); m = tuple(sorted({*m, *(x for x in B3 if OWN[x] in r[:2])})) if os.path.basename(p)[0] == 'F' else m
                 if skip & set(m) or w is None: continue
                 if C.index(a) > C.index(b): a, b, w = b, a, 1 - w
                 t = T[lv, a, b, m]; t[1] += 1; t[0] += w == 0

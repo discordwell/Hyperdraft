@@ -1,0 +1,5 @@
+copying build/lib.linux-x86_64-cpython-312/src/ai/depths/think.cpython-312-x86_64-linux-gnu.so -> src/ai/depths
+copying build/lib.linux-x86_64-cpython-312/src/ai/depths/win.cpython-312-x86_64-linux-gnu.so -> src/ai/depths
+copying build/lib.linux-x86_64-cpython-312/src/engine/depths_core.cpython-312-x86_64-linux-gnu.so -> src/engine
+depths compiled
+5
