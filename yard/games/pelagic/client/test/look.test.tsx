@@ -239,31 +239,18 @@ describe("art made in Node", () => {
 });
 
 describe("the 3D stage where WebGL2 makes no context (the slice's p1 fixer, 2026-12-20)", () => {
-  it("draws the flat stage of the game's own drawings where no WebGL2 context is made, and the 3D stage where one is (LN2038, LN2049)", async () => {
-    // Regression (T7 r2's looker-rules, finding 1): with WebGL switched off the theatre threw for the shell's 2D stage
-    // to take over, and that stage asks for WebGL too: the fight's stage was blank and the page threw on every frame.
-    const { Theatre, FlatStage, forgetWebgl2 } = await import("../../skin/theatre.ts");
-    const figures = [
-      { id: "hero", art: ART.hero, faces: "right", feet: { x: 200, y: 360 }, height: 160, weight: "medium", kind: "fighter", dark: false },
-      { id: "e1", art: figureOf("foe", "kin_squid"), faces: "left", feet: { x: 600, y: 360 }, height: 140, weight: "medium", kind: "fighter", dark: false },
-    ];
-    const scene = { rect: { x: 10, y: 20, w: 800, h: 400 }, backdrop: ART.backdrop("blue", "fight"), figures, acting: null, bandTop: 400 };
-    const present: string[][] = [];
-    const props = { scene, table: stage, art, tokens: skins.skins[0].tokens.stage, onApi: () => undefined, onPresent: (ids: readonly string[]) => present.push([...ids]) } as unknown as StageProps;
+  it("is known before the stage is made, so the animals are drawn flat there and no page goes without them (LN2038, LN2049)", async () => {
+    // Regression (T7 r2's looker-rules, finding 1): with WebGL switched off the class still stands on the window, the
+    // stage was asked for a context it never got, and the fight showed no figure. test/hands.browser.ts plays such a page.
+    const { makesWebgl2, forgetWebgl2 } = await import("../../skin/theatre.ts");
     const was = (globalThis as { document?: unknown }).document;
     const withContext = (gl: unknown) => ({ createElement: () => ({ getContext: () => gl }) });
     try {
-      (globalThis as { document?: unknown }).document = withContext(null);
-      forgetWebgl2();
-      const flat = (Theatre as (p: StageProps) => ReactElement)(props);
-      expect(flat.type).toBe(FlatStage);
-      (globalThis as { document?: unknown }).document = was;
-      const html = render(flat);
-      expect(html).toContain('data-region="stage"');
-      for (const f of figures) expect(html, f.id).toContain(`data-figure="${f.id}"`);
-      (globalThis as { document?: unknown }).document = withContext({ getExtension: () => null });
-      forgetWebgl2();
-      expect((Theatre as (p: StageProps) => ReactElement)(props).type).not.toBe(FlatStage);
+      for (const [gl, made] of [[null, false], [{ getExtension: () => null }, true]] as const) {
+        (globalThis as { document?: unknown }).document = withContext(gl);
+        forgetWebgl2();
+        expect(makesWebgl2()).toBe(made);
+      }
     } finally {
       (globalThis as { document?: unknown }).document = was;
       forgetWebgl2();

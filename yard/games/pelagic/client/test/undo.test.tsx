@@ -341,7 +341,8 @@ describe("UNDO on the page", () => {
     store.settleNow();
     const on = undoIn(page(store, box));
     expect(on.tag).not.toContain("disabled");
-    expect(on.words).toBe("UNDO");
+    // Its face names what a press takes back (the owner's page, 2026-12-21).
+    expect(on.words).toBe(`UNDO ${engine.name(engine.observe(turn), step.key).replace(/^Play /, "").replace(/\.$/, "")}`);
     expect(store.send({ kind: "undo" })).toBeNull();
     expect(undoIn(page(store, box)).tag).toContain("disabled");
   });

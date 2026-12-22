@@ -142,7 +142,7 @@ function Count(props: { readonly glyph?: GlyphName; readonly n: number | null; r
     <span {...(props.quiet === true ? {} : tip)} data-zone={props.zone} role="img" aria-label={props.said ?? (props.n === null ? props.title : `${props.title} ${props.n}`)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: props.size, lineHeight: 1, ...room, ...props.style }}>
       {props.glyph !== undefined && <Glyph name={props.glyph} size={Math.round(props.size * 1.15)} />}
       {props.children}
-      {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.field}>{props.n}</span>}
+      {props.n === null ? null : <span data-value-of={props.field}>{props.n}</span>}
     </span>
   );
 }
@@ -236,7 +236,8 @@ function ManaCup(props: { readonly fall: FallView; readonly w: number; readonly 
     <div data-region="mana" style={{ position: "relative", width: props.w, height: props.h, flex: "none" }}>
       <svg aria-hidden="true" viewBox="-76 -54 152 108" preserveAspectRatio="none" width={props.w} height={props.h} style={{ position: "absolute", inset: 0 }} dangerouslySetInnerHTML={{ __html: CUP_SVG }} />
       <Count n={fall.manaNow} title="Mana" line={manaLine(fall)} field={VALUE.manaNow} thing={THING.term(TERM.mana)} size={big} quiet={props.quiet} style={{ position: "absolute", right: "17%", top: "12%", color: "var(--game-glow)", minWidth: 0, minHeight: 0 }} />
-      <div className="row" style={{ position: "absolute", left: "12%", right: "12%", top: "52%", gap: 4, justifyContent: "center", alignItems: "center", flexWrap: "nowrap" }}>
+      {/* On a phone the cup is as small as its number: each colour stands beside it. */}
+      <div className={props.quiet ? "col" : "row"} style={{ position: "absolute", ...(props.quiet ? { left: "100%", top: "50%", transform: "translateY(-50%)", gap: 1 } : { left: "12%", right: "12%", top: "52%", gap: 4 }), justifyContent: "center", alignItems: "center", flexWrap: "nowrap" }}>
         {pool.map((c) => (
           <Count key={c} glyph={c} n={fall.mana[c]} title={word(c)} line={`${word(c)} mana in the pool.`} field={VALUE.mana(c)} thing={THING.term(c)} size={bead} quiet={props.quiet} style={{ color: "var(--paper)", minWidth: 0, minHeight: 0 }} />
         ))}

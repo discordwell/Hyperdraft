@@ -7,9 +7,9 @@
 //
 // The shape in one paragraph. The client is the shell (packages/shell/src/game.ts) over the chassis with Pelagic's
 // pack (../content/index.ts), as the client template is. Its engine wraps the pack's state (`PgState.inner`) with the
-// end of the turn being set (`draft`: each follower's order, ink, the cards spent) and the follower whose
-// orders are open (`ring`), as Last Train's and delve's clients wrap theirs with the cards marked to lay. Every change
-// of the draft is a key of the client's own (`ring:`, `order:`, `ink:`, `spend:`), so each has a control on
+// end of the turn being set (`draft`: each follower's order, ink, the cards spent), as Last Train's and delve's clients
+// wrap theirs with the cards marked to lay. Every change of the draft is a key of the client's own (`order:`, `ink:`,
+// `spend:`), so each has a control on
 // the page drawn now (the frames runner's rule, packages/shell/gfx/run.ts `controlsMissing`), undo takes it back, and
 // the run's record replays it. END TURN is the pack's own `endTurn:<payload>` of the draft (mechanics/types.ts
 // `payloadText`). The observation adds the turn as the screen draws it (`PgObs.turn`): the draft, what each follower
@@ -385,7 +385,7 @@ export function readFig(id: string): { readonly t: "hero" } | { readonly t: "fol
 /**
  * The art keys the client asks the art table and the stage table for. Nothing is a picture file (LN2033, LN2038): each
  * key is answered by a drawing made in code (art.tsx). A figure's key is its model's (skin/figures.ts `animals`), so the
- * stage's Theatre and the flat stage draw the same animal; `figureOf` (art.tsx) maps each follower kind and foe to one.
+ * stage draws the same animal in 3D and flat; `figureOf` (art.tsx) maps each follower kind and foe to one.
  */
 export const ART = {
   /** Maren's model: the art table's `hero` (her finals are `char.maren.<pose>`). */
@@ -551,13 +551,15 @@ export type FightLayout = {
 // ---- what each file exports (the table every unit codes against) -----------------------------------------------------
 //
 // engine.tsx (engine): `engine: Engine<Shape>` with `pack: PackBridge<Shape>` (`state` = inner; `route` turns the
-//   pack's keys into the client's, a pack `endTurn:<p>` into itself; `enter` = `{ inner, draft: proposal, ring: null,
-//   spending: false }`); `redraft(prev: FallPayload | null, inner: GameState): FallPayload | null`.
-// turn.tsx (engine): `turnOf(inner: GameState, s: Pick<PgState, "draft" | "ring" | "spending">): TurnView | null`;
+//   pack's keys into the client's, a pack `endTurn:<p>` into itself; `enter` = `{ inner, draft: empty, spending:
+//   false }`); `redraft(prev: FallPayload | null, inner: GameState): FallPayload | null`.
+// turn.tsx (engine): `turnOf(inner: GameState, s: Pick<PgState, "draft" | "spending">): TurnView | null`;
 //   `outcomeOf(inner: GameState, draft: FallPayload): Outcome | null`; `gangOf(o: Observation, g?: Game): GangView | null`.
 // slice.tsx (engine): `slice: Slice<Shape>`; `cancel(l: Local): Local | null`.
-// table.tsx (fight): `layoutOf(box: DesignBox, fall: FallView, foes: readonly number[]): FightLayout`;
-//   `sceneOf(m: Model, box: DesignBox): StageScene | null`.
+// table.tsx (fight): `layoutOf(box: DesignBox, …): FightLayout`; `sceneOf(m: Model, box: DesignBox): StageScene | null`.
+// board/ (fight): the water, one file a job: what is on it (board.ts), where each stands (stand.ts), how it moves
+//   (scene.ts), how it is drawn (paint.ts, draw.ts, cast.ts, sea.ts), the hand's hold of a fish (hold.ts), the numbers
+//   on it (water.tsx, pins.ts) and the stage that runs them (stage.tsx).
 // fight.tsx (fight): `Fight: View<Shape>`; `fightKeys: Views<Shape>["keys"]`.
 // cards.tsx (fight): `faceOf(c: CardFaceView, uid: number): PgFace` (ask T4-card-head); `headOf(card: string, tier:
 //   number): CardHead | null`; `headOfFace(f: CardFace): CardHead | null` (the one cast, ask T7-face-head);
@@ -568,7 +570,7 @@ export type FightLayout = {
 //   `layerOf(m: Model): RunLayer<Stop>`; `RunBar: ComponentType<{ m: Model; box: DesignBox; send: Send<Shape> }>`.
 // stops.tsx, gang.tsx, shop.tsx (stops): `Reward`, `Rest`, `Unknown`, `Treasure`, `Shop`: View<Shape>;
 //   `GangStrip: ComponentType<{ gang: GangView; send: Send<Shape>; box: DesignBox }>`; `GangDrawer: View<Shape>`.
-// art.tsx, skin.tsx, glyphs.tsx, flat.tsx (look): `art: ArtTable`; `stage: StageTable` (`renderer` the skin's Theatre);
+// art.tsx, skin.tsx, glyphs.tsx, flat.tsx (look): `art: ArtTable`; `stage: StageTable` (`renderer` board/stage.tsx);
 //   `skins: SkinSet`; `glyphs: GlyphSet` (every GLYPHS name); `figureOf(kind: "follower" | "foe", id: string): string`.
 // facts.tsx, beats.tsx (frames): `facts: FactsTable<Shape>`; `frames: FrameSource<Shape>`; `cues: CueTable<Shape>`.
 // index.tsx, intro.ts, dress.tsx, credits.ts, hard.ts, words.ts, audio.ts (words): the client (`forms: ["desk",

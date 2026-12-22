@@ -278,7 +278,11 @@ export function Water(props: Props) {
     if (pick === null || e.button !== 0) return;
     e.preventDefault();
     const p = onWater(water.current, e, u);
-    const other = latest.current.board.fish.find((f) => {
+    live.carry(p);
+    // The seabed and a lane are small and soon full: a press there puts the fish there, whoever stands in it already.
+    const small = live.scene?.hand?.order.kind ?? "w";
+    const crowdedPlace = small === "e" || small === "t" || small === "g";
+    const other = crowdedPlace ? undefined : latest.current.board.fish.find((f) => {
       const a = live.scene?.actor(f.fig);
       const pad = e.pointerType === "mouse" ? 4 : 14;
       return f.id !== pick && a !== undefined && Math.abs(p.x - a.x) < a.w * 0.45 + pad && Math.abs(p.y - a.y) < a.h * 0.5 + pad;
@@ -288,7 +292,6 @@ export function Water(props: Props) {
       latest.current.send({ kind: "local", msg: { t: "pick", follower: other.id } });
       return;
     }
-    live.carry(p);
     const d = live.drop();
     if (d !== null) give(d.fish, d.order);
   };

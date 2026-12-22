@@ -69,10 +69,10 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
     padding: 2,
     boxSizing: "border-box",
     display: "flex",
-    flexDirection: kept === null && !phone ? "row" : "column",
+    flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: kept === null && !phone ? 6 : 1,
+    gap: 1,
     background: "var(--chip)",
     color: "var(--on-chip)",
     border: `1.5px ${kept === null ? "solid" : "dashed"} var(--chip-frame)`,
@@ -85,21 +85,28 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
     zIndex: 13,
   };
   const word = phone ? 13 : 16;
+  const small: CSSProperties = { fontSize: 11, maxWidth: props.rect.w - 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textTransform: "none", letterSpacing: 0 };
   return (
     <button type="button" {...tip} className="display" data-control="undo" data-kept={kept ?? undefined} disabled={depth === 0} aria-label={kept === null ? "Undo" : `Can't undo: ${KEPT_WORDS[kept].short}`} onClick={() => store.send({ kind: "undo" })} style={style}>
       {kept === null ? (
         <>
-          <Arrow size={phone ? 18 : 20} />
-          <span data-words="undo" style={{ fontSize: word }}>
+          <span data-words="undo" style={{ fontSize: word, display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6 }}>
+            <Arrow size={phone ? 14 : 18} />
             UNDO
           </span>
+          {/* What a press takes back, by its card's or its fish's own name (the owner's page, 2026-12-21); its tooltip says it whole. */}
+          {name !== null && (
+            <span data-words="undo-name" style={small}>
+              {name.replace(/^Play /, "").replace(/\.$/, "")}
+            </span>
+          )}
         </>
       ) : (
         <>
-          <span data-words="undo" style={{ fontSize: 12, whiteSpace: "nowrap" }}>
+          <span data-words="undo" style={{ fontSize: phone ? 11 : 12, letterSpacing: phone ? 0 : undefined, whiteSpace: "nowrap" }}>
             CAN'T UNDO
           </span>
-          <span data-words="undo-kept" style={{ fontSize: 11, whiteSpace: "nowrap", textTransform: "none" }}>
+          <span data-words="undo-kept" style={small}>
             {KEPT_WORDS[kept].short}
           </span>
         </>

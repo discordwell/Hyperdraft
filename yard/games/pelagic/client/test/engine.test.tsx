@@ -1,7 +1,7 @@
 // Pelagic's client engine (../engine.tsx): what the shell, the sim's players and the readers of runs lean on. The sim's
 // players play whole runs through the bridge and every key they are given is one the page offers and the engine takes;
 // every key the page offers steps; END TURN is the pack's own end of the draft and the only end of the turn offered; an
-// order the player set stays through a play of the turn and a new turn starts from the fall's proposal; undo takes an
+// order the player set stays through a play of the turn and into the next, and a fish with none waits; undo takes an
 // order back; a run with orders, ink and the spend step is recorded by the shell and replays from its record to
 // the same final state; the pack's own turn, routed, lands where the pack's step lands; a change of the draft replays
 // nothing and is told in the log (the T7 engine unit, round 1, 2026-12-20).
