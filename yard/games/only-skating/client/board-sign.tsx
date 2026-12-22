@@ -1,6 +1,7 @@
 // What the board Wheels lent her does in the fight, beside the line, where the Last Park's crowd holds its own sign
 // (crowd.tsx): Hold It, that this line has to be ridden on first, and what a ride makes of it; No., his sign with the kind
-// that counts for nothing here, and the one he will say it to next; Encore, what the next landing counts. And a landing
+// that counts for nothing here, and the one he will say it to next; Encore, what the next landing counts; All the Skin, what
+// a trick costs; The Same Ten, what one is worth more by for being done; One-Trick Pony, whether the turn's one is still to come. And a landing
 // Hold It does not take yet, at a foe's feet. Every word and number is the line's view of the board.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -8,7 +9,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { RIDE_FIRST } from "../mechanics/line/boards.ts";
+import { NO_SKIN, ONE_A_TURN, RIDE_FIRST } from "../mechanics/line/boards.ts";
 import type { BoardView, LineView } from "../mechanics/types.ts";
 import { KIND_NAME, LINE_LOOK } from "./line.tsx";
 import { kindGlyph } from "./shape.tsx";
@@ -22,6 +23,9 @@ function signOf(b: BoardView, empty: boolean, p: boolean): Says | null {
     return { key: `hold:${waits}`, lit: waits, title: waits ? RIDE_FIRST : "Hold It", line: `Your line lands once you have ridden on it. Every ride makes it ${b.times} times what it was.`, shows: <><Glyph name="ride" size={size} />{waits ? RIDE_FIRST : `×${b.times} a ride`}</> };
   }
   if (b.on === "encore") return { key: `encore:${b.times}`, lit: b.times > 1, title: `Encore: ×${b.times}`, line: `Your next landing counts ×${b.times}, and each one after it double the one before.`, shows: <>Encore <b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>×{b.times}</b></> };
+  if (b.on === "all-the-skin") return { key: `skin:${b.out}`, lit: b.out, title: b.out ? NO_SKIN : `A trick costs ${b.takes} health`, line: b.out ? "No trick can take the last of it. Any other card still plays." : "Whatever it does. One that happens again costs no more.", shows: b.out ? <>No skin left</> : <><b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>{`\u2212${b.takes}`}</b> a trick</> };
+  if (b.on === "the-same-ten") return { key: "ten", lit: false, title: `${b.better} better each time`, line: "A trick you do is worth more the next time, for the rest of the run. Its card says how much.", shows: <>A trick done <b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>+{b.better}</b></> };
+  if (b.on === "one-trick-pony") return { key: `pony:${b.done}`, lit: !b.done, title: b.done ? ONE_A_TURN : `Your trick happens ${b.times} times`, line: b.done ? "You have done this turn's. Any other card still plays." : "Whichever you play first this turn, for its price once. Then no other.", shows: b.done ? <>No more tricks</> : <>One trick <b style={{ color: "var(--game-spin)", fontSize: "1.25em" }}>×{b.times}</b></> };
   if (b.refused === null && b.next === null) return null;
   const no = b.refused === null ? null : KIND_NAME[b.refused].many;
   const next = b.next === null ? null : KIND_NAME[b.next].many;

@@ -8,7 +8,7 @@ import { storageKey } from "../src/game.ts";
 import { NewRun } from "../src/app/NewRun.tsx";
 import { memoryStore } from "../src/session/save.ts";
 import { AgainButton, ChooseButton } from "../src/ui/Again.tsx";
-import { DealOffer, PLAIN_DEALS, RunDeal } from "../src/ui/Deals.tsx";
+import { DealOffer, DealWall, PLAIN_DEALS, RunDeal } from "../src/ui/Deals.tsx";
 import { placeTip } from "../src/ui/Tip.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
 import { engine } from "./fixture/engine.ts";
@@ -162,6 +162,21 @@ describe("a run with a deal", () => {
     expect(tagsWith(offer, { "data-control": "start" })).toEqual([]);
     expect(render(store, createElement(ChooseButton<TinyShape>, { send: nothing }))).toContain("Choose a deal");
     expect(render(testStore({ game: dealt }).store, createElement(ChooseButton<TinyShape>, { send: nothing }))).toContain("Choose how hard");
+  });
+});
+
+describe("the deal a page speaks of", () => {
+  it("is laid out before the others, though its turn has not come, and is met by that", () => {
+    const { store } = testStore({ game: dealt });
+    store.openDeals(true);
+    const last = LIST.at(-1)!;
+    const plain = laid(render(store, createElement(DealOffer<TinyShape>, { send: nothing, none: false })));
+    const offer = laid(render(store, createElement(DealOffer<TinyShape>, { send: nothing, none: false, first: last.id })));
+    expect(plain.join()).not.toContain(last.id);
+    expect(offer).toHaveLength(plain.length);
+    expect(offer[0]).toContain(last.id);
+    const wall = render(store, createElement(DealWall, { met: last.id }));
+    expect(tagsWith(wall, { "data-deal-mark": last.id })).toHaveLength(1);
   });
 });
 

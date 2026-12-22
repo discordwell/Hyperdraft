@@ -8,14 +8,18 @@
 import type { Content, DealFile } from "../../../packages/core/src/index.ts";
 import { allTheSkin } from "./all-the-skin.ts";
 import { encore } from "./encore.ts";
+import { EVERYTHING_MUST_GO } from "./everything-must-go.ts";
 import { HOLD_IT } from "./hold-it.ts";
 import { NO } from "./no.ts";
 import { ONE_TRICK_PONY } from "./one-trick-pony.ts";
+import { theSameTen } from "./the-same-ten.ts";
 
 export const boards = (base: Content): Readonly<Record<string, DealFile>> => ({
   "hold-it": HOLD_IT,
   no: NO,
+  "everything-must-go": EVERYTHING_MUST_GO,
   encore: encore(base),
   "all-the-skin": allTheSkin(base),
+  "the-same-ten": theSameTen(base),
   "one-trick-pony": ONE_TRICK_PONY,
 });

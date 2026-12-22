@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { Block, Committed, DealMark, Send } from "../../../packages/shell/src/game.ts";
+import type { Block, Committed, Send } from "../../../packages/shell/src/game.ts";
 import type { RunSaid } from "../../../packages/shell/src/session/past.ts";
 import type { DesignBox } from "../../../packages/shell/src/layout/screens.ts";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
@@ -27,10 +27,11 @@ import { cardLanding } from "./playback.ts";
 import type { EndingKey, Shape, SkateObs } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";
 import { scenePictureKey } from "./slice.tsx";
+import { keep, mostly, wheelsSays } from "./wheels.ts";
 import { CAST_FIGURE } from "./standins.tsx";
 
-/** The run's biggest landing: what it dealt, and the foe it is told by: the most of a foe it felled, or the one it was landed on. */
-export type Best = { readonly deals: number; readonly on: string };
+/** The run's biggest landing: what it dealt, and the foe it is told by with that foe's most health: the most of a foe it felled, or the one it was landed on. */
+export type Best = { readonly deals: number; readonly on: string; readonly of: number };
 /** The boss she fell to: what it had left, of its most; `held` for Velvet at 1, whose holder never came out; `line`, what the line she still held would have dealt it. */
 export type Left = { readonly name: string; readonly hp: number; readonly of: number; readonly held: boolean; readonly line: number };
 
@@ -45,17 +46,18 @@ const flat = (xs: readonly (GameEvent | Block<GameEvent>)[]): GameEvent[] => xs.
 export function bestOf(step: Step, was: Best | null): Best | null {
   const b = step.before.screen;
   if (b.view !== "encounter") return was;
-  const told = (l: { readonly fells: readonly number[] }, foe: number): string => {
+  const told = (l: { readonly deals: number; readonly fells: readonly number[] }, foe: number): Best => {
     const felled = b.enemies.filter((e) => l.fells.includes(e.uid as number)).sort((x, y) => y.maxHp - x.maxHp)[0];
-    return (felled ?? b.enemies.find((e) => (e.uid as number) === foe))?.name ?? "";
+    const on = felled ?? b.enemies.find((e) => (e.uid as number) === foe);
+    return { deals: l.deals, on: on?.name ?? "", of: on?.maxHp ?? 0 };
   };
   const m = /^endTurn:land:(\d+)$/.exec(step.key as string);
   const ended = m === null ? undefined : mechOf(step.before)?.line.lands.find((l) => l.foe === Number(m[1]));
   const own = flat(step.shown).flatMap((e) => {
     const landing = cardLanding(e)?.landing;
-    return landing === undefined || e.e !== "mech" ? [] : [{ deals: landing.deals, on: told(landing, (e.about?.foe as number | undefined) ?? 0) }];
+    return landing === undefined || e.e !== "mech" ? [] : [told(landing, (e.about?.foe as number | undefined) ?? 0)];
   });
-  const all = [...(ended === undefined ? [] : [{ deals: ended.landing.deals, on: told(ended.landing, ended.foe) }]), ...own];
+  const all = [...(ended === undefined ? [] : [told(ended.landing, ended.foe)]), ...own];
   return all.reduce<Best | null>((best, x) => (x.deals > (best?.deals ?? 0) ? x : best), was);
 }
 
@@ -81,7 +83,7 @@ const part = (raw: unknown, key: string): Readonly<Record<string, unknown>> | nu
 };
 export function bestRead(raw: unknown): Best | null {
   const x = part(raw, "best");
-  return typeof x?.["deals"] === "number" && typeof x["on"] === "string" ? { deals: x["deals"], on: x["on"] } : null;
+  return typeof x?.["deals"] === "number" && typeof x["on"] === "string" ? { deals: x["deals"], on: x["on"], of: typeof x["of"] === "number" ? x["of"] : 0 } : null;
 }
 export function leftRead(raw: unknown): Left | null {
   const x = part(raw, "left");
@@ -199,13 +201,6 @@ export function EndingPage(props: { readonly model: EndModel; readonly send: Sen
   );
 }
 
-/** What Wheels says over the three: of the run just won, and which of them she means. */
-export function wheelsSays(run: { readonly board: string | null; readonly wall: readonly DealMark[] }): { readonly line: string; readonly meant: string | null } {
-  if (run.wall.every((m) => m.won > 0)) return { line: "That's the lot. Go round again.", meant: null };
-  if (run.board !== null) return { line: "Hang it back up. It's got character now.", meant: null };
-  return { line: "Take one. It never ends well.", meant: null };
-}
-
 /**
  * How the page comes: she rolls in with her cart, the three come off it one after the other, a sixth of a second apart,
  * and the board just won on has its paint scraped off where it hangs. Nothing that is pressed moves: only what is drawn on it.
@@ -227,7 +222,11 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
   const { o, best, ending, send } = props;
   const phone = props.box.form === "phone";
   const board = store.deal();
-  const says = wheelsSays({ board: board?.id ?? null, wall: store.dealsNow()?.wall ?? [] });
+  const tally = o.tally ?? null;
+  const cards = o.run.deck.length;
+  // What she says is of the run as it ended: it stands while the page does.
+  const [says] = useState(() => wheelsSays({ board: board?.id ?? null, wall: store.dealsNow()?.wall ?? [], tally, best, cards, parts: o.run.relics.length, hp: o.run.hp, maxHp: o.run.maxHp }));
+  useState(() => board !== null && keep(board.id, { deals: best?.deals ?? 0, on: best?.on ?? "", cards, kind: mostly(tally)?.kind ?? null }));
   const tall = phone ? 82 : 170;
   const title = (
     <>
@@ -237,8 +236,11 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
   );
   const wheels = (
     <div className="row" data-region="wheels" style={{ gap: phone ? 12 : 24, alignItems: "center", flex: "none", height: tall }}>
-      <div className="wheels-cart" style={{ flex: "none", height: tall, width: Math.round(tall * 1.2) }}>
-        <Art artKey="char/mentor/idle" w={Math.round(tall * 1.2)} h={tall} fit="contain" />
+      {/* She and her cart fill the lower two thirds of their picture. */}
+      <div className="wheels-cart" style={{ position: "relative", flex: "none", height: tall, width: Math.round(tall * 1.28) }}>
+        <span style={{ position: "absolute", left: 0, bottom: Math.round(tall * -0.05) }}>
+          <Art artKey="char/mentor/idle" w={Math.round(tall * 1.28)} h={Math.round(tall * 1.57)} fit="contain" />
+        </span>
       </div>
       <div className="col" style={{ gap: phone ? 4 : 0, alignItems: "flex-start" }}>
         {phone && <RunDid o={o} best={best} phone />}
@@ -252,7 +254,7 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
       <ChooseButton send={send} deals={false} />
       <TitleButton send={send} />
       <span style={{ marginLeft: "auto" }}>
-        <DealWall />
+        <DealWall met={says.meant} />
       </span>
     </div>
   );
@@ -276,7 +278,7 @@ function WonPage(props: { readonly o: SkateObs; readonly best: Best | null; read
       )}
       {wheels}
       <Meant.Provider value={says.meant}>
-        <DealOffer send={send} none={false} style={{ gap: phone ? 18 : 44, justifyContent: "space-between" }} />
+        <DealOffer send={send} none={false} first={says.meant} style={{ gap: phone ? 18 : 44, justifyContent: "space-between" }} />
       </Meant.Provider>
       {ways}
     </div>

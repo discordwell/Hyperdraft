@@ -6,7 +6,7 @@
 //
 // `profileAfterRun` keeps what a player has done with them (`DealBook`), and `dealsOffered` picks the three laid out.
 
-import type { CardDef, Content } from "./content.ts";
+import type { CardDef, Carves, Content } from "./content.ts";
 import type { Profile } from "./run/new-run.ts";
 import type { NamedTuning, TuningName, Tunings, TuningValue } from "./tunings.ts";
 import { isTuningValue, isVariantName } from "./variant.ts";
@@ -23,6 +23,8 @@ export type DealFile = {
   readonly leaves?: readonly string[];
   /** The cards only a run under it holds, beside the pack's own: what a rule of the deal makes, never offered. */
   readonly adds?: readonly CardDef[];
+  /** The run starts with so many different cards of the pool in place of the first deck, and each card reward shows so many of its own, one of them kept and the rest gone. */
+  readonly carves?: Carves;
 };
 
 /** A deal's id: its file's name. */
@@ -55,7 +57,9 @@ export function dealFileFaults(id: DealId, data: unknown): string[] {
   if (leaves !== undefined && !(Array.isArray(leaves) && leaves.every((x) => typeof x === "string"))) out.push("what it leaves out is not a list of ids");
   const adds = d["adds"];
   if (adds !== undefined && !(Array.isArray(adds) && adds.every((x) => typeof (x as Partial<CardDef> | null)?.id === "string"))) out.push("what it adds is not a list of cards");
-  for (const k of Object.keys(d)) if (!["name", "face", "sets", "leaves", "adds"].includes(k)) out.push(`it has a field "${k}" a deal's file does not take`);
+  const carves = d["carves"] as Partial<Carves> | null | undefined;
+  if (carves !== undefined && !(isCount(carves?.starts) && isCount(carves.shows) && carves.shows > 1)) out.push("what it carves is not a number of cards it starts with and a number, two or more, that a reward shows");
+  for (const k of Object.keys(d)) if (!["name", "face", "sets", "leaves", "adds", "carves"].includes(k)) out.push(`it has a field "${k}" a deal's file does not take`);
   return out;
 }
 
@@ -64,7 +68,7 @@ export function withDeals(tunings: Tunings, deals: Readonly<Record<DealId, DealF
   const read = Object.entries(deals).map(([id, d]): NamedTuning => {
     const faults = dealFileFaults(id, d);
     if (faults.length > 0) throw new Error(`deal ${id}: ${faults.join("; ")}`);
-    return { name: `${PREFIX}${id}`, title: d.name, about: d.face, sets: d.sets, deal: id, ...(d.leaves === undefined ? {} : { leaves: d.leaves }), ...(d.adds === undefined ? {} : { adds: d.adds }) };
+    return { name: `${PREFIX}${id}`, title: d.name, about: d.face, sets: d.sets, deal: id, ...(d.leaves === undefined ? {} : { leaves: d.leaves }), ...(d.adds === undefined ? {} : { adds: d.adds }), ...(d.carves === undefined ? {} : { carves: d.carves }) };
   });
   return { base: tunings.base, list: [...tunings.list, ...read] };
 }

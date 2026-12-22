@@ -15,7 +15,7 @@ import { addBlock, defOf, emitMech, faceOf, loseForRun, pushEffect, removable, t
 import { bailiffsCalled, blessingsCounted, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
-import { NO_SKIN, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, countsTimes, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
+import { NO_SKIN, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
 import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
@@ -102,7 +102,10 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   costHeard(es, s, uid);
   if (firstGrind(es, s, d, tier) && (faceOf(es.game, es.run, uid)?.cost ?? 0) > 0) stood(es, s, "freeGrind");
   putOnBar(es, s, add);
-  if (isTrick) trickDone(s, kind);
+  if (isTrick) {
+    trickDone(s, kind);
+    gotBetter(es, s, uid);
+  }
   emitMech(es, LINE, LINE_EV.trick, points + read, undefined, { card: uid });
   if (ofTheCall(s, s.cards.at(-1)!)) emitMech(es, LINE, LINE_EV.cheered, crowdCount(s));
   if (trick) trickAgainstSign(es, s, kind);

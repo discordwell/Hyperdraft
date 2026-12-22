@@ -2,7 +2,7 @@
 // the thing happens. What a board sets in the pack and leaves out of every offer is in its own file. On her own board each
 // of these changes nothing.
 
-import type { EncSim, Game } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, Game } from "../../../../packages/core/src/index.ts";
 import { playsDeal } from "../../../../packages/core/src/index.ts";
 import type { BlessingId, BoardView, CardFx, CardLine, Clause, Kind, LineRun, LineState, RunTally } from "../types.ts";
 import { KINDS, barSize, emptyBar } from "../types.ts";
@@ -83,6 +83,17 @@ export const skinned = (es: EncSim): boolean => isSkin(es.game) && es.run.hp <= 
 /** Whether the gods may show this gift: one that gives health back is no gift to a run where nothing does. */
 export const godsMayShow = (game: Game, gift: BlessingId): boolean => !(gift === "regrowth" && isSkin(game));
 
+// ---- The Same Ten: a trick is worth more each time it is done, for good ----------------------------------------------------------------
+
+/** What a trick is worth more by, for the rest of the run, each time it is done. */
+export const TEN_BETTER = 2;
+export const isTen = (game: Game): boolean => playsDeal(game, "the-same-ten");
+/** A trick of hers has been done, for what it was worth: the next time it is worth more. A card that is hers for this fight alone is not one of the ten. */
+export function gotBetter(es: EncSim, s: LineState, uid: CardUid): void {
+  if (!isTen(es.game) || es.run.deck[uid]?.lifetime !== "run") return;
+  s.notches = { ...s.notches, [uid]: (s.notches[uid] ?? 0) + TEN_BETTER };
+}
+
 // ---- One-Trick Pony: one trick a turn, and it happens three times ---------------------------------------------------------------------
 
 /** How often the turn's one trick happens. */
@@ -120,6 +131,7 @@ export function boardView(es: EncSim, s: LineState): BoardView | null {
   if (playsDeal(es.game, "no")) return { on: "no", refused: s.refused, next: s.didMost, did: { ...s.did }, times: NO_TIMES };
   if (isEncore(es.game)) return { on: "encore", times: encoreTimes(es.game, s) };
   if (isSkin(es.game)) return { on: "all-the-skin", takes: SKIN_COSTS, out: skinned(es) };
+  if (isTen(es.game)) return { on: "the-same-ten", better: TEN_BETTER };
   if (isPony(es.game)) return { on: "one-trick-pony", done: s.tricksThisTurn > 0, times: PONY_TIMES };
   return null;
 }
@@ -129,6 +141,7 @@ export function boardSays(v: BoardView | null): readonly string[] {
   if (v === null) return [];
   if (v.on === "hold-it") return v.held ? [RIDE_FIRST] : [];
   if (v.on === "all-the-skin") return [v.out ? NO_SKIN : `Every trick costs ${v.takes} health.`];
+  if (v.on === "the-same-ten") return [`A trick is worth ${v.better} more each time you do it, for good.`];
   if (v.on === "one-trick-pony") return [v.done ? "That was this turn's trick." : `The next trick happens ${v.times} times, and it is this turn's only one.`];
   if (v.on === "encore") return v.times > 1 ? [`Encore: the next landing counts ×${v.times}.`] : [];
   return [...(v.refused === null ? [] : [`He says No. to ${KIND_WORD[v.refused].many}: they count for nothing in this fight.`]), ...(v.next === null ? [] : [`Most of your tricks here are ${KIND_WORD[v.next].many}: he says No. to those next.`])];

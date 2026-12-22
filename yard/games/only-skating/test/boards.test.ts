@@ -5,12 +5,12 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { contentHash, dealsOf, gameForRun, legalActions, newRun, observe, playsDeal, seed } from "../../../packages/core/src/index.ts";
+import type { Action, Game, GameState } from "../../../packages/core/src/index.ts";
+import { contentHash, dealsOf, gameForRun, legalActions, newRun, observe, playsDeal, rewardCards, seed, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { fight } from "../content/keys.ts";
 import { boards } from "../deals/index.ts";
-import { ENCORE, HOLD_TIMES, NO_SKIN, NO_TIMES, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, godsMayShow } from "../mechanics/line/boards.ts";
+import { ENCORE, HOLD_TIMES, NO_SKIN, NO_TIMES, ONE_A_TURN, PONY_TIMES, RIDE_FIRST, SKIN_COSTS, TEN_BETTER, godsMayShow } from "../mechanics/line/boards.ts";
 import { cardLineOf, lineHeld } from "../mechanics/line/data.ts";
 import { goesOn } from "../mechanics/saved.ts";
 import { lineRunOf } from "../mechanics/state.ts";
@@ -208,5 +208,68 @@ describe("One-Trick Pony", () => {
     expect(lineIn(g, plays(g, s, "ollie")).cards.length).toBe(PONY_TIMES + 1);
     const next = plantHand(g, endTurn(g, s).state, ["kickflip"]);
     expect(whyNot(g, next, "Kickflip")).not.toContain(ONE_A_TURN);
+  });
+});
+
+describe("Everything Must Go", () => {
+  const g = under("everything-must-go");
+  const deck = (s: GameState): string[] => Object.values(s.run.deck).map((c) => c.card as string);
+  const start = (n: number): GameState => newRun(game, { seed: seed(n), difficulty: "hard", tuning: "deal-everything-must-go" });
+  const does = (s: GameState, is: (a: Action) => boolean): GameState => {
+    const r = step(g, s, legalActions(g, s).find((l) => is(l.action))!.action);
+    if (!r.ok) throw new Error(`refused: ${JSON.stringify(r.rejected)}`);
+    return r.state;
+  };
+  /** The run's first fight won at once, and what it paid. */
+  const won = (n: number): GameState => {
+    const s = structuredClone(start(n));
+    read(g, s).enc.enemies.splice(1);
+    read(g, s).enc.enemies[0]!.hp = 1;
+    const up = plantHand(g, s, ["kickflip"]);
+    const line = plays(g, up, "kickflip");
+    return endTurn(g, line, `land:${read(g, line).enc.enemies[0]!.uid}`).state;
+  };
+
+  it("starts with sixty different cards by the seed, and what Hard puts in", () => {
+    const [one, two] = [deck(start(1)), deck(start(2))];
+    expect(one).toHaveLength(61);
+    expect(new Set(one).size).toBe(61);
+    expect(one.at(-1)).toBe(g.content.hardJunk);
+    expect(one.toSorted()).not.toEqual(two.toSorted());
+    expect(deck(start(1))).toEqual(one);
+  });
+
+  it("shows three of her own cards after a fight, keeps the one she takes and loses the others, and is never passed", () => {
+    let s = won(3);
+    for (let i = 0; i < 5 && s.screen.screen === "reward" && s.screen.queue[0]?.choice !== "card"; i++) s = does(s, () => true);
+    const was = deck(s);
+    const choice = (observe(g, s).screen as unknown as { choice: { own?: true; options: readonly { card: string }[] } }).choice;
+    const shown = choice.options.map((o) => o.card);
+    expect([choice.own, shown.length, shown.every((c) => was.includes(c))]).toEqual([true, 3, true]);
+    const legal = legalActions(g, s);
+    expect(legal.some((l) => l.action.t === "skipCard")).toBe(false);
+    const after = deck(does(s, (a) => a.t === "takeCard" && a.card === shown[1]));
+    expect(was.filter((c) => !after.includes(c)).toSorted()).toEqual([shown[0]!, shown[2]!].toSorted());
+    expect(after).toHaveLength(was.length - 2);
+  });
+});
+
+describe("The Same Ten", () => {
+  const g = under("the-same-ten");
+
+  it("makes a trick worth more each time it is done, on its card and for good, and no other card", () => {
+    const base = lineIn(game, plays(game, table(game, ["kickflip"]), "kickflip")).trickPoints;
+    const s = plays(g, plays(g, table(g, ["kickflip", "ollie"]), "kickflip"), "ollie");
+    const uid = lineIn(g, s).cards[0]!.uid;
+    expect(lineIn(g, s).trickPoints).toBe(base);
+    expect(lineIn(g, s).notches).toEqual({ [uid]: TEN_BETTER });
+    for (const e of read(g, s).enc.enemies) e.hp = 1;
+    const won = endTurn(g, s, `land:${read(g, s).enc.enemies[0]!.uid}`).state;
+    expect(lineRunOf(won.run)?.notches).toEqual({ [uid]: TEN_BETTER });
+  });
+
+  it("offers no card, sells none and takes none out", () => {
+    expect(rewardCards(g)).toEqual([]);
+    expect(g.content.economy.fence.removal).toBe("none");
   });
 });

@@ -2,15 +2,15 @@
 
 import type { Action } from "../actions.ts";
 import type { ByRarity, CaseTier, EndingSays, EndingSlot, Gold, Line, PassPay, PayWay, PlayableCardDef, PrizeThing, RelicDef, RelicRarity, StopDoes } from "../content.ts";
-import type { CardId, CaseId, RelicId } from "../ids.ts";
+import type { CardId, CaseId, RelicId, Seed } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
-import type { CardOffer, GameState, RewardChoice, RewardOffer, RewardRoll, RunState, ThingOffer } from "../state.ts";
+import type { CardInstance, CardOffer, GameState, RewardChoice, RewardOffer, RewardRoll, RunState, ThingOffer } from "../state.ts";
 import { cardsTaken } from "../state.ts";
 import type { EncounterKey, RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { drawFrom, drawWeighted, rollBelow, rollIndex } from "../rng.ts";
-import { cardDef, caseDef, createCard, gainPlace, relicDef } from "../engine/lookup.ts";
+import { drawFrom, drawWeighted, rollBelow, rollIndex, shuffled } from "../rng.ts";
+import { cardDef, caseDef, createCard, dropFromRun, gainPlace, relicDef } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { drive, evalAmount, evalCondition, runEffect } from "../engine/interpreter.ts";
 import { activeTriggers, fireHook } from "../engine/triggers.ts";
@@ -34,6 +34,7 @@ import { practise, restHealOf, topTier, workable } from "./off-duty.ts";
 import { setFlag } from "./flags.ts";
 import { jobDef, waysOf } from "./jobs.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
+import { removable } from "./fence.ts";
 import { shopAhead, stopPay } from "./map.ts";
 import { fightsLeft } from "./worn.ts";
 
@@ -621,10 +622,23 @@ function madeBetter(game: Game, run: RunState, key: RngKey, offer: CardOffer[], 
   return out;
 }
 
+/** The cards a run that is carved starts with (`Content.carves`): different cards of the reward pool, by the seed. */
+export const cardsToCarve = (game: Game, at: Seed): readonly CardId[] => shuffled(at, rngKeys.firstDeck(), rewardCards(game).map((c) => c.id)).slice(0, game.content.carves?.starts ?? 0);
+
+/** Cards of the run's own to choose between, no two of one name and none that may not leave the deck. */
+function ownShown(game: Game, run: RunState, key: RngKey, n: number): CardInstance[] {
+  const may = removable(game, run);
+  return shuffled(run.seed, key, may.filter((c, i) => may.findIndex((x) => x.card === c.card) === i)).slice(0, n);
+}
+
 /** Rolls a choice as it comes up (rules 123-125, 101). */
 function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choice: "deck" | "favor" }>): RewardChoice {
   if (roll.choice === "opening") return openingChoice(game, run, roll.of);
   if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.filter((c) => isOffered(game, cardDef(game.content, c).id)).map((c, i) => ({ card: cardDef(game.content, c).id, tier: roll.tier ?? prizeTier(game, run, roll.key, i) })) };
+  if (roll.choice === "card" && game.content.carves !== undefined) {
+    const own = ownShown(game, run, roll.key, game.content.carves.shows);
+    return { choice: "card", options: own.length < 2 ? [] : own.map(({ card, tier }) => ({ card, tier })), own: own.map((c) => c.uid), ...(roll.take === true ? { take: true as const } : {}) };
+  }
   if (roll.choice === "card") {
     const options = madeBetter(game, run, roll.key, rollCardOffer(game, run, roll.key, roll.tier, roll.joins, roll.cards), roll.upgraded ?? 0);
     const whole = economyValue(game, run, "wholeOffer") > 0 ? { all: true as const } : roll.picks === undefined ? {} : { picks: roll.picks };
@@ -771,7 +785,7 @@ export function rewardActions(game: Game, state: GameState): Action[] {
   if (head === undefined) return [];
   const out: Action[] =
     head.choice === "card"
-      ? [...head.options.map((o): Action => ({ t: "takeCard", card: o.card })), { t: "skipCard" }]
+      ? [...head.options.map((o): Action => ({ t: "takeCard", card: o.card })), ...(head.own === undefined ? [{ t: "skipCard" } as const] : [])]
       : head.choice === "thing"
         ? head.options.map((_, at): Action => ({ t: "takeThing", at }))
         : head.options.map((relic): Action => ({ t: "takeRelic", relic }));
@@ -817,6 +831,12 @@ export function rewardAction(sim: Sim, action: Action): void {
   if (head.choice === "card" && action.t === "takeCard") {
     const offer = head.options.find((o) => o.card === action.card);
     if (offer === undefined) throw new Error(`card ${action.card} is not offered`);
+    if (head.own !== undefined) {
+      head.own.forEach((uid, i) => head.options[i] !== offer && dropFromRun(sim, uid));
+      settleRun(sim, "card");
+      screen.queue.shift();
+      return nextChoice(sim, screen);
+    }
     for (const got of (head.all === true ? head.options : [offer]).flatMap((o) => cardsTaken<CardOffer>(o))) {
       putIn(sim, got, screen.later.length);
     }
@@ -847,7 +867,7 @@ export function rewardAction(sim: Sim, action: Action): void {
   } else if (head.choice !== "card" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
     giveRelic(sim, action.relic);
-  } else if (head.choice === "card" && action.t === "skipCard") {
+  } else if (head.choice === "card" && action.t === "skipCard" && head.own === undefined) {
     const pay = passPay(sim.game, sim.state.run, head);
     if (pay !== null) {
       healRun(sim, pay.health);

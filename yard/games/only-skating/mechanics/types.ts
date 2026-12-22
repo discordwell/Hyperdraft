@@ -673,6 +673,7 @@ export type BoardView =
   | { readonly on: "no"; readonly refused: Kind | null; readonly next: Kind | null; readonly did: BarRead; readonly times: number }
   | { readonly on: "encore"; readonly times: number }
   | { readonly on: "all-the-skin"; readonly takes: number; readonly out: boolean }
+  | { readonly on: "the-same-ten"; readonly better: number }
   | { readonly on: "one-trick-pony"; readonly done: boolean; readonly times: number };
 
 /** The Wood Chipper beside her (`line/chipper.ts`): whether it has had this fight's card, how many copies come out, and the copies out in this fight, by uid. */

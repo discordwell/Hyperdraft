@@ -448,7 +448,7 @@ function Reward(props: Props) {
   const partW = home ? Math.min(HOME_PART_W, offerWidth(relics.length)) : offerWidth(relics.length);
   // What stands over the cards and under them, each with the column's gap: they have the rest of the page.
   const { won: wonH, down, told, note, way, gap } = ROUND_CARDS;
-  const rows = [...(m.won != null ? [m.beaten == null ? wonH : down] : []), ...(m.won != null && m.told != null ? [told] : []), ...(o !== null && choice?.choice === "card" && offerNotes(o.run, choice.all === true) > 0 ? [note] : []), ...(choice?.choice === "thing" ? [wonH] : []), way];
+  const rows = [...(m.won != null ? [m.beaten == null ? wonH : down] : []), ...(m.won != null && m.told != null ? [told] : []), ...(o !== null && choice?.choice === "card" && offerNotes(o.run, choice) > 0 ? [note] : []), ...(choice?.choice === "thing" ? [wonH] : []), way];
   const left = { w: body.w, h: body.h - rows.reduce((n, x) => n + x + gap, 0) };
   const picked = (n: number, between: number): Size => {
     const size = pickSize(n, left, between, cardMost(h));
@@ -466,7 +466,7 @@ function Reward(props: Props) {
             looker-screen 10: a hard fight's part page had no heading). */}
         {!home && m.won != null && <FightWon coin={m.won} boss={m.beaten ?? null} />}
         {!home && m.won != null && m.told != null && <ToldLine text={m.told} />}
-        {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} all={choice.all === true} />}
+        {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} />}
         {choice?.choice === "card" && <Offered zone={ZONE.reward} size={picked(choice.options.length, PICK_GAP)} gap={PICK_GAP} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
         {/* A Stash met on the map is titled so: after a fight on a one-way road it read as the fight's reward (the first-timer's found 13). */}
         {choice?.choice === "thing" && (

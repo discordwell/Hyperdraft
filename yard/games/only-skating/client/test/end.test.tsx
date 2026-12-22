@@ -16,18 +16,19 @@ const lost = { view: "over", result: "lost" };
 describe("the run's biggest landing", () => {
   it("is the line landed at a turn's end, and stays through a smaller one", () => {
     const one = bestOf(step("endTurn:land:1", { view: "encounter" }), null);
-    expect(one).toEqual({ deals: 420, on: "The Receiver" });
+    expect(one).toEqual({ deals: 420, on: "The Receiver", of: 1300 });
     expect(bestOf(step("endTurn:land:2", { view: "encounter" }), one)).toEqual(one);
     expect(bestOf(step("endTurn:ride", { view: "encounter" }), one)).toEqual(one);
   });
   it("is told by the biggest foe it felled, not the first it touched", () => {
     const s = step("endTurn:land:2", { view: "encounter" });
     (s.before.screen as unknown as { mech: unknown }).mech = { line: { lands: [{ foe: 2, landing: { deals: 1_023_000, fells: [2, 1] } }] }, debt: {} };
-    expect(bestOf(s, null)).toEqual({ deals: 1_023_000, on: "The Receiver" });
+    expect(bestOf(s, null)).toEqual({ deals: 1_023_000, on: "The Receiver", of: 1300 });
   });
   it("comes back out of the save, and a save from before it reads as none", () => {
-    const b: Best = { deals: 5, on: "x" };
+    const b: Best = { deals: 5, on: "x", of: 2 };
     expect(bestRead({ best: b })).toEqual(b);
+    expect(bestRead({ best: { deals: 5, on: "x" } })).toEqual({ ...b, of: 0 });
     expect(bestRead({})).toBeNull();
     expect(leftRead({ left: { name: "x", hp: "7", of: 9 } })).toBeNull();
   });

@@ -6,6 +6,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { createContext, useContext, useId } from "react";
 import type { DealDress, DealMark } from "../../../packages/shell/src/game.ts";
+import { keptNow, wonWords } from "./wheels.ts";
 
 const INK = "#14181f";
 const CREAM = "#efe6cf";
@@ -65,10 +66,66 @@ const ROSES = (
   </g>
 );
 
+/** A deck of cards thrown in the air. */
+const CARDS = (
+  <g stroke="#6b2d12" strokeWidth={3}>
+    {([[24, 30, -24], [58, 92, 38], [92, 38, 12], [150, 100, -40], [168, 34, 62], [206, 82, 8], [236, 26, -18], [262, 96, 28], [292, 48, -52], [326, 92, 14], [350, 30, 40], [378, 78, -28], [430, 36, 20], [452, 98, -46], [492, 52, 66]] as const).map(([x, y, turn], i) => (
+      <g key={x} transform={`translate(${x} ${y}) rotate(${turn})`}>
+        <rect x={-17} y={-24} width={34} height={48} rx={4} fill={CREAM} />
+        {i % 3 === 0 ? <circle r={8} fill="#c2452f" stroke="none" /> : i % 3 === 1 ? <path d="M-9 0H9M-9 9H9" /> : <path d="M0 -9L9 7H-9Z" fill="#17405f" stroke="none" />}
+      </g>
+    ))}
+  </g>
+);
+
+/** A sticking plaster, its pad in the middle. */
+const plaster = (x: number, y: number, turn: number, k = 1) => (
+  <g transform={`translate(${x} ${y}) rotate(${turn}) scale(${k})`}>
+    <rect x={-88} y={-23} width={176} height={46} rx={23} fill="#efc9a4" />
+    <rect x={-27} y={-23} width={54} height={46} fill="#fbeedb" />
+    {[-70, -56, -42, 42, 56, 70].flatMap((dx) => [-8, 8].map((dy) => <circle key={`${dx}:${dy}`} cx={dx} cy={dy} r={3} fill="#9c4f45" />))}
+  </g>
+);
+const PLASTERS = (
+  <g>
+    {plaster(258, 68, -28, 1.08)}
+    {plaster(258, 68, 30, 1.08)}
+    {plaster(26, 40, 62, 0.8)}
+    {plaster(498, 92, -52, 0.8)}
+  </g>
+);
+
+/** Ten, as it is counted on a wall. */
+const TALLY = (
+  <g stroke={CREAM} strokeWidth={11} strokeLinecap="round" fill="none">
+    {[140, 272].map((x) => (
+      <g key={x}>
+        <path d={`M${x + 14} 28L${x + 10} 108M${x + 40} 26L${x + 37} 110M${x + 66} 29L${x + 64} 107M${x + 92} 26L${x + 91} 109`} />
+        <path d={`M${x - 6} 96L${x + 112} 38`} stroke="#e9a24d" />
+      </g>
+    ))}
+  </g>
+);
+
+/** A hobby horse's head, its mane flying. */
+const PONY = (
+  <g>
+    <path d="M246 30L206 26M230 52L186 54M218 74L172 84M208 98L160 116" stroke={CREAM} strokeWidth={17} strokeLinecap="round" />
+    <path d="M190 146C196 100 210 58 240 36L240 6L264 26C292 30 322 48 356 66C370 74 370 96 354 101C340 105 328 97 312 98C296 101 290 114 292 146Z" fill="#3b2416" />
+    <circle cx={276} cy={54} r={6} fill={CREAM} />
+    <path d="M308 40L298 98M312 92C286 120 244 122 196 124" fill="none" stroke="#c2452f" strokeWidth={6} strokeLinecap="round" />
+    <path d="M345 76L352 80" stroke={CREAM} strokeWidth={5} strokeLinecap="round" />
+  </g>
+);
+
 const PAINT: Readonly<Record<string, Paint>> = {
   "hold-it": { ground: "#17405f", draw: HAND },
   no: { ground: "#7c2524", draw: SIGN },
   encore: { ground: "#33203f", draw: ROSES },
+  "everything-must-go": { ground: "#cf6a2b", draw: CARDS },
+  "all-the-skin": { ground: "#9c4f45", draw: PLASTERS },
+  "the-same-ten": { ground: "#2f3b3a", draw: TALLY },
+  "one-trick-pony": { ground: "#d69a35", draw: PONY },
 };
 /** Her own board: bare wood, rubbed where it slides. */
 const OWN: Paint = { ground: WOOD, draw: <path d="M-10 40H540M-10 74H540M-10 100H540" stroke={WOOD_DARK} strokeWidth={3} opacity={0.6} /> };
@@ -173,5 +230,6 @@ export const BOARDS_DRESS: DealDress = {
   Card: Board,
   Mark: BoardMark,
   widest: 507,
+  told: (mark) => wonWords(mark.won, keptNow()[mark.deal.id]),
   words: { wall: "Boards", one: "board", none: { title: "Your own board", line: "The run as you know it." }, again: { none: " on your own board", on: (name) => ` on ${name}` } },
 };

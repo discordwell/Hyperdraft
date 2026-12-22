@@ -81,17 +81,20 @@ function Laid<G extends GameShape>(props: { readonly deal: Deal | null; readonly
 
 /**
  * The deals laid out for a run on Hard, side by side, and the way on with none beside them; nothing for a player who is
- * offered none. `none` false where the page has its own way on with no deal (an ending's main control).
+ * offered none. `none` false where the page has its own way on with no deal (an ending's main control); `first`: the one
+ * the page speaks of, by id, laid before the others, whether its turn had come or not.
  */
-export function DealOffer<G extends GameShape>(props: { readonly send: Send<G>; readonly none?: boolean; readonly style?: CSSProperties }) {
+export function DealOffer<G extends GameShape>(props: { readonly send: Send<G>; readonly none?: boolean; readonly first?: string | null; readonly style?: CSSProperties }) {
   const deals = useStore().dealsNow();
   const { widest = 300 } = useDress();
   const phone = useForm() === "phone";
   if (deals === null || deals.offered.length === 0) return null;
   const won = (d: Deal) => deals.wall.find((m) => m.deal.id === d.id)?.won ?? 0;
+  const first = deals.wall.find((m) => m.deal.id === props.first)?.deal;
+  const laid = first === undefined ? deals.offered : [first, ...deals.offered.filter((d) => d.id !== first.id)].slice(0, Math.max(1, deals.offered.length));
   return (
     <div data-region="deals" style={{ display: "flex", alignItems: "stretch", justifyContent: "center", gap: phone ? 8 : 20, ...props.style }}>
-      {deals.offered.map((d) => (
+      {laid.map((d) => (
         <Laid key={d.id} deal={d} won={won(d)} send={props.send} style={{ flex: "1 1 0", maxWidth: widest }} />
       ))}
       {props.none !== false && <Laid deal={null} won={0} send={props.send} style={{ flex: phone ? "0 0 104px" : "0 1 190px" }} />}
@@ -102,9 +105,10 @@ export function DealOffer<G extends GameShape>(props: { readonly send: Send<G>; 
 const times = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
 /** What a mark on the wall says when pointed at: the deal by its own words and how the player has done with it. */
-function wallTip(m: DealMark, open: boolean, one: string): TipWords {
+function wallTip(m: DealMark, open: boolean, dress: DealDress): TipWords {
+  const one = oneDeal(dress);
   if (!m.seen) return { title: "Not met yet", line: open ? "It will be laid out for a later run on Hard." : `Win a run on Hard, and ${one}s are laid out for the next one.` };
-  return { title: m.deal.name, line: m.deal.face, math: m.won > 0 ? `You have won with it ${times(m.won)}.` : m.tried ? "You have not won with it yet." : "You have not tried it yet." };
+  return { title: m.deal.name, line: m.deal.face, math: m.won > 0 ? (dress.told?.(m) ?? `You have won with it ${times(m.won)}.`) : m.tried ? "You have not won with it yet." : "You have not tried it yet." };
 }
 
 /** One mark of the wall. Its words stand by the wall as a whole (`wall`), so they lie over no other mark of it. */
@@ -112,7 +116,7 @@ function WallMark(props: { readonly mark: DealMark; readonly open: boolean; read
   const dress = useDress();
   const { Mark } = dress;
   const m = props.mark;
-  const words = wallTip(m, props.open, oneDeal(dress));
+  const words = wallTip(m, props.open, dress);
   const tip = useTip(words, { anchor: props.wall });
   return (
     <span {...tip} role="img" aria-label={`${words.title}. ${words.math ?? words.line}`} data-deal-mark={m.seen ? m.deal.id : ""} data-won={m.won} style={{ display: "inline-flex", width: props.size, height: props.size }}>
@@ -123,9 +127,10 @@ function WallMark(props: { readonly mark: DealMark; readonly open: boolean; read
 
 /**
  * Every deal of the game as a small mark: won with and how often, tried, met, or not yet met. Nothing for a game with none.
- * `shown` false keeps its room and draws nothing in it, for a page that shows it by a press (app/NewRun.tsx).
+ * `shown` false keeps its room and draws nothing in it, for a page that shows it by a press (app/NewRun.tsx); `met`: one
+ * the page lays out before its turn (`DealOffer` `first`), which is met by that.
  */
-export function DealWall(props: { readonly shown?: boolean } = {}) {
+export function DealWall(props: { readonly shown?: boolean; readonly met?: string | null }) {
   const deals = useStore().dealsNow();
   const { words } = useDress();
   const phone = useForm() === "phone";
@@ -138,7 +143,7 @@ export function DealWall(props: { readonly shown?: boolean } = {}) {
         {words.wall}
       </span>
       {deals.wall.map((m) => (
-        <WallMark key={m.deal.id} mark={m} open={deals.offered.length > 0} size={size} wall={() => wall.current} />
+        <WallMark key={m.deal.id} mark={m.deal.id === props.met ? { ...m, seen: true } : m} open={deals.offered.length > 0} size={size} wall={() => wall.current} />
       ))}
     </div>
   );
