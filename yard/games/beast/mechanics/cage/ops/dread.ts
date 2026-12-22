@@ -17,7 +17,8 @@
 // - `creep n` (aimed): it gains Creeped Out n. `creepLoose n`: every loose thing does. `creepOthers n` (aimed): every
 //   loose thing but the card's thing does (Look Behind You).
 // - `doubleCreep` (aimed): its Creeped Out doubles, the stacks added credited to the card (Night Terrors).
-// - `haunt n` (power): each landing first gives every loose thing n (Overnight Challenge).
+// - `haunt n` (power): each landing first gives every loose thing n (Overnight Challenge). `hauntTwo n`: his second card
+//   each turn gives every loose thing n too.
 // - `tickNow n`: every loose thing takes n percent of its Creeped Out as Fright now, each stack's share credited to its
 //   card, and has none after (Lights Flicker, B9: a converter, it spends what it reads).
 // - `scareByCreep n` (aimed): frighten it n percent of its Creeped Out; the stacks stay (Boo!).
@@ -55,8 +56,8 @@ const NONE = "-";
 /** A thing's Creeped Out, by the card that gave each part of it. */
 export type Stacks = Record<string, number>;
 
-/** One copy of a Dread power down for the fight: the card that laid it (null for none) and its number. */
-export type DreadPower = { card: number | null; n: number };
+/** One copy of a Dread power down for the fight: the card that laid it (null for none) and its number; `twice`: it gives with his second card each turn too. */
+export type DreadPower = { card: number | null; n: number; twice?: true };
 
 /** The family's fight state (`CageState.fam.dread`), plain JSON. */
 export type DreadState = {
@@ -64,6 +65,8 @@ export type DreadState = {
   creep: Record<string, Stacks>;
   /** The landing waits for his next card: set at a turn's start, spent by his first card. */
   due: boolean;
+  /** Overnight Challenge's second give waits for his next card: set by his first card's landing, spent by the card after it. */
+  again?: true;
   /** Overnight Challenge, Contagious, Nightmare Fuel and Double Feature down, one entry a copy. */
   haunt: DreadPower[];
   contagion: DreadPower[];
@@ -141,9 +144,9 @@ function give(g: Giver, uid: number, n: number, src: string, by: "creeped" | "do
   g.port.emit(`dread:${more > 0 && by === "creeped" ? "bedtime" : by}`, total(st), uid);
 }
 
-/** The cage's `frightened` point for Fright Creeped Out landed, as for any Fright (On Camera hears it). */
-function heard(p: PointCtx, th: ThingView, n: number): void {
-  if (n > 0 && acts("frightened")) cageAt.frightened({ s: p.s, port: p.port, ctx: p.ctx, kit: p.kit, th, n });
+/** The cage's `frightened` point for Fright Creeped Out landed, as for any Fright (On Camera hears it); `over` what of it the thing could not take. */
+function heard(p: PointCtx, th: ThingView, n: number, over = 0): void {
+  if (n > 0 && acts("frightened")) cageAt.frightened({ s: p.s, port: p.port, ctx: p.ctx, kit: p.kit, th, n, over });
 }
 
 /**
@@ -154,9 +157,9 @@ function spill(p: PointCtx, from: number, past: number, card: number | null): nu
   let rest = past;
   while (rest > 0) {
     let to: ThingView | undefined;
-    for (const th of p.kit.loose()) if (th.uid !== from && th.left > 0 && (to === undefined || th.left < to.left)) to = th;
+    for (const th of p.kit.loose()) if (th.uid !== from && th.left > 0 && p.kit.takes(th, rest) > 0 && (to === undefined || th.left < to.left)) to = th;
     if (to === undefined) break;
-    const took = p.port.loseNerveFrom(to.uid, rest, card);
+    const took = p.port.loseNerveFrom(to.uid, p.kit.takes(to, rest), card);
     if (took <= 0) break;
     p.port.emit("dread:footage", took, to.uid);
     heard(p, to, took);
@@ -167,16 +170,18 @@ function spill(p: PointCtx, from: number, past: number, card: number | null): nu
 
 /**
  * Creeped Out lands n on a thing as Fright, credited to the card that gave it (LN115): its nerve first; what goes past
- * it goes on under Found Footage, makes no panic under Night Light, and is panic otherwise, as the cage's Fright is.
+ * it goes on under Found Footage, makes no panic under Night Light, and is panic otherwise, as the cage's Fright is, and it
+ * stops where the cage's stops (`takes`: Cut to Black, a card that takes nothing past its nerve).
  */
 function land(p: PointCtx, uid: number, n: number, src: string): void {
   if (n <= 0) return;
   const th = p.port.things().find((x) => x.uid === uid);
   if (th === undefined) return;
   const card = cardOfSrc(src);
-  const took = th.left > 0 ? p.port.loseNerveFrom(uid, n, card) : 0;
-  let past = n - took;
-  if (past > 0 && p.ctx.r.found_footage) past = spill(p, uid, past, card);
+  const lands = p.kit.takes(th, n);
+  const took = th.left > 0 && lands > 0 ? p.port.loseNerveFrom(uid, lands, card) : 0;
+  const rest = p.ctx.r.found_footage && n > took ? spill(p, uid, n - took, card) : n - took;
+  let past = Math.min(rest, lands - took);
   if (past > 0 && p.ctx.r.night_light) {
     p.port.emit("dread:nightLight", past, uid);
     past = 0;
@@ -185,18 +190,25 @@ function land(p: PointCtx, uid: number, n: number, src: string): void {
     p.s.panic[key(uid)] = (p.s.panic[key(uid)] ?? 0) + past;
     p.port.emit("panicked", past, uid);
   }
-  heard(p, th, n);
+  heard(p, th, n, rest - past);
 }
 
 /**
  * The landing, with his first card each turn (synthesis 9.1): Overnight Challenge gives first; then every loose thing
  * takes its Creeped Out as Fright, each stack credited to its card, once more for each Spooked on it under Blackout
- * Curtains, and once more for each Double Feature down, credited to it. The stacks stay.
+ * Curtains, and once more for each Double Feature down, credited to it. The stacks stay. The better Overnight Challenge
+ * gives again with his second card, which lands nothing: it is there for the cash-ins of that hand and the next landing.
  */
 function tick(p: PointCtx): void {
   const d = peek(p.s);
-  if (d === undefined || !d.due) return;
+  if (d === undefined) return;
+  if (d.again === true) {
+    delete d.again;
+    for (const h of d.haunt) if (h.twice === true) for (const th of p.kit.loose()) give(p, th.uid, h.n, srcOf(h.card));
+  }
+  if (!d.due) return;
   d.due = false;
+  if (d.haunt.some((h) => h.twice === true)) d.again = true;
   for (const h of d.haunt) for (const th of p.kit.loose()) give(p, th.uid, h.n, srcOf(h.card));
   for (const th of p.kit.loose()) {
     const st = d.creep[key(th.uid)];
@@ -284,7 +296,8 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     }
     case "haunt":
-      mine(w.s).haunt.push({ card: cardNow(w.port), n: w.n });
+    case "hauntTwo":
+      mine(w.s).haunt.push({ card: cardNow(w.port), n: w.n, ...(ev === "hauntTwo" ? { twice: true as const } : {}) });
       w.port.emit("power", w.n);
       return;
     case "contagion":
@@ -321,6 +334,7 @@ const at: Points = {
   turnStart: ({ s, port, kit }) => {
     const d = peek(s);
     if (d === undefined) return;
+    delete d.again;
     forgetGone(d, port);
     const loose = kit.loose();
     d.due = loose.some((th) => total(d.creep[key(th.uid)]) > 0) || (d.haunt.length > 0 && loose.length > 0);
@@ -416,11 +430,13 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return a ? "double a thing's Creeped Out" : "double its Creeped Out";
     case "haunt":
       return `for the rest of the fight, every loose thing gains Creeped Out ${num} with your first card each turn, before it lands`;
+    case "hauntTwo":
+      return `for the rest of the fight, every loose thing gains Creeped Out ${num} with each of your first 2 cards each turn`;
     case "tickNow":
       // A3 r1 fixer (page.look-alike): "and is gone" read as the card leaving, beside Cold Spot's same opening.
       return `turn the Creeped Out on every loose thing into ${asFright(k)}`;
     case "scareByCreep":
-      return `frighten ${who} by ${shareWord(k)} its Creeped Out`;
+      return k === 100 ? `frighten ${who} 1 for each Creeped Out on it` : `frighten ${who} by ${shareWord(k)} its Creeped Out`;
     case "creepByFright":
       return `every loose thing gains Creeped Out equal to ${shareWord(k)} its Fright`;
     case "blockByCreep":
@@ -522,6 +538,9 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return fright(f.stack * f.ticks);
     case "haunt":
       return fright(piled(n)) * f.loose;
+    // The second card's give lands from the next turn on: a turn's give fewer than twice the first's.
+    case "hauntTwo":
+      return fright(2 * piled(n) - n * f.turns) * f.loose;
     // It lands its share now and spends the landings the stacks had left.
     case "tickNow":
       return (fright(share(f.stack, n)) - fright(f.stack * (f.ticks - 1))) * f.loose;

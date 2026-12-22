@@ -92,11 +92,14 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const { s, uid } = one("eyes", "put_up_bars", t);
     const after = play(s, uid).state;
     expect([cageIn(after).bars, moved(s, after, thingAt(s, 0)), moved(s, after, thingAt(s, 1))]).toEqual([num("put_up_bars", t, "bars"), 0, 0]);
+    // Its better face pays for the clean break (2026-12-22): 3 bars more for the thing in the cage with no panic, none for the other.
+    const full = one("three", "put_up_bars", t, inCage([1, 0], [2, 3]));
+    expect(cageIn(play(full.s, full.uid).state).bars).toBe(num("put_up_bars", t, "bars") + opt("put_up_bars", t, "barsByClean"));
   },
   duck: (t) => {
     const { s, uid } = one("eyes", "duck", t, inCage([1, 3]));
     const after = play(s, uid).state;
-    expect([block(after) - block(s), cageIn(after).panic, cageIn(after).inCage]).toEqual([num("duck", t, "block"), { [String(thingAt(s, 1))]: 1 }, [thingAt(s, 1)]]);
+    expect([block(after) - block(s), cageIn(after).panic, cageIn(after).inCage]).toEqual([num("duck", t, "block") + 2 * opt("duck", t, "blockByCalm"), { [String(thingAt(s, 1))]: 1 }, [thingAt(s, 1)]]);
   },
   // T5 r9: Hello, Everybody! frightens every loose thing 2 and is Loud 2 (its better face Loud 4): what is loose takes
   // both, what is in the cage its Loud alone.
@@ -487,7 +490,9 @@ function noiseOnly(k: KindKey, t: number): void {
   const { s, uid } = one("mixed", k, t, inCage([2, 0]));
   const after = play(s, uid).state;
   const n = loud(k, t);
-  expect([moved(s, after, thingAt(s, 0)), moved(s, after, thingAt(s, 1)), cageIn(after).panic[String(thingAt(s, 2))] ?? 0]).toEqual([n, n, n]);
+  // Lights Out's better face makes no panic (2026-12-22): the thing in the cage stands as it stood.
+  const soft = faceAt(k, t).ops.some((o) => "cage" in o && o.cage === "softNoise");
+  expect([moved(s, after, thingAt(s, 0)), moved(s, after, thingAt(s, 1)), cageIn(after).panic[String(thingAt(s, 2))] ?? 0]).toEqual([n, n, soft ? 0 : n]);
 }
 
 /** A dare card: its bars or its Hype, one dare told to the cage, its bet to the dare, used up. */

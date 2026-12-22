@@ -23,7 +23,8 @@ export const PLAIN_KINDS = {
   // 2.2, round 5: a plain draw of two puts a card back on the draw pile (core `topdeck`), so a turn stays five cards.
   read_rules: { name: "Read Me the Rules", group: "plain", aimed: false, rarity: "common", base: face(0, c("draw", 2), topdeck(1)), upgraded: face(0, c("draw", up(2)), topdeck(1)) },
   previously_on: { name: "Previously On", group: "plain", aimed: false, rarity: "uncommon", base: face(0, c("drawByDrawn", 1)), upgraded: face(0, c("drawByDrawn", up(1))) },
-  lights_out: { name: "Lights Out", group: "plain", aimed: false, rarity: "common", base: face(5), upgraded: face(7) },
+  // 2026-12-22: its better face is the noise a full cage can stand.
+  lights_out: { name: "Lights Out", group: "plain", aimed: false, rarity: "common", base: face(5), upgraded: face(7, c("softNoise")) },
   lean_on_it: { name: "Lean on It", group: "plain", aimed: false, rarity: "common", base: face(0, block(4), c("bars", 4)), upgraded: face(0, block(up(4)), c("bars", 4)) },
   // 2026-12-21 (LN743; the balance paper's 6): Duck's calm halved, a found calm is what a big overshoot is built on, and
   // pays by the panic it takes off, here in the card's own coin. Its upgrade was two bars more; now it is the rate too

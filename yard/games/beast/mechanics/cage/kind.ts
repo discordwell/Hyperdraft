@@ -26,6 +26,7 @@ export type KindOp =
   | { readonly block: number }
   | { readonly topdeck: number }
   | { readonly bet: number }
+  | { readonly betClean: number }
   // A3 r1 (synthesis 12.2): core's look at the top of the draw pile, and a give-away (core `exhaustFromHand`: up to n
   // cards of the hand used up for the fight).
   | { readonly scry: number }
@@ -66,6 +67,8 @@ export const topdeck = (n: number): KindOp => ({ topdeck: n });
 export const scry = (n: number): KindOp => ({ scry: n });
 export const giveAway = (n: number): KindOp => ({ giveAway: n });
 export const bet = (n: number): KindOp => ({ bet: n });
+/** The dare on a door with no panic in the cage, with the prize money more it pays for each head past the first. */
+export const betClean = (n = 0): KindOp => ({ betClean: n });
 /** A face: its Loud number, then its operations. */
 export const face = (loud: number, ...ops: KindOp[]): KindFace => ({ ops, loud });
 /** Half again, at least one more: the size of a better number. */

@@ -73,7 +73,7 @@ type TermId = (typeof T)[keyof typeof T];
 /**
  * What a word a card says to the cage makes and reads, by the word (mechanics/types.ts says what each does): `makes` in
  * the card's own play, `later` what a power makes later in the fight (at a turn's start, a door, a run-in), `clears`
- * what the word takes off again before the card is done (Mic Drop and Bump in the Night calm the cage after what they frighten runs in), and for a status,
+ * what the word takes off again before the card is done (Mic Drop calms the cage after what it frightens runs in), and for a status,
  * whom it is given to and how.
  */
 type Says = {
@@ -149,9 +149,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   scareByStar: scare(T.starstruck),
   unstar: { reads: [T.starstruck] },
   scareByEscapes: scare(T.cornered),
-  uncorner: { reads: [T.cornered] },
   uncount: { reads: [T.counted] },
-  unbonus: { reads: [T.cornered, T.counted] },
   spookLoose: { makes: [T.spooked] },
   findAll: NONE,
   weld: NONE,
@@ -178,6 +176,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   creepOthers: CREEP,
   doubleCreep: { makes: [T.creeped], reads: [T.creeped] },
   haunt: { later: [T.creeped] },
+  hauntTwo: { later: [T.creeped] },
   // The stack lands as Fright now, and then the thing has none.
   tickNow: { ...scare(T.creeped), clears: [T.creeped] },
   scareByCreep: scare(T.creeped),
@@ -198,6 +197,16 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   scareClass: SCARE,
   passOn: scare(T.fright),
   runAll: { makes: [T.fright, T.push] },
+  // The clean break: no Fright goes past a nerve, or what would goes on, or its noise panics nothing.
+  stopAtNerve: { clears: [T.panic] },
+  passOver: { makes: [T.fright], clears: [T.panic] },
+  softNoise: { clears: [T.panic] },
+  barsByRun: BARS,
+  barsByClean: { makes: [T.bars], reads: [T.panic] },
+  blockByCalm: { makes: [T.block], reads: [T.panic] },
+  soothe: { reads: [T.panic, T.push] },
+  sootheHalf: { reads: [T.panic, T.push] },
+  edge: { reads: [T.fright] },
   spareTurn: NONE,
   cheapHold: NONE,
   releaseOne: { reads: [T.push] },
@@ -243,7 +252,7 @@ function cardSays(def: CardDef, tier: number): { readonly made: ReadonlyMap<Term
     if (op.op === "block") make(T.block, now);
     if (op.op === "exhaustFromHand") make(T.used, "after a choice");
     if (op.op !== "mech") continue;
-    if (op.id === "dare" && op.ev === "bet") {
+    if (op.id === "dare" && (op.ev === "bet" || op.ev === "betClean")) {
       // A dare card opens a dare, and reads those open for its forfeit (dare.step).
       make(T.dare, now);
       reads.push(T.dare);
@@ -552,6 +561,7 @@ export const terms: GameTerms = {
         "Once in the cage, a thing pushes the bars with its own push, shown on it.",
         // W1 r1, looker-rules F5: a thing's push is its own, whatever its class (the Director is Safe and pushes 22).
         "Its push is its own, whatever its class.",
+        "A thing pushes half as hard once a turn, however many cards say so.",
         "In the cage every point of panic pushes the bars one harder.",
         "As your turn ends, the door shuts if the bars cover the push in the cage.",
       ],
@@ -652,11 +662,12 @@ export const terms: GameTerms = {
       name: "calm",
       kind: "term",
       forms: ["calm", "calms", "calmed", "calming"],
-      short: "Calming the cage takes panic off everything in it. Duck takes half, and any other calm takes it all.",
+      short: "Calming takes panic off what is in the cage. Duck takes half, and any other calm takes it all.",
       page: [
-        "Calming the cage takes panic off everything in it.",
+        "Calming the cage takes panic off everything in it. There, There calms one thing: the one that pushes hardest.",
         "Duck leaves each thing half its panic, rounded down.",
-        "Any other calm leaves none: each thing falls back to its nerve. It also pays you for the panic it takes off, in bars, cards or Hype.",
+        "Any other calm leaves none: each thing falls back to its nerve.",
+        "Some calms pay you for the panic they take off, in bars, cards, Hype or Block.",
       ],
       rules: ["cage.panic"],
     }),
@@ -675,7 +686,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["quiet"],
       short: "A quiet card makes no noise: it frightens nothing but what its words say.",
-      page: ["A quiet card frightens nothing by its noise."],
+      page: ["A quiet card frightens nothing by its noise.", "A thing a quiet card brings exactly to its nerve runs in with no panic."],
       rules: ["cage.loud"],
     }),
     row({

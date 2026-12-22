@@ -59,7 +59,7 @@ const DARE_NOW: Readonly<Record<string, string>> = { open: "open", won: "won", l
 
 function dareSentence(d: Json | null): string {
   if (!isObj(d)) return "";
-  return `a dare on ${n(Number(d["bet"]), "thing", "things")}, forfeit ${d["forfeit"]} health, paying ${d["pays"]} prize money`;
+  return `a dare on ${isObj(d["clean"]) ? "a door that shuts with no panic in the cage" : n(Number(d["bet"]), "thing", "things")}, forfeit ${d["forfeit"]} health, paying ${d["pays"]} prize money`;
 }
 
 /** Where a forfeit booked now lands. */

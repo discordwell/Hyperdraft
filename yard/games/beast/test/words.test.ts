@@ -85,9 +85,9 @@ describe("a card's words, read from its operations", () => {
 
   it("the starter reads as section 4 says, at both tiers", () => {
     const want: Readonly<Record<"surprise" | "put_up_bars" | "duck" | "hello", readonly [string, string]>> = {
-      surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. Loud 1."],
-      put_up_bars: ["Put up 6 bars. Quiet.", "Put up 9 bars. Quiet."],
-      duck: ["Gain 5 Block. Calm the cage halfway: each thing's panic is halved, rounded down. Quiet.", "Gain 8 Block. Calm the cage halfway: each thing's panic is halved, rounded down. Quiet."],
+      surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. What is past its nerve lands on the loose thing furthest from its nerve. Its noise makes no panic. Loud 1."],
+      put_up_bars: ["Put up 6 bars. Quiet.", "Put up 6 bars, and 3 more for each thing in the cage with no panic. Quiet."],
+      duck: ["Gain 5 Block. Calm the cage halfway: each thing's panic is halved, rounded down. Quiet.", "Calm the cage halfway: each thing's panic is halved, rounded down. Gain 5 Block, and 2 more for each panic calmed. Quiet."],
       // T5 r9 (looker-rules finding 2): its Loud under the big line at its base face; its better face is big.
       hello: ["Frighten every loose thing 2. Loud 2.", "Frighten every loose thing 2. Loud 4."],
     };
@@ -134,7 +134,7 @@ describe("a card's words, read from its operations", () => {
     const moved = { ...bars, base: { ...bars.base, effect: bars.base.effect.map((o) => (o.op === "mech" && o.ev === "bars" ? ({ ...o, n: 13 } as Op) : o.op === "mech" && o.ev === "loud" ? ({ ...o, n: 2 } as Op) : o)) } };
     const g = wordsGame(cage, { [bars.id]: moved });
     expect(textAt("put_up_bars", 0, g)).toBe("Put up 13 bars. Loud 2.");
-    expect(textAt("put_up_bars", 1, g)).toBe("Put up 9 bars. Quiet.");
+    expect(textAt("put_up_bars", 1, g)).toBe(textAt("put_up_bars", 1));
   });
 
   // Regression (A1 r1, the verifier's finding 2): Read Me the Rules said only core's put-back, so a second one played

@@ -13,7 +13,7 @@ import { addBlock, changeStacks, defeatEnemies, defOf, drawCards, emitMech, enem
 import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
-import { hidersIn, thingDataOf } from "./data.ts";
+import { cageOps, hidersIn, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
 import { cageSay } from "./words.ts";
 
@@ -71,7 +71,7 @@ export function cardInfo(es: EncSim, card: CardUid | null): CardInfo | null {
   if (def.type === "junk") return { uid: card, kind: def.id, usedUp: false, aimed: false };
   const tier = es.run.deck[card]?.tier ?? 0;
   const face = tier > 0 ? def.upgraded : def.base;
-  return { uid: card, kind: def.id, usedUp: face.keywords.includes("exhaust"), aimed: def.type === "attack" };
+  return { uid: card, kind: def.id, usedUp: face.keywords.includes("exhaust"), aimed: def.type === "attack", words: cageOps(face.effect).map((o) => o.ev) };
 }
 
 /**

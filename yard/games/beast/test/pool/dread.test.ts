@@ -476,10 +476,10 @@ describe("P-dread: words and worth", () => {
   // Each card says what its words do, in its own words, at both faces (L52: the words are rendered from the effects).
   it("each card says its Dread words", () => {
     const said: Readonly<Record<keyof typeof DREAD_KINDS, readonly [string, string]>> = {
-      under_bed: ["Give a thing Creeped Out 4.", "Give a thing Creeped Out 6."],
+      under_bed: ["Give a thing Creeped Out 4. Frighten it 2.", "Give a thing Creeped Out 4. Frighten it 1 for each Creeped Out on it."],
       cold_spot: ["Give every loose thing Creeped Out 2.", "Give every loose thing Creeped Out 3."],
       look_behind: ["Give every other loose thing Creeped Out 2.", "Give every other loose thing Creeped Out 4."],
-      overnight: ["every loose thing gains Creeped Out 1 with your first card each turn", "Give every loose thing Creeped Out 2."],
+      overnight: ["every loose thing gains Creeped Out 1 with your first card each turn", "every loose thing gains Creeped Out 1 with each of your first 2 cards each turn"],
       night_terrors: ["Double its Creeped Out.", "Give a thing Creeped Out 4."],
       flicker: ["then turn all Creeped Out into three times as much Fright.", "then turn all Creeped Out into four times as much Fright."],
       boo: ["Frighten it by twice its Creeped Out.", "Frighten it by three times its Creeped Out."],

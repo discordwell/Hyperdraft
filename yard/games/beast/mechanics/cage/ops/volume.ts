@@ -10,7 +10,7 @@
 //   of its Loud, as it landed, as bars. Copies add their percent (the fixer's F4).
 // - `loudUp n` (Up to Eleven): every card played after it this turn is Loud n more, quiet cards too, so they cross the big
 //   line. Its own Loud is not lifted: the lift is armed by its word and starts once its card's Loud step is done.
-// - `calmAfter` (Mic Drop, Bump in the Night): the card's Fright and its noise land, the cage's too (promise 2), what they
+// - `calmAfter` (Mic Drop): the card's Fright and its noise land, the cage's too (promise 2), what they
 //   frighten runs in, and then the cage is calmed, so the cage the card leaves holds no panic.
 //
 // The family keeps no count on a fight's screen: the big noise and the panic its readers read are the cage's own counts

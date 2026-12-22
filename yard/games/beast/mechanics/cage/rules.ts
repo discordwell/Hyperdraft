@@ -194,18 +194,37 @@ export function corneredStacks(th: ThingView, times: number, ctx: RuleCtx): numb
 
 const viewOf = (port: CagePort, uid: number): ThingView | undefined => port.things().find((th) => th.uid === uid);
 
-/** Frighten one thing n: the nerve it has left first, through the chassis (the card as its source); the rest is panic. Then the families' `frightened`. */
-function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, n: number): void {
+/** How much of n Fright a loose thing takes now, the families' `room` folded in: all of it, or as far as a card lets it go. */
+function takes(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: number): number {
+  if (!acts("room") || inCage(s, th.uid)) return n;
+  return Math.max(0, Math.min(n, at.room({ s, ctx, th, card: port.card() }, Infinity)));
+}
+
+/**
+ * Frighten one thing n: the nerve it has left first, through the chassis (the card as its source); the rest is panic. Then
+ * the families' `frightened`, with what of it the thing could not take (`takes`). `most` is the most of a noise it takes:
+ * what is past that is gone, and no card sends it on.
+ */
+function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, n: number, most?: number): void {
   if (n <= 0) return;
   const th = viewOf(port, uid);
   if (th === undefined) return;
-  const took = th.left > 0 ? port.loseNerve(uid, n) : 0;
-  const past = n - took;
+  const lands = takes(s, port, ctx, th, Math.min(n, most ?? n));
+  const took = th.left > 0 && lands > 0 ? port.loseNerve(uid, lands) : 0;
+  const past = lands - took;
   if (past > 0) {
     s.panic[key(uid)] = (s.panic[key(uid)] ?? 0) + past;
     port.emit("panicked", past, uid);
   }
-  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n });
+  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: most === undefined ? n - lands : 0 });
+}
+
+/** Bring a loose thing to its nerve, so it runs in: a card that says a thing runs in now does it whatever stops Fright short of a nerve. */
+function toNerve(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): void {
+  const th = viewOf(port, uid);
+  if (th === undefined || th.left <= 0) return;
+  port.loseNerve(uid, th.left);
+  if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n: th.left, over: 0 });
 }
 
 /** Frighten every loose thing n. */
@@ -271,9 +290,13 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): voi
   if (s.louder > 0) landed *= 2 ** s.louder;
   // Earplugs says so where it keeps the noise off a thing in the cage (T5 r9, looker-screen S5).
   if (ctx.r.earplugs && s.inCage.length > 0) port.emit("earplugs", landed);
+  // 2026-12-22: the part of the noise that may panic a thing; the rest frightens it as far as its nerve (Lights Out's
+  // better face, Make Some Noise!'s extra). All of it is noise: it counts in the big noise, and what hears it hears it.
+  const rough = acts("noisePanic") ? at.noisePanic({ s, ctx, card, landed, big: isBig }, landed) : landed;
   for (const th of port.things()) {
     if (ctx.r.earplugs && inCage(s, th.uid)) continue;
-    frighten(s, port, ctx, th.uid, landed * (1 + spookedOn(s, th.uid)));
+    const times = 1 + spookedOn(s, th.uid);
+    frighten(s, port, ctx, th.uid, landed * times, Math.max(rough * times, rough < landed ? th.left : 0));
   }
   if (isBig) s.noise += landed;
   if (ctx.r.popper && loud >= ctx.t.popperLoud) {
@@ -287,6 +310,9 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): voi
 const idle = (port: CagePort, why: IdleWhy): void => port.emit("idle", IDLE_WHY.indexOf(why));
 
 // ---- doors and bursts (2.5, 2.6, 5, 12.2) --------------------------------------------------------------------------
+
+/** The panic in the cage. */
+export const panicIn = (s: CageState): number => s.inCage.reduce((n, uid) => n + (s.panic[key(uid)] ?? 0), 0);
 
 /** Take things off the cage's lists as they leave the fight. */
 function forget(s: CageState, uids: readonly number[]): void {
@@ -316,7 +342,8 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   });
   // A3 r1: a door's heads, its cell's and a dare's count each thing by `headsOf` (Special Guest).
   const heads = views.reduce((n, th) => n + headsOf(s, th, ctx), 0);
-  const mark: TurnMark = { kind: "door", heads, held: how.held, mid: how.mid };
+  const panic = panicIn(s);
+  const mark: TurnMark = { kind: "door", heads, held: how.held, mid: how.mid, ...(panic > 0 ? { panic } : {}) };
   s.marks.push(mark);
   const before = s.bars;
   if (!how.hundred) {
@@ -472,11 +499,12 @@ const calming = (s: CageState): NonNullable<CageState["calming"]> => (s.calming 
 /**
  * Calm the cage: each thing in it keeps `keep` percent of its own panic, rounded down, and the rest is gone; returns the
  * panic taken off. The one calm there is: a found calm keeps none, so everything falls back to its nerve, and Duck's
- * keeps half.
+ * keeps half. `one`: calm this thing alone (There, There).
  */
-function calm(s: CageState, port: CagePort, ctx: RuleCtx, keep = 0): number {
+function calm(s: CageState, port: CagePort, ctx: RuleCtx, keep = 0, one?: number): number {
   let taken = 0;
   for (const uid of s.inCage) {
+    if (one !== undefined && uid !== one) continue;
     const had = s.panic[key(uid)] ?? 0;
     const left = shareFloor(had, keep);
     taken += had - left;
@@ -484,19 +512,21 @@ function calm(s: CageState, port: CagePort, ctx: RuleCtx, keep = 0): number {
     else delete s.panic[key(uid)];
   }
   if (taken > 0) calming(s).taken += taken;
-  if (s.inCage.length > 0) port.emit("calmed", taken);
+  if (s.inCage.length > 0) port.emit("calmed", taken, one);
   if (s.inCage.length > 0 && acts("calmed")) at.calmed({ ...pointCtx(s, port, ctx), taken });
   return taken;
 }
 
-/** A card is done: what it pays for the panic its calms took off (`barsByCalm`, `drawByCalm`), in its words' order. */
+/** A card is done: what it pays for the panic its calms took off (types.ts `CalmPay`), in its words' order. */
 function payCalm(s: CageState, port: CagePort, ctx: RuleCtx): void {
   const c = s.calming;
   if (c === undefined) return;
   delete s.calming;
   for (const p of c.pays) {
     if (p.ev === "barsByCalm") addBars(s, port, ctx, shareFloor(c.taken, p.n));
-    else if (p.n > 0) draw(s, port, Math.floor(c.taken / p.n));
+    else if (p.ev === "blockByCalm") {
+      if (c.taken > 0) port.block(c.taken * p.n);
+    } else if (p.n > 0) draw(s, port, Math.floor(c.taken / p.n));
   }
 }
 
@@ -507,6 +537,8 @@ function payCalm(s: CageState, port: CagePort, ctx: RuleCtx): void {
 export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
   return {
     frighten: (uid, n) => frighten(s, port, ctx, uid, n),
+    takes: (th, n) => takes(s, port, ctx, th, n),
+    toNerve: (uid) => toNerve(s, port, ctx, uid),
     frightenLoose: (n) => frightenLoose(s, port, ctx, n),
     loose: () => loose(s, port),
     caged: () => caged(s, port),
@@ -522,6 +554,11 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     spendHype: () => spendHype(s, port, ctx),
     draw: (n) => draw(s, port, n),
     calm: () => calm(s, port, ctx),
+    calmHardest: () => {
+      const uid = pickLock(s, port, ctx);
+      return uid === null ? null : { uid, taken: calm(s, port, ctx, 0, uid) };
+    },
+    payByCalm: (ev, n) => void calming(s).pays.push({ ev, n }),
     runIn: () => runIn(s, port, ctx),
     door: (who, how) => door(s, port, who, { held: how.held, mid: how.mid, hundred: false }, ctx),
     idle: (why) => idle(port, why),
@@ -749,8 +786,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       // Last One In (13.5, G2): the module picks the thing, frightens it to its nerve, and it runs in now.
       const uid = pickRunner(s, port, ctx);
       if (uid === null) return;
-      const th = viewOf(port, uid);
-      if (th !== undefined && th.left > 0) frighten(s, port, ctx, uid, th.left);
+      toNerve(s, port, ctx, uid);
       runIn(s, port, ctx);
       return;
     }

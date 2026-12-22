@@ -21,7 +21,10 @@ import { andList } from "../../../../packages/core/src/index.ts";
 import type { CageState, RuleCtx } from "../types.ts";
 import { key } from "../types.ts";
 import { NOISE_CARRIERS, TROPHIES } from "../../content/relics.ts";
-import { makersOf } from "../../content/statuses.ts";
+import { CORNERED } from "../../content/keys.ts";
+import { answersTo, makersOf } from "../../content/statuses.ts";
+import { KINDS } from "./cards.ts";
+import type { Kind } from "./cards.ts";
 import { trophiesOf } from "./data.ts";
 import { poolCounts } from "./ops/index.ts";
 import { cagePort, viewOf } from "./port.ts";
@@ -119,6 +122,7 @@ function setCornered(es: EncSim, s: CageState, e: EnemyState, n: number): void {
  * does and where in the turn, in core's terms (sim counts.ts reads each in play).
  */
 export function cageCounts(): readonly CountDef[] {
+  const uncornered = answersTo(CORNERED, Object.values(KINDS) as Kind[]).length > 0;
   return [
     {
       id: "fright",
@@ -214,11 +218,11 @@ export function cageCounts(): readonly CountDef[] {
       set: (es, s, n, foe) => {
         for (const e of named(es, foe)) setCornered(es, stateOf(s), e, n);
       },
-      // A3 r1: the pool's There, There takes it off (P-marks), so the sentence and its claims say a card lowers it.
-      says: "It got out of my cage. It hits half again as hard for each time, until I cage it or a card takes it off.",
-      // Raised by a burst at the turn's end; lowered by There, There, and gone with the thing into a cell. Taken away, its
-      // hits land softer.
-      claims: { raisedBy: ["turn"], loweredBy: ["card"], does: [{ move: "costs", when: "foes" }] },
+      // A card lowers it while a card of the pack answers Cornered (content/statuses.ts `ANSWERS`): There, There did until
+      // the clean break (2026-12-22), and the sentence and its claims are read from the pack.
+      says: `It got out of my cage. It hits half again as hard for each time, until I cage it${uncornered ? " or a card takes it off" : ""}.`,
+      // Raised by a burst at the turn's end, and gone with the thing into a cell. Taken away, its hits land softer.
+      claims: { raisedBy: ["turn"], loweredBy: uncornered ? ["card"] : [], does: [{ move: "costs", when: "foes" }] },
       mechanic: "the cage",
     },
     {

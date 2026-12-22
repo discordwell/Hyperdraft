@@ -12,7 +12,7 @@
     {
       "id": "cage.push",
       "by": "cage",
-      "text": "Once in the cage, a thing pushes the bars with its own push, shown on it. Keter things push hardest.",
+      "text": "Once in the cage, a thing pushes the bars with its own push, shown on it. Keter things push hardest. A thing pushes half as hard once a turn, however many cards say so.",
       "kind": "behaviour",
       "examples": [
         "push-by-class"
@@ -21,7 +21,7 @@
     {
       "id": "cage.panic",
       "by": "cage",
-      "text": "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none.",
+      "text": "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none on what it calms.",
       "kind": "exact",
       "examples": [
         "panic-duck",
@@ -75,7 +75,7 @@
     {
       "id": "cage.loud",
       "by": "cage",
-      "text": "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. A quiet card frightens nothing.",
+      "text": "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. A quiet card frightens nothing. A noise that makes no panic frightens a thing as far as its nerve, and no further.",
       "kind": "behaviour",
       "examples": [
         "loud-everything"
@@ -132,7 +132,7 @@
     {
       "id": "cage.their-turn",
       "by": "cage",
-      "text": "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move.",
+      "text": "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move, and so does a thing Cut to Black stops.",
       "kind": "behaviour",
       "examples": [
         "their-turn",
@@ -233,7 +233,7 @@
     {
       "id": "dare.bet",
       "by": "dare",
-      "text": "A dare card bets that the next door you shut holds a number of things or more. It is used up when played.",
+      "text": "A dare card bets on the next door you shut: most bet that it holds a number of things or more, and Don't Flinch that no panic is in the cage as it shuts. It is used up when played.",
       "kind": "behaviour",
       "examples": [
         "dare-met",
@@ -266,7 +266,7 @@
     {
       "id": "dare.won",
       "by": "dare",
-      "text": "Won, a dare pays 5 prize money for each thing it bets on.",
+      "text": "Won, a dare pays 5 prize money for each thing it bets on. Don't Flinch's pays 10.",
       "kind": "exact",
       "examples": [
         "dare-met"
@@ -351,7 +351,7 @@
     },
     {
       "n": 4,
-      "text": "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage halfway: each thing's panic is halved, rounded down. A calm he finds takes all of it, and pays for what it takes.",
+      "text": "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage halfway: each thing's panic is halved, rounded down. A calm he finds takes all of it from what it calms.",
       "rules": [
         "cage.push",
         "cage.panic"
@@ -408,7 +408,7 @@
     },
     {
       "n": 9,
-      "text": "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize takes a thing's move; a card that gives one is used up, and a boss that counts still counts the move he loses.",
+      "text": "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize or Cut to Black takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
       "rules": [
         "cage.their-turn",
         "cage.count"
