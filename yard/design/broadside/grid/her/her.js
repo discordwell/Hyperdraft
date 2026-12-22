@@ -5,6 +5,7 @@ import { U, cellOf, districtOf } from './skin.js'
 import { body, half, STEM } from './body.js'
 import { ice, ICE } from './around.js'
 import { Fx, RUN, Track } from './fx.js'
+export { dawn, eyes, folk } from './dawn.js'
 import { sound } from '../pieces/pieces.js'
 const all = new Set(), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }
 /** a swing of so great a weight: it gathers for a third of the time, goes on at one speed, and takes longer still to come to rest */
@@ -81,20 +82,20 @@ function follow(p, dt) {
   p.sway.rotation.x = p.heel + clamp(-p.swing * 0.035, -0.03, 0.03) + 0.0016 * Math.sin(clock * 0.31); p.sway.position.z = p.shove; U.uLag.value.set(clamp(p.swing * 0.5, -0.3, 0.3), clamp(p.drive * 14, -500, 500))
   if (!jump && (Math.abs(vx) > 1 || Math.abs(w) > 0.01)) { const at = (u, v) => [x + u * c - v * s, z + u * s + v * c]; for (let i = -2; i <= 2; i++) track.stamp(...at(-168, i * 26), 30, 0.95, 0.15); for (const k of [-1, 1]) { track.stamp(...at(-152, k * 62), 22, 0.9, 0); track.stamp(...at(-152, k * 62), 38, 0, 0.8); track.stamp(...at(152, k * 34), 16, 0.7, 0); track.stamp(...at(152, k * 34), 28, 0, 0.6) } }
   const L = p.leans ?? 0, push = U.uPush.value, ease = (v, to, k = 5) => v + (to - v) * (1 - Math.exp(-dt * k)); push.set(ease(push.x, Math.max(0, L)), ease(push.y, Math.max(0, -L)), ease(push.z, Math.max(0, -L)), ease(push.w, Math.max(0, L))); U.uDrive.value = ease(U.uDrive.value, p.goes ?? 0, 2.2)
-  p.guns.forEach((g, i) => { const t = clock - g.at, busy = t < 2.4, [o1, g1] = !busy ? g.want : t < 0 ? [0, 0] : [1, t < 0.55 ? 1 : 0]; // what has fired is dark at once: a gun that glowed on looked like a loaded one
-     g.open = ease(g.open, o1, busy ? 20 : 2.2); g.glow = ease(g.glow, g1, busy ? (t < 0.55 ? 24 : 9) : 1.2); g.flash *= Math.exp(-dt * 5); g.leak = ease(g.leak ?? 0, t < 0 && t > -4 ? smooth(-0.9, -0.05, t) : 0, 12); U.uGun.value[i].set(g.open, g.glow, g.flash, g.leak) })
+  p.guns.forEach((g, i) => { const t = clock - g.at, busy = t < 2.4, [o1, g1] = p.dawn ? g.say : !busy ? g.want : t < 0 ? [0, 0] : [1, t < 0.55 ? 1 : 0]; // what has fired is dark at once: a gun that glowed on looked like a loaded one
+     g.open = ease(g.open, o1, busy ? 20 : 2.2); g.glow = ease(g.glow, g1, p.dawn ? 7 : busy ? (t < 0.55 ? 24 : 9) : 1.2); g.flash *= Math.exp(-dt * 5); g.leak = ease(g.leak ?? 0, p.dawn ? g.say[2] : t < 0 && t > -4 ? smooth(-0.9, -0.05, t) : 0, 12); U.uGun.value[i].set(g.open, g.glow, g.flash, g.leak) })
   for (let i = 0; i < LIGHTS; i++) { const to = p.dark.includes(i) ? 1 : 0; p.out[i] = Math.abs(to - p.out[i]) < 0.004 ? to : ease(p.out[i], to, 2.0); const v = p.out[i]; U.uOut.value[i] = to && v < 0.9 ? clamp(v + (Math.sin(clock * 41 + i) > 0.1 ? 0.45 : -0.1)) : v }
 }
 /** her shadows on herself are painted again when she or the light has moved, and twice a second for whatever small thing stirs on her */
 let drawn = '', due = 0
 function shadows() {
-  const { sun } = space, q = sun.position, l = [q.x, q.y, q.z, sun.target.position.x, sun.target.position.z]; for (const p of all) l.push(p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 200, p.sway.children.length)
+  const { sun } = space, q = sun.position, l = [q.x, q.y, q.z, sun.target.position.x, sun.target.position.z]; for (const p of all) l.push(p.position.x * 4, p.position.z * 4, p.rotation.y * 400, p.sway.rotation.x * 200, p.sway.children.length, p.dawn ? 1 : 0)
   const now = l.map(Math.round).join(); if (now === drawn && clock < due) return; drawn = now; due = clock + 0.5; sun.shadow.needsUpdate = true
 }
 /** everything as it is at this second, before every picture */
 export function frame(camera, seconds) {
   const dt = clamp(seconds - clock, 0, 0.25); clock = seconds; U.uTime.value = seconds; U.uSun.value.copy(space.sun.position).sub(space.sun.target.position).normalize(); below.position.set(camera.position.x, ICE, camera.position.z - 1100); U.uPx.value = camera.projectionMatrix.elements[5] * (globalThis.innerHeight ?? 934) * Math.min(globalThis.devicePixelRatio || 1, phone ? 2 : 1.5) / 2
-  for (const p of all) { step(p); put(p); follow(p, dt); volley(p, dt); const a = p.rotation.y; U.uHer.value.set(p.position.x, p.position.z, Math.cos(a), -Math.sin(a)); const c = U.uClear.value; c.fill(0); for (const q of p.sway.children) if (q.part) c[cellOf(q.at0.x * 20, q.at0.z * 20)] = 1 }
+  for (const p of all) { step(p); put(p); follow(p, dt); volley(p, dt); const a = p.rotation.y; U.uHer.value.set(p.position.x, p.position.z, Math.cos(a), -Math.sin(a)); const c = U.uClear.value; c.fill(0); for (const q of p.sway.children) if (q.part && !p.dawn) c[cellOf(q.at0.x * 20, q.at0.z * 20)] = 1 }
   for (const w of [...waits]) if (clock >= w.t) { waits.splice(waits.indexOf(w), 1); if (w.p.act) w.go() }
   let lit = LIGHTS; for (const v of U.uOut.value) lit -= v; U.uAlive.value = lit / LIGHTS
   fx.tick(clock); track.tick(clock)
