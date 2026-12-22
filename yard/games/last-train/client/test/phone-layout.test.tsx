@@ -133,6 +133,19 @@ describe("the fight on a phone", () => {
     expect(faults).toEqual([]);
   });
 
+  // Regression (Burning Ties at 750 by 340, 2026-12-22): on a plate of 96 px a foe's two marks stood one over the other,
+  // and the lower one under the gauge.
+  it("gives one or two foes ahead on the rail plates that hold two marks side by side", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_SIZES)
+      for (const { name, input } of fights()) {
+        const l = phoneTrainLayout(box(size), input, aspectOf);
+        const rail = l.foes.filter((f) => f.place.at === "ahead" && f.plate.y === l.hero.plate.y);
+        if (rail.length > 0 && rail.length < 3) for (const f of rail) if (f.plate.w < 2 * TAP + 12) faults.push(`${size.w}x${size.h} ${name}: ${f.plate.w}`);
+      }
+    expect(faults).toEqual([]);
+  });
+
   // Regression: on the Slag Run at 844 by 390 the sight on the first ladle stood on what the second meant to do, whose
   // intent has its place at that plate's end; only the foe's own intent was looked at.
   it("stands the sight on every foe clear of what each foe means to do", () => {

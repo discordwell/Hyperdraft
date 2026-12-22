@@ -105,10 +105,19 @@ export function Price(props: { readonly n: number; readonly on: readonly string[
 const NOT_YET: CSSProperties = { filter: "saturate(0.3)", opacity: 0.78 };
 
 /** A card offered: the whole card the control that takes it, or drawn dim with no control when it can't be taken. */
-export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly tip?: TipWords; readonly why?: TipWords; readonly kindWord?: boolean }) {
+export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly actionKey: ActionKey | null; readonly zone: string; readonly w: number; readonly h: number; readonly tip?: TipWords; readonly why?: TipWords; readonly kindWord?: boolean; readonly grown?: number }) {
   const tip = useTip(props.tip ?? { title: props.face.name, line: "" });
   const why = useTip(props.why ?? { title: props.face.name, line: "" });
-  const card = <Card face={faceOf(props.face, props.uid)} w={props.w} h={props.h} zone={props.zone} tips kindWord={props.kindWord} />;
+  const grown = props.grown ?? 1;
+  const face = <Card face={faceOf(props.face, props.uid)} w={props.w} h={props.h} zone={props.zone} tips kindWord={props.kindWord} />;
+  const card =
+    grown === 1 ? (
+      face
+    ) : (
+      <span style={{ display: "block", width: props.w * grown, height: props.h * grown }}>
+        <span style={{ display: "block", width: props.w, height: props.h, transformOrigin: "0 0", transform: `scale(${grown})` }}>{face}</span>
+      </span>
+    );
   if (props.actionKey === null)
     return (
       <span {...why} role="img" aria-label={props.why?.title ?? props.face.name} style={{ display: "block", ...NOT_YET }}>
@@ -277,6 +286,8 @@ export function breaths(by: string, text: string): Said[] {
 /** An offered card: large enough that its name and words read whole. */
 export const REWARD_CARD = { w: 188, h: 262 } as const;
 const CARD = REWARD_CARD;
+/** And the face a tall page holds, drawn larger still, words and all, as far as `most`: a choice of three is the whole page. */
+const REWARD_LARGE = { w: 226, h: 315, most: 1.39 } as const;
 
 /** A Berth's offers on a page, from the legal actions (the train's hub acts), each with its fitting, flatcar and card. */
 export function berthOf(m: Model): BerthItem[] {
@@ -287,14 +298,21 @@ export function berthOf(m: Model): BerthItem[] {
   });
 }
 
+/** An offered card on the reward's page: the face it is fitted at, and how many times as large it is drawn. */
+export type RewardFace = { readonly w: number; readonly h: number; readonly grown: number };
+
 /**
- * The reward's offered card: the largest face of the three the client draws whole (the reward's, the crate's, the
- * hand's; test/faces.test.tsx) that the page's height holds over the Berth's row. Regression (early slice, verifier r3,
- * its blocker): the Berth's row kept its cards at 72 by 100 to leave the reward its room.
+ * The reward's offered card: the largest face the client draws whole (the large one, the reward's, the crate's, the
+ * hand's; test/faces.test.tsx) that the page's height holds between the strip and the Berth's row, `below` both of
+ * them. Regression (2026-12-22, a whole run photographed at 1728 by 934): three cards of 188 px stood on an otherwise
+ * empty page. Regression (early slice, verifier r3, its blocker): the Berth's row kept its cards at 72 by 100 to leave
+ * the reward its room.
  */
-export function rewardCard(box: DesignBox, below: number): { readonly w: number; readonly h: number } {
+export function rewardCard(box: DesignBox, below: number): RewardFace {
   const room = box.size.h - BAR_H - below - REWARD_AROUND;
-  return [CARD, SHOP_CARD, SLOT].find((c) => c.h <= room) ?? SLOT;
+  const { w, h, most } = REWARD_LARGE;
+  if (h <= room) return { w, h, grown: Math.min(most, room / h) };
+  return { ...([CARD, SHOP_CARD, SLOT].find((c) => c.h <= room) ?? SLOT), grown: 1 };
 }
 
 // ---- the reward --------------------------------------------------------------------------------------------------------
@@ -419,9 +437,9 @@ export function Reward(props: Props) {
   const berth = berthOf(m);
   const lay = deckRow(berth.length, props.box.size);
   const room = berth.length > 0 ? lay.h : m.berthed !== undefined ? BERTH_SET_H : 0;
-  const card = rewardCard(props.box, room);
   const won = m.won ?? null;
   const strip = props.box.form === "phone" ? 0 : rewardStrip(m);
+  const card = rewardCard(props.box, room + strip);
   const berths = berth.length > 0 ? <BerthRow berth={berth} o={o} lay={lay} /> : m.berthed !== undefined && <BerthDone set={m.berthed} o={o} />;
   const found = fittingsOf(m);
   if (found !== null)
@@ -450,7 +468,7 @@ export function Reward(props: Props) {
       {won !== null && <Haul won={won} o={o} />}
       <div className="row" data-zone={ZONE.reward} style={{ justifyContent: "center", gap: 18, flexWrap: "nowrap" }}>
         {choice.options.map((f, i) => (
-          <OfferedCard key={`${f.card}-${i}`} face={f} uid={1000 + i} actionKey={keyOf(f.card)} zone={ZONE.reward} w={card.w} h={card.h} tip={{ title: `Take ${f.name}`, line: "It goes into your deck." }} />
+          <OfferedCard key={`${f.card}-${i}`} face={f} uid={1000 + i} actionKey={keyOf(f.card)} zone={ZONE.reward} w={card.w} h={card.h} grown={card.grown} tip={{ title: `Take ${f.name}`, line: "It goes into your deck." }} />
         ))}
       </div>
       <div className="row" style={{ justifyContent: "center", gap: 10 }}>
