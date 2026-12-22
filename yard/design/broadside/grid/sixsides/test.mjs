@@ -75,15 +75,16 @@ test('the last two small ones shoot once more and run, and nobody else does', ()
   }
   for (const [kinds, due] of [[['chaser', 'chaser', 'minelayer']], [['chaser', 'icebreaker']], [['chaser'], [{ kind: 'chaser', turn: 5, way: 0, off: 0, far: 7 }]]]) { const next = end(at(kinds, due)); assert.ok(!rules.see(next).last); assert.equal(rules.over(end(next)), null) }
 })
-test('on Hard every fight brings a heavy ship from dead ahead and one from dead astern, so the wheel is needed; Regular is left alone', () => {
+test('on Hard the heavy ships come from the sides the fight names, so the wheel is needed, and no two fights name the same; Regular is left alone', () => {
   // A player who was told nothing won the first hard fight with every light and never touched the wheel (2026-12-22).
   for (const l of rules.LINEUPS) for (let seed = 1; seed <= 6; seed++) {
     const came = new Set(); let s = rules.start(seed, l.id, 'hard'), n = 0; s.hull = 99
-    const look = (was, q) => { for (const f of q.foes) if (!was.includes(f.id) && ['icebreaker', 'freighter'].includes(f.kind)) for (const from of [0, 3]) if ((f.h + 3 - q.h + 12) % 6 === from) { const [a, b] = [f.q - q.q, f.r - q.r]; if (!a || !b || a === -b) came.add(from) } }
+    const look = (was, q) => { for (const f of q.foes) if (!was.includes(f.id) && ['icebreaker', 'freighter'].includes(f.kind)) for (const from of [0, 1, 2, 3, 4, 5]) if ((f.h + 3 - q.h + 12) % 6 === from) { const [a, b] = [f.q - q.q, f.r - q.r]; if (!a || !b || a === -b) came.add(from) } }
     look([], s); while (!rules.over(s) && n++ < 5) { const was = s.foes.map((f) => f.id), { state } = rules.step(s, 'end'); look(was, state); s = state; s.hull = 99 }
-    assert.deepEqual([...came].sort(), [0, 3], `${l.id} ${seed}`)
-    assert.deepEqual(rules.start(seed, l.id, 'regular').due.length + rules.see(rules.start(seed, l.id, 'regular')).foes.length, l.foes.length)
+    assert.deepEqual([...came].sort(), [...new Set(l.hard.foes.map(([, , from]) => from).filter((from) => from !== undefined))].sort(), `${l.id} ${seed}`)
+    assert.equal(rules.start(seed, l.id, 'regular').due.length + rules.see(rules.start(seed, l.id, 'regular')).foes.length, l.foes.length)
   }
+  assert.equal(new Set(rules.LINEUPS.map((l) => String(l.hard.foes.map(([kind, , from]) => from === undefined ? '' : kind + from)))).size, rules.LINEUPS.length)
 })
 test('what is new waits: a Shutter takes one hit in the turn it is laid and three from the next, and the Fighters wreck nobody by themselves', () => {
   let fresh = 0, set = 0, sent = 0
