@@ -581,7 +581,9 @@ export function waitingWords(t: Waiting, won: boolean, clears = false, came: Cam
   // A wave that waits for the cleared room (T7 r5 fixer, 2026-12-09, looker-rules 3, looker-first-timer F2), and what
   // the rest of the Work does to it once in (A4 carry, 2026-12-19; ADDENDUM 10 item 4).
   if (t.from === "cleared") {
-    if (!clears) return `It comes in once every foe in the room has fallen, with ${t.hp} health.`;
+    // "Next turn" is the last it can wait for: a turn sooner the fight's own tell says so.
+    const latest = t.within === undefined ? "" : t.within === 2 ? ", or at the end of the next turn" : `, or within ${t.within} turns`;
+    if (!clears) return `It comes in once every foe in the room has fallen${latest}, with ${t.hp} health.`;
     const then = `This Work fells every foe in the room, so it comes in then, with ${t.hp} health`;
     if (came === null || came.struck === 0) return `${then}.`;
     return came.down ? `${then}, and the rest of the Work fells it too.` : `${then}, and the rest of the Work hits it for ${came.struck}: ${came.hp} health left.`;

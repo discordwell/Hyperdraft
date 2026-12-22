@@ -2,7 +2,7 @@
 // written from the bible's act 3 (bible/story.ts 7.3 and 7.4), which held more of the act than the pack did. Each fight
 // is won by clearing the room, as every fight of the course is (fights.ts: no step, `beats: []`). A fight of more than
 // one wave says how they come: "together" is one first wave; "in order" is a second wave the cleared room brings in
-// (rule 180), on no turn of its own, so nothing comes on an announced turn and nothing counts down (the brief's trap).
+// (rule 180), or by a set turn at the latest where the fight says so (`by`: Stone Hounds and The Keystone, 2026-12-22).
 //
 // The act's shape:
 // - the spine: three cold opens (a run meets one: The Miners, A Mender at the Wall, Lamp-eaters, the bible's three),
@@ -52,6 +52,8 @@ export type Act3Fight = {
   readonly turnOne?: TurnOne;
   /** A second wave the cleared room brings in, once ("in order"). */
   readonly then?: readonly Act3Key[];
+  /** The turn that wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). */
+  readonly by?: number;
   /** The keeper's thing it gives as it closes (story 7.4), said on its map stop before it is chosen. */
   readonly gives?: Piece;
   /** Its seam where it is not the Old Country's plain one (tuning seamMetal and seamOre). */
@@ -76,7 +78,8 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // The middle: one of the King's Miners comes for the keystone, and the moment he is felled a Stone Hound and a Mender,
   // who gets the Hound up again (2026-12-22, over whole runs on Hard: with a second Miner beside the Mender this ordinary
   // fight took the strongest player 22 health and ended 7 runs of 38, with nobody beside him 13 and none; asked for at 17).
-  { n: 301, slot: "middle", kind: "normal", name: "The Keystone", scene: "a3.mid", foes: ["household"], then: ["hound", "tender"] },
+  // They wait for turn three at most: while they waited for him to fall, the two of them cost nothing in 14 fights of 18.
+  { n: 301, slot: "middle", kind: "normal", name: "The Keystone", scene: "a3.mid", foes: ["household"], then: ["hound", "tender"], by: 3 },
   // The pool.
   // Two Miners in front of a Mender, in the menders' yard: fell one a turn and he gets one up a turn. Their bucket is the
   // King's mend.
@@ -95,10 +98,11 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // 2026-12-22 (the first turn): he raises his cudgel on turn one, and takes his card, and strikes with it from turn two.
   // With the Miner's pick it was 42 on Hard with nothing laid.
   { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "toll"], turnOne: { 1: { opensWith: [actionId("toll_4")] } }, then: ["hungry"] },
-  // Three Stone Hounds together: many small bites.
-  // 2026-12-22 (the first turn): the first bites on turn one and the two behind it growl. All three bites were 48 on
+  // Three Stone Hounds, two and then one: many small bites. The third comes on turn two at most, so a row that fells the
+  // two at once meets it whole (2026-12-22: all three stood from the start, and 9 rows of 18 felled them in one Work).
+  // 2026-12-22 (the first turn): the first bites on turn one and the one behind it growls. All three bites were 48 on
   // Hard with nothing laid.
-  { n: 304, slot: "pool", kind: "normal", name: "Stone Hounds", scene: "a3.hounds", foes: ["hound", "hound", "hound"], turnOne: { 1: { opensWith: [actionId("hound_4")] }, 2: { opensWith: [actionId("hound_4")] } } },
+  { n: 304, slot: "pool", kind: "normal", name: "Stone Hounds", scene: "a3.hounds", foes: ["hound", "hound"], turnOne: { 1: { opensWith: [actionId("hound_4")] } }, then: ["hound"], by: 2 },
   // The late fight: his folk in rows before his hall, in order, two ranks of two: a Miner and a Mender, then a Miner and
   // the Horn-blower.
   { n: 305, slot: "late", kind: "normal", name: "The King's Gate", scene: "a3.late", foes: ["household", "tender"], then: ["household", "hornblower"] },
@@ -160,7 +164,7 @@ function caseOf(f: Act3Fight): CaseDef {
   // The sack's stolen light shows every foe in the King's fight (kit.ts `KIT_FLAGS`; the course's `litWhen`).
   const course: CourseCaseData = { place: "hall", ...(f.kind === "boss" ? { litWhen: KIT.colour } : {}), ...(f.seam === undefined ? {} : { seam: f.seam }) };
   const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain) };
-  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: null }];
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null }];
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },

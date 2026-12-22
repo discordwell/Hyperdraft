@@ -610,6 +610,8 @@ export type Waiting = {
   readonly latest: number;
   /** A wave the fight's tell says comes in at this turn's end; a wave that comes in once the room is cleared; an arrival the noise told. */
   readonly from: "wave" | "cleared" | "noise";
+  /** A wave that waits for the cleared room, but not for good: the turns until it is here in any case (2026-12-22). */
+  readonly within?: number;
   /** The room it waited in: with the act's boss, whom it steps in front of, or this one (noise/waits.ts). Null: it did not. */
   readonly waited: WaitRoom | null;
   /** An arrival told by the act's noise carried into the fight, not by this fight's own (its level is the one the fight opened at). */
@@ -682,7 +684,9 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   const enc = encounterOf(o?.inner ?? null);
   if (o === null || enc === null) return [];
   const coming = wavesComing(enc);
-  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, soonest: 0, latest: 0, from: coming.when, waited: null, carried: false }));
+  const by = coming.when === "cleared" && enc.ifCleared?.then === "next" ? playedGame(o.inner).content.cases[enc.case.id]?.waves.find((w) => typeof w.turn === "number" && w.turn > enc.turn)?.turn : undefined;
+  const within = typeof by === "number" ? { within: by - enc.turn } : {};
+  const waves: Waiting[] = coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a)).map((a, k) => ({ id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, soonest: 0, latest: 0, from: coming.when, ...within, waited: null, carried: false }));
   // The act's noise carried in tells one arrival at the fight's first turn, at the level the fight opened at; one this
   // fight's own noise woke comes a mark or more above it (noise/index.ts `levelOf`; T7 r5 fixer, 2026-12-09,
   // looker-rules 5: the Great Tor's own dig told a second wolf, and both chips said the earlier fights' noise sent it).

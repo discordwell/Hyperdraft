@@ -23,7 +23,7 @@ export const hound: Foe = {
     "In the foes' turn it runs one block nearer to you, and from block 1 back to the last. No two are over one block: the second takes the next one nearer. If it loses its move it stays.",
     "It bites just before that block fires, with a card on it or none. Your Guard so far meets the bite, then the walls standing on its block or left of it.",
     "The bite is its move for the turn. Felled or stilled before the Work comes to its block, it does not bite.",
-    `Of three who open a fight, two ${GROWLS} first, and bite from the next turn on.`,
+    `Of two who open a fight together the second opens on ${GROWLS}, and bites from the next turn on.`,
   ],
   seen: true,
   enters: (x) => {

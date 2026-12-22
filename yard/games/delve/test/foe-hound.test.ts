@@ -29,13 +29,13 @@ describe("the Stone Hound bites as the Work comes to its block", () => {
     }
   });
 
-  it("bites nothing in the turn it Growls, and 2 harder from the next: two of the three who open Stone Hounds", () => {
+  it("bites nothing in the turn it Growls, and 2 harder from the next: the second of the two who open Stone Hounds, and a third is there by turn two", () => {
     const turn = asShown(fight([{ key: HOUND }, { key: HOUND, move: "Growl" }], []));
     expect([bites(turn), turn.lost]).toEqual([[[3, 16]], 16]);
     const kennel = opening("delve_fight_304" as never, { deck: [], relics: [], flags: [] }, 1);
     const lost = (a: typeof kennel, b: typeof kennel) => a.run.hp - b.run.hp;
     const second = bareTurn(kennel);
-    expect([lost(kennel, second), lost(second, bareTurn(second))]).toEqual([16, 8 * 2 + 18 + 18]);
+    expect([lost(kennel, second), lost(second, bareTurn(second))]).toEqual([16, 8 * 2 + 18 + 16]);
   });
 
   it("Guard on block 1 meets it, and Guard on block 6 is too late", () => {
