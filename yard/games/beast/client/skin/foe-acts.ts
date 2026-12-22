@@ -163,6 +163,8 @@ export const STANCES = {
   shoves: (t: number): FoePose => ({ attack: (0.2 + 0.35 * heave(t)) * ease(t, 0, 260), across: 0.09 * heave(t), up: 0.03 * heave(t), tall: 1 + (0.03 + 0.08 * heave(t)) * ease(t, 0, 260), tip: -0.1 * heave(t) }),
   // The One from the Vents is up off the floor and squeezed small, its head no higher than it was, once his cards miss it.
   hides: (t: number): FoePose => ({ up: 0.34 * ease(t, 0, 320) + 0.01 * sin(t / 420), tall: 1 - 0.36 * ease(t, 0, 320), wide: 1 - 0.26 * ease(t, 0, 320), tip: 0.03 * sin(t / 700) }),
+  // The last Kennel Dog of a pack sits back with its head up while it waits for tomorrow (2026-12-22), and looks from side to side.
+  listens: (t: number): FoePose => ({ tip: -0.26 * ease(t, 0, 320), tall: 1 + 0.05 * ease(t, 0, 320), across: 0.06 * ease(t, 0, 320), spin: 0.12 * sin(t / 900) * ease(t, 320, 700) }),
   // The Head of the Table sits up with its gavel in the air while he can aim no card (its arm is act2.ts's).
   order: (t: number): FoePose => ({ tall: 1 + 0.05 * ease(t, 0, 300) }),
   // SCP-173 while he looks at it (2026-12-22): caught in the middle of a step, all its weight forward, and nothing of it

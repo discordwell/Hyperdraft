@@ -104,6 +104,8 @@ export type Piece = {
    * rooms on 20 and Over the Fence on 18, which no hand could stop.
    */
   readonly hitFirst?: 1 | 2;
+  /** How many turns each of them waits so before its own order, front first, where they do not all begin on turn two. */
+  readonly waits?: readonly (0 | 1 | 2)[];
   /**
    * For two of a kind: the first makes its first move twice, and the second starts a move ahead in its order (core
    * `EnemySlot.skip`), so one hits on turn one and both on turn two.
@@ -173,7 +175,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // Row 4. Two arms up out of the drain and a crawler between them, then one more crawler up the grate. 2026-12-22: no arm
   // with that one, for the Floodlights' reason: over six turns and 38 health, with the arms' rule or without it. With no
   // second wave it was over in two turns for grown Hard decks; the crawler makes it three, at no more health.
-  { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["storm_arm", "crawler", "storm_arm"], then: [{ things: ["crawler"], via: GRATE }], people: [RUTH_BEHIND] },
+  // 2026-12-22, later: all three hit from turn one, 17 and then 32, and no player had a hand for both and the bars. One more
+  // hits each turn now, 6, 17 and 20: on the same boards the room costs 12 health on Hard where it cost 25.
+  { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["storm_arm", "crawler", "storm_arm"], waits: [0, 1, 2], then: [{ things: ["crawler"], via: GRATE }], people: [RUTH_BEHIND] },
   // One of the last guards and a dog, then one with a net out of the gatehouse door: Office Security, for nobody else in
   // Act 3 asks anything of a deck that draws or keeps its cards. 2026-12-22 (`LIGHTER`): one guard in front, not two.
   { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "fight", things: ["gate_guard", "kennel_dog"], then: [{ things: ["security"], via: GATEHOUSE_DOOR }], people: [RUTH_BEHIND] },
@@ -293,7 +297,8 @@ function caseOf(p: Piece): CaseDef {
   const told = toldOf(s);
   const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
   const opens = (k: Foe, i: number): Partial<EnemySlot> => {
-    if (i >= (p.hitFirst ?? Infinity)) return { opensWith: actThreeWaits(k) };
+    const turns = p.waits?.[i] ?? (i >= (p.hitFirst ?? Infinity) ? 1 : 0);
+    if (turns > 0) return { opensWith: actThreeWaits(k, turns) };
     if (p.twoOnTwo !== true) return {};
     return i === 0 ? { opensWith: actThreeFirst(k) } : { skip: 1 };
   };
