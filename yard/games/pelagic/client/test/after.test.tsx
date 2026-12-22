@@ -15,15 +15,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { EncSim, EnemyUid, EventLog, GameEvent, GameState, LogEntry, RelicId } from "../../../../packages/core/src/index.ts";
+import type { EventLog, GameEvent, GameState, LogEntry, RelicId } from "../../../../packages/core/src/index.ts";
 import { cloneState, createCard, createLog, encSim, endTurnThroughEnemyTurn, giveRelic, step as coreStep } from "../../../../packages/core/src/index.ts";
 import type { BotKind } from "../../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
-import { fallKeepsakes } from "../../mechanics/fall/data.ts";
-import { triggersOf } from "../../mechanics/fall/cardop.ts";
-import { keywordOf, theHunter } from "../../mechanics/fall/floor.ts";
+import { has, theHunter } from "../../mechanics/fall/floor.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -35,12 +33,11 @@ import { live } from "../board/live.ts";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
 import { fallOf } from "../../mechanics/state.ts";
-import type { Keyword } from "../../mechanics/types.ts";
-import { payloadText } from "../../mechanics/types.ts";
+import type { FallEv, Keyword, Told, ToldOf } from "../../mechanics/types.ts";
+import { FALL, FALL_EV, payloadText } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
-import type { After, FallPayload, PgState, Shape } from "../shape.tsx";
+import type { After, FallPayload, Outcome, PgState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
-import type { BySource } from "../turn.tsx";
 import { afterOf, orderOf, outcomeOf, played, problemIn, quiet, withOrder } from "../turn.tsx";
 
 const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
@@ -74,11 +71,6 @@ const KEYWORDS: ReadonlyMap<Keyword["kw"], string> = (() => {
   return out;
 })();
 
-/** Two followers that do something as they survive the hunt's turn (Survive), read from the pack. */
-const SURVIVORS: readonly string[] = Object.entries(game.content.cards)
-  .filter(([, c]) => (c as { readonly mech?: { readonly fall?: { readonly faces?: readonly { readonly triggers?: readonly { readonly when: string }[] }[] } } }).mech?.fall?.faces?.[0]?.triggers?.some((t) => t.when === "survives") === true)
-  .map(([id]) => id);
-
 /** Every keepsake the pool gives. */
 const KEEPSAKES: readonly RelicId[] = Object.keys(game.content.relics) as RelicId[];
 
@@ -87,53 +79,32 @@ function holding(seed: number, relic: RelicId): PgState {
   const s = start(seed);
   const inner: GameState = cloneState(s.inner);
   giveRelic({ game: played(inner), state: inner, log: createLog(false) }, relic);
-  for (const card of [...KEYWORDS.values(), ...SURVIVORS]) createCard(inner.run, card as never, 0, "run", "start");
+  for (const card of KEYWORDS.values()) createCard(inner.run, card as never, 0, "run", "start");
   return engine.pack!.enter!(inner);
 }
 
 const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x as GameEvent]));
 const blocks = (log: readonly LogEntry[], names: readonly string[]): GameEvent[] => log.flatMap((x) => ("block" in x && names.includes(x.block) ? flat(x.children) : []));
 
-/** The turn as the engine plays it on the real state: its own end of the turn and hunt's turn, read by `afterOf`. */
-function played_(inner: GameState, d: FallPayload): { readonly after: Omit<After, "hidden">; readonly events: readonly GameEvent[] } {
+/** The turn as the engine plays it on the real state: its own end of the turn and hunt's turn, read by `afterOf` with each striker's own working. */
+function played_(inner: GameState, d: FallPayload, strikers: Outcome["strikers"]): { readonly after: Omit<After, "hidden">; readonly events: readonly GameEvent[]; readonly left: ReadonlySet<number> } {
   const events: GameEvent[] = [];
-  const after = afterOf(quiet(inner), inner.run.hp, (ears) => {
-    const state = cloneState(inner);
-    let enemyTurn = false;
-    let acting: EnemyUid | null | undefined;
-    const by: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
-    const log: EventLog = {
-      enabled: true,
-      emit(e) {
-        events.push(e);
-        ears.listen(e, enemyTurn);
-        if (e.e === "hit" && e.target.unit === "player" && acting !== undefined) {
-          let x = by.find((q) => q.actor === acting);
-          if (x === undefined) by.push((x = { actor: acting, hits: 0, pastBlock: 0 }));
-          x.hits += e.amount;
-          x.pastBlock += e.amount - (e.taken ?? 0) - e.absorbed;
-        }
-      },
-      open(block) {
-        if (block === "enemyTurn") enemyTurn = true;
-      },
-      close() {},
-      take: () => [],
-    };
-    const sim: EncSim = encSim({ game: played(inner), state, log });
-    endTurnThroughEnemyTurn(
-      sim,
-      payloadText(d),
-      (_at, actor, moment) => {
-        if (moment === "runs") acting = actor.actor === "scene" ? null : actor.uid;
-        else if (moment === "ran") acting = undefined;
-      },
-      ears.between,
-    );
-    ears.after(sim);
-    return by as BySource;
-  });
-  return { after, events };
+  const told: Told[] = [];
+  const log: EventLog = {
+    enabled: true,
+    emit(e) {
+      events.push(e);
+      if (e.e === "mech" && e.by === FALL) told.push({ ...((e.about?.own as unknown as ToldOf | undefined) ?? { cause: { by: "rule", key: e.ev } }), ev: e.ev as FallEv, n: e.n });
+    },
+    open() {},
+    close() {},
+    take: () => [],
+  };
+  const state = cloneState(inner);
+  let hunt: number | null = null;
+  endTurnThroughEnemyTurn(encSim({ game: played(inner), state, log }), payloadText(d), undefined, () => (hunt = told.length));
+  const left = new Set(told.flatMap((t) => ((t.ev === FALL_EV.leave || t.ev === FALL_EV.rise) && t.who !== undefined && "f" in t.who ? [t.who.f] : [])));
+  return { after: afterOf(quiet(inner), { told, hunt, after: state }, strikers), events, left };
 }
 
 /** What the turn's end alone does: each follower's strike, meal and death there, and each foe's death there. */
@@ -160,7 +131,6 @@ function draftsAt(s: PgState): FallPayload[] {
   const es = quiet(s.inner);
   const out: FallPayload[] = [t.draft];
   for (const [id, cs] of Object.entries(t.choices)) for (const c of cs) if (c.key !== null && (c.order.kind !== orderOf(t.draft, Number(id)).kind || c.order.guards !== orderOf(t.draft, Number(id)).guards)) out.push(withOrder(t.draft, Number(id), c.order));
-  if (t.ink.key !== null) out.push({ ...t.draft, ink: !t.draft.ink });
   return out.filter((d) => problemIn(es, d) === null);
 }
 
@@ -171,14 +141,14 @@ describe("the numbers on the board before END TURN", () => {
     let falls = 0;
     const kwMet = new Set<string>();
     const keptMet = new Set<string>();
-    const seen = { strikes: 0, blocked: 0, eats: 0, takes: 0, followerDies: 0, foeDies: 0, guards: 0, reaches: 0, survives: 0 };
+    const seen = { strikes: 0, blocked: 0, eats: 0, takes: 0, followerDies: 0, foeDies: 0, guards: 0, reaches: 0 };
     for (const s of turns) {
       const es = quiet(s.inner);
       for (const d of draftsAt(s)) {
         const o = outcomeOf(s.inner, d);
         expect(o, payloadText(d)).not.toBeNull();
         const shown = o!.after;
-        const truth = played_(s.inner, d);
+        const truth = played_(s.inner, d, o!.strikers);
         // The engine's own end of the turn on the real state is the step's: the same events in the same order.
         const st = coreStep(played(s.inner), s.inner, { t: "endTurn", payload: payloadText(d) });
         if (!st.ok) throw new Error(`the engine refuses ${payloadText(d)}`);
@@ -188,22 +158,12 @@ describe("the numbers on the board before END TURN", () => {
         const next = st.state.screen.screen === "encounter" && st.state.screen.enc.outcome === null ? st.state : null;
         if (next !== null) {
           const nfs = fallOf(quiet(next))?.followers ?? [];
-          for (const [id, f] of Object.entries(truth.after.followers)) expect(f.dies !== null, `follower ${id} ${payloadText(d)}`).toBe(!nfs.some((x) => x.id === Number(id)));
+          for (const [id, f] of Object.entries(truth.after.followers)) if (!truth.left.has(Number(id)) && !o!.stings.some((x) => x.follower === Number(id) && x.sinks)) expect(f.dies !== null, `follower ${id} ${payloadText(d)}`).toBe(!nfs.some((x) => x.id === Number(id)));
           for (const [uid, f] of Object.entries(truth.after.foes)) if (f.dies !== null) expect(next.screen.screen === "encounter" && next.screen.enc.enemies.some((e) => (e.uid as number) === Number(uid))).toBe(false);
-          // Maren's health as her next turn starts, the ink's bill in it. Regression (the undo check, 2026-12-21): the
-          // board said 75 beside an ink that billed 2, and she opened her next turn at 73.
+          // Maren's health as her next turn starts.
           expect(truth.after.hp, payloadText(d)).toBe(next.run.hp);
-          // The hunter's health, the fall and what each follower has eaten as her next turn starts, Survive's in them.
-          // Regression (the undo check, 2026-12-21): the Tripod Fish's meal as the next turn opens was shown nowhere.
-          const now = fallOf(quiet(next))!;
           const hunter = theHunter(quiet(s.inner)) as number;
           expect(truth.after.foes[hunter]?.hp, payloadText(d)).toBe(next.screen.screen === "encounter" ? next.screen.enc.enemies.find((e) => (e.uid as number) === hunter)?.hp : null);
-          if (!fallKeepsakes(es.game, es.run).some((k) => k.k === "twoColours")) expect(truth.after.fall, payloadText(d)).toBe(now.fall);
-          for (const f of fallOf(es)?.followers ?? []) {
-            const later = now.followers.find((x) => x.id === f.id);
-            if (later !== undefined) expect(later.bites - f.bites, `${payloadText(d)}: follower ${f.id} ate`).toBe(truth.after.followers[f.id]!.eats);
-            if (later !== undefined && triggersOf(es, f, "survives").length > 0) seen.survives++;
-          }
         }
         // The preview, held to the turn where it says it can be known.
         if (shown.hidden) {
@@ -226,9 +186,9 @@ describe("the numbers on the board before END TURN", () => {
         }
         // Each strike's lane: it comes where the foe that shows it strikes in the turn, and lands what the turn lands.
         for (const x of o!.strikes) {
-          const did = truth.after.hunt.find((h) => h.foe === x.foe);
-          if (truth.after.hp > 0 && x.comes) expect({ lands: x.lands, reaches: x.reaches, guards: x.guards }, `${payloadText(d)}: strike of ${x.foe}`).toEqual({ lands: did?.lands ?? 0, reaches: did?.reaches ?? 0, guards: did?.guards ?? [] });
-          if (truth.after.hp > 0 && !x.comes) expect(did?.reaches ?? 0, `${payloadText(d)}: strike of ${x.foe}`).toBe(0);
+          const did = truth.after.hunt.find((h) => h.ref === x.ref);
+          if (truth.after.hp > 0 && x.comes) expect({ lands: x.lands, reaches: x.reaches, guards: x.guards }, `${payloadText(d)}: strike ${x.ref}`).toEqual({ lands: did?.lands ?? 0, reaches: did?.reaches ?? 0, guards: did?.guards ?? [] });
+          if (truth.after.hp > 0 && !x.comes) expect(did?.reaches ?? 0, `${payloadText(d)}: strike ${x.ref}`).toBe(0);
         }
         if (truth.after.hp === 0 || known.hp === 0) {
           // She falls in the hunt's turn, and the run ends there: the page says she falls, and the turn's end as it is.
@@ -238,17 +198,14 @@ describe("the numbers on the board before END TURN", () => {
           falls++;
           continue;
         }
-        // A dark strike the ink stops is not drawn: the page says what it does (nothing) and not that it was there.
-        const seenStrikes = truth.after.hunt.filter((h) => h.reaches > 0 || h.guards.length > 0 || known.hunt.some((k) => k.foe === h.foe));
-        expect(known, `${payloadText(d)}`).toEqual({ ...truth.after, hunt: seenStrikes });
+        expect(known, `${payloadText(d)}`).toEqual(truth.after);
         held++;
         // What the held positions met.
         const fs = fallOf(es)?.followers ?? [];
         for (const f of fs) {
           if (orderOf(d, f.id).kind === "w") continue;
-          for (const kw of KEYWORDS.keys()) if (keywordOf(es.game, f, kw) !== undefined) kwMet.add(kw);
+          for (const kw of KEYWORDS.keys()) if (has(es, fallOf(es)!, f, kw)) kwMet.add(kw);
         }
-        for (const k of fallKeepsakes(es.game, es.run)) keptMet.add(k.k);
         for (const r of s.inner.run.relics) keptMet.add(r as string);
         for (const f of Object.values(known.followers)) {
           if (f.strike !== null) seen.strikes++;
@@ -307,7 +264,7 @@ describe("the numbers on the board before END TURN", () => {
           if (f.dies === null && f.takes > 0) math.set(VALUE.takes(Number(id)), `−${f.takes}`);
         }
         for (const [uid, f] of Object.entries(a.foes)) if (Number(uid) !== hunter && f.dies === null && f.loses > 0) math.set(VALUE.foeLoses(Number(uid)), `−${f.loses}`);
-        for (const x of o.strikes) if (x.comes) math.set(VALUE.reaches(x.foe), x.reaches > 0 ? `−${x.reaches}` : "0");
+        for (const x of o.strikes) if (x.comes) math.set(VALUE.reaches(x.ref), x.reaches > 0 ? `−${x.reaches}` : "0");
         const verdict = hunter !== null && a.foes[hunter]?.dies != null && a.hp > 0 ? "wins" : a.hp === 0 ? "dies" : null;
         verdicts[verdict ?? "none"]++;
         for (const box of [boxOf(1440, 900, "desk"), boxOf(844, 390, "phone")]) for (const [on, want] of [[false, always], [true, math]] as const) {

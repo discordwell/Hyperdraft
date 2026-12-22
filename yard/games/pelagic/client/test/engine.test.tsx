@@ -24,10 +24,10 @@ import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { payloadText } from "../../mechanics/types.ts";
-import { engine, redraft } from "../engine.tsx";
+import { engine } from "../engine.tsx";
 import type { OrderChoice, PgObs, PgState, Shape } from "../shape.tsx";
 import { KEY, readKey } from "../shape.tsx";
-import { orderOf, quiet, sameOrder } from "../turn.tsx";
+import { orderOf, quiet, redraft, sameOrder } from "../turn.tsx";
 import { seedTaking } from "./runs.ts";
 
 const GAME = { id: "pelagic", engine, ns: namespaceOf("pelagic") };
@@ -63,8 +63,8 @@ function playOf(seed: number, bot: BotKind, cap: number): { readonly state: PgSt
   return out;
 }
 
-/** A random player's run that sets an order, inks and opens the spend step. */
-const SPENDS = seedTaking("random", ["order", "ink", "spendOpen"]);
+/** A random player's run that sets an order and opens the spend step. */
+const SPENDS = seedTaking("random", ["order", "spendOpen"]);
 const RUNS = [
   { seed: 1, bot: "greedy" as const },
   { seed: 2, bot: "greedy" as const },
@@ -98,9 +98,9 @@ describe("the sim's players through the bridge", () => {
       for (const { state, key } of run) expect(keysOf(state)).toContain(key);
       expect(run.length).toBeGreaterThan(20);
     }
-    // The client's own keys were met: orders, an ink, and the spend step.
+    // The client's own keys were met: orders and the spend step.
     const taken = played.flat().map((x) => readKey(x.key)?.t ?? null);
-    for (const t of ["order", "spendOpen", "ink"] as const) expect(taken).toContain(t);
+    for (const t of ["order", "spendOpen"] as const) expect(taken).toContain(t);
   });
 
   it("make the turn the pack's own step makes: the routed keys land the pack's state where the pack's key lands it", () => {
@@ -160,6 +160,12 @@ describe("the legal actions", () => {
       const o = engine.observe(s);
       const t = o.turn!;
       const ends = engine.legal(o).filter((l) => l.key.startsWith("endTurn:") || l.key === KEY.spendOpen);
+      // While her stones wait for their colours no turn ends, and END TURN says so.
+      if (t.end.why !== null) {
+        expect(ends).toEqual([]);
+        expect(engine.step(s, t.end.key).ok).toBe(false);
+        continue;
+      }
       expect(ends.map((l) => l.key)).toEqual([t.end.key]);
       if (t.end.key === KEY.spendOpen) {
         expect(t.spend).toMatchObject({ open: false });
@@ -180,7 +186,7 @@ describe("the legal actions", () => {
     expect(engine.step(s, KEY.order(999, { kind: "s" })).ok).toBe(false);
     const board = start(1);
     expect(engine.observe(board).turn).toBeNull();
-    expect(engine.step(board, KEY.ink(true)).ok).toBe(false);
+    expect(engine.step(board, KEY.spendBack).ok).toBe(false);
   });
 });
 
@@ -223,7 +229,7 @@ describe("the draft", () => {
   });
 
   it("is every follower waiting where there was none, and is none off a turn", () => {
-    for (const s of turns.slice(0, 40)) expect(redraft(null, s.inner)).toEqual({ orders: [], ink: false, spend: [] });
+    for (const s of turns.slice(0, 40)) expect(redraft(null, s.inner)).toEqual({ orders: [], spend: [] });
     expect(redraft(turns[0]!.draft, start(2).inner)).toBeNull();
   });
 });
@@ -259,7 +265,7 @@ describe("a change of the draft", () => {
 });
 
 describe("a run's record", () => {
-  it("of orders, inks and the spend step replays from its keys to the run's final state", () => {
+  it("of orders and the spend step replays from its keys to the run's final state", () => {
     const posted: unknown[] = [];
     const transport: Transport = { post: (_u, body) => (posted.push(JSON.parse(body)), Promise.resolve(200)), beacon: () => true };
     let now = 1_700_000_000_000;
@@ -291,7 +297,6 @@ describe("a run's record", () => {
     const lines = session.recordLines()!;
     const keys = lines.flatMap((l) => (l.t === "act" ? [l.key] : []));
     for (const t of ["order", "spendOpen"] as const) expect(keys.map((k) => readKey(k)?.t)).toContain(t);
-    expect(keys.some((k) => k.startsWith("ink:"))).toBe(true);
     const log = readRunLog(lines.map((l) => `${JSON.stringify(l)}\n`).join("")).log;
     const replayed = replayShellRun(GAME, log, null);
     if (!replayed.ok) throw new Error(refusalText(replayed.refusal));
@@ -304,7 +309,7 @@ describe("the bridge's way in", () => {
   it("holds a pack's state with every follower waiting and no spend step", () => {
     const inner: GameState = turns[0]!.inner;
     const s = engine.pack!.enter!(inner);
-    expect(s).toEqual({ inner, draft: { orders: [], ink: false, spend: [] }, spending: false });
+    expect(s).toEqual({ inner, draft: { orders: [], spend: [] }, spending: false });
     expect(engine.pack!.state(s)).toBe(inner);
   });
 });

@@ -321,11 +321,11 @@ describe("UNDO on the page", () => {
           expect(l.endTurn.y - (u.box.y + u.box.h), `${at}: just over END TURN`).toBeLessThan(40);
           expect(u.box.x, `${at}: right of the hand`).toBeGreaterThanOrEqual(l.hand.x + l.hand.w);
         } else {
-          expect(u.box.x, `${at}: between the ink and END TURN`).toBeGreaterThan(l.ink.x + l.ink.w);
+          expect(u.box.x, `${at}: between the hand and END TURN`).toBeGreaterThan(l.hand.x + l.hand.w);
           expect(u.box.x + u.box.w, at).toBeLessThan(l.endTurn.x);
           expect(Math.min(u.box.w, u.box.h), at).toBeGreaterThanOrEqual(PHONE.tap);
         }
-        for (const [what, r] of [["hand", l.hand], ["end turn", l.endTurn], ["ink", l.ink], ["sources", l.sources], ["stage", l.stage], ...(l.verdict === null ? [] : [["verdict", l.verdict] as const])] as const) expect(overlap(u.box, r), `${at}: ${what}`).toBe(false);
+        for (const [what, r] of [["hand", l.hand], ["end turn", l.endTurn], ["sources", l.sources], ["stage", l.stage], ...(l.verdict === null ? [] : [["verdict", l.verdict] as const])] as const) expect(overlap(u.box, r), `${at}: ${what}`).toBe(false);
       }
   });
 

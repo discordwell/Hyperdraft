@@ -138,7 +138,7 @@ describe("each figure the facts hold", () => {
 
   it("holds Maren's statuses and every foe's on the frame that sets them", () => {
     const held = facts.figures!(obsOf(byId("fight-statuses")));
-    expect(held.find((h) => h.figure === FIG.hero)!.statuses).toMatchObject({ inked: 1, away: 1 });
+    expect(held.find((h) => h.figure === FIG.hero)!.statuses).toMatchObject({ stung: 2 });
     expect(held.filter((h) => h.figure.startsWith("e")).some((h) => (h.statuses["grown"] ?? 0) > 0)).toBe(true);
   });
 });

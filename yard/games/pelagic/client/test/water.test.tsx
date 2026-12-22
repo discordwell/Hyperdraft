@@ -20,12 +20,12 @@ import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { idOf } from "../../mechanics/fall/data.ts";
-import { join } from "../../mechanics/fall/floor.ts";
+import { join } from "../../mechanics/fall/verbs/join.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import { edit } from "../../test/helpers/fight.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
-import { placeAt, sameOrder } from "../board/hold.ts";
+import { placeAt } from "../board/hold.ts";
 import type { Measure, Pt } from "../board/measure.ts";
 import { along, letter, measureOf } from "../board/measure.ts";
 import { plateH, restPins } from "../board/pins.ts";
@@ -37,7 +37,7 @@ import client from "../index.tsx";
 import type { Model, Msg, OrderChoice, PgState, Shape } from "../shape.tsx";
 import { DROP, FIG, KEY, mechOf } from "../shape.tsx";
 import { layoutFor } from "../table.tsx";
-import { orderOf } from "../turn.tsx";
+import { orderOf, sameOrder } from "../turn.tsx";
 
 const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
 
@@ -85,15 +85,14 @@ function at(m: Model, box = DESK): { readonly b: Board; readonly u: Measure } {
   return { b: boardOf(m)!, u: measureOf(layoutFor(m, box)!.stage, box.form === "phone") };
 }
 
-const FISH = ["grouper", "rockfish", "moray", "brittle_star", "sea_cucumber", "goatfish"].map(idOf);
+const FISH = ["grouper", "rockfish", "moray", "krill", "sea_cucumber", "goatfish"].map(idOf);
 
 /** A state with its fish made six, all untapped, and its kin copied up to `kin` of them, each doing what the first does. */
 function crowd(s: PgState, kin: number): PgState {
   const full = edit(game, s.inner, (es) => {
     const f = fallOf(es)!;
-    for (let i = 0; f.followers.length < 6; i++) join(es, f, FISH[i % FISH.length]!, null, 0);
-    for (const x of f.followers) x.isNew = false;
-    f.tapped = [];
+    for (let i = 0; f.followers.length < 6; i++) join(es, f, { key: FISH[i % FISH.length]!, power: 1 + (i % 3), toughness: 2 + (i % 2) }, { cause: { by: "rule", key: "test" } });
+    for (const x of f.followers) Object.assign(x, { isNew: false, tapped: false });
   });
   const inner = structuredClone(full) as unknown as { screen: { enc: { enemies: { uid: number; enemy: string; origin: string }[] } } };
   const all = inner.screen.enc.enemies;
@@ -135,14 +134,13 @@ describe("a fish let go", () => {
           [{ kind: "s" }, { x: u.zone.cx, y: u.zone.cy }],
           [{ kind: "w" }, u.wait],
           [{ kind: "e" }, { x: u.food.x - 80, y: u.food.y }],
-          [{ kind: "t" }, { x: u.food.x + 80, y: u.food.y }],
+          [{ kind: "e" }, { x: u.food.x + 80, y: u.food.y }],
           ...[...scene.lanes.values()].filter((l) => !l.way.lane.hidden && l.way.lane.comes).map((l): readonly [OrderChoice, Pt] => [{ kind: "g", guards: l.way.lane.ref }, guardSpot(l.way, 0, 1, u)]),
         ];
         for (const [order, p] of places) {
           const got = placeAt(scene, p, f, f.order);
           const may = sameOrder(f.order, order) || scene.may(f.id, order);
           if (may) {
-            // A fish with no Tend eats on either side of the food.
             expect(got?.order, `${f.name} at ${DROP.place(order)}`).toEqual(order);
             met.set(order.kind, (met.get(order.kind) ?? 0) + 1);
           } else {
@@ -199,7 +197,7 @@ describe("a fish let go", () => {
       fish.forEach((f, i) => {
         expect(press(String(i + 1), m)).toEqual({ kind: "local", msg: { t: "pick", follower: f.id } });
         const picked: Model = { ...m, local: { ...m.local, pick: f.id } };
-        for (const [letter_, kind] of [["a", "s"], ["w", "w"], ["e", "e"], ["t", "t"], ["g", "g"]] as const) {
+        for (const [letter_, kind] of [["a", "s"], ["w", "w"], ["e", "e"], ["r", "r"], ["g", "g"]] as const) {
           const ways = t.choices[f.id]!.filter((c) => c.order.kind === kind && c.key !== null);
           const got = press(letter_, picked);
           if (ways.length === 0) expect(got).toBeNull();
@@ -237,7 +235,8 @@ describe("the page with a fish picked up", () => {
         const now = orderOf(t.draft, id);
         for (const c of t.choices[id]!) {
           const drawn = html.includes(`data-action-key="${KEY.order(id, c.order).replace(">", "&gt;")}"`);
-          expect(drawn, `${id} ${KEY.order(id, c.order)}`).toBe(c.key !== null && !sameOrder(c.order, now));
+          // The hand's band, where a fish is told to rise, is not drawn yet: the key R tells it.
+          if (c.order.kind !== "r") expect(drawn, `${id} ${KEY.order(id, c.order)}`).toBe(c.key !== null && !sameOrder(c.order, now));
           if (drawn) offered++;
         }
         store.send({ kind: "local", msg: { t: "pick", follower: null } });

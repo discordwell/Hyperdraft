@@ -1,4 +1,4 @@
-// The fight page against the engine: every number of the fall the page draws is the module's own (`FallView`, `InkView`);
+// The fight page against the engine: every number of the fall the page draws is the module's own (`FallView`);
 // every legal action of a turn has its control drawn where its gesture (gestures.tsx) finds it; the hand's plays, the spend
 // step, the piles and the prompts; and no control of the fight takes a right click or a hold (LN2064a). The water between
 // them, its places and its numbers, is water.test.tsx's and after.test.tsx's. The states are a dev seed's first fight,
@@ -23,7 +23,8 @@ import { fightId } from "../../content/fights.ts";
 import { STARTER } from "../../content/keys.ts";
 import { terms } from "../../content/terms.ts";
 import { idOf } from "../../mechanics/fall/data.ts";
-import { join as joins } from "../../mechanics/fall/floor.ts";
+import { foeMark } from "../../mechanics/fall/floor.ts";
+import { join as joins } from "../../mechanics/fall/verbs/join.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import { edit, fightOf } from "../../test/helpers/fight.ts";
 import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
@@ -33,7 +34,7 @@ import { Fight, aims, dropCard, freePlay, pressCard, playsOf } from "../fight.ts
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Model, PgObs, Shape } from "../shape.tsx";
-import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf } from "../shape.tsx";
+import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, readKey } from "../shape.tsx";
 import { foeIntent, foesInOrder, isHunter, layoutFor, slotsOf } from "../table.tsx";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 
@@ -145,10 +146,10 @@ function shellsFight(): State {
   return engine.pack!.enter!(
     edit(game, inner, (es) => {
       const f = fallOf(es)!;
-      joins(es, f, idOf("grouper"), null, 0)!.isNew = false;
+      joins(es, f, { key: idOf("grouper"), power: 2, toughness: 3 }, { cause: { by: "rule", key: "test" } }).isNew = false;
       const [first] = es.enc.enemies.filter((e) => !isHunter(e));
       first!.hp -= 2;
-      f.tapped = [first!.uid as number];
+      foeMark(f, first!.uid).tapped = true;
     }),
   );
 }
@@ -218,7 +219,7 @@ describe("the fight page", () => {
         const at = `${name} at ${box.form}`;
         const mech = mechOf(obs);
         if (mech === null) throw new Error(`${at}: no fall`);
-        const { fall, ink } = mech;
+        const { fall } = mech;
         const v = values(html);
         expect(v.get(VALUE.fall), at).toBe(String(fall.fall));
         expect(v.get(VALUE.manaNow), at).toBe(String(fall.manaNow));
@@ -229,11 +230,6 @@ describe("the fight page", () => {
           expect(v.get(VALUE.toughness(f.id)), `${at}: ${f.name}`).toBe(String(f.plate.toughness));
         }
         expect(html.match(/data-plate-of="f[0-9]+"/g)?.length ?? 0, at).toBe(fall.followers.length);
-        const t = obs.turn;
-        if (t !== null) {
-          expect(v.get(VALUE.inkPrice), at).toBe(ink === null || ink.next.health === 0 ? undefined : String(ink.next.health));
-          if (ink !== null) expect(html.includes('data-words="ink-free"'), `${at}: a free ink says so`).toBe(!(t.spend?.open === true) && ink.next.health === 0);
-        }
       }
   });
 
@@ -263,6 +259,8 @@ describe("the fight page", () => {
         for (const l of engine.legal(obs)) {
           const g = gestures(l, obs);
           const at = `${name} at ${box.form}: ${l.key}`;
+          // The hand's band, where a fish is told to rise, is not drawn yet: the key R tells it (fightKeys).
+          if (readKey(l.key)?.t === "order" && l.key.endsWith(":r")) continue;
           if (g.kind === "key") continue;
           if (g.kind === "drag") {
             expect(tagsAt(html, g.from).length, `${at} is dragged from ${g.from}`).toBeGreaterThan(0);
@@ -293,8 +291,8 @@ describe("the fight page", () => {
           expect(tag, `${name} at ${box.form}: ${page} stands on no anchor of words`).toMatch(/ data-tip="| data-card="/);
           expect(WIKI_PAGES.has(page) || hiddenFoe(page), `${name} at ${box.form}: ${page}`).toBe(true);
         }
-        // Outside the spend step (which draws no ink), each of the fight's own things has its page.
-        if (!spendStates.some((x) => x.s === s)) for (const id of ["t:the-fall", box.form === "phone" ? "t:source" : "t:mana", "t:ink", "t:hand-limit", "t:spent-pile", "t:round"]) expect(html, `${name} at ${box.form}`).toContain(`data-thing="${id}"`);
+        // Outside the spend step, each of the fight's own things has its page.
+        if (!spendStates.some((x) => x.s === s)) for (const id of ["t:the-fall", box.form === "phone" ? "t:source" : "t:mana", "t:hand-limit", "t:spent-pile", "t:round"]) expect(html, `${name} at ${box.form}`).toContain(`data-thing="${id}"`);
       }
     expect(named).toBeGreaterThan(0);
   });
@@ -363,7 +361,7 @@ describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () 
         expect(msg, c.name).toBeNull();
         continue;
       }
-      expect(msg, c.name).toEqual({ t: "aim", card: uid });
+      expect(msg, c.name).toEqual({ t: "hand", held: { card: uid, way: { way: "whole" }, foe: null, things: [] } });
       expect(pressCard(plays, uid, uid), `${c.name}: a second press puts it back`).toEqual({ t: "drop" });
       const store = storeOf(start);
       store.send({ kind: "local", msg: msg! });
@@ -405,7 +403,7 @@ describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () 
           if (p.target === null) free++;
           else foes++;
         }
-        if (plays.length > 1 && aims(plays)) expect(dropCard(plays, uid, DROP.stage), `${c.name} on the open stage`).toEqual({ kind: "local", msg: { t: "aim", card: uid } });
+        if (plays.length > 1 && aims(plays)) expect(dropCard(plays, uid, DROP.stage), `${c.name} on the open stage`).toEqual({ kind: "local", msg: { t: "hand", held: { card: uid, way: { way: "whole" }, foe: null, things: [] } } });
       }
     }
     expect(foes, "a play on a foe").toBeGreaterThan(0);

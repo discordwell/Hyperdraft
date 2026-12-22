@@ -123,7 +123,7 @@ describe("Pelagic's scripted frames", () => {
 
   it("places a card picked up, the shop's clean-out open and the scenes gone on from as the page's own messages", () => {
     const sent: unknown[] = [];
-    frames.place(["aim:12", "removal:open", "scene:2"], (m) => sent.push(m));
+    frames.place(["hand:12", "removal:open", "scene:2"], (m) => sent.push(m));
     expect(sent).toEqual([
       { kind: "local", msg: { t: "aim", card: 12 } },
       { kind: "local", msg: { t: "scene" } },

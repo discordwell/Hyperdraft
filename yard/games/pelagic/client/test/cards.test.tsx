@@ -12,8 +12,6 @@ import type { CardDef, CardFaceView, CardId } from "../../../../packages/core/sr
 import { mechCardHead, mechCardText, tierMark } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { cardOf, faceAt } from "../../mechanics/fall/data.ts";
-import { costOf } from "../../mechanics/fall/mana.ts";
-import { fallTuning } from "../../mechanics/fall/tuning.ts";
 import { KIND_WORD, faceOf, glyphOfCard, headOf, headOfFace, pipsOf, printedFaceOf, upgradesOf } from "../cards.tsx";
 import { marks } from "../../skin/marks.ts";
 import { GLYPHS } from "../shape.tsx";
@@ -37,7 +35,6 @@ describe("every card of the pool, at both tiers", () => {
   });
 
   it("has a head of its kind, its body and its cost, read from the pack's data", () => {
-    const t = fallTuning(game);
     for (const def of POOL)
       for (let tier = 0; tier <= TOP; tier++) {
         const fc = cardOf(game, def.id as CardId)!;
@@ -47,8 +44,8 @@ describe("every card of the pool, at both tiers", () => {
         expect(head.kind, at).toBe(fc.kind);
         expect(head.words.length, at).toBeGreaterThan(0);
         if (fc.kind === "source") expect(head.cost, at).toBeNull();
-        else expect(head.cost, at).toEqual(costOf(fc, tier, t));
-        const body = fc.kind === "follower" ? (faceAt(game, fc, tier).body ?? null) : null;
+        else expect(head.cost, at).toEqual(faceAt(fc, tier).cost);
+        const body = fc.kind === "follower" ? (faceAt(fc, tier).body ?? null) : null;
         expect(head.body, at).toEqual(body === null ? null : { power: body.power, toughness: body.toughness });
       }
   });
