@@ -100,7 +100,7 @@ class Port:
                     need = s.need(cell.card, p)
                     why = (f"It needs {need} heat and has {cell.heat}" if cell.heat < need else
                            "It was laid this turn: it must stay a night first" if cell.laid >= s.turn else "No actions left")
-                    out.append(Action(f"nolock:{p}", f"Lock up {s.cards[cell.card].name}", "lock", placement=f"cell/{p}",
+                    out.append(Action(f"nolock:{p}", f"Lock up {s.cards[cell.card].name} in {place_name(p)}", "lock", placement=f"cell/{p}",
                                       disabled_reason=why))
         else:
             for p in range(len(s.cells)):
@@ -128,7 +128,7 @@ class Port:
             return make(f"Heat {place_name(m[1])}", placement=f"cell/{m[1]}")
         if verb == "lock":
             c = s.cells[m[1]].card
-            return make(f"Lock up {cards[c].name}", placement=f"cell/{m[1]}", chance=cards[c].key in DRAWS)
+            return make(f"Lock up {cards[c].name} in {place_name(m[1])}", placement=f"cell/{m[1]}", chance=cards[c].key in DRAWS)
         if verb in ("lay", "door"):
             place = f"{'cell' if verb == 'lay' else 'door'}/{m[2]}"
             if self.own:
@@ -161,7 +161,7 @@ class Port:
         if card.key == "sideways":
             doors = s.cells[t[0]].doors
             d = doors[len(doors) - 1 - t[1]]
-            return make(f"{name}: into {place_name(t[0])}", targets=(card_id(s, d, side),), placement=f"cell/{t[0]}", **more)
+            return make(f"{name}: into {place_name(t[0])}, past door {len(doors) - t[1]}", targets=(card_id(s, d, side),), placement=f"cell/{t[0]}", **more)
         if card.key in ("injury", "briefcase"):
             does = "burn" if card.key == "injury" else "sell"
             return make(f"{name}: {does} {s.cards[t].name}", targets=(f"k{t}",), **more)
@@ -184,11 +184,6 @@ class Port:
             return make(f"Take {cards[x].name}", targets=(f"k{x}",)) if self.own else make("Take a card")
         if kind == "crew":
             return make(f"Arrest {cards[x].name}", targets=(f"k{x}",))
-        if kind == "trade":
-            if x < 0:
-                return make(f"Let them take {by}")
-            return (make(f"Trade it for {cards[x].name}", targets=(f"k{x}",), chance=True) if self.own
-                    else make("Trade it for another card", chance=True))
         if kind == "press":
             return (make("Pay them 4 money", placement=f"cell/{x[1]}") if x[0]
                     else make(f"Show them {place_name(x[1])}", placement=f"cell/{x[1]}"))
@@ -302,7 +297,6 @@ def redeal(s: Site, side: int, rng: random.Random) -> None:
                 return hidden.pop(i)
         return hidden.pop()
 
-    # A trade under way: the thieves have the mirror before them, so nothing about it is hidden.
     was = {}
     for p, i in doors:
         old = s.cells[p].doors[i]

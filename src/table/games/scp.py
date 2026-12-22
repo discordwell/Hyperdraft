@@ -84,9 +84,9 @@ class SCP(TableGame):
         s, me = game.site, SEATS.index(seat)
         cards: dict[str, Any] = {}
 
-        def show(c: int, **now: Any) -> str:
+        def show(c: int, face_up: bool = False, **now: Any) -> str:
             """One card, by the id this seat knows it by, with its numbers as they are."""
-            key = card_id(s, c, me)
+            key = f"k{c}" if face_up else card_id(s, c, me)
             if not key.startswith("k"):
                 cards[key] = {"hidden": True, "side": SEATS[s.cards[c].side], **now}
                 return key
@@ -167,7 +167,7 @@ class SCP(TableGame):
             for x in options:
                 x = x[0] if isinstance(x, tuple) else x
                 if isinstance(x, int) and x >= 0:
-                    picks.append(show(x))
+                    picks.append(show(x, face_up=True))  # cards from a deck lie open before the one who chooses
         return {"who": "you" if seat == me else "foe", "kind": kind, "card": show(c), "cards": picks}
 
     def tell(self, board: dict[str, Any]) -> str:
