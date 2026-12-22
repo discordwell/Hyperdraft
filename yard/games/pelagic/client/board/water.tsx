@@ -1096,12 +1096,14 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   const meal = h.eats === null ? null : <Meal eats={h.eats} size={letter(u, 16, 11.5)} />;
   const second = v?.second ?? null;
   const rises = second !== null && h.own?.turns === true && !b.playing;
+  // Risen in the turn that plays: that bar is his life now.
+  const risen = b.playing && h.hp > h.foe.hp;
   // Its second bar is right under the first on a desk, its top behind that, and what is under its life begins under both.
   const [barLeft, foot] = [lifeLeft(u, u.hunterBar.x, life, false), u.hunterBar.y * u.k + life.h / 2];
   const more = second === null || u.phone ? 0 : word * 1.7 - 2;
   return (
     <>
-      {second !== null && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderTop: "1.6px solid", borderRadius: 99, width: word * 8.4 } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
+      {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderTop: "1.6px solid", borderRadius: 99, width: word * 8.4 } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
       <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         <span style={{ display: "inline-flex", gap: 6 }}>

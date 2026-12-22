@@ -351,7 +351,7 @@ export function paintBossWater(g: G, s: Scene): void {
     g.fillStyle = BOSS.blood(0.5 * k);
     g.fillRect(-20, -20, m.W + 40, m.H + 40);
     // It is thickest round him, and spreads.
-    const R = 760 * k + 40 * Math.sin(s.clock * 0.8);
+    const R = 60 + (700 + 40 * Math.sin(s.clock * 0.8)) * k;
     const f = g.createRadialGradient(H.x, H.y, 40, H.x, H.y, R);
     f.addColorStop(0, BOSS.blood(0.75 * k));
     f.addColorStop(0.5, BOSS.blood(0.4 * k));
