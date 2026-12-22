@@ -647,6 +647,16 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `A foe you felled joins your deck: a wall of ${n}.`;
     case "rose":
       return `A wall breaks and gets up with ${n} health.`;
+    case "swung":
+      return "A block breaks, and something hears it.";
+    case "stirred":
+      return n === 1 ? "A sleeper opens an eye." : `${n} sleepers open an eye.`;
+    case "woke":
+      return "A sleeper wakes.";
+    case "fell":
+      return n === 1 ? "A loose stone falls on you." : `${n} loose stones fall on you.`;
+    case "climbed":
+      return `The climb out is heard: ${n} noise.`;
     default:
       return null;
   }
