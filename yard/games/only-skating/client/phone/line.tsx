@@ -204,7 +204,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
         <KindCell key={k} line={v} kind={k} />
       ))}
       <Cell glyph="grip" n={v.grip} valueOf={VALUE.grip} term={TERM.grip} title="Grip" line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hands tricks give it." />
-      <Cell glyph="closing" n={v.closing.next} valueOf={VALUE.closing} term={TERM.closing} title="Closing in" line={closingWords(v.closing.next)} />
+      <Cell glyph="closing" n={v.closing.next} valueOf={VALUE.closing} term={TERM.closing} title="Closing in" line={closingWords(v.closing)} />
       {/* What hangs over her and the sand stand on her plate on a phone (table.tsx `phoneLineChips`): the row stays one
           row (T7 r6, looker-screen 2). */}
     </div>

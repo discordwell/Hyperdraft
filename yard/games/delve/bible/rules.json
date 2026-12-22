@@ -709,7 +709,7 @@
     },
     {
       "n": 25,
-      "text": "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires, and what a footing laid to its left in that Work has count as one: with c Cairns, 1 + c(c+1)/2 hits, each its own, on the foe in front as it lands. Nothing else adds to it, and Temper does not raise it.",
+      "text": "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires: with c Cairns, 1 + c(c+1)/2 hits, each its own, on the foe in front as it lands. Nothing else adds to it, and Temper does not raise it.",
       "rules": [
         "course.count"
       ],
@@ -827,7 +827,7 @@
     },
     {
       "n": 37,
-      "text": "A thing that counts two counts two, and a footing counts as one of its kind, and has every other thing standing count as one, for the cards to its right in the Work it is laid in.",
+      "text": "A thing that counts two counts two.",
       "rules": [],
       "examples": [],
       "test": "test/pool/cairn.test.ts: promise 37: Heaped Cairn counts as two Cairns and lifts only the next card"

@@ -195,7 +195,7 @@ export type TodayOp =
    * `count` is the kind it reads (`wall`) and `from` the wall its count pays from (2: 1, 1, 3, 6, 10 for 0 to 4 other
    * walls). It grows by nothing (`SpikeData.grows` 0).
    */
-  | { readonly op: "foldMend"; readonly who: Who; readonly count: FeedKind; readonly from: number }
+  | { readonly op: "foldMend"; /** Null under a deal whose walls strike nobody (course/deals.ts `harmless`). */ readonly who: Who | null; readonly count: FeedKind; readonly from: number }
   /** `n` ore is shaken loose into the pack: ore dug, not the seam's (Struck Lode, Shake Loose, Hammer and Gad). */
   | { readonly op: "loose"; readonly n: Whole }
   /** While this stands, each ore dug from the seam also hits `who` for `per` (Struck Lode). */
@@ -432,11 +432,6 @@ export type CourseCardData = {
   // ---- A3 r1, the pool's card fields (synthesis 12.2; each parsed by data.ts, read by the family that names it) ----
   /** S10: while it stands it counts as this many of its `feeds` kind (Heaped Cairn: 2; Waymark by its tier). Absent: 1. Family `counts`. */
   readonly feedsAs?: Whole;
-  /**
-   * S14 (2026-12-22): a move that counts as one of this kind for the Work it is laid in, and so does everything else
-   * standing on the course, each for the cards to its right (Set the Foot). Family `counts`.
-   */
-  readonly footing?: FeedKind;
   /** A wall that counts as a Cairn too, under Dovetail Gauge: set by keepsakes.ts `keptData`, never on a card of the pack. */
   readonly alsoCairn?: true;
   /** S34: ops that fire once, as the thing is built, and not at later Works (Glowworm Jar's draw). Family of each op. */
@@ -820,6 +815,8 @@ export type RowView = {
   readonly hand: readonly HandCard[];
   /** No edge can touch another edge: an empty block or another card parts them (the deal double-or-nothing). Absent: they may. */
   readonly edgesApart?: true;
+  /** A row is one card and no more (the deal just-the-one). Absent: as many as fit. */
+  readonly one?: true;
 };
 
 /** A laid card as the Work fires it: the row's entry with its card, width, tier and course data resolved. */
@@ -972,8 +969,10 @@ export type WorkRules = {
   readonly t: CourseTuning;
   readonly data: (card: string) => CourseCardData;
   readonly starterTier: Tier;
-  /** Whether the card fires once this Work whatever stands before it: a deal's rule (course/deals.ts `firesOnce`). Absent: none does. */
-  readonly once?: (data: CourseCardData, own: Tier) => boolean;
+  /** How often a card laid or a thing standing fires this Work under a deal (course/deals.ts `firesRule`), where it would fire `times`; `left` is the cards left in the hand as Work is pressed. Absent: `times`. */
+  readonly fires?: (s: { readonly data: CourseCardData; readonly tier: Tier; readonly laid: boolean }, times: number, left: number) => number;
+  /** No hit of hers lands in the Work (the deal stop-hitting-yourself). Absent: each does. */
+  readonly noHits?: true;
 };
 
 /** The Work: fires the course once, left to right, laid cards and built things alike (2.3), `up` tiers higher (Long Shift's; absent: none). Mutates `c`. */

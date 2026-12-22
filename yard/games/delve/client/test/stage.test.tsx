@@ -214,6 +214,24 @@ describe("The King's fight", () => {
     expect(ys[5]!.y).toBeGreaterThanOrEqual(ys[5]!.top);
   });
 
+  // Regression (2026-12-22, seen in the film): a Miner fell onto him, his bar dropped past a notch, and his plate was gone for
+  // half a second while the line made room for the one who stepped in.
+  it("keeps his plate in sight as a Miner steps in front of him, and it goes with him", () => {
+    const f = foeFight([{ key: "hallminer", hp: 2 }, { key: "hallminer" }, { key: "stowe", full: 800, hp: 650 }], [null, null, null, null, "pick"], { lit: true, len: 5 }), king = foeFigure(f.foes[2]!);
+    let was: number | null = null, most = 0, all = 0;
+    const { state } = played(lay(f), (stage, t) => {
+      const { director } = stage.driver;
+      expect(director.present(stage.driver.time.now()), `at ${t}`).toContain(king);
+      const x = director.rigs.get(king)!.slot.final() + (stage.carried().get(king)?.x ?? 0);
+      if (was !== null) most = Math.max(most, Math.abs(x - was)), all += Math.abs(x - was);
+      was = x;
+    });
+    const screen = engine.observe(state).inner.screen;
+    expect(screen.view === "encounter" && screen.enemies.length, "one fell and one stepped in").toBe(3);
+    expect(all).toBeGreaterThan(100);
+    expect(most).toBeLessThan(20);
+  });
+
   // 2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)".
   it("ends with his fall, in three seconds at most, and a press goes past it", () => {
     const f = foeFight([{ key: "stowe", hp: 2 }, { key: "hallminer" }], [null, null, null, null, "pick"], { lit: true, len: 5 }), king = foeFigure(f.foes[0]!);

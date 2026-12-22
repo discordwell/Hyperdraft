@@ -15,7 +15,7 @@
 import { ColorMatrixFilter, Container, Graphics, MeshPlane, Sprite, Texture } from "pixi.js";
 import { artManifest, catalogRow, leftFacing, morePoses, morePoseUrl, personEntry, resolveAsset, undrawn } from "../shared/assets/resolve.ts";
 import { DRAWINGS } from "../shared/app/parts.ts";
-import { artIdOf, enemyFile } from "../shared/assets/catalog.ts";
+import { artIdOf, enemyFile, keepsPose } from "../shared/assets/catalog.ts";
 import { shapeAt } from "../shared/assets/shapes.ts";
 import type { ManifestPerson } from "../shared/assets/catalog.ts";
 import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
@@ -236,6 +236,8 @@ const FALL_STRETCH = 1.5;
  */
 const RETURN_SHEAR = (8 * Math.PI) / 180;
 const RETURN_STRETCH = 0.25;
+/** How much of what a man sits in counts as his width in the row. */
+const CHAIR_IN_ROW = 0.65;
 
 /**
  * How a figure's painting stands this frame, for the 3D stage (standing.ts): the place, scale, lean and breath `draw`
@@ -388,7 +390,9 @@ export class ActorView {
     const k = this.naturalScale(r);
     if (idle === null || k === 0) return null;
     const feet = idle.placed?.anchor ?? idle.feetX;
-    return { x: r.slot.final(), left: (feet - idle.left) * k, right: (idle.right - feet) * k };
+    // Chairs in a row stand one behind the other: a footrest goes under the back of the chair before it.
+    const own = keepsPose(r.id) ? k * CHAIR_IN_ROW : k;
+    return { x: r.slot.final(), left: (feet - idle.left) * own, right: (idle.right - feet) * own };
   }
 
   /**

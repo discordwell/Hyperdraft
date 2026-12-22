@@ -74,6 +74,7 @@ function noneToWake(): GameState {
 function chipped(): GameState {
   const s = board("delve_fight_16", 2, ["cracks", 4], [{ kind: "wall", at: 1, health: 4000 }, { kind: "hurdle", at: 3, health: 4000 }]);
   const n = fightOf(s).mech![NOISE] as unknown as NoiseFight;
+  noneSleeps(fightOf(s));
   for (const [i, health] of [300, 500].entries()) {
     const e = { ...fightOf(s).enemies[i]!, hp: health, maxHp: health };
     fightOf(s).enemies[i] = e;
@@ -118,7 +119,8 @@ describe("the dark draws in on a fight that stands still (rule noise.draws-in)",
   it("a foe worn down a little each turn is no nearer: Wren, whose Cracks take 4 a turn off 300 and 500, falls within 25 turns", () => {
     let s = chipped();
     for (let t = 1; t <= 6; t++) s = work(s, "");
-    expect(fightOf(s).enemies.slice(0, 2).map((e) => e.maxHp - e.hp), "each wears down").toEqual([24, 24]);
+    // The Mender sits the first turn out, and his Cracks with him.
+    expect(fightOf(s).enemies.slice(0, 2).map((e) => e.maxHp - e.hp), "each wears down").toEqual([24, 20]);
     for (let t = 7; t <= 25 && s.screen.screen === "encounter"; t++) s = work(s, "");
     expect(s.screen.screen === "encounter" ? "still fighting" : s.run.lastEncounter?.result).toBe("loss");
   });

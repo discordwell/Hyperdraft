@@ -36,7 +36,7 @@ import { driveHits, foldGives, goesBeside, perCount, temperTiers, toppleHits } f
 import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
 import { shade, shieldOver, shutBlocks } from "./foes/index.ts";
 import { breakStones } from "./foes/stones.ts";
-import { countOf, isLight, isLit, isOtherWall, isWall, onCourse, works } from "./ops/counts.ts";
+import { countOf, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, works } from "./ops/counts.ts";
 import { lightSet } from "./ops/lights.ts";
 import { dig, digsAnywhere, digsHere, faceOps, isDigger, oreBeyondOf, shakeLoose } from "./ops/dig.ts";
 import { setOn } from "./age.ts";
@@ -244,7 +244,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   };
   /** One hit of `strike`'s, and what it dealt; null for one not made. */
   const strikeOne = (card: number, f: FoeRef, amount: (foe: FoeRef) => number, opts: StrikeOpts): Dealt | null => {
-    if (!port.foes().includes(f)) return null;
+    if (r.noHits === true || !port.foes().includes(f)) return null;
     const own = amount(f);
     if (own <= 0) return null;
     const lift = own + lifted(card, f, opts);
@@ -460,7 +460,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       if (per !== undefined)
         fx.later(() => {
           if (!c.built.includes(w)) return;
-          w.health += fx.count(per.count, { built: w, end: fx.end }) * sizeAt(t, per.per, tier);
+          w.health += fx.count(per.count, { built: w }) * sizeAt(t, per.per, tier);
           if (w.health > 0) return;
           c.built.splice(c.built.indexOf(w), 1);
           port.emit("broke", 1, { card: w.uid, block: w.at });
@@ -643,9 +643,8 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
           // this Work counts and one laid to its right does not yet. Nothing laid before it adds to the count. A3 r1 B2
           // (synthesis 3, decision 2): its hits are separate, each on the foes its op names as they stand, so a hit
           // that fells the front foe moves the rest on to the next, and each draws its own snap.
-          // A3 r1 S14: the count through the one reader, so a footing laid to its left this Work counts (Set the Foot).
           const each = sized(tier, op.size);
-          const times = driveHits(op, x.count(op.count, { built: self, end }));
+          const times = driveHits(op, x.count(op.count, { built: self }));
           for (let k = 0; k < times && !port.over(); k++) fx.hit(fx.foes(op.who), each);
           break;
         }
@@ -653,7 +652,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
           // A3 r1: every count is read by ops/counts.ts `countOf`, and `per` may be a Size at the card's tier (S15b).
           const per = typeof op.per === "number" ? op.per : sizeAt(t, op.per, tier);
           const strikes = (): void => {
-            const count = fx.count(op.count, { built: self, end });
+            const count = fx.count(op.count, { built: self });
             fx.hit(fx.foes(op.who), () => perCount(op, count, per));
           };
           // 2026-12-22: Burst the Vein counts and hits once the row has fired, the digger on the face last of all.
@@ -726,8 +725,9 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** Whether the card or thing in block `b` digs, fired at `tier`: all it may do under a foe's shield (2026-12-22, as asked: "nothing under his shield does anything but dig"). */
   const digsAt = (s: Slot, b: number, tier: Tier): boolean => digsHere({ ...x, s, b, end: b + s.width - 1, tier }) || s.data.ops.some(digsAnywhere);
 
-  /** How often the card or thing in block `b` fires this Work: once, and once more for each that something gave it, unless a deal holds it to one (`WorkRules.once`). */
-  const firesAt = (b: number, s: Slot | null): number => (s !== null && r.once?.(s.data, s.tier) === true ? 1 : 1 + extra[b]!);
+  const left = r.fires === undefined ? 0 : leftInHand(x).length;
+  /** How often the card or thing in block `b` fires this Work: once, and once more for each that something gave it, or as a deal has it (`WorkRules.fires`). */
+  const firesAt = (b: number, s: Slot | null): number => (s === null || r.fires === undefined ? 1 + extra[b]! : r.fires(s, 1 + extra[b]!, left));
   /** A block as the foes that wait at one read it. */
   const atBlock = (b: number, s: Slot | null): AtBlock => ({ block: b, card: s?.uid ?? null, width: s?.width ?? 1, laid: s?.laid === true, gain: gain[b]!, edge: edgeTiers(b) + (c.edgeUp ?? 0), times: firesAt(b, s) });
   for (let b = 0; b < len; b++) {

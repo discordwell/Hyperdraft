@@ -1771,7 +1771,7 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
     const line = opLine(op, tier, t, undefined, own);
     if (line !== "") parts.push(line);
   }
-  // A3 r1 (the integrator, P-counts's join): what a card counts as (a Cairn, two, a footing for the cards to its right).
+  // A3 r1 (the integrator, P-counts's join): what a card counts as (a Cairn, two).
   const field = fieldLine(data, own);
   if (field !== "") parts.push(field);
   // The noise a spike makes at each fire (words.ts `ringText`), as an op that makes noise shows it: Raise the Fold's
@@ -1849,12 +1849,10 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (has("fireHand") || has("edgesFromHand")) return "fires";
   if (has("exhaustJunk")) return "exhausted";
   if (has("mend") && has("hitPer")) return "health";
-  if (data.kind === "spike" || has("edgeTier") || has("hitPer")) return "spike";
+  if (data.kind === "spike" || has("edgeTier") || (has("hitPer") && data.kind !== "stands")) return "spike";
   if (data.kind === "stands") return "stands";
   // Night Eyes gives the next card a tier too (2026-12-22): its own mark is what it shows.
   if (has("reveal")) return "reveal";
-  // Set the Foot raises the next card at the higher metals only; its job is what counts as a Cairn (2026-12-22).
-  if (data.footing !== undefined) return "cairn";
   if (has("tierKeep")) return "hone";
   if (has("climb")) return "grain";
   if (has("tier")) return "tier";
@@ -2177,7 +2175,6 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
     case "hitStanding":
       return {
         title: `${name}: ${plural(s.count, "Cairn", "Cairns")}`,
-        // 2026-12-22: "count", not "stand": after a Set the Foot all that stands counts as one, and so does the card itself.
         line: s.count === 0 ? `No Cairn stands on the course when it fires, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn counts" : `${s.count} Cairns count`} when it fires, so it hits for ${size * s.times}.`,
       };
     case "countLaid": {
@@ -2191,7 +2188,7 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
       const title = `${name}: ${plural(s.count, "other wall", "other walls")}`;
       const stand = s.count === 0 ? "No other wall stands" : s.count === 1 ? "One other wall stands" : `${s.count} other walls stand`;
       if (!s.counts) return { title, line: "Two of these don't add up: only the larger counts, so this one is a plain wall that makes no noise." };
-      return { title, line: `${stand}, so each card you lay next to a wall gives that wall ${s.gives * size} health, and the wall hits the front foe for it.` };
+      return { title, line: `${stand}, so each card you lay next to a wall gives that wall ${s.gives * size} health${s.hitsNone === true ? "" : ", and the wall hits the front foe for it"}.` };
     }
     case "edgeTier": {
       const title = `${name}: ${plural(s.count, "edge", "edges")}`;
@@ -2477,7 +2474,7 @@ export function digFloor(o: DelveObs, course: Pick<CourseView, "seam">): number 
 }
 
 /** A digging card laid on the seam's face too soft to dig it: its uid and name, the tier it fires at, the seam's metal. */
-export type Soft = { readonly uid: number; readonly name: string; readonly tier: number; readonly metal: number };
+export type Soft = { readonly uid: number; readonly name: string; readonly tier: number; readonly metal: number; /** It has no hit to make instead (a deal's card). */ readonly hitsNone?: true };
 
 /** The card laid over the seam's face in the row as laid, with its card, or null. */
 function onFace(o: DelveObs): { readonly turn: CourseTurn; readonly uid: number; readonly card: string; readonly name: string } | null {
@@ -2532,7 +2529,7 @@ export function faceSoft(o: DelveObs): Soft | null {
   const t = courseTuning(played);
   const metal = turn.course.seam.metal;
   if (data.digs === undefined || fires.some((f) => canDig(data, f.tier, t, metal))) return null;
-  return { uid: on.uid, name: on.name, tier: Math.max(...fires.map((f) => f.tier)), metal };
+  return { uid: on.uid, name: on.name, tier: Math.max(...fires.map((f) => f.tier)), metal, ...(data.ops.some((op) => op.op === "hit") ? {} : { hitsNone: true as const }) };
 }
 
 /** What a dig on the face would take in the Work as laid: the laid card there, its fire's tier, and the seam's ore. */
