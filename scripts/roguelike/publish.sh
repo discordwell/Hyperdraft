@@ -42,11 +42,9 @@ pinned() {
     while read -r id; do if git -C "${ROOT}" cat-file -e "${AT}:yard/games/${id}/release.json" 2>/dev/null; then echo "${id}"; fi; done
 }
 
-# The art folder the client of $1 reads as it starts, whole on the host before the version that names it is live.
+# The art folder $1, which a client reads as it starts, whole on the host before the version that names it is live.
 art() {
-  local folder files
-  folder="$(python3 -c 'import json, sys; print((json.load(open(sys.argv[1]))["row"]["art"] or {}).get("folder", ""))' "${WORK}/$1/version.json")"
-  if [ -z "${folder}" ] || [ -z "${HOST}" ]; then return 0; fi
+  local folder="$1" files
   files="$(git -C "${ROOT}" ls-tree -r --name-only "${AT}" -- "${folder}" | wc -l | tr -d ' ')"
   there sh -s -- "${REMOTE_DIR}" "${folder}" "${files}" < "${HERE}/check-art.sh" && return 0
   [ "${YARD_ART:-required}" != optional ] || return 0
@@ -55,11 +53,12 @@ art() {
 }
 
 publish() {
-  local id="$1" began="${SECONDS}" from version begun copy base
+  local id="$1" began="${SECONDS}" from version folder begun copy base
   from="$(pin "${id}")"
   "${HERE}/build-yard.sh" "${AT}" "${WORK}" "${id}"
-  version="$(python3 "${HERE}/published.py" describe "${WORK}/${id}/build" "${WORK}/${id}/pin.json" "${WORK}/${id}")"
-  art "${id}"
+  read -r version folder <<< "$(python3 "${HERE}/published.py" describe "${WORK}/${id}/build" "${WORK}/${id}/pin.json" "${WORK}/${id}")"
+  [ -n "${version}" ] || return 1
+  if [ -n "${folder}" ] && [ -n "${HOST}" ]; then art "${folder}"; fi
   begun="$(step begin "${SHELF}" "${id}" "${version}")"
   copy="-"
   if [ "${begun}" != have ]; then

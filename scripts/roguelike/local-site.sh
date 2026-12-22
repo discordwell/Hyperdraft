@@ -1,8 +1,8 @@
 #!/bin/bash
 # The production site on this machine, for the roguelike shelf's tests (docs/yard/site/DESIGN.md 7): a committed ref
 # staged as deploy.sh stages it, every roguelike it pins published into the stage by publish.sh, and
-# docker-compose.prod.yml started as the compose project yard-site-test by deploy.sh's own step 5 (scripts/deploy/compose-up.sh, from the stage), with its port
-# published on 127.0.0.1:${YARD_SITE_PORT:-8130}. The art folders are empty, or YARD_SITE_ART_RUNS names an art-runs
+# docker-compose.prod.yml started as the compose project yard-site-test by deploy.sh's own step 5
+# (scripts/deploy/compose-up.sh, from the stage), with its port published on 127.0.0.1:${YARD_SITE_PORT:-8130}. The art folders are empty, or YARD_SITE_ART_RUNS names an art-runs
 # folder to mount read-only as the host's. Nothing is deployed and no host is reached.
 #
 #   scripts/roguelike/local-site.sh up [REF]          stage REF (default HEAD), build, start, check (check-shelf.py)

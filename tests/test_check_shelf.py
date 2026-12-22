@@ -190,7 +190,7 @@ def test_a_server_from_before_the_ask_is_told_not_failed(tmp_path):
     assert "WARN ask route: this server has none (its code is older than this check)" in r.stdout
 
 
-# The shelf links a game's rules wiki when the list says it has one (games-json.mjs reads it from the build). A listed
+# The shelf links a game's rules wiki when the list says it has one (published.py reads it from the build). A listed
 # wiki the server does not serve would be a link to a 404, so the deploy fails on it.
 def test_fails_when_a_listed_wiki_is_not_served(tmp_path):
     for gid in ("alpha", "beta"):

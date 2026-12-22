@@ -50,10 +50,9 @@ OUT="$(cd "${OUT}" && pwd)"
 # to the run log service (packages/client/src/main.tsx).
 export VITE_YARD_HOME=/roguelike/ VITE_YARD_HOME_LABEL="HYPERDRAFT / ROGUELIKE" VITE_YARD_RUNLOG=runlog
 
-json() { node -e 'const v=JSON.parse(require("fs").readFileSync(0,"utf8"))[process.argv[1]]; process.stdout.write(v == null ? "" : String(v))' "$1"; }
 for ID in "$@"; do
   PIN="yard/games/${ID}/release.json"
-  if [[ ! "${ID}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || ! git -C "${ROOT}" cat-file -e "${REF}:${PIN}" 2>/dev/null; then
+  if [[ ! "${ID}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || ! RELEASE="$(git -C "${ROOT}" show "${REF}:${PIN}" 2>/dev/null)"; then
     echo "ERROR: ${ID} has no release pin at ${REF} (yard/games/<id>/release.json)" >&2
     exit 1
   fi
@@ -61,20 +60,18 @@ for ID in "$@"; do
     echo "ERROR: ${OUT}/${ID} is there already" >&2
     exit 1
   fi
-  COMMIT="$(git -C "${ROOT}" show "${REF}:${PIN}" | json commit)"
-  if [ -z "${COMMIT}" ] || ! git -C "${ROOT}" cat-file -e "${COMMIT}^{commit}" 2>/dev/null; then
+  { read -r COMMIT; read -r ART; read -r SAID; } < <(node -e '
+    const p = JSON.parse(process.argv[1]);
+    console.log(`${p.commit ?? ""}\n${p.art ?? ""}\n${JSON.stringify({ art: p.art ?? null, note: p.note ?? null }).slice(1)}`);
+  ' "${RELEASE}")
+  if [ -z "${COMMIT}" ] || ! THE_COMMIT="$(git -C "${ROOT}" show -s --abbrev=8 --format='%H %h %cI' "${COMMIT}^{commit}" 2>/dev/null)"; then
     echo "ERROR: ${PIN} names commit '${COMMIT}', which this repository does not hold (git fetch origin)" >&2
     exit 1
   fi
-  SHORT="$(git -C "${ROOT}" rev-parse --short=8 "${COMMIT}")"
-  ART="$(git -C "${ROOT}" show "${REF}:${PIN}" | json art)"
+  read -r FULL SHORT DATE <<< "${THE_COMMIT}"
   mkdir "${OUT}/${ID}"
-  git -C "${ROOT}" show "${REF}:${PIN}" | node -e '
-    const p = JSON.parse(require("fs").readFileSync(0, "utf8"));
-    const [id, commit, date] = process.argv.slice(1);
-    console.log(JSON.stringify({ id, commit, art: p.art ?? null, note: p.note ?? null, date }));
-  ' "${ID}" "${SHORT}" "$(git -C "${ROOT}" show -s --format=%cI "${COMMIT}")" > "${OUT}/${ID}/pin.json"
-  KEY="$(printf '%s\n' "$(git -C "${ROOT}" rev-parse "${COMMIT}")" "${ART}" "${VITE_YARD_HOME}" "${VITE_YARD_HOME_LABEL}" "${VITE_YARD_RUNLOG}" "${YARD_MUSIC}" | git hash-object --stdin)"
+  printf '{"id":"%s","commit":"%s","date":"%s",%s\n' "${ID}" "${SHORT}" "${DATE}" "${SAID}" > "${OUT}/${ID}/pin.json"
+  KEY="$(printf '%s\n' "${FULL}" "${ART}" "${VITE_YARD_HOME}" "${VITE_YARD_HOME_LABEL}" "${VITE_YARD_RUNLOG}" "${YARD_MUSIC}" | git hash-object --stdin)"
   KEPT="${KEEP}/${ID}-${SHORT}-${KEY:0:12}"
   if [ "${KEEP}" != off ] && [ -d "${KEPT}" ]; then
     echo ">> ${ID}: ${SHORT} as it was built before"
@@ -86,7 +83,7 @@ for ID in "$@"; do
   G="${WORK}/game-${ID}"
   mkdir -p "${G}"
   git -C "${ROOT}" archive "${COMMIT}" -- yard docs/yard | tar -x -C "${G}"
-  CLIENT="$(json client < "${G}/yard/games/${ID}/game.json")"
+  CLIENT="$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).client ?? ""' "${G}/yard/games/${ID}/game.json")"
   if [ -n "${ART}" ] && [ -f "${G}/${CLIENT}" ]; then
     if [[ ! "$ART" =~ ^art-runs/[A-Za-z0-9_][A-Za-z0-9_./-]*$ || "/$ART/" == */../* ]]; then
       echo "ERROR: invalid art folder in ${PIN}" >&2

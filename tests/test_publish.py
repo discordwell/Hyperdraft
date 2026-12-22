@@ -66,7 +66,7 @@ class Main:
         (scripts / "build-yard.sh").chmod(0o755)
         (self.repo / "deploy.sh").write_text('SSH_HOST="${DEPLOY_SSH_HOST:-nowhere.invalid}"\nREMOTE_DIR="${DEPLOY_REMOTE_PATH:-/nowhere}"\nSITE_NAME="nowhere.invalid"\n')
 
-    def pin(self, gid: str, page: str, note: str = "Early access", files: dict | None = None, **entry) -> str:
+    def pin(self, gid: str, page: str, note: str = "Early access", files: dict | None = None, art: str | None = None, **entry) -> str:
         """Commits a build of ``gid`` whose page says ``page``, and pins it on main. Returns what the build's script is called."""
         script = f"assets/index-{abs(hash((gid, page))) % 10**8:08d}.js"
         toy = self.repo / "toy" / gid
@@ -76,7 +76,7 @@ class Main:
         git(self.repo, "commit", "-qm", f"{gid}: {page}")
         release = self.repo / "yard" / "games" / gid / "release.json"
         release.parent.mkdir(parents=True, exist_ok=True)
-        release.write_text(json.dumps({"commit": git(self.repo, "rev-parse", "HEAD"), "art": None, "note": note}))
+        release.write_text(json.dumps({"commit": git(self.repo, "rev-parse", "HEAD"), "art": art, "note": note}))
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-qm", f"pin {gid}")
         git(self.repo, "push", "-q", "origin", "main")
@@ -286,6 +286,59 @@ def test_a_copy_cut_short_is_never_live(main, shelf, site, tmp_path):
     # What it left is in the way of nothing.
     assert publish(main, shelf, site, "beast")[0] == 0
     assert "page two" in site.get("beast/")[1]
+
+
+# The host is another machine: every step goes through ssh, and the copy through rsync's own.
+FAKE_SSH = r"""#!/bin/bash
+echo "$*" >> "$SSH_CALLS"
+while [ "${1#-}" != "$1" ]; do [ "$1" != -O ] || exit 0; shift 2; done
+shift
+exec sh -c "$*"
+"""
+
+
+@pytest.fixture
+def host(tmp_path) -> dict[str, str]:
+    """The settings of a publish to another machine, which is the folder tmp_path/there behind a stand-in ssh."""
+    fake = tmp_path / "ssh-bin"
+    fake.mkdir()
+    (fake / "ssh").write_text(FAKE_SSH)
+    (fake / "ssh").chmod(0o755)
+    (tmp_path / "there").mkdir()
+    return {"PATH": f"{fake}:{os.environ['PATH']}", "SSH_CALLS": str(tmp_path / "ssh-calls"), "PUBLISH_TO": f"a-host.invalid:{tmp_path}/host", "DEPLOY_REMOTE_PATH": str(tmp_path / "there")}
+
+
+def test_the_same_publish_over_ssh(main, shelf, site, host, tmp_path):
+    main.pin("beast", "page one", note="It's \"early\" $HOME")
+    code, out = publish(main, shelf, site, "beast", **host)
+    assert code == 0, out
+    main.pin("beast", "page two")
+    code, out = publish(main, shelf, site, "beast", **host)
+    assert code == 0, out
+    assert "page two" in site.get("beast/")[1]
+    assert publish(main, shelf, site, "--back", "beast", **host)[0] == 0
+    assert "page one" in site.get("beast/")[1]
+    assert json.loads(site.get("games.json")[1])["games"][0]["note"] == "It's \"early\" $HOME"
+    calls = (tmp_path / "ssh-calls").read_text()
+    assert "rsync --server" in calls and calls.count("a-host.invalid") == len(calls.splitlines())
+
+
+# The first game's client reads its pictures from the host's art-runs: live before they are there, it draws them in code.
+def test_pictures_a_client_reads_are_on_the_host_before_it_is_live(main, shelf, site, host, tmp_path):
+    art = "art-runs/yard-noir/final/B"
+    for name in ("hook.webp", "knot.webp"):
+        path = main.repo / art / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(name)
+    main.pin("noir", "page one", files={"art/B/status.json": "{}"}, art=art, artStyle="B")
+    code, out = publish(main, shelf, site, "noir", **host)
+    assert code == 1 and "missing (0 of 2 files)" in out, out
+    assert site.live() == []
+    # With a seed that works (the real one reads Git LFS), it is run for this folder and the publish goes on.
+    (main.repo / "Makefile").write_text("seed-yard-art:\n\tmkdir -p $(REMOTE_DIR)/$(YARD_ART_DIRS)\n\tgit archive $(YARD_ART_REF) -- $(YARD_ART_DIRS) | tar -x -C $(REMOTE_DIR)\n")
+    code, out = publish(main, shelf, site, "noir", **host)
+    assert code == 0 and "2 of 2 files" in out, out
+    assert (tmp_path / "there" / art / "knot.webp").read_text() == "knot.webp" and site.live() == ["noir"]
 
 
 def test_a_site_that_does_not_show_it_is_not_called_published(main, shelf, site, tmp_path):

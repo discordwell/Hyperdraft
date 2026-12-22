@@ -15,7 +15,8 @@ and a reader sees one state or the next. A copy is read back and compared, file 
 a half copied build is never live.
 
 On the machine that publishes:
-    describe BUILD PIN OUT                  OUT/version.json for BUILD (PIN: {id, commit, art, note, date}); prints the version
+    describe BUILD PIN OUT                  OUT/version.json for BUILD (PIN: {id, commit, art, note, date}); prints
+                                            the version, and the art folder its client reads as it starts, if it does
     prove SITE COPY...                      each copied version, as a visitor of SITE gets it
     shown SITE ID VERSION                   that SITE lists that version and opens its page
 On the machine that serves (publish.sh sends this file to its python3 over ssh):
@@ -395,7 +396,7 @@ def main(argv: list[str]) -> int:
             build, pin, out = map(Path, rest)
             said = described(build, read(pin))
             write(out / "version.json", said)
-            print(said["row"]["version"])
+            print(said["row"]["version"], (said["row"]["art"] or {}).get("folder", ""))
         elif step == "prove":
             site = Site(rest[0])
             for copy in rest[1:]:

@@ -1,10 +1,10 @@
-"""deploy.sh's steps that run on the production host, run here on a scratch folder.
+"""The steps of a deploy and a publish that run on the production host, run here on a scratch folder.
 
-Step 4's art check (scripts/roguelike/check-art.sh): every finals folder a
-release pin names must be whole on the host (as many files as git holds for
-it, none still a Git LFS pointer) before step 5 replaces anything. deploy.sh
-stops on its exit status, so a folder the seed never wrote, or wrote halfway,
-stops the deploy with the old site up.
+A publish's art check (scripts/roguelike/check-art.sh): the finals folder a
+game's client reads must be whole on the host (as many files as git holds for
+it, none still a Git LFS pointer) before the version that names it is live.
+publish.sh stops on its exit status, so a folder the seed never wrote, or wrote
+halfway, leaves the version before it live.
 """
 
 import subprocess
@@ -33,20 +33,20 @@ def test_a_whole_folder_passes(tmp_path):
     assert (r.returncode, r.stdout.strip()) == (0, "yard_art art-runs/x/final/B-frozen: 3 of 3 files")
 
 
-def test_a_folder_never_seeded_stops_the_deploy(tmp_path):
+def test_a_folder_never_seeded_is_refused(tmp_path):
     r = check_art(tmp_path, "art-runs/x/final/B-frozen", "3")
     assert r.returncode == 1
     assert "missing (0 of 3 files)" in r.stdout
 
 
-def test_a_folder_seeded_halfway_stops_the_deploy(tmp_path):
+def test_a_folder_seeded_halfway_is_refused(tmp_path):
     folder(tmp_path, "art-runs/x/final/B-frozen", {"a.webp": "a"})
     r = check_art(tmp_path, "art-runs/x/final/B-frozen", "3")
     assert r.returncode == 1
     assert "1 of 3 files, 0 still LFS pointers" in r.stdout
 
 
-def test_a_pointer_left_stops_the_deploy(tmp_path):
+def test_a_pointer_left_is_refused(tmp_path):
     folder(tmp_path, "art-runs/x/final/B-frozen", {"a.webp": "a", "b.webp": POINTER})
     r = check_art(tmp_path, "art-runs/x/final/B-frozen", "2")
     assert r.returncode == 1
