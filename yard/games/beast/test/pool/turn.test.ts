@@ -143,14 +143,24 @@ describe("Take Cover: 7 Block, better half of all he has again, and what is left
   });
 });
 
-describe("Lean on It: Block and bars for each card played this turn, itself too", () => {
+describe("Lean on It: Block and bars for each card played this turn, itself too; better, a quiet card counts twice", () => {
+  const got = (t: GameState): number[] => [blockOf(t), cageIn(t).bars];
   it.each(TIERS)("tier %i", (tier) => {
-    const s = fight([["lean_on_it", tier], "surprise", "surprise"]);
-    const got = (t: GameState): number[] => [blockOf(t), cageIn(t).bars];
-    expect(got(cast(s, "lean_on_it"))).toEqual([[1, 1], [2, 1]][tier]);
+    const s = fight([["lean_on_it", tier], "surprise", "surprise", "selfie"]);
+    expect(got(cast(s, "lean_on_it"))).toEqual([[1, 1], [2, 2]][tier]);
     const third = cast(cast(cast(s, "surprise", 0), "surprise", 0), "lean_on_it");
-    expect(got(third)).toEqual([[3, 3], [6, 3]][tier]);
+    expect(got(third)).toEqual([[3, 3], [4, 4]][tier]);
+    // Selfie is quiet.
+    expect(got(cast(cast(cast(s, "surprise", 0), "selfie", 0), "lean_on_it"))).toEqual([[3, 3], [5, 5]][tier]);
     expect(cageIn(endTurn(quiet(third), "press").state).fam!.turn!.plays).toBe(0);
+  });
+
+  it("the better one, made loud by another card, counts itself once, and its number in the hand says so", () => {
+    const s = cast(fight([["lean_on_it", 1], "eleven", "selfie"]), "eleven");
+    const loudly = Number(/\((\d+) and \1 now\)/.exec(faceOf(s, "lean_on_it"))?.[1]);
+    expect(got(cast(s, "lean_on_it"))).toEqual([loudly, loudly]);
+    const t = cageIn(s).fam!.turn!;
+    expect(loudly).toBe(t.plays + t.quiet + 1);
   });
 });
 

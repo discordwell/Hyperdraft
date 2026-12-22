@@ -264,6 +264,7 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   keepBlock: { reads: [T.block] },
   blockByPlays: { makes: [T.block] },
   barsByPlays: BARS,
+  quietTwice: NONE,
   trade: NONE,
   drawTraded: NONE,
   box: NONE,

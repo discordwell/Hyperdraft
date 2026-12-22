@@ -868,9 +868,10 @@ export function loudNow(o: BeastObs | null, h: Pick<CardFaceView, "card" | "tier
 /**
  * Each cage word a face shows, as its glyph: the first act of a card names its glyph, and a narrow face draws the
  * numbers of up to three (`cardNumbers`). A word with no glyph of its own (the powers' rules) draws the power's mark;
- * a scaler's number is so much for each of what it counts (`per`), and `and` is a second thing the word does.
+ * a scaler's number is so much for each of what it counts (`per`), `n` one its words say and it carries
+ * none, and `and` is a second thing the word does.
  */
-const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly as?: CardNumber["as"]; readonly and?: CardNumber }>> = {
+const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly n?: number; readonly as?: CardNumber["as"]; readonly and?: CardNumber }>> = {
   scare: { glyph: "scare" },
   scareLoose: { glyph: "scare" },
   scareByHype: { glyph: "scare", per: "hype" },
@@ -983,6 +984,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   growBlock: { glyph: "block", per: "block", as: "share" },
   blockByPlays: { glyph: "block", per: "played" },
   barsByPlays: { glyph: "bars", per: "played" },
+  quietTwice: { glyph: "played", per: "quiet", n: 2 },
   trade: { glyph: "discard", bare: true },
   drawTraded: { glyph: "draw", bare: true },
   box: { glyph: "box" },
@@ -1029,7 +1031,7 @@ function actsOf(face: { readonly effect: readonly Op[] }, now: readonly AmountNo
     if (op.op !== "mech") return [];
     const said = WORD_GLYPH[op.ev];
     if (said === undefined) return [];
-    const n = typeof op.n === "number" && op.n > 0 && said.bare !== true ? op.n : null;
+    const n = said.n ?? (typeof op.n === "number" && op.n > 0 && said.bare !== true ? op.n : null);
     return [{ glyph: said.glyph, n, ...(said.per === undefined || n === null ? {} : { per: said.per, scaled: true }), ...(said.as === undefined || n === null ? {} : { as: said.as }) }, ...(said.and === undefined ? [] : [said.and])];
   });
 }

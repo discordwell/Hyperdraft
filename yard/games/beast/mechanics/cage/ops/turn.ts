@@ -9,7 +9,8 @@
 //   lifts a card's bars (Deluxe Cage) lifts them as the card is played.
 // - `growBlock n`: n percent of the Block he has, once more. `keepBlock`: the Block he has left stays as his next turn
 //   starts (core `keepsBlock`), once however many cards say so (Take Cover).
-// - `blockByPlays n`, `barsByPlays n`: for each card played this turn, this one too (Lean on It).
+// - `blockByPlays n`, `barsByPlays n`: for each card played this turn, this one too (Lean on It). `quietTwice`, read
+//   from the card's face: a quiet card counts twice for both.
 // - `trade n`: up to n cards of his hand discarded, 0 for as many as he likes; `drawTraded n`: that many drawn and n more
 //   (Read Me the Rules). `box n`: up to n cards of his hand into the box until his next turn starts (box.ts).
 // - `hypeByLeft n`: as his turn ends, n Hype for each card left in his hand (Wait For It).
@@ -25,8 +26,8 @@ import { BAR, BLOCK, FOE_HP, cageCardWorth } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 import { dread, giveLoose } from "./dread.ts";
-import type { Family, Joined, Points, Quantity, WordAct, WordNow } from "./family.ts";
-import { at as cageAt, famOf } from "./index.ts";
+import type { Family, Joined, PointCtx, Points, Quantity, WordAct, WordNow } from "./family.ts";
+import { acts, at as cageAt, famOf } from "./index.ts";
 
 export type TurnState = {
   /** The fight's turn. */
@@ -70,6 +71,20 @@ const grown = (block: number, n: number): number => Math.floor((block * n) / PER
 /** Creeped Out from Cold Spot with this many quiet cards before it. */
 const creepAt = (quiet: number, every: number): number => 1 + (every > 0 ? Math.floor(quiet / every) : 0);
 
+/**
+ * The cards Lean on It counts: those played this turn and itself, and with `quietTwice` on its face each quiet one once
+ * more. It is printed quiet, so it counts so too unless something lifts its Loud (Up to Eleven), asked as its noise would
+ * ask it (rules.ts `noise`).
+ */
+function played({ s, port, ctx }: Pick<PointCtx, "s" | "port" | "ctx">): number {
+  const t = peek(s);
+  const card = port.card();
+  if (card?.words?.includes("quietTwice") !== true) return t.plays + 1;
+  const loud = acts("loud") ? cageAt.loud({ s, ctx, card }, 0) : 0;
+  const quiet = loud <= 0 || (loud === 1 && ctx.r.indoor === true);
+  return t.plays + 1 + t.quiet + (quiet ? 1 : 0);
+}
+
 function apply(ev: PoolCardEv, w: WordAct): void {
   const { s, port, n, aim, kit, ctx } = w;
   const t = turnOf(s);
@@ -101,10 +116,11 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       t.keep = 0;
       return;
     case "blockByPlays":
-      port.block(n * (t.plays + 1));
-      return;
+      return port.block(n * played(w));
     case "barsByPlays":
-      kit.addBars(n * (t.plays + 1));
+      return kit.addBars(n * played(w));
+    // Read from the face (`played`).
+    case "quietTwice":
       return;
     case "trade":
       t.traded = 0;
@@ -147,7 +163,7 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
       return grown(port.blockNow(), n);
     case "blockByPlays":
     case "barsByPlays":
-      return n * (t.plays + 1);
+      return n * played(fight);
     case "hypeByLeft":
       return n * port.handSize();
     case "creepByQuiet": {
@@ -263,6 +279,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `gain ${num} ${said.block} ${PLAYED}`;
     case "barsByPlays":
       return `put up ${q(barsNoun)} ${PLAYED}`;
+    case "quietTwice":
+      return "a quiet card counts twice";
     case "trade":
       return k === 0 ? "discard as many cards as you like" : `discard ${k === 1 ? "a card" : `as many as ${num} cards`} from your hand`;
     case "drawTraded":
@@ -374,6 +392,8 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return BLOCK * n * MET.plays;
     case "barsByPlays":
       return bars(n * MET.plays);
+    case "quietTwice":
+      return BLOCK * (MET.quiet + 1) + bars(MET.quiet + 1);
     case "trade":
       return SWAP * (n === 0 ? MET.liked : Math.min(n, MET.traded));
     case "drawTraded":
