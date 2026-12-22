@@ -32,6 +32,10 @@ def my_robots(s, i, r=None, p=None):
     return [o.id for o in s.seats[i].floor]
 
 
+def my_parts(s, i, r=None, p=None):
+    return [x.id for o in s.seats[i].floor for x in o.parts]
+
+
 def their_robots(s, i, r=None, p=None):
     return [o.id for o in s.seats[1 - i].floor]
 

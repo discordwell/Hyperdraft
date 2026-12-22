@@ -10,8 +10,8 @@ The rules in one breath:
 - The thieves break in: one door after another, then the last one. A monster behind it is stolen and scores. Anything
   else was a lie: it is thrown away, and burns one of the thieves' cards, and one more for each heat on it.
 - Thieves who must lose a card and have none are burned out, and have lost.
-- An empty deck is made again from the discard pile. A match not decided by the end of round 30 goes to the side nearer
-  its target.
+- An empty deck is made again from the discard pile. Guards who have not won by the end of round 30 have lost, so they
+  cannot sit on their monsters.
 - What is laid this turn cannot be locked this turn, so every monster sits through at least one night.
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ CREW, GEAR, JOB = "crew", "gear", "job"  # the thieves'
 BOSS = "boss"
 WALL, SHOT, ALARM = "wall", "shot", "alarm"  # what a closed door does to thieves who do not break it
 
-ACTIONS = [4, 4]
+ACTIONS = [4, 3]
 GAIN = 2
 START_MONEY = 5
 START_HAND = 5
@@ -134,7 +134,7 @@ class Site:
         s.cells = [c.clone() for c in self.cells]
         s.table = [self.table[0][:], self.table[1][:]]
         s.shut, s.seen = set(self.shut), set(self.seen)
-        s.plus, s.marks = dict(self.plus), dict(self.marks)
+        s.plus, s.marks = dict(self.plus), set(self.marks)
         s.watch = self.watch[:]
         s.run = self.run.clone() if self.run is not None else None
         s.asks = self.asks[:]
@@ -251,7 +251,7 @@ class Site:
         self.gone[self.cards[c].side].append(c)
         self.shut.discard(c)
         self.plus.pop(c, None)
-        self.marks.pop(c, None)
+        self.marks.discard(c)
 
     def wreck(self, door: int) -> None:
         """A door is gone for good."""
@@ -440,19 +440,11 @@ class Site:
                 return 0
         return 1
 
-    def heat_cost(self) -> int:
-        """Actions it takes to put 1 heat on a card now."""
-        for c, f in self.hook(GUARDS, "free_heat"):
-            if f(self, c):
-                return 0
-        return 1
-
     def _guards_moves(self) -> list[Move]:
         out: list[Move] = [("end",)]
         cells, cards, acts = self.cells, self.cards, self.acts
-        if acts >= self.heat_cost():
-            out.extend(("heat", p) for p in range(1, len(cells)) if cells[p].card >= 0)
         if acts > 0:
+            out.extend(("heat", p) for p in range(1, len(cells)) if cells[p].card >= 0)
             out.append(("gain",))
             out.append(("draw",))
             out.extend(("lock", p) for p in range(1, len(cells)) if self.can_lock(p))
@@ -543,8 +535,7 @@ class Site:
         self.tell("drop", side=self.seat, card=c)
 
     def _do_heat(self, place: int) -> None:
-        self.acts -= self.heat_cost()
-        self.once.add("heat")
+        self.acts -= 1
         self.heat(place, 1)
 
     def from_hand(self, c: int) -> None:
@@ -787,7 +778,7 @@ class Site:
         f = self.cards[c].on.get("found")
         if f is not None:
             stays = f(self, c, place)
-            if self.over is not None or stays == "wait":
+            if self.over is not None:
                 return
             if stays:
                 self.run = None
@@ -821,7 +812,7 @@ class Site:
         self.turn += 1
         self.seat = side
         if self.turn > MAX_TURNS:
-            self.finish(GUARDS if self.score[0] * TARGET[1] >= self.score[1] * TARGET[0] else THIEVES, "time")
+            self.finish(THIEVES, "time")
             return
         self.once.clear()
         late = "fewer" if side == GUARDS else "less"
@@ -880,7 +871,7 @@ def deal(guards: tuple[Card, list[Card]], thieves: tuple[Card, list[Card]], seed
     s.cards = tuple(order)
     s.money, s.score = [START_MONEY, START_MONEY], [0, 0]
     s.hand, s.gone, s.won = [[], []], [[], []], [[], []]
-    s.plus, s.marks, s.seen, s.watch = {}, {}, set(), [False, False]
+    s.plus, s.marks, s.seen, s.watch = {}, set(), set(), [False, False]
     s.run, s.asks, s.once, s.flags, s.over = None, [], set(), {}, None
     for side in (GUARDS, THIEVES):
         s.draw(side, START_HAND)

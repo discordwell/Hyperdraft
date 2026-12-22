@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { GameModeId } from '../components/brand/modes';
 import { DIFFICULTY_LABEL, DRAFT_GAMES, type DeckChoice, type DeckList, type DraftDifficulty } from '../draft';
 import { DOOR, DRAFT } from '../routes';
-import { CARD_GAMES } from './cards';
+import { CARD_GAMES, type CardGame } from './cards';
 import { oldDecks, openOldMatch } from './openMatch';
 import { Picture } from './Picture';
 import './shelf.css';
@@ -13,7 +13,7 @@ import './shelf.css';
 export default function OldDoor({ id }: { id: GameModeId }) {
   const go = useNavigate();
   const { decks: source } = DRAFT_GAMES[id];
-  const game = CARD_GAMES.find((g) => g.id === id) ?? { id, name: id, line: '' };
+  const game: CardGame = CARD_GAMES.find((g) => g.id === id) ?? { id, name: id, line: '' };
   const [decks, setDecks] = useState<DeckChoice | null>(null);
   const [seats, setSeats] = useState<DeckChoice['initial'] | null>(null);
   const [level, setLevel] = useState<DraftDifficulty>('medium');
@@ -38,9 +38,9 @@ export default function OldDoor({ id }: { id: GameModeId }) {
   );
   return (
     <div className="shelf">
-      <header className="shelf-mast"><Link to={DOOR}>HYPERDRAFT</Link></header>
+      <header className="shelf-mast"><Link to={DOOR}>HYPERDRAFT</Link><Link to={DRAFT}>All card games</Link></header>
       <main className="shelf-old">
-        <div className="shelf-picture"><Picture id={id} name={game.name} first /></div>
+        <div className="shelf-picture"><Picture id={id} name={game.name} faces={game.faces} first /></div>
         <div>
           <h1>{game.name}</h1>
           <p>{game.line}</p>
@@ -51,7 +51,6 @@ export default function OldDoor({ id }: { id: GameModeId }) {
           </div>
           <button type="button" className="shelf-play" disabled={state === 'busy'} aria-busy={state === 'busy'} onClick={play}>Play</button>
           {state !== 'ready' && state !== 'busy' && <p role="alert">{state}</p>}
-          <p><Link to={DRAFT}>All card games</Link></p>
         </div>
       </main>
     </div>

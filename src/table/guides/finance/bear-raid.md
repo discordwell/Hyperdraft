@@ -6,11 +6,11 @@ You owe little yourself, so high Rates are yours. Rate Hike belongs to the turn 
 
 ## What to keep
 
-Bear Cub, Weasel, Hedgehog, one Bloodhound. Compound Interest early against a deck that borrows.
+Bear Cub, Weasel, Hedgehog, one Bloodhound. Compound Interest early against a deck that attacks: each attacker owes 1 more every turn, whether it borrows or not.
 
 ## Lines
 
-Toxic Loan, then Foreclose: 2 Cash, any Trader dead, 3 Capital, and a card drawn.
+Toxic Loan, then Foreclose: 2 Cash for a Trader dead, 3 Capital gone and a card drawn.
 
 Bloodhound deals 1 and 1 more for each Debt: after a Toxic Loan it deals 4.
 

@@ -107,6 +107,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       const fate = fates.get(key.slice(6));
       if (!was.copy || !fate || play.el(key) || !was.rect.width || typeof was.copy.animate !== 'function') continue;
       const rest = was.copy;
+      rest.dataset.gone = fate.kind; // for a game that draws its own end of a thing
       const at = landed && thing(landed.id) === key ? landed.rect : was.rect;
       Object.assign(rest.style, {
         position: 'fixed', left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`,
