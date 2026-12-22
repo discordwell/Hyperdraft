@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HOLD FAST, the new dress</title>
+<style>
+/*FONTS*/
+:root{--night:#04060a;--bone:#ece5d8;--dim:#98a0a6;--heat:#f0a050;--cost:#e58a7c;--does:#a9d3c6;--rule:rgba(236,229,216,.16)}
+*{box-sizing:border-box;margin:0}
+html{background:var(--night);color:var(--bone);font:400 17px/1.45 Barlow,system-ui,sans-serif;scroll-snap-type:y proximity}
+body{min-height:100vh;overflow-x:hidden}
+section{position:relative;height:100vh;min-height:620px;overflow:hidden;scroll-snap-align:start;background:var(--night) center/cover no-repeat}
+h2{font:600 clamp(44px,6.2vw,104px)/.95 Spectral,serif;letter-spacing:-.01em}
+.ship::before{content:'';position:absolute;inset:48% 0 0;background:linear-gradient(to top,rgba(4,6,10,.94) 18%,rgba(4,6,10,0))}
+.ship>img{position:absolute;left:56%;top:44%;max-width:72vw;max-height:76vh;transform:translate(-50%,-50%);filter:drop-shadow(0 0 60px rgba(4,6,10,.8))}
+.ship .t{position:absolute;left:4.2vw;bottom:5.2vh;max-width:min(36em,46vw)}
+.ship .t p{margin-top:.7em;font:400 italic clamp(18px,1.45vw,24px)/1.35 Spectral,serif}
+.ship .of{position:absolute;right:4.2vw;bottom:5.2vh;max-width:23em;color:var(--dim);font-size:16px}
+.ship .of b{display:block;color:var(--bone);font:600 23px/1.2 Spectral,serif;margin-bottom:.3em}
+.was{color:var(--dim);font-size:15px;margin-top:.5em!important;font-style:normal!important;font-family:Barlow!important}
+.ship .both{position:absolute;right:4.2vw;top:4vh;font:inherit;color:var(--bone);background:rgba(4,6,10,.6);border:1px solid var(--rule);border-radius:3px;padding:.5em 1em;cursor:pointer}
+.ship .both:hover,.ship .both:focus-visible{border-color:var(--bone)}
+.pods{display:grid;grid-template-columns:repeat(3,1fr) minmax(170px,.55fr);grid-template-rows:auto 1fr;column-gap:2vw;padding:3.4vh 3vw 3vh;background-size:175%;background-position:0 40%}
+.pods header{grid-column:1/-1;display:flex;gap:1.4em;align-items:baseline}
+.pods h2{font-size:clamp(30px,2.9vw,52px)}
+.pods header p{color:var(--dim)}
+.who{display:flex;flex-direction:column;min-height:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:4px;padding:0 .8vw;transition:opacity .3s}
+.who .fig{flex:1;min-height:0;position:relative}
+.who img{position:absolute;inset:0 -7%;width:114%;height:100%;object-fit:contain;object-position:50% 58%;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.who:hover img{transform:scale(1.025)}
+.who h3{font:600 clamp(24px,2vw,34px)/1.1 Spectral,serif;margin-top:.35em}
+.who i{font:400 italic 18px/1.3 Spectral,serif;display:block;margin:.35em 0 .6em;min-height:2.6em}
+.who small{font-size:15px;color:var(--dim)}
+.who dl{display:grid;grid-template-columns:4.1em 1fr;gap:.35em .4em;font-size:17px;line-height:1.3;border-top:1px solid var(--rule);padding-top:.6em;min-height:7.6em;align-content:start}
+.who dt{font-weight:600}.who .d{color:var(--does)}.who .c{color:var(--cost)}
+.nobody{align-self:end;justify-content:flex-end;height:100%}
+.nobody h3{font-size:clamp(26px,2.2vw,38px)}
+.pods[data-chosen] .who{opacity:.26}.pods[data-chosen] .who[aria-pressed=true]{opacity:1}
+.who:focus-visible,.part:focus-visible{outline:2px solid var(--heat);outline-offset:-2px}
+.parts{height:auto;min-height:100vh;padding:3.4vh 3vw 4vh;display:grid;grid-template-columns:repeat(3,1fr);gap:3.4vh 2.6vw;grid-template-rows:auto}
+.parts header{grid-column:1/-1}
+.parts header h2{font-size:clamp(30px,2.9vw,52px)}
+.part{display:grid;grid-template-rows:auto 1fr;gap:1.4vh;border-top:1px solid var(--rule);padding-top:2.4vh}
+.part>div{display:grid;grid-template-columns:auto 1fr;column-gap:1em;align-content:start}.part>div>*{grid-column:2}.part>div>.g{grid-column:1;grid-row:1/3}
+.part img{width:100%;height:46vh;object-fit:contain}
+.part h3{font:600 clamp(24px,2vw,36px)/1.05 Spectral,serif}
+.part p{margin-top:.6em;font-size:18px;line-height:1.35}
+.part .g{font:600 52px/.9 Barlow;color:var(--bone);text-align:center}
+.part .g small{display:block;font-size:15px;font-weight:400;color:var(--dim);margin-top:.3em}
+.part h3+.w{margin-top:.15em}
+.part .w{color:var(--dim);font-size:16px}
+@media (max-width:900px){.pods{height:auto;grid-template-columns:1fr}.who .fig{height:58vh;flex:none}.who .fig img{height:100%}.parts{grid-template-columns:1fr}.ship .of{display:none}.ship .t{max-width:90vw}}
+@media (prefers-reduced-motion:no-preference){.ship>img{animation:hang 26s ease-in-out infinite alternate}@keyframes hang{from{transform:translate(-50.6%,-49.4%) rotate(-.7deg) scale(1)}to{transform:translate(-49.3%,-50.7%) rotate(.8deg) scale(1.018)}}}
+</style>
+<body>
+<script>const DATA=/*DATA*/;
+/*CODE*/</script>

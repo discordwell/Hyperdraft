@@ -69,7 +69,8 @@ test("at most one line for an act, hers once a turn, theirs not two turns runnin
   for (const { m, line, group } of lines(spoken)) {
     expect(line.at).toBeGreaterThanOrEqual(0);
     expect(line.at).toBeLessThanOrEqual(m.events.length);
-    if (line.who === "her") expect(m.spoke.her).not.toBe(m.before.turn);
+    // But for the one that belongs to the story: the last ship comes open.
+    if (line.who === "her") { if (line.says !== SHE_SAYS.brokenOpen[0]) expect(m.spoke.her).not.toBe(m.before.turn); }
     else {
       expect([...m.before.foes, ...m.after.foes].map((f) => f.id)).toContain(line.who);
       if (group !== "everythingInItsPlace" && m.spoke.them !== null) expect(m.before.turn - m.spoke.them).toBeGreaterThan(1);

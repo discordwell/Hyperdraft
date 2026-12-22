@@ -160,7 +160,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
     const [verb, who = "", to = ""] = key.split(":");
     if (key === "end" || twins.has(who) || idle(f, key, answers)) continue;
     if (verb === "put" && !bare.includes(Number(to))) continue;
-    const x = verb === "grab" ? f.thing(to) : undefined;
+    const x = verb === "grab" || verb === "move" ? f.thing(to) : undefined;
     const drop = `drop:${who}`;
     // Off her back one container is like another, but for the rib it lay on.
     if (x?.home != null) {
@@ -171,6 +171,11 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
     out.push([key]);
     if (answers && verb === "grab") out.push([key, drop]);
     if (!x) continue;
+    // Going over to a thing, only the worst rib is looked at: there are many such acts, and few are worth it.
+    if (verb === "move") {
+      if (bare[0] !== undefined && x.home !== bare[0]) out.push([key, `put:${to}:${bare[0]}`]);
+      continue;
+    }
     for (const rib of bare.slice(0, 2)) if (x.home !== rib) out.push([key, `put:${to}:${rib}`]);
     for (const g of s.foes) out.push([key, `throw:${to}:${g.id}`]);
   }
@@ -246,7 +251,7 @@ function greedy(k: Known, from: Turn, most = 16): Turn {
 }
 const begin = (k: Known, s: State): Turn => ({ keys: [], s, v: dusk(k, s), shows: false });
 
-const OFTEN: Readonly<Record<string, number>> = { grab: 6, pass: 1, strike: 3, throw: 4, put: 2, drop: 0.5, use: 2, sit: 0.3 };
+const OFTEN: Readonly<Record<string, number>> = { grab: 6, move: 1.5, pass: 1, strike: 3, throw: 4, put: 2, drop: 0.5, use: 2, sit: 0.3 };
 /** A few acts at random, the kind first and then which. */
 function wander(k: Known, from: Turn, long: number, d: Roll): Turn {
   let { s, shows } = from;
