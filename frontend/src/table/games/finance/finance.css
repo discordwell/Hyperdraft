@@ -181,6 +181,8 @@ button.fi-pin { cursor: pointer; }
 .fi-pump > .fi-handle.fi-stroke { animation: fi-stroke .3s ease-out; }
 .fi-till[data-pouring] small { display: none; }
 .fi-till[data-pouring=pump] .fi-pump small, .fi-till[data-pouring=cash] .fi-cash small { display: block; top: auto; bottom: calc(100% + 48 * var(--u)); padding: 2px calc(14 * var(--u)) 4px; border-radius: 99px; font-size: calc(26 * var(--u)); }
+/* The coin stands at the window's edge: its words begin where it does, over the pump's handle. */
+.fi-till[data-pouring=cash] .fi-cash small { left: 0; bottom: calc(100% + 86 * var(--u)); transform: none; }
 .fi-till[data-pouring=pump] .fi-cash { animation: fi-land-coin .3s; }
 .t-table:has(.fi-till:is([data-pouring], [data-poured])) .t-held { opacity: 0; } /* what is seen is the balloon itself, on the hose */
 .fi-way { --slip: calc(38 * var(--u, 1px)); display: grid; } .t-choice-one:has(.fi-way) { min-width: 0; padding: 6px 9px; }
