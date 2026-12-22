@@ -46,7 +46,7 @@ const FLAG_GLYPH: Readonly<Record<string, string>> = { through: "through", becko
  * The fall's words to an intent (a mech part's `ev`) as their glyphs; an Eat and a Grow carry their number. A kin's
  * Wait is a follower's wait (LN2088).
  */
-const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, wait: { glyph: "wait", counted: false } };
+const MECH_GLYPH: Readonly<Record<string, { readonly glyph: string; readonly counted: boolean }>> = { eat: { glyph: "eat", counted: true }, grow: { glyph: "grow", counted: true }, wait: { glyph: "wait", counted: false }, rest: { glyph: "wait", counted: false }, tail: { glyph: "tail", counted: true } };
 
 /**
  * One part of a foe's intent as the state holds it, by the glyphs the fight draws it with (LN74: a symbol and a number):
@@ -78,7 +78,7 @@ export function heldChips(p: PartView): { readonly glyph: string; readonly n: nu
 }
 
 /** What of a hunter's move the water writes beside its strike's lane. */
-const BESIDE: ReadonlySet<string> = new Set(["eat", "grow", "call", "wait", "hidden"]);
+const BESIDE: ReadonlySet<string> = new Set(["eat", "grow", "tail", "call", "wait", "hidden"]);
 
 /** A status table with only the statuses held (a count of 0 is not held). */
 const held = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).filter(([, n]) => n !== 0));

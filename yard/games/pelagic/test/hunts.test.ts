@@ -33,14 +33,14 @@ describe("the hunts", () => {
       }
     }
     // No kind of kin is written and never met.
-    expect(KIN.filter((k) => !FIGHTS.some((f) => Object.values(FIGHT_SPECS[f.key]!.kin).includes(k)))).toEqual([]);
+    expect(KIN.filter((k) => !FIGHTS.some((f) => Object.values(FIGHT_SPECS[f.key]!.kin).flat().includes(k)))).toEqual([]);
   });
 
-  it("on turn 1 no hunter strikes or eats, and a kin can wait", () => {
+  it("on turn 1 a hunter Grows or does nothing, and a kin can wait", () => {
     for (const f of FIGHTS) {
       const { pattern } = hunterIn(f.key);
       const first = pattern.actions.find((a) => a.id === pattern.opener[0])!;
-      expect([f.key, first.effect.map((op) => (op.op === "mech" ? op.ev : op.op))]).toEqual([f.key, ["grow"]]);
+      expect([f.key, first.effect.map((op) => (op.op === "mech" ? op.ev : op.op))]).toEqual([f.key, [f.key === "a1-barracudinas" ? "rest" : "grow"]]);
     }
     for (const e of FOE_DEFS.filter((x) => fallFoe(x).role === "kin")) expect([e.id, e.pattern.actions.some((a) => a.id === "wait")]).toEqual([e.id, true]);
   });
@@ -78,13 +78,13 @@ describe("the hunts", () => {
     }
   });
 
-  it("Regular is easier: less health and every strike smaller, and nothing else changed", () => {
+  it("Regular is easier: less health and every strike smaller, down to 1, and nothing else changed", () => {
     for (const f of FIGHTS) {
       const e = hunterIn(f.key);
       expect(e.hp).toBeLessThan(e.hardBaseHp!);
       for (const a of e.pattern.actions) {
         const [soft, hard] = [strikes(a.effect), strikes(a.hardEffect ?? [])];
-        expect([f.key, a.id, soft]).toEqual([f.key, a.id, hard.map((n) => n - 1)]);
+        expect([f.key, a.id, soft]).toEqual([f.key, a.id, hard.map((n) => Math.max(1, n - 1))]);
         expect(a.effect.filter((op) => op.op !== "attack")).toEqual((a.hardEffect ?? a.effect).filter((op) => op.op !== "attack"));
       }
     }
