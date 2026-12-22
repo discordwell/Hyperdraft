@@ -51,7 +51,7 @@
     {
       "id": "course.full",
       "by": "course",
-      "text": "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay frozen.",
+      "text": "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block.",
       "kind": "behaviour",
       "examples": [
         "full-course"
@@ -226,6 +226,15 @@
       ]
     },
     {
+      "id": "course.frozen",
+      "by": "course",
+      "text": "A block a foe freezes takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does.",
+      "kind": "behaviour",
+      "examples": [
+        "frozen"
+      ]
+    },
+    {
       "id": "light.fell",
       "by": "course",
       "text": "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe.",
@@ -237,7 +246,7 @@
     {
       "id": "course.snaps",
       "by": "course",
-      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work.",
+      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work. The Den Mother snaps past any wall, and only Guard meets it.",
       "kind": "exact",
       "examples": [
         "snap",
@@ -660,7 +669,7 @@
     },
     {
       "n": 24,
-      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
+      "text": "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap but the Den Mother's.",
       "rules": [
         "course.snaps"
       ],

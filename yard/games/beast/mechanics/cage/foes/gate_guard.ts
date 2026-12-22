@@ -2,6 +2,13 @@
 
 import type { Foe } from "./foe.ts";
 
+/** Whoever is aimed at that isn't one of its own kind, the card lands on it instead, while it is loose. */
+export const stepsIn: NonNullable<Foe["reaches"]> = (x, _card, at) => {
+  if (x.inside || x.s.foes?.[at.uid]?.ask === x.me.ask) return null;
+  x.sign("stepsIn", { thing: at.uid });
+  return [x.uid];
+};
+
 export const gateGuard: Foe = {
   says: () => "Aim at anyone else and he steps in front: the card lands on him.",
   more: [
@@ -11,9 +18,5 @@ export const gateGuard: Foe = {
     "Aim at a thing that hides and you still find it.",
     "In the cage he steps in front of nobody.",
   ],
-  reaches: (x, _card, at) => {
-    if (x.inside || x.s.foes?.[at.uid]?.ask === x.me.ask) return null;
-    x.sign("stepsIn", { thing: at.uid });
-    return [x.uid];
-  },
+  reaches: stepsIn,
 };

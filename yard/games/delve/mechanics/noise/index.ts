@@ -273,17 +273,6 @@ export function caseNoise(def: CaseDef): NoiseCaseData | { readonly fault: strin
   return { sends };
 }
 
-/** Whether an enemy's definition carries rime anywhere: an attack flagged `rime` or `rime:N`, or the operation `{ op: "mech", ev: "rime" }`. */
-function carriesRime(v: unknown): boolean {
-  if (Array.isArray(v)) return v.some(carriesRime);
-  if (v === null || typeof v !== "object") return false;
-  const o = v as Readonly<Record<string, unknown>>;
-  const flags = o["flags"];
-  if (o["op"] === "attack" && Array.isArray(flags) && flags.some((f) => f === "rime" || (typeof f === "string" && f.startsWith("rime:")))) return true;
-  if (o["op"] === "mech" && o["ev"] === "rime") return true;
-  return Object.values(o).some(carriesRime);
-}
-
 function tuningFaults(t: NoiseTuningAll): MechFault[] {
   const out: MechFault[] = [];
   const path = "tuning.mech.noise";
@@ -566,7 +555,6 @@ export const noise: Mechanic = {
     // A3 r1: Cracked Bell gives every foe Cracks, so a pack that offers it states the status.
     if (game.content.relics[keepsakeId("crackedbell")] !== undefined && !statusTableOf(game).some((d) => d.id === CRACKS))
       out.push({ code: "cracks", path: "statuses", message: `the pack offers Cracked Bell and states no \`${CRACKS}\` status: each time the dark hears you it gives every foe Cracks` });
-    const seen = new Set<string>();
     for (const def of Object.values(game.content.cases)) {
       const path = `cases.${def.id}.mech.noise`;
       const data = caseNoise(def);
@@ -574,15 +562,7 @@ export const noise: Mechanic = {
         out.push({ code: "case", path, message: `the case ${data.fault}` });
         continue;
       }
-      const kind = game.content.enemies[data.sends as EnemyId];
-      if (kind === undefined) {
-        out.push({ code: "kind", path, message: `the case sends ${data.sends}, which is no enemy of the content` });
-        continue;
-      }
-      if (seen.has(kind.id)) continue;
-      seen.add(kind.id);
-      // 6.3: the bill never lands on the course's limit. Rime takes blocks, so no kind the noise brings carries it.
-      if (carriesRime(kind)) out.push({ code: "rime", path: `enemies.${kind.id}`, message: `${kind.id}, a kind the noise sends, carries rime, which takes the course's blocks: the noise's bill would land on the course's limit` });
+      if (game.content.enemies[data.sends as EnemyId] === undefined) out.push({ code: "kind", path, message: `the case sends ${data.sends}, which is no enemy of the content` });
     }
     return out;
   },

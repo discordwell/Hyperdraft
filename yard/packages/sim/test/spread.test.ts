@@ -13,6 +13,9 @@ const RUNS = [
   { seeds: seedsOf("dev", 3, 4500).slice(2), rowsOver: 2, also: { timeout: 120_000 }, on: ", on one run (pnpm game's sample)" },
 ];
 
+/** The cases an act starts on its own. An act that opens on its board (`opensOn`) starts none: its first case is a lead to follow. */
+const STARTED = noir.content.acts.filter((a) => a.opensOn === undefined).flatMap((a) => a.coldOpens);
+
 describe("sim:spread", () => {
   for (const { seeds, rowsOver, also, on } of RUNS) {
     it(`plays every ordinary case a run followed again on other shuffles, and the shuffle alone moves what it costs${on}`, also, () => {
@@ -20,7 +23,7 @@ describe("sim:spread", () => {
       expect(rows.length).toBeGreaterThan(rowsOver);
       for (const r of rows) {
         expect(caseDef(noir.content, r.caseId as never).tier).toBe("normal");
-        expect(r.day).toBeGreaterThanOrEqual(2);
+        expect(STARTED).not.toContain(r.caseId);
         expect(r.hp).toHaveLength(4);
       }
       expect(rows.some((r) => new Set(r.hp).size > 1)).toBe(true);
