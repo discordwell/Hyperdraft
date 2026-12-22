@@ -25,7 +25,7 @@ export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
     boss: { hp: 1.15, hit: 1.05, asks: 1.15 },
   },
   3: {
-    ordinary: { hp: 1, hit: 1, asks: 1.1 },
+    ordinary: { hp: 1.1, hit: 1, asks: 1.2 },
     hard: { hp: 1.4, hit: 1.15, asks: 1.25 },
     boss: { hp: 1.3, hit: 1.15, asks: 1.15 },
   },
@@ -58,7 +58,7 @@ export const MEN: Readonly<Record<string, Partial<Pick<Level, "hp" | "hit">> & {
   // She takes your health herself; her men need not.
   orderly: { hp: 1, hit: 1 },
   // Alone at the end, or slow to start: a deck has time for them.
-  benny_lusk: { hp: 1.4, hit: 1.2 }, gus: { hp: 1.4, hit: 1.2 }, mayor_hale: { hp: 1.25, hit: 1.1 }, graves: { hit: 1.3 },
+  benny_lusk: { hp: 1.5, hit: 1.3 }, gus: { hp: 1.4, hit: 1.2 }, mayor_hale: { hp: 1.25, hit: 1.1 }, graves: { hit: 1.3 },
   // The windows mend him, so more health is only more turns: he is sharper instead, and so is the man at the top of the Incline.
   ashworth_in_court: { hp: 1.1, hit: 1.4 }, ashworth_at_the_top: { hit: 1.4 },
 };
