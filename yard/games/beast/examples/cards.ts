@@ -548,25 +548,25 @@ const countPrize: ModuleExample = {
 
 const stillWatched: ModuleExample = {
   id: "still-watched",
-  title: "SCP-173 cannot move while you look at it: Surprise! aimed at it holds back its Scrape Closer, Duck played after gives it back, and Surprise! played last holds it for the turn",
+  title: "SCP-173 cannot move while you look at it: Surprise! aimed at it holds back its Snap, Duck played after gives it back, and Surprise! played last holds it for the turn",
   teaches: [],
-  setup: room("room_173", [D(1), D(2), D(3), B(1), B(2), S(1), D(4), S(2), B(3), HELLO], { S: 1, M1: 2, M2: 3 }),
+  setup: room("room_173", [D(1), D(2), D(3), B(1), B(2), S(1), D(4), S(2), B(3), HELLO], { S: 1, M1: 2, M2: 3, M3: 4 }),
   script: [
-    // Turn one is the moths': two Batters of 4 into 15 Block.
-    expect({ check: "intent", actor: "S", is: "Stand in the Light: winds up, and hits for 6 next turn" }),
+    // Turn one is the moths': two Batters of 4 into 15 Block, and the third winds up.
+    expect({ check: "intent", actor: "S", is: "Stand in the Light: winds up, and hits for 14 next turn" }),
     play("Duck1"),
     play("Duck2"),
     play("Duck3"),
     end(),
-    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, { check: "intent", actor: "S", is: "Scrape Closer 6" }),
+    expect({ check: "turn", is: 2 }, { check: "hp", is: 70 }, { check: "intent", actor: "S", is: "Snap 14" }),
     play("Surprise1", "S"),
     expect(said("watched:0/Surprise1"), { check: "intent", actor: "S", is: "Hesitate" }),
     play("Duck4"),
-    expect({ check: "intent", actor: "S", is: "Scrape Closer 6" }),
+    expect({ check: "intent", actor: "S", is: "Snap 14" }),
     play("Surprise2", "S"),
     end(),
-    // Its move is gone. The moths' second blows, 6 each, met 5 Block.
-    expect({ check: "turn", is: 3 }, { check: "hp", is: 63 }, { check: "intent", actor: "S", is: "Snap 14" }),
+    // Its move is gone. Two moths hit for 6 and the third for the 10 it wound up, and 5 Block met them.
+    expect({ check: "turn", is: 3 }, { check: "hp", is: 53 }, { check: "intent", actor: "S", is: "Scrape Closer 6" }),
   ],
 };
 

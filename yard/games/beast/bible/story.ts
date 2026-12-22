@@ -324,7 +324,7 @@ const act1: Scene[] = [
   // Hall Monitor stay above as the probe's two Hard fights, which no map deals. No room's title is an entry's title
   // (research.names: "Builder Bear" and "The Shy Guy" are the wiki's); each says what the player does there.
   elite("a1-statue", 1, 4, "Keep Looking",
-    host("SCP-173 is standing in the corridor. It's a statue, and it only moves when nobody's looking at it. Two moths have come to keep it company."),
+    host("SCP-173 is standing in the corridor. It's a statue, and it only moves when nobody's looking at it. Three moths have come to keep it company."),
     host("It's in its cell, and my camera's on it. It isn't going anywhere."),
     { lines: [say("keeper", "Its page says to keep looking at it."), host("Easy. I look at everything.")] }),
   elite("a1-sobbing", 1, 7, "Don't Look",
