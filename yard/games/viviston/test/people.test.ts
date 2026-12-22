@@ -46,7 +46,7 @@ describe("what everybody says", () => {
       if (asks !== null) expect(asks, id).toMatch(/^[A-Z][^{}|]+\.$/);
     }
     expect(tongue.personGives("tam")).toBe("The third turn of a fight ends: every foe is hurt by 9.");
-    expect(tongue.personAsks("tam")).toBe("Hands on foes let go.");
+    expect(tongue.personAsks("tam")).toBe("Then hands on foes let go.");
     expect(tongue.personAsks("wilf")).toBeNull();
   });
 });
@@ -167,7 +167,7 @@ describe("sixtieth", () => {
   it("lets no foe act on the first turn, for one hand", () => {
     const s = begin({ people: ["sixtieth"], acts: [shot(2, 9)] });
     expect([s.arms.length, wounds(night(s))[2]]).toEqual([4, 0]);
-    expect(tongue.personAsks("sixtieth")).toBe("She has one hand fewer.");
+    expect(tongue.personAsks("sixtieth")).toBe("On that turn she has one hand fewer.");
     const next = end(s);
     expect(next.arms.length).toBe(5);
     (next.foes[0] as Foe).acts = [shot(2, 9)];
