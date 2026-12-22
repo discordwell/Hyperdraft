@@ -55,7 +55,7 @@ export const clientWantsToGo: Fight = {
     scene: { name: "The Penthouse", pattern: null },
     beats: inOrder(
       step(SIGNED, "Read him what he signed", [symbols(8, "book", "lips")], { at: 0.3, pose: "book" }),
-      step("out_by_the_kitchen", "Out by the kitchen", [symbols(4, "boot", "key")], { at: 0.12, pose: "key", faces: "left", subject: { thing: "the kitchen door", at: 0.03 } }),
+      step("out_by_the_kitchen", "Out by the kitchen", [symbols(4, "boot", "key")], { at: 0.12, pose: "boot", faces: "left", subject: { thing: "the kitchen door", at: 0.03 } }),
     ),
     optional: null,
     rival: { name: "The way to Lund", meter: STEPS, advancedBy: [TALL_MAN], result: [setFlag(LUND_WENT), { op: "getOut", paid: true }] },

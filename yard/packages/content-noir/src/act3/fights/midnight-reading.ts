@@ -27,7 +27,7 @@ export const midnightReading: Fight = {
     scene: { name: "Station WHRW", pattern: null },
     beats: inOrder(
       step("read_them_something_else", "Read them something else", [symbols(5, "book", "lips")], { at: 0.2, pose: "book" }),
-      step("cut_the_tower", "Cut the tower", [symbols(4, "key", "boot")], { at: 0.12, pose: "key", faces: "left", subject: { thing: "the mast", at: 0.03 } }),
+      step("cut_the_tower", "Cut the tower", [symbols(4, "key", "boot")], { at: 0.12, pose: "force", faces: "left", subject: { thing: "the mast", at: 0.03 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
     find: { kind: "chant", name: "The last hymn on the air" },
