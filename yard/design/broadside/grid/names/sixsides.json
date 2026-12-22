@@ -58,7 +58,8 @@
     "ironBow": { "was": "Bull Bar", "name": "Iron Bow", "text": "What she runs over costs no lights. The bow holds one card.", "piece": "plating" },
     "crossfire": { "was": "Both Ears", "name": "Crossfire", "text": "A foe hit by two sides takes double. A full side no longer counts double.", "piece": "twin" },
     "slipway": { "was": "Slipway", "name": "Slipway", "text": "Every third turn it launches a Tug. The stern holds no cards.", "piece": "hangar" },
-    "stand": { "was": "Emergency Stop", "name": "Stand", "text": "Once a fight, she stands still for a turn. The bow loses its cards.", "piece": "anchor" },
+    "stand": { "was": "Emergency Stop", "name": "Stand", "text": "Once a fight, she stands still for a turn. Bow, port bow and starboard bow lose their cards.", "piece": "anchor" },
+    "over": { "was": "Parallel Park", "name": "Set Her Over", "text": "For both orders of a turn, she goes sideways and not ahead.", "piece": "thruster" },
     "bowThruster": { "was": "Bow Thruster", "name": "Bow Thruster", "text": "The wheel always answers this turn. The side she swings toward cannot fire.", "piece": "thruster" },
     "reserve": { "was": "Roof Rack", "name": "Reserve", "text": "Holds one card. Drop it on any side later, ready to fire. Your hand is three.", "piece": "turret" }
   },

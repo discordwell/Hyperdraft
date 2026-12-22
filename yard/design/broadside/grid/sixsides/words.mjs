@@ -15,6 +15,7 @@ export const WORDS = {
   },
   decks: { plain: 'Charges only', ...Object.fromEntries(['back', 'two', 'crowd'].map((id, i) => [id, N.decks[i].name])) },
   cards: Object.fromEntries(Object.entries(N.cards).map(([id, c]) => [id, { name: c.name, text: c.text, goes: c.goes, tone: TONE[id], short: SHORT[id] }])),
+  parts: N.parts,
   kinds: {
     her: { name: 'She', text: 'Two spaces ahead every turn. Nothing slows her.' },
     ...Object.fromEntries(Object.entries({ ...N.foes, mine: N.things.mine, torpedo: N.things['their torpedo'] }).map(([id, k]) => [id, { name: k.name, text: k.text, piece: k.piece }])),
