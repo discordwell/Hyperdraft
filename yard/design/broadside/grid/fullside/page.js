@@ -46,6 +46,7 @@ function marks(t, future) {
   const falls = new Set(Object.values(t.sides).flatMap((q) => q.shot?.gone ?? []))
   for (const q of now.foes) foe(t, q, falls.has(q.id))
   for (const q of now.small) if (q.mine && q.kind === 'barge') t.tag(sc.flat(q.at), 6, q.hull, `keeps ${from(now.me, q.at)[1] < 0 ? 'port' : ''}`)
+  for (const q of now.small) if (q.mine && q.hits) t.tag(sc.flat(q.at), 6, q.hits, 'keeps')
   coming(t, future)
 }
 
@@ -105,4 +106,4 @@ const SEEN = 'broadside.fullside.refresher', seen = (set) => { try { if (set) lo
 const led = (show) => (t) => { const stood = t.guided ? null : t.state; show(t, () => { seen(true); t.begin(stood) }) }
 const options = { marks, land, refresher: led((t, back) => refresher(t, lessons, back, [['Where to be', () => pictures(t, 'Where to be', where, back)]])), where: led((t, back) => pictures(t, 'Where to be', where, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
-if (!seen() && !location.hash.includes('fight')) options.refresher(table)
+if (!seen() && !/fight|dawn/.test(location.hash)) options.refresher(table)

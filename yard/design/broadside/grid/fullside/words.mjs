@@ -22,7 +22,7 @@ export const WORDS = {
     double: card('doubleCharge', RED, { short: 'Double' }), breath: card('heldBreath', RED, { short: 'Breath' }), lamp: card('rollCall', GOLD, { short: 'Roll' }),
     grudge: card('grit', RED), trap: card('trapdoor', VIOLET, { short: 'Trap' }),
     fighters: card('fighters', BLUE), bombers: card('bombers', BLUE), tow: card('winch', VIOLET, { goes: 'Along her side' }),
-    torpedo: card('torpedo', VIOLET, { text: given.cards.torpedo.text.replace('2 spaces', '3 spaces') }),
+    torpedo: card('torpedo', VIOLET, { text: 'Now: runs 3 spaces a turn, and hits what it meets for 1 for each gun ready on the side it left.', goes: 'Out past a gun of a side that is ready' }),
   },
   parts: Object.fromEntries(Object.entries({ battery: 'endGuns', passage: 'crossPassage', deck: 'flightDeck', magazine: 'bellows', anchor: 'anchor', fires: 'secondEngine' }).map(([id, was]) => [id, { name: given.parts[was].name, text: given.parts[was].text }])),
   kinds: {

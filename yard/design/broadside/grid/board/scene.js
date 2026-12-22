@@ -59,6 +59,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   let pitch = PITCH
   const loose = new Set() // what is carried along: { p, from, to, turn, t0, t1, ease }
   const waits = new Set()
+  let guest = null // who has the stage for a while instead of the board: { frame(dt, clock), leave() }, ../pieces/dawn.js. The next board takes it back
+  const home = () => { const q = guest; guest = null; q?.leave() }
 
   // ------------------------------------------------ cells and the eye
   const flat = ([x, y]) => B.at(g.kind === 'hex' ? x + Math.floor(y / 2) : x, y)
@@ -66,12 +68,14 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const face = (f) => (f * g.deg * Math.PI) / 180
   /** turns: the picture turns with her, a little late, so that her bow is always to the right. For a board she stands in the middle of. pitch: how steeply it looks down. */
   function field(kind, w, h, turns = false) {
+    home()
     const of = `${kind}${w}x${h}${turns ? ' turns' : ''}`; eye.new = !!turns; if (B?.of === of) return
     if (B) space.scene.remove(B.group)
     g = gridOf(kind); B = (kind === 'hex' ? hexes : squares)(w, h, S); B.of = of; B.turns = turns; pitch = turns?.pitch ?? PITCH; size = [w, h]; space.scene.add(B.group); fit()
   }
   /** A board without an edge. The picture goes with her and turns with her: her bow is always to the right. reach: how many cells it shows ahead and abeam. */
   function open(kind, reach) {
+    home()
     if (B?.of === `open${reach}`) return
     if (B) space.scene.remove(B.group)
     g = gridOf(kind); B = openField(S, reach); B.of = `open${reach}`; size = reach; space.scene.add(B.group); for (const o of space.scene.children) if (o.isPoints) o.visible = false
@@ -227,6 +231,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** One picture. dt in seconds. */
   function tick(dt) {
     if (!B) return false
+    if (guest) { clock += dt; guest.frame(dt, clock); return false }
     const real = dt; if (drag > 0) { drag -= dt; dt *= 0.3 }
     clock += dt
     for (const w of [...waits]) if (clock >= w.t) { waits.delete(w); w.go() }
@@ -238,6 +243,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   }
 
   return {
+    lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me') }) },
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { eye.new = !!(B?.open || B?.turns) },
     cast: (on) => ship.cast?.(on), jolt, sound: (name) => sound(name, on.get('me')), field, open, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
