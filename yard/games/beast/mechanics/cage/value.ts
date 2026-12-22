@@ -58,6 +58,9 @@ const CHASSIS_DOLLAR = 0.1;
 const CHASSIS_COMMON = 50;
 /** The chance a loose thing short of half its nerve comes in on the next hand (`barsHeld`): the leaf cannot know which the next hand brings in. The Old Padlock's worth reads it as the share of a later door's cost its bars spare. */
 const LATER = 0.5;
+/** The share of the cage's own panic the next door is thought to pay, and the most it is worth: a thing let out at half its nerve, Cornered. */
+const KEPT = 0.75;
+const KEPT_MOST = 12;
 /** A power down, at `sim.py`'s `POWER_WORTH`, whole while anything is loose. */
 const POWER_WORTH = { scaffold: 5, echoAt25: 8, wildEach: 4, amp: 8 } as const;
 
@@ -188,6 +191,10 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number): number {
 
   // Bars standing for what is loose.
   v += BAR * barsHeld(s.bars, loose.map((th) => ({ push: pushOf(s, th, ctx), runs: frightOf(s, th) * 2 >= th.nerve ? 1 : LATER })));
+
+  // The cage's own panic, kept into the next turn: a bar at the next door for each point, less what a Duck in hand takes
+  // off it, and never more than a burst costs, which takes it all.
+  v -= Math.min(KEPT_MOST, BAR * KEPT * (s.dug?.panic ?? 0));
 
   // The Stick of Chalk's Fright, landing with his next card.
   if (s.chalk.ready > 0) for (const th of loose) v += FOE_HP * Math.min(s.chalk.ready, th.left);

@@ -447,6 +447,13 @@ function addHype(s: CageState, port: CagePort, n: number): void {
   port.emit("hypeUp", n);
 }
 
+/** A turn is over with nothing in the cage: the cards dug are counted from none again, and its panic stays or goes with them. */
+function settle(s: CageState, ctx: RuleCtx): void {
+  const panic = ctx.t.digKeeps > 0 ? (s.dug?.panic ?? 0) : 0;
+  if (panic > 0) s.dug = { cards: 0, panic };
+  else delete s.dug;
+}
+
 /** Draw n cards after the turn's deal, a card's draw or a trophy's: each gives the cage its price in panic. */
 function dig(s: CageState, port: CagePort, ctx: RuleCtx, n: number): number {
   const got = n > 0 ? port.draw(n) : 0;
@@ -844,7 +851,7 @@ export function endOfTurn(s: CageState, port: CagePort, payload: DoorPayload, ct
   }
   const who = [...s.inCage];
   if (who.length === 0) {
-    delete s.dug;
+    settle(s, ctx);
     return { mark: null, shut: [], out: [], paid: 0 };
   }
   if (short(s, port, ctx) === 0) return { mark: door(s, port, who, { held: false, mid: false, hundred: false }, ctx), shut: who, out: [], paid: 0 };
@@ -877,7 +884,7 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.louder = 0;
   s.megaphone = 0;
   s.drawn = 0;
-  delete s.dug;
+  settle(s, ctx);
   s.bigPlayed = 0;
   s.popperCount = 0;
   s.marks = [];

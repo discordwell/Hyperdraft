@@ -22,6 +22,7 @@ export const CAGE_TUNING: CageTuning = {
   burstBps: 5000,
   panic: "on",
   dig: 0,
+  digKeeps: 0,
   bigLoud: 3,
   firstHandBlock: true,
   // 3.1, 3.2 and 8.4's trophies, at their draft numbers.

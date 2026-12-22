@@ -776,6 +776,8 @@ export type CageTuning = {
   readonly panic: "on" | "off";
   /** What a card drawn after the turn's deal costs, by arm (tuning.ts `digPrice`). */
   readonly dig: number;
+  /** Whether an empty cage keeps the panic digging gave it into the next turn, as it keeps its bars (1), or not (0). */
+  readonly digKeeps: number;
   /** A card whose own Loud is this or more is the big noise's (8.2: 3). */
   readonly bigLoud: number;
   /** The first hand holds a quiet Block card when the deck has one (2.2, promise 13). */
