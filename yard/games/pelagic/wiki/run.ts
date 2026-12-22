@@ -10,6 +10,7 @@ import { idOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import type { FightDeed } from "../mechanics/types.ts";
 import { DEED_NAME, deedAsks, numberWord, stopSaid } from "../mechanics/fall/words.ts";
+import { oddsOf, shareLines } from "./odds.ts";
 
 const share = (bps: number): string => ({ 3000: "three tenths", 9000: "nine tenths" })[bps] ?? `${bps / 100}%`;
 
@@ -37,6 +38,8 @@ export function runParts(game: Game): readonly OwnPart[] {
         `The deeds are these. ${(Object.keys(DEED_NAME) as FightDeed[]).map((d) => deedAsks(game, d)).join(" ")}`,
       ],
     },
+    // Until the wiki has its page of odds, their sentences stand here. What an Unknown holds waits for that page, which can fold an act.
+    ...oddsOf(game).filter((p) => p.shares.length > 0).map((p) => ({ title: `Odds: ${p.title.toLowerCase()}`, lines: [...shareLines(p), ...p.lines] })),
     {
       title: "Health and practice",
       lines: [
