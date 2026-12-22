@@ -11,6 +11,15 @@ import type { DragState, DragStore } from "./drag.ts";
 import { BACK_MS, drags, refit } from "./drag.ts";
 
 /**
+ * Where the dragged card's top stands: at the pointer as it was lifted, and never over the page's top, where its name is.
+ * Regression (the Beast's phone page, 712 by 300, 2026-12-22): a small card rides over the finger, and dragged up to a
+ * thing it went out of the window by its name.
+ */
+export const ghostTop = (s: Pick<DragState, "y" | "grab">): number => Math.max(GHOST_TOP, s.y - s.grab.y);
+/** Room over the ghost for the corner its tilt lifts. */
+const GHOST_TOP = 6;
+
+/**
  * `sizeAt`: the size a held card takes over a place that is not its own size (a board's slot smaller than a hand card),
  * so it covers no more than its place; null where it keeps the size it was lifted at; with `above`, it hangs whole that
  * far over the pointer, clear of the numbers of what it is on. `draw`: the face as it stood in its place, where that is
@@ -32,7 +41,7 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
   return (
     <>
       {s !== null && face !== null && (
-        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: s.y - s.grab.y, zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
+        <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: ghostTop(s), zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
           {draw(face, s.w, s.h)}
         </div>
       )}

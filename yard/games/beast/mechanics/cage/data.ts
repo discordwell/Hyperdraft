@@ -116,11 +116,12 @@ export function readCase(raw: Json | undefined): CaseData | string {
 function readOneHand(raw: Json): OneHand | string {
   if (!isObj(raw)) return "is not a record";
   const rungs = raw["rungs"];
-  if (extra(raw, ["bars", "rungs"]) !== null || !isCount(raw["bars"]) || !Array.isArray(rungs) || rungs.length === 0) return "has something other than its bars and a list of rungs";
+  if (extra(raw, ["bars", "inside", "rungs"]) !== null || !isCount(raw["bars"]) || !(raw["inside"] === undefined || isCount(raw["inside"])) || !Array.isArray(rungs) || rungs.length === 0) return "has something other than its bars and a list of rungs";
   for (const r of rungs as readonly Json[]) {
     if (!isObj(r) || extra(r, ["at", "pays"]) !== null || !isObj(r["pays"])) return "has a rung with something other than what it asks and what it pays";
     const { at } = r;
-    if (typeof at !== typeof (rungs[0] as Obj)["at"] || !((isCount(at) && at > 0) || (typeof at === "string" && at !== ""))) return "has rungs that do not all ask how many, or all which";
+    const push = isObj(at) && extra(at, ["push"]) === null ? at["push"] : at;
+    if (typeof at !== typeof (rungs[0] as Obj)["at"] || !((isCount(push) && push > 0) || (typeof at === "string" && at !== ""))) return "has rungs that do not all ask how many, all which, or all how much push";
     const { pays, n, of } = r["pays"];
     if (typeof pays !== "string" || !["money", "page", "off", "trophy"].includes(pays)) return "has a rung that pays what the cage does not know";
     if ((pays === "money" && !(isCount(n) && n > 0)) || (pays === "trophy" && !(isCount(of) && of > 0))) return `has a rung that pays no number of ${pays}`;

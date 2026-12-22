@@ -41,7 +41,8 @@ import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
-import { ANSWERS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, foeActOf } from "./skin/foe-acts.ts";
+import { slamOf } from "./skin/foe-bodies.ts";
+import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, foeActOf } from "./skin/foe-acts.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } from "./skin/acts.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -118,14 +119,6 @@ const LITTLE_DOOR = { ahead: 0.1, up: 0.2, fits: 0.3 };
 function outOfHisDoor(uid: number, at: At): { readonly out?: WayOut } {
   const him = enemiesIn(at.before).find((e) => e.enemy === BOSSES_LATER.enemies.unlocked);
   return him === undefined || (him.uid as number) === uid ? {} : { out: { of: thingFigure(him.uid as number), ...LITTLE_DOOR } };
-}
-
-/** Whether a thing's nerve here went before it came in: it waited at the gate (index.ts `letThrough`), so nothing frightens it as it walks in. */
-function goneAlready(cue: EventCue): boolean {
-  const { list, i } = placeOf(cue);
-  const e = cue.event;
-  const before = list[i - 1];
-  return e.e === "hp" && e.unit.unit === "enemy" && before !== undefined && isCage(before, "arrived") && foeOf(before) === (e.unit.uid as number);
 }
 
 /** Who was shut in the cell a cue's event opens (mechanics/cage/foes/masked.ts), by the uid each was caged under: those that come in right after it. */
@@ -542,7 +535,9 @@ const barsOf = (ms: number) => (e: Mech, cue: EventCue, at: At): readonly Beat[]
  * door takes its defeat pose at once and stays (packet 9); the fight's last cell holds a moment before the page cuts.
  */
 function cellBeats(caught: readonly number[], at: At): readonly Beat[] {
-  const falls = caught.map((uid): Beat => ({ beat: "defeat", who: thingFigure(uid), how: "fall", weight: weightOf(thingFigure(uid), at) }));
+  // The fuller the cage, the more of the stage goes with the slam (skin/foe-bodies.ts `slamOf`).
+  const force = slamOf(caught.length);
+  const falls = caught.map((uid, i): Beat => ({ beat: "defeat", who: thingFigure(uid), how: "fall", weight: weightOf(thingFigure(uid), at), ...(i === 0 && force > 0 ? { force } : {}) }));
   const ends = at.obs !== null && at.obs.screen.view !== "encounter";
   // Held at every motion level, the heads it holds its number: at off a hold with no number holds nothing, and the page
   // cut to the reward as the door shut. Regression (G2 r1 p1, the first-timer, 2026-12-17): the Tenant's cell stood 250
@@ -589,7 +584,7 @@ function burstBeats(cue: EventCue, at: At): readonly Beat[] {
   const beats: Beat[] = [hold(HOLD.door, at)];
   for (const uid of out) {
     const who = thingFigure(uid);
-    beats.push({ beat: "pose", who, pose: "attack" });
+    beats.push({ beat: "pose", who, ...(at.level === "off" ? { pose: "attack" } : { pose: BURSTS, as: "attack", ms: BURSTS_MS }) });
     for (const e of parts) {
       if (corneredOf(e) && e.unit.uid === uid && e.delta > 0) beats.push({ beat: "status", who, glyph: glyphOfStatus(e.status), delta: e.delta });
       if (healOf(e) && e.unit.uid === uid) beats.push({ beat: "heal", who, amount: e.delta });
@@ -876,8 +871,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return e.delta <= 0 || partOfBurst(cue) ? [] : [{ beat: "status", who: whoOf(e.unit), glyph: glyphOfStatus(e.status), delta: e.delta }];
     case "hp":
       // A thing's Fright lands; his health lost to a held door is the door's hit (`held`); a thing's nerve given back by
-      // a burst is the burst's.
-      if (goneAlready(cue)) return [];
+      // a burst is the burst's; and nerve a thing came in without (mechanics/cage/port.ts `nerveGone`) is no landing.
       if (isFright(e)) return frightBeats(cue, at);
       return e.cause === "heal" && e.delta > 0 && !partOfBurst(cue) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":

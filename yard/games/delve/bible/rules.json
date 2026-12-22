@@ -324,7 +324,7 @@
     {
       "id": "noise.bill",
       "by": "noise",
-      "text": "A Work that passes a mark owes a tell, which shows as the next turn starts: \"Something stirs out in the dark, and it is coming.\" One thing of the place comes in at the start of the turn after the tell, or the one after that. It shows its intent at once, unless the place's dark hides it, and first acts in the foes' turn after the turn it came in.",
+      "text": "One thing sleeps in the rock beside each fight's seam. The Work that passes a mark wakes it, and it steps in front of the other foes as that Work ends. It first acts in the next turn's foes' turn.",
       "kind": "exact",
       "examples": [
         "noise-bill"
@@ -333,7 +333,7 @@
     {
       "id": "noise.one-a-work",
       "by": "noise",
-      "text": "One Work wakes one arrival, however many marks it passed. While three things it woke are here or on their way, a mark wakes nothing. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3.",
+      "text": "Once it is up, or one you woke before stands here in its place, a mark wakes nothing. At the start of each turn that only foes the noise woke stand, each gains Rise, one more each turn: 1, then 2, then 3.",
       "kind": "exact",
       "examples": [
         "one-a-work"
@@ -351,7 +351,7 @@
     {
       "id": "noise.level",
       "by": "noise",
-      "text": "An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it 30% more health and 2 more on each hit. On Hard, what the noise wakes in the second and third acts has less health than a foe of its kind who belongs to the fight.",
+      "text": "It comes at the fight's noise level. Each level above the first gives it 30% more health and 2 more on each hit. On Hard, what the noise wakes in the second and third acts has less health than a foe of its kind who belongs to the fight.",
       "kind": "exact",
       "examples": [
         "noise-level"
@@ -360,7 +360,7 @@
     {
       "id": "noise.held-back",
       "by": "noise",
-      "text": "A card that holds back what the noise called makes each thing told and not yet in come a turn later than it would have. Nothing is held back twice.",
+      "text": "Brace the Door holds what its own Work wakes until the next turn starts, and what waits with the boss for one turn. Nothing is held back twice.",
       "kind": "exact",
       "examples": [
         "noise-held-back"
@@ -369,7 +369,7 @@
     {
       "id": "noise.won",
       "by": "noise",
-      "text": "When the room is cleared, what the noise told and had not brought in goes on ahead, with what the winning Work woke, and waits with the act's boss. The room being empty does not bring it in early. In the boss's own fight it never comes: that fight ends as he falls.",
+      "text": "What the winning Work wakes goes on ahead and waits with the act's boss. In the boss's own fight it never comes: that fight ends as he falls.",
       "kind": "behaviour",
       "examples": [
         "noise-won",
@@ -379,7 +379,7 @@
     {
       "id": "noise.waits",
       "by": "noise",
-      "text": "One waits with an act's boss: the first to go ahead. Each after him that a fight's noise told makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn 2. One that woke at an Event you dug stands in your next fight from its first turn. Where that is the boss's own fight, he who waits there comes heavier by all of his levels, or he waits there himself. He does not wait past his act.",
+      "text": "One waits with an act's boss: the first to go ahead. Each after him that a fight's noise woke makes him come a level heavier instead. The boss's fight shows him from its first turn, and he steps in front of the boss at the start of turn 2. One that woke at an Event you dug stands in your next fight from its first turn. Where that is the boss's own fight, he who waits there comes heavier by all of his levels, or he waits there himself. He does not wait past his act.",
       "kind": "exact",
       "examples": [
         "noise-waits"
@@ -388,7 +388,7 @@
     {
       "id": "noise.act-count",
       "by": "noise",
-      "text": "Everything heard goes on to the act's count: each ore dug, each ring, and each swing at an Event you dig at. Each fight won adds 1 more noise to it, and a harder fight 2. Each later fight of the act opens a noise level higher for every 12 noise of it, with a tell on its first turn. The count starts again at each new act.",
+      "text": "Everything heard goes on to the act's count: each ore dug, each ring, and each swing at an Event you dig at. Each fight won adds 1 more noise to it, and a harder fight 2. Each later fight of the act opens a noise level higher for every 12 noise of it, so what sleeps there is heavier. The count starts again at each new act.",
       "kind": "exact",
       "examples": [
         "act-count",
@@ -517,7 +517,7 @@
     },
     {
       "n": 8,
-      "text": "Noise bills at a later turn's start: a tell at the next start, an arrival around a turn later, which acts a turn after it comes.",
+      "text": "Noise bills as the Work that made it ends: who sleeps by the seam comes in, and acts a turn after it comes.",
       "rules": [
         "noise.bill"
       ],
@@ -527,7 +527,7 @@
     },
     {
       "n": 9,
-      "text": "One Work wakes one arrival, at the fight's noise level, and the rim shows it before Work.",
+      "text": "One Work wakes one arrival, at the fight's noise level, and the hollow by the seam shows it before Work.",
       "rules": [
         "noise.one-a-work",
         "noise.level"
@@ -539,7 +539,7 @@
     },
     {
       "n": 10,
-      "text": "What the noise had told as a fight is won goes on to wait with the act's boss; a written arrival still comes (rule 180).",
+      "text": "What the winning Work woke goes on to wait with the act's boss; a written arrival still comes (rule 180).",
       "rules": [
         "noise.won"
       ],
@@ -709,7 +709,7 @@
     },
     {
       "n": 25,
-      "text": "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires, and what a footing laid to its left in that Work has count as one: with c Cairns, 1 + c(c+1)/2 hits, each its own, on the foe in front as it lands. Nothing else adds to it, and Temper does not raise it.",
+      "text": "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires: with c Cairns, 1 + c(c+1)/2 hits, each its own, on the foe in front as it lands. Nothing else adds to it, and Temper does not raise it.",
       "rules": [
         "course.count"
       ],
@@ -827,7 +827,7 @@
     },
     {
       "n": 37,
-      "text": "A thing that counts two counts two, and a footing counts as one of its kind, and has every other thing standing count as one, for the cards to its right in the Work it is laid in.",
+      "text": "A thing that counts two counts two.",
       "rules": [],
       "examples": [],
       "test": "test/pool/cairn.test.ts: promise 37: Heaped Cairn counts as two Cairns and lifts only the next card"

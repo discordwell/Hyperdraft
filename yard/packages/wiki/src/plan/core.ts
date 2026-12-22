@@ -45,7 +45,7 @@ import { healGroups, lostShare, onHard, startsWith } from "../hard.ts";
 import { healsBetween } from "../heals.ts";
 import type { WikiOwn } from "../own.ts";
 import { ART_DIR, finalName } from "../pictures.ts";
-import { layAct, layings } from "./core-acts.ts";
+import { layActs } from "./core-acts.ts";
 import type { Laid } from "./core-acts.ts";
 import { boardGroups, layBoards } from "./core-board.ts";
 import { changesPages } from "./core-deal.ts";
@@ -791,12 +791,6 @@ function opensOf(r: Reader): Offer[] {
   ];
 }
 
-/** The acts of a game on a map, read from the same runs. */
-function laysOf(game: Game): ReadonlyMap<ActNo, Laid> {
-  const runs = layings(game);
-  return new Map(acts(game).map((a) => [a, layAct(game, runs, a)]));
-}
-
 /** The plan of a game on core, from what its wiki is built from and what the game says itself. */
 export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   const { game } = source;
@@ -810,7 +804,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   const { map } = game.content;
   const groups = map === undefined ? boardGroups(game) : stopGroups(map);
   for (const g of eachKind(groups)) if (g.def.does.does === "prize" && g.def.does.cards !== undefined) pools[`at:${g.id}`] = { holds: g.def.does.cards.map((id) => ({ id: cardId(id) })) };
-  const laid = map === undefined ? layBoards(game) : laysOf(game);
+  const laid = map === undefined ? layBoards(game) : layActs(game);
   const cases: Fights = new Map([...eachKind(groups).map((g) => g.id), BOSS].map((id) => [id, new Map([...laid].flatMap(([act, l]) => (l.met.has(id) ? [[act as number, [...l.met.get(id)!.keys()]] as const] : [])))]));
   const stops = [...groups.filter((g) => [...laid.values()].some((l) => l.holds[g.id] !== undefined)).map((g) => (g.behind === undefined ? stopOf(r, g, cases) : hiddenStop(r, g, g.behind, cases, laid))), bossStop(r, map?.last.word ?? "Boss", cases.get(BOSS)!)].map((s) => withOwn(s, own));
   const plans = acts(game).map((a) => actOf(r, a, laid.get(a)!, groups, cases));
