@@ -131,6 +131,12 @@ export function refusalOf(moves: readonly Move[], id: string): string | null {
   return whys.size === 1 ? own[0].why_not : [...new Set(own.map((m) => `${m.label}: ${m.why_not!}`))].join('\n');
 }
 
+/** Why what is held cannot be aimed at this thing, where the game says so: "A Taunt stands in the way". */
+export function refusedAt(moves: readonly Move[], hold: Hold, id: string): string | null {
+  const at = [...hold.picked, thing(id)];
+  return moves.find((m) => !can(m) && m.source === hold.source && spotsOf(m).join() === at.join())?.why_not ?? null;
+}
+
 /** Moves that stand on no thing or place: end the turn, pass, yes and no. */
 export function bare(moves: readonly Move[]): Move[] {
   return moves.filter((m) => m.source === null && spotsOf(m).length === 0);

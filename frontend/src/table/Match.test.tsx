@@ -364,6 +364,50 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
   });
 
+  it('what a held thing cannot be aimed at says why, held over it and let go there', async () => {
+    first = page([step(0, board({}, { units: ['imp', 'wall'] }))], {
+      moves: [move('bolt-wall', { source: 'bolt', targets: ['wall'] }), move('bolt-imp', { source: 'bolt', targets: ['imp'], why_not: 'Wall stands in the way' }), MOVES[2]],
+    });
+    first.steps[0].board.cards.wall = { name: 'Wall', health: 5 };
+    await sit();
+    under(screen.getByLabelText('Imp'));
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    await screen.findByText('Wall stands in the way');
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.held).toBeUndefined());
+    expect(screen.getByText('Wall stands in the way')).toBeTruthy();
+    expect(moves()).toEqual([]);
+  });
+
+  // An answer was given with the big button; "End turn" then came up under the still pointer, and the board showed the end of
+  // the turn: no mana, though all of it was there (Nine Fires, 2026-12-22).
+  it('a button that comes up under a still pointer shows nothing until the pointer moves on it', async () => {
+    first = page([step(0, board())], { moves: [move('imp', { kind: 'pick', targets: ['imp'] })] });
+    moved = page([step(1, board())], { moves: MOVES });
+    render(
+      <MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>,
+    );
+    const imp = await screen.findByLabelText('Imp');
+    await waitFor(() => expect(imp.dataset.can).toBe('spot'));
+    under(imp);
+    point('pointermove', window, 50, 20);
+    point('pointerdown', imp, 50, 20);
+    point('pointerup', window, 50, 20);
+    const answer = await screen.findByRole('button', { name: 'imp' });
+    under(answer);
+    point('pointermove', window, 300, 500);
+    fireEvent.click(answer);
+    const end = await screen.findByRole('button', { name: 'End turn' });
+    under(end);
+    point('pointerover', end, 300, 500);
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 120)); });
+    expect(sent.some((s) => s.path.endsWith('/preview') && s.body.move === 'end')).toBe(false);
+    point('pointermove', end, 310, 506);
+    await waitFor(() => expect(sent.some((s) => s.path.endsWith('/preview') && s.body.move === 'end')).toBe(true));
+  });
+
   // The preview of an Ability took the attack's button off the card, and that forgot the first tap on the Ability: tapping
   // it never did it (2026-12-22).
   it('a button that a preview takes away does not forget the one that is tapped', async () => {

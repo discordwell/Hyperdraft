@@ -164,11 +164,15 @@ const NEW_MS = 300; // the click that brought a button up, or the second half of
 /** A button for one move: resting on it previews it. Pressed and slid off, it does nothing. */
 export function MoveButton({ move, children, className = '', twice = false, autoFocus }: MoveButtonProps) {
   const play = usePlay();
-  const { rest, make, bind, aimed } = play;
+  const { rest, make, bind, aimed, pointer } = play;
   const touched = useRef(false);
   const [ready, setReady] = useState(false); // clicked once: again does it
   const born = useRef(0);
-  useLayoutEffect(() => { born.current = performance.now(); }, [move.label]);
+  const cameUnder = useRef<{ x: number; y: number } | null>(null); // where the pointer lay when this button took its place there
+  useLayoutEffect(() => {
+    born.current = performance.now();
+    cameUnder.current = { ...pointer.current! };
+  }, [move.label, pointer]);
   const own = useRef(move);
   own.current = move;
   useEffect(() => () => rest(null, own.current), [rest]);
@@ -176,6 +180,13 @@ export function MoveButton({ move, children, className = '', twice = false, auto
     if (aimed !== move) setReady(false);
   }, [aimed, move]);
   const off = move.why_not !== null;
+  /** The pointer rests on it once it has been moved there; a button that comes up under a still pointer is not looked at. */
+  const over = (e: { pointerType: string; clientX: number; clientY: number }) => {
+    const lay = cameUnder.current;
+    if (e.pointerType !== 'mouse' || off || (lay && Math.hypot(e.clientX - lay.x, e.clientY - lay.y) < 3)) return;
+    cameUnder.current = null;
+    rest(move);
+  };
   return (
     <button
       type="button"
@@ -185,7 +196,8 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       autoFocus={autoFocus}
       aria-disabled={off || undefined}
       data-aimed={aimed === move ? '' : undefined}
-      onPointerEnter={(e) => e.pointerType === 'mouse' && !off && rest(move)}
+      onPointerEnter={over}
+      onPointerMove={over}
       onPointerLeave={(e) => e.pointerType === 'mouse' && rest(null)}
       onPointerDown={(e) => {
         touched.current = e.pointerType !== 'mouse';

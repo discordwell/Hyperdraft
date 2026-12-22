@@ -13,7 +13,7 @@ import { PRESS_MS, dataset, useReading } from './reading';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import { changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
-import { NONE, TABLE, answer, hasThings, marksOnly, openTo, place, question, refusalOf, standingOf, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
+import { NONE, TABLE, answer, hasThings, marksOnly, openTo, place, question, refusalOf, refusedAt, standingOf, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
 const SLACK = 7; // px a finger or mouse may wander in a tap
@@ -45,6 +45,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [mark, setMark] = useState<Spot | null>(null); // the answer pointed out when nothing is held
   const [inHand, setInHand] = useState(true); // what is held comes from the hand
   const markedAt = useRef(0);
+  const refused = useRef<string | null>(null); // the thing under the pointer that what is held cannot be aimed at
   const taken = useRef<{ x: number; y: number } | null>(null); // where it was taken up, until it has been put somewhere
   const [rested, setRested] = useState<Move | null>(null);
   const [chosen, setWays] = useState<Move[] | null>(null);
@@ -107,6 +108,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   const counted = useRef(0);
   const note = useCallback((words: string | null, at: string | null = null) => setNotes(words === null ? null : { words, at, n: ++counted.current }), []);
+  useLayoutEffect(() => setNotes(null), [n]); // it was about the board before
   useEffect(() => {
     if (!notes) return;
     const timer = setTimeout(() => setNotes(null), 1600 + notes.words.length * 25);
@@ -318,8 +320,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (pays) make(pays);
     else if (id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null)) pick(id, touch ? 'tap' : 'click', { x, y });
     else if (athome(x, y)) drop();
-    else if (s.hold && hasThings(s.asked)) note(BESIDE, POINTER);
-    else {
+    else if (s.hold && hasThings(s.asked)) {
+      const why = id === null ? null : refusedAt(s.moves, s.hold, id);
+      note(why ?? BESIDE, why ? thing(id!) : POINTER);
+    } else {
       if (s.hold || s.aim || s.mark) drop();
       const why = id === null ? null : refusalOf(s.moves, id);
       if (why) note(why, thing(id!));
@@ -397,7 +401,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const s = live.current;
       pull(e.clientX, e.clientY);
       if (live.current.by !== null && !s.ways && !s.sent && (live.current.by === 'drag' || !touch)) {
-        setAim(spotAt(e.clientX, e.clientY, live.current.by === 'drag'));
+        const spot = spotAt(e.clientX, e.clientY, live.current.by === 'drag');
+        setAim(spot);
+        // Held over what it cannot be aimed at, that says why.
+        const under = spot === null ? dataset(document.elementFromPoint(e.clientX, e.clientY), 'thing') : null;
+        const why = under !== null && s.hold ? refusedAt(s.moves, s.hold, under) : null;
+        if (why ? refused.current !== under : refused.current !== null) note(why, why ? thing(under!) : null);
+        refused.current = why ? under : null;
       } else if (!s.hold && !touch && !s.ways && s.table.yours) {
         const spot = s.asked.spots.size ? spotAt(e.clientX, e.clientY, false) : null;
         setAim(spot ?? s.mark);
@@ -411,8 +421,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (e.pointerType !== 'mouse') setRaised(null);
       const s = live.current;
       if (s.by === 'drag' && s.hold && !s.sent) {
-        const spot = spotAt(e.clientX, e.clientY, true);
-        if (spot !== null) {
+        const spot = spotAt(e.clientX, e.clientY, true), under = dataset(document.elementFromPoint(e.clientX, e.clientY), 'thing');
+        const why = spot === null && under !== null ? refusedAt(s.moves, s.hold, under) : null;
+        if (why) {
+          drop();
+          note(why, thing(under!));
+        } else if (spot !== null) {
           const held = document.querySelector('.t-held-card');
           if (held && s.hold.source) landed.current = { id: s.hold.source, rect: held.getBoundingClientRect() };
           give(spot);
