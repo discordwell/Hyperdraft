@@ -16,7 +16,7 @@ from src.ai.yugioh import judge, sense, win
 from src.ai.yugioh.port import SEATS, move_id
 from src.ai.yugioh.win import alike
 from src.engine import yugioh_core as Y
-from src.engine.yugioh_core import SET, Duel, Move
+from src.engine.yugioh_core import Duel, Move
 
 
 CARD = 0.1  # what one card more is worth of a match

@@ -1,13 +1,14 @@
-"""Yu-Gi-Oh!'s bot learns from matches it plays against itself: three files of numbers in ``src/ai/yugioh/``.
+"""Yu-Gi-Oh!'s bot learns from matches it plays against itself: four files of numbers in ``src/ai/yugioh/``.
 
     python scripts/table/duel_learn.py habits                     habits.json: what the quick player likes to do
     python scripts/table/duel_learn.py play OUT                   matches of the quick player, for judge.json
     python scripts/table/duel_learn.py play OUT --tries 60        matches of the thinking bot, for judge.json and reads.json
     python scripts/table/duel_learn.py judge OUT... [--from FILE] judge.json: what a position is worth
+    python scripts/table/duel_learn.py matched OUT...             matched.json: the same, for each pair of decks
     python scripts/table/duel_learn.py reads OUT...               reads.json: what a face-down card is likely to be
 
 Run it again in that order when cards or decks have changed: habits, play, judge, play --tries 60, judge --from the judge
-just made, reads. Each takes ``--seconds`` and ``--procs``. judge and reads need numpy. Compile the cores first
+just made, matched, reads. Each takes ``--seconds`` and ``--procs``. judge, matched and reads need numpy. Compile the cores first
 (``scripts/compile_cores.py``) and it is three times as fast.
 """
 from __future__ import annotations
@@ -132,20 +133,26 @@ def rows_of(files: list[str]) -> Any:
 
 
 def fit_judge(o: argparse.Namespace) -> None:
-    """Who wins from here, by adding up what one side has and taking off what the other has."""
+    """Who wins from here, by adding up what one side has and taking off what the other has. With ``o.matched`` each thing also has
+    a number against each deck, and what only counts how much there is one for each deck that has it."""
     import numpy as np
-    prior = json.loads(Path(o.start).read_text()) if o.start else {}
+    prior = json.loads((o.start and Path(o.start) or HOME / "judge.json").read_text()) if o.start or o.matched else {}
     names: dict[str, int] = {}
-    at, col, val, won = [], [], [], []
-    for a, b, winner, rows, _ in rows_of(o.files):
+    at, col, val, won, match = [], [], [], [], []
+    for n, (a, b, winner, rows, _) in enumerate(rows_of(o.files)):
         for me, mine, theirs in rows:
-            t: Counter = Counter()
-            for k, v in mine:
-                t[k] += v
-            for k, v in theirs:
-                t[k] -= v
-            t["turn"] = 1.0
             us, them = (a, b) if me == 0 else (b, a)
+            t: Counter = Counter()
+            for sign, who, foe, side_ in ((1, us, them, mine), (-1, them, us, theirs)):
+                for k, v in side_:
+                    if o.matched and k in ("mons4", "mons5", "back4", "back5"):
+                        continue  # ``judge.side`` counts to three
+                    t[k] += sign * v
+                    if o.matched:
+                        t[f"{foe}|{k}"] += sign * v
+                        if ":" not in k:
+                            t[f"{who}<{k}"] += sign * v
+            t["turn"] = 1.0
             if us != them:  # what the decks alone say, so that no card is praised for its deck
                 t["deck:" + "-".join(sorted((us, them)))] = 1.0 if us < them else -1.0
             for k, v in t.items():
@@ -154,10 +161,11 @@ def fit_judge(o: argparse.Namespace) -> None:
                     col.append(names.setdefault(k, len(names)))
                     val.append(v)
             won.append(0.5 if winner is None else float(winner == me))
+            match.append(n)
     y, x = np.array(won), np.zeros((len(won), len(names)), dtype=np.float32)
     x[at, col] = val
-    test = np.arange(len(won)) % 10 == 0
-    pull = np.array([3.0 if ":" not in k else 24.0 for k in names])
+    test = np.array(match) % 10 == 0
+    pull = np.array([100.0 if "|" in k or "<" in k else 24.0 if ":" in k else 3.0 for k in names])
     start = np.array([prior.get(k, 0.0) for k in names])
     w = start.copy()
     a, ya = x[~test], y[~test]
@@ -166,9 +174,18 @@ def fit_judge(o: argparse.Namespace) -> None:
         grad = a.T @ (ya - p) - pull * (w - start)
         bend = (a * (p * (1 - p)).astype(np.float32)[:, None]).T @ a + np.diag(pull)
         w += np.linalg.solve(bend, grad)
-    right = (((x[test] @ w) > 0) == (y[test] > 0.5)).mean()
-    print(f"{len(won)} positions, {len(names)} numbers; calls the winner of {100 * right:.0f}% of the ones kept back")
-    save("judge.json", {**prior, **{k: round(float(w[j]), 4) for k, j in names.items() if not k.startswith("deck:")}})
+    p = 1 / (1 + np.exp(-(x[test] @ w)))
+    right = ((p > 0.5) == (y[test] > 0.5)).mean()
+    print(f"{len(won)} positions, {len(names)} numbers; calls the winner of {100 * right:.0f}% of the ones kept back, "
+          f"squared error {((p - y[test]) ** 2).mean():.4f}")
+    fitted = {k: round(float(w[j]), 4) for k, j in names.items()}
+    decks = {k[5:]: v for k, v in fitted.items() if k.startswith("deck:")}
+    numbers = {k: v for k, v in fitted.items() if not k.startswith("deck:")}
+    if o.matched:
+        numbers.update(decks, **{"-".join(reversed(k.split("-"))): -v for k, v in decks.items()})
+        save("matched.json", {k: v for k, v in numbers.items() if abs(v) >= 0.005})
+    else:
+        save("judge.json", {**prior, **numbers})
 
 
 def read_traits(kind: str, seen: list, name: str) -> Traits:
@@ -312,9 +329,9 @@ def learn_habits(o: argparse.Namespace) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(required=True)
-    for name, act in (("habits", learn_habits), ("play", play), ("judge", fit_judge), ("reads", fit_reads)):
+    for name, act in (("habits", learn_habits), ("play", play), ("judge", fit_judge), ("matched", fit_judge), ("reads", fit_reads)):
         p = sub.add_parser(name)
-        p.set_defaults(act=act)
+        p.set_defaults(act=act, matched=name == "matched", start=None)
         if name in ("habits", "play"):
             p.add_argument("--seconds", type=float, default=300)
             p.add_argument("--procs", type=int, default=4)
@@ -322,7 +339,7 @@ def main() -> None:
         if name == "play":
             p.add_argument("out")
             p.add_argument("--tries", type=int, default=0, help="0: the quick player")
-        if name in ("judge", "reads"):
+        if name in ("judge", "matched", "reads"):
             p.add_argument("files", nargs="+")
         if name == "judge":
             p.add_argument("--from", dest="start")

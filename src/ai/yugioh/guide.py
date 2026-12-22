@@ -158,7 +158,29 @@ def standing(d: Duel, lines: list[Line]) -> list[Line]:
     return lines if way is None else [(*way, END)]
 
 
-def fares(d: Duel, seat: int, line: Line, seed: int, ahead: int = 3, tries: int = 0, look: int = 2) -> float:
+def named(n: Duel, sure: float) -> Optional[Move]:
+    """A guess at a face-down card that is right at least ``sure`` often, for whoever is to move; it costs a life they can spare."""
+    me = n.ask.seat
+    if n.flag("guessed", me) or n.lp[me] <= 2 * Y.GUESS_COST:
+        return None
+    best: Optional[Move] = None
+    for cid in Y.guessable(n, 1 - me):
+        for what, p in sense.odds(n, me, n.spell(cid)).items():
+            if p >= sure:
+                best, sure = ("guess", cid, (what,)), p
+    return best
+
+
+def play_on(n: Duel, rng: Any, until: int, sure: float) -> None:
+    """Both sides move at once until turn ``until`` begins, and each names a face-down card that has given itself away."""
+    for _ in range(400):
+        if n.over is not None or n.turn >= until:
+            return
+        m = named(n, sure) if n.ask.kind == "main" else None
+        Y.take(n, sense.quick(n, rng) if m is None else m)
+
+
+def fares(d: Duel, seat: int, line: Line, seed: int, ahead: int = 3, tries: int = 0, look: int = 2, sure: float = 0.0, plain: bool = False) -> float:
     """``seat``'s chance ``ahead`` turns from now, in the deal ``seed`` makes, when it makes ``line`` and both sides play on. Where
     the other side answers, or the deal has no such move, ``seat`` goes on by itself."""
     rng = random.Random(seed)
@@ -176,5 +198,8 @@ def fares(d: Duel, seat: int, line: Line, seed: int, ahead: int = 3, tries: int 
             if n.over is not None or n.turn >= until:
                 break
             Y.take(n, think(n, n.ask.seat, rng, mind))
-    sense.play_out(n, rng, until)
-    return judge.chance(n, seat)
+    if sure:
+        play_on(n, rng, until, sure)
+    else:
+        sense.play_out(n, rng, until)
+    return judge.chance(n, seat) if plain else judge.matched(n, seat)
