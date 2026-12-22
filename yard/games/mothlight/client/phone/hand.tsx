@@ -13,13 +13,13 @@ import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import type { HandCard } from "../table.tsx";
+import type { HandFace } from "../table.tsx";
 import { faceOf } from "../table.tsx";
 import { marksOf } from "./marks.ts";
 
-const faces = new WeakMap<HandCard, CardFace>();
+const faces = new WeakMap<HandFace, CardFace>();
 /** The card's face with none of the frame's own marks on it: what stands on it at rest is drawn here. */
-function restFace(card: HandCard): CardFace {
+function restFace(card: HandFace): CardFace {
   let face = faces.get(card);
   if (face === undefined) faces.set(card, (face = Object.assign(faceOf(card), { glyph: null })));
   return face;
@@ -53,7 +53,7 @@ export function onTwo(words: readonly string[]): string {
   return at(words.reduce((best, _, i) => (i > 0 && longer(i) < longer(best) ? i : best), 1)).join(" ");
 }
 
-function Rest({ card, width, live }: { readonly card: HandCard; readonly width: number; readonly live: boolean }) {
+function Rest({ card, width, live }: { readonly card: HandFace; readonly width: number; readonly live: boolean }) {
   const fx = useStore().fx;
   const flying = () => fx.flying(card.uid);
   const hidden = useSyncExternalStore(fx.subscribe, flying, flying);
@@ -98,7 +98,7 @@ function Rest({ card, width, live }: { readonly card: HandCard; readonly width: 
 }
 
 export function HandCardButton(props: {
-  readonly card: HandCard;
+  readonly card: HandFace;
   readonly slot: HandSlot;
   readonly z: number;
   readonly lifted: boolean;

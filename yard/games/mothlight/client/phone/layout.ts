@@ -3,6 +3,7 @@
 // the left, the hand between, Undo, the lantern and End Turn at the right.
 
 import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/game.ts";
+import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../../packages/shell/src/ui/hand.ts";
 import type { Layout, Placed } from "../table.tsx";
 import { HERO, barOf, enemyId } from "../table.tsx";
@@ -12,7 +13,8 @@ const EDGE = 10, FOOT = 6, GAP = 8;
 /** The least side of anything pressed: 44 px of the glass, more of a box drawn smaller than it is laid out. */
 export const tapOf = barOf;
 
-export type PhoneFight = Omit<Layout, "inPlay"> & {
+export type PhoneFight = Omit<Layout, "inPlay" | "ground"> & {
+  slots(n: number): readonly HandSlot[];
   readonly energy: Rect;
   readonly piles: Rect;
   readonly undo: Rect;
