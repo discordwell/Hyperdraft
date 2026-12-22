@@ -24,17 +24,17 @@ After a change to the rules, the words or the page, or to `../board/`: `node boa
 ## Where it differs from its design
 
 - A card that does not fire (Shutter, Trapdoor) counts, and stays in its gun. The design spent it.
-- Roll Call does not count the small ships that are out, it calls them home. When its side fires, all small ships come back to the hand, lost ones too. They cost no order that turn. The card is then out for the fight.
+- Roll Call counts 2 for each small ship that is out, and then calls them home: when its side fires, all small ships come back to the hand, lost ones too. They cost no order that turn. The card is then out for the fight.
 - On Hard a loaded gun stops 1 of a hit, not all of it. Heavier foes come on Hard, and 2 lights come back between fights, not 4. Regular has none of the three.
 - A Freighter comes on one space a turn, not two.
 - Her Torpedo hits for 1 more than the number of the side it leaves, not for 5. With a plain 5, one of them in twelve cards won 71 of 100 hard fights for a player who only looks at this turn.
-- Bombers hit for 4, and 2 more for each other small ship that is out. Once they have struck they come home, to the cards that are spent, or to the hand with a Flight Deck.
+- Bombers hit for 4, and 2 more for each other small ship that is out, other Bombers that strike in the same turn as well. Once they have struck they come home, to the cards that are spent, or to the hand with a Flight Deck.
 - Fighters cost two orders once some have been shot down in this fight, until a Roll Call brings those back. The first deck has one, so they change nothing there. A Trapdoor costs no order in a gun that a foe stands before: the Winch brings one there, and so does the wheel.
 - The Winch and the Tug cost no order. Hard Over costs none while the wheel is over, Roll Call none while a small ship is away.
 - Double Charge is Hard Over, the card for the wheel: it counts 1, on the turn after she swings 2, and 4 if a Held Breath lies on its side. As a plain 2 it was the best card anywhere.
 - The first deck is six Charges, two Shutters, a Held Breath, a Hard Over, Fighters and a Winch, not eight Charges, two Shutters and two Tugs.
-- The last foe alone turns away and the fight is won. It stays while it is astern of her, and while one hit of it could sink her (`last` and `won` in `core.mjs`).
-- A hit on Held Breath costs lights too. Held Breath grows by 1 a turn, by 2 with a Hard Over on its side, and ends at 7. Grit counts the cards knocked out this fight, up to 5, and 2 more for each Trapdoor that went off. Trapdoor counts nothing.
+- The last foe alone turns away and the fight is won. It stays while it is astern of her, and while it could sink her within two turns (`last` and `won` in `core.mjs`).
+- A hit on Held Breath costs lights too. Held Breath grows by 2 at the end of a turn if a Hard Over lies on its side or Fighters were out in that turn, else not at all, and ends at 7. Grit counts the cards knocked out this fight, up to 5, and 2 more for each Trapdoor that went off. Trapdoor counts nothing.
 - A Toll Boat or a Torpedo Boat on the side of a Freighter that comes on hides behind it, and does not shoot from there. So a row forms, and waiting for it pays.
 - With an Anchor the wheel costs no order and answers this turn, every time. The Second Engine draws her ahead at once: all beside her fall back two guns, once a turn. The Flight Deck sends out Fighters of its own every fifth turn, and closes no guns. The End Guns fire ahead when nobody is beside them, and sideways otherwise. The design's versions did little or nothing (see below).
 - Her own shots pass over her own Torpedo. A side that fired after one had gone out past it wrecked it.
@@ -121,7 +121,7 @@ The last one stands. Pairs of one plan play 48 fights each, mixed ones 24; the t
 - **A Torpedo and a third Shutter are not offered any more.** With any other card they won what nothing wins (Torpedo -6 to +6 with six of eight). Both cards still exist; the first deck has two Shutters.
 - Two number cards do not add up as long as every foe needs 5. Since two need 8 on Hard, they do.
 - Tried and left: Hard Over and Fighters free beside a Held Breath, a Tug free only while another ship is out, Bombers 2 a ship without the 4: 35 against 23, and the boats were weaker. Without its bonus Grit with Trapdoors wins 31, with it 46. Without its order Roll Call with Bombers wins 21, with it 8.
-- Weak: Roll Call is still the poorest of the eight, and Tugs help a Held Breath as much as Bombers.
+- Two were changed after this: Roll Call counts the small ships, and Held Breath grows only with its own kind (below).
 
 **The same card twice is no plan.** In whole voyages the second offer was still no choice with these cards: from the same fight and with the same part, the plan's card won 42 of 100 last fights, a wrong one 39 and none 35 (`count/offer.mjs`, 240 voyages, 4 off either way). `count/table.mjs` found why. It plays two of every card and then two of every other one, of the same one, or nothing, 12 last fights each, with the same part by lot for a seed:
 
@@ -134,18 +134,37 @@ The last one stands. Pairs of one plan play 48 fights each, mixed ones 24; the t
 
 - A third of the plan's cards in an offer were the card she had already taken, half of them with Grit and Trapdoor. So a card she has taken is not offered again (`fresh` in `VOYAGE`).
 
-**The second offer now**, whole voyages on Hard, the last fight from the same offer with each card and with none, always with the same part (`count/offer.mjs`, seeds 501 to 980; 422 of 480 voyages come so far). Won of 100:
+**The second offer now**, whole voyages on Hard, the last fight from the same offer with each card and with none, always with the same part (`count/offer.mjs`, seeds 501 to 980; 418 of 480 voyages come so far). Won of 100:
 
 | First card | The plan's card | A wrong one | None | The plan's card leads by |
 |---|---|---|---|---|
-| Any | **54** | 37 | 33 | 16, 3 off either way |
-| Held Breath, Hard Over, Fighters | 56 | 47 | 45 | 9, 4 off |
-| Bombers, Tug, Roll Call | 45 | 36 | 33 | 10, 5 off |
-| Grit, Trapdoor | 59 | 28 | 21 | 31, 5 off |
+| Any | **57** | 35 | 33 | 22, 3 off either way |
+| Held Breath, Hard Over, Fighters | 60 | 44 | 44 | 16, 4 off |
+| Bombers, Tug, Roll Call | 59 | 34 | 31 | 25, 5 off |
+| Grit, Trapdoor | 51 | 27 | 22 | 24, 4 off |
+
+Each of the eight gives something in its own plan (4 by Fighters, 10 by Roll Call, 19 to 45 by the others) and at most 8 in another (Held Breath). Whole voyages: THREE 51 of 100 (192), fights won 97, 90 and 58; TWO 1 (96).
+
+Before Roll Call and Held Breath were changed, the lead was 16: 54, 37 and 33. From that count:
 
 - With an Anchor nearly everything wins: 81, 73 and 64. With any other part the plan's card leads by 13 to 25.
-- Weak: Fighters and Roll Call as the second card of their own plan win no more than none (47 against 57, 28 against 47, each 10 off).
-- Weak: Held Breath helps every deck (45 against 25 as a wrong card). The other wrong cards give between -6 and 13.
+- Fighters and Roll Call as the second card of their own plan won no more than none there (47 against 57, 28 against 47, each 10 off). Both counted again behind six first cards, 36 last fights a pair on the same seeds (a mean of two pairs is 6 off, of four 4):
+
+| Second card | Behind a card of its plan | Behind the others |
+|---|---|---|
+| None | 39 (Bombers, Tug), 46 (Held Breath, Hard Over) | 35 (all but Bombers, Tug), 31 (all but Held Breath, Hard Over) |
+| Roll Call as it was, it counted nothing | 46 | 33 |
+| **Roll Call counts 2 for each small ship out** (now) | **58** | 36 |
+| Fighters as they are | 56 | 40 |
+| Fighters free while a Tug or Bombers are out (left) | 56 | 53 behind Bombers and Tug, was 47; 33 behind Grit and Trapdoor |
+
+- Held Breath helped every deck there (45 against 25 as a wrong card; the other wrong cards gave between -6 and 13). So it now asks for its own kind and keeps its number. Three forms as the second card, 36 last fights a pair (a mean of two pairs is 6 off, of four 4):
+
+| Held Breath grows | Behind Hard Over and Fighters | Behind the others |
+|---|---|---|
+| by 1 a turn, by 2 with a Hard Over on its side (before) | 58, none 35 | 51, none 31 |
+| by 2, only with a Hard Over on its side (left: Fighters no longer go with it, 42 where it was 69) | 47, none 32 | 38, none 28 |
+| **by 2, with a Hard Over on its side or on a turn Fighters were out** (now) | **61**, none 26 | 42, none 31 |
 - Tried and left, 144 voyages each: another first deck. With one card of each plan (Held Breath, Tug, Trapdoor, Winch) the plan's card won 37, a wrong one 32 and none 26, and 109 came to the last fight; without Held Breath and Hard Over (Fighters, Torpedo, Tug, Winch) 42, 33 and 19, and only 85 came so far.
 
 ## Does what one takes do anything?
@@ -196,7 +215,7 @@ The parts are counted in the last fight. "Won" is that fight won of 100, less th
 Somebody waited two turns for one Freighter that could do nothing. Counted on Hard, the last foe stood alone for 2.6 turns of the first fight and 3.5 of the second, about a third of the fight, and cost 1 to 1.5 lights. Now it turns away, and a fight ends two turns sooner.
 
 - **Not from astern.** Without this the first fight on Regular was won in 3 turns by everybody, and nobody touched the wheel. The Chaser is always astern, so it has to be turned to.
-- **Not while one hit of it could sink her** (`most` in `FOES`: 2 for a Toll Boat, 4 for a Fire Boat, 5 for a Chaser, 6 for the other two). So the last fight keeps its end when she is nearly dark. The page says so beside the foe: "could sink her", "turn a side to it".
+- **Not while it could sink her within two turns** (`soon` and `stays` in `core.mjs`; `most` in `FOES`: 2 for a Toll Boat, 4 for a Fire Boat, 5 for a Chaser, 6 for the other two). So the last fight keeps its end when she is nearly dark. The page says so beside the foe: "could sink her", "turn a side to it".
 - The rule gave the strongest player about 10 voyages in 100 on Hard. The second Chaser in the first fight takes them back.
 - **The end of a fight, after that** (96 voyages by THREE on Hard). For the last 0.8, 0.9 and 1.1 turns of the three fights nothing can go wrong: even CARELESS, who lays cards anywhere, wins and loses no light more, in four shuffles out of four. It is more than two turns in 0, 0 and 3 of 100 fights. For the last 2.1, 1.7 and 2.5 turns nothing goes wrong for somebody who plays each turn well (PLAIN). In most of those turns two to five foes are still there and want an answer, so no rule was added.
 - A board in the lessons always has somebody who is still to come, so nobody turns away there.
@@ -210,6 +229,18 @@ A person who had not seen the game won the Hard voyage with 1 light of 12 on 22 
 - **A Freighter's turn.** It had no timer while a friend stood in its way, and when the friend left it hit in 1. Its number is now played ahead (`hitsIn`), so that it holds as long as nothing is ordered. Where a friend keeps it away for good it says "held off", and its box says who.
 - **A side that wrecks somebody behind somebody** says "flies on through".
 - **A Torpedo** says before it is sent, at every gun, whom it will meet and whether it is enough (`meets`). Theirs moved into its way.
+
+## What another person found on the page: Hard with one light, told nothing
+
+They came home with 10, 9 and then 1 of 12 lights. They lost two plans to Bombers that said no number. What is different since:
+
+- **Bombers say what they will do** over the foe, before they are sent and as long as they fly ("Bombers: 4, too few", "Bombers: 6 wreck it"; `bombs` in `rules.mjs`), and what happened when nothing breaks. Two that strike in the same turn count for each other. The first one used to come home before the second had counted: 6 and then 4.
+- **A laid card shows the number it can fire with.** Its gun loads at the end of the turn, so the number is read from that turn played ahead. 58 of 953 laid cards showed one they never fired with, most of them Hard Over.
+- **"now" is only said by a foe that will shoot.** 6 of 538 could not: behind a corner of hers, or hidden by a Freighter. The Fire Boat that said it on two turns running was one of them.
+- **The Winch goes to a foe first** and then to a space, so with two in one row nobody is chosen for the player.
+- A gun that has fired says "fired", and says why when a card is dropped on it. So do Bombers, Fighters and the Winch over a foe they cannot go to.
+- What a foe loses is gold, what she loses is red.
+- In an offer the box is as tall from the start as its tallest choice, so the button stays under the hand.
 
 ## The first deck: six Charges and the Winch
 

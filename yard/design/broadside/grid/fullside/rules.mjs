@@ -1,6 +1,6 @@
 // Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
 import { WORDS } from './words.mjs'
-import { CARDS, FAR, GUNS, NEAR, OUT, RULES, SEAT, SIZE, START, away, bodyOf, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, helmFree, hides, inLane, last, lay, listen, newFight, price, rams, ring, shoots, shuffle, strength, value, wheel, zone } from './core.mjs'
+import { CARDS, FAR, GUNS, NEAR, OUT, RULES, SEAT, SIZE, START, bodyOf, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, helmFree, hides, inLane, last, lay, listen, newFight, price, rams, ring, shoots, shots, shuffle, strength, value, wheel, zone } from './core.mjs'
 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
 // Counted 2026-12-22 with the design's players, 10 to 12 fights each. The first fight: THREE 12 of 12 in 4 turns with one swing, NEXT 8, and nobody who leaves the wheel alone.
@@ -84,9 +84,8 @@ const PLACES = {
   bombers: (s) => there(s, (p) => { const t = clone(s); t.hand = [{ uid: 'x', id: 'bombers' }]; t.orders = 1; return quiet(() => lay(t, 0, 'L', 0, p.id)) && [`#${p.id}`, { id: bodyOf(s, p).id }] }),
   petition: () => [],
   tow: (s) => {
-    const to = new Map()
-    for (const p of s.pieces) if (p.side === 'foe' && (zone(p) === 'L' || zone(p) === 'R')) for (const g of [-1, 1, -2, 2]) { const t = clone(s); t.hand = [{ uid: 'x', id: 'tow' }]; t.orders = 1; const c = String(cell(s, p.f + g, p.l)); if (!to.has(c) && quiet(() => lay(t, 0, 'L', g, p.id))) to.set(c, [`#${p.id}:${g}`, { cell: cell(s, p.f + g, p.l) }]) }
-    return [...to.values()]
+    // the nearest first: of two foes in one row that could come to the same space, that one is meant, unless the other was chosen first (`of`). (A player, 2026-12-22: "I choose the square, the game chooses the boat, and it took the wrong one twice.")
+    return [-1, 1, -2, 2].flatMap((g) => s.pieces.filter((p) => p.side === 'foe' && (zone(p) === 'L' || zone(p) === 'R')).map((p) => { const t = clone(s); t.hand = [{ uid: 'x', id: 'tow' }]; t.orders = 1; return quiet(() => lay(t, 0, 'L', g, p.id)) && [`#${p.id}:${g}`, { cell: cell(s, p.f + g, p.l), of: bodyOf(s, p).id }] })).filter(Boolean)
   },
 }
 function quiet(f) { listen(null); return f() }
@@ -131,7 +130,7 @@ export function stands(s) {
   const full = clone(s); for (const S of ['L', 'R']) full.guns[S] = full.guns[S].map((c) => c ?? { card: 'shell', ready: true, holds: 1, waited: 0 })
   return Object.fromEntries(s.pieces.filter((p) => p.side === 'foe' && p.kind !== 'torpedo').map((p) => {
     const g = faced(p).map((i) => i + 1), lies = g.map((n) => s.guns[zone(p)][n - 1]?.card).filter(Boolean)
-    return [bodyOf(s, p).id, { gun: g.length ? (g.length > 1 ? `guns ${g[0]} to ${g.at(-1)}` : `gun ${g[0]}`) : null, mute: lies.length && !lies.some((c) => CARDS[c].shoots) ? NAMES[lies[0]] : null, now: (rams(p) ? hitsIn(s, p) : hides(s, p) ? null : p.wait) === 0, costs: g.length ? 0 : threat(full, full.pieces.find((q) => q.id === p.id)) ?? 0 }]
+    return [bodyOf(s, p).id, { gun: g.length ? (g.length > 1 ? `guns ${g[0]} to ${g.at(-1)}` : `gun ${g[0]}`) : null, mute: lies.length && !lies.some((c) => CARDS[c].shoots) ? NAMES[lies[0]] : null, now: strikesIn(s, p) === 0, costs: g.length ? 0 : threat(full, full.pieces.find((q) => q.id === p.id)) ?? 0 }]
   }))
 }
 /** Whom each of her torpedoes meets if all stays as it is ordered, with key: once that is done as well. Before it is sent, as with a shot. (The lead, 2026-12-22: the only one somebody had ran into a Freighter that moved into its way.)
@@ -148,10 +147,22 @@ export function meets(s, key) {
     return { id, at }
   })
 }
+/** What each of her Bombers does if all stays as it is ordered, with key: once that is done as well. Said before they are sent. [{ id: at whom, in: at which END, n, hull, wrecks }]; without n that foe is gone before they strike.
+ *  (A player, 2026-12-22, lost two plans to it: the card says "hit a foe for 4", and they expected an 8 to become a 4.) */
+export function bombs(s, key) {
+  const then = key ? step(s, key).state : s
+  return then.pieces.filter((p) => p.bombers).map((p) => {
+    const { id } = bodyOf(then, p)
+    for (let k = 0, t = then; k < 3 && !t.over; k++) { const { state, events } = step(t, 'end'), h = events.find((e) => e.t === 'hit' && e.by === 'bombers' && e.to === id); if (h) return { id, in: k, n: h.shot, hull: t.pieces.find((q) => q.id === p.id).needs, wrecks: h.dmg > 0 }; t = state }
+    return { id }
+  })
+}
 /** Where a lifted card cannot go, and why. */
 export function refuses(s, uid) {
-  const c = s.hand.find((q) => q.uid === uid); if (!c || CARDS[c.id].ship || CARDS[c.id].now) return []
-  return guns((S, g) => { const why = s.orders < price(s, c, S, g) ? 'No orders left' : s.guns[S][g] ? 'Loaded already' : s.open[S + g] ? 'Fired: open until next turn' : null; return why && { to: { own: gunCell(s, S, g) }, why } })
+  const c = s.hand.find((q) => q.uid === uid); if (!c) return []
+  const why = WORDS.not[c.id]; if (why) { const can = new Set(PLACES[c.id](s).map(([k]) => parseInt(k.slice(1)))); return there(s, (p) => !can.has(p.id) && { to: { cell: bodyOf(s, p).at }, why: s.orders < price(s, c) ? 'No orders left' : why({ torpedo: p.kind === 'torpedo', rams: rams(p), has: !!p[c.id], beside: !!SIDE[zone(p)] }) }) }
+  if (CARDS[c.id].ship || CARDS[c.id].now) return []
+  return guns((S, g) => { const why = s.orders < price(s, c, S, g) ? 'No orders left' : s.guns[S][g] ? 'Loaded already' : s.open[S + g] ? 'Has fired. Loads next turn' : null; return why && { to: { own: gunCell(s, S, g) }, why } })
 }
 /** What a foe takes off her when it fires, as everything stands: open guns before it, whoever stands between. */
 function threat(s, p) {
@@ -166,16 +177,20 @@ function threat(s, p) {
 function hitsIn(s, p) {
   return quiet(() => { const t = clone(s); t.hull = 99; for (let k = 0; k < 4 && !t.over; k++) { const q = t.pieces.find((o) => o.id === p.id); if (!q) return null; if (q.hits) return k; end(t) } return null })
 }
+/** At which END a foe strikes, 0 is this one; null while it waits. One that cannot shoot from where it lies goes to its place first: on a corner, where a swing has brought it, or a Chaser that is still beside her. (A player, 2026-12-22: a Fire Boat said "now" on two turns running.) */
+const strikesIn = (s, p) => (rams(p) ? hitsIn(s, p) : hides(s, p) ? null : p.wait === 0 && !shots(s).some((a) => a.p === p) ? 1 : p.wait)
 /** Who stands in a Freighter's way and holds it off, so that it does not hit. */
 const holds = (s, p) => (rams(p) && hitsIn(s, p) === null ? s.pieces.find((q) => q !== p && q.side === 'foe' && q.kind !== 'torpedo' && zone(q) === zone(p) && ring(q) < ring(p) && Math.abs(SIDE[zone(p)] ? q.f : q.l) <= 1) : null)
 /** The side of her it stands beside, if that side has a gun that would fire now and none of those faces it. */
 function bare(s, p) { const S = zone(p); return SIDE[S] && fires(s, S) && !GUNS.some((g) => s.guns[S][g]?.ready && CARDS[s.guns[S][g].card].shoots && inLane(s, S, g).includes(p)) ? SIDE[S] : null }
 export function see(s) {
   const mine = [], theirs = [], small = []
-  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, rams: rams(p), wait: rams(p) ? hitsIn(s, p) : hides(s, p) ? null : p.wait,  hides: hides(s, p), quiet: p.quiet, bare: bare(s, p), held: !!holds(s, p), says: holds(s, p) ? WORDS.inWay(WORDS.kinds[holds(s, p).kind].name) : null, adds: rams(p) && zone(p) === 'back' ? WORDS.astern : null, last: last(s) === p ? (zone(p) === 'back' ? 'astern' : 'sinks') : null, get threat() { return threat(s, p) }, carries: p.fighters ? 'fighters' : p.bombers ? 'bombers' : null, due: p.due }); else (p.side === 'mine' ? mine : small).push(p.hits ? { ...b, hits: p.hits } : b) }
+  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, rams: rams(p), wait: strikesIn(s, p), hides: hides(s, p), quiet: p.quiet, bare: bare(s, p), held: !!holds(s, p), says: holds(s, p) ? WORDS.inWay(WORDS.kinds[holds(s, p).kind].name) : null, adds: rams(p) && zone(p) === 'back' ? WORDS.astern : null, last: last(s) === p ? (zone(p) === 'back' ? 'astern' : 'sinks') : null, get threat() { return threat(s, p) }, carries: p.fighters ? 'fighters' : p.bombers ? 'bombers' : null, due: p.due }); else (p.side === 'mine' ? mine : small).push(p.hits ? { ...b, hits: p.hits } : b) }
   const facing = cell(s, 1, 0).map((v, i) => v - cell(s, 0, 0)[i]), hers = []
   for (let l = -1; l <= 1; l++) for (let f = 3; f >= -3; f--) hers.push(cell(s, f, l))
   const orders = []
+  // a card just laid says what it will count when it can fire. (A player, 2026-12-22: Hard Over, laid after a swing, read 4 and next turn 1, "I planned a turn on the 4".)
+  const then = guns((S, g) => s.guns[S][g] && !s.guns[S][g].ready).length && quiet(() => end(clone(s))), counts = (S, g) => { const c = s.guns[S][g], d = !c.ready && then.guns[S][g]; return d ? value(then, d) : value(s, c) }
   const gun = s.turn === 1 && s.pieces.find((p) => p.kind === 'gunbarge')
   if (s.helm) orders.push({ text: `she swings to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in })
   return {
@@ -186,7 +201,7 @@ export function see(s) {
       power: { port: strength(s, 'L'), starboard: strength(s, 'R') }, ready: { port: strength(s, 'L'), starboard: strength(s, 'R') }, orders,
       // what she shows herself, each side from the bow: a Shutter is a lid that is shut, a card that waits glows, one that will fire burns
       guns: Object.fromEntries(['L', 'R'].map((S) => [SIDE[S], GUNS.map((g) => lid(s, S, g))])),
-      loads: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: c.card, n: value(s, c), ...(CARDS[c.card].calls ? { calls: away(s) } : {}), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g] } }),
+      loads: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: c.card, n: counts(S, g), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g] } }),
       parts: s.parts.map((p, g) => p && { on: [2 - g, 0], row: g + 1, piece: PIECE[p], id: p }).filter(Boolean),
     },
     foes: theirs, small: [...mine, ...small], falls: falls(s),

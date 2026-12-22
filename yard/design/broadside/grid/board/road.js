@@ -3,7 +3,7 @@
 // Every number and every price is read from the rules; what is said here is only words. Saved at every step, in the browser.
 import { road } from '../../run/road.mjs'
 import { FIGHT, HARD, LAMP, PROMISES, QUIET, REGULAR, STOPS, TAKEN_BACK, told, WORKS, WRECK } from '../../run/table.mjs'
-import { WORDS as SAID } from '../../run/words.mjs'
+import { fresh, WORDS as SAID } from '../../run/words.mjs'
 import { mark } from './marks.js'
 import CSS from './road.css'
 
@@ -11,14 +11,6 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`
 const RARE = { plain: '', seldom: 'rare', old: 'old' }, SAILS = 1500 // milliseconds she takes to the next stop
 const thousands = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ' ')
-
-/** Which words of a text are new against the old one: [[word, new]]. */
-export function fresh(was, is) {
-  const a = was.split(' '), b = is.split(' '), L = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0))
-  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1])
-  const out = []; for (let i = 0, j = 0; j < b.length;) { if (i < a.length && a[i] === b[j]) { out.push([b[j++], false]); i++ } else if (i < a.length && L[i + 1][j] >= L[i][j + 1]) i++; else out.push([b[j++], true]) }
-  return out
-}
 
 /** table: what mountTable gives. toy, words: the toy's. begin(fight): the table plays it. */
 export function makeRoad(table, toy, words) {
