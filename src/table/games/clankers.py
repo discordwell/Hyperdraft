@@ -279,8 +279,8 @@ def _told(board: dict[str, Any]) -> str:
             said += f" {val(c['power'])}/{val(c['body'])}"
         if c.get("mounts"):
             said += f", {val(c['mounts'])} mounts"
-        if (c.get("takes_mounts") or 1) != 1:
-            said += f", takes {val(c['takes_mounts'])} mounts"
+        if c.get("takes_mounts", 1) != 1:
+            said += f", takes {val(c['takes_mounts']) or 'no'} mounts"
         return said + f", costs {val(c['cost'])}{', alone ' + val(c['cost_alone']) if 'cost_alone' in c else ''})"
 
     you, foe = board["you"], board["foe"]
