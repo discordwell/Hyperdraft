@@ -30,6 +30,7 @@ import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
+import { doorBars } from "./ops/build.ts";
 import { guestTip } from "./ops/crowd.ts";
 import { CREEPED_TIP, asFright } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
@@ -247,8 +248,6 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `take down ${shareOfBars(k)}, and every loose thing takes that much Fright`;
     case "behind":
       return `take down ${shareOfBars(k)}, and gain that much ${said.block}`;
-    case "drawByBars":
-      return `draw a card for every ${q(barsNoun)}`;
     // A3 r2 (TT-4): Second Camera reads his Hype twice, so a card comes for every half as much.
     case "drawByHype":
       return `draw a card for every ${said.held.has("second_camera") ? Math.max(1, Math.ceil(k / TROPHY_NUMBERS.second_camera.times)) : num} Hype`;
@@ -298,6 +297,10 @@ const MORE: Readonly<Record<string, { readonly floor: string; readonly each: str
   scareByUsed: { floor: "scare", each: "for each card used up this fight" },
   // A3 r2 (judge-bold B21): Peer Pressure's floor and its heads, one clause.
   scareByHeads: { floor: "scare", each: "for each head in the cage" },
+  scareByLoose: { floor: "scareLoose", each: "for each loose thing" },
+  scareByShut: { floor: "scareLoose", each: "for each head shut in" },
+  scareByGuests: { floor: "scare", each: "for each Special Guest, loose or caged" },
+  creepByGuests: { floor: "creep", each: "for each Special Guest, loose or caged" },
 };
 
 /** A whole number's words as core words an amount: "6 bars", or the amount per a count as core says it. */
@@ -428,6 +431,23 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
     // open "Put up # bars." as Put Up Bars does (page.look-alike).
     if (op.ev === "barsByPush" && last !== undefined && last.ev === "bars") {
       last.text = `${last.text}, and bars equal to ${shareOf(k, "the push in the cage")}`;
+      last.ev = op.ev;
+      continue;
+    }
+    // Its push of bars first, so it does not open as Put Up Bars does: "as many bars as the push in the cage, and 3 more".
+    if (op.ev === "bars" && last !== undefined && last.ev === "barsByPush") {
+      last.text = `${last.text}, and ${q(() => "")} more`;
+      last.ev = op.ev;
+      continue;
+    }
+    if (op.ev === "barsByCaught" && last !== undefined && last.ev === "bars") {
+      last.text = `${last.text}, and 1 more for every ${q(() => "")} things you have shut in this run`;
+      last.ev = op.ev;
+      continue;
+    }
+    // Scaffolding's better face: its rule, with its own bars at every door in place of the other copies'.
+    if (op.ev === "scaffoldMore" && last !== undefined && last.ev === "scaffold") {
+      last.text = `for the rest of the fight, a shut door takes only the bars it needs, and puts up ${q(() => "")} more`;
       last.ev = op.ev;
       continue;
     }
@@ -650,7 +670,6 @@ export const IDLE_SAID: Readonly<Record<IdleWhy, string>> = {
   emptyCage: "The cage is empty: there is nothing in it to read.",
   noPanic: "Nothing in the cage is past its nerve: there is no panic to read.",
   noPush: "Nothing in the cage pushes: there is no push to read.",
-  fewBars: "Too few bars are up to draw a card.",
   noBars: "No bars are up: there are none to take down or double.",
   noHype: "You have no Hype to read.",
   // T5 r9 (looker-rules 1, looker-screen S2, looker-first-timer F1): Turn It Up below its Hype said there was none.
@@ -984,7 +1003,7 @@ export function cageView(
   // What is down, said as the copies down make it (A3 r1, B2 to B5: copies stack), each in a card's words.
   const p = s.powers;
   const fight: string[] = [
-    p.scaffold > 0 ? `a shut door takes only the bars it needs${p.scaffold > 1 ? `, and puts up ${CAGE_POOL.scaffoldBars * (p.scaffold - 1)} bars` : ""}` : null,
+    p.scaffold > 0 ? `a shut door takes only the bars it needs${doorBars(s) > 0 ? `, and puts up ${doorBars(s)} more` : ""}` : null,
     p.echo > 0 ? clauseOf("echo", p.echo, () => String(p.echo), "it", said) : null,
     p.wild > 0 ? clauseOf("wild", p.wild, () => String(p.wild), "it", said) : null,
     p.amp > 0 ? `every Loud number of ${ctx.t.bigLoud} or more counts ${timesWord(1 + p.amp)}` : null,

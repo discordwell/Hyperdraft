@@ -355,7 +355,7 @@ const unboxingFloor: ModuleExample = {
   script: [
     // Its floor, then its Loud on both; it says it read no Hype.
     play("Unboxing1", "Builder"),
-    expect(left("Builder", BUILDER - n("unboxing", "scare") - loudOf("unboxing")), left("Bear", LITTLE - loudOf("unboxing")), said("idle:5/Unboxing1")),
+    expect(left("Builder", BUILDER - n("unboxing", "scare") - loudOf("unboxing")), left("Bear", LITTLE - loudOf("unboxing")), said("idle:4/Unboxing1")),
     play("Wait1"),
     // Its floor, and its read for each Hype, then its Loud.
     play("Unboxing2", "Builder"),
@@ -617,7 +617,7 @@ const workedExample: ModuleExample = {
     expect(shown("things.1.inCage", true), left("K", 56)),
     // The Unboxing at Hype 0 frightens 6: the other moth runs in too, and the field takes the last Put Up Bars.
     play("Unboxing", "M2"),
-    expect(shown("things.2.inCage", true), said("panicked:1/Unboxing", "idle:5/Unboxing", "panicked:1/Unboxing", "panicked:1/Unboxing", "ran:1/Unboxing", "field:1/Bars1"), hand("TurnItUp", "Duck2")),
+    expect(shown("things.2.inCage", true), said("panicked:1/Unboxing", "idle:4/Unboxing", "panicked:1/Unboxing", "panicked:1/Unboxing", "ran:1/Unboxing", "field:1/Bars1"), hand("TurnItUp", "Duck2")),
     play("Duck2"),
     // Hype 3 draws nothing (a card for every 4), and its Loud 1 puts a point of panic back on each moth.
     play("TurnItUp"),

@@ -16,7 +16,7 @@ import { noStatuses, statusTableOf } from "../statuses.ts";
 import { caseDef, defOf, enemyDef, encSim, faceOf, momentOf } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
-import { formDrawPile, removeFromHand } from "./zones.ts";
+import { formDrawPile, removeFromHand, usedUpAsPlayed } from "./zones.ts";
 import { runEffect, drive, runPushed } from "./interpreter.ts";
 import { fireHook } from "./triggers.ts";
 import { markMargin } from "./forks.ts";
@@ -315,7 +315,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   if (def.type === "habit") {
     piles.habits.push(uid);
     es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "habits", index: piles.habits.length - 1 });
-  } else if (face !== null && face.keywords.includes("exhaust")) {
+  } else if (face !== null && (face.keywords.includes("exhaust") || usedUpAsPlayed(es, uid))) {
     piles.exhausted.push(uid);
     es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "exhausted", index: piles.exhausted.length - 1 });
   } else {

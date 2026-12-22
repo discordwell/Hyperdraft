@@ -14,8 +14,7 @@
 // - Spooked on the room (`spookLoose`): one more stack on every loose thing, as `spook` adds one (B7, rules.ts).
 // - `findAll` (every hider found), `weld` (no move takes bars down until his next turn: the cage's `cut` point),
 //   `hushNext` (the next card this turn lands quiet: the `hush` point, after every lift), `drawMore` (a power: cards more each turn, every
-//   copy's added, F4), `barsByHundreds` (bars for each cell A Hundred Days shut this run: the block's, read as the fight
-//   starts, and this fight's).
+//   copy's added, F4).
 //
 // Load order: the registry (ops/index.ts) loads this file, and rules.ts, words.ts and value.ts load the registry. This
 // file imports at run time only what loads nothing of the cage's (core, types.ts, content/keys.ts, content/statuses.ts)
@@ -50,11 +49,9 @@ export type MarksState = {
   hush: number | null;
   /** Cut to Black: the things whose next move takes no hit bonus this turn, by thing. */
   unbonus: Record<string, Unbonus>;
-  /** Cells A Hundred Days shut on the block before this fight (the run's), read as the fight starts. */
-  hundreds: number;
 };
 
-const fresh = (): MarksState => ({ jittery: {}, drawMore: 0, welded: false, hush: null, unbonus: {}, hundreds: 0 });
+const fresh = (): MarksState => ({ jittery: {}, drawMore: 0, welded: false, hush: null, unbonus: {} });
 
 /** This family's state in a fight, made fresh where the fight (or a save made before the pool) has none. */
 export function marksOf(s: CageState): MarksState {
@@ -70,9 +67,6 @@ export const jitteryTip = (n: number, lamp = false): string => {
   const hit = n * (lamp ? TROPHY_NUMBERS.seekers_lamp.times : 1);
   return `Jittery ${n}: each card you aim at it frightens it ${hit} more.`;
 };
-
-/** Cells A Hundred Days shut this run: the block's before this fight, and this fight's. */
-export const hundredsShut = (s: CageState): number => (s.fam?.marks?.hundreds ?? 0) + s.cells.filter((c) => c.hundred).length;
 
 // ---- the count's stacks ----------------------------------------------------------------------------------------------
 
@@ -182,12 +176,6 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       marksOf(s).drawMore += n;
       port.emit("power", n);
       return;
-    case "barsByHundreds": {
-      const cells = hundredsShut(s);
-      if (cells === 0) port.emit("marks:noHundreds", 0);
-      kit.addBars(n * cells);
-      return;
-    }
     default:
       throw new Error(`the marks family has no word ${ev}`);
   }
@@ -236,8 +224,6 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return "the next card you play this turn is quiet";
     case "drawMore":
       return `for the rest of the fight, draw ${k === 1 ? "1 more card" : `${num} more cards`} at the start of each turn`;
-    case "barsByHundreds":
-      return `put up ${q(barsNoun)} for each cell A Hundred Days shut this run`;
     default:
       return ev;
   }
@@ -267,8 +253,6 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return "The next card you play this turn is quiet.";
     case "marks:nightShift":
       return `Night Shift: you draw ${n} more ${n === 1 ? "card" : "cards"}.`;
-    case "marks:noHundreds":
-      return "A Hundred Days has shut no cell yet this run.";
     default:
       return null;
   }
@@ -288,9 +272,8 @@ const HIT = 5;
 const LOOSE = 1.5;
 const ESCAPES = 0.3;
 const MOVES = 1.5;
-/** Turns of a fight left after a power goes down, and the cells A Hundred Days has shut when Tally Marks is drawn. */
+/** Turns of a fight left after a power goes down. */
 const TURNS_LEFT = 2;
-const HUNDREDS = 1;
 
 /** A word's worth in one play, in health, on the fight a card meets (value.ts `opWorth`). */
 function worth(ev: PoolCardEv, n: number, k: CardFight): number {
@@ -326,8 +309,6 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return BAR * 2 * k.caged;
     case "drawMore":
       return n * CARD * TURNS_LEFT;
-    case "barsByHundreds":
-      return BAR * Math.min(n * HUNDREDS, 2 * k.push);
     default:
       return 0;
   }
@@ -412,7 +393,6 @@ function counts(): readonly CountDef[] {
 const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   scareByStar: "Starstruck on it",
   scareByEscapes: "times it got out",
-  barsByHundreds: "cells A Hundred Days shut",
 };
 
 export const marks: Family = {
@@ -428,10 +408,6 @@ export const marks: Family = {
   counts,
   value: (es, s) => value(es, s),
   at: {
-    init: ({ s, block }) => {
-      const hundreds = block.filter((c) => c.hundred).length;
-      if (hundreds > 0) marksOf(s).hundreds = hundreds;
-    },
     turnStart: ({ s, port, kit }: PointCtx & { readonly turn: number }) => {
       const m = s.fam?.marks;
       if (m === undefined) return;

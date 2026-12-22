@@ -223,7 +223,7 @@ export type Family = {
    * Why a card carrying its word cannot be played now, or null where it can (index.ts `canPlay`, as A Hundred Days is
    * refused on an empty cage): Final Round on an empty cage, or at a price that would end the run (synthesis 9.12).
    */
-  readonly refuse?: (ev: PoolCardEv, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx }) => string | null;
+  readonly refuse?: (ev: PoolCardEv, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx; readonly n: number }) => string | null;
   /**
    * What it has down on the fight's screen, each in a card's words (words.ts `cageView` `fight` and `turn`): its powers
    * for the rest of the fight, and this turn's effects. `say` words one of its words at a number as the card does, with
