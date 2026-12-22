@@ -81,3 +81,6 @@ the toy's business. The names and texts come from `words.cards` and `words.parts
 
 `options.dawn?.(table)` is called when the last fight is won, and awaited before the last page. `table.voyage` is `{ seed, leg, deck, parts, lights, offer }`, or null.
 Everything but the pages runs in node, so whole voyages can be counted: `sail`, `fight`, `beaten`, `take`.
+
+**Three rows at the wheel.** A toy without `deals` that exports `before(state)`, `{ f3: ['port'] }` with `port`, `starboard`, `bow` or `stern`, gets them: with the pointer on a wheel order, who will stand before
+which side the turn after, for port, for straight on and for starboard. On a phone the row of the order just given stands under it. What stands before her bow or her stern is dim: she has no guns there.
