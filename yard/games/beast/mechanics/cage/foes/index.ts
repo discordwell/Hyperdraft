@@ -153,9 +153,8 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
       port.give(cards);
       foesDrew(p);
     },
-    strike: (amount) => port.strike(uid, amount),
     strikeFlat: (amount) => port.strikeFlat(uid, amount),
-    blowOf: (amount) => port.blowOf(uid, amount),
+    show: (move) => port.showMove(uid, move),
   };
   return x;
 }
@@ -247,9 +246,6 @@ export function foesPass(p: PointCtx, uid: number, past: number, by: readonly nu
   return a?.foe.passes?.(ctxOf(p, a), past, p.kit.loose().filter((th) => th.uid !== uid && !by.includes(th.uid)));
 }
 
-/** Everything that ran in together is in. */
-export const foesRanIn = (p: PointCtx): void => each(p, "ranIn", (hook, x) => hook(x));
-
 /** A card of his is done. */
 export const foesDone = (p: PointCtx, card: CardDone): void => each(p, "done", (hook, x) => hook(x, card));
 
@@ -285,11 +281,8 @@ export function foesWalk(p: PointCtx): void {
     const asked: string[] = [];
     each(p, k, (hook, x) => {
       if (x.th.justIn === true || inCage.includes(x.uid) || x.inside) return;
-      const inside = s.inCage.length;
       hook(x, { inCage, nth: asked.filter((ask) => ask === x.me.ask).length });
       asked.push(x.me.ask);
-      // What a noise ran in has been told by its run-in (rules.ts `runIn`).
-      if (k === "walks" && s.inCage.length > inside) foesRanIn(p);
     });
   }
 }
