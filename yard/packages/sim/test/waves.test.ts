@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import type { CaseDef, CaseId, EncounterView, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
 import { cardId, caseId, cloneState, goldBounds, indexById, observe, parseSpendPayload, publicSample, rngKeys, seed, spendAction, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { caseStory, noir, noirStory } from "@yard/content-noir";
 import type { EncounterSetup, Policy } from "../src/index.ts";
 import { InvariantError, encounterState, playEncounter, rand, tier0Step } from "../src/index.ts";
 
@@ -95,10 +95,10 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
   // from 70 HP, and it went red as Act 2 was made to hit harder. How hard a case is, the simulated players measure.
   const HEALTH = 9999;
   const hardy: Game = { ...noir, content: { ...noir.content, economy: { ...noir.content.economy, maxHp: HEALTH } } };
-  /** Whether somebody there can end the case first, by closing it himself or by taking the hero away: it then pays nothing. */
+  /** Whether it can end first and pay nothing: somebody there closes it or takes the hero away, or its story says what is said then. */
   const endsUnpaid = (c: CaseDef): boolean => {
     const there = [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => noir.content.enemies[s.enemy]);
-    return /"op":"(getOut|cuff)"/.test(JSON.stringify([c, there]));
+    return caseStory(noirStory, c.id)?.unpaid !== undefined || /"op":"(getOut|cuff)"/.test(JSON.stringify([c, there]));
   };
   const fightThrough = (game: Game, id: CaseId, hp: number, policy = attackOnly, deck = JABS) => playEncounter(game, encounterState(game, setup(id, deck, hp), 1), rand(1), { cap: 2000, deep: false, policy });
   /**

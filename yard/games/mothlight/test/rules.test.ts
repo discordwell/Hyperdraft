@@ -2,11 +2,11 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
-import { lanternOf } from "../mechanics/wick.ts";
+import { lanternOf, wickOf } from "../mechanics/wick.ts";
 import { legalAction, mechOfferCards, offerTier, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
 import { rest } from "../../../packages/core/src/run/off-duty.ts";
 import { createLog } from "../../../packages/core/src/index.ts";
-import { begin, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says } from "./table.ts";
+import { begin, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
 
 const FILL = ["fold", "fold", "fold", "fold", "fold"];
 
@@ -31,6 +31,25 @@ describe("1. Lights", () => {
     expect(won(1, { relics: ["star"], lit: 3 })).toMatchObject({ lit: 3, last: "lit" });
   });
 
+  it("heals 3 for each light a win puts out, up to most health, and says so before the blow", () => {
+    const after = (energy: number, hp: number, set: { relics?: string[]; lit?: number; first?: string } = {}) => {
+      const s = fight([set.first ?? "dust", "firefly", ...FILL], { relics: set.relics ?? [], lit: set.lit ?? 4, room: "1_shore", foes: [1] });
+      s.run.hp = hp;
+      const played = set.first === undefined ? s : play(s, "play:1");
+      enc(played).player.energy = energy;
+      const said = wickOf(page(played))!, over = play(played, "play:2:e1");
+      expect(over.run.hp - played.run.hp).toBe(said.won?.heals ?? 0);
+      return { healed: over.run.hp - played.run.hp, warms: said.warms };
+    };
+    expect(after(2, 30)).toEqual({ healed: 12, warms: 12 });
+    expect(after(1, 30)).toEqual({ healed: 0, warms: 12 });
+    expect(after(2, 30, { lit: 0 })).toEqual({ healed: 0, warms: 0 });
+    // A lantern that stays lit has no light to give.
+    expect(after(2, 30, { first: "cover" })).toEqual({ healed: 0, warms: 0 });
+    const most = fight(FILL).run.maxHp;
+    expect(after(2, most - 5)).toEqual({ healed: 5, warms: 5 });
+  });
+
   it("pays the Lamplighter 10 gold only when the light would go out and the gold is there", () => {
     const paid = won(2, { relics: ["fee"], gold: 100 });
     const kept = won(1, { relics: ["fee"], gold: 100 });
@@ -43,7 +62,7 @@ describe("1. Lights", () => {
   it("puts lights out at once, and what is out stays out", () => {
     const s = fight(["ends", "furnace+", "match", "cover", "keeper", ...FILL], { lit: 2 });
     const [low, high] = nums("match") as [number, number];
-    const white = 2 * (3 + nums("furnace")[0]!);
+    const white = 3 + nums("furnace+")[0]! + nums("furnace+")[1]!;
     expect(flame(s)).toBe(3);
     expect(says(s, "Strike a Match")).toBe(`Gain ${low} Flame, or ${high} while your lantern is dark. Burns.`);
     expect(says(s, "Lightkeeper")).toBe(`Gain ${nums("keeper")[0]! + 2 * nums("keeper")[1]!} Block.`);
@@ -52,7 +71,7 @@ describe("1. Lights", () => {
     const dark = play(one, "play:2");
     expect(flame(dark)).toBe(white);
     expect(page(dark).mech).toMatchObject({ wick: { lit: 0 } });
-    expect(page(dark).hand.length).toBe(page(one).hand.length);
+    expect(page(dark).hand.length).toBe(page(one).hand.length - 1);
     // In the dark it only draws.
     const out = play(s, "play:2");
     const drew = page(play(out, "play:1"));
@@ -210,7 +229,7 @@ describe("4. Cards made in a fight", () => {
     expect(lost(flew)).toEqual([nums("firefly")[0]]);
     expect(page(flew).exhausted.map((c) => c.name)).toEqual(["Firefly"]);
     const swarm = play(flew, "play:1");
-    expect(hand(swarm).filter((n) => n === "Firefly")).toHaveLength(made - 1 + 2);
+    expect(hand(swarm).filter((n) => n === "Firefly")).toHaveLength(made - 1 + 3);
     expect(says(swarm, "Firefly")).toBe(`Deal ${nums("firefly")[0]! + nums("swarm+")[0]!} damage. Burns. Gone when your turn ends.`);
     const full = fight(["draw", ...FILL].slice(1));
     for (let k = 0; k < 4; k++) enc(full).piles.hand.push({ ...enc(full).piles.hand[0]! });
@@ -448,9 +467,9 @@ describe("9. Block that stays, and what Block stops", () => {
   });
 
   it("keeps hand and Block through Dead Calm, in which no foe moves", () => {
-    const s = play(fight(["still+", "fold", "beam", "wake", "dust", ...FILL, ...FILL]), "play:1", "play:2", "endTurn:");
+    const s = play(withEnergy(fight(["still", "fold", "beam", "wake", "dust", ...FILL, ...FILL]), 4), "play:1", "play:2", "endTurn:");
     expect(s.run.hp).toBe(500);
-    expect(page(s).block).toBe(nums("still+")[0]! + 6);
+    expect(page(s).block).toBe(nums("still")[0]! + 6);
     expect(hand(s).slice(0, 3)).toEqual(["First Light", "Afterglow", "Wing Dust"]);
   });
 
@@ -557,6 +576,19 @@ describe("11. New counts", () => {
     expect(lost(s)).toEqual([0]);
     const drew = play(s, "play:2");
     expect(lost(play(drew, legal(drew)[0]!))).toEqual([3 * nums("chorus")[2]!]);
+  });
+
+  it("counts each draw where it came, so only those past the number strike, and Flame adds nothing", () => {
+    const after = (chorus: string) => {
+      const s = fight([chorus, "dust", "wisp", "fold", "fold", ...FILL, ...FILL], { lit: 3 });
+      const stands = play(s, "play:1");
+      return [lost(play(stands, "play:2")), nums(chorus)[2]!] as const;
+    };
+    // Five to start with, two by the Power itself: the Dust draws the eighth.
+    expect(after("chorus")[0]).toEqual([after("chorus")[1]]);
+    // The turn after, the hand comes in while it stands: the fifth strikes.
+    const next = play(quiet(play(fight(["chorus+", ...FILL, ...FILL, ...FILL, ...FILL], { lit: 3 }), "play:1")), "endTurn:");
+    expect(lost(next)).toEqual([nums("chorus+")[2]!]);
   });
 });
 

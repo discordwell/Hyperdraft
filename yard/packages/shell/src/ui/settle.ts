@@ -108,6 +108,12 @@ export function allSettled(s: Settling, root: ParentNode, at: number): boolean {
   return [...root.querySelectorAll(MOVES)].every((el) => el.closest(EXEMPT) !== null || s.settled(el, at));
 }
 
+/** Whether a press at `at` on `target` would go to it, asked without making one. */
+export function wouldTake(s: Settling, target: Element | null, at: number): boolean {
+  const el = target?.closest(MOVES) ?? null;
+  return el === null || el.closest(EXEMPT) !== null || s.settled(el, at);
+}
+
 /** Whether a click on `target` at `at` goes where it landed, as `pressSettled` says of its press. */
 export function clickSettled(s: Settling, target: EventTarget | null, at: number): boolean {
   const el = target instanceof Element ? target.closest<HTMLElement>(MOVES) : null;

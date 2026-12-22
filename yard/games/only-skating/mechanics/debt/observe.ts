@@ -198,7 +198,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
   return [
     {
       id: "debt.offer",
-      text: `At Act 1's stash, at every Rest and at the pump room the dark gods show you ${t.shown} blessings you don't hold. Take any of them, up to ${t.perAct} an act and ${t.perRun} a run, or walk on. Moving on turns them down too.`,
+      text: `After your first fight and at every Rest the dark gods show you ${t.shown} blessings you don't hold. Take any of them, up to ${t.perAct} an act and ${t.perRun} a run, or walk on. Moving on turns them down too.`,
     },
     { id: "debt.debt", text: "A blessing works from the moment you take it, and it's yours for good. It is a debt to its god too, a crack in your board." },
     {
@@ -211,7 +211,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
     },
     {
       id: "debt.manners",
-      text: `A Bailiff collects in his god's coin. The Carver's hits ${timesWords(t.manners.cut)}. The Scab's first rots ${shareWords(t.manners.rot)} your Block. If the Kick's gets through, your flips save nothing that turn. If the Catch's gets through, it takes ${t.manners.grip} Grip.`,
+      text: `Each god's Bailiff has his own way of hitting. The Carver's hits ${timesWords(t.manners.cut)}. The Scab's first rots ${shareWords(t.manners.rot)} your Block. If the Kick's gets through, your flips save nothing that turn. If the Catch's gets through, it takes ${t.manners.grip} Grip.`,
     },
     { id: "debt.feat", text: `Land the feat the gods ask and a debt goes. They say: “${OWNER_LINE}”` },
     // T5 r7 finding 6 (ask T7-feat-rule): the feat each act asks, with its counts, as feats.ts `featsOf` makes it. The

@@ -87,7 +87,7 @@ export const LIGHT_OPS: Family<"spread" | "reveal" | "lampWalls"> = {
     fire: (op, x) => {
       for (const b of x.reach(op.at, x.end)) x.w.spread[b] = true;
     },
-    words: () => "whatever the next card does to a foe, it does to every foe",
+    words: (op) => (op.at === "next" ? "whatever the next card does to a foe, it does to every foe" : "every card to the right does to every foe whatever it does to one"),
     // No card that stands holds it: a move's worth is what its Work did, which the leaf already reads.
     worth: () => 0,
     scales: () => [],

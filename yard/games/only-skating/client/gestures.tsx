@@ -12,6 +12,8 @@
 //                                                                                    foe's landing mark, too)
 //   endTurn:ride                 a click on the kicktail sticker                     line.tsx `Sticker` (the E key too)
 //   endTurn:skate:<uid>          a click on Skate with her                           line.tsx `SkateMark`
+//   mech:line:feed:<uid>         a click on the hand card, then on the Wood         chipper.tsx `Chipper` (a drag onto
+//                                Chipper                                             it too)
 //   removeCard:<uid>             a click on the cart's tile, on the card in the      shop.tsx, the shell's TakeOut
 //                                deck it opens, then on the button that takes it
 //   buyCard, buyRelic, upgrade   a click on the thing, which brings it up large,    closer.tsx
@@ -35,6 +37,8 @@ export const gestures: Gestures<Shape> = (l) => {
   const end = a.t === "endTurn" ? readEnd(l.key as string) : null;
   if (end?.t === "land") return { kind: "drag", from: SEL.control(CONTROL.line), to: SEL.drop(DROP.foe(end.foe)) };
   if (end?.t === "ride") return { kind: "click", at: SEL.control(CONTROL.endTurn) };
+  const fed = /^mech:line:feed:(\d+)$/.exec(l.key as string);
+  if (fed !== null) return { kind: "click", at: SEL.action(l.key as string), via: [SEL.handCard(Number(fed[1]))] };
   if (a.t === "removeCard") return { kind: "click", at: SEL.action(l.key as string), via: [SEL.control(TAKE_OUT.open), SEL.control(TAKE_OUT.pick(a.card as number))] };
   if (a.t === "buyCard" || a.t === "buyRelic" || a.t === "upgrade" || a.t === "copyCard" || readHub(l.key as string)?.t === "take") return { kind: "click", at: SEL.action(l.key as string), via: [SEL.control(CLOSER.at(l.key as string))] };
   return { kind: "click", at: SEL.action(l.key as string) };

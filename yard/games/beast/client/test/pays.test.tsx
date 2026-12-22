@@ -2,6 +2,7 @@
 // 2026-12-22): a cell pays its heads squared, and the page said so only on the reward, after every door was shut.
 // And the cards he will choose from, one more than the fullest cell held (`cageOffer`, client/offer.tsx), told the same way.
 
+import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -21,6 +22,7 @@ import type { TrophyKey } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { OfferFan, cellRow, fullestOf } from "../offer.tsx";
+import { Leaving, Mores } from "../one-hand.tsx";
 import { CagePay, payTip } from "../pay.tsx";
 import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
 import { rewardHeading } from "../views.tsx";
@@ -187,6 +189,37 @@ it("says on the first page of cards that a bonus pays a second, and no more once
   const next = after(paid, seen(paid).legal.find((l) => l.action.t === "takeCard")!);
   expect(next.screen.screen).toBe("reward");
   expect(rewardHeading(seen(next))?.words).toBe("Pick a card");
+});
+
+// Regression (the players' count, 2026-12-22): 7 of 19 ended Feeding Time at once and nobody got to three, for nothing on
+// the page said what one more would pay or cost.
+describe("a room one hand long, before he ends the turn", () => {
+  const drawn = (node: ReactNode): string => {
+    const store = new Store({ randomSeed: () => 1, strict: true, game: client as never, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, node));
+  };
+
+  it("has under each thing left out what it would win him and cost him, and by END TURN every prize he would leave", () => {
+    const costs = new Set<string>(), left = new Set<number>();
+    for (const key of ["feeding", "lost"])
+      for (let seed = 1; seed <= 3; seed++)
+        for (const s of played(start(key, seed))) {
+          const cage = s.screen.screen === "encounter" ? seen(s).turn?.cage : undefined;
+          const room = cage?.oneHand;
+          if (cage === undefined || room === undefined) continue;
+          const at = drawn(createElement(Mores, { cage, plays: [], feetOf: () => ({ x: 0, y: 0 }) }));
+          for (const x of room.more) {
+            const sign = at.split(/(?=<div [^>]*(?:data-one-more|data-sleeps-on)=)/).find((d) => new RegExp(`(?:data-one-more|data-sleeps-on)="${x.uid}"`).test(d));
+            expect(sign !== undefined).toBe(x.wins.length > 0);
+            expect(/data-one-more-costs="(\w+)"/.exec(sign ?? "")?.[1]).toBe(sign === undefined || x.costs === 0 ? undefined : String(x.costs ?? "burst"));
+            costs.add(x.costs === 0 ? "nothing" : "health");
+          }
+          const leaves = room.rungs.filter((r) => r.now === undefined).length;
+          expect(/data-leaving="(\d+)"/.exec(drawn(createElement(Leaving, { room })))?.[1]).toBe(leaves === 0 ? undefined : String(leaves));
+          left.add(leaves);
+        }
+    expect([costs.size, left.size > 2]).toEqual([2, true]);
+  });
 });
 
 describe("the cards a won fight gives", () => {

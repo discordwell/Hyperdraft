@@ -1,5 +1,6 @@
 // Everybody Sit Down (fights.md 39): the case is full when you name him, and it is not over until he has fired. (That
-// they all stand up on a turn you hit one of them is their own second move, content ActionDef.second.)
+// they all stand up on a turn you hit one of them is their own second move, content ActionDef.second.) Dinner is served on a
+// turn of its own, and from then on they are all on their feet.
 
 import type { ActionId, EncSim, EnemyId, EnemyState } from "@yard/core";
 import { enemyByUid, progressSteps, rouse } from "@yard/core";
@@ -7,8 +8,8 @@ import { closeNow } from "../../steps.ts";
 import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
-/** Who did it and the move he makes when you say so, and what it does (`shot`, and `talk` more a turn). */
-type Data = { readonly who: EnemyId; readonly fires: ActionId; readonly shot: number; readonly talk: number };
+/** Who did it and the move he makes when you say so, and what it does (`shot`, and `talk` more a turn); the turn dinner is served, and what each of them does once it is. */
+type Data = { readonly who: EnemyId; readonly fires: ActionId; readonly shot: number; readonly talk: number; readonly dinner: number; readonly up: Readonly<Record<EnemyId, ActionId>> };
 const dataOf = (es: EncSim): Data => roomOf(es).rule as unknown as Data;
 
 const killer = (es: EncSim): EnemyState | undefined => es.enc.enemies.find((e) => e.enemy === dataOf(es).who);
@@ -26,6 +27,8 @@ export const lastWordRule: RoomRule = {
     turnStart: (es) => { if (named(es)) closeNow(es); },
   },
   foes: {
+    // Asked as a turn ends, for the one after it.
+    move: (es, _s, foe, picked) => (es.enc.turn + 1 < dataOf(es).dinner ? picked : dataOf(es).up[enemyByUid(es, foe)!.enemy] ?? picked),
     acted: (es, _s, foe) => { if (named(es) && enemyByUid(es, foe)?.enemy === dataOf(es).who) closeNow(es); },
     gone: (es) => { if (named(es) && killer(es) === undefined) closeNow(es); },
     traits: (es, _s, foe) => {
@@ -34,5 +37,13 @@ export const lastWordRule: RoomRule = {
       const n = shot + talk * es.enc.turn;
       return [{ id: "hand_in_his_pocket", name: "Hand in his pocket", n, says: `Name him this turn, and he fires for ${n}.` }];
     },
+  },
+  observe: (es) => {
+    const { dinner } = dataOf(es);
+    return es.enc.turn < dinner ? { left: { n: dinner - es.enc.turn, of: dinner - 1 } } : { short: "Dinner is served" };
+  },
+  narrate: (now) => {
+    const n = (now as { readonly left?: { readonly n: number } }).left?.n;
+    return n === undefined ? [] : [`${n === 1 ? "1 turn" : `${n} turns`} until dinner, this one counted.`];
   },
 };
