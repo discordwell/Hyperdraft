@@ -1018,7 +1018,9 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       push("fight-deal-felled", lay(felled, "Topple", (courseOf(felled)?.blocks.findIndex((b) => b.stands !== null) ?? 0) + 1));
       push("fight-deal-felled-deck", felled, ["drawer:deck"]);
     }
-    for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", first, []], [FRAME.summary, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {
+    // The deal with the longest name, which the lost page's one button says.
+    const longest = dealsOf(game).reduce((a, b) => (b.name.length > a.name.length ? b : a));
+    for (const [from, id, deal, tags] of [["ending-lost", "ending-lost-deal", longest, []], [FRAME.summary, "ending-won-deals", second ?? first, [DEALS_TAG]]] as const) {
       const f = out.find((x) => x.id === from)?.save as S | undefined;
       if (f === undefined) throw new Missed(`no frame ${from} to draw under a deal`);
       push(id, { ...f, inner: stateUnder(game, f.inner, deal.tuning, "hard") }, tags);

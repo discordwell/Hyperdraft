@@ -1018,6 +1018,8 @@ function Ending(props: Props) {
   const phone = props.box.form === "phone";
   // On a phone the wagers take the page's middle, and every way on stands in one row under them.
   const tight: CSSProperties = offer && phone ? { fontSize: 12, padding: "0 9px", letterSpacing: 0 } : {};
+  // The way on after a loss says its wager's whole name, in smaller letters where a phone's slab would be too narrow for it.
+  const named: CSSProperties = phone && !offer && store.deal() !== null ? { fontSize: 16, letterSpacing: 0 } : tight;
   const toTitle = (
     <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...tight }} onClick={() => props.send({ kind: "title" })}>
       Back to the title
@@ -1025,7 +1027,7 @@ function Ending(props: Props) {
   );
   const ways = (more: ReactNode = null) => (
     <div className={offer && phone ? "row" : "col"} style={{ gap: phone ? 10 : 14, alignItems: "center", justifyContent: "center" }}>
-      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} noDeal={offer} style={tight} />
+      <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} noDeal={offer} style={named} />
       <div className="row" style={{ gap: 10, justifyContent: "center" }}>
         <ChooseButton send={props.send} deals={!offer} style={tight} />
         {more}
