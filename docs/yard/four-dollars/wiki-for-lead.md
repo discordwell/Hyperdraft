@@ -20,6 +20,9 @@ Mended on the way, each with a test that failed first:
 - A held explanation still said to press.
 - A card the shop won't take did nothing when pressed. It now says why.
 - The box did not tell the model which act the player had come to.
+- With the Midnight Incline in, "who is Rosa Quill?" was told that she waits in Act 3. She, Nell, Doc, Old Tuesday, Ida and Lt. Strand now go unsaid until that act. A new fight that makes an enemy of somebody from the story needs its page added to `unsaid` in `wiki/terms.ts`. The game's test names it.
+
+Reworded for the two new last cases: how to beat a boss, what the kit does, and that somebody who owes you one can be spent on a case.
 
 ## How to turn a part off
 
@@ -44,9 +47,10 @@ These are the game's own, so they are yours to weigh. The worst for a player com
 3. **In a full hand, the middle of a card's SPEND band lies under the next card's frame.** A press there takes the next card. An earlier check of the wiki found it, and it was not looked at again.
 4. **The reason a card can't be played stands over the card's own name** in a wide window. A word held in it opens over the reason's first line.
 5. **The tutorial counts 1/10 and then 3/10** after the first card. Once the player leaves the script, "You're on your own now. The rats will keep coming." stands twice: in the panel and as the status line.
-6. **Two enemies are both called Mayor Hale**, with 210 HP and 227. The ask box gives the first one's page. A second name would tell them apart.
-7. **One thing has two names.** Bruise says "when the encounter ends" where the rest of the game says "case". The slot that stops a move, and the fight Cuffed to the Witness, say "pitch" where the button says SPEND.
-8. **The Ragpicker on his page is not the man in the fight.** The page shows his painting, and the fight a stand-in until his own body is made. The same goes for everyone still on the list in `stage/cast/README.md`.
+6. **Rules 192 and 193 still tell of one last case.** They say a thin kit is topped up and that each piece is a step. Only the Ashworth House does that now. The rules' pages show the pack's own words.
+7. **Two enemies are both called Mayor Hale**, with 210 HP and 227. Ashworth has three pages, two of them as Corwin Ashworth. The ask box gives the first page of a name.
+8. **One thing has two names.** Bruise says "when the encounter ends" where the rest of the game says "case". The slot that stops a move, and the fight Cuffed to the Witness, say "pitch" where the button says SPEND.
+9. **The Ragpicker on his page is not the man in the fight.** The page shows his painting, and the fight a stand-in until his own body is made. The same goes for everyone with no file in `stage/cast` yet.
 
 Checks that fail while the game does the right thing. The first three were played by hand on 2026-12-22:
 
