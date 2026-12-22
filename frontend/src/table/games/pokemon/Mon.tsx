@@ -95,19 +95,32 @@ export function force(a: Strike): { n: number | string; upTo: boolean } {
   return { n: a.now ?? a.printed ?? '', upTo: false };
 }
 
+/** Which beads of its cost nothing fills. */
+function empties(a: Strike): boolean[] {
+  const lacks = a.paid || !Array.isArray(a.missing) ? [] : [...a.missing];
+  return a.cost.map((_, i) => a.cost.length - 1 - i).map((i) => {
+    const at = lacks.indexOf(a.cost[i]);
+    if (at >= 0) lacks.splice(at, 1);
+    return at >= 0;
+  }).reverse();
+}
+
+/** It has its Energy, and nothing else holds it back. */
+const ready = (a: Strike | undefined): boolean => !!a?.paid && !a.cannot;
+
 function StrikeFace({ a, was }: { a: Strike; was?: Strike }) {
   const { n, upTo } = force(a);
-  const have = a.cost.length - (a.short ?? 0);
+  const empty = empties(a);
   const old = was ? force(was).n : n;
   return (
     <>
-      <span className="pk-cost">{a.cost.map((t, i) => <Bead key={i} type={t} empty={!a.paid && i >= have} />)}</span>
-      <span className="pk-strike-name">{a.name}</span>
-      <span className="pk-force" data-new={old !== n ? '' : undefined}>
-        {upTo && <small>up to</small>}{n === 0 ? '' : n}
+      <span className="pk-cost">{a.cost.map((t, i) => <Bead key={i} type={t} empty={empty[i]} />)}</span>
+      <span className="pk-strike-name">{a.name}{a.paid && a.cannot && <small className="pk-why">{a.cannot}</small>}</span>
+      <span className="pk-force" data-new={old !== n ? '' : undefined} data-twice={a.attacks_twice && n ? '' : undefined}>
+        {upTo && <small>up to</small>}{n === 0 ? '' : a.attacks_twice ? `${n}+${n}` : n}
         {a.weakness && !!n && <em title="Weakness: twice the damage">×2</em>}
       </span>
-      {a.knocks_out && a.paid && <span className="pk-ko" aria-label="Knocks Out">KO</span>}
+      {a.knocks_out && ready(a) && <span className="pk-ko" aria-label="Knocks Out">KO</span>}
     </>
   );
 }
@@ -125,7 +138,9 @@ function StrikePlate({ move, a, was, target, by }: { move: Move; a: Strike; was?
   const [pulled, setPulled] = useState<{ x: number; y: number; over: boolean } | null>(null);
   const from = useRef<{ x: number; y: number; touch: boolean } | null>(null);
   const off = move.why_not !== null;
-  useEffect(() => () => rest(null), [rest]);
+  const last = useRef(move);
+  last.current = move;
+  useEffect(() => () => rest(null, last.current), [rest]);
   useEffect(() => { if (aimed !== move) setSet(0); }, [aimed, move]);
   const at = (key: string, e: ReactPointerEvent, near: number) => {
     const r = el(key)?.getBoundingClientRect();
@@ -184,7 +199,7 @@ function StrikePlate({ move, a, was, target, by }: { move: Move; a: Strike; was?
       }}
       onPointerCancel={() => { from.current = null; setPulled(null); rest(null); }}
       onFocus={(e) => e.target.matches(':focus-visible') && !off && rest(move)}
-      onBlur={() => rest(null)}
+      onBlur={() => rest(null, move)}
       onKeyDown={(e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault();
@@ -211,9 +226,9 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
       {(shown.attacks ?? []).map((a, i) => {
         const move = whose === 'you' ? table.moves.find((m) => m.id === `attack|${i}`) : undefined;
         const was = later ? card.attacks?.find((o) => o.name === a.name) : undefined;
-        const lit = !!later && !!a.paid && !was?.paid;
+        const lit = !!later && ready(a) && !ready(was);
         return move && !later ? <StrikePlate key={a.name} move={move} a={a} target={board.foe.active} by={id} />
-          : <div key={a.name} className="pk-strike" data-off={a.paid ? undefined : ''} data-lit={lit ? '' : undefined}><StrikeFace a={a} was={was} />{a.text && <p>{a.text}</p>}</div>;
+          : <div key={a.name} className="pk-strike" data-off={ready(a) ? undefined : ''} data-lit={lit ? '' : undefined}><StrikeFace a={a} was={was} />{a.text && <p>{a.text}</p>}</div>;
       })}
     </div>
   );

@@ -14,7 +14,6 @@ import { DOOR, DRAFT, OLDER, ROGUELIKE, doorOf } from './routes';
 const GameView = lazy(() => import('./pages/GameView'));
 const PKMGameView = lazy(() => import('./pages/PKMGameView'));
 const MCGameView = lazy(() => import('./pages/MCGameView'));
-const DepthsGameView = lazy(() => import('./pages/DepthsGameView').then(m => ({ default: m.DepthsGameView })));
 const SpectatorView = lazy(() => import('./pages/SpectatorView'));
 const WatchLive = lazy(() => import('./pages/WatchLive'));
 const AdminTraining = lazy(() => import('./pages/AdminTraining'));
@@ -86,7 +85,6 @@ export function App() {
           <Route path="/game/:matchId" element={<GameView />} />
           <Route path="/game/:matchId/pkm" element={<PKMGameView />} />
           <Route path="/game/:matchId/mc" element={<MCGameView />} />
-          <Route path="/game/:matchId/depths" element={<DepthsGameView />} />
           <Route path="/spectate/:gameId" element={<SpectatorView />} />
           <Route path="/watch/live" element={<WatchLive />} />
           <Route path="/admin/training" element={<AdminTraining />} />

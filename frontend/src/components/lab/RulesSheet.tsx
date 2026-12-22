@@ -109,7 +109,6 @@ interface RulesSheetProps {
 const ROUTE_SUFFIX_TO_ENGINE: Array<[RegExp, GameModeId]> = [
   [/\/game\/[^/]+\/pkm(?:\/|$)/, 'pokemon'],
   [/\/game\/[^/]+\/mc(?:\/|$)/, 'minecraft'],
-  [/\/game\/[^/]+\/depths(?:\/|$)/, 'depths'],
   // /deckbuilder/<game> names its game in a segment, read by resolveEngine.
 ];
 

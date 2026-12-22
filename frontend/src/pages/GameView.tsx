@@ -206,7 +206,7 @@ export function GameView() {
 
   useEffect(() => {
     if (gameState?.game_mode === 'depths' && matchId) {
-      navigate(`/game/${matchId}/depths`, { replace: true });
+      navigate(`/spectate/${matchId}`, { replace: true }); // it is played at its own table now; an old one can be watched
     }
   }, [gameState?.game_mode, matchId, navigate]);
 

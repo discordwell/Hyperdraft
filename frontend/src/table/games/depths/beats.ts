@@ -1,8 +1,9 @@
 /** What the server's beats come to on the table: what each one leaves on the board, and which are worth a moment of their own. */
-import type { Beat, Step } from '../../types';
-import { DEPTH_NAMES, type Card, type DepthsBoard } from './board';
+import type { Beat, Step, Who } from '../../types';
+import { DEPTH_NAMES, sideOf, type Card, type DepthsBoard } from './board';
+import type { How } from './scene/stage';
 
-export type Happens = 'fire' | 'run' | 'guard' | 'hurt' | 'mend' | 'sunk' | 'found' | 'load' | 'mine' | 'light' | 'moves' | 'enter';
+export type Happens = 'fire' | 'run' | 'strike' | 'guard' | 'hurt' | 'mend' | 'sunk' | 'found' | 'load' | 'mine' | 'light' | 'moves' | 'enter';
 
 /** A beat of Depths: `from` and `to` are boats. The frame's own lines and lunges are not used: the water shows it. */
 export interface DepthsBeat extends Beat {
@@ -12,7 +13,17 @@ export interface DepthsBeat extends Beat {
   n?: number;
   /** A guard fires back. */
   back?: boolean;
+  /** A card strikes: how it looks, the boats it goes out from, everything it hits, and whose it is. */
+  how?: How;
+  sources?: string[];
+  hits?: string[];
+  whose?: Who;
 }
+
+/** What each card that does damage without a torpedo looks like. */
+const BLOWS: Record<string, How> = {
+  'Charge Pattern': 'charges', 'Hunter-Killer': 'charges', 'Heavy Torpedo': 'heavy', 'Ditching Run': 'dive', 'Black Sea Doctrine': 'volley',
+};
 
 const QUIET = new Set(['enter', 'moves']);
 
@@ -33,6 +44,15 @@ export function beat(raw: Record<string, unknown>, board: DepthsBoard, step: Ste
       const seen = step.board.cards[from]?.seen;
       return { kind, from, to: id, set: { [`${from}.loaded`]: false, ...(seen ? { [`${from}.seen`]: true } : {}) } };
     }
+    case 'strike': {
+      const card = raw.card as string;
+      const hits = raw.targets as string[];
+      const sources = raw.sources as string[];
+      const whose = sideOf(board, hits[0]) === 'you' ? 'foe' : 'you';
+      const how = BLOWS[card] ?? 'pressure';
+      const boats = board[whose].boats;
+      return { kind, from: sources[0], to: hits[0], hits, sources, whose, how, says: `${card} strikes`, ...(how === 'dive' ? { set: { [`${whose}.boats`]: boats.filter((b) => !sources.includes(b)) } } : {}) };
+    }
     case 'run':
       return { kind, from: raw.source as string, to: id };
     case 'guard': {
@@ -51,9 +71,10 @@ export function beat(raw: Record<string, unknown>, board: DepthsBoard, step: Ste
       return { kind, to: id, n: Math.abs(n), good: kind === 'mend', set, says: `${called} ${kind === 'hurt' ? 'takes' : 'is mended by'} ${Math.abs(n)}${kind === 'hurt' ? ' damage' : ''}` };
     }
     case 'sunk': {
+      if (step.beats.some((b) => b.kind === 'strike' && BLOWS[b.card as string] === 'dive' && (b.sources as string[]).includes(id))) return null; // it goes down in the enemy's side
       const side = board.you.boats.includes(id) ? 'you' : 'foe';
       const boats = board[side].boats;
-      return { kind, to: id, says: `${(raw.card as string) ?? now?.name} sinks`, set: now?.flagship ? {} : { [`${side}.boats`]: boats.filter((b) => b !== id) } };
+      return { kind, to: id, ...(now?.flagship ? { lasts: 7 } : {}), says: `${(raw.card as string) ?? now?.name} sinks`, set: now?.flagship ? {} : { [`${side}.boats`]: boats.filter((b) => b !== id) } };
     }
     case 'found':
       return { kind, to: id, set: turnedUp(), says: `${then?.name ?? called} is found` };

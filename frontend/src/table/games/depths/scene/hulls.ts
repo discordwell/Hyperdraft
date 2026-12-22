@@ -90,6 +90,17 @@ function dressed(img: HTMLImageElement, px: number): Dress {
   return { lit, dark, shade };
 }
 
+/** Fetches every hull while nothing else is asked for: a boat that is found has its painting at once. */
+export function fetchHulls(): void {
+  const left = [...HULLS.values()];
+  const next = () => {
+    const hull = left.pop();
+    if (hull) void picture(hullUrl(hull)).then(next);
+  };
+  next();
+  next();
+}
+
 /** Every hull at the size it is drawn, made when it is first asked for. */
 export class Dresses {
   private made = new Map<string, Dress | null>();

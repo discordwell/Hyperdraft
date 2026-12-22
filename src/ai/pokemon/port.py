@@ -55,7 +55,8 @@ def attack_words(g: Game, me: int, index: int) -> str:
     if a.damage == 0 and a.amount is None:
         return f"{a.name}: {a.text}" if a.text else a.name
     left = g.left(target)
-    return f"{a.name}: {n} damage to {name} ({left} → {max(0, left - n)})"
+    again = ", then it may attack again" if g.attacks_twice(me, m) else ""
+    return f"{a.name}: {n} damage to {name} ({left} → {max(0, left - n)}){again}"
 
 
 def counters_put(g: Game, me: int, last: str) -> str:
