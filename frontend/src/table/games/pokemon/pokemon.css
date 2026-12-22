@@ -427,3 +427,6 @@
 @keyframes pk-spark { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx) * var(--w)), calc(-50% + var(--dy) * var(--w))) rotate(var(--r)) scale(.9); opacity: 0; } }
 @keyframes pk-number { 0% { opacity: 0; transform: scale(.3); } 22% { opacity: 1; transform: scale(1.25); } 36%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-34px); } }
 @keyframes pk-shown { 0% { opacity: 0; transform: translateY(-60px) scale(.6); } 18%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-30px) scale(.8); } }
+
+/* In the wiki a card is shown whole: what it prints is what it does. */
+[data-game=pokemon] .wiki-card-art { aspect-ratio: 63 / 88; }
