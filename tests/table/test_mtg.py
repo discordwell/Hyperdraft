@@ -627,6 +627,30 @@ def test_the_log_says_what_a_spell_did_and_not_what_was_prevented():
     match = table({"board": ["Mountain"] * 2, "hand": ["Sear"]}, {"board": [("Vivien Reid", {"counters": {"loyalty": 5}})]})
     do(match, "Cast Sear on their Vivien Reid")
     assert match.steps[-1].label == "Sear: 4 damage to their Vivien Reid"
+    match = table({"board": ["Mistrise Village", "Island", "Mountain"], "hand": ["Shock"]}, {"board": ["Plains", "Island"], "hand": ["No More Lies"]},
+                  bot=lambda: Passer(["Cast No More Lies on"]))
+    do(match, "Mistrise Village")
+    do(match, "Cast Shock on them")
+    assert [step.label for step in match.steps[-2:]] == ["No More Lies happens", "Shock: 2 damage to them"]
+    match = table({"board": ["Island"] * 3 + ["Plains", "Hired Claw"], "hand": ["Three Steps Ahead"]}, {})
+    do(match, "Cast Three Steps Ahead on your Hired Claw")
+    assert match.steps[-1].label == "Three Steps Ahead: you make Hired Claw"
+
+
+def test_a_spell_whose_targets_are_all_gone_does_nothing_at_all():
+    """Lightning Helix still gave three life, Jeskai Revelation its cards, its Monks and its life (as-printed, 2026-12-22)."""
+    match = table({"board": ["Mountain", "Plains"], "hand": ["Lightning Helix"]}, {"board": ["Mountain", "Hired Claw"], "hand": ["Shock"]},
+                  bot=lambda: Passer(["Cast Shock on their Hired Claw"]))
+    do(match, "Cast Lightning Helix on their Hired Claw")
+    assert match.steps[-1].label == "Lightning Helix: nothing left to aim at"
+    assert match.board()["you"]["life"] == 20
+
+
+def test_what_jeskai_revelation_returns_takes_no_damage_in_the_hand():
+    match = table({"board": ["Island", "Mountain", "Plains"] * 3, "hand": ["Jeskai Revelation"]}, {"board": ["Demon Wall"]})
+    do(match, "Cast Jeskai Revelation on their Demon Wall")
+    held = [o for o in match.game.state.objects.values() if o.name == "Demon Wall"]
+    assert [(o.zone.name, o.state.damage) for o in held] == [("HAND", 0)]
 
 
 # ---------------------------------------------------------------------------

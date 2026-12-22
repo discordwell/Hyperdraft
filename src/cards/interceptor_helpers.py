@@ -2239,6 +2239,7 @@ def create_modal_choice(
 # as part of the cast.
 
 
+from src.engine.targeting import legal_target_ids, target_id_groups  # noqa: E402  (re-export)
 from src.engine.spree import (
     SpreeMode,
     make_spree_setup as _engine_make_spree_setup,
@@ -6443,34 +6444,6 @@ def target_ids(targets) -> list[str]:
     for entry in targets or []:
         flat.extend(entry if isinstance(entry, (list, tuple)) else [entry])
     return [getattr(t, 'id', t) for t in flat if t is not None]
-
-
-def target_id_groups(targets) -> list[list[str]]:
-    """The ids chosen for a spell's targets, one list per target requirement."""
-    return [[getattr(t, 'id', t) for t in (group or []) if t is not None] for group in (targets or [])]
-
-
-def legal_target_ids(state: GameState, spell: Optional[GameObject], targets) -> list[str]:
-    """The ids of ``spell``'s chosen targets that its card's own
-    ``target_requirements`` still accept as it resolves (CR 608.2b), in order.
-
-    The stack makes this check only for an item that carries the
-    requirements, and a cast spell's item carries none
-    (``StackManager.cast_spell``, src/engine/stack.py), so a resolve that acts
-    on its targets reads them through this: a target that has left the
-    battlefield or the stack, or become illegal, is not in the list."""
-    from src.engine.targeting import Target, TargetingSystem, resolve_target_requirement_spec
-    if spell is None or spell.card_def is None:
-        return []
-    system = TargetingSystem(state)
-    legal: list[str] = []
-    prior: list[list[str]] = []
-    for spec, group in zip(spell.card_def.target_requirements or [], target_id_groups(targets)):
-        requirement = resolve_target_requirement_spec(spec, state, spell.controller, prior)
-        legal.extend(oid for oid in group if system.is_target_legal(
-            Target(id=oid, is_player=oid in state.players), requirement, spell, spell.controller))
-        prior.append(group)
-    return legal
 
 
 def left_battlefield(event: Event, state: GameState, obj: GameObject) -> bool:
