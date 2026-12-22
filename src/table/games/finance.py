@@ -67,7 +67,7 @@ class Finance(TableGame):
         if move[0] == "play" and next(card for cid, card in game.seats[C.to_move(game)].hand if cid == move[1]).kind == C.HIDDEN:
             return "Lays an order face down"
         seat = C.to_move(game)
-        return {"swap": "Looks over the opening hand", "pick": "Takes a card"}.get(move[0]) or label(game, seat, move, names(game, seat, heard=True))
+        return {"swap": "Keeps a card after all" if move[-1] in game.sent else "Swaps a card", "pick": "Takes a card"}.get(move[0]) or label(game, seat, move, names(game, seat, heard=True))
 
     def beats(self, before: Floor, after: Floor, action: Action, seat: str) -> list[dict[str, Any]]:
         """What happened inside the move, in order; ``id`` is a card of the board before or after, ``seat`` "you" or "foe".
@@ -123,7 +123,7 @@ class Finance(TableGame):
             s, own = f.seats[i], i == me
             debt, day = s.debt, f.bill_day(i)
             rate = f.rate(i, day)
-            return {"id": SEATS[i], "capital": s.capital, "cash": s.cash, "cash_each_turn": s.cash_most,
+            return {"id": SEATS[i], "capital": max(0, s.capital), "cash": s.cash, "cash_each_turn": s.cash_most,
                     "cash_next_turn": min(C.CASH_MOST, s.cash_most + 1),
                     "debt": debt, "rate": rate, "bill": debt * rate, "bill_day": day + 1, "capital_after_bill": s.capital - debt * rate,
                     "due_if_all_die": sum(p.debt for p in s.floor if C.DEFAULTS not in p.words),
