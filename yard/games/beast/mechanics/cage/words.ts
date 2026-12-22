@@ -358,8 +358,8 @@ function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonl
   return m?.cardOp === undefined ? op.ev : m.cardOp.text(op.ev, op.n, quantityOf(tc, op.n), { game: tc.game, held });
 }
 
-/** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`). */
-type Clause = { ev: string; text: string; op: number; floor: number | null };
+/** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`). `stops`: where its Fright stops, said after the number it makes now. */
+type Clause = { ev: string; text: string; op: number; floor: number | null; stops?: string };
 
 /** A face's words, clause by clause, as `cageCardText` joins them: another module's first, each clause of its own, its Loud's last. Null for a card the cage does not word. */
 function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly string[]): { readonly face: CardFace; readonly lead: readonly string[]; readonly body: readonly Clause[]; readonly loud: string | null } | null {
@@ -441,7 +441,7 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
     }
     // 2026-12-22: where a card's Fright stops, said with it, and what Make Some Noise!'s better face takes from its rule.
     if (op.ev === "stopAtNerve" && last !== undefined) {
-      last.text = `${last.text}, but ${aimedCard ? "never past its nerve" : "none past its nerve"}`;
+      last.stops = `, but ${aimedCard ? "never past its nerve" : "none past its nerve"}`;
       last.ev = op.ev;
       continue;
     }
@@ -491,7 +491,7 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
   const read = now === undefined ? null : amountsNow(face, now);
   const numbered = body.map((b) => {
     const amount = read?.(b) ?? null;
-    return amount === null ? b.text : `${b.text} (${amount.n} now)`;
+    return `${b.text}${amount === null ? "" : ` (${amount.n} now)`}${b.stops ?? ""}`;
   });
   const sentences = [...lead, ...numbered].map(sentence);
   if (face.keywords.includes("exhaust")) sentences.push("Used up.");
