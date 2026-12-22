@@ -118,6 +118,23 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "iron-filings": [[{ floor: ["wreckfish^2", "goatfish"] }, (w) => w.end([["wreckfish", "g>h"]]), { floor: ["wreckfish 7/7", "goatfish 1/2"] }]],
   // The first foe to strike one of your guards each round is Stung 1.
   "loose-spine": [[{ floor: ["wreckfish^2"] }, (w) => w.end([["wreckfish", "g>h"]]), { also: (w) => expect(w.mark("hunter", "stung")).toBe(1) }]],
+  // Whenever a foe is Stung, it is Stung 1 more. (One for each Sting, not for each point of it; no follower of hers is a foe.)
+  "jar-of-stings": [
+    [{ floor: ["krill", "fry"], hand: ["trailing-threads", "trailing-threads"] }, (w) => { w.cast("trailing-threads", { at: "hunter" }); expect(w.mark("hunter", "stung")).toBe(2 + 1); w.cast("trailing-threads", { at: "hunter" }); }, { also: (w) => expect(w.mark("hunter", "stung")).toBe(3 + 2 + 1) }],
+    [{ floor: ["krill"], hand: ["trailing-threads+"], kin: ["kin-squid-1"] }, (w) => w.cast("trailing-threads+"), { also: (w) => expect([w.mark("hunter", "stung"), w.mark("kin-squid-1", "stung")]).toEqual([2, 2]) }],
+  ],
+
+  // ---- guests
+  // A follower with a guest has +0/+2. (One guest or two, it is 2; one that carries none has nothing.)
+  "mooring-rope": [
+    [{ floor: ["wreckfish", "krill"], hand: ["pilotfish"] }, (w) => w.board("wreckfish", "pilotfish"), { floor: ["wreckfish 5/7", "krill 1/1"] }],
+    [{ floor: ["wreckfish"], hand: ["pilotfish", "anglers-mate"] }, (w) => w.board("wreckfish", "pilotfish", "anglers-mate"), { floor: ["wreckfish 5/8"] }],
+  ],
+  // A follower with two guests strikes once more. (4 and 1 is a strike of 5, twice.)
+  "rent-book": [
+    [{ floor: ["wreckfish"], hand: ["pilotfish"] }, (w) => w.board("wreckfish", "pilotfish").end([["wreckfish", "s"]]), { dealt: 5 }],
+    [{ floor: ["wreckfish"], hand: ["pilotfish", "anglers-mate"] }, (w) => w.board("wreckfish", "pilotfish", "anglers-mate").end([["wreckfish", "s"]]), { dealt: 5 + 5 }],
+  ],
 
   // ---- ink and tricks
   // The first trick you play each fight costs nothing.
