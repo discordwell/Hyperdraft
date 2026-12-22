@@ -12,12 +12,15 @@ import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { AgainButton, ChooseButton, QUIET } from "../../../../packages/shell/src/ui/Again.tsx";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../../packages/shell/src/ui/Credits.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer } from "../../../../packages/shell/src/ui/Offer.tsx";
+import { BeatBy, EndLine, GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
+import { DIFFICULTIES, givesUpLine, streakLine } from "../../../../packages/shell/src/session/past.ts";
 import { SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
@@ -30,6 +33,7 @@ import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
 import type { Copy } from "../pages.tsx";
 import { Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, SoldSlot, TraderPicture, berthOf, berthOfCard, breaths, copyOf, panelKey, pilesOf, wonLines } from "../pages.tsx";
+import { AGAIN } from "../ran.ts";
 import { castName, closingOf } from "../said.ts";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, ZONE, faceOf, pageObs } from "../shape.tsx";
@@ -37,7 +41,7 @@ import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, dif
 import { KINDS } from "../words.tsx";
 import { BAR_H, GAP, SIDE, TAP } from "./rect.tsx";
 import { PhoneRunBody } from "./chart.tsx";
-import { PHONE_FACE, REWARD_HEAD_PX, WAY_PX, phoneEndingLayout, phoneFaces, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout } from "./pages.tsx";
+import { ENDING_LINE_PX, ENDING_NAME_PX, PAST_LINE_PX, PHONE_FACE, REWARD_HEAD_PX, TITLE_LINE_PX, WAY_PX, phoneEndingLayout, phoneFaces, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout } from "./pages.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -117,13 +121,17 @@ const OFFER_IN_COLUMN: CSSProperties = { flex: "none" };
 /** A pile's copies under its top a finger's width apart, each pressed by its own strip (pages.tsx `Pile`). */
 const PILE_STEP_PHONE = TAP;
 
-/** The title on a phone: the poster, and on the board its line and its buttons in one row. */
+/** The most of his last runs the title's board marks on a phone, a finger wide each. */
+const MARKS = 5;
+
+/** The title on a phone: the poster, and on the board its line, its buttons in one row, and what he did before under them. */
 export function PhoneTitle(props: Props) {
-  const words = useStore().game.words;
+  const store = useStore();
+  const words = store.game.words;
   const save = props.model.shell.save;
   const credits = (words.credits ?? []).length > 0;
   const row = [...(save.kind === "ok" ? ["CONTINUE"] : []), "NEW RUN", "SETTINGS", ...(credits ? ["CREDITS"] : [])];
-  const L = phoneTitleLayout(props.box.size, { line: TITLE_LINE, rows: [row], notes: save.kind === "stale" ? [`Save not loaded: ${save.why}.`] : [] });
+  const L = phoneTitleLayout(props.box.size, { line: TITLE_LINE, rows: [row], notes: save.kind === "stale" ? [`Save not loaded: ${save.why}.`] : [], marks: Math.min(MARKS, store.past.last.length) });
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <PhonePoster L={L} alt={words.title} />
@@ -156,6 +164,12 @@ export function PhoneTitle(props: Props) {
             </TipButton>
           )}
         </div>
+        {L.past !== null && (
+          <div data-region="past" style={{ ...BUTTONS, alignItems: "center", height: L.past.h }}>
+            <StreakLine style={{ fontSize: PAST_LINE_PX }} />
+            <LastRuns most={MARKS} />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -165,26 +179,25 @@ export function PhoneTitle(props: Props) {
 export function PhoneNewRun(props: Props) {
   const store = useStore();
   const variants = store.game.engine.variants;
-  const save = props.model.shell.save;
-  const [difficulty, setDifficulty] = useState<Difficulty>("regular");
+  const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
   const [variant, setVariant] = useState<string | null>(props.model.shell.variant);
   const tuning = store.inTuning && variants.length > 1;
-  const notes = [...(store.recordNotice ? [RECORD_NOTICE] : []), ...(save.kind === "ok" ? ["Starting a new run gives up the run you have saved."] : [])];
-  const L = phoneTitleLayout(props.box.size, { line: "", rows: [["REGULAR", "HARD", "BACK", "START"], ...(tuning ? [variants.map((v) => v.title.toUpperCase())] : [])], notes });
+  const givesUp = store.givesUp();
+  const notes = [...(store.recordNotice ? [RECORD_NOTICE] : []), ...(givesUp === null ? [] : [givesUpLine(givesUp)])];
+  // Its room is kept where either difficulty has something to say, so START stands still as he picks one.
+  const line = DIFFICULTIES.map((d) => streakLine(store.past.streaks[d], d)).find((l) => l !== null) ?? "";
+  const L = phoneTitleLayout(props.box.size, { line, rows: [["REGULAR", "HARD", "BACK", "START"], ...(tuning ? [variants.map((v) => v.title.toUpperCase())] : [])], notes });
   return (
     <div data-region="new-run" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <PhonePoster L={L} alt={store.game.words.title} />
       <div data-region="title-board" className="plate" style={{ ...at(L.board), ...BOARD }}>
+        <StreakLine difficulty={difficulty} style={{ fontSize: TITLE_LINE_PX, lineHeight: 1.32 }} />
         {store.recordNotice && (
           <p className="small" data-region="record-notice" style={{ margin: 0, fontSize: 12 }}>
             {RECORD_NOTICE}
           </p>
         )}
-        {save.kind === "ok" && (
-          <p className="small" data-region="replaces-save" style={{ margin: 0, fontSize: 12 }}>
-            Starting a new run gives up the run you have saved.
-          </p>
-        )}
+        <GivesUp style={{ fontSize: 12, maxWidth: "none" }} />
         <div style={BUTTONS}>
           <span role="radiogroup" aria-label="Difficulty" style={{ display: "contents" }}>
             {difficulties(store.game.words.hard ?? HARD_LINE).map((d) => (
@@ -473,7 +486,10 @@ export function PhoneShed(props: Props) {
 
 // ---- the ending --------------------------------------------------------------------------------------------------------
 
-/** The run's end on a phone: its picture at the left; its lines and TITLE in the column at the right. */
+/** A way on in its own rect. */
+const WAY: CSSProperties = { minWidth: 0, minHeight: 0, padding: 0, fontSize: WAY_PX };
+
+/** The run's end on a phone: its picture at the left over the story's lines; what the run was and the ways on in the column at the right. */
 export function PhoneEnding(props: Props) {
   const o = pageObs(props.model)?.inner;
   const won = o?.screen.view === "over" && o.screen.result === "won";
@@ -487,9 +503,8 @@ export function PhoneEnding(props: Props) {
         { by: castName("player"), text: bible("loss/answer") },
       ];
   const title = won ? (story.scenes.find((s) => s.key === "a3-end")?.title ?? "") : "";
-  const L = phoneEndingLayout(props.box.size, { won });
+  const L = phoneEndingLayout(props.box.size, { won, lines });
   const { w: Wd, h: Hd } = props.box.size;
-  const to = L.parts.find((p) => p.name === "title")!.r;
   return (
     <>
       {!won && o !== undefined && (
@@ -502,11 +517,18 @@ export function PhoneEnding(props: Props) {
         <span data-region="ending-picture" style={{ ...at(L.picture), display: "block", borderRadius: won ? 8 : 0, overflow: "hidden" }}>
           {won ? <Art artKey={panel === undefined ? "panel/home_cab" : panelKey(panel.panel)} w={L.picture.w} h={L.picture.h} fit="cover" /> : <Art artKey="char/villain/idle" w={L.picture.w} h={L.picture.h} fit="contain" alt={castName("villain")} />}
         </span>
-        <Abs r={L.lines} style={{ ...SCROLLS_DOWN, fontSize: 13 }}>
-          {title !== "" && <h1 style={{ fontSize: 20, margin: "0 0 6px" }}>{title}</h1>}
+        <Abs r={L.lines} style={{ ["--fs-lg" as string]: `${ENDING_LINE_PX}px`, ["--fs-sm" as string]: `${ENDING_NAME_PX}px` } as CSSProperties}>
           <Lines lines={lines} />
         </Abs>
-        <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ ...at(to), minWidth: 0, padding: 0, fontSize: WAY_PX }}>
+        <Abs r={L.run} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: GAP, textAlign: "center" }}>
+          {title !== "" && <h1 style={{ fontSize: 22, margin: 0 }}>{title}</h1>}
+          <BeatBy />
+          <EndLine style={{ fontSize: 14, lineHeight: 1.32 }} />
+          <LastRuns />
+        </Abs>
+        {o !== undefined && <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} style={{ ...at(L.again), ...WAY }} />}
+        <ChooseButton send={props.send} style={{ ...at(L.choose), ...WAY }} />
+        <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title." }} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ ...QUIET, ...at(L.title), ...WAY }}>
           TITLE
         </TipButton>
       </div>

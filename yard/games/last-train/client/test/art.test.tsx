@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import type { GameShape, Skin } from "../../../../packages/shell/src/game.ts";
 import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
+import { NO_PAST } from "../../../../packages/shell/src/session/past.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { backdropSource } from "../../../../packages/shell/src/stage/backdrop.ts";
@@ -460,7 +461,7 @@ describe("the skin", () => {
 
 describe("the title page", () => {
   const render = (save: Model["shell"]["save"], credits: readonly unknown[] = []): string => {
-    const store = { game: { art, words: { title: "Last Train", credits } } } as unknown as Store<GameShape>;
+    const store = { game: { art, words: { title: "Last Train", credits } }, past: NO_PAST } as unknown as Store<GameShape>;
     const box = boxFor({ w: 1440, h: 900 });
     if (!box.ok) throw new Error("no box");
     const model = { shell: { save } } as unknown as Model;

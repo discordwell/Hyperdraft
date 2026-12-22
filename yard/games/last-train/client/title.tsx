@@ -25,6 +25,7 @@ import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
+import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -88,7 +89,8 @@ const Abs = (props: { readonly at: { readonly x: number; readonly y: number; rea
 
 export function Title(props: ViewProps<Shape>) {
   const { w: W, h: H } = props.box.size;
-  const words = useStore().game.words;
+  const store = useStore();
+  const words = store.game.words;
   const save = props.model.shell.save;
   const L = titleLayout(W, H);
   return (
@@ -109,6 +111,13 @@ export function Title(props: ViewProps<Shape>) {
         <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })}>
           NEW RUN
         </TipButton>
+        {/* His wins in a row and his last runs (2026-12-22): nothing for a browser that finished none. */}
+        {store.past.last.length > 0 && (
+          <div data-region="past" className="col" style={{ gap: 2, alignItems: "center" }}>
+            <StreakLine />
+            <LastRuns />
+          </div>
+        )}
         <TipButton words={SETTINGS_TIP} data-control="settings" onClick={() => props.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
           SETTINGS
         </TipButton>
@@ -168,8 +177,7 @@ export function NewRunPage(props: ViewProps<Shape>) {
   const { w: W, h: H } = props.box.size;
   const store = useStore();
   const variants = store.game.engine.variants;
-  const save = props.model.shell.save;
-  const [difficulty, setDifficulty] = useState<Difficulty>("regular");
+  const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);
   const [variant, setVariant] = useState<string | null>(props.model.shell.variant);
   const L = titleLayout(W, H);
   return (
@@ -181,6 +189,7 @@ export function NewRunPage(props: ViewProps<Shape>) {
             <DifficultyButton key={d.v} d={d} on={difficulty === d.v} onPick={() => setDifficulty(d.v)} />
           ))}
         </div>
+        <StreakLine difficulty={difficulty} />
         {store.inTuning && variants.length > 1 && (
           <div className="row" role="radiogroup" aria-label="Tuning" style={{ gap: 10 }}>
             {variants.map((v) => (
@@ -195,11 +204,7 @@ export function NewRunPage(props: ViewProps<Shape>) {
             {RECORD_NOTICE}
           </p>
         )}
-        {save.kind === "ok" && (
-          <p className="small" data-region="replaces-save" style={{ margin: 0 }}>
-            Starting a new run gives up the run you have saved.
-          </p>
-        )}
+        <GivesUp />
         <div className="row" style={{ gap: 10 }}>
           <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => props.send({ kind: "title" })}>
             BACK
