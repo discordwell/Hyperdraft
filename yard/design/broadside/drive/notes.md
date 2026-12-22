@@ -13,3 +13,8 @@
 - A ship that was shoved lets go of the shove when her own go begins, or she would stay behind.
 - Each side honks only horns the ship has: the big one on the bow for those that fire ahead, none on a ship that crashes.
 - look.sh opens, asks, shoots; play.sh plays a whole fight through the page and prints what was promised and did not happen, and how far the played ships ended from the state.
+- Every card has its own blow (client/board/look/blows.js, by verb): glove, sling, sign, hook, corks, boot, flare, bellows, petrol can, donut, speed bump, mirror, tyre, stomp. The honk cards of one side sound together; the others follow one after another. `blows.js` here puts any card's blow into a sheet of four moments.
+- The blow is chosen from the loads of the turn (client/board/loads.ts), its time from the events alone (turn.js), so the rules know nothing of it.
+- One hue for each driver; ×2 is a sign on the weak side; the item is parking blue, mint when the course does it; End turn carries what the turn costs.
+- The cream face (client/board/face.tsx) says a card in pictures and numbers, for every page.
+- 2026-12-22: the fight moves to a grid. The helm gets no more motions, and this toy is not rebuilt from the game's board.
