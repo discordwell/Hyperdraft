@@ -327,13 +327,21 @@ function pendingOffers(game: Game, run: RunState, p: Pending): HubOffer[] {
   }
 }
 
-/** An Unknown's ways that can be taken now, each a forced offer (`way:<piece>:<index>`). */
+/** The way past an Unknown whose every way costs her something: `way:<piece>:past`, which costs and gives nothing. */
+const PAST = { at: "past", name: "Swim on" } as const;
+
+/**
+ * An Unknown's ways that can be taken now, each a forced offer (`way:<piece>:<index>`), and where every one of them has a
+ * price, the way past it.
+ */
 function wayOffers(game: Game, run: RunState, stop: string, piece: string): HubOffer[] {
   const out: HubOffer[] = [];
   (UNKNOWN_WAYS[piece] ?? []).forEach((w, i) => {
     if (!wayOpen(game, run, stop, w)) return;
     out.push({ payload: `way:${piece}:${i}`, name: choices[piece]?.[i]?.label ?? `Way ${i + 1}`, price: priceWords(game, w), gives: gainWords(game, piece, i, w), forced: true });
   });
+  // 2026-12-22, the owner: what carries a drawback can be refused, wherever it comes from (docs/yard/BRIEF.md 5.104).
+  if (out.length > 0 && out.every((o) => o.price !== "free")) out.push({ payload: `way:${piece}:${PAST.at}`, name: PAST.name, price: "free", forced: true });
   return out;
 }
 
@@ -414,6 +422,7 @@ function takeWay(sim: Sim, r: FallRun, payload: string): FallRun {
   const [verb = "", ...rest] = payload.split(":");
   if (verb === "way") {
     const [piece, at] = rest;
+    if (at === PAST.at && wayOffers(game, run, u.stop, u.piece).some((o) => o.payload === payload)) return done(r);
     const i = Number(at);
     const w = UNKNOWN_WAYS[piece ?? ""]?.[i];
     if (piece !== u.piece || w === undefined || !wayOpen(game, run, u.stop, w)) throw new Error(`${payload}: not a way open here`);
@@ -476,6 +485,7 @@ export const fallHub: HubActs<FallRun> = {
     worth: (game, payload) => {
       const [verb = "", piece = "", at = ""] = payload.split(":");
       if (verb === "practice") return 2;
+      if (at === PAST.at) return 0;
       const w = verb === "way" ? UNKNOWN_WAYS[piece]?.[Number(at)] : undefined;
       return w === undefined ? 1 : wayWorth(game, w);
     },

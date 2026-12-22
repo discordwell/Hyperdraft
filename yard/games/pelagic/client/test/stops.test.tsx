@@ -146,14 +146,14 @@ describe("each stop's page", () => {
 });
 
 describe("a boss's keepsake (LN2045)", () => {
-  it("is one, drawn as itself with what it does in words, taken by a touch, with no way to leave it", () => {
+  it("is one, drawn as itself with what it does in words, taken by a touch, and can be left", () => {
     const pool = bossKeepsakes();
     expect(pool.length).toBeGreaterThan(0);
     const store = storeAt(onReward({ choice: "bossRelic", options: pool }));
     const o = store.obs()!;
     if (o.screen.view !== "reward" || o.screen.choice.choice !== "bossRelic") throw new Error("no boss keepsake");
     const legal = store.getSnapshot().legal.map((l) => l.key as string);
-    expect(legal).not.toContain("leaveRelic");
+    expect(legal).toContain("leaveRelic");
     for (const [form, size] of [
       ["desk", [1440, 900]],
       ["phone", [750, 340]],
