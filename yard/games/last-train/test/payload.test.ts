@@ -18,6 +18,7 @@ import type { Namer } from "../mechanics/train/payload.ts";
 import { firesOf, forecastOn, layCost, parsePayload, payloadOf, whistleEnds, whistleGrow, whistleMenu, whistleName, whistlePrice, whistleProblem, whistleRead, whistleSeeds } from "../mechanics/train/payload.ts";
 import { whistle } from "../mechanics/train/whistle.ts";
 import type { TrainCtx, Whistle } from "../mechanics/types.ts";
+import { firstFight } from "./helpers/chart-walk.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
 
@@ -535,7 +536,7 @@ describe("the member through the engine, on the pack", () => {
 
   // T4 r1 verifier, finding 1: the action list, on the screen and in --json, held the plays and "End turn" only.
   it("offers a lay on the text game's action list, and takes two lays typed in its words", () => {
-    const s = newRun(game, { seed: seed(seedsOf("dev", 1)[0]!), difficulty: "regular" });
+    const s = firstFight(newRun(game, { seed: seed(seedsOf("dev", 1)[0]!), difficulty: "regular" }));
     expect(s.screen.screen).toBe("encounter");
     const obs = observe(game, s);
     const named = actionNames(obs);

@@ -22,8 +22,8 @@
 // Counts (synthesis 11, draft-2 10.6): three Hard fights an act that has them, and two Pick-ups an act, each reached by
 // more than one way, so a herd route takes more flatcars and a fighting route fewer; one Offer in Act 2.
 //
-// The row scenes (content/seams.ts `ROW_SCENES`): The First Switch on Act 1's story row 2, where Buck climbs aboard with
-// his carriage on every run and holds out three cards to choose from (the train's act `buck`); each act's midpoint on row 6 and its late scene on row 10, Act 1's
+// The row scenes (content/seams.ts `ROW_SCENES`): The First Switch on Act 1's story row 1, before the first fight, where
+// Buck climbs aboard with his carriage on every run and holds out three cards to choose from (the train's act `buck`); each act's midpoint on row 6 and its late scene on row 10, Act 1's
 // The Back Car taking the back car (the train's act `back-car`, promise 23).
 
 import type { CaseId, MapRules, RowScene, StopKindDef } from "../../../packages/core/src/index.ts";

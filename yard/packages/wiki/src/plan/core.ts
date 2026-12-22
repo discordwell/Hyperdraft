@@ -385,11 +385,20 @@ function partnerPool(game: Game): Pool {
   return { holds: [...by].map(([id, n]) => ({ id: cardId(id), ...(n === least ? {} : { weight: n / least }) })) };
 }
 
+/** The set of the cards that spend a thing others only make (core CardDef `spends`). */
+const spendsIt = (what: string): string => `spends:${what}`;
+function spendersOf(game: Game): Readonly<Record<string, readonly string[]>> {
+  const cards = Object.values(game.content.cards).flatMap((c) => (c.type === "junk" ? [] : [c]));
+  const made = new Set(cards.flatMap((c) => c.onlyMakes ?? []));
+  return Object.fromEntries([...made].map((what) => [spendsIt(what), cards.filter((c) => c.spends?.includes(what)).map((c) => cardId(c.id))]));
+}
+
 /** Core's pools, by the rarities and the marks its rolls read, and the game's own over them. */
 function poolsOf(game: Game, own: OwnPlan): { readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity> } {
   const relics = Object.values(game.content.relics);
   const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => ({ leaves: "owned", holds: relics.filter((d) => rarities.includes(d.rarity)).map((d) => ({ id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }) })) });
-  const ofCards = (cards: readonly { readonly id: string }[]): Pool => ({ holds: cards.map((c) => ({ id: cardId(c.id) })) });
+  // A card that only makes a thing comes once he holds a card that spends it, or beside one (core `ofUse`).
+  const ofCards = (cards: readonly { readonly id: string; readonly onlyMakes?: string }[]): Pool => ({ holds: cards.map((c) => ({ id: cardId(c.id), ...(c.onlyMakes === undefined ? {} : { weight: 0, leans: { once: spendsIt(c.onlyMakes), weight: 1, beside: true as const } }) })) });
   const { economy, firstChoice } = game.content;
   const all: Record<string, Pool> = {
     [POOL.cards]: ofCards(rewardCards(game)),
@@ -653,6 +662,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   const changing = Object.values(game.content.relics).filter((d) => pooled.has(relicId(d.id)) && changesPages(d)).map((d) => d.name);
   const taken = [...(changing.length === 0 ? [] : [`What ${orList(changing)} does to a page of cards is not counted.`]), ...(own.taken === undefined ? [] : [own.taken])].join(" ");
   const steps = own.steps?.["card"] ?? cardSteps(game);
+  const sets = { ...spendersOf(game), ...own.sets };
   return {
     game: game.content.name,
     title: source.wiki.title,
@@ -663,7 +673,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
     ],
     things: thingsOf(source, own, pooled),
     pools: used,
-    ...(own.sets === undefined ? {} : { sets: own.sets }),
+    ...(Object.keys(sets).length === 0 ? {} : { sets }),
     ...(own.keeps === undefined ? {} : { keeps: own.keeps }),
     ...(luck === null && own.luck === undefined ? {} : { luck: { ...(luck === null ? {} : { [LUCK]: luck }), ...own.luck } }),
     stops,

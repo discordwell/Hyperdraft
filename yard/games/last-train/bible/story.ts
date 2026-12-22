@@ -11,7 +11,7 @@
 // so that a fact is in it. A scene's `states` is what its picture or its talk makes plain; section 8 gives the
 // pictures. A way out with no words is one its picture carries: its `when` says what the picture shows.
 //
-// A scene's `day` is its row on the chart of the line (6.2): 0 where the act's line comes in, 2 the first switch, 6
+// A scene's `day` is its row on the chart of the line (6.2): 0 where the act's line comes in, 1 the first switch, 6
 // the junction every line crosses, 10 the last junction, 11 the water towers, 12 the end of the line. A pool scene's
 // row is the lowest it can stand on. A run can deal it on any later row before the boss, after that row's scene, so a
 // piece says nothing that a later row makes untrue (LN275; `test/story.test.ts`, "the rows a run deals"). Who is away
@@ -147,6 +147,20 @@ const act1: Scene[] = [
       say("stoker", "Keep the boiler hot, pick up damned souls, and don't stop for anything."),
     ],
   },
+  // 7.1: the first of the damned, picked up at the first switch out of the yards on every run, at a walk. It plays before
+  // the first fight, so the card he brings is on the train in it.
+  {
+    key: "a1-switch", act: 1, day: 1, slot: "office", title: "The First Switch", fight: false,
+    meets: meet(["ox", "ox"]), states: ["world.guard"],
+    lines: [
+      say("stoker", "Slow's all right. Slow's not stopped.", { when: "as she eases the throttle for the old ox at the switch" }),
+      say("ox", "I'm Buck. I laid this track, and I never thought I'd get to ride on it."),
+      say("player", "Where does it go?"),
+      say("ox", "Up, and out over his cattle guard. Nobody's ever gone out that way but him. I'd like to see it done once."),
+      // 2026-12-22: Buck's line over the card he brings (mechanics/train/runstate.ts `BUCKS_CARDS`), the words asked for: keep them.
+      say("ox", "This was lying by the switch. Couple it on and see what it does."),
+    ],
+  },
   // The cold opens: a run sees one. The dogs are the first fight every run meets (content/fights.ts): what they go for is
   // what a carriage at the back is for, so the stoker says it.
   { key: "a1-first-dogs", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Heelers", fight: true,
@@ -166,20 +180,6 @@ const act1: Scene[] = [
       say("trader", "Anybody who pays, dear. You'll be paying later, I expect, so the first one's free."),
       say("player", "You could come with us."),
       say("trader", "And leave Cow Hell? Dear, I've never had so many customers."),
-    ],
-  },
-  // 7.1: the first of the damned, picked up at the first switch on every run, at a walk. It plays as the train
-  // reaches row 2, whichever line it took: he throws the switch she chose.
-  {
-    key: "a1-switch", act: 1, day: 2, slot: "office", title: "The First Switch", fight: false,
-    meets: meet(["ox", "ox"]), states: ["world.guard"],
-    lines: [
-      say("stoker", "Slow's all right. Slow's not stopped.", { when: "as she eases the throttle for the old ox at the switch" }),
-      say("ox", "I'm Buck. I laid this track, and I never thought I'd get to ride on it."),
-      say("player", "Where does it go?"),
-      say("ox", "Up, and out over his cattle guard. Nobody's ever gone out that way but him. I'd like to see it done once."),
-      // 2026-12-22: Buck's line over the card he brings (mechanics/train/runstate.ts `BUCKS_CARDS`), the words asked for: keep them.
-      say("ox", "This was lying by the switch. Couple it on and see what it does."),
     ],
   },
   // The first offer. It plays as the train reaches the junction, whichever stop it takes there. The first hint at the

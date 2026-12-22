@@ -32,6 +32,9 @@ export function fightTrain(s: GameState): TrainState {
   return s.screen.enc.mech![TRAIN] as unknown as TrainState;
 }
 
+/** A new run at its first fight, Buck's cards left by the switch. */
+export const firstFight = (s: GameState): GameState => (s.screen.screen === "encounter" ? s : take(s, observe(game, s).legal.find((l) => l.key.endsWith(":pass"))!.key).state);
+
 /** The fight on screen won: each foe at 1 health, then an attack played at it, or the turn ended when the hand holds none. */
 export function winFight(s: GameState): { readonly state: GameState; readonly events: readonly GameEvent[] } {
   let state = s;

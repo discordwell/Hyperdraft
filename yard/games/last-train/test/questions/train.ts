@@ -27,7 +27,7 @@ import { fightTrain, take } from "../helpers/chart-walk.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { DROVE, actOf, c, can, canLayOver, car, couples, end, events, fightOf, fires, flatcars, forecast, healthOf, heat, layOver, many, now, play, seen, swaps } from "../helpers/proof.ts";
 import { clientEngine, signsOf } from "../helpers/signs.ts";
-import { BLAST, STRIKE, aim, ashEvents, blast, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
+import { BLAST, STRIKE, aim, ashEvents, blast, blow, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
 
 const t = trainTuning(game);
 const ENERGY = game.content.economy.energy;
@@ -1074,13 +1074,14 @@ export const PROOFS: Proofs = {
   // ---- the highball -----------------------------------------------------------------------------------------------------
   "highball-before-foes": {
     says: "yes",
-    shows: "Of two Heelers the first is about to bite Daisy. A Highball's Steam Hammer beats it before it bites, and she takes nothing. Without the Highball she takes the bite.",
+    shows: "Of two Heelers the second is about to snap at Daisy, and the sight is on it. A Highball's Steam Hammer beats it before it does, and she takes nothing. Without the Highball she takes the hit.",
     plays: [":hb", ""].map((call): Play => ({
       setup: heelers([c("Blow", "blowdown"), c("Shovel", "coal_shovel"), c("Hammer", "steam_hammer"), ...spares(7)]),
       script: [
         play("Blow"),
+        aim(2),
         end(`{Shovel}@1,{Hammer}@2${call}`),
-        afterFoes({ check: "enemies", are: call === "" ? ["HeelerA", "HeelerB"] : ["HeelerB"] }, hpIs(DAISY - (call === "" ? hitsFor("heeler", 0) : 0))),
+        afterFoes({ check: "enemies", are: call === "" ? ["HeelerA", "HeelerB"] : ["HeelerA"] }, hpIs(DAISY - (call === "" ? blow("heeler", 1, 1) : 0))),
       ],
     })),
   },
@@ -1313,9 +1314,9 @@ export const PROOFS: Proofs = {
     shows: "Scalding Jet hits two Heelers in one activation, and Salvage Crew draws one card. A Headbutt activated twice draws two. Against the Hangman's Block a Headbutt hurts nobody, and no card comes.",
     plays: [
       {
-        // The second Heeler takes the back carriage, so the Jet activates once.
-        setup: heelers([c("Crew", "salvage_crew"), c("Shovel", "coal_shovel"), c("Jet", "scalding_jet"), ...spares(2), ...many("Next", "brace", 10)]),
-        script: [end("{Crew}@1,{Shovel}@2,{Jet}@3"), now(foeHp("HeelerA", healthOf("heeler") - JET), foeHp("HeelerB", healthOf("heeler") - JET), handIs("Next1", "Next2", "Next3", "Next4", "Next5", "Next6"))],
+        // The first Heeler takes the back carriage on turn 2, so the Jet activates once.
+        setup: heelers([...spares(5), c("Crew", "salvage_crew"), c("Shovel", "coal_shovel"), c("Jet", "scalding_jet"), ...many("Held", "brace", 2), ...many("Next", "brace", 10)]),
+        script: [end(), end("{Crew}@1,{Shovel}@2,{Jet}@3"), now(foeHp("HeelerA", healthOf("heeler") - JET), foeHp("HeelerB", healthOf("heeler") - JET), handIs("Next1", "Next2", "Next3", "Next4", "Next5", "Next6"))],
       },
       { setup: drovers([c("Head", "headbutt"), c("Shift", "double_shift"), c("Crew", "salvage_crew"), ...spares(12)]), script: [end("{Head}@1,{Shift}@2,{Crew}@3"), now(seen("drawnPast", 2))] },
       {

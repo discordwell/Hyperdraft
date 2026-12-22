@@ -158,6 +158,8 @@ export function economyFaults(content: Content): readonly string[] {
     fenceOnly.add(def.id);
     if (def.rarity !== "common" && def.rarity !== "uncommon" && def.rarity !== "rare") out.push(`card ${def.id} is sold only at the shop and is ${def.rarity}: such a card is common, uncommon or rare`);
   }
+  const spent = new Set(Object.values(content.cards).flatMap((def) => (def.type === "junk" ? [] : (def.spends ?? []))));
+  for (const def of Object.values(content.cards)) if (def.type !== "junk" && def.onlyMakes !== undefined && !spent.has(def.onlyMakes)) out.push(`card ${def.id} only makes ${def.onlyMakes}, which no card spends`);
   const offered = (at: string, list: readonly string[] | undefined) => {
     for (const c of list ?? []) if (fenceOnly.has(c)) out.push(`${at} offers ${c}, which only the shop sells`);
   };
