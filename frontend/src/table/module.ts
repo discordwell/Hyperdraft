@@ -54,6 +54,8 @@ export interface GameModule<B extends Board = Board> {
   line: string;
   /** The game it grew out of, told in small letters on its door. */
   grewFrom?: string;
+  /** Whose work it builds on and under what licence: told in small letters on its door and at the foot of its wiki. */
+  credit?: ReactNode;
   theme: Theme;
   /** The address of a font stylesheet to load, if the game has its own. */
   fonts?: string;
@@ -92,6 +94,8 @@ export interface GameModule<B extends Board = Board> {
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 
+  /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
+  yourMove?: (board: B) => string;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
   banner?: (board: B) => string | null;
 
