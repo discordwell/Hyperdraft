@@ -844,6 +844,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly coming?: (es: EncSim, s: S) => number;
   /**
+   * How many come in only as those standing fall (Mothlight's Moon Drop, which leaves two; one that gets up again once).
+   * They must be beaten too, so the screen counts them with those standing, and never among `coming`, which clearing the
+   * room first keeps away. Absent: none.
+   */
+  readonly onFall?: (es: EncSim, s: S) => number;
+  /**
    * The foes whose fall alone wins the fight now, where the module's rules end it before every foe falls (ask
    * last-train T4-fell-to-win: the Company Town's models leave as it falls, LN284, and the screen said "Beat the 3
    * standing to win the fight." while felling the Town alone won it). The goal line names them in place of a count of
@@ -1636,12 +1642,12 @@ export function mechSymbols(es: EncSim, card: CardUid, shows: CardSymbol[]): Car
   return out as CardSymbol[];
 }
 
-/** The arrivals the modules have told that have not come in (`coming`), defining then risk; 0 when none states any. */
-export function mechComing(es: EncSim): number {
+/** The arrivals the modules have told that have not come in (`coming`), or that come as those standing fall (`onFall`), defining then risk; 0 when none states any. */
+export function mechComing(es: EncSim, hook: "coming" | "onFall" = "coming"): number {
   let n = 0;
   for (const m of modulesOf(es.game)) {
-    const coming = m.coming;
-    if (coming !== undefined) n += Math.max(0, guarded(es, m, "coming", () => coming(es, mechState(es, m))));
+    const count = m[hook];
+    if (count !== undefined) n += Math.max(0, guarded(es, m, hook, () => count(es, mechState(es, m))));
   }
   return n;
 }

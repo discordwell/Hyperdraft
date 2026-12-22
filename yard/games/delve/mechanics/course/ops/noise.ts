@@ -21,7 +21,7 @@ import { NOISE_TUNING, noiseNumber } from "../../noise/tuning.ts";
 import { countWords, rise } from "./counts.ts";
 import { SCALES } from "../scales.ts";
 import { sizeAt, stepsAt } from "../tiers.ts";
-import { is } from "./family.ts";
+import { REACHED, is } from "./family.ts";
 import type { Family, PortSlice } from "./family.ts";
 
 const aboutAt = (card: number, b: number): About => (b < 0 ? { card } : { card, block: b });
@@ -60,8 +60,8 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor"> = {
     },
     words: (op) =>
       op.climb === true
-        ? `the next card fires once more with one ${countWords(op.count)}, twice more with ${rise(2)}, ${3} times more with ${rise(3)}, and more after`
-        : `the next card fires once more for each ${countWords(op.count)}`,
+        ? `${REACHED[op.at]} fires once more with one ${countWords(op.count)}, twice more with ${rise(2)}, ${3} times more with ${rise(3)}, and more after`
+        : `${REACHED[op.at]} fires once more for each ${countWords(op.count)}`,
     // No card that stands holds it: a move's worth is what its Work did, which the leaf already reads.
     worth: () => 0,
     // `own` is a spike's own number, which no move holds: a repeat of it grows with the turns, as the spike does.
