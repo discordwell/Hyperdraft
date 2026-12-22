@@ -281,10 +281,9 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   marrow: v("b both", 1, (c, b, both) => {
     if (!isFollower(b)) return;
     sink(c.es, c.s, b, c.cause);
-    for (let i = 0; i < 2; i++) {
-      doOwn(c.es, c.s, b, "joins");
-      if (both) doOwn(c.es, c.s, b, "sinks");
-    }
+    for (let i = 0; i < 2; i++) doOwn(c.es, c.s, b, "joins");
+    // Its own sinking is the first of the two.
+    if (both) doOwn(c.es, c.s, b, "sinks");
   }),
   cannibal: v("full", 0, (c, full) => {
     const f = me(c);
@@ -397,8 +396,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   gulp: v("b n", 2, (c, b, n) => (isFollower(b) ? gulp(c.es, c.s, b, whole(n), c.cause) : 0)),
   gulp_hungry: v("n", 1, (c, n) => {
-    const other = me(c) === null ? null : topOf(c.s, me(c)!);
-    for (const f of [...c.s.followers].sort((a, b) => a.joined - b.joined)) if (f !== other && c.s.ledger.used[`ate ${f.id}`] === undefined) gulp(c.es, c.s, f, whole(n), c.cause);
+    for (const f of [...c.s.followers].sort((a, b) => a.joined - b.joined)) if (c.s.ledger.used[`ate ${f.id}`] === undefined) gulp(c.es, c.s, f, whole(n), c.cause);
   }),
   feast: v("stays", 0, (c, stays) => {
     const n = c.s.fall;
