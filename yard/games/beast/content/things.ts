@@ -97,7 +97,7 @@ export const hitOf = (m: Pick<Move, "hit" | "times">): number => m.hit * m.times
 
 /** The ids of the turn a thing winds up and of the blow after it (`long`: of the turn it winds up before those), and of the turn a hider waits before its own order. */
 export const windUpIds = (key: string, long = false): readonly ActionId[] => [...(long ? ["long"] : []), "wind", "blow"].map((x) => actionId(`${PREFIX}${key}_${x}`));
-export const waitIds = (key: string): readonly ActionId[] => [actionId(`${PREFIX}${key}_wait`)];
+export const waitIds = (key: string, long = false): readonly ActionId[] => [...(long ? ["wait_long"] : []), "wait"].map((x) => actionId(`${PREFIX}${key}_${x}`));
 
 /** The turn a thing waits out before its own order, `next` said over it. */
 export const waitOf = (key: string, name: string, next: Pick<Move, "hit" | "times">): ActionDef => ({ id: waitIds(key)[0]!, name, effect: [{ op: "mech", id: CAGE, ev: "winds", n: hitOf(next) } as Op] });
