@@ -26,14 +26,13 @@ import { game } from "../content/index.ts";
 import { Catch, DepthItem, Health, KEEPSAKE_DRAWER, Keepsakes, KeepsakesDrawer, MAP_DRAWER, RunBar, barHeight, healthOf } from "./bar.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
-import { Fight, fightKeys } from "./fight.tsx";
 import { GANG_DRAWER, GangDrawer } from "./gang.tsx";
 import { MapKey, layerOf, mapGlyphs, mapRows, stopsOpen } from "./grid.tsx";
+import { Fight, fightKeys, sceneOf } from "./later.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Shop } from "./shop.tsx";
 import { Rest, Reward, Treasure, Unknown } from "./stops.tsx";
-import { sceneOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 /** A page drawn as the game's dress says (dress.tsx), or plain with none. */
@@ -305,7 +304,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
       const now = overNow(m);
       return now === null ? null : { name: `${now.kind === "scene" ? SCENE_OVER : "ending"}:${now.n + 1}`, view: pictures };
     },
-    stage: (m, box) => sceneOf(m, box),
+    stage: sceneOf,
     keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
   };
 }

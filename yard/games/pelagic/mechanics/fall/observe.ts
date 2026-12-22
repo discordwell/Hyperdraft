@@ -5,10 +5,10 @@
 // hunter's stages and the kin still to come. Every number is read from the rules' own readers (floor.ts, block.ts,
 // mana.ts) or from the action run ahead (ahead.ts), never worked out again here.
 
-import type { CardUid, EncSim, EnemyState, EnemyUid, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyState, EnemyUid, GameState, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
 import { andList, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
-import type { Ask, BlockWhy, CardKind, Colour, FallState, Follower, HitFlag, KeywordName, KinBlock, ManaCost, ManaPool, Order, OrderKind, StingAhead, StrikeRef, Thing, ToldOf } from "../types.ts";
+import type { Ahead, Ask, BlockWhy, CardKind, Colour, FallState, Follower, HitFlag, KeywordName, KinBlock, ManaCost, ManaPool, Order, OrderKind, StingAhead, StrikeRef, Thing, ToldOf } from "../types.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV, parsePayload } from "../types.ts";
 import { actText, howText } from "../how.ts";
 import { ahead } from "./ahead.ts";
@@ -473,7 +473,11 @@ export type EndView = { readonly eats: readonly EatView[]; readonly left: number
  */
 export function endAhead(es: EncSim, payload: string): EndView | null {
   const a = ahead(es.game, es.state, { t: "endTurn", payload });
-  if (a === null || a.after.screen.screen !== "encounter") return null;
+  return a === null ? null : endOf(es, a);
+}
+/** The same, read off an END TURN already run ahead. */
+export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
+  if (a.after.screen.screen !== "encounter") return null;
   const then: EncSim = { ...es, state: a.after, run: a.after.run, enc: a.after.screen.enc };
   const after = fallOf(then);
   if (after === null) return null;

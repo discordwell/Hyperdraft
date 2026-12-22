@@ -13,36 +13,57 @@ import type { Scene } from "./scene.ts";
 /** How far out of a place a fish may be let go and still be put in it, in the stage's units. */
 const REACH = 64;
 
-/** What the fish would do if it were let go at `p`, or null where nothing is near. The place it is in holds it a little. */
-export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null): { readonly order: OrderChoice; readonly side: 1 | -1 } | null {
+/** What a fish let go somewhere does: an order to stand by, or, `act`, its Act at once, its order staying what it was. */
+export type Let = { readonly order: OrderChoice; readonly side: 1 | -1; readonly act: boolean };
+
+/**
+ * What the fish would do if it were let go at `p`, or null where nothing is near. The place it is in holds it a little.
+ * `finger`: where the pointer itself is, which under a finger is below the fish. Over the hand, below the water's foot,
+ * one that may rise rises (CLIENT.md 3.5); over the right half of the seabed one with an Act Acts (3.6).
+ */
+export function placeAt(s: Scene, p: Pt, f: Fish, cur: OrderChoice | null, finger: Pt = p): Let | null {
   const { m } = s;
+  const side = p.x < m.food.x ? -1 : 1;
+  const told = s.hand?.id === f.id ? s.hand.told : f.order;
+  // A finger is below the fish it carries, so over a phone's hand it must come further.
+  const rises = f.order.kind === "r" || s.may(f.id, { kind: "r" });
+  if (rises && finger.y > m.H + (m.phone ? 40 : 0)) return { order: { kind: "r" }, side, act: false };
+  // Over the hand, one that may not rise is in no place of the water's: it stays as it was told.
+  if (overHand(s, finger)) return { order: told, side, act: false };
+  if (onAct(s, p, f)) return f.act?.can === true ? { order: told, side, act: true } : null;
   const list: { readonly order: OrderChoice; readonly d: number }[] = [];
   const rect = (l: number, t: number, r: number, b: number): number => Math.hypot(Math.max(l - p.x, 0, p.x - r), Math.max(t - p.y, 0, p.y - b));
   const put = (order: OrderChoice, d: number): void => void list.push({ order, d: d + (cur !== null && sameOrder(cur, order) ? -16 : 0) });
   const may = (o: OrderChoice): boolean => sameOrder(f.order, o) || s.may(f.id, o);
   put({ kind: "s" }, rect(m.zone.l - 10, -80, m.W + 80, m.zone.b + 8));
-  put({ kind: "w" }, Math.min(rect(-80, m.y(190), 178, m.bed.t + 4), Math.hypot((p.x - m.maren.x + 10) / 1.12, p.y - m.maren.y) - 96));
+  put({ kind: "w" }, Math.min(rect(-80, -80, m.wait.x + m.wait.rx - 4, m.H + 80), Math.hypot((p.x - m.maren.x + 10) / 1.12, p.y - m.maren.y) - 96));
   for (const l of s.lanes.values()) {
     const { lane, way, wide } = l.way;
     if (p.x < m.maren.x + 96 || p.x > way.pts[0]!.x + 90) continue;
     // A strike that will not come is still a place, and never before one that will.
     put({ kind: "g", guards: lane.ref }, Math.max(0, nearWay(way, p) - wide * 0.5) - (lane.ref === "h" && p.x > m.zone.r + 134 ? 2 : 0) + (lane.comes || lane.hidden ? 0 : 6));
   }
-  const side = p.x < m.food.x ? -1 : 1;
   const down = rect(m.bed.l, m.bed.t, m.bed.r, m.H + 80);
   put({ kind: "e" }, down);
   const best = list.sort((a, b) => a.d - b.d)[0]!;
   if (best.d > REACH) return null;
-  return may(best.order) ? { order: best.order, side } : null;
+  return may(best.order) ? { order: best.order, side, act: false } : null;
 }
 
-/** Why a fish may not be put where it is held: it joined this turn, or there is nothing left to eat. A dark strike may be guarded like any other. */
-export type Refusal = "new" | "empty";
+/** Whether the pointer is well over the hand, below the water; a finger is below the fish it carries, so on a phone it must come further. */
+export const overHand = (s: Scene, finger: Pt): boolean => finger.y > s.m.H + (s.m.phone ? 90 : 24);
+
+/** Whether `p` is over the half of the seabed where the second green button stands, for a fish that has an Act. */
+const onAct = (s: Scene, p: Pt, f: Fish): boolean => f.act !== null && p.y > s.m.bed.t && p.x > s.m.food.x && p.x < s.m.bed.r;
+
+/** Why a fish may not be put where it is held: it joined this turn, there is nothing left to eat, or its Act cannot be done (it says why itself). A dark strike may be guarded like any other. */
+export type Refusal = "new" | "empty" | "act";
 
 /** Whether `p` is over a place the fish may not go, and why: it shakes its head there, and let go there it is told (live.ts). */
 export function refusedAt(s: Scene, p: Pt, f: Fish): Refusal | null {
   const { m } = s;
   const { x, y } = p;
+  if (onAct(s, p, f)) return f.act!.can ? null : "act";
   const bed = y > m.bed.t && x > m.bed.l && x < m.bed.r;
   if (f.fresh && ((x > m.zone.l && y < m.zone.b) || bed)) return "new";
   if (bed) return f.order.kind === "e" || s.may(f.id, { kind: "e" }) ? null : "empty";

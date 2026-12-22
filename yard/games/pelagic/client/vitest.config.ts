@@ -13,6 +13,8 @@ export default defineConfig({
   resolve: { alias: [{ find: /^(react|react-dom|three)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
   test: {
     include: ["test/**/*.test.tsx"],
+    // The fight and the pictures come behind the title (later.tsx): a test starts with them here.
+    setupFiles: ["test/deep.ts"],
     exclude: ["**/node_modules/**"],
     testTimeout: 300_000,
   },
