@@ -707,15 +707,17 @@ describe("the end of the turn, by Act 1's own rules", () => {
     expect([drawn(page(alone), "data-steps-out"), drawn(page(alone, 0), "data-steps-out")]).toEqual([[], [{ v: lineOf(alone, 0).name, then: true }]]);
   });
 
-  it("the bars that are too new for the Thing in the Old Wing are pale, and the plate counts the old ones once it is in", () => {
+  // 2026-12-22: a phone's plate said 12 with 18 up, and nothing said why.
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the bars that are too new for the Thing in the Old Wing are pale, and the plate counts the old ones once it is in, on %s", (_, wide, high) => {
+    const at = (g: FoeFight, held: number | null = null): string => page(g, held, wide, high);
     const plate = (markup: string): string => /data-value-of="bars"[^>]*>(\d+)</.exec(markup)?.[1] ?? "none";
     const f = foeFight([{ key: "old_wing", fright: 20 }], ["put_up_bars", "surprise"], { bars: 6 });
-    expect(drawn(page(f), "data-too-new")).toEqual([]);
-    expect(drawn(page(f, 0), "data-too-new")).toEqual([{ v: "6", then: true }]);
+    expect(drawn(at(f), "data-too-new")).toEqual([]);
+    expect(drawn(at(f, 0), "data-too-new")).toEqual([{ v: "6", then: true }]);
     const g = playIn(f, 0);
-    expect([drawn(page(g), "data-too-new"), plate(page(g))]).toEqual([[{ v: "6", then: false }], "12"]);
+    expect([drawn(at(g), "data-too-new"), plate(at(g))]).toEqual([[{ v: "6", then: false }], "12"]);
     const h = playIn(g, 1, 0);
-    expect([drawn(page(h), "data-too-new"), plate(page(h)), viewOf(h).door.short]).toEqual([[{ v: "6", then: false }], "6", 4]);
+    expect([drawn(at(h), "data-too-new"), plate(at(h)), viewOf(h).door.short]).toEqual([[{ v: "6", then: false }], "6", 4]);
     // Through the beat of a door that has shut on it, the plate counts every bar left.
     expect(barsDrawn(shutOn(viewOf(h), 4))).toBe(8);
   });
