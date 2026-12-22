@@ -28,6 +28,7 @@ import { turnAhead } from "../../mechanics/train/forecast.ts";
 import { highballCost, layCost, payloadOf } from "../../mechanics/train/payload.ts";
 import { ctxOf } from "../../mechanics/train/port.ts";
 import type { TrainState } from "../../mechanics/types.ts";
+import { NO_RIDING } from "../rail/parts.ts";
 import { art, aspectOf, hasOwnCar, stage } from "../art.tsx";
 import { DRAG_LINE, Fight, fightKeys, onNewestTurn } from "../fight.tsx";
 import { hardLine } from "../hard.ts";
@@ -99,7 +100,7 @@ function look(s: LtState): LtObs {
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, lays: s.lays };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: s.lays };
 }
 
 /** The stub client the store renders the page with: the test's engine, the game's own art, glyphs and skin. */

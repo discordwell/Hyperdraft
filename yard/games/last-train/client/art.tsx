@@ -10,8 +10,9 @@
 //   `figure(art, pose)`: Daisy is `hero` or `player`; a foe `enemy/<id>`; the train's own figures by their bare ids
 //   (`engine`, `car_<card kind>`, `car_empty`, `car_caboose`; shape.tsx `ART`). A pose that is a card's kind (the pose
 //   beat before a car fires or Daisy plays, LN330) draws the figure's attack picture; a pose it has no picture of (its
-//   hit, where none is painted) draws its idle. A key with no final stands in as a drawing made in code in the packet's
-//   palette (`standIn`).
+//   hit, where none is painted) draws its idle. A card, its car or a foe the art run has not painted yet and drawn.tsx
+//   draws has that drawing for its picture until a final of its name is in the folder. Any other key with no final
+//   stands in as a drawing made in code in the packet's palette (`standIn`).
 // - `stage`: each figure's painted poses, idle first; its hit flashes and its defeat fades (a beaten foe is left behind:
 //   the beats slide it off to the right, packet section 7); the act's place as the fight's backdrop; a glow under
 //   whoever acts. The volumetric Theatre is not merged, so the stage table names no renderer: the 2D stage and these
@@ -28,7 +29,8 @@ import { TRAIN } from "../mechanics/types.ts";
 import type { Aspect } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { gaitOf } from "./rail/ride.ts";
-import { SIZES } from "./sizes.tsx";
+import { drawnCard, drawnFigure, drawnPoses, drawnSheet } from "./drawn.tsx";
+import { SIZES, type FinalSize } from "./sizes.tsx";
 import type { Act } from "./skin.tsx";
 import { DRAW, NIGHT, PAINT } from "./skin.tsx";
 
@@ -83,12 +85,33 @@ export function figureId(key: string): string | null {
 export function paintedId(key: string): string | null {
   const id = figureId(key);
   if (id === ART.flat) return FLAT_CAR === undefined ? ART.empty : id;
-  if (id === null || !id.startsWith("car_") || FINALS[`char.${id}.idle`] !== undefined) return id;
+  if (id === null || !id.startsWith("car_") || isPainted(id) || drawnPoses(id) !== null) return id;
   return CARD_KINDS.has(id.slice("car_".length)) && FINALS[`char.${ART.empty}.idle`] !== undefined ? ART.empty : id;
 }
 
-/** Whether a card's car has a painted final of its own (a junk card's has none until the art run paints it). */
-export const hasOwnCar = (kind: string): boolean => FINALS[`char.car_${kind}.idle`] !== undefined;
+/** Whether a figure's idle is painted. */
+export const isPainted = (id: string): boolean => FINALS[`char.${id}.idle`] !== undefined;
+/** Whether a card's car has a picture of its own, painted or drawn (drawn.tsx); a junk card's has none until the art run paints it. */
+export const hasOwnCar = (kind: string): boolean => isPainted(`car_${kind}`) || drawnPoses(`car_${kind}`) !== null;
+
+/** The pictures drawn in code, each an address of its own, made once. */
+const drawings = new Map<string, string | null>();
+function drawing(name: string, draw: () => string | null): string | null {
+  let url = drawings.get(name);
+  if (url === undefined) {
+    const svg = draw();
+    drawings.set(name, (url = svg === null ? null : `data:image/svg+xml,${encodeURIComponent(svg)}`));
+  }
+  return url;
+}
+
+/**
+ * A picture's sheet and what is on it: the painting's as measured (sizes.tsx), else the drawing's. A painted carriage
+ * not yet measured stands on the drawn one's sheet, which is the painter's own.
+ */
+export function figureSheet(id: string, pose: string): FinalSize | null {
+  return SIZES[`char.${id}.${pose}`] ?? drawnSheet(id, pose);
+}
 
 /**
  * A figure's picture in a pose: its own final when painted; for a pose that is a card's kind, its attack (a car at work,
@@ -99,16 +122,17 @@ export function figureUrl(key: string, pose: string): string | null {
   const id = paintedId(key);
   if (id === null) return null;
   if (id === ART.flat) return FLAT_CAR ?? null;
-  const name = drawnName(id, pose);
-  return name === null ? null : FINALS[name]!;
+  const p = poseOf(id, pose);
+  return p === null ? null : (FINALS[`char.${id}.${p}`] ?? drawing(`${id}.${p}`, () => drawnFigure(id, p)));
 }
 
-/** The final a painted figure is drawn by in a pose, by name. */
-function drawnName(id: string, pose: string): string | null {
-  const has = (p: string) => FINALS[`char.${id}.${p}`] !== undefined;
-  if (has(pose)) return `char.${id}.${pose}`;
+/** The pose a figure's picture for a pose is of: a painted figure's painted ones, else a drawn one's. Null: it has no picture. */
+function poseOf(id: string, pose: string): string | null {
+  const drawn = isPainted(id) ? [] : (drawnPoses(id) ?? []);
+  const has = (p: string) => FINALS[`char.${id}.${p}`] !== undefined || drawn.includes(p);
+  if (has(pose)) return pose;
   if (!has("idle")) return null;
-  return CARD_KINDS.has(pose) && has("attack") ? `char.${id}.attack` : `char.${id}.idle`;
+  return CARD_KINDS.has(pose) && has("attack") ? "attack" : "idle";
 }
 
 /**
@@ -117,8 +141,8 @@ function drawnName(id: string, pose: string): string | null {
  */
 export function sentShare(key: string, pose: string, w: number): number {
   const id = paintedId(key);
-  const name = id === null || id === ART.flat ? null : drawnName(id, pose);
-  const painting = id === ART.flat ? FLAT_BOX.w : name === null ? undefined : SIZES[name]?.w;
+  const p = id === null || id === ART.flat ? null : poseOf(id, pose);
+  const painting = id === ART.flat ? FLAT_BOX.w : p === null ? undefined : figureSheet(id!, p)?.w;
   return painting === undefined ? 1 : w / painting;
 }
 
@@ -373,10 +397,10 @@ export function standInKind(key: string): StandInKind {
 // ---- the tables ---------------------------------------------------------------------------------------------------
 
 export const art: ArtTable = {
-  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
+  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? (key.startsWith("card/") ? drawing(key, () => drawnCard(key.slice("card/".length))) : null),
   figure: figureUrl,
   hero: HERO_ART,
-  painted: (key) => SIZES[`char.${paintedId(key)}.idle`] ?? null,
+  painted: (key) => figureSheet(paintedId(key) ?? "", "idle"),
   standIn: (key) => {
     const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
     const id = char !== null ? char[1]! : figureId(key);
@@ -403,7 +427,7 @@ export const stage: StageTable = {
   // ./skin/theatre.tsx) once the commit that holds it is named and merged. Until then no renderer: the 2D stage and the
   // painted poses below are the fallback every screen check reads, and stay so after it lands.
   // Every pose the style painted for the figure, idle first; a stand-in leans its one drawing as idle, attack and hit.
-  poses: (key) => (paintedId(key) === ART.flat ? ["idle"] : figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => FINALS[`char.${paintedId(key)!}.${p}`] !== undefined)),
+  poses: (key) => (paintedId(key) === ART.flat ? ["idle"] : figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => poseOf(paintedId(key)!, p) === p)),
   // A struck figure flashes toward white fire, never red (packet section 7). The train is there already, running, and
   // never walks; a foe draws up beside it, and beaten it is left behind, a man off his feet (the owner's pitch, BRIEF 5.37).
   looks: (key) => ({ hit: "flash", defeat: ["legs", "trolley"].includes(gaitOf(key) ?? "") ? "tumbles" : "slides", ...(["paws", "legs", "trolley"].includes(gaitOf(key) ?? "") ? { leaps: true as const } : {}), ...(key.startsWith("enemy/") ? { enters: "slides" as const } : { enters: "stands" as const, floor: false as const }) }),
@@ -422,12 +446,12 @@ export const stage: StageTable = {
 /** The bare flatcar's alpha box (gear/flatcar.webp). */
 const FLAT_BOX = { w: 1144, h: 255 } as const;
 
-/** A figure's idle box in its own pixels: the measured final's alpha box, or null for a figure with none. */
+/** A figure's idle box in its own pixels: what its sheet holds, or null for a figure with no picture. */
 function idleBox(key: string): { readonly w: number; readonly h: number } | null {
   const id = paintedId(key);
   if (id === ART.flat) return FLAT_BOX;
-  const s = id === null ? undefined : SIZES[`char.${id}.idle`];
-  if (s === undefined) return null;
+  const s = id === null ? null : figureSheet(id, "idle");
+  if (s === null) return null;
   const [l, t, r, b] = s.box;
   return { w: r - l, h: b - t };
 }

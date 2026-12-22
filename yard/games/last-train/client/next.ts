@@ -57,5 +57,6 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
     ...later.flatMap((foe) => poses(ART.foe(foe))),
     ...Object.values(LAND),
     ...FINAL_NAMES.map(finalUrl),
-  ];
+    // A drawing made in code is here already.
+  ].filter((url) => url?.startsWith("data:") !== true);
 }
