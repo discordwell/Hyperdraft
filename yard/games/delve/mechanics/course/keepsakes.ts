@@ -62,7 +62,7 @@ export const KEEP = {
   strap: { loose: 1 },
   oresack: { ore: 2 },
   file: { less: 1 },
-  // 2026-12-22: half of a snap, as every snap of the pack is 6; a hit that reaches past walls loses as much.
+  // 2026-12-22: half of a wolf's or the Great Tor's snap of 6, as before; a hit that reaches past walls loses as much.
   apron: { less: 3 },
   pocketmirror: { turns: 1 },
   plumb: { tiers: 1 },
