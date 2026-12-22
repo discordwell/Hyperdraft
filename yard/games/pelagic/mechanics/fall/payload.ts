@@ -33,6 +33,9 @@ const floorOf = (s: FallState): readonly Follower[] => [...s.followers].sort(byJ
 /** Whether this follower can rise: it has Rise and a card to go back to. */
 const canRise = (es: EncSim, s: FallState, f: Follower): boolean => f.card !== null && has(es, s, f, "rise");
 
+/** Whether it never eats: a ghost of the ink, and one whose card says so. */
+export const eatsNothing = (es: EncSim, s: FallState, f: Follower): boolean => f.key === "ghost" || staticOf(es, s, f, "noeat") > 0;
+
 /** Why this order cannot be taken now, or null. */
 function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownStrike[]): string | null {
   const f = s.followers.find((x) => x.id === o.follower);
@@ -50,7 +53,7 @@ function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownS
     return f.tapped && !canStillGuard(es, s, f) ? `${who} is tapped this round.` : null;
   }
   if (o.guards !== undefined && !canStillGuard(es, s, f)) return `${who} cannot ${o.kind === "s" ? "strike" : "eat"} and still guard.`;
-  if (o.kind === "e" && staticOf(es, s, f, "noeat") > 0) return `${who} cannot eat.`;
+  if (o.kind === "e" && eatsNothing(es, s, f)) return `${who} eats nothing.`;
   if (ready(es, s, f)) return null;
   return f.tapped ? `${who} is tapped this round.` : `${who} joined this turn: it may guard or wait, and cannot strike or eat.`;
 }
@@ -113,7 +116,7 @@ const order = (f: Follower, kind: OrderKind, guards?: StrikeRef): Order => ({ fo
 function eatWhileFood(fl: Floor, fs: readonly Follower[], rest: OrderKind | null, into: Map<number, Order>): void {
   let food = fl.s.fall;
   for (const f of fs) {
-    if (food > 0 && staticOf(fl.es, fl.s, f, "noeat") <= 0) {
+    if (food > 0 && !eatsNothing(fl.es, fl.s, f)) {
       into.set(f.id, order(f, "e"));
       food -= eatsUpTo(fl.es, fl.s);
     } else if (rest !== null) into.set(f.id, order(f, rest));

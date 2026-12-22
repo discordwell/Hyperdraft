@@ -213,6 +213,9 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
         ]
       : []),
     rule("sources-follow", "Your plain sources follow your deck: six of them, seven from twelve cards on, in its colours. A special source takes a plain one's place."),
-    rule("practice", `The cleaners practise a card for ${t.practice.price} catch, and ${t.practice.more} more each time.`),
+    // Where a card can stay at home none need be taken out, and the cleaners sell practice in that one's place.
+    t.collection
+      ? rule("practice", `The cleaners practise a card for ${t.practice.price} catch, and ${t.practice.more} more each time.`)
+      : rule("clean-out", "The cleaners take a card out of your deck for catch, and ask more each time."),
   ];
 }

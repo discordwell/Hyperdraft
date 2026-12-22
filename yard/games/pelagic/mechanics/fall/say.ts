@@ -88,7 +88,7 @@ function thingTyped(typed: string, at: TypedAt): Named | null {
   const want = plain(typed);
   const mine = v.followers.flatMap((f) => [f, ...f.guests]);
   const thing = (t: Thing["t"], id: number): Named => ({ t: "thing", thing: { t, id } });
-  const laid = v.sources.find((x) => want === `#${x.card}` || want === plain(`${x.name} #${x.card}`));
+  const laid = v.sources.find((x) => want === `#${x.card}` || want.replace(/ \([a-z]+\)/, "") === plain(`${x.name} #${x.card}`));
   if (laid !== undefined) return thing("s", laid.card);
   if (want.includes("#")) {
     const uid = at.card(typed);
@@ -114,15 +114,20 @@ const JOINING: ReadonlySet<string> = new Set(["and", "on", "at", "with", "for", 
 /** The words that say how: kept, for the reader to see where they stood. */
 const HOW: ReadonlySet<string> = new Set(["young", "aboard", "onto", "acts", "act"]);
 
+const nowhere = (words: readonly string[]): Refused => ({ refused: `"${words.join(" ")}" is not on the floor, in your hand, in your spent pile or among your sources` });
+
 /** What is typed, as the things it names in order: at each place the longest run of words that names one. */
 function scan(typed: string, at: TypedAt): readonly Named[] | Refused {
-  const words = typed.replace(/([,+()]|->)/g, " $1 ").split(/\s+/).filter((w) => w !== "" && w !== "(" && w !== ")");
+  // A colour stands in brackets, and so does a card's tier, which is part of its name.
+  const words = typed.replace(/\((glow|drift|heat)\)/gi, " $1 ").replace(/([,+]|->)/g, " $1 ").split(/\s+/).filter((w) => w !== "");
   const out: Named[] = [];
   for (let i = 0; i < words.length; ) {
     let next = 0;
     for (let j = words.length; j > i && next === 0; j--) {
       const named = thingTyped(words.slice(i, j).join(" "), at);
       if (named === null) continue;
+      // "Bosun 9" where no Bosun is 9 names nobody, not Bosun and then a 9.
+      if (/^\d+$/.test(words[j] ?? "")) return nowhere(words.slice(i, j + 1));
       out.push(named);
       next = j;
     }
@@ -134,7 +139,7 @@ function scan(typed: string, at: TypedAt): readonly Named[] | Refused {
       else if (!JOINING.has(word)) {
         // The name as it was meant: up to the next word that joins.
         const end = words.findIndex((w, k) => k > i && (JOINING.has(w.toLowerCase()) || HOW.has(w.toLowerCase())));
-        return { refused: `"${words.slice(i, end < 0 ? words.length : end).join(" ")}" is not on the floor, in your hand, in your spent pile or among your sources` };
+        return nowhere(words.slice(i, end < 0 ? words.length : end));
       }
       next = i + 1;
     }
@@ -250,8 +255,6 @@ function bodyNow(es: EncSim, s: FallState, w: Who | undefined): string | null {
   return f === null ? null : `${powerOf(es, s, topOf(s, f))}/${toughnessOf(es, s, topOf(s, f)) - topOf(s, f).damage}`;
 }
 
-const food = (n: number): string => (n === 0 ? "no food" : `${n} food`);
-
 /** What an event says, without its cause; "" for one that is only a sound. */
 function sentenceOf(es: EncSim, s: FallState, t: Told): string {
   const who = whoSaid(es, s, t);
@@ -261,7 +264,8 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.join:
       return `${who} joins your floor${now === null ? "" : `, ${now}`}`;
     case FALL_EV.sink:
-      return `${who} sinks and leaves ${food(n)}`;
+      // The food it leaves is an event of its own, right after.
+      return n === 0 ? `${who} sinks and leaves no food` : `${who} sinks`;
     case FALL_EV.leave:
       return t.was?.card === null ? `${who} is gone` : `${who} goes back to your hand`;
     case FALL_EV.room:
@@ -275,10 +279,9 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.pump:
       return `${who === "" ? "each of your followers" : who} has ${n >= 0 ? "+" : ""}${n} power this turn${now === null ? "" : `, ${now}`}`;
     case FALL_EV.drop:
-      // One that sinks leaves its food, and has said so.
-      return t.who === undefined ? `${food(n)} into the fall` : "";
+      return `${n} food into the fall`;
     case FALL_EV.vent:
-      return `${food(n)} burns`;
+      return `${n} food burns`;
     case FALL_EV.hit:
       return `${who} takes ${n}`;
     case FALL_EV.hurt:

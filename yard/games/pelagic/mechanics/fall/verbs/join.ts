@@ -22,7 +22,7 @@ import { hit } from "./strike.ts";
 /** What joins: a card by its uid (from the hand or a pile: it leaves it), or a body with none. */
 export type Newcomer =
   | { readonly card: number; readonly young?: true }
-  | { readonly key: "fry" | "pup" | "ghost" | "kin" | (string & {}); readonly tier?: number; readonly power: number; readonly toughness: number };
+  | { readonly key: "fry" | "pup" | "ghost" | (string & {}); readonly tier?: number; readonly power: number; readonly toughness: number };
 export type JoinOpts = {
   readonly cause: Cause;
   readonly quick?: boolean;
@@ -336,7 +336,7 @@ export function turnKin(es: EncSim, s: FallState, e: EnemyState, cause: Cause, q
   if (!isKin(es, e) || !es.enc.enemies.includes(e)) return null;
   const { growth, ...body } = kinBody(es, s, e);
   defeatEnemies(es, [e.uid], "fled");
-  return join(es, s, { key: "kin", ...body }, { cause, growth, quick });
+  return join(es, s, { key: e.enemy, ...body }, { cause, growth, quick });
 }
 
 /** A kin inside one of hers, by the follower's id: its content id and what it had grown. A flag, since it is on no floor and in no pile. */
@@ -358,7 +358,7 @@ export function spit(es: EncSim, s: FallState, f: Follower, cause: Cause, mine: 
     const enemy = k.slice(start.length) as EnemyId;
     if (mine) {
       const hp = es.game.content.enemies[enemy]?.hp;
-      join(es, s, { key: "kin", power: foeOf(es.game, enemy)?.power ?? 0, toughness: typeof hp === "number" ? hp : 1 }, { cause, growth });
+      join(es, s, { key: enemy, power: foeOf(es.game, enemy)?.power ?? 0, toughness: typeof hp === "number" ? hp : 1 }, { cause, growth });
       continue;
     }
     if (s.risen) continue;

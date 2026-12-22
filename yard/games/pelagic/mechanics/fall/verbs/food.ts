@@ -4,7 +4,7 @@ import type { EncSim } from "../../../../../packages/core/src/index.ts";
 import type { Cause, FallState, Follower } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { owns } from "../data.ts";
-import { floorStatic, keepsakeStatic, keptWords, ownStatic, stands } from "../floor.ts";
+import { cardStatic, floorStatic, keepsakeStatic, keptWords, ownStatic, stands } from "../floor.ts";
 import { countTurn } from "../ledger.ts";
 import { Ctx } from "../lines.ts";
 import { happen, tell } from "../queue.ts";
@@ -33,7 +33,7 @@ export function gulp(es: EncSim, s: FallState, f: Follower, n: number, cause: Ca
   if (owns(es.run, "glass_shrimp")) s.ledger.used[`ate ${f.id}`] = 1;
   const who = { f: f.id };
   tell(es, s, how === "eat" ? FALL_EV.eat : FALL_EV.gulp, took, { who, cause });
-  let food = took * Math.max(1, ownStatic(es, s, f, "self_eat"));
+  let food = took * Math.max(1, cardStatic(es, s, f, "self_eat"));
   if (f.young !== null) {
     const used = Math.min(food, f.young);
     f.young -= used;

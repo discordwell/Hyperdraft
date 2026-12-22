@@ -10,7 +10,7 @@
 
 import type { EncSim, EnemyUid, TurnEnd } from "../../../../packages/core/src/index.ts";
 import { enemyByUid } from "../../../../packages/core/src/index.ts";
-import type { Cause, Ev, FallPayload, FallState, Follower } from "../types.ts";
+import type { Cause, Ev, FallPayload, FallState, Follower, Order } from "../types.ts";
 import { FALL_EV, parsePayload } from "../types.ts";
 import { FIRST, blocksNow, blowHeard, goesThrough, hitsKin, strikePower, throughLoss, together } from "./block.ts";
 import { FALL_SOURCE, foeCause, foeData, foeTakes, huntBegins, ruleCause } from "./foes.ts";
@@ -118,8 +118,10 @@ export function strikeNow(es: EncSim, s: FallState, who: Follower, cause: Cause,
 
 const STRIKE = ruleCause("strike");
 
-/** Steps 1 and 2: the eaters eat and are tapped; then the strikers set out. Returns those that did, by id. */
-export function setOut(es: EncSim, s: FallState): ReadonlySet<number> {
+/** END TURN is pressed with these orders. The eaters eat and are tapped; then the strikers set out. Returns those that did, by id. */
+export function setOut(es: EncSim, s: FallState, orders: readonly Order[]): ReadonlySet<number> {
+  s.flags[ENDED] = 1;
+  s.orders = [...ordersTaken(es, s, orders)];
   const out = new Set<number>();
   for (const f of ordered(s, "e")) {
     if (!fit(es, s, f)) continue;
@@ -167,10 +169,7 @@ const NONE: FallPayload = { orders: [], spend: [] };
 export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   const parsed = parsePayload(end.payload);
   const p = "refused" in parsed ? NONE : parsed;
-  s.flags[ENDED] = 1;
-  s.orders = [...ordersTaken(es, s, p.orders)];
-
-  const out = setOut(es, s);
+  const out = setOut(es, s, p.orders);
   if (es.enc.outcome !== null) return;
   const pairs = blocksNow(es, s, strikersOf(s), { together: together(s) });
   for (const b of pairs) blocks(es, s, b.kin as EnemyUid, byId(s, b.striker)!);

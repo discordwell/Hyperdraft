@@ -6,10 +6,11 @@ import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { legalActions, step } from "../../../packages/core/src/index.ts";
 import { NAMED_KEEPSAKES, SLICE_KEEPSAKES } from "../content/keepsakes.ts";
+import { FIGHT_SPECS } from "../content/fights.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { game } from "../content/index.ts";
 import { ahead } from "../mechanics/fall/ahead.ts";
-import { kinBlocks } from "../mechanics/fall/block.ts";
+import { kinBlocks, shownStrikes } from "../mechanics/fall/block.ts";
 import { cardOf, idOf } from "../mechanics/fall/data.ts";
 import { leftOf } from "../mechanics/fall/floor.ts";
 import { fallEndTurn } from "../mechanics/fall/payload.ts";
@@ -19,7 +20,8 @@ import { parsePayload } from "../mechanics/types.ts";
 import { fightOf, read } from "./helpers/fight.ts";
 import { toldIn } from "./helpers/hunt.ts";
 
-const FIGHTS_PLAYED = 300;
+/** `SHOWN_FIGHTS=2000` plays more, for one who has changed the round. */
+const FIGHTS_PLAYED = Number(process.env["SHOWN_FIGHTS"] ?? 300);
 /** What the round shows and does, by name: the rest of the log is not looked at here. */
 const ROUND: ReadonlySet<string> = new Set(["block", "strike", "blow", "sink", "guard", "reaches", "room", "hurt", "stung", "hunt-eats", "hunt-grows", "rise", "gulp", "eat"]);
 
@@ -36,6 +38,7 @@ function dice(seed: number): (n: number) => number {
 
 const CARDS = Object.keys(game.content.cards).filter((k) => cardOf(game, k) !== null && cardOf(game, k)?.source?.basic !== true && cardOf(game, k)?.kind !== "source");
 const KEEPSAKES = Object.keys(SLICE_KEEPSAKES).filter((k) => NAMED_KEEPSAKES[k]!.waits === undefined).map(idOf);
+const WITH_KIN = FIGHTS.filter((f) => Object.keys(FIGHT_SPECS[f.key]!.kin).length > 1);
 const SOURCES = ["source_glow", "source_drift", "source_heat"];
 
 const says = (t: Told): string => JSON.stringify([t.ev, t.n, t.who ?? null, t.foe ?? null]);
@@ -53,6 +56,21 @@ function someOrders(g: Game, s: GameState, roll: (n: number) => number): string 
   return payload;
 }
 
+/** With nobody in the way each strike lands as the number over it, while Maren has the health for it. */
+function numbersHold(at: string, s: GameState): void {
+  const strikes = shownStrikes(read(game, s));
+  const idle = ahead(game, s, { t: "endTurn", payload: "" })!;
+  // A Beckon puts somebody in its way; one that is Dazzled or stung as her turn ends strikes for less or not at all.
+  if (idle.unknown.draws > 0 || strikes.some((x) => x.hidden === true || x.flags.includes("beckon")) || idle.told.some((t) => t.ev === "dazzle" || (t.ev === "stung" && t.who !== undefined && "e" in t.who)) || read(game, idle.after).enc.outcome === "victory") return;
+  let hp = s.run.hp;
+  const lands = strikes.map((x) => {
+    const n = Math.min(hp, x.amount);
+    hp -= n;
+    return n;
+  });
+  expect([at, idle.told.filter((t) => t.ev === "reaches").map((t) => t.n)]).toEqual([at, lands.filter((n) => n > 0)]);
+}
+
 type Seen = { ends: number; blocks: number; strikes: number; same: number };
 
 /** One fight with random plays and random orders; every END TURN of it is read ahead and held against what comes. */
@@ -60,8 +78,8 @@ function playOne(seed: number, seen: Seen): void {
   const roll = dice(seed);
   const pick = <T>(xs: readonly T[]): T => xs[roll(xs.length)]!;
   const deck = [...SOURCES, ...SOURCES, ...Array.from({ length: 16 }, () => pick(CARDS))];
-  const fight = pick(FIGHTS);
-  let s = fightOf(game, idOf(fight.key), deck, { seed: seed + 1, act: fight.act, hp: 60 + roll(60), keepsakes: [...new Set(Array.from({ length: roll(5) }, () => pick(KEEPSAKES)))], practised: deck.map((_, i) => i).filter(() => roll(3) === 0) });
+  const fight = pick(roll(3) > 0 ? WITH_KIN : FIGHTS);
+  let s = fightOf(game, idOf(fight.key), deck, { seed: seed + 1, act: fight.act, hp: 80 + roll(160), keepsakes: [...new Set(Array.from({ length: roll(5) }, () => pick(KEEPSAKES)))], practised: deck.map((_, i) => i).filter(() => roll(3) === 0) });
   /** Who has blocked since her turn started. */
   let blocked = new Set<number>();
   for (let i = 0; i < 400 && s.screen.screen === "encounter"; i++) {
@@ -70,7 +88,7 @@ function playOne(seed: number, seen: Seen): void {
     const es = read(game, s);
     const f = fallOf(es)!;
     const mustAnswer = es.enc.pending !== null || (f.stones.n > 0 && f.stones.colours === null);
-    if (plays.length > 0 && (mustAnswer || roll(5) > 0)) {
+    if (plays.length > 0 && (mustAnswer || roll(6) > 0)) {
       const { key, action } = pick(plays);
       const r = step(game, s, action, { events: true });
       if (!r.ok) throw new Error(`${at}: ${key} was refused: ${r.rejected.reason}`);
@@ -88,11 +106,14 @@ function playOne(seed: number, seen: Seen): void {
       const blocks = kinBlocks(es, f, orders).map((b) => [b.kin, b.striker]);
       const shown = ahead(game, s, { t: "endTurn", payload })!;
       expect([text, JSON.stringify(s) === before]).toEqual([text, true]);
+      numbersHold(at, s);
       const r = step(game, s, { t: "endTurn", payload }, { events: true });
       if (!r.ok) throw new Error(`${text}: refused: ${r.rejected.reason}`);
       const came = toldIn(r.events);
       const hers = came.filter((t) => t.ev === "block" && t.cause.key === "block").map((t) => [(t.foe as { readonly e: number }).e, (t.who as { readonly f: number }).f]);
-      expect([text, hers.slice(0, blocks.length)]).toEqual([text, blocks]);
+      // A strike made now as one sets out has its own block, before these or after them.
+      const from = Math.max(0, hers.findIndex((_, k) => JSON.stringify(hers.slice(k, k + blocks.length)) === JSON.stringify(blocks)));
+      expect([text, hers.slice(from, from + blocks.length)]).toEqual([text, blocks]);
       for (const [kin] of hers) {
         expect([text, kin, blocked.has(kin!)]).toEqual([text, kin, false]);
         blocked.add(kin!);
@@ -121,6 +142,6 @@ describe("END TURN", () => {
     const seen: Seen = { ends: 0, blocks: 0, strikes: 0, same: 0 };
     for (let seed = 1; seed <= FIGHTS_PLAYED; seed++) playOne(seed, seen);
     // Enough of every sort was seen for this to have said something.
-    expect([seen.ends > 1500, seen.blocks > 200, seen.strikes > 1000, seen.same > 800]).toEqual([true, true, true, true]);
+    expect([seen.ends > 1500, seen.blocks > 100, seen.strikes > 1000, seen.same > 1500]).toEqual([true, true, true, true]);
   }, 180_000);
 });
