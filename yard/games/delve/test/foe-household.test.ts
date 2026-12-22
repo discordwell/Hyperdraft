@@ -53,12 +53,23 @@ describe("the King's Miner lays his pick on her course", () => {
 
   it("a word that has the next card fire twice has it fire twice, and a Temper raises it and does not count it", () => {
     const swing = asShown(fight([null, null, "swing"]));
-    expect([picks(swing), swing.lost]).toEqual([[[4, 18], [4, 18]], 36]);
+    expect([picks(swing), swing.lost]).toEqual([[[4, 36]], 36]);
     const row = [{ stands: "temper" }, "pick"] as const;
     const t = asShown(fight(row));
     const lift = (next: typeof t.next): number => courseIn(next, game).built[0]!.n;
     expect(lift(t.next), "as with no Miner there").toBe(lift(press(fight(row, { foes: [{ key: "tender" }] })).next));
     expect(picks(t)).toEqual([[4, 18 + 6 * lift(t.next)]]);
+  });
+
+  // Regression (2026-12-22): fired twice at its most each time it was 80, and killed from full health on turn 1.
+  it("the most it can be is the whole Work's, however often it fires: Double Shift with an Anvil before it, and his Rise in it", () => {
+    for (const [on, most] of [[false, 30], [true, 40]] as const) {
+      const f = fight(["anvil", "doubleshift"], { hard: on });
+      const t = asShown(f);
+      expect([picks(t), t.lost, headOf(f)?.text]).toEqual([[[4, most]], most, `Pick ${most}`]);
+      const risen = edit(f.s, (es) => void changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, RISE, 5), game);
+      expect(asShown({ ...f, s: risen }).lost).toBe(most);
+    }
   });
 
   it("Guard and walls before it meet it, and his Rise is in the most it can be", () => {
