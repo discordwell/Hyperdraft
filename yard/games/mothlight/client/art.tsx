@@ -47,7 +47,7 @@ function badge(key: string) {
 
 export const titleSky = svgUrl(coast("title"));
 export const art: ArtTable = {
-  picture: key => svgUrl(key.startsWith("panel/") ? coast(key) : badge(key)),
+  picture: key => key === "title" ? titleSky : svgUrl(key.startsWith("panel/") ? coast(key) : badge(key)),
   figure,
   standIn: key => () => badge(key),
 };
