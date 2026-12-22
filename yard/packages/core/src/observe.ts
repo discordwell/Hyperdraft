@@ -722,7 +722,7 @@ export type RewardView = {
      * card choice. `pass`: what passing it pays if pressed now (rewards.ts `passPay`), exactly; absent where it gains
      * nothing.
      */
-    | { readonly choice: "card"; readonly options: readonly OfferedFaceView[]; readonly take: string | null; /** How many of them go in the deck, where a case paid more than one. */ readonly picks?: number; readonly pass?: PassPay }
+    | { readonly choice: "card"; readonly options: readonly OfferedFaceView[]; readonly take: string | null; /** How many of them go in the deck, where a case paid more than one. */ readonly picks?: number; /** One take takes them all. */ readonly all?: true; readonly pass?: PassPay }
     /**
      * Rule 100 (ruling 23): an elite case's relic, one of two; rule 101: a boss's, one of three; a prize stop's on a map
      * (content `StopDoes` prize), which may be left (`leaveRelic`).
@@ -783,9 +783,9 @@ export type RunView = {
   readonly difficulty: Difficulty;
   /**
    * The named tuning the run plays under (tunings.ts, BRIEF 5.11), for the top bar: its name, its title ("Extra
-   * loose") and whether it is the game's default. Null for a game with no named tunings.
+   * loose") and whether it is the game's default; for a deal (deals.ts), its face. Null for a game with no named tunings.
    */
-  readonly tuning: { readonly name: string; readonly title: string; readonly isDefault: boolean } | null;
+  readonly tuning: { readonly name: string; readonly title: string; readonly isDefault: boolean; readonly deal?: string } | null;
   readonly hp: number;
   readonly maxHp: number;
   readonly gold: number;
@@ -1506,9 +1506,9 @@ function offDutyNotText(game: Game, run: RunState): string | null {
   }
 }
 
-/** `LeadView.ready` for a lead to one hard case: the fight started on a copy of the run and its first turn passed with nothing done, so who is there and what they do is the fight's own. */
+/** `LeadView.ready` for a lead to one hard case: the fight started on a copy of the run and its first turn passed with nothing done, so who is there and what they do is the fight's own. None where the defining module plays no turns. */
 function readyView(game: Game, state: GameState, open: OpenLead, def: LeadDef): { readonly ready?: ReadyView } {
-  if (def.target.kind !== "case") return {};
+  if (def.target.kind !== "case" || game.rules.mechanics.defining.endTurn === undefined) return {};
   const kase = caseDef(game.content, def.target.case);
   if (kase.tier !== "elite") return {};
   const copy = cloneState(state);
@@ -1576,7 +1576,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
         const opening = choice?.opening === true ? { opening: true as const } : {};
         const pass = choice === undefined ? null : passPay(game, run, choice);
-        return { view: "reward", ...opening, choice: { choice: "card", options, take, ...(choice?.picks === undefined ? {} : { picks: choice.picks }), ...(pass === null ? {} : { pass }) }, ...hubView(game, state) };
+        return { view: "reward", ...opening, choice: { choice: "card", options, take, ...(choice?.picks === undefined ? {} : { picks: choice.picks }), ...(choice?.all === true ? { all: true as const } : {}), ...(pass === null ? {} : { pass }) }, ...hubView(game, state) };
       }
       const opens = choice.choice === "prizeRelic" && choice.opening === true;
       return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, state) };
@@ -1613,7 +1613,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
 
 function tuningView(game: Game): RunView["tuning"] {
   const t = namedTuningOf(game);
-  return t === null ? null : { name: t.name, title: t.title, isDefault: t.name === defaultTuning(game) };
+  return t === null ? null : { name: t.name, title: t.title, isDefault: t.name === defaultTuning(game), ...(t.deal === undefined ? {} : { deal: t.about }) };
 }
 
 export function observe(game: Game, state: GameState): Observation {

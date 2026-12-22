@@ -5,10 +5,11 @@ import type { CardUid, EncSim, EnemyUid, MechAbout } from "../../../../packages/
 import { addBlock, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { About, CourseEvent, CourseState, Dealt, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
-import { SNAP, cardData, isNight, snapsOf } from "./data.ts";
+import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
+import { behindHits } from "./ops/row.ts";
 import { courseTuning } from "./tuning.ts";
 import { actText, edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
 
@@ -186,4 +187,13 @@ export function coursePort(es: EncSim): WorkPort {
     // A3 r1: the pool's verbs, each family's slice over core (ops/index.ts `poolPort`).
     ...poolPort(es),
   };
+}
+
+/** Get Behind the Wall (2026-12-22): as Wren's next turn starts, the Guard the foes left her hits the front foe (ops/row.ts `behindHits`). The foes' turn shown before Work ends with the same hits (forecast.ts `foesTurn`). */
+export function strikeFromBehind(es: EncSim, c: CourseState): void {
+  for (const h of behindHits(c)) {
+    const front = frontOf(es);
+    if (front === null || es.enc.outcome !== null) return;
+    coursePort(es).hit(h.card, front, h.amount);
+  }
 }

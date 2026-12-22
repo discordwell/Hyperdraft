@@ -81,7 +81,7 @@ export function fightTerraces(root:T.Group, place:Exclude<FightPlace,'last-park'
     const R=62, axis=top-R;
     tread(-1060,bend+40,walk+8);
     rod(p,P.iron,[start,axis,-R],[bend,axis,-R],R,R,28);
-    rod(p,P.pewter,[start,top-1.5,-R+4],[bend,top-1.5,-R+4],9);
+    rod(p,P.pewter,[start,top-7.5,-R+4],[bend,top-7.5,-R+4],8);
     for(let u=bend-6,i=0;u>-1040;u-=212,i++) {
       for(const d of i?[-9,9]:[0]) rod(p,P.scrap,[u+d-6,axis,-R],[u+d+6,axis,-R],R+11,R+11,28);
       for(let k=0;k<9;k++) { const a=Math.PI*(.08+k*.105); egg(p,P.bronze,u+(i?16:8),axis+(R+3)*Math.cos(a),-R+(R+3)*Math.sin(a),4.6); }

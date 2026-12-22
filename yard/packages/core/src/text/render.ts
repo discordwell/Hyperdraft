@@ -24,7 +24,7 @@ import type { ActionDef, CardDef, CardFace, RelicDef } from "../content.ts";
 import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passives, Trigger, StaticMod } from "../ops.ts";
 import type { TextCtx } from "../rules.ts";
 import { countedOnAll, doubles, statusGroupText } from "../ops/applyStatus.ts";
-import { hitWordsText, shownAttack } from "../ops/attack.ts";
+import { attackNow, hitWordsText, shownAttack } from "../ops/attack.ts";
 import { andList, capitalize, comparePhrase, equalPhrase, plural, quantity, sentence, shownAmount, gameStatusName, voiceOf, withVoice } from "./grammar.ts";
 import type { StatusKey } from "../statuses.ts";
 import type { Sym } from "../symbols.ts";
@@ -481,7 +481,7 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
   const eco = tc.game.content.economy;
   const w = wordsOf(tc.game);
   const delta = mod.delta ?? 0;
-  const base: Record<Exclude<EconomyField, "leadLifespan">, number> = {
+  const base: Pick<Record<EconomyField, number>, "offerSize" | "studyUpgrades" | "offDutyPerAct" | "healAfterCase"> = {
     offerSize: eco.offerSize,
     studyUpgrades: eco.studyUpgrades,
     offDutyPerAct: eco.offDutyPerAct,
@@ -497,6 +497,14 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
       const value = mod.set ?? base.studyUpgrades + delta;
       return `${w.dayOffName.study} upgrades ${plural(value, "card", "cards")}, not ${base.studyUpgrades}.`;
     }
+    case "wholeOffer":
+      return "You take every card of a reward, or none.";
+    case "fixCopies":
+      return "A card made better takes every copy of it along.";
+    case "passRemoves":
+      return "When you pass a card reward, take a card out of your deck.";
+    case "noRest":
+      return "You cannot rest.";
     case "leadLifespan":
       return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;
     case "offDutyPerAct":
@@ -518,8 +526,9 @@ export function relicText(tc: TextCtx, def: RelicDef): string {
 export function actionText(tc: TextCtx, action: ActionDef, actor: "enemy" | "scene"): string {
   const vtc = withVoice(tc, "it");
   const effect = action.effect;
-  const first = effect[0];
-  if (first === undefined) return action.name;
+  const said = effect[0];
+  if (said === undefined) return action.name;
+  const first = said.op === "attack" && tc.combat !== null ? attackNow(tc.combat.es, said, tc.combat.ctx) : said;
   const fixed = effect.length === 1 && first.op === "attack" ? shownAmount(vtc, first.amount) : null;
   const hits = first.op === "attack" ? shownAmount(vtc, first.times) : null;
   if (first.op === "attack" && fixed !== null && hits !== null) {

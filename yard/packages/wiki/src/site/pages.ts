@@ -21,6 +21,10 @@ import type { Cite, OwnPart, OwnStop } from "../own.ts";
 import type { Question } from "../registry.ts";
 import { pageOf } from "../registry.ts";
 import type { Manual } from "../manual.ts";
+import { PLAN_CSS } from "../plan/look.ts";
+import { planBody } from "../plan/page.ts";
+import type { RunPlan, Thing } from "../plan/plan.ts";
+import { PLAN_WORDS } from "../plan/words.ts";
 import type { Rule } from "../rules.ts";
 import { rulesInForce } from "../manual.ts";
 import { flagParts } from "../flag-words.ts";
@@ -1037,9 +1041,29 @@ function runPage(model: Model): string {
   return page({ path: from, title: runTitle(model), crumbs: [["index.html", "Wiki"]], lede: `What lies between the ${Fights(model).toLowerCase()}: the map, what each stop holds, and what a fight pays.`, body });
 }
 
-function navOf(model: Model): readonly (readonly [string, string])[] {
+/** The page a run is planned from (plan/page.ts), in the wiki's frame: its rule words linked, its things with the wiki's pictures and pages. */
+const PLAN_PAGE = "plan.html";
+function planOnSite(model: Model, plan: RunPlan): string {
+  const from = PLAN_PAGE;
+  const cards = new Map(model.cards.map((c) => [`c:${c.def.id}`, c]));
+  const relics = new Map(model.relics.map((r) => [`r:${r.def.id}`, r]));
+  const foes = new Map(model.enemies.map((e) => [`e:${e.def.id}`, e]));
+  const to = (id: string): string | null => {
+    const [c, r, e] = [cards.get(id), relics.get(id), foes.get(id)];
+    return c !== undefined ? cardPath(c) : r !== undefined ? relicPath(r) : e !== undefined ? enemyPath(e) : null;
+  };
+  const art = (t: Thing): string => {
+    const key = cards.get(t.id)?.art ?? relics.get(t.id)?.art;
+    return key === undefined ? "" : picture(key, "", "pic-plan");
+  };
+  const body = planBody(plan, { rich: (text) => rich(text, roPlay(model, from)), art, href: (id) => ((path) => (path === null ? null : rel(from, path)))(to(id)) });
+  return page({ path: from, title: PLAN_WORDS.title, crumbs: [["index.html", "Wiki"]], lede: esc(PLAN_WORDS.lede), body: `<style>${PLAN_CSS}</style>\n${body}`, wide: true });
+}
+
+function navOf(model: Model, planned: boolean): readonly (readonly [string, string])[] {
   return [
     ["differ.html", "Quick start"],
+    ...(planned ? [[PLAN_PAGE, PLAN_WORDS.title] as const] : []),
     ["cards/index.html", "Cards"],
     ["enemies/index.html", "Enemies"],
     ["relics/index.html", Relics(model)],
@@ -1053,13 +1077,13 @@ function navOf(model: Model): readonly (readonly [string, string])[] {
   ];
 }
 
-/** What a game's wiki adds to its pages beside its credits: its licence line at every page's foot, and what its things are based on. */
-export type PagesExtra = { readonly licence?: string; readonly basedOn?: Readonly<Record<string, string>> };
+/** What a game's wiki adds to its pages beside its credits: its licence line at every page's foot, what its things are based on, and what a run gives (plan/plan.ts). */
+export type PagesExtra = { readonly licence?: string; readonly basedOn?: Readonly<Record<string, string>>; readonly plan?: RunPlan };
 
 export function buildPages(model: Model, manual: Manual, credits: Credits = [], extra: PagesExtra = {}): Pages {
   const credited = credits.some((p) => p.lines.length > 0);
   // The licence line and the based-on sentences each link the credits page, so they are shown only when it is built.
-  SITE = { title: model.wiki.title, ...(model.own.titleAsWritten === true ? { titleAsWritten: true } : {}), tagline: model.wiki.tagline, nav: navOf(model), ...(credited && extra.licence !== undefined ? { foot: { line: extra.licence, to: CREDITS_PATH, label: "Credits" } } : {}) };
+  SITE = { title: model.wiki.title, ...(model.own.titleAsWritten === true ? { titleAsWritten: true } : {}), tagline: model.wiki.tagline, nav: navOf(model, extra.plan !== undefined), ...(credited && extra.licence !== undefined ? { foot: { line: extra.licence, to: CREDITS_PATH, label: "Credits" } } : {}) };
   BASED_ON = credited ? (extra.basedOn ?? {}) : {};
   SPOILER_ACT = spoilerAct(model);
   const files = new Map<string, string>();
@@ -1072,6 +1096,10 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
   if (credited) add(CREDITS_PATH, creditsPage(credits));
   add("differ.html", differPage(model));
   search.push({ t: "Quick start", k: "Start here", u: "differ.html", x: model.own.lines.quickStart ?? model.wiki.differ.lede, m: model.wiki.differ.different.map((d) => d.title).join(" ") });
+  if (extra.plan !== undefined) {
+    add(PLAN_PAGE, planOnSite(model, extra.plan));
+    search.push({ t: PLAN_WORDS.title, k: "The run", u: PLAN_PAGE, x: PLAN_WORDS.lede, m: "odds chance chances drop rates upgrades upgraded rare likely elites hard fights shops offers route map" });
+  }
   add("manual.html", manualPage(model, manual));
   search.push({ t: "The manual", k: "Manual", u: "manual.html", x: manual.lede, m: manual.sections.map((x) => x.title).join(" ") });
   add("cases/index.html", casesIndex(model));

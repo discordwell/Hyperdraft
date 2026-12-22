@@ -6,7 +6,7 @@
 import type { GameShape, TestClock } from "../game.ts";
 import { introFacts } from "../game.ts";
 import type { AudioProbe, GamePageFacts, Rect, ShellHooks, StageCueRecord } from "../page.ts";
-import { ATTR, INTRO_TAG, MOMENT_TAG, MOTION_TAG, NAMES_TAG, STRUCK_POSES, introScreenOf, isPageKind } from "../page.ts";
+import { ATTR, DEALS_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, NAMES_TAG, STRUCK_POSES, introScreenOf, isPageKind } from "../page.ts";
 import type { MotionSetting } from "../game.ts";
 import { pageKindOf } from "../app/App.tsx";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
@@ -28,7 +28,7 @@ type ErrorMark = { readonly console: number; readonly store: number; readonly re
 /** A tag's value (`page:newRun` → "newRun"), or undefined. */
 export const tagValue = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
 
-export function installHooks<G extends GameShape>(store: Store<G>, clock: TestClock, ready: Promise<void>, audio: { probe(): AudioProbe } | null = null): ShellHooks {
+export function installHooks<G extends GameShape>(store: Store<G>, clock: TestClock, ready: () => Promise<void>, audio: { probe(): AudioProbe } | null = null): ShellHooks {
   const origError = console.error.bind(console);
   console.error = (...args: unknown[]) => {
     consoleErrors.push(args.map(String).join(" "));
@@ -103,7 +103,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
   const hooks: ShellHooks = {
     version: 2,
     gameId: game.id,
-    ready: () => ready.then(untilIdle),
+    ready: () => ready().then(untilIdle),
     frames: () => game.frames.scripted(store.pageVariantName()),
     loadSave: async (save) => {
       cues = [];
@@ -117,6 +117,7 @@ export function installHooks<G extends GameShape>(store: Store<G>, clock: TestCl
       await untilIdle();
     },
     place: async (tags) => {
+      store.openDeals(tags.includes(DEALS_TAG));
       const page = tagValue(tags, "page");
       if (page === "newRun") store.openNewRun();
       const drawer = tagValue(tags, "drawer");

@@ -109,8 +109,12 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     cards[at!] = { ...slot, price: idiv(slot.price, 2), full: slot.price };
   }
   const relics: FenceStock["relics"] = [];
-  const relicChoices = relicPool(game, run, ["common", "uncommon", "rare", "fence"]);
+  // A shop that always has some of its own (content `Fence.ownRelics`) draws those first and none of them after.
+  const always = eco.fence.ownRelics ?? 0;
+  const ownChoices = always > 0 ? relicPool(game, run, ["fence"]) : [];
+  const anyRelic = relicPool(game, run, always > 0 ? ["common", "uncommon", "rare"] : ["common", "uncommon", "rare", "fence"]);
   for (let j = 0; j < eco.fence.relics; j++) {
+    const relicChoices = j < always && ownChoices.length > 0 ? ownChoices : anyRelic;
     // Rule 129: an owned relic changes the stock only where it would have been drawn.
     const relic = drawFrom(run.seed, key, RELIC_ROLLS + j, relicChoices, (r) => r);
     if (relic === undefined) break;
@@ -163,7 +167,7 @@ export function removableAt(game: Game, deck: readonly { readonly card: string }
     if (def.type === "junk") return def.leaves !== "never";
     // A basic card is the setting's to add and remove, free (content `basic`; ask T3-settings).
     if (def.basic === true) return false;
-    if (def.kept === true && copies(def.id) <= 1) return false;
+    if (def.kept === "every" || (def.kept === true && copies(def.id) <= 1)) return false;
     return def.type !== "attack" || attacks > 1;
   });
 }

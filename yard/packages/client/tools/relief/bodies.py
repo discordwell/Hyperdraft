@@ -481,6 +481,10 @@ def reaches(part, parts, m, z, over, j, tall):
         _, _, far = reach_of(j[part], H, W)
         low = far[m & (yy > j[part][1][1])]
         under = (under | (grown & cloth & ~m)) & (yy > j[part][0][1]) & (far < max(0.055 * tall, np.percentile(low, 90) if low.size else 0))
+    if part[:3] == "arm" and m.any():
+        # An arm runs in no thicker than it shows: the bend of an elbow is not webbed with skin.
+        _, _, far = reach_of(chain_of(part, j), H, W)
+        under &= far < np.percentile(far[m], 90)
     if part == "body":
         # The collar goes on round behind the neck, so a head that turns opens nothing.
         under |= reach & (np.hypot(yy - j["neck"][1], xx - j["neck"][0]) < 0.06 * tall)
@@ -642,7 +646,8 @@ def build(name, spec, cutter, readings, out):
             if hand is not None and hand.any():
                 far = np.where(hand, ndi.distance_transform_edt(~m), 1e9)
                 z = np.where(m, np.median(z[far < far.min() + 12]), z)
-        under = reaches(part, parts, m, z, over, j, tall)
+        # What stands on the floor beside him (a barrel, a cage's wire) ends where it shows.
+        under = np.zeros((H, W), bool) if j.get(part) == "root" else reaches(part, parts, m, z, over, j, tall)
         over = over | m
         # What runs in under others has no hairs; what shows keeps every one.
         full = m | (cv2.morphologyEx((m | under).astype(np.uint8), cv2.MORPH_OPEN, disc(9 if part == "body" else 3)) > 0)
