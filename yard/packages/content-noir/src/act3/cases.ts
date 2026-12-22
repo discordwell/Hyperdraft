@@ -49,7 +49,7 @@ export const manInTheRain: CaseDef = {
   beats: inOrder(
     step("his_chalked_palms", "Look at his hands", [symbols(5, "lens", "lips")], { at: 0.32, pose: "look" }),
     step("say_his_name", "Say his name", [defeat({ cast: MAN_IN_THE_RAIN_NAME }), symbols(5, "lips")], {
-      at: 0.34, pose: "lips", names: { cast: MAN_IN_THE_RAIN_NAME }, startProgress: [{ flag: JOE_NAMED, amount: 2 }],
+      at: 0.34, pose: "lips", names: { cast: MAN_IN_THE_RAIN_NAME }, startProgress: [{ flag: JOE_NAMED, amount: 3 }],
       onFill: [{ op: "if", cond: { cond: "compare", of: { count: "enemiesNamed", enemy: HOLLOW_MAN }, atLeast: 1 }, then: [fleeAll(HOLLOW_MAN)], else: [setFlag(JOE_PUT_DOWN)] }],
     }),
   ),
