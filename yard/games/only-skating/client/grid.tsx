@@ -37,6 +37,7 @@ import { game } from "../content/index.ts";
 import type { CaseLine } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { POCKET, SIGN_RED } from "./skin/palette.ts";
+import { WantsOut, heldAt, quitterOf } from "./quits.tsx";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
 import { ART, FIG, KINDS, TERM, kindGlyph, pageObs, partyGlyph, partyOfMark, stopTerm } from "./shape.tsx";
@@ -107,8 +108,8 @@ export function BehindItem(props: { readonly o: Observation | null }) {
 
 // ---- what a stop shows ---------------------------------------------------------------------------------------------------
 
-/** A stop as the core's map holds it: the shell's facts, and the marks of the case standing there (core `MapStopView.marks`). */
-export type Stop = MapStopFacts & { readonly marks?: readonly string[]; readonly detour?: true };
+/** A stop as the core's map holds it: the shell's facts, the marks of the case standing there, and what its side road holds (core `MapStopView`). */
+export type Stop = MapStopFacts & { readonly marks?: readonly string[]; readonly detour?: true; readonly holds?: string };
 
 /** A stop on the undercity's side road (core `MapStopView.detour`): it stands below the street. */
 const isBelow = (s: MapStopFacts): boolean => (s as Stop).detour === true;
@@ -165,7 +166,8 @@ export function stopWords(s: Stop, word: string, act: number | null = null): { r
   const who = party !== null ? `${partyName(party)}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : named !== null ? `${named}${spot === null ? "" : `, ${AT_SPOT[spot]}`}.` : null;
   const kinds = spotKindsOf(s);
   const helps = kinds.length === 0 ? null : `The spot helps ${kinds.map((k) => KIND_SAID[k]).join(" and ")} tricks: ${kinds.map((k) => `${KIND_SAID[k]} for ${KIND_GIVES[k]}`).join(", ")}.`;
-  const line = [stopLine(s), who ?? "", helps ?? ""].filter((x) => x !== "").join(" ");
+  const held = s.holds === undefined ? null : quitterOf(s.holds);
+  const line = [stopLine(s), who ?? "", held === null ? "" : `${held.who} waits past him, and wants out: ${held.name}.`, helps ?? ""].filter((x) => x !== "").join(" ");
   return { title: says === "" ? word : `${word}: ${says}`, line };
 }
 
@@ -189,6 +191,8 @@ export type ZineGeometry = {
   readonly skyH: number;
   /** The pocket under the street the undercity's stops stand in, its name along its foot; null on a page with no such road. */
   readonly below: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
+  /** The room in the pocket past Old No, for whoever waits there; null where nobody does, and down a drawer's column. */
+  readonly past: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
   at(id: string): { readonly x: number; readonly y: number };
   sizeOf(s: Pick<MapStopFacts, "kind">, open: boolean): number;
 };
@@ -203,6 +207,8 @@ const BOSS = 1.5;
 const OPEN = 1.1;
 /** The least room between two stops' rings, and the plain stop's sizes: largest, and least on the page and in the drawer. */
 const GAP = 8;
+/** How wide the room past Old No may be, in heights of the pocket. */
+const PAST_WIDE = 3.9;
 /** The line under the undercity's stops its name stands on. */
 const BELOW_NAME_H = 24;
 const MOST = 64;
@@ -260,7 +266,9 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
   const ends = lower.map((s) => alongOf(at.get(s.id)!.y));
   const half = (stop * HARD * OPEN) / 2 + 3 * GAP;
   const from = Math.min(...ends) - half;
-  const to = Math.max(...ends) + half;
+  const last = Math.max(...ends) + half;
+  const past = orient === "across" && heldAt(map) !== null ? Math.min(long - 2 * GAP - last, PAST_WIDE * pocketOf(stop)) : 0;
+  const to = last + past;
   return {
     orient,
     stop,
@@ -268,6 +276,7 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
     skyH,
     sizeOf,
     below: lower.length === 0 ? null : orient === "across" ? { x: from, y: skyH + short, w: to - from, h: pocketOf(stop) } : { x: short, y: from, w: pocketOf(stop), h: to - from },
+    past: past <= 0 ? null : { x: last - 2 * GAP, y: skyH + short + GAP, w: past, h: pocketOf(stop) - 2 * GAP },
     at: (id) => {
       const p = at.get(id) ?? { x: 0.5, y: 0.5, row: 0 };
       const along = alongOf(p.y);
@@ -338,6 +347,7 @@ export function ZineMap(props: ZineMapProps) {
   const { map, w, h } = props;
   const geo = zineGeometry(map, w, h, game, props.keyApart === true);
   const [course, toggle] = useCourse(map);
+  const held = heldAt(map);
   const glyphs = mapGlyphs();
   const hard = hardKinds();
   const byId = new Map(map.stops.map((s) => [s.id, s as Stop]));
@@ -386,6 +396,8 @@ export function ZineMap(props: ZineMapProps) {
         })}
       </svg>
       {geo.orient === "across" && <Keeper map={map} geo={geo} />}
+      {geo.orient === "across" && <RoadSigns map={map} geo={geo} />}
+      {geo.past !== null && held !== null && held.stop.been !== "taken" && <WantsOut relic={held.relic} {...geo.past} faded={held.stop.been === "passed"} />}
       {map.stops.map((s) => {
         const stop = s as Stop;
         const p = geo.at(s.id);
@@ -437,7 +449,8 @@ export function ZineMap(props: ZineMapProps) {
 
 /**
  * The undercity on the page: a hole worn in the paper under the street, wet black, with a red lamp down it and something
- * long moving behind the stops. Its name and what it pays run along its foot. A picture, never a control.
+ * long moving behind the stops. Its name and what it pays stand at its mouth, or run along its foot where there is no room
+ * beside it. A picture, never a control.
  */
 function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; readonly w: number; readonly h: number; readonly across: boolean }) {
   const { x, y, w, h } = props.box;
@@ -472,11 +485,49 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
         ))}
         <path d={d} fill="none" stroke={POCKET.lip} strokeWidth={1.2} strokeLinejoin="round" opacity={0.55} />
       </svg>
-      <div className="row" style={{ position: "absolute", left: x + 14, top: y + h - BELOW_NAME_H - 4, width: w - 28, height: BELOW_NAME_H, gap: 10, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", overflow: "hidden", textShadow: `0 1px 2px ${POCKET.shade}` }}>
-        <span className="display" style={{ fontSize: props.across ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1 }}>The Undercity</span>
-        {props.across && <span style={{ color: "var(--game-spin)" }}>Pays {UNDER_PAYS === 2 ? "double" : `×${UNDER_PAYS}`}</span>}
-      </div>
+      {props.across ? (
+        <div className="col" style={{ position: "absolute", right: props.w - x + 14, top: y + h * 0.34, gap: 2, alignItems: "flex-end", whiteSpace: "nowrap", textShadow: `0 1px 2px ${POCKET.shade}` }}>
+          <span className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: 1 }}>The Undercity</span>
+          <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", color: "var(--game-spin)" }}>
+            <Glyph name="gold" size={18} />
+            Fights pay {UNDER_PAYS === 2 ? "double" : `×${UNDER_PAYS}`}
+          </span>
+        </div>
+      ) : (
+        <div className="row" style={{ position: "absolute", left: x + 14, top: y + h - BELOW_NAME_H - 4, width: w - 28, height: BELOW_NAME_H, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", overflow: "hidden", textShadow: `0 1px 2px ${POCKET.shade}` }}>
+          <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1 }}>The Undercity</span>
+        </div>
+      )}
     </div>
+  );
+}
+
+/** Who waits at a stop of the undercity, by the case it names: the foes there, or what the stop is. */
+function whoWaits(s: Stop, word: string, up: boolean): string {
+  const kase = Object.values(game.content.cases).find((c) => c.name === s.name);
+  const foes = kase === undefined ? [] : [...new Set(kase.enemies.map((e) => game.content.enemies[e.enemy]?.name ?? ""))].map((n) => n.replace(/^The /, ""));
+  return foes.length > 0 ? foes.join(", ") : up ? `${word}, ladder up` : word;
+}
+
+/** Along the undercity's foot, under each of its stops, who waits there or what it is, so the whole road is read from the hole. A picture: each stop's own tooltip says it too. */
+function RoadSigns(props: { readonly map: MapFacts; readonly geo: ZineGeometry }) {
+  const { map, geo } = props, box = geo.below;
+  if (box === null) return null;
+  const under = new Set(map.stops.filter(isBelow).map((s) => s.id));
+  return (
+    <>
+      {map.stops.filter(isBelow).map((s) => {
+        const p = geo.at(s.id);
+        const up = map.paths.some(([a, b]) => a === s.id && !under.has(b)) && map.paths.some(([a, b]) => a === s.id && under.has(b));
+        // The last one's part hangs under its ring: its name stands left of that.
+        const last = (s as Stop).pays?.relic === true && s.been === undefined;
+        return (
+          <span key={s.id} aria-hidden="true" data-road-sign={s.id} style={{ position: "absolute", left: last ? p.x - 20 : p.x, top: box.y + box.h - BELOW_NAME_H - 2, height: BELOW_NAME_H, display: "flex", alignItems: "center", transform: `translateX(${last ? "-100%" : "-50%"})`, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1, pointerEvents: "none", textShadow: `0 1px 2px ${POCKET.shade}`, opacity: s.been === undefined ? 1 : 0.5 }}>
+            {whoWaits(s as Stop, map.kinds[s.kind] ?? s.kind, up)}
+          </span>
+        );
+      })}
+    </>
   );
 }
 

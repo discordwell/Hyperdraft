@@ -3,23 +3,27 @@
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
 import type { CaseLine, LineRun, LineState } from "../types.ts";
-import { emptyBar } from "../types.ts";
+import { KINDS, emptyBar } from "../types.ts";
+import { NO_COMPANY, noCompany } from "./company.ts";
 import { caseLineOf } from "./data.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The spot of a fight whose case names none (the check names it): a floor, the plainest ground, of spin. */
 const NO_SPOT: CaseLine = { spot: "floor", kinds: ["spin"] };
 
-/** The line as a fight opens: empty but for a bar the run kept (`keepLine`), the closing-in count at 0 (as if she had just landed), the spot from the case. */
+/** The line as a fight opens: empty but for the bar the run kept (`keepLine`) and what the worms have eaten, the closing-in count at 0 (as if she had just landed), the spot from the case. */
 export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
   const t = lineTuning(es.game);
   const kase = caseLineOf(es.game, es.enc.caseId) ?? NO_SPOT;
   const ultimate = kase.ultimate === "always" || (kase.ultimate === "codex" && t.bargain === "codex");
+  const company = kept?.company ?? NO_COMPANY;
+  const bar = kept?.bar == null ? emptyBar() : { ...kept.bar };
+  for (const k of KINDS) bar[k] += company.eaten[k];
   return {
     cards: [],
     trickPoints: 0,
     plainPoints: 0,
-    bar: kept?.bar == null ? emptyBar() : { ...kept.bar },
+    bar,
     grip: 0,
     closing: 0,
     held: 0,
@@ -66,14 +70,16 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
     sponsored: false,
     wonWith: null,
     notches: kept?.notches ?? {},
+    company,
   };
 }
 
-/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with; and the Notched Deck's points. Null for nothing. */
+/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with; the Notched Deck's points; and what whoever came with her has done. Null for nothing. */
 export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null): LineRun | null {
   const notches = s?.notches ?? before?.notches ?? {};
   const bar = s !== null && es.enc.outcome === "victory" && es.run.relics.includes(part("long_ride_home")) ? { ...(s.wonWith ?? s.bar) } : null;
-  return bar === null && Object.keys(notches).length === 0 ? null : { bar, notches };
+  const company = { ...(s?.company ?? before?.company ?? NO_COMPANY), free: [] };
+  return bar === null && Object.keys(notches).length === 0 && noCompany(company) ? null : { bar, notches, company };
 }
 
 /**

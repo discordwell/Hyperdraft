@@ -240,6 +240,7 @@ Where a part comes from is half of what it does.
 - **A boss's own part** is always one of the three offered. The Pay Wagon has The Strongbox and the Cook has The Cleaver. The other boss parts can come from any boss.
 - **The rest** can turn up at any shop or hard fight. A shop asks 200 coin for a common part, 300 for an uncommon and 400 for a rare.
 - **A boss** also takes a card out of her deck, one she picks.
+- **The Undercity** holds one of its own three a run, past Old No, and nobody else has it: the part that is somebody (below).
 
 A list with nothing left to give deals an ordinary part.
 
@@ -309,6 +310,18 @@ A part that only does something beside something else you have is not offered to
 | **Unbending Plate** | rare | Your Block stays from turn to turn. | the Unbending Captain's own | A wall that is never taken down, for a deck that builds one. |  |
 | **Bolt Cutters** | uncommon | On the map, you can go to any stop on the next row. | dealt anywhere | Every shop and every hard fight is in reach. |  |
 | **All-Nighter** | uncommon | At a Rest you fix two cards. You can't sleep there any more. | dealt anywhere | Health is not coming back, so be better. |  |
+
+### Who comes up from the Undercity
+
+One of the Management has had enough and quits: it waits past Old No, large, on the map from the run's first stop, and whoever beats Old No takes it along beside what he pays. It is one of the ones met on the way down, and it does in every fight after it, for him, what it did down there to him. It stands behind him in every fight and has its count over its head. Each takes hold of another moment of a turn, so each asks for another deck (`mechanics/line/company.ts`; `content/map.ts` `detours.holds`).
+
+| Part | Who | Says | What it does to a run |
+|---|---|---|---|
+| **Can of Worms** | a handful of Brother Many | It eats the first card you play each fight, for good. Every fight starts with all the tricks it has eaten on the bar. | A pick is food. A 540 fed is three spins at the start of every fight there is, and the deck gets smaller as the bar gets longer. |
+| **Finders Keepers** | Lost Property (only on a road he stands on) | Each turn it keeps the last card left in your hand. The next fight starts with all of them in your hand, free. | The dear cards are the ones to be left with, and every turn asks: now, or free next time. |
+| **Stamp of Approval** | the Inspector (only on a road he stands on) | Each time you beat your best landing, the last trick in it is free for good. | Which trick goes last, and whether to ride once more to beat the number. |
+
+Put aside: a card no page above shows (in a fight of two or three turns it is in hand half the time, so half the nights he paid for it, it is not there) and a door in Act 2 (nothing changes for the eight stops until then).
 
 ### The parts from before
 

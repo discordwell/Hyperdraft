@@ -502,6 +502,31 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     did: (n) => `${n} fixed`,
     worth: (w) => 0.4 * w.card,
   },
+
+  // ---- who came up out of the undercity with her (`company.ts`) -------------------------------------------------------------
+  can_of_worms: {
+    works: (c) => c.card.rarity === "starter",
+    says: () => "It eats the first card you play each fight, for good. Every fight starts with all the tricks it has eaten on the bar.",
+    did: (n) => `${n} on the bar`,
+    // A symbol a fight, over the fights still to come, and a weak card fewer after each.
+    worth: (w) => 4 * w.symbol("spin") + 2 * w.card,
+    makes: ["bar"],
+  },
+  finders_keepers: {
+    works: (c) => costOf(c) >= 2,
+    says: () => "Each turn it keeps the last card left in your hand. The next fight starts with all of them in your hand, free.",
+    did: (n) => `${n} for the next fight`,
+    worth: (w) => 2 * (w.card + 1.3 * w.energy),
+    reads: ["energy"],
+  },
+  stamp_of_approval: {
+    works: (c) => isTrick(c.card) && costOf(c) >= 2,
+    says: () => "Each time you beat your best landing, the last trick in it is free for good.",
+    did: (n) => `${n}, your best`,
+    // Four or five stamped by the middle of what is left of the run, each in her hand about once a fight.
+    worth: (w) => 4 * 1.2 * w.energy,
+    reads: ["land", "energy"],
+  },
 };
 
 /** A part's words by key at a tuning. */

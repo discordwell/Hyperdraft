@@ -23,6 +23,7 @@ import type { LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
 import { addPoints, fire, hurtable, loseHealth, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
+import { companyOpens } from "./company.ts";
 import { FOE_STATUS, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { partNow } from "./fit.ts";
 import { habitsAtTurnStart } from "./habits.ts";
@@ -178,7 +179,10 @@ export function lineTurnStart(es: EncSim, s: LineState): void {
   s.wipedOut = false;
   // Her Block is what the turn's start has left of it.
   if (es.enc.turn > 1 && !keepsAll(s) && holds(es, "unbending_plate")) partDid(es, "unbending_plate", es.enc.player.block);
-  if (es.enc.turn === 1) fightOpens(es, s);
+  if (es.enc.turn === 1) {
+    companyOpens(es, s);
+    fightOpens(es, s);
+  }
   if (es.enc.outcome !== null) return;
   if (s.rode) {
     // Their turn took health while the line rode: 1 Grip covers the whole turn, or she wipes out.

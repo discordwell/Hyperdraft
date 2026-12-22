@@ -50,6 +50,7 @@ import type { ShelfCard, Size } from "./shop.tsx";
 import { PartForSale, Price, SHELF_WORDS, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
 import { FitStrip, fitsOf } from "./fit.tsx";
+import { QuitsHead } from "./quits.tsx";
 import { StashThings, WORK } from "./stash.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
 
@@ -456,6 +457,7 @@ function Reward(props: Props) {
           </h2>
         )}
         {choice?.choice === "thing" && <StashThings things={choice.options} legal={legal} size={{ w: 172, h: 240 }} gap={28} />}
+        {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.min(300, Math.round(body.h * 0.4))} />}
         {/* A part offered (the first stash's, a hard fight's, a boss's): its picture, name and what it does, the button that takes it. */}
         {relics.length > 0 && (
           <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>

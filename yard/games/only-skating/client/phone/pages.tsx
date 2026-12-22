@@ -38,6 +38,7 @@ import { FightWon, PlaceBehind, ToldLine, WorkAsked, atPump, fixCloser, fixKey, 
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { FitStrip, fitsOf } from "../fit.tsx";
+import { QuitsHead } from "../quits.tsx";
 import { StashThings } from "../stash.tsx";
 import { PartForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
 import { PhoneBar } from "./bar.tsx";
@@ -456,6 +457,7 @@ function PhoneReward(props: Props) {
         </h2>
       )}
       {choice?.choice === "thing" && <StashThings things={choice.options} legal={legal} size={CARD} gap={PHONE.gap * 2} />}
+      {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.round(r.h * 0.34)} phone />}
       {relics.length > 0 && (
         <div data-region="options" style={{ display: "flex", flexDirection: across ? "row" : "column", width: "100%", gap: PHONE.gap, alignItems: "stretch", justifyContent: "center", flexShrink: 0 }}>
           {relics.map((x) => (
