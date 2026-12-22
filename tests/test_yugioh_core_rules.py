@@ -100,7 +100,7 @@ def test_running_out_of_cards_loses():
 
 
 def test_a_guess_at_a_card_that_let_something_pass():
-    """Right: the card is destroyed. Wrong: it stays, still hidden, and the guess costs 1000. Once a turn."""
+    """Right: the card is destroyed. Wrong: it stays, still hidden, and the guess costs life. Once a turn."""
     def watched(*backs: str) -> Scene:
         s = Scene(mine=["Luster Dragon", "Spear Dragon"], theirs=["Sangan"], their_backs=backs)
         assert not s.moves("guess")  # it has seen nothing yet

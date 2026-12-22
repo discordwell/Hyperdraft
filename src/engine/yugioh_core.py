@@ -1210,8 +1210,7 @@ def moves(d: Duel, every: bool = False) -> list[Move]:
         if "from_grave" in card.tags and card.call(d, seat, cid):
             out.append(("call", cid, ()))
     if not d.flag("guessed", seat):
-        out += [("guess", b.id, (what,)) for b in d.back[1 - seat] if b is not None and not b.up and b.id not in d.known
-                and any(kind in GUESSES for kind, _ in b.seen) for what in GUESSES]
+        out += [("guess", cid, (what,)) for cid in guessable(d, 1 - seat) for what in GUESSES]
     if d.turn > 1 and d.phase != "after":
         targets = None
         for m in d.field[seat]:
@@ -1233,7 +1232,13 @@ def could_hide(d: Duel, seat: int) -> list[str]:
 
 
 GUESSES = ("attack", "summon", "neither")  # what a face-down card may be said to answer
-GUESS_COST = 1000
+GUESS_COST = 1500
+
+
+def guessable(d: Duel, seat: int) -> list[str]:
+    """The face-down cards of ``seat`` that have let an attack or a summon pass, so that the other side may guess at them."""
+    return [b.id for b in d.back[seat] if b is not None and not b.up and b.id not in d.known
+            and any(kind in GUESSES for kind, _ in b.seen)]
 
 
 def guessed_right(card: Card, what: str) -> bool:

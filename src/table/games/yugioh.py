@@ -130,6 +130,7 @@ class Yugioh(TableGame):
                     {"card": face(l[0]) if l[0] not in cards or "hidden" in cards[l[0]] else l[0],
                      "by": "you" if l[1] == me else "foe", "targets": [p for p in l[3] if p in d.name], "undone": not l[4]}
                     for l in d.chain],
+                "guess": {"at": Y.guessable(d, foe), "cost": Y.GUESS_COST, "done": you["guessed"]},
                 "asks": self._asks(d, me, face), "clashes": self._clashes(d, me), "unseen": self._unseen(d, foe),
                 "cards": cards}
 
@@ -303,6 +304,9 @@ def _told(b: dict[str, Any]) -> str:
             if _known(clash, dict):
                 out.append(f"Attack [{telling.short(a)}] -> {'directly' if t == 'face' else f'[{telling.short(t)}]'}: {_clash_told(clash)}")
     left = [f"{say(c['name'])}{f' x{say(c["left"])}' if c['left'] != 1 else ''}" for c in _known(b.get("unseen"), list) if _known(c, dict)]
+    if b["active"] == "you" and (at := _known(_known(b.get("guess"), dict).get("at"), list)) and b["guess"].get("done") is not True:
+        out.append(f"You may guess at {', '.join('[' + telling.short(c) + ']' for c in at if isinstance(c, str))}: wrong costs "
+                   f"{say(b['guess']['cost'])}")
     out.append("Cards of theirs not seen yet: " + (", ".join(left) or "none"))
     return "\n".join(out)
 
