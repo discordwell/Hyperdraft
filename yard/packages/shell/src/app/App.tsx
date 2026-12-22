@@ -60,9 +60,9 @@ tips.setWiki((page) => wiki.open(page));
  * form that fits the window inside the device's insets (layout/screens.ts `boxOf`; a game that names none, the desk's),
  * as wide as the window for a game that asks (`GameClient.fillsWindow`).
  */
-function useBox(forms: readonly Form[], fills: boolean): BoxResult {
+function useBox(forms: readonly Form[], fills: boolean, bleeds: boolean): BoxResult {
   const v = useViewport();
-  return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets, fills), [v.w, v.h, v.insets, forms, fills]);
+  return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets, fills, bleeds), [v.w, v.h, v.insets, forms, fills, bleeds]);
 }
 
 /** Why no box fits now (layout/screens.ts `BoxResult`). */
@@ -320,7 +320,7 @@ export function App() {
   const snap = useSnap();
   const { Stage } = useParts();
   const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
-  const fit = useBox(store.game.forms ?? DESK_ONLY, store.game.fillsWindow === true);
+  const fit = useBox(store.game.forms ?? DESK_ONLY, store.game.fillsWindow === true, store.game.bleeds === true);
   if (fit.ok) lastBox.set(store, fit.box);
   const { box: f, ask } = framing(fit, lastBox.get(store) ?? null, fingerCanTouch());
   // Keys go nowhere while the window asks: the page under the ask is out of sight.
@@ -453,7 +453,7 @@ export function App() {
       data-fills={store.game.fillsWindow === true ? "true" : undefined}
       inert={ask !== null}
       aria-hidden={ask !== null ? true : undefined}
-      style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
+      style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: f.bleed === undefined ? "clip" : "visible" }}
       onPointerDownCapture={(e) => {
         // The click a skip swallows is its own press's: a press that sends none (a right press, a press let go off the
         // window) leaves the next press's click alone. Regression (the kit's shell-things verify r1, 2026-12-20): a right

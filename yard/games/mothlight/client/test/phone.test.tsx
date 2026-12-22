@@ -1,0 +1,137 @@
+// The phone's own parts (client/phone/): where the fight's presses stand at every size a phone has, what a card at rest
+// says of itself, and the sea's rest.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { Clock, DesignBox, GameClient, GameShape, Rect } from "../../../../packages/shell/src/game.ts";
+import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
+import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
+import { game } from "../../content/index.ts";
+import client from "../index.tsx";
+import { makeCalm } from "../phone/calm.ts";
+import { halved } from "../phone/hand.tsx";
+import { phoneFight } from "../phone/layout.ts";
+import { marksOf } from "../phone/marks.ts";
+
+/** Phones on their side: the narrowest drawn, those named in the plan, a browser's low window, the largest. */
+const PHONES = [[667, 375], [712, 304], [740, 360], [756, 293], [844, 390], [932, 430]] as const;
+const phoneBox = (w: number, h: number, inset = 0): DesignBox => {
+  const r = boxOf({ w, h }, client.forms ?? [], { top: 0, right: inset, bottom: inset === 0 ? 0 : 21, left: inset }, true, client.bleeds);
+  if (!r.ok || r.box.form !== "phone") throw new Error(`no phone's box at ${w} by ${h}`);
+  return r.box;
+};
+const apart = (a: Rect, b: Rect) => a.x + a.w <= b.x + 0.5 || b.x + b.w <= a.x + 0.5 || a.y + a.h <= b.y + 0.5 || b.y + b.h <= a.y + 0.5;
+
+describe("the fight on a phone", () => {
+  for (const [w, h] of PHONES) for (const inset of [0, 47]) {
+    if (w - 2 * inset < 700) continue;
+    it(`${w} by ${h}${inset > 0 ? " under a notch" : ""}: every press is 44 px of the glass, in the window and off the others`, () => {
+      const box = phoneBox(w, h, inset), { size } = box;
+      for (const foes of [[1], [1, 2], [1, 2, 3]]) {
+        const l = phoneFight(box, foes);
+        const pressed = { energy: l.energy, piles: l.piles, undo: l.undo, lantern: l.lantern, end: l.end };
+        for (const [name, r] of [...Object.entries(pressed), ...l.columns.map((c) => [c.id, c.r] as const)]) {
+          expect.soft(Math.min(r.w, r.h) * box.scale, name).toBeGreaterThanOrEqual(43.9);
+          expect.soft(r.x >= 0 && r.y >= 0 && r.x + r.w <= size.w && r.y + r.h <= size.h, `${name} in the window`).toBe(true);
+        }
+        const beside = [l.energy, l.piles, l.undo, l.lantern, l.end, l.hand];
+        for (const [i, a] of beside.entries()) for (const b of beside.slice(i + 1)) expect.soft(apart(a, b), JSON.stringify([a, b])).toBe(true);
+        for (const [i, a] of l.columns.entries()) for (const b of l.columns.slice(i + 1)) expect.soft(apart(a.r, b.r)).toBe(true);
+      }
+    });
+    it(`${w} by ${h}${inset > 0 ? " under a notch" : ""}: ten cards each leave a finger's width in sight`, () => {
+      const box = phoneBox(w, h, inset), l = phoneFight(box, [1]), slots = l.slots(10);
+      for (const [i, s] of slots.entries()) if (i > 0) expect((s.x - slots[i - 1]!.x) * box.scale).toBeGreaterThanOrEqual(44);
+    });
+  }
+});
+
+describe("a card at rest in a phone's hand", () => {
+  const cards = Object.values(game.content.cards);
+  /** Every card of the game, plain and upgraded, as a deck says it. */
+  const told = (): readonly { readonly name: string; readonly text: string }[] => {
+    const state = structuredClone(client.frames.scripted().find((f) => f.id === "fight")!.save) as GameState;
+    const deck = [0, 1].flatMap((tier) => cards.map((c) => ({ card: c.id, tier, lifetime: "run" }))).map((c, i) => ({ ...c, uid: 900 + i, origin: String(900 + i) }));
+    state.run.deck = Object.fromEntries(deck.map((c) => [c.uid, c])) as never;
+    return client.engine.observe({ ...state, screen: { screen: "board" } as never }).run.deck;
+  };
+
+  it("shows only numbers its own words say", () => {
+    const all = told();
+    expect(all.length).toBe(cards.length * 2);
+    for (const c of all) for (const m of marksOf(c.text)) for (const n of m.n.split("×")) expect(c.text, c.name).toMatch(new RegExp(`\\b${n}\\b|twice`));
+    expect(all.filter((c) => marksOf(c.text).length > 0).length).toBeGreaterThan(all.length / 2);
+  });
+
+  it("leaves out what waits for a turn, a card or an if", () => {
+    expect(marksOf("Deal 6 damage. If this kills, gain 1 energy. Next turn, draw 2 cards.")).toEqual([{ glyph: "hit", n: "6" }]);
+    expect(marksOf("Gain 8 Block. Apply 2 Shaken. Draw 1 card.").map((m) => m.glyph)).toEqual(["guard", "shaken", "draw"]);
+  });
+
+  it("breaks a long name once at most, and loses no letter", () => {
+    for (const c of cards) for (const word of c.name.split(" ")) expect(halved(word).replace("\u00AD", "")).toBe(word);
+  });
+});
+
+it("lets the sea lie still after a while without a touch, and run on from there, with no leap", () => {
+  let now = 0, touched = 0;
+  const calm = makeCalm(() => true, () => now, () => touched);
+  const run = (ms: number, moving = false) => {
+    let sea = calm.at(now, moving), most = 0;
+    for (const end = now + ms; now < end; ) {
+      now += 16;
+      const next = calm.at(now, moving);
+      most = Math.max(most, next - sea);
+      sea = next;
+    }
+    return { sea, most };
+  };
+  expect(run(10_000).sea).toBeCloseTo(10_000, -2);
+  expect(calm.rests()).toBe(false);
+  const still = run(20_000).sea;
+  expect(calm.rests()).toBe(true);
+  expect(run(60_000).sea).toBe(still);
+  touched = now;
+  const again = run(2_000);
+  expect(calm.rests()).toBe(false);
+  expect(again.most).toBeLessThanOrEqual(16);
+  expect(again.sea - still).toBeGreaterThan(1_500);
+  run(30_000, true);
+  expect(calm.rests()).toBe(false);
+});
+
+/** A clock that never moves: a page drawn once. */
+const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
+
+const page = (id: string): string => {
+  const save = client.frames.scripted().find((f) => f.id === id)?.save;
+  if (save === undefined || save === null) throw new Error(`no frame ${id}`);
+  const store = new Store<GameShape>({ randomSeed: () => 1, strict: false, game: client as unknown as GameClient<GameShape>, clock: still, storage: null, replayer: createReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(save as never);
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Page, { box: phoneBox(844, 390) })));
+};
+
+it("reads what is offered before it takes it: a tap on a card or a lantern opens it, and only its own button takes it", () => {
+  for (const [id, deed] of [["reward", "takeCard"], ["reward-relic", "takeRelic"]] as const) {
+    const html = page(id);
+    expect(html, id).toContain(`data-opens="${deed}:`);
+    expect(html, id).not.toContain(`data-action-key="${deed}:`);
+  }
+});
+
+it("has every action of a fight under a finger", () => {
+  for (const id of ["fight", "fight-choice"]) {
+    const html = page(id), { legal } = client.engine.observe(client.frames.scripted().find((f) => f.id === id)!.save as never);
+    for (const { key, action } of legal) {
+      if (action.t === "play" || action.t === "chooseCard") expect(html, key).toContain(`data-card-uid="${action.card}"`);
+      else if (action.t === "endTurn") expect(html).toContain('data-control="end-turn"');
+      else expect(html, key).toContain(`data-action-key="${key}"`);
+    }
+  }
+});

@@ -49,8 +49,10 @@ export type Fit = { readonly face: { readonly w: number; readonly h: number }; r
 /** The largest `n` cards can be drawn in a room, in as many rows as that takes; a room too small for them all scrolls. `under`: what stands below each. */
 export function fitCards(n: number, room: { readonly w: number; readonly h: number }, u: number, phone: boolean, under = 0): Fit {
   const face = phone ? FACE.phone : FACE.desk;
-  const gap = Math.max(phone ? 10 : 14, (n <= 4 ? 34 : 20) * u);
-  const most = phone ? 1 : DRAWN.most * u;
+  const roomy = (n <= 4 ? 34 : 20) * u;
+  // A phone's face is never drawn under its size, so what is left of the row is what stands between them.
+  const gap = phone ? Math.max(10, Math.min(roomy, n <= 4 ? (room.w - n * face.w) / Math.max(1, n - 1) : roomy)) : Math.max(14, roomy);
+  const most = phone ? 1.25 : DRAWN.most * u;
   const least = phone ? 1 : Math.min(most, DRAWN.least);
   let best = { size: 0, cols: 1 };
   for (let cols = 1; cols <= n; cols++) {
@@ -69,7 +71,8 @@ export const PHONE_SIDE = 118;
 /** The room a page's middle has (skin/pages.ts lays it out): `sides` for a page with something standing at each side, `lines` under its head. */
 export function roomOf(box: Box, sides: boolean, lines = 0): { readonly w: number; readonly h: number } {
   const u = unitOf(box);
-  const head = Math.max(8, 34 * u) + Math.max(21, 40 * u) * 1.15 + lines * Math.max(18, 32 * u);
+  // A phone's page full of cards has its head in the strip over it (phone/style.ts).
+  const head = box.form === "phone" && !sides ? 6 : Math.max(8, 34 * u) + Math.max(21, 40 * u) * 1.15 + lines * Math.max(18, 32 * u);
   const foot = Math.max(52, 88 * u);
   return { w: box.size.w - 2 * (sides ? (box.form === "phone" ? PHONE_SIDE : Math.max(124, 272 * u)) : Math.max(12, 40 * u)), h: box.size.h - barOf(box) - head - foot - Math.max(12, 34 * u) };
 }

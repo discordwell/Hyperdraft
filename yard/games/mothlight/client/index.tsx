@@ -38,6 +38,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   ns: namespaceOf(id),
   fillsWindow: true,
   forms: ["desk", "phone"],
+  bleeds: true,
   words: {
     intro: INTRO,
     title: env["VITE_YARD_TITLE"] ?? "Mothlight",

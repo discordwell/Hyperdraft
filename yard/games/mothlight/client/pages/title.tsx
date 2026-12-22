@@ -17,6 +17,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { art, titleSky } from "../art.tsx";
 import { Harbour } from "../crossing.tsx";
 import type { Shape } from "../engine.tsx";
+import { overWindow } from "../phone/edges.ts";
 import { Shore, unitOf } from "../shore.tsx";
 import { harbourStyle } from "../skin/harbour.ts";
 
@@ -38,10 +39,12 @@ export function Title({ box, model, send }: Props) {
   const save = model.shell.save;
   const go = save.kind === "ok";
   return (
-    <div className="harbour" data-region="title" style={{ position: "absolute", inset: 0, background: `url("${titleSky}") center/cover`, ["--u" as string]: `${unitOf(box)}px` }}>
-      <Harbour still={levelOf(model.shell.settings.motion) === "off"} />
+    <div className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px` }}>
+      <div aria-hidden="true" style={{ ...overWindow(box), background: `url("${titleSky}") center/cover` }}>
+        <Harbour still={levelOf(model.shell.settings.motion) === "off"} />
+        <div className="title-shade" />
+      </div>
       <style>{harbourStyle}</style>
-      <div className="title-shade" />
       <div className="title-side">
         <Name />
         <nav>

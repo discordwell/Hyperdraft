@@ -14,11 +14,15 @@ const LAMP = "255, 207, 120";
 const MOON = "214, 236, 246";
 /** Dark round a word's letters, so it reads over the sky, the moon and the lantern alike. */
 const RIM = `text-shadow: 0 0 3px rgb(${NIGHT}), 0 0 6px rgb(${NIGHT}), 0 1px 2px rgb(${NIGHT});`;
+/** Farther than any window goes past the box (phone/edges.ts). */
+const PAST = 260;
+/** What lies over a page dims or hides the scenery past the box too. */
+const OVER = (color: string) => `box-shadow: 0 0 0 ${PAST}px ${color};`;
 
 const CSS = `
 .ph { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ph button { text-transform: none; }
-.ph-shade { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.62) 30px, rgba(${NIGHT}, 0.86)); }
+.ph-shade { position: absolute; left: ${-PAST}px; right: ${-PAST}px; bottom: ${-PAST}px; pointer-events: none; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.62) 30px, rgba(${NIGHT}, 0.86) 150px); }
 
 /* The strip */
 .ph-strip { position: absolute; left: 0; right: 0; top: 0; height: ${TAP}; padding: 0 4px; display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--paper); z-index: var(--z-live); pointer-events: none; ${RIM} }
@@ -105,7 +109,7 @@ const CSS = `
 .ph-ask { display: grid; place-items: center; text-align: center; font-size: 16px; color: rgb(${LAMP}); }
 
 /* A card read before it is taken */
-.ph-sheet { position: absolute; inset: 0; z-index: calc(var(--z-dialog) + 1); display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); animation: ph-sheet 120ms ease-out; }
+.ph-sheet { position: absolute; inset: 0; z-index: calc(var(--z-dialog) + 1); display: flex; align-items: center; justify-content: center; gap: 12px; background: rgba(${NIGHT}, 0.93); ${OVER(`rgba(${NIGHT}, 0.93)`)} animation: ph-sheet 120ms ease-out; }
 @keyframes ph-sheet { from { opacity: 0; } to { opacity: 1; } }
 .ph-read { flex: none; }
 [data-form="phone"] .card-kind { font-size: ${SMALL} !important; }
@@ -126,16 +130,27 @@ const CSS = `
 .ph-deed { display: inline-flex; align-items: center; gap: 4px; }
 
 /* The pages between fights */
+[data-form="phone"] .shore-page[data-full] .shore-head { position: absolute; z-index: calc(var(--z-live) + 1); pointer-events: none; left: 150px; right: 210px; top: calc(-1 * var(--bar)); height: var(--bar); padding: 0; display: flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+[data-form="phone"] .shore-page[data-full] .shore-head p { margin: 0; }
+[data-form="phone"] .shore-page[data-full] .shore-main { padding-top: 6px; }
+[data-resting] .shore * { animation-play-state: paused !important; }
+[data-form="phone"] .shore-coast { overflow: hidden; }
 [data-form="phone"] .shore-page:not([data-wide]) { grid-template-columns: 118px minmax(0, 1fr) 118px; }
 [data-form="phone"] .shore [data-region="run-bar"] { background: linear-gradient(180deg, rgba(${NIGHT}, 0.7), transparent); }
 [data-form="phone"] [data-region="drawer-deck"] { width: 86% !important; }
-[data-form="phone"] .shore { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+[data-form="phone"] .shore { overflow: visible; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 [data-form="phone"] .shore :is(button.go, button.quiet) { min-height: ${TAP}; padding: 0 20px; font-size: 16px; }
 [data-form="phone"] .shore .stand-words span, [data-form="phone"] .shore .thing-words .asks, [data-form="phone"] .shore .ways-notes, [data-form="phone"] .shore .way span { font-size: 13px; }
+/* More below: the row at the foot of what scrolls fades out. */
+[data-form="phone"] .shore :is(.deal, .market)[data-scrolls] { -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; overscroll-behavior: contain; }
 [data-form="phone"] .shore .deal-card[data-gone] { opacity: 0.35; }
 [data-form="phone"] .shore .thing { transition: opacity 140ms; border-radius: 16px; }
 [data-form="phone"] .shore .things:has([data-picked]) .thing:not([data-picked]) { opacity: 0.5; }
 [data-form="phone"] .shore .thing[data-picked] .thing-words b { color: rgb(${LAMP}); }
+
+/* The shell's own layers, out to the window's edges */
+[data-form="phone"] :is([data-region="intro"], [data-wiki-scrim]) { ${OVER("var(--ground)")} }
+[data-form="phone"] [data-region^="drawer-"] { box-shadow: ${PAST}px 0 0 var(--ink), 0 ${PAST}px 0 var(--ink), 0 -${PAST}px 0 var(--ink), ${PAST}px ${PAST}px 0 var(--ink), ${PAST}px -${PAST}px 0 var(--ink), -8px 0 24px var(--shadow) !important; border-radius: 0; border-left-color: transparent !important; }
 
 /* What a press says */
 .ph-rows { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; line-height: 1.3; }

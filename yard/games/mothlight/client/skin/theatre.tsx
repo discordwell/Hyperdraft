@@ -10,6 +10,7 @@ import { StandardStage } from "../../../../packages/shell/src/stage/Stage.tsx";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
+import { makeCalm } from "../phone/calm.ts";
 import { makeFray, say } from "./fray.ts";
 import type { Mood } from "./light.ts";
 import { CATCHES, beaconAt, eclipseOf } from "./light.ts";
@@ -137,7 +138,7 @@ export function Crossing(props: StageProps) {
     let show: ReturnType<typeof makeShow>;
     try { show = makeShow(surface, moodNow().act, moodNow().beacons); }
     catch (error) { console.warn("Using illustrated stage", error); fail(true); return; }
-    const pace = makePace();
+    const pace = makePace(), calm = makeCalm(() => latest.current.form === "phone");
     /** Foes felled: when each begins to go down, and when it is gone. */
     const felled = new Map<string, readonly [from: number, gone: number]>();
     let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
@@ -145,7 +146,7 @@ export function Crossing(props: StageProps) {
 
     function draw() {
       const now = latest.current, level = levelOf(now.motion()), reduced = level === "off", idle = !now.frozen && !reduced;
-      const stamp = driver.time.now(), time = idle ? stamp / 1000 : 0;
+      const stamp = driver.time.now(), sea = calm.at(stamp, false), time = idle ? sea / 1000 : 0;
       const { w, h } = now.scene.rect, unit = 5 / h;
       director.level = reduced ? "light" : level;
       director.prune(stamp);
@@ -154,7 +155,7 @@ export function Crossing(props: StageProps) {
       const cast = [...director.rigs.values()].map((rig) => {
         if (Number.isNaN(rig.born)) rig.born = stamp;
         feet = rig.feetY;
-        const pose = director.sampleOf(rig, stamp, { now: stamp, reduced, idles: idle, level, scale: w / 1440 });
+        const pose = director.sampleOf(rig, stamp, { now: sea, reduced, idles: idle, level, scale: w / 1440 });
         const rise = (pose.body?.rise ?? 0) * rig.height;
         // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
         const move = director.actAt(rig, stamp), act = move && show.plays(rig.who, move.name) ? move : null;
@@ -231,7 +232,8 @@ export function Crossing(props: StageProps) {
       seen = now;
       drew = false;
       const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp);
-      if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && after))) {
+      calm.at(stamp, moving);
+      if (moving || (!calm.rests() && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && after))) {
         drawn();
         previous = now;
         drew = true;
@@ -271,15 +273,17 @@ export function Harbour({ still }: { still: boolean }) {
     if (canvas === null || unavailable()) return;
     let show: ReturnType<typeof makeShow>;
     try { show = makeShow(canvas, 1, 0, 2); } catch { return; }
-    let frame = 0, previous = -100;
+    let frame = 0, previous = -100, sea = 0;
+    const calm = makeCalm(() => fit.current.form === "phone");
     const weather = makeWeather({ ...PLAIN, flame: 5 });
     const draw = (ms: number) => {
       show.size(fit.current.scale, fit.current.form);
-      const time = still ? 0 : ms / 1000;
+      const time = still ? 0 : sea / 1000;
       show.draw([{ id: "hero", art: "hero", x: show.half() * 0.5, y: -0.05, size: 2.5, sx: -1, sy: 1, turn: 0.02 * Math.sin(time * 0.6), attack: 0, hit: 0, alpha: 1, act: null, away: 0, sunk: 0 }], -1.5, weather.lights(1e6, time), () => {});
     };
     const tick = (ms: number) => {
-      if (ms - previous >= 32) { draw(ms); previous = ms; }
+      sea = calm.at(ms, false);
+      if (ms - previous >= 32 && !calm.rests()) { draw(ms); previous = ms; }
       if (!still) frame = requestAnimationFrame(tick);
     };
     tick(0);

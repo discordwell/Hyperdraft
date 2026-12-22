@@ -22,6 +22,7 @@ import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
 import { BehindItem, Crossings, MARKS, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
 import { LanternItem } from "./lantern.tsx";
 import { Deck } from "./pages/deck.tsx";
+import { windowIn } from "./phone/edges.ts";
 import { PhoneFightPage } from "./phone/fight.tsx";
 import { phoneFight } from "./phone/layout.ts";
 import { Strip } from "./phone/strip.tsx";
@@ -253,17 +254,17 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
   const uids = enemies.map((e) => e.uid);
   const l = box.form === "phone" ? phoneFight(box, uids) : layoutOf(box, uids, framedOf(dress, box, o));
   // The sea runs under the hand and the bar to every edge of the window: the page's own parts lie over it.
-  const { w, h } = box.size;
+  const sea = windowIn(box);
   return {
-    rect: { x: 0, y: 0, w, h },
+    rect: sea,
     mood: moodOf(o, v)!,
     backdrop: game.content.cases[enc.case.id]!.place.plate,
     figures: l.figures.map((f) => {
       const e = enemies.find((x) => enemyId(x.uid) === f.id);
-      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: f.feet, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false };
+      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: { x: f.feet.x - sea.x, y: f.feet.y - sea.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false };
     }),
     acting: null,
-    bandTop: l.bandTop,
+    bandTop: l.bandTop - sea.y,
   };
 }
 
