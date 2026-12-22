@@ -104,9 +104,10 @@ const economy: Economy = {
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   // 75, and 25 more each time (2.11).
   removal: { base: 75, step: 25 },
-  // LN538 (2026-12-19): seven cards at a hard fight's odds, five a fight could offer and two sold only at the shop
-  // (`SHOP_ONLY`), and three parts; no card at half price (2.11).
-  fence: { cards: 7, relics: 3, halfPrice: 0, shopOnly: 2, odds: "elite" },
+  // LN538 (2026-12-19): the cart holds more than a fight's three, and other things: ten cards at a hard fight's odds, five
+  // a fight could offer, three that Wheels has fixed already and two sold only here (`SHOP_ONLY`), one of the ten at half
+  // price, and three parts. It stays open until she leaves it.
+  fence: { cards: 10, relics: 3, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open" },
   // 2.11: a fight's three cards at common 60, uncommon 37 and rare 3 in a hundred; a hard fight's at 50, 40 and 10.
   offerOdds: { normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } },
   rarePity: { start: 0, perCommon: 0 },

@@ -36,7 +36,7 @@ import type { Shape } from "../shape.tsx";
 import { TERM, ZONE, mechOf, pageObs, stopTerm } from "../shape.tsx";
 import { bibleScene, endingOf, wonOf } from "../slice.tsx";
 import { CARD_W_LEAST, MECH_GLYPH, MECH_NUMBERED, foePlate, heroPlate, intentOf, layoutFor, nameInSight as deskNameInSight, slotsOf } from "../table.tsx";
-import { fixWords, overPictures, removalRowH, storyEnding, views } from "../views.tsx";
+import { fixWords, overPictures, storyEnding, views } from "../views.tsx";
 import { MapKey, keyFaces, layerOf } from "../grid.tsx";
 import { handUid, lay } from "./pack.tsx";
 
@@ -361,22 +361,6 @@ describe("the map's key on a phone (looker-screen 13)", () => {
     for (const m of stops) expect(m[2]!.replace(/<title>[^<]*<\/title>/g, "").replace(/<[^>]*>/g, "").trim(), m[1]).toBe("");
     // The key is not a fixed height that its wrapped rows overflow.
     expect(tagsWith(html, "data-region").find((t) => t.includes('data-region="map-key"'))).not.toMatch(/[;"]height:/);
-  });
-});
-
-// ---- looker-screen 1: the Shop's removal row cut mid-card -----------------------------------------------------------------
-
-describe("the Shop's removal row (looker-screen 1)", () => {
-  it("shows whole rows only, leaving the scroll strip's room where the deck holds more", () => {
-    const step = 151 + 12;
-    for (const room of [167, 200, 250, 296, 340, 500, 900]) {
-      for (const n of [5, 11, 17]) {
-        const h = removalRowH(room, n, (108 + 12) * 8);
-        expect((h + 12) % step, `room ${room}, ${n} cards`).toBe(0);
-        const rows = Math.ceil(n / 8);
-        if ((h + 12) / step < rows && room >= step - 12 + 44) expect(h + 44, `room ${room}, ${n} cards`).toBeLessThanOrEqual(room);
-      }
-    }
   });
 });
 

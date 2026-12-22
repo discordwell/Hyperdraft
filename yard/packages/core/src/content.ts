@@ -711,6 +711,13 @@ export type FenceDef = {
    */
   readonly shopOnly?: number;
   /**
+   * How many of the first shelf's reward cards come a tier up already, its slots just before the shop's own; absent,
+   * none. No fight offers a card made better, so a shop sells something else than a fight's three (LN538). Each costs
+   * `fixedMarkup` (basis points) more than its rarity's price.
+   */
+  readonly fixed?: number;
+  readonly fixedMarkup?: Bps;
+  /**
    * The offer odds (`offerOdds`) the first shelf's rarities are rolled at; absent, a normal fight's (only-skating's shop
    * sells at a hard fight's odds, its mechanic synthesis 2.11).
    */

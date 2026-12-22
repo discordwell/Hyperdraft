@@ -278,14 +278,20 @@ const turn = (s: S): S => {
 /** The last fight `fightOut` fought: its case and the turns it took (a missed moment names it). */
 let lastFight = { case: "", turns: 0 };
 
+/** Every foe standing worn down to its last health and Block, so the next landing fells one. */
+const worn = (s: S): S => (s.screen.screen !== "encounter" ? s : { ...s, screen: { ...s.screen, enc: { ...s.screen.enc, enemies: s.screen.enc.enemies.map((e) => ({ ...e, hp: Math.min(e.hp, 1), block: 0 })) } } });
+/** A tough fight this long is one `turn` never ends by itself (more foes come in than it fells), so its foes are worn. */
+const LONG_FIGHT = 40;
+
 /** Turns until the fight is over, at most `turns`; `tough`, each turn fought with her health raised (`turn` is no player). */
 function fightOut(s: S, turns: number, tough = false): S {
   lastFight = { case: s.screen.screen === "encounter" ? String(s.screen.enc.caseId) : "", turns: 0 };
   for (let i = 0; i < turns && inFight(s); i++) {
+    if (tough && i >= LONG_FIGHT) s = worn(s);
     s = turn(tough ? withHealth(s, TOUGH) : s);
     lastFight = { ...lastFight, turns: i + 1 };
   }
-  if (inFight(s)) throw new Missed(`the fight still stands after ${turns} turns`);
+  if (inFight(s)) throw new Missed(`the fight (${lastFight.case}) still stands after ${turns} turns`);
   return s;
 }
 

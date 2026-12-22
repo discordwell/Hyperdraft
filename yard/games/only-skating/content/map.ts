@@ -211,4 +211,6 @@ export const MAP: MapRules = {
   // row 0 was one stop in every act, and core goes straight on from a page with one way on, so the fight after a boss
   // started with no page before it.
   opens: "fork",
+  // A road with one way on waits for her press, so the map is seen before the next fight and she is never thrown into one.
+  waits: ["rooms"],
 };

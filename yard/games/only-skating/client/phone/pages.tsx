@@ -10,7 +10,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import type { CardFaceView, FenceView, Observation } from "../../../../packages/core/src/index.ts";
+import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, ViewProps } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
@@ -33,7 +33,8 @@ import { GodsAnswer, Offer, WalkOn, deckTricks, godsAnswer, godsLine, offerParts
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, VALUE, ZONE, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, PlaceBehind, ToldLine, lossLine, overPictures, removalEnds } from "../views.tsx";
+import { FightWon, PlaceBehind, ToldLine, lossLine, overPictures } from "../views.tsx";
+import { PartForSale, Price, ShopWithDeck, TakeOutTile, shopOf } from "../shop.tsx";
 import { PhoneBar } from "./bar.tsx";
 
 type Props = ViewProps<Shape>;
@@ -150,19 +151,8 @@ function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly exce
   );
 }
 
-/** What a thing costs: the coin glyph and the number; where it can be bought now, the claim the engine's step holds it to. */
-function Price(props: { readonly n: number; readonly on: ActionKey | null }) {
-  const claim = props.on === null ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.n, on: [props.on] });
-  return (
-    <span {...claim} role="img" aria-label={`${props.n} coin`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, opacity: props.on === null ? 0.5 : 1 }}>
-      <Glyph name="gold" size={16} />
-      <span>{props.n}</span>
-    </span>
-  );
-}
-
 /** A card offered or chosen: the button that takes it, its face inside, its upgrades in its explanation held by a finger (LN528). */
-function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey | null; readonly uid: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string; readonly price?: number | undefined; readonly sold?: boolean | undefined }) {
+function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey | null; readonly uid: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string; readonly price?: number | undefined; readonly full?: number | undefined; readonly sold?: boolean | undefined }) {
   const tip = useTip({ title: props.face.name, line: props.k === null ? "You can't take it now." : props.take });
   // A card bought leaves its place empty (T7 r5 p1, first-timer 5), as on the desk.
   if (props.sold === true)
@@ -177,17 +167,17 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey
       <ActionButton actionKey={props.k} tip={tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         <Card face={faceOf(props.face, props.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} />
       </ActionButton>
-      {props.price !== undefined && <Price n={props.price} on={props.k} />}
+      {props.price !== undefined && <Price n={props.price} on={props.k} full={props.full} px={16} />}
     </span>
   );
 }
 
 /** A row of offered cards that wraps where the page scrolls. */
-function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly sold?: boolean }[]; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string }) {
+function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly sold?: boolean }[]; readonly wide?: boolean; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string }) {
   return (
-    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: PHONE.gap, flexShrink: 0, width: "100%" }}>
+    <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: PHONE.gap, flexShrink: 0, ...(props.wide === false ? {} : { width: "100%" }) }}>
       {props.cards.map((c) => (
-        <OfferedCard key={c.uid} face={c.face} k={c.key} uid={c.uid} zone={props.zone} size={props.size} take={props.take} price={c.price} sold={c.sold} />
+        <OfferedCard key={c.uid} face={c.face} k={c.key} uid={c.uid} zone={props.zone} size={props.size} take={props.take} price={c.price} full={c.full} sold={c.sold} />
       ))}
     </div>
   );
@@ -423,71 +413,35 @@ function PhoneReward(props: Props) {
 
 // ---- Wheels's cart: the Shop --------------------------------------------------------------------------------------------------
 
-/** A part for sale: its picture, name and price, the button that buys it; what it does in its words. */
-function PartForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly k: ActionKey | null; readonly sold?: boolean }) {
-  const tip = useTip({ title: `${props.name}: ${props.price} coin`, line: props.text });
-  // A part bought is gone from the cart, its place kept (T7 r5 p1, first-timer 5).
-  if (props.sold === true) return <span data-sold="" aria-hidden="true" style={{ minWidth: 120, minHeight: PHONE.tap, boxSizing: "border-box", border: "var(--stroke-base) dashed var(--line)", borderRadius: 6, opacity: 0.5 }} />;
-  return (
-    <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-part": props.relic }} style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 10px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal", flex: "none", maxWidth: "100%" }}>
-      <span aria-hidden="true" style={{ width: 36, height: 36, flex: "none" }}>
-        <Art artKey={ART.part(props.relic)} w={36} h={36} fit="contain" />
-      </span>
-      <span className="col" style={{ gap: 2, alignItems: "flex-start", minWidth: 0 }}>
-        <span className="display" data-part-name="" style={{ fontSize: "var(--fs-md)", lineHeight: 1.1 }}>
-          {props.name}
-        </span>{" "}
-        <Price n={props.price} on={props.k} />
-      </span>
-    </ActionButton>
-  );
-}
+/** A part for sale's tile on a phone: a tap high, three of them a card high. */
+const PART = { w: 206, h: PHONE.tap, art: 32, name: 13 } as const;
 
-/** What a removal costs, and where it leaves nothing to pay for, that it ends the visit. */
-function RemovalPrice(props: { readonly n: number; readonly ends: boolean; readonly on: readonly ActionKey[] }) {
-  const tip = useTip({ title: `Remove a card: ${props.n} coin`, line: props.on.length === 0 ? `You need ${props.n} coin to take a card out.` : props.ends ? "Pick a card of your deck to take it out. Then nothing here is left that you can pay for, so your visit ends." : "Pick a card of your deck to take it out." });
-  const claim = props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.n, on: props.on.map((k) => k as string) });
-  return (
-    <span className="row" style={{ alignItems: "center", justifyContent: "center", gap: PHONE.gap, flexShrink: 0 }}>
-      <span {...tip} {...claim} role="img" aria-label={`Remove a card for ${props.n} coin`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: PHONE.tap, minWidth: PHONE.tap, fontSize: "var(--fs-lg)" }}>
-        <Glyph name="junk" size={20} />
-        <Glyph name="gold" size={20} />
-        <span>{props.n}</span>
-      </span>
-      {props.ends && <span data-removal-ends="true">Ends your visit</span>}
-    </span>
-  );
-}
-
+/** The cart's shelves on a phone: the eight cards a fight could offer or she has fixed, then the ones sold only here, the parts, the tile that takes a card out and the way on. */
 function PhoneShop(props: Props) {
   const m = props.model;
-  const o = pageObs(m);
-  const legal = m.legal;
-  const buy = (card: string) => legal.find((l) => l.action.t === "buyCard" && l.action.card === card)?.key ?? null;
-  const buyPart = (relic: string) => legal.find((l) => l.action.t === "buyRelic" && l.action.relic === relic)?.key ?? null;
-  const removes = legal.filter((l) => l.action.t === "removeCard");
-  const remove = (uid: number) => removes.find((l) => l.action.t === "removeCard" && l.action.card === uid)?.key ?? null;
-  const f: FenceView | null = o?.screen.view === "fence" ? o.screen : null;
-  const ends = o !== null && f !== null && !f.removalUsed && removalEnds(f, o.run.gold);
-  return (
-    <Page {...props} region="fence" align="flex-start" behind={<PlaceBehind act={pageObs(props.model)?.run.act ?? 1} w={props.box.size.w} h={props.box.size.h} region="fence" />}>
-      <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
-      {o !== null && f !== null && <Offered zone={ZONE.shop} size={SMALL} take="Tap to buy it." cards={f.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i, price: c.price, sold: c.sold }))} />}
-      {o !== null && f !== null && f.relics.length > 0 && (
-        <div className="row" style={{ gap: PHONE.gap, justifyContent: "center", flexShrink: 0, width: "100%" }}>
-          {f.relics.map((p) => (
-            <PartForSale key={p.relic} relic={p.relic} name={p.name} text={p.text} price={p.price} k={p.sold ? null : buyPart(p.relic)} sold={p.sold} />
-          ))}
-        </div>
-      )}
-      {o !== null && f !== null && !f.removalUsed && (
+  const shop = shopOf(m);
+  const page = (open: () => void) => (
+    <Page {...props} region="fence" align="flex-start" behind={<PlaceBehind act={pageObs(m)?.run.act ?? 1} w={props.box.size.w} h={props.box.size.h} region="fence" />}>
+      {shop !== null && (
         <>
-          <RemovalPrice n={f.removalPrice} ends={ends} on={removes.map((l) => l.key)} />
-          <Offered zone={ZONE.remove} size={SMALL} take="Tap to take it out of your deck." cards={o.run.deck.map((c) => ({ face: c, key: remove(c.uid), uid: c.uid }))} />
+          <Offered zone={ZONE.shop} size={SMALL} take="Tap to buy it." cards={[...shop.offered, ...shop.fixed]} />
+          <div className="row" style={{ gap: 2 * PHONE.gap, justifyContent: "center", alignItems: "flex-start", flexShrink: 0, width: "100%" }}>
+            <Offered zone={ZONE.shop} size={SMALL} take="Tap to buy it. No fight offers it." cards={shop.only} wide={false} />
+            {shop.parts.length > 0 && (
+              <div data-region="parts-for-sale" className="col" style={{ gap: PHONE.gap }}>
+                {shop.parts.map((p) => (
+                  <PartForSale key={p.relic} part={p} w={PART.w} h={PART.h} art={PART.art} name={PART.name} />
+                ))}
+              </div>
+            )}
+            <TakeOutTile takeOut={shop.takeOut} size={SMALL} onOpen={open} />
+            <Actions legal={m.legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
+          </div>
         </>
       )}
     </Page>
   );
+  return shop === null ? page(() => undefined) : <ShopWithDeck shop={shop} top={PHONE.bar} page={page} />;
 }
 
 // ---- the fix (the template's Study) -----------------------------------------------------------------------------------------
