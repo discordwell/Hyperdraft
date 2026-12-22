@@ -154,16 +154,19 @@ export function Offered(props: { readonly cards: readonly { readonly face: CardF
           <ActionButton actionKey={c.key} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
             <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} zone={props.zone} tips />
           </ActionButton>
-          {c.price !== undefined && (
-            <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", opacity: c.sold === true || c.key !== null ? 1 : 0.5 }}>
-              {c.sold === true ? "SOLD" : <><Glyph name="gold" size={20} />{c.price}</>}
-            </span>
-          )}
+          {c.price !== undefined && <Tag price={c.price} sold={c.sold === true} can={c.key !== null} />}
         </span>
       ))}
     </div>
   );
 }
+
+/** What a thing for sale costs, under it. */
+const Tag = (props: { readonly price: number; readonly sold: boolean; readonly can: boolean }) => (
+  <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", opacity: props.sold || props.can ? 1 : 0.5 }}>
+    {props.sold ? "SOLD" : <><Glyph name="gold" size={20} />{props.price}</>}
+  </span>
+);
 
 /** The run layer: the grid dug down through, one cell a legal action (grid.tsx). */
 function Run(props: Dressed) {
@@ -267,6 +270,7 @@ function Fence(props: Dressed) {
   if (o === null || o.screen.view !== "fence") return null;
   const shop = o.screen;
   const buy = (card: string) => legal.find((l) => l.action.t === "buyCard" && l.action.card === card)?.key ?? null;
+  const buyRelic = (relic: string) => legal.find((l) => l.action.t === "buyRelic" && l.action.relic === relic)?.key ?? null;
   const remove = (uid: unknown) => legal.find((l) => l.action.t === "removeCard" && l.action.card === uid)?.key ?? null;
   const can = !shop.removalUsed && o.run.gold >= shop.removalPrice;
   const ends = can && removalEnds(shop, o.run.gold);
@@ -278,9 +282,21 @@ function Fence(props: Dressed) {
         <Body region="fence" window={windowOf(props)}>
           <Heading>Shop</Heading>
           <Offered zone="shop" cards={shop.cards.map((c, i) => ({ face: c.card, key: c.sold ? null : buy(c.card.card), uid: 2000 + i, price: c.price, sold: c.sold }))} />
+          {shop.relics.length > 0 && (
+            <div className="row" style={{ gap: 18, justifyContent: "center" }}>
+              {shop.relics.map((r) => (
+                <span key={r.relic} className="col" style={{ alignItems: "center", gap: 6, opacity: r.sold ? 0.35 : 1 }}>
+                  <span className="row" style={{ width: offerWidth(3) }}>
+                    <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={r.sold ? null : buyRelic(r.relic)} width={offerWidth(3)} take={{ title: `Buy ${r.name}: ${r.price} gold`, line: "It works for the rest of the run." }} />
+                  </span>
+                  <Tag price={r.price} sold={r.sold} can={buyRelic(r.relic) !== null} />
+                </span>
+              ))}
+            </div>
+          )}
           <div className="row" style={{ gap: 16, justifyContent: "center" }}>
             <OpenDeck price={shop.removalPrice} can={can} used={shop.removalUsed} ends={ends} onOpen={() => setTaking(true)} />
-            <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
+            <Actions legal={legal} except={(l) => l.action.t === "buyCard" || l.action.t === "buyRelic" || l.action.t === "removeCard"} moveOn={(l) => (l.action.t === "leaveFence" ? "leave" : undefined)} />
           </div>
         </Body>
       </div>
