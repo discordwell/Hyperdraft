@@ -180,8 +180,10 @@ describe("Rocking Stone", () => {
     expect(long(press([], { standing: [["foot", 0]] }).worked)).toBe(8);
   });
   it("the draw grows by a card with the course", () => {
-    const hand = (row: readonly Put[]): number => read(press(row).next).enc.piles.hand.length;
-    expect(hand([["foot", 0]]) - hand([["cairn", 0]])).toBe(1);
+    // Two blocks and five Braces to draw: a course of eight draws the whole pile either way.
+    const short = { before: (_: EncSim, c: CourseState) => void ((c as { len: number }).len = 2) };
+    const hand = (k: string): number => read(press([[k, 0]], short).next).enc.piles.hand.length;
+    expect([hand("cairn"), hand("foot")]).toEqual([4, 5]);
   });
   it("Drive Home counts it, and one Rocking Stone counts the other", () => {
     const b = press([["foot", 0], ["drive", 1]]);
