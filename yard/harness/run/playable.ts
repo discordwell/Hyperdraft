@@ -2,7 +2,8 @@
 // BRIEF 5.89), answered in about a minute for the tree it stands in: `pnpm yard playable`. Five parts, each a process of its own
 // under a time limit:
 //
-//   types   the pack's and the client's TypeScript projects compile, where the files that run are concerned
+//   types   the pack's and the client's TypeScript projects compile, where the files that run are concerned: advice, once
+//           the other parts have played the game to its end all the same
 //   walk    whole runs by weak players, by the rules alone (packages/sim/bin/walk-run.ts)
 //   build   the client builds
 //   pages   the first pages of the page sweep draw (checks/page/pages.ts `firstPages`)
@@ -273,6 +274,13 @@ export async function playable(i: PlayableInput): Promise<Playable> {
       const [drew, ran] = await Promise.all([own ? null : pages(), browser()]);
       if (drew !== null) outs.push({ name: "pages", out: await twice("pages", asked(drew, pages)) });
       outs.push({ name: "run", out: await twice("run", asked(ran, browser), (f) => browser(Number(/--seed (\d+)$/.exec(f.again)?.[1] ?? 1))) });
+    }
+    // A type error stops nobody from playing (the owner, 2026-12-21: the gate is advice): it holds only a game that the
+    // other parts did not play through.
+    const types0 = outs[0]!;
+    if (!("machine" in types0.out) && outs.slice(1).every((o) => !("machine" in o.out) && o.out.findings.length === 0)) {
+      const told = types0.out.findings.map((f): Fault => ({ code: "types", path: f.where, message: `${f.what}. The game plays all the same. See it: ${f.again}` }));
+      outs[0] = { name: "types", out: { said: told.length === 0 ? types0.out.said : `type errors in ${told.length} file${told.length === 1 ? "" : "s"} it runs`, findings: [], advice: [...told, ...types0.out.advice] } };
     }
     const answered = outs.flatMap((o) => ("machine" in o.out ? [] : [o.out]));
     const stopped = outs.flatMap((o) => ("machine" in o.out ? [`${o.name}: ${plain(o.out.machine)}`] : []));
