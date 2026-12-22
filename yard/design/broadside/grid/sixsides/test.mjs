@@ -7,6 +7,7 @@ import { WORDS } from './words.mjs'
 import { future } from '../board/future.js'
 import { makeSix } from '../board/six.js'
 import { gridOf } from '../board/cells.js'
+import { acts } from '../board/acts.js'
 import { taken, worst } from '../board/worst.js'
 import { beaten, fight, sail, take } from '../board/voyage.js'
 
@@ -37,7 +38,7 @@ test('a row beside the wheel shows what comes when that is ordered and nothing e
   everyFight((s) => {
     const D = rules.deals(s); if (D.length < 4) return
     for (const { wheel, state } of D.slice(1)) {
-      const k = wheel && rules.legal(s).find((q) => q.to?.wheel === wheel && !/^(safeSwing|returnFire)/.test(q.card))?.key; if (wheel && !k) continue // these show a future of their own, when they are held over the row
+      const k = wheel && rules.legal(s).find((q) => q.to?.wheel === wheel && !/^(longSwing|safeSwing|returnFire)/.test(q.card))?.key; if (wheel && !k) continue // these show a future of their own, when they are held over the row
       const bodies = (q) => JSON.stringify([rules.see(q).me.at, rules.see(q).me.face, rules.see(q).foes, rules.see(q).me.hull]), first = k ? rules.step(s, k).state : s; if (!k && s.wheel) continue
       assert.equal(bodies(rules.step(rules.step(first, 'end').state, 'end').state), bodies(state))
     }
@@ -132,13 +133,37 @@ test('Second Crew: the oldest card of a side that fires stays, and is ready agai
   const s = side1('tollBoat', [['scattershot'], ['charge'], ['charge'], ['charge']], ['crew']), { state } = rules.step(press(s, 'fire:1'), 'end')
   assert.deepEqual(state.side[1].map((c) => [c.id, c.fresh]), [['scattershot', false]]); assert.equal(rules.step(press({ ...s, parts: [] }, 'fire:1'), 'end').state.side[1].length, 0)
 })
-test('an offer on a voyage holds one card of each plan; what is taken comes twice, in the place of two Charges, and is in the next first hand', () => {
+test('Long Swing: she turns two sides where the wheel turns her one, and that once', () => {
+  const s = { ...rules.start(1, 'first'), foes: [], due: [], hand: ['longSwing', 'charge'] }, calm = { ...s, foes: [{ id: 'f1', kind: 'freighter', q: 40, r: 0, h: 0, wait: 99, aim: false }] }
+  for (const w of [-1, 1]) for (const [card, by] of [['longSwing', 2], ['charge', 1]]) {
+    const ordered = press(calm, `wheel:${card}#1:${w}`), one = rules.step(ordered, 'end').state, { state, events } = rules.step(one, 'end'); assert.equal(one.h, calm.h)
+    assert.equal(state.h, (calm.h - w * by + 6) % 6); assert.equal(rules.step(state, 'end').state.h, state.h); assert.equal(acts(events, [{ id: 'me', at: [0, 0] }]).filter((a) => a.do === 'turn' && a.id === 'me').length, 1)
+  }
+})
+test('Beacon: this turn, and no other, foes of size 1 and 2 do not shoot, and they go to it; a bigger one takes no notice', () => {
+  for (const kind of ['tollBoat', 'chaser']) {
+    const s = { ...side1(kind, [['charge']]), hand: ['beacon'] }, places = rules.legal(s).filter((k) => k.key.startsWith('play:beacon')); assert.ok(places.length)
+    for (const { key, to } of places) {
+      const lit = press(s, key), { state, events } = rules.step(lit, 'end'), far = (f) => (Math.abs(f.q - to.cell[0]) + Math.abs(f.r - to.cell[1]) + Math.abs(f.q + f.r - to.cell[0] - to.cell[1])) / 2, f = (q) => q.foes.find((x) => x.id === 'f1')
+      assert.ok(!f(lit).aim); assert.ok(!events.some((e) => e.t === 'shot')); assert.equal(state.hull, s.hull); assert.equal(state.lure, null); if (f(state)) assert.ok(far(f(state)) <= far(f(s)), key)
+    }
+  }
+  const s = { ...side1('icebreaker', [['charge']]), hand: ['beacon'] }; assert.ok(rules.step(press(s, rules.legal(s).find((k) => k.key.startsWith('play:beacon')).key), 'end').events.some((e) => e.t === 'shot'))
+})
+test('Slipway: two turns after the Tug is lost another one lies at the stern, and only with that part', () => {
+  const guarded = { ...side1('tollBoat', []), guard: 1 }
+  for (const parts of [['slipway'], []]) {
+    let s = { ...guarded, parts }; s = rules.step(s, 'end').state; assert.equal(s.guard, -1); s = { ...s, foes: s.foes.filter((f) => f.id !== 'f1') }
+    s = rules.step(s, 'end').state; assert.equal(s.guard, parts.length ? 3 : -1); assert.equal(rules.see(s).small.some((p) => p.id === 'guard'), !!parts.length)
+  }
+})
+test('an offer on a voyage holds one card of each plan; what is taken comes twice, and is in the next first hand', () => {
   const count = (list, id) => list.filter((c) => c === id).length
   for (let seed = 1; seed <= 30; seed++) {
     let v = sail(rules, seed)
     for (const leg of [0, 1]) {
       const b = beaten(rules, { ...v, leg }, rules.start(1)), { cards } = b.offer, card = cards[seed % 3]; assert.equal(cards.length, 3); for (const plan of rules.VOYAGE.cards) assert.equal(cards.filter((c) => plan.includes(c)).length, 1)
-      const next = take(b, card, null); assert.equal(next.deck.length, v.deck.length); assert.equal(count(next.deck, card), count(v.deck, card) + 2); assert.equal(count(next.deck, 'charge'), count(v.deck, 'charge') - 2)
+      const next = take(b, card, null); assert.deepEqual(next.deck, [...v.deck, card, card])
       const s = fight(rules, next); assert.ok(count(s.hand, card) >= 2); assert.equal(s.hand.length, 4); assert.deepEqual([...s.hand, ...s.draw].sort(), [...next.deck].sort())
       assert.deepEqual(take(b, null, null).deck, v.deck); v = next
     }
