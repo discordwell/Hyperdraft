@@ -55,7 +55,7 @@ class Alone extends Water {
 describe("a hunter's page", () => {
   for (const { key } of FIGHTS)
     it(`gives what lands, turn by turn: ${key}`, () => {
-      const w = new Alone({ hunt: key });
+      const w = new Alone({ hunt: key, health: game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.hp });
       w.s.fall = 0;
       const lost: number[] = [];
       const says: number[] = [];
@@ -127,11 +127,10 @@ describe("a hunter's page", () => {
     const w = new Alone({ hunt: "a1-tiger" });
     w.s.fall = at;
     for (let left = at; left > 0; left -= 2) {
-      expect([left, w.es.enc.outcome]).toEqual([left, null]);
+      expect([left, w.state.screen.screen]).toEqual([left, "encounter"]);
       w.end();
-      w.clear();
     }
-    expect(w.es.enc.outcome).toBe("victory");
+    expect(w.state.screen.screen).toBe("reward");
   });
 
   it("gives who comes, and on which turns", () => {

@@ -53,7 +53,8 @@ export const strikesLeft = (hp: number, each: number): number => Math.max(1, Mat
 const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W }>> } = {
   fewer: {
     count: ({ e, own }) => ({ n: strikesLeft(e.hp, own.each), of: strikesLeft(e.maxHp, own.each), what: "strikes" }),
-    form: ({ e, own }) => (e.hp >= e.maxHp ? null : `x${strikesLeft(e.hp, own.each)}`),
+    // At full health too: on Regular it has fewer to begin with than its turn as written.
+    form: ({ e, own }) => `x${strikesLeft(e.hp, own.each)}`,
     forms: (e, own) => Array.from({ length: strikesLeft(e.hardBaseHp ?? e.hp, own.each) }, (_, i) => `x${i + 1}`),
     // Once its turn has begun it makes the strikes it began with.
     hurt: ({ es, s, e, own }, lost) => {
