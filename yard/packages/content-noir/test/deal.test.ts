@@ -21,6 +21,14 @@ describe("the deal", () => {
     expect(seen).toEqual(new Set([act1.boss.fallback, other, third]));
   });
 
+  it("deals Act 3 every one of its openings to somebody, and draws none of them on another day", () => {
+    const act3 = noir.content.acts[2]!;
+    const opens = Array.from({ length: 60 }, (_, i) => actDef(noir, { ...newRun(noir, { seed: seed(i), difficulty: "hard" }).run, act: 3 }).opensOn!);
+    expect(new Set(opens.map((l) => l.length))).toEqual(new Set([2]));
+    expect(new Set(opens.flat())).toEqual(new Set(act3.opensOn));
+    expect(act3.opensOn!.filter((l) => act3.pool.includes(l))).toEqual([]);
+  });
+
   it("deals the one met longest ago, whatever the seed", () => {
     const met = { [act1.boss.fallback]: 3, [other]: 1, [third]: 2 } as Record<CaseId, number>;
     for (let i = 0; i < 20; i++) expect(boss(three, { seed: seed(i), difficulty: "hard", profile: { runsPlayed: 3, coldOpensSeen: [], met } })).toBe(other);

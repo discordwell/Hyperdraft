@@ -42,7 +42,7 @@ const OWN: ReadonlySet<string> = new Set<string>([
   // On the Book: 8 for each you owe. Yes or No: 6 for each symbol. The Quiet House: 7 for a sleeper woken.
   "mr_pope", "alden_rooke", "ward_sleeper",
   // To be kept alive, or not to be hit at all.
-  "agnes_bloor", "ore_car_man", "jimmy_zelenko", "miss_vera_toole", "janos_sabo",
+  "agnes_bloor", "ore_car_man", "jimmy_zelenko", "miss_vera_toole", "janos_sabo", "old_tuesday",
   // His health is traded for yours.
   "man_in_the_glass",
 ]);

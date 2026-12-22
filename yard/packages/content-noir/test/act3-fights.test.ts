@@ -443,4 +443,121 @@ describe("Act 3's rooms", () => {
     expect(picks.length).toBeGreaterThanOrEqual(held.length - 2);
     expect(picks.length).toBeLessThan(10);
   });
+
+  it("the Wake: five hold your five dearest; one answered gives his back, free, and stands, and one more of the row stands every turn", () => {
+    let s = buildExampleState(game, { case: caseId("the_wake_for_augie_sloane"), difficulty: "regular", act: 3, hp: 900, gold: 0, deck: Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, card: (i < 5 ? HEAVY : SWEEP).id, upgraded: false })), relics: [], flags: [], shuffles: [], picks: [], enemies: {} });
+    const swings = (x: GameState) => seen(x).enemies.map((e) => (e.intent?.parts.length ?? 0) > 0);
+    expect(seen(s).enemies.map((e) => e.holds?.map((c) => c.card))).toEqual(Array.from({ length: 5 }, () => [HEAVY.id]));
+    // A lens for the second of them.
+    s = act(s, legalActions(game, s).find((l) => l.action.t === "answer" && l.action.enemy === seen(s).enemies[1]!.uid)!.key);
+    expect(seen(s).hand.filter((c) => c.card === HEAVY.id).map((c) => c.cost)).toEqual([0]);
+    s = act(s, "endTurn:");
+    expect(s.run.hp).toBe(900);
+    expect(swings(s)).toEqual([true, true, false, false, false]);
+    for (let t = 0; t < 2; t++) s = act(s, "endTurn:");
+    expect(swings(s)).toEqual([true, true, true, false, false]);
+  });
+
+  it("Lot Thirty-One: a card pays what it costs until the lot is sold, and its own symbols after", () => {
+    const shows = (x: GameState) => seen(x).hand[0]!.symbols;
+    expect(shows(start("lot_thirty_one", SWEEP))).toEqual([]);
+    let s = start("lot_thirty_one", HEAVY);
+    expect(shows(s)).toEqual(["wild", "wild"]);
+    s = pitch(s, 2);
+    expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
+    s = act(s, "endTurn:");
+    expect(shows(s)).toEqual(["boot"]);
+    // What was paid over the price went nowhere.
+    expect(seen(s).beats[1]!.steps.map((x) => x.placed)).toEqual([0, 0]);
+  });
+
+  it("Five Chairs: any card lifts a towel, the tray finds him whoever has been woken, and the rest go home", () => {
+    const find = (x: GameState): GameState => { while (!seen(x).beats[0]!.steps[0]!.filled) x = pitch(x, 1); return x; };
+    const names = (x: GameState) => seen(x).enemies.map((e) => e.name);
+    let s = find(start("five_chairs", SWEEP));
+    expect(names(s)).toEqual(["The Barber", "Alderman Ashworth"]);
+    s = start("five_chairs", SWEEP);
+    const answer = legalActions(game, s).find((l) => l.action.t === "answer")!;
+    s = act(s, answer.key);
+    // Whoever sat up, he sits where the towel was; only Ashworth sends the rest home.
+    const [barber, up, ...towels] = names(s);
+    expect([barber, up === "Man Under a Towel"]).toEqual(["The Barber", false]);
+    expect(towels).toEqual(Array.from({ length: up === "Alderman Ashworth" ? 0 : 4 }, () => "Man Under a Towel"));
+    expect(names(find(s))).toContain("Alderman Ashworth");
+    expect(names(find(s))).not.toContain("Man Under a Towel");
+  });
+
+  it("the Midnight Reading: the dearest card in hand is read out and cannot be played, only spent; with the man at the microphone down, two are", () => {
+    const plays = (x: GameState) => legalActions(game, x).filter((l) => l.action.t === "play");
+    const s = act(start("the_midnight_reading", SWEEP), "endTurn:");
+    expect(plays(s).length).toBe(seen(s).hand.length - 1);
+    expect(legalActions(game, s).some((l) => l.key === `endTurn:${seen(s).hand[0]!.uid}`)).toBe(true);
+    const after = act(act(s, plays(s)[0]!.key), "endTurn:");
+    expect(plays(after).length).toBe(seen(after).hand.length - 2);
+  });
+
+  it("the Client Wants to Go: left alone they take him, the case pays money and no card, and he stands beside Ashworth at the end", () => {
+    let s = start("the_client_wants_to_go", SWEEP);
+    for (let t = 0; t < 9 && s.screen.screen === "encounter"; t++) s = act(s, "endTurn:");
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory" });
+    expect(s.run.gold).toBeGreaterThanOrEqual(75);
+    expect(s.run.flags).toContain("lund_went");
+  });
+
+  it("the Toll: a gate a turn however much is spent, and the card he is paid with is out of the deck for good", () => {
+    let s = pitch(start("the_toll_on_hill_road", SWEEP), 2);
+    expect(seen(s).beats.map((b) => b.steps[0]!.filled)).toEqual([true, false, false, false, false]);
+    const cards = Object.keys(s.run.deck).length;
+    const paid = legalActions(game, s).find((l) => l.action.t === "answer")!;
+    expect(paid.action).toMatchObject({ t: "answer", card: seen(s).hand.map((c) => c.uid).find((u) => u === (paid.action as { card: number }).card) });
+    s = act(s, paid.key);
+    for (let t = 0; t < 9 && s.screen.screen === "encounter"; t++) s = pitch(s, 2);
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
+    expect(Object.keys(s.run.deck).length).toBe(cards - 1);
+  });
+
+  it("Walk Tuesday Home: they swing at him until you hit one; your Block is his; when he goes down nobody pays", () => {
+    let s = act(start("walk_tuesday_home", HEAVY), "endTurn:");
+    const tuesday = (x: GameState) => seen(x).enemies.find((e) => e.name === "Old Tuesday")!;
+    const hp = tuesday(s).hp;
+    s = act(s, "endTurn:");
+    expect([s.run.hp, tuesday(s).hp < hp]).toEqual([900, true]);
+    s = punch(s, seen(s).enemies.find((e) => e.name.startsWith("Lamplighter"))!.uid);
+    expect([seen(s).block, tuesday(s).block]).toEqual([0, 5]);
+    s = act(s, "endTurn:");
+    expect(s.run.hp).toBeLessThan(900);
+    for (let t = 0; t < 12 && s.screen.screen === "encounter"; t++) s = act(s, "endTurn:");
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "unpaid" });
+    expect([s.run.gold, s.run.flags.includes("tuesday_taken" as FlagId)]).toEqual([0, true]);
+  });
+
+  it("Grudge Night: a case closed by beating everybody sends a man, and he brings his money", () => {
+    // Two whatever the run did.
+    let s = start("grudge_night", SWEEP);
+    expect(seen(s).enemies.length).toBe(2);
+    s = sweep(s);
+    expect([s.run.lastEncounter?.way, s.run.gold, s.run.byFists]).toEqual(["passed", 18, 1]);
+    // One closed by its steps is held against nobody.
+    let t = start("the_toll_on_hill_road", SWEEP);
+    for (let i = 0; i < 9 && t.screen.screen === "encounter"; i++) t = pitch(t, 2);
+    expect(t.run.byFists).toBeUndefined();
+  });
+
+  it("Five at Table: whoever does two things is alive; the dead named close the case, and somebody living takes his money with him", () => {
+    let s = start("five_at_table", SWEEP);
+    s = { ...s, run: { ...s.run, gold: 100 } };
+    for (let t = 0; t < 3; t++) s = act(s, "endTurn:");
+    const alive = seen(s).enemies.filter((e) => e.traits?.some((x) => x.id === "alive")).map((e) => e.uid);
+    const say = (x: GameState, uid: number) => act(x, legalActions(game, x).find((l) => l.action.t === "answer" && l.action.enemy === uid)!.key);
+    // By the fourth turn both of the living have shown it.
+    expect(alive.length).toBe(2);
+    const wrong = say(s, alive[0]!);
+    expect([wrong.run.gold, seen(wrong).beats[0]!.steps[0]!.goals.length, seen(wrong).enemies.length]).toEqual([85, 1, 4]);
+    for (const uid of seen(s).enemies.map((e) => e.uid).filter((u) => !alive.includes(u))) {
+      if (!legalActions(game, s).some((l) => l.action.t === "answer")) s = act(s, "endTurn:");
+      s = say(s, uid);
+    }
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
+    expect(s.run.gold).toBe(150);
+  });
 });

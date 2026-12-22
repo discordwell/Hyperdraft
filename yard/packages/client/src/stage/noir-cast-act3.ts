@@ -42,5 +42,7 @@ export const act3Bodies: Readonly<Record<string, Body>> = {
   // The Free Clinic: orderlies in white. Around the Block: four men in one gray coat.
   orderly: { like: "bouncer", cut: [0xaab4bd, 0xf4f6f2, 1.4, "bald", 0.06] },
   man_in_gray: { like: "torpedo", cut: [0x7e828c, 0xc9ccd3, 0.98, "felt", 0.03] },
+  // The Wake: five in black crepe.
+  hired_mourner: { like: "chorister", cut: [0x1c1a22, 0x4a4654, 0.96, "", 0.12] },
   window_dummy: { like: "masked_guest", cut: [0x1f1d2b, 0xf1e8dc, 0.9, "", 0] },
 };

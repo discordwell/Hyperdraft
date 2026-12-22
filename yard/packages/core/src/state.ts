@@ -118,7 +118,7 @@ export type Deal = { readonly places: Readonly<Partial<Record<ActNo, DealtPlaces
 export type RunState = {
   readonly seed: Seed;
   readonly forced: Partial<Record<RngKey, ForcedRoll>>;
-  /** Only on a copy the screen plays forward (engine/public-sample.ts playAhead): what a rule hides must stay unanswered there. */
+  /** Only on a copy the screen plays forward (engine/public-sample.ts redrawPiles): what a rule hides must stay unanswered there. */
   readonly ahead?: true;
   readonly difficulty: Difficulty;
   /** The named tuning the run plays under (tunings.ts, BRIEF 5.11), chosen as it starts; absent: the game's default. */
@@ -158,6 +158,8 @@ export type RunState = {
   called?: readonly { readonly id: string; readonly way: string; readonly act: ActNo; readonly day: number }[];
   /** Rules 122, 146: cases closed this run, in order. */
   closed: CaseId[];
+  /** How many ordinary cases of this run ended with everybody on the floor and a step still open. Absent: none. */
+  byFists?: number;
   /** Rule 109. */
   offDutyLeft: number;
   /**
@@ -622,7 +624,7 @@ export type EncounterState = {
   /** Relics somebody here has tagged (ops.ts TagOp), in the order tagged: off for this fight. Absent: none. */
   tagged?: RelicId[];
   /** Cards of yours that somebody holds, in the order taken (engine/taken.ts): in no pile until they come back. Absent until one is. */
-  taken?: { readonly card: CardUid; readonly by: EnemyUid }[];
+  taken?: { readonly card: CardUid; readonly by: EnemyUid; /** He took it to keep: it leaves the deck as the case closes. */ readonly keeps?: true }[];
   /** Cuffs closed on you (ops.ts CuffOp); the second ends the fight. Absent: none. */
   cuffs?: number;
   /** The fight cost you a day: you wake with so much more health. */

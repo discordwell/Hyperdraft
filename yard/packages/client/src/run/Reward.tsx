@@ -84,6 +84,13 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
           <FindPaid find={r.find} act={props.act} />
         </div>
       )}
+      {r.grudges !== undefined && (
+        <div className="receipt-find-row">
+          <Fact sym="fist" tip={{ title: "He'll remember you", line: `${r.grudges} ${r.grudges === 1 ? "case" : "cases"} closed by beating everybody. Somebody's brother keeps count.` }} data={{ grudges: r.grudges }}>
+            <span className="receipt-exhibit-name">He'll remember you ({r.grudges})</span>
+          </Fact>
+        </div>
+      )}
       {exhibits.length > 0 && (
         <div className="receipt-exhibits">
           {exhibits.map((f) => (

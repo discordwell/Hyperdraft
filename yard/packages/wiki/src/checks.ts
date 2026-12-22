@@ -134,12 +134,14 @@ function swapsTo(b: Behaviour): Map<ActionId, ActionId[]> {
 }
 
 export function claimResults(model: Model, tracks: Tracks): ClaimResults {
-  const check = (b: Behaviour, ts: readonly Track[]) => b.claims.map((c) => checkClaim(c, ts, swapsTo(b), swapsTo({ ...b, swapsBack: b.caseSwaps ?? [] })));
+  // A second move (content ActionDef.second) stands in the first one's place once you do what he minds.
+  const check = (b: Behaviour, ts: readonly Track[], own?: PatternDef) =>
+    b.claims.map((c) => checkClaim(c, ts, swapsTo(b), swapsTo({ ...b, swapsBack: [...(b.caseSwaps ?? []), ...(own?.actions ?? []).flatMap((a): [ActionId, ActionId][] => (a.second === undefined ? [] : [[a.second.to, a.id]]))] })));
   return {
-    enemies: new Map(model.enemies.map((e) => [e.def.id, check(e.behaviour, tracks.enemies.get(e.def.id) ?? [])] as const)),
+    enemies: new Map(model.enemies.map((e) => [e.def.id, check(e.behaviour, tracks.enemies.get(e.def.id) ?? [], e.def.pattern)] as const)),
     unsaid: new Map(
       model.enemies.flatMap((e) => {
-        const n = e.behaviour.claims.some((c) => c.kind === "put") ? 0 : (tracks.enemies.get(e.def.id) ?? []).reduce((sum, t) => sum + (t.ruled?.size ?? 0), 0);
+        const n = e.def.pattern.ruled === true || e.behaviour.claims.some((c) => c.kind === "put") ? 0 : (tracks.enemies.get(e.def.id) ?? []).reduce((sum, t) => sum + (t.ruled?.size ?? 0), 0);
         return n === 0 ? [] : [[e.def.id, n] as const];
       }),
     ),

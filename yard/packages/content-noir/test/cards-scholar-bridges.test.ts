@@ -98,8 +98,8 @@ describe("bible part 4 sections 5 and 6: printed card lines", () => {
     ["Method", "uncommon", 1, "habit", ["wild"], "Whenever you get a Hunch, gain 3 Grit.", "Costs 0. Whenever you get a Hunch, gain 3 Grit."],
     [
       "Throw the Book at Him", "uncommon", 1, "attack", ["book"],
-      "Exhaust up to 4 cards from your hand. Deal 6 damage once, plus once for each card Exhausted this case. Exhaust.",
-      "Exhaust up to 4 cards from your hand. Deal 8 damage once, plus once for each card Exhausted this case.",
+      "Exhaust up to 4 cards from your hand. Deal 6 damage, and again for each card Exhausted this case. Exhaust.",
+      "Exhaust up to 4 cards from your hand. Deal 8 damage, and again for each card Exhausted this case.",
     ],
     [
       "Airtight Case", "uncommon", 2, "habit", ["book"],
@@ -327,21 +327,21 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
     ["Shorthand", "common", 1, "skill", ["boot", "key", "book"], "Gain 5 Block. Draw 1 card.", "Gain 5 Block. Draw 1 card. The next card you play this turn has Both."],
     [
       "Weed Out", "common", 1, "skill", ["wild"],
-      "Exhaust up to 1 card from your hand. Gain 4 Block, plus 2 for each card Exhausted this case.",
+      "You may Exhaust a card from your hand. Gain 4 Block, plus 2 for each card Exhausted this case.",
       "Exhaust up to 2 cards from your hand. Gain 4 Block, plus 2 for each card Exhausted this case.",
     ],
-    ["By the Book", "common", 1, "attack", ["boot", "lens", "book"], "Deal 8 damage. If 2 or more steps are filled, deal 8 damage.", "Deal 8 damage. If 2 or more steps are filled, deal 8 damage twice."],
+    ["By the Book", "common", 1, "attack", ["boot", "lens", "book"], "Deal 8 damage. If 2 or more steps are filled, deal 8 damage again.", "Deal 8 damage. If 2 or more steps are filled, deal 8 damage twice more."],
     [
       "See Through Him", "common", 1, "skill", ["lips", "key", "book"],
-      "Apply Exposed equal to the number of different symbols among the other cards in your hand.",
-      "Apply Exposed to all enemies equal to the number of different symbols among the other cards in your hand.",
+      "Apply 1 Exposed for each different symbol among the other cards in your hand.",
+      "Apply 1 Exposed to all enemies for each different symbol among the other cards in your hand.",
     ],
     ["The Big Picture", "uncommon", 1, "habit", ["book"], "Whenever you get a Hunch, deal 10 damage to all enemies.", "Draw 1 card. Whenever you get a Hunch, deal 10 damage to all enemies twice."],
     [
       "Public Record", "uncommon", 2, "attack", ["book"],
       "Deal 6 damage to all enemies for each different symbol in your hand.", "Apply 1 Exposed to all enemies. Deal 6 damage to all enemies for each different symbol in your hand.",
     ],
-    ["Breakthrough", "uncommon", 1, "skill", ["lens"], "Gain energy equal to the number of filled steps. Exhaust.", "Fill 1. Gain energy equal to the number of filled steps. Exhaust."],
+    ["Breakthrough", "uncommon", 1, "skill", ["lens"], "Gain 1 energy for each filled step. Exhaust.", "Fill 1. Gain 1 energy for each filled step. Exhaust."],
     [
       "Blue Pencil", "uncommon", 1, "skill", ["book"],
       "Exhaust up to 2 cards from your hand. If 4 or more cards are Exhausted this case, Fill 1.",
@@ -350,8 +350,8 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
     ["Midnight Oil", "uncommon", 0, "skill", ["lens", "lips", "book"], "Next turn, draw 2 cards. Drink.", "Next turn, draw 2 cards and gain 1 energy. Drink."],
     [
       "Jack of All Trades", "uncommon", 0, "skill", ["book", "wild"],
-      "Gain energy equal to the number of different symbols among the other cards in your hand. Exhaust.",
-      "Gain energy equal to the number of different symbols among the other cards in your hand. Spent: next turn, gain 1 energy. Exhaust.",
+      "Gain 1 energy for each different symbol among the other cards in your hand. Exhaust.",
+      "Gain 1 energy for each different symbol among the other cards in your hand. Spent: next turn, gain 1 energy. Exhaust.",
     ],
     ["Closing Argument", "rare", 1, "habit", ["boot", "book"], "Whenever a step fills, deal 14 damage to all enemies.", "Fill 1. Whenever a step fills, deal 14 damage to all enemies."],
     [
@@ -359,9 +359,9 @@ describe("the doubled pool: printed card lines (the renderer's print)", () => {
       "Draw 3 cards. If the other cards in your hand show 4 or more different symbols, Fill 3. Exhaust.",
       "Draw 3 cards. If the other cards in your hand show 3 or more different symbols, Fill 3. Exhaust.",
     ],
-    ["Called Shot", "common", 1, "attack", ["boot", "lens"], "Scry 2. Deal 3 damage once for each card in your window.", "Scry 2. Deal 3 damage once, plus once for each card in your window."],
-    ["Mean Streak", "uncommon", 1, "habit", ["boot", "lips"], "Whenever you gain Grit, apply 2 Bleeding to all enemies.", "Gain 2 Grit. Whenever you gain Grit, apply 2 Bleeding to all enemies."],
-    ["Knock Heads", "uncommon", 1, "attack", ["boot", "key"], "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies again.", "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies twice."],
+    ["Called Shot", "common", 1, "attack", ["boot", "lens"], "Scry 2. Deal 3 damage once for each card in your window.", "Scry 2. Deal 3 damage, and again for each card in your window."],
+    ["Mean Streak", "uncommon", 1, "habit", ["boot", "lips"], "Each time you gain any Grit, apply 2 Bleeding to all enemies.", "Gain 2 Grit. Each time you gain any Grit, apply 2 Bleeding to all enemies."],
+    ["Knock Heads", "uncommon", 1, "attack", ["boot", "key"], "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies again.", "Deal 5 damage to all enemies. Paired: deal 5 damage to all enemies twice more."],
     ["Shake Him Down", "common", 1, "attack", ["boot", "book"], "Deal 6 damage. If you have 4 or more Grit, Fill 1.", "Gain 1 Grit. Deal 6 damage. If you have 4 or more Grit, Fill 1."],
     [
       "Get It in Writing", "uncommon", 1, "skill", ["lips", "book"],
