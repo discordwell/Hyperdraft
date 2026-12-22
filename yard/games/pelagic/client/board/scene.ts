@@ -12,6 +12,7 @@ import { readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
+import type { Tip } from "./cast.ts";
 import type { Does, Refusal } from "./hold.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, inZone, lerp, reachX, smooth, swimway } from "./measure.ts";
@@ -22,7 +23,7 @@ import { homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.t
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
-import { MAREN, atTheTop, attackers, atTable, beside, crowded, den, dives, falls, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, isUnder, kinSize, laneWays, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomy, stations, struckAt } from "./stand.ts";
+import { MAREN, atTheTop, attackers, atTable, beside, bites, landsAt, crowded, den, dives, falls, fishScale, fishSize, grown, guardSpot, holders, homes, hunterSize, isUnder, kinSize, laneWays, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomy, stations, struckAt } from "./stand.ts";
 
 /** The fish in the hand: where it is and the order it would take there, or, `does`, that it would Act or rise at once. `stuck`: carried by a click, not a press. */
 export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; does: Does | null; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
@@ -80,6 +81,12 @@ export class Actor implements Moving {
   swell = 0;
   shake = 0;
   beside = 0;
+  /** How clear it has gone: one of hers that will stand on the hunt's side, or has; `skin`: it has, and somebody looks out of it. */
+  glass = 0;
+  skin: boolean;
+  haunt = 0;
+  /** How far off it still is, where that is all that is seen of it: the light of a small shark's belly. */
+  far = 0;
   /** What its hunt's own rule counts, as its body wears it now and by the plan (own.ts `Own`); null for one that wears none. */
   count: (Moving & { n: number; then: number }) | null = null;
   /** A guest, on the back it rides. It keeps to that as the one that carries it moves, and has no place in the water of its own. */
@@ -100,8 +107,9 @@ export class Actor implements Moving {
   play: Partial<Goal> | null = null;
   tween: { readonly x: number; readonly y: number; readonly rot: number; readonly to: { readonly x: number; readonly y: number; readonly rot?: number }; readonly at: number; readonly secs: number; readonly ease: (t: number) => number } | null = null;
 
-  constructor(id: FigureId, art: string, side: "hers" | "hunt", size: Size, x: number, y: number, seed: number) {
+  constructor(id: FigureId, art: string, side: "hers" | "hunt", size: Size, x: number, y: number, seed: number, skin = false) {
     this.id = id;
+    this.skin = skin;
     this.art = art;
     this.side = side;
     this.size = size;
@@ -138,6 +146,8 @@ export type Shot = { readonly from: Pt; readonly to: Pt; readonly at: number; re
 export type CloudNow = { readonly at: number; readonly colour: Colour; readonly seed: number };
 /** Something of the hunter's own that comes and goes, by what it is on: a line from its tail to one of hers, the foam in a place its ring has closed. */
 export type Own = Moving & { open: number };
+/** One still to come that is only a light yet, where it is as it draws nearer: `k` how near, 0 to 1. */
+export type Far = Moving & { x: number; y: number; k: number };
 /** A bird that has struck, on its way back up the line it came down. */
 export type Back = { readonly way: Way; readonly at: number };
 export type Glow = { readonly who: FigureId; readonly kind: "scald" | "blind"; readonly at: number };
@@ -177,8 +187,14 @@ export class Scene {
   readonly tails = new Map<number, Own>();
   readonly foams = new Map<number, Own & { next: boolean }>();
   backs: Back[] = [];
-  /** Where the tip of the hunter's tail is, as it was last drawn (cast.ts). */
-  tip: Pt | null = null;
+  /** Those still to come that are only a light yet, by their place in the line. */
+  readonly fars = new Map<string, Far>();
+  /** How many round holes the small sharks have left in each, for as long as the fight lasts. */
+  readonly holes = new Map<FigureId, number>();
+  /** How many of those the plan has it swallow the turn that plays has seen go down. */
+  gulped = 0;
+  /** Where the part of the hunter its drawing names is, as it was last drawn (cast.ts): the tip of its tail, its belly, its nose. */
+  tip: Tip | null = null;
   /** What the replay has told so far of what the hunter's rule counts and of her places; between replays the board's own. */
   private counted: number | null = null;
   private shut = 0;
@@ -246,9 +262,11 @@ export class Scene {
   set(board: Board, first = false): void {
     const was = this.board;
     const key = `${board.key}/${board.turn}/${board.playing ? "" : "p"}`;
-    const turned = first || board.key !== was.key || board.turn !== was.turn || (was.playing && !board.playing);
+    // A turn before the last one is another fight's, at the same place of the map too.
+    const another = first || board.key !== was.key || board.turn < was.turn;
+    const turned = another || board.turn !== was.turn || (was.playing && !board.playing);
     this.board = board;
-    if (first || board.key !== was.key) {
+    if (another) {
       this.actors.clear();
       this.ropes.clear();
       this.lanes.clear();
@@ -257,6 +275,8 @@ export class Scene {
       this.tails.clear();
       this.foams.clear();
       this.backs = [];
+      this.fars.clear();
+      this.holes.clear();
       this.counted = null;
       this.whips = [];
       this.pearls = [];
@@ -269,6 +289,7 @@ export class Scene {
     if (turned) {
       this.owed = 0;
       this.arrived = 0;
+      this.gulped = 0;
       this.past.attack = false;
       this.past.hunt = false;
       this.past.raked = false;
@@ -357,8 +378,8 @@ export class Scene {
 
   private sync(fresh: boolean): void {
     const { board: b, m } = this;
-    const at = homes(b.kin, m);
-    const add = (id: FigureId, art: string, side: "hers" | "hunt", size: Size, to: Pt, from: Pt): Actor => {
+    const at = homes(b, m);
+    const add = (id: FigureId, art: string, side: "hers" | "hunt", size: Size, to: Pt, from: Pt, skin = false): Actor => {
       const was = this.actors.get(id);
       // One that died in the turn that plays stays gone, however often the page draws the turn again.
       if (was !== undefined && was.art === art && (!was.gone || b.playing)) {
@@ -366,7 +387,8 @@ export class Scene {
         return was;
       }
       const p = fresh || this.calm ? to : from;
-      const a = new Actor(id, art, side, size, p.x, p.y, (this.actors.size * 0.618034 + 0.13) % 1);
+      const a = new Actor(id, art, side, size, p.x, p.y, (this.actors.size * 0.618034 + 0.13) % 1, skin);
+      if (skin) a.glass = a.haunt = 1;
       this.actors.set(id, a);
       return a;
     };
@@ -410,7 +432,7 @@ export class Scene {
     b.kin.forEach((k) => {
       const h = at.get(k.uid)!;
       const isNew = !this.actors.has(k.fig);
-      const a = add(k.fig, k.art, "hunt", kinSize(k), h, { x: m.W + 140, y: h.y });
+      const a = add(k.fig, k.art, "hunt", kinSize(k), h, { x: m.W + 140, y: h.y }, k.glass);
       if (isNew && k.tapped) {
         a.sleep = k.does === "strike" || k.does === "hidden" ? 0 : 1;
         a.lie = 1;
@@ -499,7 +521,7 @@ export class Scene {
         const g = a.play === null ? a.goal : { ...a.goal, ...a.play };
         a.tween = null;
         a.v = {};
-        Object.assign(a, { x: g.x, y: g.y, rot: g.rot, s: g.s, f: g.f, up: g.up, coil: g.coil, strike: g.strike, hit: g.hit, leave: g.leave, tense: g.tense, reach: g.reach, dead: g.dead, sleep: g.sleep, lie: g.lie, doze: g.doze, roll: g.dead > 0 && a.side === "hers" && a.id !== FIG.hero ? 1 : 0, fade: a.gone || a.out ? 0 : g.fade, swell: 0, shake: 0, beside: g.beside ? 1 : 0 });
+        Object.assign(a, { x: g.x, y: g.y, rot: g.rot, s: g.s, f: g.f, up: g.up, coil: g.coil, strike: g.strike, hit: g.hit, leave: g.leave, tense: g.tense, reach: g.reach, dead: g.dead, sleep: g.sleep, lie: g.lie, doze: g.doze, roll: g.dead > 0 && a.side === "hers" && a.id !== FIG.hero ? 1 : 0, fade: a.gone || a.out ? 0 : g.fade, swell: 0, shake: 0, beside: g.beside ? 1 : 0, glass: this.clear(a), haunt: a.skin ? 1 : 0, far: 0 });
         if (a.count !== null) a.count = { v: {}, ...this.counts() };
         a.fresh = this.bubbled(a.id) && !a.gone ? 1 : 0;
       }
@@ -904,6 +926,8 @@ export class Scene {
           if (l.surge > 0 && uid === this.board.hunter?.uid && atTheTop(this.board.hunter) && !this.calm) this.backs.push({ way: { ...l.way.way, len: l.surge }, at: this.clock });
           l.surge = -1;
         }
+        // A small shark leaves its mark: a clean round hole, on whoever lives to wear it.
+        if (at !== undefined && bites(at) && n > 0) this.after(this.calm ? 0 : 0.12, () => this.holes.set(a.id, (this.holes.get(a.id) ?? 0) + 1));
         if (b.who === FIG.hero) {
           const end = l === undefined ? { x: m.maren.x + 120, y: m.maren.y } : along(l.way.way, l.way.way.len);
           if (n > 0) this.wound(a, end.x + 26, end.y - 22, n, true);
@@ -979,6 +1003,46 @@ export class Scene {
         this.counted = n;
         this.fizz(a.x, a.y, 10);
         return;
+      case "wakes": {
+        // It comes round with its eyes open, and blows up what it has on its nose.
+        this.counted = 1;
+        a.play = { coil: 0.6 };
+        this.fizz(a.x, a.y, 14);
+        this.after(secs * 0.45, () => {
+          a.play = { strike: 0.35, tense: 1 };
+          a.swell = 0.2;
+          this.ring(a.x, a.y, a.w * 0.5);
+          this.ring(a.x, a.y, a.w * 0.7);
+          this.mood.quake = Math.max(this.mood.quake, 0.4);
+        });
+        this.after(secs, () => (a.play = null));
+        return;
+      }
+      case "swallow": {
+        // Its jaw comes off its hinge; one of hers is drawn into it, and goes down into the belly, alive.
+        if (at === undefined || this.past.dead.has(a.id)) return;
+        this.past.dead.add(a.id);
+        a.tween = null;
+        a.play = { dead: 0, tense: 0, doze: 0, sleep: 0, lie: 0, hit: 0.5 };
+        at.play = { strike: 0.6 };
+        const jaws = { x: at.x + at.f * at.w * 0.42, y: at.y - at.h * 0.12 };
+        this.glide(a, { ...jaws, rot: -0.2 }, secs * 0.52, (t) => t ** 1.7);
+        this.after(this.calm ? 0 : secs * 0.52, () => {
+          at.play = { strike: 1 };
+          a.play = { dead: 0, tense: 0, s: 0.5 };
+          this.glide(a, this.tip ?? at, secs * 0.3);
+        });
+        this.after(this.calm ? 0 : secs * 0.82, () => {
+          a.gone = true;
+          a.fade = 0;
+          this.gulped++;
+          this.counted = this.board.hunter?.own?.will ?? null;
+          at.play = null;
+          at.swell = 0.2;
+          this.fizz(at.x, at.y, 14);
+        });
+        return;
+      }
       case "rake": {
         // Its tail comes over, and whoever struck is under it: the lines go taut, and it cracks on all of them at once.
         a.play = { coil: 1 };
@@ -1016,8 +1080,10 @@ export class Scene {
         this.past.hunt = true;
         a.tween = null;
         a.play = { leave: 1, dead: 0, tense: 0, hit: 0, strike: 0, coil: 0 };
+        // One that is only too full goes nowhere: it is light, and floats up as it lies, belly first.
+        const floats = this.board.hunter?.own?.count?.what === "toughness";
         this.after(secs * 0.4, () => {
-          this.glide(a, { x: a.x - 420, y: -a.h * 1.1, rot: 0.35 }, secs * 0.58, (t) => t ** 1.8);
+          this.glide(a, floats ? { x: a.x - 40, y: -a.h * 1.1, rot: 0 } : { x: a.x - 420, y: -a.h * 1.1, rot: 0.35 }, secs * 0.58, (t) => t ** 1.8);
           for (let i = 0; i < 5; i++) this.after(i * 0.1, () => this.fizz(a.x, a.y + a.h * 0.2, 8));
         });
         for (const f of this.board.fish) {
@@ -1092,9 +1158,21 @@ export class Scene {
 
   /** What the hunter's body wears now, as far as it has been told, and what the plan has it come to. */
   private counts(): { readonly n: number; readonly then: number } {
-    const own = this.board.hunter?.own ?? null;
-    const n = this.counted ?? own?.wears ?? 0;
-    return { n, then: this.board.playing || this.telling() ? n : (own?.will ?? n) };
+    const h = this.board.hunter;
+    const own = h?.own ?? null;
+    const running = this.board.playing || this.telling();
+    // What it has lost in hits is gone as its health goes, a hit at a time.
+    const lost = running && own?.count?.what === "hits" && h != null ? own.count.of! - Math.ceil(h.hp / own.count.each!) : null;
+    const n = lost ?? this.counted ?? own?.wears ?? 0;
+    // Those stay loose until they go, and one that is waking stays half awake until it does.
+    if (this.board.playing && own !== null && (lost !== null || own.wakes !== null)) return { n, then: Math.max(n, own.will) };
+    return { n, then: running ? n : (own?.will ?? n) };
+  }
+
+  /** How clear a creature is: one that stands on the hunt's side after it sank is a skin; one of hers that will is nearly that. */
+  private clear(a: Actor): number {
+    const f = a.side === "hers" ? ofFish(a.id) : null;
+    return a.skin ? 1 : f !== null && this.fish(f)?.goes === "over" ? (this.past.dead.has(a.id) ? 1 : 0.86) : 0;
   }
 
   /** Where a fish's own strike comes to the hunter. */
@@ -1106,14 +1184,18 @@ export class Scene {
   private come(id: FigureId, by: { readonly art: string; readonly from: FigureId }, kin: boolean, secs: number): void {
     const { m } = this;
     let a = this.actor(id);
+    // One of hers that has sunk stands up again on the hunt's side, in its own outline.
+    const was = kin ? ofFish(by.from) : null;
+    const shed = was === null ? undefined : this.actor(by.from);
     const isNew = a === undefined || a.out || (a.gone && a.art !== by.art);
     if (a === undefined || (a.gone && isNew)) {
       if (by.art === "") return;
       // While the turn plays, the board is the one that was promised: it waits by the others for the next.
       const side = kin ? "hunt" : "hers";
       const stand = [...this.actors.values()].filter((q) => q.side === side && !q.gone && !this.past.dead.has(q.id) && q.id !== FIG.hero && q.id !== this.board.hunter?.fig);
-      const spot = kin ? { x: m.W - 150 - 120 * (stand.length % 3), y: m.hunter.y + 190 + 64 * (stand.length % 2) } : berth(placesOfSix(this.spots, [...stand.map((q) => ({ id: ofFish(q.id)! })), { id: ofFish(id)! }]).get(ofFish(id)!), m);
-      a = new Actor(id, by.art, side, kin ? kinSize(by) : fishSize(by), spot.x, spot.y, (this.actors.size * 0.618034 + 0.13) % 1);
+      const spot = (was === null ? undefined : landsAt(this.board, m).get(was)) ?? (kin ? { x: m.W - 150 - 120 * (stand.length % 3), y: m.hunter.y + 190 + 64 * (stand.length % 2) } : berth(placesOfSix(this.spots, [...stand.map((q) => ({ id: ofFish(q.id)! })), { id: ofFish(id)! }]).get(ofFish(id)!), m));
+      const art = shed?.art ?? by.art;
+      a = new Actor(id, art, side, kin ? kinSize({ art }) : fishSize(by), spot.x, spot.y, (this.actors.size * 0.618034 + 0.13) % 1, was !== null);
       Object.assign(a.goal, { ...still(spot.x, spot.y), f: kin ? -1 : 1, s: kin ? 1 : 0.88 });
       this.actors.set(id, a);
     }
@@ -1121,10 +1203,24 @@ export class Scene {
     if (a.hangs !== null || (a.on !== null && !this.carries(a.on.host))) return this.freed(a);
     // One that comes aboard is felt by the one it comes to.
     if (a.on !== null) this.actor(a.on.host)!.swell = 0.12;
+    if (shed !== undefined) {
+      if (!this.calm) {
+        Object.assign(a, { x: shed.x, y: shed.y, rot: shed.rot, f: shed.f, s: shed.s, glass: 1, haunt: 0, tween: null, v: {} });
+        this.glide(a, { x: a.goal.x, y: a.goal.y, rot: 0 }, Math.max(0.3, secs * 0.9), (t) => t * t * (3 - 2 * t));
+        this.fizz(shed.x, shed.y, 6);
+      }
+      shed.gone = true;
+      shed.fade = 0;
+      return;
+    }
     if (isNew && !this.calm) {
       const from = this.actor(by.from);
       // Kin come from where they were seen to wait, at the water's edge.
-      const p = kin ? (edgeOf(this.board, m).kin[this.arrived++] ?? { x: m.W + 150, y: a.goal.y - 20 }) : from === undefined || from.id === FIG.hero ? { x: m.maren.x + 90, y: m.maren.y + 40 } : from;
+      const next = kin ? edgeOf(this.board, m).kin[this.arrived] : undefined;
+      const seen = next !== undefined && next.art === a.art && next.turn === this.board.turn + (this.board.playing ? 1 : 0);
+      if (seen) this.arrived++;
+      const p = kin ? (seen ? (this.fars.get(`${next.turn}/${next.i}`) ?? next) : { x: m.W + 150, y: a.goal.y - 20 }) : from === undefined || from.id === FIG.hero ? { x: m.maren.x + 90, y: m.maren.y + 40 } : from;
+      if (kin && bites(a)) a.far = 1;
       Object.assign(a, { x: p.x, y: p.y, s: kin ? 1 : 0.4, fade: kin ? 1 : 0.2, tween: null });
       a.v = kin ? {} : { x: 260, y: -300 };
       if (from !== undefined && from.id !== FIG.hero) from.swell = -0.12;
@@ -1274,6 +1370,15 @@ export class Scene {
       this.after(0.9, () => (a.gone = true));
       return;
     }
+    const f = ofFish(id);
+    if (f !== null && this.fish(f)?.goes === "over") {
+      // What is left of it is its skin, that hangs where it was till somebody moves in (`come`).
+      a.tween = null;
+      a.goal = { ...still(a.x, a.y), rot: a.rot };
+      a.play = { x: a.x, y: a.y + 8, dead: 0, tense: 0, doze: 0, hit: 0, w: 5 };
+      this.fizz(a.x, a.y, 8);
+      return;
+    }
     a.play = { dead: 1, fade: 1, tense: 0, reach: 0, hit: 0 };
     this.fizz(a.x, a.y, 6);
     this.glide(a, { x: lerp(a.x, this.m.food.x, 0.2), y: this.m.food.y - 34, rot: a.rot + (a.side === "hers" ? -0.3 : -0.6) }, 0.5, (t) => t ** 1.6);
@@ -1318,7 +1423,7 @@ export class Scene {
     }
     this.ring6 = ringOf(b, this.spots, this.shut);
     this.mount();
-    const at = homes(b.kin, m);
+    const at = homes(b, m);
     const ways = laneWays(b, at, m);
     for (const [ref, way] of ways) {
       const was = this.lanes.get(ref);
@@ -1379,7 +1484,8 @@ export class Scene {
       // A guest that is to swim off, and has not been told to yet, is where its host is.
       if (c === undefined || c.on !== null || c.hangs !== null) continue;
       const mine = hand?.id === f.id;
-      const doomed = f.dies !== null;
+      // One that goes down alive, or stands on the other side after it, is not drawn as one that dies.
+      const doomed = f.dies !== null && f.goes === null;
       const g = { ...still(c.x, c.y), dead: doomed ? 1 : 0 };
       const kind = f.order.kind;
       const post = mine ? null : postOf(b, f);
@@ -1473,6 +1579,13 @@ export class Scene {
         if (!this.calm) g.y += 4 * Math.sin(this.clock * 1.7 + c.seed);
         g.rot = g.rot * 0.4 + (this.calm ? 0.1 : 0.16 * Math.sin(this.clock * 1.1 + c.seed));
         g.tense = 0;
+      }
+      // The mouth that will have it draws at it already.
+      if (f.goes === "in" && !mine && !b.playing) {
+        g.doze = 0;
+        g.tense = 0;
+        g.rot = -0.16 + (this.calm ? 0 : 0.07 * Math.sin(this.clock * 7 + c.seed));
+        if (!this.calm) g.x += 9 + 7 * Math.sin(this.clock * 2.2);
       }
       if (doomed && mine) {
         g.tense = 0;
@@ -1571,7 +1684,7 @@ export class Scene {
     if (h !== null && H !== undefined) {
       const loses = !b.playing && h.after < h.hp;
       const felled = h.dies;
-      H.goal = { ...still(lair.x + (loses && !this.calm ? 12 + 5 * Math.sin(this.clock * 7) : 0), lair.y), f: -1, rot: loses ? 0.02 : 0.1, w: 6, z: 2, tense: (h.does === "strike" || h.does === "hidden") && !felled ? 1 : 0, dead: felled ? 1 : 0 };
+      H.goal = { ...still(lair.x + (loses && !this.calm ? 12 + 5 * Math.sin(this.clock * 7) : 0), lair.y), f: -1, rot: loses ? 0.02 : 0.1, w: 6, z: 2, tense: (h.does === "strike" || h.does === "hidden") && !felled ? 1 : 0, dead: felled ? 1 : 0, leave: h.leaves && !b.playing && h.own?.count?.what === "toughness" ? 0.2 : 0 };
       if (dives(h) && H.strike > 0.02) Object.assign(H.goal, { x: lair.x - 160 * H.strike, y: lerp(lair.y, m.hunter.y + H.h * 0.95, H.strike), w: 16 });
       if (felled) {
         H.goal.rot = -0.5 + (this.calm ? 0 : 0.05 * Math.sin(this.clock * 1.3));
@@ -1723,12 +1836,16 @@ export class Scene {
       follow(a, "swell", 0, 9, dt, 0.45);
       follow(a, "shake", 0, 9, dt);
       follow(a, "beside", g.beside ? 1 : 0, 12, dt);
+      follow(a, "glass", this.clear(a), 7, dt);
+      follow(a, "haunt", a.skin && a.tween === null ? 1 : 0, 6, dt);
+      follow(a, "far", 0, 5, dt);
       const fresh = this.bubbled(a.id) && !a.gone;
       if (!fresh && a.fresh > 0.9) this.fizz(a.x, a.y, 14);
       follow(a, "fresh", fresh ? 1 : 0, 14, dt);
       if (a.count !== null) {
         const { n, then } = this.counts();
-        follow(a.count, "n", n, 4.5, dt);
+        // A band that breaks off a body is watched as it goes.
+        follow(a.count, "n", n, this.board.hunter?.own?.count?.what === "hits" ? 2.2 : 4.5, dt);
         follow(a.count, "then", then, 9, dt);
       }
       a.beat += dt * (1 + Math.hypot(a.v["x"] ?? 0, a.v["y"] ?? 0) * 0.008) * (a.sleep > 0.5 || a.doze > 0.5 ? 0.45 : 1);
@@ -1904,6 +2021,16 @@ export class Scene {
       follow(x, "open", to, 5, dt);
       if (to === 0 && x.open < 0.03) this.foams.delete(i);
     }
+
+    // Those still to come that are only a light yet draw nearer as their turn does.
+    const lights = edgeOf(b, m).kin.slice(this.arrived).filter(bites);
+    lights.forEach((k) => {
+      const key = `${k.turn}/${k.i}`;
+      const was = this.fars.get(key);
+      if (was === undefined) this.fars.set(key, { v: {}, x: k.x, y: k.y, k: k.near });
+      else for (const [at, to] of [["x", k.x], ["y", k.y], ["k", k.near]] as const) follow(was, at, to, 2.6, dt);
+    });
+    if (!b.playing) for (const key of [...this.fars.keys()]) if (!lights.some((k) => `${k.turn}/${k.i}` === key)) this.fars.delete(key);
 
     // Each clear run at the hunter. An attacker someone will hold goes for him too, until the line snaps on and cuts it off.
     const free = new Map<number, { readonly n: number; readonly free: boolean; readonly from: number | null }>();

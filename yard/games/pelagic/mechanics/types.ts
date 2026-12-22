@@ -189,7 +189,11 @@ export type Follower = {
 };
 
 /** What the module keeps of a foe, by its uid; its health is the chassis's. A kin is a creature: `power` is printed on its data. */
-export type Foe = { growth: number; tapped: boolean; blocked: boolean; stung: number; dazzled: number };
+export type Foe = {
+  growth: number; tapped: boolean; blocked: boolean; stung: number; dazzled: number;
+  /** Which of hers it was before it joined the hunt, by that one's card (`Was.key`). */
+  was?: string;
+};
 
 /** A laid source. Its card stands in the exhausted pile while it lies. */
 export type Source = { readonly card: number; readonly colours: readonly Colour[]; readonly laid: number; rested: boolean };

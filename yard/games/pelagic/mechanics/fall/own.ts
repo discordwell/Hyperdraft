@@ -40,7 +40,7 @@ type Moments = {
   /** The hunter has eaten `n` food. */
   readonly ate: readonly [n: number];
   /** The hunter has swallowed one of hers, `n` toughness. */
-  readonly swallowed: readonly [n: number];
+  readonly swallowed: readonly [n: number, f: Follower];
   /** One of hers has sunk of what the hunter did, and all that set off is done. */
   readonly sank: readonly [f: Follower];
   /** It has fallen and risen again, and ate the `kin` that stood by it, `power` in all. */
@@ -50,13 +50,14 @@ type Moments = {
 };
 /**
  * The rule on the view. `count`: "5 of 7". `now`: what is so at this moment, said whole where the count does not say it.
- * `figure`: how far on it is, as its body shows it (skin/pool `Told.n`). `inside`: how many of hers it has swallowed.
+ * `figure`: how far on it is, as its body shows it (skin/pool `Told.n`). `inside`: whom of hers it has swallowed, by their cards, in that order.
+ * `until`: the turn it does by itself what it has not done yet; null where nothing waits so.
  *
  * Of a boss, whose rule turns its fight once: `later` says how, and what comes then, until it has; `turned` is the first turn
  * that comes otherwise, null until it is known; `holder` is the follower that has his sword.
  */
 export type OwnView = {
-  readonly word: OwnWord; readonly says: string; readonly count: OwnCount | null; readonly now: string | null; readonly figure: number | null; readonly inside: number;
+  readonly word: OwnWord; readonly says: string; readonly count: OwnCount | null; readonly now: string | null; readonly figure: number | null; readonly inside: readonly string[]; readonly until: number | null;
   readonly later: string | null; readonly turned: number | null; readonly holder: number | null;
 };
 type Word<R> = {
@@ -66,6 +67,7 @@ type Word<R> = {
   readonly later?: (own: R, at: (hard: number) => number) => string;
   /** Where it is not the count. */
   readonly figure?: (at: At<R>) => number;
+  readonly until?: (at: At<R>) => number | null;
   /** Which form of its turn stands now, read as the turn is drawn, whenever the hunter is hit before the hunt's turn, and as that begins: the end of its action's id ("x3" of "turn_4_x3"), or null for the turn as written. */
   readonly form?: (at: At<R>) => string | null;
   /** The forms this turn of the hunter's must have (the check). */
@@ -165,6 +167,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   sleeps: {
     now: ({ es, s }) => (awake(es, s) ? "It is awake." : "It is asleep."),
     figure: ({ es, s }) => (awake(es, s) ? 1 : 0),
+    until: ({ s, own }) => (s.flags[WOKE] === undefined ? own.until : null),
     form: ({ es, s, own }) => (awake(es, s) ? `w${((es.enc.turn - s.flags[WOKE]!) % own.turns) + 1}` : null),
     // Its frenzy finds it awake.
     forms: (_, own, turn) => (turn.id === "turn_1" || !turn.id.startsWith("turn_") ? [] : Array.from({ length: own.turns }, (_, i) => `w${i + 1}`)),
@@ -176,27 +179,28 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   cap: {
-    count: ({ e, own }) => ({ n: Math.ceil(e.hp / own.most), of: Math.ceil(e.maxHp / own.most), what: "hits" }),
+    count: ({ e, own }) => ({ n: Math.ceil(e.hp / own.most), of: Math.ceil(e.maxHp / own.most), what: "hits", each: own.most }),
     // The bands it has lost.
     figure: ({ e, own }) => Math.ceil(e.maxHp / own.most) - Math.ceil(e.hp / own.most),
     takes: ({ own }, n) => Math.min(n, own.most),
   },
   tires: {
+    // -1 before it has come; then 0 with all its strength, and up to 2 as that goes, a little further every turn.
     figure: ({ es, e }) => {
       const strength = (a: ActionDef | null): number => (a?.effect ?? []).reduce((n, op) => n + (op.op === "attack" ? Number(op.amount) : 0), 0);
       const { actions } = patternOf(es.game, es, { actor: "enemy", uid: e.uid })!;
       const left = strength(shownAction(es, e)) / Math.max(...actions.map(strength));
-      return es.enc.turn <= 1 ? -1 : left > 0.6 ? 0 : left > 0.3 ? 1 : 2;
+      return es.enc.turn <= 1 ? -1 : 2 * (1 - left);
     },
   },
   holds: {
     count: ({ s, own }) => ({ n: s.flags[HELD] ?? 0, of: own.at, what: "toughness" }),
     figure: ({ s, own }) => Math.min(5, Math.ceil((5 * (s.flags[HELD] ?? 0)) / own.at)),
     away: (n) => `the hunter holds ${n} toughness, and floats away`,
-    swallowed: ({ es, s, e, own }, n) => {
+    swallowed: ({ es, s, e, own }, n, f) => {
       const all = (s.flags[HELD] ?? 0) + n;
       s.flags[HELD] = all;
-      s.flags[INSIDE] = (s.flags[INSIDE] ?? 0) + 1;
+      s.flags[`${INSIDE}${insideOf(s).length} ${f.key}`] = n;
       if (all >= own.at) huntLeaves(es, s, e, FALL_EV.away, all);
     },
   },
@@ -271,9 +275,10 @@ function mealsOf({ es, s, own }: At<Extract<OwnRule, { readonly word: "smallest"
   if (es.enc.turn >= (s.flags[TURNED] ?? Infinity)) return own.risen + pack;
   return pack > 0 ? 0 : 1;
 }
-/** The flags that keep how much toughness of hers the hunter holds, and how many of hers that is. */
+/** The flag that keeps how much toughness of hers the hunter holds, and one for each it swallowed: which it was, by its card, and its toughness. */
 export const HELD = "own.held";
-const INSIDE = "own.inside";
+const INSIDE = "own.inside ";
+const insideOf = (s: FallState): readonly string[] => Object.keys(s.flags).filter((k) => k.startsWith(INSIDE)).map((k) => k.slice(INSIDE.length)).sort((a, b) => parseInt(a) - parseInt(b)).map((k) => k.slice(k.indexOf(" ") + 1));
 /** The flag that keeps how much stronger the food it smells makes its strikes in the hunt's turn. */
 export const SMELT = "turn.smelt";
 /** The flag that keeps the first turn a hunter that slept strikes on, once something has woken it. */
@@ -306,7 +311,7 @@ export function ownShown(es: EncSim, s: FallState): OwnView | null {
   const turned = s.flags[TURNED] ?? null;
   const holder = s.flags[HOLDER];
   return {
-    word: r.at.own.word, says: r.at.own.says, count, now: r.word.now?.(r.at) ?? null, figure: r.word.figure?.(r.at) ?? count?.n ?? null, inside: s.flags[INSIDE] ?? 0,
+    word: r.at.own.word, says: r.at.own.says, count, now: r.word.now?.(r.at) ?? null, figure: r.word.figure?.(r.at) ?? count?.n ?? null, inside: insideOf(s), until: r.word.until?.(r.at) ?? null,
     later: turned === null ? laterSaid(r.at.own, (hard) => onHealth(es, r.at.e, hard)) : null, turned, holder: holder !== undefined && s.followers.some((f) => f.id === holder) ? holder : null,
   };
 }

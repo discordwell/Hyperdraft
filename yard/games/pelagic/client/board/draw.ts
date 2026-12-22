@@ -27,7 +27,7 @@ import { buttonAt, homes, isUnder, postOf, struckAt, width } from "./stand.ts";
 function motionOf(a: Actor, calm: boolean): Motion {
   const t = calm ? 0 : a.beat + a.seed;
   const breath = calm ? 0 : Math.sin(t * 1.74) * (1 - clamp(a.dead));
-  return { t, breath: lerp(breath, -0.5, clamp(a.sleep)), strike: clamp(Math.max(a.strike, 0.72 * a.reach)), coil: clamp(Math.max(a.coil, 0.62 * a.tense)), recoil: clamp(Math.max(a.hit, a.side === "hunt" ? 0.25 * a.dead : 0)), sink: 0, leave: clamp(a.leave), ...(a.count === null ? {} : { n: a.count.n, then: a.count.then }) };
+  return { t, breath: lerp(breath, -0.5, clamp(a.sleep)), strike: clamp(Math.max(a.strike, 0.72 * a.reach)), coil: clamp(Math.max(a.coil, 0.62 * a.tense)), recoil: clamp(Math.max(a.hit, a.side === "hunt" ? 0.25 * a.dead : 0)), sink: 0, leave: clamp(a.leave), held: 0, ...(a.count === null ? (a.far > 0.01 ? { n: clamp(a.far) } : {}) : { n: a.count.n, then: a.count.then }) };
 }
 
 export function figureOfActor(a: Actor, s: Scene): Figure {
@@ -45,6 +45,8 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     // Under the foot of the water it is only its shadow.
     light: 1 - 0.42 * clamp(a.sleep) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0),
     pale: 0.86 * clamp(a.dead),
+    glass: clamp(a.glass),
+    dark: clamp(a.haunt),
   };
 }
 
@@ -186,13 +188,15 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     if (r.way === null || r.n <= 0) continue;
     const w = width(r.n, 1) * 0.94;
     const { len } = r.way;
-    current(g, r.way, 0, len * smooth(0, 0.8, r.open), w * 0.5, w, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), quiet: r.free ? 40 : 0, swells: s.runSwells(id).map((u) => u * len) });
+    // One that throws more than a hit may take sets out as broad as it is, and little of it gets there.
+    const cut = b.fish.find((f) => f.id === id)?.cut ?? null;
+    current(g, r.way, 0, len * smooth(0, 0.8, r.open), cut === null ? w * 0.5 : width(cut, 1) * 1.1, cut === null ? w : w * 0.62, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), quiet: r.free ? 40 : 0, swells: s.runSwells(id).map((u) => u * len) });
   }
 
   // A kin that has gone up to defend and will still strike leaves its shape where its strike will start, and in the
   // rehearsal its echo goes back there before the strike runs: so it is seen to do both, and in which order.
   if (!b.playing) {
-    const at = homes(b.kin, m);
+    const at = homes(b, m);
     for (const l of rows) {
       const c = s.actor(FIG.foe(l.way.lane.foe));
       const h = at.get(l.way.lane.foe);
@@ -331,7 +335,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     turn(g, s, r, true);
   }
   whips(g, s);
-  paintOwnOver(g, s);
+  paintOwnOver(g, s, act);
   ghosts(g, s, act, true);
   paintBoarding(g, s, act);
 

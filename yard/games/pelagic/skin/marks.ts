@@ -87,6 +87,8 @@ export const marks = {
   circles: fill(fin(12, 15, 1)) + line('M7 12.4C1 13.6 0 17 4.5 19.2Q12 22.4 19.5 19.2C24 17 23 13.6 18.6 12.6', 2.4),
   hunts: fill(fin(14, 16, 1.25)) + line('M1 20.5H23M1 14H5M2.5 8.5H7', 2.4),
   frenzies: fill(fin(12, 10, .84) + fin(5.6, 20.4, .74) + fin(18, 20.4, .74)) + line('M1.4 22.8H22.6', 2),
+  // An open eye, where a wait's is shut.
+  wakes: line('M1.6 13Q12 1.6 22.4 13Q12 22.6 1.6 13Z', 2.6) + fill(bead(12, 12.4, 4.2)) + line('M5 6L3 3M12 4V1M19 6L21 3', 2.2),
   // A mana stone, cut and not strung: it lies on the sea bed and gives the colour she chose.
   stones: line('M2.5 14L7.5 5.5L16.5 4.5L21.5 12.5L17.5 20H6.5Z', 2.6) + line('M7.5 5.5L11 12L21 12.5M11 12L6.5 20', 1.8),
   'stop-fight': fight,

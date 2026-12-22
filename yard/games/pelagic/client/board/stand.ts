@@ -19,8 +19,21 @@ export type Spots = ReadonlyMap<number, Spot>;
 export const fishSize = (f: Pick<Fish, "art">): Size => sizeOf(f.art, "fish");
 export const kinSize = (k: Pick<Kin, "art">): Size => sizeOf(k.art, "kin");
 
-/** The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the turned ones along the top. */
-export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> {
+type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art">;
+/**
+ * Whether a phone has no room under its life for the hunter's rule in words: his kin stand there, or will. It is one row at
+ * the top of the water then, of what is so now (kin and their numbers stood under the whole of it, the Hooded Seal's page, 2026-12-22).
+ */
+export const folds = (b: Pick<Board, "kin" | "comes" | "hunter">, m: Measure): boolean =>
+  m.phone && b.hunter !== null && b.hunter.own !== null && !atTheTop(b.hunter) && (b.kin.length + b.comes.length > 0 || b.hunter.own.word === "barrels");
+
+/**
+ * The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the turned ones along the top.
+ * `more`: who else is to stand among them. Where a rule of the hunter's own is written under its life, the rest stand under that.
+ */
+export function homes(b: Pick<Board, "kin" | "hunter">, m: Measure, more: readonly Homed[] = []): ReadonlyMap<number, Pt> {
+  const kin: readonly Homed[] = [...b.kin, ...more];
+  const under = !m.phone && b.hunter !== null && b.hunter.own !== null;
   const at = new Map<number, Pt>();
   const { y, W } = m;
   const strikes = kin.filter((k) => k.does === "strike" || k.does === "hidden");
@@ -32,27 +45,33 @@ export function homes(kin: readonly Kin[], m: Measure): ReadonlyMap<number, Pt> 
   // One that lies turned now and will strike when it wakes stands taller than a row: they go two deep.
   const deep = n > 3 || (n > 1 && strikes.some((k) => k.tapped));
   const pitch = n < 2 ? 0 : Math.min(92, 216 / (n - 1));
-  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : 176) : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
+  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : under ? 160 : 176) : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
   // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
   const eat = m.phone ? 208 : 178;
   eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * eat : ((i + 1) % 3) * eat + 40), y: y(i < 3 ? 604 : 494) }));
   const feeding = Math.min(3, eats.length);
   const near = deep ? m.front + (m.phone ? 336 : 300) : n > 0 ? m.front + 150 : m.front - 110;
   const low = slept.length > 0 || deep;
-  const rows = [
-    { x: W - 62, y: slept.length > 0 ? 430 : 412, to: near },
-    { x: W - 62, y: low ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * eat : near },
-  ];
+  const high = { x: W - 62, y: slept.length > 0 ? 430 : 412, to: near };
+  const deeper = { x: W - 62, y: low && !under ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * eat : near };
+  const rows = under ? [deeper, high] : [high, deeper];
   // No closer than their numbers are wide, which a small phone writes large beside them.
   const plate = (letter(m, 20, 13) * 3.1) / m.k;
-  const put = (k: Kin, w: number, first: number): void => {
+  const put = (k: Homed, w: number, first: number): void => {
     const r = rows[first]!.x - w > rows[first]!.to - 34 ? rows[first]! : rows[1 - first]!;
     at.set(k.uid, { x: r.x - w / 2, y: y(r.y) });
     r.x -= w;
   };
   slept.forEach((k) => put(k, Math.max(90, kinSize(k).h + 30, plate), 0));
-  idle.forEach((k) => put(k, Math.max(kinSize(k).w + 10, plate), low ? 1 : 0));
+  idle.forEach((k) => put(k, Math.max(kinSize(k).w + 10, plate), low && !under ? 1 : 0));
   return at;
+}
+
+/** Where each of hers that the plan has stand on the hunt's side comes to stand there, by its id: beside the kin there are, in nobody's way. */
+export function landsAt(b: Pick<Board, "fish" | "kin" | "hunter">, m: Measure): ReadonlyMap<number, Pt> {
+  const over = b.fish.filter((f) => f.goes === "over");
+  const at = homes(b, m, over.map((f, i): Homed => ({ uid: -1 - i, does: "wait", tapped: false, art: f.art })));
+  return new Map(over.map((f, i) => [f.id, at.get(-1 - i)!]));
 }
 
 // ---- her six places behind Maren ------------------------------------------------------------------------------------------
@@ -277,14 +296,26 @@ export const lies = (k: Pick<Kin, "tapped" | "holds">): boolean => k.tapped && k
 
 // ---- the hunter's own place -------------------------------------------------------------------------------------------------
 
-/** Where a hunter lies whose place is not the open water under its own name: at the top of it, with the sky over it, or, on the turns it dives, under the foot of it. */
-const LIES: Readonly<Record<string, "top" | "dives">> = { gannets: "top", snake_mackerel: "dives" };
+/**
+ * Where a hunter lies whose place is not the open water under its own name: at the top of it, with the sky over it; on the
+ * turns it dives, under the foot of it; or further on, with the way it came behind it.
+ */
+type Lies = "top" | "dives" | "ahead";
+const LIES: Readonly<Record<string, Lies>> = { gannets: "top", snake_mackerel: "dives", blackfish: "ahead" };
 const animal = (art: string): string => subjectOf(art)?.id ?? art;
-const liesOf = (h: Pick<Hunter, "art"> | null): "top" | "dives" | undefined => (h === null ? undefined : LIES[animal(h.art)]);
+const liesOf = (h: Pick<Hunter, "art"> | null): Lies | undefined => (h === null ? undefined : LIES[animal(h.art)]);
 export const atTheTop = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "top";
 /** One that dives, on any turn: its blow comes straight up from under it. */
 export const dives = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "dives";
 export const isUnder = (h: Pick<Hunter, "art" | "rests"> | null): boolean => h?.rests === true && dives(h);
+/** One whose head or belly, hanging under it, is what tells its rule: a sleeper's eye, what a Swallower holds. */
+export const hangs = (h: Pick<Hunter, "own"> | null): boolean => h?.own?.word === "sleeps" || h?.own?.word === "holds";
+/** One that comes in a line, and is seen to by the trail it leaves (skin-own.ts). */
+export const trails = (h: Pick<Hunter, "art"> | null): boolean => liesOf(h) === "ahead";
+/** How far on such a one lies. */
+const AHEAD = 128;
+/** Kin that are only the light of their bellies while they are far off (skin-pale.ts), and leave a round hole in whatever they strike. */
+export const bites = (k: { readonly art: string }): boolean => animal(k.art) === "cookiecutter";
 /** Its kin that fall from up there, each down a line of its own, and go back up it. */
 export const falls = (k: { readonly art: string }): boolean => animal(k.art) === "gannet";
 
@@ -292,6 +323,7 @@ export const falls = (k: { readonly art: string }): boolean => animal(k.art) ===
 export function den(b: Pick<Board, "hunter">, m: Measure): Pt {
   const h = b.hunter;
   if (atTheTop(h)) return { x: m.hunter.x, y: hunterSize(b).h * 0.5 - 4 };
+  if (trails(h)) return { x: m.hunter.x - AHEAD, y: m.hunter.y };
   // Only its back is seen there, dark along the foot of the water.
   return isUnder(h) ? { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 } : m.hunter;
 }
@@ -408,7 +440,7 @@ export const hunterSize = (b: Pick<Board, "hunter">): Size => (b.hunter === null
 export const MAREN = (): Size => sizeOf("maren", "maren");
 
 export function restOf(b: Board, m: Measure, spots: Spots, held: number | null = null): Rest {
-  const hs = homes(b.kin, m);
+  const hs = homes(b, m);
   const ways = laneWays(b, hs, m);
   const pack = b.fish.filter((f) => f.order.kind === "s");
   const by = holders(b);

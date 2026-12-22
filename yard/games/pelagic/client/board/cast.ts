@@ -11,14 +11,16 @@ import { svg } from "../../skin/sea.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { WATER } from "./skin-paint.ts";
 
-/** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1. */
-export type Figure = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly h: number; readonly rot: number; readonly f: number; readonly roll: number; readonly motion: Motion; readonly light: number; readonly pale: number };
+/** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1; `glass` how clear it has gone, 0 to 1, and `dark` how dark it is inside that. */
+export type Figure = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly h: number; readonly rot: number; readonly f: number; readonly roll: number; readonly motion: Motion; readonly light: number; readonly pale: number; readonly glass?: number; readonly dark?: number };
+/** Where the part of an animal its drawing names `tip` is, and how big, where that is a round thing (`userData.r`). */
+export type Tip = Pt & { readonly r: number };
 
 export type Cast = {
   size(w: number, h: number, ratio: number): void;
   draw(list: readonly Figure[], m: Measure): void;
-  /** Where the part of an animal that its drawing names `tip` was drawn last (the Thresher's tail), or null. */
-  tip(): Pt | null;
+  /** Where the part of an animal that its drawing names `tip` was drawn last (the Thresher's tail, the Swallower's belly, the Seal's nose), or null. */
+  tip(): Tip | null;
   destroy(): void;
 };
 
@@ -43,7 +45,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
   const made = new Map<string, { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null }>();
   let W = 0;
   let H = 0;
-  let tip: Pt | null = null;
+  let tip: Tip | null = null;
   const at = new T.Vector3();
   return {
     tip: () => tip,
@@ -91,11 +93,12 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         const way = x.f < 0 ? -1 : 1;
         a.group.scale.set(k * way * a.flip, over ? -k : k, k);
         a.group.rotation.set(Math.PI * (over ? x.roll - 1 : x.roll), -way * 0.74 * Math.acos(Math.min(1, Math.abs(x.f))), -x.rot);
-        a.model.hold(x.motion, x.light, x.pale);
+        a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark);
         if (a.tip !== null) {
           a.group.updateMatrixWorld(true);
           a.tip.getWorldPosition(at);
-          tip = { x: at.x / unit + m.W / 2, y: m.H / 2 - at.y / unit };
+          const { x: tx, y: ty } = at;
+          tip = { x: tx / unit + m.W / 2, y: m.H / 2 - ty / unit, r: (Number(a.tip.userData["r"] ?? 0) * Math.abs(a.tip.getWorldScale(at).y)) / unit };
         }
         // Each over the one before it, whole: no fin of one runs through another.
         renderer.clearDepth();
@@ -173,7 +176,8 @@ export function castFlat(canvas: HTMLCanvasElement, act: Act): Cast {
       const k = canvas.height / m.H;
       g.setTransform(k, 0, 0, k, 0, 0);
       for (const x of list) {
-        drawFlat(g, x, act, 1);
+        drawFlat(g, x, act, 1 - 0.62 * (x.glass ?? 0) * (1 - (x.dark ?? 0)));
+        if ((x.dark ?? 0) > 0.05) drawFlat(g, x, act, 0.8 * x.dark!, WATER.gloom);
         if (x.pale > 0.05) drawFlat(g, x, act, 0.6 * x.pale, WATER.pale);
         if (x.light < 0.95) drawFlat(g, x, act, (1 - x.light) * 0.8, WATER.shaded);
       }
