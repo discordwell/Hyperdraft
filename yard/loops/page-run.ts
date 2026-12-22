@@ -148,7 +148,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   const page = await ctx.newPage();
   const kept = await openRunStore();
   await page.route("**/runlog", async (route) => route.fulfill({ status: await kept.take(route.request().postData()) }));
-  const flat = own && (await drawsSlowly(browser));
+  const flat = await drawsSlowly(browser);
   if (flat) await page.addInitScript(no3d);
   if (plant === "refused-action") await page.addInitScript(plantRefusedAction);
   if (plant === "panel") await page.addInitScript(plantPanel);
