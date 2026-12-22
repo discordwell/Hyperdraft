@@ -21,6 +21,7 @@ import { addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, 
 import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, Told, Wait, WaitRoom } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
 import { placeOf } from "../course/foes/arrive.ts";
+import { moveHit } from "../course/foes/hits.ts";
 import { holds, keepsakeId } from "./keepsakes.ts";
 import type { NoiseTuningAll } from "./tuning.ts";
 import { NOISE_TUNING, noiseNumber, noiseTuning } from "./tuning.ts";
@@ -441,13 +442,34 @@ const weightText = (a: ArrivalView): string => `${oneOf(a.name)} (${a.hp} health
 export const LEAF_PRICES = { enemyHp: 0.6, enemyAlive: 4, hitBonus: 1.5 } as const;
 
 /**
+ * What one who comes in strikes with first, in health: the move his kind opens with, each hit with his Rise (2026-12-22).
+ * The leaf ends with one foes' turn, and he sits that one out (`wakes`), so it saw a blow of every foe but his, and the
+ * searching player dug a seam that woke him without ever reading what he does. What stands is not taken off: the course
+ * prices its Guard against the hits of all who are up, his with them (value.ts `Board.threat`).
+ */
+function firstBlow(game: Game, run: RunState, kind: string, rise: number): number {
+  const { actions, opener, then } = enemyDef(game.content, enemyId(kind)).pattern;
+  const opens = opener[0] ?? (then.kind === "cycle" ? then.order[0] : undefined);
+  const move = actions.find((a) => a.id === opens);
+  return move === undefined ? 0 : moveHit(move, run.difficulty, rise);
+}
+
+/**
  * What an arrival told or owed costs at the leaf: what the leaf charges for the same enemy once it stands, at its
- * weight (as the leaf prices a wave still to come, sim eval.ts `wavesToCome`), so its coming in moves nothing but
- * where it is counted. Sized from the leaf's own prices, never fitted to a win rate (docs/yard/harness/X4-contract.md).
+ * weight (as the leaf prices a wave still to come, sim eval.ts `wavesToCome`), and the first blow it has still to strike,
+ * so its coming in moves nothing but where it is counted. Sized from the leaf's own prices, never fitted to a win rate
+ * (docs/yard/harness/X4-contract.md).
  */
 export function arrivalCost(game: Game, run: RunState, kind: string, level: number, more = 0): number {
   const w = weightOf(game, run, kind, level, more);
-  return LEAF_PRICES.enemyHp * w.hp + LEAF_PRICES.enemyAlive + LEAF_PRICES.hitBonus * w.rise;
+  return LEAF_PRICES.enemyHp * w.hp + LEAF_PRICES.enemyAlive + LEAF_PRICES.hitBonus * w.rise + firstBlow(game, run, kind, w.rise);
+}
+
+/** The first blow of who this turn's Work woke, while he stands: he sits out the foes' turn the leaf ends with. */
+function blowToCome(es: EncSim, n: NoiseFight): number {
+  const uid = n.woke?.turn === es.enc.turn ? n.came?.at(-1)?.uid : undefined;
+  const e = uid === undefined ? undefined : es.enc.enemies.find((x) => x.uid === uid);
+  return e === undefined ? 0 : firstBlow(es.game, es.run, e.enemy, (e.statuses as Readonly<Record<string, number>>)[RISE] ?? 0);
 }
 
 /** A mark's words: the Work that passed one, or several, which still wake one thing; `held`, a braced door keeps it out until next turn. */
@@ -780,12 +802,13 @@ export const noise: Mechanic = {
   // The A3 r1
   // fixer (2026-12-12; fights.every-fight-ends): minus too the noise heard, at its share of what it wakes at the mark that
   // wakes (`towardWaking`).
+  // 2026-12-22: and the first blow of who this turn's Work woke (`blowToCome`).
   // A3 r2 fixer (LN291): a won fight holds none of the noise's worth but what goes on to the act's boss.
   wonValue: (es, s) => 0 - goneOnCost(es, st(s)),
   value: (es, s) => {
     const n = st(s);
     if (es.enc.outcome === "victory") return 0 - goneOnCost(es, n);
-    let v = 0 - towardWaking(es, n);
+    let v = 0 - towardWaking(es, n) - blowToCome(es, n);
     for (const x of n.told) v -= arrivalCost(es.game, es.run, x.kind, x.level, x.more);
     if (n.owed !== null) v -= arrivalCost(es.game, es.run, n.sends, n.owed);
     return v;
