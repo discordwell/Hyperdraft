@@ -2,7 +2,7 @@
   "about": "The words of Six Sides (hexes). `was` is the name in the design and the key that never changes; the rest is what a player reads. `text` stands on the card. `piece` is one of ../pieces, or null when nothing of it stands on the board. Numbers are the design's. The same word means the same thing in fullside.json and longside.json, and check.mjs holds the three to it.",
   "title": "Six Sides",
   "first": "She goes two spaces ahead every turn, and the wheel answers one turn late.",
-  "offer": "Two of one card, and two Charges leave for them. You hold both when the next fight begins. Or none.",
+  "offer": "Two of one card, or none. You hold both when the next fight begins.",
   "last": "Only small ships are left. They shoot once more, and then they run.",
   "turn": [
     "She goes two spaces ahead every turn. Put any card to the wheel, and at the end of next turn she swings a sixth of the way round, to port or to starboard.",
@@ -52,16 +52,17 @@
     "winch": { "was": "Tow Rope", "name": "Winch", "text": "For both orders: pull a foe to where its lane and the next cross.", "goes": "On a lit space", "piece": null },
     "scattershot": { "was": "Rush Hour", "name": "Scattershot", "text": "Counts 1 for each foe in its lane, if there are two or more.", "goes": "On a side", "piece": null },
     "torpedo": { "was": "Return to Sender", "name": "Torpedo", "text": "Now: runs 4 spaces a turn. Hits the first thing it meets for 4.", "goes": "Out of a side", "piece": "torpedo" },
+    "longSwing": { "was": null, "name": "Long Swing", "text": "On that swing she turns twice as far.", "goes": "To the wheel", "piece": null },
     "safeSwing": { "was": "Swing Wide", "name": "Safe Swing", "text": "What she runs over on that swing costs no lights.", "goes": "To the wheel", "piece": null },
     "spotter": { "was": "Pizza Bike", "name": "Spotter", "small": true, "text": "Now: sits on the biggest foe. Each side counts 2 more there.", "goes": "On the biggest foe", "piece": "bomber" },
-    "beacon": { "was": "Ice Cream Van", "name": "Beacon", "small": true, "text": "Stays 3 turns where you put it. Foes of size 1 and 2 go to it.", "goes": "On an empty space", "piece": "carrier" },
+    "beacon": { "was": "Ice Cream Van", "name": "Beacon", "small": true, "text": "This turn foes of size 1 and 2 do not shoot, and go to it.", "goes": "On an empty space", "piece": "carrier" },
     "fighters": { "was": "Scooter", "name": "Fighters", "small": true, "text": "Stop one torpedo by themselves, or add 1 where a side hits a foe.", "goes": "On a foe", "piece": "fighters" },
     "tug": { "was": "Tug", "name": "Tug", "small": true, "text": "Takes all hits of the next foe on its side. Then it is gone.", "goes": "On a side", "piece": "tugs" }
   },
   "parts": {
     "ironBow": { "was": "Bull Bar", "name": "Iron Bow", "text": "What she runs over costs no lights. The bow holds one card.", "piece": "plating" },
     "crew": { "was": null, "name": "Second Crew", "text": "When a side fires, its oldest card stays, and is ready again next turn.", "piece": "twin" },
-    "slipway": { "was": "Slipway", "name": "Slipway", "text": "Every third turn it launches a Tug. The stern holds no cards.", "piece": "hangar" },
+    "slipway": { "was": "Slipway", "name": "Slipway", "text": "Two turns after the Tug is lost, a new one comes out of the stern.", "piece": "hangar" },
     "stand": { "was": "Emergency Stop", "name": "Stand", "text": "Once a fight, she stands still for a turn.", "piece": "anchor" },
     "over": { "was": "Parallel Park", "name": "Set Her Over", "text": "For both orders of a turn, she goes sideways and not ahead.", "piece": "thruster" },
     "bowThruster": { "was": "Bow Thruster", "name": "Bow Thruster", "text": "The wheel always answers this turn. The side she swings toward cannot fire.", "piece": "thruster" },
@@ -88,7 +89,7 @@
   "decks": [
     { "was": "Give it back", "name": "Give It Back", "text": "Be shot at, and send it back. Return Fire, Shutter." },
     { "was": "Between two sides", "name": "All on One Side", "text": "Load one side, and bring them to it. Duet, Gun Drill, Winch." },
-    { "was": "The crowd", "name": "The Crowd", "text": "Swing right through them. Safe Swing, Beacon, Scattershot." }
+    { "was": "The crowd", "name": "The Crowd", "text": "Swing right through them. Long Swing, Safe Swing, Beacon." }
   ],
   "lessons": [
     { "over": "She answers late. Choose the future.", "asks": "Two hulks are in her way. Each row on the left is a future. Point at it or tap it, and you see it whole. Then put your card to the one you want.", "answer": "She went straight on for one more turn, and then she swung. You never steer this turn, you choose the turn after next.", "wrong": "The other hulk lies there. It costs 4 lights, and its row said so.", "late": "Now the card came a turn too late. She can't swing before the hulk, and it costs 4 lights.", "wait": "No card this turn" },
