@@ -114,8 +114,8 @@ export const KING_DARKENS = "king-darkens";
 export const KING_STRIKES = "king-strikes";
 export const KING_CRASHES = "king-crashes";
 export const KING_KNEELS = "king-kneels";
-/** A slab of the hall's floor heaves up under him for each 3 points of Rise, and he stands on what he has called up ("the rise that makes his next blow heavier is seen on his body and stays seen"). In shares of the height the page keeps for him: how tall he is himself, and a slab. On the most of them his marks are under the run bar by a hair. */
-export const KING_STANDS = { body: .82, slab: .041, most: 5, each: 3 } as const;
+/** A slab of the hall's floor heaves up under him for each 4 points of Rise, and he stands on what he has called up ("the rise that makes his next blow heavier is seen on his body and stays seen"). In shares of the height the page keeps for him: how tall he is himself, and a slab. On the most of them his marks are under the run bar by a hair. */
+export const KING_STANDS = { body: .88, slab: .038, most: 4, each: 4 } as const;
 export const slabsUnder = (rise: number): number => Math.min(KING_STANDS.most, Math.ceil(Math.max(0, rise)/KING_STANDS.each));
 /** How far his head is over the height the page keeps for him, as a share of it, on so many slabs. */
 export const kingOver = (slabs: number): number => KING_STANDS.body+slabs*KING_STANDS.slab-1;

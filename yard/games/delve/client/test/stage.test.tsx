@@ -191,7 +191,7 @@ describe("The King's fight", () => {
 
   // 2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)".
   it("ends with his fall, in three seconds at most, and a press goes past it", () => {
-    const f = foeFight([{ key: "hallminer" }, { key: "stowe", hp: 2 }], [null, null, null, null, "pick"], { lit: true, len: 5 }), king = foeFigure(f.foes[1]!);
+    const f = foeFight([{ key: "stowe", hp: 2 }, { key: "hallminer" }], [null, null, null, null, "pick"], { lit: true, len: 5 }), king = foeFigure(f.foes[0]!);
     let fell: number | null = null, end = 0;
     const { seen, stage } = played(lay(f), (st, t) => {
       if (st.king.down(king)) fell ??= t;
