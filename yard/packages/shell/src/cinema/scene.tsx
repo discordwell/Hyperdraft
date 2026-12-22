@@ -7,7 +7,8 @@ import { unavailable } from "./available.ts";
 
 export interface Cinema {
   makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; animate(time:number):void};
-  makeCast(key:string): {root:THREE.Object3D; animate(time:number,attack:number,hit:number):void};
+  /** A figure by its art key. `pose`, where the stage has one, names the painting the 2D stage would show now. */
+  makeCast(key:string): {root:THREE.Object3D; animate(time:number,attack:number,hit:number,pose?:string):void};
   rim:number;
   key:number;
   accent:number;
@@ -86,13 +87,13 @@ function actor(key: string, style: Cinema) {
     }
   });
   let lastLight = 1;
-  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number) {
+  function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, pose?:string) {
     if (light !== lastLight) {
       for (const [surface,color] of surfaces) surface.color.copy(color).multiplyScalar(light);
       lastLight = light;
     }
     const direction = hero ? 1 : -1;
-    model.animate(time, attack, hit);
+    model.animate(time, attack, hit, pose);
     model.root.position.y = (style.float ?? .025) * Math.sin(time * (hero ? 3.6 : 2.2));
     halo.scale.setScalar(1.8 + .07 * Math.sin(time * 3));
     halo.material.opacity = (.42 + attack * .55) * alpha;
@@ -173,7 +174,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     camera.updateProjectionMatrix();
   }
   const seen = new Set<string>();
-  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1) {
+  function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, pose?:string) {
     seen.add(id);
     let figure = cast.get(id);
     if (figure?.key !== key) {
@@ -186,7 +187,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     group.position.set(left,up,attack * .75);
     group.visible = alpha > .01;
     group.scale.setScalar(scale * Math.sqrt(Math.max(0,alpha)));
-    figure.animate(time,attack,hit,guard,alpha,light);
+    figure.animate(time,attack,hit,guard,alpha,light,pose);
     if (key === "hero") {
       lamp.position.set(left + scale * .36, up - scale * .08, 1.25);
       lamp.intensity = 2.4 + .34 * Math.sin(time * 7) + attack * 9;

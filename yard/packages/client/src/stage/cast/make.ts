@@ -6,7 +6,8 @@ import { paint } from "./paint.ts";
 
 export interface Figure {
   readonly root: THREE.Group;
-  animate(time: number, attack: number, hit: number): void;
+  /** `pose`, where the stage says it, is the painting the pose is wanted from: which attack, or `hit` for as long as it hurts. */
+  animate(time: number, attack: number, hit: number, pose?: string): void;
 }
 
 /** Each person's body as it was built the first time they came on: building one takes a moment, and three of a kind may stand together. */
@@ -48,9 +49,9 @@ export function figure(who: Person, painting: (pose: string) => string | null = 
   const tall = baseline - top;
   model.scale.setScalar(1 / tall);
   model.position.y = -0.5;
-  const animate = (time: number, attack: number, hit: number): void => {
-    rig.animate(time, attack, hit);
-    hurt(hit * 0.16 + rig.hurt * 0.08);
+  const animate = (time: number, attack: number, hit: number, pose?: string): void => {
+    rig.animate(time, attack, pose === "hit" ? 1 : hit, pose);
+    hurt(hit * 0.1 + rig.hurt * 0.04);
   };
   animate(0, 0, 0);
   return { root, animate };

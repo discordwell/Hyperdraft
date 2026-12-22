@@ -23,7 +23,7 @@ varying vec4 vTrait; varying vec3 vLit, vStood, vStood1, vStood2, vStood3;
 const FRAGMENT_HEAD = `
 varying vec4 vTrait; varying vec3 vLit, vStood, vStood1, vStood2, vStood3;
 uniform sampler2D painting0, painting1, painting2, painting3, foremost;
-uniform vec4 canvasOf, shown; uniform float struck;
+uniform vec4 canvasOf, shown, come; uniform float struck;
 float seed(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float cloud(vec3 p) {
   vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -31,15 +31,20 @@ float cloud(vec3 p) {
     mix(mix(seed(i + vec3(0,0,1)), seed(i + vec3(1,0,1)), f.x), mix(seed(i + vec3(0,1,1)), seed(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
 // A painting's colour on a point that stood at "at" in its pose, and how much of it lies there: none where the painting is
-// bare, where something else stood before the point, or where the paint is another thing's colour.
-void lay(sampler2D painting, vec3 at, vec4 channel, float weight, vec3 plain, inout vec3 sum, inout float laid) {
+// bare, where something else stood before the point, or where the paint is another thing's colour. "within" is how much of
+// the point the painting's outline holds: the body is carved to it, so it need only be a little larger than the painting.
+void lay(sampler2D painting, vec3 at, vec4 channel, float weight, vec3 plain, inout vec3 sum, inout float laid, inout float within) {
   if (weight < 0.004) return;
+  if (dot(come, channel) < 0.5) { within += weight; return; }
+  // A steep side falls away faster than the depths' grid can follow: the steeper, the more is forgiven.
+  float steep = length(vec2(dFdx(at.z), dFdy(at.z))) / max(0.0001, length(vec4(dFdx(at.xy), dFdy(at.xy))));
   vec2 uv = vec2((at.x + canvasOf.x) * canvasOf.z, (canvasOf.y - at.y) * canvasOf.w);
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return;
   vec4 paint = texture2D(painting, vec2(uv.x, 1.0 - uv.y));
+  within += weight * paint.a;
   vec2 cell = 0.7 / vec2(textureSize(foremost, 0));
   float open = 0.0;
-  for (int i = 0; i < 4; i++) open += step(dot(texture2D(foremost, uv + cell * vec2(i < 2 ? -1.0 : 1.0, i == 0 || i == 2 ? -1.0 : 1.0)), channel), at.z + 9.0) * 0.25;
+  for (int i = 0; i < 4; i++) open += step(dot(texture2D(foremost, uv + cell * vec2(i < 2 ? -1.0 : 1.0, i == 0 || i == 2 ? -1.0 : 1.0)), channel), at.z + 8.0 + min(steep, 6.0) * 7.0) * 0.25;
   vec3 one = (paint.rgb + 0.004) / dot(paint.rgb + 0.004, vec3(1.0)), two = (plain + 0.004) / dot(plain + 0.004, vec3(1.0));
   float apart = distance(one, two) + 0.05 * abs(log((dot(paint.rgb, vec3(1.0)) + 0.02) / (dot(plain, vec3(1.0)) + 0.02)));
   float take = weight * smoothstep(0.55, 0.95, paint.a) * smoothstep(0.3, 0.8, open) * (1.0 - smoothstep(vLit.z * 0.8, vLit.z * 1.25, apart));
@@ -75,13 +80,13 @@ void RE_IndirectDiffuse_Lambert( const in vec3 irradiance, const in vec3 geometr
 `;
 
 export function paint(frame: Frame, foremost: THREE.Texture, size: readonly [width: number, height: number], shown: THREE.Vector4): Paint {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaToCoverage: true });
   const none = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
   none.needsUpdate = true;
   const own = {
     painting0: { value: none as THREE.Texture }, painting1: { value: none as THREE.Texture }, painting2: { value: none as THREE.Texture }, painting3: { value: none as THREE.Texture },
     foremost: { value: foremost }, canvasOf: { value: new THREE.Vector4(frame.anchor, frame.baseline, 1 / size[0], 1 / size[1]) },
-    shown: { value: shown }, struck: { value: 0 },
+    shown: { value: shown }, come: { value: new THREE.Vector4() }, struck: { value: 0 },
   };
   const slots = [own.painting0, own.painting1, own.painting2, own.painting3];
   material.onBeforeCompile = (shader) => {
@@ -93,14 +98,14 @@ export function paint(frame: Frame, foremost: THREE.Texture, size: readonly [wid
         vec3 plain = vColor.rgb;
         float bristle = cloud(vStood * vec3(0.11, 0.028, 0.09)) * 0.6 + cloud(vStood * vec3(0.30, 0.07, 0.27)) * 0.4 - 0.5;
         plain *= 1.0 + bristle * 0.26 * vTrait.z;
-        vec3 thrown = vec3(0.0); float laid = 0.0;
-        if (gl_FrontFacing && vTrait.w > 0.0) {
-          lay(painting0, vStood, vec4(1, 0, 0, 0), shown.x, vColor.rgb, thrown, laid);
-          lay(painting1, vStood1, vec4(0, 1, 0, 0), shown.y, vColor.rgb, thrown, laid);
-          lay(painting2, vStood2, vec4(0, 0, 1, 0), shown.z, vColor.rgb, thrown, laid);
-          lay(painting3, vStood3, vec4(0, 0, 0, 1), shown.w, vColor.rgb, thrown, laid);
-        }
-        laid = min(laid, 1.0);
+        vec3 thrown = vec3(0.0); float laid = 0.0, within = 0.0;
+        lay(painting0, vStood, vec4(1, 0, 0, 0), shown.x, vColor.rgb, thrown, laid, within);
+        lay(painting1, vStood1, vec4(0, 1, 0, 0), shown.y, vColor.rgb, thrown, laid, within);
+        lay(painting2, vStood2, vec4(0, 0, 1, 0), shown.z, vColor.rgb, thrown, laid, within);
+        lay(painting3, vStood3, vec4(0, 0, 0, 1), shown.w, vColor.rgb, thrown, laid, within);
+        diffuseColor.a = clamp((within - 0.5) * 2.2 + 0.5, 0.0, 1.0);
+        if (diffuseColor.a < 0.02) discard;
+        laid = gl_FrontFacing ? min(laid, 1.0) : 0.0;
         diffuseColor.rgb *= mix(plain, thrown / max(laid, 0.001), laid * vTrait.w);
         laid *= vTrait.w;
         if (!gl_FrontFacing) diffuseColor.rgb *= 0.42;`)
@@ -123,6 +128,7 @@ export function paint(frame: Frame, foremost: THREE.Texture, size: readonly [wid
     material,
     show(k, texture) {
       slots[k]!.value = texture;
+      own.come.value.setComponent(k, 1);
     },
     hurt(value) {
       own.struck.value = value;

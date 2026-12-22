@@ -116,6 +116,12 @@ export function morePoseUrl(id: string, pose: string): string | null {
   return `${artBase()}${status.real[`char.${artIdOf(id)}.${pose}`]!}`;
 }
 
+/** The URL of a figure's painting in a pose, its own and on disk, or null: what the 3D cast is painted with (stage/cast/). */
+export function paintingUrl(id: string, pose: string): string | null {
+  const file = status.real[`char.${artIdOf(id)}.${pose}`];
+  return file === undefined ? null : `${artBase()}${file}`;
+}
+
 /** The pose the stage draws for Augie at a step: the left-facing one where the art has it and the step faces left. */
 export function drawnPose(pose: string, faces: "left" | "right"): string {
   return faces === "left" && leftFacing(pose) !== null ? `${pose}.left` : pose;

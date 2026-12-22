@@ -1,4 +1,7 @@
 import * as THREE from "three";
+import { paintingUrl } from "../shared/assets/resolve.ts";
+import { PEOPLE } from "./cast/index.ts";
+import { figure } from "./cast/make.ts";
 
 const ink = 0x100f1b, soot = 0x252331, slate = 0x494858, paper = 0xffedca, brass = 0xe3a54b;
 const red = 0xc43432, plum = 0x522338, smoke = 0x928794, bone = 0xd6c4ad;
@@ -202,7 +205,7 @@ function portrait(head: Panel, role: string, hat: string, cloth: number, light: 
   }
 }
 
-type Motion = (time: number, attack: number, hit: number) => void;
+type Motion = (time: number, attack: number, hit: number, pose?: string) => void;
 
 function animal(parent: THREE.Group, rat: boolean): Motion {
   const fur = rat ? 0x51414a : bone, shine = rat ? 0xbc8a72 : paper;
@@ -384,9 +387,11 @@ function person(parent: THREE.Group, role: string): Motion {
   };
 }
 
+/** A figure of the cast by its art id: the person's own body where they have one (cast/index.ts), else the one body and its five numbers. */
 export function makeCast(key: string): { root: THREE.Group; animate: Motion } {
   const id = key.toLowerCase().replace(/^(char|enemy)[/:.]/, "").replace(/[ -]/g, "_");
   const role = Object.hasOwn(aliases,id) ? aliases[id]! : id;
+  if (Object.hasOwn(PEOPLE, role)) return figure(PEOPLE[role]!, (pose) => paintingUrl(role, pose));
   const root = new THREE.Group();
   root.name = key;
   const model = new THREE.Group();

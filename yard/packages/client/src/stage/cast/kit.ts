@@ -986,8 +986,12 @@ export class Rig {
     return this.felt.hit;
   }
 
-  animate(time: number, attack: number, hit: number): void {
-    if (attack > 0.02 && this.felt.attack <= 0.02) this.turnOf++;
+  animate(time: number, attack: number, hit: number, pose?: string): void {
+    if (attack > 0.02) {
+      const asked = pose === undefined ? -1 : this.strikes.findIndex((way) => way.some((l) => l.painting === pose));
+      if (asked >= 0) this.turnOf = asked;
+      else if (this.felt.attack <= 0.02) this.turnOf++;
+    }
     const dt = time - this.at;
     const f = this.felt, s = this.swung;
     // A still, a page held at rest, a first frame: straight to where it is going.

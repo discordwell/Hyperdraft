@@ -155,6 +155,7 @@ async function tell(moments: readonly Moment[], close: readonly Box[], show: boo
   const strikes = moments.filter((m) => m.attack === 1), rows = strikes.length + 1, cells = 14, f = 1960 / cells / W;
   const film = board(1960, rows * H * f);
   let time = 1;
+  body.root.rotation.y = 0;
   for (let row = 0; row < rows; row++) for (let i = 0; i < cells; i++) {
     const on = i > 0 && i < 7 ? (i < 3 ? 0.65 : 1) : 0;
     body.animate((time += 0.05), row < strikes.length ? on : 0, row < strikes.length ? 0 : on > 0 ? 1 : 0);

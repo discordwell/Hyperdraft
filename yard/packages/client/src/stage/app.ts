@@ -552,8 +552,8 @@ export class StageApp {
         const left = (s.x + d.punchAt(t) - scene.width / 2) * unit;
         const up = (scene.height / 2 - s.y - d.punchDownAt(t) + height * .5) * unit;
         const strength = Math.abs(r.lunge.at(t)) / Math.max(1,height * .45);
-        const attack = level === "off" ? 0 : Math.min(1, strength + (/attack|strike|swing|punch|throw/.test(s.pose) ? .65 : 0));
-        const actor = city.place(String(r.who), r.who === "augie" ? "hero" : r.id, left, up, height * unit, seconds, attack, s.flash ? 1 : 0, 0, s.alpha, s.value);
+        const attack = level === "off" ? 0 : s.pose === "contact" ? 1 : Math.min(1, strength + (/attack|strike|swing|punch|throw/.test(s.pose) ? .65 : 0));
+        const actor = city.place(String(r.who), r.who === "augie" ? "hero" : r.id, left, up, height * unit, seconds, attack, s.flash ? 1 : 0, 0, s.alpha, s.value, s.pose);
         actor.rotation.z = -s.rotation - s.skew * .45;
         actor.scale.x *= s.sx;
         actor.scale.y *= s.sy;
