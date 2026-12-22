@@ -30,8 +30,6 @@ export function ruleCause(key: string): Cause {
 }
 export const foeCause = (es: EncSim, uid: EnemyUid): Cause => ({ by: "foe", key: enemyByUid(es, uid)?.enemy ?? "", id: uid as number });
 
-export { foeMark as foeState };
-
 export const foeData = (es: EncSim, e: EnemyState): FallFoe | null => foeOf(es.game, e.enemy);
 
 /** The action a foe shows now, or null before it shows any. */
