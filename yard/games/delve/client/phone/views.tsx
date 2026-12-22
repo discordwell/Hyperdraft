@@ -32,7 +32,7 @@ import { FireOut, LIST_LINE, NIGHT_LINE, NightChoice, NightPick, PaneFace, RAISE
 import type { RaisedCard } from "../bunk.tsx";
 import { KIT_RING, RUN, cardFrame } from "../skin.tsx";
 import type { PackCard, Stall } from "../stall.tsx";
-import { DARK, OPEN_REMOVAL, PlusGold, StallTakeOut, TakeOutPress, TradeWare, lightOf, removalLine, stallOf, takeOutCosts, useCame, useLift, useOver, useTrading } from "../stall.tsx";
+import { DARK, OPEN_REMOVAL, PlusGold, SHAKE_CSS, StallTakeOut, TakeOutPress, TradeWare, lightOf, removalLine, shake, stallOf, takeOutCosts, useCame, useLift, useOver, useTrading } from "../stall.tsx";
 import { TRADE } from "../trade.tsx";
 import { faceFor, faceOf, pageObs } from "../table.tsx";
 import { DigOnButton } from "../digon.tsx";
@@ -456,7 +456,7 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
 }
 
 /** A card of the pack on a phone: its name, its metal and its rim. A finger drags it across onto one of hers; up and down, the pack scrolls. */
-function PackTab(props: { readonly c: PackCard; readonly o: DelveObs; readonly held: boolean; readonly lit: boolean; readonly picked: boolean; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
+function PackTab(props: { readonly c: PackCard; readonly o: DelveObs; readonly held: boolean; readonly lit: boolean; readonly picked: boolean; readonly shakes: number; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
   const { card, uid } = props.c;
   const f = faceOf(card, uid, props.o.inner);
   const tip = useSaid(f.said);
@@ -477,7 +477,7 @@ function PackTab(props: { readonly c: PackCard; readonly o: DelveObs; readonly h
           },
         }}
         attrs={{ "data-pack-card": String(uid), "data-card-uid": String(uid), "data-card-zone": ZONE.hand }}
-        style={{ ...CARD_BUTTON, flex: "none", position: "relative", boxSizing: "border-box", width: COL_W, height: PACK_TAB_H, padding: `0 ${worn > 0 ? 5 : 22}px 0 8px`, display: "flex", alignItems: "center", overflow: "hidden", borderRadius: 6, border: "3px solid var(--card-frame)", background: "var(--card)", color: "var(--on-card)", fontSize: 13, lineHeight: 1.15, touchAction: "pan-y", opacity: props.held ? 0.3 : 1, ...cardFrame(card.tier), ...(props.lit || props.picked ? { outline: `${props.picked ? 5 : 3}px solid var(--game-lit)`, outlineOffset: props.picked ? -5 : -3 } : {}) }}
+        style={{ ...CARD_BUTTON, flex: "none", position: "relative", boxSizing: "border-box", width: COL_W, height: PACK_TAB_H, padding: `0 ${worn > 0 ? 5 : 22}px 0 8px`, display: "flex", alignItems: "center", overflow: "hidden", borderRadius: 6, border: "3px solid var(--card-frame)", background: "var(--card)", color: "var(--on-card)", fontSize: 13, lineHeight: 1.15, touchAction: "pan-y", opacity: props.held ? 0.3 : 1, ...shake(props.shakes), ...cardFrame(card.tier), ...(props.lit || props.picked ? { outline: `${props.picked ? 5 : 3}px solid var(--game-lit)`, outlineOffset: props.picked ? -5 : -3 } : {}) }}
       >
         <span className="display" style={{ flex: "1 1 0", minWidth: 0 }}>
           {card.name}
@@ -539,7 +539,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   const t = useTrading(props, s, o.inner, BAR_H);
   const held = t.inHand;
   const came = useCame(s);
-  const lift = useLift(props, s);
+  const lift = useLift(props, s, o.inner);
   const names = useSnap().shell.settings.labels;
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
   const gone = s.removal === "used" ? (props.model.removed ?? null) : null;
@@ -557,6 +557,7 @@ function PhoneStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) 
   const overTab = (t: Rect): Rect => ({ x: t.x + t.w / 2 - TAB_GHOST.w / 2, y: t.y - TAB_GHOST.h - 8, w: TAB_GHOST.w, h: TAB_GHOST.h });
   return (
     <PhonePage {...props} region="fence">
+      <style>{SHAKE_CSS}</style>
       <div inert={under} aria-hidden={under ? true : undefined} style={{ position: "absolute", inset: 0 }}>
         <div data-shelves="" style={{ ...at(shop), overflowX: l.shelfScrolls ? "auto" : "visible", overflowY: "hidden" }}>
           <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: l.span, height: 1 }} />
