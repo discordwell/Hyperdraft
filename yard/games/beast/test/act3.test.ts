@@ -434,6 +434,51 @@ describe("the Doorman's doors", () => {
     expect(board(endWith(at(second(), DOOR_SWINGS), 40, 3).state)).toEqual([CHAIN.door]);
   });
 
+  // Regression (a Show deck's 28 turns with him, 2026-12-22): each burst gave him back half his nerve, so a deck short of
+  // bars went round with him for as long as it liked.
+  it("gets out of each burst with half as much nerve as the time before, and hitting harder each time, in either form", () => {
+    for (const from of [gateFight([]), second()]) {
+      let s = from;
+      const him = sim(s).enc.enemies[0]!;
+      const left: number[] = [];
+      const cornered: number[] = [];
+      for (let i = 0; i < 4; i++) {
+        s = structuredClone(s);
+        sim(s).enc.enemies = sim(s).enc.enemies.slice(0, 1);
+        s = cageThese(s, [0]);
+        cageOf(s).bars = 0;
+        // What the end of the turn says he gets out with, before it does.
+        expect(renderObservation(observe(joined, s))).toContain(["at half its nerve", "with a quarter of its nerve left", "with an eighth of its nerve left", "with a sixteenth of its nerve left"][i]!);
+        // No Block, so his door does not swing back on him.
+        sim(s).enc.player.block = 0;
+        s = actTold(s, "endTurn:press").state;
+        left.push(nerveOf(s, him.enemy));
+        cornered.push(cageOf(s).cornered[`${him.uid}` as never]!);
+      }
+      const half = him.maxHp - Math.floor(him.maxHp / 2);
+      expect(left).toEqual([half, Math.floor(half / 2), Math.floor(half / 4), Math.floor(half / 8)]);
+      expect(cornered).toEqual([1, 2, 3, 4]);
+    }
+  });
+
+  // Regression (the same, and four more runs that never ended): the last boss was a safe place to wait. A deck of Block and
+  // Fright and no bars stood with him at 1 nerve for 90 turns.
+  it("ends within 16 turns, one way or the other, for a deck of Block and Fright with no bars", () => {
+    const deck = ["buffering", "hello", ...Array.from({ length: 6 }, () => "surprise"), "boo", "boo", "jump_scare", "jump_scare", "jump_scare", ...Array.from({ length: 4 }, () => "duck"), "dont_flinch", "dont_flinch", "dont_flinch", "take_cover", "take_cover", "cool_down"];
+    const player = makeBot(joined, { bot: "greedy" });
+    for (const at of [1, 2, 3]) {
+      let s = encounterState(joined, { caseId: GATE, difficulty: "hard", soured: false, deck: deck.map((c) => ({ card: kindId(c as "duck"), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 60, act: 1 } as never, at);
+      player.reset();
+      let turns = 0;
+      while (s.screen.screen === "encounter" && ["one", "two"].includes(cageOf(s).gate!.stage) && turns <= 40) {
+        const k = player.decide(observe(joined, s), publicModel(joined, s)).key;
+        s = act(s, k);
+        if (k.startsWith("endTurn")) turns++;
+      }
+      expect(turns, `from the shuffle ${at}`).toBeLessThanOrEqual(16);
+    }
+  });
+
   // Regression (the test players' 32 Hard fights, 2026-12-22): Every Door at Once landed with a guest's own hit beside it, and 6 of the 23 lost ended there.
   it("takes turns with what he let in: on a turn he hits, each of them waits, and on the turn between it moves and counts as high as he does", () => {
     let s = firstIn(second(WALKED.slice(0, 1)));

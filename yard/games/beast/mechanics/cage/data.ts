@@ -27,7 +27,7 @@ const ROLES: readonly RouteRole[] = ROUTE_ROLES;
  */
 export function readThing(raw: Json | undefined): ThingData | string {
   if (!isObj(raw)) return "is missing: every thing has a push and a class";
-  const bad = extra(raw, ["push", "cls", "hides", "counts", "shy", "aside", "field", "allOne", "parts", "bag"]);
+  const bad = extra(raw, ["push", "cls", "hides", "counts", "shy", "aside", "field", "allOne", "parts", "bag", "wanes"]);
   if (bad !== null) return bad;
   if (!isCount(raw["push"])) return "has no push of 0 or more, a whole number";
   const cls = raw["cls"];
@@ -41,6 +41,7 @@ export function readThing(raw: Json | undefined): ThingData | string {
   if (raw["allOne"] !== undefined && (!isCount(raw["allOne"]) || (raw["allOne"] as number) < 1)) return "is one with what it lets in by something other than a whole number of 1 or more";
   if (raw["parts"] !== undefined && (!isCount(raw["parts"]) || (raw["parts"] as number) < 2)) return "has its nerve in parts by something other than a whole number of 2 or more";
   if (raw["bag"] !== undefined && !isCount(raw["bag"])) return "checks his bag with a free share that is no whole number";
+  if (raw["wanes"] !== undefined && raw["wanes"] !== true) return "says wanes with something other than true";
   const counts = raw["counts"] as number | undefined;
   const shy = raw["shy"] as number | undefined;
   return {
@@ -54,6 +55,7 @@ export function readThing(raw: Json | undefined): ThingData | string {
     ...(raw["allOne"] === undefined ? {} : { allOne: raw["allOne"] as number }),
     ...(raw["parts"] === undefined ? {} : { parts: raw["parts"] as number }),
     ...(raw["bag"] === undefined ? {} : { bag: raw["bag"] as number }),
+    ...(raw["wanes"] === true ? { wanes: true as const } : {}),
   };
 }
 

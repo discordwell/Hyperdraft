@@ -1140,6 +1140,21 @@ const netMark = (cards: readonly string[]): ThingMark => ({ id: "net", name: "In
 /** What waiting did to a thing the run walked past (types.ts `CaseData.waited`; the front gate's is three quarters). */
 export const WORN = "mostly frightened already";
 
+const LEFT_SHARES: Readonly<Record<number, string>> = { 4: "a quarter of its nerve", 8: "an eighth of its nerve", 16: "a sixteenth of its nerve" };
+
+/**
+ * What a burst now leaves the thing in the cage that wanes and has got out before (types.ts `ThingData.wanes`): "with a
+ * quarter of its nerve left", by name beside others. Null where the cage holds none, so the burst's own share is every
+ * thing's.
+ */
+export function wanedSaid(v: Pick<CageView, "things" | "door" | "padded">): string | null {
+  const inside = v.door.then?.inside ?? v.things.filter((x) => x.inCage).map((x) => x.uid);
+  const x = v.things.find((t) => t.wanes === true && t.out > 0 && inside.includes(t.uid));
+  if (x === undefined) return null;
+  const left = `with ${LEFT_SHARES[(v.padded ? 4 : 2) * 2 ** x.out] ?? "next to none of its nerve"} left`;
+  return inside.length === 1 ? left : `${x.name} ${left}`;
+}
+
 /** A nerve in parts (cage/parts.ts): what your cards can still take of it this turn. */
 export const partsMark = (parts: number, left: number): ThingMark => ({
   id: "parts",
@@ -1167,6 +1182,8 @@ export type CageThing = {
   readonly family: readonly FamilyMark[];
   /** The equal parts its nerve is in (types.ts `ThingData.parts`); absent for a nerve that is whole. */
   readonly parts?: number;
+  /** Each burst lets it out with half as much nerve left as the burst before (types.ts `ThingData.wanes`). */
+  readonly wanes?: true;
   /** What it asks of him and what it holds (cage/foes; 2026-12-22): `says`, its rule in a sentence, and `bars`, what it asks of the bars at a door. Absent for a thing that asks nothing. */
   readonly foe?: Omit<FoeState, "own"> & { readonly says: string; readonly bars?: BarsAsked; /** His next card misses it whole (cage/foes `misses`). */ readonly misses?: true; /** It lets him play no card he aims now (cage/foes `shuts`). */ readonly shutsAim?: true };
   /** It has got out as often as it can, so it stays in (rules.ts `wornOut`). */
@@ -1355,6 +1372,7 @@ export function cageView(
       marks,
       family: family.get(th.uid) ?? [],
       ...(th.parts === undefined ? {} : { parts: th.parts }),
+      ...(th.wanes === undefined ? {} : { wanes: th.wanes }),
       ...((ask) => (ask === null ? {} : { foe: { ...ask, says: saysNow(s, th, ctx.hard === true)!, ...(foeMisses(s, th.uid) ? { misses: true as const } : {}), ...(foeShutsAim(s, th.uid) ? { shutsAim: true as const } : {}), ...((bars) => (bars === null || wornOut(s, th.uid) ? {} : { bars }))(barsOf(th.enemy, ctx.hard === true)) } }))(askOf(s, th.uid)),
       ...(wornOut(s, th.uid) ? { worn: true as const } : {}),
       ...waitsOf(foeKeeps(s, port, th), th.uid),
@@ -1543,7 +1561,8 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     const gone = up === 0 ? "" : `, and each point of ${one ? "its" : "their"} hits breaks one of the ${up} ${barsNoun(up)} before it reaches you`;
     // A3 r1 (the fixer's F10): The Padded Cage lets them out nearer their nerve, still Cornered.
     const at = v.padded ? `${shareOf(CAGE_POOL.paddedBps / 100, one ? "its nerve" : "their nerve")} (The Padded Cage)` : `half ${one ? "its" : "their"} nerve`;
-    const burst = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out at ${at}, Cornered${gone}`;
+    const waned = wanedSaid(v);
+    const burst = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out ${waned === null ? `at ${at}` : one ? waned : `at ${at}, ${waned}`}, Cornered${gone}`;
     const off = v.door.holdOff === null ? "" : `; holding the door would cost ${v.door.holdOff}, the last of your health`;
     // Spare Key named where it sets the price (T5 r9, looker-screen S5).
     const key = v.spareKey === null ? "" : `, ${v.spareKey} a bar under Spare Key`;

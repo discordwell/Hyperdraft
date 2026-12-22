@@ -607,7 +607,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   s.breaking = out.map((th) => th.uid);
   s.escaped = (s.escaped ?? 0) + out.length;
   for (const th of out) {
-    const fright = burstFright(th.nerve, ctx.t, ctx.r.padded);
+    const fright = burstFright(th.nerve, ctx.t, ctx.r.padded, th.wanes === true ? (s.cornered[key(th.uid)] ?? 0) : 0);
     port.restoreNerve(th.uid, th.nerve - fright);
     delete s.panic[key(th.uid)];
     const times = (s.cornered[key(th.uid)] ?? 0) + 1;
