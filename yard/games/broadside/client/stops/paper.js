@@ -32,3 +32,11 @@ export const map = (x, w, h) => {
   x.fillStyle = '#e0143c'; x.beginPath(); x.arc(END[0], END[1], 0.02, 0, 7); x.fill()
   x.restore(); x.strokeStyle = '#22104a22'; x.lineWidth = 0.02; for (const q of [0.25, 0.5, 0.75]) { x.beginPath(); x.moveTo(w * q, 0); x.lineTo(w * q, h); x.stroke() } x.beginPath(); x.moveTo(0, h / 2); x.lineTo(w, h / 2); x.stroke()
 }
+
+/** The licence as it is seen from an arm's length: a photograph, lines, and a signature far too big for its line. */
+export const licence = (x, w, h) => {
+  x.fillStyle = '#ffe3ec'; x.fillRect(0, 0, w, h); x.fillStyle = '#e8447a'; x.fillRect(0, 0, w, h * 0.17); x.fillStyle = '#fffdf4'; x.fillRect(w * 0.06, h * 0.055, w * 0.46, h * 0.06)
+  x.fillStyle = '#cfe0ff'; x.fillRect(w * 0.06, h * 0.25, w * 0.34, h * 0.62); x.fillStyle = '#118a66'; x.fillRect(w * 0.12, h * 0.56, w * 0.22, h * 0.2); x.fillStyle = '#ffcf24'; x.fillRect(w * 0.15, h * 0.4, w * 0.16, h * 0.11); x.fillStyle = '#fbf6ff'; x.fillRect(w * 0.16, h * 0.6, w * 0.1, h * 0.14)
+  x.fillStyle = INK; for (const [y, l] of [[0.29, 0.4], [0.4, 0.28], [0.51, 0.36]]) x.fillRect(w * 0.47, h * y, w * l, h * 0.045)
+  x.strokeStyle = '#d0244c'; x.lineWidth = h * 0.045; x.lineCap = 'round'; x.beginPath(); x.moveTo(w * 0.36, h * 0.8); x.bezierCurveTo(w * 0.42, h * 0.45, w * 0.62, h * 0.5, w * 0.54, h * 0.78); x.bezierCurveTo(w * 0.5, h * 0.98, w * 0.6, h * 0.95, w * 0.66, h * 0.72); x.bezierCurveTo(w * 0.7, h * 0.6, w * 0.74, h * 0.95, w * 0.8, h * 0.74); x.bezierCurveTo(w * 0.86, h * 0.6, w * 0.88, h * 0.9, w * 0.97, h * 0.7); x.stroke()
+}

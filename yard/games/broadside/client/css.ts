@@ -221,13 +221,6 @@ main > .bs-place { flex: 1; width: 100%; display: grid; grid-template-columns: 5
 .bs-deal .bs-strip-text > b { grid-column: 1 / -1; }
 .bs-price { color: var(--game-coral); }
 .bs-gain { color: var(--game-mint); display: flex; align-items: center; gap: 8px; }
-.bs-end { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding-bottom: 90px; }
-.bs-end[data-won="false"] h1 { ${sign("coral")} }
-.bs-facts { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, auto); gap: 14px 46px; }
-.bs-facts li { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 9px; font-size: 18px; color: var(--game-buff); }
-.bs-facts b { font: 700 32px/1 var(--font-display); color: var(--game-ink); }
-.bs-facts svg { color: var(--game-sky); }
-.bs-end-owned { display: flex; gap: 8px; }
 
 /* The title: signs on two posts at the kerb. */
 .bs-title .bs-pin > * { width: 100%; height: 100%; }
@@ -320,10 +313,6 @@ main > .bs-place { flex: 1; width: 100%; display: grid; grid-template-columns: 5
 .bs[data-form="phone"] main > .bs-place { grid-template-columns: 2fr 3fr; gap: 14px; padding: 0 14px 48px; }
 .bs[data-form="phone"] .bs-place-side { gap: 8px; }
 .bs[data-form="phone"] .bs-place-list { gap: 8px; }
-.bs[data-form="phone"] .bs-end { gap: 8px; padding: 0 12px 54px; }
-.bs[data-form="phone"] .bs-facts { gap: 3px 18px; }
-.bs[data-form="phone"] .bs-facts li { font-size: 13px; gap: 5px; }
-.bs[data-form="phone"] .bs-facts b { font-size: 19px; }
 .bs[data-form="phone"] .bs-notice { font-size: 11px; left: 10px; bottom: 6px; }
 .bs[data-form="phone"] button.bs-title-settings { right: 8px; top: 6px; }
 .bs[data-form="phone"][data-page="fight"] .bs-corner { width: 124px; }

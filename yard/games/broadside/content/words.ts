@@ -298,8 +298,6 @@ export const EVENT_WORDS: { readonly [E in keyof typeof EVENTS]: StopWords<E> } 
 
 export const DOCK_WORDS: Readonly<Record<string, string>> = { repair: "Repair", refit: "Tune up", overhaul: "Overhaul" };
 
-export const END_WORDS = { won: "You passed.", lost: (name: string) => `Towed. It was ${name.replace(/^The /, "the ")}.` } as const;
-
 /** What the buttons say. */
 export const BUTTONS = {
   pass: "Take none",
@@ -429,22 +427,6 @@ export const BOARD_WORDS = {
   signs: { drill: (n: number) => `Your honks hit ${n} harder`, pile: (n: number) => `Crashes hit ${n} harder for each space`, skin: (n: number) => `Bumpers all round: they stop ${n}`, saved: (n: number) => `Your next honk hits ${n} harder` },
   /** Hits that no card made. */
   from: { small: "Your small horns", ram: "Crash", crash: "Crash", mine: "Cones and bottles", fire: "Fire", spark: "Fire" },
-} as const;
-
-export const END_PAGE = {
-  again: "Again",
-  title: "Title",
-  act: (act: string) => `Reached ${act}`,
-  stops: "stops",
-  fights: "fights won",
-  hard: "hard fights won",
-  bosses: "bosses beaten",
-  turns: "turns",
-  hullLost: "hull lost",
-  gold: "coins earned",
-  taken: "cards taken",
-  removed: "thrown out",
-  upgraded: "tuned up",
 } as const;
 
 /** What a step did, a line each, for the log and for a screen reader. */
