@@ -192,6 +192,18 @@ blocker even when they don't have the icon" (the owner). Whether a block it live
 nothing the sim's player could feel (the same 28 of 60 Hard runs won either way), so the order is the one that is said
 most simply.
 
+**What each kin becomes.** A squid (2/2: eats, strikes, waits) can block one turn in three. A thread (1/3, stings), a
+little light, a bristlemouth (2/2) and an isopod (1/5) can block every other turn. A hagfish (2/2: eats, strikes) never
+waits, so it can block only as its fight opens: it races her.
+
+**What the change does to Hard** (2026-12-21, 150 paired dev seeds a player, the hunts' numbers untouched, 95%
+intervals). The expert wins 86 runs where it won 100 (-9 points [-17, -2]); the drafter 92 where it won 97 (-3
+[-11, +4]). Health lost a fight 12.0 to 12.2 and 11.6 to 12.1; a fight is as long as it was (7.1 turns); no fight came to
+the turn cap. A fight has about half the blocks it had (0.82 to 0.45 and 0.96 to 0.52), since her player strikes into the
+tapped. Two things make up the loss: kin thrown in to save the hunter (28 of 60 runs won with it, 32 without), and the
+sting that kills, which takes The Long One from 14 health and 8 turns to 26 and 13 (with threads that do not sting,
+14 and 9, and 31 of 60 runs won). Both are for the balance pass to weigh.
+
 ### 3.4 What a wait costs: a fight that runs long
 
 **Bold is removed** (the owner, 2026-12-21, after playing: "IMO remove it enitrely"). It read the turn's outcome (a
