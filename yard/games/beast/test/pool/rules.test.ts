@@ -194,10 +194,12 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     const defs = cage.counts!.filter((d) => d.on === "foe" && !own.has(d.id) && !statuses.has(d.id));
     expect(defs.length).toBeGreaterThan(0);
     for (const d of defs) {
-      const s = edit(fightOf("moths", []), (es, c) => d.set(es, c as unknown as Json, 2, es.enc.enemies[0]!.uid));
+      // A thing is a Special Guest or it is not (2026-12-22); the other marks stack.
+      const n = d.id === "guest" ? 1 : 2;
+      const s = edit(fightOf("moths", []), (es, c) => d.set(es, c as unknown as Json, n, es.enc.enemies[0]!.uid));
       const v = cage.observe!(read(s), cageIn(s) as unknown as Json) as unknown as CageView;
       const chip = v.things[0]!.family.find((m) => m.id === d.id);
-      expect([d.id, chip?.n, chip?.name, /^[A-Z].*\.$/.test(chip?.tip ?? "")]).toEqual([d.id, 2, d.name, true]);
+      expect([d.id, chip?.n, chip?.name, /^[A-Z].*\.$/.test(chip?.tip ?? "")]).toEqual([d.id, n, d.name, true]);
       expect([d.id, v.things[1]!.family.some((m) => m.id === d.id)]).toEqual([d.id, false]);
     }
     const spooked = edit(fightOf("moths", []), (es, c) => void c.spooked.push(es.enc.enemies[0]!.uid, es.enc.enemies[0]!.uid));

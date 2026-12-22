@@ -88,11 +88,12 @@ export type EndOffer = {
   /**
    * What the cell takes of the bars standing as the door shuts (`does: "shut"`; none otherwise), so its line gives the
    * reason the rules give: `spare`, the bars past the push, which the cell did not need; `kept`, those of the standing
-   * bars it leaves (none, all of `spare` under Scaffolding or Measure Twice, half of them under The Old Padlock). The
+   * bars it leaves (none, all of `spare` under Scaffolding or Measure Twice, half of them under The Old Padlock, more
+   * than `spare` with Measure Twice made better, which leaves half of those it needed too); `taken`, the rest of them. The
    * rest of `barsLeft` went up as the door shut. Regression (A3 r2, the verifier): the line named The Old Padlock while
    * Measure Twice left every spare bar, and said the cell took only what it needed of bars Folding Chairs put up.
    */
-  readonly cellBars: { readonly spare: number; readonly kept: number };
+  readonly cellBars: { readonly spare: number; readonly kept: number; readonly taken: number };
   /** This end takes the last of his health, so the run ends: its press stepped on a copy, never told from a hidden move. */
   readonly endsRun: boolean;
   /** The dares this end judges: each won one's pay, each lost one's forfeit (next turn's start), each owed at the next fight. */
@@ -111,6 +112,8 @@ export type PlayPreview = {
   readonly own: number;
   readonly door: DoorForecast;
   readonly block: number;
+  /** His health after the play: Final Round holds a short door for some of it (2026-12-22). */
+  readonly hp: number;
   /** His Hype after the play, as the cage holds it, whether or not the cage's view shows it (LN675). */
   readonly hype: number | null;
   readonly noise: number | null;
@@ -122,8 +125,8 @@ export type PlayPreview = {
   readonly things: Readonly<Record<string, { readonly fright: number; readonly panic: number; readonly push: number; readonly inCage: boolean; readonly atLeast?: true }>>;
 };
 
-/** The pick a card held makes: Last One In's one thing or, made better, its two (`runTwo`), and A Hundred Days' one. */
-export type CardPick = "runNow" | "runTwo" | "lockOne";
+/** The pick a card held makes: Last One In's one thing or, made better, its two (`runTwo`), A Hundred Days' one, and Cage Match's fighters at each face. */
+export type CardPick = "runNow" | "runTwo" | "lockOne" | "brawl" | "brawlOn";
 
 /** The fight's turn while it waits on the player (null during a pending choice from the hand): what the fight page draws. */
 export type CageTurn = {
