@@ -216,7 +216,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     return out
   }, [])
   /** The seconds of a side: before the first gun, from then until the last shot has landed, and the quiet after it. len: how long the motion is stretched to, below 0 for as it was made. A ship may bring its own. */
-  const pace = ({ lines: { length: n }, some }) => ship.pace?.(n, !!some) ?? (some ? { first: ROW.first, span: ROW.each * n, rest: 0.55, len: -1 } : { first: ship.lead ?? 0, span: 2.05, rest: 0.35, len: 4.6 })
+  const pace = ({ lines: { length: n }, some }) => { const own = ship.pace?.(n, !!some); return own ? { ...own, own: true } : some ? { first: ROW.first, span: ROW.each * n, rest: 0.55, len: -1 } : { first: ship.lead ?? 0, span: 2.05, rest: 0.35, len: 4.6 } }
   /** Is somebody else small next? Then they fly nearly together. */
   const small = (a, list) => { const n = list[list.indexOf(a) + 1]; return B.open && ['move', 'turn'].includes(n?.do) && n.id !== 'me' && n.id !== a.id }
   /** How far through a swing her bow or her stern comes to where q stands: the nearer of the two, and a little before its middle. */
@@ -254,7 +254,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         if (a.some) { // only some of her guns fire: one row after the other, each as far as its own shot flies
           const f = p.at0.turn, rows = lines.map(([[x, z]], i) => ({ x: ((x - p.at0.x) * Math.cos(f) + (z - p.at0.z) * Math.sin(f)) / S, cells: a.lines[i].cells.length }))
           go(p, 'fire', { side, rows, lines, power: a.some, first, span }, len)
-        } else go(p, 'fire', { side, cells: Math.max(1, ...a.lines.map((l) => l.cells.length)), lines: B.open || ship.pace ? lines : null, first, span }, len)
+        } else go(p, 'fire', { side, cells: Math.max(1, ...a.lines.map((l) => l.cells.length)), lines: B.open || a.pace.own ? lines : null, first, span }, len)
         roar(a, lines, a.pace); await wait(first); if (!live()) return
         for (const q of a.sides ?? []) void wait(q.f * span).then(() => live() && say('side', q))
         does(span); await wait(span + rest)
