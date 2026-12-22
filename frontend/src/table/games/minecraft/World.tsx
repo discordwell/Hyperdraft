@@ -39,7 +39,7 @@ function Spot({ name, box, label, className = '', children }: { name: string; bo
   const style = useBox(box);
   return (
     <Origin.Provider value={[box.left, box.top]}>
-      <Place name={name} className={`mc-spot ${className}`} style={style} label={label}>{children}</Place>
+      <Place exact name={name} className={`mc-spot ${className}`} style={style} label={label}>{children}</Place>
     </Origin.Provider>
   );
 }
@@ -343,17 +343,19 @@ function Clock({ board, places }: { board: McBoard; places: Places }) {
 // ── what is in the hand over the board ────────────────────────────────────────────────────────────────────────────
 
 /** What the move would come to, in the server's own words: "Wall 4 → 0", "3 wood". */
-function comesTo(label: string, kind: string): string[] {
-  if (kind === 'mine' || kind === 'work') return [`+ ${label.slice(label.indexOf(':') + 2)}`];
+function comesTo(label: string): string[] {
   const inside = /\(([^()]*)\)$/.exec(label)?.[1];
   return inside ? inside.split(', ') : [];
 }
+
+/** What a dig brings, out of "Mine the forest: 3 wood". */
+const digs = (label: string): Mats => Object.fromEntries([...label.matchAll(/(\d+) (\w+)/g)].flatMap(([, n, what]) => (STUFFS as readonly string[]).includes(what) ? [[what, Number(n)]] : []));
 
 /** What letting go here does, beside the place it is about. */
 function Says() {
   const { sent, aim, aimed, el } = usePlay<McBoard>();
   const own = useRef<HTMLDivElement>(null);
-  const says = aimed && !sent ? comesTo(aimed.label, aimed.kind) : [];
+  const says: ReactNode[] = !aimed || sent ? [] : /mine|work/.test(aimed.kind) ? [<>+<Bits of={digs(aimed.label)} /></>] : comesTo(aimed.label);
   useLayoutEffect(() => {
     const box = own.current;
     const at = aim && el(aim)?.getBoundingClientRect();
@@ -366,7 +368,7 @@ function Says() {
     box.style.left = `${Math.max(6, Math.min(home.width - w - 6, x - w / 2))}px`;
     box.style.top = `${Math.max(44, at.top - home.top - box.offsetHeight - 34)}px`;
   });
-  return says.length ? <div ref={own} className="mc-says" key={says.join()}>{says.map((s) => <span key={s}>{s}</span>)}</div> : null;
+  return says.length ? <div ref={own} className="mc-says" key={aimed?.id}>{says.map((s, i) => <span key={i}>{s}</span>)}</div> : null;
 }
 
 /** The marks on the ground for what is held, and under who may still act. */
@@ -399,7 +401,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       const at = id && where(id);
       if (at) corners(at, places.phone ? 0.4 : 0.46, places.phone ? 0.4 : 0.42, GOLD, 0.95);
     }
-    if (!hold) return out;
+    if (!hold && board.asked?.seat !== 'you') return out;
     for (const spot of spots.split(',')) {
       const on = spot === aim;
       const grown = on ? 1.14 : 1;
@@ -428,10 +430,37 @@ function useMarks(board: McBoard, places: Places): Mark[] {
         for (let x = L.spot(n, 0.42)[0]; x < to[0] - 0.55; x += 0.42) out.push({ kind: 3, at: [x, y, z], ux: [0.2, 0, 0], uy: [0, 0, -0.2], col: RED, a: 1 });
       }
     }
+    // where nobody of yours stands guard, those who can reach you there
+    if (hold?.source === board.you.id && aim && aimed) {
+      const id = aim.startsWith('thing:') ? aim.slice(6) : null;
+      const n = id ? LANES.findIndex((k) => board.lanes[k].foe.mobs.includes(id) || (id === board.foe.id && board.lanes[k].name === board.foe.stands)) : /^place:(ground|base|torch)/.test(aim) ? Number(aim.slice(-1)) : -1;
+      const lane = n < 0 ? null : board.lanes[n];
+      const raiders = lane && !lane.you.mobs.some((k) => board.cards[k]?.guards) ? order(board, lane.foe.mobs) : [];
+      if (raiders.length) {
+        const [mx, my] = places.out('you', n, aimed.kind === 'mine');
+        const z = L.spot(n, 0.5, places.phone ? 0.5 : 0.3)[2];
+        const from = Math.min(...raiders.map((_, i) => places.mob('foe', n, i, raiders.length)[0]));
+        for (let x = from - 0.5; x > mx + 0.5; x -= 0.42) out.push({ kind: 3, at: [x, my + 0.045, z], ux: [-0.2, 0, 0], uy: [0, 0, 0.2], col: RED, a: 0.7 });
+        raiders.forEach((k, i) => { if (k !== id) corners(places.mob('foe', n, i, raiders.length), 0.44, 0.4, RED, 0.7); });
+      }
+    }
     return out;
     // `spots` and `free` stand for the question and the standings they were read from
   }, [board, places, hold, spots, free, aim, aimed]);
 }
+
+/** What the question on the table wants touched. */
+const wanted = (board: McBoard) => {
+  if (board.asked?.seat !== 'you') return null;
+  const card = board.cards[board.asked.options[0]];
+  return !card ? 'a square' : card.kind === 'block' ? 'a block' : 'a mob';
+};
+
+/** What rises from whom an event is played on. */
+const SPELLS: Record<string, number[]> = {
+  Disfigure: [0x6a3a8a, 0x2a1838, 0xb06ad0], Putrefy: [0x9dbf3a, 0x5a7a2a, 0x2e3a1a], 'Glistening Oil': [0x1f1c30, 0x58e0b0, 0x2f2a48],
+  'Goatman\'s Hex': [0xb04aff, 0xff5a7a, 0x6a2ad0], 'Drag to the Dark': [0x0c0a18, 0x241a3a, 0x3a2a5a],
+};
 
 /** Tells the scene what happens: the opponent's moves come as beats, your own as steps. */
 function useHappenings(stage: Stage | null, places: Places) {
@@ -446,7 +475,10 @@ function useHappenings(stage: Stage | null, places: Places) {
     if (beat.kind === 'strike' && beat.source) stage.strike(beat.source, beat.targets ?? [], n, by(beat.source));
     else if (beat.kind === 'swing' && beat.source) stage.strike(beat.source, [], 1, by(beat.source));
     else if (cast === 'TNT Blast' && at) stage.blast(at);
-    else if (beat.kind === 'hurt' && at) stage.hurt(at, n);
+    else if (beat.kind === 'hurt' && at) {
+      stage.hurt(at, n);
+      if (cast && SPELLS[cast]) stage.rise(at, SPELLS[cast]);
+    }
     else if (beat.kind === 'burn' && at) stage.rise(at, [0xff9a30, 0xffd868, 0xff5a2a]);
     else if (beat.kind === 'frozen' && at) stage.rise(at, [0xc9f4ff, 0x8fdcf7, 0xffffff]);
     else if ((beat.kind === 'heal' || beat.kind === 'wake') && at) stage.rise(at, [0xff8a90, 0xffd45a, 0xffffff]);
@@ -454,6 +486,16 @@ function useHappenings(stage: Stage | null, places: Places) {
     // once for each beat
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, beat]);
+  useEffect(() => {
+    const name = coming?.kind === 'play' && coming.source ? (board?.cards[coming.source] ?? coming.board.cards[coming.source])?.name : undefined;
+    if (!stage || !coming || !name || !SPELLS[name]) return;
+    for (const id of coming.targets) {
+      stage.rise(id, SPELLS[name]);
+      if (name === 'Drag to the Dark') stage.sink(id);
+    }
+    // once for each step
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, coming?.n]);
   useEffect(() => {
     if (!stage || !step || (step.kind !== 'mine' && step.kind !== 'work')) return;
     const who = step.by ?? 'you';
@@ -524,9 +566,10 @@ export function World({ board }: BoardProps<McBoard>) {
     stage?.hold(carry ? id : null, carry ? pointer.current : null, strikes ? (phone ? -10 : -92) : over && !phone ? 34 : 0, phone ? -46 : strikes ? -20 : over ? -14 : 0);
   }, [stage, carry, id, strikes, over, pointer, places]);
 
+  const question = wanted(board);
   const foot = places.h - (places.phone ? 0 : places.cam.project(places.L.at(places.L.cx, places.L.H[2], places.L.d))[1]);
   return (
-    <div ref={own} className="mc" data-time={light.clock.now} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-ready={ready ? '' : undefined} style={{ '--foot': `${foot}px` } as CSSProperties}>
+    <div ref={own} className="mc" data-time={light.clock.now} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-ready={ready ? '' : undefined} data-asked={question ? '' : undefined} style={{ '--foot': `${foot}px`, '--yes': question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <canvas ref={canvas} className="mc-world" aria-hidden />
@@ -550,7 +593,7 @@ export function World({ board }: BoardProps<McBoard>) {
           </span>
         </div>
       </div>
-      {board.asked?.seat === 'you' && <div className="mc-asked">{board.asked.by}: choose where</div>}
+      {question && <div className="mc-asked">{board.asked!.by}: choose {question}</div>}
       <Says />
       {stage && !stage.works && <div className="mc-asked">This world is drawn with WebGL 2, which this browser has switched off.</div>}
     </div>

@@ -252,7 +252,8 @@ export function Smash({ board, hall, places, cores }: { board: Clankers; hall: H
     el.width = Math.ceil(hall.w * hall.s * scale);
     el.height = Math.ceil(hall.h * hall.s * scale);
     const g = el.getContext('2d')!;
-    const tick = (now: number) => {
+    const tick = () => {
+      const now = performance.now();
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, el.width, el.height);
       g.setTransform(scale * hall.s, 0, 0, scale * hall.s, 0, 0);

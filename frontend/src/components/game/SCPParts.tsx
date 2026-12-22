@@ -1,18 +1,13 @@
 /**
- * The SCP board's parts, drawn the same for play (SCPGameView) and for replays and spectators
- * (SCPBoard): the three tracks, each seat's bar, the Foundation's cells, centrals, score area and
- * assets, the Insurgency's rig, and the hand.
+ * The parts of the board on which matches of the older SCP are watched (SCPBoard): the three tracks, each
+ * seat's bar, the Foundation's cells, centrals, score area and assets, and the Insurgency's rig.
  *
  * A card face (`data-card`) holds its name and icons with numbers, at most 8 words at rest. Every icon
  * and number names itself on hover and focus and links to its glossary entry (the kit's KeywordTip);
- * the face shows its rules text on hover and focus, and right-click opens the kit's Inspector. A face
- * is a button only where it is a control, enabled when the server's offer is.
- *
- * Controls come from the server's offers alone (`SCPControls`): a part looks an offer up by the id the
- * server gives it (`SCPAction.id` in src/engine/scp_actions.py) and draws nothing where none is offered.
+ * the face shows its rules text on hover and focus, and right-click opens the kit's Inspector.
  */
 import { useId, useState, type ReactNode } from 'react';
-import { DisabledReason, KeywordTip, type FaceHandlers, type InspectorCard } from '../draft';
+import { KeywordTip, type FaceHandlers, type InspectorCard } from '../draft';
 import type {
   SCPCard,
   SCPCell,
@@ -21,54 +16,12 @@ import type {
   SCPContained,
   SCPLayer,
   SCPLayerType,
-  SCPOffer,
   SCPRun,
   SCPSeat,
   SCPState,
   SCPTargets,
-} from '../../hooks/useSCPGame';
+} from './SCPState';
 import { SCP_ICONS, meaningOf, type SCPTerm } from './SCPTerms';
-
-// ---------------------------------------------------------------------------
-// Offers
-// ---------------------------------------------------------------------------
-
-/** What a board needs to draw controls: the viewer's offers, and how to send one. Absent when read-only. */
-export interface SCPControls {
-  offer: (id: string) => SCPOffer | undefined;
-  send: (offer: SCPOffer) => void;
-  busy: boolean;
-  /** The selected hand card's play offers by place ("new", "cell/2", "central/hq"); empty with none selected. */
-  places: ReadonlyMap<string, SCPOffer>;
-}
-
-/** A move the server offers, as a button: disabled with the server's reason on hover when it has one. */
-export function OfferButton({
-  offer, controls, children, label, className = '', primary = false,
-}: {
-  offer: SCPOffer;
-  controls: SCPControls;
-  children: ReactNode;
-  /** The accessible name, when the visible text is shorter than the server's label. */
-  label?: string;
-  className?: string;
-  primary?: boolean;
-}) {
-  return (
-    <DisabledReason reason={offer.disabledReason}>
-      <button
-        type="button"
-        aria-label={label}
-        data-primary-action={primary ? '' : undefined}
-        disabled={controls.busy || !!offer.disabledReason}
-        onClick={() => controls.send(offer)}
-        className={`rounded px-2 py-1 text-xs font-semibold disabled:opacity-40 ${className}`}
-      >
-        {children}
-      </button>
-    </DisabledReason>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Icons with numbers
@@ -224,21 +177,11 @@ export function inspectorCard(face: Face, targets: SCPTargets): InspectorCard {
   };
 }
 
-/** What makes a face a control: its accessible name, what a click does, and the server's reason when it cannot. */
-export interface FaceControl {
-  label: string;
-  onClick: () => void;
-  disabledReason?: string | null;
-  pressed?: boolean;
-  busy?: boolean;
-}
-
 export function SCPFace({
-  face, targets, control, lit = false, inspect, className = '',
+  face, targets, lit = false, inspect, className = '',
 }: {
   face: Face;
   targets: SCPTargets;
-  control?: FaceControl;
   /** Marked for the pending prompt (the layer a run is at). */
   lit?: boolean;
   /** The kit's Inspector handlers (`useInspector().bind`); none for a face-down card. */
@@ -250,8 +193,6 @@ export function SCPFace({
   const show = () => setShown(true);
   const hide = () => setShown(false);
   const tip = !face.hidden && face.text ? face.text : null;
-  // While its control has a reason, the rules text is drawn in the reason's tooltip, the one the face shows.
-  const ownTip = control?.disabledReason ? null : tip;
   const name = face.hidden ? null : <span className="leading-tight">{face.name}</span>;
   const tone = face.rezzed
     ? 'border-amber-500/70 bg-amber-950/30'
@@ -267,39 +208,21 @@ export function SCPFace({
       {...(inspect && !face.hidden ? inspect(inspectorCard(face, targets)) : {})}
       className={`relative flex min-w-0 flex-col gap-0.5 rounded border px-1.5 py-1 text-[12px] text-slate-100 ${tone} ${
         lit ? 'ring-2 ring-amber-400' : ''
-      } ${control?.pressed ? 'ring-2 ring-violet-400' : ''} ${className}`}
+      } ${className}`}
     >
-      {control ? (
-        <DisabledReason reason={control.disabledReason} tip={tip}>
-          <button
-            type="button"
-            aria-label={control.label}
-            aria-pressed={control.pressed}
-            aria-describedby={shown && ownTip ? tipId : undefined}
-            disabled={!!control.disabledReason || control.busy}
-            onClick={control.onClick}
-            onFocus={show}
-            onBlur={hide}
-            className="text-left hover:text-violet-200 disabled:cursor-default"
-          >
-            {name ?? SCP_ICONS['face-down']}
-          </button>
-        </DisabledReason>
-      ) : (
-        name && (
-          <span tabIndex={tip ? 0 : undefined} onFocus={show} onBlur={hide} aria-describedby={shown && tip ? tipId : undefined}>
-            {name}
-          </span>
-        )
+      {name && (
+        <span tabIndex={tip ? 0 : undefined} onFocus={show} onBlur={hide} aria-describedby={shown && tip ? tipId : undefined}>
+          {name}
+        </span>
       )}
       <div className="flex flex-wrap items-center gap-1.5 text-slate-300">{faceGlyphs(face, targets)}</div>
-      {shown && ownTip && (
+      {shown && tip && (
         <span
           role="tooltip"
           id={tipId}
           className="pointer-events-none absolute left-0 top-full z-[80] mt-1 w-max max-w-[16rem] rounded bg-gray-900 px-2 py-1 text-xs text-gray-100 shadow-lg ring-1 ring-gray-700"
         >
-          {ownTip}
+          {tip}
         </span>
       )}
     </div>
@@ -379,17 +302,6 @@ const CENTRALS: { name: SCPCentralName; term: SCPTerm }[] = [
 const runTargets = (run: SCPRun | null, kind: string, name: string) =>
   run != null && run.target[0] === kind && run.target[1] === name;
 
-/** The selected card's offer for one place, as a control that plays it there. */
-function PlaceButton({ offer, controls, children }: { offer: SCPOffer | undefined; controls?: SCPControls; children: ReactNode }) {
-  if (!offer || !controls) return null;
-  return (
-    <OfferButton offer={offer} controls={controls} label={offer.label}
-      className="bg-amber-700/80 text-amber-50 hover:bg-amber-600">
-      {children}
-    </OfferButton>
-  );
-}
-
 function LayerRow({ layers, targets, run, inspect }: {
   layers: SCPLayer[]; targets: SCPTargets; run: SCPRun | null; inspect?: (card: InspectorCard) => FaceHandlers;
 }) {
@@ -403,108 +315,78 @@ function LayerRow({ layers, targets, run, inspect }: {
   );
 }
 
-function CellBox({ cell, targets, controls, run, inspect }: {
-  cell: SCPCell; targets: SCPTargets; controls?: SCPControls; run: SCPRun | null;
+function CellBox({ cell, targets, run, inspect }: {
+  cell: SCPCell; targets: SCPTargets; run: SCPRun | null;
   inspect?: (card: InspectorCard) => FaceHandlers;
 }) {
   const a = cell.anomaly;
-  const place = controls?.places.get(`cell/${cell.id}`);
   const lit = runTargets(run, 'cell', String(cell.id));
-  const advance = a ? controls?.offer(`advance:${a.id}`) : undefined;
-  const contain = a ? controls?.offer(`contain:${a.id}`) : undefined;
-  const runIt = controls?.offer(`infiltrate:cell/${cell.id}`);
   return (
     <section
       aria-label={`Cell ${cell.id}`}
       data-lit={lit ? '' : undefined}
       className={`flex min-w-[9rem] flex-col gap-1 rounded-lg border p-1.5 ${
-        lit ? 'border-amber-400 ring-2 ring-amber-400/60' : place ? 'border-amber-500/70 border-dashed' : 'border-slate-700'
+        lit ? 'border-amber-400 ring-2 ring-amber-400/60' : 'border-slate-700'
       } bg-slate-900/60`}
     >
       <div className="flex items-center justify-between gap-1 text-[10px] uppercase tracking-widest text-slate-500">
         <span>Cell {cell.id}</span>
-        <PlaceButton offer={place} controls={controls}>Here</PlaceButton>
       </div>
       {a && <SCPFace face={anomalyFace(a)} targets={targets} inspect={inspect} />}
       <LayerRow layers={cell.layers} targets={targets} run={run} inspect={inspect} />
-      {controls && (advance || contain || runIt) && (
-        <div className="flex gap-1">
-          {advance && <OfferButton offer={advance} controls={controls} className="bg-violet-900/70 text-violet-100 hover:bg-violet-800">Advance</OfferButton>}
-          {contain && <OfferButton offer={contain} controls={controls} className="bg-emerald-900/70 text-emerald-100 hover:bg-emerald-800">Contain</OfferButton>}
-          {runIt && <OfferButton offer={runIt} controls={controls} className="bg-rose-900/70 text-rose-100 hover:bg-rose-800">Run</OfferButton>}
-        </div>
-      )}
     </section>
   );
 }
 
-function CentralBox({ name, term, layers, targets, controls, run, inspect }: {
-  name: SCPCentralName; term: SCPTerm; layers: SCPLayer[]; targets: SCPTargets; controls?: SCPControls;
+function CentralBox({ name, term, layers, targets, run, inspect }: {
+  name: SCPCentralName; term: SCPTerm; layers: SCPLayer[]; targets: SCPTargets;
   run: SCPRun | null; inspect?: (card: InspectorCard) => FaceHandlers;
 }) {
-  const place = controls?.places.get(`central/${name}`);
   const lit = runTargets(run, 'central', name);
-  const runIt = controls?.offer(`infiltrate:central/${name}`);
   return (
     <section
       aria-label={term}
       data-lit={lit ? '' : undefined}
       className={`flex min-w-[6rem] flex-col gap-1 rounded-lg border p-1.5 ${
-        lit ? 'border-amber-400 ring-2 ring-amber-400/60' : place ? 'border-amber-500/70 border-dashed' : 'border-slate-800'
+        lit ? 'border-amber-400 ring-2 ring-amber-400/60' : 'border-slate-800'
       } bg-slate-900/40`}
     >
       <div className="flex items-center justify-between gap-1 text-[11px] text-slate-400">
         <KeywordTip game="scp" term={term} meaning={meaningOf(term, targets)}>{term}</KeywordTip>
-        <PlaceButton offer={place} controls={controls}>Here</PlaceButton>
       </div>
       <LayerRow layers={layers} targets={targets} run={run} inspect={inspect} />
-      {controls && runIt && (
-        <OfferButton offer={runIt} controls={controls} className="bg-rose-900/70 text-rose-100 hover:bg-rose-800">Run</OfferButton>
-      )}
     </section>
   );
 }
 
-/** Installed cards with an ability: the face is the Activate control where the server offers it. */
-function CardRow({ cards, money, targets, controls, inspect }: {
-  cards: SCPCard[]; money: 'Funding' | 'Cells'; targets: SCPTargets; controls?: SCPControls;
+/** Installed cards. */
+function CardRow({ cards, money, targets, inspect }: {
+  cards: SCPCard[]; money: 'Funding' | 'Cells'; targets: SCPTargets;
   inspect?: (card: InspectorCard) => FaceHandlers;
 }) {
   if (cards.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-1">
-      {cards.map((card) => {
-        const activate = controls?.offer(`activate:${card.id}`);
-        const control: FaceControl | undefined = activate && controls
-          ? { label: activate.label, onClick: () => controls.send(activate), disabledReason: activate.disabledReason, busy: controls.busy }
-          : undefined;
-        return <SCPFace key={card.id} face={cardFace(card, money)} targets={targets} control={control} inspect={inspect} />;
-      })}
+      {cards.map((card) => <SCPFace key={card.id} face={cardFace(card, money)} targets={targets} inspect={inspect} />)}
     </div>
   );
 }
 
-export function SCPFoundationSite({ seat, targets, controls, run, inspect }: {
-  seat: SCPSeat; targets: SCPTargets; controls?: SCPControls; run: SCPRun | null;
+export function SCPFoundationSite({ seat, targets, run, inspect }: {
+  seat: SCPSeat; targets: SCPTargets; run: SCPRun | null;
   inspect?: (card: InspectorCard) => FaceHandlers;
 }) {
-  const newCell = controls?.places.get('new');
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-start gap-2">
         {seat.cells.map((cell) => (
-          <CellBox key={cell.id} cell={cell} targets={targets} controls={controls} run={run} inspect={inspect} />
+          <CellBox key={cell.id} cell={cell} targets={targets} run={run} inspect={inspect} />
         ))}
-        {newCell && controls && (
-          <div className="flex min-h-[4rem] min-w-[6rem] items-center justify-center rounded-lg border border-dashed border-amber-500/70">
-            <PlaceButton offer={newCell} controls={controls}>New cell</PlaceButton>
-          </div>
-        )}
       </div>
       <div className="flex flex-wrap items-start gap-2">
         {CENTRALS.map(({ name, term }) => (
           <CentralBox key={name} name={name} term={term} layers={seat.centrals[name]} targets={targets}
-            controls={controls} run={run} inspect={inspect} />
+            run={run} inspect={inspect} />
         ))}
         {seat.contained.length > 0 && (
           <section aria-label="Contained" className="flex flex-wrap items-start gap-1 rounded-lg border border-emerald-800/60 p-1.5">
@@ -514,34 +396,34 @@ export function SCPFoundationSite({ seat, targets, controls, run, inspect }: {
             ))}
           </section>
         )}
-        <CardRow cards={seat.assets} money="Funding" targets={targets} controls={controls} inspect={inspect} />
+        <CardRow cards={seat.assets} money="Funding" targets={targets} inspect={inspect} />
       </div>
     </div>
   );
 }
 
-export function SCPInsurgencyRig({ seat, targets, controls, inspect }: {
-  seat: SCPSeat; targets: SCPTargets; controls?: SCPControls; inspect?: (card: InspectorCard) => FaceHandlers;
+export function SCPInsurgencyRig({ seat, targets, inspect }: {
+  seat: SCPSeat; targets: SCPTargets; inspect?: (card: InspectorCard) => FaceHandlers;
 }) {
   return (
     <div className="flex flex-wrap items-start gap-1">
-      <CardRow cards={seat.rig} money="Cells" targets={targets} controls={controls} inspect={inspect} />
-      <CardRow cards={seat.assets} money="Cells" targets={targets} controls={controls} inspect={inspect} />
+      <CardRow cards={seat.rig} money="Cells" targets={targets} inspect={inspect} />
+      <CardRow cards={seat.assets} money="Cells" targets={targets} inspect={inspect} />
     </div>
   );
 }
 
 /** A seat's bar and its side of the table. */
-export function SCPSeatArea({ seat, targets, controls, run, inspect }: {
-  seat: SCPSeat; targets: SCPTargets; controls?: SCPControls; run: SCPRun | null;
+export function SCPSeatArea({ seat, targets, run, inspect }: {
+  seat: SCPSeat; targets: SCPTargets; run: SCPRun | null;
   inspect?: (card: InspectorCard) => FaceHandlers;
 }) {
   return (
     <section className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900/40 p-2">
       <SCPSeatBar seat={seat} targets={targets} inspect={inspect} />
       {seat.faction === 'foundation'
-        ? <SCPFoundationSite seat={seat} targets={targets} controls={controls} run={run} inspect={inspect} />
-        : <SCPInsurgencyRig seat={seat} targets={targets} controls={controls} inspect={inspect} />}
+        ? <SCPFoundationSite seat={seat} targets={targets} run={run} inspect={inspect} />
+        : <SCPInsurgencyRig seat={seat} targets={targets} inspect={inspect} />}
     </section>
   );
 }

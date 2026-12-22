@@ -5,13 +5,24 @@ import { Bits, Picture, Sign } from './art';
 import { beat, tell } from './beats';
 import type { Kind, McBoard } from './board';
 import { Face } from './Face';
+import { isPhone } from './scene/places';
 import { SKY, paintSky } from './scene/sky.js';
+import { prepare } from './scene/stage';
 import { World } from './World';
 import words from './words.json';
 import './minecraft.css';
 
 const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
-const COMES: Partial<Record<Kind, string>> = { folk: 'comes into the light', monster: 'comes into the dark' };
+const COMES: Partial<Record<Kind, string>> = { folk: 'comes into the light', monster: 'comes into the dark', block: 'takes strikes for what is behind it', building: 'takes strikes for what is behind it' };
+
+/** Who stands behind the figure on a deck's picture. */
+const COMPANY: Record<string, [string, string]> = {
+  builder: ['Village Watchtower', 'Iron Golem'],
+  miner: ['Ender Dragon', 'stuff diamond'],
+  raider: ['Ravager', 'Creeper'],
+  compleated: ['Vorinclex, Voice of Hunger', 'Phyrexian Walker'],
+  horrors: ['The Old Watcher', 'Cave Dweller'],
+};
 
 /** Behind the door: a morning in this world. */
 function Morning() {
@@ -19,10 +30,11 @@ function Morning() {
   useEffect(() => {
     const paint = () => {
       const { innerWidth: w, innerHeight: h } = window;
-      const small = w < 700;
+      const small = isPhone(w);
       if (own.current?.getContext('2d')) paintSky(own.current, w, h, SKY.morning, { px: small ? 3 : 4, horizon: h * 0.9, at: [w * 0.86, h * 0.13], r: small ? 20 : 34, clouds: [[w * 0.56, h * 0.07, 230, 2], [w * 0.7, h * 0.24, 280, 5], [w * 0.3, h * 0.03, 200, 1]] });
     };
     paint();
+    prepare(isPhone(window.innerWidth));
     window.addEventListener('resize', paint);
     return () => window.removeEventListener('resize', paint);
   }, []);
@@ -53,7 +65,7 @@ function Night() {
       <i className="mc-intro-moon" />
       <div className="mc-intro-ground" />
       <i className="mc-intro-light" />
-      <span className="mc-intro-thing" style={{ left: '9%', width: '22%' }}><Picture of="Chest" /></span>
+      <span className="mc-intro-thing" style={{ left: '9%', width: '22%' }}><Picture of="Bed" /></span>
       <span className="mc-intro-thing" style={{ left: '30%', width: '17%' }}><Picture of="Torch" /></span>
       <span className="mc-intro-thing" style={{ left: '58%', width: '20%' }}><Picture of="Zombie" flip /></span>
       <span className="mc-intro-thing" style={{ left: '77%', width: '19%' }}><Picture of="Creeper" flip /></span>
@@ -72,7 +84,7 @@ export default defineGame<McBoard>({
   Board: World,
   Face,
   Picture: Morning,
-  DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}><Picture of={`figure ${deck.id}`} /></span>,
+  DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}>{COMPANY[deck.id]?.map((of) => <Picture key={of} of={of} className="mc-company" />)}<Picture of={`figure ${deck.id}`} /></span>,
   terms: words,
   wiki: true,
   about: (card) => ({
@@ -82,8 +94,8 @@ export default defineGame<McBoard>({
     wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
   }),
   intro: [
-    { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it.', picture: <Day /> },
-    { title: 'Then night falls', text: 'Monsters can come onto any square that is dark and empty, inside your base too. Light a torch, or build there.', picture: <Night /> },
+    { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
+    { title: 'Then night falls', text: 'Monsters can come onto any square that is dark and empty, inside your base too. Light a torch, or build there. They are after your Bed: it is your second life.', picture: <Night /> },
   ],
   beat,
   tell,

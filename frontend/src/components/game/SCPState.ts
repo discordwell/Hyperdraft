@@ -1,20 +1,8 @@
 /**
- * useSCPGame — SCP: SECURE / CONTAIN / SUBVERT (asymmetric Foundation vs Chaos Insurgency).
- *
- * Subscribes to gameState via useSocket and projects the server's viewer-redacted
- * `gameState.scp` payload (built by SCPModeAdapter.client_fields in src/server/modes/scp.py) into the typed
- * SCPState the board renders. Fog of war is enforced server-side: face-down identities
- * arrive as `[FACE-DOWN]` with `hidden:true`, while advancement "heat" is always public.
- *
- * Every move is an offer of the state's `legal` list: `dispatch` sends the offer's `request` as the
- * server wrote it, with the player's id. The client builds no request of its own.
+ * A match of the older SCP as the server sends it to those who watch it: `gameState.scp`, built by
+ * SCPModeAdapter.client_fields in src/server/modes/scp.py. What a viewer may not see is taken out there:
+ * a face-down card arrives as `[FACE-DOWN]` with `hidden: true`, while its heat is always public.
  */
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { useGameStore } from '../stores/gameStore';
-import { useSocket } from './useSocket';
-import { matchAPI } from '../services/api';
-import type { PlayerActionRequest } from '../types';
-
 // ---------------------------------------------------------------------------
 // Types — mirror the SCPModeAdapter.client_fields wire shape
 // ---------------------------------------------------------------------------
@@ -119,15 +107,6 @@ export interface SCPTargets {
   breach: number;
 }
 
-/** One move the server offers the viewer now; `request` is sent as written. */
-export interface SCPOffer {
-  id: string;
-  kind: string;
-  label: string;
-  disabledReason: string | null;
-  request: Record<string, unknown>;
-}
-
 /** The run in progress: its target as a request writes it, the layer it is at, the stop it waits at. */
 export interface SCPRun {
   target: string[];
@@ -151,22 +130,7 @@ export interface SCPState {
   foundationReachable: number | null;
   me: SCPSeat | null;
   opponent: SCPSeat | null;
-  legal: SCPOffer[];
   run: SCPRun | null;
-}
-
-export interface UseSCPGameResult {
-  state: SCPState | null;
-  /** Sends an offer. Does nothing while an earlier move is still waiting for the server. */
-  dispatch: (offer: SCPOffer) => void;
-  /** The server's reason for the last refused move; cleared when the next move is sent. */
-  refusal: string | null;
-  /** True while a move is waiting for the server. */
-  busy: boolean;
-  isLoading: boolean;
-  isConnected: boolean;
-  /** A refusal or fault that came by socket (the store's `ui.error`); cleared when the next move is sent. */
-  error: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -206,16 +170,6 @@ function projectSeat(raw: unknown): SCPSeat | null {
   };
 }
 
-function projectOffer(raw: Record<string, unknown>): SCPOffer {
-  return {
-    id: String(raw.id),
-    kind: String(raw.kind),
-    label: String(raw.label ?? ''),
-    disabledReason: (raw.disabled_reason as string | null) ?? null,
-    request: (raw.request as Record<string, unknown>) ?? {},
-  };
-}
-
 export function projectSCPState(raw: Record<string, unknown>): SCPState {
   const targets = (raw.targets as Record<string, number>) ?? {};
   const run = raw.run as SCPRun | null | undefined;
@@ -237,59 +191,6 @@ export function projectSCPState(raw: Record<string, unknown>): SCPState {
       typeof raw.foundation_reachable === 'number' ? raw.foundation_reachable : null,
     me: projectSeat(raw.me),
     opponent: projectSeat(raw.opponent),
-    legal: arr<Record<string, unknown>>(raw.legal).map(projectOffer),
     run: run ? { target: arr<string>(run.target), layer: run.layer ?? null, pending: run.pending ?? null } : null,
   };
-}
-
-export function useSCPGame(): UseSCPGameResult {
-  const store = useGameStore();
-  const { matchId, playerId, gameState, setGameState, setError } = store;
-
-  const { isConnected } = useSocket({
-    matchId: matchId || undefined,
-    playerId: playerId || undefined,
-    isSpectator: false,
-    onError: (msg) => setError(msg),
-  });
-
-  const [refusal, setRefusal] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  // A ref as well as state: two clicks can land before React re-renders with busy set.
-  const inFlight = useRef(false);
-
-  const state = useMemo<SCPState | null>(() => {
-    if (gameState) {
-      const raw = (gameState as unknown as { scp?: Record<string, unknown> | null }).scp;
-      if (raw) return projectSCPState(raw);
-    }
-    return null;
-  }, [gameState]);
-
-  const dispatch = useCallback(
-    async (offer: SCPOffer) => {
-      if (inFlight.current || !matchId || !playerId) return;
-      inFlight.current = true;
-      setBusy(true);
-      setRefusal(null);
-      setError(null);
-      // The state the request was sent from. A state the socket pushes while it is out is at least as
-      // new as the answer (the bot's turn runs after End Turn answers), so the answer then is dropped.
-      const sentFrom = useGameStore.getState().gameState;
-      try {
-        const request = { ...offer.request, player_id: playerId } as unknown as PlayerActionRequest;
-        const result = await matchAPI.submitAction(matchId, request);
-        if (!result.success) setRefusal(result.message);
-        else if (result.new_state && useGameStore.getState().gameState === sentFrom) setGameState(result.new_state);
-      } catch (err) {
-        setRefusal(err instanceof Error ? err.message : 'Action failed');
-      } finally {
-        inFlight.current = false;
-        setBusy(false);
-      }
-    },
-    [matchId, playerId, setGameState, setError],
-  );
-
-  return { state, dispatch, refusal, busy, isLoading: !state, isConnected, error: store.ui?.error ?? null };
 }
