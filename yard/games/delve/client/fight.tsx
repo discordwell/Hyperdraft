@@ -1023,10 +1023,6 @@ export function modelIf(m: Model, key: ActionKey | null): Model {
   return o === null ? m : { ...m, shown: o, view: { ...m.view, row: o.row } };
 }
 
-/**
- * The fight's page. No text on it is selected by a drag: a drag that began between two hand cards selected the page's
- * words, and Work and the piles stayed lit until the next click (T7 r1 p1 fixer, 2026-12-09, looker-first-timer F11).
- */
 /** The least a held card is drawn at over a block: its name and its marks read, and on a phone it leaves the hero's forecast in sight. */
 const HELD_LEAST = { w: 84, h: 80 } as const;
 
@@ -1041,6 +1037,10 @@ export function overFinger(card: Rect, x: number): Rect {
   return { x: x - ((x - card.x) / card.w) * w, y: card.y - h, w, h };
 }
 
+/**
+ * The fight's page. No text on it is selected by a drag: a drag that began between two hand cards selected the page's
+ * words, and Work and the piles stayed lit until the next click (T7 r1 p1 fixer, 2026-12-09, looker-first-timer F11).
+ */
 const FIGHT: CSSProperties = { position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" };
 
 /**

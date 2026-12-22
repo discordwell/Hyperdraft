@@ -430,12 +430,19 @@ function fieldText(data: CourseCardData, tier: number, t: CourseTuning, say: Say
 /** Whether a card's numbers change with the tier it fires at, its own metal the same: a card lifted a tier says other words. */
 export const tiered = (data: CourseCardData, t: CourseTuning): boolean => courseText(data, 1, t, undefined, undefined, undefined, undefined, 0) !== courseText(data, 0, t);
 
+/** The edges' names, worked out once a content's cards (data.ts `cardData`, the same): every card's words ask for them, and read over the whole pool each time they took a third of an observation. */
+const edgesOf = new WeakMap<object, string>();
+
 /** The cards an edge is, by name, as Temper's words say them ("Pick, Mattock, Sledge or Chisel"; Drive Home is a move from T3 round 4). */
 export function edgeNames(game: Game): string {
+  const known = edgesOf.get(game.content.cards);
+  if (known !== undefined) return known;
   const names = Object.values(game.content.cards)
     .filter((d) => d.type !== "junk" && cardData(game, d.id)?.kind === "edge")
     .map((d) => d.name);
-  return names.length <= 1 ? (names[0] ?? "card that hits") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+  const said = names.length <= 1 ? (names[0] ?? "card that hits") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+  edgesOf.set(game.content.cards, said);
+  return said;
 }
 
 /**
