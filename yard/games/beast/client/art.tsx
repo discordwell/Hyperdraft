@@ -34,10 +34,10 @@ import { hashId } from "../../../packages/shell/src/art/seed.ts";
 import type { FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
-import { DIRECTOR, PORTER, SMUDGE } from "./skin/cast.ts";
-import { Box3, Vector3 } from "three";
-import { CONTAINMENT, drawnRoom } from "./skin/containment.ts";
-import { Theatre, cast } from "./skin/theatre.tsx";
+import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
+import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
+import { CAST_REACH } from "./skin/reach.ts";
+import { Theatre } from "./skin/site.tsx";
 import { BOSSES_LATER } from "./acts.ts";
 import { game as pack } from "../content/index.ts";
 import { story } from "../bible/story.ts";
@@ -204,7 +204,7 @@ export function figureReach(key: string): number {
   // as wide as those figures stand, as the acts' other things are (`STYLE_ART`). Regression (the cast-3d looker,
   // 2026-12-20): measured by their painted canvases, which hold every pose, the Fence Walkers asked for room as wide as
   // a stride and stood at 0.59 of the Beast, shorter than the kennel dog beside them.
-  if (key === SMUDGE || STYLE_HEIGHT[key] !== undefined) return castReach(key);
+  if ((key === SMUDGE || STYLE_HEIGHT[key] !== undefined) && CAST_REACH[key] !== undefined) return CAST_REACH[key];
   const id = finalOf(key);
   const c = id === null ? undefined : MANIFEST?.characters?.[id];
   const perUnit = MANIFEST?.stage?.spritePxPerUnit;
@@ -215,24 +215,9 @@ export function figureReach(key: string): number {
   // An act's thing stands in the 3D cast as its own figure, as wide as that figure stands (beast cast-3d, 2026-12-20): a
   // car-wide moth measured as the 2D heap's narrow box stood over both its neighbours.
   const family = lookOf(key).family;
-  if (family === "terminal" || (family === "heap" && fallenRoleOf(key) === null)) return castReach(key);
+  if ((family === "terminal" || (family === "heap" && fallenRoleOf(key) === null)) && CAST_REACH[key] !== undefined) return CAST_REACH[key];
   const [, , w, h] = drawingOf(key).box.split(" ").map(Number);
   return w! / 2 / h!;
-}
-
-/** Each 3D figure's reach, measured once: half its width at rest for each unit of its height, as the stage stands it. */
-const CAST_REACH = new Map<string, number>();
-
-/** The 3D stage stands a figure at this share of its idle's height (the shell's cinema stage, `size`). */
-const CAST_HEIGHT = 0.92;
-
-function castReach(key: string): number {
-  const known = CAST_REACH.get(key);
-  if (known !== undefined) return known;
-  const size = new Box3().setFromObject(cast(key).root, true).getSize(new Vector3());
-  const reach = Math.round(((CAST_HEIGHT * size.x) / 2 / size.y) * 1000) / 1000;
-  CAST_REACH.set(key, reach);
-  return reach;
 }
 
 // ---- the drawing kit: flat colour, one even ink line ------------------------------------------------------------------

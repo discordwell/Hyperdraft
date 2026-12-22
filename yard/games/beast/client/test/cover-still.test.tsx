@@ -18,9 +18,9 @@ import type { History } from "../shape.tsx";
 import type { Shape } from "../shape.tsx";
 import { CONTROL } from "../shape.tsx";
 
-// The title's canvas says whether it was told to stand still; the rest of the 3D module is the real one.
-vi.mock("../skin/theatre.tsx", async (real) => ({
-  ...(await real<typeof import("../skin/theatre.tsx")>()),
+// The title's canvas says whether it was told to stand still; the rest of what the page reads of the 3D is the real one.
+vi.mock("../skin/site.tsx", async (real) => ({
+  ...(await real<typeof import("../skin/site.tsx")>()),
   Broadcast: ({ still }: { readonly still: boolean }) => createElement("canvas", { "data-cinema": "title", "data-still": String(still) }),
 }));
 
