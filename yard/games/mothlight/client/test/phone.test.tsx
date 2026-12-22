@@ -129,6 +129,9 @@ const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true }
 const page = (id: string): string => {
   const save = client.frames.scripted().find((f) => f.id === id)?.save;
   if (save === undefined || save === null) throw new Error(`no frame ${id}`);
+  return drawn(save);
+};
+const drawn = (save: unknown): string => {
   const store = new Store<GameShape>({ randomSeed: () => 1, strict: false, game: client as unknown as GameClient<GameShape>, clock: still, storage: null, replayer: createReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(save as never);
@@ -152,4 +155,21 @@ it("has every action of a fight under a finger", () => {
       else expect(html, key).toContain(`data-action-key="${key}"`);
     }
   }
+});
+
+it("has every action of the road under a finger, each read before it is made", () => {
+  const seen = new Set<string>();
+  for (const { id, save } of client.frames.scripted()) {
+    if (save === null) continue;
+    const { legal, screen } = client.engine.observe(save as never);
+    if (screen.view !== "board" && screen.view !== "fence") continue;
+    const html = drawn(save);
+    for (const { key, action: a } of legal) {
+      seen.add(a.t);
+      if (a.t === "removeCard") expect(html, `${id}: ${key}`).toContain('data-control="burn"');
+      else if (a.t === "mech" && a.payload.includes(":")) expect(html, `${id}: ${key}`).toContain(`data-opens="ask-${a.payload.split(":")[0]}"`);
+      else expect(html.includes(`data-opens="${key}"`) || (["offDuty", "leaveFence"].includes(a.t) && html.includes(`data-action-key="${key}"`)), `${id}: ${key}`).toBe(true);
+    }
+  }
+  expect([...seen].sort()).toEqual(["buyCard", "leaveFence", "mech", "offDuty", "removeCard", "travel"]);
 });
