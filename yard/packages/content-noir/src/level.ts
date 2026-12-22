@@ -21,14 +21,14 @@ type Who = "ordinary" | "hard" | "boss";
 
 export const LEVEL: Readonly<Record<2 | 3, Readonly<Record<Who, Level>>>> = {
   2: {
-    ordinary: { hp: 1, hit: 1, asks: 1.25, sooner: 1 },
-    hard: { hp: 1.5, hit: 1.35, asks: 1.3, sooner: 1 },
-    boss: { hp: 1.5, hit: 1.3, asks: 1.3, sooner: 0 },
+    ordinary: { hp: 1, hit: 1, asks: 1.2, sooner: 1 },
+    hard: { hp: 1.4, hit: 1.25, asks: 1.25, sooner: 1 },
+    boss: { hp: 1.35, hit: 1.15, asks: 1.25, sooner: 0 },
   },
   3: {
     ordinary: { hp: 1.35, hit: 1.1, asks: 1.35, sooner: 1 },
-    hard: { hp: 1.8, hit: 1.45, asks: 1.4, sooner: 1 },
-    boss: { hp: 1.6, hit: 1.4, asks: 1.3, sooner: 0 },
+    hard: { hp: 1.7, hit: 1.3, asks: 1.35, sooner: 1 },
+    boss: { hp: 1.6, hit: 1.3, asks: 1.3, sooner: 0 },
   },
 };
 
@@ -41,7 +41,7 @@ export const GROWS: Readonly<Record<2 | 3, Readonly<Partial<Record<Who, Growth>>
 export const HARD: Economy["hard"] = { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 0, waveEarlier: 1 };
 
 /** A hard case has no free turn in it on Hard: he pours, prays or puts his guard up, and hits for this much with it. A move that brings somebody, and one that is a rest, stays what it is. */
-const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 9, 3: 13 };
+const MEANWHILE: Readonly<Record<2 | 3, number>> = { 2: 8, 3: 12 };
 
 /** Times what a room does to you by itself: cold water, a fall. Nobody stands in those rooms, so it is all there is. */
 const ROOM = 1.6;
@@ -52,6 +52,8 @@ const MEN: Readonly<Record<string, Partial<Pick<Level, "hp" | "hit">>>> = {
   mr_pope: { hit: 1 },
   // To be kept alive, or not to be hit at all.
   agnes_bloor: { hp: 1, hit: 1 }, ore_car_man: { hp: 1, hit: 1 }, jimmy_zelenko: { hp: 1, hit: 1 }, miss_vera_toole: { hp: 1, hit: 1 },
+  // What they gather up as they go does the rest.
+  soldier_dace: { hit: 1.1 }, vail: { hit: 1.15 },
   // His health is traded for yours.
   man_in_the_glass: { hp: 1 },
   // The windows mend him, so more health is only more turns: he is sharper instead, and so is the man at the top of the Incline.
@@ -117,10 +119,13 @@ function askingMore<T>(x: T, k: number): T {
 const CASES: Readonly<Record<string, Partial<Pick<Level, "asks" | "sooner">> & { readonly grows?: Growth }>> = {
   // All in one turn, with a watchman on his rounds. Out of ten cards.
   the_old_mans_last_box: { asks: 1.17, sooner: 0 }, ten_cards: { asks: 1.08 },
+  // Two diggers that hit harder each turn, and a page that is full on the third: turns are dear there as it is.
+  down_number_nine: { asks: 1.1, sooner: 0, grows: { days: [2, 9], healthBps: [10000, 15000] } }, on_the_book: { asks: 1.1, sooner: 0, grows: { days: [2, 9], healthBps: [10000, 16000] } },
+  the_wire_chief: { asks: 1.15 },
   // Five witnesses are turns enough.
   pruitt_against_the_ashworth_trust: { asks: 1.15 },
   // The last fight before each boss comes by itself, to whoever is left: it is no harder than it was.
-  union_hall_the_last_rally: { asks: 1.15, sooner: 0 }, the_reading_room: { asks: 1.15, sooner: 0, grows: { days: [2, 9], healthBps: [7500, 7500] } },
+  union_hall_the_last_rally: { asks: 1.15, sooner: 0, grows: { days: [2, 9], healthBps: [10000, 15000] } }, the_reading_room: { asks: 1.15, sooner: 0, grows: { days: [2, 9], healthBps: [7500, 7500] } },
 };
 
 /** A deck closes a case in three turns or four, so whoever comes on the fourth or later comes to an empty room. Never before turn 3 on Regular. */
