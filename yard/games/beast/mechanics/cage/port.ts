@@ -9,10 +9,11 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { CardUid, EffectSource, EncSim, EnemyState, EnemyUid, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, changeStacks, computeHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, healEnemy, hesitate, hitFactors, loseBlock, loseHp, statusTableOf, toExhausted, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
+import { addBlock, beginModuleChoice, changeStacks, computeHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, healEnemy, hesitate, hitFactors, loseBlock, loseHp, statusTableOf, toExhausted, useUpAsPlayed, usedUpAsPlayed } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
+import { outOfBox, usedUp } from "./box.ts";
 import { hidersIn, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
 import { cageSay } from "./words.ts";
@@ -74,6 +75,7 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     ...(d.shy === undefined ? {} : { shy: d.shy }),
     ...(d.allOne === undefined ? {} : { allOne: d.allOne }),
     ...(d.parts === undefined ? {} : { parts: d.parts }),
+    ...(d.tally === undefined ? {} : { tally: d.tally }),
     hit,
     times,
     blow: moveBlow(es, e),
@@ -169,6 +171,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     hurt: (n) => touch(n > 0),
     emit: () => undefined,
     card: real.card,
+    firstCard: real.firstCard,
     loseNerveFrom: (uid, n) => port.loseNerve(uid, n),
     setStars: (uid, n) => {
       const e = find(uid);
@@ -198,6 +201,8 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       touch(k > 0);
       return k;
     },
+    askHand: (_ev, n) => touch(Math.min(n, real.handSize()) > 0),
+    fromBox: (uids) => touch(uids.length > 0),
   };
   return { port, touched: () => touched };
 }
@@ -247,7 +252,12 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     count: (uid, n) => {
       if (n > 0 && find(uid) !== undefined) changeStacks(es, enemyUnit(uid), COUNTED, n);
     },
-    draw: (n) => (n > 0 ? drawBelowPutBack(es, n) : 0),
+    draw: (n) => {
+      const got = n > 0 ? drawBelowPutBack(es, n) : 0;
+      const s = es.enc.mech?.[CAGE] as unknown as CageState | undefined;
+      if (s !== undefined) s.drawn += got;
+      return got;
+    },
     block: (n) => addBlock(es, PLAYER, n),
     hurt: (n) => {
       if (n > 0) loseHp(es, PLAYER, n);
@@ -273,6 +283,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => cardInfo(es, card),
+    firstCard: () => es.enc.turnState.played === 0,
     loseNerveFrom: (uid, n, from) => lose(uid, n, from === null ? undefined : { src: "card", card: from as CardUid, attack: false }),
     setStars: (uid, n) => setStacks(uid, STARSTRUCK, Math.max(0, n)),
     counted: (uid) => {
@@ -289,7 +300,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     blockNow: () => es.enc.player.block,
     loseBlock: (n) => (n > 0 ? loseBlock(es, PLAYER, n) : 0),
-    usedUp: () => es.enc.piles.exhausted.length,
+    usedUp: () => usedUp(es).length,
     handSize: () => es.enc.piles.hand.length,
     // Every card of the hand but a kept one (core `kept`: the means LN153 asks every deck to hold stays his; synthesis 9.7).
     // Core's `toExhausted` takes a card from wherever it is: the hand, while the card that gives it away resolves (core's
@@ -305,5 +316,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       for (const uid of gone) toExhausted(es, uid);
       return gone.length;
     },
+    askHand: (ev, n) => beginModuleChoice(es, { id: CAGE, ev }, n),
+    fromBox: (uids) => outOfBox(es, uids),
   };
 }

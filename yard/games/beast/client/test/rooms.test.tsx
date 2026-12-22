@@ -333,7 +333,8 @@ describe("the ending (screens.json 'Death and victory')", () => {
     const rooms = Object.keys(passed).slice(0, 2);
     const run = (f: readonly string[]) => ({ run: { ...obsOf(PAGES.get("card")!).run, flags: f as never } });
     const names = rooms.map((c) => game.content.enemies[game.content.cases[c as never]!.enemies[0]!.enemy]!.name);
-    expect(caughtAtGate(game, run(rooms.map((c) => passed[c as never]!)))).toEqual(names);
+    // The last walked past is the first in, as the Doorman's queue has them (mechanics/cage/data.ts `queueOf`).
+    expect(caughtAtGate(game, run(rooms.map((c) => passed[c as never]!)))).toEqual(names.toReversed());
     expect(caughtAtGate(game, run([]))).toEqual([]);
     // A game whose last fight reads no walked-past room: none caught.
     const last = game.content.acts.at(-1)!.boss.fallback;

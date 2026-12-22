@@ -22,6 +22,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Shape } from "./engine.tsx";
+import type { TurnEnd } from "./turn-end.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { LanternItem, LanternStake } from "./lantern.tsx";
@@ -87,23 +88,27 @@ function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "
   );
 }
 
-function EndTurn({ enc, action, dress }: { readonly enc: EncounterView; readonly action: ActionKey | null; readonly dress: Dress | null }) {
-  // The public forecast already includes effects that fire before the attack,
-  // including Block from Anchor Light and enemies defeated by Sea Wall.
-  const { afterBlock, unknown } = enc.incoming;
-  const hits = unknown.length ? "Some attacks are unknown." : `Enemy attacks deal ${afterBlock} damage after Block.`;
+/** The health ending the turn now costs, on the button that ends it. */
+function costSaid(end: TurnEnd, hp: number, unknown: boolean): { readonly short: string; readonly line: string } {
+  const lost = end.hits + end.bleeds;
+  const parts = [...(end.hits > 0 ? [`${end.hits} from attacks after Block`] : []), ...(end.bleeds > 0 ? [`${end.bleeds} from Bleeding`] : [])];
+  const least = unknown ? "at least " : "";
+  if (lost >= hp) return { short: "You will fall", line: `You lose ${least}${lost} health: ${parts.join(", ")}. You have ${hp}.` };
+  return { short: lost === 0 ? (unknown ? "Attacks unknown" : "No damage") : `−${lost}${unknown ? " or more" : ""} health`, line: lost === 0 ? (unknown ? "Some attacks are unknown." : "No attack gets past your Block.") : `You lose ${least}${lost} health: ${parts.join(", ")}.` };
+}
+
+function EndTurn({ o, enc, action, dress }: { readonly o: Shape["obs"]; readonly enc: EncounterView; readonly action: ActionKey | null; readonly dress: Dress | null }) {
+  const cost = costSaid(o.turnEnd ?? { hits: enc.incoming.afterBlock, bleeds: 0 }, o.run.hp, enc.incoming.unknown.length > 0);
   const wick = enc.energy === 1;
-  const tip = useTip({ title: "End turn", line: `${hits} ${wick ? "The wick lights. Gain 2 Flame." : "End with exactly 1 energy for 2 Flame."}` });
+  const tip = useTip({ title: "End turn", line: `${cost.line} ${wick ? "The wick lights. Gain 2 Flame." : "End with exactly 1 energy for 2 Flame."}` });
   return (
     <ActionButton actionKey={action} moveOn="end-turn" control="end-turn" tip={tip} style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
-      {dress?.endTurn === undefined ? (
-        <span>END TURN<br /><small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? "Wick lit • +2 Flame" : "1 energy → +2 Flame"}</small></span>
-      ) : (
-        <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
-          {dress.endTurn}
-          <span>END TURN</span>
-        </span>
-      )}
+      <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2, lineHeight: 1.1 }}>
+        {dress?.endTurn}
+        <span>END TURN</span>
+        <small data-region="turn-cost" style={{ fontSize: 17 }}>{cost.short}</small>
+        {dress?.endTurn === undefined && <small style={{ fontSize: 15, color: wick ? "var(--focus)" : undefined }}>{wick ? "Wick lit • +2 Flame" : "1 energy → +2 Flame"}</small>}
+      </span>
     </ActionButton>
   );
 }
@@ -326,7 +331,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minHeight: 64, fontSize: "var(--fs-xl)" }}>
               DONE
             </ActionButton>
-          ) : choice !== null ? null : <EndTurn enc={enc} action={end} dress={dress} />}
+          ) : choice !== null ? null : <EndTurn o={o} enc={enc} action={end} dress={dress} />}
         </div>
       </div>
       <DragLayer faceOf={(uid) => {
