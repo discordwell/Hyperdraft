@@ -114,7 +114,39 @@ export function figure(painting: ImageBitmap, cut: Cut, k: number, seed: number)
     o.stroke(shape);
   }
   o.drawImage(body, 0, 0);
+  fray(o, body, { left: PAD - bx * s, right: PAD + (SHEET_W - bx) * s, top: PAD - by * s, bottom: PAD + (painting.height * whole - by) * s }, k, r);
   return { on, off: unpicked(on, r) };
+}
+
+/** Where the painting ends before the figure does, the weaving was never finished: its last rows end unevenly and their
+ *  threads run on, loose. `ends` are the painting's own edges on the sheet. */
+function fray(c: OffscreenCanvasRenderingContext2D, body: OffscreenCanvas, ends: Record<'left' | 'right' | 'top' | 'bottom', number>, k: number, r: Dice) {
+  const { width: w, height: h } = body, at = body.getContext('2d')!.getImageData(0, 0, w, h).data, whole = new OffscreenCanvas(w, h);
+  whole.getContext('2d')!.drawImage(body, 0, 0);
+  const woven = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && at[(Math.floor(y) * w + Math.floor(x)) * 4 + 3] > 128;
+  const row = Math.max(2, Math.round(1.6 * k)), thread = Math.max(1, Math.round(0.9 * k)), pad = PAD;
+  for (const [side, end] of Object.entries(ends)) {
+    const across = side === 'left' || side === 'right', inward = side === 'left' || side === 'top' ? 1 : -1;
+    const long = across ? h : w;
+    if (end < 0 || end > (across ? w : h)) continue;
+    let deep = 12;
+    for (let i = 0; i < long; i += row) {
+      deep += (r() - 0.5) * 9 + (12 - deep) * 0.12;
+      const near = end + inward * 3, e = Math.max(3, deep + (r() < 0.2 ? r() * 12 : 0)) * k, x = end + inward * e;
+      if (!(across ? woven(near, i) : woven(i, near))) continue;
+      const from = Math.min(x, end - inward * (pad + 2)), size = Math.abs(x - end) + pad + 2;
+      if (across) c.clearRect(from, i, size, row);
+      else c.clearRect(i, from, row, size);
+      if (r() < 0.42 || !(across ? woven(x, i) : woven(i, x))) continue;
+      const out = (Math.abs(x - end) + pad) * (0.35 + r() * 0.65), lean = (r() - 0.5) * 0.12;
+      c.save();
+      c.translate(across ? x : i, across ? i : x);
+      c.transform(1, across ? lean : 0, across ? 0 : lean, 1, 0, 0);
+      if (across) c.drawImage(whole, Math.floor(x), i, 2, 2, inward > 0 ? -out : 0, 0, out, thread);
+      else c.drawImage(whole, i, Math.floor(x), 2, 2, 0, inward > 0 ? -out : 0, thread, out);
+      c.restore();
+    }
+  }
 }
 
 /** A painting whose figure will not come loose is woven whole, in a round with a border. */
