@@ -5,6 +5,7 @@ import * as T from 'three'
 import { clamp, GLSL, lerp, smooth, U } from '../organ/look.js'
 import { body, sunAt } from './hulls.js'
 import { voice } from '../organ/voice.js'
+import { left, without } from '../board/without.js'
 
 /** The seconds from the press. Her deepest pipe speaks first, a part more every `each`, then all of it is whole and grows; it stops. Nothing. The lamp takes; the eye rises from the ice at her stern until it looks down the length of her; the pipe that plays the hour; the morning is at her bow, and at her stern. */
 export const WHEN = { first: 0.6, each: 0.30, whole: 2.7, stop: 5.2, takes: 7.2, up: 7.7, hour: 9.2, bow: 10.6, stern: 19.0, says: 19.4, end: 23.6 }
@@ -115,8 +116,8 @@ function stage({ R, cam, space, ship, her }) {
   const { scene, sun } = space, was = { fov: cam.fov, sun: sun.position.clone(), to: sun.target.position.clone(), box: { ...sun.shadow.camera }, ground: scene.background, seen: scene.children.map((o) => [o, o.visible]), at: { ...her.at0 } }
   const mine = new Set(ship.stays?.() ?? []); for (const o of scene.children) if (o !== her && !o.isLight && o !== sun.target && !mine.has(o)) o.visible = false
   const by = friends(), set = [sky(own), sheet(own), by, ...(ship.folk ? [folk(own, ship.folk())] : [])]; scene.add(...set); scene.background = null
-  ship.pose(her, { x: 0, z: 0, turn: 0 }); her.visible = true
-  const c = sun.shadow.camera, fine = (n) => { if (sun.shadow.mapSize.x === n) return; sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null }; was.map = sun.shadow.mapSize.x; if (was.map >= 2048) fine(4096); was.auto = sun.shadow.autoUpdate; sun.shadow.autoUpdate = false; let due = 0, ratio = was.ratio = R.getPixelRatio(), slow = [], last = 0 // nothing that throws a shadow moves by more than a breath: half of all there is to draw, twice a second instead of every time
+  ship.pose(her, { x: 0, z: 0, turn: 0 }); her.visible = true;
+  const c = sun.shadow.camera, fine = (n) => { if (sun.shadow.mapSize.x === n) return; sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null }; was.map = sun.shadow.mapSize.x; if (was.map >= 2048) fine(4096); was.auto = sun.shadow.autoUpdate; sun.shadow.autoUpdate = false; let cast = null, ratio = was.ratio = R.getPixelRatio(), slow = [], last = 0
   sun.target.position.set(-10, 0, 14); sun.position.copy(sun.target.position).addScaledVector(LIGHT, 900); sun.target.updateMatrixWorld(); Object.assign(c, { left: -170, right: 170, top: 130, bottom: -130, near: 500, far: 1500 }); c.updateProjectionMatrix()
   const W = WHEN, eye = {}, eyes = { ...EYE, ...ship.eyes }, half = TO.x * 172 + 40
   /** where the morning is, along the way to the lamp: it comes over the ice fast, walks down her, and goes on */
@@ -136,10 +137,14 @@ function stage({ R, cam, space, ship, her }) {
     const sing = smooth(W.first, W.whole, T1) * (1 - smooth(W.stop, W.stop + 0.5, T1)), hush = smooth(0, W.first, T1) * (1 - smooth(W.takes, W.takes + 1, T1))
     ship.dawn?.(her, { night: 1, glow, guns: 1 - smooth(W.stop + 0.6, W.takes + 0.4, t), sing, house: 0.62 * (1 - 0.72 * hush) + 0.4 * sing, lamp: 0.8 * (1 - 0.7 * hush) + 0.5 * sing, age, day, since: (x) => (x * TO.x - s) / pace, lights: by.lights(Math.max(0, t) + 20, day) })
   }
-  /** A machine that is slow in the dark draws fewer pixels before anything has begun: 24 pictures are looked at, and never fewer pixels than the page has */
-  const ease = (t) => { const now = performance.now(), d = now - last; last = now; if (t >= W.takes || ratio <= 1 || d > 400) return; slow.push(d); if (slow.length < 24) return; const mid = slow.sort((a, b) => a - b)[12]; slow = []; if (mid > 22) R.setPixelRatio(ratio = Math.max(1, ratio * 0.8)) }
-  return { at, eyes, frame(clock, t) { ease(t); sun.updateMatrixWorld(); if (clock >= due || clock < due - 1) { due = clock + 0.5; sun.shadow.needsUpdate = true } ship.frame(cam, clock); R.render(scene, cam) },
-    leave() { if (ratio !== was.ratio) R.setPixelRatio(was.ratio); for (const o of set) { o.removeFromParent(); o.traverse((m) => { if (o !== by) m.geometry?.dispose(); m.material?.dispose() }) } fine(was.map); sun.shadow.autoUpdate = was.auto; sun.shadow.needsUpdate = true; for (const [o, v] of was.seen) o.visible = v; scene.background = was.ground; cam.fov = was.fov; sun.position.copy(was.sun); sun.target.position.copy(was.to); const { left, right, top, bottom, near, far } = was.box; Object.assign(c, { left, right, top, bottom, near, far }); c.updateProjectionMatrix(); U.uNight.value = 0; ship.dawn?.(her, null); ship.pose(her, was.at) } }
+  /** A machine that is slow draws fewer pixels: in the dark before anything has begun, and once more while the eye rises, for she fills the picture then and costs most, and nobody sees the step in what moves. 24 pictures are looked at, and never fewer pixels than the page has */
+  const ease = (t) => { const now = performance.now(), d = now - last; last = now; if ((t >= W.takes && t < W.up) || t > W.bow + 1.4 || ratio <= 1 || d > 400) { slow = []; return } slow.push(d); if (slow.length < 24) return; const mid = slow.sort((a, b) => a - b)[12]; slow = []; if (mid > 22) R.setPixelRatio(ratio = Math.max(1, ratio * 0.8)) }
+  /** Her shadows are half of all there is to draw, and only the lamp throws them. So they are painted twice: with the first picture, and when her guns are in and the morning is still beyond the ice. Nothing that throws one moves after that */
+  const shadows = (t) => { const now = t > W.takes + 0.45; if (now !== cast) sun.shadow.needsUpdate = true; cast = now }
+  /** what the address leaves out, so that what it costs can be told: ../board/without.js */
+  const leave = () => { sun.castShadow = !without('shadow'); set[0].visible = !without('sky'); set[1].visible = !without('ice'); if (set[3]) set[3].visible = !without('crowd'); her.traverse((o) => { if (o.name && without(o.name)) o.visible = false }) }
+  return { at, eyes, frame(clock, t) { ease(t); sun.updateMatrixWorld(); ship.frame(cam, clock); shadows(t); if (left.size) leave(); R.render(scene, cam) },
+    leave() { if (ratio !== was.ratio) R.setPixelRatio(was.ratio); for (const o of set) { o.removeFromParent(); o.traverse((m) => { if (o !== by) m.geometry?.dispose(); m.material?.dispose() }) } fine(was.map); sun.castShadow = true; sun.shadow.autoUpdate = was.auto; sun.shadow.needsUpdate = true; for (const [o, v] of was.seen) o.visible = v; scene.background = was.ground; cam.fov = was.fov; sun.position.copy(was.sun); sun.target.position.copy(was.to); const { left, right, top, bottom, near, far } = was.box; Object.assign(c, { left, right, top, bottom, near, far }); c.updateProjectionMatrix(); U.uNight.value = 0; ship.dawn?.(her, null); ship.pose(her, was.at) } }
 }
 
 /** The first lamp, on the table's own page. Nothing happens until he presses, and nothing says what will. */

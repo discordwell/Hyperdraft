@@ -139,5 +139,5 @@ function pushers(tugs) {
 }
 /** her body, in metres: a group to be scaled by a twentieth. guns: how many groups of three to a side */
 export function body({ small = false, guns = 5 } = {}) {
-  const g = new T.Group(), f = new Built(), at = gunsAt(guns), p = piers(at); hull(f); land(f); const d = districts(f, small); g.add(pushers(d.boxes), mesh(f.bake(), surface('solid')), mesh(p.bake(), surface('solid')), doors(at, BORE), rows(d.houses), trees(d.trees), points(d.lamps), falls()); if (d.boxes.length) g.add(boxes(d.boxes)); g.guns = at; g.falls = FALLS.flatMap(({ i }) => { const [x, z] = onSide(i, out(QUAY) + 110); return [1, -1].map((s) => ({ s, x, y: QUAY - 30, z: s * z })) }); return g
+  const g = new T.Group(), f = new Built(), at = gunsAt(guns), p = piers(at); hull(f); land(f); const d = districts(f, small), tugs = pushers(d.boxes), town = [rows(d.houses), trees(d.trees), boxes(d.boxes)]; for (const m of town) m.name = 'town'; g.add(tugs, mesh(f.bake(), surface('solid')), mesh(p.bake(), surface('solid')), doors(at, BORE), ...town, points(d.lamps), falls()); g.guns = at; g.falls = FALLS.flatMap(({ i }) => { const [x, z] = onSide(i, out(QUAY) + 110); return [1, -1].map((s) => ({ s, x, y: QUAY - 30, z: s * z })) }); return g
 }

@@ -25,6 +25,8 @@ const halves = {
     await hand(page); assert.equal(await count(), before, 'after the mouse went over the ice')
     await page.keyboard.press('Tab'); await page.keyboard.press('1'); assert.equal(await count(), before, 'after keys that choose a card')
     await page.setViewportSize({ width: 800, height: 450 }); assert.equal(await count(), before, 'after the window took another size')
+    // in the morning her shadows stand: painted again and again they were half of every such picture, and one could feel it (2026-12-22)
+    const each = await page.evaluate(async () => { table.dawning.at(14); const n = []; for (let i = 0; i < 9; i++) { await new Promise(requestAnimationFrame); if (i > 2) n.push(table.scene.info().calls) } return n }); assert.equal(Math.max(...each), Math.min(...each), 'her shadows are painted while nothing of her moves')
     return before
   },
   /** the first look, among her people. What ends it leaves the board whole, under the board's own eye, and does there what it always does */
