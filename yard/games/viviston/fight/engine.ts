@@ -1937,7 +1937,8 @@ export class Fight implements C {
       for (const act of f.acts) {
         if (!s.foes.includes(f)) break;
         // A part may have taken it out of the plan since.
-        if ((idle && act.always !== true) || !f.acts.includes(act) || (act.t !== "load" && (act.in ?? 0) > 0)) continue;
+        // `always` is for a caught one. Who is kept still does nothing at all.
+        if (f.still > 0 || (caught && act.always !== true) || !f.acts.includes(act) || (act.t !== "load" && (act.in ?? 0) > 0)) continue;
         if (act.if !== undefined) {
           const g = this.foe(act.if);
           if (!g || this.wasCaught(g)) continue;

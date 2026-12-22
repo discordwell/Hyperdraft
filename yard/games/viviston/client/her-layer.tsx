@@ -41,6 +41,12 @@ export type Stand = {
 export const HIGH = 0.37;
 /** Her place in a band across the window, as large as it holds. */
 export const within = (box: DesignBox, top: number, bottom: number, most = 0.94): Stand => ({ x: box.size.w / 2, y: (top + bottom) / 2, w: Math.min(box.size.w * most, (bottom - top) / HIGH), band: [top, bottom] });
+/** Late in a run her fins stand higher than her arms hang: in a band she is then drawn a little smaller and lower, or they would be cut off. */
+const risen = (view: Stand, far = 0): Stand => {
+  if (view.band === undefined) return view;
+  const up = 0.05 * Math.min(1, Math.max(0, (far - 0.35) / 0.25)), w = Math.min(view.w, (view.band[1] - view.band[0]) / (HIGH + up));
+  return { ...view, w, y: view.y + up * w };
+};
 
 const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 let ship: Ship | null = null;
@@ -110,8 +116,8 @@ export type HerProps = Body & {
   readonly hidden?: readonly string[];
 };
 /** Her, on this page: every way of drawing her goes through here (`ship.ts`). */
-export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view, away = false, preview = true, hidden = [] }: HerProps): ReactNode {
-  const { maybe, lit } = usePoint();
+export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, preview = true, hidden = [] }: HerProps): ReactNode {
+  const { maybe, lit } = usePoint(), view = risen(asked, far);
   const body: Body = { deck, people, arms, containers, racks, ...(far === undefined ? {} : { far }) };
   const key = JSON.stringify([deck, people.map((p) => p.id), arms, containers, racks, far]);
   const [top, bottom] = view.band ?? [];

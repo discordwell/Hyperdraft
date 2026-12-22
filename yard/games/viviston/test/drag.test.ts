@@ -4,13 +4,17 @@ import { expect, test } from "vitest";
 import { effect, taken } from "../client/fight/drag.ts";
 import { UNDER, pitch, whole } from "../client/fight/ink.ts";
 import { rules } from "../client/fight/rules.ts";
+import { learnt, line } from "../client/fight/teach.ts";
 import { Seats } from "../client/fight/seats.ts";
 import type { Fight, Hand, Move } from "../client/fight/seam.ts";
 import { moveOf } from "../client/fight/seam.ts";
 import { PARTS } from "../content/cards.ts";
+import { door as makeDoor } from "../fight/door.ts";
 import { keys, step } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
-import { K, board } from "./board.ts";
+import { BOOK, K, board } from "./board.ts";
+
+const door = makeDoor(BOOK);
 
 const moves = (s: State): Move[] => keys(K, s).flatMap((k) => moveOf(k) ?? []);
 const pull = (s: State, id: string, to: string | null): string | undefined => taken(s as unknown as Fight, moves(s), id).moves.find((m) => m.to === to)?.key;
@@ -96,4 +100,21 @@ test("a ship brought before the rib it fires at itself says so when its own shot
   // Before another rib, or caught and silent, there is nothing to say.
   expect(does(led, key.replace(":2", ":3"))).toBe("Stands here");
   expect(does(on("palm:9", { caught: true }), "put:f1:2")).toBe("Stands here");
+});
+
+test("a ship that is caught, by whatever means, is no longer said to want its ring filled", () => {
+  const on = (more: object): Fight => board({ hand: ["palm:2"], foes: [{ kind: "boom", acts: [], ...more }], on: { a0: "f1" }, turn: 3 }) as unknown as Fight;
+  for (const what of ["caught", "slips"]) learnt(what);
+  expect(line(on({}), rules, null)?.text).toBe("Fill the ring to catch it.");
+  expect(rules.caught(on({ caught: true }), on({ caught: true }).foes[0]!)).toBe(true);
+  expect(line(on({ caught: true }), rules, null)?.text).not.toBe("Fill the ring to catch it.");
+});
+
+test("what is hers is counted as it is paid: a wreck in The Shy One twice", () => {
+  const s = board({ hand: ["palm", "palm:9"], foes: [{ kind: "picket", hull: 3 }], things: [{ kind: "wreck", of: "boom", in: "a0" }], on: { a1: "f1" }, crates: 2, places: ["shyOne", "plain", "plain", "plain", "plain"], turn: 3 });
+  const end = rules.ends(s as unknown as Fight).state, paid = door.result(end as unknown as State), keeps = rules.keeps(end);
+  expect(end.over).toBe("won");
+  const counted = keeps.reduce((n, id) => n + rules.pays(end, id), 0);
+  expect(counted).toBe(paid.containers + paid.wrecks.length);
+  expect(paid.wrecks.filter((w) => w.foe === "boom")).toHaveLength(2);
 });

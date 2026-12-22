@@ -225,9 +225,9 @@ export function RoomPage(props: Props) {
   const cols = Math.min(racks.length, Math.floor((w - cardW - (phone ? 56 : 200) + gap) / (size + gap)));
   return (
     <Page {...props} at="room">
-      <Head under={ROOM.waits(nameOf(page.card.id))}>{ROOM.title}</Head>
+      <Head under={page.card === null ? ROOM.lost : ROOM.waits(nameOf(page.card.id))}>{ROOM.title}</Head>
       <div className="hf-room">
-        <PartCard card={page.card} w={cardW} />
+        {page.card !== null && <PartCard card={page.card} w={cardW} />}
         <span className="hf-racked" style={{ gridTemplateColumns: `repeat(${cols}, ${size}px)`, gap }}>
           {racks.map((r, i) => r.holds === "part"
             ? <Choice key={r.card.uid} k={`over:${r.card.uid}`} className="hf-take" control={`over-${i}`} card={r.card} send={send} peek maybe={{ is: "home", uid: r.card.uid }} will={{ goes: i }}><PartTile card={r.card} w={size} /></Choice>

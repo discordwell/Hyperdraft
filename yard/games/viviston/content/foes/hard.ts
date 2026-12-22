@@ -149,7 +149,7 @@ export const lightsOutAtNine = foe({
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     return [{ t: "snuff" }, ...(turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)]), graze(n.graze)];
   },
-  does: { ...GRAZES, snuff: { text: "Puts this hand to sleep for as long as it has held.", run: (c, _f, _n, act) => { const a = c.hand(act.id ?? null); if (a) { const held = a.turns; c.letGo(a, "made"); c.out(a, held + 1); } } } },
+  does: { ...GRAZES, snuff: { text: "Puts the hand that's held on longest to sleep, for as long as it held.", run: (c, _f, _n, act) => { const a = c.hand(act.id ?? null); if (a) { const held = a.turns; c.letGo(a, "made"); c.out(a, held + 1); } } } },
   on: {
     look: (c, f) => {
       const i = f.acts.findIndex((a) => a.t === "snuff");

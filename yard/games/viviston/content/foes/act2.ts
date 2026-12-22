@@ -40,7 +40,7 @@ export const cutter = foe({
   act: 2, hull: 30, pull: 9, wreck: 6, parts: CARRIES.cutter, n: { turns: 1, graze: 1 },
   text: "Cuts the strongest hand that's holding: it lets go, and is no use next turn. Scrapes us for {graze} a turn, even caught.",
   plan: (_f, _turn, _roll, n): readonly Act[] => [{ t: "snip" }, graze(n.graze)],
-  does: { ...GRAZES, snip: { text: "Cuts this hand.", run: (c, _f, n, act) => { const a = c.hand(act.id ?? null); if (a) { c.letGo(a); c.out(a, n.turns + 1); } } } },
+  does: { ...GRAZES, snip: { text: "Cuts the strongest hand that's holding.", run: (c, _f, n, act) => { const a = c.hand(act.id ?? null); if (a) { c.letGo(a); c.out(a, n.turns + 1); } } } },
   on: {
     look: (c, f) => {
       if (f.acts[0]?.t !== "snip") return;
@@ -113,7 +113,7 @@ export const pressBoat = foe({
   does: {
     ...GRAZES,
     press: {
-      text: "Takes this hand.",
+      text: "Takes our strongest hand.",
       run: (c, f, _n, act) => {
         const a = c.hand(act.id ?? null);
         if (!a) return;

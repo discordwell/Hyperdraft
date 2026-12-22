@@ -35,6 +35,8 @@ export interface Rules {
   front(f: Fight, rib: number): string | null;
   /** The things she would keep if it ended so. */
   keeps(f: Fight): readonly string[];
+  /** How often such a thing is paid: a wreck in The Shy One twice, a bundle for each in it. */
+  pays(f: Fight, id: string): number;
   /** How a hand looks: a name in the ship's `KINDS`, and whether it is taken metal. */
   looks(hand: Hand): { readonly looks: string; readonly metal: boolean };
   name(hand: Hand): string;

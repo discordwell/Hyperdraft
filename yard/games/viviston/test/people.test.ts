@@ -6,6 +6,7 @@ import type { RunState } from "../rules/types.ts";
 import { ARMS } from "../content/arms.ts";
 import { PEOPLE } from "../content/people.ts";
 import { copy, lay, start, step } from "../fight/engine.ts";
+import { tell } from "../fight/words.ts";
 import type { Act, Foe, State } from "../fight/types.ts";
 import { resultOf } from "../fight/door.ts";
 import { allowed, ask, board, type Board, end, K, night, press } from "./board.ts";
@@ -148,6 +149,13 @@ describe("keepDry", () => {
 });
 
 describe("sixtieth", () => {
+  // 2026-12-22, a stranger: her blood fell by 3 at the end of the first turn all the same. What a caught foe still does, one kept still does not.
+  it("lets no foe act on the first turn, not by a graze either, and the board says so", () => {
+    const s = board({ hand: ["palm"], foes: [{ kind: "greaser", acts: [shot(0, 4), { t: "graze", n: 3, always: true }] }], people: ["sixtieth"], blood: 50 });
+    const first = { ...s, foes: s.foes.map((f) => ({ ...f, still: 1 })) };
+    expect([night(s).blood, night(first).blood, wounds(night(first))[0]]).toEqual([47, 50, 0]);
+    expect(tell(K, first, "f1").now).toBe("Does nothing this turn.");
+  });
   it("lets no foe act on the first turn, for one hand", () => {
     const s = begin({ people: ["sixtieth"], acts: [shot(2, 9)] });
     expect([s.arms.length, wounds(night(s))[2]]).toEqual([4, 0]);

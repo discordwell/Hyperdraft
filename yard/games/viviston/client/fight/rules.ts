@@ -37,6 +37,53 @@ const faces = ({ card, way }: Arm): readonly string[] => {
   return [one, tongue.card(card, "metal").text.split(/(?<=[.!?])\s+/).filter((q) => !said.has(q)).join(" ")].filter((q) => q !== "");
 };
 
+const refused = new WeakMap<Fight, Map<string, Refusal | null>>();
+/** Why not, and what to do instead. */
+function refusal(f: Fight, who: string, to: string): Refusal | null {
+  const s = state(f), e = new Engine(door.known, s), a = e.hand(who), foe = e.foe(to), can = legal(door.known, s).map((key) => key.split(":"));
+  // The first sentence of a ship's own words is the one that says how it is to be had.
+  const said = (kind: string): string => { const k = KINDS[kind]; return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };
+  const no = (text: string, light: readonly string[] = []): Refusal => ({ text, light });
+  const stuck = (id: string, hand: string): Refusal => { const name = tongue.name(e.foe(id)?.kind ?? ""); return no(`${name} has ${hand} fast. Catch ${name} with other hands.`, [id]); };
+  /** The hands that can do what this one cannot: take hold of the thing, or do anything at all. */
+  const others = [...new Set(can.flatMap(([verb, by = "", on]) => ((who === to || a === undefined ? verb === "grab" || verb === "strike" : verb === "grab" && on === to) && by !== who && by !== to ? [by] : [])))];
+  if (a !== undefined) {
+    const else_ = (why: string): Refusal => no(others.length > 0 ? `${why} Use another hand.` : can.some(([verb]) => verb !== "end" && verb !== "drop") ? why : `${why} End the turn.`, others);
+    if (a.waits !== null) return else_("It does that next turn.");
+    if (a.stuck !== null) return stuck(a.stuck, "it");
+    if (a.limp) return else_("It is limp until the turn ends.");
+    if (a.acted && a.on === null) return else_("It has had its act this turn.");
+    if (a.on !== null) {
+      // One that lets go is limp, and spent as the turn ends: it cannot take hold of this afterwards.
+      if (others.length > 0) return no("This hand is full. Use an empty one.", others);
+      return can.some(([verb, by]) => verb === "drop" && by === who) ? no("This hand is full. Let go, and a new hand comes next turn.", [`slot${who}`]) : no(rules.arm(f, a as unknown as Hand)?.text ?? "This hand is full until it slips.");
+    }
+    if (who === to) return null;
+  }
+  const taker = a === undefined ? e.hand(to) : undefined;
+  if (taker !== undefined) {
+    const takers = [...new Set(can.flatMap(([verb, by = "", on]) => (verb === "pass" && on === who ? [by] : [])))], why = taker.limp ? "That hand is limp until the turn ends." : taker.acted ? "That hand has had its act this turn." : taker.on !== null ? "That hand is full." : null;
+    return taker.stuck !== null ? stuck(taker.stuck, "that hand") : why === null ? null : no(takers.length > 0 ? `${why} Use an empty one.` : why, takers);
+  }
+  const by = a ?? s.arms.find((q) => q.on === who || q.also.includes(who));
+  // A foe that will not have it, whether it speaks for itself or for another: in its own words.
+  if (by !== undefined) for (const g of s.foes) {
+    const k = e.kind(g), did: Did = { verb: a === undefined ? "throw" : "grab", hand: by.id, on: a === undefined ? who : to, at: a === undefined ? to : null };
+    if (k.hooks.forbids?.(e, g, k.n, did) === true || (foe !== undefined && (a === undefined ? k.hooks.canHit?.(e, g, k.n, foe) : k.hooks.canGrab?.(e, g, k.n, foe, by)) === false)) return no(said(g.kind));
+  }
+  if (a !== undefined && handOf(f, to) !== undefined) return no(rules.tosses(a as unknown as Hand) ? "It throws another hand, if that one is empty." : "Pull it to a ship, a wound or a container.");
+  const flies = e.foe(who), under = e.thing(to);
+  if (flies !== undefined && foe !== undefined) return !e.caught(flies) ? no("Catch it first. Then it can be thrown.") : flies.tame ? null : no("Caught this turn. Hold on, and throw it next turn.");
+  if (under !== undefined && under.home !== null && a !== undefined) return no("Take the container on top first.");
+  // Brought to nothing at all: to a rib ("r2"), or into the empty sky ("").
+  if (to === "" || /^([rw]\d$|x)/.test(to)) {
+    if (a !== undefined && a.on === null) return no("There is nothing to hold here.");
+    if (flies !== undefined && !e.caught(flies)) return no("Catch it first. Then it can be thrown, or stand before a rib.");
+    return no(to === "" ? "Bring it to a ship, or to a rib." : can.some(([verb, what]) => verb === "put" && what === who) ? "It stands here already." : "It can't stand before a rib.");
+  }
+  return null;
+}
+
 export const rules: Rules = {
   tries(f, key) { const it = step(door.known, state(f), key); return tried({ ...it, state: hidden(state(f), it.state) }); },
   ends(f) { let it = ended.get(f); if (it === undefined) ended.set(f, (it = tried(forecast(door.known, state(f))))); return it; },
@@ -48,6 +95,7 @@ export const rules: Rules = {
   goesOn: (kind) => /even caught|caught or not/i.test(KINDS[kind]?.text ?? ""),
   front: (f, rib) => ask(f).front(rib),
   keeps: (f) => ask(f).keeps(),
+  pays(f, id) { const s = state(f), it = door.result({ ...s, things: s.things.filter((x) => x.id === id) }); return it.containers + it.wrecks.length; },
   // Two parts of her first body have a hand painted for themselves; the others are drawn by what they look like.
   looks: (a) => ({ looks: a.card === "seam" || a.card === "sling" ? a.card : (CARDS[a.card]?.looks ?? "plain"), metal: PARTS[a.card]?.family === "taken" || (a as unknown as Arm).way === "metal" }),
   name: (a) => tongue.name(a.card),
@@ -85,42 +133,12 @@ export const rules: Rules = {
     return { title: id === "d" ? `${lie.length} still to come` : `${lie.length} spent`, words: [...names].sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, n]) => (n > 1 ? `${name} ×${n}` : name)).join(", ") };
   },
   refuses(f, who, to) {
-    const s = state(f), e = new Engine(door.known, s), a = e.hand(who), foe = e.foe(to), can = legal(door.known, s).map((key) => key.split(":"));
-    // The first sentence of a ship's own words is the one that says how it is to be had.
-    const said = (kind: string): string => { const k = KINDS[kind]; return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };
-    const no = (text: string, light: readonly string[] = []): Refusal => ({ text, light });
-    const stuck = (id: string, hand: string): Refusal => { const name = tongue.name(e.foe(id)?.kind ?? ""); return no(`${name} has ${hand} fast. Catch ${name} with other hands.`, [id]); };
-    /** The hands that can do what this one cannot: take hold of the thing, or do anything at all. */
-    const others = [...new Set(can.flatMap(([verb, by = "", on]) => ((who === to || a === undefined ? verb === "grab" || verb === "strike" : verb === "grab" && on === to) && by !== who && by !== to ? [by] : [])))];
-    if (a !== undefined) {
-      const else_ = (why: string): Refusal => no(others.length > 0 ? `${why} Use another hand.` : can.some(([verb]) => verb !== "end" && verb !== "drop") ? why : `${why} End the turn.`, others);
-      if (a.waits !== null) return else_("It does that next turn.");
-      if (a.stuck !== null) return stuck(a.stuck, "it");
-      if (a.limp) return else_("It is limp until the turn ends.");
-      if (a.acted && a.on === null) return else_("It has had its act this turn.");
-      if (a.on !== null) {
-        // One that lets go is limp, and spent as the turn ends: it cannot take hold of this afterwards.
-        if (others.length > 0) return no("This hand is full. Use an empty one.", others);
-        return can.some(([verb, by]) => verb === "drop" && by === who) ? no("This hand is full. Let go, and a new hand comes next turn.", [`slot${who}`]) : no(rules.arm(f, a as unknown as Hand)?.text ?? "This hand is full until it slips.");
-      }
-      if (who === to) return null;
-    }
-    const taker = a === undefined ? e.hand(to) : undefined;
-    if (taker !== undefined) {
-      const takers = [...new Set(can.flatMap(([verb, by = "", on]) => (verb === "pass" && on === who ? [by] : [])))], why = taker.limp ? "That hand is limp until the turn ends." : taker.acted ? "That hand has had its act this turn." : taker.on !== null ? "That hand is full." : null;
-      return taker.stuck !== null ? stuck(taker.stuck, "that hand") : why === null ? null : no(takers.length > 0 ? `${why} Use an empty one.` : why, takers);
-    }
-    const by = a ?? s.arms.find((q) => q.on === who || q.also.includes(who));
-    // A foe that will not have it, whether it speaks for itself or for another: in its own words.
-    if (by !== undefined) for (const g of s.foes) {
-      const k = e.kind(g), did: Did = { verb: a === undefined ? "throw" : "grab", hand: by.id, on: a === undefined ? who : to, at: a === undefined ? to : null };
-      if (k.hooks.forbids?.(e, g, k.n, did) === true || (foe !== undefined && (a === undefined ? k.hooks.canHit?.(e, g, k.n, foe) : k.hooks.canGrab?.(e, g, k.n, foe, by)) === false)) return no(said(g.kind));
-    }
-    if (a !== undefined && handOf(f, to) !== undefined) return no(rules.tosses(a as unknown as Hand) ? "It throws another hand, if that one is empty." : "Pull it to a ship, a wound or a container.");
-    const flies = e.foe(who), under = e.thing(to);
-    if (flies !== undefined && foe !== undefined) return !e.caught(flies) ? no("Catch it first. Then it can be thrown.") : flies.tame ? null : no("Caught this turn. Hold on, and throw it next turn.");
-    if (under !== undefined && under.home !== null && a !== undefined) return no("Take the container on top first.");
-    return null;
+    // It is asked in every frame of a drag, and reads all that can be done.
+    let had = refused.get(f);
+    if (had === undefined) refused.set(f, (had = new Map()));
+    const key = `${who}>${to}`;
+    if (!had.has(key)) had.set(key, refusal(f, who, to));
+    return had.get(key) ?? null;
   },
   best(f, keys) {
     const worth = (s: Fight): number => door.value(state(s.over === null ? rules.ends(s).state : s));

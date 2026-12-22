@@ -101,7 +101,7 @@ export const WRECKS = {
 export const ROOM = {
   takes: (n: number): string => `It takes a rack for good. ${n === 1 ? "One is" : `${n} are`} free.`,
   overboard: "No rack is free. You say what goes overboard for it.",
-  title: "What goes?", waits: (name: string): string => `${name} needs a rack, and none is free.`, goes: "Overboard", container: "A container",
+  title: "What goes?", waits: (name: string): string => `${name} needs a rack, and none is free.`, lost: "We hold more than she has racks for.", goes: "Overboard", container: "A container",
 } as const;
 
 export const ABOARD = { hard: "was locked up in there", boss: "was locked up in there", signal: "comes aboard", port: "comes aboard", on: "Welcome aboard" } as const;

@@ -125,7 +125,7 @@ export type Page =
     }
   /** `known`: who is behind, if she was told. */
   | { readonly at: "lifeboat"; readonly who: string; readonly behind: number; readonly known: readonly string[] }
-  | { readonly at: "graveyard"; readonly hands: number; readonly held: number; readonly things: readonly SeenThing[]; /** How many things go overboard for the parts lifted: she says which, one part after the other. */ readonly overboard: number }
+  | { readonly at: "graveyard"; readonly hands: number; readonly held: number; readonly things: readonly SeenThing[]; /** What `done` does with what is lifted now, all of it together, racks first. `overboard`: so many times she is asked what goes. `behind`: containers that find no rack and stay here. */ readonly overboard: number; readonly behind: number }
   | { readonly at: "signal"; readonly id: string; readonly choices: readonly ({ readonly id: string; readonly price: string; readonly gain: string; /** The same in verbs, for the page to draw. */ readonly pays: readonly Use[]; readonly gives: readonly Use[]; /** What she has right after the press, exactly; null when it cannot be made. A gain that waits for a fight or for who goes home is not in it yet. */ readonly after: After | null } & Can)[] }
   /** Blood that comes back on the way to the next act. */
   | { readonly at: "seam"; readonly mends: number }
@@ -279,9 +279,11 @@ function pageOf(book: Book, s: RunState, press: (key: string) => Stepped | Refus
       return place;
     case "graveyard": {
       const { hands, held } = liftOf(s, place.things);
-      const lifted = place.things.filter((t) => t.lifted && t.card).length;
+      const done = press("done");
       return {
-        at: "graveyard", hands, held, overboard: Math.max(0, lifted - Math.max(0, free)),
+        at: "graveyard", hands, held,
+        overboard: done.ok ? done.state.asks.filter((a) => a.ask === "room").length : 0,
+        behind: done.ok ? done.events.reduce((n, e) => n + (e.e === "behind" ? e.n : 0), 0) : 0,
         things: place.things.map((t, i) => {
           const does = t.salvage === null ? [] : (book.salvage[t.salvage]?.does ?? []);
           return { ...t, key: `${t.lifted ? "down" : "lift"}:${i}`, does, words: tongue.words(does), ...can(thingNo(book, s, place.things, t)) };

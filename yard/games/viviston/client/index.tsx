@@ -40,7 +40,7 @@ const styled = (page: View<Shape>): View<Shape> => {
   return (props) => {
     dress();
     // Her own page takes her canvas: the page under it is not drawn meanwhile.
-    return <>{!(props.model.local?.look === "her" && props.model.obs !== null) && <Of {...props} />}<Handbook /></>;
+    return <>{!(props.model.local?.look === "her" && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} /></>;
   };
 };
 const OverPage = fitted(Over);

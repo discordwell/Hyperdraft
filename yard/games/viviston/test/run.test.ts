@@ -47,7 +47,8 @@ describe("a run", () => {
         expect(now.blood).toBeGreaterThan(0);
         expect(now.blood).toBeLessThanOrEqual(now.bloodMax);
         expect(now.containers).toBeGreaterThanOrEqual(0);
-        expect(grafted(now) + now.containers).toBeLessThanOrEqual(now.racks);
+        // Unless a rack has just gone, and she is being asked what goes with it.
+        if (now.asks[0]?.ask !== "room" || now.asks[0].card !== null) expect(grafted(now) + now.containers).toBeLessThanOrEqual(now.racks);
         expect(now.lights).toBeGreaterThanOrEqual(0);
       }, begin(seed, seed % 2 ? "hard" : "regular"));
       expect(quick.ended(s)).toBe("won");
@@ -183,6 +184,92 @@ describe("what a fight pays", () => {
     const lifted = press({ ...s, containers: s.racks - grafted(s) - 1, place: { at: "graveyard", things: parts } }, "lift:0", "lift:1", "done");
     expect(lifted.asks).toMatchObject([{ ask: "room", card: { id: parts[1]?.card?.id } }]);
     expect(press(lifted, "over:container").asks).toHaveLength(0);
+  });
+
+  // Player three, 2026-12-22: with the racks full, A Good Keel and two things more threw a container away unasked and left a new
+  // rack empty; with two parts the line promised two things overboard, and none went.
+  describe("with the racks full, what the line says is what is gone, and no rack stands empty for it", () => {
+    /** Says what goes for as long as she is asked: a container and a part by turns. */
+    function answer(from: RunState, key: string) {
+      let { state, events } = must(from, key);
+      let asked = 0;
+      while (state.asks[0]?.ask === "room") {
+        const keys = quick.legal(state).map((a) => a.key);
+        const r = must(state, (asked++ % 2 === 0 ? keys[0] : keys.at(-1)) as string);
+        [state, events] = [r.state, [...events, ...r.events]];
+      }
+      const gone = events.reduce((n, e) => n + (e.e === "containers" && e.why === "overboard" ? -e.n : e.e === "part" && e.what === "overboard" ? 1 : 0), 0);
+      const behind = events.reduce((n, e) => n + (e.e === "behind" ? e.n : 0), 0);
+      const free = quick.observe(state).racks.free;
+      expect(gone).toBe(asked);
+      expect(free).toBeGreaterThanOrEqual(0);
+      if (gone + behind > 0) expect(free).toBe(0);
+      return { state, gone, behind };
+    }
+    /** With parts in her racks and containers in all the others but `free` of them. */
+    const laden = (s: RunState, free: number): RunState => {
+      const joined = ["hug", "cork", "hush"].map((id, i) => ({ uid: `old${i}`, id, level: 0 as const, way: null, from: "port" }));
+      return { ...s, deck: [...s.deck.filter((c) => c.from === "start"), ...joined], containers: s.racks - joined.length - free };
+    };
+
+    test("in a graveyard, for every choice of up to three things", () => {
+      const s = find(isAt("graveyard"), 3);
+      const part = at(s, "graveyard").things.find((t) => t.card !== null);
+      const things = [...[0, 1, 2].map(() => ({ ...(part ?? expect.fail("no part there")), hands: 0 })), ...Object.keys(book.salvage).map((salvage) => ({ card: null, salvage, hands: 0, lifted: false }))];
+      const choices = things.flatMap((_, i) => [[i], ...things.flatMap((_, j) => (j <= i ? [] : [[i, j], ...things.flatMap((_, k) => (k <= j ? [] : [[i, j, k]]))]))]);
+      expect(choices).toHaveLength(11 + 55 + 165);
+      for (const free of [0, 1, 2]) {
+        for (const choice of choices) {
+          const taken = choice.map((i) => things[i]);
+          const lifted: RunState = { ...laden(s, free), place: { at: "graveyard", things: things.map((t, i) => ({ ...t, lifted: choice.includes(i) })) } };
+          const page = pageOf(lifted);
+          if (!("at" in page) || page.at !== "graveyard") return expect.fail("no graveyard");
+          const { state, gone, behind } = answer(lifted, "done");
+          const what = `${free} free: ${taken.map((t) => t?.salvage ?? "a part").join(", ")}`;
+          expect([page.overboard, page.behind], what).toEqual([gone, behind]);
+          const n = (id: string): number => taken.filter((t) => t?.salvage === id).length;
+          const [racks, boxes, parts] = [2 * n("keel"), n("crate") + 4 * n("stack"), taken.filter((t) => t?.card).length];
+          expect(state.racks, what).toBe(lifted.racks + racks);
+          expect(gone + behind, what).toBe(Math.max(0, boxes + parts - free - racks));
+          expect(gone, what).toBeLessThanOrEqual(parts);
+        }
+      }
+    });
+
+    test("with the wrecks of a fight, whatever is done with each", () => {
+      const s = find((x, p) => asks("wrecks")(x, p) && x.asks[0]?.ask === "wrecks" && x.asks[0].wrecks.length > 1);
+      for (const free of [0, 1, 2]) {
+        const all = (now: RunState): void => {
+          const page = pageOf(now);
+          if (!("ask" in page) || page.ask !== "wrecks") return;
+          for (const a of quick.legal(now)) {
+            const { state, gone } = answer(now, a.key);
+            expect(gone, a.key).toBe(a.do === "graft" && page.graft.overboard ? 1 : 0);
+            all(state);
+          }
+        };
+        all(laden(s, free));
+      }
+    });
+
+    test("in a port, where the price frees the rack", () => {
+      const s = find((x, p) => isAt("port")(x, p) && x.place.at === "port" && x.place.deals.some((d) => d.goods.kind === "part"));
+      for (const free of [0, 1, 2]) for (const a of quick.legal(laden(s, free)).filter((x) => x.do === "deal")) expect(answer(laden(s, free), a.key)).toMatchObject({ gone: 0, behind: 0 });
+    });
+
+    test("when a signal takes a rack from her, she is asked what goes with it", () => {
+      const s = find(isAt("signal"));
+      for (const [signal, { choices }] of Object.entries(book.signals)) {
+        for (const c of choices) {
+          const less = c.price.reduce((n, u) => n - (u.v === "racks" ? (u as unknown as { n: number }).n : 0), 0);
+          if (less <= 0) continue;
+          const { gone, state } = answer({ ...laden(s, 0), place: { at: "signal", id: signal } }, `choose:${c.id}`);
+          expect(gone, `${signal}, ${c.id}`).toBe(less);
+          expect(state.racks).toBe(s.racks - less);
+          expect(answer({ ...laden(s, less), place: { at: "signal", id: signal } }, `choose:${c.id}`).gone).toBe(0);
+        }
+      }
+    });
   });
 
   test("a hard fight brings somebody aboard, and a boss another hand", () => {

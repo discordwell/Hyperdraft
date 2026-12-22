@@ -35,6 +35,6 @@ export function line(f: Fight, rules: Rules, dragging: string | null): Line | nu
   say("wreck", f.things.find((x) => x.kind === "wreck" && held(x.id)), "Held at the end, it's ours.");
   say("drifts", f.things.find((x) => x.kind === "wreck" && !held(x.id)), "It drifts off. Hold it.");
   say("slips", f.arms.find((a: Hand) => a.on !== null && a.grip <= 1), "It slips when the turn ends.");
-  say("half", f.foes.find((x) => { const p = rules.pull(f, x), g = rules.gripOn(f, x.id); return p !== null && g > 0 && g < p; }), "Fill the ring to catch it.");
+  say("half", f.foes.find((x) => { const p = rules.pull(f, x), g = rules.gripOn(f, x.id); return p !== null && g > 0 && g < p && !rules.caught(f, x); }), "Fill the ring to catch it.");
   return all[0] ?? null;
 }

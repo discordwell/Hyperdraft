@@ -31,6 +31,8 @@ export type Hull = {
   readonly lit: number;
   /** The cable only: the ship it holds (its id; null: it runs off the picture), where it hooks into her, how many lengths are still out and how many there were. */
   readonly rope?: { readonly from: string | null; readonly to: Spot; readonly left: number; readonly of: number };
+  /** A station only: how brightly its window is lit, 0 to 1. */
+  readonly glow?: number;
   /** How plainly it is seen, 0 to 1: a thing that drifts off fades, and so does what is not being talked about. */
   readonly alpha: number;
 };
@@ -42,6 +44,8 @@ export type Hulls = {
   breaks(id: string, wreck: string | null): void;
   /** Where its gun was in the last picture; null: it has not been drawn. */
   gun(id: string): Spot | null;
+  /** Whether the picture of this kind is there, so that a ship of it is seen. Without this, it is taken to be. */
+  there?(kind: string): boolean;
   size(w: number, h: number, dpr: number): void;
   dispose(): void;
 };

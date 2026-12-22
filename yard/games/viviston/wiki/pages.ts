@@ -158,7 +158,7 @@ const plain = (s: string): string => s.toLowerCase().normalize("NFD").replace(/[
 const wordsOf = (s: string): string[] => plain(s).split(/[^\p{L}\p{N}+]+/u).filter((w) => w !== "");
 const HAY = ENTRIES.map((e) => ({ e, title: wordsOf(e.title).join(" "), name: e.kind === "foe" ? wordsOf(nameOf(e.id.slice(2))).join(" ") : null, text: plain(e.text), said: [...(e.forms ?? []), ...e.inFight].map((f) => new RegExp(`^(?:${f})$`, "i")) }));
 
-/** What was typed: things named so first, or that a sentence calls so, then those that begin so, then those that say it. What only comes later answers to its name alone. */
+/** What was typed: things named so first, or that a sentence calls so, then those that begin so, then those that say it. What only comes later answers to its name alone. The last ship, looked up by its name, is shown by it, for the chart gives it; its page still waits for a press (the lead, 2026-12-22). */
 export function lookUp(typed: string): Entry[] {
   const words = wordsOf(typed);
   if (words.length === 0) return [];
@@ -171,5 +171,6 @@ export function lookUp(typed: string): Entry[] {
     if (words.every((w) => ` ${x.text}`.includes(` ${w}`))) return x.e.kind === "rule" || x.e.kind === "stop" ? 3 : 4;
     return words.every((w) => `${x.title} ${x.text}`.includes(w)) ? 5 : 9;
   };
-  return HAY.map((x) => ({ e: x.e, r: rank(x) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r).map((x) => x.e);
+  const byName = (x: (typeof HAY)[number]): boolean => x.name !== null && x.name !== x.title && x.name.startsWith(all);
+  return HAY.map((x) => ({ e: byName(x) ? { ...x.e, title: nameOf(x.e.id.slice(2)) } : x.e, r: rank(x) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r).map((x) => x.e);
 }

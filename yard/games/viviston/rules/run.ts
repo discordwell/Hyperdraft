@@ -216,7 +216,7 @@ class Work {
           s.tally.replaced++;
           this.away(s.deck.find((c) => c.uid === a.uid) as CardInDeck, "overboard");
         }
-        return this.grownOn(card, from);
+        return card ? this.grownOn(card, from) : undefined;
       }
       case "back": {
         const [ask] = s.asks;
@@ -254,9 +254,13 @@ class Work {
         return;
       case "done": {
         const lifted = (s.place as PlaceOf<"graveyard">).things.filter((t) => t.lifted);
+        const uses = lifted.flatMap((t) => (t.salvage === null ? [] : (book.salvage[t.salvage]?.does ?? [])));
         this.leave();
+        // What is taken together is reckoned together: racks first, then what needs one. Only for what is over does something go.
+        this.say(uses.filter((u) => u.v === "racks"));
+        this.say(uses.filter((u) => u.v === "containers"));
         for (const t of lifted) if (t.card) this.join(t.card, "graveyard");
-        for (const t of lifted) if (t.salvage !== null) this.say(book.salvage[t.salvage]?.does ?? []);
+        this.say(uses.filter((u) => u.v !== "racks" && u.v !== "containers"));
         return;
       }
       case "choose": {
@@ -294,10 +298,10 @@ class Work {
   /** Starts the fight that waits, once every ask is answered: it has to be given her as she is then. */
   settle(): void {
     const { s, book } = this;
-    // A rack may have come free while a part waited for one.
-    for (let ask = s.asks[0]; ask?.ask === "room" && freeRacks(s) > 0; ask = s.asks[0]) {
+    // A rack may have come free while a part waited for one, or a rack went and enough has gone with it.
+    for (let ask = s.asks[0]; ask?.ask === "room" && freeRacks(s) >= (ask.card ? 1 : 0); ask = s.asks[0]) {
       s.asks.shift();
-      this.grownOn(ask.card, ask.from);
+      if (ask.card) this.grownOn(ask.card, ask.from);
     }
     if (s.place.at !== "fight" || s.place.fight !== null || s.asks.length > 0) return;
     const { group, rank } = s.place;
@@ -576,10 +580,11 @@ class Work {
     this.log.push({ e: "blood", n: -lost });
   }
 
-  /** Containers taken on find a free rack or are lost. */
+  /** Containers taken on find a free rack or stay behind. */
   containers(n: number, why: "strip" | "paid" | "overboard" | "gained"): void {
     const { s } = this;
-    const by = n > 0 ? Math.min(n, freeRacks(s)) : Math.max(n, -s.containers);
+    const by = n > 0 ? Math.min(n, Math.max(0, freeRacks(s))) : Math.max(n, -s.containers);
+    if (n > by) this.log.push({ e: "behind", n: n - by });
     if (by === 0) return;
     s.containers += by;
     if (by > 0) s.tally.gained += by;
@@ -591,7 +596,12 @@ class Work {
   join(card: CardOffer, from: string): void {
     const { s } = this;
     if (freeRacks(s) > 0) return this.grownOn(card, from);
-    // Before all else that waits, but behind the parts that came with it.
+    this.over(card, from);
+  }
+
+  /** She has to say what goes overboard, before all else that waits, but behind what came with it. */
+  over(card: CardOffer | null, from: string): void {
+    const { s } = this;
     const i = s.asks.findIndex((a) => a.ask !== "room");
     s.asks.splice(i < 0 ? s.asks.length : i, 0, { ask: "room", card, from });
   }
@@ -660,8 +670,7 @@ class Work {
     racks: (n) => {
       this.s.racks += n;
       this.log.push({ e: "racks", n });
-      const over = -freeRacks(this.s);
-      if (over > 0) this.containers(-over, "overboard");
+      for (let over = -freeRacks(this.s); over > 0; over--) this.over(null, this.s.chosen.at(-1)?.signal ?? "signal");
     },
     days: (n) => this.days(n, "other"),
     lights: (n) => {

@@ -226,8 +226,11 @@ export type Ask =
   | { readonly ask: "arm"; readonly kinds: readonly string[] }
   /** Parts to choose one of, or none: `take:<card>`, `none`. `grow`: from quiet water. */
   | { readonly ask: "parts"; readonly from: "grow" | "signal"; readonly cards: readonly CardOffer[] }
-  /** A part joins her and no rack is empty: what goes overboard for it? `over:container`, or `over:<uid>` of a part that joined her before. */
-  | { readonly ask: "room"; readonly card: CardOffer; readonly from: string }
+  /**
+   * A part joins her and no rack is empty: what goes overboard for it? `over:container`, or `over:<uid>` of a part that joined
+   * her before. `card` is null when no part waits: a rack itself has gone, and something goes with it.
+   */
+  | { readonly ask: "room"; readonly card: CardOffer | null; readonly from: string }
   /** Which part goes further: `pick:<uid>`, then `way:own` or `way:metal`. `back` while `back` is true: nothing is paid before the way is chosen. */
   | { readonly ask: "further"; uid: string | null; readonly back: boolean; readonly pays: { readonly days: number; readonly deal: number | null }; /** What comes once it is answered: a signal's gain, when this is its price. */ readonly then: readonly Use[] }
   /** Who goes home: `home:<uid>`, `back` while `back` is true. */
@@ -395,6 +398,8 @@ export type RunEvent =
   | { readonly e: "bloodMax"; readonly n: number }
   /** `why`: `overboard` made room for a part; `fight`: thrown or lost there. */
   | { readonly e: "containers"; readonly n: number; readonly why: "strip" | "paid" | "overboard" | "gained" | "fight" }
+  /** Containers she was given that found no rack, and stay where they were. */
+  | { readonly e: "behind"; readonly n: number }
   | { readonly e: "racks"; readonly n: number }
   /** At the last stop: so many lights came on again for the containers aboard. */
   | { readonly e: "relit"; readonly n: number }

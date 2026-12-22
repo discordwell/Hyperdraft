@@ -14,7 +14,7 @@ export const DRAWN: ReadonlySet<string> = new Set(["cable", "station", "everythi
 export const moved = (f: Foe): boolean => f.rib !== null && f.kind !== "everythingInItsPlace";
 
 export const lit = (f: Foe): boolean => f.acts.some((a) => a.t === "shot" && (a.in ?? 0) <= 0);
-const next = (f: Foe): boolean => !lit(f) && f.acts.some((a) => a.t === "load" || a.t === "shot");
+export const next = (f: Foe): boolean => !lit(f) && f.acts.some((a) => a.t === "load" || a.t === "shot");
 /** What a ship scrapes off her each turn, whoever holds it. */
 export const grazes = (f: Foe): number => f.acts.reduce((n, a) => n + (a.t === "graze" ? (a.n ?? 0) : 0), 0);
 /** How near a ship on a cable has been brought: 0 as far off as it began, 1 there is no cable. */
@@ -24,8 +24,8 @@ export const near = (v: Fight): number => { const c = v.foes.find((f) => f.kind 
 export function behind(g: CanvasRenderingContext2D, v: Fight, e: Eye, alpha: (id: string) => number, painted: boolean): void {
   const rope = v.foes.find((f) => f.kind === "cable"), far = v.foes.find((f) => f.kind === "properDistance"), long = v.foes.find((f) => f.kind === "everythingInItsPlace"), windows = v.foes.filter((f) => f.kind === "station");
   if (rope !== undefined && !painted) { g.save(); g.globalAlpha = alpha(rope.id); cable(g, rope, far === undefined ? null : e.p(far.id), e); g.restore(); }
-  if (long !== undefined) hull(g, long, windows, e);
-  for (const w of windows) { g.save(); g.globalAlpha = alpha(w.id); port(g, w, e); g.restore(); }
+  if (long !== undefined) hull(g, long, windows, e, painted);
+  for (const w of windows) { g.save(); g.globalAlpha = alpha(w.id); port(g, w, e, painted); g.restore(); }
 }
 
 /** Where the cable has its hook in her: on her back, over the second rib. */
@@ -47,8 +47,13 @@ function cable(g: CanvasRenderingContext2D, f: Foe, ship: Spot | null, e: Eye): 
   for (let i = 0; i < 4; i++) { g.strokeStyle = i % 2 ? "#2a323b" : "#6a7887"; g.lineWidth = r * 0.13; g.beginPath(); g.arc(p.x, p.y, r * (0.9 - i * 0.15), 0, 7); g.stroke(); }
 }
 
-function hull(g: CanvasRenderingContext2D, f: Foe, windows: readonly Foe[], e: Eye): void {
-  const { z } = e, p = e.p(f.id), r = e.r(f.id), right = windows.reduce((x, w) => (moved(w) ? x : Math.max(x, e.p(w.id).x + e.r(w.id))), p.x + r) + 74 * z, left = p.x - r - 40 * z, top = p.y - 74 * z, low = p.y + 74 * z, row = 13 * z;
+/** From where to where the long ship reaches: past the last of its windows. */
+const reaches = (f: Foe, windows: readonly Foe[], e: Pick<Eye, "z" | "p" | "r">): readonly [number, number] => { const p = e.p(f.id), r = e.r(f.id); return [p.x - r - 40 * e.z, windows.reduce((x, w) => (moved(w) ? x : Math.max(x, e.p(w.id).x + e.r(w.id))), p.x + r) + 74 * e.z]; };
+/** Where its painting goes: the windows lie along its rows of guns, which are a fifth of its length behind the bow. */
+export const longship = (f: Foe, windows: readonly Foe[], e: Pick<Eye, "z" | "p" | "r">): { readonly at: Spot; readonly r: number } => { const [left, right] = reaches(f, windows, e), long = Math.min(1240 * e.z, (right - left + 50 * e.z) / 0.8); return { at: { x: left - 50 * e.z + long / 2, y: e.p(f.id).y - 24 * e.z }, r: long / 2.85 }; };
+
+function hull(g: CanvasRenderingContext2D, f: Foe, windows: readonly Foe[], e: Eye, painted: boolean): void {
+  const { z } = e, p = e.p(f.id), [left, right] = reaches(f, windows, e), top = p.y - 74 * z, low = p.y + 74 * z, row = 13 * z;
   if (f.rib !== null) {
     const s = e.front(f.rib), w = 74 * z, h = 30 * z;
     g.fillStyle = "#171b21"; g.strokeStyle = "rgba(141,160,179,.7)"; g.lineWidth = 2 * z;
@@ -56,6 +61,7 @@ function hull(g: CanvasRenderingContext2D, f: Foe, windows: readonly Foe[], e: E
     g.beginPath(); g.roundRect(s.x - w, s.y - h, 2 * w, 2 * h, 5 * z); g.fill(); g.stroke();
     g.fillStyle = "#050709"; for (const x of [-52, -14, 24]) { g.beginPath(); g.rect(s.x + x * z, s.y - 13 * z, 28 * z, 26 * z); g.fill(); g.stroke(); }
   }
+  if (painted) return;
   g.save();
   g.beginPath(); g.moveTo(left, p.y - 12 * z); g.lineTo(left + 70 * z, top); g.lineTo(right - 30 * z, top); g.lineTo(right, top + 26 * z); g.lineTo(right, low - 20 * z); g.lineTo(right - 40 * z, low); g.lineTo(left + 110 * z, low); g.lineTo(left, p.y + 24 * z); g.closePath();
   const c = g.createLinearGradient(0, top, 0, low); c.addColorStop(0, "#394450"); c.addColorStop(0.2, "#171b21"); c.addColorStop(0.7, "#0b0d11"); c.addColorStop(1, "#1d242d");
@@ -66,9 +72,10 @@ function hull(g: CanvasRenderingContext2D, f: Foe, windows: readonly Foe[], e: E
   g.restore();
 }
 
-function port(g: CanvasRenderingContext2D, f: Foe, e: Eye): void {
+function port(g: CanvasRenderingContext2D, f: Foe, e: Eye, painted: boolean): void {
   const p = e.p(f.id), r = e.r(f.id), on = lit(f), soon = next(f), w = r * 1.36, h = r * 1.1;
   if (on) { const c = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.4); c.addColorStop(0, "rgba(255,214,128,.75)"); c.addColorStop(0.4, "rgba(255,180,84,.28)"); c.addColorStop(1, "rgba(255,170,70,0)"); g.fillStyle = c; g.beginPath(); g.arc(p.x, p.y, r * 2.4, 0, 7); g.fill(); }
+  if (painted) return;
   const frame = (): void => { g.beginPath(); g.rect(p.x - w / 2, p.y - h / 2, w, h); };
   g.fillStyle = on ? "#ffcf7a" : soon ? "#33281a" : "#050709"; frame(); g.fill();
   g.lineWidth = r * 0.09; g.strokeStyle = on ? "#fff0cf" : soon ? C.lamp : "#56636f"; if (soon) g.setLineDash([r * 0.2, r * 0.16]); frame(); g.stroke(); g.setLineDash([]);

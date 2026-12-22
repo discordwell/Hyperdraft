@@ -183,14 +183,23 @@ export const ChangedSay = ({ id, way }: { readonly id: string; readonly way: Way
 
 export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id: string; readonly way?: Way | null; readonly w: number; readonly linked?: boolean; readonly foot?: ReactNode }) {
   const view = faceOf({ id, way });
-  const h = Math.round(w * TALL), long = view.text.length;
-  const pic = long > 90 ? 0.4 : 0.47;
+  const h = Math.round(w * TALL), long = view.text.length, size = w * (long > 120 ? 0.066 : long > 80 ? 0.071 : 0.077);
+  // The words take what they need and the picture has the rest: measured before the card is seen, and again when the letters have come.
+  const at = useRef<HTMLSpanElement>(null), [words, setWords] = useState(h * 0.4);
+  useLayoutEffect(() => {
+    let live = true;
+    const measure = (): void => { const last = at.current?.lastElementChild; if (live && last instanceof HTMLElement) setWords(last.offsetTop + last.offsetHeight); };
+    measure();
+    void document.fonts.ready.then(measure);
+    return () => { live = false; };
+  }, [id, way, w, h, foot === undefined]);
+  const pic = Math.max(0.2, Math.min(long > 90 ? 0.4 : 0.47, 1 - (words + size * 0.7) / h - 0.1));
   return (
-    <span className="hf-card hb-leaf" data-family={view.family} data-card={id} data-rarity={view.rarity} style={{ width: w, height: h, fontSize: w * (long > 120 ? 0.066 : long > 80 ? 0.071 : 0.077) }}>
+    <span className="hf-card hb-leaf" data-family={view.family} data-card={id} data-rarity={view.rarity} style={{ width: w, height: h, fontSize: size }}>
       <Hide family={view.family} id={id} w={w} h={h} pic={{ url: partPicture({ id, way }), w, h: h * (pic + 0.05) }} />
       <Grip face={view} size={w * 0.21} />
       {way !== null && <span className="hf-way" data-way={way}><Mark name={way} size={w * 0.13} /></span>}
-      <span className="hf-words" style={{ top: h * (pic + 0.045) }}><b className="hf-card-name">{view.name}{view.way !== null && <i>{view.way}</i>}</b><Grain rarity={view.rarity} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}{foot !== undefined && <small>{foot}</small>}</span>
+      <span ref={at} className="hf-words" style={{ top: h * (pic + 0.045) }}><b className="hf-card-name">{view.name}{view.way !== null && <i>{view.way}</i>}</b><Grain rarity={view.rarity} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}{foot !== undefined && <small>{foot}</small>}</span>
     </span>
   );
 }

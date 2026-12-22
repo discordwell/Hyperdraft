@@ -151,6 +151,8 @@ beforeAll(() => {
       compared.caught += ring.length;
       acted.length = 0;
       forecast(K, s);
+      // 2026-12-22: "On the first turn no foe acts", and they scraped her all the same.
+      for (const x of s.foes) if (x.still > 0 && acted.some((y) => y.foe === x.id)) fault("a foe acts that does nothing this turn", `${how()}: ${x.kind}`);
       for (const x of ring) if (acted.some((y) => y.foe === x.id && !y.always)) fault("a caught foe acts", `${how()}: ${x.kind}; ${s.people.map((p) => p.id).join(" ")}; ${s.arms.filter((a) => a.on !== null).map((a) => `${a.card} ${a.way ?? ""} on ${a.on}`).join(", ")}`);
       const f = forecast(K, seen);
       if (!f.showed && !events(f.events, "unknown")) compared.ends++;
@@ -171,6 +173,7 @@ describe("any fight", () => {
   for (const [kind, what] of Object.entries({
     "it throws": "no act that is offered throws, whoever plays it", "it is not sound": "nothing is there twice, held and not there, or less than nothing", "a turn that does not end": "no act sets off hooks without end",
     "the same act does something else": "the same state and act give the same fight", "what she sees cannot be done": "every act can be tried on what she sees", "what she sees comes out differently": "an act that shows nothing comes to the same on what she sees",
+    "a foe acts that does nothing this turn": "what does nothing this turn does nothing at all, not even what a caught one still does",
     "a caught foe acts": "what is caught when the turn is ended does not act that turn, but for what its own line says it does all the same",
     "the end of the turn is not as foretold": "the end of a turn is what was foretold", "the end of the fight is not as foretold": "a fight foretold as over is over", "the forecast hangs on hidden dice": "a forecast that says so of nothing hangs on nothing hidden",
   })) it(what, () => expect(faults[kind] ?? []).toEqual([]));

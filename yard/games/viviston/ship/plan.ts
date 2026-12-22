@@ -95,7 +95,7 @@ export function toneOf(parts: readonly Part[]): number {
   for (const p of parts) if (!isCrate(p) && !isWay(p)) w += (p.size ?? 1) * (1 + 0.3 * (p.level ?? 0)) * (p.kind === 'arm' ? 0.15 : (p.size ?? 1) < 0.9 ? 0.12 : 1);
   const took = 1 - Math.exp(-((w / 16.5) ** 2)), way = parts.find(isWay);
   // what she took changes her, and so does the way itself: nobody comes to the end of it as she set out
-  return way === undefined ? took : Math.min(1, 0.64 * Math.max(0, way.size ?? 0) ** 1.3 + 0.4 * took);
+  return way === undefined ? took : Math.min(1, 0.76 * Math.max(0, way.size ?? 0) ** 1.6 + 0.36 * took);
 }
 export const STEPS = 14;
 export const stepOf = (tone: number) => Math.round(tone * STEPS) / STEPS;
