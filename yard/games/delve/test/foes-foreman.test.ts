@@ -44,6 +44,17 @@ describe("Foreman", () => {
     expect(stateOfFoe(full.s, full.foes[0]!)!.n).toBe(1);
   });
 
+  it("counts a card that digs last, up to his number and never past it", () => {
+    const DIG = { kind: "pick", tier: 3 } as const;
+    // On two: a dig makes up the number, a dig past it costs nothing, and two strikes over it still do.
+    expect(turn(SWEEP, ["pick", null, null, null, DIG])).toEqual([2, 14]);
+    expect(turn(SWEEP, ["pick", "pick", null, null, DIG])).toEqual([2, 14]);
+    expect(turn(SWEEP, ["pick", "pick", "pick", null, DIG])).toEqual([2, 28]);
+    // On three, one card and a dig are one short. A Pick too soft for the seam digs nothing and counts as any other.
+    expect(turn(DRIVE, ["pick", null, null, null, DIG])).toEqual([3, 44]);
+    expect(turn(SWEEP, ["pick", "pick", null, null, "pick"])).toEqual([2, 28]);
+  });
+
   it("calls three, then two, then four, and nothing on a turn he has lost his move", () => {
     const then = game.content.enemies["delve_foreman" as never]!.pattern.then;
     const names = then.kind === "cycle" ? then.order.map((id) => game.content.enemies["delve_foreman" as never]!.pattern.actions.find((a) => a.id === id)!.name) : [];

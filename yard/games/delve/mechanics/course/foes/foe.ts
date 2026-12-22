@@ -51,8 +51,8 @@ export type FoeCtx = {
 
 /** A Work that has ended, as `counted` reads it. */
 export type WorkDone = {
-  /** The cards laid this Work with their blocks, left to right. */
-  readonly laid: readonly { readonly uid: number; readonly at: number; readonly width: number }[];
+  /** The cards laid this Work with their blocks, left to right, and whether each dug ore. */
+  readonly laid: readonly { readonly uid: number; readonly at: number; readonly width: number; readonly dug: boolean }[];
   /** This Work's noise as the rim shows it: ore dug and rings, less what was muffled or hushed; never below 0. */
   readonly noise: number;
   /** Everything the Work took from a foe, card by card, in order. */

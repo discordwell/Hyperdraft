@@ -10,6 +10,7 @@ import { RISE } from "../../../content/statuses.ts";
 import { workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
 import { dataFn, workRules } from "../data.ts";
+import { oreWonBy } from "../ops/dig.ts";
 import { falls } from "../ops/walls.ts";
 import { cardName, coursePort, foeName, stateOf } from "../port.ts";
 import { freeBlocks } from "../work.ts";
@@ -321,7 +322,8 @@ export function getsIn(es: EncSim, c: CourseState, foe: FoeRef, hit: FoeHit): nu
 /** The Work has ended: every foe with a move to make reads the row, the noise and the tally. */
 export function foesCount(es: EncSim, c: CourseState, laid: readonly LaidCard[], heard: readonly MechEvent[], tally: readonly Tallied[]): void {
   const t = noiseTuning(es.game);
-  const done = { laid: laid.map((l) => ({ uid: l.uid, at: l.at, width: l.width })), noise: Math.max(0, workNoise(es, t, heard).units / t.unit), tally };
+  const dug = new Set(heard.flatMap((ev) => (ev.by === COURSE && oreWonBy(ev.ev, ev.n) > 0 ? [ev.about?.card as number | undefined] : [])));
+  const done = { laid: laid.map((l) => ({ uid: l.uid, at: l.at, width: l.width, dug: dug.has(l.uid) })), noise: Math.max(0, workNoise(es, t, heard).units / t.unit), tally };
   each(es, c, "counted", (hook, x) => (x.move === null ? undefined : hook(x, done)));
 }
 
