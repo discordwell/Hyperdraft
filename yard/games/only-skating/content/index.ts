@@ -224,5 +224,9 @@ const words: Partial<Words> = {
 /** A module typed on its own state, as the engine holds every module: its state is JSON to the engine (core mechanic.ts). */
 const held = (m: unknown): Mechanic => m as Mechanic;
 
-/** The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the line and the debt. */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: held(line), risk: held(debt) } }, statuses: STATUSES, words, deckKinds: DECK_KINDS };
+/**
+ * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the line and the debt.
+ * It changes several times a day while somebody is in the middle of a run, so a run saved by any earlier build goes on
+ * where this one can still show it (`anyBuild`; client/engine.tsx `migrateSave`).
+ */
+export const game: Game = { content, anyBuild: true, rules: { ...rules, mechanics: { defining: held(line), risk: held(debt) } }, statuses: STATUSES, words, deckKinds: DECK_KINDS };
