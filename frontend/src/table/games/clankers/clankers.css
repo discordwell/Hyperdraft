@@ -1,5 +1,5 @@
 /* A machine hall on a bright morning. Everything stands in the hall's own units (layout.ts); a sign's em is its radius. */
-.clk { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: #c9c6b4; }
+.clk { position: absolute; inset: 0; overflow: clip; isolation: isolate; background: #c9c6b4; }
 .clk > * { position: absolute; }
 .clk-half { top: 0; width: 50.05%; background-size: 100% 100%; }
 .clk-half[data-side=foe] { left: 0; }

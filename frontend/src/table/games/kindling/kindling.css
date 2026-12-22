@@ -3,7 +3,7 @@
 
 .t-table[data-game=kindling] .t-strip { background: linear-gradient(#4b615d, #3d5350 62%, #6d837b 66%, #475d59 74%, #2f4341); box-shadow: 0 3px 9px #1c26304d; }
 
-.kin { position: absolute; inset: 0; overflow: hidden; container-type: size; font-family: var(--t-font); color: #2b2f4a; background: linear-gradient(#54807f 60%, #6c86a8 60%); }
+.kin { position: absolute; inset: 0; overflow: clip; container-type: size; font-family: var(--t-font); color: #2b2f4a; background: linear-gradient(#54807f 60%, #6c86a8 60%); }
 .kin img { -webkit-user-drag: none; user-select: none; }
 .kin-walls, .kin-glow { position: absolute; inset: 0; pointer-events: none; }
 .kin-walls img { position: absolute; left: 0; top: -4.47%; width: 100%; height: 104.47%; }

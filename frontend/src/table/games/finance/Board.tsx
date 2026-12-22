@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { BoardProps } from '../../module';
 import { Choice, Controls, Pile, Place, Stat, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
-import { Blows, Throws } from './Blows';
+import { Blows, Dues, Joins, Throws } from './Blows';
 import { Face } from './Face';
 import { Grave, Hand, Opening } from './Hand';
 import { layoutOf, spots } from './layout';
@@ -150,7 +150,7 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
       <Lines pairs={pairs} />
       {rows.map(({ zone, at }) => zone.map((c, i) => <Trader key={c.id} id={c.id} ghost={c.ghost} spot={at[i]} lay={lay} z={(zone === rows[1].zone ? 12 : 4) + (i % 2)} />))}
       {lit && <span className="fi-half-word" style={{ top: lay.half[lit].y + (lit === 'foe' ? 6 : 0) * lay.u }}>{lit === 'foe' ? 'Attack' : 'Call back'}</span>}
-      {board.phase === 'block' && table.yours && !play.hold && !Object.keys(attack?.blocks ?? {}).length && <p className="fi-say">They attack for {force}. Drag a Trader onto an attacker to block it.</p>}
+      {board.phase === 'block' && table.yours && !play.hold && !Object.keys(attack?.blocks ?? {}).length && <p className="fi-say">They attack for {force}. Drag a Trader onto an attacker to block it, one to each.</p>}
       <div className="fi-ledge" />
       <Till pumping={!!air} />
       {!deal && <Grave />}
@@ -166,6 +166,8 @@ export function FinanceTable({ board, table }: BoardProps<FinanceBoard>) {
       {picks.length > 0 && <div className="fi-ask"><Choice moves={picks} title={board.ask?.words}>{(m) => <span data-look={m.source ?? undefined}><Face id={m.source!} card={board.cards[m.source!]} size="large" /></span>}</Choice></div>}
       <Blows />
       <Throws />
+      <Joins />
+      <Dues stood={stood} />
       {sprung && <div className="fi-sprung"><Face id="" card={sprung} size="large" /></div>}
     </div>
   );

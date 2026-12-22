@@ -17,6 +17,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   Art,                                        // a card's picture in the wiki, for a game that draws its own (its `art` is "cat:tabitha")
   Run, after,                                 // a page over several matches (`/draft/<id>/run/<run>`), and where a match of one leads back to
   terms: { Taunt: 'Must be attacked first.' }, about: (card) => ({ text, line, flavour, terms }), wiki: true,   // hover
+  spoken: { Bed: 'You wake in it.' },   // only where a card's text is not to be read for `terms`: keywords that are everyday verbs ("it burns the first thing")
   signs: (text) => withSigns(text),           // how "{2}{W}" in a text or a cost is drawn in the wiki
   tell: (step, before) => 'plays Fireball',   // a step in the log, after the name of who did it; from its verb on
   beat: (raw, board, step) => raw.what === 'hit' ? { kind: 'strike', source: raw.by, targets: [raw.to], set: { [`${raw.to}.health`]: raw.left } } : null,   // see Beats

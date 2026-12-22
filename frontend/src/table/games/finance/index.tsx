@@ -50,6 +50,7 @@ export default defineGame<FinanceBoard>({
   tell,
   beat,
   turnName: (board) => (board.phase === 'deal' ? 'Opening hand' : `Day ${board.turn}`),
+  yourMove: (board) => (board.phase === 'block' ? 'They attack' : 'Your turn'),
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),
   endMove,
   endWord,
