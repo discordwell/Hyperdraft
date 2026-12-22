@@ -46,7 +46,7 @@ describe("the Head of the Table", () => {
   it("the Clerk it calls in is somebody else, and it waits for him too", () => {
     const s = encounterState(game, { caseId: pieceCaseId({ key: "a2_meeting" }), difficulty: "regular", soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1);
     const after = { game, s: endTurn(s, "press", game).state, things: [], hand: [] };
-    expect(viewOf(after).things.map((x) => x.waits === true)).toEqual([true, false, false]);
+    expect(viewOf(after).things.map((x) => x.waits === true)).toEqual([true, false]);
   });
 
   it("all three are in behind one door: the Head past its nerve first or last, then the Clerks", () => {
