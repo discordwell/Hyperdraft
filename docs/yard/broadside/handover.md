@@ -40,7 +40,8 @@ Shared by all three: `board/` (the table, the scene, the voyage, the refresher),
 ## What was decided, and why
 
 - **A hit must have waited.** Any card that hits without having been loaded, aimed or held lets a player win who looks at this turn only. It was found in every toy: a torpedo, an anchor, fighters, a card for the wheel. The cure each time was the order before the need, or once a fight, never a smaller number.
-- **Hard Over (Full Side) pays on the turn after she swings.** Paying while the wheel was over let the player of this turn win 40 of 100 hard fights; now 1. Three turns ahead wins 88.
+- **Hard Over (Full Side) pays on the turn after she swings.** Paying while the wheel was over let the player of this turn win 41 of 100 hard fights; now 24, nearly all of them the two shorter ones (of the long two 2 and 0). Three turns ahead wins 88.
+- **A dull player must do what anybody does.** The first count said 1 of 100, because that player never turned when nobody was beside her and sat there until the time was up. Give it that one habit before you believe its number.
 - **Her Shadow has no edge.** With one, hiding in a corner won 23 of 100; without, 6.
 - **Passing a card pays nothing.** The owner: "adding a card that's kind of mid is a cost." The count for it: a deck half way through a run, real offers, and the middle card of each added. It should cost something in most offers. Six Sides stands at 55 to 65 of 100 offers, by a rough count.
 - **One deck of three may eat anything** (Give It Back). That is a character and not a fault.
