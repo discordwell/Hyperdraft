@@ -9,13 +9,14 @@ import type { RoomRule } from "../rule.ts";
 /** Who the beam is on, and where in the row he stands. */
 type Lit = { readonly uid: EnemyUid; readonly at: number };
 
-/** Puts the beam on the man at this place in the row, the first one again past its end. He loses the swing he was about to take. */
+/** Puts the beam on the man at this place in the row, the first one again past its end. He loses the swing he was about to take, if he was to take one: a man just in keeps his for the turn after. */
 function shine(es: EncSim, at: number): void {
   const row = es.enc.enemies;
   if (row.length === 0) return;
   const to = at % row.length;
-  keep(es, { uid: row[to]!.uid, at: to });
-  hesitate(es, row[to]!.uid);
+  const lit = row[to]!;
+  keep(es, { uid: lit.uid, at: to });
+  if (!lit.justIn) hesitate(es, lit.uid);
 }
 
 export const beamRule: RoomRule<Lit | null> = {

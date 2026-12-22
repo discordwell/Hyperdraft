@@ -96,7 +96,7 @@ export const act2Look: ActLook = {
     ore_car_man: "deep_shift",
     breakwater_bootlegger: "bootlegger",
     breakwater_torpedo: "torpedo",
-    captain_nye: "yard_bull",
+    captain_nye: "flatfoot",
   },
   standsAs: { benny: "benny_lusk", trapped_sandhog: "sandhog" },
   wears: { cleo: "housekeeper", ninth_ward_voters: "strikers", mrs_dolan: "housekeeper", mrs_urban: "landlady" },
