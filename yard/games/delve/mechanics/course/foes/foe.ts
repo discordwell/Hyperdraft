@@ -59,9 +59,8 @@ export type WorkDone = {
 
 /**
  * A foe's hooks, in the turn's order. `before`, `fired`, `counted`, `acts` and `after` belong to its move: they are not
- * asked while it has none (`FoeCtx.move` null). In the Work a foe that stood as it began has its move there, one the
- * noise brought as the turn started too; one that comes in during it has none. The rest are what it is, and are asked
- * always.
+ * asked while it has none (`FoeCtx.move` null). One that came in this turn, by the noise as the turn started or in the
+ * Work, has none in that Work or in the foes' turn after it (core rule 54). The rest are what it is, and are asked always.
  */
 export type Foe = {
   /** Its question in a line or two with its number, word for word as the design has it: on its hover, in the text game and on its wiki page. */

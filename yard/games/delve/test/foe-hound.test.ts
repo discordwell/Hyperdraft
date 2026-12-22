@@ -68,16 +68,21 @@ describe("the Stone Hound bites as the Work comes to its block", () => {
     expect(press(low).hits).toEqual([]);
   });
 
-  it("one the noise brings takes the first block from 2 to 6 that no Hound has, and bites in the first Work it is there for", () => {
+  it("one the noise brings takes the first block from 2 to 6 that no Hound has, and bites from her next Work", () => {
     const f = fight([{ key: HOUND }], [], false);
     const come = (n: number) => edit(f.s, (es) => {
       const id = enemyId("delve_hound");
       for (let i = 0; i < n; i++) addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
     }, game);
     const two = { ...f, s: come(2) };
-    expect(bites(asShown(two))).toEqual([[2, 11], [3, 11], [4, 11]]);
-    // Six of them: the sixth has no block, and bites in the foes' turn once it takes part in one.
-    expect(bites(asShown({ ...f, s: come(5) }))).toEqual([2, 3, 4, 5, 6].map((b) => [b, 11]));
+    const first = asShown(two);
+    expect([bites(first), first.lost], "in the Work of the turn they came they do nothing").toEqual([[[3, 11]], 11]);
+    expect(bites(asShown({ ...f, s: first.next, payload: "" })).map(([b]) => b)).toEqual([2, 3, 4]);
+    // Six of them: the sixth has no block, and bites in the foes' turn.
+    const six = asShown({ ...f, s: come(5) });
+    expect(bites(six)).toEqual([[3, 11]]);
+    const next = asShown({ ...f, s: edit(six.next, (es) => void (es.run.hp = 70), game), payload: "" });
+    expect([bites(next).map(([b]) => b), next.lost > bites(next).reduce((n, [, hit]) => n + hit!, 0)]).toEqual([[2, 3, 4, 5, 6], true]);
   });
 
   it("a fight saved before it had a block gives it one as the next turn starts", () => {
