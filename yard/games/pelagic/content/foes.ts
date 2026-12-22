@@ -78,6 +78,8 @@ type HunterSpec = {
   readonly frenzy: readonly [Turn, ...Turn[]];
   /** How much stronger each strike is with each frenzied turn: 1 where nothing is said. */
   readonly grows?: number;
+  /** The body it rises in when it falls: its health, and what each kin still standing adds as it eats them. */
+  readonly second?: { readonly health: number; readonly each: number };
   readonly how?: ActionDef["how"];
 };
 
@@ -165,8 +167,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // A finish, twice.
   "boss-3": { name: "Carmine", health: 150, how: "reach",
     turns: [[grow(1)], [light(7)], [heavy(16)], [eat(4), light(9)], [heavy(20)], [light(10), heavy(12)]],
-    frenzy: [[light(10), heavy(18)]], grows: 2 },
-  // His second body (`second: { health: 90, each: 10 }` in `mech.fall`) waits for its own step: until then he falls once.
+    frenzy: [[light(10), heavy(18)]], grows: 2, second: { health: 90, each: 10 } },
 };
 
 // ---- as core holds them -----------------------------------------------------------------------------------------------
@@ -225,6 +226,7 @@ function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
     family: fight.family,
     power: strikePowerOf(h.turns),
     ...(h.dark === true ? { dark: true } : {}),
+    ...(h.second === undefined ? {} : { second: h.second }),
     stages: { hunts: 2, frenzies: h.turns.length + 1, grow: h.grows ?? 1 },
   };
   return {

@@ -9,7 +9,7 @@
 // the guard's toughness did not take goes on, and loses more at each guard. A guard hits a kin back, never the hunter.
 
 import type { EncSim, EnemyState, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
-import { cloneState, computeHit, createLog, encSim, enemyByUid, evalAmount, hitFactors, opsIn, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { cloneState, computeHit, createLog, encSim, enemyByUid, enemyDef, evalAmount, hitFactors, opsIn, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
 import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { FALL_EV } from "../types.ts";
@@ -179,6 +179,14 @@ export function strikesAhead(es: EncSim, s: FallState, orders: readonly Order[])
 export type ShownStrike = { readonly ref: StrikeRef; readonly foe: EnemyUid; readonly amount: number; readonly flags: readonly string[]; readonly hidden?: true };
 
 const hunterRef = (i: number): StrikeRef => (i === 0 ? "h" : `h${i + 1}`);
+
+/** Every strike a dark hunter may make this round: as many as the most it ever makes in one, which who has met it knows. */
+export function darkStrikes(es: EncSim, x: ShownStrike): readonly ShownStrike[] {
+  const e = enemyByUid(es, x.foe);
+  if (x.hidden !== true || e === null) return [x];
+  const most = Math.max(1, ...enemyDef(es.game.content, e.enemy).pattern.actions.map((a) => opsIn(a.effect).filter((op) => op.op === "attack").length));
+  return Array.from({ length: most }, (_, i) => ({ ...x, ref: hunterRef(i) }));
+}
 
 /** The strikes the hunt shows now, in the order they come. */
 export function shownStrikes(es: EncSim): readonly ShownStrike[] {

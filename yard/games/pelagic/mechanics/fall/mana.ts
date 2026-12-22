@@ -159,17 +159,29 @@ export function payProblem(s: FallState, cost: ManaCost): string | null {
   return p.genericShort > 0 ? `${p.genericShort} mana short` : null;
 }
 
-/** Pays the cost; the caller has asked `payProblem` first. */
-export function pay(s: FallState, cost: ManaCost): void {
+/** How much of each colour the cards in her hand but this one ask for. */
+function wanted(es: EncSim, but: number): Readonly<Record<Colour, number>> {
+  const out = { glow: 0, drift: 0, heat: 0 };
+  for (const { uid } of es.enc.piles.hand) {
+    const card = (uid as number) === but ? null : cardByUid(es, uid);
+    if (card !== null) for (const c of COLOURS) out[c] += faceAt(card.data, card.tier).cost.pips[c] ?? 0;
+  }
+  return out;
+}
+
+/** Pays this card's cost; the caller has asked `payProblem` first. */
+export function pay(es: EncSim, s: FallState, uid: number, cost: ManaCost): void {
   const p = planOf(s, cost);
   const problem = payProblem(s, cost);
   if (problem !== null) throw new Error(`the fall cannot pay this cost: ${problem}`);
   for (const c of COLOURS) s.mana[c] -= p.pool[c];
   s.mana.any -= p.any;
   for (const x of p.seams) x.rested = true;
-  // The generic part: the colour with most left first, then a source of two, then mana of any colour, which is the best to keep.
+  // The generic part: the colour her hand can best spare first, then a source of two, then mana of any colour, which is the best to keep.
+  const wants = cost.generic > 0 && COLOURS.filter((c) => s.mana[c] > 0).length > 1 ? wanted(es, uid) : { glow: 0, drift: 0, heat: 0 };
+  const spare = (c: Colour): number => (s.mana[c] > 0 ? s.mana[c] - wants[c] : Number.NEGATIVE_INFINITY);
   for (let n = cost.generic; n > 0; n--) {
-    const colour = COLOURS.reduce((a, b) => (s.mana[b] > s.mana[a] ? b : a));
+    const colour = COLOURS.reduce((a, b) => (spare(b) > spare(a) ? b : a));
     if (s.mana[colour] > 0) s.mana[colour] -= 1;
     else {
       const [seam] = open(s);

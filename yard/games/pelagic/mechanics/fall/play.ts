@@ -254,7 +254,7 @@ function play(es: EncSim, s: FallState, uid: CardUid, target: EnemyUid | null, h
   const cause: Cause = { by: "card", key: card.key, id: uid };
   s.playing = { card: uid, to: kind === "trick" ? "discard" : "exhausted" };
   castOnce(es, uid);
-  if (kind !== "source") pay(s, costNow(es, s, uid, way.way === "young"));
+  if (kind !== "source") pay(es, s, uid, costNow(es, s, uid, way.way === "young"));
   if (s.memo[String(uid)]?.off !== undefined) delete s.memo[String(uid)]!.off;
   s.ledger.turn.cards += 1;
   oneThing(es, s, () => {
@@ -421,7 +421,7 @@ function inkProblem(es: EncSim, s: FallState, a: InkAct): string | null {
   for (const { card, colour } of a.cards) {
     if (!es.enc.piles.hand.some((h) => (h.uid as number) === card)) return "an ink takes cards from your hand";
     const own = cloudsOf(es, card);
-    if (own.length === 0 && colour === undefined) return "a card of no colour wants the colour you pick";
+    if (own.length === 0 && colour === undefined) return "a card of no colour wants the colour you pick, said after its name: (Glow), (Drift) or (Heat)";
     if (own.length > 0 && colour !== undefined) return "a card with a colour does its own";
   }
   return null;
