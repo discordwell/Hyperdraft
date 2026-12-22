@@ -8,11 +8,11 @@ import { lerp } from "../../client/board/measure.ts";
 /** The nth of her six places, two abreast like bricks. */
 export const nestAt = (n: number, m: Measure): Pt => ({ x: n % 2 === 1 ? 172 : 64, y: m.y(254 + n * 59) });
 /** Where the one that makes room waits to sink, beside the heap. */
-export const edgeAt = (m: Measure): Pt => ({ x: m.food.x - 142, y: m.y(588) });
+export const edgeAt = (m: Measure): Pt => ({ x: m.food.x - 142, y: m.y(m.phone ? 600 : 590) });
 /** Where the nth of `n` fry that only pass through is seen before she lets go: a row along the seabed, behind whoever else goes. */
 export function passAt(i: number, n: number, beside: boolean, m: Measure): Pt {
   const from = m.food.x - (beside ? 236 : 112);
-  const gap = Math.min(62, (from - 250) / Math.max(1, n - 1));
+  const gap = Math.min(62, (from - 296) / Math.max(1, n - 1));
   return { x: from - i * gap, y: m.y(606 - (i % 2) * 16) };
 }
 /** Over the cards, where a Nautilus told to rise hangs. */

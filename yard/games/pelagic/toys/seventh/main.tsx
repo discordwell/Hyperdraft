@@ -129,7 +129,7 @@ function playOut(t: T, _way: Way<Seventh>, from: Flow, run: Run<Seventh>): { rea
     });
     if (s.t === "sink" && by.has(s.id)) cues.push({ at: when + PASS.fall * 0.8, run: (q) => q.shed(q.m.food.x - 40, q.m.food.y - 40, s.food) });
   });
-  return { cues: cues.map((c, i) => ({ c, i })).sort((a, b) => a.c.at - b.c.at || a.i - b.i).map((x) => x.c), end: last };
+  return { cues: cues.map((c, i) => ({ c, i })).sort((a, b) => a.c.at - b.c.at || a.i - b.i).map((x) => x.c), end: last + (r.f.over === null ? 0 : 0.9) };
 }
 
 function snaps(s: Scene, crab: FigureId, whole: boolean): void {
@@ -173,6 +173,7 @@ function happens(t: T, s: Scene, d: Step, by: ReadonlySet<number>): void {
       if (d.by !== null) beat("grow", d.by);
       return;
     case "done": {
+      if (d.f.over === "wins") s.play({ beat: "own", move: "fell", who: s.board.hunter!.fig, ms: 700 }, 0.7);
       const was = now.run!.steps.at(-2)?.f ?? now.before!;
       for (const x of d.f.fish) if (x.pump > (was.fish.find((q) => q.id === x.id)?.pump ?? 0)) beat("grow", x.id);
       return;

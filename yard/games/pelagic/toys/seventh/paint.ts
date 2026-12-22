@@ -60,10 +60,10 @@ export function wouldFall(g: G, from: Pt, heap: Pt, n: number, clock: number, al
 
 /** The heap as it would be: what is not there yet, on what is. */
 export function wouldLie(g: G, heap: Pt, now: number, then: number, alpha: number): void {
-  for (let i = now; i < then; i++) {
-    const q = heapAt(i, then, 11);
-    pearl(g, heap.x + q.x, heap.y + q.y, 10.5, i, alpha * 0.9, true);
-  }
+  const at = (n: number): readonly Pt[] => Array.from({ length: n }, (_, i) => heapAt(i, n, 11));
+  const lies = at(now);
+  const free = at(then).filter((q) => lies.every((p) => Math.hypot(p.x - q.x, p.y - q.y) > 12.5));
+  for (const [i, q] of free.slice(0, then - now).entries()) pearl(g, heap.x + q.x, heap.y + q.y, 10.5, i, alpha * 0.9, true);
 }
 
 /** What one thing does to another, meant or under way: beads of foam that run from `a` to `b`. */

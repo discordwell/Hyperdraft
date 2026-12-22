@@ -15,7 +15,7 @@ export function start(): Flow {
     deck: ["little-fry", "krill", "hatchetfish", "king-crab", "little-fry", "herring-ball", "krill", "rockfish", "sea-lily", "the-bloom", "brittle-star", "little-fry"],
     sources: [],
     floor: ["bosun", "grenadier", "brittle-star", "fry", "fry", "fry"],
-    maren: [34, 46],
+    maren: [42, 46],
     hunter: { name: "The Biggest", art: "biggest", hp: 48, strikes: [8, 6, 12, 9, 16, 12, 22, 16, 30] },
     arrivals: [
       [{ ...SQUID, moves: ["strike", "wait"] }, { ...SQUID, moves: ["wait", "strike"] }],
