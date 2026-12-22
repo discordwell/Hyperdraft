@@ -39,7 +39,8 @@
 .hs-minion[data-taunt] .t-face-in { outline: 5px solid #66727c; }
 .hs-signs { position: absolute; left: 0; right: 0; top: 6px; display: flex; justify-content: center; gap: 4px; color: #fff; font-size: 18px; text-shadow: 0 1px 3px #000, 0 0 3px #000; }
 .hs-signs i { font-style: normal; }
-.hs-said { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 7px 16px; border-radius: 18px; background: var(--t-ink); color: #fff; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.hs-said { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 7px 16px; border-radius: 18px; background: var(--t-ink); color: #fff; font-weight: 600; white-space: nowrap; }
+.hs-said .t-button { min-height: 32px; margin: -4px -10px -4px 12px; }
 
 .hs-hearth { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 8px 14px; border-radius: 22px; background: rgb(29 43 51 / .1); }
 .hs-hearth[data-who=you] { background: rgb(29 43 51 / .18); }

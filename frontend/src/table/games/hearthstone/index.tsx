@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Board, Step } from '../../types';
 import { defineGame, type BoardProps, type FaceProps } from '../../module';
-import { CardBack, CardFace, Controls, Hand, Painting, Pile, Place, Stat, Thing, usePlay } from '../../kit';
+import { CardBack, CardFace, Controls, Hand, MoveButton, Painting, Pile, Place, Stat, Thing, usePlay } from '../../kit';
 import './hearthstone.css';
 
 interface Card {
@@ -178,9 +178,10 @@ function Hero({ who, side }: { who: Who; side: Side }) {
   );
 }
 
-function Table({ board }: BoardProps<HearthstoneBoard>) {
+function Table({ board, table }: BoardProps<HearthstoneBoard>) {
   const { zone, card } = usePlay<HearthstoneBoard>();
   const unknown = board.foe.hand_size - board.foe.hand.length;
+  const none = table.moves.find((m) => m.kind === 'pick' && m.targets.length === 0);
   const said: ReactNode = board.phase === 'mulligan' ? 'Tap what you want to put back' : board.ask?.by === 'you' ? board.ask.what : null;
   return (
     <div className="hs">
@@ -195,7 +196,7 @@ function Table({ board }: BoardProps<HearthstoneBoard>) {
       <div className="hs-row" data-who="foe">{zone('foe.minions').map((m) => <Minion key={m.id} {...m} />)}</div>
       <Place name="table" className="hs-row" data-who="you" label="Your side">
         {zone('you.minions').map((m) => <Minion key={m.id} {...m} />)}
-        {said && <div className="hs-said">{said}</div>}
+        {said && <div className="hs-said">{said}{none && <MoveButton move={none} />}</div>}
       </Place>
       <Hearth who="foe" side={board.foe} />
       <Hearth who="you" side={board.you} />
