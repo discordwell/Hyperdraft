@@ -28,7 +28,8 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
 Kinds of move (``src/ai/mtg/hand.py`` says what each does): keep, mulligan | land, cast, act, mana (and special, adventure,
 left, right, crew, cycle) | send, home, send_all, attack, combat, end | guard, unguard, block | pass | choose, pick,
 drop, done, first | stop, hold. A ``pick`` names its option after the colon, as JSON; a ``send`` or ``guard`` has the
-creature as its source and what it is put before as its target.
+creature as its source. Its target is the planeswalker or attacker it is put before; one sent at the player goes to the
+place ``front``, and one called back to ``home``.
 
 Steps the table adds inside a move: trigger (an ability has gone on the stack), resolve, attack, block, damage, turn.
 """
