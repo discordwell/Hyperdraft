@@ -287,10 +287,16 @@ Their sources are `yard/games/last-train/art/marks/`.
 | The Devil's brand | a bar with a horn curving up at each end: his own mark, never a real ranch's |
 | The chart | section 4 |
 
-What the shell does not do yet, and this style asks of it: the ground moving under a train that never stops, the
-wheels and rods turning, a figure stood on another figure's deck, and a blow that travels up from the open ground to
-a car (asks `T6-moving-ground`, `T6-train-stage`). Until then the train stands on a still plate with its smoke
-streaming.
+The motion (asks `T6-moving-ground`, `T6-train-stage`; `yard/games/last-train/client/rail/`). The land goes by under a
+train that never stops: the sky and its riders slow, the country behind the rail quicker, the track at the train's own
+pace, the open ground quicker toward the eye. The wheels turn and the rods pump at that pace; the smoke streams back and
+thickens with the Heat; each car dips at the rail's joints and knocks in its turn; a highball gathers speed until the
+land streaks, and settles. A run of the train is seen car by car, in a light that goes down the couplings. A bare flatcar
+is drawn short (0.62 of a loaded car), and the line runs out to the window's sides, so a long train is drawn as large as
+it can be; a fight opens near the engine and draws back until the caboose is in. A foe stands on what it rides, runs on
+its own legs, or stands on a trolley; it leaps up at a car, and beaten it is left behind. The pictures cut for this are
+in `final/night-line/land/` and `final/night-line/gear/`, made from the painted ones by `art/land.py` and `art/gear.py`.
+At reduced motion, and on a frozen page, all of it stands still.
 
 The stage. The volumetric stage Codex builds (a Theatre, LN328, LN368) plugs into the stage table's `renderer` slot
 (`yard/games/last-train/client/art.tsx`) once its commit is named and merged. The slice keeps that slot open and draws
