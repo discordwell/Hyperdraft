@@ -656,7 +656,7 @@ function clockworks(kit: Kit) {
     pulley.rotation.z = drive.rotation.z;
     // It turns from the setting it was on to the one it is on, and stays there; with no fight to say one, it goes to and fro.
     const select = Math.min(1, a * 1.55);
-    knob.rotation.z = kit.stance() === null
+    knob.rotation.z = settings.every(([so]) => kit.stands(so, t) === 0)
       ? -step * (1 - cos(PI * tick / 4)) * .5 * (1 - select) + 2 * step * select
       : -step * settings.reduce((at, [so, off]) => at + off * kit.stands(so, t), 0);
     // On 1:1 its output stands open a crack, and wide once he has aimed at it (foe-acts.ts `STANCES`).

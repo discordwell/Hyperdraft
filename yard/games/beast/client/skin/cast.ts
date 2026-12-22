@@ -15,7 +15,7 @@ import { OLD_THINGS } from './old_things.ts';
 import { actGoes, buildHero, type Hero, type Room } from './hero.ts';
 import type { Act } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
-import { STANCES, foeActOf, middleOf, settling, unstanced } from './foe-acts.ts';
+import { foeActOf, middleOf, standing, unstanced } from './foe-acts.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
@@ -70,13 +70,18 @@ export function makeCast(key: string, close = false): Figure {
   root.name = key;
   root.add(rig);
   const pieces: Piece[] = [], motions: Motion[] = [];
-  // How it stands while its rule holds it so, and since when, in the stage's seconds; and how it stood before that, which
-  // its limbs come out of as they go into the new one.
-  let [, stance] = unstanced(key);
-  let before: Stance | null = null;
-  let since: number | null = null;
-  /** How far it is into the way it stands now, 0 to 1. Held still, all of it. */
-  const into = (time: number): number => (time === 0 || since === null ? 1 : min(1, (time - since) / .35));
+  // The ways it stands, and those it is leaving: since when, in the stage's seconds, and how far into each it was then. Its
+  // rule and its next move may each hold it, so one goes on as the other changes.
+  type Way = { on: boolean; since: number | null; from: number };
+  const ways = new Map<Stance, Way>(unstanced(key)[1].map(so => [so, { on: true, since: null, from: 0 }]));
+  /** How far into one of them it is, 0 to 1. Held still, all of it or none. */
+  const into = ({ on, since, from }: Way, time: number): number => {
+    const k = time === 0 || since === null ? 1 : min(1, (time - since) / .35);
+    return from + (Number(on) - from) * k;
+  };
+  // How far it is into a blow: whichever way it stood, it strikes out of that, and goes back to it.
+  let blow = 0;
+  let last = 0;
   let measured = false;
   // Where the rig stands in the root, set once it is built and measured.
   const middle = new THREE.Vector3();
@@ -129,12 +134,12 @@ export function makeCast(key: string, close = false): Figure {
   }
 
   const stands: Kit['stands'] = (so, time) => {
-    if (!measured || (so !== stance && so !== before)) return 0;
-    return so === stance ? into(time) : 1 - into(time);
+    const way = ways.get(so);
+    return !measured || way === undefined ? 0 : into(way, time) * (1 - blow);
   };
   const build = FIGURES[kind];
   if (build !== undefined) {
-    const kit: Kit = { body, joint, eyes, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stance: () => stance, stands, turn: value => { turn = value; }, facing };
+    const kit: Kit = { body, joint, eyes, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;
@@ -181,8 +186,9 @@ export function makeCast(key: string, close = false): Figure {
         body.ball(slate, side * (reach - 3), end, 10, 2.3);
       }
       motions.push((time, attack, hit) => {
-        wing.rotation.y = side * (.18 + .52 * sin(time * 9) - .77 * attack);
-        wing.rotation.z = side * (.14 * cos(time * 9) + .56 * hit);
+        const up = stands('spreads', time);
+        wing.rotation.y = side * (.18 + .52 * sin(time * 9) * (1 - up) - .77 * attack);
+        wing.rotation.z = side * (.14 * cos(time * 9) * (1 - up) + .56 * hit + .72 * up);
         feeler.rotation.z = side * (.15 * sin(time * 5) - .4 * hit);
       });
     }
@@ -305,8 +311,10 @@ export function makeCast(key: string, close = false): Figure {
       net.cord(0x7fa79f, .53, [-44 + index * 5, 43 - span, 0], [-38 + index * 5, 43, -12 + index ** 2], [-44 + index * 5, 43 + span, 0]);
     }
     motions.push((time, attack, hit) => {
-      net.rotation.z = .04 * sin(time * 3) + .87 * attack - .25 * hit;
-      head.rotation.z = -.07 * sin(time * 2) - .35 * hit;
+      const back = stands('cocks', time);
+      net.rotation.z = .04 * sin(time * 3) * (1 - back) + .87 * attack - .25 * hit - 1.65 * back;
+      net.position.set(-9 + 14 * back, -3 + 12 * back, 23);
+      head.rotation.z = -.07 * sin(time * 2) * (1 - back) - .35 * hit + .12 * back;
     });
     for (const side of sides) {
       head.ball(navy, side * 16, 6, 1, 4, 7, 6);
@@ -452,11 +460,16 @@ export function makeCast(key: string, close = false): Figure {
   const animate: Figure['animate'] = (time, attack, hit, act = null, room) => {
     // What a thing's own rule has it do, its limbs its own blow's and its body wherever the act takes it.
     const own = hero === null && act !== null ? foeActOf(act.name) : null;
-    if (time !== 0) since ??= time;
-    const pose = own !== null && act !== null ? own.at(act.at * own.ms, act.to) : !measured ? null : settling(before, stance, into(time), time === 0 ? 1000 : (time - since!) * 1000);
+    if (time !== 0) for (const [so, way] of ways) {
+      way.since ??= time;
+      if (!way.on && into(way, time) === 0) ways.delete(so);
+    }
+    const pose = own !== null && act !== null ? own.at(act.at * own.ms, act.to) : !measured ? null : standing([...ways].map(([so, way]) => ({ so, on: way.on, into: into(way, time), ms: time === 0 ? 1000 : (time - way.since! + .35 * way.from) * 1000 })), attack);
     // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
-    const leant = pose !== null ? min(1, Math.max(pose.attack ?? 0, own === null ? attack : 0)) : hero?.plays(act) === true ? 0 : attack;
-    charge.value = leant;
+    const leant = own !== null ? min(1, pose?.attack ?? 0) : hero?.plays(act) === true ? 0 : pose?.attack ?? attack;
+    blow = own !== null ? Math.max(0, leant) : attack;
+    last = time;
+    charge.value = Math.max(0, leant);
     flinch.value = paled(hit, hero !== null);
     body.rotation.set(.1 * leant, facing * (turn + .04 * sin(time * 1.7)), facing * (.15 * hit - .08 * leant));
     for (const motion of motions) motion(time, leant, hit);
@@ -492,10 +505,13 @@ export function makeCast(key: string, close = false): Figure {
   rig.position.copy(middle);
   measured = true;
   const becomes = (next: string): boolean => {
-    if (unstanced(next)[0] !== unstanced(key)[0]) return false;
-    before = stance;
-    [, stance] = unstanced(next);
-    since = null;
+    const [figure, stances] = unstanced(next);
+    if (figure !== unstanced(key)[0]) return false;
+    for (const so of new Set([...ways.keys(), ...stances])) {
+      const way = ways.get(so), on = stances.includes(so);
+      if (way?.on === on) continue;
+      ways.set(so, { on, since: null, from: way === undefined ? 0 : into(way, last) });
+    }
     return true;
   };
   return { root, animate, becomes, plays: hero === null ? (name) => (foeActOf(name) === null ? false : "goes") : actGoes };

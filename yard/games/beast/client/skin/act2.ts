@@ -113,13 +113,15 @@ function security(kit: Kit) {
     gun.cord(mesh, .61, [-37, -reach, d], [-37, reach, d]);
   }
   move((time, attack, hit) => {
-    const weight = sin(time * 2.15);
-    chest.position.set(1.65 * weight - 2 * attack + 4.6 * hit, -.8 * weight ** 2 - 2 * hit, 0);
+    // The gun goes up on his shoulder, along it, its mouth at the Beast.
+    const up = kit.stands('aims', time);
+    const weight = sin(time * 2.15) * (1 - up);
+    chest.position.set(1.65 * weight - 2 * attack + 4.6 * hit, -.8 * weight ** 2 - 2 * hit - 4 * up, 0);
     chest.rotation.z = -.044 * weight - .14 * hit;
     head.rotation.z = .03 * weight - .13 * hit;
     cap.rotation.set(-.27 * hit, 0, .04 - .49 * hit);
-    gun.position.set(-1 - 10 * attack, .7 * cos(time * 2.15) + 13 * attack, 25 + 5 * attack);
-    gun.rotation.set(0, .86 - .31 * attack, -.19 + .23 * attack - .31 * attack ** 3 + .29 * hit, 'YXZ');
+    gun.position.set(-1 - 10 * attack - 5 * up, .7 * cos(time * 2.15) * (1 - up) + 13 * attack + 25 * up, 25 + 5 * attack - 3 * up);
+    gun.rotation.set(0, .86 - .31 * attack - .66 * up, -.19 + .23 * attack - .31 * attack ** 3 + .29 * hit + .1 * up, 'YXZ');
     cutters.rotation.z = .42 + .07 * weight + .43 * hit;
   });
   const strap = span(kit, chest, [19, 18, 11], gun, [-10, 1, -5], 28);
@@ -200,14 +202,15 @@ function clerk(kit: Kit) {
     });
   }
   move((time, attack, hit) => {
-    const twitch = sin(time * 6.1), glance = sin(time * 2.85) ** 5;
-    back.rotation.set(.18 + .15 * hit, 0, .12 + .017 * twitch + .23 * attack - .23 * hit);
+    const over = kit.stands('cocks', time);
+    const twitch = sin(time * 6.1) * (1 - over), glance = sin(time * 2.85) ** 5 * (1 - over);
+    back.rotation.set(.18 + .15 * hit, 0, .12 + .017 * twitch + .23 * attack - .23 * hit - .3 * over);
     back.position.y = -14 + .75 * twitch - 4 * hit;
     head.rotation.set(-.16 + .21 * hit, -.04 + .26 * glance, -.14 - .06 * twitch - .19 * attack + .27 * hit);
     head.position.y = 47 - 5 * hit;
-    stapler.position.set(-22 - 20 * attack + 6 * hit, 14 + twitch + 15 * attack + 5 * hit, 19 + 8 * attack);
-    stapler.rotation.z = -.47 + .047 * twitch + .1 * attack - .41 * hit;
-    lever.rotation.z = -.25 + .22 * attack ** 3;
+    stapler.position.set(-22 - 20 * attack + 6 * hit - 2 * over, 14 + twitch + 15 * attack + 5 * hit + 46 * over, 19 + 8 * attack - 6 * over);
+    stapler.rotation.z = -.47 + .047 * twitch + .1 * attack - .41 * hit - .75 * over;
+    lever.rotation.z = -.25 + .22 * attack ** 3 - .4 * over;
     stack.position.set(13 + 1.2 * twitch + 6 * attack + 4 * hit, 10 - twitch + 14 * hit, 17 + 4 * hit);
     stack.rotation.z = -.33 + .042 * twitch - .35 * attack - .52 * hit;
   });
@@ -463,8 +466,10 @@ function typewriter(kit: Kit) {
     const travel = 5 + 5 * sin(time * 1.62);
     const steps = travel - sin(2 * PI * travel) / (2 * PI);
     const slam = attack * attack * (3 - 2 * attack);
-    carriage.position.x = (steps - 5) * 2.45 * (1 - slam) - 29 * slam + 10 * hit;
-    lever.rotation.z = .55 * attack - .34 * hit;
+    // Its carriage is drawn all the way over, its lever up, its front feet off the floor.
+    const back = kit.stands('winds_on', time);
+    carriage.position.x = (steps - 5) * 2.45 * (1 - slam) * (1 - back) - 29 * slam + 10 * hit + 38 * back;
+    lever.rotation.z = .55 * attack - .34 * hit - .7 * back;
     paper.rotation.x = -.12 + .042 * sin(time * 9) + .32 * attack - .83 * hit;
     machine.position.set(-15 * attack + 10 * hit, 15 * attack + 8 * hit, 0);
     machine.rotation.z = .076 * attack - .048 * hit;
@@ -698,15 +703,17 @@ function labRat(kit: Kit) {
   tip.ball(mauve, -31, 16, -5, 3.2);
   move((time, attack, hit) => {
     const sniff = sin(time * 11) * (.67 + .33 * cos(time * 3.7));
-    rat.position.set(-23 * attack + 14 * hit, 17 * attack + 15 * hit, 0);
-    rat.rotation.set(-.17 * hit, 0, -.23 * attack - .36 * hit);
+    // Its chin on the floor, its rump and its tail up, its teeth out.
+    const low = kit.stands('crouches', time);
+    rat.position.set(-23 * attack + 14 * hit, 17 * attack + 15 * hit + 13 * low, 0);
+    rat.rotation.set(-.17 * hit, 0, -.23 * attack - .36 * hit + .44 * low);
     rat.scale.y = 1 + .014 * sin(time * 3.7);
-    head.position.y = 2 + 4 * attack;
+    head.position.y = 2 + 4 * attack - 6 * low;
     head.rotation.set(.19 + .051 * sniff - .34 * attack, -.61 + .057 * sin(time * 3.1), -.08 * hit);
     eyes.scale.y = 1 - .9 * hit;
-    jaw.rotation.x = .05 + .59 * attack;
+    jaw.rotation.x = .05 + .59 * attack + .5 * low;
     whiskers.rotation.set(.056 * sniff, 0, .061 * sin(time * 15));
-    tail.rotation.set(0, .16 * sin(time * 2.45), .075 * cos(time * 3.3) + .42 * attack + .57 * hit);
+    tail.rotation.set(0, .16 * sin(time * 2.45), .075 * cos(time * 3.3) + .42 * attack + .57 * hit + .8 * low);
     tip.rotation.z = .3 * sin(time * 3.3) - .64 * attack + .42 * hit;
   });
 }
@@ -781,16 +788,17 @@ function specimen(kit: Kit) {
   mouth.ball(ink, 0, 0, 0, 5.1, 2.9, 1.8);
   mouth.cord(ink, 1.25, [-6, -2.4, 0], [-3, .4, .8], [3, .4, .8], [6, -2.4, 0]);
   kit.move((time, attack, hit) => {
-    const tremble = sin(time * 32), retreat = .5 + .5 * sin(time * 3.4);
+    const low = kit.stands('crouches', time);
+    const tremble = sin(time * 32), retreat = (.5 + .5 * sin(time * 3.4)) * (1 - low);
     const dart = Math.tanh(4 * sin(time * 4.3)) * (1 - attack);
     const snap = 6.75 * attack ** 2 * (1 - attack);
     stance.position.set(4 * retreat - 19 * attack + 13 * hit, -50 + 16 * attack + 8 * hit, 0);
     stance.scale.set(1 + .28 * hit, 1 - .53 * hit + .07 * snap, 1 + .16 * hit);
     hide.position.x = 1.2 * tremble + 2 * retreat - 5 * attack;
-    hide.rotation.z = -.12 + .023 * tremble + .36 * attack - .1 * hit;
-    gaze.rotation.y = -.06 + .095 * dart - .14 * attack;
+    hide.rotation.z = -.12 + .023 * tremble + .36 * attack - .1 * hit - .2 * low;
+    gaze.rotation.y = -.06 + .095 * dart * (1 - low) - .14 * attack;
     gaze.position.y = .74 * sin(time * 17) + 1.8 * snap;
-    mouth.scale.set(1 + .5 * attack, 1 + 2.28 * snap - .46 * attack, 1);
+    mouth.scale.set(1 + .5 * attack + 1.3 * low, 1 + 2.28 * snap - .46 * attack + 2.6 * low, 1);
   });
 }
 

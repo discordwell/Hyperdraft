@@ -36,7 +36,7 @@ import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from
 import { gameAt } from "./acts.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
-import { DOORMAN_READY, stanced } from "./skin/foe-acts.ts";
+import { DOORMAN_READY, readyFor, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
@@ -679,11 +679,6 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const turn = turnShown(m);
     const gotUp = (uid: number, enemy: string): boolean => keyOf(enemy) === "extra_dog" && turn !== null && !turn.signs.some((x) => x.kind === "sits" && x.foe === uid);
     const now = (uid: number): CageThing | null => lineOf(turn?.cage ?? cageOf(o), uid);
-    /** Whether the move it shows will hit him: not one it hides, nor one it has lost. */
-    const strikes = (uid: number): boolean => {
-      const e = standing(m).find((y) => (y.uid as unknown as number) === uid);
-      return e !== undefined && e.intentHidden !== true && e.intent !== null && !e.intent.hesitate && e.intent.parts.some((p) => p.part === "hit");
-    };
     // How a thing stands for as long as its rule or its next move holds it so (skin/foe-acts.ts `STANCES`; 2026-12-22).
     const stanceOf = (uid: number, enemy: string): Stance | null => {
       const x = now(uid);
@@ -701,8 +696,6 @@ export function sceneWith(dress: Dress | null): SceneOf {
           const move = enc.enemies.find((e) => e.uid === uid)?.intent;
           return move == null || move.hesitate ? null : (DIAL[move.name] ?? null);
         }
-        case "fence_walker":
-          return !x.inCage && strikes(uid) ? "stalks" : null;
         // They hold the next loose one behind them, and the bear whoever pushes hardest in there with it.
         case "hands":
           return !x.inCage && row.slice(row.indexOf(x) + 1).some((y) => !y.inCage) ? "holds" : null;
@@ -717,6 +710,15 @@ export function sceneWith(dress: Dress | null): SceneOf {
         default:
           return null;
       }
+    };
+    // How it stands while the move over its head will hit him as he ends the turn (skin/foe-acts.ts `READY`; 2026-12-22):
+    // not one it hides, has lost, or is shut in before, and not once its blow has landed.
+    const readyOf = (uid: number, enemy: string, stand: ThingStand): Stance | null => {
+      const move = standing(m).find((y) => (y.uid as unknown as number) === uid);
+      if (move === undefined || move.intentHidden === true || move.intent === null || move.intent.hesitate) return null;
+      if (!move.intent.parts.some((p) => p.part === "hit" && p.perHit * p.hits > 0)) return null;
+      if (m.told?.struck?.includes(thingFigure(uid)) === true || (stand === "cage" && caughtByEvery(m.obs?.turn ?? turn, uid))) return null;
+      return readyFor(keyOf(enemy), move.intent.name);
     };
     // A heap of Left Shoes is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
     const inAir = (uid: number, enemy: string): boolean => figureAir(look.figureArt(enemy)) > 0 && turn?.cage.things.find((x) => x.uid === uid)?.foe?.misses === true;
@@ -736,7 +738,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), readyOf(t.uid, enemy, t.stand));
         figures.push({ id: t.figure, art, faces: "left", feet: local(s.feet), height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: weightOf(enemy, g), kind: "fighter", dark: false });
       }
     }
