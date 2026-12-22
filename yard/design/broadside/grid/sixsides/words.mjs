@@ -3,10 +3,10 @@ import N from '../names/sixsides.json' with { type: 'json' }
 const cards = (n) => `${n} ${n === 1 ? 'card' : 'cards'}`, TONE = { charge: '#a4632f', shutter: '#4f7f63', alarmBell: '#a8483c', volunteers: '#8a4f7d', duet: '#6a58a6', drill: '#2f7580', winch: '#7a6a3a', scattershot: '#b0472a', torpedo: '#a4492f', safeSwing: '#6a58a6', returnFire: '#8a4f7d', spotter: '#3f6fa8', beacon: '#3f6fa8', fighters: '#3f6fa8', tug: '#3f6fa8' }
 const SHORT = { shutter: 'Shutter', alarmBell: 'Bell', volunteers: 'Vol', duet: 'Duet', drill: 'Drill', safeSwing: 'Swing', scattershot: 'Scatter' }
 export const WORDS = {
-  title: N.title, hull: 'lights', hullOne: 'light', first: N.first, last: N.last, calm: 'Nobody fires on turn one.', turn: N.turn, about: { first: 'Charges, and three plain cards: Shutter, Scattershot, Safe Swing.', ...Object.fromEntries(['back', 'two', 'crowd'].map((id, i) => [id, N.decks[i].text])) },
-  hard: { regular: 'She has 16 lights, and heavy ships come from anywhere.', hard: 'She has 12 lights. In every fight one heavy ship comes from ahead and one from astern.' },
+  title: N.title, hull: 'lights', hullOne: 'light', first: N.first, last: N.last, offer: N.offer, calm: 'Nobody fires on turn one.', turn: N.turn, about: { first: 'Charges, and three plain cards: Shutter, Scattershot, Safe Swing.', ...Object.fromEntries(['back', 'two', 'crowd'].map((id, i) => [id, N.decks[i].text])) },
+  hard: { regular: 'She has 16 lights, and heavy ships come from anywhere.', hard: 'She has 12 lights. More heavy ships come, and you are told from where.' },
   clock: (n) => (n === 1 ? 'Watch: 1 turn to go' : `Watch: ${n} turns to go`),
-  gate: 'cannot hurt it here', guard: 'the Tug takes it', guards: (n) => `the Tug takes ${n}`, lost: 'She stops', crash: 'She runs something over',
+  gate: 'cannot hurt it here', guard: 'the Tug takes it', guards: (n) => `the Tug takes ${n}`, lost: 'She stops', stops: 'As things stand, she stops then', crash: 'She runs something over',
   /** On the card that a hit takes, before End turn (a player laid a Charge beside an old Shutter and lost it, 2026-12-22). */
   takes: (n, fires) => `${n > 1 ? `${n} ` : ''}${fires ? 'hit before firing' : 'hit first'}`,
   /** What stands over a hit, before it lands and when it does. */

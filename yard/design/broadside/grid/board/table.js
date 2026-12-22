@@ -81,6 +81,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function undo() { const p = past.pop(); if (!p) return; S = p.S; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V)); draw() }
   function land(what, d) {
     if (what === 'act') { const was = swings; swings = d.do === 'turn' && d.id === 'me'; if (swings !== was) draw() }
+    if (what === 'gone' && d.lights) { hull += d.lights; gauge() } // what comes back with it
     if (options.land?.(what, d, api)) return // a toy that shows it in its own way
     if (what === 'act') return
     if (what === 'side' && loads) { const q = loads.find((l) => l.side === d.side); if (q) q.on = q.on.filter((c) => c.fresh || c.mute); deck() }
@@ -136,7 +137,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     // a side that cannot hurt who stands before it says so while a card is held over it (it fires next turn), or while it is pointed at
     const side = over ?? hot, then = over ? D[0] : null, who = side && !d && !(then?.over) ? Object.entries((then ? then.shut : rules.shut?.(S)) ?? {}).find(([, on]) => on.includes(side))?.[0] : null
     if (who) { const all = then ? then.V : V, at = V.me.sides.find((q) => q.side === side).cells[1] ?? V.me.sides.find((q) => q.side === side).cells[0]; tag(sc.flat(at), sc.UP, `${then ? 'Next turn it c' : 'C'}annot hurt the ${esc(kinds[all.foes.find((q) => q.id === who).kind].name)}`, 'shut') }
-    say.innerHTML = d ? `<b>${d.wheel === null ? 'Next turn' : ['The turn after, if she swings to port', 'The turn after, if she goes straight on', 'The turn after, if she swings to starboard'][d.wheel + 1]}</b>${phone ? `<ul>${six.says(d)}</ul>` : ''}` : V.last && !held ? words.last ?? '' : V.turn === 1 && !held && !guide && !trip?.leg && words.first ? `${words.first}${F?.turns[0]?.shots.some((s) => !s.mine) ? '' : ` ${words.calm ?? ''}`}` : ''
+    say.innerHTML = d ? `<b>${d.wheel === null ? 'Next turn' : ['The turn after, if she swings to port', 'The turn after, if she goes straight on', 'The turn after, if she swings to starboard'][d.wheel + 1]}</b>${phone ? `<ul>${six.says(d, 99, D)}</ul>` : ''}` : V.last && !held ? words.last ?? '' : V.turn === 1 && !held && !guide && !trip?.leg && words.first ? `${words.first}${F?.turns[0]?.shots.some((s) => !s.mine) ? '' : ` ${words.calm ?? ''}`}` : ''
     say.classList.toggle('future', !!d); const opens = !d && V.turn === 1, ask = opens && top.querySelector('[data-do=how]')?.getBoundingClientRect(); say.classList.toggle('opens', opens); say.style.left = ask ? `${Math.round(ask.right + (phone ? 6 : 20))}px` : ''; root.classList.toggle('gazing', !!d); root.classList.remove('plays')
   }
   /** Shows a whole future on the board; null brings the present back. */
@@ -285,7 +286,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   function cost() {
     const e = right.querySelector('.tb-end span'), f = peek?.F ?? F; if (!e || !f?.turns) return
-    const lost = f.over === 'lost', won = f.over === 'won'; e.textContent = won ? `${f.turns.length ? 'wins the fight' : 'that order wins the fight'}${f.cost > 0 ? `, costs ${some(f.cost)}` : ''}` : lost ? 'she is lost' : f.cost > 0 ? `costs ${some(f.cost)}` : `costs no ${her}`; e.className = won ? 'good' : lost || f.cost > 0 ? 'bad' : ''
+    const lost = f.over === 'lost', won = f.over === 'won'; e.textContent = won ? `${f.turns.length ? 'wins the fight' : 'that order wins the fight'}${f.cost > 0 ? `, costs ${some(f.cost)}` : ''}` : lost ? 'she is lost' : f.cost > 0 ? `costs ${some(f.cost)}` : f.cost < 0 ? `brings ${some(-f.cost)} back` : `costs no ${her}`; e.className = won ? 'good' : lost || f.cost > 0 ? 'bad' : ''
   }
   function about() {
     if (hot && !busy && gaze === null) {
@@ -317,7 +318,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const ashore = () => open(pages.choice(trip, wants, step), 'voyage')
   async function landed(won) {
     if (trip.offer) return ashore()
-    if (!won || trip.done) return open(pages.end(trip, won, won ? '' : why()), 'voyage')
+    if (!won || trip.done) return open(pages.end(trip, won, won ? '' : [rules.why?.(S) === 'late' && words.ends?.late && `${words.ends.late[0]}.`, why()].filter(Boolean).join(' ')), 'voyage')
     trip = Voyage.beaten(rules, trip, S); wants = {}; step = 'card'; if (trip.offer) return ashore()
     const v = trip; await options.dawn?.(api); if (trip === v) open(pages.end(trip, true), 'voyage') // a toy may show what the end of the voyage is: worker 3 builds it
   }
