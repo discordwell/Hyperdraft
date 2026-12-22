@@ -35,6 +35,32 @@ Three fights with one deck of ten: a fight of about 9 turns, one of 8 to 16, and
 Between them there is one card of three, or none. Before the last fight there is one of three parts, and one of them is always a new way to move.
 The ten cards that can be offered each have a home. Double Charge is not among them, because it is good in every deck.
 
+## How it was counted
+
+Counted 2026-12-22 with `count.mjs`, in fights won of 100. 60 fights can be 6 off either way, 320 fights 3.
+
+**Is there a card to pass?** The first deck and five or six cards chosen for one plan, in the two last fights with 10 lights. Then one card more, for each card that can be offered, 320 fights each, and from that every offer of three.
+
+| Plan | Wins | One more is best | One more is worst | The middle card costs in | The best card helps in |
+|---|---|---|---|---|---|
+| A full side: 2 Long Roll, 2 Held Breath, All Hands | 69 | Winch +8, Tug +5 | Escort -10, Echo -8 | 82 of 100 offers | 71 |
+| Small ships: 3 Escort, 3 Tug | 62 | Tug +3 | Echo -12, Gust -12 | 100 | 30 |
+| Under her: 2 Hook, 2 Gust, Winch, Torpedo | 45 | Long Roll +15 | Echo -5, Escort -4 | 33 | 97 |
+
+The third plan still wants nearly anything, because it is the weakest.
+
+**Can the hard fights be won on sight?** Players who look at this turn only, or at this turn and the next shot. Both turn when nobody is beside her, as anybody does: without that habit the first of them sails straight on until the time is up, and wins almost nothing. First deck, 12 lights, 60 fights each.
+
+| Player | The Chain Ferries | The Depot Ship | The Winter Convoy | The Last Depot | Whole voyages, of 300 |
+|---|---|---|---|---|---|
+| This turn only | 20 | 38 | 0 | 0 | 0 of 100 |
+| This turn and the next shot | 55 | 72 | 20 | 23 | 10 of 100 |
+| Three turns ahead | 65 | 92 | 32 | 47 | about 30 of 100 |
+
+In The Chain Ferries it is the Torpedo that wins on sight: a ferry keeps to its line, so it always hits. Without it the 55 is 28. In The Depot Ship it is the Fighters: without them the 72 is 52.
+
+**What is weak.** With the bare first deck a third of the fights against Laden Freighters never end: nothing on either side breaks the other. Dead Weight wins 50 and 28 of 100 of the fights in the middle and 3 and 7 of the last two.
+
 ## Tried and left out
 
 - Keeping the hand between turns. It did not make a foreign card cost anything.
