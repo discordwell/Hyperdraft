@@ -32,14 +32,14 @@
 //
 // A build is copied out of git once into ~/.yard/builds (YARD_BUILDS names another folder) and kept.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { git, gitTry } from "../../../harness/run/lanes.ts";
 import { keptBuild, treeBuild } from "../../../harness/run/build-cache.ts";
 import { wilson } from "../../../harness/jobs/common.ts";
 import { capacity } from "../../lock/src/index.ts";
-import { atEnd } from "../../tmp/src/index.ts";
+import { holdFile } from "../src/hold-file.ts";
 import type { Ask, Laid, Start } from "../src/kit-play.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows, runKey } from "../src/kit-row.ts";
@@ -190,33 +190,6 @@ function askOf(a: Args, game: string, pack: Ask["pack"], player: string): Ask {
   return { game, pack, player, laid };
 }
 
-/** One command at a time writes a file: a second would play the same runs again. */
-function holdFile(out: string): void {
-  const lock = `${out}.lock`;
-  for (let tries = 0; ; tries++) {
-    try {
-      writeFileSync(lock, String(process.pid), { flag: "wx" });
-      break;
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EEXIST" || tries > 3) throw e;
-      const pid = Number(readFileSync(lock, "utf8"));
-      if (alive(pid)) throw new Say(`${out} is being written by another command (process ${pid})`);
-      rmSync(lock, { force: true });
-    }
-  }
-  atEnd(() => rmSync(lock, { force: true }));
-}
-
-function alive(pid: number): boolean {
-  if (!Number.isInteger(pid) || pid < 1) return false;
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return (e as NodeJS.ErrnoException).code === "EPERM";
-  }
-}
-
 const percent = (x: number): string => `${Math.round(x)}%`;
 
 /** What a set of rows came to, for the person at the terminal. */
@@ -254,7 +227,8 @@ async function play(a: Args): Promise<void> {
   const starts = await startsOf(a, game, build, pack);
   const kit = kitHash();
   mkdirSync(dirname(out), { recursive: true });
-  holdFile(out);
+  const held = holdFile(out);
+  if (held !== null) throw new Say(`${out} is being written by another command (process ${held.heldBy})`);
 
   const keyOf = (s: Start): string => runKey({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, start: s.log?.id });
   const before = existsSync(out) ? readFileSync(out, "utf8") : "";
