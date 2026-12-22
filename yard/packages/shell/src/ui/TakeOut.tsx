@@ -45,7 +45,9 @@ export type TakeOutWords = {
 export type TakeOutAt = Size & { readonly zone: string; readonly large: boolean; readonly selected: boolean };
 
 const DESK = { side: 260, small: { w: 124, h: 173 }, big: { w: 200, h: 279 }, gap: 12 } as const;
-const HAND = { side: 170, small: { w: 92, h: 128 }, big: { w: 116, h: 162 }, gap: 8 } as const;
+const HAND = { side: 170, small: { w: 92, h: 128 }, big: { w: 116, h: 162 }, gap: 6 } as const;
+/** A rarity's tag stands over its card's top edge: its room over the first row, which the deck's scroll would cut. */
+const TAG_OVER = 15;
 /** What stands under the picked card on a phone: what it means in two lines, the button, the gaps. */
 const HAND_REST = 2 * 18 + PHONE.tap + 3 * 6;
 
@@ -89,8 +91,7 @@ export function TakeOut(props: {
   const outside = (e: MouseEvent<HTMLDivElement>) => {
     if (e.target instanceof Element && e.target.closest(INSIDE) === null) onBack();
   };
-  // Nor does the second of two that took a card, or shut the deck, press what of the page stood under it; and the second
-  // on a card leaves it picked.
+  // Nor does the second of two that took a card, or shut the deck, press what of the page stood under it.
   const once = (e: MouseEvent<HTMLElement>) => {
     if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp });
   };
@@ -118,8 +119,8 @@ export function TakeOut(props: {
     </span>
   );
   return (
-    <div data-region="take-out" role="dialog" aria-label={props.words.ask} className="row" onClick={outside} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: props.top, zIndex: 3, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap", gap: phone ? 10 : 32, padding: phone ? PHONE.edge : "24px 32px", boxSizing: "border-box", background: "color-mix(in srgb, var(--back) 84%, transparent)", backdropFilter: "blur(16px)", color: "var(--on-back)" }}>
-      <div className="col" style={{ flex: phone ? "1 1 0" : "0 1 auto", minWidth: 0, minHeight: 0, gap: at.gap, alignItems: "center", justifyContent: phone ? "flex-start" : "center" }}>
+    <div data-region="take-out" role="dialog" aria-label={props.words.ask} className="row" onClick={outside} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: props.top, zIndex: 3, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap", gap: phone ? 10 : 32, padding: phone ? PHONE.edge : "24px 32px", boxSizing: "border-box", background: `color-mix(in srgb, var(--back) ${phone ? 96 : 84}%, transparent)`, backdropFilter: "blur(16px)", color: "var(--on-back)" }}>
+      <div className="col" style={{ flex: phone ? "1 1 0" : "0 1 auto", minWidth: 0, minHeight: 0, gap: phone ? 0 : at.gap, alignItems: "center", justifyContent: phone ? "flex-start" : "center" }}>
         {phone ? (
           // Back stands on the ask's row, so the column beside the deck is the picked card's whole.
           <div className="row" style={{ alignSelf: "stretch", flex: "none", flexWrap: "nowrap", alignItems: "center", gap: 10 }}>
@@ -130,14 +131,14 @@ export function TakeOut(props: {
           ask
         )}
         <div data-take-out-deck="" className="col" style={{ flex: "0 1 auto", minHeight: 0, alignItems: "center" }}>
-          <div ref={list} data-region="take-out-deck" className="row" onClickCapture={once} style={{ gap: at.gap, flexWrap: "wrap", justifyContent: "center", maxWidth: 8 * (at.small.w + at.gap), padding: 4, overflowY: "auto", overflowX: "hidden", minHeight: 0 }}>
+          <div ref={list} data-region="take-out-deck" className="row" style={{ gap: at.gap, flexWrap: "wrap", justifyContent: "center", maxWidth: 8 * (at.small.w + at.gap), padding: `${TAG_OVER}px 4px 4px`, overflowY: "auto", overflowX: "hidden", minHeight: 0 }}>
             {props.cards.map((c) =>
               c.key === null ? (
                 <Stays key={c.uid} card={c}>
                   {inDeck(c)}
                 </Stays>
               ) : (
-                <UiButton key={c.uid} control={TAKE_OUT.pick(c.uid)} label={`Pick ${c.face.title}`} selected={picked === c.uid} onClick={() => setPicked((p) => (p === c.uid ? null : c.uid))} style={BARE}>
+                <UiButton key={c.uid} control={TAKE_OUT.pick(c.uid)} label={`Pick ${c.face.title}`} selected={picked === c.uid} onClick={() => setPicked(c.uid)} style={BARE}>
                   {inDeck(c)}
                 </UiButton>
               ),
