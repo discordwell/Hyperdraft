@@ -91,9 +91,10 @@ const economy: Economy = {
   startGold: 60,
   // The fall pays the mana; core spends no energy (types.ts `PLAY`).
   energy: 0,
-  // Promise 3: a draw draws nothing while ten cards are in the hand.
-  handCap: 10,
-  playsPerTurn: { limit: 30, shownFrom: 20 },
+  // In her turn a hand has no limit (rules 3: she lets go of what is over eight as it ends); the chassis's own stands past any
+  // deck. The plays of a turn stop where the fall's own chains do, at 99.
+  handCap: 60,
+  playsPerTurn: { limit: 99, shownFrom: 80 },
   healAfterCase: { regular: 0, hard: 0 },
   bossHealMissing: { regular: 9000, hard: 9000 },
   restHeal: 3000,
