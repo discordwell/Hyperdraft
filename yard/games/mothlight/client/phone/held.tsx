@@ -10,6 +10,9 @@ import type { HandCard } from "../table.tsx";
 import { faceOf, upgradesOf } from "../table.tsx";
 import { ReadCard } from "./face.tsx";
 
+/** Round the arrow a tap does nothing: just past it lies the sea, where a tap plays the card. */
+const MOAT = 16;
+
 export function HeldCard({ card, rect, tap }: { readonly card: HandCard; readonly rect: Rect; readonly tap: number }) {
   const [up, setUp] = useState(false);
   const face = faceOf(card, -1);
@@ -20,6 +23,7 @@ export function HeldCard({ card, rect, tap }: { readonly card: HandCard; readonl
       <div className="ph-held" style={at(rect)}>
         <ReadCard face={up && better !== null ? better : face} w={rect.w} h={rect.h} zone="peek" playable={card.playable} />
       </div>
+      {better !== null && <div className="ph-moat" style={{ left: rect.x + rect.w, top: rect.y - MOAT, width: tap + 6 + MOAT, height: tap + 2 * MOAT }} />}
       {better !== null && (
         <button type="button" {...tip} data-control="see-upgrade" data-on={up ? "" : undefined} aria-label={up ? "As it is now" : "See it upgraded"} className="ph-bare ph-up" style={{ position: "absolute", left: rect.x + rect.w + 6, top: rect.y, width: tap, height: tap }} onClick={() => setUp(!up)}>
           <Glyph name="upgrade" size={20} />

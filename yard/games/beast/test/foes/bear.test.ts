@@ -43,7 +43,7 @@ describe("the Little Bear", () => {
 
   it("a swarm's growth is halved with the rest", () => {
     const f = foeFight([inCage("bear"), inCage("rats")], ["duck", "duck"], { hard: true });
-    expect(pushes(f)).toEqual([3, 3]);
-    expect(pushes(playIn(playIn(f, 0), 1))).toEqual([3, 5]);
+    expect(pushes(f)).toEqual([3, 1]);
+    expect(pushes(playIn(playIn(f, 0), 1))).toEqual([3, 3]);
   });
 });

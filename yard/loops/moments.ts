@@ -88,7 +88,7 @@ export function walkMoments(e: E, heads: Heads, content: unknown, seed: number, 
 
 /** The most a person waits for a moment to be found by honest play, and then by a hero healed on the way. */
 const HONEST_MS = 20_000;
-const HEALED_MS = 40_000;
+const HEALED_MS = 60_000;
 
 export class Runs {
   readonly walked: Walked[] = [];
@@ -130,7 +130,7 @@ export class Runs {
       }
     }
     const far = this.walked.flatMap((w) => w.moments.slice(-1)).map((x) => x.name).sort().at(-1);
-    return { none: `no run came to "${words}" in ${(HONEST_MS + HEALED_MS) / 1000} s of play; the furthest ended at: ${far ?? "nothing"}` };
+    return { none: `no run came to "${words}" in ${(HONEST_MS + HEALED_MS) / 1000} s of play; the furthest ended at: ${far ?? "nothing"}. Ask again and it plays on` };
   }
 }
 

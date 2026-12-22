@@ -11,7 +11,7 @@
 // own, so every enemy on the wiki is simulated.
 
 import type { Action, ActionId, ActNo, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef, PatternSwap, PieceKind } from "@yard/core";
-import { KIT_KINDS, bossesOf, caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, mechFoeMove, mechFoePuts, progressSteps, step, stepKey } from "@yard/core";
+import { KIT_KINDS, bossesOf, caseId, cloneState, compareRiskWrites, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, mechFoeMove, mechFoePuts, progressSteps, step, stepKey } from "@yard/core";
 import { encounterState, rand, randomPolicy } from "@yard/sim";
 import type { Claim } from "./behaviour.ts";
 import type { Readings } from "./own.ts";
@@ -186,6 +186,16 @@ function kitFor(game: Game, id: CaseId): PieceKind[] | null {
 
 /** Plays every case (or the ones named) `seeds` times and returns every enemy's and every Scene's tracks. `readings`: the game's own of its foes' sentences (own.ts). */
 export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId[], readings: Readings = {}): Tracks {
+  // Thousands of fights of a pack the gates have read: half of their time went to that comparison (2026-12-22).
+  compareRiskWrites(false);
+  try {
+    return simulated(game, seeds, only, readings);
+  } finally {
+    compareRiskWrites(true);
+  }
+}
+
+function simulated(game: Game, seeds: number, only: readonly CaseId[] | undefined, readings: Readings): Tracks {
   const sim = simGame(game);
   const flagIds = Object.keys(game.content.flags) as FlagId[];
   const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));

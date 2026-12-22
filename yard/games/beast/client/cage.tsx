@@ -825,7 +825,7 @@ function Claimed(props: { readonly claims: readonly Says[]; readonly children: R
   );
 }
 
-/** The hits after an end, by its glyph: all of it, and what reaches his health past his Block (VALUE.hits, VALUE.hitsPast). */
+/** The hits after an end, by its glyph: all of it, and what reaches his health past the bars and his Block, or which of the two stops it all (VALUE.hits, VALUE.hitsPast). */
 function HitsUnder(props: { readonly o: EndOffer; readonly fields: boolean }) {
   const h = props.o.hits;
   const ends = props.o.endsRun;
@@ -838,7 +838,7 @@ function HitsUnder(props: { readonly o: EndOffer; readonly fields: boolean }) {
     <span {...tip} data-hits-after={props.o.payload} data-ends-run={ends ? "" : undefined} role="img" aria-label={hitsLine(h, "When the turn ends, they", ends)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 17, whiteSpace: "nowrap", flex: "none", ...(ends ? { ...WARN, padding: "0 5px", borderRadius: 12 } : {}) }}>
       <Glyph name="hit" size={18} />
       {blocked ? <span data-value-of={f(VALUE.hits)}>{h.total}</span> : <span data-value-of={f(VALUE.hitsPast)}>{h.afterBlock}</span>}
-      {stopped && <Glyph name="block" size={16} />}
+      {stopped && <Glyph name={h.bars === h.total ? "bars" : "block"} size={16} />}
       {blocked && !stopped && (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2 }}>
           <Glyph name="health" size={15} />−<span data-value-of={f(VALUE.hitsPast)}>{h.afterBlock}</span>
