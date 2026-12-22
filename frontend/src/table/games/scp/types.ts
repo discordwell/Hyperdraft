@@ -74,6 +74,12 @@ export interface Run {
   lie_burns: number;
 }
 
+/** The guards' cards the thieves have not seen, wherever they lie: how many, and the monsters among them. In a preview it may be unsure. */
+export interface Unseen {
+  cards: number;
+  monsters: { name: string; art: string; need: number; worth: number; left: number }[];
+}
+
 export interface Scp extends Board {
   last_turn: number;
   active: Who;
@@ -81,6 +87,7 @@ export interface Scp extends Board {
   foe: SideState;
   office: Cell & { open_to_run: boolean };
   cells: Cell[];
+  unseen: Unseen;
   run: Run | null;
   question: { who: Who; kind: string; card: string; cards: string[] } | null;
   cards: Record<string, Card>;
