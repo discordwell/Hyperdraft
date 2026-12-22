@@ -37,6 +37,7 @@ import { heldBack } from "./box.ts";
 import { cageCounts } from "./counts.ts";
 import { comeBack, holdsOne, holdsWholeDeck, neverFirst, nextUp, oneDraw, openTrousers, playedStill, porridgePlay, stopsHim, trousersDraw } from "./deals.ts";
 import { OPEN_MOST, cageCheck, cageOps, cardDataOf, caseDataOf, hidersIn, queueOf, ruleCtx, thingDataOf, trophiesOf } from "./data.ts";
+import { madeFace, madeOf, unmake } from "./made.ts";
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
@@ -397,13 +398,14 @@ export const cage: Mechanic = {
       const cells: readonly Cell[] = s === null ? [] : cageOf(s).cells;
       const won = es.enc.outcome === "victory";
       if (s !== null && cageOf(s).foes !== undefined) foesClose(pointOf(es, cageOf(s)));
+      unmake(es.run);
       // A3 r1: the families' `close` (Donation Box), won or lost; what it returns is paid on a win.
       const more = s !== null && acts("close") ? at.close({ es, s: cageOf(s), ctx: ruleCtx(es), won }) : 0;
       let owed: StepOwed | undefined;
       const extra: PaidExtra[] = [];
+      const mixed = trophiesOf(es).mixed_bag;
       if (won) {
         const rungs = s !== null && cageOf(s).oneHand !== undefined;
-        const mixed = trophiesOf(es).mixed_bag;
         const doubled = (c: Cell): boolean => mixed && new Set(c.classes).size >= 2;
         const pay = rungs ? closeOneHand(es, cageOf(s)) : cells.reduce((sum, c) => sum + cellPay(c, mixed), 0);
         // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2), Mixed Bag named
@@ -425,6 +427,7 @@ export const cage: Mechanic = {
         cells: [...blockOf(r).cells, ...cells],
         ...(owed === undefined ? {} : { owed }),
         ...(extra.length === 0 ? {} : { extra }),
+        ...(won ? { mixed } : {}),
         ...playedStill(es),
         ...((better ?? 0) > 0 ? { better: better! } : {}),
       } satisfies CageRun;
@@ -659,6 +662,8 @@ export const cage: Mechanic = {
     return own === undefined ? poolRelicText(game, k) : cageTrophyText(game, own);
   },
   cardText: cageCardText,
+  // What a thing has made of a card of his for this fight (made.ts), wherever its face is read.
+  face: (run, _card, face, uid) => madeFace(face, madeOf(run, uid)),
   // A4 r1 (the fixer): the room's optional step beside the cage's own view (steps.ts `stepView`).
   // A4 r3: the front gate's chain beside it (gate.ts `gateView`: its stage, and the turn of it, for the captions).
   foePuts: (game, enemy) => {

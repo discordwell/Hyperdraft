@@ -25,7 +25,7 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
   const data = card.mech?.[WICK] as unknown as CardData | undefined;
   if (data === undefined) return null;
   const printed = side === 1 ? card.upgraded : card.base;
-  const face = game.rules.mechanics.defining.face?.({ relics: held ?? now?.run.relics ?? [] } as never, card.id, printed) ?? printed;
+  const face = game.rules.mechanics.defining.face?.({ relics: held ?? now?.run.relics ?? [] } as never, card.id, printed, now?.inHand as never) ?? printed;
   const parts = now?.fight != null && now.inHand !== null ? partsInHand(now.fight, now.inHand) : null;
   const at = (k: number): Now | null => {
     const c = parts?.(k).combat;
