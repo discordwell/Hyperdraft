@@ -17,6 +17,7 @@ import { RunRecord } from "../../packages/shell/src/session/record.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
 import type { WatchOptions } from "../cmd/read-runs.ts";
 import { Watch, inCheckout, main, runsIn } from "../cmd/read-runs.ts";
+import "./own-lock.ts";
 import { YARD } from "./toy.ts";
 
 const MINUTE = 60_000;
