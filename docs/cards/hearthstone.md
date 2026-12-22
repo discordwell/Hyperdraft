@@ -47,4 +47,4 @@ What can I do without? The card you burn is gone from your hand for good reason 
 
 ## How each deck is played
 
-DECKS
+One page a deck in `src/table/guides/hearthstone/`: the plan, what to keep, the lines, the traps, what beats it. An AI that sits down with the deck reads the same pages.

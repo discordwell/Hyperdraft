@@ -48,7 +48,8 @@ LEVELS = {
 
 # ── what a position is worth ─────────────────────────────────────────────────
 
-def minion_value(g: Game, seat: int, m: Minion) -> float:
+def minion_value(g: Game, seat: int, m: Minion, louder: float = 0.8) -> float:
+    """``louder``: what a point of damage on every spell is worth to its owner."""
     d = CARDS[m.key]
     atk, hp, kw = m.atk, m.hp, m.kw
     if hp <= 0:
@@ -68,7 +69,7 @@ def minion_value(g: Game, seat: int, m: Minion) -> float:
         if kw & STEALTH:
             v += 0.8
     if d.spell_damage:
-        v += 0.8
+        v += louder
     if atk == 0 and not d.worth:
         v -= 0.6
     if m.frozen and g.active != seat:
@@ -111,8 +112,11 @@ def side_value(g: Game, seat: int, known: Optional[frozenset]) -> float:
     """``known``: the ids whose names count; any other card in the hand counts as an average one."""
     s = g.sides[seat]
     v = LIVES * life_value(s.life + s.armor)
+    louder = 0.8
+    if known is not None:
+        louder = 0.2 + 0.6 * min(3, sum("{" in CARDS[c.key].text for c in s.hand if c.id in known))
     for m in s.board:
-        v += minion_value(g, seat, m)
+        v += minion_value(g, seat, m, louder)
     n = len(s.hearth)
     v += STONES * _STONES[n]
     for stone in s.hearth:
