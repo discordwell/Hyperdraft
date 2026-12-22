@@ -6,7 +6,7 @@ Stop the attacks, then count to 8000. Gravity Bind, Messenger of Peace and Level
 
 One lock in hand while another stands: Heavy Storm takes all that lie there. Lava Golem for the turn they have two good monsters: he eats both and burns them 1000 a turn, and under Gravity Bind he never attacks you. Chain Strike until three or four cards are on the chain.
 
-Count what you hold. When it adds up to their life, everything goes at once: Just Desserts, answered by Chain Strike, answered by Ring of Destruction.
+Count what you hold. When it adds up to their life, everything goes at once: Just Desserts, answered by Chain Strike, answered by Ring of Destruction. Poison of the Old Man is 800 more in the middle of anything.
 
 ## Lines
 
