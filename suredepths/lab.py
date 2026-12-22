@@ -13,7 +13,17 @@ import importlib
 NAMES=list(FLEETS)
 def new_bot(kind,seat,seed,clocked=True):
     """kind: new:hard | old:hard | new:regular ..."""
-    which,_,level=kind.partition(':'); B=importlib.import_module('src.ai.depths.bot' if which=='new' else 'src.ai.depths_old.bot')
+    which,_,level=kind.partition(':')
+    if which[0]=='v':  # v6000-0.3:hard: today's bot with so many positions and such a share of the time for the sure win
+        from src.ai.depths import bot as N
+        n,share=which[1:].split('-'); L=N.LEVELS[level]
+        class V(N.Bot):
+            def _turn(self,sea):
+                soon,late,last=self._late(float(share)),self._late(0.8),self._late(); m=self.thinker.sure(sea,soon)
+                return [m] if m is not None else self.thinker.turn(sea,late,last)
+        b=V(SEATS[seat],level,random.Random(seed)); b.level=N.Level(L.effort._replace(wins=int(n)),L.seconds); b.thinker.effort=b.level.effort
+        b.clock=Patience(level) if clocked else None; return b
+    B=importlib.import_module('src.ai.depths.bot' if which=='new' else 'src.ai.depths_old.bot')
     b=B.Bot(SEATS[seat],level,random.Random(seed)); b.clock=Patience(level) if clocked else None; return b
 def ask(b,sea):
     d=PORT.decision(DepthsGame(sea)); a=b.decide(DepthsGame(sea.copy()),d,PORT); return next(m for m in C.moves(sea) if move_id(m)==a.id)

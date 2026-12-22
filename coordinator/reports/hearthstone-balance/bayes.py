@@ -20,14 +20,14 @@ for i, l in enumerate(OLD):
     for j, x in enumerate(l.split()):
         if i < j: n = 20 if 'Rogue' in (C[i], C[j]) else 145 if {C[i], C[j]} <= SIX else 80; rows.append(('H', C[i], C[j], (), n * float(x) / 100, n))
 T = collections.defaultdict(lambda: [0, 0]); skip = {'flat', 'altar', 'heart', 'swing'}
-FILES = [(p, 'S' if re.match(r'S\d|V', os.path.basename(p)) else 'H') for p in sorted(glob.glob('/tmp/hsb/[AFSTUVWXYZ][0-9]*-w*.txt'))]
-B3 = 'purge moon mercy6 g2 w4 pa1 h4 wl2 d2'.split()  # what lab b3 has in
+FILES = [(p, 'S' if re.match(r'S\d|V', os.path.basename(p)) else 'H') for p in sorted(glob.glob('/tmp/hsb/[AFGSTUVWXYZ][0-9]*-w*.txt'))]
+B3 = 'purge moon mercy6 g2 w4 pa1 h4 wl2 d2'.split(); LABS = {'F': B3, 'G': B3 + ['sh1', 'cf5', 'tk2']}  # what the labs b3 and b4 have in
 for p, lv in FILES:
     for l in open(p):
         if l.startswith('RAW'):
             for r in json.loads(l[4:]):
-                a, b, w, *_ = r; m = tuple(sorted(set(r[5]) if len(r) > 5 else ())); m = tuple(sorted({*m, *(x for x in B3 if OWN[x] in r[:2])})) if os.path.basename(p)[0] == 'F' else m
-                if skip & set(m) or w is None: continue
+                a, b, w, *_ = r; m = tuple(sorted(set(r[5]) if len(r) > 5 else ())); m = tuple(sorted({*m, *(x for x in LABS[os.path.basename(p)[0]] if OWN[x] in r[:2])})) if os.path.basename(p)[0] in LABS else m
+                if skip & set(m) or w is None or lv == 'S' and 'Rogue' in (a, b): continue  # the in-between player cannot play the Rogue (20 of 100)
                 if C.index(a) > C.index(b): a, b, w = b, a, 1 - w
                 t = T[lv, a, b, m]; t[1] += 1; t[0] += w == 0
 rows += [(lv, a, b, m, w, n) for (lv, a, b, m), (w, n) in T.items()]
@@ -63,4 +63,4 @@ print('with', ','.join(now), ':', int(sum(r[5] for r in rows)), 'matches\n      
 for a in C: print(f'{a:9}{mean[a]:4.0f}  ' + ' '.join('     . ' if a == c else f'{100*P[a,c][0]:4.0f}~{P[a,c][1]:<2.0f}' for c in C))
 if 'out' in arg: json.dump(out, open(arg['out'], 'w'))
 if 'mods' in sys.argv:
-    for m in sorted({k[1] for k in idx if k[0] == 'all' and len(k) == 2}): print(f'{m:9}{OWN[m]:8} all {25*(b[idx["all",m]]+b[idx.get(("all",m,"H"),idx["all",m])]*(("all",m,"H") in idx)):+4.0f}   ' + ' '.join(f'{o[:5]} {25*(b[idx["all",m]]+b[idx["on",m,o]]+sum(b[idx[k]] for k in (("all",m,"H"),("on",m,o,"H")) if k in idx)):+.0f}' for o in C if ('on', m, o) in idx))
+    for m in sorted({k[1] for k in idx if k[0] == 'all' and len(k) == 2 and idx[k] < k0}): print(f'{m:9}{OWN[m]:8} all {25*(b[idx["all",m]]+b[idx.get(("all",m,"H"),idx["all",m])]*(("all",m,"H") in idx)):+4.0f}   ' + ' '.join(f'{o[:5]} {25*(b[idx["all",m]]+b[idx["on",m,o]]+sum(b[idx[k]] for k in (("all",m,"H"),("on",m,o,"H")) if k in idx)):+.0f}' for o in C if idx.get(("on", m, o), k0) < k0))

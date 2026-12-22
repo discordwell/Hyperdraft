@@ -47,4 +47,4 @@ if __name__ == '__main__':
             x = fz(x); w = C.to_move(f); print(('' if w == seat else 'THEY ') + label(f, w, x, names(f, w)), end='; '); C.apply(f, x)
         print(); print('  AFTER:'); 
         show(f, seat)
-        if r.get('dead'): print('  THEY THEN:', said(f, fz(r['dead']), 1 - seat) if r['dead'] != ['over'] else 'over')
+        if r.get('dead'): print('  THEY THEN:', said(f, fz(r['dead']), 1 - seat) if r['dead'] not in (['over'], ['by mine']) else r['dead'])

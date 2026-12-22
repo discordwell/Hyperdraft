@@ -4,7 +4,7 @@ import base, sys, json, time, random
 from base import *
 from src.ai.scp.win import winning, staying
 from src.ai.scp.bot import choices, think, same
-tries = int(sys.argv[5]) if len(sys.argv) > 5 else 1000; N = int(sys.argv[6]) if len(sys.argv) > 6 else 4
+tries = int(sys.argv[5]) if len(sys.argv) > 5 and sys.argv[5].isdigit() and __name__ == "__main__" else 1000; N = int(sys.argv[6]) if len(sys.argv) > 6 and __name__ == "__main__" else 4
 def make(seat, spec, seed): b = bot(seat, spec, seed); b.clock = None; return b
 NEW, OLD = f'hard:tries={tries}', f'hard:tries={tries},sure=0'
 def onward(d, specs, j):

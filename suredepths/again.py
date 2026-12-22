@@ -1,7 +1,7 @@
 """again.py GAMES COUNTED KINDS K PROCS OUT [all]   each bot plays the same turns again: the ones with a sure win or a death in sight that can be stopped (all: every turn)"""
 import sys; a=sys.argv[1:]; sys.argv=['x','none']; sys.path.insert(0,'/tmp/suredepths')
 from lab import *
-rows={(r['seed'],r['turn']):r for f in a[1].split(',') for l in open(f) for r in [json.loads(l)]}
+rows={(r['seed'],r['turn'],r['kind']):r for f in a[1].split(',') for l in open(f) for r in [json.loads(l)]}
 kinds=a[2].split(','); K=int(a[3]); every=len(a)>6
 def turn(kind,start,seed):
     s=start.copy(); me=s.active; b=new_bot(kind,me,seed); b.clock.begin(); t=time.time(); last=s
@@ -15,7 +15,7 @@ def turn(kind,start,seed):
 def one(x):
     out=[]
     for start,log,end,after in turns(x):
-        r=rows.get((x['seed'],start.turn),{})
+        r=rows.get((x['seed'],start.turn,x['kinds'][start.active]),{})
         if not every and not r.get('sure') and not r.get('save'): continue
         q=dict(seed=x['seed'],d=x['d'],turn=start.turn,sure=bool(r.get('sure')),threat=bool(r.get('threat')),save=bool(r.get('save')))
         for k in kinds: q[k]=[turn(k,start,100+i) for i in range(K)]

@@ -22,6 +22,10 @@ def one(f):
         if not won and 'win' not in u:
             a = None if lost else X.dead(X.turned(X.sight(up(S[e][0]), seat, seat), 1 - seat))
             u['dead'] = bool(a and a[0]); u['how'] = a and a[1]; last = up(S[e][0]) if not lost else None
+            if lost and mine:  # by its own last move: into a lie it knew?
+                w = up(S[mine[-1]][0]); w.do(S[mine[-1]][2])
+                if w.over is None and w.run and w.run.place and w.cells[w.run.place].card in w.seen and X.sure(w, 1 - seat)[0] and X.stop(up(S[mine[-1]][0]), seat, 300)[0]:
+                    u['dead'] = True; u['how'] = ['a known lie']; u['stop'] = mine[-1] - i; u['sline'] = ['anything else']
             for n in mine:
                 now = up(S[n][0]); p = X.passed(now, seat); u['tests'] = u.get('tests', 0) + 1
                 if p is None: continue
