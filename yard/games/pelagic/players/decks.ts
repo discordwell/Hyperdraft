@@ -82,19 +82,27 @@ export const DECK_GROUPS: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
- * A deck by its name, or one a step away from it: `bones-6+hollow_stone` holds one keepsake more, and
- * `starter:rockfish>krill` has a Krill for each of its Rockfish.
+ * A deck by its name, or one a step away from it: `bones-6+hollow_stone` holds one keepsake more and `mid-2.1~cork` one
+ * less, `starter@krill` has one card more, and `starter:rockfish>krill` a Krill for each of its Rockfish.
  */
 export function deckNamed(name: string): Deck | null {
-  const [, base = "", swap, keepsake] = /^([^:+]+)(?::([^+]+))?(?:\+(.+))?$/.exec(name) ?? [];
-  const deck = DECKS[base];
-  if (deck === undefined) return null;
-  const [old, by] = swap?.split(">") ?? [];
-  return { ...deck, cards: deck.cards.map((c) => (c === old && by !== undefined ? by : c)), keepsakes: keepsake === undefined ? deck.keepsakes : [...deck.keepsakes.filter((k) => k !== keepsake), keepsake] };
+  const s = stepOf(name);
+  const deck = DECKS[s?.from ?? name];
+  if (deck === undefined || s === null) return deck ?? null;
+  const what = s.step.slice(1);
+  switch (s.step[0]) {
+    case "+": return { ...deck, keepsakes: [...deck.keepsakes.filter((k) => k !== what), what] };
+    case "~": return { ...deck, keepsakes: deck.keepsakes.filter((k) => k !== what) };
+    case "@": return { ...deck, cards: [...deck.cards, what] };
+    default: {
+      const [old, by] = what.split(">") as [string, string];
+      return { ...deck, cards: deck.cards.map((c) => (c === old ? by : c)) };
+    }
+  }
 }
 /** The deck this one is a step away from, and the step; null for a deck as it is. */
 export function stepOf(name: string): { readonly from: string; readonly step: string } | null {
-  const at = name.search(/[:+]/);
+  const at = name.search(/[:+~@]/);
   return at < 0 ? null : { from: name.slice(0, at), step: name.slice(at) };
 }
 
