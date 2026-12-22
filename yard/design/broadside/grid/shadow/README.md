@@ -165,7 +165,7 @@ So once a deck is built, the next card hardly matters, and to take none is as go
 - A Telegraph that answers one turn late. It was rung once in five fights.
 - An Icebreaker of size 8, with hits of 6, or two of them in a fight. The first two changed nothing. With two, the fight went on for five turns after everybody else was gone.
 - More Freighters in any fight. They get in each other's way and are crushed: no fight became harder.
-- A Winch that pulls three spaces for no order. It was the best card in every deck. For an order it was used once in two fights.
+- A Winch for no order. With three spaces, and with two, it was the best card in every deck.
 - A Deep Note that holds for two turns. Two of them won 80 of 100 of the last fights, where the bare deck won 43.
 - The Depot Ship two spaces nearer. Park won 5 or 6 of 10 there without ever touching the wheel.
 - A Hook that waits for Fire. It held somebody in 15 of 100 fights.

@@ -12,7 +12,7 @@ export const RULES = {
   seen: true, // when the Anchor falls, they choose again where to go: only who cannot leave is caught
   leaves: 1, dark: 4, creep: 2, // with so many lights or fewer she can put them out, once a fight: one bold thing is left when she is going down (a fresh player, 2026-12-22: 'slowly drowning'). creep: so far the foes get in the dark. When they stood still, a player that turned the wheel blindly waited for 4 lights and won the last fight 93 times of 100
   wake: true, // a foe that fires out of her wake fires past every card: whoever stays in one place opens the ice all around her
-  alone: 8, // so many turns the last big ship stays by itself; then it breaks off. A bay full of what never fires could not hurt it, and it could not hurt her: 1 fight in 400 never ended (22 December)
+  alone: 8, // so many turns the last big ship stays by itself, or several that have nothing left to throw; then they break off. A bay full of what never fires could not hurt it, and it could not hurt her: 1 fight in 400 never ended (22 December)
 }
 export const B = board({ kind: 'square', w: W, h: H, shapes: { her: long(3, 3, 1) } })
 const D = B.dirs, IN = (x, y) => x >= 0 && y >= 0 && x < W && y < H
@@ -101,7 +101,7 @@ function draw(s, n) { for (let i = 0; i < n; i++) { if (!s.deck.length) { s.deck
 /** foes: [0, kind, x, y, face], there from the start, the seed moves each a little; or [the turn at whose end it comes, kind, ahead of her, to her starboard, face against hers]. */
 export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], left = lights, taken = [] }) {
   const s = { seed: (seed * 7919 + 13) >>> 0, turn: 1, delay: 2, ox: -8, oy: -8, x: 12, y: 0, face: 0, lights: left, lightsMax: lights, parts, speed: RULES.ahead, rung: 0, orders: RULES.orders, helm: null, anchored: 0, fire: 0, steam: 0, bays: Array(6).fill(null), tugs: Array(6).fill(null),
-    hand: [], deck: [], pile: [], foes: [], boats: [], torps: [], late: [], wake: [], chains: [], strung: parts.length ? -1 : 0, alone: 0, warned: 0, healed: 0, dark: 0, low: left <= RULES.dark ? 1 : 0, tugged: 0, next: 1, over: null }
+    hand: [], deck: [], pile: [], foes: [], boats: [], torps: [], late: [], wake: [], chains: [], strung: parts.length ? -1 : 0, alone: 0, big: 0, warned: 0, healed: 0, dark: 0, low: left <= RULES.dark ? 1 : 0, tugged: 0, next: 1, over: null }
   for (let i = 0; i < 5; i++) rnd(s)
   s.y = 12 + Math.floor(rnd(s) * 4)
   for (const [t, kind, x, y, face] of foes) {
@@ -118,6 +118,8 @@ const foe = (s, kind, x, y, face) => ({ id: s.next++, kind, x, y, face, held: 0,
 export const throwsIce = (f) => !!FOES[f.kind].ice && f.thrown < FOES[f.kind].throws
 /** What must reach it this turn. They fire before she does, so what it throws now is gone from it by then. */
 export const sizeOf = (f, soon = 0) => FOES[f.kind].size - (FOES[f.kind].load ?? 1) * Math.min(FOES[f.kind].throws ?? 0, f.thrown + soon)
+/** It has nothing left to throw: an empty Laden Freighter, and an Icebreaker, which never throws. */
+const spent = (f) => f.kind === 'icebreaker' || (FOES[f.kind].ice && f.thrown >= FOES[f.kind].throws)
 export const bodyOf = (f) => ({ id: fid(f), kind: f.kind, n: f.id, at: midOf(f), face: f.face, facing: [...D[f.face]], cells: cellsOf(f), hull: sizeOf(f, f.aims && FOES[f.kind].ice ? 1 : 0), hullMax: FOES[f.kind].size, throws: !!f.aims && !!FOES[f.kind].ice && sizeOf(f) > sizeOf(f, 1), big: f.kind === 'laden' ? 3.5 : FOES[f.kind].wide === 2 ? 3.1 : 2.1 })
 export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: 1, hullMax: 1, mine: !!p.mine, big: 1.4 })
 
@@ -236,8 +238,9 @@ export function end(s, weigh = false) {
   if (s.foes.length || s.late.length) { theyGo(s); sail(s); if (s.over) return s }
   come(s)
   if (s.leave) { for (const f of s.foes) say({ t: 'gone', id: fid(f), at: midOf(f), why: 'left' }); s.foes = []; s.chains = [] } // what they had laid goes with them (22 December: on a turn that was won the ice still lay there in red)
-  const big = s.foes.filter((f) => FOES[f.kind].size >= 4 && (FOES[f.kind].go || f.thrown < FOES[f.kind].throws)).length // a Depot Ship that has thrown its ice holds nobody here
-  s.alone = !s.late.length && big === 1 ? s.alone + 1 : 0
+  const large = s.foes.filter((f) => FOES[f.kind].size >= 4 && (FOES[f.kind].go || f.thrown < FOES[f.kind].throws)), big = large.length // a Depot Ship that has thrown its ice holds nobody here
+  s.alone = s.late.length || !(big === 1 || large.every(spent)) ? 0 : big === s.big ? s.alone + 1 : 1
+  s.big = big
   s.leave = !s.late.length && s.foes.length && (!big || s.alone > RULES.alone) ? 1 : 0 // nobody big is left: the small ones fire once more and break off (the lead, 2026-12-22: no long tail once a fight is decided)
   won(s); if (s.over) { s.turn++; return s }
   if (weigh) { s.steam = s.fire === 2 ? 1 : 0; s.turn++; return s }

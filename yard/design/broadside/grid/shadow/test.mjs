@@ -128,6 +128,11 @@ test('a fight ends: the last big ship breaks off after eight turns alone, and th
   while (!rules.over(s) && n++ < 30) { said ||= rules.see(s).note === NOTES.leaveLast; s = rules.step(s, 'end').state }
   assert.deepEqual([rules.over(s), said], ['won', true]); assert.ok(n < 12)
 })
+test('a fight ends: ships with nothing left to throw break off after eight turns too, and that is said', () => { // 22 December: an Icebreaker and an empty Laden Freighter at her side, and 6 of 40 fights never ended
+  let s = { ...board([['icebreaker', 12, 9, 2], ['laden', 12, 3, 2, { thrown: 3 }]], { bays: { 0: 'deep', 1: 'deep', 2: 'deep', 3: 'deep', 4: 'deep', 5: 'deep' } }), lights: 99 }, n = 0, said = 0
+  while (!rules.over(s) && n++ < 30) { said ||= rules.see(s).note === NOTES.leaveSpent; s = rules.step(s, 'end').state }
+  assert.deepEqual([rules.over(s), said], ['won', true])
+})
 test('An Icebreaker under her is shoved aside whole, and what it fires goes past a card but not past a Tug', () => { // the lead, 22 December: a foe that cannot be crushed and has to be shot
   const s = board([['icebreaker', 11, 6, 2, { held: 2 }], ['freighter', 1, 20, 0]]), next = rules.step(s, 'end').state, lies = new Set(rules.see(next).me.cells.map(String)), ship = rules.see(next).foes.find((f) => f.kind === 'icebreaker')
   assert.ok(ship && !ship.cells.some((c) => lies.has(String(c))))
