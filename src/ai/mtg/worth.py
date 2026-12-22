@@ -26,6 +26,7 @@ from typing import Any, Iterable, Optional
 
 from src.engine.mana import ManaCost
 from src.engine.queries import has_ability, is_creature
+from src.engine.steady import steady
 from src.engine.turn import Phase, Step
 from src.engine.types import CardType
 from src.engine.warp import is_warp_pending
@@ -518,11 +519,16 @@ def _after(snapshot: Any, attacks: tuple, outcome: Any, work: int) -> float:
 # ---------------------------------------------------------------------------
 
 def value(game: Any, eye: Eye, work: int = 400) -> float:
-    state, seat = game.state, eye.seat
-    foe = next(p for p in state.players if p != seat)
     if game.is_game_over():
         winner = game.get_winner()
-        return 0.0 if winner is None else 2 * WIN if winner == seat else -2 * WIN
+        return 0.0 if winner is None else 2 * WIN if winner == eye.seat else -2 * WIN
+    with steady(game.state):
+        return _worth(game, eye, work)
+
+
+def _worth(game: Any, eye: Eye, work: int) -> float:
+    state, seat = game.state, eye.seat
+    foe = next(p for p in state.players if p != seat)
     standing = _standing(game, seat)
     own = game.turn_manager.active_player == seat
     fought, _plan = fight(game, work)
