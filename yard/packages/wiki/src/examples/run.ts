@@ -1,4 +1,4 @@
-// Examples of the run around the cases: days, leads, rewards, the Fence,
+// Examples of the run around the cases: days, leads, rewards, the shop,
 // Study, Rest and difficulty (bible part 1 sections 2.10 to 2.15). Each
 // starts from a stated run; rolls it does not state come from its seed.
 
@@ -86,11 +86,11 @@ export const study: RunExample = {
   ],
 };
 
-/** The Fence's stock and prices; a removal costs 25 more for each one already bought (one bought before this visit). */
+/** The shop's stock and prices; a removal costs 25 more for each one already bought (one bought before this visit). */
 export const fence: RunExample = {
   kind: "run",
   id: "the-fence",
-  title: "The Fence",
+  title: "The shop",
   teaches: [126, 127],
   setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, gold: 300, board: [open(L.midpoint, 11)], offDutyLeft: 2, removals: 1 },
   script: [

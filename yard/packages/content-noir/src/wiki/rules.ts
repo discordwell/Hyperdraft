@@ -178,7 +178,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   107: "Act 1's day 1 is its cold open, a fixed case, one of three (rule 150); a later act's day 1 shows the board, with the act's first case on one of its leads; in an act with a late case (Act 2) day 11 is that case; and day 12 is the act's boss, which in the last act takes the form for the kit (rule 193).",
   108: "On every other day to day 11 you follow a lead from the board or take an off-duty action, except on a late case's day (rule 107).",
   109: "You may take at most 4 off-duty actions in an act: none before you have followed a lead in it, and none on the day after another. Unused ones are lost when the act ends.",
-  110: "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence** (visit the shop). Looking at one first costs nothing.",
+  110: "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the shop** (buy cards and relics, or have a card removed). Looking at one first costs nothing.",
   111: "If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.",
   112: "Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it is open, what happens if it goes cold, and a red pencil ring if its case holds an elite.",
   113: "A lead's hint symbol is the symbol named by the most steps of its case. A step names each of its symbols once, a Defeat step or way names boot, and an optional step does not count. A tie goes to the symbol named earliest along the case, then to the first in symbol order.",
@@ -197,16 +197,16 @@ export const playerRules: Readonly<Record<number, string>> = {
   // seam's order (186).
   187: "**A hot tip:** the act's next elite lead that has not arrived, other than Hard's first, joins the board the next day as a follow-up and goes cold at the end of that day, and does not arrive again on its own day; with no such elite left, the tip pays 15 gold instead.",
 
-  // Rewards, the Fence and upgrades
+  // Rewards, the shop and upgrades
   123: "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.",
   124: "**Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered. It is added to the rare chance and taken from the common chance; the rare chance never goes below 0, so the three chances always add up to 100%.",
   125: "In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.",
-  126: "The Fence sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics from those you do not own, other than boss relics; and one card removal, never of your last Attack card. Its stock is new on every visit.",
-  127: "Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a Fence-only relic 150), and a removal 75 plus 25 for each removal already bought this run.",
+  126: "The shop sells 6 cards at rule 123's odds after a normal case, without pity, one of them at half price; 3 relics from those you do not own, other than boss relics; and one card removal, never of your last Attack card. Its stock is new on every visit.",
+  127: "Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a shop-only relic 150), and a removal 75 plus 25 for each removal already bought this run.",
   128: "You start each run with 99 gold.",
 
   // Randomness
-  129: "A choice you make never changes how an unrelated random roll falls: shuffles, intents, card offers, the Fence's stock, new leads, misses and dead symbols, and waves' coins are each rolled apart. The order your cards reached a pile never changes a shuffle.",
+  129: "A choice you make never changes how an unrelated random roll falls: shuffles, intents, card offers, the shop's stock, new leads, misses and dead symbols, and waves' coins are each rolled apart. The order your cards reached a pile never changes a shuffle.",
 
   // Difficulty
   130: "You choose Regular or Hard at the start of a run.",
