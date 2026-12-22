@@ -15,7 +15,7 @@ import { buildExampleState, newRun, observe, seed, step, withNamedTuning } from 
 import { gameArg, packUrl, readManifest } from "../../core/node/manifest.ts";
 import type { Example, Game, GameState } from "@yard/core";
 import type { RunLogChunk, Who } from "../src/index.ts";
-import { RunRecorder, actionNames, narrate, parseCommand, renderIntro, renderObservation } from "../src/index.ts";
+import { RunRecorder, actionNames, aheadText, narrate, parseCommand, renderIntro, renderObservation } from "../src/index.ts";
 
 type Options = { readonly seed: number; readonly hard: boolean; readonly json: boolean; readonly example: string | null; readonly tuning: string | null; readonly runlog: string | null; readonly who: Who };
 
@@ -104,7 +104,7 @@ export async function main(argv: readonly string[]): Promise<void> {
 
   if (!opts.json) {
     const what = example === null ? `Seed ${opts.seed}${opts.hard ? ", hard" : ""}${opts.tuning === null ? "" : `, ${opts.tuning}`}` : `Example ${example.title}, with its stated rolls`;
-    out(`HYPERDRAFT YARD, ${game.content.name}. ${what}. Type a number, an action's name, or "quit".`);
+    out(`HYPERDRAFT YARD, ${game.content.name}. ${what}. Type a number, an action's name, "try" and an action to see what it would do, or "quit".`);
   }
   // A new run opens on the pack's introduction, as the shell's does, so a seat never meets the story cold.
   const intro = example === null ? renderIntro(game.content.intro) : null;
@@ -115,6 +115,11 @@ export async function main(argv: readonly string[]): Promise<void> {
     const cmd = line.trim();
     if (cmd === "quit" || cmd === "exit") break;
     if (cmd === "") continue;
+    // "try play Nip": what it would do, changing nothing.
+    if (cmd.startsWith("try ")) {
+      for (const l of aheadText(game, state, cmd.slice(4))) out(opts.json ? JSON.stringify({ ahead: l }) : l);
+      continue;
+    }
     const parsed = parseCommand(cmd, named, obs, game);
     if (!parsed.ok) {
       complain(parsed.error);
