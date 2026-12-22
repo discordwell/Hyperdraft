@@ -261,6 +261,7 @@ char.honest_abe_zucker.idle.webp -filter -diff -merge
 char.janos_sabo.idle.webp -filter -diff -merge
 char.judge_amory.idle.webp -filter -diff -merge
 char.judge_amory.towel.webp -filter -diff -merge
+char.judge_birdsall.idle.webp -filter -diff -merge
 char.judges_nephew_1.idle.webp -filter -diff -merge
 char.judges_nephew_2.idle.webp -filter -diff -merge
 char.julian_voorhees.idle.webp -filter -diff -merge
