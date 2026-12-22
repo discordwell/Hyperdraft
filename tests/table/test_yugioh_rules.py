@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from src.cards.yugioh.core_decks import CARDS, DECKS
 from src.engine import yugioh_core as Y
 from src.engine.yugioh_strike import strike
 from src.wiki import yugioh as wiki
 from src.wiki.checks import proof_faults
+from tests.client import client_source
 from tests.yugioh_scene import Scene
 
 COST = Y.GUESS_COST
@@ -290,6 +290,6 @@ def test_the_words_as_the_wiki_tells_them():
 def test_the_wiki_shows_every_card_and_says_what_the_board_says():
     page = wiki.build()
     assert proof_faults(page) == []
-    terms = Path(__file__).parents[2] / "frontend/src/table/games/yugioh/terms.json"
-    assert {g.term: g.sentence for g in page.glossary} == json.loads(terms.read_text(encoding="utf-8"))
+    terms = client_source("games/yugioh/terms.json")
+    assert {g.term: g.sentence for g in page.glossary} == json.loads(terms)
     assert set(wiki.MOMENTS) == {moment for c in CARDS.values() for moment in c.answers}

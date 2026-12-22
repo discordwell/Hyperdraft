@@ -136,9 +136,9 @@ class Piece:
         self.frozen = False      # stays tired through its next turn
 
     def copy(self) -> "Piece":
-        p = Piece.__new__(Piece)
-        p.id, p.card, p.owner, p.lane, p.sq, p.atk, p.hp, p.top, p.tired, p.moved, p.fresh, p.pump, p.frozen = (
-            self.id, self.card, self.owner, self.lane, self.sq, self.atk, self.hp, self.top, self.tired, self.moved,
+        p = Piece(self.id, self.card, self.owner)
+        p.lane, p.sq, p.atk, p.hp, p.top, p.tired, p.moved, p.fresh, p.pump, p.frozen = (
+            self.lane, self.sq, self.atk, self.hp, self.top, self.tired, self.moved,
             self.fresh, self.pump, self.frozen)
         return p
 
@@ -150,6 +150,19 @@ class Piece:
 
 class Seat:
     __slots__ = ("hp", "oil", "mats", "hand", "library", "grave", "acted", "gear", "depth", "mined", "deaths", "shown", "out")
+    hp: int
+    oil: int
+    mats: list[int]
+    hand: list[str]
+    library: tuple[str, ...]
+    grave: list[str]
+    acted: bool
+    gear: list[Optional[str]]
+    depth: list[int]
+    mined: list[bool]
+    deaths: int
+    shown: frozenset
+    out: Optional[int]
 
     def copy(self) -> "Seat":
         s = Seat.__new__(Seat)
@@ -160,9 +173,32 @@ class Seat:
         return s
 
 
+WORLD = ("names", "seats", "pieces", "grid", "torch", "turn", "me", "ask", "over", "cause", "seed", "rolls", "tokens", "shift",
+         "fog", "rush", "log", "tally", "prowls", "uses")
+
+
 class World:
-    __slots__ = ("names", "seats", "pieces", "grid", "torch", "turn", "me", "ask", "over", "cause", "seed", "rolls",
-                 "tokens", "shift", "fog", "rush", "log", "tally", "prowls", "uses")
+    __slots__ = WORLD
+    names: dict[str, str]
+    seats: list[Seat]
+    pieces: dict[str, Piece]
+    grid: list[list[Optional[str]]]
+    torch: list[bool]
+    turn: int
+    me: int
+    ask: Optional[Ask]
+    over: Optional[int]
+    cause: str
+    seed: Any
+    rolls: int
+    tokens: int
+    shift: int
+    fog: int
+    rush: int
+    log: Any
+    tally: Any
+    prowls: list[bool]
+    uses: list[tuple[bool, ...]]
 
     def copy(self) -> "World":
         """A fork. It keeps no log and no tally."""
