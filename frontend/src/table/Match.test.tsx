@@ -245,6 +245,15 @@ describe('a match in the page', () => {
     expect(await screen.findByRole('tooltip')).toBeTruthy();
   });
 
+  it('a card that rises under the mouse that has just gone to it is still read', async () => {
+    await sit();
+    point('pointermove', window, 50, 20);
+    point('pointerover', screen.getByLabelText('Imp'), 52, 20);
+    point('pointermove', window, 52, 20);
+    point('pointerover', screen.getByLabelText('Imp'), 52, 20);
+    expect(await screen.findByRole('tooltip')).toBeTruthy();
+  });
+
   it('a card that can only go to a place that must be hit goes there from nowhere else', async () => {
     first = page([step(0, board())], { moves: [move('burn', { source: 'bolt', placement: 'fire' })] });
     await sit();
