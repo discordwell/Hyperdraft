@@ -9,7 +9,7 @@ import importlib
 import random
 import time
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Decision, GamePort, Result
@@ -63,6 +63,7 @@ class Happening:
     by: Optional[str] = None  # "you", "foe", or None
     source: Optional[str] = None
     targets: tuple[str, ...] = ()
+    beats: tuple[dict[str, Any], ...] = ()  # what happened inside it, in order (``TableGame.beats``)
 
 
 class TableGame:
@@ -168,6 +169,25 @@ class TableGame:
         0.0 lost, 0.5 drawn, or a guess at the chance where it stops early. Uses ``game`` up, a deal of what is hidden.
         Milliseconds, or it is no use: a line is weighed by hundreds. None for a game that has no such player."""
         return None
+
+    def try_line(self, game: Any, seat: str, line: Sequence[Action], seed: int) -> Optional[float]:
+        """How ``line``, played from here in the deal ``seed`` makes of what is hidden, ends for ``seat`` (``play_out``).
+        A game overrides it where its core does this faster than its port."""
+        world = fork_for_seat(game, seat, self.port, random.Random(seed))
+        self.play_line(world, seat, line)
+        return self.play_out(world, seat, seed)
+
+    def play_line(self, game: Any, seat: str, line: Sequence[Action]) -> bool:
+        """Make ``line`` in ``game``; whether the turn ran as the line has it. It stops where the deal has no such move."""
+        for move in line:
+            d = self.port.decision(game)
+            port = self.port if d and any(a.id == move.id for a in self.port.legal(game, d)) else self.hand
+            here = None
+            if d is not None and d.seat == seat and self.port.outcome(game) is None:
+                here = next((a for a in port.legal(game, port.decision(game)) if a.id == move.id and not a.disabled_reason), None)
+            if here is None or not port.apply(game, here).ok:
+                return False
+        return True
 
     def lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         """The best few ways to play ``seat``'s turn from here, best first, each up to the first thing it turns up.

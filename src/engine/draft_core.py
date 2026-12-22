@@ -249,7 +249,7 @@ class NeedChoice(Exception):
 
 
 _PLAIN = ("seed", "rolls", "count", "turn", "active", "step", "passed", "ask", "over", "cause", "died", "attacked",
-          "fs", "quiet", "wary", "mull", "sorted", "steal", "delayed", "free", "barred")
+          "fs", "quiet", "wary", "mull", "sure", "sorted", "steal", "delayed", "free", "barred")
 _LISTS = ("life", "exile", "bf", "stack", "pending", "att", "lands", "gained", "left", "drawn", "peeks", "wins")
 _PAIRS = ("lib", "hand", "grave")
 
@@ -266,6 +266,7 @@ class Game:
         self.died, self.attacked, self.fs, self.quiet = 0, False, (), None
         self.wary = 0                     # a bit a seat: ask it whenever it could answer, not only where it matters
         self.mull = (0, 0)                # (whose hand is being looked at, how many it has sent back)
+        self.sure: tuple = ()             # the cards that lie in their owner's first hand, whatever is dealt
         self.sorted: tuple = ()           # an attacker's id for each of its blockers whose place in line is settled
         self.steal: tuple = ()            # (creature, new controller, until: "end" or the id of what holds it)
         self.delayed: tuple = ()          # (when, whose, do, data, card, label)
@@ -362,7 +363,7 @@ def view(g: Game) -> dict[str, Seen]:
             p, t = card.pt(g, o) if card.pt is not None else (card.p, card.t)
             kw = card.kw
         p, t = p + o.plus + o.ep, t + o.plus + o.et
-        extra = o.ekw + ("haste",) if "haste for good" in o.marks else o.ekw
+        extra = o.ekw
         for me, fn in statics:
             got = fn(g, me, o)
             if got is not None:
@@ -673,8 +674,7 @@ def take_control(g: Game, oid: str, seat: int, until: str) -> None:
 
 
 def enter(g: Game, oid: str, ctl: int, *, tapped: bool = False, plus: int = 0, x: int = 0, kicked: bool = False,
-          marks: frozenset = frozenset(), att: Optional[str] = None, attacking: bool = False,
-          c: Optional["Ctx"] = None) -> Obj:
+          marks: frozenset = frozenset(), att: Optional[str] = None, attacking: bool = False) -> Obj:
     """A card or token comes onto the battlefield under ``ctl``."""
     old = g.obj[oid]
     _drop(g, old)
@@ -688,13 +688,6 @@ def enter(g: Game, oid: str, ctl: int, *, tapped: bool = False, plus: int = 0, x
     plus += o.card.enters(g, o, x) if o.card.enters is not None else 0
     if "Creature" in o.card.types:
         plus += sum(max(0, seen(g, i).p) for i in g.bf if i != oid and g.obj[i].ctl == ctl and g.obj[i].card.makes == "strong young")
-    if "Creature" in o.card.types and not o.token:
-        for _ in range(sum(1 for i in g.bf if g.obj[i].ctl == ctl and g.obj[i].card.makes == "riot")):
-            if c is None or c.choose([("riot", "counter"), ("riot", "haste")], "Riot", kind="choice", source=oid,
-                                     seat=ctl)[1] == "counter":
-                plus += 1
-            else:
-                o.marks |= {"haste for good"}
     if plus:
         counters(g, oid, plus)
     if attacking and g.step in ("attack", "attacked", "blocks", "blocked", "damage"):
@@ -1065,7 +1058,7 @@ class Ctx:
         return self.back(self.exile(ref), ctl)
 
     def enter(self, oid: str, ctl: Optional[int] = None, **how: Any) -> Obj:
-        return enter(self.g, oid, self.ctl if ctl is None else ctl, c=self, **how)
+        return enter(self.g, oid, self.ctl if ctl is None else ctl, **how)
 
     def token(self, name: str, n: int = 1, *, ctl: Optional[int] = None, **how: Any) -> list[str]:
         return [token(self.g, name, self.ctl if ctl is None else ctl, **how) for _ in range(n)]
@@ -1138,9 +1131,7 @@ class Ctx:
 
 
 def uncounterable(g: Game, it: Item) -> bool:
-    if it.card.uncounterable is not None and it.card.uncounterable(it):
-        return True
-    return it.card.creature and any(g.obj[i].ctl == it.ctl and g.obj[i].card.makes == "riot" for i in g.bf)
+    return it.card.uncounterable is not None and it.card.uncounterable(it)
 
 
 # ---------------------------------------------------------------- moves
@@ -1348,8 +1339,6 @@ def _run(g: Game, what: tuple, answers: tuple, snap: Optional[Game] = None) -> N
 
 
 def _asks(g: Game, what: tuple) -> bool:
-    if any(g.obj[i].card.makes == "riot" for i in g.bf):
-        return True
     if what[0] == "resolve":
         return bool(what[1].asks)
     card = g.obj[what[1][1]].card
@@ -1996,14 +1985,22 @@ def _mulligan(g: Game) -> None:
     g.ask = Ask(seat, "mulligan")
 
 
+def _deal(g: Game, seat: int) -> None:
+    """Shuffle and draw a first hand. The cards won in a draft are in it, and the other side knows it."""
+    shuffle(g, seat)
+    sure = [i for i in g.sure if g.obj[i].owner == seat]
+    g.lib[seat][:] = sure + [i for i in g.lib[seat] if i not in sure]
+    g.known = tuple(k | set(sure) for k in g.known)
+    draw(g, seat, HAND_SIZE)
+    g.drawn[seat] = 0
+
+
 def _hand_answer(g: Game, kind: str) -> None:
     seat, taken = g.mull
     if kind == "mulligan" and taken < 5:
         for oid in list(g.hand[seat]):
             put_card(g, oid, "lib", shown=False)
-        shuffle(g, seat)
-        draw(g, seat, HAND_SIZE)
-        g.drawn[seat] = 0
+        _deal(g, seat)
         g.mull = (seat, taken + 1)
     else:
         _bottoms(g, seat, taken)
@@ -2030,17 +2027,20 @@ STEP = {"mulligan": _mulligan, "untap": _untap, "draw": _draw_step, "main1": _ma
 STEP_ANSWER = {"trigger": _trigger_target, "order": _order_answer, "cleanup": _cleanup_answer, "bottom": _bottom_answer}
 
 
-def new_game(lists: tuple[list[str], list[str]], seed: int) -> Game:
-    """Deal two lists of card names; seat 0 plays first. Stands at the first opening hand."""
+def new_game(lists: tuple[list[str], list[str]], seed: int, sure: tuple[Iterable[str], Iterable[str]] = ((), ())) -> Game:
+    """Deal two lists of card names; seat 0 plays first. Stands at the first opening hand. ``sure``: cards of each list
+    that lie in that hand."""
     g = Game(seed)
     for seat, names in enumerate(lists):
-        for name in names:
+        held = list(sure[seat])
+        for name in rng(g).sample(names, len(names)):       # an id says nothing about its card
             oid = new_id(g)
             g.obj[oid] = Obj(oid, card_named(name), seat, "lib")
             g.lib[seat].append(oid)
-        shuffle(g, seat)
-        draw(g, seat, HAND_SIZE)
-    g.drawn = [0, 0]
+            if name in held:
+                held.remove(name)
+                g.sure += (oid,)
+        _deal(g, seat)
     g.log = []
     advance(g)
     return g

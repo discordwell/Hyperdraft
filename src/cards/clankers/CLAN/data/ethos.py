@@ -89,7 +89,7 @@ CARDS = (
             on={"build": lambda s, i, r, p: C.draw(s, i, 1)}),
     chassis("Bulwark Frame", 2, 2, 6, 3, "The first program you run each turn repairs it completely.",
             on={"program": lambda s, i, r, p, card: C.repair(s, r) if s.seats[i].programs == 1 else None}),
-    chassis("Subroutine Core", 3, 2, 7, 2, "+2 power this turn each time you run a program.",
+    chassis("Subroutine Core", 3, 3, 7, 2, "+2 power this turn each time you run a program.",
             on={"program": _this_turn(2)}),
     chassis("Containment Scribe", 3, 1, 6, 2, "Each time you run a program, their workshop loses 2.",
             on={"program": lambda s, i, r, p, card: C.hurt(s, 1 - i, 2, "Containment Scribe")}),

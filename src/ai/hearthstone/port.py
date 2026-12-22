@@ -20,7 +20,8 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.cards.hearth import decks  # noqa: F401  (the cards register themselves)
-from src.engine.hearthstone_core import CARDS, MINION, SPELL, Card, Game, Illegal, Move, Side, Stone, new_game
+from src.engine.hearthstone_core import (CARDS, MINION, SIDE_FIELDS, SPELL, Card, Game, Illegal, Move, Side, Stone,
+                                         new_game)
 
 SEATS = ("p1", "p2")
 BACK = "back+"
@@ -128,6 +129,10 @@ class HearthPort:
         if a.kind in ("pick", "toss"):
             return Move(a.kind, at)
         return Move(a.kind, int(a.source or 0), at, a.modes[0] if a.modes else -1)
+
+    def moves(self, a: Action) -> list[Move]:
+        """The core's moves that ``a`` stands for: two where a stone is played straight from the hearth."""
+        return [Move("take", int(a.source or 0)), self.move(a)] if a.id.startswith(BACK) else [self.move(a)]
 
     def words(self, game: Hearth, a: Action) -> str:
         """What this port calls the move, about to be made in ``game``."""
@@ -315,7 +320,7 @@ class HearthPort:
         g = game.core
         return {"turn": g.turn, "active": g.active, "phase": g.phase, "rng": g.rng,
                 "sides": [{k: repr([(m.id, m.key, m.atk, m.hp, m.kw, m.swings, m.sick, m.frozen) for m in s.board]
-                                   if k == "board" else getattr(s, k)) for k in s.__slots__} for s in g.sides]}
+                                   if k == "board" else getattr(s, k)) for k in SIDE_FIELDS} for s in g.sides]}
 
 
 PORT = HearthPort(person=False)

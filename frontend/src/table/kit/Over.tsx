@@ -152,7 +152,7 @@ export function Announce() {
   const spots = beat ? (beat.targets ?? []).map(thing)
     : coming.beats.length ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [placeOf(coming)] : [])];
   const from = beat ? (beat.source ?? null) : id;
-  const lines = spots.filter((spot) => from === null || spot !== thing(from));
+  const lines = [...new Set(spots)].filter((spot) => from === null || spot !== thing(from)); // two blows of one fight may fall on one creature
   const origin = () => (from === (held?.id ?? id) && card.current) || (from !== null && el(thing(from))) || card.current || el('foe');
   return (
     <>

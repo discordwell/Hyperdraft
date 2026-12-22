@@ -9,6 +9,7 @@ Run it again when cards or decks have changed: play, fit, and once more from the
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import multiprocessing
 import random
@@ -35,6 +36,7 @@ class Old:
         return B.value(g, me, known) / 8
 
 
+@functools.cache
 def judge_of(name: str):
     return Old() if name == "old" else Judge.load(Path(name))
 
@@ -83,7 +85,7 @@ def _play(job) -> tuple[str, int]:
     until, n = time.time() + args.seconds, 0
     while time.time() < until:
         a, b = rng.sample(decks.CLASSES, 2)
-        movers = []
+        movers, thought = [], []
 
         def keep(g, me):
             for name, x in features(g, me).items():
@@ -91,10 +93,13 @@ def _play(job) -> tuple[str, int]:
                 much.append(x)
             rows.append(len(at))
             movers.append(me)
+            thought.append(judge.chance(g, me) if args.trust else 0.5)
 
         end = match(a, b, rng.getrandbits(40), (judge, judge), rng.choice((0.0, args.noise, 2 * args.noise)), keep)
-        for me in movers:
-            won.append(0.5 if end.winner is None else float(end.winner == me))
+        for i, me in enumerate(movers):
+            came = 0.5 if end.winner is None else float(end.winner == me)
+            # What the judge said two of its own turns later is less left to luck than how the match ended.
+            won.append(came if i + 4 >= len(movers) else (1 - args.trust) * came + args.trust * thought[i + 4])
         n += 1
     path = Path(out) / f"{args.seed}-{nth}"
     for name, x in (("at", at), ("much", much), ("rows", rows), ("won", won)):
@@ -184,6 +189,7 @@ def main() -> None:
     ask.add_argument("--procs", type=int, default=4)
     ask.add_argument("--judge", default="old")
     ask.add_argument("--noise", type=float, default=0.12)
+    ask.add_argument("--trust", type=float, default=0.0, help="how far to go by the judge's own later opinion, 0 to 1")
     ask.add_argument("--seed", type=int, default=1)
     ask.add_argument("--deals", type=int, default=200)
     ask.add_argument("--to", default="judge.json")
