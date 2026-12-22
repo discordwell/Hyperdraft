@@ -22,7 +22,7 @@ const LEAST = 0.1;
  * little of its number, and where all the numbers could be luck every card keeps next to nothing.
  */
 export function worthsOf(game: string, rows: readonly KitRow[]): KnownCards {
-  const said = drawnOf(rows.map((row) => ({ arm: { arm: "drawn", who: "strongest", take: TAKE }, row })));
+  const said = drawnOf(rows.map((row) => ({ arm: { arm: "drawn", who: "strongest", quick: false, take: TAKE }, row })));
   const all = [...said].filter(([, d]) => d.se > 0);
   const weights = all.reduce((s, [, d]) => s + 1 / d.se ** 2, 0);
   const beyond = all.reduce((s, [, d]) => s + (d.gain / d.se) ** 2 - 1, 0);
