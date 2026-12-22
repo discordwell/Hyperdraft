@@ -250,7 +250,8 @@ function committed(w: Watch, from: string, names: readonly string[], message: st
   const its = (...args: string[]): string => git(w.repo, args, { GIT_INDEX_FILE: index }).trim();
   its("read-tree", on);
   for (const f of names) its("update-index", "--add", "--cacheinfo", `100644,${its("hash-object", "-w", "--no-filters", join(from, f))},${READINGS}/${f}`);
-  const tree = its("write-tree");
+  // The rest is the trunk's own; a clone that fetches files as it needs them does not hold it all.
+  const tree = its("write-tree", "--missing-ok");
   return tree === git(w.repo, ["rev-parse", `${on}^{tree}`]).trim() ? null : its("commit-tree", tree, "-p", on, "-m", `reading: ${message}`);
 }
 
