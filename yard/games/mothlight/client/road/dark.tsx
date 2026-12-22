@@ -8,6 +8,8 @@ import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { Pile, pilesOf } from "../pages/deck.tsx";
+import { fitCards } from "../pages/offers.tsx";
 import { faceOf } from "../table.tsx";
 import { Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
@@ -74,20 +76,26 @@ function Burn(props: { readonly choice: AnswerView; readonly cards: readonly Car
   return <PickCard title={`${props.choice.says}: which card?`} cards={props.cards} wide={props.wide} keyFor={uid => keyOf(props.choice.id, uid)} back={props.back} />;
 }
 
+/** Copies of a card stand in one pile, and all of them fit as large as they can be drawn. */
 export function PickCard(props: { readonly title: string; readonly cards: readonly CardView[]; readonly wide: number; readonly keyFor: (uid: number) => string; readonly back: () => void }) {
-  const n = props.cards.length;
-  const w = n <= 14 ? 176 : n <= 24 ? 158 : 146, h = Math.round(w * 1.4);
+  const piles = pilesOf(props.cards);
+  const { face, size, gap, cols } = fitCards(piles.length, { w: props.wide - 180, h: ROOM_H }, 1, false);
+  const w = Math.round(face.w * Math.min(1.12, size)), h = Math.round((w * face.h) / face.w);
   return (
     <div style={{ position: "absolute", inset: 0, background: night(0.82), display: "flex", flexDirection: "column", alignItems: "center", gap: 18, padding: "40px 60px 34px", animation: "road-in .2s both" }}>
-      <h2 className="display" style={{ margin: 0, fontSize: 38 }}>{props.title}</h2>
-      <div data-zone="burn" style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexWrap: "wrap", gap: 14, justifyContent: "center", alignContent: "safe center", width: props.wide - 160, padding: 10 }}>
-        {props.cards.map(c => (
-          <ActionButton key={c.uid} actionKey={props.keyFor(c.uid)} className="road-pick" style={{ position: "relative" }} moveOn="answer">
-            <span className="road-thing" style={{ display: "block" }}><Card face={faceOf(c)} w={w} h={h} zone="burn" tips /></span>
-          </ActionButton>
+      <h2 className="display" style={{ margin: 0, fontSize: 38, lineHeight: "46px" }}>{props.title}</h2>
+      <div data-zone="burn" style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexWrap: "wrap", gap, justifyContent: "center", alignContent: "safe center", width: cols * (w + gap) - gap + 42, padding: "16px 20px" }}>
+        {piles.map(({ card, uids }) => (
+          <Pile key={card.uid} of={uids.length}>
+            <ActionButton actionKey={props.keyFor(card.uid)} className="road-pick" style={{ position: "relative", display: "block" }} moveOn="answer">
+              <span className="road-thing" style={{ display: "block" }}><Card face={faceOf(card)} w={w} h={h} zone="burn" tips /></span>
+            </ActionButton>
+          </Pile>
         ))}
       </div>
       <Quiet name="Back" control="back" onClick={props.back} />
     </div>
   );
 }
+/** What is left for the cards between the page's line and its way back. */
+const ROOM_H = 898 - 40 - 46 - 18 - 18 - 52 - 34 - 32;

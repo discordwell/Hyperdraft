@@ -45,7 +45,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; rea
         </TipButton>
       )}
       <ActionButton actionKey={has("leaveFence")} className="road-quiet" control="leave" moveOn="leave" style={{ position: "absolute", right: 54, bottom: 40, fontSize: 21 }}>Sail on</ActionButton>
-      {burning && !stock.removalUsed && <PickCard title={`Burn a card for ${stock.removalPrice} gold`} cards={may} wide={wide} keyFor={uid => `removeCard:${uid}`} back={() => setBurning(false)} />}
+      {burning && may.length > 0 && !stock.removalUsed && <PickCard title={`Burn a card for ${stock.removalPrice} gold`} cards={may} wide={wide} keyFor={uid => `removeCard:${uid}`} back={() => setBurning(false)} />}
     </Place>
   );
 }
