@@ -24,8 +24,8 @@ import { revealed } from "./ops/lights.ts";
 import { behindWalls, foesTurnStarts, guardKept, guardLeft, handStays, rowTurnStart, saltedNow, stayFirst } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
 import { falls, hitBacks, unbattered } from "./ops/walls.ts";
-import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, saysOf, seenInDark, shutBy } from "./foes/index.ts";
-import { blocksBack, heldCards } from "./foes/holds.ts";
+import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, hearsCracks, saysOf, seenInDark, shutBy } from "./foes/index.ts";
+import { blocksBack, heldCards, drawLength } from "./foes/holds.ts";
 import { cardName, coursePort, emitAbout, foeName, hitOutside, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
@@ -769,7 +769,7 @@ export const course: Mechanic = {
       // A light set down falls on the foes as it is built, before the cards to its right fire (rule light.fell-shy): a
       // night thing in the dark then shies, though the front foe falls later in the same Work (T5 r1 finding F4).
       for (const uid of layLent(es, c, row, r.t.seamMetal[placeIndex(c.place)]!)) emitAbout(es, "raised", 1, { card: uid });
-      const port = coursePort(es);
+      const { port, cracked } = hearsCracks(es, coursePort(es));
       const built = (card: number) => {
         port.built(card);
         shy(es, c, r.t);
@@ -790,7 +790,7 @@ export const course: Mechanic = {
       // Keepsake point `stay` (Salt Pouch), then what the foes' turn is measured from (Crust of Bread).
       stayFirst(c, port, new Set(laid.map((l) => l.uid)), atPoint("stay", { es, c, n: 0 }));
       foesTurnStarts(c, es.run.hp, es.enc.player.block);
-      foesCount(es, c, laid, end.heard, port.foesAsk?.tally ?? []);
+      foesCount(es, c, laid, end.heard, port.foesAsk?.tally ?? [], cracked);
     },
   },
   // Said once on the hand's line (protocol text.ts); plain words, no rule id (LN34).
@@ -830,12 +830,12 @@ export const course: Mechanic = {
   },
   beforeBlock,
   afterHit,
-  // The turn's draw (rule course.draw): the course's length and `drawOver`, the chassis's own change, and the found cards'
+  // The turn's draw (rule course.draw): the course's length (`drawLength`) and `drawOver`, the chassis's own change, and the found cards'
   // (B12, `foundDraw`); then the keepsakes' points, `firstHand` on a fight's first turn (Hobnail Boots) and `draw`.
   draw: (es, s, chassis) => {
     const c = st(s);
     const t = courseTuning(es.game);
-    const n = (t.draw === "over" ? c.len + t.drawOver : t.drawFixed) + (chassis - es.game.content.tuning.draw) + foundDraw(es.game, es.run.deck, t);
+    const n = (t.draw === "over" ? drawLength(c) + t.drawOver : t.drawFixed) + (chassis - es.game.content.tuning.draw) + foundDraw(es.game, es.run.deck, t);
     return atPoint("draw", { es, c, n: es.enc.turn === 1 ? atPoint("firstHand", { es, c, n }) : n });
   },
   intentHidden: (es, s, enemy) => {
