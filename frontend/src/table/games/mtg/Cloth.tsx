@@ -63,6 +63,16 @@ export function Tree({ x, y, h, dyes, seed }: { x: number; y: number; h: number;
   return <Woven job={{ what: 'tree', h, dyes, k, seed }} style={{ left: u(x - w / 2), top: u(y - up), width: u(w), height: u(up + foot) }} />;
 }
 
+/** The end: the loser's half comes off the loom, from its edge to its hem, and the bare warp is left. */
+export function Bare({ l, who }: { l: Layout; who: Who }) {
+  const { y, hang } = l.hem[who], top = who === 'foe' ? 0 : y + hang, n = l.phone ? 60 : 150;
+  const loose = useMemo(() => Array.from({ length: n }, (_, i) => {
+    const end = `${(100 - 13 * Math.abs(Math.sin(i * 12.9) * 43758.5 % 1)).toFixed(1)}%`;
+    return `${((i / n) * 100).toFixed(2)}% ${end}, ${(((i + 1) / n) * 100).toFixed(2)}% ${end}`;
+  }).join(', '), [n]);
+  return <div className="ty-bare" data-who={who} style={{ top: u(top), height: u(who === 'foe' ? y + hang : l.H - top) }}><i style={{ clipPath: `polygon(0 0, ${loose}, 100% 0)` }} /></div>;
+}
+
 /** The ribs of the warp over everything that is woven. */
 export function Ribs() {
   const tile = useMemo(() => {

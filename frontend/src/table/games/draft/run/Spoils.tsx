@@ -5,11 +5,13 @@ import { draft, type Settled } from './api';
 import { Cloth, Disc, PeopleDefs, Person } from '../car';
 import { Slices } from './piles';
 import type { PartProps } from './RunPage';
+import { Theirs } from './Theirs';
 import { Cards, fit, useCarried, useGlide, usePhone, useRoom } from './touch';
 import { Window, countOf } from './Window';
 
 export function Spoils({ run, does, show }: PartProps<Settled>) {
   const { name, cards } = run.spoils!;
+  const watch = run.guest !== null;
   const [held, setHeld] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -26,12 +28,13 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
   };
   return (
     <Cards className="dr-spoils" cards={run.cards}
-      onTap={(n) => (cards.includes(n) ? setHeld((was) => (was === n ? null : n)) : 'read')}
-      onDrop={(n, place) => { if (cards.includes(n)) setHeld(place === 'mine' ? n : null); }}>
+      onTap={(n) => (!watch && cards.includes(n) ? setHeld((was) => (was === n ? null : n)) : 'read')}
+      onDrop={(n, place) => { if (!watch && cards.includes(n)) setHeld(place === 'mine' ? n : null); }}>
       <div ref={root} className="dr-car dr-spoils-in">
         <PeopleDefs />
         <Sky run={run} held={held} name={phone ? null : name} />
-        <h1>You beat {name}. Take a card: it starts the next match in your hand, an eighth card.</h1>
+        <h1>{watch ? `${run.guest!.name ?? 'Your AI'} beat ${name} and takes a card: it starts the next match in its hand, an eighth card.`
+          : `You beat ${name}. Take a card: it starts the next match in your hand, an eighth card.`}</h1>
         <div ref={own} className="dr-spread" style={{ '--w': `${size.width}px`, '--across': size.across } as CSSProperties}>
           <div className="dr-pack-cards">
             {cards.map((n) => (n === held ? <span key={n} className="dr-hole" /> : (
@@ -40,8 +43,12 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
           </div>
         </div>
         <Yours run={run} held={held} phone={phone}>
-          <button type="button" className="dr-go" data-small="" disabled={busy} onClick={() => void take(null)}><Disc /><span>Take none</span></button>
-          <button type="button" className="dr-go" disabled={!held || busy} onClick={() => void take(held)}><Disc green={held !== null && !busy} /><span>{held ? 'Take it' : 'Take one'}</span></button>
+          {watch ? <Theirs>Choosing</Theirs> : (
+            <>
+              <button type="button" className="dr-go" data-small="" disabled={busy} onClick={() => void take(null)}><Disc /><span>Take none</span></button>
+              <button type="button" className="dr-go" disabled={!held || busy} onClick={() => void take(held)}><Disc green={held !== null && !busy} /><span>{held ? 'Take it' : 'Take one'}</span></button>
+            </>
+          )}
         </Yours>
       </div>
     </Cards>

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { MagicFace, Pip } from '../../../magic';
 import { Back, Booster, Cloth, Disc, PeopleDefs, Person, Tag } from '../car';
+import { Theirs } from './Theirs';
 import { Wrap } from '../wrap';
 import { draft, type Picking } from './api';
 import { Slices } from './piles';
@@ -10,13 +11,15 @@ import { Cards, fit, useCarried, useGlide, usePhone, useRoom } from './touch';
 import { Window, countOf } from './Window';
 
 const LEAVE_MS = 380;
+const SEEN_MS = 1100; // what an AI took lies lifted out for so long before the pack goes on
 const opened = (run: Picking) => `hyperdraft:draft:opened:${run.id}:${run.round}`;
 const FULL = 14;
 
-export function Pick({ run, does, show }: PartProps<Picking>) {
+export function Pick({ run, does, show, coming }: PartProps<Picking>) {
+  const watch = run.guest !== null;
   const [taken, setTaken] = useState<string[]>([]);
   const [leaving, setLeaving] = useState(false);
-  const [sealed, setSealed] = useState(() => isSealed(run));
+  const [sealed, setSealed] = useState(() => !watch && isSealed(run));
   const root = useRef<HTMLDivElement>(null);
   const phone = usePhone();
 
@@ -47,6 +50,28 @@ export function Pick({ run, does, show }: PartProps<Picking>) {
     setLeaving(false);
   }, [ready, last, run, toward, does, chosen, show]);
 
+  // The person's AI has picked: its two cards go to its pile, then the pack goes on.
+  const next = useRef(coming);
+  next.current = coming;
+  const moved = !!coming;
+  useEffect(() => {
+    if (!moved) return;
+    setTaken(next.current!.pool.filter((n) => run.pack.includes(n)));
+    const hand = setTimeout(() => {
+      setLeaving(true);
+      handOn(root.current, run.pack.length <= run.take ? null : toward, run.passing);
+    }, SEEN_MS);
+    const over = setTimeout(() => {
+      setTaken([]);
+      setLeaving(false);
+      show(next.current!);
+    }, SEEN_MS + LEAVE_MS);
+    return () => {
+      clearTimeout(hand);
+      clearTimeout(over);
+    };
+  }, [moved, run, toward, show]);
+
   const open = useCallback(() => {
     try {
       sessionStorage.setItem(opened(run), '1');
@@ -55,6 +80,7 @@ export function Pick({ run, does, show }: PartProps<Picking>) {
   }, [run]);
 
   useEffect(() => {
+    if (watch) return;
     const key = (e: KeyboardEvent) => {
       if ((e.key !== 'Enter' && e.key !== ' ') || (document.activeElement as HTMLElement | null)?.closest('[data-card], button, a')) return;
       e.preventDefault();
@@ -63,7 +89,7 @@ export function Pick({ run, does, show }: PartProps<Picking>) {
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, [sealed, open, pass]);
+  }, [watch, sealed, open, pass]);
 
   // A new pack comes out of the hand on the other side, or out of the packet just torn.
   const from = () => root.current?.querySelector(sealed || run.pack.length === FULL ? '[data-wrap]' : `[data-packet="${run.passing === 'left' ? 3 : 1}"]`)?.getBoundingClientRect() ?? null;
@@ -71,19 +97,19 @@ export function Pick({ run, does, show }: PartProps<Picking>) {
 
   return (
     <Cards className="dr-pick" cards={run.cards}
-      onTap={(name) => (run.pack.includes(name) ? take(name) : 'read')}
+      onTap={(name) => (!watch && run.pack.includes(name) ? take(name) : 'read')}
       onDrop={(name, place) => {
-        if (run.pack.includes(name) && (place === 'mine') !== taken.includes(name)) take(name);
+        if (!watch && run.pack.includes(name) && (place === 'mine') !== taken.includes(name)) take(name);
       }}>
       <div ref={root} className="dr-car dr-pick-in" data-leaving={leaving ? '' : undefined} data-few={!sealed && run.pack.length <= 7 ? '' : undefined}>
         <PeopleDefs />
         <Table run={run} taken={taken} lit={!leaving} phone={phone} sealed={sealed} />
         {sealed ? <Packet run={run} onOpen={open} /> : <Pack run={run} taken={taken} phone={phone} />}
         <Mine run={run} taken={taken} phone={phone} sealed={sealed}>
-          <button type="button" className="dr-go" disabled={!ready && !sealed} onClick={() => (sealed ? open() : void pass())}>
+          {watch ? <Theirs>Choosing</Theirs> : <button type="button" className="dr-go" disabled={!ready && !sealed} onClick={() => (sealed ? open() : void pass())}>
             <Disc green={ready || sealed} />
             <span>{sealed ? 'Open it' : last ? `Take the last ${run.pack.length === 1 ? 'one' : 'two'}` : ready || leaving ? `Pass to ${whom}` : taken.length ? 'One more' : `Take ${run.take === 1 ? 'one' : 'two'}`}</span>
-          </button>
+          </button>}
         </Mine>
       </div>
     </Cards>
@@ -217,7 +243,7 @@ function Pack({ run, taken, phone }: { run: Picking; taken: string[]; phone: boo
         </div>
       )}
       {run.gone.length > 0 && !phone && (
-        <div className="dr-went"><span>Gone since you had it</span>{run.gone.map((n) => <div key={n} data-card={n} className="dr-went-card"><MagicFace id={n} card={run.cards[n]} size="tiny" /></div>)}</div>
+        <div className="dr-went"><span>{run.guest ? 'Gone since last time' : 'Gone since you had it'}</span>{run.gone.map((n) => <div key={n} data-card={n} className="dr-went-card"><MagicFace id={n} card={run.cards[n]} size="tiny" /></div>)}</div>
       )}
     </div>
   );

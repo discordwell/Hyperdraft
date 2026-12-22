@@ -1,6 +1,8 @@
 """A whole draft over HTTP: packs, deck, three matches, the record, with a restart of the server at every stage."""
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -113,6 +115,113 @@ def test_a_draft_with_a_card_that_has_left_the_packs_says_so(client):
     restart()
     assert client.get(f"/api/table/{match}").status_code == 410
     assert client.get(run).status_code == 410
+
+
+def test_a_draft_keeps_its_match_when_the_disk_does_not_answer(client, monkeypatch):
+    """The match was given up for good, though its file was only out of reach for a moment (2026-12-22)."""
+    page = client.post("/api/draft", json={"seed": 5}).json()
+    run = f"/api/draft/{page['id']}"
+    while page["phase"] == "pick":
+        page = client.post(f"{run}/pick", json={"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]}).json()
+    match = client.post(f"{run}/play").json()["match"]
+    while client.get(f"/api/table/{match}", params={"since": 999, "wait": 1}).json()["turn"] != "you":
+        pass
+    read = Path.read_text
+    for out_of_reach in (page["id"], match):
+        def reading(path, *a, **k):
+            if path.stem == out_of_reach:
+                raise OSError(24, "Too many open files")
+            return read(path, *a, **k)
+        restart()
+        with monkeypatch.context() as now:
+            now.setattr(Path, "read_text", reading)
+            assert client.get(run).status_code == client.post(f"{run}/play").status_code == 503
+            assert client.get(f"/api/table/{match}").status_code == (503 if out_of_reach == match else 200)
+        restart()
+        assert client.post(f"{run}/play").json()["match"] == match
+
+
+@pytest.fixture
+def visit(tmp_path, monkeypatch):
+    """The site with a visiting AI at its door: ``call`` uses a tool, ``open`` is the client of the person's page."""
+    from src.server import guests
+    from src.server.main import app
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    monkeypatch.setattr(guests, "GLANCE_S", 0.0)
+    monkeypatch.setattr(guests, "WAIT_S", 0.2)
+    with TestClient(app) as c:
+        def call(tool, **given):
+            said = c.post("/mcp", headers={"accept": "application/json, text/event-stream"}, json={
+                "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": given}}).json()
+            return said["result"]["content"][0]["text"]
+        yield call, c
+
+
+def test_an_ai_drafts_with_one_code_from_the_packs_through_its_matches(visit):
+    call, c = visit
+    page = c.post("/api/draft", json={"seed": 5, "guest": True}).json()
+    run, code = f"/api/draft/{page['id']}", page["guest"]["code"]
+    said = call("sit", code=code, name="Claude")
+    assert page["id"] not in said and c.get(run).json()["guest"]["name"] == "Claude"
+    while (page := c.get(run).json())["phase"] == "pick":
+        assert all(n in said for n in page["pack"])
+        assert client_refused(c, run, "pick", {"cards": page["pack"][:page["take"]], "made": page["picks"]["made"]})
+        wrong = call("play", code=code, moves=["Black Lotus", page["pack"][0]])
+        assert "not in this pack" in wrong and c.get(run).json()["picks"] == page["picks"]
+        said = call("play", code=code, moves=[n.upper() for n in page["pack"][:page["take"]]])
+        if page["picks"]["made"] % 8 == 3:
+            restart()
+            draft._guests.clear()
+            assert "Pack " in call("look", code=code)
+    assert "nothing I know" in call("play", code=code, moves=["lands:W" + "9" * 5000])
+    out, kept = page["deck"]["spells"][0], page["deck"]["spells"]
+    into = next(n for n in page["pool"] if n not in kept)
+    assert client_refused(c, run, "deck", page["deck"]) and client_refused(c, run, "play", None)
+    call("play", code=code, moves=[f"out:{out}", f"in:{into}"])
+    page = c.get(run).json()
+    assert into in page["deck"]["spells"] and out not in page["deck"]["spells"] and page["size"] == 40
+    for n, won in enumerate((True, False, True)):
+        said = call("play", code=code, moves=[("begin", '["begin"]')[n % 2]])
+        page = c.get(run).json()
+        assert page["phase"] == "play" and "Turn 1" in said
+        assert page["guest"]["code"] is None and code not in c.get(f"/api/table/{page['matches'][-1]['match']}").text   # a link to watch opens no seat
+        call("note", code=code, text=f"Noted in match {n}")
+        match = table._seated[page["matches"][-1]["match"]].match
+        assert match.board()["you"]["hand_size"] == 7 + (page["prize"] is not None)
+        if n == 1:
+            restart()
+            draft._guests.clear()
+            assert "Turn 1" in call("look", code=code)      # the same code, in the match
+            match = table._seated[page["matches"][-1]["match"]].match
+        seated = c.portal.call(table._at, page["matches"][-1]["match"])
+        seated.match.concede(next(s for s in seated.match.seats if (s == seated.match.you) is not won))
+        c.portal.call(seated.save)
+        said = call("wait", code=code)
+        page = c.get(run).json()
+        assert page["matches"][-1]["won"] is won and f"Noted in match {n}" in said.split("The table:")[1]
+        if won and n < 2:
+            assert page["phase"] == "spoils" and any(n in said for n in page["spoils"]["cards"])
+            call("play", code=code, moves=[page["spoils"]["cards"][0]])
+            assert c.get(run).json()["prize"] == page["spoils"]["cards"][0]
+    assert page["phase"] == "over" and page["record"] == [2, 1] and "The draft is over" in call("look", code=code)
+
+
+def client_refused(c, run, what, body) -> bool:
+    """Nobody at the page moves for the AI that sits there."""
+    return c.post(f"{run}/{what}", json=body).status_code == 409
+
+
+def test_a_guest_is_not_told_what_the_others_drafted(visit):
+    call, c = visit
+    page = c.post("/api/draft", json={"seed": 6, "guest": True}).json()
+    run, code = f"/api/draft/{page['id']}", page["guest"]["code"]
+    call("sit", code=code, name="Claude")
+    while (page := c.get(run).json())["phase"] == "pick":
+        call("play", code=code, moves=page["pack"][:page["take"]])
+    said = call("play", code=code, moves=["begin"]) + call("think", code=code) + call("look", code=code)
+    match = table._seated[c.get(run).json()["matches"][-1]["match"]].match
+    theirs = set(match.setup.options["lists"][1 - match.setup.guest]) - set(match.setup.options["lists"][match.setup.guest])
+    assert "drafted" in said and not [n for n in theirs if n in said]
 
 
 @pytest.mark.parametrize("change", ["the cube", "how the others choose", "what a run keeps"])
