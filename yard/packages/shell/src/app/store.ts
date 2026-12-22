@@ -254,7 +254,7 @@ export class Store<G extends GameShape> {
       const { engine, slice, views } = this.game;
       const obs = engine.observe(state);
       const shell = this.shellState();
-      return views.route(slice.model({ obs, shown: obs, view: engine.present(state), legal: engine.legal(obs), local: slice.init(), shell }), shell).view === "fight";
+      return views.route(slice.model({ obs, shown: obs, view: engine.present(state), legal: engine.legal(obs), local: slice.init(), shell, profile: this.profileNow() }), shell).view === "fight";
     } catch {
       return false;
     }
