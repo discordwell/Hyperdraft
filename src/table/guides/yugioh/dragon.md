@@ -4,7 +4,7 @@ Two speeds. Fast: Kaibaman gives himself up for a Blue-Eyes from your hand, the 
 
 ## What to keep
 
-A big dragon in hand is only as good as the card that brings it: Kaibaman, the Chick, or a discard followed by Call of the Haunted, Premature Burial or Monster Reborn. Graceful Charity and Lightning Vortex want a Blue-Eyes thrown away. Hold Dragon's Mirror until their answers to a summon are gone: it costs you the whole graveyard.
+A big dragon in hand is only as good as the card that brings it: Kaibaman, the Chick, Trade-In, or a discard followed by Call of the Haunted, Premature Burial or Monster Reborn. The White Stone of Legend is the best thing to throw away: it fetches a Blue-Eyes from wherever it goes to the graveyard, and Kaibaman or Trade-In uses that one the same turn. Hold Dragon's Mirror until their answers to a summon are gone: it costs you the whole graveyard.
 
 ## Lines
 
@@ -12,7 +12,7 @@ Discard Blue-Eyes to Graceful Charity or Lightning Vortex, then Call of the Haun
 
 Masked Dragon set in defence: they attack, and another stands there. Three of them fill the graveyard by themselves.
 
-Armed Dragon LV3 that lives to your next turn becomes LV5, and LV5 that destroys a monster becomes LV7.
+The White Stone set in defence: when they destroy it, a Blue-Eyes comes to your hand.
 
 Stamping Destruction with any Dragon in play: a card of theirs and 500.
 

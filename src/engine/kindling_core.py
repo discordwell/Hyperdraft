@@ -13,7 +13,7 @@ A turn: draw two cards (the first turn of the match draws one). Then, in any ord
   never in the deck: whatever its lights allow, it can become. Damage and lights stay;
 - play **charms**, set a **place** (one lies there for both sides), use a power that says "once a turn";
 - **step back**, once a turn: the front changes places with one on the bench and leaves a light for each size above small;
-- **attack** with the front. An attack asks for a number of lights and does not use them up. It ends the turn. The side
+- **attack** with the front. An attack asks for a number of lights (a small creature's for none) and does not use them up. It ends the turn. The side
   that begins cannot attack in its first turn.
 
 A creature with no health left falls: one, two or three of its side's candles go out, for a small, grown or vast one, its
@@ -49,6 +49,7 @@ class Per:
 
 
 Amount = Union[int, Per]
+MIRROR = Per(1, "mirror")  # an attack as hard as the enemy in front could hit
 
 
 @dataclass(frozen=True)
@@ -321,6 +322,8 @@ def count(st: State, side: int, b: Optional[Being], what: str) -> int:
         return len(set(b.lights))
     if what == "hurt":
         return b.hurt
+    if what == "haunts":
+        return len(b.gifts)
     if what == "fed":
         return me.fed
     if what == "bench":
@@ -372,7 +375,7 @@ def holds(st: State, side: int, b: Optional[Being], when: str) -> bool:
 def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None) -> int:
     """What one blow of this attack takes from ``on`` (the enemy in front if none is named)."""
     on = on or st.sides[1 - side].front
-    n = _mirrored(st, side) if a.hit == Per(1, "mirror") else amount(st, side, b, a.hit)
+    n = _mirrored(st, side) if a.hit == MIRROR else amount(st, side, b, a.hit)
     for d in a.does:
         if d.op == "harder" and holds(st, side, b, d.when):
             n += amount(st, side, b, d.n)
@@ -393,7 +396,7 @@ def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None)
 def _mirrored(st: State, side: int) -> int:
     """The hardest the enemy in front could hit, whatever lights it holds."""
     foe = st.sides[1 - side].front
-    return max((amount(st, 1 - side, foe, a.hit) * a.times for a in foe.form.attacks if a.hit != Per(1, "mirror")),
+    return max((amount(st, 1 - side, foe, a.hit) * a.times for a in foe.form.attacks if a.hit != MIRROR),
                default=0) if foe else 0
 
 
@@ -592,11 +595,13 @@ def playable(st: State, side: int, card: Card) -> bool:
             return False
         if d.op in ("draw", "seek", "gulp") and not me.deck:
             return False
-        if d.op == "fast" and (me.fed or feeds(st, side) <= 0):
+        if d.op == "refill" and (len(me.hand) - 1 >= d.n or not me.deck):
+            return False
+        if d.op == "reap" and (me.front is None or not me.front.lights or me.front.asleep or not me.deck):
             return False
         if d.op == "back" and len(me.bench) >= BENCH:
             return False
-        if d.who == "foe" and foe.front is None:
+        if d.who == "foe" and foe.front is None or d.who == "bench unlit" and all(b.lights for b in me.bench):
             return False
         if d.who == "front" and me.front is None:
             return False
@@ -845,6 +850,15 @@ def _put_out(st: State, side: int, n: int) -> None:
         st.tell("candles", side=side, n=n, left=s.candles)
 
 
+def _was(book: Book, seed: Card, form: Card) -> tuple[Card, ...]:
+    """The forms between the small one and what it became."""
+    if form is seed:
+        return ()
+    if seed.id in form.after:
+        return (seed,)
+    return (seed, next(book.cards[i] for i in form.after if seed.id in book.cards[i].after))
+
+
 def _whom(st: State, side: int, b: Optional[Being], who: str, targets: tuple[str, ...]) -> list[Being]:
     me, foe = st.sides[side], st.sides[1 - side]
     if who == "self":
@@ -862,6 +876,8 @@ def _whom(st: State, side: int, b: Optional[Being], who: str, targets: tuple[str
         return list(foe.bench)
     if who == "bench":
         return list(me.bench)
+    if who == "bench unlit":
+        return [x for x in me.bench if not x.lights]
     if who == "mine":
         return me.beings()
     if who == "everyone else":
@@ -880,10 +896,10 @@ def run(st: State, side: int, b: Optional[Being], does: tuple[Do, ...], targets:
         n = amount(st, side, b, d.n) if d.n else 0
         if op == "draw":
             _draw(st, side, n)
+        elif op == "refill":
+            _draw(st, side, n - len(me.hand))
         elif op == "feeds":
             me.feeds += n
-        elif op == "fast":  # no more feeding this turn
-            me.feeds = -9
         elif op == "relight":
             n = min(n, CANDLES - me.candles)
             if n > 0:
@@ -908,15 +924,19 @@ def run(st: State, side: int, b: Optional[Being], does: tuple[Do, ...], targets:
                 me.pile.remove(held)
                 me.hand.append(held)
                 st.tell("regain", side=side, id=held[0])
-        elif op == "back":  # a ghost lives again, as the small one it was
+        elif op == "back":  # a ghost lives again as what it was
             ghost = next(g for g in me.ghosts if g[0] == targets[0])
             me.ghosts.remove(ghost)
             again = Being(ghost[0], ghost[2], st.turn)
+            again.form, again.past, again.lights = ghost[1], _was(st.book, ghost[2], ghost[1]), ghost[1].ghost_lights
             st.tell("back", side=side, id=ghost[0])
             if me.front is None:
                 _come_forward(st, side, again)
             else:
                 me.bench.append(again)
+        elif op == "feast":  # b eats every ghost on the table
+            for ghost in [*me.ghosts, *foe.ghosts]:
+                _eat(st, side, b, take_ghost(st, ghost[0]))
         elif op == "eat ghost":  # b, or the second target, eats the first
             ghost = take_ghost(st, targets[0]) if targets else None
             if ghost is not None:
@@ -944,10 +964,8 @@ def _to_one(st: State, side: int, b: Optional[Being], d: Do, op: str, n: int, x:
         _gain_lights(st, x, (d.light,) * n)
     elif op == "unlight":
         _lose_lights(st, owner, x, n)
-    elif op == "reap":  # its lights go out, and each is a card for its side
-        n = len(x.lights)
-        _lose_lights(st, owner, x, n)
-        _draw(st, owner, n)
+    elif op == "reap":  # a card for each light it holds
+        _draw(st, owner, len(x.lights))
     elif op == "gulp":  # it is fed the next n cards of the deck
         for _ in range(min(n, len(me.deck))):
             held = me.deck.pop()
