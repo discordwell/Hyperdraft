@@ -1,0 +1,46 @@
+{
+ "second_match": "yes, at once",
+ "why": "I won both matches: Regular in round 4, 11-0 (match 33f077c165084f6d), and Hard in round 8 from 4-8 down (match a1f75deff6be4cdf). Every turn asks one question I care about: what is behind that curtain, and can I afford to be wrong? The sides play differently enough that the second match felt like another game. The only dull stretch was the Regular guard, who put up no fight. I would skip Regular from now on.",
+ "best_moment": "Hard match, round 8, me guarding at 4-8. I laid a worthless card behind two alarms that the thieves had no crew for. They walked past both, the counter climbed to 'A lie -5, you win' against their 3 cards, the curtain tore, and I had won. Two rounds earlier another bluff behind three doors had cost them all 11 of their money and 3 of their 4 cards. Pictures: shots/hard-walks-into-lie.png, shots/bluff-worked.png.",
+ "hard": "Mostly strong. On its first turn it played Press Conference to make me show the cell, then Broken Curfew to walk past my two unclosed doors, and took 3 points. Later it drew up to 4 cards so that a 3-card burn could not kill it, and used Counterfeit Oracle to test a suspicious cell safely. The laughable move was the last one: leading 8-4 with 10 money, against my empty hand, it walked on into a lie that would kill it when it could still have turned back.",
+ "their_turn": "Easy to follow and short: 3 to 10 seconds. Each card is shown large with its one sentence, and each door is its own scene with both purses in sight. When I guard, their turn is also mine, because I choose whether to close each door. I always knew why I lost something, except with the Helpful Knife (finding 3).",
+ "findings": [
+  {
+   "weight": "spoils-it",
+   "what": "The Night Shift on Regular, the opponent the door offered me, does not defend itself. In four rounds it never put a door before a cell. Each round it laid a card or two on open ladders and I walked in. 4 of the 5 cards were monsters, and I won 11-0 without needing to understand doors, crew or money.",
+   "how_to_see_it": "Play The Graves Job against The Night Shift on Regular and break into every curtain each turn.",
+   "proof": "Match 33f077c165084f6d, rounds 1-4; ~/lab/evening/scp/shots/match1-win.png and match1-r4-sheet.png. Small check afterwards with the bot's own thinking on both sides (~/lab/evening/scp/doors.py, thieves Graves on Regular): the Night Shift on Regular won 3 of 10, 2 of the 10 were over in round 3, and 33 of the 38 cards it laid in rounds 1-4 had no door at that moment. In the same check Regular won 6 of 10 with the Black Files and 7 of 10 with the Long Corridor, so it looks like this deck on Regular, not Regular as a whole.",
+   "cause": "Likely, not proven: ~/wt/evening/src/ai/scp/bot.py:29 gives Regular guards a look-ahead of 0 turns after their own, and this deck has only 8 doors (~/wt/evening/src/cards/scp/site.py:39-42). On Hard in the same check it also laid most cards bare (26 of 31) but won 5 of 6, so bare cells alone are not the fault."
+  },
+  {
+   "weight": "spoils-it",
+   "what": "Hard threw away a match it was winning. At 8 of 9 points, with 3 cards, 10 money and my hand empty, it walked past an alarm that made a lie burn 4, then past the no-turning-back door that made it 5. It could have turned back at the first alarm and waited.",
+   "how_to_see_it": "As guards, put Camera Choir in front of a closed Blindfold Theater, lay any non-monster behind them with 1 heat, and close the Choir when they come.",
+   "proof": "Match a1f75deff6be4cdf, round 8; ~/lab/evening/scp/shots/hard-walks-into-lie.png (3 cards in hand, 'A lie -4 you win', then -5).",
+   "cause": "Not pinned down. The choice is made in think() in ~/wt/evening/src/ai/scp/bot.py, which averages playouts over worlds dealt from its own view; the doubt about a curtain is belief() in ~/wt/evening/src/ai/scp/quick.py:41. My guess is that it rates a doored cell too likely to be a monster when being wrong loses the match."
+  },
+  {
+   "weight": "small",
+   "what": "Stealing The Helpful Knife burns 2 of your cards, but the full-screen reveal says only 'Stolen +1'. Two cards vanish from your hand and nothing there says why. I took it for a bug, twice in one round.",
+   "how_to_see_it": "Steal The Helpful Knife from the Night Shift (it runs three) and read the big screen.",
+   "proof": "Match 33f077c165084f6d, round 3, cell 2 and then the office; ~/lab/evening/scp/shots/knife-1.png shows 'Stolen +1' and nothing else, while my discard pile went from 6 to 8.",
+   "cause": "~/wt/evening/frontend/src/table/games/scp/Reveal.tsx: the 'burns -n' label is drawn only when the outcome is not points, so a steal that also burns shows the cards flying but no number or reason. The card's rule is at ~/wt/evening/src/cards/scp/guards.py:98."
+  },
+  {
+   "weight": "small",
+   "what": "Two red flame signs on door cards look nearly alike and mean different things: one burns the thieves' cards, the other adds heat to the cell. I read Blindfold Theater's '1' as 'burns 1 card' and planned a whole turn on it.",
+   "how_to_see_it": "Compare The Doorbreaker Team (5, burn 1) with The Blindfold Theater (4, heat 1) in a phone hand.",
+   "proof": "Match a1f75deff6be4cdf, round 7: the thieves passed the Theater with 'walks on: 1 heat' and lost no card. The Doorbreaker sign is in ~/lab/evening/scp/shots/burn-sign-hand.png.",
+   "cause": "~/wt/evening/frontend/src/table/games/scp/Face.tsx:27 gives both signs the same red style; the shapes are at marks.tsx:10 and :12 in the same folder."
+  },
+  {
+   "weight": "small",
+   "what": "A cell takes at most three doors, and the board does not say so. The fourth door slides back to your hand without a word; the only hint is that this one ladder is not outlined while you drag.",
+   "how_to_see_it": "As The Long Corridor, drag a fourth door onto a ladder that already has three.",
+   "proof": "Match a1f75deff6be4cdf, rounds 5 and 6: The Black Vault dropped on cell 1 came back both times, with no action spent and no note.",
+   "cause": "~/wt/evening/src/engine/scp_core.py:37 and :476 leave the move out of the list. My reading of up() in ~/wt/evening/frontend/src/table/play.tsx is that a drop only explains itself over a card, not over a place."
+  }
+ ],
+ "one_change": "Make the Night Shift on Regular defend itself: a door before its hot cell by round 2, so that a first match already has the scene at the door, which is the best thing in the game.",
+ "what_is_good": "Nearly everything. The idea is bold and its own, and the look is unlike the usual dark card table: white cells, red curtains, a teal sewer, a match that burns as you carry it. The panel on a curtain gives the exact price of being wrong and what it could be, and every price and burn I checked came true. The break-in is a real scene on both sides, and the painting filling the screen pays it off. Undo stands by the hand and says why it cannot. The phone layout is as good as the desk one. No page errors in either match. Limits: I saw 3 of the 8 decks, one match each way, and heard no sound."
+}

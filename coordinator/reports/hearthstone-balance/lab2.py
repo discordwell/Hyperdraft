@@ -169,12 +169,12 @@ if __name__ == '__main__':
     only = None
     if how == 'vs':
         la, lb, n, k = rest[0], rest[1], int(rest[2]), int(rest[3]); only = rest[4].split(',') if len(rest) > 4 and rest[4][0].isupper() else None
-        jobs = []
+        jobs = []; off = next((int(x[4:]) for x in sys.argv if x.startswith('off=')), 0); rng = random.Random(1 + off) if off else rng
         for s in range(n):
             a, b = rng.sample(C, 2)
             if only: a = rng.choice(only); b = rng.choice([c for c in C if c != a])
             if 'mirror' in sys.argv: a = b = C[s % len(C)]
-            jobs += [(a, b, s, la, lb), (a, b, s, lb, la)]
+            jobs += [(a, b, s + off, la, lb), (a, b, s + off, lb, la)]
     else:
         la = lb = rest[0]; n, k = int(rest[1]), int(rest[2]); only = rest[3].split(',') if len(rest) > 3 and rest[3][0].isupper() else None
         pair = next((set(x[5:].split(',')) for x in sys.argv if x.startswith('pair=')), None)

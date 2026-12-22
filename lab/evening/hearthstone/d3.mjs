@@ -1,0 +1,1 @@
+export default async({S,play,FIRE,at,hit,endturn,hand,hov,wait,tap,page,log,text})=>{ await hov([[107,169]]); await hov([[143,169]]); await hit('Grinning','Hearth Keeper','gk'); await hit('Pyre','Kuro','pt'); await play('Pit',FIRE); await play('Everything',[195,330],'eb'); await play('Drink',[54,95],'dr'); await wait(600); await S('q'); await play('Coal',[320,370]); }

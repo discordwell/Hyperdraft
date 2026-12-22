@@ -1,0 +1,1 @@
+export default async({S,play,FIRE,at,hit,wait,page,tap,watch,hov,hand,log,endturn})=>{const g=(await hand()).pop(); await hov([[g[1]+20,g[2]]]); await play('Ash',[320,370],'ash'); await hit('Smoke','Shade','sh'); await endturn(); for(const h of (await hand()).slice(-2)) await hov([[h[1],h[2]]]); }

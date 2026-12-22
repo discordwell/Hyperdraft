@@ -1,0 +1,1 @@
+export default async({S,play,FIRE,at,hit,wait,page,tap,text,hand,log})=>{await play('Red Sky',FIRE); const k=await at('Kuro','hero'); await tap(k[1],k[2]); await wait(2500);await S('face'); await play('Midnight',[195,300],'rite'); log(await text()); }

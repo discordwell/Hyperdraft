@@ -1,0 +1,14 @@
+corridor 0 vela ocean=3 clockwork=1 saint=3 rain=2 vending=1 mold=1 zero=2 lastdoor=2 vault=2 hallway=2 team=2 choir=1 theater=1 budget=2 anchor=1 coverstory=2 drill=2
+blackfiles 0 vale mirror=2 saint=2 knife=2 rain=1 static_=1 rook=2 lowalarm=2 siren=1 theater=2 desk=1 hallway=1 archivist=2 theatre=1 budget=1 broadcast=1 relocation=2 drill=1 coverstory=1 answerbox=1 curfew=1 ghost=1 portrait=1
+nightshift 0 rem colony=4 mold=3 knife=3 static_=1 moon=1 lattice=3 labyrinth=3 hallway=1 desk=1 intake=2 annex=1 broadcast=2 directive=2 drill=1 coverstory=2
+secondchance 0 salt patient=3 heaven=2 clockwork=2 rain=1 vending=1 mold=2 labyrinth=2 hallway=2 team=2 guillotine=1 zero=1 janitor=1 ward=2 rewrite=3 coverstory=2 deepwell=1 drill=2
+graves 1 graves sato=3 cross=2 noname=2 defector=1 van=2 briefcase=1 borrowedlock=2 safehouse=2 redstring=1 benefactor=1 press=2 sprint=2 sideways=2 embassy=1 blackout=2 oracle=2 bell=2
+redrite 1 redline king=2 defector=1 noname=1 venn=1 helix=1 safehouse=1 redstring=2 chapel=1 borrowedlock=1 motorcade=1 bell=3 injury=3 god=1 shepherd=2 sprint=3 oracle=1 blackout=2 press=2 embassy=1
+wreckers 1 kane helix=3 cross=2 sato=2 defector=1 motorcade=2 van=1 briefcase=1 safehouse=2 redstring=1 benefactor=1 fire=3 sprint=2 embassy=1 press=1 photograph=2 oracle=3 bell=2
+serpent 1 ilya lucid=1 defector=2 sato=2 cross=1 noname=1 helix=1 venn=1 redstring=1 briefcase=1 borrowedlock=1 benefactor=1 van=1 photograph=2 oracle=1 sideways=3 coldtrail=1 sprint=3 press=2 embassy=2 fire=1 riot=1
+bf1 0 vale mirror=2 saint=2 knife=2 rain=1 rook=2 lowalarm=2 siren=1 theater=2 desk=1 hallway=1 archivist=2 theatre=1 budget=1 broadcast=1 relocation=2 drill=1 coverstory=1 answerbox=1 curfew=1 ghost=1 portrait=2
+bf2 0 vale mirror=2 saint=2 knife=2 rain=1 static_=1 rook=2 lowalarm=2 siren=1 theater=2 desk=1 hallway=1 archivist=2 theatre=1 budget=1 relocation=2 drill=1 coverstory=1 answerbox=1 curfew=1 ghost=1 portrait=2
+bf3 0 vale mirror=2 saint=2 knife=2 rain=1 static_=1 rook=2 siren=1 theater=2 desk=1 hallway=1 archivist=2 theatre=1 budget=1 broadcast=1 relocation=2 drill=1 coverstory=1 answerbox=1 curfew=1 ghost=1 portrait=1 lattice=2
+sA 1 ilya lucid=1 defector=2 sato=2 cross=1 noname=1 helix=1 venn=1 redstring=1 briefcase=1 borrowedlock=1 van=1 photograph=2 oracle=1 sideways=3 coldtrail=2 sprint=3 press=2 embassy=2 fire=1 riot=1
+sB 1 ilya lucid=1 defector=2 sato=2 cross=1 noname=1 helix=1 venn=1 redstring=1 briefcase=1 borrowedlock=1 benefactor=1 van=1 photograph=1 oracle=1 sideways=3 coldtrail=2 sprint=3 press=2 embassy=2 fire=1 riot=1
+sC 1 ilya lucid=1 defector=2 sato=2 cross=1 noname=1 helix=1 venn=1 redstring=1 briefcase=1 borrowedlock=1 van=1 photograph=2 oracle=1 sideways=3 coldtrail=2 sprint=3 press=1 embassy=2 fire=1 riot=1 motorcade=1

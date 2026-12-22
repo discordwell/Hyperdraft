@@ -9,5 +9,5 @@ await page.waitForTimeout(500); await shot(name+'-door')
 await page.locator('.t-start').click(); await page.waitForTimeout(5000)
 console.log(page.url()); await shot(name+'-0')
 console.log(await page.evaluate(()=>document.body.innerText))
-console.log(await page.evaluate(()=>document.querySelector('.t-table')?.outerHTML.replace(/<svg.*?<\/svg>/gs,'<svg/>').slice(0,14000)))
+
 console.log(await problems()); await close()

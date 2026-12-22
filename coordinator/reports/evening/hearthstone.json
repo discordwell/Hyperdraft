@@ -1,0 +1,46 @@
+{
+ "second_match": "yes, at once",
+ "why": "Two matches, both won on my turn 6 or 7, both one turn from death, both won with a line I had to find myself. Every turn asks a real question: which card do I burn for mana, or which burnt card do I take back cheaply. Burning a dear card early turned out to be an investment, and I worked that out by looking at the small falling numbers, not by reading. Neither match was decided before its last turn. Nothing kept me from a second match; the findings below are what dulled it.",
+ "best_moment": "Match 1 (e689eeb8e1ae4c5a, turn 6): I am at 8 with a skull and 12 on my hero, the Rogue at 9, my board deals 4. I play Golden Oath for all 4 mana, see that the Oath I burnt on turn 2 now costs 0, take it out of the hearth, and hit for 6+6 (shots b3-0 to b3-10). Match 2 came close: at 3 life against six Shades I burn a second Pit Lord, and Lord Under the Fire brings both Pit Lords and the Dragon out of the hearth (d5, d8). I win next turn with The Last Fire.",
+ "hard": "Hard (one match, as Rogue, match 439eeee2bea3456a) played well and did nothing I laughed at. On turn 4 it took Smoke Bomb out of its hearth for 0 mana to throw my 8/8 back to my hand, and melted one of my stones in the same turn. It took me from 30 to 3 with small charging Shades, and when I was a turn from winning it bounced the Dragon and broke one Pit Lord, which left me short on board. I won only because I had 14 damage in hand. Regular was fair too: it bounced my 10/7 hound at the right moment.",
+ "their_turn": "Easy to follow on the desk: one move at a time, the card shown large at the side, a red arrow to its target, a title saying what it does, about 9 to 16 seconds a turn, and a Next button. The sword number on my hero says what I face and becomes a skull when it kills. On the phone it is just as quick (about 10 to 15 seconds), but the shown card hides what it hits.",
+ "findings": [
+  {
+   "weight": "spoils-it",
+   "what": "The winning blow is flat. Every minion that dies breaks into falling glass, but the enemy hero, the largest window on the board, stands whole at 0. Then the 'You won' sheet slides over it. The Last Fire, which melts seven stones for 14, is one small flame, and the number says -7 (the life that was left).",
+   "how_to_see_it": "Win any match and watch the enemy hero between the last hit and the sheet.",
+   "proof": "Match 439eeee2bea3456a turn 7: shots/d9-8-win.png to d9-13-win.png (hero whole at 0). Desk, match e689eeb8e1ae4c5a: shots/b3-10-win.png.",
+   "cause": "frontend/src/table/games/hearthstone/Shards.tsx:53 breaks only nodes with class hs-minion, so a hero never breaks. The sheet comes 1.3 s after the end (END_AFTER_MS, frontend/src/table/Match.tsx:28)."
+  },
+  {
+   "weight": "spoils-it",
+   "what": "When a card asks 'Which of them do you burn?' or 'Who steps out of the fire?', a tap shows the result, but a second tap on the same card puts it back. For a target, the second tap on a phone confirms. Nothing says that you must now touch the fire or the table. I lost the choice this way with both cards.",
+   "how_to_see_it": "Play Midnight Rite or Lord Under the Fire, tap one of the lit cards or stones, then tap it again.",
+   "proof": "Match 439eeee2bea3456a: turn 3 shots/c7-1-pick1.png then c7-2-pick2.png; turn 6 shots/d6-0-t1.png then d6-1-t2.png; same with a mouse, d7-1-c1.png then d7-2-c2.png. A target confirmed by the second tap: c8-2-aim.png then c8-3-face.png.",
+   "cause": "frontend/src/table/play.tsx, tap() from line 375: from reading, a tap on the thing already held is no spot and falls through to drop(), also when it answers a question. The bar in frontend/src/table/games/hearthstone/Board.tsx (Ask) gives only the question, not where to put the answer."
+  },
+  {
+   "weight": "spoils-it",
+   "what": "On the phone the card the enemy plays lies over the middle of the board and hides the minion it hits, and the title that would name it is cut off. When my 8/8 was thrown back to my hand I saw a Smoke Bomb card and 'Rogue plays Smoke Bomb on Emb...'.",
+   "how_to_see_it": "At 390 by 844, watch a Rogue turn in which it plays a card on one of your minions.",
+   "proof": "Match 439eeee2bea3456a, end of turn 4: shots/d2-4-w.png. Also c5-6-w.png (Coal Thrower on Ash Fiend).",
+   "cause": "frontend/src/table/kit/kit.css:140 puts .t-announce-card at left 50%, top 32% on phones, whatever the target is."
+  },
+  {
+   "weight": "small",
+   "what": "Out of the Dark summons a Shade for each card the Rogue has taken back this match, and that count is nowhere I looked: not on the card, not in its close-up. It decides whether you live through the next turn, and I had to count back over five turns.",
+   "how_to_see_it": "Against Rogue, hold on Out of the Dark in its hearth and try to say how many Shades it would bring.",
+   "proof": "Match 439eeee2bea3456a turn 5: shots/d3-0-press.png and d3-1-press.png. Next turn it brought five: d4-3-w.png.",
+   "cause": "The server sends the count (taken_back, src/table/games/hearthstone.py:120), but a search finds no use of it in frontend/src outside a recorded test match. Card text: src/cards/hearth/rogue.py:113."
+  },
+  {
+   "weight": "small",
+   "what": "On the phone the 'choose a target' bar covers the enemy hero's life and the number your aim would leave him at, so aiming at the face is the one preview you cannot read.",
+   "how_to_see_it": "At 390 by 844, burn Red Sky Dragon and tap the enemy hero once.",
+   "proof": "Match 439eeee2bea3456a: shots/c8-2-aim.png and d9-5-aim.png.",
+   "cause": "frontend/src/table/games/hearthstone/hearthstone.css:318 puts .hs-ask at 80 units from the top on phones, over the hero's life."
+  }
+ ],
+ "one_change": "Let the enemy hero's window break. The last blow should crack and shatter the big pane, with The Last Fire's stones flying into it one by one, and light should come through the hole before the sheet appears. The game builds to that moment every time and then does not show it.",
+ "what_is_good": "The hearth is the game's own idea and it works: every card is mana, an ember, or a cheaper card later. In the moves I compared, the preview kept its word: damage on both sides, breaking glass, mana, new costs in hand, the threat on my hero. Undo stands by End turn and says why when it cannot. The stained-glass board is beautiful and has its own light, and it fits both sizes. The two decks I played felt quite different: small soldiers feeding a hound, and a Warlock burning himself down to win. I met no page errors, and nothing stuck out of the window. I drove the page with scripts and stills, so I cannot speak for sound or for how smoothly it moves. I met only the Rogue as an enemy."
+}

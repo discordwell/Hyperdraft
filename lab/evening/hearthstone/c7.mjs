@@ -1,0 +1,2 @@
+export default async({S,play,FIRE,at,hit,wait,page,tap,text,hand,log,hov,endturn})=>{ await hov([[272+20,606]]); await tap(345,600); await wait(1200); await S('pick1'); if((await text()).includes('Which of')){await tap(345,600);await wait(2200);await S('pick2');}
+ await play('Red Sky',FIRE); const k=await at('Kuro','hero'); await tap(k[1],k[2]); await wait(900); await tap(k[1],k[2]); await wait(2500);await S('face'); log(await text()); await play('Pyre',[195,370],'pyre'); }

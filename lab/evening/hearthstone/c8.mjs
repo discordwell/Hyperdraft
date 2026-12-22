@@ -1,0 +1,2 @@
+export default async({S,play,FIRE,at,hit,wait,page,tap,text,hand,log,hov,endturn})=>{ await tap(345,600); await wait(1200); await tap(47,510);await wait(2600);await S('rite');log(await text());
+ await play('Red Sky',FIRE); const k=await at('Kuro','hero'); await tap(k[1],k[2]); await wait(900); await S('aim'); await tap(k[1],k[2]); await wait(2500);await S('face'); log(await text()); await play('Pyre',[195,370],'pyre'); }

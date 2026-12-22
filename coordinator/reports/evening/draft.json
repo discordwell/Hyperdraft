@@ -1,0 +1,39 @@
+{
+ "second_match": "yes, at once",
+ "why": "I won both whole matches (ready deck Counters v Blink on Regular, turn 6; my own drafted blue-black deck v Ada on Hard, turn 7). Then I took a card from Ada's deck and started the match v Bruno because I wanted to. That one is unfinished at my turn 6: Bruno 34 life, me 19, a real fight. Each pack had a hard choice in it, the deck is built by two or three clicks, a match took 5 to 9 minutes even through my scripts, and the prize card pulls you into the next one. Nothing stopped play and the page logged no errors in the last long session. What grated: being asked too often while I held one instant, and the table spending the wrong land.",
+ "best_moment": "Match v Ada, turn 6: Looter il-Kor gets through unblocked, I drag Fallen Shinobi onto it, the tag on Ada changes from 6 to 2 before I let go, and she falls from 11 to 2. Her own Briarhorn then lies on my side, free to cast (m2-23, m2-24, m2-26).",
+ "hard": "Good, and it can surprise. Bruno sent my Hangarback Walker away with Flickerwisp so that it came back with X = 0 and died (m3-t4-g, m3-05), then cleared two blockers with Lightning Bolt and Flame Slash and attacked, then played Siege-Gang Commander. Ada answered my Doom Blade by sacrificing the doomed Archer to Village Rites for two cards (m2-17). Ada was the weaker opponent: she passed turn 6 with five lands open, but she had one Swamp and the one card I later saw from that hand, Vraska's Contempt, needs two black. I saw nothing on Hard to laugh at. On Regular, Blink tapped both Thopters to push one 1/1 Soldier through and had no untapped flyer when I attacked in the air for the win (m1-25, m1-28). From one finished Hard match and half of another I cannot say how often Hard wins.",
+ "their_turn": "Easy to follow and short: 1 to 11 seconds, one move at a time, the card shown large at the side with an arrow to what it hits, and the whole list under \"What happened\". The longest was Bruno's Flickerwisp turn at about 10 seconds, and it was worth watching. It only drags when I hold a castable instant, because then it stops for me again and again.",
+ "findings": [
+  {
+   "weight": "spoils-it",
+   "what": "Holding one cheap instant turns their turn into clicking. With \"Ask me\" switched off, one enemy turn stopped me six times: the spell, its arrival ability, its activated ability, the attack, after blocks, and the end step. I wanted to answer none of them.",
+   "how_to_see_it": "Ready decks, Counters v Blink, Regular. Keep Swords to Plowshares and one Plains open while they cast Whirler Rogue and attack.",
+   "proof": "Match de7eab2571424834, their turn 5: m1-t6.png (first stop), m1-24.png (attack). The turn before stopped three times: m1-t5.png, m1-21.png.",
+   "cause": "src/cards/cube/white.py:149 gives Swords stops=ANYTIME; worth_asking() in src/engine/draft_core.py (about line 1746) then asks in every window the card names (stack, attack, blocks, end) whenever it can be cast, without weighing whether an answer now differs from one later. src/ai/mtg/stops.py has such a test (_bears_on); I saw none in the draft engine."
+  },
+  {
+   "weight": "spoils-it",
+   "what": "The table pays with the wrong land and I cannot choose. With 2 Islands and 3 Swamps I cast Looter il-Kor, then Gatekeeper of Malakir for its kicker. Looter's generic mana took a Swamp, so Gatekeeper came in without the kicker, unasked, while an Island stood unused. Undo and the other order worked.",
+   "how_to_see_it": "With those five lands cast Looter first, then Gatekeeper. Clicking one of my lands did nothing.",
+   "proof": "Match a82014985c7d4f85, my turn 5: m3-10.png (Gatekeeper in, both their creatures still there, one Island open), m3-14.png (after clicking a land), m3-16.png (other order: \"As printed / With kicker\").",
+   "cause": "pay() in src/engine/draft_core.py:587 weighs what the rest of the hand wants by card.cost.pips only, so the black mana of a kicker is not counted."
+  },
+  {
+   "weight": "small",
+   "what": "The end panel tells the win wrongly. I won with 11 damage to Ada, and it says \"Briarhorn hits Thrashing Brontodon for 3, Thrashing Brontodon hits Briarhorn for 3\". Above it stands \"Ada's Out of life\", which is not a sentence.",
+   "how_to_see_it": "Win with an attack in which the last creature in the row is blocked.",
+   "proof": "m2-29.png (match b9fb8ea10f734cf6); \"Blink's Out of life\" in m1-29.png.",
+   "cause": "frontend/src/table/End.tsx:38 falls back to the last line of the fight. frontend/src/table/magic/rules.ts:70 translates the cause 'life', but src/ai/draft/port.py:28 already sends 'Out of life'."
+  },
+  {
+   "weight": "small",
+   "what": "Labels are cut off. \"No answer to the attack\" runs over the top and bottom of the round green button, and the \"Won\" tag on the prize card reads \"Wor\" in the hand.",
+   "how_to_see_it": "Be attacked while holding a castable instant and no possible blocker; start the match after taking a prize card.",
+   "proof": "m1-24.png (button), m3-04.png and m3-05.png (tag).",
+   "cause": "The label comes from src/ai/draft/words.py:116 and endWord() in frontend/src/table/magic/rules.ts does not shorten it; the button is 128 px with one word a line (frontend/src/table/games/draft/match.css:74). The tag sits at the card's right edge (.mx-won, frontend/src/table/magic/magic.css:97), under the next card."
+  }
+ ],
+ "one_change": "With \"Ask me\" off, stop me on their turn only when answering now is better than answering later: something aimed at my things, the attack, and the end step. Let everything else run.",
+ "what_is_good": "The draft itself: large readable cards, my picks stacked by cost, \"Gone since you had it\", and a deck laid out for me that I changed in a few clicks. The preview kept its word in every fight I checked, including a range (16 to 17) when a block was possible and a skull when it kills. Dragging to attack, block and swap in a ninja is understood without reading. Undo stands by the hand and took back a land and two spells. The place has its own look, not orange on black. Taking a card from the beaten player's deck, which then starts in your hand, is the best reason to play on. Neither match was decided long before it ended: Ada went from 2 back to 7 with Thragtusk the turn before I won."
+}

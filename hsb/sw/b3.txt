@@ -1,0 +1,4 @@
+126 of 400 matches in 401s; turns 18.7; first wins 38% +-8; {'the hero fell': 124, 'the deck ran out': 2}
+seconds: a match 10.37, a turn 0.554, slowest move 9.54
+hard:swing=2 v hard 61 of 126 48% +-9
+  Druid 75/8  Hunte 17/6  Mage 40/5  Palad 38/8  Pries 43/7  Rogue 41/34  Shama 27/11  Warlo 40/5  Warri 64/42

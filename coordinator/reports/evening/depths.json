@@ -1,0 +1,46 @@
+{
+ "second_match": "yes, at once",
+ "why": "Both matches were short and tense. I lost on Regular in round 7. I won on Hard in round 6 with 3 hull left, when Heavy Torpedo took their Flagship's last 4. The decks play nothing alike: Silent Hunter hides and bleeds you, Carrier floods the Surface. Two things held me back. The guard preview left out a hit at my most critical decision. And the first pairing the door offers has nothing hidden to look for.",
+ "best_moment": "Hard, round 5 to 6: both Flagships at 4 hull and Heavy Torpedo in my hand, one Torpedo short of playing it. I had two boats left to guard with against a pack that hits harder with every shot. I spent Listening Post on Hammerhead and Snorkel Boat on Pack Runner (it fired back for 5 and sank it), lived with 3, and won on my next turn. In the first match it was round 4: Saturation Strike, Flagship, then Wolf Admiral sinks the Hunter-Killer and loads the Flagship to fire again and dive.",
+ "hard": "Hard played well. It answered my Flagship's 1-damage shot with a dark Hammerhead and took 3 off me. It spent its looks on the boats that mattered, and it fired its pack in rising order for 10 damage in one turn (14 to 4). It dived Pack Runner a depth to hit harder. I saw nothing to laugh at. The nearest was its last shot, spent on a Snorkel Boat with 1 hull while my Flagship had 3, but that shot could not have killed me anyway. One match only. Regular (Carrier) also played sensibly and beat me.",
+ "their_turn": "Easy to follow. One act at a time, the card shown large, then its effect, with damage numbers on the boat. Their turns took 6 to 15 seconds, and Next is there to press. \"What happened\" gives the full list afterwards. On the phone the top bar cuts off the part that matters (\"Wolfpack looks at Mid and finds ...\"), so there you must watch the boats.",
+ "findings": [
+  {
+   "weight": "spoils-it",
+   "what": "The guard preview leaves out Ram. I guarded Hammerhead's 2 damage with Listening Post (1 hull). The preview showed the Post sinking and my Flagship staying at 4. It then lost 1 and stood at 3, and nothing on the board said why. It was the closest decision of the match.",
+   "how_to_see_it": "Let Hammerhead fire at your Flagship, hold a guard with less hull than the damage in the torpedo's way, read your Flagship's number, then let go.",
+   "proof": "Match cd3e486d8c014b90, round 5. ~/lab/evening/depths/shots/F-guard-preview-says-4.png, then F-guard-then-3.png. The log says 'Listening Post sinks / Flagship Umbra takes 1 damage'.",
+   "cause": "src/table/games/depths.py:45-56 (_answers) sends only takes, sinks, back and sinks_it. The left-over damage is dealt in src/engine/depths_core.py:525-527 (_land) and never reaches the preview. frontend/src/table/games/depths/Board.tsx:68-73 draws only the guard's loss."
+  },
+  {
+   "weight": "spoils-it",
+   "what": "In the pairing the door offers first (Wolfpack v Carrier) I never had a shadow to look at. Carrier's boats were always in the light. I ended with 10 Sonar and nothing to look at, Periscope Sweep could not be played and Sea Scout was a blank 1/1. The game's own motto was missing from my side of the first match. As Silent Hunter v Wolfpack it was there from turn 1, and that match was much better.",
+   "how_to_see_it": "Open the door, press Play with the decks it offers, and look at your Sonar in round 6 or 7.",
+   "proof": "Match 29887256ea90496a, round 7: ~/lab/evening/depths/shots/F-sonar-10-nothing-dark.png. Holding Periscope Sweep says 'The enemy has no dark boat'.",
+   "cause": "src/cards/depths/fleets/decks.py:25-36: Wolfpack holds 3 Sea Scout and 2 Periscope Sweep, and most of the Carrier boats I met are Surface only, so always lit. Periscope Sweep needs a dark enemy even to draw its card (src/cards/depths/fleets/cards.py:71-72). I did not look up where the door picks its first pairing."
+  },
+  {
+   "weight": "spoils-it",
+   "what": "Old Campaigner says 'When it fires, gain 1 Torpedo'. It guarded, the bar said it 'fires back for 2 damage', and I gained nothing: Torpedoes stayed at 0, and I had 3 next turn, not 4. I had chosen that guard for the Torpedo.",
+   "how_to_see_it": "Guard any shot with a loaded Old Campaigner and watch the Torpedo count.",
+   "proof": "Match 29887256ea90496a, round 6: ~/lab/evening/depths/shots/F-campaigner-fires-back.png and F-campaigner-no-torpedo.png.",
+   "cause": "src/engine/depths_core.py:513-519: _land deals the guard's return shot but never calls happen('fire'), which only _fire does (line 498). The card's effect hangs on 'fire' (src/cards/depths/fleets/cards.py:98-100). Either the answer should count as firing, or the card and the bar need different words."
+  },
+  {
+   "weight": "small",
+   "what": "Their turn stops to ask 'Pull a marked boat into its way' when there is nothing to decide. Twice the only marked boat was the target itself: it sinks either way and fires back for 0. It is an extra click in the middle of their turn.",
+   "how_to_see_it": "Let a small loaded boat be shot from far enough away that its own torpedo reaches with 0.",
+   "proof": "Match 29887256ea90496a, rounds 3 and 5: ~/lab/evening/depths/shots/F-brace-nothing-r3.png and F-brace-nothing.png.",
+   "cause": "src/engine/depths_core.py:500-505: _can_be_answered stops whenever guards() is not empty. It does not check whether any answer would change the result."
+  },
+  {
+   "weight": "small",
+   "what": "On the phone, dragging a boat up a depth does nothing if you let go on the right half of the sea. The depth's name lights up, the boat slides back and no word is said. It failed five times with Jammer Boat. Tapping the boat and then the arrow worked.",
+   "how_to_see_it": "At 390 by 844, drag one of your boats from Deep to Mid and let go right of the middle of the screen.",
+   "proof": "Match cd3e486d8c014b90, round 4: ~/lab/evening/depths/shots/T1.png (MID lit under the finger) and T2.png (back at Deep). No move was sent.",
+   "cause": "Read from the code, not tested by a drop on the left half: frontend/src/table/games/depths/Board.tsx:291 makes each depth only m.middle wide while a boat of yours is held (about 195 px on a phone). All five failed drops were at x 230 or more; the Flagship's drags that worked ended at x 60 to 100."
+  }
+ ],
+ "one_change": "Make the first match one where both sides hide: have the door offer Silent Hunter v Wolfpack first, and give Wolfpack's looking cards something to do against a fleet that is always lit. That is the game I would open tomorrow.",
+ "what_is_good": "It is beautiful and it is its own game. You read it by looking: depth is distance, light is danger, a shadow is a question. Apart from Ram, every preview I checked was exact. It showed who might guard, what I would lose if they did, a '?' for a dark shape, and a skull on my own Flagship before the shot that lost me the first match. Moving, firing and then diving out of sight makes every turn a small puzzle. The cards I held had clear jobs (Black Sea Doctrine, Wolf Admiral, Whisper Below, Hunter-Killer, Rubber Decoy). The Hard match was open until the last turn. The phone version is a real one: long press gives a large card, and the numbers stay readable even with four boats at one depth."
+}

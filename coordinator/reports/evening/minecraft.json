@@ -1,0 +1,32 @@
+{
+ "second_match": "yes, at once",
+ "why": "Match 1 (Regular, Raider v Miner, 955cfe749e0c4979): won on turn 14, him at 4, me just woken in my Bed. Match 2 (Hard, Compleated Dominion v Builder, 17ad4fce2a3d4850): lost on turn 15; the turn before, he was at 2 and I was at 4. Both were short, and both sides came close to falling. I want revenge on Hard. What held me back: both decks I played are mostly monsters, and for whole turns the other side's torches left me with nothing I could play.",
+ "best_moment": "Match 1, turns 10 to 14. I was at 7 against 10. I blew up his Bed with the Creeper instead of hitting him, let his Warden knock me into my own Bed and back to 20, then hid a second Creeper in his base. The next night it struck for the win, and the preview had said 'you win' (A12-0).",
+ "hard": "Played well, and I saw nothing to laugh at. It put a torch in the cave on turn 1, killed Sheoldred the turn she came, and took 3 damage to remove Glissa. It built up seven mobs. By the second night it had a torch in all three lanes and something on all nine squares of its base (log-1), which shut my deck out. One match only.",
+ "their_turn": "Easy to follow: one move at a time, the card shown large with its text, a line on top saying who hit what and from what health to what, and a full log. Regular took 7 to 19 seconds. Hard took 15 to 35 once it had many mobs, partly because the machine was loaded and I was taking pictures. By turn 11 the single hits for 1 and 2 begin to drag.",
+ "findings": [
+  {
+   "weight": "spoils-it",
+   "what": "A monster deck gets locked out of its own hand. In both matches the opponent put a torch in the cave on turn 1, so on turns 2 and 4 I could play no monster. In match 2 I was stuck again on the day turns 10 and 12. On turn 14, at night, with 6 monsters in hand, there was still nowhere to put one until his Bed square came free. You can knock a lane torch out by striking it, but I finished both matches without knowing that.",
+   "how_to_see_it": "Play Compleated Dominion or Raider against Builder on Hard, going second. Pick up any monster on turn 2: 'Monsters come only where it is dark'. Then pick yourself up: the only sign that the torch can be struck is a tiny red corner at its foot, half hidden by rocks.",
+   "proof": "shots/B10-1.png and noplace.png (turn 14, night, refusal), log-1.png (three torches, base full), A2-4.png (match 1, turn 4), torch-crop.png (the red corner). Match 17ad4fce2a3d4850, turns 2, 4, 10, 12, 14. In a third match, b0d709074b9d4887 turn 3, holding myself over the cave torch showed it going out (tr-4.png); I did not let go.",
+   "cause": "The rule exists but is not told: src/engine/minecraft_core.py:387 and 941 let a strike put out a lane torch. The refusal in src/ai/minecraft/port.py:313 and the tip and intro in frontend/src/table/games/minecraft/index.tsx:100-104 never mention it; the marker is World.tsx:431. A torch costs 1 wood (minecraft_core.py:432), while putting one out costs your only action of the turn. Monsters that need the dark: 20 of 30 cards in Raider, 18 in Compleated Dominion, 22 in Box of Horrors (src/cards/minecraft/world.py:514)."
+  },
+  {
+   "weight": "spoils-it",
+   "what": "'Each morning' and 'each evening' on cards do not mean the morning and evening on the screen. They mean the start and end of your own turn. In a game with a visible sun and moon I read 'each evening' as once per nightfall, so I undervalued Blaze and Monster Spawner and never played either. Carnophage's 'each morning you lose 1' then hit me in the middle of the night.",
+   "how_to_see_it": "Play Carnophage at night and end the turn. You lose 1 at the start of your next turn while the moon is still up.",
+   "proof": "Match 17ad4fce2a3d4850: health 14 to 13 at the start of turn 8 (night, 'Day next', B5-12.png) and 5 to 4 at the start of turn 14 (night, B9-8.png).",
+   "cause": "src/engine/minecraft_core.py:96-97 and 984-1018 run 'morning' when your turn begins and 'evening' when it ends. The card texts are in src/cards/minecraft/world.py:171, 172, 187, 208, 327, 361, 406, 438. The wiki needs a question of its own to explain it (src/wiki/minecraft.py:134)."
+  },
+  {
+   "weight": "small",
+   "what": "With crowded lanes the numbers get covered. The sleep marks of one lane sit on the attack numbers of the lane above, and the heart of a wall in the cave row covers the tip above End turn.",
+   "how_to_see_it": "Three or more mobs in the forest, tired mobs in the hills, and walls along the whole cave row of the other base.",
+   "proof": "shots/crowd.png (enlarged from B10-0.png), match 17ad4fce2a3d4850, turn 14.",
+   "cause": "Not traced to a line. The plates and marks are drawn in frontend/src/table/games/minecraft/World.tsx and minecraft.css."
+  }
+ ],
+ "one_change": "Make darkness something a monster deck can fight for. When a monster is refused because of a torch, light that torch up as a target and say 'Strike the torch to put it out'. And let putting it out cost less than the whole action of your turn, so that 1 wood no longer silences a hand of monsters.",
+ "what_is_good": "It is a pleasure to look at: a real place, with day, dusk and night changing the whole board and eyes glowing in your unlit rooms. Every preview I checked against the result was exact, on both sides, including counter-damage, materials left and 'you win'. Being a piece on the board yourself, choosing between digging and striking, is a real decision every turn. The Bed as a second life makes for good turns: break theirs, or let yourself fall at the right moment. Most cards I met had a job of their own. Undo stands by the hand and says why when it cannot. The end screen names the blow that decided it and offers another match."
+}

@@ -3,7 +3,7 @@ import { open } from '~/tools/browse.mjs';
 const [id,size,...steps]=process.argv.slice(2);
 const { page, shot, problems, close } = await open({ size });
 await page.goto('http://127.0.0.1:8141/play/'+id); await page.waitForTimeout(2500);
-await page.getByText('Next',{exact:true}).click({timeout:4000}).then(()=>page.getByRole('button',{name:'Play',exact:true}).last().click({timeout:5000})).catch(e=>console.log('intro',String(e).slice(0,300))); await page.waitForTimeout(700);
+const press=(l,t)=>size==='phone'?l.tap({timeout:t}):l.click({timeout:t}); await press(page.getByText('Next',{exact:true}),4000).then(()=>press(page.getByRole('button',{name:'Play',exact:true}).last(),5000)).catch(e=>console.log('intro',String(e).slice(0,300))); await page.waitForTimeout(700);
 const said=()=>page.evaluate(()=>(document.querySelector('.t-strip-turn')?.textContent||'')+' | '+(document.querySelector('.t-strip-said')?.textContent||''));
 const text=()=>page.evaluate(()=>document.body.innerText.replace(/\n+/g,' / '));
 const cdp= size==='phone'? await page.context().newCDPSession(page):null;
@@ -19,8 +19,10 @@ for(const st of steps){ const i=st.indexOf(':'); const k=i<0?st:st.slice(0,i); c
  if(k==='c'){ size==='phone'?await page.touchscreen.tap(n[0],n[1]):await page.mouse.click(n[0],n[1]); await page.waitForTimeout(1200);}
  else if(k==='d') await drag(...n.slice(0,4));
  else if(k==='hold') await drag(...n.slice(0,4),a[4]);
+ else if(k==='rc'){ await page.mouse.click(n[0],n[1],{button:'right'}); await page.waitForTimeout(900);}
+ else if(k==='key'){ await page.keyboard.press(a[0]); await page.waitForTimeout(500);}
  else if(k==='h'){ await page.mouse.move(n[0],n[1],{steps:4}); await page.waitForTimeout(900);}
- else if(k==='lp'){ await touch('touchStart',n[0],n[1]); await page.waitForTimeout(900); await shot(a[2]); await touch('touchEnd'); await page.waitForTimeout(400);}
+ else if(k==='lp'){ await touch('touchStart',n[0],n[1]); await page.waitForTimeout(900); if(a[2])await shot(a[2]); console.log((await text()).split('Undo').pop()); await touch('touchEnd'); await page.waitForTimeout(400);}
  else if(k==='s') await shot(a[0]);
  else if(k==='w') await page.waitForTimeout(n[0]);
  else if(k==='t') console.log(await text());

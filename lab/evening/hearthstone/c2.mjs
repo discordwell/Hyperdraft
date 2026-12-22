@@ -1,0 +1,1 @@
+export default async({S,wait,page,tap,watch,hov,hand})=>{await tap(130,480);await wait(500);await S('m');await page.locator('.t-end').tap();await wait(2000);await watch(30000,700); for(const h of await hand()) await hov([[h[1],h[2]-20],[h[1],h[2]-20]].slice(0,1)); }

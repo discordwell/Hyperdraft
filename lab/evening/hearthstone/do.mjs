@@ -7,13 +7,13 @@ const { page, shot, problems, close } = await open({ size })
 const t0=Date.now(); const log=(...a)=>console.log(((Date.now()-t0)/1000).toFixed(1),...a);
 const text=async()=>(await page.evaluate(()=>document.body.innerText)).replace(/\n+/g,' / ');
 const things=async()=>page.evaluate(()=>[...document.querySelectorAll('button,a,[role=button],.t-thing')].map(b=>{const r=b.getBoundingClientRect();return [String(b.className),(b.getAttribute('aria-label')||b.textContent).trim().slice(0,110),Math.round(r.x+r.width/2),Math.round(r.y+r.height/2),Math.round(r.width)+'x'+Math.round(r.height)].join('|')}).filter(s=>!/t-icon|t-strip/.test(s)).join('\n'));
-const hov=async(list)=>{for(const [x,y] of list){const a=await page.evaluate(()=>document.body.innerText);if(size==='phone'){}else await page.mouse.move(x,y);await wait(750);const b=await page.evaluate(()=>document.body.innerText);const A=new Set(a.split('\n'));log('HOV',x,y,b.split('\n').filter(l=>!A.has(l)).join(' / '));if(size!=='phone'){await page.mouse.move(864,20);await wait(350);}}};
-const hand=()=>page.evaluate(()=>[...document.querySelectorAll('.t-hand-card')].map(b=>{const r=b.getBoundingClientRect();return [b.getAttribute('aria-label'),Math.round(r.x+r.width/2),Math.round(r.y+60)]}));
+const hov=async(list)=>{for(const [x,y] of list){const a=await page.evaluate(()=>document.body.innerText);let c;if(size==='phone'){c=await page.context().newCDPSession(page);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});}else await page.mouse.move(x,y);await wait(900);const b=await page.evaluate(()=>document.body.innerText);const A=new Set(a.split('\n'));log('HOV',x,y,b.split('\n').filter(l=>!A.has(l)).join(' / '));if(size==='phone'){if(list.length===1)await S('press');await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await wait(400);await page.touchscreen.tap(195,20);await wait(300);}else{await page.mouse.move(864,20);await wait(350);}}};
+const hand=()=>page.evaluate((size2)=>[...document.querySelectorAll('.t-hand-card')].map(b=>{const r=b.getBoundingClientRect();return [b.getAttribute('aria-label'),size2?Math.round(r.x+24):Math.round(r.x+r.width/2),Math.round(r.y+60)]}),size==='phone');
 const card=async(name)=>(await hand()).find(h=>h[0].includes(name));
-const FIRE=size==='phone'?null:[168,830];
+const FIRE=size==='phone'?[47,510]:[168,830];
 const play=async(name,to,hold)=>{const c=await card(name);if(!c){log('no card',name);return;}await drag(c[1],c[2],to[0],to[1],hold);await wait(2600);await S(name.slice(0,6).replace(/ /g,''));};
 const at=async(name,side,k=0)=>{const l=await page.evaluate(()=>[...document.querySelectorAll('.hs-minion,.hs-hero')].map(b=>{const r=b.getBoundingClientRect();return [b.getAttribute('aria-label')||b.textContent,Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]}));const f=l.filter(m=>m[0].includes(name)&&(!side||(side==='me'?m[2]>MID:m[2]<MID)||/hero/.test(side)));return f[k]};
-const MID=size==='phone'?400:384;
+const MID=size==='phone'?315:384;
 const hit=async(a,b,hold,ka=0,kb=0)=>{const A=await at(a,'me',ka),B=await at(b,b[0]==='!'?'hero':'foe',kb)||await at(b,'hero');if(!A||!B){log('no',a,A,b,B);return;}await drag(A[1],A[2],B[1],B[2],hold);await wait(2600);await S('hit'+a.slice(0,4));};
 const endturn=async()=>{await page.locator('.t-end').click();await wait(300);await watch(60000,700);};
 let n=0; const S=async(x='')=>{const nm=tag+'-'+(n++)+(x?'-'+x:''); await shot(nm); log('shot',nm)};
