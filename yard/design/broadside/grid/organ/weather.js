@@ -42,6 +42,12 @@ export class Steam extends T.Mesh {
   puff(p, v, life, from, to, k, t) { const i = this.i = (this.i + 1) % this.n; this.a.aP.setXYZW(i, p[0], p[1], p[2], t); this.a.aV.setXYZW(i, v[0], v[1], v[2], life); this.a.aS.setXYZW(i, from, to, k, (i * 0.618) % 1); for (const q in this.a) this.a[q].needsUpdate = true }
 }
 
+/** Snow that is thrown up behind bow and stern while she swings: a bank of it lies along the way they have come */
+export function wake(steam, at, noise, p, rate, dt, t, long, side) {
+  const v = Math.abs(rate); if (v < 0.12 || p.dawn) { p.drift = 0; return } p.drift = (p.drift ?? 0) + dt * v * 15; const s = Math.sign(rate)
+  for (; p.drift > 1; p.drift--) for (const e of [1, -1]) { const u = e * long * (0.62 + 0.40 * noise()), z = -e * s * side * (0.7 + 0.5 * noise()), a = at(p, u, 2, z), b = at(p, u, 2, z + e * s * 10); steam.puff(a, [(b[0] - a[0]) * 0.5 * v, 0.5 + noise() * 0.6, (b[2] - a[2]) * 0.5 * v], 16 + noise() * 12, 7, 26 + noise() * 12, 0.42 * Math.min(1, v * 1.4), t + noise() * 0.2) }
+}
+
 // ---------------------------------------------------------------- the line: along her avenue, and round whatever lies in the middle of it
 const FROM = -112, TO = 142, HALTS = [DOMES[0].x, DOMES[1].x, DOMES[2].x], REST = 5, FAST = 5.4, EASE = 9
 /** a line with halts, given as how far along it they lie: when a train leaves each of them, and how long it needs for the whole */
@@ -61,7 +67,7 @@ const rail = (s) => { const P = LINE.P, i = clamp(s / 0.33, 0, P.length - 1.001)
 // ---------------------------------------------------------------- all of it
 /** On a phone there is only the train: a cloud is a stain there, and steam a row of beads */
 export function weather({ phone = false } = {}) {
-  const steam = phone || without('breath') ? null : new Steam(190), over = phone || without('weather') ? null : bank(8), noise = rng(77); let t = 400, last = null, due = [], roll = 0; const was = new T.Vector2() // the evening is under way already
+  const steam = phone || without('breath') ? null : new Steam(260), over = phone || without('weather') ? null : bank(8), noise = rng(77); let t = 400, last = null, due = [], roll = 0; const was = new T.Vector2() // the evening is under way already
   U.uDrift.value.z = over ? 1 : 0; U.uWind.value.set(...WIND)
   const V = new T.Vector3(), at = (p, x, y, z) => { p.sway.localToWorld(V.set(x, y, z)); return [V.x, V.y, V.z] }
   /** the mouths that steam: three tall pipes on her port side, none like another */
@@ -70,6 +76,8 @@ export function weather({ phone = false } = {}) {
   return { steam, over,
     /** s seconds later, for whoever looks at it */
     later(s) { t += s; U.uTorn.value.multiplyScalar(Math.exp(-s / 13)) },
+    /** she swings, so much in a second: the snow her bow and her stern throw up stays where it was */
+    swing: (p, rate, dt) => { if (steam && !calm) wake(steam, at, noise, p, rate, dt, t, HALF, 40) },
     /** one picture of her, dt seconds after the last. hush: how far the evening holds its breath */
     tick(p, dt, light, hush) {
       if (over && over.parent !== p.sway) p.sway.add(over)
