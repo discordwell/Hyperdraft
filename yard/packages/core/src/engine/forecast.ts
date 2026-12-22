@@ -250,7 +250,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     const sim = encSim({ game: es.game, state, log });
     ended = sim.enc;
     sim.enc.pending = null;
-    for (const e of sim.enc.enemies) if (hiddenNow.has(e.uid)) e.intent = null;
+    for (const e of sim.enc.enemies) if (hiddenNow.has(e.uid) && e.intent !== null) e.intent = { ...e.intent, unseen: true };
     let mark = { events: 0, swaps: 0 };
     endTurnThroughEnemyTurn(sim, payload, (at, actor, moment) => {
       const arrived = actor.actor === "enemy" && brought.has(actor.uid);

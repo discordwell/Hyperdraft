@@ -190,7 +190,14 @@ export type GiveBothOp = { readonly op: "giveBoth" };
 /** Enemy and Scene operations (section 8, 11 ops; `damage` and `applyStatus` are shared above). */
 /** Each hit's number, and the number of hits, may scale with a count (the Ragman's Foreclose: 4, once for each Debtor). */
 /** `flags` are a game's words on the hit, passed to its modules' step before Block (mechanic.ts; "batter", "reach"); the engine names none. */
-export type AttackOp = { readonly op: "attack"; readonly amount: Amount; readonly times: number | Amount; readonly flags?: readonly string[] };
+export type AttackOp = {
+  readonly op: "attack";
+  readonly amount: Amount;
+  readonly times: number | Amount;
+  readonly flags?: readonly string[];
+  /** The engine's own, never in content: a module has said what this attack is now (mechanic.ts `FoeRules.attack`), so its hits do not ask again. */
+  readonly sized?: true;
+};
 /**
  * An enemy gains Block: itself, the enemy on its left, or every enemy of a type (`named`; Her Mark's Divers keep it on
  * Mayor Hale wherever they stand, ruling 10 of the 4d split, 2026-12-11).

@@ -260,6 +260,7 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     fire: (op, x) => {
       for (const f of x.foes(op.who)) {
         const n = x.port.strip(f, op.what);
+        if (op.what === "guard") x.port.foesAsk?.stripped(f, { card: x.s.uid, block: x.b, width: x.s.width }, n);
         if (op.gain !== true || n <= 0) continue;
         if (op.what === "guard") x.port.guard(n);
         else x.port.status("wren", op.what, n, x.s.uid);
