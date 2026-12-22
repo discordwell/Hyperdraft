@@ -93,7 +93,7 @@ export const fence: RunExample = {
   setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, gold: 300, board: [open(L.midpoint, 11)], offDutyLeft: 2, removals: 1 },
   script: [
     act({ do: "fence" }),
-    expect({ check: "fence", cards: 6, halfPrice: 1, relics: 3, removal: 100 }),
+    expect({ check: "fence", cards: 6, halfPrice: 1, relics: 4, removal: 100 }),
     act({ do: "removeCard", card: "Jab1" }),
     expect({ check: "gold", is: 200 }, { check: "card", card: "Jab1", inDeck: false }, { check: "can", do: { do: "removeCard", card: "Jab2" }, is: false }),
     act({ do: "leaveFence" }),

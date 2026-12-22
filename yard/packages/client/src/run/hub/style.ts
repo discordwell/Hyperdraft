@@ -246,6 +246,31 @@ export const HUB_CSS = `
 .caller-way:hover:enabled, .caller-way:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
 .caller .caller-way:disabled { opacity: 1; background: color-mix(in srgb, var(--paper) 38%, var(--ink)); color: var(--ink); }
 .caller .caller-way:disabled [data-side="pays"] { color: inherit; text-decoration: underline; }
+/* Somebody at the door with something to sell (AtTheDoor.tsx): his paper tag on the door, and what he has opened large. */
+.caller-face img { object-position: 50% 100% !important; }
+.door-tag { --cut: var(--paper); position: absolute; display: flex; align-items: center; gap: 8px; padding: 5px; min-width: 0; min-height: 0; border: var(--stroke-hair) solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 60%, transparent); }
+.door-tag:hover, .door-tag:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
+.door-tag-face { display: block; height: 100%; aspect-ratio: 1; flex: none; overflow: hidden; border-radius: 2px; }
+.door-tag-price { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; }
+.door-tag[data-short] .door-tag-price { color: var(--mark); }
+.at-the-door { left: 50%; top: 50%; transform: translate(-50%, -50%); flex-direction: row; align-items: center; gap: 36px; padding: 24px 30px; max-width: calc(100% - 24px); }
+.at-the-door-who { flex: 0 0 260px; display: flex; flex-direction: column; gap: 12px; }
+.at-the-door-who h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; }
+.at-the-door-who p { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.35; }
+.at-the-door-good { display: flex; flex-direction: column; align-items: center; gap: 20px; min-width: 300px; }
+.at-the-door-short { color: var(--mark); font-size: var(--fs-md); }
+.door-good { width: 320px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-size: var(--fs-lg); line-height: 1.35; padding: 18px 0; }
+.door-good b { font-family: var(--font-display); font-weight: normal; font-size: var(--fs-xl); line-height: 1.15; }
+.door-good .emblem { width: 120px; height: 120px; }
+[data-form="phone"] .at-the-door { gap: 18px; padding: 10px 14px; }
+[data-form="phone"] .at-the-door-who { flex-basis: 200px; gap: 6px; }
+[data-form="phone"] .at-the-door-who p { font-size: var(--fs-md); }
+[data-form="phone"] .at-the-door-good { gap: 10px; }
+[data-form="phone"] .door-good { padding: 4px 0; }
+[data-form="phone"] .door-good .emblem { width: 64px; height: 64px; }
+/* A phone's door is narrow: his face is in its pane, so the tag is the price alone. */
+[data-form="phone"] .door-tag { min-height: 44px; min-width: 88px; }
+[data-form="phone"] .door-tag-face { display: none; }
 [data-form="phone"] .caller { inset: 44px 0 0; gap: 20px; padding: 10px 16px; align-items: flex-start; }
 [data-form="phone"] .caller-who { flex: 0 0 200px; gap: 6px; }
 [data-form="phone"] .caller-face { width: 96px; height: 96px; }

@@ -28,6 +28,7 @@ import {
   routeCase,
 } from "./leads.ts";
 import { openStudy, rest } from "./off-duty.ts";
+import { doorOpens } from "./door.ts";
 import { healRun, panelsOf } from "./rewards.ts";
 import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
@@ -110,6 +111,7 @@ export function startDay(sim: Sim): void {
   else if (run.day === lastDay - 1 && late !== undefined) playCase(sim, late, false);
   else {
     state.screen = { screen: "board" };
+    doorOpens(sim);
     goStraightOn(sim);
   }
 }

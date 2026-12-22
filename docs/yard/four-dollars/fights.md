@@ -1552,6 +1552,26 @@ How often each is worth it is for the owner's runs to say. Act 1 on Hard with th
 
 The last two rows are short: too few fights to set a number by. Of four blind runs that borrowed 120 from Big Sal and reached day 6 of Act 2, none had the 170.
 
+### At the door
+
+**Built** 2026-12-22 (core run/door.ts; who comes, content-noir `door.ts`). Money used to meet a player only on a day off, and there the desk is the better place, so a run ended with 400 to 600 gold nobody had missed. Now, on a morning no caller sits in the chair, somebody stands at the office door with one thing under his coat, today only, at half as much again as the shop asks. He stands in the door's pane with his price on a tag. A press opens what he has, a second buys it. He costs no day and waits for no answer. Nobody comes twice in an act, and nobody comes with a thing you have no use for (no doctor for a healthy man, no upgrade for a finished deck).
+
+| Who | What | Gold |
+|---|---|---|
+| Sid Pomeroy | A card of the kind most of your deck is, upgraded | 75, 112 or 225 by rarity |
+| The Stevedore | A relic | 225, 375 or 450 by rarity |
+| Madame Zofia | One of three rare cards, upgraded | 240 |
+| Kid Donnelly | Every Jab and every Duck upgraded | 180 |
+| Emil Ostrow (Acts 1 and 3) | A second copy of a card you hold | 130 |
+| The Super | Takes a card out of your deck | 112, and more after each |
+| Local 12 | Owes you one | 100 |
+| The Landlady | 10 max health | 120 |
+| The Doc | All your health back, when you are at 60% or less | 100 |
+| The Night Man | Upgrades a card | 90 |
+| Opal Finch | Every lead waits a day longer | 60 |
+
+**The shop's own shelf:** the Fence keeps one boss relic under the counter, at 350. Otherwise only a boss's case pays one. That is the thing worth a day off when the pocket is full.
+
 ### Act 1
 
 #### The Sealed Letter
