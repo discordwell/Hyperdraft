@@ -1,16 +1,10 @@
 [
  {
-  "out": "../in/whole/norm-2.png",
-  "size": "1536x1024",
-  "transparent": true,
-  "prompt": "A photograph, not an illustration: one whole figure from top to bottom with nothing cut off, clear space all round, on a fully transparent background. Hard white sunlight from the upper left, the other side of the figure itself in shadow, a little cold blue-grey light from below. Real skin, real hair, real cloth, real pores; the anatomy is believable, as if a very good surgeon and a very good biologist had designed it together, working, warm and alive, dignified, a little proud of itself: a body somebody chose. Strange and beautiful, not comic, not horror, no gore, no slime, no machine parts, no costume, no shells, no claws, nothing of an insect or a crab. The face is an ordinary human face that one would know from the street, unretouched, looking at us as in a passport picture. The hands are human hands. No text except where it is named. The person: Little Norm, who pushes ships for a living and chose this body. It is immense: one single smooth, sleek, storm-grey muscle eighteen metres long, broad and blunt in front and tapering far away behind, built like a sperm whale and a sprinter's thigh at once, the hide deeply scarred and polished pale in front from pushing hulls; four long narrow steering fins; at the far end, small in the distance, three puckered muscular jets rimmed with frost. We see it from the front and a little below, strongly foreshortened, filling the picture, awe-inspiring. Low in that huge scarred forehead, in a smooth fold like a hood, and only as large as a real face is, so very small in all that body, is the calm, weathered, kind face of a man of forty with a short ginger beard. He is not grinning. No scarf, no clothes. It hangs free in empty space: no floor, no surface of any kind near it, so no shadow is cast on anything outside it. The only shadow is the dark side of the thing itself."
- },
- {
   "out": "../in/person/tam.png",
   "size": "1280x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp",
-   "../in/whole/tam-2.png"
+   "../in/whole/tam-3.png"
   ],
   "prompt": "A photograph taken from a few metres away in hard vacuum: one small place on the flank of the living ship in the first reference picture. Her skin fills the lower half or one side of the picture: smooth, mauve-grey and rose, like a whale's, faintly wrinkled, pale bone ribs showing under it, enormous depth of fine detail. In the middle, large, something has grown into her that was not there before. It comes from the body of the person in the second reference picture, who has gone into hers: the same material, the same colours, the same anatomy, but the person is no longer there, so no human face, no head and no whole figure anywhere. It is healed, clean, warm, alive, strange and beautiful, at home; the skin of the ship runs up over its root without a scar. Hard white sunlight from the upper left, the other side falls to black, a little cold blue-grey light from below. Behind it nothing but black sky. Photographed, not illustrated. Not comic, not horror, no gore, no slime, no insects, no crabs, no shells, no claws, no ropes or chains of metal, no wooden or iron ship's gear, no text. What has grown there: a deep fold between two ribs in which some forty broad, thin, translucent grey living plates stand close together like the pages of a book, and between two of them runs a fine, sharp blue-white light."
  },
@@ -28,7 +22,7 @@
   "size": "1280x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp",
-   "../in/whole/colin.png"
+   "../in/whole/colin-2.png"
   ],
   "prompt": "A photograph taken from a few metres away in hard vacuum: one small place on the flank of the living ship in the first reference picture. Her skin fills the lower half or one side of the picture: smooth, mauve-grey and rose, like a whale's, faintly wrinkled, pale bone ribs showing under it, enormous depth of fine detail. In the middle, large, something has grown into her that was not there before. It comes from the body of the person in the second reference picture, who has gone into hers: the same material, the same colours, the same anatomy, but the person is no longer there, so no human face, no head and no whole figure anywhere. It is healed, clean, warm, alive, strange and beautiful, at home; the skin of the ship runs up over its root without a scar. Hard white sunlight from the upper left, the other side falls to black, a little cold blue-grey light from below. Behind it nothing but black sky. Photographed, not illustrated. Not comic, not horror, no gore, no slime, no insects, no crabs, no shells, no claws, no ropes or chains of metal, no wooden or iron ship's gear, no text. What has grown there: wide velvety sheets of living green leaf with fine branching veins, spreading over the side of her that has the sun, thin at the edge and rimmed with frost, one of them just unrolling."
  },
@@ -37,7 +31,7 @@
   "size": "1280x1024",
   "refs": [
    "../../../yard/games/viviston/art/ship/start.webp",
-   "../in/whole/lunt.png"
+   "../in/whole/lunt-2.png"
   ],
   "prompt": "A photograph taken from a few metres away in hard vacuum: one small place on the flank of the living ship in the first reference picture. Her skin fills the lower half or one side of the picture: smooth, mauve-grey and rose, like a whale's, faintly wrinkled, pale bone ribs showing under it, enormous depth of fine detail. In the middle, large, something has grown into her that was not there before. It comes from the body of the person in the second reference picture, who has gone into hers: the same material, the same colours, the same anatomy, but the person is no longer there, so no human face, no head and no whole figure anywhere. It is healed, clean, warm, alive, strange and beautiful, at home; the skin of the ship runs up over its root without a scar. Hard white sunlight from the upper left, the other side falls to black, a little cold blue-grey light from below. Behind it nothing but black sky. Photographed, not illustrated. Not comic, not horror, no gore, no slime, no insects, no crabs, no shells, no claws, no ropes or chains of metal, no wooden or iron ship's gear, no text. What has grown there: one wide, thin dish of rose-coloured membrane on a short supple stalk, veined like an ear held against the light, edged with fine white down, turned towards something outside the picture; the sun shines through it."
  },
