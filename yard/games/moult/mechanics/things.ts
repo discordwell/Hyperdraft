@@ -3,9 +3,9 @@
 // `ThingDoes`, and content/relics.ts and content/potions.ts are written in both. What is carried from fight to fight
 // (the shell she walked out in, trophies, the shop's jars) is kept in the run's state beside the events she has met.
 
-import type { CardUid, Effect, EffectCtx, EncSim, EnemyUid, FavorId, Game, HubOffer, Json, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, UnitRef } from "../../../packages/core/src/index.ts";
+import type { CardUid, Effect, EffectCtx, EncSim, EnemyUid, FavorId, Game, HubActs, HubOffer, Json, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  RACK, addBlock, applyStatus, caseDef, defOf, drawFrom, evalAmount, favorsOf, gainFavor, gainGold, isFavor, loseBlock, pushEffect, rngKeys, seed, staticsOf, stopAt, toHandOrDiscard,
+  RACK, addBlock, applyStatus, caseDef, defOf, drawFrom, evalAmount, favorsOf, gainFavor, gainGold, isFavor, loseBlock, modulesOf, pushEffect, rngKeys, seed, staticsOf, stopAt, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { Does, Rule } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
@@ -76,6 +76,10 @@ export type ThingDoes =
 
 export type ThingCount = "shut";
 
+/** Type-checks only while no name here is also one of the moult's own (kinds.ts): the two are looked up in one place. */
+const APART: [ThingRule & Rule, ThingDoes & Does] extends [never, never] ? true : false = true;
+void APART;
+
 /** What is kept through a fight for the things. */
 type Kept = {
   /** Foes that turned on her this turn, smelling a moult, and have been answered; health lost since the last moult; */
@@ -102,6 +106,12 @@ const SMELLED = { src: "case" } as const;
 export const JARS = { odds: { normal: 3000, elite: 6000, boss: 10000 }, shelf: 2, price: { common: 35, uncommon: 50, rare: 70 } };
 export type JarRarity = keyof typeof JARS.price;
 export type Jar = { readonly id: FavorId; readonly name: string; readonly rarity: JarRarity };
+
+/** A jar on the shop's shelf as a page draws it: the key of the action that buys it, or null where she cannot, and why where it is not the price. */
+export type JarOnShelf = { readonly id: FavorId; readonly price: number; readonly key: string | null; readonly not: string | null };
+type ThingHub = HubActs & { readonly shelf: (game: Game, run: RunState) => readonly JarOnShelf[] };
+/** The jars out at the shop she stands in, the ones she cannot buy too. */
+export const jarShelf = (game: Game, run: RunState): readonly JarOnShelf[] => (modulesOf(game).find((m) => m.id === MOULT)?.hub as Partial<ThingHub> | undefined)?.shelf?.(game, run) ?? [];
 
 const sum = (es: EncSim, of: ThingRule | Rule): number => staticsOf(es, "mech").reduce((n, s) => n + (s.id === MOULT && s.of === of ? s.n : 0), 0);
 const has = (es: EncSim, of: ThingRule): boolean => staticsOf(es, "mech").some((s) => s.id === MOULT && s.of === of);
@@ -225,6 +235,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
 
   const jarName = (game: Game, id: FavorId): string => game.content.favors?.[id]?.name ?? id;
   const carried = (r: Json | null): Carried => (r ?? {}) as Carried;
+  const full = (run: RunState): boolean => favorsOf(run).length >= RACK;
   /** The shop's jars by the stop it stands at, the ones already bought taken out. */
   function shelf(game: Game, run: RunState, r: Json | null): readonly { readonly jar: Jar; readonly payload: string; readonly price: number }[] {
     const stop = run.map === undefined ? null : stopAt(run.map);
@@ -242,6 +253,25 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   }
 
   const hub = inner.hub!;
+  const shop: ThingHub = {
+    ...hub,
+    atFence: true,
+    shelf: (game, run) => shelf(game, run, run.mech?.[MOULT] ?? null).map(({ jar, payload, price }) => ({ id: jar.id, price, key: full(run) || run.gold < price ? null : `mech:${MOULT}:${payload}`, not: full(run) ? "No room for it." : null })),
+    menu: (game, run, r, at) => {
+      if (at?.screen !== "fence") return hub.menu(game, run, r, at);
+      if (full(run)) return [];
+      return shelf(game, run, r).flatMap(({ jar, payload, price }): HubOffer[] => (run.gold < price ? [] : [{ payload, name: `Buy ${jar.name}`, price: `${price} gold`, gives: jarName(game, jar.id) }]));
+    },
+    apply: (sim: Sim, r, payload) => {
+      const { run } = sim.state;
+      if (!payload.startsWith("jar:")) return { ...(r as object), ...(hub.apply(sim, r, payload) as object) };
+      const want = shelf(sim.game, run, r).find((j) => j.payload === payload);
+      if (want === undefined || run.gold < want.price || full(run)) throw new Error(`no jar here is sold as ${payload} now`);
+      gainGold(sim, -want.price);
+      gainFavor(sim, want.jar.id);
+      return { ...(r as object), sold: [...(carried(r).sold ?? []), payload] };
+    },
+  };
   const { hooks } = inner;
   return {
     ...inner,
@@ -276,24 +306,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight` : "", cover ? `walks in wearing ${TUNING.wears + (c.wore ?? 0)}` : ""].filter((x) => x !== "").join("; ") || null;
       },
     },
-    hub: {
-      ...hub,
-      atFence: true,
-      menu: (game, run, r, at) => {
-        if (at?.screen !== "fence") return hub.menu(game, run, r, at);
-        if (favorsOf(run).length >= RACK) return [];
-        return shelf(game, run, r).flatMap(({ jar, payload, price }): HubOffer[] => (run.gold < price ? [] : [{ payload, name: `Buy ${jar.name}`, price: `${price} gold`, gives: jarName(game, jar.id) }]));
-      },
-      apply: (sim: Sim, r, payload) => {
-        const { run } = sim.state;
-        if (!payload.startsWith("jar:")) return { ...(r as object), ...(hub.apply(sim, r, payload) as object) };
-        const want = shelf(sim.game, run, r).find((j) => j.payload === payload);
-        if (want === undefined || run.gold < want.price || favorsOf(run).length >= RACK) throw new Error(`no jar here is sold as ${payload} now`);
-        gainGold(sim, -want.price);
-        gainFavor(sim, want.jar.id);
-        return { ...(r as object), sold: [...(carried(r).sold ?? []), payload] };
-      },
-    },
+    hub: shop,
     acts: {
       ...inner.acts!,
       menu: (es, s) => eased(es, () => inner.acts!.menu(es, s)),
