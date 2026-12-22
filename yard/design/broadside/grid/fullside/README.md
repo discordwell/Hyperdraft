@@ -59,6 +59,7 @@ Whole voyages, a card of one plan after each fight:
 | PLAIN | 0 (96) | 29 | 21 | 0 | 40 (48) |
 
 - The second and third fights are counted of those who came to them.
+- The first row is counted with the rules as they are. The other rows, and the cards below, had a Flight Deck that sent out Fighters every fourth turn; every fifth changed the first row from 48 to 49.
 - The bolder cards (below) made Regular easier: before them THREE came home in 88, NEXT in 13 and PLAIN in 2. Hard was set again for them, Regular was not.
 - THREE weighs lights more on Hard than on Regular (4 against 1.6 in `worth`). With the old weight it brought home fewer. A bar for the strongest player has to be set against the best weight.
 - A Toll Boat more in the first or the middle fights changed nothing: 53 to 56 of 100, against 53 without.
