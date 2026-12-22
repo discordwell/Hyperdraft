@@ -253,15 +253,15 @@ describe("a room one hand long, before he ends the turn", () => {
   });
 });
 
-// Regression (a first-time player, One Wish, 2026-12-22): its bonus paid a second page of cards, and nothing on the first said
-// so: he read his bonus as not paid.
-it("says on the first page of cards that a bonus pays a second, and no more once it has come", () => {
+// Regression (a first-time player, One Wish, 2026-12-22): its bonus paid a second card, and nothing on the page said so: he read
+// his bonus as not paid.
+it("says how many of the cards are his where a bonus pays a second, and one once he has the first", () => {
   const s = played(start("moths", 2)).at(-1)!;
   if (s.screen.screen !== "reward") throw new Error(`the fight ends on ${s.screen.screen}`);
   expect(rewardHeading(seen(s))?.words).toBe("Pick a card");
   const paid = cloneState(s);
-  if (paid.screen.screen === "reward") paid.screen.later = [{ choice: "card", key: "a bonus" as never, tier: "normal" }];
-  expect(rewardHeading(seen(paid))?.words).toBe("Pick 1, then 1 more");
+  if (paid.screen.screen === "reward") paid.screen.queue = paid.screen.queue.map((c) => (c.choice === "card" ? { ...c, picks: 2 } : c));
+  expect(rewardHeading(seen(paid))?.words).toBe("Pick 2 cards");
   const next = after(paid, seen(paid).legal.find((l) => l.action.t === "takeCard")!);
   expect(next.screen.screen).toBe("reward");
   expect(rewardHeading(seen(next))?.words).toBe("Pick a card");

@@ -93,7 +93,7 @@ function more(c: CaseDef): string[] {
   if (hand !== null) return [`${c.name}: one hand long. ${hand}`];
   const step = stepOf(game, c.id);
   if (step === null) return [];
-  const pays = step.pays === "tip" ? "the name of a Fight ahead, or one more card to pick" : paysWords(game, { maxHp: economy.maxHp } as RunState, step.pays);
+  const pays = step.pays === "tip" ? "the name of a Fight ahead, or a second card from the same choice" : paysWords(game, { maxHp: economy.maxHp } as RunState, step.pays);
   return [step.judge.judge === "or-prize" ? `${c.name}: give up its prize money for ${pays}.` : `${c.name}: ${lower(bare(step.does))}, for ${pays}.`];
 }
 const UNKNOWN = new Set<string>(Object.values(map!.kinds).flatMap(({ hidden, does }) => (hidden === true && does.does === "fight" ? (does.cases ?? []) : [])));
