@@ -85,6 +85,8 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
   const reach = road.reach === 0 ? 74 : road.reach * step + 30;
   const pool = 70 + Math.min(4, road.reach) * 14;
   const glide = `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`;
+  /** At a stop in the top row he has no room over it, and stands beside it. */
+  const high = pip.y - 54 < barOf(box);
   const beacon = spots[map.stops.at(-1)!.id]!;
   const key = picked === null || lit ? undefined : props.open[picked];
   const shown = map.stops.find((s) => s.id === picked);
@@ -114,8 +116,8 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onPress={(k) => (k !== undefined && picked === s.id ? sail(s.id, k, true) : setPicked(s.id))} />
         ))}
         <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: glide, pointerEvents: "none" }}>
-          <div className="road-bob"><img src={art.figure?.("hero", "idle") ?? ""} alt="" style={{ position: "absolute", height: 46, ...(pip.y - 54 < barOf(box) ? { left: -56, top: -28 } : { left: -23, top: -50 }), filter: `drop-shadow(0 0 ${road.reach > 0 ? 9 : 3}px ${warm(road.reach > 0 ? 0.85 : 0.35)})` }} /></div>
-          {props.note != null && <span role="status" className="ph-note" style={{ top: -68 }}>{props.note}</span>}
+          <div className="road-bob"><img src={art.figure?.("hero", "idle") ?? ""} alt="" style={{ position: "absolute", height: 46, ...(high ? { left: -56, top: -28 } : { left: -23, top: -50 }), filter: `drop-shadow(0 0 ${road.reach > 0 ? 9 : 3}px ${warm(road.reach > 0 ? 0.85 : 0.35)})` }} /></div>
+          {props.note != null && <span role="status" className="ph-note" style={{ top: pip.y - 68 < barOf(box) ? 22 : -68 }}>{props.note}</span>}
         </div>
       </div>
       {!lit && (

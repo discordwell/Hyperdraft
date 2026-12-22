@@ -71,7 +71,7 @@ const CSS = `
 .ph-art { flex: 1 1 0; min-height: 0; overflow: hidden; border-radius: 5px 5px 3px 3px; }
 .ph-art img { object-position: 50% 40%; }
 .ph-marks { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 5px; font-size: 15px; line-height: 17px; min-height: 17px; flex: none; }
-.ph-marks > span { display: inline-flex; align-items: center; gap: 2px; }
+.ph-marks > span { flex: none; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
 .ph-marks svg { color: #44607c; }
 .ph-marks [data-mark="hit"] svg { color: #b03a48; }
 .ph-marks [data-mark="guard"] svg { color: #2b72a8; }

@@ -59,14 +59,19 @@ function Rest({ card, width, live }: { readonly card: HandCard; readonly width: 
     el.style.transform = "";
     if (el.scrollWidth > room) el.style.transform = `scaleX(${Math.max(NARROWEST, room / el.scrollWidth)})`;
   }, [title, room]);
-  const marks = marksOf(card.text);
+  const marks = marksOf(card.text), said = marks.map((m) => m.n).join();
+  const numbers = useRef<HTMLSpanElement>(null);
+  // A number is pressed narrower until all of it is in sight: 10×23 cut by the next card would read 10×2.
+  useLayoutEffect(() => {
+    for (const el of numbers.current?.querySelectorAll<HTMLElement>("[data-mark]") ?? []) el.style.transform = el.offsetWidth > room + 2 ? `scaleX(${(room + 2) / el.offsetWidth})` : "";
+  }, [said, room]);
   return (
     <span aria-hidden="true" className="ph-rest" data-spine-marks="" style={{ width, visibility: hidden ? "hidden" : "visible" }}>
       {card.cost !== null && <span className="ph-cost display" data-live={live ? "" : undefined}>{card.cost}</span>}
       <span className="ph-art">
         <Art artKey={`card/${card.card}`} w={96} h={64} />
       </span>
-      <span className="ph-marks display">
+      <span ref={numbers} className="ph-marks display">
         {marks.length === 0 ? (
           <Glyph name={card.type === "habit" ? "habit" : card.type === "junk" ? "junk" : "later"} size={16} />
         ) : (
