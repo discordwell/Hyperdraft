@@ -1,6 +1,6 @@
 // A cause chunk on a worker (harness unit ID, item 3; the measure is cause.ts): whole runs of the sim's own loop by an
-// arm's player, each kept as the census keeps a run, with what the player-cause readings read of it. Apart from the
-// measure, so the code a worker loads (and every census chunk's key, code-stamp.ts) holds none of the sampler's.
+// arm's player, each kept as census.ts keeps a run, with what the player-cause readings read of it. Apart from the
+// measure, so the code a worker loads (and every chunk's key, code-stamp.ts) holds none of the sampler's.
 
 import type { Difficulty, Game } from "@yard/core";
 import type { BotSpec, GameRef, Overrides, RunRow, WatchRead } from "@yard/sim";
@@ -12,7 +12,7 @@ import { loadGame } from "./game.ts";
 /** A chunk of a cause arm: whole runs of the sim's own loop (task.ts) by `spec`, each with its watch where it is watched. */
 export type CauseJob = { readonly game: GameRef; readonly spec: BotSpec; readonly seeds: readonly number[]; readonly difficulty: Difficulty; readonly overrides: Overrides };
 
-/** A run as a cause arm keeps it: the census's run, and what the readings read of it. */
+/** A run as a cause arm keeps it: census.ts's run, and what the readings read of it. */
 export type CauseRun = CensusRun & {
   readonly encounters: number;
   /** Cut off inside a fight it lost nothing in (sim harness.ts endAtCap): counted apart from wins and losses. */

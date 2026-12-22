@@ -1,19 +1,36 @@
 // The wiki pages the game's build holds, for an explanation's way to the wiki (the kit's GRAMMAR.md rule 4; ui/Tip.tsx):
-// the ids of `wiki/ask.json` once it is read (wiki/ask.ts `askFile`, asked for soon after the page draws), and
-// before that, or where no file stands beside the page, the pages of the game's terms (wiki/search.ts `termPages`), the
+// the ids of `wiki/ask.json` once it is read (wiki/ask.ts `askFile`, asked for behind the title, main.tsx), and
+// before that, or where no file stands beside the page, the pages of the game's terms (`termPages`), the
 // pages the panel draws then. A thing or a word whose page is not among them has no Wiki control and a click inside its
 // explanation does nothing: never a dead link or an empty page. One for the page, as the tooltips' store is.
 
-import type { AskFile, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
+import type { AskFile, AskPage, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
+import { pageOf } from "../../../wiki/src/registry.ts";
 import type { CardFace } from "../game.ts";
 import { askFile } from "./ask.ts";
-import { termPages } from "./search.ts";
 import { compiledTerms, termNamed, termPage } from "./terms.ts";
 
 /** The pages known now: their ids, and each card page's id by its title in lower case. */
 export type Pages = { readonly ids: ReadonlySet<string>; readonly cards: ReadonlyMap<string, string> };
 
 const NONE: Pages = { ids: new Set(), cards: new Map() };
+
+/** The pages the panel can draw from the game's terms alone (no wiki file beside the page, or not here yet): one per term. */
+export function termPages(terms: GameTerms): AskPage[] {
+  return terms.terms.map((t) => ({
+    id: `t:${t.id}`,
+    kind: "term" as const,
+    title: t.name,
+    short: t.short,
+    text: [t.short, ...t.page].join("\n"),
+    links: t.rules.map((r) => `u:${r}`),
+    // A foe a term names is left out with no file: the file's writer leaves out the foes a player has not met yet.
+    makes: t.makes.filter((r) => r.kind !== "foe").map(pageOf),
+    reads: t.reads.filter((r) => r.kind !== "foe").map(pageOf),
+    ...(terms.asks?.[`t:${t.id}`] === undefined ? {} : { asks: terms.asks[`t:${t.id}`]! }),
+    ...(terms.questions?.[`t:${t.id}`] === undefined ? {} : { questions: terms.questions[`t:${t.id}`]! }),
+  }));
+}
 
 /** The pages of a wiki file, else of the game's terms alone. */
 export function pagesOf(file: AskFile | null, terms: GameTerms | undefined): Pages {
