@@ -661,6 +661,19 @@ describe("the hunt's turn, before END TURN is pressed (the player of 2026-12-22)
     }
   });
 
+  it("wait where she sent them while a card is held over one, so the card finds it there", () => {
+    // Regression (2026-12-22): lifting the Argonaut sent the fish it is for home from its strike, and the card let go on it fell on open water.
+    for (const kind of ["s", "e"] as const) {
+      const w = new Water({ hunt: "a1-shark", floor: ["lanternfish"], hand: ["argonaut"], food: 3 });
+      w.s.mana = { glow: 3, drift: 3, heat: 0, any: 0 };
+      const id = w.s.followers[0]!.id;
+      const s: PgState = { inner: w.state, draft: { ...NO_DRAFT, orders: [{ follower: id, kind }] }, spending: false };
+      const key = `play:1>f${id}` as ActionKey;
+      expect(engine.step(s, key).ok).toBe(true);
+      expect(boardOf(modelOf(s), { t: "key", key })!.fish[0]).toMatchObject({ order: { kind }, leaves: true });
+    }
+  });
+
   it("draws the strike that sinks a guard, where that very death wins the fight", () => {
     const { s, b } = guarded({ floor: ["king-crab", "fry"], hand: ["nip"], health: 2, food: 0 }, "Fry");
     expect(b.verdict).toBe("wins");
