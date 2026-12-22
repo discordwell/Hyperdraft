@@ -37,13 +37,14 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../content/index.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
-import { cardFxOf, kindOf } from "../mechanics/line/data.ts";
+import { cardFxOf, cardLineOf, isPlain, kindOf } from "../mechanics/line/data.ts";
 import { clauseWords } from "../mechanics/line/effects.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { RunBar } from "./bar.tsx";
 import type { LineChip } from "./line.tsx";
 import { LandingCount } from "./sum.tsx";
 import { LINE_UID, LandMark, Line, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
+import { StaleStamp } from "./line.tsx";
 import { godName } from "./offer.tsx";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
@@ -307,6 +308,17 @@ function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: num
   );
 }
 
+/** Who has a trick of the line in a frame, by the name the fight shows it. */
+const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encounter" ? o.screen.enemies.find((e) => (e.uid as number) === uid)?.name : undefined) ?? "One of them";
+
+/** Whether a card in hand is a trick of the last one's kind on a turn that pays nothing for that (`LineView.stale`). */
+export function isStale(h: Pick<HandCard, "card" | "tier">, mech: FightMech | null): boolean {
+  if (mech === null || mech.line.stale === null) return false;
+  const def = game.content.cards[h.card as keyof typeof game.content.cards];
+  const d = def === undefined ? null : cardLineOf(game, def);
+  return d !== null && !isPlain(d, h.tier) && d.kind === mech.line.stale;
+}
+
 /** The cards of the line as its chips draw them, each with the kind its card is filed under and what it does from the line. */
 export function lineChips(v: LineView, o: SkateObs): LineChip[] {
   return v.cards.map((c) => {
@@ -314,7 +326,7 @@ export function lineChips(v: LineView, o: SkateObs): LineChip[] {
     const def = held === undefined ? undefined : game.content.cards[held.card as keyof typeof game.content.cards];
     const does = def === undefined ? null : cardFxOf(def);
     const says = (does?.fx[held!.tier > 0 ? 1 : 0] ?? []).filter((x) => x.on !== "play").map((x) => clauseWords(x, false, lineTuning(game).bargain));
-    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, kind: def === undefined ? null : kindOf(def), ...(says.length === 0 ? {} : { says: says.join(" ") }) };
+    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, kind: def === undefined ? null : kindOf(def), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }) };
   });
 }
 
@@ -551,7 +563,12 @@ export function Fight(props: Props) {
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
-            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
+            const face = (
+              <>
+                <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
+                {isStale(h, mech) && <StaleStamp left={4} top={Math.round(r.h * 0.36)} />}
+              </>
+            );
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).
             const fan = { "data-fan": "hand" };
             const one = soleFoePlay(plays);

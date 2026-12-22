@@ -465,6 +465,8 @@ export type EnemySlot = {
   readonly ownStep: StepKey | null;
   /** The enemy is there only if this flag is set when its wave comes in, the first wave as the encounter starts ("the midpoint case gains a Goon"; rule 105 shows it). */
   readonly ifFlag?: FlagId;
+  /** It stands there from the start but sits out the enemies' first turn, as one just in does (rule 54). The first wave's only. */
+  readonly late?: true;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
@@ -600,6 +602,11 @@ export type ActDef = {
   readonly name: string;
   /** Rules 107, 150: the profile picks one; a seeded replay names it. */
   readonly coldOpens: NonEmpty<CaseId>;
+  /**
+   * The cold open of a player's very first run, in place of the others: a softer fight a newcomer learns in. It stands in
+   * no pool and is dealt to no later run. The first act's only.
+   */
+  readonly firstRun?: CaseId;
   readonly boss: BossDef;
   /** Rule 120: day 4's new lead. */
   readonly midpoint: LeadId;

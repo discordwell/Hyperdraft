@@ -104,7 +104,7 @@ describe("the probe pack", () => {
   });
 
   // Section 2.11's table, as the pack states it.
-  it("runs 2.11's economy: 70 health, 99 coin, three energy and five cards; coin by range; the shop's seven cards, three parts and a removal that rises; a Rest's three tenths", () => {
+  it("runs 2.11's economy: 70 health, 99 coin, three energy and five cards; coin by range; the shop's ten cards, three parts and a removal that rises; a Rest's three tenths", () => {
     const e = c.economy;
     expect([e.maxHp, e.startGold, e.energy, (c.tuning as SkateGameTuning).draw, e.handCap]).toEqual([70, 99, 3, 5, 10]);
     expect((["normal", "elite", "boss"] as const).map((t) => goldRange(game.content.economy, t))).toEqual([
@@ -114,7 +114,7 @@ describe("the probe pack", () => {
     ]);
     expect(e.offerOdds).toEqual({ normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } });
     expect([e.offerSize, e.eliteRelicOffer]).toEqual([3, 2]);
-    expect(e.fence).toEqual({ cards: 7, relics: 3, halfPrice: 0, shopOnly: 2, odds: "elite" });
+    expect(e.fence).toEqual({ cards: 10, relics: 3, halfPrice: 1, shopOnly: 2, fixed: 3, fixedMarkup: 5000, odds: "elite", stays: "open" });
     expect([e.cardPrice, e.relicPrice, e.removal]).toEqual([
       { common: 50, uncommon: 75, rare: 150 },
       { common: 150, uncommon: 250, rare: 300 },
@@ -154,6 +154,24 @@ describe("the probe pack", () => {
     expect(Object.keys(c.enemies).sort()).toEqual(FOE_KEYS.map(foe).sort());
     const gods = FOE_KEYS.filter((k) => FOES[k].kind === "bailiff").map((k) => (c.enemies[foe(k)]!.mech?.[DEBT] as unknown as FoeDebt | undefined)?.god);
     expect([...gods].sort()).toEqual([...KINDS].sort());
+  });
+
+  // A reviewer of the played game saw the same fight on two stops of one row, and met the same room twice running.
+  it("shows no two fights with the same foes on a row of 200 maps an act, nor one after the other on any road", () => {
+    const foes = (k: string): string => c.cases[k as keyof typeof c.cases]!.enemies.map((e) => e.enemy as string).sort().join(" ");
+    const repeats: string[] = [];
+    for (let n = 1; n <= 200; n++)
+      for (const act of [1, 2, 3] as const) {
+        const map = makeMap(game, { ...initialRun(game, { seed: seed(n * 7919), difficulty: n % 2 === 0 ? "regular" : "hard" }), act }, act);
+        const at = new Map(map.stops.map((s) => [s.id as string, s]));
+        const next = (id: string): (typeof map.stops)[number][] => at.get(id)!.to.flatMap((t) => (at.get(t)!.case === null ? next(t) : [at.get(t)!]));
+        for (const s of map.stops) {
+          if (s.case === null) continue;
+          const near = [...map.stops.filter((x) => x.row === s.row && x.col > s.col && x.case !== null), ...next(s.id)];
+          for (const x of near) if (foes(x.case!) === foes(s.case)) repeats.push(`seed ${n} act ${act}: ${s.id} ${s.case} and ${x.id} ${x.case}`);
+        }
+      }
+    expect(repeats).toEqual([]);
   });
 
   it("deals the Last Park as Act 4's boss alone, and from no other act (LN613)", () => {

@@ -1269,6 +1269,8 @@ export type TutorialSeen<G extends GameShape = GameShape> = {
 export type TutorialStep<G extends GameShape = GameShape> = {
   readonly id: string;
   says(seen: TutorialSeen<G>): string;
+  /** Who says it, for a game whose guide is spoken by someone in it: the name stands before the words. Absent, no one. */
+  readonly by?: string;
   readonly at: string;
   readonly clear?: string;
   when?(seen: TutorialSeen<G>): boolean;

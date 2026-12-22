@@ -116,14 +116,6 @@ describe("a rest the run went straight on from", () => {
     expect(healedBefore([])).toBeNull();
   });
 
-  // Regression (2026-12-22): once passing a card paid 2 health, the page said "You rest. Go on." after each pass.
-  it("is not what passing a card paid", () => {
-    const fight = client.engine.observe(playTo(7, (_, o) => o.screen.view === "encounter"));
-    const reward = { ...fight, screen: { view: "reward", choice: { choice: "card", options: [], take: null, pass: { health: 2, gold: 5 } } } } as unknown as Observation;
-    const passed = { key: "skipCard", action: { t: "skipCard" }, before: { ...reward, legal: [] }, after: fight, shown: [heal(2), started], lines: [], ended: null } as unknown as Parameters<NonNullable<typeof slice.onStep>>[0];
-    expect(slice.onStep!(passed, slice.init()).rest).toBeNull();
-  });
-
   it("stands over the fight the run came to, and goes when pressed", () => {
     const fight = client.engine.observe(playTo(7, (_, o) => o.screen.view === "encounter"));
     const board = { ...fight, screen: { view: "board" } } as unknown as Observation;

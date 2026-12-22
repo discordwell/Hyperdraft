@@ -26,7 +26,7 @@ import { game } from "../content/index.ts";
 import { FOES } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, GOD_TRICK_OF } from "../mechanics/types.ts";
-import { GOD_TRICK_NAME } from "../mechanics/line/words.ts";
+import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { cardLineOf, kindOf } from "../mechanics/line/data.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { debtMeans, godName, owedWords } from "./offer.tsx";
@@ -684,6 +684,7 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
     ...(m.roped ? [on("roped", "You can't play grinds this turn.")] : []),
     ...(m.whistled ? [on("whistled", "You can't ride this turn.")] : []),
     ...(m.marked ? [on("marked", "Your next landing is a fifth smaller.")] : []),
+    ...(m.heckled ? [on("heckled", `A trick of the same kind as the one before it scores nothing this turn.${mech.line.stale === null ? "" : ` Your last was a ${KIND_WORD[mech.line.stale].one}.`}`)] : []),
   ];
 }
 
@@ -736,12 +737,14 @@ function phoneDues(chips: StatusChip[], god: Kind | null): StatusChip[] {
  */
 export const collectsFor = (god: Kind): string => `This Bailiff collects your debt to ${godName(god)}.`;
 
-/** What a foe holds of hers, as chips under its plate: a trick seized from her discard pile, and a Bailiff's god's mark (not on a phone: `foePlate`). */
-function holdsChips(e: EnemyView, seized: readonly Seized[], phone = false): StatusChip[] {
+/** What a foe holds of hers, as chips under its plate: a trick seized from her discard pile, a trick of her line in its frame, and a Bailiff's god's mark (not on a phone: `foePlate`). */
+function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | null, phone = false): StatusChip[] {
+  const framed = (mech?.line.cards ?? []).filter((c) => c.framed === (e.uid as number));
   const held = seized.filter((x) => x.by === (e.uid as number));
   const god = phone ? null : bailiffGod(e.enemy as string);
   return [
     ...(held.length === 0 ? [] : [{ glyph: "seized", n: held.length, tip: `Has taken ${held.map((x) => x.card).join(", ")} from your discard pile. Beat it to get ${held.length === 1 ? "that card" : "them"} back.` }]),
+    ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
     ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god) }]),
   ];
 }
@@ -781,6 +784,8 @@ export const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   sign: "sign",
   // T7 r2 (looker-rules 3): the Pay Wagon's call, new at T5 r4, drew the unknown glyph between the arrival and the hit.
   wages: "wages",
+  heckle: "heckled",
+  frame: "framed",
 };
 /** The words whose number a player reads on the chip: how much, how many tricks, the points the net waits for. The rest are a glyph alone. */
 export const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "net", "fee", "sand", "penance", "load", "squeeze", "wages"]);
@@ -909,7 +914,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
     maxHp: e.maxHp,
     block: p?.block ?? e.block,
     owner: "enemy",
-    statuses: phoneDues([...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized, phone)], phone ? god : null),
+    statuses: phoneDues([...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized, mech, phone)], phone ? god : null),
     intent,
     tip: `Health ${hp} of ${e.maxHp}.${next}${due === undefined ? "" : ` To pay him: ${due.asks.charAt(0).toLowerCase()}${due.asks.slice(1)}`}${traits === "" ? "" : ` ${traits}`}`,
     page: foePage(e.enemy as string),

@@ -76,6 +76,8 @@ const SAID_BY: Readonly<Partial<Record<LineFoeEv | HitFlag, readonly PartyId[]>>
   seize: ["priests"],
   penance: ["nuns"],
   mark: ["debtors"],
+  heckle: ["troupe"],
+  frame: ["keepers"],
   load: ["conscripts"],
   wages: ["conscripts"],
   cue: ["troupe"],
@@ -110,6 +112,10 @@ export const FOE_EV = {
   sanded: "sanded",
   /** The Bought's mark on her next landing; n: 1. */
   marked: "marked",
+  /** Heckled: a trick like the last one scores nothing next turn; n: 1. */
+  heckled: "heckled",
+  /** A trick of the line went into a frame; n: its card's uid. */
+  framed: "framed",
   /** A fee, a load or loot took coin; n: coin taken. */
   paid: "paid",
   /** A trick seized; n: its card's uid. */
@@ -180,6 +186,13 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         s.marked = true;
         emitMech(es, LINE, FOE_EV.marked, 1, () => `${foeName(es, by)} marks you: your next landing is a fifth smaller.`);
         return;
+      case "heckle":
+        s.heckled = true;
+        emitMech(es, LINE, FOE_EV.heckled, 1, () => `${foeName(es, by)} has seen it before: next turn a trick of the same kind as the one before it scores nothing.`);
+        return;
+      case "frame":
+        if (by !== null) frame(es, s, by);
+        return;
       case "load":
         if (by !== null) load(es, k, by);
         return;
@@ -215,6 +228,10 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         return `hits you ${n} for each trick you played this turn`;
       case "mark":
         return "makes your next landing a fifth smaller";
+      case "heckle":
+        return "next turn a trick of the same kind as the one before it scores nothing";
+      case "frame":
+        return "if you ride, your best trick scores only when you land on this foe";
       case "load":
         return `takes up to ${n} of your coin into its strongbox: its hits are 1 more for each ${STRONGBOX_PER} it holds`;
       case "wages":
@@ -398,6 +415,15 @@ function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void 
   }
   const names = taken.map((c) => cardName(es, c.uid)).join(" and ");
   emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`);
+}
+
+/** The framer takes the best trick of a riding line that no one has in a frame: it scores only when she lands on him, or once he falls. */
+function frame(es: EncSim, s: LineState, by: EnemyUid): void {
+  if (!riding(s)) return;
+  const best = s.cards.filter((c) => !c.plain && c.points > 0 && c.framed === undefined).sort((a, b) => b.points - a.points)[0];
+  if (best === undefined) return;
+  best.framed = by as number;
+  emitMech(es, LINE, FOE_EV.framed, best.uid, () => `${foeName(es, by)} frames ${cardName(es, best.uid)}: it scores only if you land on it.`);
 }
 
 /** The net: a riding line of `k` points or more loses 1 Grip. */
