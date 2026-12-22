@@ -270,7 +270,7 @@ export function page(x: Exam): { readonly short: string; readonly more: string }
     "",
     ...(has.length === 0 ? [] : [`- ${inShort(has)}`]),
     ...[besideLine("Being told what cards are worth", has, (p) => p.told), besideLine("Being held to the game's best kind of deck", has, (p) => p.kind)].flatMap((line) => (line === null ? [] : [`- ${line}`])),
-    ...together.map(({ player, w }) => `- **All games together, ${called(player)}:** ${w.player.won} of ${w.player.runs} (each start counted once ${rate(w.player)}) against the person's ${w.person.won} of ${w.person.runs} (${rate(w.person)}): ${points(w.more.rate)} points (${points(w.more.low)} to ${points(w.more.high)})${w.unplayed === 0 ? "" : `; still to play: ${w.unplayed} of the person's ${x.sat.length} starts`}. This adds up games and players that differ much: what holds of one is below.`),
+    ...together.map(({ player, w }) => `- **All games together, ${called(player)}:** ${w.player.won} of ${w.player.runs} (each start counted once ${rate(w.player)}) against the person's ${w.person.won} of ${w.person.runs} (${rate(w.person)}): ${points(w.more.rate)} points (${points(w.more.low)} to ${points(w.more.high)})${w.unplayed === 0 ? "" : `; still to play: ${w.unplayed} of the person's ${x.sat.length} starts`}.${parts.length === 1 ? "" : " This adds up games and players that differ much: what holds of one is below."}`),
   ];
   const looked = (p: Part): boolean => p.builds.some((b) => b.decks.length > 0);
   // Too few runs of a person, and nothing played there but the players themselves: one line for all such games.
