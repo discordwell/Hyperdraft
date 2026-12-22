@@ -9,8 +9,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState, RelicId } from "../../../../packages/core/src/index.ts";
-import { legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
-import type { ActionKey, GameShape, Legal, ShellState, View, ViewProps } from "../../../../packages/shell/src/game.ts";
+import { observe } from "../../../../packages/core/src/index.ts";
+import type { GameShape, ShellState, View, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -21,7 +21,6 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { EVENTS } from "../../content/events.ts";
 import { KIT, KIT_DOES, KIT_FLAGS } from "../../content/kit.ts";
-import { oreOf } from "../../mechanics/course/forge.ts";
 import { GOLD_LINE, KEEPSAKES_SHOWN, TopBar } from "../bar.tsx";
 import { engine } from "../engine.tsx";
 import { script } from "../facts.tsx";
@@ -30,71 +29,12 @@ import { Stats } from "../stats.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, HERO, VALUE, keepsakeArt } from "../shape.tsx";
 import { HOSTS } from "../views.tsx";
+import { obsOf, toLastAct } from "./deep-run.ts";
 
 // ---- a run played by the pack's rules ------------------------------------------------------------------------------
 
-/** The pack's observation as the client's engine gives it off the row: every action wrapped. */
-function obsOf(s: GameState): DelveObs {
-  const inner = observe(game, s);
-  const legal = inner.legal.map((l): Legal<Shape> => ({ key: l.key as unknown as ActionKey, action: { t: "inner", action: l.action } }));
-  return { inner, row: [], ore: oreOf((s.run.mech?.["course"] ?? null) as never), turn: null, legal };
-}
-
-/** The way on: cards and keepsakes left, the trader left, a fight's stop where one is open. */
-function onward(o: DelveObs): string {
-  const legal = o.inner.legal;
-  const of = (t: string) => legal.find((l) => l.action.t === t)?.key;
-  const travel = legal.filter((l) => l.action.t === "travel");
-  const kind = (k: string) => o.inner.run.map?.stops.find((x) => `travel:${x.id}` === k)?.kind ?? "";
-  const fight = travel.find((l) => game.content.map?.kinds[kind(l.key)]?.does.does === "fight") ?? travel[0];
-  return of("skipCard") ?? of("leaveRelic") ?? of("leaveFence") ?? fight?.key ?? legal[0]!.key;
-}
-
-/**
- * Every state of a run from a new run on seed `n`, Wren's health topped up at each step so it goes deep: each fight turn
- * the hand laid left to right on the first block the pack takes, then the Work; between fights the way on.
- */
-function played(n: number, until: (s: GameState) => boolean): readonly GameState[] {
-  const out: GameState[] = [];
-  let s = newRun(game, { seed: seed(n), difficulty: "regular" });
-  for (let i = 0; i < 1500 && s.screen.screen !== "over" && !until(s); i++) {
-    s = { ...s, run: { ...s.run, hp: 999, maxHp: 999 } };
-    out.push(s);
-    const o = obsOf(s);
-    if (o.inner.screen.view === "encounter") {
-      const len = (o.inner.screen.mech?.["course"] as { readonly len: number }).len;
-      let row: { readonly uid: number; readonly at: number }[] = [];
-      for (const h of o.inner.screen.hand)
-        for (let at = 0; at < len; at++) {
-          const next = [...row, { uid: h.uid as unknown as number, at }].sort((a, b) => a.at - b.at);
-          if (legalAction(game, s, `endTurn:${next.map((l) => `${l.uid}@${l.at}`).join(",")}`) !== null) {
-            row = next;
-            break;
-          }
-        }
-      const r = step(game, s, { t: "endTurn", payload: row.map((l) => `${l.uid}@${l.at}`).join(",") });
-      if (!r.ok) throw new Error(`a row the pack took was refused: ${JSON.stringify(r.rejected)}`);
-      s = r.state;
-      continue;
-    }
-    const a = legalAction(game, s, onward(o));
-    if (a === null) throw new Error(`not legal: ${onward(o)}`);
-    const r = step(game, s, a.action);
-    if (!r.ok) throw new Error(`refused: ${JSON.stringify(r.rejected)}`);
-    s = r.state;
-  }
-  out.push(s);
-  return out;
-}
-
-/** The first run from seed 10 on that is played into the last act's map: a lost fight ends this player's run at any health, and which seeds do changes with the game. */
-const RUN = (() => {
-  for (let n = 10; n < 60; n++) {
-    const run = played(n, (s) => s.run.act === 3 && s.screen.screen === "board");
-    if (run.at(-1)!.run.act === 3) return run;
-  }
-  throw new Error("no run of fifty reached the last act");
-})();
+/** One run, played to the last act's map. */
+const RUN = toLastAct(7);
 const last = RUN.at(-1)!;
 
 /** The row of the act's map the run stands on, from 1, read off the map's own stop (0 before the act's first row). */

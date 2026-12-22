@@ -29,7 +29,7 @@ import { story } from "./story.ts";
  * fixer (2026-12-11) rewrote 5 and 33 by LN99 (Light the Room keeps its block, measured against LN88) and 20 by LN98
  * (Light the Room and Struck Lode are not dealt first). T5 r8's fixer (2026-12-11; the run's results/T5/r8/p1/fixer.md)
  * rewrote 5 and 33 again (Light the Room leaves its block after the Work it is set, its retune on LN109's starter, LN88,
- * LN102), 28 and 29 by forks mason-blow (strike-base; T5 r9 wrote back strike-whole) and temper-step (two-a-step), and
+ * LN102), 28 (the hand lifts the walls, 2026-12-22) and 29 by fork temper-step (two-a-step), and
  * 34 with its reading. A3 r1's integrator (2026-12-12; synthesis 12.4, the referee's findings 3 and 7) rewrote 4 (Hone's
  * kept tier), 5 and 12 (Temper keeps its block; Light the Room reads the lights), 13 (the found cards' draw), 18 (a wall
  * that lies flat), 20, 25 (separate hits; a footing), 28 (every Fold counts; every wall), 29 (Temper as B1), 32 (the
@@ -64,12 +64,12 @@ export const PROMISES = [
   "On the meadow a foe that stands unlit when it acts strikes past Guard, not past walls; a night thing in the dark shies once when a set-down light first falls on it.",
   "Struck Lode's ore is ore dug and not the seam's, and its ring is that ore falling.",
   "At the forge less ore than one plain seam holds raises one card one tier, up to the place's metal.",
-  "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap.",
+  "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number, which meets her Guard; a wall laid to the left of the hits turns every snap but the Den Mother's.",
   "Drive Home hits its size once, and once more for each step of the Cairns standing on the course as it fires, and what a footing laid to its left in that Work has count as one: with c Cairns, 1 + c(c+1)/2 hits, each its own, on the foe in front as it lands. Nothing else adds to it, and Temper does not raise it.",
   "A full course always leaves a way to clear a block: when no block is free, a card may be laid over a thing that stands, which goes to the discard pile.",
   "The dark hides a foe's next move and never the order of its moves.",
   // T5 r10 (2026-12-11, the fixer; LN111): the Fold that does not count rings nothing, as a second Temper does not.
-  "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the walls standing, and strikes the front foe for what it mends; a wall built while the Fold stands strikes at once for the mend it will make; every Fold standing counts, what each gives adds up, and each rings.",
+  "While Raise the Fold stands, each card laid next to a wall gives it w(w+1)/2 times the Fold's size, and never less than once, at each fire, w the other walls standing, and the wall strikes the front foe for it and for nothing it gains by itself; every Fold standing counts, what each gives adds up, and each rings.",
   // A3 r2 (bold R1; LN297, LN301): a card works an edge and no metal does. A4 r2 (2026-12-18; LN449, LN456): no card
   // marks an edge; Temper counts every edge to its right, 2 tiers for each (`temperBar` "every", `temperShape` "flat").
   "Temper stands on its block for the fight; at every Work, the one it is set in among them, every edge to its right fires 2k tiers higher, k the edges to its right, whatever their metal; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts an edge.",
@@ -142,7 +142,7 @@ export const plan: Plan = {
     // A4 r2 (LN456): Temper's steps by the edges to its right, and Edge on Edge's fire for each edge laid.
     [SCALES.edges]: /with one edge\b[^.]*, \d+ with two|for each edge (there|laid|you lay this Work)\b/,
     [SCALES.oreDug]: "for each ore dug this fight",
-    [SCALES.toppled]: /wall to the left: hit .* for their health/,
+    [SCALES.toppled]: /each hits for their total health/,
     [SCALES.turns]: /\d+ more each time it fires/,
   },
   // Section 7 and 17.2, and the pool (A3 r1 synthesis, 2026-12-12): seven systems; the first five multiply inside one
@@ -173,9 +173,9 @@ export const plan: Plan = {
   // The integrator (A3 r1, 2026-12-12; the referee's finding 16): the decided cards and keepsakes held out of the pack
   // until a harness ask lands, each with the ask; no player is offered one, so none fires. content.fire-census reads it.
   unfired: {
-    // A3 r2: core's moveEnemy (ask A3-move-foe, answered) moves a foe with no event, and the fire census's Tier 0 check
-    // read a step's events not adding up to its state on 85 of 114 steps that laid Hook.
-    delve_hook: "held out until ask A3-move-foe-event: core moveEnemy moves a foe with no event, so a step's events do not add up",
+    // A3 r2: core's moveEnemy moved a foe with no event, and the fire census's Tier 0 check read a step's events not
+    // adding up to its state on 85 of 114 steps that laid Hook. 2026-12-22: ask A3-move-foe-event is answered.
+    delve_hook: "held out of the pool since ask A3-move-foe-event; core says `moved` since 2026-12-22, so it can come in when the pool takes a card",
     delve_stick: "held out until ask A1-bread: nothing in the run counts bread",
     delve_luckystone: "held out until ask A3-run-keepsakes: no relic hook leans a card offer",
     delve_ledger: "held out until ask A3-run-keepsakes: no relic hook prices the trader's removal",

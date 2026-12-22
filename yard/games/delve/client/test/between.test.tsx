@@ -32,16 +32,19 @@ import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { RESTED_TAG, script } from "../facts.tsx";
 import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
-import { nightsAt, spentWords } from "../bunk.tsx";
+import { choicesAt, nightsAt, openNight, phoneBack, pickNight, spentWords } from "../bunk.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, COUNTS, DRAWER, FRAME, PANEL_COUNTS, VALUE } from "../shape.tsx";
-import { RUN } from "../skin.tsx";
+import { metalName } from "../bar.tsx";
+import { nextFace } from "../peek.tsx";
+import { INK, RUN, ramp } from "../skin.tsx";
+import { homeyard } from "../skin/world.ts";
 import { slice } from "../slice.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
-import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
+import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, offerWords, raisedCard, rewardParts, route, runForge, tookWren } from "../views.tsx";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
@@ -187,6 +190,53 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     }
   });
 
+  // Regression (a fresh player, 2026-12-22): the tile and the title said Keld's Heirloom goes to bluesilver, and it became
+  // lake-iron, which "Sit up with Keld" beside them had said: each had counted one tier up by itself.
+  it("says the tier the raise reaches, for every card of the pool at every tier: on its tile, in its title, on its raised face and in Keld's night, at a desk and on a phone", () => {
+    const whole = (s: DelveState): DelveState => {
+      const one = Object.values(s.inner.run.deck)[0]!;
+      const cards = Object.values(game.content.cards).filter((c) => c.type !== "junk").flatMap((c) => [1, 2, 3].map((tier) => ({ card: c.id, tier })));
+      const deck = Object.fromEntries(cards.map((c, i) => [i + 1, { ...one, ...c, uid: i + 1 }]));
+      return withOre({ ...s, inner: { ...s.inner, run: { ...s.inner.run, act: 3, deck } } } as unknown as DelveState, { "4": 99 });
+    };
+    const s = whole(frame("run"));
+    const o = engine.observe(s);
+    const offers = forgeOffers(o, o.legal);
+    expect(new Set(offers.map((f) => f.card!.card)).size, "the pool's cards the forge raises").toBeGreaterThan(40);
+    /** The tier each raise makes, from the raise itself. */
+    const made = new Map(offers.map((f) => {
+      const r = engine.step(s, f.key);
+      if (!r.ok) throw new Error(`${f.hub.name}: ${r.reason}`);
+      return [f.card!.uid as unknown as number, Object.values(r.state.inner.run.deck).find((c) => c.uid === f.card!.uid)!.tier] as const;
+    }));
+    const past = offers.filter((f) => made.get(f.card!.uid as unknown as number)! > f.card!.tier + 1);
+    expect(past.length, "a card that rises more than one tier is among them").toBeGreaterThan(0);
+    const metal = (f: (typeof offers)[number]) => metalName(made.get(f.card!.uid as unknown as number)!);
+    for (const f of offers) {
+      const uid = f.card!.uid as unknown as number;
+      expect([f.to, offerWords(f).title, nextFace(f.card!, uid, o.inner)?.tier], f.hub.name).toEqual([made.get(uid), `Forge ${f.card!.name} to ${metal(f)}`, made.get(uid)]);
+    }
+    const phone = boxFor({ w: 750, h: 340 }, "phone");
+    if (!phone.ok) throw new Error("no phone box");
+    for (const box of [BOX, phone.box]) {
+      const store = storeOf(s);
+      const page = renderToStaticMarkup(createElement(BoxContext.Provider, { value: box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box }))));
+      for (const f of offers) {
+        const from = page.indexOf(`data-action-key="${html(f.key)}"`);
+        expect(from, `${box.form}: ${f.hub.name} has a tile`).toBeGreaterThan(-1);
+        const tile = page.slice(page.lastIndexOf("<", from), page.indexOf("</button>", from));
+        expect([/<span>(\d)<\/span>/.exec(tile)?.[1], tile.includes(`data-tip="${html(`Forge ${f.card!.name} to ${metal(f)}`)}"`)], `${box.form}: ${f.hub.name}`).toEqual([String(f.to), true]);
+      }
+      // The card raised keeps its place in the forge, at the tier it stands at now.
+      store.send({ kind: "act", key: past[0]!.key });
+      expect(store.getSnapshot().model.raised, box.form).toMatchObject({ uid: past[0]!.card!.uid, tier: past[0]!.to });
+      expect(raisedCard(store.getSnapshot().model, store.obs()!)?.uid, box.form).toBe(past[0]!.card!.uid);
+    }
+    const nights = nightsAt(engine.observe(whole(frame(FRAME.rest))))!.cards.sit;
+    expect(nights.length).toBe(offers.length);
+    for (const n of nights) expect([n.card.name, n.to.tier]).toEqual([n.card.name, made.get(n.card.uid as unknown as number)]);
+  });
+
   // Regression (G2 r2, looker-first-timer F1): asked with ore of every metal, the module priced each raise in the lowest
   // metal, so in Act 2, holding 2 lake-iron and no bluesilver, the Chisel's short tile said "You need 3 more bluesilver
   // ore", where the reward then charged 4 lake-iron, and the Salt's seam gives no bluesilver. Looker-screen 9: in Act 3 the
@@ -314,16 +364,56 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       expect(pageOf(store)).not.toContain('data-region="night-list"');
       store.send({ kind: "local", msg: { t: "night", open: work } });
       const open = pageOf(store);
-      // A card burned is picked first, as every card taken out of the deck is; a press spends Keld's night on a card.
+      // A card is picked first for both: a press on the list spends nothing.
       for (const p of picks) {
-        expect(open.includes(`data-action-key="${html(p.key)}"`), p.key).toBe(work === "sit");
-        expect(open.includes(`data-control="${TAKE_OUT.pick(p.card.uid as unknown as number)}"`), p.key).toBe(work === "burn");
+        expect(open.includes(`data-action-key="${html(p.key)}"`), p.key).toBe(false);
+        expect(open.includes(`data-control="${TAKE_OUT.pick(p.card.uid as unknown as number)}"`), p.key).toBe(true);
       }
       expect(open).toContain(`data-control="${WAY_BACK}"`);
       expect(open.includes("data-pane-tier=")).toBe(work === "sit");
       const shut = slice.cancel!({ ...slice.init(), night: work });
       expect(shut?.night).toBeNull();
     }
+  });
+
+  // Regression (the kit's lead, 2026-12-22): one press on a card of Keld's list spent the night, where the fire beside it
+  // picks a card first and asks for a second act.
+  it("picks a card of Keld's at the first press, and spends the night at a press on its raise alone, at a desk and on a phone", () => {
+    const phone = boxFor({ w: 844, h: 390 }, "phone");
+    if (!phone.ok) throw new Error("no phone box");
+    for (const box of [BOX, phone.box]) {
+      const store = bunk();
+      const picks = nightsAt(store.obs())!.cards.sit;
+      const [first, second] = picks as readonly [(typeof picks)[number], (typeof picks)[number]];
+      const page = () => (box === BOX ? pageOf(store, box) : renderToStaticMarkup(createElement(BoxContext.Provider, { value: box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box })))));
+      store.send({ kind: "local", msg: openNight("sit") });
+      for (const p of [first, second]) {
+        store.send({ kind: "local", msg: pickNight(p.card.uid as unknown as number) });
+        const open = page();
+        expect(store.obs()!.inner.run.deck.find((c) => c.uid === p.card.uid)?.tier, `${box.form}: nothing is raised yet`).toBe(p.card.tier);
+        expect(picks.filter((q) => open.includes(`data-action-key="${html(q.key)}"`)), `${box.form}: the raise of the one picked`).toEqual([p]);
+        expect(tagsWithAttr(open, "data-pane-tier").map((t) => Number(/data-pane-tier="(\d+)"/.exec(t)![1])), `${box.form}: before and after`).toEqual([p.card.tier, p.to.tier]);
+      }
+      expect(slice.cancel!({ ...slice.init(), night: "sit", nightPick: 1 })).toMatchObject({ night: null, nightPick: null });
+    }
+  });
+
+  it("goes Back on a phone from the picked card to Keld's list, then shuts it, with no card raised", () => {
+    const phone = boxFor({ w: 750, h: 340 }, "phone");
+    if (!phone.ok) throw new Error("no phone box");
+    const store = bunk();
+    const picks = nightsAt(store.obs())!.cards.sit;
+    const page = () => renderToStaticMarkup(createElement(BoxContext.Provider, { value: phone.box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: phone.box }))));
+    const listed = () => tagsWithAttr(page(), "data-night-card").length;
+    store.send({ kind: "local", msg: openNight("sit") });
+    const all = listed();
+    expect(all).toBeGreaterThan(1);
+    store.send({ kind: "local", msg: pickNight(picks[0]!.card.uid as unknown as number) });
+    expect([listed(), page().includes("data-night-pane")]).toEqual([0, true]);
+    store.send({ kind: "local", msg: phoneBack(true) });
+    expect([listed(), page().includes("data-night-pane")]).toEqual([all, false]);
+    store.send({ kind: "local", msg: phoneBack(false) });
+    expect([listed(), nightsAt(store.obs())!.cards.sit.length]).toEqual([0, picks.length]);
   });
 
   it("says what the night went on: the card at its new tier, or out of the deck, over the ways on", () => {
@@ -340,6 +430,50 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       expect(page).toContain(`data-night-done="${work}"`);
       expect(page).toContain(html(spentWords(work, is ?? pick.card)));
       expect(page).toContain("data-way=");
+    }
+  });
+
+  // Regression (the page looked at by hand at 1728 by 934, 2026-12-22): the forge lost the raised card's tile, and its
+  // slab, centred on the page, shifted under the pointer.
+  it("keeps the forge where it stood when the night takes a card from its list", () => {
+    const room = (page: string) => tagsWithAttr(page, "data-forge-tiles").map((t) => [/data-forge-tiles="(\d+)"/.exec(t)![1], px(t, "min-height")]);
+    for (const work of ["sit", "burn"] as const) {
+      const store = bunk();
+      const before = pageOf(store);
+      const listed = new Set(forgeTiles(store.obs(), store.obs()!.legal).map((t) => ("open" in t ? t.open.card : t.short.card)?.uid));
+      press(store, nightsAt(store.obs())!.cards[work].find((c) => listed.has(c.card.uid))!.key);
+      expect(room(pageOf(store)), work).toEqual(room(before));
+    }
+  });
+
+  // Regression (the same look): the count sat on the card's lower corner, over the last number on Brace.
+  it("hangs a listed card's count under its frame, over nothing the card says", () => {
+    const store = bunk();
+    store.send({ kind: "local", msg: { t: "night", open: "sit" } });
+    const counts = tagsWithAttr(pageOf(store), "data-alike");
+    expect(counts.length).toBeGreaterThan(0);
+    for (const t of counts) expect(t).toMatch(/[";]top:calc\(100% - 1px\)/);
+  });
+
+  // Regression (the same look): the house's lit window was cut at the page's edge, and the forge's list stood over most of
+  // Keld's forge in the yard.
+  it("draws the house's window whole, and Keld's fire between the night's choices and the forge's list", () => {
+    const columns = (r: ReturnType<typeof homeyard>, inks: readonly string[]) => r.pixels.flatMap((ink, i) => (inks.includes(ink) ? [i % r.w] : []));
+    // As wide as the window, as the game asks its page to be (index.tsx `fillsWindow`).
+    for (const [w, h] of [[1728, 934], [1920, 1080]] as const) {
+      const b = boxFor({ w, h }, "desk", client.fillsWindow);
+      if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+      const { size } = b.box;
+      const room = { w: size.w, h: size.h - 36 };
+      const { clear } = runForge(room);
+      const at = choicesAt(room, clear);
+      const world = Math.round((168 * room.w) / room.h);
+      const texel = (x: number) => (x / room.w) * world;
+      const r = homeyard(world, 168, Math.floor(texel(at.x)), Math.floor(texel(clear)));
+      expect(Math.min(...columns(r, ramp(INK.lamp))), `${w}x${h}: the window`).toBeGreaterThan(0);
+      const fire = columns(r, ramp(INK.flame));
+      expect(Math.min(...fire), `${w}x${h}: the fire`).toBeGreaterThan(texel(room.w - clear - at.x));
+      expect(Math.max(...fire), `${w}x${h}: the fire`).toBeLessThan(texel(room.w - clear));
     }
   });
 

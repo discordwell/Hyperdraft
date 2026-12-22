@@ -2,13 +2,15 @@
 // seam and what Keld raises a card for, what a Rest's raise reaches, and what an Event may be. The words and the numbers
 // are the course's own (mechanics/course) and the events' (content/events.ts).
 
-import type { CaseTier } from "../../../packages/core/src/index.ts";
+import type { CardId, CaseTier } from "../../../packages/core/src/index.ts";
+import { rewardCards } from "../../../packages/core/src/index.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import { EVENTS, EVENT_BY_ID, walksOn } from "../content/events.ts";
 import { game } from "../content/index.ts";
-import { caseData } from "../mechanics/course/data.ts";
+import { cardData, caseData } from "../mechanics/course/data.ts";
 import { outPayload } from "../mechanics/course/digsite.ts";
 import { forgePrice } from "../mechanics/course/forge.ts";
+import { isWall } from "../mechanics/course/ops/counts.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { tierName } from "../mechanics/course/words.ts";
 import { eventLine } from "./index.ts";
@@ -30,7 +32,13 @@ function seams(tier: CaseTier): string {
   return [`There is ore to dig: ${inActs((act) => `${t.seamOre[act - 1]} ${tierName(metal(act))}`)}.`, ...others].join(" ");
 }
 
+/** Whether a card is one the course's draw brings likelier (tuning `wallOffers`). */
+const walls = (id: CardId): boolean => ((d) => d !== null && isWall(d))(cardData(game, id));
+
 export const own: OwnPlan = {
+  // A fight's page weighs its walls (the course's `offerWeight`); the Trader's shelf does not. Their weight is said on the run's page (index.ts).
+  pools: { cards: { holds: rewardCards(game).map(({ id }) => ({ id: `c:${id}`, ...(walls(id) ? { weight: t.wallOffers } : {}) })) } },
+  page: () => ({}),
   stops: {
     hollow: {
       gives: [

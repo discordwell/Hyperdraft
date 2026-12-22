@@ -3,13 +3,15 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../../../games/mothlight/content/index.ts";
-import type { PlanSource } from "../src/plan/core.ts";
+import type { OwnPlan, PlanSource } from "../src/plan/core.ts";
 import { corePlan } from "../src/plan/core.ts";
 import { Odds } from "../src/plan/odds.ts";
 import type { RunPlan } from "../src/plan/plan.ts";
 import { planFaults } from "../src/plan/plan.ts";
 
 const source: PlanSource = { game, wiki: { title: "Mothlight" }, art: { card: (id) => id, relic: (id) => id } };
+/** Its module weighs a page's first card, which nothing here counts. */
+const own: OwnPlan = { page: () => ({}) };
 const acts = game.content.acts.map((a) => a.act);
 const named = Object.values(game.content.cases).map((c) => ({ name: c.name, act: c.act as number }));
 /** What the page shows before he opens a drawer; the cards and what they say stand apart. */
@@ -17,7 +19,7 @@ const openOf = (plan: RunPlan): string => JSON.stringify([plan.acts.map(({ hidde
 
 describe("who waits in an act the wiki holds back", () => {
   it.each([{ of: "the last act's alone, as every wiki has them" }, { of: "Act 2's too, where the game says so", foldsFrom: 2 }])("stands behind a press: $of", ({ foldsFrom }) => {
-    const plan = corePlan({ ...source, ...(foldsFrom === undefined ? {} : { foldsFrom }) });
+    const plan = corePlan({ ...source, ...(foldsFrom === undefined ? {} : { foldsFrom }) }, own);
     const from = foldsFrom ?? acts.at(-1)!;
     expect(planFaults(plan)).toEqual([]);
     const open = openOf(plan);
@@ -35,7 +37,7 @@ describe("who waits in an act the wiki holds back", () => {
 });
 
 describe("a stop the map hides", () => {
-  const plan = corePlan(source);
+  const plan = corePlan(source, own);
   const dark = plan.stops.find((s) => s.id === "hidden")!;
 
   it("is one stop of the page, whatever it turns out to be", () => {
@@ -64,7 +66,7 @@ describe("a stop the map hides", () => {
 
 it("names every boss an act may end with, each as likely", () => {
   // Regression (2026-12-22): one boss of the two in Acts 2 and 3 was named, as standing there every time.
-  const plan = corePlan(source);
+  const plan = corePlan(source, own);
   for (const act of game.content.acts) {
     const all = [act.boss, ...(act.others?.bosses ?? [])].map((b) => game.content.cases[b.fallback]!.name);
     const { who, hidden } = plan.acts[act.act - 1]!;

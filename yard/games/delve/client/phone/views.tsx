@@ -28,7 +28,7 @@ import { Peekable } from "../peek.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, keepsakeArt } from "../shape.tsx";
 import { RestYard } from "../skin/theatre.tsx";
-import { FireOut, NIGHT_LINE, NightChoice, NightPick, SHUT_NIGHT, sleptWords, spentCard, spentWords } from "../bunk.tsx";
+import { FireOut, LIST_LINE, NIGHT_LINE, NightChoice, NightPick, PaneFace, RAISE, RaiseIt, phoneBack, pickWords, pickedOf, sleptWords, SpentFace, spentCard, spentWords } from "../bunk.tsx";
 import type { RaisedCard } from "../bunk.tsx";
 import { KIT_RING, RUN, cardFrame } from "../skin.tsx";
 import type { PackCard, Stall } from "../stall.tsx";
@@ -136,27 +136,71 @@ export function PhoneRun(props: Props) {
   );
 }
 
-/** Keld's list's line on a phone, where no pointer passes over a card: her cards are drawn as she would make them, and a hold reads both. */
-const PHONE_LIST_LINE = "Each card as Keld would make it. Tap the one she raises.";
-
-/** Keld's cards on a phone (bunk.tsx `NightList`), in one row over the page: a tap spends the night on a card, Back shuts it unspent. */
-function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"] }) {
-  const l = phoneNightLayout(props.size, { cards: props.picks.length });
+/**
+ * Keld's cards on a phone (bunk.tsx `NightList`), in one row over the page: a tap picks a card, which takes the row's
+ * place with its raise beside it, and a tap on the raise spends the night. Back goes to the row, then shuts it unspent.
+ */
+function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly picked: number | null; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"] }) {
+  const { o } = props;
+  const held = pickedOf(props.picks, props.picked);
+  const l = phoneNightLayout(props.size, { cards: props.picks.length, ...(held === null ? {} : { picked: RAISE }) });
+  const list = rectOf(l, "night list")!;
+  const placed = (name: string): CSSProperties => at(shift(rectOf(l, name)!, list));
   const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
   useOpenedByPress();
   return (
-    <div data-region="night-list" style={{ ...at(rectOf(l, "night list")!), zIndex: 2, background: "var(--paper)", color: "var(--on-paper)" }}>
-      <h2 className="display" style={{ ...at(shift(rectOf(l, "heading")!, rectOf(l, "night list")!)), margin: 0, fontSize: 14, lineHeight: 1.2, display: "flex", alignItems: "center" }}>
-        {PHONE_LIST_LINE}
+    <div data-region="night-list" style={{ ...at(list), zIndex: 2, background: "var(--paper)", color: "var(--on-paper)" }}>
+      <h2 className="display" style={{ ...placed("heading"), margin: 0, fontSize: 14, lineHeight: 1.2, display: "flex", alignItems: "center" }}>
+        {held === null ? LIST_LINE : pickWords(held).title}
       </h2>
-      <UiButton control={WAY_BACK} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_NIGHT })} style={{ ...at(shift(rectOf(l, "back")!, rectOf(l, "night list")!)), minHeight: TAP }}>
+      <UiButton control={WAY_BACK} tip={backTip} onClick={() => props.send({ kind: "local", msg: phoneBack(held !== null) })} style={{ ...placed("back"), minHeight: TAP }}>
         Back
       </UiButton>
-      <div data-zone="sit" style={{ ...at(shift(rectOf(l, "row")!, rectOf(l, "night list")!)), display: "flex", gap: 12, alignItems: "flex-start", justifyContent: l.scrolls ? "flex-start" : "center", padding: "6px 0", boxSizing: "border-box", overflowX: "auto", overflowY: "hidden" }}>
-        {props.picks.map((p) => (
-          <NightPick key={p.key} pick={p} o={props.o} size={l.face} raised />
-        ))}
+      {held === null ? (
+        <div data-zone="sit" style={{ ...placed("row"), display: "flex", gap: 12, alignItems: "flex-start", justifyContent: l.scrolls ? "flex-start" : "center", padding: "6px 0", boxSizing: "border-box", overflowX: "auto", overflowY: "hidden" }}>
+          {props.picks.map((p) => (
+            <NightPick key={p.key} pick={p} picked={false} o={o} size={l.face} send={props.send} />
+          ))}
+        </div>
+      ) : (
+        <div data-night-pane={String(held.card.uid)}>
+          <span style={placed("now")}>
+            <PaneFace faced={faceOf(held.card, held.card.uid as unknown as number, o.inner)} tier={held.card.tier} size={l.face} />
+          </span>
+          <span aria-hidden="true" className="display" style={{ ...at(shift(between(rectOf(l, "now")!, rectOf(l, "raise")!), list)), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
+            →
+          </span>
+          <span style={placed("raise")}>
+            <RaiseIt pick={held} live o={o} size={l.face} />
+          </span>
+          <p data-words="rules" style={{ ...placed("will read"), margin: 0, fontSize: 14, lineHeight: 1.32, display: "flex", alignItems: "center" }}>
+            <span>
+              <Words text={`It will read: ${held.to.text}`} />
+            </span>
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The room between two rects that stand side by side, as tall as the first. */
+const between = (a: Rect, b: Rect): Rect => ({ x: a.x + a.w, y: a.y, w: b.x - a.x - a.w, h: a.h });
+
+/** The card a night was spent on, on its slab: as Keld made it, or crossed out for the fire, and what became of it beside it (bunk.tsx `NightDone`). */
+function PhoneNightDone(props: { readonly spent: NonNullable<ReturnType<typeof spentCard>>; readonly o: DelveObs; readonly l: Laid }) {
+  const { spent, o } = props;
+  const done = rectOf(props.l, "done")!;
+  const card = shift(rectOf(props.l, "done card")!, done);
+  const uid = spent.card.uid as unknown as number;
+  return (
+    <div data-night-done={spent.on} style={{ ...at(done), ...SLAB, border: "none", boxShadow: "inset 0 0 0 var(--stroke) var(--ink)" }}>
+      <div style={at(card)}>
+        <SpentFace spent={spent} o={o} size={card} />
       </div>
+      <p className="display" style={{ ...at(shift(rectOf(props.l, "did")!, done)), margin: 0, fontSize: 16, lineHeight: 1.25, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
+        {spentWords(spent.on, spent.card)}
+      </p>
     </div>
   );
 }
@@ -168,7 +212,8 @@ export function PhoneRest(props: Props) {
   const { layer, stops, tiles, rest, nights } = runParts(m);
   if (o === null) return <PhonePage {...props} region="rest">{null}</PhonePage>;
   const size = props.box.size;
-  const l = phoneRestLayout(size, { choosing: nights !== null, ways: Object.keys(stops).length, tiles: tiles.length, leftover: rest.length });
+  const spent = spentCard(m, o);
+  const l = phoneRestLayout(size, { choosing: nights !== null, spent: spent !== null, ways: Object.keys(stops).length, tiles: tiles.length, leftover: rest.length });
   const yard = (
     <div style={{ position: "absolute", left: 0, top: BAR_H, width: size.w, height: size.h - BAR_H, overflow: "hidden", isolation: "isolate" }}>
       <RestYard left={0.1} right={0.3} />
@@ -200,23 +245,18 @@ export function PhoneRest(props: Props) {
           })}
           {beside}
         </div>
-        {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} o={o} size={size} send={props.send} />}
+        {work === "sit" && picks.length > 0 && <PhoneNightList picks={nights.cards.sit} picked={m.nightPick ?? null} o={o} size={size} send={props.send} />}
         {work === "burn" && picks.length > 0 && <FireOut picks={picks} o={o} top={BAR_H} send={props.send} />}
       </PhonePage>
     );
   }
-  const slept = rectOf(l, "slept")!;
+  const slept = rectOf(l, "slept");
   const on = rectOf(l, "ways on")!;
-  const spent = spentCard(m, o);
   return (
     <PhonePage {...props} region="rest">
       {yard}
-      {spent !== null && (
-        <p data-night-done={spent.on} className="display" style={{ ...at({ ...slept, w: on.x + on.w / 2 > slept.x ? 2 * (on.x + on.w / 2 - slept.x) : slept.w }), ...SLAB, margin: 0, padding: "0 10px", fontSize: 14, lineHeight: 1.2, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-          {spentWords(spent.on, spent.card)}
-        </p>
-      )}
-      {m.rested > 0 && (
+      {spent !== null && <PhoneNightDone spent={spent} o={o} l={l} />}
+      {m.rested > 0 && slept !== null && (
         <div style={{ ...at(slept), ...SLAB, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <Gain glyph="house" n={m.rested} size={24} font="20px" says={{ title: "The bunk", line: sleptWords(m.rested) }} attrs={{ "data-slept": String(m.rested) }} />
         </div>

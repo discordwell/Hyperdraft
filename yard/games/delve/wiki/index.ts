@@ -24,6 +24,9 @@ import type { ModuleExample } from "../../../packages/core/src/index.ts";
 import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import type { RunState } from "../../../packages/core/src/index.ts";
+import type { Manual, ManualBlock } from "../../../packages/wiki/src/manual.ts";
+import { packManual } from "../../../packages/wiki/src/manual.ts";
+import type { Model } from "../../../packages/wiki/src/model.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
 import { CREDIT_PARTS } from "../audio/credits.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
@@ -41,7 +44,7 @@ import { examples } from "../examples/index.ts";
 import { caseData, isNight, placeOf, snapsOf } from "../mechanics/course/data.ts";
 import { getsWords, priceWords } from "../mechanics/course/events.ts";
 import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
-import { ruleOf } from "../mechanics/course/foes/index.ts";
+import { ruleOf, snapsPast } from "../mechanics/course/foes/index.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { PLACE_NAMES, tierName } from "../mechanics/course/words.ts";
 import { MOUNTAIN } from "../bible/story.ts";
@@ -81,6 +84,7 @@ const STARTER = game.content.starterDeck.length;
 const FIRST = game.content.firstChoice;
 const ECO = game.content.economy;
 const OFFER = ECO.offerSize;
+const WALLS_COME = courseTuning(game).wallOffers;
 const RUBBLE = game.content.cards[game.content.hardJunk as keyof typeof game.content.cards]?.name;
 /** A plain fight's noise, and a harder one's, as the act's count adds it (rule noise.act-count). */
 const CELL = NOISE.cell / NOISE.unit;
@@ -161,6 +165,17 @@ function fightParts(caseId: string): { readonly title: string; readonly lines: r
 /** A thing by its name with "a" or "an", or as it is where its name is "The ...". */
 const oneOf = (name: string): string => (/^The /.test(name) ? name : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
 
+/** What being a night thing means: in full on each one's own page, and once above the manual's foes, where most are one. */
+const NIGHT = `On the meadow, in the dark, it shies when a light first falls on it, and loses its next move. In the caves, while unlit, it is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`;
+
+/** The game's manual: every pack's (packages/wiki/src/manual.ts), its foes' table saying once what a night thing is. */
+function manual(model: Model): Manual {
+  const whole = packManual(model);
+  const once = (b: ManualBlock): ManualBlock[] =>
+    b.kind === "table" ? [{ kind: "p", text: `A night thing is marked so. ${NIGHT}` }, { ...b, rows: b.rows.map((r) => r.map((cell) => cell.replace(` ${NIGHT}`, ""))) }] : [b];
+  return { ...whole, sections: whole.sections.map((s) => (s.id === "enemies-act-1" ? { ...s, blocks: s.blocks.flatMap(once) } : s)) };
+}
+
 /**
  * What a foe's own course data sets, on its page (W1 r1 p1, looker-rules F6, F7): whether it snaps and for how much
  * (`snaps`, rule course.snaps), and whether it is a night thing, with what the dark makes it in each place (rules
@@ -171,9 +186,9 @@ function foeParts(enemyId: string): OwnPart[] {
   if (game.content.enemies[id] === undefined) return [];
   const lines: string[] = [...ruleOf(id)];
   const snaps = snapsOf(game, id);
-  if (snaps > 0) lines.push(`It snaps: struck by a card laid this Work while no wall stands on the course, it hits Wren back at once for ${snaps}.`);
+  if (snaps > 0 && !snapsPast(id)) lines.push(`It snaps: struck by a card laid this Work while no wall stands on the course, it hits Wren back at once for ${snaps}.`);
   if (isNight(game, id)) {
-    lines.push(`It is a night thing. On the meadow, in the dark, it shies when a light first falls on it, and loses its next move. In the caves, while unlit, it is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`);
+    lines.push(`It is a night thing. ${NIGHT}`);
   }
   return lines.length === 0 ? [] : [{ title: "On the course", lines }];
 }
@@ -273,7 +288,7 @@ function runParts(): OwnPart[] {
       lines: [
         `After a fight won you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and the forge spends the ore you dug.`,
         `A fight pays ${gold(ECO.gold.normal)} gold, a Hard fight ${gold(ECO.gold.elite)} and a boss ${gold(ECO.gold.boss)}; the last boss pays none.`,
-        `Then you take one of ${said(OFFER ?? 0)} cards, or skip them. After a fight each card is common, uncommon or rare at these odds: ${odds(ECO.offerOdds.normal)}. After a Hard fight: ${odds(ECO.offerOdds.elite)}. A boss offers rare cards only.`,
+        `Then you take one of ${said(OFFER ?? 0)} cards, or skip them. After a fight each card is common, uncommon or rare at these odds: ${odds(ECO.offerOdds.normal)}. After a Hard fight: ${odds(ECO.offerOdds.elite)}. A boss offers rare cards only.${WALLS_COME === 1 ? "" : ` ${WALLS_COME === 2 ? "A wall comes twice" : `A wall comes ${said(WALLS_COME)} times`} as often as another card as rare as it is.`}`,
         `Each common card shown adds ${pct(ECO.rarePity.perCommon)} to the chance that the next card is rare, and a rare shown takes that back to ${pct(ECO.rarePity.start)}.`,
         `A card offered by a reward or an event, or sold by the Trader, comes ${acts.map(tierSaid).join("; ")}.`,
         `Between the acts you heal ${pct(ECO.bossHealMissing.regular)} of the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard).`,
@@ -352,7 +367,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Dig on, if you dare",
-        text: `After a fight won, but not the act's boss's, the face stands open. Dig on takes ${COURSE.digOnOre[0]} more ore from it on the meadow, ${COURSE.digOnOre[1]} in the caves and ${COURSE.digOnOre[2]} in the Old Country, and what the noise wakes goes on ahead to wait with the act's boss. You can do it ${COURSE.digOnMost} times after a fight. Where one waits already, that one grows instead: each dig gives it ${(COURSE.digOnLevels * NOISE.hpPerLevel) / 100}% of the health it began with, and makes each of its hits ${COURSE.digOnLevels * NOISE.hitPerLevel} harder.`,
+        text: `After a fight won, but not the act's boss's, the face stands open, and you may dig on for more ore. What wakes waits with the act's boss. One waits at most, and each dig gives it more health, the third after a fight the most.`,
         rules: rules("course.dig-on"),
       },
       {
@@ -367,7 +382,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Noise brings more",
-        text: `Each ore dug and each ring makes noise. Each time the fight's noise comes to a multiple of ${NOISE.mark}, the dark hears you: a tell shows at the start of the next turn, and something comes in a turn or two after, stronger at each noise level. When the room is cleared, what the noise woke and has not come in goes on ahead and waits with the act's boss.`,
+        text: `Each ore dug and each ring makes noise. Each time the fight's noise comes to a multiple of ${NOISE.mark}, the dark hears you: a tell shows at the start of the next turn, and something comes in a turn or two after, stronger at each noise level.`,
         rules: rules("noise.heard", "noise.mark", "noise.bill", "noise.level", "noise.won", "noise.waits"),
       },
       {
@@ -392,6 +407,7 @@ export const wikiData: PackWikiData = {
   exampleWords,
   exampleStyle,
   own: {
+    manual,
     caseParts: fightParts,
     enemyParts: foeParts,
     runParts: runParts(),

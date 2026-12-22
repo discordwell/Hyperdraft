@@ -161,7 +161,8 @@ export const words: GameWords = {
   // What the game takes from elsewhere (credits.ts; LN230, LN356): the shell's credits page, reached from the title and
   // the settings.
   credits: CREDITS,
-  // What Hard does, from the pack's economy (hard.ts; LN230), on the new-run page.
+  // What Hard does, from the pack's economy (hard.ts; LN230), and what Regular is beside it, on the new-run page.
+  regular: "Easier fights. Good for a first run.",
   hard: hardLine(game.content.economy),
 };
 

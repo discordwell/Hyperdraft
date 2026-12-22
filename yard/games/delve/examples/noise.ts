@@ -68,7 +68,7 @@ const braces = (from: number, n: number, at = 0): string =>
 
 export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   {
-    // noise.heard; promise 11. On the meadow a stone Pick digs 2 ore. The bear's moves repeat: Maul, Swipe, Roar.
+    // noise.heard; promise 11. On the meadow a stone Pick digs 2 ore. The bear's moves repeat: Swipe, Swipe, Roar.
     id: "noise-heard",
     title: "Each ore dug makes one noise unless a Muffle quiets it, a spike rings once each time it fires, and nothing is heard twice",
     teaches: [],
@@ -165,14 +165,15 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
       // Nothing came in turn 1: the tell shows at turn 2's start, and its wolf comes next turn or the one after.
       expect(noiseSaid("marked:1", "told:1"), { check: "enemies", are: ["Bear"] }, heard("told.0.name", "Starving Wolf"), heard("told.0.soonest", 1), heard("told.0.latest", 2)),
       work(braces(6, 4)),
+      // The Bear struck four times on the first turn, the most it does, at Guard 18.
       // In at turn 3's start, behind the front and unlit, so its move is unread.
-      expect(noiseSaid("arrived:1"), { check: "enemies", are: ["Bear", "Wolf"] }, heard("told", []), shown("foes.1.front", false), shown("foes.1.lit", false), { check: "hp", is: 70 }),
+      expect(noiseSaid("arrived:1"), { check: "enemies", are: ["Bear", "Wolf"] }, heard("told", []), shown("foes.1.front", false), shown("foes.1.lit", false), { check: "hp", is: 20 }),
       work(braces(12, 4)),
       // The bear roars; the wolf, just in, does nothing in this foes' turn.
-      expect({ check: "hp", is: 70 }),
+      expect({ check: "hp", is: 20 }),
       work(braces(18, 4)),
-      // The bear's Maul meets the Braces' Guard. The wolf bites from the dark, past Guard.
-      expect({ check: "hp", is: 62 }),
+      // The bear's Swipe meets the Braces' Guard. The wolf bites from the dark, past Guard.
+      expect({ check: "hp", is: 12 }),
     ],
   },
   {
@@ -269,12 +270,12 @@ export const NOISE_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     // noise.won; promise 10. Out of the Lake holds a third eel the cleared room brings in (rule 180). A bluesilver Pick
-    // digs 3 lake-iron ore; roots-metal Mattocks fell an eel each; roots-metal Braces hold the eels' Shocks. The told
+    // digs 3 lake-iron ore; roots-metal Mattocks fell an eel each, a tier more for the second, whose Coil is 10 Guard; roots-metal Braces hold the eels' Shocks. The told
     // arrival's roll is stated as the later turn.
     id: "written-wave",
     title: "A third eel still comes in when the first two fall; what the noise told waits with the act's boss once the fight is won",
     teaches: [],
-    setup: fight(8, [card("Pick", "pick", 2), ...cards("Brace", "brace", 6, 1, 4), card("MattockA", "mattock", 4), card("MattockB", "mattock", 4), ...cards("Brace", "brace", 5, 7, 4), card("MattockC", "mattock", 4), ...cards("Brace", "brace", 6, 12, 4)], {
+    setup: fight(8, [card("Pick", "pick", 2), ...cards("Brace", "brace", 6, 1, 4), card("MattockA", "mattock", 4), card("MattockB", "mattock", 5), ...cards("Brace", "brace", 5, 7, 4), card("MattockC", "mattock", 4), ...cards("Brace", "brace", 6, 12, 4)], {
       act: 2,
       enemies: { EelA: 1, EelB: 2, EelC: 3 },
       rolls: [{ key: "noise/{enc}/2", index: 1 }],

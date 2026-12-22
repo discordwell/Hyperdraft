@@ -129,27 +129,32 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
 
   /** A verdict's faults as code and row. */
   const faults = (v: Verdict) => (v.faults ?? []).map((f) => [f.code, f.row] as const);
+  /** The pack's own verdict, walked once for every test here: the probe's walks are most of this file's time. */
+  let own: Promise<Verdict> | undefined;
+  const ownVerdict = (): Promise<Verdict> => (own ??= Promise.resolve(check.run(game, ctx)));
   /** The faults a broken game adds to the pack's own, so each break below is read on its own whatever the pack's state. */
-  const added = async (broken: Verdict, from: typeof game) => {
-    const base = new Set(faults(await check.run(from, ctx)).map((f) => f.join(" ")));
+  const added = async (broken: Verdict) => {
+    const base = new Set(faults(await ownVerdict()).map((f) => f.join(" ")));
     return faults(broken).filter((f) => !base.has(f.join(" ")));
   };
+  /** The walks take a minute on a machine that does nothing else, and three or more on a full one. */
+  const WALKS = 300_000;
 
   // Regression (T4 r2 verifier, finding 1): the dare stated a `cleared` say that brought no one in, and the probe, which
   // fells a room by setting health to 0, never clears a room under `atZero: "stays"` (ask T4-cleared-stays), so the
   // gate failed on `mechanic.cleared` and none of the probe's walks ran. The dare judges a room cleared in the middle of
   // a turn in its `run.close` (dare.test.ts, promise 19's ninth fight), and states no say.
-  it("passes: the plan's two modules are the pack's, they fit the contract, and every walk of the probe runs clean", async () => {
-    const v = await check.run(game, ctx);
+  it("passes: the plan's two modules are the pack's, they fit the contract, and every walk of the probe runs clean", { timeout: WALKS }, async () => {
+    const v = await ownVerdict();
     expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
   });
 
-  it("break: the dare declares a write of the cage's state, caught by mechanic.contract (its plant, L62)", async () => {
+  it("break: the dare declares a write of the cage's state, caught by mechanic.contract (its plant, L62)", { timeout: WALKS }, async () => {
     const planted = await riskWrites.make(game, ctx);
-    expect(await added(await check.run(planted.game, planted.ctx), game)).toEqual([["mechanic.risk-writes", "L62"]]);
+    expect(await added(await check.run(planted.game, planted.ctx))).toEqual([["mechanic.risk-writes", "L62"]]);
   });
 
-  it("break: the dare puts a bar on the cage at run time though it declares no write, caught by the gate's probe (L62)", async () => {
+  it("break: the dare puts a bar on the cage at run time though it declares no write, caught by the gate's probe (L62)", { timeout: WALKS }, async () => {
     const d = game.rules.mechanics.risk!;
     const hear = d.hooks.turnEnd!;
     const sly: Mechanic = {
@@ -163,7 +168,7 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
       },
     };
     const v = await check.run({ ...game, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, risk: sly } } }, ctx);
-    expect(await added(v, game)).toEqual([["mechanic.risk-wrote", "L62"]]);
+    expect(await added(v)).toEqual([["mechanic.risk-wrote", "L62"]]);
   });
 
   // Flips when ask T4-held-falls-masked is answered: then make it a plain `it`. The probe's walks end turns on a held
@@ -176,8 +181,8 @@ describe("the gate's check, mechanic.contract, on the probe pack", () => {
   // plain `it` when ask A3-held-falls-walks gives the probe a walk that seeks that state.
   // A4 r1 (the integrator, 2026-12-19): on the three acts' pack the probe's walks meet that state again (Act 1's rooms as
   // the act writes them), so it is caught and the test is a plain `it`; its power still rests on its seeds until that ask.
-  it("break: a progress that counts what the dare holds and falls when a turn lets it go, caught by the gate's probe (its plant; its seeds, ask A3-held-falls-walks)", async () => {
+  it("break: a progress that counts what the dare holds and falls when a turn lets it go, caught by the gate's probe (its plant; its seeds, ask A3-held-falls-walks)", { timeout: WALKS }, async () => {
     const planted = await heldFalls.make(game, ctx);
-    expect((await added(await check.run(planted.game, planted.ctx), game)).map(([code]) => code)).toContain("mechanic.progress");
+    expect((await added(await check.run(planted.game, planted.ctx))).map(([code]) => code)).toContain("mechanic.progress");
   });
 });
