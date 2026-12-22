@@ -5,12 +5,15 @@
 // A move is what it does, in order: a hit on Daisy, a hit on a carriage (core's attack flagged with a `CarFlag`, which
 // the train's `beforeBlock` meets), Block, or a word to the train (`{ op: "mech", id: "train", ev, n }`: Drag, a
 // boarding, the hook, the Devil's pull, a carriage set alight, the Town's move). `grow` is Strength the foe gives itself
-// after the move, so its hits grow with the moves it has made and never with a turn count.
+// after the move, and 1 more for each `PRESS` it has by then, so its hits grow with the moves it has made and never with a
+// turn count, slowly at first and then faster than any train's Block: waiting behind Block is lost in the end. Its plate
+// says the number each move will give.
 //
+// - The Town has no Strength of its own, as its one word says the number it shells for; its models grow while they stand.
 // - Two of a kind start a move apart (`startOf`), so their turns differ. The Coyotes move together.
 // - The Company Town's move is one word to the train, whose words say both ways: with fewer than two of its models
-//   standing it builds the next, else it shells Daisy and the back carriage. A model's health goes by how many were
-//   built before it, never by the turn. The train brings a model in at its health and gives it no Strength.
+//   standing it builds the next out of its own health, else it shells Daisy and the back carriage. A model's health goes
+//   by how many were built before it, never by the turn. The train brings a model in at its health and gives it no Strength.
 // - A model is `inWay`: a carriage's single hits land on it before the Town. A card, and a hit on every foe, reach past.
 // - The Hangman Express hits harder for each card its hook holds, through the train (`hangmanStep` Strength a card).
 //
@@ -42,6 +45,9 @@ export const STATUSES: StatusTable = [
   { id: STRENGTH, behaviour: "hitBonus", ticks: "never", name: "Strength", note: "Strength: each of its hits lands harder by this, and it never wears off" },
   { id: FLAGGED, behaviour: "takesMore", ticks: "sideEnd", name: "Flagged", note: "Flagged: it takes half again as much damage from every hit, for this many turns" },
 ];
+
+/** How much Strength brings a foe 1 more with each move that gives it any. */
+export const PRESS = 6;
 
 /** One thing a move does, in its order: a hit on Daisy or on a car, a word to the train, or Block. */
 type Does =
@@ -133,15 +139,17 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = {
     name: "Slag Ladle", act: 2, role: "regular", hp: 60, data: { at: "ahead" }, apart: 2,
     cycle: [move("Pour on the Best", "flame", [word("light:hardest"), hit(7)]), move("Splash", "flame", [hit(14)], 1), move("Pour on the Front", "flame", [word("light:front"), hit(9)])],
   },
+  // It pays for each model out of its own health (mechanics/train/foes.ts `townBuilds`), so its health is the length of its
+  // fight. grown: 220, and models of 23 and 6 more each, that cost it nothing and hit for 6, 6.
   company_town: {
-    name: "The Company Town", act: 2, role: "boss", hp: 220, data: { at: "alongside", role: "town", town: { model: MODEL, hp: 23, step: 6, shell: 8 } },
+    name: "The Company Town", act: 2, role: "boss", hp: 300, data: { at: "alongside", role: "town", town: { model: MODEL, hp: 23, step: 10, shell: 8 } },
     cycle: [move("Production Line", null, [word("town", 8)])],
   },
   // Its health is the Town's to set as it builds it. The Town's factory carriage, a Model T, with a cow pun; the story's
   // Town still calls each a model.
   town_model: {
     name: "Model T-Bone", act: 2, role: "regular", hp: 23, data: { at: "ahead", role: "model", inWay: true },
-    cycle: [move("Stamp", "club", [hit(6)]), move("Crush the Back Carriage", "club", [onCar(6, "car:rear")])],
+    cycle: [move("Stamp", "club", [hit(8)], 2), move("Crush the Back Carriage", "club", [onCar(8, "car:rear")], 2)],
   },
 
   // ---- Act 3, Over the Moon
@@ -207,7 +215,7 @@ export function effectOf(m: Move): Op[] {
     if ("train" in d) return { op: "mech", id: TRAIN, ev: d.train, n: d.n ?? 0 };
     return { op: "gainBlock", amount: d.block, target: { sel: "self" } };
   });
-  if (m.grow !== undefined) ops.push({ op: "applyStatus", status: STRENGTH, stacks: m.grow, target: { sel: "self" } });
+  if (m.grow !== undefined) ops.push({ op: "applyStatus", status: STRENGTH, stacks: { base: m.grow, per: 1, of: { count: "statusStacks", status: STRENGTH, target: { sel: "self" }, every: PRESS } }, target: { sel: "self" } });
   return ops;
 }
 

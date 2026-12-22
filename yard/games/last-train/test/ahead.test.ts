@@ -370,7 +370,9 @@ describe("what the page promises, played", () => {
     const said = turnAhead(game, s, `${butt}@1:hb`)!;
     expect(said.cars.length).toBeGreaterThanOrEqual(3);
     expect(said.cars.flatMap((w) => w.deals.map((d) => d.foe)).includes(town)).toBe(false);
-    expect(said.foes[String(town)]!.n).toBe(healthOf(s, town));
+    // The Town pays for the model it builds as the turn ends, and its plate says what that leaves it.
+    expect(said.arrives).toHaveLength(1);
+    expect(said.foes[String(town)]!.n).toBe(healthOf(s, town) - said.arrives[0]!.hp);
     expect(said.foes[String(model)]!.n).toBeLessThan(healthOf(s, model));
     expect(aimAhead(game, s, town, "")).toBeNull();
     const held = playAhead(game, s, `play:${butt}:e${town}`, "")!;
