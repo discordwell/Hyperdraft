@@ -1014,9 +1014,9 @@ export class Scene {
         this.past.attack = true;
         this.past.hunt = true;
         a.tween = null;
-        a.play = { leave: 1, dead: 0, tense: 0, hit: 0, strike: 0, coil: 0, f: 1 };
-        this.after(secs * 0.42, () => {
-          this.glide(a, { x: this.m.W + 60, y: -a.h * 0.9, rot: -0.7 }, secs * 0.56, (t) => t ** 1.8);
+        a.play = { leave: 1, dead: 0, tense: 0, hit: 0, strike: 0, coil: 0 };
+        this.after(secs * 0.4, () => {
+          this.glide(a, { x: a.x - 420, y: -a.h * 1.1, rot: 0.35 }, secs * 0.58, (t) => t ** 1.8);
           for (let i = 0; i < 5; i++) this.after(i * 0.1, () => this.fizz(a.x, a.y + a.h * 0.2, 8));
         });
         for (const f of this.board.fish) {

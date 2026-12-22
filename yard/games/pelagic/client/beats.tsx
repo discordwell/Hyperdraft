@@ -414,12 +414,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
       case FALL_EV.fused:
       case FALL_EV.borrows:
         return fish === null ? [] : [own(lv, "swell", fish)];
-      case FALL_EV.hurt: {
-        if (fish === null) return [];
-        // A foe's own hit on several at once, which nobody guards: it is one blow, and then what each takes of it.
-        const lash = act && cause?.by === "foe" && !kids.slice(0, i).some((x) => isEv(x, FALL_EV.hurt)) ? [own(lv, "rake", by, { n: e.n })] : [];
-        return [...lash, own(lv, "hurt", fish, { to: by, n: e.n }, lash.length > 0 || !act ? 1 : 0.4)];
-      }
+      case FALL_EV.hurt:
+        return fish === null ? [] : [own(lv, "hurt", fish, { to: by, n: e.n }, act ? 0.4 : 1)];
       case FALL_EV.sting:
         return fish === null ? [] : [own(lv, "sting", fish, { to: by, n: e.n })];
       case FALL_EV.stung:
@@ -465,6 +461,9 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     put(i, ...beats.map((y, j) => counted(y, j === 0 ? takes : 0, lv)));
   });
 
+  // A foe's own hit on several of hers at once, which nobody can guard, is one blow, and then what each takes of it.
+  const raked = act && actor !== null ? kids.findIndex((x) => isEv(x, FALL_EV.hurt) && ownOf(mechOf(x)!).cause?.by === "foe") : -1;
+  if (raked >= 0) put(raked - 1, own(lv, "rake", FIG.foe(actor!), { n: mechOf(kids[raked])!.n }));
   // Each strike of the hunt's draws back before it comes: the first as the act starts, or as what it did before it is done (it ate, its tail came down); the next as the one before it lands.
   const before = (i: number): boolean => [...plan.keys()].some((j) => j < i);
   if (act && actor !== null) strikesIn(kids).forEach((s, i) => put(i === 0 && !before(s.first) ? -1 : s.first - 1, own(lv, "wind", FIG.foe(actor), { to: String(s.ref) })));
