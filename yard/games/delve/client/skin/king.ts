@@ -102,6 +102,8 @@ export class King {
   private rose = still(0);
   private dark = still(0);
   private guarded = false;
+  /** How much of the height the page keeps for him is his own. */
+  private body = 1;
   private called: number | null = null;
   private readonly comes = new Map<FigureId, { readonly t0: number; readonly t1: number }>();
   /** The Great Blow on its way through the floor to her, for each time his staff comes down. */
@@ -128,6 +130,7 @@ export class King {
   /** The page has him so. While a replay plays, the lamps go out by his own move alone: his Miners give him Guard too. */
   seen(k: KingSeen | null, now: number, playing: boolean, jump: boolean) {
     if (k === null) return void (playing || this.clear());
+    this.body = k.body;
     if (jump || this.who !== k.who) {
       const dark = k.guarded ? playing ? this.dark.to : LAMPS : 0;
       this.clear();
@@ -179,7 +182,7 @@ export class King {
 
   /** How tall he is, and how far under the place the page has for his feet: over it, on so many slabs, which he steps down from on his way to her (`gone`, px from his place). */
   stands(height: number, gone: number, unit: number, now: number): { readonly height: number; readonly down: number } {
-    return { height: height*KING_STANDS.body, down: -at(this.rose, now)*this.slab(height, unit)*unit*(1-clamp(Math.abs(gone)/(height*.3))) };
+    return { height: height*this.body, down: -at(this.rose, now)*this.slab(height, unit)*unit*(1-clamp(Math.abs(gone)/(height*.3))) };
   }
   /** How high a slab is, in the stage's cells. */
   private slab(height: number, unit: number) { return KING_STANDS.slab*height/unit; }
@@ -226,7 +229,7 @@ export class King {
   private floor(v: View, x: number, y: number, height: number, n: number, moves: boolean) {
     const most = Math.ceil(n-1e-6), high = this.slab(height, v.unit), foot = y;
     if (most > 0) {
-      const s = slabs(`${most}:${high.toFixed(2)}:${(height*KING_STANDS.body/v.unit/50).toFixed(2)}`), under = Math.round((most-n)*high), seen = buried(s.r, under);
+      const s = slabs(`${most}:${high.toFixed(2)}:${(height*this.body/v.unit/50).toFixed(2)}`), under = Math.round((most-n)*high), seen = buried(s.r, under);
       v.stamp(surface(seen, this.dims(v.t) > 0 ? `eyes-${this.dims(v.t)}` : 0), (Math.round(x/v.unit)-s.x)*v.unit, (Math.round(foot/v.unit)-(s.r.h-s.up)+under)*v.unit, seen.w*v.unit, seen.h*v.unit);
     }
     if (moves) for (let i = 0; i < 18; i++) {
@@ -250,7 +253,7 @@ export class King {
   /** The Great Blow on its way: the floor is thrown up slab by slab from his staff to her. */
   quake(v: View, height: number, y: number) {
     this.waves = this.waves.filter(w => v.t < w.t1+2*TOSSED);
-    const k = (height*KING_STANDS.body/v.unit/50).toFixed(2), foot = y+height*.05;
+    const k = (height*this.body/v.unit/50).toFixed(2), foot = y+height*.05;
     this.waves.forEach((w, n) => {
       const many = Math.max(6, Math.round(Math.abs(w.from-w.to)/(height*.13)));
       for (let i = 0; i <= many; i++) for (const row of [0, 1]) {
@@ -285,11 +288,11 @@ export class King {
   kneeling(v: View, stands: Stands) {
     const f = this.fell;
     if (f === null) return;
-    const e = v.t-f.t0, high = this.slab(f.height, v.unit)*v.unit, k = Math.round(f.height*KING_STANDS.body/v.unit)/50, foot = f.y, steps = this.dims(v.t);
+    const e = v.t-f.t0, high = this.slab(f.height, v.unit)*v.unit, k = Math.round(f.height*this.body/v.unit)/50, foot = f.y, steps = this.dims(v.t);
     // One slab after another gives way under him.
     const gone = part(e, ...FALL.slabs)*f.slabs, left = f.slabs-Math.floor(gone)-fall(gone%1), off = e >= FALL.crown[0], held = e < FALL.staff[0];
     this.floor(v, f.x, f.y, f.height, left, gone > 0 && left > 0);
-    stands(off ? `${plain(f.art)}+bare` : held ? f.art : plain(f.art), f.height*KING_STANDS.body, held ? "idle" : "empty", poseAt(KNEEL, clamp(e/FALL.all), 0, STILL), f.x, foot-left*high, steps === 0 ? 0 : `eyes-${steps}`, foot);
+    stands(off ? `${plain(f.art)}+bare` : held ? f.art : plain(f.art), f.height*this.body, held ? "idle" : "empty", poseAt(KNEEL, clamp(e/FALL.all), 0, STILL), f.x, foot-left*high, steps === 0 ? 0 : `eyes-${steps}`, foot);
     const show = (what: string, degrees: number, x: number, y: number) => {
       const s = loose(`${what}:${((Math.round(degrees/15)*15)%360+360)%360}:${k}`);
       v.stamp(s.img, (Math.round(x/v.unit)-s.x)*v.unit, (Math.round(y/v.unit)-s.y)*v.unit, s.img.width*v.unit, s.img.height*v.unit);
