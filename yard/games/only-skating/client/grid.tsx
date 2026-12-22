@@ -50,6 +50,14 @@ export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<strin
   return Object.fromEntries(legal.flatMap((l) => (l.action.t === "travel" ? [[l.action.stop, l.key] as const] : [])));
 }
 
+/** The way into the last act's one fight, where the board holds nothing else to walk to: the pump room's door, not a page of the map. */
+export function lastDoor(m: Model): { readonly key: ActionKey; readonly name: string } | null {
+  const act = pageObs(m)?.run.act ?? 0;
+  const ways = Object.values(stopsOpen(m.legal));
+  return ways.length === 1 && act === LAST_ACT ? { key: ways[0]!, name: bossName(act) ?? "" } : null;
+}
+const LAST_ACT = Math.max(...game.content.acts.map((a) => a.act));
+
 /**
  * The run layer's state (game.ts `Views.layer`): the run is travelled on the act's map, so its places are the map's
  * stops: those she stood on, in the order of their rows, and those open now, each by the legal `travel` that goes there.
