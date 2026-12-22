@@ -473,7 +473,7 @@ describe("a card held over the nerve bar", () => {
     const x = t.cage.things.find((x) => x.inCage)!;
     const key = Object.keys(t.previews)[0]!;
     for (const kept of [0, 2]) {
-      const calm = { ...t.previews[key]!, things: { [x.uid]: { ...x, panic: kept } } };
+      const calm = { ...t.previews[key]!, things: { [x.uid]: { fright: x.fright, push: x.push, inCage: x.inCage, panic: kept } } };
       const { markup, fig, read, mark } = preview({ ...t, previews: { [key]: calm } }, x.uid, key);
       expect(markup).toContain('data-glyph="calm"');
       expect(markup).not.toContain('data-glyph="exact"');
