@@ -180,10 +180,10 @@ describe("P-lamplight: the lamplight road's cards", () => {
 
   // A4 r3 (2026-12-19; LN468, the owner's example as given: "lamp niche makes it that adjacent walls gain a persistent
   // light (instead of staying)"). Before it, the niche kept its block as a light of its own, and no wall held a light.
-  // A6 r1 (2026-12-21; LN749): two tiers, where it was one.
-  it("Lamp Niche keeps no block and is no light; it still lifts the card after it two tiers", () => {
+  // 2026-12-22: it lifts no card; it gives the walls beside it health (test/pool/walls-stones.test.ts).
+  it("Lamp Niche keeps no block, is no light and lifts nothing", () => {
     const { f, c } = workOnce([lay(1, "niche", 0), lay(2, "pick", 1)], { place: "hall", course: hall(), foes: [{ hp: 999 }] });
-    expect([hitsBy(f.calls, 2), c.built.map((b) => [b.uid, b.at]), lightsLit(c, dataOf)]).toEqual([[at(3)], [], 0]);
+    expect([hitsBy(f.calls, 2), c.built.map((b) => [b.uid, b.at]), lightsLit(c, dataOf)]).toEqual([[at(1)], [], 0]);
   });
 
   it("Lamp Niche between two walls laid in one Work lights both, for as long as they stand: two lights lit", () => {
@@ -209,7 +209,7 @@ describe("P-lamplight: the lamplight road's cards", () => {
   });
 
   it("Lamp Niche's words say what it does: the walls beside it, a light, for as long as they stand (L52, L102)", () => {
-    expect(courseText(KINDS.niche.course, 1, COURSE_TUNING)).toBe("The walls beside it hold a light for as long as they stand. The next card gains 2 tiers.");
+    expect(courseText(KINDS.niche.course, 1, COURSE_TUNING)).toBe("The walls beside it hold a light for as long as they stand, and each gains 5 health for each light lit.");
   });
 
   it("Dazzle hits every lit foe for M+1: with a light standing, every foe", () => {

@@ -20,7 +20,7 @@ import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
-import { cardText, tierName } from "../mechanics/course/words.ts";
+import { cardText, tierName, timesWord } from "../mechanics/course/words.ts";
 import { faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "../mechanics/course/standing.ts";
@@ -1456,7 +1456,7 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (data.ops.some((op) => op.op === "hit" && op.who === "lit")) return "dazzle";
   // A4 carry (2026-12-19; ADDENDUM 10 item 3): the hit's mark was the last word here, so every card that came this far
   // wore it, hitting or not (Staggered Stones, Counting Stones, and 41 more). Only a card that hits wears it now; any
-  // other wears the first mark of what its face says it does (Staggered Stones its fire again, Counting Stones its draw).
+  // other wears the first mark of what its face says it does (Staggered Stones the wall).
   if (data.ops.some(strikesFoes)) return "hit";
   if (has("spread")) return "spread";
   if (has("reveal")) return "reveal";
@@ -1692,8 +1692,13 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
     case "hitStanding":
       return {
         title: `${name}: ${plural(s.count, "Cairn", "Cairns")}`,
-        line: s.count === 0 ? `No Cairn stands on the course when it fires, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn stands" : `${s.count} Cairns stand`} on the course when it fires, so it hits for ${size * s.times}.`,
+        // 2026-12-22: "count", not "stand": after a Set the Foot all that stands counts as one, and so does the card itself.
+        line: s.count === 0 ? `No Cairn stands on the course when it fires, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn counts" : `${s.count} Cairns count`} when it fires, so it hits for ${size * s.times}.`,
       };
+    case "countLaid": {
+      const more = s.of - s.count;
+      return { title: `${name}: ${s.count} of ${s.of}`, line: `${more === 1 ? "The next card you lay to its right" : `Of the next ${more} cards you lay to its right, the last`} fires ${timesWord(s.times)}. It keeps its count from turn to turn.` };
+    }
     case "foldMend": {
       // The integrator (2026-12-12): the Fold counts every wall, Turf Wall, Gate Hurdle and Rampart among them. A4 r2
       // integrator (2026-12-19, LN443): it counts the other walls, as its face says (`foldCounted`); the line said
@@ -1919,9 +1924,9 @@ export const faceCover = (o: DelveObs): string | null => faceCoverCard(o)?.name 
  * fired twice, it is built and then mended (T7 r5 fixer, 2026-12-09, looker-rules 6: Swing Through, then a Drystone
  * Wall: the face said 10 +5, and the wall stood with 15, which nothing showed).
  */
-export function laidWalls(o: DelveObs): ReadonlyMap<number, { readonly name: string; readonly health: number }> {
+export function laidWalls(o: DelveObs): ReadonlyMap<number, Outcome["walls"][number] & { readonly name: string }> {
   const turn = o.turn;
-  const out = new Map<number, { readonly name: string; readonly health: number }>();
+  const out = new Map<number, Outcome["walls"][number] & { readonly name: string }>();
   if (turn === null) return out;
   const played = playedGame(o.inner);
   const t = courseTuning(played);
@@ -1929,9 +1934,9 @@ export function laidWalls(o: DelveObs): ReadonlyMap<number, { readonly name: str
     const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === l.uid);
     const wall = card === undefined ? undefined : cardData(played, card.card)?.wall;
     const fires = turn.fires.filter((f) => f.uid === l.uid);
-    const health = turn.after.walls.find((w) => w.at === l.at)?.health;
-    if (card === undefined || wall === undefined || fires.length === 0 || health === undefined) continue;
-    if (health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: card.name, health });
+    const after = turn.after.walls.find((w) => w.at === l.at);
+    if (card === undefined || wall === undefined || fires.length === 0 || after === undefined) continue;
+    if (after.health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: card.name, ...after });
   }
   return out;
 }

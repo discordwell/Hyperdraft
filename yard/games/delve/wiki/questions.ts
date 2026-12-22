@@ -127,7 +127,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "guard-reach",
       q: "Does Guard stop a hit that reaches past my walls?",
-      a: "Yes. Reach passes only your walls. But on the meadow a foe in the dark also hits past Guard, so there a hit that reaches meets neither until you set a light.",
+      a: "Yes. Reach passes only your walls. But on the meadow a foe in the dark also hits past Guard, so there a hit that reaches meets neither until you set a light. Get Behind the Wall or a Gatepost has your walls meet it.",
       also: [
         "Does my Guard work against reach?",
         "Can I block a hit that reaches?",
@@ -155,7 +155,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "wall-again",
       q: "Does a wall that falls keep the health it gained?",
-      a: "No. Laid again, it stands with only the health its card says. A wall that lies flat loses it too, and stands again with only what it gains as it next fires.",
+      a: "No. Laid again, it stands with only the health its card says. A wall that lies flat loses it too, and stands again with only what it gains as it next fires. Rebuild gives the card back a tier higher, not its health.",
       also: [
         "Does a broken wall come back with its health?",
         "What happens to the health my wall gained when it breaks?",
@@ -282,7 +282,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "stop-what-comes",
       q: "Can I stop something that is already coming?",
-      a: "Yes. Clear the room before it comes in, and it never comes. Lowering the noise is too late once the dark has heard you.",
+      a: "Yes. Clear the room before it comes in, and it never comes. Lowering the noise is too late once the dark has heard you, and Brace the Door only puts it off a turn, once.",
       also: [
         "How do I stop what the noise woke?",
         "How do I stop a new monster coming in?",

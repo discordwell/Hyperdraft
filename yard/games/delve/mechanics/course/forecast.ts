@@ -18,6 +18,7 @@ import { lightsLit } from "./ops/counts.ts";
 import { guardKept } from "./ops/row.ts";
 import { watchingWork } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
+import { COURSE } from "../types.ts";
 
 /**
  * One fire the Work would make: its block (from 0, or -1 for a thing beside the course, which fires as the Work starts:
@@ -177,8 +178,16 @@ export function forecastWork(game: Game, state: GameState, payload: string): { r
   return seen === null ? null : { events: seen.events, after: seen.after };
 }
 
-/** What the foes' turn after the Work does to them, and what it leaves Wren: each hit it deals a foe, in order, and the Guard she starts her next turn with. */
-export type FoesTurn = { readonly hits: readonly { readonly foe: number; readonly amount: number }[]; readonly guard: number };
+/**
+ * What the foes' turn after the Work does to them and to the walls, and what it leaves Wren: each hit it deals a foe, in
+ * order; each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
+ * tiers it comes back higher; and the Guard she starts her next turn with.
+ */
+export type FoesTurn = {
+  readonly hits: readonly { readonly foe: number; readonly amount: number }[];
+  readonly walls: readonly { readonly uid: number; readonly health: number; readonly back: number }[];
+  readonly guard: number;
+};
 
 /**
  * The foes' turn after the row's Work (2026-12-22: Buttress hits back in it, and a Standing Stone keeps half the Guard it
@@ -188,7 +197,9 @@ export type FoesTurn = { readonly hits: readonly { readonly foe: number; readonl
 export function foesTurn(game: Game, state: GameState, payload: string, after: GameState): FoesTurn {
   const hits: { foe: number; amount: number }[] = [];
   const left = encSim({ game, state: after, log: createLog(false) });
-  if (left.enc.outcome !== null) return { hits, guard: 0 };
+  if (left.enc.outcome !== null) return { hits, walls: [], guard: 0 };
+  const walls = new Map(courseOf(left).built.map((b) => [b.uid as number, { uid: b.uid as number, health: b.health, back: 0 }]));
+  const struck = new Set<number>();
   let guard = left.enc.player.block;
   forecastTurn(encSim({ game, state, log: createLog(false) }), {
     payload,
@@ -196,7 +207,11 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       if (!enemyTurn) return;
       if (e.e === "hit" && e.target.unit === "enemy") hits.push({ foe: e.target.uid as number, amount: e.amount });
       if (e.e === "block" && e.unit.unit === "player") guard = e.after;
+      const wall = e.e === "mech" && e.by === COURSE ? walls.get(e.about?.card ?? -1) : undefined;
+      if (e.e !== "mech" || wall === undefined || (e.ev !== "walled" && e.ev !== "rebuilt")) return;
+      walls.set(wall.uid, e.ev === "walled" ? { ...wall, health: wall.health - e.n } : { ...wall, back: e.n });
+      struck.add(wall.uid);
     },
   });
-  return { hits, guard: guardKept(courseOf(left), dataFn(game), guard) };
+  return { hits, walls: [...struck].map((uid) => walls.get(uid)!), guard: guardKept(courseOf(left), dataFn(game), guard) };
 }

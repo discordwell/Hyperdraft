@@ -1059,15 +1059,15 @@ describe("an after tag's words", () => {
   // T7 r4 fixer, 2026-12-09 (looker-rules 1): a light changed each of an eel's two bites from 9 to 6, and the tag said
   // "Its move then hits you for 12"; (looker-rules 5) a row that ends the fight said "The foes act after that."
   it("says a move of several hits as its hits, and a winning row as the fight's end", () => {
-    const a = { hp: 50, block: 0, down: false, lost: false, hit: [{ n: 6, times: 2 }] };
+    const a = { hp: 50, block: 0, down: false, lost: false, hit: [{ n: 6, times: 2 }], back: [] };
     expect(afterLine(a)).toBe("50 health left. Its move then hits you 2 times for 6.");
-    const foe = { hp: 47, block: 0, down: false, lost: false, hit: null };
+    const foe = { hp: 47, block: 0, down: false, lost: false, hit: null, back: [] };
     expect(afterLine(foe, true)).not.toContain("foes act");
     expect(afterLine(foe, true)).toContain("This Work ends the fight.");
     expect(afterLine({ ...foe, hp: 0, down: true }, true)).not.toContain("foes act");
     expect(afterLine(foe, false)).toContain("The foes act after that.");
     // Wren's tag (ADDENDUM-13 item 1): a winning row says the fight ends, and never that the foes act.
-    const hero = { hp: 47, block: 0, snapped: 1, struck: 0, hits: 0, next: 47 };
+    const hero = { hp: 47, block: 0, snapped: 1, struck: 0, hits: 0, next: 47, kept: 0 };
     expect(nextLine(hero, 0, true)).not.toContain("foes");
     expect(nextLine(hero, 0, true)).toContain("This Work ends the fight.");
   });

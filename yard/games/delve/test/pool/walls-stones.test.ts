@@ -109,6 +109,13 @@ function end(s: GameState, payload: string, uids: readonly CardUid[], g: Game = 
   // A foe that falls to the hit loses the health it had, however hard the hit.
   const told = read(s, g).enc.enemies.map((e, i) => Math.min(mid[i]!, foes.hits.filter((h) => h.foe === (e.uid as number)).reduce((a, h) => a + h.amount, 0)));
   expect([plan.afterBlock, told, foes.guard], "what is shown of the foes' turn is what happens in it").toEqual([lost, back, kept]);
+  // And of the walls they strike: the health left, and those that come back to the hand.
+  const stood = (x: GameState, uid: number): number => courseIn(x, g).built.find((b) => b.uid === uid)?.health ?? 0;
+  const raised = (x: GameState, uid: number): number => courseIn(x, g).raised?.[String(uid)] ?? 0;
+  for (const b of courseIn(said.after, g).built) {
+    const w = foes.walls.find((x) => x.uid === b.uid);
+    expect([w?.health ?? b.health, w?.back ?? 0], "and of the walls").toEqual([stood(next, b.uid), raised(next, b.uid) - raised(said.after, b.uid)]);
+  }
   const on = (x: GameState) => (at: number): number | null => courseIn(x, g).built.find((b) => b.at === at)?.health ?? null;
   return {
     worked: said.after, next, hurt: was.map((n, i) => n - mid[i]!), back, guard: read(said.after, g).enc.player.block, kept, lost,

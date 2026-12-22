@@ -16,7 +16,7 @@ import { courseHub } from "./events.ts";
 import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
 import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
-import { isLight, isLit, lightsLit } from "./ops/counts.ts";
+import { isLight, isLit, isOtherWall, lightsLit } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
 import { countedCard, edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
@@ -271,6 +271,12 @@ function afterHit(es: EncSim, s: Json): void {
   for (const back of hitBacks(c, dataFn(es.game), courseTuning(es.game), due.walls.map((w) => w.at))) coursePort(es).hit(back.card, by, back.amount);
 }
 
+/** The cards a Counting Stones counts to before one fires more, for the view: its number is how many it has counted. */
+function countsTo(d: CourseCardData): { readonly of?: number } {
+  const op = d.ops.find((o) => o.op === "countLaid");
+  return op === undefined ? {} : { of: op.every };
+}
+
 /** The course as a fight opens (6.1's `init`, after the first shuffle). */
 function init(es: EncSim): Json {
   const t = courseTuning(es.game);
@@ -304,12 +310,14 @@ function init(es: EncSim): Json {
   const starter = starterTier(es.game);
   // How many cards of the deck a counting spike counts: the Fold's drystone walls, the edges Temper counts (A4 r2,
   // LN456: as `temperBar` decides, ops/edges.ts `countedCard`).
+  // 2026-12-22: a wall by the Fold's own count, so Through-Stone, which feeds the Cairns, comes with it too.
+  const feeds = (d: CourseCardData, count: FeedKind): boolean => (count === "wall" ? isOtherWall(d) : d.feeds === count);
   const feeding = (u: CardUid): number => {
     const count = fedBy(u);
     if (count === null) return 0;
     return deck.filter((d) => {
       const cd = cardData(es.game, d.card);
-      return cd !== null && (count === "edges" ? countedCard(cd, d.tier, t, starter, data?.seam?.metal ?? t.seamMetal[pi]!) : cd.feeds === count);
+      return cd !== null && (count === "edges" ? countedCard(cd, d.tier, t, starter, data?.seam?.metal ?? t.seamMetal[pi]!) : feeds(cd, count));
     }).length;
   };
   const fed = (u: CardUid): boolean => feeding(u) > 0;
@@ -331,7 +339,7 @@ function init(es: EncSim): Json {
   const before = (u: CardUid, best: CardUid): boolean => feeding(u) > feeding(best) || (feeding(u) === feeding(best) && tierOf(u) > tierOf(best));
   const spike = built.filter((u) => kind(u) === "spike" && fed(u)).reduce<CardUid | undefined>((best, u) => (best === undefined || before(u, best) ? u : best), undefined);
   const counts = spike === undefined ? null : fedBy(spike);
-  const partner = counts === null || counts === "edges" ? undefined : built.find((u) => dataOf(u)?.feeds === counts);
+  const partner = counts === null || counts === "edges" ? undefined : built.find((u) => feeds(dataOf(u)!, counts));
   const rest = built.filter((u) => u !== spike && u !== partner && !(counts !== null && fedBy(u) === counts));
   const first = [...(spike === undefined ? [] : [spike]), ...(partner === undefined ? [] : [partner]), ...rest].slice(0, Math.max(0, t.firstHand));
   es.enc.piles.unseen = [...first, ...pile.filter((u) => !first.includes(u))];
@@ -434,7 +442,7 @@ function observe(es: EncSim, s: Json): Json {
   const nameOf = (uid: number) => name(es.run.deck[uid as CardUid]?.card ?? "");
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}) },
+    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...countsTo(r.data(b.card)) },
     free: free[i] ?? false,
     rime: b === null && free[i] !== true,
     face: face === i,
@@ -555,7 +563,7 @@ const foldCopiesWords = (t: CourseTuning): string => (t.foldCopies === "add" ? "
 // A3 r2 (the true-text W6): written for six roads, where it was three; each scaler's card says its own numbers, and the
 // lights count beside the course too.
 const countRule = (): string =>
-  `Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the other walls standing from the second, and Temper the edges ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing lying flat or gone counts for nothing. Lights count beside the course too; Cairns and walls count only on it. Drive Home's hits are separate: each lands on the front foe as it stands, so a hit that fells it passes the next one on.`;
+  `Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the other walls standing from the second, and Temper the edges ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing lying flat or gone counts for nothing. Set the Foot has everything standing on the course count as a Cairn, once each, for the cards to its right in that Work. Lights count beside the course too; Cairns and walls count only on it. Drive Home's hits are separate: each lands on the front foe as it stands, so a hit that fells it passes the next one on.`;
 
 /**
  * Rule course.found-draw (B12): the found cards' draw, read off the pack's `DRAW_PER_FOUND` (the content sets the
@@ -579,7 +587,7 @@ const RULES: readonly MechRule[] = [
   // T5 r3 (LN32 (2), looker-screen S1): built things and rime filled the course, and only an empty Work was left.
   { id: "course.full", text: "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay frozen." },
   // A3 r1 S16 (Turf Wall's `fall`): a wall whose card says it lies flat does so as a spike that is a wall does.
-  { id: "course.wall-flat", text: "A wall at no health goes to the discard pile, and its block is free. A spike that is a wall, and a wall whose card says it lies flat, lie flat instead: each takes no hit, keeps its block, and stands again when it next fires." },
+  { id: "course.wall-flat", text: "A wall at no health goes to the discard pile, and its block is free. A spike that is a wall, and a wall whose card says it lies flat, lie flat instead: each takes no hit, keeps its block, and stands again when it next fires. While a Rebuild stands, a wall or Cairn that breaks or is thrown down comes back to the hand next turn instead, a tier higher for the rest of the fight." },
   // Round 5 (16.0 item 7): a spike grows or counts, never both, never neither (`check` holds it).
   // A3 r1 (B3): Light the Room reads a count; the spikes are named by their data.
   { id: "course.spike", text: spikeRule() },
@@ -599,7 +607,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.temper-row", text: temperRule(COURSE_TUNING) },
   // A1 r1 verifier finding 16: the numbers in these sentences are read off the tuning (`batter`, `digReach`, `drawOver`),
   // as the cards' words are, never written by hand.
-  { id: "course.guard-first", text: `A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls ${timesWord(COURSE_TUNING.batter)} as hard; reach passes them.` },
+  { id: "course.guard-first", text: `A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls ${timesWord(COURSE_TUNING.batter)} as hard; reach passes them. After Get Behind the Wall every hit meets the walls before her Guard, reach too, until her next turn. Walls to the right of a Gatepost meet reach, and take batter as a plain hit.` },
   { id: "course.face", text: `While the seam holds ore the last block is its face: a card that digs, laid there, digs in place of the rest if its tier is no more than ${numberWord(COURSE_TUNING.digReach)} below the seam's metal. Ore goes to the pack as the fight is won.` },
   { id: "course.face-covered", text: "A thing built on the last block covers the face: nothing digs the seam while it stands there." },
   // LN117 (2026-12-11, the maintainer; LN45 (3)): what a harder fight pays, read off the tuning (`harderOre`).

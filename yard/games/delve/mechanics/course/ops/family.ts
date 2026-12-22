@@ -90,7 +90,7 @@ export const is = {
 export type WorkScratch = {
   /** Tiers gained this Work from the left (`tier`, `tierPer`): the Work adds them to the card's tier. */
   readonly gain: number[];
-  /** Extra fires this Work (`twice`, `timesPer`, `repeat`, `refire`): the Work fires the block once more for each. */
+  /** Extra fires this Work (`twice`, `timesPer`, `repeat`, `countLaid`): the Work fires the block once more for each. */
   readonly extra: number[];
   /** Digs made quiet (`muffle`): family `dig` reads it. */
   readonly quiet: boolean[];

@@ -131,12 +131,18 @@ export const FED_WORDS: Readonly<Record<FeedKind, readonly [string, string]>> = 
 /** The thing that reads a count in a Work: what it stands as (for `own`) and its last block (a footing counts to its right). */
 export type Reader = { readonly built: Built | null; readonly end: number };
 
+/** What a kind's count reads of a Work: the course, the row laid and the cards' data. */
+export type Counting = { readonly c: CourseState; readonly row: WorkCtx["row"]; readonly r: Pick<WorkCtx["r"], "data"> };
+
+/** How many of `kind` count for the reader as the Work stands: `fedCount`, and what a footing laid to its left adds (the page reads Drive Home's count by it too). */
+export const kindCount = (x: Counting, kind: FeedKind, self?: Pick<Reader, "end">): number => (standingWeight(x.c, x.r.data, kind) + footings(x, kind, self)) * doubling(x.c, x.r.data, kind);
+
 /**
  * S14: what the footings of `kind` laid this Work to the left of the reader (every one laid, when no reader is named) add
  * to the count: one each, and one for each thing standing on the course that counts for none of the kind (Set the Foot;
  * 2026-12-22). A second footing makes nothing count twice.
  */
-function footings(x: WorkCtx, kind: FeedKind, self?: Reader): number {
+function footings(x: Counting, kind: FeedKind, self?: Pick<Reader, "end">): number {
   const feet = x.row.filter((l) => l.data.footing === kind && (self === undefined || l.at + l.width - 1 < self.end)).length;
   if (feet === 0) return 0;
   return feet + x.c.built.filter((b) => onCourse(b) && feedWeight(x.r.data(b.card), kind, b.tier) === 0).length;
@@ -199,7 +205,7 @@ export function countOf(x: WorkCtx, count: Count, self?: Reader): number {
     case "cairn":
     case "wall":
     case "light":
-      return (standingWeight(x.c, x.r.data, count) + footings(x, count, self)) * doubling(x.c, x.r.data, count);
+      return kindCount(x, count, self);
     case "edges":
       return x.row.filter((l) => countedEdge(x, l)).length;
     case "oreDug":

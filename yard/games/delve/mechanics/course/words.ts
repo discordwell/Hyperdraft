@@ -30,7 +30,7 @@ const WHO_WORDS: Readonly<Record<Who, string>> = { front: "", farthest: "the far
 const whoFor = (who: Who): string => WHO_WORDS[who];
 /** The foes a card names, as the object of a sentence ("hits the front foe for ..."). */
 const whoObject = (who: Who): string => whoFor(who).trim() || "the front foe";
-const tiers = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
+export const tiers = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const NUMBER_WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"] as const;
 /** A small count as a person says it ("two"); exported for the rules' sentences, which read the tuning as the cards do. */
@@ -699,7 +699,7 @@ export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: n
 export type BlockView = {
   readonly at: number;
   /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. */
-  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true } | null;
+  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly of?: number } | null;
   readonly free: boolean;
   readonly rime: boolean;
   readonly face: boolean;
@@ -828,7 +828,7 @@ function blockLine(b: BlockView): string {
   if (b.stands === null) return `${b.at + 1} ${b.rime ? "frozen" : "free"}${face}`;
   const s = b.stands;
   const what = s.wall ? (s.flat ? `${s.name}, flat` : `${s.name}, health ${s.health}`) : s.name;
-  const fired = firedLine(s.n, s.grows);
+  const fired = s.of === undefined ? firedLine(s.n, s.grows) : `${s.n} of ${s.of} cards counted`;
   // On a full course a card may be laid over it (rule course.full).
   return `${b.at + 1} ${what}${fired === null ? "" : `, ${fired}`}${b.free ? ", may be laid over" : ""}`;
 }

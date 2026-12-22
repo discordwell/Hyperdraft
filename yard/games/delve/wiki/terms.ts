@@ -606,8 +606,8 @@ export const terms: GameTerms = {
       page: [
         "A wall stands with the health its card says when it first fires, and gains its number again at each later fire.",
         "A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her.",
-        "A battering hit strikes walls twice as hard, and a hit that reaches passes them.",
-        "A wall at no health goes to the discard pile, and its block is free, unless its card says it lies flat.",
+        "A battering hit strikes walls twice as hard, and a hit that reaches passes them. To the right of a Gatepost walls take the first as a plain hit and meet the second.",
+        "A wall at no health goes to the discard pile, and its block is free, unless its card says it lies flat. With a Rebuild standing its card comes back to the hand a tier higher.",
       ],
       rules: ["course.guard-first", "course.wall-flat"],
     }),
@@ -630,7 +630,7 @@ export const terms: GameTerms = {
         "Cairns standing is how many Cairns stand on the course. Some cards count as a Cairn, and Heaped Cairn counts as two.",
         "A Cairn counts only on the course and only while it stands.",
         "A card that counts them reads the course as it fires: a Cairn built to its left in this Work counts, one laid to its right does not yet.",
-        "Set the Foot counts as a Cairn to the cards on its right for the Work it is laid in.",
+        "Set the Foot, and everything else standing with it, counts as a Cairn to the cards on its right for the Work it is laid in.",
       ],
       rules: ["course.count"],
     }),
@@ -689,11 +689,12 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["Guard"],
       canonical: "block",
-      short: "Taken off a hit before walls and health. Wren's Guard is gone as her next turn starts, unless Dig In keeps it.",
+      short: "Taken off a hit before walls and health. Wren's Guard is gone as her next turn starts, but for the half a Standing Stone keeps.",
       page: [
         "A hit on Wren meets her Guard first, then her walls, then her.",
         "Her Guard is gone as her next turn starts.",
-        "To keep it to her next turn, lay Dig In.",
+        "To keep half of it to her next turn, have a Standing Stone standing.",
+        "After Get Behind the Wall her walls meet each hit before it, until her next turn.",
         "On the meadow a hit from a foe in the dark passes Guard.",
         "Foes gain Guard by their moves, and a hit takes it before their health.",
       ],
@@ -705,7 +706,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["batters?", "battering"],
       short: "A battering hit strikes walls twice as hard.",
-      page: ["A battering hit strikes walls twice as hard.", "Guard takes it as a plain hit."],
+      page: ["A battering hit strikes walls twice as hard.", "Guard takes it as a plain hit, and so does a wall to the right of a Gatepost."],
       rules: ["course.guard-first"],
     }),
     row({
@@ -716,7 +717,7 @@ export const terms: GameTerms = {
       // LN450), so a form is the keyword's own phrase.
       forms: ["Reach", "reach(?:es)? past", "(?<=hits? that )reach(?:es)?"],
       short: "A hit that reaches passes Wren's walls. Her Guard still takes it, unless the meadow's dark hides the foe.",
-      page: ["A hit that reaches passes Wren's walls.", "Her Guard still takes it first, unless it comes out of the dark on the meadow: then only her health meets it, until a light stands.", "To stop it at her walls, lay Get Behind the Wall: until her next turn, hits that reach meet them.", "A foe's move that reaches says so: \"reaches past your walls\"."],
+      page: ["A hit that reaches passes Wren's walls.", "Her Guard still takes it first, unless it comes out of the dark on the meadow: then only her health meets it, until a light stands.", "To stop it at her walls, lay Get Behind the Wall, for one turn, or stand a Gatepost to their left.", "A foe's move that reaches says so: \"reaches past your walls\"."],
       rules: ["course.guard-first"],
     }),
     row({
@@ -890,8 +891,9 @@ export const terms: GameTerms = {
         "An arrival shows its intent at once, unless the place's dark hides it, and first acts in the foes' turn after the turn it came in.",
         "While only foes the noise woke stand, a mark wakes nothing, and each of them gains Rise at the start of each turn.",
         "When the room is cleared, what the noise told and had not brought in never comes.",
+        "Brace the Door makes what was told come a turn later, and only once.",
       ],
-      rules: ["noise.bill", "noise.one-a-work", "noise.level", "noise.won"],
+      rules: ["noise.bill", "noise.one-a-work", "noise.level", "noise.won", "noise.held-back"],
     }),
     row({
       id: T.level,

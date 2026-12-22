@@ -83,10 +83,10 @@ function hitsWhenLaid(k: KindKey, i: number): boolean {
 const PICTURES: ReadonlySet<string> = new Set(["seam", "mattock", "sledge", "far", "dazzle", "topple", "stone", "lamp", "stands", "spike", "fold", "light-room", "ore", "wall", "spread", "reveal"]);
 
 describe("a card's symbol is what it does (ADDENDUM 10 item 3)", () => {
-  it("Staggered Stones wears its fire again and Counting Stones its draw, not the hit's mark", () => {
+  it("Staggered Stones wears the wall it feeds and Counting Stones what stands, not the hit's mark", () => {
     const of = (name: string) => windowGlyph(cardData(game, Object.values(game.content.cards).find((c) => c.name === name)!.id));
-    expect(of("Staggered Stones")).toBe("twice");
-    expect(of("Counting Stones")).toBe("draw");
+    expect(of("Staggered Stones")).toBe("wall");
+    expect(of("Counting Stones")).toBe("stands");
   });
 
   it("over the whole pool, a card wears the hit's mark only where, laid, it hits a foe", () => {

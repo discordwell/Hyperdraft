@@ -30,9 +30,9 @@
 
 import type { About, Built, CourseCardData, CourseOp, CourseState, FeedKind, FoeRef, LaidCard, Size, StatusWord, Tier, WallData, Where, Who, WorkFn, WorkPort, WorkRules } from "../types.ts";
 import { STATUS_WORDS } from "../types.ts";
-import { foldSteps, goesBeside, temperTiers } from "./standing.ts";
+import { driveHits, foldSteps, goesBeside, temperTiers } from "./standing.ts";
 import { atWorkStart, openFace } from "./keepsakes.ts";
-import { countOf, isLit, isOtherWall, isWall, onCourse, rise } from "./ops/counts.ts";
+import { countOf, isLit, isOtherWall, isWall, onCourse } from "./ops/counts.ts";
 import { dig, digsHere, faceOps, shakeLoose } from "./ops/dig.ts";
 import { countedEdge, keptTiers } from "./ops/edges.ts";
 import type { FireCtx, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
@@ -490,7 +490,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
           // that fells the front foe moves the rest on to the next, and each draws its own snap.
           // A3 r1 S14: the count through the one reader, so a footing laid to its left this Work counts (Set the Foot).
           const each = sized(tier, op.size);
-          const times = op.base + rise(x.count(op.count, { built: self, end }));
+          const times = driveHits(op, x.count(op.count, { built: self, end }));
           for (let k = 0; k < times && !port.over(); k++) fx.hit(fx.foes(op.who), each);
           break;
         }

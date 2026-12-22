@@ -315,7 +315,7 @@ describe("P-neutral: the neutral cards", () => {
       // A3 r2 (the sameness judge's M3): Hail of Stones hits every foe twice.
       `Hit every foe for ${M()}, twice. Width 1.`,
       "Every frozen block thaws, and no block freezes before your next Work. Width 1.",
-      "Until your next turn, hits that reach past walls meet your walls. Width 1.",
+      `Guard ${M()}. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. Width 1.`,
       "Once it fires, it is gone for the rest of the fight. Guard 5. The first raise at the forge after this fight costs no ore. Width 1.",
       `Once it fires, it is gone for the rest of the fight. Mend ${2 * M()} health. Width 1.`,
       "Every Rubble in your hand leaves the fight, and you draw that many more cards next turn. Width 1.",
