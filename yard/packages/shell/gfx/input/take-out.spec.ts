@@ -25,7 +25,10 @@ test("Escape shuts the deck a card is taken out of, before a card is picked and 
   const at = await revision();
   const deck = page.locator('[data-region="take-out"]');
   for (const picks of [0, 1]) {
-    await opener.first().click();
+    // Each time at a place of its own: a press soon after another at the same place is its second, and opens nothing
+    // (ui/click.ts isAgain).
+    const box = (await opener.first().boundingBox())!;
+    await opener.first().click({ position: { x: box.width * (picks === 0 ? 0.15 : 0.85), y: box.height / 2 } });
     await expect(deck).toHaveCount(1);
     // The mouse off the opener, whose own words an Escape would close first.
     await page.mouse.move(2, 2);
