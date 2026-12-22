@@ -332,7 +332,8 @@ export function buildModel(source: { readonly game: Game; readonly wiki: WikiDat
   const terms = compileTerms(wiki.terms, wiki.title);
   const tiers = enemyTiers(game);
   // An example is played on the whole game, a left-out fight's told with its foe unnamed.
-  const views = examples.map((e) => viewExample(source.game, e, source.exampleWords ?? null, source.exampleStyle ?? {}, leftOut));
+  const unnamed = source.exampleStyle?.unnamed === true ? leftOutOf(source.game) : leftOut;
+  const views = examples.map((e) => viewExample(source.game, e, source.exampleWords ?? null, source.exampleStyle ?? {}, unnamed));
   const covers = new Map<number, string[]>();
   for (const e of examples) for (const n of e.teaches) covers.set(n, [...(covers.get(n) ?? []), e.id]);
   const tc = textCtx(game);
