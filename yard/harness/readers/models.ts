@@ -16,11 +16,11 @@
 
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Answer, ModelReader, Picture, Spend, Words } from "./types.ts";
 import { BadAnswer, ToolFault } from "./types.ts";
+import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 /** How long one call may take before it is stopped and counted as not answered, in seconds (YARD_READER_CALL_S)†. */
 export const CALL_LIMIT_S = 240;
@@ -90,8 +90,8 @@ export function parseAnswer(q: Words, reply: unknown): Answer {
 
 /** A folder of its own with nothing in it, for a call handed no picture; removed after the call. */
 function emptyFolder(): { readonly dir: string; readonly done: () => void } {
-  const dir = mkdtempSync(join(tmpdir(), "yard-reader-words-"));
-  return { dir, done: () => rmSync(dir, { recursive: true, force: true }) };
+  const dir = tempDir("yard-reader-words-");
+  return { dir, done: () => removeDir(dir) };
 }
 
 const versionOf = (...parts: readonly string[]): string => createHash("sha256").update(parts.join("\0")).digest("hex").slice(0, 10);
@@ -250,7 +250,7 @@ export function codexReader(id: string, model: string, style: Style, q: Words, o
   const bin = opts.bin ?? "codex";
   const textOf = (asked: Words): string => `${systemOf(asked)} Do not run any command or open any file.\n\n${promptOf(asked, style)}`;
   const run = async (picture: Picture | null, dir: string, schema: string, text: string): Promise<Reply> => {
-    const side = mkdtempSync(join(tmpdir(), "yard-reader-codex-"));
+    const side = tempDir("yard-reader-codex-");
     try {
       writeFileSync(join(side, "schema.json"), schema);
       const last = join(side, "last.txt");
@@ -279,7 +279,7 @@ export function codexReader(id: string, model: string, style: Style, q: Words, o
       const usage = (events.find((e) => e["type"] === "turn.completed")?.["usage"] ?? {}) as Record<string, number>;
       return { reply: readFileSync(last, "utf8"), spend: { ms: r.ms, input: usage["input_tokens"] ?? 0, output: (usage["output_tokens"] ?? 0) + (usage["reasoning_output_tokens"] ?? 0) } };
     } finally {
-      rmSync(side, { recursive: true, force: true });
+      removeDir(side);
     }
   };
   return {

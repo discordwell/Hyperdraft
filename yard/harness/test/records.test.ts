@@ -6,8 +6,7 @@
 // whole-game test write their records.
 
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GRID_NAMES } from "../checks/screen/facts.ts";
@@ -22,13 +21,14 @@ import { buildId, walkerOf } from "../../loops/facts.ts";
 import { madeFile, makerOf, stampMade } from "../../loops/made.ts";
 import { BUILD_FILE } from "../../packages/shell/src/app/build.ts";
 import { checkFiles, row, toyHarness, type Toy } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const GAME = "stub";
 const OLD_WALKER = "57cd2312ceba";
 let root: string;
 let made: Toy[] = [];
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "yard-records-"));
+  root = testDir("yard-records-");
 });
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });

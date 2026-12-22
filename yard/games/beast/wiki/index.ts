@@ -157,7 +157,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Bars against push",
-        text: "Things in the cage push its bars, each with the push shown on it. Fright past a thing's nerve is panic, and in the cage every point of it pushes one harder. Calming the cage takes panic off.",
+        text: "Things in the cage push its bars, each with the push shown on it. Fright past a thing's nerve is panic, and in the cage every point of it pushes one harder. Calming the cage takes panic off: Duck takes half, and any other card that calms it takes it all.",
         rules: rules("cage.push", "cage.panic"),
       },
       {
@@ -167,7 +167,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Short on bars",
-        text: `You choose. Hold the door: you lose ${DOOR} health for each bar short, and Block does not stop it. Or let the cage burst: the bars are gone, and everything in it gets out at half its nerve, Cornered. A Cornered thing hits harder for each time it got out.`,
+        text: `You choose. Hold the door: you lose ${DOOR} health for each bar short, and Block does not stop it. Or let the cage burst: everything in it gets out at half its nerve, Cornered. Its hits break the bars first, a bar for each point, and only the rest reaches you. Bars it does not break stay up. A Cornered thing hits harder for each time it got out.`,
         rules: rules("cage.short", "cage.cornered"),
       },
       {

@@ -230,7 +230,25 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
     const cond = conditionText(tcOf(game), { cond: "piece", kind: kind as PieceKind, held: true });
     sentences.push([capitalize(cond), " when the fight starts, ", ...each(clauses), " for the whole fight."]);
   }
+
+  // A move the pattern holds and never picks is one the fight itself sets (a game module: the Beast's spiders on the
+  // last turn of SCP-3125's script). No odds or place in an order can be claimed for it, so it is only named.
+  // Regression (2026-12-21, ask A4-wiki-besides): the page left it out, and the game's shelf build failed on it.
+  const swapped = new Set(pattern.swaps.map((w) => w.to));
+  const setByFight = pattern.actions.filter((a) => !told.has(a.id) && !swapped.has(a.id));
+  if (actor === "enemy" && setByFight.length > 0) sentences.push(["When the fight calls for it, instead: ", ...setByFight.flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
+  // Hard's own sizes of a move (core `ActionDef.hardEffect`), said once after the pattern, whose order they share.
+  // Regression (2026-12-22): a page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
+  const hard = pattern.actions.flatMap((a) => hardMove(game, a, actor) ?? []);
+  if (hard.length > 0) sentences.push(["On Hard: ", ...hard.flatMap((p, i): Part[] => (i === 0 ? [p] : ["; ", p])), "."]);
   return { sentences, claims, swapsBack };
+}
+
+/** A move as Hard plays it, where its words differ from Regular's; null where they are the same. */
+export function hardMove(game: Game, def: ActionDef, actor: "enemy" | "scene" = "enemy"): { readonly intent: string; readonly name: string } | null {
+  if (def.hardEffect === undefined) return null;
+  const intent = actionText(tcOf(game), { ...def, effect: def.hardEffect }, actor);
+  return intent === actionText(tcOf(game), def, actor) ? null : { intent, name: def.name };
 }
 
 export function describeEnemy(game: Game, enemy: EnemyDef): Behaviour {

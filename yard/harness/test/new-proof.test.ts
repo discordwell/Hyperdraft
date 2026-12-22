@@ -1,13 +1,13 @@
 // `yard new` proves that the new game can be played through, as every stage's end will ask it, and not that the harness's
 // own tests are green: a red test on the trunk stops no new game (BRIEF 5.89). A stand-in for the command here.
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync, writeFileSync } from "node:fs";
+import { testDir } from "../../packages/tmp/src/test.ts";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { provePlayable } from "../scaffold/prove.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-new-proof-"));
+const root = testDir("yard-new-proof-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const standIn = (body: string): string[] => {

@@ -6,15 +6,15 @@
 // any git command runs.
 
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ensureLane } from "../../run/game-lanes.ts";
 import type { EndOut, Landed } from "../../run/stage.ts";
 import type { Fault } from "../../run/guard.ts";
 import { LANES, type LaneConfig, commonDir, configPath, makeLanes, writeJson } from "../../run/lanes.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
-export const CONFIG_DIR = mkdtempSync(join(tmpdir(), "yard-n2-git-"));
+export const CONFIG_DIR = testDir("yard-n2-git-");
 writeFileSync(join(CONFIG_DIR, "gitconfig"), "[user]\n\tname = yard test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n[advice]\n\tdetachedHead = false\n[protocol \"file\"]\n\tallow = always\n");
 process.env["GIT_CONFIG_GLOBAL"] = join(CONFIG_DIR, "gitconfig");
 process.env["GIT_CONFIG_NOSYSTEM"] = "1";
@@ -168,7 +168,7 @@ export function rig(d: ScratchData): Scratch {
 /** `lanes`: sets the lanes up in the folder, at the trunk (default: the config, and the demo game's four lanes made).
  * `lanesOf`: the game whose lanes `lanes` lists. */
 export function scratch(o: { readonly lanes?: (repo: string, folder: string) => void; readonly lanesOf?: string } = {}): Scratch {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), "yard-n2-")));
+  const root = realpathSync(testDir("yard-n2-"));
   const remote = join(root, "remote.git");
   const repo = join(root, "repo");
   run(root, ["init", "-q", "--bare", remote]);

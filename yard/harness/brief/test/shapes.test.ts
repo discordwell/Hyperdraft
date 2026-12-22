@@ -3,8 +3,7 @@
 // seats in, the two-line prompt, stable labels, and the object `advance` reads back.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { type Shape, stageOf } from "../../graph.ts";
@@ -12,8 +11,9 @@ import { parseResult } from "../../run/state.ts";
 import { agentsOf, castOf, STRONGEST } from "../cast.ts";
 import { commonText, partsOf, prefixText, SHAPES, shapeFaults, shapeFile, skillPrefix } from "../shapes.ts";
 import { type Call, StubClaude } from "./runtime.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
-const scratch = mkdtempSync(join(tmpdir(), "yard-n3-shapes-"));
+const scratch = testDir("yard-n3-shapes-");
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const text = (s: Shape) => readFileSync(shapeFile(s), "utf8");

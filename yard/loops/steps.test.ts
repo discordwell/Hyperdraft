@@ -1,13 +1,13 @@
 // A loop's test step under the worker lock (BUILD.md E1): it runs on the slots it is granted, its `--maxWorkers` cut to
 // the grant less the threads its tests start themselves, and the processes it starts are covered by its lease.
 
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lease } from "../packages/lock/src/index.ts";
 import { ALONE_TIMEOUT_TIMES, MACHINE_EXIT, aloneArgs, finish, fromYard, rerunTimeouts, rerunUnderLoad, runStep, timedOutOnly, timeoutIn, workerSignals } from "./steps.ts";
 import type { Step } from "./steps.ts";
+import { testDir } from "../packages/tmp/src/test.ts";
 
 let dir = "";
 const saved = { ...process.env };
@@ -16,7 +16,7 @@ beforeEach(() => {
   // What `finish` and a step print is the loop's own words, which the loop reads in its step's output: kept out of it
   // (loops/steps-quiet.test.ts).
   vi.spyOn(console, "log").mockImplementation(() => undefined);
-  dir = mkdtempSync(join(tmpdir(), "yard-steps-lock-"));
+  dir = testDir("yard-steps-lock-");
   process.env["YARD_LOCK_DIR"] = dir;
   process.env["YARD_LOCK_SLOTS"] = "3";
   delete process.env["YARD_LOCK_COVER"];

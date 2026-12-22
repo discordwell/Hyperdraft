@@ -3,8 +3,7 @@
 // a text for every seat their shape gives them, generalised from those notes: a page at most, naming no game, and
 // (as every brief, briefs.test.ts) restating no number.
 
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Shape, STAGES, stageOf } from "../../graph.ts";
@@ -21,6 +20,7 @@ import { lanePaths } from "../../run/lanes.ts";
 import { gameFiles } from "../../scaffold/scaffold.ts";
 import { castOf, seatsOf, workOf } from "../cast.ts";
 import { type BriefIndex, briefIndex, briefText } from "../generate.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 // A1 to F7 (2026-12-08): the stages after the first stop, written before the second game reaches them (BRIEF 5.20).
 const STAGES_WITH_TEXT = ["T1", "T2", "T6", "T3", "T5", "T7", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "G1", "G2", "G3", "G4", "G5", "W1", "J1", "F1", "F2", "F3", "F4", "F5", "F6", "F7"] as const;
@@ -28,7 +28,7 @@ const MISSING = "No stage text exists yet for this seat";
 const TEXTS = join(import.meta.dirname, "..", "..", "stages");
 const SHAPES = new Set(["solo", "several", "build", "author", "look-fix", "review", "tune-round", "play", "art-batch"]);
 
-const scratch = mkdtempSync(join(tmpdir(), "yard-ha-texts-"));
+const scratch = testDir("yard-ha-texts-");
 const worker = join(scratch, "poteto-mode");
 const dir = join(scratch, "runs", "probe");
 let index: BriefIndex;
@@ -110,7 +110,7 @@ describe("the files the stage texts name", () => {
   // The HB check, 2026-12-08: the slice's gate reads its composed screens from one folder of the art run, which no stage
   // text named; a slice that put them elsewhere would spend a round on art.no-screens.
   it("put the slice's composed screens where the screen check reads them", async () => {
-    const runs = mkdtempSync(join(tmpdir(), "yard-texts-screens-"));
+    const runs = testDir("yard-texts-screens-");
     const was = process.env["YARD_ART_RUNS"];
     try {
       // The first game, whose style (B) is settled: the folder the check reads for any game is `<art run>/final/<style>/screens`.

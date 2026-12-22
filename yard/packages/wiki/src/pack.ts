@@ -20,7 +20,7 @@ import { slugOf } from "./glossary.ts";
 import type { ChipPart, MechChips } from "./intents.ts";
 import { packManual } from "./manual.ts";
 import type { OwnLines, WikiOwn } from "./own.ts";
-import type { GameTerms } from "./registry.ts";
+import type { GameTerms, Question } from "./registry.ts";
 import type { Rule, RuleBook } from "./rules.ts";
 import { unmetRows } from "./said.ts";
 
@@ -208,6 +208,10 @@ export function glossaryOf(terms: GameTerms, book: RuleBook): WikiTerm[] {
   }));
 }
 
+/** The questions the terms' own pages answer, by the term's id (registry.ts `GameTerms.questions`, by page). */
+const questionsByTerm = (terms: GameTerms): Record<string, readonly Question[]> =>
+  Object.fromEntries(Object.entries(terms.questions ?? {}).flatMap(([page, qs]) => (page.startsWith("t:") ? [[page.slice(2), qs] as const] : [])));
+
 /**
  * The wiki's source for a game from its declarations, its wiki module's data and its registry's terms (`terms`): the
  * status rows, then the wiki module's terms, then the registry's; a later term of an id replaces an earlier one.
@@ -235,7 +239,7 @@ export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTer
     game: g.game,
     wiki,
     art: packArt(g.game, data),
-    own: { ...own, ...data.own, lines: { ...own.lines, ...data.own?.lines }, ...(terms === undefined ? {} : { termPages: Object.fromEntries(terms.terms.map((t) => [t.id, t.page])) }) },
+    own: { ...own, ...data.own, lines: { ...own.lines, ...data.own?.lines }, ...(terms === undefined ? {} : { termPages: Object.fromEntries(terms.terms.map((t) => [t.id, t.page])), termQuestions: questionsByTerm(terms) }) },
     examples: data.examples ?? [],
     ...(data.exampleWords === undefined ? {} : { exampleWords: data.exampleWords }),
     ...(data.exampleStyle === undefined ? {} : { exampleStyle: data.exampleStyle }),

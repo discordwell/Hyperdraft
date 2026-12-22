@@ -3,8 +3,7 @@
 // the lane last composed, of whatever build. Here the fixture game (stub) is given a screens tool in its manifest; the
 // tool and the loops' steps are stood in for, on a scratch yard/ root and a scratch art folder.
 
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RecordKind } from "../checks/types.ts";
@@ -14,6 +13,7 @@ import { seenIn } from "../run/reading.ts";
 import { type VerdictFile, nothingExamined } from "../run/verdict.ts";
 import { buildId } from "../../loops/facts.ts";
 import { checkFiles, row, toyHarness } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const GAME = "stub";
 const TOOL = "yard/games/stub/art/screens.ts";
@@ -33,8 +33,8 @@ vi.mock("../../packages/core/node/manifest.ts", async (actual) => {
 let root: string;
 let art: string;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "yard-screens-root-"));
-  art = mkdtempSync(join(tmpdir(), "yard-screens-art-"));
+  root = testDir("yard-screens-root-");
+  art = testDir("yard-screens-art-");
   process.env["YARD_ART_RUNS"] = art;
   tool = TOOL;
 });
@@ -182,6 +182,22 @@ describe("a screens tool that composed the screens and then failed a rule of its
     // Composed again by a tool that passes, they carry nothing.
     const passed = steps("the slice, mended");
     expect((await gate(passed)).failed.size).toBe(0);
+  });
+
+  // 2026-12-21, on Linux: a file's time is the kernel's last clock tick, so the first files a tool writes may be stamped
+  // some ms before the clock the gate read as it started the tool. They read as older than its run, and the screens as not made.
+  it("reads a picture stamped a clock tick before its run as the run's own", async () => {
+    page("the slice");
+    const tick: Tool = () => {
+      const done = composedFailing();
+      const then = new Date(Date.now() - 9);
+      for (const f of readdirSync(join(art, screens), { recursive: true, withFileTypes: true })) if (f.isFile()) utimesSync(join(f.parentPath, f.name), then, then);
+      return done;
+    };
+    const s = steps("the slice", {}, tick);
+    const r = await gate(s);
+    expect(s.ran).toEqual(["build", "screens"]);
+    expect([r.unread.size, r.failed.size]).toEqual([0, 1]);
   });
 
   it("still cannot make them when the tool failed having written nothing, or only part of them", async () => {

@@ -287,13 +287,16 @@ dd a.chip { display: inline-flex; align-items: center; gap: 4px; text-decoration
 dl.glossary { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px 18px; }
 .gl-entry { background: var(--cream); border: 2px solid var(--slate-dark); box-shadow: 3px 3px 0 var(--charcoal); padding: 10px 12px; scroll-margin-top: 16px; }
 .gl-entry:target { border-color: var(--red); box-shadow: 4px 4px 0 var(--red); }
-.gl-entry dt { display: flex; align-items: center; gap: 8px; }
+.gl-entry > dt { display: flex; align-items: center; gap: 8px; }
 .gl-name { font: 26px/1 var(--display); text-transform: uppercase; color: var(--slate-dark); }
 .gl-kind { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--red); margin-left: auto; }
 .gl-chip { box-shadow: none; padding: 2px 4px; }
 svg.gl-g { width: 30px; height: 30px; padding: 4px; border-radius: 50%; background: var(--slate-dark); color: var(--cream); --cut: var(--slate-dark); }
-.gl-entry dd { margin: 6px 0 0; }
+.gl-entry > dd { margin: 6px 0 0; }
 .gl-entry dd p { margin: 0; }
+.gl-asked { margin: 8px 0; }
+.gl-asked dt { font-weight: 700; margin-top: 6px; }
+.gl-asked dd { margin: 0; }
 .gl-meta { margin-top: 6px !important; font-size: 14px; color: var(--muted); }
 .gl-meta .fam { font-style: italic; }
 .gl-meta .own { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.1em; background: var(--yellow); color: var(--slate-dark); padding: 1px 6px; }

@@ -239,7 +239,8 @@ const TRACE_STARTER: readonly KindKey[] = ["pick", "pick", "mattock", "chisel", 
  */
 function asRead(game: Game): Game {
   const amounts: Readonly<Record<string, Readonly<Record<string, number>>>> = { delve_tender: { Hammer: 19 }, delve_household: { Strike: 14, "Two Blows": 8 } };
-  const enemies = { ...game.content.enemies } as Record<string, EnemyDef>;
+  // 2026-12-22: and without what a foe has gained on Hard since (content/hard.ts).
+  const enemies = Object.fromEntries(Object.values(game.content.enemies).map(({ hardBaseHp: _, ...e }) => [e.id, { ...e, pattern: { ...e.pattern, actions: e.pattern.actions.map(({ hardEffect: _h, ...a }) => a) } }])) as unknown as Record<string, EnemyDef>;
   for (const [id, byMove] of Object.entries(amounts)) {
     const e = enemies[id]!;
     const actions = e.pattern.actions.map((a) => (byMove[a.name] === undefined ? a : { ...a, effect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: byMove[a.name]! } : op)) }));

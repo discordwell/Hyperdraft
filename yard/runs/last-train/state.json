@@ -728,13 +728,13 @@
       "round": 4,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL tsc packages/wiki (3.5 s): packages/wiki/src/examples.ts(451,70): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.; FAIL yard ledger check (5.9 s): note ids: LN749 is a late note of delve and only-skating: one counter numbers every game's notes, so two notes never share an id; FAIL tsc packages/shell (7.3 s): packages/wiki/src/examples.ts(451,70): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.; FAIL tsc harness (8.5 s): packages/wiki/src/examples.ts(451,70): error TS2366: Function lacks ending return statement and return type does not include 'undefined'. (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/last-train/A1.pnpm-game.log))",
+      "why": "the gate failed: run.stage-end (fail: merging the trunk into A1 conflicts; the merge was undone and the lane is as it was)",
       "work": [
         "build"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-21T18:10:05.192Z",
+      "progress": "2026-12-21T21:46:46.604Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

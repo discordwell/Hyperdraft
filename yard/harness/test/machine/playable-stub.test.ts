@@ -2,15 +2,15 @@
 // browser. And the browser run on a page whose way on takes no press, which must be caught.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync } from "node:fs";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { PageRun } from "../../../loops/page-run.ts";
 import type { Playable } from "../../run/playable.ts";
 
 const YARD = resolve(import.meta.dirname, "..", "..", "..");
-const dir = mkdtempSync(join(tmpdir(), "yard-playable-stub-"));
+const dir = testDir("yard-playable-stub-");
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const node = (...args: string[]) => spawnSync(process.execPath, args, { cwd: YARD, encoding: "utf8" });
 

@@ -3,12 +3,12 @@
   "ran": {
     "stage": "A1"
   },
-  "at": "2026-12-21T18:52:47.744Z",
+  "at": "2026-12-21T21:49:18.493Z",
   "machine": {
     "mechanicsHash": "6e61a0f46f4a79a3",
     "contentHash": "e0d7c5a9ea2bacb1",
-    "commit": "91177f93318f",
-    "load": 25.87
+    "commit": "6d36780ba02e",
+    "load": 78.56
   },
   "plan": {
     "source": "yard/games/last-train/bible/plan.ts",
@@ -124,8 +124,8 @@
         "seeds": "10 a difficulty",
         "mechanicsHash": "6e61a0f46f4a79a3",
         "contentHash": "e0d7c5a9ea2bacb1",
-        "commit": "91177f93318f",
-        "load": 25.87
+        "commit": "6d36780ba02e",
+        "load": 78.56
       },
       "faults": [],
       "evidence": "the act maps of 10 runs, 904 boards: 51 offer a harder way beside a plain one (87 offer one); 0 offer one way on and nothing else, which is fine (LN379)"
@@ -142,8 +142,8 @@
         "seeds": "1-500",
         "mechanicsHash": "6e61a0f46f4a79a3",
         "contentHash": "e0d7c5a9ea2bacb1",
-        "commit": "91177f93318f",
-        "load": 25.87
+        "commit": "6d36780ba02e",
+        "load": 78.56
       },
       "faults": [],
       "evidence": "1500 maps of 500 runs: 0 with faults of their own, 0 with a stop off the way to the last fight, 0 with a route of no real choice; each kind on the maps of open 100%, fight 100%, hard 100%, pickup 100%, deal 100%, find 100%, water 100%, shop 100% of runs (line 50%)"
@@ -159,8 +159,8 @@
         "seeds": "none",
         "mechanicsHash": "6e61a0f46f4a79a3",
         "contentHash": "e0d7c5a9ea2bacb1",
-        "commit": "91177f93318f",
-        "load": 25.87
+        "commit": "6d36780ba02e",
+        "load": 78.56
       },
       "faults": [],
       "evidence": "the owner gave last-train no number of its own; read 134 files under games/last-train; each marked and pinned"
@@ -176,8 +176,8 @@
         "seeds": "none",
         "mechanicsHash": "6e61a0f46f4a79a3",
         "contentHash": "e0d7c5a9ea2bacb1",
-        "commit": "91177f93318f",
-        "load": 25.87
+        "commit": "6d36780ba02e",
+        "load": 78.56
       },
       "faults": [],
       "evidence": "238 strings a player reads; none from the workshop"
@@ -191,8 +191,8 @@
         "seeds": "none",
         "mechanicsHash": "6e61a0f46f4a79a3",
         "contentHash": "e0d7c5a9ea2bacb1",
-        "commit": "91177f93318f",
-        "load": 25.87
+        "commit": "6d36780ba02e",
+        "load": 78.56
       },
       "state": "pass",
       "examined": 24,
@@ -210,8 +210,8 @@
         "seeds": "none",
         "mechanicsHash": "6e61a0f46f4a79a3",
         "contentHash": "e0d7c5a9ea2bacb1",
-        "commit": "91177f93318f",
-        "load": 25.87
+        "commit": "6d36780ba02e",
+        "load": 78.56
       },
       "faults": [],
       "entries": [
@@ -274,8 +274,8 @@
         "seeds": "3327 fights",
         "mechanicsHash": "6e61a0f46f4a79a3",
         "contentHash": "e0d7c5a9ea2bacb1",
-        "commit": "91177f93318f",
-        "load": 25.87
+        "commit": "6d36780ba02e",
+        "load": 78.56
       },
       "faults": [],
       "entries": [
@@ -1379,8 +1379,8 @@
         "seeds": "none",
         "mechanicsHash": "6e61a0f46f4a79a3",
         "contentHash": "e0d7c5a9ea2bacb1",
-        "commit": "91177f93318f",
-        "load": 25.87
+        "commit": "6d36780ba02e",
+        "load": 78.56
       },
       "faults": [],
       "evidence": "9648 pages: 32 card kinds in 14 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -1396,8 +1396,8 @@
         "seeds": "none",
         "mechanicsHash": "6e61a0f46f4a79a3",
         "contentHash": "e0d7c5a9ea2bacb1",
-        "commit": "91177f93318f",
-        "load": 25.87
+        "commit": "6d36780ba02e",
+        "load": 78.56
       },
       "faults": [],
       "evidence": "9648 pages: 32 card kinds in 14 places, each in hand, laid or played, and offered, at two sizes; 19348 claims read, 19348 held to the engine's step, 0 not, 0 unread"
@@ -1413,8 +1413,8 @@
         "seeds": "none",
         "mechanicsHash": "6e61a0f46f4a79a3",
         "contentHash": "e0d7c5a9ea2bacb1",
-        "commit": "91177f93318f",
-        "load": 25.87
+        "commit": "6d36780ba02e",
+        "load": 78.56
       },
       "evidence": "the game keeps no entries file (entries/entries.json in its research folder): it takes nothing under a licence that asks for one, so nothing is asked"
     },
@@ -1429,8 +1429,8 @@
         "seeds": "none",
         "mechanicsHash": "6e61a0f46f4a79a3",
         "contentHash": "e0d7c5a9ea2bacb1",
-        "commit": "91177f93318f",
-        "load": 25.87
+        "commit": "6d36780ba02e",
+        "load": 78.56
       },
       "evidence": "5108 runs of words from yard/games/last-train/bible, yard/games/last-train/content, yard/games/last-train/client, held to 345 rows of docs/yard/last-train/research: no hit"
     },
@@ -1445,11 +1445,11 @@
         "seeds": "none",
         "mechanicsHash": "6e61a0f46f4a79a3",
         "contentHash": "e0d7c5a9ea2bacb1",
-        "commit": "91177f93318f",
-        "load": 25.87
+        "commit": "6d36780ba02e",
+        "load": 78.56
       },
       "faults": [],
-      "evidence": "the last-train client's typecheck and suite: green in 111.1 s at the merged head, which changes 42 of the game's rules files"
+      "evidence": "the last-train client's typecheck and suite: green in 190.2 s at the merged head, which changes 42 of the game's rules files"
     },
     {
       "check": "run.stage-end",
@@ -1462,19 +1462,19 @@
         "seeds": "none",
         "mechanicsHash": "6e61a0f46f4a79a3",
         "contentHash": "e0d7c5a9ea2bacb1",
-        "commit": "91177f93318f",
-        "load": 25.87
+        "commit": "6d36780ba02e",
+        "load": 78.56
       },
       "faults": [
         {
-          "code": "loop.failed",
-          "path": "pnpm game",
-          "message": "pnpm game failed at the merged head (exit 1): FAIL tsc packages/wiki (3.5 s): packages/wiki/src/examples.ts(451,70): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.; FAIL yard ledger check (5.9 s): note ids: LN749 is a late note of delve and only-skating: one counter numbers every game's notes, so two notes never share an id; FAIL tsc packages/shell (7.3 s): packages/wiki/src/examples.ts(451,70): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.; FAIL tsc harness (8.5 s): packages/wiki/src/examples.ts(451,70): error TS2366: Function lacks ending return statement and return type does not include 'undefined'. (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/last-train/A1.pnpm-game.log)",
+          "code": "merge.conflict",
+          "path": "yard/games/last-train/client/chart.tsx, yard/games/last-train/client/facts.tsx, yard/games/last-train/client/scene.tsx, yard/games/last-train/client/shape.tsx, yard/games/last-train/client/slice.tsx",
+          "message": "merging the trunk into A1 conflicts; the merge was undone and the lane is as it was",
           "row": null,
           "fix": null
         }
       ],
-      "evidence": "stage end failed: loop.failed"
+      "evidence": "stage end failed: merge.conflict"
     }
   ],
   "refused": [],

@@ -3,8 +3,7 @@
 // edge "near the edge", the core bands that decide the grade apart from the rest; and it fails a reading that was not
 // on the frozen seeds, or none.
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Check, Verdict } from "../checks/types.ts";
@@ -14,8 +13,9 @@ import { initRun, readState } from "../run/state.ts";
 import type { VerdictFile } from "../run/verdict.ts";
 import { main } from "../cmd/status.ts";
 import { checkFiles, row, toyHarness } from "./toy.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-scorecard-"));
+const root = testDir("yard-scorecard-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const FROZEN: number = LIMITS["seeds.frozen"].value;

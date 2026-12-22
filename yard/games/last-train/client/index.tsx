@@ -59,6 +59,9 @@ export const client: GameClient<Shape> = {
   facts,
   audio: null,
   hooks: null,
+  // Drawn on a desk's box and on a phone's held sideways (the YARD kit, last-train-phone, 2026-12-19): each view, the
+  // stage and the layout functions branch on `box.form` (phone/).
+  forms: ["desk", "phone"],
   // The shared look at the draw pile (the shell's ui/Sort.tsx) reads the pack's observation, which this game's wraps.
   sort: { observation: (o) => o.inner },
 };

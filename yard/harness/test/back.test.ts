@@ -3,8 +3,7 @@
 // the stop page's section, and the command run twice or after a kill. The whole flow through real lanes and the real
 // shapes is harness/test/lanes-run/back.test.ts.
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { backSection } from "../brief/back.ts";
@@ -18,10 +17,11 @@ import { appendJournal, readJournal } from "../run/journal.ts";
 import { type RunState, Tx, backPlan, endStage, initRun, readRun, readState, readyStages, sendBack, stepBack, writeState } from "../run/state.ts";
 import { renderStopPage } from "../stop/page.ts";
 import { readStop } from "../stop/read.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const AT = "2026-12-10T03:00:00.000Z";
 const LATER = "2026-12-10T04:00:00.000Z";
-const scratch = mkdtempSync(join(tmpdir(), "yard-back-unit-"));
+const scratch = testDir("yard-back-unit-");
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 let dir = "";
 let n = 0;

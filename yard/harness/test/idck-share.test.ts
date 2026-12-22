@@ -4,8 +4,7 @@
 // how often a dead one (0 of 200) is missed, over twenty seeds of the checker's draw; and the readers fed samples the
 // builder's tests do not use.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
@@ -16,9 +15,10 @@ import { fewWins, nobodyWins } from "../checks/content/lab-result.ts";
 import { plantLab, soundCensus } from "../plants/content/census-base.ts";
 import { soundGrowth } from "../plants/balance/growth-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const game = scaffold as unknown as Game;
-const root = mkdtempSync(join(tmpdir(), "yard-idck-share-"));
+const root = testDir("yard-idck-share-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "t", contentHash: "t", commit: "t", load: 0 };
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: "test" };

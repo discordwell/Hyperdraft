@@ -30,12 +30,14 @@ import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKi
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { figure } from "./skin/cast.ts";
 import { figureAspect, look } from "./art.tsx";
+import { foePage } from "./things.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { poolLine } from "./ops/index.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
 import { GUARD_LINE, HERO, foeFigure, toldFigure } from "./shape.tsx";
 import type { Struck } from "../mechanics/course/forecast.ts";
+import { phoneFightLayout } from "./phone/fight.tsx";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -217,7 +219,8 @@ export const COURSE_SPAN = 8;
  * widens the course moves nothing but Work; past that the blocks shrink so the whole course fits. `cap`: the most blocks
  * a course holds (8.1), 0 for no top (A3 r1 cap 1).
  */
-export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[], told: number, len: number, cap = 8, shapes: FigureShapes = {}, pack = 0, group = foes.length, names = false): FightLayout {
+export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonly number[], told: number, len: number, cap = 8, shapes: FigureShapes = {}, pack = 0, group = foes.length, names = false): FightLayout {
+  if (box.form === "phone") return phoneFightLayout(box, foes, told, len, cap, shapes, pack, group, names);
   const { w: W, h: H } = box.size;
   const fx = clamp01((W - 1024) / 416);
   const fy = clamp01((H - 768) / 132);
@@ -577,7 +580,7 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
  * gfx:input's start spec). The places are counted for every foe the fight will stand at once as far as the page knows:
  * the written foes and waves, and each foe standing or waiting past the light, so an arrival takes a place kept for it.
  */
-export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { readonly shell?: Model["shell"] }, box: Pick<DesignBox, "size">): FightLayout {
+export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { readonly shell?: Model["shell"] }, box: Pick<DesignBox, "size" | "form">): FightLayout {
   const o = pageObs(m);
   const enc = encounterOf(o?.inner ?? null);
   const foes = rosterOf(m);
@@ -749,6 +752,11 @@ function partsOf(p: PartView): { readonly glyph: string; readonly n: number | nu
       return [{ glyph: "arrive", n: p.arrivals.length, times: 1, line: p.arrivals.length === 1 ? "It calls one more in." : `It calls ${p.arrivals.length} more in.` }];
     case "flees":
       return [{ glyph: "flee", n: null, times: 1, line: "It walks out." }];
+    // What it gets back of the health it has lost by then: none, and no mark, while it is whole. Regression (2026-12-22):
+    // with no words of its own, the King's mend at each of his moves drew the "Acts" spark, whose words were the whole
+    // move again: "mends 0, unless you have the bucket the King's menders patch him with."
+    case "mend":
+      return p.amount <= 0 ? [] : [{ glyph: "health", n: p.amount, times: 1, line: p.who === "self" ? `It mends ${p.amount}.` : `It mends ${p.name} for ${p.amount}.` }];
     case "heal":
       return [{ glyph: "act", n: p.amount, times: 1, line: `It heals ${p.amount}.` }];
     default:
@@ -886,7 +894,7 @@ export type Mark = { readonly glyph: GlyphName; readonly n: number | null; reado
  * "puts it back to sleep" read as the eel sleeping).
  */
 const UNLIT: Readonly<Record<Place, { readonly title: string; readonly line: string }>> = {
-  fell: { title: "In the dark", line: "You can't see what it will do, and only a wall stops its hits. A light you set down lights it." },
+  fell: { title: "In the dark", line: "You can't see what it will do, and only a wall stops its hits, save one that reaches past walls. A light you set down lights it." },
   salt: { title: "In the dark", line: "A night thing in the dark is Ravenous, so its hits deal more. A light you set down ends that." },
   // The Old Country's foes stand in starlight too dim to read a move by (rule light.hall; the print's Noon Hall was a
   // glare): T7 r9 fight unit, 2026-12-11, ask T4-pack-names.
@@ -1039,7 +1047,9 @@ export function plateScale(w: number, hp: number, max: number): number {
 export function foePlate(e: EnemyView, now: { readonly hp: number; readonly statuses: Statuses } | null, villain: boolean, block = 0): PlateModel {
   const hp = now?.hp ?? e.hp;
   const hidden = e.intentHidden === true;
-  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn, hidden ? nextOf(e.moves) : undefined), tip: foeSaid(e.name, hp, e.maxHp, e.intent, hidden, e.justIn, e.moves).line };
+  // Its page in the wiki (`e:<id>`), but for a foe of the act the wiki keeps to itself (things.tsx `foePage`).
+  const page = foePage(e.enemy);
+  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", ...(page === null ? {} : { page }), statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn, hidden ? nextOf(e.moves) : undefined), tip: foeSaid(e.name, hp, e.maxHp, e.intent, hidden, e.justIn, e.moves).line };
 }
 
 // ---- a foe's status line --------------------------------------------------------------------------------------------
@@ -1544,7 +1554,8 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const peek = raisesTo(c) ? ` ${PEEK_LINE}` : "";
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
-    face: { uid, title: c.name, text: faceLine(data, tier, w, t, strikes, dealt), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
+    // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
+    face: { uid, id: c.card, tier: c.tier, title: c.name, text: faceLine(data, tier, w, t, strikes, dealt), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
     said: { title: c.name, line: `${raised ?? c.text}${dugSoFar(o, data)}${guardSaid(data)}${peek}` },
   };
 }

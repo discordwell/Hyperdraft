@@ -8,7 +8,7 @@ import { terms as scaffoldTerms } from "../scaffold/wiki/terms.ts";
 import type { Ctx, Game } from "../checks/types.ts";
 import type { GameTerms } from "../../packages/wiki/src/registry.ts";
 import { makerLines, rolesOf } from "../../packages/wiki/src/roles.ts";
-import { statusTableOf } from "../../packages/core/src/index.ts";
+import { goldText, statusTableOf, wordsOf } from "../../packages/core/src/index.ts";
 import { seedsOf } from "../../packages/sim/src/index.ts";
 import termUnused from "../checks/wiki/term-unused.check.ts";
 import ruleWord, { definedWords, ruleWords } from "../checks/wiki/rule-word.check.ts";
@@ -121,6 +121,30 @@ describe("wiki.term-figures", () => {
   it("passes a figure the thing its sentence names says, and fails a figure in a sentence that rests on nothing", async () => {
     expect(codes(await termFigures.run(game, withLine("block", "A Scaffold Guard gains 5 of it, 8 raised.")))).toEqual([]);
     expect(codes(await termFigures.run(game, withLine("block", "A hit takes 5 of it.")))).toEqual(["wiki.figure-unheld"]);
+  });
+
+  it("holds the questions a term's page answers to the same sources as its lines", async () => {
+    const asked = (a: string) => withTerms({ ...scaffoldTerms, questions: { "t:drunk": [{ id: "drunk-drop", q: "How fast does it wear off?", a }] } });
+    expect(codes(await termFigures.run(game, asked("It drops by 1 as your turn starts.")))).toEqual([]);
+    expect(codes(await termFigures.run(game, asked("It drops by 2 as your turn starts.")))).toEqual(["wiki.figure-unbacked"]);
+  });
+
+  // 2026-12-21: the Beast's prize money says what a Hard fight and a boss pay, read from its `economy.gold`; no rule does.
+  it("passes what a fight pays on the money's own term, read from the pack, and fails it on another's or typed wrong", async () => {
+    const paid = (id: string, forms: readonly string[], line: string) => withLine(id, line, { forms });
+    const { elite } = scaffoldGame.content.economy.gold;
+    expect(codes(await termFigures.run(game, paid("block", ["gold"], `A Hard fight pays ${goldText(elite)}.`)))).toEqual([]);
+    expect(codes(await termFigures.run(game, paid("block", ["gold"], "A Hard fight pays 31.")))).toEqual(["wiki.figure-unbacked"]);
+    expect(codes(await termFigures.run(game, withLine("block", `A Hard fight pays ${goldText(elite)}.`)))).toEqual(["wiki.figure-unheld"]);
+  });
+
+  // 2026-12-21: the Beast's Rest says how much a rest heals, and its Read how many cards it makes better.
+  it("passes what a day off gives on that day off's own term, read from the pack's economy, and fails it on another's or typed wrong", async () => {
+    const { restHeal, studyUpgrades } = scaffoldGame.content.economy;
+    const rest = (id: string, line: string) => withLine(id, line, { forms: [wordsOf(scaffoldGame).dayOffName.rest] });
+    expect(codes(await termFigures.run(game, rest("block", `You heal ${restHeal / 100}% of your full health, or make ${studyUpgrades} cards better.`)))).toEqual([]);
+    expect(codes(await termFigures.run(game, rest("block", "You heal 31% of your full health.")))).toEqual(["wiki.figure-unbacked"]);
+    expect(codes(await termFigures.run(game, withLine("block", `You heal ${restHeal / 100}% of your full health.`)))).toEqual(["wiki.figure-unheld"]);
   });
 
   it("fails a rule, card, trophy or foe a term names that the game has none of", async () => {

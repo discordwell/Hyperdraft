@@ -1,13 +1,13 @@
 // Where a long measure stands, as the runner reads it (harness unit HW, gap 2; run/progress.ts). The file is the one the
 // lab tools write (builder B's packages/sim/src/progress.ts, version 1); planted here in its shape.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { type Progress, chunksOfOut, jobProgressAt, measuresNow, progressLines, progressOf, readProgress } from "../run/progress.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-hw-progress-"));
+const root = testDir("yard-hw-progress-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 const NOW = "2026-12-13T15:00:00.000Z";

@@ -5,7 +5,7 @@
 // function with one defect wrapped round it) and is caught. LN249's four rules are built here and named.
 
 import { describe, expect, it } from "vitest";
-import { applyCardEv, canHold, cagePush, corneredStacks, emptyCage, endOfTurn, holdPrice, loose, pickLock, pickRunner, short, turnStartRules } from "../mechanics/cage/rules.ts";
+import { applyCardEv, breakBars, canHold, cagePush, corneredStacks, emptyCage, endOfTurn, holdPrice, loose, pickLock, pickRunner, short, turnStartRules } from "../mechanics/cage/rules.ts";
 import type { CagePort, CageState, RuleCtx, ScalesCount, ThingView } from "../mechanics/types.ts";
 import { ctxOf, fakeRoom, playFace, playKind, tuning } from "./helpers/fake-room.ts";
 import type { TestFace } from "./helpers/fake-room.ts";
@@ -99,7 +99,7 @@ function promise3(apply: ApplyFn): void {
   expect(r.fright(1)).toBe(before + 1);
 }
 
-/** Promise 4: panic is push in the cage; Duck calms the cage to its nerve. A moth of nerve 8 and push 4. */
+/** Promise 4: panic is push in the cage; Duck halves it, and a calm he finds takes it all. A moth of nerve 8 and push 4. */
 function promise4(apply: ApplyFn): void {
   const r = fakeRoom([at(MOTH)], { inside: [1], s: { bars: 4 } });
   // At Fright 8 it is held by 4 bars.
@@ -109,12 +109,16 @@ function promise4(apply: ApplyFn): void {
   expect(r.fright(1)).toBe(11);
   expect(cagePush(r.s, r.port, r.ctx)).toBe(7);
   expect(short(r.s, r.port, r.ctx)).toBe(3);
-  // Duck: Block 5, and the cage falls back to its nerve: held by 4 again.
+  // Duck: Block 5, and half of 3 stays, rounded down: one short.
   playKind(r, "duck", null, apply);
+  expect(r.fright(1)).toBe(9);
+  expect(short(r.s, r.port, r.ctx)).toBe(1);
+  expect(r.hero.block).toBe(5);
+  // A found calm takes the rest: held by 4 again.
+  apply(r.s, r.port, "calm", 0, null, r.ctx);
   expect(r.fright(1)).toBe(8);
   expect(r.s.panic).toEqual({});
   expect(short(r.s, r.port, r.ctx)).toBe(0);
-  expect(r.hero.block).toBe(5);
 }
 
 /** Promise 5: the bars cover the push, so the door shuts on everything in the cage as one cell that takes every bar; an empty cage keeps its bars. */
@@ -159,13 +163,20 @@ function promise6(hold: CanHoldFn, end: EndFn): void {
   expect(p.hero.health).toBe(T.doorPrice);
 }
 
-/** Promise 7: a burst takes every bar and lets everything out at half its nerve with no panic, Cornered once more; nothing it lets out runs back in unfrightened. */
+/**
+ * Promise 7: a burst lets everything out at half its nerve with no panic, Cornered once more; nothing it lets out runs back
+ * in unfrightened. A4 r3 (LN704, LN717): the bars stay up for what got out to break with its hits, a bar a point.
+ */
 function promise7(end: EndFn, apply: ApplyFn): void {
   const r = fakeRoom([at(MOTH, 5), at(GUARD, 2)], { inside: [1, 2], s: { bars: 3 } });
   const res = end(r.s, r.port, "press", r.ctx);
   expect(res.mark).toEqual({ kind: "burst", out: 2 });
   expect(res.out).toEqual([1, 2]);
-  expect(r.s.bars).toBe(0);
+  expect([r.s.bars, r.s.breaking]).toEqual([3, [1, 2]]);
+  // The moth's hit of 4 breaks the 3 bars and 1 of it gets through; the guard's 6 meets none and passes whole.
+  expect([breakBars(r.s, r.port, 1, 4), breakBars(r.s, r.port, 2, 6), r.s.bars]).toEqual([1, 6, 0]);
+  expect(r.said("breaks")).toEqual([{ ev: "breaks", n: 3, foe: 1 }]);
+  delete r.s.breaking;
   expect(r.s.inCage).toEqual([]);
   expect([r.fright(1), r.fright(2)]).toEqual([4, 7]);
   expect(r.s.panic).toEqual({});
@@ -308,8 +319,10 @@ function promise24(end: EndFn, apply: ApplyFn, start: TurnStartFn): void {
   expect(holdPrice(r.s, r.port, r.ctx)).toBe(3 * T.doorPrice);
   const res = end(r.s, r.port, "press", r.ctx);
   expect(res.out).toEqual([1]);
-  // After the burst the moth stands at 4 of 8, the bars at none.
-  expect([r.fright(1), r.s.bars]).toEqual([4, 0]);
+  // After the burst the moth stands at 4 of 8. A4 r3 (LN704): the 4 bars stay up until its hit of 4 breaks them all, and
+  // none of it reaches him; so the bars stand at none, as the owner met it.
+  expect([r.fright(1), r.s.bars]).toEqual([4, 4]);
+  expect([breakBars(r.s, r.port, 1, 4), r.s.bars]).toEqual([0, 0]);
   // The next turn's Put Up Bars and one Surprise! cage it.
   start(r.s, r.port, r.ctx, 2);
   playFace(r, F.putUpBars, null, apply);
@@ -359,10 +372,10 @@ function promise9count(start: TurnStartFn, apply: ApplyFn): void {
 describe("the cage's promises on a fake room", () => {
   it("promise 2: the noise lands on everything not shut in, the card's own target too", () => promise2(applyCardEv));
   it("promise 3: a thing runs in after the card that takes it to its nerve, and no card aims at it in the cage", () => promise3(applyCardEv));
-  it("promise 4: panic is push in the cage, and Duck calms it", () => promise4(applyCardEv));
+  it("promise 4: panic is push in the cage, Duck halves it, and a found calm takes it all", () => promise4(applyCardEv));
   it("promise 5: covered bars shut the door on one cell that takes every bar; an empty cage keeps them", () => promise5(endOfTurn));
   it("promise 6: a held door costs health past Block, and is not offered when it would end the run", () => promise6(canHold, endOfTurn));
-  it("promise 7: a burst takes the bars and lets everything out at half its nerve, Cornered, with nothing back in", () => promise7(endOfTurn, applyCardEv));
+  it("promise 7: a burst lets everything out at half its nerve, Cornered, with nothing back in, and leaves the bars for what got out to break", () => promise7(endOfTurn, applyCardEv));
   it("promise 8: Cornered stacks half again of the shown hit for each time it got out, sized from each new intent", () => promise8(endOfTurn, turnStartRules));
   it("promise 17: a converter spends what it reads, and a route's reader has a floor", () => promise17(applyCardEv));
   it("promise 24: the owner's fight, held at 8 bars, bursts at 4 to half its nerve and is caged the next turn", () => promise24(endOfTurn, applyCardEv, turnStartRules));

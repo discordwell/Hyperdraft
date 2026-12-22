@@ -3,7 +3,6 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { STAGES } from "../../graph.ts";
@@ -17,6 +16,7 @@ import { assignAsk, closeAsk } from "../../cmd/ask.ts";
 import { YARD } from "../toy.ts";
 import { BOUND, CLEAN, NO_STOPS, SHORT_OF_GO, STOPS } from "./scripts.ts";
 import { DryRun, digest, drive, step, walkApart } from "./session.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 type Ran = { readonly run: DryRun; readonly fails: string[]; readonly steps: number };
 
@@ -516,7 +516,7 @@ describe("killed between the journal and state.json", () => {
 
 describe("ledger check reads L13's two edges", () => {
   const LEDGER_BIN = join(YARD, "harness/bin/yard.ts");
-  const toy = mkdtempSync(join(tmpdir(), "yard-n1-ledger-"));
+  const toy = testDir("yard-n1-ledger-");
   afterAll(() => rmSync(toy, { recursive: true, force: true }));
 
   /** The real rows with L13's two rows bound to their edges, the real targets, and a graph. */

@@ -4,8 +4,7 @@
 // strategy.json lacks is a claim; each run's tuning is named; with no run on disk, one line. C0's check passes on no
 // run and catches its plant, a weak reference.
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
@@ -21,9 +20,10 @@ import { ownerRuns, strategyPath } from "../cmd/owner-runs.ts";
 import { matchesAny } from "../run/guard.ts";
 import { lanePaths } from "../run/lanes.ts";
 import { settle, stampFor } from "../run/verdict.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const YARD = resolve(fileURLToPath(new URL("../..", import.meta.url)));
-const tmp = mkdtempSync(join(tmpdir(), "yard-owner-runs-"));
+const tmp = testDir("yard-owner-runs-");
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 /** The scripted player: it takes the first offered card of the content's pool at every reward and upgrades by the same order. */

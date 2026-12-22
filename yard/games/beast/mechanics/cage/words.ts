@@ -24,14 +24,18 @@ import type { TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { TROPHY_NUMBERS } from "../../content/relics.ts";
+import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
+import type { ScriptLine } from "../../content/act3/script.ts";
+import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { guestTip } from "./ops/crowd.ts";
-import { CREEPED_TIP } from "./ops/dread.ts";
+import { CREEPED_TIP, asFright } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
 import { cagePort } from "./port.ts";
 import type { StepView } from "./steps.ts";
+import type { GateView } from "./gate.ts";
 import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunner, pushOf, short, spareShare, spookedOn, statusNames } from "./rules.ts";
 import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule } from "./tuning.ts";
 
@@ -191,8 +195,18 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `gain ${num} Hype`;
     case "draw":
       return `draw ${draws}`;
+    // The one calm, by the share of its panic each thing keeps: none on a found calm's face, half on Duck's (LN743). Not
+    // "keeps": that word is the game's for what stays (page.look-alike).
     case "calm":
-      return "calm the cage: everything in it falls back to its nerve";
+      // A found calm says no more than that: what it pays follows, and `panic`'s tip says what a calm does. Regression (the
+      // coordinator's look, 2026-12-21): with "everything in it falls back to its nerve", Quiet on Set!+ lost its last
+      // words, its Block among them, below the hand's face.
+      if (k === 0) return "calm the cage";
+      return k === 50 ? "calm the cage halfway: each thing's panic is halved, rounded down" : `calm the cage part of the way: each thing's panic falls to ${shareOf(k, "what it was")}, rounded down`;
+    case "barsByCalm":
+      return `put up as many bars as ${shareOf(k, "the panic calmed")}`;
+    case "drawByCalm":
+      return `draw a card for every ${num} panic calmed`;
     case "prizeAll":
       return "give every loose thing a prize: each loses its next move";
     case "scaffold":
@@ -313,7 +327,7 @@ function coreClause(tc: TextCtx, op: Op): string {
 function chassisClause(tc: TextCtx, op: Op): string {
   switch (op.op) {
     case "topdeck":
-      return `${coreClause(tc, op)}, where ${op.n === 1 ? "it waits" : "they wait"} for your next hand`;
+      return `${coreClause(tc, op)} for next turn`;
     case "exhaustFromHand":
       return op.n === 1 ? "you may use up a card from your hand" : `you may use up as many as ${op.n} cards from your hand`;
     case "scry": {
@@ -367,6 +381,13 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
         prev.ev = "block";
         continue;
       }
+      // A put-back after a draw, one sentence: "on top" is of the pile just drawn from, and Triple Dog Dare's last words
+      // stay on the card in a full hand (they ran two lines past it).
+      if (op.op === "topdeck" && prev !== undefined && prev.ev === "draw") {
+        prev.text = `${prev.text}, then put ${op.n === 1 ? "a card" : `${op.n} cards`} back on top for next turn`;
+        prev.ev = op.op;
+        continue;
+      }
       body.push({ ev: op.op, text: chassisClause(tc, op) });
       continue;
     }
@@ -410,6 +431,23 @@ export function cageCardText(game: Game, card: CardDef, tier: number, held?: rea
       last.ev = op.ev;
       continue;
     }
+    // Lights Flicker's stack and its cash-in, one sentence, so its last words stay on the card in a full hand.
+    if (op.ev === "tickNow" && last !== undefined && last.ev === "creepLoose") {
+      last.text = `${last.text}, then turn all Creeped Out into ${asFright(k)}`;
+      last.ev = op.ev;
+      continue;
+    }
+    // What a calm pays, said with the floor before it: Hold Still's bars, Quiet on Set!'s card (LN743).
+    if (op.ev === "barsByCalm" && last !== undefined && last.ev === "bars") {
+      last.text = `${last.text}, and as many more as ${shareOf(k, "the panic calmed")}`;
+      last.ev = op.ev;
+      continue;
+    }
+    if (op.ev === "drawByCalm" && last !== undefined && last.ev === "draw") {
+      last.text = `${last.text}, and 1 more for every ${q(() => "")} panic calmed`;
+      last.ev = op.ev;
+      continue;
+    }
     body.push({ ev: op.ev, text: times === 1 ? clauseOf(op.ev, k, q, who, said) : clauseOf(op.ev, k * times, (noun) => quantity(tc, k * times, noun), who, said) });
   }
   const sentences = [...lead, ...body.map((b) => b.text)].map(sentence);
@@ -441,7 +479,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.nerve", text: "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, or a card lets a thing out." },
   // Each thing's push is its own (`ThingData.push`): Drain Hands (Euclid) push as hard as a Hall Moth (Safe).
   { id: "cage.push", text: "Once in the cage, a thing pushes the bars with its own push, shown on it. Keter things push hardest." },
-  { id: "cage.panic", text: "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off." },
+  { id: "cage.panic", text: "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none." },
   { id: "cage.hand", text: "You draw five cards a turn. There is no energy: every card is free, and no card is played twice in a turn." },
   // Promise 14 (core `kept`, run/fence.ts `removable`), said as Nan's page says why (content/index.ts `keptWhy`).
   { id: "cage.kept", text: "Nan never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck: every cage needs bars, a calm and a noise." },
@@ -457,7 +495,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.door", text: "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. The cell takes every bar, and a new cage stands. An empty cage keeps its bars." },
   {
     id: "cage.short",
-    text: `If the bars are short, you choose. Hold the door: you lose ${t0.doorPrice} health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: every bar is gone, and everything in it gets out at ${shareOf(t0.burstBps / 100, "its nerve")}${burstRounding(t0)}, with no panic, Cornered.`,
+    text: `If the bars are short, you choose. Hold the door: you lose ${t0.doorPrice} health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: everything in it gets out at ${shareOf(t0.burstBps / 100, "its nerve")}${burstRounding(t0)}, with no panic, Cornered. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.`,
   },
   { id: "cage.cornered", text: `A Cornered thing hits ${t0.cornerBps === 5000 ? "half again" : `${t0.cornerBps / 100}% more`} as hard for each time it got out of the cage, until it is caged.` },
   { id: "cage.their-turn", text: "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move." },
@@ -468,9 +506,17 @@ export const CAGE_RULES: readonly MechRule[] = [
   // TT-0.4 (A3 r1): no card is named here; the cards that read it say so.
   { id: "cage.big-noise", text: `The big noise is the Loud of every card of Loud ${t0.bigLoud} or more played this turn, as it landed, and the cards that name it read it. It is gone when the turn ends.` },
   { id: "cage.hider", text: "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it." },
+  // A4 r3 (the act-one author; LN703, LN716): each famous SCP keeps what it is known for as its rule.
+  { id: "cage.still", text: "SCP-173 cannot move while you look at it: a card aimed at it takes its next move. A card's Loud alone is not a look." },
+  { id: "cage.shy", text: "SCP-096 must not be looked at: each card aimed at it makes every hit it makes after that 2 harder. A card's Loud frightens it without a look." },
+  // A4 r3 (the integrator; LN698, LN701, LN741): the antimemetic field, one rule with two strengths (field.ts).
+  { id: "cage.field", text: "An antimemetic field shows on the thing that has it, and says how often it takes a card: every card you play, or every second card you play in a turn, as the Grey Man's does. While that thing is on the board, each such card discards a random card from your hand once it is done. A field ends when its thing is shut in." },
   // Promise 18 (13.5, G2: no card is refused by its target; index.ts `canPlay`, rules.ts `pickLock`, `pickRunner`).
   { id: "cage.picks", text: "A card you aim can go on any loose thing. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits." },
-  { id: "cage.win", text: "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count." },
+  // A4 r3, the fixer (2026-12-21; LN746): a cell holds whichever shut it, A Hundred Days's too, and a thing that gets out
+  // says so on it (content/act3/things.ts `HUNDRED_DAYS_ON`, each said in its hover; cage/gate.ts `gateCleared`). The rule
+  // names no thing: the manual quotes every rule and names nothing met after Act 1 (the wiki check's "manual").
+  { id: "cage.win", text: "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Only a thing that says so on it gets out of a cell, and it says what happens then." },
 ];
 
 // ---- the narration's lines ----------------------------------------------------------------------------------------
@@ -479,7 +525,8 @@ export const CAGE_RULES: readonly MechRule[] = [
  * The words for one of the cage's events, naming the things it is about where `names` gives them, else "a thing". What
  * `n` is, by event, as the rules emit it (rules.ts): `shut` the head count; `held` the health paid; `burst` the things let
  * out; `locked` the heads (1), or the days on the cell's door where they are more; `cut`, `barsUp`, `barsDown` the bars;
- * `hypeUp`, `hypeSpent` the Hype; `panicked` the Fright that went past its nerve. Every other event's `n` is not said.
+ * `hypeUp`, `hypeSpent` the Hype; `panicked` the Fright that went past its nerve; `calmed` the panic a calm took off.
+ * Every other event's `n` is not said.
  * Null for an event the cage does not have.
  */
 export function cageLine(ev: string, n: number, names: readonly string[] = []): string | null {
@@ -500,7 +547,8 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     case "locked":
       return `${it} ${verb("is", "are")} shut in a cell of ${verb("its", "their")} own${n > 1 ? ` for ${numberWord(n)} days` : ""}.`;
     case "calmed":
-      return who === null ? "The cage calms: everything in it falls back to its nerve." : `${who} ${verb("calms", "calm")} back down to ${verb("its", "their")} nerve.`;
+      // What came off, for Duck leaves half; `cageSay` adds what stays (LN743). A calm with nothing to take says so.
+      return n === 0 ? "The cage calms, but nothing in it is past its nerve." : `The cage calms: ${n} panic comes off.`;
     case "cut":
       return `${it} ${verb("cuts", "cut")} ${n} ${barsNoun(n)} off the cage.`;
     case "arrived":
@@ -511,6 +559,12 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       // The move it loses is the chassis's line (Words.hesitates: "loses its next move"), told as the prize lands; this
       // line says only the prize (T5 r5 triage F10: one event was told twice a thing).
       return `${it} ${verb("takes", "take")} the prize.`;
+    // A4 r3 (the act-one author; LN703): SCP-173's and SCP-096's rules, said where a card aimed at one lands. The move
+    // SCP-173 loses is the chassis's line, as a prize's is.
+    case "watched":
+      return `${it} cannot move while you look at ${verb("it", "them")}.`;
+    case "faced":
+      return `${it} saw you look, and every hit ${verb("it makes", "they make")} is ${n} harder.`;
     case "panicked":
       // Told as the Fright lands, which may be before the thing runs in (T5 r7, looker-first-timer F11: "pushes harder in
       // the cage" came before "runs into the cage"); the cage's line says what it pushes with once it is in.
@@ -540,9 +594,24 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
     // A4 r1 (the fixer): a room's optional step done; the cage's own line names it (steps.ts `pay`).
     case "step":
       return "Bonus done.";
-    // T5 r8, looker-first-timer F1: a burst takes every bar, and the line says so.
-    case "broken":
-      return `Every bar goes with it: ${n} ${barsNoun(n)}.`;
+    // A4 r3 (the act-three author; cage/gate.ts): the front gate's chain.
+    case "unlocked":
+      // 2026-12-21, LN696: his line as he first gets out, the owner's exact words (content/act3/script.ts `UNLOCKED_SAYS`).
+      return `He unlocks his own cell from the inside and says, "${UNLOCKED_SAYS}" Then he changes.`;
+    case "entered":
+      return `You go into SCP-3125's room, and ${castName("keeper")} comes in after you.`;
+    case "script":
+      // Each line is said in its own words as it plays (gate.ts `say`); this is the line where they cannot be.
+      return "The script plays on.";
+    case "derealized":
+      return n === 1 ? "The spider entity still loose fades out of this world." : `The ${numberWord(n)} spider entities still loose fade out of this world.`;
+    // A4 r3 (the integrator; cage/field.ts): the line the field's discard tells names the card (`fieldLine`); this is
+    // the line where it cannot.
+    case "field":
+      return "The antimemetic field discards a card from your hand.";
+    // A4 r3 (the integrator; LN704, LN717, LN719): a thing breaking out spends its hit on the bars first.
+    case "breaks":
+      return `${it} ${verb("breaks", "break")} ${n} ${barsNoun(n)} getting out.`;
     case "idle":
       return IDLE_SAID[IDLE_WHY[n] ?? "noCard"];
     // T5 r7, looker-screen S3: a trophy that changes a number names itself where it changes it.
@@ -631,6 +700,9 @@ export function cageSay(es: EncSim, s: CageState, ev: string, n: number, foe?: n
   // Panic said with its total, so a second card's panic on one thing is not the first line again (T5 r8,
   // looker-first-timer F7: "takes 1 Fright past its nerve: 1 panic." twice for one card).
   if (ev === "panicked" && foe !== undefined) return line.replace(/: \d+ panic\.$/, `: panic ${s.panic[key(foe)] ?? n}.`);
+  // A calm that leaves some (Duck's) says how much still pushes (LN743).
+  const stays = ev === "calmed" ? s.inCage.reduce((sum, uid) => sum + (s.panic[key(uid)] ?? 0), 0) : 0;
+  if (stays > 0) return `${line.slice(0, -1)}, and ${stays} stays.`;
   const hype = HYPE_GAINS.has(ev);
   // Hype is on the screen only while a card in the deck reads it (`cageView`): with none, the line says so and tells no
   // total that no screen shows (T5 r7, looker-screen S2, looker-first-timer F3). It is said at the fight's first Hype,
@@ -831,6 +903,8 @@ export type CageView = {
   readonly waiting?: readonly string[];
   /** The room's optional step (A4 r1, the fixer; steps.ts `stepView`): its name, what to do, what it pays and where it stands. Absent in a room with none. */
   readonly step?: StepView;
+  /** The front gate's chain (A4 r3; gate.ts `gateView`): its stage and the turn of it. Absent off the gate. */
+  readonly gate?: GateView;
 };
 
 /** The cage words that read Hype, shown in a deck that holds one, and those that read the big noise, shown while one is in his hand (2.9). */
@@ -1030,8 +1104,9 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   else {
     // What a burst does, said before it (T5 r7, looker-first-timer F15), and why no hold is offered (F5).
     const one = v.door.heads === 1;
-    // T5 r8, looker-first-timer F1: the burst takes every bar, said before it as the door's line says what a cell takes.
-    const gone = v.bars === 0 ? "" : `, and every bar goes`;
+    // T5 r8, looker-first-timer F1: what the burst does to the bars, said before it as the door's line says what a cell
+    // takes. A4 r3 (LN704, LN717): no longer every bar, but what the things that get out break with their hits.
+    const gone = v.bars === 0 ? "" : `, and each point of ${one ? "its" : "their"} hits breaks one of the ${v.bars} ${barsNoun(v.bars)} before it reaches you`;
     // A3 r1 (the fixer's F10): The Padded Cage lets them out nearer their nerve, still Cornered.
     const at = v.padded ? `${shareOf(CAGE_POOL.paddedBps / 100, one ? "its nerve" : "their nerve")} (The Padded Cage)` : `half ${one ? "its" : "their"} nerve`;
     const burst = `the cage bursts: ${v.door.heads} ${one ? "gets" : "get"} out at ${at}, Cornered${gone}`;
@@ -1084,6 +1159,9 @@ export function enemyOpText(ev: string, n: number): string {
       return `lets the next thing you walked past through the gate, if fewer than ${n} are here`;
     case "forget":
       return `forgets you: unless a card was aimed at it this turn, ${n} of its Fright is gone`;
+    // A4 r3 (the act-three author; LN711): a spider entity's Derealizing.
+    case "fade":
+      return "does not attack: unless it is in a cell when this turn ends, it fades out of this world";
     default:
       return ev;
   }
@@ -1137,3 +1215,30 @@ export function cageTrophyText(game: Game, k: CageTrophyKey): string {
       return "A cell pays its prize money once more for each class in it past the first.";
   }
 }
+
+// ---- the front gate's chain (A4 r3, the act-three author, 2026-12-21; cage/gate.ts) ------------------------------------
+
+/** A person of the bible's cast by the name it gives them, capitalised as a line's speaker ("Ruth", "The Doorman"). */
+function castName(role: string): string {
+  const name = story.cast.find((c) => c.id === role)?.name ?? role;
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** A line of the front gate's script as the log says it (content/act3/script.ts): its speaker, then its words, exact. */
+export function scriptSaid(l: ScriptLine): string {
+  const who = l.by === "terminal" ? "Claude" : l.by === "screen" ? "On the screen" : castName(l.by);
+  return `${who}: ${l.text}`;
+}
+
+/**
+ * The end-turn control's words at the open door of SCP-3125's room (cage/gate.ts `atDoor`): press walks away, `enter`
+ * goes in, its price said before it is chosen (LN698: what the fight costs is read before entering).
+ */
+export function gateEndName(payload: string): string {
+  return payload === "enter"
+    ? "End turn: go into SCP-3125's room (each card you play there discards a random card from your hand until its part is shut in, and then five turns of what comes through)"
+    : "End turn: walk away, and leave its door open";
+}
+
+/** Why `enter` is refused: the room's door stands open only once the Doorman is in a cell for good. */
+export const ENTER_REFUSED = "the door of SCP-3125's room is not open: it opens once the Doorman is in a cell for good";

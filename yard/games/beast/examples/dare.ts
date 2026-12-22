@@ -6,7 +6,7 @@
 // bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts) through the real `step`, at the pack's numbers (Regular): a hall
-// moth's nerve and push are 8 and 4, the Counting Man's 68 and 23 (content/things.ts); a dare's forfeit is 7, 3 more
+// moth's nerve and push are 8 and 4, the Grey Man's 68 and 23 (content/things.ts); a dare's forfeit is 7, 3 more
 // for each dare open, and it pays 5 prize money for each thing it bets on (mechanics/dare/tuning.ts). The dare cards:
 // Last to Leave puts up bars and bets on two; I Bet I Can frightens every loose thing, is Loud 4 and bets on three;
 // Double Dare gives Hype, is Loud 2 and bets on two (mechanics/cage/pool/dares.ts; A3 r1: their numbers are P-dares').
@@ -37,16 +37,16 @@ const MOTHS = { ...base, case: fightId("moths"), enemies: { M1: 1, M2: 2, M3: 3 
 const MIRROR = { ...base, case: pieceCaseId({ key: "mirror" }), enemies: { M1: 1, M2: 2 } } as const;
 /** One Hall Moth (*The Tenant*): a door on it clears the room. */
 const TENANT = { ...base, case: pieceCaseId({ key: "tenant" }), enemies: { M: 1 } } as const;
-/** Act 1's boss: the Counting Man and two Hall Moths. */
+/** Act 1's boss: the Grey Man and two Hall Moths. */
 const BOSS = { ...base, case: fightId("boss"), enemies: { C: 1, M1: 2, M2: 3 } } as const;
 
 /** The cage's word for a card that did nothing, as its event writes it (`idle:<why>`). */
 const idle = (why: (typeof IDLE_WHY)[number]): string => `idle:${IDLE_WHY.indexOf(why)}`;
 
 /**
- * Two of three moths into the cage with no panic left (Found You! twice, Duck), under Last to Leave's bars: the turn's
- * door shuts on two. Found You! frightens its moth 9 and is Loud 2, so the first runs in at 11 and the second at 13, and
- * Duck calms the cage back to their push of 4 each. The third moth is left at 4.
+ * Two of three moths into the cage with little panic left (Found You! twice, Duck), under Last to Leave's bars: the
+ * turn's door shuts on two. Found You! frightens its moth 9 and is Loud 2, so each moth ends 5 past its nerve; Duck leaves
+ * each 2 of that, and they push 6 each. The third moth is left at 4.
  */
 const TWO_OF_THREE = [card("LtL", "last_to_leave"), card("FoundA", "found_you"), card("FoundB", "found_you"), card("Duck", "duck"), card("Bars", "put_up_bars")];
 
@@ -98,8 +98,9 @@ const DARE_HELD: ModuleExample = {
 };
 
 // dare.burst, dare.lost (promise 19's third fight): the same cage short and not held bursts, and the burst loses the dare.
-// Its forfeit of 7 is the first thing the next turn does: after the things' turn he is at 54, and the next turn opens on
-// 47.
+// Its forfeit of 7 is the first thing the next turn does: after the things' turn he is at 66, and the next turn opens on
+// 59. A4 r3 (the integrator, 2026-12-21; LN704, LN717, LN719): the two moths that got out, Cornered, spend their hits of
+// 6 on Last to Leave's bars first, so only the third moth's 4 reaches him, and 2 bars stay up.
 const DARE_BURST: ModuleExample = {
   id: "dare-burst",
   title: "A burst before its door loses a dare: its forfeit of 7 health lands as the next turn starts",
@@ -110,8 +111,16 @@ const DARE_BURST: ModuleExample = {
     { act: { do: "play", card: "FoundA", target: "M1" } },
     { act: { do: "play", card: "FoundB", target: "M2" } },
     { act: { do: "endTurn", payload: "press" } },
-    { afterEnemyTurn: [{ check: "hp", is: 54 }] },
-    { expect: [{ check: "events", id: "dare", are: ["lost:7/LtL", "forfeit:7"] }, { check: "hp", is: 47 }, { check: "observed", id: "dare", at: "due", is: [] }] },
+    { afterEnemyTurn: [{ check: "hp", is: 66 }] },
+    {
+      expect: [
+        { check: "events", id: "dare", are: ["lost:7/LtL", "forfeit:7"] },
+        { check: "events", id: "cage", are: ["burst:2", "breaks:6", "breaks:6"] },
+        { check: "observed", id: "cage", at: "bars", is: LTL - 12 },
+        { check: "hp", is: 59 },
+        { check: "observed", id: "dare", at: "due", is: [] },
+      ],
+    },
   ],
 };
 
@@ -192,7 +201,9 @@ const DARE_SLAM: ModuleExample = {
 // Last to Leave is played after it, and the door at the turn's end on one loses it. A3 r1: Last to Leave's bars hold the
 // second moth, so that door shuts as pressed (held where the bars are short, as dare-held shows a hold judges alike).
 // A3 r2 (judge-sameness 1.1): Slam the Door now frightens what is still loose after its door, so it is played at the boss:
-// its Fright and Loud run the second moth in, and the Counting Man stays loose, so the turn's door is on one.
+// its Fright and Loud run the second moth in, and the Grey Man stays loose, so the turn's door is on one. A4 r3 (the
+// integrator, 2026-12-21; LN701): the Grey Man's field takes a card at the turn's second card, stated as the second
+// Found You!, which the line no longer plays.
 const DARE_AFTER_SLAM: ModuleExample = {
   id: "dare-after-slam",
   title: "A dare taken after Slam the Door shut on one is not judged by it: the door on one at the turn's end loses it",
@@ -201,14 +212,16 @@ const DARE_AFTER_SLAM: ModuleExample = {
     ...BOSS,
     deck: [card("FoundA", "found_you"), card("Still", "hold_still"), card("Slam", "slam"), card("LtL", "last_to_leave"), card("FoundB", "found_you")],
     shuffles: [["FoundA", "Still", "Slam", "LtL", "FoundB"], ["FoundA", "Still", "Slam", "FoundB"]],
+    // The field's pick (cage/field.ts), a place in the hand by uid: FoundB of Slam, LtL, FoundB.
+    rolls: [{ key: "handPick/{enc}/1/2", index: 2 }],
   },
   script: [
     { act: { do: "play", card: "FoundA", target: "M1" } },
     { act: { do: "play", card: "Still", target: null } },
+    { expect: [{ check: "hand", is: ["Slam", "LtL"] }] },
     { act: { do: "play", card: "Slam", target: null } },
     { act: { do: "play", card: "LtL", target: null } },
-    { expect: [{ check: "observed", id: "dare", at: "open.0.now", is: "open" }] },
-    { act: { do: "play", card: "FoundB", target: "C" } },
+    { expect: [{ check: "observed", id: "dare", at: "open.0.now", is: "open" }, { check: "observed", id: "cage", at: "door.heads", is: 1 }] },
     { act: { do: "endTurn", payload: "press" } },
     { expect: [{ check: "events", id: "dare", are: ["lost:7/LtL", "forfeit:7"] }] },
   ],
@@ -253,15 +266,16 @@ const DARE_HUNDRED: ModuleExample = {
 
 // LN249: Slam the Door on an empty cage shuts nothing, so it is no door and judges nothing; the dare taken before it is
 // judged by the turn's door, on two or more. A3 r2 (judge-sameness 1.1): Slam's Fright and Loud, then Found You!'s Loud,
-// run the other two moths in with the first, so the turn's door shuts on three and clears the room.
+// run the other two moths in with the first, and Hold Still calms them, so the turn's door shuts on three and clears the
+// room.
 const DARE_SLAM_EMPTY: ModuleExample = {
   id: "dare-slam-empty",
   title: "Slam the Door on an empty cage shuts nothing and judges no dare; the turn's door on two then wins it",
   teaches: [],
   setup: {
     ...MOTHS,
-    deck: [card("LtL", "last_to_leave"), card("Slam", "slam"), card("FoundA", "found_you"), card("FoundB", "found_you"), card("Duck", "duck")],
-    shuffles: [["LtL", "Slam", "FoundA", "FoundB", "Duck"], ["Slam", "FoundA", "FoundB", "Duck"]],
+    deck: [card("LtL", "last_to_leave"), card("Slam", "slam"), card("FoundA", "found_you"), card("FoundB", "found_you"), card("Still", "hold_still")],
+    shuffles: [["LtL", "Slam", "FoundA", "FoundB", "Still"], ["Slam", "FoundA", "FoundB", "Still"]],
   },
   script: [
     { act: { do: "play", card: "LtL", target: null } },
@@ -274,7 +288,7 @@ const DARE_SLAM_EMPTY: ModuleExample = {
       ],
     },
     { act: { do: "play", card: "FoundA", target: "M1" } },
-    { act: { do: "play", card: "Duck", target: null } },
+    { act: { do: "play", card: "Still", target: null } },
     { act: { do: "endTurn", payload: "press" } },
     { expect: [{ check: "events", id: "dare", are: ["won:10/LtL"] }] },
   ],
@@ -378,13 +392,15 @@ const DARE_SLAM_CLEARS: ModuleExample = {
 
 // dare.cleared, in the run's last fight: a dare lost as the boss's room clears lands at once, and never takes his last
 // health. The run's last fight is the last act's boss (dare/index.ts `lastFight`); the run stands in Act 3 here, with
-// the Counting Man's room for its numbers (A4 r1, the integrator, 2026-12-19: Act 1's boss was the run's last fight
-// while the pack had one act). Turn 1 shuts the two moths in and frightens the Counting Man to 32 with quiet cards, and his hit, a quarter
-// softer for Selfie's Starstruck, takes him from 8 to 4. Turn 2 runs the Counting Man in, the door shuts on one, and it
-// loses Last to Leave's dare on two. Its forfeit of 7 finds him at 4 and takes 3.
+// the Grey Man's room for its numbers (A4 r1, the integrator, 2026-12-19: Act 1's boss was the run's last fight
+// while the pack had one act). A4 r3 (the integrator, 2026-12-21; LN701): the Grey Man's field takes a card from the
+// hand at every second card of a turn, so four cards are played a turn and the field's two picks are stated: Selfie on
+// turn 1, Put Up Bars on turn 2. Turn 1 shuts the two moths in and frightens the Grey Man to 44 with quiet cards, and
+// his hit takes him from 8 to 2. Turn 2 frightens him to 14, Last One In runs him in, the door shuts on one, and it
+// loses Last to Leave's dare on two. Its forfeit of 7 finds him at 2 and takes 1.
 const DARE_LAST_FIGHT: ModuleExample = {
   id: "dare-last-fight",
-  title: "A dare lost as the run's last room clears lands at once, and never takes his last health: a forfeit of 7 at 4 health leaves 1",
+  title: "A dare lost as the run's last room clears lands at once, and never takes his last health: a forfeit of 7 at 2 health leaves 1",
   teaches: [],
   setup: {
     ...BOSS,
@@ -404,22 +420,29 @@ const DARE_LAST_FIGHT: ModuleExample = {
       card("Bars", "put_up_bars"),
     ],
     shuffles: [["Lights", "Hello", "SteelA", "Selfie", "TakeA", "LtL", "TakeB", "LastIn", "SteelB", "Bars"]],
+    // The field's picks (cage/field.ts), each a place in the hand by uid: Selfie of SteelA, Selfie, TakeA; Put Up Bars of
+    // LastIn, SteelB, Bars.
+    rolls: [
+      { key: "handPick/{enc}/1/2", index: 1 },
+      { key: "handPick/{enc}/2/2", index: 2 },
+    ],
   },
   script: [
     { act: { do: "play", card: "Lights", target: null } },
     { act: { do: "play", card: "Hello", target: null } },
+    { expect: [{ check: "events", id: "cage", are: ["panicked:1/Hello", "panicked:1/Hello", "ran:1/Hello", "ran:1/Hello", "field:1/Selfie"] }] },
     { act: { do: "play", card: "SteelA", target: null } },
-    { act: { do: "play", card: "Selfie", target: "C" } },
     { act: { do: "play", card: "TakeA", target: "C" } },
     { act: { do: "endTurn", payload: "press" } },
     { act: { do: "play", card: "LtL", target: null } },
-    // A3 r1: Double Take's better face frightens first, then doubles, which runs him in by itself; Last One In stays in hand.
+    // A3 r1: Double Take's better face frightens first, then doubles: he is at 14 of his nerve, past half.
     { act: { do: "play", card: "TakeB", target: "C" } },
+    { expect: [{ check: "enemyHp", enemy: "C", is: 14 }, { check: "hand", is: ["LastIn", "SteelB"] }] },
+    { act: { do: "play", card: "LastIn", target: null } },
     { act: { do: "play", card: "SteelB", target: null } },
-    { act: { do: "play", card: "Bars", target: null } },
     {
       expect: [
-        { check: "hp", is: 4 },
+        { check: "hp", is: 2 },
         { check: "observed", id: "cage", at: "door.press", is: "shut" },
         { check: "observed", id: "dare", at: "open.0.end", is: "lost" },
         { check: "observed", id: "dare", at: "lands", is: "now" },

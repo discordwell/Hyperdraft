@@ -7,8 +7,7 @@
 //   it opens next follows what changed, once, whatever moved it.
 // - A result that asks for a step back is carried while a later stage has run, and taken when nothing would be undone.
 
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { castOf, seatsOf } from "../brief/cast.ts";
@@ -20,8 +19,9 @@ import { DEFAULT_PLAN } from "../run/bill.ts";
 import { fileBacks } from "../run/found.ts";
 import { type LoopRead, type RunState, Tx, askedBack, backPlan, endStage, followOwed, initRun, initState, loopNext, mendRound, readState, sendBack, stepBack, writeState } from "../run/state.ts";
 import { carriedBackQuestions } from "../stop/read.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-ia-rounds-"));
+const root = testDir("yard-ia-rounds-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const run = { game: "x", theme: "x", stops: [], harness: "N1", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-15T00:00:00.000Z" };
 const AT = "2026-12-15T04:32:46.024Z";

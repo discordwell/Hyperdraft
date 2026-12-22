@@ -25,7 +25,10 @@ export const PLAIN_KINDS = {
   previously_on: { name: "Previously On", group: "plain", aimed: false, rarity: "uncommon", base: face(0, c("drawByDrawn", 1)), upgraded: face(0, c("drawByDrawn", up(1))) },
   lights_out: { name: "Lights Out", group: "plain", aimed: false, rarity: "common", base: face(5), upgraded: face(7) },
   lean_on_it: { name: "Lean on It", group: "plain", aimed: false, rarity: "common", base: face(0, block(4), c("bars", 4)), upgraded: face(0, block(up(4)), c("bars", 4)) },
-  hold_still: { name: "Hold Still", group: "plain", aimed: false, rarity: "common", base: face(0, c("calm"), c("bars", 4)), upgraded: face(0, c("calm"), c("bars", up(4))) },
+  // 2026-12-21 (LN743; the balance paper's 6): Duck's calm halved, a found calm is what a big overshoot is built on, and
+  // pays by the panic it takes off, here in the card's own coin. Its upgrade was two bars more; now it is the rate too
+  // (LN735, LN740).
+  hold_still: { name: "Hold Still", group: "plain", aimed: false, rarity: "common", base: face(0, c("calm"), c("bars", 4), c("barsByCalm", 50)), upgraded: face(0, c("calm"), c("bars", up(4)), c("barsByCalm", 75)) },
   selfie: { name: "Selfie", group: "plain", aimed: true, rarity: "common", base: face(0, c("scare", 4), c("star")), upgraded: face(0, c("scare", up(4)), c("star")) },
   // A3 r1 (draft-2 171): its better face frightens 3 first, so the Fright it doubles is never none.
   double_take: { name: "Double Take", group: "plain", aimed: true, rarity: "uncommon", base: face(1, c("doubleFright")), upgraded: face(0, c("scare", 3), c("doubleFright")) },
@@ -42,7 +45,9 @@ export const PLAIN_KINDS = {
   // Draft-1 99: a calm, and the next card this turn lands quiet, so a loud card can follow a run-in without panic.
   // A3 r2 (content.fire-census: no player took it; the fit's lookahead found a skip better, -10.0 health an act, LN88):
   // it draws the card it took the place of, so the hush has a card to land on in the same hand.
-  quiet_set: { name: "Quiet on Set!", group: "plain", aimed: false, rarity: "uncommon", base: face(0, c("calm"), c("hushNext"), c("draw", 1)), upgraded: face(0, c("calm"), c("hushNext"), c("draw", 1), block(5)) },
+  // 2026-12-21 (LN743): and one more for every 8 panic it takes off, more cards for the hush. The leaf prices a card at 5
+  // bars (value.ts), so 8 is under a bar a point even if a card is worth half as much again in a game with no energy.
+  quiet_set: { name: "Quiet on Set!", group: "plain", aimed: false, rarity: "uncommon", base: face(0, c("calm"), c("hushNext"), c("draw", 1), c("drawByCalm", 8)), upgraded: face(0, c("calm"), c("hushNext"), c("draw", 1), c("drawByCalm", 8), block(5)) },
   // Draft-1 109 (Counting Gloves, draft-1 443; Sixth Sense, draft-2 545): a card more every turn for the rest of the fight.
   night_shift: { name: "Night Shift", group: "plain", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(0, c("drawMore", 1)), upgraded: face(0, c("drawMore", 1), c("draw", 1)) },
 } as const satisfies Record<string, Kind>;

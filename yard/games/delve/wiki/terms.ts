@@ -19,6 +19,7 @@ import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE, STATUS_ID, UNDERMINED, BLINDED } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import type { Count, CourseCardData, CourseOp, FeedKind, OpName, StatusWord, Who } from "../mechanics/types.ts";
+import { QUESTIONS } from "./questions.ts";
 
 const GAME = "delve";
 
@@ -361,7 +362,10 @@ const say = (r: Ref): string =>
     : r.kind === "trophy"
       ? `carry ${game.content.relics[r.id as keyof typeof game.content.relics]?.name ?? r.id}`
       : (game.content.enemies[r.id as keyof typeof game.content.enemies]?.name ?? r.id);
-const madeLines = (name: string, id: TermId): string[] => makerLines(name, roles.made(id), say);
+const LAST_ACT = Math.max(...game.content.acts.map((a) => a.act));
+/** A foe first met in the last act: the wiki hides it until asked (packages/wiki/src/ask.ts `spoilerFoe`), so no page names it. */
+const hidden = (r: Ref): boolean => r.kind === "foe" && Math.min(...(game.content.enemies[r.id as keyof typeof game.content.enemies]?.acts ?? [0])) === LAST_ACT;
+const madeLines = (name: string, id: TermId): string[] => makerLines(name, roles.made(id).filter((m) => !hidden(m.ref)), say);
 
 type Row = Omit<GameTerm, "makes" | "reads">;
 const row = (r: Row): GameTerm => ({ ...r, ...of(r.id as TermId) });
@@ -384,9 +388,49 @@ const SNAPS = foeNames((d) => (d.snaps ?? 0) > 0);
 /** The spikes, by their names: the cards whose kind is a spike. */
 const SPIKES = Object.values(game.content.cards).flatMap((def) => (def.type !== "junk" && cardData(game, def.id)?.kind === "spike" ? [def.name] : []));
 
+/**
+ * The gold page's way to more gold, each keepsake that pays it by name (delve-wiki, 2026-12-21: with only "Fights pay
+ * gold." the ask answered "how do I get more gold?" with Toll Jar's pay as a rule of the game).
+ */
+const MORE_GOLD = ((ways: readonly string[]) => `To gain more gold, ${ways.length <= 1 ? (ways[0] ?? "") : `${ways.slice(0, -1).join(", ")} or ${ways.at(-1)}`}: what each pays is on its own page.`)([...new Set(roles.makes(T.gold).map(say))]);
+
+/**
+ * What a player calls a thing here before they know the game's word for it, the genre's own words among them (exhaust,
+ * upgrade, poison), by the page that answers it. A phrase finds its page over a term said in passing; one word does not.
+ */
+const ASKS: Readonly<Record<string, readonly string[]>> = {
+  [`t:${T.guard}`]: ["shield", "armor", "armour", "defend", "defence", "defense"],
+  [`t:${T.dark}`]: ["through my shield", "through my guard", "ignored my guard", "can't see", "hidden intent", "hidden move"],
+  [`t:${T.rise}`]: ["strength", "hit harder", "hits harder", "stronger", "more damage"],
+  [`t:${T.undermined}`]: ["vulnerable", "take more damage", "takes more damage"],
+  [`t:${T.blinded}`]: ["weak", "weaker", "less damage"],
+  [`t:${T.cracks}`]: ["poison", "bleed", "bleeding", "damage over time"],
+  [`t:${T.width}`]: ["energy", "mana", "cost", "costs"],
+  [`t:${T.mend}`]: ["heal", "heals", "healing", "recover", "health back"],
+  [`t:${T.usedUp}`]: ["exhaust", "exhausted", "disappear", "disappeared", "vanish"],
+  [`t:${T.forge}`]: ["upgrade", "upgrades", "upgraded", "improve"],
+  [`t:${T.gold}`]: ["money", "coins", "cash"],
+  [`t:${T.keepsake}`]: ["relic", "relics"],
+  [`t:${T.arrival}`]: ["another monster", "another enemy", "new monster", "more monsters", "more enemies", "reinforcements"],
+  [`t:${T.snap}`]: ["hit me back", "hits me back", "strikes back", "thorns"],
+  [`t:${T.rime}`]: ["frozen", "freeze", "ice"],
+  [`t:${T.dig}`]: ["mine", "mines", "mined", "mining"],
+  [`t:${T.noise}`]: ["loud", "sound", "sounds"],
+  [`t:${T.light}`]: ["lantern", "torch", "lamp", "lamps"],
+  [`t:${T.wall}`]: ["barrier", "barricade"],
+  [`t:${T.reach}`]: ["past my walls", "through my walls", "ignored my walls"],
+  [`t:${T.edge}`]: ["weapon", "weapons", "attack card", "attack cards", "pickaxe"],
+  [`t:${T.stays}`]: ["permanent", "permanents", "stay in play", "stays in play"],
+  [`t:${T.fire}`]: ["trigger", "triggers", "activate", "activates", "goes off"],
+  [`t:${T.block}`]: ["slot", "slots"],
+  [`t:${T.work}`]: ["end turn", "end my turn", "end the turn"],
+};
+
 export const terms: GameTerms = {
   game: GAME,
   names: thingNames(game),
+  asks: ASKS,
+  questions: QUESTIONS,
   terms: [
     row({
       id: T.work,
@@ -399,6 +443,7 @@ export const terms: GameTerms = {
         "Each card you laid fires once on its block, and everything built fires too, the thing built in this Work included.",
         "A card fires at its tier, raised by every tier it gained to its left in this Work.",
         "Then the foes act.",
+        "Cards left in your hand go to your discard pile as the turn ends, unless Set Aside keeps them.",
       ],
       rules: ["course.work-order", "course.tier"],
     }),
@@ -457,8 +502,9 @@ export const terms: GameTerms = {
       short: "What a card's tier is made of, and the kind of ore a seam holds: wood, stone, bluesilver, lake-iron or roots-metal.",
       page: [
         "Each tier has a metal: wood, stone, bluesilver, lake-iron and roots-metal, in that order.",
-        "A seam's ore is of one metal. A card digs it only if its tier is no more than one below that metal.",
-        "The forge raises a card no higher than the metal of the ore it is paid in.",
+        "A seam's ore is of one metal, and most cards dig it if their tier is no more than one below that metal.",
+        "To dig a seam too hard for your cards, lay Auger on the face or Hammer and Gad on any block: both dig any metal at any tier, wood too.",
+        "The forge raises a card no higher than the metal of the ore it is paid in, unless you carry Keld's Old Apron: then it can go past that metal, at twice the price.",
       ],
       rules: ["course.face", "course.forge"],
     }),
@@ -529,11 +575,11 @@ export const terms: GameTerms = {
       name: "spike",
       kind: "term",
       forms: ["spikes?"],
-      short: "A card that stands and fires at every Work with no further act, with no top. It rings each time it fires.",
+      short: "A card that stands and fires at every Work with no further act, with no top. It makes noise as it works.",
       page: [
         `The spikes are ${listed(SPIKES)}.`,
         "A spike either adds to its own number each time it fires, or reads a count; never both, and neither has a top.",
-        "It rings, and its noise goes on to the act's count.",
+        "It rings each time it fires, but a Temper with no edge to lift is silent after the Work it was laid in. Its noise goes on to the act's count.",
       ],
       rules: ["course.spike", "noise.heard"],
     }),
@@ -638,10 +684,11 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["Guard"],
       canonical: "block",
-      short: "Taken off a hit before walls and health. Wren's Guard is gone as her next turn starts.",
+      short: "Taken off a hit before walls and health. Wren's Guard is gone as her next turn starts, unless Dig In keeps it.",
       page: [
         "A hit on Wren meets her Guard first, then her walls, then her.",
         "Her Guard is gone as her next turn starts.",
+        "To keep it to her next turn, lay Dig In.",
         "On the meadow a hit from a foe in the dark passes Guard.",
         "Foes gain Guard by their moves, and a hit takes it before their health.",
       ],
@@ -663,8 +710,8 @@ export const terms: GameTerms = {
       // Only a hit's reach: "the Work reaches it" and "the noise reaches 3" are other senses (W1 r1 p1, looker-rules F1,
       // LN450), so a form is the keyword's own phrase.
       forms: ["Reach", "reach(?:es)? past", "(?<=hits? that )reach(?:es)?"],
-      short: "A hit that reaches passes Wren's walls. Her Guard still takes it.",
-      page: ["A hit that reaches passes Wren's walls.", "Her Guard still takes it first.", "A foe's move that reaches says so: \"reaches past your walls\"."],
+      short: "A hit that reaches passes Wren's walls. Her Guard still takes it, unless the meadow's dark hides the foe.",
+      page: ["A hit that reaches passes Wren's walls.", "Her Guard still takes it first, unless it comes out of the dark on the meadow: then only her health meets it, until a light stands.", "To stop it at her walls, lay Get Behind the Wall: until her next turn, hits that reach meet them.", "A foe's move that reaches says so: \"reaches past your walls\"."],
       rules: ["course.guard-first"],
     }),
     row({
@@ -701,7 +748,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["[Mm]ends?"],
       short: "Get that much health back, never more than was lost.",
-      page: ["Wren mends with some cards and keepsakes, and some foes mend themselves by their moves.", "Health mended never goes past its most."],
+      page: ["To heal Wren, lay Crust of Bread or carry Bread Crock.", "Some foes mend themselves by their moves.", "Health mended never goes past its most."],
       rules: [],
     }),
     row({
@@ -721,8 +768,10 @@ export const terms: GameTerms = {
       short: "The ore in a fight's rock. While it holds ore, the last block of the course is its face.",
       page: [
         "While the seam holds ore, the last block is its face: a card that digs, laid there, digs in place of the rest of its words.",
-        "A seam's ore is of one metal, and a card digs it only if its tier is no more than one below that metal.",
-        "A thing built on the last block covers the face: nothing digs the seam while it stands there.",
+        "A seam's ore is of one metal, and most cards dig it if their tier is no more than one below that metal.",
+        "To dig a seam too hard for your cards, lay Auger on the face or Hammer and Gad on any block: both dig any metal at any tier, wood too.",
+        "A thing built on the last block covers the face, and a card laid there digs nothing. A Cairn leaves it open while you carry Mossy Cairn.",
+        "To dig a covered seam, lay Follow the Vein with a card that digs next to it, or Hammer and Gad on any block.",
       ],
       rules: ["course.face", "course.face-covered"],
     }),
@@ -734,8 +783,10 @@ export const terms: GameTerms = {
       short: "The last block of the course while the seam holds ore. A card that digs, laid there, digs in place of the rest of its words.",
       page: [
         "While the seam holds ore the last block is its face.",
-        "A card that digs, laid there, digs in place of the rest of its words, if its tier is no more than one below the seam's metal.",
-        "A thing built on the last block covers the face: nothing digs the seam while it stands there.",
+        "A card that digs, laid there, digs in place of the rest of its words. Most cards dig if their tier is no more than one below the seam's metal.",
+        "To dig a seam too hard for your cards, lay Auger on the face or Hammer and Gad on any block: both dig any metal at any tier, wood too.",
+        "A thing built on the last block covers the face, and a card laid there digs nothing. A Cairn leaves it open while you carry Mossy Cairn.",
+        "To dig a covered seam, lay Follow the Vein with a card that digs next to it, or Hammer and Gad on any block.",
       ],
       rules: ["course.face", "course.face-covered"],
     }),
@@ -771,6 +822,7 @@ export const terms: GameTerms = {
       page: [
         "After each fight won, the forge raises cards one tier at a time while the ore lasts.",
         "Each raise lifts a card no higher than the metal of the ore it is paid in: 3 bluesilver, 4 lake-iron or 6 roots-metal ore a tier.",
+        "Keld's Old Apron, carried, lets a raise go past that metal, at twice the price. Keld's Commission, laid in a fight, makes the next raise cost no ore.",
         "A card whose words say it rises two tiers a raise rises both for one raise's price.",
       ],
       rules: ["course.forge", "course.forge-more"],
@@ -795,7 +847,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["rings?"],
       short: "A spike or a card's noise. Each ring is one noise.",
-      page: ["A spike rings one noise each time it fires.", "A card that says it makes noise rings as a spike does.", "A ring goes on to the act's count, as dug ore does."],
+      page: ["A spike rings one noise each time it fires, but a Temper with no edge to lift is silent after the Work it was laid in.", "A card that says it makes noise rings as a spike does.", "A ring goes on to the act's count, as dug ore does."],
       rules: ["noise.heard", "noise.act-count"],
     }),
     row({
@@ -867,7 +919,7 @@ export const terms: GameTerms = {
       forms: ["gold"],
       canonical: "gold",
       short: "The run's money. Fights pay it, and the Trader takes it.",
-      page: ["Fights pay gold.", "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
+      page: ["Fights pay gold.", MORE_GOLD, "The Trader sells cards and keepsakes for it, and takes a card out of your deck for it."],
       rules: [],
     }),
     row({

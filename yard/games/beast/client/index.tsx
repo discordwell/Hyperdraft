@@ -36,6 +36,8 @@ import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { faceOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
+import { cardFace, tutorial, upgradesFor, why } from "./wiki.tsx";
+import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of. A test outside a build has no env, and reads beast's id for both the id and the title. */
@@ -109,9 +111,9 @@ export const words: GameWords = {
     Frighten: "Gives it that much Fright. The moment a thing's Fright reaches its nerve, it runs into the cage.",
     Fright: "What fills a thing's nerve. Once it reaches the nerve, the thing runs into the cage, and every point past it is panic.",
     nerve: "How much Fright a thing takes before it runs into the cage. The bar under it fills with its Fright.",
-    panic: "Fright past a thing's nerve. Each point of it makes the thing push the bars 1 harder, and calming the cage takes it off.",
+    panic: "Fright past a thing's nerve. Each point of it makes the thing push the bars 1 harder. Calming the cage takes it off: half of it with Duck, all of it with any other card.",
     push: "How hard what is in the cage pushes on the bars: each thing's own push, which its class sets, and its panic.",
-    bar: `What the cage holds with. As your turn ends with something in the cage, the door shuts on it if the bars cover the push, and the cell takes every bar, or only those it needs where a card or trophy says so. If they're short, you hold the door for ${cage.doorPrice} health for each bar short, or the cage bursts.`,
+    bar: `What the cage holds with. As your turn ends with something in the cage, the door shuts on it if the bars cover the push, and the cell takes every bar, or only those it needs where a card or trophy says so. If they're short, you hold the door for ${cage.doorPrice} health for each bar short, or the cage bursts, and what gets out breaks a bar for each point it hits before any of it reaches you.`,
     cage: "The open cage in the room. A thing runs into it the moment its Fright reaches its nerve. No card can aim at a thing in it, but every Loud card still reaches it.",
     door: "The cage's door. When it shuts, everything in the cage goes into one cell, out of the fight, and a new cage stands open.",
     cell: `Where a shut door puts what was in the cage, out of the fight. When you win the fight, each cell pays prize money: ${cellPay({ heads: 1, classes: [] }, false)} for a cell of one, ${cellPay({ heads: 2, classes: [] }, false)} for two, ${cellPay({ heads: 3, classes: [] }, false)} for three.`,
@@ -172,7 +174,14 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
 const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   id,
   ns: namespaceOf(id),
-  words,
+  // The game's terms (wiki/terms.ts), marked in every sentence the shell and the client draw (ui/Words.tsx).
+  words: { ...words, terms },
+  // The in-game wiki's cards drawn as the game draws them, the fight a refused action's Why sends, and the first
+  // fight's guide (wiki.tsx).
+  wiki: { cardFace, why },
+  // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
+  upgradesOf: (face) => upgradesFor(face),
+  tutorial,
   engine,
   skin: skins,
   art,
@@ -191,6 +200,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // The shared look at the draw pile (Sneak Peek; the shell's ui/Sort.tsx) shows its cards in the faces the hand wears,
   // and says where the kept cards go.
   sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: (choice) => LOOK_LINE(choice.cards.length) },
+  // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
+  forms: ["desk", "phone"],
 };
 
 /**

@@ -223,6 +223,9 @@ const words: Partial<Words> = {
   relic: "trophy",
   outFirst: "it is shut in first",
   hits: "reached",
+  // A4 r3 (the integrator, 2026-12-21; LN704, LN719): a thing breaking out spends its hit on the bars first, a bar a
+  // point, so the log says that share as the bars' (cage/index.ts `beforeBlock`).
+  takenBeforeBlock: "into the bars",
   statusEnds: "ends",
   // LN161 (ask T5-clear-line): a fight is won only by clearing the room, so its goal is one line at every tier.
   goal: "one",

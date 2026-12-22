@@ -30,6 +30,8 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useStill } from "../../../packages/shell/src/cinema/still.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { ThingClass, ThingData } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { enemyOpText } from "../mechanics/cage/words.ts";
@@ -38,10 +40,14 @@ import { behindTip } from "./behind.ts";
 import { Count } from "./cage.tsx";
 import { engine } from "./engine.tsx";
 import { gameAt } from "./acts.ts";
-import { MARKS, bossPage, corridorOrder, corridorWidths, corridorsOf, mapGlyphs, planOf, sheetOf, sheetSvg } from "./grid.tsx";
+import { MARKS, corridorOrder, corridorWidths, corridorsOf, mapGlyphs, planOf, sheetOf, sheetSvg, useBossPage } from "./grid.tsx";
 import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, PastVideo, Shape } from "./shape.tsx";
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { stills } from "./skin/theatre.tsx";
+import { useSaid } from "./phone/words.tsx";
+import { PhoneCaught, PhonePastPlan } from "./phone/history.tsx";
+import { TAP } from "./phone/rect.tsx";
 
 /** A device that has kept nothing yet. */
 export const NO_HISTORY: History = { videos: [], book: [] };
@@ -288,7 +294,7 @@ export function PastPlan(props: { readonly plan: KeptPlan; readonly result: Past
   const p = sheet.paper;
   // The boss's page stays pinned beside the last stop, as it hung on the wall (grid.tsx `bossPage`).
   const lastRoom = sheet.rooms.get(map.stops.find((s) => s.kind === LAST_STOP)?.id ?? "");
-  const page = lastRoom === undefined ? null : bossPage(g, props.plan.act, lastRoom);
+  const page = useBossPage(g, props.plan.act, lastRoom);
   return (
     <div data-past-plan={props.plan.act} style={{ position: "relative", width: props.w, height: props.h, flex: "none" }}>
       <img alt="" aria-hidden="true" draggable={false} {...(page === null ? {} : { "data-boss-page": page.title ?? "" })} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, props.plan.act, g, page))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
@@ -327,7 +333,7 @@ const HEAD = 150;
 
 /** A plain control of the drawers, its tooltip anchored on it. */
 function Press(props: { readonly words: { readonly title: string; readonly line: string }; readonly onClick: () => void; readonly control: string; readonly attrs?: Readonly<Record<string, string>>; readonly selected?: boolean; readonly label?: string; readonly style?: CSSProperties; readonly children: ReactNode }) {
-  const tip = useTip(props.words);
+  const tip = useSaid(props.words);
   return (
     <UiButton onClick={props.onClick} control={props.control} tip={tip} attrs={props.attrs} selected={props.selected === true} {...(props.label === undefined ? {} : { label: props.label })} {...(props.style === undefined ? {} : { style: props.style })}>
       {props.children}
@@ -359,7 +365,7 @@ function VideoRow(props: { readonly video: PastVideo; readonly at: number; reado
 }
 
 /** The kinds a video shut in, each its picture, its name in its tooltip; and the hard rooms it walked past. */
-function Caught(props: { readonly video: PastVideo; readonly g: Game }) {
+export function Caught(props: { readonly video: PastVideo; readonly g: Game }) {
   const v = props.video;
   return (
     <div className="row" data-past-caught={v.n} style={{ gap: 6, flexWrap: "wrap", alignItems: "center", width: COLUMN }}>
@@ -372,13 +378,21 @@ function Caught(props: { readonly video: PastVideo; readonly g: Game }) {
   );
 }
 
-/** A thing's picture: its painted idle where the art run has one, else the drawing that stands in for its figure. */
+/**
+ * A thing's picture: the 3D figure its fight draws (cinema/still.ts); where the page draws no 3D, its painted idle, else
+ * the drawing that stands in for it. Regression (seen on the pages, 2026-12-22): the Site's book showed a plain shape with
+ * two eyes for every thing but the few with a painted picture.
+ */
 function Picture(props: { readonly enemy: string; readonly size: number }) {
   const figure = look.figureArt(props.enemy);
-  const url = art.figure(figure, "idle");
+  const still = useStill(stills, figure);
   const box: CSSProperties = { width: props.size, height: props.size, flex: "none" };
+  const drawn: CSSProperties = { ...box, display: "block", objectFit: "contain" };
+  if (still === "waiting") return <span style={box} />;
+  if (still !== "none") return <img alt="" draggable={false} data-still={figure} src={still.url} style={drawn} />;
+  const url = art.figure(figure, "idle");
   if (url === null) return <span style={box}><Art artKey={figure} w={props.size} h={props.size} fit="contain" /></span>;
-  return <img alt="" draggable={false} data-art={`${figure}/idle`} data-art-status="real" src={url} style={{ ...box, display: "block", objectFit: "contain" }} />;
+  return <img alt="" draggable={false} data-art={`${figure}/idle`} data-art-status="real" src={url} style={drawn} />;
 }
 
 /** A thing's picture with its name in its tooltip. */
@@ -399,6 +413,8 @@ function VideoPage(props: { readonly video: PastVideo; readonly box: ViewProps<S
   const plan = v.plans[at] ?? null;
   const h = Math.max(300, Math.min(Math.round(COLUMN / 0.82), props.box.size.h - HEAD - 150));
   const g = bookGame();
+  // On a phone the act tabs are a finger wide, and the plan and what it shut in are each one tap (phone/history.tsx).
+  const phone = useForm() === "phone";
   return (
     <div className="col" data-past-video={v.n} style={{ gap: 10, marginTop: 8, width: COLUMN }}>
       <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
@@ -416,14 +432,14 @@ function VideoPage(props: { readonly video: PastVideo; readonly box: ViewProps<S
       {v.plans.length > 1 && (
         <div className="row" style={{ gap: 6, alignItems: "center" }}>
           {v.plans.map((p, i) => (
-            <Press key={p.act} words={HISTORY_TIPS.sheet(p.act, placeOf(p.act))} control={`sheet-${p.act}`} selected={i === at} label={`Act ${p.act}`} onClick={() => show(i)} style={{ minWidth: 40 }}>
+            <Press key={p.act} words={HISTORY_TIPS.sheet(p.act, placeOf(p.act))} control={`sheet-${p.act}`} selected={i === at} label={`Act ${p.act}`} onClick={() => show(i)} style={{ minWidth: phone ? TAP : 40 }}>
               {p.act}
             </Press>
           ))}
         </div>
       )}
-      {plan !== null && <PastPlan plan={plan} result={v.result} last={at === v.plans.length - 1} w={COLUMN} h={h} game={bookGame()} />}
-      <Caught video={v} g={g} />
+      {plan !== null && (phone ? <PhonePastPlan plan={plan} result={v.result} last={at === v.plans.length - 1} w={COLUMN} h={h} game={bookGame()} title={HISTORY_TIPS.sheet(plan.act, placeOf(plan.act)).title} /> : <PastPlan plan={plan} result={v.result} last={at === v.plans.length - 1} w={COLUMN} h={h} game={bookGame()} />)}
+      {phone ? <PhoneCaught video={v} g={g} /> : <Caught video={v} g={g} />}
     </div>
   );
 }
@@ -524,19 +540,31 @@ export function bookFit(n: number, h: number): BookFit {
   return { page, gap, pad: 4, picture: page - 2 * 4 - 3, compact: true };
 }
 
+/** A page of the book's words on a phone, read by a tap on it: its class, then each move as its chip says it. */
+export function bookPageWords(e: EnemyDef): { readonly title: string; readonly line: string } {
+  const cls = classOf(e);
+  const moves = movesOf(e).map((m) => `${m.name}: ${moveLine(m)}`);
+  return { title: e.name, line: [cls === null ? null : `${CLASS_WORD[cls]}. ${CLASS_LINE[cls]}`, ...moves].filter((x) => x !== null).join(" ") };
+}
+
 /** One page of the book: a thing's picture, its name, its class mark, and its moves as hits. */
 function BookPage(props: { readonly enemy: EnemyDef; readonly fit: BookFit }) {
   const e = props.enemy;
   const f = props.fit;
   const cls = classOf(e);
   const clsTip = useTip(cls === null ? { title: "No class", line: "The Site gives it no class." } : { title: CLASS_WORD[cls], line: CLASS_LINE[cls] });
+  // On a phone the page is the one thing a finger reads: a tap opens its class and its moves together, as its marks are
+  // too small to tap one by one (the YARD kit, beast stage 2).
+  const phone = useForm() === "phone";
+  const pageTip = useTip(bookPageWords(e), { focusable: phone });
   const page: CSSProperties = { position: "relative", display: "flex", gap: 10, alignItems: "center", width: COLUMN, height: f.page, padding: `${f.pad}px 10px`, boxSizing: "border-box", background: INK.sheet, color: INK.pencil, border: `1.5px solid ${INK.print}`, borderRadius: 3, flex: "none" };
+  const marks: CSSProperties | undefined = phone ? { pointerEvents: "none" } : undefined;
   return (
-    <div data-book-page={e.id} style={page}>
+    <div {...(phone ? pageTip : {})} data-book-page={e.id} style={page}>
       <span style={{ display: "inline-flex", flex: "none", background: PALETTE.steel, borderRadius: 2 }}>
         <Picture enemy={e.id} size={f.picture} />
       </span>
-      <div className="col" style={{ gap: f.compact ? 3 : 6, minWidth: 0, flex: 1 }}>
+      <div className="col" style={{ gap: f.compact ? 3 : 6, minWidth: 0, flex: 1, ...marks }}>
         <div className="row" style={{ gap: 6, alignItems: "flex-start", flexWrap: "nowrap", justifyContent: "space-between" }}>
           <span className="display" style={{ fontSize: f.compact ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.1, color: INK.pencil }}>
             {e.name}

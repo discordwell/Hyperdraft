@@ -1,8 +1,7 @@
 // A stage's long measures on its row (brief 5.46, LN377 and LN378; harness unit HZ): the round of its full measure, how
 // each round's measures job is asked, and what the measures said they made again.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { DEFAULT_PLAN } from "../run/bill.ts";
@@ -10,8 +9,9 @@ import { gateJobSpec } from "../jobs/gate.ts";
 import { gateJobFolder, gateJobPlanFile, planJob } from "../run/job-start.ts";
 import { asking, fullRound, measuredLines, recordRead, toldOf } from "../run/measured.ts";
 import { Tx, initState } from "../run/state.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-measured-"));
+const root = testDir("yard-measured-");
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const run = { game: "x", theme: "x", stops: [], harness: "N1", plan: DEFAULT_PLAN, restartJob: false, proved: [], created: "2026-12-14T00:00:00.000Z" };
 

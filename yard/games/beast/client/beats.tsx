@@ -491,7 +491,8 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   // A Hundred Days shuts its one by itself: a beat, then its cell on the caged event after.
   locked: (_e, _cue, at) => [hold(HOLD.door, at)],
   burst: (_e, cue, at) => burstBeats(cue, at),
-  // Everything in the cage falls back to its nerve: its stamp on each, and a moment for the plate's push to fall.
+  // Everything in the cage calms, back to its nerve or halfway there (Duck): its stamp on each, and a moment for the
+  // plate's push to fall.
   calmed: (e, cue, at) => (e.n === 0 ? [] : [hold(HOLD.power, at, e.n), ...[...insideAt(cue, at)].flatMap((uid) => stampOn(thingFigure(uid), "calm", at))]),
   // A hider found: its Hiding chip goes and its intent shows.
   found: (_e, _cue, at) => [hold(HOLD.power, at)],
@@ -499,6 +500,19 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     const foe = foeOf(e);
     return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.prize, at);
   },
+  // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move as a prize's thing does, under the
+  // same stamp; SCP-096's rising count is the chassis's status event, stamped under its glyph, so its own holds a moment.
+  watched: (e, _cue, at) => {
+    const foe = foeOf(e);
+    return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.prize, at);
+  },
+  faced: (_e, _cue, at) => [hold(HOLD.power, at)],
+  // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman unlocks his own cell, a beat for his line; going
+  // into SCP-3125's room and each line of the script hold a moment for their words; the spiders' fading, a beat.
+  unlocked: (_e, _cue, at) => [hold(HOLD.door, at)],
+  entered: (_e, _cue, at) => [hold(HOLD.door, at)],
+  script: (_e, _cue, at) => [hold(HOLD.power, at)],
+  derealized: (_e, _cue, at) => [hold(HOLD.door, at)],
   // Core's `arrived` brings the figure in; the cage's is its word for it.
   arrived: () => [],
   // A guard's Cut the Bars: its act's attack is set on the act's start, and the bars it took hold a moment.
@@ -512,9 +526,13 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   louder: (_e, _cue, at) => [hold(HOLD.power, at)],
   // The events T5 r5 to r9 added (types.ts `CageEvent`). The Counting Man's count is the chassis's status event alone
   // now, stamped under its glyph (`glyphOfStatus`); the cage tells no `counted`.
-  // A door's cell takes its bars, and a burst breaks every bar: a moment for the plate's bars to fall.
+  // A door's cell takes its bars, and a thing getting out breaks bars with its hit (A4 r3; LN704): a moment for the
+  // plate's bars to fall.
   taken: numberHold(HOLD.cage),
-  broken: numberHold(HOLD.cage),
+  breaks: numberHold(HOLD.cage),
+  // A4 r3 (cage/field.ts): the antimemetic field takes a card from his hand; the card's flight to the discard pile is
+  // core's move, and this holds a moment for it.
+  field: (_e, _cue, at) => [hold(HOLD.power, at)],
   // Hype a trophy or a power gave, each named where it pays: a moment for the count to climb, as `hypeUp`.
   tinHype: numberHold(HOLD.cage),
   ringHype: numberHold(HOLD.cage),

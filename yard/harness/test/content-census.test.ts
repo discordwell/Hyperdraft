@@ -4,8 +4,7 @@
 // plant (a caller of two at once) and lists nothing on the fixture, whose enemies call no one; a call of one is counted
 // as one, and a crowd with no cap is printed, never listed.
 
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
@@ -18,6 +17,7 @@ import keptToOne, { KEPT_TO_ONE, ledgerRoot } from "../plants/content/lesson-kep
 import { YARD } from "./toy.ts";
 import rarePity from "../checks/content/rare-pity.check.ts";
 import pityOff, { withPity } from "../plants/content/pity-off.plant.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 let root: string;
@@ -25,7 +25,7 @@ let stub: Game;
 const ctxOf = (): Ctx => ({ gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: null });
 
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), "yard-hnb-"));
+  root = testDir("yard-hnb-");
   stub = await loadGame("stub");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));

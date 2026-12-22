@@ -24,7 +24,9 @@ export const VOLUME_KINDS = {
   encore: { name: "Encore", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "common", base: face(3, c("draw", 1)), upgraded: face(5, c("draw", 1)) },
   // The route's converter (draft-1 144; it takes draft-2's Feedback and the codex draft's Two at a Time): the panic the
   // big noise put on the cage, its own cost, becomes Fright on what is loose, and the cage is calmed.
-  mosh_pit: { name: "Mosh Pit", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("scareLoose", 2), c("mosh", 100)), upgraded: face(0, c("scareLoose", 2), c("mosh", 150)) },
+  // 2026-12-21 (LN743): and a third of it bars, so it pays with nothing loose too. The least of the found calms' pay, for
+  // its Fright is paid by the same panic; its upgrade is that Fright's rate.
+  mosh_pit: { name: "Mosh Pit", group: "volume", route: "volume", role: "converter", aimed: false, rarity: "uncommon", base: face(0, c("scareLoose", 2), c("mosh", 100), c("barsByCalm", 33)), upgraded: face(0, c("scareLoose", 2), c("mosh", 150), c("barsByCalm", 33)) },
   // The route's aimed reader (draft-2 340), for a boss: its floor is a scare, and the big noise lands on one thing.
   stage_dive: { name: "Stage Dive", group: "volume", route: "volume", role: "reader", aimed: true, rarity: "uncommon", base: face(0, c("scare", 4), c("aimByNoise", 3)), upgraded: face(0, c("scare", up(4)), c("aimByNoise", 4)) },
   // The bridge into the Dread (draft-2 342): a third of the big noise, a half at its better face, as Creeped Out on what is
@@ -40,5 +42,8 @@ export const VOLUME_KINDS = {
   eleven: { name: "Up to Eleven", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "rare", base: face(3, c("loudUp", 3)), upgraded: face(3, c("loudUp", 4)) },
   // A big maker whose noise lands on everything, the cage too (promise 2), and then the cage is calmed (synthesis 9.9;
   // draft-2 344, re-made so promise 2 stands).
-  mic_drop: { name: "Mic Drop", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "rare", base: face(6, c("calmAfter")), upgraded: face(8, c("calmAfter")) },
+  // 2026-12-21 (LN743): the panic it takes off, its own noise's with it, draws cards, so the turn's biggest noise finds the
+  // cards that read it. In bars it was Bump in the Night over again (test/pool/show.test.ts). Its upgrade was two Loud
+  // more; now it is the rate too (LN740): a card for every 6 is still under a bar a point (value.ts: a card is 5 bars).
+  mic_drop: { name: "Mic Drop", group: "volume", route: "volume", role: "maker", aimed: false, rarity: "rare", base: face(6, c("calmAfter"), c("drawByCalm", 8)), upgraded: face(8, c("calmAfter"), c("drawByCalm", 6)) },
 } as const satisfies Record<string, Kind>;

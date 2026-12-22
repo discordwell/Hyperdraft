@@ -2,8 +2,7 @@
 // scaffold's pack, `stub`) as it stands. The two games' readings are in yard/notes/harness-HJ-b.md: they cost minutes
 // of play, so they are not run here. The sim's measures run on this thread (no workers).
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
@@ -16,6 +15,7 @@ import { overridesOf } from "../checks/fights/run.ts";
 import idleBoss from "../plants/fights/idle-boss.plant.ts";
 import firstTurnBare from "../plants/fights/first-turn-bare.plant.ts";
 import elitePaysPlain from "../plants/fights/elite-pays-plain.plant.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 
@@ -24,7 +24,7 @@ let stub: Game;
 const ctxOf = (gameId: string): Ctx => ({ gameId, plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: null });
 
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), "yard-hjb-"));
+  root = testDir("yard-hjb-");
   stub = await loadGame("stub");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));

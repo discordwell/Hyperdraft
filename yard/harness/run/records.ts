@@ -128,6 +128,13 @@ async function stampScreens(root: string, gameId: string, dist: string, failed?:
   writeFileSync(file, `${JSON.stringify(stamp, null, 1)}\n`);
 }
 
+/**
+ * How far a file's time may lie behind `Date.now()` read before the file was written, in ms. Linux stamps a file from
+ * the kernel's last clock tick (1 to 10 ms old, by the kernel's build), so a picture written at once after the step started read as older than it
+ * and its screens as not made (2026-12-21, on the rented Linux machine: records-screens.test.ts failed on a coin toss).
+ */
+const FILE_CLOCK_MS = 20;
+
 /** How many files `dir` holds, and those written before `since` (ms). A dotfile (a Finder's .DS_Store) is no tool's. */
 function writtenSince(dir: string, since: number): { readonly files: number; readonly older: readonly string[] } {
   const files = existsSync(dir) ? filesUnder(dir).filter((f) => !basename(f).startsWith(".")) : [];
@@ -318,7 +325,7 @@ async function recordsMade(o: { readonly root: string; readonly gameId: string; 
     let left: string | null = why;
     for (let tries = 1; tries <= 2 && left !== null; tries++) {
       const t0 = performance.now();
-      const since = Date.now();
+      const since = Date.now() - FILE_CLOCK_MS;
       let out = "";
       const ok = await run(k, plans[k], (said) => void (out += said));
       // The screens are stamped when their tool passed, or failed having composed them (above).

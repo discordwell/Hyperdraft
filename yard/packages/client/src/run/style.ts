@@ -296,6 +296,12 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .over-grid { grid-template-columns: 280px minmax(0, 1fr); gap: 16px; padding: 12px; }
 [data-form="phone"] .over-grid > section:first-child { overflow-y: auto; gap: 10px !important; }
 [data-form="phone"] .over-ending { width: auto !important; height: 112px; flex: none; align-self: flex-start; }
+/* A day's tile on a phone is some 55 px within its padding: what the case cost and what its close healed stand closer and
+   smaller there. Regression (2026-12-21, at 750 by 340): "−7 +5" ran over both edges of its tile. */
+[data-form="phone"] .day-hp { gap: 2px; justify-content: space-evenly; }
+[data-form="phone"] .day-hp .fact { gap: 1px; }
+[data-form="phone"] .day-hp .fact svg { width: 11px; height: 11px; }
+[data-form="phone"] .day-hp .fact-n { font-size: 12px !important; }
 [data-form="phone"] .over-grid [data-portrait] { width: 72px !important; height: 72px !important; }
 [data-form="phone"] .over-grid [data-region="strand"] blockquote { font-size: var(--fs-md) !important; }
 /* The case file on a phone (hub/Office.tsx CaseFile): a lead's picture, name and words scroll inside its card, over its

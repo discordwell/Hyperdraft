@@ -752,6 +752,11 @@ export type CardSlots = {
   readonly rarityRoom?: (face: CardFace, w: number) => number;
   readonly band?: (face: CardFace) => ReactNode;
   /**
+   * Where the kind's word stands at the foot of a card's picture: absent or "centre", its middle; "left", its left corner,
+   * for a game that draws a mark of its own in the right one (the Beast's loudness covered the end of "SCARE").
+   */
+  readonly kind?: "centre" | "left";
+  /**
    * Whose ink strokes a card's frame: absent or "rarity", an uncommon or rare face in its rarity's ink over the game's
    * `--card-frame`; "game", always the game's (a card wrapper may set it, as the second game's metal frames do), the
    * rarity marked by its corner alone (ask delve T7-card-metal).
@@ -1224,6 +1229,11 @@ export type TutorialSeen<G extends GameShape = GameShape> = {
   readonly step: Committed<G> | null;
   /** The input in use (app/input.ts): a step's words name its gesture ("Tap", not "Click"). */
   readonly input: "mouse" | "touch" | "keys";
+  /**
+   * The player asked for the guide again in Settings: a step a game leaves out for a player who has done it on this
+   * device, or past the run's first fight, is shown.
+   */
+  readonly again: boolean;
 };
 
 /**

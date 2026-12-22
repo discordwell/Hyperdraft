@@ -16,8 +16,8 @@
 // failure is the machine's (no disk, no browser, a signal), says nothing of the game: the test is not answered
 // (`machine`), and is asked again.
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import type { Unplayable } from "../checks/types.ts";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
@@ -25,6 +25,7 @@ import { MACHINE_EXIT, projectOf } from "../../loops/steps.ts";
 import type { PageRun } from "../../loops/page-run.ts";
 import { parseWalk } from "../../packages/sim/bin/walk-run.ts";
 import type { WalkFinding } from "../../packages/sim/bin/walk-run.ts";
+import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 import { LIMITS } from "../targets.ts";
 import type { FirstPages } from "./first-pages.ts";
 import type { Fault } from "./guard.ts";
@@ -119,7 +120,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
   const yard = join(m.root, "yard");
   const t0 = performance.now();
   const say = i.say ?? (() => undefined);
-  const scratch = mkdtempSync(join(tmpdir(), "yard-playable-"));
+  const scratch = tempDir("yard-playable-");
   const limitMs = LIMITS["playable.part-minutes"].value * 60_000;
   const real = realpathSync(m.root);
   // What is found is written in the run's record, which a public repository tracks: no folder of this machine.
@@ -277,7 +278,7 @@ export async function playable(i: PlayableInput): Promise<Playable> {
       machine: stopped.length === 0 ? null : stopped.join("; "),
     };
   } finally {
-    rmSync(scratch, { recursive: true, force: true });
+    removeDir(scratch);
   }
 }
 

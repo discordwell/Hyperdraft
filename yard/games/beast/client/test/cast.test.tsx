@@ -9,18 +9,24 @@
 
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { CaseId } from "../../../../packages/core/src/index.ts";
+import { caseId } from "../../../../packages/core/src/index.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
-import { BOSSES_LATER } from "../acts.ts";
+import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { SCENE_ART, look } from "../art.tsx";
+import { DRESS } from "../dress.tsx";
+import { engine } from "../engine.tsx";
 import { figureOf } from "../skin/cast.ts";
-import { INTENT_REACH, layoutFrom, sceneAsideOf, sizeOf } from "../table.tsx";
-import { HERO, SCENE_FIGURE, thingFigure } from "../shape.tsx";
-import { cast } from "../skin/theatre.tsx";
+import { framedOf, layoutFrom, sceneAsideOf, sizeOf } from "../table.tsx";
+import { HERO, thingFigure } from "../shape.tsx";
+import { cast, inFight } from "../skin/theatre.tsx";
 
 const ENEMIES = Object.keys(game.content.enemies);
 
-/** The Scenes that act (a pattern of their own), by name: the front gate's Porter. */
+/** The Scenes that act (a pattern of their own), by name: none since A4 r3 (LN696: the Doorman is fought at the gate). */
 const SCENES = [...new Set(Object.values(game.content.cases).flatMap((c) => (c.scene?.pattern ? [c.scene.name] : [])))];
 
 /** Who stands on the 3D stage: every content enemy by its art key, and every Scene that acts by its figure. */
@@ -39,8 +45,9 @@ function makeOf(key: string): string {
 }
 
 describe("the 3D cast", () => {
-  it("knows every content enemy and the gate's Porter as a figure of its own, and none as the stand-in", () => {
-    expect(SCENES).toEqual(["The Porter"]);
+  // A4 r3's seventeen new foes (LN710) stood as the stand-in, a grey egg, until each was drawn (2026-12-21, ADDENDUM-40).
+  it("knows every content enemy as a figure of its own, and none as the stand-in", () => {
+    expect(SCENES).toEqual([]);
     expect(WHO.filter(([, key]) => figureOf(key) === null).map(([who]) => who)).toEqual([]);
     const shared = WHO.filter(([who, key]) => WHO.some(([other, k]) => other !== who && figureOf(k) === figureOf(key)));
     expect(shared.map(([who, key]) => `${who} as ${figureOf(key)}`)).toEqual([]);
@@ -53,41 +60,39 @@ describe("the 3D cast", () => {
     expect(makes.filter(([who, m]) => makes.some(([other, n]) => other !== who && n === m)).map(([who]) => who)).toEqual([]);
   });
 
-  // Regression (the cast-3d looker, 2026-12-20): the Porter stood exactly on SCP-3125's place, over its plate and under
-  // its intent chip, in front of its oval, so the boss's numbers read as his and a blow on it popped at his feet.
-  it("stands the gate's Porter at the back in a room of his own, clear of every thing's place, and no Scene in any other room", () => {
-    const gate = BOSSES_LATER.cases.gate;
-    const aside = sceneAsideOf(game, gate);
-    expect(aside).toMatchObject({ art: SCENE_ART["The Porter"] });
-    const things = game.content.cases[gate]!.enemies.map((x) => x.enemy as string);
-    const sizes = new Map(things.map((e, k) => [k + 1, sizeOf(e)] as const));
-    for (const [w, h] of [[1024, 768], [1440, 900], [1920, 1080]] as const) {
-      const at = `${w}x${h}`;
-      const l = layoutFrom({ box: { size: { w, h } }, framed: null, roster: things.map((_, k) => k + 1), sizes, stands: new Map(), fallen: [], aside });
-      const porter = l.stands.get(SCENE_FIGURE)!;
-      const hero = l.stands.get(HERO)!;
-      expect(porter.feet.y, at).toBeLessThan(hero.feet.y);
-      expect(porter.height, at).toBeLessThan(hero.height);
-      // In the gateway, the middle of the stage, where the 3D Site's gate stands (skin/world.ts).
-      expect(Math.abs(porter.feet.x - (l.stage.x + l.stage.w / 2)), at).toBeLessThan(l.stage.w * 0.12);
-      const half = Math.max(0.3, aside!.reach) * porter.height;
-      for (const t of l.things) {
-        const s = l.stands.get(t.figure)!;
-        // Its place: its box, and its intent's chips over it.
-        const from = Math.min(t.box.x, s.feet.x - INTENT_REACH), to = Math.max(t.box.x + t.box.w, s.feet.x + INTENT_REACH);
-        expect(porter.feet.x + half <= from + 0.5 || porter.feet.x - half >= to - 0.5, `${at}: clear of ${t.figure}`).toBe(true);
-      }
-    }
-    const others = Object.keys(game.content.cases).filter((c) => c !== gate && sceneAsideOf(game, c) !== null);
-    expect(others).toEqual([]);
+  // A4 r3 (2026-12-21, LN696): the Porter stood in the gateway as the front gate's Scene, in the picture and not in the
+  // fight (the cast-3d looker's regression, 2026-12-20). The Doorman, in his place, is fought there: no room stands a
+  // Scene aside now, so nothing stands over a thing's place.
+  it("stands no Scene aside in any room", () => {
+    expect(Object.keys(game.content.cases).filter((c) => sceneAsideOf(game, c) !== null)).toEqual([]);
   });
 });
 
-// Regression (the cast-3d looker, 2026-12-20): Act 3's things stood far under their sizes in their rooms, the widest ones
-// shrinking the rest. The Thing from the Bottom, the biggest and oldest thing, stood the smallest in its room (0.27 of
-// the Beast); the moths "as big as cars" under Act 1's dog-sized Hall Moths; the Tall Thing, "as tall as the floodlight
-// poles", and the Thing up the Flagpole at 0.72 of the Beast; the stilt things that step over the fence under the kennel
-// dog beside them. And three Storm Drain Arms crossed into each other's places: a figure reached past its own room.
+describe("the Beast in a fight", () => {
+  // Regression (seen on the pages, 2026-12-22): a rig stands centred on its whole width, and his is half as wide again as
+  // he is tall, so in every fight the hand he waves with was cut off by the window's left edge.
+  it("keeps the hand he waves with inside the window at every size of the grid", () => {
+    /** The share of its height the stage draws a figure at (`size` in packages/shell/src/cinema/stage.tsx). */
+    const DRAWN = 0.92;
+    const him = inFight(HERO);
+    let left = 0;
+    for (let t = 0; t <= 6; t += 0.25) {
+      him.animate(t, 0, 0);
+      left = Math.min(left, new THREE.Box3().setFromObject(him.root, true).min.x);
+    }
+    const deck = STARTER.map((k) => ({ card: kindId(k), upgraded: false }));
+    const o = engine.observe(encounterState(game, { caseId: caseId("beast_boss"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1));
+    const past = SIZE_GRID.map(([w, h]) => {
+      const box = boxFor({ w, h });
+      if (!box.ok) throw new Error(`no box at ${w} by ${h}`);
+      const l = layoutFrom({ box: box.box, framed: framedOf(DRESS, box.box, o), roster: [1], sizes: new Map(), stands: new Map(), fallen: [] });
+      const at = l.stands.get(HERO)!;
+      return { size: `${w} by ${h}`, px: Math.round(l.stage.x - (at.feet.x + left * at.height * DRAWN)) };
+    });
+    expect(past.filter((p) => p.px > 0)).toEqual([]);
+  });
+});
+
 describe("Act 3's things in their rooms", () => {
   /** Each thing of a case's room at 1440 by 900: its height and its width beside the Beast's height. */
   function room(caseId: string): readonly { readonly enemy: string; readonly tall: number; readonly area: number }[] {
@@ -104,16 +109,13 @@ describe("Act 3's things in their rooms", () => {
   const tallest = (rooms: readonly (readonly { readonly enemy: string; readonly tall: number }[])[], enemy: string) => Math.max(...rooms.flat().filter((t) => t.enemy === enemy).map((t) => t.tall));
 
   it("stands each at a size that reads beside the Beast and its neighbours", () => {
-    expect(room("beast_a3_still").find((t) => t.enemy === "beast_a3_tall")!.tall).toBeGreaterThanOrEqual(1);
     expect(room("beast_a3_pole").find((t) => t.enemy === "beast_a3_pole")!.tall).toBeGreaterThanOrEqual(1);
     const hallMoths = tallest(cases.filter((c) => c.act === 1).map((c) => room(c.id as string)), "beast_moth");
-    for (const id of ["beast_a3_floodlights", "beast_a3_first_out", "beast_a3_pole", "beast_a3_still"])
+    for (const id of ["beast_a3_floodlights", "beast_a3_first_out", "beast_a3_pole"])
       for (const t of room(id).filter((x) => x.enemy === "beast_a3_big_moth")) expect(t.tall, id).toBeGreaterThan(hallMoths);
     const firstOut = room("beast_a3_first_out");
     const bottom = firstOut.find((t) => t.enemy === "beast_a3_runner")!;
     for (const t of firstOut.filter((x) => x !== bottom)) expect(bottom.area, t.enemy).toBeGreaterThan(t.area);
-    const gate = room("beast_a3_gate");
-    expect(gate.find((t) => t.enemy === "beast_a3_fence_walker")!.tall).toBeGreaterThan(gate.find((t) => t.enemy === "beast_a3_kennel_dog")!.tall);
     const fence = room("beast_a3_fence");
     expect(fence.find((t) => t.enemy === "beast_a3_crawler")!.tall).toBeGreaterThanOrEqual(0.27);
     for (const t of fence.filter((x) => x.enemy === "beast_a3_fence_walker")) expect(t.tall).toBeGreaterThanOrEqual(0.85);

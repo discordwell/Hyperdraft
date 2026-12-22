@@ -3,7 +3,7 @@
 
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { testDir } from "../../packages/tmp/src/test.ts";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { openHarness, sideOf, type Registry } from "../checks/registry.ts";
@@ -29,7 +29,7 @@ let registry: Registry;
 let root: string;
 beforeAll(async () => {
   registry = (await openHarness(HARNESS)).registry;
-  root = mkdtempSync(join(tmpdir(), "yard-side-"));
+  root = testDir("yard-side-");
 });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 

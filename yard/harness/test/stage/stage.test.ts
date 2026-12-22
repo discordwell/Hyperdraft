@@ -13,8 +13,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -23,6 +22,7 @@ import { globRe, keptBy, secretsIn } from "../../run/guard.ts";
 import { appendJournal } from "../../run/journal.ts";
 import { commonDir, readRecord, refuseNever } from "../../run/lanes.ts";
 import { startedDir } from "../../run/reap.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 import { processesUnder } from "../../run/procs.ts";
 import { type EndOut, checkpoint, dropStage, endStage, laneLines, markRound, movePin, onlyRunFolders, stagePaths, startStage, trunkIntoHeld } from "../../run/stage.ts";
 import { CONFIG_DIR, type Scratch, adviceOf, faultsOf, landed, leave, run, scratch, snapshot, write } from "./scratch.ts";
@@ -211,7 +211,7 @@ describe("stage end says, and lands", () => {
   // look stand. A stage his send-back keeps names the finding that made each part of its result it changes false.
   it("a change to a result the owner said stands, unless its checkpoint names the finding", async () => {
     const s = fresh();
-    const runs = mkdtempSync(join(tmpdir(), "yard-kept-runs-"));
+    const runs = testDir("yard-kept-runs-");
     try {
       write(s.repo, "yard/games/demo/content/story.ts", "export const story = 'the cellar';\n");
       write(s.repo, "yard/games/demo/content/cast.ts", "export const cast = 'the keeper';\n");

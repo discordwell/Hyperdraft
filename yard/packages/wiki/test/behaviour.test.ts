@@ -34,6 +34,16 @@ describe("enemy sentences", () => {
     expect(text(enemyId("chorister"))).toContain("In The Athenaeum Choir, once the step “Stop the singing” fills, Hymnal 11 replaces Hold the Note for the rest of the fight.");
   });
 
+  // Regression (2026-12-22): the page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
+  it("say what a move does on Hard where Hard has its own of it, and nothing more where it does not", () => {
+    const mugger = noir.content.enemies[MUGGER]!;
+    const actions = mugger.pattern.actions.map((a) => ({ ...a, hardEffect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: 5 } : op)) }));
+    const pattern = { ...mugger.pattern, actions: actions as unknown as PatternDef["actions"] };
+    expect(describePattern(noir, pattern).sentences.map(plainSentence)).toEqual(["Every turn: Swing: 3 damage and gains 2 Grit.", "On Hard: Swing: 5 damage and gains 2 Grit."]);
+    const same = { ...mugger.pattern, actions: mugger.pattern.actions.map((a) => ({ ...a, hardEffect: a.effect })) as unknown as PatternDef["actions"] };
+    expect(describePattern(noir, same).sentences).toHaveLength(1);
+  });
+
   // Regression (review R37): the page said "each turn ... about 65% Punch", the long-run share, while a Goon's first pick,
   // the one every Goon shows and the only one 29% of them live to show, is an even chance.
   it("state random behaviour as rough odds with its never-twice rule, the first pick apart (section 6.4's Goon)", () => {
@@ -62,6 +72,17 @@ describe("enemy sentences", () => {
     const opened = describePattern(noir, { actions: [{ id: a, name: "A", effect: [] }, { id: b, name: "B", effect: [] }], opener: [b], then: { kind: "pick", options: [{ action: a, weight: 1, notTwice: true }, { action: b, weight: 1, notTwice: false }] }, swaps: [] });
     expect(opened.sentences.map(plainSentence)).toEqual(["Always opens with B. On its next turn it picks at random: A (about 50%) or B (about 50%).", "After that, each turn it picks at random: A (about 35%) or B (about 65%).", "It never uses A twice in a row."]);
     expect(opened.claims.filter((c) => c.kind === "odds").map((c) => [c.action, c.percent, c.from, c.through])).toEqual([[a, 50, 1, 1], [b, 50, 1, 1], [a, 35, 2, null], [b, 65, 2, null]]);
+  });
+});
+
+describe("a move the pattern holds and never picks", () => {
+  it("is named on the page as the fight's own, with no odds claimed for it", () => {
+    // Regression (2026-12-21, ask A4-wiki-besides): a spider's Derealizing, set by a fight's script, was on no page.
+    const a = actionId("a");
+    const z = actionId("z");
+    const b = describePattern(noir, { actions: [{ id: a, name: "A", effect: [] }, { id: z, name: "Z", effect: [] }], opener: [], then: { kind: "cycle", order: [a] }, swaps: [] });
+    expect(b.sentences.map(plainSentence)).toEqual(["Every turn: A.", "When the fight calls for it, instead: Z."]);
+    expect(b.claims.map((c) => c.kind)).toEqual(["cycle"]);
   });
 });
 

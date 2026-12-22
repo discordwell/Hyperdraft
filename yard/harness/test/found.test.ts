@@ -1,8 +1,8 @@
 // Where what a landing and its reading found goes (run/found.ts; BRIEF 5.89): each finding to the stage that can mend it,
 // one late note a stage, worst first, told once, and closed by a later reading that passes it or by its note being taken.
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
+import { testDir } from "../../packages/tmp/src/test.ts";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { readLateNotes } from "../brief/late-notes.ts";
@@ -13,7 +13,7 @@ import type { Seen } from "../run/seen.ts";
 import { type RunState, Tx, initRun, readState } from "../run/state.ts";
 import { CONFIG_DIR, run as git, write } from "./stage/scratch.ts";
 
-const root = mkdtempSync(join(tmpdir(), "yard-found-"));
+const root = testDir("yard-found-");
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
   rmSync(CONFIG_DIR, { recursive: true, force: true });

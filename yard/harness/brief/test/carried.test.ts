@@ -5,8 +5,7 @@
 // 2026-12-10 (yard/notes/hn-audit/LESSONS.md) found 82 of the first game's rows told to no later game, and two runs
 // carrying its lessons by hand; the rule that closed it is `alone` (ledger/schema.ts).
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Shape, STAGES, stageOf } from "../../graph.ts";
@@ -14,11 +13,12 @@ import { briefHeld, readCarry } from "../../intake/carry.ts";
 import { type LedgerRow, parseThen } from "../../ledger/schema.ts";
 import { castOf, seatsOf, workOf } from "../cast.ts";
 import { type BriefIndex, briefIndex, briefText } from "../generate.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const AGENT_WORK = new Set(["solo", "several", "build", "author", "look-fix", "review", "tune-round", "play", "art-batch"]);
 /** A game no row names: what a new game started today is told. */
 const GAME = "new-game-probe";
-const scratch = mkdtempSync(join(tmpdir(), "yard-hn-carried-"));
+const scratch = testDir("yard-hn-carried-");
 const worker = join(scratch, "poteto-mode");
 const dir = join(scratch, "runs", GAME);
 let index: BriefIndex;
