@@ -5,7 +5,7 @@ import { noir } from "@yard/content-noir";
 import { light } from "../../shell/src/cinema/scene.tsx";
 import "../src/shared/assets/drawings.ts";
 import type { PoseArt } from "../src/stage/actors.ts";
-import { loadPose, raster } from "../src/stage/actors.ts";
+import { raster } from "../src/stage/actors.ts";
 import { artManifest, initAssets } from "../src/shared/assets/resolve.ts";
 import { copySize, shapeOf } from "../src/stage/shape.ts";
 import { ahead } from "../src/shared/assets/ahead.ts";
@@ -32,8 +32,8 @@ await initAssets(noir.content);
 ahead.want([], []);
 
 /** A painting no fight draws yet (Dunne's blows, someone newly painted), straight from the paintings' folder. */
-async function unmet(id: string, pose: string): Promise<PoseArt | null> {
-  const c = await raster(`/@fs${(globalThis as unknown as { __PAINTINGS__: string }).__PAINTINGS__}/char.${id}.${pose}.webp`).catch(() => null);
+async function unmet(file: string, id: string): Promise<PoseArt | null> {
+  const c = await raster(`/@fs${(globalThis as unknown as { __PAINTINGS__: string }).__PAINTINGS__}/${file}.webp`).catch(() => null);
   if (c === null) return null;
   const { cw, ch } = copySize(c.width, c.height);
   const small = document.createElement("canvas");
@@ -54,7 +54,7 @@ async function draw(id: string, rows: readonly (readonly Shot[])[], { high, wide
   sheet.height = high * rows.length;
   const arts = new Map<string, PoseArt>();
   for (const pose of new Set(["idle", ...rows.flat().flatMap((s) => [s.pose, s.was ?? "idle"])])) {
-    const a = await (person ? loadPose(id.slice("person.".length), pose, 1, "person") : unmet(id, pose));
+    const a = await unmet(person ? id : `char.${id}.${pose}`, id);
     if (a !== null) arts.set(pose, a);
   }
   const idle = arts.get("idle")!;

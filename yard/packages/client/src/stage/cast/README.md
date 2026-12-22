@@ -117,7 +117,8 @@ Who has only been painted standing fights all the same: his standing body strike
   `defeat`. Anyone's flinch and fall are there already, so write `hit` or `defeat` only where they do not suit him.
 - **An arm that hangs goes over his head** to strike: `z` of 4.2 to 4.5 on `upA` or `upB`, never the short way through his
   coat, and a `y` of about 0.4 so that it passes in front of him. It comes home the short way by itself.
-- **Take a sleeve wider than you see it** where he holds it behind his side: raised, a strip of cloth is a string (Royce).
+- **An arm half behind his side is a strip of cloth**, and raised it is a string. Name it after `body`, cut at the edge you see,
+  and give it an `under` as wide as a sleeve is (Royce).
 - `move` is for one who strikes nobody, and is what he does on his turn: he goes between `wound` and `lands`, `beats` times a
   second (the bandsman claps, the well-wisher waves his flag).
 - After a change to `acts`, `tools/relief/person.sh acts goon` writes it into the baked body at once. His film shows each act.

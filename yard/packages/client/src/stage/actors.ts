@@ -376,9 +376,12 @@ export class ActorView {
     );
   }
 
-  /** Whether the pose has its own art (not a stand-in or a drawing). */
+  /**
+   * Whether the pose has its own art (not a stand-in or a drawing). A body's blow is its own once it has been made into a
+   * body too: until then his joints do it, painted or not.
+   */
   hasArt(pose: string): boolean {
-    return this.arts.get(pose)?.status === "real";
+    return this.arts.get(pose)?.status === "real" && !(this.solid && canAct(pose) && !isMade(paintingFile(this.id, "", pose)));
   }
 
   /**
@@ -560,7 +563,7 @@ export class ActorView {
   /** The painting a pose is measured on: its own, or his rest where it has none and his standing body does it. */
   private measured(pose: string): PoseArt | null {
     const own = this.arts.get(pose);
-    return own !== undefined && (own.status === "real" || !this.acts(pose)) ? own : this.idle;
+    return own !== undefined && !this.acts(pose) ? own : this.idle;
   }
 
   /** Whether his standing body does `pose` by its joints: it has no painting of its own. */
