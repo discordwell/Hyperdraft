@@ -70,6 +70,15 @@ describe("a fight that takes the first card played out of the run's deck", () =>
     expect(opens(chipping, turn(chipping, ["strike", "guard+"], { foe: 100, hp: 3, energy: 1 }))).toEqual(["guard+"]);
   });
 
+  it("goes by what the whole deck is worth where a module of the game says that, whatever the card prints", () => {
+    for (const [drags, order] of [["strike", ["strike", "heavy"]], ["heavy", ["heavy", "strike"]]] as const) {
+      const { defining } = chipping.rules.mechanics;
+      const deckWorth: Mechanic["deckWorth"] = (_g, deck) => -2 * deck.filter((c) => c.card === `scaffold_${drags}`).length;
+      const game = { ...chipping, rules: { ...chipping.rules, mechanics: { ...chipping.rules.mechanics, defining: { ...defining, deckWorth } } } } as Game;
+      expect(opens(game, turn(game, HAND, { foe: 13, hp: 60, energy: 3 }))).toEqual(order);
+    }
+  });
+
   it("prices the poor card as a gain to lose and the good one as a loss, and neither at the run's last fight", () => {
     const s = turn(chipping, HAND, { foe: 100, hp: 60, energy: 3 });
     const [good, poor] = [after(chipping, s, [0]), after(chipping, s, [1])];

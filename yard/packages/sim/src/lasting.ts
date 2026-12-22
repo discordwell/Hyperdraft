@@ -3,13 +3,16 @@
 // its best card and had none of them left at the end (found 2026-12-22). A person feeds such a rule a card he is glad to
 // be rid of.
 //
-// The price is what the deck loses, in health. A draw of the lost card becomes a draw of another card of the deck, so a
-// card counts by how far its worth stands above the mean of the cards there: a starter below it is a gain to lose, a
-// chosen card above it a loss. A card that came in for good is the same sum the other way round. The worth is the run
-// policy's own, the one it takes, buys and removes cards by (the card's features and what its module says of it).
+// The price is what the deck loses, in health, over the fights to come. Where a module of the game says what a whole deck
+// is worth (core `Mechanic.deckWorth`), it is that worth after the fight less before it. Everywhere else a draw of the
+// lost card becomes a draw of another card of the deck, so a card counts by how far its worth stands above the mean of
+// the cards there; the worth is the run policy's own, the one it takes, buys and removes cards by. Either way a starter
+// that drags the deck down is a gain to lose and a chosen card a loss, and a card that came in for good is the same sum
+// the other way round.
 
 import type { CardInstance, EncSim, Game, Sym } from "@yard/core";
-import { SYMBOLS } from "@yard/core";
+import { SYMBOLS, modulesOf } from "@yard/core";
+import type { DeckChange } from "./deck-change.ts";
 import { deckChange } from "./deck-change.ts";
 import { runPolicyFor } from "./own-table.ts";
 import { cardFeatures, dot } from "./policy.ts";
@@ -47,13 +50,32 @@ function actsToCome(es: EncSim): number {
   return after + (es.enc.tier === "boss" ? 0 : Math.max(0, 1 - es.run.day / Math.max(1, economy.daysPerAct)));
 }
 
+/** Fights in an act, about: two days in three of an act's ten. */
+const FIGHTS = 7;
+
+/** What a deck is worth, in health a fight, as the game's modules say it; undefined where none does. A build from before core had the name says none. */
+const deckWorthOf = (game: Game) => modulesOf(game).find((m) => m.deckWorth !== undefined)?.deckWorth;
+
 /** What the cards this fight has taken out of the run's deck for good, or put into it, are worth to the fights to come, in health; 0 where it did neither. */
 export function lastingValue(es: EncSim): number {
-  const { gone, came } = deckChange(es);
-  if (gone.length === 0 && came.length === 0) return 0;
+  const change = deckChange(es);
+  if (change.gone.length === 0 && change.came.length === 0) return 0;
+  return SIZE * actsToCome(es) * (wholeDeck(es, change) ?? byTheCard(es, change));
+}
+
+/** The change of the deck's worth over an act's fights, by what a module says the whole deck is worth; undefined where none does. */
+function wholeDeck(es: EncSim, { gone, came }: DeckChange): number | undefined {
+  const worth = deckWorthOf(es.game);
+  if (worth === undefined) return undefined;
+  const cards = (of: readonly CardInstance[]) => of.map((c) => ({ card: c.card, upgraded: c.tier > 0 }));
+  const kept = Object.values(es.run.deck).filter((c) => c.lifetime === "run" && !came.includes(c));
+  return FIGHTS * (worth(es.game, cards([...kept, ...came])) - worth(es.game, cards([...kept, ...gone])));
+}
+
+/** The same, each card by itself against the mean of the deck the fight began with, junk aside. */
+function byTheCard(es: EncSim, { gone, came }: DeckChange): number {
   const worth = worthIn(es.game);
-  const brought = Object.values(es.run.deck).filter((c) => (c.lifetime === "run" || gone.includes(c)) && !came.includes(c) && es.game.content.cards[c.card]?.type !== "junk");
-  const mean = brought.reduce((a, c) => a + worth(c), 0) / Math.max(1, brought.length);
-  const change = gone.reduce((a, c) => a + mean - worth(c), 0) + came.reduce((a, c) => a + worth(c) - mean, 0);
-  return SIZE * actsToCome(es) * change;
+  const began = Object.values(es.run.deck).filter((c) => (c.lifetime === "run" || gone.includes(c)) && !came.includes(c) && es.game.content.cards[c.card]?.type !== "junk");
+  const mean = began.reduce((a, c) => a + worth(c), 0) / Math.max(1, began.length);
+  return gone.reduce((a, c) => a + mean - worth(c), 0) + came.reduce((a, c) => a + worth(c) - mean, 0);
 }
