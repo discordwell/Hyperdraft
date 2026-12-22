@@ -8,4 +8,4 @@
 - **The new rooms with one hand of cards** (Feeding Time, Lost Property, Act 1) hurt nobody: 4 health in 62 rooms together, and 43 of the 45 that are tried pay something.
 - **Ordinary rooms that take most:** The Barricade (Act 1) 24, The Storm Drains (Act 3) 21, Burned Open and The Typing Pool (Act 2) 17.
 - Most lost runs end in Act 3 (78 of 122); 38 end in Act 2, 6 in Act 1.
-- How: 172 runs on Hard from forty starts, by test players that see only what a player sees; four long ones are still being played. They choose their decks badly in this game; where runs end and what a room takes is the part to trust.
+- How: 172 runs on Hard from forty starts, by test players that see only what a player sees; four more, all with the Show forced, had no end in 25 minutes and are not counted. They choose their decks badly in this game; where runs end and what a room takes is the part to trust.
