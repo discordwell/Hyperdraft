@@ -17,3 +17,15 @@
 - The slice of her side is cut like a cake: 41 decks and three halls on the cut, towers of thirty floors on her roof.
 - What moves her is three manoeuvres of several pieces: eighteen tugs lean on her bow and ride along while she comes round; an anchor holds a cell and she swings about it; six thrusters burn down one side and she goes sideways with her bow where it was.
 - A new order drops the demonstration that was playing on this page; in a game nothing is dropped, `finish()` ends it.
+
+## The others, on the table (boats.js, hulls.js, 2026-12-22)
+
+- A hull is twenty to thirty points long there, so each has one outline, one light and one thing it leaves on the ice; nothing finer is drawn.
+- The outlines are jobs: a toll gate's bar, a racing boat with two floats, a load with a house at the end, a spoon bow that throws ice and leaves black water, two open water cannons, two hulls with a torpedo between them, eggs in two rows, a needle.
+- Theirs is cold light and hers is warm. White and blue for the working ships, mint for the Chaser, violet for whoever brings torpedoes and mines. The warning's red and her gold are on nobody.
+- Every hull is drawn twice, the second a little wider and black, so that it stands off the light it lies in.
+- The first Chaser had three points and a green fire, and looked like a fighter from a film. Now it is a boat.
+- A hulk has no light at all and lies in a hole of black water: it is in the way, and nobody.
+- Six tugs of sixty metres were six grains. One of three hundred, warm, with two lines on her, is a tug.
+- No rings: the light under each ship says where it stands. Numbers stay as large as they were and moved to the corner of the cell, off the wake.
+- A new fight kept a ship by its number, and the Fire Boat was drawn as the Chaser that had the number before it. `put` in scene.js asks for the kind too.

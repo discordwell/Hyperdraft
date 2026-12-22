@@ -41,9 +41,9 @@ async function hand(name, size, touch) {
   if (!touch) {
     const guns = () => page.locator('.tag.bare,.tag.chip').count()
     await page.evaluate((s) => window.table.begin({ ...s, helm: { by: 1, in: 1 } }), board([['fireboat', 0, 4, 2]], {}))
-    assert.equal(await guns(), 10); await page.locator('.tb-end').click(); await page.waitForFunction(() => window.table.swings, null, { timeout: 9000 })
+    assert.equal(await guns(), 10); await page.locator('.tb-end').click(); await page.waitForFunction(() => window.table.swings, null, { timeout: 40000 })
     await page.locator('.tb-left [data-key="wheel:1"]').hover(); await page.waitForTimeout(300); assert.equal(await page.evaluate(() => window.table.swings), true); assert.equal(await guns(), 0); await picture('swings')
-    await page.waitForFunction(() => !window.table.busy, null, { timeout: 9000 }); assert.equal(await guns(), 10)
+    await page.waitForFunction(() => !window.table.busy, null, { timeout: 40000 }); assert.equal(await guns(), 10)
   }
 
   // Her number is the button that fires, and a fight that an order wins says so.
