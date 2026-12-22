@@ -184,7 +184,7 @@
 .scp-controls .t-end { background: linear-gradient(180deg, #f7e26a, #e9cb38 60%, #d9b92c); }
 .scp-controls .t-end[data-quiet] { background: #cfc9ae; }
 .scp-controls .t-undo { flex: 0 0 auto; }
-.scp-controls .t-end { flex: 1 1 0; min-width: 0; line-height: 1.08; white-space: normal; text-wrap: balance; }
+.scp-controls .t-end { flex: 1 1 0; min-width: 0; padding: 0 .3em; font-size: calc(17.5 * var(--u)); line-height: 1.08; white-space: normal; text-wrap: balance; }
 .scp-controls .t-undo small { display: none; }
 .scp-reminder { display: block; min-height: 1em; margin-top: calc(8 * var(--u)); text-align: center; font-size: calc(16 * var(--u)); opacity: .85; }
 
@@ -454,6 +454,8 @@
 .scp[data-phone] .scp-carried { scale: .7; }
 .scp[data-phone] .scp-controls .t-controls { height: calc(46 * var(--u)); gap: calc(6 * var(--u)); }
 .scp[data-phone] .scp-controls .t-button { min-height: 0; padding: 0 .4em; font-size: calc(14 * var(--u)); }
+.scp[data-phone] .scp-controls .t-end { padding: 0 .15em; font-size: calc(13.5 * var(--u)); }
+.t-table:has(.scp[data-phone]) .t-choice { bottom: calc(100dvw / 390 * 190); } /* above the button that takes nothing more */
 .scp[data-phone] .scp-reminder { display: none; }
 .scp[data-phone] .t-hand .scp-card-text { display: none; }
 .t-table:has(.scp[data-phone]) .t-float { font-size: 27px; -webkit-text-stroke-width: 4px; }
