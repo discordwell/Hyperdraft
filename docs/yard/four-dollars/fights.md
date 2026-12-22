@@ -1121,39 +1121,42 @@ A penthouse on Lantern Row · plate `case/the_civic_improvement_ball`, dark, one
 
 Caspar Lund sold his years in 1911, and enjoyed them. They come for him tonight. He is paying you to see that nobody makes a fuss.
 
-- **Says:** "They only want him. Do nothing, and he goes at midnight, and you're paid."
-- **Who:** two tall men in gray gloves, 60 each, *get up*. Each comes 1 step a turn for Lund, 8 steps between them, so it is midnight as T4 ends. They don't swing at you unless you hit them, then 14. Lund, 40: gives 12 Block to whichever one you hurt, and pours you a very good drink each turn (0: 1 energy, Drink 1).
-- **Asks:** nothing. Or *Read him what he signed*, book or lips 6, and he changes his mind; then *Out by the kitchen*, boot or key 3, with both of them after you.
-- **Pays:** let him go, 75 to 95 gold, and one more window is lit at the last boss. Save him: no gold, and Lund owes you one.
+- **Says:** "They only want him. Do nothing, and they take him, and you're paid. Hit one, and that one turns on you." Beside End Turn: "Do nothing, and he goes".
+- **Who:** two tall men in gray gloves, 70 each, *get up*. From T2 each comes a step nearer Lund, 6 steps between them, so they have him as T4 ends. One you hit swings at you that turn instead, for 14. Lund, 40, not yours to hit: he puts a very good drink in your hand every turn (0: 1 energy, Drink 1), and in a turn you hit anybody he shields them both, 10 Block each.
+- **Asks:** nothing. Or *Read him what he signed*, book or lips 7, and he changes his mind; then *Out by the kitchen*, boot or key 4, with both of them after you.
+- **Pays:** they take him, 75 to 95 gold, and he stands with Ashworth at the last boss. He stays, a card, and Lund owes you one.
 - **Breaks:** doing what the lead says without reading it.
 - **Best:** whichever you are short of. **Wrong:** fight the two while he shields them.
 - **Cost** what you decide · its own pay · **Needs** a second move; favors; exhibits and lit windows
+- **Built** 2026-12-22. On Hard, days 5 to 9: 10 played carefully (6 fights), 5 looking one turn ahead (3), 26 blind (10, one lost), in six turns when he is saved.
 
 #### 66. The Toll on Hill Road
-The four gates, nobody to fight · plate `act/3`
+The gates on the Hill Road, nobody to fight · plate `district/crown_hill`
 
 *At every gate he asks for something, and you pick what.*
 
-- **Says:** "At each gate: take the hit, pay the gold, or give him the dearest card in your hand until the act ends."
-- **Who:** a voice and a lantern behind the bars. T1 is for nothing. T2 18, T3 22, T4 26, T5 30, and on up. Each can be paid instead with gold, 10, then 14, 18, 22; or with the dearest card in your hand, which he keeps until the act ends.
-- **Asks:** *Gate by gate*, any 2, four times over, one gate a turn at most.
-- **Pays:** 40 to 50 gold, and an uncommon card or better, already upgraded.
+- **Says:** "Every gate has a toll. Take the hit, pay the gold, or give him your dearest card, and he keeps it. One gate a turn." Beside End Turn: "One gate a turn".
+- **Who:** a man behind the bars with a lantern, not yours to hit. T1 is for nothing. T2 20, and 4 more every turn. Instead you may pay him 12 gold, 6 more each time you do, or the dearest card in your hand, which is his for good.
+- **Asks:** five gates, any 2 each, one a turn at most.
+- **Pays:** 40 to 50 gold, and 1 of 3 cards already upgraded.
 - **Breaks:** thinking health is the only thing you spend.
 - **Best:** play the dear card before he can ask for it, and pay with what is left. **Wrong:** gold every time, for a case that pays gold.
 - **Cost** three payments, and you choose · Comes as Cash Up Front, Crook's Errand · **Needs** answer (with gold or a card); takes a card
+- **Built** 2026-12-22. Four gates and a card back at the end of the act were two rules more than anybody would read, so there are five gates and he keeps it. About 4 health a run and one or two payments, whoever plays (10 fights each).
 
 #### 67. Grudge Night
 The Anchor, closing time · plate `case/closing_time_at_the_anchor`
 
 *Everyone you ever beat up to close a case has sent somebody.*
 
-- **Says:** "One man for each case you closed with your fists."
-- **Who:** one man for each ordinary case this run that ended with everybody on the floor: at least 2, at most 8. 36 health, 9 a swing, and they stay down. Two come in each turn until they are all here.
-- **Asks:** *Buy the house a round*, lips or key 7. 20 gold fills 3, once.
+- **Says:** "One man for every case you closed by beating everybody. 10 gold pays 1." Beside End Turn: "One man for every case you fought".
+- **Who:** somebody's brother, somebody's cousin, somebody's friend: one man for each ordinary case this run that ended with everybody on the floor, at least 2, at most 8. 30 health, 9 a swing from T2, and they stay down. Five are there at once; the rest come on T3.
+- **Asks:** *Buy the house a round*, lips or key 7. 10 gold pays 1.
 - **Pays:** 9 gold a man, and a card.
-- **Breaks:** every easy win by fists, all run long. From Act 1 on, a case closed that way ends on the words "He'll remember you."
+- **Breaks:** every easy win by fists, all run long. From Act 1 on, a case closed that way ends on the words "He'll remember you", with the count.
 - **Best:** for a thinker, a quiet drink. For a brawler it is the best night of the year, with the bill attached. **Wrong:** take this lead on day 10 at 30 health, with eight on the list.
 - **Cost** what you owe · its own pay · **Needs** own rule (a count kept all run); money; pay that counts
+- **Built** 2026-12-22. Two a turn until they were all there was the same as nobody: a room cleared as they came in closed the case (1 to 2). With six on the list, on Hard: 4 played carefully (14 fights), 7 looking one turn ahead (5), 42 blind (10, half of them lost), in two or three turns, half by the round and half by beating everybody.
 
 #### 68. Dead Letter Office
 The Main Post Office, sub-basement · plate `case/sorkin_writes_everything_down`
@@ -1215,13 +1218,14 @@ Under the Kessler Viaduct to the mission door · plate `case/the_jungle_under_th
 
 *They're after Tuesday, and your Block covers him.*
 
-- **Says:** "Every swing is at him, and your Block stands in front. Hit a man, and that turn he turns on you."
-- **Who:** Old Tuesday, 40, beside you. Three Lamplighters: T1 one lights his pole; T2 12; T3 12 and 12; from T4 all three.
+- **Says:** "They only swing at Tuesday, and your Block covers him, not you. Hit one of them, and he swings at you." Beside End Turn: "Your Block covers Tuesday".
+- **Who:** Old Tuesday, 40, beside you, his health over his head. A Lamplighter, 38, *gets up*, swings for 10 from T2. One more of them on T3, and one more on T6.
 - **Asks:** *Keep walking*, boot or lips 4, then *The mission door*, key or boot 4.
-- **Pays:** 10 to 14 gold, and Tuesday chalks your door: the next elite's first swing misses. If he falls you live, there is no pay, and he is gone from the rest of the run and from the last picture.
-- **Breaks:** "I can take 12 and close a turn sooner." It isn't you who takes it.
-- **Best:** tap each of them, and take it yourself when Block runs short. **Wrong:** race the last two symbols with 24 coming at an old man on 20.
+- **Pays:** 10 to 14 gold, a card, and Tuesday owes you one. If he falls you live, there is no pay, and he is gone from the rest of the run and from the last picture.
+- **Breaks:** "I can take 10 and close a turn sooner." It isn't you who takes it.
+- **Best:** tap each of them, and take it yourself when Block runs short. **Wrong:** race the last two symbols with 30 coming at an old man on 20.
 - **Cost** as much of his as you take on yourself · Comes as Neighbor's Trouble · **Needs** a second move; own rule (your Block covers him); gets up
+- **Built** 2026-12-22. All three there by T4 at 12 a swing cost 25 to 27 whoever played. At these numbers, on Hard: 12 played carefully (23 fights), 9 looking one turn ahead (10), 13 blind (10), in five turns, always by the steps; nobody died.
 
 #### 73. Ten Cards
 A box · its own plate, drawn in code: boards, a crack of light, dirt coming through it
