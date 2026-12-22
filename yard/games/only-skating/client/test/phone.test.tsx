@@ -207,6 +207,8 @@ describe("the hand on a phone", () => {
           expect(s.x, at).toBeGreaterThanOrEqual(-0.5);
           expect(s.x + s.w, at).toBeLessThanOrEqual(l.hand.w + 0.5);
           expect(s.spine ? s.inSight : Math.min(s.w, s.h), at).toBeGreaterThanOrEqual(PRESS);
+          // Drawn narrower, it stands as tall: its second row of icons has its place.
+          expect(s.h, at).toBe(card.h);
         }
         const whole = slots.filter((s) => !s.spine);
         for (let i = 1; i < whole.length; i++) expect(whole[i]!.x, at).toBeGreaterThanOrEqual(whole[i - 1]!.x + whole[i - 1]!.w - 0.5);
@@ -422,6 +424,7 @@ describe("a hand card on a phone", () => {
     expect(html.match(/data-card-marks=""/g) ?? []).toHaveLength(hand.hand.length);
     expect(cardMarks({ type: "attack", card: "nose_grab" as never, tier: 0 })).toEqual([[{ glyph: kindGlyph("hands") }, { text: "+2" }], [{ glyph: "guard", text: "3" }]]);
     expect(cardMarks({ type: "attack", card: "ollie" as never, tier: 0 })).toEqual([[{ glyph: "plain" }, { text: "+6" }]]);
-    expect(cardMarks({ type: "attack", card: "carve" as never, tier: 0 }).at(-1), "a card with more to it").toEqual([{ text: "…" }]);
+    expect(cardMarks({ type: "attack", card: "carve" as never, tier: 0 }).at(-1), "a card with more to it").toEqual([{ glyph: kindGlyph("spin") }, { text: "+3…" }]);
+    expect(cardMarks({ type: "attack", card: "five_forty" as never, tier: 0 }), "three of a kind").toEqual([[{ glyph: kindGlyph("spin") }, { text: "×3" }, { text: "+6" }]]);
   });
 });

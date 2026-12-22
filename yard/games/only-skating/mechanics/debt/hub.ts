@@ -187,11 +187,8 @@ function priceOf(game: Game, run: RunState, r: DebtRun, id: BlessingId): string 
   return priceWords(game, debtPrice(game, god, Number(run.act), r.blessings.length, r.seen));
 }
 
-/** What it gives, in its words; in the session arm, once its debt is paid (promise 43). */
-function givesOf(t: DebtTuning, id: BlessingId): string {
-  const says = blessingDef(t.bargain, id, t).says;
-  return t.bargain === "codex" ? says : `${says} It wakes when the debt is paid.`;
-}
+/** What it gives from the moment she takes it, in its words. */
+const givesOf = (t: DebtTuning, id: BlessingId): string => blessingDef(t.bargain, id, t).says;
 
 /** One listed act with what the run policy reads of it (`leave.worth`), in health a fight. */
 type Listed = { readonly offer: HubOffer; readonly worth: number };
@@ -246,7 +243,7 @@ function take(sim: Sim, r: DebtRun, o: Offer, id: BlessingId): DebtRun {
   const def = blessingDef(t.bargain, id, t);
   const debtId = r.nextId;
   const codex = t.bargain === "codex";
-  const blessing: Blessing = { id, god: def.god, act: Number(run.act), debt: debtId, awake: codex };
+  const blessing: Blessing = { id, god: def.god, act: Number(run.act), debt: debtId, awake: true };
   const debt: Debt = { id: debtId, god: def.god, blessing: id, act: Number(run.act), from: o.place.at };
   const receipts = [...r.receipts];
   if (codex) {

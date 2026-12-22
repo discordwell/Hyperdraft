@@ -58,5 +58,18 @@ export function reachLine(a: After, ref: StrikeRef, followerName: (id: number) =
   return `If you end the turn now, it strikes for ${h.lands}${guards.length === 0 ? "" : `: ${guards.join(", ")}`}, and ${h.reaches} reaches you.`;
 }
 
+/** What all of a hunter's strikes come to, in one sentence: each says the rest where its own number stands. Null where none lands. */
+export function strikesLine(a: After, refs: readonly StrikeRef[]): string | null {
+  const land = a.hunt.filter((x) => refs.includes(x.ref) && x.lands > 0);
+  if (land.length === 0 || falls(a)) return null;
+  return `If you end the turn now, ${land.length === 1 ? "its strike takes" : `its ${land.length} strikes take`} ${land.reduce((n, x) => n + x.reaches, 0)} from you.`;
+}
+
+/** Sentences of one forecast, one after another: the first alone says that the turn is ended. */
+export const together = (lines: readonly (string | null)[]): string | null => {
+  const said = lines.filter((x): x is string => x !== null);
+  return said.length === 0 ? null : said.map((x, i) => (i === 0 ? x : x.replace(/^If you end the turn now, (\w)/, (_, c: string) => c.toUpperCase()))).join(" ");
+};
+
 /** A tooltip's line with the forecast's sentence after it, where there is one. */
 export const withLine = (line: string, more: string | null): string => (more === null ? line : line === "" ? more : `${line} ${more}`);

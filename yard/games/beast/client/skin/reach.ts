@@ -29,7 +29,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   "enemy/beast_a3_crawler": 1.019,
   "enemy/beast_a3_door": 0.526,
   "enemy/beast_a3_extra_dog": 0.232,
-  "enemy/beast_a3_gate_guard": 0.466,
+  "enemy/beast_a3_gate_guard": 0.419,
   "enemy/beast_a3_gate_two": 0.467,
   "enemy/beast_a3_pole": 0.295,
   "enemy/beast_a3_portal": 0.297,
