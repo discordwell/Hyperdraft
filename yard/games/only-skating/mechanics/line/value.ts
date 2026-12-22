@@ -27,7 +27,8 @@ import { KINDS, emptyBar } from "../types.ts";
 import { decayOf, spinTimes } from "./bar.ts";
 import { crowdAdds, deckTricks, ofTheCall } from "./crowd.ts";
 import { cardFxOf, cardLineOf, isPlain, symbolsAt } from "./data.ts";
-import { lineOf } from "../state.ts";
+import { lineOf, lineRunOf } from "../state.ts";
+import { NO_COMPANY, companyWorth, noCompany, putWorth } from "./company.ts";
 import type { Prices } from "./effects.ts";
 import { ACTS, COUNTS, clausesOf, fxWorth } from "./effects.ts";
 import { lineDeckWorth } from "./deck.ts";
@@ -231,9 +232,15 @@ export function lineWonValue(es: EncSim, s: LineState): number {
 /** The fights a card taken out of the deck would still have been in. */
 const FIGHTS_AHEAD = 7;
 
-/** What the fight has cost the run beside her health, in health: coin her cards took, and the card the Wood Chipper did, by what it was to her deck: a gain where the deck is better without it. */
+function companyGives(es: EncSim, s: LineState): number {
+  const w = usualFight(lineTuning(es.game));
+  const before = lineRunOf(es.run)?.company ?? NO_COMPANY;
+  return FIGHTS_AHEAD * companyWorth(es, s, before, w) + putWorth(es, s, w);
+}
+
+/** What the fight has cost the run beside her health, in health: coin her cards took, and the card the Wood Chipper did, by what it was to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */
 function takenOut(es: EncSim, s: LineState): number {
-  const coin = s.paid === 0 ? 0 : -COIN_HP * s.paid;
+  const coin = (s.paid === 0 ? 0 : -COIN_HP * s.paid) + (noCompany(s.company) ? 0 : companyGives(es, s));
   if (s.chipped == null) return coin;
   const left = Object.values(es.run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.tier > 0 }));
   return coin + FIGHTS_AHEAD * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, [...left, s.chipped]));

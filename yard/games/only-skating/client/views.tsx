@@ -50,7 +50,9 @@ import type { ShelfCard, Size } from "./shop.tsx";
 import { PartsForSale, Price, SHELF_WORDS, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
 import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
 import { FitStrip, fitsOf } from "./fit.tsx";
+import { QuitsHead } from "./quits.tsx";
 import { StashThings, WORK } from "./stash.tsx";
+import { TurnedUp } from "./trace.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -282,7 +284,7 @@ function RestStop(props: Props) {
   const last = atPump(o);
   return (
     <>
-      <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="rest" />
+      <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="rest" foot={band} />
       <Bar {...props} />
       <Body region="rest" rect={under(props, band === undefined ? {} : { bottom: band })} style={{ flexDirection: "row", gap: 28, ...(last ? { alignItems: "flex-end" } : {}) }}>
         {door !== null && (
@@ -309,12 +311,13 @@ function RestStop(props: Props) {
  * looker-screen 4, first-timer 11; LN518). Act 4's is the pump room: its one stop comes before the Last Park is seen. A
  * picture, never a control.
  */
-export function PlaceBehind(props: { readonly o: Observation | null; readonly w: number; readonly h: number; readonly region: string }) {
+export function PlaceBehind(props: { readonly o: Observation | null; readonly w: number; readonly h: number; readonly region: string; readonly foot?: number | undefined }) {
   const pump = props.region === "rest" && atPump(props.o);
   return (
     <div data-region={`${props.region}-picture`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h, overflow: "hidden", pointerEvents: "none" }}>
       <Art artKey={pump ? scenePictureKey("a4-rest", 1) : plateNow(props.o)} w={props.w} h={props.h} fit="cover" />
       <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: pump ? PUMP_DIM : PLACE_DIM }} />
+      {props.region !== "study" && <TurnedUp o={props.o} w={props.w} h={props.h} side="left" foot={props.foot ?? 0} />}
     </div>
   );
 }
@@ -434,7 +437,7 @@ function Reward(props: Props) {
   const partW = home ? Math.min(HOME_PART_W, offerWidth(relics.length)) : offerWidth(relics.length);
   return (
     <>
-      {home ? <Home rect={{ x: 0, y: BAR_H, w, h: h - BAR_H }} feet={Math.max(0, body.y + body.h - HOME_PARTS_H + HOME_FEET_IN - BAR_H)} /> : <PlaceBehind o={o} w={w} h={h} region="reward" />}
+      {home ? <Home rect={{ x: 0, y: BAR_H, w, h: h - BAR_H }} feet={Math.max(0, body.y + body.h - HOME_PARTS_H + HOME_FEET_IN - BAR_H)} /> : <PlaceBehind o={o} w={w} h={h} region="reward" foot={band} />}
       <Bar {...props} />
       {/* At home the body lets a pointer through to Wheels and Velvet behind it, and its own controls take theirs (T7 r6,
           looker-rules 4: a hover at their middles reached the reward's region, and "She runs the cart" never opened). */}
@@ -455,6 +458,7 @@ function Reward(props: Props) {
           </h2>
         )}
         {choice?.choice === "thing" && <StashThings things={choice.options} legal={legal} size={{ w: 172, h: 240 }} gap={28} />}
+        {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.min(300, Math.round(body.h * 0.4))} />}
         {/* A part offered (the first stash's, a hard fight's, a boss's): its picture, name and what it does, the button that takes it. */}
         {relics.length > 0 && (
           <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>

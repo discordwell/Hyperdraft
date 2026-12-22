@@ -38,6 +38,8 @@ import { game } from "../../content/index.ts";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
 import { AIMED_LOOK, OWN_LAYER, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, playAt, playsOf, saidLines, openingLines, stageDropLook, wholeLine } from "../fight.tsx";
 import { PartPops, SentMark } from "../pops.tsx";
+import { Companion } from "../quits.tsx";
+import { TurnedUp } from "../trace.tsx";
 import { FallenWords, FoePlate } from "../fallen.tsx";
 import { LandingCount } from "../sum.tsx";
 import { LINE_UID, LandMark, NextIn, SkateMark, Sticker, landRect, landings, lineFace, offWords, skateEnd } from "../line.tsx";
@@ -369,6 +371,7 @@ export function PhoneFight(props: Props) {
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch />}
       {mech !== null && <PhoneLine line={mech.line} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
       {mech !== null && dealt && <NextIn next={mech.line.next} style={{ right: PHONE.edge, top: l.stage.y + PHONE.gap }} />}
+      {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} phone />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.0 }} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} unit={0.62} />
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={20} wide={box.size.w} />
@@ -379,6 +382,11 @@ export function PhoneFight(props: Props) {
       )}
       {crowd !== null && dealt && <CrowdSign crowd={crowd} phone style={{ left: besideHer(l).x, bottom: box.size.h - l.hero.plate.y + 3 }} />}
       {crowd !== null && dealt && <CrowdAsk crowd={crowd} says={wholeLine(enc.stage.line)} rect={l.stage} phone />}
+      {crowd !== null && dealt && (
+        <div style={{ ...at(l.stage), zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>
+          <TurnedUp o={o} w={l.stage.w} h={l.stage.h} side="right" />
+        </div>
+      )}
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>
         <div style={{ position: "absolute", left: PHONE.edge, top: Math.max(0, (bandH - 2 * PILE - 4) / 2), display: "flex", gap: 4, alignItems: "flex-start" }}>
           <span style={{ display: "block", paddingTop: Math.max(0, (2 * PILE + 4 - WHEEL - 14) / 2) }}>
@@ -397,7 +405,9 @@ export function PhoneFight(props: Props) {
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
-            const stamp = stampOf(h, mech, holdsPart(o, "locals_only"));
+            const says = stampOf(h, mech, holdsPart(o, "locals_only"));
+            // A small card's room is its own signs': the Inspector's stamp goes without its word, for the cost says it.
+            const stamp = says?.glyph === "stamped" ? { ...says, says: null } : says;
             const drawn = faceOf(h, h.uid, herOf(o, mech));
             const face = (
               <>

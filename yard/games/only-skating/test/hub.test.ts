@@ -339,8 +339,10 @@ describe("the gods' offer", () => {
   it("LN323, LN324: the run policy weighs each offer: at the stash the starter takes one it will soon have paid for, in Act 3 it leaves what it could never pay for, a deep spin deck takes the Carver's, and Walk on is never what it takes", () => {
     const choose = (game: Game, s: GameState) => runChoice(game, observe(game, s))[0]!.legal.key;
     expect(choose(game3, boardAt(game3, STASH)).startsWith(`mech:${DEBT}:take:`)).toBe(true);
-    const four = (["spin", "grind", "hands", "flip"] as const).map((god, i) => ({ id: blessingsOf(DEBT_TUNING).filter((b) => b.god === god)[0]!.id, god, act: 1, debt: i + 1 }));
-    expect(choose(game3, boardAt(game3, REST, { act: 3, debt: { ...debtRunInit(game3, boardAt(game3, REST).run), blessings: four, letGo: [1, 2, 3, 4], nextId: 5 } })).startsWith(`mech:${DEBT}:take:`)).toBe(false);
+    // Four gifts held, so his Bailiff hits more than twice as hard, and the act asks for the Groove.
+    const late = boardAt(game3, REST, { act: 3, debt: { ...debtRunInit(game3, boardAt(game3, REST).run), blessings: (["frenzy", "regrowth", "more", "foresight"] as const).map((id, i) => ({ id, god: blessingDef(id).god, act: 1, debt: i + 1 })), letGo: [1, 2, 3, 4], nextId: 5 } });
+    for (const o of takes(game3, late)) expect(weighBlessing(game3, late.run, debtRunOf(late), idOf(o.payload)), o.payload).toBeLessThan(0);
+    expect(choose(game3, late).startsWith(`mech:${DEBT}:take:`)).toBe(false);
     const spin = boardAt(game3, STASH, { deck: SPIN });
     const carver = takes(game3, spin).filter((o) => blessingDef(idOf(o.payload)).god === "spin");
     const pick = choose(game3, spin);

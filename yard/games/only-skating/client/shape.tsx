@@ -150,8 +150,11 @@ export type Gods = DebtView;
 /** A trick a Wright holds out of her discard pile: the Wright's uid and the card's name (the line's state; ask the line for its view). */
 export type Seized = { readonly by: number; readonly card: string };
 
-/** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it. */
-export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[] };
+/** Somebody of the undercity who turns up again on this page (trace.tsx); `card`: a card of hers it has, where it has one. */
+export type Trace = { readonly who: "worms" | "lost" | "inspector" | "bedtime" | "quiet"; readonly card?: CardFaceView };
+
+/** The pack's observation, untouched, with the turn priced, the run's gods and the seized tricks beside it, and who has turned up again. */
+export type SkateObs = Observation & { readonly turn: LineTurn | null; readonly gods: Gods; readonly seized: readonly Seized[]; readonly trace?: Trace };
 
 /** The line and the debt as a fight's observation holds them (`screen.mech`); null off a fight. */
 export type FightMech = { readonly line: LineView; readonly debt: DebtView };
@@ -491,6 +494,8 @@ export const GLYPHS = [
   "strongbox", "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "framed",
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
   "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
+  // and whoever came up out of it with her: a card eaten for good if she plays it, put by for the next fight, or free
+  "worm", "put_by", "stamped",
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, and the health he gets back up with
   "seen", "fat", "gets_up",
   // intents, by the parties' wants (packet section 4) and their acts

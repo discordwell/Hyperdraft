@@ -61,6 +61,7 @@ export const LINE_TUNING: LineTuning = {
     stickerEnergy: 2,
     boltsTimes: 2,
     timesMost: 4,
+    timesRide: 5,
     cleaver: 15,
     halo: 1,
     thinDraw: 2,

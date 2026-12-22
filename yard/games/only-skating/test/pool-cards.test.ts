@@ -229,8 +229,8 @@ describe("the pool's words", () => {
           "Style. When a foe hits you, the last trick in your line happens again.",
         ],
         [
-          "A flip. In the line: you can't wipe out and nothing comes off the bar.",
-          "A flip. In the line: you can't wipe out and nothing comes off the bar. Ride: put a flip on the bar.",
+          "A flip. In the line: you can't wipe out and nothing leaves the bar.",
+          "A flip. In the line: you can't wipe out and nothing leaves the bar. Ride: put a flip on the bar.",
         ],
         [
           "+5 to the line. Ride: gain 1 energy next turn for each ride on this line.",
