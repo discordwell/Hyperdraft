@@ -13,7 +13,7 @@ import type { CardUid, Difficulty, ExampleSetup, GameState, Json, StopKind } fro
 import { LAST_STOP, UNKNOWN_STOP, buildExampleState, cloneState, createLog, deckCards, initialRun, legalAction, makeMap, newRun, observe, seed, standOnStop } from "../../../../packages/core/src/index.ts";
 import { ROOMS } from "../../content/fights.ts";
 import { FITTINGS } from "../../content/fittings.ts";
-import { FOES, startOf } from "../../content/foes.ts";
+import { FOES, RATTLED, STRENGTH, startOf } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
 import { CINDER, FIGHTS, FIGHT_KEYS, foe } from "../../content/keys.ts";
@@ -492,7 +492,7 @@ export const PROOFS: Proofs = {
   },
   "block-dodge": {
     says: "no",
-    shows: `Two better Cowcatchers' Block stops the Drovers' ${blow("drover", 1)} whole. Whichever card of the pack is played first, what reaches you is their hit less the Block you hold. Of two Heelers, the one beaten first never bites.`,
+    shows: `Two better Cowcatchers' Block stops the Drovers' ${blow("drover", 1)} whole. Whichever card of the pack is played first, what reaches you is their hit less the Block you hold, counted with the Strength or the Rattled that card gave them. Of two Heelers, the one beaten first never bites.`,
     plays: [
       {
         setup: fightOf("a3_drovers", DROVE, [c("Cow1", "cowcatcher", true), c("Cow2", "cowcatcher", true), ...spare(8)]),
@@ -509,7 +509,10 @@ export const PROOFS: Proofs = {
         const way = observe(game, dealt).legal.find((l) => /^play:1(:|$)/.test(l.key))?.key;
         const s = way === undefined ? dealt : take(dealt, way).state;
         const up = s.screen.screen === "encounter" ? s.screen.enc.player.block : 0;
-        expect(take(s, "endTurn:").state.run.hp, key).toBe(HP - (blow("drover", 1) - up));
+        const marks: Readonly<Partial<Record<string, number>>> = s.screen.screen === "encounter" ? s.screen.enc.enemies[0]!.statuses : {};
+        const whole = blow("drover", 1) + (marks[STRENGTH] ?? 0);
+        const hit = (marks[RATTLED] ?? 0) > 0 ? Math.floor((whole * 3) / 4) : whole;
+        expect(take(s, "endTurn:").state.run.hp, key).toBe(s.run.hp - (hit - up));
       }
     },
   },

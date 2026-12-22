@@ -23,6 +23,7 @@ import { CARD_DEFS, KINDS, OWNER_WORDS } from "../mechanics/train/cards.ts";
 import { aimOf } from "../mechanics/train/aim.ts";
 import { freshTurn, leave, runTrain } from "../mechanics/train/run.ts";
 import { whistle } from "../mechanics/train/whistle.ts";
+import { cardData } from "../mechanics/train/data.ts";
 import { layCost } from "../mechanics/train/lays.ts";
 import { examples, game as pack } from "../content/index.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
@@ -62,7 +63,7 @@ const withPath = (g: Game, path: string, value: unknown): Game => ({ ...g, conte
 const game = wordsGame();
 const cardOf = (g: Game, k: CardKey): CardDef => g.content.cards[card(k)]!;
 const textAt = (k: CardKey, tier: number, g: Game = game): string => cardTextAt({ game: g, combat: null }, cardOf(g, k), tier);
-const dataOfKind = (k: CardKey): CardData => ({ key: k, paint: KINDS[k].paint, played: KINDS[k].played, coupled: KINDS[k].coupled });
+const dataOfKind = (k: CardKey): CardData => cardData(cardOf(game, k))!;
 
 /** A card's Coupled face as its words give it: what follows its last "Couple: " ("Play or couple: ", "Couple for 1: "). */
 const coupledOf = (text: string): string => text.split(/ouple(?: for \d)?: /).at(-1)!;
@@ -100,9 +101,12 @@ function ownerWordsMissed(g: Game): string[] {
   return out;
 }
 
+/** What stays or stands by a card's words where it is the hand or a foe, not the card itself: no two cards are told apart by it. */
+const OF_ANOTHER = /\b(?:keep your hand|foe stands on a carriage)\b/g;
+
 /** Every kind's words and where it is once played, as `page.look-alike` reads them: a played kind goes to the discard pile; the Cinder is never played. */
 function seen(g: Game, tier: number): WordsSeen[] {
-  return CARD_DEFS.map((c) => ({ id: c.id, name: c.name, text: cardTextAt({ game: g, combat: null }, c, tier), fate: c.id === CINDER ? null : "discard" }));
+  return CARD_DEFS.map((c) => ({ id: c.id, name: c.name, text: cardTextAt({ game: g, combat: null }, c, tier).replace(OF_ANOTHER, ""), fate: c.id === CINDER ? null : "discard" }));
 }
 
 describe("a card's words, read from its acts", () => {
@@ -156,8 +160,9 @@ describe("a card's words, read from its acts", () => {
     expect(textAt("runaway_boiler", 1)).toBe("Play or couple: Triple your Heat. Take 1 damage for every 5 Heat remaining at end of turn.");
   });
 
-  it("no card's words name a number of turns (L75), but Semaphore's, which says how long the foe is Flagged: a carriage activates each turn by the rule", () => {
-    for (const k of CARD_KEYS.filter((x) => x !== "semaphore")) for (const tier of [0, 1]) expect([k, tier, /\b\d+ turns?\b|\bturn \d+\b/i.test(textAt(k, tier))]).toEqual([k, tier, false]);
+  it("no card's words name a number of turns (L75), but how long a foe is Flagged or Rattled: a carriage activates each turn by the rule", () => {
+    const marks = /\b(?:Flag|Rattle)\b[^.]*? for \d+ turns?\b/g;
+    for (const k of CARD_KEYS) for (const tier of [0, 1]) expect([k, tier, /\b\d+ turns?\b|\bturn \d+\b/i.test(textAt(k, tier).replace(marks, ""))]).toEqual([k, tier, false]);
   });
 
   it("a card with no train data is left to the chassis, but Hard's junk, which the train lays as a dead carriage, says its lay", () => {
