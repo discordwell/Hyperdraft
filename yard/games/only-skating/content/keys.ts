@@ -157,6 +157,20 @@ export const CARD_KEYS = [
   "tre_flip",
   "run_it_back",
   "muscle_memory",
+  "hurricane",
+  "axle_stall",
+  "caveman",
+  "timber",
+  "everything_is_a_ledge",
+  "jersey_barrier",
+  "method",
+  "break_a_leg",
+  "roast_beef",
+  "kick_out",
+  "chicken",
+  "stunt_double",
+  "no_comply",
+  "bomb_the_hill",
 ] as const;
 export type CardKey = (typeof CARD_KEYS)[number];
 export const card = (k: CardKey): CardId => cardId(k);

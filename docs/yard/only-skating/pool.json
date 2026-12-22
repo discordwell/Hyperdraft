@@ -1880,8 +1880,8 @@
   "rarity": "uncommon",
   "family": null,
   "cost": 1,
-  "text": "+4 to the line, plus 8 for each ride you already paid for on this line.",
-  "upgrade": "Pocket. +4 to the line, plus 8 for each ride you already paid for on this line.",
+  "text": "+4 to the line, plus 8 for each ride on this line.",
+  "upgrade": "Pocket. +4 to the line, plus 8 for each ride on this line.",
   "upgrade_cost": 1,
   "job": "pays for each ride behind it",
   "enables": [],
@@ -2845,7 +2845,7 @@
    "groove"
   ],
   "new": true,
-  "landing": 4,
+  "landing": 5,
   "starts": [
    "burner"
   ]
@@ -2873,7 +2873,7 @@
    "never lands"
   ],
   "new": true,
-  "landing": 4,
+  "landing": 5,
   "new_rule": "shed",
   "starts": [
    "burner"
@@ -2904,7 +2904,7 @@
    "full hand"
   ],
   "new": true,
-  "landing": 4,
+  "landing": 5,
   "new_rule": "shed"
  },
  {
@@ -2987,7 +2987,7 @@
    "grinds"
   ],
   "new": true,
-  "landing": 4
+  "landing": 5
  },
  {
   "key": "kick_out",
@@ -2997,7 +2997,7 @@
   "family": "hands",
   "cost": 1,
   "text": "+5 to the line. A hand trick. While this is in the line, when a foe hits you, land the line on it.",
-  "upgrade": "+5 to the line. A hand trick. While this is in the line, when a foe hits you, land the line on it, and this is back in your hand next turn.",
+  "upgrade": "+5 to the line. A hand trick. While this is in the line, when a foe hits you, land the line on it. Land: this is back in your hand next turn.",
   "upgrade_cost": 1,
   "job": "Riding on is an attack too.",
   "enables": [
@@ -3026,8 +3026,8 @@
   "family": null,
   "cost": 1,
   "text": "Style. When a foe hits you, the last trick in your line happens again.",
-  "upgrade": "Style. When a foe hits you, the last two tricks in your line happen again.",
-  "upgrade_cost": 1,
+  "upgrade": "Style. When a foe hits you, the last trick in your line happens again.",
+  "upgrade_cost": 0,
   "job": "They play your best trick for you.",
   "enables": [
    "style",
@@ -3096,7 +3096,7 @@
    "slam"
   ],
   "new": true,
-  "landing": 4
+  "landing": 5
  },
  {
   "key": "no_comply",
@@ -3133,7 +3133,7 @@
   "family": "grind",
   "cost": 1,
   "text": "+3 to the line. A grind. Gain 6 Block. Spend all your Block. Every foe loses that much health.",
-  "upgrade": "+3 to the line. A grind. Gain 6 Block. Spend all your Block. Every foe loses that much health and half as much again.",
+  "upgrade": "+3 to the line. A grind. Gain 6 Block. Spend all your Block. Every foe loses 1.5 times that much health.",
   "upgrade_cost": 1,
   "job": "Drops the wall on everyone and keeps the line.",
   "enables": [
@@ -3150,7 +3150,7 @@
    "never lands"
   ],
   "new": true,
-  "landing": 5,
+  "landing": 4,
   "new_rule": "price: Block"
  },
  {
@@ -3200,7 +3200,7 @@
    "burner"
   ],
   "new": true,
-  "landing": 5
+  "landing": 4
  },
  {
   "key": "sweep_the_spot",
@@ -3288,8 +3288,8 @@
   "rarity": "uncommon",
   "family": "hands",
   "cost": 0,
-  "text": "+3 to the line. A hand trick. Lose 8 health and add 2 to the multiplier.",
-  "upgrade": "+3 to the line. A hand trick. Lose 8 health and add 1 to the multiplier for each hand trick on the bar.",
+  "text": "+3 to the line. A hand trick. Lose 6 health. Add 1 to the multiplier for each hand trick on the bar.",
+  "upgrade": "+3 to the line. Two hand tricks. Lose 6 health. Add 1 to the multiplier for each hand trick on the bar.",
   "upgrade_cost": 0,
   "job": "A bet on this line.",
   "enables": [
@@ -3306,7 +3306,7 @@
    "blood"
   ],
   "new": true,
-  "landing": 5,
+  "landing": 4,
   "new_rule": "mult"
  },
  {
@@ -3501,8 +3501,8 @@
   "rarity": "uncommon",
   "family": "grind",
   "cost": 1,
-  "text": "+2 to the line. A grind. Gain 3 Block. Gain Block equal to the Block you hold.",
-  "upgrade": "+2 to the line. A grind. Gain 3 Block. Gain Block equal to the Block you hold. Your Block does not fall at the start of your next turn.",
+  "text": "+2 to the line. A grind. Gain 3 Block. Double your Block.",
+  "upgrade": "+2 to the line. A grind. Gain 3 Block. Double your Block. Your Block does not fall at the start of your next turn.",
   "upgrade_cost": 1,
   "job": "Doubles the wall.",
   "enables": [
@@ -3516,7 +3516,7 @@
    "grinds"
   ],
   "new": true,
-  "landing": 6
+  "landing": 4
  },
  {
   "key": "steeze",
@@ -3763,8 +3763,8 @@
   "rarity": "common",
   "family": "grind",
   "cost": 1,
-  "text": "+3 to the line. A grind. Gain 5 Block, and 5 more for each ride you already paid for on this line.",
-  "upgrade": "+3 to the line. A grind. Gain 5 Block, and 5 more for each ride you already paid for on this line. Put a grind on the bar for each of those rides.",
+  "text": "+3 to the line. A grind. Gain 5 Block. Gain 6 Block for each ride on this line.",
+  "upgrade": "+3 to the line. A grind. Gain 5 Block. Gain 6 Block and put a grind on the bar for each ride on this line.",
   "upgrade_cost": 1,
   "job": "Block that keeps up with closing in.",
   "enables": [
@@ -3780,7 +3780,7 @@
    "never lands"
   ],
   "new": true,
-  "landing": 7
+  "landing": 4
  },
  {
   "key": "ledge_hog",
@@ -3814,7 +3814,7 @@
   "rarity": "common",
   "family": "hands",
   "cost": 1,
-  "text": "+5 to the line. A hand trick. Gain 1 Grip for each kind on the bar.",
+  "text": "+5 to the line. A hand trick. Gain 1 Grip for each hand trick on the bar.",
   "upgrade": "+5 to the line. A hand trick. Gain 1 Grip for each symbol on the bar.",
   "upgrade_cost": 1,
   "job": "Mixing pays in Grip.",
@@ -3830,7 +3830,7 @@
    "groove"
   ],
   "new": true,
-  "landing": 7
+  "landing": 4
  },
  {
   "key": "eat_it",
@@ -3923,8 +3923,8 @@
   "rarity": "uncommon",
   "family": null,
   "cost": 1,
-  "text": "+5 to the line. Ride: gain 1 energy next turn.",
-  "upgrade": "+5 to the line. Ride: gain 1 energy and draw 1 card next turn.",
+  "text": "+5 to the line. Ride: gain 1 energy next turn for each ride on this line.",
+  "upgrade": "+5 to the line. Ride: gain 1 energy and draw 1 card next turn for each ride on this line.",
   "upgrade_cost": 1,
   "job": "The ride buys the next turn.",
   "enables": [
@@ -3938,7 +3938,7 @@
    "never lands"
   ],
   "new": true,
-  "landing": 7
+  "landing": 4
  },
  {
   "key": "did_you_see_that",
@@ -4047,11 +4047,11 @@
   "name": "Caveman",
   "kind": "trick",
   "rarity": "uncommon",
-  "family": "hands",
+  "family": "grind",
   "cost": 1,
-  "text": "+5 to the line. A hand trick. Spend all your Block to add 1 to the multiplier for every 6.",
-  "upgrade": "+5 to the line. A hand trick. Spend all your Block to add 1 to the multiplier for every 4.",
-  "upgrade_cost": 1,
+  "text": "+4 to the line. A grind. Gain 4 Block. Spend all your Block to add 1 to the multiplier for every 6.",
+  "upgrade": "+4 to the line. A grind. Gain 4 Block. Spend all your Block to add 1 to the multiplier for every 6.",
+  "upgrade_cost": 0,
   "job": "The wall becomes the multiplier.",
   "enables": [
    "hand trick",
@@ -4063,11 +4063,10 @@
    "big trick"
   ],
   "builds": [
-   "hands",
    "grinds"
   ],
   "new": true,
-  "landing": 8,
+  "landing": 4,
   "new_rule": "mult, price: Block"
  },
  {

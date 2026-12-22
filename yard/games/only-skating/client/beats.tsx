@@ -445,10 +445,31 @@ function landedForce(e: Of<"hit">, cue: EventCue, at: At): number | undefined {
   return forceOf(first === e ? (landingOn(at.before, landedOn(of.entries))?.deals ?? e.amount) : e.amount);
 }
 
-/** A hit: a knock and a number. Its `amount` is what reached health, and it is `blocked` when Block took all of it. */
-function hitBeat(e: Of<"hit">, force?: number): Beat {
+/**
+ * What of a landing reaches the foe this hit is on, before his Block: the whole of it on the one it was landed on, and on
+ * each it carries on to what the ones before him left. The engine's own hit is only as big as it takes to fell him, so
+ * a landing of 122 on a foe with 52 health left said 52. Null for any other hit, and for one foe's share of a card
+ * that hits them all, which is his own.
+ */
+function landingReaches(e: Of<"hit">, cue: EventCue, at: At): number | null {
+  const { list, i } = placeOf(cue);
+  const of = landingAt(list, i);
+  if (of === null || !isFoeHit(e)) return null;
+  const own = cardLanding(of.landed);
+  if (own?.all === true) return null;
+  const hits = of.entries.filter((x): x is Of<"hit"> => !isBlock(x) && isFoeHit(x));
+  const deals = (own?.landing ?? landingOn(at.before, landedOn(of.entries)))?.deals;
+  return deals === undefined ? null : deals - hits.slice(0, hits.indexOf(e)).reduce((n, x) => n + x.amount, 0);
+}
+
+/**
+ * A hit: a knock and a number. The number is what got past Block, `reaches` of it where a landing brought more than the
+ * foe had left to lose; it is `blocked` when Block took all of it.
+ */
+function hitBeat(e: Of<"hit">, force?: number, reaches: number | null = null): Beat {
   const through = e.amount - (e.taken ?? 0) - e.absorbed;
-  return { ...(force === undefined ? {} : { force }), beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null };
+  const shown = through > 0 ? Math.max(through, (reaches ?? 0) - e.absorbed) : e.amount;
+  return { ...(force === undefined ? {} : { force }), beat: "hit", who: whoOf(e.target), amount: shown, blocked: e.amount > 0 && through <= 0, by: null };
 }
 
 // ---- the line's and the gods' moments ----------------------------------------------------------------------------
@@ -555,7 +576,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
     case "mech":
       return e.by === LINE ? lineBeats(e, cue, at) : e.by === DEBT ? debtBeats(e, at) : [];
     case "hit":
-      if (e.target.unit === "enemy") return [hitBeat(e, landedForce(e, cue, at)), ...endOf(e.target.uid, cue, at)];
+      if (e.target.unit === "enemy") return [hitBeat(e, landedForce(e, cue, at), landingReaches(e, cue, at)), ...endOf(e.target.uid, cue, at)];
       return [hitBeat(e), ...(isHeroHit(e) ? lootOf(cue, at) : [])];
     case "gold": {
       const { list, i } = placeOf(cue), last = list[i - 1];

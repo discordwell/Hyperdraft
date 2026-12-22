@@ -9,6 +9,7 @@
 import * as core from "@yard/core";
 import type { ActNo, CaseDef, CaseId, CaseTier, Game, PlayableCardDef, RelicDef, RunState } from "@yard/core";
 import {
+  andList,
   capitalize,
   cardLabel,
   cardTextAt,
@@ -182,7 +183,7 @@ export function unplanned(source: PlanSource, plan: RunPlan): string[] {
 // Pools, odds and offers
 
 /** The names of core's own pools. */
-const POOL = { cards: "cards", shelf: "shelf", attacks: "shelfAttacks", own: "shopOnly", second: "secondShelf", found: "found", sold: "sold", boss: "boss", powers: "powers", firstCards: "firstCards", firstPartners: "firstPartners", firstRelics: "firstRelics" } as const;
+const POOL = { cards: "cards", shelf: "shelf", attacks: "shelfAttacks", own: "shopOnly", second: "secondShelf", found: "found", sold: "sold", boss: "boss", powers: "powers", firstCards: "firstCards", firstPartners: "firstPartners", firstRelics: "firstRelics", prize: "prizeOwn", soldOwn: "soldOwn" } as const;
 const LUCK = "rare";
 
 type Rarities = Readonly<Record<Rarity, number>>;
@@ -297,6 +298,45 @@ function pageOffers(r: Reader, tier: CaseTier, at: readonly ActNo[], every: numb
 
 const relicDraw = (pool: string, times: number): Draw => ({ pool, ...(times === 1 ? {} : { times }) });
 
+/** The pool of the relics a fight's own choice always has (content `RelicPlace` case). */
+const ofCase = (id: CaseId): string => `own:${id}`;
+
+/** A choice of `count` relics as core lays it out (rewards.ts `rollWithOwn`): the place's own first, up to `most` of them, then the ordinary ones. */
+function relicDraws(r: Reader, own: string, most: number, pool: string, count: number): Draw[] {
+  const first = Math.min(most, r.pools[own]?.holds.length ?? 0, count);
+  return [...(first > 0 ? [relicDraw(own, first)] : []), ...(count > first ? [relicDraw(pool, count - first)] : [])];
+}
+
+/** Whether one of these fights always has a relic of its own in its choice: the act then says that choice fight by fight (`Who.offers`), and the stop itself does not. */
+const someOwn = (r: Reader, fights: Iterable<CaseId>): boolean => [...fights].some((id) => r.pools[ofCase(id)] !== undefined);
+
+/** The relics a kind of fight has him choose from, wherever its fights have none of their own; null for one with no such choice. */
+type Choice = { readonly pool: string; readonly count: number };
+function choiceOf(r: Reader, tier: CaseTier): Choice | null {
+  const { eliteRelicOffer, offerSize } = r.game.content.economy;
+  if (tier === "elite") return eliteRelicOffer > 0 ? { pool: POOL.found, count: eliteRelicOffer } : null;
+  if (tier !== "boss") return null;
+  // No more than an act has of them: a game with two boss keepsakes an act offers both.
+  const before = acts(r.game).filter((a) => a !== lastAct(r.game));
+  const most = Math.max(0, ...before.map((a) => r.pools[POOL.boss]?.holds.filter((h) => h.acts?.includes(a) ?? true).length ?? 0));
+  return most === 0 ? null : { pool: POOL.boss, count: Math.min(most, offerSize) };
+}
+const howMany = (tier: CaseTier, count: number): "given" | "choose" => (tier === "elite" && count === 1 ? "given" : "choose");
+/** That choice at a kind of fight, in the acts none of whose fights has a relic of its own. */
+function choiceAt(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readonly CaseId[]>, at: readonly ActNo[]): Offer[] {
+  const c = choiceOf(r, tier);
+  const on = at.filter((act) => !someOwn(r, cases.get(act) ?? []));
+  return c === null || on.length === 0 ? [] : [{ how: howMany(tier, c.count), draws: [relicDraw(c.pool, c.count)], ...(on.length === acts(r.game).length ? {} : { acts: on }) }];
+}
+/** And at one fight, in an act where some fight has its own. */
+function choiceFrom(r: Reader, id: CaseId): Offer[] {
+  const { tier } = r.game.content.cases[id]!;
+  const c = choiceOf(r, tier);
+  if (c === null) return [];
+  const own = r.pools[ofCase(id)]?.holds.map((h) => Object.values(r.game.content.relics).find((d) => relicId(d.id) === h.id)!.name) ?? [];
+  return [{ how: howMany(tier, c.count), draws: relicDraws(r, ofCase(id), Infinity, c.pool, c.count), ...(own.length === 0 ? {} : { note: `${andList(own)} ${own.length === 1 ? "is" : "are"} always there, until you have ${own.length === 1 ? "it" : "them"}.` }) }];
+}
+
 /** Whether a hard fight's own page of cards joins the rares it gives as it closes, as one choice (core `closeCase`, `joinsTake`). */
 const takes = (def: CaseDef): boolean => joinsTake(def, false) && def.onClose.some((op) => op.op === "reward" && op.grant.grant === "card" && (op.grant.tier === "rare" || op.grant.tier === "power"));
 
@@ -366,7 +406,7 @@ function shopOffers(r: Reader): Offer[] {
     const up = (n: number): number => (second.price?.byRarity === undefined ? n + mulBps(n, second.price?.markup ?? 0) : n);
     out.push({ how: "buy", draws: [{ pool: POOL.second, odds: oddsIn(r, POOL.second, eco.offerOdds.normal), times: second.cards }], price: prices(by, r.pools[POOL.second]!, r.rarity, up), note: `Sold here only.${eco.offerTierByAct === undefined ? "" : ` ${comes(r.game, []).note!}`}` });
   }
-  if (fence.relics > 0) out.push({ how: "buy", draws: [relicDraw(POOL.sold, fence.relics)], price: prices({ ...eco.relicPrice, shop: eco.relicPrice.common }, r.pools[POOL.sold]!, r.rarity) });
+  if (fence.relics > 0) out.push({ how: "buy", draws: r.pools[POOL.soldOwn] === undefined ? [relicDraw(POOL.sold, fence.relics)] : relicDraws(r, POOL.soldOwn, fence.ownRelics!, POOL.found, fence.relics), price: prices({ ...eco.relicPrice, shop: eco.relicPrice.common }, r.pools[POOL.sold]!, r.rarity) });
   return out;
 }
 
@@ -387,7 +427,10 @@ function partnerPool(game: Game): Pool {
 /** Core's pools, by the rarities and the marks its rolls read, and the game's own over them. */
 function poolsOf(game: Game, own: OwnPlan): { readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity> } {
   const relics = Object.values(game.content.relics);
-  const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => ({ leaves: "owned", holds: relics.filter((d) => rarities.includes(d.rarity)).map((d) => ({ id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }) })) });
+  const poolOf = (from: readonly RelicDef[]): Pool => ({ leaves: "owned", holds: from.map((d) => ({ id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }) })) });
+  // One with a place of its own is dealt there alone, unless it says it is dealt anywhere `too` (core `relicPool`).
+  const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => poolOf(relics.filter((d) => rarities.includes(d.rarity) && (d.place === undefined || (d.place.at === "case" && d.place.too === true))));
+  const placed = [...new Set(relics.flatMap((d) => (d.place?.at === "case" ? d.place.cases : [])))];
   const ofCards = (cards: readonly { readonly id: string }[]): Pool => ({ holds: cards.map((c) => ({ id: cardId(c.id) })) });
   const { economy, firstChoice } = game.content;
   const all: Record<string, Pool> = {
@@ -400,6 +443,10 @@ function poolsOf(game: Game, own: OwnPlan): { readonly pools: Record<string, Poo
     [POOL.found]: ofRelics(["common", "uncommon", "rare"]),
     [POOL.sold]: ofRelics(["common", "uncommon", "rare", "fence"]),
     [POOL.boss]: ofRelics(["boss"]),
+    // A shop that always has some of its own keeps those apart, and the rest of its shelf is what is dealt anywhere (core `rollFenceStock`).
+    [POOL.soldOwn]: (economy.fence.ownRelics ?? 0) > 0 ? ofRelics(["fence"]) : { holds: [] },
+    [POOL.prize]: poolOf(relics.filter((d) => d.place?.at === "prize")),
+    ...Object.fromEntries(placed.map((id) => [ofCase(id), poolOf(relics.filter((d) => d.place?.at === "case" && d.place.cases.includes(id)))])),
     [POOL.firstCards]: ofCards((firstChoice?.cards ?? []).map((id) => ({ id }))),
     [POOL.firstPartners]: partnerPool(game),
     [POOL.firstRelics]: { leaves: "owned", holds: (firstChoice?.relics ?? []).map((id) => ({ id: relicId(id) })) },
@@ -486,7 +533,7 @@ function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
   switch (does.does) {
     case "fight": {
       const at = cases.get(g.id) ?? new Map<number, readonly CaseId[]>();
-      const relics: Offer[] = does.tier === "elite" && eco.eliteRelicOffer > 0 ? [{ how: eco.eliteRelicOffer === 1 ? "given" : "choose", draws: [relicDraw(POOL.found, eco.eliteRelicOffer)] }] : [];
+      const relics = does.tier === "elite" ? choiceAt(r, "elite", at, acts(game)) : [];
       const once = alike(r, at);
       const page = once.length > 0 && [...at.values()].flat().every((c) => takes(game.content.cases[c]!)) ? [] : pageOffers(r, does.tier, acts(game), acts(game).length);
       return { ...base, ...fightGives(r, does.tier, at), offers: [...relics, ...page, ...once] };
@@ -504,7 +551,7 @@ function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
     case "prize": {
       const money = (does.gold ?? 0) > 0 ? [`Pays ${does.gold} ${moneyWord(wordsOf(game))}.`] : [];
       const offers: Offer[] = [
-        ...((does.relics ?? 0) > 0 ? [{ how: "choose" as const, draws: [relicDraw(POOL.found, does.relics!)] }] : []),
+        ...((does.relics ?? 0) > 0 ? [{ how: "choose" as const, draws: relicDraws(r, POOL.prize, 1, POOL.found, does.relics!) }] : []),
         ...(does.card === undefined ? [] : [pageDraws(r, does.card)].map((draws) => ({ how: "choose" as const, draws, ...comes(game, draws) }))),
         ...(does.cards === undefined ? [] : [{ how: "choose" as const, draws: [{ pool: `at:${g.id}`, times: does.cards.length }] }]),
       ];
@@ -526,9 +573,7 @@ function bossStop(r: Reader, name: string, bosses: ReadonlyMap<number, readonly 
   const before = acts(game).filter((a) => a !== lastAct(game));
   const cases = beforeLast(game, bosses);
   const heals = eco.bossHealMissing.regular;
-  // No more than an act has of them: a game with two boss keepsakes an act offers both.
-  const most = Math.max(0, ...before.map((a) => r.pools[POOL.boss]?.holds.filter((h) => h.acts?.includes(a) ?? true).length ?? 0));
-  const relics: Offer[] = most === 0 ? [] : [{ how: "choose", draws: [relicDraw(POOL.boss, Math.min(most, eco.offerSize))], acts: before }];
+  const relics = choiceAt(r, "boss", cases, before);
   const every = acts(game).length;
   const pays = before.length === 0 ? null : fightGives(r, "boss", cases);
   return {
@@ -578,7 +623,9 @@ function actOf(r: Reader, act: ActNo, laid: Laid, groups: readonly StopGroup[], 
   for (const [stop, met] of laid.met) {
     const g = groups.find((x) => x.id === stop);
     const once = alike(r, g === undefined ? beforeLast(game, cases.get(stop)!) : cases.get(stop)!).length > 0;
-    const all = whoOf(r, met, (c) => (once ? [] : closing(r, game.content.cases[c]!).offers));
+    // The last fight of all has no choice of relics after it.
+    const own = someOwn(r, met.keys()) && !(g === undefined && last);
+    const all = whoOf(r, met, (c) => [...(own ? choiceFrom(r, c) : []), ...(once ? [] : closing(r, game.content.cases[c]!).offers)]);
     const names = all.map((w) => w.name);
     if (g === undefined && last) hidden.push({ title: "The last boss", lines: names });
     else if (g?.def.hidden === true) hidden.push({ title: `What stands behind ${g.word}`, lines: names });
