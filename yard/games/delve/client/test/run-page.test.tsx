@@ -23,6 +23,7 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { harderPay, harderPayWords, oreOf } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
+import { DIG_ON_KEY } from "../digon.tsx";
 import { HARDER, HERE_ART, MARK_H, harderAhead, layerOf, mapGlyphs, placeArt, sectionFit, stopCentres, stopPays } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
@@ -403,14 +404,15 @@ describe("the run page as the place it is", () => {
 });
 
 describe("the reward", () => {
-  it("gives every legal action a control: each card, skip, each forge offer", () => {
+  it("gives every legal action a control: each card, skip, dig on, each forge offer", () => {
     const m = modelOf(reward);
-    const { cards, skip, forge, rest } = rewardParts(m);
+    const { cards, skip, forge, dig, rest } = rewardParts(m);
     expect(cards.length).toBeGreaterThan(0);
     expect(skip).not.toBeNull();
     expect(forge.length).toBeGreaterThan(0);
     expect(rest).toEqual([]);
-    const drawn = [...cards.map((c) => c.key), skip, ...forge.map((f) => f.key)].map((k) => k as string).sort();
+    expect(dig).toBe(DIG_ON_KEY);
+    const drawn = [...cards.map((c) => c.key), skip, dig, ...forge.map((f) => f.key)].map((k) => k as string).sort();
     expect(drawn).toEqual(keysOf(m.legal));
   });
 

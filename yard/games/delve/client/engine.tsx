@@ -12,13 +12,14 @@
 // so no run a player plays or a reader replays meets one.
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, dealNamed, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, dealNamed, dealTable, foldEvents, gameForRun, hubAtOf, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { pieceOf } from "../content/kit.ts";
 import { bossName, waitsView } from "../mechanics/noise/index.ts";
+import { digOnHere } from "../mechanics/course/digon.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import type { Came } from "../mechanics/course/names.ts";
 import { signIn, startsFire } from "../mechanics/course/forecast.ts";
@@ -31,7 +32,7 @@ import { eventPage } from "./event.ts";
 import { gameOf } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK } from "./shape.tsx";
-import type { AtBoss, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
+import type { AtBoss, CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, DelveView, Laid, OpenFace, OrePay, RowEvent, Shape } from "./shape.tsx";
 import type { Put } from "./rearrange.ts";
 import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
 
@@ -237,6 +238,8 @@ function innerName(o: Observation, key: ActionKey): string {
     case "mech": {
       const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => (h.key as string) === key) : undefined;
       if (offer === undefined) return plain(named.name);
+      // Dig on says what it gives, and its price is a sentence (course/digon.ts).
+      if (offer.leave !== undefined && offer.gives !== undefined) return `${plain(offer.name)}: ${offer.gives}. ${offer.price}`;
       // A night at the bunk costs the night alone, whatever it goes on.
       return offer.instead === true ? plain(offer.name) : `${plain(offer.name)}, for ${offer.price}`;
     }
@@ -326,6 +329,12 @@ function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
   if (state.screen.screen === "encounter" || state.screen.screen === "over") return {};
   const who = waitsView(g, state.run);
   return who === null ? {} : { atBoss: { boss: bossName(g, state.run), who } };
+}
+
+/** On the page after a fight won, the face she may dig on in (mechanics/course/digon.ts). */
+function faceOf(g: Game, state: GameState): { readonly face?: OpenFace } {
+  const d = digOnHere(g, state.run, state.run.mech?.[COURSE] ?? null, hubAtOf(state) ?? undefined);
+  return d === null ? {} : { face: { ore: d.ore, metal: d.metal, more: d.more, made: d.made, left: d.left, boss: bossName(g, state.run) } };
 }
 
 /** The ore a harder fight pays beyond what is dug in it (course/forge.ts `harderPay`), as the pages draw and say it; null for any other fight. */
@@ -572,7 +581,7 @@ export const engine: Engine<Shape> = {
     const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner) };
+    const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner), ...faceOf(g, s.inner) };
     if (turn !== null) seen.set(o, { state: s, ifs: new Map() });
     return o;
   },

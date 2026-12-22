@@ -27,6 +27,7 @@ import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellSta
 import type { Counted, Fire, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeName } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
+import type { DigOn } from "../mechanics/course/digon.ts";
 import type { ArrivalView, NoiseView } from "../mechanics/noise/index.ts";
 import type { FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 import type { EventPage } from "./event.ts";
@@ -101,6 +102,12 @@ export const ROW_BLOCK = "row";
 /** Who waits with the act's boss, and the boss's name as his fight says it. */
 export type AtBoss = { readonly boss: string; readonly who: ArrivalView };
 
+/**
+ * The face open after a fight won (2026-12-22, dig on; mechanics/course/digon.ts): the ore a press takes and its metal, how
+ * often she has dug on here and still may, and who would then wait with the act's boss (`boss`), beside him who waits now.
+ */
+export type OpenFace = Pick<DigOn, "ore" | "metal" | "more" | "made" | "left"> & { readonly boss: string };
+
 export type DelveObs = {
   /** The pack's observation, untouched: the run, the screen, the pack's own legal actions. */
   readonly inner: Observation;
@@ -126,6 +133,8 @@ export type DelveObs = {
   readonly paid?: OrePay | null;
   /** Between fights: who waits with the act's boss (2026-12-22; mechanics/noise/waits.ts); absent while nobody does, and in a fight. */
   readonly atBoss?: AtBoss;
+  /** On the page after a fight won, never a boss's: the face she may dig on in, open or dug out; absent on every other page. */
+  readonly face?: OpenFace;
   /**
    * On a lost run's ending: the fight Wren fell in, by the pack's own record of the run's last fight (core
    * `RunState.lastEncounter`), and the kind of the map's stop she fell at; absent on every other page.

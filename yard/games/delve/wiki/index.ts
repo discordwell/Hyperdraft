@@ -308,6 +308,11 @@ export const wikiData: PackWikiData = {
         rules: rules("course.face", "course.forge"),
       },
       {
+        title: "Dig on, if you dare",
+        text: `After a fight won, but not the act's boss's, the face stands open. Dig on takes ${COURSE.digOnOre[0]} more ore from it on the meadow, ${COURSE.digOnOre[1]} in the caves and ${COURSE.digOnOre[2]} in the Old Country, and what the noise wakes goes on ahead to wait with the act's boss. You can do it ${COURSE.digOnMost} times after a fight, and each time after the first the one who waits comes heavier.`,
+        rules: rules("course.dig-on"),
+      },
+      {
         title: "The dark",
         text: "Each place's dark does one thing. On the meadow, the foes behind the front foe hide their intents while unlit, and their hits pass Guard. In the caves, every unlit night thing is Ravenous. In the Old Country, no intent shows until a light stands. A light lights every foe.",
         rules: rules("light.fell", "light.salt", "light.hall"),

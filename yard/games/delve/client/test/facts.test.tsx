@@ -246,7 +246,7 @@ describe("the scripted frames", () => {
 describe("the screen list's frames", () => {
   const tag = (id: string, k: string): string | undefined => byId(id).tags.find((t) => t.startsWith(`${k}:`))?.slice(k.length + 1);
   const presses = (id: string): string[] => byId(id).tags.filter((t) => t.startsWith(`${PRESS_TAG}:`)).map((t) => t.slice(PRESS_TAG.length + 1));
-  const raises = (o: DelveObs): number[] => o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [Number(/raise:(\d+)$/.exec(l.key)![1])] : []));
+  const raises = (o: DelveObs): number[] => o.legal.flatMap((l) => { const uid = /raise:(\d+)$/.exec(l.key)?.[1]; return uid === undefined ? [] : [Number(uid)]; });
   const oreOf = (s: DelveState): Record<string, number> => ((s.inner.run.mech?.["course"] ?? {}) as { ore?: Record<string, number> }).ore ?? {};
   const fixtureFrames = new Set<string>([FRAME.barFull, FRAME.rewardKeepsake, FRAME.bossKeepsakes]);
 

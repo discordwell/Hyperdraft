@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
-import { legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { cloneState, legalAction, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { DIG_ON, digOnHere } from "../mechanics/course/digon.ts";
@@ -16,7 +16,7 @@ import { digOnWorth, orePrice } from "../mechanics/course/value.ts";
 import { arrivalCost } from "../mechanics/noise/index.ts";
 import { waitsIn } from "../mechanics/noise/waits.ts";
 import type { CourseRun } from "../mechanics/types.ts";
-import { COURSE } from "../mechanics/types.ts";
+import { COURSE, NOISE } from "../mechanics/types.ts";
 
 const KEY = `mech:${COURSE}:${DIG_ON}`;
 const quick: Game = { ...game, content: { ...game.content, enemies: Object.fromEntries(Object.entries(game.content.enemies).map(([k, v]) => [k, { ...v, hp: 1 }])) as Game["content"]["enemies"] } };
@@ -52,8 +52,12 @@ function rewards(): GameState[] {
 }
 
 const pages = rewards();
-/** The first page after a plain or a harder fight of an act. */
-const after = (act: number): GameState => pages.find((s) => s.run.act === act && offer(s) !== undefined)!;
+/** The first page after a plain or a harder fight of an act, with nobody waiting ahead yet. */
+function after(act: number): GameState {
+  const s = cloneState(pages.find((x) => x.run.act === act && offer(x) !== undefined)!);
+  delete (s.run.mech![NOISE] as { waits?: unknown }).waits;
+  return s;
+}
 
 describe("dig on (rule course.dig-on)", () => {
   it("stands on the page after every fight won but a boss's, and on no other page", () => {

@@ -388,4 +388,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["What is a pair?", "What are the pairs at the start?", "Why do I pick two cards at the start?", "What does the first choice do?", "What is the second card in the pair for?", "Why did my first hand have both cards?", "What does the first morning give me?"],
     },
   ],
+  "u:course.dig-on": [
+    {
+      id: "dig-on-pays",
+      q: "Should I dig on after a fight?",
+      a: "When you need the ore more than you fear the act's boss. The button shows both before you press: the ore, and who will wait with the boss, with the health it comes with. It steps in front of the boss on turn 2, so a deck that can fell both is paid for it.",
+      also: [
+        "What does Dig on do?",
+        "What is the Dig on button?",
+        "How do I get more ore after a fight?",
+        "How often can I dig on?",
+        "Who is waiting with the boss?",
+        "Why is there a wolf next to the boss on the map?",
+        "Why does another monster join the boss's fight?",
+      ],
+    },
+  ],
 };

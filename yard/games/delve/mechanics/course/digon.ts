@@ -47,7 +47,7 @@ const madeHere = (run: RunState, r: Json | null): number => {
   return on !== undefined && on.act === run.act && on.stop === standsAt(run) ? on.n : 0;
 };
 
-/** Dig on as it stands on this page, or null where it is not offered. */
+/** Dig on as it stands on this page, or null where no face stands open. With none left (`left` 0) it is no longer offered. */
 export function digOnHere(game: Game, run: RunState, r: Json | null, at?: HubAt): DigOn | null {
   if (at?.screen !== "reward" || at.opening || noiseTuning(game).wonFight !== "waits") return null;
   const won = faceOpen(game, run);
@@ -58,9 +58,9 @@ export function digOnHere(game: Game, run: RunState, r: Json | null, at?: HubAt)
   const pi = placeIndex(placeOf(game, won, def.act));
   const ore = t.digOnOre[pi] ?? 0;
   const made = madeHere(run, r);
-  if ("fault" in noise || ore <= 0 || made >= t.digOnMost) return null;
+  if ("fault" in noise || ore <= 0) return null;
   const wait: Wait = { kind: noise.sends, level: 1 };
-  return { ore, metal: caseData(game, won)?.seam?.metal ?? t.seamMetal[pi]!, wait, more: oneMore(game, run, wait), made, left: t.digOnMost - made };
+  return { ore, metal: caseData(game, won)?.seam?.metal ?? t.seamMetal[pi]!, wait, more: oneMore(game, run, wait), made, left: Math.max(0, t.digOnMost - made) };
 }
 
 /** Its ore as a person says it: "2 bluesilver ore". */
@@ -69,14 +69,14 @@ export const digOnOreWords = (d: Pick<DigOn, "ore" | "metal">): string => `${d.o
 /** Dig on as the course's act between fights: one that may be left, and worth what its ore is less what waits for it. */
 export function digOnMenu(game: Game, run: RunState, r: Json | null, at?: HubAt): HubOffer[] {
   const d = digOnHere(game, run, r, at);
-  return d === null ? [] : [{ payload: DIG_ON, name: "Dig on", price: oneMoreWords(game, run, d.more), gives: digOnOreWords(d), leave: { worth: digOnWorth(game, run, d) } }];
+  return d === null || d.left <= 0 ? [] : [{ payload: DIG_ON, name: "Dig on", price: oneMoreWords(game, run, d.more), gives: digOnOreWords(d), leave: { worth: digOnWorth(game, run, d) } }];
 }
 
 /** Digs on once: the ore goes in the pack and one more goes ahead. */
 export function digOnApply(sim: Sim, r: Json | null): CourseRun {
   const run = sim.state.run;
   const d = digOnHere(sim.game, run, r, { screen: "reward", opening: false });
-  if (d === null) throw new Error("no face stands open to dig on in");
+  if (d === null || d.left <= 0) throw new Error("no face stands open to dig on in");
   const ore = oreOf(r);
   emitMech(sim, COURSE, "dugOn", d.ore, () => `You dig on for ${digOnOreWords(d)}. ${oneMoreWords(sim.game, run, d.more)}.`);
   sendAhead(sim.game, run, d.wait);

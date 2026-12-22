@@ -292,6 +292,8 @@ export type RewardNeeds = {
   readonly openingChars: number;
   /** Each card comes with its partner (pair.tsx): the row is of pairs. */
   readonly pairs?: boolean;
+  /** The face still stands open after the fight (2026-12-22): dig on's control under the marks. */
+  readonly digOn?: boolean;
 };
 
 /** A keepsake offered: its picture, and the control that takes it ("Take" at 14 px). */
@@ -326,6 +328,9 @@ export const REWARD_HEAD_W = 170;
 /** A gain's mark: its glyph and "+21" at 16 px, three to the column's row. */
 export const GAIN = { w: 50, h: TAP } as const;
 
+/** Dig on's height in the column (digon.tsx): a finger's, and room for his health under the figure. */
+export const PHONE_DIG_ON_H = 48;
+
 /**
  * The reward: the heading (and "Take a card." after it) over the next fight's line, the cards offered (or the keepsakes,
  * a row each), and in the column what the fight gave, the forge and Skip. On the run's opening reward, where the forge
@@ -357,6 +362,10 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
     const rows = Math.ceil(need.gains / 3);
     for (let i = 0; i < need.gains; i++) parts.push(part(`gain ${i + 1}`, "explain", { x: col.x + (i % 3) * (GAIN.w + 3), y: top + Math.floor(i / 3) * (GAIN.h + 2), w: GAIN.w, h: GAIN.h }, { px: 16 }));
     top += rows * (GAIN.h + 2) + (rows > 0 ? GAP : 0);
+    if (need.digOn === true) {
+      parts.push(part("dig on", "control", { x: col.x, y: top, w: col.w, h: PHONE_DIG_ON_H }, { px: 14 }));
+      top += PHONE_DIG_ON_H + GAP;
+    }
   }
   let forgeScrolls = false;
   if (need.kind !== "opening" || need.tiles > 0) {

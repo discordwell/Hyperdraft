@@ -13,6 +13,7 @@ import { encounterState } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE } from "../content/statuses.ts";
+import { DIG_ON } from "../mechanics/course/digon.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import type { CourseCaseData, CourseFoeData, CourseRun, HitFlag, Place } from "../mechanics/types.ts";
@@ -174,6 +175,17 @@ class Fight {
   }
   get ore(): CourseRun["ore"] {
     return (this.s.run.mech![COURSE] as unknown as CourseRun).ore;
+  }
+
+  // Dig on, while the face stands open.
+  /** What its button says it gives and costs, or null where it is not offered. */
+  get digOnSays(): { readonly ore: number; readonly health: readonly number[] } | null {
+    const v = observe(this.game, this.s).screen;
+    const h = "hub" in v ? v.hub?.find((x) => x.key === `mech:${COURSE}:${DIG_ON}`) : undefined;
+    return h === undefined ? null : { ore: Number.parseInt(h.gives!, 10), health: [...h.price.matchAll(/\d+/g)].map((m) => Number(m[0])) };
+  }
+  digOn(): this {
+    return this.act(`mech:${COURSE}:${DIG_ON}`);
   }
 
   // The cards the fight offers, once it is won and the forge is left.
@@ -626,6 +638,24 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       // The bluesilver Mattock: no bluesilver raises it, and lake-iron does.
       expect(won({ 2: 99 }).mayRaise("mattock")).toBe(false);
       expect(won({ 3: hard }).raise("mattock").tier("mattock")).toBe(3);
+    },
+  },
+  "dig-on-pays": {
+    says: "fact",
+    shows: "a fight won with no ore dug: each press puts in the pack the ore the button said, and he who then waits has the health it said; past the third it is gone",
+    play: () => {
+      const f = fight(["pick"], { foes: [FRAIL], ore: {} }).work("pick@1");
+      const all = (): number => Object.values(f.ore ?? {}).reduce((a, n) => a + n, 0);
+      let waits: number | null = null;
+      for (let n = 0; n < 3; n++) {
+        const [was, says] = [all(), f.digOnSays!];
+        // The first says who comes, "(16 health)"; each after him, "21 health, not 16".
+        expect([says.health[1] ?? null, says.ore > 0]).toEqual([waits, true]);
+        waits = says.health[0]!;
+        f.digOn();
+        expect(all() - was).toBe(says.ore);
+      }
+      expect(f.digOnSays).toBeNull();
     },
   },
   "skip-pays": {
