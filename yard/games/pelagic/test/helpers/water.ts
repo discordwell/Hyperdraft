@@ -35,6 +35,8 @@ export type Given = {
   /** The hunter's health, and its Sting. */
   readonly health?: number;
   readonly stung?: number;
+  /** Her first turn in place of the second. `dealt`: with what the fight opened on, and nothing set out here. */
+  readonly first?: "set" | "dealt";
 };
 
 type Printed = { readonly key: string; readonly tier: 0 | 1; readonly growth: number };
@@ -76,8 +78,9 @@ export class Water {
       const enemy = enemyId(idOf(k));
       addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null });
     }
-    this.take({ t: "endTurn", payload: "" });
-    this.plant(given, run);
+    if (given.first === undefined) this.take({ t: "endTurn", payload: "" });
+    if (given.first === "dealt") this.refill();
+    else this.plant(given, run);
   }
 
   get es(): EncSim {
