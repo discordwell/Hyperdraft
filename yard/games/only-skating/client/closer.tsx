@@ -6,7 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import type { ActionKey, CardFace, Rect } from "../../../packages/shell/src/game.ts";
+import type { CardFace, Rect } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -20,8 +20,8 @@ import { BAR_H } from "./bar.tsx";
 export const CLOSER = { at: (key: string): string => `closer:${key}`, take: "closer-take" } as const;
 
 /** A thing on its page, the whole of it the control that brings it up (`at`, its name). */
-export function LookAt(props: { readonly at: string; readonly label: string; readonly tip: TipWords; readonly onLook: (key: string) => void; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children: ReactNode }) {
-  const tip = useTip(props.tip);
+export function LookAt(props: { readonly at: string; readonly label: string; readonly tip: TipWords; /** Its wiki page, on a held explanation. */ readonly page?: string; readonly onLook: (key: string) => void; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const tip = useTip(props.tip, props.page === undefined ? {} : { page: props.page });
   return (
     <UiButton control={CLOSER.at(props.at)} label={props.label} tip={tip} onClick={() => props.onLook(props.at)} {...(props.attrs === undefined ? {} : { attrs: props.attrs })} style={{ minWidth: 0, minHeight: 0, textTransform: "none", ...props.style }}>
       {props.children}
@@ -33,7 +33,7 @@ export const BARE: CSSProperties = { padding: 0, border: "none", background: "tr
 
 export type CloseUp = {
   /** The act that takes it, or null where she cannot (her coin does not reach): it can still be looked at. */
-  readonly key: ActionKey | null;
+  readonly key: string | null;
   /** What is looked at: cards side by side (a fix: as it is, then as it becomes), or a thing with a picture, a name and words. */
   readonly show: { readonly cards: readonly CardFace[] } | { readonly picture: ReactNode; readonly name: string; readonly by?: ReactNode; readonly text: string; readonly under?: ReactNode };
   /** A line over the buttons, where the thing's own face does not say it all. */
@@ -43,6 +43,9 @@ export type CloseUp = {
   /** Who made it: the dark gods' things stand in their ink. */
   readonly look?: CSSProperties;
 };
+
+/** The letter of a card and a part on their page, where each stands in its own button: here they stand in none. */
+export const LETTER: CSSProperties = { fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)" };
 
 const ASPECT = 212 / 152;
 const DESK = { card: 440, side: 280, gap: 40, thing: 560 } as const;
@@ -79,7 +82,7 @@ export function Closer(props: { readonly up: CloseUp; readonly room: { readonly 
       onClick={(e) => {
         if (e.target === e.currentTarget) onBack();
       }}
-      style={{ position: "absolute", left: 0, right: 0, bottom: 0, top, zIndex: 3, display: "flex", alignItems: "center", justifyContent: "center", gap: at.gap, padding: pad, boxSizing: "border-box", background: "color-mix(in srgb, var(--back) 80%, transparent)", backdropFilter: "blur(14px)", color: "var(--on-back)" }}
+      style={{ position: "absolute", left: 0, right: 0, bottom: 0, top, zIndex: 3, display: "flex", alignItems: "center", justifyContent: "center", gap: at.gap, padding: pad, boxSizing: "border-box", background: "color-mix(in srgb, var(--back) 80%, transparent)", backdropFilter: "blur(14px)", color: "var(--on-back)", ...LETTER }}
     >
       {"cards" in up.show ? <Cards cards={up.show.cards} room={{ w: props.room.w - 2 * pad - at.side - at.gap, h: Math.min(at.card, h) }} zone={props.zone} arrow={phone ? 18 : 34} text={phone ? 16 : 22} /> : <Thing {...up.show} w={at.thing} phone={phone} {...(up.look === undefined ? {} : { look: up.look })} />}
       <div className="col" style={{ flex: `0 0 ${at.side}px`, alignItems: "stretch", justifyContent: "center", gap: phone ? 10 : 16 }}>

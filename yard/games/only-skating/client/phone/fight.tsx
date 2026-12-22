@@ -18,10 +18,10 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useState, useSyncExternalStore } from "react";
+import { ATTR } from "../../../../packages/shell/src/page.ts";
 import type { ActionKey, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Captions } from "../../../../packages/shell/src/ui/Caption.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
@@ -42,7 +42,8 @@ import { HandStamp } from "../line.tsx";
 import type { FightLayout, Shape } from "../shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
-import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, nameInSight, nameNeeds, placeIn, presentedHand, saidUnder, standing } from "../table.tsx";
+import { encounterOf, faceOf, foePlate, heroPlate, inPlayRect, intentOf, laidFoes, nameInSight, nameNeeds, placeIn, presentedHand, standing } from "../table.tsx";
+import { LETTER } from "../closer.tsx";
 import { PhoneBar } from "./bar.tsx";
 import { SmallCard } from "./card.tsx";
 import { PhoneLine } from "./line.tsx";
@@ -221,6 +222,48 @@ function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "
   );
 }
 
+/** The stage between Scuff and the foes' part, under the line: where nobody stands and no intent is drawn. */
+export function besideHer(l: Pick<FightLayout, "hero" | "line">): Rect {
+  const x = Math.round(l.hero.feet.x + l.hero.height * 0.55);
+  const y = l.line.y + l.line.h + PHONE.gap;
+  return { x, y, w: l.line.x + l.line.w - x, h: Math.max(0, l.hero.plate.y - y) };
+}
+
+/**
+ * What is said over the stage on a phone: the first to speak in the room beside Scuff (`besideHer`), the name over the
+ * words, and what is added after (the Last Park's rule) under her plate. Regression (2026-12-22): said across the stage
+ * under the line, it stood over Scuff, and a long line over the first foe's intent.
+ */
+function SaidBeside(props: { readonly lines: ReturnType<typeof saidLines>; readonly l: FightLayout; readonly box: Props["box"]; readonly attrs: Readonly<Record<string, string>> }) {
+  const says: { by: string | null; texts: string[] }[] = [];
+  for (const x of props.lines) {
+    const last = says.at(-1);
+    if (last !== undefined && last.by === x.by) last.texts.push(x.text);
+    else says.push({ by: x.by, texts: [x.text] });
+  }
+  const { l, box } = props;
+  const r = besideHer(l);
+  const place = (i: number): CSSProperties => (i === 0 ? { left: r.x, top: r.y, maxWidth: r.w } : { left: l.hero.plate.x, bottom: box.size.h - l.bandTop + 2, maxWidth: l.hero.plate.w });
+  return (
+    <div {...props.attrs} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-live)" }}>
+      {says.map((s, i) => (
+        <div key={i} data-region="captions" style={{ position: "absolute", ...place(i), boxSizing: "border-box", padding: "3px 8px 4px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: "var(--fs-sm)", lineHeight: 1.2 }}>
+          {s.by !== null && (
+            <span data-words="line" className="display" style={{ display: "block", fontSize: PHONE.rules, lineHeight: 1.2, opacity: 0.85 }}>
+              {s.by}
+            </span>
+          )}
+          {s.texts.map((t, k) => (
+            <p key={k} {...{ [ATTR.caption]: "" }} data-words="line" style={{ display: "inline", margin: 0 }}>
+              {t}{" "}
+            </p>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function PhoneFight(props: Props) {
   const { model: m, send, box } = props;
   const [pressed, setPressed] = useState<number | null>(null);
@@ -321,11 +364,9 @@ export function PhoneFight(props: Props) {
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.0 }} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} unit={0.62} />
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box))} />}
+      {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
       {(m.said != null || (m.greeted !== true && spokenLines(enc.stage.line).length > 0)) && (
-        <div {...(m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" })} style={{ ...at(saidUnder({ x: l.line.x, y: l.line.y + l.line.h + PHONE.gap, w: Math.min(box.size.w - 2 * PHONE.edge, Math.max(l.line.w, box.size.w * 0.5)), h: 1 }, held.inPlay.length)), display: "flex", justifyContent: "flex-start", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
-          {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
-          <Captions lines={m.said != null ? saidLines(m.said, mech) : openingLines(enc, o.run.act)} />
-        </div>
+        <SaidBeside lines={m.said != null ? saidLines(m.said, mech) : openingLines(enc, o.run.act)} l={l} box={box} attrs={m.said != null ? { "data-said": m.said.ev } : { "data-spoken": "" }} />
       )}
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>
         <div style={{ position: "absolute", left: PHONE.edge, top: Math.max(0, (bandH - 2 * PILE - 4) / 2), display: "flex", gap: 4, alignItems: "flex-start" }}>
@@ -375,7 +416,7 @@ export function PhoneFight(props: Props) {
       </div>
       {/* The card up or under the finger, whole, over the plates its top reaches: it is what is being read. */}
       {peeked !== null && (
-        <div data-peek="" aria-hidden="true" style={{ position: "absolute", left: clamp(l.hand.x + peeked.slot.x, PHONE.edge, box.size.w - PHONE.edge - peekW), top: l.hand.y + card.h - peekH, width: peekW, height: peekH, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
+        <div data-peek="" aria-hidden="true" style={{ position: "absolute", left: clamp(l.hand.x + peeked.slot.x, PHONE.edge, box.size.w - PHONE.edge - peekW), top: l.hand.y + card.h - peekH, width: peekW, height: peekH, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))", ...LETTER }}>
           <Card face={faceOf(peeked.card, -1)} w={peekW} h={peekH} zone="peek" playable={peeked.card.playable} kindWord={false} />
         </div>
       )}

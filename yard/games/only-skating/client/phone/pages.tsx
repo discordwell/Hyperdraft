@@ -28,7 +28,7 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { MapKey, ZineMap, keyFaces, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
-import { GodsAnswer, Offer, WalkOn, deckTricks, godsAnswer, godsLine, offerParts } from "../offer.tsx";
+import { GodsAnswer, Offer, WalkOn, blessingCloser, deckTricks, godsAnswer, godsLine, offerParts } from "../offer.tsx";
 import { OfferNotes, PartNote } from "../pops.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
@@ -116,10 +116,11 @@ function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }
   // looker-screen 3: it stood below the fold on every page that offered it, under the gods' line and one gift).
   const walk = offer.length === 0 ? null : offerParts(offer, o.gods.arm).walk;
   const rect = { x: 0, y: 0, w, h: walk === null ? h : h - PHONE.tap - PHONE.edge };
-  return (
+  const gifts = { offer, gods: o.gods, act: o.run.act, deck: deckTricks(o), rect };
+  const column = (look: (key: string) => void) => (
     <div className="col" style={{ position: "absolute", right: 0, top: PHONE.bar, width: props.w, bottom: 0, gap: 0, borderLeft: "var(--stroke-hair) solid var(--line)" }}>
       <div ref={list} data-region="offer-column" style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", margin: PHONE.edge, ...(walk === null ? {} : { marginBottom: 0 }) }}>
-        {offer.length === 0 ? said === null ? null : <GodsAnswer rect={rect} line={said} /> : <Offer offer={offer} gods={o.gods} act={o.run.act} deck={deckTricks(o)} rect={rect} say={said ?? godsLine(o.run.act)} walkApart />}
+        {offer.length === 0 ? said === null ? null : <GodsAnswer rect={rect} line={said} /> : <Offer {...gifts} say={said ?? godsLine(o.run.act)} walkApart onLook={look} />}
       </div>
       <ScrollMore list={list} name="offer-column" />
       {walk !== null && (
@@ -129,6 +130,7 @@ function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }
       )}
     </div>
   );
+  return <WithCloser room={props.box.size} zone="offer" find={(key) => blessingCloser(gifts, key)} page={column} />;
 }
 
 /** A way on's plain word: Skip, Leave, Done; any other by the engine's name for it (views.tsx's words). */
@@ -397,6 +399,11 @@ function HomeBehind(props: Props) {
   );
 }
 
+/** A part offered (the shell's ThingOffer) on a phone: its picture's share of the width it is given, what stands round the picture, and the least the picture is drawn. */
+const PART_PICTURE = 0.32;
+const PART_FRAME = 26;
+const PART_LEAST = 44;
+
 function PhoneReward(props: Props) {
   const m = props.model;
   const o = pageObs(m);
@@ -414,6 +421,9 @@ function PhoneReward(props: Props) {
   // Two parts or fewer side by side where the column is wide; else one under another, the column scrolling.
   const across = relics.length > 0 && relics.length * Math.min(phoneOfferWidth(relics.length), 240) + (relics.length - 1) * PHONE.gap <= r.w;
   const relicW = across ? Math.floor((r.w - (relics.length - 1) * PHONE.gap) / relics.length) : r.w;
+  // One under another, their pictures as small as lets every part and Leave stand in the page at once.
+  const tile = Math.floor((r.h - top - PHONE.tap - relics.length * PHONE.gap) / Math.max(1, relics.length)) - PART_FRAME;
+  const partW = across ? relicW : Math.min(relicW, Math.round(Math.max(PART_LEAST, tile) / PART_PICTURE));
   return (
     <Page {...props} region="reward" behind={home ? <HomeBehind {...props} /> : <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
       {won && <FightWon coin={m.won!} cut={m.cut ?? null} phone />}
@@ -428,7 +438,7 @@ function PhoneReward(props: Props) {
       {relics.length > 0 && (
         <div data-region="options" style={{ display: "flex", flexDirection: across ? "row" : "column", width: "100%", gap: PHONE.gap, alignItems: "stretch", justifyContent: "center", flexShrink: 0 }}>
           {relics.map((x) => (
-            <ThingOffer key={x.relic} thing={{ picture: ART.part(x.relic), name: x.name, text: x.text }} actionKey={keep(x.relic)} width={relicW} take={{ title: `Take ${x.name}`, line: "It works for the rest of the run." }} moveOn="relic" style={{ flex: across ? "1 1 0" : "none" }} />
+            <ThingOffer key={x.relic} thing={{ picture: ART.part(x.relic), name: x.name, text: x.text }} actionKey={keep(x.relic)} width={partW} take={{ title: `Take ${x.name}`, line: "It works for the rest of the run." }} moveOn="relic" style={{ flex: across ? "1 1 0" : "none" }} />
           ))}
         </div>
       )}

@@ -42,7 +42,7 @@ import { PHONE_PAGES } from "./phone/pages.tsx";
 import type { CloseUp } from "./closer.tsx";
 import { BARE, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
-import { CUT_WORDS, GodsAnswer, Offer, deckTricks, godsAnswer, godsLine } from "./offer.tsx";
+import { CUT_WORDS, GodsAnswer, Offer, blessingCloser, deckTricks, godsAnswer, godsLine } from "./offer.tsx";
 import type { Answer, EndingKey, Model, PhonePages, Shape, SkateObs } from "./shape.tsx";
 import { ART, FIG, PLATE, TERM, VALUE, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
 import type { ShelfCard, Size } from "./shop.tsx";
@@ -118,7 +118,8 @@ function BandOffer(props: Props & { readonly o: SkateObs | null }) {
   // written and never shown); else they make the offer.
   const said = answer === null ? null : godsAnswer(o.run.act, answer);
   if (offerOf(o).length === 0) return said === null ? null : <GodsAnswer rect={rect} line={said} />;
-  return <Offer offer={offerOf(o)} gods={o.gods} act={o.run.act} deck={deckTricks(o)} rect={rect} say={said ?? godsLine(o.run.act)} />;
+  const offer = { offer: offerOf(o), gods: o.gods, act: o.run.act, deck: deckTricks(o), rect };
+  return <WithCloser room={props.box.size} zone="offer" find={(key) => blessingCloser(offer, key)} page={(look) => <Offer {...offer} say={said ?? godsLine(o.run.act)} onLook={look} />} />;
 }
 
 /** Every legal action a page draws no other control for, each a button with its plain word. */

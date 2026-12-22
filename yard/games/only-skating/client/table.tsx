@@ -27,14 +27,15 @@ import { FOES } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, GOD_TRICK_OF, type ManagementView } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
-import { cardLineOf, kindOf } from "../mechanics/line/data.ts";
+import { THIRD } from "../mechanics/line/cardop.ts";
+import { cardFxOf, cardLineOf, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/glance.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { debtMeans, godName, owedWords } from "./offer.tsx";
 import { phoneLayoutOf } from "./phone/table.ts";
 import type { FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
-import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, pageObs, placeOfFight } from "./shape.tsx";
+import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
 import type { Span } from "./spans.ts";
 import { SPANS } from "./spans.ts";
@@ -569,11 +570,22 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   });
   const inPlay = (v?.habits ?? []).flatMap((uid) => {
     const f = faces.get(uid as unknown as number);
-    return f === undefined ? [] : [faceOf(f)];
+    return f === undefined ? [] : [counting(faceOf(f), mechOf(m.shown ?? m.obs)?.line.tricksThisTurn ?? 0)];
   });
   // Before the fight's first turn has folded in, the piles are not dealt yet: their counts are not known, not 0.
   if (v === null || v.turn === 0) return { hand, draw: null, discard: null, inPlay };
   return { hand, draw: v.unseen.length, discard: v.discard.length, inPlay };
+}
+
+/**
+ * A Style in play that waits for a turn's third trick says how far along the turn is, "Quick Feet 2/3". Regression
+ * (2026-12-22): a hand trick, a flip and two plain cards went by and Quick Feet did nothing, for a plain card is no
+ * trick, and nothing on the screen said so.
+ */
+function counting(f: CardFace, tricks: number): CardFace {
+  const def = game.content.cards[f.id as keyof typeof game.content.cards];
+  if (def === undefined || !(cardFxOf(def)?.fx.flat() ?? []).some((x) => x.on === "third")) return f;
+  return { ...f, title: `${f.title}${f.upgraded ? "+" : ""} ${tricks % THIRD}/${THIRD}`, upgraded: false };
 }
 
 /** A card's line data, or null where it has none or the line cannot read it yet. */
