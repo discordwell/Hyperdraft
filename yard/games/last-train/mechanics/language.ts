@@ -65,7 +65,8 @@
  * - `hitCars`: the carriages that have dealt damage in it. `blockCars`: those that have gained you Block in it.
  *
  * The turn:
- * - `repeatsTurn`: the times a carriage has activated again. `cardsPlayed`: cards played, the one being played among them.
+ * - `repeatsTurn`: the times a carriage has activated again. `repeatsSince`: those since this carriage last activated,
+ *   this activation among them if it is one: what it has counted once it counts no more. `cardsPlayed`: cards played, the one being played among them.
  *   `laid`: cards laid on the train, still to couple or coupled.
  * - `drawn`: cards drawn, the turn's first hand among them. `drawnPast`: those drawn past that hand.
  * - `heatTurn`: the Heat your train and your hand have made. `spentTurn`: the Heat you have spent.
@@ -96,7 +97,7 @@
  */
 export type Tally =
   | "heatRun" | "heatCars" | "otherHeatCars" | "aheadHeat" | "hitCars" | "blockCars"
-  | "repeatsTurn" | "cardsPlayed" | "laid" | "drawn" | "drawnPast" | "heatTurn" | "spentTurn"
+  | "repeatsTurn" | "repeatsSince" | "cardsPlayed" | "laid" | "drawn" | "drawnPast" | "heatTurn" | "spentTurn"
   | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "foeHits"
   | "cinders" | "hand" | "cars" | "full" | "atBack" | "wallCars" | "colours"
   | "cows" | "cowCars" | "cowsThere" | "named" | "flagged" | "goesForTrain"

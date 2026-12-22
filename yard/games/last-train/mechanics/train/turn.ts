@@ -82,6 +82,7 @@ export function copyTrain(s: TrainState): TrainState {
       asked: { ...turn.asked },
       used: { ...turn.used },
       acted: { ...turn.acted },
+      since: { ...turn.since },
       cards: [...turn.cards],
       less: { ...turn.less },
       kept: [...turn.kept],

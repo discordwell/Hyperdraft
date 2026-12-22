@@ -273,7 +273,8 @@ export type EndStep = "laid" | "lever" | "end" | "hand";
  *   them), and so on.
  * - `asked`: for a listener that answers only some of the times (`Which`), how many it could have answered so far. `used`:
  *   how often a rule with a limit (`first`, `uses`) has been used. Both by the rule's own key (`holds.ts` `keyOf`).
- * - `acted`: the times each card's carriage has activated: one that does again is a repeat, whatever set it off.
+ * - `acted`: the times each card's carriage has activated: one that does again is a repeat, whatever set it off. `since`:
+ *   by the card, the repeats there were as its carriage last activated (`of`), and how many of them had come since the time before (`n`).
  * - `cards`: the cards played, in order. `less`: how much less a card in the hand costs this turn, by card. `back`: the
  *   card being played comes back to the hand once it is done. `kept`: the cards already in the hand as the turn started,
  *   before its draw: they were not drawn.
@@ -308,6 +309,7 @@ export type TurnTally = {
   asked: Record<string, number>;
   used: Record<string, number>;
   acted: Record<string, number>;
+  since: Record<string, { readonly n: number; readonly of: number }>;
   cards: number[];
   less: Record<string, number>;
   back: number | null;

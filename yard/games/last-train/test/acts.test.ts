@@ -517,7 +517,7 @@ describe("the acts of a Coupled face", () => {
   });
 
   // Regression (a player's look, 2026-12-21): Open Her Up ran every carriage again and a Flywheel counted none of them.
-  it("a coupled Flywheel counts every carriage that has activated again this turn, and in a highball that is all of them", () => {
+  it("a coupled Flywheel counts the carriages that have activated again since it last did, each once, and in a highball that is all of them", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "brace");
     car(ctx, f, 2, 2, "double_shift");
@@ -525,7 +525,7 @@ describe("the acts of a Coupled face", () => {
     runTrain(ctx, "run");
     runTrain(ctx, "highball");
     // The pass: Brace again by Double Shift, 1. The highball: Brace, Double Shift, Brace once more and the Flywheel itself, 4 more.
-    expect([hitsBy(f, fly), repeats(ctx)]).toEqual([[3 * 1, 3 * 5], 5]);
+    expect([hitsBy(f, fly), repeats(ctx)]).toEqual([[3 * 1, 3 * 4], 5]);
   });
 
   it("uncouples the carriage behind it to the hand, and the run goes on without it", () => {

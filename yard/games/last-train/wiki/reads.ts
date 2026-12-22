@@ -99,6 +99,7 @@ const TALLY_TERMS: Readonly<Record<Tally, TermId | null>> = {
   hitCars: T.pass,
   blockCars: T.block,
   repeatsTurn: T.repeat,
+  repeatsSince: T.repeat,
   cardsPlayed: T.play,
   laid: T.lay,
   drawn: T.drawPile,

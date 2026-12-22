@@ -230,7 +230,7 @@ export const mayAnswer = (hears: string): boolean => (MAY_ACTIVATE as readonly s
 
 export const PASS: Family<
   "activate" | "swap" | "highball" | "sitOut" | "tune" | "copy" | "drag",
-  "repeatsTurn" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "cars" | "full" | "atBack",
+  "repeatsTurn" | "repeatsSince" | "colours" | "ownRepeats" | "frontRepeats" | "itsFires" | "cars" | "full" | "atBack",
   "pass" | "repeat" | "turnStart" | "turnEnd",
   "twice" | "moreCars" | "highballCost" | "alightTimes" | "worksBoarded" | "morePasses" | "mirror" | "tuned" | "boxcars" | "noWideOpen" | "dragSlips"
 > = {
@@ -278,6 +278,15 @@ export const PASS: Family<
       each: "repeat this turn",
       many: "repeats this turn",
       asks: (least) => (least === 1 ? "if a carriage has repeated this turn" : `if carriages have repeated ${numberWord(least)} times this turn`),
+      mean: 1,
+      found: 0.5,
+      grows: SCALE_COUNTS.repeats,
+    },
+    repeatsSince: {
+      reads: (ctx, d) => (d.at.face === "bolted" ? 0 : (ctx.s.turn.since[String(d.at.card)]?.n ?? 0)),
+      each: "repeat since it last activated this turn",
+      many: "repeats since it last activated this turn",
+      asks: (least) => (least === 1 ? "if a carriage has repeated since it last activated this turn" : `if carriages have repeated ${numberWord(least)} times since it last activated this turn`),
       mean: 1,
       found: 0.5,
       grows: SCALE_COUNTS.repeats,
