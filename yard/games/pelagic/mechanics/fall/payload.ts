@@ -41,10 +41,8 @@ function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownS
   if (o.kind === "w") return null;
   if (o.kind === "r") return has(es, s, f, "rise") ? null : `${who} has no Rise, or no card to rise as.`;
   if (o.guards !== undefined) {
-    // A dark hunter's strikes are not known to the last, so any of them may be guarded; nor is one, as the turn is read
-    // ahead, that shows nothing at all.
-    const hunter = theHunter(es);
-    const dark = shown.some((x) => x.hidden === true) || (hunter !== null && enemyByUid(es, hunter)?.intent === null);
+    // A dark hunter's strikes are not known to the last, so any of them may be guarded.
+    const dark = shown.some((x) => x.hidden === true);
     if (!shown.some((x) => x.ref === o.guards) && !(dark && typeof o.guards === "string")) return typeof o.guards === "string" ? `The hunter shows no such strike for ${who} to guard.` : `${foeName(o.guards, es)} shows no strike for ${who} to guard.`;
   }
   if (o.kind === "g") {
@@ -57,10 +55,14 @@ function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownS
   return f.tapped ? `${who} is tapped this round.` : `${who} joined this turn: it may guard or wait, and cannot strike or eat.`;
 }
 
-/** The orders of these the round takes: each one that is legal now. One that waits needs none. */
+/**
+ * The orders of these the round takes: each one that is legal now. One that waits needs none. One that strikes or eats and
+ * then guards does the first alone where there is no such strike to guard: on a forecast's copy a dark hunter shows none.
+ */
 export function ordersTaken(es: EncSim, s: FallState, orders: readonly Order[]): readonly Order[] {
   const shown = shownStrikes(es);
-  return orders.filter((o) => o.kind !== "w" && orderProblem(es, s, o, shown) === null);
+  const taken = (o: Order): readonly Order[] => (orderProblem(es, s, o, shown) === null ? [o] : o.guards !== undefined && o.kind !== "g" ? taken({ follower: o.follower, kind: o.kind }) : []);
+  return orders.filter((o) => o.kind !== "w").flatMap(taken);
 }
 
 /** How many cards she must give up on these orders: the hand over its limit, with those that rise in it. */

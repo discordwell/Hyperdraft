@@ -14,9 +14,8 @@ import { endAhead, fallView } from "../mechanics/fall/observe.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { Ahead, Told, ToldOf } from "../mechanics/types.ts";
 import { FALL, FALL_EV } from "../mechanics/types.ts";
-import { fallIn, fightOf, read } from "./helpers/fight.ts";
-import { eat, stage, strike, withHunt } from "./helpers/hunt.ts";
-import { Water } from "./helpers/water.ts";
+import { endTurn, fallIn, fightOf, read } from "./helpers/fight.ts";
+import { eat, stage, strike, wait, withHunt } from "./helpers/hunt.ts";
 
 /** A small keyed generator: the test's own picks, the same on every machine. */
 function dice(seed: number): (n: number) => number {
@@ -129,12 +128,14 @@ describe("what an action is said to do", () => {
     expect(n.left).toBeLessThan(n.past / 20);
   }, 120_000);
 
-  // Regression (found 2026-12-22): one told to strike and still guard a dark hunter's strike was shown doing neither.
-  it("is its strike too where it strikes and still guards what a dark hunter hides", () => {
-    const w = new Water({ hunt: "a2-first-lamp", floor: ["rockfish"] });
-    w.s.flags["turn.wake"] = 1;
-    const told = ahead(w.game, w.state, { t: "endTurn", payload: "100:s>h" })!.told.map((t) => t.ev);
-    expect(told.slice(0, 2)).toEqual(["block", "blow"]);
+  it("tells the strike and the meal of one that then guards a dark hunter's strike", () => {
+    // Regression (the client's after test, 2026-12-22): the copy she looks ahead on shows no strike of a dark hunter's, and the whole order went with the guard.
+    const g = withHunt(game, { dark: true, turns: [[wait], [strike(9, "heavy")]] });
+    const s = stage(g, { fall: 3, floor: [{ power: 3, toughness: 9, wake: true }, { power: 1, toughness: 9, wake: true }] });
+    const orders = "1:s>h,2:e>h";
+    const said = ahead(g, s, { t: "endTurn", payload: orders })!;
+    expect(said.told.map((t) => t.ev)).toEqual(expect.arrayContaining([FALL_EV.eat, FALL_EV.strike]));
+    expect(said.told.slice(0, said.hunt!)).toEqual(happened(endTurn(g, s, orders).events).told.slice(0, said.hunt!));
   });
 
   it("is told well within a frame of the screen on a busy floor, and so is the whole view", () => {
