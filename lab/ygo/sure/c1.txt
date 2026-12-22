@@ -1,1 +1,0 @@
-# 16:06 ~/lab/ygo/sure/n2 count.py ~/lab/ygo/sure/data/g1.jsonl ~/lab/ygo/sure/data/c1.json 100000

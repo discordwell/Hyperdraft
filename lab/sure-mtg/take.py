@@ -3,7 +3,7 @@ from judge import *
 import glob
 lane,lanes,secs,src,wd,dd,tries=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),*sys.argv[4:7],int(sys.argv[7]); s0=int(sys.argv[8]) if len(sys.argv)>8 else 1; tier=sys.argv[9] if len(sys.argv)>9 else "hard"; end=time.time()+secs
 ms={m["k"]:m for f in glob.glob(src+"/?") for l in open(f) if l.startswith("{") for m in [json.loads(l)]}
-def rd(d): return [] if d=="-" else [r for f in glob.glob(d+"/?") for l in open(f) if l.startswith("{") and "T" in (r:=json.loads(l))]
+def rd(d): return [] if d=="-" else [r for f in glob.glob(d+"/?") for l in open(f) if l.startswith("{") and "T" in (r:=json.loads(l)) and not(d==wd and any("Map" in l[1] for l in r["line"] or []))]
 jobs=[("win",r) for r in rd(wd) if r["sure"]]+[("death",r) for r in rd(dd) if r["averted"] and not r["sure"]]
 jobs.sort(key=lambda j:(j[1]["k"],j[1]["T"],j[0])); jobs=jobs[lane::lanes]
 def turn(w,seat,kind,seed):

@@ -21,7 +21,7 @@ for i, line in enumerate(open(src)):
             try: sure = s.moves(h)
             except exact.Full: sure, full = None, full + 1
             t1 = time.time()
-            alive = exact.alive_moves(h, me) if h.round >= 9 else None
+            alive = exact.alive_moves(h, me) if h.round >= 8 else None
             t2 = time.time()
             slow = max(slow, t2 - t)
             f.write(json.dumps({'match': i, 'ply': ply, 'round': h.round, 'phase': h.phase, 'me': me, 'move': mv, 'legal': legal, 'sure': sure,

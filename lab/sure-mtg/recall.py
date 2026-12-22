@@ -5,7 +5,7 @@ from judge import *
 from src.ai.mtg import win
 import glob
 ms={m["k"]:m for f in glob.glob(src+"/?") for l in open(f) if l.startswith("{") for m in [json.loads(l)]}
-R=[r for f in glob.glob(wd+"/?") for l in open(f) if l.startswith("{") for r in [json.loads(l)]]; S={(r["k"],r["T"]):r for r in R if r.get("sure")}; done={r["done"] for r in R if "done" in r}
+R=[r for f in glob.glob(wd+"/?") for l in open(f) if l.startswith("{") for r in [json.loads(l)]]; S={(r["k"],r["T"]):r for r in R if r.get("sure") and not any("Map" in l[1] for l in r["line"])}; done={r["done"] for r in R if "done" in r}
 got=need=0; ts=[]; cold=[]; c=0
 for k in sorted(done):
     m=ms[k]; w=None; at=0

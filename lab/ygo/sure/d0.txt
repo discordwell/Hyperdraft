@@ -1,7 +1,0 @@
-# 16:03 ~/lab/ygo/sure/n2 deaths.py ~/lab/ygo/sure/data/t0.jsonl ~/lab/ygo/sure/data/d0.json 20000 2000
-matches 10 turns 130 lost to what lies open if it ends at once 14 | as the bot ended it 4 of those died next turn 4 | turns with a way out 14 taken 12 secs 1 slowest 0.22
-no way out ['monarch', 'monarch'] 1002 turn 19 idle too died None
-LEFT ['burn', 'burn'] 1003 turn 11 ONLY AFTER ITS MOVES died []
-no way out ['monarch', 'monarch'] 1002 turn 19 idle too died None
-LEFT ['burn', 'burn'] 1003 turn 11 ONLY AFTER ITS MOVES died []
-# done 16:03

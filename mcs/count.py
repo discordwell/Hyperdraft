@@ -3,10 +3,10 @@ import sys; sys.argv, A = ["x"], sys.argv
 from lab import *
 import src.ai.minecraft.oracle as O
 LOOK = 100000
-def win(w, seat, room=LOOK):
-    """Does ``seat``, to move, win this turn for sure by what it sees? (line, tried, all seen, hope)"""
-    st = O.blind(w, seat)
-    return (*O.sure(st, seat, room), round(O.hope(st, seat), 2))
+def win(w, eyes, room=LOOK):
+    """Does the side to move win this turn for sure, by what ``eyes`` see? (line, tried, all seen, hope)"""
+    st = O.blind(w, eyes)
+    return (*O.sure(st, w.me, room), round(O.hope(st, w.me), 2))
 def holds(st, seat, line):
     """Whether this very line wins from here too."""
     c = st.copy()
@@ -28,7 +28,7 @@ def escapes(w, seat, kill, was, most=300, wide=60):
         if k in met or any(a[0] == "play" and a[1][0] == "?" for a in line): continue
         met.add(k); n += 1
         if n > most: break
-        b = O.blind(c, foe)
+        b = O.blind(c, seat)
         if any(holds(b, foe, x) for x in kills): continue
         x, _, full = O.sure(b, foe, 4000)
         if x is None and not full: x, _, full = O.sure(b, foe, LOOK)
@@ -44,10 +44,10 @@ def look(x):
         r.update(sure=line, tried=tried, full=full, hope=h, won=won)
         if i + 1 < len(turns):
             after = worlds[i + 1]
-            l2, t2, f2, h2 = win(after, 1 - me)
+            l2, t2, f2, h2 = win(after, me)
             r.update(dead=l2, dtried=t2, dfull=f2, dhope=h2)
             if l2 is not None and line is None:
-                r["escape"], r["looked"], r["sound"] = escapes(w, me, l2, O.key(O.blind(after, 1 - me)))
+                r["escape"], r["looked"], r["sound"] = escapes(w, me, l2, O.key(O.blind(after, me)))
                 r["lost_next"] = i + 1 == len(turns) - 1 and x["over"] == 1 - me
         rows.append(r)
     return rows

@@ -9,7 +9,7 @@ import old_bot
 part, seconds, out = int(sys.argv[1]), float(sys.argv[2]), sys.argv[3]
 stop = time.time() + seconds
 pairs = [p for p in R.pairings() if p[0] != p[1]]
-k = part
+k = part + (int(sys.argv[4]) if len(sys.argv) > 4 else 0)
 with open(out, 'w') as f:
     while time.time() < stop:
         seed = 50000 + k

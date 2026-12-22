@@ -9,7 +9,7 @@ def one(a):
     for k in range(K):
         c = w.copy(); acts, t = turn(Lab(level, 9000 + k), c); th.append(t); ends.append(acts)
         if kind == "sure": got += c.over == me
-        else: got += c.over == me or c.over is None and win(c, 1 - me, 40000)[0] is None
+        else: got += c.over == me or c.over is None and win(c, me, 40000)[0] is None
     return kind, x["seed"], i, got, th, ends[0]
 if __name__ == "__main__":
     games = {}

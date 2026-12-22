@@ -15,7 +15,7 @@ def threat(g, me, nodes=3000, why=False):
     if W.hopeless(w, foe): return False
     s = W.Search(foe, g.turn if g.mover != me else g.turn + 1, nodes)
     if s.wins(w): return True
-    return False if s.whole else None
+    return False if (s.nodes > 0) else None
 def passed(g, me, t): return g.over or g.turn != t or C.mover(g) != me
 def save(g0, me, nodes, nohelp=None):
     """A line of me's that surely leaves no death in sight (or wins); (line, asked)"""

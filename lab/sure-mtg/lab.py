@@ -25,8 +25,12 @@ class Watched:
         with counted(s.ids): r=PORT.apply(s.g,Action(aid,"","x"))
         if r.ok: s.log.append(aid)
         return r
+MAKE=BB
+if os.environ.get("OLD"):       # the bot as it was (old/mtg_old), on this tree's rules
+    import src.ai; src.ai.__path__.append('~/lab/sure-mtg/old')
+    from src.ai.mtg_old import bot as MAKE
 def bot(seat,tier,seed,clocked=True):
-    b=BB.Bot(seat,tier,bot_rng(seed))
+    b=MAKE.Bot(seat,tier,bot_rng(seed))
     if clocked: b.patience=Patience(tier); b.clock=b.patience
     return b
 def ask(b,g,d):

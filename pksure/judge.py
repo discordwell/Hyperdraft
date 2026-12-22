@@ -21,8 +21,19 @@ def turns(m):
     if not g.over: print('not over', m['i'], g.turn)
 def won_in(m, turn): return m['turns'] == turn
 POL = None
-class ByPolicy(W.Search):
-    """The same question with every move the rules allow, in the order of what the learnt policy would do."""
+class ByPolicy:
+    """The same question with every move the rules allow, in the order of what the learnt policy would do. Its own code."""
+    def __init__(self, me, last, nodes): self.me, self.last, self.nodes, self.whole = me, last, nodes, True
+    def wins(self, g):
+        if g.over: return g.winner == self.me
+        if g.turn > self.last: return False
+        if C.mover(g) != self.me: return g.asked is not None and all(self.wins(W.made(g, mv)) for mv in C.moves(g))
+        return self.line(g) is not None
+    def coins(self, g, mv):
+        for c in W.COINS:
+            a = g.copied(); a.rng = c; C.make(a, mv); W._forget(g, a)
+            if not self.wins(a): return False
+        return True
     def line(self, g):
         global POL
         POL = POL or Policy()
@@ -37,14 +48,10 @@ class ByPolicy(W.Search):
                 self.nodes -= 1
                 after = W.made(here, mv)
                 if any(b['do'] == 'flip' for b in after.beats):
-                    if self.on_every_coin(here, mv): return (*line, mv)
+                    if self.coins(here, mv): return (*line, mv)
                     continue
-                if after.over:
-                    if after.winner == self.me: return (*line, mv)
-                    continue
-                if after.turn > self.last: continue
-                if C.mover(after) != self.me:
-                    if self.on_every_answer(after): return (*line, mv)
+                if after.over or after.turn > self.last or C.mover(after) != self.me:
+                    if self.wins(after): return (*line, mv)
                     continue
                 k = W.key(after)
                 if k not in met:
@@ -68,9 +75,9 @@ def judged(m, ask):
             t = time.perf_counter()
             s = W.Search(me, g.turn, ask.nodes); line = s.line(W.blind(g, me))
             r |= dict(nodes=ask.nodes - s.nodes, ms=round(1000 * (time.perf_counter() - t)))
-            if line is None and ask.policy and not s.whole:
+            if line is None and ask.policy and not (s.nodes > 0):
                 p = ByPolicy(me, g.turn, ask.policy); line = p.line(W.blind(g, me)); r['by'] = 'policy'
-            r['sure'] = 'win' if line else 'none' if s.whole else 'unknown'
+            r['sure'] = 'win' if line else 'none' if (s.nodes > 0) else 'unknown'
             if line: r['line'] = names(g, line)
         yield r
 def work(ask, k):

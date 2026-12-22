@@ -54,7 +54,7 @@ def shape(g,seat):
     st=g.state; tab=sorted((o.controller,o.name,bool(o.state.tapped),str(sorted(o.state.counters.items())),(get_power(o,st),get_toughness(o,st),o.state.damage,bool(o.state.summoning_sickness),tuple(sorted(k for k in C.KEYWORDS if has_ability(o,k,st)))) if is_creature(o,st) else ()) for o in map(st.objects.get,st.zones["battlefield"].objects))
     ch=st.pending_choice
     return str((g.turn_manager.phase,tab,sorted(st.objects[o].name for o in st.zones["hand_"+seat].objects),[p.life for p in st.players.values()],len(st.zones["graveyard_"+seat].objects),st.lands_played_this_turn if not isinstance(st.lands_played_this_turn,dict) else dict(st.lands_played_this_turn),ch and (ch.choice_type,ch.source_id,str(ch.options))))
-WAIT={"Disdainful Stroke","It'll Quench Ya!","Negate","No More Lies","Spell Snare"}
+WAIT={"Map","Map Token","Disdainful Stroke","It'll Quench Ya!","Negate","No More Lies","Spell Snare"}
 class Judge:
     def __init__(s,game,seat,hand=True,seed=1,quiet=False):
         """``hand``: whether ``seat``'s hand counts (not for the other side's next turn)."""
@@ -139,7 +139,7 @@ class Judge:
                 if not PORT.apply(w,a).ok: continue
                 for w2,k2,l2 in s.settle(w,known,line+[(a.id,a.label)]):
                     sh=shape(w2,s.seat)
-                    if sh in seen: continue
+                    if sh in seen and w2.state.pending_choice is None: continue
                     seen.add(sh); m2,at2=margin(w2,s.seat); s.best=max(s.best,m2)
                     heapq.heappush(heap,(-m2+0.3*len(l2),next(tick),w2,k2,l2,m2,at2))
         s.dry=True; return found

@@ -1,3 +1,0 @@
-# 15:56 ~/lab/ygo/sure/old lab.py gen ~/lab/ygo/sure/data/t0.jsonl 30 1000
-hard against hard: 50.0% of 10 (+-31.0) ms a decision (mean, 50, 99, slowest): hard: 106 99 308 332; hard: 106 100 292 389;
-# done 15:56
