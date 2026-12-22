@@ -119,7 +119,7 @@ export function makeSix({ sc, tag, outline, words, cards, phone }) {
     const at = [...new Set(hits.filter((h) => !h.guard).map((h) => h.side))], aims = new Set(hits.map((h) => h.by)), list = d.V.foes.map((b) => ({ b, on: d.before[b.id] ?? [] })).sort((p, q) => q.on.length - p.on.length || q.b.hull - p.b.hull)
     const who = ({ b, on }) => { const no = d.shut?.[b.id] ?? [], can = on.filter((n) => !no.includes(n)); return `<li class="${can.length > 1 ? 'two' : on.length ? '' : 'none'}"><b>${b.hull}</b>${name(b.kind)}<span>${can.length ? beside(can) : no.length ? 'cannot be hurt there' : 'before no side'}</span></li>` }
     // a swing that costs nothing: who lies under it and has not hit her
-    const all = (d.wheel === null ? d.F?.turns[0].events : d.events) ?? [], free = all.filter((e) => e.t === 'hit' && e.by === 'hull' && !all.some((h) => h.to === 'me' && h.who && h.by === e.to)).map((e) => (d.wheel === null ? d.V : D?.[0]?.V)?.foes.find((b) => b.id === e.to)).filter(Boolean)
+    const all = (d.wheel === null ? t?.events : d.events) ?? [], free = all.filter((e) => e.t === 'hit' && e.by === 'hull' && !all.some((h) => h.to === 'me' && h.who && h.by === e.to)).map((e) => (d.wheel === null ? d.V : D?.[0]?.V)?.foes.find((b) => b.id === e.to)).filter(Boolean)
     // what goes back to those that fired it
     const sent = t?.events.filter((e) => e.t === 'hit' && e.by === 'returnFire') ?? [], falls = sent.filter((e) => e.dmg).length
     const cost = (l) => { const n = l.reduce((q, h) => q + h.dmg, 0); return n ? `<em>−${n}</em>` : '<i>held</i>' }, bare = hits.filter((h) => !h.guard), n = sum(bare)
