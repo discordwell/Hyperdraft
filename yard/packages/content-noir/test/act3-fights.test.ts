@@ -561,3 +561,17 @@ describe("Act 3's rooms", () => {
     expect(s.run.gold).toBe(150);
   });
 });
+
+describe("the Dead Cart", () => {
+  it("takes whoever is down as your turn ends, for good and for gold, while its driver is up, and nobody once he is down", () => {
+    const s = start("the_dead_cart_act3", PUNCH);
+    const uid = (x: GameState, enemy: string): number => seen(x).enemies.find((e) => e.enemy === enemy)!.uid;
+    const gent = act(punch(s, uid(s, "masked_guest")), "endTurn:");
+    expect(gent.run.gold).toBe(10);
+    expect(seen(gent).down).toBeUndefined();
+    expect(seen(gent).enemies.map((e) => e.enemy)).not.toContain("masked_guest");
+    const both = act(punch(punch(s, uid(s, "lamplighter")), uid(s, "masked_guest")), "endTurn:");
+    expect(both.run.gold).toBe(0);
+    expect(seen(both).down?.map((d) => d.enemy)).toContain("masked_guest");
+  });
+});

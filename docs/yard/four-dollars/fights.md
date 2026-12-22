@@ -892,27 +892,27 @@ Doyle and Sons, Cable Street · a room of its own, `case/the_wake_for_augie_sloa
 The Ledger had your obituary this morning. The League has paid for the flowers and hired the mourners, and Ashworth has come to pay his respects. You sit up and hand him the papers. He takes the cloth off the mirror and goes.
 
 - **Says:** "Give a mourner his symbol or beat him, and your card comes back, free. Every turn the next one stands up." Beside End Turn: "The next one stands up every turn".
-- **Who:** five Hired Mourners, 80 each, *get up*, each with one of your five dearest cards face up under his hat, the best with the last of the row, and one symbol over his head (*answer*, a different one each). They weep. From T2 the next in the row stands up every turn and hits for 16. One who has lost his card stands at once.
-- **Asks:** *Sign your own book*, book or lens 6, then *Serve the papers*, boot or lips 8; each exhibit you carry fills 1, up to 3, as at the Ball.
+- **Who:** five Hired Mourners, 90 each, *get up*, each with one of your five dearest cards face up under his hat, the best with the last of the row, and one symbol over his head (*answer*, a different one each). They weep. From T2 the next in the row stands up every turn and hits for 17. One who has lost his card stands at once.
+- **Asks:** *Sign your own book*, book or lens 7, then *Serve the papers*, boot or lips 8; each exhibit you carry fills 1, up to 3, as at the Ball.
 - **Pays:** 22 to 30 gold and a card.
 - **Breaks:** a deck that waits for its one card. Tonight you have all five, in the order you choose.
 - **Best:** answer the one who will stand next anyway, and throw his card at him free. **Wrong:** all five back by T2, and five men on their feet.
 - **Cost** 10 · **Needs** takes a card; answer; gets up
-- **Built** 2026-12-22. At 40 health, 3 and 5 symbols and everybody standing on T4 it was over in two turns for nothing, whoever played. At these numbers 6 played carefully (5 fights), 6 looking one turn ahead (5), 28 blind (10, two of them lost), in about four turns, four in five by beating everybody.
+- **Built** 2026-12-22. At 40 health, 3 and 5 symbols and everybody standing on T4 it was over in two turns for nothing, whoever played. At these numbers: 12 played carefully and 12 one turn ahead (3 fights each), 39 blind (10, three of them lost), in a little over three turns, two in three by beating everybody.
 
 #### 51. Five Chairs
 The barber shop at the Harrow Club · a room of its own, `case/five_chairs`
 
 *Five men under hot towels, and one of them is Ashworth.*
 
-- **Says:** "One of these is Ashworth. Any card you pitch lifts a towel. Three lens at the tray, and you know which chair." Beside End Turn: "Any card lifts a towel".
-- **Who:** five chairs in a dealt order. The wrong man sits up and stays up, with 70 health. Judge Amory: 14 a turn, and your lips are dead while he is up. Commissioner Haig whistles in a Flatfoot, one at a time. Mr. Lindauer, of the store: 2 Exposed on you, and his valet's 12. Bishop Carrow is nobody's to hit, and forgives you: he heals you 5 a turn. The Barber, 85, *gets up*, stands at the first chair with his razor: 18 on T2, and 5 more every turn.
-- **Asks:** *Whose gloves are on the tray*, lens 3, or lift his own towel. Once you have him the rest go home, and you *Serve the papers*, boot or lips 7, exhibits filling it. He steps out of the chair into the mirrors with lather on his face, and two Faceless Guests step out, one a turn. Then *Past the striped pole*, boot or key 4.
+- **Says:** "One of these is Ashworth. Any card you spend lifts a towel. Enough lens at the tray, and you know which chair." Beside End Turn: "Any card lifts a towel".
+- **Who:** five chairs in a dealt order. The wrong man sits up and stays up, with 70 health. Judge Amory: 14 a turn, and your lips are dead while he is up. Commissioner Haig whistles in a Flatfoot, one at a time. Mr. Lindauer, of the store: 2 Exposed on you, and his valet's 12. Bishop Carrow is nobody's to hit, and forgives you: he heals you 5 a turn. The Barber, 104, *gets up*, stands at the first chair with his razor: 18 on T2, and 5 more every turn.
+- **Asks:** *Whose gloves are on the tray*, lens 3, or lift his own towel. Once you have him the rest go home, and you *Serve the papers*, boot or lips 8, exhibits filling it. He steps out of the chair into the mirrors with lather on his face, and two Faceless Guests step out, one a turn. Then *Past the striped pole*, boot or key 4.
 - **Pays:** 22 to 30 gold and a card.
 - **Breaks:** guessing when you could look. Pay three to know, or gamble a card at a time.
 - **Best:** a card you have no other use for at a towel, and the lens at the tray. **Wrong:** lift all five: three angry men and a blessing.
 - **Cost** 10 · **Needs** hidden things; silences; gets up
-- **Built** 2026-12-22. With a razor nobody could hit, half your cards had nothing to do and a careful player lost 1. With the Barber on his feet it costs 3 played carefully (6 fights) and 3 looking one turn ahead (3), 11 blind (10, one lost), in four or five turns, nearly always by the steps.
+- **Built** 2026-12-22. With a razor nobody could hit, half your cards had nothing to do and a careful player lost 1. With the Barber on his feet: 15 played carefully (12 fights, half of them 8 or less), 16 one turn ahead (6), 25 blind (10, three of them lost), in five turns, nearly always by the steps.
 
 ### Midpoint (with The Reading Room)
 
@@ -923,14 +923,14 @@ An auction on Crown Hill · plate `case/lot_thirty_one`, a rostrum and forty gil
 
 The Trust is selling its books before a court can read them. Dot stands on the block: "That's me he's selling. Put your hand up, mister."
 
-- **Says:** "It's an auction. A card you pitch pays what it costs: a 2 pays 2, a 0 pays nothing. 15 gold pays 1." Beside End Turn: "A card pays what it costs".
-- **Who:** Mr. Pryce, auctioneer, not yours to hit. Mrs. Van Alst and Mr. Thorne, 85 each, *get up*. The lot starts at 5. By turns one of them raises you 1 and the other swings for 18; a bidder who is down bids nothing. When it is sold they both swing, and an Usher comes to close the doors every turn, two at most.
-- **Asks:** *Lot thirty-one*, 5 and rising, paid in what your cards cost; what you pay over the price is gone. Then together *The first page of the roll*, book or lens 3, and *Out with the books*, boot or key 3. Optional *Lot twelve, Toomey's boat*, any 3: Captain Toomey owes you one. With both bidders on the floor she is still for sale.
+- **Says:** "It's an auction. A card you spend pays what it costs: a 2 pays 2, a 0 pays nothing. 15 gold pays 1." Beside End Turn: "A card pays what it costs".
+- **Who:** Mr. Pryce, auctioneer, not yours to hit. Mrs. Van Alst and Mr. Thorne, 96 each, *get up*. The lot starts at 4. By turns one of them raises you 1 and the other swings for 22; a bidder who is down bids nothing. When it is sold they both swing, and an Usher comes to close the doors every turn, two at most.
+- **Asks:** *Lot thirty-one*, 4 and rising, paid in what your cards cost; what you pay over the price is gone. Then together *The first page of the roll*, book or lens 3, and *Out with the books*, boot or key 3. Optional *Lot twelve, Toomey's boat*, any 3: Captain Toomey owes you one. With both bidders on the floor she is still for sale.
 - **Pays:** 20 to 30 gold and a card. The same beat as the Reading Room: Dot on the roll, unpaid, Augie's name beside hers, how the door opens, and the book in the kit.
-- **Breaks:** pitching the scraps. Your best cards are the money.
-- **Best:** pitch the two dearest cards you hold, and drop whoever bids next with the rest. **Wrong:** pitch the free ones, and watch the price go up.
+- **Breaks:** spending the scraps. Your best cards are the money.
+- **Best:** spend the two dearest cards you hold, and drop whoever bids next with the rest. **Wrong:** spend the free ones, and watch the price go up.
 - **Cost** 12, or 45 gold · **Needs** own rule (a card counts what it costs); money; favors; gets up
-- **Built** 2026-12-22. A gentleman on the telephone, whom nobody could hit, raised it every turn and nobody swung while the lot was open: a poor hand never caught up, and one fight ran 235 turns with nobody hurt. Without him it costs 8 played carefully (6 fights) and 7 looking one turn ahead (4), 12 blind (10, one lost), in five or six turns.
+- **Built** 2026-12-22. A gentleman on the telephone, whom nobody could hit, raised it every turn and nobody swung while the lot was open: a poor hand never caught up, and one fight ran 235 turns with nobody hurt. LOTROW
 
 ### Last bosses (with The Ashworth House)
 
@@ -1075,13 +1075,14 @@ Station WHRW, on the Ledger's roof · plate `case/the_roofs`
 
 *The announcer is crying, and he can't stop reading out your cards.*
 
-- **Says:** "He reads out your dearest card: you can't play it this turn. You can still pitch it."
-- **Who:** Guy Merrill, announcer, 50, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, a Lamplighter on T3.
+- **Says:** "He reads your dearest card out on the air: you can't play it this turn. You can still spend it." Beside End Turn: "Spend what he reads".
+- **Who:** Guy Merrill, announcer, 80, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, a Lamplighter on T4.
 - **Asks:** *Read them something else*, book or lips 4, and *Cut the tower*, key or boot 4.
 - **Pays:** 16 to 24 gold, a card, and the hymn, a chant for the kit.
-- **Rewards:** decks whose good cards are worth pitching.
-- **Best:** pitch what he reads. **Wrong:** hit the man at the microphone.
+- **Rewards:** decks whose good cards are worth spending.
+- **Best:** spend what he reads. **Wrong:** hit the man at the microphone.
 - **Cost** 10 · Comes as Evidence, Quiet Job · **Needs** silences; gets up
+- **Built** 2026-12-22. With 5 on each step and the Lamplighter on T3 a poor hand was locked out for the whole fight: 28 played carefully. At these numbers, on Hard: 9 played carefully (13 fights), 13 one turn ahead (5), 7 blind (10), in three turns, nearly always by the steps.
 
 #### 63. After Hours at Lindauer's
 The department store, the street windows · plate `district/lantern_row`
@@ -1177,13 +1178,14 @@ Madame Zofia's, over the laundry on Cable Street · plate `case/somebodys_been_i
 
 *Three of the five are dead, and the dead do the same thing every turn.*
 
-- **Says:** "The dead repeat themselves. Pitch 2 lens or lips at the one you think is dead."
-- **Who:** Madame Zofia, a fake whose table has started talking, not yours to hit. A colonel, a widow, a typist, a banker and a priest, 45 each. T1 the lamp is out. From T2 each shows one act: raps the table (12 to you), stares (nothing), passes you a note (you draw 1 more next turn), weeps (4 Block to everyone). A dead one does the same every turn. A living one changes, though each may repeat himself once. Two of the dead rap; one only stares.
-- **Asks:** name the three dead, lens or lips 2 each. Right, and he is gone for good. Wrong, and an insulted guest walks out with 15 gold of your pay, and everybody raps. Hit a dead one and he gets up; hit a living one, and that is a wrong guess.
+- **Says:** "Three of these five are dead, and the dead do the same thing every turn. Spend any card on one to say so. Wrong costs 15 gold." Beside End Turn: "The dead repeat".
+- **Who:** Madame Zofia, a fake whose table has started talking, not yours to hit. A colonel, a widow, a typist, a banker and a priest, 93 each. T1 the lamp is out. From T2 each does one thing: raps the table (12 to you), kicks you under it (7), stares (nothing), weeps (Block to everyone). A dead one does the same every turn. A living one changes, though each may repeat himself once. A man who has shown two things is alive, and stands marked so.
+- **Asks:** name the three dead, any card at each. Right, and he is gone for good. Wrong, and an insulted guest walks out with 15 gold, and everybody raps. Hit a dead one and he gets up; hit a living one, and that is a wrong guess.
 - **Pays:** 50 gold and a card. Insult nobody, and Zofia owes you one.
 - **Rewards:** looking. It is the one fight that is a case.
 - **Best:** name a rapper on T4, when the living have given themselves away. **Wrong:** trust the quiet one who has stared twice.
 - **Cost** 15 for certainty, less for nerve · its own pay · **Needs** hidden things; answer (a pitch at a person); gets up; favors
+- **Built** 2026-12-22. Two lens or lips at a man made it the fight of one deck, so any card will do. On Hard: 11 played carefully (14 fights, half of them 4 or less), 8 one turn ahead (8), 19 blind (8, one lost), in three and a half turns, half by naming them and half with fists.
 
 #### 70. The League's Free Clinic
 A whitewashed cellar in the Narrows · plate `case/wine_cellar`

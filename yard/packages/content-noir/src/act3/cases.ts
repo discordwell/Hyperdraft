@@ -94,15 +94,15 @@ export const lamplightersRound: CaseDef = {
 
 const THE_STONE = 0.44;
 
-/** Two of the League's men stand between Augie and the stone, and the column has to come off it before the run. */
+/** One of the League's men stands between Augie and the stone, and each thing done there calls another of them in. */
 export const stopPress: CaseDef = {
   id: STOP_PRESS, name: "Stop the Presses", act: 3, tier: "normal", street: false,
   place: { plate: "bg/case/stop_press", mirror: false, ways: [] },
   opening: { who: { by: "enemy", enemy: USHER }, says: "The League has paid for this page, sir. Kindly step back." },
   people: [{ who: FOREMAN, at: 0.05 }],
-  enemies: [slot(USHER), slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
+  enemies: [slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
   // Nobody watches the clock here: what you do brings them, one as each step fills.
-  waves: [wave([slot(LAMPLIGHTER)], null), wave([slot(MASKED_GUEST)], null), tenantOut],
+  waves: [wave([slot(USHER)], null), wave([slot(MASKED_GUEST)], null), tenantOut],
   scene: { name: "The Composing Room", pattern: null },
   // In order, then together: the type is read first, to know which column; then the press and the column are two jobs.
   beats: [
