@@ -28,7 +28,7 @@ function byKind(es: EncSim, uids: readonly CardUid[]): CardUid[] {
   return [...uids].sort((a, b) => (at.get(a) ?? 0) - (at.get(b) ?? 0));
 }
 
-/** As a fight starts: what he played in the last one and has not had back lies in the discard pile, and the rest is laid out to be held. */
+/** As a fight's first turn starts, before its draw: what he played in the last one and has not had back lies in the discard pile, and the rest is laid out to be held. */
 export function openTrousers(es: EncSim, run: CageRun | null): void {
   if (!holdsWholeDeck(es.game)) return;
   const away = new Set(run?.away ?? []);

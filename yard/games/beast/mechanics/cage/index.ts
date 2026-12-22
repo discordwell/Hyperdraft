@@ -52,6 +52,12 @@ export const cageOf = (s: Json): CageState => s as unknown as CageState;
 /** The block, as the contract hands it over. */
 export const blockOf = (r: Json): CageRun => r as unknown as CageRun;
 
+/** The block the run has kept, or null before it keeps one. */
+function keptOf(es: EncSim): CageRun | null {
+  const r = es.run.mech?.[CAGE];
+  return r === null || r === undefined ? null : blockOf(r);
+}
+
 /** The rules' context in this fight: the game's cage tuning and the run's trophies (data.ts `trophiesOf`). */
 export function ruleCtx(es: EncSim): RuleCtx {
   return { t: cageTuning(es.game), r: trophiesOf(es) };
@@ -282,10 +288,8 @@ export const cage: Mechanic = {
   check: cageCheck,
   init: (es: EncSim): Json => {
     const t = cageTuning(es.game);
-    const run = es.run.mech?.[CAGE];
-    const kept = run === null || run === undefined ? null : blockOf(run);
+    const kept = keptOf(es);
     openingBlock(es, t.firstHandBlock);
-    openTrousers(es, kept);
     const waiting = queueAt(es);
     const s = emptyCage(writtenOf(es, waiting), trophiesOf(es).biscuit ? t.tin : 0);
     if (kept?.better !== undefined) s.better = kept.better;
@@ -350,6 +354,7 @@ export const cage: Mechanic = {
     // end (the choice at the open door before the door; what a door that shut his second form leaves, and the script's
     // turn ends, after it).
     turnStart: (es: EncSim, s: Json): void => {
+      if (es.enc.turn === 1) openTrousers(es, keptOf(es));
       const back = comeBack(es);
       if (back > 0) cagePort(es, null).emit("back", back);
       turnStartRules(cageOf(s), cagePort(es, null), ruleCtx(es), es.enc.turn);

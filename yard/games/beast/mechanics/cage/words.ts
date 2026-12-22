@@ -1296,7 +1296,8 @@ export function cageObserve(es: EncSim, s: CageState): Json {
   const hand = es.enc.piles.hand.map((h) => h.uid);
   const now = Object.fromEntries(hand.map((uid) => [String(uid), cageAmounts(es, uid)] as const).filter(([, a]) => a.length > 0));
   const view = cageView(things, names, s, port, ctxOf(es), deckWords(es), deckWords(es, hand), familyMarks(es, s), forgetsOf(es, things), waiting, doormanOf(es, things), runsInHand(es), line.filter((e) => past.includes(e)).length);
-  return { ...view, ...(Object.keys(now).length > 0 ? { now } : {}) } as unknown as Json;
+  const better = betterNow(es, s);
+  return { ...view, ...(better.length > 0 ? { better } : {}), ...(Object.keys(now).length > 0 ? { now } : {}) } as unknown as Json;
 }
 
 /**
