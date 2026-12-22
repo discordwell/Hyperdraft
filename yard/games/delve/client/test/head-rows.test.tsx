@@ -28,10 +28,20 @@ import { script } from "./scripted.ts";
 const PHONES: readonly Size[] = [{ w: 712, h: 300 }, ...PHONE_SIZES];
 const DESKS: readonly Size[] = [{ w: 1024, h: 768 }, { w: 1280, h: 720 }, { w: 1440, h: 900 }];
 
-function page(state: DelveState, size: Size, form: HeadForm): string {
+/** The page's store on a state, loaded once for every size it is drawn at. */
+const stores = new WeakMap<DelveState, Store<Shape>>();
+function storeOf(state: DelveState): Store<Shape> {
+  const was = stores.get(state);
+  if (was !== undefined) return was;
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
+  stores.set(state, store);
+  return store;
+}
+
+function page(state: DelveState, size: Size, form: HeadForm): string {
+  const store = storeOf(state);
   const b = boxFor(size, form);
   if (!b.ok) throw new Error(`no ${form} box at ${size.w} by ${size.h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));

@@ -85,12 +85,17 @@ const frame = (id: string): DelveState => {
   return structuredClone(f.save) as DelveState;
 };
 
-/** A store on `state`, and its page's markup on a phone's box of `size` (the box's context, as App gives it). */
-function onPhone(state: DelveState, size: Size, kind: InputKind = "mouse", then?: (store: Store<Shape>) => void): { readonly markup: string; readonly model: Model; readonly box: ReturnType<typeof phoneBox> } {
-  setInputKind(kind, undefined);
+/** The page's store on a state. */
+function storeOn(state: DelveState): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
+  return store;
+}
+
+/** A store on `state` (a new one, or `store`, for a page drawn at many sizes), and its page's markup on a phone's box of `size` (the box's context, as App gives it). */
+function onPhone(state: DelveState, size: Size, kind: InputKind = "mouse", then?: (store: Store<Shape>) => void, store: Store<Shape> = storeOn(state)): { readonly markup: string; readonly model: Model; readonly box: ReturnType<typeof phoneBox> } {
+  setInputKind(kind, undefined);
   then?.(store);
   const box = phoneBox(size);
   const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
@@ -1055,11 +1060,13 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
   // into the foot of the run bar's act and deck.
   it("stands every press of a foe's intent, the unread stamp's too, under the run bar, at its highest", () => {
     let stamps = 0;
-    for (const f of (staged ??= script(null).frames))
+    for (const f of (staged ??= script(null).frames)) {
+      // A foe stands on a fight's page alone.
+      const save = f.save as DelveState | null;
+      if (save?.inner.screen.screen !== "encounter") continue;
+      const store = storeOn(save);
       for (const s of PHONES) {
-        // A foe stands on a fight's page alone.
-        if ((f.save as DelveState | null)?.inner.screen.screen !== "encounter") continue;
-        const { markup } = onPhone(f.save as DelveState, s);
+        const { markup } = onPhone(save, s, "mouse", undefined, store);
         for (const t of tagsWith(markup, { "data-head-of": null })) {
           const fig = figOf(t, "data-head-of");
           // Highest: a line of as many rows as it likes under it, where the intent stands in its line's room.
@@ -1073,6 +1080,7 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
           if (head.includes("data-intent-unread")) stamps++;
         }
       }
+    }
     expect(stamps).toBeGreaterThan(0);
   });
 

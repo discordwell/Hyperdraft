@@ -213,7 +213,8 @@ describe("a laid face shows every strike a fire makes on one foe (ADDENDUM 10 it
           if (s.screen.screen !== "encounter") continue;
           const uid = s.screen.enc.piles.hand.map((h) => h.uid as unknown as number).find((u) => s.run.deck[u as never]?.card === kindId(k));
           if (uid === undefined) continue;
-          const turn = [0, 1, 2, 3].map((at) => turnOf(game, s, [{ uid, at }])).find((x) => x !== null) ?? null;
+          let turn: ReturnType<typeof turnOf> = null;
+          for (let at = 0; at < 4 && turn === null; at++) turn = turnOf(game, s, [{ uid, at }]);
           if (turn === null) continue;
           laid++;
           const dealt = turn.dealt[uid] ?? [];
@@ -235,7 +236,8 @@ describe("a laid face shows every strike a fire makes on one foe (ADDENDUM 10 it
 });
 
 // The owner's fresh player, 2026-12-22: under Raise the Fold a laid Drystone Wall's face showed a hit of 5, and its words
-// never said it hits. Held for every wall the pool lays beside a Fold.
+// never said it hits. Held for every wall the pool lays beside a Fold, with a card laid at its other side: a wall hits for
+// the health a card beside it gives (the Fold's rule since 2026-12-22).
 describe("a wall that hits under a Fold", () => {
   it("says so in its words, by the hit its face shows", () => {
     const first = Object.values(game.content.cases).find((c) => c.act === 1)!;
@@ -247,7 +249,9 @@ describe("a wall that hits under a Fold", () => {
       if (inner.screen.screen !== "encounter") throw new Error("no fight");
       const uidOf = (x: KindKey): number => inner.screen.screen === "encounter" ? (inner.screen.enc.piles.hand.find((h) => inner.run.deck[h.uid]?.card === kindId(x))!.uid as unknown as number) : -1;
       const uid = uidOf(k);
-      const o = engine.observe({ inner, row: [{ uid: uidOf("fold"), at: 0 }, { uid, at: 1 }] });
+      const wall = [{ uid: uidOf("fold"), at: 0 }, { uid, at: 1 }];
+      const width = engine.observe({ inner, row: wall }).turn!.widths[uid]!;
+      const o = engine.observe({ inner, row: [...wall, { uid: uidOf("brace"), at: 1 + width }] });
       const dealt = o.turn?.dealt[uid] ?? [];
       const face = rowFace(o, uid)!;
       const said = laidWords(o, uid, face.said).line;
