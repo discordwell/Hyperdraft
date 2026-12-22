@@ -138,11 +138,30 @@ const STEPS: ReadonlySet<string> = new Set(["couple", "out", "burned", "held", "
 /** When a carriage acts in each step of the turn's end. */
 const STEP_AT: Readonly<Record<EndStep, When>> = { laid: "laid", lever: "highball", end: "end" };
 
+/** A Cinder, by its card. */
+const isCinder = (state: GameState, uid: CardUid): boolean => state.run.deck[uid]?.card === CINDER;
+
+/**
+ * What is hidden of the piles, drawn again from public information: 0 is the draw the page shows, and SAMPLES the others it
+ * is held to. On the second every Cinder of the draw pile comes up before the other cards, on the third after them: what
+ * reads the Cinders that come up reads the most there on one, the fewest on the other.
+ */
+function drawAgain(copy: GameState, sample: number): void {
+  redrawPiles(copy, sample === 0 ? SCREEN_SEED : seed(sample));
+  if (sample < 2 || copy.screen.screen !== "encounter") return;
+  const { piles } = copy.screen.enc;
+  const ash = piles.unseen.filter((uid) => isCinder(copy, uid));
+  const rest = piles.unseen.filter((uid) => !isCinder(copy, uid));
+  piles.unseen = sample === 2 ? [...ash, ...rest] : [...rest, ...ash];
+}
+/** The other draws a pass that turns on the draw is played on: a number that is the same on every one is said, any other is not sure. */
+const SAMPLES: readonly number[] = [1, 2, 3];
+
 /** The copy the page plays forward: what is hidden drawn again from public information, a hidden intent left out. */
 function publicCopy(game: Game, state: GameState, sample: number, log: EventLog): { readonly es: EncSim; readonly hidden: ReadonlySet<number> } {
   const real = encSim({ game, state, log: createLog(false) });
   const copy = cloneState(state);
-  redrawPiles(copy, sample === 0 ? SCREEN_SEED : seed(sample));
+  drawAgain(copy, sample);
   const es = encSim({ game, state: copy, log });
   const hidden = new Set<number>();
   for (const e of es.enc.enemies) {
@@ -177,10 +196,14 @@ type Read = {
   readonly arrives: readonly { readonly foe: number; readonly key: string }[];
   readonly beforeActs: Moment;
   readonly beforeDraw: Moment;
+  /** The next hand was drawn: the fight was not over by then. */
+  readonly drew: boolean;
   /** A foe whose intent is hidden stood to act. */
   readonly unseen: boolean;
   /** As the first card nobody knows coupled (`fromPile`), and whether the foes had acted: from there on every number leaves out what it does. Null where none did. */
   readonly blinded: (Moment & { readonly acted: boolean }) | null;
+  /** The discard pile went into the draw pile with a Cinder in it: whether it comes up again is a chance the few draws played need not show. */
+  readonly mixed: boolean;
   readonly gone: readonly Omit<Gone, "sure">[];
   /** Null where no carriage burns as the next turn ends. */
   readonly burnt: Healths | null;
@@ -244,6 +267,7 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
   let why: "boiler" | "cinders" | null = null;
   let landing = false;
   let unseen = false;
+  let mixed = false;
   let blinded: Read["blinded"] = s.blind.length > 0 ? { hp: new Map(hp), daisy: state.run.hp, acted: false } : null;
   let beforeActs: Moment | null = null;
   let beforeDraw: Moment | null = null;
@@ -411,6 +435,9 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
         // A card a carriage takes off the train comes to the hand too, and is not drawn.
         if (e.to === "hand" && (e.from === "window" || e.from === "unseen") && top !== undefined) top.draws += 1;
         break;
+      case "shuffled":
+        mixed ||= e.order.some((uid) => isCinder(es.state, uid));
+        break;
       case "arrived":
         hp.set(e.enemy as number, e.hp);
         arrives.push({ foe: e.enemy as number, key: String(e.def) });
@@ -471,8 +498,10 @@ function readOn(game: Game, state: GameState, payload: string, sample: number): 
     arrives,
     beforeActs: beforeActs ?? moment(),
     beforeDraw: beforeDraw ?? moment(),
+    drew: beforeDraw !== null,
     unseen,
     blinded,
+    mixed,
     gone,
   };
   if (es.enc.outcome !== null || !Object.values(s.alight).some((n) => n <= 1)) return { ...read, burnt: null };
@@ -507,7 +536,8 @@ const readsCinders = (a: Act): boolean => a.do === "burn" || (a.do === "discard"
 /**
  * Whether the next pass may turn on which cards come up: a car coupled then, or a fitting, couples one of them, or burns
  * or counts the hand's Cinders where a Cinder may lie under the cards that come up: in a pile now, or on a carriage a foe
- * can send to the discard pile, which a long draw shuffles in again. Every other car does the same whatever is drawn.
+ * can send to the discard pile, which a long draw shuffles in again. One that discards a Cinder sends there what the
+ * lever has only just thrown. Every other car does the same whatever is drawn.
  */
 function turnsOnTheDraw(game: Game, state: GameState, payload: string): boolean {
   if (state.screen.screen !== "encounter") return false;
@@ -522,11 +552,9 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string): boolean 
   });
   const acts = flatActs([...sides, ...boltedOf(game, state.run).flatMap((b) => b.rules)]);
   if (acts.some(readsTheHand)) return true;
+  if (acts.some((a) => a.do === "discard")) return true;
   return acts.some(readsCinders) && [...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard, ...(cars as CardUid[])].some((uid) => deck[uid]?.card === CINDER);
 }
-
-/** The other draws a pass that turns on the draw is played on: a number that is the same on every one is said, any other is not sure. */
-const SAMPLES: readonly number[] = [1, 2, 3];
 
 /**
  * What ending the turn on `payload` leaves when the player next acts; null off a turn, and for an end the train refuses.
@@ -536,8 +564,9 @@ export function turnAhead(game: Game, state: GameState, payload: string): TurnAh
   if (state.screen.screen !== "encounter") return null;
   if (payloadsOf(game).problem(encSim({ game, state, log: createLog(false) }), payload) !== null) return null;
   const r = readOn(game, state, payload, 0);
-  const others = !r.won && !r.daisy.falls && turnsOnTheDraw(game, state, payload) ? SAMPLES.map((n) => readOn(game, state, payload, n)) : [];
-  const same = (f: (x: Read) => unknown): boolean => others.every((x) => f(x) === f(r));
+  const others = r.drew && turnsOnTheDraw(game, state, payload) ? SAMPLES.map((n) => readOn(game, state, payload, n)) : [];
+  const chance = others.length > 0 && [r, ...others].some((x) => x.mixed);
+  const same = (f: (x: Read) => unknown): boolean => !chance && others.every((x) => f(x) === f(r));
   /**
    * A foe's health in a reading: sure, or no more than it is as far as the foes' turn (a hidden act can change what the
    * pass then does), as far as the first card nobody knows coupled (it can fell a foe that a carriage then goes past, or
@@ -550,7 +579,7 @@ export function turnAhead(game: Game, state: GameState, payload: string): TurnAh
   };
   /** Hers the same way: a carriage can cost her health in the pass, and a card that works for her is there or is not. */
   const hers = [...(r.unseen ? [r.beforeActs] : []), ...(r.blinded === null ? [] : [r.blinded]), ...(same((x) => x.daisy.n) ? [] : [r.beforeDraw])];
-  const daisy = hers.length === 0 ? { sure: true } : { n: Math.max(...hers.map((x) => x.daisy)), falls: r.daisy.falls && r.blinded === null, sure: false };
+  const daisy = hers.length === 0 ? { sure: true } : { n: Math.max(...hers.map((x) => x.daisy)), falls: r.daisy.falls && r.blinded === null && same((x) => x.daisy.falls), sure: false };
   const foes = Object.fromEntries(
     state.screen.enc.enemies.filter((e) => e.hp > 0).map((e) => {
       const uid = e.uid as number;
@@ -568,7 +597,7 @@ export function turnAhead(game: Game, state: GameState, payload: string): TurnAh
     fromPile: r.fromPile,
     drag: r.drag,
     sitsOut: r.sitsOut,
-    won: r.won && r.blinded === null,
+    won: r.won && r.blinded === null && same((x) => x.won),
     cars: r.cars,
     acts: r.acts,
     cows: r.cows,
@@ -673,7 +702,7 @@ export function playAhead(game: Game, state: GameState, play: string, payload: s
   const stood = state.screen.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number);
   const read = (sample: number): { readonly turn: PlayAhead; readonly drew: boolean } | null => {
     const copy = cloneState(state);
-    redrawPiles(copy, sample === 0 ? SCREEN_SEED : seed(sample));
+    drawAgain(copy, sample);
     const train = trainOn(copy);
     if (train !== null) train.blind = [];
     const a = legalAction(game, copy, play);

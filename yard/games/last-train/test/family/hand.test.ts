@@ -521,21 +521,47 @@ describe("what the page can't know", () => {
     expect([said.daisy.sure, said.daisy.n, state.run.hp]).toEqual([false, s.run.hp, s.run.hp]);
   });
 
-  it("regression: a carriage was sure to fell a foe as it burns up next turn where only some draws leave the foe standing till then", () => {
-    const game = gameWith({ salvage_crew: { coupled: [{ do: "burn", n: 1, each: [hits(9)] }] }, brace: { coupled: [] } });
-    // One Cinder among n cards, five of them drawn: with it the carriage in front fells the foe in the pass, without it the
-    // foe stands till the middle one burns up. The Heeler snaps at the back one.
-    for (let n = 8; n <= 12; n++) {
+  describe("a Cinder that may come up", () => {
+    const game = gameWith({ salvage_crew: { coupled: [{ do: "burn", n: 1, each: [hits(9)] }] }, dining_car: { coupled: [{ do: "discard", what: "cinder", then: [{ do: "draw", n: 3 }] }] }, brace: { coupled: [] } });
+    /** One Cinder among n cards, five of them drawn: with it the carriage in front fells the first foe in the pass, without it the foe stands till the middle one burns up. The Heeler snaps at the back one. */
+    const among = (n: number, first: boolean): GameState => {
       const { s, cars } = fightWith(game, { foes: "pair", hand: [], cars: ["salvage_crew", "brace", "brace"] });
-      const lit = edit(s, (es, t) => {
+      return edit(s, (es, t) => {
         const { piles } = es.enc;
         es.enc.enemies[0]!.hp = 3;
         t.alight = { [String(cars[1])]: 2 };
-        piles.unseen = [createCard(es.run, CINDER, 0, "encounter", gainPlace(es.state)), ...piles.window.slice(0, n - 1)];
+        const cinder = createCard(es.run, CINDER, 0, "encounter", gainPlace(es.state));
+        piles.unseen = first ? [cinder, ...piles.window.slice(0, n - 1)] : [...piles.window.slice(0, n - 1), cinder];
         piles.window = [];
       }, game);
-      endsAsSaid(game, lit);
-    }
+    };
+
+    it("regression: a carriage was sure to fell a foe as it burns up next turn where only some draws leave the foe standing till then", () => {
+      for (let n = 8; n <= 12; n++) endsAsSaid(game, among(n, true));
+    });
+
+    it("regression: a foe was sure to fall where a Cinder was likely to come up and not certain, for the few draws played all had it", () => {
+      for (const first of [true, false]) {
+        const { said } = endsAsSaid(game, among(6, first));
+        expect(said.foes[String(foeOf(game, among(6, first)).uid)]).toEqual({ n: 3, sure: false, falls: null });
+      }
+      // With no more cards than are drawn it is certain.
+      expect(endsAsSaid(game, among(5, false)).said.foes[String(foeOf(game, among(5, false)).uid)]).toMatchObject({ n: 0, sure: true });
+    });
+
+    it("regression: a Cinder the lever had just thrown, discarded in the pass and shuffled in again, was not seen to turn anything on the draw", () => {
+      const swaps: Act = { do: "discard", what: "cinder", then: [{ do: "draw", n: 1 }] };
+      const heats = gameWith({ dining_car: { coupled: [swaps, swaps, swaps] }, headbutt: { coupled: [{ do: "on", hears: "drawnPast", then: [{ do: "heat", n: 2 }] }] }, brace: { coupled: [] } });
+      for (let n = 1; n <= 8; n++) {
+        const { s } = fightWith(heats, { foes: "second", hand: ["brace", "brace", "brace"], cars: ["headbutt", "dining_car", "dining_car", "brace"], energy: 3, seed: n });
+        endsAsSaid(heats, edit(s, (es, t) => {
+          t.flatcars = 4;
+          const { piles } = es.enc;
+          piles.discard = piles.window.slice(4);
+          piles.window = piles.window.slice(0, 4);
+        }, heats), ":hb");
+      }
+    });
   });
 });
 
