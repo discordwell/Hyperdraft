@@ -76,7 +76,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // The pool.
   // Two Miners in front of a Mender, in the menders' yard: fell one a turn and he gets one up a turn. Their bucket is the
   // King's mend.
-  { n: 18, slot: "pool", kind: "normal", name: "The Menders' Yard", scene: "a3.yard", foes: ["household", "household", "tender"], gives: "dew" },
+  // 2026-12-22 (the first turn): the second opens on Close Ranks, and strikes from turn two. His Two Blows beside the
+  // first one's pick were 38 on Hard with nothing laid.
+  { n: 18, slot: "pool", kind: "normal", name: "The Menders' Yard", scene: "a3.yard", foes: ["household", "household", "tender"], turnOne: { 1: { opensOn: actionId("household_3") } }, gives: "dew" },
   // A weak caller behind a strong foe (B5.13-weak-caller): a Miner in front, the Horn-blower behind him calling more. Its
   // seam is a metal softer than the act's, as in act two, so more of her Picks can answer him (2026-12-22).
   { n: 302, slot: "pool", kind: "normal", name: "The Horn Hall", scene: "a3.horns", foes: ["household", "hornblower"], gives: "song", seam: { metal: 3, ore: 10 } },
