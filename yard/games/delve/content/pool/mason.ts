@@ -28,12 +28,12 @@ export const MASON_KINDS = {
   // A low wall that is never lost: at no health it lies flat on its block and stands again when it next fires (S16).
   turf: {
     name: "Turf Wall", width: 1, type: "skill", rarity: "common",
-    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(1), mend: s(1), fall: "flat" } },
+    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1), mend: s(1), fall: "flat" } },
   },
   // The wall that answers a foe that hits hard: each foe whose hit it takes is Blinded 1 (S16 `bites`).
   hurdle: {
     name: "Gate Hurdle", width: 1, type: "skill", rarity: "uncommon",
-    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } },
+    course: { kind: "stands", arch: "mason", feeds: "wall", ops: [{ op: "strikeOff" }], wall: { health: s(1, 2), mend: s(1), bites: { status: "blinded", stacks: s(0, 1) } } },
   },
   // The big wall: Wren gains Guard equal to each health it gains, so under the Fold it hits and guards for what a card gives it
   // (S16 `guards`; LN141 asks it measured as carefully as a scaler).

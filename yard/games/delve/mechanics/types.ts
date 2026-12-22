@@ -283,6 +283,11 @@ export type PoolOp =
   | { readonly op: "unbatter"; readonly at: "right" }
   /** While this stands, each foe's hit a wall to its right takes is hit back for `size` (Buttress). */
   | { readonly op: "hitBack"; readonly at: "right"; readonly size: Size }
+  /**
+   * On a wall (2026-12-22, Turf Wall and Gate Hurdle): each time a card laid next to it hits a foe, this wall hits the
+   * front foe for its health and loses half of it.
+   */
+  | { readonly op: "strikeOff" }
   /** At each Work it throws the wall just left of it at the front foe, for that wall's health; while it stands, a wall or Cairn that breaks or is thrown down comes back to the hand next turn, `n` tiers higher for the fight (Rebuild; `CourseState.raised`). */
   | { readonly op: "rebuild"; readonly n: Whole }
   /** From left to right, each wall standing after the first gains the health of the wall before it as it stands then, and `size` (Staggered Stones). */

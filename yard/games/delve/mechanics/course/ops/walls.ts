@@ -12,7 +12,7 @@ import type { Built, CourseCardData, CourseState, CourseTuning, FoeHit, Who, Wor
 import type { ScaleWord } from "../scales.ts";
 import { sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
-import { isWall, onCourse } from "./counts.ts";
+import { freeBeside, isWall, onCourse } from "./counts.ts";
 import { is } from "./family.ts";
 import type { Family, WorkCtx } from "./family.ts";
 
@@ -23,6 +23,9 @@ import type { Family, WorkCtx } from "./family.ts";
 export const WALLS_SCALE: ScaleWord = "course:drystone walls standing on the course";
 /** The leaf's price of one point of a foe's health (value.ts `FOE_HP`, the chassis's `EVAL_WEIGHTS.enemyHp`). */
 export const FOE_HP_AT_LEAF = 0.6;
+
+/** The share of Works that lay a card that hits next to a wall with room beside it: the rest guard, or dig, or build. */
+const STRIKES_BESIDE = 0.6;
 
 /** A wall that stands on the course now: on a block, not flat, with health (what a foe's hit meets, index.ts). */
 const stands = (b: Built, data: (card: string) => CourseCardData): boolean => onCourse(b) && b.health > 0 && data(b.card).wall !== undefined;
@@ -59,7 +62,22 @@ const wallsRight = (thing: Built, r: Reading): Built[] => r.c.built.filter((w) =
 /** What a Gatepost does for its walls besides their health (2026-12-22): words.ts joins it to the health before it. */
 export const UNBATTERED = "meet every hit: none batters them or reaches past them";
 
-export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" | "rebuild" | "stagger"> = {
+/**
+ * A card laid in blocks `b` to `end` has hit a foe (work.ts, once a fire): each wall next to it with `strikeOff` hits the
+ * front foe for its health and loses half of it, so where a strike is laid is what it is worth.
+ */
+export function strikesOff(x: WorkCtx, b: number, end: number): void {
+  for (const w of x.c.built.filter((v) => stands(v, x.r.data) && (v.at + v.width === b || v.at === end + 1) && x.r.data(v.card).ops.some((o) => o.op === "strikeOff"))) {
+    if (x.port.over()) return;
+    const hits = w.health;
+    const lost = Math.floor(hits / 2);
+    w.health -= lost;
+    if (lost > 0) x.port.emit("robbed", lost, { card: w.uid, block: w.at });
+    x.strike(w.uid, x.foes("front", w), () => hits, { block: w.at });
+  }
+}
+
+export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" | "strikeOff" | "rebuild" | "stagger"> = {
   // S17: Raise a Course and Walling Hammer (all, now), Gatepost (right, at every Work).
   mendWalls: {
     part: "P-mason",
@@ -120,6 +138,16 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     words: (op, s) => `each hit a wall to its right takes hits that foe back for ${s.n(op.size)}`,
     // At the leaf each foe lands one hit a turn and one wall takes it.
     worth: (op, _n, thing, r) => (wallsRight(thing, r).length === 0 ? 0 : FOE_HP_AT_LEAF * sizeAt(r.t, op.size, thing.tier) * r.b.foes),
+    scales: () => [],
+  },
+  // Turf Wall and Gate Hurdle (2026-12-22): its fire does nothing; the Work reads it once a card laid has hit (`strikesOff`).
+  strikeOff: {
+    part: "P-mason",
+    fields: {},
+    fire: () => undefined,
+    words: () => "when a card beside it hits, it hits the front foe for its health and loses half of it",
+    // A strike a Work beside it, where there is room for one, at the health it has once it has fired.
+    worth: (_op, _n, thing, r) => (freeBeside(r.c, thing) === 0 ? 0 : FOE_HP_AT_LEAF * STRIKES_BESIDE * (thing.health + sizeAt(r.t, r.data(thing.card).wall!.mend, thing.tier))),
     scales: () => [],
   },
   // Rebuild (2026-12-22): it throws the wall that ends in the block before it, so it is worth its block in a turn no foe

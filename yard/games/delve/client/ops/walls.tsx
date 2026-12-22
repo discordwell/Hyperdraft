@@ -8,7 +8,7 @@ import { g } from "./line.tsx";
 
 const RIGHT = "→→";
 
-export const WALLS_LINES: Lines<"mendWalls" | "robWalls" | "unbatter" | "hitBack" | "rebuild" | "stagger"> = {
+export const WALLS_LINES: Lines<"mendWalls" | "robWalls" | "unbatter" | "hitBack" | "strikeOff" | "rebuild" | "stagger"> = {
   // Each wall it reaches gains its number: "+5 →→" to the right, "+5 all" on every wall.
   mendWalls: (op, tier, t) => `${g("wall")}+${sizeAt(t, op.size, tier)} ${op.at === "all" ? "all" : RIGHT}`,
   // Every wall gives half its health, and one hit for its number and all of it.
@@ -17,6 +17,8 @@ export const WALLS_LINES: Lines<"mendWalls" | "robWalls" | "unbatter" | "hitBack
   unbatter: () => `${g("batter")}${g("reach")}→${g("wall")} ${RIGHT}`,
   // A hit on a wall to its right is hit back.
   hitBack: (op, tier, t) => `${g("wall")}→${g("hit")}${sizeAt(t, op.size, tier)} ${RIGHT}`,
+  // A card beside it that hits has it hit for its health, and half of that is gone.
+  strikeOff: () => `${g("card")}${g("hit")}→${g("hit")}=${g("wall")} ${g("wall")}-½`,
   // The wall to its left is thrown at the front foe; what falls comes back to the hand, tiers higher.
   rebuild: (op) => `←${g("topple")}${g("hit")} ${g("discard")}→${g("card")} ${g("tier")}+${op.n}`,
   // Each wall gains the wall before it, and its number.
