@@ -173,6 +173,9 @@ export type Said = { readonly ev: "letGo" | "seen" | "bailiff" | "cut" | "hangs"
 /** A landing played back over the stage while its step replays (slice.tsx `onCue`; sum.tsx): the foe it was landed on, when it began on which replay's clock, and a card's own landing in the middle of a turn, which no button priced. */
 export type Landed = { readonly foe: number | null; readonly replay: number; readonly at: number; readonly own?: Landing };
 
+/** A foe felled that gets back up, or is kept down, as it happens (slice.tsx `onCue`; `fallen.tsx`): `up`: the health he rises with, null for one kept down; and when, on which replay's clock. */
+export type Fallen = { readonly uid: number; readonly up: number | null; readonly replay: number; readonly at: number };
+
 /** What the gods answer when the last act on their offer took a blessing (by its god: `gods/taken/<kind>`) or walked on (`gods/refused/act-<n>`). */
 export type Answer = { readonly t: "taken"; readonly god: Kind } | { readonly t: "refused" };
 
@@ -192,11 +195,11 @@ export type Beaten = { readonly enemy: string; readonly name: string };
  * reward pages (a hard fight's part and then its card) until a step leaves them. `cut`: the most health the gods took
  * as that fight was won, for each debt left unpaid (the debt's `debt.cut`), said with it. `fired`: the card that did
  * something last in the step replayed (the line's `fired`), for its plaque or its chip to light; `pops`: the parts of hers
- * that did, the last few. `greeted`: the golden
+ * that did, the last few; `fallen`: the foe that is getting back up, or was kept down. `greeted`: the golden
  * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
  * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly beaten?: Beaten | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly fallen?: Fallen | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly cut?: number | null; readonly beaten?: Beaten | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -219,6 +222,7 @@ export type Model = {
   readonly scene: number;
   readonly said?: Said | null;
   readonly landed?: Landed | null;
+  readonly fallen?: Fallen | null;
   readonly answer?: Answer | null;
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;

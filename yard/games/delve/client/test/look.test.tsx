@@ -26,6 +26,8 @@ import { COMPOSED, FRAME, GLYPHS, HOUSE_ART, INTRO_PANELS, RUN_ART, keepsakeArt,
 import { GROUND, INK, METAL, ROUND, RUN, SANS, cardFrame, ramp, skins, voxel } from "../skin.tsx";
 import { PLATE_INKS } from "../fight.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
+import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
+import { TEXT_FLOORS } from "../table.tsx";
 import type { Frame } from "../../../../packages/shell/gfx/frames.ts";
 import { PAGES, jobsOf, missingPages } from "../../art/screens.ts";
 
@@ -574,4 +576,13 @@ describe("the screen list's look (G2)", () => {
     expect(jobs.map((j) => [j.kind, j.name])).toEqual([["screen", "meadow"], ["screen", "home"], ["scene", "intro-1"]]);
     expect(missingPages([frame(FRAME.rest)])).toEqual([`page meadow-piece: the build makes no frame ${FRAME.piece}`]);
   });
+});
+
+it("the page's own text floors are the harness's, at every size of its grid", () => {
+  expect(TEXT_FLOORS.map(([w, h]) => [w, h])).toEqual(SIZE_GRID.map((s) => [...s]));
+  expect(TEXT_FLOORS.map(([, , floor]) => floor)).toEqual(LIMITS["screen.text-floor"].value);
+  // And no file of the page takes the harness's targets, 12 KB of a player's first script (2026-12-22).
+  const client = join(import.meta.dirname, "..");
+  const takes = readdirSync(client, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !/^(?:test|node_modules)\b/.test(f) && /from "[^"]*\/harness\/targets\.ts"/.test(readFileSync(join(client, f), "utf8")));
+  expect(takes).toEqual([]);
 });

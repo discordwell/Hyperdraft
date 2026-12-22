@@ -141,6 +141,8 @@ export const FOE_EV = {
   signed: "signed",
   /** A foe she felled got back up; n: the health it has. */
   gotUp: "gotUp",
+  /** A foe she felled would have got back up, and the landing keeps it down; n: the kinds of trick that takes. */
+  staysDown: "staysDown",
   /** A foe's aim broken: it loses its move; n: the health she took. */
   aimBroken: "aimBroken",
   /** The Receiver took the Block she had left; n: how much. */

@@ -86,7 +86,9 @@ export const HOLD = {
   /** Velvet stopped at 1, hanging (LN620). */
   hang: 700,
   /** A boss who fell stands again: long enough to be taken in, and what he stands with to be read. */
-  up: 700,
+  up: 460,
+  /** Kept down where he would have got up: long enough to read what did it. */
+  forGood: 1100,
   /** The Receiver coming out of her: the run's last boss, held as a boss's coming (LN620). */
   receiver: 1400,
 } as const;
@@ -205,9 +207,30 @@ function ofHit(uid: number, cue: EventCue): boolean {
 
 /** What comes in as the room's next wave: a Handful is what crawls together out of Brother Many, so it gets up from the floor there, on the cue after its own. One that fell in this step and is back gets up where it lies. */
 function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
-  if (fellBefore(e.enemy, cue)) return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "floor" }];
+  if (fellBefore(e.enemy, cue)) return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "floor" }, { beat: "sound", ...STAMP }];
   return risen(e, at) ? [{ beat: "hold", ms: UP_AFTER }] : [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
 }
+/** Whether foe `uid`, one that gets back up, falls after this event: it is back on the board where it lay, or is kept down. */
+function goesOver(uid: number, cue: EventCue): boolean {
+  const { list, i } = placeOf(cue);
+  const fall = list.findIndex((x, at) => at >= i && !isBlock(x) && x.e === "defeated" && x.enemy === uid);
+  return fall >= 0 && list.slice(fall + 1).some((x) => !isBlock(x) && ((x.e === "arrived" && x.enemy === uid) || (isMech(x, LINE, FOE_EV.staysDown) && x.about?.foe === uid)));
+}
+
+/** The floor under one that goes over, and under his feet again: the shell's own fall, deeper, and the music sinks as he lies there. */
+const THUD = { sound: "case.floor", rate: 0.72, after: 300, dip: 16 } as const;
+const STAMP = { sound: "case.floor", rate: 0.86, after: 620, dip: 6 } as const;
+
+/**
+ * One that gets back up goes over as the blow leaves him with nothing, his plate at 0 while he lies there, which is what
+ * makes his getting up seen (2026-12-22: gone and back within half a second, it read as a flicker). One kept down goes
+ * over the same way, so what kept him there is told apart.
+ */
+function goesDown(e: Of<"hp">, cue: EventCue, at: At): readonly Beat[] {
+  if (e.unit.unit !== "enemy" || e.delta >= 0 || !fells(e.unit.uid, cue) || !goesOver(e.unit.uid, cue)) return [];
+  return [{ beat: "defeat", who: FIG.foe(e.unit.uid), how: "down", weight: weightOf(FIG.foe(e.unit.uid), at) }, { beat: "sound", ...THUD }];
+}
+
 /** Whether foe `uid` was defeated earlier among the events beside this one. */
 function fellBefore(uid: number, cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
@@ -533,6 +556,9 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case FOE_EV.gotUp:
       // On his feet, with what he has left said over him before anything else goes on.
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "gets_up", e.n), hold(HOLD.up, at.level)];
+    case FOE_EV.staysDown:
+      // He lies there while it is read, then goes.
+      return e.about?.foe === undefined ? [] : [{ beat: "defeat", who: FIG.foe(e.about.foe as number), how: "fall", weight: weightOf(FIG.foe(e.about.foe as number), at) }, hold(HOLD.forGood, at.level)];
     case FOE_EV.ate:
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "eaten")];
     case FOE_EV.signed: {
@@ -614,13 +640,20 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       // A status that goes down stamps nothing (the overlay draws no stamp for it), so it holds nothing either.
       return e.delta > 0 ? [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }] : [];
     case "hp":
-      if (e.unit.unit === "enemy" && e.delta < 0 && !ofHit(e.unit.uid, cue)) return endOf(e.unit.uid, cue, at);
+      if (e.unit.unit === "enemy" && e.delta < 0) {
+        const down = goesDown(e, cue, at);
+        if (down.length > 0) return down;
+        if (!ofHit(e.unit.uid, cue)) return endOf(e.unit.uid, cue, at);
+      }
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       return comesIn(e, cue, at);
     case "intent":
       return getsUp(cue, at);
     case "defeated":
+      // One that gets back up went over as its health ran out (`goesDown`), and is off the board only once that has run: a
+      // cue with no beat at all is placed with the one before it, and took his plate and him away as he began to fall.
+      if (goesOver(e.enemy, cue)) return [{ beat: "hold", ms: 0 }];
       // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620).
       return [{ beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at) }];
     case "cardMoved":

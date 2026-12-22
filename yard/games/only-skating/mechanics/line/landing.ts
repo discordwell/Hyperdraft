@@ -359,7 +359,7 @@ function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number): { reado
   const r = onFoe(es, s, uid, left);
   const had = e.hp;
   if (!s.landedOn.includes(uid)) s.landedOn.push(uid);
-  if (r.fells && getsUpWith(es, s, e) > 0 && keepsDown(es, s)) s.downForGood.push(uid);
+  if (r.fells && getsUpWith(es, s, e) > 0 && keepsDown(es, s)) s.keptDown.push(uid);
   if (r.dealt > 0) dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, r.dealt, true);
   if (r.on > 0 && es.enc.outcome === null && holds(es, "kicker")) partDid(es, "kicker", r.on - Math.floor(r.on / lineTuning(es.game).parts.kicker));
   // One that fell lost all it had, whether or not it got back up.

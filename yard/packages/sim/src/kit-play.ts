@@ -125,6 +125,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
 
   let config = parse(ask.game, flags);
   const game = applyOverrides(base, config.overrides);
+  for (const flag of ["prefer", "omit"] as const) forcesSomething(game, flag, config.spec[flag] ?? []);
   let signed: string[] | null = null;
   const make = async (game: Game, salt: number): Promise<Bot> => {
     // A player that rolls (a random draft, a loose hand) rolls by its salt too. 17 is the sim's own.
@@ -152,6 +153,18 @@ export async function playerOf(ask: Ask): Promise<Player> {
       return playOne(ask.game, its, await make(its, start.salt), start, plays, config.overrides, cut);
     },
   };
+}
+
+/**
+ * A list of cards to take or to leave has at least one name this build knows. A name no card has is passed over without
+ * a word, so a list of nothing but such names plays the player as it is and its rows read as the forced deck's
+ * (2026-12-22: Delve!'s kinds without their `delve_`, four rows of one player). A list made for a newer build may still
+ * name a few cards this one has not.
+ */
+export function forcesSomething(game: Game, flag: "prefer" | "omit", names: readonly string[]): void {
+  const { cards, relics } = game.content;
+  if (names.length === 0 || names.some((n) => Object.hasOwn(cards, n) || Object.hasOwn(relics, n))) return;
+  throw new NoSuchPlayer(`--${flag}: this build has no card or relic named ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` or any of the ${names.length - 3} after it` : ""}. Its cards are named like ${Object.keys(cards).slice(0, 3).join(", ")}`);
 }
 
 /** Where the build reads its games' manifests; a build with one game alone has none, and its sim knows no `--game`. */

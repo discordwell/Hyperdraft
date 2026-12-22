@@ -5,6 +5,7 @@ import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
 import { levelOf } from "../stage/level.ts";
 import { graphicsOf } from "../stage/graphics.ts";
+import { Told } from "../stage/told.ts";
 import { FLASH_LIGHT } from "./skin.ts";
 /** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
 const UNIT = .92, MIDDLE = .53;
@@ -30,7 +31,8 @@ export function makeStage(style:Cinema) {
     let scene:ReturnType<typeof world>;
     try { scene = world(surface,style,backdrop); }
     catch (error) { console.warn("Using illustrated stage",error); fail(true); return; }
-    let active = true, presented = "", renders = 0, previous = -100;
+    const told = new Told(clock,ids => latest.current.onPresent(ids));
+    let active = true, renders = 0, previous = -100;
     let facts:StageProbe;
     function draw() {
       const current = latest.current;
@@ -74,6 +76,12 @@ export function makeStage(style:Cinema) {
         group.scale.y *= pose.sy;
         if (rig.kind === "down") { group.scale.y *= .52; group.position.y -= size * unit * .24; }
         group.rotation.z = -pose.rotation-pose.skew*.45;
+        // The model turns about its middle; one that went over turns about its feet.
+        if (pose.low) {
+          const middle = rig.height*MIDDLE*unit;
+          group.position.x += Math.sin(pose.rotation)*middle;
+          group.position.y -= (1-Math.cos(pose.rotation))*middle;
+        }
         const [across,aloft] = scene.stands(rig.who);
         const x = pose.x+across*size, y = pose.y-aloft*size;
         return {id:rig.who,pose:pose.pose,x,y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
@@ -82,8 +90,7 @@ export function makeStage(style:Cinema) {
       if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
       scene.draw(time,jolt);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
-      const ids = director.present(stamp);
-      if (presented !== ids.join("|")) { presented = ids.join("|"); current.onPresent(ids); }
+      told.tell(director.present(stamp));
     }
     update.current = () => {
       const current = latest.current;
@@ -103,7 +110,10 @@ export function makeStage(style:Cinema) {
     const graphics = graphicsOf(surface,clock,drawn);
     replay.setReach((who,target) => director.reachMs(who,target));
     replay.setGoing((who,how,kill) => director.goingMs(who,how,kill));
-    replay.setPlaced(() => director.placed(driver.time.now()));
+    replay.setPlaced(() => {
+      const stamp = driver.time.now();
+      return director.placed(stamp) && (levelOf(latest.current.motion()) === "off" || told.shown(director.present(stamp)));
+    });
     const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); drawn(); });
     update.current();
     latest.current.onApi({ready:async () => {},probe:()=>facts,draw});
