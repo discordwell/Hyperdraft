@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { RunEnd, ScoreRow } from "../src/score-read.ts";
-import { MEASURES, clear, est, pairsOf, report, scoreKey, verdictOf, withinWays } from "../src/score-read.ts";
+import { MEASURES, THROUGH, clear, est, pairsOf, report, scoreKey, verdictOf, withinWays } from "../src/score-read.ts";
 
 const seeds = Array.from({ length: 40 }, (_, i) => i);
 const run = (way: string, seed: number, won: boolean, act = 3): RunEnd => ({ way, seed, result: won ? "won" : "lost", act });
@@ -58,6 +58,14 @@ describe("runs of one way", () => {
     expect(withinWays(runs, knows, 3, MEASURES["through"]!)).toMatchObject({ auc: 1, lo: 1, hi: 1, won: 40, lost: 40 });
     const flat = runs.map((r) => scored(r.way, r.seed, 0.5));
     expect(withinWays(runs, flat, 3, MEASURES["through"]!)!.auc).toBe(0.5);
+  });
+
+  it("may be asked whether they got through the act the score was taken at, whatever came after", () => {
+    // None won; half of them got from act 2 to act 3, and the score knew which.
+    const runs = seeds.map((s) => run("one", s, false, s % 2 === 0 ? 3 : 2));
+    const scores = seeds.map((s) => scored("one", s, s % 2 === 0 ? 0.9 : 0.1, 2));
+    expect(withinWays(runs, scores, 2, MEASURES["through"]!)).toBeNull();
+    expect(withinWays(runs, scores, 2, MEASURES["through"]!, THROUGH)).toMatchObject({ auc: 1, won: 20, lost: 20 });
   });
 
   it("are never compared with another way's: a score that knows the way and not the run reads a half", () => {

@@ -112,17 +112,24 @@ export function verdictOf(pairs: readonly Pair[], act: number, measure: string):
   return v;
 }
 
+/** How a run went on from an act's start: won or lost whole, or whether it got through that act. Null: cut off with no end. */
+export type Goal = (r: RunEnd, act: number) => boolean | null;
+const ended = (r: RunEnd): boolean => r.result === "won" || r.result === "lost";
+export const WON: Goal = (r) => (ended(r) ? r.result === "won" : null);
+export const THROUGH: Goal = (r, act) => (r.result === "won" || r.act > act ? true : ended(r) ? false : null);
+
 /**
- * How often, of two runs of one way of which one was won, the won one was scored higher (a tie is half): 0.5 says the
- * score knows nothing. Pairs are taken within a way only and pooled over the ways; the interval resamples each way's runs.
+ * How often, of two runs of one way of which one reached the goal, that one was scored higher (a tie is half): 0.5 says
+ * the score knows nothing. Pairs are taken within a way only and pooled over the ways; the interval resamples each way's
+ * runs.
  */
-export function withinWays(runs: readonly RunEnd[], scores: readonly ScoreRow[], act: number, f: (s: ScoreRow) => number | null, tries = 1000): { readonly auc: number; readonly lo: number; readonly hi: number; readonly won: number; readonly lost: number } | null {
-  const result = new Map(runs.map((r) => [`${r.way}|${r.seed}`, r.result]));
+export function withinWays(runs: readonly RunEnd[], scores: readonly ScoreRow[], act: number, f: (s: ScoreRow) => number | null, goal: Goal = WON, tries = 1000): { readonly auc: number; readonly lo: number; readonly hi: number; readonly won: number; readonly lost: number } | null {
+  const result = new Map(runs.map((r) => [`${r.way}|${r.seed}`, goal(r, act)]));
   const groups = [...by(scores.filter((s) => s.act === act), (s) => s.way).values()].map((g) =>
     g.flatMap((s) => {
       const x = f(s);
-      const r = result.get(`${s.way}|${s.seed}`);
-      return x === null || (r !== "won" && r !== "lost") ? [] : [{ x, won: r === "won" }];
+      const won = result.get(`${s.way}|${s.seed}`) ?? null;
+      return x === null || won === null ? [] : [{ x, won }];
     }),
   );
   const auc = (gs: typeof groups): number | null => {
@@ -140,8 +147,8 @@ export function withinWays(runs: readonly RunEnd[], scores: readonly ScoreRow[],
     .filter((x): x is number => x !== null)
     .sort((a, b) => a - b);
   const q = (p: number): number => again[Math.min(again.length - 1, Math.floor(p * again.length))]!;
-  const ended = groups.flat();
-  return { auc: whole, lo: q(0.025), hi: q(0.975), won: ended.filter((r) => r.won).length, lost: ended.filter((r) => !r.won).length };
+  const read = groups.flat();
+  return { auc: whole, lo: q(0.025), hi: q(0.975), won: read.filter((r) => r.won).length, lost: read.filter((r) => !r.won).length };
 }
 
 const n2 = (x: number): string => (Math.abs(x) < 0.005 ? "0.00" : x.toFixed(2));
@@ -161,6 +168,11 @@ export function report(runs: readonly RunEnd[], scores: readonly ScoreRow[]): st
   const measures = Object.entries(MEASURES);
   for (const act of actsOf(scores)) {
     out.push("", `act ${act}, the mean of each way's scores (higher is better; lost health and asks are shares of full health, below 0)`);
+    const end = new Map(runs.map((r) => [`${r.way}|${r.seed}`, THROUGH(r, act)]));
+    for (const { way } of ways) {
+      const mine = scores.filter((s) => s.way === way && s.act === act);
+      out.push(`  ${way}: the chain says ${say(est(mine.map((s) => s.through)))} get through, and of these runs ${say(est(mine.flatMap((s) => { const e = end.get(`${way}|${s.seed}`) ?? null; return e === null ? [] : [e ? 1 : 0]; })))} did`);
+    }
     for (const { way } of ways) out.push(`  ${way}: ${measures.map(([m, f]) => `${m} ${say(est(scores.filter((s) => s.way === way && s.act === act).flatMap((s) => f(s) ?? [])))}`).join("; ")}`);
   }
   const pairs = pairsOf(runs, scores);
@@ -175,12 +187,12 @@ export function report(runs: readonly RunEnd[], scores: readonly ScoreRow[]): st
       const v = verdictOf(pairs, act, m);
       out.push(`  act ${act}, ${m}: ${v.same} of ${v.clearPairs} (${v.sameClear}), ${v.against} (${v.againstClear}), ${v.level}${v.unread === 0 ? "" : `, ${v.unread} not read`}`);
     }
-  out.push("", "within one way: of a won and a lost run, how often the won one scored higher (0.5 knows nothing)");
+  out.push("", "within one way: of two runs, one that won (that got through the act) and one that did not, how often the first scored higher (0.5 knows nothing)");
   const plain: readonly (readonly [string, (s: ScoreRow) => number | null])[] = [...measures, ["health held", (s) => s.hp / s.maxHp]];
   for (const act of actsOf(scores))
     for (const [m, f] of plain) {
-      const w = withinWays(runs, scores, act, f);
-      if (w !== null) out.push(`  act ${act}, ${m}: ${n2(w.auc)} [${n2(w.lo)}, ${n2(w.hi)}], ${w.won} won and ${w.lost} lost`);
+      const [w, t] = [withinWays(runs, scores, act, f), withinWays(runs, scores, act, f, THROUGH)].map((w) => (w === null ? "-" : `${n2(w.auc)} [${n2(w.lo)}, ${n2(w.hi)}] ${w.won} against ${w.lost}`));
+      out.push(`  act ${act}, ${m}: ${w} (${t})`);
     }
   return out.join("\n");
 }
