@@ -291,11 +291,11 @@ function coffinfish({ body, moves }: Rig) {
   const hands = ([[-7, -16, 20, 0, 1], [14, -18, 13, PI, .74], [6, -17, -14, PI, .9]] as const).map(([x, y, z, beat, k]) => {
     const hand = body.joint(x, y, z)
     hand.scale.setScalar(k)
-    hand.tube(coat, [[-3, 7, -4, 7], [-3, -1, 1, 5.4], [0, -8, 3, 4.4]], 0, p.lure, 2)
+    hand.tube(coat, [[-3, 7, -4, 7], [-3, -1, 1, 5.4], [0, -8, 3, 4.4], [2, -11, 4, 3]], 0, p.lure, 2)
     hand.oval(web, 2, -11, 4, 6, 4.4, 4, -.2)
     for (let i = 0; i < 4; i++) {
       const a = -2.1 + i * .62, c = cos(a), s = sin(a)
-      hand.tube(web, [[2 + 3 * c, -11 + 3 * s, 5, 2], [3 + 9 * c, -11 + 7 * s, 5.6, 2.2], [3 + 12 * c, -11 + 9 * s, 5.6, 1]], 0, undefined, 1)
+      hand.tube(web, [[2 + 3 * c, -11 + 3 * s, 5, 2], [3 + 9 * c, -11 + 7 * s, 5.6, 2.2], [3 + 12 * c, -11 + 9 * s, 5.6, 1.5], [3 + 13 * c, -11 + 9.8 * s, 5.6, .1]], 0, undefined, 1)
     }
     return { hand, beat, x, y, z }
   })
