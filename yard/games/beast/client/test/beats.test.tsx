@@ -23,7 +23,8 @@ import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
 import { ACT_LEAD, CHASE, DOOR, staying } from "../skin/acts.ts";
-import { FLEES } from "../skin/foe-acts.ts";
+import { BURSTS, FLEES } from "../skin/foe-acts.ts";
+import { slamOf } from "../skin/foe-bodies.ts";
 
 const STATUSES = statusTableOf(game);
 const fold = (v: View, e: BeastEvent): View => foldEvents(v, [{ block: "play", label: "", children: [e as GameEvent] }], STATUSES);
@@ -139,6 +140,8 @@ function shortCage(): { readonly f: Fight; readonly thing: number; readonly pric
 
 const block = (kind: string, ...children: (BeastEvent | Block<BeastEvent>)[]): Block<BeastEvent> => ({ block: kind, label: "", children });
 const fright = (uid: number, n: number, after: number): BeastEvent => ({ e: "hp", unit: { unit: "enemy", uid: uid as never }, delta: -n, after, cause: "bleeding" });
+/** Nerve it came in without (mechanics/cage/port.ts `nerveGone`). */
+const nerveGone = (uid: number, n: number, after: number): BeastEvent => ({ e: "hp", unit: { unit: "enemy", uid: uid as never }, delta: -n, after, cause: "damage" });
 const cage = (ev: string, n: number, foe?: number): BeastEvent => (foe === undefined ? { e: "mech", by: "cage", ev, n } : { e: "mech", by: "cage", ev, n, about: { foe: foe as never } });
 const moved = (card: number, from: string, to: string): BeastEvent => ({ e: "cardMoved", card: card as never, from: from as never, to: to as never, index: 0 });
 const caged = (uid: number): BeastEvent => ({ e: "defeated", enemy: uid as never, how: "killed", caged: true });
@@ -240,7 +243,7 @@ describe("beast's cue table on the cage", () => {
     const f = foeFight(["moth"]);
     const [view, obs] = [playerView(f.s), beastObs(observe(game, f.s))];
     const [a] = f.things as [number];
-    const laid = layOut(view, [block("enemyAct", cage("arrived", 1, a), fright(a, 3, 5)), block("play", fright(a, 2, 3))], obs, obs);
+    const laid = layOut(view, [block("enemyAct", cage("arrived", 1, a), nerveGone(a, 3, 5)), block("play", fright(a, 2, 3))], obs, obs);
     expect(all(laid, "hit").map((x) => [x.b.who, x.b.amount])).toEqual([[thingFigure(a), 2]]);
   });
 
@@ -268,11 +271,11 @@ describe("beast's cue table on the cage", () => {
     expect(cell[0]!.c.at).toBeGreaterThan(held.at);
   });
 
-  it("lets a burst cage's things out in their attack pose, with their Cornered stamp and their nerve back (a real press)", () => {
+  it("lets a burst cage's things out each in its own body's way, with their Cornered stamp and their nerve back (a real press)", () => {
     const { f, thing } = shortCage();
     const { laid } = f.act("press");
     const burst = cageCue(laid, "burst");
-    expect(beatsOf(burst, "pose")).toEqual([{ beat: "pose", who: thingFigure(thing), pose: "attack" }]);
+    expect(beatsOf(burst, "pose")).toEqual([{ beat: "pose", who: thingFigure(thing), pose: BURSTS, as: "attack", ms: expect.any(Number) }]);
     expect(beatsOf(burst, "status")).toEqual([{ beat: "status", who: thingFigure(thing), glyph: "cornered", delta: expect.any(Number) }]);
     expect(beatsOf(burst, "heal").map((b) => b.who)).toEqual([thingFigure(thing)]);
     // The Cornered and the nerve given back before it stamp and pop nothing of their own.
@@ -312,13 +315,15 @@ describe("beast's cue table on the cage", () => {
     const laid = layOut(view, log, obs, obs);
     const falls = all(laid, "defeat");
     expect(falls.map((x) => x.b)).toEqual([
-      { beat: "defeat", who: thingFigure(a), how: "fall", weight: "medium" },
+      { beat: "defeat", who: thingFigure(a), how: "fall", weight: "medium", force: slamOf(2) },
       { beat: "defeat", who: thingFigure(b), how: "fall", weight: "medium" },
     ]);
     // One cell: both on one cue, the first caged event's, after his slam on the shut's own.
     expect(falls[1]!.c).toBe(falls[0]!.c);
     expect(eventOf(falls[0]!.c)).toMatchObject({ e: "defeated", enemy: a });
     expect(falls[0]!.c.at).toBe(cageCue(laid, "shut").at + ACT_LEAD);
+    // Regression (2026-12-22): the slam was heard as he set off for the door, 0.3 s before it hit.
+    expect(all(laid, "sound").map((x) => [x.b.sound, x.c === falls[0]!.c])).toEqual([["door.shut", true], ["door.quake", true]]);
     const after = laid.filter((c) => c.seq > falls[0]!.c.seq).flatMap((c) => c.beats);
     expect(after.filter((x) => x.beat === "defeat" || x.beat === "cut" || x.beat === "arrive")).toEqual([]);
   });
@@ -333,6 +338,7 @@ describe("beast's cue table on the cage", () => {
     const cell = laid.find((c) => eventOf(c)?.e === "defeated")!;
     expect(beatsOf(cell, "defeat")).toEqual([{ beat: "defeat", who: thingFigure(1), how: "fall", weight: "boss" }]);
     expect(beatsOf(cell, "hold").some((h) => h.ms >= 500)).toBe(true);
+    expect(all(laid, "sound")).toEqual([]);
     // Regression (G2 r1 p1, the first-timer, 2026-12-17): at motion off the last cell held nothing, and the page cut to
     // the reward as the door shut.
     const off = layOut(view, log, reward, boss, "off").find((c) => eventOf(c)?.e === "defeated")!;

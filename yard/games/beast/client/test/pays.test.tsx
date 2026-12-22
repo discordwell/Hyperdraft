@@ -21,10 +21,11 @@ import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { OfferFan, cellRow, fullestOf } from "../offer.tsx";
+import { OfferFan, cellRow, cellsRow, shutInOf } from "../offer.tsx";
 import { Leaving, Mores } from "../one-hand.tsx";
 import { CagePay, payTip } from "../pay.tsx";
 import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
+import { rewardHeading } from "../views.tsx";
 
 const DECK: readonly KindKey[] = [...Array.from({ length: 6 }, () => "surprise" as const), "put_up_bars", "put_up_bars", "put_up_bars", "hello"];
 
@@ -186,7 +187,7 @@ describe("a room one hand long, before he ends the turn", () => {
 
   it("has under each thing left out what it would win him and cost him, and by END TURN every prize he would leave", () => {
     const costs = new Set<string>(), left = new Set<number>();
-    for (const key of ["feeding", "lost"])
+    for (const key of ["feeding", "lost", "more"])
       for (let seed = 1; seed <= 3; seed++)
         for (const s of played(start(key, seed))) {
           const cage = s.screen.screen === "encounter" ? seen(s).turn?.cage : undefined;
@@ -205,6 +206,29 @@ describe("a room one hand long, before he ends the turn", () => {
         }
     expect([costs.size, left.size > 2]).toEqual([2, true]);
   });
+
+  // Regression (2026-12-22, a phone in Room for One More): the second of two near together hid what the first would cost.
+  it("stands two signs that would overlap one above the other, and two that would not side by side", () => {
+    const { cage } = seen(start("more", 1)).turn!;
+    const tops = (gap: number): readonly string[] =>
+      [...drawn(createElement(Mores, { cage, plays: [], feetOf: (uid) => ({ x: uid * gap, y: 500 }) })).matchAll(/data-one-more="\d+"[^>]*?top:([\d.]+)px/g)].map((m) => m[1]!);
+    expect(tops(400)).toEqual(["500", "500"]);
+    expect(new Set(tops(60)).size).toBe(2);
+  });
+});
+
+// Regression (a first-time player, One Wish, 2026-12-22): its bonus paid a second page of cards, and nothing on the first said
+// so: he read his bonus as not paid.
+it("says on the first page of cards that a bonus pays a second, and no more once it has come", () => {
+  const s = played(start("moths", 2)).at(-1)!;
+  if (s.screen.screen !== "reward") throw new Error(`the fight ends on ${s.screen.screen}`);
+  expect(rewardHeading(seen(s))?.words).toBe("Pick a card");
+  const paid = cloneState(s);
+  if (paid.screen.screen === "reward") paid.screen.later = [{ choice: "card", key: "a bonus" as never, tier: "normal" }];
+  expect(rewardHeading(seen(paid))?.words).toBe("Pick 1, then 1 more");
+  const next = after(paid, seen(paid).legal.find((l) => l.action.t === "takeCard")!);
+  expect(next.screen.screen).toBe("reward");
+  expect(rewardHeading(seen(next))?.words).toBe("Pick a card");
 });
 
 describe("the cards a won fight gives", () => {
@@ -215,8 +239,9 @@ describe("the cards a won fight gives", () => {
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(OfferFan, { offer: now, preview, boxOf: () => ({ x: 0, y: 0, w: 300, h: 200 }) })));
   };
 
-  it("are one more than its fullest cell held, as the fight's last fan said, and that cell is drawn over them", () => {
+  it("are one more than its fullest cell held, as the fight's last fan said, and everybody shut in is drawn over them", () => {
     const shown = new Set<number>();
+    let several = 0;
     for (const room of ["moths", "chairs", "gym", "a2_lab"])
       for (let seed = 1; seed <= 4; seed++) {
         const states = played(start(room, seed));
@@ -225,10 +250,13 @@ describe("the cards a won fight gives", () => {
         const heads = Math.max(...o.paid.cells.map((c) => c.heads));
         expect([room, seed, cardsOf(o)]).toEqual([room, seed, Math.min(5, heads + 1)]);
         expect([room, seed, offer(seen(states.at(-2)!)).cards]).toEqual([room, seed, cardsOf(o)]);
-        expect(fullestOf(o)).toHaveLength(heads);
+        // Regression (a first-time player, 2026-12-22): the fullest cell's alone were drawn, so a guard shut in too was missing.
+        expect(shutInOf(o).map((c) => c.length)).toEqual(o.paid.cells.map((c) => c.heads));
+        if (o.paid.cells.length > 1) several++;
         shown.add(cardsOf(o));
       }
     expect(shown.size).toBeGreaterThan(1);
+    expect(several).toBeGreaterThan(0);
   });
 
   it("are three after a Hard fight and a boss, whatever the cells hold", () => {
@@ -270,5 +298,16 @@ it("the cell over the cards he won holds each thing whole, no bar across one, ho
         expect(bars.filter((x) => x + post > mid - size / 2 + 0.01 && x < mid + size / 2 - 0.01), at).toEqual([]);
       }
       for (const [i, x] of bars.entries()) if (i > 0) expect(x - bars[i - 1]!, at).toBeGreaterThanOrEqual(post);
+    }
+});
+
+it("the fight's cells stand side by side as wide as the cards, everybody in them of one size", () => {
+  for (const [w, h] of [[444, 150], [648, 150], [240, 46]] as const)
+    for (const cells of [[1], [1, 1], [2, 1], [1, 3, 1], [1, 1, 1, 1, 1]]) {
+      const [rail, post] = [Math.max(5, Math.round(h * 0.1)), Math.max(4, Math.round(h * 0.08))];
+      const row = cellsRow(cells, w, h - 2 * rail, post), at = `${cells} in ${w} by ${h}`;
+      expect(row.reduce((a, c) => a + c.w, 0) + 6 * (cells.length - 1), at).toBeCloseTo(w);
+      expect(new Set(row.map((c) => c.size)).size, at).toBe(1);
+      expect(row[0]!.size, at).toBeGreaterThan(20);
     }
 });

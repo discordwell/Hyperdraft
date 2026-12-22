@@ -128,7 +128,7 @@ const ROWS: readonly Row[] = [
   { card: "megaphone", from: { hype: 5 }, plain: { hype: 5, him: 1, hand: 1 }, better: { hype: 8, him: 1, hand: 1 } },
   // Like and Subscribe's Loud reaches three things On Camera, so its card pays Hype three times, and the 1 more comes once.
   { card: "front_row", then: ["like_sub"], plain: { hype: 3, block: 3 }, better: { hype: 3, block: 3 + 1 } },
-  { card: "superfan", from: { caged: [0] }, then: ["wait_for_it"], plain: { hype: 2 + 2, him: 2 + 2 + 2 }, better: { hype: 3 + 3, him: 2 + 3 + 3 } },
+  { card: "superfan", from: { caged: [0] }, then: ["turn_it_up"], plain: { hype: 2 + 3, him: 2 + 2 + 3 + 1 }, better: { hype: 3 + 4, him: 2 + 3 + 4 + 1 } },
   // The Volume.
   { card: "air_horn", from: { noise: 4 }, plain: { him: 3 + 4 * 4 }, better: { him: 3 + 5 * 4 } },
   { card: "wall_of_sound", from: { noise: 4 }, plain: { bars: 6 + 3 * 4 }, better: { bars: 6 + 4 * 4 } },

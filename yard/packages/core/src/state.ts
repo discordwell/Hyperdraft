@@ -162,7 +162,10 @@ export type RunState = {
   door?: { readonly act: ActNo; readonly came: readonly string[]; readonly now?: { readonly id: string; readonly gift: CallerGift; readonly price: number; readonly sold?: true } };
   /** How many fights each relic that wears out has been through (content `RelicDef.fights`); absent until one has. */
   worn?: Readonly<Record<RelicId, number>>;
-  /** The cards and relics offered to this run and left, in order, in a game with somebody who sells them back (content `CallerGift` leftBehind). */
+  /**
+   * The cards and relics offered to this run and left, in order, in a game with somebody who sells them back (content
+   * `CallerGift` leftBehind); the relics alone in one that draws those last (`Economy` leftLast).
+   */
   leftBehind?: { readonly cards: readonly CardId[]; readonly relics: readonly RelicId[] };
   /** The relics shown to this run in the act named, and those of its first choice, in a game that offers them `fresh` (content `offersRelics`). */
   shown?: { readonly act: ActNo; readonly relics: readonly RelicId[]; readonly first: readonly RelicId[] };
@@ -582,8 +585,8 @@ export type Frame = {
   readonly effect: Effect;
   next: number;
   readonly ctx: EffectCtx;
-  /** What the engine does when this frame finishes (rule 16: a played card moves on). */
-  readonly done: { readonly done: "cardPlayed"; readonly card: CardUid } | null;
+  /** What the engine does when this frame finishes: a played card moves on (rule 16), or the turn has begun (`hooks.turnBegun`). */
+  readonly done: { readonly done: "cardPlayed"; readonly card: CardUid } | { readonly done: "turnBegun" } | null;
   /**
    * A trigger's frame: its condition is read when the frame starts, after the
    * triggers before it on the same hook have run (rule 13: relics in the order

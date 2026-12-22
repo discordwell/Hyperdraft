@@ -45,6 +45,17 @@ export function resume(es: EncSim, uid: EnemyUid): boolean {
   return true;
 }
 
+/**
+ * The move an enemy shows is its next one too, lost or not, and its order goes on from there. A verb a module calls as the
+ * turn ends (beast's SCP-173, that does not even wind up while he looks; 2026-12-22). False when it shows none.
+ */
+export function showAgain(es: EncSim, uid: EnemyUid): boolean {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  if (e === undefined || e.intent === null) return false;
+  e.cursor.first = [e.intent.action, ...(e.cursor.first ?? [])];
+  return true;
+}
+
 export const changeIntent: OpModule<"changeIntent"> = {
   execute(op, ctx, es) {
     for (const uid of selectEnemies(es, op.target, ctx)) hesitate(es, uid);

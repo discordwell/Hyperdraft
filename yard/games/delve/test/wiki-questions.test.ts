@@ -14,12 +14,14 @@ import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { CRACKS, RAVENOUS, RISE } from "../content/statuses.ts";
 import { DIG_ON } from "../mechanics/course/digon.ts";
+import { oreWonOf } from "../mechanics/course/ops/dig.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 import type { CourseCaseData, CourseFoeData, CourseRun, HitFlag, Place } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
+import { noneSleeps } from "./helpers/course-fixture.ts";
 import { atDigs, digPage, digStep } from "./helpers/dig-site.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 
@@ -42,7 +44,7 @@ function foeDef(f: Foe, i: number): EnemyDef {
 
 type Card = KindKey | readonly [KindKey, number];
 /** `foes` are the test's own, or the pack's as it writes them. */
-type Setup = { readonly place?: Place; readonly foes?: readonly (Foe | EnemyDef)[]; readonly seam?: CourseCaseData["seam"]; readonly ore?: CourseRun["ore"]; readonly hp?: number; readonly seed?: number };
+type Setup = { readonly place?: Place; readonly foes?: readonly (Foe | EnemyDef)[]; readonly seam?: CourseCaseData["seam"]; readonly ore?: CourseRun["ore"]; readonly hp?: number; readonly seed?: number; /** Nobody sleeps by the seam. */ readonly alone?: true };
 
 function flat(entries: readonly LogEntry[]): GameEvent[] {
   return entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
@@ -54,7 +56,7 @@ class Fight {
   private s: GameState;
   private said: readonly EventBlock[] = [];
 
-  constructor(deck: readonly Card[], { place = "fell", foes = [IDLE], seam, ore, hp = HP, seed = 1 }: Setup = {}) {
+  constructor(deck: readonly Card[], { place = "fell", foes = [IDLE], seam, ore, hp = HP, seed = 1, alone }: Setup = {}) {
     const defs = foes.map((f, i) => ("pattern" in f ? f : foeDef(f, i)));
     // The pack's first fight with its foes, place, seam and waves changed.
     const base = game.content.cases[fightId(1)] as CaseDef;
@@ -69,6 +71,7 @@ class Fight {
     const cards = deck.map((c) => (typeof c === "string" ? ([c, 1] as const) : c));
     this.s = encounterState(this.game, { caseId: own.id, difficulty: "regular", soured: false, deck: cards.map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 0, tier })), relics: [], flags: [], hp }, seed);
     if (ore !== undefined) this.s.run.mech = { ...this.s.run.mech, [COURSE]: { ore: { ...ore } } satisfies CourseRun };
+    if (alone) noneSleeps(this.enc);
   }
 
   private uid(name: string): CardUid {
@@ -365,7 +368,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         two.work("");
         return now;
       });
-      expect(seen).toEqual(orderOf(miner).map((move) => ["Pick", move]));
+      expect(seen).toEqual(orderOf(miner).map((move, i) => [i % 2 === 0 ? "Pick" : move, move]));
       const shy = foes.find((d) => d.pattern.then.kind === "cycle" && (d.mech?.[COURSE] as CourseFoeData | undefined)?.night === true)!;
       const behind = fight(["lamp"], { foes: [IDLE, { ...shy, hp: 90_000 }] });
       expect(behind.next(1)).toBeNull();
@@ -520,23 +523,25 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "next-card-digs": {
-    says: "no",
-    shows: "a Brace before a Pick on blocks 1 and 2, clear of the face, gives twice what it gives before a Chisel, and the Pick hits",
+    says: "yes",
+    shows: "a Brace before a Pick on the face, or before Hammer and Gad on any block, gives twice what it gives before a Chisel; before a Pick that hits, or that finds no ore or too hard a seam, only as much",
     play: () => {
-      const deck: Card[] = ["brace", "pick", "chisel"];
-      const big: Setup = { foes: [{ hit: 40 }], seam: seam(90) };
-      const guard = (row: string) => lost("", deck, big) - lost(row, deck, big);
-      expect(guard("brace@1 chisel@2")).toBeGreaterThan(0);
-      expect(guard("brace@1 pick@2")).toBe(2 * guard("brace@1 chisel@2"));
+      const deck: Card[] = ["brace", "pick", "chisel", "gad"];
+      const big = (ore: Setup["seam"]): Setup => ({ foes: [{ hit: 40 }], seam: ore });
+      const guard = (row: string, ore = seam(90)) => lost("", deck, big(ore)) - lost(row, deck, big(ore));
+      const once = guard("brace@1 chisel@2");
+      expect(once).toBeGreaterThan(0);
+      expect([guard("brace@3 pick@4"), guard("brace@1 gad@2")]).toEqual([2 * once, 2 * once]);
+      expect([guard("brace@1 pick@2"), guard("brace@3 pick@4", seam(0)), guard("brace@3 pick@4", seam(90, 5))]).toEqual([once, once, once]);
       expect(fight(deck, { seam: seam(90) }).work("brace@1 pick@2").hurt()).toBeGreaterThan(0);
     },
   },
   "burst-this-work": {
     says: "yes",
-    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for less: only the ore it shook loose itself, then and now, counts",
+    shows: "Burst the Vein on block 1 hits for what a Pick on the face digs, as much as laid just before it; the next Work, with nothing dug, it hits for less: only the ore it shook loose itself, then and now, counts; and the purse holds none of what either Work dug or shook loose",
     play: () => {
       const deck: Card[] = ["burst", "pick"];
-      const rich: Setup = { seam: seam(90) };
+      const rich: Setup = { seam: seam(90), alone: true };
       const f = fight(deck, rich).work("burst@1 pick@4");
       expect(f.course.dug).toBeGreaterThan(0);
       expect(f.hurt()).toBeGreaterThan(0);
@@ -544,6 +549,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const once = f.hurt();
       const again = f.work("burst@1").hurt() - once;
       expect(again).toBeLessThan(once);
+      expect(oreWonOf(f.course)).toBe(0);
       // As much as laid twice in a fight with no dig at all.
       const bare = fight(deck, rich).work("burst@1");
       const first = bare.hurt();
@@ -637,24 +643,24 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     },
   },
   "stop-what-comes": {
-    says: "fact",
-    shows: "a thing is on its way: with a Hush laid it still comes in; with the room cleared first the fight is won and it goes on to wait with the boss; with a Brace the Door laid each turn it comes one turn later than with nothing laid",
+    says: "yes",
+    shows: "four ore dug wake a thing, and with a Hush in the same Work it sleeps on; a Hush laid the turn after does nothing to it; with a Brace the Door in that Work it first strikes a turn later; and where that Work wins the fight, it goes on to wait with the boss",
     play: () => {
-      const told = (foe: Foe): Fight => {
-        const f = fight(["mattock", "hush", "pick"], { foes: [foe], seam: seam(4) }).work("mattock@3");
-        expect([f.noise.told.length, f.standing]).toEqual([1, 1]);
-        return f;
-      };
-      const hushed = told(IDLE).work("hush@1");
-      if (hushed.standing === 1) hushed.work("hush@1");
-      expect([hushed.standing, hushed.noise.told]).toEqual([2, []]);
-      const turnsTo = (row: string): number => {
-        const f = fight(["mattock", "door"], { seam: seam(4) }).work("mattock@3");
-        for (let n = 1; ; n++) if (f.work(row).standing === 2) return n;
-      };
-      expect(turnsTo("door@1")).toBe(turnsTo("") + 1);
-      const cleared = told(FRAIL).work("pick@1");
-      expect([cleared.won, cleared.events(NOISE)]).toEqual([true, ["waits"]]);
+      const loud = (...more: Card[]): Fight => fight(["mattock", ...more], { seam: seam(4) });
+      expect(loud().work("mattock@3").standing).toBe(2);
+      expect(loud("hush").work("hush@1 mattock@3").standing).toBe(1);
+      expect(loud("hush").work("mattock@3").work("hush@1").standing).toBe(2);
+      /** The most it takes from Wren in the foes' turns of the Work that woke it and the `n` after, over eight of its orders. */
+      const taken = (row: string, n: number): number =>
+        Math.max(...[1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
+          const f = fight(["mattock", "door"], { seam: seam(4), seed }).work(row);
+          for (let i = 0; i < n; i++) f.work();
+          return HP - f.hp;
+        }));
+      expect([taken("mattock@3", 0), taken("mattock@3", 1) > 0]).toEqual([0, true]);
+      expect([taken("door@1 mattock@3", 1), taken("door@1 mattock@3", 2) > 0]).toEqual([0, true]);
+      const won = fight(["mattock", "burst"], { foes: [FRAIL], seam: seam(4) }).work("burst@1 mattock@3");
+      expect([won.won, won.events(NOISE).filter((e) => e === "waits")]).toEqual([true, ["waits"]]);
     },
   },
   "forge-metals": {

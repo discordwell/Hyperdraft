@@ -7,13 +7,13 @@
 import type { EnemyView, IntentView } from "../../../../packages/core/src/index.ts";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
-import type { ActView, EatView, GuestView, HunterView, PlateNumbers } from "../../mechanics/fall/observe.ts";
+import type { ActView, EatView, GuestView, HunterView, PlateNumbers, RiseView } from "../../mechanics/fall/observe.ts";
 import { plateOf } from "../../mechanics/fall/observe.ts";
 import type { BlockWhy, Told } from "../../mechanics/types.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
 import { figureOf } from "../../skin/roster.ts";
 import type { FollowerView, Held, KinView, Model, OrderChoice, Outcome, PgObs, StrikeAhead, StrikePart, StrikeRef, TurnView } from "../shape.tsx";
-import { FIG, mechOf } from "../shape.tsx";
+import { FIG, mechOf, stingTaken } from "../shape.tsx";
 import { foesInOrder, isBoss, isHunter } from "../table.tsx";
 import { ahead, orderOf } from "../turn.tsx";
 
@@ -38,7 +38,7 @@ export type Fish = {
   readonly plate: PlateNumbers;
   /** What they come to this turn by the plan (it eats, it strikes), with the key in the hand let go (a card, an Act, an ink), where that is not what they are. */
   readonly then: PlateNumbers | null;
-  /** It joined this turn and is not Quick: it may guard, rise or wait. */
+  /** It joined this turn and is not Quick: it may guard or wait. */
   readonly fresh: boolean;
   readonly tapped: boolean;
   readonly ate: number;
@@ -50,6 +50,8 @@ export type Fish = {
   readonly leaves: boolean;
   /** Its Act: what it does, whether it can now and why not, and what it names. Null for one with none. */
   readonly act: ActView | null;
+  /** Its Rise: whether it can go up to the hand now, and why not. Null for one with none. */
+  readonly rise: RiseView | null;
   readonly takes: number;
   readonly strike: { readonly n: number; readonly at: number | "h" } | null;
   /** What its strike carries past the kin that holds it. */
@@ -156,6 +158,7 @@ const samePlate = (a: PlateNumbers, b: PlateNumbers): boolean => a.power === b.p
 const other = (then: PlateNumbers | null | undefined, now: PlateNumbers): PlateNumbers | null => (then === null || then === undefined || samePlate(then, now) ? null : then);
 
 const isOf = (t: Told, id: number): boolean => t.who !== undefined && "f" in t.who && t.who.f === id;
+
 /** What a run does with a guest that rides now: the first of what it tells of it. One that joins has come off a host that went (mechanics/fall/verbs/join.ts `swimOn`). */
 export function guestGoes(told: readonly Told[], id: number): Rider["goes"] {
   const first = told.find((t) => isOf(t, id) && (t.ev === FALL_EV.sink || t.ev === FALL_EV.join));
@@ -185,7 +188,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   // planned stays, under the sign of what is not known.
   const key = lifted?.now ?? null;
   const plan = lifted !== null && (lifted.outcome !== null || key?.won === true) ? lifted : o.plan;
-  const draft = plan?.draft ?? null;
+  // Nobody changes place for a card in the hand: the numbers say what it would do, and her fish wait where she sent them till it is let go.
+  // Regression (2026-12-22): a fish out to strike swam home as the Argonaut was lifted, and the card let go on it fell on open water.
+  const draft = (held?.t === "key" ? o.plan : plan)?.draft ?? null;
   const out = plan?.outcome ?? null;
   const after = out?.after ?? null;
   const v = m.view?.encounter ?? null;
@@ -204,7 +209,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   };
   /** What a foe's Sting takes from it: as the hunt's turn starts, by the engine's run of it, or, where it does not come to that, what stands on it. */
   const stingOf = (uid: number, now: number, sinks: boolean): Stings | null => {
-    const taken = out?.told.find((t) => t.ev === FALL_EV.stung && t.who !== undefined && "e" in t.who && t.who.e === uid)?.n ?? null;
+    const taken = stingTaken(out?.told ?? [], uid);
     const n = taken ?? (key?.fall.kin.find((k) => k.uid === uid)?.stung ?? (key?.fall.hunter?.uid === uid ? key.fall.hunter.stung : now));
     return n > 0 ? { n, sinks: sinks && taken !== null } : null;
   };
@@ -239,6 +244,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       room: mine?.room === true,
       leaves: mine?.fate === "leaves",
       act: f.act,
+      rise: f.rise,
       takes: a?.takes ?? 0,
       strike: a?.strike ?? null,
       past: a?.past ?? 0,

@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
 import { blowsOf } from "../skin/cast.ts";
-import { BLOW, FOE_BLOWS, Foes, OWN_MOVES, RING, STILL, passes, type Blow } from "../skin/foes.ts";
+import { BLOW, BOSS_BLOWS, FOE_BLOWS, Foes, OWN_MOVES, REELS, RING, STILL, passes, type Blow } from "../skin/foes.ts";
 import { poseAt } from "../skin/motions.ts";
 
 const foes = Object.keys(game.content.enemies);
@@ -12,12 +12,14 @@ const foes = Object.keys(game.content.enemies);
 describe("the foes' blows", () => {
   it("has a row for every foe of the game, and uses every blow", () => {
     expect(foes.filter((id) => !Object.hasOwn(FOE_BLOWS, id.replace("delve_", ""))), "foes with no blow in client/skin/foes.ts").toEqual([]);
-    const used = new Set<string>([...Object.values(FOE_BLOWS).flat(), ...Object.values(OWN_MOVES).map((m) => m.blow), RING.struck.blow, RING.next.blow]);
+    const used = new Set<string>([...Object.values(FOE_BLOWS).flat(), ...Object.values(BOSS_BLOWS).flat(), ...Object.values(OWN_MOVES).map((m) => m.blow), RING.struck.blow, RING.next.blow, REELS.blow]);
     expect(Object.keys(BLOW).filter((b) => !used.has(b))).toEqual([]);
   });
 
   it("begins and ends each blow standing still, so that no foe jumps as it takes its idle picture again", () => {
-    for (const [name, m] of Object.entries(BLOW)) for (const at of [0, 1]) expect(poseAt(m, at, 0, STILL), `${name} at ${at}`).toEqual(STILL);
+    // An arm that has gone round once hangs where it hung.
+    const seen = (b: Blow): Blow => ({ ...b, arm: (b.arm % 360) + 0 });
+    for (const [name, m] of Object.entries(BLOW)) for (const at of [0, 1]) expect(seen(poseAt(m, at, 0, STILL)), `${name} at ${at}`).toEqual(STILL);
   });
 
   it("is at its blow on the frame the hit lands, is drawn back for the next, and stands idle once it is home", () => {

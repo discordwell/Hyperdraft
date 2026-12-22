@@ -104,7 +104,7 @@ export const own: OwnPlan = {
     under_hard: { gives: ["And a board part nothing else in the run gives, not the same one every run."] },
     door: { gives: [`A side road in Act ${under!.act}: ${numberWord(fights)} fights and a Stash, then a ladder back up, or one hard fight first.`] },
   },
-  taken: "A blessing's chance is for one you leave the others for, and a part that only works beside something else you have is counted for a run that has it. After a hard fight or a boss and in a shop, one of the parts suits your deck, so parts that do come more often than this. A part you've been shown waits for the next act, so each of the others comes more often too.",
+  taken: "A blessing's chance is for one you leave the others for, and a part that only works beside something else you have is counted for a run that has it. After a hard fight or a boss and in a shop, one of the parts suits your deck, so parts that do come more often than this.",
   deal: {
     game: offersAll,
     // He walks on from every one, so each offer is drawn from all twelve. The gods draw by the act's whole map, and the road

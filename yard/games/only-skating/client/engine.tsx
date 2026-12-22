@@ -11,12 +11,11 @@
 // harness's own TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { heldBy } from "../mechanics/line/fit.ts";
-import { goesOn } from "../mechanics/saved.ts";
 import type { Shape } from "./shape.tsx";
 import { undoable, walk } from "./undo.ts";
 import { traceIn } from "./trace.tsx";
@@ -40,7 +39,7 @@ export const engine: Engine<Shape> = {
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
   // A run an earlier build saved goes on where this one can still show it and play it (the game says `anyBuild`).
-  migrateSave: (state) => goesOn(game, state as GameState),
+  migrateSave: (state) => continueRetired(game, state as GameState),
   observe: (state) => {
     const g = played(state);
     const obs = observe(g, state);

@@ -1070,6 +1070,11 @@ export type Economy = {
   readonly powers?: readonly CardId[];
   /** Rule 100 (the maintainer's ruling 23, 2026-12-04: "An elite pays a strong player"): the relics an elite case offers to choose from. */
   readonly eliteRelicOffer: number; // 2
+  /**
+   * A relic offered in a choice and left is drawn into another only when those not left are too few to fill it
+   * (`RunState.leftBehind`). Absent: it is drawn as any other.
+   */
+  readonly leftLast?: true;
   readonly daysPerAct: number; // 12 (rule 106)
   readonly offDutyPerAct: number; // 4 (rule 109)
   /**
@@ -1713,12 +1718,6 @@ export type Content = {
    * `waits` says "acted".
    */
   readonly oneWay?: "on";
-  /**
-   * "any": every relic choice can be left with none taken, an elite's and a boss's as a prize stop's (asks delve
-   * G2-keepsake-leave, beast T5-trophy-leave), and so can the things of a stop (`StopDoes` prize `oneOf`). Absent: only a
-   * prize stop's relics can, the first game's play.
-   */
-  readonly leaveRelics?: "any";
   /**
    * "fresh": a relic once shown to a run, in a choice or a shop, is not shown again in the same act while enough others
    * are left for an offer, and the run's first choice leaves out what the last run's held (Only Skating, 2026-12-22: one

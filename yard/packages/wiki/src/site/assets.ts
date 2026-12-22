@@ -255,6 +255,7 @@ ul.intents li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; p
 .tile-case:hover { border-color: var(--yellow); color: var(--cream); }
 .tc-name { font: 23px/1.05 var(--display); text-transform: uppercase; color: var(--yellow); padding: 8px 10px 0; }
 .tc-meta { font: 13px var(--mono); text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 10px 10px; }
+.tc-foes { font-size: 15px; line-height: 1.35; padding: 0 10px 10px; font-variant-numeric: tabular-nums; }
 .place { border: 3px solid var(--slate-dark); box-shadow: 5px 5px 0 var(--charcoal); }
 .hero.hero-place { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); }
 

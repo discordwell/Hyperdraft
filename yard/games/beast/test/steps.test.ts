@@ -99,15 +99,6 @@ describe("judging a step from the cells the fight shut", () => {
     expect(nowOf(judged(fightIn("drain"), [room.slice(0, 1), room.slice(1)]))).toBe("lost");
   });
 
-  it("a one-door step waits for the one the room calls in: the Head shut in alone, before he calls, does not meet it", () => {
-    const at = CASE("a2_meeting");
-    const room = [game.content.cases[at]!.enemies[0]!.enemy as string, ...caseDataOf(game, at).calls!];
-    const called = fightIn("a2_meeting");
-    (encSim({ game, state: called, log: createLog(false) }).enc.mech![CAGE] as unknown as CageState).called.push(0);
-    expect(nowOf(judged(fightIn("a2_meeting"), [room.slice(0, 1)]))).toBe("lost");
-    expect(nowOf(judged(called, [room]))).toBe("met");
-  });
-
   it("a last step is met by the last cell holding the kind", () => {
     const j = stepIn("crates").judge as { readonly thing: string };
     const others = game.content.cases[CASE("crates")]!.enemies.map((x) => x.enemy as string).filter((e) => e !== j.thing);

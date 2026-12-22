@@ -24,12 +24,6 @@ describe("what reaches a run", () => {
     const pages = new Set(came.map((c) => c.on));
     for (const page of ["card", "eliteRelic", "bossRelic", "prizeRelic (opening)", "prizeRelic", "thing", "board", "fence"]) expect([...pages], page).toContain(page);
   });
-
-  it("is found out where it could not", { timeout: 60_000 }, () => {
-    const { leaveRelics: _, ...content } = game.content;
-    const found = forced(met({ ...game, content })).join("\n");
-    for (const page of ["on eliteRelic", "on bossRelic", "on thing"]) expect(found).toContain(page);
-  });
 });
 
 describe("a god's offer", () => {
