@@ -88,9 +88,12 @@ const whose = readJson<{ readonly game: string; readonly commit: string; readonl
 if (whose !== null && !tree && (whose.game !== game || whose.commit !== commit)) throw new Error(`${need("rows")} holds rows of ${whose.game} ${whose.commit.slice(0, 9)}: give this build a folder of its own`);
 const lastFile = args.get("last") ?? join(to, `${game}.json`);
 const words = (json: string): string => json.replace(/\.json$/, ".md");
-/** The game's page as it stood when this reading began, kept with the rows: the file it came from may by now hold this build's own. */
-const last = readJson<Facts>("last.json") ?? (existsSync(lastFile) ? (JSON.parse(readFileSync(lastFile, "utf8")) as Facts) : null);
-const lastWords = existsSync(file("last.md")) ? readFileSync(file("last.md"), "utf8") : last !== null && !existsSync(file("last.json")) && existsSync(words(lastFile)) ? readFileSync(words(lastFile), "utf8") : null;
+/** The game's page as it stood when this reading began, kept with the rows: the file it came from may by now hold this build's own. Where that is still the page of that build, its words may have been put right since. */
+const [keptLast, newLast] = [readJson<Facts>("last.json"), existsSync(lastFile) ? (JSON.parse(readFileSync(lastFile, "utf8")) as Facts) : null];
+const fromKept = keptLast !== null && newLast?.commit !== keptLast.commit;
+const last = fromKept ? keptLast : newLast;
+const lastMd = fromKept ? file("last.md") : words(lastFile);
+const lastWords = last !== null && existsSync(lastMd) ? readFileSync(lastMd, "utf8") : null;
 /** The builds hosted before this one. The page before is of the last of them, but where builds came faster than they were read: then what its reader wants told is what changed since that page. */
 const earlier = hostedEarlier(REPO, HOSTED, game, commit);
 const lastRead = readOn(REPO, "origin", { words: lastWords, facts: JSON.stringify(last) });

@@ -64,6 +64,10 @@ describe.skipIf(!COMMITTED)("reading", () => {
     const stays = readFileSync(join(dir, "e-page/stub-map.md"), "utf8").split("\n");
     expect(stays[2]).toMatch(new RegExp(`^- The build \\w{9}, hosted after this one, is not read: there was time for ${few.length} runs? only, too few to say anything of it\\. So this page stays\\.$`));
     expect(stays.toSpliced(2, 1).join("\n")).toBe(page);
+    // Somebody put that page right meanwhile: written again, it is the page as it is by then that stays.
+    writeFileSync(join(dir, "full.md"), page.replace("\n- How:", "\n- PUT RIGHT: a person wrote this.\n- How:"));
+    expect(await reading("e", 0, "--before", before, "--last", join(dir, "full.json"))).toMatchObject({ code: 0 });
+    expect(readFileSync(join(dir, "e-page/stub-map.md"), "utf8").split("\n").toSpliced(2, 1).join("\n")).toBe(readFileSync(join(dir, "full.md"), "utf8"));
   });
 
   it("a run that was given up is played once more with its search bounded, and counts", async () => {

@@ -230,14 +230,11 @@ describe("the watch over hosted builds", () => {
   });
 
   it("so does one of a build hosted after it; one of a build before it, put right meanwhile, is what this one's page is then written beside", async () => {
-    let [now, meanwhile]: [string, Record<string, string>] = ["", {}];
-    const o: World = made((world) => {
-      if (world.reads.length === 1) change(world, "yard-trunk", meanwhile);
-    });
+    const o: World = made((world) => change(world, "yard-trunk", byHand(third)));
     const [first, second, third] = three(o);
-    meanwhile = byHand(third);
-    now = second;
-    expect(await readOne(o.w, { game: "reef", commit: now, before: first, moved: 0 })).toBe(true);
+    // Half of it was played as the later one came, so it is finished.
+    const w: Watch = { ...o.w, read: (h, to, last) => o.w.read(h, to, last, () => false) };
+    expect(await readOne(w, { game: "reef", commit: second, before: first, moved: 0 })).toBe(true);
     expect(onTrunk(o, `${READINGS}/reef.md`)).toBe(byHand(third)[`${READINGS}/reef.md`]!.trim());
     expect(o.reads).toHaveLength(1);
 
