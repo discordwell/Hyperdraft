@@ -379,7 +379,7 @@ describe("F6: a relic makes a Drink card's play end with a scry (the owner's \"e
     expect(pending(play(g, start(g, { case: "forms_post", deck: deck("shot_of_rye") }), 1))).toBe(null);
   });
 
-  it("the scry is a scry: Long Way Round draws for it, it counts as cards scried this encounter, and Pocket Loupe makes it 3", () => {
+  it("the scry is a scry: Long Way Round draws for it, it counts as cards scried this case, and Pocket Loupe makes it 3", () => {
     const s = play(g, play(g, booth(["long_way_round", "shot_of_rye"]), 1), 2);
     const hand = enc(s).piles.hand.length;
     const done = scryKeepAll(g, s);

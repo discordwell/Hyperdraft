@@ -49,5 +49,9 @@ export function grantText(content: Content, g: RewardGrant): string {
       return g.find.name;
     case "favor":
       return `a favor: ${content.favors?.[g.favor]?.name ?? g.favor} owes you one`;
+    case "rest":
+      return "a night's Rest";
+    case "exhibit":
+      return content.flags[g.flag]?.name ?? "an exhibit";
   }
 }

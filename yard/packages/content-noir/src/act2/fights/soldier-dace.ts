@@ -20,7 +20,6 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 
 const people: readonly EnemyDef[] = [
   {
-    // 88 on Hard by day 2, 176 from day 9.
     id: DACE, name: "Soldier Dace", acts: [2], role: "elite", hp: 80, named: true, triggers: [],
     pattern: cycle([], [
       action("the_left", "The Left, Twice", [attack(8, 2)], "fist"),

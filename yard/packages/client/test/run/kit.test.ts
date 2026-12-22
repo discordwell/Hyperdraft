@@ -156,7 +156,7 @@ describe("the kit's note", () => {
   it("points at the run bar's first piece once the kit holds one, on any screen, and not before", async () => {
     const { NOTES } = await import("../../src/run/hub/Margin.tsx");
     const note = NOTES.find((n) => n.id === "kit")!;
-    expect(note.line).toBe("You'll need these in the last case, and you can carry four.");
+    expect(note.line).toBe("These help in the last case, and you can carry four.");
     expect(note.at).toContain("[data-kit-piece]");
     const snap = (store: Store) => ({ ...store.getSnapshot(), profile: { ...store.getSnapshot().profile, taught: ["first-fight"] } });
     expect(note.on(snap(board(3, [CHALK], [RAIN])))).toBe(true);
