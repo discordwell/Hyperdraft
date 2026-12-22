@@ -61,9 +61,9 @@ import type { EnginePlayer } from "./player.ts";
 import { enginePlayer, playOut } from "./player.ts";
 import { loopGame, needClient } from "./steps.ts";
 
-type Win = { __yard: ShellHooks };
-type Browser = Awaited<ReturnType<typeof launch>>;
-type Page = Awaited<ReturnType<Browser["newPage"]>>;
+export type Win = { __yard: ShellHooks };
+export type Browser = Awaited<ReturnType<typeof launch>>;
+export type Page = Awaited<ReturnType<Browser["newPage"]>>;
 
 const PORT = Number(process.env["YARD_GFX_PORT"] ?? 4831);
 /** The most actions a run is played for; a run longer than this reached no ending. */
@@ -76,10 +76,10 @@ const RECORD_WAIT_MS = 15_000;
 const PLAYER = "the sim's expert (--skill expert: T2's turn search and the fitted run policy), told the page's state through the headless copy held equal to it";
 
 /** What the test reads of the game's client module in Node: its engine, and the numbers its facts say a screen shows. */
-type Client = { readonly id: string; readonly engine: Engine<GameShape>; readonly facts: { truth(obs: unknown): Readonly<Record<string, number>> } };
+export type Client = { readonly id: string; readonly engine: Engine<GameShape>; readonly facts: { truth(obs: unknown): Readonly<Record<string, number>> } };
 
 const json = (v: unknown): unknown => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
-const sizeOf = (s: string): { readonly width: number; readonly height: number } => {
+export const sizeOf = (s: string): { readonly width: number; readonly height: number } => {
   const [w, h] = s.split("x").map(Number);
   return { width: w!, height: h! };
 };
@@ -112,7 +112,7 @@ function plantViewNumber(): void {
 }
 
 /** An action the page refuses that the engine allows: on a fight, the control that moves the game on takes no press. */
-function plantRefusedAction(): void {
+export function plantRefusedAction(): void {
   const swallow = (e: Event): void => {
     const t = e.target instanceof Element ? e.target : null;
     if (document.body.getAttribute("data-page-kind") !== "fight" || t?.closest("[data-move-on]") == null) return;
@@ -143,11 +143,11 @@ const PLANT_WHAT: Readonly<Record<PlantId, string>> = {
 // ---------------------------------------------------------------------------
 // One run, in step.
 
-const kindOf = (page: Page): Promise<string> => page.evaluate(() => document.body.getAttribute("data-page-kind") ?? "title");
-const revisionOf = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as Win).__yard.revision());
+export const kindOf = (page: Page): Promise<string> => page.evaluate(() => document.body.getAttribute("data-page-kind") ?? "title");
+export const revisionOf = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as Win).__yard.revision());
 
 /** A panel drawn over the page, pressed anywhere to go on (not a drawer): pressed until none is left. */
-async function pastPanels(page: Page): Promise<void> {
+export async function pastPanels(page: Page): Promise<void> {
   for (let i = 0; i < 8; i++) {
     const over = await page.evaluate(() => document.body.getAttribute("data-page-over"));
     if (over === null || over.startsWith("drawer:")) return;
@@ -157,6 +157,22 @@ async function pastPanels(page: Page): Promise<void> {
     else await page.mouse.click(5, 5);
     await still(page);
   }
+}
+
+/** Opens the page and starts a run on `seed` by the shell's own controls: NEW RUN, the difficulty, START. `saw` hears of each page met. */
+export async function startRun(page: Page, url: string, o: { readonly seed: number; readonly difficulty: Difficulty }, saw: () => Promise<void> = async () => undefined): Promise<void> {
+  await page.goto(`${url}index.html?hooks=1&record=1&seed=${o.seed}`);
+  await page.waitForFunction(() => "__yard" in window);
+  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  await saw();
+  await page.locator('[data-control="new-run"]').click();
+  await saw();
+  await page.locator(`[data-setting="difficulty-${o.difficulty}"]`).click();
+  await page.locator('[data-control="start"]').click();
+  await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));
+  await still(page);
+  await pastPanels(page);
+  await saw();
 }
 
 /** The first difference between the page now and the copy's state `s`, or null. */
@@ -214,19 +230,7 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
   let replay: Replay | null = null;
   const gestures: Record<string, number> = {};
   try {
-    await page.goto(`${url}index.html?hooks=1&record=1&seed=${o.seed}`);
-    await page.waitForFunction(() => "__yard" in window);
-    await page.evaluate(() => (window as unknown as Win).__yard.ready());
-    await sawPage();
-    // The title's NEW RUN, the difficulty, START: the shell's own pages, by their controls.
-    await page.locator('[data-control="new-run"]').click();
-    await sawPage();
-    await page.locator(`[data-setting="difficulty-${o.difficulty}"]`).click();
-    await page.locator('[data-control="start"]').click();
-    await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));
-    await still(page);
-    await pastPanels(page);
-    await sawPage();
+    await startRun(page, url, o, sawPage);
     diverged = await compare(page, client, s, 0, "the start");
     run: while (diverged === null && n < CAP) {
       for (const key of player.next(s)) {

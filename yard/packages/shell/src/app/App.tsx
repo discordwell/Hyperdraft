@@ -38,6 +38,7 @@ import { BoxContext } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
 import { routeKey } from "./keys.ts";
+import { Ending } from "./Ending.tsx";
 import { NewRun } from "./NewRun.tsx";
 import { Title } from "./Title.tsx";
 import { IntroPanel } from "./Intro.tsx";
@@ -143,6 +144,8 @@ function viewOf<G extends GameShape>(views: Views<G>, route: Route): View<G> {
       return views.services[route.service] ?? views.run;
     case "rest":
       return views.rest ?? views.run;
+    case "ending":
+      return views.ending ?? Ending;
     default:
       return views[route.view];
   }

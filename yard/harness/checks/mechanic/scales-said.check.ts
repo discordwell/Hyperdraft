@@ -54,7 +54,7 @@ const check: Check = {
   rows: [ROW],
   level: "engine",
   cls: "gate",
-  holds: { stage: false, why: "what the measures read of a card" },
+  side: { is: "advice", why: "what the measures read of a card" },
   stages: ["T4"],
   plants: ["mechanic.scales-missed", "mechanic.scales-other-count", "mechanic.scales-stray"],
   needs: "the plan's `scalesSaid` in `yard/games/<game>/bible/plan.ts`: for each count a module's `scales` names (the defining or the risk one), the words a card's text says the card grows with it, a phrase or a pattern",

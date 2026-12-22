@@ -89,7 +89,8 @@ export type FxEvent =
   | { readonly e: "enter"; readonly who: FigureId; readonly from: "left" | "right" }
   | { readonly e: "brace"; readonly who: FigureId; readonly n: number }
   | { readonly e: "mark"; readonly who: FigureId; readonly glyph: string; readonly n: number }
-  | { readonly e: "play"; readonly who: FigureId; readonly pose: string }
+  /** A figure's pose for a card; `hold`: the time the cue holds before what follows; the rest as the pose beat has them. */
+  | { readonly e: "play"; readonly who: FigureId; readonly pose: string; readonly hold?: number; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[] }
   | { readonly e: "move"; readonly uid: number; readonly from: string; readonly to: string };
 
 /** Who stands, their health and weight, and who acts: what the fixture's views draw from. */
@@ -151,7 +152,10 @@ export const fixtureCues: CueTable<FxShape> = {
       case "mark":
         return [{ beat: "status", who: e.who, glyph: e.glyph, delta: e.n }];
       case "play":
-        return [{ beat: "pose", who: e.who, pose: e.pose }];
+        return [
+          { beat: "pose", who: e.who, pose: e.pose, ...(e.ms === undefined ? {} : { ms: e.ms }), ...(e.after === undefined ? {} : { after: e.after }), ...(e.at === undefined ? {} : { at: e.at }) },
+          ...(e.hold === undefined ? [] : [{ beat: "hold", ms: e.hold } as const]),
+        ];
       case "move":
         return [{ beat: "card", uid: e.uid, from: e.from, to: e.to }];
     }
