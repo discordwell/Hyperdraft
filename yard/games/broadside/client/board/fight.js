@@ -7,6 +7,7 @@ import { STYLE } from './style.js'
 const RAD = Math.PI / 180, DULL = ['crash', 'mine', 'ram', 'spark']
 const el = (cls, html, parent) => { const e = document.createElement('div'); e.className = cls; if (html !== undefined) e.innerHTML = html; parent?.append(e); return e }
 
+const FINGER = '<svg viewBox="0 0 48 56"><path d="M17 4c3 0 5 2 5 5v13l15 3c4 1 6 4 6 8l-2 13c-1 4-4 7-8 7H21c-3 0-5-1-7-3L4 36c-3-4 1-8 5-6l4 3V9c0-3 1-5 4-5Z" fill="#fff" stroke="#22104a" stroke-width="3.4" stroke-linejoin="round"/></svg>'
 /** every number the end of the turn will show, gathered by the hull it lands on */
 export function sums(s, fc) {
   const by = { me: { n: 0, stopped: 0, list: [] } }; for (const f of s.foes) by[f.id] = { n: 0, list: [], end: f.hp }
@@ -21,9 +22,9 @@ export function sums(s, fc) {
 export function mountFight(root, canvas, o) {
   const { rules, svg, words: W } = o, { K, SIDES } = rules, sound = o.sound ?? (() => {})
   if (!document.getElementById('bf-css')) { const at = document.createElement('style'); at.id = 'bf-css'; at.textContent = STYLE; document.head.append(at) }
-  const labels = el('bf-labels', '', root), socks = el('bf-socks', '', root), heldE = el('bf-held', '', root), tipE = el('bf-tip', '', root), clipE = el('bf-clip', '', root), signsE = el('bf-signs', '', root)
+  const labels = el('bf-labels', '', root), socks = el('bf-socks', '', root), heldE = el('bf-held', '', root), tipE = el('bf-tip', '', root), clipE = el('bf-clip', '', root), signsE = el('bf-signs', '', root), fingerE = el('bf-finger', FINGER, root)
   let at = { w: 1, h: 1, k: 1, x: 0, y: 0, phone: false, low: 0 }, S = null, held = null, over = null, drag = null, hover = null, dirty = false, busy = false, fc = null, seen = null, put = [], sinkers = [], end = null, aimed = new Set(), P_ = {}
-  const board = makeBoard(canvas, { rules, phone: o.phone, still: o.still }), px = (x, y, h) => { const [a, b] = board.px(x, y, h); return [(a - at.x) / at.k, (b - at.y) / at.k] }, road = (x, y) => board.at(x * at.k + at.x, y * at.k + at.y)
+  const board = makeBoard(canvas, { rules, phone: o.phone, still: o.still, calm: o.calm }), px = (x, y, h) => { const [a, b] = board.px(x, y, h); return [(a - at.x) / at.k, (b - at.y) / at.k] }, road = (x, y) => board.at(x * at.k + at.x, y * at.k + at.y)
   const card = (uid) => o.card(S, uid), kitOf = (uid) => rules.kitOf(S, uid), after = (key) => { const a = rules.read(S, key); return a && rules.step(S, a).state }
 
   // ------------------------------------------------------------ the state as the hand would leave it
@@ -32,7 +33,7 @@ export function mountFight(root, canvas, o) {
   const change = () => { dirty = true }
   function redraw() {
     dirty = false; const s = seen = view(); fc = rules.forecast(s); const by = sums(s, fc), aims = rules.aims(s)
-    const p = board.plan(s, fc, { bright: !!drag, hover, aims }); end = p.end; goals(s); label(s, by, p, aims); clip(s, fc.events.some((e) => e.t === 'test' && e.done)); o.onPlan?.(s, fc, by)
+    const p = board.plan(s, fc, { bright: !!drag, hover, aims }); end = p.end; goals(s); label(s, by, p, aims); clip(s, fc.events.some((e) => e.t === 'test' && e.done)); hint(); o.onPlan?.(s, fc, by)
   }
 
   // ------------------------------------------------------------ the examiner's clipboard, and what stands for the whole fight
@@ -55,7 +56,7 @@ export function mountFight(root, canvas, o) {
     wipe(); const ev = fc.events, mine = ev.find((e) => e.t === 'sail' && e.id === 'me'), foe = (id) => s.foes.find((q) => q.id === id), sailOf = (id) => ev.find((e) => e.t === 'sail' && e.id === id)
     // It aims at where you end, so it is hit double: a yellow sign on its plate, there as long as it is true
     for (const f of s.foes) { const x = (aims.has(f.id) ? K.AIMS : 1) * (f.tar === s.turn ? f.tarBy ?? 2 : 1); mark('foe' + (hover === f.id ? ' on' : ''), f.x, f.y, (x > 1 ? `<i class="bf-twice${aimed.has(f.id) ? '' : ' new'}"><span>×${x}</span></i>` : '') + plate(f, by[f.id]), plateAt(f)) } aimed = new Set(s.foes.filter((f) => aims.has(f.id) || f.tar === s.turn).map((f) => f.id))
-    if (s.item.done === 'open') { const i = s.item, f = i.kind === 'pass' ? foe(i.who) : null, yes = ev.some((e) => e.t === 'test' && e.done), k = f ? 0 : i.kind === 'spot' ? K.SPOT : 1.2; if (i.kind !== 'pass' || f) mark('test' + (yes ? ' sure' : ''), f ? f.x : i.x, f ? f.y : i.y - k, `${f ? SHIP(i.side === 'port') : ''}${yes ? svg('tick') : ''}${pays(s)}<span class="bf-pips">${pips(s)}</span>`, { rank: 1.5, dy: f ? (at.phone ? 24 : 42) : -(at.phone ? 8 : 12), h: 0.2 }) }
+    if (s.item.done === 'open') { const i = s.item, f = i.kind === 'pass' ? foe(i.who) : null, yes = ev.some((e) => e.t === 'test' && e.done), k = f ? 0 : i.kind === 'spot' ? K.SPOT : 0.5 + Math.abs(rules.endsOf(i, i.kind === 'cones' ? K.CONES : K.LINE)[1] - i.y); if (i.kind !== 'pass' || f) mark('test' + (yes ? ' sure' : ''), f ? f.x : i.x, f ? f.y : i.y - k, `${f ? SHIP(i.side === 'port') : ''}${yes ? svg('tick') : ''}${pays(s)}<span class="bf-pips">${pips(s)}</span>`, { rank: 1.5, dy: f ? (at.phone ? 24 : 42) : -(at.phone ? 8 : 12), h: 0.2 }) }
     // what each honk of yours takes, on the line it flies along; what the road and the others take, where they stand then
     const g = new Map(); for (const e of ev) if (e.t === 'hit') { const own = e.by === 'me' && !e.wake && e.side && !DULL.includes(e.card), k = own ? `${e.to}|${e.at}|${e.side}|${e.answer ?? 0}|${e.again ?? 0}` : `${e.to}|${e.by}|${DULL.includes(e.card) || e.card === 'fire' ? e.card : e.wake ? 'wake' : e.at}`; if (!g.has(k)) g.set(k, { own, l: [] }); g.get(k).l.push(e) }
     for (const { own, l } of g.values()) {
@@ -81,6 +82,18 @@ export function mountFight(root, canvas, o) {
   }
   const stand = (l) => { const [x, y] = px(l.x, l.y, l.h); l.e.style.translate = `calc(-50% + ${(x + (l.ox ?? l.dx)).toFixed(1)}px) calc(-50% + ${(y + (l.oy ?? l.dy)).toFixed(1)}px)` }
 
+  // ------------------------------------------------------------ what a hand has not done yet, a finger shows: first the course, then a card
+  const send = (key) => { o.learn(key.startsWith('sail') ? 'steer' : key.startsWith('load') || key.startsWith('helm') ? 'load' : 'none'); o.act(key) }
+  function hint() {
+    fingerE.classList.remove('on'); if (busy || drag || held || !end) return; let a = null, b = null
+    if (!o.knows('steer')) { const { item: i, plan: { len, turn } } = S, to = [-60, 60].map((t) => { const c = rules.clamp(S, len, turn + t); return rules.endOf(S, c.len, c.turn) }).sort((p, q) => Math.hypot(p.x - i.x, p.y - i.y) - Math.hypot(q.x - i.x, q.y - i.y))[0]; a = px(end[0], end[1], 0); b = px(to.x, to.y, 0) }
+    else if (!o.knows('load')) {
+      const worth = (key) => { const f = rules.forecast(after(key)); return S.foes.length * 100 - f.foes.reduce((n, q) => n + Math.max(0, q.hp), 0) - (S.hp - f.health) }, l = S.hand.flatMap((uid) => SIDES.filter((q) => rules.fits(S, uid, q)).map((q) => ({ uid, q, n: worth(`load:${uid}:${q}`) }))).sort((p, q) => q.n - p.n)[0], c = l && root.querySelector(`[data-uid="${l.uid}"]`)
+      if (c) { const r = c.getBoundingClientRect(), R = root.getBoundingClientRect(); a = [(r.left + r.width / 2 - R.left) / at.k, (r.top + r.height * 0.45 - R.top) / at.k]; b = [G[l.q].X, G[l.q].Y] }
+    }
+    if (a) { for (const [k, v] of [['--a', a], ['--b', b]]) fingerE.style.setProperty(k, `${v[0].toFixed(0)}px ${v[1].toFixed(0)}px`); fingerE.classList.add('on') }
+  }
+
   // ------------------------------------------------------------ the places a card can go: her four sides, and her wheel
   const ALL = [...SIDES, 'helm'], G = {}
   const dirs = (r) => { const [x, y, h] = [r.x, r.y, r.h], [a, b] = px(x, y, 1), q = {}; for (const [side, d] of [['bow', 0], ['starboard', 90], ['stern', 180], ['port', -90]]) { const t = (h + d) * RAD, [c, e] = px(x + Math.cos(t), y + Math.sin(t), 1), l = Math.hypot(c - a, e - b) || 1; q[side] = [(c - a) / l, (e - b) / l, l] } return [a, b, q] }
@@ -105,7 +118,7 @@ export function mountFight(root, canvas, o) {
   const lift = () => { for (const e of root.querySelectorAll('[data-uid]')) e.classList.toggle('up', !!held && !held.from && e.dataset.uid === held.uid); root.classList.toggle('holding', !!held) }
   function take(v, h) { tip(); held = { ...h, x0: v?.x, y0: v?.y, moving: false, down: !!v }; over = null; hover = null; heldE.innerHTML = chip(h.uid); heldE.classList.remove('on'); sound('pick'); lift(); change() }
   function letGo() { held = null; over = null; heldE.classList.remove('on'); lift(); change() }
-  function drop() { const key = held && over && keyFor(held, over), helm = over === 'helm'; held = null; over = null; heldE.classList.remove('on'); lift(); if (key) { sound(helm ? 'wheel' : 'load'); o.act(key) } else change() }
+  function drop() { const key = held && over && keyFor(held, over), helm = over === 'helm'; held = null; over = null; heldE.classList.remove('on'); lift(); if (key) { sound(helm ? 'wheel' : 'load'); send(key) } else change() }
   const goalAt = (x, y) => { let best = null, bd = at.phone ? 34 : 44; for (const s of ALL) if (G[s].classList.contains('ok')) { const d = Math.hypot(G[s].X - x, G[s].Y - y); if (d < bd) { bd = d; best = s } } return best }
 
   // ------------------------------------------------------------ the course under the hand
@@ -154,7 +167,7 @@ export function mountFight(root, canvas, o) {
     if (!drag) return; const d = drag; drag = null
     if (!d.moved && d.foe) { hover = hover === d.foe && tipE.classList.contains('on') ? null : d.foe; if (hover) foeTip(hover, x, y); else tip(); change(); return }
     if (!d.moved) { hover = null; d.to = steer(x, y) }
-    if (d.to && news(d.to)) { sound('wheel'); o.act(d.to.key) } else change()
+    if (d.to && news(d.to)) { sound('wheel'); send(d.to.key) } else change()
   }
   const lost = () => { drag = null; if (held) letGo(); change() }, away = () => { if (hover && !drag) { hover = null; tip(); change() } }, menu = (v) => v.preventDefault()
   const HEARS = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', lost], ['pointerleave', away], ['contextmenu', menu]]; for (const [t, f] of HEARS) root.addEventListener(t, f)
@@ -163,13 +176,13 @@ export function mountFight(root, canvas, o) {
     if (busy || !S) return false; const n = +k; if (n >= 1 && n <= S.hand.length) { const uid = S.hand[n - 1]; if (held?.uid === uid) letGo(); else take(null, { uid }); return true }
     if (k === 'Escape' && held) { letGo(); return true } const w = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[k]
     if (held) { if (k === ' ' || k === 'Enter') over = 'helm'; else if (w) over = { up: 'bow', down: 'stern', left: 'port', right: 'starboard' }[w]; else return false; if (keyFor(held, over)) drop(); else { over = null; sound('no') } return true }
-    if (w) { const r = { up: [0.5, 0], down: [-0.5, 0], left: [0, -5], right: [0, 5] }[w], c = rules.clamp(S, S.plan.len + r[0], S.plan.turn + r[1]); if (news(c)) o.act(sail(c.len, c.turn).key); return true }
+    if (w) { const r = { up: [0.5, 0], down: [-0.5, 0], left: [0, -5], right: [0, 5] }[w], c = rules.clamp(S, S.plan.len + r[0], S.plan.turn + r[1]); if (news(c)) send(sail(c.len, c.turn).key); return true }
     return false
   }
 
   // ------------------------------------------------------------ the turn as it plays, by the page's own clock
   function play(was, events, next) {
-    halt(); S = was; busy = true; tip(); wipe(); held = drag = hover = over = null; lift(); goals(was); root.classList.add('playing')
+    halt(); S = was; busy = true; tip(); wipe(); held = drag = hover = over = null; lift(); hint(); goals(was); root.classList.add('playing')
     const P = P_ = {}; for (const f of was.foes) P[f.id] = Object.assign(mark('foe', f.x, f.y, plate(f), plateAt(f)), { f: { ...f } })
     const again = (id) => { const l = P[id]; if (l) l.e.innerHTML = plate(l.f) }, sinks = (l) => { stand(l); sinkers.push({ l, t: 0 }) }
     board.play(was, events, next, {
@@ -203,6 +216,6 @@ export function mountFight(root, canvas, o) {
     play, key, letGo, board, px, goal: (s) => [G[s].X, G[s].Y], get busy() { return busy }, get held() { return held }, get aimed() { return aimed },
     /** for a hand without a clock: let this many seconds go by, then draw */
     step: tick, render: () => board.render(),
-    dispose() { gone = true; for (const [t, f] of HEARS) root.removeEventListener(t, f); board.dispose(); for (const e of [labels, socks, heldE, tipE, clipE, signsE]) e.remove() },
+    dispose() { gone = true; for (const [t, f] of HEARS) root.removeEventListener(t, f); board.dispose(); for (const e of [labels, socks, heldE, tipE, clipE, signsE, fingerE]) e.remove() },
   }
 }

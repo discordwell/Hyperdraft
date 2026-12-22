@@ -5,11 +5,12 @@
 import type { Hands } from "../rules/run-verbs.ts";
 import type { Rules, Use } from "../rules/types.ts";
 import type { Tongue, Verb } from "../rules/verbs.ts";
-import type { Side } from "./geo.ts";
+import { norm, type Side } from "./geo.ts";
+import { K } from "./numbers.ts";
 import type { Fight } from "./state.ts";
 
 /** What a honk can count: each adds so much to a hit. The rules know how many there are. */
-export type Count = "aims" | "loaded" | "aboard" | "speed";
+export type Count = "aims" | "loaded" | "aboard" | "speed" | "driven" | "bend" | "met" | "passes" | "bite" | "bites";
 
 /** What a card is on the road. */
 export type Kit = {
@@ -56,6 +57,18 @@ export type Kit = {
   glare: number;
   /** What a crash burns, and whether it also burns what is near. */
   fuel: number; fuelWide: boolean;
+  /** So many times as hard from a side the ship cannot honk from. */
+  blind: number;
+  /** It does what the card loaded before it does, so many times. */
+  echo: 0 | 1 | 2;
+  /** Driving into a ship does not end your drive (1), and each one is a card next turn (2). */
+  plow: 0 | 1 | 2;
+  /** What a card left in the hand hits for as a cone behind you, and whether a card at the wheel is one, too. */
+  litter: number; litterAll: boolean;
+  /** How many times as hard drivers hit each other. */
+  feud: number;
+  /** What a wreck did not need goes to the nearest ship: of this card (1), or of its whole side (2). */
+  over: 0 | 1 | 2;
   burn: number; kindle: number; spread: number; bellows: number; flash: number;
   guard: number; grow: number;
   loader: 0 | 1 | 2;
@@ -73,7 +86,7 @@ export type Kit = {
 };
 
 export const newKit = (room: number, wheel: "turn" | "thrust"): Kit => ({
-  room, wheel, sides: ["port", "starboard", "bow", "stern"], helm: [], stays: false, once: false, hit: 0, times: 1, close: 2, tally: 0, wait: 0, spill: 0, run: 0, drill: 0, again: 0, push: 0, crash: 1, pile: 0, spin: 0, burst: 0, heavy: 0, save: 0, more: [], through: 0, hold: 0, slick: 0, lasts: false, halt: false, haze: false, glare: 0, fuel: 0, fuelWide: false,
+  room, wheel, sides: ["port", "starboard", "bow", "stern"], helm: [], stays: false, once: false, hit: 0, times: 1, close: 2, tally: 0, wait: 0, spill: 0, run: 0, drill: 0, again: 0, push: 0, crash: 1, pile: 0, spin: 0, burst: 0, heavy: 0, save: 0, more: [], through: 0, hold: 0, slick: 0, lasts: false, halt: false, haze: false, glare: 0, fuel: 0, fuelWide: false, blind: 1, echo: 0, plow: 0, litter: 0, litterAll: false, feud: 1, over: 0,
   burn: 0, kindle: 0, spread: 0, bellows: 0, flash: 0, guard: 0, grow: 0, loader: 0, far: 1, mines: 0, every: 2, tar: 0, keep: 0, smoke: false, prow: 0, tow: 0, mute: 0, answer: 0, then: [],
 });
 
@@ -109,6 +122,14 @@ export type FightWords = {
   haze(): string;
   glare(n: number): string;
   fuel(n: number, wide: boolean): string;
+  blind(times: number): string;
+  echo(times: number): string;
+  plow(cards: boolean): string;
+  litter(n: number, all: boolean): string;
+  feud(times: number): string;
+  over(side: boolean): string;
+  straight(): string;
+  about(keeps: boolean): string;
   decoy(): string;
   recall(n: number): string;
   renew(): string;
@@ -190,6 +211,18 @@ export const fightVerbs = (say: FightWords) => ({
   full: verb<More>(more("loaded", (n, alone) => say.more.loaded(n, alone), 4.5, ["loads"])),
   aboard: verb<More>(more("aboard", (n, alone) => say.more.aboard(n, alone), 6, ["loads", "cards"])),
   speed: verb<More>(more("speed", (n, alone) => say.more.speed(n, alone), 5, [])),
+  brake: verb<More>(more("driven", (n, alone) => say.more.driven(n, alone), 2, [])),
+  donut: verb<More>(more("bend", (n, alone) => say.more.bend(n, alone), 1, [])),
+  met: verb<More>(more("met", (n, alone) => say.more.met(n, alone), 1.6, ["passes"])),
+  passes: verb<More>(more("passes", (n, alone) => say.more.passes(n, alone), 4, ["passes"])),
+  taste: verb<More>(more("bite", (n, alone) => say.more.bite(n, alone), 11, [])),
+  tastes: verb<More>(more("bites", (n, alone) => say.more.bites(n, alone), 15, ["aims"])),
+  blind: verb<{ readonly times: number }>({ kit: (k, p) => { k.blind = p.times; }, words: (p) => say.blind(p.times), worth: (p) => p.times * 3, reads: ["quiet"] }),
+  echo: verb<X>({ kit: (k, p) => { k.sides = ["port", "starboard"]; k.echo = p.times === 2 ? 2 : 1; }, words: (p) => say.echo(p.times ?? 1), worth: (p) => 9 * (p.times ?? 1), reads: ["loud"] }),
+  plow: verb<{ readonly cards?: true }>({ kit: (k, p) => { k.stays = true; k.plow = p.cards ? 2 : 1; }, words: (p) => say.plow(p.cards === true), worth: (p) => (p.cards ? 16 : 11), reads: ["shove", "speed"], makes: ["loads", "shove", "passes"] }),
+  litter: verb<N & { readonly wheel?: true }>({ kit: (k, p) => { k.stays = true; k.litter = p.n; k.litterAll = p.wheel === true; }, words: (p) => say.litter(p.n, p.wheel === true), worth: (p) => p.n * (p.wheel ? 3 : 2), reads: ["cards"], makes: ["loads"] }),
+  feud: verb<{ readonly times: number }>({ kit: (k, p) => { k.stays = true; k.feud = p.times; }, words: (p) => say.feud(p.times), worth: (p) => p.times * 6, makes: ["loads"] }),
+  over: verb<{ readonly side?: true }>({ kit: (k, p) => { k.over = p.side ? 2 : 1; }, words: (p) => say.over(p.side === true), worth: (p) => (p.side ? 9 : 5), reads: ["loud"] }),
   through: verb<{ readonly all?: true }>({ kit: (k, p) => { k.through = p.all ? 2 : 1; }, words: (p) => say.through(p.all === true), worth: (p) => (p.all ? 8 : 5) }),
   hold: verb<{ readonly alone?: true }>({ kit: (k, p) => { k.sides = ["port", "starboard", "bow"]; k.hold = p.alone ? 2 : 1; }, words: (p) => say.hold(HELD, p.alone === true), worth: (p) => (p.alone ? 24 : 16) }),
   slick: verb<N>({ kit: (k, p) => { k.sides = ["stern"]; k.slick = p.n; }, words: (p) => say.slick(p.n), worth: (p) => p.n * 3, reads: ["shove"], makes: ["shove"] }),
@@ -213,7 +246,7 @@ export const fightVerbs = (say: FightWords) => ({
   smoke: verb<None>({ kit: (k) => { k.sides = ["stern"]; k.smoke = true; }, words: () => say.smoke(), worth: () => 13 }),
   prow: verb<{ readonly times: number }>({ kit: (k, p) => { k.sides = ["bow"]; k.stays = true; k.prow = p.times; }, words: (p) => say.prow(p.times), worth: (p) => p.times * 7, reads: ["speed"] }),
   tow: verb<{ readonly all?: true }>({ kit: (k, p) => { k.tow = p.all ? 2 : 1; }, words: (p) => say.tow(p.all === true), worth: (p) => (p.all ? 15 : 11), makes: ["shove"] }),
-  mute: verb<{ readonly all?: true }>({ kit: (k, p) => { k.mute = p.all ? 2 : 1; }, words: (p) => say.mute(p.all === true), worth: (p) => (p.all ? 13 : 9) }),
+  mute: verb<{ readonly all?: true }>({ kit: (k, p) => { k.mute = p.all ? 2 : 1; }, words: (p) => say.mute(p.all === true), worth: (p) => (p.all ? 13 : 9), makes: ["quiet"] }),
   answer: verb<X>({ kit: (k, p) => { k.stays = true; k.answer = p.times ?? 1; }, words: (p) => say.answer(p.times ?? 1), worth: (p) => 12 * (p.times ?? 1), makes: ["loads"] }),
   once: verb<None>({ kit: (k) => { k.once = true; }, words: () => say.once(), worth: () => -2 }),
 
@@ -224,6 +257,8 @@ export const fightVerbs = (say: FightWords) => ({
     worth: (p, at, t) => t.worth(p.does, at),
     inner: (p) => p.does,
   }),
+  straight: verb<None>({ run: (c) => void (c.s.helm.straight = 1), words: () => say.straight(), worth: () => -3 }),
+  about: verb<{ readonly keeps?: true }>({ run: (c, p) => { c.s.me.h = norm(c.s.me.h + 180); if (!p.keeps) c.s.me.len = K.SLOW; }, words: (p) => say.about(p.keeps === true), worth: (p) => (p.keeps ? 15 : 9), makes: ["passes"] }),
   decoy: verb<None>({ run: (c) => c.decoy(), words: () => say.decoy(), worth: () => 10, makes: ["aims"] }),
   recall: verb<N>({ run: (c, p) => c.recall(p.n), words: (p) => say.recall(p.n), worth: (p) => 4 + p.n * 6, reads: ["cards"], makes: ["cards"] }),
   renew: verb<None>({ run: (c) => c.renew(), words: () => say.renew(), worth: () => 13 }),
