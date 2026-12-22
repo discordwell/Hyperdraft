@@ -355,6 +355,27 @@ export function looseOre(v: View, o: Spilt, to: number, bag: number) {
   }
 }
 
+/** A stone out of a wall on the course at `x`, off the stage's foot, to the one it hits at (`to`, `y`), in the air from `t0` to `t1`; what it leaves behind it is gone at `gone`. */
+export type Flung = { readonly x: number; readonly to: number; readonly y: number; readonly t0: number; readonly t1: number; readonly gone: number };
+/** Its dust hangs along its way for a moment, so the eye has the wall it came from; and it breaks where it lands. */
+export function flungStone(v: View, o: Flung) {
+  const cell = v.k*v.unit, foot = v.h+5*cell, up = Math.max(10*cell, (foot-o.y)*.35), of = (t: number) => clamp((t-o.t0)/(o.t1-o.t0));
+  const at = (u: number): readonly [number, number] => [o.x+(o.to-o.x)*u, foot+(o.y-foot)*u-up*4*u*(1-u)];
+  const u = of(v.t), n = 12;
+  for (let i = 1; i < n; i++) {
+    const passed = o.t0+(o.t1-o.t0)*i/n, old = (v.t-passed)/(o.gone-passed);
+    if (old > 0 && old < 1) chip(v, i%3 === 0 ? I.slateLight : I.stone, [at(i/n)[0]+(chance(i, 4)-.5)*2*cell, at(i/n)[1]+(chance(i, 6)*3-1+old*4)*cell], 2+(i%2), .8*(1-old));
+  }
+  if (u < 1) {
+    put(v, thing({ kind: "stone", size: .8 }, Math.floor(u*6)*30, v.k), at(u));
+    return;
+  }
+  for (let i = 0; i < 9; i++) {
+    const s = (v.t-o.t1)/(o.gone-o.t1), a = chance(i, 2)-.5, b = chance(i, 8);
+    if (s < 1) chip(v, i%3 === 0 ? I.granite : i%3 === 1 ? I.stone : I.slateLight, [o.to+a*26*s*cell, o.y+(22*s*s-(6+b*12)*s)*cell], 2+Math.round(b*2), 1-s*s);
+  }
+}
+
 /** Earth and stones thrown up where one digs himself in or comes up, at (`x`, `y`), from `t0` to `t1`. */
 export type Clods = { readonly x: number; readonly y: number; readonly t0: number; readonly t1: number };
 export function clods(v: View, o: Clods) {

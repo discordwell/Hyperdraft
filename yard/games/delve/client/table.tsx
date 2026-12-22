@@ -74,6 +74,11 @@ export function wallsHit(m: Pick<Model, "obs" | "shown" | "view">): WallsHit {
   const hit = m.view?.walls;
   return hit !== undefined && hit.turn === encounterOf(pageObs(m)?.inner ?? null)?.turn ? hit.hit : {};
 }
+/** How often each of her walls has hit a foe in the page's own turn, as far as its replay has come. */
+export function wallsThrew(m: Pick<Model, "obs" | "shown" | "view">): Readonly<Record<number, number>> {
+  const threw = m.view?.wallHits;
+  return threw !== undefined && threw.turn === encounterOf(pageObs(m)?.inner ?? null)?.turn ? threw.n : {};
+}
 /** The course as the page's own turn has it, its seam as far down as the replay has come. */
 export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView | null {
   const o = pageObs(m), course = courseOf(o), out = m.view?.seam;
@@ -2244,7 +2249,7 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
 }
 
 /**
- * A card that stands, as the look draws it by its course data: a wall (Raise the Fold is one), Temper, Struck Lode,
+ * A card that stands, as the look draws it by its course data: a wall (Raise the Fold is one), a wall that hits when a card beside it does (one that is never lost is the Turf Wall, else the Gate Hurdle), Temper, Struck Lode,
  * Fault Line, Light the Room, a Lampstone, any other spike, or another thing (the Cairn, a prop). Each of the built things a player
  * meets differs at a glance, and the light that grows is never the Lampstone (LN108).
  */
@@ -2252,7 +2257,7 @@ export function lookOfData(data: CourseCardData | null): BuiltLook {
   if (data === null) return "stands";
   const has = (op: CourseOp["op"]) => data.ops.some((x) => x.op === op);
   if (data.body !== undefined) return `body:${data.body}`;
-  if (data.wall !== undefined) return "wall";
+  if (data.wall !== undefined) return !has("strikeOff") ? "wall" : data.wall.fall === "flat" ? "turf" : "hurdle";
   if (has("edgeTier")) return "temper";
   if (has("loose") || has("oreHits")) return "lode";
   if (has("carryStatus")) return "fault";
@@ -2272,8 +2277,9 @@ export function standsLook(card: string | null, o: Observation): BuiltLook {
 /** What stands on a block as the look draws it: a wall lying flat, else as its card is drawn. */
 export function builtLook(s: NonNullable<CourseView["blocks"][number]["stands"]>, card: string | null, o: Observation): BuiltLook {
   const own = standsLook(card, o);
-  if (s.wall && !own.startsWith("body:")) return s.flat ? "wall-flat" : "wall";
-  return own;
+  if (!s.wall || own.startsWith("body:")) return own;
+  if (own === "turf") return s.flat ? "turf-flat" : "turf";
+  return s.flat ? "wall-flat" : own === "hurdle" ? "hurdle" : "wall";
 }
 
 /**

@@ -46,7 +46,7 @@ const ENEMIES = Object.keys(game.content.enemies);
 const ADDED_FOES: ReadonlySet<string> = new Set(
   ["pebble", "ringstone", "dam", "delver", "gnawer", "hod", "climber", "foreman", "hound", "toll", "hornblower", "thief", "bearer", "hallminer"].map((k) => `delve_${k}`),
 );
-const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "lamp", "light-room", "temper", "lode", "fault", "spike", "stands"];
+const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "turf", "turf-flat", "hurdle", "lamp", "light-room", "temper", "lode", "fault", "spike", "stands"];
 const MATERIALS: readonly Material[] = [...TIER_NAMES, "lampstone"];
 /** Every keepsake the pack offers, and what the King's folk leave Wren for his fight (content/kit.ts), by id. */
 const KEEPSAKE_PICTURES: readonly string[] = [...Object.keys(game.content.relics), ...Object.values(KIT)];
@@ -313,9 +313,11 @@ describe("the drawings made in code", () => {
         expect(new Set(coloursIn(svg)).size).toBeGreaterThan(6);
         expect(svg).not.toMatch(/stroke=|<image/);
       }
-      const flat = construction("wall-flat", p), full = construction("wall", p);
-      expect(flat.w).toBe(full.w);
-      expect(flat.h).toBeLessThan(full.h / 2);
+      for (const kind of ["wall", "turf"] as const) {
+        const flat = construction(`${kind}-flat`, p), full = construction(kind, p);
+        expect(flat.w, kind).toBe(full.w);
+        expect(flat.h, kind).toBeLessThan(full.h / 2);
+      }
     }
   });
 

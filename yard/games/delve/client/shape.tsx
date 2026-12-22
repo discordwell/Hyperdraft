@@ -428,6 +428,8 @@ export type DelveView = {
   readonly seam?: { readonly turn: number; readonly n: number };
   /** Her walls the foes' blows have landed on in the last turn that had any, by uid, and whether each has cracked or fallen (2026-12-22). Absent: none has. */
   readonly walls?: { readonly turn: number; readonly hit: WallsHit };
+  /** How often each of her walls has hit a foe in the last turn any did, by uid (2026-12-22): it heaves as its stone leaves it. Absent: none has. */
+  readonly wallHits?: { readonly turn: number; readonly n: { readonly [uid: number]: number } };
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
 };
@@ -917,11 +919,12 @@ export type Material = TierName | "lampstone";
 export type BlockLook = { readonly index?: number; readonly place: Place; readonly face: Material | null; readonly frozen: boolean };
 
 /**
- * What stands on a block or beside the course: a drystone wall (standing or flat; Raise the Fold is one), a Lampstone,
+ * What stands on a block or beside the course: a drystone wall (standing or flat; Raise the Fold is one), a Turf Wall
+ * (standing or flat) and a Gate Hurdle, which hit when a card beside them does (2026-12-22: they were drawn as every other wall, and nothing on the course said which one would), a Lampstone,
  * Light the Room (a light that grows, never drawn as the Lampstone nor as the crystal of Temper or Struck Lode: LN108),
  * Temper, Struck Lode, Fault Line, any other spike, any other built thing (the Cairn, a prop).
  */
-export type BuiltLook = "wall" | "wall-flat" | "lamp" | "light-room" | "temper" | "lode" | "fault" | "spike" | "stands" | FelledLook;
+export type BuiltLook = "wall" | "wall-flat" | "turf" | "turf-flat" | "hurdle" | "lamp" | "light-room" | "temper" | "lode" | "fault" | "spike" | "stands" | FelledLook;
 /** A foe she felled that stands as a wall (You Broke It, You Keep It), by its enemy id: the foe itself, lying down. */
 export type FelledLook = `body:${string}`;
 

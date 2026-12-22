@@ -993,6 +993,7 @@ export const COURSE_EVENTS = {
   stood: "a flat wall stood again (n: its health)",
   mended: "a standing wall mended (n: what it mended)",
   robbed: "a card of Wren's took health off a wall standing, and it stands (n: what it took; about: the wall and its block)",
+  wallHits: "a wall is about to hit a foe: the next hit on that foe is the wall's and not Wren's (n: what it hits for; about: the wall, its block and the foe)",
   toppled: "walls were thrown down (n: how many)",
   cleared: "a thing that stood was laid over on a full course and went to the discard pile (n: 1)",
   widened: "the course gained blocks (n: how many)",
