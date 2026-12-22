@@ -89,6 +89,33 @@ No fight was lost. Another 60 seeds moved single numbers by up to 1. PARK, which
 
 A Chaser that is there from the start costs 3 in every fight, whatever is done. So it comes a turn later, or from farther astern.
 
+## The drilled cards
+
+Each of the sixteen cards an offer or the first deck can hold has a drilled form that does one thing more. It is never only a larger number. In the rules it is a card of its own, `charge2` beside `charge`; `drill` in `core.mjs` says what is different, and `plain(id)` says which card it is in everything else. The texts stand beside the first ones in `../names/shadow.json`.
+
+Counted with `node shadow/count.mjs drill seeds=20 from=700` on The Chain Ferries, The Depot Ship and Behind a Ridge, 60 fights each, 22 December. One copy of the card is drilled. A single price is good to about 1 district.
+
+| Card | The drilled one | New thing, times a fight | Pays, plain | Pays, drilled |
+|---|---|---|---|---|
+| Charge | costs no order | 1.3 | 4.3 | 5.0 |
+| Double Charge | is back in the hand the turn after it has fired | 0.8 | 4.3 | 4.7 |
+| Shutter | is whole again next turn | 0.4 | 4.3 | 4.3 |
+| Gust | goes off by itself | 0.8 | 4.3 | 4.2 |
+| Hook | drags along beside her what it holds, so the wheel can be put over afterwards | 0.8 | 4.3 | 4.7 |
+| Tug | takes the next hit for any bay of its side | 0.7 | 4.3 | 5.0 |
+| Fighters | takes out a Chaser too | 0.8 | 4.3 | 6.0 |
+| Torpedo | turns once, to a foe within 3 spaces of its side, and that ends its run for the turn | 0.9 | 4.3 | 4.2 |
+| All Hands | counts small ships too | 0.3 | 5.1 | 5.5 |
+| Held Breath | loses only its waiting to a hit | 0.3 | 4.9 | 4.8 |
+| Long Roll | stays on its bay when it has fired | 1.4 | 5.4 | 4.2 |
+| Say Again | copies the best bay of both sides | 0.7 | 5.8 | 4.8 |
+| Escort | lies beside its bay as a Tug when it has fired | 0.5 | 5.6 | 5.7 |
+| Winch | keeps the foe from firing as well, for two turns | 0.6 | 5.2 | 4.3 |
+| Deep Note | holds the others when she swings as well | 1.0 | 5.1 | 4.6 |
+| Bombers | come back to the spent cards | 0.5 | 5.6 | 5.5 |
+
+One drilled card moves a fight little. A drilled Torpedo is worth the most: 1.6 districts less in one count of 90 fights and nothing in the next of 60. A plain Torpedo often meets nobody.
+
 ## How it was counted
 
 Counted on 22 December 2026 with `count.mjs`, in fights or voyages won of 100, on Hard, on the rules as they stand. 480 voyages for a number can be 2 off either way, 120 can be 4 off, 40 fights 8. Two sets of 130 and 120 voyages with the same rules and the same player gave 24 and 41, so believe nothing that was counted on fewer than 400.
@@ -182,6 +209,7 @@ So the second offer asks what was taken first. After Long Rolls, All Hands or Ec
 
 **What is weak.**
 
+- The Depot Ship gives one district back, and a player who still has all 12 has no reason to go near it.
 - Nobody has said yet whether a person feels the choice. These are the numbers of players that count.
 - The Winch is the best first card. For no order it was 66 against 24 without a card, and now it takes an order. Over a whole voyage its plan wins no more than the others.
 - A Deep Note does its own work in one fight of four. A copy of Winch, Tug or Echo, and the Telegraph and the Grapnels, do theirs about every other fight.
@@ -190,6 +218,8 @@ So the second offer asks what was taken first. After Long Rolls, All Hands or Ec
 
 ## Tried and left out
 
+- **Drilled cards that did nothing.** A Double Charge that goes through everything in its way found nobody behind the first foe in 60 fights. One that goes off at whoever knocks it out did so once in eight. A Shutter that holds shots out of open water: never in 60 fights. A Hook that also holds whoever lies beside: once in ten. A Charge that goes on a bay in steam: in one fight of three.
+- **A Depot Ship that gives three districts back when it is crushed.** 6 to 8 voyages more of 100 came home. It gives one.
 - **A Depot Ship that no gun breaks (size 20).** Whoever does not come down on it by chance never ends the fight: 25 of 60 for PARK.
 - **A Depot Ship that sends a Freighter every third turn until she lies on top of it.** Whoever looks one shot ahead broke the Freighters for ever: 31 of 40 fights did not end.
 - **A Depot Ship that casts off after some turns as a Laden Freighter.** Five turns or seven, it changed nothing: 98 of 100 for three turns ahead and 58 to 68 for a blind wheel.

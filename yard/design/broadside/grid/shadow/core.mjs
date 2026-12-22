@@ -49,21 +49,21 @@ export const CARDS = { // Anchor, Fighters and Bombers go out once a fight: what
 
 /** The drilled card: a card of its own beside the first, that can do one thing the first cannot (the lead, 2026-12-22: never only a larger number). `of`: the card it is in everything else. */
 const drill = (id, more) => { CARDS[`${id}2`] = { ...CARDS[id], of: id, ...more } }
-drill('charge', { steamed: 1 }) // goes on a bay in steam
-drill('double', { through: 1 }) // goes through everything in its way, as a full side does, and is not doubled for it
-drill('shutter', { wet: 1 }) // holds what is fired out of open water. Ice it does not hold
-drill('gust', { stills: 1 }) // whom it pushes cannot fire next turn
-drill('hook', { tangles: 1 }) // whoever lies beside the one it holds is held too
+drill('charge', { free: 1 }) // for no order. On a bay in steam it did its new thing in one fight of three (22 December)
+drill('double', { back: 1 }) // once it has fired it is on top of the draw pile. Through everything in its way it found nobody behind the first in 60 fights, and going off at whoever knocks it out came once in eight (22 December)
+drill('shutter', { mends: 1 }) // whole again when the turn is over. Holding what comes out of open water it did nothing in 60 fights (22 December)
+drill('gust', { itself: 1 }) // it waits for no Fire
+drill('hook', { tows: 1 }) // what it holds comes along beside her, so the wheel can be put over afterwards
 drill('tug', { side: 1 }) // takes the next hit for any bay of its side
 drill('fighters', { also: 'chaser' })
 drill('torpedo', { turns: 1 }) // once, to a foe it comes level with
-drill('bombers', { back: 1 }) // to the spent cards, when they have hit
+drill('bombers', { again: 1 }) // to the spent cards, when they have hit
 drill('hands', { count: (s, c, b) => CARDS.hands.count(s, c, b) + ships(s) })
 drill('breath', { bends: 1 }) // a hit takes only what it has waited, if it has waited
 drill('roll', { stays: 1 })
 drill('escort', { tug: 1 }) // it has fired, and lies beside its bay as a Tug
 drill('echo', { count: (s, c, b) => { const q = most(s, b); return q < 0 ? 1 : one(s, q) + 1 }, any: 1 })
-drill('winch', { stops: 1 }) // whom it pulls cannot fire this turn
+drill('winch', { stops: 1 }) // whom it pulls can neither move nor fire for two turns
 drill('deep', { swings: 1 }) // when she swings as well
 const ships = (s) => s.boats.length + s.torps.filter((p) => p.mine).length + s.tugs.filter(Boolean).length
 /** What the card on bay b brings by itself, and the bay that brings most beside b: -1 when there is none. */
@@ -175,9 +175,8 @@ function hitHer(s, x, y, way, n, by, { clears = 0, through = 0, ice = 0 } = {}) 
   const e = { t: 'hit', by, to: 'me', cell: [x, y], bay: b, dmg: 0, stopped: 0, card: null, lost: false, past: ice ? 'ice' : through && across ? 'wake' : null } // past: what let it by whatever lies there
   const near = b - (b % 3), tb = !across || ice ? -1 : s.tugs[b] ? b : [0, 1, 2].map((i) => near + i).find((q) => s.tugs[q] && CARDS[s.tugs[q].card].side) ?? -1
   if (tb >= 0) { const q = s.tugs[tb]; if (tb !== b) { e.tug = tb; drilled(q.card) } q.holds--; e.past = null; e.card = 'tug'; e.of = q.card; e.stopped = n; if (q.holds <= 0) { s.tugs[tb] = null; s.pile.push(q.card); e.lost = true } say(e); return }
-  const wet = across && !ice && through && s.bays[b] && CARDS[s.bays[b].card].wet; if (wet) drilled(s.bays[b].card)
-  if (across && s.bays[b] && (!through || wet)) {
-    e.card = s.bays[b].card; e.stopped = n; e.past = null
+  if (across && s.bays[b] && !through) {
+    e.card = s.bays[b].card; e.stopped = n
     if (clears) { e.side = [0, 1, 2].map((i) => b - (b % 3) + i).filter((q) => s.bays[q]); for (const q of e.side) { s.pile.push(s.bays[q].card); s.bays[q] = null } e.lost = true }
     else if (CARDS[e.card].bends && s.bays[b].waited) { s.bays[b].waited = 0; e.bends = true; drilled(e.card) }
     else if (--s.bays[b].takes <= 0) { s.pile.push(e.card); s.bays[b] = null; e.lost = true }
@@ -189,15 +188,15 @@ function hitHer(s, x, y, way, n, by, { clears = 0, through = 0, ice = 0 } = {}) 
 // ---------------------------------------------------------------- her orders
 export const isShip = (id) => !!CARDS[id].ship
 /** What a card is this turn: in steam no bay takes one, and whatever is no small ship goes out as a Tug. */
-export const asNow = (s, id) => (s.steam && RULES.tugs && !isShip(id) && !CARDS[id].idle && !CARDS[id].steamed ? 'tug' : id)
+export const asNow = (s, id) => (s.steam && RULES.tugs && !isShip(id) && !CARDS[id].idle ? 'tug' : id)
 /** Where the small ship of a bay starts, or its torpedo: beside the bay's foremost gun but one. */
 export const berth = (s, b) => cell(s, ROWS[b % 3][b % 3 === 1 ? 1 : 0], b < 3 ? -2 : 2)
 export function canLay(s, id, b, g) { // g: the grid of s, for who has it already; only what starts beside her reads it
-  const as = asNow(s, id), now = plain(as)
+  const now = plain(asNow(s, id))
   if (now === 'tug') return !s.tugs[b]
   if (CARDS[now].now) return false
   if (now === 'bombers' || now === 'torpedo') { const [x, y] = berth(s, b); return IN(x, y) && !(g ?? grid(s))[y * W + x] }
-  return now !== 'fighters' && !s.bays[b] && (!s.steam || !!CARDS[as].steamed)
+  return now !== 'fighters' && !s.bays[b] && !s.steam
 }
 /** Where a card can go that goes on no bay: a foe or a torpedo by its id, or the way she should swing, `w-1` or `w1`. */
 export function marksOf(s, id) {
@@ -229,7 +228,7 @@ export function lay(s, i, b, at) {
   } else if (now === 'winch') {
     if (!marksOf(s, c.id).includes(at)) return false
     const f = s.foes.find((q) => fid(q) === at); say({ t: 'use', id: now }); for (const [x, y] of hauls(s, f)) { f.x = x; f.y = y; say({ t: 'shove', id: at, at: midOf(f), by: now }) }
-    if (CARDS[as].stops && f.aims) { f.aims = 0; drilled(as) }
+    if (CARDS[as].stops) { f.aims = 0; f.hush = 1; drilled(as) }
     f.pulled = 1; f.held = Math.max(f.held, CARDS.winch.holds); f.to = f.to && { ...f.to, x: f.x, y: f.y, face: f.face }; s.pile.push(c.id)
   } else if (now === 'fighters') {
     const f = s.foes.find((q) => fid(q) === at && (FOES[q.kind].size === 1 || q.kind === CARDS[as].also)), p = s.torps.find((q) => `s${q.id}` === at && !q.mine); if (!f && !p) return false
@@ -242,7 +241,7 @@ export function lay(s, i, b, at) {
       const [x, y] = berth(s, b), p = { id: s.next++, kind: now, x, y, face: (s.face + (b < 3 ? 3 : 1)) % 4, mine: 1, card: c.id, turns: CARDS[c.id].turns }
       if (now === 'torpedo') { s.pile.push(c.id); s.torps.push(p) } else s.boats.push(p)
       say({ t: 'new', piece: smallOf(p) })
-    } else { if (s.steam) drilled(c.id); s.bays[b] = { card: c.id, takes: CARDS[c.id].takes ?? 1, waited: 0 } }
+    } else { if (CARDS[c.id].of === 'charge') drilled(c.id); s.bays[b] = { card: c.id, takes: CARDS[c.id].takes ?? 1, waited: 0 } }
   }
   s.hand.splice(i, 1); s.orders -= costs(as, c.id); return true
 }
@@ -283,10 +282,10 @@ export function end(s, weigh = false) {
   if (s.dark) s.dark = 2
   s.anchored = 0; if (!s.healed && s.foes.some((f) => f.took)) s.healed = s.turn + 1 // the first turn on which somebody stands there whole again: it is said once
   for (const f of s.foes) if (FOES[f.kind].opens) for (const [x, y] of cellsOf(f)) if (!s.wake.includes(y * W + x)) s.wake.push(y * W + x)
-  const g = grid(s); for (const f of s.foes) { f.had = f.took; f.took = 0; f.pulled = 0; aim(s, f, g); f.wait = Math.max(0, f.wait - 1) }
+  const g = grid(s); for (const f of s.foes) { f.had = f.took; f.took = 0; f.pulled = 0; if (f.tow) f.tow--; aim(s, f, g); f.wait = Math.max(0, f.wait - 1) }
   if (!s.helm) { const f = s.foes.find((q) => FOES[q.kind].chain && !q.held && !q.wait && q.thrown < (FOES[q.kind].throws ?? 99)); if (f) { across(s, f); f.thrown++; f.wait = FOES[f.kind].chain; for (const q of s.foes) if (q !== f && FOES[q.kind].chain) q.wait = Math.max(q.wait, FOES[q.kind].apart ?? 0) } } // never while she is swinging: then no order gets her out in time
   s.steam = s.fire === 2 ? 1 : 0; s.fire = 0; s.rung = 0; s.orders = RULES.orders; s.turn++
-  for (const c of s.bays) if (c) c.waited++
+  for (const c of s.bays) if (c) { c.waited++; if (CARDS[c.card].mends && c.takes < CARDS[c.card].takes) { c.takes = CARDS[c.card].takes; drilled(c.card) } }
   if (!RULES.keep) { s.pile.push(...s.hand.map((c) => c.id)); s.hand = [] } draw(s, RULES.hand - s.hand.length); follow(s); spot(s); settle(s)
   if (!s.low && s.lights <= RULES.dark) s.low = s.turn // the first turn on which she can put her lights out
   if (!s.warned && !s.steam && s.foes.some((f) => f.aims && inWake(s, f)) && !s.foes.some((f) => f.aims && throwsIce(f))) s.warned = s.turn // the first turn on which her wake matters, and a Tug is all that helps: no Tug stops ice
@@ -303,12 +302,12 @@ function bombers(s) { // 4 spaces a turn to the biggest foe; beside it they hit 
       if (!to || away(to.x, to.y) >= away(p.x, p.y)) break
       Object.assign(p, to); say({ t: 'go', id: `s${p.id}`, at: [p.x, p.y] })
     }
-    if (away(p.x, p.y) <= 1) { say({ t: 'shot', id: `s${p.id}`, cells: [], at: midOf(f) }); reach(s, f, 2, 'bombers'); sunk(s, p, 'left'); if (CARDS[p.card]?.back) { s.pile.push(p.card); drilled(p.card) } }
+    if (away(p.x, p.y) <= 1) { say({ t: 'shot', id: `s${p.id}`, cells: [], at: midOf(f) }); reach(s, f, 2, 'bombers'); sunk(s, p, 'left'); if (CARDS[p.card]?.again) { s.pile.push(p.card); drilled(p.card) } }
   }
 }
 function torpedoes(s) {
   for (const p of s.torps.slice()) for (let i = 0; i < RULES.run && s.torps.includes(p) && !s.over; i++) {
-    if (p.turns) level(s, p)
+    if (p.turns && level(s, p)) break // that takes the rest of its turn: whoever lies there sees it come
     const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (!IN(x, y)) { sunk(s, p, 'left'); break }
     const v = grid(s)[y * W + x]; if (!v) { p.x = x; p.y = y; say({ t: 'go', id: `s${p.id}`, at: [x, y] }); continue }
     if (v === 2) { sunk(s, p, 'spent'); break } // it breaks up on a ridge
@@ -321,10 +320,10 @@ function torpedoes(s) {
 }
 /** A drilled Torpedo with nobody straight ahead turns once, to the nearest foe that lies level with it and has nothing before it. */
 function level(s, p) {
-  const g = grid(s), meets = (face) => { const [dx, dy] = D[face]; for (let i = 1; i <= RULES.run * 3; i++) { const x = p.x + dx * i, y = p.y + dy * i; if (!IN(x, y)) return 99; const v = g[y * W + x]; if (v) return v >= 10 && v < 40 ? i : 99 } return 99 }
-  if (meets(p.face) < 99) return
-  const [far, face] = [1, 3].map((q) => (p.face + q) % 4).map((q) => [meets(q), q]).sort((a, b) => a[0] - b[0])[0]; if (far === 99) return
-  say({ t: 'turn', id: `s${p.id}`, at: [p.x, p.y], face, by: ((face - p.face + 5) % 4) - 1 }); p.face = face; p.turns = 0; drilled(p.card)
+  const g = grid(s), meets = (face) => { const [dx, dy] = D[face]; for (let i = 1; i <= RULES.run; i++) { const x = p.x + dx * i, y = p.y + dy * i; if (!IN(x, y)) return 99; const v = g[y * W + x]; if (v) return v >= 10 && v < 40 ? i : 99 } return 99 }
+  if (meets(p.face) < 99) return false
+  const [far, face] = [1, 3].map((q) => (p.face + q) % 4).map((q) => [meets(q), q]).sort((a, b) => a[0] - b[0])[0]; if (far === 99) return false
+  say({ t: 'turn', id: `s${p.id}`, at: [p.x, p.y], face, by: ((face - p.face + 5) % 4) - 1 }); p.face = face; p.turns = 0; drilled(p.card); return true
 }
 /** The first thing in the line out of its front, row by row: [what the grid holds there, x, y, how far, the cells up to it]. */
 export function lineOf(f, g, far = FOES[f.kind].reach) {
@@ -453,9 +452,11 @@ function sail(s) {
   guns()
   if (by) { const q = B.turnsBy(p, by), was = B.nums(p); s.face = q.face; s.helm = null; say({ t: 'turn', id: 'me', at: [s.x, s.y], face: s.face, by, pivot: 0 }); under(s, q.nums, true); wake(s, was); guns() }
   else for (let i = 0; i < s.speed && !s.over; i++) {
-    const q = B.goes(p), was = B.nums(p); [s.x, s.y] = p.at = [...q.at]; say({ t: 'go', id: 'me', at: [s.x, s.y] }); under(s, q.nums); wake(s, was); guns()
+    const q = B.goes(p), was = B.nums(p); [s.x, s.y] = p.at = [...q.at]; say({ t: 'go', id: 'me', at: [s.x, s.y] }); under(s, q.nums); wake(s, was); tow(s); guns()
   }
 }
+/** What a drilled Hook holds comes along a space with her, as long as there is room. */
+function tow(s) { for (const f of s.foes) if (f.tow) { const g = grid(s), [dx, dy] = D[s.face]; if (free(g, f.x + dx, f.y + dy, wideOf(f), 10 + s.foes.indexOf(f))) { f.x += dx; f.y += dy; say({ t: 'shove', id: fid(f), at: midOf(f), by: 'hook' }); drilled('hook2') } } }
 function wake(s, was) { const now = B.nums(her(s)); if (s.ridge.length) s.ridge = s.ridge.filter((n) => !now.includes(n)); for (const n of was) if (!now.includes(n) && !s.wake.includes(n)) s.wake.push(n) }
 /** Out from under her, to the nearest place with room. */
 function aside(s, f, on) {
@@ -478,30 +479,27 @@ function under(s, nums, swings = false) {
   }
   for (const p of s.boats) if (on(p.x, p.y)) { const g = grid(s); for (let r = 1; r < 9; r++) { const to = D.map(([dx, dy]) => [p.x + dx * r, p.y + dy * r]).find(([x, y]) => IN(x, y) && !g[y * W + x]); if (to) { [p.x, p.y] = to; say({ t: 'shove', id: `s${p.id}`, at: to, by: 'me' }); break } } }
 }
-const beside = (a, b) => cellsOf(a).some(([x, y]) => cellsOf(b).some(([u, v]) => Math.max(Math.abs(x - u), Math.abs(y - v)) === 1))
 /** One bay looks out along its rows, near to far. The moment anything of theirs is there it goes off: at the first thing, or in a full side at all of them. */
 function look(s, b, n, C, full, g) {
-  const o = b < 3 ? -1 : 1, side = b < 3 ? 'port' : 'starboard', way = (s.face + (b < 3 ? 3 : 1)) % 4, met = [], torps = [], ends = new Map(), all = full || C.through, broken = [] // all: it goes through everything in its way
+  const o = b < 3 ? -1 : 1, side = b < 3 ? 'port' : 'starboard', way = (s.face + (b < 3 ? 3 : 1)) % 4, met = [], torps = [], ends = new Map(), broken = []
   for (let far = 2; far < 2 + RULES.reach; far++) for (const t of ROWS[b % 3]) {
     const [x, y] = cell(s, t, o * far); if (!IN(x, y) || ends.has(t)) continue
-    const v = g[y * W + x]; if (!v) continue; if (v === 2) { if (all) broken.push(y * W + x); else ends.set(t, far); continue } if (v >= 40 && v < 70) return false // a small ship of hers is in the way: the bay waits
+    const v = g[y * W + x]; if (!v) continue; if (v === 2) { if (full) broken.push(y * W + x); else ends.set(t, far); continue } if (v >= 40 && v < 70) return false // a small ship of hers is in the way: the bay waits
     if (v >= 70) { if (!s.torps[v - 70].mine) { torps.push(s.torps[v - 70]); ends.set(t, far) } continue }
-    const f = s.foes[v - 10]; if (!met.some((q) => q.f === f)) { if (all || !met.length) met.push({ f, at: [x, y] }) } if (!all) ends.set(t, far)
+    const f = s.foes[v - 10]; if (!met.some((q) => q.f === f)) { if (full || !met.length) met.push({ f, at: [x, y] }) } if (!full) ends.set(t, far)
   }
   if (!met.length && !torps.length) return false
   const card = s.bays[b].card, K = CARDS[card]; if (s.fire) s.fire = 2
-  if (K.stays) drilled(card); else { s.bays[b] = null; if (K.tug && !s.tugs[b]) { s.tugs[b] = { id: s.next++, holds: CARDS.tug.holds, card }; drilled(card) } else s.pile.push(card) }
+  if (K.of === 'gust') drilled(card); if (K.stays) drilled(card); else { s.bays[b] = null; if (K.tug && !s.tugs[b]) { s.tugs[b] = { id: s.next++, holds: CARDS.tug.holds, card }; drilled(card) } else if (K.back) { s.deck.push(card); drilled(card) } else s.pile.push(card) }
   if (broken.length) s.ridge = s.ridge.filter((n) => !broken.includes(n))
-  if (K.through && !full && (met.length > 1 || broken.length)) drilled(card)
   for (const t of ROWS[b % 3]) { const cells = []; for (let far = 2; far <= (ends.get(t) ?? 1 + RULES.reach); far++) { const c = cell(s, t, o * far); if (IN(...c)) cells.push(c) } say({ t: 'gun', id: 'me', side, bay: b, from: cell(s, t, o), face: way, cells, shot: Math.max(1, n), full, card, past: !!s.tugs[b] && !K.tug }) }
   if (K.tug && s.tugs[b]?.card === card) say({ t: 'new', piece: tugOf(s, b) })
   for (const p of torps) sunk(s, p)
   for (const { f, at } of met) {
     reach(s, f, n, card, at); if (!s.foes.includes(f)) continue
     if (C.pushes) push(s, f, way, C.pushes); if (!s.foes.includes(f)) continue
-    if (C.stills) { f.hush = 1; drilled(card) }
     if (has(s, 'grapnels') && full) f.hush = 1
-    if (C.holds) for (const q of C.tangles ? s.foes.filter((q) => q === f || beside(q, f)) : [f]) { q.held = Math.max(q.held, C.holds); say({ t: 'state', id: fid(q), is: 'held' }); if (q !== f) drilled(card) }
+    if (C.holds) { f.held = Math.max(f.held, C.holds); if (C.tows) f.tow = C.holds + 1; say({ t: 'state', id: fid(f), is: 'held' }) }
   }
   won(s); return true
 }
