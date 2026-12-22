@@ -61,7 +61,9 @@ export type Growth = {
 
 /**
  * Each foe's growth. Sized on Hard with the searching player and bold habits (t2, games/delve/players/run-policy.json),
- * 40 runs a size on the same seeds, dev[600..640): @@TABLE@@
+ * 40 runs a size on the same seeds, dev[600..640) (2026-12-22): this size won 11 of 40, and of the runs that reached each
+ * act it ended 1 of 40, 11 of 39 and 17 of 28. With no growth 27 were won, with a smaller one 17, with a larger one 7;
+ * those three were played before the player priced a wave to come at Hard's health (mechanics/course/value.ts).
  * A foe that is not named here is as its own file has it.
  */
 const GROWS: Partial<Record<FoeKey, Growth>> = {

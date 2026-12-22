@@ -28,7 +28,7 @@ import { OTHER, dealtIn, fightOf, fightsFirst, firedKind, forgeChoice, kindOf, n
 
 const GREEDY = { bot: "greedy" } as const;
 const seat = () => runSeat(pack, GREEDY);
-const DEV0 = seedsOf("dev", 1)[0]!;
+const [DEV0, DEV1] = seedsOf("dev", 2) as [number, number];
 const count = (xs: readonly string[], x: string): number => xs.filter((y) => y === x).length;
 /** A new run of the cairn road's first deck: the starter and Drive Home, its first-morning seed (the starter holds no Drive Home since LN109). */
 const cairnRun = () => newRun(pack, { seed: seed(1), difficulty: "regular", deck: seedDeck("cairn", 1).map((c) => ({ card: kindId(c.key), upgraded: false, tier: c.tier })) }).run;
@@ -36,9 +36,10 @@ const cairnRun = () => newRun(pack, { seed: seed(1), difficulty: "regular", deck
 // ---- a played run -------------------------------------------------------------------------------------------------
 
 describe("a whole run, played", () => {
-  // One run of each road on dev seed 0 (about a quarter of a second each with the greedy player), played by the first test that reads them.
+  // One run of each road on dev seed 1, about a quarter of a second each with the greedy player, played by the first test
+  // that reads them. (On seed 0 the edge road's run ends before its forge raises an edge.)
   let played: Map<(typeof ROADS)[number], RunRecord> | null = null;
-  const runsOf = (): Map<(typeof ROADS)[number], RunRecord> => (played ??= new Map(ROADS.map((road) => [road, playRun(seat(), ROAD_PLANS[road], DEV0)] as const)));
+  const runsOf = (): Map<(typeof ROADS)[number], RunRecord> => (played ??= new Map(ROADS.map((road) => [road, playRun(seat(), ROAD_PLANS[road], DEV1)] as const)));
 
   it("ends: won with every boss felled, or lost or stalled at its last fight; every fight before the last won", () => {
     for (const [road, r] of runsOf()) {
