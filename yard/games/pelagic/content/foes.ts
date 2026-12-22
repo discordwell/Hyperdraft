@@ -96,7 +96,7 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   // One of hers that the Pram Bug sank. It blocks in her next turn before it strikes in the hunt's.
   "kin-barrel": { name: "Barrel", family: "slime", bodies: [[2, 2], [3, 3], [4, 4]], moves: ["strike", "wait"] },
   // Left alone it is soon the worst of them; on the turn it Grows it does nothing else, and the turn after that it may block.
-  "kin-waver": { name: "Waver", family: "legs", bodies: [[1, 1], [1, 2], [1, 3]], moves: [{ grow: 2 }, "strike"] },
+  "kin-waver": { name: "Waver", family: "legs", bodies: [[1, 2], [1, 3], [1, 4]], moves: [{ grow: 2 }, "strike"] },
   // It never strikes, so it can block every turn.
   "kin-sponge": { name: "Sponge", family: "legs", bodies: [[0, 5], [0, 7], [0, 9]], moves: ["wait", "wait"] },
 };
@@ -286,7 +286,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(5), light(4), heavy(7), light(2)]], grows: 2 },
   // Strike with those worth an arm, and guard with the rest.
   "a3-brisinga": { name: "Brisinga", health: 84, how: "reach",
-    own: { word: "arms", each: 3, most: 9, says: "It strikes once more for each of yours that strikes." },
+    own: { word: "arms", each: 4, most: 9, says: "It strikes once more for each of yours that strikes." },
     turns: [[grow(1)], [light(5), light(2)], [heavy(11), light(2)], [light(7), light(3)], [heavy(13), light(4)], [light(8), light(4)]],
     frenzy: [[light(7), light(4)], [heavy(13), light(5)]], grows: 2 },
   // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last

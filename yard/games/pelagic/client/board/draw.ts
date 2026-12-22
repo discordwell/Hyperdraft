@@ -18,7 +18,8 @@ import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, d
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { paintBoarding, paintPale } from "./skin-pale.ts";
-import { buttonAt, homes, postOf, width } from "./stand.ts";
+import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
+import { buttonAt, den, homes, isUnder, postOf, width } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
 
@@ -26,7 +27,7 @@ import { buttonAt, homes, postOf, width } from "./stand.ts";
 function motionOf(a: Actor, calm: boolean): Motion {
   const t = calm ? 0 : a.beat + a.seed;
   const breath = calm ? 0 : Math.sin(t * 1.74) * (1 - clamp(a.dead));
-  return { t, breath: lerp(breath, -0.5, clamp(a.sleep)), strike: clamp(Math.max(a.strike, 0.72 * a.reach)), coil: clamp(Math.max(a.coil, 0.62 * a.tense)), recoil: clamp(Math.max(a.hit, a.side === "hunt" ? 0.25 * a.dead : 0)), sink: 0, leave: clamp(a.leave) };
+  return { t, breath: lerp(breath, -0.5, clamp(a.sleep)), strike: clamp(Math.max(a.strike, 0.72 * a.reach)), coil: clamp(Math.max(a.coil, 0.62 * a.tense)), recoil: clamp(Math.max(a.hit, a.side === "hunt" ? 0.25 * a.dead : 0)), sink: 0, leave: clamp(a.leave), ...(a.count === null ? {} : { n: a.count.n, then: a.count.then }) };
 }
 
 export function figureOfActor(a: Actor, s: Scene): Figure {
@@ -41,7 +42,8 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     f: a.f,
     roll: clamp(a.roll, 0, 1.12),
     motion: motionOf(a, s.calm),
-    light: 1 - 0.42 * clamp(a.sleep) - 0.16 * clamp(s.mood.dusk),
+    // Under the foot of the water it is only its shadow.
+    light: 1 - 0.42 * clamp(a.sleep) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0),
     pale: 0.86 * clamp(a.dead),
   };
 }
@@ -108,7 +110,8 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   const zone = s.places.get("s");
   const attackers = b.fish.filter((f) => f.order.kind === "s").length;
   const feeds = b.fish.filter((f) => f.order.kind === "e").length;
-  if (b.hunter !== null) threads(g, m.zone, { x: m.hunter.x - 190, y: m.hunter.y + 14 }, clock, zone?.lit ?? 0);
+  const lair = den(b, m);
+  if (b.hunter !== null) threads(g, m.zone, { x: lair.x - 190, y: lair.y + (isUnder(b.hunter) ? -40 : 14) }, clock, zone?.lit ?? 0);
   for (const p of s.places.values()) {
     if (p.order === "g") continue;
     pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * (p.order === "e" ? 40 : 54)), { x: p.cx, y: p.cy }, Math.max(p.rx, p.ry), p.lit, p.on, b.planning ? 1 : 0.5);
@@ -117,6 +120,8 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   sign(g, "attack", m.zone.l + (attackers === 0 ? (m.zone.r - m.zone.l) * 0.42 : 70), attackers === 0 ? m.zone.cy : m.zone.t + 34, attackers === 0 ? 34 : 17, show * (attackers === 0 ? 0.72 : 0.5) * (1 - 0.6 * mood.hold), clock);
   sign(g, "wait", m.wait.x, m.wait.y - m.wait.ry + 26, 21, show * 0.62, clock);
   sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show * 0.66, clock);
+
+  paintOwnUnder(g, s, act);
 
   // Her ink, gathered behind her before it goes out.
   if (s.pool !== null) {
@@ -327,6 +332,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     turn(g, s, r, true);
   }
   whips(g, s);
+  paintOwnOver(g, s);
   ghosts(g, s, act, true);
   paintBoarding(g, s, act);
 
