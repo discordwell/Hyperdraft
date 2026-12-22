@@ -216,7 +216,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
         if ((x.slots[b] ?? null) !== null && !digger(x, b)) x.port.emit("nothing", 1, { card: x.s.uid, block: x.b });
       }
     },
-    words: () => "if the next card digs, it digs as if it were on the seam's face, even a covered one. That ore counts as ore beyond the seam's own",
+    words: (op) => `${op.at === "next" ? "if the next card digs, it digs" : "every card to the right that digs, digs"} as if it were on the seam's face, even a covered one. That ore counts as ore beyond the seam's own`,
     worth: () => 0,
     scales: () => [],
   },
@@ -227,7 +227,7 @@ export const DIG_OPS: Family<"faceAt" | "guardIfDigs" | "digAll" | "digSeam" | "
     fire: (op, x) => {
       if (x.reach(op.at, x.end).some((b) => digger(x, b))) x.port.guard(sizeAt(x.r.t, op.size, x.tier));
     },
-    words: (op, s) => `if the next card digs, Guard ${s.n(op.size)} more`,
+    words: (op, s) => `if ${op.at === "next" ? "the next card" : "a card to the right"} digs, Guard ${s.n(op.size)} more`,
     worth: () => 0,
     scales: () => [],
   },

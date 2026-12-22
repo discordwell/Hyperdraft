@@ -740,7 +740,7 @@ function labFourBody(kit: Kit, parent: Piece, grown: boolean) {
   hide.ball(grown ? mint : 0xdaf9ed, 0, -16, depth * .54, width * .69, 23.5, depth * .49);
   const gaze = kit.joint(hide);
   const spread = grown ? 16 : 14, up = grown ? 15 : 11, front = grown ? 34 : 26;
-  kit.eyes(gaze, up, front, spread, 11.4);
+  kit.eyes(gaze, up, front, spread, 11.4, false, grown ? seafoam : mint);
   for (const side of sides) {
     const brow = grown ? 25.8 : 20.8;
     hide.cord(teal, 1.9, [side * (spread - 7), up + 17, brow - 1.8],

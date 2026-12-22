@@ -12,6 +12,8 @@ import type { Point, Win } from "./finger.ts";
 import { ACT_MS, centre, fightWhere, finger, handOfTabs, hold, moveOn, opened, openTip, pressable, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
+// A 3D game drawn by the processor alone takes a minute over a page a real card draws at once.
+test.beforeEach(() => test.setTimeout(150_000));
 
 /** The phone sizes the brief names (a phone held landscape), and the tablet's the project gives. */
 const SIZES = [
