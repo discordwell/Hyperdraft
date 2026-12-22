@@ -220,7 +220,7 @@ function checkPlay(seen: Observation, card: HandCardView, play: LegalAction, sta
         // A hit on a man with somebody in front of him lands on that one, as his plate says (EnemyView `coveredBy`), until the card itself Shakes him.
         const front = seen.screen.view === "encounter" ? seen.screen.enemies.find((e) => e.uid === target)?.coveredBy : undefined;
         // Its number then meets that one's statuses.
-        const met = (t: Tagged & { e: Extract<GameEvent, { e: "hit" }> }): Statuses | undefined =>
+        const met = (t: Tagged & { e: Extract<GameEvent, { e: "hit" }> }): Statuses | null | undefined =>
           front != null && t.e.target.unit === "enemy" && t.e.target.uid === front && seen.screen.view === "encounter" ? seen.screen.enemies.find((e) => e.uid === front)?.statuses : t.at?.target;
         const shows = (n: number, t: Tagged & { e: Extract<GameEvent, { e: "hit" }> }, listed: boolean) => (listed ? t.e.amount === n : lands(n, t.e.amount, t.at?.you ?? noStatuses(), met(t) ?? noStatuses()));
         const onTarget = hits.filter((t) => t.e.target.unit === "enemy" && (t.e.target.uid === target || t.e.target.uid === front));
