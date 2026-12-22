@@ -59,7 +59,7 @@ export const FOE_STATUSES: StatusTable = [
   // Bedtime's count (habits.ts `upLate`).
   { id: FOE_STATUS.upLate, behaviour: "hitBonus", ticks: "never", name: "Up Late", note: "Its hits are harder by this for the turns you have ridden on. Land on it and it goes." },
   // The Receiver's (park.ts).
-  { id: FOE_STATUS.interest, behaviour: "hitBonus", ticks: "never", name: "Interest", note: "Its hits are harder by this, and it goes up every turn." },
+  { id: FOE_STATUS.interest, behaviour: "hitBonus", ticks: "never", name: "Interest", note: "Its hits are harder by this. It goes up every turn, and by half the Block it wears." },
   { id: FOE_STATUS.yanked, behaviour: "dealsLess", ticks: "never", name: "Yanked", note: "Its hits deal half until your next turn." },
 ];
 

@@ -36,11 +36,11 @@ export const PARK = "a4-park";
 /** What the park's foes are on one setting: health, hits, and what the Receiver's hits grow by each turn. */
 export type ParkLevel = { readonly velvet: number; readonly arm: number; readonly hp: number; readonly reach: number; readonly hooks: number; readonly fast: number; readonly block: number };
 export const PARK_LEVEL: { readonly regular: ParkLevel; readonly hard: ParkLevel } = {
-  regular: { velvet: 60, arm: 8, hp: 700, reach: 14, hooks: 5, fast: 10, block: 30 },
-  hard: { velvet: 60, arm: 12, hp: 1200, reach: 22, hooks: 8, fast: 16, block: 50 },
+  regular: { velvet: 60, arm: 8, hp: 1300, reach: 14, hooks: 5, fast: 10, block: 30 },
+  hard: { velvet: 60, arm: 14, hp: 2000, reach: 22, hooks: 8, fast: 16, block: 50 },
 };
 /** The Receiver's odd rule beside the Block it takes: its hits are this much harder every turn, from its arm's first. */
-export const INTEREST: FoeHabit = { does: "interest", n: 4, hard: 6 };
+export const INTEREST: FoeHabit = { does: "interest", n: 5, hard: 9 };
 
 /** Velvet: an offer with a small hit, and a shove; held up at 1, the arm that comes out of her. */
 const velvet = (at: ParkLevel): Foe => ({
@@ -56,7 +56,7 @@ const receiver = (at: ParkLevel): Foe => ({
   name: castName("holder"),
   hp: at.hp,
   habit: INTEREST,
-  traits: [{ id: "collects", name: "Collector", says: "Whatever Block you have left after it hits, it takes and wears." }],
+  traits: [{ id: "collects", name: "Collector", says: "Whatever Block you have left after it hits, it takes and wears. It hits harder by half the Block it wears." }],
   cycle: [move("Reach", "reach", hit(at.reach), line("collect")), move("Hooks", "hook", hits(at.hooks, 3), line("collect")), move("Hold Fast", "club", hit(at.fast), block(at.block), line("collect"))],
 });
 

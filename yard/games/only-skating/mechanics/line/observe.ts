@@ -13,7 +13,7 @@
 // whose move is hidden makes none, and she cannot fall in it, so every hit counts.
 
 import type { AmountNow, CardUid, EncSim, EnemyState, EnemyUid, EventLog, GameEvent, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, andList, capitalize, cardLabel, cloneState, defOf, encSim, endTurnThroughEnemyTurn, intentHidden, redrawPiles, startPlayerTurn, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, andList, capitalize, cardLabel, cloneState, defOf, encSim, endTurnThroughEnemyTurn, intentHidden, mechKeptBlock, redrawPiles, startPlayerTurn, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
@@ -133,7 +133,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (landing.fells.length > 0) words.push(`Fells ${andList(landing.fells.map((uid) => named(es, uid)))}.`);
   const target = es.enc.enemies.find((e) => (e.uid as number) === foe);
   const brings = heldUp(es)?.uid === target?.uid && target !== undefined;
-  if (brings) words.push("What's in her comes out.");
+  if (brings) words.push(`What's in her comes out${mechKeptBlock(es) > 0 ? ", and takes the Block you keep" : ""}.`);
   else if (target !== undefined && !landing.fells.includes(foe)) words.push(shrugsOff(es, target.uid, landing.deals) ? `${capitalize(foeName(es, target))} is not impressed.` : `${capitalize(foeName(es, target))} stands at ${standsAt(es, target.uid, landing.deals)}.`);
   if (landing.heldLands > 0) words.push(`The ${landing.heldLands} hanging lands on you.`);
   const hand = handFor(es, s);

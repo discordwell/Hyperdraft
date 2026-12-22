@@ -14,6 +14,7 @@ import { lineCounts } from "./counts.ts";
 import { lineCheck } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
+import { weigh } from "./park.ts";
 import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
 import { lineAfterHit, lineBeforeBlock, lineKeepsBlock, lineKeepsUp, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
@@ -37,7 +38,15 @@ export const line: Mechanic<LineState> = {
   rulesAt: (game) => rulesAt(lineTuning(game)),
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es) => initLine(es),
-  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), turnEnd: lineTurnEnd },
+  hooks: {
+    turnStart: lineTurnStart,
+    afterDraw: lineAfterDraw,
+    blockGained: (es, s, n) => {
+      fire(es, s, "blockGained", { gained: n });
+      weigh(es, s);
+    },
+    turnEnd: lineTurnEnd,
+  },
   canPlay: lineCanPlay,
   costs: lineCosts,
   costLess: lineCostLess,

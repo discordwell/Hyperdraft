@@ -23,7 +23,7 @@ import { habitsAtTurnEnd } from "./habits.ts";
 import { giveHand, handFor } from "./hand.ts";
 import { deal, dealAll, heldPuts, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice } from "./observe.ts";
-import { armOut, bringReceiver, heldUp, velvetOf } from "./park.ts";
+import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
 import { payHeld, rideOn } from "./ride.ts";
 import { freshLine } from "./state.ts";
@@ -210,6 +210,7 @@ export function landMidTurn(es: EncSim, s: LineState, aim: EnemyUid | "all" | nu
   const all = aim === "all";
   const reached = all ? es.enc.enemies.filter((e) => e.hp > 0).length : 1;
   landOn(es, s, foe, { all });
+  if (es.enc.outcome === null) weigh(es, s);
   return reached;
 }
 
@@ -302,6 +303,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   else rideOn(es, s);
   if (es.enc.outcome === null) habitsAtTurnEnd(es, s);
   if (es.enc.outcome === null) armOut(es);
+  if (es.enc.outcome === null) weigh(es, s);
   s.whistled = false;
   s.roped = false;
   s.heckled = false;

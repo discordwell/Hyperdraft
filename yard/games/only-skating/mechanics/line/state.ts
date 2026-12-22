@@ -49,6 +49,7 @@ export function initLine(es: EncSim): LineState {
     mostTaken: [],
     receiver: false,
     reached: 0,
+    cameOut: false,
     doubled: false,
     landings: 0,
     paid: 0,

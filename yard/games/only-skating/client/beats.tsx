@@ -489,6 +489,9 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       const by = actorAt(cue, at);
       return by === null ? [] : [stamp(FIG.foe(by), "seized")];
     }
+    case FOE_EV.collected:
+      // The Block she had left goes over to the Receiver: how much, on it, before it moves again.
+      return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "collect", e.n), hold(HOLD.line, at.level)];
     case FOE_EV.ate:
       return e.about?.foe === undefined ? [] : [stamp(FIG.foe(e.about.foe as number), "eaten")];
     case FOE_EV.signed: {

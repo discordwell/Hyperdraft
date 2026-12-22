@@ -336,6 +336,8 @@ export type LineState = {
   receiver: boolean;
   /** Her turns begun with the Receiver at her, in Velvet at 1 or out of her: what its hits grow by (`park.ts`). */
   reached: number;
+  /** The Receiver came out as her last turn ended: as this one starts it takes the Block she keeps. */
+  cameOut: boolean;
   /** She has landed the 8x4 in this fight (`payload.ts` `skateFor` reads it: half of what earns the secret ending). */
   doubled: boolean;
   /** Landings this fight (Hunger, the codex arm's: her first landing in a fight). */

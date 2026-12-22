@@ -42,7 +42,8 @@ describe("the sim's players on the probe pack", () => {
     it(`${bot} finishes each of the pack's fights with the starter, and wins Act 1's first fights`, () => {
       const won: string[] = [];
       for (const f of FIGHT_KEYS) {
-        const player = makeBot(game, { bot });
+        // The search looks a little way and guesses at no draw: what is read is that a fight ends, not how well it is played.
+        const player = makeBot(game, { bot, t2: { maxNodes: 40, chanceSamples: 0 } });
         player.reset();
         let s = start(f);
         for (let i = 0; s.screen.screen === "encounter"; i++) {
