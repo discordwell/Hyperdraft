@@ -9,7 +9,7 @@ import type { FallRun, FallState, FightDeed, Follower } from "../types.ts";
 import { FALL } from "../types.ts";
 import { followDeck } from "./button.ts";
 import { caseOf, idOf } from "./data.ts";
-import { firstRows, placed } from "./home.ts";
+import { firstRows, placed, tellHome } from "./home.ts";
 import { fallTuning } from "./tuning.ts";
 
 // ---- who comes to the whale --------------------------------------------------------------------------------------------
@@ -89,6 +89,7 @@ export function fallRunClose(es: EncSim, s: FallState | null, r: FallRun): FallR
 /** Between fights, as her deck changes or a day starts: a card just taken is placed, and her plain sources follow. */
 export function fallSettle(sim: Sim, r: FallRun, after: RunStep): FallRun {
   const next = placed(sim.game, sim.state.run, after === "pass" ? { ...r, passed: r.passed + 1 } : r);
+  tellHome(sim, r, next);
   followDeck(sim, next.home);
   return next;
 }
