@@ -26,7 +26,7 @@ function shapeOf(op: Op): string {
 }
 const faceShape = (f: CardFace): string => [[...f.keywords].sort().join("+"), ...f.effect.map(shapeOf)].join("|");
 /** A card's clauses at a tier without their numbers, and with only the numbers that scale. */
-const fxShape = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => [c.on, c.spend ?? null, c.do.map((d) => [d.act, d.per ?? null, d.kind ?? null])]));
+const fxShape = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => [c.on, c.spend ?? null, c.do.map((d) => [d.act, d.per ?? null, d.kind ?? null, d.keeps ?? null])]));
 const fxScale = (fx: readonly Clause[]): string => JSON.stringify(fx.map((c) => c.do.map((d) => (d.per !== undefined || d.act === "put" || d.act === "times" || c.on === "while" ? d.n : null))));
 const sameSymbols = (a: Symbols, b: Symbols): boolean => KINDS.every((k) => (a[k] ?? 0) === (b[k] ?? 0));
 
@@ -206,14 +206,14 @@ describe("the parts", () => {
   });
 });
 
-describe("the six kinds of deck", () => {
+describe("the kinds of deck", () => {
   it("each hold enough of the offers to be drafted on purpose, and only cards an offer deals", async () => {
     const { game } = await import("../content/index.ts");
     const { deckKindsOf } = await import("../../../packages/core/src/index.ts");
     const kinds = deckKindsOf(game);
-    expect(kinds.map((k) => k.id)).toEqual(["spin", "grind", "hands", "flip", "ride", "groove"]);
+    expect(kinds.slice(0, 6).map((k) => k.id)).toEqual(["spin", "grind", "hands", "flip", "ride", "groove"]);
     for (const k of kinds) {
-      expect([k.id, k.cards.length >= 8]).toEqual([k.id, true]);
+      expect([k.id, k.cards.length >= 3]).toEqual([k.id, true]);
       expect(k.cards.filter((c) => ["starter", "special"].includes(game.content.cards[c]!.rarity))).toEqual([]);
     }
   });

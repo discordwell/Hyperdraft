@@ -71,13 +71,19 @@ export function putOnBar(es: EncSim, s: LineState, add: BarRead): void {
   addBlock(es, PLAYER, block);
 }
 
-/** The Block these symbols give as a trick puts them on the bar: a grind spot's, Organ Trucks', Brass Kicktail's and Bone's. Reads; writes nothing. */
-export function blockOf(es: EncSim, s: LineState, add: BarRead): number {
+/** The Block symbols give as they go on the bar, whatever puts them there: a grind spot's, Organ Trucks' and Brass Kicktail's. Reads; writes nothing. */
+export function symbolBlock(es: EncSim, s: LineState, add: BarRead): number {
   const t = lineTuning(es.game);
   let block = 0;
   if (spotPays(s, "grind")) block += add.grind * t.spot.grindBlock;
   if (holds(es, "organ_trucks")) block += add.grind * t.parts.organTrucks;
   if (holds(es, "brass_kicktail")) block += add.spin * t.parts.brassKicktail;
+  return block;
+}
+
+/** The Block a trick's symbols give as it puts them on the bar: theirs (`symbolBlock`), and Bone's. Reads; writes nothing. */
+export function blockOf(es: EncSim, s: LineState, add: BarRead): number {
+  let block = symbolBlock(es, s, add);
   // Bone (the codex arm's): Block on a turn she plays two kinds, as the second kind of the turn goes on.
   const kinds = KINDS.filter((k) => s.printed[k] > 0 || add[k] > 0).length;
   if (kindsOn(s.printed).length < 2 && kinds >= 2 && blessingWorks(es, "bone")) block += blessingSize(es, "bone", "block", 0);

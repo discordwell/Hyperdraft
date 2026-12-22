@@ -268,7 +268,8 @@ export function termsFor(g: Game): GameTerms {
     id: IDS.kind[k],
     name: capitalize(KIND_WORD[k].one),
     kind: "symbol",
-    forms: KIND_WORD[k].one === KIND_WORD[k].many ? [KIND_WORD[k].one] : [KIND_WORD[k].one, KIND_WORD[k].many],
+    // The kind of a hand trick is Hands by name ("a Hands spot").
+    forms: [KIND_WORD[k].one, KIND_WORD[k].many, ...(k === "hands" ? ["Hands"] : [])],
     short,
     rules: only(...ids),
     glyph: k,
@@ -328,7 +329,7 @@ export function termsFor(g: Game): GameTerms {
     // The kinds of trick: what each is for (LN606, LN604, LN607, LN609, LN610).
     kindTerm("spin", `Spin is the best kind for big damage: every spin on the bar multiplies your landing. ${Count(t.seven20)} spins is a 720, ${times(at720)}.`, ["line.spin", "line.ultimate", "line.spot-spin"]),
     kindTerm("grind", "Grind is for Block. Most grind tricks gain Block, and some cards and parts give more for each grind on the bar.", ["line.last-rail", "line.spot-grind"]),
-    kindTerm("hands", "Hands keep you on the board while you ride: each Hands you put on the bar gives a Grip, and a Grip saves you from a wipe-out.", ["line.grip", "line.wipe-out", "line.dead-hang", "line.spot-hands"]),
+    kindTerm("hands", "Hand tricks keep you on the board while you ride: each one you put on the bar gives a Grip, and a Grip saves you from a wipe-out.", ["line.grip", "line.wipe-out", "line.dead-hang", "line.spot-hands"]),
     kindTerm("flip", "Flip protects your line: when the bar decays after a ride, each flip saves a symbol.", ["line.decay", "line.four-under", "line.spot-flip"]),
     {
       id: "trick",
@@ -338,7 +339,7 @@ export function termsFor(g: Game): GameTerms {
       short: "A card that puts its symbols on the bar as well as its points in your line. A card with no symbol is plain.",
       rules: only("line.trick"),
     },
-    { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks put their symbols: spins, grinds, Hands and flips. It empties when you land.", rules: only("line.trick", "line.decay", "line.landing") },
+    { id: "bar", name: "Bar", kind: "term", forms: ["bar"], short: "Where your tricks put their symbols: spins, grinds, hand tricks and flips. It empties when you land.", rules: only("line.trick", "line.decay", "line.landing") },
     { id: "line", name: "Line", kind: "term", forms: ["line"], short: "Every card you play adds its points to your line. It hits nothing until you land it.", rules: only("line.trick", "line.end", "line.end-of-fight"), glyph: "line" },
     { id: "land", name: "Land", kind: "term", forms: ["land", "lands", "landing", "landings", "landed"], short: "Landing ends your turn: the whole line hits the foe you pick, multiplied by spin. Then the line and the bar are empty.", rules: only("line.landing", "line.end", "line.spin", "line.words"), glyph: "land" },
     { id: "style", name: STYLE, kind: "keyword", forms: [STYLE, `${STYLE}s`], short: "It stays in play until the fight ends.", rules: only("line.style") },

@@ -176,7 +176,7 @@
   "family": null,
   "cost": 0,
   "text": "Draw 1 card. Gain 1 energy.",
-  "upgrade": "Draw 1 card. Gain 1 energy. Gain 1 energy next turn.",
+  "upgrade": "Draw 1 card. Gain 1 energy. Next turn, gain 1 energy.",
   "upgrade_cost": 0,
   "job": "costs nothing and leaves her an energy up",
   "enables": [
@@ -968,8 +968,8 @@
   "rarity": "uncommon",
   "family": "spin",
   "cost": 1,
-  "text": "Style. Each spin past the second adds 1 more to the multiplier.",
-  "upgrade": "Style. Each spin past the second adds 1 more to the multiplier.",
+  "text": "Style. Each spin past the second adds 2 more to the multiplier.",
+  "upgrade": "Style. Each spin past the second adds 2 more to the multiplier.",
   "upgrade_cost": 0,
   "job": "why to go past a 360",
   "enables": [
@@ -1093,8 +1093,8 @@
   "rarity": "common",
   "family": "grind",
   "cost": 1,
-  "text": "Style. When a foe hits you, it takes 4 for each grind on the bar.",
-  "upgrade": "Style. When a foe hits you, it takes 6 for each grind on the bar.",
+  "text": "Style. When a foe hits you, it takes 6 for each grind on the bar.",
+  "upgrade": "Style. When a foe hits you, it takes 9 for each grind on the bar.",
   "upgrade_cost": 1,
   "job": "their hits are your damage",
   "enables": [
@@ -1215,8 +1215,8 @@
   "rarity": "rare",
   "family": "grind",
   "cost": 1,
-  "text": "Style. When you ride on, every foe loses 3 health for each grind on the bar.",
-  "upgrade": "Style. When you ride on, every foe loses 5 health for each grind on the bar.",
+  "text": "Style. When you ride on, every foe loses 5 health for each grind on the bar.",
+  "upgrade": "Style. When you ride on, every foe loses 8 health for each grind on the bar.",
   "upgrade_cost": 1,
   "job": "grinds hurt everyone she rides past",
   "enables": [
@@ -1239,8 +1239,8 @@
   "rarity": "rare",
   "family": "grind",
   "cost": 1,
-  "text": "Style. When you gain Block, the foe with the least health takes half as much.",
-  "upgrade": "Style. When you gain Block, the foe with the least health takes as much.",
+  "text": "Style. When you gain Block, the foe with the least health takes as much.",
+  "upgrade": "Style. When you gain Block, the foe with the least health takes twice as much.",
   "upgrade_cost": 1,
   "job": "every Block card is an attack",
   "enables": [
@@ -1446,8 +1446,8 @@
   "rarity": "uncommon",
   "family": "hands",
   "cost": 1,
-  "text": "Style. When you lose health, gain 2 Grip.",
-  "upgrade": "Style. When you lose health, gain 2 Grip.",
+  "text": "Style. When you lose health, gain 3 Grip.",
+  "upgrade": "Style. When you lose health, gain 3 Grip.",
   "upgrade_cost": 0,
   "job": "a hit pays for its own ride",
   "enables": [
@@ -1471,8 +1471,8 @@
   "rarity": "rare",
   "family": "hands",
   "cost": 1,
-  "text": "Style. The closing-in hit goes into your line as points, three times over, and not into you.",
-  "upgrade": "Style. The closing-in hit goes into your line as points, three times over, and not into you.",
+  "text": "Style. The closing-in hit goes into your line as points, five times over, and not into you.",
+  "upgrade": "Style. The closing-in hit goes into your line as points, five times over, and not into you.",
   "upgrade_cost": 0,
   "job": "ride as long as you dare",
   "enables": [
@@ -1543,8 +1543,8 @@
   "rarity": "uncommon",
   "family": "hands",
   "cost": 1,
-  "text": "Style. When you spend a Grip, +12 to the line.",
-  "upgrade": "Style. When you spend a Grip, +5 to the line for each hand trick on the bar.",
+  "text": "Style. When you spend a Grip, +20 to the line.",
+  "upgrade": "Style. When you spend a Grip, +8 to the line for each hand trick on the bar.",
   "upgrade_cost": 1,
   "job": "makes every Grip spender an attack",
   "enables": [
@@ -2013,8 +2013,8 @@
   "rarity": "common",
   "family": null,
   "cost": 0,
-  "text": "Draw 3 cards. Wipe out.",
-  "upgrade": "Draw 3 cards and gain 1 energy. Wipe out.",
+  "text": "Draw 3 cards and wipe out.",
+  "upgrade": "Draw 3 cards, gain 1 energy and wipe out.",
   "upgrade_cost": 0,
   "job": "Cards now for a fall now.",
   "enables": [
@@ -2071,7 +2071,7 @@
   "family": "spin",
   "cost": 1,
   "text": "+3 to the line, plus 3 for each foe standing. A spin.",
-  "upgrade": "+3 to the line, plus 3 for each foe standing. Put a spin on the bar for each foe standing.",
+  "upgrade": "+3 to the line, plus 3 for each foe standing. A spin. Put a spin on the bar for each foe past the first.",
   "upgrade_cost": 1,
   "job": "Reads the room. Good against four, poor against a boss.",
   "enables": [
@@ -2130,7 +2130,7 @@
   "family": null,
   "cost": 1,
   "text": "Style. When you wipe out, draw 2 cards and gain 1 energy.",
-  "upgrade": "Style. When you wipe out, draw 2 cards and gain 1 energy, and the fall takes no health.",
+  "upgrade": "Style. When you wipe out, draw 2 cards and gain 1 energy. Wiping out takes no health from you.",
   "upgrade_cost": 1,
   "job": "Falling is how the deck draws.",
   "enables": [
@@ -2159,7 +2159,7 @@
   "family": null,
   "cost": 0,
   "text": "Land the line now. Your turn goes on.",
-  "upgrade": "Land the line now. Your turn goes on. Draw 2 cards.",
+  "upgrade": "Land the line now and draw 2 cards. Your turn goes on.",
   "upgrade_cost": 0,
   "job": "A landing in the middle of a turn.",
   "enables": [
@@ -2241,7 +2241,7 @@
   "family": "hands",
   "cost": 2,
   "text": "+6 to the line. Two hand tricks. Land the line on every foe. Your turn goes on.",
-  "upgrade": "+6 to the line. Two hand tricks. Land the line on every foe and draw 1 card for each. Your turn goes on.",
+  "upgrade": "+6 to the line. Two hand tricks. Land the line on every foe and draw 1 card for each foe it hits. Your turn goes on.",
   "upgrade_cost": 2,
   "job": "The one landing that hits everyone in full.",
   "enables": [
