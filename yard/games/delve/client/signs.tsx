@@ -126,7 +126,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   turns: { as: "range", glyph: "turned", title: "The shield turns", rank: 30 },
   comes: { as: "ground", glyph: "crawler", title: "Comes here next", rank: 20 },
   shakes: { as: "tag", glyph: "loosed", title: "Light falls out", rank: 10, good: true },
-  hands: { as: "tag", glyph: "claim", title: "Will carry it off", rank: 42 },
+  hands: { as: "tag", glyph: "carried", title: "Will carry it off", rank: 42 },
   gives: { as: "tag", glyph: "loosed", title: "Yours again", rank: 12, good: true },
   stone: { as: "ground", glyph: "boulder", title: "Stone", rank: 45 },
   frost: { as: "ground", glyph: "frozen", title: "Will freeze", rank: 44 },
