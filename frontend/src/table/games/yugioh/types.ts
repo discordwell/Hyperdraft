@@ -31,6 +31,7 @@ export interface Card {
   down?: boolean;
   printed?: [number, number];
   held_by?: string[];
+  frozen?: boolean;
   charge?: number;
   used?: boolean;
   home?: Side | null;

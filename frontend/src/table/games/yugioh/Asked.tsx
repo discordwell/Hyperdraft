@@ -70,7 +70,7 @@ export function Question({ answers }: { answers: string[] }) {
 
 const WHAT: Record<string, string> = {
   discard: 'Discard a card', limit: 'Six cards are the most you may keep: discard one', take: 'Take a card', summon: 'Summon one', destroy: 'Destroy which?', banish: 'Banish which?',
-  'send back': 'Send back which?', 'turn down': 'Turn which face-down?', tribute: 'Give up which?', 'banish both': 'Banish them both?', grow: 'Which grows?', steal: 'What do they lose?',
+  'send back': 'Send back which?', 'turn down': 'Turn which face-down?', tribute: 'Give up which?', 'banish both': 'Banish them both?', grow: 'Which grows?', steal: 'What do they lose?', lay: 'Lay which card face-down?', hero: 'Take a HERO, or destroy which?',
 };
 
 /** Cards that lie nowhere on the table, held out to be picked from: out of a deck, a graveyard, the extra deck. */
