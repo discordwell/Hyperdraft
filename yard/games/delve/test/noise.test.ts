@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardId, EventBlock, Game, GameState, Json, LogEntry, Mechanic, MechEvent, RelicDef, StatusStacks } from "../../../packages/core/src/index.ts";
-import { CLASSIC_STATUSES, addEnemy, arrivalOrigin, caseId, cloneState, createLog, endTurnPlan, indexById, legalAction, observe, startEncounter, step, wordsOf } from "../../../packages/core/src/index.ts";
+import { CLASSIC_STATUSES, addEnemy, arrivalOrigin, caseId, cloneState, createLog, endTurnPlan, endTurnThroughEnemyTurn, indexById, legalAction, observe, startEncounter, step, wordsOf } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { EVAL_WEIGHTS, encounterState, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import check, { contractFaults } from "../../../harness/checks/mechanic/contract.check.ts";
@@ -675,10 +675,28 @@ describe("noise.check", () => {
 });
 
 describe("the noise's worth at the search's leaf (X4b value)", () => {
-  it("prices an arrival at what the leaf charges for the same enemy standing: the leaf's own prices", () => {
+  it("prices an arrival at what the leaf charges for the same enemy standing, the leaf's own prices, and the first blow it has still to strike", () => {
     expect(LEAF_PRICES).toEqual({ enemyHp: EVAL_WEIGHTS.enemyHp, enemyAlive: EVAL_WEIGHTS.enemyAlive, hitBonus: -EVAL_WEIGHTS.enemyStatus.grit });
     const run = fight("first").run;
-    expect([arrivalCost(fixture, run, STIRRER, 1), arrivalCost(fixture, run, STIRRER, 2)]).toEqual([0.6 * 20 + 4, 0.6 * 26 + 4 + 1.5 * 2]);
+    expect([arrivalCost(fixture, run, STIRRER, 1), arrivalCost(fixture, run, STIRRER, 2)]).toEqual([0.6 * 20 + 4 + BITE, 0.6 * 26 + 4 + 1.5 * 2 + (BITE + 2)]);
+  });
+
+  // Regression (2026-12-22): the leaf ends with the foes' turn he sits out, so in 36 rooms of Act 2 where the player's
+  // first Work woke him, no blow of his was in what the search said that Work was worth.
+  it("holds the first blow of who this turn's Work woke, at the leaf he sits out; none once he is felled, nor once he strikes himself", () => {
+    const leafOf = (s: GameState, payload: string) => {
+      const es = read(cloneState(s));
+      endTurnThroughEnemyTurn(es, payload);
+      return { worth: noise.value!(es, es.enc.mech!["noise"]!), hp: es.run.hp, es };
+    };
+    const s = fight("first");
+    const [quiet, level1, level2] = [leafOf(s, ""), leafOf(s, "dug:3"), leafOf(s, "dug:6")];
+    expect([level1.hp, level1.worth, level2.worth]).toEqual([quiet.hp, -BITE, -(BITE + NOISE_TUNING.hitPerLevel)]);
+    level1.es.enc.enemies = level1.es.enc.enemies.filter((e) => e.enemy !== STIRRER);
+    expect(noise.value!(level1.es, level1.es.enc.mech!["noise"]!) + 0).toBe(0);
+    const [after, lone] = [work(s, "dug:3").state, work(s, "").state];
+    const next = leafOf(after, "");
+    expect([next.hp, next.worth + 0]).toEqual([leafOf(lone, "").hp - BITE, 0]);
   });
 
   it("is minus each on his way; once the fight is won, minus the one who waits with the boss, a level heavier for the other; and changes nothing it reads", () => {
