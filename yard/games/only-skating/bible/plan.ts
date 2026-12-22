@@ -7,8 +7,7 @@
 // `engine.promise-examples` reads `promises` (promise N is `PROMISES[N - 1]`; a test names each by its number).
 //
 // Counts are what the plan promises and the probe pack's sizes (11.7; content/keys.ts), which test/plan.test.ts holds
-// equal to the pack. The plan's fourth act is counted; the content holds three until ask T2-fourth-act gives core a
-// fourth, and the Last Park is built and fought in tests meanwhile. No number of a target in `yard/harness/targets.ts`
+// equal to the pack. No number of a target in `yard/harness/targets.ts`
 // is copied here.
 
 import type { Plan } from "../../../harness/checks/types.ts";
@@ -101,7 +100,7 @@ const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[ReaderCount], string | 
 export const plan: Plan = {
   source: "yard/games/only-skating/bible/plan.ts",
   counts: {
-    // LN613: four acts; the content builds three until ask T2-fourth-act (11.7).
+    // LN613: four acts.
     acts: 4,
     // The recurring cast and the bosses, as the story (bible/story.ts) names them.
     people: story.cast.length,

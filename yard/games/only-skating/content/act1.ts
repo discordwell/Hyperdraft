@@ -33,16 +33,10 @@ import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, fight, foe } from "./keys.ts";
 import { levelled } from "./level.ts";
 
-// ---- an act's number in core ------------------------------------------------------------------------------------------
-
-/**
- * Core's act of the story's: Act 4 (the Last Park) is fought as Act 3 until core holds a fourth act (`ActNo` is 1 to 3;
- * ask T2-fourth-act). Its rules read the case's `mech.line.park`, never the act.
- */
-export const actNoOf = (act: 1 | 2 | 3 | 4): ActNo => (act === 4 ? 3 : act);
+// ---- a foe's acts and role ----------------------------------------------------------------------------------------------
 
 /** The acts a foe is met in: the gods' Bailiffs in every act (a debt brings one into any fight); the rest their own. */
-export const actsOf = (spec: FoeSpec): readonly ActNo[] => (spec.kind === "bailiff" ? [1, 2, 3] : [actNoOf(spec.act)]);
+export const actsOf = (spec: FoeSpec): readonly ActNo[] => (spec.kind === "bailiff" ? [1, 2, 3, 4] : [spec.act]);
 
 /** Core's role for a foe's kind: Velvet and the Receiver are the Last Park's bosses; a rails' Bailiff is set by park.ts. */
 export const ROLE: Readonly<Record<FoeKind, string>> = { plain: "regular", hard: "elite", boss: "boss", bailiff: "regular", park: "boss" };
@@ -400,7 +394,7 @@ export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<Ca
     id,
     name: s.title,
     mech: { [LINE]: spotOf(key) },
-    act: actNoOf(f.act),
+    act: f.act,
     tier: f.tier,
     street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
@@ -428,8 +422,8 @@ export const firstsOf = (act: 1 | 2 | 3): NonEmpty<CaseId> => FIGHT_KEYS.filter(
 /** A lead's id: the fight it leads to, its page key with underscores ("lead_a2_first_scouts"; a content id holds no hyphen). */
 export const leadOf = (key: string): ReturnType<typeof leadId> => leadId(`lead_${key.replace(/-/g, "_")}`);
 
-function leadTo(key: string, kind: LeadKind): LeadDef {
-  return { id: leadOf(key), act: actNoOf(FIGHTS[key]!.act), kind, title: sceneOf(key).title, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: fight(key) }, reads: [] };
+export function leadTo(key: string, kind: LeadKind): LeadDef {
+  return { id: leadOf(key), act: FIGHTS[key]!.act, kind, title: sceneOf(key).title, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: fight(key) }, reads: [] };
 }
 
 /**
@@ -438,7 +432,7 @@ function leadTo(key: string, kind: LeadKind): LeadDef {
  * boss, its hard fights its elites, `midpoint` one of its plain fights, the rest its pool, and its street lead the
  * first cold open. Every fight of the act in content/keys.ts `FIGHTS` has a room, and no room is of another act.
  */
-export function actPackOf(act: ActNo, name: string, foes: readonly EnemyDef[], rooms: Readonly<Record<string, NonEmpty<FoeKey>>>, midpoint: string): ActPack {
+export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[], rooms: Readonly<Record<string, NonEmpty<FoeKey>>>, midpoint: string): ActPack {
   const keys = FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === act);
   const missing = keys.filter((k) => rooms[k] === undefined);
   const stray = Object.keys(rooms).filter((k) => !keys.includes(k));
@@ -459,9 +453,9 @@ export function actPackOf(act: ActNo, name: string, foes: readonly EnemyDef[], r
     pool: pool.map(leadOf),
     street: [leadOf(opens[0]!)],
   };
-  // A boss before the last pays a part as it closes (mechanic synthesis 2.11: a boss offers one part of three; core
-  // pays a boss's part from the boss parts alone, and the pack has none).
-  const pays = (k: string): CaseDef["onClose"] => (act < 3 && k === boss ? [{ op: "reward", grant: { grant: "relic", tier: "normal" } }] : []);
+  // Each act's boss pays a part as it closes (mechanic synthesis 2.11: a boss offers one part of three; core pays a
+  // boss's part from the boss parts alone, and the pack has none). The Last Park's wins the run and pays nothing.
+  const pays = (k: string): CaseDef["onClose"] => (k === boss ? [{ op: "reward", grant: { grant: "relic", tier: "normal" } }] : []);
   // T5 r7: each act's foes at the act's level (content/level.ts).
   return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k) })), leads, act: actDef };
 }

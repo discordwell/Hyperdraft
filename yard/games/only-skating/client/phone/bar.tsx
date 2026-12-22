@@ -13,7 +13,7 @@ import { ThingHeld } from "../../../../packages/shell/src/ui/Offer.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, RunBar as ShellRunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { DebtBoard, actPlace, actShown, blessingSays, blessingsByGod } from "../bar.tsx";
+import { DebtBoard, actPlace, blessingSays, blessingsByGod } from "../bar.tsx";
 import { BehindItem } from "../grid.tsx";
 import { GODS_INK, debtMeans, godName } from "../offer.tsx";
 import type { Gods, Shape } from "../shape.tsx";
@@ -126,7 +126,7 @@ export function PhoneBar(props: ViewProps<Shape> & { readonly fight?: boolean; r
       style={{ position: "absolute", left: 0, top: 0, width: props.box.size.w, height: PHONE.bar, boxSizing: "border-box", gap: GAP, padding: `0 ${PHONE.edge - 4}px` }}
       left={
         <>
-          <Act act={actShown(o)} />
+          <Act act={o.run.act} />
           {props.fight !== true && <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />}
           <BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `${gold} coin`, line: "Spent at a shop." }} />
           <Parts parts={o.run.relics} />

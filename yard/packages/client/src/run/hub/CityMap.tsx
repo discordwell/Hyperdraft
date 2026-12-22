@@ -39,7 +39,7 @@ const MAP_W = 3200;
 const MAP_H = 2000;
 
 /** How far the map is darkened under each act's lights (the lights layer is what the night lit, laid over the dusk map). */
-const MAP_DARK: Readonly<Record<ActNo, number>> = { 1: 0.78, 2: 0.52, 3: 0.46 };
+const MAP_DARK: Readonly<Record<ActNo, number>> = { 1: 0.78, 2: 0.52, 3: 0.46, 4: 0.46 };
 
 /** The painted city darkened under the act's lights, as the map and the walk home both show it. */
 export function MapGround(props: { readonly act: ActNo }) {

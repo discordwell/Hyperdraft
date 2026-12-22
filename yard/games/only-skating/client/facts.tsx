@@ -902,8 +902,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("hard-captain", play(at("a1_orders", { deck: [...three, "ollie", "brace"] }), ...three), [composeTag("hard")]);
   });
 
-  // The Last Park (LN613, LN614, LN620, LN621; synthesis 2.10), entered on the park's case, since core deals no fourth act
-  // (ask T2-fourth-act). She holds the run's eight blessings, as many of each god as the run allows, the last still owed,
+  // The Last Park (LN613, LN614, LN620, LN621; synthesis 2.10), entered on the park's case. She holds the run's eight blessings, as many of each god as the run allows, the last still owed,
   // so its Bailiff stands beside Velvet and the rails' two. The line is built to the 8x4 in one turn, a hand at a time:
   // each hand planted from the deck's tricks of the kinds the bar holds fewest of, and the turn's Energy given again, as
   // the game's own tests plant a line (test/velvet.test.ts). Skate with her is then listed beside the kicktail

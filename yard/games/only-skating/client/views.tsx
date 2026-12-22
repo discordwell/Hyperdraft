@@ -839,15 +839,15 @@ export function endingPictures(o: Observation | null): readonly ScenePicture[] {
  */
 export function overPictures(m: Pick<Model, "obs" | "shown" | "seam" | "ending">): readonly ScenePicture[] {
   const o = pageObs(m);
-  // A Last Park win plays its own ending in place of the act's (the park is Act 4's, dealt on Act 3's map).
+  // A Last Park win plays its own ending (slice.tsx `endingOf`); Act 4 names none in core.
   const told = storyEnding(o, m.ending ?? null);
   return [...(m.seam ?? []), ...scenePictures(o), ...(told.length > 0 ? told : endingPictures(o))];
 }
 
 /**
  * A run won in the Last Park: the story's ending its last step chose (slice.tsx `endingOf`: the secret one for Skate with
- * her, LN622; else Down at Last), then the zine's last page, over the ending page. Core deals no fourth act (ask
- * T2-fourth-act), so its over view carries neither (T7 r5 p1, looker-rules 4, looker-screen 2: "YOU WON" alone).
+ * her, LN622; else Down at Last), then the zine's last page, over the ending page: core's over
+ * view carries neither (T7 r5 p1, looker-rules 4, looker-screen 2: "YOU WON" alone).
  */
 export function storyEnding(o: Observation | null, ending: EndingKey | null): readonly ScenePicture[] {
   if (ending === null || o?.screen.view !== "over" || o.screen.result !== "won") return [];

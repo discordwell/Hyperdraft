@@ -4,8 +4,7 @@
 //
 // The fight is a Last Park of this file's own on the fixture game (test/helpers/fixture.ts): a rails' Bailiff, Velvet,
 // and a Receiver in the content to stand up. The line and the gods' state are planted, so the examples read the end of
-// the turn alone. Act 4 is fought as the third act's run until core has a fourth (ask T2-fourth-act); the feats of both
-// ask the Groove.
+// the turn alone.
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, EnemyDef, EnemyId, EventBlock, Game, GameState, Json, Op } from "../../../packages/core/src/index.ts";
@@ -67,7 +66,7 @@ function plant(game: Game, s: GameState, points: number, bar: Partial<Bar> = {},
 
 describe("Velvet hit at 1", () => {
   it("promise 31: hit at 1, the Receiver comes out at full health in the same fight", () => {
-    const s0 = fightOf(G, FX.park, STARTER, { act: 3 });
+    const s0 = fightOf(G, FX.park, STARTER, { act: 4 });
     const velvet = foeOf(G, s0, "velvet")!.uid as number;
     // A landing that does not reach her brings no one: the rails' Bailiff stands in front.
     const rails = foeOf(G, s0, "rails")!.uid as number;
@@ -87,7 +86,7 @@ describe("Velvet hit at 1", () => {
   });
 
   it("promise 30 then 31: a landing above 1 stops her at 1 and brings no one; the next hit brings the Receiver; a landing on her is always listed", () => {
-    const s0 = fightOf(G, FX.park, STARTER, { act: 3 });
+    const s0 = fightOf(G, FX.park, STARTER, { act: 4 });
     const velvet = foeOf(G, s0, "velvet")!.uid as number;
     const down = endTurn(G, plant(G, s0, 200), `land:${velvet}`);
     expect(foeOf(G, down.state, "velvet")!.hp).toBe(lineTuning(G).velvetFloor);
@@ -100,7 +99,7 @@ describe("Velvet hit at 1", () => {
 
   it("promise 30: the Land button says a landing that stops her at her floor leaves her standing there, never at 0", () => {
     // T4 r4 integrator: the button said "Velvet stands at 0." for a landing the step stops at 1.
-    const s0 = fightOf(G, FX.park, STARTER, { act: 3 });
+    const s0 = fightOf(G, FX.park, STARTER, { act: 4 });
     const velvet = foeOf(G, s0, "velvet")!.uid as number;
     const es = read(G, plant(G, s0, 200));
     const words = landPrice(es, lineOf(es)! as LineState, velvet).words;
@@ -123,7 +122,7 @@ function gods(arm: Arm, held: number, owed: number, awake: boolean): (r: DebtRun
   };
 }
 
-const parkWith = (game: Game, debt: (r: DebtRun) => DebtRun): GameState => fightOf(game, FX.park, STARTER, { act: 3, debt });
+const parkWith = (game: Game, debt: (r: DebtRun) => DebtRun): GameState => fightOf(game, FX.park, STARTER, { act: 4, debt });
 const skates = (game: Game, s: GameState): boolean => listed(game, s).some((p) => p.startsWith("skate:"));
 
 describe("Skate with her", () => {

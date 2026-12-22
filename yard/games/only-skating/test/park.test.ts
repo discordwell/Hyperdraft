@@ -1,7 +1,7 @@
 // The Last Park (T4 unit acts, round 4, 2026-12-20; content/park.ts; mechanic synthesis 2.10, story 7.4): Act 4's one
 // fight in three parts, as the owner gave it (LN613, LN614, LN620 to LN622, LN633, LN634). The data part reads the
-// park's foes and case without the game. The engine part fights the park directly on the pack's game, since the map
-// deals it only once core holds a fourth act (ask T2-fourth-act).
+// park's foes and case without the game. The engine part fights the park directly on the pack's game, then comes to it
+// as a run does: Act 3's boss beaten, the pump room, the park, with a save made at each.
 
 
 import { beforeAll, describe, expect, it } from "vitest";
@@ -15,13 +15,13 @@ import { act3 } from "../content/act3.ts";
 import { bailiffDefs } from "../content/gods.ts";
 import type { FoeKey } from "../content/keys.ts";
 import { FIGHTS, FOES, fight, foe } from "../content/keys.ts";
-import { PARK, PARK_ROOM, PARK_SEAM, RECEIVER_HP, VELVET_HP, park } from "../content/park.ts";
+import { PARK, PARK_ROOM, RECEIVER_HP, VELVET_HP, act4 } from "../content/park.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { CaseLine, FoeLine } from "../mechanics/types.ts";
 import { DEBT, KINDS, LINE } from "../mechanics/types.ts";
 import { edit, endTurn, fightOf, inHand, lineIn, play, read } from "./helpers/fight.ts";
 
-const PARK_PACK = park();
+const PARK_PACK = act4();
 const byId = (id: string): EnemyDef => PARK_PACK.foes.find((d) => d.id === foe(id as FoeKey))!;
 const CASE: CaseDef = PARK_PACK.fights[0]!;
 const lineOfFoe = (d: EnemyDef): FoeLine => d.mech![LINE] as unknown as FoeLine;
@@ -43,8 +43,7 @@ describe("the Last Park's case (2.10; content/park.ts)", () => {
     expect(CASE.id).toBe(fight(PARK));
     expect(CASE.name).toBe(story.scenes.find((s) => s.key === "a4-boss")!.title);
     expect(CASE.tier).toBe("boss");
-    // Core holds three acts (ask T2-fourth-act): the park is fought as Act 3's until it holds a fourth.
-    expect([FIGHTS[PARK]!.act, CASE.act]).toEqual([4, 3]);
+    expect([FIGHTS[PARK]!.act, CASE.act]).toEqual([4, 4]);
   });
 
   it("wears every kind and the Ultimate bonus in every arm (LN616)", () => {
@@ -104,12 +103,6 @@ describe("the Last Park's foes (2.10)", () => {
   });
 });
 
-describe("the seam into Act 4 (LN634)", () => {
-  it("heals her fully on Regular, so the pump room's Rest is a fix and the gods' last offer there", () => {
-    expect(PARK_SEAM).toEqual({ heal: { regular: 1, hard: 0.9 }, rest: "a4-rest" });
-  });
-});
-
 // ---- the engine: the park fought directly -----------------------------------------------------------------------------------
 
 describe("the Last Park, fought directly (the pack's game)", () => {
@@ -117,7 +110,7 @@ describe("the Last Park, fought directly (the pack's game)", () => {
   beforeAll(async () => {
     game = (await import("../content/index.ts")).game;
   });
-  const start = (): GameState => fightOf(game, fight(PARK), Array.from({ length: 10 }, () => "ollie"), { act: 3 });
+  const start = (): GameState => fightOf(game, fight(PARK), Array.from({ length: 10 }, () => "ollie"), { act: 4 });
   const onBoard = (s: GameState): string[] => read(game, s).enc.enemies.map((e) => e.enemy as string);
 
   it("stands Velvet in front of the rails' Bailiffs, the Receiver off the board, at a spot of every kind with the Ultimate bonus", () => {

@@ -52,11 +52,6 @@ export function faceHit(game: Game, id: EnemyId): number {
   return most;
 }
 
-/** The act a fight is fought in for the debt: the Last Park's is 4 (fought as the third act's run until ask T2-fourth-act), else the run's. */
-export function fightAct(es: EncSim): number {
-  return caseLineOf(es.game, es.enc.caseId)?.park === true ? 4 : es.run.act;
-}
-
 /** The tuning's index for an act: Acts 1 to 4. */
 const actAt = (act: number): number => Math.min(4, Math.max(1, Math.floor(act))) - 1;
 
@@ -72,9 +67,9 @@ function firstHit(game: Game, act: number, held: number, god: Kind): number {
   return Math.max(0, Math.round(t.bailiff.hit[actAt(act)]! * (1 + t.bailiff.perBlessing * held) * cut));
 }
 
-/** His health and first hit for a debt (session): by act, 35% harder for each blessing she held when she took it, the Carver's half again. `act`: the fight's (`fightAct`), else the run's. */
-export function bailiffSize(game: Game, run: RunState, debt: Debt, act: number = run.act): { readonly hp: number; readonly hit: number } {
-  return { hp: debtTuning(game).bailiff.hp[actAt(act)]!, hit: firstHit(game, act, heldWhenTaken(run, debt), debt.god) };
+/** His health and first hit for a debt (session): by act, 35% harder for each blessing she held when she took it, the Carver's half again. */
+export function bailiffSize(game: Game, run: RunState, debt: Debt): { readonly hp: number; readonly hit: number } {
+  return { hp: debtTuning(game).bailiff.hp[actAt(run.act)]!, hit: firstHit(game, run.act, heldWhenTaken(run, debt), debt.god) };
 }
 
 /** The god whose Bailiff Sign Here calls in: the Catch, who deals. */
@@ -82,7 +77,7 @@ export const SIGNED_GOD: Kind = "hands";
 
 /** The size of a Bailiff who walks in for no debt (Sign Here): the act's, sized by every blessing she holds now. */
 export function walkInSize(es: EncSim, s: DebtState): { readonly hp: number; readonly hit: number } {
-  const act = fightAct(es);
+  const act = es.run.act;
   return { hp: debtTuning(es.game).bailiff.hp[actAt(act)]!, hit: firstHit(es.game, act, s.blessings.length, SIGNED_GOD) };
 }
 
@@ -109,7 +104,7 @@ function firstHitOf(es: EncSim, s: DebtState, e: EnemyState): number | null {
   const on = s.standing.find((b) => b.uid === (e.uid as number));
   if (on !== undefined) {
     const debt = s.owed.find((d) => d.id === on.debt);
-    if (debt !== undefined) return bailiffSize(es.game, es.run, debt, fightAct(es)).hit;
+    if (debt !== undefined) return bailiffSize(es.game, es.run, debt).hit;
   }
   if (foeLineOf(es.game, e.enemy)?.role === "rails") return debtTuning(es.game).park.hit;
   if (godOf(es.game.content.enemies[e.enemy]) !== null && !placed(e)) return walkInSize(es, s).hit;
@@ -140,7 +135,7 @@ export function sizeHits(es: EncSim, s: DebtState): void {
 export function bringBailiff(es: EncSim, s: DebtState, debt: Debt): BailiffOn {
   const id = bailiffOf(es.game, debt.god);
   if (id === null) throw new Error(`debt: the content has no Bailiff of ${gods[debt.god].name}, a foe whose mech.debt.god is "${debt.god}" (debt.check)`);
-  const size = bailiffSize(es.game, es.run, debt, fightAct(es));
+  const size = bailiffSize(es.game, es.run, debt);
   const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp: size.hp });
   const on: BailiffOn = { uid: uid as number, debt: debt.id, god: debt.god };
   s.standing.push(on);

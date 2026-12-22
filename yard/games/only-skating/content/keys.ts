@@ -155,8 +155,7 @@ export const FOES = {
   bailiff_grind: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
   bailiff_hands: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
   bailiff_flip: { party: "collectors", act: 1, kind: "bailiff", sim: "bailiff" },
-  // Act 4, the Last Park (2.10; LN613, LN614, LN620 to LN622, LN633): built and fought in tests; the map deals it once
-  // ask T2-fourth-act gives core a fourth act.
+  // Act 4, the Last Park (2.10; LN613, LN614, LN620 to LN622, LN633).
   rails_bailiff: { party: "collectors", act: 4, kind: "park", sim: "rails" },
   velvet: { party: "collectors", act: 4, kind: "park", sim: "velvet" },
   receiver: { party: "collectors", act: 4, kind: "park", sim: "receiver" },

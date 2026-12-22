@@ -75,13 +75,12 @@ describe("finding 14: a let-go names the feat that paid, and only the session ar
   });
 });
 
-// ---- finding 16 (ask T7-act3-ending): a won run ends on Act 3's closing -----------------------------------------------------
+// ---- finding 16 (ask T7-act3-ending): Act 3's closing plays -----------------------------------------------------------------
 
-describe("finding 16 (LN634): until core holds a fourth act, Act 3's closing is the run's ending", () => {
-  it("the last act carries the seam's closing as its ending, which core plays once its boss closes, and no closing", () => {
-    const last = game.content.acts[game.content.acts.length - 1]!;
-    expect(last.ending?.length ?? 0).toBeGreaterThan(0);
-    expect(last.closing).toBeUndefined();
-    expect(game.content.acts[0]!.closing?.length ?? 0, "Act 1 still closes on its own scene").toBeGreaterThan(0);
+describe("finding 16 (LN634): Act 3 closes on its own scene, and Act 4 follows it", () => {
+  it("each act but the last carries its seam's closing, and each after the first its opening", () => {
+    const acts = game.content.acts;
+    expect(acts.map((a) => (a.closing?.length ?? 0) > 0)).toEqual([true, true, true, false]);
+    expect(acts.map((a) => (a.opening?.length ?? 0) > 0)).toEqual([false, true, true, true]);
   });
 });
