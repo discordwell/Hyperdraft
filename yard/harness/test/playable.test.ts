@@ -95,7 +95,7 @@ ReferenceError: window is not defined
 }
  ELIFECYCLE  Command failed with exit code 1.`;
     const p = await ask({ build: () => timed({ code: 1, err }) });
-    expect(p.findings.map((f) => f.what)).toEqual(["the client does not build: ReferenceError: window is not defined at eval (/w/yard/games/stub/client/fight.tsx:168:1)"]);
+    expect(p.findings.map((f) => f.what)).toEqual(["the client does not build: ReferenceError: window is not defined at eval (yard/games/stub/client/fight.tsx:168:1)"]);
   });
 
   // The site builds from a copy that is in no git (2026-12-22): what only this tree can build is played, and said first.
