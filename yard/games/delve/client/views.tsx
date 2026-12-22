@@ -890,7 +890,7 @@ function Reward(props: Props) {
         <div data-region="options" className="row" style={{ gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
           {/* A4 r2 (2026-12-18; LN449): "Work" keeps one meaning, the turn's act, so a keepsake is kept, not "works". */}
           {relics.map((r) => (
-            <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={r.key} width={offerWidth(relics.length)} take={takeWords(r)} moveOn="relic" />
+            <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={r.key} width={offerWidth(relics.length)} words={<Named text={r.text} />} take={takeWords(r)} moveOn="relic" />
           ))}
         </div>
       )}

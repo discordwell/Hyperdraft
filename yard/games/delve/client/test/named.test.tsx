@@ -97,15 +97,14 @@ function offering(relics: readonly string[]): DelveState {
 describe("a card named by its name shows itself", () => {
   const naming = RELICS.filter((r) => named(r.says ?? "").length > 0);
 
-  it("in what every keepsake says: in its tooltip and its Take's, and as a word where a phone writes it out", () => {
+  it("in what every keepsake says: in its tooltip and its Take's, and as a word where it is offered", () => {
     expect(naming.map((r) => r.name)).toContain("Bellows Chain");
     for (const r of RELICS) {
       const cards = named(r.says ?? "");
       expect((namedIn(r.says ?? "").extra?.key ?? "").split(",").filter((x) => x !== "").sort(), r.name).toEqual(cards);
       expect(takeWords({ name: r.name, text: r.says ?? "" }).extra?.key, r.name).toBe(namedIn(r.says ?? "").extra?.key);
     }
-    const phone = BOXES[1]!.box;
-    for (const r of naming) expect(shown(drawn(storeOf(offering([r.id])), phone)), `${r.name} offered on a phone`).toEqual(named(r.says ?? ""));
+    for (const r of naming) for (const { form, box } of BOXES) expect(shown(drawn(storeOf(offering([r.id])), box)), `${r.name} offered on the ${form}`).toEqual(named(r.says ?? ""));
   });
 
   it("in every event: its way in, what each choice costs and gives, and what comes of it", () => {
