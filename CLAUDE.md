@@ -164,32 +164,15 @@ CardDefinition fields beyond setup_interceptors:
 
 ## Card Sets
 
-### Real MTG Sets (from Scryfall API)
-Located in `src/cards/`. ~3,450 cards with accurate data. **2,486 cards have wired interceptors** across the 12 sets. ~744 instants/sorceries use cast-effect dispatch (no setup_interceptors). ~230 truly vanilla cards (keyword-only or stat-line). Of the wired cards, ~1,146 have real effect implementations (~46%), ~736 register a trigger or static interceptor whose effect_fn is `return []` pending engine support, and ~604 are bare `return []` stubs (cards with replacement effects, sagas, equipment statics, modal/target choices, or mechanic-specific patterns the engine doesn't yet express). See `engine_gaps.md` for the punch list grouped by missing capability.
+### Magic
+Located in `src/cards/mtg/`: the 110 cards the eight served decks (`src/decks/served.py`) play, one file a colour
+(`white.py` ... `green.py`, `gold.py`, `colorless.py`, `lands.py`), with `shared.py` for what several use. A new card is a
+definition in its colour's file; `src.cards.ALL_CARDS` has it by name. Small cards that only tests use are in
+`tests/mtg_small_cards.py`.
 
-| Set | Code | Cards |
-|-----|------|-------|
-| Wilds of Eldraine | WOE | 281 |
-| Lost Caverns of Ixalan | LCI | 292 |
-| Murders at Karlov Manor | MKM | 279 |
-| Outlaws of Thunder Junction | OTJ | 276 |
-| Bloomburrow | BLB | 280 |
-| Duskmourn | DSK | 277 |
-| Foundations | FDN | 517 |
-| Edge of Eternities | EOE | 266 |
-| Lorwyn Eclipsed | ECL | 273 |
-| Spider-Man | SPM | 193 |
-| Avatar: TLA | TLA | 286 |
-| Final Fantasy | FIN | 313 |
-
-### Custom Sets (Fan-Made with Interceptors)
-Located in `src/cards/custom/`. ~4,400 cards with working interceptors for testing.
-
-| Set | Cards | Notes |
-|-----|-------|-------|
-| Fae but Mid | 408 | Has interceptors, used by tests (was "Lorwyn Custom") |
-| Temporal Horizons | 276 | Has interceptors |
-| + 16 crossover sets | ~3,700 | Star Wars, anime, games |
+The printed sets (WOE to FIN) and the fan-made ones (`src/cards/custom/`), about 8,000 cards nobody could play, were taken
+out on 2026-12-22 with their tests and tools. They are kept whole under the tag `card-library-2026-12-22`:
+`git show card-library-2026-12-22:src/cards/bloomburrow.py`.
 
 ### Engine-Native Sets (Non-MTG HYPERDRAFT engines)
 Card sets that ship with their own engine module (`src/engine/<game>.py`).
@@ -198,16 +181,10 @@ Card sets that ship with their own engine module (`src/engine/<game>.py`).
 |-----|------|-------|-------|
 | Cats | CATS | 60 | First set; 44 wired (73%); 4 decks |
 
-To regenerate real sets from Scryfall:
-```bash
-python scripts/fetch_scryfall_set.py <set_code> <module_name> "<Set Name>"
-```
-
 ## Running Tests
 ```bash
-python tests/test_fae_but_mid.py
-python tests/test_layer_nightmares.py
-python tests/test_degenerate.py
+pytest -q tests/cards/mtg tests/table -k mtg
+pytest -q tests/test_layer_nightmares.py tests/test_degenerate.py
 ```
 
 ## Running the Server
