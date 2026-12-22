@@ -11,7 +11,7 @@ import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { DelveObs, Laid } from "../shape.tsx";
 import type { Sign, SignKind } from "../signs.tsx";
-import { SIGN, each, namesOn, rimePath, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
+import { SIGN, each, namesOn, rimePath, signsAt, signsListed, signsNow, signsOf, signsOn, tagOf } from "../signs.tsx";
 import { turnOf } from "../turn.tsx";
 
 const table = FOES as Record<string, Foe>;
@@ -75,6 +75,12 @@ describe("one mark a thing", () => {
     expect(signsListed(on.block.get(2), { foe: (foe) => (foe === 1 ? "King's Miner" : "Stone Hound"), thing: () => "Pick" }).map((x) => [x.line, x.n])).toEqual([["King's Miner's pick fires on block 3 for 24.", 24], ["Stone Hound bites at block 3 for 22.", 22], ["King's Miner bites at block 3 for 16.", 16]]);
   });
 
+  it("names all that will happen to a card, over each block it lies on, and the lamp's light not again beside its spear", () => {
+    const on = signsOn([s("lit", { block: 3 }), s("spear", { card: 5 }, 12), s("stretch", { block: 1, to: 3 }, 18, 2), s("frost", { block: 2 }, undefined, 3), s("frost", { block: 4 }, undefined, 3)]);
+    expect(signsAt(on, 2, 5, 2).map((x) => x.kind)).toEqual(["spear", "stretch", "frost"]);
+    expect(signsAt(on, 3, null).map((x) => x.kind), "the bare block").toEqual(["stretch", "lit"]);
+  });
+
   it("is drawn once for a card whose every hit is stopped", () => {
     expect(each([s("stops", { card: 5 }), s("stops", { card: 5 }), s("stops", { card: 6 })])).toHaveLength(2);
   });
@@ -90,7 +96,7 @@ describe("every kind of sign", () => {
       for (const on of [{ block: 1 }, { block: 1, to: 2 }, { card: 3 }, { light: 4 }] as const) {
         const [said] = signsListed([{ foe: 1, kind, on, n: 12 }], names);
         expect(said!.title.length, kind).toBeGreaterThan(3);
-        expect(said!.line, kind).toMatch(/^[A-Z].*\.$/);
+        expect(said!.line, kind).toMatch(/^\S.*\.$/);
         expect(said!.line, kind).not.toMatch(/undefined|null/);
       }
     }

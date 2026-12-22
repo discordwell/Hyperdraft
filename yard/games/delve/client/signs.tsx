@@ -41,7 +41,7 @@ export const signsNow = (foes: CourseView["foes"]): readonly Sign[] =>
 
 const sameThing = (a: Sign["on"], b: Sign["on"]): boolean => JSON.stringify(a) === JSON.stringify(b);
 /** What a foe is doing that its own sign says with its number: the pick laid in a block, once the Work will fire it. */
-const SAID_BY: { readonly [K in Now]?: FoeSign["kind"] } = { "laid-pick": "pick", waits: "bite" };
+const SAID_BY: { readonly [K in Now]?: FoeSign["kind"] } = { "laid-pick": "pick", waits: "bite", lit: "spear" };
 
 /** Each mark once: a foe that stops three hits of one card stops that card, and a number said again is the last one said. */
 export function each(signs: readonly Sign[]): readonly Sign[] {
@@ -144,6 +144,17 @@ export function signsOn(signs: readonly Sign[]): SignsOn {
 /** The blocks a sign runs over, first to last. */
 export const spanOf = (s: Sign): readonly [number, number] | null => ("block" in s.on ? [s.on.block, s.on.to ?? s.on.block] : null);
 
+/** All that will happen to `width` blocks from `at` and to the card or thing on them (`uid`), worst first, each once. The lamp's light goes unsaid where its spear is said. */
+export function signsAt(on: SignsOn, at: number, uid: number | null, width = 1): readonly Sign[] {
+  const under = Array.from({ length: width }, (_, i) => on.block.get(at + i) ?? []).flat();
+  const along = on.range.filter((s) => {
+    const span = spanOf(s);
+    return span !== null && span[0] < at + width && at <= span[1];
+  });
+  const all = [...(uid === null ? [] : (on.card.get(uid) ?? [])), ...under, ...along].sort(worstFirst);
+  return all.filter((s) => !all.some((x) => x.foe === s.foe && x.kind === SAID_BY[s.kind as Now]));
+}
+
 /** The mark a thing wears: its worst that is drawn as a tag. */
 export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find((s) => SIGN[s.kind].as === "tag") ?? null;
 
@@ -160,8 +171,8 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
 const isNow = (kind: SignKind): kind is Now => kind in NOW_WORDS;
 
 /** A thing's signs in words, worst first, as its hover and a phone's hold list them: a title, its number, and the line the log will say. */
-export const signsListed = (signs: readonly Sign[] | undefined, names: Names): readonly Listed[] =>
-  (signs ?? []).map((s) => ({
+export const signsListed = (signs: readonly Sign[] = [], names: Names): readonly Listed[] =>
+  signs.map((s) => ({
     glyph: SIGN[s.kind].glyph,
     title: SIGN[s.kind].title,
     line: isNow(s.kind) ? NOW_WORDS[s.kind](names.foe(s.foe)) : signText({ ...s, kind: s.kind }, names.foe(s.foe), names.thing, names.foe),
@@ -342,21 +353,17 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
   const under = new Map<number, Bearer>();
   for (const b of props.bearers) for (let i = 0; i < b.width; i++) under.set(b.at + i, b);
   // A thing's marks are its own and those of the blocks it lies on: the worst of them is drawn.
-  const worn = (b: Bearer): readonly Sign[] => [...(on.card.get(b.uid) ?? []), ...Array.from({ length: b.width }, (_, i) => on.block.get(b.at + i) ?? []).flat()].sort(worstFirst);
-  const tags: { readonly key: string; readonly sign: Sign; readonly r: Rect; readonly uid?: number }[] = [];
+  const tags: { readonly key: string; readonly sign: Sign; readonly r: Rect }[] = [];
   for (const b of props.bearers) {
-    const sign = tagOf(worn(b));
-    if (sign !== null) tags.push({ key: `on-${b.uid}`, sign, r: tagBox(cellAt(course, b.at, b.width), b.stands ? "stands" : "laid", phone), uid: b.uid });
+    const sign = tagOf(signsAt(on, b.at, b.uid, b.width));
+    if (sign !== null) tags.push({ key: `on-${b.uid}`, sign, r: tagBox(cellAt(course, b.at, b.width), b.stands ? "stands" : "laid", phone) });
   }
   for (const [at, signs] of on.block) {
     const sign = under.has(at) ? null : tagOf(signs);
     if (sign !== null) tags.push({ key: `block-${at}`, sign, r: tagBox(cellAt(course, at), "bare", phone) });
   }
-  // A laid card's mark stands where its picture was: the picture goes out from under it.
-  const signed = tags.filter((t) => t.uid !== undefined && !phone).map((t) => `[data-region="course"] [data-card-uid="${t.uid}"] .card-window > *`);
   return (
     <>
-      {signed.length > 0 && <style>{`${signed.join(", ")} { visibility: hidden; }`}</style>}
       {[...on.block].filter(([, signs]) => signs.some((s) => s.kind === "frost")).map(([at]) => (
         <Rime key={`frost-${at}`} cell={cellAt(course, at)} phone={phone} />
       ))}

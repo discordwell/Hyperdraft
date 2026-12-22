@@ -46,7 +46,7 @@ import { isPhone } from "./phone/fight.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
-import { SignGround, SignMarks, SignTag, namesOn, signsListed, signsOf, signsOn, tagOf } from "./signs.tsx";
+import { SignGround, SignMarks, SignTag, namesOn, signsAt, signsListed, signsOf, signsOn, tagOf } from "./signs.tsx";
 import type { Bearer, Sign } from "./signs.tsx";
 import { cardPage, thingPage } from "./things.tsx";
 
@@ -1110,7 +1110,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   const widthOf = (uid: number): number => turn?.widths[uid] ?? o.turn?.widths[uid] ?? 1;
   const bearers: readonly Bearer[] = [...row.laid.map((x) => ({ uid: x.uid, at: x.at, width: widthOf(x.uid), stands: false })), ...course.blocks.flatMap((b) => (b.stands === null || under.has(b.at) ? [] : [{ uid: b.stands.uid, at: b.at, width: 1, stands: true }]))];
   /** A block's signs in words, those of a stretch that runs over it too, and what stands on it. */
-  const blockSigns = (at: number, uid: number | null): readonly Listed[] => [...(uid === null ? NONE : signsListed(signs.card.get(uid), names)), ...signsListed(signs.block.get(at), names), ...signsListed(signs.range.filter((s) => "block" in s.on && s.on.block <= at && at <= (s.on.to ?? s.on.block)), names)];
+  const blockSigns = (at: number, uid: number | null, width = 1): readonly Listed[] => signsListed(signsAt(signs, at, uid, width), names);
   // The tier a thing standing on a block fires at this Work, when the row raises it past its own.
   const raisedAt = (b: CourseView["blocks"][number]): number | null => {
     const tiers = (shownTurn?.fires ?? []).filter((f) => f.uid === b.stands?.uid).map((f) => f.tier);
@@ -1157,7 +1157,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
         <BuiltNow key={`built-${x.uid}`} laid={x} o={o} l={l} pl={course.place} />
       ))}
       {cards.map(({ laid: x, handled }) => (
-        <LaidCard key={`laid-${x.uid}`} laid={x} o={o} turn={turn} l={l} listed={[...Array.from({ length: widthOf(x.uid) }, (_, i) => blockSigns(x.at + i, i === 0 ? x.uid : null)).flat(), ...coveredListed(x)]} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} />
+        <LaidCard key={`laid-${x.uid}`} laid={x} o={o} turn={turn} l={l} listed={[...blockSigns(x.at, x.uid, widthOf(x.uid)), ...coveredListed(x)]} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} />
       ))}
       <SignMarks on={signs} course={l.course} bearers={bearers} phone={phone} slides={isPhone(l) && l.phone.scrolls} />
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the
