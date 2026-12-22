@@ -65,8 +65,8 @@ type Worker = { readonly child: ChildProcess; run: { readonly id: number; readon
 /** kit-worker.ts `NICE`, not imported: that file is a process's own. */
 const NICE = "YARD_KIT_NICE";
 
-/** The time was up (`forMs`) with starts still to play: how many runs were under way and given up. */
-export type TimeUp = { readonly givenUp: number };
+/** The time was up (`forMs`) with starts still to play: those whose runs were under way and given up. */
+export type TimeUp = { readonly givenUp: readonly Start[] };
 
 /**
  * Plays every start. Resolves with null once each has its row or its reason, or with TimeUp. Rejects with CannotPlay when
@@ -94,7 +94,7 @@ export async function playAll(o: PlayAll): Promise<TimeUp | null> {
       /** Whether a worker has made the player, and the workers since the last that did which ended before they had. */
       let made = false;
       let lost = 0;
-      if (o.forMs !== undefined) clock = setTimeout(() => resolve({ givenUp: count(workers, (w) => w.run !== null) }), Math.min(Math.max(0, o.forMs), LONGEST_MS));
+      if (o.forMs !== undefined) clock = setTimeout(() => resolve({ givenUp: [...workers].flatMap((w) => (w.run === null ? [] : [o.starts[w.run.id]!])) }), Math.min(Math.max(0, o.forMs), LONGEST_MS));
       const settle = (): void => {
         if (--left === 0) resolve(null);
       };

@@ -21,9 +21,10 @@
 //   --workers W        processes at once (default: the machine's worker slots)
 //   --limit MIN        give a run up after this many minutes by the clock (default 60)
 //   --minutes M        end the whole command M minutes after it began: no run starts after that, and those under way are
-//                      given up. The last line says how many of how many runs were played and why it stopped, the rows
-//                      written are good, and the same command goes on from them. The runs given up are more often long ones
-//                      than the rest, and a run that wins is long: a share won from few rows cut off so reads too low
+//                      given up. The last line says how many of how many runs were played, why it stopped and which runs it
+//                      gave up. The rows written are good, and the same command goes on from them, a run given up from its
+//                      beginning: one that needs longer than M never ends so. The runs given up are more often long ones, and
+//                      a run that wins is long: a share won from few rows cut off so reads too low
 //   --out FILE         rows are appended, each as its run ends. A run whose row is there is skipped, so a stopped command
 //                      goes on where it was. A run that failed is a line of FILE.bad, and is tried again next time
 //   --check            lays the kit on the build of every hosted game (or the one named) and plays a short run of each
@@ -235,6 +236,8 @@ function told(rows: readonly KitRow[]): string {
   return `won ${won} of ${rows.length} (${percent((100 * won) / rows.length)}, 95% interval ${percent(lo)} to ${percent(hi)}); lost ${lostIn.join(", ") || "none"}${capped === 0 ? "" : `; ${capped} cut off with no end`}. Seconds a run: ${mean.toFixed(1)} on average, ${s.at(-1)!.toFixed(1)} at most${began}`;
 }
 
+const startName = (s: Start): string => `seed ${s.seed}, salt ${s.salt}`;
+
 async function play(a: Args): Promise<void> {
   const game = text(a, "game");
   const player = text(a, "player");
@@ -290,7 +293,7 @@ async function play(a: Args): Promise<void> {
     onBad: (s, why) => {
       bad++;
       appendFileSync(`${out}.bad`, `${JSON.stringify({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, ...(s.log === undefined ? {} : { start: s.log.id }), why, kit })}\n`);
-      console.error(`seed ${s.seed}, salt ${s.salt}: ${why.split("\n")[0]}`);
+      console.error(`${startName(s)}: ${why.split("\n")[0]}`);
       tick();
     },
   });
@@ -299,7 +302,7 @@ async function play(a: Args): Promise<void> {
     console.log(`${bad} runs failed: ${file}.bad says why. Run the command again to try them again.`);
     process.exitCode = 1;
   }
-  if (timeUp !== null) console.log(`stopped by --minutes ${minutes}: ${mine.length} of ${starts.length} runs played, ${timeUp.givenUp} given up under way${bad === 0 ? "" : `, ${bad} failed`}. The same command goes on from here.`);
+  if (timeUp !== null) console.log(`stopped by --minutes ${minutes}: ${mine.length} of ${starts.length} runs played${bad === 0 ? "" : `, ${bad} failed`}, ${timeUp.givenUp.length} given up under way${timeUp.givenUp.length === 0 ? "" : ` (${timeUp.givenUp.map(startName).join("; ")})`}. The same command goes on from here.`);
 }
 
 // ---- the check ----------------------------------------------------------------------------------------------------

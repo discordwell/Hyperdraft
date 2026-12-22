@@ -271,7 +271,7 @@ process.on("message", (m: any) => {
     const rows: number[] = [];
     const bad: number[] = [];
     const end = await playAll({ yard: kit, kit, ask: ask("some"), starts: seeds(5, 4, 4, 6, 7), workers: 2, limitMs: 60_000, forMs: 4000, onRow: (r) => void rows.push(r.seed), onBad: (s) => void bad.push(s.seed) });
-    expect([end, rows, bad]).toEqual([{ givenUp: 2 }, [5], []]);
+    expect([end, rows, bad]).toEqual([{ givenUp: seeds(4, 4) }, [5], []]);
   }, 60_000);
 });
 
