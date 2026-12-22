@@ -69,6 +69,18 @@ export function withOrder(d: FallPayload, follower: number, o: OrderChoice): Fal
   return { ...d, orders: byFollower([...d.orders.filter((x) => x.follower !== follower), { follower, ...o }]) };
 }
 
+/**
+ * The order a follower takes put at a place: the attack zone, the seabed, a strike's lane, and the rest. One that can
+ * strike or eat and still guard (a Grouper, once she plays a trick) keeps the one it had when it is given the other; put
+ * behind Maren or down in the hand it does that alone.
+ */
+export function putAt(t: Pick<TurnView, "draft" | "choices">, follower: number, place: OrderChoice): OrderChoice {
+  const now = orderOf(t.draft, follower);
+  const acts = (o: OrderChoice): boolean => o.kind === "s" || o.kind === "e";
+  const both: OrderChoice | null = place.kind === "g" && acts(now) ? { kind: now.kind, guards: place.guards! } : acts(place) && place.guards === undefined && now.guards !== undefined ? { kind: place.kind, guards: now.guards } : null;
+  return both !== null && (t.choices[follower] ?? []).some((w) => w.key !== null && sameOrder(w.order, both)) ? both : place;
+}
+
 /** The module's refusal of a draft on the fight `es` reads, in its words, or null when it takes it. */
 export const problemIn = (es: EncSim, d: FallPayload): string | null => payloadsOf(es.game).problem(es, payloadText(d));
 
@@ -307,14 +319,16 @@ function seenBefore(piles: EncSim["enc"]["piles"], draws: number): (card: number
 /**
  * The draft after a step of the pack's, on `inner`: null where no draft lives (off a fight, the hunt's turn). With no
  * draft before (a fight opens), every follower waits. Else each order of `prev` on a follower that still stands and that
- * the module still takes stays, and a follower left with none waits. Nothing is given up: the spend step names that.
+ * the module still takes stays, and a follower left with none waits; one that strikes or eats and can guard no more, or whose
+ * strike to guard is gone, does the one alone. Nothing is given up: the spend step names that.
  */
 export function redraft(prev: FallPayload | null, inner: GameState): FallPayload | null {
   if (!drafting(inner)) return null;
   if (prev === null) return NO_DRAFT;
   const es = quiet(inner);
   const takes = (orders: readonly Order[]): boolean => problemIn(es, { ...NO_DRAFT, orders }) === null;
-  return { ...NO_DRAFT, orders: byFollower(prev.orders.filter((o) => takes([o]))) };
+  const left = (o: Order): readonly Order[] => (takes([o]) ? [o] : o.guards !== undefined && o.kind !== "g" ? left({ follower: o.follower, kind: o.kind }) : []);
+  return { ...NO_DRAFT, orders: byFollower(prev.orders.flatMap(left)) };
 }
 
 // ---- what END TURN does ----------------------------------------------------------------------------------------------
