@@ -4,7 +4,8 @@ the move that ends best on average.
 It never sees what a person in its seat could not: every try runs in a world dealt from its own view (``port.redeal``),
 and in it the quick player judges a face-down card by what the other side can see. So a lie is laid when it works on
 somebody who can doubt it. All moves meet the same worlds, and the weaker half drops out after each round.
-Regular looks no further than the end of its own turn; Hard sees their answer too, and its own next turn.
+Regular looks no further than the end of its own turn; Hard sees their answer too, and its own next turn. Before it tries
+anything Hard looks for a win nothing can stop, and leaves out what loses in plain sight (``win.py``).
 """
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ from typing import Any, Callable, Optional
 from src.ai.core.port import Action, Decision
 from src.ai.scp import quick, value
 from src.ai.scp.port import SEATS, redeal
+from src.ai.scp.win import staying, winning
 from src.engine.scp_core import GUARDS, Site
 
 
@@ -23,12 +25,13 @@ class Budget:
     tries: int  # plays of the next turns, over all moves
     ahead: tuple[int, int]  # turns played out after this one, for guards and thieves; -1 stops when this move or break-in is over
     seconds: float = 3.0  # at the table no move takes longer
+    sure: int = 0  # positions looked at for a sure win, and as many for a loss in sight, before anything is tried
     care: float = 0.0  # what guards who do not look on to the thieves' answer add for a door before every card they have laid
 
 
 # Regular guards stop before the thieves come, so a bare cell looked as good to them as a guarded one, and a first match had
 # no door in it: ``care`` is what they know of it without looking. Looking one turn on instead makes them as good as Hard.
-LEVELS = {"regular": Budget(120, (0, -1), 1.0, care=.25), "hard": Budget(4000, (2, 2))}
+LEVELS = {"regular": Budget(120, (0, -1), 1.0, care=.25), "hard": Budget(4000, (2, 2), sure=3000)}
 MOST_STEPS = 220
 
 
@@ -94,9 +97,10 @@ def play_on(s: Site, r: random.Random, until: int, care: float = 0.0, mine: int 
 
 
 def think(s: Site, seat: int, r: random.Random, budget: Budget,
-          clock: Optional[Callable[[], float]] = None) -> tuple[tuple, list[tuple[float, tuple]]]:
-    """The best move for ``seat`` and what each was worth to it. Without a ``clock`` it takes all its tries."""
-    left = choices(s)
+          clock: Optional[Callable[[], float]] = None, among: Optional[list[tuple]] = None) -> tuple[tuple, list[tuple[float, tuple]]]:
+    """The best move for ``seat`` and what each was worth to it, ``among`` some of them if they are given. Without a
+    ``clock`` it takes all its tries."""
+    left = choices(s) if among is None else among
     if len(left) == 1:
         return left[0], [(0.5, left[0])]
     sums = {m: 0.0 for m in left}
@@ -135,10 +139,19 @@ class Bot:
         self.budget = replace(LEVELS[level], **changes)
         self.clock: Optional[Callable[[], float]] = None  # the table gives it one; a measured match has none
 
+    def move(self, s: Site) -> tuple:
+        """One that surely wins, if there is one, else the best of those that do not lose in plain sight."""
+        seat, sure, left = SEATS.index(self.seat), self.budget.sure, choices(s)
+        if sure and len(left) > 1:
+            win = winning(s, seat, sure)
+            if win is not None:
+                return win
+            left = staying(s, seat, left, sure)
+        return think(s, seat, self.rng, self.budget, self.clock, left)[0]
+
     def decide(self, game: Any, decision: Decision, port: Any) -> Action:
         s: Site = game.site
-        move, _worth = think(s, SEATS.index(decision.seat), self.rng, self.budget, self.clock)
-        return port.action(s, move)
+        return port.action(s, self.move(s))
 
 
 class Quick:
