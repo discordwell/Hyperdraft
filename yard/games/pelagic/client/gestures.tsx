@@ -4,8 +4,10 @@
 // turn, by its gestures"):
 //
 //   pack play:<uid>, no target      drag the hand card onto the stage              fight.tsx (or Enter, once focused)
-//   pack play:<uid>:e<uid>          drag the hand card onto the foe                fight.tsx (or press the card, then
-//                                                                                  the foe's plate or figure; LN2061c)
+//   pack play:<uid>:e<uid>, >f3     drag the hand card onto the foe, the fish      fight.tsx (or press the card, then
+//                                   or the source it is for                        what it is for; LN2061c)
+//   pack play:<uid>>young, >c5.c9…  press the card, then its way in, or each       play.ts `dropsFor`
+//                                   thing it names, then the water
 //   order:<id>:s|e|w|g>…           drag the follower to its place in the water    board/water.tsx (or press it, then the
 //                                                                                  place; or its number, then a letter)
 //   order:<id>:s>…, e>…             the same twice: its strike or its meal, then    turn.tsx `putAt`
@@ -30,6 +32,7 @@ import { isRefused, parseAct } from "../mechanics/how.ts";
 import type { FallAct } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { actKey } from "./board/act.ts";
+import { dropsFor } from "./play.ts";
 import type { OrderChoice, PgObs, Shape } from "./shape.tsx";
 import { CONTROL, DROP, mechOf, readKey } from "./shape.tsx";
 import { orderOf } from "./turn.tsx";
@@ -76,6 +79,28 @@ function actGesture(obs: PgObs | null, key: string, a: Extract<FallAct, { readon
   return inTurn([first, ...a.things.map((x): Gesture => ({ kind: "click", at: x.t === "f" ? sel.control(CONTROL.follower(x.id)) : sel.card(x.id) })), ...(a.target === null ? [] : [{ kind: "click", at: sel.action(key) } as const])]);
 }
 
+/** The control that stands for a drop once a card is picked up by a press. */
+function pressed(drop: string, key: string, hand: readonly { readonly card: number }[]): string {
+  if (drop === DROP.stage) return sel.control("aim-stage");
+  const id = Number(drop.slice(1));
+  if (drop.startsWith("way:")) return sel.control(drop);
+  if (drop.startsWith("f")) return sel.control(CONTROL.follower(id));
+  if (drop.startsWith("c")) return sel.control(`${hand.some((h) => h.card === id) ? "mark" : "spent"}:${id}`);
+  return drop.startsWith("s") ? sel.drop(drop) : sel.action(key);
+}
+
+/**
+ * A card is dropped on the one thing it is for. Where it must be said how it comes in, or several things are named, it is
+ * pressed, and then each of them: their places are on the page only once it is up.
+ */
+function playGesture(obs: PgObs | null, key: string, card: number, target: number | null): Gesture {
+  const fall = mechOf(obs)?.fall;
+  const view = fall?.hand.find((h) => h.card === card);
+  const on = view === undefined ? [target === null ? DROP.stage : DROP.foe(target)] : dropsFor(view, key, "drag");
+  if (on.length === 1 && /^(?:stage|[efs]\d+)$/.test(on[0]!)) return { kind: "drag", from: sel.card(card), to: sel.drop(on[0]!) };
+  return inTurn([{ kind: "click", at: sel.card(card) }, ...dropsFor(view!, key, "press").map((d): Gesture => ({ kind: "click", at: pressed(d, key, fall!.hand) }))]);
+}
+
 /** The module's own act a key carries, or null. */
 function actOf(key: string): FallAct | null {
   const head = `mech:${FALL}:`;
@@ -102,7 +127,7 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
   const mine = actOf(key);
   if (mine?.act === "act") return actGesture(obs, key, mine);
   const a = packOf(l);
-  if (a?.t === "play") return { kind: "drag", from: sel.card(a.card as number), to: sel.drop(a.target === null ? DROP.stage : DROP.foe(a.target as number)) };
+  if (a?.t === "play") return playGesture(obs, key, a.card as number, a.target as number | null);
   if (a?.t === "endTurn") return { kind: "click", at: sel.control(CONTROL.endTurn) };
   // The cleaners (shop.tsx; LN539, LN2089): the deck is drawn only once the clean-out is pressed, so a removal's click is
   // reached through the clean-out (the shell's `via`, page.ts `Gesture`, on the trunk since 2026-12-21); and with the
