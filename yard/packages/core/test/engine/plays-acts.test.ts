@@ -71,6 +71,14 @@ describe("a module that says how its cards are played", () => {
     expect(piles.resolving).toBeNull();
   });
 
+  // Under `playedStaysOut` the cards played this turn are out until it ends, and a screen draws them so: one sent back is not.
+  it.each([["hand", false], ["top", false], ["discard", true], [null, true]] as const)("where a card played stays out, one sent to %s is out: %s", (to, out) => {
+    const g2 = spoken({ playedTo: () => to });
+    const r = step({ ...g2, content: { ...g2.content, tuning: { ...g2.content.tuning, playedStaysOut: true } } }, s, { t: "play", card, target: null });
+    if (!r.ok) throw new Error("refused");
+    expect(fight(r.state).turnState.out ?? []).toEqual(out ? [card] : []);
+  });
+
   it("leaves the cards that sit out in the deck and out of the fight", () => {
     const home = (run: GameState["run"]): readonly CardUid[] => deckCards(run).slice(0, 2).map((c) => c.uid);
     const s2 = firstFight(spoken({ sitsOut: (run: GameState["run"], _r: Json) => home(run) }));

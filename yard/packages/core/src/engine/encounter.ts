@@ -390,7 +390,9 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   }
   es.enc.turnState.played += 1;
   // Ask T3-played-out: under it, a shuffle this turn leaves the card in the discard pile (zones.ts shuffleDiscardIntoDraw).
-  if (es.game.content.tuning.playedStaysOut === true) (es.enc.turnState.out ??= []).push(uid);
+  // One the module sent back to the hand or the draw pile is not out: it can be played again (beast, 2026-12-22).
+  const back = piles.hand.some((h) => h.uid === uid) || piles.window.includes(uid);
+  if (es.game.content.tuning.playedStaysOut === true && !back) (es.enc.turnState.out ??= []).push(uid);
   const drink = face !== null && hasOp(face.effect, "drink");
   if (drink) es.enc.turnState.drinksPlayed += 1;
   // Pushed in reverse, so the miss's triggers run first, then the drink's.
