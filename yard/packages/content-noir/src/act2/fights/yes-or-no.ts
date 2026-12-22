@@ -17,7 +17,6 @@ const EACH = 6;
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
 const people: readonly EnemyDef[] = [
-  // 88 on Hard by day 2, 176 from day 9.
   { id: ROOKE, name: "Counselor Rooke", acts: [2], role: "elite", hp: 80, named: true, triggers: [], pattern: always("the_question", "The Question", [attack(EACH)], "club") },
   { id: DEPUTY, name: "Deputy", acts: [2], role: "minion", hp: 27, triggers: [], pattern: always("sit_down", "Sit Down", [attack(10)], "club") },
 ];

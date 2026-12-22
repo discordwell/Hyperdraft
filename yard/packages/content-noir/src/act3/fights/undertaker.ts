@@ -21,7 +21,6 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 
 const people: readonly EnemyDef[] = [
   {
-    // 150 on Hard.
     id: CRALE, name: "Amos Crale", named: true, acts: [3], role: "elite", hp: 136, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: always("takes_your_measure", "Takes Your Measure", [attack({ base: HITS, per: A_HEAD, of: { count: "beaten" } })], "club"),
   },
@@ -41,7 +40,6 @@ export const undertaker: Fight = {
     beats: [
       together(
         step("the_register", "The register", [symbols(3, "lens", "book")], { at: 0.2, pose: "book" }),
-        // 5 on Hard.
         step("the_one_thats_nailed_shut", "The one that's nailed shut", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the box that's nailed shut", at: 0.49 } }),
         step("defeat_crale", "Defeat Amos Crale", [defeat(CRALE)], { at: 0.36, pose: "boot" }),
       ),

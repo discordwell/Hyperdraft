@@ -5,7 +5,6 @@ import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId } from "@yard/core";
 import type { Fight } from "../../act2/fight.ts";
 import { action, always, attack, cycle, defeat, says, setFlag, step, summon, symbols, together } from "../../dsl.ts";
-import { GROWS } from "../../act1/fights/fight.ts";
 import { LT_STRAND, owes } from "../../favors.ts";
 import { PAY_BOOK, STRAND_DOWN } from "../flags.ts";
 import { BALL_EXHIBITS } from "../spine.ts";
@@ -32,7 +31,6 @@ export const strandAtMyDoor: Fight = {
   kase: {
     id: CASE, name: "Strand at My Door", act: 3, tier: "normal", street: false,
     mech: says("Attack, or tell him nothing, and he closes a cuff. Two, and you sleep in a cell.", "No Attacks. Talk to him."),
-    grows: GROWS,
     place: { plate: "bg/case/the_bailiff_calls", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: STRAND }, says: "Make it easy on both of us, Augie." },
     people: [],
@@ -42,7 +40,6 @@ export const strandAtMyDoor: Fight = {
     scene: { name: "The Landing on Cable Street", pattern: cycle([], [action("up_the_stairs", "Out of the Mirror", [summon(GUEST, 1, GUESTS)])]), at: { x: 0.76, lift: 0.4 } },
     beats: [
       together(
-        // 15 on Hard.
         step("tell_him", "Tell him", [symbols(14, "lips", "book"), defeat(STRAND)], {
           at: 0.34, pose: "lips",
           startFrom: [{ flags: EXHIBITS, amount: 1, cap: EXHIBITS.length }],
