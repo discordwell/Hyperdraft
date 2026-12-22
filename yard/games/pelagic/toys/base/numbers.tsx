@@ -84,7 +84,7 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly k: number
 /** A strike's number at the foe that throws it: always the hunter's, a kin's where it is not the power on its plate. Cut, it says what it was and what is left. */
 function LaneNumber(props: { readonly way: LaneWay; readonly k: number; readonly size: number; readonly board: Board }) {
   const { lane, way } = props.way;
-  if (lane.ref !== "h" || !lane.comes) return null;
+  if (lane.ref !== "h" || !lane.comes || live.scene?.past.struck.has(lane.foe) === true) return null;
   const cut = lane.lands !== lane.amount;
   return (
     <span data-strike="hunter" style={{ position: "absolute", left: 0, top: 0, zIndex: 4, transform: placed(along(way, 46), props.k) }}>
@@ -139,7 +139,16 @@ export function Numbers(props: { readonly table: Table; readonly view: View; rea
         t.tell();
       }
       const t0 = Math.min(1, (performance.now() - start.at) / 220);
+      // A fish rides over the finger, and strikes run close: a finger on a strike's own shield means that shield.
+      const on = !touch ? undefined : [...(live.scene?.places.values() ?? [])].filter((q) => q.order === "g" && q.ok && Math.hypot((p.x - q.cx) / (q.rx + 8), (p.y - q.cy) / (q.ry + 4)) < 1).sort((q, z) => Math.abs(p.y - q.cy) - Math.abs(p.y - z.cy))[0];
+      if (on !== undefined && home === null) return void live.carry({ x: on.cx, y: on.cy });
       live.carry({ x: p.x + off.x * (1 - 0.6 * t0), y: p.y + off.y * (1 - 0.6 * t0) - (touch ? t0 * overFinger(latest.current.measure) : 0) });
+      // On its way to her hand it does nothing else.
+      const h = live.scene?.hand;
+      if (home !== null && h != null && h.order.kind !== "w") {
+        h.order = { kind: "w" };
+        t.tell();
+      }
     };
     const move = (ev: PointerEvent): void => {
       if (ev.pointerId !== e.pointerId || (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < MOVED)) return;

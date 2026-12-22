@@ -71,7 +71,8 @@ function Page(props: { readonly table: Table }) {
   const laid = layoutOf(box);
   // No toy has the game's ink button: its place is the hand's.
   const l = phone ? { ...laid, hand: { ...laid.hand, w: laid.undo.x - 8 - laid.hand.x } } : laid;
-  const measure = measureOf(l.stage, phone);
+  const plain = measureOf(l.stage, phone);
+  const measure = t.toy.lays?.(plain) ?? plain;
   t.measure = measure;
   const view = t.shown();
   const { fight: f } = t;
@@ -83,7 +84,10 @@ function Page(props: { readonly table: Table }) {
   const piles = <Piles deck={f.deck.length} spent={f.spent.length} size={phone ? 16 : 20} row={phone} />;
   return (
     <BoxContext.Provider value={box}>
-      <div data-region="app" data-form={box.form} data-resting={t.resting ? "" : undefined} onPointerDownCapture={() => t.hurry()} style={{ position: "absolute", left: box.offset.x, top: box.offset.y, width: box.size.w, height: box.size.h, transform: `scale(${box.scale})`, transformOrigin: "0 0", overflow: "clip", userSelect: "none", WebkitUserSelect: "none" }}>
+      <div data-region="app" data-form={box.form} data-resting={t.resting ? "" : undefined} onPointerDownCapture={(e) => {
+        t.hurry();
+        t.lower(e.target);
+      }} style={{ position: "absolute", left: box.offset.x, top: box.offset.y, width: box.size.w, height: box.size.h, transform: `scale(${box.scale})`, transformOrigin: "0 0", overflow: "clip", userSelect: "none", WebkitUserSelect: "none" }}>
         <Stage key={`${phone}`} table={t} rect={l.stage} box={box} front={front} />
         <Numbers table={t} view={view} rect={l.stage} measure={measure} />
 
@@ -101,7 +105,7 @@ function Page(props: { readonly table: Table }) {
             <svg width={phone ? 14 : 18} height={phone ? 14 : 18} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none" }}><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" }} /></svg>
             UNDO
           </span>
-          {undo !== null && <span data-undo-word="" style={{ fontSize: phone ? 10.5 : 11, maxWidth: l.undo.w - 4, overflow: "hidden", textAlign: "center", ...(phone ? { whiteSpace: "normal" } : { textOverflow: "ellipsis", whiteSpace: "nowrap" }) }}>{undo.word}</span>}
+          {undo !== null && <span data-undo-word="" style={{ fontSize: phone ? 10.5 : undo.word.length > 11 ? 10 : 11, letterSpacing: undo.word.length > 11 ? -0.2 : undefined, maxWidth: l.undo.w - 4, overflow: "hidden", textAlign: "center", ...(phone ? { whiteSpace: "normal" } : { textOverflow: "ellipsis", whiteSpace: "nowrap" }) }}>{undo.word}</span>}
         </button>
         {/* The shell frames any button under a mouse, and this one is round: it brightens instead. */}
         <style>{`[data-control="end-turn"]:hover:not(:focus-visible), [data-control="again"]:hover:not(:focus-visible) { outline: none !important; filter: brightness(1.09); }`}</style>
@@ -186,7 +190,7 @@ function Mana(props: { readonly table: Table; readonly rect: Rect; readonly size
   // With no source laid the cup has the corner to itself, and is as a desk's.
   const low = phone && f.sources.length > 0;
   const cupH = phone ? (low ? 31 : 50) : Math.max(36, Math.min(Math.round(rect.w * 0.6), rect.h - size - 7));
-  const cupW = low ? rect.w : Math.min(rect.w, Math.round(cupH * 1.4));
+  const cupW = low ? rect.w : Math.min(rect.w, Math.round(cupH * (f.sources.length > 0 ? 1.4 : 1.66)));
   const mark = (c: string, n: number): ReactNode => <Glyph key={c} name={c} size={n} />;
   return (
     <div data-mana={now} style={{ ...at(rect), display: "flex", flexDirection: "column", gap: low ? 2 : 3, justifyContent: "flex-end", alignItems: "center", pointerEvents: "none" }}>
@@ -197,9 +201,12 @@ function Mana(props: { readonly table: Table; readonly rect: Rect; readonly size
       </div>
       <div style={{ position: "relative", width: cupW, height: cupH, flex: "none" }}>
         <svg aria-hidden="true" viewBox="-76 -54 152 108" preserveAspectRatio="none" width={cupW} height={cupH} style={{ position: "absolute", inset: 0 }} dangerouslySetInnerHTML={{ __html: CUP }} />
-        <span className="display" style={{ position: "absolute", ...(low ? { left: "11%", top: "26%" } : { right: "17%", top: "12%" }), fontSize: Math.round(low ? 19 : Math.min(cupH * 0.42, 30)), lineHeight: 1, color: "var(--game-glow)" }}>{now}</span>
-        <span className="display" style={{ position: "absolute", left: low ? "30%" : "10%", right: low ? "9%" : "10%", top: low ? "35%" : phone ? "58%" : "54%", display: "flex", justifyContent: "center", gap: phone ? 2 : 5, color: "var(--paper)", fontSize: phone ? 11 : 13, lineHeight: 1 }}>
-          {COLOURS.filter((c) => f.mana[c] > 0).map((c) => <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>{mark(c, phone ? 11 : 15)}{(low || !phone) && f.mana[c]}</span>)}
+        {/* Inside the cloud's own edge (skin/ui.ts `cup`): how much there is, and under it of what. */}
+        <span className="display" style={{ position: "absolute", inset: low ? "20% 9% 18% 11%" : "19% 6% 17%", display: "flex", flexDirection: low ? "row" : "column", alignItems: "center", justifyContent: low ? "space-between" : "center", gap: phone ? 1 : 3, lineHeight: 1 }}>
+          <span style={{ fontSize: low ? 19 : Math.round(cupH * 0.35), color: "var(--game-glow)" }}>{now}</span>
+          <span style={{ display: "flex", justifyContent: "center", gap: phone ? 3 : 5, color: "var(--paper)", fontSize: phone ? 11 : 13 }}>
+            {COLOURS.filter((c) => f.mana[c] > 0).map((c) => <span key={c} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>{mark(c, phone ? 11 : 14)}{f.mana[c]}</span>)}
+          </span>
         </span>
       </div>
     </div>

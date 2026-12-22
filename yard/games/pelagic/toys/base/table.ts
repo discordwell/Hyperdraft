@@ -31,7 +31,7 @@ export type Way<X> = {
   readonly stays?: boolean;
 };
 /** Where a card stands that is not in the hand: its middle in the stage's units, its size (1 is 120 by 170 of the page's pixels: hand.tsx `CARD`), its turn. */
-export type Pose = Pt & { readonly s: number; readonly rot: number; readonly alpha?: number };
+export type Pose = Pt & { readonly s: number; readonly rot: number; readonly alpha?: number; /** Still in her hand as it is there: it follows the pointer as closely as any, and casts its shade. */ readonly close?: true };
 export type G = CanvasRenderingContext2D;
 
 export type Toy<X> = {
@@ -80,6 +80,11 @@ export type Toy<X> = {
   readonly home?: (f: Fight<X>, id: number) => Fight<X> | null;
   /** Where a card that comes to the hand comes from; null: the deck. */
   readonly bornAt?: (t: Table<X>, uid: number) => Pose | null;
+  /** Her water laid otherwise: more room behind Maren. */
+  readonly lays?: (m: Measure) => Measure;
+  /** How many empty places her hand keeps open at its end (`Table.room` says where), and whether a card of it will not stay. */
+  readonly room?: (t: Table<X>) => number;
+  readonly leaves?: (t: Table<X>, uid: number) => boolean;
   readonly page?: (p: { readonly table: Table<X>; readonly view: View; readonly water: Rect; readonly measure: Measure }) => ReactNode;
 };
 
@@ -109,6 +114,8 @@ export class Table<X = unknown> {
   raised: number | null = null;
   /** The card that is looked at and not held, and where it stands: under a mouse, or raised by a tap. */
   looked: { readonly card: Held; readonly at: Pt } | null = null;
+  /** The places her hand keeps open at its end (`Toy.room`): each one's middle in the stage's units, and its size as a card's. */
+  room: readonly (Pt & { readonly s: number })[] = [];
   /** The follower in the hand that is over the cards' band, where the toy takes it (`Toy.home`). */
   homing: number | null = null;
   private fast = 1;
@@ -138,7 +145,7 @@ export class Table<X = unknown> {
   shown(): View {
     const { playing: p, held: h } = this;
     const fish = live.held();
-    const key = [this.fight, p, p?.lives, h?.run, h?.way?.hint, fish];
+    const key = [this.fight, p, p?.lives, h?.run, h?.way?.hint, fish, this.homing];
     if (this.view !== null && key.every((x, i) => x === this.view!.key[i])) return this.view.v;
     let v: View;
     let of: Fight<X>;
@@ -320,6 +327,12 @@ export class Table<X = unknown> {
     this.fast = 1;
     this.playing = { key, from, to, events, passed, since: this.clock, lives: { maren: from.maren.hp, hunter: from.hunter.hp, food: from.food }, cues, end };
   }
+  /** A press anywhere puts back the card a tap has raised; one on that card is its own. */
+  lower(on: EventTarget | null): void {
+    if (this.raised === null || (on instanceof Element && on.closest(`[data-uid="${this.raised}"]`) !== null)) return;
+    this.raised = null;
+    this.tell();
+  }
   /** A press while something plays hurries it. */
   hurry(): void {
     if (this.playing !== null) this.fast = FAST;
@@ -435,6 +448,8 @@ function score(events: readonly Happened[], lead: number, tell: (l: Happened["li
         lives(at + 0.02);
         const home = at + MS.struck / 1000;
         beat(home, own("home", e.who, MS.home), MS.home);
+        // Its lane shuts, and its number goes with it.
+        lives(home + 0.01);
         at = home + (next === "hurt" || next === "sink" ? -0.14 : MS.home / 1000);
         return;
       }

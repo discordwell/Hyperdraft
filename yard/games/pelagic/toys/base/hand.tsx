@@ -82,10 +82,13 @@ export function Cards(props: { readonly table: Table; readonly box: DesignBox; r
       clock.current += dt;
       const { table: q, layout, hand: cards, box: bx, deck } = latest.current;
       const small = bx.form === "phone";
-      const rest = restSize(small, cards.length, layout.hand.w);
+      const open = q.toy.room?.(q) ?? 0;
+      const n = cards.length + open;
+      const rest = restSize(small, n, layout.hand.w);
       const z = { w: CARD.w * rest, h: CARD.h * rest };
-      const slots = small ? row(cards.length, layout.hand.w, z.w) : slotsOf(bx, layout, cards.length).map((r) => r.x + r.w / 2);
+      const slots = small ? row(n, layout.hand.w, z.w) : slotsOf(bx, layout, n).map((r) => r.x + r.w / 2);
       const k = q.measure?.k ?? 1;
+      if (open > 0 || q.room.length > 0) q.room = slots.slice(cards.length).map((x) => ({ x: (layout.hand.x + x - layout.stage.x) / k, y: (layout.hand.y + z.h / 2 - layout.stage.y) / k, s: rest }));
       for (const [uid, el] of els.current) {
         let b = bodies.current.get(uid);
         const i = cards.findIndex((c) => c.uid === uid);
@@ -111,11 +114,12 @@ export function Cards(props: { readonly table: Table; readonly box: DesignBox; r
           to.s = b.s * 0.86;
         } else if (pose !== null) {
           to = { x: layout.stage.x + pose.x * k, y: layout.stage.y + pose.y * k, s: pose.s, rot: pose.rot, a: pose.alpha ?? 1 };
-          w = 24;
+          w = pose.close === true ? 46 : 24;
           front = held ? 300 : 200 + Math.max(0, i);
         } else if (i >= 0) {
           const up = small ? q.raised === uid : hover.current === uid && q.held === null;
-          to = { x: layout.hand.x + slots[i]!, y: layout.hand.y + z.h / 2 - (up && !small ? 14 : 0), s: up && !small ? 1.05 : rest, rot: 0, a: 1 };
+          const goes = !up && q.toy.leaves?.(q, uid) === true;
+          to = { x: layout.hand.x + slots[i]!, y: layout.hand.y + z.h / 2 - (up && !small ? 14 : 0) + (goes ? z.h * 0.12 : 0), s: up && !small ? 1.05 : rest, rot: goes ? 0.05 : 0, a: goes ? 0.55 : 1 };
           if (up) front = 120;
           if (up && small) {
             const s = Math.min(1.5, (layout.stage.h - 14) / CARD.h);
@@ -140,7 +144,7 @@ export function Cards(props: { readonly table: Table; readonly box: DesignBox; r
         el.style.pointerEvents = b.gone === null && b.a > 0.5 ? "auto" : "none";
         el.style.visibility = b.gone !== null && clock.current - b.gone > 0.45 ? "hidden" : "visible";
         // What it casts: the higher it is held, the further.
-        el.style.filter = held && pose === null ? "drop-shadow(0 12px 12px rgba(20,34,34,.42))" : "none";
+        el.style.filter = held && (pose === null || pose.close === true) ? "drop-shadow(0 12px 12px rgba(20,34,34,.42))" : "none";
       }
     };
     const step = (dt: number): void => {
