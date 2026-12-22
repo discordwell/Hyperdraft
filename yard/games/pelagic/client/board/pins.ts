@@ -6,11 +6,12 @@ import type { Board } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, clamp, lerp, letter } from "./measure.ts";
 import type { Rest } from "./stand.ts";
+import { crowded, lies } from "./stand.ts";
 import type { Scene } from "./scene.ts";
 
 export type Pin = Pt & { readonly rot?: number; readonly fade?: number; readonly z?: number };
 /** A figure as its number needs to know it. */
-type Body = Pt & { readonly w: number; readonly h: number; readonly beside: number; readonly sleep: number; readonly fade: number; readonly up: number };
+type Body = Pt & { readonly w: number; readonly h: number; readonly beside: number; readonly lie: number; readonly fade: number; readonly up: number };
 
 /** The height of a creature's numbers, in the stage's units. */
 export const plateH = (m: Measure): number => (letter(m, 20, 13) / m.k) * 1.46;
@@ -18,8 +19,8 @@ export const plateH = (m: Measure): number => (letter(m, 20, 13) / m.k) * 1.46;
 /** The numbers under a creature, lying or not; beside it where bodies stand close; never out of the water. */
 function plateOf(c: Body, hers: boolean, m: Measure): Pin {
   const size = letter(m, 20, 13) / m.k;
-  const under = lerp(c.h, c.w * 0.94, clamp(c.sleep)) * 0.5 + size * 0.42;
-  const side = c.x + (hers ? -1 : 1) * (lerp(c.w, c.h, clamp(c.sleep)) * 0.5 + size * 1.15);
+  const under = lerp(c.h, c.w * 0.94, clamp(c.lie)) * 0.5 + size * 0.42;
+  const side = c.x + (hers ? -1 : 1) * (lerp(c.w, c.h, clamp(c.lie)) * 0.5 + size * 1.15);
   const b = clamp(c.beside);
   return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: Math.min(lerp(c.y + under, c.y, b), m.H - size * 0.73 - 3), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
 }
@@ -51,7 +52,7 @@ export function livePins(s: Scene): ReadonlyMap<string, Pin> {
     s.m,
     (id) => {
       const a = s.actor(id);
-      return a === undefined ? null : { x: a.x, y: a.y, w: a.w, h: a.h, beside: a.beside, sleep: a.sleep, fade: a.gone ? 0 : clamp(a.fade), up: a.up };
+      return a === undefined ? null : { x: a.x, y: a.y, w: a.w, h: a.h, beside: a.beside, lie: a.lie, fade: a.gone ? 0 : clamp(a.fade), up: a.up };
     },
     (id) => {
       const r = s.runs.get(id);
@@ -69,20 +70,19 @@ export function livePins(s: Scene): ReadonlyMap<string, Pin> {
 
 export function restPins(b: Board, m: Measure, rest: Rest): ReadonlyMap<string, Pin> {
   const strikers = b.fish.filter((f) => f.order.kind === "s").length;
-  const lined = b.kin.filter((k) => k.holds !== null).length;
   const beside = (id: FigureId): number => {
     const f = b.fish.find((x) => x.fig === id);
-    if (f !== undefined) return (f.order.kind === "s" && strikers > 3) || ((f.order.kind === "g" || f.pulled !== null) && b.lanes.length > 1) ? 1 : 0;
+    if (f !== undefined) return (f.order.kind === "s" && crowded(strikers)) || ((f.order.kind === "g" || f.pulled !== null) && b.lanes.length > 1) ? 1 : 0;
     const k = b.kin.find((x) => x.fig === id);
-    return k !== undefined && (k.holds !== null ? lined > 3 : k.does === "strike" && b.lanes.length > 4) ? 1 : 0;
+    return k !== undefined && (k.holds !== null ? crowded(strikers) : k.does === "strike" && b.lanes.length > 4) ? 1 : 0;
   };
   return pins(
     b,
     m,
     (id) => {
       const p = rest.figures.get(id);
-      const lies = b.kin.find((k) => k.fig === id)?.tapped === true || b.fish.find((f) => f.fig === id)?.tapped === true;
-      return p === undefined ? null : { ...p, beside: beside(id), sleep: lies ? 1 : 0, fade: 1, up: 0 };
+      const down = b.kin.some((k) => k.fig === id && lies(k)) || b.fish.find((f) => f.fig === id)?.tapped === true;
+      return p === undefined ? null : { ...p, beside: beside(id), lie: down ? 1 : 0, fade: 1, up: 0 };
     },
     (id) => {
       const f = b.fish.find((x) => x.id === id);

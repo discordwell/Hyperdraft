@@ -10,9 +10,9 @@ import type { PlateNumbers } from "../../mechanics/fall/observe.ts";
 import { plateOf } from "../../mechanics/fall/observe.ts";
 import type { BlockWhy } from "../../mechanics/types.ts";
 import { figureOf } from "../art.tsx";
-import type { FollowerView, KinView, Model, OrderChoice, Outcome, PgObs, StrikeAhead, StrikePart, StrikeRef, TurnView } from "../shape.tsx";
+import type { FollowerView, Held, KinView, Model, OrderChoice, Outcome, PgObs, StrikeAhead, StrikePart, StrikeRef, TurnView } from "../shape.tsx";
 import { FIG, mechOf } from "../shape.tsx";
-import { foesInOrder, isBoss, isHunter, strikeOf } from "../table.tsx";
+import { foesInOrder, isBoss, isHunter } from "../table.tsx";
 import { ahead, orderOf } from "../turn.tsx";
 
 export type Fish = {
@@ -24,6 +24,7 @@ export type Fish = {
   readonly order: OrderChoice;
   /** What its plate says: its numbers now, what it eats this turn in them. */
   readonly plate: PlateNumbers;
+  /** It joined this turn and is not Quick: it may guard, rise or wait. */
   readonly fresh: boolean;
   readonly tapped: boolean;
   readonly ate: number;
@@ -39,7 +40,7 @@ export type Fish = {
   readonly pulled: StrikeRef | null;
 };
 
-/** What a foe has said it will do. A kin that is Grabbed does nothing. */
+/** What a foe has said it will do. A kin that is Dazzled does nothing. */
 export type Does = "strike" | "eat" | "grow" | "call" | "wait" | "hidden" | "nothing";
 
 export type Kin = {
@@ -53,7 +54,6 @@ export type Kin = {
   readonly does: Does;
   readonly tapped: boolean;
   readonly dazzled: boolean;
-  readonly grabbed: boolean;
   readonly holds: { readonly fish: number; readonly why: BlockWhy } | null;
   readonly dies: "end" | "hunt" | null;
   readonly takes: number;
@@ -62,7 +62,7 @@ export type Kin = {
 
 export type Hunter = { readonly uid: number; readonly fig: FigureId; readonly name: string; readonly art: string; readonly boss: boolean; readonly foe: EnemyView; readonly hp: number; readonly max: number; readonly after: number; readonly dies: boolean; readonly does: Does; readonly ate: number };
 
-/** A lane: a strike coming across the water at Maren, or a dark one of which only that it comes is known. */
+/** A lane, one for each strike the hunt shows (`ref`): a strike coming across the water at Maren, or a dark one of which only that it comes is known. */
 export type Lane = StrikeAhead & { readonly fig: FigureId; readonly hidden: boolean; /** Its kin lies turned now: it wakes, and strikes, in the hunt's turn. */ readonly tapped: boolean };
 
 export type Board = {
@@ -78,18 +78,12 @@ export type Board = {
   readonly hunter: Hunter | null;
   readonly lanes: readonly Lane[];
   readonly food: { readonly now: number; readonly after: number; readonly eaten: number };
-  readonly maren: { readonly hp: number; readonly max: number; readonly after: number; readonly bill: number };
+  readonly maren: { readonly hp: number; readonly max: number; readonly after: number };
   /** A hidden strike of the hunt's may do more than anything here says. */
   readonly doubt: boolean;
   readonly verdict: "wins" | "dies" | null;
-  readonly ink: "stops" | "halves" | null;
-  /** Her floor glows: a dark strike can be read. */
-  readonly glowing: boolean;
   readonly outcome: Outcome | null;
 };
-
-/** A fish held over a place: the order it would take there. */
-export type Held = { readonly follower: number; readonly order: OrderChoice };
 
 /** Whether the replay that plays now is END TURN's: the page still presents the turn that was planned. */
 export function playingOf(m: Pick<Model, "obs" | "shown" | "shell">): boolean {
@@ -107,8 +101,8 @@ export function boardObs(m: Pick<Model, "obs" | "shown" | "shell">): PgObs | nul
 
 const eventOf = (i: IntentView | null, ev: string): boolean => i?.parts.some((p) => p.part === "mech" && p.ev === ev) === true;
 
-function doesOf(e: EnemyView, grabbed: boolean): Does {
-  if (grabbed) return "nothing";
+function doesOf(e: EnemyView, dazzled: boolean): Does {
+  if (dazzled) return "nothing";
   if (e.intentHidden === true) return "hidden";
   const i = e.intent;
   if (i === null || i.hesitate) return "nothing";
@@ -119,7 +113,7 @@ function doesOf(e: EnemyView, grabbed: boolean): Does {
   return "wait";
 }
 
-/** The board of a fight page, or null off one. `held`: the fish in the hand and the order it would take where it is. */
+/** The board of a fight page, or null off one. `held`: what is in the hand, and what it would do where it is. */
 export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, held: Held | null = null): Board | null {
   const playing = playingOf(m);
   const o = boardObs(m);
@@ -127,7 +121,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, held
   if (o === null || mech === null || o.screen.view !== "encounter") return null;
   const enc = o.screen;
   const t: TurnView | null = playing ? null : o.turn;
-  const lifted = held === null || t === null ? null : ahead(t, held.follower, held.order);
+  const lifted = held === null || t === null ? null : ahead(t, held);
   const plan = lifted ?? o.plan;
   const draft = plan?.draft ?? null;
   const out = plan?.outcome ?? null;
@@ -148,7 +142,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, held
       view: f,
       order: draft === null ? { kind: "w" } : orderOf(draft, f.id),
       plate: body === null ? f.plate : plateOf(f.printed, body, f.damage),
-      fresh: f.isNew,
+      fresh: f.isNew && !f.ready,
       tapped: f.tapped,
       ate: a?.eats ?? 0,
       dies: a?.dies ?? null,
@@ -170,8 +164,6 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, held
     if (view === undefined) return [];
     const a = after?.foes[uid];
     const b = (plan?.blocks ?? []).find((x) => x.kin === uid);
-    const st = e.statuses as Readonly<Record<string, number>>;
-    const grabbed = (st["grabbed"] ?? 0) > 0;
     const ate = a?.eats ?? 0;
     return [{
       uid,
@@ -181,10 +173,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, held
       view,
       foe: e,
       plate: view.plate,
-      does: doesOf(e, grabbed),
+      does: doesOf(e, view.dazzled),
       tapped: view.tapped,
-      dazzled: (st["dazzled"] ?? 0) > 0,
-      grabbed,
+      dazzled: view.dazzled,
       holds: b === undefined ? null : { fish: b.striker, why: b.why },
       dies: a?.dies ?? null,
       takes: a?.loses ?? 0,
@@ -195,18 +186,10 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, held
   const ha = h === undefined ? undefined : after?.foes[h.uid as number];
   const hunter: Hunter | null = h === undefined ? null : { uid: h.uid as number, fig: FIG.foe(h.uid as number), name: h.name, art: figureOf("foe", h.enemy as string), boss: isBoss(h), foe: h, hp: hpNow(h), max: h.maxHp, after: ha?.hp ?? h.hp, dies: ha !== undefined && ha.dies !== null, does: doesOf(h, false), ate: ha?.eats ?? 0 };
 
-  const shown = out?.strikes ?? foes.flatMap((e): StrikeAhead[] => {
-    const hit = e.intentHidden === true ? undefined : e.intent?.parts.find((p) => p.part === "hit");
-    return hit === undefined || hit.part !== "hit" ? [] : [{ ref: strikeOf(e), foe: e.uid as number, amount: hit.perHit, times: hit.hits, flags: hit.flags ?? [], comes: true, lands: hit.perHit * hit.hits, reaches: 0, guards: [] }];
-  });
-  const lanes: Lane[] = foes.flatMap((e): Lane[] => {
-    const uid = e.uid as number;
-    const tapped = kin.some((k) => k.uid === uid && k.tapped);
-    if (e.intentHidden === true) return [{ tapped, ref: strikeOf(e), foe: uid, amount: 0, times: 1, flags: [], comes: true, lands: 0, reaches: 0, guards: [], fig: FIG.foe(uid), hidden: true }];
-    return shown.filter((x) => x.foe === uid).map((x) => ({ ...x, fig: FIG.foe(uid), hidden: false, tapped }));
-  });
+  // Before the engine has an answer to the plan (her stones wait for their colours), the strikes as the fall shows them.
+  const shown = out?.strikes ?? fall.strikes.map((x): StrikeAhead => ({ ref: x.ref, foe: x.foe, amount: x.n ?? 0, flags: x.flags, comes: true, lands: x.n ?? 0, reaches: 0, guards: [] }));
+  const lanes = shown.map((x): Lane => ({ ...x, fig: FIG.foe(x.foe), hidden: foes.some((e) => (e.uid as number) === x.foe && e.intentHidden === true), tapped: kin.some((k) => k.uid === x.foe && k.tapped) }));
 
-  const cut = draft?.ink === true || mech.ink.given ? mech.ink.cut : null;
   const wins = after !== null && hunter !== null && hunter.dies && after.hp > 0;
   return {
     key: `${o.run.act}:${o.run.map?.at ?? ""}:${hunter?.uid ?? 0}`,
@@ -218,11 +201,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, held
     hunter,
     lanes,
     food: { now: fall.fall, after: after?.fall ?? fall.fall, eaten: out?.huntEats ?? 0 },
-    maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? o.run.hp, bill: cut === null ? 0 : mech.ink.next.health },
+    maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? o.run.hp },
     doubt: after?.hidden ?? false,
     verdict: after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,
-    ink: cut === null || !cut.side ? null : cut.stop ? "stops" : "halves",
-    glowing: fall.glowing,
     outcome: out,
   };
 }

@@ -960,7 +960,8 @@ export type CardSlots = {
    * narrow face, the shell leaving room only for its own corner). Absent: the shell's corner's room.
    */
   readonly rarityRoom?: (face: CardFace, w: number) => number;
-  readonly band?: (face: CardFace) => ReactNode;
+  /** The strip across the face's foot; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
+  readonly band?: (face: CardFace, small?: boolean) => ReactNode;
   /**
    * Where the kind's word stands at the foot of a card's picture: absent or "centre", its middle; "left", its left corner,
    * for a game that draws a mark of its own in the right one (the Beast's loudness covered the end of "SCARE").

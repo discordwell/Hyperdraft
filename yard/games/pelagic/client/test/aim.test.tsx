@@ -18,7 +18,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { cardOf } from "../../mechanics/fall/data.ts";
 import { engine } from "../engine.tsx";
-import { Fight, playAt, playsOf, soleTargetPlay } from "../fight.tsx";
+import { Fight, playAt, playsOf, pressCard, soleTargetPlay } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
@@ -53,10 +53,10 @@ function holding(s: State, card: string): { readonly s: State; readonly uid: num
   return { s: { ...s, inner: inner as unknown as State["inner"] }, uid };
 }
 
-/** The aimed cards of the pool, each with what it goes to. */
+/** The cards of the pool that go at one foe and ask nothing more, each with what it goes to. */
 const AIMED = Object.keys(game.content.cards).flatMap((id) => {
-  const fc = cardOf(game, id as CardId);
-  return fc?.aim === undefined ? [] : [{ id, aim: fc.aim }];
+  const ask = cardOf(game, id as CardId)?.faces[0].ask;
+  return ask === undefined || (ask.of !== "foe" && ask.of !== "kin") || ask.least !== 1 || ask.most !== 1 ? [] : [{ id, aim: ask.of }];
 });
 
 function drawnHeld(s: State, uid: number): string {
@@ -64,9 +64,9 @@ function drawnHeld(s: State, uid: number): string {
   store.setSettings({ speed: "instant" });
   store.loadFixture(s);
   store.settleNow();
-  store.send({ kind: "local", msg: { t: "aim", card: uid } });
+  store.send({ kind: "local", msg: pressCard(playsOf(store.getSnapshot().model.legal, uid), null, uid)! });
   const m = store.getSnapshot().model;
-  expect(m.local.aim).toBe(uid);
+  expect(m.local.hand?.card).toBe(uid);
   const b = boxFor({ w: 1440, h: 900 });
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: m, send: () => null, box: b.box })));

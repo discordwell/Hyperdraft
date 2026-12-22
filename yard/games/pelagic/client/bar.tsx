@@ -18,7 +18,7 @@ import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { GANG_DRAWER } from "./gang.tsx";
 import type { GlyphName, Model, Shape } from "./shape.tsx";
-import { ART, THING, VALUE, pageObs } from "./shape.tsx";
+import { ART, THING, VALUE, mechOf, pageObs } from "./shape.tsx";
 
 /** The map's drawer, by name (views.tsx `drawers`); the Gang page's is gang.tsx's `GANG_DRAWER`. */
 export const MAP_DRAWER = "map";
@@ -41,10 +41,16 @@ const KEEPSAKE_ROOM = { phone: PHONE.tap + 4, desk: 28 } as const;
  */
 export const PILES_ROOM = 4 * (PHONE.tap + 4) + 28;
 
+/** The floor's own mark beside them (fight.tsx `floorMarks`): the kit's pieces that wait. */
+const floorRoom = (o: Observation): number => {
+  const fall = mechOf(o)?.fall;
+  return fall === undefined ? 0 : fall.kitWaiting.length > 0 ? PHONE.tap + 4 : 0;
+};
+
 /** How many keepsakes the bar draws as themselves on this box beside the rest of it; the rest are in their drawer. */
 export function keepsakesFit(box: DesignBox, o: Observation | null = null): number {
   const form = box.form === "phone" ? "phone" : "desk";
-  const piles = form === "phone" && o !== null && o.screen.view === "encounter" ? PILES_ROOM : 0;
+  const piles = form === "phone" && o !== null && o.screen.view === "encounter" ? PILES_ROOM + floorRoom(o) : 0;
   const rest = BAR_REST[form] + piles + (o !== null && kitLine(o) !== null ? BAR_REST.kit[form] : 0);
   return Math.max(1, Math.floor((box.size.w - rest) / KEEPSAKE_ROOM[form]));
 }

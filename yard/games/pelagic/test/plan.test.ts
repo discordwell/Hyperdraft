@@ -11,9 +11,10 @@ import { game } from "../content/index.ts";
 import { KIN } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { unknownPool } from "../mechanics/fall/gang.ts";
+import { wikiData } from "../wiki/index.ts";
 import { own } from "../wiki/plan.ts";
 
-const source: PlanSource = { game, wiki: { title: "Pelagic" }, art: { card: (id) => `card/${id}`, relic: (id) => `relic/${id}` } };
+const source: PlanSource = { game, foldsFrom: wikiData.foldsFrom!, wiki: { title: "Pelagic" }, art: { card: (id) => `card/${id}`, relic: (id) => `relic/${id}` } };
 const plan = corePlan(source, own);
 const deal = coreDeal(source, own);
 const RUNS = Number(process.env["RUNS"] ?? 2_000);
@@ -25,12 +26,19 @@ describe("the plan of a run", () => {
     expect(unplanned(source, plan).sort()).toEqual(KIN.flatMap((k) => [1, 2, 3].map((act) => `c:${idOf(k)}_${act}`)).sort());
   });
 
-  it("keeps the last act's hunters and what an Unknown may be shut", () => {
-    const open = JSON.stringify({ ...plan, things: [], acts: plan.acts.map(({ hidden: _h, ...a }) => a), stops: plan.stops.map(({ hidden: _h, ...s }) => s) });
-    const kept = plan.acts.at(-1)!.hidden!.flatMap((h) => h.lines);
-    expect(kept.sort()).toEqual(["Carmine", "Frozen Squid", "Hagfish", "Long Legs", "Shell and Legs", "The One That Hasn't Eaten"]);
-    for (const name of kept) expect(open).not.toContain(JSON.stringify(name));
-    expect(plan.stops.find((s) => s.id === "unknown")!.hidden!.map((h) => h.lines.length)).toEqual([1, 2, 3].map((act) => unknownPool(act).length));
+  // What counts as a surprise in Pelagic beside the Unknowns (its lead, 2026-12-22): who waits past Act 1, Carmine, who
+  // comes to the whale, and the quiet rules of the offers.
+  it("tells only behind a press who waits past Act 1, who comes to the whale, what an Unknown may be and how a page's cards are chosen", () => {
+    const open = JSON.stringify([plan.acts.map(({ hidden: _h, ...a }) => a), plan.stops.map(({ hidden: _h, ...s }) => s), plan.things.filter((t) => t.hidden !== true)]);
+    expect(plan.acts.map((a) => a.hidden?.map((h) => h.title) ?? [])).toEqual([[], ["Who stands at a fight", "Who stands at a hard fight", "Its boss"], ["Who stands at a fight", "Who stands at a hard fight", "The last boss"]]);
+    expect(plan.acts.at(-1)!.hidden!.at(-1)!.lines).toEqual(["Carmine"]);
+    expect(plan.acts.at(-1)!.hidden!.flatMap((h) => h.lines).sort()).toEqual(["Carmine", "Frozen Squid", "Hagfish", "Long Legs", "Shell and Legs", "The One That Hasn't Eaten"]);
+    for (const name of plan.acts.flatMap((a) => (a.hidden ?? []).flatMap((h) => h.lines))) for (const told of [`"${name}"`, `"${name}: `]) expect(open).not.toContain(told);
+    const shut = (id: string) => plan.stops.find((s) => s.id === id)!.hidden!;
+    expect(shut("unknown").map((h) => h.lines.length)).toEqual([1, 2, 3].map((act) => unknownPool(act).length));
+    for (const id of ["fight", "hard"]) expect(shut(id).at(-1)!.title).toBe("How a fight's cards are chosen");
+    expect(open).not.toMatch(/starts a build|of one build/);
+    for (const t of plan.things.filter((x) => x.hidden === true)) expect(open).not.toContain(`"${t.name}"`);
   });
 
   it("deals a run as the game does, though it looks the page's weights up once", () => {

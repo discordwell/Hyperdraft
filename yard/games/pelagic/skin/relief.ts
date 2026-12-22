@@ -106,16 +106,20 @@ function worms(j: Joint, x: number, y: number, k: number) {
   }
 }
 
-function ribs(j: Joint, x: number, y: number, k: number, direction: number) {
+/** Bone and mat as they are seen near, and far off through the water, where a fight's fish and signs stand before them (Pelagic's screen, 2026-12-22: pale fish, white ties and the white claw were lost on white ribs). */
+const BONE = { near: { bone: p.cream, mat: p.mat, bud: p.glow }, far: { bone: '#a596b3', mat: '#7f9c7c', bud: '#a9c06f' } }
+
+function ribs(j: Joint, x: number, y: number, k: number, direction: number, ink: keyof typeof BONE = 'near') {
+  const { bone, mat, bud } = BONE[ink]
   for (let i=0; i<9; i++) {
     const u = x+direction*k*i*42, v = y+10*sin(i*.7)
     const a = (.61+.54*sin(i*.39))*k, b = a*direction
-    j.tube(p.cream, [[u,-v,0,15*a],[u+3*b,57*a-v,4,12*a],
+    j.tube(bone, [[u,-v,0,15*a],[u+3*b,57*a-v,4,12*a],
       [u+32*b,106*a-v,3,8*a],[u+82*b,137*a-v,0,0]])
-    j.tube(p.mat, [[u-6*b,-v,9,12*a],[u-2*b,56*a-v,13,7*a],
+    j.tube(mat, [[u-6*b,-v,9,12*a],[u-2*b,56*a-v,13,7*a],
       [u+23*b,101*a-v,8,4*a],[u+56*b,128*a-v,4,0]])
-    j.oval(p.glow,u,-v,8,25*k,16*k,14*k,.2)
-    worms(j,u-8*b,v-42*a,k)
+    j.oval(bud,u,-v,8,25*k,16*k,14*k,.2)
+    if (ink === 'near') worms(j,u-8*b,v-42*a,k)
   }
 }
 
@@ -144,14 +148,14 @@ function silt(layer: Layer, r: Rand, kind: Place) {
       belt.oval('#85c998', u, -v, -24, 79, 76, 36, .29)
       belt.oval(p.mat, u, -287+sin(i*.52)*7, -5, 57, 24, 26, .16)
     }
-    ribs(belt, 192, 277, 1.1, 1)
+    ribs(belt, 192, 277, 1.1, 1, 'far')
     // The fallen whale lies on a bank beyond the fight's far row.
     for (let i = 0; i < 11; i++) {
       const u = 837+i*56, v = 326+sin(i*.93)*18
       belt.oval('#f1e878', u, -v-42, -29, 95, 93, 49, -.3)
       belt.oval(p.mat, u, -v+50, 3, 98, 31, 38, -.12)
     }
-  } else ribs(belt, 583, 374, 1, 1)
+  } else ribs(belt, 583, 374, 1, 1, 'far')
   const near = layer('mat', 2.65)
   ribs(near,-77,738,.59,1)
   ribs(near,1677,755,.6,-1)

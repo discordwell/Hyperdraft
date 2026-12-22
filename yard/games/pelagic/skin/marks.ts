@@ -28,7 +28,9 @@ const fish = fill('M2 6L8 10Q16 2 23 12Q16 22 8 14L2 18Z' + bead(17, 11, 1.5))
 const low = fill('M2 13Q12 20 22 13Q20 22 12 22Q4 22 2 13Z' + bead(12, 10, 3))
 const fight = fill('M1 8Q12 8 11 16Q2 18 1 8ZM23 8Q12 8 13 16Q22 18 23 8Z' +
   bead(7, 13, 1.5) + bead(17, 13, 1.5))
-const hidden = line('M3 10Q12 1 21 10M3 14Q12 23 21 14M5 21L19 3')
+// What cannot be known is a question, not a crossed eye: that is one that will die (Pelagic's screen, 2026-12-22: "90 → 90"
+// with a small crossed eye read as nothing happens).
+const hidden = line('M6 8.5C6 .5 18.5 .5 18.5 8Q18.5 12 12.2 15', 4.2) + fill(bead(12, 21.2, 2.7))
 const tendril = line('M2 19C20 22 26 4 15 4C7 4 8 13 13 11', 3.6)
 
 export const marks = {

@@ -28,11 +28,11 @@ import { engine, keptBy } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Kept, PgObs, PgState, Shape } from "../shape.tsx";
-import { KEY, readKey } from "../shape.tsx";
+import { KEY, mechOf, readKey } from "../shape.tsx";
 import { keptAfter } from "../slice.tsx";
 import { orderOf } from "../turn.tsx";
 import { layoutFor } from "../table.tsx";
-import { KEPT_WORDS, undoWords } from "../undo.tsx";
+import { KEPT_WORDS, undoFace, undoWords } from "../undo.tsx";
 
 const GAME = { id: "pelagic", engine, ns: namespaceOf("pelagic") };
 const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
@@ -216,6 +216,26 @@ describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
     expect(p.undoDepth()).toBe(0);
   });
 
+  it("says on its face whose step goes and, of a fish, what it was sent to do, short enough to stand there whole", () => {
+    // Regression (Pelagic's screen, 2026-12-22): the whole sentence was cut there: "Whisk guards ...", "Rockfish ...".
+    const did = new Set<string>();
+    for (const id of ids) for (const c of t.choices[id]!) {
+      if (c.key === null) continue;
+      const name = engine.name(engine.observe(two), c.key);
+      const face = undoFace(c.key, name);
+      const fish = mechOf(engine.observe(two))!.fall.followers.find((f) => f.id === id)!.name;
+      expect(face.who).toBe(fish);
+      expect(face.did).toBe({ s: "strike", g: "guard", e: "eat", r: "away", w: "wait" }[c.order.kind]);
+      did.add(face.did!);
+    }
+    expect(did.size).toBeGreaterThan(1);
+    for (const { state: s, key } of fights) if (key.startsWith("play:")) {
+      const face = undoFace(key, engine.name(engine.observe(s), key));
+      const hand = (engine.observe(s).screen as unknown as { hand: { uid: number; name: string }[] }).hand;
+      expect(face).toEqual({ who: hand.find((h) => h.uid === Number(key.split(":")[1]))!.name, did: null });
+    }
+  });
+
   it("names what it takes back as the page it was taken on named it: a card by its name, never a key", () => {
     // Regression: named after the step, a card had left the hand: "Takes back play:11", "Takes back scryPlace:".
     let cards = 0;
@@ -321,11 +341,11 @@ describe("UNDO on the page", () => {
           expect(l.endTurn.y - (u.box.y + u.box.h), `${at}: just over END TURN`).toBeLessThan(40);
           expect(u.box.x, `${at}: right of the hand`).toBeGreaterThanOrEqual(l.hand.x + l.hand.w);
         } else {
-          expect(u.box.x, `${at}: between the ink and END TURN`).toBeGreaterThan(l.ink.x + l.ink.w);
+          expect(u.box.x, `${at}: between the hand and END TURN`).toBeGreaterThan(l.hand.x + l.hand.w);
           expect(u.box.x + u.box.w, at).toBeLessThan(l.endTurn.x);
           expect(Math.min(u.box.w, u.box.h), at).toBeGreaterThanOrEqual(PHONE.tap);
         }
-        for (const [what, r] of [["hand", l.hand], ["end turn", l.endTurn], ["ink", l.ink], ["sources", l.sources], ["stage", l.stage], ...(l.verdict === null ? [] : [["verdict", l.verdict] as const])] as const) expect(overlap(u.box, r), `${at}: ${what}`).toBe(false);
+        for (const [what, r] of [["hand", l.hand], ["end turn", l.endTurn], ["sources", l.sources], ["stage", l.stage], ...(l.verdict === null ? [] : [["verdict", l.verdict] as const])] as const) expect(overlap(u.box, r), `${at}: ${what}`).toBe(false);
       }
   });
 

@@ -20,24 +20,25 @@ import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { idOf } from "../../mechanics/fall/data.ts";
-import { join } from "../../mechanics/fall/floor.ts";
+import { join } from "../../mechanics/fall/verbs/join.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import { edit } from "../../test/helpers/fight.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
-import { placeAt, sameOrder } from "../board/hold.ts";
+import { placeAt, refusedAt } from "../board/hold.ts";
+import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
-import { along, letter, measureOf } from "../board/measure.ts";
+import { along, letter, lifeBox, measureOf } from "../board/measure.ts";
 import { plateH, restPins } from "../board/pins.ts";
 import { Scene } from "../board/scene.ts";
-import { guardSpot, restOf } from "../board/stand.ts";
+import { attackers, fishScale, fishSize, guardSpot, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Model, Msg, OrderChoice, PgState, Shape } from "../shape.tsx";
 import { DROP, FIG, KEY, mechOf } from "../shape.tsx";
-import { layoutFor } from "../table.tsx";
-import { orderOf } from "../turn.tsx";
+import { isHunter, layoutFor } from "../table.tsx";
+import { orderOf, sameOrder } from "../turn.tsx";
 
 const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
 
@@ -85,19 +86,18 @@ function at(m: Model, box = DESK): { readonly b: Board; readonly u: Measure } {
   return { b: boardOf(m)!, u: measureOf(layoutFor(m, box)!.stage, box.form === "phone") };
 }
 
-const FISH = ["grouper", "rockfish", "moray", "brittle_star", "sea_cucumber", "goatfish"].map(idOf);
+const FISH = ["grouper", "rockfish", "moray", "krill", "sea_cucumber", "goatfish"].map(idOf);
 
 /** A state with its fish made six, all untapped, and its kin copied up to `kin` of them, each doing what the first does. */
 function crowd(s: PgState, kin: number): PgState {
   const full = edit(game, s.inner, (es) => {
     const f = fallOf(es)!;
-    for (let i = 0; f.followers.length < 6; i++) join(es, f, FISH[i % FISH.length]!, null, 0);
-    for (const x of f.followers) x.isNew = false;
-    f.tapped = [];
+    for (let i = 0; f.followers.length < 6; i++) join(es, f, { key: FISH[i % FISH.length]!, power: 1 + (i % 3), toughness: 2 + (i % 2) }, { cause: { by: "rule", key: "test" } });
+    for (const x of f.followers) Object.assign(x, { isNew: false, tapped: false });
   });
   const inner = structuredClone(full) as unknown as { screen: { enc: { enemies: { uid: number; enemy: string; origin: string }[] } } };
   const all = inner.screen.enc.enemies;
-  const some = all.filter((e) => e.enemy.startsWith("kin"));
+  const some = all.filter((e) => !isHunter(e as never));
   let uid = Math.max(...all.map((e) => e.uid)) + 1;
   for (let i = 0; all.length < kin + 1; i++) all.push({ ...structuredClone(some[i % some.length]!), uid, origin: `crowd${uid++}` });
   return { ...s, inner: inner as unknown as PgState["inner"] };
@@ -105,6 +105,9 @@ function crowd(s: PgState, kin: number): PgState {
 const withKin = turns.filter((s) => mechOf(engine.observe(s))!.fall.kin.length > 0);
 /** Turns of the sim's made full ones: six fish and six kin. */
 const crowds = withKin.filter((_, i) => i % Math.ceil(withKin.length / 7) === 0).map((s) => crowd(s, 6));
+
+/** Turns against a hunter whose strike is dark: its next move hidden, and the turn read by the engine as such. */
+const dark = turns.filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly intentHidden?: boolean }[] }).enemies?.some((e) => e.intentHidden === true) === true && mechOf(engine.observe(s))!.fall.followers.length > 0);
 
 /** Every fish given an order, by turns among those it may take. */
 function spread(s: PgState, by: number): PgState {
@@ -135,14 +138,13 @@ describe("a fish let go", () => {
           [{ kind: "s" }, { x: u.zone.cx, y: u.zone.cy }],
           [{ kind: "w" }, u.wait],
           [{ kind: "e" }, { x: u.food.x - 80, y: u.food.y }],
-          [{ kind: "t" }, { x: u.food.x + 80, y: u.food.y }],
+          [{ kind: "e" }, { x: u.food.x + 80, y: u.food.y }],
           ...[...scene.lanes.values()].filter((l) => !l.way.lane.hidden && l.way.lane.comes).map((l): readonly [OrderChoice, Pt] => [{ kind: "g", guards: l.way.lane.ref }, guardSpot(l.way, 0, 1, u)]),
         ];
         for (const [order, p] of places) {
           const got = placeAt(scene, p, f, f.order);
           const may = sameOrder(f.order, order) || scene.may(f.id, order);
           if (may) {
-            // A fish with no Tend eats on either side of the food.
             expect(got?.order, `${f.name} at ${DROP.place(order)}`).toEqual(order);
             met.set(order.kind, (met.get(order.kind) ?? 0) + 1);
           } else {
@@ -199,7 +201,7 @@ describe("a fish let go", () => {
       fish.forEach((f, i) => {
         expect(press(String(i + 1), m)).toEqual({ kind: "local", msg: { t: "pick", follower: f.id } });
         const picked: Model = { ...m, local: { ...m.local, pick: f.id } };
-        for (const [letter_, kind] of [["a", "s"], ["w", "w"], ["e", "e"], ["t", "t"], ["g", "g"]] as const) {
+        for (const [letter_, kind] of [["a", "s"], ["w", "w"], ["e", "e"], ["r", "r"], ["g", "g"]] as const) {
           const ways = t.choices[f.id]!.filter((c) => c.order.kind === kind && c.key !== null);
           const got = press(letter_, picked);
           if (ways.length === 0) expect(got).toBeNull();
@@ -225,6 +227,55 @@ describe("a fish let go", () => {
   });
 });
 
+describe("a fish held where it may not act", () => {
+  it("is told why: it is new, or there is nothing to eat; and never where it may act, a dark strike included", () => {
+    // Regression (Pelagic's screen, 2026-12-22): a fish let go where it may not act swam home without a word; and one held
+    // before a dark strike, which may be guarded since the new rules, was refused.
+    const met = new Map<string, number>();
+    for (const s of [...turns.filter((_, i) => i % 5 === 0), ...dark]) {
+      const { b, u } = at(modelOf(s));
+      const t = engine.observe(s).turn!;
+      const scene = new Scene(b, u, new Map());
+      scene.may = (fish, o) => (t.choices[fish] ?? []).some((c) => c.key !== null && sameOrder(c.order, o));
+      scene.settle();
+      for (const f of b.fish) {
+        const say = (p: Pt): string | null => refusedAt(scene, p, f);
+        const no = (why: string | null, want: string | null, where: string): void => {
+          expect(why, `${f.name} ${where}`).toBe(want);
+          if (want !== null) met.set(want, (met.get(want) ?? 0) + 1);
+        };
+        no(say({ x: u.zone.cx, y: u.zone.cy }), f.fresh ? "new" : null, "over the attack");
+        const feeds = f.order.kind === "e" || scene.may(f.id, { kind: "e" });
+        no(say({ x: u.food.x - 80, y: u.food.y }), f.fresh ? "new" : feeds ? null : "empty", "over the seabed");
+        no(say(u.wait), null, "behind Maren");
+        for (const l of scene.lanes.values()) {
+          const p = along(l.way.way, l.way.way.len * 0.6);
+          no(say(p), null, "before a strike");
+          if (l.way.lane.hidden && scene.may(f.id, { kind: "g", guards: l.way.lane.ref })) {
+            expect(placeAt(scene, p, f, null)?.order, `${f.name} before a dark strike`).toEqual({ kind: "g", guards: l.way.lane.ref });
+            met.set("guards the dark", (met.get("guards the dark") ?? 0) + 1);
+          }
+        }
+      }
+    }
+    for (const why of ["new", "empty", "guards the dark"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);
+  });
+
+  it("says it on the page as it is let go", () => {
+    const s = turns.find((q) => mechOf(engine.observe(q))!.fall.followers.some((f) => f.isNew && !f.ready))!;
+    const { b, u } = at(modelOf(s));
+    live.show(b, u, () => false);
+    live.scene!.settle();
+    const f = b.fish.find((x) => x.fresh)!;
+    live.take(f.id, null, { touch: false, stuck: false });
+    live.carry({ x: u.zone.cx, y: u.zone.cy });
+    expect(live.said()).toBeNull();
+    live.drop();
+    expect(live.said()?.text).toBe(REFUSED.new);
+    live.leave();
+  });
+});
+
 describe("the page with a fish picked up", () => {
   it("offers every place it may go as a control that sends its order, and nothing it may not", () => {
     let offered = 0;
@@ -237,7 +288,8 @@ describe("the page with a fish picked up", () => {
         const now = orderOf(t.draft, id);
         for (const c of t.choices[id]!) {
           const drawn = html.includes(`data-action-key="${KEY.order(id, c.order).replace(">", "&gt;")}"`);
-          expect(drawn, `${id} ${KEY.order(id, c.order)}`).toBe(c.key !== null && !sameOrder(c.order, now));
+          // The hand's band, where a fish is told to rise, is not drawn yet: the key R tells it.
+          if (c.order.kind !== "r") expect(drawn, `${id} ${KEY.order(id, c.order)}`).toBe(c.key !== null && !sameOrder(c.order, now));
           if (drawn) offered++;
         }
         store.send({ kind: "local", msg: { t: "pick", follower: null } });
@@ -293,6 +345,91 @@ describe("where everyone stands", () => {
     expect(most).toBeGreaterThanOrEqual(2);
   });
 
+  it("brings each defender right up to its catch in a crowd, and lays no attacker over another", () => {
+    // Regression (Pelagic's screen, 2026-12-22): six attackers against four defenders were a knot of lines across half the
+    // water, and three big fish let go in the middle of the area lay on one another with room all round.
+    let pairs = 0;
+    for (const s of crowds) {
+      let q = s;
+      for (const f of mechOf(engine.observe(s))!.fall.followers) {
+        const c = engine.observe(q).turn!.choices[f.id]!.find((x) => x.order.kind === "s" && x.key !== null);
+        const r = c === undefined ? null : engine.step(q, c.key!);
+        if (r !== null && r.ok) q = r.state;
+      }
+      const { b, u } = at(modelOf(q));
+      if (b.fish.filter((f) => f.order.kind === "s").length < 4) continue;
+      const rest = restOf(b, u, new Map());
+      for (const k of b.kin) if (k.holds !== null) {
+        const f = b.fish.find((x) => x.id === k.holds!.fish)!;
+        const a = rest.figures.get(f.fig)!;
+        const z = rest.figures.get(k.fig)!;
+        const gap = z.x - a.x - (fishSize(f).w * fishScale(f) + kinSize(k).w) / 2;
+        expect(gap, `${k.name} beside ${f.name}`).toBeGreaterThan(8);
+        expect(gap, `${k.name} beside ${f.name}`).toBeLessThan(60);
+        expect(Math.abs(z.y - a.y)).toBeLessThan(12);
+        pairs++;
+      }
+      // Two or three let go at one point.
+      for (const n of [2, 3]) {
+        const some = b.fish.filter((f) => f.order.kind === "s").slice(0, n);
+        const put = attackers(some, new Map(some.map((f, i) => [f.id, { x: 0.5, y: 0.5, side: 1 as const, at: i + 1 }])), u, null, new Map());
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+          const [p, z] = [some[i]!, some[j]!];
+          const wide = (fishSize(p).w * fishScale(p) + fishSize(z).w * fishScale(z)) / 2;
+          const high = (fishSize(p).h * fishScale(p) + fishSize(z).h * fishScale(z)) / 2;
+          const a = put.get(p.id)!;
+          const c = put.get(z.id)!;
+          expect(Math.abs(a.x - c.x) > wide * 0.85 || Math.abs(a.y - c.y) > high * 0.85, `${p.name} and ${z.name} apart`).toBe(true);
+        }
+      }
+    }
+    expect(pairs).toBeGreaterThan(4);
+  });
+
+  it("keeps who waits out from under Maren, however many wait", () => {
+    // Regression (Pelagic's screen, 2026-12-22): with two waiting, one had its head under her arm.
+    for (const s of crowds) for (let n = 1; n <= 6; n++) {
+      const { b, u } = at(modelOf(s));
+      const some = { ...b, fish: b.fish.slice(0, n).map((f) => ({ ...f, order: { kind: "w" as const }, pulled: null })) };
+      const rest = restOf(some, u, new Map());
+      const her = rest.figures.get("hero")!;
+      for (const f of some.fish) {
+        const p = rest.figures.get(f.fig)!;
+        // Its head: what is left of it under her outermost arm is a nose at most.
+        expect(p.x + p.w * 0.44 * 0.88, `${f.name}, ${n} waiting`).toBeLessThan(her.x - her.w * 0.5 + 16);
+      }
+    }
+  });
+
+  it("shows a kin that lies turned and strikes all the same awake, and one that is done dark; and lights each as it lies", () => {
+    // Regression (Pelagic's screen, 2026-12-22): a dark, upright squid read as out of the fight, and struck; and the ring
+    // round it for a card in the hand lay flat across it.
+    let strikes = 0;
+    for (const s of withKin.filter((_, i) => i % 6 === 0)) {
+      const inner = structuredClone(s.inner) as unknown as { screen: { enc: { mech: { fall: { tapped: number[] } }; enemies: { uid: number; enemy: string }[] } } };
+      inner.screen.enc.mech.fall.tapped = inner.screen.enc.enemies.filter((e) => e.enemy.startsWith("kin")).map((e) => e.uid);
+      const q = { ...s, inner: inner as unknown as PgState["inner"] };
+      const store = storeOf(q);
+      const m = store.getSnapshot().model;
+      const { b, u } = at(m);
+      const scene = new Scene(b, u, new Map());
+      scene.settle();
+      const html = htmlOf(m, store);
+      for (const k of b.kin) {
+        expect(lies(k), k.name).toBe(true);
+        const a = scene.actor(k.fig)!;
+        const hits = k.does === "strike" || k.does === "hidden";
+        expect(a.lie, `${k.name} lies turned`).toBe(1);
+        expect(a.sleep, `${k.name} ${k.does}`).toBe(hits ? 0 : 1);
+        if (hits) strikes++;
+        const tag = new RegExp(`data-figure-of="${k.fig}"[^>]*style="[^"]*`).exec(html)?.[0] ?? "";
+        const [w, h] = ["width", "height"].map((x) => Number(new RegExp(`[;"]${x}:([\\d.]+)px`).exec(tag)?.[1]));
+        if (kinSize(k).w > kinSize(k).h * 1.2) expect(h, `${k.name} upright`).toBeGreaterThan(w!);
+      }
+    }
+    expect(strikes).toBeGreaterThan(3);
+  });
+
   it("lets nothing cover a number: every creature's, both lives, the food and each strike's stand clear of one another, six fish and six kin, at every size of both forms", () => {
     type R = { readonly what: string; readonly l: number; readonly t: number; readonly r: number; readonly b: number };
     const faults: string[] = [];
@@ -307,13 +444,18 @@ describe("where everyone stands", () => {
         const pins = restPins(b, u, rest);
         const px = letter(u, 20, 13);
         const rects: R[] = [];
+        // The hunter as his life is written widest: it falls this turn, and he holds a status.
+        const marked = b.hunter === null ? b : { ...b, hunter: { ...b.hunter, after: b.hunter.hp - 1, foe: { ...b.hunter.foe, statuses: { grown: 1 } as never } } };
         const add = (what: string, p: Pt, wide: number, high: number): void => void rects.push({ what, l: p.x * u.k - wide / 2, r: p.x * u.k + wide / 2, t: p.y * u.k - high / 2, b: p.y * u.k + high / 2 });
         for (const f of b.fish) add(f.fig, pins.get(`plate:${f.fig}`)!, px * (`${f.plate.power}/${f.plate.toughness}`.length * 0.56 + 0.9), plateH(u) * u.k);
         for (const k of b.kin) add(k.fig, pins.get(`plate:${k.fig}`)!, px * (`${k.plate.power}/${k.plate.toughness}`.length * 0.56 + 0.9), plateH(u) * u.k);
-        const life = letter(u, 27, 15);
-        for (const [what, p] of [["hero", u.marenBar], ["hunter", u.hunterBar]] as const) add(what, p, Math.max(320 * u.k, life * 9.4), life * 1.5);
+        for (const [what, p] of [["hero", u.marenBar], ["hunter", u.hunterBar]] as const) {
+          // With all a life may carry: a promise, what the dark hides, two statuses.
+          const { w: wide, h: high, more } = lifeBox(u, { moves: true, doubt: what === "hero", marks: what === "hero" ? 2 : 1 });
+          add(what, { x: p.x + ((what === "hero" ? 1 : -1) * more) / 2 / u.k, y: p.y }, wide, high);
+        }
         const lane = restOf(b, u, new Map()).ways.get("h");
-        if (lane !== undefined) add("the hunter's strike", along(lane.way, 46), px * 2.4, px * 1.6);
+        if (lane !== undefined) add("the hunter's strike", along(lane.way, hunterTag(marked, u)), px * 2.4, px * 1.6);
         read += rects.length;
         for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
           const a = rects[i]!;
@@ -325,6 +467,37 @@ describe("where everyone stands", () => {
     }
     expect(read).toBeGreaterThan(500);
     expect(faults).toEqual([]);
+  });
+});
+
+describe("what a dark strike will take", () => {
+  const life = (html: string): string => /data-plate-of="hero"[\s\S]*?data-value-of="hero\.hp"[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";
+
+  it("is a question on Maren's life, never an arrow to the number it already is; and once it has landed her life is what it is", () => {
+    // Regression (Pelagic's screen, 2026-12-22): the plate said 90 → 90 with a small mark, and the strike took 14; while the
+    // turn played it said 76 → 90.
+    expect(dark.length).toBeGreaterThan(0);
+    let even = 0;
+    for (const s of dark) {
+      const store = storeOf(s);
+      const m = store.getSnapshot().model;
+      const { b } = at(m);
+      if (!b.doubt) continue;
+      const said = life(htmlOf(m, store));
+      expect(said).toContain('data-doubt="−"');
+      expect(said.includes('data-after="after"')).toBe(b.maren.after !== b.maren.hp);
+      if (b.maren.after === b.maren.hp) even++;
+      // The turn plays, and the dark strike has landed.
+      const was = engine.observe(s);
+      const view = { ...m.view!, hp: b.maren.after - 5 };
+      const playing: Model = { ...m, view, obs: { ...was, screen: { ...was.screen, turn: 99 } } as never, shown: was, shell: { ...m.shell, busy: true, replayKind: "other" } };
+      expect(boardOf(playing)!.playing).toBe(true);
+      const then = life(htmlOf(playing, store));
+      expect(then).toContain(`>${b.maren.after - 5}<`);
+      expect(then).not.toContain("data-after=");
+      expect(then).not.toContain("data-doubt");
+    }
+    expect(even).toBeGreaterThan(0);
   });
 });
 

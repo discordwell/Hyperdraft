@@ -14,7 +14,9 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { undoKey } from "../../../packages/shell/src/app/machine.ts";
-import type { ClientKey, Kept } from "./shape.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { VERB } from "./engine.tsx";
+import type { ClientKey, GlyphName, Kept } from "./shape.tsx";
 import { readKey } from "./shape.tsx";
 
 /**
@@ -42,6 +44,21 @@ export function undoWords(depth: number, key: string | null, name: string | null
   return "Nothing to take back yet. Each step you take this turn can be, one a press, unless it draws or shows a card.";
 }
 
+/** The mark of what a fish was sent to do: the sign its place in the water wears (board/skin-paint.ts `sign`). */
+const DID: Readonly<Record<keyof typeof VERB, GlyphName>> = { s: "strike", g: "guard", e: "eat", r: "away", w: "wait" };
+
+/**
+ * What a press takes back, short enough to stand whole on UNDO's face: whose step it was, and for a fish the mark of what
+ * it was sent to do ("Whisk", a shield). Regression (Pelagic's screen, 2026-12-22): the whole sentence was cut to "Whisk
+ * guards ..." and on a phone to "Rockfish ...", which named no order. The tooltip says it whole (`undoWords`).
+ */
+export function undoFace(key: string, name: string): { readonly who: string; readonly did: GlyphName | null } {
+  const k = readKey(key);
+  const said = name.replace(/\.$/, "");
+  if (k?.t === "order") return { who: said.split(` ${VERB[k.order.kind]}`)[0]!, did: DID[k.order.kind] };
+  return { who: said.replace(/^Play /, "").replace(/ on .*$/, ""), did: null };
+}
+
 /** The arrow of UNDO's mark: back and round. */
 function Arrow(props: { readonly size: number }) {
   return (
@@ -57,10 +74,12 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   const depth = snap.shell.undoDepth;
   const session = depth > 0 ? store.currentSession() : null;
   const name = session?.undoName() ?? null;
+  const key = session?.undoKey() ?? null;
+  const face = key === null || name === null ? null : undoFace(key, name);
   const kept = depth === 0 && props.kept !== null && props.kept !== "turn" ? props.kept : null;
   // A tap is UNDO's own, on or off, and a hold reads it. Regression (the undo check, 2026-12-21): on a phone one press
   // too many opened its card, and that card took the next touch, a card's drag or END TURN.
-  const tip = useTip({ title: "Undo", line: undoWords(depth, session?.undoKey() ?? null, name, kept), key: undoKey() }, { acts: true });
+  const tip = useTip({ title: "Undo", line: undoWords(depth, key, name, kept), key: undoKey() }, { acts: true });
   const { phone } = props;
   const style: CSSProperties = {
     ...at(props.rect),
@@ -95,9 +114,10 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
             UNDO
           </span>
           {/* What a press takes back, by its card's or its fish's own name (the owner's page, 2026-12-21); its tooltip says it whole. */}
-          {name !== null && (
-            <span data-words="undo-name" style={small}>
-              {name.replace(/^Play /, "").replace(/\.$/, "")}
+          {face !== null && (
+            <span data-words="undo-name" data-did={face.did ?? undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, maxWidth: props.rect.w - 6 }}>
+              <span style={{ fontSize: phone ? 11 : 12, lineHeight: 1.05, textAlign: "center", textTransform: "none", letterSpacing: 0, whiteSpace: "normal" }}>{face.who}</span>
+              {face.did !== null && <Glyph name={face.did} size={phone ? 12 : 14} style={{ flex: "none" }} />}
             </span>
           )}
         </>
