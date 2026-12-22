@@ -76,15 +76,18 @@ type HardHealth = { readonly content: { readonly economy: Pick<Economy, "hard"> 
 /**
  * Rule 137: elites and bosses +10% HP on Hard, rounded up. The enemy's own role decides, so a Goon in an elite's case
  * keeps its HP. In a fight that gets ready while it is left alone (`kase`, content `CaseDef.grows`), everybody has the
- * day's part of it; in an elite's or a boss's, he alone, since his boys are as they are anywhere.
+ * day's part of it; in an elite's or a boss's, he alone, since his boys are as they are anywhere. Whoever lives on other people
+ * has their health too.
  */
 export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty">, enemy: EnemyDef): number;
-export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty" | "day">, enemy: EnemyDef, kase: Pick<CaseDef, "grows" | "tier"> | undefined): number;
-export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty"> & Partial<Pick<RunState, "day">>, enemy: EnemyDef, kase?: Pick<CaseDef, "grows" | "tier">): number {
+export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty" | "day">, enemy: EnemyDef, kase: Pick<CaseDef, "grows" | "tier" | "beats"> | undefined): number;
+export function enemyMaxHp(game: HardHealth, run: Pick<RunState, "difficulty"> & Partial<Pick<RunState, "day">>, enemy: EnemyDef, kase?: Pick<CaseDef, "grows" | "tier" | "beats">): number {
   const hard = run.difficulty === "hard";
   const base = hard ? (enemy.hardBaseHp ?? enemy.hp) : enemy.hp;
   const hp = hard && (enemy.role === "elite" || enemy.role === "boss") ? mulBpsCeil(base, game.content.economy.hard.eliteBossHp) : base;
-  return kase?.grows === undefined || (kase.tier !== "normal" && enemy.role !== "elite" && enemy.role !== "boss") ? hp : mulBpsCeil(hp, grownBy(kase.grows, run.day!));
+  const own = kase?.grows === undefined || (kase.tier !== "normal" && enemy.role !== "elite" && enemy.role !== "boss") ? hp : mulBpsCeil(hp, grownBy(kase.grows, run.day!));
+  // The people he lives on are on top of his own, and no difficulty makes one of them worth more (StepDef `life`).
+  return own + (kase?.beats ?? []).flatMap((b) => b.steps).reduce((n, s) => n + (s.life?.enemy === enemy.id ? s.life.each : 0), 0);
 }
 
 /** The part of its people's health a fight that gets ready has on `day` (content `Growth`). */

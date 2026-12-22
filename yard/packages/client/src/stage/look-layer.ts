@@ -1,8 +1,8 @@
 // Draws a StageLook (look.ts) on the stage: the grade as a filter on the plate, the overlays and the Landlord clipped to
-// their openings over the plate, the lamps' glows on it, a plate's props (Dunne's hat on the water), and a level (the
+// their openings over the plate, the lamps' glows on it, the light behind a case's windows, a plate's props (Dunne's hat on the water), and a level (the
 // water, the concrete) over the figures' legs.
 
-import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
+import { BlurFilter, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Texture } from "pixi.js";
 import type { Point } from "../shared/layout/screens.ts";
 import type { StageLook } from "./look.ts";
 import { gradeMatrix, mixGrade } from "./look.ts";
@@ -59,6 +59,12 @@ export class LookLayer {
   private readonly overlays: Clipped[] = [];
   private readonly landlord = new Clipped();
   private readonly lamps = new Graphics();
+  /** The windows the painting lacks, each a part of the plate standing again, and the light behind every lit one. */
+  private readonly panes = new Container();
+  private readonly paneCuts = new Graphics();
+  private readonly lit = new Graphics();
+  private readonly glow = new Graphics();
+  private paneOf: Texture | null = null;
   private readonly level = new Graphics();
   /** Behind every figure: the water's surface about a person who stands in it upstage, cut at their waterline. */
   private readonly wading = new Graphics();
@@ -70,8 +76,12 @@ export class LookLayer {
   constructor(track: <T>(p: Promise<T>) => Promise<T>, plate: Sprite) {
     this.track = track;
     this.plate = plate;
-    this.back.addChild(this.lamps, this.landlord.root, this.props, this.wading);
+    this.back.addChild(this.panes, this.paneCuts, this.glow, this.lit, this.lamps, this.landlord.root, this.props, this.wading);
     this.lamps.blendMode = "add";
+    this.lit.blendMode = "add";
+    this.glow.blendMode = "add";
+    this.glow.filters = [new BlurFilter({ strength: 22, quality: 3 })];
+    this.panes.mask = this.paneCuts;
     this.front.addChild(this.level, this.pieces);
   }
 
@@ -110,6 +120,7 @@ export class LookLayer {
       this.lamps.circle(p.x, p.y, p.r).fill({ color: LAMP, alpha: 0.22 });
       this.lamps.circle(p.x, p.y, p.r * 0.45).fill({ color: LAMP, alpha: 0.35 });
     }
+    this.drawWindows(look);
     this.drawPieces(look, act);
     this.drawProps(look, act);
     this.level.clear();
@@ -127,6 +138,36 @@ export class LookLayer {
         this.wading.rect(w.x0 - pad, w.top, w.x1 - w.x0 + 2 * pad, deep).fill({ color: c.fill, alpha: c.alpha });
         this.wading.rect(w.x0 - pad, w.top, w.x1 - w.x0 + 2 * pad, 2).fill({ color: c.edge, alpha: 0.8 });
       }
+    }
+  }
+
+  /** The case's windows (look.ts `windows`): the panes the painting lacks, under the plate's own grade, and light through the blind of each lit one, spilling a little on the wall round it. */
+  private drawWindows(look: StageLook): void {
+    const plate = this.plate.texture;
+    const copies = look.windows.flatMap((w) => (w.copy === null ? [] : [w.copy]));
+    this.paneCuts.clear();
+    if (copies.length > 0 && plate !== Texture.EMPTY) {
+      if (this.paneOf !== plate) {
+        this.paneOf = plate;
+        for (const c of this.panes.removeChildren()) c.destroy();
+        for (const c of copies) this.panes.addChild(new Sprite(new Texture({ source: plate.source, frame: new Rectangle(c.from.x * plate.width, c.from.y * plate.height, c.from.w * plate.width, c.from.h * plate.height) })));
+      }
+      copies.forEach((c, n) => {
+        const s = this.panes.children[n] as Sprite;
+        s.position.set(c.to.x, c.to.y);
+        s.setSize(c.to.w, c.to.h);
+        this.paneCuts.poly(c.outline.flatMap((p) => [p.x, p.y])).fill({ color: 0xffffff });
+      });
+      this.panes.filters = [...(this.plate.filters ?? [])];
+    }
+    this.panes.visible = copies.length > 0 && plate !== Texture.EMPTY;
+    this.lit.clear();
+    this.glow.clear();
+    for (const w of look.windows) {
+      if (!w.lit) continue;
+      const shape = w.glass.flatMap((p) => [p.x, p.y]);
+      this.glow.poly(shape).fill({ color: LAMP, alpha: 0.55 });
+      this.lit.poly(shape).fill({ color: LAMP, alpha: 0.5 });
     }
   }
 
