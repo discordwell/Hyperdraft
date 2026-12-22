@@ -196,6 +196,10 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "attack":
     case "damage": {
       if (op.op === "damage" && op.target.sel === "named") return harm(at, op.amount, op.times, op.target);
+      if (op.op === "damage" && op.target.sel === "self" && ctx.source.src === "enemy") {
+        const him = enemyByUid(es, ctx.source.enemy);
+        return him === null ? null : { ...harm(at, op.amount, op.times, { sel: "named", enemy: him.enemy }), ...(at.how === null ? {} : { how: at.how }) } as PartView;
+      }
       if (op.op === "damage" && op.target.sel !== "player") return null;
       const actor = actorStatuses(es, ctx);
       // An attacker that has left the board deals nothing (attack.ts).

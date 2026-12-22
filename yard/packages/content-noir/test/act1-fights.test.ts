@@ -252,3 +252,31 @@ describe("The Eleventh Day of the Dance", () => {
     expect(ruler(two) - ruler(less)).toBe(3);
   });
 });
+
+describe("Nobody Touches Him", () => {
+  const CASE = "nobody_touches_him";
+  // Duck shows a key, which both steps take; Sweet Talk shows lips, which only talking to her takes.
+  const two = (deck = DUCKS) => end(noir, at(CASE, deck), []);
+  const dog = (s: GameState) => see(s).enemies.find((e) => e.name === "Duchess")!;
+  const hand = (s: GameState, card: string) => enc(s).piles.hand.filter((h) => s.run.deck[h.uid]!.card === card).map((h) => h.uid);
+
+  it("shows what she does instead, and bites you only on a turn you pitch at him", () => {
+    const s = two();
+    expect(dog(s).intent!.second).toMatchObject({ name: "Bites You", when: "reach" });
+    expect(end(noir, s, []).run.hp).toBe(70);
+    const bitten = end(noir, s, hand(s, "duck").slice(0, 1));
+    expect(bitten.run.hp).toBe(70 - 9);
+    // She only guards him again until you next reach.
+    expect([dog(bitten).intent!.name, dog(bitten).intent!.second?.name]).toEqual(["Guards Him", "Bites You"]);
+  });
+
+  it("lets you near once you have talked to her, and still bites a railroad man who reaches", () => {
+    const talking = edit(two(["sweet_talk", ...DUCKS.slice(0, 4)]), (c) => { enc(c).progress.optional!.placed = 2; });
+    const s = end(noir, talking, [hand(talking, "sweet_talk")[0]!], true);
+    expect(dog(s).intent).toBeNull();
+    const bull = (x: GameState) => enc(x).enemies.find((e) => e.enemy === "gate_bull")!.hp;
+    const later = end(noir, end(noir, { ...s, run: { ...s.run, hp: 70 } }, hand(s, "duck").slice(0, 1)), []);
+    expect(later.run.hp).toBe(70 - 12);
+    expect(bull(later)).toBe(bull(s) - 9);
+  });
+});
