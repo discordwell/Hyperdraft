@@ -11,6 +11,7 @@ import {
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
+import { leftStanding, pricesOf } from "./worth.ts";
 
 /**
  * `spark`: Flame for ending a turn on energy that counts as 1. `carry`: Flame the next fight starts with for each light;
@@ -23,6 +24,20 @@ const options = () => [""];
 
 /** What the run keeps: the lantern's lights, what the last fight did to them, and the Block a Limpet holds. */
 export type Lantern = { readonly lit: number; readonly last: "lit" | "kept" | "out" | "dark" | null; readonly block?: number };
+
+/**
+ * What the fight's page shows of it: the lights and what one more would give, the energy that counts as 1 (`ones`), what
+ * a Black Candle takes on any other, and what the plays of this turn have left waiting.
+ */
+export type WickView = {
+  readonly lit: number; readonly next: number; readonly played: number; readonly caught: number; readonly ones: readonly number[]; readonly candle: number;
+  readonly twice: number; readonly wave: number; readonly raft: number; readonly waves: number;
+  /** What winning on the energy you have now would do to the lantern; null where it is never lit. */
+  readonly won: { readonly lit: number; readonly last: Lantern["last"]; readonly pays: number } | null;
+};
+
+/** What the page of a fight shows of the lantern's rules. */
+export const wickOf = (enc: { readonly mech?: Readonly<Record<string, Json>> | undefined }): WickView | null => (enc.mech?.[WICK] as unknown as WickView | undefined) ?? null;
 
 /** Something a Power or a relic may answer, in the order it happened. `seen`: how many Powers were in play by then. */
 type Event = { readonly ev: Happened; readonly n?: number; readonly card?: CardUid; readonly foe?: EnemyUid; readonly seen: number };
@@ -185,8 +200,9 @@ const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: Effec
   catch: (es, s, n) => catches(es, s, n),
   spend(es, s) {
     if (s.play.again) return;
-    s.play.spent = Math.max(0, es.enc.player.energy - 1);
-    changeEnergy(es, -s.play.spent);
+    const spent = s.play.spent = Math.max(0, es.enc.player.energy - 1);
+    if (spent > 0) emitMech(es, WICK, "spent", spent, () => `Spent ${spent} energy.`);
+    changeEnergy(es, -spent);
   },
   burn: (es, s, n) => choose(es, s, n, true),
   burnUpTo: (es, s, n) => choose(es, s, n, false),
@@ -310,8 +326,7 @@ function energyAtWin(es: EncSim, s: Fight): number {
 }
 
 /** What a win now leaves of the lantern: its lights in the next fight, how they came, and the gold it takes. */
-export function lightsAfter(es: EncSim, s: Fight): { readonly lit: number; readonly last: Lantern["last"]; readonly pays: number } {
-  const energy = energyAtWin(es, s);
+export function lightsAfter(es: EncSim, s: Fight, energy = energyAtWin(es, s)): { readonly lit: number; readonly last: Lantern["last"]; readonly pays: number } {
   const most = (n: number): number => Math.min(n, ...rules(es, "star"));
   const fee = rules(es, "fee")[0];
   if (holds(es, "neverLit")) return { lit: 0, last: s.lit > 0 ? "out" : "dark", pays: 0 };
@@ -390,13 +405,16 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   },
   offerTier: (game, run, r, tier) => (r !== null && r.lit > 0 && heldRule(game, run, "reading") !== null ? Math.max(tier, 1) : tier),
   face: lensed,
+  prices: pricesOf,
   value: (es, s) => {
-    if (tuned(es.game).carry === 0) return 0;
-    return es.enc.outcome === "victory" ? worth(lightsAfter(es, s).lit) : worth(s.lit) / 2;
+    const lights = tuned(es.game).carry > 0;
+    if (es.enc.outcome === "victory") return lights ? worth(lightsAfter(es, s).lit) : 0;
+    return leftStanding(es, s.raft > 0) + (lights ? worth(s.lit) / 2 : 0);
   },
-  observe: (es, s) => ({
+  observe: (es, s): WickView => ({
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,
     ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), candle: rules(es, "candle")[0] ?? 0, twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es),
+    won: holds(es, "neverLit") ? null : lightsAfter(es, s, es.enc.player.energy),
   }),
   canPlay: (es, _s, card) => {
     const need = sideOf(es, card).needs;

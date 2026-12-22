@@ -135,7 +135,7 @@ export function botOptions(spec: BotSpec): BotOptions {
   return {
     ...BOT_DEFAULTS,
     t2: { ...BOT_DEFAULTS.t2, ...spec.t2, weights: withNumbers(EVAL_WEIGHTS, spec.eval) },
-    run: { weights: withNumbers(spec.line === undefined ? table.weights : { ...table.weights, ...LINE_WEIGHTS }, spec.run), rates: table.rates, ...(spec.policy === undefined ? { deckOverrides: spec.run ?? {} } : {}), ...(spec.removesNone === true ? { removesNone: true } : {}), ...(table.readsDeck === true ? { readsDeck: true } : {}) },
+    run: { weights: withNumbers(spec.line === undefined ? table.weights : { ...table.weights, ...LINE_WEIGHTS }, spec.run), rates: table.rates, ...(spec.policy === undefined && spec.run === undefined ? { ownPrices: true as const } : {}), ...(spec.removesNone === true ? { removesNone: true } : {}), ...(table.readsDeck === true ? { readsDeck: true } : {}) },
     variant: { archetype: spec.archetype ?? null, omit: new Set(spec.omit ?? []), prefer: new Set(spec.prefer ?? []), upgradeFirst: new Set(spec.upgradeFirst ?? []), ...(spec.line === undefined ? {} : { line: spec.line }) },
     fallible: spec.fallible ?? null,
     spread: spec.spread ?? null,

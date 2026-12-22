@@ -30,6 +30,12 @@ export type MechanicRole = "defining" | "risk";
 export type AmountNow = { readonly n: number; readonly after: string };
 
 /**
+ * What a card or a relic is worth to one run's deck, in health a fight, 0 for one not worth the draws it takes; `gold`,
+ * what a piece of gold is worth.
+ */
+export type Prices = { readonly card: (card: CardId, upgraded: boolean) => number; readonly relic: (relic: RelicId) => number; readonly gold: number };
+
+/**
  * What a module's public event is about, each part where the module knows it (HG; ask T7-mech-about): the card that did
  * it, the place it stands in the module's own order (delve's block, from 0), the enemy it touched. A screen stamps the
  * enemy, flies the card from its place and moves the place's numbers on the event's own cue; the narration names none
@@ -464,6 +470,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * it does not fire. Absent: none.
    */
   readonly cardWorth?: (game: Game, card: CardId, upgraded: boolean) => number;
+  /**
+   * What the players that measure the game take, buy, upgrade and take out by, where a card is worth what the rest of
+   * the deck makes of it. Defining only. Absent: the run policy's table.
+   */
+  readonly prices?: (game: Game, deck: readonly { readonly card: CardId; readonly upgraded: boolean }[], relics: readonly RelicId[], act: number) => Prices;
   /**
    * What a Habit in hand is worth in play for the rest of the fight after this turn, in the leaf's unit, by what this
    * module makes it do. The search tries a Habit for one turn and counts turns by the case's steps, which sees nothing of

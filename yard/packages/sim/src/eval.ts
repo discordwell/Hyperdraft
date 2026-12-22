@@ -820,7 +820,8 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   for (const uid of enc.piles.discard) if (defOf(es.game, es.run, uid).type === "junk") junk++;
   for (const uid of enc.piles.window) if (defOf(es.game, es.run, uid).type === "junk") junk++;
   v += w.junk * junk;
-  v += w.delayed * enc.delayed.length;
+  // A module that keeps the lines set for next turn (core Mechanic.lines) says in `value` what each will do.
+  if (es.game.rules.mechanics.defining.lines === undefined) v += w.delayed * enc.delayed.length;
   v += w.carried * enc.player.energy;
   // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (core `mechWonValue`), not the
   // open state's own worth, part of which is the fight yet to come.

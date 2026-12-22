@@ -87,9 +87,10 @@ export type PolicyTable = {
 /**
  * The policy a bot plays: the table's weights (with any overrides) and rates. `removesNone`: the player removes no card
  * at the Fence (BotSpec.removesNone), so a Fence visit is priced with no removal. `readsDeck`: as its table says
- * (PolicyTable.readsDeck).
+ * (PolicyTable.readsDeck). `ownPrices`: no table was asked for, so a game whose module prices what joins a deck is read
+ * by those prices (core Mechanic.prices).
  */
-export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRates; readonly deckOverrides?: RunWeights; readonly removesNone?: boolean; readonly readsDeck?: true };
+export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRates; readonly ownPrices?: true; readonly removesNone?: boolean; readonly readsDeck?: true };
 
 /** The rates a policy prices with in the deck the run holds: read in that deck where its table says (deckRates). */
 export function ratesIn(game: Game, p: Pick<RunPolicy, "rates" | "readsDeck">, deck: readonly DeckCard[], relics: readonly string[]): PlayRates {
@@ -134,7 +135,7 @@ function countKey(c: Count): string {
       return `differentSymbols.${c.in}`;
     case "statusStacks":
       // Keep the aggregate key as a fallback for older fitted tables, while
-      // allowing deckPolicy to distinguish player Grit from enemy marks.
+      // telling the player's Grit from an enemy's marks.
       return `statusStacks.${c.status}.${c.target.sel}`;
     case "playedThisTurn":
       return c.only === "drink" ? "playedThisTurn.drink" : "playedThisTurn";
@@ -219,7 +220,7 @@ type Given = { block: number; grit: number };
 export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x: Features, at: When = "play", before: Readonly<Given> = { block: 0, grit: 0 }): void {
   const enemies = rates.counts["enemies"] ?? 1.5;
   const given: Given = { ...before };
-  // Grit adds to every hit. Only a reading that projects how much the deck holds (deckPolicy) prices it into the hits.
+  // Grit adds to every hit, where the table says how much the player holds.
   const held = rates.counts["statusStacks.grit.player"];
   // Read in a deck (deckRates), an operation is priced by what it does; a table fitted on faces alone keeps the
   // features it was fitted on (an unnamed operation as `misc`, no window of the card's own).
