@@ -588,10 +588,20 @@ class Game:
     def ember(self, seat: int, card: Card, target: int = 0) -> None:
         """What the card does when burned, as often as ``seat``'s Embers happen."""
         d = CARDS[card.key]
-        if d.ember is not None:
-            for _ in range(self.embers(seat)):
-                d.ember(self, seat, card, target)
-                self.settle()
+        if d.ember is None:
+            return
+        foe = self.sides[1 - seat]
+        for _ in range(self.embers(seat)):
+            whole = {m.id: m.hp for m in foe.board} if self._lit(seat, "chill") else None
+            d.ember(self, seat, card, target)
+            for m in foe.board if whole else ():
+                if m.hp < whole.get(m.id, 0):
+                    self.freeze(m.id)
+            self.settle()
+
+    def _lit(self, seat: int, what: str) -> bool:
+        """Whether a stone of ``seat``'s has this Glow."""
+        return any(not x.down and (glow := CARDS[x.card.key].glow) and what in glow for x in self.sides[seat].hearth)
 
     def ember_somewhere(self, seat: int, card: Card) -> None:
         """The card's Ember, with a question where it goes when it needs a target."""

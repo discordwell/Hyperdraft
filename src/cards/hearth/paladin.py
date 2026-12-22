@@ -47,8 +47,9 @@ def _shielded(g, me, m, t):
         g.buff(x, 0, 0, 8)  # Shield
 
 
-minion(P, "fox_guard", "Fox Guard", 2, 2, 2, "Taunt. When played: Give another of your minions Shield.",
-       "kamigawa/inari_ascendant_foxguard", "Taunt", target="own:minion", play=_shielded)
+minion(P, "fox_guard", "Fox Guard", 2, 2, 2,
+       "Taunt. When played: Give another of your minions Shield. Glow: Your hero power costs 1 less.",
+       "kamigawa/inari_ascendant_foxguard", "Taunt", target="own:minion", play=_shielded, glow={"power_price": 1})
 
 
 def _oath(a, h):

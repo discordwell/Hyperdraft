@@ -30,8 +30,8 @@ def _bolt(g, me, src, t):
     g.dim_next(me, 1)
 
 
-spell(S, "thunder_bolt", "Thunderbolt", 1, "Deal {3} damage to any target. Dim 1.", "kamigawa/path_to_exile", _bolt,
-      "any:character")
+spell(S, "thunder_bolt", "Thunderbolt", 1, "Deal {3} damage to any target. Dim 1. Ember: The same.",
+      "kamigawa/path_to_exile", _bolt, "any:character", ember=_bolt, ember_target="any:character")
 
 
 def _storm(g, me, src, t):

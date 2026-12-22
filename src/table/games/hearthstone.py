@@ -31,7 +31,7 @@ def printed(d: Def, bonus: int = 0) -> dict[str, Any]:
     out = {"text": text, "in_play": parts[0].strip(), "ember": None, "glow": None, "trap": None}
     for name, text in zip(parts[1::2], parts[2::2]):
         text = text.strip()
-        if name == "Glow" and text == "The same.":
+        if text == "The same.":
             text = out["in_play"]
         out[name.lower()] = text
     return out
