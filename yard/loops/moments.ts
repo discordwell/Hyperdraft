@@ -3,8 +3,10 @@
 // come to, with the deck and the health such a run has: act 3 is seen in a game's first hour, and not after two of play.
 
 import type { Manifest } from "../packages/core/node/manifest.ts";
+import { packUrl } from "../packages/core/node/manifest.ts";
 import type { GameState } from "../packages/core/src/index.ts";
 import { caseDef } from "../packages/core/src/index.ts";
+import { loadShellClient } from "../packages/shell/node/load.ts";
 import type { Heads } from "./heads.ts";
 import { coreIn, headsOf } from "./heads.ts";
 import type { E, S } from "./own-player.ts";
@@ -61,8 +63,8 @@ export function walkMoments(e: E, heads: Heads, content: unknown, seed: number, 
   const over = (end: Walked["end"]): Walked => ({ seed, moments, end, healed: o.heal === true });
   for (let n = 0; n < CAP; ) {
     const name = nameOf(e, s, content);
+    if (o.heal === true) s = healed(e, s);
     if (name !== was) {
-      if (o.heal === true) s = healed(e, s);
       moments.push({ n: moments.length + 1, name, state: s, after: n });
       was = name;
       if (o.until !== undefined && performance.now() > o.until) return over("cut");
@@ -85,23 +87,19 @@ export function walkMoments(e: E, heads: Heads, content: unknown, seed: number, 
 }
 
 /** The most a person waits for a moment to be found by honest play, and then by a hero healed on the way. */
-const HONEST_MS = 30_000;
-const HEALED_MS = 30_000;
+const HONEST_MS = 20_000;
+const HEALED_MS = 40_000;
 
 export class Runs {
   readonly walked: Walked[] = [];
   private readonly e: E;
   private readonly heads: Heads;
   private readonly content: unknown;
-  private constructor(e: E, heads: Heads, content: unknown) {
+  constructor(e: E, heads: Heads, content: unknown) {
     this.e = e;
     this.heads = heads;
     this.content = content;
   }
-  static async of(m: Manifest, e: E, content: unknown): Promise<Runs> {
-    return new Runs(e, await headsOf(m, e), content);
-  }
-
   /** The run of `seed`, played once. */
   run(seed: number): Walked {
     const had = this.walked.find((w) => w.seed === seed && !w.healed);
@@ -134,4 +132,11 @@ export class Runs {
     const far = this.walked.flatMap((w) => w.moments.slice(-1)).map((x) => x.name).sort().at(-1);
     return { none: `no run came to "${words}" in ${(HONEST_MS + HEALED_MS) / 1000} s of play; the furthest ended at: ${far ?? "nothing"}` };
   }
+}
+
+/** The runs of a game, played through its client's engine: a state of theirs is one its page takes. */
+export async function runsOf(m: Manifest): Promise<Runs> {
+  const e = (await loadShellClient(m)).engine as unknown as E;
+  const pack = ((await import(packUrl(m))) as Readonly<Record<string, { readonly content?: unknown }>>)[m.pack.export];
+  return new Runs(e, await headsOf(m, e), pack?.content);
 }
