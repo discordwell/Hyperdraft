@@ -9,8 +9,8 @@ A move's id is the core's act with colons: ``strike:a07:base``. How a hand makes
 | Kind        | Source                         | Where it is put (``placement``) or on what (``targets``)        |
 |-------------|--------------------------------|-----------------------------------------------------------------|
 | ``mine``    | your figure                    | ``ground0..2``: that lane's ground                              |
-| ``hit``     | your figure                    | ``base0..2`` (that column), ``torch0..2``, or a mob             |
-| ``strike``  | a mob                          | the same, and ``p1``/``p2`` for a monster inside the other base |
+| ``hit``     | your figure                    | ``base0..2`` (that column), ``torch0..2``, a mob, or the other figure ``p1``/``p2`` where it can be reached |
+| ``strike``  | a mob                          | the same                                                        |
 | ``work``    | a worker                       | ``ground0..2``                                                  |
 | ``step``    | a mob                          | ``lane0..2``                                                    |
 | ``play``    | a card in hand                 | ``lane0..2``, ``sq0..8`` (own base), ``foe0..8`` (the other base), a piece, or nothing |
@@ -76,33 +76,34 @@ def title(w: C.World, pid: str) -> str:
 
 
 def spot(place: str) -> str:
+    """Where a place is: "in the cave", "on the front hills square of your base"."""
     n = int(place[-1])
     if place.startswith("lane"):
-        return f"the {C.LANES[n]}"
-    side = "their base" if place.startswith("foe") else "your base"
-    return f"the {ROW[n // 3]} square of {side} on the {C.LANES[n % 3]} side"
+        return f"in the {C.LANES[n]}"
+    return f"on the {ROW[n // 3]} {C.LANES[n % 3]} square of {'their' if place.startswith('foe') else 'your'} base"
 
 
-def _changes(w: C.World, after: C.World, me: int) -> str:
-    """What an act did to health, in numbers: the pieces, then the players."""
+def _changes(w: C.World, after: C.World, me: int, aim: Optional[str] = None) -> str:
+    """What an act did to health, in numbers: what it was aimed at, then the other side, then your own."""
     out = []
-    for pid, p in w.pieces.items():
-        now = after.pieces.get(pid)
-        if now is None:
-            out.append(f"{'your ' if p.owner == me else ''}{title(w, pid)} {p.hp} → 0")
-        elif now.hp != p.hp:
-            out.append(f"{'your ' if p.owner == me else ''}{title(w, pid)} {p.hp} → {now.hp}")
-    for seat, who in ((1 - me, "their health"), (me, "your health")):
+    for p in w.pieces.values():
+        now = after.pieces.get(p.id)
+        left = 0 if now is None else now.hp
+        if left != p.hp:
+            rank = 0 if p.id == aim else 1 if p.owner != me else 3
+            out.append((rank, f"{'your ' if p.owner == me else ''}{title(w, p.id)} {p.hp} → {left}"))
+    for seat in (1 - me, me):
+        mine = seat == me
         a, b = w.seats[seat], after.seats[seat]
         if b.deaths > a.deaths:
-            out.append(f"{'they wake' if seat != me else 'you wake'} in the Bed at {b.hp}")
+            out.append((4 if mine else 2, f"{'you wake' if mine else 'they wake'} in the Bed at {b.hp}"))
         elif a.hp != b.hp:
-            out.append(f"{who} {a.hp} → {max(0, b.hp)}")
+            out.append((4 if mine else 2, f"{'your' if mine else 'their'} health {a.hp} → {max(0, b.hp)}"))
         if b.oil != a.oil:
-            out.append(f"{'their' if seat != me else 'your'} oil {a.oil} → {b.oil}")
+            out.append((4 if mine else 2, f"{'your' if mine else 'their'} oil {a.oil} → {b.oil}"))
     if after.over is not None:
-        out.append("you win" if after.over == me else "nobody wins" if after.over == 2 else "you lose")
-    return ", ".join(out)
+        out.append((5, "you win" if after.over == me else "nobody wins" if after.over == 2 else "you lose"))
+    return ", ".join(words for _, words in sorted(out, key=lambda x: x[0]))
 
 
 def label(w: C.World, act: tuple, after: C.World) -> str:
@@ -124,31 +125,31 @@ def label(w: C.World, act: tuple, after: C.World) -> str:
         elif target == "torch":
             at = f"out the torch in the {C.LANES[lane]}"
         elif target == "you":
-            at = "the other player"
+            at = "the other player" + (f" in the {C.LANES[lane]}" if lane is not None else "")
         else:
             at = f"their {title(w, target)}"
             if kind == "hit" and w.pieces[target].lane is not None and w.pieces[target].lane != lane:
                 at += f" in the {C.LANES[lane]}"
-        did = _changes(w, after, me)
+        did = _changes(w, after, me, target)
         return f"{who} {verb} {at}" + (f" ({did})" if did else "")
     if kind == "craft":
         cost = materials(C.recipe_cost(w, me, act[1]))
-        return f"Craft a {act[1].capitalize()} for {cost}: {spot(act[2])}"
+        return f"Craft a {act[1].capitalize()} {spot(act[2])} for {cost}"
     if kind == "play":
         name, at = w.names[act[1]], act[2]
         if at is None:
             did = _changes(w, after, me)
             return f"Play {name}" + (f" ({did})" if did else "")
         if at in w.pieces:
-            did = _changes(w, after, me)
+            did = _changes(w, after, me, at)
             return f"Play {name} on {'your' if w.pieces[at].owner == me else 'their'} {title(w, at)}" + (f" ({did})" if did else "")
-        return f"Play {name} in {spot(at)}" if C.card(name).kind != C.EVENT else f"Play {name} on {spot(at)}"
+        return f"Play {name} {spot(at)}"
     source = w.names[w.ask.source]
     if act[1] in w.pieces:
         return f"{source}: choose {'your' if w.pieces[act[1]].owner == me else 'their'} {title(w, act[1])}"
     if act[1] in w.names:
         return f"{source}: choose {w.names[act[1]]} from their hand"
-    return f"{source}: choose {spot(act[1])}"
+    return f"{source}: a Wall {spot(act[1])}"
 
 
 def _hand_ground(act: tuple, w: C.World, seat: str) -> dict[str, Any]:

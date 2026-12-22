@@ -22,8 +22,6 @@ NAMES = {
     "compleated": ("Compleated Dominion", "Oil that no Bed wakes you from, and three praetors behind it."),
     "horrors": ("Box of Horrors", "Things that strike from the dark, steal your hand and put out your torches."),
 }
-FACES = {"builder": "Iron Golem", "miner": "Diamond Sword", "raider": "Creeper", "compleated": "Atraxa, Grand Unifier",
-         "horrors": "The Man from the Fog"}
 
 
 def _named(amounts: tuple) -> dict[str, int]:
@@ -40,7 +38,7 @@ class Minecraft(TableGame):
     id, name, port = "minecraft", "Minecraft", PORT
 
     def decks(self) -> list[Deck]:
-        return [Deck(key, NAMES[key][0], NAMES[key][1], FACES[key]) for key in DECKS]
+        return [Deck(key, NAMES[key][0], NAMES[key][1]) for key in DECKS]
 
     def first_match(self) -> tuple[str, str]:
         return "raider", "miner"
