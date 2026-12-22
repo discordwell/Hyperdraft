@@ -8,7 +8,7 @@ import { applyCardEv, emptyCage } from "../../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../../mechanics/cage/tuning.ts";
 import { KINDS } from "../../mechanics/cage/cards.ts";
 import type { KindKey, KindOp } from "../../mechanics/cage/cards.ts";
-import type { CageEvent, CagePort, CageState, CageTuning, FoeSign, RuleCtx, Tally, ThingClass, ThingView, TrophyKey, Trophies } from "../../mechanics/types.ts";
+import type { CageEvent, CagePort, CageState, CageTuning, FoeSign, RuleCtx, ThingClass, ThingView, TrophyKey, Trophies } from "../../mechanics/types.ts";
 import { TROPHY_KEYS, key } from "../../mechanics/types.ts";
 
 /** A thing as a test writes it. `fright` may run past `nerve`: the rest is its panic. `hit` is its shown hit. */
@@ -23,7 +23,6 @@ export type ThingSpec = {
   /** SCP-173's and SCP-096's rules (types.ts `ThingData`). */
   readonly still?: true;
   readonly shy?: number;
-  readonly tally?: Tally;
   readonly hit?: number;
   readonly times?: number;
 };
@@ -40,7 +39,6 @@ export type FakeThing = {
   readonly counts: number;
   readonly still: boolean;
   readonly shy: number;
-  readonly tally: Tally | undefined;
   /** Its shown hit: a test changes it to stand for a new intent. */
   hit: number;
   readonly times: number;
@@ -125,7 +123,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     if (fright > sp.nerve) s.panic[key(uid)] = fright - sp.nerve;
     return {
       uid, enemy: sp.enemy ?? `thing${uid}`, nerve: sp.nerve, left: sp.nerve - Math.min(fright, sp.nerve), push: sp.push,
-      cls: sp.cls ?? "safe", hides: sp.hides ?? false, counts: sp.counts ?? 0, still: sp.still ?? false, shy: sp.shy ?? 0, tally: sp.tally, hit: sp.hit ?? 0, times: sp.times ?? 1,
+      cls: sp.cls ?? "safe", hides: sp.hides ?? false, counts: sp.counts ?? 0, still: sp.still ?? false, shy: sp.shy ?? 0, hit: sp.hit ?? 0, times: sp.times ?? 1,
       cornered: 0, count: 0, star: false, stars: 0, hesitating: false,
     };
   });
@@ -156,7 +154,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
   const view = (x: FakeThing): ThingView => ({
     uid: x.uid, enemy: x.enemy, nerve: x.nerve, left: x.left, push: x.push, cls: x.cls, hides: x.hides, counts: x.counts,
     hit: x.hit, times: x.times, blow: x.hesitating ? 0 : hits(x.uid) * x.times, bonus: x.cornered + x.count, star: x.star, stars: x.stars,
-    ...(x.still ? { still: true as const } : {}), ...(x.shy > 0 ? { shy: x.shy } : {}), ...(x.tally === undefined ? {} : { tally: x.tally }),
+    ...(x.still ? { still: true as const } : {}), ...(x.shy > 0 ? { shy: x.shy } : {}),
   });
   const port: CagePort = {
     things: () => board.map(view),

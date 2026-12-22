@@ -205,7 +205,6 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
       bars: cage.bars,
       push: cage.push,
       pays: cage.pays,
-      own: cage.own,
       door: cage.door,
       block: r.state.screen.enc.player.block,
       hp: r.state.run.hp,

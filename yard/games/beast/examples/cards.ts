@@ -600,31 +600,6 @@ const fieldGrey: ModuleExample = {
   ],
 };
 
-// ---- cage.tally: a thing that counts his cards -------------------------------------------------------------------------
-
-const tallyCounts: ModuleExample = {
-  id: "tally-counts",
-  title: "The Thing up the Flagpole counts the extra cards he draws: the first is free, and three more give the cage 1, 2 and 3 panic. Duck halves it, the empty cage keeps it, and the next turn it counts from none",
-  teaches: [],
-  setup: room("a3_pole", [card("Gift", "gift_card"), card("Count1", "head_count"), card("Count2", "head_count"), card("Count3", "head_count"), D(1), S(1), S(2), B(1), B(2), D(2), HELLO, B(3), S(3)], { P: 1, M: 2 }),
-  script: [
-    expect(shown("own", 0), shown("nextDraw", null)),
-    play("Gift"),
-    expect(shown("own", 0), shown("nextDraw", 1)),
-    // Head Count draws a card, and none more for an empty cage.
-    play("Count1"),
-    expect(said("rattled:1/Count1", "idle:0/Count1"), shown("own", 1), shown("nextDraw", 2)),
-    play("Count2"),
-    play("Count3"),
-    expect(said("rattled:3/Count3", "idle:0/Count3"), shown("own", 6), shown("nextDraw", 4), shown("push", 0)),
-    play("Duck1"),
-    expect(said("calmed:3/Duck1"), shown("own", 3)),
-    end(),
-    // The five he is dealt are not counted.
-    expect({ check: "turn", is: 2 }, shown("own", 3), shown("nextDraw", null)),
-  ],
-};
-
 // ---- cage.out: a thing that gets out without a burst ---------------------------------------------------------------------
 
 const slipsOut: ModuleExample = {
@@ -754,6 +729,6 @@ export const CARD_EXAMPLES: readonly ModuleExample[] = [
   stillWatched,
   shyFaced,
   hitsAimed,
-  tallyCounts, slipsOut,
+  slipsOut,
   workedExample,
 ];

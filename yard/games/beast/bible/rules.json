@@ -217,15 +217,6 @@
       ]
     },
     {
-      "id": "cage.tally",
-      "by": "cage",
-      "text": "A thing can count the extra cards you draw while it is loose. It says how many a turn are free. Every one past those gives the cage panic of its own, 1 more than the last: 1, then 2, then 3. It pushes with what is in the cage. A burst or an empty cage leaves it: only calming the cage or a shut door takes it off.",
-      "kind": "exact",
-      "examples": [
-        "tally-counts"
-      ]
-    },
-    {
       "id": "cage.picks",
       "by": "cage",
       "text": "A card you aim can go on any loose thing, and something else may step in front of it. One that acts on it twice or more counts each time as a card you aim at it, and its Loud lands once. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits.",

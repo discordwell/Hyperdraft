@@ -47,7 +47,6 @@ export const THING = {
   eyes: { nerve: 29, push: 11, hits: [8, 6, 12] },
   counting: { nerve: 68, push: 23, hits: [6, 8, 4, 14] },
   caller: { nerve: 30, push: 10, hits: [5, 3] },
-  typist: { nerve: 30, push: 5, hits: [4] },
 } as const;
 
 const THINGS: readonly EnemyDef[] = [
@@ -60,8 +59,6 @@ const THINGS: readonly EnemyDef[] = [
   thing("counting", "The Counting Man", THING.counting.nerve, { push: THING.counting.push, cls: "keter", counts: 1 }, [move("One", [hit(6)]), move("Two", [hit(8)]), move("Three", [hit(4, 2)]), move("Four", [hit(14)])]),
   // A boss that calls the first thing of his case's call list on his second move.
   thing("caller", "The Caller", THING.caller.nerve, { push: THING.caller.push, cls: "keter" }, [move("Shove", [hit(5)]), move("Call", [hit(3), toCage("call", 0)])]),
-  // A thing that counts the extra cards he draws (types.ts `Tally`).
-  thing("typist", "The Typist", THING.typist.nerve, { push: THING.typist.push, cls: "safe", tally: { of: "drawn", free: 1 } }, [move("Clatter", [hit(4)])]),
 ];
 
 export type ThingKey = keyof typeof THING;
@@ -112,7 +109,6 @@ const FIGHTS: readonly CaseDef[] = [
   // One of each class: a Keter, a Euclid and a Safe thing.
   fight("mixed", ["eyes", "guard", "moth"]),
   // A moth beside a thing that counts the cards he draws.
-  fight("typing", ["moth", "typist"]),
   // A room that a wave of two moths walks into as it is cleared.
   fight("wave", ["moth"], { waves: [["moth", "moth"]] }),
 ];

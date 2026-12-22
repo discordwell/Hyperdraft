@@ -304,7 +304,6 @@ function afterPlay(a: Act, was: BeastObs) {
     bars: view.bars,
     push: view.push,
     pays: view.pays,
-    own: view.own,
     door: view.door,
     hp: a.after.run.hp,
     block: a.after.screen.block,
