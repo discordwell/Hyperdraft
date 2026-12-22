@@ -103,7 +103,7 @@ def position(board: dict[str, Any]) -> str:
 
 
 def _places(board: dict[str, Any]) -> dict[str, str]:
-    """Where each card lies: card id -> "your hand", "their minions"."""
+    """Where each card lies: card id -> "your hand", "their minions", or what it is on."""
     cards, where = board.get("cards", {}), {}
 
     def walk(part: Any, path: str) -> None:
@@ -121,27 +121,32 @@ def _places(board: dict[str, Any]) -> dict[str, str]:
     for side, word in (("you", "your"), ("foe", "their")):
         walk(board.get(side), word)
     walk({k: v for k, v in board.items() if k not in ("you", "foe", "cards")}, "")
+    for id_, known in cards.items():
+        under = known.get("on") if isinstance(known, dict) else None
+        if id_ not in where and isinstance(under, str) and under in cards:
+            where[id_] = f"on [{short(under)}]"
     return where
 
 
-def _numbers(part: Any, cards: dict[str, Any], path: str = "") -> dict[str, Any]:
+def _numbers(part: Any, cards: dict[str, Any], unsaid: frozenset[str], path: str = "") -> dict[str, Any]:
     """The plain values of a side by their path."""
     if isinstance(part, dict) and not _is_unsure(part):
         found: dict[str, Any] = {}
         for key, v in part.items():
-            if key not in ("id", "art"):
-                found.update(_numbers(v, cards, f"{path} {key}".replace("_", " ").strip()))
+            if key not in ("id", "art") and key not in unsaid:
+                found.update(_numbers(v, cards, unsaid, f"{path} {key}".replace("_", " ").strip()))
         return found
     if isinstance(part, list) or (isinstance(part, str) and part in cards):
         return {}
     return {path: part}
 
 
-def changes(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
-    """What is different between two boards of one side, in words: numbers, then cards that moved or changed."""
+def changes(before: dict[str, Any], after: dict[str, Any], unsaid: frozenset[str] = frozenset()) -> list[str]:
+    """What is different between two boards of one side, in words: numbers, then cards that moved or changed. Nothing of the
+    keys in ``unsaid``."""
     said: list[str] = []
     for side, word in (("you", "you"), ("foe", "they")):
-        was, now = _numbers(before.get(side), before["cards"]), _numbers(after.get(side), after["cards"])
+        was, now = _numbers(before.get(side), before["cards"], unsaid), _numbers(after.get(side), after["cards"], unsaid)
         diffs = [f"{k} {value(was.get(k))} -> {value(v)}" for k, v in now.items() if was.get(k) != v]
         if diffs:
             said.append(f"{word}: " + ", ".join(diffs))
@@ -153,7 +158,7 @@ def changes(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
             said.append(f"[{short(id_)}] {name}: {old.get(id_, 'new')} -> {new.get(id_, 'out of sight')}")
         elif isinstance(a, dict) and isinstance(b, dict) and not _is_unsure(b) and a != b:
             diffs = [f"{k.replace('_', ' ')} {value(a.get(k))} -> {value(v)}" for k, v in b.items()
-                     if k not in NOT_FACTS and a.get(k) != v]
+                     if k not in NOT_FACTS and k not in unsaid and a.get(k) != v]
             if diffs:
                 said.append(f"[{short(id_)}] {name}: " + ", ".join(diffs))
     return said
@@ -220,5 +225,7 @@ def no_move(moves: Iterable[Any], said: str) -> str:
     said, moves = said.strip().strip("`"), list(moves)
     if near := _near([m for m in moves if not m.disabled_reason], said):
         return "is not a move now: it could be " + "; ".join(f"{short(m.id)} ({m.label})" for m in near[:6])
-    refused = {m.disabled_reason: m for m in _near(moves, said)}
+    words = _words(said)
+    refused = {m.disabled_reason: m for m in _near(moves, said) or [
+        m for m in moves if m.disabled_reason and words[:len(_words(m.id))] == _words(m.id)]}  # refused before it says where
     return "is not a move now" + "".join(f"; {m.label}: {why}" for why, m in list(refused.items())[:3])

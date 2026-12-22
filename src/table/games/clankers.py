@@ -26,6 +26,10 @@ def picture(name: str) -> str:
 class Clankers(TableGame):
     id, name, port, hand = "clankers", "Clankers", PORT, HAND
     passing = {"State.log": []}
+    unsaid = frozenset({
+        "cost_on", "cost_alone", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
+        "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack", "why_it_may_not_attack",
+        "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid"})
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, picture(d.face)) for d in C.decks().values()]
@@ -40,8 +44,8 @@ class Clankers(TableGame):
         return deal_from(registry, setup)
 
     def heard(self, game: ClankersGame, action: Action) -> str:
-        """The other side does not hear which card of the opening hand goes back."""
-        return "Puts a card back under the deck" if action.kind == "back under" else action.label
+        """The other side does not hear which card of the opening hand goes back, and what is "their" to the one is "your" to it."""
+        return "Puts a card back under the deck" if action.kind == "back under" else re.sub(r"\b[Tt]heirs?\b|\b[Yy]ours?\b", _turned, action.label)
 
     def library(self, game: ClankersGame, seat: str) -> list[str]:
         s = game.state
@@ -199,6 +203,11 @@ class Clankers(TableGame):
         """The chance of ``seat`` once a quick player has gone on for both for as long as Hard looks ahead. To the end of the
         match it told the better line less often."""
         return play_on(game.state, SEATS.index(seat), random.Random(seed), game.state.turn + HARD.ahead)
+
+
+def _turned(whose: re.Match) -> str:
+    word = whose[0]
+    return word.replace("their", "your").replace("Their", "Your") if word[0] in "tT" else word.replace("your", "their").replace("Your", "Their")
 
 
 def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
