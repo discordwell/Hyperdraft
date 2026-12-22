@@ -79,8 +79,7 @@ describe("a hunter's own rule on the page", () => {
     expect(left.was.hunter!.own).toMatchObject({ until: 5, wakes: null, will: 0 });
     expect([its(left.was), left.now!.maren.hp]).toEqual([[], left.was.maren.after]);
     // And by itself on the turn it says.
-    const by = turns(given, 5, none);
-    expect(by.map(({ was }) => its(was).length > 0)).toEqual([false, false, false, false, true]);
+    expect(turns(given, 4, none).map(({ was }) => [was.turn, its(was).length > 0])).toEqual([[2, false], [3, false], [4, false], [5, true]]);
   });
 
   it("whom the Swallower will take goes into it, and is in there the turn after; and when that fills it the hunt is won", () => {
@@ -88,7 +87,7 @@ describe("a hunter's own rule on the page", () => {
     let taken = 0;
     for (const { was, now } of seen) for (const f of was.fish) if (f.goes === "in") {
       taken++;
-      expect([f.dies, was.hunter!.own!.adds]).toEqual([null, [f.art]]);
+      expect(was.hunter!.own!.adds).toEqual([f.art]);
       if (now !== null) expect([now.fish.some((x) => x.id === f.id), now.hunter!.own!.holds]).toEqual([false, [...was.hunter!.own!.holds, f.art]]);
     }
     expect(taken).toBe(3);

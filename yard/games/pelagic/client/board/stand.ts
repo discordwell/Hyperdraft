@@ -20,17 +20,18 @@ export const fishSize = (f: Pick<Fish, "art">): Size => sizeOf(f.art, "fish");
 export const kinSize = (k: Pick<Kin, "art">): Size => sizeOf(k.art, "kin");
 
 type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art">;
-/** Whether a phone has no room for the hunter's rule in words: its kin stand right under its life, or will, and it is more than two rows. */
-export const folds = (b: Pick<Board, "kin" | "comes" | "hunter">, m: Measure): boolean => {
-  const own = b.hunter?.own ?? null;
-  return m.phone && own !== null && b.kin.length + b.comes.length > 0 && (own.says.length > 42 || own.count !== null || own.now !== null);
-};
+/**
+ * Whether a phone has no room under its life for the hunter's rule in words: his kin stand there, or will. It is one row at
+ * the top of the water then, of what is so now (kin and their numbers stood under the whole of it, the Hooded Seal's page, 2026-12-22).
+ */
+export const folds = (b: Pick<Board, "kin" | "comes" | "hunter">, m: Measure): boolean =>
+  m.phone && b.hunter !== null && b.hunter.own !== null && !atTheTop(b.hunter) && (b.kin.length + b.comes.length > 0 || b.hunter.own.word === "barrels");
 
 /**
  * The kin's places below the hunter: strikers to the front, eaters by the seabed, the rest behind, the turned ones along the top.
  * `more`: who else is to stand among them. Where a rule of the hunter's own is written under its life, the rest stand under that.
  */
-export function homes(b: Pick<Board, "kin" | "comes" | "hunter">, m: Measure, more: readonly Homed[] = []): ReadonlyMap<number, Pt> {
+export function homes(b: Pick<Board, "kin" | "hunter">, m: Measure, more: readonly Homed[] = []): ReadonlyMap<number, Pt> {
   const kin: readonly Homed[] = [...b.kin, ...more];
   const under = !m.phone && b.hunter !== null && b.hunter.own !== null;
   const at = new Map<number, Pt>();
@@ -44,16 +45,14 @@ export function homes(b: Pick<Board, "kin" | "comes" | "hunter">, m: Measure, mo
   // One that lies turned now and will strike when it wakes stands taller than a row: they go two deep.
   const deep = n > 3 || (n > 1 && strikes.some((k) => k.tapped));
   const pitch = n < 2 ? 0 : Math.min(92, 216 / (n - 1));
-  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : 176) : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
+  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : under ? 160 : 176) : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) }));
   // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
   const eat = m.phone ? 208 : 178;
   eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * eat : ((i + 1) % 3) * eat + 40), y: y(i < 3 ? 604 : 494) }));
   const feeding = Math.min(3, eats.length);
   const near = deep ? m.front + (m.phone ? 336 : 300) : n > 0 ? m.front + 150 : m.front - 110;
   const low = slept.length > 0 || deep;
-  // A phone's rule is a row under the life they crowd up to, or two.
-  const rule = !m.phone || b.hunter === null || b.hunter.own === null ? 0 : folds(b, m) ? 16 : 34;
-  const high = { x: W - 62, y: (slept.length > 0 ? 430 : 412) + rule, to: near };
+  const high = { x: W - 62, y: slept.length > 0 ? 430 : 412, to: near };
   const deeper = { x: W - 62, y: low && !under ? 602 : 540, to: eats.length > 0 ? m.front - 60 + (feeding - 0.5) * eat : near };
   const rows = under ? [deeper, high] : [high, deeper];
   // No closer than their numbers are wide, which a small phone writes large beside them.
@@ -69,7 +68,7 @@ export function homes(b: Pick<Board, "kin" | "comes" | "hunter">, m: Measure, mo
 }
 
 /** Where each of hers that the plan has stand on the hunt's side comes to stand there, by its id: beside the kin there are, in nobody's way. */
-export function landsAt(b: Pick<Board, "fish" | "kin" | "comes" | "hunter">, m: Measure): ReadonlyMap<number, Pt> {
+export function landsAt(b: Pick<Board, "fish" | "kin" | "hunter">, m: Measure): ReadonlyMap<number, Pt> {
   const over = b.fish.filter((f) => f.goes === "over");
   const at = homes(b, m, over.map((f, i): Homed => ({ uid: -1 - i, does: "wait", tapped: false, art: f.art })));
   return new Map(over.map((f, i) => [f.id, at.get(-1 - i)!]));

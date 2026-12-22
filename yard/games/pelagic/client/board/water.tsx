@@ -1076,7 +1076,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
         {!u.phone && intents}
       </div>
       {under && (
-        <div style={{ position: "absolute", right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3, display: "flex", flexDirection: folds(b, u) ? "row-reverse" : "column", alignItems: folds(b, u) ? "center" : "flex-end", gap: 3, pointerEvents: "none", zIndex: 3 }}>
+        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: 3, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : v?.second != null ? 92 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3, flexDirection: "column", alignItems: "flex-end" }) }}>
           {rule}
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{intents}{meal}</span>
         </div>
@@ -1135,18 +1135,19 @@ function Meal(props: { readonly eats: EatView; readonly size: number }) {
   );
 }
 
-/** The rule that is true in this hunt alone, whole, and what it counts by its side. With no `width` it is only what is so now, and a tap says the rest. */
+/** The rule that is true in this hunt alone, whole, and what it counts by its side. With no `width` it is one row: what is so now, or the rule where that is short; a tap says the rest. */
 function OwnRule(props: { readonly own: Own; readonly size: number; readonly width: number | null }) {
   const { says, count, then, wakes } = props.own;
   const now = wakes === null ? props.own.now : `This wakes it: it strikes from turn ${wakes}.`;
   const tip = useTip({ title: "Its own rule", line: now === null ? says : `${says} ${now}` });
-  // Kin and their numbers stood under the whole of it at 844 by 390 (the Hooded Seal's page, 2026-12-22).
-  if (props.width === null)
+  if (props.width === null) {
+    const short = [wakes === null ? props.own.now : "This wakes it", says].find((x) => x !== null && x.length <= 42) ?? "Its own rule";
     return (
       <span {...tip} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-        {wakes !== null ? "This wakes it" : count !== null ? <>{count.n}{then !== null && ` → ${then}`}{count.of === null ? ` ${count.what}` : ` of ${count.of}`}</> : (now?.replace(/\.$/, "") ?? "Its own rule")}
+        {count === null ? short.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? count.what : `of ${count.of}`}`}
       </span>
     );
+  }
   return (
     <span data-region="own-rule" className="display" style={{ display: "flex", flexDirection: "column", gap: ".25em", width: props.width, padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
       <span>{says}</span>
