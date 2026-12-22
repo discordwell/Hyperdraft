@@ -123,7 +123,7 @@ def weigh(rules: TableGame, game: Any, seat: str, lines: Sequence[Line], seed: i
     for round_ in range(1, rounds + 1):
         ends = began + (until - began) * round_ / rounds
         wanted = tries or rules.enough
-        most = max(1 if tries else FEWEST, wanted // rounds // len(alive))
+        most = max(1 if tries else FEWEST, wanted // rounds // max(1, len(alive)))
         n = 0
         while going and (n < most if tries else n < FEWEST or time.monotonic() < ends and (not wanted or n < most)):
             going = dealt()
