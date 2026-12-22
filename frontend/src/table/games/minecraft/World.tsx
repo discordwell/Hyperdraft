@@ -39,7 +39,7 @@ function Spot({ name, box, label, className = '', children }: { name: string; bo
   const style = useBox(box);
   return (
     <Origin.Provider value={[box.left, box.top]}>
-      <Place name={name} className={`mc-spot ${className}`} style={style} label={label}>{children}</Place>
+      <Place exact name={name} className={`mc-spot ${className}`} style={style} label={label}>{children}</Place>
     </Origin.Provider>
   );
 }
@@ -343,17 +343,19 @@ function Clock({ board, places }: { board: McBoard; places: Places }) {
 // ── what is in the hand over the board ────────────────────────────────────────────────────────────────────────────
 
 /** What the move would come to, in the server's own words: "Wall 4 → 0", "3 wood". */
-function comesTo(label: string, kind: string): string[] {
-  if (kind === 'mine' || kind === 'work') return [`+ ${label.slice(label.indexOf(':') + 2)}`];
+function comesTo(label: string): string[] {
   const inside = /\(([^()]*)\)$/.exec(label)?.[1];
   return inside ? inside.split(', ') : [];
 }
+
+/** What a dig brings, out of "Mine the forest: 3 wood". */
+const digs = (label: string): Mats => Object.fromEntries([...label.matchAll(/(\d+) (\w+)/g)].flatMap(([, n, what]) => (STUFFS as readonly string[]).includes(what) ? [[what, Number(n)]] : []));
 
 /** What letting go here does, beside the place it is about. */
 function Says() {
   const { sent, aim, aimed, el } = usePlay<McBoard>();
   const own = useRef<HTMLDivElement>(null);
-  const says = aimed && !sent ? comesTo(aimed.label, aimed.kind) : [];
+  const says: ReactNode[] = !aimed || sent ? [] : /mine|work/.test(aimed.kind) ? [<>+<Bits of={digs(aimed.label)} /></>] : comesTo(aimed.label);
   useLayoutEffect(() => {
     const box = own.current;
     const at = aim && el(aim)?.getBoundingClientRect();
@@ -366,7 +368,7 @@ function Says() {
     box.style.left = `${Math.max(6, Math.min(home.width - w - 6, x - w / 2))}px`;
     box.style.top = `${Math.max(44, at.top - home.top - box.offsetHeight - 34)}px`;
   });
-  return says.length ? <div ref={own} className="mc-says" key={says.join()}>{says.map((s) => <span key={s}>{s}</span>)}</div> : null;
+  return says.length ? <div ref={own} className="mc-says" key={aimed?.id}>{says.map((s, i) => <span key={i}>{s}</span>)}</div> : null;
 }
 
 /** The marks on the ground for what is held, and under who may still act. */
