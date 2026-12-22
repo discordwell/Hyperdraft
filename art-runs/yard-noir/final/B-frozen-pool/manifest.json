@@ -385,6 +385,24 @@
     "contact"
    ]
   },
+  "commissioner_haig": {
+   "height": 0.4368,
+   "canvas": [
+    863,
+    908
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4807,
+    0.1756,
+    0.0805
+   ]
+  },
   "committee_lady": {
    "height": 0.3947,
    "canvas": [
@@ -403,6 +421,24 @@
     0.0887
    ]
   },
+  "counselor_rooke": {
+   "height": 0.4705,
+   "canvas": [
+    930,
+    978
+   ],
+   "baseline": 974,
+   "anchor": 487,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5081,
+    0.213,
+    0.0753
+   ]
+  },
   "coyle": {
    "height": 0.4536,
    "canvas": [
@@ -416,6 +452,24 @@
     "idle",
     "attack",
     "hit"
+   ]
+  },
+  "cyril_voss": {
+   "height": 0.4116,
+   "canvas": [
+    813,
+    856
+   ],
+   "baseline": 852,
+   "anchor": 426,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5232,
+    0.195,
+    0.0903
    ]
   },
   "debtor": {
@@ -554,6 +608,24 @@
     "contact"
    ]
   },
+  "deputy": {
+   "height": 0.4368,
+   "canvas": [
+    863,
+    908
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5206,
+    0.2009,
+    0.0723
+   ]
+  },
   "diver": {
    "height": 0.462,
    "canvas": [
@@ -652,6 +724,24 @@
     0.5093,
     0.2337,
     0.0791
+   ]
+  },
+  "fingers_farrow": {
+   "height": 0.4368,
+   "canvas": [
+    863,
+    908
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.539,
+    0.1701,
+    0.0766
    ]
   },
   "flatfoot": {
@@ -839,6 +929,42 @@
     0.0892
    ]
   },
+  "hired_mourner_1": {
+   "height": 0.42,
+   "canvas": [
+    830,
+    873
+   ],
+   "baseline": 869,
+   "anchor": 435,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4977,
+    0.2524,
+    0.0768
+   ]
+  },
+  "hired_mourner_2": {
+   "height": 0.4368,
+   "canvas": [
+    863,
+    908
+   ],
+   "baseline": 904,
+   "anchor": 452,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.3485,
+    0.2076,
+    0.0831
+   ]
+  },
   "hollow_man": {
    "height": 0.42,
    "canvas": [
@@ -870,6 +996,42 @@
     0.5696,
     0.235,
     0.1102
+   ]
+  },
+  "janos_sabo": {
+   "height": 0.4032,
+   "canvas": [
+    796,
+    839
+   ],
+   "baseline": 835,
+   "anchor": 417,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4692,
+    0.1857,
+    0.0937
+   ]
+  },
+  "judge_amory": {
+   "height": 0.4537,
+   "canvas": [
+    897,
+    943
+   ],
+   "baseline": 939,
+   "anchor": 470,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4557,
+    0.1996,
+    0.1004
    ]
   },
   "jungle_buzzard": {
@@ -936,6 +1098,24 @@
     0.5136,
     0.2293,
     0.0833
+   ]
+  },
+  "lt_strand": {
+   "height": 0.4326,
+   "canvas": [
+    855,
+    900
+   ],
+   "baseline": 896,
+   "anchor": 448,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.5162,
+    0.1889,
+    0.0697
    ]
   },
   "ma_mulcahy": {
@@ -1056,6 +1236,24 @@
     0.5053,
     0.1935,
     0.0744
+   ]
+  },
+  "mr_lindauer": {
+   "height": 0.3947,
+   "canvas": [
+    780,
+    821
+   ],
+   "baseline": 817,
+   "anchor": 409,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4877,
+    0.175,
+    0.0871
    ]
   },
   "mr_osgood": {
@@ -1276,6 +1474,24 @@
     "hit",
     "contact",
     "defeat"
+   ]
+  },
+  "perley_hoyt": {
+   "height": 0.4453,
+   "canvas": [
+    880,
+    926
+   ],
+   "baseline": 922,
+   "anchor": 461,
+   "facing": "left",
+   "poses": [
+    "idle"
+   ],
+   "head": [
+    0.4475,
+    0.2354,
+    0.0975
    ]
   },
   "picket_captain": {
@@ -2147,6 +2363,16 @@
    "anchor": 124,
    "facing": "left"
   },
+  "lot_telephone": {
+   "height": 0.2605,
+   "canvas": [
+    244,
+    498
+   ],
+   "baseline": 494,
+   "anchor": 98,
+   "facing": "right"
+  },
   "lottie": {
    "height": 0.399,
    "canvas": [
@@ -2271,6 +2497,21 @@
    "baseline": 755,
    "anchor": 241,
    "facing": "right"
+  },
+  "opal_finch": {
+   "height": 0.3905,
+   "canvas": [
+    368,
+    743
+   ],
+   "baseline": 739,
+   "anchor": 95,
+   "facing": "right",
+   "head": [
+    0.29,
+    0.0912,
+    0.0989
+   ]
   },
   "rosa": {
    "height": 0.399,
@@ -5241,6 +5482,21 @@
    "raining": false
   },
   "bg/case/the_wrong_husband": {
+   "raining": false
+  },
+  "bg/case/fingers_farrow_wants_your_best": {
+   "raining": false
+  },
+  "bg/case/the_wire_chief": {
+   "raining": false
+  },
+  "bg/case/five_chairs": {
+   "raining": false
+  },
+  "bg/case/the_night_exchange": {
+   "raining": false
+  },
+  "bg/case/the_wake_for_augie_sloane": {
    "raining": false
   }
  },

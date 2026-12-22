@@ -32,8 +32,8 @@ export const fortyMen: Fight = {
     waves: [wave([slot(MINER)], null), wave([slot(MINER)], null), wave([slot(MINER)], null)],
     scene: { name: "The Pay Window", pattern: null },
     beats: [
-      // Six men, 12 on Hard.
-      together(step("pay_six_men", "Pay six men", [symbols(11, "key", "book")], {
+      // Six men.
+      together(step("pay_six_men", "Pay six men", [symbols(12, "key", "book")], {
         at: 0.34, pose: "book",
         payroll: { enemy: MINER, each: EACH, down: DOWN },
         onFill: [setFlag(PAY_BOOK), { op: "reward", grant: { grant: "piece", find: { kind: "candle", name: "A drowned man's lamp", picture: "piece/taper" } } }],
