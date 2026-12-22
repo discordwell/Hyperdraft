@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Move } from '../types';
-import { TABLE, answer, endMoveOf, outOfReach, place, question, refusalOf, standingOf, tapOf, thing, waysOf } from './acting';
+import { TABLE, answer, endMoveOf, outOfReach, place, question, refusalOf, standingOf, takenUp, tapOf, thing, waysOf } from './acting';
 
 const move = (id: string, more: Partial<Move> = {}): Move => ({
   id, label: id, kind: 'play', source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [], ...more,
@@ -29,6 +29,14 @@ describe('what a hand may do with the legal moves', () => {
     expect(asked.whole.map((m) => m.id)).toEqual(['x']);
     expect([...asked.spots.keys()]).toEqual([thing('y')]);
     expect(answer(moves, held('a', thing('y')), thing('x'))).toEqual({ kind: 'move', move: moves[2] });
+  });
+
+  it('takes up a card that can only be aimed one way for that at once', () => {
+    const ninja = ['x', 'y'].map((t) => move(t, { source: 'a', placement: 'use:0', targets: [t] }));
+    expect(takenUp(ninja, 'a')).toEqual(held('a', place('use:0')));
+    expect(answer(ninja, takenUp(ninja, 'a'), thing('y'))).toEqual({ kind: 'move', move: ninja[1] });
+    expect(takenUp([...ninja, move('cast', { source: 'a' })], 'a')).toEqual(held('a'));
+    expect(takenUp([move('evoke', { source: 'a', placement: 'use:evoke' })], 'a')).toEqual(held('a'));
   });
 
   it('asks which way when a target can be hit in several', () => {

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import random
 from collections import Counter
-from typing import Any
+from typing import Any, Optional
 
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action
@@ -35,6 +35,22 @@ def picture(card: Card) -> str:
 def theirs_to_spread(g: Game, me: int) -> bool:
     """Whether the other side is putting damage counters down one by one: they are seen to fall together."""
     return g.asked is not None and g.asked.kind == "counter" and g.asked.seat != me
+
+
+def _used(before: Game, after: Game, action: Action) -> Optional[tuple[str, str]]:
+    """The Pokémon whose attack or Ability this step is, or is the last answer to, and that one's name."""
+    begun = next((b for b in after.beats if b["do"] in ("attack", "ability")), None)
+    if begun is not None:
+        if begun["name"] == "Genome Hacking":  # there was only one to take
+            theirs = before.face(before.seats[1 - before.mover].active).attacks
+            return begun["on"], next((a.name for a in theirs if a.name != "Genome Hacking"), "")
+        return begun["on"], begun["name"]
+    if (a := before.asked) is None:
+        return None
+    if before.phase == "attack":
+        name = action.label.removeprefix("Use ") if a.source == "Genome Hacking" else a.source
+        return before.seats[a.seat].active.id, name
+    return next(((m.id, a.source) for m in before.seats[a.seat].mons() if (own := before.ability(m)) and own.name == a.source), None)
 
 
 def printed(card: Card) -> dict[str, Any]:
@@ -123,7 +139,23 @@ class Pokemon(TableGame):
             elif what not in TOLD:
                 continue
             out.append(beat)
-        return out
+        return self._with_strike(before, after, action, out)
+
+    def _with_strike(self, before: Game, after: Game, action: Action, beats: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The attack or Ability that does the harm is seen before the harm is: ``strike`` names it, who uses it and whom
+        it hits. Your own counters, put down one by one, carry who puts them instead: nobody waits for each."""
+        first = next((i for i, b in enumerate(beats) if b["kind"] in ("damage", "counters")), None)
+        if first is None or (used := _used(before, after, action)) is None:
+            return beats
+        by, name = used
+        if any(m.id == beats[first]["on"] for seat in before.seats if any(m.id == by for m in seat.mons()) for m in seat.mons()):
+            return beats  # Psychic Embrace: what it costs one's own
+        if before.asked is not None and before.asked.kind == "counter" and beats[first]["kind"] == "counters" and len(beats) == 1:
+            return [{**beats[0], "by": by}]
+        hits = [b for b in beats[first:] if b["kind"] in ("damage", "counters")]
+        strike = {"kind": "strike", "by": by, "name": name, "type": TYPES[self._face(before, after, by).type],
+                  "at": list(dict.fromkeys(b["on"] for b in hits)), "n": sum(b["n"] for b in hits), "weak": bool(hits[0].get("weak"))}
+        return [*beats[:first], strike, *beats[first:]]
 
     @staticmethod
     def _face(before: Game, after: Game, mid: str) -> Card:
@@ -158,6 +190,7 @@ class Pokemon(TableGame):
                 "energy_attached_this_turn": s.attached if to_move else False,
                 "supporter_played_this_turn": s.supporter if to_move else False,
                 "stadium_played_this_turn": s.stadium if to_move else False,
+                "no_stadium_on_its_turn": s.barred >= g.turn > 0,
                 "retreated_this_turn": s.retreated if to_move else False,
                 "extra_damage_to_ex_this_turn": s.boost,
                 "knocked_out_last_turn": bool(s.fell and s.fell == g.turn - 1),
@@ -211,7 +244,7 @@ class Pokemon(TableGame):
                 most = g.dealt(whose, m, target, known["most"]) if a.most is not None else n
                 known |= {"now": n, "now_most": most, "leaves": max(0, g.left(target) - n),
                           "knocks_out": 0 < g.left(target) <= n,
-                          "weakness": bool(g.face(target).weak == card.type and n)}
+                          "weakness": bool(g.weakness(1 - whose, g.face(target)) == card.type and n)}
                 if g.attacks_twice(whose, m):  # both blows, and what they leave together
                     known |= {"attacks_twice": True, "leaves": max(0, g.left(target) - 2 * n),
                               "knocks_out": 0 < g.left(target) <= 2 * n}
@@ -298,6 +331,8 @@ class Pokemon(TableGame):
                                          ("retreated_this_turn", "retreated")) if you[key] is True]
         if done:
             lines.append(f"This turn you have {', '.join(done)}.")
+        lines += [f"{words} next Stadium has to wait a turn: Scorching Earth." for words, s in (("Your", you), ("Their", foe))
+                  if s["no_stadium_on_its_turn"] is True]
         if isinstance(you["prize_cards_known"], list):
             lines.append(f"Your Prize cards, as you know from looking through your deck: {', '.join(map(value, you['prize_cards_known']))}.")
         for words, s in (("Your", you), ("Their", foe)):

@@ -21,6 +21,7 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
     Combat  {by: "you" | "foe", stage: "placing|attacked|blocked|done",
              lanes: [{attacker, at: id of a player or planeswalker, blockers: [id], dies: bool, kills: [id], through: n}],
              result: {you: life, foe: life, dies: [id]}     once it is over, if nobody does anything more
+             (the draft adds, where something is still open: lanes most, maybe, open; result between, comes)
              strikes: [{step: 1 | 2, from, to, amount}]     how it gets there
              could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing
     Ask     {kind: "mulligan|main|attack|block|respond|choice|target|divide", prompt, source: id | null,

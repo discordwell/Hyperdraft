@@ -298,7 +298,7 @@ export class Glow {
     clearTimeout(this.rest);
     if (this.slow) {
       this.frame = requestAnimationFrame(() => this.still(0.45));
-      this.rest = window.setTimeout(() => this.still(1), 700);
+      this.rest = window.setTimeout(() => this.still(1), 1300);
       return;
     }
     this.frame = requestAnimationFrame(this.tick);

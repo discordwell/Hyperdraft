@@ -251,6 +251,35 @@ describe('a match in the page', () => {
       await waitFor(() => expect(moves()).toEqual([name.toLowerCase()]));
     });
 
+    // Cats draws its own hand: a cat let go over the others, or on "Put back", was played (2026-12-22).
+    it('let go over a hand the board draws itself, or on the button that puts it back, it goes back', async () => {
+      await sit();
+      const card = screen.getByLabelText('Rock');
+      const own = document.createElement('div');
+      own.dataset.hand = '';
+      table().append(own);
+      for (const to of [() => own, () => screen.getByText('Put back')]) {
+        under(card);
+        point('pointerdown', card, 30, 300);
+        under(table());
+        point('pointermove', window, 300, 100);
+        under(to());
+        point('pointermove', window, 400, 300);
+        point('pointerup', window, 400, 300);
+        expect(card.dataset.held).toBeUndefined();
+      }
+      expect(moves()).toEqual([]);
+    });
+
+    it.each([[60, 'drag'], [160, undefined]])('a finger that goes %i aside and 40 up out of the hand: %s', async (aside, held) => {
+      await sit();
+      const card = screen.getByLabelText('Rock');
+      under(card);
+      point('pointerdown', card, 30, 300, 'touch');
+      point('pointermove', window, 30 + aside, 260, 'touch');
+      expect(card.dataset.held).toBe(held);
+    });
+
     it.each(['mouse', 'touch'])('lifted by one, it is played by a second on the table: %s', async (type) => {
       await sit();
       press(screen.getByLabelText('Rock'), type, 30, 300);
@@ -355,6 +384,77 @@ describe('a match in the page', () => {
     expect(moves()).toEqual([]);
     tap(imp);
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
+  it('what a held thing cannot be aimed at says why, held over it and let go there', async () => {
+    first = page([step(0, board({}, { units: ['imp', 'wall'] }))], {
+      moves: [move('bolt-wall', { source: 'bolt', targets: ['wall'] }), move('bolt-imp', { source: 'bolt', targets: ['imp'], why_not: 'Wall stands in the way' }), MOVES[2]],
+    });
+    first.steps[0].board.cards.wall = { name: 'Wall', health: 5 };
+    await sit();
+    under(screen.getByLabelText('Imp'));
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 40, 100);
+    point('pointermove', window, 50, 20);
+    await screen.findByText('Wall stands in the way');
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.held).toBeUndefined());
+    expect(screen.getByText('Wall stands in the way')).toBeTruthy();
+    expect(moves()).toEqual([]);
+  });
+
+  // An answer was given with the big button; "End turn" then came up under the still pointer, and the board showed the end of
+  // the turn: no mana, though all of it was there (Nine Fires, 2026-12-22).
+  it('a button that comes up under a still pointer shows nothing until the pointer moves on it', async () => {
+    first = page([step(0, board())], { moves: [move('imp', { kind: 'pick', targets: ['imp'] })] });
+    moved = page([step(1, board())], { moves: MOVES });
+    render(
+      <MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>,
+    );
+    const imp = await screen.findByLabelText('Imp');
+    await waitFor(() => expect(imp.dataset.can).toBe('spot'));
+    under(imp);
+    point('pointermove', window, 50, 20);
+    point('pointerdown', imp, 50, 20);
+    point('pointerup', window, 50, 20);
+    const answer = await screen.findByRole('button', { name: 'imp' });
+    under(answer);
+    point('pointermove', window, 300, 500);
+    fireEvent.click(answer);
+    const end = await screen.findByRole('button', { name: 'End turn' });
+    under(end);
+    point('pointerover', end, 300, 500);
+    await act(async () => { await new Promise((ok) => setTimeout(ok, 120)); });
+    expect(sent.some((s) => s.path.endsWith('/preview') && s.body.move === 'end')).toBe(false);
+    point('pointermove', end, 310, 506);
+    await waitFor(() => expect(sent.some((s) => s.path.endsWith('/preview') && s.body.move === 'end')).toBe(true));
+  });
+
+  // Pressing "Next" to hurry the other side along went on into the turn that came: it ended with nothing played, and an
+  // attack was let through (2026-12-22).
+  it('who goes on pressing where "Next" stood does not end the turn that comes; after a pause the button does what it says', async () => {
+    const foe = (n: number) => step(n, board({ turn: n }), { by: 'foe', kind: 'play', source: 'imp' });
+    first = page([step(0, board()), foe(1), foe(2)]);
+    render(
+      <MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>,
+    );
+    const press = () => fireEvent.click(document.querySelector('.t-end')!, { detail: 1 });
+    const pause = (ms: number) => act(async () => { await new Promise((ok) => setTimeout(ok, ms)); });
+    await screen.findByText('Next');
+    for (let i = 0; i < 12 && !screen.queryByText('End turn'); i++) {
+      press();
+      await pause(60);
+    }
+    expect(screen.getByText('End turn')).toBeInTheDocument();
+    for (let i = 0; i < 3; i++) {
+      await pause(450);
+      press();
+    }
+    expect(moves()).toEqual([]);
+    expect(screen.getByRole('status').textContent).toBe('Your move now');
+    await pause(950);
+    press();
+    await waitFor(() => expect(moves()).toEqual(['end']));
   });
 
   // The preview of an Ability took the attack's button off the card, and that forgot the first tap on the Ability: tapping

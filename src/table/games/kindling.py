@@ -240,7 +240,7 @@ class Kindling(TableGame):
     def lines(self, game: KindlingGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         bot = self.bot(seat, deck, "hard", seed)
         said = []
-        for line, _ in bot.weigh(game.st, bot.lines(game.st), bot.clock() + seconds)[:LINES]:
+        for line, _ in bot.ranked(game.st, seconds)[:LINES]:
             world, moves = game.copied(), []
             PORT.redeal(world, seat, bot_rng(seed))
             for move in map(move_id, line):

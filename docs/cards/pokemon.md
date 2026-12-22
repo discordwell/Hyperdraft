@@ -6,7 +6,7 @@ The real card game with real, printed cards: what the picture prints is what the
 |---|---|
 | Rules | `src/engine/pokemon_core.py`: plain data, `moves(g)`, `make(g, move)`, `copied()` |
 | Cards | `src/cards/pokemon/printed/`: `cards.json` is what they print (made by `scripts/fetch_pokemon_cards.py`), `effects.py` what they do, `decks.py` the six lists and which printing each card is |
-| Port and bots | `src/ai/pokemon/{port,policy,value,think,bot,registry}.py`. What the bot has learnt from its own matches: `policy.bin` (what a move is worth at a glance) and `weights.json` (what a position is worth), made by `scripts/pokemon_teach.py` |
+| Port and bots | `src/ai/pokemon/{port,facts,policy,value,think,bot,registry}.py`: `facts.py` is what the bot sees in a position. What it has learnt from its own matches: `policy.bin` and, for Regular, `policy_regular.bin` (what a move is worth at a glance), `value.bin` (what a position is worth), made by `scripts/pokemon_teach.py`. After a change of cards or lists both want a few rounds more |
 | Measuring | `scripts/pokemon_lab.py`: deck against deck, bot against bot, one match move by move |
 | Seat at the table | `src/table/games/pokemon.py` |
 | Board | `frontend/src/table/games/pokemon/`: `index.tsx` the court, `Mon.tsx` a Pokémon with its attacks, `Hand.tsx`, `Asked.tsx` questions and the spread of a searched deck, `Fx.tsx` blows, `beat.ts` how each beat is shown, `scenes.tsx` the place each Stadium makes |
@@ -63,9 +63,9 @@ Then attack, which ends the turn. Whoever goes first can neither attack nor play
 
 | Deck | How it wins | Its ACE SPEC |
 |---|---|---|
-| **Charizard** (Fire) | Charizard ex brings three Fire Energy with it when it evolves and hits 30 harder for every Prize card the other side has taken. Falling behind makes it stronger | Unfair Stamp |
+| **Charizard** (Fire) | Charizard ex brings three Fire Energy with it when it evolves and hits 30 harder for every Prize card the other side has taken. Falling behind makes it stronger. Dusknoir falls to put 13 counters where they are wanted; Chi-Yu ends the other side's Stadium | Unfair Stamp |
 | **Chien-Pao** (Water) | Baxcalibur puts any number of Water Energy down each turn, Chien-Pao ex finds them, and Hail Blade throws them for 60 each. It can Knock Out anything in one blow, and has to load again after it | Prime Catcher |
-| **Miraidon** (Lightning) | Big Basics that need no evolving. Miraidon ex fills the Bench, Electric Generator charges it from the top of the deck, and Iron Hands ex takes a Prize card more than it should | Maximum Belt |
-| **Gardevoir** (Psychic) | Energy in the discard pile is its battery: Gardevoir ex attaches any number of them, at 20 damage each, to Pokémon that hit harder the more they are hurt | Secret Box |
+| **Miraidon** (Lightning) | Big Basics that need no evolving. Miraidon ex fills the Bench, Electric Generator charges it from the top of the deck, and Iron Hands ex takes a Prize card more than it should. Battle Cage keeps damage counters off its Bench | Maximum Belt |
+| **Gardevoir** (Psychic) | Energy in the discard pile is its battery: Gardevoir ex attaches any number of them, at 20 damage each, to Pokémon that hit harder the more they are hurt. Mimikyu stands in front where only an ex attacks | Secret Box |
 | **Dragapult** (Dragon) | Phantom Dive hits the front for 200 and puts six damage counters anywhere behind it, so that several fall at once later | Sparkling Crystal |
-| **Festival** (Grass) | Small Pokémon worth one Prize card that attack twice while Festival Grounds is in play | Hyper Aroma |
+| **Festival** (Grass) | Small Pokémon worth one Prize card that attack twice while Festival Grounds is in play, each blow 20 for every Pokémon on the own Bench | Hyper Aroma |

@@ -27,15 +27,15 @@ export const CARD_GAMES: readonly CardGame[] = [
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'A sharper, quicker opponent.', at: '2026-12-22T08:45:00Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'Every spell is seen to strike.', at: '2026-12-22T07:32:00Z' } },
+    news: { said: 'Fights show every way they go.', at: '2026-12-22T09:05:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'Every monster has its own blow.', at: '2026-12-22T09:15:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Candlelit door, and a wiki.', at: '2026-12-22T07:55:00Z' } },
+    news: { said: 'A rival that knows when to hit.', at: '2026-12-22T08:50:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Searches and attacks read clear.', at: '2026-12-22T08:33:00Z' } },
+    news: { said: 'Every attack strikes its own way.', at: '2026-12-22T09:00:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'Real light: no torch, no safety.', at: '2026-12-22T08:20:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
@@ -49,7 +49,7 @@ export const CARD_GAMES: readonly CardGame[] = [
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
     news: { said: 'A machine hall with a crane.', at: '2026-12-22T07:40:00Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
-    news: { said: 'Balloons on Wall Street.', at: '2026-12-22T07:00:00Z' } },
+    news: { said: 'Hard now thinks several turns on.', at: '2026-12-22T09:05:00Z' } },
 ];
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box
