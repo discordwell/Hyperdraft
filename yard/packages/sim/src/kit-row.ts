@@ -90,6 +90,8 @@ export type KitRow = {
   readonly plays: string;
   /** The kit that played it, by the hash of its files. */
   readonly kit: string;
+  /** The build's search did not take the clock of a long fight (clock.ts): its player may have stood still in one. */
+  readonly noClock?: true;
   /** With `start`: whether the run began in the very state the log began in. Absent where the build cannot say. */
   readonly sameStart?: boolean;
 };

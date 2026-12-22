@@ -7,9 +7,8 @@ import { describe, expect, it } from "vitest";
 import type { EncSim, EnemyId, FlagId, Game, GameState, Mechanic } from "@yard/core";
 import { addEnemy, caseId, cloneState, defeatEnemy, legalAction, loseHp, observe, playCard, settle, step } from "@yard/core";
 import type { Bot } from "../src/index.ts";
-import { EVAL_WEIGHTS, T2_DEFAULTS, encounterState, evaluate, makeBot, publicModel, simIn } from "../src/index.ts";
-import { ORDINARY } from "../src/clock.ts";
-import { rootContext } from "../src/turn-search.ts";
+import { EVAL_WEIGHTS, NO_CONTEXT, encounterState, evaluate, makeBot, publicModel, simIn } from "../src/index.ts";
+import { ORDINARY, clocked } from "../src/clock.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 
 /** The scaffold with these members laid on its defining module. */
@@ -141,7 +140,7 @@ describe("a fight of an ordinary length", () => {
       s.run.hp = hp;
       return simIn(scaffold, s);
     };
-    const ctx = (es: EncSim) => rootContext(scaffold, es.state, T2_DEFAULTS, { steps: 0 });
+    const ctx = (es: EncSim) => clocked(NO_CONTEXT, es);
     for (const turn of [1, ORDINARY]) expect(ctx(at(turn, 30)).clock).toBeUndefined();
     const late = at(ORDINARY + 40, 30);
     expect(evaluate(late, EVAL_WEIGHTS, ctx(late))).toBeLessThan(evaluate(late));

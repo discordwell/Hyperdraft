@@ -22,9 +22,9 @@
 
 import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
 import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechHabitWorth, mechTurnsLeft, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero, mechChoicePick } from "@yard/core";
+import { clocked } from "./clock.ts";
 import type { EvalWeights, LeafContext } from "./eval.ts";
-import { clockAt } from "./clock.ts";
-import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, leftToDo, neededSymbols, paceOf, windowReader } from "./eval.ts";
+import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowReader } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
 
 export type T2Params = {
@@ -615,20 +615,12 @@ export function habitWorth(game: Game, root: GameState, uid: CardUid, turns: Hab
   return params.habitSamples <= 0 ? 0 : total / params.habitSamples;
 }
 
-/** The root's LeafContext: its Habits and waves (`knownAtRoot`), and past an ordinary length the fight's clock (clock.ts). */
-export function rootContext(game: Game, root: GameState, params: T2Params, counter: SearchCounter): LeafContext {
-  const ctx = knownAtRoot(game, root, params, counter);
-  const es = simIn(game, root);
-  const clock = clockAt(es, (last) => leftToDo(es, params.weights, ctx, last));
-  return clock === undefined ? ctx : { ...ctx, clock };
-}
-
 /**
- * Each Habit in hand at its worth in play over the
+ * The root's LeafContext: each Habit in hand at its worth in play over the
  * turns the case has left after this one (eval.ts caseTurnsLeft), with this
  * turn's symbol work taken off the turns symbols count for.
  */
-function knownAtRoot(game: Game, root: GameState, params: T2Params, counter: SearchCounter): LeafContext {
+export function rootContext(game: Game, root: GameState, params: T2Params, counter: SearchCounter): LeafContext {
   const es = simIn(game, root);
   // Each wave's turn as the root shows it (rule 178): a coin the leaves' enemy turns toss is read at even odds.
   const dues = es.enc.waves.map((w) => w.due);
@@ -716,11 +708,11 @@ function oneOfEach(game: Game, sorted: readonly Node[], beam: number): Node[] {
  * Searches the turn from a player-phase sample with no choice pending.
  * `chanceSamples: 0` treats chance plays like any other (the continuation
  * searches use it, so they never recurse). `ctx` is the root's LeafContext,
- * which a continuation search inherits; a root search builds its own.
+ * which a continuation search inherits; a root search builds its own, with the fight's clock (clock.ts).
  */
 export function searchTurn(game: Game, root: GameState, params: T2Params, counter: SearchCounter, ctx?: LeafContext): SearchResult {
   const w = params.weights;
-  const leafCtx = ctx ?? rootContext(game, root, params, counter);
+  const leafCtx = ctx ?? clocked(rootContext(game, root, params, counter), simIn(game, root));
   const seen = new Set<string>();
   const rootEs = simIn(game, root);
   seen.add(nodeKey(rootEs));

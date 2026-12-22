@@ -44,28 +44,10 @@ export function withLasting(text: string): Mended {
   return { text: `import { lastingValue } from "./lasting.ts";\n${text.replace(EVALUATE, () => outer + inner)}` };
 }
 
-/** Where a build's eval.ts reads the foes the player faces: from the first text to where the second begins. */
-const FACED = ["  for (const e of enc.enemies) {\n    const target = named.some(", "  // The player's Bleeding is priced"] as const;
-const FACING = "function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: Pace, named: readonly DefeatTarget[]): number {\n  const enc = es.enc;\n";
-const LEFT = `export function leftToDo(es: EncSim, w: EvalWeights, ctx: LeafContext, last: Clock["last"]): number {
-  const pace = paceOf(es, w);
-  const alone = es.enc.enemies.filter((e) => last.includes(e.uid)).map((e) => w.enemyHp * (e.hp + e.block * 0.5) - enemyStatusValue(e, w.enemyStatus, pace));
-  if (last.length > 0) return alone.length === last.length ? Math.min(...alone) : 0;
-  const asked = progressSteps(es.enc.progress).filter((s) => s.filled || s.def.goals.some((g) => g.goal === "symbols"));
-  const steps = asked.reduce((n, s) => n + (s.lost === true ? 0.5 : 1), 0);
-  return w.stepFilled * steps - facing(caseValue(es, w), es, w, ctx, pace, []);
-}
-`;
-
-/** The other lines the clock changes there, each with what stands in its place. */
+/** The lines of a build's eval.ts, `withLasting` made, that the clock changes: each as the build has it, and what stands in its place. */
 const CLOCKED = [
   ["readonly dues: readonly WaveDue[] | null };", "readonly dues: readonly WaveDue[] | null; readonly clock?: Clock };"],
-  [
-    `  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es);\n`,
-    `  if (es.enc.outcome === "loss" || es.run.hp <= 0) return v;
-  const late = ctx.clock === undefined || es.enc.outcome !== null ? 0 : timeCost(ctx.clock, leftToDo(es, w, ctx, ctx.clock.last));
-  return v + lastingValue(es) - late;\n`,
-  ],
+  ["? v : v + lastingValue(es);", "? v : v + lastingValue(es) - timeCost(ctx.clock, es);"],
 ] as const;
 
 /** And where a won leaf pays for being hounded: an open one pays it too, and is held under the win as it is. */
@@ -75,38 +57,24 @@ const HOUNDED = [
   "  const dogged = hounded(es) ? HOUNDED : 0;\n  return underTheWin(v - dogged, w.win + w.hp * hp + (mechWonValue(es) ?? mechValue(es)) + owed - paid - dogged);\n",
 ] as const;
 
+const once = (text: string, part: string): boolean => text.split(part).length === 2;
+
 /** The text of a build's eval.ts, `withLasting` made, in which a long fight pays for its time (clock.ts) and an open one for being hounded, or why it cannot be. */
 export function withClock(text: string): Mended {
   if (text.includes("timeCost(")) return { text };
   const lines = text.includes(HOUNDED_AT_THE_WIN) ? [...CLOCKED, HOUNDED] : CLOCKED;
-  const [leaf, from] = [text.indexOf("function fightValue("), text.indexOf(FACED[0])];
-  const to = text.indexOf(FACED[1], from);
-  if (leaf < 0 || from < leaf || to < 0 || lines.some(([was]) => text.split(was).length !== 2)) return { why: "its leaf is not written as the mend expects" };
-  const faced = `${FACING}${text.slice(from, to)}  return v;\n}\n\n${LEFT}\n`;
-  const split = `${text.slice(0, leaf)}${faced}${text.slice(leaf, from)}  v = facing(v, es, w, ctx, pace, named);\n${text.slice(to)}`;
-  return { text: `import type { Clock } from "./clock.ts";\nimport { timeCost } from "./clock.ts";\n${lines.reduce((t, [was, is]) => t.replace(was, () => is), split)}` };
+  if (!lines.every(([was]) => once(text, was))) return { why: "its leaf is not written as the mend expects" };
+  return { text: `import type { Clock } from "./clock.ts";\nimport { timeCost } from "./clock.ts";\n${lines.reduce((t, [was, is]) => t.replace(was, () => is), text)}` };
 }
 
-const ROOT = "function rootContext(game: Game, root: GameState, params: T2Params, counter: SearchCounter): LeafContext {\n";
+const ROOT = "ctx ?? rootContext(game, root, params, counter);";
 
 /** The text of a build's turn-search.ts whose searches begin with the fight's clock (clock.ts), or why it cannot be. */
 export function withClockAtRoot(text: string): Mended {
-  if (text.includes("clockAt(")) return { text };
-  if (!text.includes(`export ${ROOT}`)) return { why: "its rootContext is not written as the mend expects" };
-  const outer = `${ROOT}  const ctx = knownAtRoot(game, root, params, counter);
-  const es = simIn(game, root);
-  const clock = clockAt(es, (last) => leftToDo(es, params.weights, ctx, last));
-  return clock === undefined ? ctx : { ...ctx, clock };
+  if (text.includes("clocked(")) return { text };
+  if (!once(text, ROOT)) return { why: "its searchTurn is not written as the mend expects" };
+  return { text: `import { clocked } from "./clock.ts";\n${text.replace(ROOT, () => "ctx ?? clocked(rootContext(game, root, params, counter), simIn(game, root));")}` };
 }
-`;
-  return { text: `import { clockAt } from "./clock.ts";\nimport { leftToDo } from "./eval.ts";\n${text.replace(ROOT, () => `${outer}\n${ROOT.replace("rootContext", "knownAtRoot")}`)}` };
-}
-
-/** Both mends of the leaf. */
-const withLeaf = (text: string): Mended => {
-  const kept = withLasting(text);
-  return "why" in kept ? kept : withClock(kept.text);
-};
 
 /** Files a mend brings that are this checkout's, whatever the build holds; and one the build may have of its own. */
 const LAID = ["rest-key.ts", "deck-change.ts", "lasting.ts", "clock.ts"] as const;
@@ -117,9 +85,10 @@ export const MENDS = ["kit-mend.ts", ...LAID, LAID_WHERE_MISSING] as const;
 
 /**
  * Makes the mends in the build whose yard folder is `yard`. Two commands may do it at once: each file is put in place whole.
- * A copy mended by an older checkout gets this one's files.
+ * A copy mended by an older checkout gets this one's files. Says whether the build's search took the clock: one it does not
+ * fit plays without, and may stand still in a long fight.
  */
-export function mendBuild(yard: string, from: string = import.meta.dirname): void {
+export function mendBuild(yard: string, from: string = import.meta.dirname): { readonly clock: boolean } {
   const src = join(yard, "packages/sim/src");
   const put = (name: string, text: string): void => {
     const to = join(src, name);
@@ -128,12 +97,18 @@ export function mendBuild(yard: string, from: string = import.meta.dirname): voi
     writeFileSync(part, text);
     renameSync(part, to);
   };
-  const mended = ([["model.ts", withRestKeys], ["eval.ts", withLeaf], ["turn-search.ts", withClockAtRoot]] as const).map(([name, mend]) => {
-    const made = mend(readFileSync(join(src, name), "utf8"));
+  const text = (name: string): string => readFileSync(join(src, name), "utf8");
+  const must = (name: string, made: Mended): string => {
     if ("why" in made) throw new Error(`this build's search cannot be mended (packages/sim/src/${name}): ${made.why}`);
-    return [name, made.text] as const;
-  });
+    return made.text;
+  };
+  const [model, leaf] = [must("model.ts", withRestKeys(text("model.ts"))), must("eval.ts", withLasting(text("eval.ts")))];
+  const [timed, root] = [withClock(leaf), withClockAtRoot(text("turn-search.ts"))];
+  const clock = "text" in timed && "text" in root;
   for (const name of LAID) put(name, readFileSync(join(from, name), "utf8"));
   if (!existsSync(join(src, LAID_WHERE_MISSING))) put(LAID_WHERE_MISSING, readFileSync(join(from, LAID_WHERE_MISSING), "utf8"));
-  for (const [name, text] of mended) put(name, text);
+  put("model.ts", model);
+  put("eval.ts", clock ? timed.text : leaf);
+  if (clock) put("turn-search.ts", root.text);
+  return { clock };
 }

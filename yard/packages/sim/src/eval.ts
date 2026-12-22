@@ -798,14 +798,25 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
  */
 export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
   const v = fightValue(es, w, ctx);
-  if (es.enc.outcome === "loss" || es.run.hp <= 0) return v;
-  const late = ctx.clock === undefined || es.enc.outcome !== null ? 0 : timeCost(ctx.clock, leftToDo(es, w, ctx, ctx.clock.last));
-  return v + lastingValue(es) - late;
+  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es) - timeCost(ctx.clock, es);
 }
 
-/** `v` less the foes the player faces: those standing, and those a step, a beat or a wave still brings. */
-function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: Pace, named: readonly DefeatTarget[]): number {
+/** What the fight itself is worth at a leaf. */
+function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   const enc = es.enc;
+  const hp = es.run.hp;
+  if (enc.outcome === "loss" || hp <= 0) return w.loss + hp;
+  // X4b: what the game's modules say their state is worth (core mechanic.ts `value`), at a won leaf too: the ore dug
+  // in the winning Work is carried out. 0 for the first game, whose modules state none.
+  // A favor kept is one for a later fight, and the run's last fight has none after it.
+  const owed = enc.rack === undefined || (caseDef(es.game.content, enc.caseId).tier === "boss" && isLastAct(es.game, es.run)) ? 0 : OWED * enc.rack.length;
+  // Gold paid in the fight is gold the run does not have, at what an optional step's is worth.
+  const paid = (enc.goldPaid ?? 0) * w.optionalGold + (enc.noRelic === true ? RELIC : 0);
+  const mech = mechValue(es) + owed;
+  if (enc.outcome === "victory") return w.win + w.hp * hp + mech - paid - (enc.unpaid === true || paysNothing(es) ? UNPAID : 0) - (hounded(es) ? HOUNDED : 0);
+  let v = w.hp * hp + caseValue(es, w) + mech - paid;
+  const pace = paceOf(es, w);
+  const named = w.defeatTarget === 0 ? [] : progressSteps(enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
   for (const e of enc.enemies) {
     const target = named.some((t) => defeats(t, e));
     // Two who are one man (EnemyDef.shares) are not there to be beaten: health off them is no way on.
@@ -826,40 +837,6 @@ function facing(v: number, es: EncSim, w: EvalWeights, ctx: LeafContext, pace: P
   });
   v -= wavesToCome(es, w, ctx, pace, named);
   v -= lyingToStand(es, w, pace, named);
-  return v;
-}
-
-/**
- * What still stands between the player and the end of the fight, at the leaf's own prices: the nearest to his fall of `last`
- * (clock.ts), the foes who alone end it, and nothing once one has fallen; where there are none, the foes faced and the steps
- * not filled. A step only a foe's fall fills is that foe's health and no more; a style's weight on one foe is no part of it.
- */
-export function leftToDo(es: EncSim, w: EvalWeights, ctx: LeafContext, last: Clock["last"]): number {
-  const pace = paceOf(es, w);
-  const alone = es.enc.enemies.filter((e) => last.includes(e.uid)).map((e) => w.enemyHp * (e.hp + e.block * 0.5) - enemyStatusValue(e, w.enemyStatus, pace));
-  if (last.length > 0) return alone.length === last.length ? Math.min(...alone) : 0;
-  const asked = progressSteps(es.enc.progress).filter((s) => s.filled || s.def.goals.some((g) => g.goal === "symbols"));
-  const steps = asked.reduce((n, s) => n + (s.lost === true ? 0.5 : 1), 0);
-  return w.stepFilled * steps - facing(caseValue(es, w), es, w, ctx, pace, []);
-}
-
-/** What the fight itself is worth at a leaf. */
-function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
-  const enc = es.enc;
-  const hp = es.run.hp;
-  if (enc.outcome === "loss" || hp <= 0) return w.loss + hp;
-  // X4b: what the game's modules say their state is worth (core mechanic.ts `value`), at a won leaf too: the ore dug
-  // in the winning Work is carried out. 0 for the first game, whose modules state none.
-  // A favor kept is one for a later fight, and the run's last fight has none after it.
-  const owed = enc.rack === undefined || (caseDef(es.game.content, enc.caseId).tier === "boss" && isLastAct(es.game, es.run)) ? 0 : OWED * enc.rack.length;
-  // Gold paid in the fight is gold the run does not have, at what an optional step's is worth.
-  const paid = (enc.goldPaid ?? 0) * w.optionalGold + (enc.noRelic === true ? RELIC : 0);
-  const mech = mechValue(es) + owed;
-  if (enc.outcome === "victory") return w.win + w.hp * hp + mech - paid - (enc.unpaid === true || paysNothing(es) ? UNPAID : 0) - (hounded(es) ? HOUNDED : 0);
-  let v = w.hp * hp + caseValue(es, w) + mech - paid;
-  const pace = paceOf(es, w);
-  const named = w.defeatTarget === 0 ? [] : progressSteps(enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
-  v = facing(v, es, w, ctx, pace, named);
   // The player's Bleeding is priced by the HP it will still take before the case ends (playerBleed), the rest of the
   // player's statuses a stack each.
   v += statusValue({ ...enc.player.statuses, bleeding: 0 }, w.playerStatus) + w.playerStatus.bleeding * playerBleed(stacks(enc.player.statuses.bleeding), caseTurnsLeft(es, pace).turns);
