@@ -8,7 +8,7 @@
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
 import { CardShelfPage, OlderBoardsPage, ShelfPage } from './shelf/Shelf';
-import { DOOR, DRAFT, OLDER, ROGUELIKE } from './routes';
+import { DOOR, DRAFT, OLDER, ROGUELIKE, doorOf } from './routes';
 
 // Code-split: mode views + heavyweight pages are loaded on-demand
 const GameView = lazy(() => import('./pages/GameView'));
@@ -23,7 +23,6 @@ const AdminTraining = lazy(() => import('./pages/AdminTraining'));
 const Replays = lazy(() => import('./pages/Replays'));
 const ReplayView = lazy(() => import('./pages/ReplayView'));
 const Deckbuilder = lazy(() => import('./pages/Deckbuilder'));
-const Gatherer = lazy(() => import('./pages/Gatherer'));
 const PokemonGatherer = lazy(() => import('./pages/PokemonGatherer'));
 const SCPCardViewer = lazy(() => import('./pages/SCPCardViewer'));
 const PublicMatch = lazy(() => import('./pages/PublicMatch'));
@@ -104,7 +103,8 @@ export function App() {
           {/* /watch/:matchId reuses GameView; bot_vs_bot ultra renders both AI seats. */}
           <Route path="/deckbuilder" element={<Deckbuilder />} />
           <Route path="/deckbuilder/:game" element={<Deckbuilder />} />
-          <Route path="/gatherer" element={<Gatherer />} />
+          {/* The old browser of the Magic sets. */}
+          <Route path="/gatherer" element={<Navigate to={doorOf('mtg')} replace />} />
           <Route path="/pokemon-gatherer" element={<PokemonGatherer />} />
           <Route path="/scp-cards" element={<SCPCardViewer />} />
           <Route path="/cards/scp" element={<SCPCardViewer />} />

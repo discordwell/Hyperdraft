@@ -50,7 +50,7 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
     <div ref={own} className="t-choice" data-at={at === undefined ? undefined : ''} role="dialog" aria-label={typeof title === 'string' ? title : 'Choose one'}>
       {(title || at === undefined) && <div className="t-choice-head">{title ?? 'Choose one'}</div>}
       <div className="t-choice-row">
-        {moves.map((m, i) => <MoveButton key={m.id} move={m} twice autoFocus={i === 0} className="t-choice-one">{(children ?? face)(m)}</MoveButton>)}
+        {moves.map((m, i) => <MoveButton key={m.id} move={m} twice={faces ? 'card' : true} autoFocus={i === 0} className="t-choice-one">{(children ?? face)(m)}</MoveButton>)}
       </div>
       {onClose && <button type="button" className="t-button t-choice-close" onClick={onClose}>Put back</button>}
     </div>

@@ -83,12 +83,12 @@ RULES: tuple[tuple[str, str], ...] = (
     *_game("clankers", "test_clan.py", "test_clan_*"),
     # SUBS is a Depths set.
     *_game("depths", "test_subs.py"),
-    # FINA is a Finance set; test_fin_*, test_final_fantasy* and test_finc_* are MTG.
+    # FINA is a Finance set.
     *_game("finance", "test_fina.py"),
     *_game("minecraft"),
     *_game("scp"),
     ("test_deckbuilder*", "deckbuilder"),
-    # MTG last: test_mtg_* (the Pokemon Horizons set among them) and every
+    # MTG last: test_mtg_* and every
     # other file, since nearly every generic engine test plays MTG rules.
     ("*", "mtg"),
 )
