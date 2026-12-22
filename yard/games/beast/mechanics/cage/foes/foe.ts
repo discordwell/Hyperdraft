@@ -32,6 +32,8 @@ export type FoeCtx = PointCtx &
     readonly giveBack: (cards?: readonly number[]) => void;
     /** It hits him now, a hit as its moves land one: Block stops it. */
     readonly strike: (amount: number) => void;
+    /** It shows this move of its own from now, by name, and makes it at its turn. For the turns to come, `shows`. */
+    readonly show: (move: string) => void;
   };
 
 /** A door on the whole cage as it is judged: the bars up, the push of everything in the cage, whether he holds it, and whether a card shuts it in the middle of the turn. */
@@ -69,6 +71,8 @@ export type FoePoints = { readonly [K in RunPoint]?: (x: FoeCtx, p: Omit<GivenAt
 export type Foe = {
   /** Its question as a player reads it, one sentence of 20 words at most: first on its hover, in the text game, on its wiki page. */
   readonly says: (hard: boolean) => string;
+  /** What its hover says in place of `says` once its rule is done for the fight (`me.spent`). */
+  readonly spent?: string;
   /** The rest of its rule, for its wiki page alone, a sentence a line. */
   readonly more?: readonly string[];
 

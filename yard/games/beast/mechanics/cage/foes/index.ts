@@ -10,11 +10,13 @@ import type { BarsAsked, CardDone, DoorAt, Fall, Foe, FoeCtx, FoeFold, FoeSelf }
 import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { crawler } from "./crawler.ts";
 import { fenceWalker } from "./fence_walker.ts";
+import { masked } from "./masked.ts";
 import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
+  masked,
   security,
   specimen,
   crawler,
@@ -26,6 +28,9 @@ export const keyOf = (enemy: string): string => enemy.replace(/^beast_(a\d_)?/, 
 
 /** What a kind asks, as every screen says it; null for one that asks nothing. */
 export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
+
+/** What a thing asks now: its rule, or that it is done for this fight. */
+export const saysNow = (s: CageState, th: Pick<ThingView, "uid" | "enemy">, hard: boolean): string | null => (s.foes?.[th.uid]?.spent === true ? (FOES[keyOf(th.enemy)]?.spent ?? null) : saysOf(th.enemy, hard));
 
 /** What a kind asks of the bars at a door, or null. */
 export const barsOf = (enemy: string, hard: boolean): BarsAsked | null => FOES[keyOf(enemy)]?.bars?.(hard) ?? null;
@@ -96,6 +101,7 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
       foesDrew(p);
     },
     strike: (amount) => port.strike(uid, amount),
+    show: (move) => port.showMove(uid, move),
   };
   return x;
 }
