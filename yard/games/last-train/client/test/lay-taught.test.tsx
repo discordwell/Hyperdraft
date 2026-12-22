@@ -129,7 +129,7 @@ describe("a card that can be laid over a loaded carriage", () => {
   const line = (p: { lays: number; over: number; aimed?: boolean; touch?: boolean; dead?: boolean }) => handLine({ target: "Yard Bull", highball: false, coupled: 3, plays: 1, aimed: false, ...p });
 
   it("says so in the hand, by a mouse and by a finger", () => {
-    const full = "Or put it on a loaded carriage the same way: it couples on at once, the old card comes back to your hand, and it activates when you end the turn and every turn after.";
+    const full = "Or put it on a loaded carriage the same way: the old card comes back to your hand, and this one couples on at once, then activates when you end the turn and every turn after.";
     for (const touch of [false, true]) {
       expect(line({ lays: 3, over: 3, touch })).toContain(full);
       expect(line({ lays: 3, over: 3, touch })).not.toContain("empty");
