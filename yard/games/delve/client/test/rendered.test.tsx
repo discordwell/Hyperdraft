@@ -889,8 +889,8 @@ describe("a row that wins before its last card", () => {
   // T7 r3 fixer, 2026-12-09 (looker-rules 2): Drive Home felled the Thaw and the Work stopped; the Pick on the face to its
   // right showed no mark, and the face still said "A Pick or a Mattock laid here digs ore", though nothing was dug.
   it("marks each card that never fires, and says the face it lies on digs nothing", () => {
-    // The Risen Stone's fight, its one foe at 1 health: the card on block 1 fells it, and a card on the face never fires.
-    const s = frame("encounter-delve_fight_2");
+    // The Woken Bear's fight, its one foe at 1 health: the card on block 1 fells it, and a card on the face never fires.
+    const s = frame("encounter-delve_fight_4");
     if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
     const enc = s.inner.screen.enc;
     const weak: DelveState = { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...enc, enemies: enc.enemies.map((e) => ({ ...e, hp: 1 })) } } } };
@@ -1819,9 +1819,9 @@ describe("a reward whose choice opens the next fight at once", () => {
 describe("a card that hits for the ore dug this fight", () => {
   // Looker-first-timer F4: Burst the Vein laid with no ore dug got no tag and no "Changes nothing" chip, and nothing on
   // the fight screen counted the ore dug this fight; its face read "1× ore all".
-  /** The first fight with its Pick made a Burst the Vein, and `dug` ore dug already in this fight. */
+  /** The Woken Bear's fight with its Pick made a Burst the Vein, and `dug` ore dug already in this fight. */
   function withBurst(dug: number): { readonly s: DelveState; readonly uid: number } {
-    const s = frame("encounter-delve_fight_2");
+    const s = frame("encounter-delve_fight_4");
     if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
     const enc = s.inner.screen.enc;
     const uid = enc.piles.hand.find((h) => s.inner.run.deck[h.uid]?.card === kindId("pick"))!.uid;
@@ -2437,7 +2437,7 @@ describe("the ore a Work wins, in the Work being replayed", () => {
     const clock = new ManualClock();
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
     store.setSettings({ speed: "normal" });
-    const { s, uid } = withKind(frame("encounter-delve_fight_2"), "luckyfind");
+    const { s, uid } = withKind(frame("encounter-delve_fight_4"), "luckyfind");
     if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
     const enc = s.inner.screen.enc;
     const last = { ...enc, waves: [], enemies: enc.enemies.slice(0, 1).map((e) => ({ ...e, hp: 1, block: 0 })) };

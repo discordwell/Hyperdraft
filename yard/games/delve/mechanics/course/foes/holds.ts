@@ -4,7 +4,7 @@
 // starts. A held card waits in the exhausted pile, as a thing that stands does.
 
 import type { CardUid, EncSim } from "../../../../../packages/core/src/index.ts";
-import { emitMech, toDiscard, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
+import { emitMech, removeFromHand, toDiscard, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
 import type { CourseState, FoeState } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { letGo, rowPort } from "../ops/row.ts";
@@ -21,6 +21,16 @@ export function holdCard({ es, sign }: FoeCtx, uid: number): void {
   letGo(es, uid);
   toExhausted(es, uid as CardUid);
   sign("takes", { card: uid });
+}
+
+/** A card she laid goes into a foe's arms as the Work ends, from her hand or from where it waits to come back; false for one that was used up, which has left the fight. */
+export function intoArms(es: EncSim, uid: number): boolean {
+  const card = uid as CardUid;
+  if (zoneOf(es.enc, card) === "exhausted") return false;
+  if (es.enc.piles.hand.some((h) => h.uid === card)) removeFromHand(es, card);
+  else letGo(es, uid);
+  toExhausted(es, card);
+  return true;
 }
 
 /**

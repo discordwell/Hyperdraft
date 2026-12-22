@@ -12,6 +12,8 @@ export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly 
 
 /** How many lights the sack shows; past them it is full. */
 const SACK = 6;
+/** How many lumps of ore a Digger's creel shows; past them it is full. */
+const ORE = 6;
 
 const hasCard = (h: Held | undefined): boolean => (h?.holds?.length ?? 0) > 0;
 const hasBlock = (h: Held | undefined): boolean => (h?.n ?? 0) > 0;
@@ -39,6 +41,9 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
       const took = said(told.done, "takes");
       return `box-${Math.min(BOX, (f.holds?.length ?? 0) + took)}${took === 0 && said(told.will, "takes") > 0 ? "-asks" : ""}`;
     }
+    case "stone": { const n = (f.n ?? 0) + said(told.done, "sticks"); return n === 0 ? null : `stuck-${Math.min(n, 3)}`; }
+    // The ore on its back, a lump each.
+    case "noonman": { const n = (f.n ?? 0) + said(told.done, "digs"); return n === 0 ? null : `ore-${Math.min(ORE, n)}`; }
     // What the King takes lies in his own hand until his next turn; then a Hall Miner has it, or she has it back.
     case "stowe": {
       const opened = said(told.done, "hands") + said(told.done, "gives") > 0;

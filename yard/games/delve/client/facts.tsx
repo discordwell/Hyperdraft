@@ -313,7 +313,7 @@ const played = (inner: GameState, pack: Game = game): Game => gameForRun(pack, i
  * A new run's setup: the example's seed, Regular unless asked, under the variant the page plays; `pack` the pack with a
  * fixture's content added (fixtures.ts `fixtureGame`), for a fight only a fixture holds as the frame needs it.
  */
-type Setup = { readonly variant: string | null; readonly difficulty?: "regular" | "hard"; readonly deck?: readonly CardId[]; readonly pack?: Game };
+type Setup = { readonly variant: string | null; readonly difficulty?: "regular" | "hard"; readonly deck?: readonly CardId[]; readonly pack?: Game; /** Another seed than the wiki's examples', where the moment needs a foe's roll. */ readonly seed?: number };
 
 /** A run's health as given: a walk is fought with Wren's health raised, as `fill` is no player, and each frame drawn with her own. */
 const withHealth = (x: S, h: { readonly hp: number; readonly maxHp: number }): S => ({ ...x, inner: { ...x.inner, run: { ...x.inner.run, ...h } } });
@@ -360,7 +360,7 @@ function raisesOn(s: S): readonly { readonly key: ActionKey; readonly uid: numbe
 function enter(c: CaseDef, setup: Setup): S {
   const tier = game.content.tuning.starterTier ?? 0;
   const inner = newRun(setup.pack ?? game, {
-    seed: seed(EXAMPLE_SEED),
+    seed: seed(setup.seed ?? EXAMPLE_SEED),
     difficulty: setup.difficulty ?? "regular",
     ...(setup.variant === null ? {} : { tuning: setup.variant }),
     ...(setup.deck === undefined ? {} : { deck: setup.deck.map((card) => ({ card, upgraded: false, tier })) }),
@@ -871,11 +871,11 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // 2026-12-09, looker-screen 2: no frame held a thing standing on the face, so no check read its chips, and the seam's
   // chip lay over the wall's after tag).
   moment("a wall on the face", () => {
-    // An Old Tunnel (fight 2): the wolves of the opening break a wall in its first Work; the Risen Stone leaves it standing.
-    let s = enter(fight(2), { variant });
+    // An Old Tunnel (fight 2): two Braces take what the Risen Stone would break the wall with.
+    let s = enter(fight(2), { variant, deck: kinds("brace", "brace", "wall", "cairn", "pick", "mattock") });
     const face = courseOf(s)?.blocks.find((b) => b.face)?.at;
     if (face === undefined) throw new Missed("the course has no face");
-    s = press(lay(s, "Drystone Wall", face), KEY.work);
+    s = press(lay(layRow(s, "Brace", "Brace"), "Drystone Wall", face), KEY.work);
     const c = courseOf(s);
     if (c?.blocks.find((b) => b.at === face)?.stands?.wall !== true) throw new Missed("no wall stands on the face");
     if ((c?.seam.ore ?? 0) <= 0) throw new Missed("the seam under the wall is dry");
@@ -884,10 +884,10 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("fell-face-wall", s);
   });
 
-  // Rime: the Risen Stone's Frost Grind freezes the last free block for Wren's next turn.
+  // Rime: the Thaw's Breath of Rime freezes the last free blocks for Wren's next turn.
   moment("rime", () => {
-    let s = enter(fight(2), { variant });
-    for (let i = 0; i < 6 && inFight(s) && courseOf(s)?.blocks.some((b) => b.rime) !== true; i++) s = press(s, KEY.work);
+    let s = enter(fight(6), { variant, seed: 3 });
+    for (let i = 0; i < 2 && inFight(s) && courseOf(s)?.blocks.some((b) => b.rime) !== true; i++) s = press(s, KEY.work);
     if (courseOf(s)?.blocks.some((b) => b.rime) !== true) throw new Missed("no block froze");
     push("fell-rime", s);
   });

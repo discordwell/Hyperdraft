@@ -25,6 +25,7 @@ import { placeIndex } from "../types.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
 import { counted, driveTimes, foldSteps, temperTiers } from "./standing.ts";
 import { drawLength } from "./foes/holds.ts";
+import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, foesPush } from "./foes/index.ts";
 import { countAtLeaf, fedCount, feedWeight, isLight, isOtherWall, lightStands, onCourse, rise } from "./ops/counts.ts";
 import { keptData } from "./keepsakes.ts";
@@ -210,7 +211,8 @@ export function orePrice(game: Game, run: RunState, place: Place, t: CourseTunin
 export function orePaid(c: CourseState, t: CourseTuning): number {
   // The integrator (2026-12-12; P-lode's open 2): the ore put in the pack beside what was dug (Ore Cart's, Lucky Find's
   // `extra`) is paid at the close as the rest is (index.ts `paid`).
-  const extra = c.extra ?? 0;
+  // 2026-12-22: what a Digger carries is hers when it falls, and a fight won has felled it.
+  const extra = (c.extra ?? 0) + oreCarried(c.foes);
   if (t.seamPays === "by-ore" || c.seam.ore === 0) return c.dug + c.loose + extra;
   return c.loose + extra + (c.seam.start === 0 ? 0 : (c.dug * c.dug) / c.seam.start);
 }
@@ -545,6 +547,7 @@ function fireOver(es: EncSim, uid: CardUid, r: Reading): number {
  *   - a block a foe shuts (a pick on it): a card's hit, as a frozen one is;
  *   - a stone: the card spent on it, but for the stones the digging cards of a hand break as they fire;
  *   - what a foe strikes for by what it has in its sack, each turn left;
+ *   - the other way, the health of a Risen Stone that the cards stuck in it have done with;
  *   - the foes a Mender can still get up, standing or lying, as their health in the room, and never more than the Mender's
  *     own, whose fall ends it. Only the lying priced, a Miner at 1 health was worth more than the same Miner felled.
  */
@@ -557,7 +560,7 @@ function foesHold(es: EncSim, r: Reading, turns: number, foeHp: number): number 
   v += shutBlocks(c).size * hit;
   v += Math.max(0, Object.keys(c.stones ?? {}).length - drawn(es, c, t, (d) => (d.digs ?? 0) > 0)) * hit;
   const own = foesOwn(es, c);
-  v += own.blows * turns;
+  v += own.blows * turns - FOE_HP * own.spent;
   for (const { by, health } of own.raises) v += FOE_HP * Math.min(health, by.hp + by.block / 2);
   return v;
 }

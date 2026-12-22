@@ -766,7 +766,7 @@ export const terms: GameTerms = {
         `${listed(SNAPS)} ${SNAPS.length === 1 ? "snaps" : "snap"}.`,
         "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. Its page gives the number.",
         "The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it.",
-        "A wall laid to the left of the hits stands before they land.",
+        "A wall laid to the left of the hits stands before they land. The Den Mother snaps past any wall, and only Guard meets it.",
         "A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work.",
       ],
       rules: ["course.snaps"],

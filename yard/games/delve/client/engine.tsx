@@ -25,7 +25,7 @@ import { foeNames, namesIn } from "../mechanics/course/names.ts";
 import { oreWonBy, oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
-import type { Built, CourseRun, CourseState } from "../mechanics/types.ts";
+import type { Built, CourseRun, CourseState, FoeSign } from "../mechanics/types.ts";
 import { eventPage } from "./event.ts";
 import { gameOf } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
@@ -534,6 +534,13 @@ export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
   return made;
 }
 
+/** What an event takes out of the seam: her cards' digs and a Digger's, less what a Claim Cairn finds in it. */
+function seamTakenBy(e: GameEvent, sign: FoeSign | null): number {
+  if (sign !== null) return sign.kind === "digs" ? (sign.n ?? 1) : 0;
+  if (e.e !== "mech" || e.by !== COURSE) return 0;
+  return e.ev === "dug" || e.ev === "quiet" ? e.n : e.ev === "seamed" ? -e.n : 0;
+}
+
 export const engine: Engine<Shape> = {
   // The bench's is SCHEMA * 100 + 1: a save of the chassis's own state, or of the bench's, is not delve's.
   schema: SCHEMA * 100 + 2,
@@ -577,11 +584,13 @@ export const engine: Engine<Shape> = {
   fold: (v, e) => {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "encounterStarted") {
-      const { signs: _signs, worked: _worked, falls: _falls, ...rest } = v;
+      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, ...rest } = v;
       v = rest;
     }
     if (e.e === "defeated" && e.how === "killed") v = { ...v, falls: { ...v.falls, [e.enemy]: (v.falls?.[e.enemy as unknown as number] ?? 0) + 1 } };
     const sign = signIn(e as GameEvent);
+    const out = seamTakenBy(e as GameEvent, sign);
+    if (out !== 0) v = { ...v, seam: { turn: turnIn(v), n: (v.seam?.turn === turnIn(v) ? v.seam.n : 0) + out } };
     if (sign !== null) return { ...v, signs: [...(v.signs ?? []).filter((x) => x.turn >= turnIn(v) - 1), { turn: turnIn(v), sign }] };
     if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) {
       const { worked: _worked, ...on } = v;
