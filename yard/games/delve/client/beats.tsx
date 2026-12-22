@@ -277,8 +277,8 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
 /** What a foe's own rule moves, takes or lays down on her course, which the page shows as it happens (foe-things.tsx). */
 const MOVES: ReadonlySet<string> = new Set(["pushes", "throws", "stone", "takes", "eats", "hands", "turns"]);
 
-/** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Watch's spear and the pick in the row, and a rock that rolls into what stands. One that rolls at Wren strikes as any move does. */
-const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "spear" || s.kind === "pick" || (s.kind === "rolls" && "card" in s.on);
+/** What a foe's own rule does as a blow of its own: in the Work the Hound's bite, the Den Mother's snap, the Watch's spear and the pick in the row, and a rock that rolls into what stands. One that rolls at Wren strikes as any move does. */
+const strikes = (s: FoeSign): boolean => s.kind === "bite" || s.kind === "snaps" || s.kind === "spear" || s.kind === "pick" || (s.kind === "rolls" && "card" in s.on);
 
 /** A foe's own rule at work (mechanics/types.ts `FoeSign`): a blow is struck as any foe's, its hits those that follow it. */
 function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
@@ -294,7 +294,7 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   const next = list.slice(i + 1).findIndex((x) => !isBlock(x) && (isFire(x) || isMech(x, COURSE, "sign")));
   const hits = list.slice(i + 1, next < 0 ? undefined : i + 1 + next).flatMap(flat).filter(isHeroHit).length;
   const d = standing(sign.foe, at);
-  return [{ beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: sign.kind === "bite" ? "bite" : swingOfDef(d), weight: weightOf(sign.foe, cue, at) }];
+  return [{ beat: "attack", who: foeFigure(sign.foe), at: hits > 0 ? [HERO] : [], hits, swing: sign.kind === "bite" || sign.kind === "snaps" ? "bite" : swingOfDef(d), weight: weightOf(sign.foe, cue, at) }];
 }
 
 function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {

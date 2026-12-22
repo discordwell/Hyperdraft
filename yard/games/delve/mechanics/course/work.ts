@@ -211,7 +211,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /**
    * Hits each foe that still stands for what `amount` gives it; a hit of nothing is not made. A foe that snaps, hit by a
    * card laid this Work and still standing while no wall stands on the course, snaps back at Wren at once (CourseFoeData
-   * `snaps`). A thing that stood before this Work strikes with no snap: the snap asks for the order of the row laid, and
+   * `snaps`); the Den Mother does whatever stands (`snapsPast`). A thing that stood before this Work strikes with no snap: the snap asks for the order of the row laid, and
    * the spikes that strike every foe at every Work (Light the Room, Struck Lode) drew a snap from each foe at each Work,
    * whatever the row (T5 r3, the spikes' acts in order).
    */
@@ -246,7 +246,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     ride(card, f, n, opts, held);
     // A foe turned to stone by the hit's own card does not snap.
     const back = opts.stoned === true || !laidNow.has(card) ? 0 : port.snaps(f);
-    if (back > 0 && !port.over() && port.foes().includes(f) && !wallStands()) port.snap(f, back);
+    if (back > 0 && !port.over() && port.foes().includes(f) && (!wallStands() || port.foesAsk?.snapsPast(f) === true)) port.snap(f, back, card);
     return dealt;
   };
   /** What a hit of the card in block `b` gives its foe by the card before it (`statusByNext`): the first alone spends "dealt". */

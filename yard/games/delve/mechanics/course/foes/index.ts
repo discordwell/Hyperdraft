@@ -19,6 +19,7 @@ import { bear } from "./bear.ts";
 import { bearer } from "./bearer.ts";
 import { climber } from "./climber.ts";
 import { crawler } from "./crawler.ts";
+import { dam } from "./dam.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { foreman } from "./foreman.ts";
@@ -47,6 +48,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   bearer,
   climber,
   crawler,
+  dam,
   eel,
   foreman,
   hallminer,
@@ -72,6 +74,9 @@ const keyOf = (enemy: string): string => enemy.replace(/^delve_/, "");
 
 /** A kind of foe's question in one sentence (foe.ts `says`); null for one that asks none. */
 export const saysOf = (enemy: string, hard: boolean): string | null => FOES[keyOf(enemy)]?.says(hard) ?? null;
+
+/** Whether a kind of foe's snap goes past any wall (foe.ts `snapsPast`). */
+export const snapsPast = (enemy: string): boolean => FOES[keyOf(enemy)]?.snapsPast === true;
 
 /** What a foe has of hers now, in a line; null with nothing. */
 export function hasOf(es: EncSim, c: CourseState, uid: FoeRef): string | null {
@@ -136,6 +141,13 @@ function say(es: EncSim, sign: FoeSign): void {
     ...("block" in on ? { block: on.block } : {}),
     own: sign as unknown as Json,
   });
+}
+
+/** Says a snap past any wall, on the card that drew it: what of it gets past her Guard. */
+export function saysSnap(es: EncSim, foe: FoeRef, card: number, amount: number): void {
+  const { block, statuses } = es.enc.player;
+  const lands = computeHit(amount, null, statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  say(es, { foe, kind: "snaps", on: { card }, n: Math.max(0, lands - block) });
 }
 
 function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
@@ -327,6 +339,10 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
       if (dealt.lost > 0 || (dealt.guard ?? 0) > 0) tally.push({ foe, card: hit.card, block: hit.block, width: hit.width, health: dealt.lost, guard: dealt.guard ?? 0 });
       const a = enemyByUid(es, foe as EnemyUid) === null ? null : on(foe);
       a?.foe.landed?.(a.x, hit, dealt, tally);
+    },
+    snapsPast: (foe) => {
+      const e = enemyByUid(es, foe as EnemyUid);
+      return e !== null && snapsPast(e.enemy);
     },
     stripped: (foe, by, guard) => {
       if (guard > 0) tally.push({ foe, ...by, health: 0, guard });

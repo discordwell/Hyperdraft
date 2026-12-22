@@ -30,6 +30,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe}'s spear answers ${at}${for_}.`;
     case "bite":
       return `${foe} bites at ${at}${for_}.`;
+    case "snaps":
+      return s.n === 0 ? `${foe} snaps back at ${at}. Your Guard takes it.` : `${foe} snaps back at ${at}, and ${n} gets past your Guard.`;
     case "pick":
       return `${foe}'s pick fires on ${at}${for_}.`;
     case "stops":

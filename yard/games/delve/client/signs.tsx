@@ -142,6 +142,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   pick: { as: "tag", glyph: "foe-pick", title: "Pick", rank: 60, blow: true },
   rolls: { as: "tag", glyph: "rolls", title: "Rolls here", rank: 57, blow: true },
   bite: { as: "tag", glyph: "jaws", title: "Bite", rank: 59, blow: true },
+  snaps: { as: "tag", glyph: "jaws", title: "Snaps back", rank: 58, blow: true },
   spear: { as: "tag", glyph: "spear", title: "Spear", rank: 58, blow: true },
   cap: { as: "tag", glyph: "coil", title: "No further", rank: 50 },
   pushes: { as: "tag", glyph: "pushed", title: "Pushed", rank: 40 },

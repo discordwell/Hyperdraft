@@ -113,6 +113,8 @@ export type Foe = {
   readonly after?: (x: FoeCtx) => void;
   /** It has fallen, by any cause. It is off the board already. */
   readonly falls?: (x: FoeCtx) => void;
+  /** Its snap (content `snaps`) goes past any wall, and is a mark on the card that draws it. Absent: it snaps only while no wall stands. */
+  readonly snapsPast?: true;
   /** Another foe has fallen while it stands. */
   readonly sees?: (x: FoeCtx, fallen: FallenFoe) => void;
   // What only its own state knows and the test player has to (value.ts `foesHold`), as numbers of its rule, never prices.
