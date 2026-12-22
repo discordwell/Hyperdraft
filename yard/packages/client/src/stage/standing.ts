@@ -14,7 +14,7 @@ import type { Relief } from "./relief.ts";
 import { reliefOf } from "./relief.ts";
 import { LIT_OVER } from "../../../shell/src/cinema/scene.tsx";
 import type { Body as Solid } from "./body.ts";
-import { bodyOf, JOINTS, pose, turnsOf } from "./body.ts";
+import { bodyOf, down, JOINTS, pose, turnsOf } from "./body.ts";
 import { TIE_GLSL, TIE_HUE } from "./tie.ts";
 
 /** The depth tile's whole range, as a share of the figure's height (tools/relief writes it so). */
@@ -374,8 +374,11 @@ export class Standing {
     uUnder: { value: 0 },
     uJoints: { value: JOINTS.map(() => new THREE.Matrix4()) },
   };
-  /** The painting shown, when it was cut to on the stage's clock, and the body he had before it. */
-  private shown: { file: string; since: number; was: Solid | null } = { file: "", since: 0, was: null };
+  /**
+   * The painting shown, when it was cut to on the stage's clock, and the body he had before it; and in his standing body, what
+   * he does by its joints (body.ts `Act`), what he did before that, and at which of his blows.
+   */
+  private shown: { file: string; does: string; blow: number; since: number; was: Solid | null; did: string } = { file: "", does: "", blow: 0, since: 0, was: null, did: "" };
   private readonly paint = paintMaterial(this.u);
   private readonly flesh = bodyMaterial(this.u);
   private readonly cast = shadowMaterial(this.u);
@@ -405,9 +408,13 @@ export class Standing {
     const relief = reliefOf(s.file);
     const body = bodyOf(s.file);
     // Who has only just come has stood here a while.
-    if (this.shown.file !== s.file) this.shown = { file: s.file, since: this.shown.file === "" ? o.time - 10 : o.time, was: bodyOf(this.shown.file) };
+    const does = s.does ?? "";
+    const blow = does.startsWith("attack") ? (s.blows ?? 0) : 0;
+    const now = this.shown;
+    if (now.file !== s.file) this.shown = { file: s.file, does, blow, since: now.file === "" ? o.time - 10 : o.time, was: bodyOf(now.file), did: "" };
+    else if (now.does !== does || now.blow !== blow) this.shown = { file: s.file, does, blow, since: o.time, was: null, did: now.does };
     if (body !== null) {
-      pose(body, turnsOf(body, { file: s.file, now: o.now, since: o.time - this.shown.since, lean: s.lean, side: o.side, was: this.shown.was, left: s.from?.left ?? null, stride: s.stride ?? null, turn: o.turn ?? 0 }), this.u.uJoints.value);
+      pose(body, turnsOf(body, { file: s.file, now: o.now, since: o.time - this.shown.since, lean: s.lean, side: o.side, was: this.shown.was, left: s.from?.left ?? null, stride: s.stride ?? null, turn: o.turn ?? 0, does, did: this.shown.did, winds: s.winds ?? null }), this.u.uJoints.value);
       this.wear(this.flesh, body.geometry, body.sheet);
       this.thrown.uniforms["map"]!.value = body.sheet;
       this.shadow.geometry = body.shadow;
@@ -436,13 +443,15 @@ export class Standing {
     this.u.uRimWide.value.set(RIM_PX / s.sx / s.art.width, RIM_PX / s.sy / s.art.height);
     this.u.uCorners.value = Math.min(CORNERS, o.clip?.length ?? 0);
     for (const [i, p] of (o.clip ?? []).slice(0, CORNERS).entries()) this.u.uClip.value[i]!.set((p.x - cx) * unit, (cy - p.y) * unit);
+    // One who has gone down by his joints lies beside where he stood: no upright man's shadow, and the dark is under his length.
+    const fallen = body !== null && does === "defeat" ? Math.min(1, down(o.time - this.shown.since)) : 0;
     // One seen through an opening stands on no floor of the room.
     this.shadow.visible = this.under.visible = o.clip === null;
     for (const m of [this.paint, this.flesh]) {
       m.color.setScalar(o.value ** 2.2);
       m.opacity = o.alpha;
     }
-    for (const m of [this.cast, this.thrown]) m.uniforms["uAlpha"]!.value = 0.62 * o.alpha * (1 - 0.6 * o.drain);
+    for (const m of [this.cast, this.thrown]) m.uniforms["uAlpha"]!.value = 0.62 * o.alpha * (1 - 0.6 * o.drain) * (1 - fallen);
     const x = (s.x - cx) * unit;
     const z = standsAt(rank);
     // The lean is a skew about the feet, as the 2D stage draws it; the turn is a real one, about his own height.
@@ -462,9 +471,9 @@ export class Standing {
     this.shadow.renderOrder = 1;
     // The dark under him is as wide as his stance, and thins as a hop lifts him.
     const floor = (cy - s.ground) * unit;
-    const wide = Math.max(0.3, Math.min(0.62 * tall, s.art.right - s.art.left) * kx);
+    const wide = Math.max(0.3, Math.min(0.62 * tall, s.art.right - s.art.left) * kx, 0.7 * tall * fallen * kx);
     const lift = Math.max(0, s.ground - s.y) / Math.max(1, tall * s.sy);
-    this.under.position.set(x, floor, -7.5);
+    this.under.position.set(x - o.side * 0.2 * tall * fallen * kx, floor, -7.5);
     this.under.scale.set(wide * 1.15 * (1 - 0.5 * o.drain), wide * 0.2, 1);
     this.under.material.uniforms["uAlpha"]!.value = 0.8 * o.alpha * (1 - o.drain) * Math.max(0.3, 1 - 3 * lift);
     // Under a body each sole has its own dark, close to the leather, and the wide one is faint.
@@ -475,7 +484,7 @@ export class Standing {
     }
     for (const [i, q] of this.soles.entries()) {
       const foot = body?.soles[i];
-      q.visible = foot !== undefined && o.clip === null && lift < 0.02 && o.drain < 0.5;
+      q.visible = foot !== undefined && o.clip === null && lift < 0.02 && o.drain < 0.5 && fallen < 0.2;
       if (foot === undefined) continue;
       const across = (foot.right - foot.left) * kx;
       q.position.set(x + ((foot.left + foot.right) / 2) * kx, floor + (foot.up + 0.004 * tall) * ky, -7.4);

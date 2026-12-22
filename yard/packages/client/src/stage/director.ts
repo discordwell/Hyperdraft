@@ -250,6 +250,8 @@ const BOSS_FALL = 400;
  * starts where the one before had its head and comes down faster and faster, landing with dust (art top-up 4).
  */
 export const FALL_MS = 120;
+/** A fall made by his joints alone, from his feet to his back on the floor (body.ts `down`). */
+export const JOINTED_FALL_MS = 340;
 /**
  * A figure with a fall painting that is no boss (Big Sal, the Peacoat) holds it in colour this long after it lands, then
  * inks and drains, its drain running on past the `defeated` beat's 400 ms; the beat is no longer (4.10).
@@ -364,9 +366,9 @@ export type Rig = {
   /**
    * Its act's wind-up still to come: from when, to the blow, and the earliest its raise painting may show (its act's start,
    * or the end of a reaction). A reaction before the blow (a Bleeding tick at the act's start, a status, a trigger) plays
-   * first and the wind-up is laid again after it, so neither erases the other.
+   * first and the wind-up is laid again after it, so neither erases the other. `pose`: the pose the blow will land in.
    */
-  coil: { readonly from: number; readonly blow: number; readonly raise: number } | null;
+  coil: { readonly from: number; readonly blow: number; readonly raise: number; readonly pose: string } | null;
   /** When the stage first drew it, on the client's clock (app.ts): its breath starts from there, so a room starts out of step. */
   born: number;
   /**
@@ -431,6 +433,8 @@ export type DirectorEnv = {
    * `guard` and `stagger`, a `defeat` fall, a second attack, `attack2`). Without one, or without this, it moves as before.
    */
   painted?(who: Who, pose: string): boolean;
+  /** Whether a figure does `pose` by the joints of the body it stands in, having no painting of it (body.ts `Act`). */
+  jointed?(who: Who, pose: string): boolean;
   /**
    * Where the top of a figure's head stands in `pose`, from its feet, in px as drawn at rest (actors.ts `headIn`), or null
    * until loaded: a change of painting after a blow is blended for as long as its head has to travel (`blendMs`).
@@ -1136,7 +1140,7 @@ export class Director {
         }
       }
       // A raise painting shows from the wind-up, or while it steps out of the row (never held still before either).
-      r.coil = { from, blow, raise: r.approach > 0 ? t : from };
+      r.coil = { from, blow, raise: r.approach > 0 ? t : from, pose: this.strikePose(r, 1) };
       this.windUp(r);
     } else if (!this.reduced) {
       // Anything else (Block, a buff, a Junk card, a call): a step into the light and a brace.
@@ -1179,7 +1183,7 @@ export class Director {
   private rewind(r: Rig, after: number): void {
     const c = r.coil;
     if (c === null || c.blow <= after) return;
-    r.coil = { from: Math.min(Math.max(c.from, after), c.blow - 60), blow: c.blow, raise: Math.max(c.raise, Math.min(after, c.blow - 60)) };
+    r.coil = { from: Math.min(Math.max(c.from, after), c.blow - 60), blow: c.blow, raise: Math.max(c.raise, Math.min(after, c.blow - 60)), pose: c.pose };
     this.windUp(r);
   }
 
@@ -1517,10 +1521,10 @@ export class Director {
    * A fall into the painting just cut to (art top-up 4): it starts where the painting before had its head and comes down
    * faster and faster (rig.ts `sample`'s `from`), landing with a squash and dust, and a heavy's or a boss's stage shake.
    */
-  private fallInto(r: Rig, t: number): void {
+  private fallInto(r: Rig, t: number, ms: number = FALL_MS): void {
     if (this.reduced) return;
-    r.fall = { t0: t, ms: FALL_MS };
-    const land = t + FALL_MS;
+    r.fall = { t0: t, ms };
+    const land = t + ms;
     r.squash.set(land, 0.07).to(land, 220, 0, ease.out);
     this.dust(r, land, 1.4);
     const px = CLASS[r.weight].punch;
@@ -2083,10 +2087,12 @@ export class Director {
       r.leaveAt = ink + 30 + FALLEN_DRAIN;
     } else if (how === "killed") {
       // A boss holds its defeat painting before it goes (named, 4.10: 400 to 800 ms).
-      const at = boss ? BOSS_FALL : 0;
+      // One with no painting of it goes over by his joints, which takes longer, and lies there as long.
+      const jointed = boss && this.env.jointed?.(uid, "defeat") === true;
+      const at = boss ? BOSS_FALL + (jointed ? JOINTED_FALL_MS : 0) : 0;
       r.pose.cut(t, boss ? "defeat" : "hit");
       r.knock.set(t, r.knock.at(t));
-      if (boss) this.fallInto(r, t);
+      if (boss) this.fallInto(r, t, jointed ? JOINTED_FALL_MS : FALL_MS);
       r.squash.to(t + at + 60, 220, 0.12, ease.out);
       r.tilt.to(t + at + 60, 220, -this.lv(6 * DEG), ease.out);
       r.ink.cut(t + at + beat.inkAt, true);

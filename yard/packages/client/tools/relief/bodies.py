@@ -857,7 +857,7 @@ def build(name, spec, cutter, readings, out):
         ],
         # Where each hand (with what it holds) and the head point, and which hand holds his weapon.
         "tips": [[float(q) for q in j["A"][3]], [float(q) for q in j["B"][3]], [round(float(np.mean(xs)), 1), round(float(np.mean(ys)), 1)]],
-        "holds": spec.get("holds", ""), **{k: spec[k] for k in ("strike", "clasp") if k in spec},
+        "holds": spec.get("holds", ""), **{k: spec[k] for k in ("strike", "acts", "clasp") if k in spec},
         # Where each leg cut free of him has its ankle, or null.
         "ankles": [[float(q) for q in j["leg" + side][2]] if parts.get("leg" + side) is not None and parts["leg" + side].any() else None for side in "AB"],
         # The arms that were cut free of him, and so can be moved.
