@@ -166,9 +166,13 @@ export async function pastPanels(page: Page): Promise<void> {
   }
 }
 
-/** Opens the page and starts a run on `seed` by the shell's own controls: NEW RUN, the difficulty, START. `saw` hears of each page met. */
-export async function startRun(page: Page, url: string, o: { readonly seed: number; readonly difficulty: Difficulty }, saw: () => Promise<void> = async () => undefined): Promise<void> {
-  await page.goto(`${url}index.html?hooks=1&record=1&seed=${o.seed}${FLAT ? "&nowebgl=1" : ""}`);
+/**
+ * Opens the page and starts a run on `seed` by the shell's own controls: NEW RUN, the difficulty, START. `resting`: the
+ * page as a player with motion off has it (stage/level.ts), whose stage is drawn only when it changes. `saw` hears of
+ * each page met.
+ */
+export async function startRun(page: Page, url: string, o: { readonly seed: number; readonly difficulty: Difficulty; readonly resting?: true }, saw: () => Promise<void> = async () => undefined): Promise<void> {
+  await page.goto(`${url}index.html?hooks=1&record=1&seed=${o.seed}${FLAT ? "&nowebgl=1" : ""}${o.resting === true ? "&motion=off" : ""}`);
   await page.waitForFunction(() => "__yard" in window);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
   await saw();
