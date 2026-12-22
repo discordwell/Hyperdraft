@@ -8,6 +8,7 @@ import { parties } from "../../bible/story.ts";
 import { part } from "../../content/keys.ts";
 import type { Bar, CardFx, CardLine, CaseLine, FoeLine, Kind, SpotShape } from "../types.ts";
 import { CARD_ACTS, HABIT_KEYS, KINDS, LINE, READER_COUNTS, SHAPE_KIND, barOf, barSize, emptyBar } from "../types.ts";
+import { POOL } from "./cards.ts";
 import { ACTS, COUNTS, IFS, MOMENTS, PURSES } from "./effects.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -40,6 +41,7 @@ function clauseProblem(c: unknown): string | null {
     if (!amount(d["n"])) return `its ${String(d["act"])} has no number`;
     if (d["per"] !== undefined && !has(COUNTS, d["per"])) return `its ${String(d["act"])} counts what the line does not count`;
     if (d["every"] !== undefined && (d["per"] === undefined || !whole(d["every"]) || d["every"] === 0)) return `its ${String(d["act"])} counts by no whole step`;
+    if (d["act"] === "add" && !has(POOL, d["card"])) return "it adds a card the game does not know";
     if (d["act"] === "put" && !(KINDS as readonly unknown[]).includes(d["kind"])) return "it puts a symbol of no kind";
   }
   return null;

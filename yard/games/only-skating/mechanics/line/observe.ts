@@ -25,8 +25,9 @@ import { readerNow, staleKind } from "./cardop.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV } from "./foes.ts";
 import { managementNow, shrugsOff } from "./habits.ts";
+import { timesOf } from "./bar.ts";
+import { counted, landingOf, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
-import { counted, landingOf, standsAt } from "./landing.ts";
 import { landable, landsFree, rideRefusal, skateFor } from "./payload.ts";
 import { closingHit } from "./ride.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
@@ -284,9 +285,11 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const counter = counterOf(es, s);
   const skate = open ? skateFor(es, s) : null;
   const line = counted(es, s, null);
+  const parts = timesNow(es, s);
   const view: LineView = {
     cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: x.points, plain: x.plain, ...(line.framed.has(x) ? { framed: x.framed! } : {}) })),
     points: { tricks: line.tricks, plain: line.plain },
+    times: { n: timesOf(parts), parts },
     bar: { ...s.bar },
     lead: leadOf(s.bar),
     grip: s.grip,

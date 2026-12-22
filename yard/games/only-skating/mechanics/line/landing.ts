@@ -94,6 +94,14 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
   });
 }
 
+/** What the line's multiplier is made of as the bar stands, its line empty or not. */
+export function timesNow(es: EncSim, s: LineState): readonly TimesPart[] {
+  const t = lineTuning(es.game);
+  const bar = barLanded(es, s.bar);
+  const spins = spinsCounted(es, s, bar);
+  return timesParts(t, t.bargain, bar, spins, spotPays(s, "spin"), timesMore(es, s, bar, spins));
+}
+
 /**
  * The landing on `foe` as it stands: trick points times spin (session) or the codex arm's share and length rule, plain
  * points after, the 720, blessings (Edge, Blood In) and parts (the Wheels, Trench Wheels), then sand
@@ -105,7 +113,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number): Landing {
   const items: LandingItem[] = [];
   const bar = barLanded(es, s.bar);
   const spins = spinsCounted(es, s, bar);
-  const parts = timesParts(t, arm, bar, spins, spotPays(s, "spin"), timesMore(es, s, bar, spins));
+  const parts = timesNow(es, s);
   const times = timesOf(parts);
   const seven20 = spins >= t.seven20;
   const line = counted(es, s, foe);
@@ -277,9 +285,7 @@ function reckon(es: EncSim, at: EnemyUid, deals: number): { readonly fells: Enem
  */
 export function landingShares(es: EncSim, s: LineState): { readonly card: CardUid; readonly share: number }[] {
   const t = lineTuning(es.game);
-  const bar = barLanded(es, s.bar);
-  const spins = spinsCounted(es, s, bar);
-  const parts = timesParts(t, t.bargain, bar, spins, spotPays(s, "spin"), timesMore(es, s, bar, spins));
+  const parts = timesNow(es, s);
   const spinAdds = parts.reduce((n, p) => n + (p.what === "spin" ? p.adds : 0), 0);
   const printOfCard = (uid: number, tier: number) => {
     const def = es.run.deck[uid as CardUid] === undefined ? null : defOf(es.game, es.run, uid as CardUid);

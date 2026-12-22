@@ -38,7 +38,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es, run) => initLine(es, run),
   run: { init: () => null, close: (es, s) => keepBar(es, s) },
-  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), turnEnd: lineTurnEnd },
+  hooks: { turnStart: lineTurnStart, afterDraw: lineAfterDraw, blockGained: (es, s, n) => fire(es, s, "blockGained", { gained: n }), shuffled: (es, s) => fire(es, s, "shuffle", { now: true }), turnEnd: lineTurnEnd },
   canPlay: lineCanPlay,
   costs: lineCosts,
   costLess: lineCostLess,

@@ -16,7 +16,8 @@ import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { ActKey, CardLine, Clause, Kind, LineCard, LineState, Reader } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE, LINE_EV, barSize, emptyBar } from "../types.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, perSaid, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, PURSES, atNow, clausesOf, costHeard, countSaid, fire, firePlay, fxNow, heldNow, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { landMidTurn } from "./payload.ts";
 import { blessingSize, blockOf, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { cardLineOf, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign } from "./habits.ts";
@@ -117,7 +118,8 @@ export function doAgain(es: EncSim, s: LineState, t: LineCard): boolean {
  * The line's card operations. `apply`: `trick` adds the card's points (trick or plain) and puts its print on the bar
  * (`bar.ts` `printOf`, `putOnBar`), with a reader's count read now, never its own print; the codex arm locks a played
  * trick out of the deck until she lands (`LineState.locked`); a card act does what the registry says (`effects.ts`
- * `ACTS`), and `fx` runs its clauses, its print on the bar and the Block before it gained.
+ * `ACTS`), and `fx` runs its clauses, its print on the bar and the Block before it gained; `land` is the landing a Style
+ * waits with until the card just played is done (`effects.ts` `landAfter`).
  * `text`: the operation's words, from `words.ts`.
  */
 export const lineCardOp: {
@@ -126,6 +128,7 @@ export const lineCardOp: {
 } = {
   apply: (es, s, ev, n, at) => {
     if (ev === "trick") return join(es, s, at.card, n);
+    if (ev === "land") return void landMidTurn(es, s, null);
     if (ev === "fx") return firePlay(es, s, at.card, at.target);
     if (!(CARD_ACTS as readonly string[]).includes(ev)) throw new Error(`a card says ${ev} to the line, a word it does not know (line.check refuses it)`);
     const act = ev as ActKey;
@@ -166,7 +169,7 @@ export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo 
     loseForRun(es, card);
     partDid(es, "wood_chipper", 1);
   }
-  return snaps || (chipped && defOf(es.game, es.run, card).type !== "habit") ? "exhausted" : null;
+  return snaps || (chipped && defOf(es.game, es.run, card).type !== "habit") ? "exhausted" : playedBack(es, card) ? "hand" : null;
 }
 
 /** How much less a card in hand costs now: what its own words say (`cheaper`), and all of it for the turn's first grind trick under Wax. */
@@ -183,9 +186,9 @@ function idle(es: EncSim, s: LineState, card: CardUid, face: CardFace): string |
   if (says.length === 0 || face.effect.some((op) => !(op.op === "mech" && op.id === LINE && op.ev === "fx"))) return null;
   const lands = (c: Clause): boolean => c.do.some((d) => d.act === "land" || d.act === "landAll");
   if (says.every(lands) && s.cards.length === 0) return "Your line is empty: there is nothing to land.";
-  if (!says.every((c) => priceNow(es, s, c) === null)) return null;
+  if (!says.every((c) => priceNow(es, s, card, c) === null)) return null;
   const purse = PURSES[says[0]!.purse ?? "grip"];
-  const held = purse.held(es, s);
+  const held = purse.held(es, s, card);
   return `You have ${held === 0 ? "no" : `only ${held}`} ${purse.none}.`;
 }
 
@@ -245,5 +248,5 @@ export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | 
   const block = (face?.effect ?? []).reduce((n, op) => n + (op.op === "block" && typeof op.amount === "number" ? op.amount : 0), 0);
   const print = at === null ? emptyBar() : printOf(es, s, at.d, at.tier);
   const now = fxNow(es, s, card, print, block + blockOf(es, s, print));
-  return now === null ? null : { n: now.n, after: perSaid(now.d, arm) };
+  return now === null ? null : { n: now.n, after: perSaid(now.d, arm, now.c.purse) };
 }
