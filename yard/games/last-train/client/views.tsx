@@ -9,6 +9,7 @@ import { game } from "../content/index.ts";
 import { hasOwnCar } from "./art.tsx";
 import { RunPage, layerOf } from "./chart.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
+import { giftOver } from "./gift.tsx";
 import { DeckDrawer, Ending, Rest, Reward, Shed, Shop, over, route } from "./pages.tsx";
 import { stageScene } from "./scene.tsx";
 import { lineHold } from "./said.ts";
@@ -77,7 +78,7 @@ export const views: Views<Shape> = {
   ending: onStart(byForm(Ending, PhoneEnding)),
   drawers: { deck: DeckDrawer },
   route,
-  over,
+  over: (m) => giftOver(m) ?? over(m),
   stage: stageScene,
   keys: fightKeys,
   waits: fightWaits,

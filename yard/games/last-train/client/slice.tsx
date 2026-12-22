@@ -7,6 +7,7 @@
 
 import type { Action, EnemyView, GameEvent } from "../../../packages/core/src/index.ts";
 import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
+import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { BerthSet, Fallen, Local, Lost, LtEvent, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
@@ -190,7 +191,8 @@ export const slice: Slice<Shape> = {
     const whistle = a !== null && a.t === "endTurn";
     const lost = step.after.inner.screen.view !== "encounter" ? [] : fresh.length > 0 || whistle ? fresh : (local.lost ?? []);
     const berthed = berthSetBy(a, step.after);
-    const picked = step.after.inner.screen.view === "board" ? pickedBy(step.shown) : null;
+    // Buck's carriage is said on the chart, which his cards stand over until one is taken or they are left.
+    const picked = step.after.inner.screen.view !== "board" ? null : a?.t === "mech" && a.payload.startsWith(`${TRAIN_ACTS.buck}:`) ? (local.picked ?? null) : pickedBy(step.shown);
     const brief = briefBy(step.before, step.after, step.shown);
     const fallen = fallenBy(step.before, step.after, step.shown, local.fallen ?? [], brief);
     return { aim: null, rest: healed === null ? null : { heal: healed }, seamAt: 0, before: step.before, ...(won === null ? {} : { won }), ...(lost.length === 0 ? {} : { lost }), ...(berthed === null ? {} : { berthed }), ...(picked === null ? {} : { picked }), ...(fallen.length === 0 ? {} : { fallen }), ...(brief.length === 0 ? {} : { brief }), ...(whistle ? { ending: a.payload.endsWith(":hb") ? "highball" : "end" } : {}), ...(local.crew === undefined || whistle ? {} : { crew: local.crew }), ...(local.details === true ? { details: true } : {}) };
