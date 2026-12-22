@@ -131,6 +131,69 @@ describe("the King takes the card that hurt most, and its block", () => {
       expect(keys(turn.next)).toEqual([MINER, "stowe"]);
     });
 
+    // 2026-12-22, as asked: "he takes the block furthest right that has not fired yet in this Work, and what lies there does not fire until he is felled."
+    describe("the man he calls steps onto her course", () => {
+      /** Where the men stand, by their places in the line; null for one who stands in front of the King alone. */
+      const blocks = (s: GameState): (number | null)[] => read(s, game).enc.enemies.filter((e) => e.enemy === "delve_hallminer").map((e) => stateOfFoe(s, e.uid)?.at ?? null);
+      const steps = (t: ReturnType<typeof press>): number[] => t.signs.flatMap((x) => (x.kind === "sends" && "block" in x.on ? [x.on.block] : []));
+      /** A Hall Miner on block `at` as her turn starts, with this health. */
+      const on = (row: Row, at: number, hp: number, foes: readonly FoePut[] = [RANK[1]!, KING]) =>
+        fight(row, { foes, before: (es, c) => {
+          tough(es);
+          es.enc.enemies[0]!.hp = hp;
+          c.foes![es.enc.enemies[0]!.uid]!.at = at;
+        } });
+
+      it("onto the last block the Work has yet to come to, an empty one too, and what lies there does not fire", () => {
+        const f = over(["pick", "pick", null, null, null, "pick"], 3, 1);
+        const turn = asShown(f);
+        const man = turn.signs[2]!.foe;
+        expect(turn.signs.slice(0, 3)).toEqual([
+          { foe: f.foes[0], kind: "calls", on: { foe: f.foes[0] } },
+          { foe: f.foes[0], kind: "sends", on: { block: 5 } },
+          { foe: man, kind: "stops", on: { card: uid(f, 5) }, n: 0 },
+        ]);
+        expect(turn.hits.map(([foe]) => foe)).toEqual([f.foes[0], man]);
+        const empty = asShown(over(["pick", "pick", "pick"], 3, 1));
+        expect([steps(empty), empty.hits.length]).toEqual([[5], 3]);
+      });
+
+      it("past two notches at once two of them take the last two blocks", () => {
+        const f = over(["pick", null, null, null, "pick", "pick"], 3, 1, [RANK[0]!, KING], (es, max) => void Object.assign(es.enc.enemies[0]!, { hp: 1, maxHp: Math.ceil(max / KING_PARTS) + 5 }));
+        const turn = asShown(f);
+        expect([steps(turn), turn.hits.length]).toEqual([[5, 4], 2]);
+      });
+
+      it("called by the last card, or by Cracks in his own turn, he takes the last block for the next Work", () => {
+        expect(steps(asShown(over([null, null, null, null, null, "pick"], 3, 1)))).toEqual([5]);
+        const bitten = asShown(over([], 3, 5, [KING], (es) => void Object.assign(es.enc.enemies[0]!.statuses, { [CRACKS]: 40 })));
+        expect(blocks(bitten.next)).toEqual([5]);
+      });
+
+      it("felled before the Work comes to his block it fires, and it digs where it lies on the seam; else it does neither", () => {
+        const dug = (hp: number) => {
+          const f = on(["pick", null, null, null, null, { kind: "pick", tier: 4 }], 5, hp);
+          const turn = asShown(f);
+          return [turn.signs.some((x) => x.kind === "stops"), courseIn(turn.next, game).dug > 0];
+        };
+        expect([dug(1), dug(500)]).toEqual([[false, true], [true, false]]);
+      });
+
+      it("a wall under him meets no blow, and works again once he has fallen", () => {
+        const stood = (at: number) => courseIn(asShown(on([{ stands: { kind: "wall", health: 60 } }], at, 500, [RANK[0]!, { ...KING, stilled: true }])).next, game).built[0]!.health;
+        expect(stood(0)).toBe(60);
+        expect(stood(3)).toBeLessThan(60);
+        const f = on(["pick", { stands: { kind: "wall", health: 60 } }], 1, 1);
+        expect(courseIn(asShown(f).next, game).built.some((b) => b.under === true)).toBe(false);
+      });
+
+      it("goes with his block as the course closes up, and off one the King takes onto the last free", () => {
+        expect(blocks(asShown(on(["pick"], 4, 500)).next)).toEqual([3]);
+        // The King takes the last card, which called him, and its block.
+        expect(blocks(asShown(over([null, null, null, null, null, "pick"], 3, 1)).next)).toEqual([4]);
+      });
+    });
+
     it("one who falls onto him past it brings the next, whom the next card meets", () => {
       const f = over(["pick", "pick"], 3, 20, [RANK[0]!, KING], (es) => void (es.enc.enemies[0]!.hp = 1));
       const turn = asShown(f);

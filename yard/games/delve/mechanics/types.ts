@@ -558,6 +558,8 @@ export type CourseState = {
   adrift?: { readonly n: number; readonly by: number };
   /** The course is firing: a foe that falls now is the Work's to see to, not `passesOn`'s. */
   atWork?: true;
+  /** While the course fires, the first block it has yet to come to (work.ts): a man of the King's steps onto one of those (course/foes/stowe.ts, 2026-12-22). */
+  yet?: number;
   /**
    * A3 r1 (LN167 R5): ore dug this fight beyond the seam's own (loose ore, Claim Cairn's, Ore Cart's, Mother Lode's second
    * count), what the count `oreBeyond` reads. Absent in a fight saved before the pool: 0. Written by family `dig`.
@@ -646,6 +648,8 @@ export type FoeSign = {
     | "nears"
     /** It strikes past this one wall of hers, from under it. */
     | "past"
+    /** The King sends the man he has called onto a block of hers, and nothing there does anything until that man is felled. */
+    | "sends"
     /** As it falls: it drops on her, its last shock runs along the blocks, or he goes over onto the foe behind him. */
     | "drops" | "runs" | "topples";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
@@ -722,7 +726,7 @@ export type FoesInWork = {
   readonly fired: (at: AtBlock) => void;
   /** A card laid on a stone, or on several, has broken them; `spent`, it digs none and does not fire. */
   readonly broke: (stones: readonly { readonly block: number; readonly foe: FoeRef }[], card: number, spent: boolean) => void;
-  /** The Work has come to a card or thing under a foe's shield that does not dig there, so it does nothing. */
+  /** The Work has come to a card or thing under a foe's shield that does not dig there, or under a foe's feet, so it does nothing. */
   readonly stilled: (foe: FoeRef, card: number) => void;
   readonly lets: (foe: FoeRef, hit: FoeHit) => number;
   /** The most the hit may land for, the foe's statuses and its Guard in it. */

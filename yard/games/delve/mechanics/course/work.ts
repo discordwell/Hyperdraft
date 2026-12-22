@@ -34,7 +34,8 @@ import type { About, AtBlock, Built, CourseCardData, CourseOp, CourseState, Deal
 import { FROM_HAND, STATUS_WORDS } from "../types.ts";
 import { driveHits, foldGives, goesBeside, perCount, temperTiers, toppleHits } from "./standing.ts";
 import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
-import { shade, shieldOver, shutBlocks } from "./foes/index.ts";
+import { covered, shade, shieldOver, shutBlocks } from "./foes/index.ts";
+import { trodden } from "./foes/steps.ts";
 import { breakStones } from "./foes/stones.ts";
 import { countOf, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, works } from "./ops/counts.ts";
 import { lightSet } from "./ops/lights.ts";
@@ -146,7 +147,7 @@ function full(c: CourseState): boolean {
 /** The face's block (2.9): the last block while the seam holds ore and nothing is built on it; null otherwise. */
 export function faceOf(c: CourseState): number | null {
   const last = c.len - 1;
-  return c.seam.ore > 0 && !c.built.some((b) => holds(b, last)) ? last : null;
+  return c.seam.ore > 0 && !trodden(c, last) && !c.built.some((b) => holds(b, last)) ? last : null;
 }
 
 /** The Fold the walls mend by now: which it is, how much more a wall mends, whom it strikes, and the kind it counts. */
@@ -161,7 +162,15 @@ type Fold = { readonly uid: number; readonly gives: number };
  * row has fired, each card that says "after this Work" does it (`FireCtx.later`), then Long Shift's rounds; then a thing
  * built in it that goes beside the course moves there.
  */
-export const work: WorkFn = (c, row, port, r, up = 0) => {
+export const work: WorkFn = (c, row, port, r, up) => {
+  try {
+    fireCourse(c, row, port, r, up);
+  } finally {
+    delete c.yet;
+  }
+};
+
+const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
   const t = r.t;
   const len = c.len;
   const slots = layOut(c, row, port, r);
@@ -740,13 +749,18 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   for (let b = 0; b < len; b++) {
     port.foesAsk?.before(atBlock(b, slots[b] ?? null));
     if (port.over()) return unfired(b);
-    if (shaded && !(shaded = shadeRow())) edges.splice(0, edges.length, ...edgesOn(slots));
+    // A foe who covered a block has fallen in the Work, or one has stepped onto one.
+    if (shaded || covered(c)) {
+      shaded = shadeRow();
+      edges.splice(0, edges.length, ...edgesOn(slots));
+    }
     // A foe's blow in the Work may have brought a wall off the course (course/foes): its block is empty from here on.
     for (let x = b; x < len; x++) {
       const thing = slots[x]?.built ?? null;
       if (thing !== null && !c.built.includes(thing)) slots[x] = null;
     }
     const s = slots[b];
+    c.yet = b + (s?.width ?? 1);
     if (s === null || s === undefined) continue;
     // A stone a foe left under it (2026-12-22): a card that digs breaks it and fires, any other is spent on it.
     const stones = s.laid ? breakStones(c, b, s.width) : [];
@@ -759,7 +773,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     for (let k = 1; k <= firesAt(b, s); k++) {
       if (port.over()) return unfired(k === 1 ? b : b + 1);
       const tier = s.tier + gain[b]! + (x.edges[b]! > 0 ? edgeTiers(b) : 0) + keptTiers(x, s, b);
-      if (s.under === true && !digsAt(s, b, tier)) {
+      if (s.under === true && (trodden(c, b, s.width) || !digsAt(s, b, tier))) {
         const by = shieldOver(c, b, s.width);
         if (k === 1 && by !== null) port.foesAsk?.stilled(by, s.uid);
         break;

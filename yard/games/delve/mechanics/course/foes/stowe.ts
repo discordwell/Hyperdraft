@@ -15,6 +15,7 @@ import { harmOf } from "../tally.ts";
 import { placeOf } from "./arrive.ts";
 import type { Foe, FoeCtx, WorkDone } from "./foe.ts";
 import { armsEmpty, giveBack, heldSaid, takeCard } from "./holds.ts";
+import { stepsTo } from "./steps.ts";
 
 const MINER = act3FoeId("hallminer");
 
@@ -47,12 +48,21 @@ const behind = ({ es, foe }: FoeCtx): number => {
   return Array.from({ length: KING.parts - 1 }, (_, i) => i + 1).filter((i) => hp * KING.parts <= maxHp * i).length;
 };
 
-/** One Hall Miner more comes in and stands in front of him, while fewer than his cap stand. He closes ranks before he strikes. */
-function call(x: FoeCtx): void {
+/** One Hall Miner more comes in and stands in front of him, while fewer than his cap stand; null where none does. He closes ranks before he strikes. */
+function call(x: FoeCtx): EnemyUid | null {
   const { es, foe } = x;
-  if (rank(x).length >= KING.rankCap) return;
+  if (rank(x).length >= KING.rankCap) return null;
   x.sign("calls", { foe });
-  addEnemy(es, MINER, { origin: arrivalOrigin(es, MINER), cast: null, ownStep: null, from: null, opensOn: actionId("hallminer_2"), ...placeOf(es, MINER) });
+  return addEnemy(es, MINER, { origin: arrivalOrigin(es, MINER), cast: null, ownStep: null, from: null, opensOn: actionId("hallminer_2"), ...placeOf(es, MINER) });
+}
+
+/** He calls one in and sends him onto her course. */
+function send(x: FoeCtx): void {
+  const man = call(x), at = stepsTo(x.c);
+  if (man === null || at === null) return;
+  // One called in the foes' turn has his own state only as hers starts.
+  (x.c.foes ??= {})[man] = { ...(x.c.foes[man] ?? { ask: "hallminer" }), at };
+  x.sign("sends", { block: at });
 }
 
 /**
@@ -64,7 +74,7 @@ function stepsIn(x: FoeCtx): void {
   const now = behind(x), was = (x.me.own?.["past"] as number | undefined) ?? now;
   x.me.own = { ...x.me.own, past: now };
   for (let i = was; i < now; i++) {
-    call(x);
+    send(x);
     addBlock(x.es, { unit: "enemy", uid: x.foe as EnemyUid }, KING.closes[x.hard ? 1 : 0]);
   }
 }

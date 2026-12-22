@@ -80,6 +80,8 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} gets ${at} up.`;
     case "comes":
       return `${foe} comes to ${at}.`;
+    case "sends":
+      return `${foe} sends him onto ${at}.`;
     case "nears":
       return `${foe} runs on to ${at}.`;
     case "shakes":

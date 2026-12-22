@@ -19,7 +19,8 @@ export const hallminer: Foe = {
     "While he carries a card or a block he only Closes Ranks. The King hands to the one nearest you whose arms are empty, on the turn after he took it. One who came in this turn takes nothing yet.",
     "Of the two who open the King's fight, one strikes first and one closes ranks.",
   ],
-  has: (me, thing) => heldSaid(me, thing, "carries"),
+  has: (me, thing) => [me.at === undefined ? null : `He stands on block ${me.at + 1}: nothing there fires.`, heldSaid(me, thing, "carries")].filter((s) => s !== null).join(" ") || null,
+  covers: ({ at }) => (at === undefined ? null : [at, at]),
   enters: (x) => {
     if (x.es.enc.turn === 0 && x.nth === 1) x.me.own = { second: 1 };
   },
