@@ -33,7 +33,8 @@ describe("the hunts", () => {
       }
     }
     // No kind of kin is written and never met.
-    expect(KIN.filter((k) => !FIGHTS.some((f) => Object.values(FIGHT_SPECS[f.key]!.kin).flat().includes(k)))).toEqual([]);
+    const made = FIGHTS.flatMap((f) => (({ own }) => (own?.word === "barrels" ? [own.kin.replace(/-\d$/, "")] : []))(fallFoe(hunterIn(f.key))));
+    expect(KIN.filter((k) => !made.includes(k) && !FIGHTS.some((f) => Object.values(FIGHT_SPECS[f.key]!.kin).flat().includes(k)))).toEqual([]);
   });
 
   it("on turn 1 a hunter Grows or does nothing, and a kin can wait", () => {

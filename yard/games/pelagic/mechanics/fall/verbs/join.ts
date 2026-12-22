@@ -7,15 +7,15 @@
 import type { EncSim, EnemyId, EnemyState, RunState } from "../../../../../packages/core/src/index.ts";
 import { arrivalOrigin, addEnemy, defeatEnemies } from "../../../../../packages/core/src/index.ts";
 import { fallRunOf } from "../../state.ts";
-import type { Cause, FallState, Follower, Off } from "../../types.ts";
+import type { Cause, FallState, Follower, Off, Who } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { hasSunk } from "../block.ts";
 import { cardByUid, faceAt, foeOf, holds, owns, wholeCost, wordsOf } from "../data.ts";
-import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeStatic, keptStatic, kinPower, lastOf, ownStatic, sizeOf, stands, topOf, wordsNow, youngNeeds } from "../floor.ts";
+import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeStatic, keptStatic, kinPower, lastOf, ownStatic, sizeOf, stands, theHunter, topOf, wordsNow, youngNeeds } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import { ROSE, SANK } from "../ledger.ts";
 import { costNow } from "../mana.ts";
-import { floorNow } from "../own.ts";
+import { floorNow, ownHears } from "../own.ts";
 import type { Named } from "../queue.ts";
 import { ENDED, SAME, firstId, happen, makeRoom, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
@@ -231,6 +231,20 @@ function dies(es: EncSim, s: FallState, f: Follower, cause: Cause, to: "spent" |
     comeBack(es, s, f, cause);
   }
   swimOn(es, s, f, guests, cause);
+  if (to === "spent" && cause.by === "foe" && cause.id === (theHunter(es) as number | null)) ownHears(es, s, "sank", f);
+}
+
+/**
+ * The hunter `by` swallows it, `n` toughness, with whoever is aboard. It has not sunk: it leaves no food, and its card lies in
+ * no pile of hers until the fight is over.
+ */
+export function takenWhole(es: EncSim, s: FallState, f: Follower, by: Who, n: number, cause: Cause): void {
+  takeOff(es, s, f, false);
+  const who = { f: f.id };
+  const was = lastOf(es, s, f);
+  tell(es, s, FALL_EV.swallowed, n, { who, foe: by, cause, was });
+  happen(es, s, { what: "leaves", who, n: f.growth, cause, was }, { body: f });
+  ownHears(es, s, "swallowed", n);
 }
 
 /** The next follower that sinks joins again (the practised Immortal Jelly's flag). */

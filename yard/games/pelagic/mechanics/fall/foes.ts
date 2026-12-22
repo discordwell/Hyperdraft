@@ -15,14 +15,15 @@ import {
 } from "../../../../packages/core/src/index.ts";
 import { STATUS } from "../../content/keys.ts";
 import { fallOf } from "../state.ts";
-import type { Cause, FallEv, FallFoe, FallState, FoeEv, Follower, HitFlag } from "../types.ts";
+import type { Cause, FallEv, FallFoe, FallState, FoeEv, Follower, HitFlag, Was, Who } from "../types.ts";
 import { FALL, FALL_EV, FOE_EVS, HIT_FLAGS } from "../types.ts";
 import { hasStruck } from "./block.ts";
 import { cardOf, caseOf, foeOf, idOf } from "./data.ts";
-import { allMine, anyStatic, foeMark, foeRead, isKin, kinPower, staticOf, stingWears, theHunter } from "./floor.ts";
+import { allMine, anyStatic, biggest, foeMark, foeRead, isKin, kinPower, leftOf, staticOf, stingWears, theHunter } from "./floor.ts";
 import { ownForm, ownForms, ownHears, ownTakes } from "./own.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
+import { takenWhole } from "./verbs/join.ts";
 
 // ---- reading a foe -----------------------------------------------------------------------------------------------------
 
@@ -132,7 +133,7 @@ export function huntLeaves(es: EncSim, s: FallState, e: EnemyState, ev: FallEv, 
   tell(es, s, ev, n, { who: { e: e.uid }, cause: ruleCause("own") });
 }
 
-// ---- what a foe does in the hunt's turn: eat, Grow, Rake, wait, rest, go up -----------------------------------------------------------------
+// ---- what a foe does in the hunt's turn: eat, Grow, Rake, swallow, wait, rest, go up -----------------------------------------------------------------
 
 /** Blot: on a turn she inks the hunt does not eat. */
 const blotted = (es: EncSim, s: FallState): boolean => s.ledger.turn.inked > 0 && anyStatic(es, s, "blot") > 0;
@@ -166,6 +167,16 @@ function rakes(es: EncSim, s: FallState, e: EnemyState, n: number, hits: readonl
   });
 }
 
+/** The hunter swallows her biggest, before it strikes: it guards nothing, and comes back only once the fight is over. */
+function swallows(es: EncSim, s: FallState, e: EnemyState): void {
+  const f = biggest(es, s);
+  if (f === null) return;
+  oneThing(es, s, () => {
+    const n = leftOf(es, s, f);
+    takenWhole(es, s, f, { e: e.uid }, n, foeCause(es, e.uid));
+  });
+}
+
 const isFoeEv = (ev: string): ev is FoeEv => (FOE_EVS as readonly string[]).includes(ev);
 
 export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
@@ -178,6 +189,7 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     if (ev === "eat") eats(es, s, e, n);
     else if (ev === "rake") rakes(es, s, e, n, [...s.followers]);
     else if (ev === "tail") rakes(es, s, e, n, s.followers.filter((f) => hasStruck(s, f)));
+    else if (ev === "swallow") swallows(es, s, e);
     else if (ev === "grow") {
       foeGrows(es, s, e.uid, n);
       tell(es, s, FALL_EV.huntGrows, n, own);
@@ -192,6 +204,7 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     if (ev === "grow") return `its strikes grow by ${n}`;
     if (ev === "rake") return `rakes every follower for ${n}`;
     if (ev === "tail") return `its tail hits each follower that struck this turn for ${n}`;
+    if (ev === "swallow") return "swallows your biggest follower whole, before it strikes";
     if (ev === "wait") return "waits, so it can block in your next turn";
     if (ev === "rest") return "does nothing to you this turn";
     if (ev === "air") return "goes up for air, and you win";
@@ -210,14 +223,19 @@ const arrivalsOn = (es: EncSim, turn: number): readonly string[] => caseOf(es.ga
 export function arrive(es: EncSim, s: FallState): void {
   if (s.risen || (s.ledger.last.inked > 0 && anyStatic(es, s, "blot") > 0)) return;
   for (const key of arrivalsOn(es, es.enc.turn)) {
-    if (es.enc.enemies.filter((e) => isKin(es, e)).length >= fallTuning(es.game).floor) return;
-    const kind = enemyId(idOf(key));
-    const uid = addEnemy(es, kind, { origin: arrivalOrigin(es, kind), cast: null, ownStep: null, from: null });
-    const e = enemyByUid(es, uid);
-    if (e !== null) e.justIn = false;
-    foeMark(s, uid);
-    tell(es, s, FALL_EV.arrives, 1, { who: { e: uid }, cause: ruleCause("arrives") });
+    if (!joinsHunt(es, s, key)) return;
   }
+}
+/** A kin joins the hunt, while there is room for one: `of`, that one of hers was. Returns whether there was. */
+export function joinsHunt(es: EncSim, s: FallState, key: string, of?: { readonly who: Who; readonly was: Was }): boolean {
+  if (es.enc.enemies.filter((e) => isKin(es, e)).length >= fallTuning(es.game).floor) return false;
+  const kind = enemyId(idOf(key));
+  const uid = addEnemy(es, kind, { origin: arrivalOrigin(es, kind), cast: null, ownStep: null, from: null });
+  const e = enemyByUid(es, uid);
+  if (e !== null) e.justIn = false;
+  foeMark(s, uid);
+  tell(es, s, FALL_EV.arrives, 1, { who: { e: uid }, ...(of === undefined ? { cause: ruleCause("arrives") } : { cause: ruleCause("own"), foe: of.who, was: of.was }) });
+  return true;
 }
 
 /** The hunter's stage this turn: 1 it circles, 2 it hunts, 3 it is in its frenzy. */
@@ -415,8 +433,8 @@ export function foesCheck(game: Game): readonly MechFault[] {
           if (foe.role === "kin" && op.amount !== foe.power) out.push(fault("fall.kin-strike", path, `${e.name} strikes ${JSON.stringify(op.amount)} but its power is ${foe.power}: a kin strikes for its power`));
           if (op.times !== 1) out.push(fault("fall.strikes", path, `${e.name}'s ${a.name} strikes ${JSON.stringify(op.times)} times in one operation: each strike is its own, with its own guards`));
           for (const f of op.flags ?? []) if (!isHitFlag(f)) out.push(fault("fall.hit-word", path, `${e.name}'s ${a.name} carries the hit word ${f}, which the fall does not know: ${HIT_FLAGS.join(", ")}`));
-        } else if (op.op !== "mech" || op.id !== FALL || !isFoeEv(op.ev)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} does ${op.op}: a foe strikes, eats, Grows, Rakes, rests, waits or goes up for air, or its tail hits`));
-        else if (op.ev !== "wait" && op.ev !== "rest" && op.ev !== "air" && (typeof op.n !== "number" || !Number.isInteger(op.n) || op.n < 1)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} ${op.ev}s ${JSON.stringify(op.n)}: a whole number from 1`));
+        } else if (op.op !== "mech" || op.id !== FALL || !isFoeEv(op.ev)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} does ${op.op}: a foe strikes, eats, Grows, Rakes, swallows, rests, waits or goes up for air, or its tail hits`));
+        else if (op.ev !== "wait" && op.ev !== "rest" && op.ev !== "swallow" && op.ev !== "air" && (typeof op.n !== "number" || !Number.isInteger(op.n) || op.n < 1)) out.push(fault("fall.foe-op", path, `${e.name}'s ${a.name} ${op.ev}s ${JSON.stringify(op.n)}: a whole number from 1`));
       }
     }
   }

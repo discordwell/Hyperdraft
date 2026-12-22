@@ -111,7 +111,7 @@ function lineRoles(line: string): RoleOf[] {
 }
 
 const HIT: Readonly<Record<string, string>> = { through: TERM.through, beckon: TERM.beckon, gape: TERM.gape };
-const FOE_WORD: Readonly<Record<string, string>> = { eat: TERM.eatIntent, grow: TERM.grow, wait: TERM.waitIntent, rake: TERM.rake, tail: TERM.tail };
+const FOE_WORD: Readonly<Record<string, string>> = { eat: TERM.eatIntent, grow: TERM.grow, wait: TERM.waitIntent, rake: TERM.rake, tail: TERM.tail, swallow: TERM.swallow };
 function foeRoles(op: Op): RoleOf[] {
   if (op.op === "attack") {
     const flags: readonly string[] = op.flags ?? [];
@@ -313,6 +313,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.gape, "Gape", "symbol", ["Gape"], "What this strike sinks leaves no food.", [], "gape"),
     row(TERM.rake, "Rakes N", "symbol", ["Rakes?(?: [0-9]+)?"], "It hits every follower of yours for N.", ["When a foe Rakes, it hits every follower, whether it guards or not. It is no strike, so no guard stops it."], "rake"),
     row(TERM.tail, "Tail N", "symbol", ["Tail(?: [0-9]+)?"], "It hits each follower of yours that struck this turn for N.", ["A Tail hits a follower that struck, in your turn or as it ended, wherever it stands. It is no strike, so no guard stops it."], "tail"),
+    row(TERM.swallow, "Swallow", "symbol", ["Swallow"], "It takes your biggest follower whole, before it strikes. You have it back after the fight.", ["What a Swallow takes has not sunk: it leaves no food, and nothing that waits for a sinking hears it.", "A guard that a Swallow takes guards nothing."], "swallow"),
     row(TERM.threads, "Threads", "symbol", ["Threads"], "What it hits, or what hits it, is Stung 2: it takes 2 as its next turn starts, then 1.", ["A kin with Threads marks your striker it blocks, and your guard it strikes."], "threads stung"),
     row(TERM.dark, "Dark", "symbol", ["Dark", "dark"], "Its numbers show only while the floor glows.", ["A dark hunter shows that it will strike, and not how hard."], "dark"),
     row(TERM.glowing, "Glows", "term", ["glows", "glowing"], "The floor glows while a follower with Glow among its colours stands on it.", ["While the floor glows, a dark hunter's numbers show."], "dark"),

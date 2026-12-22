@@ -19,6 +19,7 @@ import type { FallView } from "./observe.ts";
 import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 import { lies } from "./verbs/card.ts";
+import { ownAway } from "./own.ts";
 import { grownBefore } from "./verbs/join.ts";
 import { nth, numberWord } from "./words.ts";
 
@@ -414,7 +415,9 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.fewer:
       return `the hunter has health for ${n === 1 ? "one strike" : `${numberWord(n)} strikes`} now`;
     case FALL_EV.away:
-      return `the hunter has eaten ${n} food, and swims away`;
+      return ownAway(es, n);
+    case FALL_EV.swallowed:
+      return `${foeOfTold(es, t, "")} swallows ${who}`;
     case FALL_EV.smells:
       return `the hunter smells ${n} food, and strikes ${n} harder this turn`;
     case FALL_EV.arms:
@@ -430,6 +433,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.stage:
       return `the hunter ${STAGE_WORD[n] ?? "goes on"}`;
     case FALL_EV.arrives:
+      if (t.was !== undefined && t.foe !== undefined && "f" in t.foe) return `${creatureName(es.game, t.was.key)} ${t.foe.f} is with the hunt now, as ${who}${now === null ? "" : `, ${now}`}`;
       return `${foeOfTold(es, t, who)} arrives${now === null ? "" : `, ${now}`}`;
     case FALL_EV.second:
       return `he eats his own and rises again, at ${n}`;

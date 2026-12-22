@@ -394,6 +394,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         // A guest that sinks in its host's place and goes back to the hand swims there.
         if (fish !== null && was?.card != null && kids.slice(i + 1).some((x) => !isBlock(x) && x.e === "cardMoved" && x.to === "hand" && (x.card as number) === was.card)) return [own(lv, "leave", fish), own(lv, "shed", fish, { n: e.n })];
         return who === null ? [] : [...(foe !== undefined && kids.slice(0, i).some((x) => !isBlock(x) && x.e === "defeated" && (x.enemy as number) === foe) ? [] : [own(lv, "die", who)]), own(lv, "shed", who, { n: e.n })];
+      case FALL_EV.swallowed:
+        return fish === null || foe === undefined ? [] : [own(lv, "into", fish, { to: FIG.foe(foe) }), own(lv, "eat", FIG.foe(foe), {}, bite)];
       // What a body left is told again as food that dropped.
       case FALL_EV.drop:
         return isEv(kids[i - 1], FALL_EV.sink) && mechOf(kids[i - 1])!.n === e.n ? [] : [own(lv, "drop", by, { n: e.n })];
