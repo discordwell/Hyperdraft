@@ -4,49 +4,38 @@
 
 import type { CardDef, EncSim, Game } from "../../../../packages/core/src/index.ts";
 import { topTier } from "../../../../packages/core/src/index.ts";
-import type { FallState, Follower } from "../types.ts";
+import type { Cause, FallState, Follower } from "../types.ts";
 import { cardOf, faceAt, idOf } from "./data.ts";
-import { sourcesOf } from "./floor.ts";
-import { fallTuning } from "./tuning.ts";
+import { Ctx } from "./lines.ts";
+import { NAMES } from "./verbs/index.ts";
 
 /** Whose count it is, where a count is a card's own: its uid, and the follower it stands as. */
 export type CountOf = { readonly card: number | null; readonly follower: Follower | null };
 
-/** A count by the name a line reads it by: what it counts, said after its number ("3 joined this turn"). */
+/** A count: what it counts, said after its number ("3 joined this turn"), and the number now. */
 export type Count = { readonly says: string; readonly read: (es: EncSim, s: FallState, of: CountOf) => number };
 
-const turn = (k: keyof FallState["ledger"]["turn"], says: string): Count => ({ says, read: (_es, s) => s.ledger.turn[k] });
-const fight = (k: keyof FallState["ledger"]["fight"], says: string): Count => ({ says, read: (_es, s) => s.ledger.fight[k] });
-
+/** The names a line may read (verbs/index.ts) that count something, and what each counts. */
+const SAYS: Readonly<Record<string, string>> = {
+  joined: "joined this turn", sunk: "of yours sank this turn", sunkany: "sank this turn", lifted: "went back to your hand this turn", tricks: "tricks this turn", cards: "cards played this turn",
+  drawn: "cards drawn this turn", laid: "sources laid this turn", vented: "Vents this turn", burned: "food burned this turn", eaten: "food eaten this turn", dropcount: "times food dropped this turn",
+  mydropped: "food you dropped this turn", struckcount: "strikes of yours this turn", inkedturn: "inks this turn", lastjoined: "joined last turn", inks: "inks this fight", inkcards: "cards inked this fight",
+  mysunk: "of yours sank this fight", allsunk: "sank this fight", played: "times played this fight", stood: "turns it has stood", food: "food in the fall", sources: "sources", heat: "Heat sources",
+  yours: "followers", room: "places free", unspent: "mana unspent",
+};
+const NOBODY: Cause = { by: "rule", key: "count" };
+const named = (name: string, says: string): Count => ({
+  says,
+  read: (es, s, of) => {
+    const c = new Ctx(es, s, NOBODY);
+    c.me = of.follower ?? (of.card === null ? null : { uid: of.card });
+    return Number(NAMES[name]!.get(c));
+  },
+});
 export const COUNTS: Readonly<Record<string, Count>> = {
-  joined: turn("joined", "joined this turn"),
-  sunk: turn("sunk", "of yours sank this turn"),
-  sunkany: turn("sunkany", "sank this turn"),
-  lifted: turn("lifted", "went back to your hand this turn"),
-  tricks: turn("tricks", "tricks this turn"),
-  cards: turn("cards", "cards played this turn"),
-  drawn: turn("drawn", "cards drawn this turn"),
-  laid: turn("laid", "sources laid this turn"),
-  vented: turn("vented", "Vents this turn"),
-  burned: turn("burned", "food burned this turn"),
-  eaten: turn("eaten", "food eaten this turn"),
-  dropcount: turn("dropcount", "times food dropped this turn"),
-  mydropped: turn("mydropped", "food you dropped this turn"),
-  struckcount: turn("struckcount", "strikes of yours this turn"),
-  inkedturn: turn("inked", "inks this turn"),
-  lastjoined: { says: "joined last turn", read: (_es, s) => s.ledger.last.joined },
-  inks: fight("inks", "inks this fight"),
-  inkcards: fight("inkcards", "cards inked this fight"),
-  mysunk: fight("mysunk", "of yours sank this fight"),
-  allsunk: fight("allsunk", "sank this fight"),
+  ...Object.fromEntries(Object.entries(SAYS).map(([name, says]) => [name, named(name, says)])),
+  // As the lines read these two they are never under 1; what stands is said.
   timesjoined: { says: "times it has joined this fight", read: (_es, s, of) => (of.card === null ? 0 : (s.ledger.timesjoined[String(of.card)] ?? 0)) },
-  stood: { says: "turns it has stood", read: (_es, _s, of) => of.follower?.stood ?? 0 },
-  food: { says: "food in the fall", read: (_es, s) => s.fall },
-  sources: { says: "sources", read: (_es, s) => sourcesOf(s) },
-  heat: { says: "Heat sources", read: (_es, s) => sourcesOf(s, "heat") },
-  yours: { says: "followers", read: (_es, s) => s.followers.length },
-  room: { says: "places free", read: (es, s) => Math.max(0, fallTuning(es.game).floor - s.followers.length) },
-  unspent: { says: "mana unspent", read: (_es, s) => s.mana.glow + s.mana.drift + s.mana.heat + s.mana.any },
   held: { says: "tricks in your arms", read: (_es, s) => s.kept.length },
 };
 
@@ -54,7 +43,7 @@ export const COUNTS: Readonly<Record<string, Count>> = {
 const KIND = /floor\("([^"]+)"\)/g;
 const kindCount = (game: Game, key: string): Count => ({
   says: `${Object.values(game.content.cards).find((c) => c.id === idOf(key))?.name ?? key} on your floor`,
-  read: (_es, s) => s.followers.reduce((n, f) => n + [f, ...f.guests].filter((x) => x.key === key).length, 0),
+  read: (_es, s) => s.followers.reduce((n, f) => n + [f, ...f.guests].filter((x) => x.key === idOf(key)).length, 0),
 });
 
 /** Where a line's `n` is a count of the ledger's: the event that carries it. */
