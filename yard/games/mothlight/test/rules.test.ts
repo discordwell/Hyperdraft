@@ -43,7 +43,7 @@ describe("1. Lights", () => {
   it("puts lights out at once, and what is out stays out", () => {
     const s = fight(["ends", "furnace+", "match", "cover", "keeper", ...FILL], { lit: 2 });
     const [low, high] = nums("match") as [number, number];
-    const white = 2 * 3;
+    const white = 3 + nums("furnace+")[0]! + nums("furnace+")[1]!;
     expect(flame(s)).toBe(3);
     expect(says(s, "Strike a Match")).toBe(`Gain ${low} Flame, or ${high} while your lantern is dark. Burns.`);
     expect(says(s, "Lightkeeper")).toBe(`Gain ${nums("keeper")[0]! + 2 * nums("keeper")[1]!} Block.`);
@@ -52,7 +52,7 @@ describe("1. Lights", () => {
     const dark = play(one, "play:2");
     expect(flame(dark)).toBe(white);
     expect(page(dark).mech).toMatchObject({ wick: { lit: 0 } });
-    expect(page(dark).hand.length).toBe(page(one).hand.length);
+    expect(page(dark).hand.length).toBe(page(one).hand.length - 1);
     // In the dark it only draws.
     const out = play(s, "play:2");
     const drew = page(play(out, "play:1"));
@@ -210,7 +210,7 @@ describe("4. Cards made in a fight", () => {
     expect(lost(flew)).toEqual([nums("firefly")[0]]);
     expect(page(flew).exhausted.map((c) => c.name)).toEqual(["Firefly"]);
     const swarm = play(flew, "play:1");
-    expect(hand(swarm).filter((n) => n === "Firefly")).toHaveLength(made - 1 + 2);
+    expect(hand(swarm).filter((n) => n === "Firefly")).toHaveLength(made - 1 + 3);
     expect(says(swarm, "Firefly")).toBe(`Deal ${nums("firefly")[0]! + nums("swarm+")[0]!} damage. Burns. Gone when your turn ends.`);
     const full = fight(["draw", ...FILL].slice(1));
     for (let k = 0; k < 4; k++) enc(full).piles.hand.push({ ...enc(full).piles.hand[0]! });
@@ -567,9 +567,9 @@ describe("11. New counts", () => {
     };
     // Five to start with, two by the Power itself: the Dust draws the eighth.
     expect(after("chorus")[0]).toEqual([after("chorus")[1]]);
-    // The turn after, the hand comes in while it stands: the fourth and the fifth strike.
+    // The turn after, the hand comes in while it stands: the fifth strikes.
     const next = play(quiet(play(fight(["chorus+", ...FILL, ...FILL, ...FILL, ...FILL], { lit: 3 }), "play:1")), "endTurn:");
-    expect(lost(next)).toEqual([2 * nums("chorus+")[2]!]);
+    expect(lost(next)).toEqual([nums("chorus+")[2]!]);
   });
 });
 

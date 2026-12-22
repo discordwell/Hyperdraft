@@ -142,7 +142,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       const one = play(s, "play:1");
       expect([flame(one), page(one).mech]).toMatchObject([flameOf(2), { wick: { lit: 1 } }]);
       const none = play(one, "play:2");
-      expect([flame(none), page(none).mech]).toMatchObject([2 * flameOf(2), { wick: { lit: 0 } }]);
+      expect([flame(none), page(none).mech]).toMatchObject([flameOf(2) + n("furnace") + n("furnace", 1), { wick: { lit: 0 } }]);
       expect(won(1, { first: "ends", lit: 2 }).lit).toBe(2);
     },
   },
