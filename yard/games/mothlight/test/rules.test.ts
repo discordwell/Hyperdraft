@@ -192,12 +192,21 @@ describe("2. The wick catches", () => {
   });
 
   it("lets what a catch sets off make it catch again, in order, till the draw pile ends", () => {
-    const s = fight(["everlamp", "wisp", "fold", "fold", "fold", "beam", "wake", "dust"], { relics: ["doublewick"] });
+    const s = fight(["everlamp+", "wisp", "fold", "fold", "fold", "beam", "wake", "dust"], { relics: ["doublewick"] });
     enc(s).player.energy = 2 + costs(s, "Everburning Lamp")!;
     // Paying for the lamp landed on 2, before it stood. The next card lands on 1: a card burns for 1 energy, which lands on 2.
     const lit = play(s, "play:1", "play:3");
     expect(page(lit).exhausted.map((c) => c.name)).toEqual(["First Light", "Afterglow"]);
     expect(page(lit).energy).toBe(3);
+  });
+
+  it("burns one card a turn for the Everburning Lamp, however often the wick catches", () => {
+    const s = fight(["everlamp", "fold", "fold", "fold", "fold", "beam", "wake", "dust"]);
+    enc(s).player.energy = 2 + costs(s, "Everburning Lamp")!;
+    const lit = play(s, "play:1", "play:2");
+    expect([page(lit).exhausted.length, page(lit).energy]).toEqual([1, 2]);
+    const again = play(lit, "play:3");
+    expect([page(again).exhausted.length, page(again).energy]).toEqual([1, 1]);
   });
 });
 
@@ -414,6 +423,14 @@ describe("8. What is set for next turn", () => {
     expect(page(next).hand).toHaveLength(7);
     expect(flame(next)).toBe(nums("tonight")[1]);
     expect(lost(next)).toEqual([flare + 2 * under]);
+  });
+
+  // "Each of your next 2 turns, deal 0 damage to every foe": the foe on the board had just come (a guest, 2026-12-22).
+  it("says what a later blow will do to a foe that nothing hurts this turn", () => {
+    const s = fight(["beam", "ripples", "ripples+", ...FILL], { room: "2_deep", foes: [1], lit: 1 });
+    const after = play(s, "play:1:e1");
+    expect(says(after, "Ripples")).toMatch(/^Deal 0 damage to every foe\. Next turn, deal [1-9]\d* damage again\.$/);
+    expect(page(play(after, "play:2")).nextTurn[0]).toMatch(/^Next turn, deal [1-9]/);
   });
 
   it("puts \"each of your next 2 turns\" back once", () => {
@@ -731,7 +748,7 @@ describe("14. Prices other than energy", () => {
 describe("15. What a card says", () => {
   it("says what it counts while that comes to nothing", () => {
     const s = fight(["echo", "reef+", "kiln", "fold", "fold", ...FILL]);
-    expect(says(s, "Echo Chamber")).toBe(`Deal ${nums("echo")[0]} damage, once for each card you played this turn.`);
+    expect(says(s, "Echo Chamber")).toBe(`Deal ${nums("echo")[0]} damage, once for each other card you played this turn.`);
     expect(says(s, "Reef Knot")).toContain("Gain 1 energy for every 12 Block you have.");
     expect(says(s, "Salt Kiln")).toContain("Gain 1 Flame for each card burned this fight.");
     expect(says(play(s, "play:4"), "Echo Chamber")).toBe(`Deal ${nums("echo")[0]} damage.`);
