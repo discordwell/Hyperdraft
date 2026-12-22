@@ -4,8 +4,8 @@
 // Names are built from the Observation alone, so a player is never told a
 // name for something it cannot see.
 
-import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, Words } from "@yard/core";
-import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, facesTaken, observe, passSaid, playNames, ruleCited, studyBackWord } from "@yard/core";
+import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, TypedAt, Words } from "@yard/core";
+import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, cardsForSale, endTurnNames, enemyUid, facesTaken, observe, passSaid, playNames, ruleCited, studyBackWord } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
 export type Vocabulary = { readonly words: Words; readonly statuses: StatusTable };
@@ -387,6 +387,61 @@ function typedEndTurn(s: string, obs: Observation, game: Game): LegalAction | { 
   return { key: actionKey(action), action };
 }
 
+/** The play or the act a key names, `play:12:e3>how` or `mech:<id>:<payload>`; null for any other text. */
+function actionKeyed(s: string): Action | null {
+  const play = /^play:([1-9]\d*)(?::e([1-9]\d*))?(?:>(.+))?$/.exec(s);
+  if (play !== null) return { t: "play", card: cardUid(Number(play[1])), target: play[2] === undefined ? null : enemyUid(Number(play[2])), ...(play[3] === undefined ? {} : { how: play[3] }) };
+  const act = /^mech:([^:]+):(.*)$/.exec(s);
+  return act === null ? null : { t: "mech", id: act[1]!, payload: act[2]! };
+}
+
+/**
+ * A play or an act of a fight typed in the defining module's words (core mechanic.ts `Plays.read`, `Acts.read`), listed
+ * or not; null for a game whose module reads none, or words that are neither. After "play", the longest name of a card
+ * in hand, then the module's words for the way: "play Nip -> Squid 3 aboard Bosun 1".
+ */
+function typedPlay(s: string, obs: Observation, game: Game): LegalAction | { readonly refused: string } | null {
+  const { plays, acts, id } = game.rules.mechanics.defining;
+  const v = obs.screen;
+  if (v.view !== "encounter" || v.pending !== null) return null;
+  const view = v.mech?.[id];
+  if (view === undefined) return null;
+  const plain = (x: string) => x.replace(/\s+/g, " ").trim().toLowerCase();
+  type Shown = Parameters<typeof cardLabel>[0] & { readonly uid: number };
+  const namesOf = (c: Shown): readonly string[] => [`${cardLabel(c)} #${c.uid}`, `${c.name} #${c.uid}`, `#${c.uid}`, cardLabel(c), c.name].map(plain);
+  const at: TypedAt = {
+    view,
+    card: (named) => {
+      const hit = [...v.hand, ...v.discard].find((c) => namesOf(c).includes(plain(named)));
+      return hit === undefined ? null : cardUid(hit.uid);
+    },
+    foe: (named) => {
+      const want = plain(named);
+      const is = (e: (typeof v.enemies)[number]) => [e.cast ?? e.name, e.name].map(plain);
+      const numbered = v.enemies.find((e) => is(e).some((n) => want === `${n} ${e.uid}`));
+      const alike = v.enemies.filter((e) => is(e).includes(want));
+      const hit = numbered ?? (alike.length === 1 ? alike[0] : undefined);
+      return hit === undefined ? null : enemyUid(hit.uid);
+    },
+  };
+  const legal = (action: Action): LegalAction => ({ key: actionKey(action), action });
+  if (plays?.read !== undefined && /^(?:play|cast|lay) /i.test(s)) {
+    const typed = s.replace(/^\S+\s+/, "").replace(/\s+/g, " ");
+    let best: { readonly card: Shown; readonly n: number } | null = null;
+    for (const card of v.hand)
+      for (const name of namesOf(card)) {
+        const after = typed.slice(name.length);
+        if (plain(typed).startsWith(name) && (after === "" || /^(?:\s|,|->)/.test(after)) && name.length > (best?.n ?? 0)) best = { card, n: name.length };
+      }
+    if (best === null) return null;
+    const card = cardUid(best.card.uid);
+    const way = plays.read(typed.slice(best.n), card, at);
+    return way === null || "refused" in way ? way : legal({ t: "play", card, target: way.target, ...(way.how === "" ? {} : { how: way.how }) });
+  }
+  const act = acts?.read?.(s, at) ?? null;
+  return act === null || typeof act !== "string" ? act : legal({ t: "mech", id, payload: act });
+}
+
 /**
  * A module's act between fights typed short, as the start of its name with no "+" or number ("Forge Drive Home", "forge
  * pick"): the one act it begins, or the first of several that differ only in which copy they name. A command that
@@ -444,6 +499,9 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
     const action: Action = { t: "endTurn", payload: s.slice("endTurn:".length) };
     return { ok: true, legal: { key: actionKey(action), action } };
   }
+  // A play or an act of a fight typed as its key, though the list leaves it out (core step.ts `legalAction`).
+  const keyed = obs?.screen.view === "encounter" ? actionKeyed(s) : null;
+  if (keyed !== null) return { ok: true, legal: { key: actionKey(keyed), action: keyed } };
   // Case and spacing are loose, and so is the order of spent cards (rule 27: the order never matters).
   // A target may be typed as its row shows it, the kind after a cast name included: "the Ragman's yard man (Mugger) 4"
   // for "the Ragman's yard man 4" (tune-midcheck, 2026-12-06).
@@ -457,6 +515,10 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   // "skip the card" is the skip whether or not its name goes on to say what it pays.
   const loose = named.filter((n) => canon(n.name) === want || (n.legal.action.t === "skipCard" && canon(n.name).startsWith(`${want} for `)));
   if (loose.length === 1) return { ok: true, legal: loose[0]!.legal };
+  // A play or an act of a fight in its module's words, listed or not: `step` checks it and says why it refuses.
+  const own = obs === undefined || game === undefined ? null : typedPlay(s, obs, game);
+  if (own !== null && "refused" in own) return { ok: false, error: `"${s}" cannot be done now: ${own.refused}` };
+  if (own !== null) return { ok: true, legal: own };
   const hub = hubShort(s, named);
   if (hub !== null) return hub;
   // A turn of several cards typed in the action list's words (T5 r1 finding F6): `step` checks it, and a row it refuses
