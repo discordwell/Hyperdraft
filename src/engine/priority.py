@@ -5003,7 +5003,9 @@ class PrioritySystem:
             from .turn import (
                 check_planeswalker_zero_loyalty_sbas,
                 check_legend_rule_sbas,
+                tokens_cease,
             )
+            tokens_cease(self.state)
             pw_events = check_planeswalker_zero_loyalty_sbas(self.state, self.pipeline)
             if pw_events:
                 found_sba = True
