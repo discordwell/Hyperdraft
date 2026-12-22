@@ -3,7 +3,9 @@
 import * as T from 'three'
 import { Light } from './light.js'
 import { sound } from './sound.js'
+import { Plumes, STANDS } from './plume.js'
 import { BOATS, body, chips, clamp, COLD, CRACK, FLOE, ice, LANE, LEAD, lerp, PLOUGH, POOL, rnd, SHADE, SIZE, smooth, sunAt, WAKE, WARM } from './hulls.js'
+import { calm } from '../her/weight.js'
 
 /** what the rules of the toys call them -> which ship that is */
 export const OF = { toll: 'toll', tollBoat: 'toll', pilot: 'chaser', chaser: 'chaser', breaker: 'freighter', freighter: 'freighter', laden: 'freighter', icebreaker: 'icebreaker', fireboat: 'fireboat', torpedoer: 'torpedoboat', torpedoBoat: 'torpedoboat', minelayer: 'minelayer', mine: 'mine', torpedo: 'torpedo', barge: 'tug', tug: 'tug', tugs: 'tug', ferry: 'ferry', depot: 'depot', bombers: 'bombers', hulk: 'hulk' }
@@ -12,10 +14,10 @@ export const has = (kind) => kind in BOATS
 export const FLY = 0.55, NEXT = 0.34
 
 const S = 50, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quick = (q) => { q = clamp(q); return 1 - (1 - q) ** 3 }, bump = (t) => (t <= 0 || t >= 1 ? 0 : Math.sin(t * Math.PI)), tint = new Map(), rgb = (c) => { if (!tint.has(c)) tint.set(c, new T.Color(c)); const q = tint.get(c); return [q.r, q.g, q.b] }
-const all = new Set(); let light, sea, bits, space, size = 1, shine = 1, clock = 0, shots = [], left = [], halves = [], broken = [], her = null, look = V()
+const all = new Set(); let light, sea, bits, plumes, space, size = 1, shine = 1, clock = 0, shots = [], left = [], halves = [], broken = [], her = null, look = V()
 
 /** On a phone a cell is less than half as wide, so there they are drawn larger than they are, and in more light */
-export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.4 : 1); shine = phone ? 1.6 : 1; light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); sea = ice(); bits = chips(400); space.scene.add(sea, bits, light) }
+export function begin(s, { phone = false } = {}) { space = s; size = SIZE * (phone ? 1.4 : 1); shine = phone ? 1.6 : 1; light = new Light({ glows: 500, streaks: 700, marks: 1, bits: 1 }); sea = ice(); bits = chips(400); plumes = new Plumes({ steps: phone ? 10 : 22 }); space.scene.add(sea, bits, light, plumes) }
 export function make(kind, { side = 'them', square = S, seed = all.size } = {}) {
   const p = new T.Group(), it = BOATS[kind]; p.sway = new T.Group(); p.add(p.sway); p.hull = body(kind); p.sway.add(p.hull)
   if (kind === 'torpedoboat') { p.slug = body('slug'); p.slug.position.y = 0.7; p.sway.add(p.slug) }
@@ -54,11 +56,11 @@ const DO = {
   hit(p, { from = [p.at0.x + S, p.at0.z] } = {}) { const a = p.at0, d = Math.atan2(a.z - from[1], a.x - from[0]); sound('crack', p); return { len: 0.9, end: {}, f: (t) => { const k = Math.exp(-t * 5); put(p, { x: a.x + Math.cos(d) * 6 * k * smooth(0, 0.05, t), z: a.z + Math.sin(d) * 6 * k * smooth(0, 0.05, t), roll: 0.5 * k * Math.sin(t * 16), warm: 1.2 * Math.exp(-t * 7), dark: t < 0.4 && Math.sin(t * 55) > 0 ? 1 : 0 }) } } },
   /** in and under way: a newcomer, or a torpedo out of its boat */
   launch(p, { from, to } = {}) { if (p.it.still) return { len: 0.4, end: {}, f: (t) => put(p, { grow: Math.min(1, 0.2 + 2.6 * t) }) }; const T1 = 0.6, h = Math.atan2(to[1] - from[1], to[0] - from[0]); sound(p.kind === 'torpedo' ? 'torpedo' : 'dart', p); return { len: T1, end: { x: to[0], z: to[1] }, f: (t) => { const e = quick(t / T1); put(p, { x: lerp(from[0], to[0], e), z: lerp(from[1], to[1], e), turn: lerp(h, h + wrap(p.at0.turn - h), smooth(0.3, 1, e)), run: 1 - e }) } } },
-  /** Her side takes it: it is there, then her light is on it, then it is not there. from: where the light comes from; warm: it is hers */
-  taken(p, { from = [p.at0.x, p.at0.z + S], warm = true } = {}) {
+  /** Her side takes it: it is there, then her light is on it, then it is not there. from: where the light comes from; warm: it is hers; much: 0 one gun of hers, 1 a whole side */
+  taken(p, { from = [p.at0.x, p.at0.z + S], warm = true, much = 0 } = {}) {
     const a = { ...p.at0 }, dx = a.x - from[0], dz = a.z - from[1], d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, c = Math.cos(a.turn), n = Math.sin(a.turn), tone = warm ? [1.0, 0.70, 0.34] : [0.55, 0.80, 1.0]; sound('break', p, 0.25)
     p.hull.dress({ uFrom: [ux * c + uz * n, uz * c - ux * n], uTo: V(-ux, 0.8, -uz).normalize().toArray() })
-    return { len: 0.78, end: { sunk: true }, f: (t) => { const lit = smooth(0, 0.07, t) * (1 - smooth(0.5, 0.78, t)), e = quick(t / 0.7); put(p, { x: a.x + ux * 7 * e, z: a.z + uz * 7 * e, roll: 0.10 * lit, dark: t > 0.05 ? 1 : 0, gone: smooth(0.26, 0.70, t) }); p.lit = { k: lit, tone, a: Math.atan2(uz, ux) }; if (t > 0.30 && !p.over) { p.over = true; remain(p, a.x + ux * 4, a.z + uz * 4, ux, uz, warm) } } }
+    return { len: 0.78, end: { sunk: true }, f: (t) => { const lit = smooth(0, 0.07, t) * (1 - smooth(0.5, 0.78, t)), e = quick(t / 0.7); put(p, { x: a.x + ux * 7 * e, z: a.z + uz * 7 * e, roll: 0.10 * lit, dark: t > 0.05 ? 1 : 0, gone: smooth(0.26, 0.70, t) }); p.lit = { k: lit, tone, a: Math.atan2(uz, ux) }; if (t > 0.30 && !p.over) { p.over = true; remain(p, a.x + ux * 4, a.z + uz * 4, ux, uz, warm, much) } } }
   },
   /** She goes over it. It sees her and tries; she does not. Nothing flashes, nothing of hers moves, and it is over before she has gone her own length */
   under(p) {
@@ -83,15 +85,17 @@ function step(p) { const a = p.act; if (!a) return put(p); a.t0 ??= clock; const
 
 // ---------------------------------------------------------------- what is left
 /** plates that drift off from her, and the lamps of two lifeboats: they are picked up when it is over */
-function remain(p, x, z, ux, uz, warm) {
+function remain(p, x, z, ux, uz, warm, much = 0) {
   const big = p.it.long, n = Math.round(4 + big / 2.4), people = !p.it.still && p.kind !== 'torpedo'
-  left.push({ x, z, t0: clock, warm, floe: big * 0.62 * p.k, seed: p.seed, plates: Array.from({ length: n }, (_, i) => { const a = Math.atan2(uz, ux) + (rnd(i, p.seed) - 0.5) * 3.4, v = 8 + 26 * rnd(i, p.seed + 3) ** 1.6; return { x: (rnd(i, 1) - 0.5) * big * 0.5, z: (rnd(i, 2) - 0.5) * big * 0.5, vx: Math.cos(a) * v, vz: Math.sin(a) * v, s: (2 + 3.2 * rnd(i, 5) ** 2) * p.k, r: rnd(i, 6) * 6 } }), boats: people ? [0, 1].map((i) => ({ vx: ux * (12 + 7 * i) - uz * (i ? 9 : -9), vz: uz * (12 + 7 * i) + ux * (i ? 9 : -9) })) : [] })
+  left.push({ x, z, t0: clock, warm, much, high: people && !calm ? (34 + big * 1.35) * p.k * (0.55 + 0.75 * much) * (shine > 1 ? 0.7 : 1) : 0, floe: big * 0.62 * p.k, seed: p.seed, plates: Array.from({ length: n }, (_, i) => { const a = Math.atan2(uz, ux) + (rnd(i, p.seed) - 0.5) * 3.4, v = 8 + 26 * rnd(i, p.seed + 3) ** 1.6; return { x: (rnd(i, 1) - 0.5) * big * 0.5, z: (rnd(i, 2) - 0.5) * big * 0.5, vx: Math.cos(a) * v, vz: Math.sin(a) * v, s: (2 + 3.2 * rnd(i, 5) ** 2) * p.k, r: rnd(i, 6) * 6 } }), boats: people ? [0, 1].map((i) => ({ vx: ux * (12 + 7 * i) - uz * (i ? 9 : -9), vz: uz * (12 + 7 * i) + ux * (i ? 9 : -9) })) : [] })
 }
 const KEEP = 11, chip = new T.Object3D(), ink = new T.Color(), plate = (x, y, z, r, s, tilt, c) => { if (bits.count >= 400) return; chip.position.set(x, y, z); chip.rotation.set(tilt, r, tilt * 0.7); chip.scale.setScalar(s); chip.updateMatrix(); bits.setMatrixAt(bits.count, chip.matrix); bits.setColorAt(bits.count++, c) }
 function drift(e) {
   const t = clock - e.t0; if (t > KEEP) return false; for (const p of all) if (!p.act && p.visible && !p.over && Math.hypot(p.position.x - e.x, p.position.z - e.z) < 24) return false // taken back: it stands there again
-  const f = (1 - Math.exp(-t * 1.6)) / 1.6 + t * 0.2, k = 1 - smooth(KEEP - 3, KEEP, t), heat = e.warm ? Math.exp(-t * 2.2) : Math.exp(-t * 6); mark(e.x, e.z, e.floe * (0.7 + 0.5 * quick(t)), e.floe * (0.6 + 0.45 * quick(t)), e.seed, FLOE, 0, e.seed, '#a9c4e6', 0.7 * k * smooth(0, 0.3, t))
-  for (const q of e.plates) plate(e.x + q.x + q.vx * f, 0.6 + 7 * Math.sin(Math.min(1, t / 0.8) * Math.PI) * (q.s / 4), e.z + q.z + q.vz * f, q.r + t * 0.35, q.s * k, 0.25 * Math.sin(t + q.r) + 5 * Math.exp(-t * 2.5), ink.setRGB(0.42 + 3.2 * heat, 0.50 + 1.9 * heat, 0.62 + 0.7 * heat))
+  const go = calm ? 4 : t, f = (1 - Math.exp(-go * 1.6)) / 1.6 + go * 0.2, k = (1 - smooth(KEEP - 3, KEEP, t)) * (calm ? smooth(0, 0.6, t) : 1), heat = e.warm ? Math.exp(-t * 2.2) : Math.exp(-t * 6); mark(e.x, e.z, e.floe * (0.7 + 0.5 * quick(t)), e.floe * (0.6 + 0.45 * quick(t)), e.seed, FLOE, 0, e.seed, '#a9c4e6', 0.7 * k * smooth(0, 0.3, t))
+  if (e.high && t < STANDS(e.much)) plumes.stand([e.x, 0, e.z], e.high, t + 0.06, e.much, e.seed, e.warm)
+  if (e.high && e.much > 0.5) mark(e.x, e.z, e.high * 0.85, e.high * 0.85, e.seed, CRACK, t / KEEP, e.seed, '#a9c4e6', 0.9)
+  const up = 0.8 + 1.0 * e.much, lift = 7 + 30 * e.much; for (const q of e.plates) plate(e.x + q.x + q.vx * f, 0.6 + lift * Math.sin(Math.min(1, go / up) * Math.PI) * (q.s / 4), e.z + q.z + q.vz * f, q.r + go * 0.35, q.s * k, 0.25 * Math.sin(go + q.r) + 5 * Math.exp(-go * 2.5), ink.setRGB(0.42 + 3.2 * heat, 0.50 + 1.9 * heat, 0.62 + 0.7 * heat))
   for (const [i, q] of e.boats.entries()) { const w = V(e.x + q.vx * (f + 0.25), 2, e.z + q.vz * (f + 0.25)), on = smooth(0.5, 0.9, t) * k * (0.85 + 0.15 * Math.sin(t * 3 + i * 2)); mark(w.x, w.z, 8 * size, 7 * size, 0, POOL, 0, 0, COLD.ice, 0.45 * on); light.glow(w, 2.4 * size, COLD.lamp, on) }
   return true
 }
@@ -122,18 +126,20 @@ function roll(e) {
 
 // ---------------------------------------------------------------- one picture
 const pricks = [], prick = (w, l, k = 1) => pricks.push({ w, l, k, t0: clock })
-export function frame(camera, seconds, she = null) {
-  const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; her = she; look = camera.position; sunAt(V().copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); sea.k = 0; bits.count = 0
-  for (const p of all) { step(p); if (p.parent) lie(p, dt) }
+export function frame(camera, seconds, she = null, feel = null) {
+  const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; her = she; look = camera.position; sunAt(plumes.material.uniforms.uSun.value.copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); sea.k = plumes.k = 0; bits.count = 0
+  for (const p of all) { step(p); if (p.parent) { rock(p, feel?.(p.position.x, p.position.z)); lie(p, dt) } }
   shots = shots.filter(fly); left = left.filter(drift); halves = halves.filter(roll); broken = broken.filter(closing); for (let i = pricks.length; i--;) if (!pricked(pricks[i])) pricks.splice(i, 1)
-  light.end(seconds); sea.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
+  light.end(seconds); sea.end(seconds); plumes.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
 }
 const mark = (x, z, l, w, a, kind, more, seed, c, k) => { if (k > 0.004) sea.put([x, z, l, w], [a, kind, more, seed], [...rgb(c), k]) }
 /** whether her pipes can stand before it: it lies on the far side of her, and near */
 const hidden = ({ x, z }) => { const [u, v] = local(her, x, z), far = Math.sign(local(her, look.x, look.z)[1]); return Math.abs(u) < 230 && v * far < 0 && Math.abs(v) < 230 }
+/** What she has set going comes under it: it heels away from it and comes back, and the light of a side of hers is on it. */
+function rock(p, q) { p.glare = q?.lit ?? 0; if (!q) return; const c = Math.cos(p.rotation.y), n = Math.sin(p.rotation.y), along = q.dx * c - q.dz * n, over = q.dx * n + q.dz * c, k = p.it.dead ? 0.5 : p.it.still ? 1.5 : 1; p.sway.rotation.x += over * k; p.sway.rotation.z -= along * 0.45 * k; p.position.y += 5 * k * Math.hypot(q.dx, q.dz) }
 /** its lamps and its drives, and what it does to the ice */
 function lie(p, dt) {
-  const { it } = p, l = it.light; p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); const L0 = p.act ? p.lit : null, warm = L0 ? L0.tone.map((q) => q * L0.k * 2.4) : p.warm ? [p.warm, p.warm * 0.7, p.warm * 0.34] : [0, 0, 0]; for (const g of p.slug ? [p.hull, p.slug] : [p.hull]) g.dress({ uDark: p.dark, uGone: p.gone, uWarm: warm }); if (!p.visible) return
+  const { it } = p, l = it.light; p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); const L0 = p.act ? p.lit : null, warm = L0 ? L0.tone.map((q) => q * L0.k * 2.4) : p.warm || p.glare ? [1, 0.7, 0.34].map((q) => q * (p.warm + 1.5 * p.glare)) : [0, 0, 0]; for (const g of p.slug ? [p.hull, p.slug] : [p.hull]) g.dress({ uDark: p.dark, uGone: p.gone, uWarm: warm }); if (!p.visible) return
   if (p.hull.through) p.hull.through.visible = !!her && !p.under && hidden(p.position)
   const a = -p.rotation.y, c = Math.cos(a), n = Math.sin(a), { x, z } = p.position, on = 1 - p.dark, { k } = p, back = (d) => [x + c * d * k, z + n * d * k]
   if (L0) { mark(x, z, 46 * k, 36 * k, L0.a, POOL, 0, 0, L0.tone[0] > 0.9 ? WARM.ice : COLD.ice, 1.3 * L0.k); const r = 40 * k; mark(x + Math.cos(L0.a) * r, z + Math.sin(L0.a) * r, r, it.wide * 0.42 * k, L0.a + Math.PI, SHADE, 0, 0, l.ice, 0.9 * L0.k * (1 - p.gone)) }

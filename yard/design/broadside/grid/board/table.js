@@ -9,6 +9,7 @@ import { makeScene } from './scene.js'
 import { makeSix, taken, struck } from './six.js'
 import { dawn } from '../pieces/dawn.js'
 import { firstLook } from '../pieces/firstlook.js'
+import { pulse } from './pulse.js'
 import { speed } from './speed.js'
 import * as Voyage from './voyage.js'
 import { NAMES, put as another, SHIP } from '../her/ships.js'
@@ -77,15 +78,17 @@ export function mountTable(root, toy, words = {}, given = {}) {
     const shown = show(events, before, end); draw(); if (guide && !led) guide.pressed(key, shown); return shown
   }
   /** Plays what happened. A new END cuts short what is still playing; anything else waits its turn behind it. */
-  let last = Promise.resolve()
+  let last = Promise.resolve(), plays = 0
   function show(events, before, end) {
     const mine = end ? ++film : film, live = () => mine === film
     if (end) { sc.settle(before); last = Promise.resolve() }
-    last = last.then(() => (live() ? sc.run(acts(events, before), land, live) : null)).then(() => { if (!live()) return; if (end || !busy) finish(end) })
+    plays++; last = last.then(() => (live() ? sc.run(acts(events, before), land, live) : null)).then(() => { plays--; if (!live()) return; if (end || !busy) finish(end) })
     return last
   }
   function finish(end) { if (end) { busy = swings = false; loads = null } if (busy) return; frame(V, F, 1); sc.settle(bodies(V)); hull = V.me.hull; if (rules.over(S)) dress(); gauge(); draw(); if (rules.over(S) && !guide) result() }
   /** One press shows the end of whatever is happening. */
+  /** The same for an order within the turn, which holds nobody up. */
+  function hurry() { if (busy || !plays) return; film++; last = Promise.resolve(); sc.stands(); finish(false) }
   function skip() { if (!busy) return false; film++; last = Promise.resolve(); tags.querySelectorAll('.fly').forEach((e) => e.remove()); sc.stands(); finish(true); return true }
   function undo() { const p = past.pop(); if (!p) return; S = p.S; if (!busy) film++; last = busy ? last : Promise.resolve(); lifted = null; refresh(); if (!busy) sc.settle(bodies(V)); draw() }
   function land(what, d) {
@@ -165,7 +168,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   const rows = () => six.rows(D, { chosen: chosen(), gaze, helm: V.me.orders.find((o) => o.in === 1)?.text, card: V.me.ordered && cards[V.me.ordered]?.name })
   function draw() {
-    hold(); grounded()
+    beat.stir(); hold(); grounded()
     const { low, high } = sc; low.clear(); high.clear(); tags.querySelectorAll('.tag:not(.fly)').forEach((e) => e.remove()); root.classList.toggle('carrying', !!(drag || lifted))
     if (V.me.sides) { if (busy) { say.innerHTML = ''; root.classList.add('plays'); deck() } else drawSix(); low.done(); high.done(); return }
     if (busy && !drag && !lifted && (!peek || swings)) { options.marks?.(api, null); low.done(); high.done(); return }
@@ -410,6 +413,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   root.addEventListener('pointerup', drop); root.addEventListener('pointercancel', drop)
   canvas.addEventListener('pointerdown', (e) => {
     if (skip()) return
+    if (!lifted) hurry()
     // The second press is the place of a lifted card. With none lifted, a press on a side that is ready tells it to fire, and the next one to hold.
     if (lifted) { const t = under(e.clientX, e.clientY); if (t?.why) { if (!no) fly(t.at, esc(t.why), 'why'); return } if (t) { press(t.key); return } } // under a mouse the reason stands there already
     else if (V.me.sides) { const on = sideAt(e.clientX, e.clientY), k = on && legal.find((q) => q.to?.side === on && !q.card); if (e.pointerType === 'touch') { hot = on; about() } if (k) { press(k.key); return } if (on) { draw(); return } }
@@ -419,7 +423,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toUpperCase()
     if (k === 'ESCAPE') { if (!panel.hidden) { if (!rules.over(S)) panel.hidden = true } else if (lifted) { lifted = null; look(null); dress(); draw() } else menu(); return }
     if (!panel.hidden) return
-    if (k === ' ') { e.preventDefault(); skip(); return } if (k === 'Z' || k === 'BACKSPACE') return undo(); if (k === 'M') return does.sound()
+    if (k === ' ') { e.preventDefault(); if (!skip()) hurry(); return } if (k === 'Z' || k === 'BACKSPACE') return undo(); if (k === 'M') return does.sound()
     const n = Number(k); if (n >= 1 && n <= row.length) { const uid = row[n - 1]; if (!V.hand.some((c) => c.uid === uid)) return; lifted = lifted === uid ? null : uid; peek = null; dress(); draw(); return }
     if (lifted && ['ARROWLEFT', 'ARROWRIGHT', 'TAB'].includes(k)) { e.preventDefault(); const all = spots(), i = all.findIndex((t) => t.key === peek?.key); if (all.length) look(all[(i + (k === 'ARROWLEFT' ? all.length - 1 : 1) + (i < 0 && k === 'ARROWLEFT' ? 1 : 0)) % all.length].key); return }
     if (k === 'ENTER') { e.preventDefault(); if (lifted) { if (peek) press(peek.key); return } return does.end() }
@@ -428,7 +432,12 @@ export function mountTable(root, toy, words = {}, given = {}) {
 
   function layout() { const w = innerWidth, h = innerHeight; sc.resize(w, h, wide ? (phone ? [126, 36, w, h - 106] : [476, 62, w, h - 168]) : rules.OPEN ? (phone ? [118, 24, w - 118, h - 92] : [236, 40, w - 190, h - 202]) : phone ? [118, 30, w - 118, h - 92] : [236, 58, w - 236, h - 178]); for (const e of tags.children) place(e); if (S) draw() }
   addEventListener('resize', layout)
-  let t0 = 0; const tick = (t) => { requestAnimationFrame(tick); const dt = Math.min(0.1, (t - t0) / 1000 || 0); t0 = t; meter?.before(t); if (S && sc.tick(dt)) for (const e of tags.children) place(e); meter?.after() }
+  const beat = pulse(); for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, beat.stir, true)
+  const tick = async (t) => {
+    requestAnimationFrame(tick); const steps = beat.steps(t, busy || plays > 0 || !sc.still || !!meter); if (!steps.length) return
+    let moved = false; meter?.before(t); for (const [i, dt] of steps.entries()) { if (i) for (let k = 0; k < 9; k++) await null /* whoever waited for that step begins the next thing now, and not a picture later */; if (S && sc.tick(dt, i === steps.length - 1)) moved = true }
+    if (moved) for (const e of tags.children) place(e); meter?.after()
+  }
   const api = { draw, look: look3, begin, press, keys: () => (rules.over(S) ? [] : rules.legal(S).map((k) => k.key)), undo, skip, menu, open, get state() { return S }, get seen() { return V }, get sides() { return now }, get over() { return peek?.key ?? null }, get busy() { return busy }, get swings() { return swings }, get guided() { return !!guide }, get loud() { return loud }, get voyage() { return trip }, embark, opening, choice, scene: sc, spots, root, tag, fly, outline }
   const was = options.state ? null : paused(); if (was) { const { ship, ...rest } = was.choice; Object.assign(choice, rest); trip = was.trip ?? null }
   const meter = /speed/.test(location.hash) ? speed(root, canvas, sc, api) : null

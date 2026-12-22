@@ -43,7 +43,7 @@ export const KINDS = {
 // foes: [kind, the turn it comes, and from which of her sides if that is fixed: 0 dead ahead, 1 off the port bow, and so on round her]. hard: who comes on Hard instead.
 // On Hard the heavy ships come from set sides, for the wheel answers only what is aimed ahead of time, and small ones choose their side after she has swung. Each fight asks something else (the lead, 2026-12-22):
 // the first, turn out of the line between two; Morning Tolls, everything heavy is before her, from three sides in turn; The Freighter, three in one row on one side; Close Behind, one on each flank, and the side it points at cannot hurt an Icebreaker.
-// Counted 2026-12-22, whole voyages with cards of one plan: three turns ahead 49 of 100 come home, about half with each plan, with 8 or 9, 6 and 5 or 6 lights after the fights they won; one turn ahead 6 of 60, this turn only none of 100, and 2 of the 262 fights that were won were won without the wheel.
+// How often they are won, and by whom: README.md; `node sixsides/count/count.mjs voyages` counts it again.
 export const LINEUPS = [
   { id: 'first', name: 'The first fight', about: 'Two Toll Boats, a Chaser, and a Freighter after them.', soft: true, foes: [['tollBoat', 0], ['chaser', 0], ['tollBoat', 2], ['freighter', 2]],
     // The two do not come together: whoever orders nothing to the wheel for two turns can still win it, and nobody can without it.
@@ -73,8 +73,7 @@ export const VOYAGE = {
   fights: ['first', ['rush', 'wide'], 'close'], mends: 4,
   // One pool for each plan. A card is taken twice, and both are in the first hand of the next fight: a voyage was won with what she started with, and of three things taken none did anything
   // (a player who was told nothing, 2026-12-22). On Hard she lays 12 cards a fight and 9 are knocked out, so what only counts when its side fires happens about 3 times, and one such card in 13 less than every second fight.
-  // Nothing leaves for them: the deck grows. Counted half way through a run, 48 fights a deck: with two Charges leaving, the middle card of an offer cost something in 24, 15 and 0 of 100 offers (The Crowd, Give It Back, All on One Side);
-  // with nothing leaving, and the cards below, in 33, 50 and 11. That only three Charges count double changed nothing (22, 22 and 0). (2026-12-22)
+  // Nothing leaves for them: the deck grows. What else was tried, and what each card gives: README.md.
   cards: [['returnFire', 'alarmBell', 'volunteers'], ['duet', 'winch', 'drill'], ['longSwing', 'safeSwing', 'beacon']], copies: 2,
   parts: [{ id: 'ironBow' }, { id: 'crew' }, { id: 'slipway' }, { id: 'over' }],
 }
@@ -311,8 +310,7 @@ function end(s, out) {
   s.back = []; for (const side of s.side) for (const c of side) c.fresh = false
   s.left = ORDERS; fill(s); s.turn++
 }
-/** The Spotter is with the biggest foe at once and stays with it, and then flies to the next. The Beacon goes out after its one turn:
- *  26 of 48 voyages came home with it, and 22 with no card taken; when it lasted two turns 34 did, and with three 37 (counted 2026-12-22). */
+/** The Spotter is with the biggest foe at once and stays with it, and then flies to the next. The Beacon goes out after its one turn: with two it was the best card of all. */
 function boats(s, out) {
   if (s.lure) { out.push({ t: 'gone', id: 'lure', at: [s.lure.q, s.lure.r], why: 'spent' }); s.lure = null }
   if (s.spot) spots(s, FLIES, out)
