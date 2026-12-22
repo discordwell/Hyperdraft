@@ -75,8 +75,8 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // seam is a metal softer than the act's, as in act two, so more of her Picks can answer him (2026-12-22).
   { n: 302, slot: "pool", kind: "normal", name: "The Horn Hall", scene: "a3.horns", foes: ["household", "hornblower"], gives: "song", seam: { metal: 3, ore: 10 } },
   // The fountain's guard, in order: a Miner and the Toll-taker behind him (2026-12-22: the good card played answers the
-  // one, the good card left in the hand pays the other), then a Miner and a Lamp-eater. On Hard, from 58 health with six
-  // decks: 14.9 health lost over 34 fights, one fight lost; 20.4 over 24 and one lost with a Miner in his place.
+  // one, the good card left in the hand pays the other), then a Miner and a Lamp-eater. On Hard, from 58 health, over
+  // 24 fights with six decks: 17.3 health lost and one fight; a Miner and a Lamp-eater, then two Miners, took 22.0 and two.
   { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "toll"], then: ["household", "hungry"] },
   // Three Stone Hounds together: many small bites.
   { n: 304, slot: "pool", kind: "normal", name: "Stone Hounds", scene: "a3.hounds", foes: ["hound", "hound", "hound"] },
