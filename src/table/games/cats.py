@@ -25,7 +25,7 @@ class Cats(TableGame):
         return [Deck(d.name, d.name, d.line, art=f"cat:{d.head.key}") for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
-        return "Couch Empire", "Greg's Diary"
+        return "Couch Empire", "Naptime Tyrants"
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
