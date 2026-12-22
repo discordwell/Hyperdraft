@@ -5,6 +5,7 @@ import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
+import { UPRIGHT_WORDS } from "../../../../packages/shell/src/app/Upright.tsx";
 import { INK as I, stageInk, type Lighting } from "../skin.tsx";
 import { onGrid } from "./cast.ts";
 import { unitOf, room } from "./rooms.ts";
@@ -154,6 +155,12 @@ function Scenery({ scene, clear = 0 }: { scene: Scene; clear?: number }) {
 
 export function Descent() {
   return <Scenery scene="title" />;
+}
+
+/** The same scene on a phone held upright (the shell's app/Upright.tsx): over the words at its foot, Wren in the middle of the page. */
+export function UprightDescent() {
+  const wide = 2.1;
+  return <div style={{ position: "absolute", top: 0, bottom: UPRIGHT_WORDS, width: `${wide*100}%`, left: `${(.5 - wide*titleHero.x)*100}%` }}><Scenery scene="title" /></div>;
 }
 
 /** A scene under a page's own things, in none of their room. */

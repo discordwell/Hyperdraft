@@ -22,8 +22,9 @@ import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import type { Shape } from "./shape.tsx";
-import { GUARD_LINE, HOUSE_ART } from "./shape.tsx";
+import { GUARD_LINE } from "./shape.tsx";
 import { skins } from "./skin.tsx";
+import { UprightDescent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { runSaid, views } from "./views.tsx";
 import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
@@ -137,6 +138,6 @@ export default defineGame<Shape>({
   // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
   fillsWindow: true,
   runSaid,
-  // Her house on its hill, and Wren, on a phone held upright.
-  cover: { ground: HOUSE_ART, figure: "hero" },
+  // The title's own scene, the mine's entrance and Wren, on a phone held upright.
+  cover: { scene: UprightDescent },
 });
