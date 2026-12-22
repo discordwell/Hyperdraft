@@ -1,0 +1,2 @@
+/* The table four people draft at: pale boards beside a window. */
+.t-table[data-game=draft] { background: #d3c9b6 url('./table.webp') center / cover; font-feature-settings: 'lnum', 'kern'; }

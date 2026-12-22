@@ -1,0 +1,43 @@
+/** What a Magic game gives the frame besides its board (`module.ts`): the main button, how a step reads, what counts as dead. */
+import type { Move, Step } from '../types';
+import type { GameModule } from '../module';
+import { TERMS } from './signs';
+import type { MagicBoard } from './shape';
+
+const first = (moves: Move[], kind: string) => moves.find((m) => m.kind === kind);
+
+/** Go on with what is laid out, or let things happen, or end the turn. */
+const endMove = (moves: Move[]): Move | undefined => first(moves, 'attack') ?? first(moves, 'block') ?? first(moves, 'pass') ?? first(moves, 'end');
+
+function endWord(move: Move): string {
+  if (move.kind === 'attack') return move.attackers.length ? `Attack with ${move.attackers.length}` : 'No attack';
+  if (move.kind === 'block') return move.blocks.length ? 'Block' : 'No blocks';
+  return move.kind === 'end' ? 'End turn' : move.label;
+}
+
+const VERBS: [RegExp, string][] = [
+  [/^Cast /, 'casts '], [/^Play /, 'plays '], [/^Attack with /, 'attacks with '], [/^Attack: /, 'attacks with '], [/^Keep this hand/, 'keeps the hand'],
+  [/^Draw a new hand/, 'draws a new hand'], [/^No blocks/, 'does not block'], [/^No attack/, 'does not attack'], [/^End turn/, 'ends the turn'],
+  [/^Flash back /, 'casts from the graveyard '], [/^(Your|Their) turn$/, 'begins a turn'], [/^Let /, 'lets '], [/^On to the damage/, 'goes on to the damage'],
+];
+
+/** A step from its verb on. The server's words stand alone ("Cast Doom Blade → their Goblin"); here somebody does them. */
+function tell(step: Step<MagicBoard>): string {
+  const said = step.label.replace(/ → /, ' on ').replace(/\btheir\b/g, step.by === 'foe' ? 'your' : 'their').replace(/\bthem\b/, step.by === 'foe' ? 'you' : 'them');
+  const verb = VERBS.find(([from]) => from.test(said));
+  return verb ? said.replace(verb[0], verb[1]) : `· ${said}`;
+}
+
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'about' | 'tell' | 'turnName' | 'endMove' | 'endWord' | 'modeName' | 'dies'> = {
+  terms: TERMS,
+  about: (card) => ({
+    text: card.text.replace(/ ?\([^)]*\)/g, ''), line: card.line,
+    terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())),
+  }),
+  tell,
+  turnName: (board) => `Turn ${Math.ceil(board.turn / 2)}`,
+  endMove,
+  endWord,
+  modeName: (move, board) => board.cards[move.source ?? '']?.modes?.[move.modes[0]] ?? (move.x !== null ? `X = ${move.x}` : move.label),
+  dies: (from, to) => /creatures|others|lanes/.test(from) && (to === null || /graveyard|exile/.test(to)),
+};

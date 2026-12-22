@@ -141,8 +141,10 @@ def _guest(seated: Seated) -> Optional[dict[str, Any]]:
 def _decks_of(match: Match) -> dict[str, Any]:
     names = {d.id: d for d in match.rules.decks()}
     you = match.seats.index(match.you)
-    return {who: dataclasses.asdict(names[deck]) if (deck := match.setup.decks[seat]) in names else {"id": deck, "name": deck}
-            for who, seat in (("you", you), ("foe", 1 - you))}
+    called = match.setup.options.get("called") or (None, None)      # an opponent with a name of its own (the draft's)
+    decks = {who: dataclasses.asdict(names[deck]) if (deck := match.setup.decks[seat]) in names else {"id": deck, "name": deck}
+             for who, seat in (("you", you), ("foe", 1 - you))}
+    return {who: {**deck, "name": called[seat] or deck["name"]} for (who, deck), seat in zip(decks.items(), (you, 1 - you))}
 
 
 def _move(a: Any) -> dict[str, Any]:
