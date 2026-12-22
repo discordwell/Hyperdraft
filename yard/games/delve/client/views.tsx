@@ -1054,8 +1054,6 @@ function Ending(props: Props) {
           <div className="row" style={{ gap: 32, alignItems: "center", justifyContent: "center", flexWrap: "wrap" }}>
             {took !== null && <Took took={took} />}
             <Depth o={o} />
-            {/* On a phone the way on names it, and the run bar's mark. */}
-            {!phone && <RunDeal />}
           </div>
           {ways()}
         </div>

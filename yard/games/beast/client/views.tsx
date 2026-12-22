@@ -1728,7 +1728,8 @@ function Ending(props: Dressed) {
                   </span>
                 )}
                 {won && o !== null && <GateCaught o={o} />}
-                {!phone && <RunDeal />}
+                {/* A lost run's button names its deal. */}
+                {!phone && won && <RunDeal />}
               </span>
               <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
                 <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...ends }} onClick={() => props.send({ kind: "title" })}>
