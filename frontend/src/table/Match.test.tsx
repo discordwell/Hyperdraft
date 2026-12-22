@@ -41,7 +41,7 @@ const step = (n: number, b: Board, more: Partial<Step> = {}): Step => ({
 });
 const page = (steps: Step[], more: Partial<Page> = {}): Page => ({
   id: 'm1', game: 'small', level: 'hard', decks: { you: { id: 'a', name: 'Alpha' }, foe: { id: 'b', name: 'Beta' } }, last: steps[steps.length - 1]?.n ?? 0,
-  steps, turn: 'you', ask: 'main', moves: MOVES, undo: { can: false, why: 'Nothing to undo' }, over: null, ...more,
+  steps, turn: 'you', ask: 'main', moves: MOVES, undo: { can: false, why: 'Nothing to undo' }, over: null, watch: false, moving: 'you', guest: null, ...more,
 });
 
 let sent: { path: string; body: { move?: string } }[];

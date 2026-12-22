@@ -10,7 +10,7 @@ const step = (n: number, by: Who | null, more: Partial<Step> = {}): Step => ({
 const move: Move = { id: 'm', label: 'm', kind: 'play', source: 'a', targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] };
 const page = (steps: Step[], turn: Who | null, more: Partial<Page> = {}): Page => ({
   id: 'x', game: 'g', level: 'hard', decks: { you: { id: 'a', name: 'A' }, foe: { id: 'b', name: 'B' } }, last: steps[steps.length - 1]?.n ?? 0,
-  steps, turn, ask: turn === 'you' ? 'main' : null, moves: turn === 'you' ? [move] : [], undo: { can: false, why: null }, over: null, ...more,
+  steps, turn, ask: turn === 'you' ? 'main' : null, moves: turn === 'you' ? [move] : [], undo: { can: false, why: null }, over: null, watch: false, moving: turn, guest: null, ...more,
 });
 
 /** Answers the requests in turn; one with no answer yet waits, as the server does. */
@@ -67,15 +67,15 @@ describe('the match as the client holds it', () => {
     expect([result.current.step?.n, result.current.beat, result.current.yours]).toEqual([1, null, true]);
   });
 
-  it('keeps asking on both turns when two others play, and shows both at a pace', async () => {
-    answers = [page([step(0, null)], 'you', { watch: true, moves: [] }), page([step(1, 'you')], 'foe', { watch: true, moves: [] }), page([step(2, 'foe')], 'you', { watch: true, moves: [] })];
+  it('shows both sides at a pace when nobody at the page moves', async () => {
+    const others = { watch: true, moves: [] };
+    answers = [page([step(0, null)], 'foe', others), page([step(1, 'you'), step(2, 'foe')], 'foe', others)];
     const { result } = renderHook(() => useTable('x', 1000));
     await later(0);
-    expect([result.current.step?.n, result.current.yours, result.current.watching]).toEqual([0, false, true]);
     await later(210);
-    expect(result.current.coming?.n).toBe(1);
-    await later(2000);
-    expect([result.current.step?.n, asked.length]).toEqual([2, 4]); // the fourth waits for more
+    expect([result.current.coming?.n, result.current.yours]).toEqual([1, false]);
+    await later(1700);
+    expect([result.current.step?.n, result.current.thinking]).toEqual([2, true]);
   });
 
   it('shows the next step at once when asked, and a reopened match as it stands', async () => {

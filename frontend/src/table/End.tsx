@@ -28,7 +28,7 @@ export function End({ table, game, tell, onAgain, onDecks, onLookBack, again }: 
   return (
     <div className="t-shade t-end-shade">
       <div className="t-sheet t-over" role="dialog" aria-label="The match is over" data-won={over.won === null ? 'none' : String(over.won)}>
-        <h2>{over.won === null ? 'Nobody won' : page.watch ? `${nameOf(page, over.won ? 'you' : 'foe')} won` : over.won ? 'You won' : 'You lost'}</h2>
+        <h2>{over.won === null ? 'Nobody won' : page.watch ? `${nameOf(page, 'you')} ${over.won ? 'won' : 'lost'}` : over.won ? 'You won' : 'You lost'}</h2>
         <p className="t-over-cause">{cause}</p>
         {blow && over.cause !== 'conceded' && (
           <div className="t-over-blow">

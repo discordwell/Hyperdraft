@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DRAFT, doorOf, playOf } from '../routes';
 import { table as server } from './api';
 import { End } from './End';
-import { Guest } from './Guest';
+import { Connect, Said } from './Guest';
 import { Intro } from './Intro';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
@@ -12,7 +12,6 @@ import { PACES, forget, introSeen, leftMatches, markIntro, readPace, remember, w
 import type { GameModule } from './module';
 import { usePlay } from './here';
 import { PlayProvider } from './play';
-import type { Level, Who } from './types';
 import { useTable, type Table } from './useTable';
 import { AskedChoice } from './kit/Choice';
 import { Controls } from './kit/things';
@@ -70,6 +69,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
   const tell = useMemo(() => teller(game, page), [game, page]);
 
   const over = !!table.over;
+  const empty = !!page.guest && page.guest.name === null && !over; // the other seat waits for an AI
   useEffect(() => {
     if (!over) return;
     const timer = setTimeout(() => setEnded((was) => (was === 'no' ? 'told' : was)), END_AFTER_MS);
@@ -93,7 +93,8 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
       over={(
         <>
           <Motion />
-          {panel !== 'intro' && <YourTurn table={table} game={game} />}
+          {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
+          {panel !== 'intro' && !empty && <YourTurn table={table} game={game} />}
           <Announce />
           <Held />
           <AskedChoice />
@@ -107,8 +108,8 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
               onIntro={() => setPanel('intro')}
             />
           )}
-          {page.guest && page.guest.name === null && !over && panel !== 'intro' && <Guest guest={page.guest} />}
-          {panel === 'intro' && <Intro game={game} onClose={closeIntro} />}
+          {empty && <Connect guest={page.guest!} onLeave={() => go(doorOf(game.id))} />}
+          {panel === 'intro' && !empty && <Intro game={game} onClose={closeIntro} />}
           {ended === 'told' && over && (
             <End
               table={table} game={game} tell={tell} again={again} onAgain={rematch} onDecks={() => go(doorOf(game.id))}
@@ -174,9 +175,11 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
       </header>
     );
   }
-  const mover = nameOf(page!, page!.turn ?? 'foe');
+  const guest = page!.guest;
+  const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe');
+  const quiet = !!guest?.name && !guest.here && page!.moving === guest.side;
   const whose = table.over ? null : table.yours || table.busy ? 'Your turn'
-    : page!.guest && page!.guest.name === null && page!.turn === page!.guest.side ? 'Waiting for your AI' : table.thinking ? `${mover} is thinking` : mover;
+    : quiet && table.thinking ? `${guest!.name} has gone quiet. Tell it to go on in its own app.` : table.thinking ? `${mover} is thinking` : mover;
   return (
     <header className="t-strip" data-said={said ? '' : undefined}>
       <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>
@@ -184,8 +187,8 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
       <span className="t-strip-said" aria-live="polite">
         {table.offline ? 'The server does not answer. Trying again.' : said ?? whose}
       </span>
-      {onEnd && <button type="button" className="t-button t-main" onClick={onEnd}>{table.over?.won ? 'You won' : 'The end'}</button>}
-      <span className="t-strip-decks"><Side page={page!} who="you" /> <i>v</i> <Side page={page!} who="foe" />{page!.guest?.side === 'foe' ? '' : `, ${LEVEL[page!.level]}`}</span>
+      {onEnd && <button type="button" className="t-button t-main" onClick={onEnd}>{table.over?.won && !page!.watch ? 'You won' : 'The end'}</button>}
+      <span className="t-strip-decks">{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>
       <button type="button" className="t-icon" aria-label="What happened" title="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
       <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={() => setPanel('intro')}><BookSign /></button>
       <button type="button" className="t-icon" aria-label="Menu" title="Menu" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')}><MenuSign /></button>
@@ -193,13 +196,9 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   );
 }
 
-const LEVEL: Record<Level, string> = { regular: 'Regular', hard: 'Hard' };
-
-/** A side's deck, with the AI that plays it. */
-function Side({ page, who }: { page: NonNullable<Table['page']>; who: Who }) {
-  const guest = page.guest?.side === who ? page.guest : null;
-  return <>{page.decks[who].name}{guest?.name && <b className="t-guest-name" data-here={guest.here ? '' : undefined}> {guest.name}{guest.here ? '' : ' (away)'}</b>}</>;
-}
+/** Who plays the other side: our bot at its level, or the person's AI by its name. */
+const opponent = (page: NonNullable<Table['page']>): string =>
+  (page.guest?.side === 'foe' ? page.guest.name ?? 'your AI' : page.level === 'hard' ? 'Hard' : 'Regular');
 
 const PACE_WORDS: Record<Pace, string> = { slow: 'Slow', normal: 'Normal', fast: 'Fast' };
 
@@ -211,9 +210,10 @@ function Menu({ table, game, pace, setPace, onClose, onIntro }: {
   return (
     <Sheet title={game.name} onClose={onClose} className="t-menu">
       <dl className="t-menu-facts">
-        <div><dt>{page.watch ? 'Near side' : 'You'}</dt><dd><Side page={page} who="you" /></dd></div>
-        <div><dt>{page.watch ? 'Far side' : 'Against'}</dt><dd><Side page={page} who="foe" /></dd></div>
-        {page.guest?.side !== 'foe' && <div><dt>Level</dt><dd>{LEVEL[page.level]}</dd></div>}
+        <div><dt>{page.watch ? page.guest?.name ?? 'Your AI' : 'You'}</dt><dd>{page.decks.you.name}</dd></div>
+        <div><dt>Against</dt><dd>{page.decks.foe.name}</dd></div>
+        {page.guest?.side === 'foe' ? <div><dt>Played by</dt><dd>{page.guest.name ?? 'Your AI'}</dd></div>
+          : <div><dt>Level</dt><dd>{page.level === 'hard' ? 'Hard' : 'Regular'}</dd></div>}
       </dl>
       <div className="t-menu-pace" role="group" aria-label="How fast the other side moves">
         <span>Its moves</span>

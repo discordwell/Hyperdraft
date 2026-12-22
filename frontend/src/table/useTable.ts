@@ -59,8 +59,8 @@ export interface Table<B extends Board = Board> {
   offline: boolean;
 }
 
-/** More is to come without a move of ours. */
-const comes = (page: Omit<Page, 'steps'>): boolean => !page.over && (page.turn === 'foe' || (!!page.watch && page.turn === 'you'));
+/** More is to come without a move of ours: the other side's, or an AI that sits down at an empty seat. */
+const comes = (page: Omit<Page, 'steps'>): boolean => !page.over && (page.turn === 'foe' || page.guest?.name === null);
 
 export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): Table<B> {
   const [page, setPage] = useState<Omit<Page<B>, 'steps'> | null>(null);
@@ -89,7 +89,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
     setPage(rest);
     setOffline(false);
     // A match opened just now plays from the deal; one come back to is shown as it stands.
-    if (opening && held.current.length > (answer.watch ? 4 : 1) && (answer.watch || held.current.some((s) => s.by === 'you'))) setShown(held.current.length - 1);
+    if (opening && held.current.some((s) => s.by === (answer.watch ? 'foe' : 'you'))) setShown(held.current.length - 1);
   }, []);
 
   const failed = useCallback((e: unknown) => {
@@ -98,7 +98,6 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
   }, []);
 
   // One request at a time for whatever comes next, for as long as it is not our move; and until the server answers again.
-  const watch = !!page?.watch;
   const asking = !gone && (page === null || offline || comes(page));
   useEffect(() => {
     if (!asking) return;
@@ -128,6 +127,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
 
   // Show the steps one after another: the person's own at once, everybody else's `pace` apart, each announced before it happens.
   const last = steps.length - 1;
+  const watch = !!page?.watch;
   const show = useCallback((n: number) => setShown((s) => Math.max(s, n)), []);
   useEffect(() => {
     if (shown >= last) return;
@@ -152,7 +152,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
   }, [shown, announced, beaten, last, steps, pace, watch, show]);
 
   const caughtUp = shown >= last;
-  const yours = page?.turn === 'you' && !watch && caughtUp && back === null && !busy;
+  const yours = page?.turn === 'you' && caughtUp && back === null && !busy;
 
   const send = useCallback(async (request: (at: number) => Promise<Page<B>>) => {
     setBusy(true);
@@ -178,8 +178,8 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS): T
 
   return useMemo<Table<B>>(() => ({
     page, steps, step, board: step?.board ?? null, coming, beat,
-    watching: page !== null && (comes(page) || !caughtUp),
-    thinking: page !== null && comes(page) && caughtUp,
+    watching: page !== null && (page.turn === 'foe' || !caughtUp),
+    thinking: page?.turn === 'foe' && caughtUp,
     yours, busy, lookingBack: back !== null, ask: yours ? page!.ask : null, moves: yours ? page!.moves : [],
     refused, over: caughtUp ? page?.over ?? null : null,
     act: (move) => send((n) => table.move<B>(id, idOf(move), n)),
