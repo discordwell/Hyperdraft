@@ -145,7 +145,7 @@ describe("promise 14: Coupling Rod at an end of the train swaps the two carriage
     expect([hp(f), hitsBy(f, 3), ctx.s.run.repeats]).toEqual([71, [2, 2], 2]);
   });
 
-  it("promise 14: on the rear carriage it swaps the two carriages ahead of it, after their turns, and activates both", () => {
+  it("promise 14: on the back carriage it swaps the two carriages ahead of it, after their turns, and activates both", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "brace");
     car(ctx, f, 2, 2, "headbutt");
@@ -317,7 +317,7 @@ describe("the acts of a Played face", () => {
     expect([ctx.s.heat, hp(f), ctx.s.drag, ctx.s.turn.highballs, f.energy]).toEqual([2, 73, 0, [2], 3]);
   });
 
-  it("activates the rearmost carriage, knocks it loose, swaps the ends, and uncouples it to the hand", () => {
+  it("activates the back carriage, knocks it loose, swaps the ends, and uncouples it to the hand", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coal_shovel");
     car(ctx, f, 3, 2, "headbutt");
@@ -343,7 +343,7 @@ describe("the acts of a Played face", () => {
       playCard(ctx, held(f, 10, "cut_loose", tier), null);
       expect([ctx.s.cars, f.hand.includes(1), f.energy - energy]).toEqual([{}, true, tier + 1]);
     }
-    expect(faceWords(DATA.get("cut_loose")!.played[0], "played")).toBe("Uncouple your rearmost carriage to your hand. If you do, gain 1 energy.");
+    expect(faceWords(DATA.get("cut_loose")!.played[0], "played")).toBe("Uncouple your back carriage to your hand. If you do, gain 1 energy.");
   });
 });
 

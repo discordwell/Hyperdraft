@@ -302,7 +302,7 @@ describe("the fight page", () => {
     const coupled = select(els, `[data-card-zone="${ZONE.car(1)}"]`)[0]!;
     const name = m.obs!.inner.run.deck.find((c) => (c.uid as unknown as number) === m.view!.cars["1"])!.name;
     expect(coupled.parent!.attrs["data-tip"]).toBe(name);
-    expect(coupled.parent!.attrs["data-tip-line"]).toMatch(/^Flatcar 1\. /);
+    expect(coupled.parent!.attrs["data-tip-line"]).toMatch(/^Carriage 1\. /);
     const sits = m.obs!.fight!.train.flatcars[0]!.sits;
     if (sits !== null) expect(coupled.parent!.attrs["data-tip-line"]).toContain("Sits out");
   });
@@ -593,9 +593,9 @@ describe("the whistle's words (verifier r3 finding 2)", () => {
     expect(after[0]).toBe(1);
     const end = select(elements(drawn(storeOf(coupledAndMarked), boxes[0]!.box)), `[data-control="${CONTROL.endTurn}"]`)[0]!;
     const line = end.attrs["data-tip-line"] ?? "";
-    expect(line).toMatch(/laid couple on and fire once, then the foes act\./);
+    expect(line).toMatch(/laid couple on and activate once, then the foes act\./);
     expect(line).toMatch(/whole train runs as your next turn starts/);
-    expect(line).not.toMatch(/fire in order.*then the foes act/);
+    expect(line).not.toMatch(/activate in order.*then the foes act/);
   });
 });
 
@@ -721,7 +721,7 @@ describe("a carriage that sits out (T7 r1 p1, looker-screen 6, first-timer 7)", 
   it("stops the one carriage on carriage 1 under Drag 2, as the Drag's words say: coupled carriages, counted from the back", () => {
     const o = look({ inner: oneCar, lays: [], seam: [] });
     expect(o.fight!.train.flatcars.find((f) => f.flatcar === 1)!.sits).not.toBeNull();
-    expect(DRAG_LINE).toMatch(/coupled cars, counted from the back/);
+    expect(DRAG_LINE).toMatch(/coupled carriages, counted from the back/);
     expect(DRAG_LINE).not.toMatch(/rearmost/);
   });
 

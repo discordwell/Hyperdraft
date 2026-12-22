@@ -238,7 +238,7 @@ const HOOK_STEP = trainTuning(game).hangmanStep;
  */
 // T7 r2's cold read: "hooks your rear car off the train, and ... hits 3 harder for each car on the hook" did not read
 // cold (3 of 3 readers): "the car on the hook" was not known. Said by what the player saw: the car taken off.
-export const HOOK_LINE = `takes your rear carriage off the train. ${cap(roleName("hangman", "the Hangman Express"))} hits ${HOOK_STEP} harder for each carriage it takes, until ${roleName("hook", "the Hook Car")} falls`;
+export const HOOK_LINE = `takes your back carriage off the train. ${cap(roleName("hangman", "the Hangman Express"))} hits ${HOOK_STEP} harder for each carriage it takes, until ${roleName("hook", "the Hook Car")} falls`;
 
 /** What the cards on the hook do, said where the hook car shows them (fight.tsx `HookLoad`). */
 export function hookedLine(names: readonly string[]): { readonly title: string; readonly line: string } {
@@ -255,8 +255,6 @@ export function hookedLine(names: readonly string[]): { readonly title: string; 
 export function trainLine(ev: string, n: number, text: string): string {
   if (ev === "drag") return `adds ${n} Drag to your train`;
   if (ev === "hook") return HOOK_LINE;
-  const board = /^boards your (.+) car$/.exec(text);
-  if (ev.startsWith("board:") && board !== null) return `it climbs onto your ${board[1]} carriage`;
   return text;
 }
 
@@ -264,11 +262,11 @@ export function trainLine(ev: string, n: number, text: string): string {
 export function carAimed(flags: readonly string[] | undefined): string | null {
   const f = (flags ?? []).find((x) => x.startsWith("car:"));
   if (f === undefined) return null;
-  return f === "car:rear" ? "your rear carriage" : f === "car:front" ? "your front carriage" : f === "car:third" ? "your third carriage" : f === "car:mine" ? "the carriage it stands on" : "one of your carriages";
+  return f === "car:rear" ? "your back carriage" : f === "car:front" ? "your front carriage" : f === "car:third" ? "your third carriage" : f === "car:mine" ? "the carriage it stands on" : "one of your carriages";
 }
 
 /** What a Drag does, where the turn does not say which carriages it will hold. */
-const DRAG_RULE = "That many of your last carriages sit out every pass until you highball.";
+const DRAG_RULE = "That many of your back carriages sit out every pass until you highball.";
 
 /** The train's rule for a hit on a car (mechanics/train/words.ts `train.car-hit`): what Block does and who takes it. */
 const CAR_HIT_RULE = rulesAt(trainTuning(game)).find((r) => r.id === "train.car-hit")?.text ?? "";
@@ -327,7 +325,7 @@ function dragLine(turn: TurnAhead | null, uid: number): string | null {
   if (turn === null || !turn.acts.some((x) => x.foe === uid && x.drag > 0)) return null;
   const cs = turn.sitsOut;
   if (cs.length === 0) return "You have no carriage it can hold now.";
-  return `${cs.length === 1 ? `Your last carriage, no. ${cs[0]}, sits` : `Your last ${cs.length} carriages, no. ${cs.slice(0, -1).join(", ")} and ${cs.at(-1)}, sit`} out every pass until you highball.`;
+  return `${cs.length === 1 ? `Your back carriage, no. ${cs[0]}, sits` : `Your back ${cs.length} carriages, no. ${cs.slice(0, -1).join(", ")} and ${cs.at(-1)}, sit`} out every pass until you highball.`;
 }
 
 type Presented = NonNullable<View["encounter"]>;

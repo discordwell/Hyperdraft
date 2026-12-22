@@ -45,25 +45,25 @@ const unescape = (s: string): string => s.replace(/&#x27;|&#39;/g, "'").replace(
 describe("the first fight teaches how a card is laid", () => {
   const m = drawn("fight");
 
-  it("says on each hand card that a drag plays it and a drag onto a empty carriage lays it", () => {
+  it("says on each hand card that a drag plays it and a drag onto an empty carriage lays it", () => {
     const tips = [...m.matchAll(/data-tip="([^"]*)" data-tip-line="([^"]*)"[^>]*data-fan="hand"/g)].map((x) => unescape(x[2]!));
     // T7 r1 integrator: no press alone plays a card (the shell's hand and drag specs), so no tooltip says one does; a
     // press picks it up and a press on its target plays it (T7 r1 p1, first-timer 3).
     expect(tips.filter((t) => /\bpress it to play\b/i.test(t))).toEqual([]);
     const hand = tips.filter((t) => /^Drag it (up|onto .+), or press it and then .+, to play it\./.test(t));
     expect(hand.length).toBeGreaterThan(0);
-    for (const t of hand) expect(t).toContain("Or put it on a empty carriage the same way: it couples on when you end the turn");
+    for (const t of hand) expect(t).toContain("Or put it on an empty carriage the same way: it couples on when you end the turn");
   });
 
   it("gives each empty carriage a tooltip that says how a card gets there", () => {
-    const free = [...m.matchAll(/<span[^>]*data-tip="(Carriage \d+: free)" data-tip-line="([^"]*)"[^>]*data-free-flatcar="\d+"/g)];
+    const free = [...m.matchAll(/<span[^>]*data-tip="(Carriage \d+: empty)" data-tip-line="([^"]*)"[^>]*data-free-flatcar="\d+"/g)];
     expect(free.length).toBeGreaterThan(0);
     for (const x of free) expect(unescape(x[2]!)).toContain("Drag a card from your hand onto it");
   });
 
   it("says in the Couple keyword's tooltip how a card is coupled", () => {
-    expect(KEYWORDS["couple"]).toMatch(/^Drag the card onto a free flatcar/);
-    expect(KEYWORDS["flatcar"]).toContain("Drag a card");
+    expect(KEYWORDS["couple"]).toMatch(/^Drag the card onto an empty carriage/);
+    expect(KEYWORDS["carriage"]).toContain("Drag a card");
   });
 });
 
@@ -76,8 +76,8 @@ describe("a highball played from the hand", () => {
 
   it("says how many carriages it runs now, and that cards laid this turn couple after it", () => {
     const line = (p: { target: string | null; lays: number; highball: boolean; coupled: number }) => handLine({ ...p, plays: 1, aimed: false });
-    expect(line({ target: null, lays: 1, highball: true, coupled: 0 })).toContain("Its highball runs no car: none is coupled yet. Cards laid this turn couple on after it");
-    expect(line({ target: "Yard Bull", lays: 1, highball: false, coupled: 0 })).toBe("Drag it onto Yard Bull, or press it and then Yard Bull, to play it. Or put it on a empty carriage the same way: it couples on when you end the turn and activates by itself every turn.");
+    expect(line({ target: null, lays: 1, highball: true, coupled: 0 })).toContain("Its highball runs nothing: no card is coupled yet. Cards laid this turn couple on after it");
+    expect(line({ target: "Yard Bull", lays: 1, highball: false, coupled: 0 })).toBe("Drag it onto Yard Bull, or press it and then Yard Bull, to play it. Or put it on an empty carriage the same way: it couples on when you end the turn and activates by itself every turn.");
   });
 
   // Regression (T7 r2 looker-rules 3): the card's tooltip and its keyword left out the Cinder each car it runs throws,
@@ -99,7 +99,7 @@ describe("a junk card laid", () => {
     expect(deadCar("ear_tag")).toBe(true);
     expect(deadCar("headbutt")).toBe(false);
     const line = handLine({ target: null, lays: 1, highball: false, coupled: 0, plays: 0, aimed: false, dead: true });
-    expect(line).toBe("Drag it onto a free flatcar, or press it and then the flatcar: it couples on when you end the turn as a dead car. It fires nothing, and it stays out of your draw for the rest of the fight.");
+    expect(line).toBe("Drag it onto an empty carriage, or press it and then the carriage: it couples on when you end the turn as a dead carriage. It activates nothing, and it stays out of your draw for the rest of the fight.");
     expect(line).not.toContain("activates by itself");
   });
 });
@@ -118,10 +118,9 @@ describe("the fight says where it is on the line", () => {
 // T7 r1 p1, looker-rules 2: each fight's closing line was said only in the narration, and no page drew it.
 describe("the reward after a fight", () => {
   it("says the fight's closing line under its name, by who says it", () => {
-    const close = closingOf("a1_gate");
-    expect(close).toEqual({ by: "Daisy", text: "Tell him it was open." });
+    const close = closingOf("a1_heelers", false)!;
     const m = unescape(drawn("reward"));
     expect(m).toContain('data-said="close"');
-    expect(m).toContain("Tell him it was open.");
+    expect(m).toContain(close.text);
   });
 });

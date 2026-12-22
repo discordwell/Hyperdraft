@@ -24,8 +24,8 @@ import { TRAIN } from "../mechanics/types.ts";
 import { CREDITS } from "./credits.ts";
 import { seamOf } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
-import type { BerthSet, Lay, LtEvent, LtObs, LtState, Shape, Straight, Won } from "./shape.tsx";
-import { berthSetBy, pickedBy, straightBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
+import type { BerthSet, Lay, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
+import { berthSetBy, pickedBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
 import { FIG, VALUE, ZONE, keptDeck } from "./shape.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
@@ -461,16 +461,14 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       if (o.legal.filter((l) => l.action.t === "travel").length >= 2) push("run-ways", lt(own(s)));
       if (o.legal.some((l) => l.action.t === "mech" && l.action.payload.startsWith("offer:"))) push("run-offer", lt(own(s)));
       if (picked !== null) push("run-picked", lt(own(s)), [pickedTag(picked)]);
-      // From the first board that offers each, taken aside: Water's drink at a health it heals (its page, or its note
-      // over the fight the next row's one stop runs into), the engine shed, the shop's stop.
+      // From the first board that offers each, taken aside: Water's drink at a health it heals, the engine shed, the shop's stop.
       for (const [what, id] of [["rest", "rest"], ["fence", "shop"], ["study", "shed"]] as const) {
-        if (has(id) && (what !== "rest" || has("rest-fight"))) continue;
+        if (has(id)) continue;
         const l = o.legal.find((x) => (x.action.t === "offDuty" && x.action.what === what) || (x.action.t === "travel" && stopDoes(s, x.action.stop) === what));
         const from = what === "rest" ? withHealth(s, Math.ceil(maxHp * 0.6), maxHp) : own(s);
         const t = l === undefined ? null : go(g, from, l.action);
         if (t === null) continue;
-        const straight = what === "rest" ? straightBy({ inner: o } as LtObs, { inner: observe(g, t.s) } as LtObs) : null;
-        push(what === "rest" && t.s.screen.screen === "encounter" ? "rest-fight" : id, lt(t.s), what === "rest" ? [`rest:${t.s.run.hp - from.run.hp}`, ...(straight === null ? [] : [straightTag(straight)])] : []);
+        push(id, lt(t.s), what === "rest" ? [`rest:${t.s.run.hp - from.run.hp}`] : []);
         // The shop with Daisy's deck open to take a card off her hands (LN539: it opens only on a press of its control).
         if (what === "fence") push("shop-remove", lt(t.s), [REMOVING_TAG]);
       }
@@ -607,12 +605,6 @@ function berthOfTag(v: string | undefined): BerthSet | null {
   return m === null ? null : { flatcar: Number(m[1]), name: decodeURIComponent(m[2]!) };
 }
 
-/** Where a drink at Water went straight on to, as a frame's tag (`straight:<where>`), which `frames.place` opens. */
-const straightTag = (s: Straight): string => `straight:${encodeURIComponent(s.to)}`;
-
-/** A `straight` tag's value read back, or null. */
-const straightOfTag = (v: string | undefined): Straight | null => (v === undefined ? null : { to: decodeURIComponent(v) });
-
 /** A Pick-up just made, as a frame's tag (`picked:<the flatcars now, 0 at the cap>`), which `frames.place` opens. */
 const pickedTag = (n: number): string => `picked:${n}`;
 
@@ -623,13 +615,12 @@ export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the introduction itself. Here:
-  // `rest:<n>` opens the water tower's page a stop that healed n opens (its note over the fight, where the stop ran
-  // straight into one); `seam:<n>` goes on from n pictures the step played (its act seam, its row's scenes); `aim:<uid>`
+  // `rest:<n>` opens the water tower's page a stop that healed n opens; `seam:<n>` goes on from n pictures the step played (its act seam, its row's scenes); `aim:<uid>`
   // picks up that card, waiting for its foe; `won:` says what the fight paid; `berthed:` says the Berth's card just set;
   // `picked:<n>` says the Pick-up just made; `removing` opens the shop's deck to take a card off Daisy's hands.
   place: (tags, send) => {
     const rest = tagValue(tags, "rest");
-    if (rest !== undefined) send({ kind: "local", msg: { t: "rested", rest: { heal: Number(rest), straight: straightOfTag(tagValue(tags, "straight")) } } });
+    if (rest !== undefined) send({ kind: "local", msg: { t: "rested", rest: { heal: Number(rest) } } });
     for (let k = Number(tagValue(tags, "seam") ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "seam" } });
     const aim = tagValue(tags, "aim");
     if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim) } });

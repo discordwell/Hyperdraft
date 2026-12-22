@@ -64,9 +64,9 @@ const HEARS: Readonly<Record<Hears, string>> = {
 
 /** A car the train's rules name, on each face. */
 const CAR: Readonly<Record<Face, Readonly<Record<CarName, string>>>> = {
-  played: { ahead: "the carriage ahead", behind: "the carriage behind", rear: "your rearmost carriage", front: "your front carriage" },
+  played: { ahead: "the carriage ahead", behind: "the carriage behind", rear: "your back carriage", front: "your front carriage" },
   // 2026-12-13, LN217: the owner's Double Shift, "Activate the preceding carriage again."
-  coupled: { ahead: "the preceding carriage", behind: "the next carriage", rear: "your rearmost carriage", front: "your front carriage" },
+  coupled: { ahead: "the preceding carriage", behind: "the next carriage", rear: "your back carriage", front: "your front carriage" },
 };
 
 /** A small whole number as a person says it; a larger one as digits. */
@@ -194,7 +194,7 @@ function partOf(a: Act, face: Face, t: TrainTuning, prev: Act | null): Part {
     case "heat": {
       // 2026-12-13, LN216: the owner's Coal Shovel, "Generate 2 Heat.": a car generates its Heat.
       const made = `${face === "coupled" ? "generate" : "gain"} ${a.n} Heat`;
-      return a.ifAhead === undefined ? clause(made) : alone(`${made}, and ${a.ifAhead} more if the carriage ahead of it made Heat this pass`);
+      return a.ifAhead === undefined ? clause(made) : alone(`${made}, and ${a.ifAhead} more if the preceding carriage made Heat this pass`);
     }
     case "doubleHeat":
       // 2026-12-13, LN217: the owner's Runaway Boiler, "Double your Heat."
@@ -214,10 +214,10 @@ function partOf(a: Act, face: Face, t: TrainTuning, prev: Act | null): Part {
     case "swap": {
       // 2026-12-13, LN217: the owner's Coupling Rod, "Swap two carriages. Activate both."
       if (face === "coupled") {
-        const swapped = a.which === "sides" ? "swap two carriages" : "swap your front and rear carriages";
+        const swapped = a.which === "sides" ? "swap two carriages" : "swap your front and back carriages";
         return a.fire ? alone(swapped, "activate both") : alone(swapped);
       }
-      const swapped = a.which === "sides" ? "swap the carriages either side of it" : "swap your front and rear carriages";
+      const swapped = a.which === "sides" ? "swap the carriages either side of it" : "swap your front and back carriages";
       return alone(a.fire ? `${swapped} and activate both` : swapped);
     }
     case "loose":
@@ -334,7 +334,7 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING): readonly MechRule[] {
     { id: "train.run", text: "At the start of each turn, after you draw, the train makes its pass: the locomotive, then every loaded carriage from carriage 1 to the last, then the caboose." },
     // A1 fixer (verifier finding 10): the chain's clause did not read aloud or cold.
     { id: "train.again", text: `A carriage that activates does what its card says, at once. One that activates again in the same turn is a repeat. A card activates a given carriage at most once in a chain. A chain is all that follows from one carriage activating, one card you play, or one carriage leaving. ${chain}` },
-    { id: "train.sit-out", text: "A carriage a foe stands on does not activate. Drag: the rearmost carriages, as many as the Drag, sit out each pass." },
+    { id: "train.sit-out", text: "A carriage a foe stands on does not activate. Drag: the back carriages, as many as the Drag, sit out each pass." },
     { id: "train.aim", text: "Your carriages' hits land first on a foe standing on a carriage, the frontmost first, then on the first foe ahead, then on the first foe alongside, then on any other foe. A card you play hits the foe you aim it at." },
     { id: "train.whistle", text: t.firesAtCoupling ? "When you end your turn, the cards you laid couple on and each activates once, front to back." : "When you end your turn, the cards you laid couple on. They first activate on the next pass." },
     {
@@ -405,7 +405,7 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   boiler: () => "The Runaway Boiler runs too hot.",
   loose: (ev, _w, card) => (named(ev, card) ? `${card} is knocked loose from carriage ${flatcarOf(ev)}.` : `${carOf(ev)} is knocked loose.`),
   uncouple: (ev, _w, card) => (named(ev, card) ? `${card} is uncoupled from carriage ${flatcarOf(ev)}.` : `${carOf(ev)} is uncoupled.`),
-  hook: (ev, _w, card) => (named(ev, card) ? `The Hangman's hook takes ${card} from carriage ${flatcarOf(ev)}.` : `The Hangman's hook takes ${flatcarOf(ev) === null ? "your rearmost carriage" : `carriage ${flatcarOf(ev)}`}.`),
+  hook: (ev, _w, card) => (named(ev, card) ? `The Hangman's hook takes ${card} from carriage ${flatcarOf(ev)}.` : `The Hangman's hook takes ${flatcarOf(ev) === null ? "your back carriage" : `carriage ${flatcarOf(ev)}`}.`),
   drop: (ev) => `The Hook Car falls, and ${ev.n === 1 ? "its card drops" : `its ${ev.n} cards drop`} into your discard pile.`,
   pull: (ev, _w, card) => (named(ev, card) ? `The Devil pulls ${card} off carriage ${flatcarOf(ev)}.` : `The Devil pulls ${flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} off the train.`),
   board: (ev) => `A foe boards ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}.`,

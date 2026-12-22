@@ -72,7 +72,7 @@
     {
       "id": "train.sit-out",
       "by": "train",
-      "text": "A carriage a foe stands on does not activate. Drag: the rearmost carriages, as many as the Drag, sit out each pass.",
+      "text": "A carriage a foe stands on does not activate. Drag: the back carriages, as many as the Drag, sit out each pass.",
       "kind": "exact",
       "examples": [
         "boarder-sits",
@@ -307,7 +307,7 @@
     },
     {
       "n": 6,
-      "text": "A carriage a boarder stands on does not activate. The rearmost coupled carriages, as many as the Drag, do not activate.",
+      "text": "A carriage a boarder stands on does not activate. The coupled carriages at the back, as many as the Drag, do not activate.",
       "rules": [
         "train.sit-out"
       ],

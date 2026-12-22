@@ -93,7 +93,7 @@ function promise12(step: Step): void {
 }
 
 describe("promise 12: a hit on a carriage meets Block, the carriage takes up to its Hold of what passes, and Daisy the rest", () => {
-  it("promise 12: a hit of 8 on the rear carriage at Block 8, and at Block 7; past the Hold Daisy takes the rest; under carHit hold the carriage holds its Hold", () => promise12(carHit));
+  it("promise 12: a hit of 8 on the back carriage at Block 8, and at Block 7; past the Hold Daisy takes the rest; under carHit hold the carriage holds its Hold", () => promise12(carHit));
 
   it("break: Daisy taking a carriage hit's overflow, caught by promise 12", () => {
     const overflow: Step = (ctx, hit, block) => ({ ...carHit(ctx, hit, block), pass: hit.amount });
@@ -145,7 +145,7 @@ describe("the carriages a foe's word names", () => {
   });
 
   it("each carriage word has its words on an attack, and a word the train does not read has none", () => {
-    expect(hitWords("car:rear")).toBe("on your rear carriage");
+    expect(hitWords("car:rear")).toBe("on your back carriage");
     expect(hitWords("car:front")).toBe("on your front carriage");
     expect(hitWords("car:third")).toBe("on your third carriage");
     expect(hitWords("car:mine")).toBe("on the carriage it stands on");
@@ -264,9 +264,9 @@ describe("the foes' words on the train", () => {
   // "hooks your rear car" did not read cold. Each intent clause says what it does to the train in plain words.
   it("the foes' words to the train say plainly what each does to it", () => {
     expect(enemyOpText("drag", 2)).toBe("adds 2 Drag to your train");
-    expect(enemyOpText("board:rear", 0)).toBe("climbs onto your rear carriage, or the carriage nearest it");
+    expect(enemyOpText("board:rear", 0)).toBe("climbs onto your back carriage, or the carriage nearest it");
     expect(enemyOpText("board:third", 0)).toBe("climbs onto your third carriage, or the carriage nearest it");
-    expect(enemyOpText("hook", 0)).toBe(`takes your rear carriage off the train, and the Hangman Express gains ${TRAIN_TUNING.hangmanStep} Strength for each carriage taken, until the Hook Car falls`);
+    expect(enemyOpText("hook", 0)).toBe(`takes your back carriage off the train, and the Hangman Express gains ${TRAIN_TUNING.hangmanStep} Strength for each carriage taken, until the Hook Car falls`);
     for (const ev of ["drag", "board:rear", "board:front", "board:third", "hook", "pull", "town"]) expect([ev, enemyOpText(ev, 2)]).toEqual([ev, expect.not.stringMatching(/^(lays|boards|hooks)\b|on the hook/)]);
   });
 });
@@ -277,7 +277,7 @@ describe("promise 15: no rule activates on an announced turn, and no count on th
   it("promise 15: the Company Town's words say both of its ways, and no word of a foe's counts down", () => {
     const town = enemyOpText("town", 8);
     expect(town).toContain("builds a model");
-    expect(town).toContain("shells you and your rear carriage for 8");
+    expect(town).toContain("shells you and your back carriage for 8");
     const words = [
       ...["drag", "board:rear", "board:front", "board:third", "hook", "pull", "town"].map((ev) => enemyOpText(ev, 3)),
       ...["car:rear", "car:front", "car:third", "car:mine"].map((flag) => hitWords(flag)!),
@@ -337,7 +337,7 @@ describe("promise 20: felling the Company Town ends the fight, its models leave 
     expect(() => promise20(stays)).toThrow(/expected/);
   });
 
-  it("the Town builds while fewer than two models stand, each bigger by the number built; else it shells Daisy and the rear carriage", () => {
+  it("the Town builds while fewer than two models stand, each bigger by the number built; else it shells Daisy and the back carriage", () => {
     const f = fakeFight([{ key: "company_town", hp: 120, at: "alongside", role: "town" }]);
     const ctx = ctxOn(f);
     couple(ctx, f, [1, 2]);
@@ -399,7 +399,7 @@ describe("promise 18: every state a foe drives the train into has an answer the 
     expect(aimOf(ctx)).toBe(100);
   });
 
-  it("promise 18: the hook takes the rearmost carriage and the engine hits harder for each card held; the Hook Car's fall gives them back", () => {
+  it("promise 18: the hook takes the back carriage and the engine hits harder for each card held; the Hook Car's fall gives them back", () => {
     const f = fakeFight([
       { key: "hangman", hp: 75, at: "alongside", role: "hangman" },
       { key: "hook_car", hp: 25, at: "alongside", role: "hook" },

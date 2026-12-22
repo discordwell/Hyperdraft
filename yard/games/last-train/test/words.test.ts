@@ -138,11 +138,11 @@ describe("a card's words, read from its acts", () => {
 
   it("section 4's Played faces of the owner's eight and the mended three", () => {
     const want: Readonly<Partial<Record<CardKey, string>>> = {
-      double_shift: "Play: Activate your rearmost carriage. Couple: Activate the preceding carriage again.",
-      dead_mans_switch: "Play: Knock your rearmost carriage loose and activate every other carriage. Couple: When this carriage is destroyed, activate every other carriage.",
+      double_shift: "Play: Activate your back carriage. Couple: Activate the preceding carriage again.",
+      dead_mans_switch: "Play: Knock your back carriage loose and activate every other carriage. Couple: When this carriage is destroyed, activate every other carriage.",
       runaway_boiler: "Play or couple: Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn.",
-      coupling_rod: "Play: Swap your front and rear carriages and activate both. Couple: Swap two carriages. Activate both.",
-      bellows: "Play: Gain 4 Heat. Couple: Generate 1 Heat, and 3 more if the carriage ahead of it made Heat this pass.",
+      coupling_rod: "Play: Swap your front and back carriages and activate both. Couple: Swap two carriages. Activate both.",
+      bellows: "Play: Gain 4 Heat. Couple: Generate 1 Heat, and 3 more if the preceding carriage made Heat this pass.",
       flywheel: "Play: Deal 4 damage, and 4 more for each repeat this turn. Couple: Deal 4 damage for each repeat this pass.",
       armour_plate: "Play: Gain 10 Block. Couple: Gain 4 Block for each carriage a foe's intent names this turn.",
     };
@@ -223,15 +223,15 @@ describe("openings: no two cards read alike and differ in what stays or leaves (
     expect(wordsAlike(seen(game, 1))).toEqual([]);
   });
 
-  it("break: Dead Man's Switch opening as Double Shift does (\"Play: Activate your rearmost carriage.\") and then sending it to the discard pile, caught by the look-alike reading", () => {
+  it("break: Dead Man's Switch opening as Double Shift does (\"Play: Activate your back carriage.\") and then sending it to the discard pile, caught by the look-alike reading", () => {
     const planted = wordsGame(
       trainWith((g, c, tier) =>
-        c.id === card("dead_mans_switch") ? "Play: Activate your rearmost carriage. Then knock it loose: its card goes to your discard pile. Couple: When this carriage is destroyed, activate every other carriage." : cardWords(g, c, tier),
+        c.id === card("dead_mans_switch") ? "Play: Activate your back carriage. Then knock it loose: its card goes to your discard pile. Couple: When this carriage is destroyed, activate every other carriage." : cardWords(g, c, tier),
       ),
     );
     const flagged = wordsAlike(seen(planted, 0));
     expect(flagged).toHaveLength(1);
-    expect(flagged[0]).toMatch(/^words: Double Shift and Dead Man's Switch open alike \("Play: Activate your rearmost carriage\."\)/);
+    expect(flagged[0]).toMatch(/^words: Double Shift and Dead Man's Switch open alike \("Play: Activate your back carriage\."\)/);
   });
 });
 
@@ -311,14 +311,14 @@ describe("the rules say what the module plays (A1 r1 examples' findings)", () =>
     expect(ruleText("train.run")).not.toMatch(/from the last|rear first|from the caboose/);
   });
 
-  it("train.sit-out says the rearmost carriages sit out for the Drag, as runTrain plays it", () => {
+  it("train.sit-out says the back carriages sit out for the Drag, as runTrain plays it", () => {
     const f = fakeFight();
     const ctx = fakeCtx(f);
     for (const n of [1, 2, 3]) onFlatcar(ctx, f, n, addCard(f, n, "brace"));
     ctx.s.drag = 1;
     runTrain(ctx, "run");
     expect(fired(f)).toEqual([1, 2]);
-    expect(ruleText("train.sit-out")).toMatch(/the rearmost carriages, as many as the Drag, sit out/);
+    expect(ruleText("train.sit-out")).toMatch(/the back carriages, as many as the Drag, sit out/);
   });
 
   it("train.whistle says the laid cards activate in carriage order, as the whistle plays them: laid on 2 and 1, 1 activates first", () => {

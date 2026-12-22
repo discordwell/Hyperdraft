@@ -153,7 +153,7 @@ describe("finding 4: every seam between acts plays a scene (B5.14-seam-shown, ga
 describe("finding 5: a carriage sitting out for Drag hears nothing (promise 6)", () => {
   // model-d run2 line 137: "Energy 4/3" while the train panel showed "Flatcar 3: Dining Car. Sits out: Drag." The opening
   // draw's hearing (index.ts afterDraw) runs on a chain outside the run, so Drag never reaches it.
-  it("finding 5: a coupled Dining Car on the rearmost carriage under Drag 1 gains no energy from the opening draw", () => {
+  it("finding 5: a coupled Dining Car on the back carriage under Drag 1 gains no energy from the opening draw", () => {
     const deck: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "brace", "brace", "brace", "coal_shovel", "dining_car"];
     const s = fightOf("first", deck, { fittings: ["berth_1"], run: (r, run) => ({ ...r, berths: { berth_1: uidsOf(run, "dining_car")[0]! } }) });
     expect(trainIn(s).cars["1"]).toBe(uidsOf(s.run, "dining_car")[0]);

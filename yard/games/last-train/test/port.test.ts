@@ -42,7 +42,7 @@ function coupled(s: GameState, kinds: readonly CardKey[]): GameState {
 }
 
 describe("the port names the carriage a boarder will board", () => {
-  it("a Repossessor serving papers on the third carriage of a two-carriage train is shown on the rear carriage, and boards it", () => {
+  it("a Repossessor serving papers on the third carriage of a two-carriage train is shown on the back carriage, and boards it", () => {
     const s = coupled(start("a2_repo", [["brace", 0], ["brace", 0], ["headbutt", 0], ["headbutt", 0], ["headbutt", 0]]), ["brace", "brace"]);
     const repo = read(s, game).enc.enemies.find((e) => e.enemy === foe("repo_man"))!;
     const shown = portOf(read(s, game)).foes().find((f) => f.uid === repo.uid)!.names;
@@ -68,7 +68,7 @@ const bracketed = (s: GameState): number[] => [...new Set(portOf(read(s, game)).
 // T4 r1 verifier, finding 9: the hook's "hooks your rear car" and the Devil's reach named no car, so Armour Plate ("for
 // each car a foe's intent names") left them out.
 describe("the port names the carriage the hook and the Devil's reach will take", () => {
-  it("the Hook Car's first move brackets the rear carriage, and the hook takes it", () => {
+  it("the Hook Car's first move brackets the back carriage, and the hook takes it", () => {
     const s = coupled(start("a1_hangman", [["brace", 0], ["brace", 0], ["headbutt", 0], ["headbutt", 0], ["headbutt", 0]]), ["brace", "headbutt"]);
     expect(bracketed(s)).toEqual([2]);
     const rear = trainIn(s, game).cars["2"];
@@ -96,7 +96,7 @@ describe("the port names the carriage the hook and the Devil's reach will take",
 // T4 r1 verifier, finding 7: two Heelers' Nip the Heels ("on your rear car") took two cars while the intents bracketed
 // one: the second hit landed on the car ahead once the first knocked the rear one loose.
 describe("a hit on a named carriage lands on the carriage the intent bracketed", () => {
-  it("two Heelers nipping at the rear carriage take only the carriage bracketed; the second nip finds it gone and lands on Daisy", () => {
+  it("two Heelers nipping at the back carriage take only the carriage bracketed; the second nip finds it gone and lands on Daisy", () => {
     const turn2 = endTurn(start("a1_heelers", [["brace", 0], ["brace", 0], ["brace", 0], ["brace", 0], ["brace", 0]]), "", game).state;
     const s = coupled(turn2, ["brace", "brace"]);
     const es = read(s, game);

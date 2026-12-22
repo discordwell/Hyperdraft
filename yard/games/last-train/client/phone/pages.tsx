@@ -235,12 +235,6 @@ export function phoneEndingLayout(size: Size, need: { readonly won: boolean }): 
 
 // ---- notes over a page ---------------------------------------------------------------------------------------------------
 
-/** The rest's note over the fight on a phone: under the bar, centred, as wide as the box lets it be, 560 at most. */
-export function phoneRestNote(size: Size): Rect {
-  const w = Math.min(560, size.w - 2 * SIDE);
-  return { x: Math.round((size.w - w) / 2), y: BAR_H + GAP, w, h: size.h - FOOT - BAR_H - GAP };
-}
-
 /** The act seam's picture panel on a phone: the box under the bar, inside the sides. */
 export function phoneSeamPanel(size: Size): Rect {
   return { x: SIDE, y: BAR_H + GAP, w: size.w - 2 * SIDE, h: size.h - FOOT - BAR_H - GAP };
