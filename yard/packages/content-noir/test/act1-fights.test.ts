@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
-import { SCHEMA, caseDef, caseId, contentHash, createLog, enemyDef, enemyId, enemyMaxHp, initialRun, leadId, legalActions, observe, progressSteps, seed, startEncounter } from "@yard/core";
+import { SCHEMA, caseDef, caseId, contentHash, createLog, effectiveCase, enemyDef, enemyId, enemyMaxHp, initialRun, leadId, legalActions, observe, progressSteps, seed, startEncounter } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { act, edit, enc, end, play, start } from "./verify/helpers.ts";
 
@@ -184,5 +184,99 @@ describe("Cuffed to the Witness", () => {
     const free = play(noir, s, duck!);
     expect(see(free).spendLimit).toBe(2);
     expect(steps(end(noir, free, [next!]))).toEqual([1, 2 + 1]);
+  });
+});
+
+describe("Captain Royce", () => {
+  const inHand = (s: GameState) => enc(s).piles.hand.filter((h) => s.run.deck[h.uid]!.card === "sign_it").map((h) => h.uid);
+  const papers = (s: GameState) => Object.values(s.run.deck).filter((c) => c.card === "signed_statement");
+  const three = () => { const s = at("captain_royce", DUCKS); return end(noir, end(noir, s, []), []); };
+
+  it("puts the pen in your hand only on the turns he shows the stick, and it is gone when the turn ends", () => {
+    const s = at("captain_royce", DUCKS);
+    expect([inHand(s).length, inHand(end(noir, s, [])).length]).toEqual([0, 0]);
+    expect(inHand(three()).length).toBe(1);
+    const four = end(noir, three(), []);
+    expect([inHand(four).length, papers(four).length]).toEqual([0, 0]);
+  });
+
+  it("signed, he does not swing, and the paper asks one more at the last boss for as long as it is in the deck", () => {
+    const s = three();
+    const alone = edit(s, (c) => { const e = enc(c) as { enemies: unknown[] }; e.enemies = e.enemies.slice(0, 1); });
+    const signed = play(noir, alone, inHand(alone)[0]!);
+    expect(end(noir, signed, []).run.hp).toBe(alone.run.hp);
+    expect(papers(signed).map((c) => c.lifetime)).toEqual(["run"]);
+    const last = noir.content.acts[2]!.boss.fallback;
+    const asks = (deck: GameState["run"]["deck"]) => {
+      const run = { ...signed.run, act: 3 as const, deck };
+      return effectiveCase(noir, run, last, false).beats.flatMap((b) => b.steps).flatMap((x) => x.goals).reduce((n, g) => n + (g.goal === "symbols" ? g.count : 0), 0);
+    };
+    expect(asks(signed.run.deck) - asks(alone.run.deck)).toBe(1);
+  });
+});
+
+describe("The Eleventh Day of the Dance", () => {
+  const tune = (s: GameState) => (see(s).mech as unknown as { case: { now: { tune: string; next: [string, string] } } }).case.now;
+  const danced = (deck: string[]) => at("the_eleventh_day_of_the_dance", deck);
+
+  it("calls the two it showed, and all five symbols before one comes again", () => {
+    let s = danced(DUCKS);
+    const heard = [tune(s).tune];
+    for (let t = 2; t <= 5; t++) {
+      const { next } = tune(s);
+      s = end(noir, { ...s, run: { ...s.run, hp: 70 } }, enc(s).piles.hand.slice(0, 2).map((h) => h.uid));
+      expect(tune(s).tune).toBe(next[0]);
+      expect(tune(s).next[0]).toBe(next[1]);
+      heard.push(tune(s).tune);
+    }
+    expect(new Set(heard).size).toBe(5);
+  });
+
+  it("shows the called symbol twice on a card that has it", () => {
+    for (const card of ["duck", "jab", "snoop", "case_file", "sweet_talk"]) {
+      const s = danced(Array<string>(12).fill(card));
+      const shown = (x: GameState) => see(x).hand[0]!.symbols.length;
+      const own = noir.content.cards[card as never] as { symbols?: readonly string[] };
+      const n = own.symbols!.length;
+      expect(shown(s)).toBe(own.symbols!.includes(tune(s).tune) ? n + 1 : n);
+    }
+  });
+
+  it("keeps the cards you do not use, all but Junk, and the ruler falls with each one you play or pitch", () => {
+    const s = danced([...Array<string>(4).fill("duck"), "hangover"]);
+    const two = end(noir, s, []);
+    const ruler = (x: GameState) => Number(/^The Ruler (\d+)$/.exec(see(x).enemies[0]!.intent!.text)![1]);
+    const good = (x: GameState) => enc(x).piles.hand.filter((h) => x.run.deck[h.uid]!.card === "duck").length;
+    expect(good(two)).toBe(4);
+    const less = play(noir, two, enc(two).piles.hand.find((h) => two.run.deck[h.uid]!.card === "duck")!.uid);
+    expect(ruler(two) - ruler(less)).toBe(3);
+  });
+});
+
+describe("Nobody Touches Him", () => {
+  const CASE = "nobody_touches_him";
+  // Duck shows a key, which both steps take; Sweet Talk shows lips, which only talking to her takes.
+  const two = (deck = DUCKS) => end(noir, at(CASE, deck), []);
+  const dog = (s: GameState) => see(s).enemies.find((e) => e.name === "Duchess")!;
+  const hand = (s: GameState, card: string) => enc(s).piles.hand.filter((h) => s.run.deck[h.uid]!.card === card).map((h) => h.uid);
+
+  it("shows what she does instead, and bites you only on a turn you pitch at him", () => {
+    const s = two();
+    expect(dog(s).intent!.second).toMatchObject({ name: "Bites You", when: "reach" });
+    expect(end(noir, s, []).run.hp).toBe(70);
+    const bitten = end(noir, s, hand(s, "duck").slice(0, 1));
+    expect(bitten.run.hp).toBe(70 - 9);
+    // She only guards him again until you next reach.
+    expect([dog(bitten).intent!.name, dog(bitten).intent!.second?.name]).toEqual(["Guards Him", "Bites You"]);
+  });
+
+  it("lets you near once you have talked to her, and still bites a railroad man who reaches", () => {
+    const talking = edit(two(["sweet_talk", ...DUCKS.slice(0, 4)]), (c) => { enc(c).progress.optional!.placed = 2; });
+    const s = end(noir, talking, [hand(talking, "sweet_talk")[0]!], true);
+    expect(dog(s).intent).toBeNull();
+    const bull = (x: GameState) => enc(x).enemies.find((e) => e.enemy === "gate_bull")!.hp;
+    const later = end(noir, end(noir, { ...s, run: { ...s.run, hp: 70 } }, hand(s, "duck").slice(0, 1)), []);
+    expect(later.run.hp).toBe(70 - 12);
+    expect(bull(later)).toBe(bull(s) - 9);
   });
 });

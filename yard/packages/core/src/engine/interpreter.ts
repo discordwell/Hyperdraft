@@ -32,7 +32,7 @@ import { aboutToAttack } from "./intents.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
 import { opsIn, progressSteps, windowsLit } from "../query.ts";
-import { caseDef, faceOf, touchable } from "./lookup.ts";
+import { caseDef, defOf, faceOf, touchable } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
@@ -177,6 +177,12 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.defeated.length;
     case "litWindows":
       return windowsLit(caseDef(es.game.content, enc.caseId), enc.progress).filter((lit) => lit).length;
+    case "topCost": {
+      const top = enc.piles.window[0];
+      return top === undefined ? 0 : (faceOf(es.game, es.run, top)?.cost ?? 0);
+    }
+    case "tagged":
+      return enc.tagged?.length ?? 0;
     case "aboutToAttack":
       return enc.enemies.filter((e) => aboutToAttack(es, e)).length;
     case "comingIn": {
@@ -191,6 +197,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return c.only === "drink" ? enc.turnState.drinksPlayed : enc.turnState.played;
     case "pairedInHand":
       return enc.piles.hand.filter((h) => h.paired).length;
+    case "held":
+      return enc.piles.hand.filter((h) => defOf(es.game, es.run, h.uid).type !== "junk").length;
     case "exhausted":
       return enc.piles.exhausted.length;
     case "scriedThisEncounter":

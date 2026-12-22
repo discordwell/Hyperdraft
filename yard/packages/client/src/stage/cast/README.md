@@ -72,7 +72,11 @@ under the ones before it. What comes after `body` hangs behind him.
 | `more` | A list of further `{in, out, within}` pieces to add (a hand the first clicks missed) |
 | `within` | An outline: this piece counts only inside it. The cure for a sleeve that takes the coat with it |
 | `polys` | Outlines drawn by hand and added whole. The cure for a sleeve or leg that comes out short |
+<<<<<<< HEAD
 | `snap` | `true` moves the edge of hand-drawn `polys` onto the painted edge beside it, as a clicked cut's edge is |
+=======
+| `under` | Outlines where the part goes on hidden behind what lies over it, for the rare one that the tool ends too soon (a coat's edge behind a hand, Ashworth in `idle`). `body` takes this key too |
+>>>>>>> origin/harrow/main
 | `near` | How far from the limb's line of joints it may reach, in pixels. It trims `polys` too, so raise it for a wide leg |
 | `unlike` | Outlines whose pixels the hidden cloth is not made from: a belt, a strap, a corselet that would smear down a leg |
 
@@ -87,7 +91,8 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 **For the whole pose**, when needed:
 
 - `"holds": "A"` names the hand with the weapon, or the fist that strikes. A blow then comes out of where the weapon was.
-- `"clasp": true` says both hands hold one thing.
+- `"clasp": true` says both hands hold one thing. The hand in `holds` moves it, and the other stays where it is painted on it.
+  A man who has it on his shoulder in one hand has no `clasp` in that pose (the sandhog in `idle`).
 - `"strike": {"wound": …, "past": …}` is a blow of his own, where the common one does not suit (types in `../body.ts`).
 
 ## What makes a body good, and what made one fail
@@ -109,12 +114,18 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 - **Put a thing he holds before the arm that holds it.** Behind it, the stick breaks off at the hand (Vail's baton). A long
   pole goes on straight behind the hands by itself (the lamplighter).
 - **Put an arm that hangs in front of a leg before that leg.** Else the leg takes the hand.
+- **In an open gown the near leg goes before `body` and the other after it.** The near one stands in front of the gown's
+  inside, and the gown's front hangs over the other. Draw each trouser just inside its own edge, or it takes a dark thread of
+  the gown along (the Professor).
+- **A gun's hand is `handA`, then the gun, then `armA`.** The fingers stay in front of it and the sleeve goes on behind it (the
+  Torpedo).
 - **A long coat walks with him** when both legs are cut, however little of them shows: each side of the skirt goes with its
   own leg (the usher, Hale).
 - **One who lies or crawls bends along his spine.** Put `hip` and `chest` where they are in the painting, and the tool sees
   that he lies (the pale crawler). His tail is no coat: left on `body` it bends with him, cut as `coatA` it slides off.
 - **A hand that shows only under a chin goes with the head**: `"armA": "head"` among the joints. Alone, it floats when the
   head lifts.
+<<<<<<< HEAD
 - **A thing in both hands needs `clasp`**, or it leaves one of them on the way home (the chorister's book).
 - **Name `body` before the legs under a coat or a gown.** They then go on up behind the cloth, and the cloth goes with them as
   he walks (the Runner, the Nightbird, the Yard Bull). Of legs in trousers up to a short jacket, the same (the Mugger).
@@ -125,6 +136,18 @@ arm, and `"propB": "root"` is a thing standing on the floor beside him, which ke
 - **Everyone strikes in his own way.** Give each blow a `strike` of its own: the Mugger brings his pipe down with his whole
   back, the Pickpocket's fingers go in and close, the Yard Bull's lantern swings on after his arm.
 - **Do not cut what never moves.** A hidden arm, or arms folded over each other (the Bouncer), stay with him.
+=======
+- **A thing in both hands needs `clasp` in every pose that holds it so**, or it leaves one of them in a blow and on the way
+  home (the chorister's book, the picket captain's sign).
+- **What breaks a thing in two is what is cut after it.** A handle behind a fist or a head is carried on straight between its
+  two ends, so give the ends as pieces of one prop and let the hand keep its fingers (the sandhog's pick).
+- **A thing let go hangs on `root`** (`"joints": {"propA": "root"}`), or on `chest` where he falls with it: a book in the air,
+  a sign in pieces, a cap knocked off.
+- **A leg ends at the coat's own hem.** Draw its top along the hem; a straight line across it takes a strip of the coat along,
+  and the hem comes out ragged (the flatfoot).
+- **A hand that lies on him all the time is no part** (the flatfoot's open palm, Dunne's folded arms, a hand in a pocket).
+- **Do not cut what never moves.** A long gown has no legs. A hidden arm is no part, and stays still.
+>>>>>>> origin/harrow/main
 - A frame or two of plain cloth in the middle of a fast change is fine. At rest and at the end of a blow it is not.
 
 The tool does the rest: the backs, the cloth hidden under a limb, planted feet, the shadow. If one fault turns up on several
@@ -149,5 +172,6 @@ last line of each is those who only stand by.
    `ashworths_reflection`, `hales_shadow`, `graves`.
    Then `forty_first`, `ashworth_lectern`, `hale_crepe`, `dot_ledgers`, `foreman`, `black_candle`, `laundry_driver`, `marked_man`.
 
-A person painted both ways (`dunne`, `hale`, `ashworth`) keeps both in one file: the fighting poses by name, and `stands`.
+A person painted both ways (`dunne`, `hale`) keeps both in one file: the fighting poses by name, and `stands`. Ashworth stands
+by as `ashworth_lectern`; nothing draws the painting `person.ashworth`.
 The `person.` paintings not named here belong to nobody a fight stands today; leave them to last.

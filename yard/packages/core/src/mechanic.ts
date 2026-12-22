@@ -13,6 +13,7 @@ import type { Amount } from "./ops.ts";
 import type { ActionId, CardId, CardUid, EnemyId, EnemyUid, RelicId } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { EffectSource, EncounterState, GameState, ModuleWord, RunState, StopId } from "./state.ts";
+import type { CardSymbol } from "./symbols.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
 
@@ -79,6 +80,8 @@ export type FoeRules<S = Json> = {
    * move's place. Asked in a forecast for a foe whose move is hidden too; the move itself does nothing there.
    */
   readonly acts?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
+  /** It has lost health and still stands, whatever it lost it to. */
+  readonly hurt?: (es: EncSim, s: S, foe: EnemyUid) => void;
   /** Its move is made and it still stands. */
   readonly acted?: (es: EncSim, s: S, foe: EnemyUid) => void;
 };
@@ -613,6 +616,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * statics (delve's Set Aside, 2026-12-22: a card stays for tomorrow). A card not in the hand is passed over.
    */
   readonly keepsHand?: (es: EncSim, s: S) => readonly CardUid[];
+  /** The symbols a card shows where it is in play for the turn (engine/triggers.ts `effectiveSymbols`): `shows` are its own, dead ones and Junk's left out. A room's tune makes one of them two. */
+  readonly symbolsOf?: (es: EncSim, s: S, card: CardUid, shows: readonly CardSymbol[]) => readonly CardSymbol[];
   /**
    * X4c: its say as a cleared room would end, when no enemy stands and no written wave is left, before the fight is won
    * (or an elite's or boss's last wave comes again, rule 182): delve's noise bringing in what it told (fork won-fight).
@@ -1208,6 +1213,18 @@ export function mechKeptHand(es: EncSim): ReadonlySet<CardUid> {
   return out;
 }
 
+/** A card's symbols after the modules (`symbolsOf`). */
+export function mechSymbols(es: EncSim, card: CardUid, shows: CardSymbol[]): CardSymbol[] {
+  // The engine's own rule tests play on a game built by hand with no modules.
+  if (shows.length === 0 || (es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined) return shows;
+  let out: readonly CardSymbol[] = shows;
+  for (const m of modulesOf(es.game)) {
+    const of = m.symbolsOf;
+    if (of !== undefined) out = guarded(es, m, "symbolsOf", () => of(es, mechState(es, m), card, out));
+  }
+  return out as CardSymbol[];
+}
+
 /** The arrivals the modules have told that have not come in (`coming`), defining then risk; 0 when none states any. */
 export function mechComing(es: EncSim): number {
   let n = 0;
@@ -1310,6 +1327,9 @@ export function runFoeActs(es: EncSim, foe: EnemyUid): boolean {
   foeRule(es, "acts", (rule, s) => void (instead = rule(es, s, foe) || instead));
   return instead;
 }
+
+/** A foe has lost health and still stands (`FoeRules.hurt`). */
+export const runFoeHurt = (es: EncSim, foe: EnemyUid): void => foeRule(es, "hurt", (rule, s) => rule(es, s, foe));
 
 /** What a foe does after its move (`FoeRules.acted`). */
 export const runFoeActed = (es: EncSim, foe: EnemyUid): void => foeRule(es, "acted", (rule, s) => rule(es, s, foe));

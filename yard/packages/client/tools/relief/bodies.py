@@ -395,8 +395,8 @@ def along(P, chain):
     return seg, t, [np.hypot(*(chain[i + 1] - chain[i])) for i in range(len(chain) - 1)]
 
 
-def weigh(part, P, j, tall, foot, walks):
-    """How much each joint carries each point of a part. `walks`: both his legs are cut free."""
+def weigh(part, P, j, tall, foot, skirt=False):
+    """How much each joint carries each point of a part. `skirt`: his legs are cut free, so what hangs over them goes with them."""
     hip, chest = np.array(j["hip"], float), np.array(j["chest"], float)
     # One whose back runs more across than up (a beast, a man on his hands) is bent along it.
     lies = abs(chest - hip)[0] > abs(chest - hip)[1]
@@ -407,6 +407,14 @@ def weigh(part, P, j, tall, foot, walks):
         leg = ramp(foot - 0.03 * tall, j["hip"][1], P[:, 1])
         o[:, BONE["chest"]], o[:, BONE["hips"]], o[:, BONE["root"]] = t, (1 - t) * leg, (1 - t) * (1 - leg)
         return o
+
+    w = np.zeros((len(P), len(BONES)))
+    if isinstance(j.get(part), str):
+        w[:, BONE[j[part]]] = 1
+        return w
+    if part[:4] == "prop" or part == "pack":
+        w[:, BONE["chest" if part == "pack" else "hand" + part[-1]]] = 1
+        return w
 
     def leg(side):
         """Hip, knee, ankle: his seat stays with him, his shin and shoe go together."""
@@ -419,25 +427,15 @@ def weigh(part, P, j, tall, foot, walks):
         o[:, BONE["hips"]], o[:, BONE["leg" + side]], o[:, BONE["shin" + side]] = top, (1 - top) * (1 - bend), (1 - top) * bend
         return o
 
-    w = np.zeros((len(P), len(BONES)))
-    if isinstance(j.get(part), str):
-        w[:, BONE[j[part]]] = 1
-        return w
-    if part[:4] == "prop" or part == "pack":
-        w[:, BONE["chest" if part == "pack" else "hand" + part[-1]]] = 1
-        return w
     if part == "body":
         w = trunk()
-        if walks:
-            # A coat's skirts, a robe or a gown go with the legs under them, each side with its own, and the cloth between
+        if skirt and not lies:
+            # A coat's skirts, a robe or a gown go with the legs under them: each side with its own, and the cloth between
             # them stretches from one to the other. So nobody's knee comes through his coat, and a long coat walks.
-            at = [np.interp(P[:, 1], *np.array(sorted(j[k], key=lambda q: q[1]), float).T[::-1]) for k in ("legA", "legB")]
-            b = ramp(0, 1, (P[:, 0] - at[0]) / np.where(at[1] < at[0], -1, 1) / np.maximum(abs(at[1] - at[0]), 0.04 * tall))[:, None]
+            at = [np.interp(P[:, 1], [q[1] for q in j[k]], [q[0] for q in j[k]]) for k in ("legA", "legB")]
+            b = ramp(0, 1, (P[:, 0] - at[0]) / np.maximum(at[1] - at[0], 0.04 * tall))[:, None]
             low = max(j["legA"][0][1], j["legB"][0][1])
-            # Feet close together cross as he walks, and cloth that crossed with them would leave them bare: it hangs from
-            # the hips instead.
-            apart = abs(j["legA"][2][0] - j["legB"][2][0]) / tall
-            t = 0.94 * (0.3 + 0.7 * ramp(0.05, 0.15, apart)) * ramp(low - 0.05 * tall, low + 0.1 * tall, P[:, 1])[:, None]
+            t = 0.94 * ramp(low - 0.05 * tall, low + 0.1 * tall, P[:, 1])[:, None]
             w = w * (1 - t) + t * ((1 - b) * leg("A") + b * leg("B"))
         return w
     if part == "head":
@@ -542,19 +540,38 @@ def reaches(part, parts, m, z, over, j, tall):
         under |= reach & (np.hypot(yy - j["neck"][1], xx - j["neck"][0]) < 0.06 * tall)
         under |= seat(parts, j, tall)
     if part[:4] == "prop":
-        under |= shut & solid & ~m & over
+        # It is whole behind the hand, the head or the shoulder it passes, and runs in under nothing else.
+        under = (under & over) | (shut & solid & ~m & over)
         rod = rod_of(m) if m.any() else None
         if rod is not None:
             # A pole goes on straight behind the hands and sleeves on it, and nowhere else.
             off, on, half = rod
             arms = sum((q for p, q in parts.items() if p[:3] == "arm" or p[:4] == "hand"), np.zeros((H, W), bool)) > 0
             under = on & (off < half + 1) & arms & ~m
+        under |= joined(m, parts, part)
     if part == "head":
         # The neck goes on down inside the collar, no wider than it shows.
         q = np.where((m & (yy > j["neck"][1] - 0.05 * tall)).any(0))[0]
         if len(q) > 8:
             under |= grown & solid & (yy > j["neck"][1] - 0.02 * tall) & (xx > q[0] + 3) & (xx < q[-1] - 3)
     return under
+
+
+def joined(m, parts, part):
+    """What a thing hides behind each part that breaks it in two: straight across, from one broken edge to the other."""
+    out = np.zeros_like(m)
+    _, bits = cv2.connectedComponents(m.astype(np.uint8))
+    near = grow(m, 4)
+    for p, q in parts.items():
+        if p == part or not (q & near).any():
+            continue
+        ends = m & grow(q, 5)
+        if len(np.unique(bits[ends])) < 2:
+            continue
+        hull = np.zeros(m.shape, np.uint8)
+        cv2.fillConvexPoly(hull, cv2.convexHull(np.argwhere(ends)[:, ::-1].astype(np.int32)), 1)
+        out |= (hull > 0) & ~m
+    return out & (sum(parts.values(), np.zeros(m.shape, int)) > 0)
 
 
 def rod_of(m):
@@ -669,7 +686,7 @@ def solid_part(part, full, m, z, low, rgb, whole, same, unlike):
         made = cv2.resize(made, (W, H), interpolation=cv2.INTER_CUBIC)
         t = np.clip(ndi.distance_transform_edt(hidden) / 3, 0, 1)[..., None]
         paint = np.where(hidden[..., None], paint * (1 - t) + made * t, paint)
-        paint = np.where((hidden & same)[..., None], rgb, paint)
+        paint = np.where((same & ~m)[..., None], rgb, paint)
     outline = ink & (inside(whole) < 10)
     outline = outline if outline.sum() > 30 else ink
     behind = fill(np.where(outline[..., None], cv2.blur(rgb, (5, 5)), 0), outline, ground)
@@ -753,6 +770,8 @@ def build(name, spec, cutter, readings, out):
                 z = np.where(m, np.median(z[far < far.min() + 12]), z)
         # What stands on the floor beside him (a barrel, a cage's wire) ends where it shows.
         under = np.zeros((H, W), bool) if j.get(part) == "root" else reaches(part, parts, m, z, over, j, tall)
+        for line in spec["parts"].get(part, {}).get("under", []):
+            under |= drawn(line, H, W) & visible & ~m
         over = over | m
         # What runs in under others has no hairs; what shows keeps every one.
         full = m | (cv2.morphologyEx((m | under).astype(np.uint8), cv2.MORPH_OPEN, disc(9 if part == "body" else 3)) > 0)
@@ -765,7 +784,8 @@ def build(name, spec, cutter, readings, out):
         y0, y1, x0, x1 = max(0, ys.min() - 6), min(H, ys.max() + 7), max(0, xs.min() - 6), min(W, xs.max() + 7)
         c = (slice(y0, y1), slice(x0, x1))
         full, m = full[c], m[c]
-        same = seat(parts, j, tall) if part == "body" else np.zeros((H, W), bool)
+        # A little past the seat's own edge too, or its rim is a thread of coat between his thighs.
+        same = grow(seat(parts, j, tall), 10) & (parts["legA"] | parts["legB"]) if part == "body" and "legA" in parts and "legB" in parts else np.zeros((H, W), bool)
         unlike = sum((drawn(q, H, W) for q in spec["parts"].get(part, {}).get("unlike", [])), np.zeros((H, W), bool)) > 0
         front, back, edge, paint, hind = solid_part(part, full, m, z[c], (deep if part[:3] == "leg" else low)[c], rgb[c], whole[c], same[c], unlike[c])
         tiles.append((x0, y0, paint, hind))
@@ -799,8 +819,11 @@ def build(name, spec, cutter, readings, out):
 
     shadow, pad = shade(im[..., 3] / 255.0, tall)
     sheet, places, spot = lay(tiles, shadow)
-    three = np.argsort(-w, axis=1, kind="stable")[:, :3]
-    w = np.take_along_axis(w, three, 1)
+    # A corner hangs on three joints. Each gives up what the fourth would have had, so none drops out from one corner to the
+    # next: that shears a gown across at the knee and tears a coat's hem.
+    four = np.argsort(-w, axis=1, kind="stable")[:, :4]
+    three, w = four[:, :3], np.take_along_axis(w, four, 1)
+    w = np.where(w[:, :1] - w[:, 3:] > 1e-3, w - w[:, 3:], w)[:, :3]
     w = np.rint(w / w.sum(1, keepdims=True) * 50)
     three[w == 0] = 0
 
