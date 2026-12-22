@@ -473,7 +473,7 @@ const act2: Scene[] = [
     host("There's one desk, one coat on the hook, and a calendar with every sixth week ringed. I've shut the door."),
     { optional: { name: "See what's ringed for tonight", pays: [{ kind: "tip" }] } }),
   // 5.3: the one thing in this act his cheer does not undo. Nothing is left in the cage.
-  fight("a2-burned", 2, 5, "Burned Open", host("A cage I filled an hour ago has been burned open, and there's nothing left in it. There are men in masks about, and two of Lab Four's small things are running from them."), host("They're in the cage next to it."),
+  fight("a2-burned", 2, 5, "Burned Open", host("A cage I filled an hour ago has been burned open, and there's nothing left in it. There's a man in a mask about, and two of Lab Four's small things are running from him."), host("They're in the cage next to it."),
     { lines: [host("That one was mine.")] }),
   // 2026-12-21, LN703 and LN729, the owner: "The elites really should be famous/popular SCPs! Why am I fighting some
   // rando when I could be fighting SCP-173 or 682! Obviously these should scale in power"; "one elite before the midpoint
