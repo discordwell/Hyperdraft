@@ -3,8 +3,9 @@
 import { describe, expect, it } from "vitest";
 import type { FoePut, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, press, stateOfFoe } from "./helpers/foe-fight.ts";
-import { read } from "./helpers/course-fixture.ts";
+import { edit, read, work } from "./helpers/course-fixture.ts";
 import { changeStacks } from "../../../packages/core/src/index.ts";
+import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { saysOf } from "../mechanics/course/foes/index.ts";
@@ -59,5 +60,18 @@ describe("the Lake Eel's Shock", () => {
     const names = "order" in pattern.then ? pattern.then.order.map((id) => pattern.actions.find((a) => a.id === id)!.name) : [];
     expect(names).toEqual(["Shock", "Bite", "Shock", "Coil"]);
     expect(stateOfFoe(next, f.foes[0]!)).not.toHaveProperty("n");
+  });
+
+  // The foes' critic, 2026-12-22: both shocked at once on the first turn, 66 of her health.
+  it("shocks one at a time where two open a fight together: the second opens on Bite", () => {
+    for (const id of ["delve_fight_8", "delve_a2_lake"] as const) {
+      let s = encounterState(game, { caseId: id as never, difficulty: "hard", soured: false, deck: [], relics: [], flags: [], hp: 70 }, 1000027);
+      const turns = Array.from({ length: 4 }, () => {
+        const shown = read(s, game).enc.enemies.map((e) => game.content.enemies[e.enemy]!.pattern.actions.find((a) => a.id === e.intent!.action)!.name);
+        s = edit(work(s, "", game).state, (es) => void (es.run.hp = 70), game);
+        return shown;
+      });
+      expect([id, turns]).toEqual([id, [["Shock", "Bite"], ["Bite", "Shock"], ["Shock", "Coil"], ["Coil", "Shock"]]]);
+    }
   });
 });
