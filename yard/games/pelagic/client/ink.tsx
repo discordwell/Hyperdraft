@@ -140,7 +140,7 @@ export function Ink(props: Props) {
       {props.planning && <div {...tip} data-region="ink" data-ink={done ? "done" : out === 0 && arms.length === 0 ? "few" : "open"} role="img" aria-label={done ? "Ink: she has inked this turn" : `Ink: Maren takes ${cards}`} style={{ ...at(scaled(u, stage, places[0]!.rect)), pointerEvents: held === null ? "auto" : "none" }} />}
       {props.planning && places.map((p, i) => (
         <div key={i} data-drop={p.drop} style={{ ...at(scaled(u, stage, p.rect)), pointerEvents: held === null || props.onPress === null ? "none" : "auto" }}>
-          {held !== null && props.onPress !== null && <UiButton control={`ink:${p.drop}`} label={`Give ${name} to Maren${colourAt(p.drop) == null ? "" : `, as ${colourAt(p.drop)}`}`} onClick={() => props.onPress!(p.drop)} attrs={{ tabIndex: "-1" }} style={{ position: "absolute", inset: 0, padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", outline: "none", boxShadow: "none", cursor: "pointer" }}>{null}</UiButton>}
+          {held !== null && props.onPress !== null && <UiButton control={p.drop === DROP.maren && i === 0 && places.length > 1 ? "ink:arms" : `ink:${p.drop}`} label={`Give ${name} to Maren${colourAt(p.drop) == null ? "" : `, as ${colourAt(p.drop)}`}`} onClick={() => props.onPress!(p.drop)} attrs={{ tabIndex: "-1" }} style={{ position: "absolute", inset: 0, padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", outline: "none", boxShadow: "none", cursor: "pointer" }}>{null}</UiButton>}
         </div>
       ))}
       {props.planning && arms.map((c, i) => {

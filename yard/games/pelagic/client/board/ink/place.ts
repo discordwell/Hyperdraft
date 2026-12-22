@@ -14,7 +14,8 @@ type G = CanvasRenderingContext2D;
 type Box = Pt & { readonly w: number; readonly h: number; readonly rot: number };
 
 /** The cloud of the game's own ink mark (skin/marks.ts `ink`), on 24 by 24. */
-const CLOUD = new Path2D("M1 19Q6 19 6 14A5 5 0 0 1 8 5A6 6 0 0 1 19 8C26 10 22 20 16 18Q13 21 10 18Q6 22 1 19");
+let cloudPath: Path2D | null = null;
+const cloud = (): Path2D => (cloudPath ??= new Path2D("M1 19Q6 19 6 14A5 5 0 0 1 8 5A6 6 0 0 1 19 8C26 10 22 20 16 18Q13 21 10 18Q6 22 1 19"));
 
 function card(w: number, h: number): Path2D {
   const path = new Path2D();
@@ -146,7 +147,7 @@ export function place(g: G, act: Act, q: Box, o: { readonly show: number; readon
     g.translate(-r * 0.02, -q.h * 0.03 + 1.5 * Math.sin(clock * 1.3));
     g.scale(r / 12, r / 12);
     g.translate(-12, -12.5);
-    g.fill(CLOUD);
+    g.fill(cloud());
     g.restore();
   }
   g.restore();

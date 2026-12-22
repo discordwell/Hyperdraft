@@ -109,7 +109,7 @@ const hand = (s: PgState) => fallView(engine, s).hand;
   await load(s);
   await press(`[data-slot="${uid}"]`);
   await see("one-picked");
-  await press(`[data-drop="maren"]`);
+  await press(`[data-control="ink:maren"]`);
   await same("a card pressed, then her", s, inkKey([{ card: uid }]));
 }
 {
