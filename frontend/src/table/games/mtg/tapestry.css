@@ -181,7 +181,8 @@
 .ty-offer .t-choice { position: static; max-width: 100%; padding: 0; background: none; box-shadow: none; color: var(--ink); animation: none; }
 .ty-offer .t-choice-head { font: 700 calc(var(--u) * 26)/1.15 Grenze, serif; text-align: center; text-wrap: balance; } .ty-offer .t-choice-row { gap: calc(var(--u) * 14); padding: calc(var(--u) * 12) calc(var(--u) * 10) calc(var(--u) * 8); }
 .t-table .ty-offer .t-choice-one { width: calc(var(--u) * min(172, 1240 / var(--n))); padding: 0; background: none; border-radius: 10px; } .ty-offer .t-choice-one > span { position: relative; width: 100%; }
-.ty-offer .t-choice-one[data-aimed] { box-shadow: 0 0 0 calc(var(--u) * 5) var(--gold); } .ty-offer [data-picked]::after { content: '✓'; position: absolute; right: calc(var(--u) * -8); top: calc(var(--u) * -10); width: calc(var(--u) * 40); border-radius: 50%; background: var(--up); color: #fff; box-shadow: 0 0 0 calc(var(--u) * 2.4) var(--ink); font: 700 calc(var(--u) * 28)/calc(var(--u) * 40) Grenze, serif; text-align: center; }
+.ty-offer .t-choice-one[data-aimed] { box-shadow: 0 0 0 calc(var(--u) * 5) var(--gold); } .ty .t-hand-card:has(> .ty-chosen) { translate: 0 calc(var(--u) * -26); }
+.ty .ty-chosen { position: absolute; z-index: 3; right: calc(var(--u) * -8); top: calc(var(--u) * -10); width: calc(var(--u) * 40); height: auto; border-radius: 50%; background: var(--up); color: #fff; box-shadow: 0 0 0 calc(var(--u) * 2.4) var(--ink); font: 700 calc(var(--u) * 28)/calc(var(--u) * 40) Grenze, serif; text-align: center; }
 .ty-whose { position: absolute; right: -3%; bottom: 25%; padding: calc(var(--u) * 2) calc(var(--u) * 9); border-radius: 99px; background: #2c6b3f; color: #fff; font: 700 calc(var(--u) * 19)/1.15 Grenze, serif; box-shadow: 0 0 0 calc(var(--u) * 2) var(--ink); } .ty-whose[data-foe] { background: var(--down); }
 .t-table .ty-offer .mx-answers .t-button { border-radius: 0; background: #e2d3ae; color: var(--ink); font: 700 calc(var(--u) * 24)/1.1 Grenze, serif; box-shadow: 0 0 0 1.5px var(--ink); }
 
@@ -238,6 +239,7 @@
 @media (max-width: 700px) {
   .ty-pt { min-width: calc(var(--u) * 48); height: calc(var(--u) * 27); padding: 0 calc(var(--u) * 5); font-size: calc(var(--u) * 24); } .ty-pt s { font-size: calc(var(--u) * 14); }
   .ty-tag { gap: calc(var(--u) * 2); top: calc(var(--u) * -6); } .ty-sign { width: calc(var(--u) * 19); height: calc(var(--u) * 19); } .ty-signs { gap: calc(var(--u) * 2); }
+  .ty .ty-chosen { right: calc(var(--u) * -4); top: calc(var(--u) * -6); width: calc(var(--u) * 27); font-size: calc(var(--u) * 19); line-height: calc(var(--u) * 27); }
   .ty-more { font-size: calc(var(--u) * 14); min-width: calc(var(--u) * 20); } .ty-snail { width: calc(var(--u) * 28); height: calc(var(--u) * 19); } .ty-count { font-size: calc(var(--u) * 19); }
   .ty-called { top: calc(var(--u) * 24); font-size: calc(var(--u) * 12 * var(--s)); }
   .ty-loyalty { min-width: calc(var(--u) * 38); height: calc(var(--u) * 34); font-size: calc(var(--u) * 24); }

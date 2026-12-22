@@ -642,7 +642,7 @@ class Match:
             now, steps = board if self._game is game else self.rules.board(self._game, who), seen[who]
             if json.loads(json.dumps(now)) == steps[-1].board:
                 steps[-1].board = now  # the same, with the types the rules give it
-            else:
+            elif kept["ended"] is None:  # a match that is over stays as it was seen
                 steps.append(Step(len(steps), None, "still", UPDATED, board=now))
         self._publish()
 
