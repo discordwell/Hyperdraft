@@ -1,0 +1,35 @@
+# The table every toy is played on
+
+A toy is its rules, its cards and its words. The table does the rest.
+
+    node board/build.mjs <toy folder>        writes the toy's index.html: one file, opens from the disk, no network
+    node --test board/test.mjs               what it shows, held against what END does
+
+`../sample` is a whole toy: `rules.mjs` and `words.mjs`. Copy the folder. A toy that wants more puts a `page.js` beside them, which is then the entry and calls
+`mountTable(element, rules, WORDS, options)` from `board/table.js` itself.
+
+## What the table asks of `rules.mjs`
+
+Everything in `../players/README.md`, and of that:
+
+| | |
+|---|---|
+| `legal` | `{ key, kind, text, card, to }`. `card` is the uid of the card it plays. `to` says where it goes: `{ cell: [x, y] }`, `{ own: [x, y] }` a cell of hers, `{ side: 'port' }`, `{ wheel: -1 or 1 }`, `{ id: 'f2' }` a ship, or nothing: anywhere on the board. A key without a card is a standing order and gets a button, which stays in its place when it is not legal. `kind: 'fire'` with a side is a full side fired now; `kind: 'take'` opens a choice |
+| `see` | every body also carries `at`, `face`, `n`: use `B.body(piece)`. `size`, `crew: [left, all]`, `hand: [{ uid, id }]`, `piles: { draw, spent }`, `me.on: [{ cell, id, n }]` for what lies in her cells, `me.parts: [{ on: [ahead, across], piece }]` for what is bolted to her deck |
+| events | the kernel's, and `{ t: 'shot', id, cells, at }` from a foe that fires: its whole line, and where it landed, or null. Say it when it hits nobody too. `{ t: 'draw' }` when a card is drawn within the turn: what was seen cannot be undone |
+| orders | `give(s, { what: 'wheel', by, text }, ...)`. `text` is what stands under Next turn. `what` finds the words her people answer with in `../orders/orders.json` |
+| also | `DECKS`, `start(seed, lineup, difficulty, deck)`. `make('square' or 'hex')` puts the choice of a board in the menu |
+
+`words.mjs`: `WORDS = { title, decks, cards: { id: { name, text, goes, tone, cost, short } }, kinds: { id: { name, text, piece } } }`. `piece` is one of `../pieces`.
+
+## What it shows, and where that comes from
+
+- **The future** (`future.js`) is END played on a copy, twice, and read from its events. White edge: next turn. Dashed: the turn after. Red cells: a foe's aim, with a number for
+  the order in which they fire and what it takes off her. Gold cells: a side of hers. Paler lines: what a foe may still change. The number on End turn is the same reading.
+- Over an order, or with a card held over a place, all of it is shown as it would be then.
+- **The past** (`acts.js`) is the event log cut into acts, played one after another in its order (`scene.js`). The state has moved on by then: orders can be given while it plays.
+
+Keys: 1 to 9 lift a card, arrows choose its place, Enter plays it. A, D wheel. W ahead. Q, E sides. Enter ends the turn. Z undoes. Space shows the end. M sound. Escape menu.
+A click on a card only lifts it. For the look, change `scene.js` or `dress` of `../pieces`; nothing else draws.
+
+`mountTable` returns `{ begin(state), press(key), undo(), skip(), state, busy }`, so that a lesson can set up a position and watch what is done. `options`: `state`, `seed`, `grid`, `refresher(table)`.

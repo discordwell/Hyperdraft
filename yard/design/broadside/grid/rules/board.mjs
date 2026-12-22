@@ -96,6 +96,8 @@ export function board({ kind, w, h, shapes }) {
     /** Every cell a piece takes, and the same as numbers. */
     cells: (p) => here(p)?.cells ?? add(p.at, made[p.shape].body[p.face]),
     nums: (p) => here(p).nums,
+    /** A piece as `see` hands it to the page and the players. */
+    body: (p) => ({ id: p.id, kind: p.kind, n: p.n, at: [...p.at], face: p.face, cells: here(p).cells.map((c) => [...c]), facing: [...g.dirs[p.face]], hull: Math.max(0, p.hull) }),
     /** A piece may be here when it lies on the board, and a long one only where it can also turn: so she is never wedged at an edge. */
     fits: (p) => fits(p.shape, p.face, p.at),
     /** One cell on, `way` faces clockwise from where it looks (0 ahead): { at, face, fits, enters: the cells it takes that it did not have }. */

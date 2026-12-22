@@ -1,10 +1,10 @@
 # The rules under every toy of the grid
 
-Plain modules, no page, no names of a world. States are plain JSON. `sample.mjs` is the smallest fight built on them, and it
+Plain modules, no page, no names of a world. States are plain JSON. `../sample/rules.mjs` is a small fight built on them, and it
 already gives what `../players` asks for: copy it, then throw its fight away.
 
     node --test test.mjs                                     what a player could see go wrong, on squares and hexes
-    node ../players/table.mjs sample.mjs                     the players on the sample
+    node ../players/table.mjs ../sample                     the players on the sample
 
 | file | gives |
 |---|---|
