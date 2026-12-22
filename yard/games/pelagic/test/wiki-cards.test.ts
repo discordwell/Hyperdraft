@@ -107,7 +107,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ floor: ["splitting-star^3"] }, (w) => w.act("splitting-star").end().act("splitting-star"), { also: (w) => expect(w.floor.length).toBe(3) }],
   ],
   "sea-lily": [
-    [{ floor: ["sea-lily"], hand: ["spawning-run"] }, (w) => w.cast("spawning-run"), { food: 4 }],
+    [{ floor: ["sea-lily"], hand: ["spawning-run"] }, (w) => w.cast("spawning-run"), { food: 1 + 2 }],
     [{ floor: ["sea-lily"], hand: ["salp"] }, (w) => w.cast("salp"), { also: (w) => expect(w.floor.length).toBe(6) }],
   ],
   "bone-worm": [
@@ -154,7 +154,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ floor: ["sea-spider", "eelpout"] }, (w) => w.act("sea-spider", { name: ["eelpout"] }), { dealt: 6, floor: ["sea-spider 4/5"] }],
     [{ floor: ["sea-spider", "giant-larvacean", "fry"] }, (w) => w.act("sea-spider", { name: ["giant-larvacean"] }).end().act("sea-spider", { name: ["fry"] }), { food: 3 + 2 + 1 }],
   ],
-  "hot-light": [[{ floor: ["sea-lily"], hand: ["spawning-run", "hot-light"] }, (w) => w.cast("spawning-run").cast("hot-light"), { dealt: 6, food: 2 }]],
+  "hot-light": [[{ floor: ["sea-lily"], hand: ["spawning-run", "hot-light"] }, (w) => w.cast("spawning-run").cast("hot-light"), { dealt: 6, food: 1 }]],
   nautilus: [[{ hand: ["nautilus", "undertow"], deck: ["nip", "scraps", "krill", "moray"] }, (w) => w.cast("nautilus").cast("undertow", { name: ["nautilus"] }).cast("nautilus"), { hand: ["krill", "nip", "scraps"] }]],
   "false-bottom": [
     [{ hand: ["false-bottom", "spawning-run"] }, (w) => w.cast("false-bottom").cast("spawning-run"), { dealt: 2 }],

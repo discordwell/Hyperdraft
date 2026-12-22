@@ -52,7 +52,7 @@ A **fry** is a 1/1 with no words. A **pup** is a plain creature of the size the 
 
 ## 3. One thing at a time
 
-Whatever happens is finished before the next thing it set off begins. Those that wait for a thing answer in this order: tricks you hold, followers in the order they joined (guests with their host), keepsakes. "For each" is counted as the line starts. One line happens at most 99 times a turn.
+Whatever happens is finished before the next thing it set off begins. Those that wait for a thing answer in this order: tricks you hold, followers in the order they joined (guests with their host), keepsakes. "For each" is counted as the line starts. Where one line brings several followers, each joins, is answered and makes room before the next one joins. One line happens at most 99 times a turn.
 
 **Nothing is ever asked of you after END TURN.** What a card has to pick then, it picks: the hunter if it hurts, your biggest if it helps, your smallest if it sinks one.
 

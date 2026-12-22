@@ -43,7 +43,7 @@ export const GOOD_WITH: Readonly<Record<string, string>> = {
   sinking: "A follower with much power, or one you get back. A grown Sea Cucumber is worth many cards, and Immortal Jelly joins again at once.",
   "old-bones": "A turn with losses, which make it cheaper. After Down They Go has sunk two, it takes one of them back for nothing.",
   "splitting-star": "Food before it splits. A star of 5/5 becomes two of 3/3, and each of those can split again on a later turn.",
-  "sea-lily": "Several followers joining in one turn. The two fry of Spawning Run are worth 4 food, and a single Salp fills your floor.",
+  "sea-lily": "Several followers joining in one turn. The two fry of Spawning Run are worth 3 food, and a single Salp fills your floor.",
   "bone-worm": "Dear cards in your spent pile. A Wreckfish makes it grow 4, and Feather Star and Feel Around put cards there.",
   coelacanth: "Anything that sinks your own. Down They Go on four fry brings it at once, even from your deck.",
   "flapjack-octopus": "A hand with two sources. Reef Edge laid as the second brings a fry the same turn, and Squat Lobster has more to sink.",

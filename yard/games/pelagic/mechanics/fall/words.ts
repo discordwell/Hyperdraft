@@ -173,7 +173,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("body", "A creature's body is its power and its toughness, printed as 2/3: 2 power and 3 toughness. Power is what it deals, and damage takes toughness."),
     rule("floor", `Your followers stand on your floor, which has ${numberWord(t.floor)} places, and at most ${numberWord(t.floor)} kin stand before it.`),
     rule("fall", "The fall is the heap of food both sides eat from."),
-    rule("join", "A follower joins when it comes on to your floor, from anywhere, in any way."),
+    rule("join", "A follower joins when it comes on to your floor, from anywhere, in any way. Where several join, each is answered and makes room before the next one joins."),
     rule("sink", `What has no toughness left sinks. It leaves food in the fall for its printed toughness, ${numberWord(t.deathMost)} at most, and a follower's card goes to your spent pile.`),
     rule("leave", "A follower leaves your floor when it sinks, when it goes back to your hand, or when it leaves and joins again."),
     rule("grow", "A follower that grows N has +N/+N until it leaves your floor."),
