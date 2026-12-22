@@ -36,6 +36,7 @@ import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { EncounterView } from "../../../packages/core/src/index.ts";
+import { capitalize } from "../../../packages/core/src/index.ts";
 import { sceneOf } from "../content/act1.ts";
 import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
@@ -442,10 +443,10 @@ export function spokenLines(line: { readonly name: string; readonly says: string
 }
 
 /** The pending choice's prompt, in the band over the sticker's place, never over the hand. */
-function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number } }) {
+function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; readonly own?: { readonly pick: string } } }) {
   return (
     <span data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", right: 20, bottom: 100, fontSize: "var(--fs-lg)" }}>
-      {props.choice.choice === "topdeck" ? "On top" : "Snap"} <span data-value-of="choice-left">{props.choice.remaining}</span>
+      {props.choice.own !== undefined ? capitalize(props.choice.own.pick) : props.choice.choice === "topdeck" ? "On top" : "Snap"} <span data-value-of="choice-left">{props.choice.remaining}</span>
     </span>
   );
 }
