@@ -42,12 +42,12 @@ export const womenAtTheGate: Fight = {
     people: [{ who: NELL, at: 0.06 }, { who: MRS_SABO_PERSON, at: { x: 0.565, lift: 0.05 } }, { who: MRS_URBAN, at: { x: 0.71, lift: 0.05 } }],
     enemies: [slot(PUSHER), slot(PUSHER), slot(PUSHER), slot(PRECINCT_DICK)],
     // More of them than it is worth beating: what is in the crates is why you came.
-    waves: [wave([slot(TORPEDO), later(RANG_MIDPOINT, TORPEDO)], 3), wave([slot(TORPEDO)], 4), wave([slot(PRECINCT_DICK)], 7), wave([slot(TORPEDO)], 9), wave([slot(PRECINCT_DICK)], 11)],
+    waves: [wave([slot(TORPEDO), later(RANG_MIDPOINT, TORPEDO)], 4), wave([slot(TORPEDO)], 6), wave([slot(PRECINCT_DICK)], 8), wave([slot(TORPEDO)], 10), wave([slot(PRECINCT_DICK)], 12)],
     scene: { name: "The Ore Track", pattern: null },
     beats: [
       together(
         step("call_them_by_name", "Call them by name", [symbols(6, "lips", "book")], { at: 0.32, pose: "lips", payroll: { enemy: PUSHER, each: NAME, down: NAME }, onFill: [fleeAll(PUSHER)] }),
-        step(STOP, "Stop the car", [symbols(4, "boot", "key")], { at: 0.3, pose: "force", faces: "left", subject: { thing: "the ore car", at: 0.17 } }),
+        step(STOP, "Stop the car", [symbols(3, "boot", "key")], { at: 0.3, pose: "force", faces: "left", subject: { thing: "the ore car", at: 0.17 } }),
       ),
       together(step(CRATE, "Break a crate", [symbols(3, "key", "boot", "lens")], { at: 0.36, pose: "key" })),
     ],

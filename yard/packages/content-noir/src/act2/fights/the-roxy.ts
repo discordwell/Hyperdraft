@@ -18,9 +18,9 @@ const shoots = action("shoots", "Shoots", [attack(3, 2)], "gun");
 const looksFor = (id: EnemyId, name: string, finds: ActionDef): EnemyDef =>
   ({ id, name, acts: [2], role: "gunner", hp: 34, triggers: [], pattern: untilRuled(looks, finds) });
 /** The cards left in your draw pile at which the first of them sees you, the second, and so on along the row. */
-const NUMBERS = [20, 15, 10, 5];
+const NUMBERS = [15, 10, 5, 2];
 /** The cards of it that run by between two turns, whatever you do. */
-const RUNS = 5;
+const RUNS = 4;
 
 export const theRoxy: Fight = {
   kase: {

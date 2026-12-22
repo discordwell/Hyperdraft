@@ -555,8 +555,8 @@ The ore track at Number Nine, shift change · a room of its own, `case/the_women
 *Each man on the ore car stops for one voice, and his wife is standing in front of him.*
 
 - **Says:** "You can't hit a man while his wife stands there. Every 2 names, one of them stops pushing."
-- **Who:** three of the Deep Shift push the car, 1 each a turn, 9 boxes to the gate. Three wives. A Precinct Dick from T1, a Torpedo on T3, another on T4, and one more man on T7, T9 and T11, or as soon as the room is empty. The wives stand beside their men and nobody aims at either.
-- **Asks:** together *Call them by name*, lips or book 6 (every 2, a man sits down in the cinders), and *Stop the car*, boot or key 4. Then *Break a crate*, key, boot or lens 3; if the car got through, 2 more. Optional *Say Walt's name again*, lips 1: Walt Pacek comes home.
+- **Who:** three of the Deep Shift push the car, 1 each a turn, 9 boxes to the gate. Three wives. A Precinct Dick from T1, a Torpedo on T4, another on T6, and one more man on T8, T10 and T12, or as soon as the room is empty. The wives stand beside their men and nobody aims at either.
+- **Asks:** together *Call them by name*, lips or book 6 (every 2, a man sits down in the cinders), and *Stop the car*, boot or key 3. Then *Break a crate*, key, boot or lens 3; if the car got through, 2 more. Optional *Say Walt's name again*, lips 1: Walt Pacek comes home.
 - **Pays:** 18 to 26 gold and a card. The same beat as Down Number Nine: men who don't know their wives, black glass, and crates stenciled C.I.L., for Mr. Ashworth's League.
 - **Breaks:** hitting first and asking later.
 - **Best:** call one man early to slow the car, then the rest in any order. **Wrong:** look for somebody to hit.
@@ -571,11 +571,11 @@ Fulton Street, the picket and the police · plate `case/fulton_street_at_dawn`
 *They are fighting each other until you hit one.*
 
 - **Says:** "A Special you hit comes for you. Until you stop the truck it hits you and the strikers, 5 harder each turn."
-- **Who:** two Specials (60) face two strikers (52), and each man hits the one across from him every turn, 10 each. A third Special on T3, with nobody across from him. T4 Captain Horace Strake on his horse, 60: always you, 13. A Special who comes for you hits for 10. **The truck** comes on by itself, at you and the strikers both: 10 on T2, 15 on T3, until it is stopped.
+- **Who:** two Specials (60) face two strikers (52), and each man hits the one across from him every turn, 10 each. A third Special on T4, with nobody across from him. T5 Captain Horace Strake on his horse, 60: always you, 13. A Special who comes for you hits for 10. **The truck** comes on by itself, at you and the strikers both: 10 on T2, 15 on T3, until it is stopped.
 - **Asks:** together *Read Walt's report out loud*, lips or book 4, and *Stop the truck*, boot or key 4. Then *Get Gorski's name on it*, book or lips 3.
 - **Pays:** by the strikers still standing, and a card. Dunne's line closes it, as at the Rally: "Sit down in Number Nine, then. Gate Nine's mine to open."
 - **Rewards:** the talker. An Exposed Special takes half again from the strikers too.
-- **Best:** stop the truck first, then Expose and Shake the Specials, and let the strikers do the hitting. **Wrong:** read the report first and hit a Special: 40 coming on T2.
+- **Best:** stop the truck first, then Expose and Shake the Specials, and let the strikers do the hitting. **Wrong:** read the report first and hit a Special: 25 coming on T2, and the third one's 15 on top of it the turn after.
 - **Cost** the pay of a striker, and 10 or so played carefully · Built (rule `two_sides`)
 - **Built** 2026-12-22. A Habit in play that hits a Special provokes nobody: you cannot help what it does (that is so in every fight with a second move). So a deck of Habits paid nothing here until there was a truck, which is provoked by nobody.
 
@@ -870,8 +870,8 @@ The picture house on Lantern Row, the late show · plate `case/union_hall_thursd
 
 *The picture is your draw pile, and the shorter it gets the more of them can see you.*
 
-- **Says:** "Your draw pile is the picture, and 5 more cards of it run by each turn. Once it's down to a man's number, he can see you. When it's out, they all can."
-- **Who:** two Precinct Dicks and two Torpedoes (34 each), walking the aisles with flashlights. The first sees you at 20 cards or fewer, the second at 15, the third at 10, the fourth at 5, and each has his number over him until then. A Dick hits for 7, a Torpedo for 3 twice. A man you hit learns nothing by it. When the pile is empty the lights come up for good, and they all see you, however many cards are shuffled in after.
+- **Says:** "Your draw pile is the picture, and 4 more cards of it run by each turn. Once it's down to a man's number, he can see you. When it's out, they all can."
+- **Who:** two Precinct Dicks and two Torpedoes (34 each), walking the aisles with flashlights. The first sees you at 15 cards or fewer, the second at 10, the third at 5, the fourth at 2, and each has his number over him until then. A Dick hits for 7, a Torpedo for 3 twice. A man you hit learns nothing by it. When the pile is empty the lights come up for good, and they all see you, however many cards are shuffled in after.
 - **Asks:** *Which row*, lens or lips 4, and *What he's got under his coat*, key or boot 3. Then *The fire door*, boot or book 2.
 - **Pays:** 14 to 24 gold and a card.
 - **Breaks:** drawing every card you can, and being proud of a thin deck. The one case in Harrow that a fat deck loves.

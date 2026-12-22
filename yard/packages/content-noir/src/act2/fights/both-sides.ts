@@ -62,7 +62,9 @@ export const bothSides: Fight = {
     opening: { who: { by: "enemy", enemy: SPECIAL, cast: DEPUTIES[0] }, says: "Deputized at noon, bud. Go home." },
     people: [{ who: DUNNE, at: 0.05 }],
     enemies: [cast(STRIKER, PICKET[0]), cast(STRIKER, PICKET[1]), cast(SPECIAL, DEPUTIES[0]), cast(SPECIAL, DEPUTIES[1])],
-    waves: [wave([cast(SPECIAL, DEPUTIES[2])], 3), wave([slot(STRAKE)], 4)],
+    // The third Special has nobody across from him: he is yours from the turn after he comes, and that is not the first one
+    // anybody swings on.
+    waves: [wave([cast(SPECIAL, DEPUTIES[2])], 4), wave([slot(STRAKE)], 5)],
     scene: { name: "The Truck", pattern: cycle([], [comesOn], [{ when: { swap: "stepFilled", step: STOP_IT }, from: comesOn, to: action("stopped", "Stopped", []) }]) },
     beats: [
       together(

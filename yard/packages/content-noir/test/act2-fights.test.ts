@@ -296,19 +296,19 @@ describe("The Roxy", () => {
   const s = start(noir, { case: "the_roxy", deck: Array<string>(12).fill("jab") });
 
   it("lets a man see you once the picture is down to his number, whatever you have done to him", () => {
-    const long = start(noir, { case: "the_roxy", deck: Array<string>(32).fill("jab") });
+    const long = start(noir, { case: "the_roxy", deck: Array<string>(28).fill("jab") });
     const left = (x: GameState): number => enc(x).piles.unseen.length + enc(x).piles.window.length;
-    expect([left(long), shows(long)]).toEqual([27, Array(4).fill("looks_for_you")]);
+    expect([left(long), shows(long)]).toEqual([23, Array(4).fill("looks_for_you")]);
     expect(shows(play(noir, long, view(long).hand[0]!.uid as number, 2))).toEqual(Array(4).fill("looks_for_you"));
-    // Five run by between the turns and you draw five: 17, and the first man's number is 20.
+    // Four run by between the turns and you draw five: 14, and the first man's number is 15.
     const t = end(noir, long);
-    expect([left(t), enc(t).piles.discard.length, shows(t)]).toEqual([17, 10, ["flashlight", "looks_for_you", "looks_for_you", "looks_for_you"]]);
+    expect([left(t), enc(t).piles.discard.length, shows(t)]).toEqual([14, 9, ["flashlight", "looks_for_you", "looks_for_you", "looks_for_you"]]);
     expect([traits(t, "roxy_dick"), traits(t, "roxy_torpedo")]).toEqual([[], ["cant_see_you"]]);
     expect(end(noir, t).run.hp).toBe(t.run.hp - 7);
   });
 
   it("puts the lights up for good on the draw that takes the last card, though the discards are shuffled in at once", () => {
-    // Twelve cards: five, five run by, and the second hand takes the two that are left.
+    // Twelve cards: five, four run by, and the second hand takes the three that are left.
     const t = well(end(noir, s));
     expect(enc(t).piles.unseen.length + enc(t).piles.window.length).toBeGreaterThan(0);
     expect(shows(t)).toEqual(["flashlight", "shoots", "flashlight", "shoots"]);
