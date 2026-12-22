@@ -4,3 +4,4 @@
 - 12:40 second pass. Landed d6611a337 (names, Rise, Act, pale, berths, eats, stages, arrivals, putAt). Since: phone pass (waiting fish fill their place: stand.ts `roomy`; MATH, stages, eaters, guards clear), water.test's crowds are made with test/helpers/water.ts. Desk 6 fish + 6 kin: no number over another at any size.
 - Runs: `node games/pelagic/client/test/water.browser.ts --url … --shots DIR [--only full] [--phone]`; never edit client files while it runs (the dev server reloads the page and the run dies with "undefined (reading loadSave)").
 - Left: full floor with a card held (ghosts, who makes room) once pelagic/scr-hand is on pelagic/screen.
+- 12:57 done; last landing a4aa3f314 on pelagic/screen. water.test, rehearse.test, after.test green. Pictures: ~/play/water/{a,b,c,e,f} desk, p2 phone. My dev server (4873) is stopped. Weak: see the report (Act's fish covers Maren's life on a phone; a card held over the zone hides the fish under it; guests not begun).

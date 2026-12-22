@@ -14,3 +14,10 @@ Landed on pelagic/screen: c399179c6 (marks), cdd69c2bb (the page in two parts, t
 
 ## Scripts (in /tmp, not in the tree)
 line.mjs (the weight), first.mjs (a new player's first fight), frames.mjs (pages by id), cards.mjs (every card's face).
+
+## Since cdd69c2bb
+- 61ccc8090: the pages between fights fill a wide desk (stops.tsx `facesFor`, `isWide`, `Water`), who is met at an
+  Unknown (`MET`), a mark for Practise. e2ed9df43: the figures out of the first script again (316 KB packed), held by
+  packages/shell/test/first-script.test.ts.
+- The guide: source, follower (one with no `data-shade`), strike, guard, ink, eat (once food lies there).
+- Tests of my pages are green; red on the worker at 61ccc8090: after, deck-look, fight, water (lanes 1 to 3).

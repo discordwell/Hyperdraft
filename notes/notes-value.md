@@ -73,3 +73,13 @@
 
 ## 12:35
 - What the value knows of a card is learned in the second turn of the first hunt that brings kin (middling.ts: the Stragglers): change that turn's strikes and value.test.ts may fail by small margins. Left at L2 L2.
+
+## 13:02
+- the worker is the value lane's alone (`export WORKER=the worker` before the tools); release it (`touch RELEASE` in its home) when no run is left to do. w1 is crowded by tests.
+- 8ad7d57d5 (n11, the free fights spread) is pushed but NOT to be merged before its numbers: fresh6 (dev --from 24) and bold6 (dev 0 to 23) on w2. fresh5 (the first build's hunts on the fresh seeds) runs on w1. ahead.test.ts passes on w2.
+
+## 13:16, the lead's order now
+- Fresh seeds only from now on (a block of seeds is used once for tuning): dev 0 to 23 tuned on; 24 to 47 seen by fresh5/fresh6; 24 to 71 first48 (the first link's hunts); 72 to 119 ease1 (n12); 120 to 143 bones12, rise12 (bold player that always takes cards whose first build is Bones or Rise).
+- n11 (8ad7d57d5) is dropped: 3 of 24 on fresh seeds. The first link goes out on 3ed2065d0's hunts, called too hard on Hard.
+- n12.txt on n10: Act 1 eased by a tenth of the health and 1 on the heavies (the lead: a bold player falls there under 1 in 10, its boss may take a run), Act 3 before Carmine a little. The second link has the pass that heals 4 (15 to 25 an act): leave room for it in Acts 2 and 3, not in Act 1.
+- Then: why forced Bones and Rise decks fall (value-tools/why.ts; TREE=/tmp/first-tree/yard/ plays logs of an older build), then mend a handful of those builds' cards, commons first.
