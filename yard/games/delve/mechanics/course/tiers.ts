@@ -1,6 +1,6 @@
 // The ladder (2.7): a card's numbers from its tier. Owned by the T4 unit "work"; the architect wrote the signatures.
 
-import type { CourseOp, CourseTuning, DigSize, Size, Steps, Tier, Whole } from "../types.ts";
+import type { CourseOp, CourseTuning, Size, Steps, Tier, Whole } from "../types.ts";
 
 /** A table's value at a tier: the table for wood to roots-metal, then `past` more for each tier above its top, with no top. */
 function onLadder(table: readonly number[], past: number, tier: Tier): number {
@@ -60,14 +60,9 @@ export function idleAt(op: CourseOp, own: Tier): boolean {
 export const LIFT: Steps = [0, 0, 1, 2, 3];
 export const LIFT_NEXT = { op: "tier", at: "next", n: LIFT } as const;
 
-/** A Size at the tier the card fires at: `m` times M, plus `plus` (Mattock 2M+2). */
+/** A Size at the tier the card fires at: `m` times M, plus `plus` (Mattock 2M+2), and `d` times D (Drill the Line). */
 export function sizeAt(t: CourseTuning, size: Size, tier: Tier): number {
-  return size.m * magnitudeAt(t, tier) + size.plus;
-}
-
-/** A Size, or a number in digs (types.ts `DigSize`), at the tier the card fires at. */
-export function numberAt(t: CourseTuning, size: Size | DigSize, tier: Tier): number {
-  return "dig" in size ? size.dig * digAt(t, tier) : sizeAt(t, size, tier);
+  return size.m * magnitudeAt(t, tier) + size.plus + (size.d === undefined ? 0 : size.d * digAt(t, tier));
 }
 
 /** Either kind of number on a card whose own metal is `own`, firing at `tier`: a Size grows with the row's lift, a count does not. */

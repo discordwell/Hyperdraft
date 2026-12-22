@@ -8,29 +8,30 @@
 //     referee's finding 9 asked whether it does: it does, so a second copy is never a dead block, R3, L125);
 //   - S14: a move with `footing` counts as one of its kind standing for the Work it is laid in, for the cards to its
 //     right (Set the Foot), before the doubling;
-//   - `edges` is the edges laid this Work that Temper counts (edges.ts `countedEdge`, as `temperBar` decides; A4 r2,
+//   - `edges` is the edges laid this Work that Temper counts (edges.ts `countedEdges`, as `temperBar` decides; A4 r2,
 //     LN456: no card marks an edge), the one rule Temper's and Edge on Edge's counts share;
 //   - `oreDug` and `oreBeyond` are the dig family's books (dig.ts `oreDugOf`, `oreBeyondOf`: LN167 R5's ore beyond the
 //     seam's own with Mother Lode's second count, and in a Work each ore dug in it once), `oreLeft` the seam's, `marks` the
 //     noise's marks, `foes` the foes standing, `dark` those not lit, `statuses` and `cracksFront` the front foe (all
-//     through the port), and `kinds` the five kinds of L28 among the cards laid this Work and the things standing.
+//     through the port), and `kinds` the five kinds of L28 among the cards laid this Work and the things standing;
+//   - `hand` is the cards left in the hand (`leftInHand`, 2026-12-22): those not laid this Work, junk among them.
 //
 // This file value-imports nothing that reads the pack (data.ts, words.ts, scales.ts, value.ts, ops/index.ts): work.ts
 // and standing.ts import it first, and a cycle through the registry would read this family before it is defined. The
 // leaf's price of a point of health and the measure's words are written out here, and test/pool/counts.test.ts holds
 // each equal to its source.
 
-import type { Built, Count, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, OpOf, Tier } from "../../types.ts";
+import type { Built, Count, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, InHand, OpOf, Tier } from "../../types.ts";
 import { TIER_NAMES } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
 import type { Settled } from "../tiers.ts";
-import { numberAt, settled, sizeAt, stepsAt } from "../tiers.ts";
+import { settled, sizeAt, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
 import { is } from "./family.ts";
 import type { Family, WorkCtx } from "./family.ts";
 import { oreBeyondOf, oreDugOf } from "./dig.ts";
-import { countedEdge } from "./edges.ts";
+import { countedEdges } from "./edges.ts";
 import { atPoint, heldInWork } from "../keepsakes.ts";
 
 /** The rise of a count (round 5): k(k+1)/2, so 0, 1, 3, 6, 10 for k = 0..4; nothing for a count under one. */
@@ -147,7 +148,7 @@ export const VARIETY = ["cairn", "wall", "edge", "light", "cracks"] as const;
 export type Variety = (typeof VARIETY)[number];
 
 /** The ops a card fires, its `onBuild`, `onFace` and a `spendOre`'s `then` among them. */
-function allOps(d: CourseCardData): CourseOp[] {
+export function allOps(d: CourseCardData): CourseOp[] {
   const out: CourseOp[] = [];
   const walk = (ops: readonly CourseOp[]): void => {
     for (const op of ops) {
@@ -165,7 +166,7 @@ function allOps(d: CourseCardData): CourseOp[] {
 function givesCracks(d: CourseCardData): boolean {
   if (d.wall?.bites?.status === "cracks") return true;
   return allOps(d).some(
-    (op) => (op.op === "status" || op.op === "statusPer" || op.op === "statusOnHits" || op.op === "copyStatus" || op.op === "carryStatus" || op.op === "double") && op.status === "cracks",
+    (op) => (op.op === "status" || op.op === "statusPer" || op.op === "statusOnHits" || op.op === "statusByNext" || op.op === "copyStatus" || op.op === "carryStatus" || op.op === "double") && op.status === "cracks",
   );
 }
 
@@ -180,10 +181,13 @@ export function varietyOf(d: CourseCardData): Variety[] {
   return out;
 }
 
-/** How many different kinds of L28 the cards hold. */
-const kindsAmong = (ds: readonly CourseCardData[]): number => new Set(ds.flatMap(varietyOf)).size;
+/** How many different kinds of L28 the cards hold; `edge`, one of them is an edge this Work, whatever its kind (Draw the Edge). */
+const kindsAmong = (ds: readonly CourseCardData[], edge = false): number => new Set([...ds.flatMap(varietyOf), ...(edge ? (["edge"] as const) : [])]).size;
 
 // ---- the count, in a Work and outside one ------------------------------------------------------------------------------
+
+/** The cards left in the hand (2026-12-22), left to right: those not laid this Work (a laid move stays in the hand until the turn's end). */
+export const leftInHand = (x: Pick<WorkCtx, "port" | "w">): readonly InHand[] => x.port.hand().filter((h) => !x.w.laidNow.has(h.uid));
 
 /** The front foe's count of something the port reads, or 0 with no foe standing. */
 const front = (x: WorkCtx, read: (foe: number) => number): number => {
@@ -199,7 +203,7 @@ export function countOf(x: WorkCtx, count: Count, self?: Reader): number {
     case "light":
       return (standingWeight(x.c, x.r.data, count) + footings(x, count, self)) * doubling(x.c, x.r.data, count);
     case "edges":
-      return x.row.filter((l) => countedEdge(x, l)).length;
+      return countedEdges(x);
     case "oreDug":
       return oreDugOf(x.c);
     case "oreBeyond":
@@ -216,8 +220,10 @@ export function countOf(x: WorkCtx, count: Count, self?: Reader): number {
       return front(x, (f) => x.port.statuses(f));
     case "cracksFront":
       return front(x, (f) => x.port.stacks(f, "cracks"));
+    case "hand":
+      return leftInHand(x).length;
     case "kinds":
-      return kindsAmong([...x.row.map((l) => l.data), ...x.c.built.filter(stands).map((b) => x.r.data(b.card))]);
+      return kindsAmong([...x.row.map((l) => l.data), ...x.c.built.filter(stands).map((b) => x.r.data(b.card))], x.edges.some((n) => n > 0));
     case "own":
       return self?.built?.n ?? 0;
   }
@@ -229,7 +235,7 @@ export type LeafFight = { readonly foes: number };
 /**
  * A count as the leaf reads it on the course as it stands (value.ts `opYield`), `n` the reading thing's own number. No
  * Work is running there, so no footing and no edge laid counts, and the counts the port alone knows (the noise's marks,
- * the foes in the dark, the front foe's statuses and Cracks) read 0: no card that stands reads one (content/pool/skeleton.ts), and one that
+ * the foes in the dark, the front foe's statuses and Cracks, the hand) read 0: no card that stands reads one (content/pool/skeleton.ts), and one that
  * did would need the leaf's `Reading` to carry it. `foes` reads `fight` when given.
  */
 export function countAtLeaf(c: CourseState, data: (card: string) => CourseCardData, count: Count, n: number, fight?: LeafFight): number {
@@ -255,6 +261,7 @@ export function countAtLeaf(c: CourseState, data: (card: string) => CourseCardDa
     case "dark":
     case "statuses":
     case "cracksFront":
+    case "hand":
       return 0;
   }
 }
@@ -287,9 +294,9 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
       // (2026-12-18, LN444): the one count of light is said by one name, "lights lit", on every card and on the screen.
       return ["light lit", "lights lit"];
     case "edges": {
-      if (say === undefined || say.t.temperBar === "every") return ["edge laid this Work", "edges laid this Work"];
+      if (say === undefined || say.t.temperBar === "every") return ["edge you lay this Work", "edges you lay this Work"];
       const bar = barWords(say.t, say.starter);
-      return [`${say.edges} laid this Work that is ${bar}`, `${say.edges} laid this Work that are ${bar}`];
+      return [`${say.edges} you lay this Work that is ${bar}`, `${say.edges} you lay this Work that are ${bar}`];
     }
     case "oreDug":
       return ["ore dug this fight", "ore dug this fight"];
@@ -315,6 +322,8 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     }
     case "cracksFront":
       return ["Cracks on the front foe", "Cracks on the front foe"];
+    case "hand":
+      return ["card left in your hand", "cards left in your hand"];
     case "own":
       return ["time it has fired this fight", "times it has fired this fight"];
   }
@@ -348,6 +357,7 @@ export const SCALE_OF: Readonly<Record<Exclude<Count, "own">, ScaleWord>> = {
   statuses: "course:different statuses on the front foe",
   kinds: "course:kinds laid or standing this Work",
   cracksFront: "course:Cracks on the front foe",
+  hand: "course:cards left in the hand",
 };
 
 /** What an op that reads `count` grows with: its count's word; a thing's own number is the spike's `turns`, not the op's. */
@@ -417,14 +427,14 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
   // S13 (Hold the Split, Brace the Door, Dowsing): Guard of its size for each of its count.
   guardPer: {
     part: "P-counts",
-    fields: { count: is.counted, size: is.or(is.size, is.digSize) },
+    fields: { count: is.counted, size: is.size },
     fire: (op, x) => {
-      const amount = numberAt(x.r.t, op.size, x.tier) * x.count(op.count, { built: x.self, end: x.end });
+      const amount = sizeAt(x.r.t, op.size, x.tier) * x.count(op.count, { built: x.self, end: x.end });
       if (amount > 0) x.port.guard(amount);
     },
-    words: (op, s) => `Guard ${numberAt(s.t, op.size, s.tier)} for each ${countWords(op.count, s)}`,
+    words: (op, s) => `Guard ${sizeAt(s.t, op.size, s.tier)} for each ${countWords(op.count, s)}`,
     // As `guard` is priced at the leaf: what it gives, at most the foes' hits a turn.
-    worth: (op, n, thing, r) => Math.min(numberAt(r.t, op.size, thing.tier) * leafCount(op.count, n, r), r.b.threat),
+    worth: (op, n, thing, r) => Math.min(sizeAt(r.t, op.size, thing.tier) * leafCount(op.count, n, r), r.b.threat),
     scales: (op) => scaleOf(op.count),
   },
   // S13 (Stand Behind the Stones): Guard of its size times (base + rise(count)), the count Drive Home's hits rise by.

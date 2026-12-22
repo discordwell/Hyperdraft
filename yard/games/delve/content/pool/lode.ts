@@ -29,7 +29,7 @@ export const LODE_KINDS = {
   follow: { name: "Follow the Vein", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "faceAt", at: "next" }, LIFT_NEXT] } },
   gad: { name: "Hammer and Gad", width: 2, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lode", ops: [{ op: "digAll" }, LIFT_NEXT] } },
   // 2026-12-22: the seam unbroken is a shield, so to dig it or to stand behind it is the choice.
-  dowsing: { name: "Dowsing", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "guardPer", count: "oreLeft", size: { dig: 1 } }] } },
+  dowsing: { name: "Dowsing", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lode", ops: [{ op: "guardPer", count: "oreLeft", size: { m: 0, plus: 0, d: 1 } }] } },
   // A3 r2 (bold R9; LN85, LN88, content.dud-census: -1.45 fights a run, a block held for the fight for ore the run
   // spends later): it goes beside the course after its Work, as the Lampstone does, and rides every dig from there.
   cart: { name: "Ore Cart", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "lode", beside: true, ops: [{ op: "oreExtra", n: [1, 1, 2, 3, 4] }] } },

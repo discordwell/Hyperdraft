@@ -22,17 +22,18 @@ describe("after this Work, on the Work alone", () => {
   it("each card does it once the card on the face has fired, left to right, once for each fire and at that fire's tier; Long Shift's rounds come last", () => {
     // Cairn, Swing Through and Set Aside (a tier up, twice), Wheelbarrow, Long Shift, and a Pick on the face of a longer course.
     const row = [lay(1, "swing", 1), lay(2, "aside", 2), lay(3, "longshift", 3), lay(4, "barrow", 4), lay(5, "pick", 5)];
-    const { f } = workOnce(row, { foes: [{ hp: 999 }], cards: [pack("cairn")], course: { len: 6, built: [built(9, pack("cairn"), 0)] } });
+    const { f } = workOnce(row, { foes: [{ hp: 999 }], cards: [pack("cairn")], course: { len: 6, built: [built(9, pack("cairn"), 0)] }, fight: (f) => void (f.hand = [11, 12, 13].map((uid) => ({ uid, card: kindId("pick"), tier: 1, width: 1, junk: false }))) });
     const said = f.calls.flatMap((c) => {
       if (c.k === "fired") return [`fires ${c.card}`];
       if (c.k === "acts") return [`after ${c.card} at ${c.at}, tier ${c.tier}, fire ${c.times}`];
       if (c.k === "pool") return [`${c.verb} ${String(c.args[0])}`];
+      if (c.k === "emit" && c.ev === "kept") return [`keeps ${c.about?.card}`];
       return c.k === "emit" && c.ev === "again" ? ["again"] : [];
     });
     expect(said).toEqual([
       "fires 9", "fires 1", "fires 2", "fires 2", "fires 3", "fires 4", "fires 5",
-      "after 2 at 2, tier 2, fire 1", "keep 2",
-      "after 2 at 2, tier 2, fire 2", "keep 2",
+      "after 2 at 2, tier 2, fire 1", "keeps 11", "keeps 12",
+      "after 2 at 2, tier 2, fire 2", "keeps 11", "keeps 12",
       "after 4 at 4, tier 2, fire 1", "returnNext 5",
       "again", "fires 9",
     ]);

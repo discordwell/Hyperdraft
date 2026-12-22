@@ -225,7 +225,7 @@ function Depth(props: { readonly o: DelveObs }) {
 }
 
 /**
- * Whether the page is the rest's own (views.tsx `route`: a rest just taken, the run back on the map), which says what the
+ * Whether the page is the rest's own (views.tsx `route`: a night just slept, the run back on the map), which says what the
  * bunk gave back on its own mark. Regression (G2 r1 p1, looker-screen 7): the rest's page said "+21" twice, on the bar
  * beside the health and on the bunk's mark under it, each with the same sentence.
  */

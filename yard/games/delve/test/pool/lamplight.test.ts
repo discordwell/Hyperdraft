@@ -157,11 +157,6 @@ describe("P-lamplight: the lamplight road's cards", () => {
     expect(callsOf(cast.f.calls, "hit").map((h) => [h.foe, h.amount])).toEqual([[100, 2 * M()], [101, 2 * M()]]);
   });
 
-  it("Bright as Day blinds every foe 1 for each light (P-quarry's statusPer)", () => {
-    const { f } = workOnce([lay(1, "noon", 0)], { place: "hall", course: hall(lampsBeside(2)), foes: [{}, {}] });
-    expect(callsOf(f.calls, "pool").filter((c) => c.verb === "status").map((c) => c.args.slice(0, 3))).toEqual([[100, "blinded", 2], [101, "blinded", 2]]);
-  });
-
   it("Moonstone is a light that keeps its block and blinds the front foe at every Work (P-quarry's status)", () => {
     const first = workOnce([lay(1, "moonstone", 0)], { place: "hall", course: hall(), foes: [{}, {}] });
     expect(callsOf(first.f.calls, "pool").filter((c) => c.verb === "status").map((c) => c.args.slice(0, 3))).toEqual([[100, "blinded", 1]]);

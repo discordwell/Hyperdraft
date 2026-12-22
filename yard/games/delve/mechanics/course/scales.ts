@@ -43,6 +43,8 @@ export const SCALES = {
   kinds: "course:kinds laid or standing this Work",
   /** Shatter, Hold the Split: the Cracks on the front foe; Feather and Plug doubles every foe's. */
   cracksFront: "course:Cracks on the front foe",
+  /** Clear the Rubble (2026-12-22): the cards left in the hand, those not laid this Work. */
+  hand: "course:cards left in the hand",
   /** Counterweight (A3 r2 fixer, the referee's F15; bold R8): the Guard Wren has as it fires, which it spends. */
   guard: "course:Guard Wren has",
 } as const satisfies Record<Exclude<Count, "own"> | "toppled" | "turns" | "guard", string>;

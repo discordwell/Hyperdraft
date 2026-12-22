@@ -2,8 +2,8 @@
 // writes the encounter. Owned by the T4 unit "course".
 
 import type { CardUid, EncSim, EnemyUid, MechAbout } from "../../../../packages/core/src/index.ts";
-import { addBlock, dealHit, emitMech, enemyByUid, hesitate, removeFromHand, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
-import type { About, CourseEvent, CourseState, WorkPort } from "../types.ts";
+import { addBlock, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import type { About, CourseEvent, CourseState, Dealt, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, isNight, snapsOf } from "./data.ts";
 import { atPoint } from "./keepsakes.ts";
@@ -25,6 +25,12 @@ function byTier(es: EncSim, card: number): boolean {
   return data !== null && tiered(data, courseTuning(es.game));
 }
 
+/** Whether a card counts edges (Temper): its line names them when none is to its right. */
+const countsEdges = (es: EncSim, card: number | undefined): boolean => {
+  const id = card === undefined ? undefined : es.run.deck[card as CardUid]?.card;
+  return id !== undefined && cardData(es.game, id)?.ops.some((op) => op.op === "edgeTier") === true;
+};
+
 /** A foe by the one name it keeps through the fight, as the log, its plate and its hover name it (names.ts). */
 export function foeName(es: EncSim, foe: number): string {
   return namesIn(es.game, es.enc).find((f) => f.uid === foe)?.name ?? `foe ${foe}`;
@@ -39,7 +45,7 @@ export function foeName(es: EncSim, foe: number): string {
 export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About = {}): void {
   const data: MechAbout = {
     ...(about.card === undefined ? {} : { card: about.card as CardUid }),
-    ...(about.block === undefined ? {} : { block: about.block }),
+    ...(about.block === undefined || about.block < 0 ? {} : { block: about.block }),
     ...(about.foe === undefined ? {} : { foe: about.foe as EnemyUid }),
   };
   emitMech(
@@ -50,9 +56,9 @@ export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About =
     () =>
       tellAbout(ev, n, {
         ...(about.card === undefined ? {} : { card: cardName(es, about.card) }),
-        ...(about.block === undefined ? {} : { block: about.block }),
+        ...(data.block === undefined ? {} : { block: data.block }),
         ...(about.foe === undefined ? {} : { foe: foeName(es, about.foe) }),
-        ...(ev === "alone" && n > 0 ? { edges: edgeNames(es.game) } : {}),
+        ...(ev === "alone" && n > 0 && countsEdges(es, about.card) ? { edges: edgeNames(es.game) } : {}),
         ...(ev === "rang" ? { ring: noiseWords(es.game).ring } : {}),
       }),
     Object.keys(data).length === 0 ? undefined : data,
@@ -121,10 +127,17 @@ export function coursePort(es: EncSim): WorkPort {
     hit: (card, foe, dealt) => {
       // Keepsake point `hit` (Stonemason's Gloves: more for each Cairn standing), before the foe's statuses.
       const amount = dealt <= 0 ? dealt : atPoint("hit", { es, c: courseState(es), n: dealt });
-      if (amount <= 0) return;
-      const deal = (): void => void dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true);
+      const e = enemyByUid(es, foe as EnemyUid);
+      if (amount <= 0 || e === null) return null;
+      // What the hit is with Rise and the foe's statuses in it, as core deals it (2026-12-22: a Crowbar carries on what its
+      // hit dealt past the foe, not its own size).
+      const out: { amount: number; lost: number } = { amount: computeHit(amount, es.enc.player.statuses, e.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)), lost: 0 };
+      const deal = (): void => {
+        out.lost = dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true);
+      };
       if (watch === null) deal();
       else watch.hitting(card, foe, deal);
+      return out satisfies Dealt;
     },
     guard: (amount) => {
       const was = es.enc.player.block;

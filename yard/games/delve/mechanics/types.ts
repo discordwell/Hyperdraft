@@ -94,11 +94,11 @@ export type Steps = readonly [number, number, number, number, number];
 /** A whole number on a card: the same at every tier, or its `Steps`. */
 export type Whole = number | Steps;
 
-/** A number from the tier a card fires at: `m` times the magnitude M, plus `plus` (Mattock 2M+2 is { m: 2, plus: 2 }). */
-export type Size = { readonly m: number; readonly plus: number };
-
-/** A number in digs from the tier a card fires at: `dig` times D, what a Pick digs there (Dowsing's Guard an ore). */
-export type DigSize = { readonly dig: number };
+/**
+ * A number from the tier a card fires at: `m` times the magnitude M, plus `plus` (Mattock 2M+2 is { m: 2, plus: 2 }), and
+ * `d` times the dig D (2026-12-22: Drill the Line's Cracks for each edge, too large at M; absent: none).
+ */
+export type Size = { readonly m: number; readonly plus: number; readonly d?: number };
 
 /**
  * What a count reads, as the Work counts it (ops/counts.ts `countOf`, the one reader; A3 r1 S10, S11, S15b):
@@ -114,10 +114,11 @@ export type DigSize = { readonly dig: number };
  * - `statuses`: the different statuses on the front foe;
  * - `kinds`: of a Cairn, a wall, an edge, a light and a Cracks card, those laid or standing this Work (L28);
  * - `cracksFront`: the Cracks on the front foe;
+ * - `hand`: the cards left in the hand, junk among them: those not laid this Work (2026-12-22, Clear the Rubble);
  * - `own`: a spike's own number.
  */
-export type Count = FeedKind | "edges" | "oreDug" | "oreBeyond" | "oreLeft" | "marks" | "foes" | "dark" | "statuses" | "kinds" | "cracksFront" | "own";
-export const COUNTS: readonly Count[] = [...FEED_KINDS, "edges", "oreDug", "oreBeyond", "oreLeft", "marks", "foes", "dark", "statuses", "kinds", "cracksFront", "own"];
+export type Count = FeedKind | "edges" | "oreDug" | "oreBeyond" | "oreLeft" | "marks" | "foes" | "dark" | "statuses" | "kinds" | "cracksFront" | "hand" | "own";
+export const COUNTS: readonly Count[] = [...FEED_KINDS, "edges", "oreDug", "oreBeyond", "oreLeft", "marks", "foes", "dark", "statuses", "kinds", "cracksFront", "hand", "own"];
 
 /**
  * A status as a card names it (A3 r1 section 5). The game's table holds each under its id (content/statuses.ts):
@@ -136,10 +137,12 @@ export type CourseOp = TodayOp | PoolOp;
 /** The ops the course fired before the pool (T3 rounds 1 to 6), each now in its family's file (ops/index.ts `FAMILY_OF`). */
 export type TodayOp =
   /**
-   * Hit foes for a size. A3 r1 S38 `overflow`: what a hit deals past its foe's health goes on to the next foe
-   * (Crowbar), as one more hit. `perStatus`: the hit is for `per` more for each stack its foe holds (Dazzle).
+   * Hit foes for a size. A3 r1 S38 `overflow`: what a hit deals past its foe's health and Guard hits the next foe that
+   * many times as hard, and so on (Crowbar: twice). 2026-12-22 `refires`: when it fells a foe, the card fires again
+   * (Hatchet); a foe falls once, so it fires at most once more for each. `perStatus`: the hit is for `per` more for each
+   * stack its foe holds (Dazzle).
    */
-  | { readonly op: "hit"; readonly who: Who; readonly size: Size; readonly overflow?: true; readonly perStatus?: { readonly status: StatusWord; readonly per: Size } }
+  | { readonly op: "hit"; readonly who: Who; readonly size: Size; readonly overflow?: number; readonly refires?: true; readonly perStatus?: { readonly status: StatusWord; readonly per: Size } }
   /**
    * Hit foes for a size, `base + rise(c)` times, where c is the things of kind `count` standing on the course as it
    * fires (course/standing.ts `driveTimes`): Drive Home is `{ count: "cairn", base: 1 }`, so 1, 2, 4, 7, 11 sizes for
@@ -213,19 +216,26 @@ export type PoolOp =
   | { readonly op: "double"; readonly who: Who; readonly status: StatusWord }
   /** S5: every foe `to` names gains the front foe's stacks of the status (Run the Crack). */
   | { readonly op: "copyStatus"; readonly from: "front"; readonly to: Who; readonly status: StatusWord }
-  /** S6: one hit on `who` for `per` times its stacks of the status; with `clear` its stacks go (Shatter). */
-  | { readonly op: "hitStatus"; readonly who: Who; readonly status: StatusWord; readonly per: number; readonly clear: boolean }
+  /** S6: one hit on `who` for `per` times its stacks of the status; with `clear` its stacks go (Shatter; Sap, M for each). */
+  | { readonly op: "hitStatus"; readonly who: Who; readonly status: StatusWord; readonly per: Whole | Size; readonly clear: boolean }
   /** S7: one hit on `who` of `size` for each different status it holds (Every Weak Spot). */
   | { readonly op: "hitPerStatuses"; readonly who: Who; readonly size: Size }
-  /** S8: `who` loses all its Rise, or all its Guard (Guard waits on ask A3-block-strip). Take Down a Peg, Break Guard. */
-  | { readonly op: "strip"; readonly who: Who; readonly what: "rise" | "guard" }
+  /** S8: `who` loses all its Rise, or all its Guard (Guard waits on ask A3-block-strip); `gain`: Wren gains what it lost. Take Down a Peg, Break Guard. */
+  | { readonly op: "strip"; readonly who: Who; readonly what: "rise" | "guard"; readonly gain?: true }
   /** S8: one hit on `who` for Wren's Guard, which she spends (Counterweight; ask A3-block-strip). */
   | { readonly op: "hitGuard"; readonly who: Who }
   /**
    * S8, a standing rider: while this stands, each hit landed this Work by a card to its right gives its foe `stacks` of
-   * the status: `by` "edge" only an edge's hits, "hit" any card's (Quarryman's Bar, Brittle Ground; bold B6).
+   * the status (Brittle Ground; bold B6).
    */
-  | { readonly op: "statusOnHits"; readonly at: "right"; readonly by: "edge" | "hit"; readonly status: StatusWord; readonly stacks: Size; readonly from?: number }
+  | { readonly op: "statusOnHits"; readonly at: "right"; readonly status: StatusWord; readonly stacks: Size; readonly from?: number }
+  /** 2026-12-22, a standing rider: while this stands, each hit of an edge to its right is `per` more for each of the status on its foe (Quarryman's Bar). */
+  | { readonly op: "statusLifts"; readonly at: "right"; readonly status: StatusWord; readonly per: number }
+  /**
+   * 2026-12-22: the hits of the card there give the status to the foes they land on: every hit `stacks` (Wedge), or the
+   * first hit alone as many as it deals past Guard ("dealt": Scoring Iron).
+   */
+  | { readonly op: "statusByNext"; readonly at: "next"; readonly status: StatusWord; readonly stacks: Size | "dealt" }
   /** S8, a standing rider: while this stands, when a foe holding the status falls, the front foe gains its stacks (Fault Line). */
   | { readonly op: "carryStatus"; readonly status: StatusWord; readonly to: "front" }
   // ---- counts (family `counts`, part P-counts: S11 to S13) ----
@@ -237,7 +247,7 @@ export type PoolOp =
   /** S12: while this stands, every thing of the kind counts twice (Mirror Stone: every light). */
   | { readonly op: "countDouble"; readonly count: FeedKind }
   /** S13: Wren gains Guard of `size` for each of `count` (Hold the Split by the front foe's Cracks, Brace the Door by foes, Dowsing by the seam's ore). */
-  | { readonly op: "guardPer"; readonly count: Count; readonly size: Size | DigSize }
+  | { readonly op: "guardPer"; readonly count: Count; readonly size: Size }
   /** S13: Wren gains Guard of `size` times (`base` + rise(count)) (Stand Behind the Stones). */
   | { readonly op: "guardRise"; readonly count: Count; readonly size: Size; readonly base: number }
   // ---- stones (family `stones`, part P-cairn: S22, S23) ----
@@ -250,14 +260,16 @@ export type PoolOp =
   /** A4 r2: while this stands, every edge there fires `n` tiers higher (the Anvil). */
   | { readonly op: "liftEdges"; readonly at: "right"; readonly n: Whole }
   /**
-   * S15: the card there fires `n` tiers higher for the rest of the fight (Hone: the next card). A4 r2: with `edges` only
-   * the edges there (Keld's Mark: every edge to its right); `at` "self", the card itself after each fire (Keld's Heirloom).
+   * S15 (2026-12-22): the card there gains `n` tiers each time it fires, for the rest of the fight: the next card from
+   * this Work on (Hone), or the card itself (`at` "self": Keld's Heirloom). Each comes after the fire.
    */
-  | { readonly op: "tierKeep"; readonly at: "next" | "right" | "self"; readonly n: Whole; readonly edges?: true }
+  | { readonly op: "tierKeep"; readonly at: "next" | "self"; readonly n: Whole }
+  /** 2026-12-22, while this stands: after each Work in which an edge to its right fired, every edge fires `n` tiers higher for the rest of the fight (Keld's Mark). */
+  | { readonly op: "edgesKeep"; readonly at: "right"; readonly n: Whole }
   /** S15: the card there, if an edge, fires once more for each of `count` laid this Work (Edge on Edge: the edges). */
   | { readonly op: "timesPer"; readonly at: "next"; readonly count: Count }
-  /** S15: the card there fires twice if it is an edge (Draw the Edge). */
-  | { readonly op: "twiceIf"; readonly at: "next"; readonly if: "edge" }
+  /** 2026-12-22: the card there is an edge this Work, counts as `n` edges more, and gains as many tiers (Draw the Edge; ops/edges.ts `edgesOf`). */
+  | { readonly op: "asEdge"; readonly at: "next"; readonly n: Whole }
   // ---- walls (family `walls`, part P-mason: S17 to S21) ----
   /** S17: the walls there mend `size` now, or their own mend with "own" (Buttress at every Work; Raise a Course on all). */
   | { readonly op: "mendWalls"; readonly at: Where | "all"; readonly size: Size | "own" }
@@ -297,22 +309,28 @@ export type PoolOp =
   // ---- the row and the run (family `row`, part P-neutral: S32 to S34, S37, S39's pull, S40, S41, S45) ----
   /** S32: after this Work, everything standing fires once more, `up` tiers higher (absent: none; Long Shift). */
   | { readonly op: "again"; readonly up?: Whole }
-  /** S33: the first card past an empty block to its right fires twice, a tier higher for each empty block between (Leave a Gap). */
-  | { readonly op: "acrossGap" }
+  /** S33 (2026-12-22): the first card past the empty blocks just right of it fires once more for each of them, and gains `up` tiers (Leave a Gap). */
+  | { readonly op: "acrossGap"; readonly up: Whole }
+  /** 2026-12-22: each card to the right gains a tier more than the card before it, the first none; the last gains `last` more (Read the Grain). */
+  | { readonly op: "climb"; readonly at: "right"; readonly last: Whole }
   /** S34: draw `n` cards more next turn (Second Wind; Glowworm Jar as it is built). */
   | { readonly op: "drawNext"; readonly n: Whole }
   /** S34: draw `per` cards more next turn for each of `count` (Counting Stones by the Cairns). */
   | { readonly op: "drawPer"; readonly count: Count; readonly per: Whole }
-  /** S34: up to `n` cards in hand stay for next turn (Set Aside). */
+  /** S34 (2026-12-22): after this Work the first `n` cards left in the hand stay there for next turn, each a tier higher for the rest of the fight (Set Aside). */
   | { readonly op: "keep"; readonly n: Whole }
+  /** 2026-12-22: after this Work the attacks left in the hand fire from it, the widest first, one for each light lit, `up` tiers higher (Bright as Day). */
+  | { readonly op: "fireHand"; readonly up: Whole }
   /** S34: the card there goes back to the hand after this Work (Wheelbarrow). */
   | { readonly op: "returnNext"; readonly at: "next" }
   /** S37: `times` separate hits of `size` on `who` (Hail of Stones: two hits, M times). */
   | { readonly op: "hits"; readonly who: Who; readonly size: Size; readonly times: number | Size }
   /** S39: the farthest foe moves to the front (Hook; ask A3-move-foe). */
   | { readonly op: "pull"; readonly who: "farthest" }
-  /** S40: every frozen block thaws now (Sand the Blocks). */
+  /** S40: every frozen block thaws now, and none freezes before the next Work (Sand the Blocks). */
   | { readonly op: "thaw" }
+  /** 2026-12-22: each block left empty this Work is sanded: the card laid there next turn gains `n` tiers (Sand the Blocks). */
+  | { readonly op: "sand"; readonly n: Whole }
   /** S41: Wren's Guard stays to her next turn (Dig In). */
   | { readonly op: "guardStays" }
   /** S41: this turn every foe's hits strike walls first, reach too (Get Behind the Wall). */
@@ -323,9 +341,9 @@ export type PoolOp =
   | { readonly op: "forgeFree" }
   /** S45: spend `n` ore from the pack, then do `then`; with too little ore, nothing (Pay Dirt). */
   | { readonly op: "spendOre"; readonly n: number; readonly then: readonly CourseOp[] }
-  /** S45: Wren mends `size` health (Crust of Bread). */
+  /** S45 (2026-12-22): Wren mends the health the foes' last turn took, at most `size` a fire (Crust of Bread). */
   | { readonly op: "mend"; readonly size: Size }
-  /** S45: every junk card in hand leaves the fight, and Wren draws that many next turn (Clear the Rubble). */
+  /** S45: every junk card in the hand leaves the fight (Clear the Rubble). */
   | { readonly op: "exhaustJunk" }
   // ---- the noise (family `noise`, part P-noise: S36, S42, S43) ----
   /**
@@ -410,6 +428,10 @@ export type CourseCardData = {
   readonly onFace?: readonly CourseOp[];
   /** S45: the forge raises it this many tiers a raise (Keld's Heirloom: 2). Absent: 1. Family `edges`. */
   readonly forgeStep?: number;
+  /** 2026-12-22: an edge that counts as this many edges (Sledge: 2). Absent: 1. Family `edges`. */
+  readonly edgesAs?: number;
+  /** 2026-12-22: laid, it comes back to the hand next turn, dug on the face or not (Keld's Heirloom). Family `row`. */
+  readonly comesBack?: true;
 };
 
 // ---- a case's and an enemy's data ----------------------------------------------------------------------------------
@@ -462,8 +484,8 @@ export type Built = {
   flat: boolean;
   /**
    * A spike's number: Light the Room's and Struck Lode's, grown by one a fire; Temper's, the tiers it gives the edges of
-   * this Work (`temperTiers`, set as it fires). The Fold reads its count live (`foldSteps`), so its `n` stays 0. 0 for
-   * anything else.
+   * this Work (`temperTiers`, set as it fires). The Fold reads its count live (`foldSteps`), so its `n` stays 0. Keld's
+   * Mark's (2026-12-22), the tiers it has given every edge this fight. 0 for anything else.
    */
   n: number;
   /**
@@ -511,8 +533,19 @@ export type CourseState = {
   fallen?: number;
   /** S45 (2026-12-22): the first raise at the forge after this fight costs no ore (Keld's Commission): the close owes it (forge.ts `withFree`). Absent: no. */
   freeRaise?: true;
-  /** A3 r1 S15: tiers a card keeps for the rest of the fight, by its uid (Hone). Absent: none. Written by family `edges`. */
+  /** A3 r1 S15: tiers a card keeps for the rest of the fight, by its uid (Hone, Set Aside). Absent: none. Written by families `edges` and `row`. */
   kept?: { [uid: string]: number };
+  /** 2026-12-22: tiers a card gains each time it fires for the rest of the fight, by its uid (Hone). Absent: none. Written by family `edges`. */
+  honed?: { [uid: string]: number };
+  /** 2026-12-22: tiers every edge fires higher for the rest of the fight (Keld's Mark). Absent: 0. Written by family `edges`. */
+  edgeUp?: number;
+  /**
+   * 2026-12-22 (Sand the Blocks): the tiers the card laid on each block gains in the next Work, by the block (from 0). The
+   * Work it is read in spends all of it, laid on or not. Absent: no block is sanded.
+   */
+  sand?: { [block: string]: number };
+  /** 2026-12-22 (Crust of Bread): the health the foes' last turn took and no card has mended yet. Absent: none. */
+  lost?: number;
   /**
    * ADDENDUM-13 item 2 (2026-12-20, LN523): what the foe's hit under way did to the course, told once the hit has landed
    * (course/index.ts `afterHit`), so the log says the hit before the wall it struck. Absent between hits.
@@ -615,6 +648,12 @@ export type FoeRef = number;
  */
 export type WorkPort = BasePort & PoolPort;
 
+/** A card in the hand as the Work reads it (`WorkPort.hand`): its uid, its card, its tier, its width, and whether it is junk. */
+export type InHand = { readonly uid: number; readonly card: string; readonly tier: Tier; readonly width: number; readonly junk: boolean };
+
+/** The `at` of a card that fires from the hand (Bright as Day, 2026-12-22): no block, and nothing beside it. */
+export const FROM_HAND = -2;
+
 /** A unit a status names: a foe, or Wren. */
 export type StatusUnit = FoeRef | "wren";
 
@@ -645,15 +684,15 @@ export type PoolPort = {
   // family `row` (P-neutral)
   /** Wren draws `n` cards more at her next turn's start. */
   readonly drawNext: (n: number) => void;
-  /** Up to `n` cards in hand stay at the turn's end. */
-  readonly keep: (n: number) => void;
+  /** The cards in the hand now, left to right, junk and the cards laid this Work among them. */
+  readonly hand: () => readonly InHand[];
   /** The card goes back to the hand after this Work. */
   readonly returnNext: (card: number) => void;
   /** The foe moves to the front of the line (ask A3-move-foe). */
   readonly pull: (foe: FoeRef) => void;
   /** Wren mends `n` health (core `healPlayer`). */
   readonly mend: (n: number) => void;
-  /** Every junk card in hand leaves the fight; returns how many. */
+  /** Every junk card in the hand leaves the fight; returns how many. */
   readonly exhaustJunk: () => number;
   /** The ore in the pack, all metals. */
   readonly ore: () => number;
@@ -682,8 +721,8 @@ export type BasePort = {
   readonly snaps: (foe: FoeRef) => number;
   /** The foe snaps back at Wren for `amount`: a hit of its own, through her Guard (core `dealHit` from the enemy). */
   readonly snap: (foe: FoeRef, amount: number) => void;
-  /** A card's hit on a foe (core `dealHit`, an attack). */
-  readonly hit: (card: number, foe: FoeRef, amount: number) => void;
+  /** A card's hit on a foe (core `dealHit`, an attack), and what it dealt; null for a hit not made. */
+  readonly hit: (card: number, foe: FoeRef, amount: number) => Dealt | null;
   /** Wren gains Guard (core `addBlock`). */
   readonly guard: (amount: number) => void;
   /**
@@ -705,7 +744,8 @@ export type BasePort = {
   /**
    * The Work fired the card `card` (a uid) standing or laid at block `at`, at tier `tier`, for its `times`th time this
    * Work (from 1). Called once a fire, in block order; a thing beside the course fires first, as the Work starts, with
-   * `at` -1 (round 4 of T4: Temper and Light the Room fire from there). The forecast (each block's "what fires here, at
+   * `at` -1 (round 4 of T4: Temper and Light the Room fire from there), and a card of the hand after the row, with `at`
+   * `FROM_HAND`. The forecast (each block's "what fires here, at
    * which tier", promises 3 and 30) and the text game read it from a dry run; the real port ignores it.
    */
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
@@ -724,6 +764,9 @@ export type BasePort = {
    */
   readonly toFell?: (foe: FoeRef) => number;
 };
+
+/** What a card's hit dealt: `amount` with Rise and the foe's statuses in it, before Guard; `lost`, the health it took. */
+export type Dealt = { readonly amount: number; readonly lost: number };
 
 /** What a course event is about, for its words: a card (a uid) and the block it is in (from 0), or a foe. */
 export type About = { readonly card?: number; readonly block?: number; readonly foe?: FoeRef };
@@ -778,10 +821,15 @@ export const COURSE_EVENTS = {
   ticked: "a status did its damage now, by a card (n: the damage; about: the card and the foe)",
   stripped: "a foe or Wren lost a status or its Guard to a card (n: what it lost)",
   kept: "a card keeps tiers for the rest of the fight (n: the tiers; about: the card that keeps them)",
+  honed: "a card gains tiers each time it fires, for the rest of the fight (n: the tiers a fire; about: that card)",
+  edgesUp: "every edge fires higher for the rest of the fight (n: the tiers; about: the Keld's Mark that gave them)",
   rebuilt: "a wall came back from the discard pile and stands (n: 1; about: the wall and its block)",
   thrown: "Cairns were thrown down and went to the discard pile (n: how many)",
   seamed: "the seam gained ore (n: the ore)",
   thawed: "frozen blocks thawed (n: how many)",
+  sanded: "the blocks left empty this Work were sanded for next turn (n: how many)",
+  gapped: "a card counted the empty blocks to its right, up to the next card (n: how many; about: the card and its block)",
+  stayed: "cards stay in the hand for next turn (n: how many)",
   drew: "Wren draws more next turn (n: how many)",
   spent: "ore was spent from the pack (n: the ore)",
   short: "the pack held too little ore for what a card spends, so it did nothing (n: the ore the pack held; about: the card and its block)",
