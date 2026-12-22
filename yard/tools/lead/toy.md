@@ -62,7 +62,8 @@ Write the lazy plans your toy invites, a line each, and let each play it: hide, 
 good when each of them loses most Hard fights that a player looking three turns ahead wins.
 
 For a fight on a grid they are written: `yard/design/broadside/grid/players/` (its README says what `rules.mjs` must give; `table.mjs` prints one table),
-and `yard/design/broadside/grid/lesson/` makes the refresher's positions. Use them where they are. For another kind of fight, copy the shape of
+and `yard/design/broadside/grid/lesson/` makes the refresher's positions. Use them where they are: a toy on a grid gives
+what that README asks for, `start` and `see` in its form, in place of the list above. For another kind of fight, copy the shape of
 `minds.mjs`: a plan is the keys before 'end', every player weighs the same plans, and only what it looks at afterwards differs.
 
 Then the link goes to the owner. A judge reads it after that.

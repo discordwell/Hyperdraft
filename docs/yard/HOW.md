@@ -15,7 +15,7 @@ line for the lead to read.
 | Step | What he gets | How long it took the best time |
 |---|---|---|
 | **1. The sentence.** His message goes whole into `BRIEF.md` under the next number. It gets a lead | "Request 19 has a lead" | 13 min |
-| **2. The world.** Three to six, a line each, as a person would say them. Toys wear grey until he has picked | Lines to answer | 3 min for six |
+| **2. The world.** Three to six, a line each, as a person would say them; none, when he has named it. Toys wear grey until he has picked | Lines to answer | 3 min for six |
 | **3. Toys.** Three or four designers, one idea each, one fight as one page: pieces that drag, foes that answer, the result shown before he commits. A borrowed rule is taught in a few moves. No simulation first ([`yard/tools/lead/toy.md`](../../yard/tools/lead/toy.md)) | A link each, when a stranger can play it for five minutes | first 82 min, three by 2 h 23 |
 | **4. One becomes the heart.** Asked first: what is always or never done, what do all wins share, where is it safe to wait? | One message, with what is still wrong. He picks; if he is away, the lead does | 2 h 20 |
 | **5. The real fight.** See "Two ways in" | The fight on its page | 3 h 8 |
@@ -25,7 +25,8 @@ line for the lead to read.
 
 - **Two ways in at step 5.** A turn of cards starts from `pnpm yard new "<his sentence>" --game X`: a game that plays, at an address, in
   under a minute. A fight with ground of its own starts from the run Student Driver has (`yard/games/broadside/rules/`: map, stops, shops,
-  rewards), with a fight of its own put in; say so to the harness's lead first, who moves it to `packages/run` in that hour.
+  rewards), with a fight of its own put in; say so to the harness's lead first (branch `harness/main`), who moves it to
+  `packages/run` in that hour.
 - **Until he has touched the heart, build only what any fight would keep:** the run, the map, the pages. Not a world he has not picked,
   nor thirty cards.
 - **No judge reads a toy before he has the link.** Three or four toys: six and two artists put one machine at a load of 65.

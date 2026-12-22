@@ -14,11 +14,12 @@ Work on a branch from `origin/yard-trunk`. `main` is old.
 
 ## "Build a YARD game: ..."
 
-1. **Number it.** Put his message whole, nothing cut, at the end of section 5 in `docs/yard/BRIEF.md`, under the next number and the day, with what you
+1. **Number it.** Put his message whole, nothing cut, at the very end of `docs/yard/BRIEF.md`, under the next `5.` number and the day, with what you
    read it as in a few lines under it. Tell him the number.
 2. **Worlds.** Three to six, a line each, as a person would say them. Send them and go on; do not wait. If he already named the world, skip this.
 3. **Toys,** three or four at once, one designer each: `yard/tools/lead/toy.md` is their brief, with his words about the fight and the one heart that is
-   theirs. They wear grey until he has picked a world. Send each link when a stranger can play it for five minutes, with at most seven plain lines: what is
+   theirs. They wear grey until he has picked a world. Each lives in `yard/design/X/<heart>/`. Send each link when a stranger can play it for five minutes (from a rented
+   machine: a line `TOY: <path of its index.html>: <what it is>` in your status page), with at most seven plain lines: what is
    new, then what is weak.
 4. **He picks one by playing.** If he is away, you do, and say why in a line.
 5. **Then the real game,** HOW.md from step 5: `pnpm yard new "<his sentence>" --game X` for a turn of cards; a fight with ground of its own on
