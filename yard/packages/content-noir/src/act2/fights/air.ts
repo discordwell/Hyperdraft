@@ -24,7 +24,7 @@ const gold = { min: 14, max: 20 };
 
 const diver: EnemyDef = {
   id: PIER_DIVER, name: "Diver", acts: [2], role: "bruiser", hp: 42, triggers: [],
-  pattern: cycle([], [action("the_knife", "The Knife", [attack(13)], "knife"), action("lead_boots", "Lead Boots", [gainBlock(12)])]),
+  pattern: cycle([], [action("the_knife", "The Knife", [attack(13)], "knife"), action("lead_boots", "Lead Boots", [attack(8), gainBlock(8)], "fist")]),
 };
 
 export const air: Fight = {
@@ -36,12 +36,12 @@ export const air: Fight = {
     opening: { who: { by: "person", person: HOSE_MAN }, says: "Can you hear me, Sloane? Don't answer. It's air." },
     people: [],
     enemies: [slot(PIER_DIVER)],
-    waves: [wave([slot(PIER_DIVER)], 3)],
+    waves: [wave([slot(PIER_DIVER)], 3), wave([slot(PIER_DIVER)], 4)],
     scene: { name: "Under Pier Six", pattern: null },
     beats: inOrder(
       step(FIRST_DECK, "The first deck", [symbols(2, "boot", "lens", "lips", "key", "book")], { at: 0.3, pose: "look" }),
-      step(HOLD, "The hold", [symbols(3, "key", "boot")], { at: 0.34, pose: "key" }),
-      step(TRUNK, "What the divers came for", [symbols(4, "lens", "key")], { at: 0.4, pose: "lens" }),
+      step(HOLD, "The hold", [symbols(4, "key", "boot")], { at: 0.34, pose: "key" }),
+      step(TRUNK, "What the divers came for", [symbols(5, "lens", "key")], { at: 0.4, pose: "lens" }),
     ),
     // Open once the first deck is done (mechanics case/rooms/act2/tank.ts).
     optional: { key: stepKey("blow_the_tanks"), name: "Blow the tanks", goal: symbols(1, "boot", "lens", "lips", "key", "book"), reward: [{ op: "getOut", paid: true }], does: "you come up with what you have" },
