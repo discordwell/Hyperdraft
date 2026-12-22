@@ -449,7 +449,7 @@ const act2: Scene[] = [
     { lines: [host("Alphabetical. I love it.")], optional: { name: "Shut every drawer", pays: [{ kind: "gold" }] } }),
   fight("a2-meeting", 2, 2, "The Meeting", host("There's a meeting in here that's been going since the doors opened, and the thing at the head of the table says it isn't over."), host("The meeting's over."),
     { lines: [host("Any other business? No? Great!")], optional: { name: "Take the minutes", pays: [{ kind: "tip" }] } }),
-  fight("a2-overtime", 2, 3, "Overtime", host("This whole office is still at its desks, because nobody told them to stop. They've seen me, and every one of them is reaching for the alarm."), host("They've each got a cell, and they're all still working in it."),
+  fight("a2-overtime", 2, 3, "Overtime", host("This whole office is still at its desks, because nobody told them to stop. They've seen me, and they're still filing."), host("They've each got a cell, and they're all still working in it."),
     { optional: { name: "Give every one of them a prize", pays: [{ kind: "card" }] } }),
   // The close says "every one I found", so its follow-up can find one more.
   fight("a2-lab", 2, 3, "Lab Four", host("Lab Four's small things are out, and every one of them is terrified of me."), host("Every one I found has a cell of its own, and is hiding at the back of it."),
@@ -473,7 +473,7 @@ const act2: Scene[] = [
     host("There's one desk, one coat on the hook, and a calendar with every sixth week ringed. I've shut the door."),
     { optional: { name: "See what's ringed for tonight", pays: [{ kind: "tip" }] } }),
   // 5.3: the one thing in this act his cheer does not undo. Nothing is left in the cage.
-  fight("a2-burned", 2, 5, "Burned Open", host("A cage I filled an hour ago has been burned open, and there's nothing left in it. There are men in masks about, and two of Lab Four's small things are running from them."), host("They're in the cage next to it."),
+  fight("a2-burned", 2, 5, "Burned Open", host("A cage I filled an hour ago has been burned open, and there's nothing left in it. There's a man in a mask about, and two of Lab Four's small things are running from him."), host("They're in the cage next to it."),
     { lines: [host("That one was mine.")] }),
   // 2026-12-21, LN703 and LN729, the owner: "The elites really should be famous/popular SCPs! Why am I fighting some
   // rando when I could be fighting SCP-173 or 682! Obviously these should scale in power"; "one elite before the midpoint
