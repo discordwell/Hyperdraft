@@ -161,7 +161,7 @@ function Head({ who, house, board, s, mine }: { who: Who; house: HouseAt; board:
       <span className="cats-rule" data-look={`${who}_head`} data-who={who} style={{ ...areaOf(house.rule), zIndex: mine ? Z.you : Z.foe }}>
         <span>{house.rule.w / s < 200 ? board.cards[`${who}_head`]?.short : head.text}</span>
       </span>
-      {next > 0 && <span className="cats-next" data-who={who} style={{ left: house.score.x, top: house.score.y + house.score.h * (mine ? -0.5 : 0.5), translate: `-50% ${mine ? '-118%' : '12%'}`, zIndex: mine ? Z.signs : Z.foe + 3 }}>next cat +{next}</span>}
+      {next > 0 && board.phase !== 'over' && <span className="cats-next" data-who={who} style={{ left: house.score.x, top: house.score.y + house.score.h * (mine ? -0.5 : 0.5), translate: `-50% ${mine ? '-118%' : '12%'}`, zIndex: mine ? Z.signs : Z.foe + 3 }}>next cat +{next}</span>}
     </>
   );
 }
