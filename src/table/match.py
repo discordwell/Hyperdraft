@@ -423,9 +423,19 @@ class Match:
         self._barred.add((tuple(self.moves), move_id))
         self._listed = self._list()
         if not [a for a in self._listed if not a.disabled_reason]:
-            self.broke = True
-            self._end(Outcome(None, "The game broke and cannot go on. Nobody lost.", 0))
+            self._break_off()
         self._publish()
+
+    def break_off(self) -> None:
+        """The bot cannot make its move and nothing else is left to try: the person is told instead of waiting for ever."""
+        with self._hand_on:
+            if self._ended is None:
+                self._break_off()
+                self._publish()
+
+    def _break_off(self) -> None:
+        self.broke = True
+        self._end(Outcome(None, "The game broke and cannot go on. Nobody lost.", 0))
 
     def _aloud(self, game: Any, move: Action) -> str:
         """``move`` as everybody may hear of it: a move taken back has shown nobody the card it was made with."""

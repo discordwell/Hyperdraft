@@ -63,20 +63,26 @@ class Seated:
         return self.driver is not None and not self.driver.done()
 
     async def _drive(self) -> None:
+        broke = 0
         try:
-            while await asyncio.to_thread(self.match.foe_step):
+            while self.match.bot_to_move:
+                try:
+                    await asyncio.to_thread(self.match.foe_step)
+                    broke = 0
+                except Exception:
+                    log.exception("the bot's turn broke in match %s", self.match.id)
+                    if (broke := broke + 1) == 2:  # the same again
+                        await asyncio.to_thread(self.match.break_off)
                 await self.save()
                 self.tell()
-        except Exception:
-            log.exception("the bot's turn broke in match %s", self.match.id)
         finally:  # whatever happened, nobody goes on waiting
             asyncio.get_running_loop().call_soon(self.tell)
 
     async def save(self) -> None:
-        """Write the match down; from then on it may be told. A disk that will not take it holds nobody up."""
+        """Write the match down; from then on it may be told. Whatever goes wrong with that holds nobody up."""
         try:
             now = await asyncio.to_thread(store.save, self.match, None, self.guest.guest.kept() if self.guest else None)
-        except OSError:
+        except Exception:
             log.exception("match %s could not be written down", self.match.id)
             now = self.match.now
         if len(now.seen[self.match.you]) >= len(self.now.seen[self.match.you]):  # two may save at once and return in any order
