@@ -208,7 +208,7 @@ describe("the checker's plants: a measure usable at any point, on a budget", () 
       expect(large).toMatchObject({ inert: "below", sound: "above", strong: "above" });
     }
     expect(farBelowSmall).toBe(20);
-    // Measured: still open at 12 of the twenty. The bound leaves room for a change of the noise, not of the measure.
+    // It is still open at 12 of the twenty.
     expect(nearOpenSmall).toBeGreaterThanOrEqual(8);
     expect(nearBelowLarge).toBeGreaterThanOrEqual(18);
   }, 120_000);
