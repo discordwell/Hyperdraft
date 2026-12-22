@@ -443,14 +443,19 @@ export function closeFight(es: EncSim, r: Json | null, litNow: number): Road {
 export const wayOf = (map: Pick<MapState, "stops" | "taken">): Passed[] =>
   map.taken.flatMap(id => { const s = map.stops.find(x => x.id === id); return s === undefined ? [] : [{ kind: s.kind, row: s.row, col: s.col }]; });
 
-/** What waits ahead, in a few words beside the lantern's. */
-export function carriedWords(r: Json | null): string[] {
+/** What waits ahead, in a few words beside the lantern's. `fight`: one is on, at the beacon or before it, and what is spent as it ends is of this fight. */
+export function carriedWords(r: Json | null, fight: "beacon" | "before" | null = null): string[] {
+  const when = (fights: Waiting["fights"]): string => {
+    if (fights === "beacon") return fight === "beacon" ? "this fight" : "at the beacon";
+    if (fight !== null) return fights === 1 ? "this fight" : `this fight and the next${fights === 2 ? "" : ` ${fights - 1}`}`;
+    return fights === 1 ? "next fight" : `next ${fights} fights`;
+  };
   return roadIn(r).omens.map(({ fights, foes = {}, you = {} }) => {
     const parts = [
       foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} more Flame`,
       you.flame === undefined ? null : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
       you.draw === undefined ? null : `${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`,
     ].filter(x => x !== null);
-    return `${fights === "beacon" ? "at the beacon" : fights === 1 ? "next fight" : `next ${fights} fights`}: ${parts.join(", ")}`;
+    return `${when(fights)}: ${parts.join(", ")}`;
   });
 }
