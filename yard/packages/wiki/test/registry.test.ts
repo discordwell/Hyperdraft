@@ -13,7 +13,7 @@ import { statusTerms, termsOf } from "../src/game-terms.ts";
 import { termsShapeFaults } from "../src/load-terms.ts";
 import { glossaryOf, packBook } from "../src/pack.ts";
 import type { GameTerm, GameTerms } from "../src/registry.ts";
-import { compileTerms, findTerms, pageOf, statusRow, termsUsed, thingNames, withStatusRows } from "../src/registry.ts";
+import { compileTerms, findTerms, moveNames, pageOf, statusRow, termsUsed, thingNames, withStatusRows } from "../src/registry.ts";
 import type { MadeBy } from "../src/roles.ts";
 import { coreRoles, makerLineOf, makerLines, rolesOf } from "../src/roles.ts";
 
@@ -122,6 +122,14 @@ describe("finding a game's terms", () => {
     expect(names).toContain(Object.values(scaffold.content.cards)[0]!.name);
     expect(names).toContain(Object.values(scaffold.content.enemies)[0]!.name);
     expect(names.length).toBe(Object.keys(scaffold.content.cards).length + Object.keys(scaffold.content.relics).length + Object.keys(scaffold.content.enemies).length + Object.keys(scaffold.content.cases).length);
+  });
+
+  it("names a foe's move of two words or more, once, and no move of one word, which may be a term", () => {
+    const [id, dummy] = Object.entries(scaffold.content.enemies)[0]!;
+    const card = Object.values(scaffold.content.cards)[0]!.name;
+    const move = (name: string) => ({ ...dummy.pattern.actions[0]!, name });
+    const foe = { ...dummy, pattern: { ...dummy.pattern, actions: ["Swing at the Cab", "Batter", "Swing at the Cab", card].map(move) } };
+    expect(moveNames({ content: { ...scaffold.content, enemies: { [id]: foe } } })).toEqual(["Swing at the Cab"]);
   });
 
   it("refuses two terms of one id and an id that is no page's address", () => {

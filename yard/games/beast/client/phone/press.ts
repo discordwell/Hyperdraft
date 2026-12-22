@@ -4,40 +4,44 @@
 // Regression (the beast-phone verifier, r1): in Chromium a hand card dragged off the bottom of the screen and let go
 // opened its sheet 450 ms after the press, as the tab never heard the finger move or lift.
 
+import { whenHeld } from "../../../../packages/shell/src/ui/hold.ts";
+
 /** The parts of a pointer event the hold reads. */
-type PointerAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number };
+type PointerAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly timeStamp: number };
 
 /**
  * Starts a hold for the press `at`: `hold` runs once the press has stood `ms` within `slop` px of where it began, unless
  * that pointer moves past the slop, lifts or is cancelled first, as `on` (the window) hears it. Returns the cancel.
  */
 export function holdPress(on: EventTarget, at: PointerAt, slop: number, ms: number, hold: () => void): () => void {
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  let unheld = (): void => {};
   const move = (e: Event): void => {
     const p = e as unknown as PointerAt;
     if (p.pointerId === at.pointerId && Math.hypot(p.clientX - at.clientX, p.clientY - at.clientY) > slop) cancel();
   };
   const end = (e: Event): void => {
-    if ((e as unknown as PointerAt).pointerId === at.pointerId) cancel();
+    const p = e as unknown as PointerAt;
+    if (p.pointerId !== at.pointerId) return;
+    cancel();
+    // A finger that stood the time out behind a busy page has held: its own stamps say so, though no timer ran.
+    if (e.type === "pointerup" && p.timeStamp - at.timeStamp >= ms) hold();
   };
   const off = (): void => {
-    on.removeEventListener("pointermove", move, true);
-    on.removeEventListener("pointerup", end, true);
-    on.removeEventListener("pointercancel", end, true);
+    on.removeEventListener("pointermove", move, { capture: true });
+    on.removeEventListener("pointerup", end, { capture: true });
+    on.removeEventListener("pointercancel", end, { capture: true });
   };
   const cancel = (): void => {
-    if (timer !== null) clearTimeout(timer);
-    timer = null;
+    unheld();
     off();
   };
-  on.addEventListener("pointermove", move, true);
-  on.addEventListener("pointerup", end, true);
-  on.addEventListener("pointercancel", end, true);
-  timer = setTimeout(() => {
-    timer = null;
+  on.addEventListener("pointermove", move, { capture: true });
+  on.addEventListener("pointerup", end, { capture: true });
+  on.addEventListener("pointercancel", end, { capture: true });
+  unheld = whenHeld(at.timeStamp, ms, () => {
     off();
     hold();
-  }, ms);
+  });
   return cancel;
 }
 

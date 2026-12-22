@@ -182,6 +182,23 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
     }
   }
 
+  const changed = changes(game, pattern, actor, part, told);
+  sentences.push(...changed.sentences);
+  claims.push(...changed.claims);
+  // Hard's own sizes of a move (core `ActionDef.hardEffect`), said once after the pattern, whose order they share.
+  // Regression (2026-12-22): a page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
+  const hard = pattern.actions.flatMap((a) => hardMove(game, a, actor) ?? []);
+  if (hard.length > 0) sentences.push(["On Hard: ", ...hard.flatMap((p, i): Part[] => (i === 0 ? [p] : ["; ", p])), "."]);
+  return { sentences, claims, swapsBack: changed.swapsBack };
+}
+
+/**
+ * What changes a pattern: rule 139's swaps, then the moves only the fight itself sets. `part` says a move, and `told`
+ * holds the ones said already.
+ */
+function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part: (id: ActionId) => Part, told: ReadonlySet<ActionId>): Behaviour {
+  const sentences: Sentence[] = [];
+  const claims: Claim[] = [];
   // Rule 139's swaps. The action swapped out is named only, since the sentences above give what it does, and the swaps
   // one step makes share one sentence, one clause for each action swapped in (encounter v2's B1, 2026-12-04, to keep
   // the manual under 12,000 words: the Ragman's Read out their debts swaps two of his actions).
@@ -237,10 +254,6 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   const swapped = new Set(pattern.swaps.map((w) => w.to));
   const setByFight = pattern.actions.filter((a) => !told.has(a.id) && !swapped.has(a.id));
   if (actor === "enemy" && setByFight.length > 0) sentences.push(["When the fight calls for it, instead: ", ...setByFight.flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
-  // Hard's own sizes of a move (core `ActionDef.hardEffect`), said once after the pattern, whose order they share.
-  // Regression (2026-12-22): a page gave Regular's hits alone, so a player on Hard read a number no foe hit for.
-  const hard = pattern.actions.flatMap((a) => hardMove(game, a, actor) ?? []);
-  if (hard.length > 0) sentences.push(["On Hard: ", ...hard.flatMap((p, i): Part[] => (i === 0 ? [p] : ["; ", p])), "."]);
   return { sentences, claims, swapsBack };
 }
 
@@ -251,9 +264,62 @@ export function hardMove(game: Game, def: ActionDef, actor: "enemy" | "scene" = 
   return intent === actionText(tcOf(game), def, actor) ? null : { intent, name: def.name };
 }
 
+/**
+ * How a foe picks its next move, naming its moves only: for a reader who has what each does beside it (its page in the
+ * game, the ask file, its explanation in a fight). The same data as `describePattern`'s sentences, whose claims the
+ * simulator holds.
+ *
+ * The owner, 2026-12-22 (BRIEF 5.95): "You're also going to have to explain how the mechanic where the enemy decides when
+ * it's going to try to eat works". Every game's page of a foe gave its moves, and none said in what order they come.
+ */
+export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern">): string {
+  const { pattern } = enemy;
+  const words = (id: ActionId): string => actionText(tcOf(game), actionOf(pattern, id), "enemy");
+  const name = (id: ActionId): string => actionOf(pattern, id).name;
+  // A move that grows is written as an action a time, the same but for its numbers: to a player it is one move.
+  const move = (id: ActionId): string => `${name(id)} ${words(id).replace(/\d+/g, "#")}`;
+  // Two moves of one name that do other things are told apart by their words (SCP-914's 1:1, which calls one in, then mends).
+  const said = (id: ActionId): string => (pattern.actions.some((a) => a.name === name(id) && move(a.id) !== move(id)) ? words(id) : name(id));
+  const inTurn = (ids: readonly ActionId[]): string => ids.map(said).join(", then ");
+  const opener = [...pattern.opener];
+  const then = pattern.then;
+  const out: string[] = [];
+  const told = new Set<ActionId>([...opener, ...(then.kind === "cycle" ? then.order : then.options.map((o) => o.action))]);
+  // The opener said, `rest` goes on from it: "It opens with A. After that it ...".
+  const after = (rest: string): string => (opener.length === 0 ? capitalize(rest) : `It opens with ${inTurn(opener)}. After that ${rest}`);
+  if (then.kind === "cycle") {
+    const order = [...then.order];
+    // An opener that ends as the round does is a part of the round.
+    while (opener.length > 0 && move(opener.at(-1)!) === move(order.at(-1)!)) {
+      opener.pop();
+      order.unshift(order.pop()!);
+    }
+    const leaves = actionOf(pattern, order[0]!).effect.some((op) => op.op === "flee" && op.target.sel === "self");
+    if (order.length > 1) out.push(after(`its moves go in order: ${inTurn(order)}, then round again.`));
+    else if (opener.length === 0) out.push(`It does the same every turn: ${said(order[0]!)}.`);
+    else out.push(after(leaves ? `comes ${said(order[0]!)}.` : `it uses ${said(order[0]!)} every turn.`));
+  } else {
+    const odds = pickOdds(then.options);
+    const picks = (shares: readonly number[]): string => then.options.map((o, i) => `${i === 0 ? "" : i === then.options.length - 1 ? " or " : ", "}${said(o.action)} (about ${aboutPercent(shares[i]!)}%)`).join("");
+    if (odds.first === null) out.push(after(`it picks each move at random: ${picks(odds.later)}.`));
+    else out.push(after(`it picks its ${opener.length === 0 ? "first" : "next"} move at random: ${picks(odds.first)}.`), `From then on: ${picks(odds.later)}.`);
+    const never = then.options.filter((o) => o.notTwice);
+    if (never.length > 0) out.push(`It never uses ${never.map((o) => said(o.action)).join(" or ")} twice in a row.`);
+  }
+  return [...out, ...changes(game, pattern, "enemy", said, told).sentences.map(plainSentence)].join(" ");
+}
+
+/** What a foe does beside its moves: what a case's own step makes of them, and what it does as something happens. */
+const besides = (game: Game, enemy: EnemyDef): Sentence[] => [...caseSwapSentences(game, enemy), ...enemy.triggers.map((t) => [triggerText(tcOf(game), t)])];
+
+/** A foe's traits, each its name and what it says, as its hover in a fight has them. */
+export const traitLines = (enemy: EnemyDef): string[] => (enemy.traits ?? []).map((t) => `${t.name}: ${t.says}${/[.!?]$/.test(t.says) ? "" : "."}`);
+
+/** A foe's own rules, a line each: its traits, then what it does beside its moves (`describeEnemy`'s last sentences). */
+export const foeRules = (game: Game, enemy: EnemyDef): string[] => [...traitLines(enemy), ...besides(game, enemy).map(plainSentence)];
+
 export function describeEnemy(game: Game, enemy: EnemyDef): Behaviour {
   const b = describePattern(game, enemy.pattern);
-  const reactions: Sentence[] = enemy.triggers.map((t) => [triggerText(tcOf(game), t)]);
   // Rule 139 by a case's own effect (a swapAction on a step's fill: Act 2's union hall turns the Captains' Call the Line
   // to Sign, run-whole.md R10's Choir its Choristers' Hold the Note to Hymnal). A look may show the action swapped in
   // where the pattern gives the one it replaced.
@@ -266,7 +332,7 @@ export function describeEnemy(game: Game, enemy: EnemyDef): Behaviour {
     }
   }
   const swapsBack = [...b.swapsBack, ...caseSwaps];
-  return { ...b, sentences: [...b.sentences, ...caseSwapSentences(game, enemy), ...reactions], swapsBack, caseSwaps };
+  return { ...b, sentences: [...b.sentences, ...besides(game, enemy)], swapsBack, caseSwaps };
 }
 
 /**

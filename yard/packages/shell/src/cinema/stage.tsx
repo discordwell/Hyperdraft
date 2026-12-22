@@ -4,6 +4,9 @@ import type { StageProps, StageProbe } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
 import { levelOf } from "../stage/level.ts";
+/** How long a shown page waits for graphics the browser took away, and the most one frame of the wait counts, in ms. */
+const AWAY_MS = 4000, FRAME_MS = 100;
+
 export function makeStage(style:Cinema) {
   return function CinemaStage(props:StageProps) {
   const latest = useRef(props);
@@ -70,8 +73,15 @@ export function makeStage(style:Cinema) {
       if (current.frozen && !current.holding?.()) director.snap();
       draw();
     };
-    const lost = () => fail(true);
+    // A phone takes the page's graphics away while another app is in front, and gives them back as the page returns: three
+    // asks for them (its renderer's own `webglcontextlost`) and builds the scene on them again. The painted stage takes
+    // over only where they stay away. Regression (the kit, 2026-12-22): one loss put the painted stage in this one's place
+    // for the rest of the run, though the browser had given the graphics back within the second.
+    let away = -1, seen = clock.now();
+    const lost = () => { away = 0; };
+    const back = () => { away = -1; draw(); };
     surface.addEventListener("webglcontextlost",lost);
+    surface.addEventListener("webglcontextrestored",back);
     replay.setReach((who,target) => director.reachMs(who,target));
     replay.setGoing((who,how,kill) => director.goingMs(who,how,kill));
     replay.setPlaced(() => director.placed(driver.time.now()));
@@ -80,6 +90,10 @@ export function makeStage(style:Cinema) {
     latest.current.onApi({ready:async () => {},probe:()=>facts,draw});
     clock.loop(() => {
       if (!active) return false;
+      // Frames shown without the graphics, and not the time the page stood behind another app.
+      const now = clock.now();
+      if (away >= 0 && (away += Math.min(now - seen,FRAME_MS)) > AWAY_MS) { fail(true); return false; }
+      seen = now;
       const moving = facts.moving || director.moving(driver.time.now());
       if (moving || (!latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= 32)) {
         draw();
@@ -90,6 +104,7 @@ export function makeStage(style:Cinema) {
     return () => {
       active = false;
       surface.removeEventListener("webglcontextlost",lost);
+      surface.removeEventListener("webglcontextrestored",back);
       unsubscribe();
       replay.setReach(null);
       replay.setGoing(null);

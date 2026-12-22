@@ -9,6 +9,7 @@
 import type { ComponentType, ReactNode } from "react";
 import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
+import type { Stills } from "./cinema/use-still.ts";
 import type { Form } from "./layout/screens.ts";
 import type { GameTerms } from "../../wiki/src/registry.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
@@ -1267,6 +1268,11 @@ export type WikiParts<G extends GameShape = GameShape> = {
    * `pageOfOpen`), so a tooltip the shell draws from the game's words (a bar item, a stop, an intent) needs no page of its own.
    */
   thingPage?(title: string): string | null;
+  /**
+   * The foes' pictures for their pages where the game's stage builds its figures (cinema/still.ts): the figure the player
+   * meets, and each foe's key in them, by its id. Absent, or where no 3D is drawn, a page shows the foe's painted idle.
+   */
+  readonly foes?: { readonly stills: Stills; key(enemy: string): string };
 };
 
 // ---------------------------------------------------------------------------
