@@ -46,7 +46,7 @@ def takes_brotli(accepts: str) -> bool:
 def pressed(path: str | os.PathLike[str], accepts: str, headers: dict[str, str] | None = None) -> FileResponse:
     """The answer that sends ``path``, or its brotli copy where the build left one and ``accepts`` takes it."""
     copy, headers = f"{os.fspath(path)}.br", dict(headers or {})
-    if not os.path.isfile(copy):
+    if os.path.islink(copy) or not os.path.isfile(copy):  # a link could lead out of the folder
         return FileResponse(path, headers=headers, stat_result=os.stat(path))
     headers["Vary"] = "Accept-Encoding"
     if not takes_brotli(accepts):
