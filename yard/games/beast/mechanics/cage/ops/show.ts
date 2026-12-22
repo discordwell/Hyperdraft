@@ -54,6 +54,8 @@ export type ShowState = {
   paid: number[];
   /** Whether the card being played has frightened a thing (Running Commentary). */
   hit: boolean;
+  /** The same as its Loud step began, before its noise. */
+  hitBefore?: boolean;
   /** His Hype as the card being played began. */
   before: number;
   /** What Superfan and Running Commentary's price add to the card's Loud, set as its Loud step begins. */
@@ -130,6 +132,7 @@ function nextCard(st: ShowState, s: CageState): void {
   st.before = s.hype;
   st.liftFan = 0;
   st.liftPrice = 0;
+  delete st.hitBefore;
   delete st.gave;
 }
 
@@ -406,12 +409,21 @@ const at: Points = {
     const gave = Math.max(0, s.hype - st.before);
     st.liftFan = st.fan * gave;
     st.liftPrice = ctx.r.commentary && gave > 0 ? COMMENTARY.loud : 0;
+    if (st.liftPrice > 0) st.hitBefore = st.hit;
     if (st.liftFan > 0) port.emit("show:fan", st.liftFan);
     if (st.liftPrice > 0) port.emit("show:price", st.liftPrice);
   },
   loud: ({ s, n }) => {
     const st = peek(s);
     return st === undefined ? n : n + st.liftFan + st.liftPrice;
+  },
+  // 2026-12-22: a card that makes a noise only by the Loud Running Commentary adds has frightened nothing by it. That Loud
+  // is the trophy's price, and it drew the cards it was the price of (Wait For It, Quiet, drew one every time).
+  afterNoise: ({ s, ctx, loud }) => {
+    const st = peek(s);
+    if (st === undefined || st.liftPrice === 0) return;
+    const own = loud - st.liftPrice;
+    if (own <= 0 || (own === 1 && ctx.r.indoor)) st.hit = st.hitBefore === true;
   },
   // Each hit of a card that hits more than once counts as a card aimed at its thing, so On Camera pays for each.
   again: ({ s, th }) => {
@@ -498,17 +510,20 @@ function counts(): readonly CountDef[] {
 
 // ---- Running Commentary ----------------------------------------------------------------------------------------------
 
+/** Of the pool's cards that give Hype, those that frighten by themselves: 12 of 16, all but the Quiet ones. */
+const FRIGHTENS = 0.75;
+
 /**
  * Its words from its numbers (TT-0.3), and its worth a fight: a card drawn for each card a fight that gives Hype and
- * frightens (a Show deck's Hype cards a turn, in the half of decks that hold them, over a fight's three turns), and each
- * such card's 2 more Loud on what is loose, less the panic it puts on the cage.
+ * frightens by itself (a Show deck's Hype cards a turn, in the half of decks that hold them, over a fight's three turns),
+ * and each Hype card's 2 more Loud on what is loose, less the panic it puts on the cage.
  */
 const commentary: TrophyRule = {
   text: () =>
-    `Each card that gives Hype and frightens a thing draws you ${COMMENTARY.draw === 1 ? "a card" : `${COMMENTARY.draw} cards`} after it. Price: each card that gives Hype is Loud ${COMMENTARY.loud} more.`,
+    `Each card that gives Hype and frightens a thing draws you ${COMMENTARY.draw === 1 ? "a card" : `${COMMENTARY.draw} cards`} after it. Price: each card that gives Hype is Loud ${COMMENTARY.loud} more, and that Loud alone draws nothing.`,
   worth: (_game: Game) => {
     const cards = F.givers * F.turns * F.reader;
-    return cards * (COMMENTARY.draw * F.card * FOE_HP + COMMENTARY.loud * (FOE_HP * F.loose - BAR * F.caged));
+    return cards * (COMMENTARY.draw * FRIGHTENS * F.card * FOE_HP + COMMENTARY.loud * (FOE_HP * F.loose - BAR * F.caged));
   },
 };
 
