@@ -4,7 +4,7 @@
  * "AI Assist" + "Hybrid Build" rows sit in the bottom chrome strip. Per the
  * brief: mono caption, ink-outlined Build buttons, lab tokens. The W/U/B/R/G
  * pip cluster keeps its per-engine MTG color semantics — Hybrid Build is an
- * MTG-only flow (build a deck from a set code + colour identity), so the
+ * MTG-only flow (build a deck from the Magic cards by colour identity), so the
  * pip colours encoding MTG colour identity is correct vocabulary.
  */
 
@@ -37,11 +37,10 @@ export function AIAssistPanel({ onImport, onExport }: AIAssistPanelProps) {
   const [llmAvailable, setLlmAvailable] = useState<boolean | null>(null);
 
   // Hybrid-build state. Defaults are intentionally aligned with the
-  // /hybrid/build smoke-test in the round-10 plan (Aggro / mono-R / FDN)
+  // /hybrid/build smoke-test in the round-10 plan (Aggro / mono-R)
   // so a first-time click on a clean session yields a working deck.
   const [hybridArchetype, setHybridArchetype] = useState<HybridArchetype>('Aggro');
   const [hybridColors, setHybridColors] = useState<string[]>(['R']);
-  const [hybridSetCodesInput, setHybridSetCodesInput] = useState<string>('FDN');
   const [hybridLoading, setHybridLoading] = useState(false);
   const [swapAudit, setSwapAudit] = useState<string | null>(null);
 
@@ -104,15 +103,6 @@ export function AIAssistPanel({ onImport, onExport }: AIAssistPanelProps) {
   };
 
   const handleHybridBuild = async () => {
-    const setCodes = hybridSetCodesInput
-      .split(',')
-      .map((s) => s.trim().toUpperCase())
-      .filter(Boolean);
-
-    if (setCodes.length === 0) {
-      setAiError('Hybrid build needs at least one set code (e.g. FDN)');
-      return;
-    }
     if (hybridColors.length === 0) {
       setAiError('Hybrid build needs at least one color');
       return;
@@ -127,7 +117,6 @@ export function AIAssistPanel({ onImport, onExport }: AIAssistPanelProps) {
       const result = await deckbuilderAPI.hybridBuildDeck(
         hybridArchetype,
         hybridColors,
-        setCodes,
       );
 
       if (result.success && result.deck) {
@@ -247,23 +236,10 @@ export function AIAssistPanel({ onImport, onExport }: AIAssistPanelProps) {
           })}
         </div>
 
-        <input
-          type="text"
-          value={hybridSetCodesInput}
-          onChange={(e) => setHybridSetCodesInput(e.target.value)}
-          placeholder="Set codes (e.g. FDN,WOE)"
-          style={{ ...inputStyle, flex: '0 1 220px', minWidth: 160 }}
-          aria-label="Set codes"
-        />
-
         <button
           onClick={handleHybridBuild}
-          disabled={
-            hybridLoading || hybridColors.length === 0 || !hybridSetCodesInput.trim()
-          }
-          style={primaryButtonStyle(
-            hybridLoading || hybridColors.length === 0 || !hybridSetCodesInput.trim(),
-          )}
+          disabled={hybridLoading || hybridColors.length === 0}
+          style={primaryButtonStyle(hybridLoading || hybridColors.length === 0)}
         >
           {hybridLoading ? 'Building…' : 'Hybrid Build'}
         </button>

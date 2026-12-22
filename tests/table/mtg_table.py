@@ -5,7 +5,7 @@ from typing import Any, Callable, Iterable, Optional, Union
 
 from src.ai.mtg import port as P
 from src.ai.mtg.hand import sit
-from src.cards import ALL_CARDS
+from tests.mtg_small_cards import CARDS
 from src.engine.game import Game
 from src.engine.types import ZoneType
 from src.table.game import Dealt, Setup
@@ -52,7 +52,7 @@ def lay(you: dict[str, Any], foe: dict[str, Any], *, turn: int = 9, active: str 
                             ("library", ZoneType.LIBRARY)):
             for entry in side.get(where, FILLER if where == "library" else ()):
                 name, how = entry if isinstance(entry, tuple) else (entry, {})
-                card = ALL_CARDS[name]
+                card = CARDS[name]
                 obj = game.create_object(name=card.name, owner_id=pid, zone=zone, characteristics=card.characteristics,
                                          card_def=card)
                 if where == "board":

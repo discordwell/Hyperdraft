@@ -16,7 +16,9 @@ export function leaf(box: Box, px: number): Leaf {
   g.setTransform(px, 0, 0, px, -box[0] * px, -box[1] * px);
   return { c, g, box, px };
 }
-function scratch(i: number, L: Leaf) {
+type Patch = [x: number, y: number, w: number, h: number];
+/** A sheet to work on, as large as the leaf and clean at `at` (in pixels). */
+function scratch(i: number, L: Leaf, at: Patch) {
   spare ??= [0, 1].map(() => canvas(8, 8)).map((c) => ({ c, g: brushOf(c) }));
   const s = spare[i],
     w = L.c.width,
@@ -29,7 +31,7 @@ function scratch(i: number, L: Leaf) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
-  g.clearRect(0, 0, w + 8, h + 8);
+  g.clearRect(...at);
   g.setTransform(L.px, 0, 0, L.px, -L.box[0] * L.px, -L.box[1] * L.px);
   return s;
 }
@@ -46,16 +48,8 @@ interface PartWays {
 /** One part of a cat: flat colour, its pattern, hairs, shade on the far side from the window, light on the near side. */
 export function part(L: Leaf, poly: Poly, base: string, paint: ((g: Brush) => void) | null, o: PartWays = {}) {
   const { R = Math.random, hair = 1, flow = () => 1.4, shade = 1, rim = 1, len = 4 } = o,
-    w = L.c.width,
-    h = L.c.height,
     P = pathOf(poly),
-    A = scratch(0, L),
-    a = A.g,
     dark = lum(base) < 0.3;
-  a.fillStyle = base;
-  a.fill(P);
-  a.globalCompositeOperation = 'source-atop';
-  paint?.(a);
   let x0 = 1e9,
     y0 = 1e9,
     x1 = -1e9,
@@ -66,22 +60,40 @@ export function part(L: Leaf, poly: Poly, base: string, paint: ((g: Brush) => vo
     y0 = Math.min(y0, y);
     y1 = Math.max(y1, y);
   }
+  const left = Math.max(0, Math.floor((x0 - 6 - L.box[0]) * L.px)),
+    top = Math.max(0, Math.floor((y0 - 6 - L.box[1]) * L.px)),
+    w = Math.min(L.c.width, Math.ceil((x1 + 6 - L.box[0]) * L.px)) - left,
+    h = Math.min(L.c.height, Math.ceil((y1 + 6 - L.box[1]) * L.px)) - top;
+  if (w <= 0 || h <= 0) return;
+  const at: Patch = [left, top, w, h],
+    A = scratch(0, L, at),
+    a = A.g;
+  a.fillStyle = base;
+  a.fill(P);
+  a.globalCompositeOperation = 'source-atop';
+  paint?.(a);
   const N = (((x1 - x0) * (y1 - y0)) / 7) * hair;
   a.lineCap = 'round';
+  // Light hairs and dark ones, each in a few widths: a handful of strokes in place of a thousand.
+  const hairs = [0, 1].map(() => [0, 1, 2].map(() => new Path2D()));
   for (let i = 0; i < N; i++) {
     const x = x0 + R() * (x1 - x0),
       y = y0 + R() * (y1 - y0),
       t = flow(x, y) + (R() - 0.5) * 0.5,
-      l = len * (0.6 + R());
-    a.strokeStyle = R() < (dark ? 0.72 : 0.45) ? `rgba(255,250,240,${dark ? 0.11 : 0.2})` : `rgba(50,30,60,${dark ? 0.2 : 0.085})`;
-    a.lineWidth = 0.45 + R() * 0.6;
-    a.beginPath();
-    a.moveTo(x, y);
-    a.quadraticCurveTo(x + Math.cos(t) * l * 0.5 + (R() - 0.5), y + Math.sin(t) * l * 0.5, x + Math.cos(t + 0.15) * l, y + Math.sin(t + 0.15) * l);
-    a.stroke();
+      l = len * (0.6 + R()),
+      path = hairs[R() < (dark ? 0.72 : 0.45) ? 0 : 1][Math.floor(R() * 3)];
+    path.moveTo(x, y);
+    path.quadraticCurveTo(x + Math.cos(t) * l * 0.5 + (R() - 0.5), y + Math.sin(t) * l * 0.5, x + Math.cos(t + 0.15) * l, y + Math.sin(t + 0.15) * l);
   }
+  hairs.forEach((widths, i) => {
+    a.strokeStyle = i ? `rgba(50,30,60,${dark ? 0.2 : 0.085})` : `rgba(255,250,240,${dark ? 0.11 : 0.2})`;
+    widths.forEach((path, j) => {
+      a.lineWidth = 0.55 + j * 0.2;
+      a.stroke(path);
+    });
+  });
   const band = (dx: number, dy: number, col: string, al: number, mode: GlobalCompositeOperation) => {
-    const B = scratch(1, L),
+    const B = scratch(1, L, at),
       b = B.g;
     b.fillStyle = col;
     b.fill(P);
@@ -92,7 +104,7 @@ export function part(L: Leaf, poly: Poly, base: string, paint: ((g: Brush) => vo
     a.setTransform(1, 0, 0, 1, 0, 0);
     a.globalCompositeOperation = mode;
     a.globalAlpha = al;
-    a.drawImage(B.c, 0, 0, w, h, 0, 0, w, h);
+    a.drawImage(B.c, ...at, ...at);
     a.restore();
   };
   const S = o.deep || 1;
@@ -104,7 +116,7 @@ export function part(L: Leaf, poly: Poly, base: string, paint: ((g: Brush) => vo
     band(1.5, 1.7, dark ? '#9aa6d8' : '#fff6dc', (dark ? 0.5 : 0.75) * rim, 'source-atop');
     if (dark) band(3.6, 4, '#7d86c0', 0.16 * rim, 'source-atop');
   }
-  L.g.drawImage(A.c, 0, 0, w, h, L.box[0], L.box[1], L.box[2], L.box[3]);
+  L.g.drawImage(A.c, ...at, L.box[0] + left / L.px, L.box[1] + top / L.px, w / L.px, h / L.px);
 }
 
 export const edge = (s: Coat) => (s.fur ? [4.2 * s.fur, 5.2] : [0, 5]);

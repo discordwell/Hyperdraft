@@ -12,10 +12,11 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
 
     Side    {id, life, hand: [id] (the foe's: those you have seen), hand_size, library: n, top: [id] (the cards on top of
              it you know), creatures, lands, others, graveyard, exile: [id], exile_face_down: n, pool: {"R": 1} (mana already made),
-             mana: {total, "W": n, ...} (what the untapped sources can still make), land_drop: bool}
+             mana: {total, "W": n, ...} (what the untapped sources can still make), land_drop: bool,
+             speed: 0 (none) to 4}
     Card    {name, cost: "{1}{R}" (to cast it now), printed (when that differs), value, line, types: [str], colors: [str], text,
              power, toughness, base: [p, t], damage, counters: {name: n}, keywords: [str], tapped, sick, loyalty,
-             token, on (what it is attached to), modes: [text], art, face}     absent means none or no
+             token, level (of a Class, or how many doors of a room are open: 2 or more), on (what it is attached to), modes: [text], art, face}     absent means none or no
     Item    {id (a spell's is its card's), card, name, by: "you" | "foe", kind: "spell|ability|trigger", text, targets: [id], x}
     Combat  {by: "you" | "foe", stage: "placing|attacked|blocked|done",
              lanes: [{attacker, at: id of a player or planeswalker, blockers: [id], dies: bool, kills: [id], through: n}],
@@ -187,6 +188,9 @@ class MagicTable(TableGame):
             return self._lines(game, seat, deck, seconds, seed)
 
     def _lines(self, game: Any, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        me = person(game, seat)
+        if me is not None and me["divide"]:     # our bots leave the order of their damage to the rules
+            return [(a,) for a in self.hand.legal(game, self.hand.decision(game)) if a.kind == "first"]
         bot, world = self.bot(seat, deck, "hard", seed), fork_for_seat(game, seat, self.port, random.Random(seed))
         until, made = time.monotonic() + seconds / 2, []
         while time.monotonic() < until and (d := self.port.decision(world)) is not None and d.seat == seat:

@@ -33,6 +33,7 @@
 .kin-pips i[data-on] { background: #ffd873; }
 .kin-bead { width: var(--b); height: var(--b); border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 78%, color-mix(in srgb, var(--l) 55%, #fff5cf), var(--l) 48%, color-mix(in srgb, var(--l) 68%, #2b1830)); box-shadow: 0 1px 2px #2a224088, 0 0 0 calc(var(--b) * .06) #fbf1d9; }
 .kin-bead svg { width: 66%; height: 66%; }
+.kin-seals { --b: 1.15em; display: inline-flex; gap: .16em; margin: 0 .1em; vertical-align: -.2em; }
 .kin-haunt, .kin-state { width: var(--s); height: var(--s); }
 .kin-haunt svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px 2px #2a224066); }
 .kin-state { border-radius: 50%; display: grid; place-items: center; background: #4a4f86; box-shadow: 0 0 0 calc(var(--s) * .07) #fbf1d9, 0 2px 4px #2a224066; }
@@ -62,12 +63,13 @@
 .kin-form[data-full] .kin-eyes { opacity: .75; }
 .kin-form[data-open] .kin-eyes { opacity: 1; }
 .kin-form[data-grows] .kin-eyes img { -webkit-mask-image: none; mask-image: none; opacity: .72; }
-.kin-wants { position: absolute; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: calc(3 * var(--u)); }
+/* Over the figures: the other side's wings reach across the wall, and what a shadow wants must stay readable. */
+.kin-wants { position: absolute; transform: translateX(-50%); z-index: 4; pointer-events: none; animation: kin-comes .5s both; display: grid; justify-items: center; gap: calc(3 * var(--u)); }
 .kin-row { display: flex; gap: calc(var(--c) * .1); }
 .kin-wants > b { font: 400 calc(var(--c) * .46)/1.1 var(--t-display); color: #fff6e0; text-shadow: 0 1px 3px #1b1430cc, 0 0 12px #1b143099; white-space: nowrap; }
 .kin-wants > small { font: 500 calc(var(--c) * .38)/1 var(--t-font); color: #fff0c8; text-shadow: 0 1px 3px #1b1430cc; }
 .kin-brings { display: flex; gap: calc(var(--c) * .3); --s: calc(var(--c) * 1.02); height: 0; opacity: 0; transition: opacity .15s; }
-.kin-form:is(:hover, [data-aimed], [data-grows]) .kin-brings { opacity: 1; }
+.kin-form:is(:hover, [data-aimed], [data-grows]) + .kin-wants .kin-brings { opacity: 1; }
 .kin-form[data-can=spot]::after { box-shadow: none; }
 .kin-form:is([data-aimed], [data-grows]) .kin-shade { opacity: 1; filter: drop-shadow(0 0 12px #fff2c0); }
 

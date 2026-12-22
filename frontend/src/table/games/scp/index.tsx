@@ -39,7 +39,7 @@ export default defineGame<Scp>({
   cause,
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
   banner: () => 'Your turn',
-  endMove: (moves) => moves.find((m) => m.kind === 'end_turn'),
+  endMove: (moves) => moves.find((m) => m.kind === 'end_turn') ?? moves.find((m) => m.kind === 'pick' && m.placement === null && !m.targets.length), // "Take nothing more", "Pay them"
   emptyDeck: 'When a deck is empty, its thrown-away cards are shuffled into a new one.',
   dies: (from, to) => /cells|office|table/.test(from) && (to === null || /graveyard/.test(to)),
 });

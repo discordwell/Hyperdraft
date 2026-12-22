@@ -147,11 +147,11 @@ describe('RulesSheet by game', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('The mtg sheet');
   });
 
-  it('shows the Cats wiki in the same slide-over, its sheet gone, without leaving the match', async () => {
+  it('shows the Cats wiki in the same slide-over, its sheet gone, without leaving the page', async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => CATS_WIKI }));
     vi.stubGlobal('fetch', fetchMock);
     render(
-      <MemoryRouter initialEntries={['/game/m1/cats']}>
+      <MemoryRouter initialEntries={['/deckbuilder/cats']}>
         <RulesSheet />
         <Where />
       </MemoryRouter>,
@@ -165,6 +165,6 @@ describe('RulesSheet by game', () => {
     const full = screen.getByRole('link', { name: /Full wiki/ });
     expect(full).toHaveAttribute('href', '/draft/cats/wiki');
     expect(full).toHaveAttribute('target', '_blank');
-    expect(screen.getByTestId('where')).toHaveTextContent('/game/m1/cats');
+    expect(screen.getByTestId('where')).toHaveTextContent('/deckbuilder/cats');
   });
 });
