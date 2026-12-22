@@ -153,6 +153,10 @@ Who has only been painted standing fights all the same: his standing body strike
 - **A fist held up beside his own shoulder is two pieces**: `handA` is the forearm with its fist, hung on the elbow
   (`"joints": {"handA": "loA"}`), and `armA` is what is above it, with an `under` round the elbow. In one piece the skin
   between forearm and shoulder stretches like a wing when he strikes (Little Pat, Roy Dolan, Halfhand Rusk).
+- **A forearm that comes out from under a bib or a cape** is one `armA`, hung whole on the elbow (`"joints": {"armA": "loA"}`), after
+  `body`, with an `under` behind the cloth. Turn only `loA`: his upper arm is not painted, and a sleeve that leaves the cloth floats
+  beside him (Bishop Carrow). A side with no `armA` or `armB` at all keeps still, whatever `acts` says.
+- **A club in a fist close by its own elbow** turns only when it hangs whole on the hand: `"handB": "handB"` (Perley Hoyt).
 - **A gun's hand is `handA`, then the gun, then `armA`.** The fingers stay in front of it and the sleeve goes on behind it (the
   Torpedo).
 - **A long coat walks with him** when both legs are cut, however little of them shows: each side of the skirt goes with its
