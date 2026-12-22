@@ -128,10 +128,9 @@ export function Chart(props: Props): ReactNode {
     return () => clearTimeout(t);
   }, [lit]);
 
-  // What waits at the stops in reach is painted while the player looks at the chart.
-  const near = map.next.flatMap(id => { const s = map.stops.find(stop => stop.id === id)!; return ["cove", "shop", "wreck"].includes(s.kind) ? [s.kind] : s.kind === "dark" ? [road.dark[id]] : []; }).filter(id => id !== undefined).join();
+  // What waits at the stops in reach is painted while the player looks at the chart, and the page the next fight may end the run on.
+  const near = ["lost", ...map.next.flatMap(id => { const s = map.stops.find(stop => stop.id === id)!; return s.kind === LAST_STOP ? (act === 3 ? ["won"] : []) : ["cove", "shop", "wreck"].includes(s.kind) ? [s.kind] : s.kind === "dark" ? [road.dark[id]] : []; }).filter(id => id !== undefined)].join();
   useEffect(() => {
-    if (near === "") return;
     const t = setTimeout(() => near.split(",").forEach(id => void paint(pictureOf(id, act))), 500);
     return () => clearTimeout(t);
   }, [near, act]);

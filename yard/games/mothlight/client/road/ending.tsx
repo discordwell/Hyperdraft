@@ -1,11 +1,13 @@
 // The last page: the light met or put out, then the whole run on one page, and the next one a press away.
 
+import type { CSSProperties } from "react";
 import type { CardView, RunView } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, Send } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { AgainButton, ChooseButton } from "../../../../packages/shell/src/ui/Again.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
@@ -20,20 +22,25 @@ const list = (names: readonly string[]): string => (names.length < 2 ? (names[0]
 
 export function LastPage(props: { readonly box: DesignBox; readonly won: boolean; readonly run: RunView; readonly road: RoadView; readonly send: Send<Shape> }) {
   const { won, run, road } = props;
-  const by = useStore().ended()?.by ?? null;
+  const beaten = useStore().ended()?.by?.foe != null;
   const wide = wideOf(props.box, 0);
   const lit = road.way.filter(w => w.lit).length;
   const burned = road.best === 0 ? "Your lantern never stayed lit." : `Your lantern stayed lit for ${road.best} ${road.best === 1 ? "fight" : "fights in a row"}.`;
   return (
     <Place box={props.box} bare region="ending" picture={pictureOf(won ? "won" : "lost", run.act)} shade={`linear-gradient(180deg, transparent 34%, ${night(0.72)} 56%, ${night(0.92)})`}>
       <style>{roadStyle}</style>
-      <BeatBy size={190} style={{ position: "absolute", right: 64, top: 40, flexDirection: "column", gap: 4, fontSize: 28, textShadow: shadowText }} />
+      {beaten ? <BeatBy size={190} style={ABOVE} /> : road.lostTo !== null && (
+        <span className="display" style={ABOVE}>
+          <span style={{ display: "flex", gap: 14 }}>{road.lostTo.foes.map(foe => <FoePicture key={foe} foe={foe} px={150} />)}</span>
+          {list(road.lostTo.names)}
+        </span>
+      )}
       <div className="road-moving" style={{ position: "absolute", left: 64, right: 64, top: 372, bottom: 34, display: "grid", gridTemplateRows: "auto auto 1fr auto", gap: 16 }}>
         <header style={{ display: "flex", alignItems: "flex-end", gap: 30, textShadow: shadowText }}>
           <div style={{ flex: 1 }}>
             <h1 className="display" style={{ margin: 0, fontSize: 64, lineHeight: 1.04 }}>{won ? "She sees your light." : "Your light went out."}</h1>
             <p style={{ margin: "8px 0 0", fontSize: 22, color: "var(--pale)" }}>
-              {won ? `Three beacons answer, and the ferry comes in. ${burned}` : `${by !== null ? "It ended" : `${road.lostTo === null ? "The sea" : list(road.lostTo.foes)} put it out`} in ${game.content.acts[run.act - 1]!.name}, with ${["no beacon", "one beacon", "two beacons", "three beacons"][lit]} burning. ${burned}`}
+              {won ? `Three beacons answer, and the ferry comes in. ${burned}` : `It ended in ${game.content.acts[run.act - 1]!.name}, with ${["no beacon", "one beacon", "two beacons", "three beacons"][lit]} burning. ${burned}`}
             </p>
           </div>
           <div style={{ display: "grid", justifyItems: "end", gap: 6, fontSize: 18 }}>
@@ -54,6 +61,9 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
     </Place>
   );
 }
+
+/** What put the light out, over the water: the foe that struck last, or everyone in the fight when it was no foe's blow. */
+const ABOVE: CSSProperties = { position: "absolute", right: 64, top: 40, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, fontSize: 28, textShadow: shadowText };
 
 /** Every stop of the run in one line, a lamp's light on each, the beacons between the acts, and where it ended. */
 function Way(props: { readonly way: readonly WayView[]; readonly won: boolean; readonly wide: number }) {

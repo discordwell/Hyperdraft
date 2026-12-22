@@ -21,7 +21,7 @@ export const pictureOf = (id: string, act: number): Picture => ({ key: `${id}-${
 /** The last few pictures, each painted once into pixels: a page laid over the drawing itself would wait on its clouds and
  * its water, piece by piece, each time it is drawn. */
 const painted = new Map<string, Promise<HTMLCanvasElement>>();
-const KEPT = 6;
+const KEPT = 8;
 /** Paints a picture, or finds it painted; the chart asks for the next stops' before they are sailed to. */
 export function paint({ key, svg }: Picture): Promise<HTMLCanvasElement> {
   const known = painted.get(key) ?? new Promise<HTMLCanvasElement>(done => {

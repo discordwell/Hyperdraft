@@ -25,8 +25,8 @@ export type RoadView = {
   /** The acts gone through and the one under way. */
   readonly way: readonly WayView[];
   readonly best: number;
-  /** Who won the last fight, on a run that is lost. */
-  readonly lostTo: { readonly foes: readonly string[]; readonly at: string } | null;
+  /** Who won the last fight, on a run that is lost: their ids, which their pictures go by, and their names. */
+  readonly lostTo: { readonly foes: readonly string[]; readonly names: readonly string[] } | null;
 };
 
 const names = (game: Game, id: CaseId): string[] =>
@@ -63,6 +63,6 @@ export function roadView(game: Game, state: GameState): RoadView {
     foes: Object.fromEntries(waits.map(([stop, fight]) => [stop, names(game, fight)])),
     dark: Object.fromEntries((map?.stops ?? []).flatMap(stop => { const choice = stop.kind === "dark" && sees(game, run, r, stop) ? choiceAt(run, stop) : null; return choice === null ? [] : [[stop.id, choice.id]]; })),
     way: wayView(game, run), best: roadOf(run).best,
-    lostTo: state.screen.screen === "over" && run.hp <= 0 && last !== null ? { foes: names(game, last.case), at: game.content.cases[last.case]?.name ?? "" } : null,
+    lostTo: state.screen.screen === "over" && run.hp <= 0 && last !== null ? { foes: [...new Set(game.content.cases[last.case]?.enemies.map(slot => slot.enemy))], names: names(game, last.case) } : null,
   };
 }
