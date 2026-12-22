@@ -15,10 +15,17 @@
 
 /* ---- glass: the same picture twice, without the sun and with it */
 .hs-glass { position: absolute; inset: 0; display: block; opacity: 0; transition: opacity .35s; }
-.hs-glass[data-ready] { opacity: 1; }
+.hs-glass[data-ready], .hs-glass[data-shape] { opacity: 1; }
 .hs-glass > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hs-glass > .hs-on { opacity: var(--day, 0); transition: opacity .55s; }
-.hs-glass > .t-painting { opacity: calc(.45 + .55 * var(--day, 0)); }
+/* A painting whose glass is not cut yet: in the pane's own shape, with a line of lead round it. */
+.hs-glass > .t-painting { position: absolute; inset: 0; box-sizing: border-box; border: 2px solid #2a2530; opacity: calc(.45 + .55 * var(--day, 0)); }
+.hs-glass[data-shape=pane] > .t-painting { border-radius: 50% 50% 0 0 / 8.5% 8.5% 0 0; }
+.hs-glass[data-shape=hero] > .t-painting { border-radius: 50% 50% 0 0 / 28% 28% 0 0; }
+.hs-glass[data-shape=round] > .t-painting { border-radius: 50%; }
+.hs-glass[data-shape=stone] > .t-painting { border: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+:where(.t-table[data-game=hearthstone]) { --day: 1; } /* a card shown on a panel is lit; on the table the sun decides */
+:where(.t-table[data-game=hearthstone] :is(.hs, .t-held-card, .t-moving)) { --day: 0; }
 [data-lit] { --day: 1; }
 
 /* ---- gems */

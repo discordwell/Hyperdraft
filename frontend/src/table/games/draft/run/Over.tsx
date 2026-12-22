@@ -2,10 +2,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { doorOf, playOf } from '../../../../routes';
+import { YourRecord } from '../../../YourRecord';
 import { Pip } from '../../../magic';
 import { draft, runOf, type Settled } from './api';
+import { Cloth, Disc, Num, PeopleDefs, Person, isPerson } from '../car';
 import { Stacks } from './piles';
 import { Cards, usePhone } from './touch';
+import { Window, countOf } from './Window';
 
 const WORDS = ['No match won. The packs were kind to others.', 'One match won.', 'Two of three won.', 'All three won. The table is yours.'];
 
@@ -13,30 +16,40 @@ export function Over({ run }: { run: Settled }) {
   const go = useNavigate();
   const phone = usePhone();
   const [busy, setBusy] = useState(false);
-  const [won] = run.record;
+  const [open, setOpen] = useState(0);
+  const [won, lost] = run.record;
   const again = () => {
     setBusy(true);
     draft.begin(run.level).then((next) => go(runOf(next.id)), () => setBusy(false));
   };
-  const lists: Record<number, string[]> = { 0: run.deck.spells };
-  run.decks!.forEach((d) => { lists[d.seat] = d.cards.filter((n) => run.cards[n]?.cost); });
+  const list = open === 0 ? run.deck.spells : run.decks!.find((d) => d.seat === open)!.cards.filter((n) => run.cards[n]?.cost);
   return (
     <Cards className="dr-over" cards={run.cards} onTap={() => 'read'} onDrop={() => undefined}>
-      <header>
-        <h1>{WORDS[won]}</h1>
-        <div className="dr-over-ways">
-          {run.matches.map((m) => <Link key={m.match} className="t-button" to={playOf(m.match)}>{m.won ? 'Beat' : 'Lost to'} {m.name}</Link>)}
-          <Link className="t-button" to={doorOf('draft')}>Leave</Link>
-          <button type="button" className="t-button t-main" disabled={busy} onClick={again}>Draft again</button>
+      <div className="dr-car dr-over-in">
+        <PeopleDefs />
+        <Cloth at="" />
+        <Window count={countOf(run.deck.spells, run.cards)} lit={won > 0} />
+        <header>
+          <p className="dr-over-record" aria-label={`${won} won, ${lost} lost`}><Num of={won} rim="#fff9ec" /><i /><Num of={lost} rim="#fff9ec" /></p>
+          <div className="dr-over-words">
+            <h1>{WORDS[won]}</h1>
+            <p>{run.matches.map((m) => <Link key={m.match} className="t-button" data-won={m.won ? '' : undefined} to={playOf(m.match)}>{m.won ? 'Beat' : 'Lost to'} {m.name}</Link>)}</p>
+            <YourRecord game="draft" />
+          </div>
+          <Link className="t-button dr-over-leave" to={doorOf('draft')}>Leave</Link>
+          <button type="button" className="dr-go" data-green="" disabled={busy} onClick={again}><Disc green /><span>Draft again</span></button>
+        </header>
+        <div className="dr-over-table">
+          <div className="dr-over-heads" role="tablist" aria-label="The four decks">
+            {run.table.map((row) => (
+              <button key={row.seat} type="button" role="tab" aria-selected={row.seat === open} onClick={() => setOpen(row.seat)}>
+                {isPerson(row.name) && <span className="dr-bust"><Person name={row.name} /></span>}
+                <b>{row.name}</b><span>{[...row.colours].map((c) => <Pip key={c} of={c} />)}</span><strong>{row.won}–{row.lost}</strong>
+              </button>
+            ))}
+          </div>
+          <Stacks key={open} names={[...new Set(list)]} cards={run.cards} width={phone ? 57 : 152} height={phone ? 330 : 520} />
         </div>
-      </header>
-      <div className="dr-over-decks">
-        {run.table.map((row) => (
-          <section key={row.seat} data-you={row.seat === 0 ? '' : undefined}>
-            <h2>{row.name} {[...row.colours].map((c) => <Pip key={c} of={c} />)} <strong>{row.won}–{row.lost}</strong></h2>
-            <Stacks names={[...new Set(lists[row.seat])]} cards={run.cards} width={phone ? 56 : 116} height={phone ? 190 : 330} />
-          </section>
-        ))}
       </div>
     </Cards>
   );

@@ -47,9 +47,24 @@ def test_magics_pictures_are_fetched_once_and_a_missing_one_is_not_asked_for_aga
 
     monkeypatch.setattr(pictures.scryfall, "_get", scryfall)
     for _ in range(2):
-        assert client.get("/api/pic/mtg/art/Shock").headers["content-type"] == "image/webp"
+        assert client.get("/api/pic/mtg/art/Counterspell").headers["content-type"] == "image/webp"
         assert client.get("/api/pic/mtg/art/Nobody").status_code == 404
     assert len(asked) == 3, "the card, its picture, and one miss"
+
+
+def test_a_card_of_a_served_deck_never_needs_the_search_that_turns_callers_away(client, monkeypatch):
+    from src.ai.mtg.registry import deck_list
+    from src.server import scryfall
+    from src.table.games.mtg import DECKS
+
+    def only_pictures(address: str) -> bytes:
+        assert address.startswith(scryfall.PRINTINGS), address
+        return (pictures.ROOT / "secret.png").read_bytes()
+
+    monkeypatch.setattr(pictures.scryfall, "_get", only_pictures)
+    names = {card for deck in DECKS for card in deck_list(deck)}
+    assert names <= set(scryfall.PINNED["cards"])
+    assert client.get("/api/pic/mtg/art/Restless Cottage").status_code == 200
 
 
 @pytest.mark.parametrize("path", ["card/depths/pointer.png", "mtg/elsewhere/Shock",  "card/depths/none.png", "card/..%2f..%2fsecret.png",

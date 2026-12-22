@@ -8,8 +8,8 @@ from pathlib import Path
 
 from src.engine.draft_core import (
     BASIC, CARDS, COLORS, FREE, Act, Card, Cost, Ctx, Mode, Spec, Trigger, creatures, emit, enter, is_creature, is_spellcard,
-    leave, mine, on_bf, seen, set_tapped)
-from src.cards.cube.kit import MINE, RULES, attacks, sac_self
+    leave, mine, on_bf, put_card, seen, set_tapped)
+from src.cards.cube.kit import GOOD, MINE, RULES, attacks, discard_self, sac_self
 
 WORDS = ("flying", "reach", "first strike", "double strike", "deathtouch", "lifelink", "trample", "vigilance", "haste",
          "flash", "menace", "indestructible", "shadow", "defender", "prowess", "evolve", "undying",
@@ -105,13 +105,14 @@ def _cycle(c: Ctx) -> None:
     c.draw(1)
 
 
-def _discard_it(c: Ctx) -> None:
-    from src.engine.draft_core import put_card
-    put_card(c.g, c.me, "grave")
-
-
 def _outlast(cost: str) -> Act:
     return Act(cost, lambda c: c.put(c.me if c.src else None), tap=True, slow=True, label="Outlast")
+
+
+def _scavenge(cost: str) -> Act:
+    def leave_it(c: Ctx) -> None:
+        put_card(c.g, c.me, "exile")
+    return Act(cost, lambda c: c.put(c.t(), c.item.card.p), zone="grave", specs=(GOOD,), slow=True, pay=leave_it, label="Scavenge")
 
 
 def build(printed: dict) -> Card:
@@ -139,13 +140,13 @@ def build(printed: dict) -> Card:
     for trig in [*rules.pop("on", ()), *(WORD_TRIGGERS[w] for w in WORDS if w in kw and w in WORD_TRIGGERS)]:
         on[trig.event] = on.get(trig.event, ()) + (trig,)
     acts = list(rules.pop("acts", ()))
-    for word, make in (("Equip", _equip), ("Ninjutsu", _ninjutsu), ("Outlast", _outlast)):
+    for word, make in (("Equip", _equip), ("Ninjutsu", _ninjutsu), ("Outlast", _outlast), ("Scavenge", _scavenge)):
         found = re.search(rf"^{word} ((?:\{{[^}}]+\}})+)", plain, re.M)
         if found:
             acts.append(make(found.group(1)))
     found = re.search(r"^Cycling ((?:\{[^}]+\})+)", plain, re.M)
     if found:
-        acts.append(Act(found.group(1), _cycle, zone="hand", pay=_discard_it, label="Cycle"))
+        acts.append(Act(found.group(1), _cycle, zone="hand", pay=discard_self, label="Cycle"))
     crew = re.search(r"^Crew (\d+)", plain, re.M)
     if crew:
         acts.append(_crew(int(crew.group(1))))

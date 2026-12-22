@@ -6,7 +6,7 @@ Win on the ground by size, or make them all fly with Abzan Falconer.
 
 ## What to keep
 
-Lands of both colours and two creatures for three mana or less. Hardened Scales on the first turn if there are creatures behind it.
+Lands of both colours and two creatures for three mana or less. Managorger Hydra on the third turn, with spells behind it: it grows with every spell anybody casts.
 
 ## Lines
 
