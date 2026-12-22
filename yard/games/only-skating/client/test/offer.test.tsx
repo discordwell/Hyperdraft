@@ -14,6 +14,7 @@ import { game } from "../../content/index.ts";
 import { bailiffFor } from "../../mechanics/debt/bailiff.ts";
 import { askWords, waysToPay } from "../../mechanics/feats.ts";
 import { BLESSINGS_OF, KINDS } from "../../mechanics/types.ts";
+import { CLOSER } from "../closer.tsx";
 import client from "../index.tsx";
 import { blessingOf, godName, godsLine, offerParts } from "../offer.tsx";
 import type { SkateObs } from "../shape.tsx";
@@ -51,16 +52,17 @@ const reward = playTo(7, (_, o) => o.screen.view === "reward" && offerOf(o).leng
 const board = playTo(7, (_, o) => o.screen.view === "board" && offerOf(o).length > 0 && o.legal.some((l) => l.action.t === "travel"), (l) => l.action.t === "takeRelic" || l.action.t === "skipCard" || l.action.t === "takeCard");
 
 describe("the gods' offer", () => {
+  // A blessing is brought up large by its control, and taken there (closer.tsx): a debt is not taken back.
   it("draws each blessing shown and Walk on as its own control, beside every other act of the page", () => {
     for (const s of [reward, board]) {
       const o = observe(game, s);
       for (const [w, h] of SIZES) {
         const html = renderState(client, s, [w, h]);
-        for (const l of o.legal) expect(tagsWith(html, { "data-action-key": l.key as string }), `${o.screen.view} ${w}x${h}: ${l.key as string}`).toHaveLength(1);
+        for (const l of o.legal) expect(tagsWith(html, { "data-action-key": l.key as string }), `${o.screen.view} ${w}x${h}: ${l.key as string}`).toHaveLength(readHub(l.key as string)?.t === "take" ? 0 : 1);
         expect(tagsWith(html, { "data-action-key": HUB.walk, "data-control": "walk-on" })).toHaveLength(1);
         for (const h of offerOf(o)) {
           const r = readHub(h.key as string);
-          if (r?.t === "take") expect(tagsWith(html, { "data-action-key": h.key as string, "data-blessing": r.id })).toHaveLength(1);
+          if (r?.t === "take") expect(tagsWith(html, { "data-control": CLOSER.at(h.key as string), "data-blessing": r.id })).toHaveLength(1);
         }
       }
     }
@@ -133,7 +135,7 @@ describe("the gods' offer", () => {
       const r = readHub(h.key as string);
       if (r?.t !== "take") continue;
       const def = blessingOf((client.engine.observe(reward) as SkateObs).gods.arm, r.id)!;
-      const tag = tagsWith(html, { "data-action-key": h.key as string, "data-blessing": r.id })[0]!;
+      const tag = tagsWith(html, { "data-control": CLOSER.at(h.key as string), "data-blessing": r.id })[0]!;
       const at = html.indexOf(tag);
       const inner = html.slice(at, html.indexOf("</button>", at));
       expect(inner, r.id).toContain("data-gift");

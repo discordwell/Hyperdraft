@@ -48,7 +48,7 @@ export function staleKind(es: EncSim, s: LineState): Kind | null {
 }
 
 /** Every third trick of a turn is heard. */
-const THIRD = 3;
+export const THIRD = 3;
 
 /**
  * A card joins the line with `n` points: its reader reads first (the bar without its own print), then its print goes on

@@ -172,7 +172,7 @@ export function endDay(sim: Sim): void {
     // Rule 186: the closing, its pictures chosen by the flags as the act ends; then the heal between acts, which is not
     // a heal on closing a case, so a relic that stops those (V32, The Float) does not stop it.
     sim.log.emit({ e: "actEnded", act: ended.act, panels: panelsOf(game, run, ended.closing ?? []) });
-    healRun(sim, healBetweenActs(game, run));
+    healRun(sim, healBetweenActs(game, run, next));
     run.act = next.act;
     run.day = 1;
     // Rule 186: the act card (its number and name) and the opening, before day 1.

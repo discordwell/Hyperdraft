@@ -17,8 +17,7 @@ import { saysAttrs } from "../../../../packages/shell/src/page.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
-import { ActionButton, TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Captions } from "../../../../packages/shell/src/ui/Caption.tsx";
+import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { drawerWidth } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, phoneOfferWidth } from "../../../../packages/shell/src/ui/Offer.tsx";
@@ -27,13 +26,14 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
-import { MapKey, ZineMap, keyFaces, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
-import { GodsAnswer, Offer, WalkOn, deckTricks, godsAnswer, godsLine, offerParts } from "../offer.tsx";
+import { MapKey, ZineMap, keyFaces, lastDoor, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
+import { EndingPage } from "../end.tsx";
+import { GodsAnswer, Offer, WalkOn, blessingCloser, deckTricks, godsAnswer, godsLine, offerParts } from "../offer.tsx";
 import { FixNotes, OfferNotes, PartNote } from "../pops.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, PlaceBehind, ToldLine, fixCloser, fixName, lossLine, overPictures } from "../views.tsx";
+import { FightWon, Gave, PlaceBehind, gaveOf, ToldLine, fixCloser, fixName, lossLine, lossWhere, overPictures } from "../views.tsx";
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { PartForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
@@ -116,10 +116,11 @@ function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }
   // looker-screen 3: it stood below the fold on every page that offered it, under the gods' line and one gift).
   const walk = offer.length === 0 ? null : offerParts(offer, o.gods.arm).walk;
   const rect = { x: 0, y: 0, w, h: walk === null ? h : h - PHONE.tap - PHONE.edge };
-  return (
+  const gifts = { offer, gods: o.gods, act: o.run.act, deck: deckTricks(o), rect };
+  const column = (look: (key: string) => void) => (
     <div className="col" style={{ position: "absolute", right: 0, top: PHONE.bar, width: props.w, bottom: 0, gap: 0, borderLeft: "var(--stroke-hair) solid var(--line)" }}>
       <div ref={list} data-region="offer-column" style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", margin: PHONE.edge, ...(walk === null ? {} : { marginBottom: 0 }) }}>
-        {offer.length === 0 ? said === null ? null : <GodsAnswer rect={rect} line={said} /> : <Offer offer={offer} gods={o.gods} act={o.run.act} deck={deckTricks(o)} rect={rect} say={said ?? godsLine(o.run.act)} walkApart />}
+        {offer.length === 0 ? said === null ? null : <GodsAnswer rect={rect} line={said} /> : <Offer {...gifts} say={said ?? godsLine(o.run.act)} walkApart onLook={look} />}
       </div>
       <ScrollMore list={list} name="offer-column" />
       {walk !== null && (
@@ -129,6 +130,7 @@ function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }
       )}
     </div>
   );
+  return <WithCloser room={props.box.size} zone="offer" find={(key) => blessingCloser(gifts, key)} page={column} />;
 }
 
 /** A way on's plain word: Skip, Leave, Done; any other by the engine's name for it (views.tsx's words). */
@@ -371,12 +373,18 @@ function PhoneRest(props: Props) {
   const rest = m.legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest");
   const fix = m.legal.find((l) => l.action.t === "offDuty" && l.action.what === "study");
   const names = game.words?.dayOffName;
+  const door = lastDoor(m);
   const r = columnRoom(props);
   const size = Math.round(Math.max(PHONE.tap * 2, Math.min(160, r.h - PHONE.gap, (r.w - PHONE.gap * 3) / 2)));
   return (
     <Page {...props} region="rest" behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h} region="rest" />}>
       <PartNote part="all_nighter" relics={o.run.relics} phone />
       <div className="row" style={{ gap: PHONE.gap * 2, justifyContent: "center", flexWrap: "nowrap", flexShrink: 0 }}>
+        {door !== null && (
+          <Choice k={door.key} glyph="boss" word="Drop in" size={size} tip={{ title: door.name, line: "The last fight." }} claim={{}}>
+            {door.name}
+          </Choice>
+        )}
         {rest !== undefined && (
           <Choice k={rest.key} glyph="rest" word={names?.rest ?? "Rest"} size={size} tip={{ title: heal > 0 ? `Rest: heal ${heal}` : "Rest", line: heal > 0 ? `Sleep here and get ${heal} health back.` : "You are at full health: a rest heals nothing." }} claim={heal > 0 ? saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [rest.key] }) : {}}>
             <span data-value-of={VALUE.restHeal}>+{heal}</span>
@@ -384,7 +392,7 @@ function PhoneRest(props: Props) {
         )}
         {fix !== undefined && <Choice k={fix.key} glyph="upgrade" word={names?.study ?? "Fix"} size={size} tip={{ title: names?.study ?? "Fix", line: stopSaysOf(o, "make") ?? "Make a card of your deck better." }} claim={{}} />}
       </div>
-      <Actions legal={m.legal} except={(l) => l.action.t === "offDuty"} />
+      <Actions legal={m.legal} except={(l) => l.action.t === "offDuty" || l.key === door?.key} />
     </Page>
   );
 }
@@ -405,6 +413,13 @@ function HomeBehind(props: Props) {
   );
 }
 
+/** A part offered (the shell's ThingOffer) on a phone: its picture's share of the width it is given, what stands round the picture, and the least the picture is drawn. */
+const PART_PICTURE = 0.32;
+const PART_FRAME = 26;
+const PART_LEAST = 44;
+/** The row of what a win gave unasked (views.tsx `Gave`). */
+const GAVE_H = 56;
+
 function PhoneReward(props: Props) {
   const m = props.model;
   const o = pageObs(m);
@@ -418,13 +433,18 @@ function PhoneReward(props: Props) {
   // Every reward page a fight pays (a hard fight's part, then its card), with the cut a debt left unpaid took (T7 r5 p1).
   const won = !home && m.won != null;
   // Her closing line under it, where the fight has one (`ToldLine`; T7 r6, first-timer 2).
-  const top = won ? 32 + PHONE.gap + (m.told != null ? 30 + PHONE.gap : 0) : 0;
+  const gave = home ? [] : gaveOf(m);
+  const top = (won ? (m.beaten?.boss == null ? 32 : 42) + PHONE.gap + (m.told != null ? 30 + PHONE.gap : 0) : 0) + (gave.length > 0 ? GAVE_H + PHONE.gap : 0);
   // Two parts or fewer side by side where the column is wide; else one under another, the column scrolling.
   const across = relics.length > 0 && relics.length * Math.min(phoneOfferWidth(relics.length), 240) + (relics.length - 1) * PHONE.gap <= r.w;
   const relicW = across ? Math.floor((r.w - (relics.length - 1) * PHONE.gap) / relics.length) : r.w;
+  // One under another, their pictures as small as lets every part and Leave stand in the page at once.
+  const tile = Math.floor((r.h - top - PHONE.tap - relics.length * PHONE.gap) / Math.max(1, relics.length)) - PART_FRAME;
+  const partW = across ? relicW : Math.min(relicW, Math.round(Math.max(PART_LEAST, tile) / PART_PICTURE));
   return (
     <Page {...props} region="reward" behind={home ? <HomeBehind {...props} /> : <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
-      {won && <FightWon coin={m.won!} cut={m.cut ?? null} phone />}
+      {won && <FightWon coin={m.won!} cut={m.cut ?? null} boss={m.beaten?.boss ?? null} phone />}
+      {gave.length > 0 && <Gave parts={gave} from={m.beaten?.boss?.name ?? null} phone />}
       {won && m.told != null && <ToldLine text={m.told} />}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} all={choice.all === true} phone />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={fewCards({ w: r.w, h: r.h - top }, choice.options.length)} take="Tap to take it into your deck." cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
@@ -436,7 +456,7 @@ function PhoneReward(props: Props) {
       {relics.length > 0 && (
         <div data-region="options" style={{ display: "flex", flexDirection: across ? "row" : "column", width: "100%", gap: PHONE.gap, alignItems: "stretch", justifyContent: "center", flexShrink: 0 }}>
           {relics.map((x) => (
-            <ThingOffer key={x.relic} thing={{ picture: ART.part(x.relic), name: x.name, text: x.text }} actionKey={keep(x.relic)} width={relicW} take={{ title: `Take ${x.name}`, line: "It works for the rest of the run." }} moveOn="relic" style={{ flex: across ? "1 1 0" : "none" }} />
+            <ThingOffer key={x.relic} thing={{ picture: ART.part(x.relic), name: x.name, text: x.text }} actionKey={keep(x.relic)} width={partW} take={{ title: `Take ${x.name}`, line: "It works for the rest of the run." }} moveOn="relic" style={{ flex: across ? "1 1 0" : "none" }} />
           ))}
         </div>
       )}
@@ -538,22 +558,7 @@ function PhoneEnding(props: Props) {
         <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} w={w} h={h} fit="cover" />
         <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
       </div>
-      {!playing && <h1 style={{ position: "relative", margin: 0, fontSize: 40, lineHeight: 1 }}>{won ? "You won" : "You lost"}</h1>}
-      {!playing && named !== null && (
-        <p data-ending={ending} className="display" style={{ position: "relative", margin: 0, fontSize: "var(--fs-lg)", color: "var(--game-brass, var(--hot))" }}>
-          {named}
-        </p>
-      )}
-      {!playing && said !== null && (
-        <div data-loss-act={o?.run.act ?? 1} style={{ position: "relative", maxWidth: w - 2 * PHONE.edge }}>
-          <Captions lines={[{ by: said.by, text: said.text }]} words="story" />
-        </div>
-      )}
-      {!playing && (
-        <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ position: "relative", minHeight: PHONE.tap }}>
-          TITLE
-        </TipButton>
-      )}
+      {!playing && <EndingPage model={props.model} send={props.send} box={props.box} said={said} named={named} where={won ? null : lossWhere(o)} plate={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} />}
     </div>
   );
 }
