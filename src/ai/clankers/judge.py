@@ -5,6 +5,7 @@
 
 A robot counts by its power and its body, by the two together, by its free mounts, and by a number of its own for each
 card on it. Of the workshop the last points count most.
+What a machine is worth can hang on what stands across from it (``guards``, ``cap``).
 """
 from __future__ import annotations
 
@@ -53,6 +54,7 @@ class Judge:
         self.mount, self.rooted, self.shut, self.stuck = of("mount"), of("rooted"), of("shut"), of("stuck")
         self.yard, self.card, self.bonus = of("yard"), of("card"), of("bonus")
         self.extra, self.ready = of("extra"), of("ready")
+        self.guards, self.cap = of("guards"), of("cap")
         self.home, self.lying = numbers.get("home", SEARCH["home"]), numbers.get("lying", SEARCH["lying"])
         self.on = {name: self.extra * extra(c) + of("on." + name) for name, c in C.catalog().items()}
         self.hand = {name: self.card + of("hand." + name) for name in C.catalog()}
@@ -120,6 +122,10 @@ class Judge:
                 n += self.robot_worth(r, powers[k] - r.turn if powers[k] > r.turn else 0)
             for m in seat.machines:
                 n += self.on[m.card.name]
+                if "guards" in m.card.on:  # a hit on whoever attacks is worth something against robots that lose a layer by it
+                    n += self.guards * sum(1 for r in s.seats[1 - i].floor if (r.parts[-1] if r.parts else r).body <= m.card.on["guards"])
+                elif "cap" in m.card.on:  # and a cap on every hit, against a tall one
+                    n += self.cap * max([0, *(p - m.card.on["cap"] for p in C.powers(s, 1 - i))])
             total += n if i == me else -n
         return total
 

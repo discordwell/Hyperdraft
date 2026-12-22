@@ -533,3 +533,29 @@ def test_the_forge_that_melted_a_stone_feeds_itself():
         stones, cards = len(s.hearth), len(s.deck)
         g.do(next(m for m in g.legal() if m.kind == "power"))
         assert (len(s.hearth) - stones, cards - len(s.deck)) == ((1, 1) if melted else (0, 0))
+
+
+def test_the_last_fire_throws_its_stones_one_by_one_and_tells_the_whole_blow():
+    """At 7 life a blow of 14 was told as 7, the life that was left, and all of it in one small flame (a stranger, 2026-12-22)."""
+    game, me, foe = table("Warlock", "Rogue")
+    card, = hold(game, me, "last_fire")
+    stones = lay(game, me, *["old_river"] * 7)
+    game.core.sides[me].mana, game.core.sides[foe].life, game.core.sides[foe].armor = 8, 7, 3
+    before = GAME.board(game, SEATS[me])
+    match = seated(game)
+    assert match.act(f"play:{card}") is None
+    step = match.steps[-2]
+    assert [(b["kind"], b["source"]) for b in step.beats] == [("stone", str(s)) for s in stones]
+    seen = [(b["set"]["foe.armor"], b["set"]["foe.life"], b["set"]["foe.damage_this_turn"]) for b in step.beats]
+    assert seen == [(3, 7, 0), (1, 7, 2), (0, 6, 4), (0, 4, 6), (0, 2, 8), (0, 0, 10), (0, 0, 12)], "each lands as the next one leaves"
+    assert step.beats[-1]["set"]["you.hearth"] == []
+    assert before["foe"]["damage_this_turn"] == 0 and step.board["foe"]["damage_this_turn"] == 14 and step.board["foe"]["life"] == 0
+
+
+def test_a_card_that_counts_the_match_says_how_far_it_has_counted():
+    """Nothing told how many Shades Out of the Dark would bring (a stranger, 2026-12-22)."""
+    game, me, foe = table("Mage", "Rogue")
+    dark, = lay(game, foe, "strike_force")
+    game.core.sides[foe].taken = 4
+    board = GAME.board(game, SEATS[me])
+    assert board["cards"][str(dark)]["count"] == 4 and "counts 4 now" in GAME.tell(board)

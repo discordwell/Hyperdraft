@@ -17,7 +17,7 @@ from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
 from src.cards.scp.thieves import RITE
-from src.engine.scp_core import GUARDS, MONSTER, OFFICE, SHOT, THIEVES, TRAP, Site
+from src.engine.scp_core import DOORS_EACH, GUARDS, MONSTER, OFFICE, SHOT, THIEVES, TRAP, Site
 
 SEATS = ("guards", "thieves")
 KIND = {"main": "main", "close": "rez", "door": "break", "last": "choice", "drop": "choice"}
@@ -99,6 +99,9 @@ class Port:
         have = {source for _kind, source, _place in on}
         for c in s.hand[side]:
             card = s.cards[c]
+            if card.door and s.acts > 0:
+                out += [Action(f"no:{c}:{p}", card.name, "door", f"k{c}", placement=f"door/{p}", disabled_reason=f"No more than {DOORS_EACH} doors fit")
+                        for p, cell in enumerate(s.cells) if len(cell.doors) >= DOORS_EACH]
             if f"k{c}" in have and (card.kind in (MONSTER, TRAP) or card.cost <= s.money[side] or card.door):
                 continue
             if card.kind in (MONSTER, TRAP) or card.door:

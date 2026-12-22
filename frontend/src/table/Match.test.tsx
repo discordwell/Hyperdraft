@@ -1041,6 +1041,17 @@ describe('a match in the page', () => {
     expect(lines[lines.length - 1]).toContain('Beta');
   });
 
+  // Asked something in their half of the turn, one's own half was then not called out (Kindling, 2026-12-22).
+  it('calls out your turn also when you had to answer in it before', async () => {
+    vi.mocked(loadGame).mockResolvedValue({ ...small, banner: (b) => (b.you.asked ? null : 'Now you') });
+    first = page([step(0, board({ you: { hand: ['bolt', 'rock'], asked: true } }))]);
+    moved = page([step(1, board())]);
+    await sit();
+    expect(screen.queryByText('Now you')).toBeNull();
+    fireEvent.click(screen.getByText('End turn'));
+    expect(await screen.findByText('Now you')).toBeInTheDocument();
+  });
+
   // Won by 11 to the face, and the last page told of the creature that was blocked beside it (2026-12-22).
   it('tells the blow that won, not the one that fell last', async () => {
     const beats = [

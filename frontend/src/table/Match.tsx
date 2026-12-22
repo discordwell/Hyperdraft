@@ -25,6 +25,8 @@ import { BookSign, LogSign, MenuSign, SoundSign } from './kit/icons';
 import { soundOn, switchSound } from './sound';
 import { Sounds } from './Sounds';
 
+const SHORT = 12; // letters that stand beside the game's name and the turn on a phone; more take their room
+const STRIP = 100; // letters the strip has room for on a phone
 const END_AFTER_MS = 1300; // the last blow is seen before the end is told
 
 export default function MatchPage() {
@@ -177,7 +179,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const { page, step, steps, coming, board } = table;
   const lines = useMemo(() => standing(steps), [steps]);
   const say = coming ?? (table.lookingBack || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
-  const said = say && say.by !== null ? tell(say, steps[say.n - 1]?.board ?? say.board) : null;
+  const said = say && say.by !== null ? tell(say, steps[say.n - 1]?.board ?? say.board, STRIP) : null;
   const news = step?.kind === 'still' && step.label ? `${step.label}. ` : ''; // the match goes on under cards that have changed
   const at = lines.findIndex((s) => s.n === step?.n);
   const to = (i: number) => {
@@ -223,7 +225,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? game.yourMove?.(board!) ?? 'Your turn'
     : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
   return (
-    <header className="t-strip" data-said={said || quiet ? '' : undefined}>
+    <header className="t-strip" data-said={said || quiet || news || (whose?.length ?? 0) > SHORT ? '' : undefined}>
       <Link className="t-strip-name" to={doorOf(game.id)}>{game.name}</Link>
       <span className="t-strip-turn">{game.turnName?.(board!) ?? `Turn ${board!.turn}`}</span>
       <span ref={words} className="t-strip-said" aria-live="polite">

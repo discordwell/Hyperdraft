@@ -156,17 +156,18 @@ async def _thought(chair: Seat, seconds: float, until: float, own: Sequence[Line
 
 async def _second_look(seated: table.Seated, chair: Seat, moves: Sequence[str], until: float) -> None:
     """Ask once, instead of playing it, about a line that wins much less often than the best we know. One that nobody has
-    weighed is weighed first: most of what a small model loses it loses by lines of its own."""
-    match = seated.match
+    weighed is weighed first: most of what a small model loses it loses by lines of its own. All of that has a few seconds,
+    however many others ask at once: then the line is played unweighed."""
+    match, until = seated.match, min(until - LEAST_S, time.monotonic() + 2 * GLANCE_S)
     if chair.warned == len(match.log) or not chair.worth_thinking():
         return
     try:
-        ids, _ = await _along(until - GLANCE_S, chair.meant, moves)
-        line = tuple((await _along(until - GLANCE_S, match.ahead, ids, chair.seat))["moves"]) if ids else ()
+        ids, _ = await _along(until, chair.meant, moves)
+        line = tuple((await _along(until, match.ahead, ids, chair.seat))["moves"]) if ids else ()
     except Late:
         return
     if line and known(chair, line) is None:
-        await _thought(chair, GLANCE_S, min(until - LEAST_S, time.monotonic() + 2 * GLANCE_S), [line])  # or played unweighed
+        await _thought(chair, GLANCE_S, until, [line])
     if line and (words := doubt(chair, line)):
         chair.warned = len(match.log)
         raise Asked(words)
