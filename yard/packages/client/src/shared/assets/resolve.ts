@@ -5,9 +5,9 @@
 // `resolveAsset`; nothing else builds an art path.
 
 import type { Content } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import type { ArtManifest, ArtStatus, CatalogRow, HubManifest, ManifestPerson, Polygon } from "./catalog.ts";
-import { artIdOf, parseManifest } from "./catalog.ts";
-import { CATALOG } from "./catalog.gen.ts";
+import { artIdOf, buildCatalog, parseManifest } from "./catalog.ts";
 import { HASHES, MANIFEST, fileAt } from "./carried.ts";
 import { svgUrl } from "./draw/seed.ts";
 import { WEARS } from "../../assets/cast.ts";
@@ -22,7 +22,8 @@ export type Resolved = {
   readonly url: string | null;
 };
 
-const rows = new Map<string, CatalogRow>(CATALOG.map((r) => [r.key, r]));
+/** Made here from the content, as catalog.gen.ts is: the list itself would be 16 KB of the page's script. */
+const rows = new Map<string, CatalogRow>(buildCatalog(noir.content).map((r) => [r.key, r]));
 let content: Content | null = null;
 let status: ArtStatus = { style: skin.art, source: null, real: {}, standins: {} };
 let manifest: ArtManifest | null = null;
@@ -211,9 +212,6 @@ function recolour(standin: string, act: number): string {
   return standin;
 }
 
-/** Whether anything but a card or a scene's thumbnail has no painting, so the stage and the faces need the drawings. */
-export const drawsPeople = (): boolean => [...rows.values()].some((r) => r.kind !== "card" && r.kind !== "scene" && resolveAsset(r.key, 1)?.status !== "real");
-
 /** A catalog row's drawing as SVG, or null where code draws none. */
 export type Draws = (row: CatalogRow, act: number, content: Content | null) => string | null;
 let draws: Draws | null = null;
@@ -222,6 +220,9 @@ let draws: Draws | null = null;
 export function drawWith(d: Draws): void {
   draws = d;
 }
+
+/** Whether a key has no picture only because the drawings have not come: whoever shows it asks for them (parts.ts DRAWINGS). */
+export const undrawn = (r: Resolved | null): boolean => draws === null && r !== null && r.url === null && r.row.kind !== "scene";
 
 function drawing(row: CatalogRow, act: number): string | null {
   const cacheKey = `${row.key}@${act}`;

@@ -253,7 +253,7 @@ export type Skin = {
     readonly inspect: number;
     readonly dialog: number;
     /**
-     * The open tooltip, over every surface a tooltip's anchor can stand on: a dialog and a card's peek above it.
+     * The open tooltip, over every surface a tooltip's anchor can stand on: a dialog above it.
      * Regression (scry look, defect 2, 2026-12-06): at `inspect` the scry panel's own tooltips drew under the panel.
      */
     readonly tip: number;

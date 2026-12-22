@@ -20,9 +20,10 @@ import { engine } from "../engine.tsx";
 import { PRESS_TAG, RUN_SEED, script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
-import { FRAME, KEY } from "../shape.tsx";
-import { OPEN_REMOVAL, REMOVE_LINE, TAKE_LINE, removeRowWidth, rewardKind, route, stockLine, traderLine } from "../views.tsx";
+import { FRAME, KEY, VALUE } from "../shape.tsx";
+import { OPEN_REMOVAL, TAKE_LINE, rewardKind, route, stockLine, traderLine } from "../views.tsx";
 import { firstControl } from "../../../../packages/shell/src/page.ts";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { STAGE_LINE_MS } from "../fight.tsx";
 import { LAST_STOP, cardsForSale, facesTaken } from "../../../../packages/core/src/index.ts";
 
@@ -195,10 +196,10 @@ describe("the stops of the map that are no fight", () => {
       expect(page, c.card.name).toContain(html(c.card.name));
       expect(page, c.card.name).toContain(`<span>${c.price}</span>`);
     }
-    // Each card she would take out says its price once her deck is opened, and no card she would not is drawn for it.
-    expect(page.split(html(`Take it out of your deck for ${fence!.removalPrice} gold.`)).length - 1).toBe(0);
+    // Each card she would take out is one to pick once her deck is opened, and no card she would not is.
+    expect(page).not.toContain('data-control="pick-out:');
     store.send({ kind: "local", msg: OPEN_REMOVAL });
-    expect(pageOf(store).split(html(`Take it out of your deck for ${fence!.removalPrice} gold.`)).length - 1).toBe(removals.length);
+    expect(pageOf(store).split('data-control="pick-out:').length - 1).toBe(removals.length);
   });
 
   // Regression (G2 r1 p1, looker-screen 2, looker-first-timer F2): the deck's cards stood over the same gold price as her
@@ -207,7 +208,7 @@ describe("the stops of the map that are no fight", () => {
   // nothing to pay for (core run/fence.ts `leaveIfOneWay`), and the frame "trader-removed", pressed as it is placed, held
   // too little gold for any card after it, so its page was the next fight's: no page showed the card taken out. The
   // frame is placed here as the graphics loop places it, its press included.
-  it("marks every card she would take out apart from her stock, and once one is out, draws that card in their place", () => {
+  it("shows every card she would take out apart from her stock, with no price under it, and once one is out, draws that card in the offer's place", () => {
     const f = frames.find((x) => x.id === FRAME.traderRemoved);
     const pressed = f?.tags.find((t) => t.startsWith(`${PRESS_TAG}:`))?.slice(PRESS_TAG.length + 1);
     if (f === undefined || f.save === null || pressed === undefined) throw new Error("no trader-removed frame with its press");
@@ -218,11 +219,10 @@ describe("the stops of the map that are no fight", () => {
     const page = pageOf(store);
     const o = engine.observe(s);
     const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
-    const shop = page.slice(page.indexOf('data-zone="shop"'), page.indexOf('data-zone="remove"'));
-    const zone = page.slice(page.indexOf('data-zone="remove"'));
-    expect(shop).not.toContain("data-price-out");
-    expect(zone.split("data-price-out").length - 1).toBe(removals.length);
-    expect(zone).toContain("data-remove-mark");
+    const deck = page.slice(page.indexOf('data-region="take-out"'));
+    expect(deck.split('data-control="pick-out:').length - 1).toBe(removals.length);
+    expect(deck).not.toContain(VALUE.gold);
+    expect(deck).not.toContain(`<span>${(o.inner.screen as { readonly removalPrice: number }).removalPrice}</span>`);
     const one = removals.find((l) => l.key === pressed)!;
     const uid = one.action.t === "inner" && one.action.action.t === "removeCard" ? (one.action.action.card as unknown as number) : -1;
     const name = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)!.name;
@@ -230,7 +230,7 @@ describe("the stops of the map that are no fight", () => {
     store.settleNow();
     expect(route(store.getSnapshot().model)).toEqual({ view: "service", service: "fence" });
     const after = pageOf(store);
-    expect(after).not.toContain('data-zone="remove"');
+    expect(after).not.toContain('data-region="take-out"');
     expect(after).toContain(`data-removed="${uid}"`);
     expect(after).toContain(html(`Tansy took ${name} out of your deck.`));
   });
@@ -289,7 +289,7 @@ describe("the stops of the map that are no fight", () => {
 
   // Regression (A1 r2 verifier finding 2): every card of the deck was drawn for her removal, each saying "Take it out of
   // your deck", Hard's Rubble among them, which the engine never takes out (core run/fence.ts `removable`).
-  it("draws for her removal only the cards the engine takes out: never a Junk card that never leaves", () => {
+  it("lets her take only the cards the engine takes out: never a Junk card that never leaves, which says so", () => {
     const base = frame(FRAME.trader);
     const proto = Object.values(base.inner.run.deck)[0]!;
     const rubble = 9999;
@@ -301,10 +301,10 @@ describe("the stops of the map that are no fight", () => {
     const opened = storeOf(s);
     opened.send({ kind: "local", msg: OPEN_REMOVAL });
     const page = pageOf(opened);
-    const zone = page.slice(page.indexOf('data-zone="remove"'));
-    expect(zone).not.toContain("Rubble");
-    const price = o.inner.screen.view === "fence" ? o.inner.screen.removalPrice : -1;
-    expect(page.split(html(`Take it out of your deck for ${price} gold.`)).length - 1).toBe(removals.length);
+    expect(page).not.toContain(`data-control="${TAKE_OUT.pick(rubble)}"`);
+    expect(page.split("data-stays-in").length - 1).toBe(o.inner.run.deck.length - removals.length);
+    expect(page).toContain("Rubble never leaves your deck.");
+    expect(page.split('data-control="pick-out:').length - 1).toBe(removals.length);
     // What each buy and each removal does is a claim the gate holds to the engine's step (page.says-true): its price costs
     // that gold, and a card taken out leaves the deck. Each holds here.
     const claims = saysIn(page).filter((c): c is Says => !("bad" in c));
@@ -318,25 +318,6 @@ describe("the stops of the map that are no fight", () => {
         if (!r.ok) throw new Error(r.reason);
         expect(heldTo(client, c, o, engine.observe(r.state)), `${c.what} ${c.of} on ${key}`).toBeNull();
       }
-  });
-
-  // Regression (G2 integrator, 2026-12-12, screen.resize-sweep): her removal row wrapped by the window's width, so a
-  // resize across 1050 px moved a card a whole line. Its width is set by the cards alone, nine at most a line, even lines.
-  it("lays her removal row in lines set by its count of cards, never by the window's width", () => {
-    const s = frame(FRAME.trader);
-    const n = engine.observe(s).legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard").length;
-    const opened = storeOf(s);
-    opened.send({ kind: "local", msg: OPEN_REMOVAL });
-    const zone = pageOf(opened).match(/<div[^>]*data-zone="remove"[^>]*>/)?.[0] ?? "";
-    expect(zone).toContain(`width:${removeRowWidth(n)}px`);
-    expect(zone).not.toContain("max-width");
-    for (let k = 1; k <= 40; k++) {
-      const perLine = Math.floor((removeRowWidth(k) + 8) / (96 + 8));
-      const lines = Math.ceil(k / perLine);
-      expect(perLine, `${k}`).toBeLessThanOrEqual(REMOVE_LINE);
-      expect(lines, `${k}`).toBe(Math.ceil(k / REMOVE_LINE));
-      expect(perLine * lines - k, `${k}`).toBeLessThan(lines);
-    }
   });
 
   // Regression (A1 r2 verifier finding 4): after a removal the page stayed on the trader and still said she would take one
@@ -355,7 +336,7 @@ describe("the stops of the map that are no fight", () => {
     const page = pageOf(storeOf(r.state));
     expect(page).toContain(">Buy a card with gold.<");
     expect(page).not.toContain("take one out");
-    expect(page).not.toContain('data-zone="remove"');
+    expect(page).not.toContain('data-region="take-out"');
     // With gold that pays her removal and reaches nothing after it, on either shelf or among her keepsakes, her page stays
     // with Leave alone (ADDENDUM-12, 2026-12-19: the frame's own gold did this while she sold three cards; at half price
     // one stays in reach).
@@ -378,7 +359,7 @@ describe("the stops of the map that are no fight", () => {
     const short = pageOf(storeOf(poor));
     expect(short).toContain(`>Taking a card out of your deck costs ${price} gold.<`);
     expect(short).not.toContain("Buy a card");
-    expect(short).not.toContain('data-zone="remove"');
+    expect(short).not.toContain('data-region="take-out"');
   });
 });
 
