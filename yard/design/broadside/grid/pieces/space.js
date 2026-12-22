@@ -22,7 +22,7 @@ class World {
 }
 /** makeSpace(renderer): { scene, sun, aim(camera, x, z, reach), render(camera) } */
 export function makeSpace(R, { shadow = 2048 } = {}) {
-  const scene = new T.Scene(), dir = new T.Vector3(-0.62, 0.50, -0.60).normalize(), sun = new T.DirectionalLight('#fff0de', 3.4), fill = new T.HemisphereLight('#3a4250', '#8a97a8', 0.9), world = new World(R)
+  const scene = new T.Scene(), dir = new T.Vector3(-0.64, 0.64, -0.42).normalize(), sun = new T.DirectionalLight('#fff0de', 3.4), fill = new T.HemisphereLight('#56606f', '#8a97a8', 1.15), world = new World(R)
   R.toneMapping = T.AgXToneMapping; R.toneMappingExposure = 1.15; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; sun.castShadow = true; sun.shadow.mapSize.set(shadow, shadow); sun.shadow.normalBias = 0.25; sun.shadow.bias = -0.0004; scene.add(sun, sun.target, fill); scene.fog = new T.Fog('#33415c', 1e5, 2e5)
   // thin dust between the eye and the board, and below it: what is far lies behind more of it
   const n = 260, P = new Float32Array(n * 3), rnd = (i, k) => { const s = Math.sin(i * 91.7 + k * 47.3) * 43758.5; return s - Math.floor(s) }; for (let i = 0; i < n; i++) { P[i * 3] = rnd(i, 1) - 0.5; P[i * 3 + 1] = rnd(i, 2) - 0.5; P[i * 3 + 2] = rnd(i, 3) - 0.5 } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3))

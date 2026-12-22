@@ -5,9 +5,9 @@ import { shape, many, HULL, HOLLOW, LAMP, ENGINE, BAND, CELL, METRE, clamp, lerp
 const PI = Math.PI, H = PI / 2
 /** true lengths and widths in metres. Rules, tables and sounds read them here */
 export const METRES = {
-  fighters: { long: 24, wide: 18, what: 'nine fly as one; each is as long as a railway carriage' }, torpedo: { long: 160, wide: 44, what: 'longer than a tower of thirty floors is high' }, tug: { long: 60, wide: 48 },
-  bomber: { long: 260, wide: 225 }, corvette: { long: 300, wide: 300, what: 'its bow is a wall; the wings of it swing out' }, tow: { long: 330, wide: 230 }, rammer: { long: 350, wide: 270 }, layer: { long: 360, wide: 190 }, carrier: { long: 480, wide: 260 }, mines: { long: 36, wide: 36, what: 'twelve close a cell' },
-  her: { long: 6900, wide: 2600, what: 'a plain block in her place' }, turret: { long: 900, wide: 380, what: 'the house alone is 420' }, twin: { long: 900, wide: 800 }, hangar: { long: 900, wide: 900 }, claw: { long: 800, wide: 420 }, plating: { long: 940, wide: 100 }, thruster: { long: 900, wide: 500 }, anchor: { long: 520, wide: 440 },
+  fighters: { long: 24, wide: 18, what: 'nine fly as one; each is as long as a railway carriage' }, torpedo: { long: 160, wide: 44, what: 'longer than a tower of thirty floors is high' }, tug: { long: 60, wide: 48 }, tugs: { long: 60, wide: 500, what: 'six, that push as one' },
+  bomber: { long: 270, wide: 200, what: 'most of it is the bomb' }, corvette: { long: 300, wide: 300, what: 'its bow is a wall; the wings of it swing out' }, tow: { long: 330, wide: 230 }, rammer: { long: 350, wide: 270 }, layer: { long: 360, wide: 190 }, carrier: { long: 480, wide: 260 }, mines: { long: 36, wide: 36, what: 'twelve close a cell' },
+  her: { long: 6900, wide: 2600, what: 'a plain block in her place' }, turret: { long: 900, wide: 380, what: 'the dome alone is 420' }, twin: { long: 900, wide: 800 }, hangar: { long: 900, wide: 900 }, claw: { long: 800, wide: 420 }, plating: { long: 940, wide: 100 }, thruster: { long: 900, wide: 500 }, anchor: { long: 520, wide: 440 },
   person: { long: 1.8 }, tower: { long: 120, what: 'thirty floors, lit' }, slice: { long: 1260, what: 'from her keel to her deck' },
 }
 export const COLS = 3, ROWS = 7, DECK = 18, KEEL = -45, FLIGHT = 9, FIELD = 12, LINKS = 46
@@ -34,22 +34,23 @@ function corvette(side) {
   const p = piece(side), cx = -7
   put(p, 'corvette', (g) => {
     g.is(HULL, 0.5).prism(both([[-7, 1.6], [-6.4, 2.3], [1.5, 2.7], [5.6, 1.7]]), -1.9, 1.7, { bev: 0.3, bb: 0.5, both: true }); g.is(HULL, 0.75).prism(pad(-5.2, 1.6, 1.4, 0.4), 1.7, 3, { bev: 0.12 }).prism(pad(-3, 0.2, 0.9, 0.3), 3, 4.4, { bev: 0.12 }); g.is(HULL).bar([-1.4, 4.4, 0], [-1.4, 6.2, 0], 0.08)
-    g.is(HULL, 0.12).prism(arc(cx, 14.6, -0.52, 0.52, 1.5), -3.6, 3.8, { bev: 0.25, bb: 0.25, both: true }); g.is(BAND).prism(arc(cx, 14.2, -0.44, 0.44, 0.7), 3.8, 3.95, { bev: 0 })
+    g.is(HULL, 0.12).prism(arc(cx, 14.6, -0.52, 0.52, 1.5), -3.6, 3.8, { bev: 0.25, bb: 0.25, both: true }); g.is(BAND).prism(arc(cx, 13.9, -0.44, 0.44, 0.3), 3.8, 3.95, { bev: 0 }); g.is(HULL); for (const a of [-0.42, -0.21, 0, 0.21, 0.42]) g.at(cx, 0, 0, -a, () => { g.box(13.7, -3, 0, 1.6, 6, 0.35).box(14.7, -2.2, 0, 0.5, 5, 0.5) })
     g.sides((s) => { g.is(HULL).pipe([[1, 0, s * 2], [4.6, 0, s * 5.4]], 0.5, 0.4, 6); g.is(HULL).at(-2.4, 0.2, s * 2.7, 0, () => g.lathe([[1.1, -0.6], [1.1, 0.5], [0.7, 1], [0, 1]], 12)); for (const d of [-0.35, 0.35]) g.pipe([[-2.4 + d, 0.4, s * 3], [-2.4 + d, 0.4, s * 5.4]], 0.17, 0.14, 6); g.bell(-7, -0.1, s * 1.15, 1.05, 1.1) })
   })
   p.wings = [-1, 1].map((s) => { const k = knot(p, cx, 0, 0); put(p, 'wing' + s, (g) => { g.is(HULL, 0.12).prism(arc(0, 13.05, s < 0 ? -0.5 : 0.06, s < 0 ? -0.06 : 0.5, 0.9, 8), -2.9, 3, { bev: 0.2, bb: 0.2, both: true }); g.is(BAND).prism(arc(0, 12.8, s < 0 ? -0.46 : 0.1, s < 0 ? -0.1 : 0.46, 0.4, 8), 3, 3.12, { bev: 0 }) }, { to: k }); return k })
   p.open = (k) => p.wings.forEach((w, i) => { w.rotation.y = (i ? -1 : 1) * 0.43 * k }); p.jets = [[-8, -0.1, -1.15, 1], [-8, -0.1, 1.15, 1]]; p.lamps = [[-1.4, 6.3, 0, 1.1]]; p.guns = [-1, 1].map((s) => [-2.4, 0.4, s * 5.4]); return p
 }
-export const BALL = 2.9
-const load = (g) => { g.is(HULL).ball(0, 0, 0, BALL, 22, 10); g.is(BAND).spun(0, 0, 0, [[BALL * 0.985, -0.5], [BALL * 1.02, -0.4], [BALL * 1.02, 0.4], [BALL * 0.985, 0.5]], 26); g.is(HOLLOW); for (const a of [0.9, 2.2, 3.9, 5.2]) g.at(Math.cos(a) * 1.7, 2.1, Math.sin(a) * 1.7, 0, () => g.lathe([[0.3, 0], [0.3, 0.35], [0, 0.35]], 8)); g.is(LAMP).ball(0, BALL, 0, 0.35, 8, 4) }
+export const BALL = 3.3
+/** the bomb: a ball with horns, as everybody has seen one */
+const load = (g) => { g.is(HULL).ball(0, 0, 0, BALL, 26, 12); const horn = (a, b) => { const d = [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)]; g.is(HULL).pipe([d.map((v) => v * BALL * 0.96), d.map((v) => v * (BALL + 0.95))], 0.42, 0.3, 8); g.is(BAND).ball(...d.map((v) => v * (BALL + 1)), 0.42, 8, 5) }; for (let i = 0; i < 6; i++) horn(i * PI / 3 + PI / 6, 0.12); for (let i = 0; i < 4; i++) horn(i * H, 0.86); g.is(LAMP).ball(0, BALL, 0, 0.4, 8, 4); g.is(HOLLOW).lathe([[BALL * 1.004, -0.12], [BALL * 1.012, 0], [BALL * 1.004, 0.12]], 26) }
 function bomber(side) {
   const p = piece(side)
   put(p, 'bomber', (g) => {
-    g.is(HULL, 0.45).prism(both([[-6, 3.8], [-5.4, 5.4], [-2.8, 5.6], [-1.6, 4.2], [-0.8, 1.4]]), -1.2, 1.1, { bev: 0.3, bb: 0.4, both: true }); g.is(HULL, 0.7).prism(pad(-5, -2.2, 1.7, 0.4), 1.1, 2.3, { bev: 0.12 }).prism(pad(-4.6, -3, 0.9, 0.2), 2.3, 3.3, { bev: 0.1 })
-    g.sides((s) => { const q = Array.from({ length: 8 }, (_, i) => { const a = 2.5 - i * 0.29; return [2.6 + Math.cos(a) * 3.85, 0, s * Math.sin(a) * 3.85] }); g.is(HULL).pipe([[-2, 0, s * 3.4], ...q], 0.62, 0.36, 8); g.is(BAND).box(-3.9, 1.1, s * 3.7, 3, 0.12, 0.7); g.is(HULL); for (const z of [1.45, 4]) g.bell(-6, 0, s * z, 0.95, 1.1) })
+    g.is(HULL, 0.45).prism(both([[-7, 2.4], [-6.4, 3.4], [-3.6, 3.6], [-2.4, 2.6], [-2, 1.2]]), -1.2, 1.1, { bev: 0.3, bb: 0.4, both: true }); g.is(HULL, 0.7).prism(pad(-6.2, -3.6, 1.4, 0.35), 1.1, 2.4, { bev: 0.12 }).prism(pad(-5.8, -4.3, 0.8, 0.2), 2.4, 3.4, { bev: 0.1 })
+    g.sides((s) => { g.is(HULL).pipe([[-3.6, 0, s * 2.6], [-2, -0.2, s * 4.4], [1.4, -0.5, s * 4.9], [4.6, -0.4, s * 4.6], [6.4, 0, s * 3.8]], 0.62, 0.34, 8); g.pipe([[1.6, -0.5, s * 4.9], [1.9, -0.4, s * 3.3]], 0.3, 0.26, 6); g.is(HULL); for (const z of [1.05, 2.9]) g.bell(-7, 0, s * z, 0.85, 1.1) })
   })
-  p.ball = put(p, 'load', load, { at: [2.6, 0, 0], size: 3 }); p.load = (k) => { p.ball.visible = k > 0.02; p.ball.scale.setScalar(Math.max(0.02, k)) }
-  p.jets = [-4, -1.45, 1.45, 4].map((z) => [-7, 0, z, 0.9]); p.lamps = [[-3.8, 3.5, 0, 1.1]]; return p
+  p.ball = put(p, 'load', load, { at: [2.2, 0, 0], size: 3 }); p.load = (k) => { p.ball.visible = k > 0.02; p.ball.scale.setScalar(Math.max(0.02, k)) }
+  p.jets = [-2.9, -1.05, 1.05, 2.9].map((z) => [-8, 0, z, 0.85]); p.lamps = [[-5, 3.6, 0, 1.1]]; return p
 }
 export const heavy = (side) => { const p = piece(side); put(p, 'load', load, { size: 3 }); return p }
 function carrier(side) {
@@ -65,7 +66,7 @@ function carrier(side) {
   p.open = (k) => { p.halves[0].position.z = -2.4 * k; p.halves[1].position.z = 2.4 * k; p.wide = k }; p.jets = [-5.2, -3, 3, 5.2].map((z) => [-13, -0.1, z, 1]); p.lamps = [[-5.4, 8.5, 4.3, 1.2]]; return p
 }
 /** two arms and a thumb that close round a thing; k: size */
-const claws = (p, k, at, to = p.sway) => { const c = knot(p, ...at, to), arm = (g, s) => { g.is(HULL).pipe([[0, 0, 0], [1.1, 0, s * 2.6], [3, 0, s * 3.7], [4.9, 0, s * 3.4], [5.9, 0, s * 2]].map((q) => q.map((v) => v * k)), 0.62 * k, 0.24 * k, 8); g.is(BAND).ball(3 * k, 0, s * 3.7 * k, 0.72 * k, 10, 6) }
+const claws = (p, k, at, to = p.sway) => { const c = knot(p, ...at, to), arm = (g, s) => { g.is(HULL).pipe([[0, 0, 0], [1.1, 0, s * 2.6], [3, 0, s * 3.7], [4.9, 0, s * 3.4], [6, 0, s * 2]].map((q) => q.map((v) => v * k)), 0.8 * k, 0.34 * k, 8); g.ball(1.1 * k, 0, s * 2.6 * k, 0.95 * k, 12, 6).ball(4.9 * k, 0, s * 3.4 * k, 0.7 * k, 12, 6); g.prism([[5.6, 2.9], [6.5, 1.9], [5.5, 0.5], [5.3, 1.9]].map(([x, z]) => [x * k, s * z * k]), -0.32 * k, 0.32 * k, { bev: 0.08 * k, both: true }); g.is(BAND).box(3.2 * k, 0.72 * k, s * 3.65 * k, 1.5 * k, 0.12 * k, 0.4 * k) }
   const l = [-1, 1].map((s) => put(p, `arm${s}-${k}`, (g) => arm(g, s), { to: c, size: 4 * k })); put(p, `palm${k}`, (g) => { g.is(HULL).ball(0, 0, 0, 1.05 * k, 14, 8); g.is(LAMP).ball(0.8 * k, 0, 0, 0.42 * k, 10, 6) }, { to: c, size: 4 * k }); c.shut = (q) => l.forEach((m, i) => { m.rotation.y = (i ? 1 : -1) * (0.34 * q - 0.12) }); c.shut(0); return c }
 function tow(side) {
   const p = piece(side)
@@ -80,7 +81,8 @@ function tow(side) {
 function rammer(side) {
   const p = piece(side)
   put(p, 'rammer', (g) => {
-    g.is(HULL).spun(0, 0, 0, [[0.9, 1], [2.1, 1.5], [2.45, 2.6], [2.35, 4.6], [1.75, 6.6], [0.8, 8.1], [0, 8.5]], 20); g.is(BAND).spun(0, 0, 0, [[2.35, 2.9], [2.56, 3], [2.5, 4], [2.3, 4.1]], 22); g.is(HULL, 0.5).spun(0, 0, 0, [[1.2, -5.4], [1.25, -2], [0.95, 1.2]], 14); g.is(HULL, 0.85).prism(pad(-4.2, -1.4, 0.75, 0.2), 1, 2.1, { bev: 0.1 })
+    const cut = (r) => Array.from({ length: 6 }, (_, i) => [Math.cos(i * PI / 3 + PI / 6) * r * 0.86, Math.sin(i * PI / 3 + PI / 6) * r]), along = (x0, x1, r, o) => g.at(0, 0, 0, [0, 0, -H], () => g.prism(cut(r), x0, x1, { bev: 0, both: true, ...o })); g.is(HULL); along(1.2, 2, 2, { taper: -0.7 }); along(2, 4.6, 2.7, { taper: 0.15 }); along(4.6, 8.5, 2.52, { taper: 2.05 }); along(4.3, 4.75, 2.78, {}); g.is(BAND); g.sides((s) => g.box(3.1, 2.3, s * 0.62, 1.7, 0.12, 0.3)); g.is(HULL)
+    g.is(HULL, 0.5).spun(0, 0, 0, [[1.2, -5.4], [1.25, -2], [0.95, 1.2]], 14); g.is(HULL, 0.85).prism(pad(-4.2, -1.4, 0.75, 0.2), 1, 2.1, { bev: 0.1 })
     g.sides((s) => { g.is(HULL).prism([[2.2, 0.8], [-4.6, 5.8], [-6.6, 5.8], [-1.8, 0.8]].map(([x, z]) => [x, s * z]), -0.45, 0.45, { bev: 0.15, bb: 0.15, both: true }); g.spun(-5.2, 0, s * 5.8, [[0.95, -2.2], [1.1, -0.6], [0.95, 1.6], [0.3, 3]], 14); g.bell(-7.2, 0, s * 5.8, 1.25, 1.4) }); g.bell(-5.4, 0, 0, 1.55, 1.7)
   })
   p.jets = [[-8.6, 0, -5.8, 1.2], [-7.1, 0, 0, 1.5], [-8.6, 0, 5.8, 1.2]]; p.lamps = [[-2.6, 2.5, 0, 1.1]]; return p
@@ -109,13 +111,15 @@ function torpedo(side) {
   put(p, 'torpedo', (g) => { g.is(HULL).spun(0, 0, 0, [[0.42, -3.6], [0.62, -3], [0.62, 2.4], [0.5, 3.4], [0.2, 3.9]], 14); g.is(BAND).spun(0, 0, 0, [[0.6, 1.2], [0.69, 1.25], [0.69, 2.1], [0.6, 2.15]], 14); g.is(LAMP).ball(3.85, 0, 0, 0.24, 8, 5); g.is(HULL); for (const a of [0.785, 2.356, 3.927, 5.498]) g.at(0, 0, 0, [a, 0, 0], () => g.prism([[-3.7, 0.5], [-3.7, 1.15], [-3, 1.15], [-1.9, 0.5]], -0.06, 0.06, { bev: 0.02, both: true })); g.bell(-3.6, 0, 0, 0.5, 0.6) }, { size: 1.5 })
   p.jets = [[-4.2, 0, 0, 0.6]]; p.lamps = [[4, 0, 0, 1.6]]; return p
 }
-function tug(side) {
-  const p = piece(side)
-  put(p, 'tug', (g) => {
+const pusher = (g) => {
     g.is(HULL, 0.4).prism(both([[-1.1, 0.62], [-0.8, 0.86], [0.7, 0.86], [1.1, 0.66]]), -0.5, 0.35, { bev: 0.1, bb: 0.18, both: true }); g.is(HOLLOW).prism(arc(-0.6, 2.05, -0.62, 0.62, 0.3, 8), -0.62, 0.5, { bev: 0.08, bb: 0.08, both: true }); g.is(BAND).prism(arc(-0.6, 1.8, -0.5, 0.5, 0.12, 8), 0.5, 0.54, { bev: 0 })
     g.is(HULL, 0.95).prism(pad(-0.5, 0.45, 0.4, 0.12), 0.35, 0.8, { bev: 0.04 }).prism(pad(-0.2, 0.4, 0.3, 0.1), 0.8, 1.05, { bev: 0.03 }); g.is(HULL).bar([-0.25, 1, 0], [-0.25, 1.55, 0], 0.025); g.sides((s) => { g.is(HULL).pipe([[-0.6, 0, s * 0.8], [-0.6, 0, s * 1.05]], 0.12, 0.12, 6); g.spun(-0.55, 0, s * 1.1, [[0.2, -0.5], [0.24, 0], [0.12, 0.42]], 10); g.bell(-1.05, 0, s * 1.1, 0.24, 0.26); g.rail([[-1, s * 0.78], [0.7, s * 0.78]], 0.35, 0.06, 0.12) }); g.bell(-1.1, -0.05, 0, 0.5, 0.55)
-  }, { size: 0.9 })
-  p.jets = [[-1.5, 0, -1.1, 0.25], [-1.6, -0.05, 0, 0.5], [-1.5, 0, 1.1, 0.25]]; p.lamps = [[-0.25, 1.6, 0, 0.5]]; return p
+  }
+function tug(side) { const p = piece(side); put(p, 'tug', pusher, { size: 0.9 }); p.jets = [[-1.5, 0, -1.1, 0.25], [-1.6, -0.05, 0, 0.5], [-1.5, 0, 1.1, 0.25]]; p.lamps = [[-0.25, 1.6, 0, 0.5]]; return p }
+/** six that go in a shallow wedge and lean in one line. k: how much of a line */
+function tugs(side) {
+  const p = piece(side), m = put(p, 'tug', pusher, { n: 6, size: 0.9 }), M = new T.Matrix4(); p.jets = []; p.lamps = []
+  p.line = (k) => { p.spots = [0, 1, 2, 3, 4, 5].map((i) => { const z = (i - 2.5) * 4.4; return [-Math.abs(i - 2.5) * 1.5 * (1 - k), 0, z] }); p.spots.forEach((s, i) => { m.setMatrixAt(i, M.makeTranslation(...s)); p.jets[i] = [s[0] - 1.6, -0.05, s[2], 0.6]; p.lamps[i] = [s[0] - 0.25, 1.6, s[2], 0.8] }); m.instanceMatrix.needsUpdate = true }; p.line(0); return p
 }
 
 // ---------------------------------------------------------------- she: a plain block in her place, and what is bolted on her
@@ -127,7 +131,10 @@ function her(side) {
 const base = (g, r, y = 1.6) => { g.is(HULL).lathe([[r, 0], [r, y - 0.4], [r - 0.4, y], [0, y]], 40); g.is(HOLLOW).lathe([[r - 1.4, y], [r - 1.4, y + 0.05], [0, y + 0.05]], 36); g.is(HULL) }
 const gun = (g, len, r) => { g.is(HULL).spun(0, 0, 0, [[r * 1.45, 0], [r * 1.45, len * 0.2], [r * 1.15, len * 0.23], [r * 1.1, len * 0.52], [r * 0.9, len * 0.54], [r * 0.82, len * 0.94], [r * 1.05, len * 0.95], [r * 1.05, len]], 16); g.is(HOLLOW).spun(0, 0, 0, [[r * 0.66, len], [r * 0.6, len + 0.02], [0, len + 0.02]].slice(1), 14); g.is(HULL) }
 function guns(side, spec) { const p = piece(side); spec.base(p); p.top = knot(p, 0, spec.y, 0); p.barrels = spec.at.map(([x, y, z]) => { const m = put(p, `gun${spec.len}`, (g) => gun(g, spec.len, spec.r), { at: [x, y, z], to: p.top }); m.home = x; return m }); p.muzzles = spec.at.map(([x, y, z]) => [x + spec.len, y, z]); p.aim = (a, kick = 0) => { p.top.rotation.y = -a; p.barrels.forEach((m, j) => { m.position.x = m.home - (Array.isArray(kick) ? kick[j] ?? 0 : kick) * spec.len * 0.2 }) }; p.part = true; return p }
-const turret = (side) => guns(side, { y: 1.6, len: 24, r: 1.3, at: [-4.8, 0, 4.8].map((z) => [9, 3.6, z]), base: (p) => { put(p, 'ring', (g) => base(g, 12)); p.house = (top) => put(p, 'house', (g) => { g.is(HULL, 0.3).prism(both([[-10.5, 6.6], [-8.8, 8.6], [5.5, 8.6], [10.5, 6.2]]), 0, 7, { bev: 0.5, taper: 0.9 }); g.is(HULL, 0.85).prism(both([[-9.4, 3.2], [-9.4, 4], [-4.6, 4], [-4.6, 3.2]]), 7, 9, { bev: 0.15 }); g.is(BAND).box(1.4, 7, 0, 7, 0.16, 1); g.is(HULL); g.sides((s) => g.box(3, 7, s * 6.4, 2.4, 1.6, 1.4)) }, { to: top, size: 7 }) } })
+const turret = (side) => guns(side, { y: 1.6, len: 25, r: 1.25, at: [-3.9, 0, 3.9].map((z) => [8, 4.4, z]), base: (p) => { put(p, 'ring', (g) => base(g, 12.6)); p.house = (top) => put(p, 'dome', (g) => { // a dome with a slot in it, as over a great telescope
+  const R = 10.5, n = 12, d = (q) => [Math.cos(q) * R, 3 + Math.sin(q) * 7.6]; g.is(HULL, 0.8).lathe([[R + 0.5, 0], [R + 0.5, 2.6]], 40); g.is(HULL).lathe([[R + 0.5, 2.6], [R + 0.7, 2.7], [R + 0.7, 3], [R, 3]], 40); g.lathe(Array.from({ length: n + 1 }, (_, i) => d(i / n * 1.42)), 40); g.lathe([[1.6, 10.4], [1.6, 11.6], [1.2, 12], [0, 12]], 16); g.is(LAMP).lathe([[1.63, 10.9], [1.63, 11.2]], 16)
+  g.is(HULL); for (let i = 0; i < 12; i++) { const a = i * PI / 6 + PI / 12; if (Math.cos(a) > 0.75) continue; g.pipe(Array.from({ length: 7 }, (_, j) => { const [r, y] = d(j / 6 * 1.4); return [Math.cos(a) * r, y, Math.sin(a) * r] }), 0.24, 0.2, 5) }
+  g.is(HULL).box(7.2, 2.4, 0, 6.6, 5, 13.2, { bev: 0.5 }); g.is(HOLLOW).box(10.6, 3, 0, 0.2, 3.4, 11.8); g.is(BAND); g.sides((s) => g.box(7.2, 7.4, s * 5.6, 5, 0.14, 0.36)) }, { to: top, size: 7 }) } })
 const twin = (side) => guns(side, { y: 1.6, len: 30, r: 0.95, at: [-13, -9.8, 9.8, 13].map((z) => [2, 3.2, z]), base: (p) => { put(p, 'plate', (g) => base(g, 21)); p.house = (top) => put(p, 'twins', (g) => { g.sides((s) => { g.at(0, 0, s * 11.4, 0, () => { g.is(HULL, 0.3).prism(pad(-9, 5, 4.4, 1.2), 0, 5.6, { bev: 0.4, taper: 0.5 }); g.is(BAND).box(-2.4, 5.6, 0, 7, 0.16, 0.9) }) }); g.is(HULL, 0.7).prism(pad(-11, -3, 4, 1), 0, 8, { bev: 0.3, taper: 0.3 }); g.is(HULL).box(-4, 0, 0, 6, 2.4, 14) }, { to: top, size: 7 }) } })
 const armed = (f) => (side) => { const p = f(side); p.house(p.top); return p }
 function hangar(side) {
@@ -163,7 +170,15 @@ function anchor(side) {
 // ---------------------------------------------------------------- what everybody knows the size of
 function person() { const p = piece('you'); put(p, 'person', (g) => { const m = METRE; g.is(HOLLOW); g.sides((s) => g.pipe([[0, 0, s * 0.1 * m], [0, 0.85 * m, s * 0.09 * m]], 0.075 * m, 0.09 * m, 6)); g.is(BAND).pipe([[0, 0.82 * m, 0], [0, 1.45 * m, 0]], 0.17 * m, 0.2 * m, 8); g.sides((s) => g.pipe([[0, 1.4 * m, s * 0.24 * m], [0.05 * m, 0.8 * m, s * 0.27 * m]], 0.06 * m, 0.05 * m, 5)); g.is(HULL).ball(0, 1.65 * m, 0, 0.13 * m, 10, 6) }, { size: 0.05 }); return p }
 function tower() { const p = piece('you'); put(p, 'tower', (g) => { g.is(HULL, 0.8).box(0, 0, 0, 1.6, 6, 1.2, { bev: 0.03 }); g.is(HULL).box(0, 6, 0, 0.7, 0.3, 0.6); g.bar([0.2, 6.2, 0], [0.2, 7, 0], 0.02) }, { size: 1.2 }); p.lamps = [[0.2, 7.05, 0, 0.3]]; return p }
-function slice() { const p = piece('you'); put(p, 'slice', (g) => { const L = 60; g.is(HULL, 0.45).box(0, 0, 0, L, 21, 30, { bev: 0.5 }).box(0, 25, -1, L, 38, 28, { bev: 0.8 }); g.is(HOLLOW).box(0, 20, -2, L, 6, 25); for (let i = 0; i < 9; i++) { g.is(HOLLOW).box(-L / 2 + 5 + i * 6.3, 34, 13, 3.4, 3.4, 0.2); g.is(HULL).spun(-L / 2 + 5 + i * 6.3, 35.7, 13, [[1.3, 0], [1.1, 4.2], [0.7, 4.2]], 12, -H) } g.is(LAMP).box(0, 24.6, 9, L, 0.25, 0.4); g.is(BAND).box(0, 60.4, 13, L, 0.7, 0.12) }, { size: 14 }); return p }
+const SIDE = [[0, 2], [3, 8], [9, 12.4], [20, 14.6], [23, 14], [23, 8.5], [26, 8.5], [26, 13.4], [31, 15.4], [40, 16], [50, 14.8], [58, 12], [63, 9]], skin = (y) => { const i = Math.max(1, SIDE.findIndex((q) => q[0] >= y && q !== SIDE[0])), [a, b] = [SIDE[i - 1], SIDE[i]]; return lerp(a[1], b[1], clamp((y - a[0]) / Math.max(0.001, b[0] - a[0]))) }
+/** cut out of her as one cuts a cake: her skin in front, and on the cut every deck from keel to roof, with halls four decks high */
+function slice() {
+  const p = piece('you'), L = 60; put(p, 'slice', (g) => {
+    g.is(HULL, 0.42).at(0, 0, 0, [0, 0, -H], () => g.prism([...SIDE, [63, -16], [0, -16]].map(([y, z]) => [-y, z]), -L / 2, L / 2, { bev: 0, both: true, top: { r: 1 / 8, m: 0 } })); g.is(HOLLOW).at(-L / 2 - 0.02, 0, 0, [0, 0, -H], () => g.flat([...SIDE, [63, -16], [0, -16]].map(([y, z]) => [-y, z]), -0.02, g.K, -1))
+    const r = (i, k) => { const s = Math.sin(i * 12.99 + k * 78.2) * 43758.5; return s - Math.floor(s) }, X = -L / 2 - 0.1; let i = 0; for (let y = 1; y < 62; y += 1.5) { g.is(HULL).box(X, y - 0.14, (skin(y) - 17.2) / 2, 0.3, 0.14, skin(y) + 14.8); let z = skin(y + 0.7) - 0.9; while (z > -15.4) { i++; const w = 0.7 + 3.4 * r(i, 1) ** 2, on = r(i, 2) < 0.62; if (on && z - w > -15.6) { g.is(LAMP).box(X, y + 0.92 + 0.1 * r(i, 3), z - w / 2, 0.1, 0.16 + 0.12 * r(i, 4), w * 0.8) } g.is(HULL).box(X, y, z - w - 0.06, 0.24, 1.36, 0.12); z -= w + 0.12 } }
+    for (const [y, z, h, w] of [[8.5, 3, 6, 9], [29.5, 1, 7.5, 13], [47.5, -2, 6, 10]]) { g.is(HOLLOW).box(X - 0.12, y, z, 0.2, h, w); g.is(HULL).box(X - 0.2, y - 0.2, z, 0.4, 0.3, w + 0.6).box(X - 0.2, y + h, z, 0.4, 0.3, w + 0.6); g.is(LAMP); for (let q = 0; q < 7; q++) g.box(X - 0.24, y + h - 0.7, z - w / 2 + (q + 0.5) * w / 7, 0.06, 0.3, w / 7 * 0.5) }
+    g.is(LAMP).box(0, 25.7, 9.4, L, 0.22, 0.3); for (const y of [16, 35.4, 54]) { const z = skin(y); g.is(HULL).box(0, y - 0.3, z + 0.15, L, 0.3, 1).is(LAMP).box(0, y + 0.5, z + 0.03, L, 0.12, 0.1) } g.is(HULL).box(0, 63, 8.2, L, 0.5, 0.5); g.is(BAND).box(0, 59.7, skin(59.7) + 0.12, L, 0.36, 0.14)
+    for (let k = 0; k < 9; k++) { const x = -L / 2 + 5 + k * 6.3, z = skin(42); g.is(HULL).box(x, 39.6, z - 0.4, 4.6, 5, 1.6, { bev: 0.3 }); g.is(HOLLOW).box(x, 40.5, z + 0.35, 3.3, 3.2, 0.2); g.is(HULL).spun(x, 42.1, z, [[1.15, 0], [1.05, 3.4], [1.2, 3.5], [1.2, 4], [0.8, 4]], 14, -H) } }, { size: 14 }); return p }
 
-export const MODELS = { fighters, corvette, bomber, carrier, tow, rammer, layer, torpedo, tug, mines, her, turret: armed(turret), twin: armed(twin), hangar, claw, plating, thruster, anchor, person, tower, slice }
+export const MODELS = { fighters, corvette, bomber, carrier, tow, rammer, layer, torpedo, tug, tugs, mines, her, turret: armed(turret), twin: armed(twin), hangar, claw, plating, thruster, anchor, person, tower, slice }
 export { T, clamp, lerp }
