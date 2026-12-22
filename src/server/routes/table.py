@@ -57,12 +57,14 @@ class Seated:
 
     async def _drive(self) -> None:
         try:
-            while await asyncio.to_thread(self.match.foe_step):
-                self.tell()
+            try:
+                while await asyncio.to_thread(self.match.foe_step):
+                    self.tell()
+            finally:
+                await self.save()
         except Exception:
             log.exception("the bot's turn broke in match %s", self.match.id)
-        finally:
-            await self.save()
+        finally:  # whatever happened, nobody goes on waiting
             asyncio.get_running_loop().call_soon(self.tell)
 
     async def save(self) -> None:
@@ -293,7 +295,9 @@ async def undo(match_id: str, ask: At) -> dict[str, Any]:
     seated = await _at(match_id)
     async with seated.lock:
         refused = "Not now" if seated.thinking or watched(seated) else await asyncio.to_thread(seated.match.undo)
-        await seated.save()
+        if refused is None:
+            await seated.save()
+            seated.tell()
         return {**_page(seated, ask.at), "refused": refused}
 
 

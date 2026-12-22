@@ -5786,66 +5786,28 @@ def the_apprentices_folly_setup(obj: GameObject, state: GameState) -> list[Inter
 
 
 def johann_apprentice_sorcerer_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """Look at top of library; once-per-turn cast instant/sorcery from top.
+    """Once each turn, you may cast an instant or sorcery spell from the top of your library."""
+    [permission] = make_castable_from_library_top(obj)
+    on_top = permission.filter
 
-    W7 wires the cast-from-top permission via cast_permission. The "look at
-    top" allowance is a UI/visibility concern (handled by the harness for
-    AI / human alike), and the once-per-turn limiter is enforced via a
-    watcher that ends the permission for the rest of the turn.
-    """
-    interceptors = make_castable_from_library_top(obj, duration='permanent')
+    def is_one(card) -> bool:
+        return card is not None and bool(card.characteristics.types & {CardType.INSTANT, CardType.SORCERY})
 
-    # Once-per-turn: when a spell is cast from the top of the library that
-    # was permitted by Johann, mark turn_data and let the per-turn check
-    # gate the next attempt. We piggy-back on state.turn_data with a
-    # well-known key.
-    def cast_filter(event: Event, state: GameState) -> bool:
-        if event.type not in (EventType.CAST, EventType.SPELL_CAST):
-            return False
-        cast_id = event.payload.get('card_id') or event.payload.get('spell_id')
-        if not cast_id:
-            return False
-        cast_obj = state.objects.get(cast_id)
-        if cast_obj is None or cast_obj.controller != obj.controller:
-            return False
-        # We can't easily inspect the source zone after the move-to-stack
-        # has occurred; instead we observe whether the card was cast this
-        # turn from a non-HAND zone (proxy: was on the library top before
-        # the cast). The marker is only set by Johann's own permission via
-        # the once_used flag below.
-        return True
+    def may_cast(event: Event, state: GameState) -> bool:
+        return (obj.id not in state.turn_data.get('johann_cast', ())
+                and is_one(state.objects.get(event.payload.get('card_id'))) and on_top(event, state))
 
-    def cast_handler(event: Event, state: GameState):
-        # Mark Johann as having permitted a cast this turn; the filter on
-        # the cast-permission interceptor below blocks further uses.
-        state.turn_data.setdefault('_w7_johann_used_by', set()).add(obj.controller)
+    def was_cast(event: Event, state: GameState) -> bool:
+        return (event.type == EventType.CAST and event.payload.get('from_zone_type') == ZoneType.LIBRARY
+                and event.payload.get('caster') == obj.controller and is_one(state.objects.get(event.payload.get('card_id'))))
+
+    def that_was_it(event: Event, state: GameState) -> InterceptorResult:
+        state.turn_data.setdefault('johann_cast', set()).add(obj.id)
         return InterceptorResult(action=InterceptorAction.PASS)
 
-    # The permission holds for an instant or sorcery, until one was cast.
-    primary = interceptors[0]
-    original_filter = primary.filter
-
-    def gated_filter(event: Event, state: GameState) -> bool:
-        if obj.controller in (state.turn_data.get('_w7_johann_used_by') or ()):
-            return False
-        card = state.objects.get(event.payload.get('card_id'))
-        if card is None or not card.characteristics.types & {CardType.INSTANT, CardType.SORCERY}:
-            return False
-        return original_filter(event, state)
-
-    primary.filter = gated_filter
-
-    interceptors.append(Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=cast_filter,
-        handler=cast_handler,
-        duration='while_on_battlefield',
-    ))
-
-    return interceptors
+    permission.filter = may_cast
+    return [permission, Interceptor(id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT,
+                                    filter=was_cast, handler=that_was_it, duration='while_on_battlefield')]
 
 
 def likeness_looter_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
