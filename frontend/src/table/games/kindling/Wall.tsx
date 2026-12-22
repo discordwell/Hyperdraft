@@ -72,8 +72,12 @@ function Shadow({ who, id, b, was, lights, form, tint, spot }: {
   const wide = Math.min(width, plan.wide ? 440 : 196);
   const tall = (wide / width) * height;
   const move = who === 'you' ? play.table.moves.find((o) => o.kind === 'grow' && o.source === id && o.placement === `form_${b.form}`) : undefined;
-  const { aimed } = play;
-  const grows = aimed?.kind === 'grow' ? aimed.source === id && aimed.placement === `form_${b.form}` : aimed?.kind === 'play' && aimed.targets[0] === id && formOf(aimed) === b.form;
+  // Let go over it, the shadow keeps its face until the creature steps in.
+  const aimed = play.aimed ?? (play.sent ? play.preview?.move : null);
+  const { coming } = play.table;
+  const step = aimed ?? (coming?.by === who ? coming : null);
+  const grows = (step?.kind === 'grow' && step.source === id && step.placement === `form_${b.form}`)
+    || (aimed?.kind === 'play' && aimed.targets[0] === id && formOf(aimed) === b.form);
   const mirror = turned(b.form, half.faces);
   const [fx, fy, fr] = m.face ?? [0.5, 0.25, 0.1];
   const head = { y: (s.y + fy * s.h) * tall, r: Math.max(fr * s.h * tall, plan.wide ? 26 : 11) };

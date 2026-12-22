@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { BoardProps } from '../../module';
-import { usePlay } from '../../kit';
+import { MoveButton, usePlay } from '../../kit';
 import { Corridor, HallLight } from './Corridor';
 import { Face } from './Face';
 import { House, HouseLight } from './House';
-import { Filters } from './marks';
+import { Filters, Sign } from './marks';
 import { Near } from './Near';
 import { site, type Site } from './plan';
 import { Reveal, Spread, usePaintings } from './Reveal';
@@ -46,8 +46,16 @@ function useLeaving<T>(now: T | null, ms: number): { shown: T | null; gone: bool
 function Asks() {
   const { board, table } = usePlay<Scp>(), q = board.question;
   if (q?.who === 'you' && table.yours) {
-    const card = board.cards[q.card];
-    return <div className="scp-asks"><span data-look={q.card}><Face id={q.card} card={card} size="tiny" /></span><p><b>{card?.name}</b>{card?.text}</p></div>;
+    const card = board.cards[q.card], answers = q.kind === 'press' ? table.moves : []; // both stand here, side by side; the cell shows too
+    return (
+      <div className="scp-asks">
+        <span data-look={q.card}><Face id={q.card} card={card} size="tiny" /></span>
+        <div>
+          <p><b>{card?.name}</b>{answers.length ? 'What do they get?' : card?.text}</p>
+          {answers.length > 0 && <div className="scp-answers">{answers.map((m) => <MoveButton key={m.id} move={m} twice className="scp-tape"><Sign is={m.placement ? 'eye' : 'coin'} />{m.label}</MoveButton>)}</div>}
+        </div>
+      </div>
+    );
   }
   if (table.moves.some((m) => m.kind === 'drop')) return <div className="scp-asks"><p><b>You may keep {board.you.hand_limit} cards</b>Carry {board.you.hand_size - board.you.hand_limit === 1 ? 'one' : board.you.hand_size - board.you.hand_limit} out of your hand to throw away.</p></div>;
   return null;
@@ -72,7 +80,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const onFlame = useCallback((at: { x: number; y: number } | null) => setFlame(at), []);
   const inside = scene.shown !== null && !scene.gone;
   return (
-    <div ref={own} className="scp" data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-carrying={flame ? '' : undefined}>
+    <div ref={own} className="scp" data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
       <Filters />
       <div className="scp-dive" style={dive}>
         <HouseLight s={s} flame={flame} on={!inside} />

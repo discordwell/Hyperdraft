@@ -37,10 +37,10 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
   const turned = !!board.chain.length && table.beats.some((b) => (b as { what?: string }).what === 'answer') ? board.chain[board.chain.length - 1].by : undefined;
   const carries = !!hold?.source && board.you.monsters.includes(hold.source);
   const lands = !!hold?.source && ['you.monsters', 'you.backs'].some((path) => zone(path).some((c) => c.ghost && c.id === hold.source));
-  const over = table.over, sun = board.active === 'you' ? 'noon' : 'dusk';
+  const picks = !!hold || board.asks?.asked === 'you', over = table.over, sun = board.active === 'you' ? 'noon' : 'dusk';
   return (
     <div
-      className="yg-court" data-sun={sun} data-asked={asked ? '' : undefined} data-carry={carries ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
+      className="yg-court" data-sun={sun} data-asked={asked ? '' : undefined} data-carry={carries ? '' : undefined} data-picks={picks ? '' : undefined} data-lands={lands ? '' : undefined} data-reads={asked && looking && !looking.pinned && answers.includes(looking.id) ? '' : undefined} data-fight={fight ? '' : undefined}
       data-turned={turned} data-over={over ? '' : undefined} data-chain={board.chain.length ? '' : undefined}
     >
       <img className="yg-floor" src={FLOORS[court.floor.name]} alt="" draggable={false} style={{ left: court.floor.left, top: court.floor.top, width: court.floor.width, height: court.floor.height }} />
@@ -99,7 +99,7 @@ export function Table({ board }: BoardProps<DuelBoard>) {
   const dull = !!table.shows && ((table.coming?.by === 'you' && !table.watching && ['set', 'summon'].includes(table.coming.kind)) || (!table.shows.fresh && !!(table.coming?.board.cards[table.shows.id] as { hidden?: true } | undefined)?.hidden));
   return (
     <Place3.Provider value={court}>
-      <div ref={own} className="yg" data-phone={court.phone ? '' : undefined} data-dull={dull ? '' : undefined} style={{ '--s': `${court.s}px` } as CSSProperties}><Scene board={board} court={court} /></div>
+      <div ref={own} className="yg" data-phone={court.phone ? '' : undefined} data-dull={dull ? '' : undefined} style={{ '--s': `${court.s}px`, '--yg-line': `${court.controls.top}px` } as CSSProperties}><Scene board={board} court={court} /></div>
     </Place3.Provider>
   );
 }

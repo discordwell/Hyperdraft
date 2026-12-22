@@ -1,6 +1,7 @@
 """Kindling on the table: six decks, and the two rows of creatures as one side sees them."""
 from __future__ import annotations
 
+import time
 from typing import Any, Iterable, Optional
 
 from src.ai.core.port import Action
@@ -16,6 +17,7 @@ from src.table.games._ladder import deal_from
 from src.table.telling import short, value
 
 LINES = 10  # for an AI at the table to choose from
+AHEAD = 2  # turns a line is played on: the quick player defends badly, and after six it calls a match won that one in four still loses
 KIND = {C.KIN: "creature", C.CHARM: "charm", C.PLACE: "place"}
 MARKS = ("asleep", "held", "burns", "guard", "damage_up")  # what a round mark at a creature stands for
 
@@ -123,7 +125,7 @@ def board(game: KindlingGame, seat: str) -> dict[str, Any]:
             gives = _ghost_gives(st, form)
             cards[id] = {"name": f"Ghost of {form.name}", "form": form.id, "kind": "ghost", "size": words.size(form), "art": form.art,
                          "gives": list(gives), "haunt": _haunt(form.haunt),
-                         "text": f"Fed to a creature, it gives {words.lights(gives)}, and for good: {words.haunt(BOOK.haunts[form.haunt])}"}
+                         "text": f"Fed to a creature, it gives {words.lights(gives)}. That creature keeps this for good: {words.haunt(BOOK.haunts[form.haunt])}"}
         for id, card in s.pile:
             cards[id] = printed(card)
     for id, card in st.sides[me].hand:
@@ -238,10 +240,11 @@ class Kindling(TableGame):
         return [card.name for _, card in game.st.sides[SIDE[seat]].deck]
 
     def play_out(self, game: KindlingGame, seat: str, seed: int) -> float:
-        return play_on(game.st, SIDE[seat], bot_rng(seed))
+        return play_on(game.st, SIDE[seat], bot_rng(seed), AHEAD)
 
     def lines(self, game: KindlingGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         bot = self.bot(seat, deck, "hard", seed)
+        bot.clock = time.monotonic
         said = []
         for line, _ in bot.ranked(game.st, seconds)[:LINES]:
             world, moves = game.copied(), []

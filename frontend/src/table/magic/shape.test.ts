@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tell } from './rules';
-import { fightOf, weighed, type Combat, type Lane, type MagicBoard } from './shape';
+import { athome, fightOf, weighed, type Combat, type Lane, type MagicBoard } from './shape';
 
 const lane = (attacker: string, more: Partial<Lane> = {}): Lane => ({ attacker, at: 'p2', blockers: [], dies: false, kills: [], through: 1, ...more });
 const fight = (stage: Combat['stage'], ...lanes: Lane[]): Combat => ({ by: 'you', stage, lanes, result: null, could: [] });
@@ -13,6 +13,13 @@ describe('the fight in the middle of the table', () => {
 
   it('sends home whoever is taken back while it is laid out', () => {
     expect(weighed(fight('placing', lane('a'), lane('b')), fight('placing', lane('b')))?.lanes.map((l) => l.attacker)).toEqual(['b']);
+  });
+
+  it('shows whoever is being taken back at home only as a ghost, so that letting go there takes it back', () => {
+    const row = [{ id: 'a', ghost: false }, { id: 'b', ghost: false }];
+    const now = fight('attacked', lane('x', { blockers: ['b'] }));
+    expect(athome(row, now, now)).toEqual([row[0]]);
+    expect(athome(row, now, fight('attacked', lane('x')))).toEqual([row[0], { id: 'b', ghost: true }]);
   });
 
   it('keeps an attacker that a spell would take out in its place', () => {

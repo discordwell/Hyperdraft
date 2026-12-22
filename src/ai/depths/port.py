@@ -221,7 +221,7 @@ def _why_not(sea: Sea, listed: list[Move]) -> list[Action]:
             if boat.fresh:
                 why = "Launched this turn. It fires and moves from your next turn on, and can guard before that"
             elif not boat.loaded:
-                why = "It has fired and moved" if boat.moved else "It has fired"
+                why = "Its torpedo is gone until your next turn"
             elif not any(b.side != me and sea.seen(b) for b in sea.boats.values()):
                 why = "You see no enemy boat"
             else:

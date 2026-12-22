@@ -1,6 +1,6 @@
 ## The plan
 
-Launch high, dive a step a turn, and be paid for every step: Torpedoes, cards, damage. Each dive also hides the boat again. Crush-Depth Doctrine makes every dive 1 damage to their Flagship, and Dive Order is a dive for everybody. Twin Screws doubles what a boat does as it dives, not the doctrine.
+Launch high, dive a step a turn, and be paid for every step: Torpedoes, cards, damage. Each dive also hides the boat again. Crush-Depth Doctrine makes every dive free and 1 damage to their Flagship, and Dive Order is a dive for everybody. Twin Screws doubles what a boat does as it dives, not the doctrine.
 
 Leviathan goes down to Crush, where a look is dearest and a shot from the Surface loses 4, and mends 2 hull with each dive.
 

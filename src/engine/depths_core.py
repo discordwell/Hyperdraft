@@ -228,6 +228,8 @@ class Sea:
                 power += boat.depth
             if "ambush" in keys and not self.seen(boat):
                 power += AMBUSH
+            if "aircraft" in keys:
+                power -= sum(1 for b in self.boats.values() if "jammer" in b.card.keys and b.side != boat.side)
         if side.shots and boat.side == self.active:
             power += side.shots * (("pack" in keys) + self.standing(boat.side, "all pack"))
         for owner, source, aura in self.auras:
