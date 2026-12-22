@@ -456,6 +456,8 @@ export const GLYPHS = [
   "debt", "god-spin", "god-grind", "god-hands", "god-flip",
   // statuses on a foe, and her marks
   "strongbox", "dues", "lantern", "oath", "yanked", "grabbed", "roped", "whistled", "marked", "heckled", "framed",
+  // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
+  "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
   // intents, by the parties' wants (packet section 4) and their acts
   "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages",
   // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)
@@ -577,9 +579,9 @@ export const TERM = {
 
 /**
  * A map stop's kind as its term (`TERM.stop`): the act's first fight and a follow-up are fights, core's last stop the
- * boss; a kind with no term, null.
+ * boss; the undercity's fights are fights; a kind with no term, null.
  */
-export const stopTerm = (kind: string): string | null => (kind === "first" || kind === "again" ? TERM.stop.fight : kind === LAST_STOP ? TERM.stop.boss : ((TERM.stop as Readonly<Record<string, string>>)[kind] ?? null));
+export const stopTerm = (kind: string): string | null => (kind === "first" || kind === "again" || kind === "door" || kind === "under" ? TERM.stop.fight : kind === "under_hard" ? TERM.stop.hard : kind === LAST_STOP ? TERM.stop.boss : ((TERM.stop as Readonly<Record<string, string>>)[kind] ?? null));
 
 /**
  * What a card becomes at each upgrade a run can give it, as the faces it becomes, read from the pack's tiers (turn.tsx

@@ -25,7 +25,7 @@ import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
 import { FOES } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
-import { DEBT, GOD_TRICK_OF } from "../mechanics/types.ts";
+import { DEBT, GOD_TRICK_OF, type ManagementView } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { cardLineOf, kindOf } from "../mechanics/line/data.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
@@ -108,7 +108,7 @@ const PARTY_SCALE: Readonly<Record<PartyId, number>> = {
   turncoats: inScuffs(1.72),
   seers: inScuffs(1.12),
   collectors: inScuffs(1.47),
-  management: inScuffs(1.4),
+  undercity: inScuffs(1.4),
 };
 /** A foe the look sizes apart from its party (client/skin/pictures.ts `heights`). */
 const FOE_SCALE: Readonly<Record<string, number>> = {
@@ -681,6 +681,15 @@ export function debtChip(gods: Gods): StatusChip | null {
 /** A foe's name as the fight shows it, by uid. */
 const nameIn = (enc: EncounterView, uid: number): string => enc.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
 
+/** What the undercity's people are doing to her, as marks of hers (line/habits.ts `managementNow`). */
+export function managementChips(v: ManagementView): StatusChip[] {
+  return [
+    ...(v.worms > 0 ? [{ glyph: "worms", n: v.worms, tip: `Worms in your bearings: ${v.worms === 1 ? "one spin" : `${v.worms} spins`} of each landing ${v.worms === 1 ? "counts" : "count"} for nothing. Beat what they came from.` }] : []),
+    ...(v.hush === null ? [] : [{ glyph: "hush", n: v.hush.nth, tip: `Shh: ${v.hush.next ? "your next trick scores nothing." : `trick number ${v.hush.nth} each turn scores nothing.`}` }]),
+    ...(v.sign === null ? [] : [{ glyph: `no-${v.sign.kind}`, n: v.sign.hits, tip: `NO ${KIND_WORD[v.sign.kind].many.toUpperCase()}. Each one you play hits you for ${v.sign.hits}.` }]),
+  ];
+}
+
 /** Her marks as chips under her plate (the line's `marks`): Grabbed, Roped, Whistled, and the Bought's mark on her next landing. */
 export function markChips(mech: FightMech | null, enc: EncounterView): StatusChip[] {
   if (mech === null) return [];
@@ -693,6 +702,7 @@ export function markChips(mech: FightMech | null, enc: EncounterView): StatusChi
     ...(m.whistled ? [on("whistled", "You can't ride this turn.")] : []),
     ...(m.marked ? [on("marked", "Your next landing is a fifth smaller.")] : []),
     ...(m.heckled ? [on("heckled", `A trick of the same kind as the one before it scores nothing this turn.${mech.line.stale === null ? "" : ` Your last was a ${KIND_WORD[mech.line.stale].one}.`}`)] : []),
+    ...managementChips(mech.line.management),
   ];
 }
 

@@ -38,7 +38,20 @@ describe("a side road beside an act's page", () => {
       expect(rowOf(map, 1).filter((s) => s.to.includes(first!.id)), `seed ${n}`).toEqual([rowOf(map, 1).at(-1)]);
       expect(first!.to, `seed ${n}`).toEqual([second!.id]);
       expect(second!.to, `seed ${n}`).toEqual([rowOf(map, 4).at(-1)!.id]);
+      expect(rowOf(map, 4).at(-1)!.kind === second!.kind, `seed ${n}`).toBe(false);
       expect([first!.case, second!.case].sort(), `seed ${n}`).toEqual(BELOW.map((c) => c.id).sort());
+    }
+  });
+});
+
+describe("a side road with a way out before its end", () => {
+  const early: Game = { ...game, content: { ...game.content, map: { ...rules, detours: [{ act: 1, from: 2, road: ["below", "below"], ways: [0] }] } } };
+  it("goes on along the road or up to the page's next row, and has no fault of its own", () => {
+    for (const n of SEEDS) {
+      const map = mapOf(early, n);
+      const [first, second] = map.stops.filter((s) => s.detour);
+      expect(mapFaults(early, map), `seed ${n}`).toEqual([]);
+      expect(first!.to, `seed ${n}`).toEqual([rowOf(map, 3).filter((s) => s.detour !== true).at(-1)!.id, second!.id]);
     }
   });
 });

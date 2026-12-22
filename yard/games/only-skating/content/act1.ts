@@ -278,10 +278,10 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
   "a1-statue": ["spin", "grind"],
   "a1-bridge": ["hands", "flip"],
   // The undercity's storm drain is one long full pipe, so its spots favour spin and flip.
-  "a1-under-many": ["spin", "flip"],
+  "a1-under-robe": ["spin", "flip"],
   "a1-under-safety": ["flip", "spin"],
   "a1-under-hush": ["grind", "flip"],
-  "a1-under-no": ["spin", "flip"],
+  "a1-under-last": ["spin", "flip"],
   // The Pay Wagon runs on the Carver's power (story `gods.spin.bought`).
   "a1-boss": ["hands", "spin"],
   // Act 2: firsts spin 6, flip 4, grind 4, Hands 3; worn in all, flip 8, grind 8, Hands 8, spin 7.
@@ -369,10 +369,10 @@ const VOICES: Readonly<Record<string, readonly FoeKey[]>> = {
   clown: ["mummer"],
   reviewer: ["critic"],
   hanger: ["framer"],
-  brother: ["many"],
+  robe: ["many"],
   warden: ["inspector"],
   hush: ["quiet"],
-  "old-no": ["old_no"],
+  "refuser": ["old_no"],
   turncoat: ["oathless"],
   seer: ["seer"],
   taker: ["bailiff_spin", "bailiff_grind", "bailiff_hands", "bailiff_flip"],
@@ -540,14 +540,14 @@ export const ACT1_ROOMS: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a1-boss": ["pay_wagon"], // pay_wagon
   // The undercity: a clock that wants her down at once beside an inspector who takes only big landings, and a hush on her
   // third trick beside a trunk that eats what she does not play.
-  "a1-under-many": ["many"],
+  "a1-under-robe": ["many"],
   "a1-under-safety": ["bedtime", "inspector"],
   "a1-under-hush": ["quiet", "lost"],
-  "a1-under-no": ["old_no"],
+  "a1-under-last": ["old_no"],
 };
 
 /** What crawls out of a fight once its room is cleared: Brother Many's two Handfuls. */
-const ACT1_WAVES: Readonly<Record<string, NonEmpty<FoeKey>>> = { "a1-under-many": ["handful", "handful"] };
+const ACT1_WAVES: Readonly<Record<string, NonEmpty<FoeKey>>> = { "a1-under-robe": ["handful", "handful"] };
 
 /** Act 1, as the story's act card names it. Its midpoint is the nave, the plain fight nearest the act's middle row. */
 export function act1(): ActPack {

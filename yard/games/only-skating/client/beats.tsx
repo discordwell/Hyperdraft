@@ -48,6 +48,7 @@ import { SEEN_LINE } from "./fight.tsx";
 import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { forceOf, landedIn, landedOn, landingOn, playbackOf } from "./playback.ts";
+import { DIE, isBelow } from "./skin/below/index.ts";
 import { FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { weightOf as sceneWeight } from "./table.tsx";
 
@@ -161,6 +162,15 @@ const foesIn = (o: Observation | null | undefined) => (o?.screen.view === "encou
 function velvetIn(at: At): number | null {
   const v = foesIn(at.before ?? at.obs).find((x) => foeLineOf(playedBy(at.before ?? at.obs), x.enemy)?.role === "velvet");
   return v === undefined ? null : (v.uid as number);
+}
+
+/** How long one of the undercity's takes over its own end (skin/below/), and how much of it is watched before the replay goes on; a click cuts it short. */
+const END = { ms: 1250, watched: 1100 } as const;
+/** The end of a felled foe that has one of its own, played before it goes. */
+function endOf(e: Of<"defeated">, at: At): readonly Beat[] {
+  const of = [...foesIn(at.before), ...foesIn(at.obs)].find((f) => f.uid === e.enemy)?.enemy as string | undefined;
+  if (of === undefined || e.how === "fled" || at.level === "off" || !isBelow(of)) return [];
+  return [{ beat: "pose", who: FIG.foe(e.enemy), pose: DIE, as: "hit", ms: END.ms }, { beat: "hold", ms: END.watched, press: "ends" }];
 }
 
 /** A figure's weight, read where it stands: the step's first observation, then its last (a foe the step felled is gone from the last). */
@@ -506,7 +516,7 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
     case "defeated":
       // Velvet taken by the Receiver goes down into her shadow, not off the stage as a foe that flees (LN620).
-      return [{ beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at) }];
+      return [...endOf(e, at), { beat: "defeat", who: FIG.foe(e.enemy), how: e.how === "fled" && e.enemy !== velvetIn(at) ? "flee" : "fall", weight: weightOf(FIG.foe(e.enemy), at) }];
     case "cardMoved":
       return cardBeats(e, cue);
     case "turnStarted":

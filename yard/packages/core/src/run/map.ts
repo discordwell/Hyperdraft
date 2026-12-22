@@ -302,8 +302,12 @@ function withDetours(game: Game, act: ActNo, rules: MapRules, page: readonly Map
       const fits = (c: CaseId) => !dealt.has(c) && (rules.caseRows?.[c] ?? 0) <= row;
       const kase = rules.kinds[kind]?.dealt === "entered" ? null : (pool.find(fits) ?? pool[0] ?? null);
       if (kase !== null) dealt.add(kase);
-      const out = i + 1 < d.road.length ? id(row + 1) : rowOf({ stops }, row + 1).at(-1)?.id;
-      return { id: id(row), row, col: rowOf({ stops }, row).length, kind, case: kase, to: out === undefined ? [] : [out], detour: true };
+      // Out to the page: its last stop on the next row, one of another kind where the row has one (no two Stashes on end).
+      const page = rowOf({ stops }, row + 1);
+      const up = (page.filter((s) => s.kind !== kind).at(-1) ?? page.at(-1))?.id;
+      const last = i + 1 === d.road.length;
+      const to = [...(last || d.ways?.includes(i) === true ? [up] : []), ...(last ? [] : [id(row + 1)])].filter((x) => x !== undefined);
+      return { id: id(row), row, col: rowOf({ stops }, row).length, kind, case: kase, to, detour: true };
     });
     const door = rowOf({ stops }, d.from - 1).at(-1);
     if (door !== undefined) stops[stops.indexOf(door)] = { ...door, to: [...door.to, way[0]!.id] };
@@ -454,8 +458,9 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
     if (!reaches.has(s.id)) out.push(`${s.id} does not reach the last fight`);
   }
   // No crossing: between two rows, a stop left of another leads only to stops at or left of every stop the other leads to.
+  // A side road comes up under the page, so its ways out cross nothing.
   for (let r = 0; r < rules.rows; r++) {
-    const row = rowOf(map, r);
+    const row = rowOf(pageOf(map), r);
     for (let i = 0; i < row.length; i++)
       for (let k = i + 1; k < row.length; k++) {
         const left = Math.max(...row[i]!.to.map((t) => byId.get(t)?.col ?? 0));

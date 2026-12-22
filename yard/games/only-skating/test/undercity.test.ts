@@ -39,14 +39,14 @@ const plays = (s: GameState, keys: readonly string[]): GameState => keys.reduce(
 
 describe("what each of the Management does", () => {
   it("Brother Many comes apart: felled, two Handfuls crawl out and the fight goes on", () => {
-    const s = lined(start("a1-under-many"), 500);
+    const s = lined(start("a1-under-robe"), 500);
     const after = endTurn(game, s, `land:${uidOf(s, "many")}`).state;
     expect(after.screen.screen).toBe("encounter");
     expect(read(game, after).enc.enemies.map((e) => e.enemy)).toEqual([foe("handful"), foe("handful")]);
   });
 
   it("each Handful in her bearings takes a spin from a landing, and never more than it has", () => {
-    const s = lined(start("a1-under-many"), 500);
+    const s = lined(start("a1-under-robe"), 500);
     const under = endTurn(game, s, `land:${uidOf(s, "many")}`).state;
     const [a] = read(game, under).enc.enemies;
     const spinsOf = (n: number): number => landing(lined(under, 10, n), a!.uid as number).parts.find((p) => p.what === "spin")?.n ?? 0;
@@ -113,7 +113,7 @@ describe("what each of the Management does", () => {
   });
 
   it("Old No bans the kind she played most last turn, and each trick of it hits her", () => {
-    const s = start("a1-under-no");
+    const s = start("a1-under-last");
     const next = endTurn(game, plays(s, ["ollie_flip", "ollie"]), "ride").state;
     expect(managementNow(read(game, next), lineIn(game, next)).sign).toEqual({ kind: "flip", hits: habitN("old_no") });
     const hp = (x: GameState): number => read(game, x).run.hp;
@@ -137,7 +137,7 @@ describe("the road below the street", () => {
       expect(mapFaults(game, map), `seed ${n}`).toEqual([]);
       const below = map.stops.filter((s) => s.detour);
       expect(below.map((s) => s.kind), `seed ${n}`).toEqual(["door", "under", "stash", "under_hard"]);
-      expect([below[0]!.case, below[3]!.case]).toEqual([fight("a1-under-many"), fight("a1-under-no")]);
+      expect([below[0]!.case, below[3]!.case]).toEqual([fight("a1-under-robe"), fight("a1-under-last")]);
       seconds.add(below[1]!.case!);
       const aside = new Set(below.map((s) => s.id));
       const page = map.stops.filter((s) => !aside.has(s.id)).map((s) => ({ ...s, to: s.to.filter((t) => !aside.has(t)) }));
@@ -149,8 +149,8 @@ describe("the road below the street", () => {
   it("pays twice what the street does for the same kind of fight", () => {
     const run = initialRun(game, { seed: seed(1), difficulty: "hard" });
     const pay = (key: string) => rewardOf(game, run, game.content.cases[fight(key)]!, false).gold;
-    expect(pay("a1-under-many")).toBe(2 * pay("a1-sacks"));
-    expect(pay("a1-under-no")).toBe(2 * pay("a1-orders"));
+    expect(pay("a1-under-robe")).toBe(2 * pay("a1-sacks"));
+    expect(pay("a1-under-last")).toBe(2 * pay("a1-orders"));
   });
 });
 

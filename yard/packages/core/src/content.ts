@@ -1122,8 +1122,12 @@ export type MapRules = {
   readonly detours?: readonly Detour[];
 };
 
-/** A side road of an act (`MapRules.detours`): the row its first stop stands on, from 1 (rows count from 0), and the kind of each of its stops in order. */
-export type Detour = { readonly act: ActNo; readonly from: number; readonly road: NonEmpty<StopKind> };
+/**
+ * A side road of an act (`MapRules.detours`): the row its first stop stands on, from 1 (rows count from 0), and the kind
+ * of each of its stops in order. `ways`: the places in `road` (from 0) with a way out to the page's next row too, beside
+ * the road's own next stop, so a player may leave before its end.
+ */
+export type Detour = { readonly act: ActNo; readonly from: number; readonly road: NonEmpty<StopKind>; readonly ways?: readonly number[] };
 
 /**
  * A kind's count on an act's map (`MapRules.counts`): at least `least` stops of it and at most `most`, each reached from

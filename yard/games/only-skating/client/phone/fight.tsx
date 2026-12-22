@@ -35,8 +35,8 @@ import { game } from "../../content/index.ts";
 import { AIMED_LOOK, OWN_LAYER, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, playAt, playsOf, saidLine, spokenLines, stageDropLook } from "../fight.tsx";
 import { LandingCount } from "../sum.tsx";
 import { LINE_UID, LandMark, SkateMark, Sticker, landRect, landings, lineFace, offWords, skateEnd } from "../line.tsx";
-import { isStale } from "../fight.tsx";
-import { StaleStamp } from "../line.tsx";
+import { stampOf } from "../fight.tsx";
+import { HandStamp } from "../line.tsx";
 import type { FightLayout, Shape } from "../shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
@@ -341,10 +341,11 @@ export function PhoneFight(props: Props) {
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
+            const stamp = stampOf(h, mech);
             const face = (
               <>
                 <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine inSight={nameInSight(r, h.name)} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
-                {isStale(h, mech) && <StaleStamp left={4} top={Math.round(r.h * 0.58)} />}
+                {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.58)} />}
               </>
             );
             const off = () => setPressed((p) => (p === h.uid ? null : p));

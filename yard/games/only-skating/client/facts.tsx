@@ -38,7 +38,7 @@ import { INTRO } from "./intro.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, END, FIG, HUB, VALUE, ZONE, composeTag, godGlyph, mechOf, offerOf, partyOfMark, readEnd, readHub } from "./shape.tsx";
 import { bibleScene, seamFromContent } from "./slice.tsx";
-import { bailiffGod, intentOf } from "./table.tsx";
+import { bailiffGod, intentOf, managementChips } from "./table.tsx";
 
 /** `rest:<n>`: the rest page a rest of n health opens (views.tsx's own page, which the step to it opens). */
 export const RESTED_TAG = "rest";
@@ -147,6 +147,7 @@ export const facts: FactsTable<Shape> = {
       if (m.whistled) marks["whistled"] = 1;
       if (m.marked) marks["marked"] = 1;
       if (m.heckled) marks["heckled"] = 1;
+      for (const c of managementChips(mech.line.management)) marks[c.glyph] = c.n;
     }
     if (o.gods.owed.length > 0) marks["debt"] = o.gods.owed.length;
     const holds = (uid: number, enemy: string): Record<string, number> => {

@@ -175,13 +175,13 @@ export const FOES = {
   knight_captain: { party: "knights", act: 1, kind: "hard", sim: "unbending" },
   pay_wagon: { party: "conscripts", act: 1, kind: "boss", sim: "pay_wagon" },
   // The undercity, Act 1's side road. The simulation knew none of them.
-  many: { party: "management", act: 1, kind: "plain", sim: "none" },
-  handful: { party: "management", act: 1, kind: "plain", sim: "none" },
-  bedtime: { party: "management", act: 1, kind: "plain", sim: "none" },
-  quiet: { party: "management", act: 1, kind: "plain", sim: "none" },
-  inspector: { party: "management", act: 1, kind: "plain", sim: "none" },
-  lost: { party: "management", act: 1, kind: "plain", sim: "none" },
-  old_no: { party: "management", act: 1, kind: "hard", sim: "none" },
+  many: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  handful: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  bedtime: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  quiet: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  inspector: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  lost: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  old_no: { party: "undercity", act: 1, kind: "hard", sim: "none" },
   // Act 2, No Man's Land
   brute: { party: "brutes", act: 2, kind: "plain", sim: "greedygut" },
   crawler: { party: "swarm", act: 2, kind: "plain", sim: "teeming" },
@@ -236,7 +236,7 @@ export type FightSpec = {
 };
 
 /** The fight at the undercity's way in. */
-export const UNDER_DOOR = "a1-under-many";
+export const UNDER_DOOR = "a1-under-robe";
 
 /** The fight a new player's very first run opens on. */
 export const NEWCOMER = "a1-new-boots";

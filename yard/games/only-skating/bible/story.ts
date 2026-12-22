@@ -133,10 +133,10 @@ const cast: Bible["cast"] = [
   { id: "reviewer", name: "a critic", role: "minor" },
   { id: "hanger", name: "a picture framer", role: "minor" },
   // The undercity's: each keeps one petty rule of the Management's, and means it.
-  { id: "brother", name: "Brother Many", role: "minor" },
+  { id: "robe", name: "Brother Many", role: "minor" },
   { id: "warden", name: "the Inspector", role: "minor" },
   { id: "hush", name: "Quiet Please", role: "minor" },
-  { id: "old-no", name: "Old No", role: "minor" },
+  { id: "refuser", name: "Old No", role: "minor" },
 ];
 
 // ---- 3. The facts every run must see, each boss's reasons and the ties ---------------------------------------------
@@ -355,22 +355,22 @@ const act1: Scene[] = [
 // polite, and wrong. No war reaches here, and nobody wants her loot; they want her to stop.
 
 act1.push(
-  fight("a1-under-many", 1, 4, "Brother Many",
-    say("brother", "Do stop, dear. You're upsetting my face.", { when: "in an ochre robe, in the green light at the far end of the storm drain; there is no face in his hood, only what is standing in for one" }),
+  fight("a1-under-robe", 1, 4, "Brother Many",
+    say("robe", "Do stop, dear. You're upsetting my face.", { when: "in an ochre robe, in the green light at the far end of the storm drain; there is no face in his hood, only what is standing in for one" }),
     say("player", "Ew. Ew. Ew.", { when: "shaking out her shoes" }),
-    { meets: meet(["brother", "brother"]) }),
+    { meets: meet(["robe", "robe"]) }),
   fight("a1-under-safety", 1, 5, "Health and Safety",
     say("warden", "Wheels are a hazard. So are knees. We'll be taking both.", { when: "ticking a box, with every eye he has on her" }),
-    say("player", "So do I pass?"),
+    shown("On the form, in every box, a wheel mark."),
     { meets: meet(["warden", "warden"]) }),
   fight("a1-under-hush", 1, 5, "The Reading Room",
     say("hush", "Shh.", { when: "one long finger held up where a mouth would be" }),
-    say("player", "Sorry! SORRY!", { when: "over her shoulder, and it echoes" }),
+    shown("Far down the drain a trolley of wet books goes over, one at a time, for a long while."),
     { meets: meet(["hush", "hush"]) }),
-  hard("a1-under-no", 1, 8, "Old No",
-    say("old-no", "No.", { when: "filling the whole drain, under every NO SKATING sign there has ever been" }),
+  hard("a1-under-last", 1, 8, "Old No",
+    say("refuser", "No.", { when: "filling the whole drain, under every NO SKATING sign there has ever been" }),
     say("player", "Yes."),
-    { meets: meet(["old-no", "old-no"]) }),
+    { meets: meet(["refuser", "refuser"]) }),
 );
 
 // ---- 7.2 Act 2, No Man's Land ---------------------------------------------------------------------------------------
@@ -856,6 +856,8 @@ export const story: Bible = {
     { path: "page/key/rest", text: "Rest", story: false },
     { path: "page/key/shop", text: "Shop", story: false },
     { path: "page/key/boss", text: "Boss", story: false },
+    { path: "page/key/under", text: "Undercity", story: false },
+    { path: "page/key/under-hard", text: "Undercity, hard fight", story: false },
     // The turn's two ends, each on its button with what it does.
     { path: "fight/end-on-a-foe", text: "Land", story: false },
     { path: "fight/end-turn", text: "Ride on", story: false },
@@ -905,9 +907,9 @@ export const parties = {
   turncoats: { name: "the Oathless", trope: "the traitor knights", acts: [3], want: "her signed up to the gods, as they are", glance: "knights' armour split with cracks of dark light, swords gone black along the edge, and a paper to sign" },
   seers: { name: "the Forewarned", trope: "the space elves", acts: [3], want: "her turned back, from an end they have already seen", glance: "tall and thin, in long masks with the eyeholes too high, with long thin glaives" },
   // They come wherever a debt lands, in any act (T3's), and sit along the Last Park's rails (7.4; whom for is the rules').
-  // The undercity's (the owner's "cosmic horror shit from the 80s", above `a1-under-many`): old things that came up
+  // The undercity's (the owner's "cosmic horror shit from the 80s", above `a1-under-robe`): old things that came up
   // through the drains and found work with the council. Every NO SKATING sign in the city is theirs.
-  management: { name: "the Management", trope: "the cosmic horror under the city", acts: [1], want: "her to stop: they hate fun, and she is having it", glance: "a robe full of worms, a clock with a mouth, a librarian made of ears, an inspector made of eyes, a trunk on a dozen hands, and the old thing behind every NO SKATING sign, with fists wrapped round the signposts" },
+  undercity: { name: "the Management", trope: "the cosmic horror under the city", acts: [1], want: "her to stop: they hate fun, and she is having it", glance: "a robe full of worms, a clock with a mouth, a librarian made of ears, an inspector made of eyes, a trunk on a dozen hands, and the old thing behind every NO SKATING sign, with fists wrapped round the signposts" },
   collectors: { name: "the Bailiffs", trope: "the daemons: the dark gods' collectors", acts: [1, 2, 3, 4], want: "what she owes", glance: "horned, hooved and tailed, in long coats, with long hooked blades for taking things, each blade cut with the sign of the god it collects for" },
 } as const satisfies Readonly<Record<string, Party>>;
 
@@ -971,10 +973,10 @@ export const page: Readonly<Record<string, PageStop>> = {
   "a1-label": { stop: "fight", party: "keepers", spot: "rail" },
   "a1-statue": { stop: "fight", party: "keepers", spot: "bowl" },
   "a1-bridge": { stop: "fight", party: "knights", spot: "gap" },
-  "a1-under-many": { stop: "fight", party: "management", spot: "bowl", under: true },
-  "a1-under-safety": { stop: "fight", party: "management", spot: "ramp", under: true },
-  "a1-under-hush": { stop: "fight", party: "management", spot: "ledges", under: true },
-  "a1-under-no": { stop: "hard-fight", party: "management", spot: "bowl", under: true },
+  "a1-under-robe": { stop: "fight", party: "undercity", spot: "bowl", under: true },
+  "a1-under-safety": { stop: "fight", party: "undercity", spot: "ramp", under: true },
+  "a1-under-hush": { stop: "fight", party: "undercity", spot: "ledges", under: true },
+  "a1-under-last": { stop: "hard-fight", party: "undercity", spot: "bowl", under: true },
   "a2-first-scouts": { stop: "fight", party: "brutes", spot: "ramp" },
   "a2-first-swarm": { stop: "fight", party: "swarm", spot: "ramp" },
   "a2-trench": { stop: "fight", party: "brutes", spot: "ramp" },

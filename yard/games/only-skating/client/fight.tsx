@@ -44,7 +44,8 @@ import { RunBar } from "./bar.tsx";
 import type { LineChip } from "./line.tsx";
 import { LandingCount } from "./sum.tsx";
 import { LINE_UID, LandMark, Line, SkateMark, Sticker, bibleWord, featTerm, landRect, landings, lineFace, offWords, skateEnd } from "./line.tsx";
-import { StaleStamp } from "./line.tsx";
+import type { Stamp } from "./line.tsx";
+import { HandStamp } from "./line.tsx";
 import { godName } from "./offer.tsx";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
@@ -311,12 +312,22 @@ function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: num
 /** Who has a trick of the line in a frame, by the name the fight shows it. */
 const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encounter" ? o.screen.enemies.find((e) => (e.uid as number) === uid)?.name : undefined) ?? "One of them";
 
-/** Whether a card in hand is a trick of the last one's kind on a turn that pays nothing for that (`LineView.stale`). */
-export function isStale(h: Pick<HandCard, "card" | "tier">, mech: FightMech | null): boolean {
-  if (mech === null || mech.line.stale === null) return false;
+/**
+ * What a card in hand is stamped with now, or null. A trick that would score nothing: of the last one's kind on a turn
+ * that pays nothing for that (`LineView.stale`), or the one the undercity hushes. A trick of the kind a sign forbids: what
+ * it costs her. The card that is eaten if she ends her turn with it.
+ */
+export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMech | null): Stamp | null {
+  if (mech === null) return null;
+  const { stale, management: m } = mech.line;
   const def = game.content.cards[h.card as keyof typeof game.content.cards];
   const d = def === undefined ? null : cardLineOf(game, def);
-  return d !== null && !isPlain(d, h.tier) && d.kind === mech.line.stale;
+  if (d !== null && !isPlain(d, h.tier)) {
+    if (m.sign !== null && d.kind === m.sign.kind) return { glyph: `no-${m.sign.kind}`, says: `\u2212${m.sign.hits}` };
+    if (m.hush?.next === true) return { glyph: "hush", says: "0" };
+    if (stale !== null && d.kind === stale) return { glyph: "heckled", says: "0" };
+  }
+  return m.eats === (h.uid as number) ? { glyph: "eaten", says: null } : null;
 }
 
 /** The cards of the line as its chips draw them, each with the kind its card is filed under and what it does from the line. */
@@ -563,10 +574,11 @@ export function Fight(props: Props) {
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
+            const stamp = stampOf(h, mech);
             const face = (
               <>
                 <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
-                {isStale(h, mech) && <StaleStamp left={4} top={Math.round(r.h * 0.36)} />}
+                {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.36)} />}
               </>
             );
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).

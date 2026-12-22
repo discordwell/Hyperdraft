@@ -227,7 +227,7 @@ export const MAP: MapRules = {
   opens: "fork",
   // A road with one way on waits for her press, so the map is seen before the next fight and she is never thrown into one.
   waits: ["rooms"],
-  // The undercity: down after the act's third row, a fight, a fight, a stash and Old No, and up again on the row before the
-  // Rests. The page beside it is dealt as if it were not there.
-  detours: [{ act: 1, from: 3, road: ["door", "under", "stash", "under_hard"] }],
+  // The undercity: down after the act's third row, a fight, a fight and a stash; then a ladder up, or Old No, and up on the
+  // row before the Rests. The page beside it is dealt as if it were not there.
+  detours: [{ act: 1, from: 3, road: ["door", "under", "stash", "under_hard"], ways: [2] }],
 };
