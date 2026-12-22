@@ -37,7 +37,7 @@ import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presenc
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
-import { COUNTED, CORNERED, STARSTRUCK } from "../content/keys.ts";
+import { BAG, COUNTED, CORNERED, STARSTRUCK } from "../content/keys.ts";
 import { TROPHIES } from "../content/relics.ts";
 import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
@@ -445,7 +445,7 @@ export function thingPick(cage: CageView, card: string | null, uid: number, tier
  * (screen.truth, T7 r10, 2026-12-14): the Counting Man's chip said "grit", his count's id, where the facts said
  * "counted", so every frame of his room read his count held and not drawn.
  */
-export const STATUS_GLYPH: Readonly<Record<string, GlyphName>> = { [CORNERED]: "cornered", [STARSTRUCK]: "starstruck", [COUNTED]: "counted" };
+export const STATUS_GLYPH: Readonly<Record<string, GlyphName>> = { [CORNERED]: "cornered", [STARSTRUCK]: "starstruck", [COUNTED]: "counted", [BAG]: "deck" };
 
 /**
  * A thing's statuses as its line draws them, by the ids its chips carry (`data-status`): the state's, with Cornered
@@ -496,7 +496,7 @@ export function breakPreview(x: CageThing, pv: ThingPreview["preview"], calming 
   }
   if (added > 0) {
     const where = runsIn ? "It runs into your cage" : x.inCage ? "It's already in your cage" : "It waits outside your cage";
-    return { mark: "panic", added, title: `${added} more panic`, line: `${where}. At ${pv.fright} Fright it has ${pv.panic} panic and pushes on the bars with ${pv.push}.` };
+    return { mark: "panic", added, title: `${added} more panic`, line: `${where}. At ${pv.fright} Fright it has ${pv.panic} panic and ${runsIn || x.inCage ? "pushes" : "will push"} on the bars with ${pv.push}.` };
   }
   if (added < 0 || (calming && x.inCage && pv.inCage)) {
     const change = added < 0 ? `This card calms it from ${x.panic} panic to ${pv.panic}.` : "Its panic stays the same.";
@@ -639,7 +639,8 @@ export function ThingLine(props: ThingLineProps) {
         <span style={compact ? { display: "flex", order: 1, flexBasis: "100%" } : { display: "contents" }}>
           <NerveBar thing={x} preview={pv} />
         </span>
-        {!x.inCage && <BreakTarget x={x} compact={compact} />}
+        {/* None once its nerve is gone, where another keeps it waiting (`CageThing.waits`): it said "-1 more Fright to break" (2026-12-22). */}
+        {!x.inCage && x.fright < x.nerve && <BreakTarget x={x} compact={compact} />}
         {x.panic > 0 && (
           <span className="display" style={{ ...WARN, fontSize: 14, lineHeight: 1, padding: "1px 4px", borderRadius: 4, flex: "none" }}>
             +<span data-value-of={VALUE.panic(fig)}>{x.panic}</span>

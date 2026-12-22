@@ -24,7 +24,7 @@ import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import { game } from "../content/index.ts";
-import { COUNTED } from "../content/keys.ts";
+import { BAG, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
@@ -1203,7 +1203,7 @@ export const statusName = (id: string): string => (game.statuses ?? []).find((d)
  * A status by the glyph its chip is drawn with (`data-status`, which the truth check reads against the frames' facts):
  * the Counting Man's count, kept under the classic Grit key, is his count's; every other by its id.
  */
-export const statusGlyph = (key: string): GlyphName => (key === COUNTED ? "counted" : (key as GlyphName));
+export const statusGlyph = (key: string): GlyphName => (key === COUNTED ? "counted" : key === BAG ? "deck" : (key as GlyphName));
 
 /**
  * Each status a figure holds as a chip under it, by its glyph, with the game's note on it, its count drawn as the game's

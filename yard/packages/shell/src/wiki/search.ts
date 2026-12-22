@@ -136,10 +136,13 @@ function withoutWorks(q: string, named: readonly Span[]): string {
   return `${q.slice(0, verb)}${" ".repeat(end - verb)}${q.slice(end)}`;
 }
 
+/** "The rest of my hand": what is left, no stop of a map ("What happens to the rest of my hand?" asks of no Rest). */
+const LEFT_OVER = /(?<=(?<![\p{L}\p{N}])the\s+)rest(?=\s+of(?![\p{L}\p{N}]))/giu;
+
 /** The pages ranked for a question, best first, each with its score; none that match nothing. */
 function ranked(question: string, pages: readonly AskPage[], terms: CompiledTerms | null): { readonly p: AskPage; readonly s: number }[] {
   const named = namedSpans(question, pages, terms);
-  const q = withoutWorks(question, named);
+  const q = withoutWorks(question, named).replace(LEFT_OVER, "    ");
   const qTokens = tokensOf(q);
   return pages
     .map((p, i) => ({ p, i, s: scorePage(q, qTokens, p, terms, named) }))

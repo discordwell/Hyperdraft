@@ -60,13 +60,14 @@ import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
-import { byFlags, doorsNote, moreAhead } from "./behind.ts";
+import { byFlags, moreAhead } from "./behind.ts";
 import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
 import { CHALK, TAG_ABOVE } from "./skin.tsx";
 import { aheadLine } from "./cage.tsx";
-import { DECK_LINE, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
+import { FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
+import { BagLine, DeckItem, planNote } from "./bag.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
 import { Book, Videos } from "./history.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
@@ -151,7 +152,7 @@ function Bar(props: Dressed) {
       right={
         <>
           <Held o={o} />
-          <BarItem glyph="deck" n={o.run.deck.length} valueOf={VALUE.deck} label={`Deck: ${o.run.deck.length} cards`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: DECK_LINE }} />
+          <DeckItem o={o} open={() => props.send({ kind: "drawer", open: "deck" })} />
           {/* Read against the facts where they give it: the run page's (facts.tsx `truth`, `cells` on the board). */}
           <CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
           <BehindItem o={o} />
@@ -490,7 +491,7 @@ function Plan(props: { readonly model: Model; readonly w: number; readonly h: nu
   const act = o?.run.act ?? 1;
   const open = props.open ? Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const)) : {};
   // His block stands beside the plan on the run page, where the plan's rooms are the page's controls.
-  return <SitePlan note={o === null ? null : doorsNote(gameAt(o), o, Object.keys(open))} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} {...(props.legend === undefined ? {} : { legend: props.legend })} {...(props.open ? { block: o?.block ?? [] } : {})} />;
+  return <SitePlan note={planNote(o, Object.keys(open))} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} {...(props.legend === undefined ? {} : { legend: props.legend })} {...(props.open ? { block: o?.block ?? [] } : {})} />;
 }
 
 // ---- a stop of one thing or another -------------------------------------------------------------------------------------
@@ -870,6 +871,7 @@ function Reward(props: Dressed) {
           {head !== null && <Heading glyph={head.glyph} words={head.words} />}
           {o?.paid !== undefined && <CellsPaid paid={o.paid} />}
           {parts.cards.length > 0 && <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={rewardSize(parts.cards.length, room)} />}
+          {o !== null && parts.cards.length > 0 && <BagLine o={o} by={1} said style={{ maxWidth: 560, flex: "none" }} />}
           {parts.trophies.length > 0 && (
             <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
               {parts.trophies.map((t) => (
@@ -1121,6 +1123,7 @@ function Shop(props: Dressed) {
               <div className="row" style={{ gap: 14, alignItems: "center", flex: "none" }}>
                 {face >= 40 && <NanPicture w={Math.round((face * 4) / 3)} h={face} />}
                 <Heading glyph="shop" words={SHOP_HEADING} />
+                <BagLine o={o} by={1} />
               </div>
               <div className="row" style={{ gap: ROW_GAP, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap", flex: "none", marginTop: HALF_OVER - GAP }}>
                 <div className="row" data-zone="shop" data-glide="" style={{ gap: GOODS_GAP, flexWrap: "nowrap" }}>
@@ -1233,6 +1236,7 @@ function RemovalDeck(props: { readonly n: number; readonly ends: boolean; readon
       <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2, textAlign: "center" }}>
         {`Pick the card Nan takes out of your deck, for ${props.n} prize money.`}
       </h2>
+      <BagLine o={props.o} by={-1} />
       <TakeOut n={props.n} ends={props.ends} cards={props.cards} o={props.o} size={size} send={props.send} onTaken={props.onTaken} />
       <UiButton control={CONTROL.takeOutBack} tip={backTip} onClick={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}>
         Back
@@ -1241,8 +1245,8 @@ function RemovalDeck(props: { readonly n: number; readonly ends: boolean; readon
   );
 }
 
-/** What stands on the opened deck beside its cards: its heading, the take-out's row, the deck's word, Back, the gaps. */
-const REMOVAL_REST = 40 + 36 + 18 + 44 + 5 * GAP + 2 * PAD;
+/** What stands on the opened deck beside its cards: its heading, the bag's line, the take-out's row, the deck's word, Back, the gaps. */
+const REMOVAL_REST = 40 + 24 + 36 + 18 + 44 + 6 * GAP + 2 * PAD;
 
 /** The height of the word over the shop's deck row. */
 const DECK_LABEL_H = 18;

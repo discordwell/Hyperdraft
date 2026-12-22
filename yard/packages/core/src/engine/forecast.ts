@@ -274,10 +274,11 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
         mark = { events, swaps: at.enc.swaps.length };
       } else {
         acting = null;
-        // Rule 155: it did nothing if it changed nothing the log records and added no swap.
+        // Rule 155: it did nothing if it changed nothing the log records and added no swap. A move a foe's own rule stood
+        // in for was made there, maybe as the turn ended (delve's Stone Hound bites in the player's Work).
         if (entry !== undefined) {
           entry.ran = true;
-          entry.didNothing = events === mark.events && at.enc.swaps.length === mark.swaps;
+          entry.didNothing = moment === "ran" && events === mark.events && at.enc.swaps.length === mark.swaps;
         }
       }
     }, opts.between);

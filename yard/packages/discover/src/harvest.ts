@@ -206,7 +206,7 @@ function forced(game: Game, state: GameState, ranked: readonly { readonly key: s
 export function recordRun(game: Game, bot: Bot, spec: BotSpec, job: Pick<HarvestJob, "difficulty" | "act" | "force" | "guide" | "uses">, s: number): RunRecord {
   let state = newRun(game, { seed: toSeed(s), difficulty: job.difficulty });
   bot.reset();
-  const o = botOptions(spec);
+  const o = botOptions(spec, game);
   const fights: FightRecord[] = [];
   const decisions: DecisionRecord[] = [];
   type Open = { case: string; tier: string; act: number; day: number; hpStart: number; build: Build; uses: Record<string, Uses>; cardOf: Map<number, string> };

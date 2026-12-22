@@ -36,6 +36,8 @@ export const BAR_ITEM = {
   prize: 74,
   trophies: 60,
   deck: 56,
+  /** Between fights the deck's item counts his free cards too ("22/25", "28 +3": bag.tsx `bagCount`). */
+  bag: 72,
   cells: 56,
   behind: 48,
   owed: 56,
@@ -115,7 +117,7 @@ function itemsOf(need: BarNeeds, folds: ReadonlySet<Fold>): { readonly left: rea
   if (!need.fight && need.ahead === true && !folds.has("owed")) left.push(item("ahead"));
   if (need.variant && !folds.has("variant")) left.push(item("variant"));
   const middle = need.chapter && !folds.has("chapter") ? { name: "chapter", w: BAR_ITEM.chapter, kind: "words" as const, px: 13 } : null;
-  const right: Item[] = need.fight ? [...FIGHT_RIGHT] : [...(need.cells ? [item("cells")] : []), item("deck", "control"), ...(need.map ? [item("map", "control")] : []), item("settings", "control")];
+  const right: Item[] = need.fight ? [...FIGHT_RIGHT] : [...(need.cells ? [item("cells")] : []), { ...item("bag", "control"), name: "deck" }, ...(need.map ? [item("map", "control")] : []), item("settings", "control")];
   if (need.fight && !need.map) right.splice(right.findIndex((x) => x.name === "map"), 1);
   return { left, middle, right };
 }

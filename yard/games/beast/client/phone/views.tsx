@@ -25,9 +25,9 @@ import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
 import { closing, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
-import { DECK_LINE, MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
+import { MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RESTED_CHIP } from "../fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "../acts.ts";
-import { doorsNote } from "../behind.ts";
+import { BagInButton, BagLine, DeckItem, bagWords, planNote } from "../bag.tsx";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, DoorsNote, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
@@ -104,7 +104,7 @@ export function PhoneBar(props: Dressed) {
         right={
           <>
             <CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />
-            <BarItem glyph="deck" n={o.run.deck.length} valueOf={VALUE.deck} label={`Deck: ${o.run.deck.length} cards`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: DECK_LINE }} />
+            <DeckItem o={o} open={() => props.send({ kind: "drawer", open: "deck" })} />
             {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => props.send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: MAP_LINE }} />}
           </>
         }
@@ -222,6 +222,16 @@ function SheetAct(props: { readonly k: ActionKey | null; readonly reason?: strin
   );
 }
 
+/** The words of a sheet's button that takes a card: TAKE or BUY, and under it what the card does to the bag. */
+function SheetTake(props: { readonly words: ReactNode; readonly o: BeastObs }) {
+  return (
+    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1 }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>{props.words}</span>
+      <BagInButton o={props.o} />
+    </span>
+  );
+}
+
 // ---- the run page -------------------------------------------------------------------------------------------------------
 
 /** What the plan's key says, a tap away on a phone. */
@@ -249,7 +259,7 @@ export function PhoneRun(props: Dressed) {
     );
   const size = props.box.size;
   const open = Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const));
-  const note = doorsNote(gameAt(o), o, Object.keys(open));
+  const note = planNote(o, Object.keys(open));
   const rows = Math.max(12, ...map.stops.map((s) => (s.row ?? 0) + 1));
   const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r).length);
   const l = phoneRunLayout(size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), rows, perRow, offers: choice.things.map((t) => t.what), rested: heal !== null, plain: choice.plain.length, note: note !== null });
@@ -338,11 +348,12 @@ export function PhoneReward(props: Dressed) {
   const head = rewardHeading(o);
   const opening = o.screen.view === "reward" && o.screen.opening === true;
   const story = close === null ? null : `${close.by} ${close.text}`;
-  const l = phoneRewardLayout(props.box.size, { bonus: parts.bonus.length, bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length });
+  const l = phoneRewardLayout(props.box.size, { bonus: parts.bonus.length, bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, story, opening, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
     <PhonePage {...props} region="reward">
       {head !== null && rectOf(l, "heading") !== null && <PhoneHeading glyph={head.glyph} words={head.words} r={rectOf(l, "heading")!} />}
+      {rectOf(l, "bag") !== null && <BagLine o={o} by={1} said style={{ ...box(rectOf(l, "bag")!), fontSize: 12, lineHeight: `${lineH(12)}px` }} />}
       {o.paid !== undefined && rectOf(l, "paid") !== null && <PhonePaid paid={o.paid} r={rectOf(l, "paid")!} />}
       {close !== null && rectOf(l, "story") !== null && <PhoneStory line={close} r={rectOf(l, "story")!} />}
       {opening && rectOf(l, "nan") !== null && (
@@ -381,7 +392,7 @@ export function PhoneReward(props: Dressed) {
           close={() => setSheet(null)}
           act={
             <SheetAct k={shown.k} control={`take-${shown.uid}`} moveOn="card">
-              TAKE
+              <SheetTake words="TAKE" o={o} />
             </SheetAct>
           }
         />
@@ -535,6 +546,7 @@ export function PhoneShop(props: Dressed) {
     <PhonePage {...props} region="fence">
       {rectOf(l, "nan") !== null && <NanFace r={rectOf(l, "nan")!} />}
       <PhoneHeading glyph="shop" words="The Shop" r={rectOf(l, "heading")!} />
+      <BagLine o={o} by={1} style={{ ...box(rectOf(l, "bag")!), fontSize: 12, lineHeight: `${lineH(12)}px` }} />
       {nan !== null && rectOf(l, "story") !== null && <PhoneStory line={nan} r={rectOf(l, "story")!} />}
       <div data-zone="shop" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
         {goods.map((c, i) => {
@@ -576,7 +588,7 @@ export function PhoneShop(props: Dressed) {
           close={() => setSheet(null)}
           act={
             <SheetAct k={shown.k} reason={notNow(shown.sold, shown.price, o.run.gold)} control={`buy-${shown.uid}`} moveOn="card">
-              BUY <Price n={shown.price} full={shown.full} />
+              <SheetTake words={<>BUY <Price n={shown.price} full={shown.full} /></>} o={o} />
             </SheetAct>
           }
         />
@@ -717,6 +729,7 @@ function PhoneTakeOut(props: { readonly o: BeastObs; readonly n: number; readonl
       <span className="display" style={{ ...box(rectOf(l, "title")!), fontSize: 16 }}>
         Take a card out
       </span>
+      <BagLine o={props.o} by={-1} style={{ ...box(rectOf(l, "bag")!), fontSize: 13, color: "var(--paper)" }} />
       {kept && (
         <span data-kept-line="" style={{ ...box(rectOf(l, "kept")!), fontSize: 12, color: "var(--paper)" }}>
           {KEPT_LINE}

@@ -28,7 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foesDone, foesDrew, foesEnter, foesOutside, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeFalls, foes, foesDone, foesDrew, foesEnter, foesOutside, foesPass, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright, tallyPrice } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
@@ -213,11 +213,15 @@ export function corneredStacks(th: ThingView, times: number, ctx: RuleCtx): numb
 
 const viewOf = (port: CagePort, uid: number): ThingView | undefined => port.things().find((th) => th.uid === uid);
 
-/** How much of n Fright a loose thing takes now, the families' `room` folded in: all of it, or as far as a card lets it go. `own`: it is the card's own. */
+/**
+ * How much of n Fright a thing takes now, the families' `room` folded in: all of it, or as far as a card lets it go. In
+ * the cage only the things' own say (cage/foes; 2026-12-22). `own`: it is the card's own.
+ */
 function takes(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, n: number, own = false): number {
-  if (!acts("room") || inCage(s, th.uid)) return n;
+  if (!acts("room")) return n;
   const given = own && s.whole !== undefined ? { given: s.whole.given[key(th.uid)] ?? 0 } : {};
-  return Math.max(0, Math.min(n, at.room({ s, ctx, th, card: port.card(), ...given }, Infinity)));
+  const p = { s, ctx, th, card: port.card(), ...given };
+  return Math.max(0, Math.min(n, inCage(s, th.uid) ? foes.at.room!({ ...p, room: Infinity }) : at.room(p, Infinity)));
 }
 
 /** The card being played has itself given a thing n Fright (types.ts `CageState.whole`). */
@@ -230,9 +234,10 @@ function gave(s: CageState, uid: number, n: number): void {
  * the families' `frightened`, with what of it the thing could not take (`takes`). `most` is the most of a noise it takes:
  * what is past that is gone, and no card sends it on. A thing whose nerve is in parts takes at most one a turn of his
  * cards' (`whole`: a door's), and what a part keeps off reaches nothing. `stray`: Fright that lands as a card is played
- * and is not its own (the Chalk's, the echo's, a noise typed again).
+ * and is not its own (the Chalk's, the echo's, a noise typed again). A thing's own rule may send on what would be panic on
+ * it (`foesPass`), the same Fright where it lands; `by`: who has sent it on already.
  */
-function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, fright: number, how: { readonly most?: number; readonly whole?: true; readonly stray?: boolean } = {}): void {
+function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, fright: number, how: { readonly most?: number; readonly whole?: true; readonly stray?: boolean; readonly by?: readonly number[] } = {}): void {
   const th = fright <= 0 ? undefined : viewOf(port, uid);
   if (th === undefined) return;
   const own = how.stray !== true && how.whole !== true;
@@ -241,13 +246,16 @@ function frighten(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, frigh
   const n = fright - (fits - lands);
   if (n <= 0) return;
   const took = th.left > 0 && lands > 0 ? port.loseNerve(uid, lands) : 0;
-  if (own) gave(s, uid, lands);
   const past = lands - took;
-  if (past > 0) {
+  const by = how.by ?? [];
+  const on = past > 0 && s.foes !== undefined ? foesPass(pointCtx(s, port, ctx), uid, past, by) : undefined;
+  if (own) gave(s, uid, on === undefined ? lands : took);
+  if (past > 0 && on === undefined) {
     s.panic[key(uid)] = (s.panic[key(uid)] ?? 0) + past;
     port.emit("panicked", past, uid);
   }
   if (acts("frightened")) at.frightened({ ...pointCtx(s, port, ctx), th, n, over: how.most === undefined ? n - lands : 0 });
+  if (on != null) frighten(s, port, ctx, on, past, { ...(how.stray === undefined ? {} : { stray: how.stray }), by: [...by, uid] });
 }
 
 /** Bring a loose thing to its nerve, so it runs in: a card that says a thing runs in now does it whatever stops Fright short of a nerve. */
@@ -297,13 +305,19 @@ function goIn(s: CageState, port: CagePort, ctx: RuleCtx, uid: number): boolean 
  * Every loose thing at its nerve runs in, then Everybody Back In's Fright lands for each one that ran, and again until
  * no one else runs (2.4). The echo is a share of each runner's own nerve, rounded down (`sim.py` `runIn`). A thing kept
  * waiting stays loose, and is asked again as its turn in the row comes, so one held by the thing in front of it runs in
- * right behind it.
+ * right behind it, and once more when others have gone in, so one held by a thing behind it is in with them too.
  */
 function runIn(s: CageState, port: CagePort, ctx: RuleCtx): void {
   for (;;) {
     const was = [...s.inCage];
     let moved = false;
-    for (const { uid } of loose(s, port).filter((th) => frightOf(s, th) >= th.nerve)) if (goIn(s, port, ctx, uid)) moved = true;
+    let row = loose(s, port).flatMap((th) => (frightOf(s, th) >= th.nerve ? [th.uid] : []));
+    for (let again = true; again; ) {
+      const left = row.filter((uid) => !goIn(s, port, ctx, uid));
+      again = left.length < row.length;
+      moved ||= again;
+      row = left;
+    }
     if (!moved) return;
     const ran = caged(s, port).filter((th) => !was.includes(th.uid));
     if (s.foes !== undefined) foesRanIn(pointCtx(s, port, ctx));
@@ -371,7 +385,9 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
  * the rest frightens it as far as its nerve. `stray`: it is no card's own.
  */
 function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, stray = false }: { readonly landed: number; readonly rough: number; readonly stray?: boolean }): void {
-  for (const th of port.things()) {
+  for (const { uid } of port.things()) {
+    // As it is now: one before it in the row may have sent Fright on to it.
+    const th = viewOf(port, uid)!;
     if (ctx.r.earplugs && inCage(s, th.uid)) continue;
     const times = 1 + spookedOn(s, th.uid);
     const heard = acts("hears") ? at.hears({ s, ctx, th }, landed * times) : landed * times;
@@ -732,6 +748,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     frighten: (uid, n) => frighten(s, port, ctx, uid, n),
     takes: (th, n, own) => takes(s, port, ctx, th, n, own),
     gave: (uid, n) => gave(s, uid, n),
+    passes: (uid, past, by) => (s.foes === undefined ? undefined : foesPass(pointCtx(s, port, ctx), uid, past, by)),
     toNerve: (uid) => toNerve(s, port, ctx, uid),
     frightenLoose: (n) => frightenLoose(s, port, ctx, n),
     loose: () => loose(s, port),
