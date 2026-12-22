@@ -51,6 +51,9 @@ const economy: Economy = {
   // 2026-12-20, LN540 (the owner: "we should be like spire and be a bit random"): a fight pays 10 to 20, a hard fight 25
   // to 35 and a boss 95 to 105, Slay the Spire's ranges (LN541); how far each tier strays each way (core `goldRange`).
   goldSpread: { normal: 5, elite: 5, boss: 5 },
+  // Passing a card pays a little (the owner, 2026-12-22, BRIEF 5.95, for every game with a reward page: "take a card or
+  // you get some little bonus, maybe a little bit of health and some money"). Delve!'s numbers, on the same pay a fight.
+  passPays: { health: 2, gold: 4 },
   // LN286: The Offer pays the shop's price for the card's rarity (runstate.ts `offerPrice`).
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
