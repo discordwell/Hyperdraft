@@ -89,7 +89,7 @@ const SCALES_SAID = {
   "your Hype": /\bfor each Hype\b(?! it gives)|\bby your Hype\b|\bdouble your Hype\b|\bfor every \d+ Hype\b/i,
   "the big noise this turn": /\bfor each point of big noise\b|\b(?:half|twice|one and a half times|all|three quarters of|a third of|a quarter of) the big noise this turn\b/i,
   "loud cards of 3 or more": /\bevery Loud number of 3 or more\b/i,
-  "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b/i,
+  "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b|\bfor each bar up\b/i,
   // 2026-12-22: Double Dare counts by it, and Cage Match pays the weaker one's push.
   "the push in the cage": /\bthe push in the cage\b|\bfor every \d+ the cage pushes\b|\bthe weaker one's push\b/i,
   "things in the cage": /\bfor each thing in the cage\b(?! with no panic)/i,
