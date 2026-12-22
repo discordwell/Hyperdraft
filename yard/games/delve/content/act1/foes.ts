@@ -65,7 +65,7 @@ const FOES = {
   pebble: { name: "Fieldstone", role: "regular", hp: 20, night: true, cycle: [ROLL, ROLL, SETTLE] },
   // The ring opens on Face In, so its first turn sets up and its second lands (LN74; boss.due-within). Topple batters:
   // a wall that held the lean is struck twice as hard (an old wall never holds it for good).
-  ringstone: { name: "Standing Stone", role: "elite", hp: 30, night: true, first: [FACE_IN], cycle: [move("Lean", "earth", hit(8)), move("Topple", "earth", hit(10, 1, "batter")), FACE_IN] },
+  ringstone: { name: "Standing Stone", role: "elite", hp: 23, night: true, first: [FACE_IN], cycle: [move("Lean", "earth", hit(7)), move("Topple", "earth", hit(9, 1, "batter")), FACE_IN] },
   dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 6, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(10)), move("Tear", "bite", hit(5, 2))] },
   delver: { name: "Great Digger", role: "regular", hp: 44, night: false, cycle: [move("Heave", "fist", hit(14)), move("Dig Under", "earth", hit(6, 2, "reach")), move("Dig In", null, guard(10))] },
   gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7, 1, "batter")), move("Nip", "bite", hit(3, 2))] },

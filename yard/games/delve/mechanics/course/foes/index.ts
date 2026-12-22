@@ -27,6 +27,7 @@ import { hound } from "./hound.ts";
 import { household } from "./household.ts";
 import { hungry } from "./hungry.ts";
 import { maren } from "./maren.ts";
+import { ringstone } from "./ringstone.ts";
 import { serpent } from "./serpent.ts";
 import { shell } from "./shell.ts";
 import { bare } from "./stones.ts";
@@ -50,6 +51,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   household,
   hungry,
   maren,
+  ringstone,
   serpent,
   shell,
   stowe,

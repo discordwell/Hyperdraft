@@ -553,6 +553,10 @@ export function lying(m: Pick<Model, "obs" | "shown" | "view">): readonly Lying[
 function placedFoes(m: Pick<Model, "obs" | "shown" | "view">): readonly Lying[] {
   const line: Lying[] = rosterOf(m).map((e) => ({ uid: e.uid as unknown as number, enemy: e.enemy }));
   const held = new Set((encounterOf(pageObs(m)?.inner ?? null)?.enemies ?? []).map((e) => e.uid as unknown as number));
+  // Those the page holds that stand, in the line as the replay has it now: a Stone sent round the ring goes as it is struck.
+  const now = (m.view?.inner.encounter?.enemies ?? []).map((e) => e.uid as unknown as number).filter((uid) => held.has(uid));
+  const of = new Map(line.map((e) => [e.uid, e]));
+  line.flatMap((e, i) => (now.includes(e.uid) ? [i] : [])).forEach((at, k) => void (line[at] = of.get(now[k]!)!));
   const order = (encounterOf(m.obs?.inner ?? null)?.enemies ?? []).map((e) => e.uid as unknown as number);
   for (const f of line.filter((e) => !held.has(e.uid) && m.view?.inner.encounter?.enemies.some((x) => (x.uid as unknown as number) === e.uid) === true)) {
     const behind = new Set(order.slice(order.indexOf(f.uid) + 1));
@@ -1062,9 +1066,9 @@ const NIGHT_LIT_FELL = "Something the dark woke. It stands in the light already,
 /**
  * A foe's marks, from the course's view of it: the front one, lit or unlit, a night thing, and what it snaps back for.
  * On the Fell an unlit foe's mark stands beside its unread stamp and says only a wall stops its hits; a night thing in
- * the dark there says what the light laid in the row does to it (`light`, the forecast's).
+ * the dark there says what the light laid in the row does to it (`light`, the forecast's). `ring`: how many Standing Stones stand.
  */
-export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false, reach: Reach = NO_REACH): Mark[] {
+export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false, reach: Reach = NO_REACH, ring = 0): Mark[] {
   if (f === undefined) return [];
   const unlit = (hat ? UNLIT_HAT : UNLIT)[place];
   const out: Mark[] = [];
@@ -1078,6 +1082,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, tip: { title: `Snaps back ${f.snaps}`, line: "When a card you lay hits it while no wall stands, it hits back at once." } });
   // 2026-12-22, the foes' round: what a foe asks is on it from the first turn. A Mender's goes once he has nobody left to get up.
   if ((f.ask === "tender" || f.ask === "tender2") && (f.n ?? 0) > 0) out.push({ glyph: "got-up", n: null, tip: { title: "Gets the fallen up", line: "Fell another foe while he stands, and on his turn it gets up again, as good as new. Each foe gets up once." } });
+  if (f.ask === "ringstone" && f.front && ring > 1) out.push({ glyph: "turned", n: null, tip: { title: "The ring turns", line: "Strike it, and it goes to the back of the ring. The next Stone faces you." } });
   if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, tip: { title: "Reaches past your walls", line: reachLine(reach, place === "fell" && !f.lit && !hat) } });
   return out;
 }

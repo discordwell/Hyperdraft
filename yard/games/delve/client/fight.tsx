@@ -1268,10 +1268,11 @@ export function Fight(props: Props) {
   const hat = o.inner.run.relics.some((r) => r.relic === keepsakeId("hardhat"));
   const afters = aftersOf(after);
   const held = reachHeld(o);
+  const ring = (course?.foes ?? []).filter((f) => f.ask === "ringstone").length;
   const marksAll = foes.map((e) => {
     const uid = e.uid as unknown as number;
     const next = afters.get(uid) ?? null;
-    return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }).concat(closingMark(noise, uid)) };
+    return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }, ring).concat(closingMark(noise, uid)) };
   });
   const named = namedFirst(marksAll);
   // What this Work makes of each foe, and what each will do to another (signs.tsx).

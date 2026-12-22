@@ -148,7 +148,7 @@ export type Slot = {
 };
 
 /** How a strike is made: `stoned` a foe turned to stone by the hit's own card does not snap; `spends` the status its foe loses as the hit lands, which lifts no hit of its own; `block` and `edge` the hitting card's, which riders read. */
-export type StrikeOpts = { readonly stoned?: boolean; readonly spends?: StatusWord; readonly block?: number; readonly edge?: boolean };
+export type StrikeOpts = { readonly stoned?: boolean; readonly spends?: StatusWord; readonly block?: number; readonly edge?: boolean; /** One of a hit on several foes, made one foe at a time; a hit given several foes is one already. */ readonly sweeps?: boolean };
 
 /** One hit a card landed, as a standing rider reads it (`onHit`). */
 export type Hit = { readonly card: number; readonly block: number; readonly edge: boolean; readonly foe: FoeRef; readonly amount: number };
@@ -194,7 +194,7 @@ export type FireCtx = WorkCtx & {
   /** It was built in this fire. */
   readonly fresh: boolean;
   /** `strike` with this card as the striker, its block and whether it is an edge filled in. */
-  readonly hit: (foes: readonly FoeRef[], amount: (foe: FoeRef) => number, how?: Pick<StrikeOpts, "stoned" | "spends">) => void;
+  readonly hit: (foes: readonly FoeRef[], amount: (foe: FoeRef) => number, how?: Pick<StrikeOpts, "stoned" | "spends" | "sweeps">) => void;
   /**
    * "After this Work" (2026-12-22): `act` is done once the whole row has fired, the card on the face last of all. Every
    * card's go left to right as they fired, one for each fire, and `x` keeps the tier this fire had; Long Shift's rounds come

@@ -216,8 +216,9 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
    * whatever the row (T5 r3, the spikes' acts in order).
    */
   const strike = (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, opts: StrikeOpts = {}): void => {
+    const how = foes.length > 1 ? { ...opts, sweeps: true } : opts;
     for (const f of foes) {
-      strikeOne(card, f, amount, opts);
+      strikeOne(card, f, amount, how);
       if (port.over()) return;
     }
   };
@@ -227,7 +228,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     const own = amount(f);
     if (own <= 0) return null;
     const lift = own + lifted(card, f, opts);
-    const hit = { card, block: opts.block ?? -1, width: slots[opts.block ?? -1]?.width ?? 1, laid: laidNow.has(card), edge: opts.edge === true, amount: lift };
+    const hit = { card, block: opts.block ?? -1, width: slots[opts.block ?? -1]?.width ?? 1, laid: laidNow.has(card), edge: opts.edge === true, amount: lift, ...(opts.sweeps === true ? { sweeps: true as const } : {}) };
     // A foe may stop a hit (2026-12-22, course/foes): a stopped hit does nothing, and nothing rides on it.
     const n = port.foesAsk?.lets(f, hit) ?? lift;
     const most = n <= 0 ? 0 : (port.foesAsk?.most(f, hit) ?? Infinity);
@@ -338,7 +339,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
         const line = lineFrom("front", fx.b, fx.end);
         if (!line.includes(f)) break;
         const need = toFell?.(f) ?? Infinity;
-        const dealt = strikeOne(fx.s.uid, f, size, { block: fx.b, edge: edgeAt(x, fx.s, fx.b) });
+        const dealt = strikeOne(fx.s.uid, f, size, { block: fx.b, edge: edgeAt(x, fx.s, fx.b), sweeps: foes.length > 1 });
         if (dealt === null || port.foes().includes(f) || dealt.amount <= need) break;
         const past = (dealt.amount - need) * times;
         size = () => past;
@@ -643,10 +644,11 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
           break;
         case "stone": {
           const hit = sized(tier, op.size);
-          for (const f of fx.foes(op.who)) {
+          const all = fx.foes(op.who);
+          for (const f of all) {
             if (!port.foes().includes(f)) continue;
             if (port.stone(f)) port.emit("stoned", 1, { foe: f });
-            fx.hit([f], hit, { stoned: true });
+            fx.hit([f], hit, { stoned: true, sweeps: all.length > 1 });
           }
           break;
         }

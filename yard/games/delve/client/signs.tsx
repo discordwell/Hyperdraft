@@ -142,6 +142,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   calls: { as: "tag", glyph: "horn", title: "Calls", rank: 40 },
   raises: { as: "tag", glyph: "got-up", title: "Got up", rank: 40 },
   turns: { as: "range", glyph: "turned", title: "The shield turns", rank: 30 },
+  rounds: { as: "tag", glyph: "turned", title: "Goes to the back", rank: 30 },
   comes: { as: "ground", glyph: "crawler", title: "Comes here next", rank: 20 },
   shakes: { as: "tag", glyph: "loosed", title: "Light falls out", rank: 10, good: true },
   hands: { as: "tag", glyph: "carried", title: "Will carry it off", rank: 42 },
