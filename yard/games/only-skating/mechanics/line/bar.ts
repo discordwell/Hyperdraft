@@ -1,4 +1,4 @@
-// The bar's arithmetic (synthesis 2.2 to 2.5, 2.9, 3): what a play puts on it, spin's multiplier, the signature line,
+// The bar's arithmetic (synthesis 2.2 to 2.5, 2.9, 3): what a play puts on it, spin's multiplier,
 // the riding god trick and decay. Pure where it can be: `decayOf` reads a state and writes nothing, so the Ride on
 // button prices decay with the same function the turn's start applies (promise 4). Unit `line-bar`.
 //
@@ -96,16 +96,6 @@ export function mixAdds(t: LineTuning, bar: BarRead): number {
 /** The whole multiplier on a line's trick points: spin's figure for `spins` and the additions for `bar`. */
 export function lineTimes(t: LineTuning, arm: Arm, bar: BarRead, spins: number, spinSpot: boolean): number {
   return spinTimes(t, arm, spins, spinSpot) + mixAdds(t, bar);
-}
-
-/** Fifths the signature line adds on this bar (promise 17): 0 to 3, by the fork's arm. */
-export function signatureFifths(t: LineTuning, bar: BarRead): number {
-  const sig = t.signature;
-  if (sig.arm === "off") return 0;
-  const top = KINDS.find((k) => bar[k] >= sig.at);
-  if (top === undefined || KINDS.some((k) => k !== top && bar[k] > sig.bound)) return 0;
-  const others = KINDS.filter((k) => k !== top && bar[k] > 0).length;
-  return Math.min(others, sig.arm === "two" ? 2 : 3);
 }
 
 /** The riding god trick this bar gives a ride (promises 13 to 16): the lead kind's, never the 720's; null with no lead. Fork god-tricks closed on `lead` at T5 r7. */

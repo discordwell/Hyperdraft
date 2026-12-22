@@ -299,7 +299,7 @@ export function withTuning(change: Partial<LineTuning>, game: Game = fixture, de
 
 /**
  * The line's additions off (LN665, LN666): the page's worked examples (synthesis 7.1 to 7.3, the Land button's sums)
- * were written before the additions, and read the spin figure, the signature line and the marks alone. The additions
+ * were written before the additions, and read the spin figure and the marks alone. The additions
  * have their own example (test/probes-t5-r7.test.ts, finding 8).
  */
 export const NO_ADDS: Partial<LineTuning> = { adds: { perTrick: 0, kinds: [0, 0, 0, 0, 0] } };

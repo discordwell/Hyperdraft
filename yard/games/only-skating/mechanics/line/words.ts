@@ -255,7 +255,6 @@ function godTrickRules(): MechRule[] {
 /** The line's rules as the game's tuning plays them (core `rulesAt`), one entry a rule, each in a player's words. */
 export function rulesAt(t: LineTuning): readonly MechRule[] {
   const codex = t.bargain === "codex";
-  const s = t.signature;
   const c = t.codex;
   const kinds = andList(KINDS.map((k) => KIND_WORD[k].many));
   return [
@@ -276,14 +275,6 @@ export function rulesAt(t: LineTuning): readonly MechRule[] {
         ]
       : []),
     { id: "line.ultimate", text: `Four of one kind on the bar is that kind's Ultimate. Spin's is the ${GOD_TRICK_NAME.seven20}.` },
-    ...(s.arm === "off"
-      ? []
-      : [
-          {
-            id: "line.signature",
-            text: `Signature line: ${numberWord(s.at)} or more of one kind, and no other kind above ${numberWord(s.bound)}. That landing is ${shareWord(s.step)} harder for each other kind on the bar${s.arm === "two" ? `, ${shareWord(s.step * 2)} at most` : ""}.`,
-          },
-        ]),
     {
       id: "line.closing",
       text: `Every turn you end without landing, they close in with one more hit, the closing-in hit: ${closingWords(t)}, ${t.closing.times === 2 ? "doubling" : `times ${figure(t.closing.times)}`} each turn. Only a landing sets it back. ${codex ? "It passes your Block." : "Your Block stops it."}`,

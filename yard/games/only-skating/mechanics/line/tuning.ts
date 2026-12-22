@@ -26,9 +26,6 @@ export const LINE_TUNING: LineTuning = {
   closing: { first: 2, times: 2 },
   // 2.4: a wipe-out costs 4 more health and one energy next turn.
   wipeOut: { hp: 4, energy: 1 },
-  // 2.3 (LN510): a fifth for each other kind, at four or more of one kind with no other above two; fork signature's arm
-  // `three` (built) lets up to three kinds count, `two` caps it at two (draft-2's), `off` turns it off.
-  signature: { arm: "three", step: 0.2, at: 4, bound: 2 },
   // 2026-12-19, LN618: the spots' bonuses as given (2.9).
   spot: { grindBlock: 3, flipSaves: 1, handsOff: 1, ultimateExtra: 1 },
   // Synthesis 3, the codex arm: each symbol of the longest kind adds 4 times its length, 6 more beside a second kind, 28

@@ -4,7 +4,7 @@
 //
 // What a record holds:
 //   - a turn: how it ended (a landing, a ride, a stay with an empty line, the skate), the line's cards and bar then, what
-//     the landing dealt by the Land button's own reckoning (promise 3) with its 720 and signature, the Ultimates and the
+//     the landing dealt by the Land button's own reckoning (promise 3) with its 720, the Ultimates and the
 //     debts it let go, the riding god trick the Ride on button named, the closing-in hit and what Dead Hang held, the
 //     Grip spent, a wipe-out, decay, the health she lost before her next turn, the debts owed, a Bailiff standing, and,
 //     where read, how the same turn ends against the matched neutral foes;
@@ -37,10 +37,9 @@ export type TurnRecord = {
   /** Cards in the line, and the bar, as the turn ended. */
   readonly cards: number;
   readonly bar: BarRead;
-  /** What the landing dealt before any Block, as the Land button reckoned it (promise 3); its 720 and the signature's fifths. 0 for a ride. */
+  /** What the landing dealt before any Block, as the Land button reckoned it (promise 3); its 720. 0 for a ride. */
   readonly deals: number;
   readonly seven20: boolean;
-  readonly signature: number;
   /** Ultimates landed (four or more of a kind), and debts let go, in the step. */
   readonly ultimates: number;
   readonly letGo: number;
@@ -452,7 +451,7 @@ const landingAt = (view: LineView | null, payload: string) => view?.lands.find((
 type Turn = { -readonly [K in keyof TurnRecord]: TurnRecord[K] };
 
 const blankTurn = (turn: number, neutral: TurnEnd | null): Turn => ({
-  turn, end: "stay", cards: 0, bar: emptyBar(), deals: 0, seven20: false, signature: 0, ultimates: 0, letGo: 0, godTrick: null, closingHit: 0, heldIn: 0, held: 0, heldLanded: 0, grip: 0, wipedOut: false, decayed: 0, lost: 0, owed: 0, bailiff: false, neutral,
+  turn, end: "stay", cards: 0, bar: emptyBar(), deals: 0, seven20: false, ultimates: 0, letGo: 0, godTrick: null, closingHit: 0, heldIn: 0, held: 0, heldLanded: 0, grip: 0, wipedOut: false, decayed: 0, lost: 0, owed: 0, bailiff: false, neutral,
 });
 
 /**
@@ -512,7 +511,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
       const landing = end === "land" ? landingAt(view, a.payload) : null;
       Object.assign(t, {
         end, cards, bar: barOf(line?.bar ?? {}), heldIn: line?.held ?? 0, owed: godsOf(state).owed.length, bailiff: standingIn(state).length > 0,
-        deals: landing?.deals ?? 0, seven20: landing?.seven20 ?? false, signature: landing?.signature ?? 0,
+        deals: landing?.deals ?? 0, seven20: landing?.seven20 ?? false,
         godTrick: end === "ride" ? (view?.ride.godTrick ?? null) : null,
       } satisfies Partial<Turn>);
     }

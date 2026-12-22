@@ -84,7 +84,7 @@ const shown = (x: number): string => String(Math.floor(x + 1e-9));
 
 /**
  * The landing's sum as the button shows it, item by item (2.3): the points and spin first, worked out ("10 × 4 + 6 = 46",
- * a 720 named after it), then each share with its running total ("Signature line, a fifth more: 67"), then the marks
+ * a 720 named after it), then each share with its running total ("× 1.33 for Blood In: 67"), then the marks
  * ("Sand takes 6: 61"). The last number is what it deals.
  */
 function sumWords(l: Landing): string {
@@ -111,7 +111,7 @@ function sumWords(l: Landing): string {
       after.push(`${i.what === "sand" ? "Sand" : "The mark"} takes ${i.n}: ${shown(sum)}`);
     } else {
       close();
-      sum = times || i.what === "signature" ? sum * i.n : sum + i.n;
+      sum = times ? sum * i.n : sum + i.n;
       after.push(`${capitalize(i.words.trim())}: ${shown(sum)}`);
     }
   }
