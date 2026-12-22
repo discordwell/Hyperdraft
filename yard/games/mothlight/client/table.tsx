@@ -181,9 +181,20 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean): 
   return { figure: enemyId(e.uid), hp: p?.hp ?? e.hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: statusChips(p?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden) };
 }
 
+const upgrades = new WeakMap<CardFace, NonNullable<CardFaceView["upgrade"]>>();
+
+/** What a card becomes, for the explanation a right click holds open: none for one upgraded already, nothing said of junk. */
+export function upgradesOf(face: CardFace): readonly CardFace[] | null {
+  if (face.kind === "junk") return null;
+  const up = upgrades.get(face);
+  return up === undefined ? [] : [{ ...face, upgraded: true, tier: 1, text: up.to.text, cost: up.to.cost, was: up.from }];
+}
+
 export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0): CardFace {
   const { word, plus } = c.tierMark;
-  return {
+  const face: CardFace = {
+    id: c.card,
+    tier: c.tier,
     uid,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
     text: c.text,
@@ -194,4 +205,6 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     cost: c.cost,
     upgraded: plus > 0,
   };
+  if (c.upgrade !== null) upgrades.set(face, c.upgrade);
+  return face;
 }

@@ -44,7 +44,7 @@ const mechanic: Mechanic<Carried, Lantern> = {
     carried: (game, run) => (run.lit === 0 ? null : `lantern lit: next fight starts with ${flameOf(run.lit, game)} Flame`),
   },
   value: (sim, fight) => (sim.enc.outcome === "victory" && sim.enc.player.energy === 1 && tuned(sim.game).carry > 0 ? worth(fight.lit) : 0),
-  observe: (es, fight) => ({ lit: fight.lit, next: flameOf(fight.lit + 1, es.game) }),
+  observe: (es, fight) => ({ lit: fight.lit, next: flameOf(fight.lit + 1, es.game), played: es.enc.turnState.played }),
   hooks: {
     turnStart(sim, fight) {
       const flame = flameOf(fight.lit, sim.game);

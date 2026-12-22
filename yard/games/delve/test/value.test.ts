@@ -467,7 +467,7 @@ describe("the cairn road at the leaf: a Cairn standing is worth what a later Dri
   }, 60_000);
 
   it("break: the deck's share read as whole whenever it holds a Drive Home, caught by the share's example", async () => {
-    const n = termsShare(await plantedValue(["  return Math.min(1, (n * handSize(c, t)) / Math.max(1, deck.length - c.built.length));", "  return 1;"]));
+    const n = termsShare(await plantedValue(["boolean): number => Math.min(1, drawn(es, c, t, pick));", "boolean): number => (drawn(es, c, t, pick) > 0 ? 1 : 0);"]));
     expect(n.bigger).toBeCloseTo(n.base, 9);
   }, 60_000);
 

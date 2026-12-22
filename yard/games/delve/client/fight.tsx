@@ -49,7 +49,7 @@ import { wholeSentence } from "./turn.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
-import { EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE } from "./table.tsx";
+import { playedGame, EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, reachHeld, reachingMoves, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -57,6 +57,8 @@ import type { HeadMark, HeadRow } from "./phone/fight.tsx";
 import { columnOf, headFootLeast, headRows, isPhone, phoneFoeLine, phoneRefusal } from "./phone/fight.tsx";
 import { SIDE } from "./phone/rect.tsx";
 import { HEAD_QUIET, PHONE_HEAD_QUIET_CSS, PHONE_QUIET_CSS, headNamed, namesPrinted, useQuietNames } from "./phone/names.tsx";
+import { SignTag, namesOn, signsListed, signsOf, signsOn, tagOf } from "./signs.tsx";
+import type { Sign } from "./signs.tsx";
 import { foePage, thingPage } from "./things.tsx";
 import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -344,7 +346,7 @@ export const stageWordsInk = (_place: Place): string | undefined => undefined;
  * What a foe's head is drawn from: its intent, the foot of its chips over its figure's head, the place's stage, how its
  * row is drawn beside its neighbours' (phone/fight.tsx `headRows`), and what a joined row's press opens on a phone.
  */
-type HeadProps = { readonly figure: FigureId; readonly intent: ReturnType<typeof foePlate>["intent"]; readonly p: { readonly x: number; readonly y: number }; readonly place: Place; readonly row?: HeadRow | undefined; readonly says?: { readonly words: TipWords; readonly rows: readonly Listed[]; readonly page: string | null } | undefined };
+type HeadProps = { readonly sign?: Sign | null; readonly figure: FigureId; readonly intent: ReturnType<typeof foePlate>["intent"]; readonly p: { readonly x: number; readonly y: number }; readonly place: Place; readonly row?: HeadRow | undefined; readonly says?: { readonly words: TipWords; readonly rows: readonly Listed[]; readonly page: string | null } | undefined };
 
 /** A foe's head: its intent's chips, or the unread stamp. */
 function FoeHead(props: HeadProps) {
@@ -358,6 +360,8 @@ function FoeHead(props: HeadProps) {
         // On a phone each chip is a tap wide already: the row's gap set two foes' rows over each other (delve-merge, 2026-12-20).
         <IntentRow figure={props.figure} intent={props.intent} u={u} {...(phone ? { style: { gap: 0 } } : {})} />
       )}
+      {/* What this Work makes of him, beside his move: a call, a light shaken loose, a foe he gets up (signs.tsx). */}
+      {props.sign != null && <SignTag sign={props.sign} phone={phone} style={{ position: "absolute", left: "100%", top: "50%", transform: "translateY(-50%)", marginLeft: 6 }} />}
     </div>
   );
 }
@@ -1217,8 +1221,9 @@ export function Fight(props: Props) {
     return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line: saidLeft(f.said.line, chips) }, face: faceFor(f.face, names) } }];
   });
   const slots = handSlots(l, hand.length);
-  // What is still to be dealt has its pictures by the time it comes (card.tsx).
-  const inDeck = [...new Set((m.obs ?? o).inner.run.deck.map((c) => c.card))].join(" ");
+  // What is still to be dealt has its pictures by the time it comes (card.tsx), and then every other card there is: the
+  // wiki's faces, which the shell draws, wear the last one made.
+  const inDeck = [...new Set<string>([...(m.obs ?? o).inner.run.deck.map((c) => c.card), ...Object.keys(playedGame(o.inner).content.cards)])].join(" ");
   const dealt = v.turn > 0;
   const blocked = () => latest.current.shell.replayKind === "other";
   const dropped = dropper(() => latest.current.obs?.turn ?? null, drop, say);
@@ -1268,6 +1273,9 @@ export function Fight(props: Props) {
     return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }, hat, { moves: reachingMoves(o.inner, e.enemy), held }) };
   });
   const named = namedFirst(marksAll);
+  // What this Work makes of each foe, and what each will do to another (signs.tsx).
+  const signs = signsOn(signsOf(m));
+  const signNames = namesOn(m);
   const asksOf = (uid: number): string => course?.foes.find((x) => x.uid === uid)?.says ?? "";
   /** A foe with its move as the row makes it, where it counts the row (2026-12-22, `Outcome.foes` counted). */
   const readNow = (e: (typeof foes)[number]): (typeof foes)[number] => {
@@ -1319,22 +1327,25 @@ export function Fight(props: Props) {
         const changed = next !== null && (next.hp !== plate.hp || next.block !== guard || next.lost || next.hit !== null || next.back.length > 0 || (next.guarded ?? 0) > 0);
         const foeAfter = changed || (next?.bite ?? 0) > 0 ? next : null;
         const phoneTag = phone !== null && changed ? next : null;
+        const signed = signs.foe.get(uid);
+        const sign = tagOf(signed);
+        const told = signsListed(signed, signNames);
         const called = foeNameIn(m, e);
         const said = foeWords(called, plate.hp, plate.maxHp, readNow(e).intent, e.intentHidden === true, e.justIn, e.moves, asksOf(uid));
-        const rows = phone === null ? [] : chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn));
+        const rows = phone === null ? told : [...told, ...chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(foeAfter, after?.won === true, e.justIn))];
         return (
           <FoeParts key={uid} figure={fig}>
             {phone !== null ? (
               <PhoneColumn figure={fig} r={columnOf(phone, fig, figureBox(f, figureAspect(look.figureArt(e.enemy))))} words={said} rows={rows} page={foePage(e.enemy)} />
             ) : (
-              <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={said} page={foePage(e.enemy)} />
+              <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={listedWords(said, rows)} page={foePage(e.enemy)} />
             )}
-            {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} row={headRow[i]} />}
+            {phone === null && <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} row={headRow[i]} sign={sign} />}
             <Plate plate={{ ...plate, statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}) }} name={called} rect={f.plate} clear u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />
             {/* On a phone the after tag stands over the plate's corner, as Wren's does, inside the foe's column: in the line
                 it wrapped under the plate, past the column and over the course's marks (verify-r1). The intent stands in
                 the line's room, over its rows (verify-r2). */}
-            <FoeLine figure={fig} statuses={plate.statuses} marks={marks} named={(g) => named.get(g) === uid} after={phone === null ? foeAfter : null} tag={phoneTag} plate={f.plate} won={after?.won === true} justIn={e.justIn} {...(phone === null ? {} : { head: { figure: fig, intent: plate.intent, p: f.intent, place, row: headRow[i], says: { words: said, rows, page: foePage(e.enemy) } } })} />
+            <FoeLine figure={fig} statuses={plate.statuses} marks={marks} named={(g) => named.get(g) === uid} after={phone === null ? foeAfter : null} tag={phoneTag} plate={f.plate} won={after?.won === true} justIn={e.justIn} {...(phone === null ? {} : { head: { figure: fig, intent: plate.intent, p: f.intent, place, row: headRow[i], sign, says: { words: said, rows, page: foePage(e.enemy) } } })} />
             {phoneTag !== null && <AfterTag figure={fig} after={phoneTag} r={f.plate} won={after?.won === true} justIn={e.justIn} />}
           </FoeParts>
         );

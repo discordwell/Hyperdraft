@@ -411,6 +411,11 @@ export type DelveView = {
    * the run bar's count rises then and not after the foes' turn (2026-12-22). Absent: read it off the page.
    */
   readonly ore?: number;
+  /**
+   * What the foes' own rules have done to something of hers so far in the Work being replayed, or in the foes' turn after
+   * it, in order (2026-12-22, for what stands on the course while it happens: foe-things.tsx). Absent: nothing.
+   */
+  readonly signs?: readonly FoeSign[];
 };
 
 export type Local = {
@@ -703,6 +708,8 @@ export const GLYPHS = [
   // the course: a card's width and tier, a fire twice, the seam's face, the noise, what is built, a card that stands, a
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
+  // what a foe will do to a thing of Wren's, drawn on it (signs.tsx, 2026-12-22): each a flat shape in one ink
+  "spear", "jaws", "claim", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "horn",
   // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from
   // the light that only lights); what the roads count (a Cairn standing, an edge laid; a wall is `wall`)
   "light-room", "cairn", "edge",

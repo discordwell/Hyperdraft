@@ -11,7 +11,7 @@ const ROWS = 64;
 /** What of an idle moment is left alone, in ms: a part of a picture takes no more. */
 const SPARE = 4;
 
-/** A page that is never idle draws a part this often all the same, in ms. */
+/** A page that is never idle draws a part of what it shows this often all the same, in ms; of what may come later, none. */
 const LATE = 80;
 
 const made = new Map<string, string>();
@@ -20,8 +20,10 @@ const last = new Map<string, string>();
 /** What the page shows, and after it what it is likely to show next. */
 const asked: string[] = [], later: string[] = [];
 const heard = new Set<() => void>();
-let now: { readonly key: string; readonly parts: Generator<void, HTMLCanvasElement> } | null = null;
-let waiting = false;
+/** The picture in hand; its parts all drawn, it is on its way to an address. */
+let now: { readonly key: string; readonly shown: boolean; readonly parts: Generator<void, HTMLCanvasElement> | null } | null = null;
+/** The next part's call: whether it comes on a page that is never idle too. */
+let waiting: { readonly late: boolean; readonly stop: () => void } | null = null;
 
 /** The size of a picture in a window `w` by `h` of the screen's own pixels, in cells. */
 export function stillSize(w: number, h: number): string {
@@ -49,23 +51,31 @@ export function askStill(key: string, ahead = false): void {
 }
 
 function idle() {
-  if (waiting) return;
-  waiting = true;
-  if (typeof requestIdleCallback === "function") requestIdleCallback(work, { timeout: LATE });
-  else setTimeout(work, 30);
+  const late = asked.length > 0 || now?.shown === true;
+  if (waiting !== null && (waiting.late || !late)) return;
+  waiting?.stop();
+  if (typeof requestIdleCallback === "function") {
+    const id = requestIdleCallback(work, late ? { timeout: LATE } : undefined);
+    waiting = { late, stop: () => cancelIdleCallback(id) };
+  } else {
+    const id = setTimeout(work, 30);
+    waiting = { late: true, stop: () => clearTimeout(id) };
+  }
 }
 
 function work(left?: IdleDeadline) {
-  waiting = false;
+  waiting = null;
   if (now === null) {
-    const key = asked.shift() ?? later.shift();
+    const shown = asked.length > 0, key = asked.shift() ?? later.shift();
     if (key === undefined) return;
-    now = { key, parts: still(...cardOf(key)) };
+    now = { key, shown, parts: still(...cardOf(key)) };
   }
-  const { key, parts } = now;
+  const { key, shown, parts } = now;
+  if (parts === null) return;
   let step = parts.next();
   while (!step.done && left !== undefined && left.timeRemaining() > SPARE) step = parts.next();
   if (!step.done) return idle();
+  now = { key, shown, parts: null };
   step.value.toBlob((blob) => {
     const url = blob === null ? null : URL.createObjectURL(blob), img = new Image();
     if (url === null) return done(key, null);
