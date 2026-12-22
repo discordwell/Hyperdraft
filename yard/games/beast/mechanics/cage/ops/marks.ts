@@ -33,7 +33,7 @@ import { POOL_WORDS, key } from "../../types.ts";
 import { corneredStacks } from "../rules.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
-import type { Family, PointCtx, Quantity, WordAct } from "./family.ts";
+import type { Family, PointCtx, Quantity, WordAct, WordNow } from "./family.ts";
 
 /** What Cut to Black took off a thing for its next move: the count to give back at the next turn's start, and its Cornered hit bonus a move, for the leaf. */
 export type Unbonus = { count: number; extra: number };
@@ -73,6 +73,9 @@ export const jitteryTip = (n: number, lamp = false): string => {
 
 /** Cells A Hundred Days shut this run: the block's before this fight, and this fight's. */
 export const hundredsShut = (s: CageState): number => (s.fam?.marks?.hundreds ?? 0) + s.cells.filter((c) => c.hundred).length;
+
+/** What Museum of Cages' word would give now, as `apply` reads it (ops/family.ts `Family.now`). */
+const now = (ev: PoolCardEv, n: number, { cells }: WordNow): number | null => (ev === "barsByHundreds" ? n * cells.filter((c) => c.hundred).length : null);
 
 // ---- the count's stacks ----------------------------------------------------------------------------------------------
 
@@ -423,6 +426,7 @@ export const marks: Family = {
   apply,
   text,
   worth,
+  now,
   grows: GROWS,
   line,
   counts,
