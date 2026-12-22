@@ -160,6 +160,9 @@ function lay(s: Fight, p: Plan): { state: Fight; keys: string[] } | null {
   return { state: at, keys };
 }
 
+/** What a point of a driver's hull is worth to the person, and a driver that still stands, in points of one's own hull. Dearer than this it trades itself away against the School Bus. */
+export const TRADE = { hull: 0.4, ship: 5 };
+
 type Tried = { readonly plan: Plan; readonly keys: readonly string[]; readonly next: Fight; readonly worth: number };
 function attempt(s: Fight, plan: Plan, judge: (next: Fight) => number): Tried | null {
   const r = lay(s, plan);
@@ -214,14 +217,16 @@ function toItem(at: Fight): Course | null {
 function read(next: Fight): number {
   const over = fight.over(next);
   if (over !== null) return over === "won" ? 1000 + next.hp + fight.owed(next) : -1000;
+  // Nobody circles for ever: from turn 8 on a person wants it over, more each turn.
+  const bored = 1 + Math.min(5, Math.max(0, next.turn - 8) * 0.25);
   let v = next.hp * (next.hp < next.max * 0.35 ? 1.5 : 1) + fight.owed(next) + next.drill * 3;
   for (const side of SIDES) for (const l of next.ports[side]) v += (l.g ?? 0) * 0.4;
-  for (const f of [...next.foes, ...next.due]) v -= Math.max(1, f.hp - Math.min(3, f.burn) * 1.5) * 0.8 + 6;
+  for (const f of [...next.foes, ...next.due]) v -= Math.max(1, f.hp - Math.min(3, f.burn) * 1.5) * TRADE.hull * bored + TRADE.ship;
   const f = near(next, next.me.x, next.me.y);
   if (f) {
     const d = Math.hypot(f.x - next.me.x, f.y - next.me.y);
     const facing = ((f.x - next.me.x) * Math.cos(next.me.h * RAD) + (f.y - next.me.y) * Math.sin(next.me.h * RAD)) / (d || 1);
-    v -= Math.max(0, d - 4) * 0.8 + (1 - facing) * 2;
+    v -= (Math.max(0, d - 4) * 0.8 + (1 - facing) * 2) * bored;
   }
   return v;
 }
