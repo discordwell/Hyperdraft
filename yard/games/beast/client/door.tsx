@@ -12,7 +12,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { look } from "./art.tsx";
 import type { CageBent } from "./shape.tsx";
 import { GIVES } from "./skin/foe-bodies.ts";
-import { ease, heave } from "./skin/foe-pose.ts";
+import { ease, heave, leap } from "./skin/foe-pose.ts";
 
 /** How long the bars shake, and how far at first, as a share of the cage's width. */
 const SHAKES = { ms: 300, far: 0.05 };
@@ -20,6 +20,14 @@ const SHAKES = { ms: 300, far: 0.05 };
 const PAYS_AT = 330;
 /** A door not carried off by then has been overtaken (a skip, another page): it stands at its place. */
 const GIVE_UP = 4000;
+
+/** The cage knocked by its door, `w` by `h`: it shakes on its foot, and a full one is off the floor and comes down again. */
+const knocked = (ms: number, big: number, w: number, h: number): string => `translate(${shake(ms) * (1 + 1.4 * big) * w}px, ${-leap(ms, 0, 190, 0.13 * big * h)}px) rotate(${-4 * big * leap(ms, 0, 190, 1)}deg)`;
+
+/** The counting of what a cell pays: the first price after this long, each next one this long after it at most. */
+const COUNTS = { from: 50, every: 80 };
+/** When price `i` of the `of` up to the one it pays is counted, in ms from the slam: the last as the things in it go down. */
+export const countsAt = (i: number, of: number): number => PAYS_AT - (of - 1 - i) * Math.min(COUNTS.every, (PAYS_AT - COUNTS.from) / Math.max(1, of - 1));
 
 const shake = (ms: number): number => (ms >= SHAKES.ms ? 0 : SHAKES.far * (1 - ms / SHAKES.ms) ** 2 * Math.cos(ms / 13));
 
@@ -112,21 +120,44 @@ export function CageBars(props: { readonly size: Size; readonly tight: boolean; 
   );
 }
 
-/** The cage as the door that wins the fight slams: it shakes on its foot. */
-export function Slammed(props: { readonly children: ReactNode }) {
+/** How many of a cell's `of` prices have been counted since it shut, all of them with motion off (`countsAt`); `of` 0 while none is shutting. */
+export function useCounted(of: number): number {
+  const store = useStore();
+  const moves = useMoves();
+  const [counted, setCounted] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (of === 0 || !moves) return;
+    let now = 0;
+    setCounted(0);
+    const stop = run(store.clock, (ms) => {
+      const was = now;
+      while (now < of && ms >= countsAt(now, of)) now++;
+      if (now !== was) setCounted(now);
+      return now < of;
+    });
+    return () => {
+      stop();
+      setCounted(null);
+    };
+  }, [store, moves, of]);
+  return counted ?? of;
+}
+
+/** The cage as the door that wins the fight slams, `big` as `slamOf`. */
+export function Slammed(props: { readonly size: Size; readonly big: number; readonly children: ReactNode }) {
   const el = useRef<HTMLDivElement>(null);
   const store = useStore();
   const moves = useMoves();
-  useLayoutEffect(() => (moves ? run(store.clock, (ms) => { if (el.current !== null) el.current.style.transform = `translateX(${100 * shake(ms)}%)`; return ms < SHAKES.ms; }) : undefined), [store, moves]);
-  return <div ref={el} style={{ position: "absolute", inset: 0 }}>{props.children}</div>;
+  useLayoutEffect(() => (moves ? run(store.clock, (ms) => { if (el.current !== null) el.current.style.transform = knocked(ms, props.big, props.size.w, props.size.h); return ms < SHAKES.ms; }) : undefined), [store, moves]);
+  return <div ref={el} style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%" }}>{props.children}</div>;
 }
 
 /**
  * A shut cell and its tag. One the page saw shut stands in the open cage's place first (`cage`, drawn as `shut`), shaking,
  * and goes with the thing in it (`figure`, whose place is `home` across the stage) to its own (`box`). `onDoor` says where
- * it is, so the open cage is not drawn under it.
+ * it is, so the open cage is not drawn under it. `big`: how big the slam was (`slamOf`); `of`: how many prices its tag counts.
  */
-export function CellGoes(props: { readonly figure: FigureId; readonly home: number; readonly box: Rect; readonly cage: Rect; readonly onDoor: (door: Door) => void; readonly shut: ReactNode; readonly cell: ReactNode; readonly tag: ReactNode }) {
+export function CellGoes(props: { readonly figure: FigureId; readonly home: number; readonly box: Rect; readonly cage: Rect; readonly onDoor: (door: Door) => void; readonly big: number; readonly of: number; readonly shut: ReactNode; readonly cell: ReactNode; readonly tag: ReactNode }) {
   const bars = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLDivElement>(null);
   const tag = useRef<HTMLDivElement>(null);
@@ -147,7 +178,7 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
     setThere(true);
     now.current.onDoor("there");
     const stop = run(store.clock, (ms) => {
-      const { box, cage, home, onDoor } = now.current;
+      const { box, cage, home, onDoor, big, of } = now.current;
       const left = ms > GIVE_UP ? 0 : Math.min(1, Math.max(0, (at() - home) / (from - home)));
       if (shut && (left === 0 || (left < 0.98 && ms > SHAKES.ms))) {
         shut = false;
@@ -161,12 +192,12 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
       const k = shut ? 1 : left;
       const mix = (a: number, b: number): number => a + (b - a) * k;
       const [wide, tall] = [mix(box.w, cage.w) / box.w, mix(box.h, cage.h) / box.h];
-      if (bars.current !== null) bars.current.style.transform = `translateX(${shake(ms) * cage.w}px)`;
+      if (bars.current !== null) bars.current.style.transform = knocked(ms, big, cage.w, cage.h);
       if (el.current !== null) el.current.style.transform = k === 0 ? "" : `translate(${mix(box.x, cage.x)}px, ${mix(box.y, cage.y)}px) scale(${wide}, ${tall}) translate(${-box.x}px, ${-box.y}px)`;
       if (tag.current !== null) {
         // As large as it reads at its place, however small the cell is, and stamped on.
-        const stamped = 1 + 0.7 * Math.max(0, 1 - Math.max(0, ms - PAYS_AT) / 150) ** 2;
-        Object.assign(tag.current.style, k === 0 ? { opacity: "", transform: "" } : { opacity: ms < PAYS_AT ? "0" : "", transformOrigin: `${box.x + box.w / 2}px ${box.y}px`, transform: `scale(${stamped / wide}, ${stamped / tall})` });
+        const stamped = ms < PAYS_AT ? 1 : 1 + 0.5 * Math.max(0, 1 - (ms - PAYS_AT) / 150) ** 2;
+        Object.assign(tag.current.style, k === 0 ? { opacity: "", transform: "" } : { opacity: ms < countsAt(0, of) ? "0" : "", transformOrigin: `${box.x + box.w / 2}px ${box.y}px`, transform: `scale(${stamped / wide}, ${stamped / tall})` });
       }
       if (k === 0) onDoor(null);
       return k > 0;
@@ -179,7 +210,7 @@ export function CellGoes(props: { readonly figure: FigureId; readonly home: numb
   const { cage } = props;
   return (
     <>
-      {there && <div ref={bars} style={{ position: "absolute", left: cage.x, top: cage.y, zIndex: 1 }}>{props.shut}</div>}
+      {there && <div ref={bars} style={{ position: "absolute", left: cage.x, top: cage.y, width: cage.w, height: cage.h, transformOrigin: "50% 100%", zIndex: 1 }}>{props.shut}</div>}
       <div ref={el} style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, transformOrigin: "0 0", zIndex: 1 }}>
         <div style={there ? { opacity: 0 } : undefined}>{props.cell}</div>
         <div ref={tag} style={{ position: "absolute", left: 0, top: 0, zIndex: 2 }}>{props.tag}</div>

@@ -833,6 +833,8 @@ export type Look = {
   cage: (size: Size, bent?: CageBent) => string;
   /** The open cage's gate by itself, as it flies off. */
   gate: Drawn;
+  /** The star behind what a full cage pays, as it is counted out. */
+  star: Drawn;
   /** A shut cage drawn over a shut figure whose caged pose is not painted, at its figure's box. */
   cell: Drawn;
   /** Whether a figure (`figureArt`'s key) is painted sat in its own cage, so the fight draws no cage over it. */

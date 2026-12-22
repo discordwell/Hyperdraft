@@ -65,7 +65,8 @@ import { phoneBar } from "./bar.tsx";
 import { OfferFan, offerTip } from "../offer.tsx";
 import type { Door } from "../door.tsx";
 import { CageBars, Slammed } from "../door.tsx";
-import { CagePay, payRows } from "../pay.tsx";
+import type { Tally } from "../pay.tsx";
+import { CagePay, CountPay, payRows } from "../pay.tsx";
 import { Beds, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
 import { behindCount } from "../behind.ts";
 import { gameAt } from "../acts.ts";
@@ -112,6 +113,9 @@ export type PhoneFightBits = {
   /** Its door would burst it, as the turn stands or with the card held played; and it has, in the turn's end that is playing. */
   readonly tight: boolean;
   readonly burst: boolean;
+  /** The counting of what a cell just shut pays, and the observation the bar's counts are drawn from as it is counted. */
+  readonly tally: Tally | null;
+  readonly barObs: BeastObs;
   /** The things still to come (table.tsx `comingOf`), and every thing of the fight, those among them. */
   readonly coming: ReturnType<typeof comingOf>;
   readonly total: number;
@@ -241,13 +245,16 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         {b.dealt && b.dare !== null && <DareChips dare={b.dare} owed={owedStill(o, m.view?.encounter?.turn ?? enc.turn)} box={daresR} told={m.told?.dares ?? []} />}
       </div>
       <div data-read-by-column="" style={{ pointerEvents: "none" }}>
-        <ShutCells m={m} l={l} enemyOf={b.enemyOf} g={b.played} theatre={b.theatre} cage={b.dealt ? b.cage : null} door={door} onDoor={setDoor} />
+        <ShutCells m={m} l={l} enemyOf={b.enemyOf} g={b.played} theatre={b.theatre} cage={b.dealt ? b.cage : null} door={door} onDoor={setDoor} tally={b.tally} />
       </div>
       <div style={{ ...box(l.cage), zIndex: 1, pointerEvents: "none", ...(door === "there" ? { opacity: 0 } : {}) }}>
         {shutting ? (
-          <Slammed>
-            <DrawnBox svg={look.cell({ w: l.cage.w, h: l.cage.h })} w={l.cage.w} h={l.cage.h} attrs={{ "data-open-cage": String(b.inCage) }} />
-          </Slammed>
+          <>
+            <Slammed size={l.cage} big={b.tally?.big ?? 0}>
+              <DrawnBox svg={look.cell({ w: l.cage.w, h: l.cage.h })} w={l.cage.w} h={l.cage.h} attrs={{ "data-open-cage": String(b.inCage) }} />
+            </Slammed>
+            {b.tally !== null && <CountPay tally={b.tally} at={{ x: l.cage.w / 2, y: l.cage.h * 0.05 }} />}
+          </>
         ) : (
           <CageBars size={{ w: l.cage.w, h: l.cage.h }} tight={b.tight} burst={b.burst} attrs={{ "data-open-cage": String(b.inCage) }} />
         )}
@@ -329,7 +336,7 @@ function FightBar(props: { readonly bits: PhoneFightBits }) {
   const { o, l, dress, send, held, m, cage } = props.bits;
   // The Route line under the bar is not drawn on a phone (its 22 px are the stage's): its word is the map's.
   const folds = phoneBar(l.size, { fight: true, trophies: o.run.relics.length, behind: behindCount(gameAt(o), o) !== null, owed: false, cells: false, map: o.run.map !== undefined, out: held.out.length > 0, used: (held.exhausted ?? 0) > 0, variant: (o.run.tuning?.name ?? null) !== null, chapter: dress?.middle !== undefined }).folds;
-  const dressed = dress === null ? {} : { dress: phoneDress(dress, o, folds.includes("dress")) };
+  const dressed = dress === null ? {} : { dress: phoneDress(dress, props.bits.barObs, folds.includes("dress")) };
   const n = (x: number | null) => (x === null ? undefined : x);
   const toPlay = playsLeft(gameAt(o), encounterOf(o));
   return (

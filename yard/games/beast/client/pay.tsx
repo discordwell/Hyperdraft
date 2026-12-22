@@ -12,11 +12,13 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import { look } from "./art.tsx";
 import { run, useMoves } from "./door.tsx";
 import type { CageView, PlayPreview } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { GIVES } from "./skin/foe-bodies.ts";
+import { ease } from "./skin/foe-pose.ts";
 
 type Pay = CageView["pays"]["rungs"][number];
 
@@ -153,6 +155,48 @@ function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonl
         );
       })}
     </div>
+  );
+}
+
+/** The counting of what the cell just shut pays: the prices up to it, one for each thing in it, how many of them are counted, and how big its slam was (door.tsx). */
+export type Tally = { readonly prices: readonly number[]; readonly counted: number; readonly big: number };
+
+/** How long each price counted jumps, and the star behind the last of a full cage's, in ms. */
+const POPS = { ms: 130, star: 420 };
+
+/** The tag of the cell just shut, as it counts up to what it pays: 1, 4, 9, 16. */
+export function CountPay(props: { readonly tally: Tally; readonly at: { readonly x: number; readonly y: number } }) {
+  const { prices, counted, big } = props.tally;
+  const phone = useForm() === "phone";
+  const store = useStore();
+  const moves = useMoves();
+  const tag = useRef<HTMLDivElement>(null);
+  const star = useRef<HTMLDivElement>(null);
+  const last = counted >= prices.length;
+  useLayoutEffect(() => {
+    if (!moves || counted === 0) return;
+    return run(store.clock, (ms) => {
+      const left = Math.max(0, 1 - ms / POPS.ms) ** 2, v = Math.min(1, ms / POPS.star);
+      // Each price larger than the one before, and the last, on its star, larger still before it is a tag like any other.
+      const stands = big * (last ? 1.3 * (1 - ease(v, 0.55, 1)) : 0.6 * (counted / prices.length));
+      if (tag.current !== null) tag.current.style.transform = `translate(-50%, -50%) rotate(${(counted % 2 === 0 ? 5 : -5) * left}deg) scale(${1 + stands + 0.45 * left})`;
+      if (star.current !== null) {
+        star.current.style.transform = `translate(-50%, -50%) rotate(${40 * v}deg) scale(${(0.7 + 0.5 * (1 - (1 - v) ** 3)) * (0.5 + 0.7 * big)})`;
+        star.current.style.opacity = String(1 - ease(v, 0.6, 1));
+      }
+      return ms < (last ? POPS.star : POPS.ms);
+    });
+  }, [store, moves, counted]);
+  if (counted === 0) return null;
+  const size = phone ? 92 : 170;
+  return (
+    <>
+      {last && big > 0 && moves && <div ref={star} aria-hidden="true" style={{ position: "absolute", left: props.at.x, top: props.at.y, lineHeight: 0, pointerEvents: "none", zIndex: 1 }} dangerouslySetInnerHTML={{ __html: look.star({ w: size, h: size }) }} />}
+      <div ref={tag} aria-hidden="true" data-cell-counts={prices[counted - 1]} className="display" style={{ ...TAG, position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -50%)", gap: 2, padding: phone ? "1px 3px" : "2px 5px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
+        <Glyph name="prize" size={phone ? 12 : 18} />
+        <span>{prices[counted - 1]}</span>
+      </div>
+    </>
   );
 }
 

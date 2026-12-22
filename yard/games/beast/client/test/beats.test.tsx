@@ -24,6 +24,7 @@ import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Shape } from "
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
 import { ACT_LEAD, CHASE, DOOR, staying } from "../skin/acts.ts";
 import { BURSTS, FLEES } from "../skin/foe-acts.ts";
+import { slamOf } from "../skin/foe-bodies.ts";
 
 const STATUSES = statusTableOf(game);
 const fold = (v: View, e: BeastEvent): View => foldEvents(v, [{ block: "play", label: "", children: [e as GameEvent] }], STATUSES);
@@ -312,7 +313,7 @@ describe("beast's cue table on the cage", () => {
     const laid = layOut(view, log, obs, obs);
     const falls = all(laid, "defeat");
     expect(falls.map((x) => x.b)).toEqual([
-      { beat: "defeat", who: thingFigure(a), how: "fall", weight: "medium" },
+      { beat: "defeat", who: thingFigure(a), how: "fall", weight: "medium", force: slamOf(2) },
       { beat: "defeat", who: thingFigure(b), how: "fall", weight: "medium" },
     ]);
     // One cell: both on one cue, the first caged event's, after his slam on the shut's own.
