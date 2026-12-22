@@ -439,7 +439,15 @@ export type Delivered<E extends GameEvent> = {
   readonly snap: boolean;
   /** Which replay of the page it belongs to. */
   readonly replay: number;
+  /**
+   * The blows to come, by who strikes them, of each attack that starts here and of each figure whose `pose` here is its
+   * move into an attack: a stage carries a figure to where its next blow lands, on the frame it lands.
+   */
+  readonly blows?: Readonly<Record<FigureId, readonly BlowAhead[]>>;
 };
+
+/** A blow the replay has laid out: on whom, when it lands, its hit's window and the pause it holds (ms, the replay's clock). */
+export type BlowAhead = { readonly who: FigureId; readonly at: number; readonly dur: number; readonly pause: number };
 
 /**
  * A cue as the stage is given it: its beats and its place on the replay's clock, without the game's event it was made
@@ -546,8 +554,14 @@ export type Beat =
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
    * card plays it; `as` is the pose a stage shows where the figure has no pose by that name (the 2D stage's `play`).
+   *
+   * On a stage that has a move of the figure's own by that name (cinema/scene.tsx `Cast.plays`) the pose starts it, and
+   * the figure's attack after it is struck in it (stage/director.ts `Act`). A `hold` between the two is the move's time to
+   * get there. `ms`: the move runs evenly over that long instead; it runs on under the cues after it until another move
+   * or a hit cuts it. `after`: how far into its cue it begins, so one cue can hold several, one after another. `at`: whom
+   * the move is aimed at, where no attack follows it.
    */
-  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string }
+  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[] }
   /** A card flies between zones (page.ts `data-zone`). */
   | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string }
   /** The picture changes: a dip to dark while the stage is set again. */
