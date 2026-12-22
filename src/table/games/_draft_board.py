@@ -99,8 +99,8 @@ def card(g: D.Game, o: D.Obj, me: int, here: list[tuple]) -> dict[str, Any]:
     if o.zone == "bf":
         out.update(damage=o.dmg, tapped=o.tapped, on=o.att, counters={"+1/+1": o.plus} if o.plus else {},
                    held=[g.obj[i].card.name for i, _ in o.link if g.obj[i].zone == "exile"])
-        if len(c.acts) > 1:
-            out["modes"] = [a.label for a in c.acts]
+    if c.acts:
+        out["uses"] = [{"label": a.label, "cost": words_of(a.cost) if a.cost.value or a.cost.x else "", "tap": a.tap} for a in c.acts]
     return {k: x for k, x in out.items() if k in ("name", "types", "line", "text") or not (x is None or x is False or x == [] or x == {})}
 
 

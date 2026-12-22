@@ -121,9 +121,10 @@ class Hearthstone(TableGame):
                 asked.update(what=g.ask.what, skip=g.ask.skip or None, at=[str(i) for i in g.ask.at],
                              cards=[str(c.id) if str(c.id) in cards else show(c.id, c.d) for c in g.ask.cards])
         you, foe = side(me), side(1 - me)
-        return {"turn": (g.turn + 1) // 2, "active": "you" if g.active == me else "foe", "phase": g.phase, "ask": asked,
-                "put_back": [str(i) for i in g.tossed] if g.active == me else [],
-                "you": you, "foe": foe, "cards": cards}
+        # A card's place is the first one it is named in, so what only points at cards comes after the sides.
+        return {"turn": (g.turn + 1) // 2, "active": "you" if g.active == me else "foe", "phase": g.phase,
+                "you": you, "foe": foe, "ask": asked,
+                "put_back": [str(i) for i in g.tossed] if g.active == me else [], "cards": cards}
 
     # ── what happened inside a move ──────────────────────────────────────────
     def beats(self, before: Hearth, after: Hearth, action: Action, seat: str) -> list[dict[str, Any]]:
@@ -131,17 +132,23 @@ class Hearthstone(TableGame):
         What the move does by itself is seen on the board after it."""
         g, me, out = after.core, SEATS.index(seat), []
         own = {action.source, *action.targets, None}
+
+        def by(e: dict[str, Any]) -> str:
+            return "you" if e["seat"] == me else "foe"
+
         for e in g.log or []:
             what, src = e["what"], str(e["src"]) if e.get("src") else None
             if what == "trap":
                 card = next(s.card for s in g.sides[e["seat"]].hearth if s.card.id == e["card"])
-                out.append({"kind": "trap", "source": str(e["card"]), "targets": [], "words": card.d.name})
+                out.append({"kind": "trap", "source": str(e["card"]), "targets": [], "words": card.d.name,
+                            "by": by(e), "says": f"springs the trap {card.d.name}"})
             elif what == "tired":
                 out.append({"kind": "tired", "source": None, "targets": [str(g.sides[e["seat"]].hero_id)],
-                            "words": f"No cards left: -{e['n']}", "good": False})
+                            "words": f"No cards left: -{e['n']}", "good": False,
+                            "by": by(e), "says": f"has no card left to draw: \u2212{e['n']}"})
             elif what == "full" and e["seat"] == me:
                 out.append({"kind": "full", "source": None, "targets": [str(g.sides[me].hero_id)], "words": "Hand is full",
-                            "good": False})
+                            "good": False, "by": "you", "says": "has a full hand, and the card is lost"})
             elif what == "hit" and src not in own and str(e["id"]) != action.source:
                 last = out[-1] if out else None
                 if last and last["kind"] == "hit" and last["source"] == src and last["words"] == f"-{e['n']}" \

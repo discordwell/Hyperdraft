@@ -84,7 +84,8 @@ export interface Fate {
 }
 
 const GONE = /(^|\.)(\w*(graveyard|discard|trash|exile|banish|removed|scrap|gone|lost|dead|wreck)\w*)(\.|$)/i;
-const UNSEEN = /(^|\.)(\w*(hand|library|deck)\w*)(\.|$)/i;
+/** A zone whose cards the other side does not see. */
+export const UNSEEN = /(^|\.)(\w*(hand|library|deck)\w*)(\.|$)/i;
 
 export function diesByDefault(from: string, to: string | null): boolean {
   return !UNSEEN.test(from) && !GONE.test(from) && (to === null || GONE.test(to));
