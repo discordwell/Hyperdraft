@@ -1,0 +1,1 @@
+swap("horrors", "Lost Soul", "Creeper Ambush", 1); swap("horrors", "Wither Skeleton", "Creeper Ambush", 1); C.CARDS['The Man from the Fog'] = dataclasses.replace(C.CARDS['The Man from the Fog'], cost=C.cost('1i1r'))

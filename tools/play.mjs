@@ -42,6 +42,7 @@ const place = async (name) => {
     const cards = [...row.querySelectorAll('[data-thing]:not([data-ghost])')].map((c) => c.getBoundingClientRect()); const y = r.top + r.height / 2
     if (!cards.length) return { x: r.left + r.width / 2, y }; if (n >= cards.length) return { x: Math.min(r.right - 2, cards[cards.length - 1].right + 8), y }; return { x: Math.max(r.left + 2, cards[n].left - 6), y } }, [m[1], Number(m[2])])
 }
+let swipe = null
 const spots = async (m) => [...(m.placement !== null && m.kind !== 'mana' ? [await place(m.placement)] : []), ...await Promise.all(m.targets.map(thing))]
 const tap = async (p) => { if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y) }
 const free = async () => page.evaluate(() => { // an empty place on the table, near its middle
@@ -68,6 +69,11 @@ for (; n < Number(count); n++) {
   const name = `play-${game}-${size}-${String(n).padStart(2, '0')}-${m.kind}`
   let way = 'board'
   if (m.source) await page.evaluate((id) => { const e = [...document.querySelectorAll('.t-board [data-thing]:not([data-ghost])')].find((x) => x.dataset.thing === id), r = e?.getBoundingClientRect(); if (r?.width && (r.left + r.width / 2 < 0 || r.left + r.width / 2 > innerWidth)) e.scrollIntoView({ inline: 'center', block: 'nearest' }) }, m.source) // a hand that slides is slid, as a person would
+  if (m.source && touch) for (let i = 0; i < 4; i++) { // a hand that has no scroll bar of its own (Minecraft) is swiped with the finger
+    const c = await page.evaluate((id) => { const e = [...document.querySelectorAll('.t-board .t-hand-card[data-thing]:not([data-ghost])')].find((x) => x.dataset.thing === id), r = e?.getBoundingClientRect(); return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: innerWidth } : null }, m.source)
+    if (!c || (c.x > 24 && c.x < c.w - 24)) break
+    swipe ??= await page.context().newCDPSession(page); await swipe.send('Input.synthesizeScrollGesture', { x: Math.round(c.w * (c.x < 24 ? 0.35 : 0.65)), y: Math.round(c.y), xDistance: c.x < 24 ? 110 : -110, yDistance: 0, gestureSourceType: 'touch', speed: 700 }); await wait(500)
+  }
   const from = m.source ? await thing(m.source) : null, to = await spots(m)
   if (m.source && from && to.includes(null)) { await tap(from); await wait(400); if (fresh) await shot(name + '-ways') // some places come up only once it is lifted
     if (!(await spots(m)).includes(null)) for (let i = 0; i < to.length; i++) { const g = (await spots(m))[i]; if (!g) break; await tap(g); await wait(420); if (touch && (await now()).last === s.last) await tap(g); await wait(200) }

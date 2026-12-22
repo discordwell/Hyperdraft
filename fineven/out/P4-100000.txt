@@ -1,0 +1,8 @@
+70 matches, unfinished 0; who begins wins 0.44 +-0.12 of 70; turns of both p10/50/90 11/16/23; 5.4 s a match
+               Bull Run Bear Raid Old Money Vulture F Quick Mon The Deep       all
+Bull Run              -         -         -         -         -         -  0.000 (0)
+Bear Raid             -         -         -  0.46/70          -         -  0.457 (70)
+Old Money             -         -         -         -         -         -  0.000 (0)
+Vulture Fund          -  0.54/70          -         -         -         -  0.543 (70)
+Quick Money           -         -         -         -         -         -  0.000 (0)
+The Deep End          -         -         -         -         -         -  0.000 (0)
