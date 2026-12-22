@@ -113,7 +113,7 @@ class Clankers(TableGame):
             return {
                 "id": SEATS[i], "core": core, "workshop": max(0, x.life), "workshop_when_whole": C.WORKSHOP,
                 "turns_begun": own_turns, "compute": x.compute if s.active == i else 0,
-                "compute_next_turn": C.compute_on(coming) + x.bonus + x.saved + sum(C._read(s, i, "income")),
+                "compute_next_turn": C.compute_on(coming) + x.bonus + x.saved,
                 "hand": [in_hand(c, i) for c in x.hand if own or c in x.known], "hand_size": len(x.hand),
                 "library": len(x.lib), "robots": [robot(r, i, n) for r, n in zip(x.floor, C.powers(s, i))],
                 "machines": [m.id for m in x.machines], "programs_run": list(x.spent),

@@ -28,8 +28,9 @@ class Weights:
     robot: float = 0.8
     mount: float = 0.25  # a free one
     rooted: float = 0.45  # what power is worth on a robot that cannot attack
+    shut: float = 0.25  # what power is worth on a robot that is held
     life: float = 15.0
-    machine: float = 1.4  # by its price
+    machine: float = 2.0  # by its price
     yard: float = 0.22  # a part in it, to the side that picks first
     card: float = 0.25  # each in hand
     ready: float = 0.35  # power that can still attack this turn
@@ -69,7 +70,10 @@ def piece_worth(c: C.Card, w: Weights) -> float:
 def robot_worth(r: C.Robot, power: int, w: Weights) -> float:
     b = C.body(r)
     c = r.card
-    hits = w.rooted if c.rooted or C.shut(r) else 1.0
+    hits = w.rooted if c.rooted else 1.0
+    if C.shut(r):  # what holds it is no shield of its owner's
+        b -= r.parts[-1].body
+        hits = w.shut
     n = w.robot + w.power * power * hits + w.body * b + w.both * power * b * hits + _extra(c)
     free = c.mounts
     for p in r.parts:
@@ -452,9 +456,18 @@ class Bot:
         for line in lines[:lv.after]:
             if line.s.asks and line.s.phase != "over":
                 continue
-            n = self._after(line.s)
-            if n > best[0]:
-                best = (n, list(line.moves))
+            ends = [(line.s, line.moves)]
+            if line.moves and not line.s.fought and line.s.phase == "main":  # a card lets it attack once more
+                for _, sent, blocks in attacks(line.s, w, 1, 0.0):
+                    if sent:
+                        t = C.clone(line.s)
+                        _attack(t, sent, blocks)
+                        ends.append((t, (*line.moves, *(f"send {x}" for x in sent), "fight")))
+            for t, moves in ends:
+                if not t.asks or t.phase == "over":
+                    n = self._after(t)
+                    if n > best[0]:
+                        best = (n, list(moves))
         if best[0] == -math.inf:
             return worth(s, me, w), []
         return best

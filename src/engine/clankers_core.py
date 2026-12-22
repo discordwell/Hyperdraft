@@ -58,11 +58,11 @@ class Card:
     mounts: int = 0  # a chassis: how much it can carry
     size: int = 1  # a part: the mounts it takes
     text: str = ""
-    drone: bool = False  # a part that may also be built alone, and climbs onto a robot
+    drone: bool = False  # a part that may also be built alone, and climbs on and off a robot
     needle: bool = False  # its robot hits the chassis first
     hard: int = 0  # every hit on its robot is this much smaller
     stops: bool = False  # what is left of a hit it takes goes no further
-    keeps: str = "yard"  # where it goes when it comes off: "yard", "hand" or "gone"
+    keeps: str = "yard"  # where it goes when it comes off: "yard" or "gone"
     vigil: bool = False  # its robot attacks without being exhausted
     quick: bool = False  # its robot may attack the turn it was built
     rooted: bool = False  # it cannot attack
@@ -82,6 +82,7 @@ class Act(NamedTuple):
     cost: int = 0
     exhaust: bool = False
     targets: Optional[Callable] = None  # (state, seat, robot, piece) -> ids
+    price: Optional[Callable] = None  # (state, seat, target) -> what it costs beside ``cost``
 
 
 class Ask(NamedTuple):
@@ -410,11 +411,12 @@ def fire(s: State, i: int, moment: str, **more: Any) -> None:
     """Tell every card of a seat that a moment has come. A card's function is (state, seat, robot, piece, **more).
 
     To the whole seat: ``start`` and ``end`` of its turn, ``program`` (it ran one), ``built`` (it built a robot),
-    ``ally_breaks``. To the cards of one robot (``fire_on``): ``welded_here``, ``attacks``, ``blocks``, ``clashes``
-    (it traded hits), ``through`` (n went on into the workshop), ``knocks`` (it knocked n parts off). To the card
-    itself: ``build``, ``weld``, ``comes_off``, ``breaks``, ``run``. Read, not told: ``power``, ``aura``, ``price``,
-    ``prices``, ``mounts``, ``shuts``, ``dodges``, ``always_blocks``, ``cuts``, ``ignores_first``, ``takes_parts``,
-    ``doubles``, ``twice``, ``cap``, ``guards``, ``refill``, ``income``."""
+    ``ally_breaks``, and ``part_off`` (a part came off any robot). To the cards of one robot (``fire_on``):
+    ``welded_here``, ``attacks``, ``blocks``, ``clashes`` (it traded hits), ``through`` (n went on into the workshop),
+    ``wins`` (the robot it fought broke and it stands). To the card itself: ``build``, ``weld``, ``comes_off``,
+    ``run``. Read, not told: ``power``, ``aura``, ``price``, ``prices``, ``mounts``, ``shuts``, ``dodges``,
+    ``always_blocks``, ``cuts``, ``ignores_first``, ``takes_parts``, ``keeps_parts``, ``doubles``, ``twice``, ``cap``,
+    ``guards``."""
     for c, r, p in sources(s, i):
         fn = c.on.get(moment)
         if fn:
@@ -481,6 +483,12 @@ def to_yard(s: State, p: Piece) -> None:
     s.yard.append(p)
 
 
+def lift(s: State, i: int, r: Robot, p: Piece) -> None:
+    """A part leaves its robot as it is, to be put on another one."""
+    r.parts.remove(p)
+    note(s, "lifted", robot=r.id, part=p.id, seat=SEATS[i])
+
+
 def fresh(p: Piece) -> Piece:
     return Piece(p.id, p.card)
 
@@ -533,14 +541,6 @@ def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None) -> None
         note(s, "workshop", seat=SEATS[i], amount=n, by=by)
 
 
-def regain(s: State, i: int, n: int) -> None:
-    seat = s.seats[i]
-    n = min(n, WORKSHOP - seat.life)
-    if n > 0:
-        seat.life += n
-        note(s, "regain", seat=SEATS[i], amount=n)
-
-
 def repair(s: State, r: Robot, n: int = 99) -> int:
     """Take up to ``n`` damage off a robot, the outermost layer first."""
     done = 0
@@ -576,25 +576,20 @@ def settle(s: State) -> None:
             note(s, "breaks", robot=r.id, seat=SEATS[i])
             if r.card.kind != CHASSIS:  # a drone that stood alone is a part again
                 off.append((Piece(r.id, r.card), i, r, None))
-        knocked: dict[str, tuple[int, Robot, int]] = {}
         for p, i, r, by in off:
-            if by is not None:
-                knocked[by[1].id] = (*by, knocked.get(by[1].id, (0, None, 0))[2] + 1)
             fn = p.card.on.get("comes_off")
             if fn:
                 fn(s, i, r, p, by=by)
             if by is not None and flag_on(by[1], "takes_parts"):
                 to_hand(s, by[0], fresh(p))
-            elif p.card.keeps == "hand":
+            elif "keeps_parts" in r.card.on and p.id != r.id and p.card.keeps == "yard":
                 to_hand(s, i, fresh(p))
             elif p.card.keeps == "yard":
                 to_yard(s, p)
-        for i, r, n in knocked.values():
-            fire_on(s, i, r, "knocks", n=n)
+            if p.id != r.id:
+                for j in (0, 1):
+                    fire(s, j, "part_off", gone=p)
         for i, r in broken:
-            fn = r.card.on.get("breaks")
-            if fn:
-                fn(s, i, r, None)
             fire(s, i, "ally_breaks", gone=r)
     down = [i for i in (0, 1) if s.seats[i].life <= 0]
     if down and s.phase != "over":
@@ -657,6 +652,10 @@ def resolve_fight(s: State) -> None:
                 c.on["through"](s, a, r, None, n=left)
     s.sent, s.blocks, s.fought, s.phase = [], {}, True, "main"
     settle(s)
+    for r, b, *_ in pairs:
+        if b is not None and s.phase != "over" and has(s, r.id) != has(s, b.id):
+            i, won = (a, r) if has(s, r.id) else (d, b)
+            fire_on(s, i, won, "wins")
 
 
 def fight(s: State) -> None:
@@ -707,8 +706,8 @@ def hold(s: State) -> None:
 
 # ---------------------------------------------------------------- turns
 def compute_on(turn: int) -> int:
-    """What a turn of the match gives: one more each turn of your own, and the second to start is one ahead."""
-    return min(COMPUTE_CAP, COMPUTE_BASE + turn // 2)
+    """What a turn of the match gives: one more each turn of your own, and to the second seat one more in its first two."""
+    return min(COMPUTE_CAP, COMPUTE_BASE + (turn - 1) // 2 + (turn in (2, 4)))
 
 
 def overtime(turn: int) -> int:
@@ -731,8 +730,7 @@ def start_turn(s: State) -> None:
             p.used = False
     for m in seat.machines:
         m.used = False
-    income = sum(_read(s, i, "income"))
-    seat.compute = compute_on(s.turn) + seat.bonus + seat.saved + income
+    seat.compute = compute_on(s.turn) + seat.bonus + seat.saved
     seat.bonus = seat.saved = seat.programs = seat.built = seat.welded = 0
     note(s, "turn", seat=SEATS[i], turn=s.turn)
     if s.turn >= OVERTIME:
@@ -740,8 +738,7 @@ def start_turn(s: State) -> None:
         settle(s)
     if s.phase == "over":
         return
-    refill = HAND + sum(_read(s, i, "refill"))
-    draw(s, i, refill - len(seat.hand))
+    draw(s, i, HAND - len(seat.hand))
     fire(s, i, "start")
     settle(s)
 
@@ -799,12 +796,12 @@ def moves(s: State) -> list[Move]:
         return [("pick", o) for o, _ in ASKS[q.key].options(s, q)]
     if kind == "block":
         out: list[Move] = []
-        busy = set(s.blocks.values())
+        free = [b for b in seat.floor if b.id not in s.blocks.values()]
         for x in s.sent:
             if x in s.blocks:
                 continue
             a = find(s, x)[1]
-            out += [("block", b.id, x) for b in seat.floor if b.id not in busy and can_block(s, i, b, a)]
+            out += [("block", b.id, x) for b in free if can_block(s, i, b, a)]
         return out + [("hold",)]
     out = []
     for x, c in in_hand(s, i):
@@ -821,7 +818,8 @@ def moves(s: State) -> list[Move]:
         out += [("yard", p.id, r.id) for side, r in weld_targets(s, i, p.card)
                 if price(s, i, p.card, r, yard=True) <= seat.compute]
     for r in seat.floor:
-        if r.card.kind != CHASSIS and r.ready:
+        out += [("down", p.id) for p in r.parts if p.card.drone and not p.used]
+        if r.card.kind != CHASSIS and r.ready and not r.used:
             out += [("climb", r.id, o.id) for o in seat.floor if o.card.kind == CHASSIS and free_mounts(o) >= r.card.size]
     for c, r, p in sources(s, i):
         for k, act in enumerate(c.acts):
@@ -929,11 +927,18 @@ def do(s: State, m: Move) -> None:
         if rider.id in s.sent:
             s.sent.remove(rider.id)
         weld(s, i, r, Piece(rider.id, rider.card))
+        r.parts[-1].dmg, r.parts[-1].used = rider.dmg, True
+    elif kind == "down":
+        r, p = _holder(s, i, m[1])
+        lift(s, i, r, p)
+        alone = Robot(p.id, p.card)
+        alone.dmg, alone.plus, alone.extra, alone.fresh, alone.used = p.dmg, p.plus, p.extra, False, True
+        seat.floor.append(alone)
     elif kind == "act":
         r, p = _holder(s, i, m[1])
         c = p.card if p is not None else r.card
         act = c.acts[int(m[2])]
-        seat.compute -= act.cost
+        seat.compute -= act.cost + (act.price(s, i, m[3]) if act.price else 0)
         (p if p is not None else r).used = True
         if act.exhaust:
             r.ready = False
@@ -976,8 +981,8 @@ def _holder(s: State, i: int, x: str) -> tuple[Optional[Robot], Optional[Piece]]
     raise KeyError(x)
 
 
-def run(s: State, i: int, x: str, target: Optional[str]) -> None:
-    """Run a program: what it does, then what running one sets off."""
+def run(s: State, i: int, x: str, target: Optional[str], old: bool = False) -> None:
+    """Run a program: what it does, then what running one sets off. ``old``: one that was run before."""
     seat, c = s.seats[i], s.names[x]
     seat.programs += 1
     note(s, "run", card=x, target=target)
@@ -988,7 +993,8 @@ def run(s: State, i: int, x: str, target: Optional[str]) -> None:
         note(s, "run", card=x, target=target)
         c.on["run"](s, i, target)
         settle(s)
-    seat.spent.append(x)
+    if not old:
+        seat.spent.append(x)
     if s.phase != "over":
         fire(s, i, "program", card=c)
 
@@ -1057,11 +1063,15 @@ def label(s: State, m: Move) -> str:
         return f"Weld {named(s, p.id)} from the yard on {named(s, m[2], i)} for {cost}"
     if kind == "climb":
         return f"{named(s, m[1])} climbs onto {named(s, m[2])}"
+    if kind == "down":
+        r, p = _holder(s, i, m[1])
+        return f"{_numbered(p, r.parts)} climbs down from {name_of(s, r)}"
     if kind == "act":
         r, p = _holder(s, i, m[1])
         c = p.card if p is not None else r.card
         act = c.acts[int(m[2])]
-        price_ = f" for {act.cost}" if act.cost else ""
+        cost = act.cost + (act.price(s, i, m[3]) if act.price and len(m) > 3 else 0)
+        price_ = f" for {cost}" if cost or act.price else ""
         on = f": {named(s, m[3], i)}" if len(m) > 3 else ""
         return f"{named(s, m[1])}: {act.words}{on}{price_}"
     if kind == "send":
