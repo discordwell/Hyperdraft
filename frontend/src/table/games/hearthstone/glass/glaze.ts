@@ -18,29 +18,32 @@ export interface Glazing {
   lead?: number;
   seed?: number;
 }
+/** Drawn in a worker, where there is no page. */
+export type Sheet = HTMLCanvasElement | OffscreenCanvas;
+export type Brush = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 /** `on` has the sun behind it, `off` has not; `small` is an eighth of the size, for the light it throws. */
 export interface Glass {
-  on: HTMLCanvasElement;
-  off: HTMLCanvasElement;
-  small: HTMLCanvasElement;
+  on: Sheet;
+  off: Sheet;
+  small: Sheet;
   w: number;
   h: number;
 }
 
-const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
-const smooth = (a: number, b: number, x: number) => {
+export const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+export const smooth = (a: number, b: number, x: number) => {
   const t = clamp((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-const hash = (seed: number) => {
+export const hash = (seed: number) => {
   let n = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b);
   n ^= n >>> 13;
   n = Math.imul(n, 0xc2b2ae35);
   n ^= n >>> 16;
   return (n >>> 0) / 4294967296;
 };
-const NOISE = Float32Array.from({ length: 65536 }, (_, i) => hash(i * 7 + 3));
-function noise(x: number, y: number) {
+export const NOISE = Float32Array.from({ length: 65536 }, (_, i) => hash(i * 7 + 3));
+export function noise(x: number, y: number) {
   const xi = Math.floor(x), yi = Math.floor(y);
   let u = x - xi, v = y - yi;
   u = u * u * (3 - 2 * u);
@@ -49,11 +52,11 @@ function noise(x: number, y: number) {
   const p = NOISE[a | c], q = NOISE[a | d], r = NOISE[b | c], s = NOISE[b | d];
   return p + (q - p) * u + (r - p) * v + (p - q - r + s) * u * v;
 }
-function canvas(w: number, h: number, read = false): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const c = document.createElement('canvas');
-  c.width = Math.ceil(w);
-  c.height = Math.ceil(h);
-  return [c, c.getContext('2d', { willReadFrequently: read })!];
+export function canvas(w: number, h: number, read = false): [Sheet, Brush] {
+  const width = Math.max(1, Math.ceil(w)), height = Math.max(1, Math.ceil(h));
+  const c: Sheet = typeof document === 'undefined' ? new OffscreenCanvas(width, height)
+    : Object.assign(document.createElement('canvas'), { width, height });
+  return [c, c.getContext('2d', { willReadFrequently: read }) as Brush];
 }
 
 /** The distance of every place to the nearest lead line: exact, in two passes. */
@@ -96,7 +99,7 @@ function distances(f: Float64Array, w: number, h: number) {
 }
 
 /** How far inside its frame a place lies, by the shape of the frame. */
-const inside = {
+export const inside = {
   rect: (w: number, h: number) => (x: number, y: number) => Math.min(x, y, w - x, h - y),
   arch: (w: number, h: number, rise: number) => {
     const low = rise < w * 0.5; // a low arch is one arc, a pointed one is two
@@ -115,7 +118,7 @@ const inside = {
   },
 };
 
-let mask: [HTMLCanvasElement, CanvasRenderingContext2D] | null = null;
+let mask: [Sheet, Brush] | null = null;
 
 /** Glazes a drawing, `width` by `height` pixels (of the screen, not of the page). */
 export function glaze(art: Cartoon, width: number, height: number, o: Glazing = {}): Glass {
@@ -244,6 +247,15 @@ export function glaze(art: Cartoon, width: number, height: number, o: Glazing = 
     gx.beginPath();
     gx.rect(vx + inset, vy + inset, vw - inset * 2, vh - inset * 2);
     gx.clip();
+  }
+  if (art.picture) { // the painted figure, whole, on its own piece of glass; its ground shows faintly through the rest
+    gx.save();
+    gx.globalAlpha = 0.2;
+    gx.drawImage(art.picture.image, 0, 0, art.w, art.h);
+    gx.globalAlpha = 0.93;
+    gx.clip(new Path2D(art.picture.d));
+    gx.drawImage(art.picture.image, 0, 0, art.w, art.h);
+    gx.restore();
   }
   for (const m of art.marks) {
     gx.globalAlpha = m.a;
