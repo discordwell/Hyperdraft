@@ -2,6 +2,7 @@
  * rule: a roguelike in the fullest of its own fights, a card game on your turn with the most on the board.
  *   pick: which candidate (its name, as --look prints it); window: the size of the browser window;
  *   trim: how much of a frame of the page's own to leave out on each side;
+ *   blows, at: for a card game, the kinds of move that are its blows, and one before which it is photographed too;
  *   seed, turns, level, decks: for a card game, the match to play and the turns to look at (SEED=11 before the command
  *   tries another deal); unready: what stands in its board only until it is all drawn. */
 export const RECIPES = {
@@ -22,6 +23,6 @@ export const RECIPES = {
   kindling: { seed: 7, decks: { deck: 'tent', foe_deck: 'orchard' }, turns: [2, 3, 4, 5], pick: 'turn7' },
   kindling: { seed: 5, decks: { deck: 'tent', foe_deck: 'orchard' }, pick: 'turn4' },
   clankers: { seed: 5, decks: { deck: 'forge', foe_deck: 'mirth' } },
-  scp: { seed: 11, decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], unready: '.scp-light:not([data-lit])' },
+  scp: { seed: 3, pick: 'break1', decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], blows: /^(run|break|open|take)$/, at: 'break', unready: '.scp-light:not([data-lit])' },
   minecraft: { pick: 'turn4', unready: '.mc:not([data-ready])' },
 };
