@@ -57,3 +57,6 @@ moved like cards, `clock: { left, of }`, a small ship with `rides: true` that go
 She is made in one place, `makeHer()` in `scene.js`.
 A row beside the wheel has two lines at most and says how many more there are: what she runs over then, what hits her in one sum, a foe before two of her sides, and after that the rest. All of it stands there
 while the pointer is on the row. A side named in a row and its three cells on her deck light up together. `words.calm` stands beside `first` on turn one when nobody is about to fire.
+
+A board with an edge that she never leaves the middle of: `export const TURNS = { pitch: 0.74 }` in the rules. The picture turns with her, her bow is always to the right, and the rows run up and down; pitch says how
+steeply it looks down (0.9 without it). While she swings nothing is previewed (`table.swings`): what is drawn then would stand where she will lie and not where she is.
