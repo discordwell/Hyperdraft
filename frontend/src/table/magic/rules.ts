@@ -43,7 +43,7 @@ const MOMENTS: Readonly<Record<string, string>> = { upkeep: 'Their upkeep', draw
 /** What ended it, as either core says it. */
 const LOST: Readonly<Record<string, string>> = { life: 'life ran out', 'Out of life': 'life ran out', 'empty library': 'library ran out', 'Out of cards': 'library ran out' };
 
-export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'dies' | 'cause'> = {
+export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'modeGroup' | 'dies' | 'cause'> = {
   terms: TERMS,
   signs: withSigns,
   about: (card) => {
@@ -70,6 +70,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
     if (move.kind === 'mana' && move.placement) return `Tap for {${move.placement}}`;
     return mode ?? (move.x !== null ? `X = ${move.x}` : card && move.label.startsWith(`${card.name}: `) ? move.label.slice(card.name.length + 2) : move.label);
   },
+  modeGroup: (move) => (move.x !== null && move.label.includes('tapping a creature') ? 'Tapping a creature' : undefined),
   cause: ({ won, cause }, _last, _page, whose) => (won === null ? 'Both fell at once' : `${whose(won ? 'foe' : 'you')} ${LOST[cause] ?? cause}`),
   dies: (from, to) => /creatures|others|lanes/.test(from) && (to === null || /graveyard|exile/.test(to)),
 };

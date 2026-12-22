@@ -18,6 +18,7 @@ from src.table.games.depths import GAME, board, changes, tell
 from src.table.game import Setup
 from src.table.guest import Guest, Seat
 from src.table.match import Match, agreed
+from src.table.thinking import best, think
 
 
 def sea(mine: dict[str, int] = {}, theirs: dict[str, int] = {}, hand: tuple[str, ...] = (), torpedoes=10, sonar=10) -> C.Sea:
@@ -483,9 +484,9 @@ def _stands(decks, turn, light, purses, hand, standing, boats) -> C.Sea:
     return s
 
 
-def _hards_turn(s: C.Sea, seed: int) -> tuple[C.Sea, C.Sea]:
-    """The position in which Hard's turn ends, and the one before its last move. Its shots are answered as well as can be seen to."""
-    bot, turn, before = Bot("p1", "hard", random.Random(seed)), s.turn, s
+def _turn_of(level: str, s: C.Sea, seed: int) -> tuple[C.Sea, C.Sea]:
+    """The position in which the bot's turn ends, and the one before its last move. Its shots are answered as well as can be seen to."""
+    bot, turn, before = Bot("p1", level, random.Random(seed)), s.turn, s
     while s.winner is None and s.turn == turn:
         before, s = s, s.copy()
         chosen = bot.decide(DepthsGame(s), PORT.decision(DepthsGame(s)), PORT)
@@ -503,7 +504,17 @@ def test_hard_takes_a_win_that_nothing_can_stop():
     s.cold = ((MID, 1),)
     s.relight()
     for seed in range(3):
-        assert _hards_turn(s, seed)[0].winner == 0
+        assert _turn_of("hard", s, seed)[0].winner == 0
+
+
+def test_regular_fires_the_volley_it_holds():
+    """Out of a match that Regular's Wolfpack lost: down to Leviathan's depth, no guards, and everybody fires twice."""
+    s = _stands(("wolfpack", "deep"), 5, SURFACE, ((3, 5), (0, 1)), (("Quick Reload", "Saturation Strike", "The Ace", "Long Hunter", "Wolf Admiral"),
+                ("Charge Pattern", "Emergency Blow", "Dive Order")), ((), ("Crush-Depth Doctrine", "Twin Screws")), (
+        (0, "f0", PERISCOPE, 19, "seen"), (0, "Old Campaigner", PERISCOPE, 1, "seen"), (1, "f1", MID, 20, "seen spent"),
+        (1, "Deep Lurker", MID, 3, "shape")))
+    for seed in range(3):
+        assert _turn_of("regular", s, seed)[0].winner == 0
 
 
 def test_hard_does_not_leave_its_flagship_to_what_it_can_see():
@@ -517,7 +528,7 @@ def test_hard_does_not_leave_its_flagship_to_what_it_can_see():
     s.cold = ((MID, 1),)
     assert doomed(s, 5000), "to end the turn at once is to lose"
     for seed in range(3):
-        assert not doomed(_hards_turn(s, seed)[1], 5000)
+        assert not doomed(_turn_of("hard", s, seed)[1], 5000)
 
 
 def test_a_win_is_sure_only_if_no_dark_shape_can_stop_it():
@@ -711,6 +722,36 @@ def test_a_line_that_stops_at_a_look_is_judged_after_their_answer_too():
     game = DepthsGame(s)
     look, end = (next(a for a in PORT.legal(game, PORT.decision(game)) if a.id == id_) for id_ in ("look:Stalker", "end"))
     assert GAME.try_line(game, "p1", [end], 1) == GAME.try_line(game, "p1", [look], 1) == 0
+
+
+def test_a_guest_is_told_first_of_a_win_that_nothing_can_stop():
+    """Its lines were weighed with guesses at their guards, so a sure win stood among the others with some of a hundred."""
+    match = Match("0" * 16, Setup("depths", ("silent", "wolfpack"), None, "hard", 3, guest=0))
+    s = match.game.sea
+    s.sides[0].hand.append(Held("a90", CARDS["Heavy Torpedo"]))
+    s.sides[0].torpedoes = s.sides[0].sonar = 9
+    s.boats["f1"].damage, s.boats["f1"].depth = s.boats["f1"].card.hull - 5, s.boats["f0"].depth
+    for name, id_ in (("Hammerhead", "b90"), ("Long Hunter", "b91")):
+        s.put(1, CARDS[name], s.boats["f0"].depth, id_)
+    s.boats["f1"].found = s.boats["f1"].known = True
+    match.now = replace(match.now, moves=PORT.legal(match.game, PORT.decision(match.game)))
+    chair = Seat(match, Guest("BCDF-2345"))
+    first, *others = best(GAME, match.game, chair.seat, chair.deck, 1.0, 1)
+    assert first.sure and not others and first.line[0].id == "play:a90:f1"
+    assert "1. WINS THIS TURN whatever they hold or answer: Play Heavy Torpedo" in think(chair, 1.0)
+
+
+def test_a_line_is_lost_when_they_have_a_win_of_several_moves_after_it():
+    """The quick player that plays lines on fires the Wolf Admiral and does not see that Quick Reload fires it again."""
+    s = sea({}, {"Wolf Admiral": DEEP}, torpedoes=0, sonar=0)
+    s.sides[0].hand, s.sides[1].hand, s.sides[1].library = [], [Held("b90", CARDS["Quick Reload"])], []
+    s.sides[1].torpedoes, s.boats["f0"].damage = 5, s.boats["f0"].card.hull - 10
+    for boat in s.boats.values():
+        boat.found = boat.known = True
+    game = DepthsGame(s)
+    end = next(a for a in PORT.legal(game, PORT.decision(game)) if a.kind == "end")
+    assert GAME.try_line(game, "p1", [end], 1) > 0
+    assert next(w for w in best(GAME, game, "p1", "silent", 1.0, 1, own=[(end,)]) if w.line == (end,)).mean == 0
 
 
 def test_news_of_boats_the_deals_do_not_agree_on_says_that_they_may_be_gone():

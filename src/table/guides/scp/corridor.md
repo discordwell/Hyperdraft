@@ -4,7 +4,7 @@ One cell behind three doors, and the first door you close each turn costs 2 less
 
 One cell at a time. With one card lying you win half of your matches, with three one in three.
 
-You win by locking up: only one crew in fourteen burns out here. Two monsters of 3 points are the match, and they take about eight rounds.
+You win by locking up: only one crew in fourteen burns out here. Two monsters of 3 points are the match for you, three of them for the thieves: after the second theft lay nothing worth 3.
 
 ## First cards
 
@@ -15,7 +15,7 @@ Good: the Black Vault, the Recursive Hallway, the Breach Drill. The Basement Oce
 - Last-Door Protocol goes to the inside, where the others are already closed. A door they have broken still counts as closed.
 - The Clockwork Saint needs 1 heat less for each turn it has waited: lay it behind your best doors and leave it alone.
 - The Reality Anchors turn a shot or an alarm into a wall. Play them when two of those doors are closed.
-- The Basement Ocean stays when they have less than 3 money. Lay it when they have spent.
+- The Basement Ocean costs them 3 money to carry, and they can take 4 and still break in, in the same turn. An empty purse does not guard it: lay it behind two doors you can pay to close. Two Oceans left open lost a match in four rounds.
 
 ## Traps
 

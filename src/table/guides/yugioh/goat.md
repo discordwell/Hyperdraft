@@ -18,9 +18,11 @@ Airknight Parshath pierces and draws. When he has hit, or is about to fall, Meta
 
 Magician of Faith takes back Metamorphosis or Graceful Charity.
 
-Sinister Serpent comes back every turn: it is the card to discard, to Tribe-Infecting Virus above all.
+At the start of each of your turns you may take Sinister Serpent back from the graveyard: it is the card to discard, to Tribe-Infecting Virus above all.
 
 ## Traps
+
+Two monsters and nothing laid down is no safe end of a turn, at 8000 life either: Brain Control and Enemy Controller turn both on you. Lay Scapegoat.
 
 You cannot summon on the turn you play Scapegoat, so play it in theirs. Sheep cannot be tributed.
 

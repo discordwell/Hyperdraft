@@ -23,7 +23,7 @@ import re
 
 from . import faults
 from .types import (
-    GameState, Event, EventType, CardType, ZoneType, PendingChoice, Color,
+    Characteristics, GameState, Event, EventType, CardType, ZoneType, PendingChoice, Color,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
     new_id,
 )
@@ -31,7 +31,7 @@ from .activated import can_pay_activation, get_mirrored_abilities
 from .stack import StackManager, StackItem, StackItemType, build_target_chosen_events, process_pending_triggers
 from .mana import (
     STATION_RE, ManaAbility, ManaCost, ManaSystem, ManaType, TextManaCost,
-    mana_abilities, summoning_sick, text_abilities,
+    mana_abilities, mana_value, summoning_sick, text_abilities,
 )
 from .pipeline import EventPipeline
 from .cost_query import get_effective_activation_cost, get_effective_mana_cost
@@ -69,6 +69,7 @@ from .impending import (
     mark_impending_cast,
     is_impending_castable_from_hand,
 )
+from .rooms import doors, second_door
 # === Spree cost-per-mode (W12) ===
 # OTJ Spree mechanic — see src/engine/spree.py. The names are aliased with
 # leading underscores so the priority module's local symbol table stays
@@ -105,6 +106,10 @@ def _keyword_cost(keyword: str, text: Optional[str]) -> Optional[ManaCost]:
     """The mana cost a card's rules text prints after ``keyword`` ("Flashback {2}{R}"), or None."""
     match = re.search(keyword + r'\s*[—-]?\s*((?:\{[^}]+\})+)', text or "", re.IGNORECASE)
     return ManaCost.parse(match.group(1)) if match else None
+
+
+# The offer to cast a card for its harmonize cost with a creature tapped to pay its power of it.
+HARMONIZE_HELPED = "cast:graveyard:harmonize:tapping"
 
 
 @functools.lru_cache(maxsize=None)
@@ -297,6 +302,8 @@ class LegalAction:
     # here; _legal_to_player_action carries it into the PlayerAction). Humans
     # see x_value=0 and the UI prompts for X. Default 0 = no X chosen.
     x_value: int = 0
+    # The most X this way of casting can pay for, where ``mana_cost`` alone does not tell (harmonize with a creature tapped).
+    most_x: Optional[int] = None
 
 
 class PrioritySystem:
@@ -1194,6 +1201,11 @@ class PrioritySystem:
                 return list(_effect_fn(obj, st, flat, x_value=_x) or [])
             return list(_effect_fn(obj, st, flat) or [])
 
+        if self.stack and source.zone == ZoneType.HAND and source.card_def and source.card_def.adventure:
+            return events + self._cast_half(action, source, source.card_def.adventure, _resolve_activated)
+        if ability.special:
+            record_activation(ability, self.state)
+            return events + _resolve_activated(action.targets, self.state)
         if self.stack:
             self.stack.push(StackItem(
                 id="",
@@ -1231,6 +1243,23 @@ class PrioritySystem:
                 action.source_id, action.player_id, action.targets,
             ))
         return events
+
+    def _cast_half(self, action: PlayerAction, card, half, resolve_fn) -> list[Event]:
+        """The spell on the other half of a card in the hand (an Omen, CR 720), paid for: while it is on the stack the card is
+        that spell and no more, and ``resolve_fn`` says where the card goes. Countered, it goes to the graveyard."""
+        was, card.state.cast_half, card.name = card.characteristics, True, half.name
+        card.characteristics = Characteristics(types=set(half.types), colors=set(was.colors), mana_cost=half.mana_cost)
+        self.stack.push(StackItem(
+            id="", type=StackItemType.SPELL, source_id=card.id, card_id=card.id, controller_id=action.player_id,
+            chosen_targets=action.targets, resolve_fn=resolve_fn, additional_data={'half': half.name, 'text': half.text},
+        ))
+        return [Event(
+            type=EventType.CAST,
+            payload={'spell_id': card.id, 'card_id': card.id, 'caster': action.player_id, 'controller': action.player_id,
+                     'types': list(half.types), 'colors': list(was.colors), 'mana_value': ManaCost.parse(half.mana_cost).mana_value,
+                     'from_zone_type': ZoneType.HAND},
+            source=card.id, controller=action.player_id,
+        ), *build_target_chosen_events(card.id, action.player_id, action.targets)]
 
     def _ask_activation_cost(self, action: PlayerAction, ability, source, step, picks: list, x_value: int) -> list[Event]:
         """Ask the controller what pays the chosen cost ``step``, then re-enter
@@ -1615,6 +1644,20 @@ class PrioritySystem:
                                 mana_cost=warp_cost,
                             ))
 
+                # A room is cast as either door: its first is the plain cast above.
+                door = second_door(card)
+                if door is not None:
+                    door_cost = get_effective_mana_cost(card, player_id, self.state, base_cost=ManaCost.parse(door.cost))
+                    if self._can_cast(card, player_id, cost_override=door_cost):
+                        actions.append(LegalAction(
+                            type=ActionType.CAST_SPELL,
+                            card_id=card_id,
+                            ability_id="hand:door",
+                            description=f"Cast {door.name}",
+                            requires_mana=not door_cost.is_free(),
+                            mana_cost=door_cost,
+                        ))
+
                 # DSK Impending: alternate cast cost from hand. The
                 # alt cost route flags the object so its setup_interceptors
                 # installs the time-counter / type-strip on ETB.
@@ -1698,6 +1741,15 @@ class PrioritySystem:
                         requires_mana=not cost_for_cast.is_free(),
                         mana_cost=cost_for_cast
                     ))
+                if self._get_harmonize_cost(card) is not None and self._can_cast(card, player_id, cost_override=ManaCost()):
+                    chosen = self._get_harmonize_cost(card).x_count > 0
+                    most = self._most_x_with_help(card, player_id) if chosen else None
+                    if most or not chosen and self._harmonize_helpers(card, player_id, 0):
+                        actions.append(LegalAction(
+                            type=ActionType.CAST_SPELL, card_id=card_id, ability_id=HARMONIZE_HELPED,
+                            description=f"Cast {card.name} (harmonize, tapping a creature)", requires_mana=True,
+                            mana_cost=self._get_harmonize_cost(card), most_x=most,
+                        ))
 
             # Graveyard activated abilities (Unearth/Embalm/Eternalize/etc.).
             for card_id in graveyard.objects:
@@ -1926,6 +1978,18 @@ class PrioritySystem:
                 requires_mana=not cost_for_cast.is_free(),
                 mana_cost=cost_for_cast,
             ))
+            optional = parse_optional_cost(_card_text(candidate))
+            if optional is not None and optional.kind == "kicker":
+                kicked = add_mana_costs(cost_for_cast, optional.mana)
+                if self._can_cast(candidate, player_id, cost_override=kicked) and self._can_pay_cost_plan(std_plan, ctx, extra_mana=optional.mana):
+                    actions.append(LegalAction(
+                        type=ActionType.CAST_SPELL,
+                        card_id=obj_id,
+                        ability_id=optional.ability_id,
+                        description=f"Cast {candidate.name} (from {place}, {optional.words})",
+                        requires_mana=True,
+                        mana_cost=kicked,
+                    ))
         # === end W7 ===
 
         # A spell whose required targets cannot be chosen, or a Spree spell
@@ -2137,6 +2201,51 @@ class PrioritySystem:
     def _get_harmonize_cost(self, card) -> Optional[ManaCost]:
         return _keyword_cost("harmonize", _card_text(card))
 
+    def _harmonize_helped(self, card, player_id: str) -> dict[str, ManaCost]:
+        """``card``'s harmonize cost with each creature that may be tapped to pay its power of the generic mana ({X} too)."""
+        cost = self._get_harmonize_cost(card)
+        if cost is None:
+            return {}
+        cost = get_effective_mana_cost(card, player_id, self.state, base_cost=cost)
+        out = {}
+        for obj_id in self.state.zones["battlefield"].objects:
+            helper = self.state.objects[obj_id]
+            if helper.controller == player_id and not helper.state.tapped and is_creature(helper, self.state):
+                if (power := get_power(helper, self.state)) > 0:
+                    out[obj_id] = dataclasses.replace(cost, helper=obj_id, helps=power)
+        return out
+
+    def _harmonize_helpers(self, card, player_id: str, x: int) -> dict[str, ManaCost]:
+        """Those of them that pay for ``x``: a creature that has just come first, then the smallest that is enough."""
+        ways = {i: c for i, c in self._harmonize_helped(card, player_id).items()
+                if self.mana_system.can_cast(player_id, c, x, for_card=card)}
+        return dict(sorted(ways.items(), key=lambda w: (not summoning_sick(self.state.objects[w[0]], self.state), w[1].helps)))
+
+    def _most_x_with_help(self, card, player_id: str) -> int:
+        """The most X that harmonize can pay for with a creature tapped, 0 when there is none."""
+        ms, most = self.mana_system, 0
+        for cost in self._harmonize_helped(card, player_id).values():
+            upper = sum(ms.get_available_mana(player_id).values()) + ms.get_pool(player_id).total() + cost.helps
+            while (x := most + 1) <= min(upper, 30) and ms.can_cast(player_id, cost, x, for_card=card):
+                most = x
+        return most
+
+    def _ask_harmonize_helper(self, action: PlayerAction, card, ways: dict[str, ManaCost]) -> list[Event]:
+        """Ask which creature helps to pay, and cast ``card`` with it."""
+        from .pending_choice_helpers import create_choice_and_resolve
+
+        def cast(choice, selected, st):
+            st.pending_choice = None
+            picked = self._coerce_selected_ids(selected)[0]
+            return self._handle_cast_spell_sync(dataclasses.replace(action, data={**action.data, 'harmonize_helper': picked}))
+
+        return create_choice_and_resolve(
+            self.state, choice_type="target", player_id=action.player_id,
+            prompt=f"{card.name}: tap a creature; its power comes off the cost",
+            options=self._target_options(list(ways)), source_id=card.id, min_choices=1, max_choices=1,
+            handler=cast, heuristic_pick=list(ways)[:1],
+        )
+
     def _get_mayhem_cost(self, card) -> Optional[ManaCost]:
         return _keyword_cost("mayhem", _card_text(card))
 
@@ -2211,19 +2320,8 @@ class PrioritySystem:
     def _reduce_generic_cost(self, cost: ManaCost, reduce_by: int) -> ManaCost:
         if reduce_by <= 0:
             return cost
-        return ManaCost(
-            white=cost.white,
-            blue=cost.blue,
-            black=cost.black,
-            red=cost.red,
-            green=cost.green,
-            colorless=cost.colorless,
-            generic=max(0, cost.generic - int(reduce_by)),
-            snow=cost.snow,
-            x_count=cost.x_count,
-            hybrid=list(cost.hybrid),
-            phyrexian=list(cost.phyrexian),
-        )
+        return dataclasses.replace(cost, generic=max(0, cost.generic - int(reduce_by)), hybrid=list(cost.hybrid),
+                                   phyrexian=list(cost.phyrexian))
 
     def _discarded_this_turn_by(self, card, player_id: str) -> bool:
         """Return True if this card was discarded by player_id during the current turn."""
@@ -2552,9 +2650,14 @@ class PrioritySystem:
         # for its zone. activated_abilities lists its battlefield abilities
         # there too: Game.create_object runs setup_interceptors in every zone,
         # and a permanent keeps its abilities when it leaves the battlefield.
-        zone_abilities = None if on_battlefield else self._abilities_written_for_zone(obj)
+        # On the battlefield it lists what the card did from the hand, which
+        # it does no more ("{1}{B}, Discard this card: ...").
+        zone_abilities = None if on_battlefield else self._abilities_written_for_zone(obj, obj.zone)
+        left_behind = self._abilities_left_behind(obj) if on_battlefield else None
         for idx, ability in enumerate(getattr(obj.state, "activated_abilities", []) or []):
             if zone_abilities is not None and _ability_identity(ability) not in zone_abilities:
+                continue
+            if left_behind and _ability_identity(ability) in left_behind:
                 continue
             # Apply activated-cost reductions for the legality check. We use
             # x_value=0 here (we don't know the chosen X yet at the legal-
@@ -2987,8 +3090,15 @@ class PrioritySystem:
                 )
         return events
 
-    def _abilities_written_for_zone(self, obj) -> frozenset:
-        """The abilities ``obj`` has in its zone off the battlefield.
+    def _abilities_left_behind(self, obj) -> Optional[frozenset]:
+        """What the card of a permanent does from a hand or a graveyard only."""
+        card = obj.card_def
+        if card is None or not (getattr(card, 'setup_in_hand', None) or getattr(card, 'setup_in_graveyard', None)):
+            return None
+        return self._abilities_written_for_zone(obj, ZoneType.HAND) | self._abilities_written_for_zone(obj, ZoneType.GRAVEYARD)
+
+    def _abilities_written_for_zone(self, obj, zone: ZoneType) -> frozenset:
+        """The abilities ``obj`` has in ``zone``, off the battlefield.
 
         Those are what the zone's setup registers: ``card_def.setup_in_hand``
         (cycling, Adventure, Plot) or ``card_def.setup_in_graveyard``
@@ -2999,18 +3109,18 @@ class PrioritySystem:
         setup_name = {
             ZoneType.HAND: 'setup_in_hand',
             ZoneType.GRAVEYARD: 'setup_in_graveyard',
-        }.get(obj.zone)
+        }.get(zone)
         setup = getattr(obj.card_def, setup_name, None) if setup_name and obj.card_def else None
         if not callable(setup):
             return frozenset()
-        key = (id(obj.card_def), obj.zone)
+        key = (id(obj.card_def), zone)
         if key not in self._zone_abilities:
             import copy
             from .types import GameObject, ObjectState
             scratch_state = GameState()
-            scratch = GameObject(
-                id=new_id(), name=obj.name, owner=obj.owner, controller=obj.controller,
-                zone=obj.zone, characteristics=copy.deepcopy(obj.card_def.characteristics),
+            scratch = GameObject(  # with the card's own id: a new one would be counted, and tell the other side of the card
+                id=obj.id, name=obj.name, owner=obj.owner, controller=obj.controller,
+                zone=zone, characteristics=copy.deepcopy(obj.card_def.characteristics),
                 state=ObjectState(), card_def=obj.card_def, _state_ref=scratch_state,
             )
             setup(scratch, scratch_state)
@@ -3221,7 +3331,7 @@ class PrioritySystem:
         optional = None
         if action.ability_id in ("hand:kicker", "hand:additional"):
             optional = parse_optional_cost(_card_text(card))
-            if optional is None or optional.ability_id != action.ability_id or card.zone != ZoneType.HAND:
+            if optional is None or optional.ability_id != action.ability_id or (card.zone != ZoneType.HAND and optional.kind != "kicker"):
                 return []
             if optional.kind != "kicker" and action.data.get("optional_cost_pick") is None:
                 return self._ask_optional_cost_pick(action, card, optional)
@@ -3265,7 +3375,7 @@ class PrioritySystem:
         # neither of those applies.
         w7_cost_override: Optional[ManaCost] = None
         if (card.zone not in (ZoneType.HAND, ZoneType.STACK)
-                and action.ability_id is None
+                and action.ability_id in (None, "hand:kicker")
                 and not getattr(card.state, 'adventure_exile', False)
                 and _w7_is_castable_from_zone(card.id, card.zone, self.state)):
             w7_cost_override = _w7_cast_cost_override_for(card.id, card.zone, self.state)
@@ -3323,7 +3433,15 @@ class PrioritySystem:
                 return []
 
             chosen = None
-            if action.ability_id:
+            if action.ability_id == HARMONIZE_HELPED:
+                ways = self._harmonize_helpers(card, action.player_id, action.x_value)
+                helper = action.data.get('harmonize_helper')
+                if helper is None and len(ways) > 1:
+                    return self._ask_harmonize_helper(action, card, ways)
+                if (helped := ways.get(helper or next(iter(ways), ""))) is None:
+                    return []
+                chosen = CastOption("harmonize", helped, {"harmonize": True, "exile_on_leave_stack": True})
+            elif action.ability_id:
                 for idx, opt in enumerate(options):
                     if action.ability_id == self._cast_option_ability_id(ZoneType.GRAVEYARD, idx, opt):
                         chosen = opt
@@ -3349,6 +3467,8 @@ class PrioritySystem:
                 return []
             paid_cost = warp_cost
             used_warp = True
+        elif action.ability_id == "hand:door" and card.zone == ZoneType.HAND and second_door(card) is not None:
+            paid_cost = ManaCost.parse(second_door(card).cost)
         elif action.ability_id == "hand:impending" and is_impending_castable_from_hand(card, self.state, action.player_id):
             # DSK Impending: cast from hand for the impending cost. Flag the
             # in-flight object so setup_interceptors detects the impending
@@ -3701,6 +3821,9 @@ class PrioritySystem:
                 _spree_record_modes(self.state, card.id, action.data['spree_modes'])
                 _spree_record_targets(self.state, card.id, action.data.get('spree_targets') or {})
 
+            if (both := doors(card)):
+                card.state.cast_door = both[action.ability_id == "hand:door"].name
+
             cast_from = card.zone  # the stack takes it from there
             stack_item_id_for_conspire: Optional[str] = None
             if self.stack:
@@ -3820,7 +3943,7 @@ class PrioritySystem:
                     'controller': action.player_id,
                     'types': list(card.characteristics.types),
                     'colors': list(card.characteristics.colors),
-                    'mana_value': printed_cost.mana_value,
+                    'mana_value': mana_value(card, self.state),
                     'from_zone_type': cast_from,
                     'from_graveyard': from_graveyard,
                     'flashback': used_flashback,
@@ -5010,7 +5133,7 @@ class PrioritySystem:
             pw_events = check_planeswalker_zero_loyalty_sbas(self.state, self.pipeline)
             if pw_events:
                 found_sba = True
-            legend_events = check_legend_rule_sbas(self.state, self.pipeline)
+            legend_events = check_legend_rule_sbas(self.state, self.pipeline, ask=True)
             if legend_events:
                 found_sba = True
 

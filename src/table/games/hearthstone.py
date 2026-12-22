@@ -10,17 +10,21 @@ from typing import Any, Optional, Sequence
 
 from src.ai.core.port import Action, Result
 from src.ai.hearthstone import registry
-from src.ai.hearthstone.judge import judge
-from src.ai.hearthstone.bot import carried_on, keeps, tried, turns
+from src.ai.hearthstone.judge import GUIDE, judge
+from src.ai.hearthstone.bot import MORE, carried_on, keeps, slain, standing, tried, turns
 from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, hidden, redeal
+from src.ai.hearthstone.win import Eyes
 from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON, SHIELD,
-                                         STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, Side, words)
+                                         STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, Move, Side, words)
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
 LINES, WIDTH, NODES = 8, 14, 1600  # turns weighed for a visiting AI, and how widely they are looked for
+SURE = 12000  # positions looked at for a win this turn, and for what a turn leaves the other side to win by
 AHEAD = 4  # turns of either side a line is played on before the judge says who stands better
+BLOW = 16  # with more life than this above what stands ready against it, a hero fell in the next turn 1 time in 200
+REPLY = 1500  # positions looked at for the other side's win after one of the best lines
 THROWS_STONES = "last_fire"  # the stones it melts are its blow, and are seen to go into the hero one after another
 # Cards that count what the match has seen and the table does not show.
 COUNTS = {"strike_force": lambda s: s.taken, "ember_blade": lambda s: s.melted}
@@ -310,25 +314,53 @@ class Hearthstone(TableGame):
         return {"cards": sorted(c.d.name for c in [*s.deck, *held, *(x.card for x in s.hearth if hidden(x))]), "held": len(held)}
 
     def play_out(self, game: Hearth, seat: str, seed: int) -> float:
-        return carried_on(game.core, SEATS.index(seat), judge(), AHEAD)
+        return carried_on(game.core, SEATS.index(seat), judge(GUIDE), AHEAD)
 
     def try_line(self, game: Hearth, seat: str, line: Sequence[Action], seed: int) -> float:
         moves = [m for a in line for m in HAND.moves(a)]
-        return tried(game.core, SEATS.index(seat), tuple(moves), judge(), AHEAD, seed)
+        return tried(game.core, SEATS.index(seat), tuple(moves), judge(GUIDE), AHEAD, seed)
+
+    def at_risk(self, game: Hearth, seat: str) -> bool:
+        g, me = game.core, SEATS.index(seat)
+        return g.phase == "main" and g.sides[me].life + g.sides[me].armor <= _threat(g, me) + BLOW
+
+    def refuted(self, game: Hearth, seat: str, line: Sequence[Action], seed: int) -> Optional[bool]:
+        """Whether the other side kills right after ``line``, in a deal where playing on did not see it."""
+        return slain(game.core, SEATS.index(seat), tuple(m for a in line for m in HAND.moves(a)), judge(GUIDE), REPLY, seed)
+
+    def sure(self, game: Hearth, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
+        until = time.monotonic() + seconds
+        if game.core.phase != "main" or game.core.seat != SEATS.index(seat):
+            return ()
+        won = Eyes(game.core, lambda: time.monotonic() >= until).winning(SURE)
+        return self._said(self._dealt(game, seat, seed), won) if won else ()
 
     def lines(self, game: Hearth, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
-        until, me, out = time.monotonic() + seconds, SEATS.index(seat), []
+        now, me = time.monotonic(), SEATS.index(seat)
+        dealt = self._dealt(game, seat, seed)
+        if game.core.phase == "mulligan":
+            return [self._said(dealt, moves) for moves in keeps(game.core, me)]
+        found = turns(dealt.core, me, judge(GUIDE), MORE * LINES, WIDTH, NODES, lambda: time.monotonic() >= now + seconds / 2)
+        eyes = Eyes(game.core, lambda: time.monotonic() >= now + seconds)
+        return [self._said(dealt, moves) for moves in standing(eyes, found, LINES, SURE) or found[:LINES]]
+
+    @staticmethod
+    def _dealt(game: Hearth, seat: str, seed: int) -> Hearth:
         dealt = game.copied()
-        redeal(dealt.core, me, random.Random(seed))
-        found = keeps(game.core, me) if game.core.phase == "mulligan" else turns(
-            dealt.core, me, judge(), LINES, WIDTH, NODES, lambda: time.monotonic() >= until)
-        for moves in found:
-            world, line = dealt.copied(), []  # the deal they were found in: another may have no such move
-            for move in moves:
-                line.append(HAND.action(world, move))
-                world.core.do(move)
-            out.append(tuple(line))
-        return out
+        redeal(dealt.core, SEATS.index(seat), random.Random(seed))
+        return dealt
+
+    @staticmethod
+    def _said(dealt: Hearth, moves: Sequence[Move]) -> tuple[Action, ...]:
+        """The moves in words, up to the first that turns something up in this deal: in another the next may not be there."""
+        world, line = dealt.copied(), []
+        for move in moves:
+            line.append(HAND.action(world, move))
+            world.core.blind = False
+            world.core.do(move)
+            if world.core.blind:
+                break
+        return tuple(line)
 
     def tell(self, board: dict[str, Any]) -> str:
         cards, say = board["cards"], telling.value
