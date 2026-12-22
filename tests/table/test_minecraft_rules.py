@@ -269,7 +269,7 @@ def test_the_bed_as_the_wiki_tells_it():
 def test_a_turn_as_the_wiki_tells_it():
     w = C.new_world((DECKS["builder"], DECKS["raider"]), 3)
     assert len(w.seats[ME].hand) == C.HAND == 5
-    assert [b - a for a, b in zip(w.seats[ME].mats, w.seats[FOE].mats)] == [1, 0, 0, 0, 0]
+    assert [b - a for a, b in zip(w.seats[ME].mats, w.seats[FOE].mats)] == [1, 1, 0, 0, 0]
     C.apply(w, END)
     assert len(w.seats[FOE].hand) == C.HAND + 1
     s = w.seats[ME]
@@ -280,13 +280,12 @@ def test_a_turn_as_the_wiki_tells_it():
     assert len(s.hand) == C.HAND_LIMIT and len(s.library) == left
 
     w = world()
-    stand(w, ME, "Furnace", "sq0"), stand(w, ME, "Village Watchtower", "sq1")
-    foe = stand(w, FOE, "Zombie", "lane1")
-    iron = w.seats[ME].mats[2]
+    carnophage, _ = stand(w, ME, "Carnophage", "lane0"), stand(w, ME, "Village Watchtower", "sq1")
+    foe, health = stand(w, FOE, "Zombie", "lane1"), w.seats[ME].hp
     C.apply(w, END)
-    assert foe.hp < foe.top and w.seats[ME].mats[2] == iron
+    assert foe.hp < foe.top and w.seats[ME].hp == health
     C.apply(w, END)
-    assert w.seats[ME].mats[2] > iron
+    assert w.seats[ME].hp == health - carnophage.card.n
 
 
 def test_the_keywords_do_what_they_say():
