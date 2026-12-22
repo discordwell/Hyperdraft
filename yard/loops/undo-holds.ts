@@ -43,7 +43,8 @@ function turns(e: E, s: S, key: ActionKey): boolean {
   const was = turnOf(e, s);
   return was === null ? key === endOf(e, s) : turnOf(e, r.state)! > was;
 }
-const endFrom = (e: E, s: S): ActionKey | undefined => (turnOf(e, s) === null ? endOf(e, s) : legalOf(e, s).find((k) => turns(e, s, k)));
+/** The keys that end the turn from `s`: a game may have several, one by its button and others by a drag. */
+const endsFrom = (e: E, s: S): readonly ActionKey[] => legalOf(e, s).filter((k) => turns(e, s, k));
 
 /** The first state of this player's run from which it ends a turn and the fight goes on, by the rules alone. */
 function firstTurned(e: E, pick: Pick, seed: number): S | null {
@@ -52,7 +53,7 @@ function firstTurned(e: E, pick: Pick, seed: number): S | null {
     const keys = pick(s);
     if (keys.length === 0) return null;
     for (const key of keys) {
-      if (turns(e, s, key) && endFrom(e, s) !== undefined) return s;
+      if (turns(e, s, key) && endsFrom(e, s).length > 0) return s;
       const r = e.step(s, key);
       if (!r.ok || e.ended(r.log) !== null) return null;
       s = r.state;
@@ -65,11 +66,14 @@ function firstTurned(e: E, pick: Pick, seed: number): S | null {
 /** One way of ending a turn, asked on `page` with the fight `at` open. */
 async function asked(page: Page, e: E, at: S, way: string, waitMs: number): Promise<Holds> {
   /** Ends the turn as a person does: false when the run did not move. */
-  const endBy = async (end: ActionKey): Promise<boolean> => {
+  const endBy = async (by: readonly ActionKey[]): Promise<boolean> => {
     const before = await revisionOf(page);
     if (way === CONTROL) {
-      const g = await page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), end);
-      const p = g?.kind === "click" ? await seenPoint(page, g.at) : null;
+      let p: Awaited<ReturnType<typeof seenPoint>> = null;
+      for (const k of by) {
+        const g = await page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), k);
+        p ??= g?.kind === "click" ? await seenPoint(page, g.at) : null;
+      }
       if (p === null) return false;
       await page.mouse.click(p.x, p.y);
     } else await page.keyboard.press(way);
@@ -77,24 +81,26 @@ async function asked(page: Page, e: E, at: S, way: string, waitMs: number): Prom
     return (await revisionOf(page)) !== before;
   };
   /** The same, tried for some seconds: the page may still be drawing what came before. A key that UNDO's own button keeps for itself, pressed a moment ago, is no dead board. */
-  const ends = async (end: ActionKey): Promise<boolean> => {
+  const ends = async (by: readonly ActionKey[]): Promise<boolean> => {
     const tries = way === CONTROL ? 2 : END_TRIES;
     for (let i = 0; i < tries; i++) {
       if (i === tries / 2) await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-      if (await endBy(end)) return true;
+      if (await endBy(by)) return true;
       await page.waitForTimeout(500);
     }
     return false;
   };
   let undone = false;
-  /** The turn of `at` has just ended: makes an act that can be taken back and presses UNDO. Answers the key that ends this turn. */
-  const undoneAct = async (): Promise<ActionKey | null> => {
-    const ended = e.step(at, endFrom(e, at)!);
-    let now: S | null = ended.ok ? ended.state : null;
+  /** The turn of `at` has just ended: makes an act that can be taken back and presses UNDO. Answers the keys that end this turn. */
+  const undoneAct = async (): Promise<readonly ActionKey[] | null> => {
+    // Which of the ends the page took, where there are several, is seen by where it stands.
+    const there = await page.evaluate(() => JSON.stringify((window as unknown as Win).__yard.observation()));
+    const after = endsFrom(e, at).flatMap((k) => ((r) => (r.ok ? [r.state] : []))(e.step(at, k)));
+    let now: S | null = after.find((s) => JSON.stringify(e.observe(s)) === there) ?? after[0] ?? null;
     for (let i = 0; i < ACTS && now !== null && fighting(e, now); i++) {
-      const end = endFrom(e, now);
-      const key = legalOf(e, now).find((k) => k !== end);
-      if (end === undefined || key === undefined) return null;
+      const by = endsFrom(e, now);
+      const key = legalOf(e, now).find((k) => !by.includes(k));
+      if (by.length === 0 || key === undefined) return null;
       const took = await page.evaluate((k) => (window as unknown as Win).__yard.act(k), key);
       await still(page, waitMs);
       if (!took.ok) return null;
@@ -102,7 +108,7 @@ async function asked(page: Page, e: E, at: S, way: string, waitMs: number): Prom
         await page.locator(UNDO).first().click();
         undone = true;
         await still(page, waitMs);
-        return end;
+        return by;
       }
       const r = e.step(now, key);
       now = r.ok ? r.state : null;
@@ -117,11 +123,11 @@ async function asked(page: Page, e: E, at: S, way: string, waitMs: number): Prom
       y.setSpeed("normal");
     }, [at, `${MOTION_TAG}:light`] as const);
     await still(page, waitMs);
-    if (!(await ends(endFrom(e, at)!))) return "no such way";
+    if (!(await ends(endsFrom(e, at)))) return "no such way";
     await pastPanels(page);
-    const end = await undoneAct();
-    if (end === null) return "nothing to take back";
-    return (await ends(end)) ? "holds" : "dead";
+    const by = await undoneAct();
+    if (by === null) return "nothing to take back";
+    return (await ends(by)) ? "holds" : "dead";
   };
   // A page that never comes to rest after UNDO stands still too.
   return ask().catch((x: unknown) => (undone ? "dead" : Promise.reject(x)));
