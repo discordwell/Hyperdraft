@@ -5,6 +5,8 @@ import type { Job, Sheets } from './paint/jobs';
 export type { Job };
 export type Baked = Sheets<CanvasImageSource & { width: number; height: number }>;
 
+/** Few sizes, so that a cat that lies a little smaller is not painted again. */
+export const STEPS = [0.5, 0.75, 1, 1.5, 2, 2.75, 4];
 const HANDS = 3;
 const away = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof ImageBitmap !== 'undefined';
 
@@ -67,7 +69,18 @@ export function bake(job: Job, rank: number = SHOWN): Promise<Baked | null> {
 /** A picture with the order it was painted by. */
 export interface Hung<J extends Job = Job> { job: J; out: Baked }
 
-/** The picture as soon as there is one; until then the last one that hung here, with its own order. */
+/** The same picture painted for another size, the nearest there is: it stands in while its own is made. */
+function likeIt<J extends Job>(job: J): Hung<J> | null {
+  if (job.what !== 'cat') return null;
+  let best: Hung<J> | null = null;
+  for (const px of STEPS) {
+    const other = { ...job, px }, out = ready.get(keyOf(other));
+    if (out && (!best || Math.abs(px - job.px) < Math.abs(best.job.px - job.px))) best = { job: other, out };
+  }
+  return best;
+}
+
+/** The picture as soon as there is one; until then the last one that hung here, or one of another size, with its own order. */
 export function useBaked<J extends Job>(job: J, rank?: number): Hung<J> | null {
   const key = keyOf(job);
   const [hung, hang] = useState<Hung<J> | null>(null);
@@ -80,5 +93,5 @@ export function useBaked<J extends Job>(job: J, rank?: number): Hung<J> | null {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return there ? { job, out: there } : hung;
+  return there ? { job, out: there } : hung ?? likeIt(job);
 }

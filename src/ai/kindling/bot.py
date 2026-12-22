@@ -106,7 +106,8 @@ class Bot:
 
     def _made_up(self, st: State, who: int, odd: float, kept: Collection[str]) -> Line:
         """A turn as the quick player would have it, without the cards of ``kept`` and with ``odd`` moves in between."""
-        turn, top, line = st.turn, _next_card(st, who), []
+        turn, top = st.turn, _next_card(st, who)
+        line: list[Move] = []
         while st.winner is None and st.turn == turn and len(line) < LONGEST and C.to_move(st)[0] == who:
             move = None
             if self.rng.random() < odd:
@@ -126,7 +127,8 @@ class Bot:
         if len(lines) == 1:
             return [(lines[0], 0.5)]
         who, fared = C.to_move(st)[0], [0.0] * len(lines)
-        alive, out, deals = list(range(len(lines))), [], 0
+        alive, deals = list(range(len(lines))), 0
+        out: list[tuple[Line, float]] = []
         for upto in (max(1, self.effort.deals // 4), max(1, self.effort.deals // 2), self.effort.deals):
             while deals < upto and (until is None or not deals or self.clock() < until):
                 seed, deals = self.rng.getrandbits(32), deals + 1

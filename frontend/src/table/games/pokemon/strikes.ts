@@ -25,7 +25,17 @@ type Draw = (p: Pen) => void;
 
 /** Where the card is at a time: how far along the way to the target, how high (in card widths), its turn, size and how solid. */
 type Pose = [t: number, along: number, up?: number, turn?: number, size?: number, solid?: number];
-export interface Strike { lasts: number; body: Pose[]; draws: Draw[]; bench?: boolean }
+export interface Strike {
+  /** How long the match waits for it, in beats; `runs`: how long it takes, where nobody has to wait for its end. */
+  lasts: number;
+  runs?: number;
+  body: Pose[];
+  draws: Draw[];
+  /** The ones behind it join in. */
+  bench?: boolean;
+  /** It goes at the other Active although no move names it. */
+  over?: boolean;
+}
 
 export const END = 1.7;
 const TAU = Math.PI * 2;
@@ -355,7 +365,7 @@ const moon = (disc: string[], light: string | null): Draw => (p) => {
   const { c, t, w } = p;
   const up = out(between(t, 0, 0.6));
   const fades = 1 - between(t, 1.3, 1.6);
-  const r = w * (light ? 0.62 : 0.42);
+  const r = w * (light ? 0.5 : 0.42);
   const x = light ? mix(p.a.x, p.b.x, 0.5) : p.a.x;
   const y = Math.max(r * 1.05, p.a.y - p.a.h * (light ? 0.62 : 0.6)) + (1 - up) * w * 0.8;
   if (light && t > 0.66) {
@@ -508,6 +518,38 @@ const rain = (many = 16): Draw => (p) => {
   }
 };
 
+/** What comes up out of the ground round a Pokémon that uses its Ability. */
+const rise = (d: string, fill: string, edge: string, { many = 12, size = 0.26, turns = 0 } = {}): Draw => (p) => {
+  for (let i = 0; i < many; i++) {
+    const k = between(p.t, any(i) * 0.7, any(i) * 0.7 + 0.8);
+    if (k <= 0 || k >= 1) continue;
+    const x = p.b.x + (((i + 0.5) / many) * 2 - 1 + wide(i, 1) * 0.12) * p.b.w * 0.62 + Math.sin(k * 7 + i) * p.w * 0.06;
+    stamp(p, d, x, p.b.y + p.b.h * (0.55 - out(k) * (0.8 + any(i, 2) * 0.35)), p.w * size * (0.7 + any(i, 3) * 0.6), turns ? k * turns * TAU + i : -Math.PI / 2 + wide(i, 4) * 0.4, fill, edge, Math.min(1, (1 - k) * 3));
+  }
+};
+
+/** Two arms that close about it. */
+const embrace = (colours: string[]): Draw => (p) => {
+  const { c, b, w } = p;
+  const k = out(between(p.t, 0.25, 0.95));
+  const fades = 1 - between(p.t, 1.25, 1.6);
+  if (k <= 0) return;
+  for (const side of [-1, 1]) {
+    trace(p, () => { c.moveTo(b.x + side * b.w * 0.75, b.y - b.h * 0.62 * (1 - k * 0.4)); c.quadraticCurveTo(b.x + side * b.w * 0.95, b.y + b.h * 0.15, b.x + side * b.w * (0.75 - 0.95 * k), b.y + b.h * (0.12 + side * 0.07)); }, w * 0.17, colours, fades);
+  }
+};
+
+/** A puff of smoke that swallows it for a moment. */
+const smoke = (colours: string[]): Draw => (p) => {
+  const k = p.t / 1.4;
+  if (k > 1) return;
+  puffs(p, Array.from({ length: 20 }, (_, i) => {
+    const angle = (i / 20) * TAU;
+    const go = (i % 3 ? 0.15 + out(k) * (0.35 + any(i) * 0.3) : out(k) * 0.25) * p.w;
+    return [p.b.x + Math.cos(angle) * go * 1.1, p.b.y + Math.sin(angle) * go * 1.3 - k * p.w * 0.2, p.w * 0.27 * Math.sin(Math.min(1, k * 1.15) * Math.PI) * (0.6 + any(i, 1) * 0.6)];
+  }), colours);
+};
+
 /** A tree trunk swings over and comes down on it. */
 const trunk: Draw = (p) => {
   const k = between(p.t, 0.42, 1) ** 2.2;
@@ -657,6 +699,21 @@ export const STRIKES: Record<string, Strike> = {
   'Wood Hammer': { lasts: 1.7, body: HEAVE, draws: [trunk, quake(DUST, 1.2), bits(LEAFLET, LEAF[1], LEAF[0], 9)] },
   Whirlpool: { lasts: 1.6, body: LOOSE, draws: [whirl(WATER, false)] },
   'Rapid Draw': { lasts: 1.4, body: JABS, draws: [wake(WATER, 6), bits(LEAFLET, WATER[2], WATER[1], 10)] },
+  // Abilities: seen at the Pokémon that has them, and the match goes on meanwhile
+  'Infernal Reign': { lasts: 0.8, runs: 1.7, body: FLOAT, draws: [rise(LEAFLET, FIRE[1], FIRE[0], { many: 20, size: 0.34 }), rise(LEAFLET, FIRE[2], FIRE[1], { many: 9, size: 0.2 })] },
+  'Quick Search': { lasts: 0.6, runs: 1.6, body: FLOAT, draws: [whirl(WIND, false), rise(FEATHER, '#f3e3bd', '#9a6b2f', { many: 9, size: 0.36, turns: 0.5 })] },
+  'Flip the Script': { lasts: 0.6, runs: 1.5, body: DRUM, draws: [rise(FEATHER, '#d6569b', '#3c1140', { many: 12, size: 0.38, turns: 0.6 })] },
+  'Squawk and Seize': { lasts: 0.6, runs: 1.5, body: DRUM, draws: [rise(FEATHER, '#7fc244', '#2f6b1f', { many: 14, size: 0.36, turns: 0.8 })] },
+  'Shivery Chill': { lasts: 0.6, runs: 1.5, body: FLOAT, draws: [rise(SHURIKEN, '#ffffff', '#2f8fe0', { many: 14, turns: 0.6 })] },
+  'Super Cold': { lasts: 0.4, runs: 1.1, body: DRUM, draws: [thrown(SHURIKEN, '#e8f8ff', '#2f86c9', { size: 0.42, arc: 0.5, turns: 1.5, from: 0.1, trail: ICE.slice(0, 3) })] },
+  'Hyper Blower': { lasts: 1.2, runs: 1.6, body: BRACE, draws: [stream(['#7ba9c4', '#d9f1fb', '#ffffff'], { many: 90, spread: 0.5 })], over: true },
+  'Concealed Cards': { lasts: 0.6, runs: 1.4, body: FLOAT, draws: [smoke(['#39496f', '#7f93bd', '#dfe7f5'])] },
+  Restart: { lasts: 0.6, runs: 1.5, body: FLOAT, draws: [rise(SHURIKEN, MIND[2], MIND[0], { many: 12, size: 0.24, turns: 0.5 })] },
+  'Tandem Unit': { lasts: 0.8, runs: 1.6, body: KICKED, draws: [sparks(1.3), bolts(true, 3, 0.5)] },
+  Refinement: { lasts: 0.6, runs: 1.5, body: FLOAT, draws: [rise(SHURIKEN, '#8fe0ae', '#2f8f5b', { many: 12, size: 0.24, turns: 0.5 })] },
+  'Psychic Embrace': { lasts: 0.7, runs: 1.5, body: FLOAT, draws: [embrace(MIND)] },
+  'Recon Directive': { lasts: 0.6, runs: 1.5, body: FLOAT, draws: [rise(GHOST, '#8ccfae', '#1f4b47', { many: 6, size: 0.4 })] },
+  'Boom Boom Groove': { lasts: 0.8, runs: 1.6, body: DRUM, draws: [rise(LEAFLET, LEAF[1], LEAF[0], { many: 14 })], bench: true },
 };
 
 /** The counters that Phantom Dive and the like leave on the others. */

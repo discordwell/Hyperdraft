@@ -16,5 +16,5 @@ export function beat(raw: Record<string, unknown>, board: PokemonBoard): Beat {
     if (HAND[b.kind]) set[`${b.seat}.hand_size`] = Math.max(0, board[b.seat].hand_size + HAND[b.kind]! * b.n);
     if (b.kind === 'prize') set[`${b.seat}.prizes_left`] = board[b.seat].prizes_left - b.n;
   }
-  return { ...raw, kind: b.kind, set, ...(b.kind === 'strike' && { lasts: strikeOf(b.name, b.type).lasts }) };
+  return { ...raw, kind: b.kind, set, ...(b.kind === 'strike' && { lasts: strikeOf(b.name, b.type).lasts, acts: true, down: true }) };
 }
