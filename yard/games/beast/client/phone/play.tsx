@@ -50,7 +50,7 @@ import { cardNumbers, enemyShown, faceOf, fallenOf, intentOf, loudNumber, movesL
 import type { PhoneFightLayout } from "./fight.tsx";
 import { BAND_RULES_PX, BAND_TITLE_PX, bandHolds, captionHolds, phoneFallenSpot, phoneHandSlots, phoneReadBand } from "./fight.tsx";
 import type { LineChip } from "./marks.tsx";
-import { chipRows, lineChips } from "./marks.tsx";
+import { TabMarks, chipRows, lineChips } from "./marks.tsx";
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords, wordsIn } from "./parts.tsx";
 import { holdPress } from "./press.ts";
@@ -620,7 +620,6 @@ function Tab(props: { readonly h: HandCard; readonly o: Observation; readonly r:
   };
   useEffect(() => stop, []);
   const loud = loudNumber(props.o, h);
-  const nums = cardNumbers(props.o, h).slice(0, 2);
   const dead = props.chosen === null && !props.can ? deadLine(h) : null;
   const style: CSSProperties = {
     ...box(r),
@@ -649,20 +648,7 @@ function Tab(props: { readonly h: HandCard; readonly o: Observation; readonly r:
   const body = (
     <>
       <span className="display" style={{ fontSize: props.px, lineHeight: `${lineH(props.px)}px`, display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere", wordBreak: "normal", hyphens: "none", width: "100%" }}>{h.name}</span>
-      <span aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, lineHeight: 1, whiteSpace: "nowrap" }}>
-        {nums.map((x, i) => (
-          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-            <Glyph name={x.glyph} size={11} />
-            {x.n === null ? null : x.n}
-          </span>
-        ))}
-        {loud !== null && loud > 0 && (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: "auto" }}>
-            <Glyph name="loud" size={11} />
-            {loud}
-          </span>
-        )}
-      </span>
+      <TabMarks numbers={cardNumbers(props.o, h)} loud={loud !== null && loud > 0 ? loud : null} w={r.w - 2 * (4 + 2)} most={2} />
     </>
   );
   const handlers = {

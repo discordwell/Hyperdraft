@@ -24,12 +24,6 @@ const gilt = coat(0xd8d9a2, .2, .13);
 const giltShade = coat(0xaebc9d, .15, .06);
 const oldSkin = coat(0xb4c2bb, .07, .03);
 const goldVerdigris = coat(0x1d6266, .16, .05);
-const twinGrey = coat(0x91a6af, .1, .04);
-const twinLight = coat(0xa8bbc0, .07, .06);
-const twinDark = coat(0x617783, .16, .03);
-const ash = coat(0xb8c1c4, .05, .04);
-const ashDark = coat(0x82969c, .08, .03);
-const wingIndigo = coat(0x4b3d7c, .14, .05);
 
 const { sin, cos, PI } = Math;
 
@@ -332,134 +326,9 @@ const gold: Build = kit => {
   });
 };
 
-/** The Same Thing — a tall thin blank-faced grey figure standing inside an open steel cell-door frame.
- * Idle sways in its doorway; attack leans far out and reaches; hit pulls back as the upright frame shudders. */
-const twin: Build = kit => {
-  kit.turn(.22);
-  const frame = kit.joint(kit.body, 0, 0, 0);
-  frame.box(navy, -26, 4, 0, 7, 100, 8);
-  frame.box(navy, 26, 4, 0, 7, 100, 8);
-  frame.box(slate, 0, 51, 0, 59, 8, 9);
-  frame.box(steel, 0, 48, 5, 51, 2, 2);
-  frame.box(navy, 0, -45, 0, 58, 5, 9);
-  for (const left of [-26, 26]) {
-    for (const up of [-35, -10, 15, 40]) frame.ball(steel, left, up, 5, 1.8, 2.1, 1.4);
-  }
-  const door = kit.joint(frame, 27, 4, -8);
-  door.box(navy, 1, 0, 0, 45, 94, 5);
-  door.box(slate, -1, 0, 3, 39, 88, 4);
-  door.box(steel, -20, 0, 5, 2, 84, 1.5);
-
-  const figure = kit.joint(kit.body, 0, -1, 4);
-  figure.box(twinDark, 0, -5, 0, 18, 39, 12);
-  figure.box(twinGrey, 0, -4, 5, 14, 36, 11);
-  figure.cord(twinGrey, 3.2, [-5, -22, 0], [-6, -35, 1], [-7, -45, 2]);
-  figure.cord(twinGrey, 3.2, [5, -22, 0], [6, -35, 1], [7, -45, 2]);
-  const head = kit.joint(figure, -1, 27, 2);
-  head.ball(twinGrey, 0, 0, 0, 16, 22, 12);
-  head.ball(twinLight, 0, 1, 5, 14, 19, 10);
-
-  const arms = [-1, 1].map(side => {
-    const arm = kit.joint(figure, side * 7, 14, 2);
-    arm.cord(twinGrey, 2.4, [0, 0, 0], [side * .8, -21, 1], [side * 1.2, -37, 2]);
-    const palm = kit.hand(arm, [side * 1.2, -40, 3], .5, twinGrey, side, 5);
-    palm.rotation.z = PI;
-    return { arm, palm, side };
-  });
-
-  kit.move((time, attack, hit) => {
-    const sway = .045 * sin(time * 1.45);
-    frame.rotation.z = .015 * sin(time * 2.4) + hit * sin(time * 24) * .045;
-    door.rotation.y = .58;
-    figure.position.x = sway * 2 - attack * 5 + hit * 4;
-    figure.position.y = hit * 2;
-    figure.rotation.z = -.025 + sway + attack * .34 - hit * .2;
-    figure.rotation.y = attack * .08;
-    head.rotation.z = .04 * sin(time * 1.2) + attack * .1 - hit * .14;
-    for (const { arm, palm, side } of arms) {
-      const reaching = side < 0 ? 9 : 3;
-      arm.position.x = side * 7 - attack * reaching + hit * (-side * 2);
-      arm.position.y = 14 + attack * (side < 0 ? 4 : 1) + hit * 3;
-      arm.rotation.z = side * .025 + (side < 0 ? -.06 : -.015) * attack + hit * side * .24;
-      palm.rotation.z = PI + side * .08 - attack * (side < 0 ? .25 : .05) + hit * side * .2;
-      palm.rotation.x = attack * (side < 0 ? .8 : .3) + hit * .5;
-    }
-  });
-};
-
-/** The Thing in the Old Wing — a bent ash-grey tree-shape with a small-eyed head and seven root-fingered arms.
- * Idle arms sway like branches; attack pitches forward into a chest-high indigo grab; hit draws them round the trunk. */
-const oldWing: Build = kit => {
-  kit.turn(.18);
-  const trunk = kit.joint(kit.body, 0, -2, 0);
-  // A narrow curved trunk carries its weight at the shoulders, with no round belly or bottom lump.
-  trunk.cord(ashDark, 7.4, [1, -42, 0], [4, -15, 0], [1, 19, 1], [-12, 49, 3]);
-  trunk.cord(ash, 5.8, [1, -39, 5], [3, -14, 5], [0, 18, 6], [-11, 46, 7]);
-  trunk.ball(ash, -4, 20, 2, 19, 17, 10);
-  trunk.ball(ashDark, -12, 30, 3, 10, 17, 9);
-  trunk.cord(ink, .62, [-7, -22, 9], [-2, -7, 9], [-5, 8, 9], [-11, 19, 9]);
-  trunk.cord(ink, .56, [4, -10, 8], [1, 2, 9], [5, 14, 9], [1, 28, 9]);
-  trunk.cord(ink, .52, [-1, 25, 9], [-9, 31, 9], [-13, 39, 8.5]);
-
-  const head = kit.joint(trunk, -13, 50, 5);
-  head.ball(ash, 0, 0, 0, 10, 12, 9);
-  kit.eyes(head, 1, 10, 3, .8);
-  for (const side of [-1, 1]) head.ball(ink, side * 2.5, 1, 14, 1.5, 1.7, .7);
-  const hardEyes = kit.joint(head, 0, 0, 0);
-  for (const side of [-1, 1]) {
-    hardEyes.box(ink, side * 2.5, 2.4, 15, 3.8, 1.35, .9, side * .18);
-    hardEyes.box(ink, side * 2.5, 3.7, 15, 3.6, .75, .9, side * .24);
-    hardEyes.ball(ink, side * 2.5, .9, 16, .42, .52, .3);
-  }
-
-  for (const side of [-1, 1]) {
-    kit.body.cord(ashDark, 2.7, [side * 3, -38, -1], [side * 5, -45, 0]);
-    kit.body.ball(ash, side * 5, -46, 1, 4.2, 3.2, 4);
-  }
-
-  const shoulderData: readonly [number, number, number, number][] = [
-    [-12, 22, -4, -18], [-8, 24, 2, -13], [-4, 25, 8, -8], [0, 26, 14, -3],
-    [4, 25, 8, 6], [8, 24, 2, 12], [12, 22, -4, 18],
-  ];
-  const arms = shoulderData.map(([shoulderX, shoulderY, depth, reach], index) => {
-    const arm = kit.joint(trunk, shoulderX, shoulderY, depth);
-    const bend = index % 2 ? -2 : 2;
-    arm.cord(ashDark, 2.35, [0, 0, 0], [bend, -18, 0]);
-    arm.cord(wingIndigo, 2.35, [bend, -18, 0], [reach * .55, -34, 1], [reach, -45, 2]);
-    arm.ball(wingIndigo, reach, -45, 3, 3.4, 4.2, 3);
-    for (const finger of [-1, 0, 1]) {
-      const start = reach + finger * 1.4;
-      arm.cord(wingIndigo, .62, [start, -45, 4], [start + finger * 1.3, -49, 4], [start + finger * 1.8, -52, 4]);
-    }
-    return { arm, shoulderX, shoulderY, index };
-  });
-
-  kit.move((time, attack, hit) => {
-    trunk.position.x = -5.5 * attack + 2 * hit;
-    trunk.rotation.z = .035 * sin(time * 1.2) + .3 * attack - .12 * hit;
-    trunk.rotation.y = .06 * sin(time * 1.1);
-    trunk.scale.y = 1 + .05 * attack - .08 * hit;
-    head.position.x = -13 - attack * 5;
-    head.position.y = 50 - hit * 5;
-    head.rotation.z = .08 * sin(time * 1.4) + .18 * attack + .22 * hit;
-    head.rotation.y = .16 * sin(time * 1.25);
-    hardEyes.scale.setScalar(attack);
-    for (const { arm, shoulderX, shoulderY, index } of arms) {
-      const sway = .06 * sin(time * 1.25 + index * .9);
-      arm.position.x = shoulderX * (1 - .45 * hit) - attack * (2 + index * .9);
-      arm.position.y = shoulderY + attack * (index % 2 ? 3 : 5) + hit * 3;
-      arm.rotation.z = sway - attack * (1.04 + index * .025) - Math.sign(shoulderX || 1) * .34 * hit;
-      arm.rotation.x = .04 * cos(time * 1.7 + index) + attack * .18;
-      arm.scale.y = 1 - .24 * hit;
-    }
-  });
-};
-
 export const ACT_ONE_FIGURES: Readonly<Record<string, Build>> = {
   third_chair: thirdChair,
   shoes,
   tapper,
   gold,
-  twin,
-  old_wing: oldWing,
 };

@@ -612,7 +612,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const at = l.stands.get(SCENE_FIGURE);
     // At the back, behind the things on the 2D stage, which draws in this order.
     if (aside !== null && at !== undefined) figures.splice(1, 0, { id: SCENE_FIGURE, art: aside.art, faces: "left", feet: local(at.feet), height: at.height, weight: "medium", kind: "bystander", dark: false });
-    return { rect: l.stage, backdrop: look.backdrop(enc.case.id as string), figures, acting: null, bandTop: l.bandTop };
+    return { rect: l.stage, backdrop: look.backdrop(enc.case.id as string, cageOf(o)?.gate?.stage), figures, acting: null, bandTop: l.bandTop };
   };
 }
 
@@ -817,8 +817,11 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   // A card for every so much Hype (words.ts: "draw a card for every 4 Hype"). Regression (G2 r2 p0, the first-timer 6,
   // 2026-12-17): Turn It Up's face showed its Hype and its Loud, and dropped its draw.
   drawByHype: { glyph: "draw", per: "hype", as: "every" },
-  // Duck's calm has no number, and is the answer the owner asked to see (LN153): its own glyph alone.
-  calm: { glyph: "calm", bare: true },
+  // The answer the owner asked to see (LN153): its own glyph, alone where it takes all the panic (its number is 0). Duck
+  // leaves half (LN743), and its half stands beside the glyph.
+  calm: { glyph: "calm", per: "panic", as: "share" },
+  barsByCalm: { glyph: "bars", per: "panic", as: "share" },
+  drawByCalm: { glyph: "draw", per: "panic", as: "every" },
   spook: { glyph: "spooked", bare: true },
   star: { glyph: "starstruck", bare: true },
   prize: { glyph: "gift", bare: true },
@@ -925,10 +928,10 @@ export function cardNumbers(o: Pick<Observation, "run"> | null, c: Pick<CardFace
  */
 export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every" };
 
-/** A share in percent as a face writes it: ½ for 50, ¾ for 75; a share with no fraction of its own, in percent. */
+/** A share in percent as a face writes it: ½ for 50, ¾ for 75, ⅓ for 33 (an exact third, rules.ts `shareFloor`); a share with no fraction of its own, in percent. */
 export function shareMark(pct: number): string {
   const whole = Math.floor(pct / 100);
-  const part = ({ 0: "", 25: "¼", 50: "½", 75: "¾" } as Readonly<Record<number, string>>)[pct % 100];
+  const part = ({ 0: "", 25: "¼", 33: "⅓", 50: "½", 66: "⅔", 75: "¾" } as Readonly<Record<number, string>>)[pct % 100];
   return part === undefined ? `${pct}%` : `${whole === 0 && part !== "" ? "" : whole}${part}`;
 }
 

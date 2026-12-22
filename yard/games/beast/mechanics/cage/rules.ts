@@ -466,15 +466,38 @@ function spendHype(s: CageState, port: CagePort, ctx: RuleCtx): number {
   return spent;
 }
 
-function calm(s: CageState, port: CagePort, ctx: RuleCtx): number {
+/** What the card being played has calmed and what it pays for it, made where the card has neither yet. */
+const calming = (s: CageState): NonNullable<CageState["calming"]> => (s.calming ??= { taken: 0, pays: [] });
+
+/**
+ * Calm the cage: each thing in it keeps `keep` percent of its own panic, rounded down, and the rest is gone; returns the
+ * panic taken off. The one calm there is: a found calm keeps none, so everything falls back to its nerve, and Duck's
+ * keeps half.
+ */
+function calm(s: CageState, port: CagePort, ctx: RuleCtx, keep = 0): number {
   let taken = 0;
   for (const uid of s.inCage) {
-    taken += s.panic[key(uid)] ?? 0;
-    delete s.panic[key(uid)];
+    const had = s.panic[key(uid)] ?? 0;
+    const left = shareFloor(had, keep);
+    taken += had - left;
+    if (left > 0) s.panic[key(uid)] = left;
+    else delete s.panic[key(uid)];
   }
+  if (taken > 0) calming(s).taken += taken;
   if (s.inCage.length > 0) port.emit("calmed", taken);
   if (s.inCage.length > 0 && acts("calmed")) at.calmed({ ...pointCtx(s, port, ctx), taken });
   return taken;
+}
+
+/** A card is done: what it pays for the panic its calms took off (`barsByCalm`, `drawByCalm`), in its words' order. */
+function payCalm(s: CageState, port: CagePort, ctx: RuleCtx): void {
+  const c = s.calming;
+  if (c === undefined) return;
+  delete s.calming;
+  for (const p of c.pays) {
+    if (p.ev === "barsByCalm") addBars(s, port, ctx, shareFloor(c.taken, p.n));
+    else if (p.n > 0) draw(s, port, Math.floor(c.taken / p.n));
+  }
 }
 
 /**
@@ -512,7 +535,8 @@ const pointCtx = (s: CageState, port: CagePort, ctx: RuleCtx): PointCtx => ({ s,
  * One card word's act (types.ts `CageCardEv`, each word's meaning there), on the card's target where it has one. `loud`
  * is the card's last word: The Stick of Chalk's Fright lands if it is ready, its noise lands (2.3; Louder!, Make Some
  * Noise!, Spooked, The Bullhorn, Indoor Voice, Earplugs, Party Popper; the big noise of 8.2), then the run-in runs (2.4;
- * Everybody Back In's echo) until no one else runs, and a Chalk this card's own door readied waits for the next card. `shutNow` and `lockOne` append their door's mark to `s.marks` before they cage anyone (LN248).
+ * Everybody Back In's echo) until no one else runs, a Chalk this card's own door readied waits for the next card, and
+ * last the card pays for the panic its calms took off (`payCalm`). `shutNow` and `lockOne` append their door's mark to `s.marks` before they cage anyone (LN248).
  *
  * An aimed word does nothing without a loose target: core aims at no thing in the cage (13.1 `atZero`).
  */
@@ -590,6 +614,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       s.chalk.ready += s.chalk.pending;
       s.chalk.pending = 0;
       if (acts("played")) at.played({ ...pointCtx(s, port, ctx), card });
+      payCalm(s, port, ctx);
       return;
     }
     case "scareLoose":
@@ -605,7 +630,11 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       draw(s, port, n);
       return;
     case "calm":
-      calm(s, port, ctx);
+      calm(s, port, ctx, n);
+      return;
+    case "barsByCalm":
+    case "drawByCalm":
+      calming(s).pays.push({ ev, n });
       return;
     case "prizeAll":
       for (const uid of loose(s, port).map((th) => th.uid)) prize(s, port, ctx, uid);

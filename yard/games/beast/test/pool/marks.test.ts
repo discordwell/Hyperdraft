@@ -452,7 +452,7 @@ describe("words, worth and growth", () => {
     expect(textAt("tally_marks", 0)).toBe("Put up 4 bars. Put up 5 bars for each cell A Hundred Days shut this run. Quiet.");
     expect(textAt("night_shift", 0)).toBe("For the rest of the fight, draw 1 more card at the start of each turn. Used up. Quiet.");
     expect(textAt("steel_bars", 0)).toBe("Put up 9 bars. Weld the bars: nothing can cut them until your next turn. Quiet.");
-    expect(textAt("quiet_set", 1)).toBe("Calm the cage: everything in it falls back to its nerve. The next card you play this turn is quiet. Draw a card. Gain 5 Block. Quiet.");
+    expect(textAt("quiet_set", 1)).toBe("Calm the cage. The next card you play this turn is quiet. Draw a card, and 1 more for every 8 panic calmed. Gain 5 Block. Quiet.");
     expect(textAt("found_you", 0)).toBe("Frighten a thing 9. Find every hiding thing: each shows its intent. Loud 2.");
     expect(textAt("there_there", 0)).toBe("Take a thing's Cornered off, and forget the times it got out. Frighten it 3. Quiet.");
     expect(textAt("lose_count", 0)).toBe("Lower a thing's count by 4. Frighten it 4. Used up. Quiet.");
@@ -484,7 +484,7 @@ describe("words, worth and growth", () => {
   });
 
   it("every word has a worth, and every card it writes is worth more than nothing to the run's policy", () => {
-    const fight = { nerve: 15, push: 5, caged: 0.5, loudAfter: 2, noise: 1, bars: 3, hype: 1, aimed: 2 };
+    const fight = { nerve: 15, push: 5, caged: 0.5, loudAfter: 2, noise: 1, bars: 3, hype: 1, aimed: 2, panic: 1 };
     for (const w of POOL_WORDS.marks) expect(Number.isFinite(marks.worth(w, 3, fight)), w).toBe(true);
     for (const k of Object.keys(KINDS) as KindKey[]) {
       if (!["plain", "marks", "cage", "variety"].includes((KINDS[k] as Kind).group)) continue;

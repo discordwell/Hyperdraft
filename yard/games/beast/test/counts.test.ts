@@ -182,7 +182,8 @@ describe("the cage's counts: one for each count a fight shows", () => {
     expect(on(play(moth, inHand(moth, "surprise")[0]!, thingAt(moth, 0)).state, "fright", 0)).toBeGreaterThan(on(moth, "fright", 0));
     const panicky = edit(moth, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 3));
     expect(on(play(panicky, inHand(panicky, "duck")[0]!).state, "fright", 0)).toBeLessThan(on(panicky, "fright", 0));
-    expect(on(play(panicky, inHand(panicky, "duck")[0]!).state, "panic", 0)).toBe(0);
+    // Duck takes half of it off, and the rest stays as panic (LN743).
+    expect(on(play(panicky, inHand(panicky, "duck")[0]!).state, "panic", 0)).toBe(1);
     expect(on(endTurn(panicky, "press").state, "fright", 0)).toBeLessThan(on(panicky, "fright", 0));
     expect(on(endTurn(panicky, "press").state, "panic", 0)).toBe(0);
     // Panic and the push: a loud card after a thing is in the cage raises both; Duck lowers both.
@@ -190,7 +191,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     const loud = play(inside, inHand(inside, "hello")[0]!).state;
     expect(on(loud, "panic", 1)).toBeGreaterThan(0);
     expect(count(loud, "push")).toBeGreaterThan(count(inside, "push") as number);
-    expect(count(play(loud, inHand(loud, "duck")[0]!).state, "push")).toBe(THING.moth.push);
+    expect(count(play(loud, inHand(loud, "duck")[0]!).state, "push")).toBe(THING.moth.push + Math.floor(on(loud, "panic", 1) / 2));
     // The push: a thing running in raises it, with the panic Surprise! put past its nerve: 4 from its 5, and its Loud 1.
     const near = handOf(edit(fightOf("moth", STARTER_DECK), (es) => frighten(es, es.enc.enemies[0]!.uid, THING.moth.nerve - 1)), ["surprise"]);
     expect(count(near, "push")).toBe(0);
