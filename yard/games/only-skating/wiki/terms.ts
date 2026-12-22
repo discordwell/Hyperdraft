@@ -19,6 +19,7 @@
 
 import type { CardDef, EnemyDef, Game, MechRule, RelicDef } from "../../../packages/core/src/index.ts";
 import { capitalize, modulesOf, rulesOf, wordsOf } from "../../../packages/core/src/index.ts";
+import { termsOf } from "../../../packages/wiki/src/game-terms.ts";
 import type { GameTerm, GameTerms, TermKind } from "../../../packages/wiki/src/registry.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
@@ -569,5 +570,5 @@ export function termsFor(g: Game): GameTerms {
   return { game: GAME, terms, names: [...thingNames(g), ...g.content.acts.map((a) => a.name), ...blessingsOf(arm, d).map((b) => b.name)] };
 }
 
-/** The game's terms at the pack's tuning. */
-export const terms: GameTerms = termsFor(game);
+/** The game's terms at the pack's tuning, over its status table's rows: the wiki's file and the client say the same words. */
+export const terms: GameTerms = termsOf(game, termsFor(game));
