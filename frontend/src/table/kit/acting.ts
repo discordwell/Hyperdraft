@@ -159,9 +159,9 @@ export function refusalOf(moves: readonly Move[], id: string): string | null {
   return whys.size === 1 ? own[0].why_not : [...new Set(own.map((m) => `${m.label}: ${m.why_not!}`))].join('\n');
 }
 
-/** Why what is held cannot be aimed at this thing, where the game says so: "A Taunt stands in the way". */
-export function refusedAt(moves: readonly Move[], hold: Hold, id: string): string | null {
-  const at = [...hold.picked, thing(id)];
+/** Why what is held cannot go to this thing or place, where the game says so: "A Taunt stands in the way". */
+export function refusedAt(moves: readonly Move[], hold: Hold, spot: Spot): string | null {
+  const at = [...hold.picked, spot];
   return moves.find((m) => !can(m) && m.source === hold.source && spotsOf(m).join() === at.join())?.why_not ?? null;
 }
 
