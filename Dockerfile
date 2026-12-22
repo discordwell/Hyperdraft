@@ -107,5 +107,7 @@ RUN echo __pycache__/ >> .git/info/exclude && python -m compileall -q src
 EXPOSE 8030
 
 # Shell form so Phase 3 can prepend a patch-apply step. ``exec`` lets SIGTERM
-# reach uvicorn instead of being trapped by the shell.
-CMD ["sh", "-c", "exec uvicorn src.server.main:socket_app --host 0.0.0.0 --port 8030"]
+# reach uvicorn instead of being trapped by the shell. A page waits up to 25 seconds
+# for the other side's next step; without the limit such a request holds the old
+# server up until Docker kills it. Every match is on the disk by then.
+CMD ["sh", "-c", "exec uvicorn src.server.main:socket_app --host 0.0.0.0 --port 8030 --timeout-graceful-shutdown 2"]
