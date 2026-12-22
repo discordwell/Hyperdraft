@@ -6,7 +6,7 @@
 
 import { useEffect, useCallback, useState, useMemo } from 'react';
 import { flushSync } from 'react-dom';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Navigate, useParams, useNavigate } from 'react-router-dom';
 import { useGame } from '../hooks/useGame';
 import { useGameStore } from '../stores/gameStore';
 import { useCardZoneStore } from '../stores/cardZoneStore';
@@ -39,11 +39,10 @@ import { GameViewLayout, getMode } from '../components/brand';
 import { Timeline } from '../components/lab';
 import { PipelineView, type PipelineEvent, type PipelineStage } from '../components/lab';
 import { PKMGameView } from './PKMGameView';
-import { YGOGameView } from './YGOGameView';
 import { SCPBoard } from '../components/game/SCPBoard';
 import { matchAPI } from '../services/api';
 import type { CardData, LegalActionData, GameLogEntry, PlayerData } from '../types';
-import { DRAFT } from '../routes';
+import { DRAFT, doorOf } from '../routes';
 
 /**
  * Heuristic: map a server-supplied event_type to one of the four
@@ -207,7 +206,7 @@ export function GameView() {
 
   useEffect(() => {
     if (gameState?.game_mode === 'depths' && matchId) {
-      navigate(`/game/${matchId}/depths`, { replace: true });
+      navigate(`/spectate/${matchId}`, { replace: true }); // it is played at its own table now; an old one can be watched
     }
   }, [gameState?.game_mode, matchId, navigate]);
 
@@ -615,9 +614,9 @@ export function GameView() {
     return <PKMGameView />;
   }
 
-  // Route to YGO view for yugioh-engine games
+  // Yu-Gi-Oh! is played on the table now; an old match has no page of its own any more
   if (gameState?.game_mode === 'yugioh') {
-    return <YGOGameView />;
+    return <Navigate to={doorOf('yugioh')} replace />;
   }
 
   if (gameState?.game_mode === 'minecraft') {

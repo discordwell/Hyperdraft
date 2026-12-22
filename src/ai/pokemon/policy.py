@@ -3,8 +3,8 @@
 ``Policy.scores(g, me, moves)`` looks at the plain facts of the position (``facts``: which Pokémon lie where, which
 cards are held, what can attack) and names each move by one or two marks (``marks``: "play Arven", "Quick Search takes
 Rare Candy", "this attack takes two Prize cards"). A mark has a row of weights, one for each fact, and a move's score is
-the sum over its marks and the facts that hold. The rows are learnt from the matches of the bot that thinks
-(``scripts/pokemon_teach.py``) and stand in ``policy.bin``.
+the sum over its marks and the facts that hold. The rows are learnt from the matches it plays against itself
+(``scripts/pokemon_teach.py climb``) and stand in ``policy.bin``.
 """
 from __future__ import annotations
 
@@ -18,183 +18,11 @@ from operator import itemgetter
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from src.ai.pokemon.value import BY_NUMBER, LORE, damage_now, known, lack
-from src.engine.pokemon_core import ENERGY, POKEMON, PRIZES, Game, Mon
+from src.ai.pokemon.facts import FACTS, LORE, Stores, bite, damage_now, fact_names, facts, known, lack, might
+from src.engine.pokemon_core import Game, Mon
 
 ROWS = Path(__file__).with_name("policy.bin")
 Mark = tuple
-
-SIZE = max(BY_NUMBER) + 1
-# ---------------------------------------------------------------- the facts of a position, by number
-_KINDS = ("mine", "two of mine", "ready to evolve", "held", "two held", "in front", "theirs in front", "theirs on the Bench",
-          "in the discard pile")
-(MINE, MINE2, OLD, HELD, HELD2, FRONT, THEIR_FRONT, THEIR_BENCH, LOST) = (k * SIZE for k in range(9))
-_plain = 9 * SIZE
-_named: dict[str, int] = {}
-
-
-def _fact(name: str, many: int = 1) -> int:
-    global _plain
-    _named[name] = _plain
-    _plain += many
-    return _named[name]
-
-
-ALWAYS = _fact("always")
-BENCH = _fact("bench", 6)
-HAND = _fact("hand", 5)
-THEIR_HAND = _fact("their hand", 5)
-PRIZE = _fact("prizes", 7)
-THEIR_PRIZE = _fact("their prizes", 7)
-AHEAD = _fact("ahead", 3)
-ATTACHED, SUPPORTER, STADIUM, RETREATED, TURN1, TURN2, EARLY, AGAIN = (_fact(x) for x in (
-    "attached", "supporter", "stadium", "retreated", "turn 1", "turn 2", "early", "again"))
-PLACE = _fact("stadium in play", 5)  # none, or one of the four
-DECK = _fact("deck", 4)
-FUEL = _fact("energy in the discard pile", 4)
-CHARGED = _fact("energy in play", 5)
-STRIKE = _fact("the Active's attack now", 4)
-STRIKE_NEXT = _fact("the Active's attack with one more Energy", 4)
-BEHIND_IT = _fact("the best attack from the Bench now", 4)
-BEHIND_NEXT = _fact("the best attack from the Bench with one more Energy", 4)
-THREAT = _fact("their Active's attack next turn", 4)
-LEAVE = _fact("the Active can leave")
-SICK = _fact("a condition")
-FELL = _fact("one of ours fell last turn")
-WOUNDED = _fact("damage on ours", 3)
-THEIR_WOUNDED = _fact("damage on theirs", 3)
-FACTS = _plain
-
-_STADIUMS = {name: k for k, name in enumerate(("", "Artazon", "Beach Court", "Festival Grounds"))}
-_SEEN_BY: list[bool] = [False] * SIZE  # what evolves
-for _card in BY_NUMBER.values():
-    if _card.kind == POKEMON and any(c.evolves_from == _card.name for c in BY_NUMBER.values()):
-        _SEEN_BY[_card.n] = True
-
-
-def bite(done: int, left: int) -> int:
-    """An attack in four sizes: nothing, less than half, more, a Knock Out."""
-    return 0 if done <= 0 else 3 if done >= left else 1 if 2 * done < left else 2
-
-
-def facts(g: Game, me: int) -> list[int]:
-    s, foe = g.seats[me], g.seats[1 - me]
-    cards = g.cards
-    turn = g.turn
-    out = [ALWAYS]
-    add = out.append
-    met: set[int] = set()
-    active, target = s.active, foe.active
-    spare = 0 if s.attached and g.mover == me else 1
-    now = near = behind = behind_near = 0
-    left = 0
-    if target is not None:
-        k = known(g, target)
-        left = k.top - target.damage
-        add(THEIR_FRONT + k.card.n)
-    hurt = energy = 0
-    for m in s.mons():
-        k = known(g, m)
-        n = k.card.n
-        if n in met:
-            add(MINE2 + n)
-        else:
-            met.add(n)
-            add(MINE + n)
-        if _SEEN_BY[n] and m.came < turn and m.grew < turn:
-            add(OLD + n)
-        hurt += m.damage
-        energy += len(m.energy)
-        if target is not None:
-            if m is active:
-                if not (m.marks and g.mark(m, "rest")):
-                    now = damage_now(g, me, m, target, k.have, 0)
-                    near = damage_now(g, me, m, target, k.have, 1) if spare else now
-            else:
-                d = damage_now(g, me, m, target, k.have, 0)
-                if d > behind:
-                    behind = d
-                if spare:
-                    d = damage_now(g, me, m, target, k.have, 1)
-                if d > behind_near:
-                    behind_near = d
-    add(STRIKE + bite(now, left))
-    add(STRIKE_NEXT + bite(near, left))
-    add(BEHIND_IT + bite(behind, left))
-    add(BEHIND_NEXT + bite(behind_near, left))
-    if active is not None:
-        k = known(g, active)
-        add(FRONT + k.card.n)
-        if active.status:
-            add(SICK)
-        elif len(active.energy) >= g.retreat_cost(active):
-            add(LEAVE)
-        if target is not None:
-            threat = 0 if target.status and ("asleep" in target.status or "paralyzed" in target.status) else damage_now(
-                g, 1 - me, target, active, known(g, target).have, 1)
-            add(THREAT + bite(threat, k.top - active.damage))
-    met = set()
-    hurt2 = 0
-    if target is not None:
-        hurt2 = target.damage
-    for m in foe.bench:
-        n = cards[m.cards[-1]].n
-        hurt2 += m.damage
-        if n not in met:
-            met.add(n)
-            add(THEIR_BENCH + n)
-    met = set()
-    twice: set[int] = set()
-    for c in s.hand:
-        n = cards[c].n
-        if n not in met:
-            met.add(n)
-            add(HELD + n)
-        elif n not in twice:
-            twice.add(n)
-            add(HELD2 + n)
-    met = set()
-    fuel = 0
-    for c in s.discard:
-        card = cards[c]
-        if card.kind == ENERGY:
-            fuel += 1
-        if card.kind == ENERGY or card.kind == POKEMON:
-            if card.n not in met:
-                met.add(card.n)
-                add(LOST + card.n)
-    add(BENCH + len(s.bench))
-    add(HAND + min(4, (len(s.hand) + 1) // 2))
-    add(THEIR_HAND + min(4, (len(foe.hand) + 1) // 2))
-    add(PRIZE + len(s.prizes))
-    add(THEIR_PRIZE + len(foe.prizes))
-    add(AHEAD + (0 if len(s.prizes) < len(foe.prizes) else 1 if len(s.prizes) == len(foe.prizes) else 2))
-    if s.attached:
-        add(ATTACHED)
-    if s.supporter:
-        add(SUPPORTER)
-    if s.stadium:
-        add(STADIUM)
-    if s.retreated:
-        add(RETREATED)
-    if turn <= 6:
-        add(EARLY)
-        if turn == 1:
-            add(TURN1)
-        elif turn == 2:
-            add(TURN2)
-    if g.again:
-        add(AGAIN)
-    add(PLACE + _STADIUMS.get(g.stadium_name(), 4))
-    n = len(s.deck)
-    add(DECK + (0 if n < 4 else 1 if n < 9 else 2 if n < 20 else 3))
-    add(FUEL + min(3, (fuel + 1) // 2))
-    add(CHARGED + min(4, (energy + 1) // 2))
-    if s.fell and s.fell == turn - 1:
-        add(FELL)
-    add(WOUNDED + (0 if not hurt else 1 if hurt < 100 else 2))
-    add(THEIR_WOUNDED + (0 if not hurt2 else 1 if hurt2 < 100 else 2))
-    return out
 
 
 # ---------------------------------------------------------------- what a move is called
@@ -213,11 +41,12 @@ def _gain(g: Game, m: Mon, letter: str) -> int:
 class Eyes:
     """The marks of the moves of one position; what several moves need is worked out once."""
 
-    __slots__ = ("g", "me", "strikes")
+    __slots__ = ("g", "me", "strikes", "stores")
 
     def __init__(self, g: Game, me: int):
         self.g, self.me = g, me
         self.strikes: dict[str, int] = {}
+        self.stores = Stores(g, me)
 
     def strike(self, mid: str) -> int:
         """How hard one of ours, sent in, could hit their Active this turn."""
@@ -231,7 +60,7 @@ class Eyes:
                 got = 0
             else:
                 spare = 1 if g.mover == self.me and not s.attached or g.mover != self.me else 0
-                got = bite(damage_now(g, self.me, m, target, known(g, m).have, spare), g.left(target))
+                got = bite(might(g, self.me, m, target, known(g, m).have, spare, self.stores), g.left(target))
             self.strikes[mid] = got
         return got
 
@@ -247,8 +76,23 @@ class Eyes:
             if x is active or can_leave:
                 if x is active and x.marks and g.mark(x, "rest"):
                     continue
-                best = max(best, damage_now(g, me, x, m, known(g, x).have, spare))
+                best = max(best, might(g, me, x, m, known(g, x).have, spare, self.stores))
         return bite(best, g.left(m))
+
+    def fed(self, m: Mon, letter: str) -> int:
+        """How hard ``m`` could hit their Active with this Energy more, and the damage that comes with it."""
+        g, me = self.g, self.me
+        target = g.seats[1 - me].active
+        if target is None:
+            return 0
+        have = known(g, m).have + letter
+        if letter == "P":
+            m = m.copied()
+            m.damage += 20
+        done = damage_now(g, me, m, target, have, 0)
+        if letter == "W" and done and g.face(m).name == "Chien-Pao ex":
+            done += 60
+        return bite(done, g.left(target))
 
     def foe(self, m: Mon) -> Mark:
         """One of theirs as a target."""
@@ -294,7 +138,8 @@ class Eyes:
                 prizes = g.face(m).prizes if damage >= g.left(m) else 0
                 return [("ability", n, bite(damage, g.left(m)), prizes if prizes < len(s.prizes) else 9), self.foe(m)]
             letter = "W" if g.face(g.mon(move[1])).type == "W" else "P"
-            return [("ability", n), ("on", known(g, m).card.name, m is s.active, _gain(g, m, letter), min(3, m.damage // 20))]
+            return [("ability", n), ("on", known(g, m).card.name, m is s.active, _gain(g, m, letter), min(3, m.damage // 20)),
+                    ("fed", known(g, m).card.name, m is s.active, self.fed(m, letter))]
         n = cards[move[1]].name
         if what == "energy":
             return [("energy", n), ("on", known(g, m).card.name, m is s.active, _gain(g, m, cards[move[1]].type), 0)]
@@ -402,15 +247,6 @@ class Policy:
     def best(self, g: Game, me: int, moves: list[tuple[str, ...]]) -> tuple[str, ...]:
         scores = self.scores(g, me, moves)
         return moves[scores.index(max(scores))]
-
-
-def fact_names() -> list[str]:
-    """Each fact by a name that stays when cards are added or moved."""
-    out = [f"{kind}: {BY_NUMBER[n].name if n in BY_NUMBER else ''}" for kind in _KINDS for n in range(SIZE)]
-    starts = sorted((at, name) for name, at in _named.items())
-    for (at, name), (end, _) in zip(starts, [*starts[1:], (FACTS, "")]):
-        out += [f"{name} {k}" for k in range(end - at)]
-    return out
 
 
 def pack(rows: dict[Mark, Iterable[float]]) -> bytes:

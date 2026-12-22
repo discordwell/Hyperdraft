@@ -52,7 +52,7 @@ CREWS = [
     _deck("redrite", "The Red Rite", T.REDLINE, "They pay for doors with their own cards, and get them back.",
           king=2, defector=1, noname=1, venn=1, helix=1, safehouse=1, redstring=2, chapel=1, borrowedlock=1, motorcade=1,
           bell=3, injury=3, god=1, shepherd=2, sprint=3, oracle=1, blackout=2, press=2, embassy=1),
-    _deck("wreckers", "The Wreckers", T.KANE, "Doors do not stay up, and the guards cannot pay for new ones.",
+    _deck("wreckers", "The Wrecking Crew", T.KANE, "Doors do not stay up, and the guards cannot pay for new ones.",
           helix=3, cross=2, sato=2, defector=1, motorcade=2, van=1, briefcase=1, safehouse=2, redstring=1, benefactor=1,
           fire=3, sprint=2, embassy=1, press=1, photograph=2, oracle=3, bell=2),
     _deck("serpent", "The Serpent's Hand", T.ILYA, "They know what is in the cell before they open it.",

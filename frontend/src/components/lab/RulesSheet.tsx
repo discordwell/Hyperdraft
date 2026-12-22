@@ -108,9 +108,7 @@ interface RulesSheetProps {
 // Order matches the URL→engine map below; checked in priority order.
 const ROUTE_SUFFIX_TO_ENGINE: Array<[RegExp, GameModeId]> = [
   [/\/game\/[^/]+\/pkm(?:\/|$)/, 'pokemon'],
-  [/\/game\/[^/]+\/ygo(?:\/|$)/, 'yugioh'],
   [/\/game\/[^/]+\/mc(?:\/|$)/, 'minecraft'],
-  [/\/game\/[^/]+\/depths(?:\/|$)/, 'depths'],
   // /deckbuilder/<game> names its game in a segment, read by resolveEngine.
 ];
 

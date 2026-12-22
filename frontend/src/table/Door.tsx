@@ -66,6 +66,10 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
     keepPicked(game.id, { you, foe, level });
     open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest: guest ?? undefined })).id) }));
   };
+  const choose = (next: Level) => { // the way in on top and the ready decks below ask for one and the same
+    setLevel(next);
+    keepPicked(game.id, { you, foe, level: next });
+  };
   const { Picture, DoorTop } = game;
   const [ready, setReady] = useState(!DoorTop || guest !== null);
   const seats = useRef<HTMLElement>(null);
@@ -90,7 +94,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
       </header>
       {DoorTop && (
         <div className="t-door-top">
-          <DoorTop />
+          <DoorTop level={level} onLevel={choose} />
           <div className="t-door-ready">
             <button type="button" className="t-button" aria-expanded={ready} onClick={() => setReady(!ready)}>Play a deck that is ready</button>
             {!ready && goOn}
@@ -106,7 +110,7 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
         {goOn}
         <div className="t-level" role="radiogroup" aria-label="How well it plays">
           {served.levels.map((l) => (
-            <button key={l} type="button" role="radio" aria-checked={guest !== 'foe' && l === level} className="t-button" onClick={() => { setLevel(l); if (guest === 'foe') setGuest(null); }}>{LEVEL_WORDS[l]}</button>
+            <button key={l} type="button" role="radio" aria-checked={guest !== 'foe' && l === level} className="t-button" onClick={() => { choose(l); if (guest === 'foe') setGuest(null); }}>{LEVEL_WORDS[l]}</button>
           ))}
           <button type="button" role="radio" aria-checked={guest === 'foe'} className="t-button" title="Claude or another AI, on your own account" onClick={() => setGuest(guest === 'foe' ? null : 'foe')}>Your own AI</button>
         </div>
@@ -124,13 +128,18 @@ function Seat({ title, decks, chosen, onPick, game, yours = false }: {
   title: string; decks: Deck[]; chosen: string; onPick: (deck: string) => void; game: GameModule; yours?: boolean;
 }) {
   const deck = decks.find((d) => d.id === chosen);
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => { // on a phone the decks lie in one row that slides: the chosen one is in sight
+    const at = row.current?.querySelector<HTMLElement>('[aria-checked=true]');
+    if (at) row.current!.scrollLeft = at.offsetLeft - (row.current!.clientWidth - at.offsetWidth) / 2;
+  }, [chosen]);
   return (
     <div className="t-seat" role="radiogroup" aria-label={title}>
       <div className="t-seat-now">
         <div className="t-seat-face">{deck && <DeckPicture deck={deck} game={game} width={420} />}</div>
         <div className="t-seat-words"><small>{title}</small><strong>{deck?.name}</strong>{deck?.line && <p>{deck.line}</p>}</div>
       </div>
-      <div className="t-seat-decks">
+      <div className="t-seat-decks" ref={row}>
         {decks.map((d) => (
           <button key={d.id} type="button" role="radio" aria-checked={d.id === chosen} aria-label={d.name} title={d.name} className="t-seat-deck" onClick={() => onPick(d.id)}>
             <DeckPicture deck={d} game={game} width={160} />

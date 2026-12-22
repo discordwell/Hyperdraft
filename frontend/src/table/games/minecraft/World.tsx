@@ -39,7 +39,7 @@ function Spot({ name, box, label, className = '', children }: { name: string; bo
   const style = useBox(box);
   return (
     <Origin.Provider value={[box.left, box.top]}>
-      <Place exact name={name} className={`mc-spot ${className}`} style={style} label={label}>{children}</Place>
+      <Place name={name} className={`mc-spot ${className}`} style={style} label={label}>{children}</Place>
     </Origin.Provider>
   );
 }
@@ -519,6 +519,7 @@ export function World({ board }: BoardProps<McBoard>) {
   const [size, setSize] = useState<[number, number]>(() => [window.innerWidth, window.innerHeight - 44]);
   const [stage, setStage] = useState<Stage | null>(null);
   const [ready, setReady] = useState(false);
+  const [standing, setStanding] = useState(false);
   const places = useMemo(() => placesOf(...size), [size]);
 
   useLayoutEffect(() => {
@@ -532,8 +533,9 @@ export function World({ board }: BoardProps<McBoard>) {
   }, []);
   useEffect(() => {
     const made = new Stage([skies[0].current!, skies[1].current!], canvas.current!);
+    made.onStanding = () => setStanding(true);
     made.onReady = () => setReady(true);
-    if (!made.works) setReady(true);
+    if (!made.works) setStanding(true);
     setStage(made);
     return () => made.close();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -569,9 +571,10 @@ export function World({ board }: BoardProps<McBoard>) {
   const question = wanted(board);
   const foot = places.h - (places.phone ? 0 : places.cam.project(places.L.at(places.L.cx, places.L.H[2], places.L.d))[1]);
   return (
-    <div ref={own} className="mc" data-time={light.clock.now} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-ready={ready ? '' : undefined} data-asked={question ? '' : undefined} style={{ '--foot': `${foot}px`, '--yes': question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
+    <div ref={own} className="mc" data-time={light.clock.now} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-asked={question ? '' : undefined} style={{ '--foot': `${foot}px`, '--yes': question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
+      <img className="mc-painted" src={`/minecraft/land${places.phone ? '-phone' : ''}.webp`} style={places.painted} alt="" draggable={false} />
       <canvas ref={canvas} className="mc-world" aria-hidden />
       <div className="mc-over-world">
         {SQUARES.map((q) => <Square key={q} who="you" q={q} board={seen} places={places} />)}

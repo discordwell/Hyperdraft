@@ -123,6 +123,7 @@ export class Stage {
   private lightKey = '';
   private asked: View[] = []; // whose light the worker still has to tell
   private lit: View | null = null; // whose light there is
+  private next: { light: NonNullable<Told['light']>; view: View } | null = null; // and what comes after the land that is being painted
   private skyKey = '';
   private front = 0;
   private shake = 0;
@@ -134,8 +135,10 @@ export class Stage {
   private pointer: { x: number; y: number } | null = null;
   private held: { id: string; dx: number; dy: number; x: number; y: number } | null = null;
   private wish = { dx: 0, dy: 0 };
-  private shown = false;
-  /** The world is there and lit: before that only the sky is. */
+  private whole = false; // the land lies there in its present light
+  /** Who stands on the land can be seen; the land itself is the painting of it until `onReady`. */
+  onStanding: (() => void) | null = null;
+  /** The world is there and lit. */
   onReady: (() => void) | null = null;
 
   constructor(private skyCanvas: [HTMLCanvasElement, HTMLCanvasElement], private canvas: HTMLCanvasElement) {
@@ -154,6 +157,7 @@ export class Stage {
       this.land = null;
       this.lightKey = '';
       this.asked = [];
+      this.next = null;
       this.live.clear();
       prepare(places.phone);
       const { worker, told } = ahead!;
@@ -172,12 +176,20 @@ export class Stage {
       this.land = { mesh: painter.upload(data.mesh!), min: data.min!, size: data.size! };
       this.lightUp();
     } else if (data.light) {
-      const first = !this.litAt;
-      painter.setLight(data.light);
-      this.litAt = first ? 1 : now();
-      this.lit = this.asked.shift()!;
-      this.wake(700);
+      const next = { light: data.light, view: this.asked.shift()! };
+      // Without a graphics card the land takes many pictures: what was begun is shown before the next light, or it never would be.
+      if (painter.soft && this.litAt && !this.whole) this.next = next;
+      else this.light(next);
     }
+  }
+
+  private light({ light, view }: NonNullable<Stage['next']>) {
+    this.painter!.setLight(light);
+    this.litAt = this.litAt ? now() : 1;
+    this.lit = view;
+    this.whole = false;
+    this.next = null;
+    this.wake(700);
   }
 
   private lightUp() {
@@ -549,8 +561,13 @@ export class Stage {
       caveBox: [L.x0 / U, L.x1 / U, (L.z[2] - L.back) / U, 0], caveTop: (L.H[1] - L.floor) / U,
       hz: places.phone ? [0.42, 0, 0, (-0.42 * (L.mx + L.tile * 6 + L.lane + 1)) / U] : [0, 0, -0.62, 0.093],
     });
+    if (this.onStanding) { this.onStanding(); this.onStanding = null; }
     if (!done) this.busy = Math.max(this.busy, t + 60);
-    else if (!this.shown) { this.shown = true; this.onReady?.(); }
+    else {
+      this.whole = true;
+      if (this.onReady) { this.onReady(); this.onReady = null; }
+      if (this.next) this.light(this.next);
+    }
     return gap;
   }
 

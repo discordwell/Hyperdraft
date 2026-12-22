@@ -76,13 +76,20 @@ def _kirin(g, me, src, card):
 minion(D, "forest_kirin", "Forest Kirin", 4, 3, 4, "Your cards that cost 7 or more cost 2 less. Glow: The same.",
        "kamigawa/kirin_of_the_first_wind", on={"price": _kirin}, glow={"price": _kirin}, worth=1)
 
-spell(D, "awaken", "Awaken", 6, "A minion steps out of your hearth into play.", "kamigawa/sage_of_mountain_path",
-      lambda g, me, src, t: g.awaken(me, t), "own:stone", target_if=lambda g, me, s: s.card.d.kind == "minion",
+def _awaken(g, me, src, t):
+    m = g.awaken(me, t)
+    if m is not None:
+        g.buff(m, 0, 0, 2)  # Rush
+
+
+spell(D, "awaken", "Awaken", 5, "A minion steps out of your hearth into play, with Rush.", "kamigawa/sage_of_mountain_path",
+      _awaken, "own:stone", target_if=lambda g, me, s: s.card.d.kind == "minion",
       playable=lambda g, me: "Your side is full" if len(g.sides[me].board) >= 6 else None)
 
 token(D, "treant", "Treant", 2, 2, 2, "Rush.", "ravnica/wood_elves", "Rush")
-spell(D, "the_woods_walk", "The Woods Walk", 5, "Summon three 2/2 Treants with Rush.", "ravnica/korozda_the_tangle",
-      lambda g, me, src, t: g.summon(me, "treant", 3))
+spell(D, "the_woods_walk", "The Woods Walk", 5, "Summon three 2/2 Treants with Rush. Ember: Summon one.",
+      "ravnica/korozda_the_tangle", lambda g, me, src, t: g.summon(me, "treant", 3),
+      ember=lambda g, me, card, t: g.summon(me, "treant"))
 
 
 def _split(g, me, m, t):

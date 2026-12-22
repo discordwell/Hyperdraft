@@ -16,6 +16,8 @@ export interface Places {
   phone: boolean;
   L: Layout;
   cam: Camera;
+  /** Where the painting of the empty land lies that stands there first. */
+  painted: Box;
   square(who: Who, q: number): P3;
   /** The `i`th of `n` mobs of a side in a lane; the last stands nearest the middle. */
   mob(who: Who, lane: number, i: number, n: number): P3;
@@ -59,6 +61,18 @@ const hull = (points: [number, number][]): Box => {
   return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
 };
 
+/** The windows the land was painted for (scripts/minecraft-art/land.mjs). */
+export const PAINTED = { desk: { w: 2100, h: 934, dpr: 1 }, phone: { w: 390, h: 960, dpr: 2 } };
+const MIDDLE = 0.402; // how far down a phone the camera looks
+const unit = (w: number, h: number) => (isPhone(w) ? Math.min(w / 4.58, h / 9.3) : Math.min(w / 15.25, h / 8.25));
+
+/** Where that painting lies in a window of this size. */
+function paintedBox(w: number, h: number): Box {
+  const of = isPhone(w) ? PAINTED.phone : PAINTED.desk;
+  const k = unit(w, h) / unit(of.w, of.h);
+  return { left: (w - of.w * k) / 2, top: isPhone(w) ? (h - of.h * k) * MIDDLE : h - of.h * k, width: of.w * k, height: of.h * k };
+}
+
 /** A window this narrow is seen from behind your own base. */
 export const isPhone = (w: number) => w < 700;
 
@@ -66,9 +80,9 @@ export function placesOf(w: number, h: number): Places {
   const phone = isPhone(w);
   const L = layoutOf(phone);
   const cam = phone
-    ? camera({ target: L.at(L.cx, L.floor + 6, L.z[1] + L.W[1] / 2), yaw: -90, pitch: 42.5, dist: 26, px: Math.min(w / 4.58, h / 9.3), cx: w / 2, cy: h * 0.402, w, h })
+    ? camera({ target: L.at(L.cx, L.floor + 6, L.z[1] + L.W[1] / 2), yaw: -90, pitch: 42.5, dist: 26, px: unit(w, h), cx: w / 2, cy: h * MIDDLE, w, h })
     : (() => {
-      const o = { target: L.at(L.w / 2, L.floor + 20, L.back + 33), pitch: 27, dist: 25, px: Math.min(w / 15.25, h / 8.25), cx: w / 2, cy: 0, w, h };
+      const o = { target: L.at(L.w / 2, L.floor + 20, L.back + 33), pitch: 27, dist: 25, px: unit(w, h), cx: w / 2, cy: 0, w, h };
       const foot: P3 = [L.w / 2 / U, -L.floor / U, (L.d - L.back - 3) / U];
       return camera({ ...o, cy: h + 3 - camera(o).project(foot)[1] });
     })();
@@ -85,7 +99,7 @@ export function placesOf(w: number, h: number): Places {
     return hull([...ground, ...far]);
   };
   return {
-    w, h, phone, L, cam, size: set.size,
+    w, h, phone, L, cam, size: set.size, painted: paintedBox(w, h),
     square: (who, q) => L.square(side(who), q),
     mob: (who, lane, i, n) => {
       const [x, v] = set.mobs[Math.min(4, Math.max(1, n)) - 1][Math.min(i, 3, n - 1)];

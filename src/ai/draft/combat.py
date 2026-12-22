@@ -95,6 +95,9 @@ class Clash:
 
     __slots__ = ("cost", "through", "blocks", "link", "lost", "killed")
 
+    def __init__(self, cost: float, through: int, blocks: tuple[tuple[str, str], ...], link: int, lost: set[str], killed: set[str]):
+        self.cost, self.through, self.blocks, self.link, self.lost, self.killed = cost, through, blocks, link, lost, killed
+
 
 def best_blocks(att: list[Unit], able: list[Unit], life: int, foe_life: int, known: Optional[dict] = None) -> Clash:
     """Blocks that leave the defender best off, by improving one blocker at a time from nothing blocked. ``known`` keeps
@@ -181,13 +184,10 @@ def best_blocks(att: list[Unit], able: list[Unit], life: int, foe_life: int, kno
                             best, better = score, True
                             settle(trial)
                             placed[b.id] = placed[c.id] = k
-    out = Clash()
-    out.cost = best
-    out.blocks = tuple((b.id, att[k].id) for k in range(n) for b in on[k] if not (att[k].f & MENACE and len(on[k]) == 1))
-    out.through, out.link = dmg, link
-    out.killed = {b.id for k in range(n) for b in fight(att[k], on[k])[2]} if n else set()
-    out.lost = {att[k].id for k in range(n) if on[k] and fight(att[k], on[k])[1]}
-    return out
+    return Clash(cost=best, through=dmg, link=link,
+                 blocks=tuple((b.id, att[k].id) for k in range(n) for b in on[k] if not (att[k].f & MENACE and len(on[k]) == 1)),
+                 lost={att[k].id for k in range(n) if on[k] and fight(att[k], on[k])[1]},
+                 killed={b.id for k in range(n) for b in fight(att[k], on[k])[2]})
 
 
 def ready_blockers(g: D.Game, seat: int, gone: Iterable[str] = ()) -> list[Unit]:
@@ -267,3 +267,44 @@ def reply(come: list[Unit], stay: list[Unit], life: int, their_life: int, known:
     if free and len(free) < len(come):
         worst = max(worst, best_blocks(free, stay, life, their_life, known).cost)
     return max(0.0, worst)
+
+
+def most_stopped(att: list[Unit], able: list[Unit]) -> tuple[tuple[str, str], ...]:
+    """The blocks that keep the most damage from the defender, whatever they cost: (blocker, attacker) pairs."""
+    kinds: dict[tuple, list[Unit]] = {}     # two alike are one choice
+    for b in able:
+        kinds.setdefault((b.p, b.t, b.f), []).append(b)
+    best: dict[tuple, tuple[int, tuple]] = {}
+
+    def saved(a: Unit, group: tuple) -> int:
+        bs = tuple(kinds[kind][0] for kind in group)
+        return fight(a, ())[0] - fight(a, bs)[0] + sum(min(b.p, a.t) for b in bs if b.f & LINK)
+
+    def on(k: int, left: tuple) -> tuple[int, tuple]:
+        """From the ``k``th attacker on, with blockers of these kinds: (damage kept off, (kinds, attacker) pairs)."""
+        if k == len(att) or not left:
+            return 0, ()
+        if (k, left) in best:
+            return best[k, left]
+        a, most = att[k], on(k + 1, left)
+        if len(best) < 4000:
+            can = [kind for kind in left if may_block(kinds[kind][0], a)]
+            groups = set() if a.f & MENACE else {(kind,) for kind in can}
+            if a.f & (MENACE | TRAMPLE):
+                groups |= {(b, c) for i, b in enumerate(can) for c in can[i + 1:]}
+            if a.f & TRAMPLE and len(can) > 2:
+                groups.add(tuple(can))
+            for group in sorted(groups):
+                rest = list(left)
+                for kind in group:
+                    rest.remove(kind)
+                n, more = on(k + 1, tuple(rest))
+                n += saved(a, group)
+                if n > most[0]:
+                    most = n, ((group, a.id), *more)
+        best[k, left] = most
+        return most
+
+    free = {kind: list(bs) for kind, bs in kinds.items()}
+    laid = on(0, tuple(sorted(kind for kind, bs in kinds.items() for _ in bs)))[1]
+    return tuple((free[kind].pop().id, a) for group, a in laid for kind in group)

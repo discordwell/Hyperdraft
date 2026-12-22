@@ -262,13 +262,16 @@ job("shepherd", "The Last Shepherd", "kbo/kbo-last-shepherd-anomaly",
 
 
 # ------------------------------------------------------------------ who leads them
+RITE = 2  # cards Sister Redline burns to walk through a door
+
+
 def _bleeds(s, c, d, p):
-    return c not in s.once and len(s.hand[THIEVES]) >= 2
+    return c not in s.once and len(s.hand[THIEVES]) >= RITE
 
 
 def _bleed(s, c, d):
     s.once.add(c)
-    s.burn(2, "ritual")
+    s.burn(RITE, "ritual")
     if s.over is None and s.run is not None:
         s.passed(d, False)
 
@@ -280,7 +283,7 @@ def _paid(s, c, place, x):
 GRAVES = boss("graves", "Felicity Graves", "goi/goi-hero-agent-felicity-graves",
               "When you steal a monster, gain 3 money.", _steal=_paid)
 REDLINE = boss("redline", "Sister Redline", "eth/eth-hero-sister-redline",
-               "Once a turn you may burn 2 of your cards to walk through a closed door.", _way=_bleeds, _go=_bleed)
+               f"Once a turn you may burn {RITE} of your cards to walk through a closed door.", _way=_bleeds, _go=_bleed)
 KANE = boss("kane", "Captain Ferro Kane", "kbo/kbo-hero-captain-ferro-kane",
             "The first door you break each turn is wrecked.",
             _broken=lambda s, c, d, first: s.wreck(d) if first and s.cards[d].key != "front" else None)
