@@ -4,13 +4,13 @@
   "first": "She goes two spaces ahead every turn, and the wheel answers one turn late.",
   "turn": [
     "She goes two spaces ahead every turn. Put any card to the wheel, and at the end of next turn she swings a sixth of the way round, to port or to starboard.",
-    "You hold four cards and give two orders a turn. An order lays a card on one of her six sides, sends a small ship, plays a card that says Now, or puts a card to the wheel. Moving your Tug is free.",
+    "You hold four cards and give two orders a turn. An order is one card: laid on one of her six sides, put to the wheel, or played where it says. Your Tug and your Fighters are no cards of the hand, and cost no order.",
     "A side holds three cards. A card you lay can take a hit at once. It is ready to fire from next turn.",
     "They fire first. A foe that hits for 3 brings three hits to one side. Each hit knocks out a card there, the newest first. With no card left, each hit costs a light. At the bow and the stern every hit is two.",
     "Then fire any sides you like. It costs no order. Add up what the ready cards on a side count: that much hits every ship in its lane, the spaces in front of it, yours too. Then those cards are gone from the side.",
     "Three cards that fire are a full side, and a full side counts double.",
     "Every foe has a size. Bring that much in one turn and it is wrecked. Less does nothing, and next turn it is whole again.",
-    "What she runs over is wrecked, and hits her for its size less one. Of a Toll Boat she notices nothing.",
+    "What she runs over is wrecked. The side that meets it takes its size in hits, less one, so of a Toll Boat she notices nothing.",
     "She has 12 lights. At none, the fight is lost. You have one watch, ten turns, to wreck them all. After that they go home, and there is no reward."
   ],
   "words": [
@@ -42,8 +42,8 @@
     "charge": { "was": "Honk", "name": "Charge", "text": "Counts 1.", "goes": "On a side", "piece": null },
     "shutter": { "was": "Bumper", "name": "Shutter", "text": "From next turn takes three hits. Never fires, stays when its side does.", "goes": "On a side", "piece": null },
     "alarmBell": { "was": "Car Alarm", "name": "Alarm Bell", "text": "Counts 0. When it is knocked out, what is left on its side fires.", "goes": "On a side", "piece": null },
-    "volunteers": { "was": "Road Rage", "name": "Volunteers", "text": "Counts 1 for each foe that hit her last turn.", "goes": "On a side", "piece": null },
-    "returnFire": { "was": null, "name": "Return Fire", "text": "In two turns, a hit on a side with 3 cards also hits who fired it.", "goes": "Wheel, or ahead", "piece": null },
+    "volunteers": { "was": "Road Rage", "name": "Volunteers", "text": "Counts 1 for each foe that shot at her last turn, held or not.", "goes": "On a side", "piece": null },
+    "returnFire": { "was": null, "name": "Return Fire", "text": "In two turns, each hit on a side with 3 cards hits back for 1.", "goes": "Wheel, or ahead", "piece": null },
     "duet": { "was": "Honk in the Tunnel", "name": "Duet", "text": "Counts 3 against a foe that another side hits too. Alone, nothing.", "goes": "On a side", "piece": null },
     "drill": { "was": null, "name": "Gun Drill", "text": "Counts 0. If a side next to it fires too, both fire before the foes do.", "goes": "On a side", "piece": null },
     "winch": { "was": "Tow Rope", "name": "Winch", "text": "For both orders: pull a foe to where its lane and the next cross.", "goes": "On a lit space", "piece": null },

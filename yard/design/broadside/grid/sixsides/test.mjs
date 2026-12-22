@@ -57,6 +57,16 @@ test('Return Fire: in two turns, and in that turn only, a hit on a side with thr
   }
   assert.ok(sent > 10 && kept > 10, `${sent} sent back, ${kept} not`)
 })
+test('on Hard every fight brings a heavy ship from dead ahead and one from dead astern, so the wheel is needed; Regular is left alone', () => {
+  // A player who was told nothing won the first hard fight with every light and never touched the wheel (2026-12-22).
+  for (const l of rules.LINEUPS) for (let seed = 1; seed <= 6; seed++) {
+    const came = new Set(); let s = rules.start(seed, l.id, 'hard'), n = 0; s.hull = 99
+    const look = (was, q) => { for (const f of q.foes) if (!was.includes(f.id) && ['icebreaker', 'freighter'].includes(f.kind)) for (const from of [0, 3]) if ((f.h + 3 - q.h + 12) % 6 === from) { const [a, b] = [f.q - q.q, f.r - q.r]; if (!a || !b || a === -b) came.add(from) } }
+    look([], s); while (!rules.over(s) && n++ < 5) { const was = s.foes.map((f) => f.id), { state } = rules.step(s, 'end'); look(was, state); s = state; s.hull = 99 }
+    assert.deepEqual([...came].sort(), [0, 3], `${l.id} ${seed}`)
+    assert.deepEqual(rules.start(seed, l.id, 'regular').due.length + rules.see(rules.start(seed, l.id, 'regular')).foes.length, l.foes.length)
+  }
+})
 test('what is new waits: a Shutter takes one hit in the turn it is laid and three from the next, and the Fighters wreck nobody by themselves', () => {
   let fresh = 0, set = 0, sent = 0
   for (const { id } of rules.LINEUPS) for (let seed = 1; seed <= 10; seed++) {
@@ -119,7 +129,7 @@ test('a row says what it costs in lights, the Tug at once, and which side cannot
     const a = row(s); if (rules.over(rules.deals(s)[0].state)) return
     if (a.hits.length && !a.lost && !/Runs over/.test(a.text) && a.cost === a.hits.reduce((n, h) => n + h.dmg, 0)) { if (a.cost) { assert.ok(a.text.includes(`<em>−${a.cost}</em>`), `cost ${a.cost}: ${a.text}`); lights++ } else assert.ok(!a.text.includes('<em>'), `cost 0: ${a.text} ${JSON.stringify(a.hits)}`) }
     if (a.shut.length) { if (/cannot be hurt there/.test(a.text)) shut++ }
-    const at = new Set(a.hits.map((h) => h.side)); if (at.size === 1 && a.hits.length === 1 && s.guard >= 0 && !rules.step(s, 'end').events.some((e) => e.to === 'me' && e.side === a.hits[0].side) && has(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)) { assert.ok(row(press(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)).text.includes('The Tug takes it')); tug++ }
+    const at = new Set(a.hits.map((h) => h.side)); if (at.size === 1 && a.hits.length === 1 && s.guard >= 0 && !rules.step(s, 'end').events.some((e) => e.to === 'me' && e.side === a.hits[0].side) && has(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)) { assert.ok(row(press(s, `guard:${rules.SIDES.indexOf(a.hits[0].side)}`)).text.match(/[Tt]he Tug takes (it|\d)/)); tug++ }
   })
   assert.ok(lights > 10 && tug > 5 && shut > 5, `${lights} ${tug} ${shut}`)
 })

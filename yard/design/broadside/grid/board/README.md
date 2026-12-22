@@ -84,7 +84,7 @@ steeply it looks down (0.9 without it). While she swings nothing is previewed (`
 | `deck` | the ids of the starting deck, if it is not the first of `DECKS` |
 
 and `start(seed, lineup, difficulty, deck)` where `deck` may also be `{ deck: [ids], parts: [ids], lights }`: what she has by now. `lights` is null before the first fight. Where a part stands on her deck is
-the toy's business. The names and texts come from `words.cards` and `words.parts` (`{ id: { name, text } }`). The page says what the deck is and which fight comes next, by its `name` and `about` in `LINEUPS`, and gives no advice. Undo ends there; closing the page ends the voyage.
+the toy's business. The names and texts come from `words.cards` and `words.parts` (`{ id: { name, text } }`). The page says what the deck is and which fight comes next, by its `name` and `about` in `LINEUPS` (a line-up may have `hard: { about, foes }`, who comes on Hard instead), and gives no advice. Undo ends there; closing the page ends the voyage.
 
 `options.first?.(table)` is called over the board that stands already, before every voyage and before the first single fight begun from the menu (`table.opening(voyage)`): the first look, `../pieces/firstlook.js`. A toy that wants none gives `first: null`.
 `options.dawn?.(table)` is called when the last fight is won, and awaited before the last page. `table.voyage` is `{ seed, leg, deck, parts, lights, offer }`, or null.
@@ -94,7 +94,7 @@ Everything but the pages runs in node, so whole voyages can be counted: `sail`, 
 - `#dawn` opens the first lamp at once (`../pieces/dawn.js`): the end of a won voyage. `#look` opens the first look: her town at night, and the eye draws back until it is the board. `#fight` opens a fight without the refresher.
 - `#speed`, alone or with another (`#dawn#speed`), puts a line on the page, above End turn, that says how long a picture takes on that machine. A press unfolds the whole of it and copies it. `picture` is the time from one to the next, and never shorter than the screen allows;
   `worst` the longest; `script` what the page itself works; `card` what the graphics card works, which is the number to look at. `card?` means that the browser does not tell, and the page stops now and then to find out.
-- `#without=sky,town`, beside others (`#dawn#speed#without=town`), leaves these out of the picture: what it costs less then is what they cost. The first lamp knows `shadow`, `crowd`, `sky`, `ice`, `town` and `her` (`without.js`).
+- `#without=sky,town`, beside others (`#dawn#speed#without=town`), leaves these out of the picture: what it costs less then is what they cost. The first lamp knows `shadow`, `crowd`, `sky`, `ice`, `town` and `her` (`without.js`). The board of the instrument knows `weather` (clouds and their shadows), `breath` (steam), `train`, `windows` (the small ones) and `town` (then it has the pitched roofs).
 
 A guest has the stage through `scene.lend(make)`: `make({ R, cam, space, ship, her })` gives `{ frame(dt, clock), leave() }`, and until the next fight only that is drawn. Whatever the table paints hangs in two groups
 which the guest hides, so it may paint as often as it likes. `../pieces/dawn.check.mjs` moves a mouse over the ice and counts what is drawn, in the first lamp (`sixsides#dawn`) and in the first look (`sixsides#look`).

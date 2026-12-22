@@ -40,7 +40,7 @@ export function pages(rules, words) {
     return `<h3>Your deck, ${v.deck.length} cards</h3><ul class="deck">${[...n].map(([id, k]) => `<li style="--tone:${cards[id]?.tone ?? '#7f8ea8'}"><b>${k}</b><span>${esc(cards[id]?.name ?? id)}</span><i>${esc(cards[id]?.text)}</i></li>`).join('')}${v.parts.map((id) => `<li class="part"><b></b><span>${esc(parts[id]?.name ?? id)}</span><i>${esc(parts[id]?.text)}</i></li>`).join('')}</ul>`
   }
   /** What the card and the part are for: the fight that comes next, by its name and what it asks. */
-  const next = (v) => { const l = rules.LINEUPS.find((q) => q.id === where(rules, { ...v, leg: v.leg + 1 })); return `<p>Next: <b>${esc(l.name)}</b>. ${esc(l.about)}</p>` }
+  const next = (v) => { const l = rules.LINEUPS.find((q) => q.id === where(rules, { ...v, leg: v.leg + 1 })); return `<p>Next: <b>${esc(l.name)}</b>. ${esc((v.hard === 'hard' && l.hard || l).about)}</p>` }
   return {
     /** chosen: { card: undefined | null for none | id, part }, step: 'card' or 'part'. */
     choice(v, chosen, step) {
