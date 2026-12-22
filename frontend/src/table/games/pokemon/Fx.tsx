@@ -4,32 +4,6 @@ import { pic, usePlay } from '../../kit';
 import { Back, COLOURS, CONDITIONS, Coin, Glyph } from './signs';
 import type { PkBeat, PokemonBoard, Type } from './types';
 
-/** How the Pokémon stand once the beats up to now have happened. */
-export interface SoFar {
-  left: Map<string, number>;
-  fallen: Set<string>;
-  prizes: Record<'you' | 'foe', number>;
-  hands: Record<'you' | 'foe', number>;
-}
-
-export function useSoFar(): SoFar {
-  const { table } = usePlay<PokemonBoard>();
-  const { coming, beat } = table;
-  return useMemo(() => {
-    const so: SoFar = { left: new Map(), fallen: new Set(), prizes: { you: 0, foe: 0 }, hands: { you: 0, foe: 0 } };
-    if (!coming || !beat) return so;
-    for (const b of coming.beats as unknown as PkBeat[]) {
-      if (b.on !== undefined && b.left !== undefined) so.left.set(b.on, b.left);
-      if (b.kind === 'ko' && b.on) so.fallen.add(b.on);
-      if (b.kind === 'prize' && b.seat) so.prizes[b.seat] += b.n ?? 0;
-      if (b.seat && (b.kind === 'draw' || b.kind === 'find' || b.kind === 'recover' || b.kind === 'prize')) so.hands[b.seat] += b.n ?? 0;
-      if (b.seat && b.kind === 'discard') so.hands[b.seat] -= b.n ?? 0;
-      if ((b as unknown) === beat) break;
-    }
-    return so;
-  }, [coming, beat]);
-}
-
 const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
@@ -38,19 +12,19 @@ const LASTS = 1150;
 /** Each is drawn until it has run out, also when the next has begun. */
 export function Fx() {
   const { table } = usePlay<PokemonBoard>();
-  const { coming, beat } = table;
+  const { coming, beat, beats } = table;
   const [on, setOn] = useState<{ key: string; beat: PkBeat }[]>([]);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   useLayoutEffect(() => {
     if (!coming || !beat) return;
-    const key = `${coming.n}.${coming.beats.indexOf(beat)}`;
+    const key = `${coming.n}.${beats.length}`;
     setOn((was) => (was.some((x) => x.key === key) ? was : [...was, { key, beat: beat as unknown as PkBeat }]));
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setOn((was) => was.filter((x) => x.key !== key));
     }, LASTS);
     timers.current.add(timer);
-  }, [coming, beat]);
+  }, [coming, beat, beats.length]);
   useEffect(() => {
     const all = timers.current;
     return () => all.forEach(clearTimeout);

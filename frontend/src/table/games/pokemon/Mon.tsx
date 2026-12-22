@@ -163,18 +163,21 @@ function Strikes({ id, card, whose }: { id: string; card: Card; whose: Who }) {
   );
 }
 
-/** Its Ability, as the red tag its card has. The Active's is taken up by the tag; a Benched Pokémon's by the Pokémon. */
+/** Its Ability under the red tag its card has: the Active's in its place on the card, a Benched Pokémon's when there is something to say. */
 function AbilityTag({ id, card, active }: { id: string; card: Card; active: boolean }) {
   const { table, standing } = usePlay<PokemonBoard>();
   const source = active ? `${id}:ability` : id;
   const move = table.moves.find((m) => m.kind === 'ability' && m.source === source);
   const doing = table.coming?.kind === 'ability' && (table.coming.source === id || table.coming.source === `${id}:ability`);
-  if (!card.ability || (!move && !doing && !card.ability_silenced)) return null;
-  const words = <span>{card.ability.name}</span>;
-  const state = { 'data-off': card.ability_silenced || (move && move.why_not) || card.ability_used ? '' : undefined, 'data-doing': doing ? '' : undefined };
+  if (!card.ability || (!active && !move && !doing && !card.ability_silenced)) return null;
+  const words = <><b>{card.ability.name}</b>{active && <p>{card.ability.text}</p>}</>;
+  const state = {
+    className: active ? 'pk-power' : 'pk-ability',
+    'data-off': card.ability_silenced || move?.why_not || card.ability_used ? '' : undefined, 'data-doing': doing ? '' : undefined,
+  };
   return active && standing(source) !== null
-    ? <Thing id={source} className="pk-ability" label={card.ability.name} {...state}>{words}</Thing>
-    : <span className="pk-ability" {...state} data-can={move && !move.why_not ? 'use' : undefined}>{words}</span>;
+    ? <Thing id={source} label={card.ability.name} {...state}>{words}</Thing>
+    : <span {...state} data-can={move && !move.why_not ? 'use' : undefined}>{words}</span>;
 }
 
 /** The moment a card becomes another: the figure goes white, and what it has become stands there. */
@@ -191,32 +194,35 @@ function useGrown(name: string): boolean {
   return grown;
 }
 
-export function Mon({ id, ghost = false, active = false, left, fallen = false, style }: {
-  id: string; ghost?: boolean; active?: boolean; left?: number; fallen?: boolean; style?: CSSProperties;
-}) {
-  const { card: find, preview, board, hold } = usePlay<PokemonBoard>();
+/** `comes` is who would stand here instead after the previewed move. */
+export function Mon({ id, ghost = false, active = false, comes }: { id: string; ghost?: boolean; active?: boolean; comes?: string }) {
+  const { card: find, preview, board, hold, aimed, make } = usePlay<PokemonBoard>();
   const card = find(id);
   const grown = useGrown(card?.name ?? '');
-  if (!card?.name) return <div className="pk-mon pk-unknown" style={style}>?</div>;
+  if (!card?.name) return <div className="pk-mon pk-unknown">?</div>;
   const whose = card.side ?? 'you';
   const then = !ghost && preview && hold ? (preview.board as PokemonBoard).cards[id] : undefined;
   const becomes = then && typeof then.name === 'string' && then.name !== card.name && then.art ? then : null;
+  const instead = becomes ?? (comes ? find(comes) : undefined);
+  // A finger that has touched an attack touches whom it is to hit.
+  const struck = !hold && whose === 'foe' && aimed?.kind === 'attack' && aimed.targets.includes(id) ? aimed : null;
   const tool = card.tool ?? (then && typeof then.tool?.name === 'string' ? then.tool : null);
   const notes = card.notes ?? [];
   return (
-    <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-fallen={fallen ? '' : undefined}
+    <Thing id={id} ghost={ghost} className={`pk-mon ${active ? 'pk-active' : 'pk-benched'}`} data-side={whose} data-fallen={card.fallen ? '' : undefined}
       data-grown={grown ? '' : undefined} data-new={!board.cards[id] ? '' : undefined}
-      style={{ '--type': COLOURS[card.type ?? 'Colorless'], ...style } as CSSProperties}>
+      style={{ '--type': COLOURS[card.type ?? 'Colorless'] } as CSSProperties}>
       <div className="pk-stand">
         {(card.under ?? []).map((_, i) => <span key={i} className="pk-under" style={{ '--under': (card.under?.length ?? 0) - i } as CSSProperties} />)}
         <Scan card={card} width={active ? 360 : 150} />
-        {becomes && <Scan card={becomes} width={active ? 360 : 150} className="pk-becomes" />}
+        {instead && <Scan card={instead} width={active ? 360 : 150} className="pk-becomes" />}
         {tool && <span className="pk-tool" data-ghost={card.tool ? undefined : ''} title={tool.name}><Painting art={tool.art} width={150} /></span>}
         {active ? <Strikes id={id} card={card} whose={whose} /> : <AbilityTag id={id} card={card} active={false} />}
         <Beads id={id} card={card} />
         <i className="pk-white" aria-hidden />
+        {struck && <span className="pk-struck" data-own-touch="" onPointerDown={(e) => { e.stopPropagation(); make(struck); }} />}
       </div>
-      <Hp id={id} card={becomes ? { ...card, hp: becomes.hp } : card} left={left ?? card.hp_left ?? 0} />
+      <Hp id={id} card={becomes ? { ...card, hp: becomes.hp } : card} left={card.hp_left ?? 0} />
       {(card.conditions?.length || notes.length) ? (
         <span className="pk-conditions">
           {(card.conditions ?? []).map((c) => <i key={c} style={{ '--c': CONDITIONS[c]?.colour } as CSSProperties} title={c}>{CONDITIONS[c]?.sign ?? c}</i>)}

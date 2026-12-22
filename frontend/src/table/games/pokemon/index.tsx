@@ -4,7 +4,8 @@ import { defineGame, type BoardProps, type FaceProps } from '../../module';
 import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
 import type { Move, Step, Who } from '../../types';
 import { Asked, modeName } from './Asked';
-import { Fx, useSoFar, type SoFar } from './Fx';
+import { beat } from './beat';
+import { Fx } from './Fx';
 import { PokemonHand } from './Hand';
 import { Mon, Scan } from './Mon';
 import { Place as Court, Scenery, isDark } from './scenes';
@@ -22,9 +23,9 @@ function Face({ card, size }: FaceProps<Card>) {
 }
 
 /** Six cards face down: whoever takes their last one wins. A previewed Knock Out lifts the ones it would take. */
-function Prizes({ who, side, soFar }: { who: Who; side: Side; soFar: SoFar }) {
+function Prizes({ who, side }: { who: Who; side: Side }) {
   const { bind, preview, board } = usePlay<PokemonBoard>();
-  const left = board.turn ? side.prizes_left - soFar.prizes[who] : 0;
+  const left = board.turn ? side.prizes_left : 0;
   const then = preview?.change(`${who}.prizes_left`);
   const goes = then && typeof then.to === 'number' ? left - then.to : 0;
   return (
@@ -37,15 +38,15 @@ function Prizes({ who, side, soFar }: { who: Who; side: Side; soFar: SoFar }) {
   );
 }
 
-function Bench({ who, side, soFar }: { who: Who; side: Side; soFar: SoFar }) {
+function Bench({ who, side }: { who: Who; side: Side }) {
   const { zone, board } = usePlay<PokemonBoard>();
-  const on = zone(`${who}.bench`);
+  const on = [...zone(`${who}.bench`)].sort((a, b) => Number(a.ghost) - Number(b.ghost)); // one that would come takes a free place
   const down = Math.max(0, side.face_down - 1);
-  const spots = Array.from({ length: Math.max(BENCH, on.length) }, (_, i) => {
+  const spots = Array.from({ length: Math.max(BENCH, side.bench.length) }, (_, i) => {
     const m = on[i];
     return (
       <span key={m?.id ?? `gap${i}`} className="pk-spot" data-n={i}>
-        {m ? <Mon id={m.id} ghost={m.ghost} left={soFar.left.get(m.id)} fallen={soFar.fallen.has(m.id)} /> : i < down ? <span className="pk-down"><Back /></span> : <i className="pk-chalk" />}
+        {m ? <Mon id={m.id} ghost={m.ghost} /> : i < down ? <span className="pk-down"><Back /></span> : <i className="pk-chalk" />}
       </span>
     );
   });
@@ -53,7 +54,7 @@ function Bench({ who, side, soFar }: { who: Who; side: Side; soFar: SoFar }) {
     : <div className="pk-bench" data-who={who} aria-label={`Their Bench, ${board.foe.bench.length}`}>{spots}</div>;
 }
 
-function Front({ who, side, soFar }: { who: Who; side: Side; soFar: SoFar }) {
+function Front({ who, side }: { who: Who; side: Side }) {
   const { card, zone } = usePlay<PokemonBoard>();
   const on = zone(`${who}.active`);
   const stands = on.find((m) => !m.ghost) ?? on[0];
@@ -61,7 +62,7 @@ function Front({ who, side, soFar }: { who: Who; side: Side; soFar: SoFar }) {
   const inside = (
     <>
       <i className="pk-disc" style={{ '--type': COLOURS[type] } as CSSProperties} />
-      {stands ? <Mon key={stands.id} id={stands.id} active ghost={stands.ghost} left={soFar.left.get(stands.id)} fallen={soFar.fallen.has(stands.id)} />
+      {stands ? <Mon key={stands.id} id={stands.id} active ghost={stands.ghost} comes={on.find((m) => m.ghost && m !== stands)?.id} />
         : side.face_down > 0 ? <span className="pk-down"><Back /></span> : <i className="pk-chalk" />}
     </>
   );
@@ -79,9 +80,9 @@ function Piles({ who }: { who: Who }) {
   );
 }
 
-function TheirHand({ side, soFar }: { side: Side; soFar: SoFar }) {
+function TheirHand({ side }: { side: Side }) {
   const { bind, card } = usePlay<PokemonBoard>();
-  const n = Math.max(0, side.hand_size + soFar.hands.foe);
+  const n = side.hand_size;
   const hidden = Math.max(0, Math.min(12, n) - side.hand.length);
   return (
     <div className="pk-their-hand" ref={bind('pk:hand:foe')} title={`They hold ${n} cards`}>
@@ -96,8 +97,10 @@ function TheirHand({ side, soFar }: { side: Side; soFar: SoFar }) {
 function Once({ side }: { side: Side }) {
   const { preview, board } = usePlay<PokemonBoard>();
   if (board.whose_turn !== 'you') return <div className="pk-once" data-out="" />;
-  const energy = (Object.entries(board.cards).find(([id, c]) => side.hand.includes(id) && c.kind === 'Energy')?.[1].type
-    ?? (side.active ? board.cards[side.active]?.type : null) ?? 'Colorless') as Type;
+  const inHand = side.hand.map((id) => board.cards[id]).find((c) => c?.kind === 'Energy')?.type;
+  const inPlay = [side.active, ...side.bench].flatMap((id) => (id && board.cards[id]?.energy) || [])[0]?.type;
+  const thrown = side.discard.map((id) => board.cards[id]).find((c) => c?.kind === 'Energy')?.type;
+  const energy: Type = inHand ?? inPlay ?? thrown ?? 'Colorless';
   const all: [string, string, ReactNode][] = [
     ['energy_attached_this_turn', 'Attach one Energy', <Bead key="e" type={energy} />],
     ['supporter_played_this_turn', 'Play one Supporter', <PersonSign key="p" />],
@@ -123,22 +126,21 @@ function Sign({ id }: { id: string }) {
 
 function Table({ board }: BoardProps<PokemonBoard>) {
   const { preview, hold } = usePlay<PokemonBoard>();
-  const soFar = useSoFar();
   const then = hold && preview ? (preview.board as PokemonBoard).stadium : undefined;
   const place = typeof then === 'string' && then !== board.stadium ? then : board.stadium;
   const name = place ? ((preview?.board as PokemonBoard | undefined)?.cards[place] ?? board.cards[place])?.name ?? null : null;
   return (
-    <div className="pk" data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where}>
+    <div className="pk" data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined}>
       <Court stadium={name} />
       <div className="pk-field">
-        <Prizes who="you" side={board.you} soFar={soFar} />
-        <Prizes who="foe" side={board.foe} soFar={soFar} />
-        <TheirHand side={board.foe} soFar={soFar} />
+        <Prizes who="you" side={board.you} />
+        <Prizes who="foe" side={board.foe} />
+        <TheirHand side={board.foe} />
         {board.stadium && <Sign id={board.stadium} />}
-        <Bench who="foe" side={board.foe} soFar={soFar} />
-        <Bench who="you" side={board.you} soFar={soFar} />
-        <Front who="foe" side={board.foe} soFar={soFar} />
-        <Front who="you" side={board.you} soFar={soFar} />
+        <Bench who="foe" side={board.foe} />
+        <Bench who="you" side={board.you} />
+        <Front who="foe" side={board.foe} />
+        <Front who="you" side={board.you} />
         <Piles who="foe" />
         <Piles who="you" />
       </div>
@@ -201,13 +203,17 @@ export default defineGame<PokemonBoard>({
     '--t-font': "'Jost', 'Century Gothic', Futura, sans-serif", '--t-display': "'Jost', 'Century Gothic', Futura, sans-serif", '--t-radius': '12px', '--t-card-w': '150px',
   },
   fonts: 'https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700;800;900&display=swap',
+  Picture: () => <div className="pk-door"><Scenery name="" /></div>,
   Board: Table,
   Face,
   terms: TERMS,
   about: (card) => ({
     line: [card.stage, card.type && card.kind === 'Pokémon' ? card.type : null, card.kind === 'Pokémon' ? null : card.kind].filter(Boolean).join(' · '),
-    text: [card.ability && `${card.ability.name}: ${card.ability.text}`, ...(card.attacks ?? []).filter((a) => a.text).map((a) => `${a.name}: ${a.text}`), card.kind === 'Pokémon' ? null : card.text]
-      .filter(Boolean).join('\n'),
+    text: [
+      card.ability && `${card.ability.name}: ${card.ability.text}`, ...(card.attacks ?? []).filter((a) => a.text).map((a) => `${a.name}: ${a.text}`), card.kind === 'Pokémon' ? null : card.text,
+      card.weakness && `Weak to ${card.weakness}.`, card.resistance && `Resists ${card.resistance}.`,
+      card.kind === 'Pokémon' && (card.retreat ? `Retreats for ${card.retreat} Energy.` : 'Retreats for nothing.'),
+    ].filter(Boolean).join('\n'),
     terms: [card.ability ? 'Ability' : '', (card.prizes ?? 1) > 1 ? 'ex' : '', card.ace_spec ? 'ACE SPEC' : '', card.weakness ? 'Weakness' : ''].filter(Boolean),
   }),
   intro: [
@@ -227,6 +233,7 @@ export default defineGame<PokemonBoard>({
     },
   ],
   tell,
+  beat,
   turnName: (board) => (board.turn ? `Turn ${board.turn}` : 'Setting up'),
   banner: (board) => (board.turn ? 'Your turn' : null),
   endMove: (moves: Move[]) => moves.find((m) => m.kind === 'end') ?? moves.find((m) => m.kind === 'stop'),
