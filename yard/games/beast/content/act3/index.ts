@@ -108,8 +108,7 @@ export type Piece = {
 /** Ruth, behind him at the picture's left: she walks with him through the yard (story 7.3). */
 const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
 
-/** The ways the later waves come in by: the fence's top wire, a floodlight pole, the street lights outside the gate, the kennel run, the drain grate, the gatehouse door, the gate itself. */
-const FENCE: Way = { id: wayId("fence"), at: { x: 0.92, lift: 0.2 } };
+/** The ways the later waves come in by: a floodlight pole, the street lights outside the gate, the kennel run, the drain grate, the gatehouse door, the gate itself. */
 const POLE_TOP: Way = { id: wayId("pole_top"), at: { x: 0.85, lift: 0.3 } };
 const STREET_LIGHTS: Way = { id: wayId("street_lights"), at: { x: 0.85, lift: 0.3 } };
 const RUN: Way = { id: wayId("kennel_run"), at: 0.9 };
@@ -129,8 +128,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // "Things are coming up under the loading dock's shutters."
   { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["crawler", "crawler", "crawler"], people: [RUTH_BEHIND] },
 
-  // Row 2. Two walkers on the wire and a crawler under it; the third walker steps over once they are in.
-  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "crawler", "fence_walker"], then: [{ things: ["fence_walker"], via: FENCE }], people: [RUTH_BEHIND] },
+  // Row 2. Two walkers on the wire and a crawler under it. 2026-12-22: no third walker after them. The critic lost 55 of 70
+  // health here reading the walkers' rule, and 33 with no rule at all.
+  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "crawler", "fence_walker"], people: [RUTH_BEHIND] },
   // Row 2: the Radio Room (an Unknown room): a guard at the set, and something in the static, hiding.
   { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["gate_guard", "crawler"], hides: ["crawler"], people: [RUTH_BEHIND] },
 
