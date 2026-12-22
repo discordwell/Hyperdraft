@@ -77,6 +77,23 @@ describe("the page a run is planned from", () => {
     expect(stop("Hard fight")).toContain("At random 1 charm");
   });
 
+  // Regression (2026-12-22, Only Skating): a hard fight that stands under Act 1 alone gave a part "in Acts 2, 3 and 4 only".
+  it("speaks of a stop's offers in the acts it stands in, and calls an act it never stands in a fault", () => {
+    const [act] = plan.acts;
+    const fight = { how: "choose" as const, draws: [{ pool: "cards" }], improved: [0, 0.25, 0.5] };
+    const { hard: _, ...holds } = act!.holds;
+    const acts = [act!, { ...act!, name: "Act 2" }, { ...act!, name: "Act 3", rows: [{ fight: 1 }], holds, ways: [{ name: "The usual way", stops: ["fight"] }] }];
+    const of = (on: { readonly hard?: readonly number[]; readonly fight?: readonly number[] }): RunPlan => ({
+      ...plan,
+      acts,
+      stops: plan.stops.map((s) => (s.id === "hard" ? { ...s, offers: s.offers!.map((o) => ({ ...o, ...(on.hard === undefined ? {} : { acts: on.hard }) })) } : s.id === "fight" ? { ...s, offers: [{ ...fight, ...(on.fight === undefined ? {} : { acts: on.fight }) }] } : s)),
+    });
+    expect(planFaults(of({ hard: [1], fight: [2, 3] }))).toEqual([]);
+    expect(planFaults(of({ hard: [2, 3] }))).toEqual(["Hard fight offers something in act 3, where it never stands"]);
+    const upgraded = (on?: readonly number[]): string | undefined => /Comes upgraded: ([^.]*)\./.exec(words(planPage(of({ ...(on === undefined ? {} : { fight: on }) }))))?.[1];
+    expect([upgraded(), upgraded([1, 3]), upgraded([1])]).toEqual(["Act 2 25%, Act 3 50%", "Act 3 50%", undefined]);
+  });
+
   it("says where the hard fights stand", () => expect(words(html)).toContain("2 hard fights between stops 2 and 3."));
 
   it("writes the usual way's chances in, for a browser that runs no script", () => {
