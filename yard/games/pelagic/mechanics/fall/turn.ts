@@ -12,6 +12,7 @@ import { allMine } from "./floor.ts";
 import { sureDraw } from "./hand.ts";
 import { turnOver } from "./ledger.ts";
 import { refillMana } from "./mana.ts";
+import { ownHears } from "./own.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { askLooks } from "./verbs/card.ts";
 
@@ -55,6 +56,7 @@ export function fallTurnStart(es: EncSim, s: FallState): void {
   rests(s);
   stings(es, s);
   arrive(es, s);
+  ownHears(es, s, "starts");
   stageTurns(es, s);
   drawHunt(es, s);
   happen(es, s, { what: "starts", who: null, n: 0, cause: ruleCause("starts") });

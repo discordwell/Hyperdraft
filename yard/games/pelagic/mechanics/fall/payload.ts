@@ -18,6 +18,7 @@ import { handLimit } from "./hand.ts";
 import type { FallView } from "./observe.ts";
 import { eatsUpTo } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
+import { nth, readNth } from "./words.ts";
 
 const NONE = "";
 const TOKENS: Readonly<Record<string, string>> = { fry: "Fry", pup: "Pup", ghost: "Ghost", kin: "Kin" };
@@ -281,11 +282,10 @@ const VERB: Readonly<Record<OrderKind, readonly [one: string, several: string]>>
   r: ["rises", "rise"],
   w: ["waits", "wait"],
 };
-const NTH = ["", "second ", "third ", "fourth ", "fifth ", "sixth "] as const;
 
 /** A strike of the hunt's in words: "the hunter's strike", "the hunter's second strike", "Squid 3's strike". */
 export function strikeName(ref: StrikeRef, es?: EncSim): string {
-  if (typeof ref === "string") return `the hunter's ${NTH[Number(ref.slice(1) || "1") - 1] ?? ""}strike`;
+  if (typeof ref === "string") return `the hunter's ${ref === "h" ? "" : `${nth(Number(ref.slice(1)))} `}strike`;
   return `${es === undefined ? `foe ${ref}` : foeName(ref, es)}'s strike`;
 }
 
@@ -326,11 +326,13 @@ function nameOf(payload: string, card: (uid: CardUid) => string, fight?: EncSim)
 
 /** The strike `strikeName` names, or why there is none, or null for no strike's name. */
 function readStrike(text: string, at: Shown): StrikeRef | { readonly refused: string } | null {
-  const m = /^(?:the hunter's (?:(second|third|fourth|fifth|sixth) )?|(.+)'s )strike$/i.exec(text);
+  const m = /^(?:the hunter's (?:([a-z0-9]+) )?|(.+)'s )strike$/i.exec(text);
   if (m === null) return null;
   if (m[2] !== undefined && m[2].toLowerCase() === at.hunter?.name.toLowerCase()) return "h";
   if (m[2] !== undefined) return readWho(m[2], at.kin.map((k) => ({ name: k.name, id: k.uid })), "with the hunt");
-  return m[1] === undefined ? "h" : `h${NTH.indexOf(`${m[1].toLowerCase()} ` as (typeof NTH)[number]) + 1}`;
+  if (m[1] === undefined) return "h";
+  const n = readNth(m[1]);
+  return n < 1 ? null : n === 1 ? "h" : `h${n}`;
 }
 
 /** Those on the screen an order may name. */

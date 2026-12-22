@@ -19,8 +19,11 @@ const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven
 
 /** A small count of things in words ("two"), a larger one in digits. An amount (damage, food, health) stays in digits. */
 export const numberWord = (n: number): string => NUMBER_WORDS[n] ?? String(n);
-const NTH = ["", "first", "second", "third", "fourth", "fifth", "sixth"];
-const nth = (n: number): string => NTH[n] ?? `${n}th`;
+const NTH = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"];
+/** "third" for 3. */
+export const nth = (n: number): string => NTH[n] ?? `${n}th`;
+/** 3 for "third"; -1 for no such word. */
+export const readNth = (word: string): number => NTH.indexOf(word.toLowerCase());
 const cards = (n: number): string => `${numberWord(n)} ${n === 1 ? "card" : "cards"}`;
 /** "2 or 3", "one, two and three": the last joined by its own word. */
 const listed = (xs: readonly (number | string)[], last: string): string => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${last} ${xs.at(-1)}`);
@@ -254,7 +257,8 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("ink-colours", "A card of two colours does what both do. A card of none does the one you pick. A source goes by its colour."),
     // The hunt.
     rule("hunt-turn", "In the hunt's turn the kin untap, the hunter acts, and then each kin from left to right."),
-    rule("stages", "The hunter circles on turn 1: it Grows 1, and nothing strikes or eats. From turn 2 it hunts, with light strikes and heavy ones in turn. From the turn on its plate it frenzies: both every turn, all of them Through, each stronger every turn, without end."),
+    rule("stages", "The hunter circles on turn 1: most Grow 1 then, and nothing strikes or eats. From turn 2 it hunts. From the turn on its plate it frenzies: all its strikes go Through, and each is stronger every turn, without end."),
+    rule("own", "A hunter may have a rule of its own, which stands on its plate. It holds in that hunt alone."),
     rule("hunt-eats", "The hunt eats after you. A kin grows +1/+1 for each food it eats, and the hunter's strikes are 1 bigger for each it eats, from the next round on."),
     rule("hunt-eat-shown", `${eatShown("A foe")} ${EAT_ELSE}`),
     rule("hunt-eat-gone", EAT_GONE),
@@ -263,10 +267,11 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("gape", "What a Gape strike sinks leaves no food."),
     rule("beckon", "A Beckon strike pulls your smallest untapped follower in its way, whatever you had put it to do. It meets the strike first, and any guard of yours after it."),
     rule("rake", "When a foe Rakes N, it hits every follower for N. It is no strike, so no guard stops it."),
+    rule("tail", "When a hunter's tail hits for N, each follower of yours that struck this turn takes N. It is no strike, so no guard stops it."),
     rule("threads", `What a kin with Threads hits, or what hits it, is Stung ${t.threads}.`),
     rule("shell", "Each hit on a creature with a shell is 1 smaller."),
     rule("dark", "The numbers of a dark hunter show only while the floor glows. It glows while a follower with Glow among its colours stands on it."),
-    rule("win", "You win when the hunter's health is gone, and its kin flee."),
+    rule("win", "You win when the hunter's health is gone, and its kin flee. One whose own rule makes it swim away is beaten too."),
     // Between fights.
     ...(t.collection
       ? [

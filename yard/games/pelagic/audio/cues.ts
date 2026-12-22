@@ -124,6 +124,12 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   "hunt-grows": "hunt.grows",
   // A kin that waits does nothing, every round it waits.
   stays: "silent",
+  // Nor does a hunter on its quiet turn.
+  rests: "silent",
+  // The strike that took its health is heard.
+  fewer: "silent",
+  away: "flee",
+  ring: "stage.circles",
   stage: (e) => (e.n >= 3 ? "stage.frenzy" : e.n === 2 ? "stage.hunts" : "stage.circles"),
   arrives: "kin.comes",
   second: "second",
