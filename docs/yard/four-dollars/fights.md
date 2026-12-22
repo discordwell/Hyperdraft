@@ -555,7 +555,7 @@ The ore track at Number Nine, shift change · a room of its own, `case/the_women
 *Each man on the ore car stops for one voice, and his wife is standing in front of him.*
 
 - **Says:** "You can't hit a man while his wife stands there. Every 2 names, one of them stops pushing."
-- **Who:** three of the Deep Shift push the car, 1 each a turn, 9 boxes to the gate. Three wives. A Precinct Dick from T1, a Torpedo on T4, another on T6, and one more man on T8, T10 and T12, or as soon as the room is empty. The wives stand beside their men and nobody aims at either.
+- **Who:** three of the Deep Shift push the car, 1 each a turn, 9 boxes to the gate. Three wives. A Precinct Dick from T1, a Torpedo on T4, another Dick on T6, and one more man on T8, T10 and T12, or as soon as the room is empty. The wives stand beside their men and nobody aims at either.
 - **Asks:** together *Call them by name*, lips or book 6 (every 2, a man sits down in the cinders), and *Stop the car*, boot or key 3. Then *Break a crate*, key, boot or lens 3; if the car got through, 2 more. Optional *Say Walt's name again*, lips 1: Walt Pacek comes home.
 - **Pays:** 18 to 26 gold and a card. The same beat as Down Number Nine: men who don't know their wives, black glass, and crates stenciled C.I.L., for Mr. Ashworth's League.
 - **Breaks:** hitting first and asking later.
