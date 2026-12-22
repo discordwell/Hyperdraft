@@ -232,7 +232,7 @@ export function lineProgress(es: EncSim, s: LineState): number {
     if (max <= 0) return;
     // One that gets back up has that health to lose too, and has lost all of its first once it is up.
     const back = secondPart(es.game, slot.enemy, max);
-    const up = on !== undefined && s.downForGood.includes(i + 1);
+    const up = on !== undefined && s.gotUp.includes(i + 1);
     start += max + back;
     taken += on === undefined ? max + back : up ? max + Math.max(0, back - on.hp) : Math.min(max, Math.max(s.mostTaken[i] ?? 0, max - Math.max(0, on.hp)));
   });

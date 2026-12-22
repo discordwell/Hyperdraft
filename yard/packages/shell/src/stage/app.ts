@@ -7,7 +7,7 @@
 // back the graphics it took; and never while the clock is held. A frozen page holds every idle at rest.
 
 import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
-import type { ArtTable, Clock, FigureId, MotionLevel, StageCue, StageProbe, StageProps, StageScene, StageTable } from "../game.ts";
+import type { ArtTable, Clock, FallHow, FigureId, MotionLevel, StageCue, StageProbe, StageProps, StageScene, StageTable } from "../game.ts";
 import { ActorView, depthOf } from "./actors.ts";
 import { Backdrops, coverRect, shadeTexture } from "./backdrop.ts";
 import { StageDriver } from "./driver.ts";
@@ -414,7 +414,7 @@ export class StageApp {
   }
 
   /** How long `who`'s going runs from its defeat beat until it is gone (director.ts `goingMs`). */
-  goingMs(who: FigureId, how: "fall" | "flee", kill: number | null): number {
+  goingMs(who: FigureId, how: FallHow, kill: number | null): number {
     return this.destroyed ? 0 : this.driver.director.goingMs(who, how, kill);
   }
 

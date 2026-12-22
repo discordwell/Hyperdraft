@@ -66,6 +66,8 @@ export function makeStage(style:Cinema) {
           }
           if (effect.kind === "guard") guard = Math.max(guard,power);
         }
+        // Struck down, it lies as the blow left it.
+        if (pose.low) hit = Math.max(hit,Math.min(1,Math.abs(pose.rotation)));
         const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
         const up = (height/2-pose.y+rig.height*MIDDLE+rise-director.punchDownAt(stamp))*unit;
@@ -74,6 +76,12 @@ export function makeStage(style:Cinema) {
         group.scale.y *= pose.sy;
         if (rig.kind === "down") { group.scale.y *= .52; group.position.y -= size * unit * .24; }
         group.rotation.z = -pose.rotation-pose.skew*.45;
+        // The model turns about its middle; one that went over turns about its feet.
+        if (pose.low) {
+          const middle = rig.height*MIDDLE*unit;
+          group.position.x += Math.sin(pose.rotation)*middle;
+          group.position.y -= (1-Math.cos(pose.rotation))*middle;
+        }
         const [across,aloft] = scene.stands(rig.who);
         const x = pose.x+across*size, y = pose.y-aloft*size;
         return {id:rig.who,pose:pose.pose,x,y,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,

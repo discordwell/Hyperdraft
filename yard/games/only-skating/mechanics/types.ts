@@ -342,8 +342,10 @@ export type LineState = {
   landedOn: number[];
   /** By arrival (a foe's uid less 1), the most health taken off that foe: what `progress` keeps through a mend (promise 40). */
   mostTaken: number[];
-  /** The foes that get back up (`FoeLine.getsUp`) and will no more: each that has, and each felled by three kinds of trick. */
-  downForGood: number[];
+  /** The foes that have got back up (`FoeLine.getsUp`): each does it once. */
+  gotUp: number[];
+  /** The foes that would have got back up, felled by a landing that keeps them down (`habits.ts` `keepsDown`). */
+  keptDown: number[];
   /** The biggest landing that has reached each foe, whole, by its uid in order from 1 (`seen` is measured against it). */
   biggestOn: number[];
   /** The Receiver has stood up (promise 31). */
