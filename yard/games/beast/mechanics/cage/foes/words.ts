@@ -14,6 +14,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   types: ({ who, on, n }) => `${who} types ${on}, and its noise lands again: Loud ${n}.`,
   barks: ({ on, n }) => `The barking makes ${on} ${n} louder.`,
   forgets: ({ on, n }) => `${on} forgets: the ${n} Fright on it is gone.`,
+  caps: ({ on, n }) => `${on} takes ${n} Fright, the most one card gives it.`,
   pulled: ({ who, on }) => `${who} pulls ${on} back out of the cage.`,
   squeezed: ({ who, on }) => `${who} squeezes ${on} out of the cage.`,
   takes: ({ who, n }) => `${who} takes ${n} ${n === 1 ? "card" : "cards"} of yours.`,

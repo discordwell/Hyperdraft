@@ -14,6 +14,7 @@ import { fenceWalker } from "./fence_walker.ts";
 import { kennelDog } from "./kennel_dog.ts";
 import { labRat } from "./lab_rat.ts";
 import { masked } from "./masked.ts";
+import { pole } from "./pole.ts";
 import { runner } from "./runner.ts";
 import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
@@ -31,6 +32,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   typewriter,
   kennel_dog: kennelDog,
   lab_rat: labRat,
+  pole,
   storm_arm: stormArm,
   runner,
 };
