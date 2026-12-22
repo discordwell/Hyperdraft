@@ -8,5 +8,5 @@ export { Sheet } from './Sheet';
 export { Arrow } from './Over';
 export { CardFace, CardBack, Painting, pic } from './face';
 export { Words } from './Words';
-export { Skull } from './icons';
+export { Question, Skull } from './icons';
 export { valueAt, zonesOf, type Change, type Fate, type Shown } from './compare';

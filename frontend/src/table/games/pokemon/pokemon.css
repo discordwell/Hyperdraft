@@ -274,6 +274,7 @@
 /* ---- what happens */
 .pk-fx { position: fixed; inset: 0; z-index: 46; pointer-events: none; }
 .pk-fx > * { position: absolute; }
+.pk-struck { z-index: -1; }
 .pk-flip { left: 50%; top: 38%; translate: -50% -50%; display: grid; justify-items: center; gap: 10px; }
 .pk-flip b { font-size: 34px; font-weight: 900; color: #fff; -webkit-text-stroke: 7px var(--edge); paint-order: stroke fill; animation: t-in .15s .5s both; }
 .pk-coin { position: relative; width: 132px; height: 132px; transform-style: preserve-3d; animation: pk-coin-tails .62s cubic-bezier(.3, .6, .4, 1) both; }

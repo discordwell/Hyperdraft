@@ -74,7 +74,7 @@ export function tell(step: Step<Scp>): string {
     case 'play': return `plays ${label}`;
     case 'use': return `uses ${label}`;
     case 'break': return label.replace(/^(.*) breaks it: (\d+)$/, 'breaks the door with $1, for $2');
-    case 'way': return label.replace(/^(.*): walk past it$/, 'walks past the door with $1');
+    case 'way': return label.replace(/^(.*): walk past it.*$/, 'walks past the door with $1');
     case 'leave': return /open/.test(label) ? said(label).replace(/^leaves it open$/, 'leaves the door open') : said(label);
     case 'pick': return /^\d/.test(label) ? `puts ${label}` : said(label);
     default: return said(label);
@@ -85,7 +85,7 @@ export function cause(over: NonNullable<Page['over']>, last: Step<Scp>, _page: O
   const { board } = last, guards = sideOf(board, 'guards'), thieves = sideOf(board, 'thieves');
   switch (over.cause) {
     case 'locked up': return `${whose(guards)} site has locked up ${board[guards].score} points`;
-    case 'stolen': return `${whose(thieves)} crew has stolen ${board[thieves].score} points`;
+    case 'stolen': return `${whose(thieves)} loot is worth ${board[thieves].score} points`;
     case 'burned out': return `${whose(thieves)} hand was empty when a card had to burn`;
     case 'time': return `Round ${board.last_turn} is over, and the guards have not won`;
     default: return over.cause;

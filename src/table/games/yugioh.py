@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action, Result
-from src.ai.yugioh import registry, sense
+from src.ai.yugioh import judge, registry, sense
 from src.ai.yugioh.bot import best_lines
 from src.ai.yugioh.port import HAND, PORT, SEATS, heard
 from src.cards.yugioh.core_decks import DECKS
@@ -69,7 +69,7 @@ class Yugioh(TableGame):
         d = game.duel
         d.plain = True
         sense.play_out(d, random.Random(seed), d.turn + 60)
-        return sense.worth(d, SEATS.index(seat))
+        return judge.chance(d, SEATS.index(seat))
 
     def unseen(self, game: Any, seat: str, foe: str) -> dict[str, Any]:
         d, them = game.duel, SEATS.index(foe)

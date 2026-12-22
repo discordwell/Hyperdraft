@@ -74,6 +74,18 @@ def monsters_in(d: Duel, cids: list[str], want: Callable[[Card], bool] = lambda 
     return [c for c in cids if d.card(c).kind == "monster" and want(d.card(c))]
 
 
+def small(c: Card) -> bool:
+    return c.atk <= 1500
+
+
+def warrior(c: Card) -> bool:
+    return c.race == "Warrior"
+
+
+def eighth(c: Card) -> bool:
+    return c.level == 8
+
+
 def risable(d: Duel, cids: list[str]) -> list[str]:
     """Monsters that may be special summoned from a graveyard."""
     return monsters_in(d, cids, lambda c: "no_special" not in c.tags)
@@ -258,7 +270,7 @@ def from_deck(d: Duel, me: int, pick: str) -> None:
 monster("Sangan", 26202165, 3, "DARK", "Fiend", 1000, 600,
         "When it goes from the field to the graveyard, take 1 monster with 1500 ATK or less from your deck.",
         on={"sent": lambda d, me, cid: Y.choose(
-            d, me, cid, "take", by_name(d, monsters_in(d, d.deck[me], lambda c: c.atk <= 1500)), "from_deck", me)})
+            d, me, cid, "take", by_name(d, monsters_in(d, d.deck[me], small)), "from_deck", me)})
 
 
 def _serpent_returns(d: Duel, me: int, cid: str) -> None:
@@ -1197,7 +1209,7 @@ spell("Mountain", 50913601, "field", "Dragons, Winged Beasts and Thunder monster
       aura=lambda d, side, seat, m: 200 if m.card.race in ("Dragon", "Winged Beast", "Thunder") else 0)
 
 spell("Trade-In", 38120068, "normal", "Discard a level 8 monster: draw 2 cards.",
-      discard=lambda d, me: monsters_in(d, d.hand[me], lambda c: c.level == 8), do=lambda d, me, cid, p: Y.draw(d, me, 2))
+      discard=lambda d, me: monsters_in(d, d.hand[me], eighth), do=lambda d, me, cid, p: Y.draw(d, me, 2))
 
 
 def _army(d: Duel, me: int, cid: str, picks: tuple) -> None:
@@ -1209,7 +1221,7 @@ spell("Reinforcement of the Army", 32807846, "normal", "Take a level 4 or lower 
 
 
 spell("The Warrior Returning Alive", 95281259, "normal", "Take a Warrior from your graveyard.", do=to_your_hand,
-      picks=lambda d, me, cid: one_of(by_name(d, monsters_in(d, d.grave[me], lambda c: c.race == "Warrior"))))
+      picks=lambda d, me, cid: one_of(by_name(d, monsters_in(d, d.grave[me], warrior))))
 
 spell("The A. Forces", 403847, "continuous", "Your Warriors have +200 ATK for each Warrior you have.",
       aura=lambda d, side, seat, m: 200 * sum(1 for x in d.up(seat) if x.card.race == "Warrior")
