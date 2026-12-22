@@ -24,7 +24,7 @@ BOARD_MAX = 6
 HEARTH_MAX = 9
 FIRE = 1  # the mana a hearth gives with no stone in it
 DRAWS = 2
-OPENING = (4, 5)  # cards dealt to the seat that starts, and to the other
+OPENING = (4, 6)  # cards dealt to the seat that starts, and to the other
 
 # Keywords, as bits.
 TAUNT, RUSH, CHARGE, SHIELD, LIFESTEAL, POISON, STEALTH, WINDFURY = (1 << i for i in range(8))
@@ -163,7 +163,7 @@ class Minion:
 class Side:
     __slots__ = ("cls", "hero_id", "power_id", "life", "armor", "mana", "deck", "hand", "board", "hearth", "grave",
                  "weapon", "blade", "power_used", "tended", "swings", "hero_atk", "hero_frozen", "tired", "played",
-                 "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "free_burns", "hurt", "melted")
+                 "burned", "spells", "dim", "dimmed", "list", "taken", "lost", "deaths", "free_burns", "hurt", "melted", "rain")
 
     def __init__(self, cls: str, cards: Iterable[str]):
         self.cls = cls
@@ -189,6 +189,7 @@ class Side:
         self.spells = 0  # spells cast this turn
         self.taken = 0  # cards taken back this match
         self.melted = 0  # stones melted this match
+        self.rain = 0  # mana beyond the hearth's, gained this turn
         self.dim = 0  # stones that give nothing next turn
         self.dimmed = 0  # stones that give nothing this turn
         self.deaths = 0  # its minions that died this turn
@@ -204,9 +205,9 @@ class Side:
         s.weapon, s.blade = self.weapon, self.blade[:]
         s.power_used, s.tended, s.swings, s.hero_atk, s.hero_frozen, s.tired = (
             self.power_used, self.tended, self.swings, self.hero_atk, self.hero_frozen, self.tired)
-        s.played, s.burned, s.spells, s.dim, s.dimmed, s.list, s.taken, s.lost, s.deaths, s.free_burns, s.hurt, s.melted = (
+        s.played, s.burned, s.spells, s.dim, s.dimmed, s.list, s.taken, s.lost, s.deaths, s.free_burns, s.hurt, s.melted, s.rain = (
             self.played, self.burned, self.spells, self.dim, self.dimmed, self.list, self.taken, self.lost, self.deaths,
-            self.free_burns, self.hurt, self.melted)
+            self.free_burns, self.hurt, self.melted, self.rain)
         return s
 
 
@@ -302,6 +303,13 @@ class Game:
     def new_id(self) -> int:
         self.next_id += 1
         return self.next_id
+
+    def gain_mana(self, seat: int, n: int) -> None:
+        """Mana for this turn only."""
+        s = self.sides[seat]
+        s.mana += n
+        s.rain += n
+        self.note("mana", seat=seat, n=n)
 
     def brighten(self, seat: int) -> None:
         """Every dimmed stone, of this turn and the next, gives its mana after all."""
@@ -639,7 +647,7 @@ class Game:
         for stone in s.hearth:
             if stone.card.id == id:
                 s.hearth.remove(stone)
-                s.mana = min(s.mana, FIRE + len(s.hearth))
+                s.mana = min(s.mana, FIRE + len(s.hearth) + s.rain)
                 s.melted += 1
                 s.grave.append(stone.card)
                 self.note("melt", card=id, seat=seat)
@@ -653,7 +661,7 @@ class Game:
         for stone in s.hearth:
             if stone.card.id == id:
                 s.hearth.remove(stone)
-                s.mana = min(s.mana, FIRE + len(s.hearth))
+                s.mana = min(s.mana, FIRE + len(s.hearth) + s.rain)
                 s.taken += 1
                 self.note("take", card=id, seat=seat)
                 self.give(seat, stone.card._replace(less=stone.card.less + less), seen=not stone.down)
@@ -689,7 +697,7 @@ class Game:
         for stone in s.hearth:
             if stone.card.id == id and len(s.board) < BOARD_MAX:
                 s.hearth.remove(stone)
-                s.mana = min(s.mana, FIRE + len(s.hearth))
+                s.mana = min(s.mana, FIRE + len(s.hearth) + s.rain)
                 self.note("awaken", card=id, seat=seat)
                 return self.summon(seat, stone.card.key, src=id)[0]
         return None
@@ -794,7 +802,7 @@ class Game:
         s.dimmed, s.dim = min(s.dim, len(s.hearth)), 0
         s.mana = FIRE + len(s.hearth) - s.dimmed
         s.power_used = s.tended = False
-        s.swings = s.played = s.burned = s.spells = s.free_burns = 0
+        s.swings = s.played = s.burned = s.spells = s.free_burns = s.rain = 0
         for side in self.sides:
             side.deaths = side.hurt = 0
         for m in s.board:
