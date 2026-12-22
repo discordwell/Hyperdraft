@@ -142,3 +142,12 @@ def test_monument_to_endurance_waits_on_the_stack():
     assert story(match)[-2:] == [("you", "trigger"), ("you", "resolve")], "Monument, after Tersa's own"
     do(match, "Monument to Endurance: Each opponent loses 3 life")
     assert match.board()["foe"]["life"] == 17
+
+
+def test_what_triggers_as_you_discard_to_seven_happens_in_that_turn():
+    match = table({"board": ["Monument to Endurance"], "hand": ["Shock"] + ["Mountain"] * 7}, {}, at="main2")
+    for start in ("End turn", "Choose your Shock"):
+        do(match, start)
+    assert (match.board()["active"], match.board()["step"]) == ("you", "cleanup")
+    do(match, "Monument to Endurance: Each opponent loses 3 life")
+    assert match.board()["foe"]["life"] == 17 and match.board()["turn"] > 9, "and then the turn passed"
