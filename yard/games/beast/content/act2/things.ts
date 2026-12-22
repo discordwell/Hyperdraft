@@ -156,8 +156,9 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     opener: [hit("Diagnose", "reach", 5), calls("The Cure", 0)],
     moves: [hit("His Touch", "reach", 12), hit("Bone Saw", "knife", 3, 2)],
   },
-  // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8.
-  patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 7, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
+  // One of the staff SCP-049 has cured, up and walking about: a shamble, then a grab. 5, 8. In the cage it lies down and
+  // pushes only with its panic (mechanics/cage/foes/patient.ts), so its own push is 0, from 7 (2026-12-22).
+  patient: { name: "Cured Patient", role: "regular", nerve: 18, push: 0, cls: "euclid", moves: [hit("Shamble", "fist", 5), hit("Grab", "fist", 8)] },
   // SCP-106 (LN703), alone: every move rots bars off the cage. Out of the wall first, then corrosion, his pocket
   // dimension and the rot, round and round. 7, 8, 14, 9; 2, 3, 2 and 4 bars.
   // A4 r3, the fixer (2026-12-21; LN746, `BIG_TURN.elite`): 62/22 to 170/30, the biggest, as he stands alone.
