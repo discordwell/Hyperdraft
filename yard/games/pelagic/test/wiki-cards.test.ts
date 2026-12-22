@@ -35,7 +35,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ hand: ["reef-edge", "krill"] }, (w) => w.cast("reef-edge").cast("krill"), { floor: ["fry 1/1", "krill 1/1", "fry 1/1"] }],
     [{ floor: ["krill", "fry", "fry"] }, (w) => w.end([["krill", "s"], ["fry", "s"], ["fry", "s"]]), { dealt: 3 + 1 + 1 }],
   ],
-  lanternfish: [[{ hand: ["false-bottom", "lanternfish", "comb-jelly"] }, (w) => w.cast("false-bottom").cast("lanternfish").end([["lanternfish", "r"]]).cast("lanternfish"), { dealt: 2, floor: ["lanternfish 2/2"] }]],
+  lanternfish: [[{ hand: ["false-bottom", "lanternfish", "comb-jelly"] }, (w) => w.cast("false-bottom").cast("lanternfish").end([["lanternfish", "r"]]).cast("lanternfish"), { dealt: 2, floor: ["lanternfish 3/3"] }]],
   "little-fry": [[{ floor: ["grouper"], hand: ["little-fry", "krill", "comb-jelly", "spawning-run"], deck: ["nip"] }, (w) => w.cast("little-fry").cast("krill"), { floor: ["grouper 3/3", "fry 1/1", "krill 1/1", "fry 1/1"], hand: ["comb-jelly", "nip", "spawning-run"], paid: 2 }]],
   moray: [
     [{ floor: ["sea-cucumber"], hand: ["moray"], food: 4 }, (w) => w.cast("moray"), { dealt: 2 }],
@@ -67,7 +67,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ hand: ["little-fry", "krill", "comb-jelly"] }, (w) => w.cast("little-fry").cast("krill").cast("comb-jelly"), { paid: 1 + 1 + 2 - 4 }],
     [{ hand: ["spawning-run", "comb-jelly"] }, (w) => w.cast("spawning-run").cast("comb-jelly"), { paid: 2 + 2 - 3 }],
   ],
-  "spawn-and-die": [[{ floor: ["sea-cucumber^6"], hand: ["false-bottom", "spawn-and-die"] }, (w) => w.cast("false-bottom").cast("spawn-and-die", { name: ["sea-cucumber"] }), { floor: Array(6).fill("fry 1/1") as string[], dealt: 6 }]],
+  "spawn-and-die": [[{ floor: ["sea-cucumber^6"], hand: ["false-bottom", "spawn-and-die"] }, (w) => w.cast("false-bottom").cast("spawn-and-die", { name: ["sea-cucumber"] }), { floor: ["fry 7/7", ...(Array(5).fill("fry 1/1") as string[])], dealt: 6 }]],
   "follow-the-light": [
     [{ hand: ["wreckfish", "follow-the-light"] }, (w) => w.cast("wreckfish").cast("follow-the-light"), { food: 4 }],
     [{ hand: ["kitefin-shark", "follow-the-light"], fight: { mysunk: 3 } }, (w) => w.cast("kitefin-shark").cast("follow-the-light"), { dealt: 6 }],
@@ -78,7 +78,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ floor: ["hatchetfish"], hand: ["scraps"], kin: ["kin-isopod-1"] }, (w) => w.cast("scraps").end([["hatchetfish", "s"]]), { dealt: 2 }],
   ],
   "light-up": [[{ floor: ["grenadier", "moray"], hand: ["nip", "scraps", "light-up"] }, (w) => w.cast("nip", { at: "hunter" }).cast("scraps").cast("light-up"), { floor: ["grenadier 5/1", "moray 6/2"] }]],
-  "flashlight-fish": [[{ floor: ["flashlight-fish"], hand: ["false-bottom", "little-fry"] }, (w) => { w.cast("false-bottom"); expect([w.dealt, w.floor.length]).toEqual([0, 2]); w.cast("little-fry"); }, { dealt: 2, floor: ["flashlight-fish 1/2", "fry 1/1", "fry 1/1", "fry 1/1"] }]],
+  "flashlight-fish": [[{ floor: ["flashlight-fish"], hand: ["false-bottom", "little-fry"] }, (w) => { w.cast("false-bottom"); expect([w.dealt, w.floor.length]).toEqual([0, 2]); w.cast("little-fry"); }, { dealt: 2, floor: ["flashlight-fish 3/4", "fry 1/1", "fry 1/1", "fry 1/1"] }]],
   "orange-roughy": [
     [{ floor: ["orange-roughy"], hand: ["herring-ball", "spawning-run"] }, (w) => w.cast("herring-ball").cast("spawning-run"), { also: (w) => expect(w.floor.length).toBe(6) }],
     [{ floor: ["orange-roughy", "fry", "fry", "fry", "fry", "fry"] }, (w) => w.end([["orange-roughy", "s"], ...(Array(5).fill(["fry", "s"]) as [string, string][])]), { dealt: 8 + 5 * 6 }],
@@ -140,7 +140,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   coelacanth: [[{ floor: ["fry", "fry", "fry", "fry"], hand: ["down-they-go"], deck: ["nip", "nip", "nip", "nip", "coelacanth"] }, (w) => w.cast("down-they-go", { name: ["fry", "fry", "fry", "fry"] }), { floor: ["coelacanth 7/6"] }]],
   "flapjack-octopus": [[{ hand: ["flapjack-octopus", "source-heat", "reef-edge"] }, (w) => w.cast("flapjack-octopus").cast("source-heat").cast("reef-edge"), { sources: 2, floor: ["flapjack-octopus 1/2", "fry 1/1"] }]],
-  "handsaw-fish": [[{ floor: ["handsaw-fish"], kin: ["kin-squid-1"], hand: ["false-bottom"] }, (w) => w.cast("false-bottom").end([["handsaw-fish", "g>kin-squid-1"]]).cast("kin-squid-1"), { kin: [], floor: ["handsaw-fish 4/3", "kin-squid-1 2/2"], paid: 0, dealt: 1 }]],
+  "handsaw-fish": [[{ floor: ["handsaw-fish"], kin: ["kin-squid-1"], hand: ["false-bottom"] }, (w) => w.cast("false-bottom").end([["handsaw-fish", "g>kin-squid-1"]]).cast("kin-squid-1"), { kin: [], floor: ["handsaw-fish 5/4", "kin-squid-1 2/2"], paid: 0, dealt: 1 }]],
   "brittle-star": [
     [{ floor: ["brittle-star^1", "tripod-fish"] }, (w) => w.end([["brittle-star", "g>h"]]), { floor: ["brittle-star 2/5", "tripod-fish 2/4"], food: 1 }],
     [{ floor: ["brittle-star^1", "sea-cucumber"] }, (w) => w.end([["brittle-star", "g>h"]]).end([["sea-cucumber", "s"]]), { dealt: 2, food: 0 }],
@@ -249,7 +249,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
     [{ hand: ["false-bottom", "salp"], food: 3 }, (w) => w.cast("false-bottom").cast("salp"), { dealt: 4 }],
     [{ floor: ["moray"], hand: ["false-bottom", "spawn-and-die"] }, (w) => w.cast("false-bottom").cast("spawn-and-die", { name: ["moray"] }), { dealt: 3 }],
   ],
-  "octopus-squid": [[{ floor: ["octopus-squid"], hand: ["false-bottom"], kin: ["kin-squid-1"] }, (w) => w.cast("false-bottom").end([["octopus-squid", "g>kin-squid-1"]]).cast("octopus-squid"), { floor: ["octopus-squid 3/2"], dealt: 1, kin: [], hurt: 4 }]],
+  "octopus-squid": [[{ floor: ["octopus-squid"], hand: ["false-bottom"], kin: ["kin-squid-1"] }, (w) => w.cast("false-bottom").end([["octopus-squid", "g>kin-squid-1"]]).cast("octopus-squid"), { floor: ["octopus-squid 4/3"], dealt: 1, kin: [], hurt: 4 }]],
   salp: [
     [{ hand: ["salp"], food: 5 }, (w) => w.cast("salp"), { floor: Array(6).fill("salp 2/2").map((x, i) => (i === 5 ? "salp 1/1" : (x as string))), food: 0 }],
     [{ hand: ["salp", "comb-jelly"], food: 2 }, (w) => w.cast("salp").cast("comb-jelly"), { paid: 2 + 2 - 4 }],
@@ -310,7 +310,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   "vampire-squid": [
     [{ floor: ["vampire-squid"], hand: ["cannonball"], kin: ["kin-isopod-1"] }, (w) => w.ink("cannonball"), { kin: [], dealt: 2 }],
-    [{ floor: ["vampire-squid"], hand: ["false-bottom", "settle"] }, (w) => w.cast("false-bottom").ink("settle"), { dealt: 2, floor: ["vampire-squid 2/4", "ghost 0/3", "ghost 0/3"] }],
+    [{ floor: ["vampire-squid"], hand: ["false-bottom", "settle"] }, (w) => w.cast("false-bottom").ink("settle"), { dealt: 2, floor: ["vampire-squid 4/6", "ghost 0/3", "ghost 0/3"] }],
   ],
   "nine-brains": [
     [{ hand: ["nine-brains", "feel-around", "moray", "moray"] }, (w) => w.cast("nine-brains").cast("feel-around", { name: ["moray", "moray"] }), { dealt: 3 }],
@@ -327,7 +327,7 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   siphonophore: [[{ floor: ["siphonophore", "krill", "lanternfish", "whiptail-gulper"] }, () => 0, { also: (w) => expect(w.floor[0]).toBe("siphonophore 8/9") }]],
   hatching: [[{ floor: ["frilled-shark", "fry", "fry", "fry"], hand: ["hatching"] }, (w) => w.cast("hatching").end(Array(4).fill(["frilled-shark", "s"]) as [string, string][]), { dealt: 12 }]],
   "the-shoal-turns": [[{ floor: Array(5).fill("krill") as string[], hand: ["the-shoal-turns"] }, (w) => { w.cast("the-shoal-turns"); expect(w.dealt).toBe(25); w.end(Array(5).fill(["krill", "s"]) as [string, string][]); }, { dealt: 50 }]],
-  "the-bloom": [[{ floor: ["herring-ball"], hand: ["false-bottom", "the-bloom"] }, (w) => w.cast("false-bottom").cast("the-bloom"), { dealt: 6 + 1, also: (w) => expect(w.floor[0]).toBe("herring-ball 1/4") }]],
+  "the-bloom": [[{ floor: ["herring-ball"], hand: ["false-bottom", "the-bloom"] }, (w) => w.cast("false-bottom").cast("the-bloom"), { dealt: 6 + 1, also: (w) => expect(w.floor[0]).toBe("herring-ball 7/10") }]],
   "black-swallower": [[{ floor: ["wreckfish^2"], hand: ["black-swallower"], kin: ["kin-isopod-1"] }, (w) => w.cast("black-swallower", { at: "kin-isopod-1" }).end([["wreckfish", "g>h"]]), { kin: [], floor: ["wreckfish 6/6", "black-swallower 3/4"], hurt: 0 }]],
   "what-falls": [[{ floor: ["pelican-eel", "rockfish", "krill"], hand: ["what-falls"], food: 5 }, (w) => w.cast("what-falls"), { floor: ["pelican-eel 11/14", "rockfish 12/12", "krill 11/11"] }]],
   "ocean-sunfish": [[{ hand: ["ocean-sunfish", "scraps"] }, (w) => { w.cast("ocean-sunfish", { young: true }).cast("scraps"); expect(w.paid).toBe(1 + 1); w.end().end([["ocean-sunfish", "e"]]); }, { floor: ["ocean-sunfish 8/8"] }]],
