@@ -9,6 +9,8 @@ import { useEarlyPainting } from "../../../../packages/shell/src/art/use-coming.
 import { INK as I } from "../skin.tsx";
 import { HERO, HERO_OUT } from "../shape.tsx";
 import { drawFigure, flat, surface } from "./paint.ts";
+import { DigScene, ROWS, type DigRoom } from "./digs.ts";
+import { COURSE_UP } from "./pieces.ts";
 import { FightStage } from "./stage.ts";
 import { chamber, doorstep, entrance, homeyard, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
@@ -85,11 +87,75 @@ export function Descent() {
 
 /** A scene under a page's own things, in none of their room. */
 function Behind(props: { readonly scene: Scene; readonly clear?: number; readonly right?: number }) {
-  return <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={props.scene} clear={props.clear ?? 0} right={props.right ?? 0} /></div>;
+  return <div data-behind="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery scene={props.scene} clear={props.clear ?? 0} right={props.right ?? 0} /></div>;
 }
 
-export function RewardRoom() {
-  return <Behind scene="reward" />;
+/** The face that stands open in the room after a fight, as the page has it, and where in the room it is. */
+export type OpenRoom = { readonly room: DigRoom; readonly made: number; readonly of: number; readonly ore: number; readonly ink: string; /** The art of what digging on wakes. */ readonly who: string; /** Whether its things move. */ readonly lively: boolean };
+
+/** `open`: the face she may dig on in, where the page leaves her room for it. */
+export function RewardRoom(props: { readonly open?: OpenRoom | null }) {
+  return <>
+    <Behind scene="reward" />
+    {props.open != null && <Digging {...props.open} />}
+  </>;
+}
+
+/** Wren at the open face (digs.ts), over the room's painting and under the page's own things. */
+function Digging(props: OpenRoom) {
+  const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(props), dug = useRef(props.made);
+  const stage = useRef<{ readonly scene: DigScene; readonly draw: () => void; readonly slow: number } | null>(null);
+  latest.current = props;
+  const { home, face, hole, w: wide } = props.room, form = useForm();
+  useLayoutEffect(() => {
+    const el = canvas.current!, scene = new DigScene(latest.current.room);
+    const slow = parseFloat(getComputedStyle(el).getPropertyValue("--t-slow")) || 320;
+    function draw() {
+      const { clientWidth: w, clientHeight: h } = el, p = latest.current;
+      if (!w || !h) return;
+      size(el, w, h, 1, form);
+      const ctx = el.getContext("2d")!, cell = [el.width/wide, el.height/ROWS] as const;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, el.width, el.height);
+      ctx.imageSmoothingEnabled = false;
+      const paint = (turn: number | null): Stamp => (image, x, y, width, height, opacity = 1) => {
+        ctx.setTransform(turn === null ? cell[0] : -cell[0], 0, 0, cell[1], turn === null ? 0 : 2*turn*cell[0], 0);
+        ctx.globalAlpha = opacity;
+        ctx.drawImage(image, x, y, width, height);
+      };
+      scene.draw(paint(null), paint, performance.now(), p, !p.lively);
+    }
+    if (latest.current.lively) scene.comes(performance.now(), slow);
+    stage.current = { scene, draw, slow };
+    draw();
+    const resize = new ResizeObserver(draw);
+    resize.observe(el);
+    let frame = 0, last = 0;
+    const loop = (t: number) => {
+      if (latest.current.lively && (scene.moving(performance.now()) || t-last >= 90)) {
+        draw();
+        last = t;
+      }
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      stage.current = null;
+    };
+  }, [home, face, hole, wide, form]);
+  useLayoutEffect(() => {
+    const s = stage.current;
+    if (props.made > dug.current && props.lively) s?.scene.dig(performance.now(), s.slow, props.made, props.ore, props.ink);
+    dug.current = props.made;
+    s?.draw();
+  });
+  return <div data-behind="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}>
+    <canvas ref={canvas} data-dig-room="" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />
+    {/* Where the course she digs next stands: its ore flies from there to the pack (digon.tsx). */}
+    <span data-dig-face="" style={{ position: "absolute", left: `${100*(face+4)/wide}%`, top: `${100*(props.room.floor-6-(props.of-props.made+.5)*COURSE_UP)/ROWS}%` }} />
+  </div>;
 }
 
 /**

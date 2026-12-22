@@ -35,7 +35,7 @@ import { KIT_RING, RUN, cardFrame } from "../skin.tsx";
 import type { PackCard, Stall } from "../stall.tsx";
 import { DARK, OPEN_REMOVAL, StallTakeOut, TakeOutPress, TradeWare, lightOf, removalLine, stallOf, takeOutCosts, useCame, useHeld, useLift, useOver } from "../stall.tsx";
 import { faceFor, faceOf, pageObs } from "../table.tsx";
-import { DigOnButton } from "../digon.tsx";
+import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
 import { WaitsAhead } from "../waits.tsx";
 import { HOSTS, choiceLine } from "../views.tsx";
 import type { Host } from "../views.tsx";
@@ -131,6 +131,7 @@ export function PhoneRun(props: Props) {
       <PhoneMap map={map} open={stops} box={l.map} keyBox={rectOf(l, "key")!} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
+      <MapOpens />
     </PhonePage>
   );
 }
@@ -350,6 +351,7 @@ export function PhoneReward(props: Props) {
   const offer = rectOf(l, "offer");
   return (
     <PhonePage {...props} region="reward">
+      {kind === "fight" && <RoomOpens />}
       {heading !== null && (
         <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ ...at(head), margin: 0, fontSize: pairs ? 15 : 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
           {heading}

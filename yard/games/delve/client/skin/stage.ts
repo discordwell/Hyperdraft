@@ -20,7 +20,7 @@ import { buried, contact, drawFigure, shadow, surface } from "./paint.ts";
 import { clods, coldBreath, drawPieces, looseOre, type Clods, type Cold, type Spilt, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
 import { Model, cached } from "./voxels.ts";
-import { wren } from "./wren.ts";
+import { wren, type Body, type Hands } from "./wren.ts";
 
 /** How the page has the stage drawn: its motion setting's level, and whether idles run. */
 export type Showing = { readonly level: MotionLevel; readonly frozen: boolean };
@@ -400,16 +400,21 @@ export class FightStage {
     return box;
   }
 
-  /** Wren in the pose of her act, stood by her own place, which her idle picture shares. */
+  /** Wren in the pose of her act. */
   private act(stamp: Stamp, x: number, y: number, v: View, light: Lighting, alpha: number, ground: number, now: number) {
-    const { unit, k } = v, model = new Model(), a = anchors(String(k));
-    wren(model, this.actor.body(now), this.actor.hands(now));
-    const s = model.stand(true, k), { w: wide, h: high } = s.raster;
-    const px = x/unit+a.x-(s.x-5*k+3.5*k*.625), py = y/unit-a.up+(s.y+5*k*.25+3.5*k*.5);
-    const box = { x: Math.round(px)*unit, y: Math.round(py-high)*unit, w: wide*unit, h: high*unit };
-    const floor = shadow(String(Math.round(figure("hero").w*k*.64)));
-    stamp(floor, Math.round(x/unit-floor.width/2)*unit, Math.round(ground/unit-floor.height*.7)*unit, floor.width*unit, floor.height*unit, alpha*.54);
-    stamp(surface(s.raster, light), box.x, box.y, box.w, box.h, alpha);
-    return box;
+    return standWren(stamp, this.actor.body(now), this.actor.hands(now), x, y, v, light, alpha, ground);
   }
+}
+
+/** Wren in a pose, stood by her own place, which her idle picture shares. */
+export function standWren(stamp: Stamp, body: Body, hands: Hands, x: number, y: number, { unit, k }: Pick<View, "unit" | "k">, light: Lighting = 0, alpha = 1, ground = y) {
+  const model = new Model(), a = anchors(String(k));
+  wren(model, body, hands);
+  const s = model.stand(true, k), { w: wide, h: high } = s.raster;
+  const px = x/unit+a.x-(s.x-5*k+3.5*k*.625), py = y/unit-a.up+(s.y+5*k*.25+3.5*k*.5);
+  const box = { x: Math.round(px)*unit, y: Math.round(py-high)*unit, w: wide*unit, h: high*unit };
+  const floor = shadow(String(Math.round(figure("hero").w*k*.64)));
+  stamp(floor, Math.round(x/unit-floor.width/2)*unit, Math.round(ground/unit-floor.height*.7)*unit, floor.width*unit, floor.height*unit, alpha*.54);
+  stamp(surface(s.raster, light), box.x, box.y, box.w, box.h, alpha);
+  return box;
 }

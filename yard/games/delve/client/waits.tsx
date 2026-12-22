@@ -2,11 +2,13 @@
 // with, beside the boss on the act's map and on the page after a fight. His words are a tooltip.
 
 import type { CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import { figureAspect, look } from "./art.tsx";
+import { useLively } from "./lively.ts";
 import type { AtBoss } from "./shape.tsx";
 
 /** He who waits, in words: with whom, the turn he comes in, and how heavy. */
@@ -34,13 +36,25 @@ export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: num
   );
 }
 
-/** He who waits, `h` tall, with his words in a tooltip. */
-export function WaitMark(props: { readonly at: AtBoss; readonly h: number; readonly beside?: boolean; readonly style?: CSSProperties }) {
+/** Who the last map showed waiting, so that one who has come since, or comes heavier, is seen to come. */
+let shown = "";
+const COMES_CSS = `@keyframes delve-wait-comes{0%{opacity:0;translate:110px 0}15%{opacity:1}20%{translate:88px -9px}40%{translate:62px 0}60%{translate:34px -9px}80%{translate:10px 0}90%{translate:3px -5px}100%{translate:0 0}}`;
+
+/** He who waits, `h` tall, with his words in a tooltip. `comes`: he is new here, or heavier, and trots up to his place. */
+export function WaitMark(props: { readonly at: AtBoss; readonly h: number; readonly beside?: boolean; readonly comes?: true; readonly style?: CSSProperties }) {
   const words = waitWords(props.at);
   const tip = useTip(words, { focusable: false });
+  const { boss, who } = props.at, now = `${boss}:${who.name}:${who.hp}`, lively = useLively();
+  const [is] = useState(() => props.comes === true && lively && shown !== now);
+  useEffect(() => {
+    if (props.comes === true) shown = now;
+  }, [now, props.comes]);
   return (
     <span {...tip} data-boss-wait="" role="img" aria-label={`${words.title}. ${words.line}`} style={{ display: "inline-flex", ...props.style }}>
-      <WaitFigure who={props.at.who} h={props.h} {...(props.beside === true ? { beside: true } : {})} />
+      {is && <style>{COMES_CSS}</style>}
+      <span style={{ display: "inline-flex", ...(is ? { animation: "delve-wait-comes calc(var(--t-slow) * 3) calc(var(--t-slow) * 0.8) linear backwards" } : {}) }}>
+        <WaitFigure who={props.at.who} h={props.h} {...(props.beside === true ? { beside: true } : {})} />
+      </span>
     </span>
   );
 }
