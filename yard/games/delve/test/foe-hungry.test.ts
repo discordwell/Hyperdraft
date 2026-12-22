@@ -107,7 +107,7 @@ describe("the Lamp-eater eats her newest light and grabs her", () => {
   });
 
   it("a Dry Fountain, the design's first turn, with a light lit before it: the pick is lifted to 24, the Miner falls, and the eater, at 59, eats the Lampstone and grabs for 14", () => {
-    const f = foeFight([{ key: "household" }, EATER], [{ kind: "lightroom", tier: 2 }, "lamp", { kind: "ineyes", tier: 3 }, null, { kind: "swing", tier: 2 }, { kind: "hail", tier: 2 }], {
+    const f = foeFight([{ key: "household", full: 100 }, { ...EATER, full: 155 }], [{ kind: "lightroom", tier: 2 }, "lamp", { kind: "ineyes", tier: 3 }, null, { kind: "swing", tier: 2 }, { kind: "hail", tier: 2 }], {
       hard: true,
       before: (_es, c) => void c.built.push({ uid: 9001, card: kindId("lamp"), tier: 1, at: -1, width: 0, health: 0, flat: false, n: 0 }),
     });
@@ -121,6 +121,21 @@ describe("the Lamp-eater eats her newest light and grabs her", () => {
     const one = press({ ...f, s: old });
     const two = press({ ...f, s: one.next, payload: "" });
     expect([...eaten(one), ...eaten(two)]).toEqual([f.uids[0]]);
+  });
+
+  it("in Lamp-eaters, where two stand together, each strikes half as hard, on its head as it lands, and the one left standing goes on so", () => {
+    const heads = (difficulty: "regular" | "hard", deck: "lamp" | "brace") => {
+      const s = encounterState(game, { caseId: act3FightId(17), difficulty, soured: false, deck: [{ card: kindId(deck), upgraded: false }], relics: [], flags: [], hp: 70 }, 7);
+      const f = { ...fight([]), s, payload: deck === "lamp" ? `${read(s, game).enc.piles.hand[0]!.uid}@0` : "", foes: read(s, game).enc.enemies.map((e) => e.uid as number) };
+      const t = asShown(f);
+      return { said: f.foes.map((uid) => headOf(f, uid)!.text), lost: t.lost, f, t };
+    };
+    expect(heads("regular", "brace")).toMatchObject({ said: ["Reach 11 (reaches past your walls)", "Reach 11 (reaches past your walls)"], lost: 22 });
+    const hard = heads("hard", "brace");
+    expect(hard).toMatchObject({ said: ["Reach 14 (reaches past your walls)", "Reach 14 (reaches past your walls)"], lost: 28 });
+    expect(heads("hard", "lamp")).toMatchObject({ said: ["Feed: 7 damage (reaches past your walls) and eats your newest light", "Reach 14 (reaches past your walls)"], lost: 21 });
+    const alone = { ...hard.f, s: edit(hard.f.s, (es) => void defeatEnemies(es, [hard.f.foes[0]! as EnemyUid], "killed"), game) };
+    expect(asShown(alone).lost).toBe(14);
   });
 
   it("Lamp-eaters, saved when the second came after the first, goes on: with the first felled the room is cleared", () => {

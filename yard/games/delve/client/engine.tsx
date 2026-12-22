@@ -436,8 +436,8 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * test/fixtures/hosted-9f7b3f97c.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307", "4458fca0446bfda1", "07d4740bbbdc9336", "eb5bd7e38d38419b", "dc4498bacb64a82b", "f4ea6938dd6d56ec"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104", "298271c14047a969", "671dc20f485d26de", "23b8b8302a0fca40", "5aad9d1d8abbfa46", "cb98fa3de2d4731c"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307", "4458fca0446bfda1", "07d4740bbbdc9336", "eb5bd7e38d38419b", "dc4498bacb64a82b", "f4ea6938dd6d56ec", "f8ea50c97e6d107f"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104", "298271c14047a969", "671dc20f485d26de", "23b8b8302a0fca40", "5aad9d1d8abbfa46", "cb98fa3de2d4731c", "69b69f70cd1d2ee2"]],
 ];
 
 /**

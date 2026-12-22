@@ -3,7 +3,7 @@
 
 import type { CSSProperties, RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { hasCome, hasLanded } from "./coming.ts";
+import { drawnEarly, hasCome, hasLanded } from "./coming.ts";
 
 /** What an `<img>` wears while its picture comes, and what tells it the picture is here. */
 export type Coming = { readonly coming: boolean; readonly ref: RefObject<HTMLImageElement | null>; readonly onLoad: () => void; readonly style: CSSProperties };
@@ -24,7 +24,9 @@ export function useComing(url: string, drawing: () => string): Coming {
   // One the browser kept is whole as soon as it is asked for: no frame of the drawing.
   useLayoutEffect(() => {
     const img = ref.current;
-    if (coming && img !== null && img.complete && img.naturalWidth > 0) here();
+    if (!coming || img === null) return;
+    if (img.complete && img.naturalWidth > 0) here();
+    else drawnEarly(img);
   }, [url]);
   return {
     coming,

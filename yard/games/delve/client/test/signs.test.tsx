@@ -86,6 +86,27 @@ describe("a block a foe holds shut", () => {
   });
 });
 
+describe("a light a foe still has", () => {
+  // 2026-12-22, seen on the page: a light shaken out of the Lamp-thief's sack was his again by the turn's end, and the
+  // page said only that it fell out.
+  it("wears its mark on the foe's head: the one that falls out is taken back, and hers on the row is left", () => {
+    const f = foeFight([{ key: "thief" }], [{ stands: "lamp" }, null, { kind: "mattock", tier: 4 }], { hard: true, len: 6 });
+    const at = (row: readonly Laid[]) => {
+      const m = { obs: engine.observe({ inner: f.s, row }), shown: null, view: null };
+      const on = signsOn(signsOf(m));
+      return { head: signsListed(on.foe.get(f.foes[0]!), namesOn(m)).map((x) => x.line), lamp: tagOf(on.light.get(f.uids[0]!))?.kind };
+    };
+    expect(at([])).toEqual({ head: [], lamp: "takes" });
+    expect(at(laysOf(f))).toEqual({ head: ["Lamp-thief takes back the light that falls out."], lamp: undefined });
+  });
+
+  it("says once that all it has are hers again as it falls", () => {
+    const f = foeFight([{ key: "thief", hp: 5 }, { key: "household" }], ["pick"], { hard: true });
+    const m = { obs: engine.observe({ inner: f.s, row: laysOf(f) }), shown: null, view: null };
+    expect(signsListed(signsOn(signsOf(m)).foe.get(f.foes[0]!), namesOn(m)).map((x) => x.line)).toEqual(["Each light Lamp-thief has is yours again, lit."]);
+  });
+});
+
 describe("a Work as it is replayed", () => {
   /** A log's events in the order the shell's replay folds them. */
   const told = (log: Log<DelveEvent>): readonly DelveEvent[] => log.flatMap((x: LogEntry<DelveEvent>): readonly DelveEvent[] => ("children" in x ? told(x.children) : [x]));

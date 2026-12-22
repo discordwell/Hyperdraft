@@ -1,18 +1,9 @@
-// The Hall Miner (2026-12-22): the King's porter. With full arms he only closes ranks, and he stands in front of the King.
+// The Hall Miner (2026-12-22): the King's porter. With full arms he only closes ranks, and he stands in front of the King (arrive.ts).
 
-import { moveEnemy } from "../../../../../packages/core/src/index.ts";
-import type { Foe, FoeCtx } from "./foe.ts";
+import type { Foe } from "./foe.ts";
 import { armsEmpty, giveBack, heldSaid } from "./holds.ts";
 
 const RANKS = "Close Ranks";
-
-/** One who comes in after the King takes his place in front of him, behind the rest of the rank. */
-export function joinRank({ es, foe }: Pick<FoeCtx, "es" | "foe">, king: string): void {
-  const line = es.enc.enemies;
-  const at = line.findIndex((e) => e.enemy === king);
-  const me = line.find((e) => e.uid === foe);
-  if (me !== undefined && at !== -1 && line.indexOf(me) > at) moveEnemy(es, me.uid, at);
-}
 
 export const hallminer: Foe = {
   says: () => "He carries what the King took. Fell him, and it is yours again.",
@@ -24,7 +15,6 @@ export const hallminer: Foe = {
   has: (me, thing) => heldSaid(me, thing, "carries"),
   enters: (x) => {
     if (x.es.enc.turn === 0 && x.nth === 1) x.me.own = { second: 1 };
-    joinRank(x, "delve_stowe");
   },
   shows: ({ me }, picked) => (!armsEmpty(me) ? RANKS : me.own?.["second"] !== 1 ? picked : picked === RANKS ? "Strike" : RANKS),
   falls: giveBack,

@@ -47,8 +47,8 @@ import { isPhone } from "./phone/fight.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
-import { SignGround, SignMarks, SignTag, namesOn, signsAt, signsListed, signsOf, signsOn, tagOf } from "./signs.tsx";
-import type { Bearer, Sign } from "./signs.tsx";
+import { SignGround, SignMarks, SignTag, namesOn, signsAt, signsListed, signsOf, signsOn, tagOf, wornBy, wornWidth } from "./signs.tsx";
+import type { Bearer, Sign, Worn } from "./signs.tsx";
 import { cardPage, thingPage } from "./things.tsx";
 
 /**
@@ -816,6 +816,8 @@ export function noiseWords(n: NoiseView, closes = false): string {
   // In words the game has shown: digging, and the cards that say they make noise; no "spike" or "ring" before a card
   // has shown them (T7 r3 fixer, 2026-12-09, looker-first-timer F8).
   const base = "These rings are your noise. Each ore you dig adds to them, and so do some cards.";
+  // The noise has all it may at once (noise/index.ts `full`, 2026-12-22): the rings still close, and nothing wakes for it.
+  if (n.full) return `${base} ${closes ? "This Work closes them. The next time they close," : "When the rings close,"} nothing wakes while so many it woke are here or on their way.`;
   return closes ? `${base} This Work closes them. The next time they close, the dark wakes ${next}, heavier than the one before.` : `${base} When the rings close, the dark wakes ${next}.`;
 }
 
@@ -1076,6 +1078,28 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   };
   // On a phone the marks over a block take no press: the block lists them, in the row's order.
   const phone = isPhone(l);
+  const signs = signsOn(signsOf(m));
+  const names = namesOn(m);
+  const widthOf = (uid: number): number => turn?.widths[uid] ?? o.turn?.widths[uid] ?? 1;
+  // What stands is one thing on all its blocks.
+  const built = new Map<number, Bearer>();
+  for (const b of course.blocks) {
+    if (b.stands === null || under.has(b.at)) continue;
+    const has = built.get(b.stands.uid);
+    built.set(b.stands.uid, { uid: b.stands.uid, at: has?.at ?? b.at, width: (has?.width ?? 0) + 1, stands: true, ...(b.at === course.len - 1 && course.seam.ore > 0 ? { ore: true } : {}) });
+  }
+  const bearers: readonly Bearer[] = [...row.laid.map((x) => ({ uid: x.uid, at: x.at, width: widthOf(x.uid), stands: false })), ...built.values()];
+  // On a phone a standing thing's mark is over it, where its block may have marks of its own: it is the first of them then
+  // (2026-12-22: the Mason's mark stood over the seam's count).
+  const wornAt = new Map<number, Worn & { readonly uid: number }>();
+  // One with no such row stands there alone, and the rows beside it give way to it.
+  const wornAlone: { readonly at: number; readonly w: number }[] = [];
+  if (phone) for (const b of built.values()) {
+    const worn = wornBy(signs, b);
+    const at = rowAt.findLast((x) => x >= b.at && x < b.at + b.width);
+    if (worn !== null && at !== undefined) wornAt.set(at, { ...worn, uid: b.uid });
+    else if (worn !== null) wornAlone.push({ at: b.at, w: wornWidth(worn) });
+  }
   // With Names on a phone's marks print no names (phone/names.tsx): their rows are scaled as with Names off.
   const printed = namesPrinted(named, phone);
   const marksListed = (at: number): readonly Listed[] => {
@@ -1102,7 +1126,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     const why = idle.find((x) => x.at === at);
     const wall = walls.get(at) ?? null;
     const sc = scaled.get(at) ?? null;
-    return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid), phone), face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore } : seamOver?.at === at ? { dig: null, wakes: false, ore: course.seam.ore } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at));
+    return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid), phone), face?.at === at ? { dig: dig?.took ?? null, wakes: wakes !== null, ore: course.seam.ore } : seamOver?.at === at ? { dig: null, wakes: false, ore: course.seam.ore } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at)) + (wornAt.has(at) ? wornWidth(wornAt.get(at)!) + MARKS_GAP : 0);
   };
   const heads = headsOver(course);
   const did = stillDone(m), done = doneTo(did);
@@ -1112,7 +1136,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
   // (2026-12-22: a Hatchet's three fires and the edges it counts as stood over the ore's glyph).
   const openFace = course.blocks.find((b) => b.face && course.seam.ore > 0 && !rowAt.includes(b.at));
   const oreRow = openFace === undefined ? [] : [{ at: openFace.at, w: rowMarksWidth(undefined, null, { dig: null, wakes: false, ore: course.seam.ore }) }];
-  const phoneRows = phone ? phoneMarksScales([...rowAt.map((at) => ({ at, w: widthAt(at) })), ...oreRow], l.course, course.len, PHONE_MARKS_LEAST, MARKS_LEAST, MARKS_GAP, Math.max(0, tail)) : null;
+  const phoneRows = phone ? phoneMarksScales([...rowAt.map((at) => ({ at, w: widthAt(at) })), ...oreRow, ...wornAlone], l.course, course.len, PHONE_MARKS_LEAST, MARKS_LEAST, MARKS_GAP, Math.max(0, tail)) : null;
   // On a phone a laid card covers its blocks whole, and no finger reaches them: what each would list (its frost, what
   // stands on it, the marks over it) is listed in the card's words instead, block by block.
   const won = fired === 0 && shownTurn?.after.won === true;
@@ -1128,10 +1152,6 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     return x === undefined ? null : (o.inner.run.deck.find((c) => (c.uid as unknown as number) === x.uid)?.name ?? null);
   };
   // What the foes will do to each block, card and thing here (signs.tsx), with the row as laid.
-  const signs = signsOn(signsOf(m));
-  const names = namesOn(m);
-  const widthOf = (uid: number): number => turn?.widths[uid] ?? o.turn?.widths[uid] ?? 1;
-  const bearers: readonly Bearer[] = [...row.laid.map((x) => ({ uid: x.uid, at: x.at, width: widthOf(x.uid), stands: false })), ...course.blocks.flatMap((b) => (b.stands === null || under.has(b.at) ? [] : [{ uid: b.stands.uid, at: b.at, width: 1, stands: true }]))];
   /** A block's signs in words, those of a stretch that runs over it too, and what stands on it. */
   const blockSigns = (at: number, uid: number | null, width = 1): readonly Listed[] => signsListed(signsAt(signs, at, uid, width), names);
   // The tier a thing standing on a block fires at this Work, when the row raises it past its own.
@@ -1161,6 +1181,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
         const width = widthAt(at);
         return (
           <RowMarks key={`marks-${at}`} at={at} len={course.len} l={l} beside={heads.has(at)} scale={printed ? 1 : (phoneRows?.get(at)?.scale ?? rowMarksScale(width, l.course))} {...(printed || phoneRows?.get(at) === undefined ? {} : { side: phoneRows.get(at)!.side })}>
+            {wornAt.has(at) && <SignTag sign={wornAt.get(at)!.sign} n={wornAt.get(at)!.n} phone />}
             {mark !== undefined && <FireMarkView at={at} mark={mark} pl={course.place} />}
             {why !== undefined && <IdleChip idle={why} data={dataOf(why.uid)} phone={phone} />}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}
@@ -1185,7 +1206,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {cards.map(({ laid: x, handled }) => (
         <LaidCard key={`laid-${x.uid}`} laid={x} o={o} turn={turn} l={l} listed={[...blockSigns(x.at, x.uid, widthOf(x.uid)), ...coveredListed(x)]} handled={handled} onDown={fired === 0 && turn !== null ? props.hands.onDown?.(x.uid, x.at) : undefined} />
       ))}
-      <SignMarks on={signs} course={l.course} bearers={bearers} phone={phone} slides={isPhone(l) && l.phone.scrolls} />
+      <SignMarks on={signs} course={l.course} bearers={bearers} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} slides={isPhone(l) && l.phone.scrolls} />
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the
           card picked in that place and lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full
           block with a card picked lifted the card laid there and let go of the one held). Under a drag only a refusal is

@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -26,7 +27,7 @@ function render(state: DelveState, box: keyof typeof BOXES): string {
   store.loadFixture(state);
   const b = boxFor(BOXES[box], box);
   if (!b.ok) throw new Error("no box");
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
 }
 
 /** A Hard fight with the foes `puts` and the row of the hand's cards laid. */
@@ -124,7 +125,7 @@ describe("the Mender on the page", () => {
         expect(page, box).toContain("Fell another foe while he stands, and on his turn it gets up again, as good as new.");
       }
       const onMiner = (page: string) => /data-head-of="[^"]*"[^>]*>.*?data-sign="raises"/s.test(page);
-      expect([onMiner(before), onMiner(after)], box).toEqual([false, box === "desk"]);
+      expect([onMiner(before), onMiner(after)], box).toEqual([false, true]);
     }
   });
 });
