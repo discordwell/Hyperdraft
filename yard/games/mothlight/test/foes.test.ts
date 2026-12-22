@@ -299,6 +299,19 @@ describe("a boss in its shapes", () => {
     expect(names(play(sweep, "play:4"))).toEqual(["The Great Bell"]);
   });
 
+  // A reading's player (2026-12-22) left Mother of Bells at 1 health for a hundred turns behind three Cocoons: she never grew, and Pip's Flame did.
+  it.each(["2_beacon", "2_organ", "3_beacon", "3_light"])("cannot be waited out before it changes: %s", (room) => {
+    let state = fight(room, FILL, { hp: 9999 });
+    const shadows = () => page(state).hand.filter((c) => c.card === cardKey("shadow")).length;
+    const turns = Array.from({ length: 24 }, () => {
+      const seen = { blow: foes(state).reduce((n, e) => n + shown(e), 0), shadows: shadows() };
+      state = play(state, "endTurn:");
+      return seen;
+    });
+    const most = (part: typeof turns, of: "blow" | "shadows") => Math.max(...part.map((t) => t[of]));
+    const early = turns.slice(0, 6), late = turns.slice(-6);
+    expect(most(late, "blow") >= most(early, "blow") + 6 || most(late, "shadows") >= 3).toBe(true);
+  });
   it("the Eclipse's second shape is the one your light calls", () => {
     const s = fight("3_beacon", ["flash", "sweep", "fold", "fold", "fold"], { foes: [5] });
     expect(names(play(s, "play:1:e1"))).toEqual(["The Diamond Ring"]);
