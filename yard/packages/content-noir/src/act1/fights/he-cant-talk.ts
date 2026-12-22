@@ -26,7 +26,7 @@ export const heCantTalk: Fight = {
   case: {
     id: CASE, name: "He Can't Talk With His Jaw Broke", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`He talks at ${LOW} health or less, with no pal of his there to hear it. He can't talk at none.`, `Leave him 1 to ${LOW} health, and nobody else`, {
+    mech: says(`He talks at ${LOW} health or less, with no pal of his there to hear it. He can't talk at none.`, `Alone, on 1 to ${LOW} health`, {
       rule: { id: "once_gone", who: SKEETS, step: TALKS, to: rewritten("Carry him out of there", [symbols(5, "boot", "key")]) },
     }),
     place: { plate: "bg/case/he_cant_talk", mirror: false, ways: [] },
