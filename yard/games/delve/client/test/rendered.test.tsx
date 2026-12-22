@@ -1772,14 +1772,12 @@ describe("a reward whose choice opens the next fight at once", () => {
     const heal = gained("takeCard");
     expect(heal).toBeGreaterThan(0);
     expect(o.next?.heal).toBe(heal);
-    // Skipping pays its own health first, and the act's end then gives back what is still missing.
-    const paid = o.inner.screen.view === "reward" && o.inner.screen.choice?.choice === "card" ? (o.inner.screen.choice.pass?.health ?? 0) : 0;
-    const skipHeal = o.next!.skipHeal ?? heal;
-    expect(paid + skipHeal).toBe(gained("skipCard"));
+    // A skip pays nothing of its own (BRIEF 5.101), so the act's end gives back the same either way.
+    expect(gained("skipCard")).toBe(heal);
     // T7 r11 fixer, 2026-12-11 (looker-screen 3): the act's end in four words and its heal as a mark by the health glyph,
     // with the sentence in its tooltip; as sentences the page held 49 words at rest against its 30, two heals in a row.
     expect(nextWords(o.next!)).toBe("Act one is over.");
-    expect(nextTip(o.next!)).toEqual({ title: "Act two", line: `It starts as soon as you take a card or skip, and you get back ${heal} more health${skipHeal === heal ? "" : ` (${skipHeal} if you skip)`}.` });
+    expect(nextTip(o.next!)).toEqual({ title: "Act two", line: `It starts as soon as you take a card or skip, and you get back ${heal} more health.` });
     const page = render(x);
     expect(page).toContain(html(nextWords(o.next!)));
     const mark = tagsWith(page, { "data-act-heal": String(heal) });
