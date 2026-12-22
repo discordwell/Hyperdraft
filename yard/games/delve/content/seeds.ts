@@ -44,7 +44,7 @@ export const PARTNERS: Readonly<Partial<Record<KindKey, readonly Partner[]>>> = 
   ],
   fold: [
     { card: "turf", says: "This wall gets up again. Lay a card beside it and it hits." },
-    { card: "hurdle", says: "Lay a card between this wall and the Fold, and both walls hit." },
+    { card: "hurdle", says: "Lay a card between this wall and the Fold: both walls hit." },
     { card: "raisecourse", says: "Every wall gains health at once, and hits for all of it." },
   ],
   temper: [
