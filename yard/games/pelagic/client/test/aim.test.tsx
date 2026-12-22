@@ -98,6 +98,20 @@ describe("a card that names something", () => {
   });
 });
 
+describe("a card no play takes", () => {
+  // Regression (the player of 2026-12-22): picked up and pressed on a foe, a Nip she could not pay for did nothing; the
+  // press opened the foe's page of the rules.
+  it("says why where it is pressed on the water, and nothing under it takes the press", () => {
+    const { s, uid } = holding(start, "nip");
+    const at = structuredClone(s);
+    (at.inner as unknown as { screen: { enc: { mech: { fall: { mana: Record<string, number> } } } } }).screen.enc.mech.fall.mana = { glow: 0, drift: 0, heat: 0, any: 0 };
+    const html = drawnHeld(at, uid);
+    expect(html).toContain('data-control="aim-stage"');
+    expect(/<div inert=""[^>]*>[\s\S]*data-drop="e\d+"/.test(html)).toBe(true);
+    expect(drawnHeld(s, uid)).not.toMatch(/<div inert=""[^>]*style="display:contents"/);
+  });
+});
+
 describe("a guest", () => {
   /** The start with `aboard` guests on the first of hers, by playing them there, and the last guest in the hand. */
   const withAboard = (aboard: number): { readonly s: PgState; readonly uid: number; readonly host: number } => {

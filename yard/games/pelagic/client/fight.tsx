@@ -350,6 +350,9 @@ const LIFTED = { w: 80, h: 104, over: 22 } as const;
 /** A held card over what it may name: small, and over the pointer, so that no number of its own lies on the numbers it would make (the player of 2026-12-22: "4/4" through "4/4"). */
 const OVER_ONE = { desk: { w: 84, h: 112, above: 34 }, phone: { w: 60, h: 78, above: 34 } } as const;
 
+/** The two bubbles a card may come in by: the card stands over the bubble's cost too. */
+const DROP_WAYS: readonly string[] = [DROP.way("whole"), DROP.way("young")];
+
 /** Where Maren's life ends, with all it may say. */
 function lifeEnds(stage: Rect, u: Measure): number {
   const box = lifeBox(u, { moves: true, doubt: true, marks: 1 });
@@ -742,7 +745,7 @@ export function Fight(props: Props) {
   const boards = aiming?.view?.aboard.some((id) => DROP.follower(id) === aiming.over) === true;
   const armSize = { w: slot.w * u.k, h: slot.h * u.k };
   /** The held card is over one thing it may go to: a creature, a way in, a source, a card. */
-  const onOne = aiming !== null && aiming.over !== null && ([...aiming.names, DROP.way("whole"), DROP.way("young"), DROP.pool].includes(aiming.over));
+  const onOne = aiming !== null && aiming.over !== null && ([...aiming.names, ...DROP_WAYS, DROP.pool].includes(aiming.over));
   const handFace = (uid: number) => {
     const h = hands.hand.find((x) => x.uid === uid);
     if (h !== undefined) return faceInHand(h, h.uid, viewOf(h.uid));
@@ -930,7 +933,7 @@ export function Fight(props: Props) {
       <MoreCards side="left" n={outside.left} rect={l.hand} />
       <MoreCards side="right" n={outside.right} rect={l.hand} />
       {phone && peeked !== null && aiming?.dragged !== true && <Peek card={peeked.card} view={viewOf(peeked.card.uid)} at={{ x: phonePeekX(l, peekSize.w, viewOf(peeked.card.uid)), y: l.bandTop - peekSize.h - 4 }} size={peekSize} why={t !== null && !spending && choice === null && !peeked.card.playable ? sentence(peeked.card.why) : undefined} onPut={aim === peeked.card.uid ? () => send({ kind: "local", msg: { t: "drop" } }) : undefined} />}
-      <DragLayer faceOf={handFace} brief={phone || onOne} sizeAt={() => (inks && aiming !== null && colourAt(aiming.over) !== undefined ? armSize : onOne ? OVER_ONE[phone ? "phone" : "desk"] : null)} clear={() => (boards ? 0 : false)} />
+      <DragLayer faceOf={handFace} brief={phone || onOne} sizeAt={() => (inks && aiming !== null && colourAt(aiming.over) !== undefined ? armSize : onOne ? { ...OVER_ONE[phone ? "phone" : "desk"], ...(ways.length > 0 && DROP_WAYS.includes(aiming!.over!) ? { above: phone ? 46 : 84 } : {}) } : null)} clear={() => (boards ? 0 : false)} />
       <Said l={l} k={u.k} phone={phone} width={box.size.w} />
     </div>
   );
