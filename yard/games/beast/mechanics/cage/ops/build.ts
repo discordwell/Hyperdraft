@@ -39,7 +39,7 @@ import { faceOf } from "../../../../../packages/core/src/index.ts";
 import type { CagePort, CageState, CardInfo, PoolCardEv, RuleCtx, ThingView } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { cageOps } from "../data.ts";
-import { canHold, holdPrice, short } from "../rules.ts";
+import { holdPrice, holdRefused, short } from "../rules.ts";
 import { CAGE_POOL, CAGE_TUNING } from "../tuning.ts";
 import type { CardFight } from "../value.ts";
 import type { Said } from "../words.ts";
@@ -227,14 +227,14 @@ function now(ev: PoolCardEv, n: number, { fight, cells, shut }: WordNow): number
 
 /**
  * Why Final Round cannot be played now, or null where it can (synthesis 9.12, promise 6): an empty cage shuts nothing,
- * and a short door is held only where holding it is offered (the door held under the tuning, at a price that leaves him
- * alive). index.ts `canPlay` reads it once the integrator wires it; the word says the same where it is played.
+ * and a short door is held only where holding it is offered (rules.ts `holdRefused`). index.ts `canPlay` reads it once the integrator wires it; the word says the same where it is played.
  */
 export function holdNowRefusal(s: CageState, port: CagePort, ctx: RuleCtx, n = 0): string | null {
   if (s.inCage.length === 0) return "the cage is empty: there is no door to shut";
   if (short(s, port, ctx) === 0) return null;
   if (ctx.t.door !== "held") return "the bars are short, and the door cannot be held in this fight";
-  return holdingAt(s, n, () => canHold(s, port, ctx)) ? null : "the bars are short, and holding the door would cost the last of your health";
+  const why = holdingAt(s, n, () => holdRefused(s, port, ctx, true));
+  return why === null ? null : `the bars are short, and holding the door would ${why === "keeps-nobody" ? "keep nobody in" : "cost the last of your health"}`;
 }
 
 /** What `f` reads while a bar short costs `n` health at most (0: the door's own price). */
@@ -259,7 +259,8 @@ function holdNow(w: WordAct): void {
     w.kit.door(who, { held: false, mid: true });
     return;
   }
-  if (!holdingAt(w.s, w.n, () => canHold(w.s, w.port, w.ctx))) return w.port.emit("build:holdOff", w.ctx.t.door === "held" ? 1 : 0);
+  const why = holdingAt(w.s, w.n, () => holdRefused(w.s, w.port, w.ctx, true));
+  if (why !== null) return w.port.emit("build:holdOff", why === "keeps-nobody" ? 2 : why === "would-end-run" ? 1 : 0);
   // As the turn's end holds a door (rules.ts `endOfTurn`): the price, told once, then the door, then the families' `held`.
   const paid = holdingAt(w.s, w.n, () => holdPrice(w.s, w.port, w.ctx));
   if (w.ctx.r.spare_key) w.port.emit("spareKey", w.ctx.t.spareKey);
@@ -448,7 +449,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "build:blockToBars":
       return `${n} of your Block becomes bars.`;
     case "build:holdOff":
-      return n === 1 ? "Holding the door would cost the last of your health, so it stays open." : "The door cannot be held in this fight, so it stays open.";
+      return `${n === 2 ? "Holding the door would keep nobody in" : n === 1 ? "Holding the door would cost the last of your health" : "The door cannot be held in this fight"}, so it stays open.`;
     default:
       return null;
   }

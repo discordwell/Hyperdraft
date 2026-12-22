@@ -18,7 +18,7 @@ import { encounterState, greedyPolicy, makeBot, playRun, publicModel, rand, rand
 import { story } from "../bible/story.ts";
 import { ACT_THREE, ACT_THREE_CAST, ACT_THREE_PIECES, foeId, pieceCaseId } from "../content/act3/index.ts";
 import { ACT_THREE_STEPS } from "../content/act3/steps.ts";
-import { ACT_THREE_THING_KEYS, ACT_THREE_THINGS, ALL_ONE, DOOR_SWINGS, ELITE_TURN, HUNDRED_DAYS_ON } from "../content/act3/things.ts";
+import { ACT_THREE_THING_KEYS, ACT_THREE_THINGS, ALL_ONE, DOOR_SWINGS, ELITE_TURN, HUNDRED_DAYS_ON, KEY_STEP } from "../content/act3/things.ts";
 import { FIGHT_TURNS, LAST_TURN, PORTAL_SAYS, SCRIPT, UNLOCKED_SAYS } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { HARD, LOOSE } from "../content/fights.ts";
@@ -514,16 +514,55 @@ describe("the Doorman's doors", () => {
     expect(nerveOf(called, CHAIN.risen) - nerveOf(r.state, CHAIN.risen)).toBe(ALL_ONE + paid("swung"));
   });
 
-  it("takes one part of his nerve a turn from the cards at most, and says so on his plate", () => {
-    const s = second();
-    const part = Math.ceil(ACT_THREE_THINGS.gate_two.nerve / ACT_THREE_THINGS.gate_two.parts!);
-    const c = structuredClone(s);
-    cageOf(c).given = { [String(sim(c).enc.enemies[0]!.uid)]: part - 2 };
-    const surprise = legalActions(joined, c).find((l) => l.action.t === "play" && c.run.deck[l.action.card]!.card === kindId("surprise"))!;
-    const r = actTold(c, surprise.key as string);
-    expect(nerveOf(c, CHAIN.risen) - nerveOf(r.state, CHAIN.risen)).toBe(2);
-    expect(said(r.events).filter((x) => x.ev === "part")).toHaveLength(1);
-    expect(renderObservation(observe(joined, r.state))).toContain("This turn's part is gone.");
+  /** The gate's fight with these cards in his first hand, and every one of them that stays at work played. */
+  const putToWork = (atWork: readonly string[]): { readonly state: GameState; readonly events: readonly GameEvent[] } => {
+    const deck = [...atWork, ...Array.from({ length: 5 - atWork.length }, () => "duck")];
+    let state = encounterState(joined, { caseId: GATE as CaseId, difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k as "surprise"), upgraded: false, tier: 0 })), relics: [], flags: WALKED.slice(0, 1) as never, hp: 70 }, 1);
+    const events: GameEvent[] = [];
+    for (const k of atWork) {
+      const play = legalActions(joined, state).find((l) => l.action.t === "play" && state.run.deck[l.action.card]!.card === kindId(k as "surprise"))!;
+      const r = actTold(state, play.key as string);
+      events.push(...r.events);
+      state = r.state;
+    }
+    return { state, events };
+  };
+  const countNow = (s: GameState, i = 0): number => ((sim(s).enc.enemies[i]!.statuses as Record<string, number>)[COUNTED] ?? 0);
+
+  it("hangs a key on his ring for each card put to work, which does nothing to his first form's hits, and unlocked he turns one a turn, each worth more than the last", () => {
+    const { state, events } = putToWork(["help_me_out", "scaffolding", "night_shift"]);
+    expect(events.flatMap((e) => (e.e === "mech" && e.ev === "keyHung" ? [e.n] : []))).toEqual([1, 2, 3]);
+    expect(countNow(state)).toBe(0);
+    expect(renderObservation(observe(joined, state))).toContain("Ring of Keys: 3 on it, one for each card you have at work.");
+    let s = shutAndEnd(state, [ONE]).state;
+    const counts: number[] = [], guests: number[] = [];
+    for (let turn = 0; turn < 5; turn++) {
+      counts.push(countNow(s));
+      if (sim(s).enc.enemies.length > 1 && !sim(s).enc.enemies[1]!.intent!.hesitate) guests.push(countNow(s, 1));
+      s = actTold(cageThese(s, []), "endTurn:press").state;
+    }
+    // Two for each turn he has stood there, and his three keys.
+    const keys = [1, 1 + 2, 1 + 2 + 3].map((n) => n * KEY_STEP);
+    expect(counts).toEqual([keys[0], 2 + keys[1]!, 4 + keys[2]!, 6 + keys[2]!, 8 + keys[2]!]);
+    // What he let in counts the turns as he does, and none of his keys.
+    expect(guests).toEqual([2, 6]);
+  });
+
+  it("says over his head what his next hit lands for with the key he turns by then in it, one hung this turn too", () => {
+    let s = shutAndEnd(putToWork(["help_me_out", "scaffolding"]).state, [ONE]).state;
+    const hits: (readonly [says: number, took: number])[] = [];
+    for (let turn = 0, says = 0; turn < 5; turn++) {
+      s = structuredClone(cageThese(s, []));
+      sim(s).enc.enemies = [sim(s).enc.enemies.find((e) => e.enemy === CHAIN.risen)!];
+      sim(s).enc.player.block = 0;
+      const screen = observe(joined, s).screen;
+      const winds = (screen.view === "encounter" ? screen.enemies[0]!.intent!.parts : []).flatMap((p) => (p.part === "mech" && p.ev === "winds" ? [p.n] : []));
+      const next = actTold(s, "endTurn:press").state;
+      if (says > 0) hits.push([says, s.run.hp - next.run.hp]);
+      says = winds[0] ?? 0;
+      s = next;
+    }
+    expect(hits).toEqual([14 + 4 + 3 * KEY_STEP, 16 + 8 + 3 * KEY_STEP].map((n) => [n, n]));
   });
 
   // Regression (the Hard tuning, 2026-12-22): the room's own two came in first, so in a fight of five turns the run met

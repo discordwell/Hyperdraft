@@ -10,7 +10,7 @@
 // 1. Its saves are the pen's game and are refused, not migrated: the pinned shelf build still plays them (LN186).
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, caseGold, contentHash, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, caseGold, contentHash, continueRetired, dealTable, encounterKey, foldEvents, gameForRun, goldRange, knownVariant, legalAction, legalActions, mechFoePuts, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
@@ -205,11 +205,31 @@ export function shopsNext(o: BeastObs): readonly (() => BeastObs | null)[] {
 
 // ---- the engine ------------------------------------------------------------------------------------------------------
 
+/**
+ * A run an earlier build saved, on this build's content, or null where this one lacks a card or a trophy it holds, cannot
+ * show it, or cannot take a step its player has there. Its deal is kept: core's `continueRetired` takes a run with no
+ * tuning named, so it is asked under the run's own. Regression (the harness's reader, 2026-12-22): every new build
+ * refused the run its player was in the middle of.
+ */
+export function goesOn(state: GameState): GameState | null {
+  const { tuning, ...run } = state.run;
+  if (tuning !== undefined && knownVariant(game, tuning) === null) return null;
+  const g = gameForRun(game, state.run);
+  const moved = continueRetired(g, { ...state, run });
+  if (moved === null) return null;
+  try {
+    return legalActions(g, moved).every((l) => step(g, moved, l.action).ok) ? moved : null;
+  } catch {
+    return null;
+  }
+}
+
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
   variants: VARIANTS,
   deals: dealTable(game),
+  migrateSave: (state) => goesOn(state as GameState),
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
   observe: (state): BeastObs => {
