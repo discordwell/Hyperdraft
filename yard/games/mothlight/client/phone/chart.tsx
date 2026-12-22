@@ -42,7 +42,7 @@ export function phoneSpots(map: MapView, box: DesignBox): Spots {
   const from = 82, to = w - 142;
   return Object.fromEntries(
     map.stops.map((s) => {
-      if (s.kind === LAST_STOP) return [s.id, { x: w - 48, y: (top + bottom) / 2 + 26 }];
+      if (s.kind === LAST_STOP) return [s.id, { x: w - 54, y: (top + bottom) / 2 + 26 }];
       const n = count.get(s.row)!, gap = Math.min(n === 2 ? 92 : 76, (bottom - top) / Math.max(1, n - 1));
       const span = gap * (n - 1), roll = hashId(`${seed}:${s.id}`);
       // A row is set a little out of line, as far as it has room to be.
