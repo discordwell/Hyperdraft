@@ -70,7 +70,7 @@ def piece_worth(f: Floor, p: Piece, w: Weights = WEIGHTS) -> float:
     return v
 
 
-def capital_worth(c: int, w: Weights = WEIGHTS) -> float:
+def capital_worth(c: float, w: Weights = WEIGHTS) -> float:
     if c <= 0:
         return -60.0 + c
     return w.capital * c - w.low * 3.0 / (c + 1)
@@ -78,8 +78,12 @@ def capital_worth(c: int, w: Weights = WEIGHTS) -> float:
 
 def hand_worth(f: Floor, seat: int, w: Weights = WEIGHTS) -> float:
     s = f.seats[seat]
-    return sum(w.card + w.held * card.cost for _, card in s.hand) \
-        + sum(h.card.cost + w.hidden for h in s.hidden)
+    v = 0.0
+    for _, card in s.hand:
+        v += w.card + w.held * card.cost
+    for h in s.hidden:
+        v += h.card.cost + w.hidden
+    return v
 
 
 def side_worth(f: Floor, seat: int, w: Weights = WEIGHTS) -> float:
@@ -91,12 +95,12 @@ def side_worth(f: Floor, seat: int, w: Weights = WEIGHTS) -> float:
         debt += p.debt
     for p in s.fixtures:
         v += text_worth(p.card) + (1.1 * p.mark if p.card.use is not None else 0.0)
-    c = s.capital
+    c = float(s.capital)
     if debt:
         # What the Debt will cost: tonight if this seat is still on the move, and a share of the day after.
         to_pay = 0.0
         if f.active == seat and f.phase != "over":
-            to_pay = f.rate(seat) * debt
+            to_pay = float(f.rate(seat) * debt)
             day = f.day + 1
         else:
             day = f.bill_day(seat)

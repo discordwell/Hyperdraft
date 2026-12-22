@@ -49,7 +49,8 @@ class Mind:
     def _opening(self, f: Floor) -> list[Move]:
         """Keep what can be played in the first turns, and one dearer card if the rest is cheap; swap the others."""
         hand = sorted(f.seats[self.seat].hand, key=lambda c: (c[1].cost, c[0]))
-        keep, names = [], set()
+        keep: list[str] = []
+        names: set[str] = set()
         for cid, card in hand:
             if card.kind == C.TRADER and card.cost <= 3 or (card.cost <= 2 and card.kind in (C.FIXTURE, C.HIDDEN)):
                 if names.isdisjoint({card.name}) or card.cost <= 2:
@@ -118,7 +119,8 @@ class Mind:
     def _played(self, lines: list[S.Line], clock: Optional[Callable[[], bool]]) -> list[S.Line]:
         """``lines`` by how often they win when both sides play on to the end, all on the same deals; the worse half
         drops out each time."""
-        won, alive, out = [0.0] * len(lines), list(range(len(lines))), []
+        won, alive = [0.0] * len(lines), list(range(len(lines)))
+        out: list[int] = []
         rounds, played = max(1, (len(lines) - 1).bit_length()), 0
         for n in range(1, rounds + 1):
             while played < self.level.matches * n // rounds:
