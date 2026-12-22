@@ -448,6 +448,8 @@ export type StageProbe = {
     readonly alpha: number;
     /** Its box as drawn now, or null until its drawing loads. */
     readonly box: Rect | null;
+    /** The move of its own it is in the middle of, and how far through (stage/director.ts `Act`), on a stage that has it. */
+    readonly act?: { readonly name: string; readonly at: number };
   }[];
   /** Whether a move other than the idles is under way. */
   readonly moving: boolean;

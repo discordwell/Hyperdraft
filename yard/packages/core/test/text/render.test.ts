@@ -95,6 +95,16 @@ describe("card text forms", () => {
     );
   });
 
+  it("spells out the exact count and uses the game's name for Block", () => {
+    const game = { ...tc.game, words: { ...tc.game.words!, block: "Guard" } };
+    const guard = { count: "block" } as const;
+    expect(effectText({ game, combat: null }, [
+      dmg(0, { amount: { base: 0, per: 1, of: guard } }),
+      { op: "if", cond: { cond: "compare", of: guard, atLeast: 10 }, then: [draw(1)], else: [] },
+      { op: "if", cond: { cond: "compare", of: { count: "energy" }, exactly: 1 }, then: [draw(2)], else: [] },
+    ], null)).toBe("Deal damage equal to your Guard. If you have 10 or more Guard, draw 1 card. If you have exactly 1 energy, draw 2 cards.");
+  });
+
   it("damage forms: hits, targets and amounts that scale", () => {
     expect(text([dmg(3, { times: 3 })])).toBe("Deal 3 damage 3 times.");
     expect(text([dmg(4, { times: 2, target: allEnemies })])).toBe("Deal 4 damage to all enemies twice.");

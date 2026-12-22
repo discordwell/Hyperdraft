@@ -76,7 +76,7 @@ const check: Check = {
   rows: [ROW],
   level: "engine",
   cls: "gate",
-  holds: { stage: true, for: "licence", why: "what the game takes, uncredited" },
+  side: { is: "advice", why: "something the game uses and does not credit", beforeHosting: true },
   stages: ["T7", "G4", "W1", "J1", "F5", "F6"],
   plants: ["page.credit-missing", "page.share-alike-unsaid"],
   needs: "the client's `words.credits` and the wiki data's `credits` (packages/protocol credits.ts), each made from the game's data: a line for each of the bible's `credits/` strings and each bed of its audio table",

@@ -68,9 +68,8 @@ const economy: Economy = {
   // rolled once as the fight closes (core rewards.ts `rollGold`). Was 15, 30 and 100 flat, the middle of each. The last
   // act's boss pays nothing, as Spire's Act 3 boss gives nothing: it wins the run (rule 102).
   gold: { normal: { min: 10, max: 20 }, elite: { min: 25, max: 35 }, boss: { min: 95, max: 105 } },
-  // Passing a card pays a little (the owner, 2026-12-22, BRIEF 5.95: "take a card or you get some little bonus, maybe a
-  // little bit of health and some money"). First numbers, to be measured: about a quarter of a plain fight's gold.
-  passPays: { health: 2, gold: 4 },
+  // Passing a card pays nothing (the owner, 2026-12-22, BRIEF 5.101: "Skip is already a meaningful choice in a normal
+  // deck builder because adding a card that's kind of mid is a cost."). It paid for some hours that day; 5.95 is corrected.
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },

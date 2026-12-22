@@ -221,7 +221,8 @@ describe("the row", () => {
       const refused = Object.values(t.spots).flatMap((spots) => spots.flatMap((x) => ("why" in x ? [x.why] : [])));
       expect(refused.length).toBeGreaterThan(0);
       for (const why of refused) expect(why).not.toBe("That card can't go there.");
-      expect(lays(o).length).toBe(Object.values(t.spots).flatMap((spots) => spots.filter((x) => "key" in x)).length);
+      // A block whose key moves a laid card out of the way is a move, not a lay (rearrange.test.tsx).
+      expect(lays(o).length).toBe(Object.values(t.spots).flatMap((spots) => spots.filter((x) => "key" in x && x.back === undefined)).length);
       const next = lays(o)[0];
       if (next === undefined) break;
       s = act(s, next.key).state;
@@ -234,7 +235,8 @@ describe("the row", () => {
     const first = s.row[0]!;
     const other = hand.find((h) => h.uid !== rubble!.uid && !s.row.some((l) => l.uid === h.uid))!;
     const onIt = o.turn!.spots[other.uid]![first.at]!;
-    expect("why" in onIt && onIt.why).toMatch(/already on block|stands on block|wide/);
+    // Over a laid card the hand's card is put in its place, a move and never a lay on top of it (the owner, 2026-12-22).
+    expect("key" in onIt && onIt.key).toBe(KEY.move(other.uid, first.at));
     // The Work is offered with the row laid, and Works it: the pack's end of the turn, never its own keys.
     expect(o.legal.some((l) => l.key === KEY.work)).toBe(true);
     expect(o.legal.some((l) => (l.key as string).startsWith("endTurn:"))).toBe(false);
@@ -556,7 +558,8 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
       expect(b.fires, b.name).toEqual(t.fires.filter((f) => f.uid === b.uid));
       expect(b.fires.map((f) => f.at), b.name).toEqual([-1]);
     }
-    expect(t.beside.find((b) => b.uid === room)!.n).toBe(0);
+    // The lights it is (2026-12-22): one, and one more for each foe fallen.
+    expect(t.beside.find((b) => b.uid === room)!.n).toBe(1);
     expect(t.beside.find((b) => b.uid === lamp)!.n).toBe(0);
   });
 });

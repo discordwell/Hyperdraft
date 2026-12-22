@@ -3,22 +3,27 @@
 // and a salt is another player's luck, the same each time.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { readManifest } from "../../core/node/manifest.ts";
+import { stateHash } from "../../protocol/src/index.ts";
+import { loadShellClient } from "../../shell/node/load.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows } from "../src/kit-row.ts";
 import { testDir } from "../../tmp/src/test.ts";
+import { ownLock } from "./own-lock.ts";
+
+ownLock();
 
 const YARD = join(import.meta.dirname, "../../..");
 const dir = testDir("yard-play-build-");
 const GAME = ["--game", "stub-map"];
-/** Its own worker-lock folder: these short runs do not wait for the machine's slots (harness/test/own-lock.ts). */
-const { YARD_LOCK_COVER: _cover, YARD_LOCK_KIND: _kind, ...rest } = process.env;
-const env = { ...rest, YARD_LOCK_DIR: join(dir, "lock") };
+/** A game whose page runs an engine of its own, with the run's state inside that engine's. */
+const PAGED = "bench";
 
 const play = (out: string, ...flags: string[]): { readonly code: number | null; readonly said: string } => {
-  const r = spawnSync(process.execPath, ["packages/sim/bin/play-build.ts", ...GAME, "--tree", "--workers", "2", "--out", join(dir, out), ...flags], { cwd: YARD, encoding: "utf8", env });
+  const r = spawnSync(process.execPath, ["packages/sim/bin/play-build.ts", ...(flags.includes("--game") ? [] : GAME), "--tree", "--workers", "2", "--out", join(dir, out), ...flags], { cwd: YARD, encoding: "utf8" });
   return { code: r.status, said: `${r.stdout}${r.stderr}` };
 };
 const rowsOf = (out: string): KitRow[] => readRows(readFileSync(join(dir, out), "utf8"));
@@ -28,7 +33,7 @@ const same = (rows: readonly KitRow[]) => rows.map(({ seconds: _s, ...r }) => r)
 describe("play-build", () => {
   it("plays the runs the sim's own command plays, writes each once, and goes on where a killed command stopped", () => {
     const flags = ["--bot", "random", "--hard", "--seeds", "dev", "--from", "2", "--runs", "6"];
-    execFileSync(process.execPath, ["packages/sim/bin/sim-runs.ts", ...GAME, ...flags, "--workers", "0", "--out", join(dir, "sim.json")], { cwd: YARD, stdio: "ignore", env });
+    execFileSync(process.execPath, ["packages/sim/bin/sim-runs.ts", ...GAME, ...flags, "--workers", "0", "--out", join(dir, "sim.json")], { cwd: YARD, stdio: "ignore" });
     const sim = (JSON.parse(readFileSync(join(dir, "sim.json"), "utf8")) as { rows: { seed: number; result: string; act: number; day: number; fightHp: number[] }[] }).rows;
     const mine = ["--player", "--bot random", "--from", "2", "--runs", "6"];
     expect(play("a.jsonl", ...mine).code).toBe(0);
@@ -48,7 +53,7 @@ describe("play-build", () => {
   }, 120_000);
 
   it("starts a run where a log started it, and leaves out another game's logs and those too short", () => {
-    execFileSync(process.execPath, ["packages/sim/bin/sim-runs.ts", ...GAME, "--bot", "greedy", "--runs", "3", "--workers", "0", "--out", join(dir, "logged.json"), "--runlog", join(dir, "logs")], { cwd: YARD, stdio: "ignore", env });
+    execFileSync(process.execPath, ["packages/sim/bin/sim-runs.ts", ...GAME, "--bot", "greedy", "--runs", "3", "--workers", "0", "--out", join(dir, "logged.json"), "--runlog", join(dir, "logs")], { cwd: YARD, stdio: "ignore" });
     const head = { t: "head", format: 1, game: "another", runId: "r-1", setup: { seed: 5, difficulty: "hard" } };
     writeFileSync(join(dir, "logs/other.jsonl"), `${JSON.stringify(head)}\n`);
     writeFileSync(join(dir, "logs/short.jsonl"), `${JSON.stringify({ ...head, game: "stub-map", runId: "r-2" })}\n`);
@@ -59,6 +64,17 @@ describe("play-build", () => {
     expect(rows.map((x) => [x.difficulty, x.sameStart, x.start?.startsWith("r-")])).toEqual([1, 2, 3].map(() => ["regular", true, true]));
     const sim = (JSON.parse(readFileSync(join(dir, "logged.json"), "utf8")) as { rows: { seed: number; act: number; day: number }[] }).rows;
     expect(same(rows).map((x) => [x.seed, x.act, x.day])).toEqual(sim.map((x) => [x.seed, x.act, x.day]));
+  }, 120_000);
+
+  it("knows a run that began where its log did, for a game whose page has an engine of its own", async () => {
+    const { engine } = await loadShellClient(readManifest(PAGED));
+    const setup = { seed: 5, difficulty: "hard", coldOpen: "", profile: engine.profiles.fresh };
+    const began = stateHash(engine.newRun({ seed: 5, difficulty: "hard", variant: null }, engine.profiles.fresh));
+    mkdirSync(join(dir, "paged"));
+    for (const [runId, start] of [["r-1", began], ["r-2", "0123456789abcdef"]] as const) writeFileSync(join(dir, `paged/${runId}.jsonl`), `${JSON.stringify({ t: "head", format: 1, game: PAGED, runId, setup, start })}\n`);
+    const r = play("p.jsonl", "--game", PAGED, "--player", "--bot random", "--starts", join(dir, "paged"));
+    expect(rowsOf("p.jsonl").map((x) => [x.start, x.sameStart]).sort()).toEqual([["r-1", true], ["r-2", false]]);
+    expect(r.said).toContain("1 of 2 began in the state their log did");
   }, 120_000);
 
   it("plays each start once a salt: 0 as the sim plays it, another with other luck of its own, the same every time", () => {
