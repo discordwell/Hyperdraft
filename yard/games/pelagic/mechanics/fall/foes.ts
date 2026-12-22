@@ -18,7 +18,7 @@ import { fallOf } from "../state.ts";
 import type { Cause, FallFoe, FallState, FoeEv, HitFlag } from "../types.ts";
 import { FALL, FALL_EV, FOE_EVS, HIT_FLAGS } from "../types.ts";
 import { cardOf, caseOf, foeOf, idOf } from "./data.ts";
-import { allMine, anyStatic, foeMark, foeRead, isKin, kinPower, staticOf, theHunter } from "./floor.ts";
+import { allMine, anyStatic, floorStatic, foeMark, foeRead, isKin, kinPower, staticOf, theHunter } from "./floor.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTuning } from "./tuning.ts";
 
@@ -243,13 +243,15 @@ export function huntBegins(es: EncSim, s: FallState): void {
   const foes = es.enc.enemies.map((e) => e.uid);
   for (const uid of foes) foeMark(s, uid).tapped = false;
   const cause = ruleCause("sting");
+  // A Lion's Mane keeps their Sting from wearing off, or has it grow.
+  const wears = 1 - floorStatic(es, s, "stingstays");
   oneThing(es, s, () => {
     for (const uid of foes) {
       const now = foeMark(s, uid);
       const n = now.stung;
       const e = enemyByUid(es, uid);
       if (n <= 0 || e === null) continue;
-      now.stung -= 1;
+      now.stung -= wears;
       showMarks(es, s, uid);
       hurtFrom(e, cause);
       const lost = foeTakes(es, s, uid, n, FALL_SOURCE, { stopped: false });
