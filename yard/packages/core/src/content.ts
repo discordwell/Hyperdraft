@@ -973,6 +973,12 @@ export type FenceDef = {
    */
   readonly trays?: { readonly kinds: Readonly<Record<string, string>> };
   readonly stays?: "open";
+  /**
+   * Under the counter: a boss relic you don't have, for this much gold, one a visit and sold nowhere else. It is what makes
+   * the day in town worth it to somebody with a full pocket (the owner, BRIEF 5.11: "Fence sometimes beats Study if you
+   * have a lot of cash"). Absent: none.
+   */
+  readonly counter?: number;
   /** "none": this shop takes no card out of the deck. Absent: one a visit, for `Economy.removal`'s price. */
   readonly removal?: "none";
   /**
@@ -1542,7 +1548,8 @@ export type CallerPrice =
  * three cards come upgraded; `favors`: one of these, by the seed; `sends`: a man in this act's boss fight; `heal` "all":
  * everything; `relic`: this one, and about what a test player takes it to be worth; `piece`: the first of these the last
  * act's kit has none like; `leftBehind`: one of the best cards you were offered and left, better, or one of the relics;
- * `sets`: a mark on the run whose words are the answer's `later`, and what a test player takes it to be worth; `tonight`: that fight at once, and the day is still
+ * `card`: that one, and `betters`: every copy you have of these upgraded; `waits`: every lead you have stays open that many
+ * days more; `sets`: a mark on the run whose words are the answer's `later`, and what a test player takes it to be worth; `tonight`: that fight at once, and the day is still
  * yours after it.
  */
 export type CallerGift =
@@ -1561,7 +1568,10 @@ export type CallerGift =
   | { readonly piece: NonEmpty<FindDef> }
   | { readonly leftBehind: "cards" | "relics" }
   | { readonly sets: FlagId; readonly worth?: number }
-  | { readonly tonight: CaseId };
+  | { readonly tonight: CaseId }
+  | { readonly card: CardId; readonly up?: true }
+  | { readonly betters: NonEmpty<CardId> }
+  | { readonly waits: number };
 
 export type CallerWay = {
   readonly id: string;
@@ -1591,6 +1601,26 @@ export type CallerDef = {
 /** The mornings of an act somebody calls on, and everybody who may. */
 export type Callers = { readonly days: readonly number[]; readonly list: readonly CallerDef[] };
 
+/**
+ * Somebody at the office door of a morning with one thing under his coat, for money (run/door.ts): what a caller could
+ * give, or a card or a relic picked that morning to suit the run. `price` "shop": what the shop asks for the same, and
+ * `Door.asks` on top.
+ */
+export type DoorDef = {
+  readonly id: string;
+  readonly name: string;
+  /** The portrait he is drawn by (the client's art key). */
+  readonly by: string;
+  readonly says: string;
+  /** The acts he comes in; absent, any. */
+  readonly acts?: readonly ActNo[];
+  readonly sells: CallerGift | { readonly suits: "card" | "relic" };
+  readonly price: number | "shop";
+};
+
+/** Who may stand at the door, each once an act; `asks`: a price against the shop's; `kinds`: the cards of each kind of deck, for a card that suits yours. */
+export type Door = { readonly asks: Bps; readonly kinds: readonly (readonly CardId[])[]; readonly list: readonly DoorDef[] };
+
 export type Content = {
   readonly name: string;
   readonly economy: Economy;
@@ -1603,6 +1633,8 @@ export type Content = {
   readonly jobs?: Jobs;
   /** Who calls at the office of a morning; absent in a game where nobody does. */
   readonly callers?: Callers;
+  /** Who stands at the office door with something to sell; absent in a game where nobody does. */
+  readonly door?: Door;
   readonly enemies: Readonly<Record<EnemyId, EnemyDef>>;
   readonly cases: Readonly<Record<CaseId, CaseDef>>;
   /** Rule 184: the people a picture may show who are never in the fight. */

@@ -143,7 +143,7 @@ export type Snapshot = {
   readonly drawer: DrawerKind | null;
   /** The Fence's REMOVE A CARD dialog and the card picked in it (SPEC §7.4). */
   readonly removal: { readonly pick: CardUid | null } | null;
-  /** The key of the card picked up at the desk (run/PickedUp.tsx): what a second press will do to it. */
+  /** The key of what is picked up to be looked at, which a second press sends: a card at the desk (run/PickedUp.tsx), or what somebody at the office door has (run/hub/AtTheDoor.tsx). */
   readonly pickedUp: string | null;
   readonly inspect: InspectTarget | null;
   /** One line under the controls: "That is no longer possible.", "2 of 2 spends used." */
@@ -806,6 +806,7 @@ export class Store {
     this.backOutOfDayOff();
     this.hub = h;
     this.ask = null;
+    this.pickedUp = null;
     if (h.at === "close") this.page = 0;
     this.emit();
   }
@@ -1396,7 +1397,7 @@ export class Store {
     this.emit();
   }
 
-  /** Picks a card of the desk up, by the key that would work on it, or puts it back. Nothing is spent by it. */
+  /** Picks a card of the desk or a thing at the door up, by the key that would work on it or buy it, or puts it back. Nothing is spent by it. */
   pickUp(key: string | null): void {
     this.pickedUp = key;
     this.emit();

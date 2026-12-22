@@ -152,6 +152,8 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       return;
     }
     default:
+      // What somebody at the office door has: his tag opens it, and the press that buys it is on it.
+      if (await visible(page, pickSel(key))) await page.locator(pickSel(key)).click();
       await pressKey(page, key);
   }
 }
