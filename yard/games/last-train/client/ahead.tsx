@@ -49,7 +49,9 @@ export type Rest = { readonly on: "highball" } | { readonly on: "carriage"; read
  * TURN's. Null while something else plays, and off a turn.
  */
 export function shownAhead(m: Model, rest: Rest | null, held: Lay | null, coupled: (flatcar: number) => boolean): TurnAhead | null {
-  const o = pageObs(m);
+  // While a card he played plays out, what the turn leaves is already the turn with it played. Regression (played,
+  // 2026-12-21): the plate of a dog his Headbutt had just felled went on saying it would be left with 4.
+  const o = m.ending === undefined && m.shell.busy && m.shell.replayKind === "own" ? m.obs : pageObs(m);
   const f = o?.fight ?? null;
   if (o === null || f === null) return null;
   if (m.ending !== undefined) return m.ending === "highball" ? f.highball : f.end;

@@ -116,12 +116,15 @@ export function briefBy(before: Shape["obs"], after: Shape["obs"], shown: Log<Lt
 
 /**
  * The foes felled this fight whose places the layout keeps: those kept before, while the fight goes on, and each a step
- * felled that never stands aboard (shape.tsx `Fallen`); none off a fight or when a fight starts.
+ * felled that never stands aboard (shape.tsx `Fallen`); none between fights or when a fight starts.
  */
 export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEvent>, kept: readonly Fallen[], brief: readonly EnemyView[] = []): readonly Fallen[] {
-  if (after.inner.screen.view !== "encounter") return [];
   const was = before.inner.screen.view === "encounter" ? before.inner.screen : null;
-  const out = was === null || was.case.id !== after.inner.screen.case.id ? [] : [...kept];
+  const now = after.inner.screen.view === "encounter" ? after.inner.screen : null;
+  // The step that wins the fight still plays on its board. Regression (played, 2026-12-21): as the last dog's end began
+  // it ran to the middle of the ground, its number gone while it did.
+  if (now === null) return was === null ? [] : kept;
+  const out = was === null || was.case.id !== now.case.id ? [] : [...kept];
   for (const e of events(shown)) {
     if (e.e !== "defeated") continue;
     const uid = (e as Extract<GameEvent, { e: "defeated" }>).enemy as unknown as number;

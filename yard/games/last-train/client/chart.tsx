@@ -230,7 +230,7 @@ function Waiting(props: { readonly act: number }) {
   const foe = boss === undefined ? undefined : game.content.cases[boss]?.enemies[0]?.enemy;
   const name = bossName(props.act);
   return name === undefined || foe === undefined ? null : (
-    <span data-waiting={foe} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: WAITING.w, color: INK }}>
+    <span data-waiting={foe} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: WAITING.w, color: INK, transform: "translateX(-10px)" }}>
       <span style={{ width: WAITING.w, height: WAITING.h }}>
         <Art artKey={`char/${foe as string}/idle`} w={WAITING.w} h={WAITING.h} fit="contain" alt="" />
       </span>

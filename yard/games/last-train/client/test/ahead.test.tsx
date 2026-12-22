@@ -103,6 +103,15 @@ describe("the turn the page shows", () => {
     expect(held).not.toEqual(f.end);
   });
 
+  it("says what the turn leaves with a card played from the moment it is played", () => {
+    const s = start("a1_heelers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    const was = storeOf(s).getSnapshot().model;
+    const now = storeOf(press(s, keysOf(s).find((k) => k.startsWith("play:"))!)).getSnapshot().model;
+    const playing = { ...was, obs: now.obs, shown: was.obs, shell: { ...was.shell, busy: true, replayKind: "own" } } as typeof was;
+    expect(was.obs!.fight!.end).not.toEqual(now.obs!.fight!.end);
+    expect(shownAhead(playing, null, null, () => false)).toBe(now.obs!.fight!.end);
+  });
+
   it("keeps the numbers of the end pressed while it plays out, and lets them go at the next choice", () => {
     const s = start("a1_heelers", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
     const store = storeOf(s);

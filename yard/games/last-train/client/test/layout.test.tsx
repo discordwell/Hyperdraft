@@ -507,7 +507,10 @@ describe("a foe felled this fight", () => {
     expect(fallenBy(both, both, felled(2), [])).toEqual([]);
     expect(fallenBy(both, both, [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([{ uid: 1, kind: "heeler" }]);
     expect(fallenBy(both, enc([], "a1_heelers"), [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([]);
-    expect(fallenBy(both, { inner: { screen: { view: "reward" } } } as never, [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([]);
+    // Through the step that wins it, and not past it.
+    const reward = { inner: { screen: { view: "reward" } } } as never;
+    expect(fallenBy(both, reward, [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([{ uid: 1, kind: "heeler" }]);
+    expect(fallenBy(reward, reward, [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([]);
   });
 });
 
