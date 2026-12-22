@@ -164,7 +164,7 @@ describe("the numbers on the board before END TURN", () => {
           unknown++;
           // The turn's end is known all the same: each strike, meal and death there.
           expect(endOf(shown), at).toEqual(endOf(truth.after));
-          // A guess is never drawn as a fact (the undo check, 2026-12-21): whatever the dark strike changed wears its sign.
+          // A guess is never drawn as a fact (the undo check, 2026-12-21; a guard a Beckon pulled away, 2026-12-22): whatever the dark strike changed wears its sign.
           for (const [id, f] of Object.entries(shown.followers)) {
             const did = truth.after.followers[Number(id)]!;
             if (!f.doubt) expect({ takes: did.takes, dies: did.dies }, `${at}: follower ${id}`).toEqual({ takes: f.takes, dies: f.dies });
