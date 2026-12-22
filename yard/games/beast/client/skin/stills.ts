@@ -175,7 +175,7 @@ async function open(): Promise<Studio> {
   const set = timed("set", () => {
     const scene = new THREE.Scene(), crowd = new THREE.Group(), { material } = gloss(), cage = makeCage(material);
     light(scene, { rim: 0xbdfff6, key: 0xfff0e4 });
-    // On the moth's own face (cast.ts `hall_moth`): its eyes stand at 10, 13, 19 and are never shut in a fight.
+    // On the moth's own face (cast.ts `hall_moth`): its eyes stand at 10, 13, 19, and its own lids are for a sleeper.
     const body = thing.root.children[0]!.children[0]!, lids = new Piece(), gasp = new Piece();
     for (const side of [-1, 1]) { lids.ball(white, side * 10, 13, 20, 9.4, 10.4, 10.5); lids.cord(ink, 1.5, [side * 10 - 7, 12, 27], [side * 10, 7.5, 30], [side * 10 + 7, 12, 27]); }
     gasp.ball(ink, 0, -1.5, 21, 6.4, 8, 3.4);

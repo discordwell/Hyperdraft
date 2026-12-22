@@ -38,7 +38,7 @@ const differ: PackWikiData["differ"] = {
     },
     {
       title: "Your lantern remembers how you won",
-      text: `Win with exactly 1 energy left and a light is lit in your lantern. The next fight starts with ${flameOf(1)} Flame for each light. Win any other way and they all go out. ${darkRule}`,
+      text: `Win with exactly 1 energy left and a light is lit in your lantern. The next fight starts with ${flameOf(1)} Flame, and ${WICK_TUNING.more} more for each light after the first. Win any other way and they all go out. ${darkRule}`,
       rules: ["wick.carry", "wick.dark"],
     },
     {
