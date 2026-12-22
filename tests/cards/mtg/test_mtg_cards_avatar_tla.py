@@ -453,3 +453,15 @@ def test_badgermole_cub_adds_g_when_you_tap_a_creature_for_mana():
     assert green_after(forest, for_mana=True) == 0  # a land
     assert green_after(theirs, for_mana=True) == 0  # the opponent's creature
     assert green_after(mine) == 0  # tapped, but not for mana
+
+
+def test_appa_makes_an_ally_when_you_cast_a_spell_from_exile_and_only_then():
+    t = Table()
+    t.card(TLA, "Appa, Steadfast Guardian")
+    t.lands("Mountain", 2)
+    exiled = t.any_card("Shock", ZoneType.EXILE)
+    exiled.state._playable_from_exile_by = t.you.id  # as "you may play that card" leaves it
+    for shock, allies in ((t.any_card("Shock", ZoneType.HAND), 0), (exiled, 1)):
+        t.cast(shock, [t.opp.id])
+        t.resolve()
+        assert sum(c.name == "Ally Token" for c in t.battlefield()) == allies

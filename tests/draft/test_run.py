@@ -24,6 +24,15 @@ def restart():
     table._seated.clear()
 
 
+def begins_with_its_prize(match, page):
+    """Both sides see the card the other won last: an eighth card in the first hand."""
+    prizes = {row["seat"]: row["prize"] for row in page["table"]}
+    board = match.board()
+    for side, prize in ((board["you"], page["prize"]), (board["foe"], prizes[page["matches"][-1]["foe"]])):
+        held = [board["cards"][i]["name"] for i in side["hand"]]
+        assert side["hand_size"] == 7 + (prize is not None) and (prize is None or prize in held)
+
+
 def test_a_run_goes_on_after_a_restart_and_ends_with_a_record(client):
     page = client.post("/api/draft", json={"seed": 5}).json()
     run = f"/api/draft/{page['id']}"
@@ -53,6 +62,7 @@ def test_a_run_goes_on_after_a_restart_and_ends_with_a_record(client):
         match = client.get(f"/api/table/{page['match']}").json()
         assert match["run"] == page["id"] and match["level"] == "regular"
         seated = client.portal.call(table._at, page["match"])
+        begins_with_its_prize(seated.match, page)
         seated.match.concede(next(s for s in seated.match.seats if (s != seated.match.you) == won))
         page = client.get(run).json()
         if n == 0:      # a card of the deck that lost, once
@@ -60,7 +70,8 @@ def test_a_run_goes_on_after_a_restart_and_ends_with_a_record(client):
             assert client.post(f"{run}/take", json={"card": "Black Lotus"}).status_code == 409
             card = page["spoils"]["cards"][0]
             page = client.post(f"{run}/take", json={"card": card}).json()
-            assert page["pool"][-1] == card and page["won"] == [card] and card in page["cards"]
+            assert page["prize"] == card and page["won"] == [card] and card in page["cards"]
+            assert card not in page["pool"] and client.post(f"{run}/deck", json={"spells": [card], "lands": {}}).status_code == 409
             assert client.post(f"{run}/take", json={"card": card}).status_code == 409
         assert page["phase"] == ("over" if n == 2 else "build")
     assert page["record"] == [2, 1] and len({m["foe"] for m in page["matches"]}) == 3

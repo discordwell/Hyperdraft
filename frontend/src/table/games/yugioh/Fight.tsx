@@ -1,5 +1,5 @@
 /** Two numbers that meet: the attacker's against what it runs into, and what the weaker side loses. */
-import type { CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import { usePlay } from '../../kit';
 import { flat } from './layout';
 import { reach, useBlock, useFight } from './Field';
@@ -8,10 +8,10 @@ import { useCourt } from './Slab';
 import type { Clash, DuelBoard, Side } from './types';
 
 export function useClash(): Clash | null {
-  const { board, aimed } = usePlay<DuelBoard>(), fight = useFight();
-  if (!fight) return null;
-  if (aimed?.kind === 'attack') return board.clashes[fight.a]?.[fight.t ?? 'face'] ?? null;
-  return board.moment?.clash ?? null;
+  const { board, aimed } = usePlay<DuelBoard>(), fight = useFight(), key = fight && `${fight.a}>${fight.t}`;
+  const now = fight && ((aimed ? null : board.moment?.clash) ?? board.clashes[fight.a]?.[fight.t ?? 'face']), last = useRef({ key, clash: now });
+  if (now || last.current.key !== key) last.current = { key, clash: now }; // between letting go and the blow the board says nothing of it
+  return last.current.clash ?? null;
 }
 
 export function Fight() {
@@ -35,14 +35,14 @@ export function Fight() {
   );
 }
 
-/** What each side loses in the attack that is looked at or asked about, as it stands. */
+/** What each side loses in the attack that is looked at or asked about, as it stands: nothing is sure while a card answers it. */
 export function useLoss(side: Side): { by: number; open: boolean } | null {
   const { preview, aimed, board, sent } = usePlay<DuelBoard>(), clash = useClash(), fight = useFight();
   if (preview) {
     const change = preview.change(`${side}.life`);
     return change?.by ? { by: change.by, open: !preview.sure } : change?.unsure ? { by: 0, open: true } : null;
   }
-  if (!clash || !fight || (aimed && aimed.kind !== 'attack') || (sent && !aimed)) return null;
+  if (!clash || !fight || board.chain.length > 0 || (aimed && aimed.kind !== 'attack') || (sent && !aimed)) return null;
   const by: Side = board.you.monsters.includes(fight.a) ? 'you' : 'foe', n = by === side ? clash.to_attacker : clash.to_target;
   return n ? { by: -n, open: true } : null;
 }
