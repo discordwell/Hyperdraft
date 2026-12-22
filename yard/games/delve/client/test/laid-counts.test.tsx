@@ -71,7 +71,8 @@ describe("a laid card shows what it counts in the Work as laid", () => {
     const x = laid([["burst", 0], ["pick", 3]]);
     const took = x.o.turn!.dug[x.row[1]!.uid]!.reduce((a, b) => a + b, 0);
     expect(took).toBeGreaterThan(0);
-    expect(x.text(0)).toContain(`{glyph:hit}${5 * took}`);
+    // 2 for the first ore at stone, and 2 more for each after it than for the one before.
+    expect(x.text(0)).toContain(`{glyph:hit}${took * (took + 1)}`);
     expect(x.o.turn!.idle).toEqual([]);
     const none = laid([["burst", 0]]);
     expect([none.o.turn!.idle.map((i) => i.why), none.text(0).includes("{glyph:hit}0")]).toEqual([["empty"], true]);

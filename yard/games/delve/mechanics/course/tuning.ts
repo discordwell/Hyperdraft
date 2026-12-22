@@ -59,6 +59,7 @@ export const COURSE_TUNING: CourseTuning = {
   // Acts 2 and 3, and each dig after that about 4 more. One level a dig cost next to nothing.
   digOnLevels: 4,
   dead: [],
+  wallOffers: 2,
   // The roads (T3 rounds 5 and 6, synthesis 6.1 and 16.4; the decided rule is synthesis/r6/rules/Y.json): each value is
   // the fork's as-decided arm. Forks mason-blow and temper-step (bible/forks.json) read every key below.
   // T5 r8 closed fork mason-blow on its arm strike-base (bible/forks.json; the run's results/T5/r8/p1/fixer.md, on

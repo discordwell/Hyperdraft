@@ -1849,14 +1849,14 @@ describe("a card that hits for the ore dug this fight", () => {
     const three = withBurst(3);
     const t3 = engine.observe(three.s).turn!;
     expect(t3.idle.some((i) => i.why === "empty")).toBe(false);
-    // Its hit for each ore, at its tier as laid (the card's data: P-lode's).
+    // Its hit for the ore, each its size at the tier as laid more than the one before: 1, 2 and 3 of them (the card's data: P-lode's).
     const op = KINDS.burst.course.ops.find((x) => x.op === "hitPer")!;
     const per = op.op !== "hitPer" ? 0 : typeof op.per === "number" ? op.per : sizeAt(courseTuning(game), op.per, 1);
     expect(t3.counted[three.uid]).toEqual({ oreBeyond: 3 });
     const o = engine.observe(three.s);
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === three.uid)!;
     const laid = faceOf(c, three.uid, o.inner, 1, undefined, t3.counted[three.uid]);
-    expect(laid.face.text).toContain(`{glyph:hit}${3 * per}`);
+    expect(laid.face.text).toContain(`{glyph:hit}${6 * per}`);
     expect(laid.face.text).not.toContain("{glyph:ore}");
     expect(laid.said.line).toContain("So far you have dug 3 ore beyond the seam's own in this fight.");
     // The course draws it so: its face holds no ore glyph, as its face in the hand does.
@@ -1866,7 +1866,7 @@ describe("a card that hits for the ore dug this fight", () => {
     const face = whole.slice(whole.indexOf('class="card-text"'));
     expect(face.length).toBeGreaterThan(0);
     expect(face).not.toContain('data-glyph="ore"');
-    expect(face).toMatch(new RegExp(`data-glyph="hit"[^]*?</svg>${3 * per}\u00a0all<`));
+    expect(face).toMatch(new RegExp(`data-glyph="hit"[^]*?</svg>${6 * per}\u00a0all<`));
   });
 });
 
