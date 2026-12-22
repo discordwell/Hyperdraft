@@ -629,7 +629,7 @@ const tallyCounts: ModuleExample = {
 
 const slipsOut: ModuleExample = {
   id: "slips-out",
-  title: "A Shutter Crawler slips out of a door with 7 bars to spare: it is loose at half its nerve with no panic and not Cornered, makes its move with the others, and the bars are gone",
+  title: "A Shutter Crawler slips out of a door with 7 bars to spare: it is loose at half its nerve with no panic and not Cornered, and makes its move with the others",
   teaches: [],
   setup: room("a3_dock", [card("Jump", "jump_scare"), S(1), B(1), B(2), B(3), S(2), S(3), S(4), HELLO, S(5)], { C1: 1, C2: 2, C3: 3 }, { act: 3 }),
   script: [
