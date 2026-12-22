@@ -191,8 +191,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // A few bodies worth most, fed: one too many sinks the smallest.
   "a1-humpback": { name: "Humpback", health: 30,
     own: { word: "ring", least: 3, says: "Each turn its ring takes one of your places, down to three." },
-    turns: [[grow(1)], [heavy(5)], [light(4), light(2)], [heavy(6), light(3), light(2)], [light(5), light(3), light(2)], [heavy(7), light(3)], [light(4), light(3)], [heavy(7), light(2)]],
-    frenzy: [[light(3), light(2), heavy(6)]] },
+    turns: [[grow(1)], [heavy(5)], [heavy(5), light(2)], [heavy(5), heavy(4), light(2)], [heavy(6), heavy(4), light(3)], [heavy(6), heavy(5)], [heavy(6), heavy(4), light(2)], [heavy(7), heavy(4)]],
+    frenzy: [[heavy(7), light(3), light(3)]] },
   // Which guard is to live through his sword, and on which turn: it is 2 heavier each turn, and so is what the guard gets.
   // Then many small guards, or an end to him.
   "boss-1": { name: "Broadbill", health: 66,
