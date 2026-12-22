@@ -4,17 +4,20 @@
 // player weighs, so what they never do would be promised and never seen to come. Every card and foe is read from the pack.
 
 import type { GameState } from "../../../../packages/core/src/index.ts";
+import { cloneState } from "../../../../packages/core/src/index.ts";
 import { rand } from "../../../../packages/sim/src/bot.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import type { HandView } from "../../mechanics/fall/observe.ts";
 import { actText, howText } from "../../mechanics/how.ts";
-import type { Colour, Thing } from "../../mechanics/types.ts";
+import type { Colour, FallCard, Thing } from "../../mechanics/types.ts";
 import { COLOURS, FALL } from "../../mechanics/types.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
+import { fallOf } from "../../mechanics/state.ts";
 import { engine } from "../engine.tsx";
 import type { FallView, PgObs, PgState } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
+import { quiet } from "../turn.tsx";
 
 export type Rand = (n: number) => number;
 /** A whole number below `n`, from a seed. */
@@ -32,16 +35,19 @@ const some = <T>(r: Rand, xs: readonly T[], n: number): T[] => {
 
 const CARDS = Object.values(game.content.cards).filter((c) => (c.rarity as string) !== "special").map((c) => c.id as string);
 const SOURCES = CARDS.filter((c) => c.startsWith("source_"));
+/** The followers with an Act. */
+const ACTS = Object.values(game.content.cards).filter((c) => (c as unknown as { readonly mech?: { readonly [FALL]?: FallCard } }).mech?.[FALL]?.faces.some((f) => f.rule.some((l) => l.startsWith("act"))) === true).map((c) => c.id as string);
 const CASES = Object.keys(game.content.cases);
 const actOf = (key: string): 1 | 2 | 3 => (Number(/\d/.exec(key)![0]) as 1 | 2 | 3);
 export const KEEPSAKES = Object.keys(game.content.relics);
 
-/** The opening of a random fight, by its seed. Every keepsake is met within as many seeds as there are of them. */
+/** The opening of a random fight, by its seed, Maren with health to spare so that it goes on a while. Every keepsake is met within as many seeds as there are of them. */
 export function looseFight(seed: number): PgState {
   const r = dice(seed);
   const key = CASES[seed % CASES.length]!;
-  const deck = [...some(r, [...CARDS, ...CARDS], 16 + r(8)), ...Array.from({ length: 9 }, () => pick(r, SOURCES))];
-  const inner: GameState = fightOf(game, key, deck, { seed, act: actOf(key), hp: 80, keepsakes: [...new Set([KEEPSAKES[seed % KEEPSAKES.length]!, ...some(r, KEEPSAKES, 1 + r(2))])], practised: deck.flatMap((_, i) => (r(3) === 0 ? [i] : [])) });
+  // Few cards, so that each is met again and what stands meets what is played; of what Acts, two in every other fight.
+  const deck = [...some(r, CARDS, 9 + r(5)), ...(seed % 2 === 0 ? [pick(r, ACTS), pick(r, ACTS)] : []), ...Array.from({ length: 7 }, () => pick(r, SOURCES))];
+  const inner: GameState = fightOf(game, key, deck, { seed, act: actOf(key), hp: 400, keepsakes: [...new Set([KEEPSAKES[seed % KEEPSAKES.length]!, ...some(r, KEEPSAKES, 1 + r(2))])], practised: deck.flatMap((_, i) => (r(3) === 0 ? [i] : [])) });
   return engine.pack!.enter!(inner);
 }
 
@@ -93,10 +99,18 @@ export function looseOrders(r: Rand, s: PgState): PgState {
   return q;
 }
 
+/** In every third fight she has mana for whatever she holds, so that floors fill up. */
+function rich(seed: number, s: PgState): PgState {
+  if (seed % 3 !== 0 || s.inner.screen.screen !== "encounter") return s;
+  const inner = cloneState(s.inner);
+  fallOf(quiet(inner))!.mana.any += 12;
+  return { ...s, inner };
+}
+
 /** The states of a random fight, each with a turn to plan or a look to answer: up to `turns` turns of it. */
 export function* loose(seed: number, turns: number): Generator<PgState> {
   const r = dice(seed * 7919 + 1);
-  let s = looseFight(seed);
+  let s = rich(seed, looseFight(seed));
   for (let turn = 0; turn < turns; ) {
     if (s.inner.screen.screen !== "encounter" || s.inner.screen.enc.outcome !== null) return;
     yield s;
@@ -118,6 +132,6 @@ export function* loose(seed: number, turns: number): Generator<PgState> {
       }
     }
     if (!next.ok) return;
-    s = next.state;
+    s = next.state.inner.screen.screen === "encounter" && s.inner.screen.screen === "encounter" && next.state.inner.screen.enc.turn !== s.inner.screen.enc.turn ? rich(seed, next.state) : next.state;
   }
 }

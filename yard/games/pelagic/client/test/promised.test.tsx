@@ -46,7 +46,7 @@ function promised(a: Ahead) {
   };
 }
 
-const SEEDS = Number(process.env["SEEDS"] ?? 80);
+const SEEDS = Number(process.env["SEEDS"] ?? 40);
 
 describe("a key held over the water", () => {
   it("shows what letting it go then does, at once and at the turn's end, for any card, Act and ink", () => {
@@ -55,7 +55,7 @@ describe("a key held over the water", () => {
     const cards = new Set<string>();
     for (let seed = 1; seed <= SEEDS; seed++) {
       const r = dice(seed);
-      for (const s of loose(seed, 5)) {
+      for (const s of loose(seed, 8)) {
         const o = engine.observe(s);
         if (o.turn === null) continue;
         const names = new Map(mechOf(o)!.fall.hand.map((h) => [h.card, h.name]));
