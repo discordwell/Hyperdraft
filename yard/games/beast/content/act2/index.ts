@@ -145,9 +145,12 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // The last guard post: her guards three deep, two at the door and one behind it, the Thing from the Bottom hiding
   // behind them.
   { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], then: { things: ["security"], via: CONTROL_DOOR }, people: [RUNNER_HIDING] },
-  // The lift to the yard: O-5 and the guard holding its door; her first move calls one more guard to the lift.
-  // They are her own men and bring no nets (2026-12-22): four cards a turn against a boss was too much.
-  { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director", "security"], calls: ["security"], plain: ["security"] },
+  // The lift to the yard: O-5 alone, and her first move calls one guard to the lift. 2026-12-22, the Hard tuning: a guard
+  // stood beside her from the start as well, and she ended 42 of the 161 whole Hard runs that met her. On 24 of
+  // those boards, two shuffles each, the search player beat her 67% with him there and 81% without (15 points more, 4 to
+  // 27); from 30 to 44 health, 69% and 94%.
+  // He is her own man and brings no net (2026-12-22): four cards a turn against a boss was too much.
+  { key: "a2_boss", scene: "a2-boss", kind: "boss", things: ["director"], calls: ["security"], plain: ["security"] },
 ];
 
 /** The kinds whose pieces the run comes to by a row's scene: its way in is said there, not in the room. */

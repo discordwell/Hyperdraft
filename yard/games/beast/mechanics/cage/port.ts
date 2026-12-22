@@ -94,7 +94,6 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     ...(d.shy === undefined ? {} : { shy: d.shy }),
     ...(d.allOne === undefined ? {} : { allOne: d.allOne }),
     ...(d.parts === undefined ? {} : { parts: d.parts }),
-    ...(d.tally === undefined ? {} : { tally: d.tally }),
     hit,
     times,
     blow: moveBlow(es, e),
