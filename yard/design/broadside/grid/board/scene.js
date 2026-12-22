@@ -230,7 +230,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   }
 
   return {
-    field, open, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
+    cast: (on) => ship.cast?.(on), field, open, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
     where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
     near: (pt, list) => { let best = null, d = Infinity; for (const c of list) { const [x, y] = px(flat(c.at), c.h ?? 0), k = Math.hypot(x - pt[0], y - pt[1]); if (k < d) { d = k; best = c } } return best && { ...best, d } },

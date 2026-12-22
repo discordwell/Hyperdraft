@@ -128,7 +128,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
     const { low, high } = sc; low.clear(); high.clear(); tags.querySelectorAll('.tag:not(.fly)').forEach((e) => e.remove()); root.classList.toggle('carrying', !!(drag || lifted))
     if (V.me.sides) { if (busy) { say.innerHTML = ''; root.classList.add('plays'); deck() } else drawSix(); low.done(); high.done(); return }
     if (busy && !drag && !lifted && (!peek || swings)) { options.marks?.(api, null); low.done(); high.done(); return }
-    const f = peek?.F ?? F, one = (id) => (focus && !focus.startsWith('part:') && focus !== id ? 0.3 : 1)
+    const f = peek?.F ?? F; if (f?.turns.length) options.ahead?.(api, f); const one = (id) => (focus && !focus.startsWith('part:') && focus !== id ? 0.3 : 1)
     if (f?.turns.length) { // an order that ends the fight has no turn after it
       const [a, b] = f.turns, start = new Map(bodies(f.seen).map((q) => [q.id, q])), after = new Map(bodies(a.after).map((q) => [q.id, q])), later = b && new Map(bodies(b.after).map((q) => [q.id, q]))
       // what her sides would take if they fired now
@@ -141,11 +141,11 @@ export function mountTable(root, toy, words = {}, options = {}) {
         const l = s.lines[0], end = l.at ? l.cells.findIndex((c) => same(c, l.at)) : l.cells.length
         l.cells.forEach((c, i) => { const on = hers(c) && (a.after.me.cells.some((q) => same(q, c)) || i <= end), p = on ? high : low; p.poly(sc.poly(c, 0.94), harm, (i <= end ? 0.3 : 0.1) * k, on ? sc.UP : 0.4); if (on && !s.mine) p.hatch(sc.poly(c, 0.94), harm, (i <= end ? 0.9 : 0.35) * k, sc.UP + 0.2) })
         if (l.cells.length) add(nos, l.cells[0], { n: s.n, mine: s.mine, k })
-        for (const h of s.hits) if (h.to === 'me') add(lands, h.cell ?? l.at, { ...h, k })
+        for (const h of s.hits) if (h.to === 'me') { const c = h.cell ?? l.at, by = sc.where(s.by); add(lands, c, { ...h, k, beyond: !!by && sc.px(by)[1] < sc.px(sc.flat(c))[1] }) }
       }
       for (const h of a.bumps) if (h.to === 'me' && h.cell) add(lands, h.cell, { ...h, k: 1 })
       for (const { c, all } of nos.values()) tag(sc.flat(c), hers(c) ? sc.UP : 4, all.map((q) => `<span class="n${q.mine ? ' mine' : ''}${q.k < 1 ? ' dim' : ''}">${q.n}</span>`).join(''), 'ns')
-      for (const { c, all } of lands.values()) { const d = all.reduce((n, h) => n + h.dmg, 0), k = Math.max(...all.map((h) => h.k)); tag(sc.flat(c), hers(c) ? sc.UP : 4, d ? `−${d}` : `${all.reduce((n, h) => n + (h.stopped ?? 0), 0)} held`, `hit${d ? '' : ' held'}${nos.has(String(c)) ? ' above' : ''}${k < 1 ? ' dim' : ''}`) }
+      for (const { c, all } of lands.values()) { const d = all.reduce((n, h) => n + h.dmg, 0), k = Math.max(...all.map((h) => h.k)); tag(sc.flat(c), hers(c) ? sc.UP : 4, d ? `−${d}` : `${all.reduce((n, h) => n + (h.stopped ?? 0), 0)} held`, `hit${d ? '' : ' held'}${!nos.has(String(c)) ? '' : all.every((h) => h.beyond) ? ' below' : ' above'}${k < 1 ? ' dim' : ''}`) }
       // where everybody goes, and after that where they may
       for (const [id, q] of start) {
         if (id === 'me') continue
@@ -157,8 +157,8 @@ export function mountTable(root, toy, words = {}, options = {}) {
       }
       // where she will be, and after that
       const at1 = after.get('me'), at2 = later?.get('me'), here = f.seen.me, moved = (p, q) => !same(p.at, q.at) || p.face !== q.face
-      if (at2 && moved(at1, at2)) { outline(low, at2.cells, YOU, 0.55 * one('me'), { w: 2, dash: 10, wash: 0.04 }); const [x, z, t] = bow(at2); low.tip([x, z], t, 24, YOU, 0.8); tag(astern(x, z, t), 0, 'the turn after', 'when two') }
-      if (moved(here, at1)) { outline(low, at1.cells, YOU, one('me'), { w: 3.4, wash: 0.1 }); const [x, z, t] = bow(at1); low.tip([x, z], t, 30, WHITE, 0.95); tag(astern(x, z, t), 0, 'next turn', 'when') }
+      if (!options.ahead && at2 && moved(at1, at2)) { outline(low, at2.cells, YOU, 0.55 * one('me'), { w: 2, dash: 10, wash: 0.04 }); const [x, z, t] = bow(at2); low.tip([x, z], t, 24, YOU, 0.8); tag(astern(x, z, t), 0, 'the turn after', 'when two') }
+      if (!options.ahead && moved(here, at1)) { outline(low, at1.cells, YOU, one('me'), { w: 3.4, wash: 0.1 }); const [x, z, t] = bow(at1); low.tip([x, z], t, 30, WHITE, 0.95); tag(astern(x, z, t), 0, 'next turn', 'when') }
     }
     for (const q of V.me.on ?? []) tag(sc.flat(q.cell), sc.UP, `${esc(cards[q.id]?.short ?? cards[q.id]?.name ?? q.id)}${q.n != null ? `<b>${q.n}</b>` : ''}`, 'on')
     if (!busy) for (const q of [...V.foes, ...(V.small ?? [])]) tag(sc.flat(q.at), -14, q.hull, `hp${q.mine ? ' mine' : ''}${focus && focus !== q.id ? ' dim' : ''}`)
@@ -216,13 +216,13 @@ export function mountTable(root, toy, words = {}, options = {}) {
   const keyOf = (k) => k.hot ?? (k.to?.wheel ? HOT.wheel[k.to.wheel] : k.to?.side && k.kind === 'fire' ? HOT.side[k.to.side] : /ahead/i.test(k.text) ? 'W' : '')
   function dress() {
     top.innerHTML = `<button data-do="menu">Menu</button><div class="tb-hull"><i></i><b>${V.me.hull}</b><small>of ${V.me.hullMax} ${esc(her)}</small></div><span class="tb-turn">Turn ${V.turn}</span>${V.clock ? `<span class="tb-clock${V.clock.left < 4 ? ' near' : ''}">${esc(words.clock?.(V.clock.left) ?? `${V.clock.left} to go`)}</span>` : ''}${words.turn ? '<button data-do="how" title="How a turn goes">?</button>' : ''}`; gauge()
-    first.textContent = V.turn === 1 && !guide && !V.me.sides ? words.first ?? '' : ''
+    first.textContent = V.note ?? (V.turn === 1 && !guide && !V.me.sides ? words.first ?? '' : '')
     left.innerHTML = `<section class="tb-orders"><h3>Orders${V.crew ? `<span class="pips">${Array.from({ length: V.crew[1] }, (_, i) => `<i class="${i < V.crew[0] ? 'on' : ''}"></i>`).join('')}</span>` : ''}</h3>${standing.map((k) => `<button data-key="${esc(k.key)}" ${k.to?.wheel ? `data-wheel="${k.to.wheel}"` : ''} ${legal.some((q) => q.key === k.key) ? '' : 'disabled'}>${esc(k.text)}<kbd>${keyOf(k)}</kbd></button>`).join('')}</section>${rules.deals ? D.length && rows() || '' : '<section class="tb-way"></section>'}`; way()
     const undoes = past.at(-1), can = legal.some((k) => k.kind === 'end')
     right.innerHTML = `<button data-do="undo" ${undoes ? '' : 'disabled'}>${undoes ? `Undo ${esc(undoes.text)}` : 'Nothing to undo'}</button><button class="tb-end" data-do="end" ${can ? '' : 'disabled'}><b>End turn</b><span></span></button>`; cost()
     const n = V.hand?.length ?? 0; hand.style.setProperty('--n', n + (V.fleet?.length ?? 0) * 0.8)
     const boats = (V.fleet ?? []).map((c) => { const w = cards[c.id] ?? { name: c.id }; return `<div class="card boat${legal.some((k) => k.card === c.uid) ? '' : ' fixed'}${lifted === c.uid ? ' up' : ''}" data-uid="${c.uid}" style="--tone:${w.tone ?? '#3f6fa8'}"><header>${esc(w.name)}</header><p>${esc(w.text)}</p><footer>${c.at ? `at ${esc(c.at)}` : esc(w.goes ?? '')}</footer></div>` }).join('')
-    hand.innerHTML = boats + (V.hand ?? []).map((c, i) => { const w = cards[c.id] ?? { name: c.id, text: '' }, can = legal.some((k) => k.card === c.uid); return `<div class="card${can ? '' : ' off'}${lifted === c.uid ? ' up' : ''}${w.text.length > 66 ? ' long' : ''}" data-uid="${c.uid}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${esc(w.goes ?? '')}<kbd>${i + 1}</kbd></footer></div>` }).join('') + (V.piles ? `<div class="piles"><span>${V.piles.draw} to draw</span><span>${V.piles.spent} spent</span></div>` : '')
+    hand.innerHTML = boats + (V.hand ?? []).map((c, i) => { const w = { ...(cards[c.id] ?? { name: c.id, text: '' }), ...c.as }, can = legal.some((k) => k.card === c.uid); return `<div class="card${c.as ? ' as' : ''}${can ? '' : ' off'}${lifted === c.uid ? ' up' : ''}${w.text.length > 66 ? ' long' : ''}" data-uid="${c.uid}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${esc(w.goes ?? '')}<kbd>${i + 1}</kbd></footer></div>` }).join('') + (V.piles ? `<div class="piles"><span>${V.piles.draw} to draw</span><span>${V.piles.spent} spent</span></div>` : '')
     const take = legal.filter((k) => k.kind === 'take'); if (take.length) ask(take)
     about()
   }
@@ -239,7 +239,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
   function about() {
     if (hot && !busy && gaze === null) {
       const q = V.me.sides.find((s) => s.side === hot), i = V.me.sides.indexOf(q), who = V.foes.filter((b) => rules.before(S)[b.id]?.includes(hot)), fresh = q.on.filter((c) => c.fresh).length, n = q.on.length - fresh
-      info.hidden = false; info.innerHTML = `<h3>${esc(hot[0].toUpperCase() + hot.slice(1))}<span>${q.brings || ''}</span></h3><p>${n ? `${n} ready${fresh ? `, ${fresh} new` : ''}.` : fresh ? `${fresh} new, ready next turn.` : 'Empty.'} ${who.length ? `Before it: ${who.map((b) => `${esc(kinds[b.kind]?.name ?? b.kind)} ${b.hull}`).join(', ')}.` : 'Nobody before it now.'}${i % 3 ? '' : ' Hits here count double.'}</p>${n ? `<p class="does">${q.fires ? 'Press to hold.' : `Press to fire: ${q.brings} to each in its lane.`}</p>` : ''}`; return
+      info.hidden = false; info.innerHTML = `<h3>${esc(hot[0].toUpperCase() + hot.slice(1))}<span>${q.brings || ''}</span></h3><p>${n ? `${n} ready${fresh ? `, ${fresh} from next turn (dashed)` : ''}.` : fresh ? `${fresh} from next turn (dashed).` : 'Empty.'} ${who.length ? `Before it: ${who.map((b) => `${esc(kinds[b.kind]?.name ?? b.kind)} ${b.hull}`).join(', ')}.` : 'Nobody before it now.'}${i % 3 ? '' : ' Hits here count double.'}</p>${n ? `<p class="does">${q.fires ? 'Press to hold.' : `Press to fire: ${q.brings} to each in its lane.`}</p>` : ''}`; return
     }
     const bolted = words.parts ? V.me.parts ?? [] : [], shown = focus?.startsWith('part:') ? [bolted[Number(focus.slice(5))]] : !focus && V.turn === 1 && !past.length ? bolted : [] // named once, as the fight begins
     if (shown.length) { info.hidden = false; info.innerHTML = shown.map((q) => `<h3>${esc(words.parts[q.id].name)}<span>row ${q.row ?? ''}</span></h3><p>${esc(words.parts[q.id].text)}</p>`).join(''); return }

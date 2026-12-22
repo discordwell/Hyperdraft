@@ -93,6 +93,9 @@ export function play(p, motion, o = {}) {
   return p.queue = p.queue.then(() => new Promise((done) => { p.act = { ...DO[motion](p, o), t0: null, done } }))
 }
 
+/** On the ice there lies no shadow of the sun: for a toy in which her shadow is a rule, and drawn by it. */
+export function cast(on) { U.uCast.value = on ? 1 : 0 }
+
 // ---------------------------------------------------------------- one picture
 export function frame(camera, seconds) {
   const dt = clamp(seconds - clock, 0, 0.1), m = camera.matrixWorld.elements, { sun, scene } = space; clock = seconds; U.uT.value = seconds; U.uOn.value = she ? 1 : 0

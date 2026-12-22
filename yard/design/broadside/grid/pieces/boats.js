@@ -140,7 +140,7 @@ function lie(p, dt) {
 function jet(p, s, on) { let old; const sway = 0.12 * Math.sin(clock * 0.8 + s + p.seed); for (let i = 0; i <= 9; i++) { const q = i / 9, w = at(p, 5 + 15 * q, 4.4 + 26 * q * (1 - q), s * (2.3 + 13 * q ** 1.5 * (1 + sway))); if (old) light.streak(w, old, lerp(0.8, 2.5, q) * size, '#d8f6ff', on * (0.75 - 0.5 * q), 1.25); old = w } light.glow(old, 7 * size, '#bfefff', 0.5 * on * (0.8 + 0.2 * Math.sin(clock * 9 + s)), { core: 0 }) }
 /** Her tug leans on her at u along her, on the side v is on: in the water, its bow to her. Where her pipes would hide it, it lies further out on its lines. */
 export function beside(p, she, { x: u, z: v }) {
-  const s = Math.sign(v) || 1, far = look.lengthSq() > 0 && local(she, look.x, look.z)[1] * s < 0, w = she.localToWorld(V(u, 0, s * (Math.max(0, flank(u)) + (far ? 58 : 24))))
+  she.updateWorldMatrix(true, false); const s = Math.sign(v) || 1, far = look.lengthSq() > 0 && local(she, look.x, look.z)[1] * s < 0, w = she.localToWorld(V(u, 0, s * (Math.max(0, flank(u)) + (far ? 58 : 24))))
   return pose(p, { x: w.x, z: w.z, turn: s * Math.PI / 2 * -1 - she.rotation.y })
 }
 /** her tug has a line on her, bow and stern */

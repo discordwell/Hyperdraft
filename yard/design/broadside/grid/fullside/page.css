@@ -12,4 +12,4 @@
 .phone .tag.chip{min-width:20px;padding:0 3px 1px;border-width:1px;border-radius:4px}.phone .tag.chip i{display:none}.phone .tag.chip b{font-size:16px}.phone .tag.side b{font-size:24px}.phone .tag.side span{font-size:11px}.phone .tb .tag.side button,.phone .tag.side button{padding:3px 8px}.phone .tag.needs{translate:0 -17px}.phone .tag.needs b{min-width:16px;padding:0 4px;font-size:14px;line-height:16px}.phone .tag.needs span{font-size:11px;line-height:16px;padding:0 5px 0 3px}.phone .tag.needs.comes{translate:calc(50% - 12px) 0}.phone .tag.needs.comes b{line-height:13px;border-width:1px}.phone .tag.fly.shot{font-size:28px}
 .tag.needs.falls b{background:#ffe39a;color:#2c2104}.tag.weak:not(.fly){margin-top:34px;padding:5px 8px;border-radius:5px;background:#e8edf5;color:#14203a;font-size:15px}.phone .tag.weak:not(.fly){margin-top:20px;font-size:12px;padding:3px 5px}
 
-.tb-first{bottom:164px}.phone .tb-first{bottom:90px}
+.tb-first{bottom:164px}.phone .tb-first{bottom:108px}

@@ -61,3 +61,8 @@ test('an order that ends the fight has a future that says so, and no turn after 
   const rules = { see: () => ({ me: { hull: 5 }, foes: [] }), over: () => 'won', legal: () => [], step: () => { throw new Error('it is over') }, now: (s) => s, guess: (s) => s }
   const f = future(rules, {}); assert.equal(f.over, 'won'); assert.deepEqual(f.turns, []); assert.equal(f.cost, 0)
 })
+
+test('a torpedo that reaches her strikes and all its hits are shown, however many of her cards it finds', () => { // in Full Side it finds three, and six lights once went out with nothing seen
+  const hit = (x) => ({ t: 'hit', by: 'f9', to: 'me', dmg: 2, stopped: 0, cell: [x, 6] }), list = acts([{ t: 'held', id: 'f9', by: 'me' }, hit(5), hit(6), hit(7), { t: 'gone', id: 'f9', at: [6, 6], why: 'spent' }], [{ id: 'me', at: [6, 6] }, { id: 'f9', at: [6, 8] }])
+  assert.deepEqual(list.map((a) => a.do), ['strike']); assert.equal(list[0].does.length, 4)
+})
