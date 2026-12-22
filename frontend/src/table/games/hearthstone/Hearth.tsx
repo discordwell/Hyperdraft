@@ -49,7 +49,7 @@ export function Stones({ who, side, trough }: { who: 'you' | 'foe'; side: Side; 
       })}
     </>
   );
-  return who === 'you' ? <Place name="hearth" className="hs-trough" data-who={who} style={at(trough)} label="Your hearth">{inside}</Place>
+  return who === 'you' ? <Place name="hearth" exact className="hs-trough" data-who={who} style={at(trough)} label="Your hearth">{inside}</Place>
     : <div className="hs-trough" data-who={who} style={at(trough)}>{inside}</div>;
 }
 
@@ -81,7 +81,7 @@ export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
   const mouth = (h * 0.44 + (40 * w) / 300) / h;
   return (
     <Place
-      name="hearth" className="hs-kiln" style={at(layout.kiln)} label="The kiln: burn a card here"
+      name="hearth" exact className="hs-kiln" style={at(layout.kiln)} label="The kiln: burn a card here"
       data-fire={aim === 'place:hearth' && open('place:hearth') ? 'roars' : takes ? 'burns' : 'glows'} data-calls={hold && open('place:hearth') ? '' : undefined}
       onClick={() => {
         if (hold || !table.yours) return;

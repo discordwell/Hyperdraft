@@ -1,5 +1,5 @@
 /** The board: a wall with three windows, two hearths, a table before it with your hand on it, and the kiln. */
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { BoardProps } from '../../module';
 import { Choice, Controls, Hand, MoveButton, Place, Thing, usePlay } from '../../kit';
 import { useBaked } from './bake';
@@ -95,6 +95,11 @@ export function Table({ board }: BoardProps<Hearthstone>) {
     watch.observe(box);
     return () => watch.disconnect();
   }, []);
+  // On the table itself, so that a card held over the board is cut to the same measure.
+  useLayoutEffect(() => {
+    const table = own.current?.closest<HTMLElement>('.t-table');
+    for (const [name, value] of [['--u', `${l.u}px`], ['--t-card-w', `${l.card[0] * l.u}px`], ['--pane-w', String(l.pane[0])]]) table?.style.setProperty(name, value);
+  }, [l]);
   const dpr = typeof devicePixelRatio === 'number' ? Math.min(2, devicePixelRatio) : 1, k = Math.round(l.u * dpr * 100) / 100;
   const mulligan = board.phase === 'mulligan';
   const { window: w, half, pane } = l;
@@ -104,11 +109,10 @@ export function Table({ board }: BoardProps<Hearthstone>) {
       className="hs-field" job={{ what: 'field', whose, w: half[whose].w, h: half[whose].h, k, rise: whose === 'foe' ? w.rise : 0, quarry: l.quarry }}
     />
   );
-  const style = useMemo(() => ({ '--u': `${l.u}px`, '--pane-w': pane[0], '--pane-h': pane[1], '--t-card-w': `calc(${l.card[0]} * var(--u))`, '--card-h': `calc(${l.card[1]} * var(--u))` } as CSSProperties), [l, pane]);
   const inner = (whose: 'you' | 'foe'): CSSProperties => ({ top: `${((half[whose].y - w.y) / w.h) * 100}%`, height: `${(half[whose].h / w.h) * 100}%` });
   return (
     <Scale.Provider value={k}>
-      <div ref={own} className="hs" data-phone={l.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined} style={style}>
+      <div ref={own} className="hs" data-phone={l.phone ? '' : undefined} data-sun={board.active} data-phase={board.phase} data-aim={hold && aim === 'place:hearth' ? 'hearth' : undefined}>
         <Wall l={l} />
         <Light l={l} board={board} />
         {(['foe', 'you'] as const).map((who) => <Hero key={who} who={who} side={board[who]} layout={l} />)}
@@ -130,7 +134,7 @@ export function Table({ board }: BoardProps<Hearthstone>) {
         {(['foe', 'you'] as const).map((who) => <Piles key={who} who={who} side={board[who]} layout={l} />)}
         <Kiln side={board.you} layout={l} />
         {mulligan ? <Opening board={board} /> : (
-          <Place name="hand" className="hs-hand" style={at(l.hand)} label="Your hand">
+          <Place name="hand" exact className="hs-hand" style={at(l.hand)} label="Your hand">
             <Hand fan={l.phone ? 10 : 5}>{(c) => <HandCard id={c.id} />}</Hand>
           </Place>
         )}

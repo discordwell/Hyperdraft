@@ -444,7 +444,10 @@ def _segment_step(game: Any) -> bool:
             _decide_choice(game, choice)
         else:
             tm._end_cleanup()
-            _go(cur, "turn_end")
+            if run_sync(tm.triggered_in_cleanup()):
+                _open_window(game, "cleanup")
+            else:
+                _go(cur, "turn_end")
     elif seg == "turn_end":
         run_sync(tm._emit_turn_end())
         tm.current_player_index = (tm.current_player_index + 1) % len(tm.turn_order)

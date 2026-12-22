@@ -5460,8 +5460,6 @@ TEMPORAL_HORIZONS_CARDS = {
     "Chronowarden, Reader of Fates": CHRONOWARDEN_READER_OF_FATES,
 }
 
-print(f"Loaded {len(TEMPORAL_HORIZONS_CARDS)} Temporal Horizons cards")
-
 
 # =============================================================================
 # CARDS EXPORT

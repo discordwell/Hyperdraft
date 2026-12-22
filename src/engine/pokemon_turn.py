@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 from enum import Enum, auto
 
+from . import faults
 from .types import (
     GameState, Event, EventType, ZoneType, CardType
 )
@@ -554,11 +555,8 @@ class PokemonTurnManager(TurnManager):
 
         # Execute card effect
         if obj.card_def and obj.card_def.resolve:
-            effect_events = obj.card_def.resolve(
-                Event(type=event_type, payload={'card_id': card_id, 'player': player_id}, source=card_id),
-                self.state
-            )
-            for ev in (effect_events or []):
+            played = Event(type=event_type, payload={'card_id': card_id, 'player': player_id}, source=card_id)
+            for ev in faults.effect(self.state, card_id, "effect", obj.card_def.resolve, played, self.state):
                 if self.pipeline:
                     self.pipeline.emit(ev)
                 events.append(ev)
@@ -754,7 +752,7 @@ class PokemonTurnManager(TurnManager):
             self.pipeline.emit(ability_event)
         events.append(ability_event)
 
-        effect_events = effect_fn(pokemon, self.state)
+        effect_events = faults.effect(self.state, pokemon_id, "ability", effect_fn, pokemon, self.state)
         if once_per_turn:
             pokemon.state.ability_used_this_turn = True
         for ev in (effect_events or []):

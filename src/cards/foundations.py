@@ -8372,12 +8372,19 @@ def ordeal_of_nylea_setup(obj: GameObject, state: GameState) -> list[Interceptor
 # --- VIZIER OF THE MENAGERIE ---
 # Look at top card any time / May cast creatures from top / Spend any mana to cast creatures.
 # Phase 5b sweep: grant continuous permission to cast the top card of the
-# controller's library (the cast-permission framework gates this to creatures
-# via the engine's spell-type check at cast time only when wired with a card
-# filter; full cost-type override "any mana" remains an engine gap).
+# controller's library when it is a creature ("any mana" for the cost remains
+# an engine gap).
 def vizier_of_the_menagerie_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
     from src.cards.interceptor_helpers import make_castable_from_library_top
-    return make_castable_from_library_top(obj)
+    [permission] = make_castable_from_library_top(obj)
+    on_top = permission.filter
+
+    def a_creature_on_top(event, state):
+        card = state.objects.get(event.payload.get("card_id"))
+        return card is not None and CardType.CREATURE in card.characteristics.types and on_top(event, state)
+
+    permission.filter = a_creature_on_top
+    return [permission]
 
 
 # --- AYLI, ETERNAL PILGRIM ---

@@ -14,6 +14,8 @@ from itertools import combinations_with_replacement, islice, product
 from typing import Any, Callable, NamedTuple, Optional
 from enum import Enum
 
+from .queries import get_colors, get_power, get_subtypes, get_supertypes, get_types, has_ability, is_creature
+from .steady import kept
 from .types import CardType, Color, Event, EventType, GameState, ZoneType
 
 # Type alias: a restriction is a predicate over a "card-like" object (typically
@@ -723,7 +725,6 @@ def matches(obj, phrase: str, state: GameState, plural: bool = False) -> bool:
     is plural ("untapped Elves" -> Elf). After "with" comes a keyword
     ("flying"), "power N or greater" or "a(n) <kind> counter [on it]".
     """
-    from .queries import get_power, get_subtypes, get_supertypes, get_types, has_ability
     names, _, quality = phrase.strip().partition(' with ')
     words = names.split()
     if not words:
@@ -898,7 +899,6 @@ def _read_mana_text(text: str, source_name: str) -> Optional[_ManaText]:
 
 
 def _colours_among_permanents(player_id: str, state: GameState) -> tuple[ManaType, ...]:
-    from .queries import get_colors
     battlefield = state.zones.get('battlefield')
     colours = {
         colour.value
@@ -912,7 +912,6 @@ def _colours_among_permanents(player_id: str, state: GameState) -> tuple[ManaTyp
 def _exiled_cards_colours(obj, state: GameState) -> tuple[ManaType, ...]:
     """The colours among the cards ``obj`` exiled that are still in exile
     (``obj.state.exiled_with_source``)."""
-    from .queries import get_colors
     colours = {
         colour.value
         for card_id in obj.state.exiled_with_source
@@ -923,6 +922,11 @@ def _exiled_cards_colours(obj, state: GameState) -> tuple[ManaType, ...]:
 
 
 def mana_abilities(obj, player_id: str, state: GameState) -> list[ManaAbility]:
+    """The mana abilities ``obj`` has now, read for ``player_id`` (``_mana_abilities``)."""
+    return kept(state, ("mana abilities", obj.id, player_id), _mana_abilities, obj, player_id, state)
+
+
+def _mana_abilities(obj, player_id: str, state: GameState) -> list[ManaAbility]:
     """The mana abilities ``obj`` has now, read for ``player_id``.
 
     Each is a text ability with {T} in its cost and an effect that adds mana
@@ -1022,7 +1026,10 @@ def summoning_sick(obj, state: GameState) -> bool:
     it entered at the current timestamp and the flag is set; a harness
     clears the flag to call a creature established.
     """
-    from .queries import has_ability, is_creature
+    return kept(state, ("sick", obj.id), _summoning_sick, obj, state)
+
+
+def _summoning_sick(obj, state: GameState) -> bool:
 
     if not is_creature(obj, state):
         return False
@@ -1194,6 +1201,10 @@ class ManaSystem:
         return self.pools[player_id]
 
     def _auto_pay_abilities(self, obj, player_id: str) -> tuple[AutoPayAbility, ...]:
+        """The ways auto-pay may tap ``obj`` now (``_read_auto_pay_abilities``)."""
+        return kept(self.state, ("auto-pay", obj.id, player_id), self._read_auto_pay_abilities, obj, player_id)
+
+    def _read_auto_pay_abilities(self, obj, player_id: str) -> tuple[AutoPayAbility, ...]:
         """The ways auto-pay may tap ``obj`` now: its mana abilities read
         exactly, those that cost the same and spend alike as one, the cheapest
         first (a source is tapped for one of them).
@@ -1259,7 +1270,6 @@ class ManaSystem:
         names none) outside ``exclude``, so a land animated this turn is a
         creature. A creature that came under the player's control this turn
         may be tapped this way: CR 302.6 stops only its own {T}."""
-        from .queries import get_types
 
         battlefield = self.state.zones.get('battlefield')
         return [
@@ -1274,6 +1284,9 @@ class ManaSystem:
         """What auto-pay may tap now: the player's untapped lands, then their
         other untapped permanents, leaving out summoning-sick creatures, each
         with the ways it may be tapped (``_auto_pay_abilities``)."""
+        return kept(self.state, ("mana sources", player_id), self._untapped_mana_sources, player_id)
+
+    def _untapped_mana_sources(self, player_id: str) -> list[LandManaSource]:
         from .queries import is_creature
 
         sources: list[LandManaSource] = []

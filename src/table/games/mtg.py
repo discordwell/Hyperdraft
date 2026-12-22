@@ -166,7 +166,6 @@ class MagicTable(TableGame):
 
     def deal(self, setup: Setup) -> Dealt:
         def start(game: Any) -> None:
-            game.state.options.auto_resolve_triggers = False  # an ability waits on the stack, where it can be answered
             P.PORT.start(game)
             for seat in {setup.you, setup.guest} - {None}:
                 sit(game, list(game.state.players)[seat])
