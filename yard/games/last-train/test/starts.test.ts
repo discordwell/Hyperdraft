@@ -64,7 +64,7 @@ describe("the Slag Run, opened by itself", () => {
   it("says after it how many carriages a new run has", () => {
     const words = ["no", "one", "two", "three", "four", "five", "six"];
     const said = (story.strings ?? []).find((t) => t.path === "start/slag/run")!.text;
-    expect(said).toContain(`A run starts with ${words[(newRun(game, { seed: seed(7), difficulty: "regular" }).run.mech[TRAIN] as unknown as TrainRun).flatcars]} bare carriages`);
+    expect(said).toContain(`A run starts with ${words[(newRun(game, { seed: seed(7), difficulty: "regular" }).run.mech![TRAIN] as unknown as TrainRun).flatcars]} bare carriages`);
   });
 
   it("goes on up Act 2's line once it is won", () => {
