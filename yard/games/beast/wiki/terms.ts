@@ -633,6 +633,7 @@ export const terms: GameTerms = {
         "Once in the cage, a thing pushes the bars with its own push, shown on it.",
         // W1 r1, looker-rules F5: a thing's push is its own, whatever its class (the Director is Safe and pushes 22).
         "Its push is its own, whatever its class.",
+        "Some push harder or softer for what you do or for who is in there with them, and it says how on them.",
         "A thing pushes half as hard once a turn, however many cards say so.",
         "In the cage every point of panic pushes the bars one harder.",
         "As your turn ends, the door shuts if the bars cover the push in the cage.",
@@ -664,6 +665,7 @@ export const terms: GameTerms = {
       page: [
         "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it.",
         "Some things make another wait, or wait themselves. A thing that waits stays out at its nerve, more Fright on it is panic, and it runs in the moment it's let go.",
+        "Some go along with another as it runs in, whatever their Fright, and it says so on them.",
         "No card can aim at a thing in the cage.",
         "As your turn ends, the door shuts on everything in the cage if your bars cover their push. If the bars are short, you hold the door or the cage bursts.",
         "Nothing is in the cage during the things' turn.",
@@ -680,6 +682,7 @@ export const terms: GameTerms = {
       short: "The cage's door. When it shuts, everything in the cage goes into one cell, out of the fight, and a new cage stands.",
       page: [
         "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight.",
+        "Some get out as the door shuts, and you see which before you end your turn.",
         "The cell takes every bar, and a new cage stands.",
         "If the bars are short, you hold the door or the cage bursts.",
       ],
@@ -767,6 +770,7 @@ export const terms: GameTerms = {
       short: "When the card has done its act, everything not shut in takes its Loud number as Fright, its own target too.",
       page: [
         "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too.",
+        "Some things do not hear it, and it says when on them.",
         "A loud card makes the cage harder to hold: its Loud is panic on what is in there, and each point needs one more bar.",
       ],
       rules: ["cage.loud"],
@@ -786,7 +790,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["loose"],
       short: "In the room: not in the cage and not shut in a cell.",
-      page: ["A card you aim can go on any loose thing."],
+      page: ["A card you aim can go on any loose thing, and something else may step in front of it."],
       rules: ["cage.picks"],
     }),
     row({
