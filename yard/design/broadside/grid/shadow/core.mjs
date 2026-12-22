@@ -22,7 +22,7 @@ export const FOES = {
   chaser: { size: 3, wide: 1, go: 4, hits: 2, reach: 3, every: 2, worth: 12 },
   freighter: { size: 4, wide: 2, go: 3, hits: 2, reach: 3, every: 2, both: 1, worth: 25 },
   ferry: { size: 5, wide: 2, go: 3, hits: 6, reach: 6, every: 2, clears: 1, worth: 30 },
-  laden: { size: 7, wide: 2, go: 3, hits: 2, reach: 3, every: 2, both: 1, worth: 40, as: 'freighter' }, // the same, full of ice: a full side of Charges does not do it
+  laden: { size: 7, wide: 2, go: 3, hits: 2, reach: 3, every: 2, both: 1, worth: 40, as: 'freighter', throws: 3, ice: 1 }, // the same, full of ice, and that is what it throws: 1 less after each time it fires, three times (the lead, 2026-12-22: a fight may not stand still). No card and no Tug stops the ice, or waiting costs nothing and every deck wins alike
   depot: { size: 5, wide: 2, go: 0, hits: 3, reach: 99, every: 4, sends: 1, worth: 25 },
 }
 /** count: what it brings when it goes off. No count: it never fires. */
@@ -112,15 +112,17 @@ export function newFight(seed, foes, { deck, lights = RULES.lights, parts = [], 
   settle(s)
   return s
 }
-const foe = (s, kind, x, y, face) => ({ id: s.next++, kind, x, y, face, held: 0, pulled: 0, aims: 0, count: s.next % 2, took: 0, to: null })
-export const bodyOf = (f) => ({ id: fid(f), kind: f.kind, n: f.id, at: midOf(f), face: f.face, facing: [...D[f.face]], cells: cellsOf(f), hull: FOES[f.kind].size, hullMax: FOES[f.kind].size, big: f.kind === 'laden' ? 3.5 : FOES[f.kind].wide === 2 ? 3.1 : 2.1 })
+const foe = (s, kind, x, y, face) => ({ id: s.next++, kind, x, y, face, held: 0, pulled: 0, aims: 0, count: s.next % 2, took: 0, thrown: 0, to: null })
+/** What must reach it this turn. They fire before she does, so what it throws now is gone from it by then. */
+export const sizeOf = (f, soon = 0) => FOES[f.kind].size - Math.min(FOES[f.kind].throws ?? 0, f.thrown + soon)
+export const bodyOf = (f) => ({ id: fid(f), kind: f.kind, n: f.id, at: midOf(f), face: f.face, facing: [...D[f.face]], cells: cellsOf(f), hull: sizeOf(f, f.aims ? 1 : 0), hullMax: FOES[f.kind].size, throws: !!f.aims && sizeOf(f) > sizeOf(f, 1), big: f.kind === 'laden' ? 3.5 : FOES[f.kind].wide === 2 ? 3.1 : 2.1 })
 export const smallOf = (p) => ({ id: `s${p.id}`, kind: p.kind, n: p.id, at: [p.x, p.y], face: p.face, facing: [...D[p.face]], cells: [[p.x, p.y]], hull: 1, hullMax: 1, mine: !!p.mine, big: 1.4 })
 
 // ---------------------------------------------------------------- hits
 /** What reaches a foe in one turn is added up. Its size wrecks it; less has done nothing when the turn is over. */
 function reach(s, f, n, by, at = midOf(f)) {
   if (n <= 0 || !s.foes.includes(f)) return
-  f.took += n; const { size } = FOES[f.kind]
+  f.took += n; const size = sizeOf(f)
   say({ t: 'hit', by, to: fid(f), dmg: f.took >= size ? size : 0, stopped: 0, n, took: f.took, size, cell: at })
   if (f.took >= size) gone(s, f, 'destroyed')
 }
@@ -130,10 +132,10 @@ function sunk(s, p, why = 'destroyed') { // a small ship of hers, or a torpedo
   say({ t: 'gone', id: `s${p.id}`, at: [p.x, p.y], why })
 }
 /** A shot that flies along face `way` and lands on her cell [x, y]: at bow or stern it costs lights, on a bay the card there takes it whole. */
-function hitHer(s, x, y, way, n, by, { clears = 0, through = 0 } = {}) {
+function hitHer(s, x, y, way, n, by, { clears = 0, through = 0, ice = 0 } = {}) {
   const [dx, dy] = D[s.face], t = (x - s.x) * dx + (y - s.y) * dy, rel = (way - s.face + 4) % 4, across = rel % 2 === 1, b = across ? (rel === 1 ? 0 : 3) + bayAt(t) : -1
   const e = { t: 'hit', by, to: 'me', cell: [x, y], bay: b, dmg: 0, stopped: 0, card: null, lost: false }
-  if (across && s.tugs[b]) { const q = s.tugs[b]; q.holds--; e.card = 'tug'; e.stopped = n; if (q.holds <= 0) { s.tugs[b] = null; s.pile.push(q.card); e.lost = true } say(e); return }
+  if (across && s.tugs[b] && !ice) { const q = s.tugs[b]; q.holds--; e.card = 'tug'; e.stopped = n; if (q.holds <= 0) { s.tugs[b] = null; s.pile.push(q.card); e.lost = true } say(e); return }
   if (across && s.bays[b] && !through) {
     e.card = s.bays[b].card; e.stopped = n
     if (has(s, 'doors') && fullSide(s, b - (b % 3)) && !(s.shut & (b < 3 ? 1 : 2))) { s.shut |= b < 3 ? 1 : 2; e.doors = true }
@@ -240,7 +242,7 @@ function won(s) { if (!s.over && !s.foes.length && !s.late.length) s.over = 'won
 
 function bombers(s) { // 4 spaces a turn to the biggest foe; beside it they hit it for 2
   for (const p of s.boats.slice()) {
-    const f = s.foes.slice().sort((a, b) => FOES[b.kind].size - FOES[a.kind].size || a.id - b.id)[0]; if (!f) return
+    const f = s.foes.slice().sort((a, b) => sizeOf(b) - sizeOf(a) || a.id - b.id)[0]; if (!f) return
     const away = (x, y) => Math.min(...cellsOf(f).map(([a, b]) => Math.abs(a - x) + Math.abs(b - y))); let k = 0
     for (; k < 4 && away(p.x, p.y) > 1; k++) {
       const g = grid(s), to = D.map(([dx, dy], face) => ({ x: p.x + dx, y: p.y + dy, face })).filter((q) => free(g, q.x, q.y, 1)).sort((a, b) => away(a.x, a.y) - away(b.x, b.y))[0]
@@ -285,11 +287,12 @@ function shoot(s, f) {
     if (near?.p) { say({ t: 'shot', id: fid(f), cells: [], at: [near.p.x, near.p.y] }); sunk(s, near.p); return }
     if (near) { const { at } = tugOf(s, near.b); say({ t: 'shot', id: fid(f), cells: [], at }); hitHer(s, ...at, (s.face + (near.b < 3 ? 1 : 3)) % 4, 1, fid(f)); return }
   }
+  const ice = K.throws && f.thrown++ < K.throws ? K.ice : 0
   let lines = lineOf(f, grid(s)); if (!K.both && lines.length > 1) lines = [lines.sort((a, b) => (b.v ? 100 - b.far : 0) - (a.v ? 100 - a.far : 0))[0]]
   const through = RULES.wake && inWake(s, f)
   for (const { v, x, y, cells } of lines) {
     say({ t: 'shot', id: fid(f), cells, at: v ? [x, y] : null })
-    if (v === 1) hitHer(s, x, y, f.face, K.hits, fid(f), { clears: K.clears, through })
+    if (v === 1) hitHer(s, x, y, f.face, ice || K.hits, fid(f), { clears: K.clears, through: through || ice, ice })
     else if (v >= 70) { const p = s.torps[v - 70]; if (p) sunk(s, p) } else if (v >= 40) { const p = s.boats[v - 40]; if (p) sunk(s, p) } else if (v >= 10) reach(s, s.foes[v - 10], K.hits, fid(f), [x, y])
     if (s.over) return
   }

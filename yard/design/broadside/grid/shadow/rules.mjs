@@ -5,13 +5,13 @@ import { B, CARDS, FOES, ROWS, RULES, W, asNow, bodyOf, canFire, canLay, canPull
 export const GRID = 'square'
 const n = (k, card) => Array(k).fill(card)
 export const OPEN = [8, 5.8, 0.76]
-// Counted with THREE, 22 December: about 9 turns for the first, 10 for the two in the middle, 10 to 14 for the two last ones with a deck that is up to them.
+// Counted with THREE, 22 December: about 9 turns for the first, 10 for the two in the middle, 8 to 10 for the two last ones.
 export const FOES_OF = {
   morning: [[0, 'toll', 10, 3, 1], [0, 'freighter', 12, 8, 2], [2, 'chaser', -7, -4, 0], [3, 'toll', 9, 0, 2]],
   ferries: [[0, 'ferry', 12, 2, 2], [0, 'freighter', 8, 6, 3], [1, 'chaser', -7, -4, 0], [2, 'ferry', 8, 5, 3], [2, 'toll', 8, 0, 2]],
   depot: [[0, 'depot', 8, 7, 2], [0, 'freighter', 9, -2, 2], [0, 'toll', 8, 1, 2], [1, 'chaser', -7, -5, 0], [2, 'toll', 8, 3, 2], [3, 'freighter', 8, -4, 2]],
   convoy: [[0, 'laden', 10, 3, 2], [1, 'toll', 8, 0, 2], [2, 'chaser', -7, -4, 0], [3, 'laden', 9, -4, 2], [5, 'laden', 9, 3, 2]],
-  last: [[0, 'depot', 8, 8, 2], [0, 'laden', 9, -3, 2], [1, 'toll', 8, 0, 1], [2, 'chaser', -7, 5, 0], [3, 'laden', 8, -4, 2], [4, 'toll', 8, 0, 2]],
+  last: [[0, 'depot', 8, 8, 2], [0, 'laden', 9, -3, 2], [1, 'chaser', -7, 5, 0], [2, 'laden', 8, -4, 2], [4, 'laden', 9, 3, 2]],
 }
 export const LINEUPS = Object.keys(FIGHTS).map((id) => ({ id, name: FIGHTS[id].name, about: FIGHTS[id].asks }))
 export const DECKS = {

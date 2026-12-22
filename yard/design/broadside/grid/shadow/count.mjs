@@ -1,8 +1,8 @@
 // Counts on whole fights, faster than ../players/table.mjs because it plays core.mjs directly. What it found stands in README.md.
 //   node shadow/count.mjs fights [who=three,once+,shot+,park] [deck=first] [lineup=convoy,last] [seeds=80]
 //   node shadow/count.mjs cards  [plan=side,under,boats] [seeds=80]     a built deck, and with one more card: what the middle and the best card of an offer do
-//   node shadow/count.mjs parts  [who=three] [plan=side,under,boats] [seeds=80] [part=none,vent]     whole voyages, the last fight with each part and with none
-// Also: add=hook,hook less=fighters (for fights: cards more, and kinds left out), from=100 (first seed), left=10 (her lights at the start), cores=4.
+//   node shadow/count.mjs parts  [who=three] [plan=side,under,boats,pass] [seeds=80] [part=none,doors]     whole voyages, the last fight with each part and with none
+// Also: add=hook,hook less=fighters (for fights: cards more, and kinds left out), foe=laden.size.8,laden.throws.2 (other numbers for a foe), from=100 (first seed), left=10 (her lights at the start), cores=4.
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import { fileURLToPath } from 'node:url'
 import * as C from './core.mjs'
@@ -118,19 +118,19 @@ const JOBS = {
   },
   /** The first two fights once a seed, taking what is in `own` or nothing; then the last one with each part. */
   voyage({ who, own, parts, seeds: [from, n] }) {
-    const t = { n, came: 0, ...Object.fromEntries(parts.map((p) => [p, 0])) }
+    const t = { n, came: 0, late: 0, ...Object.fromEntries(parts.map((p) => [p, 0])) }
     for (let i = from; i < from + n; i++) {
       let v = V.sail(R, i), card = null
       for (let leg = 0; v && leg < 2; leg++) { if (leg) v = V.take(v, card, null); const s = play(who, V.fight(R, v)); v = s.over === 'won' && V.beaten(R, v, s); card = v && (own.find((c) => v.offer.cards.includes(c)) ?? null) }
       if (!v) continue; t.came++
-      for (const p of parts) if (play(who, V.fight(R, V.take(v, card, p === 'none' ? null : p))).over === 'won') t[p]++
+      for (const p of parts) { const { over } = play(who, V.fight(R, V.take(v, card, p === 'none' ? null : p))); if (over === 'won') t[p]++; if (!over) t.late++ }
     }
     return t
   },
 }
 /** All jobs, cut in tens of seeds and spread over the cores; the answers come back added up, one for each job. */
-async function count(jobs, cores) {
-  const cut = jobs.flatMap((j, id) => Array.from({ length: Math.ceil(j.seeds[1] / 10) }, (_, k) => ({ ...j, id, seeds: [j.seeds[0] + k * 10, Math.min(10, j.seeds[1] - k * 10)] }))), out = jobs.map(() => ({}))
+async function count(jobs, cores, set) {
+  const cut = jobs.flatMap((j, id) => Array.from({ length: Math.ceil(j.seeds[1] / 10) }, (_, k) => ({ ...j, set, id, seeds: [j.seeds[0] + k * 10, Math.min(10, j.seeds[1] - k * 10)] }))), out = jobs.map(() => ({}))
   await Promise.all(Array.from({ length: Math.min(cores, cut.length) }, () => new Promise((done, fail) => {
     const w = new Worker(fileURLToPath(import.meta.url)), next = () => { const j = cut.shift(); if (j) w.postMessage(j); else w.terminate().then(done) }
     w.on('error', fail); w.on('message', ({ id, t }) => { for (const k in t) out[id][k] = (out[id][k] ?? 0) + t[k]; next() }); next()
@@ -138,29 +138,30 @@ async function count(jobs, cores) {
   return out
 }
 
-if (!isMainThread) parentPort.on('message', (j) => parentPort.postMessage({ id: j.id, t: JOBS[j.own ? 'voyage' : 'fight'](j) }))
+if (!isMainThread) parentPort.on('message', (j) => { for (const [kind, k, v] of j.set) (kind === 'rules' ? RULES : FOES[kind])[k] = v; parentPort.postMessage({ id: j.id, t: JOBS[j.own ? 'voyage' : 'fight'](j) }) })
 else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   /** The first deck and what was chosen for one plan. `own`: what that plan takes on a voyage, best first. */
   const PLANS = {
     side: { add: ['roll', 'roll', 'breath', 'breath', 'hands'], own: ['roll', 'breath', 'hands', 'echo'] },
     under: { add: ['hook', 'hook', 'gust', 'gust', 'winch', 'torpedo'], own: ['hook', 'gust', 'winch', 'torpedo'] },
+    pass: { add: [], own: [] }, // never a card
     boats: { add: ['escort', 'escort', 'escort', 'tug', 'tug', 'tug'], own: ['escort', 'tug', 'torpedo'] },
   }
   const [what, ...rest] = process.argv.slice(2), o = { who: what === 'fights' ? 'three,once+,shot+,park' : 'three', deck: 'first', lineup: 'convoy,last', plan: 'side,under,boats', seeds: 80, from: 100, left: 10, cores: 4, ...Object.fromEntries(rest.map((q) => q.split('='))) }
-  const seeds = [+o.from, +o.seeds], ups = o.lineup.split(','), cores = +o.cores, pc = (a, b) => Math.round((100 * a) / (b || 1))
+  const set = (o.foe ?? '').split(',').filter(Boolean).map((q) => { const [kind, k, v] = q.split('.'); return [kind, k, +v] }), seeds = [+o.from, +o.seeds], ups = o.lineup.split(','), cores = +o.cores, pc = (a, b) => Math.round((100 * a) / (b || 1))
   if (what === 'fights') {
     const less = (o.less ?? '').split(','), deck = [...R.DECKS[o.deck].filter((c) => !less.includes(c)), ...(o.add ?? '').split(',').filter(Boolean)]
-    const jobs = o.who.split(',').flatMap((who) => ups.map((lineup) => ({ who, lineup, deck, left: +o.left || undefined, seeds }))), out = await count(jobs, cores)
+    const jobs = o.who.split(',').flatMap((who) => ups.map((lineup) => ({ who, lineup, deck, left: +o.left || undefined, seeds }))), out = await count(jobs, cores, set)
     jobs.forEach((j, i) => { const t = out[i]; console.log(`${j.who.padEnd(6)} ${j.lineup.padEnd(8)} wins ${pc(t.won, t.n)} of 100, ${(t.lights / (t.won || 1)).toFixed(1)} lights left, ${(t.turns / t.n).toFixed(1)} turns${t.late ? `, ${t.late} of ${t.n} never end` : ''}`) })
   } else if (what === 'cards') {
-    const pool = R.VOYAGE.cards, plan = o.plan.split(','), jobs = plan.flatMap((p) => [null, ...pool].flatMap((c) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...PLANS[p].add, ...(c ? [c] : [])], left: +o.left, seeds, p, c })))), out = await count(jobs, cores)
+    const pool = R.VOYAGE.cards, plan = o.plan.split(','), jobs = plan.flatMap((p) => [null, ...pool].flatMap((c) => ups.map((lineup) => ({ who: o.who, lineup, deck: [...R.DECKS.first, ...PLANS[p].add, ...(c ? [c] : [])], left: +o.left, seeds, p, c })))), out = await count(jobs, cores, set)
     const rate = (p, c) => { let a = 0, n = 0; jobs.forEach((j, i) => { if (j.p === p && j.c === c) { a += out[i].won; n += out[i].n } }); return (100 * a) / n }
     for (const p of plan) {
       const none = rate(p, null), by = pool.map((c) => [c, rate(p, c) - none]).sort((a, b) => b[1] - a[1]), offers = by.flatMap((a, i) => by.slice(i + 1).flatMap((b, k) => by.slice(i + k + 2).map((c) => [a[1], b[1], c[1]])))
       console.log(`${p}: wins ${none.toFixed(0)} of 100. One more: ${by.map(([c, v]) => `${c} ${v > 0 ? '+' : ''}${v.toFixed(0)}`).join(', ')}\n  the middle card of an offer costs in ${pc(offers.filter((q) => q[1] < 0).length, offers.length)} of 100 offers, the best one helps in ${pc(offers.filter((q) => q[0] > 0).length, offers.length)}`)
     }
   } else if (what === 'parts') {
-    const parts = o.part ? o.part.split(',') : ['none', ...R.VOYAGE.parts.map((p) => p.id)], jobs = o.who.split(',').flatMap((who) => o.plan.split(',').map((p) => ({ who, own: PLANS[p].own, parts, seeds, p }))), out = await count(jobs, cores)
-    jobs.forEach((j, i) => { const t = out[i]; console.log(`${j.who} ${j.p}: ${t.came} of ${t.n} voyages came to the last fight. Won with ${parts.map((p) => `${p} ${t[p]}`).join(', ')}`) })
+    const parts = o.part ? o.part.split(',') : ['none', ...R.VOYAGE.parts.map((p) => p.id)], jobs = o.who.split(',').flatMap((who) => o.plan.split(',').map((p) => ({ who, own: PLANS[p].own, parts, seeds, p }))), out = await count(jobs, cores, set)
+    jobs.forEach((j, i) => { const t = out[i]; console.log(`${j.who} ${j.p}: ${t.came} of ${t.n} voyages came to the last fight. Won with ${parts.map((p) => `${p} ${t[p]}`).join(', ')}${t.late ? `; ${t.late} of ${t.came * parts.length} last fights never end` : ''}`) })
   } else console.log('fights, cards or parts: see the first lines of this file')
 }

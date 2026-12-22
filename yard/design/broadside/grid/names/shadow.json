@@ -66,7 +66,7 @@
     "tollBoat": { "was": "Gadfly", "name": "Toll Boat", "size": 1, "hits": 1, "text": "Goes for your small ships, then for a loaded bay. Hits for 1 every turn.", "asks": "What will you feed it?", "piece": "fighters" },
     "chaser": { "was": "Follower", "name": "Chaser", "size": 3, "hits": 2, "text": "Sits astern, where no card can take the hit. Hits for 2 every other turn.", "asks": "When do you swing?", "piece": "tow" },
     "freighter": { "was": "Opportunist", "name": "Freighter", "size": 4, "hits": 2, "text": "Comes at your emptier side. Hits it twice for 2, every other turn.", "asks": "Can you bring it to the side where you want it?", "piece": "rammer" },
-    "laden": { "was": "new", "name": "Laden Freighter", "size": 7, "hits": 2, "text": "A Freighter full of ice. Three Charges do not do it.", "asks": "What is your best side?", "piece": "rammer" },
+    "laden": { "was": "new", "name": "Laden Freighter", "size": 7, "hits": 2, "text": "A Freighter full of ice. It throws it past every card, twice for 1. Each time it is 1 less, down to 4.", "asks": "What is your best side?", "piece": "rammer" },
     "chainFerry": { "was": "Long Gun", "name": "Chain Ferry", "size": 5, "hits": 6, "text": "Runs only along its own line. Hits for 6, or knocks out a whole side. Every other turn.", "asks": "Can you catch it on its line, and what will you show it?", "piece": "layer" },
     "depotShip": { "was": "Carrier", "name": "Depot Ship", "size": 5, "hits": 3, "text": "Never moves. Every other turn it sends a torpedo or a Toll Boat.", "asks": "How do you reach it?", "piece": "carrier" }
   },
@@ -77,8 +77,8 @@
     { "id": "morning", "name": "One Freighter", "text": "Two Toll Boats, a Chaser and a Freighter.", "asks": "A first fight. Can you load the side they come to?" },
     { "id": "ferries", "name": "The Chain Ferries", "text": "Two Chain Ferries, a Chaser, a Freighter, a Toll Boat.", "asks": "Can you be off their line when they fire, and on it when they cannot leave?" },
     { "id": "depot", "name": "The Depot Ship", "text": "A Depot Ship that never moves, two Freighters, a Chaser, two Toll Boats.", "asks": "How soon can you be on top of it?" },
-    { "id": "convoy", "name": "The Winter Convoy", "text": "Three Laden Freighters, a Chaser, a Toll Boat.", "asks": "For a strong deck. What do you have that breaks a 7?" },
-    { "id": "last", "name": "The Last Depot", "text": "A Depot Ship, two Laden Freighters, a Chaser, two Toll Boats.", "asks": "For a strong deck. Which of them first, and which do you leave behind?" }
+    { "id": "convoy", "name": "The Winter Convoy", "text": "Three Laden Freighters, a Chaser, a Toll Boat.", "asks": "For a strong deck. Break a 7 now, or take its ice and break a 5?" },
+    { "id": "last", "name": "The Last Depot", "text": "A Depot Ship, three Laden Freighters, a Chaser.", "asks": "For a strong deck. Which of them first, and which do you leave behind?" }
   ],
   "decks": [
     { "id": "first", "name": "First Watch", "text": "A little of everything." },
