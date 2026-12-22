@@ -32,7 +32,7 @@
 //
 // Every number of a fight here is a draft; A6 tunes it.
 
-import type { ActDef, CaseDef, CaseId, CaseTier, EnemyDef, EnemyId, EnemySlot, LeadDef, LeadId, LeadKind, Line, Mark, Person, PersonDef, Way, WaveDef } from "../../../../packages/core/src/index.ts";
+import type { ActDef, ActionId, CaseDef, CaseId, CaseTier, EnemyDef, EnemyId, EnemySlot, LeadDef, LeadId, LeadKind, Line, Mark, Person, PersonDef, Way, WaveDef } from "../../../../packages/core/src/index.ts";
 import { HERO, caseId, leadId, personId, wayId } from "../../../../packages/core/src/index.ts";
 import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import { story } from "../../bible/story.ts";
@@ -85,9 +85,11 @@ const FLOOR: Way = { id: wayId("floor"), at: 0.8 };
 // ---- the act's fights ------------------------------------------------------------------------------------------
 
 /** A foe of the act, by its key: a kept kind of content/foes.ts, or a new kind of act1/foes.ts. */
-type Foe = { readonly kept: FoeKey } | { readonly own: ActOneFoeKey };
+type Foe = { readonly kept: FoeKey } | { readonly own: ActOneFoeKey; readonly opensOn?: ActionId };
 const kept = (k: FoeKey): Foe => ({ kept: k });
 const own = (k: ActOneFoeKey): Foe => ({ own: k });
+/** One that opens on a later move of its order, by the move's name. */
+const opensOn = (k: ActOneFoeKey, move: string): Foe => ({ own: k, opensOn: ACT_ONE_ENEMIES.find((e) => e.id === actOneFoeId(k))!.pattern.actions.find((a) => a.name === move)!.id });
 const enemyOf = (f: Foe): EnemyId => ("kept" in f ? foeId(f.kept) : actOneFoeId(f.own));
 
 /** Where a fight stands in the act: one of its cold opens, its middle, its boss, a harder fight, or a plain one. */
@@ -149,7 +151,8 @@ const FIGHTS: readonly Fight[] = [
   // won on turn 1. Kept as tuned.
   { id: IDS.wolves, scene: "a1.open.wolves", role: "open", foes: [kept("wolf"), kept("wolf")], wave: { foes: [kept("wolf")], turn: 2, via: HILL } },
   // Two rocks get up, and a third when they fall: the first night's rocks, a light's lesson (they shy from a Lampstone).
-  { id: IDS.walking, scene: "a1.open.rocks", role: "open", foes: [own("pebble"), own("pebble")], wave: { foes: [own("pebble")], via: FIELD } },
+  // One rolls on the first turn; the other settles and rolls harder on the next (2026-12-22, as asked: one Roll at most).
+  { id: IDS.walking, scene: "a1.open.rocks", role: "open", foes: [own("pebble"), opensOn("pebble", "Settle")], wave: { foes: [own("pebble")], via: FIELD } },
   // A blind Digger comes up through the floor, and a second on turn 2 or when the first falls, as the wolves' third
   // comes (T5 r3's first fight): no light means anything to them, so the first night's answer here is a wall or Guard
   // (story 5.3, "Which things are night things"). Two at once struck 20 on the first turn, past the other cold opens.
@@ -225,7 +228,7 @@ function closeOf(f: Fight): string | null {
 
 const TIER: Readonly<Record<Role, CaseTier>> = { open: "normal", middle: "normal", pool: "normal", elite: "elite", boss: "boss" };
 
-const slot = (f: Foe): EnemySlot => ({ enemy: enemyOf(f), cast: null, ownStep: null });
+const slot = (f: Foe): EnemySlot => ({ enemy: enemyOf(f), cast: null, ownStep: null, ...("own" in f && f.opensOn !== undefined ? { opensOn: f.opensOn } : {}) });
 
 function caseOf(f: Fight): CaseDef {
   const waves: WaveDef[] =
