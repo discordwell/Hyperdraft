@@ -370,7 +370,8 @@ function turncoat({ body: j, moves }: Rig) {
     [-a * cos(along) * f, b * sin(along) * sin(round) * f, c * sin(along) * cos(round) * f]
   bag.oval(turn.clear, 0, 0, 0, a, b, c, 0, 0, turn.shade)
   // What it ate shows through it.
-  sheet(bag, 3, 9, (u, v) => on(1.15 + 1.05 * v, .1 + (.5 - u) * .62 * sin(PI * v) ** .7, 1.012), turn.gut, undefined, 1)
+  const meal = bag.joint()
+  sheet(meal, 3, 9, (u, v) => on(1.15 + 1.05 * v, .1 + (.5 - u) * .62 * sin(PI * v) ** .7, 1.012), turn.gut, undefined, 1)
   const dots = bag.joint(), coat = bag.joint()
   dots.oval(turn.red, -a * .62, 0, 0, 12.6, 18.4, 17.6)
   for (let row = 0; row < 5; row++) {
@@ -404,8 +405,9 @@ function turncoat({ body: j, moves }: Rig) {
   moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
     // At rest the red comes and goes over the bag; a blow frightens it clear.
     const red = max(.5 - .5 * cos(t * 1.1), 1.2 * c) * (1 - h) * (1 - s)
-    const swell = lerp(.87 + .09 * red, 1.1, smoothstep(a, 0, .7))
+    const swell = lerp(.87 + .11 * red, 1.1, smoothstep(a, 0, .7))
     coat.visible = swell > .885
+    meal.visible = a < .2
     coat.scale.setScalar(swell)
     for (const part of blush) part.visible = a > .4
     dots.visible = h < .5
