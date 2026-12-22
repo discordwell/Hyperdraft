@@ -246,7 +246,10 @@ function blanketOctopus({ body: j, moves }: Rig) {
       return [-long * v, e * tall(s), 3.4 * cos(e * PI * 2) * ease(s, 0, .2) + 1.5 * sin(v * TAU)]
     }
     // Each stretch runs on under the next, so that no bend opens a gap between them.
-    sheet(panel, 10, 2, (u, v) => at(u, v * 1.28), blanket.cape, blanket.lining)
+    // Its three rows are made apart, so that the flat drawing (profile.ts) lays each row's spots over its own cloth.
+    for (const [low, high] of [[-1, -.36], [-.36, .36], [.36, 1]] as const) {
+      sheet(panel, 4, 2, (u, v) => at((lerp(low, high, u) + 1) / 2, v * 1.28), blanket.cape, blanket.lining)
+    }
     for (const e of [-1, -.36, .36, 1]) {
       const [x, y, z] = at((e + 1) / 2, 0), [x1, y1, z1] = at((e + 1) / 2, 1.2), edge = abs(e) === 1
       const r = edge ? 2.8 - .1 * k : 1.5
@@ -315,7 +318,8 @@ function tiled(j: Joint, [a, b, c]: V, seeds: readonly [x: number, y: number][],
 // It boxes with a live anemone in each claw: a dancer on its toes, its guard up, then one straight jab.
 function boxerCrab({ body: j, moves }: Rig) {
   const trunk = j.joint()
-  trunk.oval(boxer.line, 0, 0, 0, 27, 17, 17)
+  // The ground lies a little back, so that the flat drawing (profile.ts) lays every tile over it.
+  trunk.oval(boxer.line, 0, 0, -8, 27, 17, 17)
   const seeds: [number, number][] = []
   for (const [y, n, off] of [[-.62, 4, .25], [-.08, 5, 0], [.45, 5, .3], [.95, 4, 0]] as const) {
     for (let i = 0; i < n; i++) seeds.push([(i - (n - 1) / 2) * (2.7 / n) * (1 + .5 * max(0, y)) + off * .5, y + .12 * sin(i * 2.4 + n)])
