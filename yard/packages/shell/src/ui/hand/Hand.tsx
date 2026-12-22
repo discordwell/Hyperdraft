@@ -461,8 +461,8 @@ export function Hand(props: HandProps) {
         draw={(face: CardFace, w, h) => (stand.some((s) => s.narrow) || props.draw !== undefined ? <NarrowFace face={face} w={w} h={h} inSight={w} playable /> : <Card face={face} w={w} h={h} kindWord={false} textLeast={14} nameLeast={14} />)}
       />
       {dragged && lit?.does.t === "shut" && (
-        <div data-shut={lit.name} aria-hidden="true" style={{ ...at(lit.rect), pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)", boxSizing: "border-box", border: "3px dashed var(--hot)", borderRadius: 6, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
-          <span className="display" style={{ marginTop: -14, padding: "1px 10px", borderRadius: 5, background: "var(--hot)", color: "var(--on-hot)", fontSize: "var(--fs-md)", whiteSpace: "nowrap" }}>{lit.does.word}</span>
+        <div data-shut={lit.name} aria-hidden="true" style={{ ...at(lit.rect), pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)", boxSizing: "border-box", border: "3px solid var(--ink)", borderRadius: 6, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
+          <span className="display" style={{ marginTop: -14, padding: "1px 10px", borderRadius: 5, background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--paper)", fontSize: "var(--fs-md)", whiteSpace: "nowrap" }}>{lit.does.word}</span>
         </div>
       )}
     </div>
