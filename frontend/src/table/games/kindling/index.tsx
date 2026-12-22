@@ -2,6 +2,7 @@
 import { defineGame } from '../../module';
 import { beat } from './beat';
 import { DeckFace, DoorPicture } from './Door';
+import { isNarrow } from './layout';
 import { Lights, Shadows } from './Screens';
 import { signs } from './signs';
 import { Slip } from './Slip';
@@ -35,11 +36,15 @@ export default defineGame<KinBoard>({
   signs,
   emptyDeck: 'A turn that begins with an empty deck puts out one of that side’s candles.',
   wiki: true,
+  // A phone's strip has room for whose turn it is; the rest stands in the question.
+  yourMove: (board) => (board.turn_of !== 'foe' ? 'Your turn' : !board.attack_may_come ? 'Their turn ends' : isNarrow() ? 'Their turn' : 'Their turn. They have not attacked yet'),
+  banner: (board) => (board.turn_of === 'foe' ? null : 'Your turn'),
   about,
   beat,
   tell,
   Story,
   reads: (step) => step.kind !== 'feed', // it burns, and what it says does not matter
   modeName,
+  pickWord: (m) => (/^(open|promote)$/.test(m.kind) ? 'To the front' : m.label),
   dies: (from, to) => /front|bench/.test(from) && (to === null || /ghosts$/.test(to)),
 });

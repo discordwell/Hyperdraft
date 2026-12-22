@@ -27,7 +27,7 @@ It has 2 power and fires every turn at something it can hurt, unless the answer 
 
 ## Guarding
 
-Take a shot with the boat that loses least by it, or with the one whose return fire sinks the shooter. Let small shots through and keep the guard for the big one. A guard that was dark is given away.
+Take a shot with the boat that loses least by it, or with the one whose return fire sinks the shooter. Let small shots through and keep the guard for the big one. A guard that was dark is given away. It fires back and no more: what a card does "when you fire it", Ram too, it does only on your own turn. You are not asked about a shot when no answer would change what comes of it.
 
 ## Sonar
 

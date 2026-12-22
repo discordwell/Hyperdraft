@@ -43,6 +43,7 @@ export default defineGame<Scp>({
   cause,
   turnName: (board) => `Round ${board.turn} of ${board.last_turn}`,
   banner: () => 'Your turn',
+  pickWord: (m) => (m.kind === 'drop' ? 'Throw away' : m.label),
   endMove: (moves) => moves.find((m) => m.kind === 'end_turn') ?? (moves.some((m) => m.placement !== null) ? undefined : moves.find((m) => m.kind === 'pick' && !m.targets.length)), // "Take nothing more"
   modeName: (m, board) => { // the last card left to take is a card too, not a line of words
     const id = m.kind === 'pick' ? m.targets[0] : undefined;
