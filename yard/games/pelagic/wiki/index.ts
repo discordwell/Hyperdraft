@@ -36,6 +36,9 @@ const rules = (...ids: string[]): number[] =>
 const t = fallTuning(game);
 const eco = game.content.economy;
 
+/** What opens the sentence that names a move the fight itself sets: a kin waits then, and nothing else is set so. */
+const CALLED = "On turn 1, or when it would Eat and the fall is empty, instead: ";
+
 const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
   lede: "You are Maren, an octopus, and you are following a dead whale down to the bottom of the sea. The fish you cast stay and fight beside you, and each turn you choose who strikes, who guards and who eats.",
   standard: [
@@ -130,7 +133,7 @@ function foesSection(model: Model): ManualSection {
     title: "The hunters of Act 1",
     blocks: [
       ...hunters.flatMap((e) => lines(e.def.name, `It has ${e.hpRegular} health, and ${e.hpHard[0]?.hp ?? e.hpRegular} on Hard.`, e.def.id)),
-      ...kin.flatMap((e) => lines(e.def.name, `Its body is ${mechFoeBody(game, e.def.id)}. ${foeOrder(game, e.def)}`, e.def.id)),
+      ...kin.flatMap((e) => lines(e.def.name, `Its body is ${mechFoeBody(game, e.def.id)}. ${foeOrder(game, e.def, CALLED)}`, e.def.id)),
     ],
   };
 }
@@ -146,5 +149,7 @@ export const wikiData: PackWikiData = {
   differ: HOW_TO_PLAY,
   sectionTitles: SECTION_TITLES,
   credits: CREDITS,
-  own: { manual, enemyParts, caseParts: (id) => caseParts(game, id), runParts: runParts(game) },
+  // The hunters and kin of Acts 2 and 3 stay folded; in the game each act's open once a run has come there.
+  foldsFrom: 2,
+  own: { lines: { called: CALLED }, manual, enemyParts, caseParts: (id) => caseParts(game, id), runParts: runParts(game) },
 };

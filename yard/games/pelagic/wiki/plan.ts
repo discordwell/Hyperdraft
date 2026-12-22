@@ -6,7 +6,7 @@ import type { CardId, CaseTier, Game, MapStop, Mechanic, OfferPlace, RunState } 
 import { deckCards, initialRun, rewardCards, seed } from "../../../packages/core/src/index.ts";
 import { shareWords } from "../../../packages/wiki/src/plan/core.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
-import type { Held, Pool } from "../../../packages/wiki/src/plan/plan.ts";
+import type { Held, Hidden, Pool } from "../../../packages/wiki/src/plan/plan.ts";
 import { story } from "../bible/story.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
@@ -63,7 +63,11 @@ const BUILDS = [...new Set(CARDS.flatMap((id) => cardOf(game, id)?.builds ?? [])
 const buildPool = (build: Build): Pool => ({ holds: CARD_POOL.holds.filter((h) => cardOf(game, h.id.slice(2))?.builds.includes(build)) });
 /** When a page keeps a place for more of a build she has. */
 const OFFERS = fallTuning(game).offers;
-const KEEPS = `Once you have ${numberWord(OFFERS.of)} cards of one build, ${shareWords(OFFERS.again * 100)} of these pages keep a place for another.`;
+/** The quiet rules of a fight's page of cards (mechanics/fall/lean.ts `keptFor`), told only on a press; every chance on the page reckons with them. */
+const QUIET = {
+  title: "How a fight's cards are chosen",
+  lines: ["In Act 1, one of the cards is always one that starts a build.", `Once you have ${numberWord(OFFERS.of)} cards of one build, ${shareWords(OFFERS.again * 100)} of these pages keep a place for another.`],
+} as const;
 const START_POOL: Pool = { holds: CARDS.filter((id) => cardOf(game, id)?.starts === true).map((id) => ({ id: page(id) })) };
 
 /** An Unknown's ways as the fall lists them to one who can pay for any: what each is, its price and what it gives. */
@@ -95,12 +99,17 @@ function kitFrom(): Record<string, string | { readonly hidden: string }> {
   return out;
 }
 
-/** What the fights of a kind pay for a deed done, a line each: the deeds of all of them first, then what one alone asks. */
-function deedLines(tier: CaseTier): string[] {
+/**
+ * What the fights of a kind pay for a deed done, a line each: the deeds of all of them first, then what one alone asks, by
+ * its name, which for a fight past Act 1 stands behind a press.
+ */
+function deeds(tier: CaseTier): { readonly gives: readonly string[]; readonly hidden: readonly Hidden[] } {
   const says = (deed: FightDeed): string => `${fallTuning(game).deedPays} catch more if ${deedSaid(game, deed)} as you win.`;
-  const fights = FIGHTS.filter((f) => f.tier === tier).map((f) => ({ name: fightName(f.key), deeds: caseOf(game, fightId(f.key)).deeds ?? [] }));
+  const fights = FIGHTS.filter((f) => f.tier === tier).map((f) => ({ act: f.act, name: fightName(f.key), deeds: caseOf(game, fightId(f.key)).deeds ?? [] }));
   const every = fights[0]!.deeds.filter((d) => fights.every((f) => f.deeds.includes(d)));
-  return [...every.map(says), ...fights.flatMap((f) => f.deeds.filter((d) => !every.includes(d)).map((d) => `${f.name}: ${says(d)}`))];
+  const own = (act: number): string[] => fights.filter((f) => f.act === act).flatMap((f) => f.deeds.filter((d) => !every.includes(d)).map((d) => `${f.name}: ${says(d)}`));
+  const shut = game.content.acts.map((a) => a.act).filter((act) => act > 1 && own(act).length > 0);
+  return { gives: [...every.map(says), ...own(1)], hidden: shut.map((act) => ({ title: `What more Act ${act}'s pay`, lines: own(act) })) };
 }
 
 /**
@@ -118,6 +127,8 @@ const quick = (): Game => {
   };
   return { ...game, rules: { ...game.rules, mechanics: { ...others, defining: { ...defining!, offerWeight } } } };
 };
+
+const withQuiet = (d: ReturnType<typeof deeds>): ReturnType<typeof deeds> => ({ ...d, hidden: [...d.hidden, QUIET] });
 
 export const own: OwnPlan = {
   figures: (card, tier) => {
@@ -143,12 +154,12 @@ export const own: OwnPlan = {
     const [first, ...rest] = draws;
     if (tier === "boss" || first === undefined) return {};
     const left = (first.times ?? 1) - 1;
-    return { keeps: "builds", note: KEEPS, draws: act !== 1 ? draws : [{ ...first, pool: "starts", times: 1 }, ...(left > 0 ? [{ ...first, times: left }] : []), ...rest] };
+    return { keeps: "builds", draws: act !== 1 ? draws : [{ ...first, pool: "starts", times: 1 }, ...(left > 0 ? [{ ...first, times: left }] : []), ...rest] };
   },
   stops: {
-    [STOP.fight]: { gives: deedLines("normal") },
-    [STOP.hard]: { gives: deedLines("elite") },
-    boss: { gives: deedLines("boss") },
+    [STOP.fight]: withQuiet(deeds("normal")),
+    [STOP.hard]: withQuiet(deeds("elite")),
+    boss: deeds("boss"),
     [STOP.unknown]: {
       gives: ["Two or three ways on, each with its price. You take one."],
       hidden: game.content.acts.map(({ act }) => ({ title: `What an Unknown may be in Act ${act}`, lines: unknownPool(act).map((p) => unknownLine(act, p)) })),

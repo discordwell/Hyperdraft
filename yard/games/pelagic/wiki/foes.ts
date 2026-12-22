@@ -130,7 +130,7 @@ function hunterParts(key: FightKey): OwnPart[] {
   const food = given(FIGHT_SPECS, key).food;
   return [
     { title: "Who it is", lines: [given(WHO, key)] },
-    { title: "Turn by turn", lines: ["This is what lands each turn, with what it Grows on turn 1 counted. Every light strike has Through.", ...turnLines(key), ...(h.dark === true ? ["It is dark, so its numbers show only while a follower with Glow stands on your floor."] : [])] },
+    { title: "Turn by turn", place: "moves", lines: ["This is what lands each turn, with what it Grows on turn 1 counted. Every light strike has Through.", ...turnLines(key), ...(h.dark === true ? ["It is dark, so its numbers show only while a follower with Glow stands on your floor."] : [])] },
     { title: "Who comes", lines: arrivalLines(key) },
     { title: "What it eats", lines: [...(food === undefined ? [] : [`The whale lies here, so the fall opens on ${food} food.`]), ...mealLines(key)] },
   ];
