@@ -55,7 +55,7 @@ describe("the mend of a build's search", () => {
   const now = { model: readFileSync(join(SRC, "model.ts"), "utf8"), eval: readFileSync(join(SRC, "eval.ts"), "utf8") };
   // This tree's files as they stood before a fight's lasting changes to the deck were priced and keyed.
   const unpriced = {
-    model: now.model.replace("import { deckKey, restKey }", "import { restKey }").replace(" + deckKey(es, true);", ";"),
+    model: now.model.replace(/^import \{ deckKey \}.*\n/m, "").replace(" + deckKey(es, true);", ";"),
     eval: now.eval.replace(/^import \{ lastingValue \}.*\n/m, "").replace(/\): number \{\n  const v = fightValue\(es, w, ctx\);\n[^}]*\}\n\n\/\*\*.*\*\/\nfunction fightValue\(.*\n/, "): number {\n"),
   };
   // And model.ts before the keys held the rest of a position: a hosted build of the morning of 2026-12-22 has this text.
@@ -105,8 +105,8 @@ describe("the mend of a build's search", () => {
     writeFileSync(join(src, "eval.ts"), unpriced.eval);
     mendBuild(yard);
     mendBuild(yard);
-    expect(readdirSync(src).sort()).toEqual(["eval.ts", "lasting.ts", "model.ts", "own-table.ts", "rest-key.ts"]);
-    for (const f of ["rest-key.ts", "lasting.ts"]) expect(readFileSync(join(src, f), "utf8")).toBe(readFileSync(join(SRC, f), "utf8"));
+    expect(readdirSync(src).sort()).toEqual(["deck-change.ts", "eval.ts", "lasting.ts", "model.ts", "own-table.ts", "rest-key.ts"]);
+    for (const f of ["rest-key.ts", "deck-change.ts", "lasting.ts"]) expect(readFileSync(join(src, f), "utf8")).toBe(readFileSync(join(SRC, f), "utf8"));
     expect(readFileSync(join(src, "own-table.ts"), "utf8")).toBe("the build's own\n");
     expect(readFileSync(join(src, "model.ts"), "utf8")).toContain("restKey(es, true)");
     expect(readFileSync(join(src, "eval.ts"), "utf8")).toContain("v + lastingValue(es)");

@@ -17,7 +17,7 @@ export function withRestKeys(model: string): Mended {
   // A won fight is told apart by the deck it leaves the run, too.
   const text = kept.text.replace(/(if \(enc\.outcome === "victory"\) return `won\|[^`]*`);/, "$1 + deckKey(es, true);");
   if (text === kept.text) return { why: "its outcomeKey of a won fight is not written as the mend expects" };
-  return { text: `import { deckKey } from "./rest-key.ts";\n${text}` };
+  return { text: `import { deckKey } from "./deck-change.ts";\n${text}` };
 }
 
 function withKeptMech(model: string): Mended {
@@ -45,7 +45,7 @@ export function withLasting(text: string): Mended {
 }
 
 /** Files a mend brings that are this checkout's, whatever the build holds; and one the build may have of its own. */
-const LAID = ["rest-key.ts", "lasting.ts"] as const;
+const LAID = ["rest-key.ts", "deck-change.ts", "lasting.ts"] as const;
 const LAID_WHERE_MISSING = "own-table.ts";
 
 /** The files a mend is made of: a row's kit names them too (kit.ts `kitHash`), since they decide what the search sees. */

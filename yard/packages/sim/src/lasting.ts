@@ -10,9 +10,9 @@
 
 import type { CardInstance, EncSim, Game, Sym } from "@yard/core";
 import { SYMBOLS } from "@yard/core";
+import { deckChange } from "./deck-change.ts";
 import { runPolicyFor } from "./own-table.ts";
 import { cardFeatures, dot } from "./policy.ts";
-import { deckChange } from "./rest-key.ts";
 
 /**
  * How much of a card's worth over the fights to come a fight now is charged. The run policy's weights are in health over

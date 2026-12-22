@@ -14,8 +14,9 @@
 
 import type { Action, CardUid, EncSim, Game, GameState, Seed, StatusStacks, Statuses } from "@yard/core";
 import { chooseCard, cloneState, createLog, doneChoosing, encSim, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
+import { deckKey } from "./deck-change.ts";
 import { honestSample } from "./honest-sample.ts";
-import { deckKey, restKey } from "./rest-key.ts";
+import { restKey } from "./rest-key.ts";
 
 // ---------------------------------------------------------------------------
 // Keys
