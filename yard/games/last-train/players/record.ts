@@ -188,7 +188,7 @@ export type StepRead = {
 export function readStep(entries: readonly LogEntry[]): StepRead {
   const events = flat(entries);
   const carDealt = events.reduce((n, e) => n + (trainSaid(e, "fire") ? e.n : 0), 0);
-  const lost = eventsIn(entries, FOES_TURN).flatMap((e) => ((trainSaid(e, "loose") || trainSaid(e, "hook") || trainSaid(e, "pull")) && e.about?.card !== undefined ? [e.about.card as number] : []));
+  const lost = eventsIn(entries, FOES_TURN).flatMap((e) => ((trainSaid(e, "loose") || trainSaid(e, "saved") || trainSaid(e, "hook") || trainSaid(e, "pull")) && e.about?.card !== undefined ? [e.about.card as number] : []));
   const hooked = events.flatMap((e) => (trainSaid(e, "hook") && e.about?.card !== undefined ? [e.about.card as number] : []));
   return { dealt: dealtIn(events), carDealt, block: blockIn(events), lost, hooked };
 }

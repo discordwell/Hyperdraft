@@ -152,13 +152,13 @@ function endBeats(b: Block<LtEvent>): readonly Beat[] {
   return [{ beat: "turn", who: FIG.engine }, ...(hard ? [{ beat: "scenery", cue: "highball", ms: WHISTLE_MS } as Beat] : [])];
 }
 
-/** A foe's act: the light on it, then its blow at the cars its act takes off (loose, hook, pull), else at Daisy. */
+/** A foe's act: the light on it, then its blow at the cars its act takes off (loose, saved, hook, pull), else at Daisy. */
 function actBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   const foe = actorOf(b, within, at);
   if (foe === null) return [];
   const who = FIG.foe(foe.uid as number);
   const events = flat(b);
-  const cars = events.flatMap((e) => (isTrain(e) && (e.ev === "loose" || e.ev === "hook" || e.ev === "pull") ? [flatcarOf(e)] : [])).filter((n): n is number => n !== null);
+  const cars = events.flatMap((e) => (isTrain(e) && (e.ev === "loose" || e.ev === "saved" || e.ev === "hook" || e.ev === "pull") ? [flatcarOf(e)] : [])).filter((n): n is number => n !== null);
   const onHero = flat(b, BLOCK.car).filter((e) => e.e === "hit" && (e as Extract<GameEvent, { e: "hit" }>).target.unit === "player").length;
   const targets = cars.length > 0 ? cars.map(FIG.car) : onHero > 0 ? [FIG.hero] : [];
   const hits = cars.length > 0 ? cars.length : onHero;
@@ -179,6 +179,7 @@ function trainBeats(e: Mech, inTurn: boolean, soaked: boolean): readonly Beat[] 
     case "couple":
       return n === null || card === undefined ? [] : [{ beat: "card", uid: card, from: inTurn ? ZONE.hand : ZONE.lay(n), to: ZONE.car(n) }];
     case "loose":
+    case "saved":
     case "uncouple":
     case "pull": {
       if (n === null) return [];

@@ -229,7 +229,7 @@ export function berthOfPayload(payload: string): { readonly fitting: string; rea
 /**
  * A car the last step took off the train: its flatcar, its card, how (knocked loose by a hit past Block, pulled off,
  * hooked off the back) and the foe whose act did it (null: none, a card's own act). From the step's log (the train's
- * `loose`, `pull` and `hook`, in a foe's `enemyAct` block, whose label is the foe's name).
+ * `loose` and `saved`, `pull` and `hook`, in a foe's `enemyAct` block, whose label is the foe's name).
  */
 export type Lost = { readonly flatcar: number; readonly card: number | null; readonly how: "loose" | "pull" | "hook"; readonly by: string | null };
 
