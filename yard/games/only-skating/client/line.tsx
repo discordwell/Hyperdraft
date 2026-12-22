@@ -701,7 +701,8 @@ export function rideBadges(end: End | null): readonly GlyphName[] {
  * Why she cannot ride, in two or three words drawn over the sticker while it is off (Grabbed, Whistled, or the pack's own
  * refusal): a disabled control that moves the turn on says why on the screen, not only in its tooltip (L100).
  */
-export function offWords(line: Pick<LineView, "marks"> | null): string {
+export function offWords(line: Pick<LineView, "marks"> | null, choosing = false): string {
+  if (choosing) return "Finish choosing first";
   if (line?.marks.grabbedBy != null) return "Grabbed: land on him";
   if (line?.marks.whistled === true) return "Whistled: land the line";
   return "Can't ride: land the line";
@@ -722,10 +723,12 @@ const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_
  * right edge, on at most two lines: on a phone UNDO stands right over the sticker, and the words over it took UNDO from a
  * finger (T7 r5, the verifier's finding 1: UNDO gave 48 by 14 under "Whistled: land the line").
  *
+ * While a card waits for her to choose (`choosing`), that is what holds it.
+ *
  * While the turn she ended plays out (`playing`) it says nothing of what comes after, whether that is her next turn or
  * the fight won: it is drawn quiet, without a number, and with no turn to come it is a picture of itself alone.
  */
-export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly over?: boolean; readonly playing?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number; readonly font: number } }) {
+export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly choosing?: boolean; readonly over?: boolean; readonly playing?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number; readonly font: number } }) {
   const whyId = useId();
   const key = props.turn?.sticker ?? null;
   const end = key === null ? null : (props.turn?.ends.find((x) => x.key === key) ?? null);
@@ -733,7 +736,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; readonly open: 
   const over = props.over === true && key === null;
   const quiet = over || props.playing === true;
   const why = props.turn?.noRide ?? "You can't ride now.";
-  const off = quiet ? null : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
+  const off = quiet ? null : key === null && props.choosing === true ? "Finish choosing first, then ride or land." : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
   const hp = props.hp ?? null;
   const trick = props.lead === undefined || props.lead === null ? null : RIDE_TRICK(props.lead);
   const goesDown = end?.after !== null && end?.after !== undefined && hp !== null && hp > 0 && end.after.takes >= hp ? ` ${afterLine(end, hp)}` : "";

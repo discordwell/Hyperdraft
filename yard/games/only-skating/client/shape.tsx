@@ -179,11 +179,8 @@ export type Answer = { readonly t: "taken"; readonly god: Kind } | { readonly t:
 /** One picture of a scene played over the page (the shell's `ScenePicture`): its art key, and its lines by who says them. */
 export type SeamPicture = { readonly picture: string | null; readonly lines: readonly { readonly by: string | null; readonly text: string }[] };
 
-/**
- * What a fight won says beside its coin, on the reward pages it pays: the boss it was, by its enemy id and its name, and
- * the parts the win gave with nothing asked, by their ids, on the first of the pages.
- */
-export type Beaten = { readonly boss: { readonly enemy: string; readonly name: string } | null; readonly gave: readonly string[] };
+/** The boss a fight won was, by its enemy id and its name, on every reward page the win pays. */
+export type Beaten = { readonly enemy: string; readonly name: string };
 
 /**
  * `aim`: a card picked up by a click, waiting for its foe (Pressure Flip, Carve). `rest`: a Rest just taken, what it

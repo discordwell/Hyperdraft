@@ -146,7 +146,7 @@ function foeName(obs: Observation, uid: number): string {
 function noRideOf(g: Game, state: GameState, obs: Observation): string | null {
   const line = mechOf(obs)?.line;
   if (line === undefined) return null;
-  if (line.marks.grabbedBy !== null) return `${foeName(obs, line.marks.grabbedBy)} has you Grabbed: land on him to get free.`;
+  if (line.marks.grabbedBy !== null) return `${foeName(obs, line.marks.grabbedBy)} has you Grabbed until he falls: land on him.`;
   if (line.marks.whistled) return "You are Whistled: you can't ride on this turn.";
   return payloadsOf(g).problem(encSim({ game: g, state, log: createLog(false) }), "ride");
 }

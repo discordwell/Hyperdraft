@@ -351,6 +351,8 @@ function keyText(a: Action): string {
     case "takeRelic":
     case "buyRelic":
       return `${a.t}:${a.relic}`;
+    case "takeThing":
+      return `takeThing:${a.at}`;
     case "letGo":
       return `letGo:${a.favor}`;
     case "removeCard":
