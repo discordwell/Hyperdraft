@@ -10,6 +10,6 @@ def test_every_section_and_word_of_the_wiki_names_a_test_that_plays_it():
     assert proof_faults(clankers.build()) == []
 
 
-def test_the_board_explains_a_word_as_the_wiki_does():
-    page = Path(__file__).parents[2] / "frontend/src/table/games/clankers/terms.json"
-    assert json.loads(page.read_text(encoding="utf-8")) == clankers.terms(), "python -m src.wiki.clankers > " + str(page)
+def test_the_page_says_the_words_and_numbers_of_the_wiki():
+    page = Path(__file__).parents[2] / "frontend/src/table/games/clankers/said.json"
+    assert json.loads(page.read_text(encoding="utf-8")) == clankers.said(), "python -m src.wiki.clankers > " + str(page)

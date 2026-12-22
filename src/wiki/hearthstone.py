@@ -1,4 +1,4 @@
-"""The Hearthstone wiki: the rules with their small questions, the words, every card with its picture, the nine decks.
+"""The wiki of Nine Fires (`hearthstone`): the rules with their small questions, the words, every card with its picture, the nine decks.
 
 `build()` reads the core (`src/engine/hearthstone_core.py`), the cards and the decks (`src/cards/hearth/`). Every number
 comes through a `{NAME}` slot out of `constants()`. The sentences of `GLOSSARY` are the ones the board shows on hover
@@ -14,7 +14,7 @@ from src.cards.hearth import decks
 from src.cards.hearth.decks import CLASSES, LISTS
 from src.engine import hearthstone_core as C
 from src.engine.hearthstone_core import CARDS, Def
-from src.table.games.hearthstone import picture
+from src.table.games.hearthstone import GAME, picture
 
 from . import render, schema
 

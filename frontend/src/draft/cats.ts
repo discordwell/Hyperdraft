@@ -1,5 +1,4 @@
 import type { DeckOption, DraftGame } from '.';
-import type { IntroContent } from '../components/draft';
 
 /** Every deck in CATS_DECKS (src/cards/cats/CATS/decks.py). */
 const COLONIES: readonly DeckOption[] = [
@@ -76,31 +75,4 @@ export const CATS_GLOSSARY: Readonly<Record<string, string>> = {
   Category: "Sleek, Fluffy, Scrappy or Sneaky; the Pounce's sets the rule, and a Pounce with none sets Sleek.",
   Pile: "Territory, Nap, Snack or Attention: where a claimed trick's cards go.",
   Claim: "The trick's winner puts its cards into one of their piles.",
-};
-
-/**
- * The two-screen introduction (PLAN §3.4), shown before this browser's first Cats match and reopened
- * from the button beside Rules (pages/CatsGameView.tsx). It states no number: the client reads none
- * from the core, and the wiki one link away holds them all. Screen 1's cards are two the person holds,
- * which the page fills in and draws with the board's own face.
- */
-export const CATS_INTRO: IntroContent = {
-  game: 'cats',
-  terms: CATS_GLOSSARY,
-  screens: [
-    {
-      heading: 'A round',
-      text:
-        'Each round, a player opens with a card, the [[Pounce]]. Its [[Category]] sets the rule, such as highest ' +
-        '[[Value]] wins. The other player answers with the [[Counter]]. The winner [[Claim|claims]] both cards ' +
-        'into a [[Pile|pile]]. After the last round, the higher [[Score|score]] wins.',
-    },
-    {
-      heading: '[[Pile|Piles]] and scoring',
-      text:
-        '[[Territory]], [[Nap]] and [[Snack]] earn points for the cards they hold, each at its own rate, up to ' +
-        'its [[Pile cap|cap]]. Win with your own [[Snack card]] and both cards must go to your [[Snack]] until ' +
-        'it is full. [[Attention]] earns nothing but breaks a tie of totals.',
-    },
-  ],
 };

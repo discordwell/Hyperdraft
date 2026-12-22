@@ -9,6 +9,8 @@ interface Bit {
   go: [number, number, number];
 }
 const LONG = 950;
+/** The blow that breaks it (`Blows.tsx`) takes so long to arrive. */
+const LANDS = 130;
 
 export function Shards() {
   const own = useRef<HTMLCanvasElement>(null);
@@ -52,7 +54,7 @@ export function Shards() {
           const from = node.querySelector<HTMLCanvasElement>('.hs-on'), box = node.getBoundingClientRect();
           if (!from?.width || !box.width) continue;
           node.style.visibility = 'hidden';
-          falling.add({ bits: broken(box.width, box.height), from, box, t0: performance.now() });
+          falling.add({ bits: broken(box.width, box.height), from, box, t0: performance.now() + LANDS });
           if (!frame) frame = requestAnimationFrame(draw);
         }
       }
