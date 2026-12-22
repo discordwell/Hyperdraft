@@ -77,9 +77,10 @@ export type EndOffer = {
   /**
    * The things' hits on him after this end: all of it, what gets past his Block, and whether a part cannot be known; and
    * `bars`, what the bars take of it first (A4 r3; LN704, LN719: a thing that got out breaks a bar for each point of its
-   * hits, and only the rest reaches his Block), core's plan `taken`.
+   * hits, and only the rest reaches his Block), core's plan `taken`; `breakers`, the things outside the cage whose every hit
+   * breaks bars by their own rule (SCP-079; 2026-12-22), by name.
    */
-  readonly hits: { readonly total: number; readonly bars: number; readonly afterBlock: number; readonly unknown: boolean };
+  readonly hits: { readonly total: number; readonly bars: number; readonly breakers: readonly string[]; readonly afterBlock: number; readonly unknown: boolean };
   /**
    * The bars that stand once the door has shut (`does: "shut"`), or, after a burst, once what got out has broken its share
    * of them on the things' turn (A4 r3; LN717: the bars past its hits stay up), or, with nothing in the cage, all of them
@@ -739,7 +740,7 @@ export type Layout = {
 // gestures.tsx  `gestures: Gestures<Shape>`
 // grid.tsx      `layerOf: (m: Model) => RunLayer<Place>`, `mapGlyphs`, `MARKS`
 // behind.ts     the template's, unchanged: what a route left behind
-// views.tsx     `viewsOf: (dress: Dress | null) => Views<Shape>`, `route`, `removalEnds` (the template's, kept)
+// views.tsx     `viewsOf: (dress: Dress | null) => Views<Shape>`, `route`
 // dress.tsx     `DRESS: Dress`, `DiscFace` (play on the cover, next video in the fight)
 // cover.tsx     `Cover: View<Shape>` (the title page as his video's cover, on the 3D `Broadcast`)
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`

@@ -725,6 +725,12 @@ export type StageFigure = {
   readonly kind: "fighter" | "bystander" | "waiting" | "down";
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   readonly dark: boolean;
+  /**
+   * The figure it stood there as until now, under another id: one still to come, drawn dark in its place, that comes into
+   * the fight under its own name. The stage carries that figure on, so it steps into the light where it stands. Read as
+   * the scene first names this one, where that one is in the scene no more. Absent: it is new to the stage, and walks in.
+   */
+  readonly was?: FigureId;
   /** How bright a fighter is drawn, 1 (absent) as its picture is: less for one out of the turn's work (a car that sits out). */
   readonly value?: number;
   /**
@@ -824,11 +830,22 @@ export type Theatre = ComponentType<StageProps> & { readonly part?: Later<unknow
 export type StageTable = {
   /** A stage of the game's own (`Theatre`); absent, the 2D stage draws. */
   readonly renderer?: Theatre;
+  /**
+   * Whether that stage draws with no WebGL2 too, its figures flat: it is then drawn there and on a page opened with
+   * `?nowebgl` as well, and the 2D stage only where it throws. For a stage whose picture is the board itself
+   * (places to drag a figure to, 2026-12-22), which the 2D stage knows nothing of.
+   */
+  readonly drawsFlat?: true;
   /** The poses an art key has, its idle first. */
   poses(art: string): readonly string[];
   looks(art: string): {
     readonly hit: HitLook;
     readonly defeat: DefeatLook;
+    /**
+     * How long it is left as it fell before it goes (its ink, its fade), in ms at Normal: a figure whose own fall the
+     * game draws is down before it is gone. The replay goes on meanwhile; only a new picture waits for it. Absent, 0.
+     */
+    readonly goesAfter?: number;
     readonly enters?: EnterLook;
     /** No shadow and no light of the shell's under it: a vehicle on a rail, whose ground the game draws. */
     readonly floor?: false;
@@ -961,7 +978,8 @@ export type CardSlots = {
    * narrow face, the shell leaving room only for its own corner). Absent: the shell's corner's room.
    */
   readonly rarityRoom?: (face: CardFace, w: number) => number;
-  readonly band?: (face: CardFace) => ReactNode;
+  /** The strip across the face's foot; `small`: the face is as low as a finger, and it stands on the picture's corner (ui/card/Brief.tsx). */
+  readonly band?: (face: CardFace, small?: boolean) => ReactNode;
   /**
    * Where the kind's word stands at the foot of a card's picture: absent or "centre", its middle; "left", its left corner,
    * for a game that draws a mark of its own in the right one (the Beast's loudness covered the end of "SCARE").
@@ -1126,6 +1144,8 @@ export type ArtTable = {
   figure(art: string, pose: string): string | null;
   /** The drawing made in code that stands in for a picture, the same for a key every time. */
   standIn(key: string): Drawn;
+  /** What those drawings are made with, where that comes behind the title (app/later.ts): a frame stands bare until it is here. */
+  readonly part?: Later<unknown>;
   /** The art run's id of the figure drawn as `hero` (its finals are `char.<hero>.<pose>`); absent while it has none. */
   readonly hero?: string;
   /** A figure's idle as it was painted: the sheet's size and the painted part on it (left, top, right, bottom). Absent, or null, the shell shows the sheet whole (ui/Foe.tsx). */
@@ -1546,8 +1566,8 @@ export type SortParts<G extends GameShape = GameShape> = {
   observation?(obs: ObsOf<G>): unknown;
   /** A card the look shows, as the game draws it in hand. */
   face?(card: SortCardView, obs: ObsOf<G> | null): CardFace;
-  /** Where a card she does not keep goes, for a game that does not discard it. Absent, the discard pile (ui/sort.ts `LET_GO`). */
-  readonly letGo?: LetGo;
+  /** Where a card she does not keep goes, for a game that does not discard it: one place, or by the look its observation shows. Absent, the discard pile (ui/sort.ts `LET_GO`). */
+  readonly letGo?: LetGo | ((obs: ObsOf<G> | null) => LetGo);
   /**
    * The look's one line, for a game whose draw does not take the kept cards first (one whose card's draw takes from
    * under them, so they wait for the next hand). Absent, the shell's (ui/sort.ts `sortLine`).

@@ -1,0 +1,114 @@
+// What is not in the water yet, as pale shapes with the water showing through them: whoever would come with the card in the
+// hand, in the place it would take (CLIENT.md 3.1, 3.3), and the kin still to come, at the water's right edge in the order
+// of their turns (3.9). An animal in the water is solid; nothing here is one. Their numbers are the page's (water.tsx).
+
+import type { Act } from "../../skin/palette.ts";
+import { p as C } from "../../skin/palette.ts";
+import type { Board, Coming } from "./board.ts";
+import { drawFlat } from "./cast.ts";
+import type { Measure, Pt } from "./measure.ts";
+import { TAU, letter } from "./measure.ts";
+import type { Scene } from "./scene.ts";
+import { sizeOf } from "./size.ts";
+import type { G } from "./skin-paint.ts";
+import { WATER } from "./skin-paint.ts";
+import { fishSize, ghostsAt, guardSpot } from "./stand.ts";
+
+/** An animal that is not there yet: its own drawing, the water showing through it. */
+export function pale(g: G, x: { readonly art: string; readonly at: Pt; readonly h: number; readonly f: 1 | -1; readonly rot?: number }, act: Act, alpha: number): void {
+  const figure = { art: x.art, x: x.at.x, y: x.at.y, h: x.h, rot: x.rot ?? 0, f: x.f, roll: 0 };
+  drawFlat(g, figure, act, alpha);
+  drawFlat(g, figure, act, alpha * 0.5, WATER.pale);
+}
+
+/** A place that waits for somebody: a dent of light in the water, with a broken edge that runs. */
+function nest(g: G, at: Pt, clock: number): void {
+  g.save();
+  g.translate(at.x, at.y + 6);
+  g.scale(1, 0.72);
+  const f = g.createRadialGradient(0, 0, 12, 0, 0, 66);
+  f.addColorStop(0, "rgba(252,255,245,.4)");
+  f.addColorStop(1, "rgba(252,255,245,0)");
+  g.fillStyle = f;
+  g.beginPath();
+  g.arc(0, 0, 66, 0, TAU);
+  g.fill();
+  g.globalAlpha = 0.85;
+  g.strokeStyle = C.foam;
+  g.lineWidth = 3;
+  g.setLineDash([9, 9]);
+  g.lineDashOffset = -clock * 14;
+  g.beginPath();
+  g.arc(0, 0, 62, 0, TAU);
+  g.stroke();
+  g.restore();
+}
+
+/** One still to come, where it waits: its turn's number stands over the first of each turn. */
+export type Waits = Pt & { readonly art: string; readonly name: string; readonly h: number; readonly turn: number };
+export type Edge = { readonly turns: readonly (Pt & { readonly turn: number; readonly kin: Coming["kin"] })[]; readonly kin: readonly Waits[] };
+
+/** Where the kin still to come wait: one under another down the water's right edge, each turn's under its number, the soonest first. */
+export function edgeOf(b: Pick<Board, "comes" | "hunter">, m: Measure): Edge {
+  const { comes } = b;
+  const turns: (Pt & { turn: number; kin: Coming["kin"] })[] = [];
+  const kin: Waits[] = [];
+  const size = (letter(m, 16, 11.5) / m.k) * 1.42;
+  const x = m.W - 38;
+  const n = comes.reduce((a, c) => a + c.kin.length, 0);
+  // Clear of what is said under his life.
+  const top = m.y(336) + (m.phone ? 34 : 0) + (b.hunter?.view?.second != null ? 34 : 0);
+  const foot = m.H - 12;
+  // As many as there are stand in what height there is.
+  const each = Math.min(50, (foot - top - comes.length * (size + 6)) / Math.max(1, n));
+  let y = top;
+  for (const c of comes) {
+    turns.push({ x, y: y + size / 2, turn: c.turn, kin: c.kin });
+    y += size + 2;
+    for (const k of c.kin) {
+      const s = sizeOf(k.art, "kin");
+      kin.push({ x, y: y + each / 2, art: k.art, name: k.name, h: Math.min(each - 6, (68 * s.h) / s.w), turn: c.turn });
+      y += each;
+    }
+    y += 4;
+  }
+  return { turns, kin };
+}
+
+/** One that strikes or eats and guards besides (a Grouper, once she plays a trick) stands at the first, and a line runs from it to the strike it guards. */
+function alsoGuards(g: G, s: Scene): void {
+  for (const f of s.board.fish) {
+    const way = f.order.kind === "g" || f.order.guards === undefined ? undefined : s.lanes.get(f.order.guards)?.way;
+    const a = s.actor(f.fig);
+    if (way === undefined || a === undefined || s.hand?.id === f.id) continue;
+    const to = guardSpot(way, 0, 1, s.m);
+    g.save();
+    g.lineCap = "round";
+    g.setLineDash([2, 13]);
+    g.lineDashOffset = -s.clock * 16;
+    for (const [w, ink] of [[9, C.ink], [5, C.foam]] as const) {
+      g.strokeStyle = ink;
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(a.x, a.y);
+      g.quadraticCurveTo((a.x + to.x) / 2, Math.min(a.y, to.y) - 40, to.x, to.y);
+      g.stroke();
+    }
+    g.restore();
+  }
+}
+
+/** Every pale shape there is now. */
+export function paintPale(g: G, s: Scene, act: Act): void {
+  const { m, board: b, clock } = s;
+  alsoGuards(g, s);
+  const at = ghostsAt(b as Board, s.spots, m);
+  for (const x of b.ghosts) {
+    const p = at.get(x.id);
+    if (p === undefined) continue;
+    const bob = s.calm ? 0 : 3 * Math.sin(clock * 1.9 + x.id);
+    if (!x.goes) nest(g, p, clock);
+    pale(g, { art: x.art, at: { x: p.x, y: p.y + bob }, h: fishSize(x).h * 0.92, f: 1, rot: x.goes ? 0.3 : 0 }, act, x.goes ? 0.42 : 0.66);
+  }
+  for (const k of edgeOf(b, m).kin.slice(s.arrived)) pale(g, { art: k.art, at: { x: k.x, y: k.y + (s.calm ? 0 : 1.6 * Math.sin(clock * 1.1 + k.y)) }, h: k.h, f: -1 }, act, 0.55);
+}

@@ -196,7 +196,9 @@ function doorway(kit: Kit) {
   leaf.box(brass, 29, 52, 2.5, 6, 17, 1.5);
   leaf.ball(gold, 29, 54, 6, 3.5);
   kit.move((t, a, h) => {
-    leaf.rotation.y = -.63 - 1.46 * a + .18 * h;
+    // Before his next move (foe-acts.ts `DOORMAN_READY`): the door held for him, flapping, or pulled to and straining.
+    const flap = kit.stands('flaps', t) * (1 - a), shut = kit.stands('winds', t) * (1 - a), held = kit.stands('bows', t) * (1 - a);
+    leaf.rotation.y = -.63 - 1.46 * a + .18 * h - .55 * held - .62 * flap * (.5 + .5 * sin(t * 9)) + shut * (.55 + .035 * sin(t * 34));
     frame.position.x = -65 + a * 6;
     eye.scale.y = (.03 + .97 * a) / frame.scale.y;
     eye.position.x = -2.1 - 1.3 * a;
@@ -256,7 +258,7 @@ const doorman: Build = kit => {
   const left = new THREE.Vector3(-1, 0, 0), v = new THREE.Vector3();
   move((t, a, h) => {
     body.rotation.x = body.rotation.z = 0;
-    const bow = Math.max(0, sin(1.2 * t)) ** 4 * (1 - a);
+    const bow = Math.max(Math.max(0, sin(1.2 * t)) ** 4, 1.35 * kit.stands('bows', t)) * (1 - a) * (1 - kit.stands('winds', t));
     const check = Math.max(0, sin(t * 1.53 - .21)) ** 6 * (1 - a);
     suit.rotation.set(.18 * bow + .15 * a, -.15 * bow, .085 * bow + .26 * a - .19 * h);
     head.rotation.set(.07 * bow - .19 * h, -.06 - .58 * check - .17 * a, -.04 + .11 * check + .04 * cos(t * 2));
@@ -423,10 +425,15 @@ function littleDoor(kit: Kit, skin: Skin) {
   lock(door, jet, 7, 5, 2.4, 2.35);
   door.ball(gold, 11.5, -3, 2, 1.6);
   kit.move((t, a, h) => {
-    const open = .5 + .5 * cos(t * 1.94);
-    door.rotation.y = -2.38 * (open + (1 - open) * a) * (1 - h);
-    frame.position.y = 31 + 2.2 * sin(t * 2.6 - .7) - 5 * h;
-    frame.position.z = 39 + 3.1 * sin(t * 2 + .3) + a * 2 - 4 * h;
+    // Wide open and out in front for whoever comes in next, or clapped shut before every door swings (foe-acts.ts `DOORMAN_READY`).
+    const lets = kit.stands('opens', t) * (1 - a), shut = kit.stands('winds', t) * (1 - a);
+    const idle = .5 + .5 * cos(t * 1.94);
+    const open = (idle + (1 - idle) * lets) * (1 - shut);
+    door.rotation.y = -2.38 * (open + (1 - open) * a) * (1 - h) - .16 * shut * (.5 + .5 * sin(t * 27)) - .2 * lets * sin(t * 3);
+    frame.scale.setScalar(1 + .55 * lets + .12 * shut);
+    frame.rotation.z = .16 * (1 - lets);
+    frame.position.y = 31 + 2.2 * sin(t * 2.6 - .7) - 5 * h + 5 * lets;
+    frame.position.z = 39 + 3.1 * sin(t * 2 + .3) + a * 2 - 4 * h + 6 * lets;
   });
 }
 
@@ -478,7 +485,9 @@ function reaching(kit: Kit, skin: Skin) {
   third.scale.setScalar(1.06);
   glove(third, -1);
   move((t, attack, h) => {
-    const a = attack * (2 - attack);
+    // All three gloves are up before his three hits, each on its own beat, and drawn in before every door swings.
+    const up = kit.stands('reaches', t) * (.62 + .07 * sin(t * 4)), back = kit.stands('winds', t) * -.34;
+    const a = Math.max(attack * (2 - attack), up) + back * (1 - attack);
     high.position.set(-11 - 25 * a, 57 + 37 * a - 19 * h, -7);
     high.rotation.z = .09 * sin(t * 1.8) + .45 * a - .18 * h;
     first.rotation.z = .47 + .48 * a + .18 * cos(t * 2.4);
@@ -573,10 +582,11 @@ const unlocked: Build = kit => {
     const a = attack * (2 - attack);
     body.rotation.x = body.rotation.z = 0;
     spare.rotation.z = .58 + .17 * sin(t * 2.6) - .55 * a + .38 * h;
-    chime.rotation.z = .06 * sin(t * 2) + .38 * a - .18 * h;
+    const ring = kit.stands('rings', t) * (1 - a);
+    chime.rotation.z = .06 * sin(t * 2) + .38 * a - .18 * h + ring * (.3 + .09 * sin(t * 15));
     drip.rotation.z = -.76 * chime.rotation.z;
     drip.scale.y = 1 + .13 * cos(t * 2.7);
-    bell.rotation.z = -.24 - .16 * cos(t * 2) - 1.22 * a + .47 * h;
+    bell.rotation.z = -.24 - .16 * cos(t * 2) - 1.22 * a + .47 * h + ring * .8 * sin(t * 15 + 1);
     swell.rotation.z = .057 * sin(t * 1.4) + a * .36 - h * .15;
     swell.position.x = -7 * a;
     swell.scale.y = 1 + .035 * sin(t * 2) + a * .114 - h * .34;

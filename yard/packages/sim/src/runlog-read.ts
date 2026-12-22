@@ -207,16 +207,17 @@ function cardDef(game: Game, id: string): CardDef | undefined {
  * The kinds of decision. The maintainer's list was "a reward pick, a play, a spend, a discard, a target, a scry, a
  * lead, a day off, a purchase"; read against the game: a target is part of a play (the play's option names it), a lead
  * and a day off are one decision (the board's day: follow a lead, take a day off or walk the beat), a discard is a
- * card's hand choice (Exhaust or put on top), and a purchase is the Fence's (buy, remove, leave).
+ * card's hand choice (Exhaust or put on top), and a purchase is the Fence's (buy, remove, leave). An act is a module's
+ * own move in the turn (core mechanic.ts Acts).
  */
-export type DecisionKind = "play" | "spend" | "scry" | "hand" | "pick" | "relic" | "day" | "fence" | "study";
+export type DecisionKind = "play" | "act" | "spend" | "scry" | "hand" | "pick" | "relic" | "day" | "fence" | "study";
 
 export function decisionKind(s: GameState, a: Action): DecisionKind {
   const sc = s.screen;
   switch (sc.screen) {
     case "encounter":
       if (sc.enc.pending !== null) return sc.enc.pending.choice.choice === "scryPlace" ? "scry" : "hand";
-      return a.t === "play" ? "play" : "spend";
+      return a.t === "play" ? "play" : a.t === "mech" ? "act" : "spend";
     case "board":
       return "day";
     case "reward":
@@ -253,7 +254,7 @@ export function optionsOf(game: Game, s: GameState, obs: Observation): Option[] 
         if (a.t === "play") {
           const h = v.hand.find((x) => x.uid === a.card);
           const e = a.target === null ? undefined : v.enemies.find((x) => x.uid === a.target);
-          return { key: l.key, play: card(a.card), cost: h?.cost ?? null, type: h?.type ?? null, ...(e === undefined ? {} : { target: e.enemy, targetHp: e.hp }) };
+          return { key: l.key, play: card(a.card), cost: h?.cost ?? null, type: h?.type ?? null, ...(e === undefined ? {} : { target: e.enemy, targetHp: e.hp }), ...(a.how === undefined ? {} : { how: obs.playNames?.[l.key] ?? a.how }) };
         }
         if (a.t === "endTurn") {
           // The first game's spend, as its cards; another game's payload as it is.
@@ -261,6 +262,7 @@ export function optionsOf(game: Game, s: GameState, obs: Observation): Option[] 
           return sp === null ? { key: l.key, payload: a.payload } : { key: l.key, spend: sp.spend.map(card), optionalFirst: sp.optionalFirst };
         }
         if (a.t === "chooseCard") return { key: l.key, choose: card(a.card) };
+        if (a.t === "mech") return { key: l.key, act: obs.playNames?.[l.key] ?? a.payload };
         return { key: l.key };
       });
     }
