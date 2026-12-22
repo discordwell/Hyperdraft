@@ -21,8 +21,12 @@ const isFirst = (c: C, who: string, when: number, id: string): boolean => {
 };
 /** Everything in her hands, each once. */
 const inHands = (c: C): readonly SeenThing[] => c.s.things.filter((x) => c.holders(x.id).length > 0);
-/** A hand that could take something now. */
-const isFree = (a: Hand): boolean => a.on === null && !a.limp && a.stuck === null && a.out <= 0 && a.waits === null;
+/** A hand with nothing in it, that nothing keeps from holding. */
+const isEmpty = (a: Hand): boolean => a.on === null && a.stuck === null && a.out <= 0 && a.waits === null;
+/** One that has not let go this turn, either. */
+const isFree = (a: Hand): boolean => isEmpty(a) && !a.limp;
+/** Whether Luis has seen this hand slip this turn. */
+const slipped = (c: C, a: Hand): boolean => String(a.memo["luis"] ?? "").startsWith(`${c.s.turn}:`);
 
 // ---------------------------------------------------------------------------
 // Ulla holds a hand to its word: it is marked for as long as it holds.
@@ -40,7 +44,7 @@ export const PEOPLE = {
   tam: {
     tier: "ship", looks: "horn",
     fight: rule({
-      n: { turn: 3, x: 12 }, text: "The {turn:nth} turn ends: every foe is hurt by {x}.",
+      n: { turn: 3, x: 9 }, text: "The {turn:nth} turn ends: every foe is hurt by {x}.",
       on: { after: (c, _a, n) => { if (c.s.turn === n.turn) for (const f of [...c.s.foes]) c.hurt(f, n.x, "qtam"); } },
       asks: {
         text: "Hands on foes let go.",
@@ -96,17 +100,18 @@ export const PEOPLE = {
   sixtieth: {
     tier: "ship", looks: "tongue",
     fight: rule({
-      n: { hands: 2 }, text: "On the first turn no foe acts.",
+      n: { hands: 1 }, text: "On the first turn no foe acts.",
       on: { fightStart: (c) => { for (const f of c.s.foes) c.still(f, 1); } },
-      asks: { text: "She has {hands:word} hands fewer.", on: { room: (c, _a, n, r) => (c.s.turn === 1 ? r - n.hands : r) } },
+      asks: { text: "She has {hands:word} hand fewer.", on: { room: (c, _a, n, r) => (c.s.turn === 1 ? r - n.hands : r) } },
     }),
   },
   lunt: {
     tier: "ship", looks: "fan",
     fight: rule({
       n: { x: 1 }, text: "She sees what the foes will do next turn, too.",
-      on: { foresees: () => true },
-      asks: { text: "Every foe has {x} more pull.", on: { pull: (_c, _a, n, p) => p + n.x } },
+      // Who is the strongest is settled as a turn begins: a foe she has caught does not get away because another was hurt.
+      on: { foresees: () => true, turn: (c) => c.note("lunt", "on", c.strongest()?.id ?? "") },
+      asks: { text: "The strongest foe has {x} more pull.", on: { pull: (c, _a, n, p, f) => (f.id === (c.noted("lunt", "on") ?? c.strongest()?.id) ? p + n.x : p) } },
     }),
   },
   bashir: {
@@ -124,9 +129,10 @@ export const PEOPLE = {
   colin: {
     tier: "ship", looks: "lung",
     fight: rule({
-      n: {}, text: "As each turn ends, every wound closes by the number of the turn.",
-      on: { after: (c) => c.s.wounds.forEach((w, rib) => { if (w.n > 0) c.close(rib, c.s.turn); }) },
-      asks: { text: "Held ones too.", on: {} },
+      n: {}, text: "As each turn ends, the largest wound closes by the number of the turn.",
+      // Under a Cork it stays as it is, and he does nothing for the others.
+      on: { after: (c) => { const most = Math.max(...c.s.wounds.map((w) => w.n)); if (most > 0) c.close(c.s.wounds.findIndex((w) => w.n === most), c.s.turn); } },
+      asks: { text: "A held one too.", on: {} },
     }),
   },
   esperanza: {
@@ -154,7 +160,7 @@ export const PEOPLE = {
   luis: {
     tier: "plain", looks: "plate",
     fight: rule({
-      n: { x: 2 }, text: "A hand that slips has {x} more grip for the rest of the fight.",
+      n: { x: 2 }, text: "A hand that slips comes back next turn, with {x} more grip for the rest of the fight.",
       on: {
         // A hand that held several things slips once.
         letGo: (c, a, n, l) => {
@@ -164,6 +170,8 @@ export const PEOPLE = {
           c.memo(a, "luis", `${c.s.turn}:${l.id}`);
           c.plus(a, n.x);
         },
+        stays: (c, a) => slipped(c, a),
+        night: (c) => { for (const a of c.s.arms) if (a.on === null && slipped(c, a)) c.refresh(a); },
       },
     }),
   },
@@ -275,7 +283,8 @@ export const PEOPLE = {
       n: {}, text: "The first thing each turn that would drift goes to an empty hand.",
       on: {
         drifts: (c, _a, _n, x) => {
-          const hand = c.s.arms.find(isFree);
+          // One that has let go this turn only if there is no other; one that has slipped has no grip to hold it with.
+          const hand = c.s.arms.find(isFree) ?? c.s.arms.find((a) => a.grip > 0 && isEmpty(a));
           if (hand && x.card === null && isFirst(c, "junho", c.s.turn, x.id)) c.give(hand, x.id);
         },
       },

@@ -215,16 +215,17 @@ export const idleHands = part({
 /** How often it has doubled: the ends of turns on this foe, and what it brought from the one before. */
 const coils = (a: Hand): number => num(a.memo["coils"]) + a.turns;
 export const boa = part({
-  id: "boa", name: "Boa", family: "grown", rarity: "uncommon", looks: "spine", grip: 4, places: 2, n: { x: 2, all: 2 },
-  text: "Each turn on the same foe doubles its squeeze.",
+  id: "boa", name: "Boa", family: "grown", rarity: "uncommon", looks: "spine", grip: 4, places: 2, n: { x: 2, most: 8, all: 2 },
+  text: "Each turn on the same foe doubles its squeeze, up to {most:times} its grip. That counts for catching, too.",
   job: "pays for not moving",
   on: {
-    work: (c, a, n, id, g) => {
+    // For catching as well, and never more than `most` (the lead, 2026-12-22).
+    power: (c, a, n, g, id) => (id !== null && c.foe(id) ? g * Math.min(n.most, n.x ** coils(a)) : g),
+    work: (c, a, _n, id, g) => {
       if (!c.foe(id)) return undefined;
-      const x = g * n.x ** coils(a);
       c.memo(a, "next", coils(a) + 1);
-      if (!has(a, "boa", "metal")) return x;
-      c.memo(a, "sum", num(a.memo["sum"]) + x);
+      if (!has(a, "boa", "metal")) return undefined;
+      c.memo(a, "sum", num(a.memo["sum"]) + g);
       return 0;
     },
   },
@@ -259,16 +260,19 @@ export const boa = part({
   },
 });
 
+/** By the grip as it stands, so that of two who say so the larger counts, whichever is asked first. */
+const gasps = (n: { readonly last: number; readonly x: number }, b: Hand, g: number): number => (b.grip === n.last ? Math.max(g, n.x) : g);
 export const lastGasp = part({
   id: "lastGasp", name: "Last Gasp", family: "grown", rarity: "uncommon", looks: "lung", grip: 3, places: 1, n: { last: 1, x: 10 },
   text: "While its grip is {last}, it counts as {x}.",
   job: "worth more tired",
-  on: { counts: (_c, a, n, g, b) => (b.id === a.id && g === n.last ? n.x : g) },
+  on: { counts: (_c, a, n, g, b) => (b.id === a.id ? gasps(n, b, g) : g) },
   own: {
     name: "Deathbed Scene", text: "So does every other hand whose grip is {last}.",
-    on: { counts: (_c, a, n, g, b) => ((b.id === a.id || a.on !== null) && g === n.last ? n.x : g) },
+    on: { counts: (_c, a, n, g, b) => (b.id === a.id || a.on !== null ? gasps(n, b, g) : g) },
   },
-  metal: { name: "Already Going", grip: 1, text: "Comes with a grip of {grip}.", on: { drawn: (c, a, n) => c.grip(a, n.last - a.grip) } },
+  // Seven, not ten (the lead, 2026-12-22).
+  metal: { name: "Already Going", grip: 1, n: { x: 7 }, text: "Comes with a grip of {grip}.", on: { drawn: (c, a, n) => c.grip(a, n.last - a.grip) } },
 });
 
 export const milkTeeth = part({
@@ -343,7 +347,8 @@ export const fatLip = part({
     name: "Swollen", text: "Other hands on the same thing make it larger by their grip each turn.",
     on: { work: (c, a, _n, id) => { const x = c.thing(id); if (x) c.grow(x, c.gripOn(id) - c.power(a), a.id); } },
   },
-  metal: { name: "Split Lip", text: "Whoever fired it is hurt by as much." },
+  // Two, not one (the lead, 2026-12-22).
+  metal: { name: "Split Lip", n: { cost: 2 }, text: "Whoever fired it is hurt by as much." },
 });
 
 // ---------------------------------------------------------------------------
@@ -474,29 +479,27 @@ export const ticklishBit = part({
 
 /** Ends of turns a foe has been caught, this one counted: the foes have acted, and no hand has tired yet. */
 const caughtFor = (c: C, f: SeenFoe): number => (c.caught(f) ? f.turns + 1 : 0);
-/** Whether it has lost no hull in this turn and the one before. */
-const unhurt = (f: SeenFoe): boolean => f.lost === 0 && f.whole >= 1;
 export const hush = part({
-  id: "hush", name: "Hush", family: "grown", rarity: "rare", looks: "tongue", grip: 2, places: 1, n: { turns: 3, few: 2 },
+  id: "hush", name: "Hush", family: "grown", rarity: "rare", looks: "tongue", grip: 2, places: 1, n: { turns: 2, few: 1 },
   text: "While it holds: when every foe has stayed caught {turns:word} turns running, she has won.",
   job: "a fight won with nothing broken",
   on: {
     foesDone: (c, a, n) => {
       const foes = c.s.foes.slice();
       if (a.on === null || foes.length === 0) return;
-      const lightsOut = has(a, "hush", "metal");
+      if (has(a, "hush", "metal") && foes.every((f) => caughtFor(c, f) >= n.few && f.lost === 0)) return c.win();
+      const quiet = foes.filter((f) => caughtFor(c, f) >= n.turns);
       if (!has(a, "hush", "own")) {
-        const turns = lightsOut && foes.every(unhurt) ? n.few : n.turns;
-        if (foes.every((f) => caughtFor(c, f) >= turns)) c.win();
+        if (quiet.length === foes.length) c.win();
         return;
       }
-      const quiet = foes.filter((f) => caughtFor(c, f) >= (lightsOut && unhurt(f) ? n.few : n.turns));
       for (const f of quiet) c.breakFoe(f, a);
       if (quiet.length > 0 && c.s.foes.length === 0) c.win();
     },
   },
-  own: { name: "One by One", text: "Instead: a foe that has stayed caught {turns:word} turns is out of the fight." },
-  metal: { name: "Lights Out", text: "{few:word} turns are enough if none of them was hurt." },
+  // Three, not two: nothing that arrives can stop it (the lead, 2026-12-22).
+  own: { name: "One by One", n: { turns: 3 }, text: "Instead: a foe that has stayed caught {turns:word} turns is out of the fight." },
+  metal: { name: "Lights Out", text: "{few:word} turn is enough if none of them was hurt." },
 });
 
 /** A ship becomes one of her hands. `most`: its largest shot. One ship is one hand, though two were at the door. */

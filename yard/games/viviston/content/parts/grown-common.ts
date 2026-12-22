@@ -286,13 +286,17 @@ export const hug = part({
 });
 
 export const holdStill = part({
-  id: "holdStill", name: "Hold Still", family: "grown", rarity: "common", looks: "arm", grip: 3, places: 1, n: { turns: 1, any: 0 },
+  id: "holdStill", name: "Hold Still", family: "grown", rarity: "common", looks: "arm", grip: 3, places: 1, n: { turns: 1, still: 0 },
   text: "A caught foe it lets go of stays caught through the next turn.",
   job: "one hand keeps two foes quiet, turn about",
   on: {
     letGo: (c, a, n, l) => {
       const f = c.foe(l.id);
-      if (!f || (!l.caught && n.any === 0)) return;
+      if (!f) return;
+      if (!l.caught) {
+        if (n.still > 0) c.still(f, n.still);
+        return;
+      }
       // This end of a turn, and so many after it. A hand that slips as the turn ends does so before this one is counted.
       c.keep(f, 1 + Math.max(n.turns, Number(a.memo["held"] ?? 0)));
     },
@@ -304,7 +308,7 @@ export const holdStill = part({
       after: (c, a) => { if (a.on !== null) c.memo(a, "held", a.turns + 1); },
     },
   },
-  metal: { name: "Frisk", n: { any: 1 }, text: "It need not have been caught." },
+  metal: { name: "Frisk", n: { still: 1 }, text: "One that was not caught does nothing this turn." },
 });
 
 export const pinkie = part({

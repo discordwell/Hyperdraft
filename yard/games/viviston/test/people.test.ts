@@ -44,7 +44,7 @@ describe("what everybody says", () => {
       const asks = tongue.personAsks(id);
       if (asks !== null) expect(asks, id).toMatch(/^[A-Z][^{}|]+\.$/);
     }
-    expect(tongue.personGives("tam")).toBe("The third turn ends: every foe is hurt by 12.");
+    expect(tongue.personGives("tam")).toBe("The third turn ends: every foe is hurt by 9.");
     expect(tongue.personAsks("tam")).toBe("Hands on foes let go.");
     expect(tongue.personAsks("wilf")).toBeNull();
   });
@@ -57,18 +57,18 @@ describe("tam", () => {
   const o: Board = { hand: ["palm", "palm"], foes: [POST, { ...POST, hull: 60 }], on: { a0: "f1" }, crates: 1, turn: 3, people: ["tam"] };
   it("hurts them all as the third turn ends, and what is on them lets go", () => {
     const s = night(press(board(o), "grab:a1:c0"));
-    expect(s.foes.map((f) => f.hull)).toEqual([100 - 3 - 12, 60 - 12]);
+    expect(s.foes.map((f) => f.hull)).toEqual([100 - 3 - 9, 60 - 9]);
     expect([held(s, "a0"), held(s, "a1")]).toEqual([undefined, "c0"]);
   });
   it("is quiet on every other turn", () => {
     for (const turn of [2, 4]) expect(night(board({ ...o, turn })).foes.map((f) => f.hull)).toEqual([97, 60]);
   });
   it("leaves the wreck of a foe he breaks in the hand that held it", () => {
-    expect(inHand(night(board({ ...o, foes: [{ hull: 14, pull: 99 }, POST] })), "a0")?.kind).toBe("wreck");
+    expect(inHand(night(board({ ...o, foes: [{ hull: 11, pull: 99 }, POST] })), "a0")?.kind).toBe("wreck");
   });
   it("on a Lap hurts twice; On the Knee nobody lets go", () => {
     const on = { ...o, hand: ["palm"], on: { a1: "f1" } };
-    expect(night(lap(on, "tam")).foes.map((f) => f.hull)).toEqual([100 - 3 - 24, 60 - 24]);
+    expect(night(lap(on, "tam")).foes.map((f) => f.hull)).toEqual([100 - 3 - 18, 60 - 18]);
     expect(held(night(lap(on, "tam")), "a1")).toBeUndefined();
     expect(held(night(lap(on, "tam", "+metal")), "a1")).toBe("f1");
   });
@@ -144,9 +144,10 @@ describe("keepDry", () => {
 });
 
 describe("sixtieth", () => {
-  it("lets no foe act on the first turn, for two hands", () => {
+  it("lets no foe act on the first turn, for one hand", () => {
     const s = begin({ people: ["sixtieth"], acts: [shot(2, 9)] });
-    expect([s.arms.length, wounds(night(s))[2]]).toEqual([3, 0]);
+    expect([s.arms.length, wounds(night(s))[2]]).toEqual([4, 0]);
+    expect(tongue.personAsks("sixtieth")).toBe("She has one hand fewer.");
     const next = end(s);
     expect(next.arms.length).toBe(5);
     (next.foes[0] as Foe).acts = [shot(2, 9)];
@@ -155,7 +156,7 @@ describe("sixtieth", () => {
 });
 
 describe("lunt", () => {
-  it("shows what comes the turn after, and every foe pulls harder", () => {
+  it("shows what comes the turn after, and a foe alone pulls harder", () => {
     const o: Board = { hand: ["palm"], foes: [{ ...shoots(shot(1, 4)), pull: 3 }] };
     const s = board({ ...o, people: ["lunt"] });
     expect(ask(s).pullOf(s.foes[0] as Foe)).toBe(4);
@@ -163,6 +164,14 @@ describe("lunt", () => {
     expect(end(board(o)).foes[0]?.next).toBeNull();
     expect(ask(lap(o, "lunt")).pullOf(s.foes[0] as Foe)).toBe(4);
     expect(ask(lap(o, "lunt", "+metal")).pullOf(s.foes[0] as Foe)).toBe(3);
+  });
+  it("makes only the strongest pull harder, and the same one all through the turn", () => {
+    const pulls = (s: State) => s.foes.map((f) => ask(s).pullOf(f));
+    const s = end(board({ hand: ["palm"], foes: [{ hull: 50, pull: 9 }, { hull: 53, pull: 9 }], crates: 1, people: ["lunt"] }));
+    expect(pulls(s)).toEqual([9, 10]);
+    // Hurt by 7 she is the weaker one, but only tomorrow it is the other who pulls harder.
+    const hurt = press(end(press(board({ hand: ["palm"], foes: [{ hull: 50, pull: 9 }, { hull: 53, pull: 9 }], crates: 1, people: ["lunt"] }), "grab:a0:c0")), "throw:c0:f2");
+    expect([hurt.foes.map((f) => f.hull), pulls(hurt), pulls(end(hurt))]).toEqual([[50, 46], [9, 10], [10, 9]]);
   });
 });
 
@@ -174,16 +183,17 @@ describe("bashir", () => {
 });
 
 describe("colin", () => {
-  it("closes every wound by the number of the turn, before it bleeds", () => {
+  it("closes the largest wound by the number of the turn, before it bleeds", () => {
     const o: Board = { hand: ["palm"], foes: [POST], wounds: { 0: 3, 2: 10 }, turn: 4 };
     const s = night(board({ ...o, people: ["colin"] }));
-    expect([wounds(s), s.blood]).toEqual([[0, 0, 6, 0, 0], 64]);
-    expect(wounds(night(lap(o, "colin")))).toEqual([0, 0, 2, 0, 0]);
+    expect([wounds(s), s.blood]).toEqual([[3, 0, 6, 0, 0], 61]);
+    expect(wounds(night(lap(o, "colin")))).toEqual([3, 0, 2, 0, 0]);
   });
-  it("closes one that a hand holds, but leaves a corked one as it is", () => {
-    const o: Board = { hand: ["palm", "cork"], foes: [POST], wounds: { 1: 20, 2: 20 }, on: { a0: "w1", a1: "w2" }, turn: 4 };
-    const [without, colin] = [night(board(o)), night(board({ ...o, people: ["colin"] }))].map(wounds);
-    expect([(without?.[1] ?? 0) - (colin?.[1] ?? 0), colin?.[2]]).toEqual([4, 20]);
+  it("closes one that a hand holds, but leaves a corked one as it is, and then no other either", () => {
+    const o: Board = { hand: ["palm"], foes: [POST], wounds: { 1: 9, 2: 20 }, on: { a0: "w2" }, turn: 4, people: ["colin"] };
+    // The hand squeezes it by 3 first.
+    expect(wounds(night(board(o)))).toEqual([0, 9, 13, 0, 0]);
+    expect(wounds(night(board({ ...o, hand: ["cork"] })))).toEqual([0, 9, 20, 0, 0]);
   });
 });
 
@@ -196,10 +206,15 @@ describe("petty", () => {
 });
 
 describe("luis", () => {
-  it("makes a hand that slips stronger for the rest of the fight", () => {
+  it("brings a hand that slips back the next turn, stronger for the rest of the fight", () => {
     const o: Board = { hand: ["palm", "palm"], foes: [POST], on: { a0: "f1" }, people: ["luis"] };
-    const s = night(end(board(o), 2));
-    expect(s.gone.find((c) => c.id === "a0")?.plus).toBe(2);
+    const s = end(board({ ...o, deck: Array.from({ length: 9 }, () => "palm") }), 3);
+    const back = s.arms.find((a) => a.id === "a0");
+    expect([back?.on, back?.grip, back?.plus, allowed(s, "grab:a0:f1")]).toEqual([null, 5, 2, true]);
+    // It is one of the five.
+    expect(s.arms.length).toBe(5);
+    // Once more round, and it has 2 more again.
+    expect(end(press(s, "grab:a0:f1"), 5).arms.find((a) => a.id === "a0")?.grip).toBe(7);
     expect(night(press(board(o), "drop:a0")).gone.find((c) => c.id === "a0")?.plus).toBe(0);
   });
 });
@@ -323,8 +338,17 @@ describe("junho", () => {
     // The next turn he is ready again.
     expect(ask(press(end(s), "drop:a1")).adrift()).toEqual([]);
   });
-  it("lets it drift when no hand is empty", () => {
-    expect(ask(press(board({ hand: ["palm"], foes: [POST], crates: 1, on: { a0: "c0" }, people: ["junho"] }), "drop:a0")).adrift()).toHaveLength(1);
+  it("gives it to a hand that has let go already, when there is no other", () => {
+    const o: Board = { hand: ["palm", "palm"], foes: [{ hull: 7, pull: 99 }, POST], crates: 1, on: { a0: "c0", a1: "c0" }, turn: 2, people: ["junho"] };
+    const s = press(board(o), "throw:c0:f1");
+    // The wreck of the foe the container broke. It is held, and not thrown before the next turn.
+    expect([inHand(s, "a0")?.kind, allowed(s, `throw:${held(s, "a0")}:f2`)]).toEqual(["wreck", false]);
+    expect(allowed(end(s), `throw:${held(s, "a0")}:f2`)).toBe(true);
+  });
+  it("lets it drift when every hand is full, or has slipped", () => {
+    const full: Board = { hand: ["palm", "palm"], foes: [{ hull: 7, pull: 99 }, POST], crates: 2, on: { a0: "c0", a1: "f2" }, people: ["junho"] };
+    expect(ask(press(board({ ...full, hand: ["palm"], on: { a0: "c0" } }), "drop:a0")).adrift()).toEqual([]);
+    expect(ask(night(end(board({ hand: ["palm"], foes: [POST], crates: 1, on: { a0: "c0" }, people: ["junho"] }), 2))).adrift()).toHaveLength(1);
   });
 });
 

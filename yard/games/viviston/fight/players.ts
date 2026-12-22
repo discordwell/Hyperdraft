@@ -1,9 +1,9 @@
 // Players for any fight, and `value`, what a position is worth. They know no part, no person and no foe: they press keys
 // on a fight with its hidden part dealt again, and look at the end of the turn that comes of it.
 //
-// QUICK takes the act that betters the end of this turn most, then the next, until none does. STRONG has a few dozen
-// whole turns to choose from (QUICK's, others that begin differently, and random ones bettered by hand) and plays the
-// best of them two turns on, on two different deals.
+// QUICK takes the move that betters the end of this turn most, then the next, until none does. TWO and STRONG have several
+// whole turns to choose from (QUICK's, others that begin differently, random ones) and play the best of them on, as QUICK
+// would, on a new deal of what is hidden. PLAIN is a beginner with a dozen random ideas.
 
 import type { Known } from "./engine.ts";
 import { can, copy, Fight, guess, heldBy, step } from "./engine.ts";
@@ -91,7 +91,7 @@ type Turn = { readonly keys: readonly string[]; readonly s: State; readonly v: n
 /** The worth of the turn if it ended now, with those acts done that a foe has put off until the next one. */
 function dusk(k: Known, s: State): number {
   if (s.over !== null) return value(k, s);
-  const f = new Fight(k, copy(s));
+  const f = new Fight(k, copy(s), true);
   f.peek = true;
   f.night();
   if (f.s.over === null) f.late();
@@ -178,9 +178,9 @@ function greedy(k: Known, from: Turn, most = 16): Turn {
         continue;
       }
       if (hope !== Number.POSITIVE_INFINITY) tried++;
-      let r = step(k, at.s, move[0] as string);
+      let r = step(k, at.s, move[0] as string, true);
       let did = 1;
-      while (did < move.length && !r.showed && can(k, r.state, move[did] as string)) r = step(k, r.state, move[did++] as string);
+      while (did < move.length && !r.showed && can(k, r.state, move[did] as string)) r = step(k, r.state, move[did++] as string, true);
       if (did < move.length && !r.showed) continue;
       const v = dusk(k, r.state) + (r.showed ? 1.5 : 0);
       next.set(move.join(" "), v - at.v);
@@ -222,7 +222,7 @@ function wander(k: Known, from: Turn, long: number, d: Roll): Turn {
       if ((x -= OFTEN[verb] ?? 1) <= 0) break;
     }
     const key = of[Math.floor(d() * of.length)] as string;
-    const r = step(k, s, key);
+    const r = step(k, s, key, true);
     s = r.state;
     shows = r.showed;
     pressed.push(key);
@@ -236,7 +236,7 @@ function replay(k: Known, s0: State, pressed: readonly string[]): Turn {
   const did: string[] = [];
   for (const key of pressed) {
     if (shows || !can(k, s, key)) continue;
-    const r = step(k, s, key);
+    const r = step(k, s, key, true);
     s = r.state;
     shows = r.showed;
     did.push(key);
@@ -260,30 +260,30 @@ export const plain: Player = (k, s, d) => {
   return top.keys;
 };
 
-export const strong: Player = (k, s, d) => {
+/** How far a player looks: ways to begin beside the best one, random beginnings, turns to try without one of their acts, how many of all these to play on, on how many deals, and for how many turns. */
+type Look = { readonly first: number; readonly random: number; readonly trim: number; readonly few: number; readonly deals: number; readonly deep: number };
+const ahead = (o: Look): Player => (k, s, d) => {
   const seen = deal(k, s, d);
   const at = begin(k, seen);
   const turns = new Map<string, Turn>();
   const add = (t: Turn): void => { const id = [...t.keys].sort().join(" "); if (!turns.has(id)) turns.set(id, t); };
+  const best = (n: number): Turn[] => [...turns.values()].sort((a, b) => b.v - a.v).slice(0, n);
   add(at);
   add(greedy(k, at));
-  // Other ways to begin: every first act that is not hopeless.
-  const first = moves(k, seen).filter((move) => move.length === 1).map(([key = "end"]) => { const r = step(k, seen, key); return { keys: [key], s: r.state, v: dusk(k, r.state), shows: r.showed }; }).sort((a, b) => b.v - a.v);
-  for (const t of first.slice(0, 7)) add(greedy(k, t));
-  for (let i = 0; i < 6; i++) add(greedy(k, wander(k, at, 2, d)));
-  // The best of them without one of their acts.
-  const best = [...turns.values()].sort((a, b) => b.v - a.v);
-  for (const t of best.slice(0, 2)) for (let i = 0; i < t.keys.length; i++) add(greedy(k, replay(k, seen, t.keys.filter((_, j) => j !== i))));
-  const few = [...turns.values()].sort((a, b) => b.v - a.v).slice(0, 8);
-  const deals = [deal(k, s, d), deal(k, s, d)];
+  const first = moves(k, seen).filter((move) => move.length === 1).map(([key = "end"]) => { const r = step(k, seen, key, true); return { keys: [key], s: r.state, v: dusk(k, r.state), shows: r.showed }; }).sort((a, b) => b.v - a.v);
+  for (const t of first.slice(0, o.first)) add(greedy(k, t));
+  for (let i = 0; i < o.random; i++) add(greedy(k, wander(k, at, 2, d)));
+  for (const t of best(o.trim)) for (let i = 0; i < t.keys.length; i++) add(greedy(k, replay(k, seen, t.keys.filter((_, j) => j !== i))));
+  const few = best(o.few);
+  const deals = Array.from({ length: o.deals }, () => deal(k, s, d));
   let top = few[0] as Turn;
   let most = Number.NEGATIVE_INFINITY;
   for (const t of few) {
     let v = 0;
     for (const from of deals) {
       let x = replay(k, from, t.keys).s;
-      for (let deep = 0; deep < 2 && x.over === null; deep++) {
-        x = step(k, x, "end").state;
+      for (let deep = 0; deep < o.deep && x.over === null; deep++) {
+        x = step(k, x, "end", true).state;
         if (x.over === null) x = greedy(k, begin(k, x)).s;
       }
       v += dusk(k, x);
@@ -292,8 +292,12 @@ export const strong: Player = (k, s, d) => {
   }
   return top.keys;
 };
+/** This turn and the next: for measuring with. */
+export const two = ahead({ first: 3, random: 0, trim: 0, few: 4, deals: 1, deep: 1 });
+/** As well as it can, whatever it takes. */
+export const strong = ahead({ first: 7, random: 6, trim: 2, few: 8, deals: 2, deep: 2 });
 
-export const PLAYERS = { QUICK: quick, STRONG: strong, PLAIN: plain } as const;
+export const PLAYERS = { QUICK: quick, TWO: two, STRONG: strong, PLAIN: plain } as const;
 export type Who = keyof typeof PLAYERS;
 
 /** Gives the next key each time it is asked. It keeps to the turn it has thought out until a card is drawn. Give each fight its own. */

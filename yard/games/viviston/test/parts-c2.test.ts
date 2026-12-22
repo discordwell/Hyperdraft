@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import { PARTS } from "../content/cards.ts";
-import { CARRIES, GIVEN, mayShow, PLACED } from "../content/parts/found.ts";
+import { CARRIES, GIVEN, lies, mayShow, PLACED } from "../content/parts/found.ts";
+import { SIGNALS } from "../content/signals.ts";
 import { resultOf } from "../fight/door.ts";
 import { start } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
@@ -204,14 +205,23 @@ describe("Sunday Best", () => {
     const after = press(s, "end");
     expect([hull(after, "f1"), thing(after, "c0")?.n]).toEqual([90, 7]);
   });
-  it("Spit and Polish: it does not tire on such a turn", () => {
-    const grip = (way: string, n: number): number | undefined => arm(press(board({ hand: [`sundayBest${way}`], foes: [{ shots: n ? [{ rib: 0, n }] : [] }], crates: 1 }), "grab:a0:c0", "end"), "a0")?.grip;
-    expect([grip("", 9), grip("+own", 9), grip("+own", 0)]).toEqual([1, 2, 1]);
+  it("a hit sent back tires it by one more, so it slips; Spit and Polish: it does not", () => {
+    const after = (way: string, n: number) => arm(press(board({ hand: [`sundayBest${way}`], foes: [{ shots: n ? [{ rib: 0, n }] : [] }], crates: 1 }), "grab:a0:c0", "end"), "a0");
+    expect([after("", 0)?.grip, after("+own", 9)?.grip, after("+own", 9)?.on]).toEqual([1, 1, "c0"]);
+    expect(after("", 9)?.on ?? null).toBeNull();
   });
   it("Hall of Mirrors: the first at each thing she holds", () => {
     const at = (way: string): State => press(board({ hand: [`sundayBest${way}`, "palm", "palm"], foes: [{ shots: [{ rib: 0, n: 9 }, { rib: 1, n: 9 }] }], crates: 2 }), "grab:a1:c0", "grab:a2:c1", "end");
     expect([hull(at("+metal"), "f1"), thing(at("+metal"), "c0")?.n, thing(at("+metal"), "c1")?.n]).toEqual([82, 7, 7]);
     expect(hull(at(""), "f1")).toBe(100);
+  });
+  it("Hall of Mirrors sends back as many as it has grip, though it holds nothing", () => {
+    const at = (way: string): (number | undefined)[] => {
+      const s = press(board({ hand: [`sundayBest+${way}`, "palm", "palm", "palm"], foes: [{ shots: [0, 1, 3].map((rib) => ({ rib, n: 5 })) }], crates: 3 }), "grab:a1:c0", "grab:a2:c1", "grab:a3:c2", "end");
+      return [hull(s, "f1"), ...["c0", "c1", "c2"].map((id) => thing(s, id)?.n)];
+    };
+    expect(at("metal")).toEqual([90, 7, 7, 2]);
+    expect(at("both")).toEqual([85, 7, 7, 7]);
   });
 });
 
@@ -366,11 +376,11 @@ describe("Never Let Go", () => {
 });
 
 describe("Lap", () => {
-  // Tam: as the third turn ends every foe is hurt by 12, and every hand on one lets go.
+  // Tam: as the third turn ends every foe is hurt by 9, and every hand on one lets go.
   const tam = (way: string, ...keys: readonly string[]): State => press(board({ hand: [`lap${way}`, "palm"], foes: [{}], people: ["tam"], turn: 3 }), "grab:a1:f1", ...keys, "end");
   it("somebody in it does everything twice", () => {
-    expect(hull(tam(""), "f1")).toBe(100 - 3 - 12);
-    expect(hull(tam("", "grab:a0:qtam"), "f1")).toBe(100 - 3 - 24);
+    expect(hull(tam(""), "f1")).toBe(100 - 3 - 9);
+    expect(hull(tam("", "grab:a0:qtam"), "f1")).toBe(100 - 3 - 18);
   });
   it("On the Knee: and asks for nothing", () => {
     expect(arm(tam("", "grab:a0:qtam"), "a1")?.on ?? null).toBeNull();
@@ -392,9 +402,19 @@ describe("where parts are found", () => {
     for (const id of [...Object.values(CARRIES).flat(), ...Object.values(GIVEN).flatMap((g) => Object.values(g)), ...Object.keys(PLACED)]) expect(known).toContain(id);
     for (const id of Object.values(CARRIES).flat()) expect(PARTS[id]?.family).toBe("taken");
   });
+  const shown = (id: string): string[] => (["port", "quiet", "graveyard", "signal"] as const).filter((at) => mayShow(id, at));
   it("a part with a place of its own is shown nowhere else", () => {
-    const shown = (id: string): string[] => (["port", "quiet", "graveyard", "signal"] as const).filter((at) => mayShow(id, at));
     expect([shown("fishSlice"), shown("wisdomTooth"), shown("lap"), shown("afterYou"), shown("churchOrgan")]).toEqual([["port"], ["port", "signal"], ["signal"], [], []]);
+    // Two grown rares lie among the taken parts of a graveyard, from act 2.
+    expect([1, 2, 3].map(lies)).toEqual([[], ["neverLetGo", "lap"], ["neverLetGo", "lap"]]);
+    // And a Wisdom Tooth that comes out shows what a signal may.
+    for (const id of lies(2)) expect([PARTS[id]?.family, PARTS[id]?.rarity, mayShow(id, "signal")]).toEqual(["grown", "rare", true]);
+  });
+  it("the boy on the picket has a Long Nose in his arms, and the dinner lays the Good Silver", () => {
+    const gives = (signal: "asleep" | "dinner", choice: string) => SIGNALS[signal].choices.find((c) => c.id === choice)?.gain;
+    expect([gives("asleep", "gun"), gives("dinner", "silver")]).toEqual([[{ v: "card", id: "longNose" }], [{ v: "card", id: "goodSilver" }]]);
+  });
+  it("a part with a wreck of its own is on no other", () => {
     expect(shown("tinOpener")).toEqual(["port", "quiet", "graveyard", "signal"]);
     const wrecks = (id: string): string[] => Object.entries(CARRIES).filter(([, parts]) => (parts as readonly string[]).includes(id)).map(([foe]) => foe);
     for (const [id, place] of Object.entries(PLACED)) expect(wrecks(id)).toEqual("wreck" in place ? [place.wreck] : []);

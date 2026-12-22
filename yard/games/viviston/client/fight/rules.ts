@@ -5,7 +5,7 @@ import { CARDS, PARTS } from "../../content/cards.ts";
 import { KINDS } from "../../content/foes.ts";
 import { book, tongue } from "../../content/game.ts";
 import type { Asked, Door } from "../../fight/door.ts";
-import { forecast, step } from "../../fight/engine.ts";
+import { RULES, forecast, step } from "../../fight/engine.ts";
 import type { Arm, State } from "../../fight/types.ts";
 import type { Ev, Fight, Rules, Tried } from "./seam.ts";
 
@@ -36,5 +36,18 @@ export const rules: Rules = {
   name: (a) => tongue.name(a.card),
   words: (_f, a) => faces(a as unknown as Arm).join(" "),
   bulk: (kind) => Math.max(0.7, Math.min(1.8, 0.5 + (KINDS[kind]?.hull ?? 30) / 62)),
-  tell: (f, id) => ask(f).tell(id),
+  tell(f, id) {
+    const lie = id === "d" ? state(f).deck : id === "o" ? state(f).gone : null;
+    if (lie === null) return ask(f).tell(id);
+    const names = new Map<string, number>();
+    for (const c of lie) names.set(tongue.name(c.card), (names.get(tongue.name(c.card)) ?? 0) + 1);
+    return { title: id === "d" ? `${lie.length} still to come` : `${lie.length} spent`, words: [...names].sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, n]) => (n > 1 ? `${name} ×${n}` : name)).join(", ") };
+  },
+  best(f, keys) {
+    const worth = (s: Fight): number => door.value(state(s.over === null ? rules.ends(s).state : s));
+    let top = worth(f) + 0.5, best: string | null = null;
+    for (const key of keys) if (key !== "end" && !key.startsWith("drop:")) { const v = worth(rules.tries(f, key).state); if (v > top) { top = v; best = key; } }
+    return best;
+  },
+  dark: RULES.dark,
 };

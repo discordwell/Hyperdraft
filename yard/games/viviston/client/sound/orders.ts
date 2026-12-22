@@ -137,17 +137,17 @@ const OTHER = [81, 83, 81, 78, 76, 74] as const;
 export const PAGE = {
   /** A card taken up: skin off skin. */
   take: {
-    bus: "ui", takes: 3, ms: 220, level: -4,
+    bus: "ui", takes: 3, ms: 220, level: -2,
     draw: (b, take, out) => {
       gust(b, [[0, 0], [0.02, 0.5], [0.09, 0]], "bandpass", [[0, 700 + take * 60], [0.09, 1500]], 1.2, out);
       const g = b.gain(0, out);
-      line(g.gain, [[0.01, 0], [0.018, 0.5], [0.07, 0]]);
+      line(g.gain, [[0.01, 0], [0.018, 0.34], [0.07, 0]]);
       fall(b.osc("sine", 250, 0.01, 0.08, g).frequency, 0.01, 250 + take * 18, 420, 0.03);
     },
   },
   /** And laid down. */
   lay: {
-    bus: "ui", takes: 3, ms: 300, level: -2,
+    bus: "ui", takes: 3, ms: 300, level: 0,
     draw: (b, take, out) => {
       thud(b, 0.004, 190 - take * 10, 88, 0.12, 0.9, out);
       gust(b, [[0, 0], [0.006, 0.6], [0.07, 0]], "bandpass", [[0, 1100], [0.07, 380]], 1, out);
@@ -163,21 +163,21 @@ export const PAGE = {
   },
   /** One light goes out: the glass is touched, it rings, and before it has finished it is stopped. */
   day: {
-    bus: "effects", takes: 6, ms: 2600, level: -10,
+    bus: "effects", takes: 6, ms: 2300, level: -10,
     draw: (b, take, out) => {
       const g = b.gain(1, out);
-      g.connect(b.room("water", 0.7, b.filter("lowpass", 1800, 0.5, out)));
+      g.connect(b.room("water", 0.2, b.filter("lowpass", 1800, 0.5, out)));
       const lamp = b.gain(1, g);
-      line(lamp.gain, [[0, 1], [1.02, 1], [1.12, 0]]);
+      line(lamp.gain, [[0, 1], [0.86, 1], [0.94, 0]]);
       const f = hz(OTHER[take % 6]!);
       for (const [r, l, s] of [[1, 0.5, 3], [1.0022, 0.24, 2.6], [2.005, 0.1, 1.4], [2.76, 0.05, 0.7]] as const) {
         const v = b.gain(0, lamp);
         line(v.gain, [[0, 0], [0.012, l]]);
         v.gain.setTargetAtTime(0, 0.012, s / 4);
         const o = b.osc("sine", f * r, 0, 1.2, v);
-        line(o.frequency, [[0, f * r], [0.9, f * r], [1.12, f * r * 0.965]]);
+        line(o.frequency, [[0, f * r], [0.76, f * r], [0.94, f * r * 0.95]]);
       }
-      gust(b, [[0.98, 0], [1.05, 0.035], [1.3, 0]], "bandpass", [[0.98, 900], [1.3, 300]], 1.2, g);
+      gust(b, [[0.84, 0], [0.92, 0.07], [1.2, 0]], "bandpass", [[0.84, 900], [1.2, 300]], 1.2, g);
     },
   },
   /** A choice made: two of them say so. */

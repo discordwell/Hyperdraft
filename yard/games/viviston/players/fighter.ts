@@ -1,4 +1,4 @@
-// Who fights for the run's player. STRONG, QUICK and PLAIN are the fight's own (fight/players.ts) and look ahead. The others
+// Who fights for the run's player. QUICK, TWO, STRONG and PLAIN are the fight's own (fight/players.ts) and look ahead. The others
 // each play one dull plan, out of random whole turns: a run they win is too easy, and a fight they win asks nothing. They
 // know the top of the deck, and make nothing of it.
 

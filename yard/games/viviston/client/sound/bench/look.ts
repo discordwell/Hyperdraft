@@ -139,7 +139,7 @@ async function mixdown(id: string, from: number, secs: number, turn: readonly (r
   const { b } = await bed(id), n = secs * RATE, x = new Float32Array(n), only = new Float32Array(n), l = b.getChannelData(0), r = b.getChannelData(1), db = (d: number) => 10 ** (d / 20);
   for (let i = 0; i < n; i++) x[i] = ((l[(i + from * RATE) % l.length]! + r[(i + from * RATE) % l.length]!) / 2) * db(-9);
   const music = meter(x.slice(0, 4 * RATE)).momentary;
-  for (const [ms, sid] of turn) { const s = sounds[sid]!, t = await take(sid, 0), at = Math.round((ms / 1000) * RATE), g = db(s.bus === "ui" ? -7 : -3); for (let i = 0; i < t.x.length && at + i < n; i++) { x[at + i]! += t.x[i]! * g; only[at + i]! += t.x[i]! * g; } }
+  for (const [ms, sid] of turn) { const s = sounds[sid]!, t = await take(sid, 0), at = Math.round((ms / 1000) * RATE), g = db(s.bus === "ui" ? -3 : -3); for (let i = 0; i < t.x.length && at + i < n; i++) { x[at + i]! += t.x[i]! * g; only[at + i]! += t.x[i]! * g; } }
   const c = canvas(), g = c.getContext("2d")!, m = numbers(x); let over = 0; for (const v of x) if (Math.abs(v) > db(-1)) over++;
   picture(g, x, `a turn over ${id}`, `${m.peak} dB pk, ${over} samples over the ceiling`, [0, 0, 1728, 520], 1); picture(g, only, "the turn alone", "", [0, 524, 1728, 410], 1);
   return { ...m, over, music, honks: turn.filter(([, s]) => s.startsWith("honk")).map(([ms, s]) => `${s} ${Math.round(meter(x.slice((ms / 1000) * RATE, (ms / 1000 + 1.5) * RATE)).momentary)}`) };

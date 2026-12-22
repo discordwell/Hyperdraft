@@ -88,10 +88,12 @@ export function layPort(book: Book, s: RunState): Deal[] {
   return out;
 }
 
+/** Every part that may lie in a graveyard of an act. */
+export const buried = (book: Book, act: number): string[] => [...shownAt(book, "graveyard", "taken", null), ...book.lies(act)];
 export function layGraveyard(book: Book, s: RunState): Thing[] {
   const d = die(s.dice, "graveyard");
   const { graveyard } = book.numbers;
-  const parts = show(book, s, d, shownAt(book, "graveyard", "taken", null), graveyard.parts).map((card): Thing => ({ card, salvage: null, hands: graveyard.hands[book.cards[card.id]?.rarity as Shown], lifted: false }));
+  const parts = show(book, s, d, buried(book, s.act), graveyard.parts).map((card): Thing => ({ card, salvage: null, hands: graveyard.hands[book.cards[card.id]?.rarity as Shown], lifted: false }));
   const others = some(d, Object.keys(book.salvage).filter((id) => (book.salvage[id]?.acts ?? [s.act]).includes(s.act)), graveyard.salvage);
   return [...parts, ...others.map((id): Thing => ({ card: null, salvage: id, hands: book.salvage[id]?.hands ?? 1, lifted: false }))];
 }

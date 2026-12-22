@@ -43,7 +43,7 @@ export function FightPage(props: Props) {
   const phone = isPhone(box);
   const { w, h } = box.size;
   return (
-    <Page {...props} at="fight" stand={{ x: w * 0.5, y: h * (phone ? 0.6 : 0.66), w: w * 0.8 }} without="touch" bare hidden={lifted} foot={<ActionButton actionKey={`${FIGHT}end`} className="hf-go" control="end-turn" moveOn="end-turn" tip={end}>{WORDS.end.title}<Mark name="go" size={18} /></ActionButton>}>
+    <Page {...props} at="fight" stand={{ x: w * 0.5, y: h * (phone ? 0.56 : 0.62), w: w * 0.8 }} without="touch" bare hidden={lifted} foot={<ActionButton actionKey={`${FIGHT}end`} className="hf-go" control="end-turn" moveOn="end-turn" tip={end}>{WORDS.end.title}<Mark name="go" size={18} /></ActionButton>}>
       <Board
         see={page.fight}
         next={next !== undefined && "at" in next && next.at === "fight" ? next.fight : null}

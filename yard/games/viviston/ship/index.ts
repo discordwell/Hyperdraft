@@ -71,7 +71,7 @@ export const KINDS: Record<string, { origin: Origin; about: string }> = Object.f
 
 const MOST = 256, OUT: V3 = [0, 0, 1];
 /** the kinds that hang and have hands: they fold away with her own arms */
-const ARMED = new Set(['arm', 'tendril']);
+const armed = (p: Part) => p.id.startsWith('arm:') || ((p.kind === 'arm' || p.kind === 'tendril') && p.what === undefined);
 
 // ---- the workers: shared by every ship on the page
 type Job = { key: number; done: (p: Patch | null) => void };
@@ -277,7 +277,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     for (const p of P.placed) {
       const l = still ? undefined : lives.get(p.part.id), o = p.index * 4;
       if (p.index >= MOST) break;
-      d.set([(l ? l.grow : 1) * (ARMED.has(p.part.kind) ? 1 - folded : 1), l ? l.litNow : (p.part.lit ?? 0), l ? l.hurt : (p.part.hurt ?? 0), l ? l.flash : 0], o);
+      d.set([(l ? l.grow : 1) * (armed(p.part) ? 1 - folded : 1), l ? l.litNow : (p.part.lit ?? 0), l ? l.hurt : (p.part.hurt ?? 0), l ? l.flash : 0], o);
       { const n = p.bay ? OUT : p.frame.n; d.set([...p.root, 0], o + MOST * 4); d.set([...n, p.bay ? 0.5 : 0.3 * p.frame.z], o + MOST * 12); }
       d.set(l ? [l.push.x + l.hold.x, l.push.y + l.hold.y, l.push.z + l.hold.z, l.whole] : [0, 0, 0, 0], o + MOST * 8); d.set([...p.tip, l && !still ? l.shut : 0], o + MOST * 16);
     }
@@ -342,7 +342,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     for (let i = 0; i < 5; i++) { const w = wounds[i]!; w.w += ((open[i] ?? 0) - w.w) * (opts.still ? 1 : Math.min(1, dt * 6)); }
     // hands that hold: the place is given on the glass, so it is found again for every frame
     if (hull) for (const p of hull.plan.placed) {
-      const l = lives.get(p.part.id); if (!l || !ARMED.has(p.part.kind)) continue;
+      const l = lives.get(p.part.id); if (!l || !armed(p.part)) continue;
       const h = holds.find((q) => p.part.id === `arm:${q.arm}`), k = opts.still ? 1 : 1 - Math.exp(-dt * 7);
       if (!h && l.shut === 0) continue;
       if (h) { const tip = new THREE.Vector3(...p.tip); goal.copy(unproject(h.x, h.y, tip)).sub(tip); } else goal.set(0, 0, 0);

@@ -1,0 +1,30 @@
+// The first fight teaches by touch. A hand shows a movement once when nobody has moved for a while, and one short line
+// stands by a thing that is new. Each is said once, ever.
+
+import type { Fight, Foe, Hand, Rules, Thing } from "./seam.ts";
+import { handsOn } from "./seam.ts";
+
+const KEY = "yard.viviston.fight.seen";
+const seen = new Set<string>(((): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]; } catch { return []; } })());
+export const known = (what: string): boolean => seen.has(what);
+export function learnt(what: string): void {
+  seen.add(what);
+  try { localStorage.setItem(KEY, JSON.stringify([...seen])); } catch { /* It is said again another day. */ }
+}
+
+export type Line = { readonly what: string; readonly at: string; readonly text: string };
+/** What is new on the board now and has never been spoken of: the first of these. */
+export function line(f: Fight, rules: Rules, dragging: string | null): Line | null {
+  const all: (Line | null)[] = [];
+  const say = (what: string, thing: { readonly id: string } | string | undefined, text: string): void => { if (thing !== undefined && !known(what)) all.push({ what, at: typeof thing === "string" ? thing : thing.id, text }); };
+  const held = (id: string): boolean => handsOn(f, id).length > 0, rib = f.wounds.findIndex((w, i) => w.n > 0 && !held(`w${i}`));
+  if (dragging !== null) return null;
+  say("wound", rib < 0 ? undefined : `w${rib}`, "It bleeds until a hand holds.");
+  say("caught", f.foes.find((x: Foe) => rules.caught(f, x)), "Caught. It does nothing now.");
+  say("shell", f.things.find((x: Thing) => typeof x.land === "number" && !held(x.id)), "Catch it before it lands.");
+  say("wreck", f.things.find((x) => x.kind === "wreck" && held(x.id)), "Held at the end, it's ours.");
+  say("drifts", f.things.find((x) => x.kind === "wreck" && !held(x.id)), "It drifts off. Hold it.");
+  say("slips", f.arms.find((a: Hand) => a.on !== null && a.grip <= 1), "It slips when the turn ends.");
+  say("half", f.foes.find((x) => { const p = rules.pull(f, x), g = rules.gripOn(f, x.id); return p !== null && g > 0 && g < p; }), "Fill the ring to catch it.");
+  return all[0] ?? null;
+}

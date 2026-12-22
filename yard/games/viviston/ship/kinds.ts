@@ -3,6 +3,8 @@ import { LAYER } from './field.ts';
 import type { Frame, Opt, V3 } from './sculpt.ts';
 import { Sculpt, add, cross, inFrame, lerp, mix, mul, sub, unit } from './sculpt.ts';
 import type { Origin } from './index.ts';
+import { THINGS } from './things.ts';
+import { tools } from './tools.ts';
 
 export type Grow = {
   readonly S: Sculpt; readonly F: Frame; readonly r: () => number;
@@ -17,6 +19,10 @@ export type Grow = {
   readonly z: number;
   /** how far she has come, 0..1 */
   readonly g: number;
+  /** a place on her own outline: dx along her from here, phi round from her back, r of the way out */
+  readonly on: (dx: number, phi: number, r?: number) => V3;
+  /** how far round she is here */
+  readonly phi: number;
 };
 type Kind = { readonly origin: Origin; readonly about: string; readonly where: readonly [number, number, readonly number[]]; readonly mass: number; readonly grow: (g: Grow) => void;
   /** in a bay of the cage it reaches out this way: through the frames (missing), up from her back, or down past her keel */
@@ -203,6 +209,17 @@ export const MODELS: Record<string, Kind> = {
     hand(g, e, sub(e, d), add(g.F.n, [0, 1, 0]), 0.62 * z, 0.72); void r;
   } },
 };
+
+/** A kind that has a drawing among the single things: that one stands for all of its kind. */
+const like = (what: string, origin: Origin, about: string, where: Kind['where'], mass: number): Kind => ({ origin, about, where, mass, ...(THINGS[what]!.up ? { out: 'up' as const } : {}), grow: (g) => THINGS[what]!.draw(tools(g), g) });
+const SIDE = [0.9, -0.9, 0.5, -0.5, 1.4, -1.4], BACK = [0, 0.2, -0.2, 0.4, -0.4];
+Object.assign(MODELS, {
+  tongue: like('whip', 'grown', 'a long wet lash', [0.05, 0.8, SIDE], 0.2), fan: like('ticklishBit', 'grown', 'a tuft of feelers that flinch', [0.1, 0.85, SIDE], 0.2),
+  jaw: like('milkTeeth', 'grown', 'a gum with a row of teeth', [0.05, 0.7, SIDE], 0.3), heart: like('badBlood', 'grown', 'a dark heart with its veins on the outside', [0.25, 0.7, SIDE], 0.35),
+  lamp: like('readingLamp', 'taken', 'a hard white lamp on a bent arm', [0.05, 0.8, BACK], 0.2), cable: like('dogLead', 'taken', 'a long black chain', [0.1, 0.8, [1.5, -1.5, 1.2, -1.2]], 0.15), hook: like('coatHooks', 'taken', 'a rail of hooks', [0.1, 0.85, SIDE], 0.2),
+  horn: like('bootScraper', 'taken', 'a ram with an edge on it', [0.02, 0.4, SIDE], 0.35), furnace: like('teaUrn', 'taken', 'a boiler with a tap', [0.3, 0.85, SIDE], 0.4), clamp: like('coldHands', 'taken', 'a pair of steel grabs', [0.1, 0.8, [1.4, -1.4, 1.0, -1.0]], 0.3),
+  net: like('bagOfBolts', 'taken', 'a hopper full of scrap', [0.2, 0.85, SIDE], 0.35), bell: like('dinnerGong', 'taken', 'a bronze gong with a dent in it', [0.1, 0.8, SIDE], 0.25),
+} satisfies Record<string, Kind>);
 
 export type { Kind };
 export { hand, limb, mound, nail, roots, swallow, TAU, inFrame };

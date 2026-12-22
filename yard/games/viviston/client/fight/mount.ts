@@ -6,14 +6,15 @@ import type { Told } from "./seam.ts";
 import type { Options, Shown } from "./stage.ts";
 import { Stage } from "./stage.ts";
 
+/** Where a line of teaching is put: a note that a press takes away. */
 export type Mounted = { show(s: Shown): void; size(w: number, h: number, bar: number, phone: boolean): void; dispose(): void; readonly stage: Stage };
 
 /** `layers`: where the canvases go, over her and under the page. `page`: where the touch and the small card go. */
-export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "tell">): Mounted {
+export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "tell" | "note">): Mounted {
   if (document.getElementById("hff-css") === null) document.head.append(Object.assign(document.createElement("style"), { id: "hff-css", textContent: CSS }));
-  const host = Object.assign(document.createElement("div"), { id: "hff" }), touch = Object.assign(document.createElement("div"), { className: "hff-touch" }), card = Object.assign(document.createElement("div"), { className: "hff-tell" });
+  const host = Object.assign(document.createElement("div"), { id: "hff" }), touch = Object.assign(document.createElement("div"), { className: "hff-touch" }), card = Object.assign(document.createElement("div"), { className: "hff-tell" }), note = Object.assign(document.createElement("button"), { className: "hff-note", type: "button" });
   touch.dataset["solid"] = "";
-  layers.append(host); page.append(touch); document.body.append(card);
+  layers.append(host); page.append(touch); document.body.append(note); document.body.append(card);
   let phone = false, said: Told | null = null;
   const tell: Options["tell"] = (what) => {
     if (what === null) { if (said !== null) card.style.visibility = "hidden"; said = null; return; }
@@ -29,7 +30,14 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     card.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, at.y - h * 0.4))}px`;
     card.style.visibility = "visible";
   };
-  const stage = new Stage(host, { ...o, tell });
+  const stage = new Stage(host, { ...o, tell, note(what) {
+    note.style.visibility = what === null ? "hidden" : "visible";
+    if (what === null) return;
+    if (note.textContent !== what.text) note.textContent = what.text;
+    note.style.left = `${Math.max(8, Math.min(innerWidth - note.offsetWidth - 8, what.at.x - note.offsetWidth / 2))}px`;
+    note.style.top = `${Math.max(48, what.at.y - note.offsetHeight)}px`;
+  } });
+  note.addEventListener("click", () => stage.heard());
   const spot = (e: PointerEvent | MouseEvent) => ({ x: e.clientX, y: e.clientY });
   const cursor = (): void => { touch.dataset["hand"] = stage.holding ? "shut" : stage.canTake ? "open" : ""; };
   touch.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; touch.setPointerCapture(e.pointerId); stage.down(spot(e)); cursor(); });
@@ -42,6 +50,8 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     if (e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName))) return;
     // Something is open over the page: its keys are its own.
     if (document.querySelector("[role=dialog]") !== null) return;
+    // While a turn plays the keys are the page's: they hurry it on.
+    if (stage.busy) return;
     if (/^[1-9]$/.test(e.key)) stage.pick(+e.key);
     else if (e.key === "ArrowRight" || e.key === "ArrowLeft") stage.step(e.key === "ArrowRight" ? 1 : -1);
     else if (e.key === "Enter" && stage.holding) stage.confirm();
@@ -55,6 +65,6 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     stage,
     show: (s) => stage.show(s),
     size(w, h, bar, isPhone) { phone = isPhone; card.dataset["form"] = phone ? "phone" : "desk"; stage.size(w, h, bar, phone); },
-    dispose() { removeEventListener("keydown", key, true); stage.dispose(); host.remove(); touch.remove(); card.remove(); },
+    dispose() { removeEventListener("keydown", key, true); stage.dispose(); host.remove(); touch.remove(); card.remove(); note.remove(); },
   };
 }

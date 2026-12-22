@@ -46,10 +46,17 @@ const rarityOf = (b: Lists, id: string): Shown | null => {
 export const partsOf = (b: Lists, family?: "taken" | "grown"): string[] => Object.keys(b.cards).filter((id) => rarityOf(b, id) !== null && b.cards[id]?.family !== "start" && (family === undefined || b.cards[id]?.family === family));
 export const peopleOf = (b: Lists): string[] => Object.keys(b.people).filter((id) => b.people[id]?.tier === "plain");
 export const groupsOf = (b: Lists, act: number, rank: Rank): string[] => Object.keys(b.groups).filter((id) => b.groups[id]?.act === act && b.groups[id]?.rank === rank);
+/** How often none, one or two of an act's fights lie beside the way in, where only some groups may stand (`soft`). Counted on charts the rules draw; test/wiki.test.ts draws some and compares. */
+export const BESIDE: readonly number[] = [0.36, 0.5, 0.14];
+/** How many fights an act has, and how often. */
+const fightsIn = (b: Lists): readonly (readonly [n: number, p: number])[] => {
+  const { stops, extra, more } = b.numbers, p = extra.includes("fight") ? more / extra.length : 0;
+  return [[stops.fight, 1 - p], [stops.fight + 1, p]];
+};
 export const signalsOf = (b: Lists, act: number): string[] => Object.keys(b.signals).filter((id) => b.signals[id]?.after === undefined && (b.signals[id]?.acts?.includes(act) ?? true));
 const poolAt = { port: undefined, graveyard: "taken", quiet: "grown" } as const;
 /** The list such a stop shows parts from: some parts have one place of their own. */
-export const poolOf = (b: Lists, at: keyof typeof poolAt): string[] => partsOf(b, poolAt[at]).filter((id) => b.mayShow(id, at));
+export const poolOf = (b: Lists, at: keyof typeof poolAt, act = 1): string[] => [...partsOf(b, poolAt[at]).filter((id) => b.mayShow(id, at)), ...(at === "graveyard" ? b.lies(act) : [])];
 /** Who is locked up in a group's ships. */
 export const lockedIn = (b: Lists, group: string): string | null => b.groups[group]?.foes.map((f) => b.foes[f]?.frees).find((p) => p !== undefined) ?? null;
 export const showsOf = (b: Lists, rank: Rank): number => b.numbers.shows[rank] + b.numbers.rules.shown;
@@ -92,7 +99,9 @@ export function among(b: Lists, list: readonly string[], n: number): Map<string,
   return new Map(of.flatMap((l, k) => l.map((id) => [id, (mean[k] as number) / l.length] as const)));
 }
 
-/** The chance of each part to be on a wreck she holds of this fight. */
+/** The chance of each part to be on a wreck she holds of each fight. Kept: only another share of wrecks held changes it. */
+let fromFights: { readonly b: Lists; readonly held: number; readonly of: ReadonlyMap<string, ReadonlyMap<string, number>> } | null = null;
+const fightsOf = (b: Lists, held: number): ReadonlyMap<string, ReadonlyMap<string, number>> => (fromFights?.b === b && fromFights.held === held ? fromFights : (fromFights = { b, held, of: new Map(Object.keys(b.groups).map((g) => [g, fromFight(b, g, held)])) })).of;
 export function fromFight(b: Lists, group: string, held: number): Map<string, number> {
   const g = b.groups[group];
   const miss = new Map<string, number>();
@@ -116,38 +125,67 @@ function meanProduct(q: readonly number[], j: number): number {
   return e[n] as number;
 }
 
+/** How likely it is that `k` of `draws` are good ones, out of `all` that hold `good`. */
+function hyper(all: number, good: number, draws: number): number[] {
+  const of = (n: number, k: number): number => { let x = k < 0 || k > n ? 0 : 1; for (let i = 0; i < k && x > 0; i++) x = (x * (n - i)) / (i + 1); return x; };
+  const n = Math.min(draws, all), ways = of(all, n);
+  return Array.from({ length: draws + 1 }, (_, k) => (k > n ? 0 : (of(good, k) * of(all - good, n - k)) / ways));
+}
+/** How likely it is that `n` of the fights she makes later in an act are soft: those beside the way in all are, the others are dealt from whoever is left. */
+function softLater(b: Lists, soft: number, hard: number, first: boolean, later: number): number[] {
+  const out = new Array<number>(later + 1).fill(0), one = first ? 1 : 0;
+  const may = BESIDE.map((p, n) => (n >= one ? p : 0)), sum = may.reduce((x, p) => x + p, 0);
+  for (const [fights, pf] of fightsIn(b)) may.forEach((pn, n) => {
+    if (pn === 0) return;
+    const near = Math.min(n, soft);
+    hyper(Math.max(later, fights - one), Math.max(0, near - one), later).forEach((pm, m) => {
+      if (pm > 0) hyper(soft + hard - near, soft - near, later - m).forEach((pi, i) => void (out[m + i] = (out[m + i] as number) + (pf * pn * pm * pi) / sum));
+    });
+  });
+  return out;
+}
+
 export function reckon(b: Lists, route: Route, means: Means): Map<string, Chance> {
   const turns = turnsOf(route);
   const out = new Map<string, Chance>();
   const { numbers } = b;
-  const fights = new Map(Object.keys(b.groups).map((g) => [g, fromFight(b, g, means.held)]));
+  const fights = fightsOf(b, means.held);
   const named = turns.flatMap((t) => (t.group === null ? [] : [t.group]));
   /** What may stand at a fight nobody named. */
   const open = (act: number, rank: Rank): string[] => groupsOf(b, act, rank).filter((g) => !named.includes(g));
+  const isSoft = (g: string): boolean => b.groups[g]?.soft === true;
+  /** What the unnamed fights of an act miss, when nobody is met twice: the one she makes first lies beside the way in. */
+  const missing = (act: number, first: boolean, later: number, q: (g: string) => number): number => {
+    const all = open(act, "fight"), soft = all.filter(isSoft).map(q), hard = all.filter((g) => !isSoft(g)).map(q), one = first ? 1 : 0;
+    return softLater(b, soft.length, hard.length, first, later).reduce((sum, p, n) => sum + (p === 0 ? 0 : p * meanProduct(soft, one + n) * meanProduct(hard, later - n)), 0);
+  };
   const port = among(b, poolOf(b, "port"), numbers.port.deals.part);
-  const graves = among(b, poolOf(b, "graveyard"), numbers.graveyard.parts);
+  const graves = Array.from({ length: numbers.acts }, (_, i) => among(b, poolOf(b, "graveyard", i + 1), numbers.graveyard.parts));
   const grown = among(b, poolOf(b, "quiet"), numbers.rules.grown);
   const hands = numbers.start.arms;
 
   for (const id of partsOf(b)) {
     const seen: number[] = [], able: number[] = [];
     let missed = 1, passed = 1;
-    const unnamed = new Map<string, number>();
-    for (const t of turns) {
+    const unnamed = new Map<string, number>(), opens = new Set<number>();
+    for (const [i, t] of turns.entries()) {
       let p = 0, a: number | null = null;
       const rank = (t.kind === "fight" || t.kind === "hard" || t.kind === "boss") && pays(b, t) ? t.kind : null;
       if (rank !== null && t.group !== null) p = fights.get(t.group)?.get(id) ?? 0;
+      else if (rank === "fight" && turns[i - 1]?.act !== t.act) opens.add(t.act);
       else if (rank !== null) unnamed.set(`${t.act} ${rank}`, (unnamed.get(`${t.act} ${rank}`) ?? 0) + 1);
       else if (t.kind === "port") { p = port.get(id) ?? 0; a = p * paid(b, id, t.act, means.containers); }
-      else if (t.kind === "graveyard") { p = graves.get(id) ?? 0; a = numbers.graveyard.hands[rarityOf(b, id) as Shown] <= hands ? p : 0; }
+      else if (t.kind === "graveyard") { p = graves[t.act - 1]?.get(id) ?? 0; a = numbers.graveyard.hands[rarityOf(b, id) as Shown] <= hands ? p : 0; }
       else if (t.kind === "quiet") p = 1 - (1 - (grown.get(id) ?? 0)) ** t.grow;
       missed *= 1 - p;
       passed *= 1 - (a ?? p);
       let some = 1;
+      const miss = (g: string): number => 1 - (fights.get(g)?.get(id) ?? 0);
       for (const [k, n] of unnamed) {
         const [act, r] = k.split(" ") as [string, Rank];
-        some *= meanProduct(open(Number(act), r).map((g) => 1 - (fights.get(g)?.get(id) ?? 0)), n);
+        if (r !== "fight") some *= meanProduct(open(Number(act), r).map(miss), n);
       }
+      for (let act = 1; act <= t.act; act++) some *= missing(act, opens.has(act), unnamed.get(`${act} fight`) ?? 0, miss);
       seen.push(1 - missed * some);
       able.push(1 - passed * some);
     }
@@ -245,8 +283,17 @@ const shuffled = <T>(d: Die, of: readonly T[]): T[] => {
   return out;
 };
 
-/** Plays the route `runs` times over, rolling what the rules roll. `standing`: who stood on each of many charts, by act and rank; where it is given, a fight nobody named is one of those. */
-export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 1, standing?: (act: number, rank: Rank) => readonly (readonly string[])[]): Rolls {
+/** The fights of one act in the order she meets them, the first at the end: those beside the way in are dealt from the soft ones, the others from whoever is left. */
+function asDealt(b: Lists, d: Die, all: readonly string[], soft: (g: string) => boolean, first: boolean): string[] {
+  const pick = (of: readonly (readonly [number, number])[]): number => { let at = d() * of.reduce((x, [, p]) => x + p, 0); return (of.find(([, p]) => (at -= p) < 0) ?? of.at(-1))?.[0] ?? 0; };
+  const near = pick(BESIDE.map((p, n) => [n, first && n === 0 ? 0 : p] as const)), count = pick(fightsIn(b));
+  const beside = all.filter(soft).slice(0, near), others = all.filter((g) => !beside.includes(g));
+  const met = [...(first ? beside.slice(1) : beside), ...others.slice(0, Math.max(0, count - beside.length))];
+  return [...others.slice(Math.max(0, count - beside.length)), ...shuffled(d, met), ...(first ? beside.slice(0, 1) : [])];
+}
+
+/** Plays the route `runs` times over, rolling what the rules roll. */
+export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 1): Rolls {
   const d = loose(seed);
   const { numbers } = b;
   const turns = turnsOf(route);
@@ -256,7 +303,7 @@ export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 
   const named = turns.flatMap((t) => (t.group === null ? [] : [t.group]));
   const w = new Map(partsOf(b).map((id) => [id, numbers.weight[rarityOf(b, id) as Shown]]));
   const weight = (id: string): number => w.get(id) ?? 0;
-  const pools = { port: poolOf(b, "port"), graveyard: poolOf(b, "graveyard"), quiet: poolOf(b, "quiet") };
+  const pools = { port: poolOf(b, "port"), graveyard: Array.from({ length: numbers.acts }, (_, i) => poolOf(b, "graveyard", i + 1)), quiet: poolOf(b, "quiet") };
   const plain = peopleOf(b), hands = numbers.start.arms;
   const cost = ([lo, hi]: Range): number => lo + Math.floor(d() * (hi - lo + 1));
   for (let r = 0; r < runs; r++) {
@@ -280,10 +327,9 @@ export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 
         const key = `${t.act} ${t.kind}`;
         let left = foes.get(key);
         if (left === undefined) {
-          const charts = standing?.(t.act, t.kind) ?? [];
-          const here = charts.length > 0 ? (charts[Math.floor(d() * charts.length)] as readonly string[]) : [];
-          const rest = groupsOf(b, t.act, t.kind).filter((g) => !here.includes(g));
-          foes.set(key, (left = [...shuffled(d, rest), ...shuffled(d, here)].filter((g) => !named.includes(g))));
+          left = shuffled(d, groupsOf(b, t.act, t.kind).filter((g) => !named.includes(g)));
+          if (t.kind === "fight") left = asDealt(b, d, left, (g) => b.groups[g]?.soft === true, turns[i - 1]?.act !== t.act);
+          foes.set(key, left);
         }
         const g = t.group ?? left.pop();
         if (g !== undefined) for (const foe of b.groups[g]?.foes ?? []) if (means.held >= 1 || d() < means.held) weighed(d, b.foes[foe]?.parts ?? [], weight, showsOf(b, t.kind), (id) => note(id, true));
@@ -295,7 +341,7 @@ export function roll(b: Lists, route: Route, means: Means, runs: number, seed = 
           note(id, cost(numbers.port.part[rarityOf(b, id) as Shown]) + more <= means.containers);
         });
         for (let n = 0; n < numbers.port.deals.person; n++) meet(() => cost(numbers.port.person) <= means.containers);
-      } else if (t.kind === "graveyard") weighed(d, pools.graveyard, weight, numbers.graveyard.parts, (id) => note(id, numbers.graveyard.hands[rarityOf(b, id) as Shown] <= hands));
+      } else if (t.kind === "graveyard") weighed(d, pools.graveyard[t.act - 1] ?? [], weight, numbers.graveyard.parts, (id) => note(id, numbers.graveyard.hands[rarityOf(b, id) as Shown] <= hands));
       else if (t.kind === "quiet") for (let n = 0; n < t.grow; n++) weighed(d, pools.quiet, weight, numbers.rules.grown, (id) => note(id, true));
       else if (t.kind === "lifeboat") for (let n = 0; n < numbers.lifeboat; n++) meet(() => true);
       else {

@@ -250,8 +250,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   sundayBest: {
     as: "What it holds loses nothing, and nothing goes through. The ship is hurt by the shot's number. For a shell that is the ship that fired it. Something you threw does not come back.",
-    own: "Each turn by itself.",
-    metal: "Every thing and every caught ship in any of her hands, one hit each.",
+    own: "It still tires when the turn ends, like any hand.",
+    metal: "Every thing and every caught ship in any of her hands, one hit each, for as long as it has grip left.",
   },
   goodSilver: {
     as: "It is part of the same hurt, not one more. The squeeze of all hands together is one hurt.",

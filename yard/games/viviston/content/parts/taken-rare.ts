@@ -92,7 +92,7 @@ const swing = (c: C, a: Hand, to: string, times: number): void => {
   }
 };
 export const somebodysAnchor = part({
-  id: "somebodysAnchor", name: "Somebody's Anchor", family: "taken", rarity: "rare", looks: "cable", grip: 4, places: 2, n: {},
+  id: "somebodysAnchor", name: "Somebody's Anchor", family: "taken", rarity: "rare", looks: "cable", grip: 4, places: 1, n: {},
   text: "Throws the hand it holds and all that hangs on it. It all comes back.",
   job: "a chain of hands is a weapon",
   now: { text: "{sum} now.", n: (c, a) => ({ sum: heft(c, a) }) },
@@ -165,7 +165,7 @@ export const captainsChair = part({
 });
 
 export const bilgePump = part({
-  id: "bilgePump", name: "The Bilge Pump", family: "taken", rarity: "rare", looks: "engine", grip: 3, places: 2, n: { left: 1 },
+  id: "bilgePump", name: "The Bilge Pump", family: "taken", rarity: "rare", looks: "engine", grip: 3, places: 1, n: { left: 1 },
   text: "While it holds, when her blood would run out, a container goes instead.",
   job: "every container is a life, and none of them arrives",
   on: {
@@ -229,23 +229,23 @@ export const politeCough = part({
   metal: { name: "Pardon Me", text: "Each time a different foe, held or not." },
 });
 
-/** The first shot of the turn at this goes back where it came from. */
-const mirrors = (c: C, a: Hand, h: Hit): void => {
+/** The first shot of the turn at this goes back where it came from, and costs the hand grip there and then: with none left it sends back no more. */
+const mirrors = (c: C, a: Hand, n: { readonly more: number }, h: Hit): void => {
   const x = c.thing(h.id) ?? c.foe(h.id);
-  if (!x || h.by[0] !== "f" || x.memo["mirror"] === c.s.turn) return;
+  if (!x || a.grip <= 0 || h.by[0] !== "f" || x.memo["mirror"] === c.s.turn) return;
   c.memo(x, "mirror", c.s.turn);
-  c.memo(a, "mirror", c.s.turn);
   h.loss = h.through = 0;
   const f = c.foe(h.by);
   if (f) c.hurt(f, h.n, a);
+  if (!has(a, "sundayBest", "own")) c.tire(a, n.more);
 };
 export const sundayBest = part({
-  id: "sundayBest", name: "Sunday Best", family: "taken", rarity: "uncommon", looks: "plate", grip: 2, places: 1, n: {},
-  text: "The first hit each turn on what it holds goes back to whoever fired.",
+  id: "sundayBest", name: "Sunday Best", family: "taken", rarity: "rare", looks: "plate", grip: 2, places: 1, n: { more: 1 },
+  text: "The first hit each turn on what it holds goes back to whoever fired. That tires it by {more} more.",
   job: "the only mirror",
-  on: { stop: (c, a, _n, h) => mirrors(c, a, h) },
-  own: { name: "Spit and Polish", text: "It does not tire on a turn it sent one back.", on: { tire: (c, a, _n, t) => (a.memo["mirror"] === c.s.turn ? Math.min(0, t) : t) } },
-  metal: { name: "Hall of Mirrors", text: "The first on everything she holds.", on: { stopOther: (c, a, _n, h) => { if (!a.limp && c.holders(h.id).length > 0) mirrors(c, a, h); } } },
+  on: { stop: (c, a, n, h) => mirrors(c, a, n, h) },
+  own: { name: "Spit and Polish", text: "Sending one back does not tire it." },
+  metal: { name: "Hall of Mirrors", text: "The first on everything she holds.", on: { stopOther: (c, a, n, h) => { if (!a.limp && c.holders(h.id).length > 0) mirrors(c, a, n, h); } } },
 });
 
 /** Hurts this turn of the foe it holds, counted since it held it. */

@@ -8,7 +8,7 @@ export type Foe = { readonly id: string; readonly kind: string; hull: number; re
 export type Thing = { readonly id: string; kind: string; n: number; readonly of?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null; stands?: boolean };
 export type Wound = { n: number; was: number };
 /** The part of a fight's state that is drawn. */
-export type Fight = { readonly turn: number; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null };
+export type Fight = { readonly turn: number; blood: number; readonly max: number; arms: Hand[]; foes: Foe[]; things: Thing[]; wounds: Wound[]; readonly over: "won" | "lost" | null; /** The hands that wait to be drawn, in no order that says anything, and the spent. */ readonly deck?: readonly { readonly id: string }[]; readonly gone?: readonly { readonly id: string }[]; /** Lights of Viviston that still burn. */ lights?: number };
 /** Something that happened: `t` its name, the rest its fields. */
 export type Ev = {
   readonly t: string; readonly id?: string; readonly arm?: string; readonly to?: string | null; readonly from?: string; readonly by?: string | null; readonly rib?: number | null; readonly n?: number; readonly left?: number; readonly now?: number;
@@ -41,6 +41,10 @@ export interface Rules {
   /** How large a foe is, 1 an ordinary one. */
   bulk(kind: string): number;
   tell(f: Fight, id: string): Told | null;
+  /** The act that does the most for her now, for whoever has to be shown one; null: none does. */
+  best(f: Fight, keys: readonly string[]): string | null;
+  /** The first turn whose end puts out a light. */
+  readonly dark: number;
 }
 
 /** A key of the fight, as a drag does it: what is taken up, and what it is brought to. `to` null: it is let go. */

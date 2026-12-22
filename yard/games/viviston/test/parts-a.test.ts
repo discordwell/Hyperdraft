@@ -282,10 +282,13 @@ describe("holdStill", () => {
     expect(end(held, 6).wounds[2]?.n).toBe(0);
     expect(end(held, 7).wounds[2]?.n).toBe(5);
   });
-  it("metal: a foe it never caught stays still as well", () => {
-    const s = (card: string) => press(board({ hand: [card], foes: [shoots(2, 5)] }), "grab:a0:f1", "drop:a0");
-    expect(end(s("holdStill+metal"), 2).wounds[2]?.n).toBe(0);
-    expect(end(s("holdStill")).wounds[2]?.n).toBe(5);
+  it("metal: a foe it had not caught does nothing this turn, one it had is kept as ever", () => {
+    const s = (card: string, pull: number) => press(board({ hand: [card], foes: [shoots(2, 5, pull)] }), "grab:a0:f1", "drop:a0");
+    expect(end(s("holdStill", 99)).wounds[2]?.n).toBe(5);
+    expect(end(s("holdStill+metal", 99)).wounds[2]?.n).toBe(0);
+    expect(end(s("holdStill+metal", 99), 2).wounds[2]?.n).toBe(5);
+    expect(end(s("holdStill+metal", 3), 2).wounds[2]?.n).toBe(0);
+    expect(end(s("holdStill+metal", 3), 3).wounds[2]?.n).toBe(5);
   });
 });
 
@@ -401,8 +404,8 @@ describe("a part that has grown both ways does what it does once, bent by both",
   });
   it("Hold Still, Pouch, Hand-Me-Down", () => {
     const held = press(end(press(board({ hand: ["holdStill+both"], foes: [shoots(2, 5)] }), "grab:a0:f1"), 2), "drop:a0");
-    expect(end(held, 3).wounds[2]?.n).toBe(10);
-    expect(end(held, 4).wounds[2]?.n).toBe(15);
+    expect(end(held).wounds[2]?.n).toBe(10);
+    expect(end(held, 2).wounds[2]?.n).toBe(15);
     const pouch = press(board({ hand: ["pouch+both"], foes: [POST], things: [{ kind: "crate", n: 19 }] }), "grab:a0:c102", "drop:a0");
     expect([pouch.things[0]?.n, pouch.things[0]?.left]).toEqual([19, null]);
     const down = press(board({ hand: ["handMeDown+both", "palm"], deck: ["palm", "palm"], foes: [POST], crates: 1 }), "grab:a1:c0", "pass:a0:c0:a1");

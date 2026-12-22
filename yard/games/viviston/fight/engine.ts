@@ -124,9 +124,17 @@ export const newFoe = (id: string, kind: string, k: FoeKind, slot: number): Foe 
 const crews = new WeakMap<object, { of: Known; mates: readonly Mate[] }>();
 const odds = new WeakMap<object, { of: Known; rules: readonly (Def | undefined)[] | null }>();
 
+/** Takes events and keeps none, for players that try thousands of acts. */
+class Deaf extends Array<Json> {
+  override push(): number {
+    return 0;
+  }
+}
+const DEAF = new Deaf();
+
 export class Fight implements C {
   readonly s: State;
-  readonly ev: Json[] = [];
+  readonly ev: Json[];
   /** The end of a turn is only being looked at: what nobody can know yet stays unknown. */
   peek = false;
   /** Something hidden has been shown: a card of the deck, or a die. */
@@ -144,10 +152,11 @@ export class Fight implements C {
   private readonly odd: readonly (Def | undefined)[] | null;
   private fuse: number = RULES.fuse;
 
-  /** `s` becomes this fight's own: give it a copy. */
-  constructor(k: Known, s: State) {
+  /** `s` becomes this fight's own: give it a copy. `mute`: nobody will read its events. */
+  constructor(k: Known, s: State, mute = false) {
     this.k = k;
     this.s = s;
+    this.ev = mute ? DEAF : [];
     this.aboard = this.mates();
     let o = odds.get(s.places);
     if (o?.of !== k) {
@@ -2185,8 +2194,8 @@ export function start(k: Known, o: Laid): State {
 }
 /** `showed`: it drew a card or threw a die, so what it shows was hidden until now. */
 export type Stepped = { readonly state: State; readonly events: readonly Json[]; readonly showed: boolean };
-export function step(k: Known, s: State, key: string): Stepped {
-  const f = new Fight(k, copy(s));
+export function step(k: Known, s: State, key: string, mute = false): Stepped {
+  const f = new Fight(k, copy(s), mute);
   f.press(key);
   return { state: f.s, events: f.ev, showed: f.showed };
 }

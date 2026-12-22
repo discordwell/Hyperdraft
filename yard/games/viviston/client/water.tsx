@@ -13,6 +13,8 @@ import { dealt } from "./shapes.ts";
 const PLACES = ["title", "her", "wrecks", "port", "quiet", "graveyard", "signal", "lifeboat", "aboard", "seam", "end", "arrived"] as const;
 type Place = (typeof PLACES)[number] | "open";
 
+const HALO = <defs><radialGradient id="hf-halo"><stop offset="0" stopColor="var(--game-lamp)" stopOpacity=".5" /><stop offset=".25" stopColor="var(--game-lamp)" stopOpacity=".2" /><stop offset="1" stopColor="var(--game-lamp)" stopOpacity="0" /></radialGradient></defs>;
+
 /** What stands far off, in a window of 1600 by 900. */
 function Far({ place, act }: { readonly place: Place; readonly act: number }): ReactNode {
   return useMemo(() => {
@@ -25,6 +27,7 @@ function Far({ place, act }: { readonly place: Place; readonly act: number }): R
       const roofs = `M0 900V${base}${some(40, (i) => { const y = base - 6 - r() * 58 * (0.35 + Math.abs(i - 20) / 20); return `L${i * 40 + 3} ${y}L${i * 40 + 34} ${y}`; }).join("")}L1600 ${base}V900Z`;
       return (
         <>
+          {HALO}
           <path d={roofs} className="quay" />
           {some(6, (i) => { const x = [40, 190, 330, 1230, 1370, 1500][i]! + r() * 40; const y = base - 150 - r() * 70; return <path key={i} d={`M${x} ${base}L${x + 16} ${y}L${x + 32} ${base}M${x - 78} ${y + 16}L${x + 16} ${y}L${x + 66} ${y + 20}M${x - 62} ${y + 14}V${y + 70}`} className="crane" />; })}
           {some(44, (i) => { const [x, y, s] = [12 + i * 36.5 + (r() - 0.5) * 30, base + 26 - r() * 92, 1.4 + r() ** 2 * 3]; return <g key={i}><circle cx={x} cy={y} r={s * 7} className="halo" /><circle cx={x} cy={y} r={s} className="lamp" /></g>; })}
@@ -40,8 +43,8 @@ function Far({ place, act }: { readonly place: Place; readonly act: number }): R
         return <path key={i} d={hull(`dead ${place}${act}${i}`)} transform={`translate(${x} ${y}) rotate(${(r() - 0.5) * 120} ${w / 2} ${w * 0.2}) scale(${w / 100})`} className="hulk" style={{ opacity: 0.2 + near * 0.38 }} />;
       });
     }
-    if (place === "signal") return <g><circle cx="905" cy="250" r="210" className="halo call" /><circle cx="905" cy="250" r="5.5" className="lamp call" /></g>;
-    if (place === "lifeboat") return <g transform="translate(905 398) rotate(-8) scale(1.25)"><circle cx="0" cy="-34" r="74" className="halo" /><path d="M-54 0Q-40 26 0 26T54 0Z" className="hulk" /><path d="M-26 0V-16M-4 0V-22M20 0V-15M0 -20V-42" className="crane" /><circle cx="0" cy="-42" r="3.2" className="lamp" /></g>;
+    if (place === "signal") return <g>{HALO}<circle cx="905" cy="250" r="210" className="halo call" /><circle cx="905" cy="250" r="5.5" className="lamp call" /></g>;
+    if (place === "lifeboat") return <g transform="translate(1390 640) rotate(-7) scale(1.7)">{HALO}<circle cx="0" cy="-34" r="74" className="halo" /><path d="M-54 0Q-40 26 0 26T54 0Z" className="hulk" /><path d="M-26 0V-16M-4 0V-22M20 0V-15M0 -20V-42" className="crane" /><circle cx="0" cy="-42" r="3.2" className="lamp" /></g>;
     return null;
   }, [place, act]);
 }

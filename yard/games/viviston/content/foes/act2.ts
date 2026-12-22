@@ -36,7 +36,7 @@ export const cutter = foe({
   act: 2, hull: 30, pull: 9, wreck: 6, parts: CARRIES.cutter, n: { turns: 1 },
   text: "Cuts the hand with most grip: it lets go, and is no use next turn.",
   plan: (): readonly Act[] => [{ t: "snip" }],
-  does: { snip: { text: "Cuts this hand.", run: (c, _f, n, act) => { const a = c.hand(act.id ?? null); if (a) { c.letGo(a); c.out(a, n.turns); } } } },
+  does: { snip: { text: "Cuts this hand.", run: (c, _f, n, act) => { const a = c.hand(act.id ?? null); if (a) { c.letGo(a); c.out(a, n.turns + 1); } } } },
   on: {
     look: (c, f) => {
       if (f.acts[0]?.t !== "snip") return;

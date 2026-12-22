@@ -78,4 +78,6 @@ Load was 54 on 8 cores and no browser got its turn. Long batches: one at a time 
 - **Good Riddance** (`goodRiddance`, both ways): +3 for each hand that let go, and any hand can grab and let go for nothing.
 - **Green Thumb, Hothouse** (`greenThumb+metal`): doubles for as long as another hand holds it: 5, 10, 20, 40, 80.
 - **Hug, Smother** (`hug+own`): won no more than plain Hug (81% each, 48 fights of act 1, two copies).
-- **Hold Still, Frisk** (`holdStill+metal`; added by parts A): since 09:05 one hand that grabs and lets go stops any foe for two turns, whatever its pull.
+- **Keep Dry** (person; added by people D): 57 blood left of 60 against 47 with nobody aboard, and a container fewer a fight (19 fights of act 1). Too strong?
+- **Fatoumata** (person): one more hand each turn, but what she takes is often the only wreck of the fight: 9 wrecks paid in 19 fights, 25 with nobody.
+- **Ifeoma** (person): she never woke in 19 fights begun at 60 blood. Measure her in a run, where blood is short.

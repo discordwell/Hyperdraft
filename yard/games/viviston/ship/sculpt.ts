@@ -192,7 +192,7 @@ export class Sculpt {
         const p = add(P[i]!, mul(u, i === n - 1 ? 0.001 : rr));
         T.pos.push(...p); T.nor.push(nn[0], nn[1], nn[2]); T.q.push(s, u[0] * rr, u[1] * rr + u[2] * rr);
         T.mat.push(m[0], m[1], m[2], o.is === 'metal' ? 1 : 0); T.bake.push(lerp(o.tip ? 0.9 : 0.55, 1, Math.min(1, t * 4)), o.is === 'bone' || o.is === 'horn' ? 0.2 : 0.8, 0.6, o.glow ?? 0);
-        T.anim.push(lerp(o.u0 ?? 0, o.u1 ?? 1, t), this.part === 0 ? 0 : 1, 0, this.part);
+        T.anim.push(lerp(o.u0 ?? 0, o.u1 ?? 1, t), this.part === 0 ? 0 : 1, o.ink ?? 0, this.part);
       }
     }
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < k; j++) {

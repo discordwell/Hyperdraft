@@ -161,11 +161,14 @@ void main(){
   float vein = smoothstep(.25,.62,ve);
   cSkin = mix(cSkin, mix(C(.36,.46,.55), C(.48,.18,.30), smoothstep(.4,.6,mid)), vein*(.10+.45*thin));
   vec3 cWet = mix(C(.50,.20,.27), C(.27,.11,.19), smoothstep(.35,.65,mid)); cWet = mix(cWet, C(.10,.24,.27), smoothstep(.46,.70,big+.3*(1.-ao))*.8); cWet = mix(cWet, C(.72,.46,.48), vein*.35 + po*.15); cWet = mix(cWet, vec3(dot(cWet,vec3(.3,.5,.2))), .30*dark); cWet *= mix(1.,.50,dark);
-  cWet = mix(cWet, C(.035,.035,.05), ink);
-  vec3 cBone = mix(C(.89,.86,.78), C(.62,.54,.49), sat((1.-ao)*1.1+(.5-fi)*.9)); float gum = 1.-smoothstep(.55,.99,vMat.y); cBone = mix(cBone, mix(C(.60,.46,.44), C(.22,.14,.18), dark), gum*.85); cBone = mix(cBone, C(.60,.58,.56), dark*.5); cBone = mix(cBone, C(.33,.31,.32), dark*.6*smoothstep(.42,.6,mid)); cBone *= .82+.3*po2;
-  vec3 cTen = mix(C(.86,.78,.72), C(.66,.44,.44), smoothstep(.62,.36,fi)*.9); cTen = mix(cTen, C(.27,.235,.28), dark*.85);
+  cWet = mix(cWet, C(.035,.035,.05), ink*(1.-smoothstep(.6,.9,glow)));
+  cSkin = mix(cSkin, mix(C(.13,.20,.09), C(.42,.52,.22), smoothstep(.40,.68,fine*.6+po2*.4))*(.7+.5*fi), ink);               // moss
+  vec3 cBone = mix(C(.89,.86,.78), C(.62,.54,.49), sat((1.-ao)*1.1+(.5-fi)*.9)); float gum = 1.-smoothstep(.55,.99,vMat.y); cBone = mix(cBone, mix(C(.60,.46,.44), C(.22,.14,.18), dark), gum*.85); cBone = mix(cBone, C(.60,.58,.56), dark*.5); cBone = mix(cBone, C(.33,.31,.32), dark*.6*smoothstep(.42,.6,mid)); cBone *= .82+.3*po2; cBone = mix(cBone, C(.93,.92,.88)*(.88+.14*mid)*mix(1.,.82,dark), ink);
+  vec3 cTen = mix(C(.86,.78,.72), C(.66,.44,.44), smoothstep(.62,.36,fi)*.9); cTen = mix(cTen, C(.27,.235,.28), dark*.85); cTen = mix(cTen, C(.085,.075,.085)*(.7+.6*po2), ink);
   vec3 cMet = mix(C(.105,.11,.13), C(.27,.265,.28), sat(curve*1.6)*.8 + smoothstep(.62,.75,sc)*.35)*(1.-.7*seam);
   cMet = mix(cMet, C(.30,.17,.14), smoothstep(.58,.72,mid+.12*(1.-ao))*.25);
+  float mirror = smoothstep(.22,.40,vAnimZ)*(1.-smoothstep(.62,.80,vAnimZ)), brass = smoothstep(.62,.80,vAnimZ);
+  cMet = mix(cMet, mix(C(.66,.68,.70), C(.40,.41,.44), smoothstep(.55,.75,sc)), mirror); cMet = mix(cMet, mix(mix(C(.72,.52,.24), C(.42,.27,.12), smoothstep(.40,.66,mid)), C(.20,.33,.29), smoothstep(.55,.75,(1.-ao)+.3*(fine-.4))*.7), brass);
   if (slot > .5) { // ordered textures, if they have come: one layer a stuff
     vec2 uv = vec2(vPos.x, abs(N0.y)>.7 ? vPos.z : vPos.y)*.35;
     cSkin *= texture(painted, vec3(uv,0.)).rgb*2.; cWet *= texture(painted, vec3(uv,1.)).rgb*2.; cBone *= texture(painted, vec3(uv,2.)).rgb*2.; cTen *= texture(painted, vec3(uv,3.)).rgb*2.; cMet *= texture(painted, vec3(uv,4.)).rgb*2.;
@@ -188,11 +191,12 @@ void main(){
 
   // ---- how it shines
   float rough = skin*(.50 - .10*dark + .16*(po-.4)) + wet*.26 + bone*(.46+.2*(fi-.5)) + ten*.36 + metal*(.30+.35*(sc-.35)+.2*sat(1.-ao));
-  rough = clamp(rough, .12, .9);
+  rough = mix(rough, .10+.12*mid, mirror*metal); rough = mix(rough, .24+.25*(mid-.3), brass*metal);
+  rough = clamp(rough, .08, .9);
   float gloss = (skin*(.34+.30*dark) + wet*1. + ten*.6 + bone*.22 + metal*.10)*(.35+.9*smoothstep(.34,.60,fine*.5+mid*.5));
   float nv = sat(dot(N,V));
   vec3 oil = .5+.5*cos(6.283*(vec3(.02,.30,.56) + nv*.9 + big*1.6));
-  vec3 f0 = mix(vec3(.035), mix(vec3(.27,.28,.31), oil*.34+.10, .22), metal);
+  vec3 f0 = mix(vec3(.035), mix(vec3(.27,.28,.31), oil*.34+.10, .22), metal); f0 = mix(f0, vec3(.80,.82,.84), mirror*metal); f0 = mix(f0, vec3(.78,.55,.26)*(.75+.3*mid), brass*metal);
 
   float sh = shade(vW, N0), kl = dot(N,keyDir), rl = dot(N,rimDir);
   vec3 wrap = mix(vec3(.10), vec3(.34,.24,.22), live);
@@ -220,7 +224,8 @@ void main(){
   // ---- light of her own
   float run = pow(.5+.5*sin(vPos.x*.75 + time*1.15), 14.);
   vec3 ember = mix(C(.62,1.,.86), C(.70,.80,1.), smoothstep(.3,.7,big));
-  float gl = glow*(1.-ink*.0)*(.75+.25*sin(time*1.3+vPos.x*4.)) ;
+  ember = mix(ember, .5+.5*cos(6.283*(vec3(0.,.33,.67) + floor(vPos.x/.36)*.27)), ink);
+  float gl = glow*(.75+.25*sin(time*1.3+vPos.x*4.)) ;
   col += ember*gl*gl*2.1*(.35+.65*pow(nv,1.4)) + ember*glow*.12;
   col += ember*run*(vein*.55+.05)*(.25+thin)*skin*.35;
   col += C(1.,.62,.62)*(rim*rim*.045+gore*.11)*(.8+.2*sin(time*2.4+vPos.x*3.));

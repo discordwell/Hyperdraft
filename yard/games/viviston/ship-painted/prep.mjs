@@ -76,7 +76,7 @@ function bleed(p, rounds = 5) {
   return p;
 }
 /** Normal, height and thinness of a cut-out, out of its outline and its own light. `flat(x, y)`: 1 where it is a round body, less where it is a thin fin. */
-function relief(p, { flat, fine = 1, scale = 2 } = {}) {
+function relief(p, { flat, slab, fine = 1, scale = 2 } = {}) {
   const w = Math.round(p.w / scale), h = Math.round(p.h / scale), a = new Float32Array(p.w * p.h), lum = new Float32Array(p.w * p.h);
   for (let i = 0; i < a.length; i++) { a[i] = p.d[i * 4 + 3] / 255; lum[i] = (0.3 * p.d[i * 4] + 0.55 * p.d[i * 4 + 1] + 0.15 * p.d[i * 4 + 2]) / 255; }
   const A = resize(blur(a, p.w, p.h, scale / 2), p.w, p.h, w, h), L = resize(blur(lum, p.w, p.h, scale / 2), p.w, p.h, w, h);
@@ -87,7 +87,7 @@ function relief(p, { flat, fine = 1, scale = 2 } = {}) {
   for (let i = 0; i < T.length; i++) {
     const x = i % w, y = (i / w) | 0, f = flat ? flat(x / w, y / h) : 1;
     // Where the body has holes, what stands between them is round by its own width as well as by the whole's.
-    const round = H[i], rib = Math.min(own[i], 14 * k) * 0.9 * f; Z[i] = round; if (round > top) top = round;
+    const round = slab ? slab * w * (1 - Math.exp(-H[i] / (slab * w))) : H[i], rib = Math.min(own[i], 14 * k) * 0.9 * f; Z[i] = round; if (round > top) top = round;
     T[i] = round * 0.8 + rib * (H[i] - own[i] > 3 ? 1 : 0.2) + fine * k * (15 * (l1[i] - l2[i] / Math.max(0.2, wt[i]) * Math.min(1, wt[i])) + 26 * (l2[i] / Math.max(0.2, wt[i]) - l3[i] / Math.max(0.2, wt3[i])) * smooth(0.3, 0.9, wt[i]));
   }
   const out = new Uint8ClampedArray(w * 2 * h * 2 * 4).fill(255), put = (tx, ty, x, y, v) => { const o = ((ty * h + y) * w * 2 + tx * w + x) * 4; out[o] = out[o + 1] = out[o + 2] = v; };
@@ -186,7 +186,7 @@ for (const c of ['moss', 'brick', 'mustard', 'blue', 'white', 'plum']) {
   else { const at = { moss: '87x63+361+346', brick: '70x64+462+346', mustard: '76x64+546+344', blue: '69x64+641+344', white: '88x64+728+342', plum: '70x64+635+418' }[c]; finish('ship', name, load(join(from, 'concept/ship-1-freighter.png'), 512, 384, at), { fine: 0.5, say: { stand: true } }); }
 }
 /** A picture's light put into other colours: her flesh, bone, or black steel. */
-const RAMP = { flesh: [[18, 8, 11], [82, 46, 50], [160, 112, 110], [214, 180, 166], [250, 238, 224]], dusk: [[10, 4, 8], [44, 21, 31], [92, 52, 64], [158, 122, 128], [242, 230, 230]], bone: [[20, 14, 12], [84, 68, 56], [154, 134, 112], [212, 198, 174], [250, 244, 230]], steel: [[2, 3, 4], [14, 17, 21], [38, 46, 54], [104, 122, 136], [214, 232, 242]] };
+const RAMP = { flesh: [[20, 12, 16], [80, 58, 65], [152, 125, 129], [208, 187, 184], [250, 242, 236]], dusk: [[10, 4, 8], [44, 21, 31], [92, 52, 64], [158, 122, 128], [242, 230, 230]], bone: [[20, 14, 12], [84, 68, 56], [154, 134, 112], [212, 198, 174], [250, 244, 230]], steel: [[2, 3, 4], [14, 17, 21], [38, 46, 54], [104, 122, 136], [214, 232, 242]] };
 function grade(p, name, much = 0.85, gamma = 1, lift = 1) {
   const R = RAMP[name]; for (let i = 0; i < p.d.length; i += 4) { const l = clamp(Math.pow((0.3 * p.d[i] + 0.55 * p.d[i + 1] + 0.15 * p.d[i + 2]) / 255, gamma) * lift) * 3.999, j = Math.floor(l), f = l - j; for (let k = 0; k < 3; k++) p.d[i + k] = p.d[i + k] * (1 - much) + (R[j][k] * (1 - f) + R[j + 1][k] * f) * much; }
   return p;
@@ -213,9 +213,9 @@ for (const n of ['arm-pale', 'arm-dark', 'arm-metal']) {
     for (let y = 0; y < H; y++) { const v = ((y + 0.5) / H) * 2 - 1, X = clamp(c[0] + nx * v * r, 0, 1534), Y = clamp(c[1] + ny * v * r, 0, 1022), i = Math.floor(X), j = Math.floor(Y), f = X - i, g = Y - j; for (let k = 0; k < 3; k++) { const s = (a, b2) => src.d[(b2 * 1536 + a) * 4 + k]; d[(y * W + x) * 4 + k] = 255 * Math.pow(((s(i, j) * (1 - f) + s(i + 1, j) * f) * (1 - g) + (s(i, j + 1) * (1 - f) + s(i + 1, j + 1) * f) * g) / 255, 1 / pale); } d[(y * W + x) * 4 + 3] = 255; } }
   const arm = grade({ w: W, h: H, d }, n === 'arm-dark' ? 'dusk' : 'flesh', 0.86, n === 'arm-dark' ? 0.9 : 0.85, 1.12);
   if (n === 'arm-metal') for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = (y * W + x) * 4, v = (y / H) * 2 - 1, at = ((x + 14 * Math.sin(v * 1.5)) % 204) / 204, over = (noise(x / 26, y / 20) - 0.5) * 0.26 + (noise(x / 9, y / 9) - 0.5) * 0.09, ring = Math.min(at - 0.16, 0.70 - at) + over * 0.8, cable = Math.max(...[-0.45, 0.1, 0.55].map((c) => 0.055 - Math.abs(v - c - 0.05 * Math.sin(x * 0.02 + c * 9))));
-    const on = Math.max(smooth(-0.01, 0.03, ring), smooth(0, 0.012, cable) * smooth(-0.35, -0.05, over + 0.02)); if (on <= 0) continue;
-    const round = Math.sqrt(Math.max(0, 1 - v * v)), groove = Math.abs((at * 9) % 1 - 0.5) < 0.09 ? 0.45 : 1, light = 0.10 + 0.32 * round * smooth(0.6, -0.9, v) + 0.75 * Math.exp(-(((v + 0.42) / 0.09) ** 2)) + 0.35 * Math.exp(-((ring / 0.018) ** 2)), l = clamp(light * groove * (0.8 + 0.4 * noise(x / 40, y / 4))) * 3.99, j = Math.floor(l), f = l - j;
+    const i = (y * W + x) * 4, v = (y / H) * 2 - 1, at = ((x + 14 * Math.sin(v * 1.5)) % 341) / 341, over = (noise(x / 26, y / 20) - 0.5) * 0.26 + (noise(x / 9, y / 9) - 0.5) * 0.09, ring = Math.min(at - 0.2, 0.58 - at) + over * 0.8, cable = Math.max(...[-0.45, 0.1, 0.55].map((c) => 0.055 - Math.abs(v - c - 0.05 * Math.sin(x * 0.02 + c * 9))));
+    const on = Math.max(smooth(-0.004, 0.016, ring), smooth(0, 0.012, cable) * smooth(-0.35, -0.05, over + 0.02)); if (on <= 0) continue;
+    const round = Math.sqrt(Math.max(0, 1 - v * v)), groove = Math.abs((at * 14) % 1 - 0.5) < 0.09 ? 0.45 : 1, light = 0.10 + 0.32 * round * smooth(0.6, -0.9, v) + 0.42 * Math.exp(-(((v + 0.42) / 0.17) ** 2)) + 0.35 * Math.exp(-((ring / 0.018) ** 2)), l = clamp(light * groove * (0.8 + 0.4 * noise(x / 40, y / 4))) * 3.99, j = Math.floor(l), f = l - j;
     for (let k = 0; k < 3; k++) arm.d[i + k] = arm.d[i + k] * (1 - on) + (RAMP.steel[j][k] * (1 - f) + RAMP.steel[j + 1][k] * f) * on;
   }
   finish('hand', n, arm, { runs: true, say: { stand: true } });
@@ -241,20 +241,20 @@ function standHand(kind, how) {
     const move = (p, by) => { const d = new Uint8ClampedArray(p.d.length); for (let y = 0; y < 512; y++) for (let x = Math.max(0, by); x < 512; x++) for (let k = 0; k < 4; k++) d[(y * 512 + x) * 4 + k] = p.d[(y * 512 + x - by) * 4 + k]; return { ...p, d }; };
     const hand = (crop, by) => grade(move(cutOut(load(join(from, 'concept/ship-3-horror.png'), 512, 512, crop, -118), 12), by), 'flesh', 0.86, 0.66, 1.12);
     const open = hand('200x200+805+695', 128), shut = hand('170x170+1046+702', 168), palm = copy(open); for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) palm.d[(y * 512 + x) * 4 + 3] *= smooth(0.385, 0.45, y / 512 + 0.02 * noise(x / 22, 4));
-    const two = 'concept/ship-2-changed.png', three = 'concept/ship-3-horror.png', horn = cut(two, '120x110+1008+212', 22, [[0, 0], [0.45, 0], [0.9, 0.35], [0.98, 0.98], [0.5, 0.98], [0.62, 0.6], [0.35, 0.28], [0, 0.18]]), beak = cut(three, '330x240+1196+262', 16, [[0.3, 0.13], [1, 0.13], [1, 0.9], [0.3, 0.9], [0.02, 0.62], [0.02, 0.36]]), tail = cut('concept/ship-1-freighter.png', '285x440+0+178', 16, [[0, 0], [0.6, 0], [0.78, 0.36], [0.82, 0.5], [0.7, 0.62], [0.5, 1], [0, 1]]), gun = cut(two, '180x90+1050+320', 10, [[0.02, 0.3], [0.9, 0.3], [0.9, 0.55], [0.5, 0.62], [0.3, 0.72], [0.02, 0.7]]);
+    const two = 'concept/ship-2-changed.png', three = 'concept/ship-3-horror.png', horn = cut(two, '120x110+1008+212', 22, [[0, 0.02], [0.42, 0.02], [0.72, 0.12], [0.93, 0.36], [1, 0.56], [0.95, 0.70], [0.78, 0.66], [0.68, 0.48], [0.50, 0.29], [0.25, 0.20], [0, 0.18]]), beak = cut(three, '330x240+1196+262', 16, [[0.3, 0.13], [1, 0.13], [1, 0.9], [0.3, 0.9], [0.02, 0.62], [0.02, 0.36]]), tail = cut('concept/ship-1-freighter.png', '285x440+0+178', 16, [[0, 0], [0.6, 0], [0.78, 0.36], [0.82, 0.5], [0.7, 0.62], [0.5, 1], [0, 1]]), gun = cut(two, '180x90+1050+320', -300, [[0.05, 0.42], [0.15, 0.35], [0.35, 0.37], [0.55, 0.33], [0.86, 0.29], [0.88, 0.41], [0.5, 0.52], [0.42, 0.61], [0.1, 0.62]]);
     return { open, shut, palm, horn, beak, tail, gun };
   })();
   const { open, shut, palm, horn, beak, tail, gun } = stands, s = how === 'shut' ? 1 : 0, p = copy(palm), bone = () => grade(copy(horn), 'bone', 0.7, 0.75, 1.15), black = (x) => grade(copy(x), 'steel', 0.95, 1.0, 1.15), K = [0.505, 0.44];
   switch (kind) {
     case 'plain': return copy(s ? shut : open);
-    case 'claw': for (const [x, t, z] of [[-0.075, -0.55, 0.46], [0.07, 0.62, 0.42], [0.0, 0.05, 0.52]]) lay(p, bone(), K[0] + x, K[1] + 0.05, z, t * (s ? 0.25 : 1) + 0.55 * (x > 0.03 ? -1 : 1), { rx: 0.82, ry: 0.92, flip: x > 0.03 ? -1 : 1, under: true }); return p;
-    case 'clamp': for (const side of [-1, 1]) lay(p, black(horn), K[0] + side * 0.075, K[1] + 0.07, 0.62, side * (s ? -0.42 : -0.95) * -1 + side * -0.2, { rx: 0.82, ry: 0.92, flip: -side, under: true }); return p;
-    case 'hook': lay(p, black(horn), K[0] - 0.01, K[1] + 0.09, 0.80, s ? 0.75 : 0.45, { rx: 0.82, ry: 0.92, under: true }); return p;
-    case 'jaw': lay(p, grade(copy(beak), 'bone', 0.35, 0.8, 1.2), K[0], K[1] + 0.13, s ? 0.66 : 0.72, -Math.PI / 2, { rx: 0.05, ry: 0.5 }); return p;
+    case 'claw': for (const [x, t, z] of [[-0.06, -0.35, 0.50], [0.065, 0.45, 0.46], [0.0, 0.1, 0.56]]) lay(p, bone(), K[0] + x, K[1] + 0.06, z, (s ? 0.1 : 1) * t + (x > 0.03 ? -0.1 : 0.35), { rx: 0.88, ry: 0.68, flip: x > 0.03 ? -1 : 1, under: true }); return p;
+    case 'clamp': for (const side of [-1, 1]) lay(p, black(horn), K[0] + side * 0.07, K[1] + 0.08, 0.60, side * (s ? 0.05 : 0.62), { rx: 0.88, ry: 0.68, flip: side, under: true }); return p;
+    case 'hook': lay(p, black(horn), K[0] + 0.02, K[1] + 0.08, 0.70, s ? 0.62 : 0.34, { rx: 0.88, ry: 0.68, under: true }); return p;
+    case 'jaw': lay(p, grade(copy(beak), 'bone', 0.35, 0.8, 1.2), K[0], K[1] + 0.12, s ? 0.50 : 0.56, -Math.PI / 2, { rx: 0.06, ry: 0.5, under: true }); return p;
     case 'net': lay(p, copy(tail), K[0], K[1] + 0.10, s ? 0.52 : 0.72, Math.PI / 2, { rx: 0.70, ry: 0.44, under: true }); return p;
     case 'gun': lay(p, black(gun), K[0], K[1] + 0.13, 0.62, -Math.PI / 2, { rx: 0.12, ry: 0.5 }); return p;
     case 'seam': { // the fingers drawn out into needles
-      const src = s ? shut : open, q = { ...copy(src), d: new Uint8ClampedArray(src.d.length) }; for (let y = 0; y < 512; y++) { const v = y / 512, from2 = v > 0.42 ? v : 0.42 - (0.42 - v) * 0.86 * (1 - 0.55 * (0.42 - v)), thin = v > 0.42 ? 1 : 1 + (0.42 - v) * 1.1; for (let x = 0; x < 512; x++) { const X = Math.round((x / 512 - 0.5) * thin * 512 + 256), Y = Math.round(from2 * 512); if (X < 0 || X > 511) continue; for (let k = 0; k < 4; k++) q.d[(y * 512 + x) * 4 + k] = src.d[(Y * 512 + X) * 4 + k]; const b = smooth(0.30, 0.12, v); for (let k = 0; k < 3; k++) q.d[(y * 512 + x) * 4 + k] = q.d[(y * 512 + x) * 4 + k] * (1 - b * 0.6) + [232, 222, 200][k] * b * 0.6; } } return q; }
+      const src = s ? shut : open, q = { ...copy(src), d: new Uint8ClampedArray(src.d.length) }; for (let y = 0; y < 512; y++) { const v = y / 512, from2 = v, thin = v > 0.42 ? 1 : 1 + (0.42 - v) * 0.5; for (let x = 0; x < 512; x++) { const X = Math.round((x / 512 - 0.5) * thin * 512 + 256), Y = Math.round(from2 * 512); if (X < 0 || X > 511) continue; for (let k = 0; k < 4; k++) q.d[(y * 512 + x) * 4 + k] = src.d[(Y * 512 + X) * 4 + k]; const b = smooth(0.30, 0.12, v); for (let k = 0; k < 3; k++) q.d[(y * 512 + x) * 4 + k] = q.d[(y * 512 + x) * 4 + k] * (1 - b * 0.6) + [232, 222, 200][k] * b * 0.6; } } return q; }
     default: return null;
   }
 }
@@ -262,5 +262,21 @@ for (const n of HANDS) for (const how of ['open', 'shut']) {
   const name = `${n}-${how}`, file = join(from, 'hand', `${name}.png`); if (!wanted(name)) continue;
   if (existsSync(file)) { finish('hand', name, load(file, 512, 512), { say: { painted: true } }); continue; }
   const p = standHand(n, how); if (p !== null) finish('hand', name, p, { say: { stand: true, ...(n === 'plain' || n === 'seam' ? {} : { hand: [0.536, 0.8, 0.07, 0.5, 0.535, 0.112] }) } });
+}
+// ---- the Orders' ships: cut to their outline, hard things with flat faces and an edge
+const foes = existsSync(join(from, 'foe')) ? readdirSync(join(from, 'foe')).filter((f) => f.endsWith('.png')) : [];
+for (const f of foes) {
+  const name = basename(f, '.png'), file = join(from, 'foe', f); if (!wanted(name)) continue;
+  const [w, h] = im([file, '-channel', 'A', '-threshold', '12%', '+channel', '-trim', '-format', '%w %h', 'info:']).toString().trim().split(' ').map(Number), at = im([file, '-channel', 'A', '-threshold', '12%', '+channel', '-trim', '-format', '%wx%h%O', 'info:']).toString().trim(), k = Math.min(1, (w > 1700 ? 900 : 700) / Math.max(w, h));
+  const W = Math.round((w * k) / 2) * 2, Hh = Math.round((h * k) / 2) * 2; finish('foe', name, load(file, W, Hh, at), { slab: 0.05, fine: 1.2, say: { painted: true } });
+}
+if (has('concept/ship-2-changed.png') && has('concept/ship-3-horror.png') && (only.length === 0 || only.some((o) => 'stand-hull'.includes(o)))) {
+  // Until they are painted: her two paintings' black guns, mirrored into ships of nobody's.
+  const piece = (file, crop, ring) => grade(cut(file, crop, -300, ring), 'steel', 0.8, 0.85, 1.35), two = 'concept/ship-2-changed.png', three = 'concept/ship-3-horror.png';
+  const turret = piece(two, '180x90+1040+320', [[0.05, 0.45], [0.1, 0.33], [0.3, 0.3], [0.52, 0.34], [0.93, 0.28], [0.94, 0.42], [0.55, 0.53], [0.5, 0.66], [0.12, 0.66]]), turret2 = piece(two, '180x90+610+322', [[0.08, 0.42], [0.16, 0.32], [0.45, 0.32], [0.88, 0.27], [0.88, 0.40], [0.52, 0.55], [0.5, 0.66], [0.14, 0.64]]), long = piece(three, '230x80+868+182', [[0.02, 0.62], [0.1, 0.5], [0.3, 0.46], [0.93, 0.38], [0.94, 0.46], [0.42, 0.62], [0.2, 0.72], [0.02, 0.72]]);
+  const make = (n, H, lays) => { const p = { w: 640, h: H, d: new Uint8ClampedArray(640 * H * 4) }; for (const [q, x, y, z, t, flip] of lays) for (const side of [1, -1]) lay(p, q, 0.5 + side * x, y, z, side * t, { rx: 0.3, ry: 0.5, flip: side * flip }); finish('foe', n, p, { slab: 0.05, fine: 1.4, say: { stand: true } }); };
+  make('stand-hull-0', 640, [[long, 0.02, 0.62, 0.8, 1.25, 1], [turret2, 0.06, 0.42, 0.95, 0.5, 1], [turret, 0.03, 0.30, 0.8, -0.35, 1], [turret, 0.0, 0.5, 0.7, 1.35, 1]]);
+  make('stand-hull-1', 640, [[long, 0.1, 0.45, 0.9, 0.9, 1], [turret, 0.12, 0.42, 1.0, 0.1, 1], [turret2, 0.04, 0.38, 0.9, 1.5, 1], [turret, 0.0, 0.34, 0.8, -0.8, 1]]);
+  make('stand-hull-2', 640, [[turret2, 0.16, 0.5, 1.1, 1.3, 1], [turret, 0.06, 0.44, 1.0, 0.35, 1], [long, 0.0, 0.3, 0.8, -1.2, 1], [turret2, 0.0, 0.52, 0.8, 0.9, 1]]);
 }
 writeFileSync(join(art, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);

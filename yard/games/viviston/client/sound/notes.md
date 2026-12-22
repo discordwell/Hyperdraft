@@ -33,6 +33,7 @@ Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed 
 - `day` plays the city's half a note at a time, each stopped before it has finished: whoever loses six lights has heard it go out.
 - She keeps the time of breath and the Orders keep time. In a fight she pulls in threes and they click in fours.
 - The prisoner in a hard ship hums her tune through a bulkhead, a note further each time.
+- Somebody whistles it, once in the Lanes, once in a port, and the whole of it at the end, won.
 - A port plays the whole tune on a squeeze-box and has three endings for it, none of them the city's.
 - How grown she is makes each bed again in four steps of the same length and the same notes, so the shell goes from one to the next in step: more voices, lower, a fourth under, rougher.
 - `mass` (choir.ts) is a crowd on one note: each overtone a band of noise as wide as they are out of tune. `hum` is people one by one. A line held past four seconds goes flat if they are tired.

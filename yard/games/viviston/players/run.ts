@@ -1,7 +1,7 @@
 // Whole runs, and one table that says what a run is like.
 //
 //   node players/run.ts [--runs 200] [--seed 1] [--difficulty hard|regular] [--day 4] [--container 5] [--workers 2]
-//                       [--seconds 55] [--json file] [--brief 1] [--try '{"NUMBERS.dark":6}'] [--who STRONG] [--act1 STRONG,KEEP]
+//                       [--seconds 55] [--json file] [--brief 1] [--try '{"NUMBERS.dark":6}'] [--who TWO] [--act1 TWO,KEEP]
 //
 // Seeds are played from the first on, and no new run starts after --seconds, so a table always comes. The player sees
 // the whole chart and plans the stops it can afford (road.ts), fights one act at a time (fighter.ts) and weighs all
@@ -46,7 +46,7 @@ export type Left = { readonly act: number; readonly kind: StopKind; readonly day
 export type Played = { readonly stops: readonly Left[];  readonly seed: number; readonly won: boolean; readonly act: number; readonly acts: readonly ActLog[]; readonly fights: readonly Fought[]; readonly end: Pick<RunState, "lights" | "containers" | "racks" | "deck" | "people" | "arms" | "tally" | "day">; readonly steps: number };
 
 /** A player: the next key for a state. Give each run its own. */
-export function pilot(habits: Habits = HABITS, who: Fighter = "STRONG", seed = 1): (s: RunState) => string {
+export function pilot(habits: Habits = HABITS, who: Fighter = "QUICK", seed = 1): (s: RunState) => string {
   const strike = fighter(who, seed);
   return (s) => {
     if (s.asks.length === 0 && s.place.at === "fight") return `f:${strike(s.place.fight)}`;
@@ -63,7 +63,7 @@ function harder(s: RunState): number {
 const less = <T>(a: T, b: T): T => (typeof a === "number" ? ((a - (b as number)) as T) : typeof a === "object" && a !== null ? (Object.fromEntries(Object.entries(a).map(([k, v]) => [k, less(v, (b as Record<string, unknown>)[k])])) as T) : a);
 
 /** A part and how it has grown, in one word. */
-export const named = (c: Pick<CardInDeck, "id" | "way" | "both">): string => (c.both ? `${c.id}/both` : c.way === null ? c.id : `${c.id}/${c.way}`);
+export const named = (c: Pick<CardInDeck, "id" | "way"> & { readonly both?: boolean }): string => (c.both ? `${c.id}/both` : c.way === null ? c.id : `${c.id}/${c.way}`);
 
 /** `upTo`: she stops once she has left that many behind her. */
 export function play(seed: number, difficulty: Difficulty, choice: (s: RunState) => string, upTo = 3): Played {
@@ -157,7 +157,7 @@ else if (import.meta.main) {
     for (const who of side) by.push([who, await many({ ...o, who, acts: 1 })]);
     console.log(`The first act, ${difficulty}, a day worth ${habits.day} blood, in ${Math.round((Date.now() - began) / 1000)} s\n\n${firstAct(by)}`);
   } else {
-    const played = await many({ ...o, who: flag("who", "STRONG") as Fighter, acts: 3 });
+    const played = await many({ ...o, who: flag("who", "TWO") as Fighter, acts: 3 });
     const table = tableOf(played);
     console.log(`${played.length} runs, ${difficulty}, a day worth ${habits.day} blood, in ${Math.round((Date.now() - began) / 1000)} s\n`);
     console.log(flag("brief", "") === "" ? table.text : table.brief);

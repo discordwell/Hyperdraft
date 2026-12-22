@@ -13,7 +13,8 @@ import type { AskOf, PageOf, Props } from "./parts.tsx";
 import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, restOf } from "./parts.tsx";
 import { HIGH } from "./her-layer.tsx";
 import { personSays, seamOf, signalWords } from "./say.ts";
-import { skinned } from "./shapes.ts";
+import type { Pt } from "./shapes.ts";
+import { dealt, skinned, smooth } from "./shapes.ts";
 import type { Will } from "./point.ts";
 import { ABOARD, ARM, FURTHER, GRAVES, HOME, LIFEBOAT, PARTS, PORT, QUIET, SEAM, SIGNAL, WRECKS, boxes, days } from "./words.ts";
 
@@ -109,7 +110,7 @@ function Somebody(props: Props & { readonly at: string; readonly who: string; re
         <span className="hf-their-face" style={{ left, top: phone ? 6 : 24 }}><Portrait id={who} w={wide} /></span>
         <div style={{ left: words, top: bottom - bar + (phone ? 2 : 12), right: phone ? 14 : 70 }}>
           <h1>{nameOf(who)}</h1>
-          <small>{[says?.was, from].filter((x) => x !== undefined && x !== null).join(". ")}</small>
+          <small>{[says?.was, from].flatMap((x) => (x === undefined || x === null ? [] : [`${x.charAt(0).toUpperCase()}${x.slice(1)}.`])).join(" ")}</small>
           {says !== null && <q>{says.aboard}</q>}
           <Lines id={who} />
           {children}
@@ -300,13 +301,16 @@ export function QuietPage(props: Props) {
   const will = daysWill(obs, page.days, page.after);
   const size = phone ? 34 : 78;
   const price = <span className="hf-takes">{QUIET.costs(page.days)}</span>;
+  const [bw, bh] = phone ? [186, 158] : [304, 272];
+  const deed = { className: "hf-deed", style: { width: bw, height: bh } };
+  const skin = (id: string): ReactNode => <svg className="hf-hide" viewBox={`0 0 ${bw} ${bh}`} width={bw} height={bh} aria-hidden="true"><defs><radialGradient id={`deed-${id}`} cx="34%" cy="16%" r="92%"><stop offset="0" stopColor="#fff6ee" /><stop offset=".5" stopColor="#f0dacd" /><stop offset="1" stopColor="#bf8686" /></radialGradient></defs><path d={smooth(Array.from({ length: 9 }, (_, i): Pt => { const a = (i / 9) * Math.PI * 2; const r = 0.95 + dealt(`${id}${i}`)() * 0.07; return [bw * (0.5 + 0.49 * r * Math.cos(a)), bh * (0.5 + 0.49 * r * Math.sin(a))]; }))} fill={`url(#deed-${id})`} /></svg>;
   return (
     <Page {...props} at="quiet" foot={<Go k="leave" quiet>{QUIET.leave}</Go>}>
       <Head>{QUIET.title}</Head>
       <div className="hf-row hf-offer hf-still">
-        <Choice k="heal" className="hf-deed" control="heal" can={page.heal} will={{ ...will, blood: page.heal.to }}><Mark name="blood" size={size} /><b>{QUIET.heal.title}</b><span className="hf-good">{QUIET.heal.gives(page.heal.n)}</span>{price}</Choice>
-        <Choice k="further" className="hf-deed" control="further" can={page.further} will={will}><Mark name="own" size={size} /><b>{QUIET.further.title}</b><span>{QUIET.further.line}</span>{price}</Choice>
-        <Choice k="grow" className="hf-deed" control="grow" can={page.grow} will={will}><Mark name="her" size={size} /><b>{QUIET.grow.title}</b><span>{QUIET.grow.line(page.grow.n)}</span>{price}</Choice>
+        <Choice k="heal" {...deed} control="heal" can={page.heal} will={{ ...will, blood: page.heal.to }}>{skin("heal")}<Mark name="blood" size={size} /><b>{QUIET.heal.title}</b><span className="hf-good">{QUIET.heal.gives(page.heal.n)}</span>{price}</Choice>
+        <Choice k="further" {...deed} control="further" can={page.further} will={will}>{skin("further")}<Mark name="own" size={size} /><b>{QUIET.further.title}</b><span>{QUIET.further.line}</span>{price}</Choice>
+        <Choice k="grow" {...deed} control="grow" can={page.grow} will={will}>{skin("grow")}<Mark name="her" size={size} /><b>{QUIET.grow.title}</b><span>{QUIET.grow.line(page.grow.n)}</span>{price}</Choice>
       </div>
       {page.grow.open && <p className="hf-under-row"><Exchange obs={obs} room={page.grow} /></p>}
     </Page>
@@ -335,7 +339,7 @@ export function GraveyardPage(props: Props) {
               {t.card !== null ? <Shown card={t.card} w={cardW} h={cardH} /> : (
                 <span className="hf-card hf-salvage" data-family="start" style={{ width: cardW, height: phone ? cardW * 1.02 : cardH, fontSize: phone ? 11 : cardW * 0.077 } as CSSProperties}>
                   <svg className="hf-hide" data-family="start" viewBox={`0 0 ${cardW} ${cardH}`} preserveAspectRatio="none" width="100%" height="100%" aria-hidden="true"><path className="fill" d={skinned(t.salvage, cardW, cardH, 0.5)} /><path className="rim" d={skinned(t.salvage, cardW, cardH, 0.5)} /></svg>
-                  <span className="hf-pic hf-heap"><Mark name="graveyard" size={cardW * 0.4} /></span>
+                  <span className="hf-pic hf-heap">{t.salvage === "larder" || t.salvage === "tank" || t.salvage === "surgery" ? <Mark name="blood" size={cardW * 0.36} /> : t.salvage === "crate" || t.salvage === "stack" ? <span className="hf-stack">{Array.from({ length: t.salvage === "crate" ? 1 : 4 }, (_, j) => <Box key={j} i={i * 3 + j} size={cardW * 0.26} />)}</span> : <Mark name="graveyard" size={cardW * 0.4} />}</span>
                   <span className="hf-words" style={{ top: "50%" }}><b>{nameOf(t.salvage)}</b><span>{t.words}</span></span>
                 </span>
               )}
@@ -354,7 +358,7 @@ export function SignalPage(props: Props) {
   const words = signalWords(page.id, obs);
   return (
     <StoryPage {...props} at="signal" slot={`log/${page.id}`} picture={words.picture} foot={props.model.legal.has("leave") ? <Go k="leave" quiet>{SIGNAL.leave}</Go> : undefined}>
-      <h1>{nameOf(page.id)}</h1>
+      <h1>{words.name}</h1>
       {words.says.map((line) => <p key={line}>{line}</p>)}
       <div className="hf-choices">
         {page.choices.map((c) => (

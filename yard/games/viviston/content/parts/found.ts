@@ -81,9 +81,10 @@ export const GIVEN = {
 
 /**
  * The only places of the parts that have one. `wreck`: that ship's. `port`: a trader may sell it. `signal`: "shown", any
- * signal that shows parts of its family and rarity may show it; "given", only where GIVEN names it.
+ * signal that shows parts of its family and rarity may show it, and so may a Wisdom Tooth that comes out; "given", only
+ * where GIVEN names it. `graveyard`: from this act on it lies among the taken parts there.
  */
-export type Place = { readonly wreck?: Carrier; readonly port?: true; readonly signal?: "shown" | "given" };
+export type Place = { readonly wreck?: Carrier; readonly port?: true; readonly signal?: "shown" | "given"; readonly graveyard?: number };
 export const PLACED = {
   paperweight: { signal: "given" },
   politeCough: { wreck: "leastSaid" },
@@ -93,8 +94,8 @@ export const PLACED = {
   afterYou: { signal: "given" },
   wisdomTooth: { port: true, signal: "shown" },
   churchOrgan: { wreck: "knowYourStation" },
-  neverLetGo: { signal: "shown" },
-  lap: { signal: "shown" },
+  neverLetGo: { signal: "shown", graveyard: 2 },
+  lap: { signal: "shown", graveyard: 2 },
 } as const satisfies Record<Placed, Place>;
 
 /**
@@ -106,3 +107,5 @@ export function mayShow(id: string, at: Extract<StopKind, "port" | "quiet" | "gr
   if (!place) return true;
   return at === "port" ? !!place.port : at === "signal" && place.signal === "shown";
 }
+/** Grown parts that a graveyard of this act may show beside the taken ones that `mayShow` allows it. */
+export const lies = (act: number): string[] => Object.entries<Place>(PLACED).filter(([, at]) => at.graveyard !== undefined && act >= at.graveyard).map(([id]) => id);

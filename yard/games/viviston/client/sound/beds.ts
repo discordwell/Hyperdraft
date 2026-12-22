@@ -100,6 +100,12 @@ function whale(b: Band): Record_ {
   return b.record({ of: "whale", note, path, secs });
 }
 
+/** Somebody on deck with nothing to do, whistling. */
+function whistle(b: Band, song: Sung, at: number, unit: number, loud: number, pan: number): void {
+  const seat = b.seat(pan, 0.12, 0.75);
+  b.hum(up(song, 24), at, loud, [seat, seat], { unit, singers: 1, vowel: "oo", loose: 0.01, low: 0, breath: 2.2, wide: 0 });
+}
+
 // ---------------------------------------------------------------------------
 // The title: her in the dark, and one lamp.
 
@@ -168,6 +174,7 @@ export function lanes(ctx: BaseAudioContext, grown: number): void {
   sing(ALTO, 13, 0.42, { singers: 10 });
   sing(BASS, 13, 0.36, { singers: 6, low: 0.5 });
   sing([[8, 67, 1], [9, 64, 4]], 14, 0.36, { singers: 4 });
+  whistle(b, HALF, at(10), LU, 0.17, -0.5);
   // Home water: a bell buoy that has nothing to do with the time, and a thumb on a sinew.
   const buoys = [b.seat(-0.7, 0.08, 0.6), b.seat(0.75, 0.05, 0.5)] as const;
   for (let t = 5; t < b.secs; t += b.between(7, 15)) {
@@ -771,6 +778,8 @@ export function port(ctx: BaseAudioContext, _grown: number): void {
   const { near } = her(0);
   for (const k of [3, 8, 12]) b.hum(HALF, k * 8 * bar, 0.42, crowd, { ...near({ singers: 9, loose: 0.07, low: 0.5 }), unit: PU });
   for (const k of [5, 10]) b.hum(up(HALF, -12), k * 8 * bar, 0.42, crowd, { ...near({ singers: 6, loose: 0.09, low: 0, vowel: "oh" }), unit: PU });
+  whistle(b, HALF, 2 * 8 * bar, PU, 0.15, -0.6);
+  whistle(b, MAKESHIFT, 2 * 8 * bar + 4 * bar, PU, 0.15, -0.6);
   b.chord([38, 50, 57], 0, 7 * bar, 0.16, crowd, { vowel: "mm", size: 1, apart: 18, air: 0.5 }, 3, 3);
   b.chord([43, 55, 62], 6 * 8 * bar, 8 * bar, 0.16, crowd, { vowel: "mm", size: 1, apart: 18, air: 0.5 }, 3, 3);
   b.chord([38, 57, 62], 13 * 8 * bar, 7.6 * bar, 0.16, crowd, { vowel: "mm", size: 1, apart: 18, air: 0.5 }, 3, 3);
@@ -831,6 +840,9 @@ export function won(ctx: BaseAudioContext, grown: number): void {
   sing([[0, 62, 3], [3, 62, 5], [8, 61, 1], [9, 57, 6]], 12, 0.44, { singers: 12 });
   lamps(OTHER, 12, 0.5);
   sing(HALF, 15, 0.6, { singers: 14 });
+  // And in the morning somebody has the whole of it.
+  whistle(b, HALF, at(13), WU, 0.17, 0.4);
+  whistle(b, OTHER, at(14), WU, 0.17, 0.4);
   // Every bell that is still hung.
   for (let t = 0.2; t < b.secs; t += t < 14 ? b.between(1, 2.4) : b.between(5, 12)) b.hit("buoy", b.pick([62, 57, 66, 69]), t, b.between(0.1, 0.24), b.pick(city));
   const chest = b.seat(0, 0.9, 0.12);

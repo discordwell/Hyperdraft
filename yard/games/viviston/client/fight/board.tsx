@@ -5,6 +5,8 @@ import type { Fought } from "../engine.ts";
 import type { BoardProps } from "../fight.tsx";
 import { boxPart } from "../her.ts";
 import { her, placeOf } from "../her-layer.tsx";
+import { painted } from "../art.ts";
+import { sound } from "../sound/mouth.ts";
 import { barOf, isPhone } from "../parts.tsx";
 import type { Mounted } from "./mount.ts";
 import { mount } from "./mount.ts";
@@ -12,6 +14,7 @@ import { gape, lasts } from "./play.ts";
 import { rules } from "./rules.ts";
 import type { Ev, Fight } from "./seam.ts";
 import type { Shown } from "./stage.ts";
+import { voice } from "./voice.ts";
 
 const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -24,7 +27,7 @@ export function Board(p: BoardProps & Rest) {
   const { box } = p, bar = barOf(box) * box.scale + box.offset.y, phone = isPhone(box);
   useLayoutEffect(() => {
     const it = mount(p.under(), at.current as HTMLElement, {
-      rules, calm: calm(), say: () => undefined, act: (key) => now.current.act(key),
+      rules, calm: calm(), say: voice, city: painted("place/viviston") ?? painted("sky/viviston"), act: (key) => now.current.act(key),
       her: {
         place: placeOf, wound: (rib, how) => her()?.wound(rib, how), hit: (spot, how) => her()?.hit(spot, how),
         boxes: () => Array.from({ length: now.current.containers }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),
@@ -37,7 +40,7 @@ export function Board(p: BoardProps & Rest) {
   // Her own arms hang under her while she fights with these; she has them back, and is whole, on every other page.
   useEffect(() => {
     her()?.arms(false);
-    return () => { const it = her(); it?.arms(true); for (let rib = 0; rib < 5; rib++) it?.wound(rib, 0); };
+    return () => { const it = her(); it?.arms(true); for (let rib = 0; rib < 5; rib++) it?.wound(rib, 0); sound.blood(null); };
   }, []);
   useLayoutEffect(() => {
     const size = (): void => up.current?.size(innerWidth, innerHeight, bar, phone);
@@ -51,6 +54,7 @@ export function Board(p: BoardProps & Rest) {
     up.current?.show({ see, next: p.next as Fight | null, played: played === null ? null : { n: played.n, key: played.step.key, events: played.step.events as readonly Ev[] }, clock: p.clock, legal: p.legal } satisfies Shown);
   }, [p.see, p.next, p.played, p.legal]);
   useEffect(() => { see.wounds.forEach((w, rib) => her()?.wound(rib, gape(w.n))); }, [open]);
+  useEffect(() => sound.blood(see.blood / see.max), [see.blood]);
   return <div ref={at} className="hff-at" />;
 }
 export const useLifted = (): readonly [readonly string[], (parts: readonly string[]) => void] => useState<readonly string[]>([]);

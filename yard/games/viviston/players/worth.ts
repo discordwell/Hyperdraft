@@ -1,7 +1,7 @@
 // What every part and everybody aboard is worth, measured in whole runs.
 //
 //   node players/worth.ts [--runs 2000] [--seed 1] [--difficulty hard] [--day 9] [--workers 3] [--seconds 600]
-//                         [--who STRONG] [--acts 3] [--keep /tmp/worth.jsonl]
+//                         [--who TWO] [--acts 3] [--keep /tmp/worth.jsonl]
 //
 // Whoever chooses by what it believes a part is worth can only be shown to be right. So here, whenever parts are shown to
 // her, she takes one of them or none, each as likely, and lets a stranger aboard by the toss of a coin. All else she plays
@@ -28,18 +28,18 @@ import { type Fought, named, pilot, play } from "./run.ts";
 import { columns } from "./table.ts";
 
 /** Something shown to her, of which she took one or none by chance. */
-type Shown = { readonly what: "part" | "person"; readonly from: readonly string[]; readonly took: string | null };
+export type Shown = { readonly what: "part" | "person"; readonly from: readonly string[]; readonly took: string | null };
 type Told = { readonly seed: number; readonly far: number; readonly won: boolean; readonly shown: readonly Shown[]; readonly fights: readonly Fought[] };
 
 /** A player that takes parts and people by chance, and writes down what it was shown. */
-function careless(choice: (s: RunState) => string, d: Die, shown: Shown[]): (s: RunState) => string {
+export function careless(choice: (s: RunState) => string, d: Die, shown: Shown[]): (s: RunState) => string {
   return (s) => {
     const [ask] = s.asks;
     const cards = roomOf(s).parts <= 0 ? [] : ask?.ask === "parts" ? ask.cards : ask?.ask === "wrecks" ? (ask.wrecks.find((w) => w.fate === null)?.parts ?? []) : [];
     if (ask && cards.length > 0) {
       const i = ask.ask === "wrecks" ? ask.wrecks.findIndex((w) => w.fate === null) : 0;
       const card = pick(d, [...cards, null]);
-      shown.push({ what: "part", from: cards.map((c) => named({ ...c, both: false })), took: card && named({ ...card, both: false }) });
+      shown.push({ what: "part", from: cards.map(named), took: card && named(card) });
       if (card) return ask.ask === "wrecks" ? `graft:${i}:${card.id}` : `take:${card.id}`;
       // None of them: what she does with a wreck she would not graft.
       return ask.ask === "wrecks" ? choice({ ...s, asks: [{ ...ask, wrecks: ask.wrecks.map((w, j) => (j === i ? { ...w, parts: [] } : w)) }, ...s.asks.slice(1)] }) : "none";
@@ -169,7 +169,7 @@ else if (import.meta.main && isMainThread) {
   const all: Told[] = keep !== "" && existsSync(keep) ? readFileSync(keep, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Told) : [];
   const done = new Set(all.map((r) => r.seed));
   const seeds = Array.from({ length: runs }, (_, i) => seed + i).filter((x) => !done.has(x));
-  const job = { measures: true, difficulty: flag("difficulty", "hard") as Difficulty, day: Number(flag("day", "9")), who: flag("who", "STRONG") as Fighter, acts: Number(flag("acts", "3")), until: Date.now() + Number(flag("seconds", "600")) * 1000 } as const;
+  const job = { measures: true, difficulty: flag("difficulty", "hard") as Difficulty, day: Number(flag("day", "9")), who: flag("who", "TWO") as Fighter, acts: Number(flag("acts", "3")), until: Date.now() + Number(flag("seconds", "600")) * 1000 } as const;
   await Promise.all(Array.from({ length: Math.min(workers, seeds.length) }, (_, i) => new Promise<void>((good, bad) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: { ...job, seeds: seeds.filter((__, j) => j % workers === i) } satisfies Job });
     w.on("message", (r: Told | null) => {

@@ -59,6 +59,8 @@ export type Book = {
   readonly tongue: Tongue<Hands>;
   /** Whether a stop of this kind may show this part of its own accord: a few have one place of their own. */
   readonly mayShow: (id: string, at: "port" | "quiet" | "graveyard" | "signal") => boolean;
+  /** Grown parts that lie in the graveyards of an act, beside the taken ones. */
+  readonly lies: (act: number) => readonly string[];
   readonly cards: Readonly<Record<string, Card>>;
   readonly people: Readonly<Record<string, Person>>;
   readonly arms: Readonly<Record<string, Arm>>;

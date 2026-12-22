@@ -3,7 +3,11 @@ import { AT, FORM, LAYER, STRIDE, bounds } from './field.ts';
 import { BLOCK } from './mesh.ts';
 import type { Crate, Rack, Taken } from './body.ts';
 import { ARMS, BAYS, Body, FORE, PITCH, alongX, bayOf, growBody } from './body.ts';
+import { FOLK } from './folk.ts';
 import { MODELS, mound, roots } from './kinds.ts';
+import { THINGS, further } from './things.ts';
+import type { Thing } from './things.ts';
+import { tools } from './tools.ts';
 import type { Grow } from './kinds.ts';
 import type { Frame, V3 } from './sculpt.ts';
 import { Sculpt, add, inFrame, mul, rng, smooth, unit } from './sculpt.ts';
@@ -21,13 +25,15 @@ export type Block = { readonly key: number; readonly x: number; readonly y: numb
 const gap = (a: number, b: number) => { const d = Math.abs(a - b) % 4; return d > 2 ? 4 - d : d; };
 
 const model = (p: Part) => MODELS[p.kind] ?? MODELS['gland']!;
-const isCrate = (p: Part) => p.kind === 'container';
+const isCrate = (p: Part) => p.kind === 'container' && p.what === undefined;
+/** the drawing of this one card, person or arm, if it has one */
+const thing = (p: Part): Thing | undefined => (p.what === undefined ? undefined : THINGS[p.what] ?? FOLK[p.what]);
 /** A part that says where along her it is and not which way round has joined her: it has one of the sixteen bays. */
 const racked = (p: Part) => isCrate(p) || (p.at !== undefined && p.around === undefined);
 
 /** A place for every part: its own if it names one, else the freest of those its kind likes, the same one for the same id. A crate in a rack is never grown over. */
 export function settle(parts: readonly Part[], memory: Map<string, readonly [number, number]>): (readonly [number, number])[] {
-  const out: (readonly [number, number] | null)[] = parts.map((p) => (racked(p) ? [p.at ?? 0.5, 1] : p.at !== undefined && p.around !== undefined ? [p.at, p.around] : null));
+  const out: (readonly [number, number] | null)[] = parts.map((p) => (racked(p) ? [p.at ?? 0.5, 1] : p.at !== undefined && p.around !== undefined ? [p.at, p.around] : (thing(p)?.at ?? null)));
   const used: (readonly [number, number, number])[] = [];
   parts.forEach((p, i) => { const o = out[i]; if (o && !racked(p)) used.push([o[0], o[1], p.size ?? 1]); });
   // the open side of the cage is for what has a bay
@@ -89,8 +95,8 @@ function reachOf(B: Body, out: 'up' | 'down' | undefined, bay: V3, row: number, 
   return { o: [bay[0], bay[1], bay[2] + 0.12], f, n, s: [0, -n[2], n[1]], z: k };
 }
 /** What lies in the bay itself: folded flesh that has filled the place of a crate and taken hold of the frames, and a cord to what it reaches out with. */
-function organ(S: Sculpt, c: V3, kind: string, out: 'up' | 'down' | undefined, F: Frame, r: () => number): void {
-  const metal = MODELS[kind]?.origin === 'taken', X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0], at = (x: number, y: number, z: number): V3 => [c[0] + x, c[1] + y, c[2] + z];
+function organ(S: Sculpt, c: V3, kind: string, metal: boolean, out: 'up' | 'down' | undefined, F: Frame, r: () => number): void {
+  const X: V3 = [1, 0, 0], Y: V3 = [0, 1, 0], at = (x: number, y: number, z: number): V3 => [c[0] + x, c[1] + y, c[2] + z];
   S.sac(at(0, 0, -0.1), X, Y, 0.56, 0.42, 0.36, { is: 'raw', k: 0.2, own: 0.6 });
   if (out !== undefined) { // a gut, coiled and full
     let q = 0.32 + 0.1 * r(), a = r() * 6;
@@ -111,20 +117,26 @@ export function plan(parts: readonly Part[], seed: number, memory: Map<string, r
   const arms = growBody(S, body, crates, racks, !bare && !parts.some((p) => p.id.startsWith('arm')), String(seed));
 
   const placed: Placed[] = parts.map((part, i) => {
-    const m = model(part), [at, around] = places[i]!, gone = (part.hurt ?? 0) >= 0.98, index = i + 1 + ARMS;
+    const m = model(part), own = thing(part), out = own ? (own.up ? 'up' as const : undefined) : m.out, [at, around] = places[i]!, gone = (part.hurt ?? 0) >= 0.98, index = i + 1 + ARMS;
     const z = 0.92 * (part.size ?? 1) * (1 + 0.1 * (part.level ?? 0));
     const slot = racked(part) ? racks.find((k) => k.part === index)?.slot : undefined, r = rng(part.id), bay = slot === undefined ? null : bayOf(body, slot);
-    const F = bay === null ? body.frame(alongX(at), (around * Math.PI) / 2, z) : reachOf(body, m.out, bay, slot! & 1, z);
+    const F = bay === null ? body.frame(alongX(at), (around * Math.PI) / 2, z) : reachOf(body, out, bay, slot! & 1, z);
     if (isCrate(part)) { const c = crates.find((k) => k.part === index), q = c?.c ?? F.o; return { part, index, at, around, frame: { ...F, n: [0, 0, 1] as V3 }, root: q, bay: true, mid: q, reach: 0.55, seen: q, wide: 0.6, tip: q }; }
     S.part = index; S.palm = null;
     const p = (f: number, n: number, s: number) => inFrame(F, f, n, s);
-    const G: Grow = { S, F, r, level: part.level ?? 0, p, d: (f, n, s) => [F.f[0] * f + F.n[0] * n + F.s[0] * s, F.f[1] * f + F.n[1] * n + F.s[1] * s, F.f[2] * f + F.n[2] * n + F.s[2] * s], hang: (a, down) => add(a, [0, -down, 0]), z: F.z, g: shape };
+    const G: Grow = { S, F, r, level: part.level ?? 0, p, d: (f, n, s) => [F.f[0] * f + F.n[0] * n + F.s[0] * s, F.f[1] * f + F.n[1] * n + F.s[1] * s, F.f[2] * f + F.n[2] * n + F.s[2] * s], hang: (a, down) => add(a, [0, -down, 0]), z: F.z, g: shape,
+      on: (dx, phi, r = 1) => body.at(F.o[0] + dx, phi, r), phi: bay === null ? (around * Math.PI) / 2 : 1.35 };
     const from = S.forms.length;
     if (gone) { // a scar: a puckered hollow with ridges drawn into it
       mound(G, 0.6, 0.16, 0.5); roots(G, 8, 0.7, 0.07, { is: 'raw' });
       S.sac(p(0, 0.2, 0), F.f, F.n, 0.34 * z, 0.14 * z, 0.2 * z, { is: 'wet', layer: LAYER.CUT, k: 0.12 });
-    } else m.grow(G);
-    if (bay !== null) organ(S, bay, part.kind, m.out, F, r);
+    } else {
+      const T = tools(G);
+      if (own) own.draw(T, G); else m.grow(G);
+      const way = part.way ?? ((part.level ?? 0) > 0 && own ? (own.metal ? 'metal' : 'own') : undefined);
+      if (way) further(T, G, way, part.level ?? 1);
+    }
+    if (bay !== null) organ(S, bay, part.kind, own ? own.metal ?? false : m.origin === 'taken', out, F, r);
     // its middle, for the pointer and the camera
     let lo: V3 = [1e9, 1e9, 1e9], hi: V3 = [-1e9, -1e9, -1e9];
     for (let k = from; k < S.forms.length; k++) { const f = S.forms[k]!; if (f[AT.own]! < 0.8) continue; const q = f[AT.br]! * 0.6; lo = [Math.min(lo[0], f[AT.bx]! - q), Math.min(lo[1], f[AT.by]! - q), Math.min(lo[2], f[AT.bz]! - q)]; hi = [Math.max(hi[0], f[AT.bx]! + q), Math.max(hi[1], f[AT.by]! + q), Math.max(hi[2], f[AT.bz]! + q)]; }

@@ -1,47 +1,44 @@
-// The bench: ?n=8&from=side&turn=0&zoom=1&t=3 for a still; without them, the panel.
-import type { Part } from "../ship/index.ts";
+// The bench: their ships above, her side below, her arms between. By itself it is alive; ?t=3 with ?scene=fleet|caught|break|rest|hands stands still.
 import type { Reach } from "../client/fight/arms-types.ts";
+import type { Hull } from "../client/fight/hulls-types.ts";
 import { HANDS, createArms } from "./arms.ts";
-import { createShip } from "./index.ts";
+import { createHulls, hullPicture } from "./hulls.ts";
 
 const q = new URLSearchParams(location.search), num = (k: string, or: number): number => (q.has(k) ? Number(q.get(k)) : or), el = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
-if (q.has("t")) document.body.classList.add("still");
-const ship = createShip(el("ship"));
-if (q.has("t")) ship.freeze(num("t", 0));
-const KINDS = ["gland", "gun", "maw", "plate", "spine", "nerve", "gun", "lung", "claw", "eye", "battery", "sail", "tendril", "engine", "rib", "mast"];
-/** Her as the pages would tell of her: ten that she set out with, `n` that joined, and containers in the bays they have not taken. */
-export function herWith(n: number, level: number): Part[] {
-  const at = (rack: number): number => 0.83 - (0.66 * (rack + 0.5)) / 16, order = [2, 7, 11, 14, 3, 6, 10, 15, 0, 5, 9, 12, 1, 4, 8, 13], taken = new Set(order.slice(0, n));
-  return [...Array.from({ length: n < 12 ? 5 : n < 26 ? 6 : 7 }, (_, i): Part => ({ id: `arm:${i}`, kind: "arm", origin: "grown" })), ...Array.from({ length: 10 }, (_, i): Part => ({ id: `start${i}`, kind: "gland", origin: "grown" })), ...Array.from({ length: 16 }, (_, i) => i).filter((i) => !taken.has(i)).map((i): Part => ({ id: `box:${i}`, kind: "container", origin: "cargo", at: at(i) })),
-    ...Array.from({ length: n }, (_, i): Part => ({ id: `p${i}`, kind: KINDS[i % KINDS.length] as string, origin: i % 3 === 1 ? "taken" : "grown", at: at(order[i] ?? order[i % 16] as number), size: 1 + ((i * 7) % 5) * 0.12, level }))];
-}
-const state = { n: num("n", 8), level: num("level", 0), from: (q.get("from") ?? "side") as "side", turn: num("turn", 0), zoom: num("zoom", 1), part: q.get("part") ?? undefined };
-const tell = async (): Promise<void> => { el("n").textContent = String(state.n); ship.view({ from: state.from, turn: state.turn, zoom: state.zoom, x: num("x", 0), y: num("y", 0), ...(state.part === undefined ? {} : { part: state.part }) }); await ship.set(herWith(state.n, state.level)); };
-for (const [i, w] of (q.get("wounds") ?? "").split(",").entries()) if (w !== "") { const [size, held] = w.split(":"); ship.wound(i, Number(size), Number(held ?? 0)); }
-if (num("arms", 0) > 0) ship.arms(false);
-(globalThis as { ready?: Promise<void> }).ready = tell().then(() => ship.draw());
-(globalThis as { ship?: unknown }).ship = ship;
-for (const [id, key] of [["far", "n"], ["level", "level"], ["turn", "turn"], ["zoom", "zoom"]] as const) { const input = el(id) as HTMLInputElement; input.value = String(state[key]); input.oninput = () => { state[key] = Number(input.value); void tell(); }; }
-const button = (where: string, name: string, on: () => void): void => { const b = document.createElement("button"); b.textContent = name; b.onclick = on; el(where).append(b); };
-for (const from of ["side", "bow", "stern", "above", "close"]) button("views", from, () => { state.from = from as "side"; state.part = from === "close" ? "p0" : undefined; void tell(); });
-for (let i = 0; i < 5; i++) { let s = 0; button("wounds", String(i), () => { s = (s + 1) % 3; ship.wound(i, s === 0 ? 0 : 0.9, s === 2 ? 1 : 0); }); }
-for (const what of ["fire", "reach", "bite", "flinch", "glow"] as const) button("acts", what, () => void ship.act(`p${state.n - 1}`, what));
-{ let shown = true; button("acts", "arms", () => ship.arms((shown = !shown))); }
-button("acts", "hit her", () => ship.hit({ part: `rib:${Math.floor(Math.random() * 5)}` }, 1));
-setInterval(() => { el("facts").textContent = `${ship.facts.frame.toFixed(1)} ms of ours a frame, ${Math.round(ship.facts.triangles / 1000)}k triangles, stage ${ship.facts.stage.toFixed(2)}`; }, 500);
-
-// Her arms: they follow the mouse, each to its own place round it. ?arms=5 shows them in a still; ?shut=0.5&tired=0..1&tremble=0..1.
-const many = num("arms", q.has("t") ? 0 : 5), over = el("over") as HTMLCanvasElement, arms = many > 0 ? createArms(over) : null, mouse = { x: innerWidth * 0.6, y: innerHeight * 0.2, down: num("shut", 0) }, held = Array.from({ length: many }, (_, i) => ({ x: innerWidth * (0.3 + 0.1 * i), y: innerHeight * 0.3 }));
-addEventListener("pointermove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; }); addEventListener("pointerdown", (e) => { if (!(e.target as Element).closest("#panel")) mouse.down = 1; }); addEventListener("pointerup", () => { mouse.down = 0; });
-const dress = (): void => arms?.size(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); dress(); addEventListener("resize", dress);
-const size = num("size", 32);
-export function reaches(now: number): Reach[] {
-  return held.map((p, i): Reach => {
-    const root = ship.place(`rib:${i % 5}`), to = q.has("t") ? { x: innerWidth * (0.2 + 0.15 * i + 0.03 * Math.sin(now * 1.1 + i)), y: innerHeight * (0.24 + 0.1 * (i % 2) + 0.05 * Math.sin(now * 1.7 + i * 2)) } : { x: mouse.x + (i - many / 2) * 90, y: mouse.y + ((i * 37) % 60) };
-    p.x += (to.x - p.x) * (q.has("t") ? 1 : 0.12); p.y += (to.y - p.y) * (q.has("t") ? 1 : 0.12);
-    return { id: `arm${i}`, looks: q.get("hand") ?? (HANDS[i % HANDS.length] as string), metal: i === 3, root, palm: p, on: mouse.down > 0.5 ? { ...p, r: size } : null, size, shut: q.has("shuts") ? i / Math.max(1, many - 1) : mouse.down, tremble: i === 4 ? num("tremble", 0) : 0, tired: i === 4 ? num("tired", 0) : 0, limp: 0, lit: 0 };
+const scene = q.get("scene") ?? "fleet", fixed = q.has("t"), W = innerWidth, H = innerHeight, k = W / 1728; if (fixed) document.body.classList.add("still");
+const hulls = createHulls(el("hulls") as HTMLCanvasElement), arms = createArms(el("arms") as HTMLCanvasElement);
+for (const c of [hulls, arms]) c.size(W, H, Math.min(2, devicePixelRatio));
+const KINDS = (q.get("kinds") ?? "picket,greaser,bailiff,tagalong,bumboat,wrecker").split(","), count = KINDS.length, size = num("size", 32 * k), mouse = { x: W / 2, y: H * 0.3, down: false }, hurt = KINDS.map((_, i) => (fixed && scene === "fleet" ? i / Math.max(1, count - 1) : 0));
+const place = (i: number): { x: number; y: number } => ({ x: W * (0.12 + (0.76 * (i + 0.5)) / count), y: H * (0.17 + 0.05 * (i % 2)) }), radius = num("r", 92 * k);
+addEventListener("pointermove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; }); addEventListener("pointerdown", () => { mouse.down = true; }); addEventListener("pointerup", () => { mouse.down = false; });
+addEventListener("keydown", (e) => { const i = Number(e.key) - 1; if (hurt[i] !== undefined) hurt[i] = Math.min(1, (hurt[i] as number) + 0.2); });
+const broken = new Map<number, number>();
+function ships(now: number): Hull[] {
+  return KINDS.map((kind, i): Hull => {
+    const at = place(i), held = fixed ? scene === "caught" && i % 2 === 1 : mouse.down && Math.hypot(at.x - mouse.x, at.y - mouse.y) < radius * 1.4, since = broken.get(i), wreck = since !== undefined, go = wreck ? Math.min(1, (now - since) * 0.8) : 0;
+    const fight = held ? (fixed ? 1 : 0.9) : scene === "caught" && fixed ? 0.5 * Number(i % 4 === 2) : 0;
+    return { id: wreck ? `w${i}` : `f${i}`, kind, wreck, at: { x: at.x, y: at.y + go * H * 0.06 }, r: radius * (wreck ? 1 - 0.35 * go : 1), lean: 0, number: { x: at.x, y: at.y }, hurt: hurt[i] as number, gripped: fight, hands: held ? [{ x: at.x - radius * 0.7, y: at.y + radius * 0.5 }, { x: at.x + radius * 0.75, y: at.y + radius * 0.35 }] : [], aims: i % 3 === 0 && !wreck ? { x: W * 0.5, y: H * 0.6 } : null, shake: 0, lit: num("lit", -1) === i ? 1 : 0, alpha: 1 };
   });
 }
-const strip = (now: number): void => { ship.draw(); for (let i = 30; i >= 0; i--) arms?.draw(reaches(now - i / 60), now - i / 60, false); };
-(globalThis as { strip?: unknown }).strip = strip;
-if (many > 0) { if (q.has("t")) (globalThis as { ready?: Promise<unknown> }).ready = tell().then(() => new Promise((r) => setTimeout(r, 2500))).then(() => strip(num("t", 0))); else { const run = (ms: number): void => { requestAnimationFrame(run); arms?.draw(reaches(ms / 1000), ms / 1000, false); }; requestAnimationFrame(run); } }
+function reaches(now: number): Reach[] {
+  if (scene === "fleet" && fixed) return [];
+  const some = scene === "hands" ? HANDS.slice(num("from", 0), num("from", 0) + 8) : ["plain", "hook", "clamp", "seam", "claw"], n = some.length;
+  return some.map((looks, i): Reach => {
+    const root = { x: W * (0.24 + (0.52 * i) / (n - 1)), y: H * 0.67 }, low = { x: W * (0.2 + (0.6 * i) / (n - 1)), y: H * 0.87 }, foe = place([1, 1, 3, 3, 5][i] ?? 1), up = scene === "caught" || (!fixed && mouse.down);
+    const palm = scene === "hands" ? { x: W * (0.12 + (0.76 * i) / (n - 1)), y: H * (0.3 + 0.03 * Math.sin(now + i)) } : up ? (fixed ? { x: foe.x + (i % 2 === 0 ? -0.7 : 0.75) * radius, y: foe.y + (i % 2 === 0 ? 0.5 : 0.35) * radius } : { x: mouse.x + (i - 2) * 50 * k, y: mouse.y + Math.abs(i - 2) * 24 * k }) : low;
+    return { id: `a${i}`, looks, metal: q.has("metal") || i === 2, root: scene === "hands" ? { ...root, y: H * 0.72 } : up ? { ...root, y: H * 0.56 } : root, palm, on: up ? { ...(fixed ? foe : mouse), r: radius } : null, size, shut: scene === "hands" ? num("shut", 0) : up ? 1 : 0, tremble: i === 4 ? 1 : 0, tired: i === 4 ? 0.9 : i === 3 ? 0.45 : 0, limp: 0, lit: scene === "hands" || up ? 1 * num("litarm", 0) : 0 };
+  });
+}
+const draw = (now: number): void => { hulls.draw(ships(now), now, false); arms.draw(reaches(now), now, false); };
+/** A still at a time: the seconds before it are played first, so that what follows has followed. */
+const strip = (t: number): void => {
+  const t0 = num("t", 0); broken.clear(); for (let s = Math.max(0, t0 - 0.6); s < t0; s += 1 / 30) arms.draw(reaches(s), s, false); hulls.draw(ships(t0 - 0.05), t0 - 0.05, false);
+  if (scene === "break") for (const i of [1, 3]) { hurt[i] = 0.95; hulls.draw(ships(t0), t0, false); hulls.breaks(`f${i}`, `w${i}`); broken.set(i, t0); } if (scene === "fire" || scene === "break") for (const i of [0, 2]) hulls.fires(`f${i}`, { x: W * 0.5, y: H * 0.6 }, 5);
+  for (let s = t0; s < t; s += 1 / 20) hulls.draw(ships(s), s, false); draw(t);
+};
+Object.assign(globalThis, { strip, ship: { freeze: () => undefined, draw: () => undefined, facts: {} }, hullPicture });
+if (fixed) { draw(0); (globalThis as { ready?: Promise<unknown> }).ready = new Promise((r) => setTimeout(r, 1800)).then(() => strip(num("t", 0) + num("after", 0))); } else {
+  let spent = 0; const loop = (ms: number): void => { requestAnimationFrame(loop); const t0 = performance.now(); draw(ms / 1000); spent = spent * 0.95 + (performance.now() - t0) * 0.05; }; requestAnimationFrame(loop); setInterval(() => { el("facts").textContent = `${spent.toFixed(2)} ms of ours a frame`; }, 500);
+  const button = (name: string, on: () => void): void => { const b = document.createElement("button"); b.textContent = name; b.onclick = on; el("acts").append(b); };
+  button("fire", () => KINDS.forEach((_, i) => hulls.fires(`f${i}`, { x: W / 2, y: H * 0.6 }, 5))); button("break one", () => { const i = KINDS.findIndex((_, n) => !broken.has(n)); if (i < 0) return; hulls.breaks(`f${i}`, `w${i}`); broken.set(i, performance.now() / 1000); });
+}

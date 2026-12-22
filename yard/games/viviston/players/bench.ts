@@ -1,0 +1,111 @@
+// A few parts, or ways of parts, on trial: the same fights fought without them and with them.
+//
+//   node players/bench.ts goodRiddance/own,goodRiddance/metal,hug,hug/own [--fights 90] [--who STRONG] [--acts 1]
+//                         [--seed 1] [--workers 3] [--seconds 300] [--copies 1]
+//
+// The fights are those of runs in which she takes parts and people by chance (worth.ts), so that a part is tried in the
+// company of every other. Each is fought as it was, and again with the part added to her deck, from the same seed.
+// `saves` is the blood that made; `beside` a part's way, what the way adds to the plain part.
+
+import { fileURLToPath } from "node:url";
+import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
+import { book } from "../content/index.ts";
+import { loose } from "../rules/dice.ts";
+import type { FightSetup } from "../rules/fight-door.ts";
+import type { CardInDeck, Way } from "../rules/types.ts";
+import { HABITS } from "./captain.ts";
+import { type Fighter, fighter } from "./fighter.ts";
+import { pilot, play } from "./run.ts";
+import { columns } from "./table.ts";
+import { careless } from "./worth.ts";
+
+type Job = { readonly tries: readonly string[]; readonly who: Fighter; readonly acts: number; readonly copies: number; readonly first: number; readonly step: number; readonly fights: number; readonly until: number };
+type Fought = { readonly blood: number; readonly won: boolean; readonly turns: number; readonly wrecks: number };
+/** One fight, without anything added and with each thing on trial. */
+type Trial = { readonly group: string; readonly from: number; readonly bare: Fought; readonly with: readonly Fought[] };
+
+function setups(seed: number, acts: number): FightSetup[] {
+  const door = book.door as { start: typeof book.door.start };
+  const { start } = door;
+  const seen: FightSetup[] = [];
+  door.start = (x) => {
+    seen.push(structuredClone(x));
+    return start(x);
+  };
+  // Who fights on the way there does not matter much, so the fast one does.
+  try {
+    play(seed, "hard", careless(pilot({ ...HABITS, day: 9 }, "QUICK", seed), loose(seed * 7 + 3), []), acts);
+  } finally {
+    door.start = start;
+  }
+  return seen;
+}
+
+function fight(x: FightSetup, who: Fighter): Fought {
+  const { door } = book;
+  const next = fighter(who, x.seed);
+  let f = door.start(x);
+  for (let i = 0; door.over(f) === null; i++) {
+    const act = door.read(f, next(f)) ?? door.read(f, "end");
+    if (!act || i > 20_000) throw new Error(`a fight that does not go on: ${x.group}, seed ${x.seed}`);
+    f = door.step(f, act).state;
+  }
+  const r = door.result(f);
+  return { blood: r.blood, won: door.over(f) === "won", turns: r.turns, wrecks: r.wrecks.length };
+}
+
+const added = (x: FightSetup, what: string, copies: number): FightSetup => {
+  const [id = "", way] = what.split("/");
+  const more = Array.from({ length: copies }, (_, i): CardInDeck => ({ uid: `try${i}`, id, level: way ? 1 : 0, way: (way as Way | undefined) ?? null, from: "start" }));
+  return { ...x, deck: [...x.deck, ...more] };
+};
+
+function work(job: Job): void {
+  let made = 0;
+  for (let seed = job.first; made < job.fights && Date.now() < job.until; seed += job.step) {
+    for (const x of setups(seed, job.acts)) {
+      if (made >= job.fights || Date.now() > job.until) break;
+      made++;
+      parentPort?.postMessage({ group: x.group, from: x.blood, bare: fight(x, job.who), with: job.tries.map((t) => fight(added(x, t, job.copies), job.who)) } satisfies Trial);
+    }
+  }
+  parentPort?.postMessage(null);
+}
+
+/** A fight that is lost took all she had, and this much more. */
+const SUNK = 25;
+const cost = (t: Trial, f: Fought): number => t.from - f.blood + (f.won ? 0 : SUNK);
+const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
+const give = (xs: readonly number[]): string => {
+  const m = mean(xs);
+  return `${m.toFixed(1)} ±${Math.sqrt(xs.reduce((n, x) => n + (x - m) ** 2, 0) / xs.length / (xs.length - 1)).toFixed(1)}`;
+};
+
+export function sheet(tries: readonly string[], trials: readonly Trial[]): string {
+  const row = (name: string, of: (t: Trial) => Fought, plain: number): string[] => [
+    name, `${Math.round(100 * mean(trials.map((t) => Number(of(t).won))))}%`, mean(trials.map((t) => cost(t, of(t)))).toFixed(1),
+    of === bare ? "" : give(trials.map((t) => cost(t, t.bare) - cost(t, of(t)))), plain < 0 ? "" : give(trials.map((t) => cost(t, t.with[plain] as Fought) - cost(t, of(t)))),
+    mean(trials.map((t) => of(t).turns)).toFixed(1), mean(trials.map((t) => of(t).wrecks)).toFixed(2),
+  ];
+  const bare = (t: Trial): Fought => t.bare;
+  return columns([["", "won", "takes", "saves", "beside the plain part", "turns", "wrecks"], row("nothing added", bare, -1), ...tries.map((id, i) => row(id, (t) => t.with[i] as Fought, id.includes("/") ? tries.indexOf(id.split("/")[0] as string) : -1))]);
+}
+
+const flag = (name: string, or: string): string => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i < 0 ? or : (process.argv[i + 1] ?? or);
+};
+
+if (!isMainThread && workerData && "tries" in (workerData as object)) work(workerData as Job);
+else if (import.meta.main && isMainThread) {
+  const tries = (process.argv[2] ?? "").split(",").filter(Boolean);
+  for (const t of tries) if (!book.cards[t.split("/")[0] as string]) throw new Error(`there is no part "${t}"`);
+  const workers = Math.min(3, Number(flag("workers", "3")));
+  const trials: Trial[] = [];
+  await Promise.all(Array.from({ length: workers }, (_, i) => new Promise<void>((good, bad) => {
+    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { tries, who: flag("who", "STRONG") as Fighter, acts: Number(flag("acts", "1")), copies: Number(flag("copies", "1")), first: Number(flag("seed", "1")) + i, step: workers, fights: Math.ceil(Number(flag("fights", "90")) / workers), until: Date.now() + Number(flag("seconds", "300")) * 1000 } satisfies Job });
+    w.on("message", (t: Trial | null) => (t === null ? good() : void trials.push(t)));
+    w.once("error", bad);
+  })));
+  console.log(`${trials.length} fights, each fought once as it was and once with each of these\n\n${sheet(tries, trials)}`);
+}

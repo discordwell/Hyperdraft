@@ -5,9 +5,12 @@ import type { Arms, Reach, Spot } from "./arms-types.ts";
 import { makeArms } from "./arms.ts";
 import { box, plate, shell, ship, wreck } from "./foes.ts";
 import { C, drop, fold, write } from "./ink.ts";
+import { city } from "./city.ts";
 import type { Playing } from "./play.ts";
 import { play } from "./play.ts";
 import type { Ev, Fight, Foe, Hand, Move, Rules, Thing, Told } from "./seam.ts";
+import type { Line } from "./teach.ts";
+import { known, learnt, line } from "./teach.ts";
 import { RIBS, foeOf, handOf, handsOn, isWound, moveOf, thingOf } from "./seam.ts";
 
 /** What the board needs of her: where a part of her is in the window, and the marks a fight leaves. */
@@ -20,7 +23,7 @@ export type Her = {
   /** These of them are not on her back any more. */
   lifted(boxes: readonly string[]): void;
 };
-export type Voice = (what: string, n?: number) => void;
+export type Voice = (what: Ev) => void;
 export type Options = {
   readonly rules: Rules;
   readonly her: Her;
@@ -28,7 +31,11 @@ export type Options = {
   readonly act: (key: string) => void;
   /** Says what is pointed at, beside `at`; null: nothing. */
   readonly tell: (what: { readonly told: Told; readonly at: Spot & { readonly r: number } } | null) => void;
+  /** A line of teaching, over what it is about; null: none. */
+  readonly note: (what: { readonly text: string; readonly at: Spot } | null) => void;
   readonly say: Voice;
+  /** The picture of Viviston, where there is one. */
+  readonly city?: string | null;
   readonly calm: boolean;
 };
 export type Shown = {
@@ -79,11 +86,15 @@ export class Stage {
   private frame = 0; private last = 0; now = 0; private quake = 0;
   private outlook: { readonly see: Fight; readonly key: string | null; readonly then: Fight; readonly tried: readonly Ev[]; readonly end: { readonly state: Fight; readonly events: readonly Ev[] } | null } | null = null;
   private gone = false;
+  /** When somebody last did anything, and the movement being shown to one who has not. */
+  private stirred = 0; private lesson: { readonly move: Move; readonly from: number } | null = null; private said: Line | null = null;
+  private readonly vista: HTMLImageElement | null;
 
   private readonly host: HTMLElement;
   private readonly o: Options;
   constructor(host: HTMLElement, o: Options) {
     this.host = host; this.o = o;
+    this.vista = o.city == null ? null : Object.assign(new Image(), { src: o.city });
     const canvas = (name: string): HTMLCanvasElement => { const c = document.createElement("canvas"); c.className = name; host.append(c); return c; };
     this.back = canvas("hff-back");
     this.arms = makeArms(host);
@@ -125,7 +136,7 @@ export class Stage {
     const still = new Set(mine.flatMap((q) => this.berths.get(q.id) ?? [])), gone = her.boxes().filter((b) => !still.has(b)), key = gone.join();
     if (this.berths.size > 0 && key !== this.away) { this.away = key; her.lifted(gone); }
   }
-  private get busy(): boolean { return this.playing !== null; }
+  get busy(): boolean { return this.playing !== null; }
 
   // ---- where things belong ----
   rib(i: number): Mark {
@@ -163,7 +174,7 @@ export class Stage {
     for (let r = 0; r < RIBS; r++) { const p = this.rib(r); at.set(`w${r}`, { x: p.x, y: p.y }); }
     if (this.grab !== null && at.has(this.grab.id)) at.set(this.grab.id, this.mouse);
     // Her hands: the empty ones hang under her, the others are at what they hold.
-    const row = v.arms.map((a) => a.id), step = Math.min(196 * this.z, (this.w * (this.phone ? 0.62 : 0.66)) / Math.max(1, row.length)), low = this.h - (this.phone ? 44 : 128 * this.k);
+    const row = v.arms.map((a) => a.id), step = Math.min(196 * this.z, (this.w * (this.phone ? 0.62 : 0.66)) / Math.max(1, row.length)), low = this.h - (this.phone ? 62 : 152 * this.k);
     row.forEach((id, i) => at.set(`slot${id}`, { x: this.w * (this.phone ? 0.47 : 0.48) + (i - (row.length - 1) / 2) * step, y: low }));
     const tip = (a: Hand, deep: number): void => {
       if (at.has(a.id) || deep > 9) return;
@@ -183,7 +194,7 @@ export class Stage {
     return at;
   }
   at = () => (id: string): Spot => this.pos.get(id) ?? this.home.get(id) ?? { x: this.w / 2, y: this.h / 2 };
-  private p(id: string): Spot { return this.pos.get(id) ?? this.home.get(id) ?? { x: -999, y: -999 }; }
+  private p(id: string): Spot { return this.pos.get(id) ?? this.home.get(id) ?? (id === "d" || id === "o" ? this.pile(id === "d") : id[0] === "q" ? this.o.her.place(`person:${id.slice(1)}`) : null) ?? { x: -999, y: -999 }; }
   /** Shots and shells that come down on a rib, in the order they are drawn from its left: each has its own place there. */
   private landings(v: Fight): Map<string, Spot> {
     const all: { readonly id: string; readonly rib: number; readonly from: number }[] = [];
@@ -231,8 +242,10 @@ export class Stage {
     const p = this.p(on);
     return Math.hypot(p.x - this.mouse.x, p.y - this.mouse.y) > 130 * this.z ? (this.legalFor(grab.id).find((m) => m.verb === "drop") ?? null) : null;
   }
+  /** Whoever aboard can do something of their own now: `q` and their id. */
+  private people(): readonly string[] { return [...new Set(this.moves.filter((m) => m.who[0] === "q").map((m) => m.who))]; }
   /** Where the hands that wait, and those that are spent, are counted. */
-  private pile(deck: boolean): Spot { return { x: (deck ? 250 : 330) * this.z, y: this.h - (this.phone ? 78 : 130 * this.z) }; }
+  private pile(deck: boolean): Spot { return { x: this.w - (deck ? 176 : 78) * this.z, y: this.h - (this.phone ? 62 : 118 * this.z) }; }
   /** What is under the pointer: hands first, at the places where they belong and not where they are on their way. */
   under(at: Spot): string | null {
     const v = this.view;
@@ -245,15 +258,17 @@ export class Stage {
     for (const q of v.things) test(q.id, (q.home !== null ? 26 : 50) * (q.home !== null ? this.k : this.z));
     for (const f of v.foes) test(f.id, this.radius(f.id) + 10 * this.z);
     for (let r = 0; r < RIBS; r++) if (v.wounds[r]!.n > 0) test(`w${r}`, 50 * this.z);
+    if (v.deck !== undefined) { test("d", 34 * this.z, this.pile(true)); test("o", 34 * this.z, this.pile(false)); }
+    for (const id of this.people()) test(id, 34 * this.z, this.o.her.place(`person:${id.slice(1)}`) ?? undefined);
     return top;
   }
-  move(at: Spot): void { this.mouse = at; if (this.grab !== null && Math.hypot(at.x - this.grab.from.x, at.y - this.grab.from.y) > 9) this.grab.moved = true; }
+  move(at: Spot): void { this.mouse = at; this.stir(); if (this.grab !== null && Math.hypot(at.x - this.grab.from.x, at.y - this.grab.from.y) > 9) this.grab.moved = true; }
   down(at: Spot): void {
     this.move(at);
     if (this.busy || this.shown === null || this.shown.see.over !== null) return;
     if (this.grab?.stuck === true) { this.release(); return; }
     const id = this.under(at);
-    if (id !== null && this.legalFor(id).length > 0) { this.grab = { id, from: at, stuck: false, moved: false }; this.o.say("touch"); }
+    if (id !== null && this.legalFor(id).length > 0) { this.grab = { id, from: at, stuck: false, moved: false }; this.o.say({ t: "touch" }); }
   }
   up(at: Spot): void {
     this.move(at);
@@ -264,6 +279,10 @@ export class Stage {
   }
   private release(): void { const m = this.over(); this.grab = null; if (m !== null) this.send(m.key); }
   private send(key: string): void { if (!this.busy && this.shown?.legal.has(key) === true) this.o.act(key); }
+  /** Somebody is there: nothing needs showing. */
+  private stir(): void { this.stirred = this.now; if (this.lesson !== null && this.now - this.lesson.from > 0.4) this.lesson = null; }
+  /** The line of teaching has been read. */
+  heard(): void { if (this.said !== null) learnt(this.said.what); this.said = null; this.o.note(null); }
   leave(): void { if (this.grab === null || this.grab.stuck) this.mouse = { x: -999, y: -999 }; }
   cancel(): boolean { const had = this.grab !== null; this.grab = null; return had; }
   /** The other button: the hand under the pointer lets go, or all that hold the thing under it. */
@@ -341,7 +360,7 @@ export class Stage {
   add(fx: Fx): void { if (this.fx.length < 90) this.fx.push(fx); }
   shake(id: string, how: number): void { const q = this.pos.get(id); if (q !== undefined) q.shake = how; }
   jolt(how: number): void { if (!this.o.calm) this.quake = Math.max(this.quake, how); }
-  voice(e: Ev): void { this.o.say(e.t, e.n); }
+  voice(e: Ev): void { this.o.say(e); }
   get her(): Her { return this.o.her; }
   get unit(): number { return this.z; }
   /** The fight a playing turn is on its way to. */
@@ -385,10 +404,13 @@ export class Stage {
     this.hands(v, end?.events ?? null, about);
     this.blood(t, v, end?.state ?? null);
     this.hers(t, v, then, end);
+    this.piles(t, v);
+    this.lights(t, v);
+    this.teach(t, v);
     this.effects(t);
     g.restore(); t.restore();
     const told = focus === null ? null : this.words(v, focus);
-    this.o.tell(told === null || focus === null ? null : { told, at: { ...(focus[0] === "x" && focus.includes(".") ? (this.landings(v).get(focus) as Spot) : this.p(focus)), r: handOf(v, focus) !== undefined ? 70 * z : this.radius(focus) } });
+    this.o.tell(told === null || focus === null ? null : { told, at: { ...(focus[0] === "x" && focus.includes(".") ? (this.landings(v).get(focus) as Spot) : this.p(focus)), r: handOf(v, focus) !== undefined ? 84 * z : this.radius(focus) + (foeOf(v, focus) !== undefined ? 40 * z : 0) } });
     void rules;
   }
   /** What has to do with the thing pointed at; null: nothing is pointed at, or it concerns only itself. */
@@ -448,6 +470,9 @@ export class Stage {
     const v = this.view as Fight, p = this.p(q.id), j = this.jitter(q.id), z = this.z, held = handsOn(v, q.id).length > 0, stowed = q.home !== null, drifts = !held && q.left !== null && (q.land === undefined || q.land === null);
     g.save(); g.globalAlpha = alpha * (drifts ? [0.55, 0.75, 0.95][Math.min(2, q.left ?? 2)]! : 1); g.translate(p.x + j.x, p.y + j.y);
     if (drifts && !this.o.calm) g.rotate(0.12 * Math.sin(this.now * 0.6 + p.x));
+    // The turn a last foe would break: what is in her hands is hers, and shines; what is not says how long it stays.
+    const won = end?.over === "won", hers = won && held && (q.kind === "wreck" || q.kind === "crate");
+    if (hers) { const r = 96 * z, c = g.createRadialGradient(0, 0, 0, 0, 0, r); c.addColorStop(0, "rgba(255,210,122,.85)"); c.addColorStop(0.5, "rgba(255,190,92,.35)"); c.addColorStop(1, "rgba(255,190,92,0)"); g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); }
     if (stowed && this.berths.has(q.id)) { /* she carries it herself */ }
     else if (q.kind === "crate") box(g, +q.id.slice(1) || 0, stowed ? 50 * this.k : 98 * z);
     else if (q.kind === "shell") shell(g, 27 * z, this.now);
@@ -459,6 +484,7 @@ export class Stage {
     write(t, q.n, p.x + j.x, p.y, 34 * z);
     const left = end === null || typeof q.land === "number" ? q.n : (thingOf(end, q.id)?.n ?? 0);
     if (left !== q.n) write(t, left > 0 ? `→${left}` : "✕", p.x + 22 * z, p.y - 2 * z, 26 * z, left > q.n ? C.good : "#ffb3a5", "left", left > 0 ? "serif" : "sans");
+    if (drifts) write(t, end?.over === "won" ? "left behind" : (q.left ?? 0) <= 0 ? "gone this turn" : `gone in ${(q.left ?? 0) + 1} turns`, p.x, p.y + 68 * z, (this.phone ? 11 : 16 * z), end?.over === "won" ? "#ffb3a5" : C.bone, "center", "sans");
     if (drifts) for (let i = 0; i <= (q.left ?? 0); i++) { t.fillStyle = C.bone; t.beginPath(); t.arc(p.x + (i - (q.left ?? 0) / 2) * 13 * z, p.y + 48 * z, 3.4 * z, 0, 7); t.fill(); }
     t.restore();
   }
@@ -520,7 +546,7 @@ export class Stage {
       t.save(); t.globalAlpha = a.limp ? 0.45 : about !== null && !about.has(a.id) ? 0.55 : 1;
       write(t, rules.power(v, a), p.x, p.y, s * 1.12);
       if (a.on === null && this.grab?.id !== a.id) {
-        const wide = Math.min(178 * z, (this.w * 0.62) / Math.max(1, v.arms.length) - 12), y = slot.y + (this.phone ? 27 : 58 * k(this));
+        const wide = Math.min(178 * z, (this.w * 0.62) / Math.max(1, v.arms.length) - 12), y = slot.y + (this.phone ? 34 : 76 * k(this));
         write(t, rules.name(a), slot.x, y, (this.phone ? 13 : 20 * z), C.chalk);
         if (!this.phone) fold(t, rules.words(v, a), wide, 14.5 * z).slice(0, 3).forEach((line, n) => write(t, line, slot.x, y + (20 + 16 * n) * z, 14.5 * z, C.bone, "center", "sans", 400));
         if (!this.phone) write(t, i + 1, p.x + s * 1.25, p.y - s * 0.9, 15 * z, C.lagoon, "center", "sans");
@@ -532,6 +558,44 @@ export class Stage {
     const z = this.z, x = this.phone ? 30 : 66 * z, y = this.h - (this.phone ? 78 : 130 * z), after = end?.blood ?? v.blood;
     drop(t, x, y, 21 * z, C.wound); write(t, v.blood, x + 34 * z, y, 62 * z, C.chalk, "left");
     if (after !== v.blood) write(t, `→${after}`, x + 34 * z, y - 52 * z, 38 * z, after < v.blood ? "#ff9384" : C.good, "left");
+  }
+  /** How many hands are still to come and how many are spent, and who aboard can do something. */
+  private piles(t: CanvasRenderingContext2D, v: Fight): void {
+    const z = this.z;
+    if (v.deck !== undefined) for (const [id, n, word] of [["d", v.deck.length, "to come"], ["o", v.gone?.length ?? 0, "spent"]] as const) { const p = this.pile(id === "d"); t.save(); t.globalAlpha = this.hot === id ? 1 : 0.78; write(t, n, p.x, p.y - 8 * z, 28 * z, C.chalk); write(t, word, p.x, p.y + 15 * z, (this.phone ? 11 : 15 * z), C.bone, "center", "sans", 400); t.restore(); }
+    if (!this.busy) for (const id of this.people()) { const p = this.p(id), hot = this.hot === id || this.grab?.id === id; t.save(); t.strokeStyle = C.lamp; t.lineWidth = (hot ? 4 : 2.4) * z; t.globalAlpha = hot ? 1 : 0.7; t.beginPath(); t.arc(p.x, p.y, 26 * z, 0, 7); t.stroke(); if (this.grab?.id === id) { t.setLineDash([4 * z, 8 * z]); t.beginPath(); t.moveTo(p.x, p.y); t.lineTo(this.mouse.x, this.mouse.y); t.stroke(); } t.restore(); }
+  }
+  /** From the turn before the first light goes, the small window on Viviston. */
+  private lights(t: CanvasRenderingContext2D, v: Fight): void {
+    const { dark } = this.o.rules;
+    if (v.lights === undefined || v.lights <= 0 || v.turn < dark - 1) return;
+    const pic = this.vista !== null && this.vista.complete && this.vista.naturalWidth > 0 ? this.vista : null;
+    city(t, { x: this.w - 118 * this.z, y: this.bar + 74 * this.z }, this.z, v.lights, Math.max(0, dark - v.turn), this.now, pic, this.o.calm);
+  }
+  private teach(t: CanvasRenderingContext2D, v: Fight): void {
+    const s = this.shown as Shown;
+    if (this.busy || s.see.over !== null) { this.o.note(null); return; }
+    // The line about what is new. It goes for good when it is pressed away, or when what it is about has passed.
+    const now = line(v, this.o.rules, this.grab?.id ?? null);
+    if (this.said !== null && this.grab === null && now?.what !== this.said.what) { learnt(this.said.what); this.said = null; }
+    this.said ??= now;
+    if (this.said === null || this.grab !== null) this.o.note(null);
+    else { const p = this.p(this.said.at); this.o.note({ text: this.said.text, at: { x: p.x, y: p.y - (isWound(this.said.at) ? 50 : handOf(v, this.said.at) !== undefined ? 46 : this.radius(this.said.at) + 34) * (isWound(this.said.at) || handOf(v, this.said.at) !== undefined ? this.z : 1) } }); }
+    // The movement, once, to one who sits still.
+    if (!known("move") && this.lesson === null && this.grab === null && this.now - this.stirred > 8) {
+      const key = this.o.rules.best(s.see, [...s.legal]), move = key === null ? null : moveOf(key);
+      if (move === null) this.stirred = this.now; else { this.lesson = { move, from: this.now }; }
+    }
+    if (this.lesson === null) return;
+    const { move, from } = this.lesson, q = (this.now - from) / 2.6, a = this.p(move.who), b = this.spot(move), z = this.z;
+    if (q >= 2 || b === null) { learnt("move"); this.lesson = null; return; }
+    const at = ease(((q % 1) - 0.15) / 0.6), x = a.x + (b.x - a.x) * at, y = a.y + (b.y - a.y) * at - 60 * z * Math.sin(at * Math.PI), fade = Math.min(1, (q % 1) * 8, (1 - (q % 1)) * 6);
+    t.save(); t.globalAlpha = fade; t.strokeStyle = C.lamp; t.lineWidth = 5 * z; t.lineCap = "round"; t.setLineDash([3 * z, 12 * z]);
+    t.beginPath(); for (let i = 0; i <= 20; i++) { const u = (at * i) / 20; t.lineTo(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u - 60 * z * Math.sin(u * Math.PI)); } t.stroke(); t.setLineDash([]);
+    // A pointing hand, plain, as pointers are drawn.
+    t.translate(x, y); t.scale(1.7 * z, 1.7 * z); t.fillStyle = "#fff9ee"; t.strokeStyle = "#1c1710"; t.lineWidth = 1.6;
+    t.beginPath(); t.moveTo(0, 0); t.bezierCurveTo(3, -2, 5, 0, 5, 3); t.lineTo(5, 11); t.bezierCurveTo(9, 9, 11, 11, 11, 13); t.bezierCurveTo(14, 12, 16, 14, 16, 16); t.bezierCurveTo(19, 15, 21, 17, 21, 20); t.lineTo(20, 28); t.bezierCurveTo(19, 34, 5, 35, 1, 30); t.lineTo(-7, 20); t.bezierCurveTo(-8, 17, -5, 16, -3, 18); t.lineTo(-1, 20); t.lineTo(-2, 3); t.bezierCurveTo(-2, 1, -1, 0, 0, 0); t.closePath(); t.fill(); t.stroke();
+    t.restore();
   }
   /** What is in her hands, and would be hers if the fight ended so. */
   private hers(t: CanvasRenderingContext2D, v: Fight, then: Fight, end: { readonly state: Fight } | null): void {

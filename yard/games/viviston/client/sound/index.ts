@@ -159,7 +159,7 @@ function placeOf(o: Observation): Place {
 export const SOUND: GameAudio<Shape> = {
   sounds: {},
   beds: BEDS,
-  mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200 },
+  mix: { busPeak: { effects: -6, ui: -12 }, momentaryUnderPeak: 9, crossfadeMs: 2200, gain: { ui: 0 } },
   at: (o): Where => ({ act: o.act, boss: "at" in o.page && o.page.at === "fight" && o.page.rank === "boss", place: placeOf(o), step: Math.round(grownOf(o) * 3) as Step }),
   bed: (page: PageKind, at: Where): Bed => (at.place === undefined || page === "title" || page === "newRun" ? "title" : named(at.place, at.step ?? 0)),
   // From a chart she goes to a fight, and from a fight back to the chart.
