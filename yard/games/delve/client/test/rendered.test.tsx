@@ -1764,12 +1764,16 @@ describe("a reward whose choice opens the next fight at once", () => {
     const o = engine.observe(x);
     expect(o.inner.screen.view).toBe("reward");
     expect(o.next?.act).toBe(2);
-    const choice = o.legal.find((l) => l.key.startsWith("skipCard")) ?? o.legal.find((l) => l.key.startsWith("takeCard"))!;
-    const r = engine.step(x, choice.key);
-    if (!r.ok) throw new Error(r.reason);
-    const heal = r.state.inner.run.hp - x.inner.run.hp;
+    const gained = (start: string): number => {
+      const r = engine.step(x, o.legal.find((l) => l.key.startsWith(start))!.key);
+      if (!r.ok) throw new Error(r.reason);
+      return r.state.inner.run.hp - x.inner.run.hp;
+    };
+    const heal = gained("takeCard");
     expect(heal).toBeGreaterThan(0);
     expect(o.next?.heal).toBe(heal);
+    // A skip pays nothing of its own (BRIEF 5.101), so the act's end gives back the same either way.
+    expect(gained("skipCard")).toBe(heal);
     // T7 r11 fixer, 2026-12-11 (looker-screen 3): the act's end in four words and its heal as a mark by the health glyph,
     // with the sentence in its tooltip; as sentences the page held 49 words at rest against its 30, two heals in a row.
     expect(nextWords(o.next!)).toBe("Act one is over.");

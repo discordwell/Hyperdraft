@@ -12,7 +12,7 @@ const check: Check = {
   rows: ["LN202"],
   level: "engine",
   cls: "advisory",
-  holds: { stage: false, why: "a list of beds under pages" },
+  side: { is: "advice", why: "a list of beds under pages" },
   stages: ["G5", "J1"],
   plants: ["audio.bed-missing"],
   async run(game, ctx): Promise<Verdict> {
