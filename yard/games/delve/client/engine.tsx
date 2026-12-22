@@ -565,11 +565,18 @@ export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
   return made;
 }
 
-/** What an event takes out of the seam: her cards' digs and a Digger's, less what a Claim Cairn finds in it. */
+/** What an event takes out of the seam: her cards' digs and a Digger's, less what a card finds in it or the Mason's Break shakes loose. */
 function seamTakenBy(e: GameEvent, sign: FoeSign | null): number {
-  if (sign !== null) return sign.kind === "digs" ? (sign.n ?? 1) : 0;
+  if (sign !== null) return sign.kind === "digs" ? (sign.n ?? 1) : sign.kind === "loosens" ? -(sign.n ?? 0) : 0;
   if (e.e !== "mech" || e.by !== COURSE) return 0;
   return e.ev === "dug" || e.ev === "quiet" ? e.n : e.ev === "seamed" ? -e.n : 0;
+}
+
+/** The wall of hers a foe's blow lands on, and whether it cracks or falls (2026-12-22, as asked: "What he does to a wall must be seen on the wall (it cracks or falls there), not only read"). */
+function wallStruckBy(e: GameEvent): { readonly uid: number; readonly how: "cracks" | "falls" } | null {
+  if (e.e !== "mech" || e.by !== COURSE || (e.ev !== "walled" && e.ev !== "broke" && e.ev !== "flat")) return null;
+  const uid = e.about?.card as unknown as number | undefined;
+  return uid === undefined ? null : { uid, how: e.ev === "walled" ? "cracks" : "falls" };
 }
 
 export const engine: Engine<Shape> = {
@@ -615,10 +622,12 @@ export const engine: Engine<Shape> = {
   fold: (v, e) => {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "encounterStarted") {
-      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, ...rest } = v;
+      const { signs: _signs, worked: _worked, falls: _falls, seam: _seam, walls: _walls, ...rest } = v;
       v = rest;
     }
     if (e.e === "defeated" && e.how === "killed") v = { ...v, falls: { ...v.falls, [e.enemy]: (v.falls?.[e.enemy as unknown as number] ?? 0) + 1 } };
+    const wall = wallStruckBy(e as GameEvent);
+    if (wall !== null) v = { ...v, walls: { turn: turnIn(v), hit: { ...(v.walls?.turn === turnIn(v) ? v.walls.hit : {}), [wall.uid]: wall.how } } };
     const sign = signIn(e as GameEvent);
     const out = seamTakenBy(e as GameEvent, sign);
     if (out !== 0) v = { ...v, seam: { turn: turnIn(v), n: (v.seam?.turn === turnIn(v) ? v.seam.n : 0) + out } };

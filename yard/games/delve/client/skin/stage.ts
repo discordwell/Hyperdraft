@@ -7,7 +7,7 @@ import type { MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { COLD_TO, COMES_UP, GETS_UP, GOES_UNDER, ROUNDS, SPILLS, STOPPED } from "../foe-looks.ts";
-import { planOf, rowOf, spotsOf } from "../plan.ts";
+import { planOf, rowOf, spotsOf, yardOf } from "../plan.ts";
 import { HERO } from "../shape.tsx";
 import type { Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
@@ -240,11 +240,11 @@ export class FightStage {
   draw(stamp: Stamp, show: Showing): { readonly facts: StageProbe; readonly ids: ReturnType<StageDriver["director"]["present"]> } {
     const { director, time } = this.driver, { actor, scene } = this;
     const reduced = show.level === "off", now = time.now(), { w, h } = scene.rect, unit = unitOf(scene.rect);
-    const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit), { backdrop } = scene;
-    if (this.background === null || this.behind !== backdrop || this.background.width !== rw || this.background.height !== rh) {
+    const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit), { backdrop } = scene, yard = yardOf(scene);
+    if (this.background === null || this.behind !== `${backdrop}:${yard}` || this.background.width !== rw || this.background.height !== rh) {
       const place = backdrop.includes("stair") ? "salt" : backdrop.includes("hall") ? "hall" : "fell";
-      this.background = surface(room(place, rw, rh));
-      this.behind = backdrop;
+      this.background = surface(room(place, rw, rh, yard));
+      this.behind = `${backdrop}:${yard}`;
     }
     stamp(this.background, 0, h-rh*unit, rw*unit, rh*unit);
     director.level = reduced ? "light" : show.level;

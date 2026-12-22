@@ -426,9 +426,13 @@ export type DelveView = {
   readonly worked?: number;
   /** The ore that has left the seam in the last turn that took any, dug by a card or by a foe, less what a card put back, so the seam's count goes down as it happens (2026-12-22). Absent: none has. */
   readonly seam?: { readonly turn: number; readonly n: number };
+  /** Her walls the foes' blows have landed on in the last turn that had any, by uid, and whether each has cracked or fallen (2026-12-22). Absent: none has. */
+  readonly walls?: { readonly turn: number; readonly hit: WallsHit };
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
 };
+/** What a foe's blow does to each wall it lands on, by the wall's uid. */
+export type WallsHit = { readonly [uid: number]: "cracks" | "falls" };
 /** The turn the view is in, 0 outside a fight. */
 export const turnIn = (v: DelveView): number => v.inner.encounter?.turn ?? 0;
 
