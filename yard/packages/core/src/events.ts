@@ -117,7 +117,8 @@ export type GameEvent =
   /** A relic's, Habit's or enemy's trigger fires (rule 79), so a client can flash it. */
   | { readonly e: "triggered"; readonly by: TriggerSource; readonly on: Trigger["on"] }
   /** Rule 46 / 53: an intent shown. `actor` null is the Scene. */
-  | { readonly e: "intent"; readonly actor: EnemyUid | null; readonly action: ActionId; readonly hesitate: boolean }
+  /** `again`: a move it had lost this turn and has back, so one the player has seen (changeIntent.ts `resume`). */
+  | { readonly e: "intent"; readonly actor: EnemyUid | null; readonly action: ActionId; readonly hesitate: boolean; readonly again?: true }
   // The case (rules 21-45, 60-62)
   | { readonly e: "spent"; readonly cards: readonly CardUid[]; readonly symbols: readonly CardSymbol[] }
   | { readonly e: "hunch"; readonly wilds: number }

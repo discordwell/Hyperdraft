@@ -40,8 +40,8 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
 /**
  * Undo (SPEC §6.9): a play or a hand choice is undoable when its events revealed nothing: no card out of the unseen
  * pile or into `revealed`, no shuffle, no new move of a thing's, no arrival, no new turn, no end of the fight or the run.
- * A move lost shows nothing. Regression (a first-time player, 2026-12-22): no card aimed at SCP-173, which loses its next
- * move each time, could be taken back, "because it showed you something you hadn't seen".
+ * A move lost shows nothing, and nor does one it has back. Regression (a first-time player, 2026-12-22): no card aimed at
+ * SCP-173, which loses its next move each time, could be taken back, "because it showed you something you hadn't seen".
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
 function reveals(e: GameEvent): boolean {
@@ -49,7 +49,7 @@ function reveals(e: GameEvent): boolean {
     case "cardMoved":
       return e.from === "unseen" || e.to === "revealed";
     case "intent":
-      return !e.hesitate;
+      return !e.hesitate && e.again !== true;
     case "shuffled":
     case "arrived":
     case "turnStarted":
