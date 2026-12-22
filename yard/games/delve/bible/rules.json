@@ -680,7 +680,7 @@
     },
     {
       "n": 31,
-      "text": "On the first morning Keld offers three things and Wren takes one: three of the six roads' scalers (Drive Home, Raise the Fold, Temper, Light the Room, Burst the Vein, Feather and Plug), drawn by the run.",
+      "text": "On the first morning Keld offers three pairs and Wren takes one: three of the six roads' scalers (Drive Home, Raise the Fold, Temper, Light the Room, Burst the Vein, Feather and Plug), each with one of the three cards that feed it, all drawn by the run.",
       "rules": [],
       "examples": [],
       "test": "test/pack.test.ts: promise 31"
