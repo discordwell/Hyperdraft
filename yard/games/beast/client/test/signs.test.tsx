@@ -28,8 +28,9 @@ import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { OVER_IT, landsOn } from "../signs.tsx";
 import { frightLine, signMarks } from "../cage.tsx";
-import { intentOf, signAfter } from "../table.tsx";
+import { faceOf, forThisFight, intentOf, signAfter } from "../table.tsx";
 import { shutOn } from "../fight.tsx";
+import { viewsOf } from "../views.tsx";
 import type { Shape } from "../shape.tsx";
 import { barsDrawn, lostBy, thingFigure } from "../shape.tsx";
 import { makeCast } from "../skin/cast.ts";
@@ -60,6 +61,14 @@ function drawnOf(store: Store<Shape>, w = 1728, h = 934): string {
   const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+}
+
+/** The deck's drawer, open. */
+function deckOf(store: Store<Shape>, w: number, h: number): string {
+  const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
+  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+  const Deck = viewsOf(null).drawers["deck"]!;
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Deck as never, { model: store.getSnapshot().model, send: () => {}, box: b.box } as never)));
 }
 
 /** The things as the page is given them. */
@@ -592,6 +601,60 @@ describe("Office Security's net", () => {
   });
 });
 
+// Asked for 2026-12-22: "The last card aimed stands small in its left booth from the moment it is played, the next one takes
+// its place, and as the turn ends it comes out of the right booth as what it has become."
+describe("SCP-914's booths", () => {
+  const on = (move: string, last: KindKey | readonly [KindKey, number] = "surprise") => foeFight([{ key: "scp_914", move }], [last, "jump_scare", "duck", "prize"], { bars: 8, pile: Array.from({ length: 6 }, () => "duck" as const) });
+
+  it.each([["1:1", "copy"], ["Fine", "refines"], ["Very Fine", "doubles"], ["Rough", "wrecks"], ["Coarse", "halves"]])("on %s the card held stands in the left one, then the card played, with what becomes of it, at a desk and on a phone", (move, as) => {
+    const f = on(move);
+    const g = playIn(f, 0, 0);
+    const [first, next] = [String(f.hand[0]), String(f.hand[1])];
+    for (const [w, h] of [[1728, 934], [844, 390]] as const) {
+      const seen = (of: FoeFight, held: number | null) => ["data-dial", "data-booth", "data-makes"].map((attr) => drawn(page(of, held, w, h), attr));
+      const dial = [{ v: move, then: false }];
+      expect(seen(f, null), `${w}, empty`).toEqual([dial, [], []]);
+      expect(seen(f, 0), `${w}, one held`).toEqual([dial, [{ v: first, then: true }], [{ v: as, then: true }]]);
+      expect(seen(f, 2), `${w}, Duck held`).toEqual([dial, [], []]);
+      for (const held of [null, 2]) expect(seen(g, held), `${w}, one in it`).toEqual([dial, [{ v: first, then: false }], [{ v: as, then: false }]]);
+      expect(seen(g, 1), `${w}, the next held`).toEqual([dial, [{ v: next, then: true }], [{ v: as, then: true }]]);
+    }
+  });
+
+  it("says before he lets go that a card upgraded already comes out of Fine as it was, and that one it has no move for stays as it is", () => {
+    expect(drawn(page(on("Fine", ["surprise", 1]), 0), "data-makes")).toEqual([{ v: "leaves", then: true }]);
+    expect(drawn(page(playIn(playIn(on("Rough"), 0, 0), 3, 0)), "data-makes")).toEqual([{ v: "nothing", then: false }]);
+  });
+
+  it("lets the card out of the right one as the turn ends, the left one empty, and is done with it by the next hand", () => {
+    const g = playIn(on("Very Fine"), 0, 0);
+    const clock = new ManualClock();
+    const store = storeOf(g, clock);
+    store.setSettings({ speed: "normal" });
+    const seen: string[] = [];
+    expect(store.send({ kind: "act", key: store.getSnapshot().model!.legal.find((l) => (l.key as string).startsWith("endTurn"))!.key })).toBeNull();
+    for (let i = 0; i < 60; i++) {
+      clock.advance(50);
+      const markup = drawnOf(store);
+      const out = tagged(markup, "data-came-out");
+      if (out.length > 0) seen.push(`${out[0]!.v} ${/data-made-as="(\w+)"/.exec(out[0]!.tag)![1]} ${tagged(markup, "data-booth").length}`);
+    }
+    store.settleNow();
+    expect([...new Set(seen)]).toEqual([`${g.hand[0]} doubles 0`]);
+    expect(tagged(drawnOf(store), "data-came-out")).toEqual([]);
+  });
+
+  it.each([["Fine", "surprise", ["THIS FIGHT"]], ["Very Fine", "surprise", ["THIS FIGHT", "THIS FIGHT"]], ["Rough", "surprise", ["GONE"]], ["Coarse", "jump_scare", ["THIS FIGHT"]]] as const)("on %s the deck's drawer marks what it made for this fight, and the card's horn says the Loud of its words", (move, card, marks) => {
+    const { after } = press(playIn(on(move, card), 0, 0));
+    const store = storeOf(after);
+    const o = store.getSnapshot().model!.obs!;
+    const made = o.run.deck.filter((c) => forThisFight(o, c.uid as unknown as number) !== null);
+    expect(made.map((c) => c.uid as unknown as number)).toContain(on(move, card).hand[0]);
+    for (const c of made) expect(faceOf(c, c.uid as unknown as number, o).loud, c.text).toBe(Number(/Loud (\d+)\.$/.exec(c.text)![1]));
+    for (const [w, h] of [[1728, 934], [844, 390]] as const) expect(tagged(deckOf(store, w, h), "data-this-fight").map((x) => x.v), `${w}`).toEqual([...marks]);
+  });
+});
+
 describe("the Kennel Dog's barking and the Lab Rat's night", () => {
   it("the barking stands on each thing that hears the card held, all the dogs' together, and on none for a quiet card", () => {
     const f = foeFight([{ key: "kennel_dog", in: true }, "kennel_dog", "clerk"], ["encore", "duck"], { bars: 20, hard: true });
@@ -666,15 +729,17 @@ describe("the end of the turn, by Act 1's own rules", () => {
     expect([drawn(page(alone), "data-steps-out"), drawn(page(alone, 0), "data-steps-out")]).toEqual([[], [{ v: lineOf(alone, 0).name, then: true }]]);
   });
 
-  it("the bars that are too new for the Thing in the Old Wing are pale, and the plate counts the old ones once it is in", () => {
+  // 2026-12-22: a phone's plate said 12 with 18 up, and nothing said why.
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("the bars that are too new for the Thing in the Old Wing are pale, and the plate counts the old ones once it is in, on %s", (_, wide, high) => {
+    const at = (g: FoeFight, held: number | null = null): string => page(g, held, wide, high);
     const plate = (markup: string): string => /data-value-of="bars"[^>]*>(\d+)</.exec(markup)?.[1] ?? "none";
     const f = foeFight([{ key: "old_wing", fright: 20 }], ["put_up_bars", "surprise"], { bars: 6 });
-    expect(drawn(page(f), "data-too-new")).toEqual([]);
-    expect(drawn(page(f, 0), "data-too-new")).toEqual([{ v: "6", then: true }]);
+    expect(drawn(at(f), "data-too-new")).toEqual([]);
+    expect(drawn(at(f, 0), "data-too-new")).toEqual([{ v: "6", then: true }]);
     const g = playIn(f, 0);
-    expect([drawn(page(g), "data-too-new"), plate(page(g))]).toEqual([[{ v: "6", then: false }], "12"]);
+    expect([drawn(at(g), "data-too-new"), plate(at(g))]).toEqual([[{ v: "6", then: false }], "12"]);
     const h = playIn(g, 1, 0);
-    expect([drawn(page(h), "data-too-new"), plate(page(h)), viewOf(h).door.short]).toEqual([[{ v: "6", then: false }], "6", 4]);
+    expect([drawn(at(h), "data-too-new"), plate(at(h)), viewOf(h).door.short]).toEqual([[{ v: "6", then: false }], "6", 4]);
     // Through the beat of a door that has shut on it, the plate counts every bar left.
     expect(barsDrawn(shutOn(viewOf(h), 4))).toBe(8);
   });

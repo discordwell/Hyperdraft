@@ -1,7 +1,7 @@
 // A run saved on the hosted build b5251c643 opens on every later build and plays on (ADDENDUM-15 item 0, 2026-12-20).
 // b5251c643 is The King Below's pin and is hosted (content 92474a15d956e4ff, its ring-and-a-half bad5f37673e16063). Its
 // content hash is this head's today, so its saves open here as they are; the stage is changing the content, and once the
-// hash moves a save made there opens only through `migrateSave` (engine.tsx RELEASED). Each fixture in
+// hash moves a save made there opens only through `migrateSave`. Each fixture in
 // fixtures/hosted-b5251c643 is that build's own save slot, made with that commit's code as fixtures/lane-a87f8dc1b was
 // (the shell's Store over its delve client, a page's memory storage and run log, a new run on Hard played by the sim's T2
 // bot, the slot copied out), under both variants: a fight mid-turn, the map, the Trader with her stock on the shelf, and

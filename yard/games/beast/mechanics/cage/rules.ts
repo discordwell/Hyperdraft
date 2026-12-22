@@ -88,22 +88,51 @@ function caged(s: CageState, port: CagePort): readonly ThingView[] {
  * A thing's push in the cage, worked out anew each time it is read, here alone: its number, what it has gathered and what
  * its company adds (cage/foes `pushes`), its panic (2.1; panic "off": none), and then what the families' `push` point
  * makes of it: the half, once at most whoever halves it (There, There, or a thing in there with it: `halvedBy`), is one of
- * those. A loose thing's is what it would be in the cage as it stands.
+ * those. A loose thing's is what it would be in the cage as it stands. Under A Cell for Two who it is paired with comes last
+ * (`pairOf`).
  */
 export function pushOf(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, told?: PushTold): number {
-  return pushAs(s, ctx, th, inCage(s, th.uid) && halvedBy(s, port, ctx)?.on === th.uid, told);
+  return pushAs(s, port, ctx, th, inCage(s, th.uid) && halvedBy(s, port, ctx)?.on === th.uid, told);
 }
 
 /** Whose push a thing in the cage halves now, and which thing does (cage/foes `halves`), by uid; null where none does. */
 export const halvedBy = (s: CageState, port: CagePort, ctx: RuleCtx): { readonly by: number; readonly on: number } | null =>
-  s.foes === undefined ? null : foesHalve(s, () => caged(s, port).map((th) => ({ uid: th.uid, push: pushAs(s, ctx, th, false) })));
+  s.foes === undefined ? null : foesHalve(s, () => caged(s, port).map((th) => ({ uid: th.uid, push: pushAs(s, port, ctx, th, false) })));
 
 /** A thing's push, with or without the half a thing in there with it gives it. */
-function pushAs(s: CageState, ctx: RuleCtx, th: ThingView, halved: boolean, told?: PushTold): number {
+function pushAs(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView, halved: boolean, told?: PushTold): number {
+  const panic = ctx.t.panic === "on" ? (s.panic[key(th.uid)] ?? 0) : 0;
+  const pair = pairOf(s, port, ctx, th);
   const rule = s.foes === undefined ? 0 : foesPush(s, ctx, th.uid);
   if (rule !== 0) told?.("rule", rule);
-  const own = th.push + rule + (ctx.t.panic === "on" ? (s.panic[key(th.uid)] ?? 0) : 0);
-  return acts("push") ? Math.max(0, at.push({ s, ctx, th, halved, ...(told === undefined ? {} : { told }) }, own)) : own;
+  const own = (pair === "paired" ? 0 : th.push + rule) + panic;
+  const made = acts("push") ? Math.max(0, at.push({ s, ctx, th, halved, ...(told === undefined ? {} : { told }) }, own)) : own;
+  return pair === "leftOver" ? made * 2 : pair === "paired" ? Math.min(made, panic) : made;
+}
+
+/** Two things in the cage that push as a pair, or one: a thing of two heads, which is a pair by itself, or `over`, the one left over. */
+export type Pairing = { readonly of: readonly ThingView[]; readonly over?: true };
+
+/** The heads in the cage as they pair off, in the order they ran in, with `next` as the next one in (deals.ts, A Cell for Two); none in any other run. */
+export function pairsIn(s: CageState, port: CagePort, ctx: RuleCtx, next?: ThingView): readonly Pairing[] {
+  if (ctx.pairsOff !== true) return [];
+  const pairs: Pairing[] = [];
+  let over = -1;
+  for (const th of [...caged(s, port), ...(next === undefined ? [] : [next])]) {
+    if (headsOf(s, th, ctx) % 2 === 0) pairs.push({ of: [th] });
+    else if (over < 0) over = pairs.push({ of: [th], over: true }) - 1;
+    else {
+      pairs[over] = { of: [...pairs[over]!.of, th] };
+      over = -1;
+    }
+  }
+  return pairs;
+}
+
+/** How a thing in the cage stands in its pairs, and one outside it as the next one in. Null in a run whose heads don't pair off. */
+export function pairOf(s: CageState, port: CagePort, ctx: RuleCtx, th: ThingView): "paired" | "leftOver" | null {
+  const mine = pairsIn(s, port, ctx, inCage(s, th.uid) ? undefined : th).find((p) => p.of.some((x) => x.uid === th.uid));
+  return mine === undefined ? null : mine.over === true ? "leftOver" : "paired";
 }
 
 /** How many heads a thing counts as in the cage: one, or what the families' `heads` point makes it (A3 r1: Special Guest). */
@@ -534,7 +563,7 @@ function openCell(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
  * here. A Hundred Days holds the thing it takes.
  */
 export const slipping = (s: CageState, port: CagePort, ctx: RuleCtx, how: DoorHow): readonly { readonly uid: number; readonly kind: OutKind }[] =>
-  s.foes === undefined || how.own !== null ? [] : foesSlip(pointCtx(s, port, ctx), { bars: s.bars, push: cagePush(s, port, ctx), held: how.held, mid: how.mid }).filter((x) => !wornOut(s, x.uid));
+  s.foes === undefined || how.own !== null ? [] : foesSlip(pointCtx(s, port, ctx), { bars: barsCounting(s), push: cagePush(s, port, ctx), held: how.held, mid: how.mid }).filter((x) => !wornOut(s, x.uid));
 
 /**
  * A door shuts on `who` (every thing in the cage, or A Hundred Days' one): its mark first, then the bars the cell takes,

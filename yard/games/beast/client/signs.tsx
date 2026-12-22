@@ -12,14 +12,15 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { CageView } from "../mechanics/cage/words.ts";
 import { TIMES } from "../mechanics/cage/foes/scp_079.ts";
 import { nameList, numberWord } from "../mechanics/cage/words.ts";
-import { dueOf, handUp } from "./shape.tsx";
-import type { CageThing, CageTurn, FoeSign, PlayPreview, ThingAfter } from "./shape.tsx";
+import { EVEN, LOUDER, settingSays } from "../mechanics/cage/foes/scp_914.ts";
+import { dueOf, handUp, lostBy, worksOf } from "./shape.tsx";
+import type { CageThing, CageTold, CageTurn, FoeSign, MadeSign, PlayPreview, ThingAfter, Works } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { FOE_LEAD } from "./skin/foe-acts.ts";
 import { tipOf } from "./who.ts";
 
-/** A thing on the stage: its line's numbers, what the card held would make of it, its figure's box and the foot of its intent. */
-export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number } };
+/** A thing on the stage: its line's numbers, what the card held would make of it, its figure's box and the foot of its intent; `dial`, the setting a machine stands on, null with its move lost (`dialOf`). */
+export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number }; readonly dial?: string | null | undefined };
 export type SignsProps = {
   readonly things: readonly Signed[];
   readonly cage: Rect;
@@ -32,14 +33,18 @@ export type SignsProps = {
   /** The same as the turn stands, so that what only the card held would bring is drawn as that. */
   readonly endsNow: readonly FoeSign[];
   /** The bars up and which of them count at the door (`CageView.counted`), the card held played or not; `then`: only the card held makes them so. */
-  readonly bars: Pick<CageView, "bars" | "counted"> & { readonly then: boolean };
+  readonly bars: BarsThen;
   /** His figure's box, and his Block now and as the turn would end. */
   readonly him: Rect;
   readonly block: { readonly now: number; readonly end: number };
   /** The Fright a Typewriter's noise gives each thing as the turn ends (`CageTurn.typed`), the card held played or not. */
   readonly typed: Readonly<Record<string, number>>;
-  /** A card of his by uid, small, for the net that holds it. */
-  readonly small: (card: number) => { readonly name: string; readonly drawn: ReactNode; readonly w: number; readonly h: number } | null;
+  /** A card of his by uid, small, for the net that holds it; `w` wide with its picture, for a machine's booth; `out`: as it has come out of that. */
+  readonly small: (card: number, booth?: { readonly w: number; readonly out?: true }) => Small | null;
+  /** What came out of a machine as the turn ends (`CageTold.made`), and the discard pile it goes to; `still` with motion off. */
+  readonly made?: CageTold["made"];
+  readonly pile: Rect;
+  readonly still: boolean;
   /** Where his voice comes from, and the hand he plays a card with. */
   readonly mouth: Point;
   readonly hand: Point;
@@ -47,6 +52,7 @@ export type SignsProps = {
   readonly u?: number;
 };
 type Point = { readonly x: number; readonly y: number };
+type Small = { readonly name: string; readonly drawn: ReactNode; readonly w: number; readonly h: number };
 
 /** The signs every play of a card makes alike, so a card held over no thing yet shows them: his noise is as loud whoever it is aimed at. `of`: those of the play itself, or of the turn's end after it. */
 export function sureOf(plays: readonly (PlayPreview | null)[], of: "does" | "signs" = "does"): readonly FoeSign[] {
@@ -265,8 +271,11 @@ function StepsOut(props: { readonly who: string; readonly faint: boolean; readon
   );
 }
 
+/** The bars up, and those that count at the door where not all do; `then` where the card held would make it so. */
+export type BarsThen = Pick<CageView, "bars" | "counted"> & { readonly then: boolean };
+
 /** The bars that went up too late to count at the door (mechanics/cage/foes/old_wing.ts), pale before the cage's own and under its price tag, with how many. */
-function NewBars(props: { readonly n: number; readonly old: number; readonly who: string; readonly faint: boolean; readonly cage: Rect; readonly u: number }) {
+export function NewBars(props: { readonly n: number; readonly old: number; readonly who: string; readonly faint: boolean; readonly cage: Rect; readonly u: number }) {
   const { n, old, who, faint, cage, u } = props;
   const rods = Math.min(5, n);
   const tip = { title: `${n} too new to count`, line: `Only the ${old} that stood before this turn hold ${who}. The rest count from tomorrow.` };
@@ -390,11 +399,104 @@ export function Due(props: { readonly x: CageThing; readonly after: ThingAfter |
   );
 }
 
+/** What SCP-914 makes of the card in it, in as few words as its right booth holds, and in a sentence. */
+const MADE: Readonly<Record<MadeSign | "copy", { readonly tag: string; readonly line: string }>> = {
+  copy: { tag: "A WRONG COPY", line: "A Wrong Copy walks out as your turn ends. Your card stays as it is." },
+  refines: { tag: "UPGRADED", line: "It comes out upgraded for this fight." },
+  doubles: { tag: `TWO, LOUD +${LOUDER}`, line: `It comes out as two for this fight, each Loud ${LOUDER} more.` },
+  wrecks: { tag: "GONE", line: "It is gone for this fight." },
+  halves: { tag: "HALF", line: "It comes out with half its numbers for this fight." },
+  leaves: { tag: "NO CHANGE", line: "It is upgraded already, so it comes out as it was." },
+};
+/** What a machine makes of the card in it, by what the turn's end does; null where it does nothing with it. */
+export const makes = (works: Works, dial: string | null, lost: boolean): MadeSign | "copy" | null => works.kind ?? (dial === EVEN && !lost ? "copy" : null);
+
+/** Where the doors of its two booths are in its figure's box (skin/elites2.ts), how wide a card in one is, and the foot of the box, where a tag hides neither door nor dial. */
+const DOORS = { left: 0.142, right: 0.825, y: 0.7, w: 0.2, foot: 0.9 } as const;
+const COMES_OUT_MS = 1250;
+/** It is on its way back from its hits as it works. */
+const HOME_AGAIN_MS = 120;
+/** A made card comes out of the door, stands before it to be read, and goes to the discard pile; one that is gone comes apart where it stands. */
+const COMES_OUT = `@keyframes beast-comes-out { 0% { transform: scale(.55); opacity: 0; } 14% { transform: scale(.7); opacity: 1; } 32%, 66% { transform: translate(var(--out-x), var(--out-y)) scale(1.18); opacity: 1; } 96% { opacity: 1; } 100% { transform: translate(var(--to-x), var(--to-y)) scale(.6); opacity: 0; } }
+@keyframes beast-comes-apart { 0% { transform: scale(.55); opacity: 0; } 14% { transform: scale(.7); opacity: 1; } 32%, 48% { transform: translate(var(--out-x), var(--out-y)) scale(1.18); opacity: 1; } 100% { transform: translate(calc(var(--out-x) + var(--to-x)), var(--to-y)) scale(1.1) rotate(var(--turn)); opacity: 0; } }
+@keyframes beast-made-tag { 0%, 20% { opacity: 0; } 32%, 80% { opacity: 1; } 100% { opacity: 0; } }`;
+
+/**
+ * SCP-914 (mechanics/cage/foes/scp_914.ts; asked for 2026-12-22, "seen before it is read"): its setting over it, the last
+ * card aimed at it in its left booth, and at its right one what it will make of that. The card held stands in the booth in
+ * place of the one there, pale, with what would become of it. As the turn ends the card comes out on the right as what it
+ * has become and goes to the discard pile.
+ */
+export function Machine(props: { readonly t: Signed; readonly dial: string | null; readonly ends: readonly FoeSign[]; readonly small: SignsProps["small"]; readonly made: CageTold["made"]; readonly pile: Rect; readonly still: boolean; readonly stage: Rect; readonly u: number }) {
+  const { t, dial, made, stage, u } = props;
+  const door = (k: number): Point => ({ x: t.box.x + t.box.w * k, y: t.box.y + t.box.h * DOORS.y });
+  const [left, right] = [door(DOORS.left), door(DOORS.right)];
+  const wide = Math.round(t.box.w * DOORS.w);
+  const now = worksOf(t.x, props.ends);
+  const held = t.after?.inCage === true ? null : (t.after?.works ?? null);
+  const works = made !== undefined ? null : (held ?? now);
+  const faint = works !== null && works.card !== now?.card;
+  const card = works === null ? null : props.small(works.card, { w: wide });
+  const what = works === null ? null : makes(works, dial, (t.after?.move === undefined ? lostBy(t.x) : t.after.move.lost) !== null);
+  const preview = faint ? { "data-preview": "" } : {};
+  const outTag = (kind: MadeSign | "copy", pale: boolean) => <Tag faint={pale} u={u}>{MADE[kind].tag}</Tag>;
+  return (
+    <>
+      {dial !== null && (
+        <Said tip={{ title: `Its dial is on ${dial}`, line: `It works on the last card you aim at it this turn. ${settingSays(dial) ?? ""}` }} attrs={{ "data-dial": dial }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
+          <Tag faint={false} u={u}>{dial.toUpperCase()}</Tag>
+        </Said>
+      )}
+      {works !== null && card !== null && (
+        <Said tip={{ title: `${card.name} is in it`, line: "The last card aimed at it this turn. Aim another at it and that one takes its place." }} attrs={{ "data-booth": String(works.card), ...preview }} at={{ x: left.x - card.w / 2, y: left.y - card.h / 2, w: card.w, h: card.h }} style={faint ? { outline: `2px dashed ${PALETTE.pink}`, outlineOffset: 2, borderRadius: 4, opacity: 0.86 } : {}}>
+          <span aria-hidden="true" style={{ pointerEvents: "none" }}>{card.drawn}</span>
+        </Said>
+      )}
+      {works !== null && (
+        <Said tip={what === null ? { title: "It does nothing with it", line: "It has lost its move, so this card stays as it is." } : { title: `${card?.name ?? "Your card"}: ${MADE[what].tag.toLowerCase()}`, line: MADE[what].line }} attrs={{ "data-makes": what ?? "nothing", ...preview }} at={{ x: Math.min(right.x - 80 * u, stage.x + stage.w - 164 * u), y: t.box.y + t.box.h * DOORS.foot - 17 * u, w: 160 * u, h: 34 * u }} style={{ display: "flex", justifyContent: "center" }}>
+          {what === null ? <Tag faint={faint} u={u}>NOTHING</Tag> : outTag(what, faint)}
+        </Said>
+      )}
+      {made !== undefined && <ComesOut made={made} from={right} wide={wide} pile={props.pile} small={props.small} still={props.still} stage={stage} u={u} />}
+    </>
+  );
+}
+
+/** The card a machine worked on, out of its right booth: twice where it is two now, and in two halves where it is gone. */
+function ComesOut(props: { readonly made: NonNullable<CageTold["made"]>; readonly from: Point; readonly wide: number; readonly pile: Rect; readonly small: SignsProps["small"]; readonly still: boolean; readonly stage: Rect; readonly u: number }) {
+  const { made, from, pile, still, stage, u } = props;
+  const card = props.small(made.card, { w: props.wide, out: true });
+  if (card === null) return null;
+  const gone = made.kind === "wrecks";
+  const n = made.kind === "doubles" || gone ? 2 : 1;
+  const at = { x: from.x - card.w / 2, y: from.y - card.h / 2, w: card.w, h: card.h };
+  const floor = Math.min(stage.y + stage.h - at.y - card.h, 90 * u);
+  const one = (i: number): CSSProperties => {
+    const side = n === 1 ? 0 : i === 0 ? -1 : 1;
+    const out = { x: gone ? 0 : side * card.w * 0.62, y: 26 * u };
+    const to = gone ? { x: side * 30 * u, y: floor } : { x: pile.x + pile.w / 2 - from.x, y: pile.y + pile.h / 2 - from.y };
+    const half: CSSProperties = !gone ? {} : { clipPath: i === 0 ? "polygon(0 0, 58% 0, 42% 34%, 60% 62%, 44% 100%, 0 100%)" : "polygon(58% 0, 100% 0, 100% 100%, 44% 100%, 60% 62%, 42% 34%)" };
+    const vars = { "--out-x": `${out.x}px`, "--out-y": `${out.y}px`, "--to-x": `${to.x}px`, "--to-y": `${to.y}px`, "--turn": `${side * 38}deg` } as CSSProperties;
+    return { ...half, ...(still ? { transform: `translate(${out.x}px, ${out.y}px)` } : { ...vars, animation: `${gone ? "beast-comes-apart" : "beast-comes-out"} ${COMES_OUT_MS}ms ease-in-out ${HOME_AGAIN_MS + i * (gone ? 0 : 90)}ms both` }) };
+  };
+  return (
+    <span data-came-out={String(made.card)} data-made-as={made.kind} role="img" aria-label={`${card.name}: ${MADE[made.kind].line}`}>
+      {!still && <style>{COMES_OUT}</style>}
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} aria-hidden="true" style={place(at, { zIndex: "var(--z-live)", pointerEvents: "none", ...one(i) })}>{card.drawn}</span>
+      ))}
+      <span aria-hidden="true" style={place({ x: Math.min(from.x - 80 * u, stage.x + stage.w - 164 * u), y: at.y - 24 * u, w: 160 * u, h: 34 * u }, { zIndex: "var(--z-live)", display: "flex", justifyContent: "center", pointerEvents: "none", ...(still ? {} : { animation: `beast-made-tag ${COMES_OUT_MS}ms linear ${HOME_AGAIN_MS}ms both` }) })}>
+        <Tag faint={false} u={u}>{MADE[made.kind].tag}</Tag>
+      </span>
+    </span>
+  );
+}
+
 /** The things the card held misses whole, of the signs of its play. */
 export const missedBy = (does: readonly FoeSign[]): readonly number[] => does.flatMap((s) => (s.kind === "misses" && "thing" in s.on ? [s.on.thing] : []));
 
 /** The signs said over a loose thing on a desk, so that its plate says none of them again. A phone's line has them alone. */
-export const OVER_IT: readonly FoeSign["kind"][] = ["forgets", "caps", "misses", "rolls", "harder", "overflows"];
+export const OVER_IT: readonly FoeSign["kind"][] = ["forgets", "caps", "misses", "rolls", "harder", "overflows", "refines", "doubles", "wrecks", "halves", "leaves"];
 
 /** Every sign of the things' own rules that stands in the room. */
 export function Signs(props: SignsProps) {
@@ -514,6 +616,7 @@ export function Signs(props: SignsProps) {
           </Said>
         );
       })}
+      {loose.map((t) => (t.dial === undefined ? null : <Machine key={`machine-${t.x.uid}`} t={t} dial={t.dial} ends={props.endsNow} small={props.small} made={props.made?.foe === t.x.uid ? props.made : undefined} pile={props.pile} still={props.still} stage={props.stage} u={u} />))}
       {loose.map((t) => <Due key={t.x.uid} x={t.x} after={t.after} at={tagAt(t, props.stage, u)} u={u} />)}
     </>
   );
@@ -597,7 +700,7 @@ function Leans(props: { readonly n: number; readonly who: readonly string[]; rea
 }
 
 /** A guard's net with his cards in it (mechanics/cage/foes/security.ts), hung at the guard's side. */
-function Net(props: { readonly who: string; readonly cards: readonly NonNullable<ReturnType<SignsProps["small"]>>[]; readonly by: Rect; readonly stage: Rect; readonly u: number }) {
+function Net(props: { readonly who: string; readonly cards: readonly Small[]; readonly by: Rect; readonly stage: Rect; readonly u: number }) {
   const { cards, by, stage, u } = props;
   const [cw, ch] = [Math.max(...cards.map((c) => c.w)), Math.max(...cards.map((c) => c.h))];
   const step = cw * 0.62;
