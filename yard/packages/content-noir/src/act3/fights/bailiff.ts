@@ -65,6 +65,7 @@ export const bailiff: Fight = {
   story: {
     speaker: "bust/super", head: "bust/ezra_lott", knows: ["flats"],
     cracked: ["The writ was for the fella who had your office before you. He's been dead since '26."],
+    unpaid: ["He left you a receipt. It's made out to the fella who had your office before you."],
     hands: {},
   },
 };

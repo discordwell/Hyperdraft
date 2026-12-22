@@ -115,7 +115,8 @@ export function Margin() {
       const r = e.getBoundingClientRect();
       return { x: (r.left - base.left) / scale, y: (r.top - base.top) / scale, w: r.width / scale, h: r.height / scale };
     };
-    const shown = (e: Element) => e.closest("[inert]") === null && e.getBoundingClientRect().width > 0;
+    // A label that waits for the pointer is not there to point at: on a phone the arrow stopped at the map's, short of the map.
+    const shown = (e: Element) => e.closest("[inert]") === null && e.getBoundingClientRect().width > 0 && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
     for (const n of NOTES) {
       if (taught.includes(n.id) || !n.on(snap)) continue;
       const el = find(n.at);
