@@ -15,6 +15,7 @@ import { lanternFire } from "../relic-art/lanterns.ts";
 import type { ShoreProps } from "../shore.tsx";
 import { Shore, unitOf } from "../shore.tsx";
 import { BAR_H, faceOf, upgradesOf } from "../table.tsx";
+import { Pile, pilesOf } from "./deck.tsx";
 
 type Box = ShoreProps["box"];
 /** What a page of a run is given: the shell's props and the run bar over it. */
@@ -39,7 +40,7 @@ export function OnButton(props: { readonly k: ActionKey; readonly moveOn: string
 /** The face a card is laid out at; it is drawn larger from there, its words with it. */
 const FACE = { desk: { w: 168, h: 234 }, phone: { w: 150, h: 210 } } as const;
 /** The least and the most a page draws a face at. */
-const DRAWN = { least: 0.95, most: 1.86 } as const;
+const DRAWN = { least: 0.9, most: 1.86 } as const;
 
 export type Fit = { readonly face: { readonly w: number; readonly h: number }; readonly size: number; readonly gap: number; readonly cols: number; readonly scrolls: boolean };
 
@@ -68,7 +69,8 @@ export function roomOf(box: Box, sides: boolean, lines = 0): { readonly w: numbe
   return { w: box.size.w - 2 * (sides ? Math.max(124, 272 * u) : Math.max(12, 40 * u)), h: box.size.h - BAR_H - head - foot - Math.max(12, 34 * u) };
 }
 
-export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode };
+/** `copies`: how many of the same card stand in the one place. */
+export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly copies?: number };
 
 /** Cards laid out to choose from, each its own button. */
 export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit }) {
@@ -78,7 +80,9 @@ export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: s
     <div className="deal" data-zone={props.zone} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 16 : 1) }}>
       {props.cards.map((c) => (
         <div key={c.face.uid}>
-          <DealCard {...c} at={face} size={size} zone={props.zone} />
+          <Pile of={c.copies ?? 1}>
+            <DealCard {...c} at={face} size={size} zone={props.zone} />
+          </Pile>
           {c.under}
         </div>
       ))}
@@ -221,16 +225,16 @@ function Thing(props: { readonly relic: { readonly relic: string; readonly name:
 
 // ---- upgrading ----
 
-/** The cards as they would become, what changes marked on each. */
+/** The cards as they would become, what changes marked on each; copies of one card in a pile, so a big deck is all in sight. */
 export function Study(props: PageProps) {
   const o = pageObs(props.model);
   const { legal } = props.model;
   if (o === null || o.screen.view !== "study") return <Shore {...props} region="study" />;
   const { left, upgrades } = o.screen;
   const now = new Map(o.run.deck.map((c) => [c.uid, c]));
-  const cards = upgrades.map((c): Dealt => {
+  const cards = pilesOf(upgrades).map(({ card: c, uids }): Dealt => {
     const was = now.get(c.uid);
-    return { face: { ...faceOf(c), ...(was === undefined ? {} : { was: { text: was.text, cost: was.cost } }) }, k: keyOf(legal, (a) => a.t === "upgrade" && a.card === c.uid) };
+    return { copies: uids.length, face: { ...faceOf(c), ...(was === undefined ? {} : { was: { text: was.text, cost: was.cost } }) }, k: keyOf(legal, (a) => a.t === "upgrade" && a.card === c.uid) };
   });
   return (
     <Shore
@@ -238,12 +242,7 @@ export function Study(props: PageProps) {
       region="study"
       quiet
       wide
-      head={
-        <>
-          <h2>Upgrade a card</h2>
-          <p>{left} left</p>
-        </>
-      }
+      head={left === 1 ? "Upgrade a card" : `Upgrade ${left} cards`}
       foot={legal
         .filter((l) => l.action.t !== "upgrade")
         .map((l) => (
@@ -252,7 +251,7 @@ export function Study(props: PageProps) {
           </OnButton>
         ))}
     >
-      <Deal zone="study" cards={cards} fit={fitCards(Math.max(1, cards.length), roomOf(props.box, false, 1), unitOf(props.box), props.box.form === "phone")} />
+      <Deal zone="study" cards={cards} fit={fitCards(Math.max(1, cards.length), roomOf(props.box, false), unitOf(props.box), props.box.form === "phone")} />
     </Shore>
   );
 }
