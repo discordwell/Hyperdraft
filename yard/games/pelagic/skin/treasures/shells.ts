@@ -1,26 +1,27 @@
 import { p } from '../palette.ts'
 import { at, body, cord, flat, glint, ridge, ring, spot, trim, type Treasures } from './kit.ts'
 
-// The two halves of a mussel still hold at the tip: one shows its back, the other its pearly inside.
+// It gapes, and shows the meat between its halves.
 function mussel() {
-  const half = 'M-2 38C-34 6 -22 -48 8 -42C32 -36 26 10 -2 38Z'
-  const inside = trim(half) + ridge('M4 -31C20 -26 17 4 2 24',p.opal,4) + spot(1,-24,6,p.rose,8)
-  const back = body(half) + ridge('M-2 29C-22 4 -14 -30 6 -33M1 23C-9 4 -4 -14 9 -20',p.drift)
-  return at(3,6,inside,38) + at(-1,4,back,-20) + cord('M2 38Q-6 40 -8 46M4 38Q8 42 7 46',p.iris,1)
+  const half = 'M-43 3C-36 -14 -8 -37 22 -35C40 -33 48 -18 39 -9C22 -2 -14 -3 -43 3Z'
+  const lines = 'M-26 -9C-10 -23 8 -29 25 -26M-14 -7C0 -15 14 -18 30 -17'
+  return flat('M-40 2C-10 -14 24 -14 38 -7Q33 0 38 8C24 15 -8 17 -40 5Z',p.cream) + ridge('M-20 2Q8 -7 28 -3M-16 5Q8 3 27 6',p.heat,4) +
+    at(0,-2,body(half) + ridge(lines,p.drift),-9) + at(0,8,at(0,0,body(half.replaceAll('-37','-31')) + ridge(lines,p.drift),0,1),0,1).replace('scale(1 1)','scale(1 -1) rotate(-9)') +
+    cord('M-42 5L-46 14M-41 6L-41 17M-39 7L-35 18',p.iris,2)
 }
 
 function turret() {
   let a = ''
-  for (let i=0; i<6; i++) a += `<g transform="rotate(-13 0 ${i*12-36})">${body(ring(0,i*12-36,4+i*2.6,7+i*.9))}</g>`
-  return a + flat(ring(-3,31,8,7),p.wine) + ridge('M-6 -13L5 -15M-9 0L6 -3M-11 12L8 9',p.rose)
+  for (let i=0; i<5; i++) a += `<g transform="rotate(-13 0 ${i*15-36})">${body(ring(0,i*15-36,6+i*3.6,9+i*1.2))}</g>`
+  return a + flat(ring(-4,29,10,9),p.wine) + ridge('M-13 25Q-9 18 0 20',p.pink,4) + ridge('M-7 -8L6 -11M-11 7L9 3',p.rose,4)
 }
 
 function murex() {
   let a = ''
-  for (let i=0; i<9; i++) a += at(0,-8,body('M-6 -12L1 -38L7 -12Z'),i*34-136)
-  a += body('M-9 8L-2 45H4L10 8Z') + body('M-7 24L-20 30L-5 32ZM8 22L21 27L6 31Z')
-  return a + body(ring(0,-8,21,20)) + ridge('M-15 -8Q-13 -23 2 -22Q14 -19 12 -8',p.rose) +
-    flat('M-4 -9Q9 -16 11 0Q9 12 1 30Q-10 6 -4 -9Z',p.wine) + glint(-9,-16,3)
+  for (let i=0; i<7; i++) a += at(0,-6,flat('M-10 -13L1 -41L11 -13Z',p.pink),i*42-126)
+  a += body('M-11 6L-3 46H5L12 6Z') + body('M-8 20L-23 27L-5 31ZM9 18L24 25L6 30Z')
+  return a + body(ring(0,-6,23,22)) + ridge('M-16 -6Q-14 -22 2 -22Q15 -19 13 -8',p.rose,4) +
+    flat('M-5 -8Q9 -16 12 1Q10 13 2 32Q-11 7 -5 -8Z',p.wine) + glint(-10,-15,4)
 }
 
 function clam() {
@@ -31,19 +32,22 @@ function clam() {
     ridge('M-24 21L-15 33M0 24V34M24 21L15 33',p.dusk)
 }
 
-// The snail left its eggs behind as a ruff of sand, and here it wears it.
+// The snail glues sand and eggs into a ruff. Here it still sits on it.
 function collar() {
-  let hem = 'M-15 -2Q-22 14 -44 21'
-  for (let i=0; i<5; i++) hem += `q9 ${i%2 ? 1 : 17} 18 ${i%2 ? -7 : 7}`
-  return body(hem + 'Q24 14 15 -2Z') + ridge('M-14 6Q-18 18 -28 24M-3 8L-7 30M8 7Q12 18 20 26',p.rose) +
-    trim(ring(0,-18,24,22)) + ridge('M19 -10Q4 5 -11 -8Q-20 -24 -4 -30Q12 -30 10 -17Q4 -8 -3 -16',p.wine,4) +
-    glint(-11,-28,4)
+  let hem = 'M-24 12Q-28 26 -45 32'
+  for (let i=0; i<5; i++) hem += `q9 ${[15,8,13,8,12][i]} 18 ${[6,1,0,-1,-6][i]}`
+  const horns = cord('M-34 -8L-42 -20M-28 -9L-28 -22',p.pink,3)
+  return horns + flat('M-40 -2Q-40 -13 -28 -12Q-20 -10 -16 -2L28 0Q38 4 34 14Q0 22 -28 14Q-40 10 -40 -2Z',p.pink) +
+    trim('M-18 4C-26 -20 -10 -44 12 -42C36 -40 42 -14 30 5Q6 12 -18 4Z') +
+    ridge('M29 2C12 8 -8 0 -8 -16C-7 -32 20 -34 21 -18C20 -8 6 -8 6 -17',p.wine,5) + glint(-6,-28,4) +
+    body(hem + 'Q28 26 24 12Q0 22 -24 12Z') + ridge('M-20 21Q-22 28 -29 34M-7 24L-10 36M7 24L10 36M20 21Q22 28 29 34',p.rose)
 }
 
 function barnacle(feathers: boolean) {
-  const cone = body('M-23 22L-10 -14H10L23 22Q0 30 -23 22Z') + ridge('M-7 -8L-12 20M2 -8L3 22M8 -8L16 18',p.dusk)
-  const plume = 'M-1 -13Q-4 -30 -19 -31M0 -13Q-2 -36 -7 -42M2 -13Q4 -34 9 -42M3 -13Q8 -28 21 -29'
-  return cone + flat(ring(0,-14,12,6),p.ink,4) + (feathers ? cord(plume,p.lure,2) : ridge('M-6 -14L0 -11L6 -14',p.paper))
+  const cone = body('M-24 22L-12 -14H12L24 22Q0 30 -24 22Z') + ridge('M-8 -5L-13 19M1 -4L2 21M9 -5L16 17',p.dusk)
+  const mouth = flat(ring(0,-14,14,7),p.foam) + spot(0,-14,10,p.wine,4)
+  const plume = 'M-1 -13Q-4 -30 -21 -31M0 -13Q-2 -36 -8 -42M2 -13Q4 -34 10 -42M3 -13Q8 -28 23 -29'
+  return cone + mouth + (feathers ? cord(plume,p.lure,3) : '')
 }
 
 function argonaut() {
@@ -56,18 +60,18 @@ function argonaut() {
 
 // A skate's egg, with a horn at each corner. The pup inside is nearly ready.
 function purse() {
-  const horns = 'M-18 -18Q-23 -32 -12 -42M18 -18Q23 -32 12 -42M-18 20Q-24 32 -33 30Q-41 26 -35 20M18 20Q24 32 33 30Q41 26 35 20'
-  return cord(horns,p.iris,4) + body('M-23 -23Q0 -14 23 -23Q30 0 23 25Q0 17 -23 25Q-30 0 -23 -23Z') +
+  const horns = 'M-19 -20C-22 -34 -16 -42 -5 -42M19 -20C22 -34 16 -42 5 -42M-19 22C-20 38 -30 45 -37 38Q-40 31 -33 30M19 22C20 38 30 45 37 38Q40 31 33 30'
+  return cord(horns,p.iris,5) + body('M-23 -25Q0 -19 23 -25Q28 0 23 27Q0 21 -23 27Q-28 0 -23 -25Z') +
     spot(0,1,16,p.core,14) + flat('M0 -11L13 0L3 6L2 15H-2L-3 6L-13 0Z',p.plum,1) + glint(-3,-3,2) + glint(3,-3,2)
 }
 
 export const shells: Treasures = {
-  mussel_shell: { tint: p.dusk, trim: p.drift, art: mussel() },
-  twin_shells: { tint: p.cream, art: at(-20,2,turret(),-14) + at(20,2,turret(),14,1,true) },
+  mussel_shell: { tint: p.dusk, angle: -12, art: mussel() },
+  twin_shells: { tint: p.cream, art: at(-21,1,turret(),-14) + at(21,1,turret(),14,1,true) },
   spiny_shell: { tint: p.pink, angle: 18, art: murex() },
   pearl_shell: { tint: p.drift, trim: p.lilac, art: clam() },
-  moon_snail_collar: { tint: p.cream, trim: p.pink, art: collar() },
+  moon_snail_collar: { tint: p.cream, trim: p.lilac, art: collar() },
   barnacles: { tint: p.pearl, art: at(-14,8,barnacle(true),-6,1.06) + at(24,8,barnacle(false),16,.76) + at(12,30,barnacle(false),4,.6) },
   egg_case: { tint: p.pearl, art: argonaut() },
-  mermaids_purse: { tint: p.iris, shade: p.moss, angle: 14, art: purse() },
+  mermaids_purse: { tint: p.iris, shade: p.moss, angle: 14, art: at(0,0,purse(),0,.92) },
 }

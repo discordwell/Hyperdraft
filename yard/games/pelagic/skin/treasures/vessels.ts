@@ -35,9 +35,9 @@ const well = body('M-31 40L-44 20L-27 -1H27L44 20L31 40Z') + path('M-27 34L-36 2
   drop(-26,-23,p.leaf) + drop(0,-32,p.drift) + drop(26,-23,p.heat) + ridge('M-30 24L-24 14',p.foam,4)
 
 function cork() {
-  let a = body('M-22 -33Q0 -44 22 -33Q30 -24 24 -13Q15 -6 16 2Q22 20 20 34Q0 43 -20 34Q-22 20 -16 2Q-15 -6 -24 -13Q-30 -24 -22 -33Z')
-  for (const [x,y] of [[-8,-24],[9,-28],[13,-17],[-14,-15],[2,-9],[-7,10],[8,15],[-10,26],[4,30]] as const) a += spot(x,y,3,p.rose,2)
-  return a + ridge('M-17 -3Q0 4 17 -3',p.iris,4) + ridge('M-20 -27Q-10 -34 0 -34',p.foam,4)
+  let a = body('M-21 -30L-17 34Q0 43 17 34L21 -30Z') + path('M-18 14Q0 24 18 14L16 33Q0 41 -16 33Z',p.wine) + flat(ring(0,-30,21,9),p.paper)
+  for (const [x,y] of [[-9,-32],[6,-28],[-10,-10],[9,-13],[0,-3],[-9,6],[10,5]] as const) a += spot(x,y,4,p.rose,2)
+  return a + ridge('M-15 -16L-14 0',p.foam,4)
 }
 const bubble = (x: number, y: number, r: number) => ridge(ring(x,y,r),p.glass) + glint(x-r/3,y-r/3,2)
 
@@ -53,9 +53,9 @@ function amphora() {
 export const vessels: Treasures = {
   glass_bottle: { tint: p.glass, angle: -14, art: vessel(false) },
   cracked_jar: { tint: p.drift, angle: -14, art: vessel(true) },
-  message_in_a_bottle: { tint: p.drift, trim: p.cream, angle: -32, art: message },
+  message_in_a_bottle: { tint: p.drift, trim: p.cream, angle: -32, art: at(-1,0,`<g transform="scale(1 1.2)">${message}</g>`,0,1.02) },
   jar_of_stings: { tint: p.pearl, trim: p.cream, art: stings },
   inkwell: { tint: p.lilac, art: well },
-  cork: { tint: p.cream, shade: p.rose, angle: 0, art: at(-6,5,cork(),24,.92) + bubble(33,-24,7) + bubble(38,-4,5) + bubble(28,12,4) + bubble(-32,-28,5) },
+  cork: { tint: p.cream, shade: p.iris, art: at(-6,5,cork(),24,.92) + bubble(33,-24,7) + bubble(38,-4,5) + bubble(28,12,4) + bubble(-32,-28,5) },
   grave_goods: { tint: p.pink, shade: p.rose, angle: 6, art: amphora() },
 }

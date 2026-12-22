@@ -17,8 +17,8 @@ export const ridge = (d: string, c: string = p.paper, width = 3) => path(d,'none
 /** A line with a body and an outline of its own: rope, wire, a rod. */
 export const cord = (d: string, c: string = 'url(#nacre)', width = 6) => ridge(d,p.ink,width+6) + ridge(d,c,width)
 /** Several cords grown into one: the outlines all lie under the bodies. */
-export const branch = (...limbs: readonly (readonly [d: string, width: number])[]) =>
-  limbs.map(([d,w]) => ridge(d,p.ink,w+6)).join('') + limbs.map(([d,w]) => ridge(d,'url(#nacre)',w)).join('')
+export const branch = (c: string, ...limbs: readonly (readonly [d: string, width: number])[]) =>
+  limbs.map(([d,w]) => ridge(d,p.ink,w+6)).join('') + limbs.map(([d,w]) => ridge(d,c,w)).join('')
 /** Laid rope: a cord with the turns of its strands across it. */
 export const rope = (d: string, c: string, width: number, turn: string = p.rose) => cord(d,c,width) +
   ridge(d,turn,width).replace('/>',` stroke-dasharray="2 ${Math.round(width*.8)}" stroke-linecap="butt"/>`)
@@ -31,7 +31,7 @@ export const at = (x: number, y: number, art: string, angle = 0, k = 1, flip = f
   `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${flip ? -k : k} ${k})">${art}</g>`
 
 const lit = (id: string, tint: string, shade: string) =>
-  gradient(id,[p.foam,tint,shade,p.plum],true).replace('<radialGradient','<radialGradient cx=".39" cy=".29" r=".77"')
+  gradient(id,[p.foam,tint,shade,p.plum],true).replace('<radialGradient','<radialGradient cx=".39" cy=".29" r=".88"')
 
 export function paint({ tint, trim, shade = p.dusk, angle = 0, art }: Treasure) {
   return lit('nacre',tint,shade) + (trim ? lit('trim',trim,p.dusk) : '') +

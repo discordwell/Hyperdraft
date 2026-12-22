@@ -1,5 +1,5 @@
 import { p } from '../palette.ts'
-import { at, body, flat, glint, pierced, ridge, ring, spot, trim, type Treasures } from './kit.ts'
+import { at, body, cord, flat, glint, pierced, ridge, ring, spot, trim, type Treasures } from './kit.ts'
 import { path } from '../sea.ts'
 
 const warm = body('M-43 14L-21 -21L8 -29L32 -15L41 22L18 34H-28Z') +
@@ -10,11 +10,11 @@ const warm = body('M-43 14L-21 -21L8 -29L32 -15L41 22L18 34H-28Z') +
 const shard = body('M-22 38L-27 -12L-8 -3L15 -43L25 7L4 29L-2 20Z') + path('M-17 24L7 -13L16 -27L12 9Z',p.ink) +
   spot(1,3,7,p.leaf,9) + glint(2,0,4) + ridge('M-32 -29L-21 -21M-7 -42L-7 -22M39 -15L29 -7',p.glow,5)
 
-// Three swallowed pebbles worn smooth, in the fold of flesh that grinds with them.
-const gizzard = body('M-31 -22Q-44 20 -14 36Q14 48 34 22Q46 -4 27 -27Q15 -15 -1 -16Q-19 -14 -31 -22Z') +
-  ridge('M-22 -11Q-29 14 -11 27M29 -14Q36 6 24 20',p.plum,4) +
-  flat(ring(-7,1,12,10),p.paper) + flat(ring(14,-2,9,8),p.drift) + flat(ring(6,18,13,8),p.cream) +
-  glint(-11,-2,2) + glint(11,-4,2) + glint(1,16,2)
+// A stomach laid open: three swallowed pebbles, worn smooth, grind in it.
+const gizzard = body('M-16 -44H-2Q-1 -31 6 -28C32 -36 46 -16 42 8C38 32 14 42 -6 41C-20 40 -28 34 -32 40L-44 31C-40 22 -36 18 -37 4C-37 -14 -17 -20 -16 -44Z') +
+  flat('M-24 2C-20 -14 0 -20 14 -18C30 -16 34 0 28 14C20 30 -2 32 -14 27C-24 23 -27 14 -24 2Z',p.wine) +
+  flat(ring(-8,5,12,10),p.paper) + flat(ring(14,-3,11,10),p.drift) + flat(ring(9,17,13,9),p.cream) +
+  glint(-12,2,3) + glint(10,-7,3) + glint(4,14,3)
 
 const pebble = spot(0,0,46,p.glow+'2e',42) + spot(0,0,39,p.glow+'4a',35) + body('M-31 4C-33 -24 -4 -31 14 -24C34 -16 35 14 17 23C-4 32 -29 27 -31 4Z') +
   ridge('M-27 9Q2 24 30 0',p.moss,4) + glint(-10,-10,8)
@@ -51,10 +51,12 @@ function nodule() {
     at(0,-4,flat(heart,p.plum,2),0,.36) + at(0,-4,path(heart,p.lure),0,.2) + glint(-26,-22,4)
 }
 
-// Squid beaks, which the whale could not digest, still stick in the lump.
-const beak = (x: number, y: number, angle: number) => at(x,y,flat('M-9 8Q-9 -8 9 -10Q3 -3 4 1Q8 3 5 9Z',p.plum,2) + ridge('M-4 3Q-3 -4 2 -6',p.lilac,2),angle)
-const ambergris = body('M-43 13Q-47 -7 -30 -13Q-27 -31 -7 -27Q9 -41 24 -26Q42 -24 39 -6Q49 10 36 22Q24 35 6 29Q-10 38 -24 29Q-40 29 -43 13Z') +
-  ridge('M-34 9Q-20 -4 -8 6T18 2T35 6M-26 20Q-12 12 0 20T28 15',p.rose,4) + beak(-13,-11,-10) + beak(17,-13,20) + glint(-28,-3,4)
+// Whales make it round the squid beaks they cannot digest, and it still smells.
+const beak = (x: number, y: number, angle: number, k = 1) => at(x,y,flat('M-8 10Q-11 -8 10 -15Q3 -4 5 0Q10 3 6 10Z',p.plum) + ridge('M-4 4Q-4 -4 2 -9',p.lilac),angle,k)
+const ambergris = cord('M4 -26C-8 -34 14 -38 5 -46M20 -20C10 -28 32 -32 23 -41',p.lure,3) + beak(31,22,100) +
+  body('M-34 27Q-47 14 -36 1Q-39 -13 -25 -15Q-19 -29 -4 -24Q10 -32 21 -20Q35 -20 35 -6Q46 4 38 15Q38 31 22 32Q10 42 -5 36Q-22 41 -34 27Z') +
+  ridge('M-34 14Q-16 -8 4 2T36 -6',p.rose,5) + ridge('M-30 26Q-12 6 6 15T38 8',p.iris,6) + ridge('M-14 36Q0 22 14 27T32 23',p.rose,4) +
+  beak(-9,-9,4,.9) + ridge('M-28 -5Q-26 -10 -20 -11',p.foam,4)
 
 function amber() {
   const drop = body('M4 -44C10 -29 36 -14 37 11C37 32 20 42 0 42C-22 42 -38 30 -37 9C-36 -14 -4 -24 4 -44Z')
@@ -69,7 +71,7 @@ const pearls = body(ring(15,-14,24)) + body(ring(-14,14,27)) + ridge('M-35 20Q-2
 export const stones: Treasures = {
   warm_stone: { tint: p.heat, angle: -14, art: warm },
   lantern_shard: { tint: p.leaf, angle: -14, art: shard },
-  gizzard_stone: { tint: p.pink, angle: -14, art: gizzard },
+  gizzard_stone: { tint: p.pink, shade: p.rose, art: gizzard },
   bright_pebble: { tint: p.glow, shade: p.light, angle: -10, art: pebble },
   sea_glass: { tint: p.glass, art: seaGlass, angle: 8 },
   hollow_stone: { tint: p.drift, art: hag },
