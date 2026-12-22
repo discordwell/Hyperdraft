@@ -12,8 +12,8 @@ The rules
 2. Your turn: your Cash refills to its maximum, which grows by 1 a turn up to CASH_MOST, your Traders are ready again
    and you draw a card. Then play cards, borrow, repay and attack, in any order, until you end the turn. Cash you do
    not spend is gone.
-3. **Borrow**: put Debt on a Trader of yours, up to its Credit. Each Debt is 1 Cash now, and +1 Attack for as long as
-   it lies there. A Trader can borrow from the turn after it came (Fast: at once).
+3. **Borrow**: put Debt on a Trader of yours, up to its Credit, from the moment it comes. Each Debt is 1 Cash now, and
+   +1 Attack for as long as it lies there.
 4. **The Rate**: when you end your turn you pay today's Rate in Capital for each Debt you have. The tape shows the
    Rate of today and of the next days; a day is one turn of each seat.
 5. **Repay**: 1 Cash takes 1 Debt off, from the turn after it was taken.
@@ -33,11 +33,12 @@ import random
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
 
-CAPITAL = 30
+CAPITAL = 40
 HAND = 5
 HAND_MOST = 9
-CASH_MOST = 10
+CASH_MOST = 5
 TAPE_SHOWN = 4          # today and the next three days
+RATES = (0, 0, 1, 1, 2, 3)   # each six days of the tape have these, shuffled
 FIXTURES_MOST = 4
 HIDDEN_MOST = 3
 FLOOR_MOST = 8
@@ -47,7 +48,7 @@ TRADER, ORDER, HIDDEN, FIXTURE, GEAR = "trader", "order", "hidden", "fixture", "
 FAST, SLIPS, TRAMPLES, INSURED = "fast", "slips", "tramples", "insured"
 ONE_DAY, DEFAULTS = "one day", "defaults"              # dies when its seat's turn ends; its Debt never falls due
 KEYWORDS = {
-    FAST: ("Fast", "Can attack and borrow the turn it comes."),
+    FAST: ("Fast", "Can attack the turn it comes."),
     SLIPS: ("Slips past", "Cannot be blocked."),
     TRAMPLES: ("Tramples", "What its blocker cannot take goes on to their Capital."),
     INSURED: ("Insured", "The first time it would die it stays, and its Debt is wiped out."),
@@ -125,7 +126,7 @@ class Piece:
         self.now_attack = self.now_health = 0          # until the turn ends
         self.damage = 0
         self.spent = False
-        self.new = True                                # came this turn: cannot attack or borrow
+        self.new = True                                # came this turn: cannot attack
         self.words = card.keywords
         self.now_words = frozenset()
         self.used = False                              # its once-a-turn ability
@@ -261,15 +262,24 @@ class Floor:
     def traders(self) -> list[Piece]:
         return self.seats[0].floor + self.seats[1].floor
 
-    def rate(self, seat: int) -> int:
-        """What each Debt costs ``seat`` when it ends a turn today."""
-        n = self.tape[self.day] + sum(amount for amount, _ in self.extra)
+    def rate(self, seat: int, day: Optional[int] = None) -> int:
+        """What each Debt costs ``seat`` when it ends its turn on ``day`` (today), as the floor stands."""
+        if day is None:
+            day = self.day
+        n = self.tape[day]
+        if self.extra:
+            turn = 2 * day + 1 + (seat != self.first)
+            n += sum(amount for amount, until in self.extra if until > turn)
         for s in self.seats:
             for row in (s.floor, s.fixtures):
                 for p in row:
                     if p.card.rate is not None:
                         n += p.card.rate(self, p, seat)
         return max(0, n)
+
+    def bill_day(self, seat: int) -> int:
+        """The day on which ``seat`` pays next."""
+        return self.day + (self.turn > 0 and seat != self.active and self.active != self.first)
 
     def attack(self, p: Piece) -> int:
         n = p.attack + p.now_attack + p.debt
@@ -308,8 +318,6 @@ class Floor:
 
     def room(self, p: Piece) -> int:
         """How much Debt ``p`` can still take by borrowing."""
-        if (p.new and not p.has(FAST) and not RULES["borrow_new"]) or "no borrow" in p.now_words:
-            return 0
         return max(0, p.credit - p.debt)
 
     # ------------------------------------------------------------ what cards do
@@ -517,18 +525,13 @@ class Floor:
             self.settle()
 
 
-RULES = {"borrow_new": True, "tape": "days", "cash": 5, "capital": 30, "bag": "001123"}
-
-
 # ---------------------------------------------------------------- the deal
 
 def roll_tape(rng: random.Random, days: int = 60) -> list[int]:
-    """The Rate of each day: 1 on the first two, then what the bag gives, and dearer as the days go by."""
-    if RULES["tape"] == "flat":
-        return [1] * days
+    """The Rate of each day: 1 on the first two, then six at a time from RATES."""
     tape = [1, 1]
     while len(tape) < days:
-        bag = [int(n) for n in str(RULES["bag"])]
+        bag = list(RATES)
         rng.shuffle(bag)
         tape += bag
     return tape[:days]
@@ -538,7 +541,6 @@ def new_floor(seed: int, decks: tuple[list[Card], list[Card]], first: Optional[i
     rng = random.Random(seed)
     f = Floor()
     f.tape = roll_tape(rng)
-    f.seats[0].capital = f.seats[1].capital = int(RULES["capital"])
     for i, deck in enumerate(decks):
         cards = list(deck)
         rng.shuffle(cards)                             # then the ids, so that an id says nothing about its card
@@ -571,7 +573,7 @@ def _begin(f: Floor) -> None:
     f.extra = [(n, until) for n, until in f.extra if until > f.turn]
     f.fought, f.sent, f.blocks, f.phase = False, [], {}, "main"
     s = f.seats[f.active]
-    s.cash_most = min(int(RULES["cash"]), s.cash_most + 1)
+    s.cash_most = min(CASH_MOST, s.cash_most + 1)
     s.cash = s.cash_most
     s.orders = s.lost = s.cheaper = 0
     f.seats[1 - f.active].lost = 0

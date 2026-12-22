@@ -1,7 +1,7 @@
 """The cards of Finance as it is served, for ``src/engine/finance_core.py``: Wall Street's own animals.
 
 Each card is one record: its numbers, its words, and what it does at the moments it names. The words are what the
-function does, checked card by card in ``tests/finance/test_floor_cards.py``.
+function does, checked card by card in ``tests/finance/test_cards.py``.
 """
 from __future__ import annotations
 
@@ -140,7 +140,7 @@ _order("Crash", 4, "3 damage to every Trader.", _crash)
 
 # ---------------------------------------------------------------- Bull Run: borrow everything
 
-_trader("Bull Calf", 2, 1, 2, 2, "Each Debt on it is +1 Health too.", BULL, (TRAMPLES,),
+_trader("Bull Calf", 2, 1, 3, 2, "Each Debt on it is +1 Health too.", BULL, (TRAMPLES,),
         aura=lambda f, me, p: (0, me.debt) if p is me else (0, 0))
 
 
@@ -148,7 +148,7 @@ def _calf_aura(f, me, p):
     return (1, 1) if p.debt and p.seat == me.seat and p is not me else (0, 0)
 
 
-_trader("Golden Calf", 3, 1, 4, 1, "Your other Traders with Debt have +1/+1.", BULL, aura=_calf_aura)
+_trader("Golden Calf", 3, 2, 4, 1, "Your other Traders with Debt have +1/+1.", BULL, aura=_calf_aura)
 _trader("Dove", 2, 1, 3, 1, "Your Rate is 1 lower.", BULL, rate=lambda f, me, seat: -1 if seat == me.seat else 0)
 
 
@@ -158,7 +158,7 @@ def _stag(f, me, trader, n):
         f.draw(me.seat)
 
 
-_trader("Stag", 3, 3, 2, 2, "The first time you borrow each turn, draw a card.", BULL, borrowed=_stag)
+_trader("Stag", 3, 3, 3, 2, "The first time you borrow each turn, draw a card.", BULL, borrowed=_stag)
 
 
 def _charge(f, me):
@@ -167,7 +167,7 @@ def _charge(f, me):
             f.for_now(p, 2)
 
 
-_trader("Charging Bull", 4, 4, 4, 3, "When it attacks, the Traders with Debt beside it get +2 Attack this turn.", BULL,
+_trader("Charging Bull", 4, 4, 5, 3, "When it attacks, the Traders with Debt beside it get +2 Attack this turn.", BULL,
         attacks=_charge)
 _trader("Unicorn", 5, 2, 5, 8, "", BULL)
 
@@ -193,7 +193,7 @@ def _bailout(f, me, aims):
         f.clear(p)
 
 
-_order("Bailout", 3, "Wipe out all your Debt.", _bailout, BULL, aim=lambda f, seat: _nobody if _owes(f, seat) else [])
+_order("Bailout", 2, "Wipe out all your Debt.", _bailout, BULL, aim=lambda f, seat: _nobody if _owes(f, seat) else [])
 
 
 def _buyout(f, me, aims):
@@ -202,7 +202,7 @@ def _buyout(f, me, aims):
         f.indebt(p, p.card.cost)
 
 
-_order("Buyout", 5, "Take one of their Traders. It gets Debt equal to its cost.", _buyout, BULL,
+_order("Buyout", 4, "Take one of their Traders. It gets Debt equal to its cost.", _buyout, BULL,
        aim=lambda f, seat: _aim("theirs")(f, seat) if len(f.seats[seat].floor) < FLOOR_MOST else [])
 
 
@@ -223,7 +223,7 @@ def _merger(f, me, aims):
     f.tell("grow", id=a.id, attack=b.attack, health=b.health)
 
 
-_order("Merger", 2, "Two Traders of yours become one: the first, with the numbers and Debt of both.", _merger, BULL,
+_order("Merger", 1, "Two Traders of yours become one: the first, with the numbers and Debt of both.", _merger, BULL,
        aim=_two_of_mine)
 
 # ---------------------------------------------------------------- Bear Raid: make their Debt hurt
@@ -366,13 +366,13 @@ def _monopoly(f, me):
         f.win(me.seat, "Monopoly")
 
 
-MONOPOLY = 45
+MONOPOLY = 55
 _fixture("Monopoly", 4, f"When your turn starts and you have {MONOPOLY} Capital or more, you win.", CAT, turn_start=_monopoly)
 
 # ---------------------------------------------------------------- Vulture Fund: your dead pay
 
-BABY = _trader("Baby Roach", 0, 1, 1, 1, "", VULTURE)
-LEMMING = _trader("Lemming", 0, 1, 1, 1, "", VULTURE)
+BABY = _trader("Baby Roach", 0, 1, 1, 0, "", VULTURE)
+LEMMING = _trader("Lemming", 0, 1, 1, 0, "", VULTURE)
 
 
 def _roach(f, me, debt):
@@ -485,7 +485,7 @@ _order("Chapter Eleven", 2, "A Trader of yours starts over, as if it just came. 
 
 # ---------------------------------------------------------------- Quick Money: one fast attacker
 
-_trader("Hare", 1, 1, 1, 1, "", HARE, (FAST,))
+_trader("Hare", 1, 2, 1, 1, "", HARE, (FAST,))
 _trader("Hummingbird", 2, 2, 1, 2, "", HARE, (SLIPS,))
 
 
@@ -494,7 +494,7 @@ def _fox(f, me, seat, card):
         f.for_now(me, 2)
 
 
-_trader("Fox", 2, 2, 2, 2, "Whenever you play an order, it gets +2 Attack this turn.", HARE, ordered=_fox)
+_trader("Fox", 2, 2, 3, 2, "Whenever you play an order, it gets +2 Attack this turn.", HARE, ordered=_fox)
 
 
 def _wolf(f, me):
@@ -502,8 +502,8 @@ def _wolf(f, me):
         f.for_now(me, 3)
 
 
-_trader("Lone Wolf", 3, 3, 3, 3, "When it attacks alone, it gets +3 Attack this turn.", HARE, attacks=_wolf)
-_trader("Cheetah", 4, 4, 2, 3, "When it takes Capital, draw a card.", HARE, (FAST,),
+_trader("Lone Wolf", 3, 3, 4, 3, "When it attacks alone, it gets +3 Attack this turn.", HARE, attacks=_wolf)
+_trader("Cheetah", 4, 4, 3, 3, "When it takes Capital, draw a card.", HARE, (FAST,),
         hits=lambda f, me, n: f.draw(me.seat))
 
 
@@ -526,7 +526,7 @@ def _tip_taken(f, ask, i):
 
 
 _order("Hot Tip", 1, "Look at your next 3 cards. Take one; the others go to the bottom.", _tip, HARE, picked=_tip_taken)
-_order("After Hours", 2, "A Trader of yours is ready again, and you can attack once more.",
+_order("After Hours", 1, "A Trader of yours is ready again, and you can attack once more.",
        lambda f, me, aims: ready_again(f, _at(f, aims)), HARE, aim=_aim("mine", lambda f, p: p.spent))
 
 
@@ -541,7 +541,7 @@ def _split(f, me, aims):
         f.indebt(q, half)
 
 
-_order("Stock Split", 3, "A Trader of yours becomes two of the same. They share its Debt.", _split, HARE,
+_order("Stock Split", 2, "A Trader of yours becomes two of the same. They share its Debt.", _split, HARE,
        aim=lambda f, seat: _aim("mine")(f, seat) if len(f.seats[seat].floor) < FLOOR_MOST else [])
 
 
@@ -560,7 +560,7 @@ def _ticker(f, me, seat, card):
         f.draw(seat)
 
 
-_fixture("Ticker", 2, "When you play your second order in a turn, draw a card.", HARE, ordered=_ticker)
+_fixture("Ticker", 1, "When you play your second order in a turn, draw a card.", HARE, ordered=_ticker)
 
 # ---------------------------------------------------------------- The Deep End: orders face down
 
@@ -636,24 +636,24 @@ _hidden("Poison Pill", 1, "When they attack: each attacker gets 3 Debt and no Ca
 # ---------------------------------------------------------------- the decks
 
 DECKS: dict[str, dict[str, int]] = {
-    "Bull Run": {"Day Trader": 2, "Bull Calf": 2, "Dove": 2, "Golden Calf": 2, "Stag": 2, "Charging Bull": 2, "Unicorn": 2,
-                 "To the Moon": 2, "Rocket Boots": 2, "Bailout": 2, "Buyout": 2, "Merger": 2, "Umbrella": 1, "Short Sale": 2,
-                 "Treadmill": 2, "Golden Parachute": 1},
-    "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2, "Margin Call": 2,
-                  "Downgrade": 2, "Bear Market": 2, "Rate Hike": 2, "Foreclose": 2, "Short Sale": 2, "Night Owl": 2,
-                  "Hedgehog": 2, "Forced Sale": 2},
-    "Old Money": {"Squirrel": 2, "Piggy Bank": 2, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
-                  "Trust Fund": 2, "Dividend": 2, "Elephant": 2, "Hedgehog": 2, "Short Sale": 2, "Forced Sale": 2, "Crash": 2,
-                  "Foreclose": 2},
+    "Bull Run": {"Day Trader": 2, "Bull Calf": 2, "Dove": 2, "Stag": 2, "Golden Calf": 2, "Charging Bull": 2, "Unicorn": 2,
+                 "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Treadmill": 1, "Golden Parachute": 2, "Merger": 2,
+                 "Bailout": 2, "Buyout": 2, "Umbrella": 1},
+    "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2,
+                  "Margin Call": 2, "Downgrade": 2, "Rate Hike": 2, "Compound Interest": 2, "Bear Market": 2, "Foreclose": 2,
+                  "Short Sale": 2, "Forced Sale": 2},
+    "Old Money": {"Squirrel": 2, "Groundhog": 2, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
+                  "Elephant": 2, "Piggy Bank": 2, "Trust Fund": 2, "Monopoly": 1, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
+                  "Forced Sale": 2, "Crash": 1},
     "Vulture Fund": {"Cockroach": 2, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2, "Zombie Company": 2,
-                     "Dead Cat Bounce": 2, "Default": 2, "Estate Sale": 2, "Phoenix": 2, "Chapter Eleven": 2, "Crash": 2,
-                     "Short Sale": 2, "Day Trader": 2, "Forced Sale": 2},
-    "Quick Money": {"Hare": 2, "Hummingbird": 2, "Fox": 2, "Lone Wolf": 2, "Cheetah": 2, "Hot Tip": 2, "After Hours": 2,
-                    "Stock Split": 2, "Bluff": 2, "Overdraft": 2, "Ticker": 2, "Short Sale": 2, "Umbrella": 2, "Day Trader": 2,
-                    "Night Owl": 2},
-    "The Deep End": {"Loan Shark": 2, "Anglerfish": 2, "Jellyfish": 2, "Crocodile": 2, "Pike": 2, "Whale": 2, "Dark Pool": 2,
-                     "Piranhas": 2, "Riptide": 2, "Tripwire": 2, "Undertow": 2, "Poison Pill": 2, "Foreclose": 2,
-                     "Short Sale": 2, "Night Owl": 2},
+                     "Phoenix": 2, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,
+                     "Crash": 2, "Short Sale": 2, "Forced Sale": 2},
+    "Quick Money": {"Hare": 2, "Hummingbird": 2, "Fox": 2, "Day Trader": 2, "Lone Wolf": 2, "Cheetah": 2, "Overdraft": 2,
+                    "After Hours": 2, "Bluff": 2, "Hot Tip": 2, "Stock Split": 2, "Ticker": 2, "Short Sale": 2, "Umbrella": 2,
+                    "Rocket Boots": 2},
+    "The Deep End": {"Pilot Fish": 2, "Anglerfish": 2, "Jellyfish": 2, "Loan Shark": 2, "Pike": 2, "Crocodile": 2, "Whale": 2,
+                     "Dark Pool": 2, "Piranhas": 2, "Riptide": 2, "Tripwire": 2, "Undertow": 2, "Poison Pill": 2,
+                     "Foreclose": 2, "Audit": 1, "Short Sale": 1},
 }
 
 

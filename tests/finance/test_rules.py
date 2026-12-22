@@ -1,0 +1,188 @@
+"""The rules of Finance, each played on a set floor."""
+from __future__ import annotations
+
+import random
+
+import pytest
+
+from src.ai.finance.port import PORT, SEATS
+from src.cards.finance.floor import DECKS, deck
+from src.engine import finance_core as C
+from src.engine.finance_core import CARDS
+from src.table.game import table_game
+from tests.finance.table import at, attack, capital, do, hand, size, table
+
+
+def moves(f, kind):
+    return [m for m, _ in C.legal(f) if m[0] == kind]
+
+
+def test_borrowing_gives_cash_and_attack_up_to_the_credit_and_from_the_turn_it_comes():
+    f = table(hand=["Lone Wolf"], cash=3)
+    do(f, "play", "Lone Wolf")
+    credit = CARDS["Lone Wolf"].credit
+    assert [m[2] for m in moves(f, "borrow")] == list(range(1, credit + 1))
+    do(f, "borrow", "Lone Wolf", credit)
+    assert f.seats[0].cash == credit and size(f, "Lone Wolf")[0] == CARDS["Lone Wolf"].attack + credit
+    assert not moves(f, "borrow") and not moves(f, "send")
+
+
+def test_the_turn_ends_with_the_bill_and_the_board_shows_it_before():
+    f = table([("Fox", 2), ("Hare", 1)], tape=[2, 0, 3, 1])
+    you = table_game("finance").board(f, "p0")["you"]
+    do(f, "end")
+    assert (you["bill"], you["capital_after_bill"]) == (6, 24) and capital(f)[0] == 24
+
+
+def test_the_board_names_the_day_and_rate_of_the_next_bill_of_each_side():
+    f = table([("Fox", 2)], [("Hare", 1)], tape=[2, 0, 3, 1])
+    board = table_game("finance").board(f, "p0")
+    assert (board["you"]["bill_day"], board["you"]["bill"], board["foe"]["bill_day"], board["foe"]["bill"]) == (2, 4, 2, 2)
+    do(f, "end")
+    board = table_game("finance").board(f, "p0")
+    assert (board["you"]["bill_day"], board["you"]["bill"], board["foe"]["bill"]) == (3, 0, 2)
+    assert [d["your_rate"] for d in board["tape"]] == [None, 0, 3, 1]
+
+
+def test_debt_is_repaid_from_the_turn_after():
+    f = table([("Fox", 1)], tape=[0, 0, 0, 0])
+    do(f, "borrow", "Fox", 1)
+    assert [m[2] for m in moves(f, "repay")] == [1]
+    do(f, "end")
+    do(f, "end")
+    do(f, "repay", "Fox", 2)
+    assert at(f, "Fox").debt == 0
+
+
+def test_a_dead_traders_debt_falls_due_at_once():
+    f = table(theirs=[("Fox", 2)], hand=["Forced Sale"])
+    do(f, "play", "Forced Sale", "Fox")
+    assert capital(f)[1] == 28
+
+
+def test_a_seat_can_die_of_its_own_bill():
+    f = table([("Unicorn", 6)], capital=(12, 30), tape=[2, 1, 1, 1])
+    do(f, "end")
+    assert f.winner == 1
+
+
+def test_attack_blocks_and_damage():
+    f = table(["Lone Wolf", "Fox"], ["Hedgehog", "Grizzly"])
+    do(f, "send", "Lone Wolf")
+    do(f, "send", "Fox")
+    do(f, "fight")
+    assert C.to_move(f) == 1
+    do(f, "block", "Grizzly", "Lone Wolf")
+    do(f, "done")
+    assert capital(f)[1] == 30 - CARDS["Fox"].attack
+    assert at(f, "Lone Wolf") is None and at(f, "Grizzly").damage == CARDS["Lone Wolf"].attack
+    assert not moves(f, "send")
+    do(f, "end")
+    assert at(f, "Grizzly").damage == 0 and at(f, "Fox").spent
+
+
+def test_a_spent_trader_does_not_block():
+    f = table(["Fox"], ["Hare"])
+    attack(f, "Fox")
+    do(f, "end")
+    do(f, "send", "Hare")
+    do(f, "fight")
+    assert f.phase == "main" and capital(f)[0] == 30 - CARDS["Hare"].attack
+
+
+def test_what_tramples_goes_through():
+    f = table([("Bull Calf", 2)], ["Hare"])
+    attack(f, "Bull Calf", blocks={"Bull Calf": "Hare"})
+    assert capital(f)[1] == 30 - (CARDS["Bull Calf"].attack + 2 - CARDS["Hare"].health)
+
+
+def test_a_face_down_order_waits_for_the_other_seats_turn_and_is_not_named():
+    f = table(["Fox"], hand=["Riptide"])
+    do(f, "play", "Riptide")
+    attack(f, "Fox")
+    assert len(f.seats[0].hidden) == 1
+    board = table_game("finance").board(f, "p1")
+    assert "Riptide" not in repr(board) and "Riptide" not in table_game("finance").tell(board)
+
+
+def test_two_face_down_orders_on_one_attacker():
+    """The first sends it home; the second finds nobody and stays (it crashed once)."""
+    f = table(["Fox"], hidden=["Riptide", "Piranhas"])
+    attack(f, "Fox")
+    assert hand(f) == ["Fox"] and [h.card.name for h in f.seats[1].hidden] == ["Piranhas"]
+
+
+def test_an_empty_library_costs_more_each_time():
+    f = table(library=[], their_library=[])
+    do(f, "end")
+    do(f, "end")
+    do(f, "end")
+    do(f, "end")
+    assert capital(f) == (30 - 1 - 2, 30 - 1 - 2)
+
+
+def test_gear_goes_to_the_discard_with_its_wearer():
+    f = table(["Fox"], hand=["Treadmill", "Forced Sale"])
+    do(f, "play", "Treadmill", "Fox")
+    do(f, "play", "Forced Sale", "Fox")
+    assert sorted(card.name for _, card in f.seats[0].discard) == ["Forced Sale", "Fox", "Treadmill"]
+
+
+def test_swapping_the_opening_hand():
+    f = C.new_floor(5, (deck("Old Money"), deck("Bull Run")), 0)
+    away = [cid for cid, _ in f.seats[0].hand[:2]]
+    for cid in away:
+        assert C.apply(f, ("swap", cid)) is None
+    assert C.apply(f, ("keep",)) is None and f.active == 1
+    held = [cid for cid, _ in f.seats[0].hand]
+    assert len(held) == C.HAND and not set(away) & set(held) and [cid for cid, _ in f.seats[0].library[:2]] == away
+
+
+def ids(f) -> list[str]:
+    found = []
+    for s in f.seats:
+        found += [cid for cid, _ in s.hand + s.library + s.discard]
+        found += [p.id for p in s.floor + s.fixtures + s.hidden]
+        found += [cid for p in s.floor for cid, _, _ in p.gear]
+    return sorted(cid for cid in found + [cid for cid, _ in (f.ask.options if f.ask else ())] if cid[0] == "s" and "g" not in cid)
+
+
+@pytest.mark.parametrize("first, second", list(zip(DECKS, [*list(DECKS)[1:], next(iter(DECKS))])))
+def test_no_card_is_doubled_or_lost_and_no_two_moves_share_words(first, second):
+    """Whole matches of random moves. A question once left its cards in the library, and a draw took one of them again."""
+    for seed in range(4):
+        f, rng = C.new_floor(seed, (deck(first), deck(second))), random.Random(seed)
+        every = ids(f)
+        while f.winner is None and f.turn < 60:
+            legal = [m for m, _ in C.legal(f)]
+            if rng.random() < .2:
+                labels = [a.label for a in PORT.legal(f, PORT.decision(f)) if not a.disabled_reason]
+                assert len(labels) == len(set(labels)), sorted(labels)
+            assert C.apply(f, rng.choice(legal)) is None
+            assert ids(f) == every
+
+
+def test_the_search_starts_from_an_attack_already_lined_up():
+    """A guest asks for our lines with an attacker already lined up; the search once took that for a turn it could not end."""
+    f = table(["Fox", "Lone Wolf"], ["Hedgehog"], ["Short Sale"])
+    do(f, "send", "Fox")
+    game = table_game("finance")
+    for line in game.lines(f, "p0", "Quick Money", 0.2, 1):
+        g = f.copy()
+        for move in line:
+            assert PORT.apply(g, move).ok
+
+
+def test_the_bots_never_name_what_they_cannot_see():
+    """The same position with the other side's hidden cards dealt otherwise gives the same decision."""
+    f = table(["Fox", ("Hare", 1)], ["Grizzly"], ["Short Sale", "Lone Wolf"], cash=4)
+    f.seats[1].hidden = [C.Piece("s9x", CARDS["Riptide"], 1, 1)]
+    g = f.copy()
+    g.seats[1].hidden = [C.Piece("s9x", CARDS["Undertow"], 1, 1)]
+    g.seats[1].library[0] = (g.seats[1].library[0][0], CARDS["Riptide"])
+    f.seats[1].library[0] = (f.seats[1].library[0][0], CARDS["Undertow"])
+    made = [table_game("finance").bot(SEATS[0], "Quick Money", "hard", 3) for _ in (f, g)]
+    for bot in made:
+        bot.clock = None
+    a, b = (bot.decide(x, PORT.decision(x), PORT).id for bot, x in zip(made, (f, g)))
+    assert a == b

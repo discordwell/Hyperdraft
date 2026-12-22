@@ -6,12 +6,13 @@ from typing import Any
 
 from src.ai.core.port import Action
 from src.ai.finance import registry
-from src.ai.finance.port import PORT, SEATS, names
+from src.ai.finance.port import PORT, SEATS, move_of, names
 from src.cards.finance.floor import DECK_FACE, DECK_LINE, DECKS
 from src.engine import finance_core as C
 from src.engine.finance_core import Card, Floor, Piece
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
+from src.table.telling import value
 
 
 def drawing(card: Card) -> str:
@@ -39,72 +40,90 @@ class Finance(TableGame):
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
 
+    def library(self, game: Floor, seat: str) -> list[str]:
+        return [card.name for _, card in game.seats[SEATS.index(seat)].library]
+
+    def lines(self, game: Floor, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        return self.bot(seat, deck, "hard", seed).lines(game, seconds)
+
+    def heard(self, game: Floor, action: Action) -> str:
+        move = move_of(action.id)
+        if move[0] == "play" and next(card for cid, card in game.seats[C.to_move(game)].hand if cid == move[1]).kind == C.HIDDEN:
+            return "Lays an order face down"
+        return {"swap": "Looks over the opening hand", "pick": "Takes a card"}.get(move[0], action.label)
+
     def beats(self, before: Floor, after: Floor, action: Action, seat: str) -> list[dict[str, Any]]:
         me = SEATS.index(seat)
-        out = []
-        for e in after.log or ():
-            e = dict(e)
-            if "seat" in e:
-                e["seat"] = "you" if e["seat"] == me else "foe"
-            if e["what"] == "burn" or "aims" in e:
-                e = {k: v for k, v in e.items() if v is not None}
-            out.append(e)
-        return out
+        return [{**{k: v for k, v in e.items() if v is not None},
+                 **({"seat": "you" if e["seat"] == me else "foe"} if "seat" in e else {})} for e in after.log or ()]
 
+    # ---------------------------------------------------------------- the board
     def board(self, game: Floor, seat: str) -> dict[str, Any]:
         f, me = game, SEATS.index(seat)
         foe = 1 - me
         who = {me: "you", foe: "foe"}
+        called = names(f, me)
         cards: dict[str, Any] = {}
 
         def piece(p: Piece) -> str:
-            card = _printed(p.card)
-            card |= {"side": who[p.seat], "new": p.new, "used": p.used, "mark": p.mark}
+            card = _printed(p.card) | {"called": called[p.id], "side": who[p.seat]}
             if p.card.kind == C.TRADER:
-                words = {w for w in C.KEYWORDS if f.has(p, w)}
+                moving = f.active == p.seat and f.phase == "main"
                 card |= {"attack": f.attack(p), "health": f.health(p), "damage": p.damage,
                          "printed_attack": p.card.attack, "printed_health": p.card.health,
-                         "debt": p.debt, "credit": p.credit, "can_borrow": f.room(p) if f.active == p.seat else 0,
-                         "can_repay": p.debt - p.fresh if f.active == p.seat else 0,
+                         "debt": p.debt, "credit": p.credit, "can_borrow": f.room(p) if moving else 0,
+                         "can_repay": p.debt - p.fresh if moving else 0,
                          "due_if_it_dies": 0 if C.DEFAULTS in p.words else p.debt,
-                         "keywords": sorted(words), "spent": p.spent, "dies_at_end_of_turn": C.ONE_DAY in p.words,
-                         "can_attack": f.can_attack(p), "cannot_block_now": "no block" in p.now_words,
-                         "gear": [_printed(g) for _, g, _ in p.gear], "watches": p.link}
+                         "keywords": sorted(w for w in C.KEYWORDS if f.has(p, w)),
+                         "spent": p.spent, "just_came": p.new, "can_attack": f.can_attack(p),
+                         "cannot_block_this_turn": "no block" in p.now_words,
+                         "dies_at_end_of_turn": C.ONE_DAY in p.words,
+                         "gear": [_printed(g) for _, g, _ in p.gear],
+                         "bet_against": called.get(p.link) if p.link else None}
             if p.card.use is not None:
-                card["use_cost"] = p.card.use_cost
+                card |= {"used_this_turn": p.used, "holds_cash": p.mark if p.card.kind == C.FIXTURE else None}
             cards[p.id] = card
             return p.id
 
         def shown(cid: str, card: Card, **more: Any) -> str:
-            cards[cid] = {**_printed(card), **more}
+            cards[cid] = _printed(card) | {"called": called.get(cid, card.name)} | more
             return cid
 
         def face_down(h: Piece) -> str:
-            cards[h.id] = {"kind": C.HIDDEN, "side": "foe", "face_down": True}
+            cards[h.id] = {"name": "A face-down order", "called": called[h.id], "kind": C.HIDDEN, "side": "foe",
+                           "face_down": True, "draw": "face-down", "art": None}
             return h.id
 
         def side(i: int) -> dict[str, Any]:
             s, own = f.seats[i], i == me
-            debt, rate = s.debt, f.rate(i)
+            debt, day = s.debt, f.bill_day(i)
+            rate = f.rate(i, day)
             return {"id": SEATS[i], "capital": s.capital, "cash": s.cash, "cash_each_turn": s.cash_most,
-                    "debt": debt, "rate": rate, "bill": debt * rate, "capital_after_bill": s.capital - debt * rate,
+                    "cash_next_turn": min(C.CASH_MOST, s.cash_most + 1),
+                    "debt": debt, "rate": rate, "bill": debt * rate, "bill_day": day + 1, "capital_after_bill": s.capital - debt * rate,
                     "due_if_all_die": sum(p.debt for p in s.floor if C.DEFAULTS not in p.words),
-                    "paid_so_far": s.paid, "attack_in_all": sum(f.attack(p) for p in s.floor),
+                    "rate_paid_so_far": s.paid, "attack_in_all": sum(f.attack(p) for p in s.floor),
+                    "orders_this_turn": s.orders,
                     "hand": [shown(cid, c, cost=f.cost(c, i), printed_cost=c.cost) for cid, c in s.hand] if own else [],
-                    "hand_size": len(s.hand), "library": len(s.library), "next_empty_draw_costs": s.dry + 1,
+                    "hand_size": len(s.hand), "library": len(s.library), "empty_draw_costs": s.dry + 1,
                     "floor": [piece(p) for p in s.floor], "fixtures": [piece(p) for p in s.fixtures],
                     "face_down": [shown(h.id, h.card, side="you") if own else face_down(h) for h in s.hidden],
                     "discard": [shown(cid, c) for cid, c in s.discard]}
 
-        you, them = side(me), side(foe)
+        ask = f.ask if f.ask is not None and f.ask.seat == me else None
         return {"turn": f.turn, "day": f.day + 1, "active": who[f.active], "phase": "choice" if f.ask else f.phase,
-                "goes_first": who[f.first],
-                "tape": [{"day": d + 1, "rate": f.tape[d]} for d in range(f.day, f.day + C.TAPE_SHOWN)],
-                "rate_extra": sum(n for n, _ in f.extra),
-                "you": you, "foe": them, "attack": self._attack(f, me), "swapping": list(f.sent) if f.phase == "deal"
-                and f.active == me else [],
-                "ask": {"words": f.ask.words, "options": [shown(cid, c) for cid, c in f.ask.options]}
-                if f.ask is not None and f.ask.seat == me else None, "cards": cards}
+                "goes_first": who[f.first], "tape": [self._day(f, d, me) for d in range(f.day, f.day + C.TAPE_SHOWN)],
+                "you": side(me), "foe": side(foe), "attack": self._attack(f, me),
+                "swapping": list(f.sent) if f.phase == "deal" and f.active == me else [],
+                "ask": {"words": ask.words, "options": [shown(cid, c) for cid, c in ask.options]} if ask else None,
+                "cards": cards}
+
+    @staticmethod
+    def _day(f: Floor, day: int, me: int) -> dict[str, Any]:
+        """A day of the tape: its Rate, and what each side would pay on it with the floor as it stands (None: it has
+        paid that day already)."""
+        yours, theirs = (f.rate(i, day) if day >= f.bill_day(i) else None for i in (me, 1 - me))
+        return {"day": day + 1, "rate": f.tape[day], "your_rate": yours, "their_rate": theirs}
 
     @staticmethod
     def _attack(f: Floor, me: int) -> dict[str, Any] | None:
@@ -113,62 +132,86 @@ class Finance(TableGame):
             return None
         end = C.forecast(f)
         if end is None:
-            return {"done": f.fought, "line": [], "blocks": {}, "as_it_stands": None}
+            return {"done": f.fought, "line": [], "blocks": {}, "may_block": {}, "as_it_stands": None}
         alive = {p.id for p in end.traders()}
         return {"done": False, "line": list(f.sent), "blocks": {b: a for a, b in f.blocks.items()},
                 "may_block": {a: [b.id for b in f.seats[1 - f.active].floor if f.can_block(b, f.find(a))] for a in f.sent},
                 "as_it_stands": {"your_capital": end.seats[me].capital, "their_capital": end.seats[1 - me].capital,
                                  "die": [p.id for p in f.traders() if p.id not in alive]}}
 
-    def tell(self, game: Floor, seat: str) -> str:
-        """The position in words, for a player who sees no board."""
-        f, me = game, SEATS.index(seat)
-        called = names(f, me)
-        lines = []
-        if f.winner is not None:
-            return "You won." if f.winner == me else "You lost."
-        turn = {"deal": "Opening hands: swap any cards once, then begin.",
-                "block": "They attack; you block." if f.active != me else "You attack; they block."}.get(
-            f.phase, "Your turn." if f.active == me else "Their turn.")
-        tape = ", ".join(str(n) for n in f.tape[f.day + 1:f.day + C.TAPE_SHOWN])
-        lines.append(f"Turn {f.turn}. {turn} The Rate is {f.tape[f.day] + sum(n for n, _ in f.extra)} today, then {tape}.")
+    # ---------------------------------------------------------------- the board in words
+    def tell(self, board: dict[str, Any]) -> str:
+        cards, you, foe = board["cards"], board["you"], board["foe"]
 
-        def trader(p: Piece) -> str:
-            facts = [f"{f.attack(p)}/{f.health(p)}"]
-            if p.debt or p.credit:
-                facts.append(f"Debt {p.debt} of {p.credit}")
-            facts += [C.KEYWORDS[w][0] for w in sorted(C.KEYWORDS) if f.has(p, w)]
-            if p.spent:
-                facts.append("spent")
-            elif p.new and not p.has(C.FAST):
-                facts.append("just came")
-            facts += [g.name for _, g, _ in p.gear]
-            return f"{called[p.id]} ({', '.join(facts)})" + (f": {p.card.text}" if p.card.text else "")
+        def called(cid: Any) -> str:
+            card = cards.get(cid) if isinstance(cid, str) else None
+            return value(card["called"]) if isinstance(card, dict) and "called" in card else "?"
 
-        for i, whose in ((me, "You"), (1 - me, "They")):
-            s = f.seats[i]
-            verb = "have" if whose == "You" else "have"
-            lines.append(f"{whose} {verb} {s.capital} Capital, {s.cash} Cash of {s.cash_most} a turn, {s.debt} Debt "
-                         f"(it costs {f.rate(i) * s.debt} when the turn ends today), {len(s.hand)} cards in hand, "
-                         f"{len(s.library)} in the library" + (f", {len(s.hidden)} face down" if s.hidden else "") + ".")
-            for p in s.floor + s.fixtures:
-                lines.append("  " + (trader(p) if p.card.kind == C.TRADER else f"{called[p.id]}: {p.card.text}"
-                                     + (f" It holds {p.mark}." if p.card.use is not None else "")))
-        for h in f.seats[me].hidden:
-            lines.append(f"  You have face down: {h.card.name}: {h.card.text}")
-        if f.sent and f.phase in ("main", "block"):
-            lines.append("Attacking: " + ", ".join(called[c] for c in f.sent) + "." + "".join(
-                f" {called[b]} blocks {called[a]}." for a, b in f.blocks.items()))
-            end = C.forecast(f)
-            lines.append(f"As it stands: you would have {end.seats[me].capital} Capital, they {end.seats[1 - me].capital}.")
-        lines.append("Your hand:" if f.seats[me].hand else "Your hand is empty.")
-        for cid, card in f.seats[me].hand:
-            size = f" {card.attack}/{card.health}, Credit {card.credit}." if card.kind == C.TRADER else ""
-            words = " ".join(f"{C.KEYWORDS[w][0]}." for w in sorted(card.keywords) if w in C.KEYWORDS)
-            lines.append(f"  {called[cid]}, {card.kind}, costs {f.cost(card, me)}.{size} {words} {card.text}".rstrip())
-        if f.ask is not None and f.ask.seat == me:
-            lines.append(f"{f.ask.words}: " + "; ".join(f"{card.name} ({card.text})" for _, card in f.ask.options))
+        def listed(row: Any) -> list[Any]:
+            return row if isinstance(row, list) else []
+
+        lines = [_NOW.get((board["phase"], board["active"]), "") if isinstance(board["phase"], str) else ""]
+        days = [f"day {d['day']}: {value(d['rate'])}" for d in board["tape"] if isinstance(d, dict) and "day" in d]
+        lines[0] = f"Turn {value(board['turn'])}, day {value(board['day'])}. {lines[0]} The Rate, {', '.join(days)}."
+
+        def trader(cid: Any) -> str:
+            card = cards.get(cid) if isinstance(cid, str) else None
+            if not isinstance(card, dict) or "called" not in card:
+                return "?"
+            if card["kind"] != C.TRADER:
+                holds = card.get("holds_cash")
+                return called(cid) + (f" (holds {value(holds)} Cash)" if holds else "")
+            facts = [f"{value(card['attack'])}/{value(card['health'])}",
+                     f"Debt {value(card['debt'])} of {value(card['credit'])} Credit"]
+            facts += [C.KEYWORDS[w][0] for w in listed(card["keywords"]) if w in C.KEYWORDS]
+            facts += [words for key, words in _MARKS if card.get(key) is True]
+            facts += [f"wears {value(g['name'])}" for g in listed(card["gear"]) if "name" in g]
+            if card["bet_against"]:
+                facts.append(f"bet against {value(card['bet_against'])}")
+            return f"{called(cid)} ({', '.join(facts)})"
+
+        for s, who in ((you, "You"), (foe, "They")):
+            v = {k: value(x) for k, x in s.items() if not isinstance(x, list)}
+            lines.append(
+                f"{who}: {v['capital']} Capital, {v['cash']} Cash ({v['cash_next_turn']} next turn), {v['debt']} Debt. The next "
+                f"bill is {v['bill']} on day {v['bill_day']} (Rate {v['rate']}), which leaves {v['capital_after_bill']} Capital; if "
+                f"every Trader died, {v['due_if_all_die']} would fall due. Hand {v['hand_size']}, library "
+                f"{v['library']}.")
+            for key, title in (("floor", "Traders"), ("fixtures", "Fixtures"), ("face_down", "Face down")):
+                if s[key]:
+                    lines.append(f"  {title}: " + ("; ".join(trader(c) for c in listed(s[key])) or "?"))
+            if s["discard"]:
+                lines.append("  Discard: " + (", ".join(called(c) for c in listed(s["discard"])) or "?"))
+        attack = board["attack"]
+        if isinstance(attack, dict) and attack.get("line"):
+            pairs = attack["blocks"] if isinstance(attack["blocks"], dict) else {}
+            end = attack["as_it_stands"]
+            lines.append("Attacking: " + ", ".join(called(c) for c in listed(attack["line"])) + "." + "".join(
+                f" {called(b)} blocks {called(a)}." for b, a in pairs.items() if b != "unsure"))
+            if isinstance(end, dict) and "your_capital" in end:
+                dead = ", ".join(called(c) for c in listed(end["die"])) or "nobody"
+                lines.append(f"As it stands you end at {value(end['your_capital'])} Capital, they at "
+                             f"{value(end['their_capital'])}, and {dead} dies.")
+        hand = []
+        for cid in listed(you["hand"]):
+            card = cards.get(cid) if isinstance(cid, str) else None
+            if not isinstance(card, dict) or "called" not in card:
+                hand.append("?")
+                continue
+            size = f", {value(card['attack'])}/{value(card['health'])}, Credit {value(card['credit'])}" \
+                if card["kind"] in (C.TRADER, C.GEAR) else ""
+            words = "".join(f", {C.KEYWORDS[w][0]}" for w in listed(card["keywords"]) if w in C.KEYWORDS)
+            hand.append(f"{called(cid)} ({card['kind']}, costs {value(card['cost'])}{size}{words})")
+        lines.append("Your hand: " + ("; ".join(hand) or "empty") + ".")
+        if isinstance(board["ask"], dict) and "words" in board["ask"]:
+            lines.append(f"{board['ask']['words']}: " + ", ".join(called(c) for c in listed(board["ask"]["options"])))
         return "\n".join(lines)
 
 
+_NOW = {("deal", "you"): "Opening hands: you may swap any of your cards, once.", ("deal", "foe"): "They look over their hand.",
+        ("main", "you"): "Your turn.", ("main", "foe"): "Their turn.", ("block", "foe"): "They attack; you choose the blocks.",
+        ("block", "you"): "You attack; they choose the blocks.", ("choice", "you"): "A choice is open.",
+        ("choice", "foe"): "A choice is open.", ("over", "you"): "The match is over.", ("over", "foe"): "The match is over."}
+_MARKS = (("spent", "spent"), ("just_came", "just came"), ("cannot_block_this_turn", "cannot block this turn"),
+          ("dies_at_end_of_turn", "dies when the turn ends"), ("used_this_turn", "used this turn"))
 GAME = Finance()

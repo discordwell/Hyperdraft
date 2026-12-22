@@ -95,12 +95,12 @@ def side_worth(f: Floor, seat: int, w: Weights = WEIGHTS) -> float:
         to_pay = 0.0
         if f.active == seat and f.phase != "over":
             to_pay = f.rate(seat) * debt
-            soon = f.tape[f.day + 1]
+            soon = f.rate(seat, f.day + 1)
         else:
-            soon = f.tape[f.day] if f.active != f.first or f.turn % 2 == 0 else f.tape[f.day]
+            soon = f.rate(seat, f.bill_day(seat))
         c = c - to_pay
         if c > 0:
-            after = c - w.tomorrow * max(0, soon) * debt - w.due * 0.3 * debt
+            after = c - w.tomorrow * soon * debt - w.due * 0.3 * debt
             return v + (capital_worth(c, w) if after >= c else _between(c, after, w))
     return v + capital_worth(int(c), w)
 

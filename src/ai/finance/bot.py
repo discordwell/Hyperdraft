@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import random
+import time
 from typing import Any, Callable, Optional
 
 from src.ai.core.port import Action, Decision, GamePort
 from src.ai.finance.mind import LEVELS, Mind
-from src.ai.finance.port import SEATS, move_id
+from src.ai.finance.port import PORT, SEATS, move_id
+from src.engine import finance_core as C
 
 TIERS = ("regular", "hard")
 CEILING_S = {"regular": 0.8, "hard": 2.5}
@@ -28,3 +30,28 @@ class Bot:
             late = lambda: clock() > until  # noqa: E731
         wanted = move_id(self.mind.move(game, late))
         return next(a for a in port.legal(game, decision) if a.id == wanted)
+
+    def lines(self, game: Any, seconds: float, most: int = 3) -> list[tuple[Action, ...]]:
+        """The best few ways to play from here, best first, each up to the first thing it turns up."""
+        world = game.copy()
+        PORT.redeal(world, self.seat, self.mind.rng)
+        if game.phase != "main" or game.ask is not None:
+            return [(self.decide(world, PORT.decision(world), PORT),)]
+        until = time.monotonic() + seconds
+        start = world.copy()
+        for cid in world.sent:                         # somebody is lined up already: the search sends them itself
+            C.apply(start, ("back", cid))
+        found = [self._told(world, line) for line in self.mind.ranked(start, lambda: time.monotonic() > until)]
+        return list(dict.fromkeys(found))[:most]
+
+    @staticmethod
+    def _told(world: Any, line: Any) -> tuple[Action, ...]:
+        g, told = world.copy(), []
+        moves = [move for step in line.moves for move in step] + [("end",)]
+        stay = [("back", cid) for cid in world.sent if ("send", cid) not in moves]
+        for move in stay + [move for move in moves if move[0] != "send" or move[1] not in world.sent]:
+            wanted = move_id(move)
+            told.append(next(a for a in PORT.legal(g, PORT.decision(g)) if a.id == wanted))
+            if told[-1].chance or move[0] == "fight" or C.apply(g, move) is not None or g.winner is not None:
+                break
+        return tuple(told)

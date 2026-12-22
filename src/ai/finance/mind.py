@@ -93,21 +93,26 @@ class Mind:
         best = max(tried, key=value)
         return [("block", b, a) for a, b in best.items() if a not in f.blocks] + [("done",)]
 
-    def _turn(self, f: Floor, clock) -> list[Move]:
+    def ranked(self, f: Floor, clock: Optional[Callable[[], bool]] = None) -> list[S.Line]:
+        """The lines worth playing for the rest of this turn, best first: by where they end, and at the levels that
+        look at answers, by where the other side's own best turn leaves them."""
         level = self.level
         lines = S.plan(self._world(f), self.seat, level, self.w, no_debt=self.no_debt, clock=clock)
-        best = lines[0]
-        if level.answers and best.floor.winner is None:
-            short = lines[:level.answers]
-            total = [0.0] * len(short)
-            for _ in range(level.worlds):
-                for i, line in enumerate(short):
-                    g = line.floor.copy()
-                    S.redeal(g, self.seat, self.rng)
-                    total[i] += S.answered(g, self.seat, level, self.w)
-                if clock is not None and clock():
-                    break
-            best = short[max(range(len(short)), key=lambda i: (total[i], -i))]
+        if not level.answers or lines[0].floor.winner is not None:
+            return lines
+        short = lines[:level.answers]
+        total = [0.0] * len(short)
+        for _ in range(level.worlds):
+            for i, line in enumerate(short):
+                g = line.floor.copy()
+                S.redeal(g, self.seat, self.rng)
+                total[i] += S.answered(g, self.seat, level, self.w)
+            if clock is not None and clock():
+                break
+        return [short[i] for i in sorted(range(len(short)), key=lambda i: (-total[i], i))]
+
+    def _turn(self, f: Floor, clock) -> list[Move]:
+        best = self.ranked(f, clock)[0]
         moves: list[Move] = []
         g = f.copy()
         for step in best.moves:

@@ -159,12 +159,12 @@ def test_buyout():
 
 
 def test_merger():
-    f = table([("Dove", 1), ("Unicorn", 2)], hand=["Merger"])
-    dove, unicorn = CARDS["Dove"], CARDS["Unicorn"]
-    do(f, "play", "Merger", "Dove", "Unicorn")
+    f = table([("Dove", 1), ("Elephant", 2)], hand=["Merger"])
+    dove, elephant = CARDS["Dove"], CARDS["Elephant"]
+    do(f, "play", "Merger", "Dove", "Elephant")
     p = at(f, "Dove")
-    assert len(f.seats[0].floor) == 1 and p.debt == 3 and p.credit == dove.credit + unicorn.credit and p.has(C.TRAMPLES)
-    assert size(f, "Dove") == (dove.attack + unicorn.attack + 3, dove.health + unicorn.health) and capital(f) == (30, 30)
+    assert len(f.seats[0].floor) == 1 and p.debt == 3 and p.credit == dove.credit + elephant.credit and p.has(C.TRAMPLES)
+    assert size(f, "Dove") == (dove.attack + elephant.attack + 3, dove.health + elephant.health) and capital(f) == (30, 30)
 
 
 # ---------------------------------------------------------------- Bear Raid
