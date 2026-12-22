@@ -19,7 +19,7 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -187,12 +187,12 @@ function draggingLine(): boolean {
 }
 
 /**
- * What a hand card's cost mark says its play takes (page.ts `Says`): its cost, of the energy the page counts, on each of
+ * What a hand card's cost mark says its play takes (page.ts `Says`): the cost its face shows, of the energy the page counts, on each of
  * its plays. None for a card with no play now or no cost.
  */
-export function costSays(h: HandCard, plays: readonly { readonly key: ActionKey }[]): Says | null {
-  if (h.cost === null || plays.length === 0) return null;
-  return { what: "costs", of: VALUE.energy, n: h.cost, on: plays.map((p) => p.key) };
+export function costSays(face: Pick<CardFace, "cost">, plays: readonly { readonly key: ActionKey }[]): Says | null {
+  if (face.cost === null || plays.length === 0) return null;
+  return { what: "costs", of: VALUE.energy, n: face.cost, on: plays.map((p) => p.key) };
 }
 
 /** What a hand card says while the engine waits on a choice from the hand: the card picked leaves the hand. */
@@ -346,7 +346,7 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
 }
 
 /** What the parts she holds, on this fight's ground, change of a card in her hand. */
-export const herOf = (o: Pick<SkateObs, "run">, mech: FightMech | null): Her => ({ relics: o.run.relics.map((r) => r.relic as string), spot: mech?.line.spot.kinds[0] ?? null, notches: mech?.line.notches ?? {} });
+export const herOf = (o: Pick<SkateObs, "run" | "screen">, mech: FightMech | null): Her => ({ relics: o.run.relics.map((r) => r.relic as string), spot: mech?.line.spot.kinds[0] ?? null, notches: mech?.line.notches ?? {}, ...(o.screen.view === "encounter" ? { energy: o.screen.energy } : {}) });
 
 /** The cards of the line as its chips draw them, each with the kind its card is filed under and what it does from the line. */
 export function lineChips(v: LineView, o: SkateObs): LineChip[] {
@@ -617,9 +617,10 @@ export function Fight(props: Props) {
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as number) === h.uid)?.key ?? null);
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const stamp = stampOf(h, mech, holdsPart(o, "locals_only"));
+            const drawn = faceOf(h, h.uid, herOf(o, mech));
             const face = (
               <>
-                <Card face={faceOf(h, h.uid, herOf(o, mech))} w={r.w} h={r.h} {...(r.w > SLOT.w ? { textLeast: HAND_WORDS } : {})} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
+                <Card face={drawn} w={r.w} h={r.h} {...(r.w > SLOT.w ? { textLeast: HAND_WORDS } : {})} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={nameInSight(r, h.name, "desk")} marksIn={r.inSight} says={choice === null ? costSays(drawn, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />
                 {stamp !== null && <HandStamp stamp={stamp} left={4} top={Math.round(r.h * 0.36)} />}
               </>
             );

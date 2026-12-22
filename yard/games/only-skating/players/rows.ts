@@ -6,7 +6,8 @@
 //   **bold** has three of them only (every gift, every hard fight, better cards at a rest above a third of her health);
 // - **careful** is the best player there is (`playerFlags("reference")`), her cards priced in the deck they join;
 // - **a kind** (`spin`, `grind`, `hands`, `flip`, `ride`, `groove`; content/deck-kinds.ts) is the careful player held to that
-//   kind: she passes a card of another kind, and takes every card of her own until she has `KIND_FIRST`.
+//   kind: she takes every card of her own until she has `KIND_FIRST`, and in a deck of one kind of trick she passes a card
+//   of another. A plan (the long ride, the slam, the purse) bars none: it is made of tricks of every kind.
 //
 //   node games/only-skating/players/rows.ts --rows blind,habits,careful --runs 60 [--from 0] [--workers 4] --out rows.jsonl
 //   node games/only-skating/players/rows.ts --read rows.jsonl [more.jsonl]
@@ -24,6 +25,7 @@ import { makeBot, parseFlags, publicModel, seedsOf } from "../../../packages/sim
 import { DECK_KINDS } from "../content/deck-kinds.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STARTER } from "../content/keys.ts";
+import { KINDS } from "../mechanics/types.ts";
 import { playerFlags } from "./forks.ts";
 
 /** The turn search as narrow as it can be and play as well: over the same fights of random decks it lost as much health as the reference's own width (0.6 less, give or take 0.4, in 49), in two fifths of the time. */
@@ -50,15 +52,19 @@ export type Run = {
 
 const kindCards = new Map(DECK_KINDS.map((k) => [k.id, new Set<string>(k.cards)]));
 const anyKind = new Set<string>(DECK_KINDS.flatMap((k) => k.cards as readonly string[]));
+/** The kinds of deck that are a kind of trick. */
+const OF_TRICK: ReadonlySet<string> = new Set(KINDS);
 
 /** The careful player held to one kind of deck: what she may take and buy is narrowed, and she chooses among it as ever. */
 class KindBot implements Bot {
   readonly name: string;
   private readonly inner: Bot;
   private readonly own: ReadonlySet<string>;
+  private readonly bars: boolean;
   constructor(inner: Bot, kind: string) {
     this.inner = inner;
     this.own = kindCards.get(kind)!;
+    this.bars = OF_TRICK.has(kind);
     this.name = `${inner.name}, ${kind}`;
   }
   reset(): void {
@@ -68,7 +74,7 @@ class KindBot implements Bot {
     const card = ({ action: a }: LegalAction): string | null => (a.t === "takeCard" || a.t === "buyCard" ? (a.card as string) : null);
     const legal = obs.legal.filter((l) => {
       const c = card(l);
-      return c === null || this.own.has(c) || !anyKind.has(c);
+      return c === null || !this.bars || this.own.has(c) || !anyKind.has(c);
     });
     const hers = legal.filter((l) => l.action.t === "takeCard" && this.own.has(card(l)!));
     const early = obs.run.deck.filter((c) => this.own.has(c.card)).length < KIND_FIRST && hers.length > 0;
