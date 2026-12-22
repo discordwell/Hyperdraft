@@ -100,8 +100,8 @@ function turnedIn(d: Pick<Delivered<GameEvent>, "cue">): Turned | null {
 
 /** The gods' moments said over the stage (fight.tsx `saidLines`), by the debt's own event (types.ts `DEBT_EV`). */
 const SAID: Readonly<Record<string, Said["ev"]>> = { [DEBT_EV.letGo]: "letGo", [DEBT_EV.seen]: "seen", [DEBT_EV.bailiff]: "bailiff", [DEBT_EV.turned]: "turned" };
-/** The last fight's turns, by the line's event: each changes what the fight asks of her, so its lines stay to be read until she acts. */
-const SAID_TO_READ: Readonly<Record<string, Said["ev"]>> = { [LINE_EV.velvet]: "hangs", [LINE_EV.receiver]: "receiver" };
+/** The turns of a fight, by the line's event: the last one's, and any fight's when they have had enough. Each changes what the fight asks of her, so its lines stay to be read until she acts. */
+const SAID_TO_READ: Readonly<Record<string, Said["ev"]>> = { [LINE_EV.velvet]: "hangs", [LINE_EV.receiver]: "receiver", [LINE_EV.enough]: "enough" };
 const toRead = (said: Said | null): boolean => said !== null && Object.values(SAID_TO_READ).includes(said.ev);
 
 /**

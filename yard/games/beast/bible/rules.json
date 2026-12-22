@@ -250,12 +250,13 @@
     {
       "id": "cage.one-hand",
       "by": "cage",
-      "text": "In some Unknown rooms everything is asleep and you get one hand. A card that frightens a thing wakes it, and noise does not. As your turn ends the door shuts as in any fight. Whatever bursts out hits you once, and so does the hardest of those awake outside. Then the room is over. It pays what its signs say for what you shut in, every sign you reach, and no other prize money or cards. Wake nothing and shut nothing in, and you have walked on.",
+      "text": "In some Unknown rooms you get one hand, and everything outside your cage is asleep. A card that frightens a thing wakes it, and noise does not. As your turn ends the door shuts as in any fight. Whatever bursts out hits you once, and so does the hardest of those awake outside. Then the room is over. It pays what its signs say for what you shut in, every sign you reach, and no other prize money or cards. Frighten nothing, and you have walked on.",
       "kind": "exact",
       "examples": [
         "one-hand-rungs",
         "one-hand-wakes",
-        "one-hand-bursts"
+        "one-hand-bursts",
+        "one-hand-inside"
       ]
     },
     {

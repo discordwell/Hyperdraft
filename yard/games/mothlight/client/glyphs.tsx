@@ -63,6 +63,7 @@ export const glyphs: GlyphSet = {
   "foe-asleep": { svg: line("M4 4h8l-8 9h8M14 12h6l-6 7h6"), title: "Asleep" },
   "foe-mends": { svg: line("M12 20C6 15 3 12 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5c0 3.5-3 6.5-9 11.5ZM12 10v5M9.5 12.5h5"), title: "Mends" },
   "foe-eats": { svg: line("M2 11c3 12 17 12 20 0M2 11l4 2M22 11l-4 2M9 18l1-3M15 18l-1-3") + fill("M12 1c.8 3 4 4.5 4 8a4 4 0 0 1-8 0c0-2 1-2.8 1.6-4 .6 1 .9 1.4 1.4 1.6C10.8 4.8 11.2 3 12 1Z"), title: "Eats Flame" },
+  "foe-dims": { svg: line("M12 2c1 4 5.5 6 5.5 11a5.5 5.5 0 0 1-11 0c0-3 1.5-4 2.5-6 .8 1.3 1.5 1.8 2 2C11.5 6.5 11.5 4 12 2ZM3 3l18 18"), title: "Puts out Flame" },
   "foe-mourns": { svg: line("M4 21c0-11 3-17 8-17s8 6 8 17M8 12c1 1.5 2 1.5 3 0M13 12c1 1.5 2 1.5 3 0") + fill("M9.5 15c-1 1.6-1.5 2.3-1.5 3a1.5 1.5 0 0 0 3 0c0-.7-.5-1.4-1.5-3Z"), title: "Mourns" },
   "foe-leads": { svg: line("M4 20h16M4 16L3 6l5 4 4-7 4 7 5-4-1 10Z"), title: "Leads" },
   "foe-answers": { svg: line("M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"), title: "Answers" },

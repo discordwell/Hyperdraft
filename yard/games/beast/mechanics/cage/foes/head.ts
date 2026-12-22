@@ -15,7 +15,7 @@ export const head: Foe = {
   more: [
     "After a card you aim, play one you don't, and then you can aim again.",
     "Your turn's first card can be either.",
-    "Once it's in the cage the rest of your hand is free, so it pays to scare it in first.",
+    "Once it's in the cage you can aim any card.",
   ],
   enters: (x) => void (x.me.own = said(false)),
   starts: (x) => void (x.me.own = said(false)),

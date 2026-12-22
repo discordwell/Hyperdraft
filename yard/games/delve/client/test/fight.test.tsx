@@ -1284,7 +1284,7 @@ describe("things beside the course", () => {
   // LN108: the light that grows is never the Lampstone, nor the crystal of Temper or Struck Lode.
   it("draws each built thing as itself, and Light the Room never as the Lampstone", () => {
     const look = (name: string) => lookOfData(cardData(game, Object.values(game.content.cards).find((c) => c.name === name)!.id));
-    expect(["Lampstone", "Light the Room", "Temper", "Struck Lode", "Raise the Fold", "Drystone Wall", "Cairn"].map(look)).toEqual(["lamp", "light-room", "temper", "lode", "wall", "wall", "stands"]);
+    expect(["Lampstone", "Light the Room", "Temper", "Struck Lode", "Raise the Fold", "Drystone Wall", "Turf Wall", "Gate Hurdle", "Cairn"].map(look)).toEqual(["lamp", "light-room", "temper", "lode", "wall", "wall", "turf", "hurdle", "stands"]);
     const glyph = (name: string) => windowGlyph(cardData(game, Object.values(game.content.cards).find((c) => c.name === name)!.id));
     expect(glyph("Light the Room")).toBe("light-room");
     expect(glyph("Lampstone")).toBe("lamp");

@@ -23,7 +23,7 @@ import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, FoeS
 import type { TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, LOUD_BY, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
-import { TROPHY_NUMBERS } from "../../content/relics.ts";
+import { TROPHIES, TROPHY_NUMBERS } from "../../content/relics.ts";
 import { UNLOCKED_SAYS } from "../../content/act3/script.ts";
 import type { ScriptLine } from "../../content/act3/script.ts";
 import { story } from "../../bible/story.ts";
@@ -40,7 +40,7 @@ import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { boutsNow, doorBars } from "./ops/build.ts";
 import { halvedNow, stoppedNow } from "./ops/clean.ts";
 import { guestNow } from "./ops/crowd.ts";
-import { asFright, creepedNow } from "./ops/dread.ts";
+import { creepedNow } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
 import { onCameraNow } from "./ops/show.ts";
 import type { AmountNow } from "./now.ts";
@@ -607,13 +607,6 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       last.op = i;
       continue;
     }
-    // Lights Flicker's stack and its cash-in, one sentence, so its last words stay on the card in a full hand.
-    if (op.ev === "tickNow" && last !== undefined && last.ev === "creepLoose") {
-      last.text = `${last.text}, then turn it all into ${asFright(k)}`;
-      last.ev = op.ev;
-      last.op = i;
-      continue;
-    }
     if (op.ev === "barsByCalm" && last !== undefined && last.ev === "mosh") {
       last.text = `${last.text}, and ${shareOf(k, "it").replace(/ (?:of )?it$/, "")} goes up as bars`;
       last.ev = op.ev;
@@ -728,6 +721,8 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.their-turn", text: "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move, and so does a thing Cut to Black stops." },
   // Promise 9's boss that counts (rules.ts `turnStartRules`, LN249): the count is the status Counted (content/statuses.ts).
   // A3 r1: "which never comes down" went with the pool, whose Lose Count lowers the count.
+  // 2026-12-22: the rule named O-5, whose own words say when hers rises (foes/director.ts). The manual quotes every rule and
+  // names nothing met after Act 1.
   { id: "cage.count", text: "A thing that counts raises its count after each of its moves, a move a prize takes too, unless its own rule says which moves count. Each of its hits lands harder by its count." },
   { id: "cage.hype", text: "Hype is yours. It never falls but by a card that spends it, and only the cards and trophies that name it read it." },
   // TT-0.4 (A3 r1): no card is named here; the cards that read it say so.
@@ -745,7 +740,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   // says so on it (content/act3/things.ts `HUNDRED_DAYS_ON`, each said in its hover; cage/gate.ts `gateCleared`). The rule
   // names no thing: the manual quotes every rule and names nothing met after Act 1 (the wiki check's "manual").
   // 2026-12-22 (one-hand.ts).
-  { id: "cage.one-hand", text: "In some Unknown rooms everything is asleep and you get one hand. A card that frightens a thing wakes it, and noise does not. As your turn ends the door shuts as in any fight. Whatever bursts out hits you once, and so does the hardest of those awake outside. Then the room is over. It pays what its signs say for what you shut in, every sign you reach, and no other prize money or cards. Wake nothing and shut nothing in, and you have walked on." },
+  { id: "cage.one-hand", text: "In some Unknown rooms you get one hand, and everything outside your cage is asleep. A card that frightens a thing wakes it, and noise does not. As your turn ends the door shuts as in any fight. Whatever bursts out hits you once, and so does the hardest of those awake outside. Then the room is over. It pays what its signs say for what you shut in, every sign you reach, and no other prize money or cards. Frighten nothing, and you have walked on." },
   { id: "cage.win", text: "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. You then choose from one card more than your fullest cell held: two at least, five at most, and always three after a Hard fight or a boss. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Nothing gets out of a cell unless a thing says so on it, and that thing says what happens then." },
 ];
 
@@ -1191,6 +1186,8 @@ export type CageThing = {
   readonly panic: number;
   /** What it pushes the bars with in the cage: its push and its panic. */
   readonly push: number;
+  /** What of that is neither its own number nor its panic: each trophy's and card's part by its name, and its own rule's (`by` null). Absent with none. */
+  readonly pushed?: readonly { readonly by: string | null; readonly n: number }[];
   readonly inCage: boolean;
   /** How many times it got out of the cage this fight (its Cornered). */
   readonly out: number;
@@ -1376,6 +1373,8 @@ export function cageView(
     const held = s.foes?.[key(th.uid)]?.holds ?? [];
     if (held.length > 0) marks.push(netMark(held.map(port.cardName)));
     if (th.uid === doorman && waiting.length > 0) marks.push(doorsMark(waiting, walked));
+    const pushed: { readonly by: string | null; readonly n: number }[] = [];
+    const push = pushOf(s, port, ctx, th, (by, n) => void pushed.push({ by: by === "rule" ? null : by === "cage_match" ? cardDefOf(by).name : TROPHIES[by].name, n }));
     return {
       uid: th.uid,
       name: names.get(th.uid) ?? `thing ${th.uid}`,
@@ -1383,7 +1382,8 @@ export function cageView(
       nerve: th.nerve,
       fright: frightOf(s, th),
       panic: s.panic[key(th.uid)] ?? 0,
-      push: pushOf(s, port, ctx, th),
+      push,
+      ...(pushed.length === 0 ? {} : { pushed }),
       inCage: inCage(s, th.uid),
       out: s.cornered[key(th.uid)] ?? 0,
       marks,
@@ -1625,6 +1625,9 @@ export function rungPays(r: Pick<RungView, "pays" | "n" | "trophies">): string {
   }
 }
 
+/** What the door costs him with one more in the cage (one-hand.ts `OneMore`): nothing, health to hold it, or a burst he cannot hold. */
+export const oneMoreCosts = (costs: number | null): string => (costs === 0 ? "Your bars would hold it." : costs === null ? "Your bars would not hold it, and nor could you." : `Your bars would not hold it: ${costs} health to hold the door, or the cage bursts.`);
+
 /** A one-hand room in the text game: that it is one, who sleeps, and each sign with whether it is reached. */
 function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
   const now = (r: RungView): string => (r.now === "got" ? " Yours." : r.now === "held" ? " Yours if the door shuts." : "");
@@ -1632,10 +1635,11 @@ function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
     `  One hand, and the room is over.${v.asleep.length === 0 ? "" : ` Asleep, and hitting nobody unless a card of yours frightens them: ${nameList(v.asleep.map(name))}.`}`,
     ...(v.behind.length === 0 ? [] : [`  Awake, but only the hardest of those left outside hits you: ${nameList(v.behind.map(name))}.`]),
     ...v.rungs.map((r) => {
-      const asks = r.heads === undefined ? (r.on === null || r.on === undefined ? "Shut in" : `Shut in ${name(r.on)}`) : `Shut in ${numberWord(r.heads)}`;
+      const asks = r.push !== undefined ? `Shut the door on a push of ${r.push}` : r.heads === undefined ? (r.on === null || r.on === undefined ? "Shut in" : `Shut in ${name(r.on)}`) : `Shut in ${numberWord(r.heads)}`;
       return `  ${asks}: ${rungPays(r)}.${now(r)}`;
     }),
     ...v.rungs.flatMap((r) => (r.trophies ?? []).map((t) => `  ${t.name}: ${t.text}`)),
+    ...v.more.flatMap((x) => (x.wins.length === 0 ? [] : [`  With ${name(x.uid)} in the cage too: ${nameList(x.wins.map((i) => rungPays(v.rungs[i]!)))}. ${oneMoreCosts(x.costs)}`])),
   ];
 }
 

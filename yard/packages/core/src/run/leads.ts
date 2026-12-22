@@ -7,6 +7,7 @@ import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { DealtJob, OpenLead, RunState } from "../state.ts";
+import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow, rollFrom } from "../rng.ts";
 import { caseDef, leadDef } from "../engine/lookup.ts";
@@ -485,6 +486,27 @@ function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) =>
 
 const leadIdOf = (l: LeadDef): string => l.id;
 
+/** `n` of the leads the days still to come may bring, to pick one from (`RewardGrant` nextLead); none when no day brings another. */
+export function leadsToCome(game: Game, run: RunState, key: RngKey, n: number): LeadId[] {
+  const more = joinDays(game).some((d) => d > run.day && d !== MIDPOINT_DAY && lastOpenTo(game, run, d, lastFreeDay(game, run)) !== null);
+  const out: LeadId[] = [];
+  while (more && out.length < n) {
+    const next = drawLead(game, { ...run, offered: [...run.offered, ...out] }, (pool) => rollFrom(run, key, pool.filter((l) => !out.includes(l.id)), leadIdOf));
+    if (next === null) break;
+    out.push(next.id);
+  }
+  return out;
+}
+
+/** The lead you picked to come next, if it still can. */
+function pickedLead(game: Game, run: RunState): LeadDef | null {
+  const id = run.nextLead;
+  delete run.nextLead;
+  if (id === undefined || run.offered.includes(id) || run.leads.some((l) => l.lead === id)) return null;
+  const lead = leadDef(game.content, id);
+  return routeCases(lead).some((c) => caseIsPlayable(game, run, c)) ? lead : null;
+}
+
 /** Rules 116 and 117: follow-ups, the hot tip's elite among them, do not count toward the cap of 4. */
 export function capped(game: Game, run: RunState): OpenLead[] {
   return run.leads.filter((open) => open.tip !== true && leadDef(game.content, open.lead).kind !== "followUp");
@@ -541,7 +563,7 @@ export function newLeadArrives(sim: Sim): void {
     lead =
       due !== null && !run.offered.includes(due)
         ? leadDef(game.content, due)
-        : drawLead(game, run, (pool) => rollFrom(run, rngKeys.lead(run.act, day), pool, leadIdOf));
+        : (pickedLead(game, run) ?? drawLead(game, run, (pool) => rollFrom(run, rngKeys.lead(run.act, day), pool, leadIdOf)));
   }
   if (lead === null) return;
   if (capped(game, run).length >= game.content.economy.leadCap) {
@@ -791,7 +813,8 @@ export function rewardOf(game: Game, run: RunState, kase: PaidCase, soured: bool
     joined ||= joins;
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
-  return { ...goldPay(tierGold(game, run, kase.tier, kase.goldTimes, stop?.gold)), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes };
+  const heard = kase.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "nextLead" ? [grantText(game.content, op.grant)] : []));
+  return { ...goldPay(tierGold(game, run, kase.tier, kase.goldTimes, stop?.gold)), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes, ...(heard.length === 0 ? {} : { gives: heard }) };
 }
 
 /** A take's one choice in words: "a card of 5: a power, a rare and 3 at elite odds". */
@@ -817,7 +840,7 @@ export function payText(game: Game, pay: LeadPay, more: readonly string[] = []):
   // The game's own words for its money and its relic, "gold" and "relic" where it gives none (ask beast T4-money-words).
   const w = wordsOf(game);
   const gold = pay.goldRange ?? pay.gold;
-  const parts = [...(gold === 0 && (pay.says !== undefined || pay.card || pay.relic) ? [] : [`${goldText(gold)} ${moneyWord(w)}${pay.upFront === true ? " as you take it" : ""}`]), ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? [pay.picks === undefined ? "a card" : `${pay.picks} cards`] : []), ...(pay.owes === undefined ? [] : ["a favor"]), ...(pay.gives ?? []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
+  const parts = [...(gold === 0 && (pay.says !== undefined || pay.card || pay.relic || pay.gives !== undefined) ? [] : [`${goldText(gold)} ${moneyWord(w)}${pay.upFront === true ? " as you take it" : ""}`]), ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? [pay.picks === undefined ? "a card" : `${pay.picks} cards`] : []), ...(pay.owes === undefined ? [] : ["a favor"]), ...(pay.gives ?? []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
   return parts.length < 2 ? (parts[0] ?? "nothing") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
 }
 

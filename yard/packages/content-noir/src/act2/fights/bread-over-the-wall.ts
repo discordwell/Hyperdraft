@@ -47,7 +47,7 @@ export const breadOverTheWall: Fight = {
       step(ALL, "Every loaf", [...over(LOAVES - FED)], { at: 0.24, pose: "boot", faces: "left", subject: { thing: "the wall", at: 0.1 } }),
     ),
     // Open once enough of it is over (mechanics case/rooms/act2/bread.ts).
-    optional: { key: stepKey("walk_away"), name: "Walk away", goal: symbols(1, "boot", "lens", "lips", "key", "book"), reward: [{ op: "getOut", paid: true }], does: "you go, and they eat what they have" },
+    optional: { key: stepKey("walk_away"), name: "Walk away", goal: symbols(1, "boot", "lens", "lips", "key", "book"), reward: [{ op: "getOut", paid: true }], does: "you go, and they eat what they have", asked: true },
     rival: null, onClose: [], followUps: [],
     pays: [
       { when: [{ cond: "stepDone", step: ALL }], says: "Every loaf over", gold: { min: 10, max: 16 }, card: true, owes: LOCAL_12 },

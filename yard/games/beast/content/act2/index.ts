@@ -87,7 +87,7 @@ export type Piece = {
   readonly hides?: readonly ActTwoThingKey[];
   /** The things that ask nothing of their own in it (mechanics/types.ts `CaseData.plain`). */
   readonly plain?: readonly ActTwoThingKey[];
-  /** The room is one hand long, and which of the two it is (content/one-hand.ts). */
+  /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
   /** Only the front one strikes on turn one: the ones behind it wait the turn out and then keep their order (things.ts `ThingTwo.waits`). */
   readonly inTurn?: true;
@@ -122,7 +122,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // Clerks in the drawers: one shows, one hides in its drawer.
   { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["clerk", "clerk"], hides: ["clerk"] },
   // One hand long (content/one-hand.ts): four asleep in the canteen queue.
-  { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["clerk", "lab_rat", "security", "quiet"] },
+  { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["specimen", "clerk", "lab_rat", "security"] },
   // The thing at the head of the table, and the clerk who takes the minutes. 2026-12-22: its first move called him in, and 33
   // of the players' 76 Hard runs shut it in before that, and 36 paid nothing for the room. He is there from the start now,
   // so on turn one he cuts for the aimed cards the Head leaves in the hand: on the same boards the room costs 4 health more.
@@ -137,7 +137,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // The thing in the white room with its tally, and one of Lab Four's small things come to wait with it.
   { key: "a2_white_room", scene: "a2-white-room", kind: "odd", things: ["white", "specimen"] },
   // One hand long: three asleep on the post.
-  { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "typewriter", "head"] },
+  { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "lab_rat", "head"] },
   // Row 4. The typewriters on her row, and a clerk filing what they type.
   { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "clerk", "typewriter"] },
   // What eats every sound, and two of Lab Four's small things hiding behind it.

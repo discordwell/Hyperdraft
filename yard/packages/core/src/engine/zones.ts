@@ -158,6 +158,23 @@ export function toDiscard(es: EncSim, uid: CardUid): void {
   move(es, uid, "discard", () => piles.discard.push(uid) - 1);
 }
 
+/** Cards are spent: counted for the case, and kept in mind for the turn after (the `takeBack` operation). */
+export function noteSpent(es: EncSim, uids: readonly CardUid[]): void {
+  if (uids.length === 0) return;
+  es.enc.spent = (es.enc.spent ?? 0) + uids.length;
+  es.enc.turnState.spentNow = [...(es.enc.turnState.spentNow ?? []), ...uids];
+}
+
+/** A step of the case filled: the cards whose face says so come back from the discard pile and cost nothing (content CardFace.returns), as far as the hand has room. */
+export function comeBackOnStep(es: EncSim): void {
+  const { piles } = es.enc;
+  for (const uid of piles.discard.filter((u) => faceOf(es.game, es.run, u)?.returns === "stepFilled")) {
+    if (piles.hand.length >= es.game.content.economy.handCap) return;
+    toHandOrDiscard(es, uid);
+    piles.hand.find((h) => h.uid === uid)!.free = true;
+  }
+}
+
 /** Rule 6 as V13 extends it: a card Exhausted from the hand by an effect, until the encounter ends. */
 export function toExhausted(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;
