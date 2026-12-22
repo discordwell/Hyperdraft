@@ -47,11 +47,9 @@ export const WORDS = {
     },
   },
 }
-
-/** Which words of a text are new against the old one: [[word, new]]. */
-export function fresh(was, is) {
-  const a = was.split(' '), b = is.split(' '), L = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0))
-  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1])
-  const out = []; for (let i = 0, j = 0; j < b.length;) { if (i < a.length && a[i] === b[j]) { out.push([b[j++], false]); i++ } else if (i < a.length && L[i + 1][j] >= L[i][j + 1]) i++; else out.push([b[j++], true]) }
-  return out
+/** The three that say the same every time. */
+export const PLACES = {
+  wreck: ["A wreck", "She has been frozen in for longer than anybody has been afloat. One thing lies near the door.", "To look further in costs her districts, and they are not mended by it."],
+  quiet: ["Quiet water", "Nobody is out here. She can lie still for a day."],
+  works: ["The Works", "It is aboard. Somebody lives in every machine she has, and goodwill is what they will still let you do."],
 }

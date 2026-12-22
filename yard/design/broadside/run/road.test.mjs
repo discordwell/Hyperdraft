@@ -3,9 +3,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
-import { road } from './road.mjs'
+import { fresh, road } from './road.mjs'
 import { FIGHT, HARD, LAMP, LIGHTS, QUIET, STOPS, TAKEN_BACK, WRECK } from './table.mjs'
-import { fresh, WORDS as SAID } from './words.mjs'
+import { WORDS as SAID } from './words.mjs'
 
 const TOYS = ['fullside', 'sixsides', 'shadow'], ROADS = 200, MOST = 6000
 const toys = await Promise.all(TOYS.map(async (id) => ({ id, rules: await import(`../grid/${id}/rules.mjs`), words: (await import(`../grid/${id}/words.mjs`)).WORDS })))
