@@ -600,13 +600,31 @@ def _unstand(d: Duel, cid: str) -> None:
         d.standing = [s for s in d.standing if s[0] != cid]
 
 
-def land(d: Duel, seat: int, cid: str, pos: str, how: str) -> Optional[Mon]:
-    """Put a monster on ``seat``'s field; it must have left where it was. None when there is no place."""
+COLUMNS = (2, 1, 3, 0, 4)  # where each place of a row lies on the table, from the left: the first card stands in the middle
+
+
+def next_places(row: list, down_first: bool = False) -> tuple[int, int]:
+    """Where the next card from the hand comes to lie: face-up, and face-down, which is always further to the right. One of
+    them has the best place there is: the monster that stands up, or with ``down_first`` the card that is laid down. The same
+    place twice when only one is left, (-1, -1) when there is none."""
+    free = [i for i in range(len(row)) if row[i] is None]
+    way = -1 if down_first else 1
+    for i in free:
+        beside = [j for j in free if (COLUMNS[j] - COLUMNS[i]) * way > 0]
+        if beside:
+            near = min(beside, key=lambda j: abs(COLUMNS[j] - COLUMNS[i]))
+            return (near, i) if down_first else (i, near)
+    return (free[0], free[0]) if free else (-1, -1)
+
+
+def land(d: Duel, seat: int, cid: str, pos: str, how: str, at: int = -1) -> Optional[Mon]:
+    """Put a monster on ``seat``'s field, at the first place or at ``at``; it must have left where it was. None when there
+    is no place."""
     row = d.field[seat]
     if None not in row:
         return None
     m = Mon(cid, CARDS[d.name[cid]], d.owner[cid], pos, d.turn)
-    row[row.index(None)] = m
+    row[at if at >= 0 else row.index(None)] = m
     if pos != SET:
         forget(d, cid)
         stand(d, seat, cid)
@@ -1033,7 +1051,7 @@ def _begin(d: Duel, seat: int, cid: str, picks: tuple, how: str) -> None:
                     destroy(d, [old.id])
                 row[FIELD_SPELL] = b
             else:
-                row[row.index(None)] = b
+                row[next_places(row[:SLOTS], True)[0]] = b
         b.up, b.seen = True, ()
         if card.sub not in STAYS:
             d.spent.append(cid)
@@ -1157,7 +1175,7 @@ def begin_turn(d: Duel, seat: int) -> None:
     d.moment = d.attack = None
     d.flags = {k: v for k, v in d.flags.items() if v >= d.turn or v < 0}
     d.say("turn_begins", seat, d.turn)
-    for m in d.mons(seat):
+    for m in d.mons(0) + d.mons(1):  # theirs too: one that struck on its own turn may be yours before this one is over
         m.hits = 0
         if m.mark == -1:
             m.mark = 0
@@ -1402,14 +1420,14 @@ def _summon(d: Duel, seat: int, cid: str, picks: tuple) -> None:
     d.hand[seat].remove(cid)
     for t in picks:
         spend(d, seat, t)
-    land(d, seat, cid, ATK, "summon")
+    land(d, seat, cid, ATK, "summon", next_places(d.field[seat])[0])
     arrive(d, seat, (cid,), "tribute" if picks else "normal")
 
 
 def lay(d: Duel, seat: int, cid: str) -> None:
     """A spell or trap goes face-down on the field."""
     row = d.back[seat]
-    row[row.index(None)] = Back(cid, CARDS[d.name[cid]], d.owner[cid], False, d.turn)
+    row[next_places(row[:SLOTS], True)[1]] = Back(cid, CARDS[d.name[cid]], d.owner[cid], False, d.turn)
     d.say("lay", seat, cid)
 
 
@@ -1420,7 +1438,7 @@ def _set(d: Duel, seat: int, cid: str, picks: tuple) -> None:
         d.summoned = True
         for t in picks:
             spend(d, seat, t)
-        land(d, seat, cid, SET, "set")
+        land(d, seat, cid, SET, "set", next_places(d.field[seat])[1])
     else:
         lay(d, seat, cid)
 

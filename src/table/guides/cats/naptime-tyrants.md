@@ -30,4 +30,4 @@ Eclipse in your sunbeam costs 1 a cat. Lose the trick she leads, or move her wit
 - Naptime Denial: as hard as Couch Empire. The sunbeam pays 1, 2 with Loafington. Tabitha and the bowl instead, with the Doctor ready.
 - Snack Rush: their bowl is worth 3 a cat, your sunbeam with Loafington the same and never sick.
 - Shadow Cats: they see your hand. What you must not lose, lead early.
-- Greg's Diary: your good match; he is glad to lose and you do not mind.
+- Greg's Diary: about even; he is glad to lose and you do not mind.

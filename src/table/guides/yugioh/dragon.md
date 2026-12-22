@@ -1,18 +1,24 @@
 ## The plan
 
-Two speeds. Fast: Kaibaman gives himself up for a Blue-Eyes from your hand, the Chick for a Red-Eyes, on the turn they come if you like. Slow: Dragons die, Masked Dragon brings the next from the deck, and once five lie in your graveyard or on your side Dragon's Mirror makes them Five-Headed Dragon, 5000 ATK that only a LIGHT monster can destroy in battle.
+Throw Blue-Eyes away and get it back. The White Stone of Legend, discarded, fetches one from your deck; Trade-In turns one in hand into two cards; Monster Reborn, Call of the Haunted, Premature Burial and Decoy Dragon bring it out of the graveyard, and Ancient Rules plays it straight from your hand. The Dragons of 1800 and 1900 hold the field until then.
+
+Be quick: you win more of the short matches than of the long ones.
 
 ## What to keep
 
-A big dragon in hand is only as good as the card that brings it: Kaibaman, the Chick, Trade-In, or a discard followed by Call of the Haunted, Premature Burial or Monster Reborn. The White Stone of Legend is the best thing to throw away: it fetches a Blue-Eyes from wherever it goes to the graveyard, and Kaibaman or Trade-In uses that one the same turn. Hold Dragon's Mirror until their answers to a summon are gone: it costs you the whole graveyard.
+The White Stone of Legend and Bottomless Trap Hole in a first hand. Dragon's Mirror is the worst card there: it wants five Dragons on your side and in your graveyard, and late it is a 5000 attacker that only a LIGHT monster destroys in battle.
+
+Blue-Eyes in hand is only as good as the card that plays it or throws it away.
 
 ## Lines
 
-Discard Blue-Eyes to Graceful Charity or Lightning Vortex, then Call of the Haunted in the middle of their attack: 3000 ATK where they saw an empty field.
+Cards of Consonance on The White Stone of Legend: two cards, and a Blue-Eyes to your hand. Trade-In on that Blue-Eyes: two more, and now it lies where Decoy Dragon finds it.
 
-Masked Dragon set in defence: they attack, and another stands there. Three of them fill the graveyard by themselves.
+Decoy Dragon with a Blue-Eyes in the graveyard: when they attack it, the Blue-Eyes comes out and takes the attack.
 
-The White Stone set in defence: when they destroy it, a Blue-Eyes comes to your hand.
+Masked Dragon set in defence: they attack, and the next comes from the deck, an Exploder Dragon that takes its killer along or another Masked Dragon.
+
+Blizzard Dragon holds one monster of theirs still, every turn.
 
 Stamping Destruction with any Dragon in play: a card of theirs and 500.
 
@@ -20,12 +26,16 @@ Stamping Destruction with any Dragon in play: a card of theirs and 500.
 
 Spear Dragon has no defence at all once he has attacked.
 
-Call of the Haunted and Premature Burial take the dragon with them when they are destroyed.
+Call of the Haunted and Premature Burial take the Dragon with them when they are destroyed.
 
 ## Against Goat Control
 
-Thousand-Eyes wants one big target. Give it two, or pierce the sheep with Spear Dragon.
+They destroy Call of the Haunted and Premature Burial: do not lean on them here. Spear Dragon pierces the sheep.
+
+## Against Monarchs
+
+Bottomless Trap Hole for a king. The White Stone and Decoy Dragon are worth most here, because what a king destroys comes back.
 
 ## Against Burn
 
-Stamping Destruction for the locks. Do not attack with 3000 into a Magic Cylinder when 1900 will tell you whether it is there.
+Heavy Storm is the card you win with. Do not attack with 3000 into a Magic Cylinder when 1900 will tell you whether it is there.

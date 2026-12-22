@@ -7,7 +7,7 @@ import pytest
 
 from src.ai.core.fork import fork_for_seat
 from src.ai.yugioh import bot
-from src.ai.yugioh.port import HAND, PORT, SEATS, new_game
+from src.ai.yugioh.port import HAND, PORT, SEATS, DuelGame, new_game
 from src.cards.yugioh.core_decks import DECKS
 from src.engine import yugioh_core as Y
 from src.table.game import Setup
@@ -186,3 +186,77 @@ def test_a_sorcerer_does_not_banish_a_sheep_of_his_own():
     assert s.can("use", "Chaos Sorcerer", "Sheep Token")
     tried = [m[2] for m in bot.worth_trying(s.d, 0, s.moves()) if m[0] == "use"]
     assert tried == [("their Luster Dragon",)]
+
+
+def test_a_monster_that_struck_on_its_own_turn_may_strike_for_whoever_takes_it():
+    """Taken by Snatch Steal after it had attacked, it was refused: "It has attacked"."""
+    s = Scene(theirs=["Luster Dragon"], hand=["Snatch Steal"], first=1).do("attack", "their Luster Dragon").do("end")
+    s.do("play", "Snatch Steal", "their Luster Dragon")
+    assert s.can("attack", "their Luster Dragon")
+    s = Scene(mine=["Luster Dragon"], their_hand=["Snatch Steal"], hand=["Heavy Storm"]).do("attack", "Luster Dragon").do("end")
+    s.do("play", "their Snatch Steal", "Luster Dragon").do("end").do("play", "Heavy Storm")
+    assert s.at("Luster Dragon") == "field" and s.can("attack", "Luster Dragon")
+
+
+def test_whoever_is_attacked_may_call_nobody():
+    """Mystic Tomato fell while a 5000 had not struck yet, and every monster it could bring was the end."""
+    s = Scene(mine=["Mystic Tomato/def"], theirs=["Luster Dragon", "Five-Headed Dragon"], deck=["Sangan"], life=(2700, 8000), first=1)
+    s.do("attack", "their Luster Dragon", "Mystic Tomato")
+    assert s.options == {"Sangan", None}
+    assert s.pick().at("Sangan") == "deck" and s.asked == (1, "main")
+    s = Scene(mine=["Giant Germ"], theirs=["Luster Dragon", "Spear Dragon"], deck=["Giant Germ", "Giant Germ"], first=1)
+    s.do("attack", "their Luster Dragon", "Giant Germ").pick(*s.moves("pick")[0][2])
+    assert len(s.d.mons(0)) == 1 and None in s.options  # one came, and the next is asked for by itself
+    assert len(s.pick().d.mons(0)) == 1
+
+
+def test_an_empty_field_is_a_place_to_attack():
+    """So a monster dragged to their side strikes there, and is not asked whether it was to turn to defence."""
+    game = DuelGame(Scene(mine=["Luster Dragon"]).d)
+    moves = {m.kind: m.placement for m in HAND.legal(game, HAND.decision(game)) if m.source}
+    assert moves == {"attack": "foe", "turn": "turn"}
+
+
+def test_a_monster_lands_where_the_table_says():
+    """The place for attack always lies left of the place for face-down, and that is where the card goes."""
+    for standing in range(5):
+        row = ["Sangan", "Kuriboh", "Luster Dragon", "Spear Dragon"][:standing]
+        up, down = Y.next_places(Scene(mine=row, hand=["Mataza the Zapper"]).d.field[0])
+        assert Y.COLUMNS[up] < Y.COLUMNS[down] or standing == 4 and up == down
+        for verb, at in (("summon", up), ("set", down)):
+            assert Scene(mine=row, hand=["Mataza the Zapper"]).do(verb, "Mataza the Zapper").d.field[0][at].card.name == "Mataza the Zapper"
+        s = Scene(mine=["Sangan"], up=["The A. Forces"] * standing, hand=["The A. Forces"])
+        up, down = Y.next_places(s.d.back[0][:Y.SLOTS], True)
+        assert Y.COLUMNS[up] < Y.COLUMNS[down] or standing == 4 and up == down
+        new = s.d.hand[0][0]
+        assert s.do("play" if standing % 2 else "set", new).d.back[0][up if standing % 2 else down].id == new
+
+
+@pytest.mark.parametrize("mine, theirs, up, most", [
+    (["Sangan"], ["Luster Dragon", "Spear Dragon"], [], 900 + 1900),  # one falls, the other goes through
+    (["Sangan/def"], ["Luster Dragon", "Spear Dragon"], [], 1900 - 600 + 1900),  # the piercing one goes first
+    (["Marshmallon/set"], ["Luster Dragon"], [], 0),
+    ([], ["Mataza the Zapper", "Sangan/def", "Kuriboh/set"], [], 2 * 1300 + 1000),  # one that lies face-down is not known
+    ([], ["Goblin Attack Force", "Command Knight"], ["their The A. Forces"], 2300 + 1200 + 2 * 400 + 4 * 200),
+    ([], ["Luster Dragon"], ["Gravity Bind"], 0),
+    (["Sangan", "Sangan"], ["Black Luster Soldier - Envoy of the Beginning"], [], 4000),  # it strikes once more when one falls
+])
+def test_the_number_beside_a_life_is_what_the_attacks_then_do(mine, theirs, up, most):
+    """What the table says can be lost in battle, against every order of attacks played on the core."""
+    s = Scene(mine=mine, theirs=theirs, up=up)
+    assert GAME.board(DuelGame(s.d), "p1")["you"]["can_lose"] == most
+
+    def played(d: Y.Duel) -> int:
+        while d.ask is not None and d.ask.kind == "choice":
+            Y.take(d, d.ask.moves[-1])
+        best = 0 if d.over is None else 8000
+        for m in Y.moves(d) if d.over is None else ():
+            if m[0] == "attack" or m[0] == "turn" and d.mon(m[1]).pos == Y.DEF:
+                n = d.copy()
+                Y.take(n, m)
+                best = max(best, d.lp[0] - n.lp[0] + played(n))
+        return best
+
+    s.do("end")
+    s.d.plain = True
+    assert played(s.d) == most
