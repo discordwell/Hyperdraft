@@ -82,6 +82,8 @@ export const OVERLAYS = [
 
 /** The name somebody's own paintings go by, where it is not his id (assets/acts/ `painted`). */
 const PAINTED: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.painted ?? {}));
+/** The name a fight's own room goes by, where it is not the case's id (assets/acts/ `rooms`). */
+const ROOM_OF: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.rooms ?? {}));
 const paintingOf = (id: string): string => PAINTED[id] ?? id;
 const bodied: ReadonlySet<string> = new Set(BODIES);
 const faced: ReadonlySet<string> = new Set(FACES);
@@ -322,7 +324,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     // envelope): its picture is that plate's. Act 1 keeps its settings, where a district case has a picture of its own.
     const named = PLATE_ALIAS[c.place.plate] ?? c.place.plate;
     const parent = c.act > 1 ? (named === `bg/case/${c.id}` ? null : named) : s.place === "district" ? `bg/district/${s.district}` : named.startsWith("bg/case/") && named !== `bg/case/${c.id}` ? named : null;
-    rows.push(row({ key: `bg/case/${c.id}`, kind: "bgCase", contentId: c.id, file: `bg.case.${c.id}`, parent, standin: casePlateStandin(c.id, c.act), facing: "right", poseScale: 1, role: null, act: c.act }));
+    rows.push(row({ key: `bg/case/${c.id}`, kind: "bgCase", contentId: c.id, file: `bg.case.${ROOM_OF[c.id] ?? c.id}`, parent, standin: casePlateStandin(c.id, c.act), facing: "right", poseScale: 1, role: null, act: c.act }));
   }
   // The plates content names that are no case's own (Under Crown Hill, both its forms'; Ashworth's gate, the Act 3 painting).
   const named = [...new Set(cases.filter((c) => c.act > 1 && !own.has(c.place.plate) && c.place.plate.startsWith("bg/case/")).map((c) => [c.place.plate, c.act] as const).map(([k, a]) => `${k}@${a}`))].sort();

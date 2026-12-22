@@ -14,6 +14,8 @@ export type ActLook = {
   readonly paintedAs: Readonly<Record<string, string>>;
   /** By enemy or person id, the name his own paintings go by in the ask lists, where it is not his id. */
   readonly painted?: Readonly<Record<string, string>>;
+  /** By case id, the name its own room is painted under, where that is not the id (`bg.case.<name>`). */
+  readonly rooms?: Readonly<Record<string, string>>;
   /** By enemy id, how tall one stands beside the detective (1: as tall), where whose paintings he wears does not say. */
   readonly tall?: Readonly<Record<string, number>>;
   /** By person id, the enemy whose painting a bystander stands in where he has none of his own. */
