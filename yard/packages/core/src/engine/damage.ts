@@ -10,7 +10,7 @@ import type { Tuning } from "../content.ts";
 import type { UnitRef } from "../events.ts";
 import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
-import { enemyByUid } from "./lookup.ts";
+import { enemyByUid, enemyDef } from "./lookup.ts";
 import { settle } from "./encounter.ts";
 import { runAfterHit, runBeforeBlock } from "../mechanic.ts";
 
@@ -80,6 +80,14 @@ function statusesOfUnit(es: EncSim, unit: UnitRef): StatusStacks {
   return e === null ? es.enc.player.statuses : e.statuses;
 }
 
+/** The others who are the same man as this one (EnemyDef.shares), left to right. */
+export function twinsOf(es: EncSim, unit: UnitRef): UnitRef[] {
+  if (unit.unit === "player") return [];
+  const e = enemyByUid(es, unit.uid);
+  if (e === null || enemyDef(es.game.content, e.enemy).shares !== true) return [];
+  return es.enc.enemies.filter((x) => x.enemy === e.enemy && x.uid !== e.uid).map((x) => ({ unit: "enemy", uid: x.uid }));
+}
+
 /** Takes up to `n` HP from a unit, never below 0, and emits `hp` (with `by` where the loss names its source). Returns the HP lost. */
 function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleeding", by?: EffectSource): number {
   if (n <= 0) return 0;
@@ -118,6 +126,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
     es.log.emit({ e: "block", unit: target, delta: -absorbed, after: block - absorbed });
   }
   const lost = takeHp(es, target, passed - absorbed, "damage");
+  for (const twin of twinsOf(es, target)) takeHp(es, twin, lost, "damage");
   if (e === null && amount > 0) runAfterHit(es, { amount, attack, flags, source });
   settle(es);
   return lost;
@@ -130,7 +139,8 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
  */
 export function loseHp(es: EncSim, unit: UnitRef, n: number, by?: EffectSource): void {
   if (es.enc.outcome !== null || isGone(es, unit)) return;
-  takeHp(es, unit, n, "bleeding", by);
+  const lost = takeHp(es, unit, n, "bleeding", by);
+  for (const twin of twinsOf(es, unit)) takeHp(es, twin, lost, "bleeding", by);
   settle(es);
 }
 

@@ -210,6 +210,8 @@ export type EnemyDef = {
    * the case is done (engine/down.ts). Absent: beaten is beaten.
    */
   readonly getsUp?: { readonly after: number; readonly healthBps: Bps };
+  /** One of several who are the same man: health any of them loses, and a status any of them gets, all of his kind here lose and get. */
+  readonly shares?: true;
 };
 
 /** Rule 49. A Scene cannot be targeted. `null` pattern: the Scene does nothing. */
@@ -269,9 +271,17 @@ export type StepDef = {
   readonly onFill: Effect;
   /** Rule 141: progress at the start of the encounter for each set flag, capped at the step's size. */
   readonly startProgress: readonly { readonly flag: FlagId; readonly amount: number }[];
+  /**
+   * The step pays people off, one after another: each `each` symbols on it send one of these home for good, first whoever
+   * of them lies beaten. While one lies there a symbol counts as `down` of them. Absent: a plain step.
+   */
+  readonly payroll?: Payroll;
   /** Rules 141, 193: more start progress, after startProgress's; the step's whole start stays capped at its size. Absent: none. */
   readonly startFrom?: readonly StartFrom[];
 };
+
+/** Whom a step pays off (StepDef `payroll`), what one costs, and what a symbol is worth while one of them lies beaten. */
+export type Payroll = { readonly enemy: EnemyId; readonly each: number; readonly down: number };
 
 /**
  * Rules 44 and 142, a Rewrite told by what it does to the step it aims at, so one enemy type can aim at a different step
@@ -627,6 +637,8 @@ export type ActDef = {
    * waits meets harder people, not the same ones"), and rule 105 shows each on the leads that read it.
    */
   readonly calendar?: readonly { readonly from: number; readonly flag: FlagId }[];
+  /** Who stands in every ordinary case of the act once a flag is set, beside its own people (Strand put down: the whole precinct is after you). */
+  readonly joins?: { readonly flag: FlagId; readonly enemy: EnemyId };
   /**
    * Rule 186: the act's closing cutscene, played after its boss case's rewards and before the heal between acts; each
    * slot shows its first choice whose conditions hold (rule 105). The last act has none: its `ending` plays instead.

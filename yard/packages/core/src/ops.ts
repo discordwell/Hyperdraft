@@ -38,6 +38,8 @@ export type Count =
   | { readonly count: "statusStacks"; readonly status: StatusId; readonly target: SelOf<"chosen" | "player" | "subject"> }
   /** V4: enemies of any type on the board now. */
   | { readonly count: "enemies" }
+  /** Everybody beaten for good, or gone, in this fight. */
+  | { readonly count: "beaten" }
   /** V5: Paired cards in your hand (rule 93); a played card has left the hand. */
   | { readonly count: "pairedInHand" }
   /** V7: cards Exhausted this encounter (piles.exhausted). */
@@ -246,6 +248,12 @@ export type RewriteStepOp = { readonly op: "rewriteStep"; readonly step: StepRef
 export type AnySymbolOp = { readonly op: "anySymbol" };
 /** Rule 60: fills the rival meter when the acting actor is one the case names. */
 export type AdvanceOp = { readonly op: "advance"; readonly n: number };
+/**
+ * An arrest (Harrow's Lt. Strand): he closes a cuff on you at the end of a turn you played an Attack or put nothing on
+ * the case. With one on you spend one card a turn. The second ends the fight: its case closes and pays nothing, and you
+ * wake a day later with `heals` more health.
+ */
+export type CuffOp = { readonly op: "cuff"; readonly heals: number };
 /** Rule 143: never above the cap. A negative n in a passive drops Drunk, never below 0 (Breath Mints, 2026-12-03). */
 export type AddDrunkOp = { readonly op: "addDrunk"; readonly n: number };
 /** V36 (2026-12-04, Hair of the Dog): the leftmost card in your hand with dead symbols gets them back (rule 168). */
@@ -305,6 +313,7 @@ export type Op =
   | TakeAwayOp
   | GetOutOp
   | AnySymbolOp
+  | CuffOp
   | AddJunkOp
   | RewriteStepOp
   | AdvanceOp
@@ -337,7 +346,7 @@ const PASSIVE = [
 
 /** An enemy's intent's operations (a Scene's are these and `meter`). */
 const INTENT = [
-  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "mech", "if",
+  "attack", "damage", "gainBlock", "mend", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "cuff", "mech", "if",
 ] as const satisfies readonly OpKind[];
 
 /**

@@ -125,6 +125,8 @@ export const noirArt: GameArt = {
         return "arrive";
       case "flees":
         return "flee";
+      case "cuff":
+        return "cuff";
       case "junk":
         return "junk";
       case "card":
