@@ -1,6 +1,8 @@
 // Full Side on the table: what the shared table does not know, drawn over it. The rules say everything; nothing is worked out here.
 import { mountTable } from '../board/table.js'
+import { pictures, refresher } from '../board/refresher.js'
 import * as rules from './rules.mjs'
+import { lessons, where } from './lessons.mjs'
 import { WORDS } from './words.mjs'
 import CSS from './page.css'
 
@@ -36,7 +38,7 @@ function marks(t, future) {
 /** One gun: empty, open since it fired, laid and ready next turn, or ready. */
 function gun(t, g, struck, out) {
   const sc = t.scene
-  if (!g.id) { sc.high.poly(sc.poly(g.cell, 0.52), g.open ? '#ff6673' : '#0b1626', g.open ? 0.35 : 0.42, sc.UP + 0.3); if (g.open) t.tag(sc.flat(g.cell), sc.UP, 'open', 'bare'); return }
+  if (!g.id) { sc.high.poly(sc.poly(g.cell, 0.52), g.open ? '#ff6673' : '#0b1626', g.open ? 0.35 : 0.42, sc.UP + 0.3); t.tag(sc.flat(g.cell), sc.UP, g.open ? 'open' : g.gun, `bare${g.open ? ' open' : ''}`); return }
   const w = cards[g.id]
   t.tag(sc.flat(g.cell), sc.UP, `<i>${w.short ?? w.name}</i><b>${g.n}</b>${g.holds > 1 ? '<u></u>' : ''}`, `chip${g.laid ? ' laid' : ''}${struck ? ' struck' : ''}${out ? ' out' : ''}`).style.setProperty('--tone', w.tone)
 }
@@ -72,7 +74,7 @@ function land(what, d, t) {
       const n = d.lines.length
       d.lines.forEach((line, i) => { let left = d.some; const stops = d.does.filter((q) => q.t === 'hit' && Math.round(q.f * n) === i + 1).map((q) => { left = q.dmg ? Math.max(0, left - q.dmg) : 0; return { cell: q.cell, left } }); flies(t, { ...line, stops }, d.some, 300 + i * 200, 260) })
     }
-    if (d.do === 'turn' && d.id === 'me') { chips = []; t.root.querySelectorAll('.tag.chip,.tag.bare').forEach((e) => e.remove()) }
+    if (d.do === 'turn' && d.id === 'me') { chips = []; t.scene.high.clear(); t.scene.high.done(); t.root.querySelectorAll('.tag.chip,.tag.bare').forEach((e) => e.remove()) }
     return false
   }
   if (what === 'hit' && d.to === 'me' && d.card) {
@@ -85,4 +87,10 @@ function land(what, d, t) {
   if (what === 'hit' && d.to !== 'me') { if (d.stopped) t.fly(d.cell, `${d.stopped} is not enough`, 'weak'); return true }
   return false
 }
-window.table = mountTable(root, rules, WORDS, { marks, land })
+// ------------------------------------------------ before the first fight; afterwards it is in the menu
+const SEEN = 'broadside.fullside.refresher', seen = (set) => { try { if (set) localStorage.setItem(SEEN, '1'); return !!localStorage.getItem(SEEN) } catch { return false } }
+/** Whatever fight stood there stands there again. */
+const led = (show) => (t) => { const stood = t.guided ? null : t.state; show(t, () => { seen(true); t.begin(stood) }) }
+const options = { marks, land, refresher: led((t, back) => refresher(t, lessons, back, [['Where to be', () => pictures(t, 'Where to be', where, back)]])), where: led((t, back) => pictures(t, 'Where to be', where, back)) }
+const table = window.table = mountTable(root, rules, WORDS, options)
+if (!seen() && !location.hash.includes('fight')) options.refresher(table)
