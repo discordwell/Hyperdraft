@@ -898,10 +898,19 @@ export function ShedPair(props: { readonly copies: readonly { readonly up: CardF
   );
 }
 
+/** Whether a stop on the line gave the work on her cards (core `StudyView.does`), which is then not done in the engine shed. */
+const givenWork = (o: Observation): number | null => (o.screen.view === "study" && o.screen.does === "upgrade" ? o.screen.left : null);
+/** The heading over the cards to work on: the engine shed's, or what a stop gave. */
+export function shedHead(o: Observation): string {
+  const n = givenWork(o);
+  return n === null ? W.dayOffName.study : n > 1 ? `Pick up to ${n} cards to upgrade` : "Pick a card to upgrade";
+}
+
 /** Whether the shed's way out goes back to Water's choice (core `StudyView.back`: nothing made better yet), and the words on it. */
 export function shedOut(o: Observation): { readonly word: string; readonly tip: TipWords; readonly back: boolean } {
   const back = o.screen.view === "study" && o.screen.back === true;
-  return back ? { word: "BACK", back, tip: { title: "Back", line: "Back to the water, with nothing made better." } } : { word: "DONE", back, tip: { title: "Done", line: `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` } };
+  if (back) return { word: "BACK", back, tip: { title: "Back", line: "Back to the water, with nothing made better." } };
+  return { word: "DONE", back, tip: { title: "Done", line: givenWork(o) === null ? `${W.finishUpgrades[0]!.toUpperCase()}${W.finishUpgrades.slice(1)}, and roll on.` : "Keep the rest as they are, and roll on." } };
 }
 
 /**
@@ -929,7 +938,7 @@ export function Shed(props: Props) {
   return (
     <Page {...props} region="shed">
       <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)", flex: "none" }}>
-        {W.dayOffName.study}
+        {shedHead(o)}
       </h2>
       <PileRows zone={ZONE.shed} laid={laid} gap={SHED_GAP} rowGap={SHED_ROW_GAP}>
         {(i) => {
