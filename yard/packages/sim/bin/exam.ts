@@ -9,7 +9,8 @@
 //   --out DIR       where all of it goes, outside any checkout: a person's play is theirs, and the repository is public.
 //                   EXAM.md is the page, more.md the numbers behind it, bare/ what is played and its rows
 //   --game ID       only this game; repeatable
-//   --player P      a player to examine: any of play-build.ts, or told: the strongest, told what each card is worth on that
+//   --player P      a player to examine: any of play-build.ts (--player="--bot t2" for one that begins with a flag), or told:
+//                   the strongest, told what each card is worth on that
 //                   build by a table that some 400 quick runs make. Repeatable (default: strongest and told)
 //   --deck-runs N   runs of each player on each build, about: each start is played as often as that takes (default 40)
 //   --minutes M     for all of it. When the time is up it says what it has, and how much of the exam that is. Run again,
@@ -91,7 +92,10 @@ async function readRuns(runs: string, out: string, games: readonly string[], wor
   const [titles, names]: [Record<string, string>, Record<string, string>] = [{}, {}];
   let unread = not;
   for (const k of kept) {
-    if ("why" in k.read) continue;
+    if ("why" in k.read) {
+      console.error(`run ${k.run.slice(0, 10)} is left out: ${k.read.why}`);
+      continue;
+    }
     const { facts: f, commit: on } = k.read;
     if (games.length > 0 && !games.includes(f.game)) continue;
     const { commit, content } = await buildOf(f.game, on);
