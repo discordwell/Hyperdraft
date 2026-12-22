@@ -27,7 +27,7 @@ fires a full side at something that isn't an enemy, and there is a sunrise.
 | The rule | The reason |
 |---|---|
 | She starts ponderous | One fire of twelve, a wheel nobody living has turned, and forty million people who had stopped leaning |
-| She grows | Each lamp gives her fires back: one, four, eight, twelve. Everybody she beats is picked up and moves in, with what they know. And there is the Order Book: orders nobody has given for centuries, one page at a time |
+| She grows | A cold engine can be lit from a lamp. She leaves each one with more fires than she came with: one, four, eight, twelve. Everybody she beats is picked up and moves in, with what they know. And there is the Order Book: orders nobody has given for centuries, one page at a time |
 | Every new way to move costs something odd | In nine hundred years people have built a life inside every machine she has. To use it again, somebody gives something up |
 | Nobody else has one | Everything that could have gone into a second one went into her |
 | What comes against her is small, quick and new | It was all built since, from what was left, in the dark |
@@ -84,6 +84,8 @@ and chain aboard for thirty-six generations and never been asked to move one.
 *Wants* to see both ends of her at once. It can't be done; there has never been enough light. *Talks* fast, and is exact about size, because it is the only way to tell anybody.
 "I've been flying for ten minutes and it's still you."
 
+The four names go with the posts. There has always been an Una Hale in the Works, so there is one after a defeat, too.
+
 Below them are the places, which answer in their own names: the wheelhouse, the fires, the port pipes, the starboard ports.
 
 **The last picture pays all four.** Everything the Keepers oiled worked. Teo has heard them all, and doesn't ask to do it
@@ -96,7 +98,7 @@ Kit can see both ends. Then Una: "They'll want lighting again one day. We'd bett
 - One dry line in four at most, and always from somebody at work. Nothing about her is a joke.
 - Size is said by comparison, never by a word for big: a day's walk, a hill, how long a boat has been flying.
 - No thee and thou, no Latin, no prophecy, nobody chosen. No church: she is a concert hall and a lighthouse, not a temple. Nothing rots, bleeds or worships.
-- She is "she" and "the Ship". Nobody aboard says her name, because nobody has read it: it stands on her bow in letters taller than a hill, and Kit spells it out a letter at a time, one each boat, and is done about when the first lamp is lit.
+- She is "she" and "the Ship". Nobody aboard says her name, because nobody has read it: it stands on her bow in letters taller than a hill, and Kit spells it out from the boat, one letter a fight. Eleven letters, and it is out before the end of the road.
 - Ours alone: no word, name or shape of Battlefleet Gothic, Warhammer or Games Workshop. The orders were checked against the usual ones of that game and share none of their wording.
 
 ## 5. Her name
