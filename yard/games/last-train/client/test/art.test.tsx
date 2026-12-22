@@ -12,7 +12,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameShape, Skin } from "../../../../packages/shell/src/game.ts";
-import { SAVE_REFUSED } from "../../../../packages/shell/src/game.ts";
+import { SAVE_REFUSED, introScreens } from "../../../../packages/shell/src/game.ts";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { NO_PAST } from "../../../../packages/shell/src/session/past.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -33,6 +33,9 @@ import { FRAMES, SCREENS, jobsOf, missingScreens } from "../../art/screens.ts";
 import { FINAL_NAMES, HERO_ART, LOGO, aspectOf, art, figureUrl, finalUrl, hasOwnCar, paintedId, sentShare, stage, standInKind } from "../art.tsx";
 import { drawnTrucks } from "../drawn.tsx";
 import { SHELL_GLYPHS, glyphs } from "../glyphs.tsx";
+import { INTRO } from "../intro.ts";
+import type { Staging } from "../staged.tsx";
+import { Front, STAGINGS, actStaging, painted } from "../staged.tsx";
 import { GLYPHS, type Model } from "../shape.tsx";
 import { SIZES } from "../sizes.tsx";
 import { ALL_INKS, INK, NIGHT, PAINT, RARITY, nightLine, skins } from "../skin.tsx";
@@ -473,6 +476,30 @@ describe("the skin", () => {
       .filter((rel) => !/(^|\/)skin[^/]*\.tsx?$/.test(rel) && !/(^|\/)skin\//.test(rel))
       .flatMap((rel) => readFileSync(join(YARD, rel), "utf8").split("\n").flatMap((line, i) => (COLOUR.test(line) ? [`${rel}:${i + 1}: ${line.trim()}`] : [])));
     expect(bad).toEqual([]);
+  });
+});
+
+describe("the story's paintings", () => {
+  // Regression (2026-12-22, the live build at his window and on a phone): the window cut them, the Devil's lifted hat on the desk, Clinker in half on a phone.
+  it("each stand whole in the window, and a place with the run's train on it fills it", () => {
+    const front = (s: Staging): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: { game: { art } } as unknown as Store<GameShape> }, createElement(Front, { s })));
+    const scenes = readdirSync(FINALS_DIR).filter((f) => /^panel\.(a[1-3]_|act3_).*\.webp$/.test(f)).map((f) => painted(`panel/${f.slice("panel.".length, -".webp".length)}`));
+    expect(scenes.length).toBeGreaterThanOrEqual(10);
+    for (const s of [...scenes, STAGINGS["a1-switch"]!]) {
+      const size = webpSize(readFileSync(join(FINALS_DIR, `${s.picture.replace("/", ".")}.webp`)))!;
+      expect(front(s), s.picture).toMatch(new RegExp(`width:min\\(100cqw, calc\\(100cqh \\* ${String(size.w / size.h).slice(0, 5).replace(".", "\\.")}`));
+    }
+    expect(front(actStaging("bg/steerworks/flats", []))).toContain("width:max(100cqw");
+  });
+});
+
+describe("the introduction's paintings", () => {
+  // Regression (2026-12-22, the live build at his window): the first one is wider than the plate, and its frame cut the first cow's tail off.
+  it("each stand in a frame of their own shape", () => {
+    for (const x of introScreens(INTRO)) {
+      const size = webpSize(readFileSync(join(FINALS_DIR, `${x.picture!.replace("/", ".")}.webp`)))!;
+      expect(x.aspect ?? 1672 / 941, x.picture!).toBeCloseTo(size.w / size.h, 2);
+    }
   });
 });
 
