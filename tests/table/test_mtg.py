@@ -641,6 +641,14 @@ def test_a_seat_that_can_only_end_its_turn_has_nothing_to_think_about():
     assert not seat.worth_thinking()
 
 
+def test_with_eight_cards_in_hand_a_line_still_ends_the_turn():
+    """A turn that ended in a discard was told as the discard alone, which nobody could play yet: to do nothing was never among the
+    lines, and with no time for others there was none (2026-12-22)."""
+    seat = chair({"board": ["Island"], "hand": ["Mountain"] + ["Nova Hellkite"] * 7, "library": ["Island"] * 9}, {}, at="main2")
+    lines = seat.match.rules.lines(seat.match.game, seat.seat, "mono_red_netdeck", 0.0, 1)
+    assert ["end", "choose"] in [[m.kind for m in line] for line in lines]
+
+
 def test_a_guest_is_not_asked_only_to_end_its_turn_after_a_look():
     """"That turned something up: look again", and "End turn" was all it could do: 21 calls of 644 (2026-12-22)."""
     seat = chair({"board": ["Island"] * 5, "hand": ["Quantum Riddler"], "library": ["Ugin, Eye of the Storms"] * 9}, {})

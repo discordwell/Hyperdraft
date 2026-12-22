@@ -336,10 +336,11 @@ def _by_hand(made: Sequence[tuple[str, Action]], placed: dict[str, str]) -> tupl
     for i, (kind, a) in enumerate(made):
         later = [b for _, b in made[i + 1:]]
         if kind == "main" and a.id == "pass":
-            if any(b.id != "pass" and (b.kind != "attack" or b.attackers) for b in later):
+            picked = [b for b in later if b.kind == "choose"]
+            if any(b.id != "pass" and (b.kind != "attack" or b.attackers) for b in later if b not in picked):
                 line += [_TO_COMBAT] if later[0].kind == "attack" and not later[0].attackers else []
-            else:
-                return (*line, _END)
+            else:       # what is left to choose comes with the end of the turn: what to discard down to seven
+                return (*line, _END, *picked)
         elif kind == "attack":
             line += _put(("send", "home"), placed, dict(zip(a.attackers, a.targets)))
             line.append(_GO)
