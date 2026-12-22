@@ -46,6 +46,7 @@ import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 import type { Family, PointCtx, Points, Quantity, TrophyRule, WordAct } from "./family.ts";
 import { acts, at as cageAt, famOf } from "./index.ts";
+import { withinPart } from "../parts.ts";
 
 // ---- the state ---------------------------------------------------------------------------------------------------------
 
@@ -156,7 +157,7 @@ function spill(p: PointCtx, from: number, past: number, card: number | null): nu
     let to: ThingView | undefined;
     for (const th of p.kit.loose()) if (th.uid !== from && th.left > 0 && (to === undefined || th.left < to.left)) to = th;
     if (to === undefined) break;
-    const took = p.port.loseNerveFrom(to.uid, rest, card);
+    const took = p.port.loseNerveFrom(to.uid, withinPart(p.s, p.port, to, rest), card);
     if (took <= 0) break;
     p.port.emit("dread:footage", took, to.uid);
     heard(p, to, took);
@@ -169,10 +170,11 @@ function spill(p: PointCtx, from: number, past: number, card: number | null): nu
  * Creeped Out lands n on a thing as Fright, credited to the card that gave it (LN115): its nerve first; what goes past
  * it goes on under Found Footage, makes no panic under Night Light, and is panic otherwise, as the cage's Fright is.
  */
-function land(p: PointCtx, uid: number, n: number, src: string): void {
-  if (n <= 0) return;
-  const th = p.port.things().find((x) => x.uid === uid);
+function land(p: PointCtx, uid: number, fright: number, src: string): void {
+  const th = fright <= 0 ? undefined : p.port.things().find((x) => x.uid === uid);
   if (th === undefined) return;
+  const n = withinPart(p.s, p.port, th, fright);
+  if (n <= 0) return;
   const card = cardOfSrc(src);
   const took = th.left > 0 ? p.port.loseNerveFrom(uid, n, card) : 0;
   let past = n - took;
