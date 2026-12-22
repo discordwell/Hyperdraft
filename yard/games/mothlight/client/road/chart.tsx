@@ -209,7 +209,7 @@ function Stop(props: { readonly stop: MapStopView; readonly map: MapView; readon
     {(gone || shown) && <span className="road-lamp" style={gone ? undefined : { opacity: 0.6 }} />}
     {open && <span className="road-ring" style={last ? { inset: "240px auto auto -1px", width: 60, height: 60 } : undefined} />}
     {!last && <Mark svg={gone ? MARKS["lamp"]! : markOf(s.kind)} size={size} style={{ filter: `drop-shadow(0 0 5px ${night(0.95)})` }} />}
-    {(open || met !== undefined) && <span className="road-word display" style={{ ...(last ? { top: 300, left: 29 } : {}), color: met === undefined ? "var(--pale)" : "var(--warm)" }}>{last ? props.words.title : word}</span>}
+    {(open || last || met !== undefined) && <span className="road-word display" style={{ ...(last ? { top: 300, left: 29 } : {}), color: met === undefined ? "var(--pale)" : "var(--warm)" }}>{last ? props.words.title : word}</span>}
   </>;
   return (
     <div {...over} style={{ display: "contents" }}>

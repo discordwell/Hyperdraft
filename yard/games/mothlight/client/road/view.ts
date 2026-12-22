@@ -2,7 +2,7 @@
 // run with its answers, what waits in the fights ahead, and the way kept for the last page.
 
 import type { CardFaceView, CardId, CaseId, Game, GameState, RelicId, RunState } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, caseAt, enemyDef, offerView, relicView, stopAt } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, bossCase, caseAt, enemyDef, offerView, relicView, stopAt } from "../../../../packages/core/src/index.ts";
 import type { AnswerView as Answers, Passed, Told } from "../../mechanics/road.ts";
 import { answersAt, carriedWords, choiceAt, choiceHere, lightRow, reachOf, roadOf, sees, wayOf } from "../../mechanics/road.ts";
 import { lanternOf } from "../../mechanics/wick.ts";
@@ -45,7 +45,10 @@ export function roadView(game: Game, state: GameState): RoadView {
   const map = run.map;
   const here = map === undefined ? null : stopAt(map);
   const choosing = state.screen.screen === "board" ? choiceHere(run, r) : null;
-  const known = map === undefined ? [] : map.stops.filter(stop => caseAt(map, stop) !== null && (stop.kind === LAST_STOP || map.taken.includes(stop.id) || sees(game, run, r, stop)));
+  const waits = (map?.stops ?? []).flatMap((stop): [string, CaseId][] => {
+    const fight = stop.kind === LAST_STOP ? bossCase(game, run) : map!.taken.includes(stop.id) || sees(game, run, r, stop) ? caseAt(map!, stop) : null;
+    return fight === null ? [] : [[stop.id, fight]];
+  });
   const last = run.lastEncounter;
   return {
     row: lightRow(run, r), reach: reachOf(lanternOf(run).lit), omens: carriedWords(r),
@@ -57,7 +60,7 @@ export function roadView(game: Game, state: GameState): RoadView {
         ...(relic === undefined ? {} : { relic: relicView(game, relic as RelicId) }),
       })) })),
     },
-    foes: Object.fromEntries(known.map(stop => [stop.id, names(game, caseAt(map!, stop)!)])),
+    foes: Object.fromEntries(waits.map(([stop, fight]) => [stop, names(game, fight)])),
     dark: Object.fromEntries((map?.stops ?? []).flatMap(stop => { const choice = stop.kind === "dark" && sees(game, run, r, stop) ? choiceAt(run, stop) : null; return choice === null ? [] : [[stop.id, choice.id]]; })),
     way: wayView(game, run), best: roadOf(run).best,
     lostTo: state.screen.screen === "over" && run.hp <= 0 && last !== null ? { foes: names(game, last.case), at: game.content.cases[last.case]?.name ?? "" } : null,

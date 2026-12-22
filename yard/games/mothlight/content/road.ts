@@ -100,7 +100,7 @@ const answer = (id: string, says: string, ...does: Change[]): Answer => ({ id, s
 export const choices: readonly Choice[] = [
   // Glass Harbour
   { id: "falselight", act: 1, name: "The False Light", lines: ["A fire on the rocks, lit to wreck ships.", "Nobody is watching it."], answers: [
-    answer("take", "Take its flame", lose(7), brighter(2)),
+    answer("take", "Take its flame", lose(5), brighter(2)),
     answer("rob", "Rob the camp", soot(1), gold(50)),
     answer("dry", "Dry your wings", heal(14)),
   ] },
@@ -110,8 +110,8 @@ export const choices: readonly Choice[] = [
     answer("candle", "Pay for the candle", gold(-30), brighter(2)),
   ] },
   { id: "gap", act: 1, name: "The Gap in the Wall", lines: ["The harbour wall is broken and the sea comes through.", "Something your size would fit."], answers: [
-    answer("stand", "Stand in the gap", most(-8), { do: "everyBetter", card: "fold" }),
-    answer("stone", "Carry a stone away", lose(6), uncommon("guard")),
+    answer("stand", "Stand in the gap", most(-12), { do: "everyBetter", card: "fold" }),
+    answer("stone", "Carry a stone away", lose(4), uncommon("guard")),
     answer("swim", "Swim through", sail),
   ] },
   { id: "fire", act: 1, name: "The Beach Fire", lines: ["Driftwood, still burning, and no one near.", "It has almost run out of things to eat."], answers: [
@@ -121,7 +121,7 @@ export const choices: readonly Choice[] = [
   ] },
   { id: "cat", act: 1, name: "The Harbour Cat", lines: ["She has a feather in her mouth.", "It is one of yours."], answers: [
     answer("back", "Take it back", lose(8), { do: "card", plan: "wing", rarity: "uncommon", better: true }),
-    answer("follow", "Follow her home", omen(1, { foes: { flame: 3 } }), gold(50)),
+    answer("follow", "Follow her home", omen(1, { foes: { flame: 3 } }), gold(45)),
     answer("play", "Play with her", out, better(2)),
   ] },
   { id: "net", act: 1, name: "The Stinging Net", lines: ["A net full of jellyfish, and something bright under them.", "They are still alive."], answers: [
@@ -141,9 +141,9 @@ export const choices: readonly Choice[] = [
     answer("oars", "Take the oars", lose(4), sail),
   ] },
   { id: "hermit", act: 2, name: "The Hermit", lines: ["A crab living in a church bell. It keeps a spare.", "It would like to swap."], answers: [
-    answer("spare", "Wear the spare", soot(2), most(10)),
-    answer("give", "Give it your shell", most(-10), relic),
-    answer("still", "Learn to stand still", lose(12), rare("guard")),
+    answer("spare", "Wear the spare", soot(2), most(12)),
+    answer("give", "Give it your shell", most(-13), relic),
+    answer("still", "Learn to stand still", lose(10), rare("guard")),
   ] },
   { id: "burnt", act: 2, name: "The Burnt Boat", lines: ["Someone burned this boat to keep warm.", "The strongbox did not burn."], answers: [
     answer("dig", "Dig it out", soot(2), relic),
@@ -153,7 +153,7 @@ export const choices: readonly Choice[] = [
   { id: "moths", act: 2, name: "The Little Ones", lines: ["A hundred small moths, all going to your lantern.", "They are cold."], answers: [
     answer("give", "Let them have it", out, rare("wing")),
     answer("fly", "Fly with them", lose(4), better(1), sail),
-    answer("keep", "Keep them off", lose(7), brighter(2)),
+    answer("keep", "Keep them off", lose(5), brighter(2)),
   ] },
   { id: "rope", act: 2, name: "The Bell Rope", lines: ["A rope comes up out of the water.", "Something below gives it a small pull."], answers: [
     answer("pull", "Pull back", omen(1, { foes: { flame: 3 } }), better(2)),
@@ -162,9 +162,9 @@ export const choices: readonly Choice[] = [
   ] },
   // Midnight Sound
   { id: "shark", act: 3, name: "The Old Shark", lines: ["It has followed your blood for three days.", "It is tired too."], answers: [
-    answer("bite", "Let it bite, once", lose(13), omen("beacon", { foes: { bleeding: 25 } })),
+    answer("bite", "Let it bite, once", lose(13), omen("beacon", { foes: { bleeding: 18 } })),
     answer("tooth", "Pull a tooth", most(-7), rare("brine")),
-    answer("throw", "Throw it a good card", { do: "burn", good: true }, omen(3, { foes: { bleeding: 9 } })),
+    answer("throw", "Throw it a good card", { do: "burn", good: true }, omen(3, { foes: { bleeding: 6 } })),
   ] },
   { id: "keeper", act: 3, name: "The Last Keeper", lines: ["He has kept one small light for forty years.", "\"Take it,\" he says, \"or let me sleep.\""], answers: [
     answer("take", "Take his light", soot(2), brighter(3)),
@@ -183,11 +183,11 @@ export const choices: readonly Choice[] = [
   ] },
   { id: "wake", act: 3, name: "The Ferry's Wake", lines: ["Warm water, and a smell of coal.", "She came this way an hour ago."], answers: [
     answer("after", "Go after her", lose(6), better(1), sail),
-    answer("light", "Light the way", lose(10), brighter(3)),
-    answer("search", "Search the wake", omen(2, { you: { draw: -1 } }), gold(75)),
+    answer("light", "Light the way", lose(7), brighter(3)),
+    answer("search", "Search the wake", omen(2, { you: { draw: -1 } }), gold(50)),
   ] },
   { id: "names", act: 3, name: "The Names on the Wall", lines: ["Every keeper left a name here, and one thing.", "There is room for yours."], answers: [
-    answer("card", "Leave a good card", { do: "burn", good: true }, relic),
+    answer("card", "Leave a good card", lose(8), { do: "burn", good: true }, relic),
     answer("gold", "Leave your gold", { do: "allGold", least: 60 }, better(3)),
     answer("name", "Leave only your name", heal(14)),
   ] },
@@ -197,5 +197,5 @@ export const choices: readonly Choice[] = [
 export const wreck: Omit<Choice, "act"> = { id: "wreck", name: "A Wreck", lines: ["The hold is still dry.", "You can carry one thing."], answers: [
   answer("first", "Take it", { do: "relic", pick: 0 }),
   answer("second", "Take it", { do: "relic", pick: 1 }),
-  answer("gold", "Take the gold", gold(70)),
+  answer("gold", "Take the gold", gold(90)),
 ] };
