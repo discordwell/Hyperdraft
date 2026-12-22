@@ -43,9 +43,10 @@ _ALWAYS = {
     "drink": "It heals {n} each time its attack does damage.", "claws when hurt": "Its attacks do {n} more damage while it is hurt.",
     "claws when new": "Its attacks do {n} more damage in the turn it comes to the front.",
     "small claws": "Small creatures' attacks do {n} more damage.", "all claws": "Your creatures' attacks do {n} more damage.",
-    "all hide": "Attacks do {n} less damage to your creatures.", "all free step": "Your creatures step back for free.",
+    "all hide": "Attacks do {n} less damage to your creatures.", "all free step": "Your creatures step back for free, and nothing holds them.",
     "dear step": "Stepping back costs {n} more light.", "hold foes": "The enemy in front cannot step back.",
-    "rooted": "The enemy cannot pull it off the front.", "leaves lights": "When it falls, the next one to come to the front gets its lights.",
+    "rooted": "The enemy cannot pull it off the front.",
+    "one feed": "While it is in front, neither side may feed more than one card a turn.", "leaves lights": "When it falls, the next one to come to the front gets its lights.",
     "dim": "When it falls, {n} candle fewer goes out.", "bench safe": "While it is in front, the enemy cannot hurt your bench.",
     "comes home": "When it falls, its card comes back to your hand and it leaves no ghost.",
     "feeds": "Each side may feed {n} more card a turn.", "ghost light": "A ghost gives {n} more light when it is eaten.",
@@ -140,13 +141,15 @@ def power(p: Power, of: str = KIN) -> str:
         return " ".join(table[d.op].format(n=d.n) for d in p.does)
     said = _sentence(p.does, p.aim or ("bench",) * 2)
     said = said[:1].lower() + said[1:]
-    return _WHEN[p.when] + (said if of != PLACE else said.replace("your bench", "the bench of whose turn it is"))
+    if of == PLACE:
+        return ("When a creature is laid: " if p.when == "laid" else _WHEN[p.when]) + said.replace("your bench", "the bench of whose turn it is")
+    return _WHEN[p.when] + said
 
 
 def attack_hit(a: Attack) -> str:
     """The damage in words, for an attack whose number is counted."""
     if a.hit == MIRROR:
-        return "As hard as the enemy in front could hit"
+        return "As hard as the hardest of theirs could hit, in front or on the bench"
     said = _n(a.hit, "damage")
     return f"{said}, {a.times} times" if a.times > 1 else said
 

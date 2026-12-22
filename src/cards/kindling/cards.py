@@ -132,9 +132,9 @@ small("quillkit", "Quillkit", S, 5, hit("Scratch", 0, 2), art=_r("isperilet"),
 grown("gatepaw", "Gatepaw", (S, S), ("quillkit",), 9, hit("Pounce", 2, 4), art=_r("isperatra"),
       powers=[always("all hide", 1)])
 vast("judge", "The Quiet Judge", (S, S, S, ANY), ("gatepaw",), 15, hit("Verdict", 4, Per(3, "foe size", 1)),
-     art=_r("isperia_supreme_judge_ex"))
+     art=_r("isperia_supreme_judge_ex"), powers=[always("one feed")])
 vast("nightreader", "Nightreader", (L, S, S, ANY), ("gatepaw",), 14, hit("Read Aloud", 3, Per(1, "hand", 2)),
-     art=_r("sphinx_of_magosi"), powers=[on("dawn", Do("draw", 1))])
+     art=_r("sphinx_of_magosi"), powers=[on("dawn", Do("draw", 1, when="bench"))])
 
 # ── The fen: leaf and moon ───────────────────────────────────────────────────
 _of("Fen", "moss")
@@ -173,7 +173,7 @@ _of("Hoods", "knack")
 small("snitch", "Snitch", M, 4, hit("Pickpocket", 0, 2, Do("steal", 0, "foe")), art=_r("dimir_cutpurse"))
 small("capelet", "Capelet", R, 5, hit("Boo", 0, 2), art=_r("lazlet"), powers=[once(Do("swap", 0, "target"), aim=("bench",))])
 grown("maskling", "Maskling", (R, M), ("snitch", "capelet"), 9, hit("Borrowed Face", 2, MIRROR), art=_r("lazander"))
-grown("dreamthief", "Dreamthief", (R, R), ("snitch", "capelet"), 8, hit("Doze", 2, 4), art=_r("notion_thief"),
+grown("dreamthief", "Dreamthief", (R, R), ("snitch", "capelet"), 8, hit("Doze", 2, Per(2, "haunts", 3)), art=_r("notion_thief"),
       powers=[once(Do("eat ghost"), aim=("any ghost",))])
 vast("nobody", "Nobody", (R, M, M, ANY), ("maskling", "dreamthief"), 13, hit("Forget", 4, 6, Do("shrink", 0, "foe")),
      art=_r("lazav_dimir_mastermind_ex"))
@@ -271,7 +271,7 @@ crystal("dawnglass", "Dawn Glass", E, S, art=_r("boros_blend_energy"))
 
 # ── Places: for both sides ───────────────────────────────────────────────────
 place("workshop", "Floating Workshop", R, always("feeds", 1), art=_r("niv_mizzets_tower"))
-place("stairtree", "Stairway Tree", L, on("dawn", Do("heal", 1, "bench")), art=_r("vitu_ghazi_the_city_tree"))
+place("stairtree", "Stairway Tree", L, on("laid", Do("light", 1, "self", L)), art=_r("vitu_ghazi_the_city_tree"))
 place("tangle", "The Tangle", L, always("ghost light", 1), art=_r("korozda_the_tangle"))
 place("moonhouse", "Moonless House", M, always("dear step", 1), art=_r("duskmantle_house_of_shadow"))
 place("redtent", "The Red Tent", E, always("small claws", 1), art=_r("rix_maadi_dungeon_palace"))

@@ -49,7 +49,7 @@ class Per:
 
 
 Amount = Union[int, Per]
-MIRROR = Per(1, "mirror")  # an attack as hard as the enemy in front could hit
+MIRROR = Per(1, "mirror")  # an attack as hard as the hardest of theirs could hit
 
 
 @dataclass(frozen=True)
@@ -198,6 +198,18 @@ class State:
 
     __slots__ = ("book", "sides", "turn", "active", "phase", "ending", "looking", "place", "seed", "winner", "cause",
                  "events")
+    book: Book
+    sides: list[Side]
+    turn: int
+    active: int
+    phase: str
+    ending: int
+    looking: tuple[Held, ...]
+    place: Optional[tuple[str, Card, int]]  # its id, the card, who laid it
+    seed: int
+    winner: Optional[int]
+    cause: str
+    events: Optional[list[dict[str, Any]]]
 
     def copy(self) -> "State":
         s = State.__new__(State)
@@ -280,6 +292,7 @@ def traits(st: State, b: Being) -> Traits:
         haunts = st.book.haunts
         found = _traits[key] = Traits([*b.form.powers, *(p for g in b.gifts for p in haunts[g].powers)])
         assert not any(p.when == "always" and p.does[0].op == "health" for p in b.form.powers)  # printed in its health
+        assert not any(d.op in AURAS for g in b.gifts for p in haunts[g].powers for d in p.does)  # ``aura`` asks the form alone
     return found
 
 
@@ -287,13 +300,21 @@ def own(st: State, b: Being, what: str) -> int:
     return traits(st, b).always.get(what, 0)
 
 
+#: what a creature gives to all of its side, or takes from the other
+AURAS = frozenset(("all claws", "small claws", "all hide", "all free step", "hold foes", "dear step", "feeds", "ghost light"))
+_auras: dict[Card, dict[str, int]] = {}
+
+
 def aura(st: State, side: int, what: str) -> int:
     """What a side's creatures and the place give all of that side."""
-    n, me = 0, st.sides[side]
-    if me.front is not None:
-        n = traits(st, me.front).always.get(what, 0)
-    for b in me.bench:
-        n += traits(st, b).always.get(what, 0)
+    n = 0
+    for b in st.sides[side].beings():
+        found = _auras.get(b.form)
+        if found is None:
+            held = Traits(b.form.powers).always
+            found = _auras[b.form] = {name: k for name, k in held.items() if name in AURAS}
+        if found:
+            n += found.get(what, 0)
     if st.place is not None:
         n += _placed(st.place[1]).get(what, 0)
     return n
@@ -394,10 +415,9 @@ def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None)
 
 
 def _mirrored(st: State, side: int) -> int:
-    """The hardest the enemy in front could hit, whatever lights it holds."""
-    foe = st.sides[1 - side].front
-    return max((amount(st, 1 - side, foe, a.hit) * a.times for a in foe.form.attacks if a.hit != MIRROR),
-               default=0) if foe else 0
+    """The hardest any of theirs could hit, whatever lights it holds, wherever it stands."""
+    return max((amount(st, 1 - side, b, a.hit) * a.times for b in st.sides[1 - side].beings() for a in b.form.attacks if a.hit != MIRROR),
+               default=0)
 
 
 def cost(st: State, side: int, b: Being, a: Attack) -> int:
@@ -415,7 +435,10 @@ def step_cost(st: State, side: int) -> int:
 def feeds(st: State, side: int) -> int:
     """How many cards a side may still feed this turn."""
     s = st.sides[side]
-    return s.feeds + aura(st, side, "feeds") - s.fed
+    able = s.feeds + aura(st, side, "feeds")
+    if able > 1 and any(x.front is not None and own(st, x.front, "one feed") for x in st.sides):
+        able = 1
+    return able - s.fed
 
 
 def fits(lights: tuple[str, ...], needs: tuple[str, ...]) -> bool:
@@ -565,7 +588,7 @@ def moves(st: State) -> list[Move]:
             foe = st.sides[1 - who]
             for n, a in enumerate(front.form.attacks):
                 if len(front.lights) >= a.cost:
-                    aims = [(t,) for t in aimed(st, who, a.aim, front)] if a.aim else []
+                    aims: list[tuple[str, ...]] = [(t,) for t in aimed(st, who, a.aim, front)] if a.aim else []
                     out += [Move("attack", front.id, t, n=n) for t in aims or [()]]
     out.append(Move("end"))
     return out
@@ -578,7 +601,7 @@ def why_not_step(st: State, side: int) -> str:
         return "One has stepped back this turn"
     if b.asleep:
         return "It is asleep"
-    if b.stuck or aura(st, 1 - side, "hold foes"):
+    if (b.stuck or aura(st, 1 - side, "hold foes")) and not aura(st, side, "all free step"):
         return "It is held fast"
     if len(b.lights) < step_cost(st, side):
         return f"Stepping back costs {step_cost(st, side)} of its lights"
@@ -647,7 +670,7 @@ def do(st: State, m: Move) -> None:
     side = st.sides[who]
     if kind == "take":
         chosen = next(h for h in st.looking if h[0] == m.source)
-        rest = [h for h in st.looking if h is not chosen]
+        rest = [h for h in st.looking if h[0] != m.source]
         st.looking, st.phase = (), "main"
         side.hand.append(chosen)
         side.deck[:0] = rest
@@ -664,6 +687,9 @@ def do(st: State, m: Move) -> None:
         st.tell("lay", side=who, id=b.id)
         if m.targets or not card.aim:
             _happen(st, who, b, "laid", m.targets)
+        for p in st.place[1].powers if st.place is not None else ():
+            if p.when == "laid":
+                run(st, who, b, p.does, ())
     elif kind == "feed":
         _feed(st, who, m)
     elif kind == "grow":
