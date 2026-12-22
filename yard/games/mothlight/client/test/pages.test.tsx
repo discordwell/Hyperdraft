@@ -5,6 +5,7 @@ import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import { pilesOf } from "../pages/deck.tsx";
+import { fight, play } from "../../test/table.ts";
 
 const out = sweep(client, game);
 
@@ -33,5 +34,12 @@ describe("a deck laid out in piles", () => {
     expect(piles.length).toBeLessThan(deck.length);
     expect(piles.flatMap((p) => p.uids).sort()).toEqual(deck.map((c) => c.uid).sort());
     expect(piles.find((p) => p.card.text === "Better.")?.uids).toEqual([first!.uid]);
+  });
+
+  // In a fight the bar counted Fireflies and Shadows among "every card you own" (2026-12-22).
+  it("holds no card that this fight made", () => {
+    const before = fight(["openjar", "wisp", "fold", "fold", "fold", "fold"]), after = play(before, "play:1", "play:2");
+    expect(client.engine.observe(after).run.deck.length).toBeGreaterThan(6);
+    expect(client.engine.observe(after).owned.map((c) => c.uid)).toEqual(client.engine.observe(before).run.deck.map((c) => c.uid));
   });
 });
