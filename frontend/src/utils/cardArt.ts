@@ -25,26 +25,6 @@ export const SET_CODE_TO_FOLDER: Record<string, { type: 'mtg' | 'custom'; folder
   SPM: { type: 'mtg', folder: 'spm' },
   TLA: { type: 'mtg', folder: 'atla' },
   FIN: { type: 'mtg', folder: 'ff' },
-  // Custom sets
-  TLAC: { type: 'custom', folder: 'penultimate_avatar' },
-  SPMC: { type: 'custom', folder: 'man_of_pider' },
-  FINC: { type: 'custom', folder: 'princess_catholicon' },
-  TMH: { type: 'custom', folder: 'temporal_horizons' },
-  FBM: { type: 'custom', folder: 'fae_but_mid' },
-  SWR: { type: 'custom', folder: 'star_wars' },
-  DMS: { type: 'custom', folder: 'demon_slayer' },
-  OPC: { type: 'custom', folder: 'one_piece' },
-  PKH: { type: 'custom', folder: 'pokemon_horizons' },
-  ZLD: { type: 'custom', folder: 'legend_of_zelda' },
-  GHB: { type: 'custom', folder: 'studio_ghibli' },
-  MHA: { type: 'custom', folder: 'my_hero_academia' },
-  LTR: { type: 'custom', folder: 'lord_of_the_rings' },
-  JJK: { type: 'custom', folder: 'jujutsu_kaisen' },
-  AOT: { type: 'custom', folder: 'attack_on_titan' },
-  HPW: { type: 'custom', folder: 'harry_potter' },
-  MVL: { type: 'custom', folder: 'marvel_avengers' },
-  NRT: { type: 'custom', folder: 'naruto' },
-  DBZ: { type: 'custom', folder: 'dragon_ball' },
 };
 
 /**

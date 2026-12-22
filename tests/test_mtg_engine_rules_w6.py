@@ -21,7 +21,7 @@ Each test builds a real ``Game`` and reads what a player meets.
 import asyncio
 
 
-from src.cards import ALL_CARDS
+from mtg_small_cards import CARDS
 from src.engine import AttackDeclaration, EventType, Game, PlayerAction
 from src.engine.types import CardType, Characteristics, ZoneType
 
@@ -35,7 +35,7 @@ def _game():
 
 
 def _put(game, player, name, zone=ZoneType.BATTLEFIELD):
-    card_def = ALL_CARDS[name]
+    card_def = CARDS[name]
     obj = game.create_object(name=card_def.name, owner_id=player.id, zone=zone,
                              characteristics=card_def.characteristics, card_def=card_def)
     if zone == ZoneType.BATTLEFIELD:
@@ -205,10 +205,10 @@ def test_lightning_helix_at_a_creature_that_leaves_does_nothing():
     target again, over the two players, and dealt 3 and gained 3 on that."""
     from src.engine import Event
     t = _table()
-    bear = t.card("src.cards.foundations", "Bear Cub", owner=t.opp)
+    bear = t.card("Bear Cub", owner=t.opp)
     t.lands("Mountain", 1)
     t.lands("Plains", 1)
-    helix = t.card("src.cards.murders_karlov_manor", "Lightning Helix", ZoneType.HAND)
+    helix = t.card("Lightning Helix", ZoneType.HAND)
     t.cast(helix, [bear.id])
     t.game.emit(Event(type=EventType.ZONE_CHANGE, payload={
         "object_id": bear.id, "from_zone_type": ZoneType.BATTLEFIELD, "to_zone_type": ZoneType.HAND}))
@@ -224,9 +224,9 @@ def test_get_lost_at_a_creature_that_leaves_makes_no_maps():
     the base too, whose second ask found no creature left to offer."""
     from src.engine import Event
     t = _table()
-    bear = t.card("src.cards.foundations", "Bear Cub", owner=t.opp)
+    bear = t.card("Bear Cub", owner=t.opp)
     t.lands("Plains", 2)
-    t.cast(t.card("src.cards.lost_caverns_ixalan", "Get Lost", ZoneType.HAND), [bear.id])
+    t.cast(t.card("Get Lost", ZoneType.HAND), [bear.id])
     t.game.emit(Event(type=EventType.ZONE_CHANGE, payload={
         "object_id": bear.id, "from_zone_type": ZoneType.BATTLEFIELD, "to_zone_type": ZoneType.HAND}))
 
@@ -245,11 +245,11 @@ def _doomsday_cast():
     t = _table()
     for player in (t.you, t.opp):
         for i in range(20):
-            t.any_card("Island" if i % 2 else "Swamp", ZoneType.LIBRARY, player)
+            t.card("Island" if i % 2 else "Swamp", ZoneType.LIBRARY, player)
         for _ in range(3):
-            t.any_card("Forest", ZoneType.HAND, player)
+            t.card("Forest", ZoneType.HAND, player)
     t.lands("Swamp", 6)
-    t.cast(t.card("src.cards.duskmourn", "Doomsday Excruciator", ZoneType.HAND))
+    t.cast(t.card("Doomsday Excruciator", ZoneType.HAND))
     t.resolve()
     return t
 
