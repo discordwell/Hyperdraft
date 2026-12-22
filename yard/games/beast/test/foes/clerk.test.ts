@@ -45,11 +45,13 @@ describe("the Clerk", () => {
   it("each Clerk cuts, one that hides too, and Block stops it", () => {
     const f = foeFight(["clerk", "clerk"], ["duck", "encore"], { hard: true, before: (es) => void Object.assign(es.enc, { caseId: pieceCaseId({ key: "a2_filing" }) }) });
     expect(f.things.map((_, i) => lineOf(f, i).marks.some((m) => m.id === "hiding"))).toContain(true);
-    const [bare, behind] = [f, playIn(f, 0)].map((g) => {
+    // Not `asShown`: what is lost to one that hides is not shown before.
+    const ended = (g: FoeFight): Told => {
       const ahead = shown(g).signs, end = press(g);
       expect(end.signs).toEqual(ahead);
       return end;
-    }) as [Told, Told];
+    };
+    const [bare, behind] = [ended(f), ended(playIn(f, 0))];
     expect(cuts(bare).map((x) => x.foe)).toEqual(f.things);
     // Duck's 5 Block stops both cuts of 2 for the one card left.
     const taken = (t: Told) => flat(t.events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount - e.absorbed] : [])).slice(0, 2);
