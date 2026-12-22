@@ -65,7 +65,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 - **One pointer acts at a time.** A board that listens to the pointer itself compares `pointerId`: on a phone another finger may rest on it.
 - **A deck running low** says "3 left" from five cards on, "Empty" at none, wherever a `<Pile>` shows it, and a move that would take its last card says so there (any element bound as `zone:you.library` or `zone:you.deck`).
 - **The reminder** stands over the end button (`.t-reminder`); where that covers something, move it in your CSS.
-- **The big button** by the hand is the move of kind `end`, `end_turn`, `pass` or `done`, or the only one that starts at nothing ("Let it hit", "Attack with two"). `endMove` picks another; `endWord` words it.
+- **The big button** by the hand is the move of kind `end`, `end_turn`, `pass` or `done`, or the only one that starts at nothing ("Let it hit", "Attack with two"). `endMove` picks another; `endWord` words it. Where a move takes one card of several (an opening hand swapped card by card), `gathers: { kind, word }` lets a click mark the cards, and the button then makes all of those moves and its own.
 - **A move nothing on your board leads to is offered in a panel by the frame**, so nobody is ever stuck. If you see that panel and did not mean it, a `Thing`, `Place` or `MoveButton` is missing.
 
 ## Beats: what happens inside one move

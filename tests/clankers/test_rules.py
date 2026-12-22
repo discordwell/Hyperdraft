@@ -148,6 +148,36 @@ def test_a_lattice_is_welded_on_their_robot_and_holds_it_until_it_is_covered_or_
     assert ("send", theirs.id) in C.moves(s)
 
 
+def test_a_robot_that_may_not_block_says_why(s):
+    held, tired, armed = stand(s, 1, "Smelter Frame", "Containment Lattice"), stand(s, 1, "Smelter Frame"), stand(s, 1, "Smelter Frame", "Riot Baton")
+    tired.ready = False
+    stand(s, 1, "Smelter Frame")
+    buzzer = stand(s, 0, "Magenta Buzzer")
+    C.do(s, ("send", buzzer.id))
+    C.do(s, ("fight",))
+    why = dict(C.refused(s))
+    assert why[("block", held.id)] == "Containment Lattice is on it"
+    assert why[("block", tired.id)] == "Exhausted"
+    assert why[("block", armed.id, buzzer.id)] == "Only a robot with no parts can block it"
+    assert not set(why) & set(C.moves(s))
+    assert all(C.label(s, m) for m in why)
+
+
+def test_the_blow_that_brought_the_loser_down_has_the_credit(s):
+    s.seats[1].life = 1
+    stand(s, 1, "Containment Sergeant")
+    wall, frame = stand(s, 1, "Embankment"), stand(s, 0, "Smelter Frame")
+    armed = stand(s, 0, "Smelter Frame", "Scout Drone")
+    wall.plus = 5
+    for r in (armed, frame):
+        C.do(s, ("send", r.id))
+    C.do(s, ("fight",))
+    C.do(s, ("block", wall.id, armed.id))
+    C.do(s, ("hold",))
+    assert s.seats[0].life < C.WORKSHOP
+    assert (s.winner, s.cause) == (0, "Smelter Frame")
+
+
 def test_a_drone_is_built_alone_climbs_on_and_is_a_part_again_when_it_breaks(s):
     drone, host = give(s, 0, "Tickle-Saw"), stand(s, 0, "Affection-Bot")
     C.do(s, ("build", drone))

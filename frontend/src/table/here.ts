@@ -55,6 +55,10 @@ export interface Play<B extends Board = Board> {
   beside: Move[] | null;
   /** Pointed out as the answer to what is asked, and not given yet: the same again, or the big button, does it. */
   marked: Move | null;
+  /** Marked for the move that takes one card of several (`GameModule.gathers`). */
+  gathered: ReadonlySet<string>;
+  /** Clicks and buttons that still wait for their turn. */
+  queued: boolean;
   /** The hand card under the pointer or finger. */
   raised: string | null;
   looking: Look | null;
@@ -72,6 +76,8 @@ export interface Play<B extends Board = Board> {
   open: (spot: Spot) => boolean;
 
   make: (move: Move) => void;
+  /** Make the gathered moves one after another, and then this one. */
+  makeAll: (then: Move) => void;
   /** Rest on a move's button: it is previewed until null. `was`: only if that is the one rested on, for a button that goes
    * away (a preview may take it off the board while another one is rested on). */
   rest: (move: Move | null, was?: Move) => void;
