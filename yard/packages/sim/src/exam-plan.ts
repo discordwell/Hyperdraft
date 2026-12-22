@@ -77,10 +77,10 @@ export const TRY = { runs: 20, from: 6000 } as const;
 export type Kind = { readonly id: string; readonly name: string; readonly cards: readonly string[] };
 export const armOf = (player: string): string => (player === "strongest" ? "plain" : player.replace(/^strongest /, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, ""));
 
-/** What a player held to a kind of deck is told: its cards before any other, the other kinds' never. */
+/** What a player held to a kind of deck is told: its cards before any other, the other kinds' never. No runs say so. */
 function kindList(kind: Kind, kinds: readonly Kind[], content: string): KnownCards {
   const others = kinds.flatMap((k) => k.cards).filter((id) => !kind.cards.includes(id));
-  return { v: 1, game: content, none: 0, worth: Object.fromEntries([...kind.cards.map((id) => [id, 1] as const), ...others.map((id) => [id, -1] as const)]) };
+  return { v: 1, game: content, runs: 0, none: 0, worth: Object.fromEntries([...kind.cards.map((id) => [id, 1] as const), ...others.map((id) => [id, -1] as const)]) };
 }
 
 const fileOf = (list: KnownCards): string => `c-${short(JSON.stringify(list))}.json`;
@@ -88,7 +88,7 @@ const fileOf = (list: KnownCards): string => `c-${short(JSON.stringify(list))}.j
 /** What a player set on a deck is told: the person's cards by weight, their rivals never, and the rest as it likes. */
 function listOf(deck: WonDeck, its: readonly string[], content: string): KnownCards {
   const worth = [...[...deck.cards].map(([id, c]) => [id, Math.max(0.01, Math.round(c.weight * 100) / 100)] as const), ...its.map((id) => [id, -1] as const)];
-  return { v: 1, game: content, none: 0, worth: Object.fromEntries(worth) };
+  return { v: 1, game: content, runs: 0, none: 0, worth: Object.fromEntries(worth) };
 }
 
 export type Asked = {

@@ -3,6 +3,7 @@
 // same on another machine that has the bare folder alone.
 
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -73,7 +74,7 @@ describe("the exam", () => {
     expect(tried).toHaveLength(40);
     expect(tried.some((x) => seeds.has(x.seed))).toBe(false);
     expect(new Set(held.map((x) => x.seed))).toEqual(seeds);
-    const won = (file: string): number => tried.filter((x) => x.player.includes(file) && x.result === "won").length;
+    const won = (file: string): number => tried.filter((x) => x.player.includes(createHash("sha256").update(text(file)).digest("hex").slice(0, 8)) && x.result === "won").length;
     const lists = readdirSync(join(dir, "kinds/bare/cards"));
     const text = (f: string): string => readFileSync(join(dir, "kinds/bare/cards", f), "utf8");
     const best = lists.find((f) => f.startsWith("c-") && text(f) === text(lists.find((k) => k.startsWith("k-"))!))!;

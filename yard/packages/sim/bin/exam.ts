@@ -44,6 +44,7 @@ import { PLAYED, bestKind } from "../src/exam.ts";
 import { FIND, worthsOf } from "../src/find-cards.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows } from "../src/kit-row.ts";
+import { nameOf } from "../src/kit-runner.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const RUNNER = join(YARD, "packages/sim/bin/play-build.ts");
@@ -90,7 +91,9 @@ const LEFT = 3;
 async function kindsOf(game: string, cards: ReadonlySet<string>, said: Readonly<Record<string, readonly Kind[]>>): Promise<Kind[]> {
   const file = join(YARD, "games", game, "game.json");
   const today = existsSync(file) ? (await packAt(YARD, readJson<{ readonly pack: { readonly module: string; readonly export: string } }>(file).pack)).deckKinds : undefined;
-  return (said[game] ?? today ?? []).map((k) => ({ id: k.id, name: k.name, cards: k.cards.filter((id) => cards.has(id)) })).filter((k) => k.cards.length >= LEFT);
+  const its = (said[game] ?? today ?? []).map((k) => ({ id: k.id, name: k.name, cards: k.cards.filter((id) => cards.has(id)) })).filter((k) => k.cards.length >= LEFT);
+  // One kind alone is no choice.
+  return its.length < 2 ? [] : its;
 }
 
 type ReadRuns = { readonly sat: readonly Sat[]; /** Runs opened and hardly played, and runs that could not be read. */ readonly short: readonly Sat[]; readonly none: number; readonly unread: number; readonly titles: Readonly<Record<string, string>>; readonly names: Readonly<Record<string, string>> };
@@ -208,14 +211,20 @@ async function draw(bare: string, j: Job, slots: Slots, until: number): Promise<
 }
 
 const startsAt = (bare: string, name: string): string[] => readdirSync(join(bare, "starts", name)).map((f) => f.replace(/\.jsonl$/, ""));
-const cardsOf = (j: Job): string => (j.cards === undefined || j.what === "drawn" ? "" : ` --cards ${j.cards}`);
+
+/** How a row's player is named that a file of cards is laid on; null while the file is not made. */
+function toldBy(bare: string, file: string): string | null {
+  const at = join(bare, "cards", file);
+  return existsSync(at) ? nameOf({ player: "", laid: { cards: at } }) : null;
+}
 
 /** The rows of a job among those of its file: its starts, played by its player. */
 export function rowsOf(bare: string, j: Job): KitRow[] {
   const rows = rowsIn(join(bare, "rows", `${j.rows}.jsonl`));
   if (j.what === "drawn") return rows;
   const starts = new Set(startsAt(bare, j.starts));
-  return rows.filter((r) => starts.has(r.start ?? "") && r.salt < j.salts && r.player.includes(cardsOf(j)));
+  const told = j.cards === undefined ? "" : toldBy(bare, j.cards);
+  return told === null ? [] : rows.filter((r) => starts.has(r.start ?? "") && r.salt < j.salts && r.player.includes(told));
 }
 
 /** Runs of a job's file that were given up and have no row. */
@@ -236,7 +245,7 @@ const isOpen = (bare: string, j: Job): boolean => rowsOf(bare, j).length < wante
 /** The kinds of deck a job is to have the best of, by their files, with the runs each was tried in. */
 const triedOf = (bare: string, j: Job): { readonly name: string; readonly rows: KitRow[] }[] => {
   const rows = rowsIn(join(bare, "rows", `${j.best!.tried}.jsonl`));
-  return j.best!.of.map((name) => ({ name, rows: rows.filter((r) => r.player.includes(` --cards ${name}`)) }));
+  return j.best!.of.map((name) => ({ name, rows: rows.filter((r) => r.player.includes(toldBy(bare, name)!)) }));
 };
 
 /** Once every kind has been tried in most of its runs, the best one's list becomes the job's. */
