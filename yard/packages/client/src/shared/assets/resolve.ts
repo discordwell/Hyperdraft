@@ -7,7 +7,7 @@
 import type { Content } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { ArtManifest, ArtStatus, CatalogRow, HubManifest, ManifestPerson, Polygon } from "./catalog.ts";
-import { artIdOf, buildCatalog, parseManifest, standsAsHimself } from "./catalog.ts";
+import { artIdOf, buildCatalog, parseManifest, selvesOf, standsAsHimself } from "./catalog.ts";
 import { HASHES, MANIFEST, fileAt } from "./carried.ts";
 import { svgUrl } from "./draw/seed.ts";
 import { CAST_AS, WEARS } from "../../assets/cast.ts";
@@ -183,12 +183,16 @@ const STRANGERS = "a yard man";
 /**
  * The figure a cast enemy is drawn as (art top-up 3, 2026-12-05): an enemy shown under name `cast` takes the first
  * figure the finals' manifest lists for it (`casts[enemy][cast]`) that no other standing enemy is drawn as (`taken`)
- * and whose idle is on disk; one shown under no name takes a stranger's (`STRANGERS`); null when there is none, and it
- * is drawn as its own kind.
+ * and whose idle is on disk; one shown under no name takes a stranger's (`STRANGERS`), or the next of the people its kind
+ * is painted as (assets/acts/ `painted`), and round again; null when there is none, and it is drawn as its own kind.
  */
-export function castFigure(enemy: string, cast: string | null, taken: ReadonlySet<string>): string | null {
+export function castFigure(enemy: string, cast: string | null, taken: Iterable<string>): string | null {
   if (manifest === null) return null;
-  const free = (figs: readonly string[] | undefined) => figs?.find((f) => !taken.has(f) && status.real[`char.${f}.idle`] !== undefined) ?? null;
+  const drawn = [...taken];
+  const selves = cast === null ? selvesOf(enemy) : [];
+  const times = (f: string) => drawn.filter((d) => d === f).length;
+  if (selves.length > 0) return selves.reduce((a, b) => (times(b) < times(a) ? b : a));
+  const free = (figs: readonly string[] | undefined) => figs?.find((f) => !drawn.includes(f) && status.real[`char.${f}.idle`] !== undefined) ?? null;
   if (cast === null) return free(manifest.casts[enemy]?.[STRANGERS]);
   const himself = CAST_AS[cast];
   if (himself !== undefined) return standsAsHimself(himself) ? free([himself]) : null;

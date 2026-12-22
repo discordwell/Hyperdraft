@@ -35,7 +35,7 @@ export const wake: Fight = {
   kase: {
     id: CASE, name: "The Wake for Augie Sloane", act: 3, tier: "normal", street: false,
     mech: says("Give a mourner his symbol or beat him, and your card comes back, free. Every turn the next one stands up.", "The next one stands up every turn", { rule: { id: "wake", who: MOURNER, weeps: weeps.map((w) => w.id), stands: stands.id } }),
-    place: { plate: "bg/case/ashworth_study", mirror: false, ways: [] },
+    place: { plate: "bg/case/the_wake_for_augie_sloane", mirror: false, ways: [] },
     opening: { who: { by: "person", person: ASHWORTH_PERSON }, says: "He asked questions. We shall all miss him." },
     people: [{ who: ASHWORTH_PERSON, at: { x: 0.075, lift: 0.06 }, figure: "person.ashworth_lectern" }],
     enemies: [slot(MOURNER), slot(MOURNER), slot(MOURNER), slot(MOURNER), slot(MOURNER)],
