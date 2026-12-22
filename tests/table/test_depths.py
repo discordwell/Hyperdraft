@@ -484,9 +484,9 @@ def _stands(decks, turn, light, purses, hand, standing, boats) -> C.Sea:
     return s
 
 
-def _hards_turn(s: C.Sea, seed: int) -> tuple[C.Sea, C.Sea]:
-    """The position in which Hard's turn ends, and the one before its last move. Its shots are answered as well as can be seen to."""
-    bot, turn, before = Bot("p1", "hard", random.Random(seed)), s.turn, s
+def _turn_of(level: str, s: C.Sea, seed: int) -> tuple[C.Sea, C.Sea]:
+    """The position in which the bot's turn ends, and the one before its last move. Its shots are answered as well as can be seen to."""
+    bot, turn, before = Bot("p1", level, random.Random(seed)), s.turn, s
     while s.winner is None and s.turn == turn:
         before, s = s, s.copy()
         chosen = bot.decide(DepthsGame(s), PORT.decision(DepthsGame(s)), PORT)
@@ -504,7 +504,17 @@ def test_hard_takes_a_win_that_nothing_can_stop():
     s.cold = ((MID, 1),)
     s.relight()
     for seed in range(3):
-        assert _hards_turn(s, seed)[0].winner == 0
+        assert _turn_of("hard", s, seed)[0].winner == 0
+
+
+def test_regular_fires_the_volley_it_holds():
+    """Out of a match that Regular's Wolfpack lost: down to Leviathan's depth, no guards, and everybody fires twice."""
+    s = _stands(("wolfpack", "deep"), 5, SURFACE, ((3, 5), (0, 1)), (("Quick Reload", "Saturation Strike", "The Ace", "Long Hunter", "Wolf Admiral"),
+                ("Charge Pattern", "Emergency Blow", "Dive Order")), ((), ("Crush-Depth Doctrine", "Twin Screws")), (
+        (0, "f0", PERISCOPE, 19, "seen"), (0, "Old Campaigner", PERISCOPE, 1, "seen"), (1, "f1", MID, 20, "seen spent"),
+        (1, "Deep Lurker", MID, 3, "shape")))
+    for seed in range(3):
+        assert _turn_of("regular", s, seed)[0].winner == 0
 
 
 def test_hard_does_not_leave_its_flagship_to_what_it_can_see():
@@ -518,7 +528,7 @@ def test_hard_does_not_leave_its_flagship_to_what_it_can_see():
     s.cold = ((MID, 1),)
     assert doomed(s, 5000), "to end the turn at once is to lose"
     for seed in range(3):
-        assert not doomed(_hards_turn(s, seed)[1], 5000)
+        assert not doomed(_turn_of("hard", s, seed)[1], 5000)
 
 
 def test_a_win_is_sure_only_if_no_dark_shape_can_stop_it():
