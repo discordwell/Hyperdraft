@@ -44,9 +44,9 @@ KEY = {
 }
 SPECIAL = {
     "Atraxa, Grand Unifier": -0.96, "Beacon": 3.14, "Blaze": 4.59, "Carnophage": -1.82, "Cave Dweller": 1.18, "Chest": 6.01,
-    "Compleated Steve": 4.42, "Compleated Villager": 1.57, "Crafting Table": 2, "Creeper": -2.67, "Diamond Armor": 17.42,
+    "Compleated Steve": 4.42, "Compleated Villager": 1.57, "Crafting Table": 2, "Creeper": -6.5, "Diamond Armor": 17.42,
     "Diamond Sword": 14.71, "Elder Guardian": 0.39, "Enchanting Table": 4.4, "Ender Dragon": 1.15, "Enderman": 1.15,
-    "Farm Plot": 2.5, "Furnace": 3, "Herobrine": -1.5, "Hidden Creeper": -3.92, "Hollowed Villager": 1.38, "Iron Door": 1.17,
+    "Farm Plot": 2.5, "Furnace": 3, "Herobrine": -1.5, "Hidden Creeper": -7, "Hollowed Villager": 1.38, "Iron Door": 1.17,
     "Iron Golem": -0.69, "Iron Pickaxe": 3.5, "Iron Sword": 0.64, "Lost Soul": -0.16, "Monster Spawner": 4.5, "Mycosynth Garden": 6.76,
     "Panda Forager": -0.78, "Phantom": -0.49, "Phyrexian Arena": 3.5, "Phyrexian Crusader": 0.43, "Phyrexian Walker": -1.62,
     "Pillager Patrol": 2.5, "Ravager": 2.84, "Sangromancer": 0.53, "Sheoldred, the Whispering One": 2.71, "Shulker Sentry": -0.94,
@@ -150,7 +150,10 @@ def value(w: World, me: int) -> float:
         elif "bed" in spec.keys:
             side[s] += W["bed"] + W["bedhp"] * m.hp
         else:
-            side[s] += _worth(spec) * (0.5 + 0.5 * m.hp / m.top)
+            v = _worth(spec) * (0.5 + 0.5 * m.hp / m.top)
+            if spec.evening:
+                v *= _well_placed(w, m)
+            side[s] += v
     for s in (0, 1):
         x = w.seats[s]
         mats, grid, foe = x.mats, w.grid[s], 1 - s
@@ -219,6 +222,15 @@ def value(w: World, me: int) -> float:
             v -= W["dark" if near else "far_dark"] * (open_ > 0) + W["darks" if near else "far_darks"] * open_
         side[s] += v
     return side[me] - side[1 - me]
+
+
+def _well_placed(w: World, m: C.Piece) -> float:
+    """What is left of a building's worth in the column it stands in: a spawner wants a dark lane, a tower one that is walked."""
+    lane = m.sq % 3
+    if m.card.name == "Monster Spawner":
+        return 0.1 if w.torch[lane] else 1.0 if lane == C.CAVE else 0.5
+    near = sum(1 for e in w.pieces.values() if e.owner != m.owner and e.card.mob and (e.sq % 3 if e.lane is None else e.lane) == lane)
+    return 0.6 + 0.3 * min(near, 3)
 
 
 def _gaps(w: World, base: int) -> int:

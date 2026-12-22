@@ -183,7 +183,7 @@ _add("Iron Door", BLOCK, "1s1i", hp=8, keys="holds stops", text="A strike at it 
 # Turns the village into an army, day and night.
 _add("Beacon", BUILDING, "2i1r", hp=6, keys="glows beams", text="Your folk have +{n} attack, and all three lanes are lit for them.", n=1,
      lead=lambda w, m, other: m.card.n if other.card.kind == FOLK else 0)
-_add("Enchanting Table", BUILDING, "2s1d", hp=4, keys="enchants", text="Your own strikes deal {n} more.", n=C.ENCHANTED)
+_add("Enchanting Table", BUILDING, "2s1r", hp=4, keys="enchants", text="Your own strikes deal {n} more.", n=C.ENCHANTED)
 
 
 def _spawner(w: World, m: Piece) -> None:
@@ -276,7 +276,7 @@ def _zombie(w: World, m: Piece, victim: Piece) -> None:
 
 _add("Zombie", MONSTER, "1w", 2, 3, "burns", "When it kills a mob, a {Zombie Child} rises beside it.", slew=_zombie)
 # Picks out the one behind the guard.
-_add("Skeleton Archer", MONSTER, "1w1s", 3, 2, "ranged reach burns aims", "May strike any mob in its lane, guard or no guard.")
+_add("Skeleton Archer", MONSTER, "1w1s", 3, 2, "ranged reach aims", "May strike any mob in its lane, guard or no guard.")
 # The hole in the wall.
 _add("Creeper", MONSTER, "2s", 6, 1, "digs", "Blows itself up as it strikes.",
      struck=lambda w, m, target, n: C.destroy(w, m) if m.id in w.pieces else None)
@@ -292,15 +292,15 @@ def _loot(w: World, m: Piece) -> None:
 
 
 # Pays for holding ground in their base.
-_add("Pillager Patrol", MONSTER, "1w1i", 2, 3, "", "Each evening, if a mob of yours stands inside the other base, you draw a card.", evening=_loot)
+_add("Pillager Patrol", MONSTER, "1w1s", 2, 3, "", "Each evening, if a mob of yours stands inside the other base, you draw a card.", evening=_loot)
 
 
 def _ravager(w: World, m: Piece, what: str, **f) -> None:
-    if what == "destroyed" and f["piece"].card.kind == BLOCK:
+    if what == "destroyed" and f["piece"].owner != m.owner:
         m.atk, m.hp, m.top = m.atk + 1, m.hp + 1, m.top + 1
 
 
-_add("Ravager", MONSTER, "2i1r", 4, 4, "digs", "+1/+1 for good each time a block is destroyed.", hears=_ravager)
+_add("Ravager", MONSTER, "2i1r", 4, 4, "digs", "+1/+1 for good each time something of the other player's is destroyed.", hears=_ravager)
 
 
 def _carry(w: World, m: Piece, t: str) -> None:
@@ -465,7 +465,7 @@ def _hex(w: World, seat: int, _: None) -> None:
         C.damage(w, m.id, _n("Goatman's Hex") * (1 if C.piece_lit(w, m) else 2), seat)
 
 
-_add("Goatman's Hex", EVENT, "1r", text="Every enemy mob takes {n}, or twice that if it stands in the dark.", n=1, does=_hex)
+_add("Goatman's Hex", EVENT, "1s1r", text="Every enemy mob takes {n}, or twice that if it stands in the dark.", n=1, does=_hex)
 
 
 def _two(*names: str) -> list[str]:
