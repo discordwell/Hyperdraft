@@ -835,6 +835,16 @@ export function loudNumber(o: Pick<Observation, "run"> | null, c: Pick<CardFaceV
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+/** A card in the hand's Loud as it stands now: the Loud its count makes (Encore's better face), else the number printed. */
+export function loudNow(o: BeastObs | null, h: Pick<CardFaceView, "card" | "tier"> & { readonly uid: number }): number | null {
+  const effect = faceDef(o, h)?.effect ?? [];
+  const made = cageOf(o)?.now?.[String(h.uid)]?.find((a) => {
+    const op = effect[a.op];
+    return op?.op === "mech" && op.ev === "loud";
+  });
+  return made?.n ?? loudNumber(o, h);
+}
+
 /**
  * Each cage word a face shows, as its glyph: the first act of a card names its glyph, and a narrow face draws the
  * numbers of up to three (`cardNumbers`). A word with no glyph of its own (the powers' rules) draws the power's mark;
@@ -861,6 +871,10 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   behind: { glyph: "block", bare: true },
   cooldown: { glyph: "block", per: "hype" },
   hype: { glyph: "hype" },
+  // A loose thing and On Camera have no glyph to count by: their number shows where it is known, in a fight.
+  hypeByLoose: { glyph: "hype", per: "loose" },
+  hypeByCamera: { glyph: "hype", bare: true },
+  hypeByPush: { glyph: "hype", per: "push", as: "every" },
   doubleHype: { glyph: "hype", bare: true },
   hypeByPanic: { glyph: "hype", bare: true },
   draw: { glyph: "draw" },
@@ -933,6 +947,9 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   barsByUsed: { glyph: "bars", per: "exhausted" },
   hypeByUsed: { glyph: "hype", per: "exhausted" },
   scareLooseByUsed: { glyph: "scare", per: "exhausted" },
+  blockByUsed: { glyph: "block", per: "exhausted" },
+  // Jumble Sale: he draws what he gives, and how many he chooses, so its glyph stands with no number.
+  drawByGiven: { glyph: "draw", bare: true },
   giveAll: { glyph: "exhausted", bare: true },
   // The words that read this turn and this hand (2026-12-22): a count with no glyph of its own is said by its number now.
   scareByTurns: { glyph: "scare", per: "days" },
@@ -959,6 +976,15 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   barsOnRun: { glyph: "power", bare: true },
   barsUp: { glyph: "power", bare: true },
   giveaway: { glyph: "power", bare: true },
+  // The clean break's (2026-12-22).
+  soothe: { glyph: "calm", bare: true },
+  sootheHalf: { glyph: "calm", bare: true },
+  barsByClean: { glyph: "bars", per: "cage" },
+  barsByRun: { glyph: "bars", per: "runs" },
+  blockByCalm: { glyph: "block", per: "panic" },
+  edge: { glyph: "oneShort", bare: true },
+  hauntTwo: { glyph: "power", bare: true },
+  scareByCreep: { glyph: "scare", bare: true },
 };
 
 /**
@@ -974,7 +1000,8 @@ function actsOf(face: { readonly effect: readonly Op[] }, now: readonly AmountNo
     const made = now.find((a) => a.op === i);
     if (made !== undefined && op.op === "mech" && WORD_GLYPH[op.ev] !== undefined) return [{ glyph: WORD_GLYPH[op.ev]!.glyph, n: made.n, now: true }];
     if (op.op === "block") return [{ glyph: "block", n: (op as { readonly amount: number }).amount }];
-    if (op.op === "mech" && op.id === DARE) return typeof op.n === "number" ? [{ glyph: "dare", n: op.n }] : [];
+    // A dare on a clean break names no head count: its number is money.
+    if (op.op === "mech" && op.id === DARE) return typeof op.n !== "number" ? [] : [op.ev === "betTight" ? { glyph: "dare", n: op.n, per: "bars", as: "most" } : { glyph: "dare", n: op.ev === "betClean" ? null : op.n }];
     if (op.op !== "mech") return [];
     const said = WORD_GLYPH[op.ev];
     if (said === undefined) return [];
@@ -1023,10 +1050,10 @@ export function handNumbers(o: BeastObs | null, h: Pick<CardFaceView, "card" | "
 /**
  * A number a narrow face shows: its glyph and number (null: a mark with none); a scaler's is so much for each `per`, or
  * as `as` says: "share", its number a share of `per` in percent ("half the push"); "every", one for every so much `per`
- * ("a card for every 4 Hype"). `times`: how many times the card does it. `now`: the number its count makes now, in a card
- * of the hand.
+ * ("a card for every 4 Hype"); "most", its number or fewer of `per` (a bet on 2 bars to spare or fewer). `times`: how
+ * many times the card does it. `now`: the number its count makes now, in a card of the hand.
  */
-export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every"; readonly times?: number; readonly now?: true };
+export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every" | "most"; readonly times?: number; readonly now?: true };
 
 /** A share in percent as a face writes it: ½ for 50, ¾ for 75, ⅓ for 33 (an exact third, rules.ts `shareFloor`); a share with no fraction of its own, in percent. */
 export function shareMark(pct: number): string {
@@ -1041,19 +1068,20 @@ export function chipNumber(x: CardNumber): string {
   if (x.times !== undefined) return `${x.n}×${x.times}`;
   if (x.as === "share") return `${shareMark(x.n)}×`;
   if (x.as === "every") return `1/${x.n}`;
+  if (x.as === "most") return `≤${x.n}`;
   return x.scaled === true ? `${x.n}×` : String(x.n);
 }
 
-/** A dare card's bet: the head count its dare operation bets on, or null for a card that takes no dare. */
+/** A dare card's bet on heads: the count its dare operation bets on, or null for a card that takes no dare or bets on what the door is and not on what it holds. */
 export function betOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): number | null {
   const face = faceDef(o, c);
-  const bet = face?.effect.find((op) => op.op === "mech" && op.id === DARE) as { readonly n?: unknown } | undefined;
+  const bet = face?.effect.find((op) => op.op === "mech" && op.id === DARE && (op.ev === "bet" || op.ev === "betAhead")) as { readonly n?: unknown } | undefined;
   return bet !== undefined && typeof bet.n === "number" ? bet.n : null;
 }
 
 /**
  * Which of the cage's picks a card in hand makes when played (T3-noise-count (3)): Last One In runs a loose thing in now,
- * A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, Cage Match sets the
+ * A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, There, There calms it, Cage Match sets the
  * hardest pushers in it on each other. The cage's view says which things each would take (`CageView.picks`), and the thing's line marks it while such a card is held or pointed at (cage.tsx
  * `picksOn`).
  */
@@ -1061,6 +1089,7 @@ export function pickOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView,
   const face = faceDef(o, c);
   if (face === null) return null;
   const ops = cageOps(face.effect);
+  if (ops.some((x) => x.ev === "soothe" || x.ev === "sootheHalf")) return "soothe";
   const run = ops.find((x) => x.ev === "runNow");
   const fight = ops.find((x) => x.ev === "brawl" || x.ev === "brawlOn");
   if (fight !== undefined) return fight.ev as CardPick;
@@ -1121,7 +1150,8 @@ export type BeastFace = CardFace & { readonly loud: number | null; readonly id: 
 export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number = c.uid ?? 0, o: Pick<Observation, "run"> | null = null): BeastFace {
   const { word, plus } = c.tierMark;
   const title = word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`;
-  const loud = loudNumber(o, c);
+  // The Loud its count makes now, where the whole observation is given: a card in the hand of a fight.
+  const loud = o !== null && "screen" in o ? loudNow(o as BeastObs, { ...c, uid }) : loudNumber(o, c);
   return {
     uid,
     title,

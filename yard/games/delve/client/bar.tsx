@@ -264,7 +264,7 @@ export function TopBar(props: TopBarProps): ReactNode {
       right={
         <>
           <Depth o={o} />
-          {phone && phoneBar(rect, { rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: oreItems(o).length }).oreFolded ? (
+          {phone && phoneBar(rect, { rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: oreItems(o).length, deal: run.tuning?.deal !== undefined }).oreFolded ? (
             <PhoneOre items={oreItems(o)} words={oreWords} />
           ) : (
             oreItems(o).map((x) => <Ore key={x.metal} metal={x.metal} n={x.n} dug={x.dug} />)

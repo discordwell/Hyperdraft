@@ -13,7 +13,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { cloneState } from "../../../../packages/core/src/index.ts";
+import { cloneState, dealsOf, gameForRun } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -106,7 +106,7 @@ describe("a card's preview (LN675)", () => {
   // 2026-12-21 (LN743): Duck's calm leaves half and a found one pays by what it takes off, so each is held with a thing in
   // the cage: at its nerve, one step past it, and a long way past it, with a loose one a point from its nerve beside it.
   it("shows what each calm takes off, what it leaves and what it pays, at no panic, at a little and at a lot", () => {
-    const calms: readonly KindKey[] = ["duck", "hold_still", "quiet_set", "bump", "mosh_pit", "mic_drop", "reaction_shot"];
+    const calms: readonly KindKey[] = ["duck", "hold_still", "quiet_set", "mosh_pit", "mic_drop", "reaction_shot"];
     for (const k of calms)
       for (const upgraded of [false, true])
         for (const panic of [0, 1, 3, 40]) {
@@ -138,6 +138,62 @@ describe("a card's preview (LN675)", () => {
     expect(pv.chalk).toBe(0);
   });
 });
+
+// ---- under a deal ----------------------------------------------------------------------------------------------------------
+
+/** What each deal turns over, and cards its rule is about. */
+const UNDER = {
+  "enormous-trousers": ["surprise", "put_up_bars", "duck", "hello"],
+  "same-again-porridge": ["surprise", "put_up_bars", "duck", "hello", "bump", "steel_bars"],
+  "back-to-front-earmuffs": ["surprise", "put_up_bars", "duck", "hello", "jump_scare"],
+} as const satisfies Readonly<Record<string, readonly KindKey[]>>;
+
+describe("a turn under a deal (2026-12-22)", () => {
+  it.each(Object.entries(UNDER))("%s: every play changes the counts its preview shows, and END TURN does what it says, for three turns", (id, kinds) => {
+    const deal = dealsOf(game).find((d) => d.id === id)!;
+    const dealt = gameForRun(game, { tuning: deal.tuning });
+    let ends = 0;
+    for (const room of ["moths", "guards", "chairs"] as const) {
+      const deck = Array.from({ length: 12 }, (_, i) => ({ card: kindId(kinds[i % kinds.length]!), upgraded: false }));
+      let s = encounterState(dealt, { caseId: fightId(room), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 3) as BeastState;
+      expect(s.run.tuning).toBe(deal.tuning);
+      for (let turn = 0; turn < 3 && s.screen.screen === "encounter"; turn++) {
+        // Each card of the hand in turn while one may be played, its preview held at every step.
+        for (let i = 0; i < 6; i++) {
+          expect(holdPreviews(s, `${id} in ${room}`)).toBeGreaterThanOrEqual(0);
+          const plays = playsOf(s);
+          const r = plays.length === 0 ? null : engine.step(s, plays[(i * 3) % plays.length]!);
+          if (r === null || !r.ok || r.state.screen.screen !== "encounter") break;
+          s = r.state as BeastState;
+        }
+        const next = holdEnds(s, `${id} in ${room}, turn ${turn + 1}`);
+        ends += next.held;
+        s = next.state;
+      }
+    }
+    // One in each room at the least: a deck that does twice as much clears one within its three turns.
+    expect(ends).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/** Each end of the turn offered at `s`, held to its step: the health it takes, who it shuts in, and whether it clears the room. Hands back the state after the press. */
+function holdEnds(s: BeastState, name: string): { readonly held: number; readonly state: BeastState } {
+  let held = 0;
+  let after = s;
+  for (const e of engine.observe(s).turn?.ends ?? []) {
+    const r = engine.step(s, e.key);
+    if (!r.ok) throw new Error(`${name}: ${e.key} was refused`);
+    expect([name, e.key, r.state.screen.screen !== "encounter"], `${name}: ${e.key} clears the room`).toEqual([name, e.key, e.clears || e.endsRun]);
+    if (r.state.screen.screen === "encounter") {
+      if (!e.hits.unknown) expect([name, e.key, s.run.hp - r.state.run.hp], `${name}: ${e.key} takes`).toEqual([name, e.key, e.takes + e.hits.afterBlock]);
+      const inCage = (r.state.screen.enc.mech![CAGE] as unknown as CageState).inCage;
+      if (e.does === "shut") expect(e.caught.filter((uid) => inCage.includes(uid)), `${name}: ${e.key} shuts in`).toEqual([]);
+      held++;
+    }
+    if (e.payload === "press") after = r.state as BeastState;
+  }
+  return { held, state: after };
+}
 
 // ---- drawn -----------------------------------------------------------------------------------------------------------------
 

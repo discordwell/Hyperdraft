@@ -208,6 +208,23 @@ describe("beast's cue table on the cage", () => {
     expect(all(laid, "status").some((x) => x.b.who === thingFigure(thing) && x.b.glyph === "panic")).toBe(true);
   });
 
+  // The clean break (2026-12-22, the cards round's Part 2b): a run-in with no panic is told from a panicked one, and a
+  // stop and a halved push are seen on their thing as they land, each under the mark it then wears.
+  it("tells a clean run-in from a panicked one, and stamps a stop and a halved push on their thing", () => {
+    const { view, obs, things } = handOpen();
+    const [a, b] = things as [number, number];
+    const laid = layOut(view, [block("play", fright(a, 8, 0), fright(b, 8, 0), cage("panicked", 3, b), cage("ran", 1, a), cage("ran", 1, b), cage("clean:stopped", 0, a), cage("calmed", 3, b), cage("clean:halved", 0, b))], obs, obs);
+    const stamps = all(laid, "status").map((x) => [x.b.who, x.b.glyph]);
+    expect(stamps).toEqual([
+      [thingFigure(b), "panic"],
+      [thingFigure(a), "exact"],
+      [thingFigure(b), "runs"],
+      [thingFigure(a), "oneShort"],
+      [thingFigure(b), "calm"],
+      [thingFigure(b), "push"],
+    ]);
+  });
+
   it("has a held door hit him for its price, which Block does not stop, before the door shuts (a real hold)", () => {
     const { f, thing, price } = shortCage();
     const { laid } = f.act("hold");

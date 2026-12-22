@@ -32,6 +32,7 @@ import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
 import { CLASS_NAME, CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, pushOfLine, statusesShown, thingPick } from "../cage.tsx";
 import { PileCount } from "../fight.tsx";
 import { toldAfter } from "../slice.tsx";
+import { betOf, cardNumbers } from "../table.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { CageTurn, DareView, Shape } from "../shape.tsx";
 import { CONTROL, HERO, VALUE, WHERE, thingFigure } from "../shape.tsx";
@@ -311,6 +312,41 @@ describe("the cage's parts on a fight", () => {
     const none = fightWithHand([["surprise", 5], ["last_one", 5]], { last_one: 1 });
     expect(turn(none).cage.picks.runNow).toBeNull();
     expect([...parts(none, { card: s.card! }).markup.matchAll(/data-pick-of=/g)]).toEqual([]);
+  });
+
+  // 2026-12-22, the cards round's Part 2b.
+  it("mark the thing There, There takes while it is held, and say a halved push and a stop under their thing", () => {
+    const s = fightWithHand([["surprise", 5], ["there_there", 5]], { surprise: 2, there_there: 2 });
+    const moth = enemies(s)[0]!.uid;
+    const caged = play(play(s, "surprise", moth), "surprise", moth);
+    const card = kindId("there_there") as string;
+    expect([...parts(caged, { card }).markup.matchAll(/data-pick-of="([^"]*)"/g)].map((m) => m[1])).toEqual([thingFigure(moth)]);
+    expect(parts(s, { card }).markup).not.toContain("data-pick-of=");
+    const calmed = play(caged, "there_there");
+    expect(parts(calmed).markup).not.toContain('data-mark="halved"');
+    const { markup, t } = parts(play(calmed, "there_there"));
+    const x = t.cage.things.find((y) => y.uid === moth)!;
+    expect(x.push).toBe(2);
+    expect(pushOfLine(x)).toMatch(/^In your cage it pushes on the bars with 2\. It pushes half as hard this turn\./);
+    expect(walk(markup).texts.find((y) => y.path.some((a) => a["data-mark"] === "halved") && y.text === "½")).toBeDefined();
+
+    const cut = fightWithHand([["surprise", 5], ["cut_to_black", 5]], { surprise: 2, cut_to_black: 1 });
+    const edge = enemies(cut)[0]!.uid;
+    const stopped = parts(play(play(play(cut, "cut_to_black"), "surprise", edge), "surprise", edge));
+    expect(stopped.t.cage.things.find((y) => y.uid === edge)).toMatchObject({ inCage: false, fright: 7, panic: 0 });
+    expect(walk(stopped.markup).elements.find((a) => a["data-mark"] === "stopped")).toMatchObject({ "data-mark-of": thingFigure(edge), "data-tip": "One short" });
+  });
+
+  // 2026-12-22: Don't Flinch bets on no number of heads, so its chip and its card show none.
+  it("draw a dare on a clean break with no head count, and never call it one that cannot be won", () => {
+    const s = play(fightWithHand([["surprise", 5], ["dont_flinch", 5]], { dont_flinch: 1 }), "dont_flinch");
+    const { markup, t } = parts(s);
+    expect(t.dare.open[0]).toMatchObject({ now: "open", pays: 10, forfeit: 7, clean: { perHead: 0 } });
+    expect(markup).not.toContain(`data-value-of="${VALUE.dareBet(0)}"`);
+    const chip = walk(markup).elements.find((a) => a["data-dare"] === "0")!;
+    expect(chip["data-tip"]).toBe("Dare: the next door shuts with no panic in the cage");
+    expect(chip["data-tip-line"]).toMatch(/^If it does, you get 10 prize money\. If it doesn't, you lose 7 health/);
+    for (const tier of [0, 1]) expect([betOf(null, { card: kindId("dont_flinch"), tier }), cardNumbers(null, { card: kindId("dont_flinch"), tier })[0]]).toEqual([null, { glyph: "dare", n: null }]);
   });
 
   it("draw a status and a mark of the cage as chips under their thing, each with its hover (T4-cage-marks)", () => {

@@ -6,7 +6,7 @@
 
 import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef } from "../../../packages/core/src/index.ts";
-import { cardId, indexById } from "../../../packages/core/src/index.ts";
+import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { course } from "../mechanics/course/index.ts";
 // The forecast a text game prints before a row is worked (T5 r3, LN32 (4)): the session reads it from the pack.
@@ -21,6 +21,7 @@ import { noise } from "../mechanics/noise/index.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import type { DelveTuning } from "../mechanics/types.ts";
 import { delveTunings } from "../variants/index.ts";
+import { DEALS } from "../deals/index.ts";
 import { ACT_ONE } from "./act1/index.ts";
 import { ACTS, LEADS } from "./acts.ts";
 import { CASES } from "./fights.ts";
@@ -207,6 +208,13 @@ const content: Content = {
 
 /**
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, delve's two modules,
- * and its variants (variants/: as decided, and each fork T5 kept open).
+ * its variants (variants/: as decided, and each fork T5 kept open) and its deals (deals/).
  */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: course, risk: noise } }, tunings: delveTunings(content), statuses: STATUSES, words, deckKinds: DECK_KINDS };
+export const game: Game = {
+  content,
+  rules: { ...rules, mechanics: { defining: course, risk: noise } },
+  tunings: withDeals(delveTunings(content), DEALS),
+  statuses: STATUSES,
+  words,
+  deckKinds: DECK_KINDS,
+};

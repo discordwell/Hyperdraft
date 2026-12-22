@@ -131,7 +131,7 @@ describe("the reward page's sum is what the purse gained", () => {
   it("with the Donation Box's money and a dare won as the room cleared, each by its name", () => {
     const state = wonIn("guards", 1, (es) => {
       es.run.relics.push(trophyId("donation_box"));
-      es.enc.piles.exhausted.push(es.enc.piles.hand.pop()!);
+      es.enc.piles.exhausted.push(es.enc.piles.hand.pop()!.uid);
       const s = es.enc.mech![CAGE] as unknown as CageState;
       s.marks = [{ kind: "door", heads: 2 }] as unknown as CageState["marks"];
       (es.enc.mech![DARE] as unknown as DareState).open = [{ bet: 2, forfeit: 5, pays: 4, card: 0, from: 0 }];

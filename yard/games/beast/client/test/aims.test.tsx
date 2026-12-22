@@ -60,7 +60,7 @@ const numbersOf = (things: PlayPreview["things"]) => Object.fromEntries(Object.e
 
 describe("three hits are seen as three", () => {
   it("each lands in its own beat with its Jittery in it, then the card's Loud, inside a second and a half", () => {
-    const s = room("boss", [["over_shoulder", 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st, c) => void ((c.fam ??= {}).marks = { ...((c.fam.marks ?? { jittery: {}, unbonus: {} }) as object), jittery: { [String(foes(st)[0]!.uid)]: 2 } } as never));
+    const s = room("boss", [["over_shoulder", 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st, c) => void ((c.fam ??= {}).marks = { ...((c.fam.marks ?? { jittery: {} }) as object), jittery: { [String(foes(st)[0]!.uid)]: 2 } } as never));
     const him = foes(s)[0]!.uid as number;
     const { laid } = cast(s, "over_shoulder", him);
     const pops = popsOn(laid, him);
@@ -72,7 +72,7 @@ describe("three hits are seen as three", () => {
   });
 
   it("a card that hits once lands one number, whatever the hit sets off", () => {
-    const s = room("boss", [["got_you", 0], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st, c) => void ((c.fam ??= {}).marks = { jittery: { [String(foes(st)[0]!.uid)]: 2 }, unbonus: {} } as never));
+    const s = room("boss", [["got_you", 0], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st, c) => void ((c.fam ??= {}).marks = { jittery: { [String(foes(st)[0]!.uid)]: 2 } } as never));
     const him = foes(s)[0]!.uid as number;
     expect(popsOn(cast(s, "got_you", him).laid, him).map((p) => p.n)).toEqual([4 + 2, 1]);
   });

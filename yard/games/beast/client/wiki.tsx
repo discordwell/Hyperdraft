@@ -2,7 +2,7 @@
 // design 2.2): its cards' faces as its own pages draw them (`cardFace`, and each card's upgraded faces, `upgradesOf`),
 // the fight as a refused action's Why sends it (`why`), and the first fight's guide (`tutorial`).
 
-import type { CardDef, CardFaceView, CardId, Observation } from "../../../packages/core/src/index.ts";
+import type { CardDef, CardFaceView, CardId, Game, Observation } from "../../../packages/core/src/index.ts";
 import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
@@ -15,13 +15,13 @@ import { freeNow } from "./cage.tsx";
 import { cageOf, encounterOf, faceOf, loudNumber, pageObs, presentedHand } from "./table.tsx";
 
 /** A card of the pack at a tier as no fight prints it: what an offer, the deck and the wiki show. */
-function faceAt(def: CardDef, tier: number): CardFaceView {
+function faceAt(def: CardDef, tier: number, g: Game = game): CardFaceView {
   const face = def.type === "junk" ? null : tier > 0 ? def.upgraded : def.base;
-  const text = cardTextAt({ game, combat: null }, def, tier);
-  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: face?.cost ?? null, symbols: [], upgraded: tier > 0, tier, tierMark: tierMark(game, def, tier), text, upgrade: null };
+  const text = cardTextAt({ game: g, combat: null }, def, tier);
+  return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: face?.cost ?? null, symbols: [], upgraded: tier > 0, tier, tierMark: tierMark(g, def, tier), text, upgrade: null };
 }
 
-const defOf = (id: string): CardDef | undefined => (game.content.cards as Readonly<Record<string, CardDef | undefined>>)[id as CardId];
+const defOf = (id: string, g: Game = game): CardDef | undefined => (g.content.cards as Readonly<Record<string, CardDef | undefined>>)[id as CardId];
 
 /** A card's face by its id, as an offer draws it (its Loud in the cost slot, its picture): the wiki's page `c:<id>`. */
 export function cardFace(id: string): CardFace | null {
@@ -35,12 +35,12 @@ export function cardFace(id: string): CardFace | null {
  * selection should show upgrades"): the faces of every tier above the one given, up to the game's top. `upgraded` is
  * the tier the card stands at (true: 1). None for a card already at the top, or Junk.
  */
-export function upgradesOf(cardId: string, upgraded: boolean | number): CardFace[] {
-  const def = defOf(cardId);
+export function upgradesOf(cardId: string, upgraded: boolean | number, g: Game = game): CardFace[] {
+  const def = defOf(cardId, g);
   if (def === undefined || def.type === "junk") return [];
   const from = typeof upgraded === "number" ? upgraded : upgraded ? 1 : 0;
   const out: CardFace[] = [];
-  for (let tier = from + 1; tier <= topTier(game); tier++) out.push(faceOf(faceAt(def, tier), 0, null));
+  for (let tier = from + 1; tier <= topTier(g); tier++) out.push(faceOf(faceAt(def, tier, g), 0, null));
   return out;
 }
 
@@ -49,13 +49,13 @@ export function upgradesOf(cardId: string, upgraded: boolean | number): CardFace
  * "Added" contract), for the merge of that unit into this branch: `upgradesOf: (face) => upgradesFor(face)` in
  * index.tsx. The card is the face's pack id (`id`, on every face the beast draws: table.tsx `faceOf`), else its name
  * with a trailing "+" dropped; its tier the face's `tier`, else 1 for a face marked upgraded. Null for a face the pack
- * does not hold: the shell then shows nothing.
+ * does not hold: the shell then shows nothing. `g` is the game the run plays, whose deal may change every face.
  */
-export function upgradesFor(face: CardFace): readonly CardFace[] | null {
+export function upgradesFor(face: CardFace, g: Game = game): readonly CardFace[] | null {
   const f = face as CardFace & { readonly id?: string; readonly tier?: number };
   const name = face.title.replace(/\+$/, "");
-  const def = f.id !== undefined ? defOf(f.id) : Object.values(game.content.cards as Readonly<Record<string, CardDef>>).find((d) => d.name === name);
-  return def === undefined ? null : upgradesOf(def.id, f.tier ?? face.upgraded);
+  const def = f.id !== undefined ? defOf(f.id, g) : Object.values(g.content.cards as Readonly<Record<string, CardDef>>).find((d) => d.name === name);
+  return def === undefined ? null : upgradesOf(def.id, f.tier ?? face.upgraded, g);
 }
 
 /** The fight as a refused action's Why sends it: the hand's cards, and each thing by name, loose or in the cage. */
