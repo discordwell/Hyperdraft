@@ -10,6 +10,9 @@ import { newRun, seed } from "@yard/core";
 import { packState } from "../src/deck-score.ts";
 import { testDir } from "../../tmp/src/test.ts";
 import { game as stub } from "../../../games/stub-map/content/index.ts";
+import { ownLock } from "./own-lock.ts";
+
+ownLock();
 
 const YARD = join(import.meta.dirname, "../../..");
 const root = testDir("yard-deck-scores-");

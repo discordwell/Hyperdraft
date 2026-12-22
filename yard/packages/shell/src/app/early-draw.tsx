@@ -5,7 +5,8 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { asIfNoneCame } from "../art/coming.ts";
+import type { Painted } from "../art/coming.ts";
+import { asIfNoneCame, asking } from "../art/coming.ts";
 import type { DesignBox, GameClient, GameShape } from "../game.ts";
 import { KEY, storageKey } from "../game.ts";
 import type { Past, PastRun } from "../session/past.ts";
@@ -58,6 +59,17 @@ export function titleOf(game: Game, kept: Kept, planned = false): (box: DesignBo
       ),
     );
 }
+
+/** What a title shows that no drawing should stand in for: its pictures by address, each with the widest it is drawn, and its scenes painted in code by name. */
+export type Shown = { readonly pictures: ReadonlyMap<string, number>; readonly paintings: ReadonlyMap<string, () => Painted> };
+export function shownOn(game: Game, boxes: readonly DesignBox[]): Shown {
+  const pictures = new Map<string, number>();
+  const paintings = new Map<string, () => Painted>();
+  const title = titleOf(game, { save: false, runs: 0, streak: false, device: null });
+  asking({ picture: (url, across) => pictures.set(url, Math.max(across, pictures.get(url) ?? 0)), painting: (name, paint) => paintings.set(name, paint) }, () => boxes.forEach(title));
+  return { pictures, paintings };
+}
+export { keepStills } from "../art/coming.ts";
 
 /** The look a title is drawn in: the first skin's name and its whole stylesheet. */
 export const lookOf = (game: Game): { readonly skin: string; readonly css: string } => ({ skin: game.skin.skins[0].id, css: skinCss(game.skin.skins[0]) });

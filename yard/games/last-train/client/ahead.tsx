@@ -157,10 +157,14 @@ export function workOf(cars: readonly CarWork[], card: number): readonly WorkChi
 
 const WHEN: Readonly<Record<CarWork["when"], string>> = { laid: "As you end the turn", highball: "In the extra pass", burnUp: "As it burns up", foes: "As a carriage is lost", pass: "Next turn's pass" };
 
-/** One carriage's working in words, for its tooltip: each time it activates, and what that does. */
+/**
+ * One carriage's working in words, for its tooltip: each time it activates, and what that does; twice in one pass (a
+ * carriage alight, a Cowbell's) is one sentence. Regression (played, 2026-12-22): "Next turn's pass: 3 to Slag Ladle.
+ * Next turn's pass: 4 to Slag Ladle." read as the next turn and the one after it.
+ */
 export function workLine(cars: readonly CarWork[], card: number, foe: (uid: number) => string): string {
   const mine = cars.filter((w) => w.card === card);
-  const said = mine.map((w) => {
+  const said = mine.flatMap((w) => {
     const to = new Map<number, number>();
     for (const d of w.deals) to.set(d.foe, (to.get(d.foe) ?? 0) + d.n);
     const parts = [
@@ -170,9 +174,9 @@ export function workLine(cars: readonly CarWork[], card: number, foe: (uid: numb
       ...(w.draws > 0 ? [w.draws === 1 ? "a card" : `${w.draws} cards`] : []),
       ...(w.energy > 0 ? [`${w.energy} energy`] : []),
     ];
-    return parts.length === 0 ? null : `${WHEN[w.when]}: ${parts.join(", ")}.`;
-  }).filter((x): x is string => x !== null);
-  return said.length === 0 ? "" : ` ${said.join(" ")}`;
+    return parts.length === 0 ? [] : [{ when: w.when, does: parts.join(", ") }];
+  });
+  return said.map((x, i) => (said[i - 1]?.when === x.when ? `, then ${x.does}` : `${i === 0 ? " " : ". "}${WHEN[x.when]}: ${x.does}`)).join("") + (said.length === 0 ? "" : ".");
 }
 
 /** A carriage's chips, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`). */
@@ -324,7 +328,7 @@ export const goneLine = (at: GoneAt | null, now: boolean): string => (at === nul
 /** The cows aboard a carriage, in a line of its tooltip. */
 export const cowsLine = (n: number): string => (n === 0 ? "" : ` ${n === 1 ? "1 cow" : `${n} cows`} aboard: ${n} more on each damage and Block number.`);
 
-/** The room a mark's words take: "NEXT TURN" and "NEXT". */
+/** The room a mark's words take: "NEXT TURN", and "NEXT" or "NOW". */
 const GONE_WORDS = { whole: 92, short: 58 } as const;
 /**
  * The mark on a carriage that will be gone, at the foot of its card right of its number: a flame and when, solid for one
@@ -334,7 +338,7 @@ export function GoneMark(props: { readonly at: GoneAt; readonly now: boolean; re
   const { chip } = props;
   const room = chip.w / 2 + props.length / 2 - 16;
   const hot = props.at === "this";
-  const words = room >= GONE_WORDS.whole ? (hot ? "this turn" : "next turn") : room >= GONE_WORDS.short ? (hot ? "this" : "next") : null;
+  const words = room >= GONE_WORDS.whole ? (hot ? "this turn" : "next turn") : room >= GONE_WORDS.short ? (hot ? "now" : "next") : null;
   return (
     <span data-gone={props.at} aria-hidden="true" className="display" style={{ position: "absolute", left: chip.x + 16, top: chip.y + chip.h - 11, display: "inline-flex", alignItems: "center", gap: 2, height: 16, boxSizing: "border-box", padding: words !== null ? "0 4px 0 2px" : "0 1px", borderRadius: 4, background: hot ? "var(--game-ink-raspberry)" : "var(--plate)", color: hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)", border: `1.5px ${props.now ? "solid" : "dashed"} ${hot ? "var(--game-ink-white)" : "var(--game-ink-lemon)"}`, fontSize: 12, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
       <Glyph name="light" size={12} />

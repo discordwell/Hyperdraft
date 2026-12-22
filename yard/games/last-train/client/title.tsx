@@ -15,7 +15,7 @@
 // RUN, SETTINGS, CREDITS for a game with credits, each with its tooltip; a save this build cannot load says why in one
 // line. No other words.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useParts, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -172,10 +172,10 @@ export const difficulties = (hard: string): readonly { readonly v: Difficulty; r
   { v: "hard", label: "HARD", title: "Hard", line: hard },
 ];
 
-export function DifficultyButton(props: { readonly d: ReturnType<typeof difficulties>[number]; readonly on: boolean; readonly onPick: () => void }) {
+export function DifficultyButton(props: { readonly d: ReturnType<typeof difficulties>[number]; readonly on: boolean; readonly onPick: () => void; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.d.title, line: props.d.line });
   return (
-    <button type="button" {...tip} role="radio" aria-checked={props.on} aria-label={`${props.d.label}: ${props.d.line}`} data-selected={props.on ? "true" : undefined} data-setting={`difficulty-${props.d.v}`} onClick={props.onPick}>
+    <button type="button" {...tip} style={props.style} role="radio" aria-checked={props.on} aria-label={`${props.d.label}: ${props.d.line}`} data-selected={props.on ? "true" : undefined} data-setting={`difficulty-${props.d.v}`} onClick={props.onPick}>
       {props.d.label}
     </button>
   );

@@ -2,11 +2,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../packages/core/src/index.ts";
-import { caseDef, observe, step } from "../../../packages/core/src/index.ts";
+import { caseDef, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { FIRST_KEYS, card, fight } from "../content/keys.ts";
 import { STARTS, startState } from "../content/starts.ts";
-import { at } from "../mechanics/types.ts";
+import type { TrainRun } from "../mechanics/types.ts";
+import { TRAIN, at } from "../mechanics/types.ts";
 import { fightTrain, walkTo, winFight } from "./helpers/chart-walk.ts";
 
 const kindOf = (s: GameState, uid: number): string => s.run.deck[uid as never]!.card;
@@ -55,6 +57,14 @@ describe("the Slag Run, opened by itself", () => {
     for (const difficulty of ["regular", "hard"] as const) expect(observe(game, start(difficulty)).legal.length).toBeGreaterThan(1);
     expect(enc(start("hard")).enemies.map((e) => e.maxHp)).toEqual([60, 60]);
     expect(Object.values(start("hard").run.deck)).toEqual(Object.values(start("regular").run.deck));
+  });
+
+  // Regression: the page after it said a run starts with three bare carriages. Buck's Pick-up comes before the first
+  // fight, so a player's first train has four.
+  it("says after it how many carriages a new run has", () => {
+    const words = ["no", "one", "two", "three", "four", "five", "six"];
+    const said = (story.strings ?? []).find((t) => t.path === "start/slag/run")!.text;
+    expect(said).toContain(`A run starts with ${words[(newRun(game, { seed: seed(7), difficulty: "regular" }).run.mech![TRAIN] as unknown as TrainRun).flatcars]} bare carriages`);
   });
 
   it("goes on up Act 2's line once it is won", () => {

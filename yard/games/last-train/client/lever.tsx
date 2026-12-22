@@ -28,7 +28,7 @@ import type { Lever as Notch } from "../mechanics/types.ts";
 import { glyphs } from "./glyphs.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER } from "./layout.tsx";
-import { CONTROL } from "./shape.tsx";
+import { CONTROL, WIDE_STOP_MS } from "./shape.tsx";
 
 /** The notches, in the order the arm meets them. */
 export const NOTCHES: readonly Notch[] = ["end", "highball", "wide"];
@@ -172,7 +172,7 @@ const PULL: Readonly<Record<Notch, Move>> = {
   end: [[0, 0], [150, 40, both], [200, 34.5, both], [250, STOP.end, both]],
   highball: [[0, 0], [90, 36, inn], [185, 68.5, out], [220, 62.5, both], [250, STOP.highball, both]],
   // It sticks, gives at Highball, and goes over with a clang.
-  wide: [[0, 0], [90, -3, out], [230, 36, inn], [300, 41, out], [420, 61.5, both], [500, 64, out], [660, 99, inn], [730, 91, out], [790, 95, both], [850, STOP.wide, both]],
+  wide: [[0, 0], [90, -3, out], [230, 36, inn], [300, 41, out], [420, 61.5, both], [500, 64, out], [WIDE_STOP_MS, 99, inn], [730, 91, out], [790, 95, both], [850, STOP.wide, both]],
 };
 /** When the fire breaks out along the rim, on the way to Wide open. */
 const BREAKS_OUT = 640;
