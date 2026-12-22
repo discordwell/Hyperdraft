@@ -243,7 +243,7 @@ function webSkin() {
 
 /** Two rows of cups down every arm, each as wide as the arm lets it be. */
 function cups(lengths: readonly number[]) {
-  const cup = new T.LatheGeometry([[.02, -.16], [.3, -.12], [.52, .1], [.74, .34], [.98, .3], [1.06, .02], [.86, -.5]].map(([x, y]) => new T.Vector2(x, y)), 12)
+  const cup = new T.LatheGeometry([[.86, -.6], [1.06, 0], [.98, .3], [.76, .36], [.52, .12], [.3, -.1], [.02, -.14]].map(([x, y]) => new T.Vector2(x, y)), 12)
   const g = new T.InstancedBufferGeometry()
   g.setAttribute('position', cup.getAttribute('position'))
   g.setAttribute('normal', cup.getAttribute('normal'))
@@ -268,7 +268,7 @@ function cups(lengths: readonly number[]) {
 
 /** The colours an ink turns her, and her spots with it: the four of the card Change Colour (scenes/hers.ts). */
 const TURNS: Readonly<Record<Colour, readonly [skin: string, spots: string]>> = {
-  glow: ['#a5dc55', '#3f8a3a'], heat: ['#ffc93a', '#d9781e'], drift: ['#a48be6', '#4c338f'],
+  glow: ['#84cb48', '#2f7a3c'], heat: ['#ffc93a', '#d9781e'], drift: ['#a48be6', '#4c338f'],
 }
 /** How many turns of colour run through her at once: he may leave and come back before the last has gone. */
 const PULSES = 3
@@ -301,11 +301,12 @@ const shared = `
       front = max(front, 4.*on*(1.-on)*(1.-off));
     }
   }
+  float lined = 1.;
   void place(vec3 world, vec3 n){
     vec4 view = viewMatrix*vec4(world, 1.);
     gl_Position = projectionMatrix*view;
     #ifdef LINE
-      gl_Position.xy += normalize(n.xy+1e-5)*pixel*gl_Position.w;
+      gl_Position.xy += normalize(n.xy+1e-5)*pixel*lined*gl_Position.w;
       gl_Position.z += .0006*gl_Position.w;
     #endif
     at = world; N = n;
@@ -348,6 +349,8 @@ const armVertex = `${shared}
     colour(1.3+w.w);
     belly = smoothstep(-.1, .75, k)*smoothstep(1., 2.2, w.w);
     marked = smoothstep(.9, 1.7, w.w);
+    // Her body has its own line here, and near a tip a whole one would be all there is to see.
+    lined = smoothstep(.8, 1.5, w.w)*mix(.45, 1., smoothstep(.02, .1, c.w));
     shade = under(v);
     place(world, wn);
   }`
@@ -458,12 +461,15 @@ const skinFragment = `${light}
     gl_FragColor = seen(lit(dyed(1.), n, .55));
   }`
 const webFragment = `${light}
+  uniform vec3 ink;
   void main(){
     vec3 n = normalize(N); n *= gl_FrontFacing ? 1. : -1.;
     if (n.z < 0.) n = -n;
-    vec3 c = lit(dyed(.8), n, .35);
-    // Thin enough for the light to come through.
-    c += mix(vec3(.3,.12,.16), turned.rgb*.3, turned.a)*belly*.55;
+    float down = belly*4., px = fwidth(down);
+    vec3 c = lit(dyed(.8), n, .35)*mix(.62, 1., down);
+    // Thin enough for the light to come through, most of all along its hem.
+    c += mix(vec3(.26,.09,.12), turned.rgb*.25, turned.a)*down*down*.5;
+    c = mix(c, ink, smoothstep(1.-px*3.2, 1.-px*2.2, down));
     gl_FragColor = seen(c);
   }`
 const cupFragment = `${light}
@@ -500,7 +506,7 @@ const eyeFragment = `${light}
     vec3 right = normalize(cross(vec3(0.,1.,0.), look)), above = cross(look, right);
     vec2 e = vec2(dot(q, right), dot(q, above));
     float r = length(e), a = atan(e.y, e.x);
-    vec3 c = mix(vec3(.93,.87,.72), vec3(.8,.66,.7), smoothstep(.72, 1., r));
+    vec3 c = mix(vec3(.86,.74,.62), vec3(.62,.42,.5), smoothstep(.74, 1., r));
     float fibre = .5+.5*sin(a*46.+3.*sin(a*7.))*sin(a*19.+1.7);
     vec3 gold = mix(vec3(.98,.86,.42), vec3(.83,.6,.2), smoothstep(.2, .74, r));
     gold = mix(gold, vec3(1.,.96,.66), fibre*.34*smoothstep(.16,.4,r));
@@ -547,7 +553,7 @@ const waterFragment = `
     float ray = pow(waves(a), 2.2)*smoothstep(1.15, .2, abs(a))*exp(-y*1.35);
     c += vec3(.44,.4,.2)*ray*.52;
     c += vec3(.2,.27,.11)*exp(-dot(q-h, (q-h)*vec2(1.5,2.4))*2.);
-    c += glow*shine*exp(-dot(q-h, q-h)*3.2)*.3;
+    c += glow*shine*exp(-dot(q-h, q-h)*3.2)*.17;
     c = mix(c, c*vec3(.66,.74,.78), smoothstep(her.x+.12, her.x+.44, page.x)*.6);
     gl_FragColor = vec4(c, 1.);
   }`
@@ -771,7 +777,7 @@ export function meet(canvas: HTMLCanvasElement, still: boolean): Scene {
       const go = step(0, .15, clock - to.at)
       notice = still ? (held ? 1 : 0) : mix(notice, held ? 1 : 0, 1 - exp(-dt * 11))
       const drift = .012 * sin(t * 2.1)
-      const lookX = mix(mix(from.x, to.x, go), .62, notice) + drift, lookY = mix(mix(from.y, to.y, go), -.04, notice) + drift * .6
+      const lookX = mix(mix(from.x, to.x, go), .4, notice) + drift, lookY = mix(mix(from.y, to.y, go), -.04, notice) + drift * .6
       const shut = still ? 0 : life.blinks.reduce((most, b) => max(most, blinkAt(clock - b)), 0)
       for (const { look, lids, wide } of eyes) {
         look.value.set(lookX * .62, lookY * .62, 1).normalize()
