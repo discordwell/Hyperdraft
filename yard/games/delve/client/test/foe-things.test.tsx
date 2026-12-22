@@ -8,10 +8,13 @@ import { engine } from "../engine.tsx";
 import { doingOf } from "../foe-looks.ts";
 import { coilEnd } from "../coils.tsx";
 import { doneTo, goesBy, headsOver, thingsOn } from "../foe-things.tsx";
-import type { CourseView, DelveEvent, DelveObs, DelveView } from "../shape.tsx";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
+import type { CourseView, DelveEvent, DelveObs, DelveState, DelveView } from "../shape.tsx";
+import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figure, figureAspect, plain, posesOf, tallOf } from "../skin/cast.ts";
 import { FOE_THINGS, foeThing } from "../skin/foe-things.ts";
-import { foesDid, lying, stillDone } from "../table.tsx";
+import { foesDid, layoutOfModel, lying, stillDone } from "../table.tsx";
 
 const block = (at: number, over: object = {}) => ({ at, stands: null, face: false, rime: false, ...over });
 const course = (foes: readonly object[], blocks: readonly object[] = [0, 1, 2, 3, 4].map((at) => block(at))) => ({ foes, blocks }) as unknown as CourseView;
@@ -133,6 +136,27 @@ describe("what a foe holds or does on the stage", () => {
       expect(lies([miner, mender], [], { 1: 1, 2: 1 })).toEqual([]);
       expect(lies([miner], [], { 1: 1 }, null)).toEqual([]);
     });
+  });
+
+  // Regression (2026-12-22, seen in the Horn-blower's film): he called a King's Miner in front of him, and the page stood him behind.
+  it("stands the one a Horn-blower calls in front of him from the moment he is in, at rest and through the next Work", () => {
+    const screen = boxFor({ w: 1728, h: 934 }, "desk");
+    if (!screen.ok) throw new Error("no box");
+    const places = (m: Parameters<typeof layoutOfModel>[0]) => layoutOfModel(m, screen.box).figures.map((f) => f.id);
+    const before = { inner: foeFight([{ key: "hornblower", move: "Sound the Horn" }], ["wall"], { hard: true }).s, row: [] };
+    const work = (s: DelveState): DelveState => {
+      const r = engine.step(s, KEY.work);
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    };
+    const after = work(before), later = work(after);
+    const [o0, o1, o2] = [before, after, later].map((s) => engine.observe(s)), [v0, v1] = [before, after].map((s) => engine.present(s));
+    const [caller, called] = [foeFigure(v0!.inner.encounter!.enemies[0]!.uid as unknown as number), foeFigure(v1!.inner.encounter!.enemies[0]!.uid as unknown as number)];
+    expect(called).not.toBe(caller);
+    expect(places({ obs: o1!, shown: o0!, view: v0! })).toEqual([HERO, caller, called]);
+    expect(places({ obs: o1!, shown: o0!, view: v1! })).toEqual([HERO, called, caller]);
+    expect(places({ obs: o1!, shown: null, view: v1! })).toEqual([HERO, called, caller]);
+    expect(places({ obs: o2!, shown: o1!, view: v1! }).slice(0, 3)).toEqual([HERO, called, caller]);
   });
 
   it("changes a figure's picture and neither its size nor its poses", () => {

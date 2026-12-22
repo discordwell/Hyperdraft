@@ -497,10 +497,10 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
     if (s.doing === "grab") {
       // Its long arm, up and out over whatever stands before it, the hook hanging.
       b(p.hide, -6,base+2,0, 3,17,4, "hide");
-      b(p.hide, -26,base+17,0, 22,3,4, "hide", 1);
+      b(p.hide, -18,base+17,0, 14,3,4, "hide", 1);
       b(p.accent, -8,base+15,-1, 6,6,6, "hide");
-      b(I.iron, -28,base+9,-1, 4,11,5, "steel");
-      b(I.rime, -26,base+7,-1, 5,3,4, "steel");
+      b(I.iron, -20,base+9,-1, 4,11,5, "steel");
+      b(I.rime, -18,base+7,-1, 5,3,4, "steel");
     }
     if (climber) for (const x of s.doing === "grab" ? [17] : [-6,17]) about(m, x+1,base+5, x < 0 ? s.arm : 0, () => {
       b(p.hide, x,1,0, 3,base+5,4, "hide");

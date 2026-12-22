@@ -493,7 +493,7 @@ export function rosterOf(m: Pick<Model, "obs" | "shown">): readonly EnemyView[] 
   const newest = m.shown === null || m.obs === null || !sameFight(o.inner, m.obs.inner) ? null : encounterOf(m.obs.inner);
   if (newest === null) return enc.enemies;
   const here = new Set(enc.enemies.map((e) => e.uid));
-  return [...enc.enemies, ...newest.enemies.filter((e) => !here.has(e.uid))].sort((a, b) => (a.uid as unknown as number) - (b.uid as unknown as number));
+  return [...enc.enemies, ...newest.enemies.filter((e) => !here.has(e.uid)).sort((a, b) => (a.uid as unknown as number) - (b.uid as unknown as number))];
 }
 
 /** A kind of foe's name by its key in the pack, or null for one it lacks. */
@@ -543,9 +543,22 @@ export function lying(m: Pick<Model, "obs" | "shown" | "view">): readonly Lying[
   return [...new Set([...(by.lying ?? []), ...felled])].filter((uid) => !here.has(uid)).flatMap((uid) => (o.foes ?? []).filter((f) => f.uid === uid).map(({ enemy }) => ({ uid, enemy })));
 }
 
-/** The foes a page lays out, one that lies fallen in the place it had: before the first that came in after it. */
+/**
+ * The foes a page lays out, from the front back: the page's own, each that came in during the step in the place the fight
+ * gives it once it is in and last until then, and one that lies fallen in the place it had: before the first that came
+ * in after it. Regression (2026-12-22, seen in the Horn-blower's film): the King's Miner he calls stood behind him while
+ * the Work played, though he stands in front and takes her blows, and the two changed places at each press of Work.
+ */
 function placedFoes(m: Pick<Model, "obs" | "shown" | "view">): readonly Lying[] {
   const line: Lying[] = rosterOf(m).map((e) => ({ uid: e.uid as unknown as number, enemy: e.enemy }));
+  const held = new Set((encounterOf(pageObs(m)?.inner ?? null)?.enemies ?? []).map((e) => e.uid as unknown as number));
+  const order = (encounterOf(m.obs?.inner ?? null)?.enemies ?? []).map((e) => e.uid as unknown as number);
+  for (const f of line.filter((e) => !held.has(e.uid) && m.view?.inner.encounter?.enemies.some((x) => (x.uid as unknown as number) === e.uid) === true)) {
+    const behind = new Set(order.slice(order.indexOf(f.uid) + 1));
+    line.splice(line.indexOf(f), 1);
+    const at = line.findIndex((e) => behind.has(e.uid));
+    line.splice(at === -1 ? line.length : at, 0, f);
+  }
   for (const f of lying(m)) {
     if (line.some((e) => e.uid === f.uid)) continue;
     const at = line.findIndex((e) => e.uid > f.uid);
