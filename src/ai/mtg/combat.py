@@ -726,9 +726,9 @@ class _BlockSolver:
         # drops a branch whose best possible end scores below the best found.
         search = n > 1 and math.prod(len(c) for c in canon) > _SMALL_SEARCH
         if search or ranked:
-            ranked = [self._ranked(a, t, allowed, t in chumps, canon[i]) for i, (a, t) in enumerate(dfs_order)]
+            groups = [self._ranked(a, t, allowed, t in chumps, canon[i]) for i, (a, t) in enumerate(dfs_order)]
         else:
-            ranked = [list(enumerate(c)) for c in canon]
+            groups = [list(enumerate(c)) for c in canon]
 
         best: list = []          # [score, blockers used, enumeration key, blocks, outcome]
         chosen: list = [None] * n
@@ -786,7 +786,7 @@ class _BlockSolver:
                 return
             if search and i and best and hopeless(i):
                 return
-            for j, g in ranked[i]:
+            for j, g in groups[i]:
                 if twin[i] and j < chosen[i - 1][0]:
                     continue
                 if any(remaining.get(k, 0) < c for k, c in g.counts):

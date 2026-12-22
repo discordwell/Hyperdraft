@@ -137,9 +137,13 @@ class Seat:
         """Its list, if it was drafted."""
         return self.match.setup.options["lists"][self.match.setup.guest] if self.match.setup.options.get("run") else None
 
+    def _able(self) -> list[Any]:
+        """The moves it has. A setting of the table, or a land tapped by hand, is none."""
+        return [m for m in self.match.legal(self.seat) if not m.disabled_reason and m.kind not in self.match.rules.asides]
+
     def worth_thinking(self) -> bool:
         """Whether there is something to choose here."""
-        return sum(not m.disabled_reason for m in self.match.legal(self.seat)) > 1
+        return len(self._able()) > 1
 
     def welcome(self, name: str) -> str:
         """It sits down: who plays what and how the deck is played."""
@@ -290,7 +294,7 @@ class Seat:
             over = move.kind in telling.ENDS
             if match.turned_up and self.mine and line[n + 1:] and match.rules.news(match.game):
                 return played, "that turned something up: look again before the rest"
-        left = [m for m in match.legal(self.seat) if not m.disabled_reason] if played and self.mine else []
+        left = self._able() if played and self.mine else []
         if len(left) == 1 and left[0].kind in telling.ENDS and match.act(left[0].id, self.seat) is None:
             played.append(f"{left[0].label}, for nothing else was left to do")
         return played, None
