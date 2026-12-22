@@ -262,7 +262,7 @@ describe("the numbers on the board before END TURN", () => {
           const html = pageOf(at, box);
           const where = `fight ${from}: ${payloadText(d)} at ${box.size.w}x${box.size.h}${on ? " with MATH" : ""}`;
           expect(sorted(valuesIn(html)), where).toEqual(sorted(want));
-          for (const way of ["−", "+"]) expect(html.includes(`data-doubt="${way}"`), `${where}: ${way}?`).toBe(a.hidden);
+          for (const way of ["−", "+"]) expect(html.includes(`data-doubt="${way}"`), `${where}: ${way}?`).toBe(a.hidden && (hunter === null || a.foes[hunter]?.dies !== "end"));
           // Who dies is seen on the creature itself, on both sides, and nobody else.
           const doomed = [...html.matchAll(/data-plate-of="([^"]+)"[^>]*data-dies=""/g)].map((x) => x[1]!).sort();
           expect(doomed, where).toEqual([...Object.entries(a.followers).flatMap(([id, f]) => (f.dies === null ? [] : [`f${id}`])), ...Object.entries(a.foes).flatMap(([uid, f]) => (f.dies === null || Number(uid) === hunter ? [] : [`e${uid}`]))].sort());

@@ -6,7 +6,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Kin, Lane } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
-import { along, clamp, inZone, lerp, letter, lifeBox, reachX, swimway } from "./measure.ts";
+import { along, clamp, inZone, lerp, letter, lifeBox, lifeLeft, reachX, swimway } from "./measure.ts";
 import type { Size } from "./size.ts";
 import { sizeOf } from "./size.ts";
 
@@ -175,8 +175,9 @@ export const byHunter = (ref: StrikeRef): boolean => typeof ref === "string";
 export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m: Measure, hunter: Size): ReadonlyMap<StrikeRef, LaneWay> {
   const list = lanes
     .map((lane) => {
+      // On a phone a little higher: its number is written as large there, and stands clear of his life.
       const p = byHunter(lane.ref) ? null : at.get(lane.foe);
-      const S: Pt = p === undefined || p === null ? { x: m.hunter.x - Math.min(176, hunter.w * 0.48), y: m.hunter.y + 92 + 44 * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
+      const S: Pt = p === undefined || p === null ? { x: m.hunter.x - Math.min(176, hunter.w * 0.48), y: m.hunter.y + (m.phone ? 70 : 92) + 44 * (Number(String(lane.ref).slice(1) || 1) - 1) } : { x: p.x - (lane.tapped ? 40 : 74), y: p.y };
       return { lane, S };
     })
     .sort((a, b) => a.S.y - b.S.y);
@@ -195,7 +196,11 @@ export function laneWays(lanes: readonly Lane[], at: ReadonlyMap<number, Pt>, m:
 }
 
 /** How far along its lane the hunter's strike says what it is: clear of his life, which a small screen writes wider toward it. */
-export const hunterTag = (b: Pick<Board, "hunter">, m: Measure): number => 46 + (b.hunter === null ? 0 : lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: statusesOn(b.hunter.foe) }).more / m.k);
+export function hunterTag(b: Pick<Board, "hunter">, m: Measure): number {
+  if (b.hunter === null) return 46;
+  const box = lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: statusesOn(b.hunter.foe) });
+  return 46 + (m.hunterBar.x * m.k - (box.w - box.more) / 2 - lifeLeft(m, m.hunterBar.x, box, false)) / m.k;
+}
 
 /** How many statuses stand on a life. */
 export const statusesOn = (e: { readonly statuses: object }): number => Object.values(e.statuses).filter((n) => typeof n === "number" && n > 0).length;

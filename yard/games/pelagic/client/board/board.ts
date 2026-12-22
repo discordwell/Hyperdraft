@@ -128,6 +128,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, held
   const after = out?.after ?? null;
   const v = m.view?.encounter ?? null;
   const { fall } = mech;
+  // A hunter that dies as her turn ends strikes no more, dark or not: nothing is left to doubt then.
+  const chief = enc.enemies.find(isHunter);
+  const over = chief !== undefined && after?.foes[chief.uid as number]?.dies === "end";
 
   const pulled = new Map((out?.strikes ?? []).flatMap((s) => s.guards.filter((g) => out!.pulled.includes(g.follower)).map((g) => [g.follower, s.ref] as const)));
   const fish = fall.followers.map((f): Fish => {
@@ -150,7 +153,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, held
       strike: a?.strike ?? null,
       past: a?.past ?? 0,
       parts: out?.strikers[f.id]?.parts ?? [],
-      doubt: a?.doubt ?? false,
+      doubt: a?.doubt === true && !over,
       pulled: pulled.get(f.id) ?? null,
     };
   });
@@ -204,7 +207,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, held
     lanes,
     food: { now: fall.fall, after: after?.fall ?? fall.fall, eaten: out?.huntEats ?? 0 },
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? o.run.hp },
-    doubt: after?.hidden ?? false,
+    doubt: after?.hidden === true && !over,
     verdict: after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,
     outcome: out,
   };

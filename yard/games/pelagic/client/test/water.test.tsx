@@ -28,7 +28,7 @@ import { boardOf } from "../board/board.ts";
 import { placeAt, refusedAt } from "../board/hold.ts";
 import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
-import { along, letter, lifeBox, measureOf } from "../board/measure.ts";
+import { along, letter, lifeBox, lifeLeft, measureOf } from "../board/measure.ts";
 import { plateH, restPins } from "../board/pins.ts";
 import { Scene } from "../board/scene.ts";
 import { attackers, fishScale, fishSize, guardSpot, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
@@ -270,7 +270,8 @@ describe("a fish held where it may not act", () => {
     live.take(f.id, null, { touch: false, stuck: false });
     live.carry({ x: u.zone.cx, y: u.zone.cy });
     expect(live.said()).toBeNull();
-    live.drop();
+    // It is let go into no other order: not the last place it passed over on its way.
+    expect(live.drop()?.order).toEqual(f.order);
     expect(live.said()?.text).toBe(REFUSED.new);
     live.leave();
   });
@@ -451,8 +452,10 @@ describe("where everyone stands", () => {
         for (const k of b.kin) add(k.fig, pins.get(`plate:${k.fig}`)!, px * (`${k.plate.power}/${k.plate.toughness}`.length * 0.56 + 0.9), plateH(u) * u.k);
         for (const [what, p] of [["hero", u.marenBar], ["hunter", u.hunterBar]] as const) {
           // With all a life may carry: a promise, what the dark hides, two statuses.
-          const { w: wide, h: high, more } = lifeBox(u, { moves: true, doubt: what === "hero", marks: what === "hero" ? 2 : 1 });
-          add(what, { x: p.x + ((what === "hero" ? 1 : -1) * more) / 2 / u.k, y: p.y }, wide, high);
+          const box_ = lifeBox(u, { moves: true, doubt: what === "hero", marks: what === "hero" ? 2 : 1 });
+          const left = lifeLeft(u, p.x, box_, what === "hero");
+          if (left < 0 || left + box_.w > u.W * u.k) faults.push(`${form} ${w}x${h}: the life of the ${what} stands past the page's edge`);
+          add(what, { x: (left + box_.w / 2) / u.k, y: p.y }, box_.w, box_.h);
         }
         const lane = restOf(b, u, new Map()).ways.get("h");
         if (lane !== undefined) add("the hunter's strike", along(lane.way, hunterTag(marked, u)), px * 2.4, px * 1.6);
