@@ -5,7 +5,7 @@
 // question of what one term is goes to no model: the file holds its author's own words for that (search.ts `meaningAsked`).
 
 import type { AskFile, AskPage } from "../../../wiki/src/registry.ts";
-import { OTHER_WORDS } from "../../../wiki/src/registry.ts";
+import { OTHER_WORDS, questionLine } from "../../../wiki/src/registry.ts";
 import type { WhyState } from "../game.ts";
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -29,11 +29,20 @@ function withAsks(p: AskPage): AskPage {
   return { ...p, text: p.text.slice(0, Math.max(0, at - 1)), asks: p.text.slice(at + OTHER_WORDS.length).replace(/\.$/, "").split(", ") };
 }
 
+/** A page with the questions it answers taken out of its text, where the file says each as a line (`questionLine`). */
+function withQuestions(p: AskPage): AskPage {
+  const { questions: had, ...rest } = p;
+  const questions = (Array.isArray(had) ? had : []).filter((x) => typeof x?.q === "string" && typeof x.a === "string");
+  if (questions.length === 0) return rest;
+  const said = new Set(questions.map(questionLine));
+  return { ...rest, text: p.text.split("\n").filter((l) => !said.has(l)).join("\n"), questions };
+}
+
 /** Reads the file's JSON into its shape, dropping what is not a page; null for anything else. */
 export function parseAskFile(raw: unknown): AskFile | null {
   const o = raw as Partial<AskFile> | null;
   if (typeof o !== "object" || o === null || !Array.isArray(o.pages)) return null;
-  return { v: 1, game: String(o.game ?? ""), title: String(o.title ?? ""), build: String(o.build ?? ""), pages: o.pages.filter(isPage).map(withAsks) };
+  return { v: 1, game: String(o.game ?? ""), title: String(o.title ?? ""), build: String(o.build ?? ""), pages: o.pages.filter(isPage).map(withAsks).map(withQuestions) };
 }
 
 /**
