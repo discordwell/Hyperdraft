@@ -28,6 +28,7 @@ import { game } from "../content/index.ts";
 import { BAG, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
+import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
@@ -645,10 +646,17 @@ function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, 
   );
 }
 
-/** What grows as his cards make it push harder, and how much at most (2026-12-22): the Rat Swarm's heap, and the Wrong Copy, bigger for every card it has copied. */
-const GROWS: Readonly<Record<string, number>> = { rats: 0.4, copy: 0.25 };
-const grown = (x: CageThing | null, enemy: string, g: Game): number =>
-  1 + (x === null ? 0 : Math.min(GROWS[keyOf(enemy)] ?? 0, 0.04 * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push))));
+/**
+ * What stands bigger as his cards make it push harder (2026-12-22): `by` of its height for each `push` more, over `from`,
+ * up to `most`. The Rat Swarm's heap; and the Wrong Copy, a head under him as it walks out, a clear step up for each
+ * card it has copied, and as tall as he is with three.
+ */
+const GROWS: Readonly<Record<string, { readonly push: number; readonly by: number; readonly from: number; readonly most: number }>> = { rats: { push: SWELL, by: 0.08, from: 1, most: 1.4 }, copy: { push: LEARNS, by: 0.1, from: 0.8, most: 1.1 } };
+const grown = (x: CageThing | null, enemy: string, g: Game): number => {
+  const grows = GROWS[keyOf(enemy)];
+  if (x === null || grows === undefined) return grows?.from ?? 1;
+  return Math.min(grows.most, grows.from + (grows.by * Math.max(0, x.push - x.panic - (thingDataOf(g, enemy)?.push ?? x.push))) / grows.push);
+};
 
 /** The fallen on the page's floor (shape.tsx `BeastObs.fallen`): the presented observation's, the room the page draws. */
 export const fallenOf = (m: Pick<Model, "obs" | "shown">): readonly Fallen[] => pageObs(m)?.fallen ?? [];

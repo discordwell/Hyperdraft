@@ -245,6 +245,15 @@ describe("how a thing stands while its rule holds it so", () => {
     expect([h1! > h0!, h2! > h1!]).toEqual([true, true]);
   });
 
+  // Asked for 2026-12-22: a clear step for each card copied, seen from the front and behind the bars; three at most.
+  it.each([true, undefined])("the Wrong Copy is a tenth taller for each card it has copied, up to three (in the cage: %s)", (inside) => {
+    const f = foeFight([inside ? { key: "copy", in: true } : "copy", "scp_914"], ["surprise", "surprise", "surprise", "surprise"], { bars: 14 });
+    const after = [0, 1, 2, 3].reduce<FoeFight[]>((fs, i) => [...fs, playIn(fs.at(-1)!, i, 1)], [f]);
+    const tall = after.map((g) => drawn(g)[0]!.height);
+    for (const i of [1, 2, 3]) expect(tall[i]! / tall[i - 1]!, `${i}`).toBeGreaterThan(1.05);
+    expect(tall[4]).toBe(tall[3]);
+  });
+
   it("starts where the figure stood, and is the figure's own in every other way", () => {
     for (const name of Object.keys(STANCES) as Stance[]) {
       const [plain, held] = ["enemy/beast_a2_patient", stanced("enemy/beast_a2_patient", name)].map((key) => makeCast(key));
