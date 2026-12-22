@@ -50,10 +50,11 @@ describe("the story's names", () => {
 });
 
 describe("the hook's home", () => {
-  it("is the manifest, beside the title, as one sentence", () => {
+  it("is the manifest, beside the title, as who you are and then the main rule", () => {
     const m = readManifest("last-train");
     expect(m.title).toBe(manifest.title);
-    expect(m.hook).toMatch(/^[A-Z][^.]*\.$/);
+    // Who you are, then the main rule: a sentence each (BRIEF 5.99, "The shelf says who you are and then the main rule").
+    expect(m.hook).toMatch(/^[A-Z][^.]*\. [A-Z][^.]*\.$/);
   });
 });
 

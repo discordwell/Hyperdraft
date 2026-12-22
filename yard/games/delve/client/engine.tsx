@@ -22,6 +22,7 @@ import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import type { Came } from "../mechanics/course/names.ts";
 import { startsFire } from "../mechanics/course/forecast.ts";
 import { foeNames, namesIn } from "../mechanics/course/names.ts";
+import { oreWonBy, oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { Built, CourseRun, CourseState } from "../mechanics/types.ts";
@@ -35,6 +36,12 @@ import { putOf, takes, turnOf, waits, withCard } from "./turn.tsx";
 
 /** Delve's statuses: an arrival and a fight's start fold with every one of them at 0, as the pack's state holds them. */
 const STATUSES = statusTableOf(game);
+
+/** The ore the fight on now has won (shape.tsx `DelveView.ore`), none outside one. */
+function oreWonIn(s: GameState): number {
+  const course = s.screen.screen === "encounter" ? (s.screen.enc.mech?.[COURSE] as unknown as CourseState | undefined) : undefined;
+  return course === undefined ? 0 : oreWonOf(course);
+}
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
@@ -426,8 +433,8 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * test/fixtures/hosted-9f7b3f97c.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307", "4458fca0446bfda1", "07d4740bbbdc9336", "eb5bd7e38d38419b", "dc4498bacb64a82b"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104", "298271c14047a969", "671dc20f485d26de", "23b8b8302a0fca40", "5aad9d1d8abbfa46"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9", "94bdbd1cd9a915ad", "92474a15d956e4ff", "05281fa09dac25fc", "239f3722286ff68d", "d1ac30d71588760b", "ebb4e98957cae3d8", "e965080e8569b903", "0a5cbc942eb3e307", "4458fca0446bfda1", "07d4740bbbdc9336", "eb5bd7e38d38419b", "dc4498bacb64a82b", "f4ea6938dd6d56ec"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367", "9b1e5a439272e16d", "bad5f37673e16063", "023e4e5f12ddb602", "f9db8be4bc895a3d", "615fbc0f65c93752", "048ca9d63c717e8e", "b0a699f70aa945f5", "e2f454dfb34e7104", "298271c14047a969", "671dc20f485d26de", "23b8b8302a0fca40", "5aad9d1d8abbfa46", "cb98fa3de2d4731c"]],
 ];
 
 /**
@@ -559,20 +566,23 @@ export const engine: Engine<Shape> = {
     const a = actionOf(s, key);
     return a === null ? { ok: false, reason: REFUSED } : stepOf(s, a);
   },
-  present: (s) => ({ inner: playerView(s.inner), row: s.row, fired: 0 }),
+  present: (s) => ({ inner: playerView(s.inner), row: s.row, fired: 0, ore: oreWonIn(s.inner) }),
   // A Work's fires count up as its replay folds them, and its last event, the row cleared, ends the count: the shell keeps
   // the folded view when a replay settles, so a count left standing hid the forecast on every later turn (T7 r1 p1
   // fixer, 2026-12-09: the lookers' worst finding).
   fold: (v, e) => {
     if (e.e === "row") return { ...v, row: e.row, fired: e.card === null ? 0 : v.fired };
     if (e.e === "mech" && e.by === COURSE && startsFire(e.ev)) return { ...v, fired: v.fired + 1 };
-    return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES) };
+    if (e.e === "mech" && e.by === COURSE && oreWonBy(e.ev, e.n) > 0) return { ...v, ore: (v.ore ?? 0) + oreWonBy(e.ev, e.n) };
+    const inner = foldEvents(v.inner, [{ block: "play", label: "", children: [e] }], STATUSES);
+    return e.e === "encounterEnded" ? { ...v, inner, ore: 0 } : { ...v, inner };
   },
   // Every field of the view: the replay keeps the folded view when this finds nothing.
   differ: (a, b) => {
     const keys: string[] = (Object.keys(a.inner) as (keyof typeof a.inner)[]).filter((k) => JSON.stringify(a.inner[k]) !== JSON.stringify(b.inner[k]));
     if (JSON.stringify(a.row) !== JSON.stringify(b.row)) keys.push("row");
     if (a.fired !== b.fired) keys.push("fired");
+    if (a.ore !== b.ore) keys.push("ore");
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
   shown: shownOf,

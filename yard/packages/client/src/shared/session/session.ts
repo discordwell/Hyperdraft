@@ -28,6 +28,7 @@ import type { RunLogBox } from "./runlog.ts";
 import { marksOf } from "./marks.ts";
 import type { Told } from "@yard/content-noir";
 import { noirStory, toldFromState, toldOf } from "@yard/content-noir";
+import { plateKeyOf } from "../assets/resolve.ts";
 import type { Cutscene, CutsceneId } from "../app/seam.ts";
 import { flatEvents, sceneOf, scenesOf } from "../app/seam.ts";
 
@@ -192,16 +193,10 @@ export class Session {
     return sceneOf(this.game, this.state.run, id);
   }
 
-  /**
-   * Whether the run stands on a later act's day 1 before its first action there (rule 186): a save there opens on the
-   * cold open's fight with its name over it (W3). The journal's last action was taken in an earlier act (the boss's
-   * reward), or there is none.
-   */
-  onActsFirstDay(): boolean {
-    const run = this.state.run;
-    if (run.act === this.game.content.acts[0].act || run.day !== 1 || this.state.screen.screen !== "encounter") return false;
-    const last = this.journal.at(-1);
-    return last === undefined ? this.state.screen.enc.turn === 1 : last.act !== run.act;
+  /** The painted place of the fight just finished, which its reward is chosen in; null before the run's first ends. */
+  room(): string | null {
+    const last = this.state.run.lastEncounter;
+    return last === null ? null : plateKeyOf(last.case, this.state.run.act);
   }
 
   /** The picture the newest close scene stands on, or null. */

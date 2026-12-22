@@ -14,18 +14,18 @@
 //   the hardest foe of the run (LN601). He is not in the room: the line brings him in (`receiver`).
 // - *Skate with her* is the line's (`skate`, promise 32), and the secret ending the story's.
 //
-// The map does not deal the park until core holds a fourth act (ask T2-fourth-act): the case stands as Act 3's in core
-// and is fought directly (test/park.test.ts). Every number is a draft's (the session attempt's, attempts/session/
-// rules.json `act4`); T5 levels the act on the reference player (LN640).
+// Act 4 is one road (core `ActDef.road`): the pump room, a Rest, and then the park (LN613: "just a fire, and the final
+// skate park"). Every number is a draft's (the session attempt's, attempts/session/rules.json `act4`).
 
-import type { CaseDef, EnemyDef, NonEmpty } from "../../../packages/core/src/index.ts";
+import type { EnemyDef, NonEmpty } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { Foe } from "./act1.ts";
-import { block, caseDefOf, debtWord, foeDefOf, hit, hits, move, rounds } from "./act1.ts";
+import { block, caseDefOf, debtWord, foeDefOf, hit, hits, leadOf, leadTo, move, rounds } from "./act1.ts";
 import { castName } from "./act2.ts";
 import { FOES3 } from "./act3.ts";
-import type { FoeKey } from "./keys.ts";
+import type { ActPack, FoeKey } from "./keys.ts";
+import { fight } from "./keys.ts";
 
 /** The Last Park's page key (content/keys.ts `FIGHTS`); its scene is the bible's `a4-boss`. */
 export const PARK = "a4-park";
@@ -66,23 +66,21 @@ const RAILS: Foe = {
 /** The park's room: Velvet in front, then the rails' Bailiffs (DEBT_TUNING.park.rails of them). */
 export const PARK_ROOM: NonEmpty<FoeKey> = ["velvet", ...Array.from({ length: DEBT_TUNING.park.rails }, (): FoeKey => "rails_bailiff")];
 
-/** The Last Park's foes and its fight; the pack adds both. */
-export function park(): { readonly foes: readonly EnemyDef[]; readonly fights: readonly CaseDef[] } {
-  return {
-    foes: [foeDefOf("velvet", VELVET, { role: "velvet" }), foeDefOf("receiver", RECEIVER, { role: "receiver" }), foeDefOf("rails_bailiff", RAILS, { role: "rails", core: "regular" })],
-    fights: [caseDefOf(PARK, PARK_ROOM)],
-  };
-}
+/** The Last Park's foes, in the order the room meets them. */
+const FOES4: readonly EnemyDef[] = [foeDefOf("velvet", VELVET, { role: "velvet" }), foeDefOf("receiver", RECEIVER, { role: "receiver" }), foeDefOf("rails_bailiff", RAILS, { role: "rails", core: "regular" })];
 
 /**
- * LN634, for when the map deals the park: the seam into Act 4 as the bible asks it (`seams`, Act 3 to Act 4). Its heal
- * is all she is missing on Regular, so the pump room's Rest heals nothing there, and its live choices are fixing the
- * board and the gods' last offer of two (LN614). Read from the bible, so a change there reaches it.
+ * Act 4, as the story's act card names it: its one road is the pump room's Rest, then the park. The seam into it heals
+ * all she is missing on Regular (content/map.ts `SEAM_HEAL`), so the Rest's live choices there are fixing the board and
+ * the gods' last offer of two (LN614, LN634). Core's act still names a board's parts, which a run on a map reads none
+ * of: each is the park.
  */
-export const PARK_SEAM: { readonly heal: { readonly regular: number; readonly hard: number }; readonly rest: string } = (() => {
-  const seam = story.seams.find((s) => s.from === 3 && s.to === 4);
-  const heal = seam?.steps.find((s) => s.kind === "heal");
-  const rest = story.scenes.find((s) => s.act === 4 && s.slot === "office");
-  if (heal === undefined || heal.kind !== "heal" || rest === undefined) throw new Error("content/park.ts: the bible's seam into Act 4 asks no heal, or Act 4 has no Rest");
-  return { heal: { regular: heal.regular, hard: heal.hard }, rest: rest.key };
-})();
+export function act4(): ActPack {
+  const last = leadOf(PARK);
+  return {
+    foes: FOES4,
+    fights: [caseDefOf(PARK, PARK_ROOM)],
+    leads: [leadTo(PARK, "midpoint")],
+    act: { act: 4, name: "Private Collection", road: ["rest"], coldOpens: [fight(PARK)], boss: { variants: [], fallback: fight(PARK) }, midpoint: last, elites: [last], pool: [], street: [last] },
+  };
+}

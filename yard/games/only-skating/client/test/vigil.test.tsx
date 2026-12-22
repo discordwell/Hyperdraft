@@ -21,9 +21,13 @@ import { artPaths, artPlan, loadGame, packetFile } from "../../../../tools/art/c
 import { parsePosePlan } from "../../../../tools/art/check/game.ts";
 import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
+import { POOL } from "../../mechanics/line/cards.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
 import { heights, panel } from "../skin/pictures.ts";
-import { guardPoses, type Move, skaterPoses, timings } from "../skin/poses.ts";
+import { trickFor, plays } from "../skin/plays.ts";
+import { guardPoses, type Move, skaterPoses } from "../skin/poses.ts";
+import { trickOf } from "../skin/tricks.ts";
+import { PLATE, SET, heroArt } from "../shape.tsx";
 import { vigil, vigilBeyond } from "../skin/theatre.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { home, stash } from "../skin/home.ts";
@@ -39,7 +43,7 @@ const ENEMIES = Object.keys(game.content.enemies);
 /** The parties the style stage built a figure for, by the cast's own names. */
 const BUILT = ["scuff", "velvet", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "bailiff", "pay_wagon", "receiver"];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
-const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "crawler", "bought", "privateer", "huntsman", "swarm_mother", "mummer", "seer"];
+const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "crawler", "bought", "privateer", "huntsman", "swarm_mother", "mummer", "critic", "seer"];
 
 /**
  * A canvas that draws nothing, for the look's run-time textures: the rigs are built in Node, where there is no page.
@@ -84,7 +88,7 @@ describe("the kept look, vigil", () => {
   it("plans an idle, an attack and a hit for every foe, and every move the rig makes in code", () => {
     const plan = parsePosePlan(JSON.parse(readFileSync(join(ROOT, "yard/games/only-skating/style/poses.json"), "utf8")), "style/poses.json");
     expect(plan.painted).toEqual(["idle", "attack", "hit"]);
-    const moves = new Set<string>([...skaterPoses, ...guardPoses, "flip", "sit", "march", "hang", ...Object.keys(timings).filter((k) => k !== "contact")]);
+    const moves = new Set<string>([...skaterPoses, ...guardPoses, "flip", "sit", "march", "hang"]);
     for (const move of moves) expect(plan.painted.includes(move) || plan.code.includes(move), move).toBe(true);
   });
 
@@ -1099,5 +1103,129 @@ describe("the look as the referee of T6 r5 read it: the Last Park's bare concret
     expect(run.status, run.stderr).toBe(0);
     const legs = JSON.parse(run.stdout) as { rows: number; split: number };
     expect(legs.split / legs.rows, "rows of her low band with the ground between her legs").toBeGreaterThanOrEqual(0.4);
+  });
+});
+
+// ---- the look in the played game (T7 r5, the look unit, 2026-12-20) -------------------------------------------------
+//
+// The Theatre is the played fight's renderer (LN369, LN527): the shell's 3D route makes its world once with the plate
+// key the client hands it (shape.tsx `PLATE`, with slashes) and no aspect, and its cast by the figure's art key. Each
+// case below is a fault the seat found in the Theatre's first renders on the client's layout, held so it stays mended.
+describe("the look in the played game (T7 r5)", () => {
+  beforeAll(() => void vi.stubGlobal("document", { createElement: () => blankCanvas(), createElementNS: () => blankCanvas() }));
+  afterAll(() => void vi.unstubAllGlobals());
+
+  /** The shell's sky camera for a stage of this aspect (packages/shell/src/cinema/scene.tsx `world`). */
+  const skyCamera = (aspect: number): T.PerspectiveCamera => {
+    const c = new T.PerspectiveCamera(53.13, aspect, 0.05, 250);
+    c.position.z = 5;
+    c.updateProjectionMatrix();
+    c.updateMatrixWorld(true);
+    return c;
+  };
+  /** A world as the shell draws it at an aspect: its fitting runs on the first mesh drawn (world.ts `fitView`). */
+  function worldAt(plate: string, aspect: number): T.Object3D {
+    const w = makeWorld(plate);
+    const camera = skyCamera(aspect);
+    let fitted = false;
+    w.root.traverse((o) => {
+      if (fitted || !(o instanceof T.Mesh)) return;
+      fitted = true;
+      o.onBeforeRender(undefined as never, undefined as never, camera, undefined as never, undefined as never, undefined as never);
+    });
+    w.root.updateMatrixWorld(true);
+    return w.root;
+  }
+  /** How far the ray through a point of the stage (shares from its top left) runs before it meets the set, or Infinity. */
+  function depthAt(root: T.Object3D, aspect: number, x: number, y: number): number {
+    const ray = new T.Raycaster();
+    ray.setFromCamera(new T.Vector2(2 * x - 1, 1 - 2 * y), skyCamera(aspect));
+    return ray.intersectObject(root, true)[0]?.distance ?? Number.POSITIVE_INFINITY;
+  }
+  /**
+   * Where the top edge of what stands at y meets the column through x: the surface the ray meets just under y (nearer
+   * than what stands behind it), and the first share, scanning down from over y, where the ray meets it. Null when
+   * nothing nearer than the place behind stands just under y.
+   */
+  function edgeAt(root: T.Object3D, aspect: number, x: number, y: number): number | null {
+    const surface = depthAt(root, aspect, x, y + 0.012);
+    if (!(surface < depthAt(root, aspect, x, y - 0.04) - 0.5)) return null;
+    for (let v = y - 0.04; v <= y + 0.012; v += 0.0015) if (depthAt(root, aspect, x, v) <= surface + 0.3) return v;
+    return null;
+  }
+  /** How near a top edge must stand to its level, as a share of the stage's height (about 3 px at 1024 x 768). */
+  const NEAR_LEVEL = 0.008;
+  const ASPECTS = [1.94, 2.18, 3, 3.8];
+
+  // Regression: the world matched `last-park` and `bg.park.last` but not `bg/park/last`, so the played Last Park stood
+  // on the Holy Stair; the front's drop ships came only for the dotted key.
+  it("chooses the Theatre's world by the plate key the client hands it", () => {
+    const park = makeWorld(PLATE["last-park"]);
+    expect("reflect" in park && park.reflect !== undefined, "the Last Park's mirrored concrete").toBe(true);
+    const stair = makeWorld(PLATE["holy-ground"]);
+    expect("reflect" in stair && stair.reflect !== undefined, "the Holy Stair is no park").toBe(false);
+    expect(makeWorld(PLATE["no-mans-land"]).root.getObjectByName("future:drop-ship"), "the front's drop ships").toBeDefined();
+  });
+
+  // Regression: on the shell's camera her board floated over the set in Acts 1 to 3, the rail, the ramp's lip and the
+  // coping built for the composed frame (packet section 1: "She skates in the fight").
+  it("stands her board on what she rides, and the foes on their floor and perches, at every aspect", () => {
+    for (const place of Object.keys(SET) as (keyof typeof SET)[]) {
+      const s = SET[place];
+      const floorXs = [0.45, 0.6, 0.75, 0.9].filter((x) => s.perches.every((p) => Math.abs(p.x - x) > 0.13));
+      for (const aspect of ASPECTS) {
+        const root = worldAt(PLATE[place], aspect);
+        const at = `${place} at ${aspect}`;
+        const near = (x: number, y: number, what: string): void => {
+          const edge = edgeAt(root, aspect, x, y);
+          expect(edge, `${at}: ${what} at ${x}`).not.toBeNull();
+          expect(Math.abs(edge! - y), `${at}: ${what} at ${x}, its top at ${edge!.toFixed(4)} for ${y}`).toBeLessThan(NEAR_LEVEL);
+        };
+        for (const dx of [-0.012, 0, 0.012]) near(s.hero.x + dx, s.hero.y, "what she rides");
+        for (const x of floorXs) near(x, s.floor, "the floor");
+        for (const p of s.perches) near(p.x, p.y, "the perch");
+      }
+    }
+  });
+
+  // Regression: `player~spin` was no key the cast knew, so a blessed Scuff drew as the plain stand-in, and a Bailiff's
+  // god never reached his blade.
+  it("draws Scuff's gods on her from her key, and a Bailiff's god in his blade from his id", () => {
+    const names = (key: string): Set<string> => {
+      const out = new Set<string>();
+      makeCast(key).root.traverse((o) => void out.add(o.name));
+      return out;
+    };
+    const plain = names("player");
+    const blessed = names(heroArt(["spin", "hands"]));
+    for (const k of KINDS) expect(plain.has(`change:${k}`), `unblessed: ${k}`).toBe(false);
+    expect(blessed.has("change:spin") && blessed.has("change:hands")).toBe(true);
+    expect(blessed.has("change:grind") || blessed.has("change:flip")).toBe(false);
+    for (const k of KINDS) expect(names(`enemy/bailiff_${k}`).has(`sign:${k}`), `bailiff_${k}`).toBe(true);
+    expect([...names("enemy/rails_bailiff")].some((n) => n.startsWith("sign:")), "the rails' Bailiff").toBe(false);
+  });
+
+  // Regression: the shell lights its dust motes and Scuff's lamp in the setting's accent, and the blush drew 128 bright
+  // pink points over every fight; the composed screens have none.
+  it("leaves the shell's dust as dim ash", () => {
+    const c = new T.Color(vigil.accent);
+    expect(0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b).toBeLessThan(0.05);
+  });
+
+  // Regression (the first players, 2026-12-21: "nobody skates"): the stage asked for one pose, so every card of the game
+  // was played with the same small hop.
+  it("plays every card of the pool with a trick that shows what it prints, and none with the plain hop", () => {
+    const hop = trickOf("no such card", { spin: 0, flip: 0, hands: 0, grind: 0 });
+    for (const [slug, c] of Object.entries(POOL)) {
+      const t = trickFor(slug), print = c.symbols?.[0] ?? {};
+      expect(plays(slug), slug).toBe(true);
+      if (t.act !== "trick") continue;
+      expect(t.turns !== 0 || t.flips !== 0 || t.shove !== 0 || t.grab !== null || t.grind !== null || slug === "ollie", `${slug} is the plain hop`).toBe(true);
+      if ((print.grind ?? 0) > 0) expect(t.grind ?? t.grab, slug).not.toBeNull();
+      if ((print.hands ?? 0) > 0 && t.grind === null) expect(t.grab, slug).not.toBeNull();
+      if ((print.flip ?? 0) > 0 && t.grind === null) expect(t.flips !== 0 || t.shove !== 0 || t.turns !== 0, slug).toBe(true);
+    }
+    expect(hop.act, "a card that prints nothing and has no shape of its own").toBe("raise");
+    expect(trickOf("no such card", { spin: 2, flip: 1, hands: 0, grind: 0 }), "a new card is played by its symbols").toMatchObject({ turns: 1, flips: 1 });
   });
 });

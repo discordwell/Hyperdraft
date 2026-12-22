@@ -262,7 +262,7 @@ describe("P-rules: the course reads the keepsakes and the row's marks where the 
     return courseIn(
       edit(s, (es, c) => {
         c.built.push({ uid: wall, card: es.run.deck[wall]!.card, tier: 1, at: 1, width: 1, health: 10, flat: false, n: 0 });
-        if (marked) (c as CourseState & { row?: object }).row = { reach: true };
+        if (marked) (c as CourseState & { row?: object }).row = { behind: [1] };
         es.enc.player.block = 0;
         course.beforeBlock!(es, c as never, { amount: 3, attack: true, flags: ["reach"], source: { src: "enemy", enemy: foeAt(s, 0) } });
       }),

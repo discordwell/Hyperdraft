@@ -12,7 +12,7 @@ import type { Kind, Row, Rows } from "./rows.ts";
 import { PHASE } from "./rows.ts";
 import { asMade, oldOf } from "./table.ts";
 
-type Planned = { slot: string; text: string; who: string | null; kind: Kind; when: string; picture: string | null; act: 1 | 2 | 3 | null; phase: number };
+type Planned = { slot: string; text: string; who: string | null; kind: Kind; when: string; picture: string | null; act: 1 | 2 | 3 | 4 | null; phase: number };
 
 /** Words compared without case, quotes or stops: "'Keep it,'" and "“Keep it”" are one line. */
 export const norm = (s: string): string =>
@@ -103,8 +103,8 @@ function caseActs(secs: readonly Section[]): ReadonlyMap<string, 1 | 2 | 3> {
 }
 
 /** The act and phase a plan section's lines belong to, and when a player would see them. */
-function placeOf(id: string, slot: string, acts: ReadonlyMap<string, 1 | 2 | 3>): { act: 1 | 2 | 3 | null; phase: number; when: string } {
-  const phaseOf = (n: 1 | 2 | 3 | null) => (n === 1 ? PHASE.act1 : n === 2 ? PHASE.act2 : n === 3 ? PHASE.act3 : PHASE.names);
+function placeOf(id: string, slot: string, acts: ReadonlyMap<string, 1 | 2 | 3>): { act: 1 | 2 | 3 | 4 | null; phase: number; when: string } {
+  const phaseOf = (n: 1 | 2 | 3 | 4 | null) => (n === 1 ? PHASE.act1 : n === 2 ? PHASE.act2 : n === 3 ? PHASE.act3 : PHASE.names);
   // The case tables: 6.1 to 6.3 are one act each; 6.5's rows name a case of any act.
   if (/^6\.[1235]$/.test(id)) {
     const n = acts.get(caseName(slot)) ?? null;

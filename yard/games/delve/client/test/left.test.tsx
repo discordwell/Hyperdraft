@@ -139,11 +139,11 @@ describe("the blocks left empty", () => {
   it("Sand the Blocks: the blocks it will sand are marked now, and next turn each sanded block says what a card laid there gains", () => {
     const { s } = dealt(["salt", "brace", "brace"], [[0, 0], [1, 1]]);
     const after = turnOf(s).after.sand;
-    expect(Object.keys(after)).toEqual(["2", "3"]);
+    expect(Object.keys(after)).toEqual(["0", "2", "3"]);
     expect(render(s)).toContain(`This block is sanded: the card laid here next turn gains ${after[2]} tiers.`);
     const r = engine.step(s, KEY.work);
     if (!r.ok) throw new Error(r.reason);
-    expect(turnOf(r.state).course.blocks.map((b) => b.sand ?? 0)).toEqual([0, 0, after[2], after[2]]);
+    expect(turnOf(r.state).course.blocks.map((b) => b.sand ?? 0)).toEqual([after[2], 0, after[2], after[2]]);
     for (const box of ["desk", "phone"] as const) expect(render(r.state, box)).toContain(`The card laid here this turn gains ${after[2]} tiers.`);
   });
 });
@@ -152,7 +152,7 @@ describe("a card that finds nothing says so before Work, in words of its own", (
   it("Clear the Rubble with no card left, Crust of Bread with nothing lost, Bright as Day with no light", () => {
     const { s, uids } = dealt(["noon", "crust", "pick"], [[0, 0], [1, 1]]);
     const said = turnOf(s).idle.filter((x) => x.why === "empty").map((x) => idleWords(x, KINDS[x.uid === uids[0] ? "noon" : "crust"].course).line);
-    expect(said).toEqual(["No light is lit, or no attack is left in your hand, so nothing fires from it.", "The foes' last turn took nothing from you, so it mends nothing."]);
+    expect(said).toEqual(["No light is lit, or no attack is left in your hand, so nothing fires from it.", "The foes' last turn took nothing from you or your walls, so it mends nothing and hits for nothing."]);
     expect(idleWords({ at: 0, uid: 1, why: "empty" }, KINDS.clear.course).line).toBe("No card is left in your hand as it fires, so it hits for nothing.");
     expect(idleWords({ at: 0, uid: 1, why: "empty" }, KINDS.burst.course).line).toBe("You dig no ore this Work, and have dug none beyond the seam's own, so it hits for nothing.");
   });
