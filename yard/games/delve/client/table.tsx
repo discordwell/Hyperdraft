@@ -1524,6 +1524,8 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
     }
   }
   if (!shown && hits !== null && hits !== "") parts.push(hits);
+  // 2026-12-22: and the Guard a Rampart gives this Work, which no op of its own names.
+  if (!guarded && guard !== "" && data.wall?.guards === true) parts.push(guard!);
   // What it does once, as it is laid (2026-12-22: a raised Lampstone blinds the front foe).
   for (const op of data.onBuild ?? []) {
     const line = opLine(op, tier, t, undefined, own);

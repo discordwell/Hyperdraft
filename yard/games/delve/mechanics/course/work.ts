@@ -393,9 +393,9 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
    * mends, and a flat wall stands again with what it mends (promise 18). While a Fold stands, every wall, the Fold among
    * them, mends the Fold's step times its M more and strikes for what it mends; a wall the Fold counts, built while the
    * Fold stands, strikes at once (promise 28; the tuning's `foldFresh`). A3 r1 S16: one that `guards` gives Wren Guard
-   * equal to each mend, standing again included (Rampart). A wall with `healthPer` gains `per` for each of its count after
-   * the Work it is built in (Tailings Heap: M an ore dug this fight; 2026-12-22, the digger on the face fires last), and
-   * breaks if it has no health then.
+   * equal to each mend, standing again included, and to what it strikes for as it is built (Rampart). A wall with
+   * `healthPer` gains `per` for each of its count after the Work it is built in (Tailings Heap: M an ore dug this fight;
+   * 2026-12-22, the digger on the face fires last), and breaks if it has no health then.
    */
   const wallFires = (w: Built, wall: WallData, tier: Tier, fresh: boolean, fx: FireCtx): void => {
     const fold = foldNow();
@@ -413,6 +413,8 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
         });
       if (fold !== null && isOtherWall(r.data(w.card)) && t.foldFresh !== "none") {
         const strikes = sizeAt(t, wall.mend, tier) + (t.foldFresh === "whole" ? fold.more : 0);
+        // 2026-12-22: it gave no Guard for the gain it hits for, until its second Work.
+        if (wall.guards === true && strikes > 0) port.guard(strikes);
         strike(w.uid, foesOf(spreadAt(w.at, fold.who)), () => strikes, { block: w.at });
       }
       return;
@@ -478,6 +480,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     const tier = s.tier + up + keptTiers(x, s, FROM_HAND) + startTiers(x, s, FROM_HAND);
     port.fired(FROM_HAND, s.uid, tier, times);
     fire(s, FROM_HAND, tier, times);
+    honeAfter(x, s, FROM_HAND);
     if (s.data.usedUp === true) port.usedUp(s.uid);
   };
 
