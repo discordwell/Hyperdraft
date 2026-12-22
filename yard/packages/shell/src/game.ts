@@ -764,6 +764,11 @@ export type StageScene = {
   readonly rect: Rect;
   /** The backdrop's key, which the stage table draws. */
   readonly backdrop: string;
+  /**
+   * How far the backdrop's picture stands over its own place, in stage px, for a scene whose ground lies higher than the
+   * picture's: the strip that leaves bare at the stage's foot is the page's to cover (its bottom band). Absent: 0.
+   */
+  readonly raised?: number;
   readonly figures: readonly StageFigure[];
   /** Who stands in the light at rest. */
   readonly acting: FigureId | null;

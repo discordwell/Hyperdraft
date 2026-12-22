@@ -3,8 +3,8 @@
 // footplate, and every foe still standing, where it stands now. One id per thing, stable while the fight stands
 // (LN330): `engine`, `car:<n>` (its art the coupled card's car, `car_<kind>`, or a bare flatcar, `car_empty`),
 // `caboose`, `hero`, `e<uid>`. Nothing is mirrored: a figure's `faces` sets only the way it steps, lunges and walks in.
-// Every figure faces left, so each walks in from the right, but a foe ahead, on the line past the cowcatcher, which
-// faces right, toward the train it strikes. The stage moves by beats alone (beats.tsx); this says only where each
+// Every figure faces left, so each walks in from the right, but a foe ahead, at the ground's left, which faces right,
+// toward the train it strikes. The stage moves by beats alone (beats.tsx); this says only where each
 // stands at rest.
 //
 // The stage stands on the title, the map and the fight, one stage across the three (StageTable.pages), so the train
@@ -93,7 +93,9 @@ export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<
   const l = (box.form === "phone" ? phoneTrainLayout : trainLayout)(box, input, aspect);
   const marked = markedOf(l, o.fight.aimed);
   const scenery: Running = { page: "fight", act: actOf(o), rail: l.rail, engine: l.engine.box.w, flatcars: input.flatcars, heat: o.fight.train.heat, fight: o.inner.run.day, aboard: JSON.stringify(aboardOf(m.view.cars, m.view.riding)) };
-  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), figures: figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : [])))), acting: null, bandTop: l.bandTop, scenery, ...(marked.length === 0 ? {} : { marked }) };
+  // A track laid higher than the painted place's own (layout.tsx `NEAR`) takes the place up with it.
+  const raised = box.form === "phone" ? 0 : Math.round(RAIL * box.size.h) - l.rail;
+  return { rect: l.stage, backdrop: backdropOf(o.inner.run.act), ...(raised > 0 ? { raised } : {}), figures: figuresOf(l, input.foes, new Set(o.fight.train.flatcars.flatMap((f) => (f.sits !== null && m.view?.cars[String(f.flatcar)] !== undefined ? [f.flatcar] : [])))), acting: null, bandTop: l.bandTop, scenery, ...(marked.length === 0 ? {} : { marked }) };
 }
 
 const actOf = (o: LtObs): number => Math.max(1, Math.min(3, o.inner.run.act));

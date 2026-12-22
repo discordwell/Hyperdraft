@@ -114,7 +114,7 @@ describe("the fight on a phone", () => {
 
   // Regression: on the Slag Run at 844 by 390 what one ladle meant to do stood over both their heads and what the other
   // meant at both their feet, so a player could not tell whose was whose.
-  it("says what each foe ahead means to do over its own head, side by side", () => {
+  it("says what each foe ahead means to do over its own head or before its own figure, side by side", () => {
     const faults: string[] = [];
     for (const size of PHONE_SIZES)
       for (const { name, input } of fights()) {
@@ -124,8 +124,9 @@ describe("the fight on a phone", () => {
         const rooms = ahead.map((f) => intentPress(f.intent));
         ahead.forEach((f, i) => {
           const r = rooms[i]!;
-          const nearest = [...ahead].sort((a, b) => Math.abs(a.feet.x - f.intent.x) - Math.abs(b.feet.x - f.intent.x))[0]!;
-          if (nearest !== f || f.intent.y > f.feet.y - f.height) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s stands off its head`);
+          const off = (x: (typeof ahead)[number]): number => Math.max(0, x.box.x - f.intent.x, f.intent.x - x.box.x - x.box.w);
+          const nearest = [...ahead].sort((a, b) => off(a) - off(b))[0]!;
+          if (nearest !== f || off(f) > 0.6 * r.w) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s stands off it`);
           if (i > 0 && r.x < rooms[i - 1]!.x + rooms[i - 1]!.w - EPS) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s stands on its neighbour's`);
         });
       }
@@ -249,7 +250,7 @@ describe("the line said as a fight opens, on a phone", () => {
         if (lines.length === 0) continue;
         const l = phoneTrainLayout(box(size), input, aspectOf);
         const r = phoneCaptionRoom(l, lines);
-        for (const p of [l.hero.plate, ...l.foes.filter((f) => f.place.at !== "alongside").map((f) => f.plate)]) if (meets(r, { ...p, h: PLATE_FULL_H })) faults.push(`${size.w}x${size.h} ${name}`);
+        for (const p of [l.hero.plate, ...l.foes.map((f) => f.plate).filter((q) => q.y === l.hero.plate.y)]) if (meets(r, { ...p, h: PLATE_FULL_H })) faults.push(`${size.w}x${size.h} ${name}`);
       }
     expect(faults.slice(0, 20)).toEqual([]);
   });

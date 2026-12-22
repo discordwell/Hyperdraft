@@ -109,9 +109,9 @@ function Figure(props: { readonly f: StageFigure; readonly table: StageTable; re
 }
 
 /** The backdrop's picture, covering the stage from its foot up, over the drawing that stands in for it until it is here. */
-function Place(props: { readonly url: string; readonly drawing: () => string; readonly w: number; readonly h: number; readonly holds: string }) {
+function Place(props: { readonly url: string; readonly drawing: () => string; readonly w: number; readonly h: number; readonly holds: string; readonly raised?: number | undefined }) {
   const c = useComing(props.url, props.drawing);
-  return <img ref={c.ref} src={props.url} alt="" draggable={false} decoding="sync" onLoad={c.onLoad} data-art-coming={c.coming ? "" : undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: props.h, objectFit: "cover", objectPosition: `center ${props.holds}`, ...c.style }} />;
+  return <img ref={c.ref} src={props.url} alt="" draggable={false} decoding="sync" onLoad={c.onLoad} data-art-coming={c.coming ? "" : undefined} style={{ position: "absolute", left: 0, top: -(props.raised ?? 0), width: props.w, height: props.h, objectFit: "cover", objectPosition: `center ${props.holds}`, ...c.style }} />;
 }
 
 /**
@@ -129,7 +129,7 @@ export function StageUnder(props: { readonly scene: StageScene; readonly table: 
   const fill = { position: "absolute", left: 0, top: 0, width: wide, height: s.rect.h } as const;
   return (
     <div data-stage="under" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      {src.kind === "picture" ? <Place key={src.url} url={src.url} drawing={() => underBackdrop(props.table, props.art, s.backdrop, size)} w={wide} h={s.rect.h} holds={holdsAt(props.table, s.backdrop)} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: src.svg }} />}
+      {src.kind === "picture" ? <Place key={src.url} url={src.url} drawing={() => underBackdrop(props.table, props.art, s.backdrop, size)} w={wide} h={s.rect.h} holds={holdsAt(props.table, s.backdrop)} raised={s.raised} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: src.svg }} />}
       {props.figures && (
         <div style={{ position: "absolute", left, top: 0 }}>
           {[...s.figures].sort((a, b) => a.feet.y - b.feet.y).map((f) => (
@@ -155,7 +155,7 @@ export function StageFallback(props: { readonly scene: StageScene; readonly tabl
     <div data-stage="fallback" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", background: props.tokens.shade }}>
       {/* A picture covers the stage, centred across and standing on its bottom (backdrop.ts `coverRect`); a drawing was made for its size. */}
       {src.kind === "picture" ? (
-        <Place key={src.url} url={src.url} drawing={() => underBackdrop(props.table, props.art, s.backdrop, size)} w={wide} h={s.rect.h} holds={holdsAt(props.table, s.backdrop)} />
+        <Place key={src.url} url={src.url} drawing={() => underBackdrop(props.table, props.art, s.backdrop, size)} w={wide} h={s.rect.h} holds={holdsAt(props.table, s.backdrop)} raised={s.raised} />
       ) : (
         <img src={svgUrl(src.svg)} alt="" draggable={false} style={{ position: "absolute", left: 0, top: 0, width: wide, height: s.rect.h, objectFit: "fill" }} />
       )}

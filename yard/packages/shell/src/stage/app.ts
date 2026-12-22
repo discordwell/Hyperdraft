@@ -307,7 +307,7 @@ export class StageApp {
     const b = this.deps.table.backdrop(s.backdrop);
     const at = this.span(s);
     const r = coverRect({ w: t.width, h: t.height }, { w: at.w, h: s.rect.h }, this.backdropDrawn, "holds" in b ? b.holds : undefined);
-    this.backdrop.position.set(at.x + r.x, r.y);
+    this.backdrop.position.set(at.x + r.x, r.y - (s.raised ?? 0));
     this.backdrop.setSize(r.w, r.h);
   }
 
