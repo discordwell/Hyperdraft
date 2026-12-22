@@ -139,12 +139,12 @@ export const paddyWagon3: CaseDef = {
 
 const CARTER = "the cart driver";
 
-/** The back of the cart, in the picture. */
-const CART_TAIL = { x: 0.56, lift: 0.06 } as const;
+/** The last of those on the cart, in the picture. */
+const CART_TAIL = { x: 0.6, lift: 0.28 } as const;
 
 /** What a body pays, on Regular and on Hard alike, and how many are on the cart as it stops at the pier. */
 const A_BODY = 10;
-const ABOARD = 5;
+const ABOARD = 4;
 
 /**
  * The League pays by the body, and the driver doesn't mind whose: while he is up, one of the dead gets off his cart every

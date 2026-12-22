@@ -500,7 +500,8 @@ describe("Act 3's rooms", () => {
     expect(shows(start("lot_thirty_one", SWEEP))).toEqual([]);
     let s = start("lot_thirty_one", HEAVY);
     expect(shows(s)).toEqual(["wild", "wild"]);
-    s = pitch(s, 3);
+    // 2 paid of the 4 it stands at, and then 4 more where it stands at 5.
+    s = pitch(pitch(s, 1), 2);
     expect(seen(s).beats[0]!.steps[0]!.filled).toBe(true);
     s = act(s, "endTurn:");
     expect(shows(s)).toEqual(["boot"]);
@@ -621,7 +622,7 @@ describe("Act 3's rooms", () => {
     expect(seen(s).enemies.length).toBe(2);
     // Each has a brother, who comes in where he went down, and a brother has none.
     s = sweep(s);
-    expect(seen(s).enemies.map((e) => [e.enemy as string, e.cast])).toEqual([["somebodys_brother", "his brother"], ["somebodys_cousin", "his brother"]]);
+    expect(seen(s).enemies.map((e) => [e.enemy as string, e.cast])).toEqual([["somebodys_brother", "his kid brother"], ["somebodys_cousin", "his kid brother"]]);
     s = sweep(s);
     expect([s.run.lastEncounter?.way, s.run.gold, s.run.byFists]).toEqual(["passed", 18, 1]);
     // One closed by its steps is held against nobody.
@@ -721,10 +722,10 @@ describe("the Dead Cart", () => {
     expect(here(back).filter((e) => e === "cart_passenger").length).toBe(1);
   });
 
-  it("has five aboard, and lets nobody off and pays nothing once its driver is down", () => {
+  it("has four aboard, and lets nobody off and pays nothing once its driver is down", () => {
     let s = start("the_dead_cart_act3", NOTHING);
     for (let t = 0; t < 7; t++) s = act(s, "endTurn:");
-    expect(here(s).filter((e) => e === "cart_passenger").length).toBe(5);
+    expect(here(s).filter((e) => e === "cart_passenger").length).toBe(4);
     const t = start("the_dead_cart_act3", PUNCH);
     const both = act(punch(punch(t, uid(t, "lamplighter")), uid(t, "masked_guest")), "endTurn:");
     expect(both.run.gold).toBe(0);
@@ -750,8 +751,8 @@ describe("The Civic Improvement Ball", () => {
   });
 
   it("is over once you have backed away from it", () => {
-    let s = start("the_civic_improvement_ball", SWEEP);
-    for (let i = 0; i < 12 && short(s) !== "The glass is dark"; i++) s = pitch(s, 3);
+    let s = start("the_civic_improvement_ball", PUNCH);
+    for (let i = 0; i < 12 && short(s) !== "The glass is dark"; i++) s = pitch(s, 2);
     expect(short(s)).toBe("The glass is dark");
   });
 });

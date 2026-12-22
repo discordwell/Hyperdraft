@@ -75,7 +75,7 @@ export const act3Look: ActLook = {
     "the undertaker's man": null,
     "the chalker": null,
     "the cart driver": null,
-    "his brother": null,
+    "his kid brother": null,
     "the undertaker": null,
     "the hymn-singer": null,
   },

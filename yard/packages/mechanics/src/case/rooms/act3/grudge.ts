@@ -1,5 +1,5 @@
-// Grudge Night (fights.md 67): a man for each case the run has closed with its fists, and every one of them has a brother,
-// who comes in where he went down. A brother has none. Who the men are and when they come is the case's own data (waves
+// Grudge Night (fights.md 67): a man for each case the run has closed with its fists, and every one of them has a kid
+// brother, who comes in where he went down. The kid has none. Who the men are and when they come is the case's own data (waves
 // whose slots ask for so many, `EnemySlot.ifFists`); this counts them for the screen.
 
 import type { EncSim } from "@yard/core";
@@ -7,8 +7,10 @@ import { addEnemy, arrivalOrigin, caseDef, slotComes } from "@yard/core";
 import { roomOf } from "../rule.ts";
 import type { RoomRule } from "../rule.ts";
 
-/** What a brother goes by, and so who has none himself. */
-const brotherOf = (es: EncSim): string => (roomOf(es).rule as unknown as { readonly brother: string }).brother;
+/** What a brother goes by, and so who has none himself; and how much of the man's health he has. */
+type Data = { readonly brother: string; readonly share: number };
+const dataOf = (es: EncSim): Data => roomOf(es).rule as unknown as Data;
+const brotherOf = (es: EncSim): string => dataOf(es).brother;
 
 export const grudgeRule: RoomRule = {
   id: "grudge",
@@ -17,7 +19,7 @@ export const grudgeRule: RoomRule = {
       const cast = brotherOf(es);
       if (was.hp > 0 || was.cast === cast) return;
       const at = es.enc.enemies.findIndex((e) => behind.includes(e.uid));
-      addEnemy(es, was.enemy, { origin: arrivalOrigin(es, was.enemy), cast, ownStep: null, from: null, ...(at === -1 ? {} : { at }) });
+      addEnemy(es, was.enemy, { origin: arrivalOrigin(es, was.enemy), cast, ownStep: null, from: null, hp: Math.ceil(was.maxHp * dataOf(es).share), ...(at === -1 ? {} : { at }) });
     },
   },
   observe: (es: EncSim) => {

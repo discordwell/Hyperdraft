@@ -602,12 +602,13 @@ describe("Dutch Albrecht's Funeral", () => {
     expect([u.run.hp, hpOf(u, "dutchs_torpedo")]).toEqual([t.run.hp - 10, hpOf(t, "dutchs_torpedo") - 6]);
   });
 
+  const jabs = start(noir, { case: "dutch_albrechts_funeral", deck: Array<string>(14).fill("jab") });
   const COMES = ["comes_for_you_shooting", "comes_for_you_swinging", "comes_for_you_shooting", "comes_for_you_swinging"];
-  const off = (x: GameState, uid: number, hp: number): GameState => edit(x, (y) => { (enc(y).enemies.find((e) => (e.uid as number) === uid)! as { hp: number }).hp = hp; });
+  const off = (x: GameState, uid: number, hp: number, maxHp?: number): GameState => edit(x, (y) => { const e = enc(y).enemies.find((z) => (z.uid as number) === uid)!; e.hp = hp; e.maxHp = maxHp ?? e.maxHp; });
 
   it("sets them on each other when one card drops a man, and sends them at you when it took two", () => {
-    const at = off(s, 1, 1);
-    const once = play(noir, off(s, 1, 5), uidOf(s, "jab"), 1);
+    const at = off(jabs, 1, 1);
+    const once = play(noir, off(jabs, 1, 5, 5), uidOf(jabs, "jab"), 1);
     expect(ones(once)).toEqual(["the_kneeler_mr_schultz", "lets_him_have_it_tully", "the_kneeler_mr_schultz", "sings_and_swings"]);
     // He was hurt before the card that dropped him, so somebody saw.
     expect(shows(play(noir, at, uidOf(at, "jab"), 1)).slice(0, 3)).toEqual(["comes_for_you_swinging", "comes_for_you_shooting", "comes_for_you_swinging"]);
@@ -622,7 +623,7 @@ describe("Dutch Albrecht's Funeral", () => {
 
   it("has nobody mind a hit on Cousin Otto, and nobody say anything once he is down", () => {
     const otto = man(s, "cousin_otto")!.uid as number;
-    let t = play(noir, off(s, otto, 5), uidOf(s, "jab"), otto);
+    let t = play(noir, off(jabs, otto, 5), uidOf(jabs, "jab"), otto);
     expect(ones(t)).toEqual(Array(4).fill("mourns"));
     for (let i = 0; i < 4; i++) t = well(end(noir, t));
     expect(ones(t)).toEqual(Array(4).fill("mourns"));
@@ -670,7 +671,7 @@ describe("One of Each", () => {
         (enc(x) as { mech?: unknown }).mech = { case: { [String(enc(x).enemies[1]!.uid)]: votes } };
       });
       const u = pitch(t, "jab");
-      return u.screen.screen === "reward" && JSON.stringify(u.screen.queue).includes("remove");
+      return u.screen.screen === "reward" && JSON.stringify(u.screen).includes('"does":"remove"');
     };
     // The two Repeaters vote once more as the turn ends, unless the case is over by then.
     expect([paid(2), paid(8)]).toEqual([true, false]);
