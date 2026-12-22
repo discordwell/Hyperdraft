@@ -81,7 +81,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const widthOf = (f: StageFigure): number => f.height * aspectOf(f.art);
   const carryOf = (f: StageFigure): Carry | null => {
     const n = place(f.id);
-    if (n !== null) return { ...ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE), value: pass.value(f.id, travel.clock) };
+    if (n !== null) return { ...ride.vehicle(f.id, n, f.feet.x, widthOf(f), running.engine / FULL_ENGINE), value: pass.value(f.id, travel.clock, f.value ?? 1) };
     if (f.id === FIG.hero || f.rides !== undefined) return null;
     return ride.foe(f.id, f.art, f.height, hash01(f.id, 11));
   };

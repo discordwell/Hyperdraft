@@ -76,12 +76,15 @@ export class Pass {
     this.ended = clock;
   }
 
-  /** Whether a vehicle stands in the shade of the pass: its value, 1 as drawn. */
-  value(who: FigureId, clock: number): number {
-    const dark = this.on ? smooth((clock - this.since) / 160) : 1 - smooth((clock - this.ended) / OUT_MS);
+  /**
+   * How bright a vehicle is drawn while the pass goes by, against its own brightness `own`: one still to come in a
+   * little shade, one the light has reached in full, a car Drag had stopped too (a highball runs it).
+   */
+  value(who: FigureId, clock: number, own: number): number {
+    const on = this.on ? smooth((clock - this.since) / 160) : 1 - smooth((clock - this.ended) / OUT_MS);
     const l = this.lit.get(who);
-    const lit = l === undefined ? 0 : smooth((clock - l.at) / 90);
-    return 1 - (1 - WAITING) * dark * (1 - lit);
+    const lit = l === undefined ? 0 : smooth((clock - l.at) / 90) * on;
+    return (1 - (1 - WAITING) * on * (1 - lit)) * (1 + (1 / own - 1) * lit);
   }
 
   private light(who: FigureId, at: number): void {
