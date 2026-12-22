@@ -345,7 +345,8 @@ function give(sim: Sim, r: Lantern, stop: MapStop, name: string, change: Change,
   }
 }
 
-function addCard(sim: Sim, card: CardDef["id"], tier: number): void {
+/** Puts a card in the deck for good, and says so: the page and the player learn of it from the event alone. */
+export function addCard(sim: Sim, card: CardDef["id"], tier: number): void {
   const uid = createCard(sim.state.run, card, tier, "run", gainPlace(sim.state));
   sim.log.emit({ e: "cardGained", card: uid, def: card, tier, lifetime: "run" });
 }
