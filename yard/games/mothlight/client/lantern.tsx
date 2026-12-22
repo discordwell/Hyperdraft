@@ -3,7 +3,7 @@
 
 import type { CSSProperties } from "react";
 import { KEEP_IT_LIT } from "../deals/keep-it-lit.ts";
-import { beaconRule, carryRule, darkRule, darkShort, flameOf } from "../mechanics/wick.ts";
+import { WICK_TUNING, beaconRule, carryRule, darkRule, darkShort, flameOf } from "../mechanics/wick.ts";
 import type { Lantern, WickView } from "../mechanics/wick.ts";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -70,6 +70,21 @@ export function LanternStake({ lantern, wick }: { readonly lantern: Lantern; rea
         ))}
       </span>
     </span>
+  );
+}
+
+/** The first hand of a fight begun in the dark is a card short (`dark` in mechanics/wick.ts): so until a card is played. */
+export const lostToDark = (o: MothObs, enc: { readonly turn: number }, wick: WickView | null): boolean =>
+  WICK_TUNING.dark > 0 && enc.turn === 1 && o.run.act > 1 && o.lantern.lit === 0 && wick?.played === 0;
+
+/** The empty place it leaves at the end of the hand. */
+export function LostCard({ rect, small = false }: { readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly small?: boolean }) {
+  const tip = useTip({ title: "Your lantern is dark", line: darkRule });
+  return (
+    <div {...tip} data-region="lost-to-dark" className="display" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, boxSizing: "border-box", display: "grid", placeContent: "center", justifyItems: "center", gap: 8, border: "2px dashed var(--line)", borderRadius: 10, color: "var(--line)", fontSize: small ? 12 : 16, lineHeight: 1.2, textAlign: "center", opacity: 0.75 }}>
+      <Glyph name="lantern-out" size={small ? 22 : 34} />
+      <span>Lost to the dark</span>
+    </div>
   );
 }
 

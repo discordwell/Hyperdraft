@@ -16,7 +16,7 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
 import { costSaid, costSays, endTurnKey, wickSaid } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
-import { keeps, numbers, stakeTip, stakes } from "../lantern.tsx";
+import { LostCard, keeps, lostToDark, numbers, stakeTip, stakes } from "../lantern.tsx";
 import { Loss, outcomeOf } from "../outcome.tsx";
 import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, marksOf, presentedHand } from "../table.tsx";
 import type { HandCard } from "../table.tsx";
@@ -180,7 +180,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
     });
   };
 
-  const slots = l.slots(hand.hand.length);
+  const lost = lostToDark(o, enc, wickOf(enc)), slots = l.slots(hand.hand.length + (lost ? 1 : 0));
   // With Names on an intent's names are a second line: it stands no higher, and lies a little over the foe's head.
   const intentsFrom = m.shell.settings.labels ? l.bar.h + 38 : 0;
   const hero = heroPlate(o, enc, v, hp);
@@ -241,6 +241,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
               />
             );
           })}
+          {lost && <LostCard rect={slots.at(-1)!} small />}
         </div>
         <UndoButton style={at(l.undo)} />
         {choice === null ? (

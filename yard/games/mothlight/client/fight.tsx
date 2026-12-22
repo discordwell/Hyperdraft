@@ -29,7 +29,7 @@ import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import type { WickView } from "../mechanics/wick.ts";
 import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
-import { LanternItem, LanternStake, numbers } from "./lantern.tsx";
+import { LanternItem, LanternStake, LostCard, lostToDark, numbers } from "./lantern.tsx";
 import { whyNot } from "./wiki.tsx";
 import { Loss, outcomeOf } from "./outcome.tsx";
 import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
@@ -181,6 +181,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const rule = rules.get(h.uid);
     return { uid: h.uid, face: faceOf(h), ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice !== null ? { answer } : ways.length === 0 ? { tip: whyNot(m, h, rule) } : {}) };
   });
+  const lost = lostToDark(o, enc, wickOf(enc)), spots = layHand(cards.length + (lost ? 1 : 0), l.hand.w, HAND_LAY);
   const places = enemies.map((e) => {
     const f = placed(enemyId(e.uid));
     return { name: enemyId(e.uid), says: e.name, rect: { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y } };
@@ -253,12 +254,13 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           ) : choice !== null ? null : <EndTurn o={o} enc={enc} action={end} dress={dress} />}
         </div>
       </div>
+      {lost && <LostCard rect={{ ...spots.at(-1)!, x: l.hand.x + spots.at(-1)!.x, y: l.hand.y + spots.at(-1)!.y }} />}
       <Hand
         cards={cards}
         up={m.aim}
         onUp={(card) => send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
         row={l.hand}
-        spots={layHand(cards.length, l.hand.w, HAND_LAY)}
+        spots={spots.slice(0, cards.length)}
         table={{ rect: l.ground, says: "the sea" }}
         ask={choice === null ? undefined : askOf(choice)}
         places={places}
