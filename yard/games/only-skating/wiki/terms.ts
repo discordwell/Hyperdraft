@@ -519,7 +519,7 @@ export function termsFor(g: Game): GameTerms {
       name: "The crowd",
       kind: "term",
       forms: ["The crowd", "the crowd"],
-      short: "At the Last Park they ask what you came to do. Each trick of the kind you call counts for more than the one before it.",
+      short: "At the Last Park they ask what you came to do. Each trick of the kind you call counts for more than the last.",
       rules: only("line.crowd"),
     },
     { id: "most-health", name: "Most health", kind: "term", forms: ["most health"], short: "The highest your health can go. Healing never takes you past it.", rules: only("debt.cut") },

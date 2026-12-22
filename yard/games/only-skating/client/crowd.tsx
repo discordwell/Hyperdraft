@@ -31,7 +31,7 @@ const SHOUT: Readonly<Record<Kind, string>> = { spin: "Go round again!", grind: 
 /** What a call is worth, in the fight's own steps. */
 export const crowdRule = (step: number): string => `Each one in a landing adds more than the last: +${figure(step)}, +${figure(step * 2)}, +${figure(step * 3)}, and on up.`;
 
-const inkOf = (k: Kind): string => `var(--game-kind-${k})`;
+const INK: Readonly<Record<Kind, string>> = { spin: "var(--game-spin)", grind: "var(--game-grind)", hands: "var(--game-hands)", flip: "var(--game-flip)" };
 
 /** One of the four signs: the kind, how many of it her deck has, and what they shout. */
 function Tile(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; readonly first: boolean; readonly step: number; readonly phone: boolean }) {
@@ -47,7 +47,7 @@ function Tile(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; rea
       style={{ ...LINE_LOOK, flex: "1 1 0", maxWidth: p ? 190 : 232, minWidth: 0, minHeight: 0, padding: p ? "6px 6px 7px" : "16px 12px 14px", borderRadius: 8, borderColor: props.first ? "var(--hot)" : undefined, display: "flex", flexDirection: "column", alignItems: "center", gap: p ? 2 : 6, textTransform: "none", whiteSpace: "nowrap", lineHeight: 1.1 }}
     >
       <Glyph name={kindGlyph(kind)} size={p ? 40 : 84} />
-      <span className="display" style={{ fontSize: p ? "var(--fs-lg)" : "var(--fs-xl)", color: inkOf(kind) }}>
+      <span className="display" style={{ fontSize: p ? "var(--fs-lg)" : "var(--fs-xl)", color: INK[kind] }}>
         {capitalize(name.many)}
       </span>
       <span style={{ fontSize: p ? "var(--fs-sm)" : "var(--fs-md)" }}>
@@ -94,7 +94,7 @@ export function CrowdSign(props: { readonly crowd: CrowdView; readonly style: CS
   return (
     <div {...tip} {...attrs} data-crowd={called} data-crowd-n={n} role="img" aria-label={`The crowd wants ${name!.many}: +${figure(adds)} now, the next adds ${figure(next)}`} style={{ position: "absolute", zIndex: "var(--z-live)", ...props.style }}>
       <style>{FRAMES}</style>
-      <div key={n} className="display" style={{ ...LINE_LOOK, display: "flex", alignItems: "center", gap: p ? 4 : 8, padding: p ? "2px 7px" : "5px 12px", borderRadius: 6, whiteSpace: "nowrap", lineHeight: 1, borderColor: lit ? inkOf(called) : undefined, boxShadow: lit ? `0 0 ${6 + 5 * loud}px ${1 + loud}px ${inkOf(called)}` : undefined, animation: lit ? "skate-cheer 420ms ease-out" : undefined }}>
+      <div key={n} className="display" style={{ ...LINE_LOOK, display: "flex", alignItems: "center", gap: p ? 4 : 8, padding: p ? "2px 7px" : "5px 12px", borderRadius: 6, whiteSpace: "nowrap", lineHeight: 1, borderColor: lit ? INK[called] : undefined, boxShadow: lit ? `0 0 ${6 + 5 * loud}px ${1 + loud}px ${INK[called]}` : undefined, animation: lit ? "skate-cheer 420ms ease-out" : undefined }}>
         <Glyph name="crowd" size={(p ? 16 : 22) + Math.round(loud * (p ? 1 : 2))} />
         <Glyph name={kindGlyph(called)} size={p ? 20 : 30} />
         {lit && <span style={{ fontSize: p ? "var(--fs-md)" : "var(--fs-xl)", color: "var(--game-spin)" }}>+{figure(adds)}</span>}
