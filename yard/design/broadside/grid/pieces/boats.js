@@ -122,18 +122,20 @@ function roll(e) {
 
 // ---------------------------------------------------------------- one picture
 const pricks = [], prick = (w, l, k = 1) => pricks.push({ w, l, k, t0: clock })
-export function frame(camera, seconds, she = null) {
+export function frame(camera, seconds, she = null, feel = null) {
   const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; her = she; look = camera.position; sunAt(V().copy(space.sun.position).sub(space.sun.target.position).normalize()); light.begin(); sea.k = 0; bits.count = 0
-  for (const p of all) { step(p); if (p.parent) lie(p, dt) }
+  for (const p of all) { step(p); if (p.parent) { rock(p, feel?.(p.position.x, p.position.z)); lie(p, dt) } }
   shots = shots.filter(fly); left = left.filter(drift); halves = halves.filter(roll); broken = broken.filter(closing); for (let i = pricks.length; i--;) if (!pricked(pricks[i])) pricks.splice(i, 1)
   light.end(seconds); sea.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
 }
 const mark = (x, z, l, w, a, kind, more, seed, c, k) => { if (k > 0.004) sea.put([x, z, l, w], [a, kind, more, seed], [...rgb(c), k]) }
 /** whether her pipes can stand before it: it lies on the far side of her, and near */
 const hidden = ({ x, z }) => { const [u, v] = local(her, x, z), far = Math.sign(local(her, look.x, look.z)[1]); return Math.abs(u) < 230 && v * far < 0 && Math.abs(v) < 230 }
+/** What she has set going comes under it: it heels away from it and comes back, and the light of a side of hers is on it. */
+function rock(p, q) { p.glare = q?.lit ?? 0; if (!q) return; const c = Math.cos(p.rotation.y), n = Math.sin(p.rotation.y), along = q.dx * c - q.dz * n, over = q.dx * n + q.dz * c, k = p.it.dead ? 0.5 : p.it.still ? 1.5 : 1; p.sway.rotation.x += over * k; p.sway.rotation.z -= along * 0.45 * k; p.position.y += 5 * k * Math.hypot(q.dx, q.dz) }
 /** its lamps and its drives, and what it does to the ice */
 function lie(p, dt) {
-  const { it } = p, l = it.light; p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); const L0 = p.act ? p.lit : null, warm = L0 ? L0.tone.map((q) => q * L0.k * 2.4) : p.warm ? [p.warm, p.warm * 0.7, p.warm * 0.34] : [0, 0, 0]; for (const g of p.slug ? [p.hull, p.slug] : [p.hull]) g.dress({ uDark: p.dark, uGone: p.gone, uWarm: warm }); if (!p.visible) return
+  const { it } = p, l = it.light; p.run += (p.going - p.run) * (1 - Math.exp(-dt * (p.going > p.run ? 14 : 3))); const L0 = p.act ? p.lit : null, warm = L0 ? L0.tone.map((q) => q * L0.k * 2.4) : p.warm || p.glare ? [1, 0.7, 0.34].map((q) => q * (p.warm + 1.5 * p.glare)) : [0, 0, 0]; for (const g of p.slug ? [p.hull, p.slug] : [p.hull]) g.dress({ uDark: p.dark, uGone: p.gone, uWarm: warm }); if (!p.visible) return
   if (p.hull.through) p.hull.through.visible = !!her && !p.under && hidden(p.position)
   const a = -p.rotation.y, c = Math.cos(a), n = Math.sin(a), { x, z } = p.position, on = 1 - p.dark, { k } = p, back = (d) => [x + c * d * k, z + n * d * k]
   if (L0) { mark(x, z, 46 * k, 36 * k, L0.a, POOL, 0, 0, L0.tone[0] > 0.9 ? WARM.ice : COLD.ice, 1.3 * L0.k); const r = 40 * k; mark(x + Math.cos(L0.a) * r, z + Math.sin(L0.a) * r, r, it.wide * 0.42 * k, L0.a + Math.PI, SHADE, 0, 0, l.ice, 0.9 * L0.k * (1 - p.gone)) }

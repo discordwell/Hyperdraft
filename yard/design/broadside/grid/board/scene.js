@@ -9,11 +9,13 @@ import { hexes, makeSpace, squares } from '../pieces/space.js'
 import { gridOf, rim } from './cells.js'
 import { guns } from './guns.js'
 import { openField } from './open.js'
+import { makeSea } from './sea.js'
 
 // she is drawn by ../her, whoever sails against her and her tug by ../pieces/boats.js, everything else by ../pieces
 const { bolt, METRES, ROW, sound } = pieces, by = (kind) => (kind === 'her' ? ship : boats.has(kind) ? boats : pieces), make = (kind, o) => by(kind).make(kind, o), pose = (p, o) => by(p.kind).pose(p, o), play = (p, motion, o) => by(p.kind).play(p, motion, o), drop = (p) => by(p.kind).drop(p)
 const FIRE = { torpedo: 'hit', carrier: 'hit', tugs: 'hit', rammer: 'ram', bomber: 'bomb', tow: 'hook' }
 const S = 50, UP = 21, PITCH = 0.9, TAU = Math.PI * 2
+const LATE = 0.7 // seconds she has turned before the picture begins to come round after her
 const HULL = [[-3.6, 1.6, 0], [3.7, 1.2, 0], [-3.6, -1.2, 1], [-2.4, -1, 2.1], [2.6, -1.2, 1], [3.6, -0.6, 1.6]] // how far she reaches, in cells: ahead, to starboard and up; both ships
 const slowly = (q) => { q = Math.min(1, Math.max(0, q)); return q * q * q * (q * (6 * q - 15) + 10) }
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), quickly = (q) => { q = Math.min(1, Math.max(0, q)); return 1 - (1 - q) ** 3 }
@@ -53,11 +55,13 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }), cam = new T.PerspectiveCamera(26, 1, 2, 9000), space = makeSpace(R, { shadow: phone ? 1536 : 2048 })
   pieces.begin(space.scene); ship.begin(space, { phone }); boats.begin(space, { phone })
   const low = new Paint(-9), high = new Paint(3); high.material.depthTest = false; const marks = new T.Group(); marks.add(low, high); space.scene.add(marks) // what is painted on a cell of hers wins over what stands there. Each is shown when there is something in it; a guest on the stage shuts off both, however often the table draws
+  const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches, sea = makeSea(space.scene, { still: calm })
   let g = null, B = null, W = 1, H = 1, box = [0, 0, 1, 1], clock = 0, size = [1, 1]
   const on = new Map() // id -> piece; piece.rate: how fast its motion runs
   const deck = new Paint(4); deck.material.depthTest = false; const onDeck = new T.Group(); onDeck.add(deck) // what is lit on her deck: it hangs on her, so it goes and turns with her, and nothing of hers stands before it
   // On an open board: where she is for the eye, which way is right in the picture, how far the camera is, and how far ahead of her and abeam the middle of the picture lies.
   const eye = { x: 0, z: 0, a: 0, seen: 9, far: 1000, u: 0, v: 0, was: 1000 }
+  let comes = null // how the picture comes round after her: { from, by, t0, t1 }. It lets her go first, so that she is seen to turn and not the world
   let wants = null, goes = null // what the picture has to hold, as it lies from her, and the way there: { from, to, t0, t1 }
   let pitch = PITCH
   const loose = new Set() // what is carried along: { p, from, to, turn, t0, t1, ease }
@@ -71,14 +75,14 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const face = (f) => (f * g.deg * Math.PI) / 180
   /** turns: the picture turns with her, a little late, so that her bow is always to the right. For a board she stands in the middle of. pitch: how steeply it looks down. */
   function field(kind, w, h, turns = false) {
-    home()
+    home(); sea.clear()
     const of = `${kind}${w}x${h}${turns ? ' turns' : ''}`; eye.new = !!turns; if (B?.of === of) return
     if (B) space.scene.remove(B.group)
     g = gridOf(kind); B = (kind === 'hex' ? hexes : squares)(w, h, S); B.of = of; B.turns = turns; pitch = turns?.pitch ?? PITCH; size = [w, h]; space.scene.add(B.group); fit()
   }
   /** A board without an edge. The picture goes with her and turns with her: her bow is always to the right. reach: how many cells it shows ahead and abeam. */
   function open(kind, reach) {
-    home(); eye.new = true
+    home(); sea.clear(); eye.new = true
     if (B?.of === `open${reach}`) return
     wants = goes = null; eye.u = eye.v = 0
     if (B) space.scene.remove(B.group)
@@ -98,11 +102,11 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** The eye follows her, a little late, so that she is seen to set off and to come round. True while it moves. */
   function follow(dt) {
     const p = on.get('me'); if (!(B?.open || B?.turns) || !p) return false
-    const x = p.position.x, z = p.position.z, a = -p.rotation.y, near = 1 - Math.exp(-dt * 2.6), turn = 1 - Math.exp(-dt * 2), dx = x - eye.x, dz = z - eye.z, da = wrap(a - eye.a)
+    const x = p.position.x, z = p.position.z, a = -p.rotation.y, near = 1 - Math.exp(-dt * 2.6), turn = 1 - Math.exp(-dt * 2), dx = x - eye.x, dz = z - eye.z; let da = wrap(a - eye.a)
     if (B.slip) { B.slip.x -= Math.cos(eye.a) * dt * 7; B.slip.y -= Math.sin(eye.a) * dt * 7 }
     if (goes) { const { from, to, t0, t1 } = goes, k = t1 > t0 ? slowly((clock - t0) / (t1 - t0)) : 1; for (const q in to) eye[q] = from[q] + (to[q] - from[q]) * k; if (k >= 1) goes = null; lens() }
-    else if (Math.hypot(dx, dz) < 0.05 && Math.abs(da) < 0.0004) { if (eye.k !== 1) sky(); return false }
-    eye.x += dx * near; eye.z += dz * near; eye.a = wrap(eye.a + da * turn)
+    else if (!comes && Math.hypot(dx, dz) < 0.05 && Math.abs(da) < 0.0004) { if (eye.k !== 1) sky(); return false }
+    eye.x += dx * near; eye.z += dz * near; if (comes) { const q = (clock - comes.t0) / (comes.t1 - comes.t0); eye.a = wrap(comes.from + comes.by * slowly(q)); da = 1; if (q >= 1) comes = null } else eye.a = wrap(eye.a + da * turn)
     if (Math.abs(da) < 0.0006) eye.a = a
     if (Math.abs(wrap(eye.a - eye.seen)) > 0.03 || Math.abs(eye.far / eye.was - 1) > 0.03) sky(0.3)
     stand(); return true
@@ -178,6 +182,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     for (const [id, p] of on) if (!stay.has(id)) { drop(p); on.delete(id) }
     for (const b of bodies) { const p = put(b); cut(p); pose(p, rest(b)); p.whole = b.hullMax; if (b.id === 'me') arm(b, glide > 0) }
     for (const b of bodies) if (b.rides) { const p = on.get(b.id), h = on.get('me').at0, q = round(h, p.at0); p.rides = q; aboard(p) }
+    if (eye.new) { comes = null; sea.done() }
     if (eye.new && on.has('me')) { const h = on.get('me').at0; eye.new = false; eye.x = h.x; eye.z = h.z; eye.a = wrap(h.turn); sky() } // what begins stands there at once; the picture comes round only when she does
     if (!was) return
     const h = on.get('me').at0, back = (q) => { const c = Math.cos(h.turn), n = Math.sin(h.turn); return { x: h.x + q.x * c - q.z * n, z: h.z + q.x * n + q.z * c, turn: h.turn + q.turn } }
@@ -214,6 +219,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   const small = (a, list) => { const n = list[list.indexOf(a) + 1]; return B.open && ['move', 'turn'].includes(n?.do) && n.id !== 'me' && n.id !== a.id }
   /** How far through a swing her bow or her stern comes to where q stands: the nearer of the two, and a little before its middle. */
   const reached = (p, turn, q) => { const by = turn - p.at0.turn, dx = q.at0.x - p.at0.x, dz = q.at0.z - p.at0.z, to = Math.atan2(dz, dx) - p.at0.turn, early = Math.atan2(S * 1.6, Math.hypot(dx, dz)), u = Math.min(...[to, to + Math.PI].map((t) => { let k = Math.sign(by) * wrap(t); if (k < 0) k += TAU; return k })) - early; let lo = 0, hi = 1; for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; if (slowly(m) * Math.abs(by) < u) lo = m; else hi = m } return Math.max(0.12, Math.min(0.9, lo)) }
+  /** What a side does to the ice: each of her sides that fires is one row. A gun or two are nothing to it. */
+  const roar = (a, lines, { first, span }) => { const N = lines.length, k = Math.min(1, (N - 1) / 4); if (k < 0.3) return; for (const name of new Set(lines.map((l) => l[2]))) { const l = lines.map((q, i) => ({ q, i })).filter(({ q }) => q[2] === name), [ox, oz] = l.reduce(([x, z], { q: [u, v] }) => { const d = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; return [x + (v[0] - u[0]) / d, z + (v[1] - u[1]) / d] }, [0, 0]), d = Math.hypot(ox, oz) || 1; sea.side({ a: l[0].q[0], b: l.at(-1).q[0], out: [ox / d, oz / d], k, n: l.length, wait: first + (l[0].i + 1) / N * span - 0.16, late: (l.at(-1).i - l[0].i) / N * span }) } }
   /** Plays the acts. say(kind, data) is called as things land: 'hit', 'gone', 'order'. Ends early when `live()` turns false. */
   async function run(list, say, live) {
     if (B.open) list = volley(list)
@@ -237,6 +244,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         const s = big ? 3 : 0.34, turn = p.at0.turn + wrap(face(a.face) - p.at0.turn)
         if (big) for (const d of a.does) { const q = d.why === 'crushed' && on.get(d.id); if (q) d.f = reached(p, turn, q) }
         go(p, 'turn', { turn }, s)
+        if (big) { const f = p.at0.turn, by = turn - f, k = String(a.from) !== String(a.to) ? (a.pivot ?? 0) * S : 0; sea.swing({ x: p.at0.x + Math.cos(f) * k, z: p.at0.z + Math.sin(f) * k, from: f, by, len: s, ahead: 172 - k, astern: 172 + k }); if (!calm && (B.open || B.turns)) comes = { from: eye.a, by: wrap(turn - eye.a), t0: clock + LATE, t1: clock + s + 0.55 } }
         if (String(a.from) !== String(a.to)) { const f = p.at0.turn, k = (a.pivot ?? 0) * S, c = [p.at0.x + Math.cos(f) * k, p.at0.z + Math.sin(f) * k]; carry(a.id, a.to, 0, s, slowly, (u) => { const t = f + (turn - f) * u; return [c[0] - Math.cos(t) * k, c[1] - Math.sin(t) * k] }) }
         along(s, 0.3); does(s); await wait(s * (big ? 0.93 : small(a, list) ? 0.2 : 0.5))
       } else if (a.do === 'side' && p) {
@@ -245,7 +253,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
           const f = p.at0.turn, rows = lines.map(([[x, z]], i) => ({ x: ((x - p.at0.x) * Math.cos(f) + (z - p.at0.z) * Math.sin(f)) / S, cells: a.lines[i].cells.length }))
           go(p, 'fire', { side, rows, lines, power: a.some, first, span }, len)
         } else go(p, 'fire', { side, cells: Math.max(1, ...a.lines.map((l) => l.cells.length)), lines: B.open || ship.pace ? lines : null, first, span }, len)
-        await wait(first); if (!live()) return
+        roar(a, lines, a.pace); await wait(first); if (!live()) return
         for (const q of a.sides ?? []) void wait(q.f * span).then(() => live() && say('side', q))
         does(span); await wait(span + rest)
       } else if (a.do === 'shot' && p) {
@@ -264,7 +272,6 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
 
   /** Something enormous has come down on something: the clock drags for a moment. The picture never shakes: she does not notice. k: 1 for the biggest there is. */
   let drag = 0
-  const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const jolt = (k = 1) => { if (!calm) drag = Math.max(drag, 0.55 * k) }
   /** One picture. dt in seconds. */
   function tick(dt) {
@@ -277,14 +284,14 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     for (const p of on.values()) if (p.act && p.act.t0 != null) p.act.t0 -= dt * ((p.rate ?? 1) - 1)
     for (const p of on.values()) { if (p.rides?.turn !== undefined && !p.act) aboard(p) }
     const moved = follow(dt)
-    ship.frame(cam, clock); pieces.frame(cam, clock); boats.frame(cam, clock, on.get('me')); space.render(cam); return moved
+    sea.tick(clock, ship.SEA ?? 0.02); ship.frame(cam, clock); pieces.frame(cam, clock); boats.frame(cam, clock, on.get('me'), sea.feel); space.render(cam); return moved
   }
 
   return {
     lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me') }) }, home,
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { eye.new = !!(B?.open || B?.turns) },
-    cast: (on) => ship.cast?.(on), jolt, sound: (name) => sound(name, on.get('me')), field, open, hold, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
+    cast: (on) => { ship.cast?.(on); sea.water(on) }, jolt, sound: (name) => sound(name, on.get('me')), field, open, hold, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },
     edge: (c, f) => { const p = poly(c); return [p[f], p[(f + 1) % g.turns]] },
     where: (id) => { const p = on.get(id); return p ? [p.position.x, p.position.z] : null },
     near: (pt, list) => { let best = null, d = Infinity; for (const c of list) { const [x, y] = px(flat(c.at), c.h ?? 0), k = Math.hypot(x - pt[0], y - pt[1]); if (k < d) { d = k; best = c } } return best && { ...best, d } },
