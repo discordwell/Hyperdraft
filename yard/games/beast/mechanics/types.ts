@@ -908,6 +908,7 @@ export type OutKind = (typeof OUT_KINDS)[number];
 
 /** What else a thing does by a rule of its own, one a line; its words are in cage/foes/words.ts. */
 export const ACT_KINDS = [
+  "sits",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 

@@ -180,8 +180,9 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   storm_arm: { name: "Storm Drain Arm", role: "regular", nerve: 20, push: 7, cls: "euclid", moves: [move("Grab", "reach", 5), move("Feel About", "reach", 4, 3)] },
   // Night Guard's (14/5; 6, 9 and 2 bars cut): 8, then 12 and 3 bars off the cage (within the starter's 18, section 9).
   gate_guard: { name: "Gatehouse Guard", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [move("Baton", "club", 8), move("Cut the Bars", "club", 12, 1, { ev: "cut", n: 3 })] },
-  // Rat Swarm's (19/7; 3x3, 5): it sits and stares, then fetches three times.
-  extra_dog: { name: "The Extra Dog", role: "regular", nerve: 32, push: 12, cls: "euclid", moves: [move("Sit and Stare", "bite", 7), move("Fetch", "bite", 4, 3)] },
+  // It fetches only when it is left alone: 8 three times, 9 on Hard. What it asks, and Hard's number, are in
+  // mechanics/cage/foes/extra_dog.ts (2026-12-22; 32/12, a stare of 7 and 4 three times before).
+  extra_dog: { name: "The Extra Dog", role: "regular", nerve: 48, push: 14, cls: "euclid", moves: [move("Fetch", "bite", 8, 3)] },
   // Rat Swarm's (19/7; 3x3, 5), shaking: three arms, then four.
   // It has an arm for every extra card he draws (2026-12-22).
   pole: { name: "The Thing up the Flagpole", role: "regular", nerve: 32, push: 12, cls: "keter", tally: { of: "drawn", free: 1 }, moves: [move("Shake the Pole", "reach", 4, 3), move("A Hundred Arms", "reach", 3, 4)] },

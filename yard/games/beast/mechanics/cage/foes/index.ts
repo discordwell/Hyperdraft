@@ -11,6 +11,7 @@ import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { bigMoth } from "./big_moth.ts";
 import { copy } from "./copy.ts";
 import { crawler } from "./crawler.ts";
+import { extraDog } from "./extra_dog.ts";
 import { fenceWalker } from "./fence_walker.ts";
 import { patient } from "./patient.ts";
 import { specimen } from "./specimen.ts";
@@ -20,6 +21,7 @@ import { vents } from "./vents.ts";
 export const FOES: Readonly<Record<string, Foe>> = {
   big_moth: bigMoth,
   copy,
+  extra_dog: extraDog,
   patient,
   specimen,
   vents,
