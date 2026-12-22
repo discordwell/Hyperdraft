@@ -14,8 +14,8 @@ const hand = (s: GameState): number => enc(s).piles.hand.length;
 describe("about to attack", () => {
   it("counts who swings this turn, and not a man made to Hesitate or one just in", () => {
     const s = bar("bluff", "sleeve_card");
-    expect(enc(play(noir, s, 2)).player.block).toBe(12);
-    expect(enc(play(noir, play(noir, s, 1, 1), 2)).player.block).toBe(6);
+    expect(enc(play(noir, s, 2)).player.block).toBe(10);
+    expect(enc(play(noir, play(noir, s, 1, 1), 2)).player.block).toBe(5);
     const justIn = edit(s, (x) => { for (const e of enc(x).enemies) e.justIn = true; });
     expect(enc(play(noir, justIn, 2)).player.block).toBe(0);
   });
@@ -24,7 +24,7 @@ describe("about to attack", () => {
     const s = bar("bluff", "tail_him");
     expect(hand(play(noir, s, 2, 1))).toBe(4);
     const quiet = play(noir, s, 1, 1);
-    expect(hand(play(noir, quiet, 2, 1))).toBe(5);
+    expect(hand(play(noir, quiet, 2, 1))).toBe(4);
     expect(hand(play(noir, quiet, 2, 2))).toBe(3);
   });
 

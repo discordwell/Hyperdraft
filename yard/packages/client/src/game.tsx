@@ -8,8 +8,7 @@ import { App } from "./shared/app/App.tsx";
 import { StoreContext } from "./shared/app/context.tsx";
 import { installFetchAhead } from "./shared/app/fetch-ahead.ts";
 import { Store } from "./shared/app/store.ts";
-import { DRAWINGS } from "./shared/app/parts.ts";
-import { drawsPeople, initAssets } from "./shared/assets/resolve.ts";
+import { initAssets } from "./shared/assets/resolve.ts";
 import { browserStore, readSettings } from "./shared/session/save.ts";
 import { RunLogBox, browserTransport } from "./shared/session/runlog.ts";
 import { trackWikiLinks } from "./shared/app/looks.ts";
@@ -94,9 +93,7 @@ export async function start(root: Root, pressed: () => Press | null): Promise<vo
 
   installAudio(store, { hooks: params.has("hooks") });
 
-  const ready = initAssets(noir.content).then(async () => {
-    if (drawsPeople()) await DRAWINGS.load();
-  });
+  const ready = initAssets(noir.content);
   // `?hooks=stage`: the stage says what it shows, and the page loads what a player's does (gfx/line.ts).
   if (params.has("hooks") && params.get("hooks") !== "stage") (await import("./shared/hooks/test-hooks.ts")).installHooks(store, clock, ready);
   await ready;

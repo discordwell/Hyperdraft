@@ -186,8 +186,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("snap_judgment"), name: "Snap Judgment", rarity: "rare", archetype: "neutral", type: "skill", symbols: ["lens"],
-    base: face(1, [fill(per({ count: "playedThisTurn" }))], ["exhaust"]),
-    upgraded: face(0, [fill(per({ count: "playedThisTurn" }))], ["exhaust"]),
+    base: face(0, [fill(per({ count: "playedThisTurn" }))], ["exhaust"]),
+    upgraded: face(0, [fill(per({ count: "playedThisTurn" }))]),
   },
   {
     id: cardId("old_partner"), name: "Old Partner", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["lips", "key"],
