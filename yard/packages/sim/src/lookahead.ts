@@ -8,7 +8,9 @@
 // An option's value is the HP left, or for a death `-death` times the share of
 // the foes' health still standing, so a deck that nearly fells the boss is
 // worth more than one that does nothing to it (HT-a: with a flat `-death`, a
-// player that dies in every probe sees every option alike).
+// player that dies in every probe sees every option alike). The money that passing
+// a card pays on the way (core `passPay`) is added in health, at the run policy's
+// rate; the health it pays is in the HP left.
 //
 // Every option plays the same futures: sample k is the same state for each
 // (common random numbers), so the comparison between options is paired. The
@@ -18,11 +20,12 @@
 // are worth a rollout.
 
 import type { Action, ActionKey, Game, GameState, Observation } from "@yard/core";
-import { actionKey, bossCase, cloneState, createLog, finishEndedEncounters, legalAction, observe, startEncounter, step } from "@yard/core";
+import { actionKey, bossCase, cloneState, createLog, finishEndedEncounters, legalAction, observe, passPay, startEncounter, step } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
 import { publicModel } from "./model.ts";
+import { moneyInHealth } from "./policy.ts";
 import type { Scored } from "./run-policy.ts";
 import { hubLeave, runChoice } from "./run-policy.ts";
 import { watchStep, watching } from "./step-watch.ts";
@@ -121,12 +124,12 @@ export function foesLeft(s: GameState): number {
 /** What a rollout that ended in a death is worth: `-death`, less as the foes it died to stood lower (`lastFight` is its last fight's state). */
 const deathValue = (p: LookaheadParams, lastFight: GameState | null): number => -p.death * (lastFight === null ? 1 : foesLeft(lastFight));
 
-/** Plays on with `bot` until `done` holds or the run is over; null when the cap is hit. `seen` hears each state before it is played from. */
-function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => boolean, seen?: (s: GameState) => void, fightTurns = ROLLOUT_FIGHT_TURNS, actions = ROLLOUT_CAP): GameState | null {
+/** Plays on with `bot` until `done` holds or the run is over; null when the cap is hit. `on.state` hears each state before it is played from, `on.action` each action with the state it is taken from. */
+function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => boolean, on: { readonly state: (s: GameState) => void; readonly action?: (s: GameState, a: Action) => void }, fightTurns = ROLLOUT_FIGHT_TURNS, actions = ROLLOUT_CAP): GameState | null {
   let s = start;
   for (let i = 0; i < actions; i++) {
     if (s.screen.screen === "over" || done(s)) return s;
-    seen?.(s);
+    on.state(s);
     if (s.screen.screen === "encounter" && s.screen.enc.turn > fightTurns) return null;
     const obs = observe(game, s);
     const t0 = watching ? performance.now() : 0;
@@ -134,6 +137,7 @@ function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => 
     if (watching) watchStep("rollout", i, s, performance.now() - t0);
     const legal = legalAction(game, s, d.key);
     if (legal === null) throw new Error(`rollout chose ${d.key}, which is not legal`);
+    on.action?.(s, legal.action);
     const r = step(game, s, legal.action, { events: false });
     if (!r.ok) throw new Error(`rollout action ${d.key} was rejected`);
     s = r.state;
@@ -153,13 +157,22 @@ function bossProbe(game: Game, from: GameState, bot: Bot, p: LookaheadParams): n
   startEncounter(sim, { caseId: bossCase(game, state.run), soured: false, street: null });
   finishEndedEncounters(sim);
   let last: GameState | null = null;
-  const end = playOn(game, state, bot, (s) => s.screen.screen !== "encounter", (s) => void (last = s), p.fightTurns, p.actions);
+  const end = playOn(game, state, bot, (s) => s.screen.screen !== "encounter", { state: (s) => void (last = s) }, p.fightTurns, p.actions);
   if (end === null) return deathValue(p, last);
   return end.run.lastEncounter?.result === "victory" ? end.run.hp : deathValue(p, last);
 }
 
-/** One option on one sample: take it, play `horizon` days, then the boss probe. */
-function rolloutValue(game: Game, sample: GameState, action: Action, bot: Bot, p: LookaheadParams): number {
+/** The money that taking `a` from `s` pays for a passed card (core `passPay`); 0 for every other action. */
+function passMoney(game: Game, s: GameState, a: Action): number {
+  const head = s.screen.screen === "reward" ? s.screen.queue[0] : undefined;
+  return a.t === "skipCard" && head !== undefined ? (passPay(game, s.run, head)?.gold ?? 0) : 0;
+}
+
+/**
+ * One option on one sample: take it, play `horizon` days, then the boss probe. `money`: what one of the run's money is
+ * worth in health, for the money the cards passed on the way paid.
+ */
+function rolloutValue(game: Game, sample: GameState, action: Action, bot: Bot, p: LookaheadParams, money: number): number {
   const r = step(game, sample, action, { events: false });
   if (!r.ok) throw new Error(`lookahead option ${action.t} was rejected`);
   const act = sample.run.act;
@@ -167,11 +180,14 @@ function rolloutValue(game: Game, sample: GameState, action: Action, bot: Bot, p
   const stopDay = sample.run.day + 1 + p.horizon;
   bot.reset();
   let last: GameState | null = null;
-  const end = playOn(game, r.state, bot, (s) => s.run.act !== act || (s.screen.screen === "board" && s.run.day >= stopDay), (s) => void (last = s.screen.screen === "encounter" ? s : last), p.fightTurns, p.actions);
+  let gold = passMoney(game, sample, action);
+  const on = { state: (s: GameState) => void (last = s.screen.screen === "encounter" ? s : last), action: (s: GameState, a: Action) => void (gold += passMoney(game, s, a)) };
+  const end = playOn(game, r.state, bot, (s) => s.run.act !== act || (s.screen.screen === "board" && s.run.day >= stopDay), on, p.fightTurns, p.actions);
   if (end === null) return deathValue(p, last);
   if (end.screen.screen === "over") return end.screen.result === "won" ? end.run.hp : deathValue(p, last);
-  if (!p.boss || end.run.act !== act) return end.run.hp;
-  return bossProbe(game, end, bot, p);
+  const kept = gold * money;
+  if (!p.boss || end.run.act !== act) return end.run.hp + kept;
+  return bossProbe(game, end, bot, p) + kept;
 }
 
 /** The options worth a rollout, best scored first: the cheap scorer's best `options`, with at most `removals` Fence removals among them. */
@@ -185,11 +201,11 @@ export function rolloutBot(game: Game, o: BotOptions, p: LookaheadParams): Bot {
   return new SearchBot(game, { ...o, t2: { ...o.t2, ...p.rollout }, fallible: null, spread: null });
 }
 
-/** Each option's value on the same `p.samples` resampled futures. */
-export function optionValues(game: Game, model: PublicModel, options: readonly Action[], bot: Bot, p: LookaheadParams): OptionValue[] {
+/** Each option's value on the same `p.samples` resampled futures; `money`, one of the run's money in health (policy.ts `moneyInHealth`). */
+export function optionValues(game: Game, model: PublicModel, options: readonly Action[], bot: Bot, p: LookaheadParams, money = 0): OptionValue[] {
   const samples = Array.from({ length: p.samples }, (_, k) => model.sample(1000 + k));
   return options.map((action) => {
-    const values = samples.map((s) => rolloutValue(game, s, action, bot, p));
+    const values = samples.map((s) => rolloutValue(game, s, action, bot, p, money));
     return { key: actionKey(action), action, values, mean: values.reduce((a, b) => a + b, 0) / values.length };
   });
 }
@@ -234,7 +250,7 @@ export class LookaheadBot implements Bot {
     if (forced !== undefined) return { key: forced.legal.key, steps: 0, search: null };
     const options = lookaheadOptions(ranked, this.p);
     if (options.length < 2) return { key: (options[0] ?? ranked[0])!.legal.key, steps: 0, search: null };
-    const values = optionValues(this.game, model, options.map((s) => s.legal.action), this.rollouts, this.p);
+    const values = optionValues(this.game, model, options.map((s) => s.legal.action), this.rollouts, this.p, moneyInHealth(this.o.run.weights, obs.run.maxHp));
     // Best mean first; equal means keep the cheap scorer's order.
     const order = values.map((v, i) => ({ v, i })).sort((a, b) => b.v.mean - a.v.mean || a.i - b.i);
     return { key: order[0]!.v.key, steps: 0, search: null };
@@ -253,7 +269,7 @@ export class LookaheadBot implements Bot {
     const away = leavable.length === 0 ? undefined : runChoice(this.game, obs, this.o.run, this.o.variant).find((s) => s.legal.action.t !== "mech");
     if (away !== undefined) acts.push(away.legal);
     if (acts.length < 2) return { key: acts[0]!.key, steps: 0, search: null };
-    const values = optionValues(this.game, model, acts.map((l) => l.action), this.rollouts, this.p);
+    const values = optionValues(this.game, model, acts.map((l) => l.action), this.rollouts, this.p, moneyInHealth(this.o.run.weights, obs.run.maxHp));
     const order = values.map((v, i) => ({ v, i })).sort((a, b) => b.v.mean - a.v.mean || a.i - b.i);
     return { key: order[0]!.v.key, steps: 0, search: null };
   }

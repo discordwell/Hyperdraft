@@ -107,11 +107,11 @@ function disagreements(g: Game): string[] {
 describe("scales: what each cage card grows with (LN14)", () => {
   // A3 r1 (2026-12-17): the plan now counts the decided pool's scalers, which test/plan.test.ts holds the pack within
   // while A3's authors write it; this test holds the probe's 53 kinds until they do.
-  it("the 53 kinds: the 26 scalers state their counts, every other kind nothing", () => {
+  it("the 53 kinds: the 28 scalers state their counts, every other kind nothing", () => {
     const g = wordsGame();
     expect(KEYS).toHaveLength(53);
     for (const k of KEYS) expect([k, cageScales(g, g.content.cards[kindId(k)]!)]).toEqual([k, GROWS[k] ?? []]);
-    expect(KEYS.filter((k) => cageScales(g, g.content.cards[kindId(k)]!).length > 0)).toHaveLength(26);
+    expect(KEYS.filter((k) => cageScales(g, g.content.cards[kindId(k)]!).length > 0)).toHaveLength(28); // 2026-12-22: the two prizes' better faces
   });
 
   it("the cage states it and words it: its `scales` is cageScales, its `cardText` cageCardText, its card words cageOpText", () => {
@@ -145,10 +145,11 @@ describe("scales: what each cage card grows with (LN14)", () => {
     }
   });
 
-  it("the phrases an adder could say by accident are said by none: Slam the Door's condition and A Hundred Days' hardest pusher", () => {
+  it("the phrases an adder could say by accident are said by none: Slam the Door's condition at its plain face and A Hundred Days' hardest pusher", () => {
     const g = wordsGame();
     for (const k of ["slam", "hundred_days", "last_one", "duck"] as const) {
-      const words = wordsAt(g, g.content.cards[kindId(k)]!);
+      // Slam the Door's better face grows with the heads it shuts in (2026-12-22).
+      const words = wordsAt(g, g.content.cards[kindId(k)]!).slice(0, k === "slam" ? 1 : 2);
       expect([k, words.flatMap(saidIn)]).toEqual([k, []]);
     }
     expect(wordsAt(g, g.content.cards[kindId("hundred_days")]!)[0]).toMatch(/pushes hardest/);

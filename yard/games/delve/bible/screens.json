@@ -10,7 +10,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Neow (run start)",
       "mark": "changed",
-      "why": "On the first morning Keld has pulled three things out from under her cottage, and the player takes one. It comes after the first night's fight, not before it. No blessing-giver."
+      "why": "On the first morning Keld has pulled three pairs of things out from under her cottage, a road's big card and one that feeds it, and the player takes a pair. It comes before the first fight. No blessing-giver."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -34,7 +34,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Card reward",
       "mark": "ours",
-      "why": "Pick one or skip; the raised face can be seen; a rarity mark; a boss offers only rares, and the chance of a rare rises until one is seen (B 5.14). The harder way's fight offers better, as its mark said."
+      "why": "Pick one or skip; the raised face can be seen; a rarity mark; a boss offers only rares, and the chance of a rare rises until one is seen (B 5.14). The harder way's fight offers better, as its mark said. Skipping pays a little health and money, and the control says how much (BRIEF 5.95; the owner, 2026-12-22)."
     },
     {
       "table": "yard/harness/reference/parity.json",
