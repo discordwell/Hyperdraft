@@ -125,6 +125,20 @@ describe("the run policy reads what things do", () => {
     expect(runChoice(noir, all)[0]!.legal.action).not.toEqual(study);
   });
 
+  // Asks T4-basic-study and T4-one-form-study (2026-12-20): the policy counted every card not Junk, so a deck of basic
+  // sources read a Study as worth its upgrades when core's Study would offer none of them.
+  it("values Study by the cards core's Study would practise: a basic card and a card of one form are none", () => {
+    const study: Action = { t: "offDuty", what: "study" };
+    const ids = [...new Set(boardObs.run.deck.map((c) => c.card))];
+    const none = scoreOf(noir, withRun(boardObs, { deck: boardObs.run.deck.map((c) => ({ ...c, upgraded: true })) }), study);
+    for (const mark of ["basic", "oneForm"]) {
+      const cards = { ...noir.content.cards, ...Object.fromEntries(ids.map((id) => [id, { ...noir.content.cards[id as keyof typeof noir.content.cards], [mark]: true }])) };
+      const marked: Game = { ...noir, content: { ...noir.content, cards } };
+      expect(scoreOf(marked, boardObs, study), mark).toBe(none);
+    }
+    expect(scoreOf(noir, boardObs, study)).toBeGreaterThan(none);
+  });
+
   it("values the Fence by what the gold buys, with no gold line: with nothing worth buying it is the bare day, and it grows with gold when buying pays", () => {
     const fence: Action = { t: "offDuty", what: "fence" };
     // A table under which every card is worth buying for what it does (damage), so more gold buys more of the shelf's best.

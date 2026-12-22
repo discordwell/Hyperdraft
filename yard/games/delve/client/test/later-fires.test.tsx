@@ -29,7 +29,7 @@ import { shown, strikes } from "./strikes.ts";
 const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
 /** The ops that promise a card or a thing more fires than one (work.ts `extra`, ops/row.ts `again`). */
-const REPEAT_OPS: ReadonlySet<string> = new Set(["twice", "twiceIf", "timesPer", "repeat", "refire", "again"]);
+const REPEAT_OPS: ReadonlySet<string> = new Set(["twice", "timesPer", "repeat", "again"]);
 
 const kinds = (Object.keys(KINDS) as KindKey[]).filter((k) => game.content.cards[kindId(k)] !== undefined);
 /** A kind's course data, as the module reads it. */
@@ -109,15 +109,14 @@ function firesOf(s: GameState, payload: string, card: number): { readonly fires:
 function laysOf(source: KindKey | null, relic: string | null): Lay[] {
   const out: Lay[] = [];
   const ops = source === null ? [] : dataOf(source).ops;
-  const walls = ops.some((op) => op.op === "refire" || op.op === "again");
+  const again = ops.some((op) => op.op === "again");
   for (const tier of [1, 3])
     for (const relics of [[], [keepsakeId("stamp")]])
       for (const marks of [0, 3]) {
         const held = relic === null ? relics : [...relics, relic];
-        if (walls) {
-          // Staggered Stones fires the walls to its right again; Long Shift every thing standing once more.
-          const row: KindKey[] = ops.some((op) => op.op === "again") ? ["wall", source!] : [source!, "wall"];
-          out.push({ row, target: row.indexOf("wall"), tier, relics: held, marks, aim: "foe" });
+        if (again) {
+          // Long Shift fires every thing standing once more.
+          out.push({ row: ["wall", source!], target: 0, tier, relics: held, marks, aim: "foe" });
           continue;
         }
         for (const aim of ["ore", "foe"] as const)

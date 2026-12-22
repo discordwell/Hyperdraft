@@ -15,7 +15,7 @@ import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { enemyShare } from "../../src/shared/layout/figures.ts";
 import { describe, expect, it } from "vitest";
 import type { ChipSlot, EncounterLayout } from "../../src/shared/layout/encounter.ts";
-import { CHIP_H, HEAD, MAX_TOP_CUT, ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
+import { HAND_CARD_LEAST, CHIP_H, HEAD, MAX_TOP_CUT, ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { frameFor, overlaps, right } from "../../src/shared/layout/screens.ts";
 
@@ -58,7 +58,7 @@ describe("the encounter layout", () => {
       if (!f.ok) throw new Error("frame");
       // Rule 185 (the retuning, 2026-12-05): rooms met from day 9 hold up to nine (rats swarming in the cellars).
       for (const enemies of [1, 2, 3, 4, 5, 6, 7, 8, 9])
-            for (const hand of [1, 4, 5, 6, 10]) {
+            for (const hand of [1, 4, 5, 6, 8, 10]) {
                 const l = encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, hand, spendSlots: 2, augie: STAGE.detectiveX });
                 const at = `${w}x${h} e${enemies} h${hand}`;
                 // The band's panel stands inside its strip, under the run bar, with its tabs' room under it.
@@ -73,10 +73,12 @@ describe("the encounter layout", () => {
                 ])
                   problems.push(`${at}: ${p}`);
                 for (const r of l.handCards) if (r.x < l.hand.x - 0.5 || r.x + r.w > l.hand.x + l.hand.w + 0.5) problems.push(`${at}: a card leaves the hand row`);
-                if (hand === 10) {
-                  const shown = l.handCards[1]!.x - l.handCards[0]!.x;
-                  if (shown < 55) problems.push(`${at}: a card shows ${shown} px`);
-                }
+                // Regression (the owner's screen, 1728 by 934, whose box is 1440 by 900): from six cards on each covered
+                // the next one's words. None covers another, and each is wide enough for its words.
+                const step = hand === 1 ? l.card.w : l.handCards[1]!.x - l.handCards[0]!.x;
+                if (w === 1440 && step < l.handCards[0]!.w) problems.push(`${at}: a card covers another`);
+                if (l.handCards[0]!.w < HAND_CARD_LEAST) problems.push(`${at}: a card ${l.handCards[0]!.w} wide`);
+                if (step < 55) problems.push(`${at}: a card shows ${step} px`);
                 // Up to six keep a plate readable at a glance; seven to nine take their slots (narrower, never on each other).
                 if (enemies <= 6) for (const p of l.enemyPlates) if (p.w < (w === 1024 ? 80 : 92)) problems.push(`${at}: plate ${p.w} wide`);
                 // Every enemy keeps its chips and plate inside its own slot.

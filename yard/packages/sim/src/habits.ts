@@ -15,6 +15,10 @@ import type { Game, LegalAction, Observation } from "@yard/core";
 import { modulesOf } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
+import * as runPolicy from "../src/run-policy.ts";
+
+/** The build's own `stopActs`. A build from before it has no act that stands in a rest's place, so there are none to find (this is a kit file, kit.ts). */
+const stopActs = (obs: Observation): Observation["legal"] => (runPolicy as { readonly stopActs?: typeof runPolicy.stopActs }).stopActs?.(obs) ?? [];
 
 /** The three decisions the habits are about. */
 export type Habit = "rest" | "hard" | "gift";
@@ -55,11 +59,15 @@ function giftAt(game: Game, obs: Observation): Crossing | null {
   return crossing("gift", legal.filter((l) => l.action.t === "takeRelic"), legal.filter((l) => l.action.t === "leaveRelic"));
 }
 
-/** A stop of the map that offers better cards or a heal, one or the other (core `StopDoes` either), while a card can still be made better. */
+/**
+ * A stop of the map that offers better cards or a heal, one or the other (core `StopDoes` either): by the chassis's Study,
+ * while a card can still be made better, or by a module's acts there (`stopActs`: delve's bunk, a raise or a card burned).
+ */
 function restAt(obs: Observation): Crossing | null {
-  if (obs.screen.view !== "board" || obs.run.map === undefined || !obs.run.deck.some((c) => c.type !== "junk" && !c.upgraded)) return null;
+  if (obs.screen.view !== "board" || obs.run.map === undefined) return null;
   const offDuty = (what: "rest" | "study") => obs.legal.filter(({ action }) => action.t === "offDuty" && action.what === what);
-  return crossing("rest", offDuty("study"), offDuty("rest"));
+  const study = obs.run.deck.some((c) => c.type !== "junk" && !c.upgraded) ? offDuty("study") : [];
+  return crossing("rest", [...study, ...stopActs(obs)], offDuty("rest"));
 }
 
 /** The ways on from a stop of the map: its hard fights (an elite's tier), and its other stops. A stop hidden on purpose shows as no hard fight. */

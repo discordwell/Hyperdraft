@@ -9,6 +9,7 @@ import { CLASSIC_STATUSES, statusNameIn, statusTableOf } from "../statuses.ts";
 import type { EnemyId } from "../ids.ts";
 import { enemyDef } from "../engine/lookup.ts";
 import { evalAmount, selectUnits } from "../engine/interpreter.ts";
+import { blockWord, wordsOf } from "./words.ts";
 
 /** "1 card", "2 cards". */
 export function plural(n: number, one: string, many: string): string {
@@ -187,7 +188,7 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "spendLimit":
       return "point of your spend limit";
     case "block":
-      return "Block you have";
+      return `${blockWord(wordsOf(tc.game))} you have`;
   }
 }
 
@@ -227,7 +228,7 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
     case "spendLimit":
       return "your spend limit";
     case "block":
-      return "your Block";
+      return `your ${blockWord(wordsOf(tc.game))}`;
   }
 }
 
@@ -248,7 +249,7 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "energy":
       return `if you have ${n} ${less} energy`;
     case "block":
-      return `if you have ${n} ${less} Block`;
+      return `if you have ${n} ${less} ${blockWord(wordsOf(tc.game))}`;
     case "playedThisTurn":
       // V2's drink filter (2026-12-03, Breath Mints): "if you played no Drink card this turn".
       if (c.only === "drink") return !atLeast && n === 0 ? "if you played no Drink card this turn" : `if you played ${n} ${more} Drink cards this turn`;

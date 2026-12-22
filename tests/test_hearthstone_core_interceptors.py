@@ -64,6 +64,7 @@ from src.cards.hearthstone.warrior import WARRIOR_CARDS
 from src.cards.hearthstone.tokens import ALL_TOKENS
 from src.cards.hearthstone.heroes import HEROES
 from src.cards.hearthstone.hero_powers import HERO_POWERS
+from src.engine.hearthstone_targets import playing, spec_of
 
 
 # =============================================================================
@@ -126,29 +127,29 @@ for label, cards in ALL_CARDS_BY_FILE:
 #
 # Cards listed here are excluded from per-card assertions either because
 # the rules text needs human selection (multi-modal / discover), or because
-# we already cover the card in tests/test_hearthstone.py with a hand-written
+# we already cover the card in tests/test_hearthstone_classic.py with a hand-written
 # PendingChoice harness that asserts the heuristic_pick.
 
 SKIPPED_CARDS: dict[str, str] = {
-    # Phase-4/5 PendingChoice cards — hand-tested in test_hearthstone.py with
+    # Phase-4/5 PendingChoice cards — hand-tested in test_hearthstone_classic.py with
     # AI-vs-human harness asserts. Re-running here would duplicate coverage.
-    "Shadowflame": "PendingChoice — covered by test_hearthstone.py::test_shadowflame_*",
-    "Sap": "PendingChoice — covered by test_hearthstone.py::test_sap_*",
-    "Assassinate": "PendingChoice — covered by test_hearthstone.py::test_assassinate_*",
-    "Execute": "PendingChoice — covered by test_hearthstone.py::test_execute_*",
-    "Shadow Word: Pain": "PendingChoice — covered by test_hearthstone.py",
-    "Shadow Word: Death": "PendingChoice — covered by test_hearthstone.py",
-    "Shadow Madness": "PendingChoice — covered by test_hearthstone.py",
-    "Cabal Shadow Priest": "PendingChoice battlecry — covered by test_hearthstone.py",
-    "Betrayal": "PendingChoice — covered by test_hearthstone.py",
-    "Eviscerate": "PendingChoice — covered by test_hearthstone.py",
-    "Hand of Protection": "PendingChoice — covered by test_hearthstone.py",
-    "Blessing of Wisdom": "PendingChoice — covered by test_hearthstone.py",
-    "Corruption": "PendingChoice — covered by test_hearthstone.py",
-    "Windfury": "PendingChoice — covered by test_hearthstone.py",
-    "Hex": "PendingChoice — covered by test_hearthstone.py",
-    "Ancestral Spirit": "PendingChoice — covered by test_hearthstone.py",
-    "Ancestral Healing": "PendingChoice — covered by test_hearthstone.py",
+    "Shadowflame": "PendingChoice — covered by test_hearthstone_classic.py::test_shadowflame_*",
+    "Sap": "PendingChoice — covered by test_hearthstone_classic.py::test_sap_*",
+    "Assassinate": "PendingChoice — covered by test_hearthstone_classic.py::test_assassinate_*",
+    "Execute": "PendingChoice — covered by test_hearthstone_classic.py::test_execute_*",
+    "Shadow Word: Pain": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Shadow Word: Death": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Shadow Madness": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Cabal Shadow Priest": "PendingChoice battlecry — covered by test_hearthstone_classic.py",
+    "Betrayal": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Eviscerate": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Hand of Protection": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Blessing of Wisdom": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Corruption": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Windfury": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Hex": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Ancestral Spirit": "PendingChoice — covered by test_hearthstone_classic.py",
+    "Ancestral Healing": "PendingChoice — covered by test_hearthstone_classic.py",
     # Discover / random-from-set cards — engine doesn't currently model the
     # 3-card pick screen; verifying them needs a UI test.
     "Tracking": "Discover-style: shows top 3 of deck and lets player pick one",
@@ -775,10 +776,14 @@ def _fire_spell(card: Any) -> tuple[list[Event], dict, Game, Any]:
 
     before = _snapshot_state(game.state)
     last_events: list[Event] = []
+    # A Choose One spell is cast with its first option named.
+    spec = spec_of(obj)
+    choice = 0 if spec and spec.options else None
     for tgt in candidates:
         snap = _snapshot_state(game.state)
         try:
-            events = card.spell_effect(obj, game.state, tgt) or []
+            with playing(game.state, obj.id, tgt, choice):
+                events = card.spell_effect(obj, game.state, tgt) or []
         except TypeError:
             # Some legacy spell_effects took nested [[id]] target shape.
             try:
@@ -854,6 +859,11 @@ def _fire_hero_power(card: Any) -> tuple[list[Event], dict, Game, Any]:
     )
     p1.hero_power_id = hp_obj.id
     before = _snapshot_state(game.state)
+    # A Hero Power that names a target is aimed at the wounded hero (a heal)
+    # or the enemy hero.
+    targets = []
+    if spec_of(hp_obj):
+        targets = [p1.hero_id if "restore" in (card.text or "").lower() else p2.hero_id]
 
     # Synthesise the activation event and let the registered interceptor
     # REACT with the effect.
@@ -864,7 +874,8 @@ def _fire_hero_power(card: Any) -> tuple[list[Event], dict, Game, Any]:
             payload={"hero_power_id": hp_obj.id, "controller": p1.id},
             source=hp_obj.id,
         )
-        game.pipeline.emit(evt)
+        with playing(game.state, hp_obj.id, targets):
+            game.pipeline.emit(evt)
     except Exception:
         pass
 

@@ -32,6 +32,8 @@ export interface Cinema {
   key:number;
   accent:number;
   lightWorld?:boolean;
+  /** Drawn on nothing, for a stage that lays the cast over a picture of its own: no backdrop, no motes, and a glow lights what is under it. */
+  over?:boolean;
   titleX?:number;
   titleY?:number;
   titleHeight?:number;
@@ -69,6 +71,9 @@ function glow() {
   ctx.fillRect(0,0,128,128);
   return new THREE.CanvasTexture(image);
 }
+
+/** Light added over a picture the canvas stands on: the alpha is left alone, so what is under it is lit, not covered. */
+export const LIT_OVER = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
 
 /** A figure this near its place (in its heights) is in it. */
 const NEAR = .02;
@@ -130,6 +135,7 @@ export function mover(model: Cast) {
 
 function actor(key: string, style: Cinema) {
   const hero = key === "hero";
+  const lit = style.over === true ? LIT_OVER : { blending: THREE.AdditiveBlending };
   const model = style.makeCast(key);
   const moves = mover(model);
   const group = new THREE.Group();
@@ -140,7 +146,7 @@ function actor(key: string, style: Cinema) {
   shade.material.opacity = style.float === 0 ? .96 : .3;
   group.add(shade);
   const flare = (color: number) => {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent:true, blending: THREE.AdditiveBlending, depthWrite:false }));
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent:true, ...lit, depthWrite:false }));
     group.add(sprite);
     return sprite;
   };
@@ -149,13 +155,13 @@ function actor(key: string, style: Cinema) {
   const streak = flare(hero ? style.accent : 0x91f4ff);
   const flash = flare(0xffdfae);
   flash.position.z = .6;
-  const arc = new THREE.Mesh(new THREE.RingGeometry(.55,.565,80), new THREE.MeshBasicMaterial({color:0xffedc5, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false}));
+  const arc = new THREE.Mesh(new THREE.RingGeometry(.55,.565,80), new THREE.MeshBasicMaterial({color:0xffedc5, transparent:true, ...lit, depthWrite:false}));
   arc.position.z = .58;
   group.add(moves.bob, arc);
   const particles = new THREE.BufferGeometry();
   const coords = new THREE.BufferAttribute(new Float32Array(48 * 3),3);
   particles.setAttribute("position",coords);
-  const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending}));
+  const sparks = new THREE.Points(particles, new THREE.PointsMaterial({map, color:style.accent, size:18, sizeAttenuation:false, transparent:true, depthWrite:false, ...lit}));
   sparks.frustumCulled = false;
   group.add(sparks);
   const surfaces = new Map<THREE.Material & {color:THREE.Color},THREE.Color>();
@@ -218,7 +224,7 @@ export function light(scene: THREE.Scene, style: Pick<Cinema, "rim" | "key">) {
 }
 
 export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, title=false) {
-  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:"high-performance"});
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:style.over === true, powerPreference:"high-performance"});
   renderer.autoClear = false;
   const sky = new THREE.Scene();
   const scenery = style.makeWorld(backdrop,title);
@@ -236,6 +242,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   dust.setAttribute("position",positions);
   const motes = new THREE.Points(dust, new THREE.PointsMaterial({map:glow(),size:12,sizeAttenuation:false,transparent:true,depthWrite:false,color:style.accent,blending:THREE.AdditiveBlending}));
   motes.frustumCulled = false;
+  motes.visible = style.over !== true;
   actors.add(motes);
   const cast = new Map<string,ReturnType<typeof actor>>();
   let width = 0, height = 0;
@@ -283,19 +290,6 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     }
     return group;
   }
-  function plate(source: HTMLCanvasElement | null, left: number, top: number, width: number, height: number) {
-    if (sky.background instanceof THREE.Texture && sky.background.image !== source) {
-      sky.background.dispose();
-      sky.background = null;
-    }
-    scenery.root.visible = !source;
-    if (!source) return;
-    const map = sky.background instanceof THREE.Texture ? sky.background : new THREE.CanvasTexture(source);
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.repeat.set(1 / width, 1 / height);
-    map.offset.set(-left / width, 1 + (top - 1) / height);
-    sky.background = map;
-  }
   /** Draws the picture. `jolt`: how far it is pushed in for a blow, 0 to 1. */
   function draw(time:number, jolt=0) {
     const zoom = 1 + .045 * jolt;
@@ -310,7 +304,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     }
     seen.clear();
     if (scenery.root.visible) scenery.animate(time);
-    for (let index = 0; index < positions.count; index++) {
+    if (motes.visible) for (let index = 0; index < positions.count; index++) {
       const phase = index * 33.113;
       positions.setXYZ(index, Math.sin(phase) * camera.right + .17*Math.sin(phase+time), ((index*.613 + time*(.05+index%5*.016))%5)-2.5, Math.cos(phase)*2);
     }
@@ -326,8 +320,9 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const stands = (id:string) => cast.get(id)?.stands ?? [0,0] as const;
   /** The lowest and the highest point of the figure standing as `id`, in its own units, its place's middle 0. */
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
-  return {size,place,plays,stands,body,draw,plate,camera, destroy() {
-    if (sky.background instanceof THREE.Texture) sky.background.dispose();
+  return {size,place,plays,stands,body,draw,camera,
+    /** Where the figures stand, for one a game builds, moves and takes away itself. */
+    actors, destroy() {
     release(actors);
     release(sky);
     renderer.dispose();

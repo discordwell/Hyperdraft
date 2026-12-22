@@ -1,0 +1,73 @@
+// What the row as laid does with the cards left in the hand and the blocks left empty (the cards round, 2026-12-22: "the
+// hand shows it"): which cards stay for next turn, which fire from the hand and in what order, which empty blocks a laid
+// Leave a Gap counts, and which blocks are sanded. Each is a chip in glyphs the page has, on the card or the block it is
+// about; the numbers are the forecast's own Work's (turn.tsx `leftOf`, `gapsOf`; shape.tsx `Outcome.sand`).
+
+import type { ReactNode } from "react";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { tierName } from "../mechanics/course/words.ts";
+import type { CourseTurn, GlyphName, LeftInHand } from "./shape.tsx";
+import { PEEK_LINE, withoutPeek } from "./table.tsx";
+
+const tiers = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
+
+/** A chip of this file: its glyph, what stands beside it, and its words. */
+export type LeftChip = { readonly glyph: GlyphName; readonly mark: string; readonly words: TipWords };
+
+/** First, second and on, as a chip says it. */
+export const nth = (k: number): string => {
+  const teen = k % 100 >= 11 && k % 100 <= 13;
+  return `${k}${teen ? "th" : (["th", "st", "nd", "rd"][k % 10] ?? "th")}`;
+};
+
+/** What the Work does with one card left in the hand: it fires from it, it stays there, both, it leaves the fight, or none of these. */
+export function handChips(left: LeftInHand, uid: number): readonly LeftChip[] {
+  const k = left.fires.findIndex((f) => f.uid === uid);
+  const fire = left.fires[k];
+  const stay = left.stay.find((s) => s.uid === uid);
+  const out: LeftChip[] = [];
+  if (fire !== undefined) {
+    const times = fire.times === 1 ? "" : fire.times === 2 ? " twice" : ` ${fire.times} times`;
+    out.push({ glyph: "lamp", mark: nth(k + 1), words: { title: "Fires from your hand", line: `After this Work it fires${times} from your hand, ${nth(k + 1)}, at tier ${fire.tier} (${tierName(fire.tier)}).` } });
+  }
+  if (stay !== undefined) out.push({ glyph: "waits", mark: stay.up === 0 ? "" : `+${stay.up}`, words: { title: "Stays in your hand", line: `After this Work it stays in your hand for next turn${stay.up === 0 ? "" : `, ${tiers(stay.up)} higher for the rest of the fight`}.` } });
+  if (left.gone.includes(uid)) out.push({ glyph: "exhausted", mark: "", words: { title: "Leaves the fight", line: "This Work takes it out of the fight." } });
+  return out;
+}
+
+/** What shows on the hand now: with `held`, a card that acts on the hand and is not laid yet, what laying it would do. */
+export const leftShown = (turn: CourseTurn | null, held: number | null): LeftInHand | null => (turn === null ? null : ((held === null ? undefined : turn.leftIf[held]) ?? turn.left));
+
+/** A hand card's words with what the Work does with it, before the last line's word on its peek. */
+export function saidLeft(line: string, chips: readonly LeftChip[]): string {
+  if (chips.length === 0) return line;
+  const bare = withoutPeek(line);
+  return [bare, ...chips.map((c) => c.words.line), ...(bare === line ? [] : [PEEK_LINE])].join(" ");
+}
+
+/** The chips over a card of the hand; they take no press, since the card's own words say them. */
+export function LeftChips(props: { readonly chips: readonly LeftChip[]; readonly u: number }): ReactNode {
+  return props.chips.map((c) => (
+    <ChipFace key={c.glyph} glyph={c.glyph} u={props.u} dashed label={`${c.words.title}. ${c.words.line}`} attrs={{ "data-left": c.glyph }}>
+      {c.mark !== "" && <span>{c.mark}</span>}
+    </ChipFace>
+  ));
+}
+
+/** A sanded block, now: the card laid there this turn gains. */
+export const sandWords = (n: number): TipWords => ({ title: "Sanded", line: `The card laid here this turn gains ${tiers(n)}. A wide card over two sanded blocks gains once.` });
+/** A block the Work as laid leaves sanded. */
+export const sandedWords = (n: number): TipWords => ({ title: "Once the course fires", line: `This block is sanded: the card laid here next turn gains ${tiers(n)}.` });
+/** An empty block a laid card counts. */
+export const gapWords = (name: string): TipWords => ({ title: "An empty block that counts", line: `${name} counts it: the first card past the gap fires once more for it.` });
+
+/** The marks over an empty block of the row as laid: counted by Leave a Gap, and sanded once the Work is done. */
+export function emptyChips(turn: CourseTurn | null, at: number, nameOf: (uid: number) => string): readonly LeftChip[] {
+  const gap = turn?.gaps[at];
+  const sand = turn?.after.sand[at];
+  return [
+    ...(gap === undefined ? [] : [{ glyph: "twice" as const, mark: "+1", words: gapWords(nameOf(gap)) }]),
+    ...(sand === undefined ? [] : [{ glyph: "tier" as const, mark: `→+${sand}`, words: sandedWords(sand) }]),
+  ];
+}
