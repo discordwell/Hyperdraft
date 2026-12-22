@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { BoardProps } from '../../module';
 import { MoveButton, usePlay } from '../../kit';
 import { Corridor, HallLight } from './Corridor';
@@ -10,6 +10,7 @@ import { site, type Site } from './plan';
 import { Reveal, Spread, usePaintings } from './Reveal';
 import { Says } from './Says';
 import { placeNumber, type Run, type Scp } from './types';
+import { useLeaving } from './useLeaving';
 import type { Shown } from './words';
 
 function useSite(): [React.RefObject<HTMLDivElement>, Site] {
@@ -26,20 +27,6 @@ function useSite(): [React.RefObject<HTMLDivElement>, Site] {
     return () => watch.disconnect();
   }, []);
   return [own, s];
-}
-
-/** Keeps the last of something on the screen for a moment after it is over, for it to leave. */
-function useLeaving<T>(now: T | null, ms: number): { shown: T | null; gone: boolean } {
-  const [last, setLast] = useState<T | null>(now);
-  useEffect(() => {
-    if (now !== null) {
-      setLast(now);
-      return;
-    }
-    const timer = setTimeout(() => setLast(null), ms);
-    return () => clearTimeout(timer);
-  }, [now, ms]);
-  return { shown: now ?? last, gone: now === null };
 }
 
 /** What a card asks of you, when the cards to choose from are on the board. */
