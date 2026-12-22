@@ -35,7 +35,7 @@ The bridge is as wide as a market square. In the middle stands the engine telegr
 
 *A hail in the Harbor. The chart shows a Tug.*
 
-A tug is crossing under the bow with six small ones behind her on a line. The last is no longer than a rowing boat, and its anchor is the size of a coat hook. They have crossed here every morning of their lives, because here there was always a wall.
+A tug is crossing under the bow with six small ones behind her on a line. The last is no longer than a rowing boat, and its anchor is the size of a coat hook. They have crossed here every morning of their lives, because nothing here ever moved.
 
 > **Kit Larkin:** "There's a tug under you with six little ones. You won't see them from up there. The last one's about as long as two of me, lying down."
 >
@@ -169,7 +169,7 @@ The way runs between two floes, each as large as a county, and it is getting nar
 
 > **The oldest pilot:** "We've spent nine hundred years learning the way through. You're going to make it a straight line."
 >
-> **Sabine Orr:** "I've had the same question from port and from starboard."
+> **Sabine Orr:** "Port has asked what's coming. So has starboard."
 
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
@@ -223,7 +223,7 @@ An old ship lies across the way with all her flags up and her engines cold. Her 
 
 **If you have the crate:** the captain of the Prompt signs for it and opens it on the spot. Ice charges, two hundred years old. There is a note, "To save you the sweeping", and under it the names of all who handed it on. She reads every one. Then she sends over whoever can hold a broom. *Gives: 4 districts back.*
 
-**If hands went over in the night:** one of the seven stays at its mooring. Its captain has been told, and will never say what. *Gives: One of them fewer in the last fight.*
+**If hands went over in the night:** one of the seven will keep its doors shut. Its captain has been told, and will never say what. *Gives: One of them fewer in the last fight.*
 
 The last wall is ahead, and it is the oldest. Seven small ships lie before it in one line, each the same distance from the next, with a broom at every masthead. In the middle of the line a place has been kept free. It is eleven miles long. On the Prompt somebody holds a broom out over the side and lets go. It falls toward you, and they watch it all the way.
 
@@ -238,7 +238,7 @@ The last wall is ahead, and it is the oldest. Seven small ships lie before it in
 | Your order | Costs | Gives | And then |
 |---|---|---|---|
 | **Signal: we stopped for water, and it was warm** | This fight: they go first. | An old card. | "We always thought it was something we had done." She has kept an order of yours, in case it was wanted. She sends it over, and then she opens fire. |
-| **Take the place in the line** | Nothing. | Nothing. | They let you come. Then all seven open their doors in the same second. |
+| **Take the place in the line** | Nothing. | Nothing. | They let you come. Then the doors open, all in the same second. |
 
 *When it is won.* Teo plays the one pipe first, twice, so that whoever is behind the wall can step back. Then she turns her side to it, and the needles go round to forty. Behind the ice are stairs, and chimneys, and washing lines. It is the harbor, from the back. Some children are standing on the lowest step, each with one red ear. Sabine reads twenty-four names, and has twenty-four answers.
 
