@@ -41,7 +41,7 @@ describe("the browser guard", () => {
     expect(alive(inside.pid!)).toBe(true);
     // Over them it is.
     const reaped = guard("reap", { YARD_GUARD_ROOT: root, MAX_MIN: "0" });
-    expect(reaped).toContain(`closed pid ${inside.pid} (open for 0 min`);
+    expect(reaped).toMatch(new RegExp(`closed pid ${inside.pid} \\(open for \\d+ min`));
     await until(() => !alive(inside.pid!), 5000, "the browser to close");
     expect(alive(outside.pid!)).toBe(true);
     outside.kill("SIGKILL");

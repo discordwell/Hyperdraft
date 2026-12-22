@@ -4801,3 +4801,41 @@ Read as, for every game:
   with a picture of today's game.
 - **What is finished is on the site the same day**, and what he tells any
   agent is in this brief the same day.
+
+### 5.100 Student Driver: a grid, slow heavy ships, small ships, and a ship he builds (2026-12-22)
+
+> The new one: I will be playing all these games, eventually. It's actually great that we have all these updates. For the battleship game I like either a hexagonal or rectangular grid rather than continuous. I like the slower more ponderous combat vibes
+>
+> I like the idea of having secondary ships, so fighters, corvettes, bombers, that kind of thing, torpedoes.
+>
+> Basically I'm thinking of the voidship combat in Rogue Trader. There are a couple of challenges. One of these is that I feel that I have decent intuition for card games and I don't necessarily have a decent intuition for positioning games. I'd like a strategy that isn't just "move it so you're not being shot at and you can shoot at them, rinse and repeat," or like fighter combat, where you're just trying to circle behind the other guy's tail and just turn faster, turn faster.
+>
+> It's totally fine for you to find sort of mechanics other people have found and just give me a refresher on how they work before playing the game (or to just design mechanics that feel good and play well).
+>
+> And then these are still deck builders. This one, it might be worth having things where you can build the ship in ways that are not playable cards. Upgrade cards or something.
+
+A little later the same day, and it stands above the rest:
+
+> The thing about this versus the other games: I want to capture the
+> feeling of being in command of something that's almost unimaginably
+> huge, powerful, ponderous.
+
+> Eventually you can gain more mobility options but you start ponderous
+
+Read as: the board is a grid, hexes or squares. A turn is one big
+decision about a heavy ship that keeps going. Small ships and torpedoes
+are pieces on the board. Two dull plans must lose: hide and shoot, and
+circle to the tail. He reads cards well and positions badly, so where a
+ship stands is told in the language of cards (a board, blockers, a thing
+that pays later), and a mechanic taken from another game comes with a
+short playable refresher before the first fight. Beside the deck there is
+the ship: parts bolted to the hull, a kind of reward of their own, never
+drawn. Mechanics may come from other games; names, characters and looks
+may not (5.93).
+
+The feeling comes first: she is huge beside everything else, her strength
+is never in doubt, and what she does is decided turns before it happens.
+How she moves is something a run earns, never the day's gift.
+
+For every game: **a borrowed mechanic is welcome when the game teaches it
+first**, in a few playable moves, and not in a page of words.

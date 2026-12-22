@@ -2,12 +2,13 @@
 // measure its gate's job does not make makes it in line, at the stage's end, on the stage end's own workers: slow, and
 // not on the second machine. The HX check found two such (balance.pool-seen and content.pool-seen-census read the pool
 // census; balance.no-cruise reads the census and the player's cause) when they landed. This reads each check's own
-// source for the calls that make a measure in line and holds GATE_MEASURES to them.
+// source for the calls that make a measure in line and holds its registration (`Check.measures`) to them.
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GATE_MEASURES, type MeasureId } from "../jobs/gate.ts";
+import { openHarness } from "../checks/registry.ts";
+import type { MeasureId } from "../checks/types.ts";
 
 const CHECKS = resolve(import.meta.dirname, "..", "checks");
 
@@ -33,7 +34,8 @@ describe("a gate's job makes what its checks read", () => {
     expect(measuresMadeBy(`readLab(game, ctx, "census", "LN1")`)).toEqual([]);
   });
 
-  it("lists, for every check, each measure the check makes in line", () => {
+  it("states, for every check, each measure the check makes in line", async () => {
+    const { checks } = (await openHarness(resolve(CHECKS, ".."))).registry;
     const missing: string[] = [];
     let read = 0;
     for (const file of checkFiles(CHECKS)) {
@@ -42,8 +44,8 @@ describe("a gate's job makes what its checks read", () => {
       const made = measuresMadeBy(src);
       if (id === undefined || made.length === 0) continue;
       read += 1;
-      const listed = new Set(GATE_MEASURES[id] ?? []);
-      for (const m of made) if (!listed.has(m)) missing.push(`${id} makes ${m} in line; GATE_MEASURES["${id}"] lacks it`);
+      const listed = new Set(checks.get(id)?.measures ?? []);
+      for (const m of made) if (!listed.has(m)) missing.push(`${id} makes ${m} in line; its measures lack it`);
     }
     expect(read).toBeGreaterThanOrEqual(9);
     expect(missing).toEqual([]);

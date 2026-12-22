@@ -10,7 +10,7 @@ const check: Check = {
   rows: ["L110"],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "a picture missing or shared; the game plays" },
+  side: { is: "advice", why: "a picture missing or shared; the game plays" },
   // Not G1: its gate holds the pilot (DESIGN 2.2: "the art checks of 7.3 on the pilot"), some 30 pictures, which no
   // game's every content key fits; G3's gate is "every content key has a picture" (HB, 2026-12-08).
   stages: ["G3", "J1", "F1"],
