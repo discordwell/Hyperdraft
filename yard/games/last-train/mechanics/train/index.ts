@@ -10,6 +10,7 @@
 //   (`aim.ts`). The menu lists the sight's moves and the lays a card of the hand counts; a page asks `problem` of any other.
 // - What a card costs, what may be played, and where a card goes once it has been: `family/play.ts`.
 // - `fellToWin`: each boss whose fall ends the fight now, so the goal line names it and not a count of its helpers.
+//   `cleared`: a foe that becomes another as it falls holds the fight open, once.
 // - `progress` is not stated (a share of the foes' health falls when a model arrives). `secondWay` false: the train cannot
 //   end a fight by itself.
 //
@@ -30,7 +31,7 @@ import { aimMenu, aimPayload, aimProblem, aimedAt, setAim } from "./aim.ts";
 import { lay, layMenu, layName, layOf, layProblem, laysRead, lift, liftName, liftOf, liftProblem } from "./lays.ts";
 import { cinderHit, costsLess, goesTo, healthFor } from "./family/play.ts";
 import { foesCar } from "./foe-words/cars.ts";
-import { endsTheFight, enemyOpApply, enemyOpText, settleFoes, smoked } from "./foes.ts";
+import { endsTheFight, enemyOpApply, enemyOpText, settleFoes, smoked, standsAgain } from "./foes.ts";
 import { carHit, hitLanded, hitWords, keptBlock } from "./hits.ts";
 import { hearWon } from "./hear.ts";
 import { holdsNow } from "./holds.ts";
@@ -175,7 +176,8 @@ const typed: Mechanic<TrainState, TrainRun> = {
   keepsBlock: (es, s) => keptBlock(ctxOf(es, s)),
   keepsHand: (es, s) => (holdsNow(ctxOf(es, s), "keepHand") ? es.enc.piles.hand.map((h) => h.uid) : []),
   intentHidden: (es, s, enemy) => smoked(ctxOf(es, s), enemy),
-  fellToWin: (es) => endsTheFight(portOf(es).foes()).map((f) => f.uid as EnemyUid),
+  fellToWin: (es, s) => endsTheFight(ctxOf(es, s)).map((f) => f.uid as EnemyUid),
+  cleared: { most: 1, say: (es, s) => standsAgain(ctxOf(es, s), es.enc.defeated.map((d) => d.enemy)) },
   draw: (es, s, chassis) => drawNow(ctxOf(es, s), chassis),
   endTurn: {
     none: (es) => payloadsIn(es.game).none(es),

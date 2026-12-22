@@ -15,5 +15,5 @@ export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "c
   mad: foeTraitToBuild("mad"),
   herd: foeTraitToBuild("herd"),
   calls: foeTraitToBuild("calls"),
-  then: foeTraitToBuild("then"),
+  then: { says: ({ then }, nameOf) => `When it falls the fight goes on: ${nameOf(then!.foe)} comes in its place with ${then!.hp} health${then!.strength === undefined ? "" : ` and ${then!.strength} Strength`}.` },
 };

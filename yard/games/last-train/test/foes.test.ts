@@ -2,16 +2,21 @@
 // example is a function of the rule it shows, so a deliberate break runs the same example on a planted copy and fails.
 
 import { describe, expect, it } from "vitest";
-import type { FoeData, TrainCtx, TrainPort, TrainTuning } from "../mechanics/types.ts";
+import { hit, move } from "../content/foes/rows.ts";
+import type { Act, FoeData, TrainCtx, TrainPort, TrainTuning } from "../mechanics/types.ts";
 import { boardsAt, foesCar } from "../mechanics/train/foe-words/cars.ts";
-import { foeWordRow } from "../mechanics/train/foe-words/table.ts";
+import { foeTraitsSay, foeWordRow } from "../mechanics/train/foe-words/table.ts";
 import { endsTheFight, enemyOpApply, enemyOpText, settleFoes, smoked } from "../mechanics/train/foes.ts";
 import { carHit, hitLanded, hitWords } from "../mechanics/train/hits.ts";
 import { aimOf, setAim } from "../mechanics/train/aim.ts";
+import { ctxOf } from "../mechanics/train/port.ts";
 import { coupledFlatcars, freshTurn, runTrain } from "../mechanics/train/run.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
+import { fightWith, gameWith, seen } from "./helpers/own-cards.ts";
+import { gameOfFoes } from "./helpers/own-foes.ts";
+import { play, read, trainIn } from "./helpers/train-fixture.ts";
 
 /** The train data of the foes these tests field. The Town's model starts at 16 and grows 6 a model built (sim.mjs's model, 10 + 6 a model). */
 const FOE_DATA: Readonly<Record<string, FoeData>> = {
@@ -510,13 +515,46 @@ describe("promise 18: every state a foe drives the train into has an answer the 
 // ---- the bosses whose fall ends the fight --------------------------------------------------------------------------
 
 describe("the bosses whose fall ends the fight", () => {
-  const named = (foes: Parameters<typeof fakeFight>[0]): string[] => endsTheFight(fakeCtx(fakeFight(foes)).port.foes()).map((f) => f.key);
+  const named = (foes: Parameters<typeof fakeFight>[0]): string[] => endsTheFight(fakeCtx(fakeFight(foes))).map((f) => f.key);
   it("names the Town over its models, the Hangman over its Hook Car, and the Devil alone; none while another foe stands", () => {
     expect(named([{ key: "company_town", hp: 90, at: "alongside", role: "town" }, { key: "town_model", hp: 16, at: "alongside", role: "model" }])).toEqual(["company_town"]);
     expect(named([{ key: "hangman", hp: 75, at: "alongside", role: "hangman" }, { key: "hook_car", hp: 25, at: "alongside", role: "hook" }])).toEqual(["hangman"]);
     expect(named([{ key: "devil", hp: 170, at: "alongside", role: "devil" }])).toEqual(["devil"]);
     expect(named([{ key: "devil", hp: 170, at: "alongside", role: "devil" }, { key: "heeler", hp: 18, at: "alongside" }])).toEqual([]);
     expect(named([{ key: "heeler", hp: 18, at: "alongside" }])).toEqual([]);
+  });
+});
+
+// ---- a foe that becomes another ------------------------------------------------------------------------------------
+
+describe("a foe that becomes another as it falls (the Devil, aboard)", () => {
+  const strike: Act = { do: "hit", n: 40 };
+  const game = gameWith(
+    { headbutt: { cost: 0, played: [strike] } },
+    {},
+    gameOfFoes(
+      {
+        first_half: { name: "First Half", role: "boss", hp: 40, data: { at: "alongside", role: "devil", then: { foe: "second_half", hp: 30, strength: 6 } }, cycle: [move("Hit", "fist", [hit(5)])] },
+        second_half: { name: "Second Half", role: "boss", hp: 1, data: { at: "aboard" }, cycle: [move("Hit", "fist", [hit(5)])] },
+      },
+      ["first_half"],
+    ),
+  );
+
+  it("the fight goes on against the other, at its own health and Strength, and is won as that one falls", () => {
+    const { s, hand } = fightWith(game, { foes: "second", hand: ["headbutt", "headbutt"] });
+    expect(seen(game, s).ifCleared?.text).toContain("Second Half");
+    const on = play(s, hand[0]!, 1, game).state;
+    const [foe, ...others] = seen(game, on).enemies;
+    expect([foe!.name, foe!.hp, foe!.statuses["grit"], others.length]).toEqual(["Second Half", 30, 6, 0]);
+    const won = play(on, hand[1]!, foe!.uid as number, game).state;
+    expect(won.screen.screen).not.toBe("encounter");
+  });
+
+  it("so its fall is not said to win the fight, and its badge says what comes", () => {
+    const { s } = fightWith(game, { foes: "second", hand: [] });
+    expect(endsTheFight(ctxOf(read(s, game), trainIn(s, game)))).toEqual([]);
+    expect(foeTraitsSay({ at: "alongside", then: { foe: "second_half", hp: 30, strength: 6 } }, () => "the Second Half")).toEqual(["When it falls the fight goes on: the Second Half comes in its place with 30 health and 6 Strength."]);
   });
 });
 

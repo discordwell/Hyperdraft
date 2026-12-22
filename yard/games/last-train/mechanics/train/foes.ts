@@ -8,6 +8,7 @@
 //   engine, drops what it holds; a boss's helpers leave with it (the Town's models, the Hangman's hook car), which ends
 //   the fight; the foe in the sight gone, the sight is loosed; no foe Ahead or Alongside, no Drag. Under the hook fork's
 //   other arms the hook car leaves with what it holds, for the run's close.
+// - `standsAgain`, as no foe stands and the fight would be won (core `cleared`): one that becomes another (`then`) does.
 
 import type { FoeData, FoeRole, FoeView, TrainCtx } from "../types.ts";
 import { foeWordOf, foeWordRow } from "./foe-words/table.ts";
@@ -66,12 +67,19 @@ function sendOff(ctx: TrainCtx, helpers: readonly FoeView[]): void {
 /** The part of each boss's helpers, and of a boss that has none. */
 const HELPERS: Readonly<Partial<Record<FoeRole, FoeRole | null>>> = { town: "model", hangman: "hook", devil: null };
 
-/** The bosses whose fall alone ends the fight now: each one every other foe standing is a helper of. */
-export function endsTheFight(foes: readonly FoeView[]): FoeView[] {
+/** The bosses whose fall alone ends the fight now: each one every other foe standing is a helper of, and that becomes no other. */
+export function endsTheFight(ctx: TrainCtx): FoeView[] {
+  const foes = ctx.port.foes();
   return foes.filter((b) => {
     const helper = b.role === null ? undefined : HELPERS[b.role];
-    return helper !== undefined && foes.every((f) => f === b || (helper !== null && f.role === helper));
+    return helper !== undefined && ctx.foe(b.key)?.then === undefined && foes.every((f) => f === b || (helper !== null && f.role === helper));
   });
+}
+
+/** The foe that one of the fallen becomes comes in, at its health and Strength. `fallen`: the foes felled so far, by kind. */
+export function standsAgain(ctx: TrainCtx, fallen: readonly string[]): void {
+  const then = fallen.flatMap((key) => ctx.foe(key)?.then ?? [])[0];
+  if (then !== undefined) ctx.port.strength(ctx.port.addFoe(then.foe, then.hp), then.strength ?? 0);
 }
 
 /** The hook car is down: what it held drops into the discard pile, the engine's Strength for it goes, and under `flatcar` the flatcars come back. */
