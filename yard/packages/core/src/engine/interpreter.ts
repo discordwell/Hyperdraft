@@ -27,6 +27,7 @@ import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import { finishCardPlay } from "./encounter.ts";
 import { spendLimit } from "./turn.ts";
+import { toldWave, waveSlotsAt } from "./waves.ts";
 import { aboutToAttack } from "./intents.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
@@ -178,6 +179,12 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return windowsLit(caseDef(es.game.content, enc.caseId), enc.progress).filter((lit) => lit).length;
     case "aboutToAttack":
       return enc.enemies.filter((e) => aboutToAttack(es, e)).length;
+    case "comingIn": {
+      const next = toldWave(enc);
+      return next === null ? 0 : waveSlotsAt(es, next).length;
+    }
+    case "turn":
+      return enc.turn;
     case "energy":
       return enc.player.energy;
     case "playedThisTurn":
