@@ -6,14 +6,16 @@
 import type { CardUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import { drive, runEffect } from "./interpreter.ts";
+import { isFavor, spendFavor } from "./favors.ts";
 import { faceOf } from "./lookup.ts";
 import { toDiscard, toExhausted } from "./zones.ts";
 
 const heldOf = (es: EncSim, uid: CardUid) => faceOf(es.game, es.run, uid)?.held;
 
-/** Where a card goes once it is pitched: to the discard pile, or out of the fight for one that will not keep. */
+/** Where a card goes once it is pitched: to the discard pile, out of the fight for one that will not keep, and out of the run for whoever owed you one. */
 export function putAway(es: EncSim, uid: CardUid): void {
-  if (heldOf(es, uid) === undefined) toDiscard(es, uid);
+  if (isFavor(es.run, uid)) spendFavor(es, uid);
+  else if (heldOf(es, uid) === undefined) toDiscard(es, uid);
   else toExhausted(es, uid);
 }
 

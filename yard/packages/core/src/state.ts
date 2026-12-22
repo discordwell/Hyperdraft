@@ -299,7 +299,8 @@ export type EnemyState = {
   /** Rule 142. */
   readonly ownStep: StepKey | null;
   hp: number;
-  readonly maxHp: number;
+  /** Changed only as somebody he lives on leaves him (engine/lives.ts). */
+  maxHp: number;
   block: number;
   statuses: Statuses;
   cursor: PatternCursor;
@@ -339,7 +340,10 @@ export type StepState = {
   def: StepDef;
   /** Symbols placed on its symbol goal (rule 34). */
   placed: number;
+  /** Nothing more is asked of it: it is filled, or lost. */
   filled: boolean;
+  /** Somebody's life (StepDef `life`) that his health fell past before their step was filled; absent otherwise. */
+  lost?: true;
   /** Rules 141, 193: what gave it its start as the encounter started, in order, each once; absent when nothing did. */
   readonly startedBy?: readonly StartSource[];
 };
