@@ -3,7 +3,8 @@
  *   pick: which candidate (its name, as --look prints it); window: the size of the browser window;
  *   trim: how much of a frame of the page's own to leave out on each side;
  *   seed, turns, level, decks: for a card game, the match to play and the turns to look at (SEED=11 before the command
- *   tries another deal); unready: what stands in its board only until it is all drawn. */
+ *   tries another deal); unready: what stands in its board only until it is all drawn; hide: what stays off the picture,
+ *   such as paintings that are not ours to publish. */
 export const RECIPES = {
   // Early fights: a picture gives away no later boss.
   'four-dollars': { pick: 'v2-elite' },
@@ -14,12 +15,11 @@ export const RECIPES = {
   pelagic: { pick: 'compose-fight-blue' },
   'only-skating': { pick: 'fight-land-light' },
   hearthstone: { seed: 42, pick: 'turn8', unready: '.hs-glass:not([data-ready])' },
-  mtg: { seed: 11, pick: 'turn8-played' },
+  mtg: { seed: 11, pick: 'turn8', hide: '.ty-fig, .ty-banner, .ty-plate, .ty-hand, .ty-shield, .ty-badge, .ty-grave, .ty-exile, .ty-offer, .mx-again, .mx-buried, .ty-buttons, .ty-turn' },
   cats: { pick: 'turn7' },
   pokemon: { pick: 'turn8' },
   draft: { pick: 'pack3' },
   finance: { pick: 'turn8', decks: { deck: 'The Deep End', foe_deck: 'Bull Run' } },
-  kindling: { seed: 7, decks: { deck: 'tent', foe_deck: 'orchard' }, turns: [2, 3, 4, 5], pick: 'turn7' },
   kindling: { seed: 5, decks: { deck: 'tent', foe_deck: 'orchard' }, pick: 'turn4' },
   clankers: { seed: 5, decks: { deck: 'forge', foe_deck: 'mirth' } },
   scp: { seed: 11, decks: { deck: 'graves', foe_deck: 'nightshift' }, turns: [2, 3, 4], unready: '.scp-light:not([data-lit])' },
