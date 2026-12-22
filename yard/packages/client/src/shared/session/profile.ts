@@ -45,6 +45,7 @@ export function parseProfile(raw: unknown): ClientProfile {
   return {
     runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0,
     coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [],
+    ...(typeof r.met === "object" && r.met !== null ? { met: r.met } : {}),
     deaths: Array.isArray(r.deaths) ? r.deaths : [],
     room9Seen: Array.isArray(r.room9Seen) ? r.room9Seen : [],
     // A profile saved before the intro had versions stored `true`, for the first intro.

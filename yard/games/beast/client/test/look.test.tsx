@@ -17,7 +17,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import * as core from "../../../../packages/core/src/index.ts";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
-import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
+import { callOf, fileOfUrl, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/effects.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
@@ -413,10 +413,11 @@ describe("the drawings made in code", () => {
   // lost ending grinned behind its padlock, though each is painted.
   it("stands the painted figures in a scene's stand-in and the lost ending: Nan, Ruth, him with his camera, him sulking", () => {
     const painted = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/data-who-painted="([a-z]+)"/g)].map((m) => m[1]!).sort();
-    const held = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/<image href="data:image\/webp;base64,/g)].map((m) => m[0]);
+    const named = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/<image href="(?!data:)([^"]+)"/g)].map((m) => fileOfUrl(m[1]!)!);
     expect(painted("scene/a1-home")).toEqual(["player", "trader"]);
     expect(painted("scene/a1-late")).toEqual(["keeper", "player"]);
-    expect(held("scene/a1-home")).toHaveLength(2);
+    // Named by their files, for the shell to write in (2026-12-22: held in the script they made its first page 858 KB more).
+    expect(named("scene/a1-home").sort()).toEqual(["char.player.host", "char.trader.idle"]);
     expect(art.standIn(ART.lost)({ w: 640, h: 400 })).toMatch(/data-who-painted="player"/);
     expect(art.standIn(ART.lost)({ w: 640, h: 400 })).toContain("data-lock");
   });

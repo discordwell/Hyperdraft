@@ -51,6 +51,16 @@ describe("the layout", () => {
     expect(hp.view.hp["hero"]).toBe(14);
   });
 
+  it("lays every cue where it stood when the cue table asks for sounds beside or in place of its beats", () => {
+    const log = [...act("e1", "hero", { hits: 2, amount: 6 }), { e: "won" } as FxEvent];
+    const heard: typeof fixtureCues = { ...fixtureCues, beats: (cue, at) => [...fixtureCues.beats(cue, at), { beat: "sound", sound: "any" }] };
+    const laid = layoutReplay<FxShape>(V, { shown: log, panels: [] }, { engine: fixtureEngine, cues: heard, obs: V, timing: { level: "light", reach: () => 0 } }, "normal");
+    const plain = lay(log);
+    expect(laid.cues.map((c) => [c.at, c.dur])).toEqual(plain.cues.map((c) => [c.at, c.dur]));
+    expect(laid.total).toBe(plain.total);
+    expect(laid.cues.every((c) => c.beats.some((b) => b.beat === "sound"))).toBe(true);
+  });
+
   it("lays an attack's wind-up by its weight and a step out where its blow cannot reach, and ends its cue on its first blow", () => {
     for (const [who, lead] of [["e1", ACT_LEAD.medium], ["e2", ACT_LEAD.heavy]] as const) {
       const near = lay(act(who, "hero"));

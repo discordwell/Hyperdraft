@@ -28,7 +28,10 @@ import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
 import type { OfferPlace } from "../mechanic.ts";
 import { applyHub, hubAtOf, hubOffers, mechOfferWeight, settleRun } from "../mechanic.ts";
-import { dealOnClose } from "./kit.ts";
+import { dealFindOf, dealOnClose } from "./kit.ts";
+import { RACK, favorsOf, gainFavor } from "../engine/favors.ts";
+import { workable } from "./off-duty.ts";
+import { raiseMostHealth } from "./most-health.ts";
 
 type RewardRarity = keyof ByRarity<number>;
 export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
@@ -320,6 +323,13 @@ export function closeCase(es: EncSim): void {
     winRun(es);
     return;
   }
+  if (enc.unpaid === true) {
+    if (!run.closed.includes(def.id)) run.closed.push(def.id);
+    es.log.close();
+    const nothing = { screen: "reward" as const, queue: [], later: [], followUps: def.followUps, bossClosed: false };
+    es.state.screen = nothing;
+    return nextChoice(es, nothing);
+  }
   const heals = healsOnClose(game, run);
   healRun(es, healAfterCase(game, run));
   fireCaseClosed(es, heals);
@@ -345,16 +355,22 @@ export function closeCase(es: EncSim): void {
       for (const relic of rollRelics(run, key, relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0)) giveRelic(es, relic);
     }
     if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
+    if (grant.grant === "namedRelic" && !run.relics.includes(grant.relic)) giveRelic(es, grant.relic);
+    if (grant.grant === "maxHp") raiseMostHealth(es, grant.amount);
+    if (grant.grant === "piece") dealFindOf(es, { id: def.id, tier: def.tier, find: grant.find }, gainGold);
+    if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n });
+    if (grant.grant === "favor") bonus.push({ choice: "favor", favor: grant.favor });
   });
+  const more = (of: "relics" | "picks"): number => enc.bonusRewards.reduce((n, g) => n + (g.grant === "more" && g.of === of ? g.n : 0), 0);
   const firstWon = run.closed.length === 0;
   if (!run.closed.includes(def.id)) run.closed.push(def.id);
   const choices: RewardRoll[] = [];
   // Rules 96, 100 (ruling 23, 2026-12-04: "An elite's relic is a choice of two"): the relic before the card, drawn on the
   // stream rule 100 drew one from, so the first option is the relic it drew.
-  if (def.tier === "elite") choices.push({ choice: "eliteRelic", key: rngKeys.relic(enc.key) });
+  if (def.tier === "elite") choices.push({ choice: "eliteRelic", key: rngKeys.relic(enc.key), ...(more("relics") > 0 ? { more: more("relics") } : {}) });
   // Rule 101: the boss relic; the heal after a boss is rule 186's, between the acts (days.endDay).
   if (bossWithExtras) choices.push({ choice: "bossRelic", key: rngKeys.bossRelics(run.act) });
-  if (!soured && !joined) choices.push({ choice: "card", key: rngKeys.offer(enc.key), tier: def.tier });
+  if (!soured && !joined) choices.push({ choice: "card", key: rngKeys.offer(enc.key), tier: def.tier, ...(more("picks") > 0 ? { picks: 1 + more("picks") } : {}) });
   choices.push(...bonus);
   // The run's own first choice, where the game gives it after the first fight (content `FirstChoice` at "firstFight").
   if (firstWon && game.content.firstChoice?.at === "firstFight") choices.push(...openingRolls(game));
@@ -420,20 +436,34 @@ function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: numbe
 }
 
 /** Rolls a choice as it comes up (rules 123-125, 101). */
-function rollChoice(game: Game, run: RunState, roll: RewardRoll): RewardChoice {
+function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choice: "deck" | "favor" }>): RewardChoice {
   if (roll.choice === "opening") return openingChoice(game, run, roll.of);
   if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.map((c, i) => ({ card: cardDef(game.content, c).id, tier: prizeTier(game, run, roll.key, i) })) };
-  if (roll.choice === "card") return { choice: "card", options: rollCardOffer(game, run, roll.key, roll.tier, roll.joins), ...(roll.take === true ? { take: true as const } : {}) };
-  if (roll.choice === "eliteRelic") return { choice: "eliteRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), game.content.economy.eliteRelicOffer, 0) };
+  if (roll.choice === "card") return { choice: "card", options: rollCardOffer(game, run, roll.key, roll.tier, roll.joins), ...(roll.take === true ? { take: true as const } : {}), ...(roll.picks === undefined ? {} : { picks: roll.picks }) };
+  if (roll.choice === "eliteRelic") return { choice: "eliteRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), game.content.economy.eliteRelicOffer + (roll.more ?? 0), 0) };
   if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), roll.count, 0) };
   return { choice: "bossRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["boss"]), game.content.economy.offerSize, 0) };
 }
 
-/** Opens the next choice that offers anything; with none left, the rewards are done (rule 96's last part). */
-function nextChoice(sim: Sim, screen: RewardScreen): void {
+/**
+ * Opens the next choice that offers anything; with none left, the rewards are done (rule 96's last part). Work on the
+ * deck, and a favor past the rack's room, are done on the study screen, which comes back here.
+ */
+export function nextChoice(sim: Sim, screen: RewardScreen): void {
   while (screen.queue.length === 0 && screen.later.length > 0) {
     const [roll, ...rest] = screen.later;
     screen.later = rest;
+    if (roll!.choice === "favor") {
+      gainFavor(sim, roll!.favor);
+      if (favorsOf(sim.state.run).length <= RACK) continue;
+      sim.state.screen = { screen: "study", left: 1, does: "letGo", then: screen };
+      return;
+    }
+    if (roll!.choice === "deck") {
+      if (workable(sim.game, sim.state.run, roll!.does).length === 0) continue;
+      sim.state.screen = { screen: "study", left: roll!.n, does: roll!.does, then: screen };
+      return;
+    }
     const choice = rollChoice(sim.game, sim.state.run, roll!);
     if (choice.options.length > 0) screen.queue = [choice];
   }
@@ -564,6 +594,13 @@ export function rewardAction(sim: Sim, action: Action): void {
       sim.log.emit({ e: "cardGained", card: uid, def: got.card, tier: got.tier, lifetime: "run" });
     }
     settleRun(sim, "card");
+    // Two picks: the rest are still on the table.
+    const rest = head.options.filter((o) => o !== offer);
+    if ((head.picks ?? 1) > 1 && rest.length > 0) {
+      const { picks, ...one } = head;
+      screen.queue = [{ ...one, options: rest, ...(picks! > 2 ? { picks: picks! - 1 } : {}) }];
+      return;
+    }
   } else if (head.choice !== "card" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
     giveRelic(sim, action.relic);

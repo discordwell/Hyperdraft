@@ -28,7 +28,7 @@ describe("Act 1's cold open", () => {
       profile = profileAfterRun(profile, state);
     }
     expect(seen).toEqual([...opens]);
-    expect(profile).toEqual({ runsPlayed: 3, coldOpensSeen: [...opens] });
+    expect(profile).toMatchObject({ runsPlayed: 3, coldOpensSeen: [...opens] });
   });
 
   it("the run starts on the chosen case", () => {

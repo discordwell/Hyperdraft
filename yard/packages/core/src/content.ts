@@ -3,7 +3,7 @@
 // state refers to it by id. Rule numbers are bible part 1.
 
 import type { Json, MechanicId } from "./mechanic.ts";
-import type { ActionId, CardId, CaseId, EnemyId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
+import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
 import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
 import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
 import type { Bps } from "./math.ts";
@@ -83,6 +83,8 @@ type CardCommon = {
    * offer may draw it, as before.
    */
   readonly fenceOnly?: true;
+  /** What somebody who owes you one does tonight (`FavorDef`): thrown from the rack, never offered, sold or in a deck. */
+  readonly favor?: true;
 };
 
 export type ActionCardDef = CardCommon & {
@@ -226,6 +228,11 @@ export type EnemyDef = {
   readonly mech?: MechData;
   /** Rule 188: shown from turn 1. Absent: none. */
   readonly traits?: readonly TraitDef[];
+  /**
+   * Beaten, he lies still for your next `after` turns, then stands with this share of his full health, until his part in
+   * the case is done (engine/down.ts). Absent: beaten is beaten.
+   */
+  readonly getsUp?: { readonly after: number; readonly healthBps: Bps };
 };
 
 /** Rule 49. A Scene cannot be targeted. `null` pattern: the Scene does nothing. */
@@ -660,8 +667,7 @@ export type ActDef = {
   /** Rule 186: the act's opening cutscene, after its card and before its office. The first act has none (its intro). */
   readonly opening?: readonly EndingSlot[];
   /**
-   * The anchor build's act-card line (content-anchor writes it, and its content hash is pinned). Nothing reads it: the
-   * act card shows its number and name alone (rule 186). Her Mark's acts carry none.
+   * An act-card line, which nothing reads: the act card shows its number and name alone (rule 186).
    */
   readonly card?: { readonly line: string };
   /**
@@ -671,6 +677,11 @@ export type ActDef = {
   readonly ending?: readonly EndingSlot[];
   /** Rule 107: the act's late case, fixed on day daysPerAct - 1 (Act 2's Last Rally on day 11). Absent: that day is free. */
   readonly lateCase?: CaseId;
+  /**
+   * Who else may stand in the act's fixed places: a run is dealt one for each (run/deal.ts), and two runs in a row never
+   * the same. Absent, or a place not named: the one above, every run.
+   */
+  readonly others?: { readonly bosses?: readonly BossDef[]; readonly midpoints?: readonly LeadId[]; readonly lateCases?: readonly CaseId[] };
   /**
    * Rule 190: pieces the act's kit starts with, from earlier acts' flags (Act 3's chalk from Act 1); each entry whose
    * conditions all hold puts its piece in as the act starts, the first of a kind only. Absent: none.
@@ -686,8 +697,7 @@ export type ActDef = {
 
 /**
  * What a picture of the ending says: at most two lines in order, so one picture can carry two speakers (Her Mark's
- * doorstep: Ida asks, Dot answers), or none. A single line or null says the same as a list of it or an empty one: the
- * anchor build (content-anchor) writes them so, and its content hash is pinned (harness/fixtures/index.json).
+ * doorstep: Ida asks, Dot answers), or none. A single line or null says the same as a list of it or an empty one.
  */
 export type EndingSays = readonly [] | readonly [Line] | readonly [Line, Line] | Line | null;
 
@@ -1215,12 +1225,27 @@ export type RowScene = {
 
 // ---------------------------------------------------------------------------
 
+/**
+ * Somebody who owes you one (docs/yard/four-dollars/fights.md section 8; engine/favors.ts): what he does for you once, on
+ * your turn, for nothing.
+ */
+export type FavorDef = {
+  readonly id: FavorId;
+  readonly name: string;
+  /** The card it is thrown as, act by act, the last for every act after it. */
+  readonly cards: NonEmpty<CardId>;
+  /** What he says as he does it. */
+  readonly says: string;
+};
+
 export type Content = {
   readonly name: string;
   readonly economy: Economy;
   readonly tuning: Tuning;
   readonly cards: Readonly<Record<CardId, CardDef>>;
   readonly relics: Readonly<Record<RelicId, RelicDef>>;
+  /** The people who can owe you one; absent in a game with none. */
+  readonly favors?: Readonly<Record<FavorId, FavorDef>>;
   readonly enemies: Readonly<Record<EnemyId, EnemyDef>>;
   readonly cases: Readonly<Record<CaseId, CaseDef>>;
   /** Rule 184: the people a picture may show who are never in the fight. */
