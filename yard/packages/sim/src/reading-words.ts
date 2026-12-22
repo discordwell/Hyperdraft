@@ -2,7 +2,7 @@
 // facts). Every line says how many runs it rests on and how sure it is, in names a player sees. What is not sure enough
 // says so or is left out, and no line says again what another has said.
 
-import type { Before, Blinds, Broken, Came, Cards, Cost, Count, Decks, End, Facts, Held, Measure, Picks, PlayerFacts, Who } from "./reading.ts";
+import type { Before, Blinds, Broken, Came, Cards, Cost, Count, DeckFacts, Decks, End, Facts, Held, Measure, Picks, PlayerFacts, Stands, Who } from "./reading.ts";
 import { HANGS, costApart, fisher, holm, room, sureOf } from "./reading.ts";
 
 /** The most lines a page has. */
@@ -74,13 +74,6 @@ function brokenLine(b: Broken): string {
 /** One side of a comparison: its wins, or how far it got where hardly any run is won. */
 const cameTo = (by: Measure, c: Came): string => (by === "far" ? `${c.fights} fights won a run in ${runs(c.runs)}` : `${share(c)}`);
 
-const sum = (cs: readonly Came[]): Came => {
-  const n = cs.reduce((s, c) => s + c.runs, 0);
-  return { won: cs.reduce((s, c) => s + c.won, 0), runs: n, fights: Math.round((10 * cs.reduce((s, c) => s + c.fights * c.runs, 0)) / Math.max(1, n)) / 10 };
-};
-
-const played = (who: Who): string => (who === "strongest" ? "" : ", played with a person's habits");
-
 /** The fewest runs of each kind of deck, of each side of a card, and of won runs whose decks are looked at, that are worth a word. */
 const ENOUGH = { deck: 12, card: 4, winners: 5 } as const;
 const enoughDecks = (d: Decks | null): d is Decks => d !== null && d.tried.length > 1 && d.tried.every((t) => t.runs >= ENOUGH.deck);
@@ -89,30 +82,23 @@ const enoughCards = (c: Cards | null): Cards | null => {
   return c === null || tried.length === 0 ? null : { ...c, tried };
 };
 
-const TOO_FEW = "too few runs to say that none does";
+/** Kinds of deck that must win. Asked for on 2026-12-22: each kind forced in every reading, how often it wins, and three must. */
+const BAR = 3;
 
-/** The kinds of deck, and the cards tried. Where neither shows anything they are one line, and no number in it: there is nothing to read in one. */
-function choiceLines(d: Decks | null, c: Cards | null): string[] {
-  const [decks, cards] = [d === null ? [] : deckLines(d), c === null ? [] : cardLines(c)];
-  const names = d === null || d.by === "none" ? "" : `No kind of deck (${list([...d.tried.map((t) => t.name)].sort(), "or")})`;
-  const none = c === null || c.by === "none" ? "" : `o card of the ${c.pool}`;
-  const still = (what: string): string[] => (what === "" ? [] : [`${what} stands out, for good or bad: ${TOO_FEW}.`]);
-  if (decks.length > 0) return [...decks, ...(cards.length > 0 ? cards : still(none && `N${none}`))];
-  if (cards.length > 0) return [...still(names), ...cards];
-  return still(names && none ? `${names} and n${none}` : names || (none && `N${none}`));
-}
+const NUMBER = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const number = (n: number): string => NUMBER[n] ?? String(n);
 
-function deckLines(d: Decks): string[] {
-  const all = sum(d.tried);
-  if (d.by === "none") return [`Every kind of deck wins${played(d.who)}: ${d.tried.map((t) => `${t.name} ${cameTo(d.by, t)}`).join(", ")}. Which cards it goes for hardly matters.`];
-  const [first, last] = [d.tried[0]!, d.tried.at(-1)!];
-  const [best, worst] = [sureOf(d.best), sureOf(d.worst)];
-  const none = all.won === 0 ? " None of them won a run." : "";
-  const rest = (name: string): string => cameTo(d.by, sum(d.tried.filter((t) => t.name !== name)));
-  const out: string[] = [];
-  if (best !== "close") out.push(`The ${first.name} deck ${d.by === "far" ? "gets furthest" : "wins most"}${played(d.who)}: runs that took every ${first.name} card came to ${cameTo(d.by, first)}, the other kinds to ${rest(first.name)} (${best}).${none}`);
-  if (worst !== "close") out.push(`The ${last.name} deck ${last.won === 0 && d.by === "won" ? "never wins" : d.by === "far" ? "gets least far" : "wins least"}: ${cameTo(d.by, last)}${best === "close" ? `, the other kinds ${rest(last.name)}` : ""} (${worst}).${best === "close" ? none : ""}`);
-  return out;
+/** Each kind of deck, forced, and how many of them win. */
+function deckLine(d: Decks): string {
+  const each = `Each kind of deck forced, its cards always taken and the other kinds' never: ${list(d.tried.map((t) => `${t.name} ${cameTo(d.by, t)}`))}; the player's own choice of deck ${cameTo(d.by, d.own)}.`;
+  if (d.by === "far") return `${each} Hardly any run is won with any, so none can be said to win.`;
+  const are = (s: Stands): DeckFacts[] => d.tried.filter((t) => t.stands === s);
+  const [win, short, unclear, better] = [[...are("better"), ...are("wins")], are("short"), are("unclear"), are("better")];
+  const said = `${capital(number(win.length))} of ${number(d.tried.length)} ${win.length === 1 ? "wins" : "win"} about as often as that or more; the bar is ${number(BAR)}.`;
+  const than = better.length === 0 ? "" : ` ${capital(list(better.map((t) => `${t.name} (${sureOf(t.p)})`)))} ${better.length === 1 ? "does" : "do"} better than the player's own choice.`;
+  const falls = short.length === 0 ? "" : ` ${capital(list(short.map((t) => `${t.name} (${sureOf(t.p)})`)))} ${short.length === 1 ? "falls" : "fall"} short.`;
+  const may = unclear.length === 0 ? "" : ` ${capital(list(unclear.map((t) => t.name)))} may fall short, too few runs to tell.`;
+  return `${each} ${said}${than}${falls}${may}`;
 }
 
 /** What the player's own picks are worth beside cards drawn at random. */
@@ -153,6 +139,7 @@ function heldLine(h: Held): string {
 
 function cardLines(c: Cards): string[] {
   if (c.by === "none") return [];
+  const none = `No card of the ${c.pool} stands out, for good or bad: too few runs to say that none does.`;
   const told = (x: Cards["tried"][number]): string => `runs that met it came to ${cameTo(c.by, x.always)} when they always took it and ${cameTo(c.by, x.never)} when they never did`;
   const better = c.tried.filter((x) => sureOf(x.p) !== "close" && ahead(c.by, x) > 0);
   const worse = c.tried.filter((x) => sureOf(x.p) !== "close" && ahead(c.by, x) < 0).reverse();
@@ -160,13 +147,16 @@ function cardLines(c: Cards): string[] {
   const out: string[] = [];
   if (better[0] !== undefined) out.push(`Nobody should pass ${better[0].name}: ${told(better[0])} (${sureOf(better[0].p)}).${more(better)}`);
   if (worse[0] !== undefined) out.push(`Nobody should take ${worse[0].name}: ${told(worse[0])} (${sureOf(worse[0].p)}).${more(worse)}`);
-  return out;
+  return out.length > 0 ? out : [none];
 }
 
 const aheadOf = (by: Measure, a: Came, b: Came): number => (by === "far" ? a.fights - b.fights : a.won * b.runs - b.won * a.runs);
 const ahead = (by: Measure, x: { readonly always: Came; readonly never: Came }): number => aheadOf(by, x.always, x.never);
 
 const NTH = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+
+/** Health a fight costs more or less that is worth a word: a surer thing can still be too small to matter. */
+const FELT = 2;
 
 /** How many things one player's line of what changed names. */
 const NAMED = 3;
@@ -192,7 +182,7 @@ export function changes(now: Facts, was: Before): string[] {
     const costs = p.costs.flatMap((c): Moved[] => {
       const then = q.costs.find((x) => x.act === c.act && x.nth === c.nth);
       const enough = (x: Cost | undefined): x is Cost => x !== undefined && x.runs >= FEW;
-      return enough(c) && enough(then) && NTH[c.nth - 1] !== undefined ? [{ who: p.who, kind: "cost", act: c.act, text: `loses ${Math.round(c.mean)} health in the ${NTH[c.nth - 1]} fight of Act ${c.act}, against ${Math.round(then.mean)}`, p: costApart(c, then) }] : [];
+      return enough(c) && enough(then) && Math.abs(c.mean - then.mean) >= FELT && NTH[c.nth - 1] !== undefined ? [{ who: p.who, kind: "cost", act: c.act, text: `loses ${Math.round(c.mean)} health in the ${NTH[c.nth - 1]} fight of Act ${c.act}, against ${Math.round(then.mean)}`, p: costApart(c, then) }] : [];
     });
     const ends = [...new Map([...p.ends, ...q.ends].filter((e) => e.name !== "").map((e) => [`${e.act} ${e.case}`, e])).values()].map((e): Moved => {
       const [a, b] = [lostAt(p, e), lostAt(q, e)];
@@ -229,8 +219,8 @@ export function lines(f: Facts): string[] {
   if (f.runs === 0) return [...broken, "No run of this build came to an end, so there is nothing else to say about it."];
   const strongest = f.players.find((p) => p.who === "strongest");
   const [decks, cards] = [enoughDecks(f.decks) ? f.decks : null, enoughCards(f.cards)];
-  const held = decks !== null || f.held === null || f.held.wins < ENOUGH.winners || f.held.cards.length === 0 ? [] : [heldLine(f.held)];
-  const choice = [...held, ...choiceLines(decks, cards)];
+  const held = f.held === null || f.held.wins < ENOUGH.winners || f.held.cards.length === 0 ? [] : [heldLine(f.held)];
+  const choice = [...(decks === null ? [] : [deckLine(decks)]), ...held, ...(cards === null ? [] : cardLines(cards))];
   const said = [
     ...broken,
     ...(f.before === null ? [] : changes(f, f.before)),

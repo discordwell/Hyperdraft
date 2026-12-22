@@ -14,8 +14,8 @@
 //                   (default: DIR/ID.json as it was, if it is that build's)
 
 import { spawn } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Game } from "@yard/core";
 import { keptBuild } from "../../../harness/run/build-cache.ts";
@@ -92,7 +92,19 @@ async function deckNames(): Promise<string[]> {
   const plans = Object.values(await load(file)) as ({ readonly archetypes?: unknown } | null)[];
   return plans.flatMap((p) => (typeof p === "object" && p !== null && Array.isArray(p.archetypes) ? (p.archetypes as string[]) : []));
 }
-const decks = deckKinds(content, await deckNames());
+/** The files the game's cards are written in, for a game that names no kinds: its own way of sorting them. */
+async function cardFiles(): Promise<DeckKind[]> {
+  const dir = at("games", game, "content");
+  const files = existsSync(dir) ? (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith(".ts")).sort() : [];
+  return Promise.all(
+    files.map(async (f) => {
+      const lists = Object.values(await load(join(dir, f))).filter(Array.isArray) as { readonly id?: unknown }[][];
+      return { name: basename(f, ".ts"), cards: [...new Set(lists.flat().flatMap((c) => (typeof c?.id === "string" ? [c.id] : [])))] };
+    }),
+  );
+}
+const names = await deckNames();
+const kinds: readonly DeckKind[] = deckKinds(content, names, names.length > 0 ? [] : await cardFiles())?.kinds ?? [];
 
 // ---- what has been played ------------------------------------------------------------------------------------------
 
@@ -159,7 +171,6 @@ const spentBefore = readJson<{ ms: number }>("spent.json")?.ms ?? 0;
 let began: number | null = null;
 const spent = (): number => spentBefore + (began === null ? 0 : Date.now() - began);
 
-const kinds: readonly DeckKind[] = decks?.kinds ?? [];
 /** This build's sim cannot set a player's cards: only the plain runs are played. */
 let plainOnly = false;
 
@@ -180,7 +191,7 @@ function take(): Chunk | null {
     writeWhole(file("design.json"), JSON.stringify(settled));
     c = ask();
   }
-  if (c === null || typeof c === "string" || (plainOnly && (c.arm.arm === "drawn" || c.arm.arm === "set"))) return null;
+  if (c === null || typeof c === "string" || (plainOnly && c.arm.arm !== "plain" && c.arm.arm !== "before")) return null;
   given.push(c);
   appendFileSync(file("given.jsonl"), `${JSON.stringify(c)}\n`);
   return c;
@@ -310,7 +321,7 @@ const facts = factsOf({
   pilot,
   before: before === null ? null : { commit: before, built: builtOn(before), known: known() },
   paid,
-  unmarked: decks?.unmarked ?? null,
+  kinds: kinds.length > 1,
   cardName,
 });
 const text = page(facts);
