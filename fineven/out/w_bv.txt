@@ -1,0 +1,896 @@
+######## seed 1002 Bull Run v Vulture Fund, Vulture begins, winner Vulture on turn 11
+     Vulture keep
+     Bull keep
+== t1 Vulture rate 1 tape [1, 1, 0, 1]
+   Bull: 40 cash 0 hand ['Bull Calf', 'Bailout', 'Too Big to Fail', 'Groundhog', 'Day Trader', 'Golden Calf', 'Day Trader']
+      
+   Vulture: 40 cash 1 hand ['Cockroach', 'Phoenix', 'Vulture', 'Cockroach', 'Lemmings', 'Magpie']
+      
+     Vulture play Cockroach ()
+     Vulture end
+== t2 Bull rate 1 tape [1, 1, 0, 1]
+   Bull: 40 cash 1 hand ['Bull Calf', 'Bailout', 'Too Big to Fail', 'Groundhog', 'Day Trader', 'Golden Calf', 'Day Trader', 'Too Big to Fail']
+      
+   Vulture: 40 cash 0 hand ['Phoenix', 'Vulture', 'Cockroach', 'Lemmings', 'Magpie']
+      [Cockroach 1/1 new]
+     Bull play Day Trader ()
+     Bull borrow Day Trader 1
+     Bull play Day Trader ()
+     Bull end  ->Bull -1 rate
+== t3 Vulture rate 1 tape [1, 0, 1, 0]
+   Bull: 39 cash 0 hand ['Bull Calf', 'Bailout', 'Too Big to Fail', 'Groundhog', 'Golden Calf', 'Too Big to Fail']
+      [Day Trader 2/2 D1/1 new] [Day Trader 1/2 D0/1 new]
+   Vulture: 40 cash 2 hand ['Phoenix', 'Vulture', 'Cockroach', 'Lemmings', 'Magpie', 'Default']
+      [Cockroach 1/1]
+     Vulture play Magpie ()
+     Vulture borrow Magpie 1
+     Vulture play Cockroach ()
+     Vulture end  ->Vulture -1 rate
+== t4 Bull rate 1 tape [1, 0, 1, 0]
+   Bull: 39 cash 2 hand ['Bull Calf', 'Bailout', 'Too Big to Fail', 'Groundhog', 'Golden Calf', 'Too Big to Fail', 'Stag']
+      [Day Trader 2/2 D1/1] [Day Trader 1/2 D0/1]
+   Vulture: 39 cash 0 hand ['Phoenix', 'Vulture', 'Lemmings', 'Default']
+      [Cockroach 1/1] [Magpie 3/2 D1/1 new] [Cockroach 1/1 new]
+     Bull play Bull Calf ()
+     Bull borrow Bull Calf 2
+     Bull play Too Big to Fail ()
+     Bull borrow Day Trader 1
+     Bull send Day Trader
+     Bull send Day Trader
+     Bull fight
+     Vulture done  ->Vulture -2 attack; Vulture -2 attack
+     Bull end  ->Bull -4 rate
+== t5 Vulture rate 0 tape [0, 1, 0, 1]
+   Bull: 35 cash 1 hand ['Bailout', 'Groundhog', 'Golden Calf', 'Too Big to Fail', 'Stag']
+      [Day Trader 2/2 D1/1 z] [Day Trader 2/2 D1/1 z] [Bull Calf 3/5 D2/2 new] [Too Big to Fail 0/0 new]
+   Vulture: 35 cash 3 hand ['Phoenix', 'Vulture', 'Lemmings', 'Default', 'Zombie Company']
+      [Cockroach 1/1] [Magpie 3/2 D1/1] [Cockroach 1/1]
+     Vulture play Vulture ()
+     Vulture borrow Vulture 1
+     Vulture play Default (Cockroach)  ->Bull -2 Default
+     Vulture use Magpie (Baby Roach)
+     Vulture send Cockroach
+     Vulture fight
+     Bull done  ->Bull -1 attack
+     Vulture borrow Vulture 1
+     Vulture end
+== t6 Bull rate 0 tape [0, 1, 0, 1]
+   Bull: 32 cash 3 hand ['Bailout', 'Groundhog', 'Golden Calf', 'Too Big to Fail', 'Stag', 'Dove']
+      [Day Trader 2/2 D1/1] [Day Trader 2/2 D1/1] [Bull Calf 3/5 D2/2] [Too Big to Fail 0/0]
+   Vulture: 35 cash 1 hand ['Phoenix', 'Lemmings', 'Zombie Company', 'Crash']
+      [Magpie 3/2 D1/1] [Cockroach 1/1 z] [Vulture 6/5 D2/2 new]
+     Bull play Golden Calf ()
+     Bull send Bull Calf
+     Bull fight
+     Vulture block Vulture Bull Calf
+     Vulture done
+     Bull end
+== t7 Vulture rate 1 tape [1, 0, 1, 3]
+   Bull: 32 cash 0 hand ['Bailout', 'Groundhog', 'Too Big to Fail', 'Stag', 'Dove']
+      [Day Trader 3/4 D1/1] [Day Trader 3/4 D1/1] [Bull Calf 4/7 D2/2 z] [Golden Calf 2/4 D0/1 new] [Too Big to Fail 0/0]
+   Vulture: 35 cash 4 hand ['Phoenix', 'Lemmings', 'Zombie Company', 'Crash', 'Estate Sale']
+      [Magpie 3/2 D1/1] [Cockroach 1/1] [Vulture 6/5 D2/2]
+     Vulture play Zombie Company ()
+     Vulture send Vulture
+     Vulture fight
+     Bull block Day Trader Vulture
+     Bull done  ->Bull -1 due
+     Vulture borrow Zombie Company 4
+     Vulture play Lemmings ()
+     Vulture play Estate Sale ()
+     Vulture use Magpie (Lemming)
+     Vulture borrow Zombie Company 2
+     Vulture repay Vulture 2
+     Vulture end  ->Vulture -7 rate
+== t8 Bull rate 1 tape [1, 0, 1, 3]
+   Bull: 31 cash 4 hand ['Bailout', 'Groundhog', 'Too Big to Fail', 'Stag', 'Dove', 'Bull Calf']
+      [Day Trader 3/4 D1/1] [Bull Calf 4/7 D2/2] [Golden Calf 2/4 D0/1] [Too Big to Fail 0/0]
+   Vulture: 28 cash 0 hand ['Phoenix', 'Crash', 'Forced Sale', 'Vulture']
+      [Magpie 3/2 D1/1] [Cockroach 1/1] [Vulture 6/7 D0/2 z] [Zombie Company 9/4 D6/6 new] [Lemming 1/1 new] [Lemming 1/1 new] [Estate Sale 0/0 new]
+     Bull play Dove ()
+     Bull play Groundhog ()
+     Bull borrow Dove 1
+     Bull borrow Groundhog 1
+     Bull play Bull Calf ()
+     Bull borrow Bull Calf 2
+     Bull borrow Golden Calf 1
+     Bull play Stag ()
+     Bull borrow Stag 2
+     Bull send Bull Calf
+     Bull fight
+     Vulture block Zombie Company Bull Calf
+     Vulture done  ->Bull -6 Zombie Company
+     Bull play Bailout ()
+     Bull borrow Bull Calf 2
+     Bull borrow Groundhog 1
+     Bull borrow Stag 1
+     Bull play Buyout (Vulture)
+     Bull borrow Day Trader 1
+     Bull end
+== t9 Vulture rate 1 tape [1, 1, 3, 2]
+   Bull: 25 cash 1 hand ['Too Big to Fail']
+      [Day Trader 3/4 D1/1] [Golden Calf 2/4 D0/1] [Dove 2/3 D0/1 new] [Groundhog 4/4 D1/1 new] [Bull Calf 4/7 D2/2 new] [Stag 5/5 D1/2 new] [Vulture 12/11 D3/2 new] [Too Big to Fail 0/0]
+   Vulture: 28 cash 5 hand ['Phoenix', 'Crash', 'Forced Sale', 'Vulture', 'Zombie Company', 'Forced Sale']
+      [Magpie 3/2 D1/1] [Cockroach 1/1] [Lemming 1/1] [Lemming 1/1] [Estate Sale 0/0]
+     Vulture play Forced Sale (Vulture)
+     Vulture repay Magpie 1
+     Vulture end
+== t10 Bull rate 0 tape [1, 1, 3, 2]
+   Bull: 25 cash 5 hand ['Too Big to Fail', 'To the Moon']
+      [Day Trader 3/4 D1/1] [Golden Calf 2/4 D0/1] [Dove 2/3 D0/1] [Groundhog 4/4 D1/1] [Bull Calf 4/7 D2/2] [Stag 5/5 D1/2] [Too Big to Fail 0/0]
+   Vulture: 28 cash 1 hand ['Phoenix', 'Crash', 'Vulture', 'Zombie Company', 'Forced Sale']
+      [Magpie 2/2 D0/1] [Cockroach 1/1] [Lemming 1/1] [Lemming 1/1] [Estate Sale 0/0]
+     Bull send Stag
+     Bull send Bull Calf
+     Bull send Groundhog
+     Bull send Day Trader
+     Bull send Dove
+     Bull send Golden Calf
+     Bull fight
+     Vulture block Lemming Stag
+     Vulture block Cockroach Groundhog
+     Vulture done  ->Vulture -4 attack; Vulture -3 attack; Vulture -2 attack; Vulture -2 attack
+     Bull borrow Dove 1
+     Bull play To the Moon (Bull Calf)
+     Bull play Umbrella (Day Trader)
+     Bull end
+== t11 Vulture rate 1 tape [1, 3, 2, 3]
+   Bull: 25 cash 5 hand ['Too Big to Fail']
+      [Day Trader 3/5 D1/1 z+Umbrella] [Golden Calf 2/4 D0/1 z] [Dove 4/5 D1/1 z] [Groundhog 4/4 D1/1 z] [Bull Calf 6/9 D4/2 z] [Stag 5/5 D1/2 z] [Too Big to Fail 0/0]
+   Vulture: 17 cash 5 hand ['Phoenix', 'Crash', 'Vulture', 'Zombie Company', 'Forced Sale', 'Short Sale', 'Dead Cat Bounce']
+      [Magpie 2/2 D0/1] [Lemming 1/1] [Baby Roach 1/1] [Estate Sale 0/0]
+     Vulture play Dead Cat Bounce (Zombie Company)
+     Vulture borrow Zombie Company 6
+     Vulture play Zombie Company ()
+     Vulture borrow Zombie Company 6
+     Vulture use Magpie (Zombie Company)  ->Bull -6 Zombie Company
+     Vulture play Vulture ()
+     Vulture play Phoenix ()
+     Vulture borrow Phoenix 3
+     Vulture send Magpie
+     Vulture send Lemming
+     Vulture send Baby Roach
+     Vulture send Zombie Company
+     Vulture send Phoenix
+     Vulture fight  ->Bull -2 attack; Bull -1 attack; Bull -1 attack; Bull -9 attack; Bull -7 attack
+WINNER Vulture 11 [-1, 17]
+######## seed 1017 Vulture Fund v Bull Run, Bull begins, winner Bull on turn 11
+     Bull keep
+     Vulture keep
+== t1 Bull rate 1 tape [1, 1, 1, 2]
+   Vulture: 40 cash 0 hand ['Magpie', 'Estate Sale', 'Cockroach', 'Forced Sale', 'Chapter Eleven', 'Vulture', 'Night Owl']
+      
+   Bull: 40 cash 1 hand ['Day Trader', 'Golden Calf', 'Charging Bull', 'Bull Calf', 'Dove', 'Stag']
+      
+     Bull play Day Trader ()
+     Bull borrow Day Trader 1
+     Bull end  ->Bull -1 rate
+== t2 Vulture rate 1 tape [1, 1, 1, 2]
+   Vulture: 40 cash 1 hand ['Magpie', 'Estate Sale', 'Cockroach', 'Forced Sale', 'Chapter Eleven', 'Vulture', 'Night Owl', 'Magpie']
+      
+   Bull: 39 cash 1 hand ['Golden Calf', 'Charging Bull', 'Bull Calf', 'Dove', 'Stag']
+      [Day Trader 2/2 D1/1 new]
+     Vulture play Cockroach ()
+     Vulture end
+== t3 Bull rate 1 tape [1, 1, 2, 0]
+   Vulture: 40 cash 0 hand ['Magpie', 'Estate Sale', 'Forced Sale', 'Chapter Eleven', 'Vulture', 'Night Owl', 'Magpie']
+      [Cockroach 1/1 new]
+   Bull: 39 cash 2 hand ['Golden Calf', 'Charging Bull', 'Bull Calf', 'Dove', 'Stag', 'Rocket Boots']
+      [Day Trader 2/2 D1/1]
+     Bull play Bull Calf ()
+     Bull send Day Trader
+     Bull fight
+     Vulture done  ->Vulture -2 attack
+     Bull borrow Bull Calf 2
+     Bull play Rocket Boots (Bull Calf)
+     Bull borrow Bull Calf 3
+     Bull play Dove ()
+     Bull repay Day Trader 1
+     Bull end
+== t4 Vulture rate 1 tape [1, 1, 2, 0]
+   Vulture: 38 cash 2 hand ['Magpie', 'Estate Sale', 'Forced Sale', 'Chapter Eleven', 'Vulture', 'Night Owl', 'Magpie', 'Forced Sale']
+      [Cockroach 1/1]
+   Bull: 39 cash 0 hand ['Golden Calf', 'Charging Bull', 'Stag']
+      [Day Trader 1/2 D0/1 z] [Bull Calf 6/8 D5/5 new+Rocket Boots] [Dove 2/3 D0/1 new]
+     Vulture play Magpie ()
+     Vulture end
+== t5 Bull rate 0 tape [1, 2, 0, 0]
+   Vulture: 38 cash 0 hand ['Estate Sale', 'Forced Sale', 'Chapter Eleven', 'Vulture', 'Night Owl', 'Magpie', 'Forced Sale']
+      [Cockroach 1/1] [Magpie 2/2 D0/1 new]
+   Bull: 39 cash 3 hand ['Golden Calf', 'Charging Bull', 'Stag', 'Day Trader']
+      [Day Trader 1/2 D0/1] [Bull Calf 6/8 D5/5+Rocket Boots] [Dove 2/3 D0/1]
+     Bull play Golden Calf ()
+     Bull send Bull Calf
+     Bull send Dove
+     Bull fight
+     Vulture block Cockroach Dove
+     Vulture done  ->Vulture -7 attack
+     Bull borrow Dove 1
+     Bull borrow Day Trader 1
+     Bull play Day Trader ()
+     Bull borrow Day Trader 1
+     Bull borrow Golden Calf 1
+     Bull play Stag ()
+     Bull end
+== t6 Vulture rate 1 tape [1, 2, 0, 0]
+   Vulture: 31 cash 3 hand ['Estate Sale', 'Forced Sale', 'Chapter Eleven', 'Vulture', 'Night Owl', 'Magpie', 'Forced Sale', 'Lemmings']
+      [Magpie 2/2 D0/1] [Baby Roach 1/1]
+   Bull: 39 cash 0 hand ['Charging Bull']
+      [Day Trader 3/4 D1/1] [Bull Calf 7/10 D5/5 z+Rocket Boots] [Dove 4/5 D1/1 z] [Golden Calf 3/4 D1/1 new] [Day Trader 3/4 D1/1 new] [Stag 3/3 D0/2 new]
+     Vulture play Forced Sale (Golden Calf)  ->Bull -1 due
+     Vulture borrow Magpie 1
+     Vulture end  ->Vulture -1 rate
+== t7 Bull rate 1 tape [2, 0, 0, 3]
+   Vulture: 30 cash 1 hand ['Estate Sale', 'Chapter Eleven', 'Vulture', 'Night Owl', 'Magpie', 'Forced Sale', 'Lemmings']
+      [Magpie 3/2 D1/1] [Baby Roach 1/1]
+   Bull: 38 cash 4 hand ['Charging Bull', 'Groundhog']
+      [Day Trader 2/2 D1/1] [Bull Calf 6/8 D5/5+Rocket Boots] [Dove 3/3 D1/1] [Day Trader 2/2 D1/1] [Stag 3/3 D0/2]
+     Bull send Bull Calf
+     Bull send Stag
+     Bull send Dove
+     Bull send Day Trader
+     Bull send Day Trader
+     Bull fight
+     Vulture block Magpie Stag
+     Vulture done  ->Vulture -6 attack; Vulture -3 attack; Vulture -2 attack; Vulture -2 attack; Vulture -1 due
+     Bull play Charging Bull ()
+     Bull end  ->Bull -8 rate
+== t8 Vulture rate 2 tape [2, 0, 0, 3]
+   Vulture: 16 cash 4 hand ['Estate Sale', 'Chapter Eleven', 'Vulture', 'Night Owl', 'Magpie', 'Forced Sale', 'Lemmings', 'Crash']
+      [Baby Roach 1/1]
+   Bull: 30 cash 0 hand ['Groundhog']
+      [Day Trader 2/2 D1/1 z] [Bull Calf 6/8 D5/5 z+Rocket Boots] [Dove 3/3 D1/1 z] [Day Trader 2/2 D1/1 z] [Charging Bull 5/5 D0/3 new]
+     Vulture play Lemmings ()
+     Vulture play Magpie ()
+     Vulture end
+== t9 Bull rate 0 tape [0, 0, 3, 1]
+   Vulture: 16 cash 0 hand ['Estate Sale', 'Chapter Eleven', 'Vulture', 'Night Owl', 'Forced Sale', 'Crash']
+      [Baby Roach 1/1] [Lemming 1/1 new] [Lemming 1/1 new] [Lemming 1/1 new] [Magpie 2/2 D0/1 new]
+   Bull: 30 cash 5 hand ['Groundhog', 'Merger']
+      [Day Trader 2/2 D1/1] [Bull Calf 6/8 D5/5+Rocket Boots] [Dove 3/3 D1/1] [Day Trader 2/2 D1/1] [Charging Bull 5/5 D0/3]
+     Bull send Bull Calf
+     Bull send Charging Bull
+     Bull send Dove
+     Bull send Day Trader
+     Bull send Day Trader
+     Bull fight
+     Vulture block Baby Roach Charging Bull
+     Vulture block Lemming Dove
+     Vulture block Lemming Day Trader
+     Vulture block Lemming Day Trader
+     Vulture done  ->Vulture -8 attack
+     Bull play Merger (Bull Calf,Day Trader)
+     Bull play Groundhog ()
+     Bull repay Dove 1
+     Bull repay Day Trader 1
+     Bull end
+== t10 Vulture rate 0 tape [0, 0, 3, 1]
+   Vulture: 8 cash 5 hand ['Estate Sale', 'Chapter Eleven', 'Vulture', 'Night Owl', 'Forced Sale', 'Crash', 'Hyena']
+      [Magpie 2/2 D0/1]
+   Bull: 30 cash 0 hand []
+      [Bull Calf 8/11 D6/6 z+Rocket Boots] [Dove 2/3 D0/1 z] [Day Trader 1/2 D0/1 z] [Charging Bull 5/5 D0/3 z] [Groundhog 2/2 D0/1 new]
+     Vulture play Forced Sale (Charging Bull)
+     Vulture borrow Magpie 1
+     Vulture play Vulture ()
+     Vulture borrow Vulture 2
+     Vulture play Chapter Eleven (Vulture)
+     Vulture borrow Vulture 2
+     Vulture play Estate Sale ()
+     Vulture send Magpie
+     Vulture fight
+     Bull block Groundhog Magpie
+     Bull done  ->Vulture -1 due
+     Vulture end
+== t11 Bull rate 0 tape [0, 3, 1, 1]
+   Vulture: 7 cash 0 hand ['Night Owl', 'Crash', 'Hyena', 'Crash', 'Cockroach']
+      [Vulture 6/5 D2/2 new] [Estate Sale 0/0 new]
+   Bull: 30 cash 5 hand ['Too Big to Fail']
+      [Bull Calf 8/11 D6/6+Rocket Boots] [Dove 2/3 D0/1] [Day Trader 1/2 D0/1]
+     Bull send Bull Calf
+     Bull send Dove
+     Bull send Day Trader
+     Bull fight
+     Vulture block Vulture Day Trader
+     Vulture done  ->Vulture -8 attack; Vulture -2 attack
+WINNER Bull 11 [-3, 30]
+######## seed 1032 Bull Run v Vulture Fund, Bull begins, winner Bull on turn 15
+     Bull keep
+     Vulture keep
+== t1 Bull rate 1 tape [1, 1, 1, 0]
+   Bull: 40 cash 1 hand ['Day Trader', 'Groundhog', 'Golden Parachute', 'Dove', 'Bull Calf', 'Charging Bull']
+      
+   Vulture: 40 cash 0 hand ['Vulture', 'Cockroach', 'Zombie Company', 'Hyena', 'Hyena', 'Short Sale', 'Crash']
+      
+     Bull play Day Trader ()
+     Bull end
+== t2 Vulture rate 1 tape [1, 1, 1, 0]
+   Bull: 40 cash 0 hand ['Groundhog', 'Golden Parachute', 'Dove', 'Bull Calf', 'Charging Bull']
+      [Day Trader 1/2 D0/1 new]
+   Vulture: 40 cash 1 hand ['Vulture', 'Cockroach', 'Zombie Company', 'Hyena', 'Hyena', 'Short Sale', 'Crash', 'Default']
+      
+     Vulture play Cockroach ()
+     Vulture end
+== t3 Bull rate 1 tape [1, 1, 0, 0]
+   Bull: 40 cash 2 hand ['Groundhog', 'Golden Parachute', 'Dove', 'Bull Calf', 'Charging Bull', 'Umbrella']
+      [Day Trader 1/2 D0/1]
+   Vulture: 40 cash 0 hand ['Vulture', 'Zombie Company', 'Hyena', 'Hyena', 'Short Sale', 'Crash', 'Default']
+      [Cockroach 1/1 new]
+     Bull play Bull Calf ()
+     Bull borrow Bull Calf 2
+     Bull play Dove ()
+     Bull borrow Day Trader 1
+     Bull play Umbrella (Dove)
+     Bull send Day Trader
+     Bull fight
+     Vulture done  ->Vulture -2 attack
+     Bull end
+== t4 Vulture rate 1 tape [1, 1, 0, 0]
+   Bull: 40 cash 0 hand ['Groundhog', 'Golden Parachute', 'Charging Bull']
+      [Day Trader 2/2 D1/1 z] [Bull Calf 3/5 D2/2 new] [Dove 2/4 D0/1 new+Umbrella]
+   Vulture: 38 cash 2 hand ['Vulture', 'Zombie Company', 'Hyena', 'Hyena', 'Short Sale', 'Crash', 'Default', 'Forced Sale']
+      [Cockroach 1/1]
+     Vulture send Cockroach
+     Vulture fight
+     Bull block Dove Cockroach
+     Bull done
+     Vulture end
+== t5 Bull rate 0 tape [1, 0, 0, 3]
+   Bull: 40 cash 3 hand ['Groundhog', 'Golden Parachute', 'Charging Bull', 'Unicorn']
+      [Day Trader 2/2 D1/1] [Bull Calf 3/5 D2/2] [Dove 2/4 D0/1+Umbrella]
+   Vulture: 38 cash 2 hand ['Vulture', 'Zombie Company', 'Hyena', 'Hyena', 'Short Sale', 'Crash', 'Default', 'Forced Sale']
+      [Baby Roach 1/1 new]
+     Bull play Golden Parachute (Bull Calf)
+     Bull send Day Trader
+     Bull send Bull Calf
+     Bull send Dove
+     Bull fight
+     Vulture done  ->Vulture -2 attack; Vulture -4 attack; Vulture -2 attack
+     Bull borrow Bull Calf 1
+     Bull play Groundhog ()
+     Bull borrow Dove 1
+     Bull end
+== t6 Vulture rate 1 tape [1, 1, 0, 3]
+   Bull: 40 cash 1 hand ['Charging Bull', 'Unicorn']
+      [Day Trader 2/2 D1/1 z] [Bull Calf 5/7 D3/3 z+Golden Parachute] [Dove 3/4 D1/1 z+Umbrella] [Groundhog 2/2 D0/1 new]
+   Vulture: 30 cash 3 hand ['Vulture', 'Zombie Company', 'Hyena', 'Hyena', 'Short Sale', 'Crash', 'Default', 'Forced Sale', 'Dead Cat Bounce']
+      [Baby Roach 1/1]
+     Vulture play Vulture ()
+     Vulture borrow Vulture 2
+     Vulture play Short Sale (Groundhog)
+     Vulture send Baby Roach
+     Vulture fight  ->Bull -1 attack
+     Vulture play Default (Baby Roach)  ->Bull -2 Default
+     Vulture end  ->Vulture -2 rate
+== t7 Bull rate 0 tape [1, 0, 3, 2]
+   Bull: 37 cash 4 hand ['Charging Bull', 'Unicorn', 'Merger']
+      [Day Trader 2/2 D1/1] [Bull Calf 5/7 D3/3+Golden Parachute] [Dove 3/4 D1/1+Umbrella]
+   Vulture: 28 cash 0 hand ['Zombie Company', 'Hyena', 'Hyena', 'Crash', 'Forced Sale', 'Dead Cat Bounce']
+      [Vulture 6/5 D2/2 new]
+     Bull play Charging Bull ()
+     Bull send Bull Calf
+     Bull fight
+     Vulture done  ->Vulture -5 attack
+     Bull borrow Charging Bull 3
+     Bull play Merger (Charging Bull,Bull Calf)
+     Bull repay Day Trader 1
+     Bull end
+== t8 Vulture rate 1 tape [1, 0, 3, 2]
+   Bull: 37 cash 1 hand ['Unicorn']
+      [Day Trader 1/2 D0/1] [Dove 3/4 D1/1+Umbrella] [Charging Bull 13/9 D6/6 new+Golden Parachute]
+   Vulture: 23 cash 4 hand ['Zombie Company', 'Hyena', 'Hyena', 'Crash', 'Forced Sale', 'Dead Cat Bounce', 'Default']
+      [Vulture 6/5 D2/2]
+     Vulture play Zombie Company ()
+     Vulture borrow Zombie Company 1
+     Vulture repay Vulture 1
+     Vulture borrow Zombie Company 3
+     Vulture play Forced Sale (Charging Bull)
+     Vulture borrow Zombie Company 2
+     Vulture play Default (Zombie Company)  ->Bull -8 Default
+     Vulture send Vulture
+     Vulture fight
+     Bull block Dove Vulture
+     Bull done
+     Vulture borrow Vulture 1
+     Vulture play Dead Cat Bounce (Zombie Company)
+     Vulture borrow Zombie Company 6
+     Vulture play Hyena ()
+     Vulture play Hyena ()
+     Vulture end  ->Bull -6 Zombie Company; Bull -2 Hyena; Bull -2 Hyena; Vulture -2 rate
+== t9 Bull rate 0 tape [0, 3, 2, 1]
+   Bull: 19 cash 5 hand ['Unicorn', 'To the Moon', 'Bailout', 'Stag']
+      [Day Trader 1/2 D0/1] [Dove 2/3 D0/1]
+   Vulture: 21 cash 0 hand ['Crash']
+      [Vulture 9/8 D2/2 z] [Hyena 3/3 D0/2 new] [Hyena 3/3 D0/2 new]
+     Bull play Stag ()
+     Bull borrow Dove 1
+     Bull play Bull Calf ()
+     Bull borrow Bull Calf 2
+     Bull borrow Stag 2
+     Bull play Bailout ()
+     Bull borrow Bull Calf 2
+     Bull play Unicorn ()
+     Bull end
+== t10 Vulture rate 0 tape [0, 3, 2, 1]
+   Bull: 19 cash 0 hand ['To the Moon']
+      [Day Trader 1/2 D0/1] [Dove 2/3 D0/1] [Stag 3/3 D0/2 new] [Bull Calf 3/5 D2/2 new] [Unicorn 2/6 D0/8 new]
+   Vulture: 21 cash 5 hand ['Crash', 'Lemmings']
+      [Vulture 9/8 D2/2] [Hyena 3/3 D0/2] [Hyena 3/3 D0/2]
+     Vulture play Lemmings ()
+     Vulture repay Vulture 2
+     Vulture send Vulture
+     Vulture fight
+     Bull block Day Trader Vulture
+     Bull done
+     Vulture end
+== t11 Bull rate 2 tape [3, 2, 1, 3]
+   Bull: 19 cash 5 hand ['To the Moon', 'Buyout']
+      [Dove 2/3 D0/1] [Stag 3/3 D0/2] [Bull Calf 3/5 D2/2] [Unicorn 2/6 D0/8]
+   Vulture: 21 cash 1 hand ['Crash']
+      [Vulture 8/9 D0/2 z] [Hyena 3/3 D0/2] [Hyena 3/3 D0/2] [Lemming 1/1 new] [Lemming 1/1 new] [Lemming 1/1 new]
+     Bull repay Bull Calf 2
+     Bull send Unicorn
+     Bull fight
+     Vulture block Lemming Unicorn
+     Vulture done  ->Bull -2 Hyena; Bull -2 Hyena
+     Bull borrow Dove 1
+     Bull play Buyout (Vulture)
+     Bull end  ->Bull -8 rate
+== t12 Vulture rate 3 tape [3, 2, 1, 3]
+   Bull: 7 cash 0 hand ['To the Moon', 'Groundhog']
+      [Dove 3/3 D1/1] [Stag 3/3 D0/2] [Bull Calf 1/3 D0/2] [Unicorn 2/6 D0/8 z] [Vulture 12/10 D3/2 new]
+   Vulture: 21 cash 5 hand ['Crash', 'Cockroach']
+      [Hyena 3/3 D0/2] [Hyena 3/3 D0/2] [Lemming 1/1] [Lemming 1/1]
+     Vulture send Lemming
+     Vulture send Lemming
+     Vulture fight
+     Bull done  ->Bull -1 attack; Bull -1 attack
+     Vulture play Crash ()  ->Bull -1 due; Bull -2 Hyena
+     Vulture play Cockroach ()
+     Vulture end
+== t13 Bull rate 2 tape [2, 1, 3, 0]
+   Bull: 2 cash 5 hand ['To the Moon', 'Groundhog', 'To the Moon']
+      [Unicorn 2/6 D0/8] [Vulture 19/17 D3/2]
+   Vulture: 21 cash 0 hand []
+      [Cockroach 1/1 new]
+     Bull repay Vulture 3
+     Bull send Unicorn
+     Bull send Vulture
+     Bull fight
+     Vulture block Cockroach Vulture
+     Vulture done  ->Vulture -2 attack
+     Bull play Groundhog ()
+     Bull end
+== t14 Vulture rate 2 tape [2, 2, 3, 0]
+   Bull: 2 cash 0 hand ['To the Moon', 'To the Moon']
+      [Unicorn 2/6 D0/8 z] [Vulture 17/18 D0/2 z] [Groundhog 2/2 D0/1 new]
+   Vulture: 19 cash 5 hand ['Short Sale']
+      [Baby Roach 1/1]
+     Vulture play Short Sale (Groundhog)
+     Vulture end
+== t15 Bull rate 2 tape [2, 3, 0, 2]
+   Bull: 2 cash 5 hand ['To the Moon', 'To the Moon', 'Bailout']
+      [Unicorn 2/6 D0/8] [Vulture 18/19 D0/2]
+   Vulture: 19 cash 4 hand []
+      [Baby Roach 1/1]
+     Bull borrow Vulture 2
+     Bull borrow Unicorn 8
+     Bull play To the Moon (Unicorn)
+     Bull play To the Moon (Unicorn)
+     Bull send Unicorn
+     Bull send Vulture
+     Bull fight
+     Vulture block Baby Roach Vulture
+     Vulture done  ->Vulture -34 attack
+WINNER Bull 15 [2, -15]
+######## seed 1047 Vulture Fund v Bull Run, Vulture begins, winner Bull on turn 12
+     Vulture keep
+     Bull keep
+== t1 Vulture rate 1 tape [1, 1, 3, 2]
+   Vulture: 40 cash 1 hand ['Magpie', 'Vulture', 'Lemmings', 'Chapter Eleven', 'Short Sale', 'Hyena']
+      
+   Bull: 40 cash 0 hand ['Bull Calf', 'Groundhog', 'Day Trader', 'Too Big to Fail', 'Golden Calf', 'Umbrella', 'Buyout']
+      
+     Vulture end
+== t2 Bull rate 1 tape [1, 1, 3, 2]
+   Vulture: 40 cash 1 hand ['Magpie', 'Vulture', 'Lemmings', 'Chapter Eleven', 'Short Sale', 'Hyena']
+      
+   Bull: 40 cash 1 hand ['Bull Calf', 'Groundhog', 'Day Trader', 'Too Big to Fail', 'Golden Calf', 'Umbrella', 'Buyout', 'Stag']
+      
+     Bull play Day Trader ()
+     Bull end
+== t3 Vulture rate 1 tape [1, 3, 2, 0]
+   Vulture: 40 cash 2 hand ['Magpie', 'Vulture', 'Lemmings', 'Chapter Eleven', 'Short Sale', 'Hyena', 'Estate Sale']
+      
+   Bull: 40 cash 0 hand ['Bull Calf', 'Groundhog', 'Too Big to Fail', 'Golden Calf', 'Umbrella', 'Buyout', 'Stag']
+      [Day Trader 1/2 D0/1 new]
+     Vulture play Lemmings ()
+     Vulture end
+== t4 Bull rate 1 tape [1, 3, 2, 0]
+   Vulture: 40 cash 0 hand ['Magpie', 'Vulture', 'Chapter Eleven', 'Short Sale', 'Hyena', 'Estate Sale']
+      [Lemming 1/1 new] [Lemming 1/1 new] [Lemming 1/1 new]
+   Bull: 40 cash 2 hand ['Bull Calf', 'Groundhog', 'Too Big to Fail', 'Golden Calf', 'Umbrella', 'Buyout', 'Stag', 'Bull Calf']
+      [Day Trader 1/2 D0/1]
+     Bull play Too Big to Fail ()
+     Bull borrow Day Trader 1
+     Bull play Umbrella (Day Trader)
+     Bull end  ->Bull -1 rate
+== t5 Vulture rate 3 tape [3, 2, 0, 1]
+   Vulture: 40 cash 3 hand ['Magpie', 'Vulture', 'Chapter Eleven', 'Short Sale', 'Hyena', 'Estate Sale', 'Vulture']
+      [Lemming 1/1] [Lemming 1/1] [Lemming 1/1]
+   Bull: 39 cash 0 hand ['Bull Calf', 'Groundhog', 'Golden Calf', 'Buyout', 'Stag', 'Bull Calf']
+      [Day Trader 2/3 D1/1+Umbrella] [Too Big to Fail 0/0 new]
+     Vulture play Hyena ()
+     Vulture send Lemming
+     Vulture send Lemming
+     Vulture send Lemming
+     Vulture fight
+     Bull block Day Trader Lemming
+     Bull done  ->Bull -1 attack; Bull -1 attack; Bull -2 Hyena
+     Vulture end
+== t6 Bull rate 3 tape [3, 2, 0, 1]
+   Vulture: 40 cash 0 hand ['Magpie', 'Vulture', 'Chapter Eleven', 'Short Sale', 'Estate Sale', 'Vulture']
+      [Lemming 1/1 z] [Lemming 1/1 z] [Hyena 3/3 D0/2 new]
+   Bull: 35 cash 3 hand ['Bull Calf', 'Groundhog', 'Golden Calf', 'Buyout', 'Stag', 'Bull Calf', 'Golden Calf']
+      [Day Trader 2/3 D1/1+Umbrella] [Too Big to Fail 0/0]
+     Bull play Stag ()
+     Bull borrow Stag 2
+     Bull play Bull Calf ()
+     Bull borrow Bull Calf 2
+     Bull play Bull Calf ()
+     Bull send Day Trader
+     Bull fight
+     Vulture block Hyena Day Trader
+     Vulture done
+     Bull borrow Day Trader 1
+     Bull borrow Bull Calf 2
+     Bull play Golden Calf ()
+     Bull borrow Golden Calf 1
+     Bull end
+== t7 Vulture rate 2 tape [2, 0, 1, 1]
+   Vulture: 40 cash 4 hand ['Magpie', 'Vulture', 'Chapter Eleven', 'Short Sale', 'Estate Sale', 'Vulture', 'Lemmings']
+      [Lemming 1/1] [Lemming 1/1] [Hyena 3/3 D0/2]
+   Bull: 35 cash 1 hand ['Groundhog', 'Buyout', 'Golden Calf', 'Dove']
+      [Day Trader 3/4 D1/1 z] [Stag 6/5 D2/2 new] [Bull Calf 4/7 D2/2 new] [Bull Calf 4/7 D2/2 new] [Golden Calf 3/4 D1/1 new] [Too Big to Fail 0/0]
+     Vulture play Vulture ()
+     Vulture play Short Sale (Golden Calf)
+     Vulture send Lemming
+     Vulture send Lemming
+     Vulture fight
+     Bull block Stag Lemming
+     Bull done  ->Bull -1 attack; Bull -2 Hyena
+     Vulture borrow Vulture 2
+     Vulture play Magpie ()
+     Vulture borrow Hyena 2
+     Vulture play Lemmings ()
+     Vulture end  ->Vulture -8 rate
+== t8 Bull rate 2 tape [2, 0, 1, 1]
+   Vulture: 32 cash 0 hand ['Chapter Eleven', 'Estate Sale', 'Vulture']
+      [Lemming 1/1 z] [Hyena 5/3 D2/2] [Vulture 6/5 D2/2 new] [Magpie 2/2 D0/1 new] [Lemming 1/1 new] [Lemming 1/1 new] [Lemming 1/1 new]
+   Bull: 32 cash 4 hand ['Groundhog', 'Buyout', 'Golden Calf', 'Dove', 'Stag']
+      [Day Trader 2/2 D1/1] [Stag 5/3 D2/2] [Bull Calf 3/5 D2/2] [Bull Calf 3/5 D2/2] [Too Big to Fail 0/0]
+     Bull play Buyout (Vulture)
+     Bull send Stag
+     Bull send Bull Calf
+     Bull send Bull Calf
+     Bull fight
+     Vulture block Lemming Stag
+     Vulture done  ->Vulture -3 attack; Vulture -3 attack; Bull -2 Hyena
+     Bull end
+== t9 Vulture rate 0 tape [0, 1, 1, 0]
+   Vulture: 26 cash 5 hand ['Chapter Eleven', 'Estate Sale', 'Vulture', 'Cockroach']
+      [Lemming 1/1] [Hyena 5/3 D2/2] [Magpie 2/2 D0/1] [Lemming 1/1] [Lemming 1/1]
+   Bull: 30 cash 0 hand ['Groundhog', 'Golden Calf', 'Dove', 'Stag']
+      [Day Trader 2/2 D1/1] [Stag 5/3 D2/2 z] [Bull Calf 3/5 D2/2 z] [Bull Calf 3/5 D2/2 z] [Vulture 10/6 D5/2 new] [Too Big to Fail 0/0]
+     Vulture play Vulture ()
+     Vulture play Cockroach ()
+     Vulture send Lemming
+     Vulture send Lemming
+     Vulture fight
+     Bull block Day Trader Lemming
+     Bull done  ->Bull -1 attack; Bull -2 Hyena
+     Vulture use Magpie (Lemming)  ->Bull -2 Hyena
+     Vulture borrow Magpie 1
+     Vulture play Estate Sale ()
+     Vulture borrow Vulture 2
+     Vulture play Chapter Eleven (Magpie)
+     Vulture borrow Magpie 1
+     Vulture play Short Sale (Stag)
+     Vulture end
+== t10 Bull rate 0 tape [0, 1, 1, 0]
+   Vulture: 26 cash 0 hand ['Night Owl']
+      [Hyena 5/3 D2/2] [Lemming 1/1] [Vulture 7/6 D2/2 new] [Cockroach 1/1 new] [Magpie 3/2 D1/1 new] [Estate Sale 0/0 new]
+   Bull: 25 cash 5 hand ['Groundhog', 'Golden Calf', 'Dove', 'Stag', 'Unicorn']
+      [Day Trader 2/2 D1/1] [Bull Calf 3/5 D2/2] [Bull Calf 3/5 D2/2] [Vulture 13/9 D5/2] [Too Big to Fail 0/0]
+     Bull play Golden Calf ()
+     Bull borrow Golden Calf 1
+     Bull play Stag ()
+     Bull borrow Stag 2
+     Bull play Dove ()
+     Bull borrow Dove 1
+     Bull play Day Trader ()
+     Bull borrow Day Trader 1
+     Bull repay Vulture 1
+     Bull end
+== t11 Vulture rate 1 tape [1, 1, 0, 1]
+   Vulture: 26 cash 5 hand ['Night Owl', 'Night Owl']
+      [Hyena 5/3 D2/2] [Lemming 1/1] [Vulture 7/6 D2/2] [Cockroach 1/1] [Magpie 3/2 D1/1] [Estate Sale 0/0]
+   Bull: 25 cash 0 hand ['Groundhog', 'Unicorn']
+      [Day Trader 3/4 D1/1] [Bull Calf 4/7 D2/2] [Bull Calf 4/7 D2/2] [Vulture 13/11 D4/2] [Golden Calf 3/4 D1/1 new] [Stag 6/5 D2/2 new] [Dove 4/5 D1/1 new] [Day Trader 3/4 D1/1 new] [Too Big to Fail 0/0]
+     Vulture repay Vulture 2
+     Vulture play Night Owl ()
+     Vulture borrow Vulture 2
+     Vulture repay Hyena 2
+     Vulture send Cockroach
+     Vulture fight
+     Bull done  ->Bull -1 attack
+     Vulture use Magpie (Cockroach)  ->Bull -2 Hyena
+     Vulture borrow Night Owl 1
+     Vulture play Cockroach ()
+     Vulture borrow Hyena 2
+     Vulture play Dead Cat Bounce (Cockroach)
+     Vulture borrow Night Owl 1
+     Vulture repay Magpie 1
+     Vulture end  ->Bull -2 Hyena; Vulture -6 rate
+== t12 Bull rate 0 tape [1, 1, 0, 1]
+   Vulture: 20 cash 0 hand ['Night Owl', 'Forced Sale']
+      [Hyena 5/3 D2/2] [Lemming 1/1] [Vulture 9/8 D2/2] [Magpie 2/2 D0/1] [Night Owl 4/3 D2/2 new] [Baby Roach 1/1 new] [Cockroach 1/1 new] [Baby Roach 1/1 new] [Estate Sale 0/0]
+   Bull: 20 cash 5 hand ['Groundhog', 'Unicorn', 'Merger']
+      [Day Trader 3/4 D1/1] [Bull Calf 4/7 D2/2] [Bull Calf 4/7 D2/2] [Vulture 15/13 D4/2] [Golden Calf 3/4 D1/1] [Stag 6/5 D2/2] [Dove 4/5 D1/1] [Day Trader 3/4 D1/1] [Too Big to Fail 0/0]
+     Bull play Merger (Vulture,Bull Calf)
+     Bull send Vulture
+     Bull send Stag
+     Bull send Dove
+     Bull send Bull Calf
+     Bull fight
+     Vulture block Vulture Stag
+     Vulture block Hyena Dove
+     Vulture block Night Owl Vulture
+     Vulture done  ->Vulture -15 attack; Vulture -4 attack; Vulture -2 due; Vulture -2 due
+WINNER Bull 12 [-3, 20]
+######## seed 1062 Bull Run v Vulture Fund, Vulture begins, winner Vulture on turn 13
+     Vulture keep
+     Bull keep
+== t1 Vulture rate 1 tape [1, 1, 2, 3]
+   Bull: 40 cash 0 hand ['Dove', 'Dove', 'Merger', 'Groundhog', 'Golden Calf', 'Buyout', 'Charging Bull']
+      
+   Vulture: 40 cash 1 hand ['Magpie', 'Vulture', 'Estate Sale', 'Night Owl', 'Default', 'Short Sale']
+      
+     Vulture end
+== t2 Bull rate 1 tape [1, 1, 2, 3]
+   Bull: 40 cash 1 hand ['Dove', 'Dove', 'Merger', 'Groundhog', 'Golden Calf', 'Buyout', 'Charging Bull', 'Charging Bull']
+      
+   Vulture: 40 cash 1 hand ['Magpie', 'Vulture', 'Estate Sale', 'Night Owl', 'Default', 'Short Sale']
+      
+     Bull end
+== t3 Vulture rate 1 tape [1, 2, 3, 1]
+   Bull: 40 cash 1 hand ['Dove', 'Dove', 'Merger', 'Groundhog', 'Golden Calf', 'Buyout', 'Charging Bull', 'Charging Bull']
+      
+   Vulture: 40 cash 2 hand ['Magpie', 'Vulture', 'Estate Sale', 'Night Owl', 'Default', 'Short Sale', 'Dead Cat Bounce']
+      
+     Vulture play Magpie ()
+     Vulture end
+== t4 Bull rate 1 tape [1, 2, 3, 1]
+   Bull: 40 cash 2 hand ['Dove', 'Dove', 'Merger', 'Groundhog', 'Golden Calf', 'Buyout', 'Charging Bull', 'Charging Bull', 'Golden Calf']
+      
+   Vulture: 40 cash 0 hand ['Vulture', 'Estate Sale', 'Night Owl', 'Default', 'Short Sale', 'Dead Cat Bounce']
+      [Magpie 2/2 D0/1 new]
+     Bull play Dove ()
+     Bull end
+== t5 Vulture rate 2 tape [2, 3, 1, 1]
+   Bull: 40 cash 0 hand ['Dove', 'Merger', 'Groundhog', 'Golden Calf', 'Buyout', 'Charging Bull', 'Charging Bull', 'Golden Calf']
+      [Dove 2/3 D0/1 new]
+   Vulture: 40 cash 3 hand ['Vulture', 'Estate Sale', 'Night Owl', 'Default', 'Short Sale', 'Dead Cat Bounce', 'Crash']
+      [Magpie 2/2 D0/1]
+     Vulture play Vulture ()
+     Vulture borrow Magpie 1
+     Vulture send Magpie
+     Vulture fight
+     Bull done  ->Bull -3 attack
+     Vulture play Default (Magpie)  ->Bull -3 Default
+     Vulture end
+== t6 Bull rate 1 tape [2, 3, 1, 1]
+   Bull: 34 cash 3 hand ['Dove', 'Merger', 'Groundhog', 'Golden Calf', 'Buyout', 'Charging Bull', 'Charging Bull', 'Golden Calf', 'Day Trader']
+      [Dove 2/3 D0/1]
+   Vulture: 40 cash 0 hand ['Estate Sale', 'Night Owl', 'Short Sale', 'Dead Cat Bounce', 'Crash']
+      [Vulture 3/4 D0/2 new]
+     Bull play Day Trader ()
+     Bull play Merger (Dove,Day Trader)
+     Bull borrow Dove 1
+     Bull play Dove ()
+     Bull borrow Dove 1
+     Bull send Dove
+     Bull fight
+     Vulture done  ->Vulture -5 attack
+     Bull borrow Dove 1
+     Bull play Groundhog ()
+     Bull borrow Groundhog 1
+     Bull end
+== t7 Vulture rate 2 tape [2, 1, 1, 0]
+   Bull: 34 cash 1 hand ['Golden Calf', 'Buyout', 'Charging Bull', 'Charging Bull', 'Golden Calf']
+      [Dove 5/5 D2/2 z] [Dove 3/3 D1/1 new] [Groundhog 3/2 D1/1 new]
+   Vulture: 35 cash 4 hand ['Estate Sale', 'Night Owl', 'Short Sale', 'Dead Cat Bounce', 'Crash', 'Magpie']
+      [Vulture 3/4 D0/2]
+     Vulture play Crash ()  ->Bull -1 due; Bull -1 due
+     Vulture borrow Vulture 2
+     Vulture play Short Sale (Dove)  ->Bull -2 due
+     Vulture send Vulture
+     Vulture fight  ->Bull -8 attack
+     Vulture end  ->Vulture -4 rate
+== t8 Bull rate 2 tape [2, 1, 1, 0]
+   Bull: 22 cash 4 hand ['Golden Calf', 'Buyout', 'Charging Bull', 'Charging Bull', 'Golden Calf', 'Groundhog']
+      
+   Vulture: 31 cash 1 hand ['Estate Sale', 'Night Owl', 'Dead Cat Bounce', 'Magpie']
+      [Vulture 8/7 D2/2 z]
+     Bull play Charging Bull ()
+     Bull borrow Charging Bull 2
+     Bull play Groundhog ()
+     Bull end  ->Bull -4 rate
+== t9 Vulture rate 2 tape [2, 1, 0, 0]
+   Bull: 18 cash 0 hand ['Golden Calf', 'Buyout', 'Charging Bull', 'Golden Calf']
+      [Charging Bull 7/5 D2/3 new] [Groundhog 2/2 D0/1 new]
+   Vulture: 31 cash 5 hand ['Estate Sale', 'Night Owl', 'Dead Cat Bounce', 'Magpie', 'Lemmings']
+      [Vulture 8/7 D2/2]
+     Vulture play Magpie ()
+     Vulture play Estate Sale ()
+     Vulture repay Vulture 1
+     Vulture end  ->Vulture -2 rate
+== t10 Bull rate 2 tape [2, 1, 0, 0]
+   Bull: 18 cash 5 hand ['Golden Calf', 'Buyout', 'Charging Bull', 'Golden Calf', 'Stag']
+      [Charging Bull 7/5 D2/3] [Groundhog 2/2 D0/1]
+   Vulture: 29 cash 0 hand ['Night Owl', 'Dead Cat Bounce', 'Lemmings']
+      [Vulture 7/7 D1/2] [Magpie 2/2 D0/1 new] [Estate Sale 0/0 new]
+     Bull repay Charging Bull 1
+     Bull play Buyout (Vulture)
+     Bull send Charging Bull
+     Bull send Groundhog
+     Bull fight
+     Vulture block Magpie Charging Bull
+     Vulture done  ->Vulture -2 attack
+     Bull end  ->Bull -10 rate
+== t11 Vulture rate 1 tape [1, 0, 0, 0]
+   Bull: 8 cash 0 hand ['Golden Calf', 'Charging Bull', 'Golden Calf', 'Stag']
+      [Charging Bull 6/5 D1/3 z] [Groundhog 2/2 D0/1 z] [Vulture 11/8 D4/2 new]
+   Vulture: 27 cash 5 hand ['Night Owl', 'Dead Cat Bounce', 'Lemmings', 'Lemmings', 'Night Owl']
+      [Estate Sale 0/0]
+     Vulture play Lemmings ()
+     Vulture play Night Owl ()
+     Vulture borrow Night Owl 2
+     Vulture play Lemmings ()
+     Vulture end  ->Vulture -2 rate
+== t12 Bull rate 1 tape [1, 0, 0, 0]
+   Bull: 8 cash 5 hand ['Golden Calf', 'Charging Bull', 'Golden Calf', 'Stag', 'Bailout']
+      [Charging Bull 6/5 D1/3] [Groundhog 2/2 D0/1] [Vulture 11/8 D4/2]
+   Vulture: 25 cash 0 hand ['Dead Cat Bounce', 'Night Owl', 'Zombie Company']
+      [Lemming 1/1 new] [Lemming 1/1 new] [Lemming 1/1 new] [Night Owl 4/3 D2/2 new] [Lemming 1/1 new] [Lemming 1/1 new] [Lemming 1/1 new] [Estate Sale 0/0]
+     Bull play Bailout ()
+     Bull play Golden Calf ()
+     Bull end
+== t13 Vulture rate 0 tape [0, 0, 0, 1]
+   Bull: 8 cash 0 hand ['Charging Bull', 'Golden Calf', 'Stag']
+      [Charging Bull 5/5 D0/3] [Groundhog 2/2 D0/1] [Vulture 7/8 D0/2] [Golden Calf 2/4 D0/1 new]
+   Vulture: 25 cash 5 hand ['Dead Cat Bounce', 'Night Owl', 'Zombie Company', 'Chapter Eleven']
+      [Lemming 1/1] [Lemming 1/1] [Lemming 1/1] [Night Owl 4/3 D2/2] [Lemming 1/1] [Lemming 1/1] [Lemming 1/1] [Estate Sale 0/0]
+     Vulture play Zombie Company ()
+     Vulture borrow Zombie Company 2
+     Vulture play Chapter Eleven (Zombie Company)
+     Vulture borrow Zombie Company 6
+     Vulture play Default (Zombie Company)  ->Bull -8 Default
+WINNER Vulture 13 [0, 25]
+######## seed 1077 Vulture Fund v Bull Run, Bull begins, winner Bull on turn 9
+     Bull keep
+     Vulture keep
+== t1 Bull rate 1 tape [1, 1, 2, 1]
+   Vulture: 40 cash 0 hand ['Magpie', 'Vulture', 'Chapter Eleven', 'Cockroach', 'Hyena', 'Zombie Company', 'Lemmings']
+      
+   Bull: 40 cash 1 hand ['Stag', 'Day Trader', 'Too Big to Fail', 'Rocket Boots', 'Stag', 'Charging Bull']
+      
+     Bull play Day Trader ()
+     Bull end
+== t2 Vulture rate 1 tape [1, 1, 2, 1]
+   Vulture: 40 cash 1 hand ['Magpie', 'Vulture', 'Chapter Eleven', 'Cockroach', 'Hyena', 'Zombie Company', 'Lemmings', 'Forced Sale']
+      
+   Bull: 40 cash 0 hand ['Stag', 'Too Big to Fail', 'Rocket Boots', 'Stag', 'Charging Bull']
+      [Day Trader 1/2 D0/1 new]
+     Vulture play Cockroach ()
+     Vulture end
+== t3 Bull rate 1 tape [1, 2, 1, 1]
+   Vulture: 40 cash 0 hand ['Magpie', 'Vulture', 'Chapter Eleven', 'Hyena', 'Zombie Company', 'Lemmings', 'Forced Sale']
+      [Cockroach 1/1 new]
+   Bull: 40 cash 2 hand ['Stag', 'Too Big to Fail', 'Rocket Boots', 'Stag', 'Charging Bull', 'Bull Calf']
+      [Day Trader 1/2 D0/1]
+     Bull play Bull Calf ()
+     Bull borrow Bull Calf 2
+     Bull play Rocket Boots (Bull Calf)
+     Bull send Day Trader
+     Bull send Bull Calf
+     Bull fight
+     Vulture done  ->Vulture -1 attack; Vulture -3 attack
+     Bull borrow Bull Calf 3
+     Bull borrow Day Trader 1
+     Bull play Charging Bull ()
+     Bull borrow Charging Bull 2
+     Bull play Too Big to Fail ()
+     Bull end
+== t4 Vulture rate 1 tape [1, 2, 1, 1]
+   Vulture: 36 cash 2 hand ['Magpie', 'Vulture', 'Chapter Eleven', 'Hyena', 'Zombie Company', 'Lemmings', 'Forced Sale', 'Crash']
+      [Cockroach 1/1]
+   Bull: 40 cash 0 hand ['Stag', 'Stag']
+      [Day Trader 2/2 D1/1 z] [Bull Calf 6/8 D5/5 z new+Rocket Boots] [Charging Bull 7/5 D2/3 new] [Too Big to Fail 0/0 new]
+     Vulture play Magpie ()
+     Vulture end
+== t5 Bull rate 0 tape [2, 1, 1, 0]
+   Vulture: 36 cash 0 hand ['Vulture', 'Chapter Eleven', 'Hyena', 'Zombie Company', 'Lemmings', 'Forced Sale', 'Crash']
+      [Cockroach 1/1] [Magpie 2/2 D0/1 new]
+   Bull: 40 cash 3 hand ['Stag', 'Stag', 'Day Trader']
+      [Day Trader 2/2 D1/1] [Bull Calf 6/8 D5/5+Rocket Boots] [Charging Bull 7/5 D2/3] [Too Big to Fail 0/0]
+     Bull send Bull Calf
+     Bull send Charging Bull
+     Bull fight
+     Vulture block Cockroach Charging Bull
+     Vulture done  ->Vulture -8 attack
+     Bull play Stag ()
+     Bull borrow Stag 2
+     Bull borrow Charging Bull 1
+     Bull play Stag ()
+     Bull borrow Stag 1
+     Bull play Day Trader ()
+     Bull borrow Day Trader 1
+     Bull end
+== t6 Vulture rate 2 tape [2, 1, 1, 0]
+   Vulture: 28 cash 3 hand ['Vulture', 'Chapter Eleven', 'Hyena', 'Zombie Company', 'Lemmings', 'Forced Sale', 'Crash', 'Dead Cat Bounce']
+      [Magpie 2/2 D0/1] [Baby Roach 1/1]
+   Bull: 40 cash 1 hand ['Charging Bull', 'Buyout']
+      [Day Trader 2/2 D1/1] [Bull Calf 6/8 D5/5 z+Rocket Boots] [Charging Bull 8/5 D3/3 z] [Stag 5/3 D2/2 new] [Stag 4/3 D1/2 new] [Day Trader 2/2 D1/1 new] [Too Big to Fail 0/0]
+     Vulture play Vulture ()
+     Vulture borrow Magpie 1
+     Vulture borrow Vulture 2
+     Vulture play Forced Sale (Bull Calf)
+     Vulture send Magpie
+     Vulture fight
+     Bull block Day Trader Magpie
+     Bull done  ->Vulture -1 due
+     Vulture end  ->Vulture -4 rate
+== t7 Bull rate 1 tape [1, 1, 0, 0]
+   Vulture: 23 cash 0 hand ['Chapter Eleven', 'Hyena', 'Zombie Company', 'Lemmings', 'Crash', 'Dead Cat Bounce']
+      [Baby Roach 1/1] [Vulture 7/6 D2/2 new]
+   Bull: 40 cash 4 hand ['Charging Bull', 'Buyout', 'Rocket Boots']
+      [Day Trader 2/2 D1/1] [Charging Bull 8/5 D3/3] [Stag 5/3 D2/2] [Stag 4/3 D1/2] [Too Big to Fail 0/0]
+     Bull play Buyout (Vulture)
+     Bull send Day Trader
+     Bull send Charging Bull
+     Bull send Stag
+     Bull send Stag
+     Bull fight
+     Vulture block Baby Roach Charging Bull
+     Vulture done  ->Vulture -4 attack; Vulture -7 attack; Vulture -6 attack
+     Bull borrow Stag 1
+     Bull repay Charging Bull 1
+     Bull end
+== t8 Vulture rate 1 tape [1, 1, 0, 0]
+   Vulture: 6 cash 4 hand ['Chapter Eleven', 'Hyena', 'Zombie Company', 'Lemmings', 'Crash', 'Dead Cat Bounce', 'Default']
+      
+   Bull: 40 cash 0 hand ['Charging Bull', 'Rocket Boots', 'Unicorn', 'Golden Calf']
+      [Day Trader 2/2 D1/1 z] [Charging Bull 7/5 D2/3 z] [Stag 5/3 D2/2 z] [Stag 5/3 D2/2 z] [Vulture 11/7 D5/2 new] [Too Big to Fail 0/0]
+     Vulture play Lemmings ()
+     Vulture play Dead Cat Bounce (Cockroach)
+     Vulture end
+== t9 Bull rate 0 tape [1, 0, 0, 3]
+   Vulture: 6 cash 0 hand ['Chapter Eleven', 'Hyena', 'Zombie Company', 'Crash', 'Default']
+      [Lemming 1/1 new] [Lemming 1/1 new] [Lemming 1/1 new] [Baby Roach 1/1 new]
+   Bull: 40 cash 5 hand ['Charging Bull', 'Rocket Boots', 'Unicorn', 'Golden Calf', 'Bailout']
+      [Day Trader 2/2 D1/1] [Charging Bull 7/5 D2/3] [Stag 5/3 D2/2] [Stag 5/3 D2/2] [Vulture 12/8 D5/2] [Too Big to Fail 0/0]
+     Bull play Golden Calf ()
+     Bull play Rocket Boots (Golden Calf)
+     Bull send Day Trader
+     Bull send Charging Bull
+     Bull send Stag
+     Bull send Stag
+     Bull send Vulture
+     Bull send Golden Calf
+     Bull fight
+     Vulture block Lemming Vulture
+     Vulture block Lemming Charging Bull
+     Vulture block Lemming Stag
+     Vulture block Baby Roach Golden Calf
+     Vulture done  ->Vulture -5 attack; Vulture -8 attack
+WINNER Bull 9 [-7, 40]

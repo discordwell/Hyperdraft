@@ -1,0 +1,934 @@
+######## seed 1010 Old Money v Quick Money, Quick begins, winner Old on turn 22
+     Quick keep
+     Old keep
+== t1 Quick rate 1 tape [1, 1, 1, 0]
+   Old: 40 cash 0 hand ['Trust Fund', 'Piggy Bank', 'Short Sale', 'Golden Goose', 'Hawk', 'Cash Cow', 'Hot Tip']
+      
+   Quick: 40 cash 1 hand ['Fox', 'Hare', 'Grasshopper', 'After Hours', 'After Hours', 'Cheetah']
+      
+     Quick play Hare ()
+     Quick send Hare
+     Quick fight  ->Old -2 attack
+     Quick end
+== t2 Old rate 1 tape [1, 1, 1, 0]
+   Old: 38 cash 1 hand ['Trust Fund', 'Piggy Bank', 'Short Sale', 'Golden Goose', 'Hawk', 'Cash Cow', 'Hot Tip', 'Hedgehog']
+      
+   Quick: 40 cash 0 hand ['Fox', 'Grasshopper', 'After Hours', 'After Hours', 'Cheetah']
+      [Hare 2/2 z new]
+     Old play Piggy Bank ()
+     Old end
+== t3 Quick rate 1 tape [1, 1, 0, 1]
+   Old: 38 cash 0 hand ['Trust Fund', 'Short Sale', 'Golden Goose', 'Hawk', 'Cash Cow', 'Hot Tip', 'Hedgehog']
+      [Piggy Bank 0/0 new]
+   Quick: 40 cash 2 hand ['Fox', 'Grasshopper', 'After Hours', 'After Hours', 'Cheetah', 'Pump and Dump']
+      [Hare 2/2]
+     Quick play Fox ()
+     Quick send Hare
+     Quick fight  ->Old -2 attack
+     Quick borrow Fox 1
+     Quick play Grasshopper ()
+     Quick end  ->Quick -1 rate
+== t4 Old rate 1 tape [1, 1, 0, 1]
+   Old: 36 cash 2 hand ['Trust Fund', 'Short Sale', 'Golden Goose', 'Hawk', 'Cash Cow', 'Hot Tip', 'Hedgehog', 'Piggy Bank']
+      [Piggy Bank 0/0]
+   Quick: 39 cash 0 hand ['After Hours', 'After Hours', 'Cheetah', 'Pump and Dump']
+      [Hare 2/2 z] [Fox 3/3 D1/1 new] [Grasshopper 2/2 new]
+     Old play Hedgehog ()
+     Old end
+== t5 Quick rate 1 tape [1, 0, 1, 0]
+   Old: 36 cash 0 hand ['Trust Fund', 'Short Sale', 'Golden Goose', 'Hawk', 'Cash Cow', 'Hot Tip', 'Piggy Bank']
+      [Hedgehog 1/4 D0/1 new] [Piggy Bank 0/0]
+   Quick: 39 cash 3 hand ['After Hours', 'After Hours', 'Cheetah', 'Pump and Dump', 'Lone Wolf']
+      [Hare 2/2] [Fox 3/3 D1/1] [Grasshopper 2/2]
+     Quick play Pump and Dump (Hare)  ->Old -2 Pump and Dump
+     Quick send Fox
+     Quick send Grasshopper
+     Quick fight
+     Old block Hedgehog Fox
+     Old done  ->Old -2 attack; Quick -1 due
+     Quick end
+== t6 Old rate 1 tape [1, 0, 1, 0]
+   Old: 32 cash 3 hand ['Trust Fund', 'Short Sale', 'Golden Goose', 'Hawk', 'Cash Cow', 'Hot Tip', 'Piggy Bank', 'Crash']
+      [Piggy Bank 0/0]
+   Quick: 38 cash 1 hand ['After Hours', 'After Hours', 'Cheetah', 'Lone Wolf']
+      [Grasshopper 2/2 z]
+     Old play Cash Cow ()
+     Old end
+== t7 Quick rate 0 tape [0, 1, 0, 2]
+   Old: 32 cash 0 hand ['Trust Fund', 'Short Sale', 'Golden Goose', 'Hawk', 'Hot Tip', 'Piggy Bank', 'Crash']
+      [Cash Cow 2/5 D0/1 new] [Piggy Bank 0/0]
+   Quick: 38 cash 4 hand ['After Hours', 'After Hours', 'Cheetah', 'Lone Wolf', 'Pump and Dump']
+      [Grasshopper 2/2]
+     Quick play Cheetah ()
+     Quick borrow Cheetah 3
+     Quick send Cheetah
+     Quick fight
+     Old done  ->Old -7 attack
+     Quick play After Hours (Cheetah)
+     Quick send Grasshopper
+     Quick send Cheetah
+     Quick fight
+     Old block Cash Cow Cheetah
+     Old done  ->Old -2 attack
+     Quick play After Hours (Cheetah)
+     Quick send Cheetah
+     Quick fight  ->Old -7 attack
+     Quick play Hare ()
+     Quick end
+== t8 Old rate 0 tape [0, 1, 0, 2]
+   Old: 16 cash 4 hand ['Trust Fund', 'Short Sale', 'Golden Goose', 'Hawk', 'Hot Tip', 'Piggy Bank', 'Crash', 'Landlord']
+      [Piggy Bank 0/0]
+   Quick: 38 cash 0 hand ['Lone Wolf', 'Pump and Dump', 'Bluff']
+      [Grasshopper 2/2 z] [Cheetah 7/3 D3/3 z new] [Hare 2/2 new]
+     Old play Short Sale (Cheetah)  ->Quick -3 due
+     Old play Landlord ()
+     Old borrow Landlord 1
+     Old play Piggy Bank ()
+     Old end
+== t9 Quick rate 1 tape [1, 0, 2, 3]
+   Old: 16 cash 0 hand ['Trust Fund', 'Golden Goose', 'Hawk', 'Hot Tip', 'Crash']
+      [Landlord 3/5 D1/1 new] [Piggy Bank 0/0] [Piggy Bank 0/0 new]
+   Quick: 35 cash 5 hand ['Lone Wolf', 'Pump and Dump', 'Bluff', 'Hummingbird']
+      [Grasshopper 2/2] [Hare 2/2]
+     Quick play Lone Wolf ()
+     Quick play Pump and Dump (Hare)  ->Old -2 Pump and Dump
+     Quick send Grasshopper
+     Quick fight  ->Old -2 attack
+     Quick end
+== t10 Old rate 1 tape [1, 0, 2, 3]
+   Old: 12 cash 5 hand ['Trust Fund', 'Golden Goose', 'Hawk', 'Hot Tip', 'Crash', 'Squirrel']
+      [Landlord 3/5 D1/1] [Piggy Bank 0/0] [Piggy Bank 0/0]
+   Quick: 35 cash 0 hand ['Bluff', 'Hummingbird']
+      [Grasshopper 2/2 z] [Lone Wolf 4/4 D0/2 new]
+     Old repay Landlord 1
+     Old play Trust Fund ()
+     Old play Squirrel ()
+     Old send Landlord
+     Old fight
+     Quick done  ->Quick -3 attack
+     Old play Hot Tip ()
+     Old pick 2
+     Old end
+== t11 Quick rate 1 tape [0, 2, 3, 0]
+   Old: 12 cash 0 hand ['Golden Goose', 'Hawk', 'Crash', 'Trust Fund']
+      [Landlord 3/6 D0/1 z] [Squirrel 2/3 new] [Piggy Bank 1/1] [Piggy Bank 1/1] [Trust Fund 1/1 new]
+   Quick: 32 cash 5 hand ['Bluff', 'Hummingbird', 'Grasshopper']
+      [Grasshopper 2/2] [Lone Wolf 4/4 D0/2]
+     Quick play Bluff (Landlord)
+     Quick send Grasshopper
+     Quick send Lone Wolf
+     Quick fight
+     Old done  ->Old -2 attack; Old -4 attack
+     Quick play Grasshopper ()
+     Quick play Hummingbird ()
+     Quick play Hot Tip ()
+     Quick pick 2
+     Quick borrow Hummingbird 1
+     Quick borrow Lone Wolf 1
+     Quick play Stock Split (Lone Wolf)
+     Quick end  ->Quick -2 rate; Old 2 gain
+== t12 Old rate 0 tape [0, 2, 3, 0]
+   Old: 8 cash 5 hand ['Golden Goose', 'Hawk', 'Crash', 'Trust Fund', 'Crash']
+      [Landlord 3/6 D0/1] [Squirrel 3/4] [Piggy Bank 1/1] [Piggy Bank 1/1] [Trust Fund 1/1]
+   Quick: 30 cash 0 hand []
+      [Grasshopper 2/2 z] [Lone Wolf 5/4 D1/2 z] [Grasshopper 2/2 new] [Hummingbird 3/1 D1/1 new] [Lone Wolf 4/4 D0/2 z]
+     Old play Crash ()  ->Quick -1 due
+     Old borrow Landlord 1
+     Old play Trust Fund ()
+     Old end
+== t13 Quick rate 2 tape [2, 3, 0, 1]
+   Old: 8 cash 0 hand ['Golden Goose', 'Hawk', 'Crash']
+      [Landlord 3/5 D1/1] [Squirrel 4/5] [Piggy Bank 2/2] [Piggy Bank 2/2] [Trust Fund 2/2] [Trust Fund 2/2 new]
+   Quick: 29 cash 5 hand ['Short Sale']
+      [Lone Wolf 5/4 D1/2] [Lone Wolf 4/4 D0/2]
+     Quick send Lone Wolf
+     Quick send Lone Wolf
+     Quick fight
+     Old block Squirrel Lone Wolf
+     Old block Landlord Lone Wolf
+     Old done  ->Old -1 due
+     Quick play Short Sale (Squirrel)
+     Quick repay Lone Wolf 1
+     Quick end
+== t14 Old rate 2 tape [2, 3, 0, 1]
+   Old: 7 cash 5 hand ['Golden Goose', 'Hawk', 'Crash', 'Cash Cow']
+      [Piggy Bank 2/2] [Piggy Bank 2/2] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 29 cash 3 hand []
+      [Lone Wolf 4/4 D0/2 z]
+     Old play Cash Cow ()
+     Old end
+== t15 Quick rate 3 tape [3, 0, 1, 0]
+   Old: 7 cash 0 hand ['Golden Goose', 'Hawk', 'Crash']
+      [Cash Cow 4/7 D0/1 new] [Piggy Bank 2/2] [Piggy Bank 2/2] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 29 cash 5 hand ['Short Sale']
+      [Lone Wolf 4/4 D0/2]
+     Quick send Lone Wolf
+     Quick fight
+     Old block Cash Cow Lone Wolf
+     Old done
+     Quick end
+== t16 Old rate 3 tape [3, 0, 1, 0]
+   Old: 7 cash 5 hand ['Golden Goose', 'Hawk', 'Crash', 'Forced Sale']
+      [Piggy Bank 2/2] [Piggy Bank 2/2] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 29 cash 5 hand ['Short Sale']
+      
+     Old play Hawk ()
+     Old use Piggy Bank (Hawk)
+     Old end
+== t17 Quick rate 1 tape [0, 1, 0, 2]
+   Old: 7 cash 0 hand ['Golden Goose', 'Crash', 'Forced Sale']
+      [Hawk 8/7 D0/1 new] [Piggy Bank 2/2] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 29 cash 5 hand ['Short Sale', 'Overdraft']
+      
+     Quick end
+== t18 Old rate 1 tape [0, 1, 0, 2]
+   Old: 7 cash 5 hand ['Golden Goose', 'Crash', 'Forced Sale', 'Dividend']
+      [Hawk 8/7 D0/1] [Piggy Bank 2/2] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 29 cash 5 hand ['Short Sale', 'Overdraft']
+      
+     Old use Piggy Bank (Hawk)
+     Old send Hawk
+     Old fight  ->Quick -9 attack
+     Old play Golden Goose ()
+     Old play Dividend ()
+     Old end
+== t19 Quick rate 2 tape [1, 0, 2, 3]
+   Old: 7 cash 0 hand ['Crash', 'Forced Sale', 'Squirrel', 'Landlord', 'Hot Tip']
+      [Hawk 9/8 D0/1 z] [Golden Goose 3/7 D0/1 new] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 20 cash 5 hand ['Short Sale', 'Overdraft', 'Stock Split']
+      
+     Quick end
+== t20 Old rate 2 tape [1, 0, 2, 3]
+   Old: 7 cash 5 hand ['Crash', 'Forced Sale', 'Squirrel', 'Landlord', 'Hot Tip', 'Dividend']
+      [Hawk 9/8 D0/1] [Golden Goose 3/7 D0/1] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 20 cash 5 hand ['Short Sale', 'Overdraft', 'Stock Split']
+      
+     Old send Hawk
+     Old send Golden Goose
+     Old fight  ->Quick -9 attack; Quick -3 attack
+     Old play Hot Tip ()
+     Old pick 2
+     Old play Fat Cat ()
+     Old end  ->Old 3 gain
+== t21 Quick rate 1 tape [0, 2, 3, 1]
+   Old: 10 cash 0 hand ['Crash', 'Forced Sale', 'Squirrel', 'Landlord', 'Dividend', 'Elephant']
+      [Hawk 9/8 D0/1 z] [Golden Goose 3/7 D0/1 z] [Fat Cat 6/7 new] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 8 cash 5 hand ['Short Sale', 'Overdraft', 'Stock Split', 'Hummingbird']
+      
+     Quick play Hummingbird ()
+     Quick play Stock Split (Hummingbird)
+     Quick end
+== t22 Old rate 1 tape [0, 2, 3, 1]
+   Old: 10 cash 5 hand ['Crash', 'Forced Sale', 'Squirrel', 'Landlord', 'Dividend', 'Elephant', 'Forced Sale']
+      [Hawk 9/8 D0/1] [Golden Goose 3/7 D0/1] [Fat Cat 6/7] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 8 cash 1 hand ['Short Sale', 'Overdraft']
+      [Hummingbird 2/1 D0/1 new] [Hummingbird 2/1 D0/1 new]
+     Old send Hawk
+     Old send Golden Goose
+     Old send Fat Cat
+     Old fight
+     Quick block Hummingbird Fat Cat
+     Quick done  ->Quick -9 attack; Quick -3 attack
+WINNER Old 22 [10, -4]
+######## seed 1025 Quick Money v Old Money, Old begins, winner Quick on turn 14
+     Old keep
+     Quick keep
+== t1 Old rate 1 tape [1, 1, 1, 3]
+   Quick: 40 cash 0 hand ['Short Sale', 'Lone Wolf', 'Fox', 'Ticker', 'Hot Tip', 'Hare', 'Hummingbird']
+      
+   Old: 40 cash 1 hand ['Cash Cow', 'Landlord', 'Trust Fund', 'Crash', 'Dividend', 'Elephant']
+      
+     Old end
+== t2 Quick rate 1 tape [1, 1, 1, 3]
+   Quick: 40 cash 1 hand ['Short Sale', 'Lone Wolf', 'Fox', 'Ticker', 'Hot Tip', 'Hare', 'Hummingbird', 'Pump and Dump']
+      
+   Old: 40 cash 1 hand ['Cash Cow', 'Landlord', 'Trust Fund', 'Crash', 'Dividend', 'Elephant']
+      
+     Quick play Hare ()
+     Quick send Hare
+     Quick fight  ->Old -2 attack
+     Quick end
+== t3 Old rate 1 tape [1, 1, 3, 1]
+   Quick: 40 cash 0 hand ['Short Sale', 'Lone Wolf', 'Fox', 'Ticker', 'Hot Tip', 'Hummingbird', 'Pump and Dump']
+      [Hare 2/2 z new]
+   Old: 38 cash 2 hand ['Cash Cow', 'Landlord', 'Trust Fund', 'Crash', 'Dividend', 'Elephant', 'Landlord']
+      
+     Old play Trust Fund ()
+     Old end
+== t4 Quick rate 1 tape [1, 1, 3, 1]
+   Quick: 40 cash 2 hand ['Short Sale', 'Lone Wolf', 'Fox', 'Ticker', 'Hot Tip', 'Hummingbird', 'Pump and Dump', 'Bluff']
+      [Hare 2/2]
+   Old: 38 cash 0 hand ['Cash Cow', 'Landlord', 'Crash', 'Dividend', 'Elephant', 'Landlord']
+      [Trust Fund 1/1 new]
+     Quick play Hummingbird ()
+     Quick borrow Hummingbird 1
+     Quick play Ticker ()
+     Quick send Hare
+     Quick fight  ->Old -2 attack
+     Quick end  ->Quick -1 rate
+== t5 Old rate 1 tape [1, 3, 1, 2]
+   Quick: 39 cash 0 hand ['Short Sale', 'Lone Wolf', 'Fox', 'Hot Tip', 'Pump and Dump', 'Bluff']
+      [Hare 2/2 z] [Hummingbird 3/1 D1/1 new] [Ticker 0/0 new]
+   Old: 36 cash 3 hand ['Cash Cow', 'Landlord', 'Crash', 'Dividend', 'Elephant', 'Landlord', 'Cash Cow']
+      [Trust Fund 1/1]
+     Old play Cash Cow ()
+     Old end
+== t6 Quick rate 1 tape [1, 3, 1, 2]
+   Quick: 39 cash 3 hand ['Short Sale', 'Lone Wolf', 'Fox', 'Hot Tip', 'Pump and Dump', 'Bluff', 'Fox']
+      [Hare 2/2] [Hummingbird 3/1 D1/1] [Ticker 0/0]
+   Old: 36 cash 0 hand ['Landlord', 'Crash', 'Dividend', 'Elephant', 'Landlord', 'Cash Cow']
+      [Cash Cow 3/6 D0/1 new] [Trust Fund 1/1]
+     Quick play Lone Wolf ()
+     Quick send Hummingbird
+     Quick fight  ->Old -3 attack
+     Quick play Hot Tip ()
+     Quick pick 1
+     Quick borrow Lone Wolf 2
+     Quick play Stock Split (Lone Wolf)
+     Quick borrow Lone Wolf 1
+     Quick repay Hummingbird 1
+     Quick end  ->Quick -3 rate
+== t7 Old rate 3 tape [3, 1, 2, 0]
+   Quick: 36 cash 0 hand ['Short Sale', 'Fox', 'Pump and Dump', 'Bluff', 'Fox', 'Hare']
+      [Hare 2/2] [Hummingbird 2/1 D0/1 z] [Lone Wolf 6/4 D2/2 new] [Lone Wolf 5/4 D1/2 new] [Ticker 0/0]
+   Old: 33 cash 5 hand ['Landlord', 'Crash', 'Dividend', 'Elephant', 'Landlord', 'Cash Cow', 'Forced Sale']
+      [Cash Cow 3/6 D0/1] [Trust Fund 1/1]
+     Old play Cash Cow ()
+     Old play Dividend ()
+     Old end
+== t8 Quick rate 3 tape [3, 1, 2, 0]
+   Quick: 36 cash 4 hand ['Short Sale', 'Fox', 'Pump and Dump', 'Bluff', 'Fox', 'Hare', 'Grasshopper']
+      [Hare 2/2] [Hummingbird 2/1 D0/1] [Lone Wolf 6/4 D2/2] [Lone Wolf 5/4 D1/2] [Ticker 0/0]
+   Old: 33 cash 0 hand ['Landlord', 'Crash', 'Elephant', 'Landlord', 'Forced Sale', 'Monopoly', 'Dividend']
+      [Cash Cow 3/6 D0/1] [Cash Cow 3/6 D0/1 new] [Trust Fund 1/1]
+     Quick send Hummingbird
+     Quick send Lone Wolf
+     Quick send Lone Wolf
+     Quick fight
+     Old block Cash Cow Lone Wolf
+     Old done  ->Old -2 attack; Old -6 attack
+     Quick play Short Sale (Cash Cow)
+     Quick play Pump and Dump (Lone Wolf)  ->Quick -2 due; Old -6 Pump and Dump
+     Quick repay Lone Wolf 1
+     Quick play Grasshopper ()
+     Quick borrow Hummingbird 1
+     Quick play Bluff (Cash Cow)
+     Quick end  ->Quick -3 rate
+== t9 Old rate 1 tape [1, 2, 0, 0]
+   Quick: 31 cash 0 hand ['Fox', 'Fox', 'Hare', 'Grasshopper', 'Ticker', 'Bluff']
+      [Hare 2/2] [Hummingbird 3/1 D1/1 z] [Lone Wolf 4/4 D0/2 z] [Grasshopper 2/2 new] [Ticker 0/0]
+   Old: 19 cash 6 hand ['Landlord', 'Crash', 'Elephant', 'Landlord', 'Forced Sale', 'Monopoly', 'Dividend', 'Hot Tip']
+      [Cash Cow 3/6 D0/1] [Trust Fund 1/1]
+     Old play Forced Sale (Lone Wolf)
+     Old play Landlord ()
+     Old send Cash Cow
+     Old fight
+     Quick done  ->Quick -3 attack
+     Old end
+== t10 Quick rate 1 tape [1, 2, 0, 0]
+   Quick: 28 cash 5 hand ['Fox', 'Fox', 'Hare', 'Grasshopper', 'Ticker', 'Bluff', 'Umbrella']
+      [Hare 2/2] [Hummingbird 3/1 D1/1] [Grasshopper 2/2] [Ticker 0/0]
+   Old: 19 cash 0 hand ['Crash', 'Elephant', 'Landlord', 'Monopoly', 'Dividend', 'Hot Tip']
+      [Cash Cow 3/6 D0/1 z] [Landlord 3/6 D0/1 new] [Trust Fund 1/1]
+     Quick send Hummingbird
+     Quick fight  ->Old -3 attack
+     Quick repay Hummingbird 1
+     Quick play Fox ()
+     Quick play Ticker ()
+     Quick play Umbrella (Grasshopper)
+     Quick end
+== t11 Old rate 2 tape [2, 0, 0, 0]
+   Quick: 28 cash 1 hand ['Fox', 'Hare', 'Grasshopper', 'Bluff']
+      [Hare 2/2] [Hummingbird 2/1 D0/1 z] [Grasshopper 2/3+Umbrella] [Fox 2/3 D0/1 new] [Ticker 0/0] [Ticker 0/0 new]
+   Old: 16 cash 6 hand ['Crash', 'Elephant', 'Landlord', 'Monopoly', 'Dividend', 'Hot Tip', 'Squirrel']
+      [Cash Cow 3/6 D0/1] [Landlord 3/6 D0/1] [Trust Fund 1/1]
+     Old play Crash ()
+     Old send Cash Cow
+     Old send Landlord
+     Old fight
+     Quick done  ->Quick -3 attack; Quick -3 attack
+     Old borrow Cash Cow 1
+     Old play Landlord ()
+     Old end  ->Old -2 rate
+== t12 Quick rate 2 tape [2, 0, 0, 0]
+   Quick: 22 cash 5 hand ['Fox', 'Hare', 'Grasshopper', 'Bluff', 'After Hours']
+      [Grasshopper 2/2] [Ticker 0/0] [Ticker 0/0]
+   Old: 14 cash 0 hand ['Elephant', 'Monopoly', 'Dividend', 'Hot Tip', 'Squirrel']
+      [Cash Cow 3/5 D1/1 z] [Landlord 3/6 D0/1 z] [Landlord 3/6 D0/1 new] [Trust Fund 1/1]
+     Quick play Grasshopper ()
+     Quick play Hare ()
+     Quick play Fox ()
+     Quick end
+== t13 Old rate 0 tape [0, 0, 0, 2]
+   Quick: 22 cash 1 hand ['Bluff', 'After Hours']
+      [Grasshopper 2/2] [Grasshopper 2/2 new] [Hare 2/2 new] [Fox 2/3 D0/1 new] [Ticker 0/0] [Ticker 0/0]
+   Old: 14 cash 6 hand ['Elephant', 'Monopoly', 'Dividend', 'Hot Tip', 'Squirrel', 'Hot Tip']
+      [Cash Cow 3/5 D1/1] [Landlord 3/6 D0/1] [Landlord 3/6 D0/1] [Trust Fund 1/1]
+     Old play Elephant ()
+     Old send Cash Cow
+     Old send Landlord
+     Old send Landlord
+     Old fight
+     Quick block Hare Landlord
+     Quick done  ->Quick -3 attack; Quick -3 attack
+     Old play Squirrel ()
+     Old borrow Landlord 1
+     Old end
+== t14 Quick rate 1 tape [0, 0, 0, 2]
+   Quick: 16 cash 5 hand ['Bluff', 'After Hours', 'Lone Wolf']
+      [Grasshopper 2/2] [Grasshopper 2/2] [Fox 2/3 D0/1] [Ticker 0/0] [Ticker 0/0]
+   Old: 14 cash 1 hand ['Monopoly', 'Dividend', 'Hot Tip', 'Hot Tip']
+      [Cash Cow 3/5 D1/1 z] [Landlord 3/5 D1/1 z] [Landlord 3/6 D0/1 z] [Elephant 8/9 new] [Squirrel 2/3 new] [Trust Fund 1/1]
+     Quick play Lone Wolf ()
+     Quick play Bluff (Elephant)
+     Quick play Overdraft (Grasshopper)
+     Quick send Grasshopper
+     Quick send Grasshopper
+     Quick send Fox
+     Quick fight
+     Old block Squirrel Fox
+     Old done  ->Old -2 attack; Old -5 attack
+     Quick play After Hours (Fox)
+     Quick send Fox
+     Quick fight  ->Old -8 attack
+WINNER Quick 14 [16, -1]
+######## seed 1040 Old Money v Quick Money, Old begins, winner Quick on turn 6
+     Old keep
+     Quick keep
+== t1 Old rate 1 tape [1, 1, 0, 1]
+   Old: 40 cash 1 hand ['Hot Tip', 'Landlord', 'Piggy Bank', 'Hedgehog', 'Crash', 'Forced Sale']
+      
+   Quick: 40 cash 0 hand ['Grasshopper', 'Fox', 'Lone Wolf', 'Overdraft', 'Short Sale', 'Umbrella', 'Hot Tip']
+      
+     Old play Piggy Bank ()
+     Old end
+== t2 Quick rate 1 tape [1, 1, 0, 1]
+   Old: 40 cash 0 hand ['Hot Tip', 'Landlord', 'Hedgehog', 'Crash', 'Forced Sale']
+      [Piggy Bank 0/0 new]
+   Quick: 40 cash 1 hand ['Grasshopper', 'Fox', 'Lone Wolf', 'Overdraft', 'Short Sale', 'Umbrella', 'Hot Tip', 'After Hours']
+      
+     Quick play Grasshopper ()
+     Quick play Overdraft (Grasshopper)
+     Quick play Lone Wolf ()
+     Quick borrow Lone Wolf 2
+     Quick play Fox ()
+     Quick borrow Fox 1
+     Quick play Umbrella (Lone Wolf)
+     Quick end  ->Quick -6 rate
+== t3 Old rate 1 tape [1, 0, 1, 3]
+   Old: 40 cash 2 hand ['Hot Tip', 'Landlord', 'Hedgehog', 'Crash', 'Forced Sale', 'Squirrel']
+      [Piggy Bank 0/0]
+   Quick: 34 cash 0 hand ['Short Sale', 'Hot Tip', 'After Hours']
+      [Grasshopper 5/2 D3/0 new] [Lone Wolf 6/5 D2/2 new+Umbrella] [Fox 3/3 D1/1 new]
+     Old play Hedgehog ()
+     Old borrow Hedgehog 1
+     Old play Squirrel ()
+     Old end  ->Old -1 rate
+== t4 Quick rate 1 tape [1, 0, 1, 3]
+   Old: 39 cash 0 hand ['Hot Tip', 'Landlord', 'Crash', 'Forced Sale']
+      [Hedgehog 2/4 D1/1 new] [Squirrel 1/2 new] [Piggy Bank 0/0]
+   Quick: 34 cash 2 hand ['Short Sale', 'Hot Tip', 'After Hours', 'Stock Split']
+      [Grasshopper 5/2 D3/0] [Lone Wolf 6/5 D2/2+Umbrella] [Fox 3/3 D1/1]
+     Quick play Stock Split (Lone Wolf)
+     Quick send Grasshopper
+     Quick send Lone Wolf
+     Quick send Fox
+     Quick send Lone Wolf
+     Quick fight
+     Old block Hedgehog Fox
+     Old done  ->Old -5 attack; Old -5 attack; Old -5 attack; Old -1 due; Quick -1 due
+     Quick borrow Lone Wolf 1
+     Quick play Short Sale (Squirrel)
+     Quick borrow Lone Wolf 1
+     Quick play After Hours (Lone Wolf)
+     Quick send Lone Wolf
+     Quick fight  ->Old -9 attack
+     Quick end  ->Quick -7 rate
+== t5 Old rate 0 tape [0, 1, 3, 2]
+   Old: 14 cash 3 hand ['Hot Tip', 'Landlord', 'Crash', 'Forced Sale', 'Trust Fund']
+      [Piggy Bank 0/0]
+   Quick: 26 cash 0 hand ['Hot Tip']
+      [Grasshopper 5/2 D3/0 z] [Lone Wolf 6/5 D2/2 z+Umbrella] [Lone Wolf 6/5 D2/2 z+Umbrella]
+     Old play Landlord ()
+     Old borrow Landlord 1
+     Old end
+== t6 Quick rate 1 tape [0, 1, 3, 2]
+   Old: 14 cash 0 hand ['Hot Tip', 'Crash', 'Forced Sale', 'Trust Fund']
+      [Landlord 3/5 D1/1 new] [Piggy Bank 0/0]
+   Quick: 26 cash 3 hand ['Hot Tip', 'Bluff']
+      [Grasshopper 5/2 D3/0] [Lone Wolf 6/5 D2/2+Umbrella] [Lone Wolf 6/5 D2/2+Umbrella]
+     Quick play Bluff (Landlord)
+     Quick send Grasshopper
+     Quick send Lone Wolf
+     Quick send Lone Wolf
+     Quick fight  ->Old -5 attack; Old -6 attack; Old -6 attack
+WINNER Quick 6 [-3, 26]
+######## seed 1055 Quick Money v Old Money, Quick begins, winner Old on turn 16
+     Quick keep
+     Old keep
+== t1 Quick rate 1 tape [1, 1, 0, 2]
+   Quick: 40 cash 1 hand ['Hare', 'Fox', 'Stock Split', 'Hot Tip', 'Grasshopper', 'Lone Wolf']
+      
+   Old: 40 cash 0 hand ['Hedgehog', 'Landlord', 'Cash Cow', 'Squirrel', 'Golden Goose', 'Hawk', 'Hawk']
+      
+     Quick play Hare ()
+     Quick send Hare
+     Quick fight  ->Old -2 attack
+     Quick end
+== t2 Old rate 1 tape [1, 1, 0, 2]
+   Quick: 40 cash 0 hand ['Fox', 'Stock Split', 'Hot Tip', 'Grasshopper', 'Lone Wolf']
+      [Hare 2/2 z new]
+   Old: 38 cash 1 hand ['Hedgehog', 'Landlord', 'Cash Cow', 'Squirrel', 'Golden Goose', 'Hawk', 'Hawk', 'Short Sale']
+      
+     Old play Squirrel ()
+     Old end
+== t3 Quick rate 1 tape [1, 0, 2, 1]
+   Quick: 40 cash 2 hand ['Fox', 'Stock Split', 'Hot Tip', 'Grasshopper', 'Lone Wolf', 'Grasshopper']
+      [Hare 2/2]
+   Old: 38 cash 0 hand ['Hedgehog', 'Landlord', 'Cash Cow', 'Golden Goose', 'Hawk', 'Hawk', 'Short Sale']
+      [Squirrel 1/2 new]
+     Quick play Grasshopper ()
+     Quick play Grasshopper ()
+     Quick send Hare
+     Quick fight
+     Old done  ->Old -2 attack
+     Quick end
+== t4 Old rate 1 tape [1, 0, 2, 1]
+   Quick: 40 cash 0 hand ['Fox', 'Stock Split', 'Hot Tip', 'Lone Wolf']
+      [Hare 2/2 z] [Grasshopper 2/2 new] [Grasshopper 2/2 new]
+   Old: 36 cash 2 hand ['Hedgehog', 'Landlord', 'Cash Cow', 'Golden Goose', 'Hawk', 'Hawk', 'Short Sale', 'Trust Fund']
+      [Squirrel 2/3]
+     Old play Trust Fund ()
+     Old send Squirrel
+     Old fight
+     Quick done  ->Quick -3 attack
+     Old end
+== t5 Quick rate 0 tape [0, 2, 1, 1]
+   Quick: 37 cash 3 hand ['Fox', 'Stock Split', 'Hot Tip', 'Lone Wolf', 'Stock Split']
+      [Hare 2/2] [Grasshopper 2/2] [Grasshopper 2/2]
+   Old: 36 cash 0 hand ['Hedgehog', 'Landlord', 'Cash Cow', 'Golden Goose', 'Hawk', 'Hawk', 'Short Sale']
+      [Squirrel 3/4 z] [Trust Fund 1/1 new]
+     Quick play Lone Wolf ()
+     Quick send Hare
+     Quick send Grasshopper
+     Quick send Grasshopper
+     Quick fight  ->Old -2 attack; Old -2 attack; Old -2 attack
+     Quick borrow Lone Wolf 2
+     Quick play Stock Split (Lone Wolf)
+     Quick borrow Lone Wolf 1
+     Quick borrow Lone Wolf 1
+     Quick play Stock Split (Lone Wolf)
+     Quick borrow Lone Wolf 1
+     Quick borrow Lone Wolf 1
+     Quick play Fox ()
+     Quick end
+== t6 Old rate 0 tape [0, 2, 1, 1]
+   Quick: 37 cash 0 hand ['Hot Tip']
+      [Hare 2/2 z] [Grasshopper 2/2 z] [Grasshopper 2/2 z] [Lone Wolf 6/4 D2/2 new] [Lone Wolf 6/4 D2/2 new] [Lone Wolf 6/4 D2/2 new] [Fox 2/3 D0/1 new]
+   Old: 30 cash 3 hand ['Hedgehog', 'Landlord', 'Cash Cow', 'Golden Goose', 'Hawk', 'Hawk', 'Short Sale', 'Golden Goose']
+      [Squirrel 4/5] [Trust Fund 1/1]
+     Old play Cash Cow ()
+     Old send Squirrel
+     Old fight
+     Quick done  ->Quick -4 attack
+     Old borrow Cash Cow 1
+     Old play Short Sale (Lone Wolf)  ->Quick -2 due
+     Old end
+== t7 Quick rate 2 tape [2, 1, 1, 3]
+   Quick: 31 cash 4 hand ['Hot Tip', 'Umbrella']
+      [Hare 2/2] [Grasshopper 2/2] [Grasshopper 2/2] [Lone Wolf 6/4 D2/2] [Lone Wolf 6/4 D2/2] [Fox 2/3 D0/1]
+   Old: 30 cash 0 hand ['Hedgehog', 'Landlord', 'Golden Goose', 'Hawk', 'Hawk', 'Golden Goose']
+      [Squirrel 4/5 z] [Cash Cow 3/5 D1/1 new] [Trust Fund 1/1]
+     Quick send Lone Wolf
+     Quick send Lone Wolf
+     Quick send Grasshopper
+     Quick send Grasshopper
+     Quick send Hare
+     Quick fight
+     Old block Cash Cow Grasshopper
+     Old done  ->Old -6 attack; Old -6 attack; Old -2 attack; Old -2 attack
+     Quick repay Lone Wolf 2
+     Quick repay Lone Wolf 2
+     Quick end
+== t8 Old rate 2 tape [2, 1, 1, 3]
+   Quick: 31 cash 0 hand ['Hot Tip', 'Umbrella']
+      [Hare 2/2 z] [Grasshopper 2/2 z] [Lone Wolf 4/4 D0/2 z] [Lone Wolf 4/4 D0/2 z] [Fox 2/3 D0/1]
+   Old: 14 cash 5 hand ['Hedgehog', 'Landlord', 'Golden Goose', 'Hawk', 'Hawk', 'Golden Goose', 'Fat Cat']
+      [Squirrel 4/5] [Cash Cow 3/5 D1/1] [Trust Fund 1/1]
+     Old play Fat Cat ()
+     Old repay Cash Cow 1
+     Old end  ->Old 3 gain
+== t9 Quick rate 1 tape [1, 1, 3, 0]
+   Quick: 31 cash 5 hand ['Hot Tip', 'Umbrella', 'Cheetah']
+      [Hare 2/2] [Grasshopper 2/2] [Lone Wolf 4/4 D0/2] [Lone Wolf 4/4 D0/2] [Fox 2/3 D0/1]
+   Old: 17 cash 0 hand ['Hedgehog', 'Landlord', 'Golden Goose', 'Hawk', 'Hawk', 'Golden Goose']
+      [Squirrel 4/5] [Cash Cow 3/6 D0/1] [Fat Cat 5/6 new] [Trust Fund 1/1]
+     Quick play Umbrella (Lone Wolf)
+     Quick send Lone Wolf
+     Quick fight
+     Old block Squirrel Lone Wolf
+     Old done
+     Quick play Cheetah ()
+     Quick end
+== t10 Old rate 1 tape [1, 1, 3, 0]
+   Quick: 31 cash 0 hand ['Hot Tip']
+      [Hare 2/2] [Grasshopper 2/2] [Lone Wolf 4/5 D0/2 z+Umbrella] [Lone Wolf 4/4 D0/2] [Fox 2/3 D0/1] [Cheetah 4/3 D0/3 new]
+   Old: 17 cash 6 hand ['Hedgehog', 'Landlord', 'Golden Goose', 'Hawk', 'Hawk', 'Golden Goose', 'Elephant']
+      [Cash Cow 3/6 D0/1] [Fat Cat 5/6] [Trust Fund 1/1]
+     Old play Hedgehog ()
+     Old play Elephant ()
+     Old send Fat Cat
+     Old fight
+     Quick done  ->Quick -5 attack
+     Old end  ->Old 3 gain
+== t11 Quick rate 1 tape [1, 3, 0, 0]
+   Quick: 26 cash 5 hand ['Hot Tip', 'Ticker']
+      [Hare 2/2] [Grasshopper 2/2] [Lone Wolf 4/5 D0/2+Umbrella] [Lone Wolf 4/4 D0/2] [Fox 2/3 D0/1] [Cheetah 4/3 D0/3]
+   Old: 20 cash 0 hand ['Landlord', 'Golden Goose', 'Hawk', 'Hawk', 'Golden Goose']
+      [Cash Cow 3/6 D0/1] [Fat Cat 5/6 z] [Hedgehog 2/5 D0/1 new] [Elephant 8/9 new] [Trust Fund 1/1]
+     Quick borrow Lone Wolf 2
+     Quick send Lone Wolf
+     Quick fight
+     Old block Hedgehog Lone Wolf
+     Old done
+     Quick play Hot Tip ()
+     Quick pick 0
+     Quick play Lone Wolf ()
+     Quick play Ticker ()
+     Quick end  ->Quick -2 rate
+== t12 Old rate 1 tape [1, 3, 0, 0]
+   Quick: 24 cash 2 hand []
+      [Hare 2/2] [Grasshopper 2/2] [Lone Wolf 6/5 D2/2 z+Umbrella] [Lone Wolf 4/4 D0/2] [Fox 2/3 D0/1] [Cheetah 4/3 D0/3] [Lone Wolf 4/4 D0/2 new] [Ticker 0/0 new]
+   Old: 20 cash 6 hand ['Landlord', 'Golden Goose', 'Hawk', 'Hawk', 'Golden Goose', 'Piggy Bank']
+      [Cash Cow 3/6 D0/1] [Fat Cat 5/6] [Elephant 8/9] [Trust Fund 1/1]
+     Old play Landlord ()
+     Old send Fat Cat
+     Old send Elephant
+     Old fight
+     Quick block Hare Fat Cat
+     Quick done  ->Quick -8 attack
+     Old play Golden Goose ()
+     Old end  ->Old 3 gain
+== t13 Quick rate 3 tape [3, 0, 0, 0]
+   Quick: 16 cash 5 hand ['After Hours']
+      [Grasshopper 2/2] [Lone Wolf 6/5 D2/2+Umbrella] [Lone Wolf 4/4 D0/2] [Fox 2/3 D0/1] [Cheetah 4/3 D0/3] [Lone Wolf 4/4 D0/2] [Ticker 0/0]
+   Old: 23 cash 0 hand ['Hawk', 'Hawk', 'Golden Goose', 'Piggy Bank', 'Monopoly']
+      [Cash Cow 3/6 D0/1] [Fat Cat 5/6 z] [Elephant 8/9 z] [Landlord 3/6 D0/1 new] [Golden Goose 2/6 D0/1 new] [Trust Fund 1/1]
+     Quick repay Lone Wolf 2
+     Quick send Lone Wolf
+     Quick fight
+     Old block Golden Goose Lone Wolf
+     Old done
+     Quick play After Hours (Lone Wolf)
+     Quick send Lone Wolf
+     Quick fight
+     Old block Landlord Lone Wolf
+     Old done
+     Quick end
+== t14 Old rate 3 tape [3, 0, 0, 0]
+   Quick: 16 cash 2 hand []
+      [Grasshopper 2/2] [Lone Wolf 4/5 D0/2 z+Umbrella] [Lone Wolf 4/4 D0/2] [Fox 2/3 D0/1] [Cheetah 4/3 D0/3] [Lone Wolf 4/4 D0/2] [Ticker 0/0]
+   Old: 23 cash 6 hand ['Hawk', 'Hawk', 'Golden Goose', 'Piggy Bank', 'Monopoly', 'Short Sale']
+      [Cash Cow 3/6 D0/1] [Fat Cat 5/6] [Elephant 8/9] [Trust Fund 1/1]
+     Old play Hawk ()
+     Old send Cash Cow
+     Old send Elephant
+     Old fight
+     Quick block Lone Wolf Cash Cow
+     Quick block Grasshopper Elephant
+     Quick done  ->Quick -6 attack
+     Old play Short Sale (Lone Wolf)
+     Old play Piggy Bank ()
+     Old end  ->Old 3 gain
+== t15 Quick rate 1 tape [0, 0, 0, 1]
+   Quick: 10 cash 5 hand ['Hot Tip']
+      [Lone Wolf 4/5 D0/2+Umbrella] [Fox 2/3 D0/1] [Cheetah 4/3 D0/3] [Lone Wolf 4/4 D0/2] [Ticker 0/0]
+   Old: 26 cash 0 hand ['Hawk', 'Golden Goose', 'Monopoly']
+      [Cash Cow 3/6 D0/1 z] [Fat Cat 5/6] [Elephant 8/9 z] [Hawk 5/4 D0/1 new] [Trust Fund 1/1] [Piggy Bank 1/1 new]
+     Quick send Lone Wolf
+     Quick fight
+     Old done  ->Old -7 attack
+     Quick play Hot Tip ()
+     Quick pick 2
+     Quick play Bluff (Cash Cow)
+     Quick play Fox ()
+     Quick end
+== t16 Old rate 1 tape [0, 0, 0, 1]
+   Quick: 10 cash 1 hand ['Overdraft']
+      [Lone Wolf 4/5 D0/2 z+Umbrella] [Fox 2/3 D0/1] [Cheetah 4/3 D0/3] [Lone Wolf 4/4 D0/2] [Fox 2/3 D0/1 new] [Ticker 0/0]
+   Old: 19 cash 6 hand ['Hawk', 'Golden Goose', 'Monopoly', 'Piggy Bank']
+      [Cash Cow 3/6 D0/1] [Fat Cat 5/6] [Elephant 8/9] [Hawk 5/4 D0/1] [Trust Fund 1/1] [Piggy Bank 1/1]
+     Old send Cash Cow
+     Old send Elephant
+     Old send Hawk
+     Old fight
+     Quick block Lone Wolf Cash Cow
+     Quick block Fox Elephant
+     Quick done  ->Quick -5 attack; Quick -5 attack
+WINNER Old 16 [0, 19]
+######## seed 1070 Old Money v Quick Money, Quick begins, winner Old on turn 18
+     Quick keep
+     Old keep
+== t1 Quick rate 1 tape [1, 1, 3, 0]
+   Old: 40 cash 0 hand ['Trust Fund', 'Squirrel', 'Crash', 'Trust Fund', 'Squirrel', 'Monopoly', 'Landlord']
+      
+   Quick: 40 cash 1 hand ['Grasshopper', 'Hare', 'Fox', 'Umbrella', 'Stock Split', 'Cheetah']
+      
+     Quick play Hare ()
+     Quick send Hare
+     Quick fight  ->Old -2 attack
+     Quick end
+== t2 Old rate 1 tape [1, 1, 3, 0]
+   Old: 38 cash 1 hand ['Trust Fund', 'Squirrel', 'Crash', 'Trust Fund', 'Squirrel', 'Monopoly', 'Landlord', 'Forced Sale']
+      
+   Quick: 40 cash 0 hand ['Grasshopper', 'Fox', 'Umbrella', 'Stock Split', 'Cheetah']
+      [Hare 2/2 z new]
+     Old play Squirrel ()
+     Old end
+== t3 Quick rate 1 tape [1, 3, 0, 2]
+   Old: 38 cash 0 hand ['Trust Fund', 'Crash', 'Trust Fund', 'Squirrel', 'Monopoly', 'Landlord', 'Forced Sale']
+      [Squirrel 1/2 new]
+   Quick: 40 cash 2 hand ['Grasshopper', 'Fox', 'Umbrella', 'Stock Split', 'Cheetah', 'Fox']
+      [Hare 2/2]
+     Quick play Fox ()
+     Quick send Hare
+     Quick fight
+     Old done  ->Old -2 attack
+     Quick end
+== t4 Old rate 1 tape [1, 3, 0, 2]
+   Old: 36 cash 2 hand ['Trust Fund', 'Crash', 'Trust Fund', 'Squirrel', 'Monopoly', 'Landlord', 'Forced Sale', 'Hedgehog']
+      [Squirrel 2/3]
+   Quick: 40 cash 0 hand ['Grasshopper', 'Umbrella', 'Stock Split', 'Cheetah', 'Fox']
+      [Hare 2/2 z] [Fox 2/3 D0/1 new]
+     Old play Trust Fund ()
+     Old send Squirrel
+     Old fight
+     Quick done  ->Quick -3 attack
+     Old end
+== t5 Quick rate 3 tape [3, 0, 2, 1]
+   Old: 36 cash 0 hand ['Crash', 'Trust Fund', 'Squirrel', 'Monopoly', 'Landlord', 'Forced Sale', 'Hedgehog']
+      [Squirrel 3/4 z] [Trust Fund 1/1 new]
+   Quick: 37 cash 3 hand ['Grasshopper', 'Umbrella', 'Stock Split', 'Cheetah', 'Fox', 'After Hours']
+      [Hare 2/2] [Fox 2/3 D0/1]
+     Quick play Umbrella (Fox)
+     Quick play Stock Split (Fox)
+     Quick send Hare
+     Quick send Fox
+     Quick send Fox
+     Quick fight  ->Old -2 attack; Old -4 attack; Old -4 attack
+     Quick borrow Fox 1
+     Quick play After Hours (Fox)
+     Quick send Fox
+     Quick fight  ->Old -6 attack
+     Quick borrow Fox 1
+     Quick play Grasshopper ()
+     Quick end  ->Quick -6 rate
+== t6 Old rate 3 tape [3, 0, 2, 1]
+   Old: 20 cash 3 hand ['Crash', 'Trust Fund', 'Squirrel', 'Monopoly', 'Landlord', 'Forced Sale', 'Hedgehog', 'Cash Cow']
+      [Squirrel 4/5] [Trust Fund 1/1]
+   Quick: 31 cash 0 hand ['Cheetah', 'Fox']
+      [Hare 2/2 z] [Fox 3/4 D1/1 z+Umbrella] [Fox 3/4 D1/1 z+Umbrella] [Grasshopper 2/2 new]
+     Old play Squirrel ()
+     Old play Trust Fund ()
+     Old send Squirrel
+     Old fight
+     Quick done  ->Quick -5 attack
+     Old end
+== t7 Quick rate 0 tape [0, 2, 1, 0]
+   Old: 20 cash 0 hand ['Crash', 'Monopoly', 'Landlord', 'Forced Sale', 'Hedgehog', 'Cash Cow']
+      [Squirrel 5/6 z] [Squirrel 3/4 new] [Trust Fund 2/2] [Trust Fund 2/2 new]
+   Quick: 26 cash 4 hand ['Cheetah', 'Fox', 'After Hours']
+      [Hare 2/2] [Fox 3/4 D1/1+Umbrella] [Fox 3/4 D1/1+Umbrella] [Grasshopper 2/2]
+     Quick play Cheetah ()
+     Quick send Cheetah
+     Quick send Fox
+     Quick send Fox
+     Quick send Hare
+     Quick send Grasshopper
+     Quick fight
+     Old block Squirrel Cheetah
+     Old done  ->Old -3 attack; Old -3 attack; Old -2 attack; Old -2 attack
+     Quick end
+== t8 Old rate 0 tape [0, 2, 1, 0]
+   Old: 10 cash 4 hand ['Crash', 'Monopoly', 'Landlord', 'Forced Sale', 'Hedgehog', 'Cash Cow', 'Hawk']
+      [Squirrel 6/7] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 26 cash 0 hand ['Fox', 'After Hours']
+      [Hare 2/2 z] [Fox 3/4 D1/1 z+Umbrella] [Fox 3/4 D1/1 z+Umbrella] [Grasshopper 2/2 z]
+     Old play Cash Cow ()
+     Old borrow Cash Cow 1
+     Old play Hedgehog ()
+     Old end
+== t9 Quick rate 2 tape [2, 1, 0, 1]
+   Old: 10 cash 0 hand ['Crash', 'Monopoly', 'Landlord', 'Forced Sale', 'Hawk']
+      [Squirrel 6/7] [Cash Cow 3/5 D1/1 new] [Hedgehog 3/6 D0/1 new] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 26 cash 5 hand ['Fox', 'After Hours', 'Stock Split']
+      [Hare 2/2] [Fox 3/4 D1/1+Umbrella] [Fox 3/4 D1/1+Umbrella] [Grasshopper 2/2]
+     Quick play Stock Split (Fox)
+     Quick send Grasshopper
+     Quick fight  ->Old -2 attack
+     Quick play After Hours (Grasshopper)
+     Quick send Fox
+     Quick send Fox
+     Quick send Fox
+     Quick send Grasshopper
+     Quick send Hare
+     Quick fight
+     Old block Hedgehog Fox
+     Old block Cash Cow Fox
+     Old block Squirrel Fox
+     Old done  ->Old -2 attack; Old -2 attack; Old -1 due
+     Quick play Fox ()
+     Quick end  ->Quick -2 rate
+== t10 Old rate 2 tape [2, 1, 0, 1]
+   Old: 3 cash 5 hand ['Crash', 'Monopoly', 'Landlord', 'Forced Sale', 'Hawk', 'Crash']
+      [Squirrel 7/8] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 24 cash 0 hand []
+      [Hare 2/2 z] [Fox 2/3 D0/1 z] [Fox 3/4 D1/1 z+Umbrella] [Grasshopper 2/2 z] [Fox 2/3 D0/1 z] [Fox 2/3 D0/1 new]
+     Old play Crash ()
+     Old end
+== t11 Quick rate 1 tape [1, 0, 1, 2]
+   Old: 3 cash 1 hand ['Monopoly', 'Landlord', 'Forced Sale', 'Hawk', 'Crash']
+      [Squirrel 7/8] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 24 cash 5 hand ['Lone Wolf']
+      [Fox 3/4 D1/1+Umbrella]
+     Quick play Lone Wolf ()
+     Quick end  ->Quick -1 rate
+== t12 Old rate 1 tape [1, 0, 1, 2]
+   Old: 3 cash 5 hand ['Monopoly', 'Landlord', 'Forced Sale', 'Hawk', 'Crash', 'Golden Goose']
+      [Squirrel 8/9] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 23 cash 2 hand []
+      [Fox 3/4 D1/1+Umbrella] [Lone Wolf 4/4 D0/2 new]
+     Old play Hawk ()
+     Old end
+== t13 Quick rate 1 tape [0, 1, 2, 1]
+   Old: 3 cash 1 hand ['Monopoly', 'Landlord', 'Forced Sale', 'Crash', 'Golden Goose']
+      [Squirrel 8/9] [Hawk 6/5 D0/1 new] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 23 cash 5 hand ['Short Sale']
+      [Fox 3/4 D1/1+Umbrella] [Lone Wolf 4/4 D0/2]
+     Quick end  ->Quick -1 rate
+== t14 Old rate 1 tape [0, 1, 2, 1]
+   Old: 3 cash 5 hand ['Monopoly', 'Landlord', 'Forced Sale', 'Crash', 'Golden Goose', 'Landlord']
+      [Squirrel 9/10] [Hawk 6/5 D0/1] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 22 cash 5 hand ['Short Sale']
+      [Fox 3/4 D1/1+Umbrella] [Lone Wolf 4/4 D0/2]
+     Old play Golden Goose ()
+     Old send Hawk
+     Old fight  ->Quick -6 attack
+     Old borrow Golden Goose 1
+     Old play Landlord ()
+     Old end  ->Old -1 rate
+== t15 Quick rate 2 tape [1, 2, 1, 0]
+   Old: 2 cash 0 hand ['Monopoly', 'Forced Sale', 'Crash', 'Landlord']
+      [Squirrel 9/10] [Hawk 6/5 D0/1 z] [Golden Goose 2/5 D1/1 new] [Landlord 4/7 D0/1 new] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 16 cash 5 hand ['Short Sale', 'Lone Wolf']
+      [Fox 3/4 D1/1+Umbrella] [Lone Wolf 4/4 D0/2]
+     Quick repay Fox 1
+     Quick play Lone Wolf ()
+     Quick end
+== t16 Old rate 2 tape [1, 2, 1, 0]
+   Old: 2 cash 5 hand ['Monopoly', 'Forced Sale', 'Crash', 'Landlord', 'Golden Goose']
+      [Squirrel 9/10] [Hawk 6/5 D0/1] [Golden Goose 2/5 D1/1] [Landlord 4/7 D0/1] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 16 cash 1 hand ['Short Sale']
+      [Fox 2/4 D0/1+Umbrella] [Lone Wolf 4/4 D0/2] [Lone Wolf 4/4 D0/2 new]
+     Old repay Golden Goose 1
+     Old send Hawk
+     Old send Landlord
+     Old fight
+     Quick block Fox Landlord
+     Quick done  ->Quick -6 attack
+     Old play Landlord ()
+     Old end
+== t17 Quick rate 3 tape [2, 1, 0, 1]
+   Old: 2 cash 1 hand ['Monopoly', 'Forced Sale', 'Crash', 'Golden Goose', 'Short Sale']
+      [Squirrel 9/10] [Hawk 6/5 D0/1 z] [Golden Goose 3/7 D0/1] [Landlord 4/7 D0/1 z] [Landlord 4/7 D0/1 new] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 10 cash 5 hand ['Short Sale', 'Grasshopper']
+      [Fox 2/3 D0/1] [Lone Wolf 4/4 D0/2] [Lone Wolf 4/4 D0/2]
+     Quick play Grasshopper ()
+     Quick end
+== t18 Old rate 3 tape [2, 1, 0, 1]
+   Old: 2 cash 5 hand ['Monopoly', 'Forced Sale', 'Crash', 'Golden Goose', 'Short Sale', 'Cash Cow']
+      [Squirrel 10/11] [Hawk 6/5 D0/1] [Golden Goose 3/7 D0/1] [Landlord 4/7 D0/1] [Landlord 4/7 D0/1] [Trust Fund 2/2] [Trust Fund 2/2]
+   Quick: 10 cash 4 hand ['Short Sale']
+      [Fox 2/3 D0/1] [Lone Wolf 4/4 D0/2] [Lone Wolf 4/4 D0/2] [Grasshopper 2/2 new]
+     Old play Crash ()
+     Old send Squirrel
+     Old send Hawk
+     Old send Golden Goose
+     Old send Landlord
+     Old send Landlord
+     Old fight
+     Quick block Lone Wolf Landlord
+     Quick done  ->Quick -10 attack; Quick -6 attack; Quick -3 attack; Quick -4 attack
+WINNER Old 18 [2, -13]
+######## seed 1085 Quick Money v Old Money, Old begins, winner Quick on turn 6
+     Old keep
+     Quick keep
+== t1 Old rate 1 tape [1, 1, 0, 0]
+   Quick: 40 cash 0 hand ['Ticker', 'Overdraft', 'Grasshopper', 'Hare', 'Stock Split', 'Overdraft', 'Hummingbird']
+      
+   Old: 40 cash 1 hand ['Piggy Bank', 'Trust Fund', 'Golden Goose', 'Golden Goose', 'Hot Tip', 'Piggy Bank']
+      
+     Old play Piggy Bank ()
+     Old end
+== t2 Quick rate 1 tape [1, 1, 0, 0]
+   Quick: 40 cash 1 hand ['Ticker', 'Overdraft', 'Grasshopper', 'Hare', 'Stock Split', 'Overdraft', 'Hummingbird', 'Hare']
+      
+   Old: 40 cash 0 hand ['Trust Fund', 'Golden Goose', 'Golden Goose', 'Hot Tip', 'Piggy Bank']
+      [Piggy Bank 0/0 new]
+     Quick play Hare ()
+     Quick play Overdraft (Hare)
+     Quick play Hummingbird ()
+     Quick send Hare
+     Quick fight  ->Old -5 attack
+     Quick play Ticker ()
+     Quick borrow Hummingbird 1
+     Quick play Grasshopper ()
+     Quick play Overdraft (Hummingbird)
+     Quick play Stock Split (Hummingbird)
+     Quick play Hare ()
+     Quick end  ->Quick -7 rate
+== t3 Old rate 1 tape [1, 0, 0, 1]
+   Quick: 33 cash 0 hand ['Hot Tip', 'Fox']
+      [Hare 5/2 D3/0 z new] [Hummingbird 4/1 D2/1 new] [Grasshopper 2/2 new] [Hummingbird 4/1 D2/1 new] [Hare 2/2 new] [Ticker 0/0 new]
+   Old: 35 cash 2 hand ['Trust Fund', 'Golden Goose', 'Golden Goose', 'Hot Tip', 'Piggy Bank', 'Dividend']
+      [Piggy Bank 0/0]
+     Old play Trust Fund ()
+     Old end
+== t4 Quick rate 1 tape [1, 0, 0, 1]
+   Quick: 33 cash 2 hand ['Hot Tip', 'Fox', 'Lone Wolf']
+      [Hare 5/2 D3/0] [Hummingbird 4/1 D2/1] [Grasshopper 2/2] [Hummingbird 4/1 D2/1] [Hare 2/2] [Ticker 0/0]
+   Old: 35 cash 0 hand ['Golden Goose', 'Golden Goose', 'Hot Tip', 'Piggy Bank', 'Dividend']
+      [Piggy Bank 1/1] [Trust Fund 1/1 new]
+     Quick send Hummingbird
+     Quick send Hummingbird
+     Quick send Hare
+     Quick send Hare
+     Quick send Grasshopper
+     Quick fight  ->Old -4 attack; Old -4 attack; Old -5 attack; Old -2 attack; Old -2 attack
+     Quick play Lone Wolf ()
+     Quick borrow Lone Wolf 1
+     Quick play Fox ()
+     Quick end  ->Quick -8 rate
+== t5 Old rate 0 tape [0, 0, 1, 1]
+   Quick: 25 cash 0 hand ['Hot Tip']
+      [Hare 5/2 D3/0 z] [Hummingbird 4/1 D2/1 z] [Grasshopper 2/2 z] [Hummingbird 4/1 D2/1 z] [Hare 2/2 z] [Lone Wolf 5/4 D1/2 new] [Fox 2/3 D0/1 new] [Ticker 0/0]
+   Old: 18 cash 3 hand ['Golden Goose', 'Golden Goose', 'Hot Tip', 'Piggy Bank', 'Dividend', 'Hawk']
+      [Piggy Bank 1/1] [Trust Fund 1/1]
+     Old play Golden Goose ()
+     Old end
+== t6 Quick rate 0 tape [0, 0, 1, 1]
+   Quick: 25 cash 3 hand ['Hot Tip', 'Cheetah']
+      [Hare 5/2 D3/0] [Hummingbird 4/1 D2/1] [Grasshopper 2/2] [Hummingbird 4/1 D2/1] [Hare 2/2] [Lone Wolf 5/4 D1/2] [Fox 2/3 D0/1] [Ticker 0/0]
+   Old: 18 cash 0 hand ['Golden Goose', 'Hot Tip', 'Piggy Bank', 'Dividend', 'Hawk', 'Hedgehog']
+      [Golden Goose 2/6 D0/1 new] [Piggy Bank 1/1] [Trust Fund 1/1]
+     Quick send Hare
+     Quick send Hummingbird
+     Quick send Grasshopper
+     Quick send Hummingbird
+     Quick send Hare
+     Quick send Lone Wolf
+     Quick send Fox
+     Quick fight
+     Old block Golden Goose Fox
+     Old done  ->Old -5 attack; Old -4 attack; Old -2 attack; Old -4 attack; Old -2 attack; Old -5 attack
+WINNER Quick 6 [25, -4]

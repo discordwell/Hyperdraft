@@ -3,7 +3,7 @@
 PAIRS: all | a-b,c-d | deck (its four pairings). MCROOT: the compiled tree. MOD.py: exec'd with DECKS, W (world), C (core).
 LEVEL: hard | regular | hard:plays=60"""
 import sys, os, json, time, random, math, dataclasses, collections, multiprocessing as mp
-sys.path.insert(0, os.environ.get("MCROOT", "/tmp/mce/cc/base"))
+sys.path.insert(0, os.environ.get("MCROOT") or next(p for p in ("/tmp/mce/cc/base", "~/wt/minecraft-balance") if os.path.exists(p)))
 import src.cards.minecraft.world as W
 import src.engine.minecraft_core as C, src.ai.minecraft.bot as B, src.ai.minecraft.port as P
 DECKS = W.DECKS; NAMES = list(DECKS)

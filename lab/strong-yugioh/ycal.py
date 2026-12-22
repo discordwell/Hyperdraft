@@ -9,13 +9,14 @@ from src.engine import yugioh_core as Y
 NAMES = sorted(DECKS); M = B.Mind(tries=60)
 def T(t, l): return B.Mind(tries=t, ahead=l)
 WAYS = {'judge': (0, None), 'q1': (1, None), 'q2': (2, None), 'q3': (3, None), 'q4': (4, None), 'q6': (6, None), 'qend': (60, None),
-        't4,2 a1': (1, T(4, 2)), 't4,2 a2': (2, T(4, 2)), 't4,2 a3': (3, T(4, 2)), 't4,1 a3': (3, T(4, 1)), 't4,2 a5': (5, T(4, 2))}
+        'judge m': (0, 'm'), 'q1 m': (1, 'm'), 'q2 m': (2, 'm'), 'q3 m': (3, 'm'), 'q4 m': (4, 'm'), 'q6 m': (6, 'm'), 'q3 mg': (3, 'mg'), 'q4 mg': (4, 'mg')}
 def value(d, seat, seed, ahead, mind):
     rng = random.Random(seed); n = G.dealt(d, seat, rng); until = d.turn + ahead
-    if mind is None: sense.play_out(n, rng, until)
+    if mind is None or mind == 'm': sense.play_out(n, rng, until)
+    elif mind == 'mg': G.play_on(n, rng, until, .6)
     else:
         while n.over is None and n.turn < until: Y.take(n, B.think(n, n.ask.seat, rng, mind))
-    return judge.chance(n, seat)
+    return judge.matched(n, seat) if mind in ('m', 'mg') else judge.chance(n, seat)
 def match(x):
     seed, deals = x; rng = random.Random(seed); a, b = rng.choice(NAMES), rng.choice(NAMES)
     g = new_game(DECKS[a], DECKS[b], seed); d = g.duel; d.log = None; at = []; last = 0

@@ -8,6 +8,12 @@ from src.cards.hearth import decks
 from src.engine import hearthstone_core as C
 from src.ai.hearthstone import bot as B
 import multiprocessing as mp
+from dataclasses import replace
+def spec(x):
+    name, _, rest = x.partition(':'); lv = B.LEVELS[name]
+    for y in filter(None, rest.split(',')):
+        k, v = y.split('='); lv = replace(lv, **{k: type(getattr(lv, k))(float(v))})
+    return lv
 def one(a):
     m, ts, level, tries = a; out = []
     g = C.new_game((decks.deck(m['da']), decks.deck(m['db'])), m['seed']); last = -1
@@ -16,7 +22,7 @@ def one(a):
             last = g.turn
             if g.turn in ts:
                 for k in range(tries):
-                    n, seat = g.clone(), g.active; b = B.Bot(seat, level, random.Random(m['seed'] * 1000 + g.turn * 10 + k)); b.clock = patience.Patience(level); b.clock.begin()
+                    n, seat = g.clone(), g.active; b = B.Bot(seat, spec(level), random.Random(m['seed'] * 1000 + g.turn * 10 + k)); b.clock = patience.Patience(level.partition(':')[0]); b.clock.begin()
                     did, c0, big = [], time.process_time(), 0
                     while not n.over and n.turn == last:
                         c = time.process_time(); x = b.move(n); big = max(big, time.process_time() - c); did.append(tuple(x)); n.blind = False; n.do(x)

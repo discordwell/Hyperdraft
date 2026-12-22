@@ -1,0 +1,226 @@
+######## builder (first) v compleated, seed 50004: builder wins, killed, 10 half-turns
+-- 0 d BUILDER hp 20 v 20 mats (1, 1, 0, 0, 0) hand Crafting Table, Wolf Pack, Chest, Steve's Helper, Alex's Scout
+     mine -|-|- [7:Bed/6]  theirs -|-|- [7:Bed/6]
+     > Play Alex's Scout in the cave; Mine the forest yourself: 2 wood; Play Steve's Helper in the hills; Alex's Scout mines the cave: 1 stone, 1 iron, 1 redstone; Play Wolf Pack in the hills; Wolf Pack strikes their base down the hills (Bed 6 → 3); end
+-- 1 d COMPLEATED hp 20 v 20 mats (2, 2, 0, 0, 0) hand Vorinclex, Atraxa, Sheoldred, Disfigure, Compleated Villager, Putrefy
+     mine -|-|- [7:Bed/3]  theirs -|Steve's Helper 1/3,Wolf Pack 3/3|Alex's Scout 2/1 [7:Bed/6]
+     > Mine the cave yourself: 1 iron, 1 redstone; Play Disfigure on their Alex's Scout (Alex's Scout 1 → 0); Play Putrefy on their Wolf Pack (Wolf Pack 3 → 0); end
+-- 2 d BUILDER hp 20 v 20 mats (0, 1, 0, 1, 0) hand Crafting Table, Chest, Villager Mason
+     mine -|Steve's Helper 1/3|- [7:Bed/6]  theirs -|-|- [7:Bed/3]
+     > Mine the forest yourself: 3 wood; Play Chest on the middle hills square of your base; Play Villager Mason in the cave; Villager Mason: a Wall on the front hills square of your base; Steve's Helper strikes their base down the hills (Bed 3 → 2); end
+-- 3 d COMPLEATED hp 20 v 20 mats (1, 1, 0, 0, 0) hand Vorinclex, Atraxa, Sheoldred, Compleated Villager, Phyrexian Walker
+     mine -|-|- [7:Bed/2]  theirs -|Steve's Helper 1/3|Villager Mason 1/3 [1:Wall/4,4:Chest/3,7:Bed/6]
+     > Mine the cave yourself: 1 iron, 2 redstone; end
+-- 4 N BUILDER hp 20 v 20 mats (0, 0, 0, 1, 0) hand Crafting Table, Crafting Table, Panda Forager
+     mine -|Steve's Helper 1/3|Villager Mason 1/3 [1:Wall/4,4:Chest/3,7:Bed/6]  theirs -|-|- [7:Bed/2]
+     > Mine the forest yourself: 4 wood; Play Panda Forager in the cave; Steve's Helper strikes their base down the hills (Bed 2 → 1); Villager Mason mines the cave: 1 stone, 1 iron, 1 redstone; Play Crafting Table on the back cave square of your base; Craft an Iron Sword for 1 wood, 1 iron: your strike deals 5; end
+-- 5 N COMPLEATED hp 20 v 20 mats (1, 1, 1, 2, 0) hand Vorinclex, Atraxa, Sheoldred, Compleated Villager, Phyrexian Walker, Compleated Steve
+     mine -|-|- [7:Bed/1]  theirs -|Steve's Helper 1/3|Villager Mason 1/3,Panda Forager 2/4 [1:Wall/4,4:Chest/3,7:Bed/6,8:Crafting Table/3]
+     > Play Compleated Steve on the front forest square of their base; Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Play Sheoldred, the Whispering One on the middle forest square of their base; end
+-- 6 N BUILDER hp 16 v 20 mats (0, 1, 0, 2, 0) hand Crafting Table, Villager Mason, Snow Golem
+     mine -|Steve's Helper 1/3|Villager Mason 1/3,Panda Forager 2/4 [0:Compleated Steve/3!,1:Wall/4,3:Sheoldred/5!,4:Chest/3,7:Bed/6,8:Crafting Table/3]  theirs -|-|- [7:Bed/1]
+     > You strike their Sheoldred, the Whispering One (Sheoldred, the Whispering One 5 → 0; your health 16 → 12); Steve's Helper strikes their base down the hills (Bed 1 → 0); Villager Mason mines the cave: 1 stone, 1 iron, 1 redstone; Play Snow Golem in the cave; Panda Forager strikes their base down the cave (their health 20 → 18); end
+-- 7 N COMPLEATED hp 18 v 12 mats (0, 0, 0, 2, 1) hand Vorinclex, Atraxa, Compleated Villager, Phyrexian Walker, Mycosynth Garden
+     mine -|-|- []  theirs -|Steve's Helper 1/3|Villager Mason 1/3,Panda Forager 2/4,Snow Golem 2/5 [0:Compleated Steve/3!,1:Wall/4,4:Chest/3,7:Bed/6,8:Crafting Table/3]
+     > Compleated Steve strikes the other player (their health 12 → 10; their oil 0 → 2); Mine the hills yourself: 2 stone; Play Mycosynth Garden on the back forest square of your base; end
+-- 8 d BUILDER hp 10 v 18 oil 2 v 0 mats (0, 0, 1, 3, 0) hand Crafting Table, Villager Mason, Chest, Wolf Pack
+     mine -|Steve's Helper 1/3|Villager Mason 1/3,Panda Forager 2/4,Snow Golem 2/5 [0:Compleated Steve/3!,1:Wall/4,4:Chest/3,7:Bed/6,8:Crafting Table/3]  theirs -|-|- [6:Mycosynth Garden/4]
+     > You strike their Compleated Steve (Compleated Steve 3 → 0; your health 10 → 7; your oil 2 → 3); Steve's Helper mines the hills: 1 wood, 2 stone; Play Wolf Pack in the cave; Wolf Pack strikes their base down the cave (their health 18 → 13); Panda Forager mines the cave: 1 wood, 1 iron, 1 redstone; Play Crafting Table on the middle cave square of your base; Snow Golem strikes their base down the cave (th
+-- 9 d COMPLEATED hp 10 v 7 oil 0 v 3 mats (0, 0, 0, 1, 1) hand Vorinclex, Atraxa, Compleated Villager, Phyrexian Walker, Glissa
+     mine -|-|- [6:Mycosynth Garden/4]  theirs -|Steve's Helper 1/3|Villager Mason 1/3,Panda Forager 2/4,Snow Golem 2/5,Wolf Pack 5/3 [1:Wall/4,4:Chest/3,5:Crafting Table/3,7:Bed/6,8:Crafting Table/3]
+     > Mine the hills yourself: 2 stone, 1 iron; Play Phyrexian Walker in the cave; end
+-- 10 d BUILDER hp 7 v 10 oil 3 v 0 mats (0, 2, 1, 4, 0) hand Villager Mason, Chest, Village Watchtower, Village Watchtower
+     mine -|Steve's Helper 1/3|Villager Mason 1/3,Panda Forager 2/4,Snow Golem 2/5,Wolf Pack 5/3 [1:Wall/4,4:Chest/3,5:Crafting Table/3,7:Bed/6,8:Crafting Table/3]  theirs -|-|Phyrexian Walker 1/4 [6:Mycosynth Garden/4]
+     > Snow Golem strikes their Phyrexian Walker (Phyrexian Walker 4 → 2; your Snow Golem 5 → 4); You strike their base down the hills (their health 10 → 5); Wolf Pack strikes their base down the cave (their health 5 → 0; you win)
+   hp at end [7, 0]
+######## compleated (first) v builder, seed 50005: builder wins, killed, 19 half-turns
+-- 0 d COMPLEATED hp 20 v 20 mats (1, 1, 0, 0, 0) hand Vorinclex, Vorinclex, Sheoldred, Putrefy, Glistening Oil
+     mine -|-|- [7:Bed/6]  theirs -|-|- [7:Bed/6]
+     > Mine the cave yourself: 1 iron, 1 redstone; end
+-- 1 d BUILDER hp 20 v 20 mats (2, 2, 0, 0, 0) hand Village Watchtower, Furnace, Farm Plot, Iron Golem, Alex's Scout, Village Reinforcements
+     mine -|-|- [7:Bed/6]  theirs -|-|- [7:Bed/6]
+     > Play Alex's Scout in the cave; Alex's Scout mines the cave: 1 stone, 1 iron, 1 redstone; Mine the forest yourself: 2 wood; Play Village Reinforcements in the hills; end
+-- 2 d COMPLEATED hp 20 v 20 mats (1, 1, 1, 1, 0) hand Vorinclex, Vorinclex, Sheoldred, Putrefy, Glistening Oil, Glistening Oil
+     mine -|-|- [7:Bed/6]  theirs -|Village Guard 2/3,Village Guard 2/3|Alex's Scout 2/1 [7:Bed/6]
+     > Mine the cave yourself: 1 iron, 2 redstone; Play Glistening Oil on their Alex's Scout; end
+-- 3 d BUILDER hp 20 v 20 mats (1, 2, 0, 1, 0) hand Village Watchtower, Furnace, Farm Plot, Iron Golem, Panda Forager
+     mine -|Village Guard 2/3,Village Guard 2/3|- [7:Bed/6]  theirs -|-|Alex's Scout 2/1 [7:Bed/6]
+     > Mine the forest yourself: 3 wood; Play Panda Forager in the cave; Hills Village Guard 1 strikes their base down the hills (Bed 6 → 4); Hills Village Guard 2 strikes their base down the hills (Bed 4 → 2); Play Village Watchtower on the back cave square of your base; end
+-- 4 N COMPLEATED hp 20 v 20 mats (0, 1, 2, 2, 0) hand Vorinclex, Vorinclex, Sheoldred, Putrefy, Glistening Oil, Putrefy
+     mine -|-|- [7:Bed/2]  theirs -|Village Guard 2/3,Village Guard 2/3|Panda Forager 2/4 [7:Bed/6,8:Village Watchtower/5]
+     > Play Sheoldred, the Whispering One in the hills; Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Play Putrefy on their Panda Forager (Panda Forager 4 → 0); end
+-- 5 N BUILDER hp 18 v 20 mats (1, 0, 0, 1, 0) hand Furnace, Farm Plot, Iron Golem, Villager Mason
+     mine -|Village Guard 2/3,Village Guard 2/3|- [7:Bed/6,8:Village Watchtower/5]  theirs -|Sheoldred 4/5|- [7:Bed/2]
+     > Mine the hills yourself: 2 stone; Play Villager Mason in the cave; Villager Mason: a Wall on the front hills square of your base; Hills Village Guard 1 steps from the hills to the forest; Hills Village Guard steps from the hills to the forest; end
+-- 6 N COMPLEATED hp 20 v 18 mats (0, 1, 0, 1, 1) hand Vorinclex, Vorinclex, Glistening Oil, Putrefy, Sangromancer
+     mine -|Sheoldred 4/5|- [7:Bed/2]  theirs Village Guard 2/3,Village Guard 2/3|-|Villager Mason 1/3 [1:Wall/4,7:Bed/6,8:Village Watchtower/5]
+     > Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Sheoldred, the Whispering One strikes the other player in the hills (their health 18 → 14); Play Sangromancer on the middle forest square of their base; end
+-- 7 N BUILDER hp 12 v 20 mats (0, 1, 0, 1, 0) hand Furnace, Farm Plot, Iron Golem, Steve's Helper
+     mine Village Guard 2/3,Village Guard 2/3|-|Villager Mason 1/3 [1:Wall/4,3:Sangromancer/3!,7:Bed/6,8:Village Watchtower/5]  theirs -|Sheoldred 4/5|- [7:Bed/2]
+     > Mine the hills yourself: 2 stone, 1 iron; Villager Mason mines the cave: 1 stone, 1 iron, 1 redstone; Play Iron Golem in the cave; Forest Village Guard 1 strikes their base down the forest (their health 20 → 18); Play Furnace on the front forest square of your base; Forest Village Guard 2 steps from the forest to the hills; end
+-- 8 d COMPLEATED hp 20 v 12 mats (0, 1, 0, 2, 2) hand Vorinclex, Vorinclex, Glistening Oil, Putrefy, Phyrexian Arena
+     mine -|Sheoldred 4/5|- [7:Bed/2]  theirs Village Guard 2/3|Village Guard 2/3|Villager Mason 1/3,Iron Golem 5/7 [0:Furnace/4,1:Wall/4,3:Sangromancer/3!,7:Bed/6,8:Village Watchtower/5]
+     > Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Play Putrefy on their Iron Golem (Iron Golem 7 → 0); Sangromancer strikes the other player (their health 12 → 9); Sheoldred, the Whispering One strikes their hills Village Guard (hills Village Guard 3 → 0; Wall 4 → 3; your Sheoldred, the Whispering One 5 → 3); end
+-- 9 d BUILDER hp 7 v 20 mats (0, 1, 0, 2, 0) hand Farm Plot, Steve's Helper, Crafting Table
+     mine Village Guard 2/3|-|Villager Mason 1/3 [0:Furnace/4,1:Wall/3,3:Sangromancer/3!,7:Bed/6,8:Village Watchtower/5]  theirs -|Sheoldred 4/3|- [7:Bed/2]
+     > Mine the forest yourself: 4 wood; Play Steve's Helper in the forest; Village Guard strikes their base down the forest (their health 20 → 18); Villager Mason mines the cave: 1 stone, 1 iron, 1 redstone; Craft an Iron Sword for 1 wood, 2 iron: your strike deals 3; Play Crafting Table on the middle hills square of your base; Play Farm Plot on the middle cave square of your base; end
+-- 10 d COMPLEATED hp 20 v 7 mats (0, 1, 0, 3, 3) hand Vorinclex, Vorinclex, Glistening Oil, Phyrexian Arena, Compleated Steve
+     mine -|Sheoldred 4/3|- [7:Bed/2]  theirs Village Guard 2/3,Steve's Helper 1/3|-|Villager Mason 1/3 [0:Furnace/4,1:Wall/3,3:Sangromancer/3!,4:Crafting Table/3,5:Farm Plot/4,7:Bed/6,8:Village Watchtower/5]
+     > Sangromancer strikes their Crafting Table (Crafting Table 3 → 0); Mine the forest yourself: 2 wood; Sheoldred, the Whispering One strikes their base down the hills (Bed 6 → 5; Wall 3 → 0); end
+-- 11 d BUILDER hp 7 v 20 mats (0, 1, 1, 3, 0) hand Chest
+     mine Village Guard 2/3,Steve's Helper 1/3|-|Villager Mason 1/3 [0:Furnace/4,3:Sangromancer/3!,5:Farm Plot/4,7:Bed/5,8:Village Watchtower/5]  theirs -|Sheoldred 4/3|- [7:Bed/2]
+     > You strike their base down the hills (Bed 2 → 0; their health 20 → 19); Steve's Helper mines the forest: 5 wood; Play Chest on the back forest square of your base; Village Guard strikes their base down the forest (their health 19 → 17); Villager Mason mines the cave: 1 stone, 1 iron, 1 redstone; Craft a Torch on the front hills square of your base for 1 wood; Craft a Torch in the forest for 1 wood; Craft
+-- 12 N COMPLEATED hp 19 v 7 mats (2, 1, 0, 3, 3) hand Vorinclex, Vorinclex, Glistening Oil, Phyrexian Arena, Compleated Steve, Phyrexian Walker
+     mine -|Sheoldred 4/3|- []  theirs Village Guard 2/3,Steve's Helper 1/3|-|Villager Mason 1/3 [0:Furnace/4,1:Torch/1,3:Sangromancer/3!,4:Wall/4,5:Farm Plot/4,6:Chest/3,7:Bed/5,8:Village Watchtower/5]
+     > Sangromancer strikes their Chest (Chest 3 → 0); Play Compleated Steve on the back forest square of their base; Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Play Phyrexian Arena on the back hills square of your base; Sheoldred, the Whispering One strikes the other player in the hills (their health 7 → 3); end
+-- 13 N BUILDER hp 3 v 19 mats (0, 0, 4, 4, 0) hand Beacon
+     mine Village Guard 2/3,Steve's Helper 1/3|-|Villager Mason 1/3 [0:Furnace/4,1:Torch/1,3:Sangromancer/3!,4:Wall/4,5:Farm Plot/4,6:Compleated Steve/3!,7:Bed/5,8:Village Watchtower/5]  theirs -|Sheoldred 4/3|- [7:Phyrexian Arena/4]
+     > You strike their Sheoldred, the Whispering One (Sheoldred, the Whispering One 3 → 0; their health 19 → 20; you wake in the Bed at 20); Play Beacon on the back hills square of your base; Village Guard strikes their Compleated Steve (Compleated Steve 3 → 0; your Village Guard 3 → 1); Villager Mason strikes their base down the cave (their health 20 → 18); Steve's Helper mines the forest: 5 wood; Craft a
+-- 14 N COMPLEATED hp 16 v 20 mats (1, 1, 1, 5, 4) hand Vorinclex, Vorinclex, Glistening Oil, Phyrexian Walker, Atraxa
+     mine -|-|- [7:Phyrexian Arena/4]  theirs Village Guard 3/1,Steve's Helper 2/3|-|Villager Mason 2/3 [0:Furnace/4,1:Torch/1,3:Sangromancer/3!,4:Wall/4,5:Farm Plot/4,7:Beacon/6,8:Village Watchtower/5]
+     > You strike out the torch in the forest; Play Atraxa, Grand Unifier in the forest; Sangromancer strikes the other player (their health 20 → 17); Play Phyrexian Walker in the forest; end
+-- 15 N BUILDER hp 19 v 16 mats (4, 0, 1, 3, 0) hand Village Reinforcements
+     mine Village Guard 3/3,Steve's Helper 2/3|-|Villager Mason 2/3 [0:Furnace/4,1:Torch/1,3:Sangromancer/3!,4:Wall/4,5:Farm Plot/4,7:Beacon/6,8:Village Watchtower/5]  theirs Atraxa 5/5,Phyrexian Walker 1/4|-|- [7:Phyrexian Arena/4]
+     > Play Village Reinforcements in the cave; end
+-- 16 d COMPLEATED hp 14 v 19 mats (1, 1, 1, 4, 3) hand Vorinclex, Vorinclex, Glistening Oil, Compleated Villager, Sangromancer, Compleated Villager, Mycosynth Garden
+     mine Atraxa 5/5,Phyrexian Walker 1/4|-|- [7:Phyrexian Arena/4]  theirs Village Guard 3/3,Steve's Helper 2/3|-|Villager Mason 2/3,Village Guard 3/3,Village Guard 3/3 [0:Furnace/4,1:Torch/1,3:Sangromancer/3!,4:Wall/4,5:Farm Plot/4,7:Beacon/6,8:Village Watchtower/5]
+     > Mine the hills yourself: 2 stone; Play Mycosynth Garden on the back cave square of your base; Atraxa, Grand Unifier strikes their Steve's Helper (Steve's Helper 3 → 0; Furnace 4 → 2; their oil 0 → 1; your Atraxa, Grand Unifier 5 → 3; your health 14 → 15); Sangromancer strikes the other player (their health 19 → 16); Phyrexian Walker strikes their forest Village Guard (forest Village Guard 3 → 2; 
+-- 17 d BUILDER hp 18 v 15 oil 1 v 0 mats (2, 0, 0, 3, 0) hand Iron Golem
+     mine -|-|Villager Mason 2/3,Village Guard 3/3,Village Guard 3/3 [0:Furnace/2,1:Torch/1,3:Sangromancer/3!,4:Wall/4,5:Farm Plot/4,7:Beacon/6,8:Village Watchtower/5]  theirs Village Guard 2/2,Atraxa 5/3,Phyrexian Walker 1/1|-|- [7:Phyrexian Arena/4,8:Mycosynth Garden/4]
+     > Villager Mason mines the cave: 1 stone, 1 iron, 1 redstone; Play Iron Golem in the cave; Cave Village Guard 1 strikes their base down the cave (Mycosynth Garden 4 → 1); Cave Village Guard 2 strikes their base down the cave (Mycosynth Garden 1 → 0; their health 15 → 13); You strike their Sangromancer (Sangromancer 3 → 0; your health 18 → 15); end
+-- 18 d COMPLEATED hp 11 v 15 oil 0 v 1 mats (1, 1, 1, 2, 3) hand Vorinclex, Vorinclex, Compleated Villager, Sangromancer, Compleated Villager, Atraxa
+     mine Village Guard 2/2,Atraxa 5/3,Phyrexian Walker 1/1|-|- [7:Phyrexian Arena/4]  theirs -|-|Villager Mason 2/3,Village Guard 3/3,Village Guard 3/3,Iron Golem 6/7 [0:Furnace/2,1:Torch/1,4:Wall/4,5:Farm Plot/4,7:Beacon/6,8:Village Watchtower/5]
+     > Atraxa, Grand Unifier strikes their base down the forest (Furnace 2 → 0; their health 15 → 12); Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Phyrexian Walker strikes their Iron Golem (Iron Golem 7 → 6; your Phyrexian Walker 1 → 0); Village Guard strikes their Iron Golem (Iron Golem 6 → 4; your Village Guard 2 → 0); end
+-- 19 d BUILDER hp 14 v 11 oil 1 v 0 mats (2, 0, 0, 4, 0) hand Snow Golem
+     mine -|-|Villager Mason 2/3,Village Guard 3/3,Village Guard 3/3,Iron Golem 6/6 [1:Torch/1,4:Wall/4,5:Farm Plot/4,7:Beacon/6,8:Village Watchtower/5]  theirs Atraxa 5/3|-|- [7:Phyrexian Arena/4]
+     > You strike their base down the forest (their health 11 → 8); Villager Mason strikes their base down the cave (their health 8 → 6); Iron Golem strikes their base down the cave (their health 6 → 0; you win)
+   hp at end [0, 14]
+######## builder (first) v compleated, seed 50006: builder wins, killed, 14 half-turns
+-- 0 d BUILDER hp 20 v 20 mats (1, 1, 0, 0, 0) hand Beacon, Village Watchtower, Crafting Table, Steve's Helper, Panda Forager
+     mine -|-|- [7:Bed/6]  theirs -|-|- [7:Bed/6]
+     > Mine the forest yourself: 2 wood; Play Panda Forager in the hills; Play Steve's Helper in the hills; end
+-- 1 d COMPLEATED hp 20 v 20 mats (2, 2, 0, 0, 0) hand Sangromancer, Atraxa, Disfigure, Putrefy, Mycosynth Garden, Glistening Oil
+     mine -|-|- [7:Bed/6]  theirs -|Panda Forager 2/4,Steve's Helper 1/3|- [7:Bed/6]
+     > Mine the cave yourself: 1 iron, 1 redstone; Play Mycosynth Garden on the back forest square of your base; end
+-- 2 d BUILDER hp 20 v 20 mats (0, 1, 0, 0, 0) hand Beacon, Village Watchtower, Crafting Table, Crafting Table
+     mine -|Panda Forager 2/4,Steve's Helper 1/3|- [7:Bed/6]  theirs -|-|- [6:Mycosynth Garden/4,7:Bed/6]
+     > Panda Forager strikes their base down the hills (Bed 6 → 4); Mine the forest yourself: 3 wood; Steve's Helper mines the hills: 1 wood, 2 stone; Play Village Watchtower on the middle hills square of your base; Craft a Torch in the cave for 1 wood; Play Crafting Table on the back forest square of your base; end
+-- 3 d COMPLEATED hp 20 v 20 mats (2, 0, 1, 0, 0) hand Sangromancer, Atraxa, Disfigure, Putrefy, Glistening Oil, Phyrexian Crusader
+     mine -|-|- [6:Mycosynth Garden/4,7:Bed/4]  theirs -|Panda Forager 2/4,Steve's Helper 1/3|- [4:Village Watchtower/5,6:Crafting Table/3,7:Bed/6]
+     > Mine the cave yourself: 1 iron, 2 redstone; Play Putrefy on their Panda Forager (Panda Forager 4 → 0; their oil 0 → 1); end
+-- 4 N BUILDER hp 20 v 20 oil 1 v 0 mats (1, 1, 0, 0, 0) hand Beacon, Crafting Table, Iron Golem
+     mine -|Steve's Helper 1/3|- [4:Village Watchtower/5,6:Crafting Table/3,7:Bed/6]  theirs -|-|- [6:Mycosynth Garden/4,7:Bed/4]
+     > Mine the cave yourself: 1 iron, 1 redstone; Craft an Iron Sword for 1 wood, 1 iron: your strike deals 5; Steve's Helper steps from the hills to the cave; end
+-- 5 N COMPLEATED hp 20 v 20 oil 0 v 1 mats (2, 0, 1, 1, 0) hand Sangromancer, Atraxa, Disfigure, Glistening Oil, Phyrexian Crusader, Phyrexian Crusader
+     mine -|-|- [6:Mycosynth Garden/4,7:Bed/4]  theirs -|-|Steve's Helper 1/3 [4:Village Watchtower/5,6:Crafting Table/3,7:Bed/6]
+     > Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Play Atraxa, Grand Unifier on the front forest square of their base; Play Phyrexian Crusader on the middle forest square of their base; end
+-- 6 N BUILDER hp 20 v 20 oil 1 v 0 mats (0, 1, 0, 1, 0) hand Beacon, Crafting Table, Iron Golem, Iron Door
+     mine -|-|Steve's Helper 1/3 [0:Atraxa/5!,3:Phyrexian Crusader/3!,4:Village Watchtower/5,6:Crafting Table/3,7:Bed/6]  theirs -|-|- [6:Mycosynth Garden/4,7:Bed/4]
+     > You strike their base down the hills (Bed 4 → 0; their health 20 → 19); Steve's Helper mines the cave: 1 wood, 1 iron, 2 redstone; Play Crafting Table on the back cave square of your base; end
+-- 7 N COMPLEATED hp 19 v 20 oil 0 v 1 mats (0, 0, 0, 2, 0) hand Sangromancer, Disfigure, Glistening Oil, Phyrexian Crusader, Glistening Oil, Disfigure, Phyrexian Arena, Atraxa
+     mine -|-|- [6:Mycosynth Garden/4]  theirs -|-|Steve's Helper 1/3 [0:Atraxa/5!,3:Phyrexian Crusader/3!,4:Village Watchtower/5,6:Crafting Table/3,7:Bed/6,8:Crafting Table/3]
+     > Mine the forest yourself: 2 wood; Phyrexian Crusader strikes the other player (their health 20 → 18; their oil 1 → 3); Atraxa, Grand Unifier strikes the other player (their health 18 → 13); end
+-- 8 d BUILDER hp 13 v 19 oil 3 v 0 mats (0, 1, 1, 3, 0) hand Beacon, Iron Golem, Iron Door, Farm Plot
+     mine -|-|Steve's Helper 1/3 [0:Atraxa/5!,3:Phyrexian Crusader/3!,4:Village Watchtower/5,6:Crafting Table/3,7:Bed/6,8:Crafting Table/3]  theirs -|-|- [6:Mycosynth Garden/4]
+     > You strike their base down the forest (Mycosynth Garden 4 → 0; their health 19 → 18); Steve's Helper mines the cave: 1 wood, 1 iron, 2 redstone; Play Iron Golem in the forest; Craft a Torch on the front hills square of your base for 1 wood; end
+-- 9 d COMPLEATED hp 18 v 13 oil 0 v 3 mats (2, 0, 0, 2, 0) hand Sangromancer, Disfigure, Glistening Oil, Phyrexian Crusader, Glistening Oil, Disfigure, Phyrexian Arena, Atraxa, Compleated Villager
+     mine -|-|- []  theirs Iron Golem 5/7|-|Steve's Helper 1/3 [0:Atraxa/5!,1:Torch/1,3:Phyrexian Crusader/3!,4:Village Watchtower/5,6:Crafting Table/3,7:Bed/6,8:Crafting Table/3]
+     > Phyrexian Crusader strikes the other player (their health 13 → 11; their oil 3 → 5); Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Play Phyrexian Arena on the back forest square of your base; Atraxa, Grand Unifier strikes the other player (their health 11 → 6); end
+-- 10 d BUILDER hp 6 v 18 oil 5 v 0 mats (0, 0, 0, 5, 0) hand Beacon, Iron Door, Farm Plot, Wolf Pack
+     mine Iron Golem 5/7|-|Steve's Helper 1/3 [0:Atraxa/5!,1:Torch/1,3:Phyrexian Crusader/3!,4:Village Watchtower/5,6:Crafting Table/3,7:Bed/6,8:Crafting Table/3]  theirs -|-|- [6:Phyrexian Arena/4]
+     > You strike their base down the forest (Phyrexian Arena 4 → 0; their health 18 → 17); Iron Golem strikes their base down the forest (their health 17 → 12); Steve's Helper mines the cave: 1 wood, 1 iron, 2 redstone; Play Wolf Pack in the forest; Wolf Pack strikes their Phyrexian Crusader (Phyrexian Crusader 3 → 0; your Wolf Pack 3 → 1); end
+-- 11 d COMPLEATED hp 12 v 6 oil 0 v 5 mats (1, 0, 0, 4, 1) hand Sangromancer, Disfigure, Glistening Oil, Phyrexian Crusader, Glistening Oil, Disfigure, Atraxa, Compleated Villager, Phyrexian Walker
+     mine -|-|- []  theirs Iron Golem 5/7,Wolf Pack 3/1|-|Steve's Helper 1/3 [0:Atraxa/5!,1:Torch/1,4:Village Watchtower/5,6:Crafting Table/3,7:Bed/6,8:Crafting Table/3]
+     > Mine the hills yourself: 2 stone; Play Phyrexian Walker in the forest; Atraxa, Grand Unifier strikes the other player (their health 6 → 1); end
+-- 12 N BUILDER hp 1 v 12 oil 5 v 0 mats (0, 0, 0, 7, 0) hand Beacon, Iron Door, Farm Plot, Steve's Helper
+     mine Iron Golem 5/7,Wolf Pack 3/1|-|Steve's Helper 1/3 [0:Atraxa/5!,1:Torch/1,4:Village Watchtower/5,6:Crafting Table/3,7:Bed/6,8:Crafting Table/3]  theirs Phyrexian Walker 1/4|-|- []
+     > You strike their base down the hills (their health 12 → 7); Iron Golem strikes their Phyrexian Walker (Phyrexian Walker 4 → 0; your Iron Golem 7 → 6); Wolf Pack strikes their base down the forest (their health 7 → 4); Steve's Helper mines the cave: 1 wood, 1 iron, 2 redstone; Play Steve's Helper in the cave; end
+-- 13 N COMPLEATED hp 4 v 1 oil 0 v 5 mats (1, 1, 0, 4, 1) hand Sangromancer, Disfigure, Glistening Oil, Phyrexian Crusader, Glistening Oil, Disfigure, Atraxa, Compleated Villager, Compleated Steve
+     mine -|-|- []  theirs Iron Golem 5/6,Wolf Pack 3/1|-|Steve's Helper 1/3,Steve's Helper 1/3 [0:Atraxa/5!,1:Torch/1,4:Village Watchtower/5,6:Crafting Table/3,7:Bed/6,8:Crafting Table/3]
+     > Play Compleated Steve on the middle forest square of their base; Atraxa, Grand Unifier strikes the other player (they wake in the Bed at 20); Mine the forest yourself: 3 wood; Play Compleated Villager in the forest; Play Glistening Oil on their Wolf Pack; end
+-- 14 N BUILDER hp 20 v 4 oil 5 v 0 mats (0, 0, 1, 9, 0) hand Beacon, Iron Door, Farm Plot, Alex's Scout
+     mine Iron Golem 5/6|-|Steve's Helper 1/3,Steve's Helper 1/3 [0:Atraxa/5!,1:Torch/1,3:Compleated Steve/3!,4:Village Watchtower/5,6:Crafting Table/3,8:Crafting Table/3]  theirs Wolf Pack 3/1,Compleated Villager 1/2|-|- []
+     > Iron Golem strikes their Wolf Pack (Wolf Pack 1 → 0; their health 4 → 0; your Iron Golem 6 → 3; you win)
+   hp at end [20, 0]
+######## compleated (first) v builder, seed 50006: builder wins, killed, 13 half-turns
+-- 0 d COMPLEATED hp 20 v 20 mats (1, 1, 0, 0, 0) hand Vorinclex, Glistening Oil, Disfigure, Compleated Villager, Phyrexian Walker
+     mine -|-|- [7:Bed/6]  theirs -|-|- [7:Bed/6]
+     > Play Compleated Villager in the cave; Mine the cave yourself: 1 iron, 1 redstone; Play Phyrexian Walker in the hills; end
+-- 1 d BUILDER hp 20 v 20 mats (2, 2, 0, 0, 0) hand Iron Golem, Alex's Scout, Crafting Table, Furnace, Chest, Village Watchtower
+     mine -|-|- [7:Bed/6]  theirs -|Phyrexian Walker 1/4|Compleated Villager 1/2 [7:Bed/6]
+     > Play Chest on the back cave square of your base; Mine the forest yourself: 2 wood; Play Alex's Scout in the cave; Alex's Scout mines the cave: 1 stone, 1 iron, 1 redstone; Play Village Watchtower on the middle cave square of your base; end
+-- 2 d COMPLEATED hp 20 v 20 oil 0 v 1 mats (0, 0, 1, 1, 0) hand Vorinclex, Glistening Oil, Disfigure, Disfigure
+     mine -|Phyrexian Walker 1/4|- [7:Bed/6]  theirs -|-|Alex's Scout 2/1 [5:Village Watchtower/5,7:Bed/6,8:Chest/3]
+     > Mine the forest yourself: 2 wood; Play Glistening Oil on their Alex's Scout; Phyrexian Walker strikes their base down the hills (Bed 6 → 5); Craft a Torch in the hills for 1 wood; end
+-- 3 d BUILDER hp 20 v 20 oil 1 v 0 mats (0, 0, 1, 1, 0) hand Iron Golem, Crafting Table, Furnace, Snow Golem, Snow Golem
+     mine -|-|- [5:Village Watchtower/5,7:Bed/5,8:Chest/3]  theirs -|Phyrexian Walker 1/4|Alex's Scout 2/1 [7:Bed/6]
+     > Mine the hills yourself: 2 stone; Play Snow Golem in the hills; end
+-- 4 N COMPLEATED hp 20 v 20 oil 0 v 1 mats (0, 0, 1, 0, 0) hand Vorinclex, Disfigure, Disfigure, Sangromancer
+     mine -|Phyrexian Walker 1/4|- [7:Bed/6]  theirs -|Snow Golem 2/5|- [5:Village Watchtower/5,7:Bed/5,8:Chest/3]
+     > Mine the cave yourself: 1 iron, 2 redstone; Play Sangromancer in the forest; end
+-- 5 N BUILDER hp 20 v 20 oil 1 v 0 mats (0, 0, 1, 1, 0) hand Iron Golem, Crafting Table, Furnace, Snow Golem, Village Watchtower, Crafting Table
+     mine -|Snow Golem 2/5|- [5:Village Watchtower/5,7:Bed/5,8:Chest/3]  theirs Sangromancer 3/3|Phyrexian Walker 1/4|- [7:Bed/6]
+     > Mine the hills yourself: 2 stone, 1 iron; Play Iron Golem in the cave; Snow Golem strikes their Phyrexian Walker (Phyrexian Walker 4 → 2; your Snow Golem 5 → 4); end
+-- 6 N COMPLEATED hp 20 v 20 oil 0 v 1 mats (0, 0, 1, 1, 0) hand Vorinclex, Disfigure, Disfigure, Sheoldred
+     mine Sangromancer 3/3|Phyrexian Walker 1/2|- [7:Bed/6]  theirs -|Snow Golem 2/4|Iron Golem 5/7 [5:Village Watchtower/5,7:Bed/5,8:Chest/3]
+     > Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Play Sheoldred, the Whispering One in the forest; Sangromancer steps from the forest to the hills; end
+-- 7 N BUILDER hp 16 v 20 oil 1 v 0 mats (0, 1, 0, 1, 0) hand Crafting Table, Furnace, Snow Golem, Village Watchtower, Crafting Table, Farm Plot, Alex's Scout
+     mine -|Snow Golem 2/4|Iron Golem 5/7 [5:Village Watchtower/5,7:Bed/5,8:Chest/3]  theirs Sheoldred 4/5|Phyrexian Walker 1/2,Sangromancer 3/3|- [7:Bed/6]
+     > Mine the forest yourself: 3 wood; Play Alex's Scout in the hills; Alex's Scout mines the hills: 3 stone, 2 iron; Play Snow Golem in the hills; Iron Golem strikes their base down the cave (their health 20 → 15); Craft an Iron Sword for 1 wood, 2 iron: your strike deals 3; Play Crafting Table on the front cave square of your base; Hills Snow Golem 1 strikes their Sangromancer (Sangromancer 3 → 1; your hills 
+-- 8 d COMPLEATED hp 17 v 16 oil 0 v 1 mats (0, 0, 0, 1, 1) hand Vorinclex, Disfigure, Disfigure, Phyrexian Arena
+     mine Sheoldred 4/5|Phyrexian Walker 1/2,Sangromancer 3/1|- [7:Bed/6]  theirs -|Snow Golem 2/1,Alex's Scout 2/1,Snow Golem 2/5|Iron Golem 5/7 [2:Crafting Table/3,5:Village Watchtower/5,7:Bed/5,8:Chest/3]
+     > Mine the forest yourself: 3 wood; Sheoldred, the Whispering One strikes their base down the forest (their health 16 → 12); end
+-- 9 d BUILDER hp 8 v 17 oil 1 v 0 mats (0, 1, 0, 1, 0) hand Furnace, Village Watchtower, Crafting Table, Farm Plot, Steve's Helper, Panda Forager
+     mine -|Snow Golem 2/1,Alex's Scout 2/1,Snow Golem 2/5|Iron Golem 5/7 [2:Crafting Table/3,5:Village Watchtower/5,7:Bed/5,8:Chest/3]  theirs Sheoldred 4/5|Phyrexian Walker 1/2,Sangromancer 3/1|- [7:Bed/6]
+     > You strike their Sheoldred, the Whispering One (Sheoldred, the Whispering One 5 → 0; their health 17 → 18; your health 8 → 4); Iron Golem strikes their base down the cave (their health 18 → 13); Hills Snow Golem 2 strikes their Phyrexian Walker (Phyrexian Walker 2 → 0; their health 13 → 14; your hills Snow Golem 2 5 → 4); Hills Snow Golem 1 strikes their base down the hills (Bed 6 → 4); Alex's 
+-- 10 d COMPLEATED hp 14 v 4 oil 0 v 1 mats (3, 0, 0, 1, 1) hand Vorinclex, Disfigure, Disfigure, Phyrexian Arena, Carnophage
+     mine -|Sangromancer 3/1|- [7:Bed/4]  theirs -|Snow Golem 2/1,Alex's Scout 2/1,Snow Golem 2/4|Iron Golem 5/7 [0:Wall/6,1:Wall/6,2:Crafting Table/3,5:Village Watchtower/5,7:Bed/5,8:Chest/3]
+     > Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Play Phyrexian Arena on the middle hills square of your base; Sangromancer strikes their Alex's Scout (Alex's Scout 1 → 0; front hills Wall 6 → 4; your Sangromancer 1 → 0; your health 14 → 15); end
+-- 11 d BUILDER hp 4 v 15 oil 1 v 0 mats (0, 2, 2, 1, 0) hand Furnace, Village Watchtower, Crafting Table, Farm Plot, Steve's Helper, Panda Forager, Villager Mason, Beacon
+     mine -|Snow Golem 2/1,Snow Golem 2/4|Iron Golem 5/7 [0:Wall/6,1:Wall/4,2:Crafting Table/3,5:Village Watchtower/5,7:Bed/5,8:Chest/3]  theirs -|-|- [4:Phyrexian Arena/4,7:Bed/4]
+     > You strike their base down the hills (Bed 4 → 3; Phyrexian Arena 4 → 0); Play Beacon on the middle forest square of your base; Hills Snow Golem 1 strikes their base down the hills (Bed 3 → 0); Iron Golem strikes their base down the cave (their health 15 → 9); Hills Snow Golem 2 strikes their base down the hills (their health 9 → 6); end
+-- 12 N COMPLEATED hp 6 v 4 oil 0 v 1 mats (2, 0, 0, 3, 2) hand Vorinclex, Disfigure, Disfigure, Carnophage, Compleated Villager
+     mine -|-|- []  theirs -|Snow Golem 3/1,Snow Golem 3/4|Iron Golem 6/7 [0:Wall/6,1:Wall/4,2:Crafting Table/3,3:Beacon/6,5:Village Watchtower/5,7:Bed/5,8:Chest/3]
+     > Play Compleated Villager in the forest; Mine the hills yourself: 2 stone; Play Disfigure on their hills Snow Golem 1 (hills Snow Golem 1 1 → 0); end
+-- 13 N BUILDER hp 4 v 6 oil 1 v 0 mats (0, 2, 0, 0, 0) hand Furnace, Village Watchtower, Crafting Table, Farm Plot, Steve's Helper, Panda Forager, Villager Mason, Steve's Helper, Panda Forager
+     mine -|Snow Golem 3/4|Iron Golem 6/7 [0:Wall/6,1:Wall/4,2:Crafting Table/3,3:Beacon/6,5:Village Watchtower/5,7:Bed/5,8:Chest/3]  theirs Compleated Villager 1/2|-|- []
+     > Iron Golem strikes their base down the cave (their health 6 → 0; you win)
+   hp at end [0, 4]
+######## compleated (first) v builder, seed 50007: builder wins, killed, 12 half-turns
+-- 0 d COMPLEATED hp 20 v 20 mats (1, 1, 0, 0, 0) hand Phyrexian Arena, Glissa, Compleated Villager, Putrefy, Phyrexian Arena
+     mine -|-|- [7:Bed/6]  theirs -|-|- [7:Bed/6]
+     > Mine the cave yourself: 1 iron, 1 redstone; Play Compleated Villager in the cave; end
+-- 1 d BUILDER hp 20 v 20 mats (2, 2, 0, 0, 0) hand Villager Mason, Beacon, Panda Forager, Village Watchtower, Iron Golem, Crafting Table
+     mine -|-|- [7:Bed/6]  theirs -|-|Compleated Villager 1/2 [7:Bed/6]
+     > Play Panda Forager in the hills; Mine the forest yourself: 2 wood; Play Village Watchtower on the back cave square of your base; end
+-- 2 d COMPLEATED hp 20 v 20 oil 0 v 1 mats (0, 1, 1, 1, 0) hand Phyrexian Arena, Glissa, Putrefy, Phyrexian Arena, Mycosynth Garden
+     mine -|-|- [7:Bed/6]  theirs -|Panda Forager 2/4|- [7:Bed/6,8:Village Watchtower/5]
+     > Mine the forest yourself: 2 wood; Play Phyrexian Arena on the back forest square of your base; end
+-- 3 d BUILDER hp 20 v 20 oil 1 v 0 mats (1, 0, 0, 0, 0) hand Villager Mason, Beacon, Iron Golem, Crafting Table, Chest
+     mine -|Panda Forager 2/4|- [7:Bed/6,8:Village Watchtower/5]  theirs -|-|- [6:Phyrexian Arena/4,7:Bed/6]
+     > Mine the forest yourself: 3 wood; Play Chest on the middle hills square of your base; Panda Forager mines the hills: 1 wood, 2 stone; Play Villager Mason in the forest; Villager Mason: a Wall on the front forest square of your base; Play Crafting Table on the middle cave square of your base; end
+-- 4 N COMPLEATED hp 18 v 20 oil 0 v 1 mats (1, 1, 1, 1, 1) hand Glissa, Putrefy, Phyrexian Arena, Mycosynth Garden, Phyrexian Walker
+     mine -|-|- [6:Phyrexian Arena/4,7:Bed/6]  theirs Villager Mason 1/3|Panda Forager 2/4|- [0:Wall/4,4:Chest/3,5:Crafting Table/3,7:Bed/6,8:Village Watchtower/5]
+     > Play Phyrexian Arena on the middle forest square of your base; Mine the cave yourself: 1 iron, 2 redstone; Play Phyrexian Walker on the middle forest square of their base; Play Putrefy on their Panda Forager (Panda Forager 4 → 0); end
+-- 5 N BUILDER hp 20 v 18 oil 1 v 0 mats (1, 1, 0, 0, 0) hand Beacon, Iron Golem, Beacon, Village Reinforcements
+     mine Villager Mason 1/3|-|- [0:Wall/4,3:Phyrexian Walker/4!,4:Chest/3,5:Crafting Table/3,7:Bed/6,8:Village Watchtower/5]  theirs -|-|- [3:Phyrexian Arena/4,6:Phyrexian Arena/4,7:Bed/6]
+     > Mine the cave yourself: 1 iron, 1 redstone; Craft a Torch in the forest for 1 wood; Villager Mason mines the forest: 4 wood, 1 stone; Craft an Iron Sword for 1 wood, 1 iron: your strike deals 5; Craft a Wall on the back forest square of your base for 1 stone; Craft a Torch on the front hills square of your base for 1 wood; Craft a Wall on the front cave square of your base for 1 stone; Craft a Torch in the hil
+-- 6 N COMPLEATED hp 14 v 20 oil 0 v 1 mats (1, 1, 1, 2, 1) hand Glissa, Mycosynth Garden, Vorinclex
+     mine -|-|- [3:Phyrexian Arena/4,6:Phyrexian Arena/4,7:Bed/6]  theirs Villager Mason 1/3|-|- [0:Wall/4,1:Torch/1,2:Wall/6,3:Phyrexian Walker/4!,4:Chest/3,5:Crafting Table/3,6:Wall/6,7:Bed/6,8:Village Watchtower/5]
+     > Mine the hills yourself: 2 stone; Play Mycosynth Garden on the front forest square of your base; Phyrexian Walker strikes their Chest (Chest 3 → 2); end
+-- 7 N BUILDER hp 20 v 14 oil 1 v 0 mats (0, 0, 0, 1, 0) hand Beacon, Iron Golem, Beacon, Village Reinforcements, Steve's Helper, Villager Mason
+     mine Villager Mason 1/3|-|- [0:Wall/4,1:Torch/1,2:Wall/6,3:Phyrexian Walker/4!,4:Chest/2,5:Crafting Table/3,6:Wall/6,7:Bed/6,8:Village Watchtower/5]  theirs -|-|- [0:Mycosynth Garden/4,3:Phyrexian Arena/4,6:Phyrexian Arena/4,7:Bed/6]
+     > You strike their base down the forest (middle forest Phyrexian Arena 4 → 3; Mycosynth Garden 4 → 0); Villager Mason mines the forest: 4 wood, 1 stone; Play Villager Mason in the cave; Play Steve's Helper in the hills; end
+-- 8 d COMPLEATED hp 10 v 20 oil 0 v 1 mats (1, 1, 1, 1, 1) hand Glissa, Vorinclex, Putrefy
+     mine -|-|- [3:Phyrexian Arena/3,6:Phyrexian Arena/4,7:Bed/6]  theirs Villager Mason 1/3|Steve's Helper 1/3|Villager Mason 1/3 [0:Wall/4,1:Torch/1,2:Wall/6,3:Phyrexian Walker/4!,4:Chest/2,5:Crafting Table/3,6:Wall/6,7:Bed/6,8:Village Watchtower/5]
+     > Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Play Putrefy on their cave Villager Mason (cave Villager Mason 3 → 0); Phyrexian Walker strikes their Chest (Chest 2 → 1); end
+-- 9 d BUILDER hp 20 v 10 oil 1 v 0 mats (2, 0, 0, 1, 0) hand Beacon, Iron Golem, Beacon, Village Reinforcements, Furnace, Snow Golem
+     mine Villager Mason 1/3|Steve's Helper 1/3|- [0:Wall/4,1:Torch/1,2:Wall/6,3:Phyrexian Walker/4!,4:Chest/1,5:Crafting Table/3,6:Wall/6,7:Bed/6,8:Village Watchtower/5]  theirs -|-|- [3:Phyrexian Arena/3,6:Phyrexian Arena/4,7:Bed/6]
+     > You strike their base down the hills (Bed 6 → 1); Steve's Helper strikes their base down the hills (Bed 1 → 0); Villager Mason mines the forest: 4 wood, 1 stone; end
+-- 10 d COMPLEATED hp 6 v 20 oil 0 v 1 mats (1, 1, 1, 2, 2) hand Glissa, Vorinclex, Vorinclex
+     mine -|-|- [3:Phyrexian Arena/3,6:Phyrexian Arena/4]  theirs Villager Mason 1/3|Steve's Helper 1/3|- [0:Wall/4,1:Torch/1,2:Wall/6,3:Phyrexian Walker/4!,4:Chest/1,5:Crafting Table/3,6:Wall/6,7:Bed/6,8:Village Watchtower/5]
+     > Mine the cave yourself: 1 iron, 2 redstone, 1 diamond; Phyrexian Walker strikes their Chest (Chest 1 → 0); end
+-- 11 d BUILDER hp 20 v 6 oil 1 v 0 mats (6, 1, 0, 1, 0) hand Beacon, Iron Golem, Beacon, Village Reinforcements, Furnace, Snow Golem, Panda Forager
+     mine Villager Mason 1/3|Steve's Helper 1/3|- [0:Wall/4,1:Torch/1,2:Wall/6,3:Phyrexian Walker/4!,5:Crafting Table/3,6:Wall/6,7:Bed/6,8:Village Watchtower/5]  theirs -|-|- [3:Phyrexian Arena/3,6:Phyrexian Arena/4]
+     > You strike their base down the hills (their health 6 → 1); end
+   hp at end [-3, 20]
