@@ -1,7 +1,8 @@
 /** One draft from its first pack to its last match. The server's page says where it stands; this shows that part of it. */
-import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { DRAFT, doorOf } from '../../../../routes';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { DRAFT, doorOf, playOf } from '../../../../routes';
+import { Connect, drafterWords, Said } from '../../../Guest';
 import { BookSign } from '../../../kit/icons';
 import { TableError } from '../../../api';
 import { draft, keep, unkeep, whereOf, type Run } from './api';
@@ -17,14 +18,21 @@ export interface PartProps<R extends Run = Run> {
   /** Runs `ask`, shows the page it answers with, and gives it back; null when it did not work, which is said. */
   does: <T extends Run>(ask: Promise<T>) => Promise<T | null>;
   show: (run: Run) => void;
+  /** Where the person's AI has brought the run since, when one plays in their place: what it did here is shown first. */
+  coming?: Run | null;
 }
 
+const LOOK_MS = 2000;
+
 export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
+  const go = useNavigate();
   const [run, setRun] = useState<Run | null>(null);
+  const [coming, setComing] = useState<Run | null>(null);
   const [wrong, setWrong] = useState<string | null>(null);
   const [gone, setGone] = useState<string | null>(null);
   const show = useCallback((next: Run) => {
     setRun(next);
+    setComing(null);
     keep(next);
     setWrong(null);
   }, []);
@@ -48,22 +56,47 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
   }, [id, show]);
   useEffect(look, [look]);
 
+  // An AI drafts here and the person watches: look again and again at where it is.
+  const shown = useRef(run);
+  shown.current = run;
+  const watch = !!run?.guest;
+  const going = watch && run.phase !== 'over';
+  useEffect(() => {
+    if (!going) return;
+    let asked = false;
+    const timer = setInterval(() => {
+      if (asked || document.hidden) return;
+      asked = true;
+      draft.look(id).then((next) => {
+        const was = shown.current!;
+        setWrong(null);
+        if (was.phase === 'pick' && next.picks.made > was.picks.made) setComing(next);
+        else if (JSON.stringify(next) !== JSON.stringify(was)) show(next);
+      }, () => setWrong('The server does not answer. Trying again.')).finally(() => { asked = false; });
+    }, LOOK_MS);
+    return () => clearInterval(timer);
+  }, [going, id, show]);
+
   if (gone) return <main className="dr-gone"><h1>{gone}</h1><Link className="t-button t-main" to={doorOf('draft')}>A new draft</Link></main>;
+  if (watch && run.phase === 'play') return <Navigate replace to={playOf(run.matches[run.matches.length - 1].match)} />;
+  const guest = run?.guest;
   return (
     <>
       <header className="t-strip">
         <Link className="t-strip-name" to={doorOf('draft')}>Draft</Link>
-        <span className="t-strip-turn">{run && whereOf(run)}</span>
-        <span className="t-strip-said" role={wrong ? 'alert' : undefined}>{wrong}</span>
+        <span className="t-strip-turn">{guest?.name && `${guest.name}: `}{run && whereOf(run)}</span>
+        <span className="t-strip-said" role={wrong ? 'alert' : undefined}>{wrong ?? (going && guest?.name && !guest.here ? `${guest.name} has gone quiet. Tell it to go on in its own app.` : null)}</span>
         {wrong && !run && <button type="button" className="t-button" onClick={look}>Try again</button>}
         <Link className="t-button dr-wiki" to={`${DRAFT}/draft/wiki`} target="_blank">Wiki</Link>
         <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={onIntro}><BookSign /></button>
       </header>
       {run === null ? <span className="t-waiting dr-waiting" aria-label="Loading" />
-        : run.phase === 'pick' ? <Pick run={run} does={does} show={show} />
+        : run.phase === 'pick' ? <Pick run={run} does={does} show={show} coming={coming} />
           : run.phase === 'spoils' ? <Spoils run={run} does={does} show={show} />
             : run.phase === 'over' ? <Over run={run} />
               : <Build run={run} does={does} show={show} />}
+      {guest?.name && <Said guest={guest} watch />}
+      {guest && guest.name === null && <Connect words={drafterWords(guest.code)} onLeave={() => go(doorOf('draft'))} />}
     </>
   );
 }

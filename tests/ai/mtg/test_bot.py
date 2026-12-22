@@ -187,3 +187,14 @@ def test_it_keeps_its_last_blocker_home_from_a_land_that_wakes():
             PORT.apply(game, PORT.legal(game, d)[0])
         return Bot(me, "hard", random.Random(1)).decide(game, d, PORT).label
     assert attacks("Soulstone Sanctuary") == "No attack" and "Llanowar Elves" in attacks("Mountain")
+
+
+def test_at_one_life_it_keeps_its_blockers_home():
+    """A stranger's match: it counted on their flyer blocking its own, sent everything, and was dead on the next turn."""
+    theirs = ["Restless Cottage", "Soulstone Sanctuary", "Swamp", "Forest", "Forest", "Swamp", "Blooming Marsh", "Swamp"]
+    for flyer in ("Deep-Cavern Bat", "Qarsi Revenant"):
+        game, me, _ = lay({"life": 1, "board": ["Quantum Riddler", "Gene Pollinator", "Llanowar Elves"], "hand": []},
+                          {"life": 22, "board": [*theirs, flyer], "hand": ["Shoot the Sheriff"]}, at="begin_combat")
+        while (d := PORT.decision(game)).kind != "attack":
+            PORT.apply(game, PORT.legal(game, d)[0])
+        assert Bot(me, "hard", random.Random(1)).decide(game, d, PORT).label == "No attack"

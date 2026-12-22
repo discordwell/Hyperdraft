@@ -226,10 +226,31 @@ describe('the match as the client holds it', () => {
     expect(asked.filter((a) => a.startsWith('/preview'))).toHaveLength(2);
   });
 
-  it('says when a match is gone', async () => {
-    answers = [{ status: 410, detail: 'The rules have changed since this match began.' }];
+  // A deploy that changed the cards adds a step to a match whose page waits for nothing: it is your move (2026-12-22).
+  const updated = step(1, null, { kind: 'still', label: 'The game was updated' });
+  it('catches up when a look at a move says that the match has moved on', async () => {
+    answers = [page([step(0, null)], 'you'), { ok: false, reason: 'late' } as unknown as Page, page([updated], 'you')];
     const { result } = renderHook(() => useTable('x'));
     await later(0);
-    expect(result.current.gone).toBe('The rules have changed since this match began.');
+    await act(async () => { await result.current.look(move); });
+    await later(0);
+    expect([result.current.step?.label, result.current.yours]).toEqual(['The game was updated', true]);
+  });
+
+  it('says that a move was not made when the match had moved on without it, and not when it had been made', async () => {
+    answers = [page([step(0, null)], 'you'), page([updated], 'you', { late: true }), page([step(2, 'you')], 'you', { late: true })];
+    const { result } = renderHook(() => useTable('x'));
+    await later(0);
+    await act(async () => { await result.current.act('m'); });
+    expect([result.current.step?.n, result.current.refused]).toEqual([1, 'That did not work. Try it again.']);
+    await act(async () => { await result.current.act('m'); });
+    expect([result.current.step?.n, result.current.refused]).toEqual([2, null]);
+  });
+
+  it('says when a match is gone', async () => {
+    answers = [{ status: 410, detail: 'The game has changed too much for this match to go on.' }];
+    const { result } = renderHook(() => useTable('x'));
+    await later(0);
+    expect(result.current.gone).toMatchObject({ status: 410, message: 'The game has changed too much for this match to go on.' });
   });
 });
