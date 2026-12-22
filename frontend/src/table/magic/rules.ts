@@ -19,7 +19,7 @@ function endWord(move: Move): string {
 }
 
 /** What a player does with their own things before it comes to anything, and waving on what comes. */
-const NO_NEWS = ['pass', 'pick', 'drop', 'stop', 'hold', 'send', 'home', 'send_all', 'guard', 'unguard', 'first', 'mana', 'combat'];
+const NO_NEWS = ['pass', 'mark', 'stop', 'hold', 'send', 'home', 'send_all', 'guard', 'unguard', 'first', 'mana', 'combat'];
 
 const VERBS: [RegExp, string][] = [
   [/^Cast /, 'casts '], [/^Play /, 'plays '], [/^Attack with /, 'attacks with '], [/^Attack: /, 'attacks with '], [/^Keep this hand/, 'keeps the hand'],

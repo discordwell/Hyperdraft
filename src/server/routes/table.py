@@ -19,6 +19,7 @@ from typing import Any, Callable, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from src.server.openings import counted
 from src.server.quiet import quiet_s, touched
 from src.table import store
 from src.table.game import GAME_IDS, LEVELS, Setup, table_game
@@ -130,11 +131,12 @@ async def _open(match_id: str) -> Optional[Seated]:
     if kept is None:
         return None
     match, guest = kept
-    seated = Seated(match, Guest(**guest) if guest else None)
+    seated = Seated(match, Guest.of(guest) if guest else None)
     await seated.save()  # as today's rules have it, before anybody is told
     _seated[match_id] = seated
     seated.drive()
     _forget_idle()
+    store.sweep_now_and_then()
     return seated
 
 
@@ -229,7 +231,7 @@ async def games() -> dict[str, Any]:
     return {"games": listed}
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(counted)])
 async def open_match(ask: Open) -> dict[str, Any]:
     return _page(await seat(ask), -1)
 
@@ -265,7 +267,7 @@ async def deal(setup: Setup, guest: Optional[Guest] = None) -> Seated:
     """Open the match of a whole setup (a draft's match brings its own lists, and the guest who drafted them)."""
     match = await asyncio.to_thread(Match, uuid.uuid4().hex[:16], setup)
     _forget_idle()
-    await asyncio.to_thread(store.sweep_now_and_then)
+    store.sweep_now_and_then()
     seated = _seated[match.id] = Seated(match, None if setup.guest is None else guest or Guest(new_code()))
     await seated.save()
     seated.drive()
@@ -347,10 +349,13 @@ async def undo(match_id: str, ask: At) -> dict[str, Any]:
         return {**_page(seated, ask.at), "refused": refused, "late": late}
 
 
-@router.post("/{match_id}/again")
+@router.post("/{match_id}/again", dependencies=[Depends(counted)])
 async def again(match_id: str) -> dict[str, Any]:
     """A rematch: the same decks, level and options, dealt anew."""
-    was = await asyncio.to_thread(store.setup_of, match_id)
+    try:
+        was = await asyncio.to_thread(store.setup_of, match_id)
+    except Stale:
+        was = None
     if was is None:
         raise HTTPException(status_code=404, detail="This match is over and gone.")
     if run := was.options.get("run"):  # its decks belong to a draft, which deals its matches itself
