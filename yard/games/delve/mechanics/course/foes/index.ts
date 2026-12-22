@@ -13,7 +13,6 @@ import { dataFn, workRules } from "../data.ts";
 import { oreWonBy } from "../ops/dig.ts";
 import { falls } from "../ops/walls.ts";
 import { cardName, coursePort, foeName, stateOf } from "../port.ts";
-import { strikeAlone } from "../struck.ts";
 import { freeBlocks } from "../work.ts";
 import { bear } from "./bear.ts";
 import { bearer } from "./bearer.ts";
@@ -163,6 +162,16 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
   const e = enemyByUid(es, foe as EnemyUid);
   const by: EffectCtx = { source: { src: "enemy", enemy: foe as EnemyUid }, target: null, subject: null, paired: false };
   const lands = (amount: number): number => (e === null ? 0 : computeHit(amount, e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)));
+  /** The attacks of the move it shows, before its statuses. */
+  const blows = (): { readonly amount: number; readonly times: number }[] => {
+    if (e === null || e.intent === null) return [];
+    const { effect } = actionDef(patternOf(es, e), e.intent.action, es.run.difficulty);
+    return effect.flatMap((op) => {
+      if (op.op !== "attack") return [];
+      const now = attackNow(es, op, by);
+      return [{ amount: evalAmount(es, now.amount, by), times: evalAmount(es, now.times, by) }];
+    });
+  };
   const sign: FoeCtx["sign"] = (kind, on, n) => say(es, { foe, kind, on, ...(n === undefined ? {} : { n }) });
   return {
     es,
@@ -181,9 +190,17 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
     strike: (amount, flags) => {
       if (amount > 0 && enemyByUid(es, foe as EnemyUid) !== null) dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, amount, true, flags);
     },
-    strikeWall: (uid, amount) => {
-      const w = c.built.find((b) => b.uid === uid);
-      if (w !== undefined && amount > 0) strikeAlone(es, c, w, amount, foe as EnemyUid);
+    strikeWall: (uid) => {
+      const stands = () => c.built.find((b) => b.uid === uid && !b.flat && b.health > 0);
+      for (const b of blows())
+        for (let i = 0; i < b.times; i++) {
+          const w = stands();
+          if (w === undefined || enemyByUid(es, foe as EnemyUid) === null) return;
+          // The hit is what the wall can take of it: the rest comes down on nobody.
+          c.onto = uid;
+          dealHit(es, by.source, { unit: "enemy", uid: foe as EnemyUid }, { unit: "player" }, b.amount, true, [], w.health);
+          delete c.onto;
+        }
     },
     throwDown: (uid, as = "throws") => {
       const at = c.built.findIndex((b) => b.uid === uid);
@@ -198,16 +215,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState): FoeCtx {
       c.fallen = (c.fallen ?? 0) + 1;
       loseHp(es, { unit: "enemy", uid: e.uid }, e.hp, by.source);
     },
-    lands: (amount) => {
-      if (amount !== undefined) return lands(amount);
-      if (e === null || e.intent === null) return 0;
-      const { effect } = actionDef(patternOf(es, e), e.intent.action, es.run.difficulty);
-      return effect.reduce((sum, op) => {
-        if (op.op !== "attack") return sum;
-        const now = attackNow(es, op, by);
-        return sum + lands(evalAmount(es, now.amount, by)) * evalAmount(es, now.times, by);
-      }, 0);
-    },
+    lands: (amount) => (amount !== undefined ? lands(amount) : blows().reduce((sum, b) => sum + lands(b.amount) * b.times, 0)),
     rise: e?.statuses[RISE] ?? 0,
     show: (name) => {
       if (e !== null) showMove(es, e.uid, moveNamed(es, e, name).id);

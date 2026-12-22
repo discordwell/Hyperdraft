@@ -29,7 +29,7 @@ import { cardName, coursePort, emitAbout, foeName, strikeFromBehind } from "./po
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
 import { goesBeside, temperTiers } from "./standing.ts";
-import { strikeWalls, tellWalls } from "./struck.ts";
+import { strikeWall, strikeWalls, tellWalls } from "./struck.ts";
 import { reachesSeam, sizeAt, standingTier } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue, courseWonValue } from "./value.ts";
@@ -192,6 +192,12 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
     if (rimed.length > 0 || walls.length > 0) c.due = { rimed, walls };
   };
   const by = hit.source.src === "enemy" ? hit.source.enemy : null;
+  // A blow that comes down on one wall (course/foes `strikeWall`) meets neither Guard nor another wall.
+  const onto = c.onto === undefined ? undefined : c.built.find((b) => b.uid === c.onto);
+  if (by !== null && onto !== undefined) {
+    owe([strikeWall(es, c, onto, hit.amount, 1, by)]);
+    return { pass: 0, block: false };
+  }
   // Keepsake point `foeHit` (Hard Hat): 1 while an unlit foe's hit on the meadow passes Guard, 0 once it meets it.
   const unseen = by !== null && c.place === "fell" && t.fellDark === "strike" && !foeLit(es, c, by) && atPoint("foeHit", { es, c, n: 1 }) > 0;
   if (by === null) {

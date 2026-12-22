@@ -592,6 +592,8 @@ export type CourseState = {
    * (course/index.ts `afterHit`), so the log says the hit before the wall it struck. Absent between hits.
    */
   due?: CourseDue;
+  /** The one wall the foe's hit under way comes down on (course/foes `strikeWall`, 2026-12-22). Absent: it goes through them as any hit does. */
+  onto?: number;
   /**
    * ADDENDUM-16 item 1 (2026-12-20): the laid cards a Work did not fire because Wren went down in it, told as the fight
    * closes (course/index.ts `run.close`), after core's "You go down". Absent: none, or the fight was won (its last foe's

@@ -14,7 +14,7 @@ import { sizeAt, standingTier } from "./tiers.ts";
 import { courseTuning } from "./tuning.ts";
 
 /** One wall takes a blow of `amount`, `times` as hard. Its health and block change now; what it did is told once the blow has landed (`tellWalls`). */
-function strikeWall(es: EncSim, c: CourseState, w: Built, amount: number, times: number, by: EnemyUid): WallStruck {
+export function strikeWall(es: EncSim, c: CourseState, w: Built, amount: number, times: number, by: EnemyUid): WallStruck {
   const t = courseTuning(es.game);
   const d = dataFn(es.game)(w.card);
   const took = Math.min(w.health, amount * times);
@@ -49,11 +49,6 @@ export function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: 
     struck.push(hit);
   }
   return { pass: Math.max(0, pass), struck };
-}
-
-/** A blow that comes down on one wall and no other: what passes it is lost. */
-export function strikeAlone(es: EncSim, c: CourseState, w: Built, amount: number, by: EnemyUid): void {
-  tellWalls(es, c, [strikeWall(es, c, w, amount, 1, by)]);
 }
 
 /** The walls a foe's hit struck, told after the hit: what each took, the status it gave the foe, whether it lies flat or leaves; then what strikes the foe back. */
