@@ -160,7 +160,10 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const thrown = hatCoin(es, landing);
   if (thrown > 0) words.push(`${thrown} coin in the hat.`);
   const again = stampsFor(es, s, landing.deals);
-  if (again !== null) words.push(again.first === null ? `Beats the one before: ${cardName(es, again.last)} is free next turn.` : `Beats the one before: ${cardName(es, again.first)} turns into ${cardName(es, again.last)}.`);
+  if (again !== null) {
+    const [from, to] = [cardName(es, again.first), cardName(es, again.last)];
+    words.push(`Beats the one before: ${from === to ? `${to} is free from now on` : `${from} turns into a free ${to}`}.`);
+  }
   const goesOn = landsFree(es, s);
   const cleared = landing.up.length === 0 && landing.fells.length === es.enc.enemies.length;
   const anyway = goesOn || cleared ? 0 : closesAnyway(es, s);
@@ -378,7 +381,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     notches: s.notches,
     company: { eaten: s.company.eaten, feeds: (s.plays ?? 0) === 0 && holds(es, "can_of_worms"), before: s.company.before, stamped: s.company.stamped, fresh: s.company.fresh ?? [], waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid) }, takes: takesNow(es, s) },
     grows: growing(es, s),
-    beats: beats === null ? null : { last: cardName(es, beats.last), first: beats.first === null ? null : { uid: beats.first as number, name: cardName(es, beats.first) } },
+    beats: beats === null ? null : { last: cardName(es, beats.last), first: { uid: beats.first as number, name: cardName(es, beats.first) } },
     sent: es.enc.enemies.flatMap((e) => {
       const to = e.hp > 0 ? ledgerSends(es, e.uid) : null;
       return to === null ? [] : [{ from: e.uid as number, to: to as number }];

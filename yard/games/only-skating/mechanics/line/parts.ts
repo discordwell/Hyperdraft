@@ -553,18 +553,18 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   finders_keepers: {
     suits: (c) => costOf(c) >= 2,
-    says: () => "Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight: free, and once more for each turn it waited.",
+    says: () => "Each turn it holds the dearest card left in your hand. Play it and you have it back every turn of that fight, and it goes off once more for each turn it waited.",
     did: (n) => `${numberWord(n + 1)} times over`,
-    // A card more every turn, free, and as good again for each turn it waited.
-    worth: (w) => w.turns * (w.card + 1.3 * w.energy) + 2 * w.turns * w.symbol("spin"),
+    // A card more every turn, and as good again for each turn it waited.
+    worth: (w) => w.turns * w.card + 3 * w.turns * w.symbol("spin"),
     reads: ["energy"],
   },
   stamp_of_approval: {
     suits: (c) => isTrick(c.card) && costOf(c) >= 2,
-    says: () => "Each landing bigger than the one before turns its first card into its last trick, for good. It's in your next hand, free until you play it.",
+    says: () => "Each landing bigger than the one before turns its first card into a free copy of its last trick, for good. It's in your next hand.",
     did: (n) => `${n}, stamped`,
-    // Five of her weakest turned into it by the middle of what is left of the run, each in her hand in half the fights.
-    worth: (w) => 5 * 0.5 * (9 * w.times * w.foe + 2 * w.symbol("spin")),
+    // Five of her weakest turned into it by the middle of what is left of the run, each in her hand in half the fights, at no energy.
+    worth: (w) => 5 * 0.5 * (9 * w.times * w.foe + 2 * w.symbol("spin") + w.energy),
     reads: ["land", "energy"],
   },
 };

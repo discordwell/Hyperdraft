@@ -394,8 +394,8 @@ export type LineState = {
 export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; readonly company?: Company; readonly over?: number | null };
 /**
  * What whoever came up out of the undercity with her has done (`line/company.ts`), its cards by uid: the symbols the worms
- * have eaten; her last landing since the Inspector came (`before`), the cards he has turned into its last trick, and those she has
- * from him free and has not played yet (`fresh`); the card Lost Property holds for her, and the turns it has waited.
+ * have eaten; her last landing since the Inspector came (`before`), the cards he has turned into free copies of a last trick, and
+ * those of them she has not played yet (`fresh`); the card Lost Property holds for her, and the turns it has waited.
  */
 export type Company = { readonly eaten: Bar; readonly before: number; readonly stamped: readonly number[]; readonly fresh?: readonly number[]; readonly waits?: Waits | null };
 /** `out`: she has played it in this fight, and has it every turn of it. */
@@ -703,12 +703,11 @@ export type LineView = {
   readonly notches: Notches;
   /**
    * Whoever came up with her: the symbols eaten and whether the next card she plays is (`feeds`); what
-   * the landing before was worth, the cards the Inspector has turned into her tricks, by uid, and those not played since,
-   * free; the card Lost Property holds and for how many turns, and the one it takes if her turn ends now.
+   * the landing before was worth, the cards the Inspector has turned into her tricks, by uid, free for good, and those not played since; the card Lost Property holds and for how many turns, and the one it takes if her turn ends now.
    */
   readonly company: { readonly eaten: BarRead; readonly feeds: boolean; readonly before: number; readonly stamped: readonly number[]; readonly fresh: readonly number[]; readonly waits: (Waits & { readonly name: string }) | null; readonly takes: number | null };
-  /** What a landing that beats the one before it makes of the line: its last trick, and the card, its first, that turns into it; null where there is none, or nobody to stamp it. */
-  readonly beats: { readonly last: string; readonly first: { readonly uid: number; readonly name: string } | null } | null;
+  /** What a landing that beats the one before it makes of the line: its last trick, and the card, its first, that turns into a free copy of it; null where there is none, or nobody to stamp it. */
+  readonly beats: { readonly last: string; readonly first: { readonly uid: number; readonly name: string } } | null;
   /** The foes whose shown hit is harder the next time with nothing done about it (`line/grows.ts`): what each hit of it will be then, and whether that is every turn or each time the move comes round. */
   readonly grows: readonly { readonly uid: number; readonly to: number; readonly every: boolean }[];
   /** Each Bailiff who hits another foe in her place (the Crossed Ledger), and who he hits. */
