@@ -22,8 +22,8 @@ export const FOES = {
   rig: { hull: 36, r: 0.85, run: [3.5, 6], turn: 60, wish: "curl", want: 3, chain: 3, guns: [{ side: "touch", hit: 14 }] },
   load: { hull: 24, r: 0.9, run: [3.5, 6], turn: 60, wish: "curl", want: 3, chain: 3, load: true, guns: [{ side: "touch", hit: 14 }] },
 
-  bus: { hull: 42, r: 0.95, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, guns: [{ side: "bow", reach: 4.5, hit: 12 }] },
-  trailer: { hull: 26, r: 0.8, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, shuts: true, guns: [{ side: "port", reach: 2.6, hit: 7 }, { side: "starboard", reach: 2.6, hit: 7 }] },
+  bus: { hull: 64, r: 0.95, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, guns: [{ side: "bow", reach: 4.5, hit: 14 }] },
+  trailer: { hull: 40, r: 0.8, run: [4, 6.5], turn: 65, wish: "curl", want: 3, chain: 6, shuts: true, guns: [{ side: "port", reach: 2.6, hit: 8 }, { side: "starboard", reach: 2.6, hit: 8 }] },
 } as const satisfies Record<string, Kind>;
 
 /** How much tougher drivers are and how much harder they hit, by act. */
