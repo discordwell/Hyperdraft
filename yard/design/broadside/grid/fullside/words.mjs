@@ -67,7 +67,7 @@ export const WORDS = {
     breath: ['Grows by 2 a turn,', 'Grows by 2 a turn, the first too,'],
     lamp: [' Once a fight.', ''],
     grudge: ['knocked out this fight, up to 5,', 'knocked out and each district lost,'],
-    trap: ['Whoever knocks it out is hit for 5.', 'Whoever shoots at it is hit for 5 first.'],
+    trap: ['is hit for 5.', 'is hit for 5, and the foe nearest them.'],
     barge: ['That gun cannot fire.', 'That gun fires past it.'],
     fighters: ['a torpedo of theirs. After a loss, the next cost 2 orders.', 'a torpedo of theirs, and come home.'],
     bombers: ['Next turn,', 'This turn,'],
