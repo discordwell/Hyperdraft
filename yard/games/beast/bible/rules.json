@@ -106,7 +106,7 @@
     {
       "id": "cage.short",
       "by": "cage",
-      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: everything in it gets out at half its nerve, rounded down, with no panic, Cornered. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.",
+      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run or keep nobody in. Or let the cage burst: everything in it gets out at half its nerve, rounded down, with no panic, Cornered. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.",
       "kind": "exact",
       "examples": [
         "hold-door",

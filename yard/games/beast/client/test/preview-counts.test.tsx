@@ -146,6 +146,7 @@ const UNDER = {
   "enormous-trousers": ["surprise", "put_up_bars", "duck", "hello"],
   "same-again-porridge": ["surprise", "put_up_bars", "duck", "hello", "bump", "steel_bars"],
   "back-to-front-earmuffs": ["surprise", "put_up_bars", "duck", "hello", "jump_scare"],
+  "one-more-crisp": ["surprise", "put_up_bars", "duck", "hello"],
 } as const satisfies Readonly<Record<string, readonly KindKey[]>>;
 
 describe("a turn under a deal (2026-12-22)", () => {
@@ -173,6 +174,29 @@ describe("a turn under a deal (2026-12-22)", () => {
     }
     // One in each room at the least: a deck that does twice as much clears one within its three turns.
     expect(ends).toBeGreaterThanOrEqual(3);
+  });
+
+  it("one-more-crisp: a card held shows the same whatever comes up next, Buffering too", () => {
+    const deal = dealsOf(game).find((d) => d.id === "one-more-crisp")!;
+    const dealt = gameForRun(game, { tuning: deal.tuning });
+    const deck = [...Array.from({ length: 6 }, () => ({ card: kindId("put_up_bars"), upgraded: false })), { card: game.content.hardJunk, upgraded: false }];
+    const s = encounterState(dealt, { caseId: fightId("moths"), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 3) as BeastState;
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const caged = s.screen.enc.enemies[0]!;
+    caged.hp = 0;
+    (s.screen.enc.mech![CAGE] as unknown as CageState).inCage.push(caged.uid as unknown as number);
+    const isJunk = (uid: number): boolean => s.run.deck[uid as never]!.card === game.content.hardJunk;
+    const shown = [true, false].map((junkFirst) => {
+      const t = cloneState(s as GameState) as BeastState;
+      if (t.screen.screen !== "encounter") throw new Error("no fight");
+      const { piles } = t.screen.enc;
+      piles.unseen = [...piles.unseen].sort((a, b) => (Number(isJunk(b as unknown as number)) - Number(isJunk(a as unknown as number))) * (junkFirst ? 1 : -1));
+      return { pv: engine.observe(t).turn!.previews, after: engine.step(t, playsOf(t)[0]!) };
+    });
+    expect(shown[0]!.pv).toEqual(shown[1]!.pv);
+    // The play itself is told apart: Buffering lets out what is in the cage.
+    const inCage = shown.map(({ after }) => (after.ok && after.state.screen.screen === "encounter" ? (after.state.screen.enc.mech![CAGE] as unknown as CageState).inCage.length : -1));
+    expect(inCage).toEqual([0, 1]);
   });
 });
 

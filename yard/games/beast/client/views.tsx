@@ -81,7 +81,7 @@ import { chapterAct, seamPictures } from "./seam.ts";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
 import { cardNumbers, faceOf, loudFace, pileCards, sceneOf } from "./table.tsx";
-import { thingAttr, trophyPage } from "./wiki.tsx";
+import { keepWords, thingAttr, trophyPage } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { TAP } from "./phone/rect.tsx";
 import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, drawerBodyW } from "./phone/views.tsx";
@@ -693,7 +693,7 @@ function BonusOffer(props: { readonly b: BonusOffered }) {
 
 /** A trophy offered, drawn as what it is: its picture, its name and what it does, the whole the button that keeps it. */
 function TrophyOffer(props: { readonly t: TrophyOffered; readonly n: number }) {
-  return <ThingOffer thing={{ picture: `relic/${props.t.relic}`, name: props.t.name, text: props.t.text }} actionKey={props.t.k} width={offerWidth(props.n)} take={{ title: `Keep ${props.t.name}`, line: "It works for the rest of the run." }} moveOn="relic" />;
+  return <ThingOffer thing={{ picture: `relic/${props.t.relic}`, name: props.t.name, text: props.t.text }} actionKey={props.t.k} width={offerWidth(props.n)} take={keepWords(props.t)} moveOn="relic" />;
 }
 
 /**

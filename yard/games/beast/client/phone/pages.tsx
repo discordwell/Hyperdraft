@@ -283,6 +283,12 @@ export type RewardNeeds = {
 /** Those cells' height over the cards, and the narrowest a card is where there are more than three to choose from. */
 export const REWARD_CELL_H = 46;
 const MANY_FACE_LEAST = 88;
+/**
+ * How wide a card offered is where the room is too low for a card's shape: what its words lose in height they have in
+ * width. Regression (2026-12-22): at 136 by 146 twenty-two cards, Empty the Warehouse and Double Dare+ among them, lost
+ * their last line.
+ */
+export const LOW_FACE_W = 168;
 
 /** A trophy offered: its picture, and the control that takes it ("Take" at 14 px). */
 export const TROPHY_PIC = TAP;
@@ -336,7 +342,9 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
   if (need.cards > 0) {
     const many = need.cards > 3;
     const across = Math.floor((room.w - (need.cards - 1) * GAP) / need.cards);
-    const w = Math.max(many ? MANY_FACE_LEAST : READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, across, ...(many ? [] : [Math.floor(room.h / 1.4)])));
+    const upright = Math.floor(room.h / 1.4);
+    const most = many ? READ_FACE_MOST.w : cellH > 0 && upright < READ_FACE_LEAST ? LOW_FACE_W : Math.min(READ_FACE_MOST.w, upright);
+    const w = Math.max(many ? MANY_FACE_LEAST : READ_FACE_LEAST, Math.min(most, across));
     face = { w, h: Math.min(Math.round(w * (many ? 2 : 1.4)), cellH === 0 && !many ? Number.POSITIVE_INFINITY : Math.floor(room.h)) };
     const span = need.cards * w + (need.cards - 1) * GAP;
     cardsScroll = span > room.w + 0.5 || face.h > room.h + 0.5;
