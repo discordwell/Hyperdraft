@@ -6,34 +6,34 @@ A line a run: `seed`, `result`, `act`, `fights`; a fight: `act`, `day`, `case`, 
 
 | player | runs | won | lost in act 1, 2, 3 |
 |---|---|---|---|
-| Edges forced (`edge.jsonl`) | 21 | 3 | 0, 0, 18 |
-| Cracks forced (`quarry.jsonl`) | 17 | 8 | 0, 0, 9 |
-| Cairns forced (`cairn.jsonl`) | 12 | 5 | 0, 0, 7 |
-| Walls forced (`mason.jsonl`) | 12 | 6 | 0, 0, 6 |
-| Ore forced (`lode.jsonl`) | 15 | 8 | 2, 0, 5 |
-| Light forced (`lamplight.jsonl`) | 32 | 22 | 5, 0, 5 |
-| the strongest, free choice (`free.jsonl`) | 25 | 17 | 1, 0, 7 |
-| a person's habits (`habits.jsonl`) | 24 | 14 | 4, 0, 6 |
+| Edges forced (`edge.jsonl`) | 43 | 3 | 2, 14, 24 |
+| Cracks forced (`quarry.jsonl`) | 44 | 8 | 4, 17, 15 |
+| Cairns forced (`cairn.jsonl`) | 44 | 5 | 17, 13, 9 |
+| Walls forced (`mason.jsonl`) | 44 | 6 | 11, 19, 8 |
+| Ore forced (`lode.jsonl`) | 44 | 14 | 12, 11, 7 |
+| Light forced (`lamplight.jsonl`) | 44 | 23 | 14, 1, 6 |
+| the strongest, free choice (`free.jsonl`) | 44 | 19 | 1, 11, 13 |
+| a person's habits (`habits.jsonl`) | 44 | 15 | 9, 9, 11 |
 
 ## The rooms asked for
 
 | room | met | ended | health in | cost | to hits | to what Block does not stop | turns |
 |---|---|---|---|---|---|---|---|
-| The King | 146 | 63 | 63 | 34.8 | 35.3 | 0.0 | 4.1 |
-| The Great Tor | 156 | 10 | 69 | 15.0 | 15.0 | 0.0 | 5.8 |
-| The Mason | 146 | 0 | 66 | 18.9 | 19.0 | 0.0 | 4.1 |
+| The King | 157 | 64 | 63 | 34.1 | 34.6 | 0.0 | 4.1 |
+| The Great Tor | 343 | 62 | 69 | 22.7 | 22.8 | 0.0 | 6.2 |
+| The Mason | 228 | 42 | 65 | 27.1 | 27.3 | 0.0 | 4.5 |
 
-To hits and to what Block does not stop are known of 1896 of the 1896 fights, so the two need not add up to the cost. Over all of them:
+To hits and to what Block does not stop are known of 3285 of the 3285 fights, so the two need not add up to the cost. Over all of them:
 
 | kind of room | fights | to hits | to what Block does not stop | of that, to end the fight on turn 1 |
 |---|---|---|---|---|
-| ordinary | 985 | 7914 | 0 | 0 |
-| hard | 463 | 5335 | 0 | 0 |
-| last | 448 | 10270 | 0 | 0 |
+| ordinary | 1759 | 15957 | 0 | 0 |
+| hard | 798 | 11389 | 0 | 0 |
+| last | 728 | 19471 | 0 | 0 |
 
 ## The King
 
-146 met it; came with 63 of 70 health, left with 28, in 4.1 turns; ended 63; 25 cards, 15.2 of them better, 5.6 trophies, 75 money; 35.3 health to hits and 0.0 to what Block does not stop a fight (146 of them).
+157 met it; came with 63 of 70 health, left with 29, in 4.1 turns; ended 64; 25 cards, 15.3 of them better, 5.6 trophies, 74 money; 34.6 health to hits and 0.0 to what Block does not stop a fight (157 of them).
 
 | player | seed | health in, left | to hits, to what Block does not stop | turns | money | trophies | deck |
 |---|---|---|---|---|---|---|---|
@@ -59,6 +59,7 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | Light forced | 2000010 | 70, **ended** | 70, 0 | 13 | 21 | crock, masonplumb, glowglass, heavypack | 2 brace++, brace+++, 2 cavein++, chisel+++, lamp++, lightroom+, mallet++, niche+++, 2 pail+++, prospector+++, 3 rubble, spit++, wall+++ |
 | Light forced | 2000199 | 70, **ended** | 70, 0 | 2 | 61 | strap, saddle, heavyhammer, cloth, heavypack | 3 brace+, cast, cavein, chisel+, dazzle++, glowworm, ineyes++, lamp+, 2 lightroom+, longshift, mattock+++, mirror++, noon+++, pick++, prospector, prospector++, prospector+++, 3 rubble, wall+, waymark |
 | the strongest, free choice | 2000255 | 70, **ended** | 70, 0 | 4 | 91 | hardhat, heavypack, pocketmirror, listening, frostwedge, hobnails, apron | barrow+++, brace++, 2 brace+++, chisel+++, hail, hail++, hurdle+, ineyes, lamp+, lightroom, mallet+, mattock+++, muffle, muffle++, noon+, 2 pick+++, prop++, raisecourse, rampart, rampart+, 9 rubble, shake+++, split, split++, wall+++ |
+| a person's habits | 2000108 | 70, **ended** | 70, 0 | 5 | 41 | vest, splitting, bargain, box, heavypack | anvil+++, 2 brace+++, cavein+, cavein++, chisel+++, dazzle+++, echo, hurdle, hush++, ineyes+, lightroom+, mallet+, mallet+++, mattock+++, 2 pick+++, rampart, 4 rubble, wall+++, waymark |
 | Edges forced | 2000199 | 69, **ended** | 69, 0 | 3 | 51 | strap, saddle, heavyhammer, cloth, heavypack | anvil+, auger+, brace+, 2 brace++, burst+, cairnhammer++, cavein+, chisel+++, crowbar+, hammer+, hammer++, longshift+, mattock+++, pick+++, 3 rubble, sledge+++, temper++, wall++, walling+ |
 | Edges forced | 2000101 | 68, **ended** | 68, 0 | 4 | 50 | sunstone, heavypack, feltboots | aside++, 3 brace, cairnhammer++, chisel+, 2 drawedge, drawedge+, drillline++, drillline+++, hail++, hatchet+++, mallet++, 2 mark, mark+, mattock+++, pick+++, 4 rubble, sledge+++, spalling, temper, wall |
 | Light forced | 2000038 | 68, **ended** | 68, 0 | 17 | 67 | hardhat, heavypack, bellows, crock | barrow+, 3 brace+, chisel+++, dazzle+++, grain+++, lamp, lightroom, lightroom+, pail, prospector++, 8 rubble, shim+, spit+, wall+++ |
@@ -100,8 +101,11 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | a person's habits | 2000038 | 30, **ended** | 30, 0 | 1 | 17 | hardhat, heavypack, bellows, crock | adze++, 3 brace+++, cairn+++, chisel+++, dazzle+++, drill++, faultline+++, hammer++, lightroom, lightroom+, 8 rubble, shake, shake++, spalling+, spit++, wall+++, wedge |
 | a person's habits | 2000017 | 26, **ended** | 26, 0 | 2 | 66 | coldchisel, hardhat, heavypack, glowglass, frostwedge, splitting | behindwall+, 3 brace+++, cairn+++, cavein, chisel+++, drill+, glowworm++, hurdle, lamp++, lightroom+, lightroom++, mattock+++, moonstone, penin++, 2 pick+++, 2 prospector++, raisecourse++, readstones+, 9 rubble, spit++, wall+++, walling, walling+++ |
 | a person's habits | 2000024 | 13, **ended** | 13, 0 | 2 | 107 | wedgebag, doublehook, vest, tooth, coldchisel, sunstone, plumb, apron | anvil, 3 brace+++, chisel+++, dazzle+++, freezethaw, hush++, lamp, lightroom+++, mallet+++, mattock+++, 2 pick+++, prop+, 2 rampart+, rubble, split, split++, turf+++, wall+++ |
+| the strongest, free choice | 2000199 | 70, 4 | 66, 0 | 12 | 79 | strap, saddle, heavyhammer, cloth, heavypack, box | anvil+, 3 brace+, buttress++, chisel+++, fold+, fold++, fold+++, hammer++, hurdle, mattock+++, penin, pick+++, prop++, raisecourse, rampart++, 4 rubble, split, split++, tailings, turf++, wall+++, walling+ |
 | the strongest, free choice | 2000304 | 70, 6 | 64, 0 | 11 | 44 | felt, mossy, doublehook, hardhat, heavypack, gloves, saddle | anvil, 2 brace, brace+, chisel+++, drill++, 2 fold++, grain, hurdle, 2 hurdle++, lode+, mallet++, mattock+++, pick+++, raisecourse+++, rampart, rampart+, 4 rubble, shim, shim+++, tailings, turf, wall+++, walling+++ |
 | Light forced | 2000269 | 70, 10 | 60, 0 | 3 | 29 | cloth, file, oldapron, heavypack | 3 brace+, chisel++, flaws+++, glowworm, lamp+, lightroom, longshift, longshift++, mallet++, mattock+++, moonstone, 2 pick+++, prop, prospector, 3 rubble, swing+, wall+, waymark++, waymark+++ |
+| Ore forced | 2000129 | 70, 11 | 59, 0 | 11 | 119 | crackedbell, ropebell, heavypack, wedgebag, masonplumb, crook | 2 brace+++, burst+++, chisel+++, dowsing, 2 drill+++, 2 follow+, mattock+++, paydirt, 2 pick+++, 7 rubble, shim++, tailings+++, wall, wall+++ |
+| Light forced | 2000108 | 68, 12 | 56, 0 | 9 | 2 | vest, bargain, box, heavypack | barrow++, brace, brace+, cavein, cavein+, cavein++, chisel+++, dazzle+++, ineyes++, ineyes+++, lamp, lightroom, mallet++, mallet+++, mattock+++, prop+++, 4 rubble, wall+++, waymark |
 | Edges forced | 2000304 | 64, 11 | 77, 0 | 4 | 92 | felt, doublehook, tooth, heavypack, gloves, saddle | bar, 2 brace, chisel+++, crust++, drillline++, hammer+, hatchet++, hone+, longshift+, mallet, mattock+++, 4 rubble, scoring++, shim+++, sledge+++, spalling, temper, temper++, wall |
 | Light forced | 2000206 | 70, 17 | 53, 0 | 3 | 76 | strap, heavyhammer, oresack, sunstone, plumb | 2 brace, brace+, chisel+++, dazzle++, glowworm, ineyes+, ineyes+++, 2 lamp, lightroom, mallet, mallet++, niche++, pail+, pail++, prospector++, rubble, wall+ |
 | Light forced | 2000087 | 70, 18 | 52, 0 | 6 | 126 | loudhammer, heavypack, hobnails, bottomless, crook, glowglass | aside, 3 brace+++, cast+, cavein, chisel+++, crust+++, glowworm, lamp+++, lightroom, mattock+++, pail+++, 8 rubble, spit+, spit+++, wall, wall+++ |
@@ -131,6 +135,7 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | Ore forced | 2000213 | 70, 46 | 24, 0 | 5 | 71 | file, oldapron, stamp, sunstone | ambush, ambush+, auger++, auger+++, 3 brace+++, burst++, chisel+++, drill, follow+++, gap++, mattock+++, paydirt, prop+, prospector+++, rubble, shim++, wall+++ |
 | Light forced | 2000178 | 62, 41 | 21, 0 | 3 | 41 | gloves, sunstone, bottomless, wedgebag, hobnails | 3 brace, cast++, cavein, cavein+, chisel++, dazzle+, dazzle+++, glowworm, ineyes, lamp, lightroom, mallet+, mattock+++, 2 pick+++, prospector, rubble, wall, waymark++ |
 | Cracks forced | 2000108 | 70, 50 | 20, 0 | 4 | 32 | vest, bargain, box, heavypack | barrow++, 2 brace++, cavein, chisel+++, drill++, drillline+, drillline+++, featherplug, featherplug++, peg, prop+++, 4 rubble, scoring, scoring+, 2 shatter+, wall+++, wedge |
+| Ore forced | 2000094 | 70, 51 | 19, 0 | 4 | 12 | saddle, heavypack, dovetail, bottomless | ambush+++, barrow+++, 3 brace+++, burst++, burst+++, cavein, chisel+++, 2 dowsing++, lode, motherlode++, 2 muffle+++, prospector+, prospector++, 8 rubble, shake+++, shim++, shim+++, wall+++ |
 | the strongest, free choice | 2000192 | 37, 18 | 19, 0 | 6 | 136 | felt, heavyhammer, hobnails, listening, bargain, wedgebag | anvil, 2 brace+, brace++, chisel+++, dazzle+++, doubleshift, glowworm, hail, hail+++, hammer+, 2 hurdle+, ineyes, lightroom, lightroom++, lode+, mattock+++, muffle++, pick+++, prospector++, raisecourse, rampart+++, rubble, 2 shake+++, wall+++, walling++ |
 | a person's habits | 2000248 | 70, 51 | 19, 0 | 6 | 2 | gloves, sunstone, masonplumb, vest | behindwall++, 3 brace+++, cairn+++, freezethaw, glowworm+, 2 ineyes, lightroom++, mirror, 2 noon++, prop+, prop++, rubble, tailings++, tailings+++, wall+++ |
 | the strongest, free choice | 2000206 | 70, 53 | 17, 0 | 6 | 76 | strap, heavyhammer, oresack, sunstone, plumb | anvil, brace+, 2 brace+++, chisel+++, dazzle+++, glowworm, hush, hush++, ineyes+, ineyes+++, lamp, lightroom, lode, lode+, mallet+, mallet++, niche++, pick+++, prop+, prop++, raisecourse+, rampart, rubble, turf++, wall+++ |
@@ -154,8 +159,12 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | Walls forced | 2000262 | 70, 70 | 0, 0 | 2 | 26 | mallet, bargain, stamp, oresack, annex, vest, hobnails | behindwall+, behindwall+++, 2 brace, brace++, cairn, chisel+++, fold++, gatepost++, hail+++, longshift+, mattock+++, 2 pick+++, prop, prop+, raisecourse, rampart, rampart+, rubble, throughstone+, throughstone+++, topple, wall+++ |
 | Ore forced | 2000031 | 70, 70 | 0, 0 | 2 | 11 | colours, sunstone, annex, oresack | 2 brace+++, 2 burst+++, cart+++, cavein+++, chisel+++, drill+++, 2 follow+++, gap+++, longshift+++, mattock+++, prospector+++, rubble, salt+++, shim+++, tailings+++, wall+++ |
 | Ore forced | 2000045 | 70, 70 | 0, 0 | 1 | 49 | apron, heavypack, wedgebag, crackedbell, bargain | 3 brace++, burst++, burst+++, chisel+++, follow+, gap++, getbehind, grain+, lamp++, mattock+++, motherlode+++, 2 pick+++, prospector+, prospector++, 8 rubble, wall++, weakspot+ |
+| Ore forced | 2000073 | 70, 70 | 0, 0 | 1 | 134 | toll, frostwedge, tooth, heavyhammer | aside++, auger++, 2 brace++, brace+++, 2 burst++, chisel+++, claimcairn++, echo++, gad+, lode+, muffle++, rubble, shim++, spit++, 2 wall+++, wind+++ |
+| Ore forced | 2000087 | 70, 70 | 0, 0 | 1 | 61 | loudhammer, hobnails, heavypack, bottomless, glowglass | 3 brace+++, burst+, 2 burst+++, cavein, chisel+++, claimcairn+, claimcairn++, drill++, echo+, lode+, mattock+++, motherlode+, motherlode++, pick+++, 7 rubble, shake+, spit, spit++, swing+++, 2 wall+++ |
 | Ore forced | 2000143 | 70, 70 | 0, 0 | 1 | 182 | crock, sunstone, crook, colours, masonplumb, dovetail, pocketmirror | ambush++, aside++, auger+++, 3 brace+++, burst++, burst+++, cavein, chisel+++, claimcairn+++, crust+++, dowsing++, drill++, drill+++, echo++, gap++, hush+, mattock+++, muffle+++, paydirt+, rubble, swing+++, tailings+++, wall, wall+++, weakspot++ |
+| Ore forced | 2000150 | 70, 70 | 0, 0 | 1 | 36 | bottomless, tooth, felt, masonplumb, mallet | auger++, barrow++, 3 brace+++, burst++, 2 burst+++, cairn, chisel+++, claimcairn++, dowsing++, drill+++, follow++, follow+++, hail++, lode, peg+++, rubble, shake+++, 2 shim++, tailings+++, wall+++ |
 | Ore forced | 2000290 | 70, 70 | 0, 0 | 2 | 96 | file, doublehook, heavypack, saddle | 3 brace+++, burst+++, chisel+++, claimcairn+++, crust++, 2 crust+++, drill+++, gad+++, gap++, lode, longshift++, mattock+++, pick+++, prop++, 4 rubble, shake+++, tailings+++, wall+++ |
+| Ore forced | 2000304 | 70, 70 | 0, 0 | 2 | 46 | felt, mossy, doublehook, tooth, heavypack, gloves, saddle | 2 brace+++, burst++, burst+++, chisel+++, crust++, drill+++, echo+++, longshift, longshift+, prospector++, 4 rubble, shake+++, shim+, 2 shim+++, tailings, tailings++, wall+++ |
 | Light forced | 2000024 | 67, 67 | 0, 0 | 4 | 171 | saltpouch, doublehook, vest, tooth, coldchisel, sunstone, plumb, apron | 3 brace, cavein+, chisel+++, dazzle+++, doubleshift, doubleshift+, glowworm+, grain++, 2 lamp, lightroom, mallet+++, mattock+++, 2 pick+++, prospector, rubble, shim, wall+++, waymark++, wind |
 | Light forced | 2000031 | 70, 70 | 0, 0 | 2 | 21 | colours, sunstone, annex, oresack | 3 brace, cavein, chisel++, crust, dazzle+, glowworm, glowworm+, glowworm+++, lamp, 2 lightroom, longshift++, mallet+++, mattock+++, pail, prospector, rubble, wall |
 | Light forced | 2000080 | 70, 70 | 0, 0 | 2 | 91 | bottomless, heavypack, wedgebag, feltboots | 2 brace, brace++, cast++, cavein++, chisel+++, 2 dazzle+++, getbehind, glowworm, glowworm+, ineyes+, lamp, lightroom, lightroom+, longshift, prospector++, 5 rubble, wall+++ |
@@ -171,6 +180,7 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | the strongest, free choice | 2000122 | 70, 70 | 0, 0 | 2 | 15 | coldchisel, wedgebag, bottomless, splitting, annex, feltboots | adze, adze++, brace, brace++, brace+++, cavein, chisel+++, crowbar++, edgeonedge+++, flaws++, 2 freezethaw, hurdle+, hurdle+++, mattock+++, moonstone, pick+++, raisecourse+, rampart+, rubble, scoring+, 2 spit, tailings++, temper, turf+++, wall+++ |
 | the strongest, free choice | 2000185 | 70, 70 | 0, 0 | 2 | 108 | plumb, hardhat, sunstone, crock, wedgebag, glowglass, masonplumb, file, everlit | barrow++, 3 brace++, cairn+++, cast+++, chisel+++, dazzle+++, 2 freezethaw, glowworm+, guide, guide+, hail++, 2 lamp, lightroom, mattock+++, niche++, penin++, pick+++, rubble, shim+, split+, turf, wall++, waymark |
 | the strongest, free choice | 2000220 | 70, 70 | 0, 0 | 2 | 112 | listening, sunstone, masonplumb, crock, everlit | ambush, 2 brace, brace+, chisel+++, dazzle+++, freezethaw++, grain++, ineyes++, 3 lamp, lightroom, mallet, mallet+, mattock+++, moonstone+, penin, penin++, 2 pick+++, rampart, rampart++, rubble, shake++, shim+++, tailings, wall+, walling++ |
+| the strongest, free choice | 2000227 | 70, 70 | 0, 0 | 1 | 67 | colours, ropebell, sunstone, heavypack, coldchisel | 3 brace+, chisel+++, faultline+, 2 glowworm+, hush+++, ineyes, lamp, lightroom, longshift+, mallet+++, mattock+++, mirror+, mirror++, moonstone, moonstone+, moonstone++, niche, niche++, paydirt, raisecourse, 4 rubble, shake, wall++ |
 | the strongest, free choice | 2000241 | 64, 64 | 0, 0 | 4 | 96 | glowglass, heavypack, splitting, heavyhammer, vest, listening | 3 brace+, cavein, chisel++, faultline+++, freezethaw+, guide++, hurdle, hush, ineyes, ineyes++, lightroom, mattock+++, mirror, mirror+++, moonstone++, pail++, 2 pick+++, rampart, rampart++, 9 rubble, shim++, wall+ |
 | the strongest, free choice | 2000262 | 70, 70 | 0, 0 | 3 | 26 | mallet, bargain, stamp, oresack, annex, vest, hobnails | 3 brace++, cairn, chisel+++, 3 dazzle+++, faultline, glowworm, hail+++, hush+++, lamp+, 2 lightroom, lightroom++, lode+, mattock+++, mirror+, muffle, pick+++, 2 prop, prospector+++, raisecourse+, rampart+, rubble, wall++ |
 | the strongest, free choice | 2000269 | 47, 47 | 0, 0 | 10 | 85 | cloth, file, oldapron, heavypack, wedgebag, pocketmirror | brace, brace+, brace++, chisel+++, echo++, glowworm, lamp, lightroom, longshift++, mallet++, mattock+++, moonstone, niche+, 2 pick+++, prop, raisecourse, rampart, rampart+, 4 rubble, split, tailings, tailings+++, turf++, wall+++, waymark+++ |
@@ -179,6 +189,7 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | a person's habits | 2000066 | 70, 70 | 0, 0 | 2 | 121 | toll, oldapron, everlit, bargain, mossy, pocketmirror | 3 brace+++, cavein, chisel+++, dazzle+++, freezethaw++, glowworm, hail, lamp, 2 lightroom, mallet++, mattock+++, mirror+, pick+++, prospector++, raisecourse+++, rubble, scoring+, wall+++, wedge+ |
 | a person's habits | 2000080 | 70, 70 | 0, 0 | 3 | 105 | bottomless, loudhammer, heavypack, wedgebag, feltboots | anvil+++, 3 brace+++, chisel+++, dazzle+++, 2 glowworm+++, guide, hurdle+++, ineyes+++, lamp+++, lightroom+, lightroom+++, mattock+++, mirror+++, penin+++, prospector++, 2 rampart+++, 5 rubble, split++, wall+++ |
 | a person's habits | 2000094 | 70, 70 | 0, 0 | 4 | 112 | saddle, heavypack, dovetail, bottomless, plumb | anvil++, 3 brace+++, cavein, chisel+++, freezethaw+, 2 glowworm+++, hurdle+, hurdle++, ineyes+++, lamp+++, lightroom+++, mallet+, muffle++, prop+, raisecourse, 9 rubble, shim, shim++, shim+++, wall+++, waymark |
+| a person's habits | 2000227 | 58, 58 | 0, 0 | 2 | 67 | colours, ropebell, sunstone, heavypack, coldchisel | 3 brace+++, chisel+++, faultline++, glowworm+, glowworm++, hush+++, ineyes, lamp++, lightroom+, longshift+, mattock+++, mirror++, moonstone, 2 moonstone+, niche, raisecourse, 4 rubble, shake+++, wall+++ |
 | a person's habits | 2000241 | 70, 70 | 0, 0 | 3 | 142 | glowglass, heavypack, saltpouch, splitting, heavyhammer, vest, listening | 3 brace+++, cavein, chisel+++, faultline+++, freezethaw+, hurdle, hush, ineyes, ineyes++, lightroom, mattock+++, mirror, mirror+++, moonstone++, pail++, pick+++, rampart, rampart++, 8 rubble, tailings++, wall+++ |
 | a person's habits | 2000262 | 64, 64 | 0, 0 | 2 | 144 | mallet, bargain, stamp, oresack, annex, vest, hobnails, crackedbell | 3 brace+++, cairn, chisel+++, 2 dazzle+++, faultline, glowworm, lamp+++, lightroom, lightroom++, lightroom+++, mattock+++, mirror+, muffle+, pick+++, 2 prop, raisecourse+, rampart+, rubble, wall+++ |
 | a person's habits | 2000276 | 64, 64 | 0, 0 | 3 | 72 | splitting, bargain, loudhammer, annex, file | 3 brace+++, cavein+++, chisel+++, glowworm, hail, hail++, hush, lightroom, lightroom+++, mattock+++, 2 pick+++, prop++, rampart++, rubble, shake, shake+, split++, 2 wall+++, waymark, waymark+, waymark+++ |
@@ -186,58 +197,164 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 
 ## The Great Tor
 
-156 met it; came with 69 of 70 health, left with 54, in 5.8 turns; ended 10; 15 cards, 6.6 of them better, 1.2 trophies, 77 money; 15.0 health to hits and 0.0 to what Block does not stop a fight (156 of them).
+343 met it; came with 69 of 70 health, left with 46, in 6.2 turns; ended 62; 15 cards, 6.6 of them better, 1.2 trophies, 77 money; 22.8 health to hits and 0.0 to what Block does not stop a fight (343 of them).
 
 | player | seed | health in, left | to hits, to what Block does not stop | turns | money | trophies | deck |
 |---|---|---|---|---|---|---|---|
+| Edges forced | 2000171 | 70, **ended** | 70, 0 | 7 | 101 | mallet | adze, 2 bar, 3 brace, cairn, chisel+, drawedge, edgeonedge+, lamp, mattock+, 2 pick+, rubble, temper, wall+ |
+| Cracks forced | 2000010 | 70, **ended** | 70, 0 | 16 | 84 | crock | 2 brace, brace+, cavein, chisel+, holdsplit, holdsplit+, lamp, mattock+, 2 pick+, rubble, wall+ |
+| Cracks forced | 2000171 | 70, **ended** | 70, 0 | 5 | 101 | mallet | adze, 2 bar, 3 brace, cairn, chisel+, doubleshift, mattock+, 3 pick+, rubble, temper, wall+, wedgecairn |
+| Cracks forced | 2000297 | 70, **ended** | 70, 0 | 5 | 16 |  | 3 brace, chisel, featherplug, mattock+, peg, 3 pick+, rubble, scoring, wall |
+| Cairns forced | 2000052 | 70, **ended** | 70, 0 | 9 | 34 |  | 3 brace, chisel+, drive, lamp, luckyfind, mattock+, 3 pick+, rubble, throughstone, wall, waymark |
+| Cairns forced | 2000080 | 70, **ended** | 70, 0 | 11 | 64 |  | 3 brace, chisel, drive, getbehind, 2 heaped, lamp, mattock+, peg, 3 pick+, rubble, throughstone, wall |
+| Cairns forced | 2000087 | 70, **ended** | 70, 0 | 8 | 73 | loudhammer | 3 brace, chisel+, claimcairn, featherplug, foot, guide, lamp, mattock+, 3 pick+, rubble, wall+, wedge |
+| Cairns forced | 2000150 | 70, **ended** | 70, 0 | 5 | 64 |  | 3 brace, chisel+, claimcairn, drive, hail, heaped, lamp, mattock+, 3 pick+, rubble, wall, 2 waymark |
+| Cairns forced | 2000199 | 70, **ended** | 80, 0 | 9 | 103 | strap, saddle | brace, 2 brace+, cavein, chisel+, claimcairn, crust, lamp, mattock+, 3 pick+, rubble, wall+, wedge |
+| Cairns forced | 2000206 | 70, **ended** | 70, 0 | 8 | 116 | strap | 3 brace, chisel+, counting, drive, getbehind, heaped, 2 lamp, mattock+, 3 pick+, rubble, throughstone, wall+ |
+| Cairns forced | 2000220 | 70, **ended** | 70, 0 | 9 | 107 | listening | 3 brace, chisel+, counting, 2 lamp, mattock+, 3 pick+, rubble, throughstone, wall |
+| Cairns forced | 2000262 | 70, **ended** | 70, 0 | 8 | 36 |  | 3 brace, chisel+, claimcairn, drive, grain, heaped, lamp, mattock+, 3 pick+, rubble, wall |
+| Walls forced | 2000052 | 70, **ended** | 70, 0 | 9 | 34 |  | behindwall, 3 brace, chisel+, lamp, luckyfind, mattock+, 3 pick+, rubble, throughstone, wall |
+| Walls forced | 2000080 | 70, **ended** | 70, 0 | 16 | 4 |  | 3 brace, chisel+, getbehind, mattock+, 2 pick+, 2 rampart, rubble, turf+, wall |
+| Walls forced | 2000108 | 70, **ended** | 70, 0 | 11 | 36 | vest | behindwall, 2 brace, chisel, hurdle, lamp, mattock+, 3 pick+, rubble, throughstone, wall |
+| Walls forced | 2000185 | 70, **ended** | 70, 0 | 11 | 122 | plumb, hardhat | brace, 2 brace+, chisel+, lamp, longshift, mattock+, 2 pick+, rubble, turf+, wall+ |
+| Walls forced | 2000297 | 70, **ended** | 70, 0 | 8 | 1 |  | 3 brace, chisel, lamp, mattock+, peg, 3 pick+, raisecourse, rubble, turf, wall, walling |
+| Ore forced | 2000017 | 70, **ended** | 70, 0 | 12 | 96 | coldchisel, hardhat | 3 brace+, burst, chisel+, claimcairn, doubleshift, follow, lamp+, mattock+, 3 pick+, rubble, tailings, wall+ |
+| Ore forced | 2000066 | 70, **ended** | 70, 0 | 7 | 7 | toll | brace, 2 brace+, burst, chisel+, follow, luckyfind, mattock+, motherlode, 3 pick+, prospector, rubble, wall+ |
 | Ore forced | 2000108 | 70, **ended** | 70, 0 | 8 | 36 | vest | 2 brace+, burst, chisel+, claimcairn, dowsing, lamp, mattock+, 3 pick+, rubble, shake, wall+ |
+| Ore forced | 2000192 | 70, **ended** | 70, 0 | 7 | 97 | felt | brace, 2 brace+, chisel+, digin, hail, luckyfind, mattock+, 3 pick+, rubble, wall+ |
+| Ore forced | 2000220 | 70, **ended** | 70, 0 | 9 | 122 | listening | ambush, 3 brace, chisel+, dowsing+, follow, 2 lamp, mattock+, 2 pick+, rubble, wall+ |
+| Ore forced | 2000248 | 70, **ended** | 70, 0 | 12 | 77 | gloves | 2 brace, brace+, chisel+, claimcairn, grain, lamp, mattock+, 3 pick+, rubble, tailings, wall+ |
 | Ore forced | 2000262 | 70, **ended** | 70, 0 | 8 | 65 | mallet | 3 brace, cairn, chisel+, claimcairn, dowsing, drill, lamp, mattock+, 3 pick+, rubble, wall+ |
+| Light forced | 2000045 | 70, **ended** | 70, 0 | 8 | 76 | apron | 2 brace, brace+, chisel+, lamp, mattock+, moonstone, 3 pick+, prospector, rubble, salt, wall+, weakspot |
 | Light forced | 2000052 | 70, **ended** | 70, 0 | 12 | 49 |  | 3 brace, chisel+, lamp, luckyfind, mattock+, moonstone, 2 pick+, rubble, wall, waymark |
+| Light forced | 2000101 | 70, **ended** | 70, 0 | 8 | 96 | mossy | 3 brace, chisel+, dazzle+, kit, lamp, mattock+, 2 pick+, rubble, wall+ |
+| Light forced | 2000150 | 70, **ended** | 70, 0 | 5 | 64 |  | 3 brace, chisel+, drive, hail, lamp, mattock+, moonstone, 3 pick+, prospector, rubble, wall, 2 waymark |
 | Light forced | 2000241 | 70, **ended** | 70, 0 | 11 | 67 | glowglass | 2 brace, brace+, chisel+, hail, lamp, mallet, mattock+, mirror, 3 pick+, rubble, wall+, waymark |
+| Light forced | 2000290 | 70, **ended** | 86, 0 | 11 | 74 | file | 3 brace, chisel+, crust, getbehind, lamp, mallet+, mattock+, moonstone, 3 pick+, rubble, wall+ |
 | Light forced | 2000297 | 70, **ended** | 70, 0 | 7 | 16 |  | 3 brace, chisel, 2 lamp, mattock+, peg+, pick+, rubble, wall, waymark |
+| Light forced | 2000304 | 70, **ended** | 70, 0 | 8 | 70 | felt, mossy | 3 brace, chisel+, glowworm+, grain, lamp, mattock+, 2 pick+, prospector, rubble, wall |
 | the strongest, free choice | 2000052 | 70, **ended** | 70, 0 | 8 | 34 |  | behindwall, 3 brace, chisel+, counting, drive, lamp, mattock+, moonstone, 3 pick+, rubble, wall, waymark |
+| a person's habits | 2000045 | 70, **ended** | 70, 0 | 14 | 76 | apron | 3 brace, cairn+, chisel+, fold, fold+, lamp, mattock+, moonstone, 3 pick+, raisecourse, rubble, shatter, wall+ |
+| a person's habits | 2000052 | 70, **ended** | 70, 0 | 8 | 34 |  | behindwall, 3 brace, chisel+, drive, lamp, mattock+, moonstone, 3 pick+, rubble, wall+, waymark |
 | a person's habits | 2000073 | 70, **ended** | 70, 0 | 5 | 47 | toll | adze, 3 brace, chisel+, mattock+, 3 pick+, readstones, rubble, temper, 2 wall+ |
 | a person's habits | 2000143 | 70, **ended** | 70, 0 | 5 | 53 |  | brace, 2 brace+, chisel+, hammer, lamp, mallet, mark, mattock+, 3 pick+, raisecourse, rubble, spit, temper, wall+ |
 | a person's habits | 2000171 | 70, **ended** | 70, 0 | 5 | 101 | mallet | adze+, 3 brace+, cairn, chisel+, edgeonedge, mattock+, pail, 3 pick+, rubble, temper, wall+ |
+| a person's habits | 2000199 | 70, **ended** | 70, 0 | 13 | 118 | strap, saddle | 3 brace+, chisel+, fold+, hurdle+, mattock+, 3 pick+, raisecourse, rubble, split, wall+, wedge |
 | a person's habits | 2000213 | 70, **ended** | 70, 0 | 13 | 83 | file | ambush, 2 brace, brace+, chisel+, 2 fold+, hurdle, mattock+, 3 pick+, rubble, turf, wall+ |
+| a person's habits | 2000255 | 70, **ended** | 70, 0 | 9 | 62 | hardhat | 3 brace+, chisel+, hail, ineyes, lamp+, lightroom, mattock+, peg, 3 pick+, raisecourse, rubble, split, wall+ |
+| a person's habits | 2000304 | 70, **ended** | 70, 0 | 11 | 70 | felt, mossy | brace, 2 brace+, chisel+, fold+, grain, hurdle, mallet, mattock+, 3 pick+, rubble, shim, tailings, turf, wall+ |
+| Light forced | 2000171 | 69, **ended** | 69, 0 | 11 | 101 | mallet | brace, 2 brace+, cairn, chisel+, ineyes+, lamp, mattock+, noon, pail, 2 pick+, rubble, wall+ |
+| Cairns forced | 2000038 | 67, **ended** | 67, 0 | 5 | 52 |  | 3 brace, cairn, chisel, claimcairn, drive, heaped, lamp, mattock+, 3 pick+, rubble, wall, 2 wedgecairn |
+| Cairns forced | 2000297 | 67, **ended** | 67, 0 | 7 | 1 |  | 3 brace, chisel, claimcairn, lamp, mattock+, pick, 2 pick+, rubble, wall, waymark |
+| Walls forced | 2000276 | 67, **ended** | 67, 0 | 9 | 57 | splitting | aside+, 3 brace, chisel, fold, mattock+, peg, 2 pick+, rubble, turf, wall |
+| Ore forced | 2000178 | 67, **ended** | 67, 0 | 7 | 42 | gloves | 3 brace, burst, chisel+, hail, mattock+, 3 pick+, prospector, rubble, wall |
+| Ore forced | 2000276 | 67, **ended** | 67, 0 | 8 | 42 | splitting | auger, 3 brace, chisel, claimcairn, follow+, lamp, mattock+, peg, 2 pick+, rubble, wall |
+| Edges forced | 2000248 | 66, **ended** | 66, 0 | 11 | 77 | gloves | brace, 2 brace+, chisel+, drawedge, grain, lamp, mallet, mattock+, 3 pick+, rubble, wall+ |
+| Cairns forced | 2000234 | 66, **ended** | 66, 0 | 8 | 3 |  | 3 brace, cairnhammer, chisel, heaped, lamp, mattock+, 3 pick+, rubble, wall |
+| Light forced | 2000073 | 66, **ended** | 66, 0 | 8 | 47 | toll | aside, 3 brace, chisel+, glowworm, lamp, mattock+, 2 pick+, rubble, 2 wall |
+| Cairns forced | 2000269 | 65, **ended** | 65, 0 | 7 | 106 | cloth, file | 2 brace, brace+, chisel+, 2 drive, findgrain, heaped, lamp, mattock+, 3 pick+, rubble, throughstone, wall+, waymark |
+| Light forced | 2000213 | 65, **ended** | 65, 0 | 9 | 83 | file | barrow, 3 brace, chisel+, lamp, mattock+, 2 pick+, rubble, wall+ |
+| Ore forced | 2000136 | 64, **ended** | 64, 0 | 11 | 84 | crackedbell | 3 brace, chisel+, mattock+, motherlode, 3 pick+, rubble, tailings, wall |
+| Walls forced | 2000269 | 58, **ended** | 58, 0 | 11 | 106 | cloth, file | 2 brace, brace+, chisel+, hurdle, lamp, mattock+, 3 pick+, raisecourse, rubble, tailings, throughstone, wall+ |
+| Walls forced | 2000171 | 56, **ended** | 56, 0 | 8 | 101 | mallet | 2 brace, brace+, cairn, chisel+, doubleshift, mattock+, 3 pick+, rubble, wall+ |
+| Cracks forced | 2000227 | 49, **ended** | 49, 0 | 5 | 111 | colours, ropebell | brace, 2 brace+, chisel+, crust, kit, mattock+, 3 pick+, rubble, wall+, wind |
+| Cairns forced | 2000227 | 47, **ended** | 47, 0 | 8 | 111 | colours, ropebell | behindstones+, brace, 2 brace+, chisel+, crust, drive, kit, lamp, mattock+, 2 pick+, rubble, wall+, waymark, wind |
+| Light forced | 2000227 | 44, **ended** | 44, 0 | 8 | 111 | colours, ropebell | brace, 2 brace+, chisel+, crust, drive, glowworm+, kit, lamp, mattock+, niche, 2 pick+, rubble, wall+, waymark, wind |
+| Ore forced | 2000038 | 42, **ended** | 42, 0 | 5 | 86 | hardhat | auger, 2 brace, brace+, chisel+, claimcairn, lamp, mattock+, peg, 3 pick+, rubble, wall+ |
+| Walls forced | 2000227 | 41, **ended** | 41, 0 | 12 | 111 | colours, ropebell | brace, 2 brace+, chisel+, gatepost+, lamp, mattock+, niche, penin, 2 pick+, raisecourse, rubble, staggered, wall+ |
+| Walls forced | 2000038 | 39, **ended** | 39, 0 | 5 | 101 | hardhat | 2 brace, brace+, chisel+, gatepost, mattock+, peg, 3 pick+, rubble, wall+ |
+| Cracks forced | 2000045 | 70, 1 | 69, 0 | 5 | 91 | apron | bar, 3 brace, chisel+, drill, featherplug, mattock+, 3 pick+, rubble, shatter, wall+, wedgecairn |
+| Ore forced | 2000129 | 70, 3 | 67, 0 | 7 | 75 | crackedbell, ropebell | brace, brace+, burst, chisel+, dowsing, 2 follow, mattock+, 3 pick+, rubble, wall+ |
+| Walls forced | 2000024 | 70, 4 | 66, 0 | 13 | 120 | saltpouch | 3 brace, chisel+, lamp, mattock+, 3 pick+, raisecourse, rubble, spit, turf, wall, wind |
 | a person's habits | 2000206 | 70, 6 | 64, 0 | 4 | 126 | strap | anvil, 3 brace, chisel+, dazzle+, glowworm, hush, 2 lamp, lightroom, lode, mattock+, 3 pick+, rubble, wall |
+| Cairns forced | 2000073 | 70, 8 | 62, 0 | 14 | 47 | toll | aside, 3 brace, capstone, chisel+, heaped, heaped+, lamp, mattock+, 2 pick+, rubble, 2 wall |
+| Cairns forced | 2000066 | 70, 9 | 61, 0 | 10 | 122 | toll, cloth | brace, 2 brace+, cavein, chisel+, drive, luckyfind, mattock+, 3 pick+, rubble, wall+, waymark, wedge |
 | Cracks forced | 2000143 | 70, 10 | 60, 0 | 7 | 96 | crock | aside, 3 brace, chisel+, mattock+, 3 pick+, rubble, swing, swing+, wall+ |
+| Edges forced | 2000052 | 70, 14 | 56, 0 | 10 | 49 |  | auger, 2 brace, brace+, burst, chisel+, luckyfind, mattock+, 3 pick+, rubble, wall+ |
 | Edges forced | 2000276 | 67, 11 | 56, 0 | 8 | 42 | splitting | auger, 3 brace, cairnhammer, chisel, drillline, mattock+, 3 pick+, rubble, wall |
 | Edges forced | 2000304 | 67, 11 | 56, 0 | 6 | 41 | felt | bar, 3 brace, chisel, mallet, mattock+, pick, 2 pick+, rubble, sledge+, spalling, wall |
 | Ore forced | 2000052 | 70, 14 | 56, 0 | 10 | 49 |  | auger, 2 brace, brace+, burst, chisel+, luckyfind, mattock+, 3 pick+, rubble, wall+ |
 | Cracks forced | 2000255 | 70, 17 | 53, 0 | 8 | 77 | hardhat | 3 brace, chisel+, hail, mattock+, 3 pick+, rubble, runcrack, split, wall+ |
+| Cracks forced | 2000017 | 66, 14 | 52, 0 | 10 | 111 | coldchisel, hardhat | bar, 3 brace+, chisel+, mattock+, 3 pick+, rubble, shatter, wall+ |
 | the strongest, free choice | 2000206 | 70, 20 | 50, 0 | 4 | 116 | strap | anvil, 3 brace, chisel+, dazzle, glowworm, hush, 2 lamp, lightroom, lode, mattock+, 3 pick+, rubble, wall |
 | the strongest, free choice | 2000255 | 70, 20 | 50, 0 | 7 | 62 | hardhat | 2 brace, brace+, chisel+, hail, ineyes, lamp, lightroom, mattock+, peg, 3 pick+, raisecourse, rubble, split, wall+ |
+| Edges forced | 2000192 | 70, 21 | 49, 0 | 10 | 97 | felt | brace, 2 brace+, chisel+, digin, hail, hammer, mattock+, 3 pick+, rubble, wall+ |
 | Cairns forced | 2000108 | 70, 21 | 49, 0 | 10 | 36 | vest | 2 brace, chisel, lamp, mattock+, 3 pick+, rubble, throughstone, wall, waymark, wedge |
+| Ore forced | 2000164 | 70, 21 | 49, 0 | 10 | 115 | dovetail, hardhat | 3 brace+, chisel+, findgrain, 2 gad, lamp, mattock+, muffle+, 2 pick+, rubble, wall+ |
+| Edges forced | 2000150 | 70, 22 | 48, 0 | 9 | 4 |  | 3 brace, chisel+, crowbar, hone+, mattock+, 2 pick+, rubble, shim, wall+ |
+| a person's habits | 2000129 | 70, 24 | 46, 0 | 4 | 60 | crackedbell, ropebell | adze, brace, brace+, chisel+, lamp, mallet, mattock+, pail, 3 pick+, rubble, shim, tailings, temper, wall+ |
 | Cairns forced | 2000129 | 66, 22 | 44, 0 | 6 | 75 | crackedbell, ropebell | 2 brace, chisel+, lamp, mattock+, 2 pick+, rubble, sap, shim, wall+, wedgecairn+ |
 | Light forced | 2000136 | 70, 26 | 44, 0 | 13 | 84 | crackedbell | 3 brace, chisel+, lamp, mattock+, 2 pick+, rubble, wall+ |
+| Edges forced | 2000073 | 70, 28 | 42, 0 | 4 | 47 | toll | adze, aside, 3 brace, chisel+, mattock+, 3 pick+, rubble, temper, 2 wall |
+| Cracks forced | 2000073 | 70, 28 | 42, 0 | 4 | 47 | toll | adze, aside, 3 brace, chisel+, mattock+, 3 pick+, rubble, temper, 2 wall |
 | Cracks forced | 2000276 | 67, 25 | 42, 0 | 9 | 57 | splitting | 3 brace, chisel, drillline, holdsplit+, mattock+, 2 pick+, rubble, wall |
 | Cairns forced | 2000283 | 70, 29 | 41, 0 | 15 | 107 | crock, stamp | brace, 2 brace+, cairn+, chisel+, claimcairn, 2 drive, hail, lamp, mattock+, 3 pick+, rubble, standing, wall+ |
+| Cairns forced | 2000290 | 70, 29 | 51, 0 | 7 | 89 | file | 2 brace, brace+, chisel+, 2 crust, getbehind, lamp, mattock+, 2 pick+, rubble, wall+, wedge+ |
+| Ore forced | 2000094 | 70, 30 | 40, 0 | 6 | 93 | saddle | ambush, 3 brace+, burst+, chisel+, lamp+, lode, mattock+, motherlode, muffle+, 2 pick+, rubble, shake, shim, wall+ |
+| the strongest, free choice | 2000171 | 70, 30 | 40, 0 | 9 | 101 | mallet | adze, 3 brace, cairn, chisel+, edgeonedge, gad, landslide, mattock+, 2 pail, 3 pick+, rubble, temper, wall+ |
 | Ore forced | 2000297 | 70, 32 | 38, 0 | 7 | 1 |  | auger, 3 brace, burst, burst+, chisel+, claimcairn, 2 lamp, mattock+, 2 pick+, rubble, wall+ |
+| Ore forced | 2000122 | 66, 29 | 37, 0 | 6 | 96 | coldchisel, wedgebag | 3 brace+, chisel+, claimcairn, dowsing, drill, featherplug, follow, gad, lamp, mattock+, 3 pick+, rubble, wall+ |
+| Cracks forced | 2000269 | 70, 34 | 36, 0 | 5 | 87 | cloth | 3 brace, chisel+, mattock+, 3 pick+, rubble, runcrack, spalling, split, wall |
+| Cairns forced | 2000059 | 70, 34 | 36, 0 | 5 | 53 | crackedbell | 3 brace, chisel+, drive, lamp, landslide, mattock+, peg, 2 pick+, rubble, spit, wall, wall+, waymark, wedgecairn+ |
+| Cairns forced | 2000143 | 70, 34 | 36, 0 | 7 | 81 | crock | aside, 3 brace, cairnhammer, chisel+, lamp, mattock+, 3 pick+, rubble, swing, swing+, wall+ |
+| Ore forced | 2000073 | 70, 34 | 36, 0 | 12 | 47 | toll | auger, 2 brace, brace+, burst, chisel+, gad, mattock+, 3 pick+, rubble, 2 wall+ |
+| Cracks forced | 2000150 | 70, 35 | 35, 0 | 8 | 79 |  | 3 brace, chisel+, hail, mattock+, 3 pick+, rubble, shim, wall+ |
+| Walls forced | 2000150 | 70, 35 | 35, 0 | 8 | 79 |  | 3 brace, chisel+, hail, mattock+, 3 pick+, rubble, shim, wall+ |
+| Cracks forced | 2000052 | 70, 36 | 34, 0 | 5 | 49 |  | 3 brace, chisel+, featherplug, mattock+, 3 pick+, rubble, shatter, wall, wedge |
 | a person's habits | 2000136 | 70, 36 | 34, 0 | 2 | 69 | crackedbell | adze, anvil, 2 brace, brace+, chisel+, edgeonedge, hatchet, lamp, mattock+, 3 pick+, raisecourse, rubble, temper, wall+ |
+| Cracks forced | 2000178 | 67, 34 | 33, 0 | 7 | 57 | gloves | 3 brace, chisel, hail, mattock+, peg, 2 pick+, rubble, shatter, wall |
+| Cracks forced | 2000129 | 70, 38 | 32, 0 | 5 | 75 | crackedbell, ropebell | adze, 2 brace, chisel+, lamp, mattock+, 2 pick+, rubble, sap, shim, temper, wall+, wedgecairn |
+| Cracks forced | 2000248 | 70, 38 | 32, 0 | 5 | 92 | gloves | brace, 2 brace+, chisel+, 2 featherplug, grain, mattock+, 3 pick+, rubble, wall+, wedge |
+| the strongest, free choice | 2000143 | 70, 38 | 32, 0 | 4 | 81 | crock | aside, 2 brace, brace+, chisel+, drawedge, lamp, mallet, mark, mattock+, 3 pick+, raisecourse, rubble, swing+, temper, wall+ |
 | Walls forced | 2000129 | 70, 39 | 31, 0 | 9 | 75 | crackedbell, ropebell | behindwall, brace, brace+, chisel+, mattock+, 3 pick+, rubble, shim, tailings, wall+ |
+| Cracks forced | 2000080 | 70, 40 | 30, 0 | 8 | 4 |  | 3 brace, chisel+, drill, getbehind, holdsplit+, mattock+, 2 peg, 2 pick+, rubble, wall |
+| Ore forced | 2000059 | 70, 40 | 30, 0 | 6 | 53 | crackedbell | 3 brace, chisel+, drill, mattock+, peg, 3 pick+, rubble, spit, 2 wall |
 | the strongest, free choice | 2000024 | 70, 40 | 30, 0 | 7 | 105 | saltpouch | 3 brace, chisel+, dazzle, 2 lamp, lightroom, mattock+, 3 pick+, prospector, raisecourse, rubble, split, turf, wall |
 | the strongest, free choice | 2000262 | 68, 38 | 30, 0 | 5 | 80 | mallet | behindwall, 2 brace, brace+, cairn, chisel+, faultline, glowworm, grain, lamp, lightroom, mattock+, 2 pick+, prop, rubble, wall+ |
 | Edges forced | 2000059 | 70, 42 | 28, 0 | 2 | 53 | crackedbell | 2 anvil, 3 brace, chisel+, edgeonedge, hatchet, lamp, mattock+, 2 pick+, rubble, spit, temper, 2 wall |
+| Edges forced | 2000143 | 70, 42 | 28, 0 | 3 | 53 |  | 3 brace, cairnhammer, chisel+, drawedge, hammer, lamp, mark, mattock+, 3 pick+, rubble, temper, wall |
+| Cracks forced | 2000164 | 70, 42 | 28, 0 | 4 | 115 | dovetail, hardhat | 2 adze, 2 brace, brace+, brittle, chisel+, findgrain, freezethaw, lamp, mattock+, 2 pick+, rubble, temper, wall+ |
 | Cairns forced | 2000010 | 70, 42 | 28, 0 | 6 | 40 |  | 3 brace, cairn+, chisel, claimcairn, drive, lamp, landslide, mattock+, 3 pick+, rubble, wall |
 | Ore forced | 2000010 | 70, 42 | 28, 0 | 14 | 84 | crock | 2 brace, brace+, cavein, chisel+, dowsing+, lamp, mattock+, 2 pick+, rubble, wall+ |
 | the strongest, free choice | 2000136 | 70, 42 | 28, 0 | 2 | 100 | crackedbell, strap | adze, anvil, 3 brace, chisel+, dazzle+, hatchet, lamp, mattock+, 3 pick+, raisecourse, rubble, tailings, temper, wall |
 | a person's habits | 2000017 | 70, 42 | 28, 0 | 13 | 96 | coldchisel, hardhat | brace, 2 brace+, cairn+, chisel+, glowworm, hurdle, lamp, lightroom, mattock+, 3 pick+, readstones, rubble, wall+, walling |
+| Walls forced | 2000241 | 69, 42 | 27, 0 | 18 | 82 | glowglass | brace, 2 brace+, chisel+, hurdle, mattock+, 3 pick+, rampart, rubble, wall+ |
+| the strongest, free choice | 2000297 | 70, 43 | 27, 0 | 4 | 1 |  | 3 brace, chisel, grain, hatchet, lamp, mattock+, peg, pick, 2 pick+, raisecourse, rubble, temper, turf, wall |
+| a person's habits | 2000297 | 70, 43 | 27, 0 | 4 | 7 |  | 3 brace, chisel, grain, hatchet, lamp, mattock+, peg, 3 pick+, raisecourse, rubble, temper, turf, wall |
+| Edges forced | 2000283 | 70, 44 | 26, 0 | 5 | 122 | crock, stamp | adze, 2 brace, brace+, chisel+, mattock+, 3 pick+, rubble, sledge+, spalling, wall+ |
+| Cairns forced | 2000101 | 70, 44 | 26, 0 | 11 | 81 | mossy | 2 brace, brace+, cairnhammer, chisel+, guide, lamp, mattock+, peg, 3 pick+, rubble, wall+ |
 | a person's habits | 2000178 | 62, 36 | 26, 0 | 4 | 148 | gloves, loudhammer | anvil, 2 brace, brace+, chisel+, glowworm, lamp, lightroom, mattock+, mirror, 3 pick+, prospector, rubble, wall+ |
+| Edges forced | 2000094 | 70, 45 | 25, 0 | 6 | 78 | saddle | 3 brace, cairnhammer, chisel+, 2 edgeonedge, featherplug, hammer, lamp, mattock+, 3 pick+, rubble, scoring, wall+ |
+| Cairns forced | 2000003 | 70, 45 | 25, 0 | 8 | 10 | apron | 3 brace, chisel+, digin+, hail, mattock+, 2 pick+, rubble, wall+, weakspot, wedgecairn |
+| the strongest, free choice | 2000157 | 70, 46 | 24, 0 | 3 | 96 | pocketmirror, file | adze+, 2 anvil, 3 brace, chisel+, 2 dazzle+, lamp, lightroom, mattock+, 3 pick+, prospector, rubble, wall |
 | the strongest, free choice | 2000220 | 70, 47 | 23, 0 | 4 | 107 | listening | ambush, 3 brace, chisel+, dazzle+, follow, 2 lamp, lightroom, mallet, mattock+, penin, 3 pick+, rubble, wall |
 | the strongest, free choice | 2000185 | 70, 48 | 22, 0 | 3 | 122 | plumb, hardhat | 3 brace, chisel+, dazzle+, freezethaw, glowworm+, guide, hatchet, lamp, lightroom, mattock+, 2 pick+, rubble, turf, wall+ |
 | Ore forced | 2000213 | 70, 49 | 21, 0 | 11 | 83 | file | ambush+, auger, barrow, 3 brace+, burst, chisel+, drill, lamp, mattock+, 2 pick+, rubble, wall+ |
+| the strongest, free choice | 2000010 | 70, 49 | 21, 0 | 6 | 69 | crock | 2 brace, brace+, cavein, chisel+, drawedge, heirloom, lamp, landslide, lightroom, mattock+, 3 pick+, rubble, wall+, walling |
+| Edges forced | 2000045 | 64, 44 | 20, 0 | 9 | 76 | apron | 2 brace, brace+, cairnhammer, chisel+, heirloom, lamp, mattock+, 3 pick+, rubble, salt, wall+, weakspot |
 | Edges forced | 2000066 | 70, 50 | 20, 0 | 6 | 14 | toll | 3 brace, cavein, chisel+, drillline+, hammer, heirloom, lamp, mattock+, pick+, rubble, spalling+, wall+ |
+| Cracks forced | 2000283 | 63, 43 | 20, 0 | 4 | 122 | crock, stamp | adze, brace, 2 brace+, brittle, chisel+, mattock+, 3 pick+, rubble, spalling, wall+ |
+| a person's habits | 2000010 | 70, 50 | 20, 0 | 9 | 40 |  | 3 brace, cavein, chisel+, hatchet, heirloom, lamp, lightroom, mattock+, 3 pick+, rubble, wall+, walling |
 | Edges forced | 2000108 | 70, 51 | 19, 0 | 5 | 51 | vest | 2 brace, chisel, drillline+, featherplug, hatchet, lamp, mattock+, 2 pick+, rubble, scoring, wall |
 | Cracks forced | 2000101 | 70, 51 | 19, 0 | 4 | 96 | mossy | 2 brace, brace+, chisel+, 2 featherplug, mattock+, peg, 3 pick+, rubble, scoring, spalling, wall+ |
+| Cracks forced | 2000304 | 67, 48 | 19, 0 | 4 | 56 | felt | bar, 3 brace, chisel, featherplug, grain, mattock+, 2 pick+, rubble, spalling, wall, wedge |
 | Light forced | 2000206 | 70, 51 | 19, 0 | 4 | 116 | strap | 3 brace, chisel+, dazzle+, glowworm, 2 lamp, lightroom, mallet, mattock+, 3 pick+, rubble, wall |
+| Edges forced | 2000220 | 70, 52 | 18, 0 | 2 | 107 | listening | adze, 3 brace, chisel+, 2 lamp, mallet, mattock+, 3 pick+, rubble, scoring, temper, wall |
+| Cracks forced | 2000220 | 70, 52 | 18, 0 | 2 | 122 | listening | adze, 3 brace, chisel+, lamp, mattock+, 3 pick+, rubble, scoring, temper, wall |
 | Light forced | 2000220 | 70, 52 | 18, 0 | 4 | 107 | listening | 3 brace, chisel+, dazzle+, 2 lamp, lightroom, mallet, mattock+, 3 pick+, rubble, wall |
+| Cairns forced | 2000178 | 67, 50 | 17, 0 | 9 | 57 | gloves | behindstones+, 3 brace, chisel, hail, mattock+, 2 pick+, rubble, wall |
+| Light forced | 2000059 | 70, 53 | 17, 0 | 5 | 73 | glowglass, crackedbell | 2 brace, chisel+, lamp, mallet, mattock+, pail, peg, 3 pick+, rubble, spit, wall+, waymark |
+| Ore forced | 2000003 | 70, 54 | 16, 0 | 12 | 10 | apron | auger, 3 brace+, burst, chisel+, drill+, lamp, mattock+, pick+, rubble, tailings, tailings+, wall+, weakspot |
 | Light forced | 2000010 | 70, 54 | 16, 0 | 13 | 84 | crock | 2 brace, brace+, cavein, chisel+, lamp, mattock+, 2 pick+, rubble, wall+ |
 | Light forced | 2000143 | 68, 52 | 16, 0 | 12 | 81 | crock | aside, 3 brace, chisel+, glowworm, lamp, mallet, mattock+, 3 pick+, rubble, 2 swing+, wall |
+| the strongest, free choice | 2000087 | 70, 54 | 16, 0 | 3 | 101 | loudhammer, hobnails | 2 brace, brace+, chisel+, faultline, findgrain, glowworm, guide, lamp, lightroom, mattock+, penin, 3 pick+, raisecourse, rubble, wall+ |
 | Cairns forced | 2000255 | 70, 55 | 15, 0 | 11 | 62 | hardhat | 3 brace, chisel+, grain, hail, lamp, mattock+, peg, 3 pick+, rubble, throughstone, wall+ |
+| Walls forced | 2000255 | 70, 55 | 15, 0 | 11 | 62 | hardhat | 3 brace, chisel+, grain, hail, lamp, mattock+, peg, 3 pick+, rubble, throughstone, wall+ |
 | Light forced | 2000199 | 70, 55 | 15, 0 | 14 | 103 | strap, saddle | brace, 2 brace+, cavein, chisel+, crust, glowworm, lamp, mattock+, 3 pick+, prospector, rubble, wall+, waymark |
 | Light forced | 2000283 | 70, 55 | 15, 0 | 4 | 122 | crock, stamp | 3 brace, chisel+, dazzle+, hail, lamp, lightroom, mattock+, 2 pick+, rubble, wall+ |
+| Cracks forced | 2000066 | 70, 56 | 14, 0 | 7 | 118 | toll, cloth | 2 brace, brace+, cavein, chisel+, lamp, luckyfind, mattock+, 2 pick+, rubble, spalling+, wall+, wedge |
 | Cracks forced | 2000108 | 70, 56 | 14, 0 | 5 | 51 | vest | 2 brace, chisel, drillline+, featherplug, getbehind, lamp, mattock+, 2 pick+, rubble, scoring, wall, wedge |
+| the strongest, free choice | 2000283 | 70, 56 | 14, 0 | 5 | 122 | crock, stamp | ambush+, 3 brace, chisel+, dazzle+, hail, lamp, lightroom, mattock+, 2 pick+, rebuild, rubble, tailings, wall+ |
 | a person's habits | 2000087 | 70, 56 | 14, 0 | 5 | 101 | loudhammer, hobnails | 3 brace+, chisel+, faultline, glowworm, guide, lamp+, lightroom+, mattock+, penin, 3 pick+, raisecourse, rubble, wall+ |
 | a person's habits | 2000283 | 55, 41 | 14, 0 | 10 | 176 | crock, oresack | ambush+, 2 brace, brace+, chisel+, dazzle+, hail, lamp, lightroom, mattock+, 2 pick+, rubble, tailings, wall+ |
 | Cracks forced | 2000234 | 70, 57 | 13, 0 | 5 | 49 | feltboots | 3 brace, chisel+, drill, featherplug, holdsplit, mattock+, 3 pick+, prop, rubble, wall, wall+ |
@@ -246,84 +363,154 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | the strongest, free choice | 2000031 | 70, 57 | 13, 0 | 5 | 76 | colours | 3 brace, cavein, chisel+, dazzle, drill, lamp, lightroom, mallet, mattock+, pail, 3 pick+, rubble, spit, wall |
 | a person's habits | 2000262 | 68, 55 | 13, 0 | 9 | 80 | mallet | behindwall+, 3 brace+, cairn, chisel+, faultline, glowworm, grain, lamp, lightroom, mattock+, 2 pick+, prop, rubble, wall+ |
 | Cracks forced | 2000024 | 70, 58 | 12, 0 | 5 | 120 | saltpouch | 3 brace, chisel+, drill, featherplug, lamp, mattock+, 3 pick+, rubble, shim, spit, split, wall+ |
+| Cairns forced | 2000017 | 70, 58 | 12, 0 | 6 | 96 | coldchisel, hardhat | 3 brace, cairn+, chisel+, claimcairn, doubleshift, drive, heaped, lamp, mattock+, 3 pick+, readstones, rubble, wall+ |
 | Walls forced | 2000017 | 70, 58 | 12, 0 | 5 | 111 | coldchisel, hardhat | 2 brace, brace+, chisel+, doubleshift, hurdle, lamp, mattock+, 2 pick+, rubble, tailings, topple+, wall+ |
+| Ore forced | 2000024 | 70, 58 | 12, 0 | 5 | 120 | saltpouch | 3 brace+, chisel+, drill, featherplug, follow, follow+, 2 lamp, lode, mattock+, 2 pick+, rubble, shim, wall+ |
+| the strongest, free choice | 2000073 | 70, 58 | 12, 0 | 3 | 47 | toll | adze, aside, 3 brace, chisel+, mattock+, 3 pick+, readstones, rubble, temper, 2 wall |
+| the strongest, free choice | 2000129 | 70, 58 | 12, 0 | 2 | 60 | crackedbell, ropebell | adze, 2 brace, chisel+, lamp, mallet, mattock+, pail, 3 pick+, rubble, shim, tailings, temper, wall |
 | a person's habits | 2000024 | 70, 58 | 12, 0 | 6 | 116 | wedgebag | 3 brace, chisel+, dazzle+, 2 lamp, lightroom, mattock+, 3 pick+, prospector, rampart, rubble, split, turf, wall+ |
+| a person's habits | 2000122 | 70, 58 | 12, 0 | 1 | 96 | wedgebag | adze, brace, 2 brace+, cavein, chisel+, freezethaw, mattock+, 3 pick+, prop, rubble, spalling, spit, temper, wall+ |
+| Cairns forced | 2000157 | 43, 32 | 11, 0 | 12 | 111 | pocketmirror, file | brace, 2 brace+, chisel+, guide, heaped+, lamp, mattock+, 2 pick+, rubble, spit, wall+ |
 | Light forced | 2000017 | 68, 57 | 11, 0 | 5 | 111 | coldchisel, hardhat | 2 brace, brace+, cast, chisel+, doubleshift, glowworm, ineyes, lamp, lightroom, mattock+, 2 pick+, rubble, wall+ |
 | Cairns forced | 2000094 | 70, 60 | 10, 0 | 9 | 78 | saddle | 3 brace, cairnhammer, capstone, chisel+, findgrain, heaped, lamp, mattock+, 3 pick+, rubble, shim, wall+ |
+| Walls forced | 2000059 | 64, 54 | 10, 0 | 16 | 53 | crackedbell | 3 brace, chisel+, mattock+, peg, 3 pick+, rebuild, rubble, 2 wall |
 | the strongest, free choice | 2000115 | 70, 60 | 10, 0 | 3 | 1 | crackedbell | 3 brace, chisel, dazzle, lamp, 2 lightroom, mallet, mattock+, muffle, 2 pick+, prop, rubble, shim+, wall |
 | Ore forced | 2000031 | 46, 37 | 9, 0 | 7 | 76 | colours | 3 brace+, burst+, cart, cavein, chisel+, drill, 2 follow+, lamp+, mattock+, 3 pick+, prospector, rubble, wall+ |
 | Light forced | 2000031 | 70, 61 | 9, 0 | 4 | 76 | colours | 3 brace, cavein, chisel+, crust, dazzle+, lamp, lightroom, mattock+, pail, 3 pick+, prospector, rubble, spit, wall |
 | the strongest, free choice | 2000241 | 70, 61 | 9, 0 | 12 | 67 | glowglass | 2 brace, brace+, chisel+, hurdle, hush, ineyes, lamp, lightroom, mattock+, mirror, 3 pick+, rampart, rubble, wall+ |
 | Cracks forced | 2000087 | 70, 62 | 8, 0 | 5 | 13 | loudhammer | 3 brace, chisel+, drillline+, faultline, featherplug, findgrain, getbehind, mattock+, 2 pick+, rubble, wall+, wedge |
 | Cairns forced | 2000045 | 68, 60 | 8, 0 | 8 | 76 | apron | 3 brace, cairn+, cairnhammer, chisel+, lamp, mattock+, 3 pick+, rubble, wall+, weakspot, wedgecairn |
+| Ore forced | 2000227 | 70, 62 | 8, 0 | 4 | 96 | colours, ropebell | auger+, 3 brace+, burst, burst+, chisel+, claimcairn+, crust, lamp+, mattock+, 3 pick+, rubble, shake+, wall+, wind |
+| Edges forced | 2000080 | 70, 63 | 7, 0 | 8 | 4 |  | anvil, auger, 2 brace, brace+, burst, chisel+, mattock+, 2 peg, 2 pick+, rubble, wall+ |
+| Cairns forced | 2000241 | 70, 63 | 7, 0 | 4 | 67 | glowglass | 3 brace, cairnhammer, capstone, chisel+, drive, hail, heaped, lamp, mattock+, 3 pick+, rubble, wall+, waymark |
 | Light forced | 2000024 | 70, 63 | 7, 0 | 4 | 105 | saltpouch | 3 brace, chisel+, dazzle, 2 lamp, lightroom, mattock+, 3 pick+, prospector, rubble, shim, wall, wind |
 | the strongest, free choice | 2000108 | 70, 63 | 7, 0 | 9 | 51 | vest | 2 brace, chisel, dazzle, hurdle, lightroom, mattock+, 3 pick+, rubble, wall, waymark |
+| Edges forced | 2000003 | 70, 64 | 6, 0 | 1 | 100 | apron, stamp | adze, auger, 3 brace, chisel+, hail, lamp, mattock+, 3 pick+, rubble, temper, wall+, walling, weakspot |
 | Edges forced | 2000010 | 70, 64 | 6, 0 | 1 | 69 | crock | 3 brace, chisel+, 2 drawedge, heirloom, lamp, mattock+, 3 pick+, rubble, temper, wall+, walling |
 | Edges forced | 2000038 | 70, 64 | 6, 0 | 1 | 101 | hardhat | adze, auger, 3 brace, chisel, edgeonedge, mattock+, peg, 3 pick+, rubble, temper, wall |
 | Edges forced | 2000115 | 70, 64 | 6, 0 | 1 | 1 | crackedbell | adze, 3 brace, cairnhammer, chisel+, lamp, mattock+, 2 pick+, prop, rubble, scoring+, 2 temper, wall |
+| Edges forced | 2000122 | 70, 64 | 6, 0 | 1 | 96 | coldchisel, wedgebag | adze, 3 brace, cairnhammer, cavein, chisel, drillline, hone, lamp, mattock+, pick, 2 pick+, rubble, temper, wall |
+| Edges forced | 2000129 | 70, 64 | 6, 0 | 1 | 60 | crackedbell, ropebell | adze, 2 brace, cairnhammer, chisel, hatchet, lamp, mattock+, 3 pick+, rubble, sap, temper, wall |
+| Edges forced | 2000157 | 70, 64 | 6, 0 | 2 | 111 | pocketmirror, file | adze+, 2 anvil, 2 brace, brace+, chisel+, drawedge, lamp, mattock+, 2 pick+, rubble, spit, temper, wall+ |
+| Edges forced | 2000164 | 70, 64 | 6, 0 | 2 | 115 | dovetail, hardhat | 2 adze, 2 brace, brace+, chisel+, findgrain, heirloom, lamp, mattock+, 2 pick+, rubble, temper, wall+ |
 | Edges forced | 2000185 | 70, 64 | 6, 0 | 1 | 107 | plumb, hardhat | 2 brace, brace+, chisel+, crowbar, drawedge, hatchet, lamp, mallet, mattock+, 3 pick+, rubble, spalling, temper, wall+ |
+| Edges forced | 2000206 | 70, 64 | 6, 0 | 1 | 116 | strap | adze, 3 brace, chisel, hone, 2 lamp, mallet, mattock+, 3 pick+, rubble, temper, wall |
 | Edges forced | 2000234 | 70, 64 | 6, 0 | 1 | 3 |  | 3 brace, chisel, crowbar, hammer, hatchet, 2 lamp, mattock+, 2 pick, prop, rubble, temper, wall, walling |
 | Edges forced | 2000255 | 70, 64 | 6, 0 | 3 | 77 | hardhat | 3 brace, chisel, grain, hail, hatchet, hone, lamp, mattock+, peg, 2 pick+, rubble, temper, wall |
 | Edges forced | 2000269 | 70, 64 | 6, 0 | 1 | 12 | cloth | 3 brace, chisel+, crowbar, findgrain, hatchet, hone+, mattock+, 2 pick+, rubble, spalling, temper, wall |
+| Cracks forced | 2000003 | 70, 64 | 6, 0 | 1 | 10 | apron | adze, 3 brace, chisel+, drill, lamp, mattock+, pick+, rubble, scoring+, split, temper, wall, weakspot, wedgecairn |
 | Cracks forced | 2000038 | 70, 64 | 6, 0 | 1 | 101 | hardhat | adze, 3 brace, chisel, mattock+, 3 pick+, rubble, temper, wall, 2 wedgecairn |
 | Cracks forced | 2000059 | 70, 64 | 6, 0 | 4 | 53 | crackedbell | 3 brace, chisel, drill, featherplug, lamp, mattock+, 2 pick+, rubble, scoring, scoring+, spit, split, 2 wall |
 | Cracks forced | 2000115 | 70, 64 | 6, 0 | 1 | 16 | crackedbell | adze, 3 brace, chisel+, holdsplit+, lamp, mattock+, pick+, prop, rubble, runcrack, scoring+, temper, wall |
+| Cracks forced | 2000122 | 70, 64 | 6, 0 | 1 | 111 | coldchisel, wedgebag | adze, 2 brace, brace+, brittle, chisel+, freezethaw, holdsplit, lamp, mattock+, 2 pick+, prop, rubble, shatter, temper, wall+ |
 | Cracks forced | 2000199 | 70, 64 | 6, 0 | 4 | 118 | strap, saddle | brace, 2 brace+, chisel+, crust, featherplug, mattock+, 3 pick+, rubble, scoring, split, wall+, wedge |
+| Cracks forced | 2000206 | 70, 64 | 6, 0 | 1 | 131 | strap | adze, 3 brace, brittle, chisel+, getbehind, lamp, mattock+, 3 pick+, rubble, temper, wall |
 | Ore forced | 2000101 | 70, 64 | 6, 0 | 9 | 96 | mossy | 2 brace, brace+, chisel+, follow, kit, lamp, mattock+, peg, 2 pick+, rubble, tailings+, wall+ |
+| Ore forced | 2000234 | 67, 61 | 6, 0 | 6 | 49 | feltboots | ambush, ambush+, 3 brace, 2 cart, chisel+, drill, featherplug, lamp, mattock+, 2 pick+, rubble, 2 wall+ |
 | Light forced | 2000080 | 70, 64 | 6, 0 | 2 | 4 |  | 3 brace, chisel, dazzle, getbehind, glowworm, glowworm+, ineyes+, lamp, lightroom, mattock+, pick+, rubble, wall |
 | Light forced | 2000178 | 70, 64 | 6, 0 | 2 | 42 | gloves | 3 brace, chisel, glowworm, ineyes, lamp, lightroom, mattock+, pick, pick+, prospector, rubble, wall |
 | the strongest, free choice | 2000038 | 70, 64 | 6, 0 | 3 | 101 | hardhat | adze, 3 brace, cairn, chisel, dazzle, edgeonedge, mattock+, pail, 3 pick+, readstones, rubble, temper, wall |
 | the strongest, free choice | 2000059 | 70, 64 | 6, 0 | 1 | 53 | crackedbell | anvil, 3 brace, chisel, edgeonedge, hatchet, mattock+, 3 pick+, rubble, spit, split, temper, 2 wall |
+| the strongest, free choice | 2000164 | 70, 64 | 6, 0 | 1 | 115 | dovetail, hardhat | 2 adze, 2 brace, brace+, chisel+, findgrain, freezethaw, heirloom, mattock+, noon, 3 pick+, rubble, temper, wall+ |
 | the strongest, free choice | 2000178 | 70, 64 | 6, 0 | 3 | 27 | gloves | 3 brace, chisel, glowworm, hail, lamp, lightroom, mattock+, mirror, pick, 2 pick+, prospector, rubble, wall |
 | the strongest, free choice | 2000234 | 70, 64 | 6, 0 | 1 | 3 |  | 3 brace, chisel, crowbar, hammer, hatchet, lamp, mattock+, 3 pick, prop, rubble, temper, wall, walling |
 | the strongest, free choice | 2000276 | 64, 58 | 6, 0 | 4 | 27 | splitting | 3 brace, chisel, glowworm, hail, hush, lamp, lightroom, mattock+, 3 pick+, rubble, shake, wall, waymark |
 | a person's habits | 2000038 | 70, 64 | 6, 0 | 1 | 101 | hardhat | adze, 3 brace, cairn+, chisel+, dazzle+, edgeonedge, mattock+, pail, 3 pick+, rubble, temper, wall |
+| a person's habits | 2000101 | 70, 64 | 6, 0 | 1 | 96 | mossy | 3 brace, chisel+, 2 drawedge, guide, hurdle, mark, mattock+, 3 pick+, rubble, spalling, temper, wall+ |
 | a person's habits | 2000115 | 70, 64 | 6, 0 | 3 | 126 | crackedbell, listening | 2 brace, brace+, chisel+, dazzle+, hatchet+, lamp, 2 lightroom, mattock+, niche, 2 pick+, prop, rubble, turf, wall+ |
+| a person's habits | 2000164 | 70, 64 | 6, 0 | 1 | 115 | dovetail, hardhat | 2 adze, 3 brace+, chisel+, freezethaw, heirloom, mattock+, 3 pick+, rubble, temper, wall+ |
+| a person's habits | 2000192 | 70, 64 | 6, 0 | 4 | 97 | felt | 3 brace+, chisel+, glowworm+, hail, ineyes, lightroom+, mattock+, 3 pick+, raisecourse, readstones, rubble, wall+ |
 | a person's habits | 2000220 | 70, 64 | 6, 0 | 5 | 107 | listening | ambush, brace, 2 brace+, chisel+, dazzle+, follow, 2 lamp, lightroom, mallet, mattock+, penin, 3 pick+, rubble, wall+ |
+| a person's habits | 2000227 | 70, 64 | 6, 0 | 7 | 111 | colours, ropebell | 3 brace+, chisel+, glowworm+, ineyes, lamp+, lightroom, mattock+, niche, penin, 2 pick+, raisecourse, rubble, wall+ |
+| a person's habits | 2000234 | 70, 64 | 6, 0 | 1 | 98 | ropebell, feltboots | 2 brace, brace+, chisel+, crowbar, hatchet, lamp, mattock+, 3 pick+, prop, rubble, split, temper, wall+, walling |
 | a person's habits | 2000276 | 64, 58 | 6, 0 | 4 | 27 | splitting | 3 brace, chisel+, glowworm, hail, hush, lamp, lightroom, mattock+, 3 pick+, rubble, shake, wall, waymark |
+| Walls forced | 2000087 | 70, 65 | 5, 0 | 10 | 101 | loudhammer, hobnails | brace, 2 brace+, buttress, chisel+, findgrain, lamp, mattock+, penin, 3 pick+, rubble, wall+, walling |
 | Light forced | 2000234 | 70, 65 | 5, 0 | 12 | 49 | feltboots | 3 brace, chisel+, getbehind, glowworm+, lamp, mattock+, 2 pick+, prop, rubble, wall, wall+ |
 | Light forced | 2000276 | 67, 62 | 5, 0 | 8 | 57 | splitting | 3 brace, chisel, glowworm, lamp, lightroom, mattock+, pick+, rubble, wall, waymark, waymark+ |
+| a person's habits | 2000157 | 61, 56 | 5, 0 | 5 | 27 |  | 3 brace, chisel+, dazzle, dazzle+, lamp, lightroom, mattock+, 3 pick+, prospector, rubble, 2 wall, waymark |
 | Walls forced | 2000262 | 70, 66 | 4, 0 | 6 | 80 | mallet | behindwall+, 3 brace, cairn, chisel+, fold+, lamp, mattock+, 2 pick+, prop, raisecourse, rubble, topple, wall+ |
 | the strongest, free choice | 2000017 | 70, 66 | 4, 0 | 5 | 96 | coldchisel, hardhat | 3 brace, cairn+, chisel+, glowworm, hurdle, lamp, lightroom, mattock+, 3 pick+, readstones, rubble, shatter, wall, walling |
 | Cairns forced | 2000136 | 70, 67 | 3, 0 | 5 | 69 | crackedbell | 3 brace, capstone, chisel+, counting, featherplug, lamp, mattock+, 3 pick+, rubble, throughstone, wall+, wedge |
+| Walls forced | 2000290 | 70, 67 | 3, 0 | 11 | 89 | file | 2 brace, brace+, chisel+, 2 crust, mattock+, 3 pick+, rampart, rubble, wall+ |
 | Ore forced | 2000045 | 70, 67 | 3, 0 | 8 | 76 | apron | 3 brace+, burst, chisel+, follow, grain, lamp, mattock+, 3 pick+, prospector, rubble, salt, wall+, weakspot |
+| Ore forced | 2000157 | 56, 53 | 3, 0 | 8 | 96 | pocketmirror, file | brace, 2 brace+, chisel+, dowsing, lamp, mattock+, muffle, 3 pick+, prospector, rubble, spit, wall+ |
 | Light forced | 2000129 | 70, 67 | 3, 0 | 5 | 75 | crackedbell, ropebell | 2 brace, chisel+, glowworm, glowworm+, lamp, mattock+, 2 pick+, rubble, sap, shim, wall+ |
+| the strongest, free choice | 2000003 | 70, 67 | 3, 0 | 1 | 100 | apron, stamp | adze, 3 brace, chisel+, hail, lamp, mattock+, 2 noon, 3 pick+, rubble, 2 temper, wall, walling |
+| a person's habits | 2000003 | 70, 67 | 3, 0 | 1 | 100 | apron, stamp | adze, brace, 2 brace+, chisel+, hail, lamp, mattock+, noon, 3 pick+, rubble, 2 temper, wall+, walling |
 | Cracks forced | 2000094 | 70, 68 | 2, 0 | 6 | 93 | saddle | 3 brace, chisel+, featherplug, findgrain, mattock+, 3 pick+, rubble, scoring, 2 shim, wall+ |
 | Cairns forced | 2000304 | 70, 68 | 2, 0 | 4 | 85 | felt, mossy | 3 brace, chisel+, featherplug, grain, mattock+, 2 pick+, rubble, shim, wall, wedge |
 | Light forced | 2000255 | 64, 63 | 1, 0 | 4 | 62 | hardhat | 2 brace, brace+, chisel+, glowworm, hail, ineyes, lamp, lightroom, mallet, mattock+, peg, 3 pick+, rubble, wall+ |
+| a person's habits | 2000108 | 70, 69 | 1, 0 | 5 | 65 | vest, splitting | 2 brace+, chisel+, dazzle+, findgrain, hurdle, lamp, lightroom, mattock+, 3 pick+, rubble, wall+, waymark |
 | a person's habits | 2000185 | 70, 69 | 1, 0 | 4 | 122 | plumb, hardhat | 3 brace+, chisel+, freezethaw, glowworm+, hatchet, lamp+, lightroom+, mattock+, 2 pick+, rubble, turf+, wall+ |
 | Edges forced | 2000017 | 70, 70 | 0, 0 | 1 | 111 | coldchisel, hardhat | bar, 3 brace, chisel+, doubleshift, edgeonedge+, lamp, mattock+, 2 pick+, rubble, temper, wall+ |
+| Edges forced | 2000024 | 70, 70 | 0, 0 | 1 | 105 | saltpouch | 3 brace, cairnhammer, chisel, hatchet, 2 lamp, mattock+, 3 pick, rubble, sledge+, temper, wall, wind |
 | Edges forced | 2000031 | 68, 68 | 0, 0 | 6 | 76 | colours | brace, 2 brace+, chisel+, crust, hatchet, heirloom, lamp, mallet, mattock+, 3 pick+, rubble, wall+ |
 | Edges forced | 2000087 | 66, 66 | 0, 0 | 10 | 101 | loudhammer, hobnails | brace, 2 brace+, chisel+, drawedge, findgrain, getbehind, lamp, mattock+, 3 pick+, rubble, swing+, wall+, walling |
 | Edges forced | 2000101 | 70, 70 | 0, 0 | 4 | 65 |  | 3 brace, chisel, 2 drawedge, lamp, mark, mattock+, 2 pick, rubble, sledge, spalling, temper, wall |
 | Edges forced | 2000136 | 70, 70 | 0, 0 | 3 | 100 | crackedbell, strap | adze, 3 brace, chisel+, drillline, hatchet, lamp, luckyfind, mattock+, 3 pick+, rubble, temper, wall+, walling |
+| Edges forced | 2000178 | 67, 67 | 0, 0 | 3 | 42 | gloves | 3 brace, chisel, drawedge, heirloom, mattock+, peg, pick, 2 pick+, rubble, sledge+, temper, wall, walling |
 | Edges forced | 2000199 | 66, 66 | 0, 0 | 6 | 118 | strap, saddle | auger+, 3 brace+, burst+, chisel+, crowbar, hammer+, mattock+, 3 pick+, rubble, sledge+, wall+ |
 | Edges forced | 2000213 | 65, 65 | 0, 0 | 8 | 83 | file | auger, barrow, 3 brace+, burst, chisel+, drawedge+, lamp+, mattock+, 2 pick+, rubble, wall+ |
+| Edges forced | 2000227 | 70, 70 | 0, 0 | 15 | 96 | colours, ropebell | auger, brace, 2 brace+, chisel+, crust, kit, lamp, mallet, mattock+, 3 pick+, rubble, wall+, wind |
+| Edges forced | 2000241 | 70, 70 | 0, 0 | 4 | 82 | glowglass | auger, 3 brace+, burst, chisel+, drawedge, lamp, mark, mattock+, 2 pick+, rubble, spalling+, wall+ |
 | Edges forced | 2000290 | 70, 70 | 0, 0 | 4 | 89 | file | 3 brace, chisel+, 2 crust, drawedge, getbehind, hatchet, lamp, mattock+, 2 pick+, rubble, temper, wall+ |
 | Edges forced | 2000297 | 70, 70 | 0, 0 | 4 | 1 |  | 3 brace, chisel, hatchet, lamp, mattock+, peg, 3 pick, rubble, sledge, temper, wall, walling |
+| Cracks forced | 2000031 | 70, 70 | 0, 0 | 5 | 91 | colours | adze, 2 brace, brace+, chisel+, drill, mattock+, peg, 3 pick+, rubble, spit, wall+ |
 | Cracks forced | 2000136 | 70, 70 | 0, 0 | 4 | 84 | crackedbell | 3 brace, chisel+, drillline, featherplug, mattock+, 3 pick+, rubble, runcrack, wall+, wedge |
+| Cracks forced | 2000157 | 70, 70 | 0, 0 | 7 | 111 | pocketmirror, file | adze+, 3 brace+, chisel+, lamp, mattock+, 2 pick+, rubble, spit, wall+ |
+| Cracks forced | 2000185 | 70, 70 | 0, 0 | 8 | 122 | plumb, hardhat | brace, 2 brace+, chisel+, drill, holdsplit, longshift, mattock+, 3 pick+, rubble, spalling, wall+ |
 | Cracks forced | 2000192 | 70, 70 | 0, 0 | 3 | 97 | felt | brace, 2 brace+, chisel+, featherplug, hail, luckyfind, mattock+, 3 pick+, rubble, wall+, 2 wedge |
+| Cracks forced | 2000213 | 70, 70 | 0, 0 | 4 | 83 | file | barrow, 2 brace, brace+, chisel+, drill, featherplug, mattock+, 3 pick+, rubble, shatter, wall+, wedge |
 | Cracks forced | 2000241 | 67, 67 | 0, 0 | 6 | 82 | glowglass | 2 brace, brace+, brittle, chisel+, hail, lamp, mattock+, 2 pick+, rubble, spalling+, wall+ |
 | Cracks forced | 2000262 | 70, 70 | 0, 0 | 5 | 80 | mallet | 2 brace, brace+, cairn, chisel+, drill, faultline, mattock+, peg, 3 pick+, prop, rubble, wall+ |
+| Cracks forced | 2000290 | 70, 70 | 0, 0 | 4 | 89 | file | 2 brace, brace+, chisel+, 2 crust, featherplug, getbehind, lamp, mattock+, 2 pick+, rubble, scoring, wall+, wedge+ |
 | Cairns forced | 2000031 | 70, 70 | 0, 0 | 5 | 91 | colours | 2 brace, brace+, cairn+, capstone, cavein, chisel+, drive, mattock+, peg, 3 pick+, rubble, spit, wall+ |
+| Cairns forced | 2000115 | 70, 70 | 0, 0 | 5 | 1 | crackedbell | 3 brace, cairnhammer, chisel+, lamp, mattock+, 2 pick+, prop, rubble, wall+, wedge+ |
 | Cairns forced | 2000171 | 68, 68 | 0, 0 | 4 | 86 | mallet | brace, 2 brace+, cairn, cairnhammer, chisel+, doubleshift, lamp, landslide, mattock+, 3 pick+, rubble, wall+, wedgecairn |
+| Cairns forced | 2000192 | 70, 70 | 0, 0 | 3 | 97 | felt | brace, 2 brace+, chisel+, featherplug, hail, mattock+, 3 pick+, readstones, rubble, wall+, waymark, 2 wedge |
+| Cairns forced | 2000213 | 66, 66 | 0, 0 | 6 | 68 | file | barrow, 3 brace, cairn+, cairnhammer+, chisel+, featherplug, lamp, mattock+, 3 pick+, rubble, wall+, wedge |
+| Cairns forced | 2000248 | 70, 70 | 0, 0 | 4 | 77 | gloves | behindstones, 3 brace, cairn+, chisel+, claimcairn, featherplug, guide, lamp, mattock+, 3 pick+, rubble, wall+, wedge |
 | Walls forced | 2000003 | 70, 70 | 0, 0 | 4 | 100 | apron, stamp | 3 brace, chisel+, fold, fold+, hurdle, lamp, mattock+, 3 pick+, prop, rubble, tailings, wall+, walling |
 | Walls forced | 2000010 | 70, 70 | 0, 0 | 6 | 84 | crock | 3 brace, cavein, chisel+, fold+, lamp, mattock+, 2 pick+, raisecourse, rubble, topple+, wall+ |
+| Walls forced | 2000031 | 70, 70 | 0, 0 | 5 | 91 | colours | 2 brace, brace+, cavein, chisel+, crust, mattock+, peg, 3 pick+, rubble, spit, wall+ |
+| Walls forced | 2000045 | 70, 70 | 0, 0 | 8 | 91 | apron | 3 brace, chisel+, 2 fold, grain, lamp, mattock+, 2 pick+, raisecourse, rubble, topple+, wall+, weakspot |
+| Walls forced | 2000066 | 70, 70 | 0, 0 | 6 | 111 | toll, cloth | 3 brace, buttress, chisel+, 2 fold+, lamp, luckyfind, mattock+, 3 pick+, raisecourse, rubble, wall+, walling |
+| Walls forced | 2000073 | 70, 70 | 0, 0 | 6 | 47 | toll | 3 brace, chisel, fold, gatepost, gatepost+, lamp, mattock+, 2 pick+, raisecourse, rubble, topple, 2 wall |
+| Walls forced | 2000094 | 70, 70 | 0, 0 | 6 | 93 | saddle | 3 brace, chisel+, findgrain, fold, mattock+, 3 pick+, rubble, 2 shim, wall+ |
+| Walls forced | 2000101 | 70, 70 | 0, 0 | 6 | 96 | mossy | 3 brace, chisel+, fold, 2 hurdle, kit, lamp, mattock+, peg, 2 pick+, rubble, tailings+, wall |
+| Walls forced | 2000115 | 66, 66 | 0, 0 | 12 | 1 | crackedbell | behindwall, 3 brace, chisel+, mattock+, niche, penin, 3 pick+, rubble, shim, throughstone, wall |
 | Walls forced | 2000122 | 70, 70 | 0, 0 | 4 | 111 | coldchisel, wedgebag | 2 brace, brace+, cavein, chisel+, fold+, mattock+, 3 pick+, prop, rebuild, rubble, spit, turf, wall+ |
+| Walls forced | 2000136 | 70, 70 | 0, 0 | 5 | 100 | crackedbell, strap | 3 brace, chisel+, fold+, lamp, luckyfind, mattock+, 3 pick+, 2 raisecourse, rubble, 2 tailings, throughstone, wall+ |
+| Walls forced | 2000143 | 70, 70 | 0, 0 | 12 | 96 | crock | aside, 3 brace, chisel+, fold, gatepost, mattock+, penin, 3 pick+, rubble, swing+, turf, wall+ |
 | Walls forced | 2000157 | 70, 70 | 0, 0 | 6 | 96 | pocketmirror, file | behindwall, 3 brace, buttress, chisel+, fold, lamp, mattock+, 3 pick+, rubble, turf, wall+, walling |
 | Walls forced | 2000164 | 70, 70 | 0, 0 | 7 | 100 | dovetail, hardhat | 3 brace, chisel+, findgrain, fold+, hurdle, lamp, mattock+, 3 pick+, rubble, throughstone, wall+ |
+| Walls forced | 2000178 | 67, 67 | 0, 0 | 7 | 27 | gloves | 3 brace, chisel, fold, hail, lamp, mattock+, 3 pick+, rubble, throughstone, turf, wall, walling |
+| Walls forced | 2000192 | 70, 70 | 0, 0 | 6 | 97 | felt | 2 brace, brace+, chisel+, fold+, hail, luckyfind, mattock+, 3 pick+, 2 raisecourse, rubble, wall+ |
+| Walls forced | 2000199 | 70, 70 | 0, 0 | 6 | 118 | strap, saddle | 2 brace, brace+, buttress, cavein, chisel+, fold+, hurdle, mattock+, 3 pick+, rubble, turf, wall+ |
+| Walls forced | 2000213 | 70, 70 | 0, 0 | 11 | 83 | file | 3 brace, chisel+, 2 fold, hurdle, mattock+, 3 pick+, rubble, turf, wall+ |
 | Walls forced | 2000220 | 70, 70 | 0, 0 | 2 | 122 | listening | 3 brace, chisel+, fold, 2 lamp, mattock+, 2 pick+, raisecourse, rubble, topple+, turf, wall+ |
 | Walls forced | 2000234 | 70, 70 | 0, 0 | 4 | 49 | feltboots | 3 brace, chisel, fold, getbehind, lamp, mattock+, niche+, 2 pick+, prop, raisecourse, rubble, 2 wall |
 | Walls forced | 2000248 | 70, 70 | 0, 0 | 6 | 92 | gloves | 3 brace, chisel+, fold+, grain, hurdle, mattock+, 3 pick+, rubble, tailings, wall+ |
 | Walls forced | 2000283 | 70, 70 | 0, 0 | 4 | 122 | crock, stamp | 3 brace, chisel+, fold+, gatepost+, hail, hurdle, lamp, mattock+, 2 pick+, rebuild, rubble, tailings, wall+ |
+| Walls forced | 2000304 | 70, 70 | 0, 0 | 5 | 85 | felt, mossy | 3 brace, chisel+, fold, hurdle, mattock+, 2 pick+, rebuild, rubble, shim, tailings, turf, wall+ |
+| Ore forced | 2000080 | 70, 70 | 0, 0 | 8 | 64 |  | ambush, auger, 2 brace, brace+, burst, chisel+, dowsing, drill, lamp, mattock+, 3 pick+, prospector, rubble, wall+ |
+| Ore forced | 2000087 | 70, 70 | 0, 0 | 2 | 101 | loudhammer, hobnails | 3 brace+, 2 burst+, chisel+, claimcairn, findgrain, getbehind, lamp+, mattock+, 3 pick+, rubble, shake+, swing+, wall+ |
+| Ore forced | 2000115 | 69, 69 | 0, 0 | 7 | 16 | crackedbell | 3 brace, chisel+, mattock+, muffle+, 2 pick+, prop, rubble, wall+ |
 | Ore forced | 2000143 | 70, 70 | 0, 0 | 2 | 96 | crock | aside, auger, 3 brace+, burst+, chisel+, mattock+, paydirt, 3 pick+, rubble, swing+, tailings, wall+ |
+| Ore forced | 2000150 | 70, 70 | 0, 0 | 3 | 4 |  | brace, 2 brace+, 2 burst, burst+, chisel+, dowsing+, follow, hail, lamp, mattock+, pick+, rubble, shim, wall+ |
 | Ore forced | 2000171 | 45, 45 | 0, 0 | 4 | 101 | mallet | 3 brace+, burst+, cairn, chisel+, doubleshift, follow, gad, mattock+, 3 pick+, rubble, wall+ |
 | Ore forced | 2000185 | 67, 67 | 0, 0 | 6 | 122 | plumb, hardhat | auger+, 3 brace+, burst+, chisel+, drill, longshift, mattock+, 3 pick+, rubble, wall+ |
+| Ore forced | 2000199 | 70, 70 | 0, 0 | 5 | 103 | strap, saddle | auger, 3 brace+, burst, cavein, chisel+, crust, lamp+, mattock+, 3 pick+, prospector, rubble, wall+ |
 | Ore forced | 2000241 | 70, 70 | 0, 0 | 8 | 82 | glowglass | ambush+, auger, brace, 2 brace+, burst, chisel+, hail, hush, lamp, mattock+, 2 pick+, rubble, wall+ |
 | Ore forced | 2000255 | 70, 70 | 0, 0 | 8 | 77 | hardhat | auger, 3 brace+, burst, chisel+, follow+, grain, hush, lamp, mattock+, peg, 2 pick+, rubble, wall+ |
+| Ore forced | 2000269 | 64, 64 | 0, 0 | 12 | 106 | cloth, file | 3 brace+, chisel+, lamp, mattock+, 3 pick+, prop, prospector, rubble, tailings, wall+ |
+| Ore forced | 2000283 | 70, 70 | 0, 0 | 8 | 122 | crock, stamp | ambush+, 3 brace+, chisel+, dowsing, hail, lamp, mattock+, 2 pick+, rubble, tailings, wall+ |
+| Ore forced | 2000304 | 70, 70 | 0, 0 | 2 | 70 | felt, mossy | 3 brace+, burst+, chisel+, echo, mattock+, 3 pick+, prospector, rubble, shake+, shim, tailings, wall+ |
 | Light forced | 2000003 | 70, 70 | 0, 0 | 5 | 100 | apron, stamp | brace, 2 brace+, chisel+, hail, lamp, mattock+, 2 noon, 3 pick+, prop, prospector, rubble, wall+ |
 | Light forced | 2000038 | 70, 70 | 0, 0 | 12 | 101 | hardhat | brace, 2 brace+, chisel+, dazzle+, lamp, mattock+, pail, 2 pick+, rubble, wall+ |
 | Light forced | 2000087 | 70, 70 | 0, 0 | 5 | 13 | loudhammer | 3 brace, breakguard+, chisel+, findgrain, getbehind, glowworm, lamp, lightroom, mattock+, pick+, rubble, wall+ |
+| Light forced | 2000094 | 70, 70 | 0, 0 | 3 | 78 | saddle | 3 brace, chisel+, findgrain, glowworm, lamp, lightroom, mattock+, pail, 3 pick+, prospector, rubble, shim, wall+ |
+| Light forced | 2000108 | 70, 70 | 0, 0 | 6 | 51 | vest | 2 brace, chisel, dazzle, lamp, lightroom, mattock+, 2 pick+, rubble, wall, waymark |
 | Light forced | 2000115 | 70, 70 | 0, 0 | 3 | 1 | crackedbell | 3 brace, chisel+, dazzle+, lamp, 2 lightroom, mallet, mattock+, niche, 2 pick+, prop, rubble, wall |
 | Light forced | 2000122 | 70, 70 | 0, 0 | 5 | 111 | coldchisel, wedgebag | brace, 2 brace+, cavein, chisel+, lamp, mattock+, 2 pick+, prop, rubble, spit+, wall+ |
 | Light forced | 2000157 | 65, 65 | 0, 0 | 3 | 96 | pocketmirror, file | 3 brace, chisel+, 2 dazzle+, lamp, lightroom, mattock+, noon, 3 pick+, prospector, rubble, spit, wall |
@@ -334,26 +521,84 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | Light forced | 2000269 | 70, 70 | 0, 0 | 4 | 106 | cloth, file | brace, 2 brace+, chisel+, findgrain, glowworm, lamp, lightroom, mattock+, moonstone, 3 pick+, prop, prospector, rubble, wall+ |
 | the strongest, free choice | 2000045 | 70, 70 | 0, 0 | 12 | 76 | apron | 3 brace, cairn+, chisel+, 2 fold, lamp, mattock+, moonstone, 3 pick+, raisecourse, rubble, shatter, wall+ |
 | the strongest, free choice | 2000066 | 70, 70 | 0, 0 | 4 | 4 | toll | 3 brace, cavein, chisel+, glowworm, lamp, lightroom, mattock+, 3 pick+, raisecourse, rubble, wall+, 2 walling, wedge |
+| the strongest, free choice | 2000080 | 70, 70 | 0, 0 | 3 | 4 |  | anvil, 3 brace, chisel+, 2 glowworm+, ineyes, lamp, lightroom, mattock+, pick+, 2 rampart, rubble, wall |
 | the strongest, free choice | 2000094 | 70, 70 | 0, 0 | 3 | 93 | saddle | 3 brace, chisel+, glowworm, hammer, lamp, lightroom, mattock+, muffle, pail, 2 pick+, rubble, shim, shim+, wall+ |
+| the strongest, free choice | 2000101 | 70, 70 | 0, 0 | 4 | 96 | mossy | 3 brace, chisel, 2 drawedge, guide, hurdle, mark, mattock+, 2 pick, pick+, rubble, spalling, temper, wall |
 | the strongest, free choice | 2000122 | 70, 70 | 0, 0 | 1 | 111 | coldchisel, wedgebag | adze, 3 brace, cavein, chisel+, follow, freezethaw, mattock+, 3 pick+, prop, rubble, spit, temper, wall |
+| the strongest, free choice | 2000150 | 70, 70 | 0, 0 | 6 | 29 |  | anvil, 3 brace, chisel, glowworm, hail, lamp, lightroom, mattock+, moonstone, 3 pick+, rubble, shim, 2 wall |
 | the strongest, free choice | 2000192 | 70, 70 | 0, 0 | 4 | 97 | felt | brace, 2 brace+, chisel+, glowworm, hail, ineyes, lightroom, mattock+, 3 pick+, raisecourse, readstones, rubble, wall+ |
+| the strongest, free choice | 2000199 | 70, 70 | 0, 0 | 7 | 118 | strap, saddle | 2 brace, brace+, buttress, chisel+, fold+, hurdle, mattock+, 3 pick+, raisecourse, rubble, split, wall+, wedge |
+| the strongest, free choice | 2000213 | 70, 70 | 0, 0 | 6 | 83 | file | ambush, 3 brace, chisel+, drill+, 2 fold, hurdle, mattock+, 3 pick+, rubble, turf, wall+ |
+| the strongest, free choice | 2000227 | 70, 70 | 0, 0 | 4 | 111 | colours, ropebell | 2 brace, brace+, chisel+, glowworm+, ineyes, kit, lamp, lightroom, mattock+, niche, penin, 2 pick+, raisecourse, rubble, wall+ |
+| the strongest, free choice | 2000248 | 70, 70 | 0, 0 | 3 | 92 | gloves | 3 brace, cairn+, chisel+, glowworm+, 2 ineyes, lamp, lightroom, mattock+, mirror, 2 pick+, rubble, wall+ |
 | the strongest, free choice | 2000269 | 70, 70 | 0, 0 | 5 | 106 | cloth, file | 2 brace, brace+, chisel+, glowworm, lamp, lightroom, mattock+, moonstone, 3 pick+, prop, raisecourse, rubble, split, tailings, wall+ |
+| the strongest, free choice | 2000290 | 70, 70 | 0, 0 | 2 | 74 | file | 3 brace, chisel+, crust, hatchet, lamp, mallet, mattock+, moonstone, 3 pick+, rampart, rubble, temper, wall |
 | the strongest, free choice | 2000304 | 70, 70 | 0, 0 | 8 | 70 | felt, mossy | 3 brace, chisel+, fold, grain, hurdle, mallet, mattock+, 3 pick+, rubble, shim, tailings, turf, wall+ |
 | a person's habits | 2000031 | 70, 70 | 0, 0 | 5 | 76 | colours | brace, 2 brace+, cavein, chisel+, dazzle+, drill, lamp, lightroom, mallet, mattock+, pail, 3 pick+, rubble, spit, wall+ |
+| a person's habits | 2000059 | 70, 70 | 0, 0 | 1 | 120 | coldchisel, crackedbell | anvil, 3 brace+, chisel+, edgeonedge, hatchet, heirloom, mattock+, 3 pick+, rubble, spit, split, temper, wall+ |
 | a person's habits | 2000066 | 70, 70 | 0, 0 | 6 | 74 | toll | 3 brace+, cavein, chisel+, glowworm, lamp, lightroom, mattock+, 3 pick+, raisecourse, rubble, wall+, walling, wedge |
 | a person's habits | 2000080 | 70, 70 | 0, 0 | 4 | 4 |  | anvil, brace, 2 brace+, chisel+, 2 glowworm+, ineyes, lamp, lightroom, mattock+, pick+, 2 rampart, rubble, wall+ |
 | a person's habits | 2000094 | 70, 70 | 0, 0 | 3 | 93 | saddle | 3 brace+, chisel+, glowworm, hammer, lamp+, lightroom, mattock+, muffle, pail, 2 pick+, rubble, shim, shim+, wall+ |
+| a person's habits | 2000150 | 70, 70 | 0, 0 | 3 | 29 |  | anvil, 3 brace, chisel+, glowworm, hail, lamp, lightroom, mattock+, moonstone, 3 pick+, rubble, shim, 2 wall+ |
 | a person's habits | 2000241 | 70, 70 | 0, 0 | 13 | 67 | glowglass | 3 brace+, chisel+, hurdle, hush, ineyes, lamp+, lightroom, mattock+, mirror, 3 pick+, rampart, rubble, wall+ |
 | a person's habits | 2000248 | 70, 70 | 0, 0 | 5 | 92 | gloves | 3 brace+, cairn+, chisel+, glowworm+, 2 ineyes, lamp+, lightroom, mattock+, mirror, 2 pick+, rubble, wall+ |
 | a person's habits | 2000269 | 70, 70 | 0, 0 | 9 | 106 | cloth, file | 3 brace+, chisel+, glowworm+, lamp+, lightroom+, mattock+, moonstone, 3 pick+, prop, raisecourse, rubble, split, tailings, wall+ |
+| a person's habits | 2000290 | 70, 70 | 0, 0 | 2 | 74 | file | 2 brace, brace+, chisel+, hatchet, lamp, mallet, mattock+, moonstone, 3 pick+, rampart, rubble, temper, wall+ |
 
 ## The Mason
 
-146 met it; came with 66 of 70 health, left with 47, in 4.1 turns; ended 0; 20 cards, 11.0 of them better, 3.4 trophies, 78 money; 19.0 health to hits and 0.0 to what Block does not stop a fight (146 of them).
+228 met it; came with 65 of 70 health, left with 38, in 4.5 turns; ended 42; 20 cards, 11.1 of them better, 3.3 trophies, 79 money; 27.3 health to hits and 0.0 to what Block does not stop a fight (228 of them).
 
 | player | seed | health in, left | to hits, to what Block does not stop | turns | money | trophies | deck |
 |---|---|---|---|---|---|---|---|
+| Edges forced | 2000073 | 70, **ended** | 70, 0 | 6 | 71 | toll, frostwedge, tooth | adze, aside++, 3 brace, cairnhammer++, cavein+, chisel+, heirloom, mattock++, 3 pick+, rubble, shim++, sledge++, spit, temper, wall, wall+, walling++ |
+| Edges forced | 2000080 | 70, **ended** | 70, 0 | 5 | 36 | bottomless | adze++, anvil, auger, 3 brace+, burst, chisel++, crowbar++, mark, mattock++, 2 peg, pick++, rubble, wall+ |
+| Edges forced | 2000227 | 70, **ended** | 80, 0 | 6 | 69 | colours, ropebell, sunstone | auger, auger++, 3 brace+, chisel+, crust, drillline+, kit, mallet, mattock++, 2 pick+, pick++, rubble, temper, wall+, walling+, wind |
+| Cracks forced | 2000066 | 70, **ended** | 70, 0 | 5 | 48 | toll, cloth, oldapron | 3 brace+, cavein, chisel++, faultline+, featherplug, freezethaw++, luckyfind, luckyfind++, mattock++, rubble, scoring++, spalling+, wall+, wedge |
+| Cracks forced | 2000122 | 70, **ended** | 70, 0 | 6 | 48 | coldchisel, wedgebag, bottomless, vest, splitting | adze, brace, 2 brace++, brittle, chisel++, featherplug, findgrain++, 2 freezethaw, holdsplit, lamp, mattock++, pick++, prop, rubble, scoring+, shatter, wall++, wedge+ |
+| Cracks forced | 2000164 | 70, **ended** | 70, 0 | 3 | 43 | dovetail, hardhat, sunstone, crock | 2 adze, brace, 2 brace+, brittle, chisel++, featherplug, findgrain, freezethaw, mattock++, rubble, scoring+, temper, wall++, wedge+, wedgecairn+ |
+| Cairns forced | 2000115 | 70, **ended** | 70, 0 | 6 | 111 | crackedbell, heavypack, cloth, pocketmirror | 3 brace++, cairn++, cairnhammer, chisel++, commission++, lamp+, mattock++, pick++, readstones, 5 rubble, wall++, waymark+, wedge+ |
+| Cairns forced | 2000213 | 70, **ended** | 70, 0 | 4 | 168 | file, oldapron, stamp | barrow, 2 brace, brace+, 2 cairn+, cairnhammer+, cavein, chisel+, featherplug, mattock+++, 3 pick++, rubble, wall+, waymark+, wedge |
+| Walls forced | 2000031 | 70, **ended** | 85, 0 | 11 | 42 | colours, sunstone | 3 brace+, cavein, chisel++, crust, gap, peg, 3 pick++, rampart+, rebuild+, rubble, spit, throughstone++, wall+, walling++ |
+| Walls forced | 2000101 | 70, **ended** | 70, 0 | 15 | 83 | mossy, sunstone | 3 brace, cavein, chisel++, fold, hail++, 2 hurdle, kit, mattock++, peg, 2 pick++, rubble, tailings+, throughstone++, wall++, wind++ |
+| Walls forced | 2000213 | 70, **ended** | 70, 0 | 13 | 68 | file, oldapron, stamp | 3 brace, cavein, chisel++, 2 fold, gatepost+, hurdle, mattock+++, penin++, 2 pick+++, prop+, rubble, turf, wall+, walling++ |
+| Ore forced | 2000269 | 70, **ended** | 70, 0 | 16 | 89 | cloth, file, oldapron | auger, 3 brace+, chisel+, dowsing++, echo++, longshift, mattock+++, 2 pick++, prospector, rubble, tailings, wall+ |
+| Ore forced | 2000283 | 70, **ended** | 70, 0 | 11 | 158 | crock, stamp, bargain, feltboots, colours | ambush++, 3 brace++, chisel++, claimcairn++, dowsing++, grain++, lode, mattock++, motherlode++, 2 pick++, rubble, shake+, 2 tailings++, wall++ |
+| the strongest, free choice | 2000073 | 70, **ended** | 70, 0 | 8 | 94 | toll, frostwedge, tooth | adze, aside, aside++, 3 brace, cavein+, chisel++, heirloom, mattock++, muffle++, 2 pick++, readstones, rubble, shim++, spit+, temper, wall, wall++, walling++ |
+| the strongest, free choice | 2000101 | 70, **ended** | 70, 0 | 6 | 8 | mossy, sunstone | ambush++, 3 brace, cairnhammer++, cavein, chisel, 2 drawedge, drawedge++, hail++, hurdle, 2 mark, mattock++, muffle++, pick++, rubble, shatter++, spalling, temper, wall |
+| the strongest, free choice | 2000129 | 70, **ended** | 70, 0 | 6 | 66 | crackedbell, ropebell, heavypack, wedgebag, mossy | adze, brace+, brace++, chisel++, guide, lamp, mallet, mattock++, pail, 3 pick++, 4 rubble, shim, shim++, split++, tailings, temper, temper+, wall++ |
+| the strongest, free choice | 2000297 | 70, **ended** | 70, 0 | 5 | 111 | sunstone, hardhat | behindwall+, 3 brace, chisel++, faultline+, guide, hatchet, mattock++, peg, 3 pick++, 2 raisecourse, rampart+, rubble, scoring, temper, temper+, turf, wall+ |
+| a person's habits | 2000122 | 70, **ended** | 70, 0 | 5 | 107 | wedgebag, bottomless, splitting, strap | adze++, 3 brace++, cavein, chisel++, flaws++, freezethaw, freezethaw++, hurdle+, mattock++, moonstone, moonstone+, 3 pick++, raisecourse+, rubble, scoring+, spalling+, spit++, temper, wall++ |
+| a person's habits | 2000297 | 70, **ended** | 70, 0 | 3 | 117 | sunstone, hardhat | behindwall+, brace+, 2 brace++, chisel++, faultline+, hatchet, mattock++, peg, 3 pick++, 2 raisecourse, rubble, scoring, temper, temper+, turf, wall++ |
+| Edges forced | 2000157 | 69, **ended** | 69, 0 | 7 | 25 | pocketmirror, file, masonplumb, gloves | adze+, 2 anvil, 2 brace, brace+, cairnhammer++, chisel+, drawedge, drawedge++, gap, mattock++, pick++, rubble, scoring++, spit, temper, temper+, wall+, wind+ |
+| Cracks forced | 2000248 | 69, **ended** | 69, 0 | 4 | 86 | gloves, sunstone, mossy | 3 brace+, brittle+, chisel++, faultline++, 2 featherplug, freezethaw, grain, holdsplit+, mattock++, pick++, rubble, split+, wall++, wedge, wedge+ |
+| Cracks forced | 2000290 | 69, **ended** | 69, 0 | 4 | 35 | file, doublehook | bar++, brace, brace+, brace++, chisel++, 2 crust, drill++, featherplug, lamp, longshift, mattock++, rubble, scoring+, shim, wall++, wedge+, 2 wedgecairn+ |
+| Edges forced | 2000003 | 68, **ended** | 68, 0 | 6 | 138 | apron, stamp, doublehook, everlit, feltboots | adze, auger, bar+, 3 brace, cavein+, chisel++, doubleshift, hail, hone+, lamp, mattock++, peg, 2 pick++, rubble, temper, wall++, walling, weakspot |
+| a person's habits | 2000059 | 68, **ended** | 68, 0 | 3 | 132 | coldchisel, crackedbell, masonplumb, pocketmirror, saltpouch | anvil+, 3 brace++, chisel++, edgeonedge, faultline++, flaws++, hatchet++, 2 heirloom, mattock++, 3 pick++, prop++, raisecourse+, rubble, split, temper, turf, wall++ |
+| a person's habits | 2000101 | 67, **ended** | 67, 0 | 3 | 110 | mossy, sunstone, listening | behindstones++, 3 brace++, cairnhammer++, chisel++, 2 drawedge, edgeonedge+, guide, hail++, hurdle, 2 mark, mattock++, muffle++, 2 pick++, rubble, spalling, temper, wall++ |
+| Ore forced | 2000234 | 66, **ended** | 66, 0 | 10 | 6 | feltboots, heavypack | ambush, ambush+, 2 brace+, brace++, 2 cart, cavein, chisel++, drill, mattock++, paydirt, pick++, 3 rubble, 2 wall++ |
+| the strongest, free choice | 2000290 | 65, **ended** | 65, 0 | 4 | 54 | file, doublehook, wedgebag, vest | 3 brace, chisel++, crust, freezethaw++, hatchet, lamp, mallet, mattock++, moonstone, 3 pick++, prop++, rampart, rubble, 2 temper, wall |
+| Cairns forced | 2000101 | 64, **ended** | 64, 0 | 4 | 68 | mossy, sunstone | behindstones++, brace, 2 brace+, cairnhammer, cairnhammer++, chisel+, guide, lamp, landslide, mattock++, peg, pick+, pick++, rubble, wall+, wedge++, wind++ |
+| the strongest, free choice | 2000010 | 64, **ended** | 64, 0 | 15 | 54 | crock, masonplumb, glowglass | adze++, anvil, behindstones, 2 brace+, brace++, cavein, cavein++, chisel++, heirloom, lamp, landslide, lightroom, mallet++, 3 pick++, prop+, rampart, rubble, tailings+, wall++ |
+| the strongest, free choice | 2000143 | 62, **ended** | 62, 0 | 6 | 132 | crock, sunstone, wedgebag, crook, colours | brace, 2 brace+, chisel+, drawedge, echo++, hail++, hush+, lamp, mallet, mark, mattock++, niche, 3 pick++, raisecourse, rubble, split++, swing++, 2 temper, wall, wall+ |
+| Walls forced | 2000192 | 61, **ended** | 61, 0 | 11 | 99 | felt, heavyhammer, hobnails, listening | 3 brace+, chisel++, doubleshift, fold+, hail, 2 hurdle+, luckyfind, mattock++, 2 pick++, 2 raisecourse, rubble, throughstone++, wall+ |
+| a person's habits | 2000290 | 58, **ended** | 58, 0 | 4 | 54 | file, doublehook, wedgebag, vest | brace, 2 brace++, chisel++, freezethaw++, hatchet, lamp, mallet, mattock++, moonstone, 3 pick++, prop++, rampart, rubble, 2 temper, wall++ |
+| Cracks forced | 2000073 | 56, **ended** | 56, 0 | 4 | 100 | toll, frostwedge, tooth | adze, aside, aside++, barrow+, 3 brace, cavein+, chisel++, mattock++, pick++, rubble, shim++, spit+, temper, wall, wall++ |
+| a person's habits | 2000234 | 56, **ended** | 56, 0 | 6 | 93 | ropebell, feltboots, heavypack, toll | brace+, 2 brace++, chisel++, crowbar, hatchet, mallet++, mattock++, 3 pick++, prop, rampart, 4 rubble, split, temper, wall++, walling |
+| Cairns forced | 2000248 | 49, **ended** | 49, 0 | 5 | 81 | gloves, sunstone, mossy | behindstones, 2 brace, brace+, cairn++, capstone+, cavein, chisel++, claimcairn, claimcairn+, featherplug, guide, lamp, luckyfind++, mattock++, 2 pick++, rubble, salt++, wall+, wedge, wedge++ |
+| a person's habits | 2000010 | 48, **ended** | 48, 0 | 6 | 141 | masonplumb, mossy, glowglass | adze++, anvil, 3 brace++, cavein, chisel++, hatchet, heirloom++, lamp++, lightroom, mattock++, pail+, penin++, 3 pick++, prop++, rampart, rubble, tailings+, wall++ |
+| a person's habits | 2000157 | 48, **ended** | 48, 0 | 3 | 119 | masonplumb, gloves, stamp | 2 brace, brace+, chisel++, 2 dazzle++, faultline, grain, lamp, lightroom, mattock++, 3 pick++, prospector+, rampart, rubble, turf+, turf++, 2 wall++ |
+| Cracks forced | 2000031 | 45, **ended** | 45, 0 | 5 | 42 | colours, sunstone | adze, 3 brace+, chisel+, drill, faultline++, freezethaw+, gap, mattock++, peg, pick++, rubble, shatter+, spit, wall+ |
+| Cairns forced | 2000178 | 40, **ended** | 40, 0 | 5 | 3 | gloves, sunstone | behindstones+, 3 brace, cairnhammer+, cavein, chisel+, claimcairn++, findgrain++, hail, mattock++, pick+, pick++, rubble, wall |
+| Walls forced | 2000255 | 36, **ended** | 36, 0 | 6 | 93 | hardhat, heavypack, pocketmirror, listening | brace, 2 brace+, buttress++, chisel++, fold, grain, hail, hurdle+, mattock++, peg, 2 pick++, 5 rubble, spit, throughstone, wall++ |
+| Edges forced | 2000143 | 35, **ended** | 35, 0 | 5 | 89 | sunstone, crook, colours | 2 brace, brace+, cairnhammer, chisel++, doubleshift+, drawedge, hail++, hammer, mallet+, 2 mark, mattock++, peg++, 3 pick++, rubble, sledge+, temper, wall, wall+ |
+| Cracks forced | 2000052 | 34, **ended** | 34, 0 | 3 | 30 | heavypack | aside++, 3 brace, chisel+, featherplug, freezethaw, holdsplit++, mattock++, pick++, 3 rubble, shatter, wall+, wedge, wind++ |
+| the strongest, free choice | 2000164 | 70, 1 | 69, 0 | 4 | 43 | dovetail, hardhat, sunstone, vest, crock | 2 adze, 2 brace, brace+, chisel++, freezethaw, heirloom, lode++, mattock++, muffle+, noon, pail, 2 pick++, rampart, rubble, spalling+, temper, turf++, wall+ |
+| a person's habits | 2000129 | 70, 2 | 68, 0 | 8 | 66 | crackedbell, ropebell, heavypack, wedgebag, mossy | adze++, 2 brace++, chisel++, guide, lamp++, mallet, mattock++, pail, 3 pick++, 4 rubble, shim, shim++, split++, tailings, temper, temper+, wall++ |
+| Cracks forced | 2000017 | 70, 3 | 67, 0 | 4 | 30 | coldchisel, hardhat, heavypack | adze+, bar+, 3 brace+, cavein, chisel++, mattock++, pick++, 3 rubble, shatter, wall+, wedge+, wedgecairn++ |
 | Cracks forced | 2000241 | 69, 2 | 67, 0 | 6 | 58 | glowglass, heavypack | barrow++, 3 brace+, brittle, cavein, chisel++, hail, mattock++, pick++, 3 rubble, spalling+, wall+ |
+| Walls forced | 2000136 | 67, 1 | 66, 0 | 12 | 208 | crackedbell, strap, heavyhammer, gloves | 2 brace, brace+, chisel++, fold, fold+, hurdle+, luckyfind, mattock++, 3 pick++, 2 raisecourse, rebuild++, rubble, swing++, 2 tailings, throughstone, turf++, wall++ |
+| the strongest, free choice | 2000199 | 70, 5 | 65, 0 | 10 | 1 | strap, saddle, heavyhammer, cloth | 3 brace+, buttress++, chisel++, echo+, fold, fold+, hurdle, mattock++, penin, 2 pick++, raisecourse, rubble, split, tailings, throughstone++, wall+, walling+ |
 | Edges forced | 2000276 | 70, 8 | 62, 0 | 6 | 28 | splitting, bargain, feltboots | auger, 2 brace, cairnhammer, chisel+, digin+, digin++, doubleshift, drillline, drillline++, mattock++, pick+, rubble, sledge++, wall |
 | Edges forced | 2000010 | 70, 11 | 59, 0 | 8 | 54 | crock, masonplumb, glowglass | adze++, 2 brace, brace+, cavein++, chisel++, 2 drawedge, 2 heirloom, lamp, mallet++, 3 pick++, rubble, temper, wall++, walling, walling+ |
 | Ore forced | 2000213 | 70, 14 | 56, 0 | 8 | 183 | file, oldapron, stamp | ambush+, auger+, auger++, barrow, 3 brace+, burst+, cavein, chisel+++, drill, mattock+++, 2 pick+++, prop+, rubble, wall++ |
@@ -365,6 +610,7 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | Edges forced | 2000255 | 51, 1 | 50, 0 | 5 | 78 | hardhat, heavypack, pocketmirror, listening | 3 brace, cairnhammer+, chisel+, drillline++, grain, hail, hail++, hatchet, hone, hone++, lamp, longshift, mallet+, mattock++, pick+, pick++, 5 rubble, spit, temper, wall+ |
 | Cracks forced | 2000262 | 70, 20 | 50, 0 | 3 | 203 | mallet, bargain, stamp, oresack | 3 brace++, brittle++, cairn, chisel++, drill, faultline, faultline++, longshift, mattock++, peg, 2 pick++, prop, rubble, runcrack+, wall++ |
 | Cairns forced | 2000045 | 67, 17 | 50, 0 | 5 | 61 | apron, heavypack, crackedbell | 3 brace+, cairn++, cairnhammer, cairnhammer+, chisel+, counting+, lamp, landslide, mattock++, 3 pick++, 5 rubble, throughstone+, wall+, weakspot, wedgecairn, wedgecairn++ |
+| Cracks forced | 2000129 | 70, 22 | 48, 0 | 5 | 81 | crackedbell, ropebell, heavypack, mossy | adze, 2 brace+, chisel++, gap++, grain, mattock++, pick++, 4 rubble, shim, shim++, split++, temper, wall++, wedgecairn, wedgecairn++ |
 | Cairns forced | 2000031 | 70, 22 | 48, 0 | 7 | 27 | colours, sunstone | brace, 2 brace+, cairn+, capstone, cavein, chisel+, drive, gap, mattock++, peg, pick+, pick++, rubble, spit, throughstone++, wall+ |
 | Cairns forced | 2000122 | 70, 22 | 48, 0 | 6 | 3 | coldchisel, wedgebag, bottomless, splitting | brace+, 2 brace++, cairnhammer+, cairnhammer++, cast++, cavein, chisel++, claimcairn, heaped, lamp, landslide, mattock++, 2 pick++, readstones, rubble, wall++, wedge+ |
 | Walls forced | 2000017 | 70, 23 | 47, 0 | 6 | 55 | coldchisel, hardhat, heavypack | behindwall+, 3 brace+, cavein, chisel+, getbehind+, hurdle, longshift, mattock++, pick++, 3 rubble, spit++, tailings, topple+, wall+ |
@@ -372,6 +618,7 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | the strongest, free choice | 2000059 | 60, 14 | 46, 0 | 5 | 95 | crackedbell, masonplumb, pocketmirror, saltpouch | anvil, 3 brace, chisel++, edgeonedge, faultline++, hatchet, heirloom, mattock++, pick++, prop++, raisecourse+, rubble, spit, split, temper, turf+, 2 wall |
 | Light forced | 2000087 | 70, 25 | 45, 0 | 5 | 23 | loudhammer, heavypack, hobnails | aside, brace, 2 brace+, cast+, cavein, chisel++, glowworm, lamp, lightroom, mattock++, pick++, 3 rubble, spit+, swing+, wall+ |
 | Edges forced | 2000066 | 44, 1 | 43, 0 | 6 | 89 | toll, oldapron, everlit | brace, 2 brace+, 2 cavein, chisel++, drillline+, gap+, hammer, heirloom, lamp, luckyfind++, mattock+++, rubble, scoring++, spalling+, temper++, wall++ |
+| Cracks forced | 2000269 | 70, 27 | 43, 0 | 4 | 45 | cloth, oldapron | 2 brace, brace+, chisel+, longshift, mattock++, pick++, rubble, runcrack, spalling, spalling+, split, wall+, wedgecairn++ |
 | Light forced | 2000143 | 46, 3 | 43, 0 | 6 | 117 | crock, sunstone, crook, colours | aside, 2 brace, brace+, cavein, chisel+, glowworm, hail++, lamp, mallet, mallet+, mattock++, mirror++, niche++, peg++, 2 pick++, rubble, swing+, swing++, wall, wall+, weakspot++ |
 | Light forced | 2000255 | 70, 27 | 43, 0 | 4 | 78 | hardhat, heavypack, pocketmirror, listening | 3 brace+, chisel++, glowworm, hail, hail++, ineyes, lamp, lightroom, longshift, mallet, mallet+, mattock++, noon+, peg, 2 pick++, 5 rubble, spit++, wall+ |
 | Cairns forced | 2000171 | 46, 5 | 41, 0 | 8 | 94 | mallet, sunstone, hobnails, crook, gloves | 2 brace+, cairn, cairnhammer, capstone+, chisel+, doubleshift, gap, grain++, lamp, landslide, mattock++, 3 pick++, rubble, wall, wall+, wedgecairn |
@@ -383,31 +630,41 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | Cracks forced | 2000234 | 70, 32 | 38, 0 | 7 | 31 | feltboots, heavypack | 2 brace, brace+, cavein, chisel++, drill, drillline+, featherplug, holdsplit, holdsplit++, mattock++, pick++, prop, 3 rubble, runcrack+, wall+, wall++ |
 | Walls forced | 2000220 | 70, 32 | 38, 0 | 9 | 65 | listening, sunstone | 3 brace, buttress+, chisel+, fold, lamp, mattock++, penin++, pick+, raisecourse, rampart, rubble, tailings+, topple+, turf, wall+, walling++ |
 | Ore forced | 2000031 | 70, 33 | 37, 0 | 6 | 2 | colours, sunstone | brace+, 2 brace++, burst+, cart+, cavein+, chisel++, drill+, 2 follow+, gap, mattock++, 2 pick++, prospector+, rubble, tailings++, wall++ |
+| the strongest, free choice | 2000087 | 70, 33 | 37, 0 | 4 | 36 | loudhammer, hobnails, heavypack, vest | brace, 2 brace+, cast+, cavein, chisel+, echo+, faultline, glowworm, guide, lamp, lightroom, mattock++, penin, 2 pick++, raisecourse, 3 rubble, spit++, swing, wall+ |
 | Edges forced | 2000234 | 70, 34 | 36, 0 | 4 | 60 | heavypack | 3 brace, cavein, chisel, crowbar, drillline, hammer, hatchet, 2 lamp, mattock++, pick+, prop, 3 rubble, sledge++, temper, wall, walling |
 | Cracks forced | 2000101 | 70, 34 | 36, 0 | 4 | 73 | mossy, sunstone | brace, 2 brace+, cavein, chisel++, drillline, 2 featherplug, holdsplit+, mattock++, pick++, rubble, scoring, 2 shatter++, spalling, wall+, wedge++ |
 | the strongest, free choice | 2000178 | 70, 34 | 36, 0 | 4 | 66 | gloves, sunstone, cloth | 3 brace, chisel++, freezethaw, glowworm, hail, lamp, lightroom, mallet+, mattock++, mirror, 3 pick++, prop++, prospector, rubble, shake++, split+, wall |
+| the strongest, free choice | 2000213 | 70, 34 | 36, 0 | 11 | 78 | file, oldapron, stamp | anvil++, 3 brace, cairn++, chisel+, drill+, faultline, fold, fold+, freezethaw, hurdle, mattock+++, penin++, 3 pick++, raisecourse+, rubble, turf, wall+, walling++ |
 | a person's habits | 2000038 | 65, 29 | 36, 0 | 4 | 27 | hardhat, heavypack | adze, 3 brace, cairn++, chisel++, dazzle++, edgeonedge, hammer++, lightroom, mattock++, 4 rubble, shake, spalling+, spit++, wall++ |
 | a person's habits | 2000136 | 70, 34 | 36, 0 | 3 | 87 | crackedbell, heavyhammer, gloves | adze, anvil, 2 brace+, brace++, chisel++, 2 edgeonedge, freezethaw+, grain++, hatchet, mallet+, mattock++, 3 pick++, raisecourse, rubble, 2 temper, turf++, wall++ |
+| Edges forced | 2000052 | 35, 1 | 34, 0 | 7 | 0 | heavypack | aside, auger, 3 brace+, burst+, cairnhammer++, chisel++, mallet++, mark, mattock++, 3 pick++, 3 rubble, wall+, wind++ |
 | Light forced | 2000038 | 70, 36 | 34, 0 | 5 | 12 | hardhat, heavypack | barrow+, 3 brace+, chisel++, dazzle+, lamp, lightroom, mattock++, pail, prospector++, 4 rubble, shim+, spit+, wall+ |
 | Walls forced | 2000164 | 70, 38 | 32, 0 | 8 | 88 | dovetail, hardhat, sunstone, crock | brace, 2 brace+, chisel++, findgrain, fold+, hurdle, mattock++, 3 pick++, rampart, rubble, spit+, throughstone, throughstone+, turf++, wall+ |
+| Walls forced | 2000094 | 70, 39 | 31, 0 | 10 | 190 | saddle, heavypack, dovetail | behindwall++, 2 brace, brace++, cavein, chisel++, fold++, 2 pick++, prop, rebuild+, 4 rubble, 2 shim, wall++ |
 | Walls forced | 2000122 | 70, 39 | 31, 0 | 8 | 48 | coldchisel, wedgebag, bottomless, vest, splitting | brace, 2 brace+, buttress+, cavein, chisel++, fold++, mattock++, penin+, 2 pick++, prop, rebuild, rubble, spit, tailings++, turf, wall++ |
 | the strongest, free choice | 2000017 | 66, 35 | 31, 0 | 4 | 59 | coldchisel, hardhat, heavypack, glowglass | ambush+, behindwall+, 3 brace, cairn++, cavein, chisel+, echo, glowworm, hurdle, lamp, lightroom, mattock++, 2 pick++, prospector++, readstones, readstones+, 4 rubble, spit++, wall+, walling |
 | the strongest, free choice | 2000045 | 70, 41 | 29, 0 | 8 | 91 | apron, heavypack, wedgebag, crackedbell | 3 brace, cairn++, chisel++, 3 fold+, freezethaw, gap++, hurdle+, lamp, mattock++, moonstone, 3 pick++, raisecourse, 5 rubble, shatter, wall+, wedge+ |
 | Edges forced | 2000185 | 70, 42 | 28, 0 | 4 | 148 | plumb, hardhat, sunstone, wedgebag, glowglass | 2 brace, brace+, chisel++, crowbar, drawedge, hatchet, heirloom, longshift+, mallet, mattock++, 3 pick++, rubble, shim+, spalling, swing++, temper, wall+, walling+ |
 | Edges forced | 2000199 | 70, 44 | 26, 0 | 4 | 1 | strap, saddle, heavyhammer, cloth | auger+, 3 brace+, burst+, cairnhammer++, chisel++, crowbar+, hammer+, longshift+, mattock++, 2 pick++, rubble, sledge++, wall+, walling+, weakspot+ |
+| Cracks forced | 2000220 | 70, 44 | 26, 0 | 3 | 115 | listening, sunstone | adze, 3 brace, brittle++, chisel+, drillline+, longshift, mattock++, 2 pick++, rubble, salt+, scoring, temper, wall+ |
+| Edges forced | 2000178 | 70, 45 | 25, 0 | 3 | 18 | gloves, sunstone | adze+, 3 brace, chisel++, drawedge, findgrain++, heirloom, mark, pick++, rubble, scoring, sledge++, temper, wall+, walling |
 | Edges forced | 2000297 | 70, 45 | 25, 0 | 3 | 3 | sunstone | 3 brace, chisel, edgeonedge, hatchet, lamp, mattock++, peg, pick+, rubble, scoring+, sledge++, temper, temper+, wall, walling |
 | Cracks forced | 2000192 | 34, 9 | 25, 0 | 6 | 189 | felt, heavyhammer, hobnails, listening | 3 brace+, chisel++, doubleshift, featherplug+, hail, luckyfind, mattock++, peg++, 2 pick++, rubble, wall++, 2 wedge |
 | the strongest, free choice | 2000122 | 70, 46 | 24, 0 | 4 | 3 | coldchisel, wedgebag, bottomless, splitting | adze, 3 brace, cavein, chisel+, flaws++, 2 freezethaw, hurdle+, mattock++, moonstone, 3 pick++, raisecourse+, readstones++, rubble, scoring+, spit, tailings, temper, wall |
+| the strongest, free choice | 2000227 | 57, 33 | 24, 0 | 3 | 9 | colours, ropebell, sunstone | 3 brace+, chisel+, faultline+, 2 glowworm+, ineyes, lamp, lightroom, mattock+, mirror+, moonstone, moonstone+, moonstone++, niche, paydirt, penin, raisecourse, rubble, wall+ |
 | Cracks forced | 2000136 | 67, 44 | 23, 0 | 4 | 167 | crackedbell, heavyhammer, gloves | brace, 2 brace+, chisel++, drillline, drillline++, featherplug, freezethaw+, mattock++, 2 pick++, rubble, runcrack, runcrack++, swing++, wall++, wedge |
 | Cairns forced | 2000108 | 35, 12 | 23, 0 | 7 | 101 | vest, bargain, box | 2 brace, cavein, cavein++, chisel++, claimcairn++, drive+, lamp, mattock++, 3 pick++, rubble, throughstone, wall++, waymark, wedge |
 | Light forced | 2000276 | 65, 42 | 23, 0 | 4 | 28 | splitting, bargain, feltboots | 2 brace, chisel+, digin++, doubleshift, glowworm, lamp, lightroom, mattock++, prospector++, rubble, wall, waymark, 3 waymark+ |
 | the strongest, free choice | 2000038 | 65, 42 | 23, 0 | 4 | 27 | hardhat, heavypack | adze, barrow+, 3 brace, cairn++, chisel+, dazzle, edgeonedge, guide, hammer++, lightroom, mattock++, pail, readstones, 4 rubble, shake++, spalling++, spit++, wall |
 | the strongest, free choice | 2000066 | 70, 47 | 23, 0 | 3 | 91 | toll, oldapron, everlit | 3 brace, cavein, chisel+, freezethaw++, gap+, glowworm, lamp, 2 lightroom, luckyfind++, mattock+++, mirror+, pick+, pick+++, raisecourse, rubble, scoring++, wall+, 2 walling, wedge |
 | a person's habits | 2000115 | 31, 8 | 23, 0 | 3 | 116 | crackedbell, listening, heavypack, cloth, wedgebag | 2 brace++, cairn++, chisel++, dazzle++, freezethaw, lamp+, 2 lightroom, lightroom++, mattock++, moonstone++, niche, pick++, prop, prospector++, 4 rubble, spit+, turf, wall++, waymark+ |
+| a person's habits | 2000192 | 58, 35 | 23, 0 | 4 | 124 | felt, heavyhammer, hobnails, listening | anvil, 2 brace+, brace++, chisel++, doubleshift, glowworm+, hail, hammer++, 2 hurdle+, ineyes, lightroom+, lightroom++, mattock++, 2 pick++, prospector++, raisecourse, rubble, wall++ |
 | Walls forced | 2000248 | 70, 48 | 22, 0 | 7 | 96 | gloves, sunstone, mossy | 2 brace, brace++, cavein, chisel++, digin++, fold++, grain, hurdle, mattock++, 2 pick++, prop++, rubble, salt++, tailings, 2 tailings++, wall++, walling+ |
 | Light forced | 2000185 | 70, 49 | 21, 0 | 4 | 103 | plumb, hardhat, sunstone, crock, wedgebag, glowglass | 3 brace+, chisel++, dazzle++, doubleshift++, glowworm+, lamp, lightroom, longshift, longshift+, mattock++, niche++, pick++, rubble, shim+, wall++, waymark, waymark++ |
 | Ore forced | 2000045 | 43, 23 | 20, 0 | 4 | 91 | apron, heavypack, wedgebag, crackedbell | 2 brace+, brace++, burst+, chisel++, follow+, gap++, getbehind, grain+, lamp+, mattock++, 3 pick++, prospector+, 5 rubble, wall++, weakspot+ |
+| a person's habits | 2000108 | 70, 50 | 20, 0 | 4 | 55 | vest, splitting, bargain, box | brace+, brace++, cavein, cavein+, cavein++, chisel++, dazzle++, echo, hurdle, hush++, ineyes+, lamp+, lightroom, mallet+, mattock++, 2 pick++, rubble, wall++, waymark |
 | a person's habits | 2000206 | 46, 26 | 20, 0 | 5 | 152 | strap, heavyhammer, oresack, apron | anvil, brace, 2 brace++, chisel++, dazzle++, glowworm, hush, ineyes++, lamp, lightroom, lode, mallet+, mattock++, pail+, 2 pick++, prop++, raisecourse+, rampart, rubble, wall++ |
+| Cracks forced | 2000283 | 61, 42 | 19, 0 | 3 | 148 | crock, stamp, bargain, feltboots, colours | adze, 3 brace++, brittle, chisel++, drillline+, grain++, mattock++, pick++, prop++, rubble, spalling, wall++, wind+ |
 | Cairns forced | 2000129 | 65, 46 | 19, 0 | 4 | 81 | crackedbell, ropebell, heavypack, mossy | 2 brace++, chisel++, gap++, grain, guide, mattock++, pick++, 4 rubble, shim+, shim++, wall++, 2 wedgecairn+ |
 | Ore forced | 2000010 | 64, 45 | 19, 0 | 6 | 67 | crock, masonplumb | brace, brace+, brace++, cavein, chisel++, dowsing+, lode++, muffle++, pick++, rubble, spit++, wall++ |
 | Ore forced | 2000143 | 70, 51 | 19, 0 | 4 | 147 | crock, sunstone, crook, colours | ambush++, aside, auger+, 3 brace++, burst++, cavein, chisel++, dowsing++, drill++, echo++, hush+, mattock++, paydirt, pick++, rubble, swing++, tailings+, wall, wall++, weakspot++ |
@@ -423,19 +680,24 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | Ore forced | 2000241 | 70, 52 | 18, 0 | 5 | 43 | glowglass, heavypack | ambush+, auger, 2 brace+, brace++, burst+, chisel++, claimcairn+, hail, hush, lamp+, lode, mattock++, pick++, 3 rubble, tailings++, wall++ |
 | Light forced | 2000031 | 70, 52 | 18, 0 | 3 | 27 | colours, sunstone | 3 brace, cavein, chisel+, crust, dazzle+, glowworm, glowworm+, lamp, 2 lightroom, mattock++, pail, pick+, prospector, rubble, wall |
 | the strongest, free choice | 2000234 | 68, 50 | 18, 0 | 3 | 73 | heavypack, toll | 3 brace, cart+, chisel, crowbar, hammer, hatchet, lamp, mallet++, mattock++, 2 pick, pick++, prop, rampart, 4 rubble, sledge++, temper, wall, walling |
+| a person's habits | 2000150 | 70, 52 | 18, 0 | 5 | 130 | bottomless, tooth, felt | anvil, brace+, 2 brace++, chisel++, freezethaw, glowworm, hail, lamp, lightroom, mallet+, mattock++, moonstone, 3 pick++, rubble, shim, shim+, 2 wall++ |
 | Light forced | 2000129 | 70, 53 | 17, 0 | 5 | 66 | crackedbell, ropebell, heavypack, mossy | 2 brace++, chisel++, dazzle++, gap++, glowworm, glowworm+, grain, ineyes++, lamp++, mallet++, mattock++, pick++, 4 rubble, shim, wall++ |
+| Edges forced | 2000220 | 67, 51 | 16, 0 | 3 | 5 | listening, sunstone | adze, bar++, 3 brace, cairnhammer++, chisel+, drillline+, 2 lamp, mallet, mallet+, mark, mattock++, 3 pick+, rubble, scoring, temper, wall+, walling++ |
 | Cracks forced | 2000094 | 37, 21 | 16, 0 | 5 | 190 | saddle, heavypack, dovetail | brace+, 2 brace++, chisel++, commission++, 2 featherplug, 2 pick++, prop, 4 rubble, scoring, scoring++, 2 shim, wall++ |
 | Cracks forced | 2000143 | 63, 48 | 15, 0 | 4 | 122 | crock, sunstone, crook, colours | aside, 2 brace, brace+, cavein, chisel++, doubleshift+, drill++, hail++, mattock++, peg++, pick++, rubble, split++, 2 swing++, wall, wall++ |
 | Cairns forced | 2000010 | 70, 56 | 14, 0 | 3 | 23 | masonplumb | behindstones++, 3 brace, cairn++, chisel++, claimcairn, drive, heaped+, landslide, 2 pick++, rubble, spit++, wall |
+| the strongest, free choice | 2000150 | 68, 54 | 14, 0 | 4 | 130 | bottomless, tooth, felt | anvil, 2 auger++, 3 brace, chisel++, drawedge++, freezethaw, glowworm, hail, lamp, lightroom, mallet+, mattock++, moonstone, 3 pick++, rubble, shim, shim+, 2 wall |
 | Edges forced | 2000290 | 70, 57 | 23, 0 | 3 | 20 | file, doublehook | bar++, 2 brace, brace+, chisel+, crowbar, crust, drawedge, hatchet, mallet+, mattock++, 2 pick++, rubble, shim, 2 temper, wall+ |
 | Light forced | 2000269 | 70, 57 | 13, 0 | 4 | 74 | cloth, file, oldapron | 3 brace+, chisel+, findgrain, glowworm, lamp+, lightroom, longshift, mallet++, mattock++, moonstone, 2 pick++, prop, prospector, rubble, wall+ |
 | the strongest, free choice | 2000031 | 70, 57 | 13, 0 | 2 | 76 | colours, sunstone, apron | anvil+, 3 brace, cavein, chisel++, dazzle++, faultline, freezethaw+, glowworm++, lamp, 2 lightroom, mallet, pail, 2 pick++, rubble, spit, tailings++, wall+, walling++ |
 | a person's habits | 2000017 | 61, 48 | 13, 0 | 5 | 59 | coldchisel, hardhat, heavypack, glowglass | ambush+, behindwall+, 3 brace+, cairn++, cavein, chisel++, glowworm, hurdle, lamp+, lightroom, mattock++, 2 pick++, prospector++, readstones, readstones+, 4 rubble, spit++, wall++, walling |
 | a person's habits | 2000031 | 70, 57 | 13, 0 | 2 | 106 | colours, sunstone, oresack, apron | anvil+, 3 brace++, cavein, chisel++, dazzle++, faultline, freezethaw+, glowworm++, lamp++, lightroom, lightroom++, mallet, mattock++, pail, 2 pick++, rubble, spit+, wall++, walling++ |
+| Edges forced | 2000129 | 70, 58 | 12, 0 | 2 | 51 | crackedbell, ropebell, heavypack, mossy | adze, 2 brace, cairnhammer, chisel, grain, hatchet, mallet++, mattock++, 3 pick++, 4 rubble, shim++, temper, temper+, wall |
 | Edges forced | 2000304 | 70, 58 | 12, 0 | 2 | 12 | felt, doublehook, tooth | bar, 2 brace, chisel, drillline++, hammer+, hone+, mallet, mattock++, pick++, rubble, scoring++, sledge++, spalling, temper, wall |
 | Cracks forced | 2000115 | 47, 35 | 12, 0 | 3 | 126 | crackedbell, heavypack, cloth, pocketmirror | adze, bar+, 2 brace, brace+, chisel++, freezethaw, holdsplit+, lamp, mattock++, prop, 5 rubble, runcrack, scoring+, 2 spalling+, spit+, temper, wall++ |
 | Cairns forced | 2000304 | 70, 58 | 12, 0 | 3 | 16 | felt, mossy, doublehook, tooth | brace, brace+, cairnhammer++, chisel++, featherplug, grain, longshift, mattock++, pick++, rubble, shim, wall+, wedge |
 | Light forced | 2000080 | 70, 58 | 12, 0 | 3 | 46 | bottomless | 3 brace, cast++, chisel++, dazzle+, getbehind, glowworm, glowworm+, ineyes+, lamp, lightroom, longshift, mattock++, pick++, prospector++, rubble, wall |
+| Light forced | 2000094 | 70, 58 | 12, 0 | 4 | 85 | saddle, heavypack, dovetail | brace, brace+, brace++, cavein, chisel++, glowworm, lamp, lightroom, mallet+, pail, 2 pick++, prop, prospector, 4 rubble, shim, wall++, waymark+ |
 | Light forced | 2000234 | 70, 58 | 12, 0 | 4 | 16 | feltboots, heavypack | 2 brace, brace+, chisel++, dazzle++, getbehind, glowworm+, lamp, lightroom, mallet++, mattock++, pick++, prop, 3 rubble, 2 wall+ |
 | Light forced | 2000262 | 35, 23 | 12, 0 | 3 | 113 | mallet, bargain, stamp, oresack | 3 brace+, cairn, chisel++, dazzle+, dazzle++, glowworm, kit+, lamp, 2 lightroom, mattock++, 2 mirror, peg, pick++, prospector+, rubble, wall+ |
 | the strongest, free choice | 2000255 | 59, 47 | 12, 0 | 5 | 78 | hardhat, heavypack, pocketmirror, listening | 2 brace+, brace++, chisel++, hail, hail++, hurdle+, ineyes, lamp, lightroom, mallet+, mattock++, muffle++, noon+, 2 pick++, raisecourse, rampart, readstones++, 5 rubble, spit, split, wall++ |
@@ -448,26 +710,33 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | a person's habits | 2000178 | 70, 60 | 10, 0 | 4 | 67 | gloves, loudhammer, sunstone, cloth | adze+, anvil, 3 brace++, chisel++, freezethaw, glowworm++, lightroom++, mallet+, mirror, 2 pick++, prop++, prospector, rubble, shake++, split+, wall++ |
 | Edges forced | 2000017 | 70, 61 | 9, 0 | 2 | 40 | coldchisel, hardhat, heavypack | bar, 3 brace, cairnhammer++, chisel++, drawedge+, edgeonedge+, hammer++, heirloom, longshift, mattock++, 2 pick++, 3 rubble, temper, wall+ |
 | Edges forced | 2000038 | 70, 61 | 9, 0 | 2 | 2 | hardhat, heavypack | adze, auger, auger++, barrow+, 3 brace, chisel+, drillline++, edgeonedge, gap, hammer++, mattock++, 4 rubble, spalling++, spit, temper, wall |
+| Cairns forced | 2000017 | 70, 61 | 9, 0 | 2 | 25 | coldchisel, hardhat, heavypack | 2 brace, brace+, cairn+, cairnhammer++, cavein, chisel+, claimcairn, drive, heaped, longshift, mattock++, 3 pick+, readstones, 3 rubble, wall+, wedge+, wedgecairn++ |
 | Edges forced | 2000031 | 70, 62 | 8, 0 | 3 | 42 | colours, sunstone | 3 brace+, chisel+, crust, hatchet, heirloom, mallet, 3 pick++, rubble, temper, wall+, walling++ |
+| Cracks forced | 2000206 | 70, 62 | 8, 0 | 3 | 243 | strap, heavyhammer, oresack | adze, 3 brace, brittle, chisel+, getbehind, mattock++, pick+, 2 pick++, prop++, rubble, temper, wall |
 | Light forced | 2000122 | 70, 62 | 8, 0 | 3 | 18 | coldchisel, wedgebag, bottomless, splitting | brace+, 2 brace++, cast++, cavein, chisel++, flaws++, lamp, lightroom, mattock++, moonstone, pick++, rubble, spit+, wall++ |
 | a person's habits | 2000080 | 70, 62 | 8, 0 | 2 | 75 | bottomless, loudhammer | anvil, 3 brace++, chisel++, glowworm+, glowworm++, ineyes++, lamp++, lightroom++, longshift, mattock++, mirror++, penin++, pick++, rampart, rampart++, rubble, split++, wall++ |
 | Light forced | 2000283 | 70, 63 | 7, 0 | 3 | 148 | crock, stamp, bargain, feltboots, colours | 2 brace, brace++, chisel++, dazzle++, grain++, hail, lamp, lightroom, mattock++, moonstone+, prop++, rubble, wall++, wind+ |
 | a person's habits | 2000283 | 70, 63 | 7, 0 | 3 | 152 | crock, oresack, bargain, hobnails, feltboots, colours | ambush++, 3 brace++, chisel++, dazzle++, grain++, lightroom++, mattock++, moonstone+, 2 pick++, prop++, rampart+, rubble, shake, tailings++, wall++ |
 | the strongest, free choice | 2000108 | 65, 59 | 6, 0 | 7 | 116 | vest, bargain, box | 2 brace, cavein, cavein+, cavein++, chisel++, dazzle+, hurdle, hush++, ineyes, lightroom, mallet+, mattock++, 3 pick++, rubble, wall |
 | Edges forced | 2000087 | 70, 65 | 5, 0 | 4 | 52 | loudhammer, hobnails, heavypack, vest, echostone | barrow++, 3 brace+, cairnhammer++, chisel+, crust++, drawedge, findgrain, getbehind, lamp, mattock++, 3 pick++, 4 rubble, swing+, temper, wall+, walling |
+| Ore forced | 2000080 | 58, 53 | 5, 0 | 4 | 31 | bottomless | ambush, auger, brace+, 2 brace++, burst, chisel++, dowsing, drill, longshift, mattock++, motherlode++, 3 pick++, prospector, prospector++, rubble, wall++ |
 | Light forced | 2000017 | 70, 65 | 5, 0 | 4 | 45 | coldchisel, hardhat, heavypack | brace, 2 brace+, cast, cavein, chisel++, glowworm, ineyes, lamp, lightroom, longshift, mattock++, pick++, prospector++, 3 rubble, spit++, wall+ |
 | the strongest, free choice | 2000241 | 70, 65 | 5, 0 | 3 | 77 | glowglass, heavypack, splitting | 3 brace+, cavein, chisel++, guide++, hurdle, hush, ineyes, lightroom, mattock++, mirror, moonstone++, pail++, 2 pick++, rampart, 4 rubble, tailings++, wall+ |
 | Cracks forced | 2000024 | 41, 39 | 2, 0 | 2 | 85 | saltpouch, doublehook, vest, tooth, coldchisel | bar++, brace, brace+, brace++, chisel++, doubleshift+, drill, featherplug, freezethaw, lamp, mattock++, 2 pick++, prop+, rubble, shim, spit, split, split++, wall++, wedgecairn+ |
 | Cracks forced | 2000108 | 66, 64 | 2, 0 | 3 | 56 | vest, bargain, box | brace, brace++, cavein, chisel++, drill++, drillline+, featherplug, getbehind, mattock++, pick++, rubble, scoring, scoring+, 2 shatter+, wall++, wedge |
 | Light forced | 2000024 | 70, 68 | 2, 0 | 2 | 145 | saltpouch, doublehook, vest, tooth, coldchisel | 3 brace, chisel++, dazzle++, doubleshift, doubleshift+, glowworm+, grain++, 2 lamp, lightroom, mattock++, 3 pick++, prospector, rubble, shim, wall++, wind |
+| Light forced | 2000108 | 70, 68 | 2, 0 | 3 | 131 | vest, bargain, box | 2 brace, cavein, cavein+, cavein++, chisel++, dazzle+, ineyes++, lamp, lightroom, mattock++, pick++, rubble, wall, waymark |
 | the strongest, free choice | 2000206 | 70, 68 | 2, 0 | 4 | 163 | strap, heavyhammer, oresack | anvil, 2 brace, brace++, chisel++, dazzle++, glowworm, hush, ineyes+, 2 lamp, lightroom, lode, mallet+, mattock++, pail+, 2 pick++, prop++, raisecourse+, rampart, rubble, wall++ |
 | Light forced | 2000178 | 70, 69 | 1, 0 | 3 | 48 | gloves, sunstone | 3 brace, cavein, chisel, dazzle+, findgrain++, glowworm, ineyes, lamp, lightroom, mallet+, mattock+, pick, pick+, prospector, rubble, wall |
 | Edges forced | 2000108 | 70, 70 | 0, 0 | 3 | 116 | vest, bargain, box | 2 brace, cavein, cavein+, cavein++, chisel++, drillline+, featherplug, hatchet, lamp, mallet+, mattock++, 2 pick++, rubble, scoring, scoring+, wall+ |
 | Edges forced | 2000115 | 69, 69 | 0, 0 | 1 | 111 | crackedbell, heavypack, cloth, pocketmirror | adze, bar+, 2 brace, brace++, cairnhammer, chisel++, lamp, mattock++, pick++, prop, 5 rubble, scoring+, 2 spalling+, spit+, 2 temper, wall++ |
 | Edges forced | 2000136 | 70, 70 | 0, 0 | 2 | 118 | crackedbell, strap, heavyhammer, gloves | adze, bar++, brace, 2 brace+, cairnhammer++, chisel+, drillline, drillline++, edgeonedge+, hatchet, lamp, luckyfind, mattock++, 2 pick++, rubble, sledge++, swing++, 2 temper, wall+, walling |
+| Edges forced | 2000164 | 70, 70 | 0, 0 | 1 | 43 | dovetail, hardhat, sunstone, vest, crock | 2 adze, brace, brace+, brace++, chisel++, findgrain, heirloom, lamp, mattock++, pick++, rubble, scoring+, spalling+, temper, wall++ |
+| Edges forced | 2000206 | 63, 63 | 0, 0 | 2 | 163 | strap, heavyhammer, oresack | adze, 3 brace, chisel, edgeonedge+, hatchet+, hone, 2 lamp, mallet, mallet+, mark, mattock++, 2 pick++, prop++, rubble, temper, wall |
 | Edges forced | 2000213 | 70, 70 | 0, 0 | 1 | 93 | file, oldapron, stamp | anvil++, auger+, auger++, barrow+, 2 brace+, brace++, burst+, chisel+++, drawedge+, hatchet+, lamp+, mallet++, mark, mattock+++, pick+++, rubble, wall++ |
 | Edges forced | 2000269 | 70, 70 | 0, 0 | 2 | 70 | cloth, oldapron | auger, 3 brace, chisel+, crowbar, hatchet, hone+, mattock++, pick++, rubble, spalling, spalling++, 2 temper, wall |
 | Cracks forced | 2000199 | 70, 70 | 0, 0 | 3 | 31 | strap, saddle, heavyhammer, crock, cloth | 3 brace+, chisel+, featherplug+, holdsplit++, longshift, mattock++, pick+, pick++, rubble, scoring, shatter, split, wall+, wedge |
+| Cairns forced | 2000059 | 60, 60 | 0, 0 | 2 | 155 | crackedbell, masonplumb, pocketmirror, saltpouch | brace, brace+, brace++, capstone++, chisel++, claimcairn+, counting+, drive, lamp, 2 landslide, mattock++, peg, 2 pick++, prop++, readstones++, rubble, spit, 2 wall++, waymark, wedgecairn+ |
 | Cairns forced | 2000094 | 70, 70 | 0, 0 | 3 | 100 | saddle, heavypack, dovetail | brace, brace+, brace++, cairnhammer, capstone, chisel++, heaped, heaped++, landslide, 2 pick++, prop, 4 rubble, shim, wall++, waymark+ |
 | Cairns forced | 2000283 | 70, 70 | 0, 0 | 3 | 128 | crock, stamp, bargain, feltboots, colours | 2 brace+, brace++, cairn++, cairnhammer++, chisel++, claimcairn, claimcairn++, 2 drive, hail, heaped+, lamp, mattock++, 3 pick++, prop++, readstones++, rubble, standing, wall++ |
 | Walls forced | 2000003 | 70, 70 | 0, 0 | 3 | 123 | apron, stamp, doublehook, everlit, feltboots | behindwall++, 3 brace, cavein+, chisel++, doubleshift, fold, fold+, hurdle, hurdle+, 2 lamp, mattock++, 2 pick++, prop, rampart+, rubble, tailings, throughstone++, wall++, walling |
@@ -475,10 +744,17 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | Walls forced | 2000234 | 70, 70 | 0, 0 | 5 | 1 | feltboots, heavypack | 3 brace, chisel++, fold, getbehind, hurdle, lamp, mattock++, niche+, 2 pick++, raisecourse, rampart, 3 rubble, staggered++, throughstone+, 2 wall, walling+ |
 | Walls forced | 2000262 | 70, 70 | 0, 0 | 3 | 113 | mallet, bargain, stamp, oresack | behindwall+, 2 brace, brace+, cairn, chisel++, fold+, gatepost++, kit+, mattock++, 2 pick++, prop, raisecourse, rampart, rampart+, rubble, throughstone+, topple, wall++ |
 | Ore forced | 2000052 | 70, 70 | 0, 0 | 3 | 15 | heavypack | aside++, auger, 2 brace+, brace++, 2 burst+, chisel++, luckyfind, mattock++, 2 pick++, prospector++, 3 rubble, tailings+, wall++ |
+| Ore forced | 2000073 | 68, 68 | 0, 0 | 2 | 156 | toll, frostwedge, tooth | aside++, auger, 3 brace++, 2 burst++, chisel++, gad, mattock++, muffle++, pick++, rubble, shim++, spit++, 2 wall++ |
+| Ore forced | 2000087 | 70, 70 | 0, 0 | 1 | 21 | loudhammer, hobnails, heavypack | barrow++, 2 brace+, brace++, 2 burst+, cavein, chisel++, claimcairn+, claimcairn++, drill++, echo+, mattock++, motherlode+, 2 pick++, 3 rubble, shake+, spit, swing++, wall++ |
+| Ore forced | 2000094 | 70, 70 | 0, 0 | 3 | 100 | saddle, heavypack, dovetail | ambush++, 3 brace++, 2 burst++, cavein, chisel++, 2 dowsing++, lamp++, lode, motherlode+, muffle+, pick++, prospector+, 4 rubble, shake++, shim+, wall++ |
+| Ore forced | 2000129 | 70, 70 | 0, 0 | 2 | 55 | crackedbell, ropebell, heavypack, wedgebag | 2 brace+, burst+, chisel++, dowsing, 2 follow+, mattock++, paydirt, 3 pick++, 3 rubble, shim++, wall++ |
+| Ore forced | 2000150 | 54, 54 | 0, 0 | 1 | 105 | bottomless, tooth, felt | auger++, 3 brace++, 3 burst++, chisel++, claimcairn++, dowsing++, 2 follow++, hail++, lamp++, lode, mattock++, pick++, rubble, shim+, shim++, wall++ |
 | Ore forced | 2000185 | 66, 66 | 0, 0 | 2 | 103 | plumb, hardhat, sunstone, crock, wedgebag, glowglass | ambush++, auger++, 3 brace++, burst++, chisel++, doubleshift++, drill+, longshift+, longshift++, mattock++, 2 pick++, rubble, shim+, swing+, wall++ |
+| Ore forced | 2000227 | 70, 70 | 0, 0 | 3 | 69 | colours, ropebell, sunstone | auger+, 3 brace++, burst+, burst++, cart+, chisel++, 2 claimcairn+, crust+, mattock++, paydirt+, 3 pick++, rubble, shake+, wall++, wind+ |
 | Ore forced | 2000255 | 70, 70 | 0, 0 | 1 | 108 | hardhat, heavypack, pocketmirror, listening | auger++, 3 brace++, burst++, chisel++, follow+, grain, hail++, hush, lode+, longshift, mattock++, muffle++, peg, pick++, 5 rubble, spit+, wall++ |
 | Ore forced | 2000290 | 70, 70 | 0, 0 | 1 | 20 | file, doublehook | 3 brace++, burst++, chisel++, claimcairn++, crust+, crust++, drill++, lode, longshift+, mattock++, 2 pick++, prop++, rubble, shake++, wall++ |
 | Ore forced | 2000297 | 70, 70 | 0, 0 | 3 | 3 | sunstone | auger, 3 brace++, 2 burst+, burst++, chisel++, claimcairn, hail++, lamp, mattock++, pick++, rubble, wall++ |
+| Ore forced | 2000304 | 70, 70 | 0, 0 | 2 | 41 | felt, mossy, doublehook, tooth | 2 brace++, 2 burst++, chisel++, echo+, longshift, mattock++, pick++, prospector+, rubble, shake+, shim, tailings, tailings++, wall++ |
 | Light forced | 2000003 | 53, 53 | 0, 0 | 3 | 123 | apron, stamp, doublehook, everlit, feltboots | brace, 2 brace+, cavein+, chisel++, crust+, dazzle++, doubleshift, hail, 2 lamp, mattock++, 2 noon, peg++, 2 pick++, prop, prospector, prospector+, rubble, wall++ |
 | Light forced | 2000115 | 68, 68 | 0, 0 | 2 | 111 | crackedbell, heavypack, cloth, pocketmirror | 2 brace, brace+, chisel++, dazzle++, lamp, 2 lightroom, lightroom++, mallet, mattock++, moonstone++, niche, pick++, prop, 5 rubble, spit+, wall++, waymark+ |
 | Light forced | 2000192 | 64, 64 | 0, 0 | 4 | 99 | felt, heavyhammer, hobnails, listening | 2 brace, brace+, chisel++, dazzle++, digin, doubleshift, glowworm, hail, lamp, lightroom, lightroom++, luckyfind, mattock++, noon++, pick++, prospector++, rubble, wall+, waymark |
@@ -486,15 +762,19 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 | Light forced | 2000206 | 70, 70 | 0, 0 | 3 | 163 | strap, heavyhammer, oresack | 2 brace, brace+, chisel+, dazzle+, glowworm, ineyes+, 2 lamp, lightroom, mallet, mattock++, pail+, pail++, 2 pick++, prospector++, rubble, wall+ |
 | Light forced | 2000220 | 70, 70 | 0, 0 | 3 | 10 | listening, sunstone | 2 brace, brace+, chisel+, dazzle+, 2 lamp, lightroom, longshift, mallet, mallet+, mattock++, moonstone+, pick+, rubble, wall+ |
 | Light forced | 2000248 | 70, 70 | 0, 0 | 4 | 111 | gloves, sunstone, vest, mossy | 2 brace+, brace++, cavein, chisel++, glowworm+, 2 ineyes, lamp, lightroom, luckyfind++, mattock++, noon, noon++, 2 pick++, prop++, rubble, salt++, wall++ |
+| the strongest, free choice | 2000080 | 65, 65 | 0, 0 | 1 | 46 | bottomless | anvil, brace, brace+, brace++, chisel++, 2 glowworm+, ineyes, lamp, lightroom, longshift, mattock++, mirror++, penin++, pick++, 2 rampart, rubble, wall++ |
 | the strongest, free choice | 2000136 | 70, 70 | 0, 0 | 2 | 118 | crackedbell, strap, heavyhammer, gloves | adze, anvil, 2 brace, brace+, chisel+, dazzle+, edgeonedge, freezethaw+, grain++, hatchet, mallet+, mattock++, pick+, 2 pick++, raisecourse, rubble, swing++, tailings, 2 temper, turf++, wall+ |
 | the strongest, free choice | 2000192 | 70, 70 | 0, 0 | 4 | 124 | felt, heavyhammer, hobnails, listening | anvil, 3 brace+, chisel+, dazzle+, doubleshift, glowworm, hail, hammer+, 2 hurdle+, ineyes, lightroom, lightroom++, mattock++, 2 pick++, prospector++, raisecourse, rubble, wall+ |
 | the strongest, free choice | 2000220 | 70, 70 | 0, 0 | 3 | 5 | listening, sunstone | ambush, 2 brace, brace+, cairnhammer++, chisel+, dazzle+, 2 lamp, lightroom, mallet, mallet+, mattock++, moonstone+, penin, 3 pick+, rampart, rubble, tailings, wall+, walling++ |
+| the strongest, free choice | 2000248 | 70, 70 | 0, 0 | 4 | 96 | gloves, sunstone, mossy | 2 brace, brace+, cairn++, chisel++, freezethaw, glowworm+, 2 ineyes, lamp, lightroom, mattock++, mirror, noon++, pick++, prop++, rubble, split+, 2 tailings++, wall++, walling+ |
 | the strongest, free choice | 2000269 | 70, 70 | 0, 0 | 5 | 74 | cloth, file, oldapron | brace, 2 brace+, chisel+, echo++, glowworm, lamp, lightroom, mallet++, mattock++, moonstone, niche+, 2 pick+, prop, raisecourse, rampart, rampart+, rubble, split, tailings, wall+ |
 | the strongest, free choice | 2000276 | 70, 70 | 0, 0 | 4 | 38 | splitting, bargain | 3 brace, chisel+, glowworm, hail, hush, lamp, lightroom, mattock++, 2 pick+, pick++, prospector++, rampart, rubble, shake, shake+, 2 wall+, waymark, waymark+ |
 | the strongest, free choice | 2000304 | 70, 70 | 0, 0 | 2 | 54 | felt, mossy, doublehook, hardhat | anvil, 2 brace, brace+, chisel++, fold+, fold++, grain, hone++, hurdle, hurdle++, lode+, mallet++, mattock++, 2 pick++, rampart, rubble, shim, tailings, turf, wall+ |
 | a person's habits | 2000087 | 66, 66 | 0, 0 | 3 | 67 | loudhammer, hobnails, heavypack, vest, echostone | 3 brace++, cavein, chisel++, drill++, echo+, faultline, glowworm, guide, lamp+, 2 lightroom+, mattock++, penin, 2 pick++, raisecourse, 4 rubble, wall++ |
 | a person's habits | 2000094 | 70, 70 | 0, 0 | 6 | 85 | saddle, heavypack, dovetail | 3 brace++, cavein, chisel++, glowworm+, hurdle+, lamp++, lightroom++, mallet+, muffle, pail, 2 pick++, prop+, 4 rubble, shim, shim+, wall++, waymark |
+| a person's habits | 2000164 | 70, 70 | 0, 0 | 1 | 43 | dovetail, hardhat, sunstone, vest, crock | adze, adze+, 3 brace++, chisel++, freezethaw, heirloom, mattock++, 2 pick++, rampart, rubble, spalling+, temper, turf++, wall++ |
 | a person's habits | 2000185 | 70, 70 | 0, 0 | 3 | 88 | plumb, hardhat, sunstone, wedgebag, glowglass | ambush++, 3 brace++, chisel++, 2 freezethaw, glowworm+, hatchet+, lamp++, lightroom++, mattock++, niche++, penin++, rubble, shim+, turf+, wall++, walling+, waymark++ |
+| a person's habits | 2000227 | 54, 54 | 0, 0 | 3 | 9 | colours, ropebell, sunstone | brace+, 2 brace++, chisel++, faultline++, glowworm+, glowworm++, ineyes, lamp+, lightroom+, mattock++, moonstone, 2 moonstone+, niche, raisecourse, rubble, wall++ |
 | a person's habits | 2000241 | 62, 62 | 0, 0 | 3 | 177 | glowglass, heavypack, saltpouch, splitting | 3 brace++, cavein, chisel++, hurdle, hush, ineyes, lightroom, mattock++, mirror, moonstone++, pail++, 2 pick++, rampart, 4 rubble, tailings++, wall++ |
 | a person's habits | 2000248 | 70, 70 | 0, 0 | 2 | 64 | gloves, sunstone | 3 brace++, cairn++, chisel++, freezethaw, glowworm+, 2 ineyes, lamp++, lightroom, mirror, noon++, pick++, prop++, rubble, tailings++, wall++, walling+ |
 | a person's habits | 2000269 | 70, 70 | 0, 0 | 6 | 74 | cloth, file, oldapron | 3 brace+, chisel+, echo++, glowworm+, lamp+, lightroom+, mallet++, mattock+++, moonstone, niche++, 2 pick++, prop, raisecourse+, rampart, rampart+, rubble, split, tailings, wall+ |
@@ -504,39 +784,39 @@ To hits and to what Block does not stop are known of 1896 of the 1896 fights, so
 
 | act | room | tier | met | came with | cost | to hits | to what Block does not stop | turns | ended |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | The Great Tor | boss | 156 | 69 | 15.0 | 15.0 | 0.0 | 5.8 | 10 |
-| 1 | The Stone Ring | elite | 70 | 69 | 8.4 | 8.4 | 0.0 | 4.5 | 2 |
-| 1 | The Ice Cave | elite | 95 | 70 | 7.1 | 7.2 | 0.0 | 2.9 | 0 |
-| 1 | Bluesilver | normal | 3 | 70 | 15.0 | 15.0 | 0.0 | 3.7 | 0 |
-| 1 | Caught Out | normal | 2 | 68 | 11.5 | 11.5 | 0.0 | 3.0 | 0 |
-| 1 | More Rocks | normal | 7 | 70 | 9.6 | 9.6 | 0.0 | 4.1 | 0 |
-| 1 | The Burrow | normal | 6 | 70 | 7.2 | 7.2 | 0.0 | 3.0 | 0 |
-| 1 | The Lone Rock | normal | 7 | 70 | 6.0 | 6.0 | 0.0 | 2.1 | 0 |
-| 1 | Under the Floor | normal | 52 | 70 | 3.5 | 3.5 | 0.0 | 3.9 | 0 |
-| 1 | Wolves at the Door | normal | 48 | 70 | 3.4 | 3.4 | 0.0 | 3.9 | 0 |
-| 1 | Walking Rocks | normal | 58 | 70 | 3.1 | 3.1 | 0.0 | 4.6 | 0 |
-| 1 | An Old Tunnel | normal | 156 | 67 | 1.2 | 1.2 | 0.0 | 4.2 | 0 |
-| 1 | Straight Down | normal | 8 | 70 | 1.0 | 1.0 | 0.0 | 2.4 | 0 |
-| 2 | The Mason | boss | 146 | 66 | 18.9 | 19.0 | 0.0 | 4.1 | 0 |
-| 2 | The Foreman | elite | 60 | 65 | 18.4 | 18.4 | 0.0 | 3.9 | 0 |
-| 2 | The Thing in the Lake | elite | 82 | 64 | 12.3 | 12.4 | 0.0 | 4.3 | 0 |
-| 2 | The Horn-blower | normal | 3 | 70 | 28.0 | 28.0 | 0.0 | 4.7 | 0 |
-| 2 | The Scaffold | normal | 5 | 65 | 16.4 | 16.4 | 0.0 | 1.2 | 0 |
-| 2 | The Still Lake | normal | 2 | 70 | 15.5 | 15.5 | 0.0 | 3.0 | 0 |
-| 2 | Out of the Lake | normal | 46 | 69 | 13.5 | 13.5 | 0.0 | 3.3 | 0 |
-| 2 | Watch on the Shelf | normal | 29 | 70 | 12.1 | 12.1 | 0.0 | 5.8 | 0 |
-| 2 | Marl's Lamp | normal | 146 | 63 | 7.5 | 7.7 | 0.0 | 4.2 | 0 |
-| 2 | The Shell-Beast | normal | 6 | 64 | 6.5 | 6.5 | 0.0 | 3.2 | 0 |
-| 2 | Crawlers | normal | 71 | 69 | 5.0 | 5.0 | 0.0 | 5.6 | 0 |
-| 2 | Shell and Eel | normal | 9 | 70 | 1.0 | 1.0 | 0.0 | 3.1 | 0 |
-| 2 | Glow Moss | normal | 2 | 65 | 0.0 | 0.0 | 0.0 | 5.0 | 0 |
-| 3 | The King | boss | 146 | 63 | 34.8 | 35.3 | 0.0 | 4.1 | 63 |
-| 3 | The Lamp-thief | elite | 80 | 58 | 15.7 | 15.7 | 0.0 | 3.0 | 0 |
-| 3 | The Shield-bearer | elite | 76 | 54 | 8.7 | 9.0 | 0.0 | 2.9 | 0 |
-| 3 | A Dry Fountain | normal | 11 | 65 | 20.7 | 20.7 | 0.0 | 4.4 | 0 |
-| 3 | The Horn Hall | normal | 12 | 58 | 18.3 | 18.3 | 0.0 | 1.9 | 0 |
-| 3 | A Mender at the Wall | normal | 54 | 69 | 16.8 | 16.8 | 0.0 | 3.2 | 0 |
-| 3 | The Miners | normal | 46 | 68 | 15.4 | 15.4 | 0.0 | 3.0 | 0 |
-| 3 | The Keystone | normal | 146 | 58 | 12.1 | 12.1 | 0.0 | 3.1 | 0 |
-| 3 | Lamp-eaters | normal | 46 | 68 | 9.7 | 9.7 | 0.0 | 2.8 | 0 |
+| 1 | The Great Tor | boss | 343 | 69 | 22.7 | 22.8 | 0.0 | 6.2 | 62 |
+| 1 | The Stone Ring | elite | 173 | 69 | 11.2 | 11.2 | 0.0 | 4.8 | 5 |
+| 1 | The Ice Cave | elite | 194 | 69 | 9.3 | 9.6 | 0.0 | 3.4 | 2 |
+| 1 | Bluesilver | normal | 8 | 70 | 12.8 | 12.8 | 0.0 | 3.6 | 0 |
+| 1 | Caught Out | normal | 16 | 70 | 10.1 | 10.1 | 0.0 | 4.5 | 0 |
+| 1 | The Burrow | normal | 8 | 70 | 8.1 | 8.1 | 0.0 | 2.8 | 0 |
+| 1 | More Rocks | normal | 16 | 70 | 5.9 | 5.9 | 0.0 | 4.0 | 0 |
+| 1 | Straight Down | normal | 18 | 69 | 4.1 | 4.1 | 0.0 | 2.9 | 0 |
+| 1 | The Lone Rock | normal | 16 | 70 | 3.2 | 3.2 | 0.0 | 2.4 | 0 |
+| 1 | Wolves at the Door | normal | 111 | 70 | 3.1 | 3.1 | 0.0 | 4.1 | 0 |
+| 1 | Walking Rocks | normal | 104 | 70 | 3.1 | 3.1 | 0.0 | 4.9 | 0 |
+| 1 | Under the Floor | normal | 136 | 70 | 2.8 | 2.8 | 0.0 | 4.1 | 0 |
+| 1 | An Old Tunnel | normal | 347 | 66 | 1.8 | 1.8 | 0.0 | 4.4 | 1 |
+| 2 | The Mason | boss | 228 | 65 | 27.1 | 27.3 | 0.0 | 4.5 | 42 |
+| 2 | The Foreman | elite | 115 | 63 | 26.0 | 26.2 | 0.0 | 4.5 | 21 |
+| 2 | The Thing in the Lake | elite | 139 | 62 | 15.1 | 15.2 | 0.0 | 4.6 | 11 |
+| 2 | The Horn-blower | normal | 6 | 66 | 33.2 | 33.2 | 0.0 | 3.8 | 1 |
+| 2 | The Still Lake | normal | 8 | 70 | 22.8 | 24.8 | 0.0 | 2.5 | 0 |
+| 2 | The Scaffold | normal | 11 | 66 | 18.9 | 18.9 | 0.0 | 2.2 | 0 |
+| 2 | Watch on the Shelf | normal | 67 | 69 | 16.2 | 16.7 | 0.0 | 6.7 | 2 |
+| 2 | Out of the Lake | normal | 110 | 69 | 15.5 | 15.5 | 0.0 | 4.3 | 4 |
+| 2 | Marl's Lamp | normal | 252 | 62 | 11.7 | 11.9 | 0.0 | 5.1 | 10 |
+| 2 | Crawlers | normal | 104 | 69 | 9.0 | 9.0 | 0.0 | 6.7 | 4 |
+| 2 | Glow Moss | normal | 6 | 65 | 7.8 | 7.8 | 0.0 | 6.2 | 0 |
+| 2 | The Shell-Beast | normal | 11 | 63 | 5.1 | 5.1 | 0.0 | 2.7 | 0 |
+| 2 | Shell and Eel | normal | 13 | 70 | 1.8 | 1.8 | 0.0 | 3.5 | 0 |
+| 3 | The King | boss | 157 | 63 | 34.1 | 34.6 | 0.0 | 4.1 | 64 |
+| 3 | The Lamp-thief | elite | 92 | 57 | 16.7 | 16.7 | 0.0 | 3.0 | 5 |
+| 3 | The Shield-bearer | elite | 85 | 55 | 10.6 | 10.9 | 0.0 | 2.9 | 4 |
+| 3 | The Miners | normal | 60 | 68 | 22.5 | 22.5 | 0.0 | 3.2 | 4 |
+| 3 | A Mender at the Wall | normal | 66 | 69 | 21.8 | 21.8 | 0.0 | 3.3 | 5 |
+| 3 | A Dry Fountain | normal | 16 | 66 | 19.1 | 19.1 | 0.0 | 4.1 | 1 |
+| 3 | The Horn Hall | normal | 15 | 58 | 15.9 | 15.9 | 0.0 | 2.0 | 0 |
+| 3 | The Keystone | normal | 170 | 57 | 13.3 | 13.3 | 0.0 | 3.1 | 8 |
+| 3 | Lamp-eaters | normal | 60 | 68 | 10.8 | 10.9 | 0.0 | 3.0 | 2 |
 | 3 | Stone Hounds | normal | 4 | 59 | 0.0 | 0.0 | 0.0 | 1.8 | 0 |
