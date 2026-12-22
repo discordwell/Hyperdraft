@@ -218,9 +218,10 @@ export type Act = {
   /**
    * The one its next blow strikes, or whom it is aimed at, or null: how far across (right is positive) and up its feet
    * stand from the figure's own place, and how tall it is, in the units the figure is built in (its own height). Between
-   * two blows it goes from the one to the other; after the last it stays the last one's.
+   * two blows it goes from the one to the other; after the last it stays the last one's. `who`: the figure's id, that
+   * of the one it is on its way to.
    */
-  readonly to: { readonly across: number; readonly up: number; readonly tall: number } | null;
+  readonly to: { readonly across: number; readonly up: number; readonly tall: number; readonly who?: FigureId } | null;
   /** How many of its blows have landed, of how many, and how far it is, 0 to 1, from the last of them to the next (0 with none to come). */
   readonly blows: { readonly landed: number; readonly of: number; readonly next: number };
 };
@@ -2062,7 +2063,7 @@ export class Director {
     const at = (k: keyof Spot): number => from[k] + (to[k] - from[k]) * u;
     const own = this.standsAt(r, t);
     const unit = Math.max(1, r.height * (this.env.drawn?.(r.who).unit ?? 1));
-    return { across: (at("x") - own.x) / unit, up: (own.y - at("y")) / unit, tall: at("tall") / unit };
+    return { across: (at("x") - own.x) / unit, up: (own.y - at("y")) / unit, tall: at("tall") / unit, ...(aim === undefined ? {} : { who: aim }) };
   }
 
   /** Where one a move is aimed at stands at `t`: once it is down or leaving, where it stood; null for one never seen. */

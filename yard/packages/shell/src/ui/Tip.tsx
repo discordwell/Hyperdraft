@@ -1115,7 +1115,7 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   // Nowhere by the anchor is clear (a phone's short box, a tall explanation): against the box's edge, or along its top while
   // the anchor is still in the same look, before it stands over what is kept clear. Regression (a player's run,
   // 2026-12-22): a finger held on HIGHBALL opened its words over the foes' plates, whose health after a highball is what
-  // the finger was asking. And where that covers one too, against the box's nearer side, level with the
+  // the finger was asking. And where that covers one too, past its neighbours, else against the box's nearer side, level with the
   // anchor: a long explanation at 1024 by 768 lay over what the hovered thing would do next, and over the line that
   // opened the fight (a first-time player, 2026-12-22).
   const mid = anchor.y + anchor.h / 2;
@@ -1123,7 +1123,22 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
     .sort((a, b) => Math.abs(a + tip.w / 2 - anchor.x - anchor.w / 2) - Math.abs(b + tip.w / 2 - anchor.x - anchor.w / 2))
     .flatMap((x) => [mid - tip.h / 2, ...clear.flatMap((c) => [c.y + c.h + GAP, c.y - GAP - tip.h])].map((y) => ({ x, y })).sort((a, b) => Math.abs(a.y + tip.h / 2 - mid) - Math.abs(b.y + tip.h / 2 - mid)))
     .find((at) => fits(at.y) && at.y < anchor.y + anchor.h && at.y + tip.h > anchor.y && free(at));
-  return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? open([GAP], xs).find((at) => away(at) <= 2 * ASIDE) ?? level ?? first;
+  return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? open([GAP], xs).find((at) => away(at) <= 2 * ASIDE) ?? pastNeighbours(anchor, tip, room, clear) ?? level ?? first;
+}
+
+/**
+ * Beside the anchor past its neighbours that are kept clear, the nearer side first: one of several things offered in a row
+ * has another on each side (delve's three keepsakes, 2026-12-22). Null where neither side has the room.
+ */
+function pastNeighbours(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[]): { readonly x: number; readonly y: number } | null {
+  const y = Math.max(GAP, Math.min(room.h - tip.h - GAP, anchor.y + anchor.h / 2 - tip.h / 2));
+  const met = (x: number): readonly Box[] => clear.filter((c) => meets({ x, y, ...tip }, c));
+  let left = anchor.x - GAP - tip.w, right = anchor.x + anchor.w + GAP;
+  for (let hit = met(left); hit.length > 0; hit = met(left)) left = Math.min(...hit.map((c) => c.x)) - GAP - tip.w;
+  for (let hit = met(right); hit.length > 0; hit = met(right)) right = Math.max(...hit.map((c) => c.x + c.w)) + GAP;
+  const sides = [{ x: left, away: anchor.x - left - tip.w }, { x: right, away: right - anchor.x - anchor.w }].filter((s) => s.x >= GAP && s.x + tip.w <= room.w - GAP);
+  const near = sides.sort((a, b) => a.away - b.away)[0];
+  return near === undefined ? null : { x: near.x, y };
 }
 
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
@@ -1585,8 +1600,9 @@ export function TipLayer() {
     const scale = host.offsetWidth === 0 ? 1 : b.width / host.offsetWidth;
     const rel = (r: DOMRect): Box => ({ x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale });
     const room = { w: host.offsetWidth, h: host.offsetHeight };
-    // The parts of the page a game keeps every tooltip clear of (`data-tip-clear`), in the box's px.
-    const clear = [...host.querySelectorAll("[data-tip-clear]")].map((el) => rel(el.getBoundingClientRect()));
+    // The parts of the page a game keeps every tooltip clear of (`data-tip-clear`), in the box's px. One that says "others"
+    // is kept clear of every tooltip but its own: a thing offered, whose own words' tooltips may stand over it.
+    const clear = [...host.querySelectorAll("[data-tip-clear]")].filter((el) => el.getAttribute("data-tip-clear") !== "others" || !el.contains(root.el)).map((el) => rel(el.getBoundingClientRect()));
     const out: { readonly id: number; readonly x: number; readonly y: number; readonly box: Box }[] = [];
     for (let i = 0; i < shown.length; i++) {
       const o = shown[i]!;
