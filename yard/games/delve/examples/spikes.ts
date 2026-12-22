@@ -526,7 +526,7 @@ const HALL_DARK: ModuleExample = {
       expect: [
         { check: "observed", id: "course", at: "lit", is: true },
         { check: "intent", actor: "F1", is: "Pick 12" },
-        { check: "intent", actor: "F2", is: "Close Ranks: gains 12 Guard" },
+        { check: "intent", actor: "F2", is: "Strike 14" },
         { check: "intent", actor: "F3", is: "Hammer 20 (batters your walls twice as hard)" },
       ],
     },
