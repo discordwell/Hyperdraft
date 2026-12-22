@@ -279,7 +279,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
         port.emit("crowd:none", 0);
         return;
       }
-      for (const th of fit) if (th.left > 0) kit.frighten(th.uid, th.left);
+      for (const th of fit) kit.toNerve(th.uid);
       kit.runIn();
       return;
     }
