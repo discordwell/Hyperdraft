@@ -108,8 +108,9 @@ export class Piece extends THREE.Group {
 /**
  * How far a blow turns a figure to paper, `hit` running from 1 as it lands down to 0. The Beast is a third of the
  * picture, so he is only lit by one, and for under a tenth of a second (2026-12-22): all white he was a hard flash.
+ * A thing is white for a frame or two (2026-12-22): white for the whole of a blow, it hid what its body did.
  */
-export const paled = (hit: number, his: boolean): number => (his ? .12 * Math.max(0, (hit - .82) / .18) : hit * .79);
+export const paled = (hit: number, his: boolean): number => (his ? .12 * Math.max(0, (hit - .82) / .18) : .79 * Math.max(0, (hit - .86) / .14));
 
 export function gloss() {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true });
@@ -137,6 +138,8 @@ export type Mood = {
   readonly eyes: number;
   /** How far down it is behind a door, 0 to 1: what hangs, folds or drops then. */
   readonly down: number;
+  /** How far a blow has it as white as paper, 0 to 1, for a figure with a coat of its own (`gloss`). */
+  readonly pale: number;
 };
 
 /**

@@ -408,8 +408,11 @@ function steppedFor(play: Block<BeastEvent> | null, uid: number): number | null 
   return s !== undefined && "thing" in s.on ? s.on.thing : null;
 }
 
+/** How a volley comes to a thing: how long after the cue, and which way it throws it. */
+type Heard = { readonly after: number; readonly toward: 1 | -1 };
+
 /** A landing's pop, and its `panic` stamp where it ran past the nerve. `over`: whom the blow was aimed at, where this one stepped in front. */
-const popOf = (l: Landing, at: At, over: number | null = null): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null, ...(over === null ? {} : { over: thingFigure(over) }) }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "panic", at) : [])];
+const popOf = (l: Landing, at: At, over: number | null = null, heard: Heard | null = null): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null, ...(over === null ? {} : { over: thingFigure(over) }), ...heard }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "panic", at) : [])];
 
 /**
  * His attack for a play's own blows, set on the play's start so he winds up before the first lands: a sweep from where
@@ -443,6 +446,24 @@ const rollsIn = (cue: EventCue): readonly FoeSign[] => {
 };
 const rolledAsHit = (cue: EventCue, chair: number): boolean => flat(frightBlock(cue.within)!).some((e) => isLanding(e) && landedOn(e) === chair);
 
+/** The thing he stands at as a play's volley leaves his mouth: the last his own blow landed on, or the one he went to; null at his place, or in no play of his. */
+function criesAt(play: Block<BeastEvent> | null, groups: readonly Group[], at: At): number | null {
+  if (play === null || play.block !== "play") return null;
+  const face = faceOf(play, at), act = face === null ? null : actNamed(artSlug(face.card));
+  return act === null || !goesTo(act) ? null : (groups.findLast((g) => g.kind === "blow")?.landings.at(-1)?.uid ?? aimOf(play, at));
+}
+
+/**
+ * How a volley comes to each of `row`, left to right, cried out at `from`: the near ones first, 40 to 80 ms a place (the coordinator, 2026-12-22),
+ * the last before the volley is over, and each thrown away from it.
+ */
+export function carries(row: readonly number[], from: number | null): readonly Heard[] {
+  const his = Math.max(0, row.indexOf(from ?? -1));
+  const near = row.map((_, i) => i).sort((a, b) => Math.abs(a - his) - Math.abs(b - his) || a - b);
+  const place = Math.min(70, HOLD.volley / Math.max(1, row.length - 1));
+  return row.map((_, i) => ({ after: Math.round(near.indexOf(i) * place), toward: i < his ? -1 : 1 }));
+}
+
 /** A landing's cue: a blow's hit; a volley's first landing carries every pop of it, the rest none (they fold with it). A chair in it rolls what is spare on to the next. */
 function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   const block = frightBlock(cue.within);
@@ -453,7 +474,8 @@ function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   if (head.events[0] !== cue.event) return [];
   const first = (uid: number): boolean => groups.find((x) => x.landings.some((l) => l.uid === uid)) === g;
   const rolls = rollsIn(cue).filter((s) => g.landings.some((l) => l.uid === s.foe) && first(s.foe)).flatMap((s) => ruleBeats(s, [], at));
-  const pops = [...g.landings.flatMap((l) => popOf(l, at, g.kind === "blow" ? steppedFor(block, l.uid) : null)), ...rolls];
+  const heard = g.kind === "blow" || at.level === "off" ? [] : carries(g.landings.map((l) => l.uid), criesAt(block, groups, at));
+  const pops = [...g.landings.flatMap((l, i) => popOf(l, at, g.kind === "blow" ? steppedFor(block, l.uid) : null, heard[i])), ...rolls];
   return g.kind === "blow" ? pops : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops];
 }
 
