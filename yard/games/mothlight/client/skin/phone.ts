@@ -137,7 +137,7 @@ const CSS = `
 .ph .ph-stop .road-ring[data-picked] { border-width: 3px; background: rgba(${LAMP}, 0.16); }
 .ph .ph-stop:not([data-opens]) .road-ring { border-color: rgba(${MOON}, 0.6); box-shadow: none; }
 .ph-stop-word { position: absolute; top: calc(100% - 3px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-display); font-size: calc(13px * var(--k, 1)); line-height: 1; color: var(--paper); pointer-events: none; ${RIM} }
-.ph-stop-word[data-end] { left: auto; right: 0; transform: none; top: 100%; }
+.ph-stop-word[data-end] { top: 100%; width: 92px; white-space: normal; text-wrap: balance; text-align: center; }
 .ph-note { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 17px; color: rgb(${LAMP}); ${RIM} }
 .ph-foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 14px; padding: 6px 12px; ${RIM} }
 .ph-foot::before { content: ""; position: absolute; z-index: -1; left: ${-PAST}px; right: ${-PAST}px; top: -14px; bottom: ${-PAST}px; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.82) 22px); }

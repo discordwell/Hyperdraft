@@ -114,7 +114,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onPress={(k) => (k !== undefined && picked === s.id ? sail(s.id, k, true) : setPicked(s.id))} />
         ))}
         <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: glide, pointerEvents: "none" }}>
-          <div className="road-bob"><img src={art.figure?.("hero", "idle") ?? ""} alt="" style={{ position: "absolute", height: 46, left: -23, top: -50, filter: `drop-shadow(0 0 ${road.reach > 0 ? 9 : 3}px ${warm(road.reach > 0 ? 0.85 : 0.35)})` }} /></div>
+          <div className="road-bob"><img src={art.figure?.("hero", "idle") ?? ""} alt="" style={{ position: "absolute", height: 46, ...(pip.y - 54 < barOf(box) ? { left: -56, top: -28 } : { left: -23, top: -50 }), filter: `drop-shadow(0 0 ${road.reach > 0 ? 9 : 3}px ${warm(road.reach > 0 ? 0.85 : 0.35)})` }} /></div>
           {props.note != null && <span role="status" className="ph-note" style={{ top: -68 }}>{props.note}</span>}
         </div>
       </div>
