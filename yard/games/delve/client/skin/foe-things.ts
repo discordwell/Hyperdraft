@@ -1,5 +1,5 @@
 // What a foe has of its own on Wren's course (2026-12-22, the foes' round): the Stone Hound's head, a stone let fall on a
-// block. Each is a small model of the same blocks as the foe on the stage, standing by its foot: its corner (0, 0, 0) is
+// block, the crack one is broken by. Each is a small model of the same blocks as the foe on the stage, standing by its foot: its corner (0, 0, 0) is
 // the middle of the edge it stands on. foe-things.tsx puts them over the blocks.
 
 import { INK as I } from "../skin.tsx";
@@ -33,6 +33,16 @@ const MODELS = {
     b(I.granite, 9,0,-4, 6,4,5, "rock", 2);
     b(I.stone, -17,0,-3, 5,3,5, "rock");
     b(I.granite, -11,0,-5, 4,2,3, "rock", 2);
+  },
+  /** The ground split where the Great Digger will come up, its edges heaved: it shows round a card laid over it. */
+  crack: m => {
+    const b = m.add.bind(m);
+    for (const [x, y, w, h] of [[-2,0,5,5],[-5,4,5,5],[-2,8,5,5],[1,12,5,5],[-3,16,5,4],[-9,7,5,2],[-13,8,5,2],[5,14,5,2],[9,15,6,2]] as const) b(I.coal, x,y,0, w,h,1);
+    b(I.granite, -9,0,-3, 7,3,4, "rock", 1);
+    b(I.granite, 4,0,-4, 8,4,5, "rock", 2);
+    b(I.stone, -16,0,-2, 6,2,4, "rock");
+    b(I.stone, 13,0,-3, 5,3,4, "rock", -1);
+    b(I.granite, -1,19,-2, 4,3,3, "rock", 1);
   },
   /** The Crawler, its feet on the edge of what lies on its block. */
   crawler: at(-11, 0, m => standIn(m, "enemy/delve_crawler", "idle")),

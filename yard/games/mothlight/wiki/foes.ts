@@ -46,7 +46,7 @@ function movesOf(foe: EnemyDef): string[] {
     }
     if (t.is === "asleep") {
       return [
-        "It sleeps and does nothing. A hit wakes it, and so does a turn that starts with no other foe left. Bleeding doesn't.",
+        `${name(t.action)}: sleeps and does nothing. A hit wakes it, and so does a turn that starts with no other foe left. Bleeding doesn't.`,
         "Woken in your turn, it moves as that turn ends.",
         `Its turns count while it sleeps: ${names.map((n, i) => `${n} on its ${nth(i)}${i === 0 ? " turn" : ""}`).join(", ")}, then round again.`,
         ...does(order),

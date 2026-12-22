@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Build, Goes, Kit, Motion, Point } from './kit.ts';
-import { Piece, blue, chalk, cream, emerald, gloss, grape, ink, lilac, navy, plum, pool, sides, slate, steel, teal, white } from './kit.ts';
+import { Piece, blue, chalk, cream, emerald, gloss, grape, ink, lilac, navy, paled, plum, pool, sides, slate, steel, teal, white } from './kit.ts';
 import { ACT_ONE_FIGURES } from './act1.ts';
 import { ACT_TWO_FIGURES } from './act2.ts';
 import { ACT_THREE_FIGURES } from './act3.ts';
@@ -14,7 +14,7 @@ import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
 import { actGoes, buildHero, type Hero, type Room } from './hero.ts';
 import type { Act } from '../../../../packages/shell/src/stage/director.ts';
-import { foeActOf, middleOf } from './foe-acts.ts';
+import { STANCES, foeActOf, middleOf, unstanced } from './foe-acts.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
@@ -44,7 +44,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
  * where the cast has no figure of its own for it and builds the stand-in.
  */
 export function castKind(key: string): string | null {
-  const id = key.replace(/^enemy\//, '').replace(/^beast_/, '');
+  const id = unstanced(key)[0].replace(/^enemy\//, '').replace(/^beast_/, '');
   const kind = aliases[id] ?? id;
   return FIGURES[kind] !== undefined || FIRST.has(kind) ? kind : null;
 }
@@ -67,6 +67,10 @@ export function makeCast(key: string, close = false): Figure {
   root.name = key;
   root.add(rig);
   const pieces: Piece[] = [], motions: Motion[] = [];
+  // How it stands while its rule holds it so, and since when, in the stage's seconds.
+  const [, stance] = unstanced(key);
+  let since: number | null = null;
+  let measured = false;
   // Where the rig stands in the root, set once it is built and measured.
   const middle = new THREE.Vector3();
   const { material, flinch, charge } = gloss();
@@ -119,7 +123,7 @@ export function makeCast(key: string, close = false): Figure {
 
   const build = FIGURES[kind];
   if (build !== undefined) {
-    const kit: Kit = { body, joint, eyes, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, turn: value => { turn = value; }, facing };
+    const kit: Kit = { body, joint, eyes, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands: (so, time) => (so !== stance || !measured ? 0 : time === 0 || since === null ? 1 : min(1, (time - since) / .35)), turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;
@@ -437,11 +441,12 @@ export function makeCast(key: string, close = false): Figure {
   const animate: Figure['animate'] = (time, attack, hit, act = null, room) => {
     // What a thing's own rule has it do, its limbs its own blow's and its body wherever the act takes it.
     const own = hero === null && act !== null ? foeActOf(act.name) : null;
-    const pose = own === null || act === null ? null : own.at(act.at * own.ms, act.to);
+    if (stance !== null && time !== 0) since ??= time;
+    const pose = own !== null && act !== null ? own.at(act.at * own.ms, act.to) : stance === null || !measured ? null : STANCES[stance](time === 0 ? 1000 : (time - since!) * 1000);
     // One that plays an act of its own is not leaned into the shell's blow as well (hero.ts).
-    const leant = pose !== null ? min(1, pose.attack ?? 0) : hero?.plays(act) === true ? 0 : attack;
+    const leant = pose !== null ? min(1, Math.max(pose.attack ?? 0, own === null ? attack : 0)) : hero?.plays(act) === true ? 0 : attack;
     charge.value = leant;
-    flinch.value = hit * .79;
+    flinch.value = paled(hit, hero !== null);
     body.rotation.set(.1 * leant, facing * (turn + .04 * sin(time * 1.7)), facing * (.15 * hit - .08 * leant));
     for (const motion of motions) motion(time, leant, hit);
     if (hero !== null) return hero.act(time, act, room);
@@ -474,6 +479,7 @@ export function makeCast(key: string, close = false): Figure {
   rig.scale.setScalar(1 / (bounds.max.y - bounds.min.y));
   bounds.getCenter(middle).multiplyScalar(-rig.scale.y);
   rig.position.copy(middle);
+  measured = true;
   return { root, animate, plays: hero === null ? (name) => (foeActOf(name) === null ? false : "goes") : actGoes };
 }
 
