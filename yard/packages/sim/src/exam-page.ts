@@ -170,7 +170,8 @@ function finds(s: Search, random: Found): keyof typeof FINDS {
 }
 
 function deckLine(p: Part): string {
-  const ran = p.searches.filter((s) => s.found.runs > 0);
+  // A player held to a kind of deck does not choose one.
+  const ran = p.searches.filter((s) => s.found.runs > 0 && s.player !== KIND);
   if (ran.length === 0) return "Their deck: not looked for yet.";
   const its = ran.map((s) => `${called(s.player)} held one like it in ${s.found.like} of ${s.found.runs} runs and won ${s.found.likeWon} of those (${FINDS[finds(s, p.random)]})`);
   const t = tells(p.set, p.random);
