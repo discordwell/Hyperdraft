@@ -197,7 +197,7 @@ function Shut(props: { readonly words: { readonly title: string; readonly line: 
   return <span {...tip} {...props.attrs} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ position: "absolute", left: props.r.x, top: props.r.y, width: props.r.w, height: props.r.h }} />;
 }
 
-/** The act's noise, as a fight draws its own: rings on a block, four of three noises each, and whom the next level makes heavier. */
+/** The act's noise: rings on a block, four of three noises each, and whom the next level makes heavier. */
 function Noise(props: { readonly noise: DigView["noise"]; readonly place: Place; readonly size: number }) {
   const { noise, size } = props;
   const tip = useTip({ title: "Noise", line: noiseLine(noise) });
