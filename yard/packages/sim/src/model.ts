@@ -13,7 +13,7 @@
 // the one given (the search only applies actions it enumerated itself).
 
 import type { Action, CardUid, EncSim, Game, GameState, Seed, StatusStacks, Statuses } from "@yard/core";
-import { chooseCard, cloneState, createLog, doneChoosing, encSim, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
+import { actInTurn, chooseCard, cloneState, createLog, doneChoosing, encSim, placeScried, playCard, progressSteps, publicSample, seed, statusTableOf } from "@yard/core";
 import { honestSample } from "./honest-sample.ts";
 import { restKey } from "./rest-key.ts";
 
@@ -117,11 +117,14 @@ export function simIn(game: Game, state: GameState): EncSim {
   return encSim({ game, state, log: quiet });
 }
 
-/** Applies a play, a scry answer or a hand choice in place. */
+/** Makes a move of the turn (moves.ts), a scry answer or a hand choice in place. */
 export function applyInPlace(es: EncSim, a: Action): void {
   switch (a.t) {
     case "play":
-      playCard(es, a.card, a.target);
+      playCard(es, a.card, a.target, a.how);
+      return;
+    case "mech":
+      actInTurn(es, a.id, a.payload);
       return;
     case "scryPlace":
       placeScried(es, a.window);
@@ -133,7 +136,7 @@ export function applyInPlace(es: EncSim, a: Action): void {
       doneChoosing(es);
       return;
     default:
-      throw new Error(`applyInPlace: ${a.t} is not a play or a choice`);
+      throw new Error(`applyInPlace: ${a.t} is not a move or a choice`);
   }
 }
 

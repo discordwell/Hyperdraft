@@ -628,7 +628,7 @@ export const COUNT_MOVES: readonly CountMove[] = ["out", "keeps", "stops", "spur
 export type CountGate = "card" | "turn-end" | "foes" | "turn-start";
 export const COUNT_GATES: readonly CountGate[] = ["card", "turn-end", "foes", "turn-start"];
 
-/** What raises or lowers a count: a card's play, or the turn (its end's rule, the foes' turn, the next turn's start). */
+/** What raises or lowers a count: a card's play or another act of the player's in the turn, or the turn (its end's rule, the foes' turn, the next turn's start). */
 export type CountSource = "card" | "turn";
 
 /**

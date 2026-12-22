@@ -1,7 +1,7 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
-import type { PlayedTo } from "../mechanic.ts";
-import { initEncMech, mechAimable, mechPlayedTo, mechRefusal, runFightClose } from "../mechanic.ts";
+import type { MechanicId, PlayedTo } from "../mechanic.ts";
+import { initEncMech, mechAct, mechAimable, mechPlayedTo, mechRefusal, runFightClose } from "../mechanic.ts";
 import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef, Mark, PatternSwap } from "../content.ts";
@@ -311,6 +311,17 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   }
   const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target, ...(how === undefined ? {} : { how }), subject: null, paired };
   return { face, ctx: misses ? { ...ctx, misses: true } : ctx };
+}
+
+/**
+ * A module's act in the player's turn (mechanic.ts Acts), as `step` and a player's search both make it: the module does
+ * it, the fight settles, and what it pushed runs to its end or to the choice it asks for.
+ */
+export function actInTurn(es: EncSim, id: MechanicId, payload: string): void {
+  es.enc.turnState.acts = (es.enc.turnState.acts ?? 0) + 1;
+  mechAct(es, id, payload);
+  settle(es);
+  drive(es);
 }
 
 /** Sends the card whose play is finishing where the module says (mechanic.ts `playedTo`). */

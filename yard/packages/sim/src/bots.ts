@@ -7,6 +7,7 @@ import type { Action, ActionKey, Game, GameState, LegalAction, Observation } fro
 import { actionKey, caseDef } from "@yard/core";
 import type { PublicModel } from "./model.ts";
 import { applyInPlace, mix, planKey, simIn, simOf, unit } from "./model.ts";
+import { isMove, nothingDone } from "./moves.ts";
 import type { Drafter } from "./drafter.ts";
 import { draftKey } from "./drafter.ts";
 import type { RunPolicy } from "./policy.ts";
@@ -73,7 +74,7 @@ export type BotOptions = {
 
 export const BOT_DEFAULTS: BotOptions = { t2: T2_DEFAULTS, run: RUN_POLICY, variant: NO_VARIANT, fallible: null, spread: null, draft: null };
 
-/** The legal action a bot's choice is, or a throw: one the observation lists, or any answer to its pending scry. */
+/** The legal action a bot's choice is, or a throw: one the observation lists, or one `step` checks that it need not list. */
 export function legalFor(obs: Observation, action: Action): LegalAction {
   const key = actionKey(action);
   const found = obs.legal.find((l) => l.key === key);
@@ -82,6 +83,8 @@ export function legalFor(obs: Observation, action: Action): LegalAction {
   if (action.t === "scryPlace" && obs.screen.view === "encounter" && obs.screen.pending?.choice === "scryPlace") return { key, action };
   // So is an end-turn payload the defining module's search built (core mechanic.ts `search.grow`) that its menu leaves out.
   if (action.t === "endTurn" && obs.screen.view === "encounter" && obs.screen.pending === null) return { key, action };
+  // So is a way of playing a card, or an act, that its module takes and does not list (core mechanic.ts Plays, Acts).
+  if (isMove(action) && obs.screen.view === "encounter" && obs.screen.pending === null) return { key, action };
   throw new Error(`bot chose ${key}, which is not legal`);
 }
 
@@ -215,7 +218,7 @@ export class SearchBot implements Bot {
     const actions = planActions(chosen);
     // G1 looks again after every play; T2 keeps its plan.
     if (!this.greedy) this.rest = planRest(this.game, sample, actions, counter);
-    return { key: legalFor(obs, actions[0]!).key, steps: counter.steps, search: searchInfo(result, es.enc.turnState.played === 0) };
+    return { key: legalFor(obs, actions[0]!).key, steps: counter.steps, search: searchInfo(result, nothingDone(es.enc)) };
   }
 
   /** A scry that takes one card (core Choice `take`): the card whose turn searches best, and that turn's plan kept to play. */

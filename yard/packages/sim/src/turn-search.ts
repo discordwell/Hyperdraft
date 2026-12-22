@@ -21,10 +21,11 @@
 // window-value term (eval.ts windowValue) is highest (scryChoice).
 
 import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
-import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, openBeatIndex, openSteps, payloadsOf, playActionsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
+import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, openBeatIndex, openSteps, payloadsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
+import { canMake, sameMove, turnMoves } from "./moves.ts";
 
 export type T2Params = {
   /** Nodes kept per depth. */
@@ -658,7 +659,7 @@ function closingLine(game: Game, root: GameState, cap: number, counter: SearchCo
     if (expanded >= cap) return null;
     expanded++;
     const es = simIn(game, state);
-    for (const play of playActionsOf(es)) {
+    for (const play of turnMoves(es)) {
       const child = cloneState(state);
       const ces = simIn(game, child);
       const mark = chanceMark(ces);
@@ -721,7 +722,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
       }
       expanded++;
       const es = simIn(game, node.state);
-      for (const play of playActionsOf(es)) {
+      for (const play of turnMoves(es)) {
         if (spent(counter)) {
           capHit = true;
           break;
@@ -822,7 +823,7 @@ function polish(game: Game, root: GameState, best: Plan, params: T2Params, count
   const restOn = (sample: GameState, prefix: readonly Action[]): { value: number; plays: Action[]; end: string | null } | null => {
     const es = simOf(game, sample);
     for (const play of prefix) {
-      if (!playActionsOf(es).some((a) => a.t === "play" && play.t === "play" && a.card === play.card && a.target === play.target)) return null;
+      if (!canMake(es, play)) return null;
       applyInPlace(es, play);
       counter.steps++;
       resolvePending(es, counter);
@@ -870,7 +871,7 @@ function polish(game: Game, root: GameState, best: Plan, params: T2Params, count
 
 /** Whether two lines are the same plays in the same order. */
 function sameLine(a: readonly Action[], b: readonly Action[]): boolean {
-  return a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i]));
+  return a.length === b.length && a.every((x, i) => sameMove(x, b[i]!));
 }
 
 /** The place of the first play of `plays` that meets hidden information on `root`, or null when none does. */
@@ -894,9 +895,7 @@ function polishLine(game: Game, root: GameState, best: Plan, params: T2Params, c
     const done: Action[] = [];
     for (const play of plays) {
       if (spent(counter)) return null;
-      if (play.t !== "play") return null;
-      const legal = playActionsOf(es).some((a) => a.t === "play" && a.card === play.card && a.target === play.target);
-      if (!legal) return null;
+      if (!canMake(es, play)) return null;
       const mark = chanceMark(es);
       applyInPlace(es, play);
       counter.steps++;
