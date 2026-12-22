@@ -38,7 +38,8 @@ describe("hand card numbers", () => {
     const s = begin(["jab", "pass_the_hat", "duck", "snoop", "jab"]);
     expect(screen(noir, s).hand.find((h) => h.uid === 2)?.paired).toBe(true);
     expect(textOf(s, 2)).toBe("Gain 8 Block (4, plus 4 for each Paired card in your hand).");
-    expect(playOut(s, 2, null).state).toMatchObject({ enc: { player: { block: 8 } } });
+    const after = observe(noir, playOut(s, 2, null).state).screen;
+    expect(after.view === "encounter" && after.block).toBe(8);
   });
 
   it("Throw the Book at Him's hits follow its own Exhaust choice, so the screen prints the rule", () => {

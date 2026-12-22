@@ -476,8 +476,8 @@ const counted = new WeakMap<Content, ReadonlySet<string>>();
 function countsItself(content: Content, card: CardId): boolean {
   let ids = counted.get(content);
   if (ids === undefined) {
-    const found = JSON.stringify(Object.values(content.cards)).matchAll(/"count":"timesPlayed","card":"([^"]+)"/g);
-    counted.set(content, (ids = new Set([...found].map((m) => m[1]!))));
+    const found = JSON.stringify(Object.values(content.cards)).split('"count":"timesPlayed","card":"').slice(1);
+    counted.set(content, (ids = new Set(found.map((x) => x.slice(0, x.indexOf('"'))))));
   }
   return ids.has(card);
 }
