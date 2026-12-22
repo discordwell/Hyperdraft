@@ -199,7 +199,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const ridersOf = (f: FollowerView): readonly Rider[] => {
     const rider = (g: GuestView, pale: boolean): Rider => ({ id: g.id, fig: FIG.follower(g.id), name: g.name, art: figureOf("follower", g.kind), view: g, pale, goes: pale ? null : guestGoes(told, g.id) });
     const then = key?.fall.followers.find((x) => x.id === f.id)?.guests ?? [];
-    return [...f.guests.map((g) => rider(g, false)), ...then.filter((g) => !f.guests.some((x) => x.id === g.id)).map((g) => rider(g, true))];
+    // One of hers that would become one with it (One Body) stays where it is until then: it is what she is about to press.
+    const here = new Set(fall.followers.flatMap((x) => [x.id, ...x.guests.map((g) => g.id)]));
+    return [...f.guests.map((g) => rider(g, false)), ...then.filter((g) => !here.has(g.id)).map((g) => rider(g, true))];
   };
   /** What a foe's Sting takes from it: as the hunt's turn starts, by the engine's run of it, or, where it does not come to that, what stands on it. */
   const stingOf = (uid: number, now: number, sinks: boolean): Stings | null => {
