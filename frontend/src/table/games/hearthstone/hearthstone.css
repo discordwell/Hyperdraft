@@ -19,6 +19,8 @@
 .hs-glass > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hs-glass > .hs-on { opacity: var(--day, 0); transition: opacity .55s; }
 .hs-glass > .t-painting { opacity: calc(.45 + .55 * var(--day, 0)); }
+:where(.t-table[data-game=hearthstone]) { --day: 1; } /* a card shown on a panel is lit; on the table the sun decides */
+:where(.t-table[data-game=hearthstone] :is(.hs, .t-held-card, .t-moving)) { --day: 0; }
 [data-lit] { --day: 1; }
 
 /* ---- gems */
