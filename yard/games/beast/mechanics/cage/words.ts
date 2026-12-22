@@ -30,6 +30,7 @@ import { story } from "../../bible/story.ts";
 import { GIVEAWAY_TROPHIES } from "./ops/giveaway.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
+import { halvedNow, stoppedNow } from "./ops/clean.ts";
 import { guestTip } from "./ops/crowd.ts";
 import { CREEPED_TIP, asFright } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
@@ -873,7 +874,7 @@ export const REFUSED = {
  * A mark the cage keeps on a thing (not a core status; ask T4-cage-marks): its chip's name and its hover's words, and
  * `n` where the mark stacks (A3 r1, B7: Spooked N).
  */
-export type ThingMark = { readonly id: "spooked" | "prize" | "hiding"; readonly name: string; readonly tip: string; readonly n?: number };
+export type ThingMark = { readonly id: "spooked" | "prize" | "hiding" | "stopped" | "halved"; readonly name: string; readonly tip: string; readonly n?: number };
 
 /**
  * A mark of a pool family's on a thing (A3 r1: Creeped Out, Special Guest, Jittery, On Camera): one of the family's counts
@@ -887,9 +888,15 @@ export const MARKS: Readonly<Record<ThingMark["id"] | "hidingCaged", ThingMark>>
   // T5 r8, looker-first-timer F5: "Prize: it holds a prize: ..." said its name twice.
   prize: { id: "prize", name: "Prize", tip: "It loses its next move." },
   hiding: { id: "hiding", name: "Hiding", tip: "Its intent shows once you aim a card at it." },
+  // The clean break's two (2026-12-22): Cut to Black's stop, and a push There, There halved.
+  stopped: { id: "stopped", name: "One short", tip: "It stopped 1 short of its nerve, and it loses its next move." },
+  halved: { id: "halved", name: "Half push", tip: "It pushes half as hard this turn." },
   // In the cage no card can aim at it (promise 3), so its hint says what holds there (T5 r7, looker-screen S8).
   hidingCaged: { id: "hiding", name: "Hiding", tip: "Its intent stays hidden while it is in the cage, where no card can aim at it." },
 };
+
+/** A cage word whose thing the cage picks by a rule and the page marks while its card is held (`CageView.picks`). */
+export type CagePick = keyof CageView["picks"];
 
 /** One thing as the cage shows it (T3-cage-screen): its Fright of its nerve, its panic past it, its push, and where it is. */
 export type CageThing = {
@@ -946,11 +953,11 @@ export type CageView = {
   /** The Stick of Chalk's Fright waiting for his next card (T5 r6), 0 with none. */
   readonly chalk: number;
   /**
-   * The thing Last One In and A Hundred Days would take now, while that card is in his hand (null: none fits, or the card
+   * The thing Last One In, A Hundred Days and There, There would take now, while that card is in his hand (null: none fits, or the card
    * is not in his hand). T5 r5 triage F6: read from the whole deck, the line named a play of a card in the draw pile or
    * used up, which a player read as a play he had now (promise 10).
    */
-  readonly picks: { readonly runNow: number | null; readonly lockOne: number | null };
+  readonly picks: { readonly runNow: number | null; readonly lockOne: number | null; readonly soothe: number | null };
   /** The numbers the hand's counts make now, by card (now.ts): its words say them, and a narrow face shows them. Absent with none. */
   readonly now?: Readonly<Record<string, readonly AmountNow[]>>;
   /** Cells shut this fight, and the things shut in them. */
@@ -1025,6 +1032,8 @@ export function cageView(
     const spooked = spookedOn(s, th.uid);
     if (spooked > 0) marks.push({ ...MARKS.spooked, n: spooked });
     if (s.prized.includes(th.uid)) marks.push(MARKS.prize);
+    if (stoppedNow(s, th.uid)) marks.push(MARKS.stopped);
+    if (halvedNow(s, th.uid)) marks.push(MARKS.halved);
     // A4 (12.4): a thing that forgets says so on its plate before the turn ends, while no card has been aimed at it.
     const forgot = forgets.get(th.uid) ?? 0;
     const hiding = forgot > 0 ? { ...MARKS.hiding, tip: `${MARKS.hiding.tip} On a turn you aim no card at it, it forgets you at its move: ${forgot} of its Fright is gone.` } : MARKS.hiding;
@@ -1074,7 +1083,7 @@ export function cageView(
     padlock: ctx.r.padlock && spareShare(s, ctx) < 100,
     padded: ctx.r.padded,
     chalk: s.chalk.ready + s.chalk.pending,
-    picks: { runNow: hand.has("runNow") ? pickRunner(s, port, ctx) : null, lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null },
+    picks: { runNow: hand.has("runNow") ? pickRunner(s, port, ctx) : null, lockOne: hand.has("lockOne") ? pickLock(s, port, ctx) : null, soothe: hand.has("soothe") || hand.has("sootheHalf") ? pickLock(s, port, ctx) : null },
     cells: s.cells.length,
     caged: s.cells.reduce((a, c) => a + c.heads, 0),
     things: lines,
@@ -1192,6 +1201,7 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   const name = (uid: number): string => v.things.find((x) => x.uid === uid)?.name ?? `thing ${uid}`;
   if (v.picks.runNow !== null) lines.push(`  Last One In would run ${name(v.picks.runNow)} into the cage.`);
   if (v.picks.lockOne !== null) lines.push(`  A Hundred Days would shut ${name(v.picks.lockOne)} in a cell of its own.`);
+  if (v.picks.soothe !== null) lines.push(`  There, There would calm ${name(v.picks.soothe)}.`);
   if (v.cells > 0) lines.push(`  Shut in this fight: ${v.caged}, in ${numberWord(v.cells)} ${v.cells === 1 ? "cell" : "cells"}.`);
   for (const x of v.things) lines.push(`  ${thingLine(x)}`);
   // A4 (story 6.2): the queue at the front gate, first in line first, so none comes through unannounced.

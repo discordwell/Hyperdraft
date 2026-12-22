@@ -13,8 +13,8 @@ import { BLOCK_TIP } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
 import { game } from "../../content/index.ts";
 import { CORNERED } from "../../content/keys.ts";
 import { IN_CAGE_TIP, STATUS_GLYPH, breakPreview, corneredLine, pickWords, pushOfLine, statusWords } from "../cage.tsx";
-import type { CageThing, GlyphName, PlayPreview } from "../shape.tsx";
-import { CLASS_GLYPH, MARK_GLYPH, VALUE, thingFigure } from "../shape.tsx";
+import type { CagePick, CageThing, GlyphName, PlayPreview } from "../shape.tsx";
+import { CLASS_GLYPH, MARK_GLYPH, MARK_SAYS, VALUE, thingFigure } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { chipNumber } from "../table.tsx";
 import type { Listed } from "./parts.tsx";
@@ -41,14 +41,14 @@ type BlockWords = Parameters<typeof BLOCK_TIP>[1];
  * (cage.tsx `breakPreview`): an exact break, the panic it adds, or the panic a calm leaves. The Fright alone is the
  * line's own dashed number.
  */
-export function lineChips(x: CageThing, e: Pick<EnemyView, "block" | "statuses"> | null, block: BlockWords, pick: "runNow" | "lockOne" | null, preview: PlayPreview["things"][string] | null, calming = false): readonly LineChip[] {
+export function lineChips(x: CageThing, e: Pick<EnemyView, "block" | "statuses"> | null, block: BlockWords, pick: CagePick | null, preview: PlayPreview["things"][string] | null, calming = false): readonly LineChip[] {
   const fig = thingFigure(x.uid);
   const out: LineChip[] = [];
   if (e !== null && e.block > 0) out.push({ key: "block", glyph: "block", n: e.block, tip: BLOCK_TIP(e.block, block), attrs: {} });
   if (x.inCage) out.push({ key: "in-cage", glyph: "cage", n: null, tip: IN_CAGE_TIP, attrs: { "data-line-in-cage": fig }, tone: "his" });
   out.push({ key: "push", glyph: CLASS_GLYPH[x.cls], n: x.push, tip: { title: `Push: ${x.push}`, line: pushOfLine(x) }, attrs: {}, field: VALUE.thingPush(fig) });
   if (x.out > 0) out.push({ key: "cornered", glyph: "cornered", n: x.out, tip: { title: "Cornered", line: corneredLine(x.out) }, attrs: { "data-status-of": fig, "data-status": CORNERED }, field: VALUE.out(fig) });
-  for (const m of x.marks) out.push({ key: `mark-${m.id}`, glyph: MARK_GLYPH[m.id], n: null, tip: { title: m.name, line: m.tip }, attrs: { "data-mark": m.id, "data-mark-of": fig } });
+  for (const m of x.marks) out.push({ key: `mark-${m.id}`, glyph: MARK_GLYPH[m.id], n: MARK_SAYS[m.id] ?? null, tip: { title: m.name, line: m.tip }, attrs: { "data-mark": m.id, "data-mark-of": fig } });
   for (const [id, n] of Object.entries((e?.statuses ?? {}) as Readonly<Record<string, number>>)) {
     const glyph = STATUS_GLYPH[id];
     if (n === 0 || id === CORNERED || glyph === undefined) continue;

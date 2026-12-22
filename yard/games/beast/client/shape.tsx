@@ -23,11 +23,11 @@ import type { Difficulty, EncounterView, Game, GameState, Observation, Profile, 
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import type { CageThing, CageView, DoorForecast, ThingMark } from "../mechanics/cage/words.ts";
+import type { CagePick, CageThing, CageView, DoorForecast, ThingMark } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import type { DoorPayload, GateStage, ThingClass } from "../mechanics/types.ts";
 
-export type { CageThing, CageView, DareView, DoorForecast, DoorPayload, ThingClass, ThingMark };
+export type { CagePick, CageThing, CageView, DareView, DoorForecast, DoorPayload, ThingClass, ThingMark };
 
 /**
  * An end of the turn the page offers: the cage's door ends (`press`, `hold`) and, at the open door of SCP-3125's room only,
@@ -471,7 +471,7 @@ export const GLYPHS = [
   // the calm (Hold Still takes the panic off everything in the cage, Duck half of it; LN153's answer, asked by the look unit)
   "cage", "push", "short", "hype", "noise", "chalk", "power", "hold", "shut", "burst", "calm",
   // a thing: its nerve, its panic, its class, running in, a pick (Last One In, A Hundred Days)
-  "nerve", "target", "exact", "panic", "safe", "euclid", "keter", "runs", "pick",
+  "nerve", "target", "exact", "oneShort", "panic", "safe", "euclid", "keter", "runs", "pick",
   // a thing's marks and statuses: Cornered, Spooked, Starstruck, a prize, Hiding, the Counting Man's count, the chassis's
   "cornered", "spooked", "starstruck", "gift", "hiding", "counted", "shaken", "exposed", "bleeding",
   // intents: a blow, a guard's Cut the Bars, a boss's call, a move lost, unread
@@ -493,7 +493,9 @@ export type GlyphName = (typeof GLYPHS)[number];
 /** A thing's class mark, by class (2.1: class is how hard it is to hold). */
 export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "safe", euclid: "euclid", keter: "keter" };
 /** A cage mark's chip, by the mark's id (`ThingMark.id`; ask T4-cage-marks). */
-export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding" };
+export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding", stopped: "oneShort", halved: "push" };
+/** What a mark's chip says beside its glyph, where the glyph alone is another chip's: a halved push. */
+export const MARK_SAYS: Readonly<Partial<Record<ThingMark["id"], string>>> = { halved: "½" };
 
 /**
  * The art run's id of each thing of the pack (`char.<id>.<pose>` in art-runs/yard-beast/final/gloss), by its content key
@@ -657,7 +659,7 @@ export type ThingLineProps = {
   readonly preview: PlayPreview["things"][string] | null;
   /** A calm on the cage shows every remaining amount, including a thing already at zero. */
   readonly calming?: boolean;
-  readonly pick: "runNow" | "lockOne" | null;
+  readonly pick: CagePick | null;
   /**
    * The control laid over the whole plate while a card held can go to this thing (fight.tsx `PlatePlay`): a click on
    * the plate plays the card there, as a click on its figure does (LN503, 2026-12-19). Absent, the plate takes no click.

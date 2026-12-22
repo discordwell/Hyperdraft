@@ -489,7 +489,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
 describe("the text game's lines for the view", () => {
   const view = (o: Partial<CageView>): CageView => ({
     bars: 0, push: 0, door: { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 }, hype: null, noise: null, bigLoud: 3, spareKey: null, fight: [], turn: [], padlock: false, padded: false, chalk: 0,
-    picks: { runNow: null, lockOne: null }, cells: 0, caged: 0, things: [], ...o,
+    picks: { runNow: null, lockOne: null, soothe: null }, cells: 0, caged: 0, things: [], ...o,
   });
   const moth = { uid: 1, name: "Hall Moth 1", cls: "safe" as const, nerve: 8, fright: 11, panic: 3, push: 7, inCage: true, out: 0, marks: [], family: [] };
 
@@ -507,7 +507,7 @@ describe("the text game's lines for the view", () => {
 
   it("an empty cage, Hype and the big noise, the powers, the picks, the cells and a thing's marks", () => {
     const loose = { ...moth, fright: 5, panic: 0, push: 4, inCage: false, out: 1, marks: [{ id: "spooked" as const, name: "Spooked", tip: "Every Loud number lands on it twice." }] };
-    const lines = cageNarrate(view({ bars: 6, hype: 3, noise: 0, fight: ["a shut door takes only the bars it needs"], turn: ["every Loud number counts twice"], picks: { runNow: 1, lockOne: null }, cells: 2, caged: 3, things: [loose] }) as never, CHASSIS_WORDS);
+    const lines = cageNarrate(view({ bars: 6, hype: 3, noise: 0, fight: ["a shut door takes only the bars it needs"], turn: ["every Loud number counts twice"], picks: { runNow: 1, lockOne: null, soothe: null }, cells: 2, caged: 3, things: [loose] }) as never, CHASSIS_WORDS);
     expect(lines).toEqual([
       "Cage: empty, 6 bars up.",
       "  End of turn: the cage is empty, and its bars stay up.",

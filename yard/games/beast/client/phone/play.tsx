@@ -43,7 +43,7 @@ import { FallenSpots } from "../fallen.tsx";
 import { BlockAfter, CellOver, ChoicePrompt, DECK_LINE, DrawnBox, ForfeitNote, Ghost, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, cellDrawn, choiceSays, deadLine, dropKey, endsNow, figureLine, playSays, playsOf, takesThing, whyReason } from "../fight.tsx";
 import type { FreePlay } from "../fight.tsx";
 import { chapterAct } from "../seam.ts";
-import type { BeastObs, CageThing, CageTurn, DareView, Model, PlayPreview, Shape } from "../shape.tsx";
+import type { BeastObs, CagePick, CageThing, CageTurn, DareView, Model, PlayPreview, Shape } from "../shape.tsx";
 import { CLASS_GLYPH, CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, thingFigure } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
 import { enemyShown, faceOf, fallenOf, handNumbers, intentOf, loudNumber, movesLine, traitsLine, thingNow, caughtByEvery } from "../table.tsx";
@@ -82,7 +82,7 @@ export type PhoneFightBits = {
   readonly aimedAt: (uid: number) => PlayPreview["things"][string] | null;
   /** The card held calms something in the cage: each thing in there then shows the panic it keeps. */
   readonly calming: boolean;
-  readonly pick: "runNow" | "lockOne" | null;
+  readonly pick: CagePick | null;
   readonly pickOn: number | null;
   readonly things: readonly { readonly uid: unknown; readonly name: string; readonly enemy: unknown }[];
   readonly caged: readonly { readonly uid: number; readonly name: string; readonly enemy: string }[];

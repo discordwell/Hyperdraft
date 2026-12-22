@@ -479,10 +479,13 @@ const numberHold = (ms: number) => (e: Mech, _cue: EventCue, at: At): readonly B
 const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) => readonly Beat[] } = {
   // Its pop is the landing's (`frightBeats`), with a `panic` stamp.
   panicked: (_e, cue, at) => frightBeats(cue, at),
-  // After the card's beats: its afraid pose and the stamp; the next scene lays it in the cage (the stage walks it).
-  ran: (e, _cue, at) => {
+  // After the card's beats: its afraid pose and the stamp; the next scene lays it in the cage (the stage walks it). One
+  // that runs in with no panic wears the exact break's mark, the one its forecast showed (2026-12-22).
+  ran: (e, cue, at) => {
     const foe = foeOf(e);
-    return foe === null ? [] : [{ beat: "pose", who: thingFigure(foe), pose: "hit" }, ...stampOn(thingFigure(foe), "runs", at)];
+    if (foe === null) return [];
+    const panicked = earlier(cue).some((x) => isCage(x, "panicked") && foeOf(x) === foe);
+    return [{ beat: "pose", who: thingFigure(foe), pose: "hit" }, ...stampOn(thingFigure(foe), panicked ? "runs" : "exact", at)];
   },
   // He leans on the door himself: a hit on him for its price, which Block does not stop (2.6). The door shuts after it.
   held: (e) => (e.n > 0 ? [{ beat: "hit", who: HERO, amount: e.n, blocked: false, by: null }] : []),
@@ -491,9 +494,12 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   // A Hundred Days shuts its one by itself: a beat, then its cell on the caged event after.
   locked: (_e, _cue, at) => [hold(HOLD.door, at)],
   burst: (_e, cue, at) => burstBeats(cue, at),
-  // Everything in the cage calms, back to its nerve or halfway there (Duck): its stamp on each, and a moment for the
-  // plate's push to fall.
-  calmed: (e, cue, at) => (e.n === 0 ? [] : [hold(HOLD.power, at, e.n), ...[...insideAt(cue, at)].flatMap((uid) => stampOn(thingFigure(uid), "calm", at))]),
+  // Everything in the cage calms, back to its nerve or halfway there (Duck), or the one thing it names (There, There):
+  // its stamp on each, and a moment for the plate's push to fall.
+  calmed: (e, cue, at) => {
+    const foe = foeOf(e);
+    return e.n === 0 ? [] : [hold(HOLD.power, at, e.n), ...(foe === null ? [...insideAt(cue, at)] : [foe]).flatMap((uid) => stampOn(thingFigure(uid), "calm", at))];
+  },
   // A hider found: its Hiding chip goes and its intent shows.
   found: (_e, _cue, at) => [hold(HOLD.power, at)],
   prized: (e, _cue, at) => {
@@ -555,7 +561,13 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   idle: () => [],
 };
 
+/** A pool family's events that say what a card did to one thing, as the mark that thing then wears. */
+const FAMILY_STAMPS: Readonly<Partial<Record<string, GlyphName>>> = { "clean:stopped": MARK_GLYPH.stopped, "clean:halved": MARK_GLYPH.halved };
+
 function cageBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
+  const mark = FAMILY_STAMPS[e.ev];
+  const foe = foeOf(e);
+  if (mark !== undefined && foe !== null) return stampOn(thingFigure(foe), mark, at);
   const of = (CAGE_BEATS as Readonly<Record<string, (e: Mech, cue: EventCue, at: At) => readonly Beat[]>>)[e.ev];
   return of === undefined ? [] : of(e, cue, at);
 }

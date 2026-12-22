@@ -43,11 +43,12 @@ import { cageCounts } from "../mechanics/cage/counts.ts";
 import { CAGE_POOL, CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { cageTrophyText, numberWord, shareOf, stepLine } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
+import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { DiscFace } from "./dress.tsx";
 import { CHALK } from "./skin.tsx";
-import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageView, DareChipsProps, DareView, EndOffer, EndsProps, GlyphName, ThingLineProps } from "./shape.tsx";
-import { CLASS_GLYPH, CONTROL, HERO, MARK_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
+import type { BeastObs, CageCountsProps, CagePick, CagePlateProps, CageThing, CageView, DareChipsProps, DareView, EndOffer, EndsProps, GlyphName, ThingLineProps } from "./shape.tsx";
+import { CLASS_GLYPH, CONTROL, HERO, MARK_GLYPH, MARK_SAYS, VALUE, WHERE, thingFigure } from "./shape.tsx";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
 
@@ -114,7 +115,7 @@ export function breaksLine(o: Pick<EndOffer, "does" | "out" | "hits" | "barsLeft
   return `Getting out, ${one ? "its" : "their"} hits break ${n} ${n === 1 ? "bar" : "bars"} first, one for each point${stay}.`;
 }
 
-/** The card a pick mark names, by the cage word it carries: Last One In (`runNow`), A Hundred Days (`lockOne`). */
+/** The card a pick mark names, by the cage word it carries: Last One In (`runNow`), A Hundred Days (`lockOne`), There, There (`soothe`). */
 function kindNamed(ev: string): string | null {
   for (const k of Object.values(KINDS) as readonly { readonly name: string; readonly base: { readonly ops: readonly object[] } }[]) {
     if (k.base.ops.some((op) => "cage" in op && (op as { readonly cage: string }).cage === ev)) return k.name;
@@ -123,6 +124,7 @@ function kindNamed(ev: string): string | null {
 }
 export const RUN_NOW = kindNamed("runNow");
 export const LOCK_ONE = kindNamed("lockOne");
+export const SOOTHE = kindNamed("soothe");
 
 /** The keys that press and hold (fight.tsx `fightKeys` reads them), named in each control's tooltip. */
 export const PRESS_KEY = "E";
@@ -290,7 +292,8 @@ export function frightLine(x: CageThing): string {
 /** A thing's push, said for its class mark's hover: what it pushes with, and why. The class's own word stays off (B5.22). */
 export function pushOfLine(x: CageThing): string {
   const own = x.push - x.panic;
-  const why = x.panic > 0 ? ` That is ${own} of its own and ${x.panic} for its panic.` : "";
+  // A halved push (There, There) is no sum of its own and its panic, so it says the half alone.
+  const why = x.marks.some((m) => m.id === "halved") ? " It pushes half as hard this turn." : x.panic > 0 ? ` That is ${own} of its own and ${x.panic} for its panic.` : "";
   const where = x.inCage ? `In your cage it pushes on the bars with ${x.push}.${why}` : `Once it is in your cage, it will push on the bars with ${x.push}.`;
   // The chip's picture is its class's mark, said by name. Regression (G2 r1 p1, the first-timer, 2026-12-17): moths wore
   // a box, the guards a box with an eye, the Eyes a third mark, and nothing on the fight page said what the marks were.
@@ -307,16 +310,17 @@ export function corneredLine(out: number): string {
 }
 
 /** The pick mark's words (T3-noise-count (3)): what the card held does to this thing. */
-export function pickWords(pick: "runNow" | "lockOne"): TipWords {
+export function pickWords(pick: CagePick): TipWords {
   if (pick === "runNow") return { title: `${RUN_NOW ?? "This card"} takes this one`, line: "Of the loose things at half their nerve or more, this one has the most nerve, so it runs into your cage now." };
+  if (pick === "soothe") return { title: `${SOOTHE ?? "This card"} takes this one`, line: "It pushes hardest in your cage, so this card calms it." };
   return { title: `${LOCK_ONE ?? "This card"} takes this one`, line: `It pushes hardest in your cage, so it is shut in a cell of its own, with ${CAGE_TUNING.hundred} days on its door, whatever the bars. The bars stay up.` };
 }
 
-/** The cage word a card's faces carry that picks a thing for it (Last One In's `runNow`, A Hundred Days' `lockOne`), or null. */
-export function picksBy(card: string | null): "runNow" | "lockOne" | null {
+/** The cage word a card's faces carry that picks a thing for it (Last One In's `runNow`, A Hundred Days' `lockOne`, There, There's `soothe`), or null. */
+export function picksBy(card: string | null): CagePick | null {
   const def = card === null ? undefined : game.content.cards[card as keyof typeof game.content.cards];
   if (def === undefined || def.type === "junk") return null;
-  for (const f of [def.base, def.upgraded]) for (const op of f.effect) if (op.op === "mech" && op.id === CAGE && (op.ev === "runNow" || op.ev === "lockOne")) return op.ev;
+  for (const f of [def.base, def.upgraded]) for (const op of f.effect) if (op.op === "mech" && op.id === CAGE && (op.ev === "runNow" || op.ev === "lockOne" || op.ev === "soothe")) return op.ev;
   return null;
 }
 
@@ -324,7 +328,7 @@ export function picksBy(card: string | null): "runNow" | "lockOne" | null {
  * `ThingLine`'s `pick` for a thing (T3-noise-count (3)): the pick of the card held or pointed at (its content id), on the
  * thing the cage names for that card now (`CageView.picks`), and null on every other thing and with any other card.
  */
-export function thingPick(cage: CageView, card: string | null, uid: number): "runNow" | "lockOne" | null {
+export function thingPick(cage: CageView, card: string | null, uid: number): CagePick | null {
   const by = picksBy(card);
   return by !== null && cage.picks[by] === uid ? by : null;
 }
@@ -519,7 +523,7 @@ export function ThingLine(props: ThingLineProps) {
         <Count glyph={CLASS_GLYPH[x.cls]} name="Push" chip size={chipSize} n={x.push} field={VALUE.thingPush(fig)} ghost={ghostOf(x.push, pv?.push)} attrs={CLEAR} tip={{ title: `Push: ${x.push}`, line: pushOfLine(x) }} />
         {x.out > 0 && <Count glyph="cornered" chip size={chipSize} n={x.out} field={VALUE.out(fig)} attrs={{ "data-status-of": fig, "data-status": CORNERED }} tip={{ title: "Cornered", line: corneredLine(x.out) }} />}
         {x.marks.map((m) => (
-          <Count key={m.id} glyph={MARK_GLYPH[m.id]} chip size={chipSize} n={null} attrs={{ "data-mark": m.id, "data-mark-of": fig }} tip={{ title: m.name, line: m.tip }} />
+          <Count key={m.id} glyph={MARK_GLYPH[m.id]} chip size={chipSize} n={MARK_SAYS[m.id] ?? null} attrs={{ "data-mark": m.id, "data-mark-of": fig }} tip={{ title: m.name, line: m.tip }} />
         ))}
         {statuses.map(([id, n]) => (
           <Count key={id} glyph={STATUS_GLYPH[id]!} chip size={chipSize} n={game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n} attrs={{ "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }} tip={statusWords(id, n)} />
@@ -941,6 +945,11 @@ const matSaid = (mat: DareView["mat"]): string => (mat === true ? ` ${TROPHIES.s
 
 /** An open dare's words for its hover, as the dare's own narration says it, by what this turn's doors have made of it. */
 export function dareWords(d: DareView["open"][number], mat: DareView["mat"] = null): TipWords {
+  if (d.clean !== undefined) {
+    if (d.now === "won") return { title: "Dare met", line: `Your door shut with no panic in the cage. It pays ${d.pays} ${MONEY} as the turn ends.` };
+    if (d.now === "lost") return { title: "Dare lost", line: `The door shut with panic in the cage, or the cage burst. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
+    return { title: `Dare: ${CLEAN_DOOR}`, line: `If it does, you get ${cleanPaySaid(d.pays, d.clean.perHead, MONEY)}. If it doesn't, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
+  }
   if (d.now === "won") return { title: "Dare met", line: `Your door shut on ${headWord(d.bet)} or more. It pays ${d.pays} ${MONEY} as the turn ends.` };
   if (d.now === "lost") return { title: "Dare lost", line: `Your door shut on fewer than ${headWord(d.bet)}. A forfeit of ${d.forfeit} health lands at the start of your next turn.${matSaid(mat)}` };
   return { title: `Dare: the next door shuts on ${headWord(d.bet)} or more`, line: `If it does, you get ${d.pays} ${MONEY}. If it doesn't, you lose ${d.forfeit} health at the start of your next turn.${matSaid(mat)}` };
@@ -956,7 +965,7 @@ function DareChip(props: { readonly i: number; readonly d: DareView["open"][numb
   return (
     <span {...tip} {...CLEAR} data-thing="t:dare" data-dare={String(props.i)} data-dare-now={d.now} role="img" aria-label={`${w.title}. ${w.line}`} className="display" style={{ ...DARE_CHIP, ...(lost ? WARN : {}), border: `1.5px ${d.now === "open" ? "dashed" : "solid"} ${d.now === "won" ? HIS : "var(--chip-frame)"}` }}>
       <Glyph name={d.now === "won" ? "shut" : "dare"} size={16} />
-      <span data-value-of={VALUE.dareBet(props.i)}>{d.bet}</span>
+      {d.clean === undefined ? <span data-value-of={VALUE.dareBet(props.i)}>{d.bet}</span> : <Glyph name="exact" size={14} />}
       <Glyph name="forfeit" size={14} />
       <span data-value-of={VALUE.dareForfeit(props.i)}>{d.forfeit}</span>
       <Glyph name="prize" size={14} />
@@ -987,7 +996,7 @@ export function judgedSoFar(open: DareView["open"], told: readonly ("won" | "los
 
 /**
  * His open dares and the forfeits due, as chips by his plate (2.9: "an open dare is a chip with its bet and its
- * forfeit"): the head count it bets on, its forfeit and its pay; a met one in his chalk, a lost one a warning; each
+ * forfeit"): the head count it bets on (the exact break's mark for one on a clean cage), its forfeit and its pay; a met one in his chalk, a lost one a warning; each
  * forfeit due at the next turn's start, and each owed from the last room, a chip of its own.
  */
 export function DareChips(props: DareChipsProps) {
