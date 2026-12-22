@@ -143,7 +143,7 @@ for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
   flash.scale.set(1.7, 0.55, 0.55); flash.position.set(side * 17.5, 10.2, z); flash.visible = false; shipVisual.add(flash)
   const ray = line([new T.Vector3(side * 15.2, 10.2, z), new T.Vector3(side * 31, 10.2, z)], new T.LineBasicMaterial({ color: '#d5f5db', transparent: true, opacity: 0.84, blending: T.AdditiveBlending }))
   ray.visible = false; shipVisual.add(ray)
-  portFlashes.push({ side, z, flash, ray })
+  portFlashes.push({ side, z, slit, flash, ray })
   blastRays.push(ray)
 }
 
@@ -198,7 +198,7 @@ const markers = [marker(), marker()]
 const pathLine = line([new T.Vector3(), new T.Vector3()], ghostMat); pathGroup.add(pathLine)
 
 // Orders are a queue with absolute starts. The queue means the bridge never swallows an input.
-let now = 0, last = performance.now(), orderId = 0, muted = false
+let now = 0, timeShift = 0, orderId = 0, muted = false
 const commands = []
 const durations = { port: 3.25, starboard: 3.25, ahead: 3.7, fire: 3.35 }
 const labels = { port: 'PORT', starboard: 'STARBOARD', ahead: 'AHEAD', fire: 'FIRE' }
@@ -276,9 +276,10 @@ function animateScene(t) {
   debris.children.forEach((d) => { d.position.set(Math.cos(d.userData.a + t) * d.userData.r, 1 + Math.sin(t * d.userData.v) * 0.6, Math.sin(d.userData.a + t) * d.userData.r) })
   let broadsideDust = 0
   portFlashes.forEach((f, i) => {
-    f.flash.visible = false; f.ray.visible = false
+    f.flash.visible = false; f.ray.visible = false; if (f.side === 1) f.slit.scale.y = 1
     if (active?.type === 'fire' && active.start <= t && t < active.end && f.side === 1) {
       const local = (t - active.start) / (active.end - active.start), at = (i - 6) / 8.8
+      if (local > at - 0.06 && local < at + 0.19) f.slit.scale.y = local < at ? 0.22 : 0.06
       if (local > at && local < at + 0.19) {
         const pulse = 1 - Math.abs(local - (at + 0.08)) / 0.08
         f.flash.visible = true; f.flash.scale.set(1.7 + pulse * 1.1, 0.55 + pulse * 0.35, 0.55 + pulse * 0.35)
@@ -302,13 +303,13 @@ function updateStatus(active = activeAt(now)) {
   status.textContent = active ? `${labels[active.type]}  ·  ${Math.ceil((active.end - now) * 10) / 10}s` : pending ? `${pending} ORDER${pending > 1 ? 'S' : ''} IN THE BELLS` : 'AWAITING ORDER'
   orderBar.querySelectorAll('button').forEach((b) => b.classList.toggle('queued', commands.some((c) => c.type === b.dataset.order && c.start > now)))
 }
-function fastForward() { const active = activeAt(now); if (active) now = active.end + 0.001; else if (commands.length) now = Math.max(now, commands.at(-1).end); animateScene(now) }
+function fastForward() { const active = activeAt(now); const target = active ? active.end + 0.001 : commands.length ? Math.max(now, commands.at(-1).end) : now; timeShift = target - clock.getElapsedTime(); now = target; animateScene(now) }
 
 orderBar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) issue(b.dataset.order) })
 canvas.addEventListener('pointerdown', () => { if (activeAt(now)) fastForward(); else issue('ahead') })
 addEventListener('keydown', (e) => {
-  if (e.key === 'm' || e.key === 'M') { muted = !muted; if (audio) audio.suspend(); return }
-  if (e.key === ' ') { e.preventDefault(); fastForward(); return }
+  if (e.key === 'm' || e.key === 'M') { muted = !muted; if (audio) muted ? audio.suspend() : audio.resume(); return }
+  if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); fastForward(); return }
   const k = e.key.toLowerCase(); if (k === 'a' || e.key === 'ArrowLeft') issue('port'); else if (k === 'd' || e.key === 'ArrowRight') issue('starboard'); else if (k === 'w' || e.key === 'ArrowUp') issue('ahead'); else if (k === 'f' || e.key === 'Enter') issue('fire')
 })
 
@@ -326,7 +327,7 @@ window.fastForward = fastForward
 
 function render() { renderer.render(scene, camera); window.__stats = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }
 function loop() {
-  const real = clock.getElapsedTime(); if (!fixed) now = real
+  const real = clock.getElapsedTime(); if (!fixed) now = real + timeShift
   animateScene(now); render(); requestAnimationFrame(loop)
 }
 loop()
