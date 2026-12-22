@@ -170,7 +170,7 @@ export const GUARD: Family<
     },
     blockToHeat: { stack: "most", says: (a) => alone(`${until(a)}Block you still have as your turn starts becomes Heat${a.n === 1 ? "" : `, ${a.n} for each`}`), worth: (a) => a.n * 2 * PRICE.heat * turnsOf(a) },
     noHits: { stack: "any", says: (a) => alone(`${until(a)}foes' hits deal nothing`), worth: (a) => HITS * PRICE.block * turnsOf(a) },
-    softer: { stack: "add", says: (a) => alone(`${until(a)}the first hit each turn lands ${a.n} softer`), worth: (a) => a.n * PRICE.block * turnsOf(a) },
+    softer: { stack: "add", says: (a) => alone(`${until(a)}the foes' first hit each turn deals ${a.n} less`), worth: (a) => a.n * PRICE.block * turnsOf(a) },
     takesAll: { stack: "any", says: (a) => alone(`the hit that destroys this carriage goes no further, however hard${a.to === "hand" ? ", and you get this card back" : ""}`), worth: (a) => (a.to === "hand" ? 3 : 2) },
     // Each is asked of its own carriage alone.
     holds: { stack: "most", says: (a) => alone(`it isn't destroyed until it has taken ${a.n} damage`), worth: (a) => (a.n / 10) * PRICE.block },

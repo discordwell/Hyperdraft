@@ -212,7 +212,7 @@ function tunedSays(a: HoldOf<"tuned">, w: Saying): Part {
 function mirrorSays(a: HoldOf<"mirror">, w: Saying): Part {
   const f = w.place === null ? null : reach("ahead", w.place);
   if (w.place !== null && f === null) return alone("no carriage ahead of it, so it does nothing");
-  return alone(`does what ${f === null ? "the carriage ahead of it" : `carriage ${f}`} does${often(a.n)}`);
+  return alone(`does what ${f === null ? "the carriage ahead of it" : `carriage ${f}`} does${a.n === 1 ? "" : `, ${times(a.n)}`}`);
 }
 
 /** How many carriages a word names in a typical fight, for a card's worth. */

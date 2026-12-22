@@ -360,7 +360,7 @@ export const HAND: Family<
     keepHand: { stack: "any", says: (a) => alone(`you keep your hand at the end of ${a.till === "turnEnd" ? "this turn" : "each turn"}`), worth: () => PRICE.draw },
     handBack: {
       stack: "add",
-      says: (a) => alone(`your next turn starts with the last ${a.n === 1 ? "card" : `${numberWord(a.n)} cards`} you played back in your hand`),
+      says: (a) => alone(`your next turn starts with the last ${a.n === 1 ? "card" : `${a.n} cards`} you played back in your hand`),
       worth: (a) => a.n * PRICE.draw,
     },
     moreEnergy: {

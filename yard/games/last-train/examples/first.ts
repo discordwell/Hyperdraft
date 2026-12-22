@@ -5,7 +5,7 @@
 // - alight-twice (train.alight: twice a pass, then destroyed as the next turn ends, 3 damage to every foe);
 // - cows-climb (train.cows: 1 more on its number for each, and onto the next carriage when theirs is destroyed);
 // - flagged-two (train.flagged: half again as much, this turn and the next);
-// - rattled-two (train.rattled: a quarter less, this turn and the next), which waits for the first card that Rattles;
+// - rattled-two (train.rattled: a quarter less, this turn and the next);
 // - kept-for-next (train.later: what the train gives as the turn ends is there as the next one starts).
 //
 // Each plays a fight of the pack on Regular through the real `step`, the deck dealt in its listed order, and reads its
@@ -42,9 +42,14 @@ const couples = (label: string, carriage: number): string => `couple:0@${carriag
 const heat = (label: string, carriage: number, n: number): string => `heat:${n}@${carriage - 1}/${label}`;
 
 const DROVERS = FOES.drover.hp;
+/** What each of the Drovers' first moves hits for as its turn comes: its number and the 1 Strength each move before it gave. */
+const DROVE = FOES.drover.cycle.map((m, i) => m.does.reduce((n, d) => n + ("hit" in d ? d.hit : 0), 0) + i);
 const GANG = FOES.rail_gang.hp;
 const TOWN = FOES.company_town.hp;
 const MODEL = FOES.company_town.data.town!.hp;
+const RATTLE_BLOCK = 8;
+/** A Rattled foe's hit. */
+const quarterOff = (hit: number): number => Math.floor((hit * 3) / 4);
 /** How much bigger the Town's second model is. */
 const STEP = FOES.company_town.data.town!.step;
 /** The Town once it has paid for its first model out of its own health, and for its second. */
@@ -186,6 +191,21 @@ export const FIRST_EXAMPLES: readonly ModuleExample[] = [
       end(),
       play("Butt3", "Gang"),
       { expect: [hpOf("Gang", GANG - 24)] },
+    ],
+  },
+  {
+    id: "rattled-two",
+    title: "A better Rattle the Rails Rattles the foe for 2 turns: its hits deal a quarter less this turn and the next, and all of it the turn after",
+    teaches: [],
+    setup: fightOf("a3_drovers", { Drovers: 1 }, [{ ...c("Rattle", "rattle_the_rails"), upgraded: true }, ...many("Spare", "headbutt", 14)]),
+    script: [
+      play("Rattle", "Drovers"),
+      end(),
+      { expect: [{ check: "hp", is: 80 - (quarterOff(DROVE[0]!) - RATTLE_BLOCK) }] },
+      end(),
+      { expect: [{ check: "hp", is: 80 - (quarterOff(DROVE[0]!) - RATTLE_BLOCK) - quarterOff(DROVE[1]!) }] },
+      end(),
+      { expect: [{ check: "hp", is: 80 - (quarterOff(DROVE[0]!) - RATTLE_BLOCK) - quarterOff(DROVE[1]!) - DROVE[2]! }] },
     ],
   },
   {

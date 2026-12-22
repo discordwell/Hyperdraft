@@ -133,7 +133,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- Drag -----------------------------------------------------------------------------------------------------------
   "t:drag": [
     { id: "drag-highball", q: "Does Drag stop a Highball?", a: "No. Every carriage activates past it, and then all your Drag is gone.", also: ["does a highball ignore Drag", "do dragged carriages activate in a highball", "what does Drag do to a highball"] },
-    { id: "drag-clear", q: "How do I get rid of Drag?", a: "Highball, or beat every foe ahead and alongside. It never wears off by itself.", also: ["how do I remove Drag", "does Drag wear off", "does Drag go away", "how do I clear Drag"] },
+    { id: "drag-clear", q: "How do I get rid of Drag?", a: `Highball, play ${card("sand_the_rails")}, or beat every foe ahead and alongside. It never wears off by itself.`, also: ["how do I remove Drag", "does Drag wear off", "does Drag go away", "how do I clear Drag"] },
     { id: "drag-grows", q: "Why does my Drag keep going up?", a: `Foes such as ${DRAGS} keep adding to it, and it never wears off by itself.`, also: ["why is the Drag number going up", "who gives me Drag", "why do I have so much Drag"] },
     { id: "drag-build", q: "Is it good to let Drag build up?", a: "No. Drag never helps you, and each one holds one more carriage out of the pass. One Highball clears all of it, however much there is.", also: ["should I let Drag build up", "does Drag ever help me"] },
     { id: "drag-new", q: "Does Drag stop a card I just laid?", a: "Not this turn: it activates once when you end your turn. From the next pass on, Drag can hold it like any other carriage.", also: ["does a new carriage work under Drag", "does Drag affect coupling"] },

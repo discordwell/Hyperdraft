@@ -124,6 +124,12 @@ const namesOf = (keys: readonly CardKey[]): string[] => keys.map((k) => KINDS[k]
 const playKey = (s: GameState, uid: number): string | null => observe(game, s).legal.find((l) => l.action.t === "play" && new RegExp(`^play:${uid}(:|$)`).test(l.key))?.key ?? null;
 const handOf = (s: GameState): readonly number[] => (s.screen.screen === "encounter" ? s.screen.enc.piles.hand.map((x) => Number(x.uid)) : []);
 /** The answer the wiki gives to a question. */
+/** Whether the Cinder is out of the fight: a card that moves it (Greener Grass to the discard pile, Loading Dock to a carriage) has not burned it. */
+const ashIsBurned = (s: GameState): boolean => {
+  if (s.screen.screen !== "encounter") return false;
+  const { hand, window, unseen, discard } = s.screen.enc.piles;
+  return ![...hand.map((x) => x.uid), ...window, ...unseen, ...discard].some((uid) => Number(uid) === ASH_UID) && !Object.values(fightTrain(s).cars).includes(ASH_UID);
+};
 const answerOf = (id: string): string => Object.values(QUESTIONS).flat().find((x) => x.id === id)!.a;
 /** A card played with a better Coal Shovel's Heat made and a Cinder (`ASH_UID`) in hand. */
 const ASH_UID = 3;
@@ -936,7 +942,7 @@ export const PROOFS: Proofs = {
     shows: `Each card of the pack played with ${SHOVEL_BETTER} Heat and a Cinder in hand: the cards that spend Heat are those the answer names, and the cards that burn the Cinder the three. As carriages the same do, and Well Done, which waits for more Heat.`,
     run: () => {
       const heats = KEYS.filter((k) => fightTrain(playedWithBoth(k)).heat < SHOVEL_BETTER || k === "well_done");
-      const burns = KEYS.filter((k) => !handOf(playedWithBoth(k)).includes(ASH_UID));
+      const burns = KEYS.filter((k) => ashIsBurned(playedWithBoth(k)));
       const [first, second] = answerOf("heat-cards").split(". ") as [string, string];
       expect([namesOf(heats), namesOf(burns)]).toEqual([KEYS.map((k) => KINDS[k].name).filter((n) => first.includes(n)).sort(), KEYS.map((k) => KINDS[k].name).filter((n) => second.includes(n)).sort()]);
       expect([first.endsWith("spend Heat"), second.endsWith("burn Cinders.")]).toEqual([true, true]);
@@ -979,10 +985,11 @@ export const PROOFS: Proofs = {
   },
   "drag-clear": {
     says: "fact",
-    shows: "The Rail Gang's Drag stays through a turn they lay none, and a Highball clears it. With a Heeler and a Rustler beside the Yard Bull, a room made for the proof, it goes when the Bull and the Heeler are both beaten, with the Rustler still aboard.",
+    shows: "The Rail Gang's Drag stays through a turn they lay none, and a Highball or a played Sand the Rails clears it. With a Heeler and a Rustler beside the Yard Bull, a room made for the proof, it goes when the Bull and the Heeler are both beaten, with the Rustler still aboard.",
     plays: [
       { setup: gang([c("Head", "headbutt"), ...spares(14)]), script: [end("{Head}@1"), now(dragIs(1)), end(), now(events("run:0"), dragIs(1))] },
       { setup: gang([c("Head", "headbutt"), ...spares(14)]), script: [end("{Head}@1"), now(dragIs(1)), end(":hb"), now(dragIs(0))] },
+      { setup: gang([c("Head", "headbutt"), ...spares(4), c("Sand", "sand_the_rails"), ...many("Next", "brace", 9)]), script: [end("{Head}@1"), now(dragIs(1)), play("Sand"), now(dragIs(0))] },
     ],
     run: () => dragWithCompany(),
   },
@@ -996,7 +1003,7 @@ export const PROOFS: Proofs = {
   },
   "drag-build": {
     says: "no",
-    shows: "Of three carriages, 1 Drag holds one out of the pass, 2 hold two and 3 hold all. One Highball clears the 3. No card and no fitting names Drag.",
+    shows: "Of three carriages, 1 Drag holds one out of the pass, 2 hold two and 3 hold all. One Highball clears the 3. The cards and fittings that name Drag take it off, and none counts it.",
     plays: [
       {
         setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(18)]),
@@ -1019,7 +1026,10 @@ export const PROOFS: Proofs = {
         ],
       },
     ],
-    run: () => expect([...Object.values(KINDS), ...Object.values(FITTINGS)].filter((x) => /drag/i.test(JSON.stringify(x))).map((x) => x.name)).toEqual([]),
+    run: () => {
+      const lines = [...Object.values(KINDS).flatMap((k) => [...k.played, ...k.coupled].map((acts) => [k.name, acts] as const)), ...Object.values(FITTINGS).map((f) => [f.name, f.rules as readonly Act[]] as const)];
+      expect(lines.filter(([, acts]) => flatActs(acts).some((a) => a.do === "drag" && a.n !== "none" && a.n >= 0)).map(([name]) => name)).toEqual([]);
+    },
   },
   "drag-new": {
     says: "fact",
