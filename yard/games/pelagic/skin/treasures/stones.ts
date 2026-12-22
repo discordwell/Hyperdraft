@@ -53,10 +53,10 @@ function nodule() {
 
 // Whales make it round the squid beaks they cannot digest, and it still smells.
 const beak = (x: number, y: number, angle: number, k = 1) => at(x,y,flat('M-8 10Q-11 -8 10 -15Q3 -4 5 0Q10 3 6 10Z',p.plum) + ridge('M-4 4Q-4 -4 2 -9',p.lilac),angle,k)
-const ambergris = cord('M4 -26C-8 -34 14 -38 5 -46M20 -20C10 -28 32 -32 23 -41',p.lure,3) + beak(31,22,100) +
-  body('M-34 27Q-47 14 -36 1Q-39 -13 -25 -15Q-19 -29 -4 -24Q10 -32 21 -20Q35 -20 35 -6Q46 4 38 15Q38 31 22 32Q10 42 -5 36Q-22 41 -34 27Z') +
-  ridge('M-34 14Q-16 -8 4 2T36 -6',p.rose,5) + ridge('M-30 26Q-12 6 6 15T38 8',p.iris,6) + ridge('M-14 36Q0 22 14 27T32 23',p.rose,4) +
-  beak(-9,-9,4,.9) + ridge('M-28 -5Q-26 -10 -20 -11',p.foam,4)
+const ambergris = cord('M4 -26C-8 -34 14 -38 5 -46M20 -20C10 -28 32 -32 23 -41',p.lure,3) + beak(-36,-6,-64) +
+  body('M-34 27Q-47 14 -36 1Q-39 -13 -25 -15Q-19 -29 -4 -24Q10 -32 21 -20Q35 -20 35 -6Q46 4 40 16Q38 31 22 32Q10 42 -5 36Q-22 41 -34 27Z') +
+  ridge('M-31 21Q-12 40 12 28T37 10M-37 7Q-34 14 -28 13',p.rose,5) + ridge('M-2 -15Q14 -20 26 -8',p.iris,5) +
+  beak(-19,7,-4) + beak(2,6,4) + beak(23,3,12) + ridge('M-29 -4Q-27 -10 -20 -11',p.foam,4)
 
 function amber() {
   const drop = body('M4 -44C10 -29 36 -14 37 11C37 32 20 42 0 42C-22 42 -38 30 -37 9C-36 -14 -4 -24 4 -44Z')

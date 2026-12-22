@@ -1,7 +1,7 @@
 import { stamp } from '../marks.ts'
 import { p } from '../palette.ts'
 import { path } from '../sea.ts'
-import { at, body, cord, flat, glint, ridge, ring, spot, trim, type Treasures } from './kit.ts'
+import { at, body, cord, flat, glint, ridge, ring, spot, stretch, trim, type Treasures } from './kit.ts'
 
 function vessel(crack: boolean) {
   const glass = crack
@@ -53,7 +53,7 @@ function amphora() {
 export const vessels: Treasures = {
   glass_bottle: { tint: p.glass, angle: -14, art: vessel(false) },
   cracked_jar: { tint: p.drift, angle: -14, art: vessel(true) },
-  message_in_a_bottle: { tint: p.drift, trim: p.cream, angle: -32, art: at(-1,0,`<g transform="scale(1 1.2)">${message}</g>`,0,1.02) },
+  message_in_a_bottle: { tint: p.drift, trim: p.cream, angle: -32, art: at(-1,0,stretch(message,1.02,1.22)) },
   jar_of_stings: { tint: p.pearl, trim: p.cream, art: stings },
   inkwell: { tint: p.lilac, art: well },
   cork: { tint: p.cream, shade: p.iris, art: at(-6,5,cork(),24,.92) + bubble(33,-24,7) + bubble(38,-4,5) + bubble(28,12,4) + bubble(-32,-28,5) },

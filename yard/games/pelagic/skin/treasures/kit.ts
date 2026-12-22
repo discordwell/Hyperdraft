@@ -30,6 +30,9 @@ export const glint = (x: number, y: number, r = 3) => spot(x,y,r,p.foam,r*.8)
 export const at = (x: number, y: number, art: string, angle = 0, k = 1, flip = false) =>
   `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${flip ? -k : k} ${k})">${art}</g>`
 
+/** The same drawing, wider or taller. */
+export const stretch = (art: string, w: number, h = 1) => `<g transform="scale(${w} ${h})">${art}</g>`
+
 const lit = (id: string, tint: string, shade: string) =>
   gradient(id,[p.foam,tint,shade,p.plum],true).replace('<radialGradient','<radialGradient cx=".39" cy=".29" r=".88"')
 

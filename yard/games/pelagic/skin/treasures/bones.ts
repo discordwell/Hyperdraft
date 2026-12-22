@@ -1,6 +1,6 @@
 import { p } from '../palette.ts'
 import { path } from '../sea.ts'
-import { at, body, cord, flat, pierced, ridge, ring, spot, trim, type Treasures } from './kit.ts'
+import { at, body, cord, flat, pierced, ridge, ring, spot, stretch, trim, type Treasures } from './kit.ts'
 
 function picked() {
   let a = ''
@@ -39,8 +39,8 @@ function cage() {
   return a + body('M-7 -35H7L5 -12H-5Z')
 }
 
-const spine = flat('M-8 32Q-9 -14 -2 -50H2Q9 -14 8 32Z',p.cream) + ridge('M4 28Q4 -10 1 -38',p.opal,4) + ridge('M-5 14H5M-5 -8H5M-3 -28H3',p.wine,6) + trim('M-13 34Q0 25 13 34Q14 46 0 47Q-14 46 -13 34Z')
-const crossed = at(0,4,spine,-44) + at(0,4,spine,44) + cord('M-10 -5L10 10M10 -5L-10 10M-13 2H13',p.lure,5)
+const spine = flat('M-9 36Q-9 -14 -2 -53H2Q9 -14 9 36Z',p.cream) + ridge('M5 32Q4 -10 1 -38',p.opal,4) + ridge('M-5 19H5M-5 -8H5M-3 -30H3',p.wine,7) + flat('M-12 33H12V42Q0 48 -12 42Z',p.pink)
+const crossed = at(0,5,spine,-44) + at(0,5,spine,44) + cord('M-11 -5L11 11M11 -5L-11 11M-14 3H14',p.lure,5)
 
 // The sting of a ray, torn out with some of the ray. It still drips.
 function sting() {
@@ -58,7 +58,7 @@ const chip = body('M0 -49Q14 -30 15 -4L17 39L8 32L3 43L-5 31L-11 39L-17 33L-15 -
 
 // The pen a squid carries inside it, cut to a nib.
 const pen = ridge('M-3 41Q-25 48 -27 33T-42 28',p.lure,4) + body('M-6 14C-28 2 -23 -32 1 -47C24 -32 28 0 6 14L4 32L0 43L-4 32Z') +
-  ridge('M0 -34V26',p.wine,3) + ridge('M-4 2L-15 -6M-4 -12L-14 -20M4 2L15 -6M4 -12L14 -20',p.rose,3) + flat('M-24 -9L-11 -8L-23 -3ZM24 -14L11 -10L24 -8Z',p.ink,1) + flat('M-4 27L0 43L4 27Z',p.wine,2)
+  ridge('M0 -34V26',p.wine,3) + ridge('M-4 2L-15 -6M-4 -12L-14 -20M4 2L15 -6M4 -12L14 -20',p.rose,3) + path('M-21 -10L-11 -8L-21 -4ZM22 -14L12 -10L22 -8Z',p.ink) + flat('M-4 27L0 43L4 27Z',p.wine,2)
 
 const claw = body('M-13 33Q-1 28 11 33L8 46H-10Z') + body('M22 12C42 4 48 -22 26 -45C27 -30 20 -20 14 -17L17 -9L8 -6L7 6Z') +
   body('M-2 38C-26 36 -40 16 -35 -6C-36 -26 -26 -40 -2 -45C-12 -34 -14 -26 -11 -19L-3 -17L-8 -9L1 -5L-2 3L10 4L25 8C29 26 18 39 -2 38Z') +
@@ -72,8 +72,8 @@ export const bones: Treasures = {
   whale_rib: { tint: p.pearl, art: at(5,0,rib,0,.92) },
   rib_cage: { tint: p.drift, trim: p.lilac, art: cage() },
   crossed_spines: { tint: p.cream, trim: p.pearl, art: crossed },
-  loose_spine: { tint: p.cream, trim: p.lure, art: at(5,-4,`<g transform="scale(1.25 1)">${sting()}</g>`,220,.9) + flat('M-29 28Q-20 39 -24 44Q-30 48 -35 43Q-38 38 -29 28Z',p.leaf,2) },
-  bill_chip: { tint: p.hunt, shade: p.glass, angle: 34, art: `<g transform="scale(1.12 1)">${chip}</g>` },
+  loose_spine: { tint: p.cream, trim: p.lure, art: at(5,-4,stretch(sting(),1.25),220,.9) + flat('M-29 28Q-20 39 -24 44Q-30 48 -35 43Q-38 38 -29 28Z',p.leaf,2) },
+  bill_chip: { tint: p.hunt, shade: p.glass, angle: 34, art: stretch(chip,1.12) },
   squid_pen: { tint: p.pink, angle: 30, art: pen },
   crab_claw: { tint: p.pink, shade: p.rose, angle: 8, art: claw },
 }

@@ -25,7 +25,7 @@ function magnet() {
     a += `M${x} -14L${Math.round(x+r*Math.cos(t))} ${Math.round(-16+r*Math.sin(t))}`
   }
   return cord(a,p.lilac,3) + body('M-35 -14H-13V8Q-12 20 0 20Q12 20 13 8V-14H35V8Q34 41 0 41Q-34 41 -35 8Z') +
-    flat('M-35 -16H-13V-2H-35ZM13 -16H35V-2H13Z',p.foam) + ridge('M-28 8Q-26 30 -8 34',p.pink,4) + ridge(a.replaceAll('L','l0 0L'),p.lilac,2)
+    flat('M-35 -16H-13V-2H-35ZM13 -16H35V-2H13Z',p.foam) + ridge('M-28 8Q-26 30 -8 34',p.pink,4) + ridge(a,p.lilac)
 }
 
 const pulley = cord('M0 -28Q-11 -31 -9 -39Q0 -47 9 -39',p.lilac,5) + rope('M-28 42V-2A28 28 0 0 1 20 -20L43 14',p.cream,7) +

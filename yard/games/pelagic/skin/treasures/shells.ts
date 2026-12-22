@@ -1,12 +1,11 @@
 import { p } from '../palette.ts'
-import { at, body, cord, flat, glint, ridge, ring, spot, trim, type Treasures } from './kit.ts'
+import { at, body, cord, flat, glint, ridge, ring, spot, stretch, trim, type Treasures } from './kit.ts'
 
 // It gapes, and shows the meat between its halves.
 function mussel() {
-  const half = 'M-43 3C-36 -14 -8 -37 22 -35C40 -33 48 -18 39 -9C22 -2 -14 -3 -43 3Z'
-  const lines = 'M-26 -9C-10 -23 8 -29 25 -26M-14 -7C0 -15 14 -18 30 -17'
+  const half = body('M-43 3C-36 -14 -8 -37 22 -35C40 -33 48 -18 39 -9C22 -2 -14 -3 -43 3Z') + ridge('M-26 -9C-10 -23 8 -29 25 -26M-14 -7C0 -15 14 -18 30 -17',p.drift)
   return flat('M-40 2C-10 -14 24 -14 38 -7Q33 0 38 8C24 15 -8 17 -40 5Z',p.cream) + ridge('M-20 2Q8 -7 28 -3M-16 5Q8 3 27 6',p.heat,4) +
-    at(0,-2,body(half) + ridge(lines,p.drift),-9) + at(0,8,at(0,0,body(half.replaceAll('-37','-31')) + ridge(lines,p.drift),0,1),0,1).replace('scale(1 1)','scale(1 -1) rotate(-9)') +
+    at(0,-2,half,-9) + at(0,8,stretch(half,1,-.9),9) +
     cord('M-42 5L-46 14M-41 6L-41 17M-39 7L-35 18',p.iris,2)
 }
 
@@ -17,11 +16,11 @@ function turret() {
 }
 
 function murex() {
+  const spike = (x: number, y: number, angle: number, k = 1) => at(x,y,flat('M-9 5L1 -28L10 5Z',p.pink),angle,k)
   let a = ''
-  for (let i=0; i<7; i++) a += at(0,-6,flat('M-10 -13L1 -41L11 -13Z',p.pink),i*42-126)
-  a += body('M-11 6L-3 46H5L12 6Z') + body('M-8 20L-23 27L-5 31ZM9 18L24 25L6 30Z')
-  return a + body(ring(0,-6,23,22)) + ridge('M-16 -6Q-14 -22 2 -22Q15 -19 13 -8',p.rose,4) +
-    flat('M-5 -8Q9 -16 12 1Q10 13 2 32Q-11 7 -5 -8Z',p.wine) + glint(-10,-15,4)
+  for (const s of [-1,1]) a += spike(s*18,-13,s*48) + spike(s*21,0,s*82) + spike(s*17,13,s*112,.9) + spike(s*8,27,s*118,.7) + spike(s*10,-25,s*38,.8)
+  a += body('M-21 4Q-14 20 -5 28L-3 47H4L6 28Q16 20 21 4Z') + body(ring(0,-38,6,8)) + body(ring(0,-27,14,9)) + body(ring(0,-5,24,17))
+  return a + flat('M2 -11Q16 -13 16 2Q14 14 4 27Q-8 12 -6 0Q-5 -9 2 -11Z',p.wine) + ridge('M-1 2Q0 -6 6 -5',p.pink,4) + ridge('M-17 -8Q-14 -15 -7 -17M-8 -30L-3 -32',p.foam,4)
 }
 
 function clam() {
@@ -68,7 +67,7 @@ function purse() {
 export const shells: Treasures = {
   mussel_shell: { tint: p.dusk, angle: -12, art: mussel() },
   twin_shells: { tint: p.cream, art: at(-21,1,turret(),-14) + at(21,1,turret(),14,1,true) },
-  spiny_shell: { tint: p.pink, angle: 18, art: murex() },
+  spiny_shell: { tint: p.cream, angle: 12, art: murex() },
   pearl_shell: { tint: p.drift, trim: p.lilac, art: clam() },
   moon_snail_collar: { tint: p.cream, trim: p.lilac, art: collar() },
   barnacles: { tint: p.pearl, art: at(-14,8,barnacle(true),-6,1.06) + at(24,8,barnacle(false),16,.76) + at(12,30,barnacle(false),4,.6) },

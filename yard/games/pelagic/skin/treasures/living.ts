@@ -1,6 +1,6 @@
 import { gradient, path } from '../sea.ts'
 import { p } from '../palette.ts'
-import { at, body, cord, flat, glint, ridge, ring, spot, trim, type Treasures } from './kit.ts'
+import { at, body, cord, flat, glint, ridge, ring, spot, stretch, trim, type Treasures } from './kit.ts'
 
 const light = '#e9f569'
 const halo = (x: number, y: number, r: number) => gradient('halo',[light+'cc',light+'55',light+'00'],true) + spot(x,y,r,'url(#halo)')
@@ -21,9 +21,9 @@ const rod = halo(24,6,24) + cord('M-32 44C-40 -8 -22 -42 6 -40C24 -38 28 -24 25 
 
 // One arm has it, and holds it well away.
 const rag = 'M-22 -14L-14 -27L-4 -21L5 -31L13 -20L27 -22L22 -8L31 2L20 9L22 23L8 19L-1 28L-9 18L-24 19L-19 6L-30 -3Z'
-const suckers = [[25,35],[12,36],[-1,35],[-13,30],[-22,22],[-27,11],[-28,1]].map(([x,y],i) => spot(x!,y!,4.4-i*.4,p.cream)).join('')
-const scrap = halo(6,-9,38) + at(6,-11,flat(rag,light) + `<g transform="scale(.55)">${path(rag,p.foam)}</g>`) +
-  body('M53 33C28 30 0 32 -14 22C-25 13 -26 -4 -18 -15Q-13 -23 -20 -27Q-28 -29 -33 -18C-45 4 -40 26 -22 37C-2 48 24 50 53 53Z') + suckers + spot(-34,-37,3,light) + spot(40,-34,4,light) + spot(41,8,3,light)
+const suckers = [[21,46],[11,38],[0,34],[-11,27],[-20,18],[-25,8],[-27,-2]].map(([x,y],i) => spot(x!,y!,4.4-i*.4,p.cream)).join('')
+const scrap = halo(6,-9,38) + at(6,-11,flat(rag,light) + stretch(path(rag,p.foam),.55,.55)) +
+  body('M34 53C22 34 0 34 -12 22C-24 11 -26 -4 -18 -15Q-13 -23 -20 -27Q-28 -29 -33 -18C-46 4 -42 27 -24 38C-12 45 -4 46 2 53Z') + suckers + spot(-34,-37,3,light) + spot(40,-34,4,light) + spot(41,8,3,light)
 
 export const living: Treasures = {
   blot: { tint: '#8d5695', shade: '#5b3368', art: blot },
