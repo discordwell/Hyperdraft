@@ -63,6 +63,12 @@ const FACES: Readonly<Record<string, readonly [number, number, number]>> = {
   "person.ninth_ward_voters": [0.48, 0.185, 0.22],
 };
 
+/** A scrap of the ground the cut-out left beside a figure: the corners of what is wiped, in the raw picture's pixels. */
+const WIPES: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
+  "char.arne_skog.idle": [[338, 615], [374, 615], [374, 642], [338, 642]],
+  "char.ma_mulcahy.idle": [[78, 48], [119, 48], [117, 60], [100, 76], [92, 83], [78, 86]],
+};
+
 const args = process.argv.slice(2);
 const after = (flag: string): string[] => args.flatMap((a, i) => (args[i - 1] === flag ? [a] : []));
 const from = args.find((a, i) => !a.startsWith("--") && !["--again", "--look"].includes(args[i - 1] ?? ""));
@@ -132,7 +138,7 @@ try {
   const rawDir = join(work, `raw/${STYLE}`);
   const out = join(work, "out");
   for (const d of [rawDir, join(work, `matte/${STYLE}`), out]) mkdirSync(d, { recursive: true });
-  const jobs = todo.map((key) => ({ key, file: raw.get(key)!.file, figure: !key.startsWith("bg."), raw: join(rawDir, `${key}.png`), matte: join(work, `matte/${STYLE}`, `${key}.png`), face: FACES[key] ?? null }));
+  const jobs = todo.map((key) => ({ key, file: raw.get(key)!.file, figure: !key.startsWith("bg."), raw: join(rawDir, `${key}.png`), matte: join(work, `matte/${STYLE}`, `${key}.png`), face: FACES[key] ?? null, wipe: WIPES[key] ?? null }));
   save(join(work, "jobs.json"), JSON.stringify(jobs));
   const seen = new Map((JSON.parse(run("python3", [join(here, "arrivals.py"), "open", join(work, "jobs.json"), join(workshop, "models/dw-ll_ucoco_384.onnx")])) as Seen[]).map((s) => [s.key, s]));
 
