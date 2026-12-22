@@ -11,6 +11,7 @@ import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKi
 import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
 import { cardData, cardWidth } from "./data.ts";
+import { isLent } from "./deals.ts";
 import { FED_WORDS, countWords, isLight } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "./standing.ts";
@@ -445,6 +446,9 @@ export function edgeNames(game: Game): string {
   return said;
 }
 
+/** What a card the King lent says of itself (deals.ts `isLent`); the client's keyword says what it means. */
+export const ON_LOAN = "On loan.";
+
 /**
  * X4b's `cardText`: the words of a card the course fires, at a tier; null for a card it does not lay. They open on what
  * the card does and what stays or leaves, and end on its width, its only cost (rule course.width; LN28 keeps it in its
@@ -459,7 +463,7 @@ export function cardText(game: Game, card: CardDef, tier: number, held: readonly
   const data = heldFace(held, printed, card.id);
   const t = courseTuning(game);
   // A4 r2 (LN456): under Keld's Stamp a Pick says the numbers of the tier it fires at (keepsakes.ts `faceTiers`).
-  return `${courseText(data, tier + faceTiers(held, card.id), t, edgeNames(game), starterTier(game), noiseWords(game), card.name, own)}${unseenKind(game, data)} Width ${cardWidth(card, data, t)}.`;
+  return `${courseText(data, tier + faceTiers(held, card.id), t, edgeNames(game), starterTier(game), noiseWords(game), card.name, own)}${unseenKind(game, data)}${isLent(game, card.id) ? ` ${ON_LOAN}` : ""} Width ${cardWidth(card, data, t)}.`;
 }
 
 /**
@@ -597,6 +601,10 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return "Everything standing fires once more.";
     case "hushed":
       return `The noise falls by ${n}.`;
+    case "raised":
+      return "A card gains a tier for good.";
+    case "returned":
+      return n === 1 ? "A card goes back to the King." : `${n} cards go back to the King.`;
     default:
       return null;
   }
@@ -656,6 +664,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card} throws down ${n === 1 ? "a Cairn" : `${n} Cairns`}.`;
     case "rebuilt":
       return `${card} stands again${at}.`;
+    case "raised":
+      return `${card} gains a tier for good.`;
     case "kept":
       return `${card}${at} keeps ${n === 1 ? "a tier" : `${n} tiers`} for the rest of the fight.`;
     case "honed":

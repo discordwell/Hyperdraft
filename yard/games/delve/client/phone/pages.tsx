@@ -24,8 +24,9 @@ export type BarNeeds = { readonly rested: boolean; readonly keepsakes: number; r
  * "999/999". The keepsakes fold to one chip (the first one's picture and "+N"); a tap lists them all. The ore folds to
  * one chip too (`oreFolded`) when the bar has no room for a chip a metal.
  */
-export const BAR_ITEM = { health: 88, rested: 52, gold: 56, keepsakes: 56, keepers: 56, deal: TAP, depth: 56, ore: 48, oreFolded: 64, deck: 56, stats: TAP, settings: TAP } as const;
-const BAR_GAP = 4;
+export const BAR_ITEM = { health: 88, rested: 52, gold: 56, keepsakes: 56, keepers: 56, deal: TAP, depth: 56, ore: 48, oreFolded: 64, deck: 56, stats: TAP, rules: TAP, settings: TAP } as const;
+/** Between two of the bar's items (phone/bar.tsx `PHONE_BAR_CSS` sets it; the shell's own gap is a desk's). */
+export const BAR_GAP = 4;
 
 /** The run bar on a phone: its items, left and right, as the desk's bar orders them (bar.tsx `TopBar`). */
 export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolded: boolean } {
@@ -40,6 +41,9 @@ export function phoneBar(size: Size, need: BarNeeds): Page & { readonly oreFolde
     ...(fold ? ([["ore", BAR_ITEM.oreFolded, "explain"]] as [string, number, Part["kind"]][]) : Array.from({ length: need.ore }, (_, i): [string, number, Part["kind"]] => [`ore ${i}`, BAR_ITEM.ore, "explain"])),
     ["deck", BAR_ITEM.deck, "control"],
     ["stats", BAR_ITEM.stats, "control"],
+    // The shell's own two, last (RunBar.tsx): the "?" was left out of this sum, and a bar with a deal's mark, keepsakes and
+    // three metals pushed the settings past a phone's edge (2026-12-22).
+    ["rules", BAR_ITEM.rules, "control"],
     ["settings", BAR_ITEM.settings, "control"],
   ];
   const width = (xs: readonly [string, number, Part["kind"]][]): number => xs.reduce((a, [, w]) => a + w, 0) + Math.max(0, xs.length - 1) * BAR_GAP;

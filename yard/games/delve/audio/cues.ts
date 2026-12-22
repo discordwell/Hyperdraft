@@ -158,6 +158,8 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   lamped: null,
   again: null,
   hushed: null,
+  raised: null,
+  returned: null,
 };
 
 /** The noise's own events. An arrival it told is heard as the arrival itself (`arrived`). */

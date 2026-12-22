@@ -9,8 +9,9 @@
 import type { CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
 import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
-import { COURSE, placeIndex } from "../types.ts";
+import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
+import { layLent, markLent, returnLent } from "./deals.ts";
 import { fires } from "./forecast.ts";
 import { courseHub } from "./events.ts";
 import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf, withFree } from "./forge.ts";
@@ -673,6 +674,8 @@ export const course: Mechanic = {
       const keep = (o: CourseRun["ore"]): CourseRun => ({ ...owed, ore: o });
       if (s === null) return keep(ore);
       const c = st(s);
+      const back = es.enc.outcome === "victory" ? returnLent(es, c) : 0;
+      if (back > 0) emitAbout(es, "returned", back);
       // ADDENDUM-16 item 1 (2026-12-20): the cards a Work did not fire because Wren went down in it, after "You go down".
       if ((c.unfired ?? 0) > 0) emitMech(es, COURSE, "unfired", c.unfired!);
       // Keepsake point `close` (Ore Sack): the ore a fight won pays.
@@ -717,13 +720,18 @@ export const course: Mechanic = {
       const r = withHeld(workRules(es.game, c.place), es.run.relics);
       // A light set down falls on the foes as it is built, before the cards to its right fire (rule light.fell-shy): a
       // night thing in the dark then shies, though the front foe falls later in the same Work (T5 r1 finding F4).
+      for (const uid of layLent(es, c, row, r.t.seamMetal[placeIndex(c.place)]!)) emitAbout(es, "raised", 1, { card: uid });
       const port = coursePort(es);
       const built = (card: number) => {
         port.built(card);
         shy(es, c, r.t);
       };
       const laid = keptRow(es.run.relics, laidCards(es, row, r.t));
-      work(c, laid, { ...port, built }, r);
+      const fired = (at: number, uid: number, tier: number, times: number): void => {
+        if (at === FROM_HAND) markLent(es, c, uid);
+        port.fired(at, uid, tier, times);
+      };
+      work(c, laid, { ...port, built, fired }, r);
       // Keepsake point `workEnd`: the rings the keepsakes make once the Work is done (Ever-Lit Stone, Stone Annex, ...).
       atPoint("workEnd", { es, c, n: 0, row: laid });
       if (es.enc.outcome !== null) return;

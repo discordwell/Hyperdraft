@@ -8,6 +8,7 @@ import type { CardDef, CardId, CardUid, EncSim, EnemyId, EnemyUid, Game, Json, M
 import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../../../../packages/core/src/index.ts";
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, Laid, LaidCard, Place, RowView, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
+import { edgesApart } from "./deals.ts";
 import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
 import type { RowWords, Span } from "./row.ts";
@@ -296,7 +297,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
 /** What the row's rules read (row.ts): the blocks now, the face, and the hand. */
 export function rowView(es: EncSim, c: CourseState): RowView {
   const r = workRules(es.game, c.place);
-  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t) };
+  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}) };
 }
 
 /** The places a card fits, as a person says them: "block 1, 3 or 4"; "blocks 2 and 3 or blocks 3 and 4". */

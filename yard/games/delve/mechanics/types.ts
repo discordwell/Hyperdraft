@@ -557,6 +557,8 @@ export type CourseState = {
    * fall is told as it falls, so the Work says it then).
    */
   unfired?: number;
+  /** The King's cards laid this fight (deals.ts `layLent`), by uid: they leave the deck once it is won. Absent: none. */
+  lent?: readonly number[];
 };
 
 /** A foe's hit on the course, told after the hit: the blocks each of its rimes froze, and each wall it struck, nearest the foes first. */
@@ -630,6 +632,8 @@ export type RowView = {
   /** The face's block while the seam holds ore and nothing is built on the last block; null otherwise. */
   readonly face: number | null;
   readonly hand: readonly HandCard[];
+  /** No edge can touch another edge: an empty block or another card parts them (the deal double-or-nothing). Absent: they may. */
+  readonly edgesApart?: true;
 };
 
 /** A laid card as the Work fires it: the row's entry with its card, width, tier and course data resolved. */
@@ -838,6 +842,8 @@ export const COURSE_EVENTS = {
   lamped: "walls beside a Lamp Niche hold a light while they stand (n: the walls; about: the card that lit them)",
   again: "after the Work everything standing fires once more (n: the things that fire)",
   hushed: "the fight's noise fell (n: the noise)",
+  raised: "a card gained a tier for the rest of the run (n: the tiers; about: that card)",
+  returned: "the King's cards laid this fight went back to him as it was won (n: how many)",
 } as const;
 export type CourseEvent = keyof typeof COURSE_EVENTS;
 

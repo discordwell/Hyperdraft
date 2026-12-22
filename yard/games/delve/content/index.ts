@@ -198,7 +198,7 @@ const content: Content = {
     at: "start",
     cards: OPENING.map(kindId),
     draw: OPENING_DRAW,
-    partners: Object.fromEntries(OPENING.map((k) => [kindId(k), (PARTNERS[k] ?? []).map((p) => ({ card: kindId(p.card), says: p.says }))])),
+    partners: Object.fromEntries((Object.keys(PARTNERS) as KindKey[]).map((k) => [kindId(k), PARTNERS[k]!.map((p) => ({ card: kindId(p.card), says: p.says }))])),
   },
   // LN227 (asks G2-narrated-line, G2-piece-narrated): only a line marked narrated is the narrator's, so Wren's own words
   // keep her name. Every act's fight openings mark the narrator's lines (act1/index.ts, act2/fights.ts, act3/fights.ts).
