@@ -37,7 +37,10 @@ export const QUARRY_KINDS = {
   // 2026-12-22: it reads the Cracks on an edge's hits, where it gave them there beside Brittle Ground, which does on any: with
   // one before the other, each hit makes the next one bigger. And it cracks the front foe itself at each Work, a few (D), so it
   // pays from the first one with nothing before it: laid with no Cracks about it did nothing, and it was laid least.
-  bar: { name: "Quarryman's Bar", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "status", who: "front", status: "cracks", stacks: D }, { op: "statusLifts", at: "right", status: "cracks", per: 1 }, LIFT_NEXT] } },
+  // From bluesilver up it counts each of the Cracks more than once (LN733: a raise changes what multiplies), so Cracks that
+  // grow all fight and the edges in the row multiply each other: beside Drill the Line, the road that reaches Act 3 with no
+  // Temper. Its price is a block for the fight, and it lifts nothing until something is cracked.
+  bar: { name: "Quarryman's Bar", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "status", who: "front", status: "cracks", stacks: D }, { op: "statusLifts", at: "right", status: "cracks", per: [1, 1, 2, 3, 4] }, LIFT_NEXT] } },
   // B6: the standing applier, on every hit laid to its right (Drive Home's separate hits each give Cracks), sized by M (the
   // referee's finding 1). A3 r2 (bold R5; B5.24-routes, LN297): only to a foe already cracked, at 2M, so the starter's own
   // hits feed it nothing until a Wedge, a Plug Drill or a keepsake has cracked the foe: a count the player arranges, the

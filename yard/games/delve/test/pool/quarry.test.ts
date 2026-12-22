@@ -261,6 +261,7 @@ describe("P-quarry: the quarry cards' words, from their effects (L52)", () => {
     expect(text("wedge")).toBe(`The front foe gains ${M()} Cracks. Each hit of the next card gives the foe it lands on ${M()} more.`);
     expect(text("wedge", BLUESILVER)).toBe(`The front foe gains ${M(BLUESILVER)} Cracks. Each hit of the next card gives the foe it lands on ${M(BLUESILVER)} more.`);
     expect(text("bar")).toBe("Stays on its block. The front foe gains 2 Cracks. Edges to its right hit for 1 more for each Cracks on the foe.");
+    expect(text("bar", BLUESILVER)).toBe("Stays on its block. The front foe gains 3 Cracks. Edges to its right hit for 2 more for each Cracks on the foe. The next card gains a tier.");
     expect(text("featherplug")).toBe(`Every foe gains ${M()} Cracks, then the Cracks on every foe double. It makes 3 noise as it fires.`);
     expect(text("brittle")).toContain(`Each hit a card to its right lands on a foe with Cracks gives it ${2 * M()} more`);
     // A6 r1 (2026-12-21; LN749): the front foe's Cracks first.
