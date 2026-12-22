@@ -116,11 +116,24 @@ One card moves a deck by a few points, and each such number can be 3 or 4 off ei
 - The Boats gains by a Grit (6) and a Shutter (4), and loses by a Torpedo (7), a Trapdoor (7) and a third Bombers (4). A second Roll Call gives it 2, which can be nothing.
 - One Great Side already wins 86, so there is little room for a card to help it.
 
+### The lights that come back on a voyage
+
+`MENDS=0,2,4,6 node fullside/count/sail.mjs THREE,PLAIN 96`. Three fights in a row, a card of one plan after each, a part before the last. Voyages that come home, of 100:
+
+| Lights that come back | THREE (96 voyages) | PLAIN (192) |
+|---|---|---|
+| 0 | 77 | 2 |
+| 2 | 80 | 4 |
+| 4 (as it is) | 80 | 5 |
+| 6 | 80 | 5 |
+
+The number does not matter. THREE leaves the first fight with 12.0 of 12 lights and the second with 10.6, so there is next to nothing to give back. PLAIN does not come home for another reason: that player wins the first fight in 82 of 100, the second in 50 and the last in 10, and a fight that is lost takes all the lights at once.
+
 ## For whoever goes on with this
 
 What stands: five fights, four decks, eleven rewards, six parts, a voyage of three fights in `../board/voyage.js`, the refresher, and eight moving pictures. It plays by mouse and by touch.
 
-- Counting: `count/count.mjs` for how often a deck wins, `count/half.mjs` for what one card more does. Both say how at their top. Compare on the same seeds, and count a dull person with PLAIN.
+- Counting: `count/count.mjs` for how often a deck wins, `count/half.mjs` for what one card more does, `count/sail.mjs` for whole voyages. Each says how at its top. Compare on the same seeds, and count a dull person with PLAIN.
 - To try a rule, copy `fullside`, `names` and `board/*.js` to another folder, change `core.mjs` there, and run `count/count.mjs` in the copy.
 - `mouse.check.mjs` runs alone. Beside a long count it is too slow and fails for no reason.
 - The names are the lead's, in `../names/fullside.json`. Where a rule here says something else, `words.mjs` says so, with a date.
@@ -129,7 +142,8 @@ What is open:
 
 - Grit is the best single card for The Boats half way through a run, and it belongs to another plan.
 - Give Hard Over nothing instead of 1 while she has not swung, and a dull player falls from 24 to 16 of 100. One Great Side then loses about 8.
-- In the voyage 4 lights come back between fights (`mends`). It was never compared with another number.
+- The lights that come back on a voyage change nothing yet. To make them matter the second fight has to cost a careful player lights.
+- For somebody who looks only at this turn the last fight of a voyage is a wall: they win it in about 10 of 100. `sail.mjs` can count a softer one.
 - On a phone some labels still touch: the number of an order over a foe's mark, and a foe's mark at the edge of a side's button.
 
 ## Tried and left out

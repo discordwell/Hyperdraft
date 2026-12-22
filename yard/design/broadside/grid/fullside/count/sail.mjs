@@ -1,7 +1,7 @@
 // Whole voyages: three fights in a row with one deck, a card after each, a part before the last.
 //   node fullside/count/sail.mjs <players> <voyages>             how many come home, and with how many lights each fight is left
 //   MENDS=2,4,6 node fullside/count/sail.mjs THREE,PLAIN 96      the same voyages with other numbers of lights that come back between the fights
-// PICK=fit (the way he took is the way he goes on: a card of the plan he has most cards of, or none), any (whatever lies there), none. FROM: the first seed, 0.
+// PICK=fit (a card of the plan the deck has most cards of, or none), any (whatever lies there), none. FROM: the first seed, 0.
 import { fileURLToPath } from 'node:url'
 import * as R from '../rules.mjs'
 import * as V from '../../board/voyage.js'
