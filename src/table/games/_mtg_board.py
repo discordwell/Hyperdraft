@@ -14,7 +14,7 @@ from src.ai.mtg.stops import controller_of, step_name
 from src.ai.mtg.words import Words, item_text, mode_texts
 from src.engine.cost_query import get_effective_mana_cost
 from src.engine.mana import ManaCost, summoning_sick
-from src.engine.queries import (get_colors, get_power, get_subtypes, get_supertypes, get_toughness, get_types, has_ability,
+from src.engine.queries import (accepts, get_colors, get_power, get_subtypes, get_supertypes, get_toughness, get_types, has_ability,
                                 is_creature)
 from src.engine.stack import StackItemType
 from src.engine.types import CardType, Event, EventType, ZoneType
@@ -177,7 +177,7 @@ def _ward(game: Any, obj: Any) -> Optional[str]:
     """What aiming at it costs its controller's opponent besides."""
     aimed = Event(type=EventType.TARGET_CHOSEN, payload={"target_id": obj.id, "controller": P._other(game, obj.controller)})
     prices = [i.description.removeprefix("Ward").strip("— ") for i in game.state.interceptors.values()
-              if (i.description or "").startswith("Ward") and i.filter(aimed, game.state)]
+              if (i.description or "").startswith("Ward") and accepts(i, aimed, game.state)]
     return " and ".join(p.removeprefix("Pay ").removeprefix("Waterbend ") for p in prices) or None
 
 
@@ -266,7 +266,8 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
     declared = game.combat_manager.combat_state
     step, active = step_name(game), game.turn_manager.active_player
     mine = me is not None and d is not None and d.seat == seat
-    placing = mine and active == seat and (d.kind == "attack" or step == "main1")
+    placing = active == seat and (mine and (d.kind == "attack" or step == "main1")
+                                  or me is not None and me["going"] == "attack" and not declared.attackers)     # sent, not yet declared
     if placing and not me["placed"]:    # nobody is sent yet: what each could meet is known all the same
         could = _could(game, active, None)
         return {"by": "you", "stage": "placing", "result": None, "strikes": [], "could": could, "lanes": []} if could else None
@@ -279,7 +280,7 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
         blocks = [[b.blocker_id, b.blocking_attacker_id] for b in declared.blockers]
         stage = "blocked"
         if step == "attackers" or (d is not None and d.kind == "block"):
-            stage, blocks = "attacked", [list(p) for p in placed(game, seat)] if mine and active != seat else []
+            stage, blocks = "attacked", [list(p) for p in placed(game, seat)] if active != seat and me is not None and (mine or me["going"] == "block") else []
         if declared.combat_damage_dealt:
             stage = "done"
         else:  # who left the battlefield is out of the fight

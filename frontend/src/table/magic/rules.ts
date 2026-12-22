@@ -37,6 +37,9 @@ export function tell(step: Pick<Step<MagicBoard>, 'label' | 'by' | 'kind'>): str
   return verb ? said.replace(verb[0], verb[1]) : `· ${said}`;
 }
 
+/** Where in their turn you are asked. */
+const MOMENTS: Readonly<Record<string, string>> = { upkeep: 'Their upkeep', draw: 'Their draw step', main1: 'Their first main', begin: 'Before they attack', attackers: 'They attack', blockers: 'Blocks are made', damage: 'After the blows', end_combat: 'After the fight', main2: 'Their second main', end: 'Their end step', cleanup: 'Their end step' };
+
 export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | 'beat' | 'tell' | 'turnName' | 'yourMove' | 'banner' | 'endMove' | 'endWord' | 'pickWord' | 'asking' | 'modeName' | 'dies' | 'cause'> = {
   terms: TERMS,
   signs: withSigns,
@@ -52,7 +55,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'about' | '
     if (kind === 'mulligan') return 'Keep this hand?';
     if (kind === 'block') return 'They attack';
     if (kind === 'respond' && next?.by === 'foe') return `Theirs: ${next.name}. Your answer?`;
-    return board.active === 'foe' ? 'Their turn, and you may act' : 'Your turn';
+    return (board.active === 'foe' && MOMENTS[board.step]) || 'Your turn';
   },
   banner: (board) => (board.ask?.kind === 'block' ? 'They attack' : board.active === 'foe' || board.ask?.kind === 'mulligan' ? null : 'Your turn'),
   endMove,

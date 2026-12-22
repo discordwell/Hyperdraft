@@ -100,8 +100,10 @@ def _bears_on(game: Any, item: Any, offers: list) -> bool:
 def _worth_a_stop(game: Any, step: str, own: bool, offers: list) -> bool:
     combat = game.combat_manager.combat_state
     if step == "blockers":
-        # With no block there is nothing to turn but the damage of an attacker of theirs.
-        return bool(combat.blockers) or (own and any(_PUMP.search(_text(game, la)) for la in offers))
+        # A land that wakes now fights in nobody's way; and with no block there is nothing to turn but the damage of an
+        # attacker of theirs.
+        said = [text for text in (_text(game, la) for la in offers) if "this land becomes" not in text.lower()]
+        return bool(said) and (bool(combat.blockers) or own and any(map(_PUMP.search, said)))
     if step == "end":
         return any(not _THIS_TURN.search(_text(game, la)) for la in offers)
     return True
