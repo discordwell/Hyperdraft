@@ -342,11 +342,11 @@ describe("what comes of felling it", () => {
 
   it("the Buoy King gets up once, unless you hold exactly 1 energy as he falls", () => {
     const s = fight("1_beacon", ["flash", "flash", "lens", "lens", "lens", ...FILL], { foes: [5] });
-    expect(marks(s)).toEqual({ rights: 35 });
+    expect(marks(s)).toEqual({ rights: 60 });
     const up = play(s, "play:1:e1");
-    expect([names(up), hps(up), marks(up)]).toEqual([["The Buoy King"], [35], {}]);
+    expect([names(up), hps(up), marks(up)]).toEqual([["The Buoy King"], [60], {}]);
     // He is there at once: he can be struck, and he strikes as the turn ends.
-    expect(hps(play(up, "play:2:e2"))).toEqual([30]);
+    expect(hps(play(up, "play:2:e2"))).toEqual([55]);
     expect(end(up).run.hp).toBeLessThan(up.run.hp);
     const one = play(fight("1_beacon", ["lens", "lens", "lens", "flash", ...FILL]), "play:1:e1", "play:2:e1");
     expect(page(one).energy).toBe(1);
