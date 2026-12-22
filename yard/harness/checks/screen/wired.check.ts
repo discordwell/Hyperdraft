@@ -144,7 +144,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "an encounter's frames not recorded" },
+  side: { is: "advice", why: "an encounter's frames not recorded" },
   stages: ["G4", "J1", "F1", "F6"],
   plants: ["screen.wired-no-finals", "screen.wired-no-frame"],
   reads: ["facts"],
