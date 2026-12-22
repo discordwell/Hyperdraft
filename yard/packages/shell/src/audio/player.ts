@@ -126,9 +126,20 @@ type Loop = { buffer: AudioBuffer | null; error: string | null; readonly done: P
  * A file bed's media element and its way into the context: made once a page, on the press that unlocks sound, and
  * played again each time its bed is wanted. iOS plays a media element outside a press only once a press has loaded it,
  * and a bed most often starts outside one (a replay settling on a new page); a new element each time was refused there.
- * `asked`: its file has been asked for, so playing it again takes nothing from the page's pictures.
+ * `asked`: its file has been asked for, so playing it again takes nothing from the page's pictures. `held`: the file's
+ * address, kept off the element until the page's pictures are in.
  */
-type Media = { readonly el: HTMLMediaElement; readonly source: AudioNode; pause: ReturnType<typeof setTimeout> | null; asked: boolean };
+type Media = { readonly el: HTMLMediaElement; readonly source: AudioNode; pause: ReturnType<typeof setTimeout> | null; asked: boolean; held: string | null };
+
+/**
+ * Loads the element inside a press without its file, so that it may play outside one later and nothing is fetched now:
+ * Chrome reads the first 100 KB of a file on any `load()`, whatever `preload` says.
+ */
+function touch(m: Media): void {
+  m.held ??= m.el.src;
+  m.el.removeAttribute("src");
+  m.el.load?.();
+}
 
 export class AudioPlayer<G extends GameShape = GameShape> {
   private readonly audio: GameAudio<G>;
@@ -209,8 +220,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       if (!("files" in bed) || this.audio.loads === "wanted") continue;
       const m = this.mediaOf(id, bed.files);
       if (m === null || this.wanted.includes(id)) continue;
-      m.el.preload = "none";
-      m.el.load?.();
+      touch(m);
     }
     this.layBeds();
     // Every take drawn now, one at a time, so the first hit is not late.
@@ -415,6 +425,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       // to pause()".
       now.resume = () => {
         m.asked = true;
+        if (m.held !== null) el.src = m.held;
+        m.held = null;
         el.preload = "auto";
         void el.play().then(
           () => {
@@ -426,12 +438,11 @@ export class AudioPlayer<G extends GameShape = GameShape> {
         );
       };
       // The page's pictures come before its music (2026-12-22): the first press opened a page of pictures and started a
-      // track of 2.5 MB beside them, half a minute of the owner's line. Loaded inside this press but asking for nothing
-      // yet, the element may play outside one (iOS).
+      // track of 2.5 MB beside them, half a minute of the owner's line. Touched inside this press, the element may play
+      // outside one (iOS).
       const calm = m.asked ? undefined : this.world.calm?.();
       if (calm !== undefined) {
-        el.preload = "none";
-        el.load?.();
+        touch(m);
         void calm.then(() => {
           if (this.beds.get(id) === now && !this.hidden && !m.asked) now.resume?.();
         });
@@ -464,7 +475,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const had = this.media.get(id);
     if (had !== undefined) return had;
     const el = this.world.element(files);
-    const m = el === null || this.ctx === null ? null : { el, source: this.ctx.createMediaElementSource(el), pause: null, asked: false };
+    const m = el === null || this.ctx === null ? null : { el, source: this.ctx.createMediaElementSource(el), pause: null, asked: false, held: null };
     this.media.set(id, m);
     return m;
   }
