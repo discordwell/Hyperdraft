@@ -176,16 +176,18 @@ describe("at a rest, on the routes that rest", () => {
     return both;
   };
 
-  it("rests where the way on, the boss next, costs more than it can pay; else the choice is the player's", () => {
+  const STUDY = ["offDuty:study"];
+
+  it("rests where the way on, the boss next, costs more than it can pay, and betters cards where it can be paid for", () => {
     const bossNext: Drawn = { "1a": ["rest", "end"] };
     // The boss 25 and the reserve 20.
-    expect([44, 45].map((hp) => openAt(resting(bossNext, hp)))).toEqual([["offDuty:rest"], BOTH]);
+    expect([44, 45].map((hp) => openAt(resting(bossNext, hp)))).toEqual([["offDuty:rest"], STUDY]);
     // Two plain fights to the next rest: 20 and 20.
     const twoFights: Drawn = { "1a": ["rest", "2a"], "2a": ["fight", "3a"], "3a": ["fight", "4a"], "4a": ["rest", "end"] };
-    expect([39, 40].map((hp) => openAt(resting(twoFights, hp)))).toEqual([["offDuty:rest"], BOTH]);
+    expect([39, 40].map((hp) => openAt(resting(twoFights, hp)))).toEqual([["offDuty:rest"], STUDY]);
   });
 
-  it("does not give up better cards for a heal that is half wasted", () => {
+  it("leaves the choice to the player where nothing can be paid for and part of the heal would be wasted", () => {
     // Nobody can pay for this boss. With 24 or more missing the rest heals its whole share.
     const dear = numbersOf(act(30, 10, 70));
     expect([56, 57].map((hp) => openAt(resting({ "1a": ["rest", "end"] }, hp), dear))).toEqual([["offDuty:rest"], BOTH]);
@@ -193,7 +195,7 @@ describe("at a rest, on the routes that rest", () => {
 
   it("does so in an act with no price for a hard fight, and leaves the ways there as they are", () => {
     const noHard = numbersOf(act(null, 10, 25));
-    expect([44, 45].map((hp) => openAt(resting({ "1a": ["rest", "end"] }, hp), noHard))).toEqual([["offDuty:rest"], BOTH]);
+    expect([44, 45].map((hp) => openAt(resting({ "1a": ["rest", "end"] }, hp), noHard))).toEqual([["offDuty:rest"], STUDY]);
     const near: Drawn = { "1a": ["elite", "2a"], "1b": ["shop", "2a"], "2a": ["rest", "end"] };
     for (const hp of [10, 80]) expect(open(either, onMap(either, near, hp), noHard, "priced-rests")).toEqual(["travel:1a", "travel:1b"]);
   });
@@ -239,7 +241,7 @@ describe("on a lead board", () => {
   it("on the routes that rest, takes the day off once a plain fight, the rest put off a day, would cut into the reserve", () => {
     expect(open(board, onBoard(30, 2, 5), n)).toEqual([PLAIN, ...DAYS_OFF].sort());
     for (const route of ["priced-rests", "rests"] as const) {
-      expect(open(board, onBoard(30, 2, 5), n, route)).toEqual([...(route === "rests" ? [HARD] : []), PLAIN, ...DAYS_OFF].sort());
+      expect(open(board, onBoard(30, 2, 5), n, route)).toEqual([...(route === "rests" ? [HARD] : []), PLAIN, "offDuty:fence", "offDuty:study"].sort());
       expect(open(board, onBoard(29, 2, 5), n, route)).toEqual(["offDuty:rest"]);
     }
   });
@@ -247,12 +249,17 @@ describe("on a lead board", () => {
   it("on the routes that rest, keeps the last day off for a rest while the days to the boss cannot be paid for without one", () => {
     // One day off, on day 5: six plain fights and the boss after it cost 85. Two: the other is there to rest on.
     expect(open(board, onBoard(80, 1, 5), n, "rests")).toEqual([HARD, PLAIN, "offDuty:rest"].sort());
-    expect(open(board, onBoard(80, 2, 5), n, "rests")).toEqual([HARD, PLAIN, ...DAYS_OFF].sort());
+    expect(open(board, onBoard(80, 2, 5), n, "rests")).toEqual([HARD, PLAIN, "offDuty:fence", "offDuty:study"].sort());
     // The day before the boss: it costs 25, and 20 stay in hand.
     expect(open(board, onBoard(44, 1, 11), n, "rests")).toEqual(["offDuty:rest"]);
-    expect(open(board, onBoard(45, 1, 11), n, "rests")).toEqual([HARD, PLAIN, ...DAYS_OFF].sort());
+    expect(open(board, onBoard(45, 1, 11), n, "rests")).toEqual([HARD, PLAIN, "offDuty:fence", "offDuty:study"].sort());
     expect(open(board, onBoard(80, 1, 5), n, "priced")).toEqual([HARD]);
     expect(open(board, onBoard(49, 1, 5), n, "priced-rests")).toEqual([PLAIN, "offDuty:rest"].sort());
+  });
+
+  it("rests for a harder lead that waits, though the days ahead could do without the rest", () => {
+    expect(open(board, onBoard(49, 2, 5, 7), n, "priced-rests")).toEqual(["offDuty:rest"]);
+    expect(open(board, onBoard(49, 2, 5, 7), n, "rests")).toEqual([HARD, PLAIN, "offDuty:fence", "offDuty:study"].sort());
   });
 
   it("with no day off left counts every day to the boss, and the boss", () => {
