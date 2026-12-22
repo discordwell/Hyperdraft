@@ -51,7 +51,7 @@ import { glyphs } from "./glyphs.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
 import { ENDS_UNDER, countedWhy } from "./table.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps } from "./shape.tsx";
-import { CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
+import { barsDrawn, CLASS_GLYPH, CONTROL, FAMILY_GLYPH, HERO, MARK_GLYPH, SIGN_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
 import { asksText, signText } from "../mechanics/cage/foes/words.ts";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
@@ -276,7 +276,9 @@ function pushLine(cage: CagePlateProps["cage"]): string {
 function barsLine(cage: CagePlateProps["cage"]): string {
   const words = cageTrophyText(game, "padlock");
   const lock = cage.padlock ? ` ${TROPHIES.padlock.name}: ${words.charAt(0).toLowerCase()}${words.slice(1)}` : "";
-  return `${says("bars")}${lock}`;
+  const { counted } = cage;
+  const old = counted === undefined ? "" : ` For ${counted.by} only ${counted.bars} of the ${cage.bars} up count: the rest went up this turn.`;
+  return `${says("bars")}${old}${lock}`;
 }
 
 /**
@@ -301,7 +303,7 @@ export function CagePlate(props: CagePlateProps) {
       {...CLEAR}
       style={{ ...at(props.box, { height: undefined, minHeight: props.box.h, transform: `translateY(min(0px, ${props.box.h}px - 100%))` }), display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "2px 5px", padding: "2px 4px", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: Math.min(props.box.h / 2, 18), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}
     >
-      <Count glyph="bars" n={c.bars} field={VALUE.bars} ghost={ghostOf(c.bars, thenOf(c, pv)?.bars ?? pv?.bars)} tip={{ title: `Bars: ${c.bars}`, line: barsLine(c) }} />
+      <Count glyph="bars" n={barsDrawn(c)} field={VALUE.bars} ghost={ghostOf(barsDrawn(c), thenOf(c, pv)?.bars ?? (pv === null ? null : barsDrawn(pv)))} tip={{ title: `Bars: ${barsDrawn(c)}`, line: barsLine(c) }} />
       <span aria-hidden="true" className="display" style={{ fontSize: 18, opacity: 0.6 }}>
         /
       </span>

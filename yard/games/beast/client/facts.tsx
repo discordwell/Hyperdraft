@@ -48,7 +48,7 @@ import { openRaised } from "./raised.tsx";
 import { seamAt, seamPictures } from "./seam.ts";
 import type { BeastObs, BeastState, CageView, Composed, DareView, GlyphName, History, KeptPlan, Msg, SceneShown, Shape } from "./shape.tsx";
 import { heldNow } from "./table.tsx";
-import { COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
+import { barsDrawn, COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
 import { endingPagesOf, paidAll } from "./views.tsx";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
@@ -192,7 +192,7 @@ export const facts: FactsTable<Shape> = {
     }
     const cage = cageOf(o);
     if (cage !== null) {
-      Object.assign(t, { [VALUE.bars]: cage.bars, [VALUE.push]: cage.push, [VALUE.short]: cage.door.short, [VALUE.cells]: cage.cells, [VALUE.caught]: cage.caged, [VALUE.chalk]: o.turn?.chalk ?? 0 });
+      Object.assign(t, { [VALUE.bars]: barsDrawn(cage), [VALUE.push]: cage.push, [VALUE.short]: cage.door.short, [VALUE.cells]: cage.cells, [VALUE.caught]: cage.caged, [VALUE.chalk]: o.turn?.chalk ?? 0 });
       cage.pays.rungs.forEach((x, i) => Object.assign(t, { [VALUE.pays(i + 1)]: x.least, ...(x.most === x.least ? {} : { [VALUE.paysMost(i + 1)]: x.most }) }));
       cage.pays.shut.forEach((n, i) => (t[VALUE.cellPays(i)] = n));
       const hype = hypeDrawn(cage, o.hype);

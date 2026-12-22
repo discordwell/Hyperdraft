@@ -12,13 +12,13 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { foeFight, lineOf, playIn, press } from "../../test/helpers/foe-fight.ts";
+import { foeFight, lineOf, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
 import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { landsOn } from "../signs.tsx";
-import { filedPlaces, filesHand } from "../fight.tsx";
+import { filedPlaces, filesHand, shutOn } from "../fight.tsx";
 import type { Shape } from "../shape.tsx";
-import { thingFigure } from "../shape.tsx";
+import { barsDrawn, thingFigure } from "../shape.tsx";
 import { sceneOf } from "../table.tsx";
 
 function storeOf(f: FoeFight): Store<Shape> {
@@ -236,6 +236,71 @@ describe("Office Security's net", () => {
     expect(drawn(page(f), "data-net")).toEqual([{ v: String(held.length), then: false }]);
     for (const uid of held) expect(tagged(page(f), "data-card-uid").filter((x) => x.v === String(uid) && x.tag.includes('data-card-zone="net"'))).toHaveLength(1);
     expect(drawn(page(foeFight([{ key: "security", in: true }, "clerk"], ["duck"], { bars: 14 })), "data-net")).toEqual([]);
+  });
+});
+
+describe("the Kennel Dog's barking and the Lab Rat's night", () => {
+  it("the barking stands on each thing that hears the card held, all the dogs' together, and on none for a quiet card", () => {
+    const f = foeFight([{ key: "kennel_dog", in: true }, "kennel_dog", "clerk"], ["encore", "duck"], { bars: 20, hard: true });
+    const barks = (held: number | null) => tagged(page(f, held), "data-barks-on").map(({ v, tag }) => [f.things.indexOf(Number(v)), / data-barks-n="(\d+)"/.exec(tag)![1]] as const).sort(([a], [b]) => a - b);
+    expect([barks(null), barks(1), barks(0)]).toEqual([[], [], [[0, "4"], [1, "4"], [2, "4"]]]);
+    const was = [0, 1, 2].map((i) => lineOf(f, i)), then = playIn(f, 0);
+    expect([1, 2].map((i) => lineOf(then, i).fright - was[i]!.fright)).toEqual([3 + 4, 3 + 4]);
+  });
+
+  it("a loose Lab Rat says how much Fright it forgets as his turn ends, and none for one the card held runs in", () => {
+    const f = foeFight([{ key: "lab_rat", fright: 6 }, "lab_rat"], ["hello", ["found_you", 0]], { bars: 20 });
+    const forgets = (held: number | null, g = f) => drawn(page(g, held), "data-forgets");
+    expect([forgets(null), forgets(0)]).toEqual([[{ v: "6", then: false }], [{ v: "10", then: true }, { v: "4", then: true }]]);
+    // Held over neither yet, Found You! leaves what stands; played on the first, it runs that one in.
+    expect([forgets(1), forgets(null, playIn(f, 1, 0))]).toEqual([[{ v: "6", then: false }], [{ v: "2", then: false }]]);
+    const night = press(f);
+    expect(lineOf(night.after, 0).fright).toBe(0);
+  });
+});
+
+describe("the end of the turn, by Act 1's own rules", () => {
+  it("the Thing in the Wall's steps lead into the cage until a Loud card is held or played", () => {
+    const f = foeFight(["tapper"], ["hello", "duck"], { bars: 10 });
+    expect(drawn(page(f), "data-walks-in")).toEqual([{ v: "10", then: false }]);
+    expect(drawn(page(f, 1), "data-walks-in")).toEqual([{ v: "10", then: false }]);
+    expect(drawn(page(f, 0), "data-walks-in")).toEqual([]);
+    expect(drawn(page(playIn(f, 0)), "data-walks-in")).toEqual([]);
+    expect(press(f).heads).toBe(1);
+  });
+
+  it("the other doorway stands open for one of the Same Thing, and not for two", () => {
+    const f = foeFight([{ key: "twin", in: true }, { key: "twin", fright: 13 }], ["hello", "duck"], { bars: 20 });
+    const other = lineOf(f, 0).name;
+    expect(drawn(page(f), "data-steps-out")).toEqual([{ v: other, then: false }]);
+    const g = foeFight([{ key: "twin", in: true }, { key: "twin", fright: 14 }], ["hello"], { bars: 20 });
+    expect(drawn(page(g, 0), "data-steps-out")).toEqual([]);
+    const alone = foeFight([{ key: "twin", fright: 14 }, "twin"], ["hello"], { bars: 20 });
+    expect([drawn(page(alone), "data-steps-out"), drawn(page(alone, 0), "data-steps-out")]).toEqual([[], [{ v: lineOf(alone, 0).name, then: true }]]);
+  });
+
+  it("the bars that are too new for the Thing in the Old Wing are pale, and the plate counts the old ones once it is in", () => {
+    const plate = (markup: string): string => /data-value-of="bars"[^>]*>(\d+)</.exec(markup)?.[1] ?? "none";
+    const f = foeFight([{ key: "old_wing", fright: 20 }], ["put_up_bars", "surprise"], { bars: 6 });
+    expect(drawn(page(f), "data-too-new")).toEqual([]);
+    expect(drawn(page(f, 0), "data-too-new")).toEqual([{ v: "6", then: true }]);
+    const g = playIn(f, 0);
+    expect([drawn(page(g), "data-too-new"), plate(page(g))]).toEqual([[{ v: "6", then: false }], "12"]);
+    const h = playIn(g, 1, 0);
+    expect([drawn(page(h), "data-too-new"), plate(page(h)), viewOf(h).door.short]).toEqual([[{ v: "6", then: false }], "6", 4]);
+    // Through the beat of a door that has shut on it, the plate counts every bar left.
+    expect(barsDrawn(shutOn(viewOf(h), 4))).toBe(8);
+  });
+
+  it("the Third Chair's ram stands at his side with what his Block leaves, where a door would shut without it", () => {
+    const rams = (markup: string) => tagged(markup, "data-rams").map(({ v, then, tag }) => ({ n: v, left: / data-rams-left="(\d+)"/.exec(tag)![1], then }));
+    const f = foeFight(["third_chair", { key: "moth", fright: 6 }], ["hello", "duck"], { bars: 10, hard: true });
+    expect([rams(page(f)), rams(page(f, 1)), rams(page(f, 0))]).toEqual([[], [], [{ n: "12", left: "12", then: true }]]);
+    const g = playIn(f, 0);
+    expect([rams(page(g)), rams(page(g, 1))]).toEqual([[{ n: "12", left: "12", then: false }], [{ n: "12", left: "7", then: false }]]);
+    // The offer's own numbers hold the ram, and so does the press.
+    const o = turnOf(g.game, g.s)!.ends[0]!.hits;
+    expect([o.total, press(g).lost]).toEqual([12 + 8, 12 + 8]);
   });
 });
 

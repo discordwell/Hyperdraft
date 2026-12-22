@@ -19,6 +19,7 @@ import { fenceWalker } from "./fence_walker.ts";
 import { gateGuard } from "./gate_guard.ts";
 import { head } from "./head.ts";
 import { masked } from "./masked.ts";
+import { oldWing } from "./old_wing.ts";
 import { patient } from "./patient.ts";
 import { quiet } from "./quiet.ts";
 import { runner } from "./runner.ts";
@@ -29,6 +30,9 @@ import { pole } from "./pole.ts";
 import { security } from "./security.ts";
 import { specimen } from "./specimen.ts";
 import { stormArm } from "./storm_arm.ts";
+import { tapper } from "./tapper.ts";
+import { thirdChair } from "./third_chair.ts";
+import { twin } from "./twin.ts";
 import { typewriter } from "./typewriter.ts";
 import { vents } from "./vents.ts";
 import { white } from "./white.ts";
@@ -58,6 +62,10 @@ export const FOES: Readonly<Record<string, Foe>> = {
   pole,
   storm_arm: stormArm,
   runner,
+  third_chair: thirdChair,
+  tapper,
+  twin,
+  old_wing: oldWing,
   scp_173: scp173,
   scp_096: scp096,
 };
@@ -123,7 +131,7 @@ function ctxOf(p: PointCtx, { me, uid }: Asked): FoeCtx {
     get nth() {
       return asking(s).filter((a) => a.me.ask === me.ask && a.uid < uid).length;
     },
-    sign: (kind, on, n) => port.sign({ foe: uid, kind, on, ...(n === undefined ? {} : { n }) }),
+    sign: (kind, on, n, to) => port.sign({ foe: uid, kind, on, ...(n === undefined ? {} : { n }), ...(to === undefined ? {} : { to }) }),
     take: (cards) => {
       if (cards.length === 0) return;
       for (const card of cards) port.take(card);
@@ -277,6 +285,10 @@ export function foesWalk(p: PointCtx): void {
     });
   }
 }
+
+/** Each thing on the board that says which bars count at its door, by uid, with how many of those up now do. */
+export const foesCount = (s: CageState): readonly { readonly uid: number; readonly bars: number }[] =>
+  asking(s).flatMap((a) => (a.foe.counts === undefined ? [] : [{ uid: a.uid, bars: Math.min(s.bars, a.foe.counts(selfOf(s, a))) }]));
 
 /** Who in the cage gets out as this door shuts, and how: each judged on the door as it stands, before any gets out. */
 export function foesSlip(p: PointCtx, door: DoorAt): readonly { readonly uid: number; readonly kind: OutKind }[] {

@@ -28,7 +28,7 @@ import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
 import { doorBars } from "./ops/build.ts";
 import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
-import { foeFalls, foeMisses, foes, foesDone, foesDrew, foesEnter, foesOutside, foesPass, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
+import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesOutside, foesPass, foesPush, foesRanIn, foesShutOut, foesSlip, foesWait, foesWalk } from "./foes/index.ts";
 import { CAGE_POOL, burstFright } from "./tuning.ts";
 import { partLeft, withinPart } from "./parts.ts";
 
@@ -117,10 +117,13 @@ export function cagePush(s: CageState, port: CagePort, ctx: RuleCtx): number {
   return pushing.reduce((sum, th) => sum + pushOf(s, th, ctx), 0);
 }
 
+/** The bars that count at a door now: all that are up, or fewer where a thing in the cage says so (cage/foes `counts`). */
+export const barsCounting = (s: CageState): number => Math.min(s.bars, ...foesCount(s).flatMap((x) => (inCage(s, x.uid) ? [x.bars] : [])));
+
 /** How many bars the cage is short of its push: 0 when the bars hold it or the cage is empty. */
 export function short(s: CageState, port: CagePort, ctx: RuleCtx): number {
   if (s.inCage.length === 0) return 0;
-  return Math.max(0, cagePush(s, port, ctx) - s.bars);
+  return Math.max(0, cagePush(s, port, ctx) - barsCounting(s));
 }
 
 /** The health holding the door costs now (2.6): the door's price a bar short, Spare Key's where he holds it. */
@@ -381,32 +384,35 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): num
   // 2026-12-22: the part of the noise that may panic a thing; the rest frightens it as far as its nerve (Lights Out's
   // better face, Make Some Noise!'s extra). All of it is noise: it counts in the big noise, and what hears it hears it.
   const rough = acts("noisePanic") ? at.noisePanic({ s, ctx, card, landed, big: isBig }, landed) : landed;
-  landNoise(s, port, ctx, { landed, rough });
+  const heard = landNoise(s, port, ctx, { landed, rough });
   if (s.foes !== undefined && card !== null && landed > (s.sound?.landed ?? 0)) s.sound = { card: card.uid, landed, rough };
   if (isBig) s.noise += landed;
   if (ctx.r.popper && loud >= ctx.t.popperLoud) {
     port.emit("popper", ctx.t.popperLoud);
     dig(s, port, ctx, 1);
   }
-  if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, loud, landed, big: isBig });
+  if (acts("afterNoise")) at.afterNoise({ ...pointCtx(s, port, ctx), card, loud, landed, heard, big: isBig });
   return landed;
 }
 
 /**
  * A noise lands on everything not shut in: once more on a Spooked thing for each Spooked on it, not in the cage under
  * Earplugs, and as each thing's own rule hears it (cage/foes; 2026-12-22). `rough`: the part of it that may panic a thing;
- * the rest frightens it as far as its nerve; what its own rule or another's adds as it hears it is of the same kind. `stray`: it is no card's own.
+ * the rest frightens it as far as its nerve; what its own rule or another's adds as it hears it is of the same kind. `stray`: it is no card's own. Returns who heard it, by uid.
  */
-function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, stray = false }: { readonly landed: number; readonly rough: number; readonly stray?: boolean }): void {
+function landNoise(s: CageState, port: CagePort, ctx: RuleCtx, { landed, rough, stray = false }: { readonly landed: number; readonly rough: number; readonly stray?: boolean }): readonly number[] {
+  const who: number[] = [];
   for (const { uid } of port.things()) {
     // As it is now: one before it in the row may have sent Fright on to it.
     const th = viewOf(port, uid)!;
     if (ctx.r.earplugs && inCage(s, th.uid)) continue;
     const times = 1 + spookedOn(s, th.uid);
     const heard = acts("hears") ? at.hears({ s, ctx, th }, landed * times) : landed * times;
+    if (heard > 0 && (stray || !cardMisses(s, uid))) who.push(uid);
     const may = rough > 0 ? rough * times + Math.max(0, heard - landed * times) : 0;
     frighten(s, port, ctx, th.uid, heard, { most: rough < landed ? Math.max(may, th.left) : heard, stray });
   }
+  return who;
 }
 
 /** A card word that did nothing says why (T5 r7, looker-screen S9). */

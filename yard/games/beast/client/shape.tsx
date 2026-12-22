@@ -105,6 +105,9 @@ export type EndOffer = {
 /** It waits for others, so it has its hand up: at its nerve and kept out of the cage by another, or from the start where it goes in last (mechanics/cage/foes/head.ts). */
 export const handUp = (x: Pick<CageThing, "waits" | "fright" | "nerve" | "foe">): boolean => x.waits === true && x.foe?.n === undefined && (x.fright >= x.nerve || x.foe?.ask === "head");
 
+/** The bars the cage's plate counts: those the door is judged on, which are fewer than are up while the Thing in the Old Wing is in the cage (`CageView.counted`). */
+export const barsDrawn = (c: Pick<CageView, "bars" | "counted">): number => (c.counted?.inside === true ? c.counted.bars : c.bars);
+
 /** The day a thing waits for by its own rule (mechanics/cage/foes/white.ts): "tomorrow" today, then his next card; null for one that waits for none. */
 export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => (x.foe?.ask !== "white" || x.foe.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
 
@@ -118,6 +121,8 @@ export type ThingAfter = { readonly fright: number; readonly panic: number; read
  */
 export type PlayPreview = {
   readonly bars: number;
+  /** Which of the bars count at the door after the play, as `CageView.counted`. */
+  readonly counted?: NonNullable<CageView["counted"]>;
   readonly push: number;
   /** What the cage pays after the play (`CageView.pays`). */
   readonly pays: CageView["pays"];
@@ -560,6 +565,9 @@ export type SignMark = { readonly key: string; readonly glyph: GlyphName; readon
 export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   slips: "burst",
   stepsOver: "burst",
+  stepsOut: "burst",
+  walksIn: "push",
+  rams: "hit",
   cuts: "hit",
   sits: "lost",
   types: "loud",

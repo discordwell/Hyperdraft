@@ -25,7 +25,7 @@ export type FoeCtx = PointCtx &
     /** Its place among its own kind on the board, from 0. */
     readonly nth: number;
     /** Says what it does, once. */
-    readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number) => void;
+    readonly sign: (kind: FoeSign["kind"], on: FoeSign["on"], n?: number, to?: FoeSign["to"]) => void;
     /** It takes cards of his hand, by uid: in no pile of his, on its line in the page (`me.holds`), and his again as it is shut in or gets out. */
     readonly take: (cards: readonly number[]) => void;
     /** It gives back what it holds, or those named: to his hand, and past a full hand to his discard pile. */
@@ -133,6 +133,8 @@ export type Foe = {
   readonly pulls?: (x: FoeCtx, at: { readonly inCage: readonly number[]; readonly nth: number }) => void;
   /** The bars it asks for, which the plate by the bars shows while it is in the cage: at most `spare` past the push, or at least `wall` up. */
   readonly bars?: (hard: boolean) => BarsAsked;
+  /** How many of the bars up now count at a door while it is in the cage (rules.ts `barsCounting`). The least any thing in there asks for is what counts. */
+  readonly counts?: (x: FoeSelf) => number;
   /** How it gets out as a door shuts on the cage it is in, in the turn or at its end; null, and it is shut in. All are judged on the same bars, before any gets out. */
   readonly slips?: (x: FoeCtx, door: DoorAt) => OutKind | null;
   /** A door has shut without it, and it is still on the board. */

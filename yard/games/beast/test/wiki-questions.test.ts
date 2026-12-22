@@ -446,9 +446,9 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hiding-mark": {
     says: "fact",
-    shows: "The Thing in the Wall shows no move, and none after a card's Loud. A card aimed at it shows it. Found You! aimed at a moth shows the chair hiding in the crates.",
+    shows: "The chair hiding in the crates shows no move, and none after a card's Loud. A card aimed at it shows it. Found You! aimed at a moth shows it too.",
     plays: [
-      { setup: fight(room("padded"), { Wall: 1 }, [card("Hello", "hello"), card("Bed", "under_bed"), ...some(3, "Duck", "duck")]), script: [now(intent("Wall", "none")), play("Hello"), now(intent("Wall", "none")), play("Bed", "Wall"), now(intent("Wall", "Tap 3"))] },
+      { setup: fight(room("crates"), { M1: 1, M2: 2, Chair: 3 }, [card("Hello", "hello"), card("Bed", "under_bed"), ...some(3, "Duck", "duck")]), script: [now(intent("Chair", "none")), play("Hello"), now(intent("Chair", "none")), play("Bed", "Chair"), now(intent("Chair", "Roll Into 5"))] },
       { setup: fight(room("crates"), { M1: 1, M2: 2, Chair: 3 }, [card("Surprise", "surprise"), card("Found", "found_you"), ...some(3, "Duck", "duck")]), script: [play("Surprise", "M2"), now(intent("Chair", "none")), play("Found", "M1"), now(intent("Chair", "Roll Into 5"))] },
     ],
   },

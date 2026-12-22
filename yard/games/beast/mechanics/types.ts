@@ -903,11 +903,14 @@ export const OUT_KINDS = [
   "stepsOver",
   "pulled",
   "squeezed",
+  "stepsOut",
 ] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
 
 /** What else a thing does by a rule of its own, one a line; its words are in cage/foes/words.ts. */
 export const ACT_KINDS = [
+  "walksIn",
+  "rams",
   "cuts",
   "sits",
   "types",
@@ -938,6 +941,8 @@ export type FoeSign = {
   readonly on: { readonly thing: number } | { readonly card: number } | { readonly bars: number } | { readonly cell: number };
   /** The number that will happen. */
   readonly n?: number;
+  /** Whom it reaches, where it is on a card and lands on things: the barking on everything that hears the noise. By uid. */
+  readonly to?: readonly number[];
 };
 
 /** What the end of a turn did (2.5, 2.6), for tests and the forecast: the door's mark (null for an empty cage), who it shut in or let out, and the health paid. */
