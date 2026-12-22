@@ -5,7 +5,7 @@
 import { Container, Geometry, GlProgram, Mesh, Shader } from "pixi.js";
 import { DRAW, NIGHT } from "../skin.tsx";
 import type { Going } from "./parts.ts";
-import { rgb } from "./ink.ts";
+import { shares } from "./ink.ts";
 
 const COLS = 56;
 /** The rows of the sheet, in px from the rail at the train's largest size: the sky over it, the ground under. */
@@ -70,8 +70,8 @@ export class Light {
     this.lit = 0;
     this.root.visible = n > 0 || dark > 0.004;
     if (!this.root.visible) return;
-    const lamp = rgb(DRAW.lamp);
-    const night = rgb(NIGHT[g.act].foot).map((v) => v * 0.42);
+    const lamp = shares(DRAW.lamp);
+    const night = shares(NIGHT[g.act].foot).map((v) => v * 0.42);
     const { left, right } = g.view;
     let i = 0;
     let j = 0;

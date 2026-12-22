@@ -178,8 +178,8 @@ export function cowSheet(herd: HTMLCanvasElement): CowSheet {
   const read = canvas(HERD.w, HERD.h).getContext("2d", { willReadFrequently: true })!;
   read.drawImage(herd, 0, 0, HERD.w, HERD.h);
   const tone = (x: number, y: number): string => {
-    const [r, b, l] = read.getImageData(x, y, 1, 1).data;
-    return `rgb(${r}, ${b}, ${l})`;
+    const d = read.getImageData(x, y, 1, 1).data;
+    return `#${[d[0]!, d[1]!, d[2]!].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
   };
   COATS.forEach((coat, i) => {
     const cut = CUTS[coat.cut]!;

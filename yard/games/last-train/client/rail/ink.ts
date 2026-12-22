@@ -3,12 +3,12 @@
 import { Texture } from "pixi.js";
 
 /** An ink's red, green and blue, 0 to 1. */
-export const rgb = (ink: string): readonly [number, number, number] => {
+export const shares = (ink: string): readonly [number, number, number] => {
   const n = Number.parseInt(ink.slice(1), 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 /** An ink as a constant of a shader. */
-export const vec3 = (ink: string): string => `vec3(${rgb(ink).map((v) => v.toFixed(4)).join(", ")})`;
+export const vec3 = (ink: string): string => `vec3(${shares(ink).map((v) => v.toFixed(4)).join(", ")})`;
 
 const SIZE = 128;
 

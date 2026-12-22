@@ -10,6 +10,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { hash01 } from "../../../../packages/shell/src/stage/rig.ts";
 import type { Running } from "../scene.tsx";
+import { FIG } from "../shape.tsx";
 
 /** A foe's own place in the beat, so no two run in step. */
 export const saltOf = (who: FigureId): number => hash01(who, 11);
@@ -25,6 +26,47 @@ export type Load = { readonly card: number; readonly who: FigureId; readonly ali
 /** Every carriage on fire or with a cow aboard, front to back, and the cows in the cab, where none has a carriage to ride. */
 export type Aboard = { readonly loads: readonly Load[]; readonly cab: number };
 export const NOBODY: Aboard = { loads: [], cab: 0 };
+
+/** What rides the train as its rules keep it (mechanics `TrainState`): by card uid as text, and the cows in the cab. */
+export type Riding = { readonly alight: Readonly<Record<string, number>>; readonly cows: Readonly<Record<string, number>>; readonly cab: number };
+
+const less = (r: Readonly<Record<string, number>>, card: string): Readonly<Record<string, number>> => (r[card] === undefined ? r : Object.fromEntries(Object.entries(r).filter(([k]) => k !== card)));
+
+/** What rides it after the train tells `ev` of a card, `n` with it: the page plays a step event by event (engine.tsx `fold`). */
+export function ridingAfter(r: Riding, ev: string, card: number | undefined, n: number): Riding {
+  const k = String(card);
+  switch (ev) {
+    case "light":
+      return card === undefined ? r : { ...r, alight: { ...r.alight, [k]: n } };
+    case "cows":
+      return card === undefined ? r : { ...r, cows: { ...r.cows, [k]: (r.cows[k] ?? 0) + n } };
+    case "cab":
+      return { ...r, cab: r.cab + n };
+    // The next card coupled takes the cab's cows: it is told as `cows`, just after.
+    case "couple":
+      return { ...r, cab: 0 };
+    case "burnUp":
+    case "loose":
+    case "uncouple":
+    case "hook":
+    case "pull":
+      return { ...r, alight: less(r.alight, k), cows: less(r.cows, k) };
+    default:
+      return r;
+  }
+}
+
+/** What rides it as a turn starts: the end of the one before took a turn end off every fire, and no fire has more than two. */
+export const ridingNext = (r: Riding): Riding => ({ ...r, alight: Object.fromEntries(Object.keys(r.alight).map((k) => [k, 1])) });
+
+/** What rides each carriage, front to back, by the card on each flatcar. */
+export function aboardOf(cars: Readonly<Record<string, number>>, r: Riding): Aboard {
+  const loads = Object.entries(cars)
+    .map(([flatcar, card]): Load & { readonly at: number } => ({ at: Number(flatcar), card, who: FIG.car(Number(flatcar)), alight: r.alight[String(card)] ?? 0, cows: r.cows[String(card)] ?? 0 }))
+    .filter((l) => l.alight > 0 || l.cows > 0)
+    .sort((a, b) => a.at - b.at);
+  return { loads: loads.map(({ card, who, alight, cows }) => ({ card, who, alight, cows })), cab: r.cab };
+}
 /** What a scene says of it (scene.tsx `Running.aboard`), read. */
 export const aboardIn = (said: string | undefined): Aboard => (said === undefined ? NOBODY : (JSON.parse(said) as Aboard));
 
