@@ -20,8 +20,8 @@ const DRINK = cardId("a_very_good_drink");
 /** How far off he sits, a step a man a turn. */
 const STEPS = 6;
 /** What he puts in front of each of them when you make a fuss. */
-const SHIELD = 10;
-const SWING = 14;
+const SHIELD = 12;
+const SWING = 17;
 
 const swings = action("in_the_way", "You're in the Way", [attack(SWING)], "fist");
 const walks = until("hit", swings, action("walks_over_to_him", "Walks Over to Him", [advance(1)]));
@@ -35,7 +35,7 @@ const cards: readonly CardDef[] = [
 
 const people: readonly EnemyDef[] = [
   // Once Lund has changed his mind there is nobody to walk to but you.
-  { id: TALL_MAN, name: "Tall Man in Gray Gloves", acts: [3], role: "hitter", hp: 70, getsUp: GETS_UP, triggers: [], pattern: also(cycle([], [walks], [{ when: { swap: "stepFilled", step: SIGNED }, from: walks, to: swings }]), swings) },
+  { id: TALL_MAN, name: "Tall Man in Gray Gloves", acts: [3], role: "hitter", hp: 90, getsUp: GETS_UP, triggers: [], pattern: also(cycle([], [walks], [{ when: { swap: "stepFilled", step: SIGNED }, from: walks, to: swings }]), swings) },
   {
     id: LUND, name: "Caspar Lund", named: true, acts: [3], role: "hostage", hp: 40, untouchable: true, triggers: [], deals: { card: DRINK },
     traits: [{ id: "your_client", name: "Your client", says: "He's paying you, so you can't hit him. He pours you a drink as your turn starts." }],
@@ -54,7 +54,7 @@ export const clientWantsToGo: Fight = {
     waves: [],
     scene: { name: "The Penthouse", pattern: null },
     beats: inOrder(
-      step(SIGNED, "Read him what he signed", [symbols(7, "book", "lips")], { at: 0.3, pose: "book" }),
+      step(SIGNED, "Read him what he signed", [symbols(8, "book", "lips")], { at: 0.3, pose: "book" }),
       step("out_by_the_kitchen", "Out by the kitchen", [symbols(4, "boot", "key")], { at: 0.12, pose: "key", faces: "left", subject: { thing: "the kitchen door", at: 0.03 } }),
     ),
     optional: null,
