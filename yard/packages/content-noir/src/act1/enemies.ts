@@ -8,7 +8,7 @@
 import type { EnemyDef, Op } from "@yard/core";
 import { enemyId } from "@yard/core";
 import { BRUISE } from "../cards/junk.ts";
-import { SNEAKY_PETE } from "../cards/given.ts";
+import { SNEAKY_PETE } from "./cards.ts";
 import { action, advance, always, apply, attack, cycle, gainBlock, pick, player, rewrite, rewritten, self, summon, symbols } from "../dsl.ts";
 
 export const SEWER_RAT = enemyId("sewer_rat");

@@ -65,7 +65,7 @@ describe("rule 101 after the Act 1 boss", () => {
     expect(s.run.hp).toBe(35);
     expect(legalActions(G, s).some((l) => l.action.t === "takeRelic")).toBe(true);
   });
-  it("after the Act 1 boss's relic and rare card, rule 186 in one step: Act 1's closing, the heal between acts, Act 2's card and opening, then day 1's cold open", () => {
+  it("after the Act 1 boss's relic and rare card, rule 186 in one step: Act 1's closing, the heal between acts, Act 2's card and opening, then day 1's board", () => {
     let s = closeBoss();
     const relics = legalActions(G, s).filter((l) => l.action.t === "takeRelic");
     expect(relics.length).toBe(3);
@@ -79,12 +79,13 @@ describe("rule 101 after the Act 1 boss", () => {
     if (!r.ok) throw new Error("skipCard");
     expect(r.state.run.act).toBe(2);
     expect(r.state.run.day).toBe(1);
-    expect(r.state.screen.screen).toBe("encounter");
+    expect(r.state.screen.screen).toBe("board");
     expect(r.state.run.hp).toBe(r.state.run.maxHp);
     const events = flatEvents(r.events);
+    // The first heal is the card passed's own (rule 101); the second is the one between the acts.
     const order = events.filter((e) => ["leadGone", "actEnded", "hp", "actStarted", "day", "encounterStarted"].includes(e.e)).map((e) => e.e);
-    expect(order.filter((e) => e !== "leadGone")).toEqual(["actEnded", "hp", "actStarted", "day", "encounterStarted"]);
-    expect(order.indexOf("actEnded")).toBe(order.filter((e) => e === "leadGone").length);
+    expect(order.filter((e) => e !== "leadGone")).toEqual(["hp", "actEnded", "hp", "actStarted", "day"]);
+    expect(order.indexOf("actEnded")).toBe(1 + order.filter((e) => e === "leadGone").length);
     const ended = events.find((e) => e.e === "actEnded");
     expect(ended).toEqual({
       e: "actEnded",

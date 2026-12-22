@@ -1,4 +1,4 @@
-// The people a picture may show who are never in the fight, and the voices
+// Act 1's people: those a picture may show who are never in the fight, and the voices
 // that speak a line from out of it (rules 175, 184; encounter v2 2.6 and 6).
 // The owner, 2026-12-04: "If someone's mentioned in the background, like the
 // maid or the landlady, they should have slight animation ... while still being
@@ -24,7 +24,7 @@ export const SUPER = personId("super");
 export const MOTORMAN = personId("motorman");
 
 /** Story section 7 and the leads' text name them; the voices with no figure are named by what they are. */
-export const people: readonly PersonDef[] = [
+export const act1People: readonly PersonDef[] = [
   { id: BRIDGET, name: "Bridget" },
   { id: LANDLADY, name: "The landlady" },
   { id: LOTTIE, name: "Lottie Brandt" },

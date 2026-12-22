@@ -21,6 +21,7 @@ import {
   lastFreeDay,
   leadsGoCold,
   newLeadArrives,
+  openingDay,
   openingLeads,
   playCase,
   routeCase,
@@ -53,11 +54,12 @@ export function bossCase(game: Game, run: RunState): CaseId {
 }
 
 /**
- * Starts `run.day`: day 1 starts the cold open (act 1: run.coldOpen); day 12
- * starts the boss case (content BossDef by flags); in an act with a late case
- * (ActDef.lateCase, rule 107) day 11 starts it; every other day runs rule 115
- * (from day 3: leads past their last day go cold, then the day's new lead
- * arrives; day 2: the opening leads) and shows the board.
+ * Starts `run.day`: day 1 starts the cold open (act 1: run.coldOpen), or the
+ * board in an act that opens on it (ActDef.opensOn); day 12 starts the boss
+ * case (content BossDef by flags); in an act with a late case (ActDef.lateCase,
+ * rule 107) day 11 starts it; every other day runs rule 115 (the act's first
+ * board day: the opening leads; from the next: leads past their last day go
+ * cold, then the day's new lead arrives) and shows the board.
  */
 export function startDay(sim: Sim): void {
   const { game, state } = sim;
@@ -84,15 +86,16 @@ export function startDay(sim: Sim): void {
     if (next.length === 1 && hubOffers(game, run).length === 0 && !waitsAt(game, run, next[0]!)) travel(sim, next[0]!.id);
     return;
   }
-  if (run.day >= 3) leadsGoCold(sim);
-  if (run.day === 2) openingLeads(sim);
-  // Rule 114: one new lead on each of days 3 to 10, the last two free days having none.
-  else if (run.day >= 3 && run.day <= lastDay - 2) newLeadArrives(sim);
+  const opening = openingDay(game, run);
+  if (run.day > opening) leadsGoCold(sim);
+  if (run.day === opening) openingLeads(sim);
+  // Rule 114: one new lead on each day after it to day 10, the last two free days having none.
+  else if (run.day > opening && run.day <= lastDay - 2) newLeadArrives(sim);
   // Rule 192: as the last act's boss case starts, before its form is chosen (rule 107), a thin kit is topped up.
   if (run.day === lastDay) topUpKit(sim);
   sim.log.close();
   const late = actDef(game, run).lateCase;
-  if (run.day === 1) playCase(sim, coldOpen(game, run), false);
+  if (run.day < opening) playCase(sim, coldOpen(game, run), false);
   else if (run.day === lastDay) playCase(sim, bossCase(game, run), false);
   else if (run.day === lastDay - 1 && late !== undefined) playCase(sim, late, false);
   else {

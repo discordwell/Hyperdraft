@@ -71,19 +71,18 @@ export const HUB_CSS = `
 @keyframes ring { 0% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
 
 /* The map (§3). */
-.map-district { cursor: pointer; }
-.map-district:hover .d-edge, .map-district:focus-visible .d-edge { stroke: var(--spot); stroke-width: 0.004; }
-.d-edge { fill: transparent; stroke: color-mix(in srgb, var(--ink) 0%, transparent); stroke-width: 0.002; vector-effect: none; }
-.d-busy { fill: color-mix(in srgb, var(--spot) 16%, transparent); }
-.d-haze { fill: color-mix(in srgb, var(--ink) 55%, transparent); }
+.map-district { cursor: pointer; fill: transparent; }
+.map-dusk { fill: color-mix(in srgb, var(--ink) 58%, transparent); }
+.map-fog { fill: color-mix(in srgb, var(--paper) 9%, transparent); }
+.rain-streak { fill: none; stroke: color-mix(in srgb, var(--paper) 30%, transparent); stroke-width: 1.4; stroke-linecap: round; }
 .d-name { position: absolute; transform: translate(-50%, -50%); font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-sm); color: var(--paper); background: color-mix(in srgb, var(--ink) 72%, transparent); border: 2px solid transparent; padding: 1px 8px; cursor: pointer; white-space: nowrap; }
 .d-name:hover, .d-name:focus-visible { border-color: var(--spot); outline: none; }
-.d-name[data-hazed="true"] { opacity: 0.75; font-size: var(--fs-xs); }
+.d-name[data-dusk="true"] { opacity: 0.75; font-size: var(--fs-xs); }
 /* After the profile's first map a district's name shows only under the pointer or on focus (BUILD-WORDS W8). It takes no
    pointer while quiet, so pointing at the district (its polygon) is what shows it, and nothing flickers under the name. */
 .d-name[data-quiet="true"] { pointer-events: none; opacity: 0; }
 .d-name[data-quiet="true"][data-shown="true"], .d-name[data-quiet="true"]:focus-visible { opacity: 1; }
-.d-name[data-quiet="true"][data-hazed="true"][data-shown="true"] { opacity: 0.75; }
+.d-name[data-quiet="true"][data-dusk="true"][data-shown="true"] { opacity: 0.75; }
 /* The first map: each pin lifts once, in turn (W8), all done within the second an entrance has (the resize sweep reads
    a screen 1.2 s after it opens: a pin still lifting then stood elsewhere on a fresh page than after a resize). */
 .pin[data-lift="true"] { animation: pin-lift 0.6s ease-out 1 backwards; animation-delay: calc(min(var(--lift-i, 0), 4) * 90ms + 80ms); }
@@ -134,8 +133,6 @@ export const HUB_CSS = `
 .day-mark { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); letter-spacing: var(--track-display); font-size: var(--fs-md); color: var(--paper); background: var(--ink); padding: 2px 8px; border: var(--stroke-hair) solid var(--paper); white-space: nowrap; }
 .day-mark[data-day-mark="look"] { border-style: dashed; }
 .pop-shade { position: absolute; inset: 0; z-index: 5; background: color-mix(in srgb, var(--ink) 25%, transparent); border: 0; padding: 0; cursor: default; }
-.rain-field { position: absolute; inset: 0; pointer-events: none; background-image: repeating-linear-gradient(105deg, color-mix(in srgb, var(--paper) 0%, transparent) 0 9px, color-mix(in srgb, var(--paper) 16%, transparent) 9px 10px); }
-.fog-field { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 30% 60%, color-mix(in srgb, var(--paper) 26%, transparent), color-mix(in srgb, var(--paper) 0%, transparent) 60%); }
 
 /* A district (§3.4). */
 .district-head { position: absolute; left: 24px; display: flex; flex-direction: column; gap: 2px; background: color-mix(in srgb, var(--ink) 80%, transparent); padding: 8px 14px; }

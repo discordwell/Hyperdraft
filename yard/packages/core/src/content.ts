@@ -607,6 +607,12 @@ export type ActDef = {
    * no pool and is dealt to no later run. The first act's only.
    */
   readonly firstRun?: CaseId;
+  /**
+   * Rule 107: the lead that brings the act's first case to its board. With it the act starts on a choice: day 1 is a
+   * board day with this lead among its three, and day 2 brings a new lead as every later day does. Absent, day 1 starts
+   * the cold open. The owner, 2026-12-06 (BRIEF 5.14): "Right now it thrusts you after each act straight into a battle".
+   */
+  readonly opensOn?: LeadId;
   readonly boss: BossDef;
   /** Rule 120: day 4's new lead. */
   readonly midpoint: LeadId;
