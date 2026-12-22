@@ -175,6 +175,7 @@ export function checkCleared(es: EncSim): void {
 /** Rules 39 and 181: how a won encounter ended: with every step filled it was cracked, with a step left it was passed, as a case with no step always is (X4b). */
 export function wayOf(enc: EncounterState): EncounterWay | null {
   if (enc.outcome !== "victory") return null;
+  if (enc.unpaid === true) return "unpaid";
   const steps = progressSteps(enc.progress);
   return steps.length > 0 && steps.every((s) => s.filled) ? "cracked" : "passed";
 }

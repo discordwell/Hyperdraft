@@ -31,6 +31,7 @@ export * from "./engine/clone.ts";
 export * from "./engine/log.ts";
 export * from "./engine/lookup.ts";
 export * from "./engine/encounter.ts";
+export * from "./engine/answer.ts";
 export * from "./engine/down.ts";
 export * from "./engine/favors.ts";
 export * from "./engine/turn.ts";
