@@ -16,10 +16,13 @@ import { RunScreen, STUDY_K, faceScaleAt } from "./parts.tsx";
 
 type Work = NonNullable<StudyView["does"]>;
 
-const WORK: Record<Work, { readonly head: (n: number) => string; readonly press: string }> = {
-  upgrade: { head: (n) => (n === 1 ? "MAKE A CARD BETTER" : `MAKE ${n} CARDS BETTER`), press: "Upgrade" },
-  remove: { head: (n) => (n === 1 ? "LOSE A CARD" : `LOSE ${n} CARDS`), press: "Take out" },
-  copy: { head: (n) => (n === 1 ? "A SECOND ONE, OF ANY CARD" : `A SECOND ONE, OF ${n} CARDS`), press: "Make another" },
+const cards = (n: number, held: boolean): string => `${n === 1 ? "A CARD" : `${n} CARDS`}${held ? " YOU STILL HELD" : ""}`;
+
+/** Each kind of work by how many cards it takes and which: any of the deck's, or `held`, those still in your hand as the case closed. */
+const WORK: Record<Work, { readonly head: (n: number, held: boolean) => string; readonly press: string }> = {
+  upgrade: { head: (n, held) => `MAKE ${cards(n, held)} BETTER`, press: "Upgrade" },
+  remove: { head: (n, held) => `LOSE ${cards(n, held)}`, press: "Take out" },
+  copy: { head: (n, held) => `A SECOND ONE, OF ${n === 1 && !held ? "ANY CARD" : cards(n, held)}`, press: "Make another" },
   letGo: { head: () => "THREE CAN OWE YOU. LET ONE GO", press: "Let go of" },
 };
 
@@ -49,7 +52,7 @@ export function PaidWork(props: { readonly frame: Frame }) {
       <div className="col" style={{ position: "absolute", inset: 0, gap: 0 }}>
         <header className="row study-head" data-paid-work={does}>
           <h1 className="display" style={{ fontSize: "var(--fs-xl)", margin: 0 }}>
-            {words.head(s.left)}
+            {words.head(s.left, s.held === true)}
           </h1>
           <span style={{ flex: 1 }} />
           {done !== null && (

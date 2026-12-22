@@ -3,6 +3,8 @@
 // Nothing here animates: hover and focus are cuts, and every motion of a game
 // event comes from the effects layer on the replay's clock.
 
+import { PAYS } from "../shared/layout/encounter.ts";
+
 export const ENCOUNTER_CSS = `
 /* A case no lead card named: its name over the first frame as the hand is dealt (BUILD-WORDS W3), on a band of ink
    across the stage so it reads on any picture. A cut in and a cut out, as every hover here is. */
@@ -44,8 +46,8 @@ export const ENCOUNTER_CSS = `
 .enc-rule:empty { display: none; }
 .enc-pays { display: inline-flex; align-items: center; gap: 0.4em; font-family: var(--font-body); color: var(--paper); }
 .enc-pays .fact { color: var(--paper); --cut: var(--panel); }
-.enc-pays-list { position: absolute; left: 0; display: flex; flex-direction: column; gap: calc(3 * var(--u)); padding: calc(6 * var(--u)) calc(11 * var(--u)); background: var(--panel); border-radius: calc(4 * var(--u)); width: max-content; pointer-events: none; }
-.enc-pays-list .enc-pays { justify-content: space-between; }
+.enc-pays-list { position: absolute; left: 0; display: flex; flex-direction: column; gap: calc(${PAYS.gap} * var(--u)); padding: calc(${PAYS.pad} * var(--u)) calc(11 * var(--u)); background: var(--panel); border-radius: calc(4 * var(--u)); width: max-content; pointer-events: none; }
+.enc-pays-list .enc-pays { justify-content: space-between; height: calc(${PAYS.line} * var(--u)); }
 .enc-pays-list .enc-pays-way { margin-right: auto; padding-right: 0.5em; }
 .enc-pays[data-pays="not"] { opacity: 0.5; }
 .enc-pays[data-pays="now"] .enc-pays-way { color: var(--spot-on-ink); font-weight: 700; }

@@ -72,7 +72,7 @@ import { hasEnergyPool, unusedParts } from "./chassis.ts";
 import { economyValue } from "./run/economy.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
-import { goalsOf, partsOf } from "./parts.ts";
+import { arrivalOf, goalsOf, partsOf } from "./parts.ts";
 import { beatLine, peopleIn, placeAt, stepLine, stepStaging, waitingSlots, waveMark } from "./stage.ts";
 import { defaultTuning, namedTuningOf } from "./tunings.ts";
 
@@ -851,7 +851,7 @@ export type FenceView = {
  * "letGo": which of those who owe you one goes (RunView.favors). `paid`: a case paid the work, so it takes no day.
  */
 /** `back`: finishing before a card is made better goes back to the stop's choices (StudyScreen.back); absent otherwise. */
-export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly paid?: true };
+export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[]; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly paid?: true; /** Only the cards still in the hand as the case closed. */ readonly held?: true };
 /** `ending`: a won run's ending, the pictures the last act's ending chose (run-whole.md R9); empty when lost or none. */
 export type OverView = { readonly view: "over"; readonly result: "won" | "lost"; readonly ending: readonly EndingPanel[] };
 
@@ -1235,12 +1235,12 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
   for (const e of events) {
     if (e.e !== "arrived") continue;
     const at = comes.findIndex((a) => a.enemy === e.def);
-    if (at === -1) comes.push({ enemy: e.def, name: enemyDef(game.content, e.def).name, count: 1 });
-    else comes[at] = { ...comes[at]!, count: comes[at]!.count + 1 };
+    if (at === -1) comes.push(arrivalOf(game, e.def, 1));
+    else comes[at] = arrivalOf(game, e.def, comes[at]!.count + 1);
   }
   if (comes.length === 0) return null;
   const again = events.some((e) => e.e === "waveIn" && e.why === "again");
-  return { then: again ? "again" : "next", comes, text: `${comeInText({ game }, comes)}${again ? " again" : ""}` };
+  return { then: again ? "again" : "next", comes, text: `${comeInText(comes)}${again ? " again" : ""}` };
 }
 
 /** The flags a case's close sets only when it is passed by fighting (an `if` on the `passed` condition, rule 181). */
@@ -1285,6 +1285,18 @@ function closingSays(es: EncSim, ends: StepKey): { readonly fall: { readonly key
     fall: { key: ends, says: `When it fills, ${others ? "everybody else runs and " : ""}the case closes.${again ? ` ${name} gets up once, unless every other step is done first.` : ""}` },
     rest: again && left.length === 1 ? { key: left[0]!.key, says: `Once it fills, ${name.replace(/^The /, "the ")} stays down when beaten.` } : null,
   };
+}
+
+/**
+ * What a hard case's step says of the man it asks for while he gets up from every beating (engine/down.ts `staysDown`): it
+ * fills with him on the floor, once nothing but beating people is left. Null for one who stays down, or whose fall ends the case.
+ */
+function risesSays(es: EncSim, step: StepDef): string | null {
+  const goal = step.goals[0];
+  if (step.goals.length > 1 || goal.goal !== "defeat" || typeof goal.enemy !== "string" || es.enc.tier === "normal") return null;
+  if (!mayGetUp(es, goal.enemy) || fallEnds(es, goal.enemy)) return null;
+  const open = progressSteps(es.enc.progress).filter((s) => !s.filled);
+  return open.every((s) => s.def.goals.some((g) => g.goal === "defeat")) ? null : `${enemyDef(es.game.content, goal.enemy).name} gets up again until every other step is done.`;
 }
 
 /** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */
@@ -1482,7 +1494,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         filled: s.filled,
         ...(s.over === true ? { over: true as const } : {}),
         ...(s.def.life === undefined ? {} : { life: { ...s.def.life, name: enemyDef(game.content, s.def.life.enemy).name, risen: enemyDef(game.content, s.def.life.rises).name, left: lifeLeft(es, s), lost: s.lost === true } }),
-        onFill: s.filled ? onFill(s.key, s.def.onFill) : closing?.fall.key === s.key ? closing.fall.says : closing?.rest?.key === s.key ? [onFill(s.key, s.def.onFill), closing.rest.says].filter((x) => x !== null).join(" ") : onFill(s.key, s.def.onFill),
+        onFill: s.filled ? onFill(s.key, s.def.onFill) : closing?.fall.key === s.key ? closing.fall.says : closing?.rest?.key === s.key ? [onFill(s.key, s.def.onFill), closing.rest.says].filter((x) => x !== null).join(" ") : [risesSays(es, s.def), onFill(s.key, s.def.onFill)].filter((x) => x !== null).join(" ") || null,
         onFillParts: onFillParts(s.key, s.def.onFill),
         ...(piece === undefined ? {} : { piece: kitPieceView(piece) }),
         ...(s.startedBy === undefined ? {} : { startedBy: s.startedBy.map((src) => startName(game, es.run, src)) }),
@@ -1777,7 +1789,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const symbols = faceSymbols(def, tier).map((x) => (wilds.has(x) ? "wild" : x));
         return [cardViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, uid, def, tier, symbols)];
       });
-      return { view: "study", left: screen.left, upgrades, ...(screen.back === true ? { back: true } : {}), ...(screen.does === undefined ? {} : { does: screen.does }), ...(screen.then === undefined ? {} : { paid: true }) };
+      return { view: "study", left: screen.left, upgrades, ...(screen.back === true ? { back: true } : {}), ...(screen.does === undefined ? {} : { does: screen.does }), ...(screen.then === undefined ? {} : { paid: true }), ...(screen.of === undefined ? {} : { held: true }) };
     }
     case "over":
       return { view: "over", result: screen.result, ending: screen.result === "won" ? endingPanels(game, run) : [] };
