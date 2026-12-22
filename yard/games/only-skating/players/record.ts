@@ -377,7 +377,7 @@ export function neutralGame(game: Game): Game {
   return { ...game, content: { ...game.content, enemies: enemies as unknown as Game["content"]["enemies"], cases: cases as unknown as Game["content"]["cases"] } };
 }
 
-/** The state with her marks of the parties gone (grabbed, roped, whistled, sand, the mark, tricks seized), the spot's bonus back and every foe's Block off. */
+/** The state with her marks of the parties gone (grabbed, roped, whistled, sand, the mark, heckled, tricks seized or framed), the spot's bonus back and every foe's Block off. */
 export function neutralState(state: GameState): GameState {
   const s = cloneState(state);
   if (s.screen.screen !== "encounter") return s;
@@ -388,6 +388,8 @@ export function neutralState(state: GameState): GameState {
     line.whistled = false;
     line.sand = 0;
     line.marked = false;
+    line.heckled = false;
+    line.cards = line.cards.map(({ framed: _framed, ...c }) => c);
     line.seized = [];
     line.spot = { ...line.spot, bonus: true };
   }

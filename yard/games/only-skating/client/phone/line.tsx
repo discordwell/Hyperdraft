@@ -130,7 +130,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const open = v.cards.length > 0;
   const points = pointsOf(v);
   const times = lineTimes(v);
-  const named = props.cards.map((c) => `${c.name} +${c.points}`).join(", ");
+  const named = props.cards.map((c) => `${c.name} +${c.points}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ");
   const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks${times === 1 ? "" : `, times ${figure(times)} (${partsSaid(partsOf(v))})`}, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${v.counter === null ? "" : ` ${v.counter}`}`;
   // The line's points are the line's own words, not an anchor of their own: every other cell of the row is one, so a hold
   // on the row opened a cell's words and never "Your line" (T7 r5, the verifier's finding 1: a hold on the line opened
@@ -139,7 +139,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const lineTerm = terms !== null && terms.byId.has(TERM.line);
   const tip = useTip({
     title: open ? `Your line: ${points}` : "Your line",
-    line: open ? `${pointsLine} ${ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or end your turn and ride on." : "End your turn and ride on."}` : "Every card you play goes in here. Nothing hits until you land it.",
+    line: open ? `${pointsLine} ${ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn."}` : "Every card you play goes in here. Nothing hits until you land it.",
     ...(lineTerm ? { more: { label: "More", go: () => openWiki(termPage(TERM.line)) } } : {}),
   });
   const lift = (e: ReactPointerEvent<HTMLElement>) => {

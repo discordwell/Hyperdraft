@@ -7,7 +7,7 @@
 // played by a click (Pressure Flip, LN503, LN508; a card with a foe is held in test/hand.test.tsx, on a copy of the pack
 // where one takes a foe); the line dragged rings every foe it can land on (LN503); each landing mark's claims are what
 // the engine's own step does, and a landing of four of a kind wears the word Ultimate (LN509); each thing of the line
-// anchors its term (LN496, LN606); the sticker says "End turn", the ride by its glyph with a line open, and is drawn off
+// anchors its term (LN496, LN606); the sticker says "Ride on" and what that takes, and is drawn off
 // with why while she cannot ride; every glyph the fight draws is one the look draws, and a foe's hit is its party's
 // want. Run from yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/fight.test.tsx
@@ -31,7 +31,7 @@ import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight, foe } from "../../content/keys.ts";
 import { edit, endTurn, fightOf, read } from "../../test/helpers/fight.ts";
-import { AIMED_LOOK, AIM_LINE, PLAY_LINE, clickOnCard, clickPlay, playAt, playsOf, putsBack } from "../fight.tsx";
+import { AIMED_LOOK, AIM_LINE, PLAY_LINE, clickOnCard, freePlay, playAt, playsOf, putsBack } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
@@ -347,6 +347,14 @@ describe("the fight's gestures", () => {
         const m = page(state, size);
         for (const l of legal) {
           const g = gestures(l, engine.observe(state));
+          // A click that needs one before it (a card picked up, then the stage) is drawn once that one is done.
+          const via = g.kind === "click" ? (g.via ?? []) : [];
+          for (const sel of via) expect(drawn(m, sel), `${l.key}: ${sel} at ${size.join("x")}`).toBe(true);
+          if (via.length > 0) {
+            const up = page(state, size, (store) => store.send({ kind: "local", msg: { t: "aim", card: l.action.card as number } }));
+            for (const at of g.kind === "click" ? [g.at] : []) expect(drawn(up, at), `${l.key}: ${at} at ${size.join("x")}`).toBe(true);
+            continue;
+          }
           const at = g.kind === "drag" ? [g.from, g.to] : g.kind === "click" ? [g.at] : [];
           for (const sel of at) expect(drawn(m, sel), `${l.key}: ${sel} at ${size.join("x")}`).toBe(true);
         }
@@ -354,7 +362,7 @@ describe("the fight's gestures", () => {
     }
   });
 
-  it("drags a landing from the line onto its foe, clicks a card with no foe, and presses the sticker for a ride", () => {
+  it("drags a landing from the line onto its foe, clicks a card with no foe and then the stage, and presses the sticker for a ride", () => {
     const s = troopersWithALine();
     const obs = engine.observe(s);
     let clicked = 0;
@@ -363,7 +371,7 @@ describe("the fight's gestures", () => {
       if (l.key.startsWith("endTurn:land:")) expect(g).toEqual({ kind: "drag", from: SEL.control(CONTROL.line), to: SEL.drop(DROP.foe(Number(l.key.split(":")[2]))) });
       else if (l.key === END.ride) expect(g).toEqual({ kind: "click", at: SEL.control(CONTROL.endTurn) });
       else if (l.action.t === "play" && l.action.target === null) {
-        expect(g).toEqual({ kind: "click", at: SEL.handCard(l.action.card as number) });
+        expect(g).toEqual({ kind: "click", at: SEL.control(CONTROL.playHere), via: [SEL.handCard(l.action.card as number)] });
         clicked++;
       }
     }
@@ -378,22 +386,25 @@ describe("a card with no foe", () => {
   const hand: readonly CardKey[] = ["pressure_flip", "ollie", "ollie", "brace", "boneless"];
   const withFlip = (): GameState => lay(fightOf(game, fight("a1-orders"), [...STARTER, "pressure_flip"]), hand, []);
 
-  it("plays Pressure Flip by a click on it and by a drag onto the stage, its click its gesture", () => {
+  // The owner, 2026-12-12 (BRIEF 5.99): "sometimes I will click on a card and I don't actually want to play it". So one
+  // click never spends a card, and the stage takes it on the next.
+  it("picks Pressure Flip up on a click, and plays it on a click on the stage or a drag there", () => {
     const s = withFlip();
     const uid = uidInHand(s, "pressure_flip");
     const legal = engine.legal(engine.observe(s));
     const plays = playsOf(legal, uid);
     expect(plays.map((p) => p.target)).toEqual([null]);
     const key = plays[0]!.key;
-    // A mouse's click on it plays it at once; a drop on the stage, or on a foe's place, plays it too.
-    expect(clickPlay(plays)).toBe(key);
-    expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, plays })).toEqual({ t: "play", key });
+    expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, plays })).toEqual({ t: "pick" });
+    expect(freePlay(plays)).toBe(key);
     expect(playAt(plays, DROP.stage)).toBe(key);
-    // Its gesture is the click, on the card the page draws, which says so.
     const g = gestures(legal.find((l) => l.key === key)!, engine.observe(s));
-    expect(g).toEqual({ kind: "click", at: SEL.handCard(uid) });
+    expect(g).toEqual({ kind: "click", at: SEL.control(CONTROL.playHere), via: [SEL.handCard(uid)] });
+    // The page draws the card, which says so, and the stage takes a click only while the card is up.
     const m = page(s, [1440, 900]);
     expect(drawn(m, SEL.handCard(uid))).toBe(true);
+    expect(drawn(m, SEL.control(CONTROL.playHere))).toBe(false);
+    expect(drawn(page(s, [1440, 900], (store) => store.send({ kind: "local", msg: { t: "aim", card: uid } })), SEL.control(CONTROL.playHere))).toBe(true);
     expect(tagsWith(m, "data-tip-line").map((t) => t.value)).toContain(PLAY_LINE);
     // The play takes it out of the hand and puts a flip on the bar.
     const r = engine.step(s, key);
@@ -403,13 +414,13 @@ describe("a card with no foe", () => {
 
   // The fight unit, 2026-12-20: a press that lifted a card into a drag and let it go back over its own slot was a click
   // on it, and played the card that had just sprung back.
-  it("plays nothing on a click that ends a drag, and a finger's tap on a fanned card's spine shows the card first and never plays it", () => {
+  it("plays nothing on a click that ends a drag, and a finger's tap on a fanned card's spine shows the card first", () => {
     const plays = [{ key: "play:9" as never, target: null }];
     expect(clickOnCard({ lifted: true, touch: false, spine: false, aimed: false, plays })).toEqual({ t: "none" });
     expect(clickOnCard({ lifted: false, touch: true, spine: true, aimed: false, plays })).toEqual({ t: "show" });
-    expect(clickOnCard({ lifted: false, touch: true, spine: true, aimed: true, plays })).toEqual({ t: "none" });
-    // A tap on a whole card plays it, as a click does.
-    expect(clickOnCard({ lifted: false, touch: true, spine: false, aimed: false, plays })).toEqual({ t: "play", key: "play:9" });
+    expect(clickOnCard({ lifted: false, touch: true, spine: true, aimed: true, plays })).toEqual({ t: "pick" });
+    // A tap on a whole card picks it up, as a click does.
+    expect(clickOnCard({ lifted: false, touch: true, spine: false, aimed: false, plays })).toEqual({ t: "pick" });
     // A card with nothing to play does nothing; one with a foe is picked up, and put back by its next click.
     expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, plays: [] })).toEqual({ t: "none" });
     expect(clickOnCard({ lifted: false, touch: false, spine: false, aimed: false, plays: [{ key: "play:9:e1" as never, target: 1 }] })).toEqual({ t: "pick" });
@@ -502,6 +513,34 @@ describe("a landing mark", () => {
     expect(tagsWith(page(troopers()), "data-land")).toEqual([]);
   });
 
+  it("says what the landing leaves its foe at, which is where the step leaves it", () => {
+    for (const hp of [1, 18, 200]) {
+      const s = edit(game, troopersWithALine(), (es) => {
+        for (const e of es.enc.enemies) e.hp = hp;
+      });
+      const says = tagsWith(page(s), "data-leaves").map((t) => Number(t.value));
+      const foes = read(game, s).enc.enemies;
+      expect(says).toHaveLength(foes.length);
+      foes.forEach((e, i) => {
+        const r = engine.step(s, turnOf(s)!.ends.find((x) => x.foe === e.uid)!.key);
+        if (!r.ok) throw new Error(r.reason);
+        const o = engine.observe(r.state);
+        const after = o.screen.view === "encounter" ? o.screen.enemies.find((x) => x.uid === e.uid) : undefined;
+        expect(says[i], `foe ${e.uid} at ${hp}`).toBe(after?.hp ?? 0);
+      });
+    }
+  });
+
+  it("is lit once nothing is left to play, so a hand spent leaves the turn's two ends to see", () => {
+    const s = troopersWithALine();
+    expect(tagsWith(page(s), "data-ready")).toEqual([]);
+    const spent = edit(game, s, (es) => {
+      es.enc.player.energy = 0;
+    });
+    expect(engine.legal(engine.observe(spent)).some((l) => l.key.startsWith("play:"))).toBe(false);
+    expect(tagsWith(page(spent), "data-ready")).toHaveLength(tagsWith(page(spent), "data-land").length);
+  });
+
   // LN503 (2026-12-19): the screen shows where a thing held can go. The line held in a drag rings every foe it can land on.
   it("rings every foe the line can land on while the line is dragged, and none at rest", () => {
     const s = troopersWithALine();
@@ -574,28 +613,23 @@ describe("the sticker", () => {
     return { tag: t.tag, words: m.slice(at, m.indexOf("</button>", at)).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() };
   };
 
-  // 2026-12-15 (T7 r1 p1, the rules looker's found 4; L61-dress): it read "Ride on" with a line open, which two of three
-  // cold readers did not take for the end of the turn. It keeps its plain words, the ride drawn beside them by its glyph.
-  it('says "End turn" with a line open or none, carrying that end, the ride drawn by its glyph', () => {
-    const m = page(troopersWithALine());
-    const open = sticker(m);
-    expect(open.words).toBe("End turn");
-    expect(open.tag).toContain(`data-action-key="${END.ride}"`);
-    const at = m.indexOf(open.tag);
-    expect(m.slice(at, m.indexOf("</button>", at))).toContain('data-glyph="ride"');
-    const empty = sticker(page(troopers()));
-    expect(empty.words).toBe("End turn");
-    // With nothing in the line she can only stay on, which is the ride (2.1).
-    expect(empty.tag).toContain(`data-action-key="${END.ride}"`);
-    const none = page(troopers());
-    const from = none.indexOf(empty.tag);
-    expect(none.slice(from, none.indexOf("</button>", from))).not.toContain('data-glyph="ride"');
+  it("says Ride on with a line open or none, and what riding on takes off her, as the step does", () => {
+    for (const s of [troopersWithALine(), troopers()]) {
+      const ride = turnOf(s)!.ends.find((e) => e.key === END.ride)!;
+      const drawn = sticker(page(s));
+      expect(ride.after!.takes).toBeGreaterThan(0);
+      expect(drawn.words).toBe(`Ride on −${ride.after!.takes}`);
+      expect(drawn.tag).toContain(`data-action-key="${END.ride}"`);
+      const r = engine.step(s, END.ride);
+      if (!r.ok) throw new Error(r.reason);
+      expect(engine.observe(s).run.hp - engine.observe(r.state).run.hp).toBe(ride.after!.takes);
+    }
   });
 
   it("is drawn off, with why, while she cannot ride with a line open", () => {
     const s = grabbed();
     const t = sticker(page(s));
-    expect(t.words).toBe("End turn");
+    expect(t.words).toBe("Ride on");
     expect(t.tag).toContain("disabled");
     expect(t.tag).not.toContain("data-action-key");
     expect(t.tag).toContain(`data-tip-line="${turnOf(s)!.noRide!}"`);
