@@ -32,7 +32,7 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
-  holds: { stage: false, why: "rules text written beside its effect" },
+  side: { is: "advice", why: "rules text written beside its effect" },
   stages: ["A1", "A3"],
   plants: ["engine.card-text-authored", "engine.relic-words-stale"],
   async run(game, ctx): Promise<Verdict> {
