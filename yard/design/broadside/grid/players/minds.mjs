@@ -39,7 +39,7 @@ export function plans(rules, state, n, rnd) {
 
 /** How long until the last order under way has happened, so far as a player waits for it. */
 const lag = (seen) => Math.min(SIGHT, Math.max(1, ...(seen.me.orders ?? []).map((o) => o.in)));
-const hulls = (rules, s) => rules.see(s).foes.reduce((a, f) => a + f.hull, 0);
+export const hulls = (rules, s) => rules.see(s).foes.reduce((a, f) => a + f.hull, 0);
 
 /** Ends the turn, and `ends - 1` more without another order: what that did to her, who hit her at each end, and where each left her. */
 export function comes(rules, state, ends) {
@@ -66,7 +66,7 @@ export function worth(rules, state, theirs) {
   return (100 * seen.me.hull) / seen.me.hullMax - (100 * left) / theirs - 6 * seen.foes.length + (20 * total(seen.me.shields)) / seen.me.hullMax + 2 * total(seen.me.ready) - 0.5 * seen.turn;
 }
 
-const best = (list, score) => { let top = null, most = -Infinity; for (const p of list) { const v = score(p); if (v > most) { most = v; top = p; } } return top; };
+export const best = (list, score) => { let top = null, most = -Infinity; for (const p of list) { const v = score(p); if (v > most) { most = v; top = p; } } return top; };
 
 /** How many ends pass before an order to the helm given now has happened; when none can be given, before what is under way has. */
 function reach(rules, state) {
@@ -104,7 +104,7 @@ function three(rules, state, theirs, rnd) {
 }
 
 /** The same plan without what it would be better without: a side fired at nothing, a shield raised for nobody. The helm stays as it is. */
-function tidy(rules, state, keys, score) {
+export function tidy(rules, state, keys, score) {
   const helm = new Set(rules.legal(state).filter((a) => a.kind === 'helm').map((a) => a.key));
   // What can no longer be pressed once something before it is left out goes with it.
   const blank = new Set();
@@ -154,7 +154,6 @@ export function take(rules, state, had) {
  * A dull player sees as far as its own orders reach and no further, so that it plays its dull plan well.
  */
 export function plan(rules, who, state, { theirs, rnd }) {
-  const grid = rules.GRID;
   const known = rules.guess ? rules.guess(state, Math.floor(rnd() * 1e9)) : state;
   const choose = (from, n, score) => tidy(rules, from, best(plans(rules, from, n, rnd), (p) => score(p.state)).keys, score);
   const after = (ends) => (s) => worth(rules, comes(rules, s, ends).state, theirs);
@@ -165,24 +164,45 @@ export function plan(rules, who, state, { theirs, rnd }) {
   // Eight plans, and what each has done by the end of the next turn.
   if (who === 'HIM') return { keys: choose(known, 8, after(2)) };
   if (who === 'NOW') return { keys: choose(rules.now(known), 24, after(1)) };
-  const start = middle(grid, rules.see(known).me.cells), afloat = hulls(rules, known);
-  const slow = reach(rules, known), ends = Math.max(1, who === 'HIDE' && slow > 0 ? slow + 1 : slow);
+  const see = judge(rules, who, known);
+  return { keys: choose(known, 24, (s) => see(s).score) };
+}
+
+/**
+ * How a dull player looks at a turn it could make: state (its orders given, 'end' not yet pressed) -> { score, sign }. It takes the
+ * highest score. `sign` is the one thing its name says, higher for more of it: hit less, nearer to the seat behind, moved less, farther away.
+ */
+export function judge(rules, who, state) {
+  const grid = rules.GRID;
+  if (who === 'NOW') {
+    // For NOW the state has to come from now(): it is weighed after one end, as if everything had happened by then.
+    const theirs = hulls(rules, state) || 1;
+    return (s) => { const v = worth(rules, comes(rules, s, 1).state, theirs); return { score: v, sign: v }; };
+  }
+  const start = middle(grid, rules.see(state).me.cells), afloat = hulls(rules, state);
+  const slow = reach(rules, state), ends = Math.max(1, who === 'HIDE' && slow > 0 ? slow + 1 : slow);
+  const sign = {
+    HIDE: ({ taken }) => -taken,
+    TAIL: ({ seen }) => -behind(grid, seen),
+    PARK: ({ seen }) => -far(start, middle(grid, seen.me.cells)),
+    RUN: ({ seen }) => Math.min(12, ...seen.foes.map((f) => gap(grid, seen.me.cells, f.cells))) + (seen.small ?? []).filter((s) => s.mine).length,
+  }[who];
   const score = {
     // The square that takes least, and of those the one that hits most. It waits one end more, to see what her new place takes.
-    HIDE: ({ dealt, taken }) => dealt - 3 * taken,
+    HIDE: ({ dealt, sign }) => dealt + 3 * sign,
     // Behind somebody, nose to its stern, and stays there.
-    TAIL: ({ dealt, taken, seen }) => -4 * behind(grid, seen) + dealt / 4 - taken / 8,
+    TAIL: ({ dealt, taken, sign }) => 4 * sign + dealt / 4 - taken / 8,
     // Where she is, with her shields up.
-    PARK: ({ dealt, taken, seen }) => -4 * far(start, middle(grid, seen.me.cells)) + total(seen.me.shields) / 2 + dealt / 4 - taken / 4,
+    PARK: ({ dealt, taken, sign, seen }) => 4 * sign + total(seen.me.shields) / 2 + dealt / 4 - taken / 4,
     // Away from them, with something of hers in their way.
-    RUN: ({ dealt, taken, seen }) => 3 * Math.min(12, ...seen.foes.map((f) => gap(grid, seen.me.cells, f.cells))) + 4 * (seen.small ?? []).filter((s) => s.mine).length + dealt / 4 - taken / 2,
+    RUN: ({ dealt, taken, sign, seen }) => 3 * sign + (seen.small ?? []).filter((s) => s.mine).length + dealt / 4 - taken / 2,
   }[who];
-  return {
-    keys: choose(known, 24, (s) => {
-      const r = comes(rules, s, ends);
-      const over = rules.over(r.state), last = rules.see(r.state);
-      // A loaded side is worth keeping for a shot that hits.
-      return over === 'won' ? 1e6 : over === 'lost' ? -1e6 : score({ taken: r.taken, dealt: afloat - hulls(rules, r.state), seen: last }) + total(last.me.ready) / 2;
-    }),
+  return (s) => {
+    const r = comes(rules, s, ends);
+    const over = rules.over(r.state), seen = rules.see(r.state);
+    const at = { taken: r.taken, dealt: afloat - hulls(rules, r.state), seen };
+    at.sign = sign(at);
+    // A loaded side is worth keeping for a shot that hits.
+    return { sign: at.sign, score: over === 'won' ? 1e6 : over === 'lost' ? -1e6 : score(at) + total(seen.me.ready) / 2 };
   };
 }

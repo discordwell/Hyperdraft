@@ -3,6 +3,9 @@
 Plain modules, no page, no names of a world. States are plain JSON. `sample.mjs` is the smallest fight built on them, and it
 already gives what `../players` asks for: copy it, then throw its fight away.
 
+**What the players say of the sample (400 fights each): too soft.** Whoever looks three turns ahead wins 99 in 100, but hiding wins 90, fleeing 88 and staying put 84,
+so where to be hardly matters in it. Make your foes hit harder or last longer than these, and run the table again.
+
     node --test test.mjs                                     what a player could see go wrong, on squares and hexes
     node ../players/table.mjs sample.mjs                     the players on the sample
 
