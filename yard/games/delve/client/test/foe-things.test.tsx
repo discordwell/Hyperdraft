@@ -68,6 +68,11 @@ describe("what the foes have on the course", () => {
     expect(seen(c, none, [{ foe: 8, kind: "pick", on: { block: 1 }, n: 12 }]).map((t) => t[0])).toEqual(["crawler", "crawler"]);
   });
 
+  it("has a Miner's pick behind the wall he digs under, so the wall's health is read over it", () => {
+    expect(seen(course([{ uid: 8, ask: "household", at: 1, mines: 5 }]))).toEqual([["pick", 1, "behind"]]);
+    expect(seen(course([{ uid: 8, ask: "household", at: 1, mines: "next" }]))).toEqual([["pick", 1, "front"]]);
+  });
+
   it("lays a stone on the block it is on, from where it lands in the foes' turn to where a card breaks it in the Work", () => {
     const c = course([], [block(0), block(1, { stone: true })]);
     expect(seen(c)).toEqual([["stone", 1, "front"]]);

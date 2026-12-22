@@ -108,7 +108,7 @@ describe("a move that her row changes", () => {
 
 // 2026-12-22, asked for Act 3's rooms that cost nothing: what a foe does there is "shown on the block or the foe before Work".
 describe("the King's Miner's pick under her wall, on the page before Work", () => {
-  const miner = (turn: number) => laid([{ key: "household" }], [null, { stands: { kind: "wall", tier: 4, health: 40 } }], { len: 6, before: (es, c) => { es.enc.turn = turn; Object.assign(c, { place: "hall" }); } });
+  const miner = (turn: number, first: "cairn" | null = null) => laid([{ key: "household" }], [first, { stands: { kind: "wall", tier: 4, health: 40 } }], { len: 6, before: (es, c) => { es.enc.turn = turn; Object.assign(c, { place: "hall" }); } });
 
   it("has its number on the wall's block and says why the wall is no help", () => {
     const s = miner(2);
@@ -117,6 +117,11 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
       ["Dug under", "The Miner's pick comes up from under your wall, which does not meet it."],
       ["Pick", "The Miner's pick fires on block 2 for 18."],
     ]);
+  });
+
+  // Regression (2026-12-22, seen on a phone): a wall that fires has marks of its own over it, and in their row the pick's 16 was squeezed to 1.
+  it("keeps its whole number in a phone's row of marks", () => {
+    expect(/data-marks-at="1".*?(<span data-sign="pick"[^>]*>)/s.exec(render(miner(2, "cairn"), "phone"))?.[1]).toContain("flex-shrink:0");
   });
 
   it("is said on his plate the turn before", () => {

@@ -1,8 +1,9 @@
 // The King's Miner (2026-12-22): the one nearest Wren lays his pick on a free block as each of her turns starts. It
 // fires at her in her own Work as a Pick laid there would fire, so what raises her cards raises it, and that is his whole
-// turn. The Miners behind him make their moves. In the Old Country he digs under her thickest wall every third turn, the
-// second first: one wall laid on turn one took his every blow, and half the fights he opens cost nothing (as asked:
-// "one thing its foes do that changes what she lays on turn two or three").
+// turn. The Miners behind him make their moves. In the Old Country he digs under her thickest wall on her second turn:
+// one wall laid on turn one took his every blow, and half the fights at the Keystone, in the Horn Hall and at the
+// Fountain cost nothing (as asked: "one thing its foes do that changes what she lays on turn two or three"). Once a
+// fight: every third turn set no more fights asking, and took 3 more health from the long ones (18 fights, Hard).
 
 import { MINERS_PICK } from "../../../content/act3/foes.ts";
 import { onEither } from "../../../content/hard.ts";
@@ -13,9 +14,7 @@ import type { Foe, FoeCtx } from "./foe.ts";
 const MOVE = "Pick";
 /** Where he lays it, by turns, from 0. */
 const PLACES: readonly number[] = [3, 2, 4];
-/** Which of them is under her thickest wall in the Old Country, where one stands. */
-const UNDER = 1;
-const digsUnder = ({ c }: FoeCtx, turn: number): boolean => c.place === "hall" && (turn - 1) % PLACES.length === UNDER;
+const digsUnder = ({ c }: FoeCtx, turn: number): boolean => c.place === "hall" && turn === 2;
 
 /** The free block nearest `want`, the one further right of two as near; null for none. */
 function nearest(want: number, free: readonly number[]): number | null {
@@ -39,7 +38,7 @@ export const household: Foe = {
   says: () => "He lays his pick on your course. It strikes you in your Work, and what raises your cards raises it.",
   more: [
     "The King's Miner nearest Wren lays it as the fight opens and as each foes' turn ends: on block 4, then block 3, then block 5, by turns, or on the nearest block that is free. No card can be laid there while he stands.",
-    "In the Old Country he digs under a wall of yours in place of block 3, so on turn 2, turn 5 and every third turn after. It is the wall with the most health as your turn starts, of two alike the one further right. His pick strikes as the Work comes to that block, and that wall does not meet it: your Guard so far does, and every other wall. With no wall standing it is block 3.",
+    "In the Old Country he digs under a wall of yours on turn 2, once a fight. It is the wall with the most health as your turn starts, of two alike the one further right. His pick strikes as the Work comes to that block, and that wall does not meet it: your Guard so far does, and every other wall. With no wall standing it is block 3.",
     `It fires when the Work comes to its block, for ${from[0]} and ${tier[0]} more a tier, at most ${most[0]} in one Work; on Hard for ${from[1]} and ${tier[1]} more a tier, at most ${most[1]} in one Work. Your Guard so far meets it, then the walls standing by then.`,
     "It gains what a Pick laid there would gain, and a card that has the next one fire twice doubles it, up to the same most. It is no edge of yours, so Temper lifts it and does not count it.",
     "That is all he does that turn. Felled or stilled before the Work comes to it, it does not fire. The Miners behind him make their moves. Of two who came in together, the second opened further on in the order of his moves.",

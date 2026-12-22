@@ -53,9 +53,9 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
       // The crack it comes up through, gone once it is up: the stone it leaves lies there.
       case "delver":
         return done(f.uid, "bursts") ? [] : [{ key, thing: "crack", block: at, layer: "front", from: "face", x: .5, y: .12, ...(cracks === undefined ? {} : { opens: true }) }];
-      // It is out of the block once it has struck.
+      // It is out of the block once it has struck. Under a wall it is behind it, so the wall's health is read over it.
       case "household":
-        return done(f.uid, "pick") ? [] : [{ key, thing: "pick", block: at, layer: "front", from: "face", x: .4, y: .2 }];
+        return done(f.uid, "pick") ? [] : [{ key, thing: "pick", block: at, layer: typeof f.mines === "number" ? "behind" : "front", from: "face", x: .4, y: .2 }];
       default:
         return [];
     }

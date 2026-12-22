@@ -19,7 +19,7 @@ import { asShown, foeFight, headOf, press, stateOfFoe } from "./helpers/foe-figh
 const MINER = { key: "household" } as const;
 const fight = (row: Row, opts: { readonly hard?: boolean; readonly foes?: readonly FoePut[] } = {}) => foeFight(opts.foes ?? [MINER], row, { hard: opts.hard !== false, len: 6 });
 type Said = { readonly signs: readonly { readonly kind: string; readonly on: object; readonly n?: number }[] };
-/** The row as given in the Old Country, where he digs under a wall every third turn, the second first. */
+/** The row as given in the Old Country, where he digs under a wall on her second turn. */
 const hall = (row: Row, turn = 2, foes: readonly FoePut[] = [MINER]) =>
   foeFight(foes, row, { hard: true, len: 6, before: (es, c) => { es.enc.turn = turn; Object.assign(c, { place: "hall" }); } });
 const picks = (t: Said) => t.signs.filter((s) => s.kind === "pick").map((s) => [(s.on as { block: number }).block + 1, s.n]);
@@ -118,7 +118,7 @@ describe("the King's Miner lays his pick on her course", () => {
   });
 
   // 2026-12-22, asked for Act 3's rooms that cost nothing: "one thing its foes do that changes what she lays on turn two or three".
-  describe("in the Old Country he digs under a wall of hers every third turn, the second first", () => {
+  describe("in the Old Country he digs under a wall of hers on her second turn, and on no other", () => {
     const thick = { stands: { kind: "wall", tier: 4, health: 60 } } as const, thin = { stands: { kind: "wall", health: 9 } } as const;
     const his = (f: ReturnType<typeof hall>) => { const me = stateOfFoe(f.s, f.foes[0]!); return [me?.at, me?.mines]; };
 
@@ -133,9 +133,9 @@ describe("the King's Miner lays his pick on her course", () => {
       expect(asShown(hall([null, thick, thin])).lost, "a thin wall beside it").toBe(9);
     });
 
-    it("the turn before he says so, and on the turns between he lays it on a free block, which every wall meets", () => {
+    it("the turn before he says so, and on every other turn he lays it on a free block, which every wall meets", () => {
       let f = hall([null, thick], 1);
-      for (const [turn, at, mines] of [[1, 3, "next"], [2, 1, f.uids[1]], [3, 4, undefined], [4, 3, "next"], [5, 1, f.uids[1]]] as const) {
+      for (const [turn, at, mines] of [[1, 3, "next"], [2, 1, f.uids[1]], [3, 4, undefined], [4, 3, undefined], [5, 2, undefined]] as const) {
         expect(his(f), `turn ${turn}`).toEqual([at, mines]);
         if (mines === "next") expect(hasOf(read(f.s, game), courseIn(f.s, game), f.foes[0]!)).toBe("Next turn he digs under your thickest wall.");
         const t = asShown({ ...f, payload: "" });
