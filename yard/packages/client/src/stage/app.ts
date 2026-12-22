@@ -22,7 +22,7 @@ import type { Timeline } from "../shared/timeline/timeline.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Stance } from "./actors.ts";
 import { ActorView, depthOf, inRow, paintingFile } from "./actors.ts";
-import { repaintedFrom, type DirectorEnv, type Who } from "./director.ts";
+import { repaintedFrom, type DirectorEnv, type Rig, type Who } from "./director.ts";
 import { StageDriver } from "./driver.ts";
 import type { Spot } from "./effects.ts";
 import { FxLayer, inkFill, paperFlash } from "./effects.ts";
@@ -109,6 +109,8 @@ export type StageProbe = {
     readonly value: number;
     readonly alpha: number;
     readonly rim: number;
+    /** Whether he stands in the dark still, a shape of the cast's: his own body is on its way. */
+    readonly coming: boolean;
     /** The figure's box as drawn now, on the canvas; null until it loads. */
     readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
     /** The opening it is seen through and drawn clipped to (a way's, the cab's window), on the canvas, as drawn; or null. */
@@ -599,7 +601,7 @@ export class StageApp {
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
       const depth = depthOf(s.ground, r.clip !== null, scene.floor, r.who === lamp, t < r.homing, r.role === "boss" || r.role === "elite") - LYING_BEHIND * s.lie;
       const height = r.height * (inRow(r) ? rowK : 1);
-      const solid = city && r.kind === "fighter" && hasBody(artIdOf(r.id));
+      const solid = this.solid(r);
       const upright = city ? v.stance(r, s, solid ? (file) => bodyState(file) === "ready" : undefined) : null;
       const stance = upright === null || s.lie === 0 ? upright : { ...upright, x: upright.x - height * LYING_SHIFT * s.lie, y: upright.y - height * LYING_THICK * s.lie, sx: upright.sx * (1 - LYING_NARROW * s.lie), turn: upright.turn + s.lie * LYING_TURN };
       if (solid) v.askBodies((file, feet) => void this.track(loadBody(file, feet)));
@@ -703,6 +705,11 @@ export class StageApp {
     return this.idleNow;
   }
 
+  /** Whether he fights as a body of his own (body.ts), in the 3D fight. */
+  private solid(r: Rig): boolean {
+    return this.cinema != null && r.kind === "fighter" && hasBody(artIdOf(r.id));
+  }
+
   /** What the stage shows now, for the test hooks (`window.__yardStage` under ?hooks=1). */
   probe(): StageProbe {
     const t = this.driver.time.now();
@@ -724,7 +731,7 @@ export class StageApp {
         const crown = c === null ? null : { x: Math.round(c.x * 10) / 10, y: Math.round(c.y * 10) / 10 };
         const e = view?.tip(s, r) ?? null;
         const tip = e === null ? null : { x: Math.round(e.x * 10) / 10, y: Math.round(e.y * 10) / 10 };
-        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, skew: s.skew, rise: s.body === null ? 0 : s.body.rise * (spot?.height ?? r.height), ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, clip: view?.clipped() === true ? r.clip : null, face: r.face, top: Math.round(r.feetY - (spot?.height ?? 0)), head, crown, tip, step: typeof r.who === "number" ? d.stepOut(r.who) : 0 };
+        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, skew: s.skew, rise: s.body === null ? 0 : s.body.rise * (spot?.height ?? r.height), ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, coming: this.solid(r) && bodyState(paintingFile(r.id, r.role, "idle")) === "coming", box, clip: view?.clipped() === true ? r.clip : null, face: r.face, top: Math.round(r.feetY - (spot?.height ?? 0)), head, crown, tip, step: typeof r.who === "number" ? d.stepOut(r.who) : 0 };
       }),
       fx: d.fx.filter((f) => t >= f.t0 && (f.kind === "iris" || t < f.t1)).map((f) => f.kind),
       marks: this.fx.marks(),

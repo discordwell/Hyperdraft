@@ -10,6 +10,7 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir } from "@yard/content-noir";
 import { hashed } from "../src/shared/assets/carried.ts";
+import "../src/shared/assets/drawings.ts";
 import { artBase, artStatus, catalogRow, initAssets, resolveAsset } from "../src/shared/assets/resolve.ts";
 import { skin } from "../src/shared/theme/skin.ts";
 import { carried } from "./carry.ts";
