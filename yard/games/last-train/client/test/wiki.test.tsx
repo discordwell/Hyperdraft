@@ -13,6 +13,7 @@ import { game } from "../../content/index.ts";
 import { terms } from "../../wiki/terms.ts";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
+import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
 import { termPages } from "../../../../packages/shell/src/wiki/search.ts";
 import client from "../index.tsx";
 import { faceOf, pageObs } from "../shape.tsx";
@@ -155,6 +156,24 @@ describe("the ask box", () => {
           expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);
         }
     expect(asked).toBeGreaterThan(500);
+  });
+
+  // Regression (2026-12-22): a foe answered with its health alone, and only by its whole name ("Repossessor", "Model T-Bone").
+  it("answers of a foe by the short of its name, with every move it makes", () => {
+    const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
+    for (const [kind, ...asked] of [
+      ["yard_bull", "What does the bull do?", "how do I beat the yard bull"],
+      ["rail_gang", "what does the gang do"],
+      ["repo_man", "What does the repo man do?"],
+      ["brand_inspector", "How much health does the inspector have?"],
+      ["hangman", "How do I beat the hangman?"],
+      ["town_model", "what does the model t do"],
+    ] as const)
+      for (const q of asked) {
+        const a = answerLocal(q, file, compiled);
+        expect([q, a.pages[0], a.named], q).toEqual([q, `e:${kind}`, true]);
+        if (!q.includes("health")) for (const move of game.content.enemies[kind as keyof typeof game.content.enemies]!.pattern.actions) expect(a.answer).toContain(`\n${move.name}: `);
+      }
   });
 });
 

@@ -938,5 +938,14 @@ export const terms: GameTerms = {
     [`t:${T.boss}`]: ["end of the line", "end of the act", "next act", "final boss", "last boss"],
     [`t:${T.health}`]: ["hp", "life", "hit points", "die", "dying", "game over", "lose the run"],
     "u:train.end": ["win a fight", "beat a fight", "fight end", "win the fight"],
+    // A foe by the short of its name, as a player asks of it. The Devil has none: the wiki keeps the last act to itself.
+    "e:yard_bull": ["bull", "the bull"],
+    "e:rail_gang": ["gang", "the gang"],
+    "e:committee_man": ["committee"],
+    "e:repo_man": ["repo man", "repo"],
+    "e:brand_inspector": ["inspector", "the inspector"],
+    "e:hangman": ["hangman"],
+    "e:company_town": ["the town"],
+    "e:town_model": ["model t", "t-bone", "t bone"],
   },
 };

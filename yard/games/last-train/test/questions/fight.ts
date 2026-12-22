@@ -106,6 +106,22 @@ function orderOf(line: string, turns: number): string[] {
   const round = names(/moves go in order: (.+), then round again\.$/.exec(line)?.[1] ?? /does the same every turn: (.+)\.$/.exec(line)?.[1]);
   return Array.from({ length: turns }, (_, i) => opener[i] ?? round[(i - opener.length) % round.length]!);
 }
+
+/** Seven turns of a fight: every foe's moves come in the order its hover's line gives (behaviour.ts `foeOrder`). */
+function keepsItsOrder(room: FightKey): void {
+  const kinds = ROOMS[room];
+  let s = buildExampleState(game, fightOf(room, Object.fromEntries(kinds.map((k, i) => [`${k}${i}`, i + 1])), spare(15)));
+  s = { ...s, run: { ...s.run, hp: 999, maxHp: 999 } };
+  const seen = kinds.map((): string[] => []);
+  for (let turn = 0; turn < 7; turn++) {
+    const { screen } = observe(game, s);
+    if (screen.view !== "encounter") throw new Error(`${room} ended on turn ${turn}`);
+    screen.enemies.slice(0, kinds.length).forEach((e, i) => seen[i]!.push(e.intent!.name));
+    s = take(s, "endTurn:").state;
+  }
+  kinds.forEach((k, i) => expect(orderOf(foeOrder(game, game.content.enemies[foe(k)]!), 7), `${room}: ${k}`).toEqual(seen[i]));
+}
+
 /** The state as the foes have acted, before the next turn starts. */
 const after = (...checks: Extract<Step, { readonly afterEnemyTurn: unknown }>["afterEnemyTurn"]): Step => ({ afterEnemyTurn: checks });
 /** The Cinders in the draw pile and the hand. */
@@ -751,21 +767,7 @@ export const PROOFS: Proofs = {
   "intent-order": {
     says: "fact",
     shows: "Every fight of the first two acts for seven turns: each foe's moves come in the order the line of its hover and its page gives.",
-    run: () => {
-      for (const room of FIGHT_KEYS.filter((k) => FIGHTS[k].act < 3)) {
-        const kinds = ROOMS[room];
-        let s = buildExampleState(game, fightOf(room, Object.fromEntries(kinds.map((k, i) => [`${k}${i}`, i + 1])), spare(15)));
-        s = { ...s, run: { ...s.run, hp: 999, maxHp: 999 } };
-        const seen = kinds.map((): string[] => []);
-        for (let turn = 0; turn < 7; turn++) {
-          const { screen } = observe(game, s);
-          if (screen.view !== "encounter") throw new Error(`${room} ended on turn ${turn}`);
-          screen.enemies.slice(0, kinds.length).forEach((e, i) => seen[i]!.push(e.intent!.name));
-          s = take(s, "endTurn:").state;
-        }
-        kinds.forEach((k, i) => expect(orderOf(foeOrder(game, game.content.enemies[foe(k)]!), 7), `${room}: ${k}`).toEqual(seen[i]));
-      }
-    },
+    run: () => FIGHT_KEYS.filter((k) => FIGHTS[k].act < 3).forEach(keepsItsOrder),
   },
   "intent-arrow": {
     says: "fact",
@@ -1424,6 +1426,11 @@ export const PROOFS: Proofs = {
           expect(stops.filter((x) => x.to.some((to) => row.get(to) !== x.row + 1) || (x.to.length === 0 && x.row !== 11))).toEqual([]);
         }
     },
+  },
+  "boss-last": {
+    says: "fact",
+    shows: "The last boss's moves come for seven turns in the order the line of its hover gives.",
+    run: () => FIGHT_KEYS.filter((k) => FIGHTS[k].act === 3 && FIGHTS[k].tier === "boss").forEach(keepsItsOrder),
   },
   "fight-win": {
     says: "fact",
