@@ -112,6 +112,24 @@ describe("the chance of having met a thing, by hand", () => {
     near(along(p, "relic:shop0").seen, [0, 1 / 3]);
   });
 
+  // Regression (2026-12-22): Delve! and The Beast draw what was offered and left last (core `Economy.leftLast`), and the
+  // plan told 53 in a hundred of a boss's trophy that 60 runs in a hundred were offered.
+  it("a thing he left comes again only once the others run out, and a shop may sell it all the same", () => {
+    const relics = things("relic", "common", 8);
+    const three: Offer = { how: "choose", draws: [{ pool: "all", times: 3 }] };
+    const p = plan({
+      things: relics, pools: { all: all(relics, { leaves: "left" }) },
+      stops: [{ id: "boss", name: "Boss", as: "boss", offers: [three] }, { id: "shop", name: "Shop", as: "shop", offers: [{ how: "buy", draws: [{ pool: "all" }] }] }],
+      acts: [act(["boss", "boss", "boss"])],
+    });
+    near(along(p, "relic:common0").free, [3 / 8, 6 / 8, 1]);
+    // One of the three is his, and any of the other seven may stand in the shop, which marks none as left.
+    near(along({ ...p, acts: [act(["boss", "shop", "boss"])] }, "relic:common0").seen, [3 / 8, 3 / 8 + (5 / 8) * (1 / 7), 3 / 8 + (5 / 8) * (1 / 7 + (6 / 7) * (3 / 5))]);
+    // Of four, three are laid out and one is taken: the fourth comes next, and the two he left beside it.
+    const four = { ...p, things: relics.slice(0, 4), pools: { all: all(relics.slice(0, 4), { leaves: "left" }) } };
+    near(along({ ...four, acts: [act(["boss", "boss"])] }, "relic:common0").free, [3 / 4, 1]);
+  });
+
   it("nobody asks twice until all have asked", () => {
     const people = things("person", "", 9);
     const p = plan({ things: people, pools: { all: all(people, { leaves: "seen" }) }, stops: [{ id: "boat", name: "Lifeboat", as: "other", offers: [{ how: "choose", draws: [{ pool: "all", times: 3 }] }] }], acts: [act(["boat", "boat", "boat", "boat"])] });
@@ -155,12 +173,18 @@ function dealt(p: RunPlan): Deal {
     const had = new Set<string>();
     const took: string[] = [];
     const shown = new Set<string>();
+    const passed = new Set<string>();
     const luck = new Map(Object.entries(p.luck ?? {}).map(([k, l]) => [k, l.start]));
-    const one = (d: Draw, act: number, laid: readonly string[]): string | null => {
+    const one = (d: Draw, act: number, laid: readonly string[], sold: boolean): string | null => {
       const pool = p.pools[d.pool]!;
       const may = pool.holds.filter((h) => !laid.includes(h.id) && (h.acts?.includes(act + 1) ?? true));
       let left = may.filter((h) => !(pool.leaves === "owned" ? had : pool.leaves === "seen" ? shown : new Set()).has(h.id));
       if (left.length === 0 && pool.leaves === "seen") left = may;
+      if (pool.leaves === "left") {
+        const others = may.filter((h) => !had.has(h.id));
+        const fresh = others.filter((h) => !passed.has(h.id));
+        left = sold || fresh.length === 0 ? others : fresh;
+      }
       if (left.length === 0) return null;
       if (d.odds !== undefined) {
         const l = d.luck === undefined ? undefined : p.luck![d.luck]!;
@@ -200,12 +224,13 @@ function dealt(p: RunPlan): Deal {
           let at = roll() * groups.reduce((a, g) => a + g.n, 0);
           draws[draws.length - 1] = { ...draws.at(-1)!, pool: groups.find((g) => (at -= g.n) < 0)!.k };
         }
-        for (const d of draws) laid.push(...[one(d, act, laid)].filter((x) => x !== null));
+        for (const d of draws) laid.push(...[one(d, act, laid, o.how === "buy")].filter((x) => x !== null));
         laid.forEach((x) => shown.add(x));
         if (o.how === "buy") sale.push(...laid);
         else free.push(...laid);
         const got = o.how === "given" ? laid : o.how === "buy" ? [] : Array.from({ length: Math.min(o.take ?? 1, laid.length) }, () => laid.splice(pick(laid.length), 1)[0]!);
         got.forEach((x) => (had.add(x), took.push(x)));
+        if (o.how !== "buy") laid.forEach((x) => passed.add(x));
       }
       return { free, sale };
     };
@@ -257,6 +282,13 @@ describe("the chance of having met a thing, against runs rolled out of the same 
     const got = held(full, dealt(full));
     expect(got.apart).toEqual([]);
     expect(got.widest).toBeLessThan(1);
+  });
+
+  it("agrees where what he left is drawn last", () => {
+    const pools = Object.fromEntries(Object.entries(full.pools).map(([k, p]): [string, Pool] => [k, p.leaves === "owned" ? { ...p, leaves: "left" } : p]));
+    const last = { ...full, pools };
+    expect(held(last, dealt(last)).apart).toEqual([]);
+    expect(held(full, dealt(last)).apart).not.toEqual([]);
   });
 
   it("agrees where a pool is all seen and begins again, and where no foe stands twice", () => {
