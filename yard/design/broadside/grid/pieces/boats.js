@@ -50,6 +50,13 @@ const DO = {
   strike(p, { at: end } = {}) { const a = { ...p.at0 }, T1 = 0.4; sound('torpedo', p); return { len: 1.3, end: { sunk: true }, f: (t) => { const q = clamp(t / T1); put(p, { x: lerp(a.x, end[0], q * q), z: lerp(a.z, end[1], q * q), turn: Math.hypot(end[0] - a.x, end[1] - a.z) > 4 ? Math.atan2(end[1] - a.z, end[0] - a.x) : a.turn, run: 1, hide: q >= 1 }); if (q >= 1 && !p.burst) { p.burst = true; prick(V(end[0], 14, end[1]), p.it.light, 1.5) } } } },
   /** her shot fell on it and was too small */
   hit(p, { from = [p.at0.x + S, p.at0.z] } = {}) { const a = p.at0, d = Math.atan2(a.z - from[1], a.x - from[0]); sound('crack', p); return { len: 0.9, end: {}, f: (t) => { const k = Math.exp(-t * 5); put(p, { x: a.x + Math.cos(d) * 6 * k * smooth(0, 0.05, t), z: a.z + Math.sin(d) * 6 * k * smooth(0, 0.05, t), roll: 0.5 * k * Math.sin(t * 16), warm: 1.2 * Math.exp(-t * 7), dark: t < 0.4 && Math.sin(t * 55) > 0 ? 1 : 0 }) } } },
+  /** Her shot was big enough: it burns out from one end and falls apart. */
+  sink(p) { const l = p.it.light; sound('break', p); prick(V(p.position.x, 12, p.position.z), l, 2.6); strew(p, 16, 95); return { len: 1.0, end: { sunk: true }, f: (t) => put(p, { gone: smooth(0.05, 0.95, t), warm: 1.6 * Math.exp(-t * 4), roll: 0.7 * smooth(0, 1, t), dark: 1 }) } },
+  /** She came over it. at: where she comes from, so that it goes down away from her */
+  smash(p, { at: from = [p.at0.x + S, p.at0.z] } = {}) {
+    const a = { ...p.at0 }, d = Math.atan2(a.z - from[1], a.x - from[0]), way = Math.sin(d - a.turn) < 0 ? -1 : 1, T1 = 0.55; sound('break', p); sound('crack', p, 0.12); prick(V(a.x, 10, a.z), p.it.light, 1.4); strew(p, 34, 170, d)
+    return { len: T1, end: { sunk: true }, f: (t) => { const q = clamp(t / T1); put(p, { x: a.x + Math.cos(d) * 16 * quick(q), z: a.z + Math.sin(d) * 16 * quick(q), y: -10 * q * q, roll: way * 1.5 * quick(q), dark: 1, gone: smooth(0.35, 1, q) }) } }
+  },
   /** in and under way: a newcomer, or a torpedo out of its boat */
   launch(p, { from, to } = {}) { const T1 = 0.6, h = Math.atan2(to[1] - from[1], to[0] - from[0]); sound(p.kind === 'torpedo' ? 'torpedo' : 'dart', p); return { len: T1, end: { x: to[0], z: to[1] }, f: (t) => { const e = quick(t / T1); put(p, { x: lerp(from[0], to[0], e), z: lerp(from[1], to[1], e), turn: lerp(h, h + wrap(p.at0.turn - h), smooth(0.3, 1, e)), run: 1 - e }) } } },
 }
@@ -58,13 +65,26 @@ const GUN = { toll: { n: 1, from: [7, 3], high: 14, w: 1.5 }, chaser: { n: 2, fr
 export function play(p, motion, o = {}) { if (!DO[motion]) return Promise.resolve(); return p.queue = p.queue.then(() => new Promise((done) => { p.act = { ...DO[motion](p, o), t0: null, done } })) }
 function step(p) { const a = p.act; if (!a) return put(p); a.t0 ??= clock; const t = clock - a.t0; if (t < a.len && !a.over) return a.f(t); p.act = null; Object.assign(p.at0, a.end); put(p); a.done() }
 
+// ---------------------------------------------------------------- what is left of them
+/** Plates that fly out, slide, and lie on the ice for a while; and the ice there is broken. way: the side they mostly fly to. */
+const strew = (p, n, far, way = null) => left.push({ t0: clock, x: p.position.x, z: p.position.z, n, far, way, seed: p.seed, tone: p.it.light.lamp, big: size * (p.it.long ?? 30) / 30 })
+const M4 = new T.Matrix4(), E = new T.Euler(), Q = new T.Quaternion(), LAST = 7
+function strewn(e) {
+  const t = clock - e.t0; if (t > LAST) return false; const fade = 1 - smooth(LAST - 2, LAST, t)
+  for (let i = 0; i < e.n && bits.count < 400; i++) {
+    const r = (k) => rnd(i * 1.7 + e.seed, k), a = e.way === null ? r(1) * 6.283 : e.way + (r(1) - 0.5) * 4.4, d = e.far * (0.15 + 0.85 * r(2)) * quick(t / (0.7 + 0.8 * r(3))), up = Math.max(0, 40 * r(4) * bump(t / (0.4 + 0.5 * r(5)))), spin = 9 * (r(6) - 0.5) * quick(t / 1.3), k = (2.2 + 5.5 * r(7) ** 2) * e.big * fade
+    bits.setMatrixAt(bits.count, M4.compose(V(e.x + Math.cos(a) * d, 1.5 + up, e.z + Math.sin(a) * d), Q.setFromEuler(E.set(up > 0 ? spin : 0.15 * (r(8) - 0.5), a + spin, up > 0 ? spin * 0.6 : 0)), V(k, k, k * (0.5 + 0.5 * r(9))))); bits.setColorAt(bits.count++, tint.get('plate') ?? tint.set('plate', new T.Color('#8fa3bd')).get('plate'))
+  }
+  mark(e.x, e.z, 34 * e.big, 30 * e.big, e.seed, FLOE, 0, e.seed, e.tone, 0.9 * fade); return true
+}
+
 // ---------------------------------------------------------------- one picture
 const pricks = [], prick = (w, l, k = 1) => pricks.push({ w, l, k, t0: clock })
 export function frame(camera, seconds, she = null) {
   const dt = clamp(seconds - clock, 0, 0.1); clock = seconds; her = she; sunAt(V().copy(sun.position).sub(sun.target.position).normalize()); light.begin(); sea.k = 0; bits.count = 0
   for (const p of all) { step(p); if (p.parent) lie(p, dt) }
-  shots = shots.filter(fly); for (let i = pricks.length; i--;) if (!pricked(pricks[i])) pricks.splice(i, 1)
-  light.end(seconds); sea.end(seconds); bits.instanceMatrix.needsUpdate = true; bits.visible = bits.count > 0
+  shots = shots.filter(fly); left = left.filter(strewn); for (let i = pricks.length; i--;) if (!pricked(pricks[i])) pricks.splice(i, 1)
+  light.end(seconds); sea.end(seconds); bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true; bits.visible = bits.count > 0
 }
 const mark = (x, z, l, w, a, kind, more, seed, c, k) => { if (k > 0.004) sea.put([x, z, l, w], [a, kind, more, seed], [...rgb(c), k]) }
 /** its lamps and its drives, and what it does to the ice */
