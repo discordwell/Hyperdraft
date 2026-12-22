@@ -320,11 +320,14 @@ function Times(props: { readonly line: LineView }) {
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
 export type Stamp = { readonly glyph: GlyphName; readonly says: string | null };
 
-/** Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. */
-export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number }) {
+/**
+ * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: its
+ * number alone, beside the cost, where a covered card on a phone shows no name and has what it does down its whole height.
+ */
+export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number; readonly brief?: boolean }) {
   return (
     <span data-stale="" aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
-      <Glyph name={props.stamp.glyph} size={18} />
+      {(props.brief !== true || props.stamp.says === null) && <Glyph name={props.stamp.glyph} size={18} />}
       {props.stamp.says}
     </span>
   );
