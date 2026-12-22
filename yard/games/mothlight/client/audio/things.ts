@@ -39,6 +39,12 @@ export const THINGS = {
     embers(s, 0.02, 0.62, 30, 0.8);
     s.tone({ type: "sine", freq: 150, to: 90, at: 0, dur: 0.2, attack: 0.02, peak: 0.16 });
   }),
+  // The turn handed over: the tiller let go against its rest, and the water taking the boat.
+  "turn.over": fx("ui", 520, 0, 2, (s) => {
+    s.modal(0, [{ f: s.vary(392, 0.03), decay: 0.07, amp: 0.5 }, { f: 1010, decay: 0.035, amp: 0.26 }, { f: 1730, decay: 0.02, amp: 0.14 }]);
+    s.burst({ at: 0, dur: 0.03, type: "bandpass", freq: 1500, q: 0.8, attack: 0.0008, peak: 0.6 });
+    s.burst({ at: 0.03, dur: 0.42, type: "bandpass", freq: 1100, to: 420, q: 0.8, attack: 0.07, peak: 0.42 });
+  }),
   "card.shuffle": fx("ui", 520, -4, 2, (s) => {
     s.grains({ at: 0, span: 0.36, count: 22, dur: [0.01, 0.024], freq: [1100, 2400], q: 1.1, db: [-6, 0], accel: 0.8 });
     paper(s, 0.32, 0.14, 900, 1500, 0.7);
@@ -115,7 +121,7 @@ export const THINGS = {
   ),
   "fight.hard": fx("effects", 2400, -4, 1, (s) =>
     room(s, 1.8, 1000, -7, (d) => {
-      thud(d, 0, 56, 0.9, 0.8);
+      thud(d, 0, 78, 0.8, 0.8);
       slosh(d, 0, 1.3, 420, 1000, 1.3, 9);
       warmth(d, 0.05, hz("D2"), 0.3, 2.1, 0.5);
       warmth(d, 0.05, hz("D3"), 0.3, 2.0, 0.4);

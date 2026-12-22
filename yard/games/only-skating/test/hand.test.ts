@@ -20,7 +20,7 @@ function lineOfTricks(tricks: number, plain = 0, hp = 900): GameState {
     const l = lineOf(es)!;
     l.cards = Object.values(es.run.deck).slice(0, tricks + plain).map((c, i) => ({ uid: c.uid as number, key: "ollie", tier: 0, points: 3, plain: i >= tricks, put: emptyBar() }));
     l.trickPoints = 3 * tricks;
-    for (const e of es.enc.enemies) { e.hp = hp; e.maxHp = 900; }
+    for (const e of es.enc.enemies) Object.assign(e, { hp, maxHp: 900 });
     es.enc.waves = [];
   });
 }

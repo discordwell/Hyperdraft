@@ -1,5 +1,7 @@
 # Delve!: the build of 22 December 2026, 07:20 (ebfc43dcd), read by 07:45
 
+It stands for 9d2388baa too, hosted at 08:15: of 49 runs of both builds on the same seeds 42 came out alike to the last card and point of health, 6 of the others ended the same way, and 34 of 41 were won where it was 33. Caught Out still stands still on seed 2000150.
+
 - **This build is much easier than the one of 06:14 (08fe50136), and it is the game, not the player.** With cards drawn at random a quick test player won 55 of 100 runs, and 26 of the same 100 before (sure). With its own picks the strongest won 53 of 58 and 36 of 51 before; the player with a person's habits (takes every gift and every hard fight, improves cards rather than rests) 48 of 57 and 38 of 58.
 - **On Hard, two fights in three take no health at all** (985 of 1479), as many in Act 3 as in Act 1. The Shield-bearer asks most, 18 of 68 health, then the Mason, 13. No fight ended more than 4 runs of either player.
 - **Light the Room carries runs.** Taken in Act 1 it won 62 of 63, without it 39 of 49 (likely; the build before leaned the same way). With it the lights feed the walls: in one fight a wall had 7 health on turn 3, 343 on turn 6 and 823 on turn 8.
