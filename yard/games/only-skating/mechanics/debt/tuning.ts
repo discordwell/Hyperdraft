@@ -17,9 +17,15 @@ export const DEBT_TUNING: DebtTuning = {
   perRun: 8,
   // LN569: the gods have seen it, in Act 1 (2.6).
   seen: "act1",
-  // Synthesis 3, the session arm: 30, 60, 120, 180 health by act; a first hit of 4, 6, 8, 16, 35% more for each blessing
-  // she held when she took his, doubling each turn he stands.
-  bailiff: { hp: [30, 60, 120, 180], hit: [4, 6, 8, 16], perBlessing: 0.35, times: 2 },
+  // Synthesis 3, the session arm: health by act, a first hit by act, 35% more for each blessing she held when she took
+  // his, doubling each turn he stands.
+  // Act 1's Bailiff is 20 health and hits for 2 (2026-12-22): at 30 and 4, taking a second gift lost 22 of 41 runs in Act 1,
+  // most in the fight right after it; at these numbers, 1 of 10.
+  // Act 4's hits for 4, not that attempt's 16 (2026-12-22): the last two blessings, which the secret ending needs, are taken
+  // at the pump room and their Bailiffs stand at the park from its first turn. At 16 they hit 50 and 55 before she had two
+  // hands of tricks, and no line of any deck lived to the 8x4. At 4 they hit 12 and 14 and still double: the owner's "kind
+  // of weak, but they scale very quickly" (LN621).
+  bailiff: { hp: [20, 60, 120, 180], hit: [2, 6, 8, 4], perBlessing: 0.35, times: 2 },
   // 2.8 (draft-1's sizes): the Carver's hit half again as hard; the Scab's rots half her Block; the Catch's takes 1 Grip.
   manners: { cut: 1.5, rot: 0.5, grip: 1 },
   // Synthesis 3, the session arm: 4 most health for each debt a won fight leaves unpaid, never under 30.
@@ -47,8 +53,7 @@ export const DEBT_TUNING: DebtTuning = {
   },
   // LN345: the weighing's table, what each fight is expected to cost by act and tier; `debt/weigh.ts` states the rule
   // that makes it. T5 r7 read it again on the levelled acts (content/level.ts; LN640): the reference player drafting by
-  // its run policy, 100 dev seeds, a lost fight at all the health it began with. Act 4's boss is the draft's: no whole
-  // run reaches the Last Park until core holds a fourth act (ask T2-fourth-act).
+  // its run policy, 100 dev seeds, a lost fight at all the health it began with. Act 4's boss is the draft's.
   weigh: {
     fightCost: {
       "1": { plain: 5, hard: 8, boss: 7 },

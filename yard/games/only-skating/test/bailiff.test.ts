@@ -151,7 +151,7 @@ describe("a Bailiff's size (promise 45)", () => {
     const at = (act: 1 | 2 | 3) => bailiffsOn(fixture, fightOf(fixture, FX.rail, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act, debt: owing("grind") }))[0]!;
     expect([1, 2, 3].map((a) => at(a as 1 | 2 | 3).hp)).toEqual(DEBT_TUNING.bailiff.hp.slice(0, 3));
     expect([1, 2, 3].map((a) => hitOf(fixture, at(a as 1 | 2 | 3)))).toEqual(DEBT_TUNING.bailiff.hit.slice(0, 3));
-    const park = fightOf(fixture, FX.park, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act: 3, debt: owing("grind") });
+    const park = fightOf(fixture, FX.park, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act: 4, debt: owing("grind") });
     expect(bailiffOf(fixture, park, "grind")!.hp).toBe(DEBT_TUNING.bailiff.hp[3]);
   });
 
@@ -298,7 +298,7 @@ describe("no debt outlives the run (promise 28)", () => {
   });
 
   it("promise 28: at the Last Park the rails' Bailiffs sit on the rails beside hers, and under `own` only hers come", () => {
-    const rails = (g: Game) => read(g, fightOf(g, FX.park, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act: 3, debt: owing("grind") })).enc.enemies.filter((e) => e.enemy === FOE.rails);
+    const rails = (g: Game) => read(g, fightOf(g, FX.park, ["ollie", "ollie", "ollie", "ollie", "ollie"], { act: 4, debt: owing("grind") })).enc.enemies.filter((e) => e.enemy === FOE.rails);
     expect(rails(fixture).map((e) => e.hp)).toEqual([20, 20]);
     expect(rails(fixture).map((e) => hitOf(fixture, e))).toEqual([3, 3]);
     expect(rails(withTuning({}, fixture, { park: { ...DEBT_TUNING.park, bailiffs: "own" } }))).toEqual([]);

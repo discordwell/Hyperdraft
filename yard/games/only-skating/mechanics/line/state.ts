@@ -45,6 +45,7 @@ export function initLine(es: EncSim): LineState {
     landedOn: [],
     mostTaken: [],
     receiver: false,
+    doubled: false,
     landings: 0,
     next: { draw: 0, energy: 0, back: [] },
     scratched: false,

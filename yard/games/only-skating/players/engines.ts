@@ -9,8 +9,8 @@
 // One process plays the decks it is given; run one process a kind for a table in minutes.
 
 import { performance } from "node:perf_hooks";
-import type { Game, GameState, LogEntry } from "../../../packages/core/src/index.ts";
-import { SCHEMA, cardId, caseId, contentHash, createLog, initialRun, legalAction, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import type { CardUid, Game, GameState, LogEntry } from "../../../packages/core/src/index.ts";
+import { SCHEMA, cardId, caseId, contentHash, createLog, defOf, initialRun, legalAction, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { makeBot, parseFlags, publicModel } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
@@ -67,23 +67,23 @@ export function measure(game: Game, name: string, fights: readonly string[], see
       const seen = new Set<string>();
       const played = new Set<string>();
       const did = new Set<string>();
-      const keyOf = (uid: number): string | null => {
+      const keyOf = (uid: CardUid): string | null => {
         const c = state.run.deck[uid]?.card as string | undefined;
         return c !== undefined && cards[c] !== undefined ? c : null;
       };
       for (let i = 0; i < 2000 && state.screen.screen === "encounter"; i++) {
         for (const h of state.screen.enc.piles.hand) {
-          const c = keyOf(h.uid as number);
+          const c = keyOf(h.uid);
           if (c !== null) seen.add(c);
         }
         const o = observe(game, state);
-        const style = eager ? o.legal.find((l) => l.action.t === "play" && game.content.cards[state.run.deck[l.action.card as number]!.card as string]!.type === "habit") : undefined;
+        const style = eager ? o.legal.find((l) => l.action.t === "play" && defOf(game, state.run, l.action.card).type === "habit") : undefined;
         const legal = style ?? legalAction(game, state, bot.decide(o, publicModel(game, state)).key);
         if (legal === null) throw new Error("the player chose what is not legal");
         const a = legal.action;
         if (a.t === "play") {
           all.plays++;
-          const c = keyOf(a.card as number);
+          const c = keyOf(a.card);
           if (c !== null) {
             cards[c]!.plays++;
             played.add(c);
@@ -97,7 +97,7 @@ export function measure(game: Game, name: string, fights: readonly string[], see
         if (!r.ok) throw new Error("a legal action was rejected");
         for (const e of flat(r.events as unknown as LogEntry[])) {
           if (!("e" in e) || e.e !== "mech" || e.ev !== LINE_EV.fired || e.about?.card === undefined) continue;
-          const c = keyOf(e.about.card as number);
+          const c = keyOf(e.about.card);
           if (c === null) continue;
           cards[c]!.fired++;
           cards[c]!.sum += e.n;

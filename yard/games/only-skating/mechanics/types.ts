@@ -283,6 +283,8 @@ export type LineState = {
   mostTaken: number[];
   /** The Receiver has stood up (promise 31). */
   receiver: boolean;
+  /** She has landed the 8x4 in this fight (`payload.ts` `skateFor` reads it: half of what earns the secret ending). */
+  doubled: boolean;
   /** Landings this fight (Hunger, the codex arm's: her first landing in a fight). */
   landings: number;
   /** What a clause outside her turn owes her next one: cards to draw, energy, and cards that come back to her hand, by uid. */

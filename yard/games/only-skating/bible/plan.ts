@@ -7,8 +7,7 @@
 // `engine.promise-examples` reads `promises` (promise N is `PROMISES[N - 1]`; a test names each by its number).
 //
 // Counts are what the plan promises and the probe pack's sizes (11.7; content/keys.ts), which test/plan.test.ts holds
-// equal to the pack. The plan's fourth act is counted; the content holds three until ask T2-fourth-act gives core a
-// fourth, and the Last Park is built and fought in tests meanwhile. No number of a target in `yard/harness/targets.ts`
+// equal to the pack. No number of a target in `yard/harness/targets.ts`
 // is copied here.
 
 import type { Plan } from "../../../harness/checks/types.ts";
@@ -55,7 +54,7 @@ export const PROMISES = [
   "A spot gives its kinds' bonuses: spin's step a third and two thirds past the 720; 3 Block for each grind symbol played; each flip saves one more; each Grip takes 1 off the closing-in hit. The Ultimate bonus: the second trick of a kind in a turn puts one more symbol of it.",
   "Velvet's health stops at 1. The hit that takes her down carries nothing through her.",
   "Hit at 1, the Receiver comes out at full health in the same fight.",
-  "Skate with her is listed only while the line holds the 8x4 and Scuff would hold eight blessings free and clear after this landing's feats: in the session arm in place of the landing that would put Velvet to 1, in the codex arm while Velvet stands at 1. Choosing it wins the fight with the secret ending.",
+  "Skate with her is listed only while Velvet stands at 1, with the 8x4 landed in this fight or in the line now, and eight blessings free and clear once that line's feats are read. Choosing it wins the fight with the secret ending.",
   "The run's first selection is three parts drawn at random, of which she takes one, with the gods' first offer beside them.",
   "A fight's coin is drawn from a range, more for a hard fight and more again for a boss.",
   "The shop sells seven cards, two of them sold only there, three parts and one removal she can back out of.",
@@ -84,7 +83,7 @@ export const PROMISES = [
 export const plan: Plan = {
   source: "yard/games/only-skating/bible/plan.ts",
   counts: {
-    // LN613: four acts; the content builds three until ask T2-fourth-act (11.7).
+    // LN613: four acts.
     acts: 4,
     // The recurring cast and the bosses, as the story (bible/story.ts) names them.
     people: story.cast.length,

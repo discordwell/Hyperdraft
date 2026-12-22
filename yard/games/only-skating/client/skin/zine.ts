@@ -7,6 +7,8 @@ import { gods } from '../../bible/story.ts';
 // Both opens use a 1500 by 850 spread. The spine is at 750 and the
 // facing sheets are sewn together. All marks bend with the paper.
 type Paper = CanvasRenderingContext2D;
+/** The zine's three spreads the pictures show: the Deep End's pool, the road to it, and the last page she draws herself. */
+type ZinePage = 'pool'|'road'|'last';
 const graphite='#11151d', chalk='#f8f1cc', lead='#adaeaa', pen='#7ae1c7';
 
 function stroke(c:Paper,d:string,ink:string,width=2) {
@@ -159,7 +161,8 @@ const hand: Record<string,[number,string]> = {
   b:[24,'M7 0L1 43C10 13 27 17 17 38Q13 46 3 45L25 39'],
   K:[34,'M6 2L1 47M32-2L4 26L32 47'],
   i:[12,'M4 25Q-3 53 14 39M6 12l2 -3'],
-  k:[25,'M8 0L1 46M22 23L4 35L23 44']
+  k:[25,'M8 0L1 46M22 23L4 35L23 44'],
+  u:[26,'M4 22Q-4 49 11 45Q21 41 23 22L20 43L27 45'], f:[17,'M19 4C8-7 7 14 6 60M-1 24L17 21']
 };
 function scrawl(c:Paper,word:string,x:number,y:number,h:number,a:number) {
   const r=random(x), cap=word==="DON'T", w=cap?5.3:3.65;
@@ -300,12 +303,49 @@ function roadDrawing(c:Paper) {
   warning(c,'hands',1108,565,.019);
 }
 
-function print(road:boolean) {
+/**
+ * The last page (story a4-page), blank until now: the Last Park seen from its lip in her own teal pen, her line round it,
+ * her name, and the room left under it for whoever goes next. Nothing on it is in the shop's grey lead: nobody was here first.
+ */
+function lastDrawing(c:Paper) {
+  const r=random(808);
+  // Three bowls that open into one, each lip drawn twice, the way a quick hand goes round a curve.
+  const lip='M214 262C330 168 548 176 664 214C742 238 806 236 878 206C1016 150 1258 168 1322 270C1378 366 1262 446 1120 452C1010 456 960 492 846 502C700 514 640 470 520 474C364 480 150 392 214 262Z';
+  wash(c,lip,'#0e1722c4');
+  c.save(); c.clip(new Path2D(lip));
+  for(let i=0;i<260;i++) {
+    const x=190+r()*1160,y=190+r()*330;
+    stroke(c,'M'+x+' '+y+'q'+(8+r()*24)+' '+(20+r()*30)+' '+(34+r()*44)+' '+(18+r()*20),'#7ae1c72b',1+r()*2);
+  }
+  for(const [x,y,w,h] of [[438,352,168,74],[766,382,128,58],[1118,330,172,80]] as const)
+    for(let k=0;k<4;k++) ring(c,x+r()*5,y+k*9,w-k*31,h-k*14,k===0?'#7ae1c7c9':'#7ae1c765',k===0?4:2.4);
+  c.restore();
+  stroke(c,lip,graphite,15); stroke(c,lip,pen,6.5);
+  stroke(c,'M206 268C322 160 552 166 668 206C746 230 804 226 874 198C1020 140 1268 160 1332 266','#7ae1c794',2.8);
+  // A flight of stairs with its rail, a ledge, a kicker: what she found under the sheet.
+  for(let i=0;i<6;i++) stroke(c,'M'+(1262+i*15)+' '+(446+i*15)+'l-92 26',pen,3.6);
+  stroke(c,'M1262 412L1366 512M1262 412v36M1366 512v38',pen,5);
+  stroke(c,'M150 440l126 44v30l-126 -44ZM276 484l44 -26l-124 -42l-46 24',pen,4.4);
+  stroke(c,'M560 566l92 -46v46Z',pen,4.4);
+  // Her line: in off the ledge, down through all three, up the rail and out past the edge of the paper.
+  const line='M96 402C188 372 256 246 372 306S470 446 596 392S706 296 808 372S962 446 1028 322S1212 216 1232 330S1218 452 1300 440S1398 350 1478 322';
+  stroke(c,line,graphite,17); stroke(c,line,chalk,8.5); stroke(c,line,'#fffdec',3.6);
+  for(const [x,y,a] of [[258,272,-.5],[676,336,-.55],[1010,360,-1],[1428,342,-.48]] as const) {
+    c.save();c.translate(x,y);c.rotate(a);
+    stroke(c,'M-17 -17L6 0L-17 18',graphite,11); stroke(c,'M-17 -17L6 0L-17 18',chalk,5);
+    c.restore();
+  }
+  scrawl(c,'Scuff',196,604,104,-.055);
+  stroke(c,'M188 716Q302 690 470 700',pen,5);
+  // The room under it: a short rule for the next name, with nothing on it.
+  stroke(c,'M866 716Q1040 700 1246 706','#7ae1c79c',4);
+}
+
+function print(page:ZinePage) {
   const c=canvas(3000,1700),r=random(497);
   c.scale(2,2); c.lineCap='round'; c.lineJoin='round';
   stock(c);
-  if(road) roadDrawing(c);
-  else poolDrawing(c);
+  ({road:roadDrawing,pool:poolDrawing,last:lastDrawing})[page](c);
   c.save();
   c.globalCompositeOperation='overlay';
   const grain=soot().image;
@@ -320,8 +360,8 @@ function print(road:boolean) {
   }
   // Cool spill from the shop window. The small cone under the hanging lamp
   // just touches the far corner of the page.
-  const lamp=road?c.createRadialGradient(217,154,51,662,315,1063):c.createRadialGradient(946,258,81,885,346,837);
-  lamp.addColorStop(0,road?'#ffefc11f':'#ffefc131');
+  const lamp=page==='road'?c.createRadialGradient(217,154,51,662,315,1063):c.createRadialGradient(946,258,81,885,346,837);
+  lamp.addColorStop(0,page==='road'?'#ffefc11f':'#ffefc131');
   lamp.addColorStop(.54,'#3b5a8308');
   lamp.addColorStop(.87,'#0a152451');
   lamp.addColorStop(1,'#090e1aa2');
@@ -339,7 +379,7 @@ function print(road:boolean) {
   return new T.CanvasTexture(c.canvas);
 }
 
-export function booklet(p:T.Object3D,road:boolean,width:number) {
+export function booklet(p:T.Object3D,page:ZinePage,width:number) {
   const book=group(p);
   book.scale.setScalar(width/1500);
   const randomEdge=random(424);
@@ -349,14 +389,14 @@ export function booklet(p:T.Object3D,road:boolean,width:number) {
     for(let i=0;i<pos.count;i++) {
       const u=uv.getX(i)*2-1, b=uv.getY(i)*2-1;
       const rise=Math.sin(Math.abs(u)**.54*2.92);
-      const lift=rise*(road?24:76);
+      const lift=rise*(page==='pool'?76:24);
       const fray=(randomEdge()**3-.23)*(layer?6:2);
       const x=u*(750+1.34*layer)+fray+Math.sin(b*4.7+layer)*4;
       const y=b*425+lift*.43-layer*3.22+fray+6*Math.sin(u*8+layer*.8);
       pos.setXYZ(i,x,y,lift-layer*4+Math.cos(4*b)*3);
     }
     const mat=layer?new T.MeshBasicMaterial({color:rgb([0x1d1c23,0x746f65,0x34333a,0x4d514b][layer%4]!)}):
-      new T.MeshBasicMaterial({map:print(road)});
+      new T.MeshBasicMaterial({map:print(page)});
     mesh(book,mat,sheet);
   }
   return book;

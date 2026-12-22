@@ -1,6 +1,6 @@
 // The plan as data (bible/plan.ts) against the pack it plans (T4 unit pack, round 4): what the plan promises a check
-// counts is what the probe pack holds. The pack's cards a run can deal, its parts, foes and fights; its acts, the fourth
-// being the Last Park's case until core has a fourth act (ask T2-fourth-act); the two modules by id; the scalers the
+// counts is what the probe pack holds. The pack's cards a run can deal, its parts, foes and fights; its acts; the two
+// modules by id; the scalers the
 // line's `scales` names; the growth systems, the promises and the forks. And the break the reading catches: a pack one
 // card past its plan.
 
@@ -10,23 +10,12 @@ import type { Game } from "../../../packages/core/src/index.ts";
 import type { Plan } from "../../../harness/checks/types.ts";
 import { PROMISES, plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
-import { fight } from "../content/keys.ts";
 import { CARD_DEFS } from "../mechanics/line/cards.ts";
 
 const forks = (JSON.parse(readFileSync(new URL("../bible/forks.json", import.meta.url), "utf8")) as { readonly forks: readonly unknown[] }).forks;
 
 /** The cards a run can deal: not junk, and not a card a foe hands her for one fight (rarity "special"). */
 const dealt = (g: Game) => Object.values(g.content.cards).filter((d) => d.type !== "junk" && d.rarity !== "special");
-
-/**
- * The acts a pack holds: its acts, and the fourth while it is built as the Last Park's case alone, in the content and
- * dealt by no act (core's acts are three until ask T2-fourth-act; synthesis 11.7).
- */
-function actsOf(g: Game): number {
-  const park = fight("a4-park");
-  const dealt = g.content.acts.some((a) => a.boss.fallback === park || a.coldOpens.includes(park));
-  return g.content.acts.length + (g.content.cases[park] !== undefined && !dealt ? 1 : 0);
-}
 
 /** Where the plan's counts and the pack differ, one line each; empty when they agree. */
 export function planGaps(p: Pick<Plan, "counts" | "mechanics">, g: Game): string[] {
@@ -38,7 +27,7 @@ export function planGaps(p: Pick<Plan, "counts" | "mechanics">, g: Game): string
     relics: Object.keys(c.relics).length,
     enemies: Object.keys(c.enemies).length,
     encounters: Object.keys(c.cases).length,
-    acts: actsOf(g),
+    acts: c.acts.length,
     scalers,
   };
   const out = Object.entries(pack).flatMap(([k, n]) => (p.counts[k] === n ? [] : [`${k}: the plan counts ${String(p.counts[k])}, the pack holds ${n}`]));
