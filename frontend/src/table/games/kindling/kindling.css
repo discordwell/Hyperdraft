@@ -84,8 +84,9 @@
 .kin-candles { position: absolute; inset: 0; pointer-events: none; }
 .kin-candle { position: absolute; transform: translate(-50%, -100%); }
 .kin-candle .kin-wax { display: block; width: 100%; height: 100%; overflow: visible; }
-.kin-flame { position: absolute; left: 50%; bottom: 92%; width: 54%; overflow: visible; transform-origin: 50% 92%; animation: kin-lick 1.6s calc(var(--i) * -.37s) infinite; transition: opacity .5s; }
-@keyframes kin-lick { 0%, 100% { transform: translateX(-50%) rotate(-.6deg); } 20% { transform: translateX(-50%) scale(.95, 1.05) rotate(1.4deg); } 45% { transform: translateX(-50%) scale(1.03, .96) rotate(-1.8deg); } 70% { transform: translateX(-50%) scale(.97, 1.04) rotate(.8deg); } }
+.kin-flame { position: absolute; left: 50%; bottom: 92%; width: 54%; overflow: visible; transform-origin: 50% 92%; animation: kin-lick 1.6s calc(var(--i) * -.66667s) steps(3) infinite; transition: opacity .5s; }
+/* Flames and breath go in steps, as in a film of paper figures; and all flames step together, so the page is drawn eight times a second and not sixty. */
+@keyframes kin-lick { 0%, 100% { transform: translateX(-50%) rotate(-.6deg); } 25% { transform: translateX(-50%) scale(.95, 1.05) rotate(1.4deg); } 50% { transform: translateX(-50%) scale(1.03, .96) rotate(-1.8deg); } 75% { transform: translateX(-50%) scale(.97, 1.04) rotate(.8deg); } }
 .kin-halo { position: absolute; left: 50%; top: 0; width: 620%; aspect-ratio: 1; transform: translate(-50%, -52%); border-radius: 50%; background: radial-gradient(closest-side, #ffefb8b0, #ffdf944d 30%, #ffe0a018 62%, transparent); transition: opacity .5s; }
 .kin-candle[data-state=out] :is(.kin-flame, .kin-halo, .kin-wax-glow) { opacity: 0; }
 .kin-candle[data-state=goes] .kin-flame { animation: kin-gutter .5s infinite; }
@@ -124,7 +125,7 @@
 .kin .t-thing.kin-being { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); }
 .kin-being::after { display: none; }
 .kin-body { position: absolute; left: 0; width: 100%; display: block; transform-origin: 50% 100%; }
-.kin-paper { position: absolute; inset: 0; animation: kin-breath 3.8s ease-in-out infinite; transform-origin: 50% 100%; }
+.kin-paper { position: absolute; inset: 0; animation: kin-breath 4s steps(5) infinite; transform-origin: 50% 100%; }
 /* What only stands still may have a filter or a blend: a thing that moves is drawn anew for every picture. */
 .kin-cut { position: absolute; inset: 0; isolation: isolate; }
 .kin-spot:not([data-front]) .kin-paper { animation: none; }
@@ -351,6 +352,38 @@
   .kin-foot { height: calc(12 * var(--u)); }
   .kin-ring { border-width: calc(1.6 * var(--u)); }
 }
+/* ---- the door: the room in the evening, a puppet for each deck, and on the wall what it can become */
+.kin-door { position: relative; overflow: hidden; background: #3d4f55; }
+.kin-door > img { position: absolute; left: 50%; top: calc(var(--feet) - .634 * var(--room)); height: var(--room); width: auto; max-width: none; translate: -50% 0; }
+.kin-door-night { position: absolute; inset: 0; background: radial-gradient(38vw 46vh at 50% calc(var(--feet) - 150px), #ffd98a66, #ffd98a1f 45%, transparent 72%), linear-gradient(#1c2a3ad9, #22344399 calc(var(--feet) - 90px), #22303f66 var(--feet), #1b2433b0); }
+.kin-door-candles { position: absolute; left: 50%; top: calc(var(--feet) + 12px); width: 130px; height: 0; translate: -50% 0; }
+.t-table[data-game=kindling] .t-door { --face: clamp(110px, min(18vw, 32vh), 320px); }
+.t-table[data-game=kindling] .t-door-v { visibility: hidden; }
+.t-table[data-game=kindling] .t-seat-face { aspect-ratio: 1 / 1.16; overflow: visible; background: none; box-shadow: none; }
+.t-table[data-game=kindling] .t-seat-words { position: relative; text-shadow: 0 1px 3px #141c28cc, 0 0 16px #141c2899; }
+.t-table[data-game=kindling] .t-seat-deck { background: #7e8f86; }
+@media (max-width: 700px), (max-height: 880px) { .t-table[data-game=kindling] .t-door-foot { background: #1f2b3b; } }
+@media (min-width: 701px) { .t-table[data-game=kindling] .t-seat-decks { grid-template-columns: repeat(6, 1fr); } }
+.kin-deck { position: relative; display: block; }
+.kin-deck > * { position: absolute; bottom: 0; left: 50%; translate: -50% 0; }
+.kin-deck-shade { height: 114%; background: var(--tint); opacity: .72; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+.kin-deck-small { height: 66%; bottom: -7% !important; }
+.t-seat-face .kin-deck-shade { left: 78%; }
+.t-seat:last-child .t-seat-face .kin-deck-shade { left: 88%; }
+.t-seat-face .kin-deck-vast, .t-seat-deck :is(.kin-deck-shade, .kin-deck-small) { display: none; }
+.t-seat-deck .kin-deck { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tint) 45%, #f6e7bd), color-mix(in srgb, var(--tint) 80%, #2a3340)); }
+.t-seat-deck .kin-deck-vast { height: 96%; bottom: 6%; }
+.t-seat:first-child [data-looks=left], .t-seat:last-child [data-looks=right] { scale: -1 1; }
+@media (max-width: 700px) {
+  .t-table[data-game=kindling] .t-door-head p { max-width: 60vw; }
+  .kin-door-candles { left: 80%; top: 186px; scale: .56; }
+  .kin-door-candles::after { content: ''; position: absolute; left: -22px; right: -22px; top: -4px; height: 13px; border-radius: 3px; background: linear-gradient(#a37b4a, #5d4227); box-shadow: 0 12px 18px #0e151f99; }
+  .t-table[data-game=kindling] .t-seat-decks { position: relative; padding-top: 14px; padding-bottom: 12px; background: linear-gradient(#5c6a80, #3a475b); box-shadow: inset 0 2px 0 #8d97a6; }
+  .t-table[data-game=kindling] .t-seat-now { position: relative; }
+  .kin-deck-shade { height: 104%; }
+  .kin-door-night { background: radial-gradient(62vw 190px at 80% 130px, #ffd98a5c, #ffd98a1c 48%, transparent 74%), linear-gradient(#1c2a3ad9, #22344399); }
+}
+
 @media (prefers-reduced-motion: reduce) { .kin-scene * { animation: none !important; } .kin *, .kin *::before { animation-duration: 0s !important; transition-duration: .01s !important; } }
 
 /* The shadow comes off the wall and stands on the table. */
