@@ -98,8 +98,8 @@ export type Piece = {
   readonly things: NonEmpty<Foe>;
   /**
    * Only so many of them, from the front, hit on turn one: each other waits that turn, its next hit over its head, and then
-   * goes its own way (things.ts `actThreeWaits`). 2026-12-22: the act's two first rooms opened on 15 and 21, and two of its
-   * Hard rooms on 20, which no hand could stop.
+   * goes its own way (things.ts `actThreeWaits`). 2026-12-22: the act's two first rooms opened on 15 and 21, two of its Hard
+   * rooms on 20 and Over the Fence on 18, which no hand could stop.
    */
   readonly hitFirst?: 1 | 2;
   /** The waves after it, "in order": each comes in by its way once the room is clear. */
@@ -141,8 +141,9 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["crawler", "crawler", "crawler"], hitFirst: 1, people: [RUTH_BEHIND] },
 
   // Row 2. Two walkers on the wire. 2026-12-22 (`LIGHTER`): no crawler under it and no third walker after them. Both in the
-  // cage push 20, and 20 bars is the lowest wall that holds one, so on Hard the two together ask for no more than either.
-  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], people: [RUTH_BEHIND] },
+  // cage push 20, past the lowest wall that holds one, so the wall is asked of a walker shut in alone.
+  // 2026-12-22, later: the second waits on turn one, so their hits come one at a time for three turns: 9, 9, 14.
+  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], hitFirst: 1, people: [RUTH_BEHIND] },
   // Row 2: the Radio Room (an Unknown room): a guard at the set, and something in the static, hiding.
   { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["gate_guard", "crawler"], hides: ["crawler"], people: [RUTH_BEHIND] },
 
@@ -183,7 +184,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_reptile", scene: "a3-reptile", kind: "hard", things: ["scp_682", "crawler", "crawler"], hitFirst: 2, people: [RUTH_BEHIND] },
 
   // Row 10: the last guard post, the queue at the gate: two at the front, then a crawler. 2026-12-22 (`LIGHTER`): three
-  // things and two waves in place of six and three. The guard wants his bars up first and the walker wants 20 of them. With a
+  // things and two waves in place of six and three. The guard wants his bars up first and the walker wants a tall wall of them. With a
   // storm drain arm beside the crawler, once the guard asked that, it cost 30 health and not 21 (9 to 12 Hard fights).
   { key: "a3_queue", scene: "a3-late", kind: "post", things: ["gate_guard", "fence_walker"], then: [{ things: ["crawler"], via: QUEUE }], people: [RUTH_BEHIND] },
 

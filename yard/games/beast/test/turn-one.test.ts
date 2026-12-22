@@ -1,5 +1,5 @@
-// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22) and in Act 3's two first ones (content/act3
-// `Piece.hitFirst`): how much may hit on it, and that what a thing winds up for is what it then does.
+// Turn one in Act 1's rooms (content/act1 `slotsOf`, 2026-12-22), in Act 3's two first ones and in Over the Fence
+// (content/act3 `Piece.hitFirst`): how much may hit on it, and that what a thing winds up for is what it then does.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, EncounterView, GameState } from "../../../packages/core/src/index.ts";
@@ -131,5 +131,23 @@ describe.each(["regular", "hard"] as const)("SCP-079's room and SCP-682's on %s"
       expect([key, said.map((x) => [x.hits, x.winds])]).toEqual([key, [[5, null], [5, null], [0, 5]]]);
       expect(signs(endTurn(first))[2]!.hits, key).toBe(5);
     }
+  });
+});
+
+// 2026-12-22: both walkers hit every turn, for 18 and 28 in turn, and the room took 15 health in hits from test players' Hard runs.
+describe.each(["regular", "hard"] as const)("Over the Fence on %s", (difficulty) => {
+  it("has its two hit one at a time for three turns, each for what the sign over it said the turn before", () => {
+    const coming: number[] = [];
+    let s = enter("a3_fence", difficulty);
+    for (let t = 0; t < 3; t++) {
+      const said = signs(s);
+      const hp = s.run.hp;
+      coming.push(view(s).incoming.total);
+      expect(said.filter((x) => x.hits > 0)).toHaveLength(1);
+      s = endTurn(s);
+      expect(hp - s.run.hp).toBe(coming[t]);
+      for (const [i, x] of said.entries()) if (x.winds !== null) expect(signs(s)[i]!.hits).toBe(x.winds);
+    }
+    expect(coming).toEqual([9, 9, 14]);
   });
 });
