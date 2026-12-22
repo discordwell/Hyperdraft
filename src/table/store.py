@@ -1,6 +1,7 @@
 """Matches on disk: a setup and a list of moves, about 2 KB, so a restart ends no match and a crash can be replayed.
 
-A match with a guest has a second small file named after the guest's code, which says which match it sits in."""
+A match with a guest has a second small file named after the guest's code, which says which match it sits in; the code of a
+guest who drafts says which draft, for all its matches."""
 from __future__ import annotations
 
 import dataclasses
@@ -37,17 +38,23 @@ def save(match: Match, folder: Optional[Path] = None, guest: Optional[dict[str, 
         beside = path.with_suffix(".new")
         beside.write_text(json.dumps(record))
         beside.replace(path)
-        if guest and _CODE.fullmatch(guest["code"]):
-            seat = path.with_name(f"{guest['code']}.json")
-            if not seat.is_file():
-                seat.write_text(json.dumps({"match": match.id}))
+        if guest:
+            sit(guest["code"], folder, match=match.id)
     return now
 
 
-def match_of(code: str, folder: Optional[Path] = None) -> Optional[str]:
-    """The match a guest's code sits in."""
+def sits_at(code: str, folder: Optional[Path] = None) -> dict[str, str]:
+    """Where a guest's code sits: {"match": id} or {"draft": id}, or nothing."""
     path = (folder or FOLDER) / f"{code}.json"
-    return json.loads(path.read_text())["match"] if _CODE.fullmatch(code) and path.is_file() else None
+    return json.loads(path.read_text()) if _CODE.fullmatch(code) and path.is_file() else {}
+
+
+def sit(code: str, folder: Optional[Path] = None, **at: str) -> None:
+    """Remember where a code sits. What was said first stays: a drafter's code opens its draft, whichever match it plays."""
+    path = (folder or FOLDER) / f"{code}.json"
+    if _CODE.fullmatch(code) and not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(at))
 
 
 def load(match_id: str, folder: Optional[Path] = None) -> Optional[tuple[Match, Optional[dict[str, Any]]]]:

@@ -27,7 +27,8 @@ NOT_NOW = {"pick": "The draft is not over.", "play": "Finish the match first.", 
 class Run:
     """What is kept. ``pools`` are what the four took, once the packs are empty, and what they won; ``deck`` is None until
     then. ``matches`` has one entry a round: whom, which match, won or not (None while it is played), and the card the
-    winner took ("" while the person has not chosen, None for none); ``others`` the same between the three."""
+    winner took ("" while the person has not chosen, None for none); ``others`` the same between the three. With a ``guest``
+    "the person" is an AI of theirs, and they watch."""
 
     id: str
     seed: int
@@ -37,6 +38,7 @@ class Run:
     deck: Optional[dict[str, Any]] = None       # {"spells": [names], "lands": {"W": 9, "R": 8}}
     matches: list[dict[str, Any]] = field(default_factory=list)
     others: list[dict[str, Any]] = field(default_factory=list)
+    guest: Optional[dict[str, Any]] = None      # the AI from outside that drafts and plays here in the person's place
 
     def kept(self) -> dict[str, Any]:
         return asdict(self)

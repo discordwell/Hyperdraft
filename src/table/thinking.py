@@ -162,8 +162,8 @@ def think(chair: Seat, seconds: float, own: Sequence[Line] = ()) -> str:
         told = [f"{n}.{rate}{' YOUR LINE' if w.line in own else ''} {'; '.join(m.label for m in w.line)}",
                 f"   as moves: {', '.join(telling.short(m.id) for m in w.line)}"]
         told += [f"   - {c}" for c in telling.changes(before, shown["board"])[:14 if n == 1 else 6]]
-        if n == 1 and (answer := _answers(match, seat, foe, w.line, chair.other_deck, start + seconds, seed)):
-            told.append("   " + answer)
+        if n == 1 and not chair.drafted and (answer := _answers(match, seat, foe, w.line, chair.other_deck, start + seconds, seed)):
+            told.append("   " + answer)  # a drafted deck is its owner's secret, and the guesses would name its cards
         said.append("\n".join(told))
     if not said:
         return ("Our search has nothing to say here.\n" + chair.hidden()).strip()
