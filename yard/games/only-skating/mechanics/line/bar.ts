@@ -13,7 +13,7 @@ import { part } from "../../content/keys.ts";
 import { blessingNumbers } from "../debt/blessings.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
-import type { Arm, Bar, BarRead, BlessingId, CardLine, GodTrick, Kind, LineState, LineTuning } from "../types.ts";
+import type { Arm, Bar, BarRead, BlessingId, CardLine, GodTrick, Kind, LineState, LineTuning, TimesPart } from "../types.ts";
 import { GOD_TRICK_OF, KINDS, barSize, emptyBar, kindsOn, leadOf } from "../types.ts";
 import { symbolsAt } from "./data.ts";
 import { lineTuning } from "./tuning.ts";
@@ -99,9 +99,24 @@ export function mixAdds(t: LineTuning, bar: BarRead): number {
   return t.adds.perTrick * barSize(bar) + (t.adds.kinds[kindsOn(bar).length] ?? 0);
 }
 
-/** The whole multiplier on a line's trick points: spin's figure for `spins` and the additions for `bar`. */
+/**
+ * What a line's multiplier is made of beside the 1 it starts at: each trick on the bar, the spins (`spins`, with one more
+ * where a blessing counts it), and the kinds. A part that adds nothing is left out. Whatever else ever adds to the
+ * multiplier goes in here, and the screen's sum and the landing have it.
+ */
+export function timesParts(t: LineTuning, arm: Arm, bar: BarRead, spins: number, spinSpot: boolean): readonly TimesPart[] {
+  const kinds = kindsOn(bar).length;
+  const parts: readonly TimesPart[] = [
+    { what: "tricks", n: barSize(bar), adds: t.adds.perTrick * barSize(bar) },
+    { what: "spin", n: spins, adds: spinTimes(t, arm, spins, spinSpot) - 1 },
+    { what: "kinds", n: kinds, adds: t.adds.kinds[kinds] ?? 0 },
+  ];
+  return parts.filter((p) => p.adds !== 0);
+}
+
+/** The whole multiplier on a line's trick points. */
 export function lineTimes(t: LineTuning, arm: Arm, bar: BarRead, spins: number, spinSpot: boolean): number {
-  return spinTimes(t, arm, spins, spinSpot) + mixAdds(t, bar);
+  return timesParts(t, arm, bar, spins, spinSpot).reduce((sum, p) => sum + p.adds, 1);
 }
 
 /** The riding god trick this bar gives a ride (promises 13 to 16): the lead kind's, never the 720's; null with no lead. Fork god-tricks closed on `lead` at T5 r7. */

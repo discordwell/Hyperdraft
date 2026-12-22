@@ -186,6 +186,9 @@ function fallTimes(falls: boolean, boss: boolean): { readonly at: number; readon
   const goes = falls && !boss ? FALLEN_DRAIN : beat.gone - beat.drainAt;
   return { at, goes, gone: at + beat.drainAt + goes };
 }
+/** A move of a figure's own at a moment: its name as its beat gave it, when it began, and how far through it is, 0 to 1. */
+export type Act = { readonly name: string; readonly began: number; readonly at: number };
+
 /** How long a figure settles on in a pose a `pose` beat gave it before it goes back to rest. */
 const SETTLE_MS = 700;
 /** A hit of this much or more that gets through puts a figure with a stagger pose on one knee. */
@@ -306,6 +309,8 @@ export type Rig = {
   homing: number;
   /** A fall into the pose cut to at `t0`, coming down from the pose before: or null. */
   fall: { readonly t0: number; readonly ms: number } | null;
+  /** Its own moves, under way or to come, in order: each runs until the next begins (`actAt`). */
+  acts: readonly { readonly name: string; readonly t0: number; readonly t1: number }[];
 };
 
 /**
@@ -403,6 +408,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     coil: null,
     born: Number.NaN,
     fall: null,
+    acts: [],
     homing: Number.NEGATIVE_INFINITY,
   };
 }
@@ -842,7 +848,8 @@ export class Director {
         this.defeat(b.who, b.how, t);
         return;
       case "pose":
-        this.showPose(b.who, b.pose, t, dur, b.as);
+        this.showPose(b.who, b.pose, t + (b.after ?? 0), dur - (b.after ?? 0), b.as);
+        if (b.ms !== undefined) this.act(b.who, b.pose, t + (b.after ?? 0), b.ms);
         return;
       case "cut":
         this.cutAt(t);
@@ -1335,6 +1342,7 @@ export class Director {
     const marks = this.fx.length;
     if (v !== undefined) {
       this.flinch(v, t);
+      v.acts = v.acts.filter((x) => x.t0 < t).map((x) => ({ ...x, t1: Math.min(x.t1, t) }));
       const striker = a?.who ?? null;
       const n = striker !== null && v.chain.by === striker && t <= v.chain.until ? v.chain.n + 1 : 1;
       v.chain = { by: striker, n, until: t + dur + 60 };
@@ -1570,6 +1578,20 @@ export class Director {
     r.knock.to(at, 60, 6 * s * k, ease.out).to(at + 60, 200, 0, ease.inOut);
     r.squash.to(at, 60, 0.03 * k, ease.out).to(at + 60, 200, 0, ease.inOut);
     this.rewind(r, at + 260);
+  }
+
+  /** A figure's own move begins at `t` and runs `ms`: it takes the place of the one it cuts into. */
+  private act(who: FigureId, name: string, t: number, ms: number): void {
+    const r = this.rigs.get(who);
+    if (r === undefined || r.leaveAt !== null) return;
+    r.acts = [...r.acts.filter((a) => a.t0 < t), { name, t0: t, t1: t + ms }];
+  }
+
+  /** The move a figure is in the middle of at `t`, or null. With motion off it is a still of the move's middle. */
+  actAt(r: Rig, t: number): Act | null {
+    const a = r.acts.findLast((x) => x.t0 <= t);
+    if (a === undefined || t >= a.t1) return null;
+    return { name: a.name, began: a.t0, at: this.reduced ? 0.5 : (t - a.t0) / Math.max(1, a.t1 - a.t0) };
   }
 
   /** A figure shows a pose (playing a card): a small lift into it, carried on slowly, then back to rest after it. */
@@ -1837,6 +1859,7 @@ export class Director {
       if (r.flash !== null && t >= r.flash.t1) r.flash = null;
       if (r.walk !== null && t >= r.walk.t1) r.walk = null;
       if (r.fall !== null && t >= r.fall.t0 + r.fall.ms) r.fall = null;
+      if (r.acts.length > 0) r.acts = r.acts.filter((a) => t < a.t1);
     }
   }
 
@@ -1851,6 +1874,7 @@ export class Director {
     if (this.punches.some((p) => t < p.t0 + PUNCH_MS)) return true;
     for (const r of this.rigs.values()) {
       if (r.leaveAt !== null || (r.shake !== null && t < r.shake.t0 + r.shake.ms) || (r.flash !== null && t < r.flash.t1) || (r.walk !== null && t < r.walk.t1) || (r.fall !== null && t < r.fall.t0 + r.fall.ms)) return true;
+      if (r.acts.some((a) => t < a.t1)) return true;
       // A blend into its last pose still under way moves it too.
       if (r.pose.settledAt() > t || r.ink.lastAt() > t || r.stone.lastAt() > t) return true;
       for (const c of channels(r)) if (!c.still(t)) return true;
@@ -1890,6 +1914,7 @@ export class Director {
       r.coil = null;
       r.fall = null;
       r.pose.place(r.rest);
+      r.acts = [];
       r.ink.reset();
       r.stone.reset();
       r.shake = null;

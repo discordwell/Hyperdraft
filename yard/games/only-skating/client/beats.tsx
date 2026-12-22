@@ -44,6 +44,7 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/typ
 import { SEEN_LINE } from "./fight.tsx";
 import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
+import { trickFor } from "./skin/plays.ts";
 import { weightOf as sceneWeight } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -186,12 +187,15 @@ function playedCard(block: Block<GameEvent>, at: At): string | null {
 /** Whether a block joins this card to the line (the line's `trick` event names it). */
 const joinsLine = (block: Block<GameEvent>, card: number): boolean => flat(block).some((e) => isMech(e, LINE, LINE_EV.trick) && e.about?.card === card);
 
+/** She does the trick of this name, for as long as that trick takes. */
+const move = (name: string, as: string): Beat => ({ beat: "pose", who: HERO, pose: name, as, ms: trickFor(name).ms });
+
 /** Her pose for a card, then her attack at the foes it hits in its play. */
 function playBeats(block: Block<GameEvent>, at: At): readonly Beat[] {
   const card = playedCard(block, at);
   const moved = flat(block).find((e): e is Of<"cardMoved"> => e.e === "cardMoved" && e.from === "hand");
   const trick = moved !== undefined && joinsLine(block, moved.card);
-  const pose: Beat = { beat: "pose", who: HERO, pose: card === null ? AS.card : cardSlug(card), as: trick ? AS.trick : AS.card };
+  const pose = card === null ? ({ beat: "pose", who: HERO, pose: AS.card } as const) : move(cardSlug(card), trick ? AS.trick : AS.card);
   const hits = flat(block).filter(isFoeHit).map((e) => FIG.foe(e.target.uid));
   if (hits.length === 0) return [pose];
   return [pose, { beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT }];
@@ -241,7 +245,7 @@ function lastCardSlug(at: At): string | null {
 function landingBeats(block: Block<GameEvent>, landed: Mech, at: At): readonly Beat[] {
   const bar = unpackBar(landed.n);
   const seven20 = bar.spin >= lineTuning(playedBy(at.before ?? at.obs)).seven20;
-  const pose: Beat = { beat: "pose", who: HERO, pose: seven20 ? SEVEN_TWENTY : (lastCardSlug(at) ?? LAND_POSE), as: AS.trick };
+  const pose = move(seven20 ? SEVEN_TWENTY : (lastCardSlug(at) ?? LAND_POSE), AS.trick);
   const hits = block.children.filter((x): x is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => !isBlock(x) && isFoeHit(x)).map((e) => FIG.foe(e.target.uid));
   if (hits.length === 0) return [pose];
   return [pose, { beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT }];
@@ -366,7 +370,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.grip:
       return [stamp(HERO, "grip")];
     case LINE_EV.wipedOut:
-      return [{ beat: "pose", who: HERO, pose: WIPE_OUT_POSE, as: AS.wipeOut }, stamp(HERO, "wipeout")];
+      return [move(WIPE_OUT_POSE, AS.wipeOut), stamp(HERO, "wipeout")];
     case LINE_EV.decayed:
       return [hold(HOLD.line, at.level)];
     case LINE_EV.velvet: {

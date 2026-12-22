@@ -88,7 +88,7 @@ describe("what a player sees of the gods", () => {
     const s = inFight();
     const v = viewOf(fixture, s);
     expect(v.arm).toBe("session");
-    expect(v.owed).toEqual([{ id: 1, god: "spin", blessing: "frenzy", bailiff: "standing" }]);
+    expect(v.owed).toEqual([{ id: 1, god: "spin", blessing: "frenzy", bailiff: "standing", asks: "Land 4 spins and one of each other kind in one line." }]);
     expect(v.letGo).toBe(1);
     expect(v.line).toBeNull();
     const said = edit(fixture, s, (es) => void (es.enc.mech![DEBT] as unknown as DebtState).said.push(1));

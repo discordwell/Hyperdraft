@@ -135,3 +135,47 @@ describe("the fit of a face's words, from whichever step the face is drawn at", 
     }
   });
 });
+
+// The owner reads his hand without hovering it (2026-12-22): a hand drawn large asks for its words at 14 px or more, and the
+// fit gave the picture its whole height first, so a long face stepped down to 11 px under a picture nobody reads.
+describe("the least size a face's words are kept at", () => {
+  const WINDOW = [40, 30, 20, 10, 0];
+  const SIZES = [16, 14, 12, 11];
+  /** A face 100 px tall whose words take `lines` lines at every size, 1.25 of the size each, whatever the line height asked. */
+  const fitted = (lines: number, least?: number) => {
+    const pic = { style: { height: "40px", marginBottom: `${windowGap(40)}px` } };
+    const style = { fontSize: "16px", lineHeight: "" };
+    const text = {
+      style,
+      get scrollHeight() {
+        return Math.ceil(lines * 1.25 * parseFloat(style.fontSize));
+      },
+      get clientHeight() {
+        return 100 - parseFloat(pic.style.height) - parseFloat(pic.style.marginBottom);
+      },
+      scrollWidth: 10,
+      clientWidth: 10,
+      offsetHeight: 10,
+      ownerDocument: { createRange: () => ({}) },
+    };
+    const got = fitText(text as unknown as HTMLElement, pic as unknown as HTMLElement, (step) => WINDOW[step]!, SIZES, least);
+    return { px: SIZES[got.text], art: got.art, fits: got.fits };
+  };
+
+  it("cuts the picture before the words go under it", () => {
+    // Four lines: 80 px at 16, 70 at 14, 60 at 12, 55 at 11, in a box of 54, 64, 74, 84 and 100 px.
+    expect(fitted(4)).toEqual({ px: 11, art: 1, fits: true });
+    expect(fitted(4, 14)).toEqual({ px: 14, art: 2, fits: true });
+  });
+  it("leaves a face that fits over it as it was", () => {
+    expect(fitted(2, 14)).toEqual(fitted(2));
+  });
+  // Regression (delve's Landslide+, 2026-12-22): words too long at 14 px with no picture at all lost their picture for
+  // nothing and were drawn at 13.
+  it("costs the picture nothing where even the whole of it cannot buy that size", () => {
+    // Six lines: 105 px at 14, in a box of 100 with no picture; 83 at 11, in 84 with a quarter of it.
+    expect(fitted(6)).toEqual({ px: 11, art: 3, fits: true });
+    expect(fitted(6, 14)).toEqual(fitted(6));
+    expect(fitted(8, 14)).toEqual(fitted(8));
+  });
+});

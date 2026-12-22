@@ -16,6 +16,7 @@ import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
+import { askWords } from "../mechanics/feats.ts";
 import { armOf, debtRunOf } from "../mechanics/state.ts";
 import type { Arm, DebtRun, Kind, LineState } from "../mechanics/types.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
@@ -192,7 +193,7 @@ export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
       return { act: a, blessing: b === undefined ? null : { id: b.id, name: blessingName(arm, b.id), god: b.god, awake: b.awake }, dark: b === undefined && act > a };
     });
   });
-  return { arm, places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: null })), letGo: r?.letGo.length ?? 0, seen: [...(r?.seen ?? [])], line: null };
+  return { arm, places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: null, asks: askWords(d.god, act, r?.seen ?? []) })), letGo: r?.letGo.length ?? 0, seen: [...(r?.seen ?? [])], line: null };
 }
 
 /** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */

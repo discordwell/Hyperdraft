@@ -9,6 +9,7 @@ import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts"
 import { game } from "../content/index.ts";
 import { terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./shape.tsx";
+import { DRESS_TIPS } from "./dress.tsx";
 import { TAKES_THING } from "./shape.tsx";
 import { encounterOf, faceOf, presentedHand } from "./table.tsx";
 
@@ -68,6 +69,10 @@ export function why(m: Model): WhyState | null {
 /** The guide's words by the input in use: a finger taps, a mouse clicks, the keys pick. */
 const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
 
+/** Every thing with all its numbers, and the cage with its count: what the guide's words speak about, and never stand on. */
+const THINGS = '[data-figure-tip]:not([data-figure-tip="hero"]), [data-thing-line], [data-intent-of]';
+const CAGE = '[data-open-cage], [data-region="cage"]';
+
 /**
  * The first fight's guide (the YARD kit's design 2.2): two steps, each done by the player's own act, never a Next.
  * The shell keeps it to the first fight, lets it be skipped and never shows it again unasked.
@@ -80,12 +85,14 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     // opens on Put Up Bars, Duck or Hello, Everybody!, which take no thing (beast-wiki verify r1, 2026-12-20). A hand
     // with no such card shows no ring, and its first play ends the step.
     at: `[${TAKES_THING}] [data-card-zone="hand"], [data-card-zone="hand"][${TAKES_THING}]`,
+    clear: THINGS,
     done: (s) => s.step?.action.t === "play",
   },
   {
     id: "door",
     says: (s) => by(s, { touch: "Frighten one into the cage, then tap the disc to end your turn.", mouse: "Frighten one into the cage, then click the disc to end your turn.", keys: "Frighten one into the cage, then end your turn." }),
     at: '[data-control="end-turn"]',
+    clear: `${THINGS}, ${CAGE}`,
     done: (s) => s.step?.action.t === "endTurn",
   },
 ];
@@ -124,4 +131,15 @@ const COMPILED = compileTerms(terms);
 export function thingPage(title: string): string | null {
   const hit = findTerms(COMPILED, title)[0];
   return hit === undefined ? null : `t:${hit.term.id}`;
+}
+
+/**
+ * The page of a tooltip the shell draws from the game's words, by its title (game.ts `WikiParts.thingPage`): the bar's
+ * watchers and likes open a cell's page, which answers what they are for, and a title that is a term's word whole opens
+ * the term's ("Hard", a new run's setting: its form reads the word after it, so the shell's own look at the forms misses it).
+ */
+export function tipPage(title: string): string | null {
+  if (title === DRESS_TIPS.watching.title || title === DRESS_TIPS.liked.title) return "t:cell";
+  const hit = findTerms(COMPILED, title)[0];
+  return hit !== undefined && hit.start === 0 && hit.end === title.length ? `t:${hit.term.id}` : null;
 }

@@ -29,7 +29,7 @@ import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.t
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { MapKey, ZineMap, keyFaces, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
-import { GodsAnswer, Offer, WalkOn, godsAnswer, godsLine, offerParts } from "../offer.tsx";
+import { GodsAnswer, Offer, WalkOn, deckTricks, godsAnswer, godsLine, offerParts } from "../offer.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, VALUE, ZONE, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
@@ -115,7 +115,7 @@ function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }
   return (
     <div className="col" style={{ position: "absolute", right: 0, top: PHONE.bar, width: props.w, bottom: 0, gap: 0, borderLeft: "var(--stroke-hair) solid var(--line)" }}>
       <div ref={list} data-region="offer-column" style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", margin: PHONE.edge, ...(walk === null ? {} : { marginBottom: 0 }) }}>
-        {offer.length === 0 ? said === null ? null : <GodsAnswer rect={rect} line={said} /> : <Offer offer={offer} gods={o.gods} rect={rect} say={said ?? godsLine(o.run.act)} walkApart />}
+        {offer.length === 0 ? said === null ? null : <GodsAnswer rect={rect} line={said} /> : <Offer offer={offer} gods={o.gods} act={o.run.act} deck={deckTricks(o)} rect={rect} say={said ?? godsLine(o.run.act)} walkApart />}
       </div>
       <ScrollMore list={list} name="offer-column" />
       {walk !== null && (

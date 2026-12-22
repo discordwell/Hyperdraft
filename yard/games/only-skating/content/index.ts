@@ -100,6 +100,8 @@ const economy: Economy = {
   // (2.11): each tier's middle and how far it strays each way (core `goldRange`).
   gold: { normal: 15, elite: 30, boss: 100 },
   goldSpread: { normal: 5, elite: 5, boss: 5 },
+  // Passing a card pays a little of each (the owner, 2026-12-22, BRIEF 5.95): a third of a fight's coin.
+  passPays: { health: 2, gold: 5 },
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   // 75, and 25 more each time (2.11).

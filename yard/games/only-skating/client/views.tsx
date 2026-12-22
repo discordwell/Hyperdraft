@@ -20,6 +20,7 @@ import type { ActionKey, Legal, Rect, Route, View, ViewProps, Views } from "../.
 import { SCENE_OVER, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
@@ -40,7 +41,7 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { PhoneFight } from "./phone/fight.tsx";
 import { PHONE_PAGES } from "./phone/pages.tsx";
 import { ZineMap, layerOf, mapGlyphs, stopsOpen } from "./grid.tsx";
-import { CUT_WORDS, GodsAnswer, Offer, godsAnswer, godsLine } from "./offer.tsx";
+import { CUT_WORDS, GodsAnswer, Offer, deckTricks, godsAnswer, godsLine } from "./offer.tsx";
 import type { Answer, EndingKey, Model, PhonePages, Shape, SkateObs } from "./shape.tsx";
 import { ART, FIG, TERM, VALUE, ZONE, offerOf, pageObs, readHub } from "./shape.tsx";
 import { bibleScene, pictureOf } from "./slice.tsx";
@@ -108,7 +109,7 @@ function BandOffer(props: Props & { readonly o: SkateObs | null }) {
   // written and never shown); else they make the offer.
   const said = answer === null ? null : godsAnswer(o.run.act, answer);
   if (offerOf(o).length === 0) return said === null ? null : <GodsAnswer rect={rect} line={said} />;
-  return <Offer offer={offerOf(o)} gods={o.gods} rect={rect} say={said ?? godsLine(o.run.act)} />;
+  return <Offer offer={offerOf(o)} gods={o.gods} act={o.run.act} deck={deckTricks(o)} rect={rect} say={said ?? godsLine(o.run.act)} />;
 }
 
 /** Every legal action a page draws no other control for, each a button with its plain word. */
@@ -754,6 +755,9 @@ function Ending(props: Props) {
   );
 }
 
+/** The ending's one press to the next run, won or lost; ui/Again.tsx says the difficulty after it. */
+export const AGAIN_WORDS = "Drop in again";
+
 /** The ending page's own words: won or lost, the ending's name, the act's loss line, and the way to the title. */
 function EndingWords(props: Props & { readonly won: boolean; readonly named: string | null; readonly ending: EndingKey | null; readonly said: { readonly by: string; readonly text: string } | null; readonly act: number }) {
   const { won, named, ending, said, act } = props;
@@ -771,9 +775,13 @@ function EndingWords(props: Props & { readonly won: boolean; readonly named: str
           <Captions lines={[{ by: said.by, text: said.text }]} words="story" />
         </div>
       )}
-      <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ position: "relative" }}>
-        TITLE
-      </TipButton>
+      <div className="row" style={{ position: "relative", gap: props.box.form === "phone" ? 10 : 16, justifyContent: "center" }}>
+        <AgainButton label={AGAIN_WORDS} difficulty={pageObs(props.model)?.run.difficulty ?? "hard"} send={props.send} />
+        <ChooseButton send={props.send} />
+        <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={QUIET}>
+          TITLE
+        </TipButton>
+      </div>
     </>
   );
 }

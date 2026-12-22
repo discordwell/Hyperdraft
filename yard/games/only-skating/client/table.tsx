@@ -29,7 +29,7 @@ import { DEBT, GOD_TRICK_OF } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME } from "../mechanics/line/words.ts";
 import { cardLineOf, kindOf } from "../mechanics/line/data.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
-import { debtMeans, godName } from "./offer.tsx";
+import { debtMeans, godName, owedWords } from "./offer.tsx";
 import { phoneLayoutOf } from "./phone/table.ts";
 import type { FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LayoutOf, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, pageObs, placeOfFight } from "./shape.tsx";
@@ -666,7 +666,7 @@ export function debtChip(gods: Gods): StatusChip | null {
   const n = gods.owed.length;
   if (n === 0) return null;
   // The cold read (T7 r1 fixer, 2026-12-15): said as a person says it, each part of it one plain step.
-  return { glyph: "debt", n, tip: `You owe the dark gods ${n === 1 ? "one debt" : `${n} debts`}. ${debtMeans(gods.arm)}` };
+  return { glyph: "debt", n, tip: `You owe the dark gods ${n === 1 ? "one debt" : `${n} debts`}. ${owedWords(gods)} ${debtMeans(gods.arm)}` };
 }
 
 /** A foe's name as the fight shows it, by uid. */
@@ -899,15 +899,18 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   // A foe just in waits out their next turn (T7 r2, first-timer 11: the Bailiff's plate said "Next: Hook 6" under his waiting mark).
   const next = e.intent === null ? "" : intent?.unread === true ? " Its next move is hidden." : e.justIn ? ` Just in: it waits out their next turn. Then: ${e.intent.text}.` : ` Next: ${e.intent.text}.`;
   const traits = traitWords(e);
+  // A debt's Bailiff says what sends him off: the feat that pays the debt he stands for.
+  const god = bailiffGod(e.enemy as string);
+  const due = god === null ? undefined : gods.owed.find((d) => d.god === god && d.bailiff === "standing");
   return {
     figure: FIG.foe(e.uid as number),
     hp,
     maxHp: e.maxHp,
     block: p?.block ?? e.block,
     owner: "enemy",
-    statuses: phoneDues([...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized, phone)], phone ? bailiffGod(e.enemy as string) : null),
+    statuses: phoneDues([...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, seized, phone)], phone ? god : null),
     intent,
-    tip: `Health ${hp} of ${e.maxHp}.${next}${traits === "" ? "" : ` ${traits}`}`,
+    tip: `Health ${hp} of ${e.maxHp}.${next}${due === undefined ? "" : ` To pay him: ${due.asks.charAt(0).toLowerCase()}${due.asks.slice(1)}`}${traits === "" ? "" : ` ${traits}`}`,
     page: foePage(e.enemy as string),
   };
 }

@@ -10,7 +10,7 @@ import { dealHit, enemyByUid } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { applyDecay, decayOf } from "../mechanics/line/bar.ts";
 import { LINE_SOURCE, carryOrder, deal, landingOf, landingShares } from "../mechanics/line/landing.ts";
-import type { Bar, BlessingId, DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import type { Bar, BlessingId, DebtRun, Kind, Landing, LineState } from "../mechanics/types.ts";
 import { KINDS, barOf, emptyBar } from "../mechanics/types.ts";
 import type { FightOpts } from "./helpers/fight.ts";
 import { endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
@@ -254,5 +254,48 @@ describe("the landing through the engine", () => {
     s = endTurn(fixture, s, `land:${left}`).state;
     const es = read(fixture, s);
     expect([hp(es, velvet), hp(es, right)]).toEqual([1, 20]);
+  });
+});
+
+// What the screen writes beside the multiplier, and what a landing is played back by: both the landing's own reckoning.
+describe("the sum in its parts", () => {
+  const hand = ["three_sixty", "fifty_fifty", "kickflip", "ollie"] as const;
+  const played = (): Landing => {
+    const st = handed(FX.rail, hand, {}, packFixture);
+    playAll(packFixture, st, hand);
+    return landingOf(read(packFixture, st), lineState(packFixture, st), foesOn(packFixture, st)[0]!);
+  };
+
+  it("is 1 and what each trick, the spins and the kinds add, and makes the multiplier", () => {
+    const l = played();
+    expect(l.parts).toEqual([
+      { what: "tricks", n: 4, adds: 1 },
+      { what: "spin", n: 2, adds: 0.5 },
+      { what: "kinds", n: 3, adds: 1 },
+    ]);
+    expect(l.times).toBe(3.5);
+  });
+
+  it("builds up a card at a time to the landing itself, and no card of it ever takes any away", () => {
+    const l = played();
+    expect(l.tally.map((x) => x.key)).toEqual(hand);
+    expect(l.tally.map((x) => x.times)).toEqual([2, 2.75, 3.5, 3.5]);
+    expect(l.tally.at(-1)).toMatchObject({ points: l.trickPoints, times: l.times, plain: l.plainPoints });
+    l.tally.reduce((a, b) => {
+      expect(b.points * b.times + b.plain).toBeGreaterThanOrEqual(a.points * a.times + a.plain);
+      return b;
+    });
+  });
+
+  it("starts from what a landing or a blessing left on the bar, and leaves out what decay took", () => {
+    const st = handed(FX.rail, hand, {}, packFixture);
+    playAll(packFixture, st, hand);
+    const s = lineState(packFixture, st);
+    s.bar.spin -= 1;
+    s.bar.hands += 1;
+    const l = landingOf(read(packFixture, st), s, foesOn(packFixture, st)[0]!);
+    // One Hands is there before the first card; the 360 has one of its two spins left.
+    expect(l.tally[0]!.times).toBe(1 + 0.25 * 2 + 0.25 + 0.5);
+    expect(l.tally.at(-1)!.times).toBe(l.times);
   });
 });
