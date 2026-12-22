@@ -33,6 +33,7 @@ class Game:
 
     site: Site
     plays: list[dict[str, int]] = field(default_factory=lambda: [{}, {}])
+    read: Optional[dict[int, float]] = None  # what the thieves make of the laid cards as they lie (``reading``), once somebody asked
 
     def __deepcopy__(self, memo: Any) -> "Game":
         return self.copied()
@@ -196,10 +197,9 @@ class Port:
             does = "burn" if card.key == "injury" else "sell"
             return make(f"{name}: {does} {s.cards[t].name}", targets=(f"k{t}",), **more)
         if card.key == "fire":
-            doors = s.cells[t[0]].doors
-            what = f"door {doors.index(t[1]) + 1} before {place_name(t[0])}" + (
-                "" if s.hidden_from(side, t[1]) else f", {s.cards[t[1]].name}")
-            return make(f"{name}: {what}", targets=(card_id(s, t[1], side),), **more)
+            d = s.cells[t[0]].doors[t[1]]
+            what = f"door {t[1] + 1} before {place_name(t[0])}" + ("" if s.hidden_from(side, d) else f", {s.cards[d].name}")
+            return make(f"{name}: {what}", targets=(card_id(s, d, side),), **more)
         if card.key == "rewrite":
             return make(f"{name}: {s.cards[t[0]].name} to {place_name(t[1])}", targets=(f"k{t[0]}",), placement=f"cell/{t[1]}", **more)
         if card.key == "archivist":
@@ -271,6 +271,7 @@ class Port:
             plays[key] = plays.get(key, 0) + 1
         s.log = []
         s.do(move)
+        game.read = None
         return Result(True, events=tuple(e["what"] for e in s.log))
 
     def outcome(self, game: Game) -> Optional[Outcome]:
@@ -300,9 +301,10 @@ class Port:
                 "cells": [[c.card, c.heat, c.doors, c.laid, c.moved] for c in s.cells], "over": s.over, "asks": len(s.asks)}
 
 
-def redeal(s: Site, side: int, rng: random.Random) -> None:
+def redeal(s: Site, side: int, rng: random.Random, known: Optional[dict[int, float]] = None) -> None:
     """Deal everything ``side`` cannot see again, in place: the other side's hidden cards among the places they may lie,
-    and the order of both decks. A laid card is a monster as often as the thieves would think so, seeing what they see."""
+    and the order of both decks. A laid card is a monster as often as the thieves would think so, seeing what they see:
+    by ``known``, cell -> chance, where they have read it, else by the quick player's rule of thumb."""
     s.rng = rng.getrandbits(64)
     other = 1 - side
     s.deck[side].sort()
@@ -327,12 +329,14 @@ def redeal(s: Site, side: int, rng: random.Random) -> None:
                     + [s.hand[other][i] for i in hand] + s.deck[other])
     rng.shuffle(hidden)
     pooled = pool(s)
-    chances = [belief(s, p, THIEF, pooled) for p in laid]
+    chances = [known[p] if known is not None and p in known else belief(s, p, THIEF, pooled) for p in laid]
 
-    def take(want: Any) -> int:
-        for i, c in enumerate(hidden):
-            if want(cards[c]):
-                return hidden.pop(i)
+    def take(*wants: Any) -> int:
+        """A hidden card of the first sort of which there is one, else any."""
+        for want in wants:
+            for i, c in enumerate(hidden):
+                if want(cards[c]):
+                    return hidden.pop(i)
         return hidden.pop()
 
     was = {}
@@ -348,7 +352,8 @@ def redeal(s: Site, side: int, rng: random.Random) -> None:
             waited = cell.laid < s.turn - 1
             cell.card = take(lambda card: card.kind == MONSTER and (card.need > cell.heat or not waited))
         else:
-            cell.card = take(lambda card: card.kind == TRAP) if rng.random() < .4 else take(lambda card: card.kind != MONSTER)
+            wants = [lambda card: card.kind == TRAP, lambda card: card.kind != MONSTER]
+            cell.card = take(*wants[rng.random() >= .4:])
     for i in hand:
         s.hand[other][i] = hidden.pop()
     s.deck[other] = hidden

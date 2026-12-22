@@ -26,7 +26,7 @@ CORES = {
     "minecraft": ["src/engine/minecraft_core.py", "src/ai/minecraft/win.py", "src/ai/minecraft/bot.py"],
     "depths": ["src/engine/depths_core.py", "src/ai/depths/judge.py", "src/ai/depths/think.py"],
     "clankers": ["src/engine/clankers_core.py", "src/ai/clankers/judge.py", "src/ai/clankers/bot.py"],
-    "scp": ["src/engine/scp_core.py", *(f"src/ai/scp/{part}.py" for part in ("value", "quick", "bot"))],
+    "scp": ["src/engine/scp_core.py", *(f"src/ai/scp/{part}.py" for part in ("value", "quick", "bot", "read"))],
     "pokemon": ["src/engine/pokemon_core.py", *(f"src/ai/pokemon/{part}.py" for part in ("facts", "value", "policy", "think", "win"))],
 }
 #: What mypy says about Optionals and tables of functions; at run time the compiled code checks these as Python does.

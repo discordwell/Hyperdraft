@@ -12,9 +12,9 @@ from typing import Any, Optional
 from src.engine.scp_core import (ALARM, BAIL, CREW, DOOR, DOORS_EACH, GUARDS, MONSTER, MOST_HEAT, OFFICE, SHOT, TARGET, THIEVES, TRAP,
                                  WALL, Move, Site)
 
-GUARD = dict(money=0.652, bank=0.893, lie=4.98, liecell=0.797, moncell=1.71, wide=0.0683, lieheat=0.0502, monheat=0.613,
+GUARD: dict[str, Any] = dict(money=0.652, bank=0.893, lie=4.98, liecell=0.797, moncell=1.71, wide=0.0683, lieheat=0.0502, monheat=0.613,
              heatrand=-0.00389, doors=1.93, stack=-0.693, office=-0.638, close=4.52, bluffclose=0.395, keep=0.00658, bare=-0.00153)
-THIEF = dict(money=0.555, card=1.08, risk=3.46, point=0.415, deny=6.7, bank=8.95, hand=3.8, office=-0.067,
+THIEF: dict[str, Any] = dict(money=0.555, card=1.08, risk=3.46, point=0.415, deny=6.7, bank=8.95, hand=3.8, office=-0.067,
              unknown=1.94, b0=0.0255, bheat=-0.181, bnight=-0.273, bdoor=0.52, bmoved=-0.287, bpool=0.508, bias=0.452,
              balarm=-0.294, bstop=-0.213, bnear=-0.805)
 
@@ -50,6 +50,10 @@ def belief(s: Site, place: int, p: dict, pooled: tuple[float, float, list[int]])
     cell = s.cells[place]
     if cell.card in s.seen:
         return 1.0 if s.cards[cell.card].kind == MONSTER else 0.0
+    if "read" in p:  # somebody who read the site better before this turn's play began (``read.py``), good for this turn
+        turn, known = p["read"]
+        if turn == s.turn and place in known and known[place][0] == cell.laid:
+            return known[place][1]
     if share <= 0:
         return 0.0
     if cell.laid < s.turn - 1 - (s.seat == GUARDS):
@@ -304,9 +308,9 @@ def thieves_main(s: Site, r: Any, p: dict) -> tuple:
                     offer(.55 * s.cells[place].heat - cost + (1.0 if s.cells[place].heat >= 2 else 0), ("play", c, place))
         elif key == "fire":
             for place in range(len(s.cells)):
-                for d in s.cells[place].doors:
+                for i, d in enumerate(s.cells[place].doors):
                     if d in s.shut and cards[d].key != "front":
-                        offer(1.0 + .35 * s.strength(d, place) + (.6 if place in laid else 0) - cost, ("play", c, (place, d)))
+                        offer(1.0 + .35 * s.strength(d, place) + (.6 if place in laid else 0) - cost, ("play", c, (place, i)))
         elif key == "riot":
             offer(.42 * min(4, s.money[GUARDS]) + .6 - cost, ("play", c))
         elif key == "picket":
