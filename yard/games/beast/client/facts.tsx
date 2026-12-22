@@ -886,7 +886,10 @@ export function script(variant: string | null = null): { readonly frames: readon
       see(s);
       sceneFrames(s);
       if (inFight(s)) {
-        s = sizedPast(s) ? won(s) : fightOut(rested(s));
+        // The frames' player answers no thing's question and may lose any room to one (2026-12-22): the walk goes on as if
+        // it had won, for what it frames is the pages, not its play.
+        const fought = sizedPast(s) ? null : fightOut(rested(s));
+        s = fought === null || (fought.screen.screen === "over" && fought.screen.result === "lost") ? won(s) : fought;
         continue;
       }
       const o = packObs(s);
