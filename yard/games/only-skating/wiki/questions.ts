@@ -61,7 +61,7 @@ export const PAGES: readonly OwnPage[] = [
     text: [
       "A side road under Act 1. Two fights and a Stash, then a ladder back up, or one hard fight more.",
       "Its fights pay double coin. Nobody makes you go down.",
-      "Win the hard fight at the end and somebody who has had enough of it down there comes up with you, as a board part.",
+      "Win the hard fight at the end for a board part you can get nowhere else.",
     ].join("\n"),
     asks: ["undercity", "underground", "sewer", "sewers", "under the street", "side road"],
   },
@@ -77,6 +77,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [
         "How do I win?", "How do I beat them?", "How do I kill a foe?", "How do I kill them?", "How do I attack?", "How do I hit them?", "How do I beat the enemies?", "How do I beat an enemy?", "How do I hurt them?",
         "How do I do damage?", "How do I deal damage?", "How do fights work?", "How does a fight work?", "How do I play?", "How does this game work?", "What do I do in a fight?", "What do I do?", "What am I supposed to do?", "How do I defeat an enemy?",
+        "How do I actually hurt people?", "How do you hurt people in this game?", "How do you actually hurt people in this game?", "How do I hurt anyone?", "How do I damage them?", "How do I damage an enemy?", "How do you win?", "How do you play this?", "How do I start?", "What's the point of the game?", "How do I make them lose health?", "How do I hit someone?",
       ],
     },
     {
@@ -86,6 +87,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [
         "Should I take a card?", "Should I always take a card?", "Should I always take a card after a fight?", "Do I have to take a card?", "Can I skip a card?", "Can I skip the cards?", "Can I skip the reward?", "Should I skip cards?", "Is it ok to skip a card?",
         "Is it better to skip?", "Is it good to take every card?", "Should I take every card?", "Is a small deck better?", "Should I keep my deck small?", "Do I get anything for skipping a card?",
+        "Is skipping a card ok?", "Is skipping ok?", "Is it fine to skip?", "Is it fine to skip a card?", "Should I be picky with cards?", "Are more cards better?", "Is a big deck bad?", "Is a bigger deck better?", "Can I have too many cards?", "How many cards should I have?", "How big should my deck be?", "Can I say no to a card?",
       ],
     },
     {
@@ -95,6 +97,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [
         "How do I get rid of a card?", "How do I get rid of cards?", "How do I remove a card?", "How do I delete a card?", "How do I throw away a card?", "How do I take a card out of my deck?", "How do I thin my deck?", "How do I make my deck smaller?",
         "How do I lose a card?", "Can I remove a card?", "Can I remove cards?", "Can I get rid of a card?", "Where do I remove a card?", "Where can I remove cards?", "How do I sell a card?", "Can I sell cards?", "How do I trash a card?",
+        "Can I get rid of Ollies?", "How do I get rid of Ollies?", "How do I get rid of my Ollies?", "How do I get rid of the starter cards?", "How do I get rid of bad cards?", "Can I get rid of starter cards?", "How do I remove Ollies?", "Can I remove an Ollie?", "Can I take a card out of my deck?", "How do I drop a card for good?",
       ],
     },
     {
@@ -121,6 +124,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Why did my line not hit?", "Why did my line do no damage?", "Why did my attack do no damage?", "Why did my cards do nothing?", "Why did my card do nothing?", "Why did my cards do no damage?", "Why am I doing no damage?", "Why is nothing happening?",
         "Why did nothing happen?", "Why didn't my card do damage?", "Why don't my cards do damage?", "Why don't my cards hurt them?", "Why do my cards do nothing?", "Why did they take no damage?", "Why didn't I hit anyone?",
         "My attack did no damage, why?", "My line did nothing, why?", "My cards do nothing?",
+        "Nothing happened when I played my cards", "Nothing happened when I played a card", "Nothing happens when I play a card", "I played my cards and nothing happened", "I played a card and nothing happened", "Why does nothing happen when I play a card?", "Why does nobody lose health when I play a card?", "My cards don't do anything", "My cards don't do damage", "Why don't my tricks hurt them?", "Why isn't my damage going through?",
       ],
     },
     {
@@ -133,13 +137,19 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "line-next-fight",
       q: "Does my line carry over to the next fight?",
       a: "No. When the fight is won the line and the bar are gone, and you start the next one with nothing up.",
-      also: ["Do I keep my line for the next fight?", "Do I keep my line after a fight?", "Does the line stay after a fight?", "Do I keep my bar for the next fight?", "Does the bar carry over to the next fight?", "What happens to my line when the fight ends?"],
+      also: [
+        "Do I keep my line for the next fight?", "Do I keep my line after a fight?", "Does the line stay after a fight?", "Do I keep my bar for the next fight?", "Does the bar carry over to the next fight?", "What happens to my line when the fight ends?",
+        "What happens to my line at the end of the fight?", "What happens to my line after the fight?", "What happens to my line when I win?", "What happens to my points when the fight ends?", "Do I lose my line when the fight ends?", "Does my line reset after a fight?", "Does my line stay for the next fight?",
+      ],
     },
     {
       id: "take-it-back",
       q: "Can I take a card back?",
       a: "Yes. Undo takes back what you just played. It can't if the card showed you something new, such as a card you drew, or once you have ended your turn.",
-      also: ["Can I undo?", "Can I undo a card?", "Can I undo a move?", "Can I undo my turn?", "Can I undo a play?", "Can I take back a card?", "Can I take back a move?", "How do I undo?", "How do I undo a card?", "How do I take back a card?", "Why can't I undo?", "Is there an undo?", "I played the wrong card, can I take it back?"],
+      also: [
+        "Can I undo?", "Can I undo a card?", "Can I undo a move?", "Can I undo my turn?", "Can I undo a play?", "Can I take back a card?", "Can I take back a move?", "How do I undo?", "How do I undo a card?", "How do I take back a card?", "Why can't I undo?", "Is there an undo?", "I played the wrong card, can I take it back?",
+        "Misclicked, can I go back?", "I misclicked, can I go back?", "I misclicked, can I undo?", "I misclicked", "Can I go back?", "Can I go back a step?", "I played the wrong card, can I undo it?", "I played the wrong card", "I clicked the wrong card", "Can I undo a landing?",
+      ],
     },
   ],
   "t:land": [
@@ -150,6 +160,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [
         "When do I land?", "Should I land or ride on?", "Should I land now?", "Should I land every turn?", "Is it better to land or ride?", "Is it better to land or ride on?", "Is it better to wait or land?", "Is it better to wait or land now?", "Is it better to land now or wait?",
         "Should I land now or wait?", "Should I wait or land?", "When is it best to land?", "When is a good time to land?", "Should I ride or land?", "When should I ride on and when should I land?", "How long should I ride?", "How long should I wait before I land?",
+        "When is the right moment to land?", "When is the right time to land?", "What's the best time to land?", "How do I know when to land?", "How long should I wait to land?",
       ],
     },
     {
@@ -171,6 +182,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [
         "What happens to extra damage?", "What happens to spare damage?", "What happens to the leftover damage?", "What happens to overkill?", "Does leftover damage hit the next guy?", "Does extra damage hit the next foe?", "Does extra damage carry over?", "Does spare damage carry on?", "Does damage carry over?",
         "Does damage carry over to the next enemy?", "Is extra damage wasted?", "Is the extra damage lost?", "Is overkill wasted?", "How do I hit more than one enemy?", "How do I hit all the enemies?", "Can I hit more than one foe?", "Does a landing hit everyone?", "Does my landing hit all of them?",
+        "If I overkill one does the rest hit the others?", "If I overkill one, does the rest carry over?", "Does overkill carry over?", "Does overkill hit the others?", "Does extra damage hit the others?", "Does the rest hit the next one?", "Does spare damage carry over?", "Can I hit two foes at once?", "Can I hit everyone at once?", "Does landing hit everyone?",
       ],
     },
     {
@@ -185,19 +197,28 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "why-ride",
       q: "Why would I ride on?",
       a: `To land something bigger. All your points stay up, and next turn you get ${eco.energy} energy and ${draw} cards to add to them. You pay with their hits and a few symbols.`,
-      also: ["Why should I ride on?", "Why ride?", "Why ride on?", "Why should I ride?", "What's the point of riding on?", "What is the point of riding?", "What's the point of riding?", "What's the use of riding on?", "Is riding on worth it?", "Should I ride on?", "Is it good to ride on?", "Why not land every turn?", "When should I ride on?"],
+      also: [
+        "Why should I ride on?", "Why ride?", "Why ride on?", "Why should I ride?", "What's the point of riding on?", "What is the point of riding?", "What's the point of riding?", "What's the use of riding on?", "Is riding on worth it?", "Should I ride on?", "Is it good to ride on?", "Why not land every turn?", "When should I ride on?",
+        "Why wouldn't I just land every turn?", "Why wouldn't I land every turn?", "Why don't I just land every turn?", "Why shouldn't I land every turn?", "Can I just land every turn?", "Is it bad to land every turn?", "What do I get for riding on?", "Is it worth waiting to land?",
+      ],
     },
     {
       id: "cannot-ride",
       q: "Why can't I ride on?",
       a: "Somebody whistled at you. This turn you have to land what you've got up. Next turn you can ride again.",
-      also: ["Why can't I ride this turn?", "Why can't I ride?", "Why can't I end my turn?", "Why is ride on greyed out?", "Why is ride on grey?", "Why do I have to land?", "Why won't it let me ride on?"],
+      also: [
+        "Why can't I ride this turn?", "Why can't I ride?", "Why can't I end my turn?", "Why is ride on greyed out?", "Why is ride on grey?", "Why do I have to land?", "Why won't it let me ride on?",
+        "It won't let me ride on", "It won't let me ride", "I can't ride on", "I can't ride", "I can't ride this turn", "Why is it making me land?", "Why can I only land?",
+      ],
     },
     {
       id: "cannot-land",
       q: "Why can't I land?",
       a: "There's nothing in your line. Play a card first, or ride on to end your turn. If somebody has grabbed you, he is the only one you can land on.",
-      also: ["Why can't I land on him?", "Why can't I land on the other one?", "Why can't I land on anyone else?", "Why is land greyed out?", "Why can't I hit the other foe?", "Why can't I pick another foe?", "Can I land with nothing in the line?"],
+      also: [
+        "Why can't I land on him?", "Why can't I land on the other one?", "Why can't I land on anyone else?", "Why is land greyed out?", "Why can't I hit the other foe?", "Why can't I pick another foe?", "Can I land with nothing in the line?",
+        "It won't let me land", "I can't land", "Why won't it let me land?",
+      ],
     },
   ],
   "t:health": [
@@ -208,6 +229,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [
         "Why did I lose health through Block?", "Why did I lose health when I had Block?", "Why did I lose more health than the hit?", "Why did I lose more health?", "Why did I lose extra health?", "Why did I take more damage than it said?", "Why did I take extra damage?", "Why did I take damage through Block?",
         "Why did my Block not work?", "Why didn't my Block work?", "Why did I still take damage?", "Why did I lose 4 health?", "I had enough Block but still got hurt?", "I blocked it but still lost health?", "I had Block but lost health?", "I blocked everything and still lost health, why?", "Why does Block not stop everything?",
+        "Took damage even though I had armor", "I took damage even though I had Block", "Why did I take damage even though I had Block?", "Why did I take damage when I had Block?", "I had Block and still took damage", "I blocked and still took damage", "Why am I hurt when I had Block?", "Why did my Block do nothing?", "Why does my Block not work?",
       ],
     },
     {
@@ -217,6 +239,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [
         "How do I get health back?", "How do I get more health?", "How do I get my health back?", "How do I restore health?", "How do I recover health?", "How do I regain health?", "How do I gain health?", "Where do I heal?", "Where can I heal?", "Can I heal?", "Do I heal after a fight?", "Do I heal between fights?", "Do I get health back after a fight?",
         "Do I heal after a boss?", "Does winning a fight heal me?", "When do I heal?", "How much do I heal?", "How much does a Rest heal?", "How can I heal?",
+        "Where can I heal up?", "How do I heal up?", "Where do I heal up?", "Where do I get health?", "Where can I get health back?", "What heals me?", "Can I heal in a fight?", "I'm low on health, what do I do?", "I'm almost dead, what do I do?",
       ],
     },
   ],
@@ -251,7 +274,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "one-grip-a-turn",
       q: "Does every hit take a Grip?",
       a: "No. One Grip covers their whole turn, however many hits get through.",
-      also: ["Does each hit take a Grip?", "Does each hit cost a Grip?", "Do I need a Grip for each hit?", "How much Grip do I need?", "How much Grip do I need to ride?", "How many Grip do I need?", "Do I lose a Grip for every hit?", "What does Grip protect me from?", "Does Grip stop damage?"],
+      also: ["Does each hit take a Grip?", "Does each hit cost a Grip?", "Do I need a Grip for each hit?", "Do I lose a Grip for every hit?", "What does Grip protect me from?", "Does Grip stop damage?"],
+    },
+    {
+      id: "how-many-grips",
+      q: "How many Grips do I need?",
+      a: "One for each turn you ride and something gets through. One covers their whole turn, however many hits land. A turn you block it all takes none.",
+      also: ["How many Grip do I need?", "How much Grip do I need?", "How much Grip do I need to ride?", "How many Grips do I need to ride?", "How many Grips should I have?", "How much Grip should I have?", "How many Grips is enough?", "How much Grip is enough?", "How many hand tricks do I need?"],
     },
     {
       id: "grip-and-decay",
@@ -268,6 +297,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [
         "Why did my symbols go?", "Why did my symbols disappear?", "Why did my tricks disappear?", "Why did I lose symbols?", "Why did I lose my spins?", "Why did I lose a spin?", "Why did my spins go away?", "Why did my bar go down?", "Why is my bar smaller?", "Why did my bar shrink?", "Why did my multiplier go down?", "Why did my damage go down?",
         "Where did my symbols go?", "Where did my spins go?", "Why do I lose symbols every turn?",
+        "My spins are gone after riding", "My spins are gone", "My symbols are gone", "Where did my tricks go?", "Why are my spins gone?", "Why are my symbols gone after riding?", "Why are my symbols gone?", "Why did I lose symbols after riding?", "Why did my spins go after I rode on?", "I rode on and lost my spins", "Why did my bar empty?", "What happens to the bar when I ride?",
       ],
     },
     {
@@ -285,7 +315,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "harder-every-turn",
       q: "Why do they hit harder every turn?",
       a: `Because you haven't landed. Each turn you don't, they close in with one more hit: ${closing(0)}, then ${closing(1)}, then ${closing(2)}, doubling. Land once and it starts over. From turn ${t.closing.enough} of a fight they've had enough, and close in whether you land or not.`,
-      also: ["Why do they hit me harder every turn?", "Why do they hit harder?", "Why do they hit so hard?", "Why am I taking more damage every turn?", "Why am I taking more damage each turn?", "Why am I taking so much damage?", "Why does the damage double?", "Why is there an extra hit?", "Where does the extra hit come from?", "How do I stop them closing in?", "How do I reset the closing-in hit?", "Why did I get hit an extra time?"],
+      also: [
+        "Why do they hit me harder every turn?", "Why do they hit harder?", "Why do they hit so hard?", "Why am I taking more damage every turn?", "Why am I taking more damage each turn?", "Why am I taking so much damage?", "Why does the damage double?", "Why is there an extra hit?", "Where does the extra hit come from?", "How do I stop them closing in?", "How do I reset the closing-in hit?", "Why did I get hit an extra time?",
+        "They keep hitting me harder, why?", "Why do they keep hitting me harder?", "They hit harder every turn", "Why are they hitting harder?", "Why are their hits getting bigger?", "Why does the damage keep going up?", "Why do their hits keep growing?", "Why do they get stronger?", "Do they get stronger every turn?", "Why is the damage going up?",
+      ],
     },
     {
       id: "block-the-closing-in-hit",
@@ -302,10 +335,19 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does a card with two spins count twice?", "Do two spins on one card count as two?", "Do two spins on a card both count?", "If a card has two spins do they both multiply?", "If a card has two spins do both count?", "Does a 360 count as two spins?", "Does every spin count?", "Do both spins count?", "Do spins from one card count twice?", "Do spins add up?", "Do spins stack?"],
     },
     {
+      id: "three-spins-or-four",
+      q: "Do I need four spins?",
+      a: `Get the fourth if you can. It's the big one: three spins land at ${times(spun(3))}, four at ${times(spun(4))}. But if ${times(spun(3))} drops him now, land.`,
+      also: ["Do I need four spins or is three fine?", "Is three spins enough?", "Are three spins enough?", "Is it worth getting four spins?", "Is it worth waiting for four spins?", "Should I wait for four spins?", "How many spins should I have?", "How many spins do I need?", "Why do I want four spins?"],
+    },
+    {
       id: "past-four-spins",
       q: "Is it worth having more than four spins?",
       a: `Yes, but the big step is behind you. Four spins multiply by ${t.spin.plain.at720}, and each one after that adds ${t.spin.plain.past}. There's no top.`,
-      also: ["Do more than four spins do anything?", "Does a fifth spin do anything?", "Does a fifth spin count?", "Is there a limit to spins?", "Is there a maximum number of spins?", "How many spins can I have?", "How many spins should I have?", "How many spins do I need?", "Is more than four spins worth it?", "What happens past four spins?", "What happens with more than four spins?"],
+      also: [
+        "Do more than four spins do anything?", "Does a fifth spin do anything?", "Does a fifth spin count?", "Is there a limit to spins?", "Is there a maximum number of spins?", "How many spins can I have?", "Is more than four spins worth it?", "What happens past four spins?", "What happens with more than four spins?",
+        "Is four spins the most?",
+      ],
     },
   ],
   "t:bar": [
@@ -316,6 +358,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [
         "How do I raise the multiplier?", "How do I raise my multiplier?", "How do I get a higher multiplier?", "How do I get a big multiplier?", "How does the multiplier work?", "How is the multiplier worked out?", "How do I do more damage?", "How do I do big damage?", "How do I deal more damage?", "How do I hit harder?", "How do I get bigger landings?",
         "What's the biggest multiplier I can get?", "What's the biggest multiplier?", "What's the highest multiplier?", "What's the best multiplier?", "What raises the multiplier?", "What makes the multiplier go up?", "What does the multiplier count?", "Is there a limit to the multiplier?", "How big can the multiplier get?", "How high can the multiplier go?",
+        "How do I get a huge multiplier?", "How do I get a high multiplier?", "How do I make my multiplier bigger?", "How do I make the multiplier go up?", "How do I build up the multiplier?", "How do I land for a lot?", "How do I get a huge hit?", "How do I hit really hard?", "How do I do huge damage?", "How do I get a really big landing?",
       ],
     },
     {
@@ -333,12 +376,23 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does the multiplier work on an Ollie?", "Does spin multiply an Ollie?", "Do spins multiply my Ollie?", "Is an Ollie a trick?", "Does an Ollie count as a trick?", "Why is my Ollie not multiplied?", "Why isn't my Ollie multiplied?", "Why does spin not multiply my Ollie?", "Are plain cards multiplied?", "Do plain cards get multiplied?", "Are Ollies bad?", "Is Ollie a trick?"],
     },
   ],
+  "c:ollie": [
+    {
+      id: "is-an-ollie-worth-it",
+      q: `Is an ${card("ollie")} worth playing?`,
+      a: `Only with energy to spare. It adds its ${POOL.ollie.points![0]} and nothing multiplies them. A trick adds to the multiplier too, so play tricks first, and take your Ollies out when you can.`,
+      also: ["Is Ollie good?", "Is an Ollie any good?", "Is an Ollie good?", "Are Ollies good?", "Are Ollies bad?", "Are Ollies worth playing?", "Should I play Ollies?", "Should I play an Ollie?", "Should I keep my Ollies?", "What's the point of an Ollie?", "Is it worth playing an Ollie?"],
+    },
+  ],
   "c:double_take": [
     {
       id: "double-take-a-landing",
       q: `Does ${card("double_take")} double a landing?`,
-      a: "No. It does the last trick in your line again: its points, its symbols, its Block, whatever it drew. A landing is no trick.",
-      also: ["Does Double Take copy a landing?", "Does Double Take copy my landing?", "Does Double Take repeat a landing?", "Does Double Take double my damage?", "Does Double Take double my landing?", "Does Double Take land twice?", "Does Double Take double my line?", "Can Double Take repeat a landing?", "How does Double Take work?", "What does Double Take copy?", "What does Double Take repeat?"],
+      a: "No. It does the last trick in your line again: its points, its symbols, its Block, whatever it drew. A landing is no trick, and after one there is none left to do.",
+      also: [
+        "Does Double Take copy a landing?", "Does Double Take copy my landing?", "Does Double Take repeat a landing?", "Does Double Take double my damage?", "Does Double Take double my landing?", "Does Double Take land twice?", "Does Double Take double my line?", "Can Double Take repeat a landing?", "How does Double Take work?", "What does Double Take copy?", "What does Double Take repeat?",
+        "Does Double Take work with Stomp?", "Does Double Take work on Stomp?", "Does Double Take copy Stomp?", "Can I use Double Take with Stomp?", "Can I Double Take a Stomp?", "Does Double Take repeat Stomp?", "Does Stomp work with Double Take?",
+      ],
     },
     {
       id: "double-take-an-ollie",
@@ -352,7 +406,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "block-lasts",
       q: "Does Block stay for the next turn?",
       a: `No. What's left of it goes when your turn starts. Ride with ${numberWord(t.seven20)} grinds, more than any other kind, and it stays one turn more.`,
-      also: ["Does Block stay?", "Does Block stay for next turn?", "Does Block last?", "Does Block carry over?", "Does Block carry over to the next turn?", "Do I keep my Block?", "Do I keep Block?", "Do I lose my Block?", "Do I lose Block every turn?", "Does my Block stay?", "How long does Block last?", "How do I keep my Block?", "How do I keep Block?", "Why did my Block go?", "Why did my Block disappear?", "Where did my Block go?"],
+      also: [
+        "Does Block stay?", "Does Block stay for next turn?", "Does Block last?", "Does Block carry over?", "Does Block carry over to the next turn?", "Do I keep my Block?", "Do I keep Block?", "Do I lose my Block?", "Do I lose Block every turn?", "Does my Block stay?", "How long does Block last?", "How do I keep my Block?", "How do I keep Block?", "Why did my Block go?", "Why did my Block disappear?", "Where did my Block go?",
+        "Do I keep my shield between turns?", "Do I keep my Block between turns?", "Does Block stay between turns?", "Do I keep Block for the next turn?", "Do I lose my Block every turn?", "Why is my Block gone?", "My Block is gone", "Does Block add up over turns?",
+      ],
     },
   ],
   "t:god-trick": [
@@ -371,6 +428,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [
         "He got up again: why?", "He got up again?", "He got back up, why?", "Why did he get back up?", "Why did he get up?", "Why did he come back?", "Why did he come back to life?", "Why did the boss get up again?", "Why did the boss get back up?", "Why did the boss come back?", "Why did the boss come back to life?", "Why didn't he die?", "Why did he not die?", "Why is he still alive?",
         "Why did it get up again?", "Why did she get back up?", "Why did the foe get back up?", "Why did the enemy come back to life?", "The boss came back to life?", "The huntsman came back to life", "The huntsman got back up?", "The cook got back up?", "Why did the huntsman get back up?", "Why did the cook get back up?", "Why did Suet get back up?", "Why did the huntsman come back?", "Why did the cook come back to life?", "What does Gets Back Up mean?",
+        "Boss stood back up with half health??", "The boss stood back up", "Why did the boss stand back up?", "Why did the boss stand up again?", "The boss got back up with half health", "Why did the boss come back with half health?", "I killed him and he got back up", "I beat him and he got up again", "He got back up", "The boss came back",
       ],
     },
     {
@@ -380,6 +438,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [
         "How do I keep him from getting up?", "How do I keep him from getting back up?", "How do I stop him getting up?", "How do I stop him getting back up?", "How do I stop him from getting back up?", "How do I stop the boss getting back up?", "How do I stop it getting back up?", "How do I kill him for good?", "How do I finish him?", "How do I finish him off?", "How do I put him down for good?",
         "How do I keep the boss down?", "How do I keep a foe down?", "How do I keep the huntsman down?", "How do I keep the cook down?", "How do I beat someone who gets back up?", "What keeps him down?",
+        "How do I make sure he stays dead?", "How do I make sure he stays down?", "How do I make him stay dead?", "How do I make him stay down?", "What stops him getting up?",
       ],
     },
     {
@@ -408,6 +467,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       ],
     },
     {
+      id: "picky-about-parts",
+      q: "Are more parts better?",
+      a: "Yes, as a rule. A part takes no place in your deck, and all you have work in every fight. But you only get one of the three you're shown, so take the one your deck works with.",
+      also: ["Are more parts better or should I be picky?", "Should I be picky about parts?", "Should I be picky with parts?", "Should I take every part?", "Should I always take a part?", "Should I take a part?", "Can I have too many parts?", "Can I take more than one part?", "Can I take all the parts?", "Is there a limit to parts?", "Do parts stack?", "How many parts can I have?", "Is it good to have many parts?"],
+    },
+    {
       id: "get-parts",
       q: "How do I get more parts?",
       a: `One of ${eco.eliteRelicOffer} after your first fight, after every hard fight and after every boss. A shop has ${eco.fence.relics} for sale, for ${eco.relicPrice.common} to ${eco.relicPrice.rare} coin.`,
@@ -419,7 +484,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "more-coin",
       q: "How do I get more coin?",
       a: `Win fights. A fight pays ${pays("normal")}, a hard one ${pays("elite")}, a boss ${pays("boss")}. The undercity pays double, and a Stash may have ${stashCoin} in it.`,
-      also: ["How do I get coin?", "How do I make coin?", "How do I earn coin?", "How do I make more coin?", "Where do I get coin?", "Where do I get more coin?", "How much coin do I get for a fight?", "How much coin does a fight pay?", "How much does a fight pay?", "What gives the most coin?", "Does skipping a card give coin?", "Do I get coin for skipping a card?"],
+      also: [
+        "How do I get coin?", "How do I make coin?", "How do I earn coin?", "How do I make more coin?", "Where do I get coin?", "Where do I get more coin?", "How much coin do I get for a fight?", "How much coin does a fight pay?", "How much does a fight pay?", "What gives the most coin?", "Does skipping a card give coin?", "Do I get coin for skipping a card?",
+        "How do I earn gold fast?", "How do I get gold fast?", "How do I get rich?", "How do I make money fast?", "What's the best way to get coin?", "Where does coin come from?", "How do I afford parts?", "Where do I get gold?", "Why am I always out of coin?",
+      ],
     },
   ],
   "t:rest": [
@@ -447,15 +515,21 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "what-to-call",
       q: "Which kind should I call for the crowd?",
       a: "The one your deck has most of. It stands first in what you can call. End your turn without a word and they pick that one for you.",
-      also: ["What should I call?", "What should I tell the crowd?", "What do I tell the crowd?", "Which kind should I call?", "Which should I call?", "What should I pick for the crowd?", "Which kind should I tell the crowd?", "What do I say to the crowd?", "What should I say to the crowd?", "What if I don't answer the crowd?", "What happens if I don't call?"],
+      also: [
+        "What should I call?", "What should I tell the crowd?", "What do I tell the crowd?", "Which kind should I call?", "Which should I call?", "What should I pick for the crowd?", "Which kind should I tell the crowd?", "What do I say to the crowd?", "What should I say to the crowd?", "What if I don't answer the crowd?", "What happens if I don't call?",
+        "What do I answer the crowd?", "Which kind should I pick for the crowd?", "What's the best call for the crowd?",
+      ],
     },
   ],
   "u:undercity": [
     {
-      id: "who-comes-up",
-      q: "Who comes up with me from the undercity?",
-      a: "Somebody who's had enough of it down there. Win the hard fight at the end of the road and they come along as a board part. Who it is changes from run to run.",
-      also: ["Who comes with me from the undercity?", "Who comes back up with me?", "Who comes up with me?", "Who joins me in the undercity?", "Can someone come with me from the undercity?", "What do I get for the last fight in the undercity?", "What do I get for beating Old No?", "What do I get if I beat Old No?", "What does Old No give me?", "What's at the end of the undercity?", "What do I win in the undercity?"],
+      id: "end-of-the-undercity",
+      q: "What do I get for the last fight in the undercity?",
+      a: "A board part you can get nowhere else, on top of what a hard fight pays. It isn't the same one every run.",
+      also: [
+        "Who comes up with me from the undercity?", "Who comes with me from the undercity?", "Who comes back up with me?", "Who comes up with me?", "Who joins me in the undercity?", "Can someone come with me from the undercity?", "What do I get at the end of the undercity?", "What's at the end of the undercity?", "What do I win in the undercity?",
+        "Is it worth beating the last guy in the undercity?", "Is the last fight in the undercity worth it?", "Is the hard fight in the undercity worth it?", "Should I do the last fight in the undercity?", "Should I fight the last one in the undercity?", "What do I get for beating the last guy in the undercity?", "Who is at the end of the undercity?",
+      ],
     },
     {
       id: "must-i-go-down",
@@ -469,7 +543,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "out-of-a-grab",
       q: "How do I get out of a grab?",
       a: `Drop him. Until he falls, he's the only one you can land on. Or ride on and tear loose for ${t.tearLoose.grip} Grip. If you haven't got ${t.tearLoose.grip}, you wipe out.`,
-      also: ["How do I get loose?", "How do I break free?", "How do I get free of a grab?", "How do I escape a grab?", "What do I do when I'm grabbed?", "What do I do if I'm grabbed?", "Someone grabbed me, what do I do?", "The enemy grabbed me, what now?", "He grabbed me, what now?", "I'm grabbed, what now?", "What now, I'm grabbed?", "How do I stop being grabbed?", "How do I get him off me?"],
+      also: [
+        "How do I get loose?", "How do I break free?", "How do I get free of a grab?", "How do I escape a grab?", "What do I do when I'm grabbed?", "What do I do if I'm grabbed?", "Someone grabbed me, what do I do?", "The enemy grabbed me, what now?", "He grabbed me, what now?", "I'm grabbed, what now?", "What now, I'm grabbed?", "How do I stop being grabbed?", "How do I get him off me?",
+        "He's holding me and I can't hit the other one", "He's holding me", "Somebody is holding me", "I'm grabbed, what do I do?", "I'm grabbed and can't hit the other one", "He grabbed me and I can't hit the others", "He grabbed me, what do I do?", "How do I get free?", "Can I hit the others when I'm grabbed?",
+      ],
     },
   ],
   "t:roped": [
@@ -512,6 +589,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [
         "Should I take the blessing?", "Should I take blessings?", "Should I take the dark gods' blessing?", "Should I take the gods' blessing?", "Should I take the dark gods' offer?", "Should I take the gods' offer?", "Should I take a blessing from the dark gods?", "Is a blessing worth it?", "Are blessings worth it?", "Is it bad to take a blessing?", "What's the catch with blessings?",
         "Should I deal with the dark gods?", "Should I trust the dark gods?", "What does a blessing cost?", "What do blessings cost?",
+        "Are the dark gods' gifts a trap?", "Are blessings a trap?", "Are the gifts a trap?", "Is a blessing a trap?", "Are blessings bad?", "Are blessings good?", "Is there a catch to blessings?", "Are the dark gods bad?", "Should I say no to the dark gods?", "What's the downside of a blessing?",
       ],
     },
     {
@@ -540,7 +618,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "knock-a-bailiff-out",
       q: "Is the debt paid if I knock the Bailiff out?",
       a: "No. He's gone for that fight and back in the next. Only the feat, landed while he stands, pays him.",
-      also: ["Does killing the Bailiff pay the debt?", "Does knocking out a Bailiff pay the debt?", "What happens if I kill the Bailiff?", "What happens if I knock out a Bailiff?", "What happens when I beat a Bailiff?", "Can I kill the Bailiff?", "Can I just kill the Bailiff?", "Why did the Bailiff come back?", "Why does the Bailiff keep coming back?", "Why is there a Bailiff in every fight?", "Should I kill the Bailiff?"],
+      also: [
+        "Does killing the Bailiff pay the debt?", "Does knocking out a Bailiff pay the debt?", "What happens if I kill the Bailiff?", "What happens if I knock out a Bailiff?", "What happens when I beat a Bailiff?", "Can I kill the Bailiff?", "Can I just kill the Bailiff?", "Why did the Bailiff come back?", "Why does the Bailiff keep coming back?", "Why is there a Bailiff in every fight?", "Should I kill the Bailiff?",
+        "The Bailiff is back again, didn't I kill him?", "The Bailiff is back again", "The Bailiff came back", "Why is the Bailiff back?", "I killed the Bailiff, why is he back?", "Didn't I kill the Bailiff?", "Can I kill the Bailiff for good?", "How do I make the Bailiff go away?",
+      ],
     },
     {
       id: "two-bailiffs",
