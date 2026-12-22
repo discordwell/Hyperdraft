@@ -192,7 +192,9 @@ const FOLD_STRIKE: ModuleExample = {
             "fired:1@1/BraceA", "mended:15@0/Fold", "mended:15@2/WallA",
             "fired:1@2/WallA", "mended:5@2/WallA",
             "fired:1@3/WallB", "mended:5@3/WallB",
-            "fired:1@4/WallC", "built:1@4/WallC", "mended:30@3/WallB",
+            "fired:1@4/WallC", "built:1@4/WallC", "mended:30@3/WallB", ...shaken("WallB"),
+            // His second move breaks walls.
+            "walled:10@4/WallC", "broke:1@4/WallC", "walled:22@3/WallB", LIGHT_OUT,
           ],
         },
         { check: "enemyHp", enemy: "M", is: 495 },
@@ -217,7 +219,7 @@ const FOLD_TWO: ModuleExample = {
     { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1,{FoldA}@2,{FoldB}@3" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "mended:24@1/WallB", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB", "mended:39@2/FoldA"] },
+        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "mended:24@1/WallB", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB", "mended:39@2/FoldA", ...shaken("FoldA"), LIGHT_OUT] },
         { check: "observed", id: "noise", at: "heard", is: 2 },
         { check: "enemyHp", enemy: "M", is: 507 },
       ],
