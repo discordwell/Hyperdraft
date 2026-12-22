@@ -111,8 +111,12 @@ describe("the starter deck page of a game whose run opens on a choice of cards",
     // The page's words as read: a linked name's words before the comma or stop after it.
     const page = visibleText(buildWiki(packWiki({ title: "The Cairn", game: choosing }, { differ: DIFFER }), { seeds: 4 }).files.get("starter.html")!).replace(/ ([,.])/g, "$1");
     expect(page).toContain(`Before the first bout, you are offered 2 of these cards and may add one to your deck: ${a!.name}, ${b!.name} and ${c!.name}.`);
+    expect(page).not.toContain("partner");
     const plain = visibleText(buildWiki(packWiki({ title: "The Cairn", game: keep }, { differ: DIFFER }), { seeds: 4 }).files.get("starter.html")!);
     expect(plain).not.toContain("you are offered");
+    const paired: Game = { ...keep, content: { ...keep.content, firstChoice: { at: "start", cards: [a!.id, b!.id], partners: { [a!.id]: [{ card: b!.id }, { card: c!.id }] } } } };
+    const said = visibleText(buildWiki(packWiki({ title: "The Cairn", game: paired }, { differ: DIFFER }), { seeds: 4 }).files.get("starter.html")!).replace(/ ([,.;])/g, "$1");
+    expect(said).toContain(`Each comes with a partner, and you add both: ${a!.name} with ${b!.name} or ${c!.name}.`);
   });
 });
 

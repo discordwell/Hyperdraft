@@ -35,6 +35,7 @@ import { CONTROL, COUNTS, DRAWER, FRAME, HOUSE_ART, PANEL_COUNTS, VALUE } from "
 import { RUN } from "../skin.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
+import { deskPair } from "../pair.tsx";
 import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, OPEN_REMOVAL, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
@@ -305,6 +306,39 @@ describe("the run's first choice", () => {
     }
     const atRest = wordsAtRest(pageOf(store));
     expect(atRest.length, atRest.join(" ")).toBeLessThanOrEqual(facts.budgets.reward!);
+  });
+});
+
+// 2026-12-22 (docs/yard/BRIEF.md 5.95): each offer is a road's big card and one that feeds it, taken with one press.
+describe("the first morning's pairs", () => {
+  it("draws each offer's two cards, the big one first, each its own control for the one take, over what they do together", () => {
+    const store = storeOf(frame(FRAME.opening));
+    const { model } = store.getSnapshot();
+    const page = viewOf(store, client.views.reward!, model);
+    const screen = model.obs!.inner.screen;
+    const options = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options : [];
+    expect(options).toHaveLength(3);
+    const slabs = page.split(/(?=<div data-pair=)/).slice(1);
+    expect(slabs).toHaveLength(3);
+    options.forEach((offer, i) => {
+      const slab = slabs[i]!;
+      const key = html(model.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && l.action.action.card === offer.card)!.key);
+      expect([...slab.matchAll(/data-card="([^"]*)"/g)].map((m) => m[1])).toEqual([html(offer.name), html(offer.partner!.name)]);
+      expect(slab.split(`data-action-key="${key}"`)).toHaveLength(3);
+      expect(slab.split(`aria-label="Take ${html(offer.name)} and ${html(offer.partner!.name)}"`)).toHaveLength(3);
+      expect(textOf(slab.slice(slab.indexOf("<div data-pair-says")))).toContain(html(offer.says!));
+    });
+    // Two cards never share the number a raised face opens by.
+    const uids = [...page.matchAll(/data-card-uid="(\d+)"/g)].map((m) => m[1]);
+    expect(new Set(uids).size).toBe(6);
+  });
+
+  it("stands three abreast on every desk", () => {
+    for (let w = 1024; w <= 1440; w += 16) {
+      const box = deskPair(w);
+      expect(3 * box.size.w + 2 * 18, `${w} wide`).toBeLessThanOrEqual(w - 2 * 16);
+      expect(box.behind.w, `${w} wide`).toBeGreaterThanOrEqual(136);
+    }
   });
 });
 

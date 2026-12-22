@@ -4,17 +4,18 @@
 // text. Unit: protocol (U7).
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, Place, Rarity, Speaker } from "./content.ts";
+import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, PassPay, Place, Rarity, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { StatusTable, Statuses } from "./statuses.ts";
 import { statusTableOf } from "./statuses.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
-import type { ActionKey, LegalAction } from "./actions.ts";
+import type { Action, ActionKey, LegalAction } from "./actions.ts";
 import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RunState, StartSource } from "./state.ts";
+import type { CardOffer, EffectCtx, EffectSource, EncounterState, FenceCard, GameState, KitPiece, Pending, RewardOffer, RunState, StartSource } from "./state.ts";
+import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, LeadDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
@@ -45,7 +46,7 @@ import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { actDef, firstEliteBy, lastFreeDay, leadInfo } from "./run/leads.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { bossCase, mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
-import { endingPanels } from "./run/rewards.ts";
+import { endingPanels, passPay } from "./run/rewards.ts";
 import { keptNames } from "./run/fence.ts";
 import type { MapView } from "./run/map.ts";
 import { actKeepsKit, dealFind } from "./run/kit.ts";
@@ -91,6 +92,12 @@ export type CardFaceView = {
    */
   readonly upgrade: { readonly from: PrintedFace; readonly to: PrintedFace } | null;
 };
+
+/**
+ * A card of a card choice. `partner`: the card that comes with it, both in one take (core `RewardOffer`), and `says`, one
+ * line on the two together where the content gives it (`FirstPartner.says`).
+ */
+export type OfferedFaceView = CardFaceView & { readonly partner?: CardFaceView; readonly says?: string };
 
 /**
  * How a card's tier reads (X4c; ask T4-tier-word): the game's word for it (a module's `tierWord`: "bluesilver"), or,
@@ -611,15 +618,20 @@ export type RewardView = {
   readonly choice:
     /**
      * `take`: the choice is an elite's take (rule 100; teeth), named by the case: "Big Sal's take". Null for any other
-     * card choice.
+     * card choice. `pass`: what passing it pays if pressed now (rewards.ts `passPay`), exactly; absent where it gains
+     * nothing.
      */
-    | { readonly choice: "card"; readonly options: readonly CardFaceView[]; readonly take: string | null }
+    | { readonly choice: "card"; readonly options: readonly OfferedFaceView[]; readonly take: string | null; readonly pass?: PassPay }
     /**
      * Rule 100 (ruling 23): an elite case's relic, one of two; rule 101: a boss's, one of three; a prize stop's on a map
      * (content `StopDoes` prize), which may be left (`leaveRelic`).
      */
     | { readonly choice: "eliteRelic" | "bossRelic" | "prizeRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] };
 };
+
+/** What an action pays by passing a card on the page it was taken from: that page's own `pass`, or null for any other action. */
+export const passPaid = (before: Pick<Observation, "screen">, action: Action): PassPay | null =>
+  action.t === "skipCard" && before.screen.view === "reward" && before.screen.choice.choice === "card" ? (before.screen.choice.pass ?? null) : null;
 
 /** A card for sale at the Fence, on either shelf. */
 export type FenceCardView = { readonly card: CardFaceView; readonly price: number; readonly sold: boolean };
@@ -814,6 +826,21 @@ function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>,
   const def = cardDef(game.content, offer.card);
   const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
   return faceViewOf({ game, combat: null, relics: run.relics, now: pageNow(run) }, def, offer.tier, symbols);
+}
+
+/** A card of a card choice, with the partner it comes with and the content's line on the two, if any. */
+function pairView(game: Game, offer: RewardOffer, wilds: ReadonlySet<CardSymbol>, run: RunState): OfferedFaceView {
+  const face = offerView(game, offer, wilds, run);
+  if (offer.partner === undefined) return face;
+  const says = game.content.firstChoice?.partners?.[offer.card]?.find((p) => p.card === offer.partner!.card)?.says;
+  return { ...face, partner: offerView(game, offer.partner, wilds, run), ...(says === undefined ? {} : { says }) };
+}
+
+/** The faces that taking `card` from the open card choice brings: the card's and its partner's, if it has one; none where the choice offers no such card. */
+export function facesTaken(obs: Observation, card: string): readonly CardFaceView[] {
+  const s = obs.screen;
+  const offer = s.view === "reward" && s.choice.choice === "card" ? s.choice.options.find((o) => o.card === card) : undefined;
+  return offer === undefined ? [] : cardsTaken<CardFaceView>(offer);
 }
 
 /** The card whose text a paused scry runs (the paused frame on top of the stack), or null for a relic, an enemy and the like. */
@@ -1364,10 +1391,11 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
     case "reward": {
       const choice = screen.queue[0];
       if (choice === undefined || choice.choice === "card") {
-        const options = choice === undefined ? [] : choice.options.map((o) => offerView(game, o, wilds, run));
+        const options = choice === undefined ? [] : choice.options.map((o) => pairView(game, o, wilds, run));
         const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
         const opening = choice?.opening === true ? { opening: true as const } : {};
-        return { view: "reward", ...opening, choice: { choice: "card", options, take }, ...hubView(game, run, { screen: "reward", opening: choice?.opening === true }) };
+        const pass = choice === undefined ? null : passPay(game, run, choice);
+        return { view: "reward", ...opening, choice: { choice: "card", options, take, ...(pass === null ? {} : { pass }) }, ...hubView(game, run, { screen: "reward", opening: choice?.opening === true }) };
       }
       const opens = choice.choice === "prizeRelic" && choice.opening === true;
       return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run, { screen: "reward", opening: opens }) };

@@ -79,7 +79,7 @@ describe("the fight's screen, in delve's words", () => {
 
 describe("the first choice", () => {
   it("LN122: the run's own first choice has its own title line, never a fight's reward's", () => {
-    expect(pack.words?.opening).toBe("Choose a starting card");
+    expect(pack.words?.opening).toBe("Choose a pair of starting cards");
   });
 });
 
