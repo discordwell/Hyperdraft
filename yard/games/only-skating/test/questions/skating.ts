@@ -302,12 +302,22 @@ export const PROOFS: Proofs = {
   },
   "harder-every-turn": {
     says: "fact",
-    shows: "the closing-in hits of rides in a row are the answer's, and after a landing the first again",
+    shows: "the closing-in hits of rides in a row are the answer's, and after a landing the first again; landing every turn, the first turn they close in all the same is the answer's",
     run: (a) => {
       expect(a).toContain(`${closingHits(start(), 3).join(", then ")}, doubling`);
       const s = rides(rides(start()));
       const landed = lands(lined(s, 1));
       expect(closingHits(landed, 1)).toEqual(closingHits(start(), 1));
+      // Landing every turn, the first on which a landing brings as many hits as a ride: they close in on both.
+      let x = start();
+      let turn = 1;
+      for (; turn < 30; turn++) {
+        const up = lined(x, 1);
+        const land = `land:${foes(up)[0]}`;
+        if (hitsOn(up, land).length === hitsOn(up).length) break;
+        x = lands(up);
+      }
+      expect(a).toContain(`From turn ${turn} of a fight`);
     },
   },
   "block-the-closing-in-hit": {

@@ -374,7 +374,7 @@ export function termsFor(g: Game): GameTerms {
       name: "Closing-in hit",
       kind: "term",
       forms: ["closing-in hit", "closing-in", "closing in", "close in"],
-      short: `Every turn you end without landing, they close in with one more hit: ${t.closing.first} at first, ${doubling}. Only a landing sets it back.`,
+      short: `Every turn you end without landing, they close in with one more hit: ${t.closing.first} at first, ${doubling}. A landing sets it back, until turn ${t.closing.enough} of the fight.`,
       rules: only("line.closing", "line.dead-hang", "line.spot-hands"),
       glyph: "closing",
     },
