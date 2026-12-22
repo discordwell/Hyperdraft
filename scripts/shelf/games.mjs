@@ -18,6 +18,6 @@ export const RECIPES = {
   cats: { pick: 'turn8' },
   pokemon: { pick: 'turn8' },
   draft: { pick: 'pack3' },
-  finance: { pick: 'turn7', decks: { deck: 'The Deep End', foe_deck: 'Bull Run' } },
+  finance: { pick: 'turn8', decks: { deck: 'The Deep End', foe_deck: 'Bull Run' } },
   minecraft: { pick: 'turn4', unready: '.mc:not([data-ready])' },
 };
