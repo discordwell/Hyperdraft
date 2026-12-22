@@ -1,11 +1,13 @@
+import { useCallback } from "react";
 import { Group } from "three";
 import { makeTitle } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { makeStage } from "../../../../packages/shell/src/cinema/stage.tsx";
 import { makeStills } from "../../../../packages/shell/src/cinema/still.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import { PORTER, figureOf, makeCast, makeFallen } from "./cast.ts";
-import type { Rect, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
+import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
 import { ROOM, type Room } from "./hero.ts";
+import { quiet } from "../../../../packages/shell/src/art/coming.ts";
 import { makeWorld } from "./world.ts";
 
 // Only the fallen are laid out on the floor instead of built as standing figures.
@@ -71,7 +73,10 @@ export function roomOf(scene: CagedScene): Room {
 }
 export function Theatre(props: StageProps) {
   room = roomOf(props.scene);
-  return <Stage {...props} />;
+  // A page held for a picture of it waits for its cards' pictures as well (stills.ts).
+  const { onApi } = props;
+  const told = useCallback((api: StageApi | null) => onApi(api === null ? null : { ...api, ready: async () => { await api.ready(); await quiet(); } }), [onApi]);
+  return <Stage {...props} onApi={told} />;
 }
 /** Each figure as a small picture: the Site's book's pages, a past video's catch, the boss's page on the plan. */
 export const stills = makeStills(show);

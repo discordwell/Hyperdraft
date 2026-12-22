@@ -134,6 +134,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   for (const offset of [-4, -1.5, 1, 3.5]) suit.box(chalk, -12 + offset, 3, 23.3, 1.65, 6, .9, -.18);
   suit.box(chalk, -12, 3, 24, 14, 1.7, 1, .32);
   const head = joint(suit, 0, 31, 5);
+  head.name = 'head';
   head.ball(grape, 0, 0, 0, 29, 23, 21);
   // His ruff and his fringe hang on joints of their own, so they swing on when he stops.
   const ruff = joint(head), fringe = joint(head, 0, 10, 12);
