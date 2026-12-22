@@ -66,7 +66,10 @@ export function turnStarts(ctx: TrainCtx): void {
   s.lasting = s.lasting.filter((l) => l.till === "fight");
   const back = holding(ctx, "handBack", 0);
   const promised = [...(back > 0 ? played.slice(-back) : []), ...s.next.hand];
-  for (const uid of promised) if (port.discarded().includes(uid)) port.toHand(uid);
+  for (const uid of promised) if (port.discarded().includes(uid)) {
+    port.toHand(uid);
+    port.emit("returned", 0, { card: uid });
+  }
   s.next.hand = [];
   s.next.back = s.next.back.filter((b) => flatcarOf(ctx, b.card) === null && !s.hook.includes(b.card));
   for (const b of s.next.back) port.couple(b.card);
