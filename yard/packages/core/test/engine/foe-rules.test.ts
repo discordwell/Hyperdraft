@@ -2,16 +2,17 @@
 // after its move, the move it shows, and the attack it sizes, the same in the turn and in what is shown of it.
 
 import { afterEach, describe, expect, it } from "vitest";
-import type { FoeRules, Mechanic } from "../../src/mechanic.ts";
+import type { FallenFoe, FoeRules, Mechanic } from "../../src/mechanic.ts";
 import { runTurnStart } from "../../src/mechanic.ts";
 import { forecastTurn } from "../../src/engine/forecast.ts";
 import { runEnemyTurn } from "../../src/engine/enemy-turn.ts";
-import { addEnemy, arrivalOrigin, defeatEnemies } from "../../src/engine/encounter.ts";
+import { addEnemy, arrivalOrigin, defeatEnemies, standUp } from "../../src/engine/encounter.ts";
 import { actionText } from "../../src/text/render.ts";
 import { coreOps } from "../../src/ops/index.ts";
-import { actionDef } from "../../src/engine/intents.ts";
+import { actionDef, showAction } from "../../src/engine/intents.ts";
 import { enemyDef } from "../../src/engine/lookup.ts";
 import type { EncSim } from "../../src/rules.ts";
+import { foldEvents, projectView } from "../../src/view.ts";
 import { A, E, K, capture, caseModule, drinkModule, labels, sim } from "./harness.ts";
 
 const module = caseModule as { -readonly [k in keyof Mechanic]: Mechanic[k] };
@@ -51,6 +52,7 @@ describe("a module's rules for its foes", () => {
     const did: string[] = [];
     const rules = (instead: boolean): FoeRules => ({ acts: () => (did.push("acts"), instead), acted: () => void did.push("acted") });
     const hits = (es: EncSim) => labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:player"));
+    expect(forecastTurn(fight({ acts: () => true })).enemies.values().next().value!.nothing, "its own rule stands in the move's place, so it does not do nothing").toBeNull();
     expect([hits(fight(rules(false))).length, hits(fight(rules(true))).length, did]).toEqual([1, 0, ["acts", "acted", "acts", "acted"]]);
     did.length = 0;
     const still = fight(rules(false));
@@ -75,6 +77,47 @@ describe("a module's rules for its foes", () => {
     expect(es.enc.enemies.find((e) => e.uid === uid)!.intent!.action).toBe(A.guard);
     defeatEnemies(es, [uid], "killed");
     expect(did).toEqual(["came:true", `move:${A.jab}`, `gone:${uid}`]);
+  });
+
+  it("gets a fallen foe up as the same one, in its place in the line, as good as new; it sits that turn out and its moves run on", () => {
+    const fell: FallenFoe[] = [];
+    const came: number[] = [];
+    let raise = false;
+    const es = fight(
+      {
+        gone: (_es, _s, _foe, was) => void fell.push(was),
+        came: (_es, _s, foe) => void came.push(foe),
+        acts: (sim, _s, foe) => {
+          if (!raise || foe !== sim.enc.enemies.at(-1)!.uid) return false;
+          raise = false;
+          standUp(sim, fell[0]!);
+          return true;
+        },
+      },
+      { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: A.jab }] },
+    );
+    const [first, second, third] = es.enc.enemies.map((e) => e.uid) as [number, number, number];
+    const middle = es.enc.enemies[1]!;
+    middle.block = 5;
+    middle.cursor.taken = 2;
+    defeatEnemies(es, [middle.uid], "killed");
+    raise = true;
+    const before = projectView(es.state);
+    const block = capture(es, () => runEnemyTurn(es));
+    expect(labels(block).filter((l) => l.startsWith("hit:player")).length).toBe(1);
+    expect(es.enc.enemies.map((e) => e.uid)).toEqual([first, second, third]);
+    const up = es.enc.enemies[1]!;
+    expect([up.hp, up.block, up.intent !== null, up.cursor.taken, up.justIn]).toEqual([up.maxHp, 0, true, 3, false]);
+    expect(came).toEqual([second]);
+    expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => e.uid)).toEqual([first, second, third]);
+  });
+
+  it("a module changes the move a foe shows, and a turn lost stays lost", () => {
+    const es = fight({});
+    const foe = es.enc.enemies[0]!;
+    foe.intent = { action: A.jab, hesitate: true };
+    showAction(es, foe.uid, A.guard);
+    expect(foe.intent).toEqual({ action: A.guard, hesitate: true });
   });
 
   // Regression (2026-12-22): a foe the noise brought in as the turn started threw the L62 fault, since the course gave it

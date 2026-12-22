@@ -3,11 +3,12 @@
 // with the step itself, and `asShown` holds the two to each other: every sign, every hit on a foe and what Wren loses.
 
 import { expect } from "vitest";
-import type { ActionDef, CardUid, EncSim, Game, GameState } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, enemyDef, enemyId, endTurnPlan } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, CardUid, EncSim, EnemyOrigin, Game, GameState } from "../../../../packages/core/src/index.ts";
+import { addEnemy, enemyDef, enemyId, endTurnPlan } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game as pack } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
+import { foesReady } from "../../mechanics/course/foes/index.ts";
 import { foesTurn, preview } from "../../mechanics/course/forecast.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
@@ -33,7 +34,7 @@ export type FoeFight = {
 
 const kindOf = (t: Thing): KindKey => (typeof t === "string" ? t : t.kind);
 
-/** The fight in the caves, at 70 health, the course as long as the row (the caves' five at least), and nothing of the noise told. */
+/** The fight in the caves, at 70 health, the course as long as the row (the caves' five at least), and nothing of the noise told, as Wren's turn has started. */
 export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly hard?: boolean; readonly game?: Game; readonly len?: number; /** Every foe is lit, so the caves' dark adds nothing to a hit. */ readonly lit?: boolean; readonly before?: (es: EncSim, c: CourseState) => void } = {}): FoeFight {
   const game = opts.game ?? pack;
   const cells = row.map((r) => (r === null ? null : typeof r === "object" && "stands" in r ? { thing: r.stands, stands: true } : { thing: r, stands: false }));
@@ -67,9 +68,10 @@ export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly har
         at += width;
       });
       c.len = opts.len ?? Math.max(5, at);
-      for (const f of foes) {
+      for (const [i, f] of foes.entries()) {
         const id = enemyId(`delve_${f.key}`);
-        const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null });
+        // A place in the fight's own list, as core names it (`s0`, `s1`, ...).
+        const uid = addEnemy(es, id, { origin: `s${i}` as EnemyOrigin, cast: null, ownStep: null, from: null });
         const e = es.enc.enemies.find((x) => x.uid === uid)!;
         e.justIn = false;
         if (f.hp !== undefined) e.hp = f.hp;
@@ -80,6 +82,7 @@ export function foeFight(foes: readonly FoePut[], row: Row, opts: { readonly har
       }
       if (opts.lit === true) Object.assign(c, { litAlways: true });
       opts.before?.(es, c);
+      foesReady(es, c);
     },
     game,
   );
@@ -127,6 +130,9 @@ export function asShown(f: FoeFight, payload = f.payload): ReturnType<typeof pre
   expect({ signs: turn.signs, hits: turn.hits, lost: turn.lost }, "what is drawn is what happens").toEqual(before);
   return turn;
 }
+
+/** The move a foe's head shows with the row laid, as the page draws it. */
+export const headOf = (f: FoeFight, foe = f.foes[0]!, payload = f.payload) => endTurnPlan(f.game, f.s, payload)!.actors.find((a) => (a.uid as number | null) === foe)!.intent;
 
 /** What the page is told of the foes' questions: a foe's entry in the course's view. */
 export const stateOfFoe = (s: GameState, uid: number, game: Game = pack) => courseIn(s, game).foes?.[String(uid)];

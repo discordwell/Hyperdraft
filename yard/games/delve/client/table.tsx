@@ -1997,13 +1997,14 @@ export function movesOfKind(o: Observation, enemy: string): MovesView | undefine
 
 export function movesLine(m: MovesView | undefined, sayNext = true): string | null {
   if (m === undefined) return null;
-  if (m.then.kind === "pick") return `${m.opener.length > 0 ? `It opens with ${listed(m.opener)}. After that it` : "It"} picks its move at random from ${listed(m.then.options)}.`;
+  const instead = m.instead === undefined ? "" : ` This turn it uses ${m.instead} instead.`;
+  if (m.then.kind === "pick") return `${m.opener.length > 0 ? `It opens with ${listed(m.opener)}. After that it` : "It"} picks its move at random from ${listed(m.then.options)}.${instead}`;
   const order = m.then.order;
   const ring = order.length === 1 ? `it uses ${order[0]} every turn` : `its moves go in order: ${order.join(", then ")}, then round again`;
   const said = m.opener.length > 0 ? `It opens with ${listed(m.opener)}. After that ${ring}.` : `${ring.charAt(0).toUpperCase()}${ring.slice(1)}.`;
   const all = [...m.opener, ...order];
   const next = m.next === undefined ? undefined : all[m.next];
-  return next === undefined || !sayNext ? said : `${said} Next is ${next}.`;
+  return next === undefined || !sayNext ? `${said}${instead}` : `${said} Next is ${next}.`;
 }
 
 /**

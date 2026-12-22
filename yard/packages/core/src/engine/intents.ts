@@ -163,6 +163,17 @@ export function showEnemyIntent(es: EncSim, uid: EnemyUid, turn: number): void {
   e.intent = show(es, { actor: "enemy", uid }, enemyDef(es.game.content, e.enemy).pattern, e.cursor, turn);
 }
 
+/**
+ * A module changes the move an enemy shows for the turn to come (delve's foes, 2026-12-22), as what its own rule reads
+ * changes. Nothing for one that shows none. A turn lost to a Hesitate stays lost.
+ */
+export function showAction(es: EncSim, uid: EnemyUid, action: ActionId): void {
+  const intent = enemyByUid(es, uid)?.intent ?? null;
+  if (intent === null || intent.action === action) return;
+  intent.action = action;
+  es.log.emit({ e: "intent", actor: uid, action, hesitate: intent.hesitate });
+}
+
 /** Rule 139 "at once": re-derive shown intents after a swap became active. */
 export function refreshSwappedIntents(es: EncSim): void {
   const refresh = (actor: IntentActor, intent: ShownIntent | null): void => {
