@@ -4,7 +4,7 @@
 import type { CardFaceView, CardId, Game, GameState, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, offerView, relicView, stopAt } from "../../../../packages/core/src/index.ts";
 import type { AnswerView as Answers, Passed, Told } from "../../mechanics/road.ts";
-import { answersAt, bedPrice, carriedWords, chartDrawn, choiceAt, choiceHere, foesOf, lightRow, reachOf, roadOf, sees, waitingAt, wayOf } from "../../mechanics/road.ts";
+import { answersAt, carriedWords, chartDrawn, choiceAt, choiceHere, foesOf, lightRow, reachOf, roadOf, sees, waitingAt, wayOf } from "../../mechanics/road.ts";
 import { heldRule, lanternOf } from "../../mechanics/wick.ts";
 
 /** An answer's line with the card or the relic it names, whole, so the page can show it. */
@@ -29,8 +29,6 @@ export type RoadView = {
   /** The acts gone through and the one under way. */
   readonly way: readonly WayView[];
   readonly best: number;
-  /** What a warm bed asks now. */
-  readonly bed: number;
   /** Who won the last fight, on a run that is lost: their ids, which their pictures go by, and their names. */
   readonly lostTo: { readonly foes: readonly string[]; readonly names: readonly string[] } | null;
 };
@@ -61,7 +59,7 @@ export function roadView(game: Game, state: GameState): RoadView {
     },
     foes: Object.fromEntries((map?.stops ?? []).flatMap(stop => { const foes = waitingAt(game, run, r, stop); return foes === null ? [] : [[stop.id, foes]]; })),
     dark: Object.fromEntries((map?.stops ?? []).flatMap(stop => { const choice = stop.kind === "dark" && sees(game, run, r, stop) ? choiceAt(run, stop) : null; return choice === null ? [] : [[stop.id, choice.id]]; })),
-    way: wayView(game, run), best: roadOf(run).best, bed: bedPrice(r),
+    way: wayView(game, run), best: roadOf(run).best,
     lostTo: state.screen.screen === "over" && run.hp <= 0 && last !== null ? { foes: [...new Set(game.content.cases[last.case]?.enemies.map(slot => slot.enemy))], names: foesOf(game, last.case) } : null,
   };
 }

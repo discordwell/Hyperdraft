@@ -110,6 +110,8 @@ const economy: Economy = {
   offerSize: 3,
   // A Hard fight pays a trophy among its reward (12.6): a choice of two, as the chassis's elite.
   eliteRelicOffer: 2,
+  // 2026-12-22: a trophy left comes again only when the others are too few.
+  leftLast: true,
   // The lead board's numbers: a run on the plan reads none of them (core run/map.ts).
   daysPerAct: 12,
   offDutyPerAct: 0,

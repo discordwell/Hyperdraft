@@ -125,6 +125,8 @@ describe("what a browser keeps, before the script can say", () => {
     const old = played(storage());
     old.setItem(saveKey, JSON.stringify({ ...JSON.parse(old.getItem(saveKey)!), contentHash: "another" }));
     expect(keptNow(titles, old)).toBeNull();
+    // A game that carries runs over from earlier builds offers it at once: after each release its player waited for the script.
+    expect(keptNow({ ...titles, carries: true }, old)?.save).toBe(true);
     const dressed = storage();
     writeSettings(dressed, game.ns, { ...readSettings(dressed, game.ns), skin: "another" });
     expect(keptNow(titles, dressed)).toBeNull();
