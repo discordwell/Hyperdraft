@@ -137,6 +137,8 @@ def test_the_bot_helps_its_own_side():
     s = Scene(hand=["Briarpack Alpha"], theirs=["Monastery Swiftspear"], colours="G").cast("Briarpack Alpha")
     assert answer(s) == s.id("Briarpack Alpha")
     assert answer(Scene(hand=["Burning Sun's Avatar"], colours="R").cast("Burning Sun's Avatar")) is None
+    s = Scene(hand=["Pestermite"], theirs=["Wall of Omens"], their_lands=1, colours="U", lands=3).cast("Pestermite")
+    assert s.g.obj[answer(s)].tapped and s.g.obj[answer(s)].ctl == 0, "a land of its own, for one more mana"
 
 
 def test_the_bot_keeps_the_myr_home_for_the_battlesphere():
