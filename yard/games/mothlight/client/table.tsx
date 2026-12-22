@@ -25,6 +25,7 @@ export type Layout = {
 
 export const HAND_X = 96;
 export const END_COLUMN = 255;
+export const END_W = END_COLUMN - 40;
 
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;

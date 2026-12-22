@@ -22,9 +22,9 @@ export function LanternStake({ lantern, energy }: { readonly lantern: Lantern; r
   const next = flameOf(lantern.lit + 1);
   const tip = useTip({ title: kept ? "Win now and the lantern stays lit" : "Win with exactly 1 energy left", line: carryRule });
   return (
-    <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 15, whiteSpace: "nowrap", color: kept ? "var(--focus)" : "var(--line)" }}>
-      <Glyph name={kept ? "lantern" : "lantern-out"} size={22} />
-      <span>Win on 1 → +{next} next fight</span>
+    <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15, lineHeight: 1.2, whiteSpace: "nowrap", color: kept ? "var(--focus)" : "var(--line)" }}>
+      <Glyph name={kept ? "lantern" : "lantern-out"} size={30} />
+      <span>Win on 1<br />+{next} next fight</span>
     </span>
   );
 }

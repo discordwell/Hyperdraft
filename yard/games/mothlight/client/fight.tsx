@@ -1,4 +1,4 @@
-import type { PointerEvent } from "react";
+import type { PointerEvent, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
@@ -17,6 +17,7 @@ import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
+import type { TipProps } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
@@ -25,7 +26,7 @@ import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { LanternItem, LanternStake } from "./lantern.tsx";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, HERO, SLOT, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, layoutOf, presentedHand } from "./table.tsx";
+import { BAR_H, END_W, HERO, SLOT, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, layoutOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -158,6 +159,13 @@ export function Peek(props: { readonly card: HandCard; readonly slot: { readonly
   );
 }
 
+/** A card in hand shows the number it makes now; its tooltip says the rule the number comes from, and how it is played. */
+function Ruled(props: { readonly card: HandCard; readonly rule: string | undefined; readonly onFoe: boolean; readonly children: (tip: TipProps) => ReactNode }) {
+  const { card, rule } = props;
+  const how = !card.playable ? "" : props.onFoe ? " Drag it onto a foe." : " Drag it onto the sea.";
+  return props.children(useTip({ title: cardLabel(card), line: `${rule ?? card.text}${how}` }));
+}
+
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
   const [peek, setPeek] = useState<number | null>(null);
@@ -204,6 +212,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const peeked = peekAt < 0 || slots[peekAt]?.spine !== true ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
+  const rules = new Map(o.run.deck.map((c) => [c.uid as unknown as number, c.text]));
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar
@@ -266,13 +275,21 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                   {face}
                 </ActionButton>
               ) : plays.length === 1 ? (
-                <ActionButton keyboardOnly actionKey={plays[0]!.key} style={style} attrs={fan}>
-                  {face}
-                </ActionButton>
+                <Ruled card={h} rule={rules.get(h.uid)} onFoe={plays.some((x) => x.target !== null)}>
+                  {(tip) => (
+                    <ActionButton keyboardOnly actionKey={plays[0]!.key} tip={tip} style={style} attrs={fan}>
+                      {face}
+                    </ActionButton>
+                  )}
+                </Ruled>
               ) : (
-                <UiButton control="aim" label={h.name} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => pick(h.uid)} style={style} attrs={fan}>
-                  {face}
-                </UiButton>
+                <Ruled card={h} rule={rules.get(h.uid)} onFoe={plays.some((x) => x.target !== null)}>
+                  {(tip) => (
+                    <UiButton control="aim" label={h.name} tip={tip} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => pick(h.uid)} style={style} attrs={fan}>
+                      {face}
+                    </UiButton>
+                  )}
+                </Ruled>
               );
             return (
               <div
@@ -298,11 +315,15 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           {peeked !== null && <Peek card={peeked.card} slot={peeked.slot} room={l.hand.w} />}
         </div>
         <Reminders enc={enc} />
-        {choice !== null ? <ChoicePrompt choice={choice} /> : <div style={{ position: "absolute", right: 20, bottom: 98 }}><LanternStake lantern={o.lantern} energy={v?.energy ?? enc.energy} /></div>}
-        <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10 }}>
-          <UndoButton />
+        {choice !== null && <ChoicePrompt choice={choice} />}
+        {/* Undo and the lantern stand over the button, inside its width, so a hand of ten cards never covers them. */}
+        <div style={{ position: "absolute", right: 20, bottom: 24, width: END_W, display: "grid", justifyItems: "stretch", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
+            <UndoButton />
+            {choice === null && <LanternStake lantern={o.lantern} energy={v?.energy ?? enc.energy} />}
+          </div>
           {done !== null ? (
-            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minHeight: 64, fontSize: "var(--fs-xl)" }}>
               DONE
             </ActionButton>
           ) : choice !== null ? null : <EndTurn enc={enc} action={end} dress={dress} />}
