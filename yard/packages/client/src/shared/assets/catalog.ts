@@ -81,10 +81,11 @@ export const OVERLAYS = [
 ] as const;
 
 /** The name somebody's own paintings go by, where it is not his id (assets/acts/ `painted`). */
-const PAINTED: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.painted ?? {}));
+const PAINTED: Readonly<Record<string, string | readonly string[]>> = Object.assign({}, ...looks.map((l) => l.painted ?? {}));
 /** The name a fight's own room goes by, where it is not the case's id (assets/acts/ `rooms`). */
 const ROOM_OF: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.rooms ?? {}));
-const paintingOf = (id: string): string => PAINTED[id] ?? id;
+const namesOf = (id: string): readonly string[] => [PAINTED[id] ?? id].flat();
+const paintingOf = (id: string): string => namesOf(id)[0]!;
 const bodied: ReadonlySet<string> = new Set(BODIES);
 const faced: ReadonlySet<string> = new Set(FACES);
 
@@ -99,6 +100,12 @@ export function ownPainting(id: string): string | null {
 
 /** Whether an enemy fights in a body made from his own painting: until then he borrows another's (`ART_OF`). */
 export const standsAsHimself = (id: string): boolean => bodied.has(`char.${paintingOf(id)}.idle`);
+
+/** Of a kind painted as more than one person, those who have a body of their own; nobody for any other kind. */
+export const selvesOf = (id: string): readonly string[] => (namesOf(id).length < 2 ? [] : namesOf(id).filter(standsAsHimself));
+
+/** Everybody who is one of a kind and has paintings of his own: by the name on his plate, or by his place in the row. */
+const SELVES: readonly string[] = [...Object.values(CAST_AS), ...Object.keys(PAINTED).flatMap((id) => (namesOf(id).length < 2 ? [] : namesOf(id)))];
 
 /** An enemy drawn in another's paintings: each act says whose, in its own file (assets/acts/). */
 export const ART_OF: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.paintedAs));
@@ -304,10 +311,10 @@ export function buildCatalog(content: Content): CatalogRow[] {
     const own = standingBy(p);
     rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: own?.file ?? `person.${worn}`, standin: null, facing: own?.facing ?? "right", poseScale: 1, role: null, act: null }));
   }
-  // Two of one kind who are two people (cast.ts CAST_AS): each his own man once he has a body.
-  for (const fig of Object.values(CAST_AS)) if (standsAsHimself(fig)) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: enemyFile(fig, pose), standin: null, facing: "left", poseScale: 1, role: null, act: null }));
+  // Two of one kind who are two people: each his own man once he has a body.
+  for (const fig of SELVES) if (standsAsHimself(fig)) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: enemyFile(fig, pose), standin: null, facing: "left", poseScale: 1, role: null, act: null }));
   // Everybody of the new fights as his own painting shows him, whoever's body he still stands in: the wiki's page of him.
-  const everybody = [...new Set([...enemies.map((e) => e.id as string), ...Object.keys(content.people), ...Object.values(CAST_AS)])];
+  const everybody = [...new Set([...enemies.map((e) => e.id as string), ...Object.keys(content.people), ...SELVES])];
   for (const id of everybody) {
     const own = ownPainting(id);
     if (own !== null) rows.push(row({ key: `own/${id}`, kind: "person", contentId: id, file: own, standin: null, facing: own.startsWith("char.") ? "left" : "right", poseScale: 1, role: null, act: null }));

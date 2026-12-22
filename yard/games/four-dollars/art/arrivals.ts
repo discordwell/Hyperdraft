@@ -63,10 +63,17 @@ const FACES: Readonly<Record<string, readonly [number, number, number]>> = {
   "person.ninth_ward_voters": [0.48, 0.185, 0.22],
 };
 
-/** A scrap of the ground the cut-out left beside a figure: the corners of what is wiped, in the raw picture's pixels. */
-const WIPES: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
-  "char.arne_skog.idle": [[338, 615], [374, 615], [374, 642], [338, 642]],
-  "char.ma_mulcahy.idle": [[78, 48], [119, 48], [117, 60], [100, 76], [92, 83], [78, 86]],
+/**
+ * What is wiped from beside a figure, each piece by its corners, in the raw picture's pixels: a scrap of the ground the
+ * cut-out left, or a sweep painted in the air behind a blow, which is no part of a body.
+ */
+const WIPES: Readonly<Record<string, readonly (readonly (readonly [number, number])[])[]>> = {
+  "char.arne_skog.idle": [[[338, 615], [374, 615], [374, 642], [338, 642]]],
+  "char.hale_1909.attack1": [
+    [[5, 259], [329, 259], [329, 419], [307, 437], [282, 442], [215, 464], [117, 500], [111, 500], [105, 498], [72, 500], [60, 506], [56, 516], [56, 524], [5, 524]],
+    [[13, 541], [47, 541], [59, 561], [69, 588], [69, 609], [13, 612]],
+  ],
+  "char.ma_mulcahy.idle": [[[78, 48], [119, 48], [117, 60], [100, 76], [92, 83], [78, 86]]],
 };
 
 const args = process.argv.slice(2);
