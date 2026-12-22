@@ -163,11 +163,12 @@ describe("an intent's chips", () => {
       // The candle is out: each bites twice.
       expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: 2, n: String(n / 2), riders: [], byThen: null, faces: [] }]);
     });
-    const all = bites.reduce((a, b) => a + b, 0);
-    const heart = heartOf(endTurnPlan(noir, referenceState("v2-cellar"), "")!, e, (uid) => `Sewer Rat ${uid}`)!;
+    // The Goon among them hits too.
+    const all = e.enemies.reduce((a, x) => a + x.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0), 0);
+    const heart = heartOf(endTurnPlan(noir, referenceState("v2-cellar"), "")!, e, (uid) => `Foe ${uid}`)!;
     expect(heart.loss).toBe(all);
     expect(heart.tip.title).toBe(`−${all} if you end now`);
-    const said = rats.map((r, k) => `Sewer Rat ${r.uid}: ${bites[k]}`);
+    const said = e.enemies.map((x) => `Foe ${x.uid}: ${x.intent!.parts.flatMap((p) => (p.part === "hit" ? Array<number>(p.hits).fill(p.perHit) : [])).join(" and ")}`);
     expect(heart.tip.line).toBe(`${said.slice(0, -1).join(", ")} and ${said.at(-1)}.`);
   });
 });

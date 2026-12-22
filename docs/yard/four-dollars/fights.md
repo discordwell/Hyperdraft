@@ -1358,7 +1358,8 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | The Shell Game | *His take is your pay.* | 36 gold when you sit down, 6 less each turn, and a card. The beat cop is there from the start. (Built, rule `the_take`) |
 | The Paddy Wagon | *Two bulls with their hands out.* | Each bull's swing takes 8 gold as an answer. The wagon cop starts with his club up, so that one of the two swings every turn. (Built: the Bull on the Take and the Wagon Cop) |
 | Rats in the Coal Cellar | *A rat a turn until you block the chute.* | That, a squatter from the start, and no timed arrivals. (Built) |
-| A Truck Off Pier Nine | *The water's rising.* | 6 on turn 2, 9, 12, on up, and Block stops it. Smoke Over Tar Street keeps its smoke as it is. (Built. At 4, 6, 8 it cost 1 health) |
+| A Truck Off Pier Nine | *The water's rising.* | 6 on turn 2, 9, 12, on up, and Block stops it. (Built. At 4, 6, 8 it cost 1 health) |
+| Smoke Over Tar Street | *You can't beat a fire.* | Her door is the case: 6 every turn, 10 once it is open, until Lottie is out. Nobody's fall closes it, and no kind of lead brings a man into it. She calls from behind the door as he comes up the stairs. (Built 2026-12-22: a player had knocked out the one man there, been paid, and never opened the door) |
 | The Numbers Man | *He's full of nickels.* | He has 90 health and does you little harm: 4 gold falls out of him for each 10 damage, up to 40, and he is out of the door as T4 ends. His muscle, the lookout and the beat cop are what hurts. (Built, rule `nickels`) |
 | The Bag Man | *Three men, three bags, and one has the money.* | Drop the wrong man, and the right one shows himself and leaves at the end of next turn. *Find the right bag* shows you which, and brings a Bouncer. With the money it pays 34 to 44 gold, without it 6 to 10. (Built, rule `bags`) |
 | Coffee on the Picket Line | *Five cups in the pot.* | One a turn, and it stays in your hand until you use it: drink it (heal 3), or spend it (5 Block). Three left at the close is a hot tip. (Built, rule `pot`. Six cups at 8 Block left a careful player 4 health better off than he came) |
@@ -1380,6 +1381,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | The Paddy Wagon | 8.8 and 7 gold (1.6) | 3.1 and 12 gold (1.1) | 2.5 and 11 gold (2.6) |
 | Coffee in the Jungle | 11.1 (5.7) | 5.7 | 3.7 (4.0) |
 | Dips on the Trolley | 3.9 and 15 gold (12.2) | 0.1 and 10 gold | 0.1 and 9 gold (5.4) |
+| Smoke Over Tar Street | 6.2 | 4.3 | 4.7 |
 | Big Sal | 14.0 | 4.4 | 5.6 |
 | The Peacoat | 13.6 | 10.6 | 4.2 |
 | The Professor | 16.0, one in fourteen lost | 9.9 | 6.8 |
