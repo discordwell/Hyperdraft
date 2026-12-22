@@ -1,14 +1,14 @@
 {
- "commit": "de80a79f835bc033496aa2210a1b1043d0eac551",
+ "commit": "aaf134de8b88f53cfd06833404b3e0916f5af0b8",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-22T21:03:43Z",
+ "moved": "2026-12-22T21:11:50Z",
  "news": {
-  "said": "Look first, then upgrade it",
-  "at": "2026-12-22T21:03:43Z"
+  "said": "Matron Pruce loses a hand",
+  "at": "2026-12-22T21:11:50Z"
  }
 }
