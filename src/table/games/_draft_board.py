@@ -139,7 +139,7 @@ def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts:
     """One thing that happened inside a move (``core.tell``), as a step of its own."""
     g, words = game.g, Words(game.g, me)
     active, name = "you" if g.active == me else "foe", words.name(source)
-    by, targets = active, ()
+    by, targets, beats = active, (), ()
     if "by" in facts:
         by = "you" if facts["by"] == me else "foe"
     if kind in ("cast", "act", "trigger"):
@@ -159,9 +159,20 @@ def happening(game: DraftGame, me: int, kind: str, source: Optional[str], facts:
         took = [f"{'you take' if s == me else 'they take'} {n}" for s, n in hit.items() if n]
         targets = tuple(dict.fromkeys(to for _, to, _ in facts["strikes"]))
         label = ("First strike" if facts["first"] else "Combat damage") + (": " + ", ".join(took) if took else "")
+        beats = blows(facts["strikes"], g.blk)
     else:
         label = ""
-    return Happening(kind, label, board(game, SEATS[me]), by, source, targets)
+    return Happening(kind, label, board(game, SEATS[me]), by, source, targets, beats)
+
+
+def blows(strikes: tuple, blocked: dict[str, list[str]]) -> tuple[dict[str, Any], ...]:
+    """The blows of a fight, one lane after another: what the attacker does, and what those before it strike back."""
+    lane = {b: a for a, bs in blocked.items() for b in bs}
+    lanes: dict[str, list] = {}
+    for source, target, amount in strikes:
+        lanes.setdefault(lane.get(source, source), []).append([source, target, amount])
+    return tuple({"kind": "blow", "source": hits[0][0], "targets": list(dict.fromkeys(to for _, to, _ in hits)), "blows": hits}
+                 for hits in lanes.values())
 
 
 def visible(g: D.Game, oid: str, me: int) -> bool:
@@ -181,7 +192,7 @@ def fight(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
         stage, attackers, blocks = "placing", [a for a, _ in game.placed], []
     else:
         attackers = list(g.att)
-        stage = {"attacked": "attacked", "blocks": "attacked", "end of combat": "done"}.get(g.step, "blocked")
+        stage = "done" if g.step == "end of combat" else "blocked" if any(g.blk.values()) or g.step not in ("attacked", "blocks") else "attacked"
         blocks = [(b, a) for a, bs in g.blk.items() for b in bs] if stage != "attacked" else list(game.placed) if mine and g.active != me else []
     foe = SEATS[1 - g.active]
     lanes = [{"attacker": show(a), "at": foe, "blockers": [show(b) for b, x in blocks if x == a], "dies": False, "kills": [],
