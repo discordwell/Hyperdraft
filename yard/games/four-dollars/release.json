@@ -1,14 +1,14 @@
 {
- "commit": "3f4390aafa4d7f429903e57d824bb2ab5701473d",
+ "commit": "14cc1d5f1d65c27b80942ac0e9653347fc84a665",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-22T18:39:56Z",
+ "moved": "2026-12-22T18:59:21Z",
  "news": {
-  "said": "Nine fights get their own rooms",
-  "at": "2026-12-22T18:39:56Z"
+  "said": "Bosses hit harder on Hard",
+  "at": "2026-12-22T18:59:21Z"
  }
 }
