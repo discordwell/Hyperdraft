@@ -40,7 +40,7 @@ const CARD = `
 ${plates}
 .card[data-selected="true"] { outline: none; }
 .card[data-selected="true"]::before { background-image: ${sheet(`<path d="${CARD_SHAPE}" fill="${INK.sky}"/>`)}; }
-.card .card-bar { min-height: 17.5%; padding: 0 2px 0 0 !important; align-items: center !important; gap: 5px !important; color: ${INK.flake}; }
+.card .card-bar { min-height: 17.5%; padding: 5px 2px 0 0 !important; align-items: center !important; gap: 5px !important; color: ${INK.flake}; }
 .card[data-card-kind="attack"] .card-bar { color: ${INK.iron}; }
 .card .card-bar .display { font-weight: 600; letter-spacing: 0; }
 .card .card-cost { background: none; border: none; color: inherit; font-size: 32px !important; font-weight: 700; line-height: .8; box-shadow: none; }
@@ -51,9 +51,9 @@ ${plates}
 .card[data-card-kind="attack"] .card-window { color: ${INK.hornDark}; }
 .card[data-card-kind="habit"] .card-window { color: ${INK.verdigris}; }
 .card[data-card-kind="junk"] .card-window { color: ${INK.umber}; }
-.card .card-window > svg, .card .card-window > [data-glyph] { filter: drop-shadow(9px 6px 0 ${INK.cast}); }
+.card .card-window > svg, .card .card-window > [data-glyph] { width: auto; height: 76%; margin-top: 14%; filter: drop-shadow(9px 6px 0 ${INK.cast}); }
 .card .card-kind { display: none; }
-.card .card-text { padding: 0 5px 11px !important; line-height: 1.12; }
+.card .card-text { padding: 0 5px 11px !important; line-height: 1.12; text-wrap: balance; }
 .card-new { background: none; box-shadow: none; color: ${INK.verdigris}; font-weight: 700; }
 .kw { font-variant-caps: normal; letter-spacing: 0; border-bottom: none; font-weight: 700; }
 `;

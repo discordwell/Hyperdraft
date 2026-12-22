@@ -7,6 +7,7 @@ import { game } from "../content/index.ts";
 import { termsOf } from "../../../packages/wiki/src/game-terms.ts";
 import { terms as own } from "../wiki/terms.ts";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
+import { PLATES } from "./pages/pictures.ts";
 
 /** The game's words and its statuses, for every sentence the page draws. */
 export const terms = termsOf(game, own);
@@ -50,8 +51,11 @@ export function glyphOf(id: string, tier: number): string {
   return does.map(opGlyph).find((g) => g !== null && g !== "act") ?? "act";
 }
 
+/** The key of a card's picture, or null until it is painted: then the face draws its glyph. */
+export const artOf = (id: string): string | null => (PLATES[`card/${id}`] === undefined ? null : `card/${id}`);
+
 const faceAt = (def: CardDef, tier: number): CardFace => ({
-  uid: 0, id: def.id, tier, title: def.name, text: cardTextAt({ game, combat: null }, def, tier), kind: def.type, rarity: def.rarity, art: null,
+  uid: 0, id: def.id, tier, title: def.name, text: cardTextAt({ game, combat: null }, def, tier), kind: def.type, rarity: def.rarity, art: artOf(def.id),
   glyph: glyphOf(def.id, tier), cost: def.type === "junk" ? null : (tier > 0 ? def.upgraded : def.base).cost, upgraded: tier > 0,
 });
 /** A card's words in a fight: a count's rule as printed, then what it comes to now ("Now 7."), where the engine says the number alone. */

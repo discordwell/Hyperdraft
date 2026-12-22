@@ -7,6 +7,8 @@
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
 import { DRAW } from "./skin.tsx";
+import { PLATES } from "./pages/pictures.ts";
+import { PICTURES } from "./stage/pictures.ts";
 import { Theatre } from "./stage/Theatre.tsx";
 
 const svg = (w: number, h: number, body: string, box = `0 0 ${w} ${h}`): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}" viewBox="${box}" preserveAspectRatio="xMidYMax meet">${body}</svg>`;
@@ -58,10 +60,18 @@ function panel(key: string): Drawn {
   };
 }
 
-/** A relic's picture (`relic/<id>`): a medallion with a star in it, turned by the key's hash. */
-function medal(key: string): Drawn {
-  const turn = pick(hashId(key), 1, 0, 72);
-  return (size) => svg(size.w, size.h, `<circle cx="50" cy="50" r="44" fill="${DRAW.ground}" stroke="${DRAW.light}" stroke-width="4"/><path d="M50 18l9 19 21 3-15 14 4 21-19-10-19 10 4-21-15-14 21-3Z" fill="${DRAW.paper}" transform="rotate(${turn} 50 50)"/>`, "0 0 100 100");
+/** A relic until it is painted (`relic/<id>`): a knotted cord with a plain tag on it, turned a little by the key's hash. */
+function tag(key: string): Drawn {
+  const turn = pick(hashId(key), 1, -16, 16);
+  return (size) => svg(size.w, size.h, `<g transform="rotate(${turn} 50 50)"><path d="M50 30C34 8 70 4 52 26" fill="none" stroke="${DRAW.ink}" stroke-width="4"/><path d="M34 32H66L74 42V88H26V42Z" fill="${DRAW.cast}" transform="translate(6 5)"/><path d="M34 32H66L74 42V88H26V42Z" fill="${DRAW.hero}"/><circle cx="50" cy="43" r="4.5" fill="${DRAW.paper}"/></g>`, "0 0 100 100");
+}
+
+/** A jar until it is painted (`jar/<id>`): stoppered, full to a height of its own. */
+function jar(key: string): Drawn {
+  const h = hashId(key);
+  const top = Math.round(pick(h, 1, 46, 66));
+  const ink = [DRAW.hero, DRAW.enemy, DRAW.green, DRAW.light][h % 4]!;
+  return (size) => svg(size.w, size.h, `<path d="M36 26H64V36L74 46V84Q74 92 66 92H34Q26 92 26 84V46L36 36Z" fill="${DRAW.cast}" transform="translate(6 5)"/><path d="M36 26H64V36L74 46V84Q74 92 66 92H34Q26 92 26 84V46L36 36Z" fill="${DRAW.paper}" stroke="${DRAW.ink}" stroke-width="4"/><path d="M30 ${top}H70V83Q70 88 65 88H35Q30 88 30 83Z" fill="${ink}"/><rect x="34" y="12" width="32" height="14" fill="${DRAW.enemy}"/>`, "0 0 100 100");
 }
 
 /** The sheet an act's map is drawn on (`map/act<n>`): bare, so nothing on it reads as a road. */
@@ -70,24 +80,10 @@ const sheet: Drawn = (size) => svg(size.w, size.h, `<rect width="${size.w}" heig
 /** Anything else: a framed box with a diagonal, so a missing picture is plain to see. */
 const box: Drawn = (size) => svg(size.w, size.h, `<rect x="1" y="1" width="${size.w - 2}" height="${size.h - 2}" fill="${DRAW.ground}" stroke="${DRAW.line}" stroke-width="2"/><path d="M0 0L${size.w} ${size.h}" stroke="${DRAW.line}"/>`);
 
-/**
- * The finals this client draws, by their name in the art run (`char.<id>.<pose>`, `card.<id>`, `bg.<place>.<name>`), each
- * the URL of that file as the build serves it: `"char.eel.idle": new URL("<the art run>/final/<style>/char.eel.idle.png",
- * import.meta.url).href`. The wiring seat names every final (G4.wire.md).
- */
-const FINALS: Readonly<Record<string, string>> = {};
-
-/** The art run's id of the hero's figure: its finals are `char.<HERO_ART>.<pose>`. */
-const HERO_ART: string | null = null;
-
 export const art: ArtTable = {
-  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
-  figure: (key, pose) => {
-    const id = key === "hero" ? HERO_ART : key.startsWith("enemy/") ? key.slice("enemy/".length) : null;
-    return id === null ? null : (FINALS[`char.${id}.${pose}`] ?? null);
-  },
-  ...(HERO_ART === null ? {} : { hero: HERO_ART }),
-  standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? medal(key) : box),
+  picture: (key) => PLATES[key] ?? (key.startsWith("enemy/") ? (PICTURES[`foe/${key.slice(6).replaceAll("_", "-")}/rest`]?.url ?? null) : null),
+  figure: (key) => PICTURES[key === "hero" ? "hero/idle" : `foe/${key.replace(/^enemy\//, "").replaceAll("_", "-")}/rest`]?.url ?? null,
+  standIn: (key) => (key === "hero" ? figure(key, DRAW.hero) : key.startsWith("enemy/") ? figure(key, DRAW.enemy) : key.startsWith("bg/") ? backdrop : key.startsWith("map/") ? sheet : key.startsWith("card/") ? motif(key) : key.startsWith("panel/") || key.startsWith("scene/") ? panel(key) : key.startsWith("relic/") ? tag(key) : key.startsWith("jar/") ? jar(key) : box),
 };
 
 /** What the stage draws. Its figures, how they are hit and how they fall are the theatre's own (stage/Theatre.tsx). */

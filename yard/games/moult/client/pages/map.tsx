@@ -68,9 +68,11 @@ export type ChartProps = {
   /** The legal key that goes to each stop; none on a map that is only looked at. */
   readonly open: Readonly<Record<string, ActionKey>>;
   readonly room: Room;
+  /** What the last stop did, said beside it: "+21 health". */
+  readonly note?: string | undefined;
 };
 
-export function Chart({ map, act, open, room }: ChartProps) {
+export function Chart({ map, act, open, room, note }: ChartProps) {
   const store = useStore();
   const sign = `${act} ${map.stops.map((s) => s.id + s.kind).join()}`;
   const spots = useMemo(() => spotsOf(map, room), [sign, room.w, room.h]);
@@ -117,6 +119,7 @@ export function Chart({ map, act, open, room }: ChartProps) {
       {map.stops.filter((s) => s !== last).map((s) => (
         <Stop key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} onGo={go} />
       ))}
+      {note !== undefined && map.at !== null && <b className="m-note" role="status" style={{ left: spots.get(map.at)!.x, top: spots.get(map.at)!.y }}>{note}</b>}
       <aside className="m-ahead">
         <h1>{game.content.acts.find((a) => a.act === act)?.name}</h1>
         {!phone && (
@@ -214,7 +217,15 @@ export function RunMapPage(props: Props & { readonly open: Readonly<Record<strin
   const map = o?.run.map;
   return (
     <Page {...props} region="run">
-      {map !== undefined && <Chart map={map} act={o!.run.act} open={props.open} room={roomFor(props.box)} />}
+      {map !== undefined && <Chart map={map} act={o!.run.act} open={props.open} room={roomFor(props.box)} note={props.model.rest === null ? undefined : `+${props.model.rest.heal} health`} />}
     </Page>
   );
+}
+
+/** The map over any other page, to look at. */
+export function MapSheet(props: Props) {
+  const o = props.model.obs;
+  if (o?.run.map === undefined) return null;
+  const room = roomFor(props.box);
+  return <div style={{ position: "relative", height: room.h - 60 }}><Chart map={o.run.map} act={o.run.act} open={{}} room={{ ...room, h: room.h - 60 }} /></div>;
 }

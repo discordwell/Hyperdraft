@@ -1,0 +1,102 @@
+// What a fight or a chest leaves: cards to take one of, or relics. The offer is the page, as large as the window lets it
+// be; what the fight paid stands beside the heading.
+
+import type { Observation } from "../../../../packages/core/src/index.ts";
+import { relicsOffered } from "../../../../packages/core/src/index.ts";
+import type { ActionKey } from "../../../../packages/shell/src/game.ts";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { game } from "../../content/index.ts";
+import { faceOf } from "../table.tsx";
+import { Deal, fitCards } from "./face.tsx";
+import type { Props } from "./page.tsx";
+import { Heading, Page, Way, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+
+/** What the last fight paid beside its choice (slice.tsx keeps it): gold, and the jars that lay in its litter, by id. */
+type Paid = { readonly gold: number; readonly jars: readonly string[] };
+const paidOf = (m: Props["model"]): Paid | null => (m as { readonly paid?: Paid | null }).paid ?? null;
+
+export function Reward(props: Props) {
+  const { model, box } = props;
+  const o = pageObs(model);
+  const screen = o?.screen.view === "reward" ? o.screen : null;
+  const { legal } = model;
+  const choice = screen?.choice ?? null;
+  const cards = choice?.choice === "card" ? choice.options : [];
+  const relics = choice === null ? [] : relicsOffered(choice);
+  const on = legal.filter((l) => l.action.t !== "takeCard" && l.action.t !== "takeRelic" && l.action.t !== "travel");
+  const u = unitOf(box);
+  const phone = onPhone(box);
+  const room = roomOf(box);
+  const last = o === null ? undefined : o.run.map?.stops.find((s) => s.id === o.run.map!.at);
+  const boss = last?.kind === "last";
+  return (
+    <Page {...props} region="reward" className="m-offer">
+      <div className="m-top">
+        <Heading>{cards.length > 0 ? "Take a card" : relics.length > 1 ? (boss ? "Take one of these off it" : "Take one") : "Take it with you"}</Heading>
+        <PaidOut paid={paidOf(model)} />
+      </div>
+      {cards.length > 0 && (
+        <Deal
+          zone="reward"
+          fit={fitCards(cards.length, { w: room.w - (phone ? 24 : 160 * u), h: room.h - (phone ? 96 : 236 * u) }, phone ? 16 : 52 * u, 1.92 * (phone ? 1 : u), phone ? 0.7 : 0.9)}
+          cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))}
+        />
+      )}
+      {relics.length > 0 && (
+        <div data-region="options" className="m-things">
+          {relics.map((r) => (
+            <ThingTile key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} moveOn="relic" />
+          ))}
+        </div>
+      )}
+      <div className="m-foot">
+        {on.map((l) => (
+          <Way key={l.key} k={l.key} on={l.action.t === "skipCard" ? "skip" : "leave"}>
+            {l.action.t === "skipCard" ? "Take none" : l.action.t === "leaveRelic" ? "Leave it" : "Go on"}
+          </Way>
+        ))}
+      </div>
+    </Page>
+  );
+}
+
+function PaidOut(props: { readonly paid: Paid | null }) {
+  if (props.paid === null) return null;
+  const { gold, jars } = props.paid;
+  return (
+    <p className="m-paid" data-region="paid">
+      {gold > 0 && <span><Glyph name="gold" size={30} />+{gold}</span>}
+      {jars.map((j, i) => {
+        const jar = game.content.favors?.[j as never];
+        return jar === undefined ? null : <JarFound key={i} id={j} name={jar.name} />;
+      })}
+    </p>
+  );
+}
+
+function JarFound(props: { readonly id: string; readonly name: string }) {
+  const tip = useTip({ title: props.name, line: game.content.cards[`jar_${props.id}` as never] === undefined ? "" : "It is in your bar. Use it once, on your turn, for nothing." });
+  return (
+    <span {...tip}>
+      <Art artKey={`jar/${props.id}`} w={34} h={34} fit="contain" />
+      Left in the leaves: {props.name}
+    </span>
+  );
+}
+
+/** A thing she can have: its picture, its name and what it does, all of it the press that takes it. `cost`: what stands under it. */
+export function ThingTile(props: { readonly art: string; readonly name: string; readonly says: string; readonly k: ActionKey | null; readonly moveOn?: string; readonly gone?: boolean; readonly cost?: React.ReactNode; readonly why?: string | undefined }) {
+  return (
+    <ActionButton actionKey={props.k} className="m-tile" {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })} {...(props.why === undefined ? {} : { reason: props.why })} attrs={props.gone === true ? { "data-gone": "" } : {}}>
+      <Art artKey={props.art} w={200} h={200} fit="contain" />
+      <b>{props.name}</b>
+      <span data-words="rules">{props.says}</span>
+      {props.cost}
+    </ActionButton>
+  );
+}
+
+export type Screen<V extends Observation["screen"]["view"]> = Extract<Observation["screen"], { view: V }>;

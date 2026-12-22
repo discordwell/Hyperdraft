@@ -87,6 +87,6 @@ export const plain: Skin = {
 };
 
 /** The drawing inks of the stand-ins (art.tsx), from the skin. */
-export const DRAW = { ground: INK.chalk, wall: INK.flake, line: INK.line, paper: INK.flake, ink: INK.iron, hero: INK.lobster, enemy: INK.umber, boss: INK.iron, light: INK.horn, cast: INK.cast } as const;
+export const DRAW = { ground: INK.chalk, wall: INK.flake, line: INK.line, paper: INK.flake, ink: INK.iron, hero: INK.lobster, enemy: INK.umber, boss: INK.iron, light: INK.horn, green: INK.verdigris, cast: INK.cast } as const;
 
 export const skins: SkinSet = { skins: [plain], pick: () => plain };
