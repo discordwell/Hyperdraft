@@ -20,16 +20,18 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { windowGap, windowHeight } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { rarityCornerRoom } from "../../../../packages/shell/src/ui/card/rarity.tsx";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { FORMS, boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { TAKE_OUT_FACES, wideCard } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Rarity } from "../../../../packages/core/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { FaceMetrics, FaceWords as Measured } from "../../art/faces.ts";
 import { LINE_AT_11, WIDTHS, estimateText, estimateTitle, faceTexts, marksOf, padOf, PLUS_CLEAR, wordsWide } from "../../art/faces.ts";
 import { game } from "../../content/index.ts";
-import { FACE_LEAST, FACE_RATIO, SHOP_CARD, drawerFace } from "../faces.ts";
+import { FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, drawerFace } from "../faces.ts";
 import { BERTH_FACE, deckRow } from "../chart.tsx";
-import { REWARD_CARD, crateOf, deckRows, rewardCard, shedRows } from "../pages.tsx";
+import { REWARD_CARD, crateOf, rewardCard, shedRows } from "../pages.tsx";
 import { terms } from "../../wiki/terms.ts";
 import client from "../index.tsx";
 import { HAND_X, SLOT, endColumn, slotOf } from "../layout.tsx";
@@ -110,7 +112,8 @@ function sizesAt(box: DesignBox): readonly { readonly where: string; readonly w:
     { where: "the reward", ...rewardCard(box, 0) },
     { where: "the reward over a Berth's row", ...rewardCard(box, deckRow(1, box.size).h) },
     { where: "a Berth's row", ...BERTH_FACE },
-    { where: "the Cash Cow's pick of the deck", ...deckRows(box, STARTER).face },
+    { where: "the deck opened at the Cash Cow's", ...OUT_FACE },
+    { where: "the card picked at the Cash Cow's", ...TAKE_OUT_FACES.desk.big },
     { where: "the engine shed", ...shedRows(box, STARTER).face },
   ];
 }
@@ -159,10 +162,22 @@ describe("a card's face, at every size the client draws one", () => {
 
   // At 1440 by 900 every face keeps its picture: three quarters of it or more, half in the hand's 214 px band (where a
   // title on two lines leaves half) and a Berth's row (drawn at the hand's face).
-  it.each(sizesAt(boxOf(1440, 900)).filter((s) => s.where !== "the reward over a Berth's row"))("keeps half the picture or more in $where ($w by $h) at 1440 by 900, and three quarters off the hand", ({ where, w, h }) => {
-    const least = where === "the hand" || where === "a Berth's row" || where === "the Cash Cow's pick of the deck" || where === "the engine shed" ? 2 : 1;
+  // The deck opened at the shop is read a card at a time: the one picked keeps its picture.
+  it.each(sizesAt(boxOf(1440, 900)).filter((s) => s.where !== "the reward over a Berth's row" && s.where !== "the deck opened at the Cash Cow's"))("keeps half the picture or more in $where ($w by $h) at 1440 by 900, and three quarters off the hand", ({ where, w, h }) => {
+    const least = where === "the hand" || where === "a Berth's row" || where === "the engine shed" ? 2 : 1;
     const cut = FACES.filter((f) => stepOf(f, w, h) > least).map((f) => `${f.title}: step ${stepOf(f, w, h)}`);
     expect(cut).toEqual([]);
+  });
+
+  // At a phone's least size for rules, on the smallest phone: the picture gives its whole room before a word is cut.
+  it("holds every card's words whole on the card picked at the Cash Cow's on the smallest phone", () => {
+    const { w, h } = wideCard(FORMS.phone.narrow.h - PHONE.bar);
+    const px = PHONE.rules;
+    const past = FACES.filter((f) => {
+      const { cut } = f.at((w * 11) / px);
+      return (cut * px) / 11 > h - 2 * padOf(w) - barHeight(f, w) - 3 - (f.tier > 0 ? PLUS_CLEAR.foot : 0) + 0.3;
+    }).map((f) => f.title);
+    expect(past).toEqual([]);
   });
 
   it("draws the crate and the reward at their full size where the page is wide enough", () => {

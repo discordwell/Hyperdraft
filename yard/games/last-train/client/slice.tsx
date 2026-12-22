@@ -16,13 +16,8 @@ import { crewSays } from "./start.tsx";
 
 const NONE: Local = { aim: null, rest: null, seamAt: 0 };
 
-/** Escape (`Slice.cancel`): the pick goes; the shop's deck shuts, as BACK shuts it (LN539); or nothing is held. */
-export const cancel = (l: Local): Local | null => {
-  if (l.aim !== null) return { ...l, aim: null };
-  if (l.removing !== true) return null;
-  const { removing: _shut, ...rest } = l;
-  return rest;
-};
+/** Escape (`Slice.cancel`): the pick goes, or nothing is held. The shop's opened deck shuts itself (the shell's `TakeOut`). */
+export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
 
 /** Every event of a log, blocks opened, in order. */
 function events(log: Log<LtEvent>): LtEvent[] {

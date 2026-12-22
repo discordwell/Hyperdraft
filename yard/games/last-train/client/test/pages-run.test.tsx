@@ -15,6 +15,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { SCENE_OVER } from "../../../../packages/shell/src/page.ts";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { story } from "../../bible/story.ts";
@@ -22,15 +23,17 @@ import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import { art } from "../art.tsx";
 import { RunPage } from "../chart.tsx";
-import { Ending, PILE_STEP, Rest, Reward, Shed, Shop, deckRows, layRows, over, panelKey, route, seamPictures, shedRows } from "../pages.tsx";
+import { Ending, PILE_STEP, Rest, Reward, Shed, Shop, layRows, over, panelKey, route, seamPictures, shedRows } from "../pages.tsx";
 import { stagingOf } from "../staged.tsx";
 import { FACE_LEAST } from "../faces.ts";
 import { SLOT } from "../layout.tsx";
 import { BERTH_FACE } from "../chart.tsx";
 import { engine, seamOf } from "../engine.tsx";
+import { gestures } from "../gestures.tsx";
 import { slice } from "../slice.tsx";
 import { backdropOf } from "../scene.tsx";
 import type { Model, Shape } from "../shape.tsx";
+import { SEL } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { terms } from "../../wiki/terms.ts";
 import { BLOCK_WORDS, KINDS } from "../words.tsx";
@@ -78,12 +81,17 @@ function readable(html: string): string {
 }
 
 /**
- * Every legal key drawn as a control with that key, the run's money drawn with its value, and nothing a player reads
+ * Every legal key drawn as a control with that key, or behind one its gesture presses first, the run's money drawn with its value, and nothing a player reads
  * in the workshop's words: the chassis's names for a fight, its stops and the shop (a lead, a case, an elite, the
  * Fence, Study, a relic, gold, a day off) are never this game's.
  */
 function expectPage(m: Model, html: string): void {
-  for (const l of m.legal) expect(html, l.key).toContain(`data-action-key="${l.key}"`);
+  for (const l of m.legal) {
+    // The control that takes it, or the one it stands behind (LN539: the shop's deck opens on a press).
+    const g = gestures(l, m.obs!);
+    const ways = g.kind === "click" ? [g.at, ...(g.via ?? [])] : [SEL.action(l.key)];
+    expect(ways.some((w) => html.includes(w.slice(1, -1))), l.key).toBe(true);
+  }
   expect(html).toContain(`data-value-of="gold">${m.obs!.inner.run.gold}<`);
   expect(readable(html).match(/.{0,50}\b(leads?|cases?|elites?|fence|study|relics?|gold|day off)\b.{0,50}/i)?.[0] ?? null).toBeNull();
 }
@@ -201,8 +209,7 @@ describe("the pages between fights", () => {
   });
 
   it("draws the Cash Cow's shop: her line for the act, every card and fitting at its price, a removal and LEAVE", () => {
-    // Her deck open (LN539: it opens on a press of the removal's one control; test/shop-removal.test.tsx holds it shut).
-    const m = modelOf(seen.shop!, { removing: true });
+    const m = modelOf(seen.shop!);
     expect(route(m)).toEqual({ view: "service", service: "fence" });
     const html = draw(m, Shop);
     expectPage(m, html);
@@ -380,23 +387,35 @@ describe("a page's piles as the window is dragged", () => {
 describe("a deck's copies as piles, on the Cash Cow's page and in the engine shed", () => {
   const sizes = [[1024, 768], [1280, 720], [1440, 900]] as const;
 
-  it("draws the starter deck's copies as one pile a card, each copy its own control, at the hand's face on every size", () => {
+  it("draws the starter deck's copies as one pile a card, each copy its own control, none under the least face", () => {
     // Her deck open (LN539), as a press of the removal's control opens it.
     const m = modelOf(seen.shop!, { removing: true });
     const o = m.obs!.inner;
-    const kinds = new Set(o.run.deck.map((c) => `${c.card}:${c.text}`));
+    const kinds = Map.groupBy(o.run.deck, (c) => `${c.card}:${c.text}`);
     for (const [w, h] of sizes) {
       const html = draw(m, Shop, w, h);
       expectPage(m, html);
-      expect((html.match(/data-pile="/g) ?? []).length, `${w}x${h}`).toBe(kinds.size);
-      // Each copy a whole face, at the hand's size where the page is wide enough, never under the least face.
+      expect([...html.matchAll(/data-take-out-pile="(\d+)"/g)].map((x) => Number(x[1])).sort(), `${w}x${h}`).toEqual([...kinds.values()].map((c) => c.length).filter((n) => n > 1).sort());
+      for (const c of o.run.deck) expect(html, `${w}x${h}`).toContain(`data-control="${TAKE_OUT.pick(c.uid as unknown as number)}"`);
       const faces = [...html.matchAll(/data-card-zone="remove"[^>]*style="[^"]*width:(\d+)px;height:(\d+)px/g)].map((x) => Number(x[1]));
       expect(faces.length, `${w}x${h}`).toBe(o.run.deck.length);
       for (const f of faces) expect(f, `${w}x${h}`).toBeGreaterThanOrEqual(FACE_LEAST.w);
-      const r = boxFor({ w, h }, "desk", true);
-      if (!r.ok) throw new Error("no box");
-      expect(deckRows(r.box, [...kinds].map((k) => o.run.deck.filter((c) => `${c.card}:${c.text}` === k).length)).face.w, `${w}x${h}`).toBe(SLOT.w);
     }
+  });
+
+  it("keeps a Berth's card out of its copies' pile, its carriage on it, and says why a card that can't go stays", () => {
+    const m0 = modelOf(seen.shop!, { removing: true });
+    const kinds = Map.groupBy(m0.obs!.inner.run.deck, (c) => `${c.card}:${c.text}`);
+    const [rides, stays] = [...kinds.values()].filter((c) => c.length > 1).map((c) => c[0]!.uid as unknown as number);
+    const m = { ...m0, obs: { ...m0.obs!, berths: [{ flatcar: 2, card: rides! }] }, legal: m0.legal.filter((l) => l.key !== `removeCard:${stays}`) };
+    const html = draw(m, Shop);
+    expect((html.match(/data-berth-mark="2"/g) ?? []).length).toBe(1);
+    const piled = [...html.matchAll(/data-take-out-pile="(\d+)"/g)].reduce((n, x) => n + Number(x[1]), 0);
+    const alone = [...kinds.values()].filter((c) => c.length > 1).reduce((n, c) => n + c.length, 0);
+    expect(piled).toBe(alone - 2);
+    expect(html).not.toContain(`data-control="${TAKE_OUT.pick(stays!)}"`);
+    expect((html.match(/data-stays-in=""/g) ?? []).length).toBe(1);
+    expect(html).toContain("It&#x27;s your last attack.");
   });
 
   it("draws each card of the shed as its copies stand, beside the one the work makes, each copy a control of its own", () => {

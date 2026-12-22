@@ -13,6 +13,7 @@
 // | HIGHBALL (`endTurn:<the marked lays>:hb`)| its second, its cost on it                                | click it                      |
 // | Wide open (`endTurn:<the marked lays>:wo`)| its last, its cost on it                                 | click it                      |
 // | move the sight (the act `aim:<foe>`)     | the foe's figure and plate, no card picked up             | click it                      |
+// | a card taken out at the shop             | REMOVE A CARD, the card in the deck it opens, the button  | click each                    |
 // | a card chosen, DONE, every page's action | a button with the action's key                            | click it                      |
 //
 // No press or touch alone plays a card (the shell's hand and drag specs, the owner's deliberate drops): a hand card
@@ -20,6 +21,7 @@
 // Escape lets go of a picked card (slice.tsx `cancel`); E ends the turn (fight.tsx `fightKeys`).
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
+import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DROP, SEL } from "./shape.tsx";
 
@@ -28,8 +30,8 @@ export const gestures: Gestures<Shape> = (l, obs) => {
   if (a.t === "lay") return { kind: "drag", from: SEL.handCard(a.card), to: SEL.drop(DROP.flatcar(a.flatcar)) };
   if (a.t === "inner") {
     const x = a.action;
-    // At the yard's shop a card is picked out of her deck, which REMOVE A CARD opens and its "back" shuts (page.ts, `via`).
-    if (x.t === "removeCard") return { kind: "click", at: SEL.action(l.key), via: [SEL.control(CONTROL.removeCard)] };
+    // At the shop REMOVE A CARD opens her deck, a card of it is picked, and the button under it takes it (page.ts, `via`).
+    if (x.t === "removeCard") return { kind: "click", at: SEL.action(l.key), via: [TAKE_OUT.open, TAKE_OUT.pick(x.card as unknown as number)].map(SEL.control) };
     if (x.t === "endTurn") return { kind: "click", at: SEL.control(x.payload.endsWith(":wo") ? CONTROL.wideOpen : x.payload.endsWith(":hb") ? CONTROL.highball : CONTROL.endTurn) };
     if (x.t === "play") return { kind: "drag", from: SEL.handCard(x.card), to: x.target === null ? SEL.stageAim : SEL.drop(DROP.foe(x.target)) };
   }
