@@ -220,8 +220,8 @@ class Search:
         """Whether these moves win from here too."""
         t = C.clone(s)
         for m in line:
-            if m[0] in ("send", "fight"):
-                return self.blow(t) is not None
+            if m[0] in ("send", "back", "fight"):  # from here a move before it may have ended the match, or asked something
+                return self.blow(t) is not None if C.to_move(t) == (self.me, "main") else self.won(t)
             if t.phase == "over" or m not in C.moves(t):
                 break
             self.nodes -= 1
