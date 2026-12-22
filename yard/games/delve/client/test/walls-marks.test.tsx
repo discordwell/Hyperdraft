@@ -95,6 +95,19 @@ describe("the walls' and stones' marks before Work", () => {
     expect(foe(s).hp - foe(act(s, KEY.work)).hp).toBe(all);
   });
 
+  it("under Stop Hitting Yourself the foe's tag draws all that what she stops hits it back for, the part her Guard stops too", () => {
+    const { s: plain, hand } = bear(["brace"], [["wall", 1, 60]]);
+    const s = act({ ...plain, inner: { ...plain.inner, run: { ...plain.inner.run, tuning: "deal-stop-hitting-yourself" } } }, KEY.lay(hand[0]!, 0));
+    const after = engine.observe(s).turn!.after.foes[0]!;
+    expect(after.back).toHaveLength(2);
+    const all = after.back.reduce((a, b) => a + b, 0);
+    const page = render(s);
+    expect(numberOn(page, `data-after-back="`)).toBe(`-${all}`);
+    expect(page).toContain(`What you stop of its move hits it back 2 times, for ${all} in all.`);
+    expect(page).not.toContain("It strikes your walls and is hit back");
+    expect(foe(s).hp - foe(act(s, KEY.work)).hp).toBe(all);
+  });
+
   it("a Counting Stones draws the cards it has counted as the row is laid, and the fourth card's mark says it fires twice", () => {
     const { s, hand } = bear(["brace", "pick"], [["counting", 0, 0, 2]]);
     const stone = (engine.observe(s).inner.run.deck.find((c) => c.card === kindId("counting"))!.uid as unknown) as number;

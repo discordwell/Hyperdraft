@@ -201,10 +201,9 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
         return foldGives(op, s.c, s.data, t) * m;
       };
       const others = op.from === 1 ? "other" : "others";
-      const hits = op.who === "front" ? "hit" : `hit ${whoObject(op.who)}`;
       const out = [
         `each card laid beside a wall gives it ${gives(op.from - 1)}, ${gives(op.from)} with ${numberWord(op.from)} ${others}, ${gives(op.from + 1)} with ${numberWord(op.from + 1)}, and more after`,
-        `Walls ${hits} for what cards give`,
+        ...(op.who === null ? [] : [`Walls ${op.who === "front" ? "hit" : `hit ${whoObject(op.who)}`} for what cards give`]),
       ];
       // Fork mason-blow's topple-fold.
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
@@ -402,7 +401,8 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning, 
   // A3 r1 (LN159): when a card can dig the seam (rule course.face, `digReach`) is the keyword "seam"'s tooltip and the
   // face's mark ("too soft to dig"), a rule every digger follows; S30 and S31: a digger that digs any seam says so, and
   // what it does as it digs.
-  if (data.digs !== undefined) parts.push(`On the seam's face it digs ${data.digs * digAt(t, tier)} ore instead${data.deep === true ? ", from a seam of any metal" : ""}`);
+  // A deal may leave a digger nothing else to do (deals.ts `harmless`).
+  if (data.digs !== undefined) parts.push(`On the seam's face it digs ${data.digs * digAt(t, tier)} ore${data.ops.length > 0 ? " instead" : ""}${data.deep === true ? ", from a seam of any metal" : ""}`);
   const onFace = clauses(data.onFace, tier, t, say);
   if (data.digs !== undefined && onFace !== "") parts.push(`As it digs, ${onFace}`);
   const ring = ringText(data, t, noise);

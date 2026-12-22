@@ -2191,7 +2191,7 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
       const title = `${name}: ${plural(s.count, "other wall", "other walls")}`;
       const stand = s.count === 0 ? "No other wall stands" : s.count === 1 ? "One other wall stands" : `${s.count} other walls stand`;
       if (!s.counts) return { title, line: "Two of these don't add up: only the larger counts, so this one is a plain wall that makes no noise." };
-      return { title, line: `${stand}, so each card you lay next to a wall gives that wall ${s.gives * size} health, and the wall hits the front foe for it.` };
+      return { title, line: `${stand}, so each card you lay next to a wall gives that wall ${s.gives * size} health${s.hitsNone === true ? "" : ", and the wall hits the front foe for it"}.` };
     }
     case "edgeTier": {
       const title = `${name}: ${plural(s.count, "edge", "edges")}`;
@@ -2477,7 +2477,7 @@ export function digFloor(o: DelveObs, course: Pick<CourseView, "seam">): number 
 }
 
 /** A digging card laid on the seam's face too soft to dig it: its uid and name, the tier it fires at, the seam's metal. */
-export type Soft = { readonly uid: number; readonly name: string; readonly tier: number; readonly metal: number };
+export type Soft = { readonly uid: number; readonly name: string; readonly tier: number; readonly metal: number; /** It has no hit to make instead (a deal's card). */ readonly hitsNone?: true };
 
 /** The card laid over the seam's face in the row as laid, with its card, or null. */
 function onFace(o: DelveObs): { readonly turn: CourseTurn; readonly uid: number; readonly card: string; readonly name: string } | null {
@@ -2532,7 +2532,7 @@ export function faceSoft(o: DelveObs): Soft | null {
   const t = courseTuning(played);
   const metal = turn.course.seam.metal;
   if (data.digs === undefined || fires.some((f) => canDig(data, f.tier, t, metal))) return null;
-  return { uid: on.uid, name: on.name, tier: Math.max(...fires.map((f) => f.tier)), metal };
+  return { uid: on.uid, name: on.name, tier: Math.max(...fires.map((f) => f.tier)), metal, ...(data.ops.some((op) => op.op === "hit") ? {} : { hitsNone: true as const }) };
 }
 
 /** What a dig on the face would take in the Work as laid: the laid card there, its fire's tier, and the seam's ore. */

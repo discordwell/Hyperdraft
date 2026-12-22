@@ -230,7 +230,7 @@ export type Outcome = {
    * (2026-12-22): the move of a foe that counts her row (the course view's `counts`), its number as the row makes it, for its
    * head; absent for every other foe and in the dark.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
@@ -311,7 +311,7 @@ export type Beside = {
  */
 export type Scale =
   | { readonly op: "hitStanding"; readonly count: number; readonly times: number }
-  | { readonly op: "foldMend"; readonly count: number; readonly gives: number; readonly counts: boolean }
+  | { readonly op: "foldMend"; readonly count: number; readonly gives: number; readonly counts: boolean; /** Under a deal the walls gain and hit nobody. */ readonly hitsNone?: true }
   | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly counts: boolean; readonly next?: true }
   | { readonly op: "countLaid"; readonly count: number; readonly of: number; readonly times: number };
 

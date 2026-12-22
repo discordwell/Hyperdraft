@@ -335,7 +335,7 @@ function givenAt(r: Reading): number {
  */
 function foldYield(r: Reading, fold: Built, op: FoldOp): number {
   const given = givenAt(r) * foldGives(op, r.c, r.data, r.t) * magnitudeAt(r.t, fold.tier);
-  return FOE_HP * given * targets(op.who, r.b) + Math.min(given, r.b.threat);
+  return (op.who === null ? 0 : FOE_HP * given * targets(op.who, r.b)) + Math.min(given, r.b.threat);
 }
 
 /** Whether a Fold yields at the leaf: the one the reading names, or under `foldCopies` "add" every Fold standing (A3 r1 cap 5). */

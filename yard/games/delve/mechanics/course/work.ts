@@ -36,7 +36,7 @@ import { driveHits, foldGives, goesBeside, perCount, temperTiers, toppleHits } f
 import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
 import { shade, shieldOver, shutBlocks } from "./foes/index.ts";
 import { breakStones } from "./foes/stones.ts";
-import { countOf, isLight, isLit, isOtherWall, isWall, onCourse, works } from "./ops/counts.ts";
+import { countOf, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, works } from "./ops/counts.ts";
 import { lightSet } from "./ops/lights.ts";
 import { dig, digsAnywhere, digsHere, faceOps, isDigger, oreBeyondOf, shakeLoose } from "./ops/dig.ts";
 import { setOn } from "./age.ts";
@@ -244,7 +244,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   };
   /** One hit of `strike`'s, and what it dealt; null for one not made. */
   const strikeOne = (card: number, f: FoeRef, amount: (foe: FoeRef) => number, opts: StrikeOpts): Dealt | null => {
-    if (!port.foes().includes(f)) return null;
+    if (r.noHits === true || !port.foes().includes(f)) return null;
     const own = amount(f);
     if (own <= 0) return null;
     const lift = own + lifted(card, f, opts);
@@ -726,8 +726,9 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** Whether the card or thing in block `b` digs, fired at `tier`: all it may do under a foe's shield (2026-12-22, as asked: "nothing under his shield does anything but dig"). */
   const digsAt = (s: Slot, b: number, tier: Tier): boolean => digsHere({ ...x, s, b, end: b + s.width - 1, tier }) || s.data.ops.some(digsAnywhere);
 
-  /** How often the card or thing in block `b` fires this Work: once, and once more for each that something gave it, unless a deal holds it to one (`WorkRules.once`). */
-  const firesAt = (b: number, s: Slot | null): number => (s !== null && r.once?.(s.data, s.tier) === true ? 1 : 1 + extra[b]!);
+  const left = r.fires === undefined ? 0 : leftInHand(x).length;
+  /** How often the card or thing in block `b` fires this Work: once, and once more for each that something gave it, or as a deal has it (`WorkRules.fires`). */
+  const firesAt = (b: number, s: Slot | null): number => (s === null || r.fires === undefined ? 1 + extra[b]! : r.fires(s, 1 + extra[b]!, left));
   /** A block as the foes that wait at one read it. */
   const atBlock = (b: number, s: Slot | null): AtBlock => ({ block: b, card: s?.uid ?? null, width: s?.width ?? 1, laid: s?.laid === true, gain: gain[b]!, edge: edgeTiers(b) + (c.edgeUp ?? 0), times: firesAt(b, s) });
   for (let b = 0; b < len; b++) {

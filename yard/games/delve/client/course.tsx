@@ -291,7 +291,7 @@ export function faceWords(floor: number | null, diggers: string = STARTER_DIGGER
 }
 
 /** Why a digging card on the face hits instead: it fires at a tier too soft for the seam's metal. */
-export const softWords = (s: Pick<Soft, "name" | "tier" | "metal">): string => `${s.name} fires at ${tierName(s.tier)}, too soft to dig ${tierName(s.metal)}, so it hits instead.`;
+export const softWords = (s: Pick<Soft, "name" | "tier" | "metal" | "hitsNone">): string => `${s.name} fires at ${tierName(s.tier)}, too soft to dig ${tierName(s.metal)}, so it ${s.hitsNone === true ? "digs nothing" : "hits instead"}.`;
 
 /** The face's words when the card laid on it never fires. */
 /**

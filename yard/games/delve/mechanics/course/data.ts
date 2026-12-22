@@ -9,7 +9,7 @@ import { faceOf as cardFaceOf, starterTier, statusTableOf, wordsOf } from "../..
 import type { CourseCardData, CourseCaseData, CourseFoeData, CourseState, CourseTuning, HandCard, HitFlag, Laid, LaidCard, Place, RowView, Tier, TodayOp, WorkRules } from "../types.ts";
 import { COUNTS, COURSE, DELVE_ARCHETYPES, EDGES, FEED_KINDS, PLACES, STATUS_WORDS } from "../types.ts";
 import { shutBy } from "./foes/index.ts";
-import { edgesApart, onceRule, passedDown, passesDown } from "./deals.ts";
+import { edgesApart, firesRule, harmless, harmsNone, oneCard, passedDown, passesDown } from "./deals.ts";
 import { keptData } from "./keepsakes.ts";
 import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
@@ -215,14 +215,17 @@ const HIT_WORDS: ReadonlySet<string> = new Set<HitFlag>(["batter", "reach", "str
 
 const mechOf = (def: { readonly mech?: Readonly<Record<string, Json>> } | undefined): Json | undefined => def?.mech?.[COURSE];
 
-/** Parsed card data by card id, worked out once a content's cards; under Pass It Down a card's words reach the other way about, so its data is kept apart. */
+/** Parsed card data by card id, worked out once a content's cards. */
 const cardCache = new WeakMap<object, Map<string, CourseCardData | null>>();
+/** The same as a deal has it (deals.ts), kept apart: under Pass It Down a card's words reach the other way about, and under Stop Hitting Yourself it has no hit. */
 const passedCache = new WeakMap<object, Map<string, CourseCardData | null>>();
+const harmlessCache = new WeakMap<object, Map<string, CourseCardData | null>>();
 
 /** A card's course data as this game plays it, or null for one the course does not lay (junk, or data that does not parse). */
 export function cardData(game: Game, card: CardId | string): CourseCardData | null {
   const passed = passesDown(game);
-  const cache = passed ? passedCache : cardCache;
+  const none = harmsNone(game);
+  const cache = passed ? passedCache : none ? harmlessCache : cardCache;
   let m = cache.get(game.content.cards);
   if (m === undefined) cache.set(game.content.cards, (m = new Map()));
   let d = m.get(card);
@@ -230,6 +233,7 @@ export function cardData(game: Game, card: CardId | string): CourseCardData | nu
     const def = game.content.cards[card as CardId];
     d = def === undefined || def.type === "junk" ? null : parseCardData(mechOf(def)).data;
     if (passed && d !== null) d = passedDown(d);
+    if (none && d !== null) d = harmless(d);
     m.set(card, d);
   }
   return d;
@@ -270,7 +274,7 @@ export const metalOf = (es: EncSim, uid: CardUid): Tier => (es.run.deck[uid]?.ti
 
 /** What the Work reads besides the state and the row (types.ts WorkRules). */
 export function workRules(game: Game, place: Place): WorkRules {
-  return { place, t: courseTuning(game), data: dataFn(game), starterTier: starterTier(game), ...onceRule(game) };
+  return { place, t: courseTuning(game), data: dataFn(game), starterTier: starterTier(game), ...firesRule(game), ...(harmsNone(game) ? { noHits: true as const } : {}) };
 }
 
 /** The course's state in the fight on screen. */
@@ -308,7 +312,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
 /** What the row's rules read (row.ts): the blocks now, the face, and the hand. */
 export function rowView(es: EncSim, c: CourseState): RowView {
   const r = workRules(es.game, c.place);
-  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}) };
+  return { len: c.len, free: freeBlocks(c, es.enc.turn, r), face: faceOf(c), hand: handOf(es, r.t), ...(edgesApart(es.game) ? { edgesApart: true as const } : {}), ...(oneCard(es.game) ? { one: true as const } : {}) };
 }
 
 /** The places a card fits, as a person says them: "block 1, 3 or 4"; "blocks 2 and 3 or blocks 3 and 4". */
