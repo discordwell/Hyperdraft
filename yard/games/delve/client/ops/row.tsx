@@ -12,6 +12,10 @@ import { g } from "./line.tsx";
 const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}`, arrived: ` ${g("arrive")}` };
 const NEXT = "→";
 const AFTER = "↻";
+/** On the last card of the row. */
+const LAST = "→|";
+/** The tiers a card gives beside what it does; nothing for none. */
+const lift = (n: number): string => (n === 0 ? "" : ` ${g("tier")}+${n}`);
 
 /** One op of Pay Dirt's ops after the ore, as its line: a hit, Guard, a hit for a count, or one of this family's. */
 function thenLine(op: CourseOp, tier: number, t: CourseTuning): string {
@@ -27,15 +31,21 @@ function thenLine(op: CourseOp, tier: number, t: CourseTuning): string {
   }
 }
 
-export const ROW_LINES: Lines<"again" | "acrossGap" | "drawNext" | "drawPer" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "guardStays" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk"> = {
+export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "drawPer" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "guardStays" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk"> = {
   // Everything standing fires once more once the Work is done.
   again: (op) => `${AFTER}${g("stands")}${g("work")}${(op.up ?? 0) === 0 ? "" : ` ${g("tier")}+${op.up}`}`,
-  // An empty block, then the card past it fires twice, a tier up for each empty block.
-  acrossGap: () => `${g("idle")}${NEXT}${g("twice")} ${g("tier")}+1/${g("idle")}`,
+  // An empty block, then the card past it fires again for each.
+  acrossGap: (op) => `${g("idle")}${NEXT}${g("twice")}×${g("idle")}${lift(op.up)}`,
+  // None, one, two and three tiers for the cards to the right in turn, and more on the last.
+  climb: (op) => `${g("tier")}+0/1/2/3 ${NEXT}${NEXT}${op.last === 0 ? "" : ` ${g("tier")}+${op.last}${LAST}`}`,
+  // An empty block gives the card laid there next turn its tiers.
+  sand: (op) => `${g("idle")}${AFTER}${g("tier")}+${op.n}`,
+  // The cards of the hand hit, one a light, once the Work is done.
+  fireHand: (op) => `${AFTER}${g("card")}${g("hit")}×${g("lamp")}${lift(op.up)}`,
   drawNext: (op) => `+${op.n}${g("draw")}`,
   // Laid, what it draws by the count as the Work reads it.
   drawPer: (op, _tier, _t, counted) => (counted === undefined ? `+${op.per}${g("draw")}×${g(countGlyph(op.count))}` : `+${counted * op.per}${g("draw")}`),
-  keep: (op) => `${AFTER}${op.n}${g("card")}`,
+  keep: (op) => `${AFTER}${op.n}${g("card")} ${g("tier")}+1`,
   returnNext: () => `${AFTER}${g("card")} ${NEXT}`,
   hits: (op, tier, t) => `${g("hit")}${sizeAt(t, op.size, tier)}×${typeof op.times === "number" ? op.times : sizeAt(t, op.times, tier)}${WHO[op.who]}`,
   pull: () => `${g("far")}${NEXT}${g("front")}`,
@@ -45,6 +55,7 @@ export const ROW_LINES: Lines<"again" | "acrossGap" | "drawNext" | "drawPer" | "
   oreOnFall: (op) => `${g("void")}+${op.n}${g("ore")}`,
   forgeFree: () => `${g("forge")}0${g("ore")}`,
   spendOre: (op, tier, t) => `-${op.n}${g("ore")}: ${op.then.map((x) => thenLine(x, tier, t)).join(" ")}`,
-  mend: (op, tier, t) => `${g("health")}+${sizeAt(t, op.size, tier)}`,
-  exhaustJunk: () => `${g("exhausted")}${g("card")}${NEXT}${g("draw")}`,
+  // At most this much of what the foes' last turn took.
+  mend: (op, tier, t) => `${g("health")}≤${sizeAt(t, op.size, tier)}`,
+  exhaustJunk: () => `${g("exhausted")}${g("card")}`,
 };

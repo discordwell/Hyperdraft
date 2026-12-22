@@ -81,9 +81,8 @@ const economy: Economy = {
   // and a boss about a plain fight's (5). Since A5 each tier's pay is a range (core's `Gold`), each whole number in it as
   // likely, rolled once a fight: 5 to 7 and 19 to 21, Spire's at a fifth. Draft numbers: A6 tunes them.
   gold: { normal: 0, elite: { min: 5, max: 7 }, boss: { min: 19, max: 21 } },
-  // Passing a card pays a little (the owner, 2026-12-22, BRIEF 5.95: "take a card or you get some little bonus, maybe a
-  // little bit of health and some money"). First numbers, to be measured.
-  passPays: { health: 2, gold: 1 },
+  // Passing a card pays nothing (the owner, 2026-12-22, BRIEF 5.101: "Skip is already a meaningful choice in a normal
+  // deck builder because adding a card that's kind of mid is a cost."). It paid for some hours that day; 5.95 is corrected.
   cardPrice: { common: 10, uncommon: 15, rare: 30 },
   relicPrice: { common: 30, uncommon: 50, rare: 60 },
   removal: { base: 15, step: 5 },

@@ -742,11 +742,13 @@ export type Economy = {
    */
   readonly goldSpread?: { readonly normal: number; readonly elite: number; readonly boss: number };
   /**
-   * What passing a card pays (the owner, 2026-12-22, BRIEF 5.95, for every game with a reward page: "This is where the
-   * option should be: take a card or you get some little bonus, maybe a little bit of health and some money"). It is paid
-   * as a card choice after a fight or at a prize stop is passed (`skipCard`), each choice on its own, and never on the
-   * run's own first choice (`firstChoice`). Both are flat numbers, so the page says before the press exactly what the
-   * press pays (rewards.ts `passPay`). Absent: passing pays nothing.
+   * What passing a card pays, for a game whose deck is chosen from a collection, where a card taken costs nothing (the
+   * owner, 2026-12-22, BRIEF 5.95: "take a card or you get some little bonus, maybe a little bit of health and some
+   * money"). A game with an ordinary deck leaves it out: there the pass is worth what it saves the deck (BRIEF 5.101:
+   * "Skip is already a meaningful choice in a normal deck builder because adding a card that's kind of mid is a cost").
+   * It is paid as a card choice after a fight or at a prize stop is passed (`skipCard`), each choice on its own, and
+   * never on the run's own first choice (`firstChoice`). Both are flat numbers, so the page says before the press exactly
+   * what the press pays (rewards.ts `passPay`). Absent: passing pays nothing.
    */
   readonly passPays?: PassPay;
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
@@ -965,8 +967,12 @@ export type StopDoes =
    * One thing or another, in one stop (harness unit HR's not-built; ask beast T3-map-rules (2), the story's Rest room):
    * entering it waits on the player's choice of one of `of` before the next row, and the one taken does what a stop of
    * that kind does.
+   *
+   * `acts`: the game's modules have choices of their own there too (delve's bunk, 2026-12-22: sleep, or a night at the
+   * forge), each an act between fights its module lists while the stop waits and marks as one of the stop's choices
+   * (mechanic.ts `HubOffer.instead`). The words are what the map says of them, beside what it says of `of`.
    */
-  | { readonly does: "either"; readonly of: readonly EitherDoes[] };
+  | { readonly does: "either"; readonly of: readonly EitherDoes[]; readonly acts?: string };
 
 /** What a stop of one thing or another offers (`StopDoes` either): a rest, a study or a shop, each as its own stop's. */
 export type EitherDoes = "rest" | "study" | "fence";

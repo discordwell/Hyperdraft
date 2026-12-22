@@ -4,10 +4,10 @@
 import type { Struck } from "../../mechanics/course/forecast.ts";
 import type { CourseOp } from "../../mechanics/types.ts";
 
-/** The strikes a face's line shows, each "N×k" as k strikes of N ("12/18": one fire on every foe, one foe taking 18), sorted. */
+/** The strikes a face's line shows, each "N×k" as k strikes of N ("12/18": one fire on every foe, one foe taking 18), sorted. A hit of 0 is a card that says it does nothing (Burst the Vein with no ore dug): no strike. */
 export function shown(line: string): string[] {
   const out: string[] = [];
-  for (const m of line.matchAll(/\{glyph:hit\}(\d+(?:\/\d+)*)(?:×(\d+))?/g)) for (let k = 0; k < Number(m[2] ?? 1); k++) out.push(m[1]!);
+  for (const m of line.matchAll(/\{glyph:hit\}(\d+(?:\/\d+)*)(?:×(\d+))?/g)) if (m[1] !== "0") for (let k = 0; k < Number(m[2] ?? 1); k++) out.push(m[1]!);
   return out.sort();
 }
 
@@ -17,7 +17,7 @@ export function shown(line: string): string[] {
  * hit dealt once (A4 carry, 2026-12-19: Hail of Stones strikes every foe twice a fire). Read off the hits, not the face.
  */
 export function strikes(hits: readonly Struck[], ops: readonly CourseOp[]): string[] {
-  const who = (ops.find((op) => "who" in op) as { readonly who?: string } | undefined)?.who;
+  const who = (ops.flatMap((op) => (op.op === "spendOre" ? op.then : [op])).find((op) => "who" in op) as { readonly who?: string } | undefined)?.who;
   if (who !== "every") return hits.map((h) => `${h.amount}`).sort();
   const runs: Struck[][] = [];
   for (const h of hits) {

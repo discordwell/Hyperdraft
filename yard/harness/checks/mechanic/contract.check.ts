@@ -41,7 +41,7 @@ function notFunctions(m: Mod, path: string): Fault[] {
   const fn = (v: unknown, where: string) => {
     if (v !== undefined && typeof v !== "function") out.push(fault("mechanic.type", `${path}.${where}`, `${where} is given and is not a function`));
   };
-  for (const k of ["check", "init", "canPlay", "amountNow", "relicWorth", "cardWorth", "fellToWin", "beforeBlock", "draw", "keepsBlock", "intentHidden", "coming", "progress", "value", "cardText", "tierWord", "hitWords", "scales", "observe", "narrate", "tell"] as const) fn(m[k], k);
+  for (const k of ["check", "init", "canPlay", "amountNow", "relicWorth", "cardWorth", "fellToWin", "beforeBlock", "draw", "keepsBlock", "keepsHand", "intentHidden", "coming", "progress", "value", "cardText", "tierWord", "hitWords", "scales", "observe", "narrate", "tell"] as const) fn(m[k], k);
   for (const k of ["turnStart", "turnEnd", "afterDraw"] as const) fn(m.hooks?.[k], `hooks.${k}`);
   if (m.run !== undefined) for (const k of ["init", "close", "carried"] as const) fn(m.run[k], `run.${k}`);
   if (m.hub !== undefined) for (const k of ["menu", "apply"] as const) fn(m.hub[k], `hub.${k}`);

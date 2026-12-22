@@ -836,6 +836,11 @@ export type PlateModel = {
   readonly mark?: string;
   /** The figure's wiki page (a foe's `e:<id>`), where the game gives it: its explanation's Wiki control. Absent: none. */
   readonly page?: string;
+  /**
+   * Health it will lose by itself before it next moves (delve's Cracks), out of the `hp` it will have then: the health bar
+   * draws that part striped. Absent: none.
+   */
+  readonly soon?: { readonly hp: number; readonly loses: number };
 };
 
 // ---------------------------------------------------------------------------
