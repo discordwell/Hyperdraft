@@ -3,6 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import { landSizes } from "../line.tsx";
+import { PAGE_CARD, cardMost, pickSize } from "../pick.tsx";
+import { shopCard } from "../views.tsx";
 
 /** A digit of the plain face the narrow one falls back to, in em. */
 const DIGIT = 0.556;
@@ -25,5 +27,28 @@ describe("a landing's button", () => {
   it("is as big as it ever was while its numbers are small", () => {
     expect(landSizes(148, 38, 36, 0, null, false)).toEqual({ deals: 26, word: true, leaves: 16, before: true });
     expect(landSizes(92, 38, 36, 0, null, true)).toEqual({ deals: 15, word: true, leaves: 11, before: true });
+  });
+});
+
+describe("cards to pick from", () => {
+  it("fill the page: about 300 wide in the owner's window, inside the room at every size, a card's own shape", () => {
+    const three = pickSize(3, { w: 1696, h: 770 }, 24, cardMost(934));
+    expect(three.w).toBeGreaterThanOrEqual(290);
+    for (const n of [1, 3, 5])
+      for (const [w, h] of [[1696, 770], [1248, 560], [820, 250], [726, 196]] as const) {
+        const s = pickSize(n, { w, h }, 24, cardMost(h));
+        const at = `${n} in ${w}x${h}`;
+        expect(n * s.w + (n - 1) * 24, at).toBeLessThanOrEqual(w);
+        expect(s.h, at).toBeLessThanOrEqual(h);
+        expect(Math.abs(s.w / s.h - PAGE_CARD.w / PAGE_CARD.h), at).toBeLessThan(0.01);
+      }
+  });
+
+  it("stand two shelves deep in the shop with their prices, the parts and Leave", () => {
+    for (const [w, h] of [[1696, 876], [1600, 780], [2400, 1300]] as const) {
+      const c = shopCard({ w, h });
+      expect(7 * c.w + 6 * 12 + 40, `${w}x${h}`).toBeLessThanOrEqual(w);
+      expect(2 * (c.h + 24 + 26) + 162 + 3 * 14 + 44, `${w}x${h}`).toBeLessThanOrEqual(h);
+    }
   });
 });
