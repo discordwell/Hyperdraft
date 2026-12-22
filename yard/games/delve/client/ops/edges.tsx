@@ -11,8 +11,8 @@ const NEXT = "→";
 /** Every block to the right, as ops/counts.tsx draws it. */
 const RIGHT = "→→";
 
-/** What a honed card does at each fire, as its own face and Hone's say it (2026-12-22): a tier more, for the fight. */
-export const honedLine = (n: number): string => `${g("act")}${g("tier")}+${n} ${g("fight")}`;
+/** What a honed card does at each fire, as its own face and Hone's say it (2026-12-22): a tier more, for the fight. One group, as table.tsx `held` holds a part. */
+export const honedLine = (n: number): string => `${g("act")}${g("tier")}+${n}\u00a0${g("fight")}`;
 
 export const EDGES_LINES: Lines<"liftEdges" | "tierKeep" | "edgesKeep" | "timesPer" | "asEdge"> = {
   // The Anvil: every edge to its right fires `n` tiers higher while it stands.

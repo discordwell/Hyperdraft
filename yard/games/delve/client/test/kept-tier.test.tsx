@@ -122,6 +122,13 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     expect(faceOf(pick, pick.uid as number, observe(game, s)).face.text).not.toContain(honedLine(1));
   });
 
+  it("Keld's Heirloom, honed, says its own tier and the Hone's as one number", () => {
+    const s = fight(["hone", "heirloom", "brace", "brace", "brace"]);
+    const back = inHand(work(s, ["hone", "heirloom"]), "heirloom");
+    const text = faceOf(back, back.uid as number, observe(game, work(s, ["hone", "heirloom"]))).face.text;
+    expect([text.includes(honedLine(2)), text.includes(honedLine(1))]).toEqual([true, false]);
+  });
+
   it("a card after Draw the Edge is counted on the row, and what a Keld's Mark will give the edges is said before Work and stands on its stone after", () => {
     const s = fight(["drawedge", "drive", "mark", "pick", "brace"]);
     const at = (k: KindKey, block: number) => ({ uid: inHand(s, k).uid as number, at: block });
