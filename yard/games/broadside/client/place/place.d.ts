@@ -7,3 +7,4 @@ export function makePlace(canvas: HTMLCanvasElement, how: { readonly phone: bool
 export function pin(name: string, win: Win, phone: boolean, box: { readonly scale: number; readonly offset: { readonly x: number; readonly y: number } }, at: Pin, pw: number, ph: number): string;
 export function spot(name: string, win: Win, phone: boolean, p: P3): readonly [number, number];
 export function pinsOf(name: string, phone: boolean): Readonly<Record<string, Pin>>;
+export function marksOf(name: string, phone: boolean): Readonly<Record<string, P3>>;

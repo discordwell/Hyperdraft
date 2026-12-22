@@ -23,6 +23,9 @@ function eye(name, w, h, phone) { const k = [name, w, h, phone].join(); if (!eye
 /** the planes of a set that things of the page are pinned to, by name */
 export const pinsOf = (name, phone) => SETS[name].pins?.(phone) ?? {}
 
+/** points of a set that the page lays things at, by name */
+export const marksOf = (name, phone) => SETS[name].marks?.(phone) ?? {}
+
 /** where a point of the set is in the window */
 export function spot(name, win, phone, p) { const q = V(p).project(eye(name, win.w, win.h, phone)); return [(q.x + 1) / 2 * win.w, (1 - q.y) / 2 * win.h] }
 
