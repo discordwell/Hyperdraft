@@ -125,7 +125,8 @@ async def _page(seated: Seated, since: int) -> dict[str, Any]:
         "moves": [_move(a) for a in moves],
         "undo": {"can": mine and match.undo_refusal is None, "why": match.undo_refusal},
         "over": None if over is None else {
-            "won": None if over.winner is None else over.winner == match.you, "cause": over.cause, "turns": over.turns},
+            "won": None if over.winner is None else over.winner == match.you, "cause": over.cause, "turns": over.turns,
+            "broke": match.broke},
     }
 
 

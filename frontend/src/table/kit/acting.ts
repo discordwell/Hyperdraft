@@ -103,7 +103,7 @@ export function waysOf(moves: readonly Move[], hold: Hold, asked: Question, inHa
 }
 
 /** A move that only marks a card and can be made the other way again: a click makes it at once. Every other needs a second act. */
-export const marksOnly = (m: Move): boolean => /^(toss|mark)$/.test(m.kind);
+export const marksOnly = (m: Move): boolean => /^(toss|mark|stop)$/.test(m.kind);
 
 /** What a thing on the board can be to the hand now. */
 export type Standing = 'use' | 'spot' | 'held' | 'no' | null;

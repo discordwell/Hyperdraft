@@ -239,6 +239,9 @@ class Seat:
             played.append(move.label)
             if match.turned_up and self.mine and line[n + 1:]:
                 return played, "that turned something up: look again before the rest"
+        left = [m for m in match.legal(self.seat) if not m.disabled_reason] if played and self.mine else []
+        if len(left) == 1 and left[0].kind in telling.ENDS and match.act(left[0].id, self.seat) is None:
+            played.append(f"{left[0].label}, for nothing else was left to do")
         return played, None
 
     def note(self, text: str) -> None:

@@ -17,4 +17,5 @@ export const RECIPES = {
   cats: { pick: 'turn8' },
   pokemon: { pick: 'turn8' },
   draft: { pick: 'pack3' },
+  minecraft: { pick: 'turn4', unready: '.mc:not([data-ready])' },
 };

@@ -1,0 +1,48 @@
+/** Your hand: balloons that wait on the ledge, each tied to its price. The opening hand is shown as whole cards. */
+import { Hand as Fan, MoveButton, Stat, usePlay } from '../../kit';
+import { sprite } from './art';
+import { Face } from './Face';
+import { Coin, Fitted } from './signs';
+import type { FinanceBoard } from './types';
+
+function Waiting({ id }: { id: string }) {
+  const { card: find, board } = usePlay<FinanceBoard>();
+  const card = find(id);
+  if (!card) return null;
+  const s = sprite(card.draw);
+  const dear = (card.cost ?? 0) > board.you.cash;
+  return (
+    <div className="fi-waiting" data-dear={dear ? '' : undefined}>
+      <i className="fi-string" />
+      <span className="fi-waiting-air" style={{ aspectRatio: `${s.w} / ${s.h}` }}><Fitted name={card.draw} /></span>
+      {card.kind === 'trader' && (
+        <span className="fi-row"><span className="fi-pin"><Fitted name="pin" /><b>{card.attack}</b></span><span className="fi-patch"><b>{card.health}</b></span></span>
+      )}
+      <Coin><Stat of={`${id}.cost`} floats={false} good="down" label="Costs" /></Coin>
+      <span className="fi-waiting-name">{card.name}</span>
+    </div>
+  );
+}
+
+export function Hand() {
+  return <Fan className="fi-hand" fan={0}>{(c) => <Waiting id={c.id} />}</Fan>;
+}
+
+/** The first cards: touch the ones to swap. */
+export function Opening() {
+  const { board, table } = usePlay<FinanceBoard>();
+  return (
+    <div className="fi-opening" style={{ '--n': board.you.hand.length } as React.CSSProperties}>
+      <h2>{table.yours ? 'Touch the cards you want to swap' : 'They look at their cards'}</h2>
+      <div>
+        {board.you.hand.map((id) => {
+          const move = table.moves.find((m) => m.kind === 'swap' && m.source === id);
+          const face = <span data-look={id}><Face id={id} card={board.cards[id]} size="large" /></span>;
+          return move
+            ? <MoveButton key={id} move={move} className={board.swapping.includes(id) ? 'fi-first fi-swapped' : 'fi-first'}><span className="fi-unseen">{move.label}</span>{face}</MoveButton>
+            : <span key={id} className="fi-first">{face}</span>;
+        })}
+      </div>
+    </div>
+  );
+}
