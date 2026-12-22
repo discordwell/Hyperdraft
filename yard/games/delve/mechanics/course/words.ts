@@ -668,6 +668,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "shied") return `${foe} shies from the light and loses its next move.`;
     if (ev === "stoned") return `${foe} stops still and loses its next move.`;
     if (ev === "snapped") return `${foe} snaps back at you.`;
+    if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
     return null;
   }
   if (card === undefined) return null;

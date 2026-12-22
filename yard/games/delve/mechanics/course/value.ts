@@ -25,6 +25,7 @@ import { placeIndex } from "../types.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
 import { counted, driveTimes, foldSteps, temperTiers } from "./standing.ts";
 import { drawLength } from "./foes/holds.ts";
+import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, foesPush } from "./foes/index.ts";
 import { countAtLeaf, fedCount, feedWeight, isLight, isOtherWall, lightStands, onCourse, rise } from "./ops/counts.ts";
 import { keptData } from "./keepsakes.ts";
@@ -210,7 +211,8 @@ export function orePrice(game: Game, run: RunState, place: Place, t: CourseTunin
 export function orePaid(c: CourseState, t: CourseTuning): number {
   // The integrator (2026-12-12; P-lode's open 2): the ore put in the pack beside what was dug (Ore Cart's, Lucky Find's
   // `extra`) is paid at the close as the rest is (index.ts `paid`).
-  const extra = c.extra ?? 0;
+  // 2026-12-22: what a Digger carries is hers when it falls, and a fight won has felled it.
+  const extra = (c.extra ?? 0) + oreCarried(c.foes);
   if (t.seamPays === "by-ore" || c.seam.ore === 0) return c.dug + c.loose + extra;
   return c.loose + extra + (c.seam.start === 0 ? 0 : (c.dug * c.dug) / c.seam.start);
 }

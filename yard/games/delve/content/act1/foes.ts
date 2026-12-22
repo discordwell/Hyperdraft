@@ -1,7 +1,7 @@
 // Act one's new foes, the Long Meadow (A4, the acts rough, the act-one author, 2026-12-18): the kinds the story's Act 1
-// pieces need beside the six the probe pack built (story 7.1 and 12). The six kept kinds (Starving Wolf, Risen Stone,
-// Digger, Woken Bear, The Thaw, The Great Tor) stay in content/foes.ts at their numbers: LN43 holds Act 1's curve on
-// Hard as the owner approved it, so nothing tuned is reopened.
+// pieces need beside the six the probe pack built (story 7.1 and 12). Of those six, the kinds that ask no question yet
+// stay in content/foes.ts at their numbers; one that does is here, at the size its question needs (2026-12-22, the foes'
+// round). LN43 holds Act 1's curve on Hard as the owner approved it, and the round keeps it.
 //
 // Every number here is a draft, written at the meadow's own size (content/foes.ts sizes the kept kinds to the same
 // band: a plain foe 16 to 47 health with hits of 8 to 17, the elite 70, the boss 123). A plain fight of the act holds 40
@@ -13,6 +13,8 @@
 // Each foe cycles its moves in a fixed order, so the order is the pattern a player reads (rule light.order: the dark
 // hides the next move, never the order). Each is its own figure for the art plan:
 //
+// - Digger (kept from the probe pack; 2026-12-22, course/foes/noonman.ts): a blind digger that takes an ore a turn off
+//   Wren's seam and carries it, harder for each, until it falls.
 // - Fieldstone: a small risen stone, a night thing. It rolls down a marked block of the course twice, then settles and
 //   grows harder (2026-12-22, course/foes/pebble.ts). The Walking Rocks of the first night, the field's rocks and the rocks that come to a ringing vein.
 // - Standing Stone: the Stone Ring, the act's second harder fight. Three stand in the ring and move as one: they face
@@ -62,6 +64,7 @@ const SETTLE = move("Settle", null, guard(4), rise(1));
 const FACE_IN = move("Face In", null, guard(6), rise(1));
 
 const FOES = {
+  noonman: { name: "Digger", role: "regular", hp: 23, night: false, cycle: [move("Strike", "fist", hit(8)), move("Two Blows", "fist", hit(4, 2)), move("Stand Firm", null, guard(6))] },
   pebble: { name: "Fieldstone", role: "regular", hp: 20, night: true, cycle: [ROLL, ROLL, SETTLE] },
   // The ring opens on Face In, so its first turn sets up and its second lands (LN74; boss.due-within). Topple batters:
   // a wall that held the lean is struck twice as hard (an old wall never holds it for good).

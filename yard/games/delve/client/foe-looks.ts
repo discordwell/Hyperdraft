@@ -11,6 +11,8 @@ export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly 
 
 /** How many lights the sack shows; past them it is full. */
 const SACK = 6;
+/** How many lumps of ore a Digger's creel shows; past them it is full. */
+const ORE = 6;
 
 /** What this foe does now, or null where it stands as ever. */
 export function doingOf(f: Asking | undefined, told: Told): string | null {
@@ -28,6 +30,8 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "hungry": return said(told.will, "eats") > 0 && said(told.done, "eats") === 0 ? "reach" : null;
     // Those he came with are no card of hers, so the sack is counted by its number.
     case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done, "takes")))}`;
+    // The ore on its back, a lump each.
+    case "noonman": { const n = (f.n ?? 0) + said(told.done, "digs"); return n === 0 ? null : `ore-${Math.min(ORE, n)}`; }
     // What the King takes lies in his own hand until his next turn; then a Hall Miner has it, or she has it back.
     case "stowe": return said(told.done, "takes") > 0 || (has && said(told.done, "hands") + said(told.done, "gives") === 0) ? "laden" : null;
     case "hallminer": return has || told.done.some((s) => s.kind === "hands" && "foe" in s.on && s.on.foe === f.uid) ? "laden" : null;

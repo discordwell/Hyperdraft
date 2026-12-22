@@ -146,6 +146,13 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(hero ? I.ash : I.stone, 6,leg+11,6, 9,4,5, hero ? "weave" : "rock");
     b(hero ? I.peat : I.iron, 9,leg+11,6, 2,4,5);
   }
+  const ore = Number(/^ore-(\d)$/.exec(s.doing)?.[1] ?? 0);
+  if (ore > 0) {
+    // What it has dug, in a creel on its back: a lump for each ore.
+    b(I.furDeep, 9,leg+2,6, 11,9,8, "weave");
+    b(I.wood, 8,leg+10,5, 13,2,10, "grain");
+    for (let i=0;i<ore;i++) b(I.bluesilver, 9+(i%3)*4,leg+12+3*Math.floor(i/3),7+(i%2)*3, 4,4,4, "glass", i%3);
+  }
   if (id === "watch") {
     // His lamp, on a short pole at his far shoulder: the block it lights is the course's (foe-things.tsx).
     b(I.oak, size+4,2,5, 2,neck+9,2, "grain");

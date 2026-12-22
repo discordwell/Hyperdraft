@@ -153,7 +153,7 @@ const FIGHTS: readonly Fight[] = [
   // A blind Digger comes up through the floor, and a second on turn 2 or when the first falls, as the wolves' third
   // comes (T5 r3's first fight): no light means anything to them, so the first night's answer here is a wall or Guard
   // (story 5.3, "Which things are night things"). Two at once struck 20 on the first turn, past the other cold opens.
-  { id: IDS.floor, scene: "a1.open.floor", role: "open", foes: [kept("noonman")], wave: { foes: [kept("noonman")], turn: 2, via: FLOOR } },
+  { id: IDS.floor, scene: "a1.open.floor", role: "open", foes: [own("noonman")], wave: { foes: [own("noonman")], turn: 2, via: FLOOR } },
 
   // The middle: the rock has Marl cornered at the back of his old tunnel, behind it.
   { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [kept("stone")], people: [at(MARL, 0.9)] },
@@ -173,10 +173,10 @@ const FIGHTS: readonly Fight[] = [
   { id: IDS.down, scene: "a1.down", role: "pool", foes: [own("dam"), kept("wolf")], row: ROW.third },
   // Two Diggers dug the hollow toward the house (the probe pack's Under the Floor: client/facts.tsx reads its two
   // Diggers, the front one read and the one behind unread).
-  { id: IDS.burrow, scene: "a1.burrow", role: "pool", foes: [kept("noonman"), kept("noonman")], row: ROW.third },
+  { id: IDS.burrow, scene: "a1.burrow", role: "pool", foes: [own("noonman"), own("noonman")], row: ROW.third },
   // Below the middle.
   // The burrow's diggers, grown: a Great Digger in front of a small one.
-  { id: IDS.diggers, scene: "a1.diggers", role: "pool", foes: [own("delver"), kept("noonman")], row: ROW.afterMiddle, follows: IDS.burrow },
+  { id: IDS.diggers, scene: "a1.diggers", role: "pool", foes: [own("delver"), own("noonman")], row: ROW.afterMiddle, follows: IDS.burrow },
   { id: IDS.diggings, scene: "a1.diggings", role: "pool", foes: [own("gnawer"), own("gnawer"), own("gnawer")], row: ROW.afterMiddle },
   // The mule is cornered at the far end, behind the things that have it.
   { id: IDS.mule, scene: "a1.mule", role: "pool", foes: [own("gnawer"), own("gnawer"), kept("wolf")], people: [at(MULE, 0.93)], row: ROW.afterMiddle },

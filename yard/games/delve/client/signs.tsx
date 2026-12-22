@@ -106,11 +106,11 @@ export function namesOn(m: Pick<Model, "obs" | "shown">): Names {
 
 /**
  * How each kind is drawn. `ground`: on the block itself, under what lies there. `tag`: a glyph and its number on the
- * thing. `range`: along the blocks from `block` to `to`. `rank`: which mark a thing with two wears, the highest. `good`:
+ * thing. `range`: along the blocks from `block` to `to`. `seam`: on the seam's own chip (`SeamTaken`). `rank`: which mark a thing with two wears, the highest. `good`:
  * it is to her gain, so its tag is in her own green, never the foes' rose. `blow`: each one lands by itself, so a thing
  * two land on shows both.
  */
-type SignLook = { readonly as: "ground" | "tag" | "range"; readonly glyph: GlyphName; readonly title: string; readonly rank: number; readonly good?: true; readonly blow?: true };
+type SignLook = { readonly as: "ground" | "tag" | "range" | "seam"; readonly glyph: GlyphName; readonly title: string; readonly rank: number; readonly good?: true; readonly blow?: true };
 export const SIGN: { readonly [K in SignKind]: SignLook } = {
   takes: { as: "tag", glyph: "claim", title: "Will be taken", rank: 90 },
   eats: { as: "tag", glyph: "claim", title: "Will be eaten", rank: 90 },
@@ -129,6 +129,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   raises: { as: "tag", glyph: "got-up", title: "Got up", rank: 40 },
   turns: { as: "range", glyph: "turned", title: "The shield turns", rank: 30 },
   comes: { as: "ground", glyph: "crawler", title: "Comes here next", rank: 20 },
+  digs: { as: "seam", glyph: "seam", title: "Digs your ore", rank: 9 },
   shakes: { as: "tag", glyph: "loosed", title: "Light falls out", rank: 10, good: true },
   hands: { as: "tag", glyph: "claim", title: "Will carry it off", rank: 42 },
   gives: { as: "tag", glyph: "loosed", title: "Yours again", rank: 12, good: true },
@@ -233,6 +234,20 @@ export function blowsOf(sign: Sign, on: readonly Sign[]): string | undefined {
   if (ns.length < 2) return undefined;
   return ns.every((n) => n === ns[0]) ? `${ns.length}×${ns[0]}` : ns.join(" + ");
 }
+
+/** The ore the foes will dig out of the seam this turn, on its face's block `last`. */
+export const seamTaken = (on: SignsOn, last: number): number => (on.block.get(last) ?? []).reduce((n, s) => n + (s.kind === "digs" ? (s.n ?? 0) : 0), 0);
+
+/** How wide `SeamTaken` stands. */
+export const SEAM_TAKEN_W = 28;
+
+/** What the foes will take of the seam, beside the seam's own chip and drawn as every mark of theirs is: "−2". */
+export const SeamTaken = (props: { readonly n: number }) =>
+  props.n === 0 ? null : (
+    <span data-sign="digs" data-sign-n={props.n} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", width: SEAM_TAKEN_W, height: 20, borderRadius: 5, background: INK.rose, color: INK.coal, border: `1.5px solid ${INK.coal}`, fontSize: 16, lineHeight: 1, pointerEvents: "none" }}>
+      −{props.n}
+    </span>
+  );
 
 /** One mark: its glyph and its number, dark on the foes' rose (her green where it is to her gain). It takes no press: the thing under it says its words. */
 export function SignTag(props: { readonly sign: Sign; readonly n?: string | undefined; readonly phone: boolean; readonly k?: number; readonly style?: CSSProperties }) {
