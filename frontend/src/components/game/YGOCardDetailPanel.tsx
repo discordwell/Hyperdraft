@@ -2,9 +2,13 @@
  * YGOCardDetailPanel
  *
  * Fixed-position detail panel showing enlarged card info on hover.
- * Dark + Gold themed.
+ * Dark + Gold themed. It sits below the header and above my info bar, the
+ * hand and the action bar, whatever the window's height: its height is
+ * capped and its rules text scrolls inside it. A hovered card's panel lets
+ * clicks and drags through to the board; a pinned one closes on Escape.
  */
 
+import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cardEnter } from '../../utils/ygoAnimations';
 import { YGO_CARD_ART } from '../../data/ygoCardArt';
@@ -47,6 +51,15 @@ export default function YGOCardDetailPanel({ card: cardProp }: YGOCardDetailPane
   const isPinned = card != null && pinnedCard?.id === card.id;
   const imageUrl = card ? (card.image_url || YGO_CARD_ART[card.name]) : null;
 
+  useEffect(() => {
+    if (!isPinned) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') unpin();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isPinned, unpin]);
+
   return (
     <AnimatePresence mode="wait">
       {card && (
@@ -56,21 +69,22 @@ export default function YGOCardDetailPanel({ card: cardProp }: YGOCardDetailPane
           initial="initial"
           animate="animate"
           exit="exit"
-          className="fixed left-6 top-1/2 -translate-y-1/2 z-50 w-[340px] bg-ygo-dark/95 border border-ygo-gold-dim/50 rounded-xl shadow-2xl shadow-black/60 overflow-hidden pointer-events-auto"
+          data-testid="ygo-card-panel"
+          className={`fixed left-6 top-[4.5rem] z-50 w-[340px] max-h-[calc(100vh-19rem)] flex flex-col bg-ygo-dark/95 border border-ygo-gold-dim/50 rounded-xl shadow-2xl shadow-black/60 overflow-hidden ${isPinned ? 'pointer-events-auto' : 'pointer-events-none'}`}
         >
           {/* Card image */}
           {imageUrl && (
-            <div className="p-4 pb-0">
+            <div className="p-4 pb-0 shrink-0">
               <img
                 src={imageUrl}
                 alt={card.name}
-                className="w-full max-h-[280px] object-contain rounded-lg"
+                className="w-full max-h-[min(280px,30vh)] object-contain rounded-lg"
               />
             </div>
           )}
 
-          {/* Body */}
-          <div className="p-4 space-y-2.5">
+          {/* Body: scrolls inside the capped panel */}
+          <div className="p-4 space-y-2.5 min-h-0 overflow-y-auto">
             {/* Name + type badges */}
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-bold text-ygo-gold-bright text-lg truncate flex-1">

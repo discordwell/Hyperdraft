@@ -11,25 +11,41 @@ import type { EncounterState, HandCard } from "../state.ts";
 import type { Zone } from "../events.ts";
 import { rollShuffle } from "../rng.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { deckCards, defOf, faceOf } from "./lookup.ts";
+import { deckCards, defOf, dropFromRun, faceOf } from "./lookup.ts";
 import { fireHook, staticsOf } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
 import { rollMarks } from "./drunk.ts";
-import { mechKeptHand, runCardDrawn } from "../mechanic.ts";
+import { mechKeptHand, mechSitsOut, runCardDrawn, runShuffled } from "../mechanic.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
- * (rngKeys.shuffle(enc.key, 1), forced orders honoured). Window empty.
+ * (rngKeys.shuffle(enc.key, 1), forced orders honoured), but for those a module
+ * says sit out (mechanic.ts `sitsOut`). Window empty.
  */
 export function formDrawPile(es: EncSim): void {
   const piles = es.enc.piles;
-  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).map((c) => c.uid));
+  const out = mechSitsOut(es.game, es.run);
+  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).flatMap((c) => (out.has(c.uid) ? [] : [c.uid])));
   es.enc.shuffles = 1;
   piles.window = [];
   piles.unseen = order;
   es.log.emit({ e: "shuffled", from: "deck", order: [...order] });
+}
+
+/**
+ * Where a case plays with the coming cards face up (content CaseDef.faceUp), turns up as many as are short of it: at the
+ * fight's start, and wherever one has left the top of the pile. It shuffles nothing: with the pile out, none lies there.
+ */
+export function turnUp(es: EncSim): void {
+  const { piles, caseId } = es.enc;
+  const want = es.game.content.cases[caseId]?.faceUp ?? 0;
+  while (piles.window.length < want && piles.unseen.length > 0) {
+    const uid = piles.unseen.shift()!;
+    piles.window.push(uid);
+    es.log.emit({ e: "cardMoved", card: uid, from: "unseen", to: "window", index: piles.window.length - 1 });
+  }
 }
 
 /**
@@ -61,6 +77,7 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
       es.log.emit({ e: "handFull" });
       break;
     }
+    const shuffles = es.enc.shuffles;
     if (piles.window.length === 0 && piles.unseen.length === 0) {
       shuffleDiscardIntoDraw(es); // rule 19
       if (piles.unseen.length === 0) break; // rule 20: nothing to shuffle (ask T3-played-out: or only cards played this turn)
@@ -81,7 +98,11 @@ export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = 
     runHooks(hooks);
     runCardDrawn(hooks, uid);
     runHooks(hooks);
+    // Heard once its card is in the hand, so what a shuffle draws never takes the card it was made for.
+    if (es.enc.shuffles !== shuffles) runShuffled(hooks);
+    runHooks(hooks);
     if (es.enc.outcome !== null) break;
+    turnUp(es);
   }
   return drawn;
 }
@@ -151,11 +172,14 @@ export const usedUpAsPlayed = (es: EncSim, uid: CardUid): boolean => es.enc.turn
 /**
  * A card a module takes out of the run's deck in a fight (ask last-train T3-lose-for-run): Exhausted for the rest of the
  * fight (a card being played goes where its play sends it) and gone from the deck as the fight ends, as a card for the
- * fight alone goes (rule 144), its going logged there as a removal (`cardRemoved`).
+ * fight alone goes (rule 144), its going logged there as a removal (`cardRemoved`). Once the fight has closed (a
+ * module's `run.close`, after rule 97 has taken the fight's own cards out: `EncSim.closed`; LN360), it leaves the deck
+ * at once, as `dropFromRun` takes it.
  */
 export function loseForRun(es: EncSim, uid: CardUid): void {
   const card = es.run.deck[uid];
   if (card === undefined) return;
+  if (es.closed === true) return dropFromRun(es, uid);
   es.run.deck[uid] = { ...card, lifetime: "encounter" };
   if (es.enc.piles.resolving !== uid && zoneOf(es.enc, uid) !== "exhausted") toExhausted(es, uid);
 }
@@ -226,6 +250,9 @@ export function zoneOf(enc: EncounterState, uid: CardUid): Zone {
   if (choice?.choice === "scryPlace" && choice.revealed.includes(uid)) return "revealed";
   return "deck";
 }
+
+/** A card that stays in play goes there from wherever it is, unplayed (a relic that has one out as a fight opens). */
+export const toHabits = (es: EncSim, uid: CardUid): void => move(es, uid, "habits", () => es.enc.piles.habits.push(uid) - 1);
 
 /** Runs the trigger frames a draw pushed onto its own stack. */
 function runHooks(hooks: EncSim): void {

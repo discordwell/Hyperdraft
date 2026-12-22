@@ -156,3 +156,30 @@ describe("the shell's sound on a phone", () => {
     expect(p.world.bedsHeard()).toEqual(["hard.webm"]);
   });
 });
+
+describe("a track and the page's pictures", () => {
+  // Regression (the kit, 2026-12-22): on the owner's line, 80 KB a second, the press that opened a page of paintings also
+  // started a track of 2.5 MB beside them, and the paintings came at half the speed.
+  it("asks for a track's file once the page waits for no picture, and plays one it has at once", async () => {
+    let still: () => void = () => undefined;
+    class Busy extends RecordingWorld {
+      calm = (): Promise<void> => new Promise((go) => (still = go));
+    }
+    const p = page(new Busy());
+    p.store.newRun("regular", { seed: 1, mode: "fixture" });
+    p.press();
+    await flush();
+    const fight = p.el("fight.webm")!;
+    expect(fight.preload, "nothing of the track is asked for yet").toBe("none");
+    expect(fight.loads, "and the press has touched it, so it may play outside one").toBeGreaterThan(0);
+    expect(fight.paused).toBe(true);
+    still();
+    await flush();
+    expect(fight.preload).toBe("auto");
+    expect(fight.paused).toBe(false);
+    p.shown(false);
+    p.shown(true);
+    await flush();
+    expect(fight.paused, "it waits for nothing again").toBe(false);
+  });
+});

@@ -17,17 +17,17 @@ depths_adapter.py):
   - is_vessel              — CardType.DEPTHS_VESSEL membership check
   - depth_difference       — abs(a.value - b.value)
   - parse_charge_cost      — parse '{2T, 1S}' / '{X(T/S)}' to a ChargeCost
-  - count_vessels          — board+hand+library Vessel count for scuttle-loss
+  - count_vessels          — board+hand+library Vessel count, Flagship left out, for the fleet-wipe loss
 
 Spelling notes / deviations from the design doc:
   - The "surface a vessel" event is named ``DEPTHS_SURFACE_VESSEL`` (not
     ``DEPTHS_SURFACE``) so it doesn't collide with the SURFACE turn phase.
-  - Detection persistence is implemented as a duration string on
-    ``ObjectState.detected_until`` (one of ``end_of_turn`` |
-    ``until_leaves`` | ``forever``) plus the ``ObjectState.detected``
-    boolean. Ping decay clears the flag for ``end_of_turn`` durations
-    only. Cards that want permanent detection set ``detected_until``
-    to ``forever``.
+  - Detection is the ``ObjectState.detected`` boolean plus
+    ``ObjectState.detected_until``: ``end_of_turn`` (combat's), the last
+    turn number it lasts through (a card's scan: the next turn),
+    ``until_leaves`` or ``forever``. Every detection is a DEPTHS_DETECT
+    event (``detect_event``) that one handler applies; the Surface phase's
+    end clears what has run out.
   - Mines are kept on the battlefield until they fire; the system
     interceptor that emits ``DEPTHS_MINE_TRIGGER`` follows it with a
     ``DAMAGE`` event and an ``OBJECT_DESTROYED`` for the mine
@@ -36,14 +36,14 @@ Spelling notes / deviations from the design doc:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 from typing import Optional
 
+from .queries import has_ability
 from .types import (
     CardDefinition,
     CardType,
-    Characteristics,
     Event,
     EventType,
     GameObject,
@@ -81,24 +81,28 @@ class DepthBand(Enum):
 FLAGSHIP_DEPTH = DepthBand.PERISCOPE
 # Default Flagship hull (acts as the player's life total).
 FLAGSHIP_HULL = 25
-# Detection difficulty by band — used by combat to compute Sonar cost
-# (1 + difficulty) for detection attempts.
+# Detection difficulty by band, the one table: detecting a Vessel costs
+# 1 + difficulty Sonar (``detection_cost``), so 1, 2, 2, 3 and 4 from SURFACE
+# to CRUSH. Combat adds 1 for silent running.
 DETECTION_DIFFICULTY: dict[DepthBand, int] = {
     DepthBand.SURFACE: 0,
-    DepthBand.PERISCOPE: 0,
+    DepthBand.PERISCOPE: 1,
     DepthBand.MID: 1,
     DepthBand.DEEP: 2,
     DepthBand.CRUSH: 3,
 }
-# Per-turn Resupply gain (1 of each pool). Cap is computed dynamically.
+# The Dive's gain (1 of each pool), stopped at the turn number.
 RESUPPLY_TC = 1
 RESUPPLY_SC = 1
-# Hard ceiling on per-turn cap — analogous to Hearthstone's max-mana rule.
+# No pool passes this: a card's gain stops here, past the turn number,
+# as Hearthstone's ramp gives a crystal past the turn's count but never past 10.
 MAX_CHARGE_CAP = 10
 # Opening hand size — the design doc specifies 5.
 OPENING_HAND_SIZE = 5
 # Hand size limit (Surface phase discard-to).
 HAND_SIZE_LIMIT = 8
+# The counter Brace for Impact puts on a Vessel: each prevents 1 damage this turn.
+BRACE_COUNTER = "brace"
 
 
 # =============================================================================
@@ -213,17 +217,15 @@ class DepthsChargeSystem:
     """
     Two-pool resource system for Depths.
 
-    Pools live on ``Player.tc`` and ``Player.sc`` (parallel to MTG's
-    ManaPool but simpler — no colour, no land/source bookkeeping). The
-    Beginning (Dive) phase calls ``resupply()`` to grant +1 to each
-    pool, capped by ``cap_for_turn``.
+    Pools live on ``Player.tc`` and ``Player.sc``. Every change a card or
+    the Dive makes to them is a ``DEPTHS_RESUPPLY`` event (``charge_event``),
+    which the system handler applies through ``add_charges``.
 
-    API mirrors the relevant slice of ``ManaSystem``:
       - ``can_pay(player_id, cost_str, x=0)``
       - ``pay_cost(player_id, cost_str, x=0)``
+      - ``shortfall(player_id, cost_str, x=0)`` — a refusal's text, or None
       - ``add_charges(player_id, *, tc=0, sc=0, cap=None)``
-      - ``cap_for_turn(turn_number)``
-      - ``resupply(player_id, turn_number)``
+      - ``cap_for_turn(turn_number)`` — the Dive's cap
     """
 
     def __init__(self, state: GameState):
@@ -273,6 +275,39 @@ class DepthsChargeSystem:
             return False
         return True
 
+    def shortfall(self, player_id: str, cost_str: str, x: int = 0) -> Optional[str]:
+        """
+        None when the cost is payable, else what a refusal tells the player:
+        ``"Needs 2T, you have 1T"``, ``"Needs 1T 1S, you have 1T 0S"``.
+
+        The cost lists Torpedo, Sonar, then either-pool (``2 T or S``); the
+        pools listed are the ones the cost draws on.
+        """
+        cost = parse_charge_cost(cost_str)
+        if self._can_pay_parsed(player_id, cost, x=x):
+            return None
+        x = max(0, int(x or 0))
+        torpedo = cost.torpedo + (x if cost.x_pool == "T" else 0)
+        sonar = cost.sonar + (x if cost.x_pool == "S" else 0)
+        either = cost.hybrid + (x if cost.x_pool == "either" else 0)
+        needs = []
+        if torpedo:
+            needs.append(f"{torpedo}T")
+        if sonar:
+            needs.append(f"{sonar}S")
+        if either:
+            needs.append(f"{either} T or S")
+
+        player = self.state.players.get(player_id)
+        tc, sc = (player.tc, player.sc) if player else (0, 0)
+        if torpedo and not sonar and not either:
+            pools = f"{tc}T"
+        elif sonar and not torpedo and not either:
+            pools = f"{sc}S"
+        else:
+            pools = f"{tc}T {sc}S"
+        return f"Needs {' '.join(needs)}, you have {pools}"
+
     def pay_cost(self, player_id: str, cost_str: str, x: int = 0) -> bool:
         """
         Pay a parsed cost from the player's pools.
@@ -312,7 +347,7 @@ class DepthsChargeSystem:
         return True
 
     # ------------------------------------------------------------------
-    # Granting charges (Resupply step + card effects)
+    # Gains and losses (the DEPTHS_RESUPPLY handler)
     # ------------------------------------------------------------------
 
     def add_charges(
@@ -324,40 +359,47 @@ class DepthsChargeSystem:
         cap: Optional[int] = None,
     ) -> tuple[int, int]:
         """
-        Grant charges to a player, capped at ``cap`` (or MAX_CHARGE_CAP
-        if cap is None).
+        Change a player's pools by ``tc`` and ``sc``; a loss is negative.
 
-        Returns the actual ``(tc_gained, sc_gained)`` tuple — useful for
-        emitting truthful DEPTHS_RESUPPLY payloads.
+        A gain stops at ``cap`` (``MAX_CHARGE_CAP`` when None) and never
+        takes down a pool that already sits above it; a loss stops at 0.
+        Returns what really changed, ``(tc_gained, sc_gained)``.
         """
         player = self.state.players.get(player_id)
         if not player:
             return (0, 0)
-        ceiling = MAX_CHARGE_CAP if cap is None else max(0, int(cap))
+        ceiling = MAX_CHARGE_CAP if cap is None else max(0, min(int(cap), MAX_CHARGE_CAP))
         old_tc, old_sc = player.tc, player.sc
-        player.tc = min(ceiling, player.tc + max(0, int(tc or 0)))
-        player.sc = min(ceiling, player.sc + max(0, int(sc or 0)))
+        player.tc = _changed_pool(player.tc, int(tc or 0), ceiling)
+        player.sc = _changed_pool(player.sc, int(sc or 0), ceiling)
         return (player.tc - old_tc, player.sc - old_sc)
 
-    def resupply(self, player_id: str, turn_number: int) -> tuple[int, int]:
-        """
-        Apply the per-turn Resupply: +1 of each pool, capped by
-        ``cap_for_turn(turn_number)``.
-        """
-        cap = self.cap_for_turn(turn_number)
-        return self.add_charges(player_id, tc=RESUPPLY_TC, sc=RESUPPLY_SC, cap=cap)
 
-    # ------------------------------------------------------------------
-    # MTG / mode_adapter compatibility shims
-    # ------------------------------------------------------------------
+def _changed_pool(pool: int, change: int, ceiling: int) -> int:
+    if change < 0:
+        return max(0, pool + change)
+    return max(pool, min(ceiling, pool + change))
 
-    def get_pool(self, player_id: str):
-        """Compatibility shim — Depths has two pools, return None."""
-        return None
 
-    def get_untapped_lands(self, player_id: str) -> list:
-        """Compatibility shim — Depths has no lands."""
-        return []
+def charge_event(
+    player_id: str,
+    source_id: Optional[str],
+    *,
+    tc: int = 0,
+    sc: int = 0,
+    reason: str = "card_effect",
+) -> Event:
+    """A card's change to ``player_id``'s pools: ``tc`` and ``sc`` signed, a loss negative.
+
+    The resupply handler applies it up to ``MAX_CHARGE_CAP`` (a loss down to 0)
+    and writes what really changed into ``tc_gained`` and ``sc_gained``.
+    """
+    return Event(
+        type=EventType.DEPTHS_RESUPPLY,
+        payload={"player": player_id, "tc_gain": int(tc), "sc_gain": int(sc), "reason": reason},
+        source=source_id,
+        controller=player_id,
+    )
 
 
 # =============================================================================
@@ -448,10 +490,13 @@ def all_vessels(player_id: str, state: GameState, *, zones: Optional[set[ZoneTyp
 
 def count_vessels(player_id: str, state: GameState) -> int:
     """
-    Count Vessels in board + hand + library — used by the scuttle-loss
-    win-condition check.
+    Count the player's Vessels in play, in hand and in the library, the
+    Flagship left out. At 0 the player loses (the fleet-wipe loss).
     """
-    return len(all_vessels(player_id, state))
+    return sum(
+        1 for obj in all_vessels(player_id, state)
+        if "Flagship" not in obj.characteristics.subtypes
+    )
 
 
 def opposing_mines_at(
@@ -480,8 +525,72 @@ def opposing_mines_at(
 
 
 def detection_cost(band: DepthBand) -> int:
-    """1 + depth_difficulty(band) — minimum Sonar to detect a Vessel here."""
+    """Sonar to detect a Vessel at ``band`` without silent running: 1 + its difficulty."""
     return 1 + DETECTION_DIFFICULTY.get(band, 0)
+
+
+# =============================================================================
+# Detection
+# =============================================================================
+#
+# Every detection is a DEPTHS_DETECT event (``detect_event``), applied by one
+# system handler at REACT, so a prevention (Iron Discipline) stops it. Combat's
+# detection lasts to the end of the turn; a card's (``scan_event``) through the
+# opponent's next turn. The Surface phase's end clears what has run out.
+
+def detect_event(
+    target_id: str,
+    source_id: Optional[str],
+    controller: Optional[str],
+    *,
+    until="end_of_turn",
+    **extra,
+) -> Event:
+    """``controller`` detects the Vessel ``target_id`` until ``until``: ``"end_of_turn"``
+    or the last turn number it lasts through.
+
+    The payload names the Vessel as ``object_id`` and as ``attacker_id``, the
+    key combat's readers use; ``extra`` is added to it.
+    """
+    return Event(
+        type=EventType.DEPTHS_DETECT,
+        payload={"object_id": target_id, "attacker_id": target_id, "until": until, **extra},
+        source=source_id,
+        controller=controller,
+    )
+
+
+def scan_event(state: GameState, target_id: str, source_id: Optional[str], controller: Optional[str]) -> Event:
+    """A card's detection: it lasts through the next turn, the opponent's."""
+    return detect_event(target_id, source_id, controller, until=state.turn_number + 1)
+
+
+def _last_turn_detected(until, turn: int) -> float:
+    """The last turn a detection with ``until`` lasts through, seen on turn ``turn``."""
+    if until is None or until == "end_of_turn":
+        return turn
+    if isinstance(until, int):
+        return until
+    return float("inf")  # "until_leaves", "forever"
+
+
+def raise_detection_cost(state: GameState, player_id: str, amount: int = 1) -> None:
+    """Until the end of this turn, each detection of a Vessel ``player_id``
+    controls costs ``amount`` more Sonar (Sonar Jammer)."""
+    record = getattr(state, "depths_detection_raise", None)
+    if record is None:
+        record = {}
+        state.depths_detection_raise = record
+    turn, raised = record.get(player_id, (state.turn_number, 0))
+    if turn != state.turn_number:
+        raised = 0
+    record[player_id] = (state.turn_number, raised + amount)
+
+
+def detection_cost_raise(state: GameState, player_id: Optional[str]) -> int:
+    """The Sonar ``raise_detection_cost`` adds this turn to detecting ``player_id``'s Vessels."""
+    turn, raised = (getattr(state, "depths_detection_raise", None) or {}).get(player_id, (None, 0))
+    return raised if turn == state.turn_number else 0
 
 
 # =============================================================================
@@ -572,6 +681,28 @@ def _card_cost_str(obj: GameObject) -> Optional[str]:
     return obj.characteristics.mana_cost
 
 
+def default_band(obj: GameObject) -> DepthBand:
+    """The band a Vessel lands at when no band is chosen: its card's, else SURFACE."""
+    default_attr = getattr(obj.card_def, "depths_default_depth", None) if obj.card_def else None
+    return _coerce_depth_band(default_attr) or DepthBand.SURFACE
+
+
+def _cost_text(cost: ChargeCost) -> str:
+    """A fixed cost as the cards print it: ``{4T,8S}``; ``{0}`` when free."""
+    parts = [f"{n}{pool}" for n, pool in ((cost.torpedo, "T"), (cost.sonar, "S"), (cost.hybrid, "")) if n]
+    return "{" + ",".join(parts or ["0"]) + "}"
+
+
+def deploy_cost(obj: GameObject, band=None) -> str:
+    """The price of deploying ``obj`` at ``band``: its printed cost, plus 1 Sonar
+    for each band below its default band (the price of a dive). A band at or
+    above the default, or no band, costs the printed cost."""
+    cost = parse_charge_cost(_card_cost_str(obj))
+    chosen = _coerce_depth_band(band) or default_band(obj)
+    cost.sonar += max(0, chosen.value - default_band(obj).value)
+    return _cost_text(cost)
+
+
 def deploy_vessel(
     game,
     player_id: str,
@@ -581,9 +712,11 @@ def deploy_vessel(
 ) -> tuple[bool, str, list[Event]]:
     """Pay the cost, move a Vessel from HAND to BATTLEFIELD.
 
-    Vessels default to SURFACE depth unless ``depth_band`` is supplied. The
-    new permanent enters with summoning sickness so it can't attack the same
-    turn.
+    The Vessel lands at ``depth_band`` when given, else at its card's default
+    band (else SURFACE). A band below the default costs 1 Sonar a band on top
+    of the printed cost (``deploy_cost``); the whole price is checked before
+    any of it is paid. The new permanent enters with summoning sickness so it
+    can't attack the same turn.
     """
     state = game.state
     obj = _hand_obj(state, player_id, card_id)
@@ -592,18 +725,11 @@ def deploy_vessel(
     if not is_vessel(obj):
         return False, "Card is not a Vessel", []
 
-    cost_str = _card_cost_str(obj)
+    band = _coerce_depth_band(depth_band) or default_band(obj)
+    cost_str = deploy_cost(obj, band)
     cs = _charge_system(game)
-    if cost_str and not cs.pay_cost(player_id, cost_str):
-        return False, "Cannot pay deploy cost", []
-
-    # Honour the caller's explicit choice → card_def.depths_default_depth →
-    # SURFACE fallback. Without the middle hop, every Vessel spawns at SURFACE
-    # regardless of design (Snorkel Stalker -> PERISCOPE, Type-XXI Phantom ->
-    # DEEP, etc.) — Pilot B confirmed in /ultra-loop iter-3.
-    explicit = _coerce_depth_band(depth_band)
-    default_attr = getattr(obj.card_def, "depths_default_depth", None) if obj.card_def else None
-    band = explicit or _coerce_depth_band(default_attr) or DepthBand.SURFACE
+    if not cs.pay_cost(player_id, cost_str):
+        return False, cs.shortfall(player_id, cost_str), []
 
     events = _move_object_zone(game, obj, ZoneType.BATTLEFIELD, source=obj.id)
 
@@ -647,7 +773,7 @@ def dive_vessel(
 
     cs = _charge_system(game)
     if not cs.pay_cost(player_id, "{1S}"):
-        return False, "Cannot pay dive cost", []
+        return False, cs.shortfall(player_id, "{1S}"), []
 
     new_band = DepthBand(int(current.value) + 1)
     obj.state.depth_band = new_band
@@ -729,7 +855,7 @@ def lay_mine(
     cost_str = _card_cost_str(obj)
     cs = _charge_system(game)
     if cost_str and not cs.pay_cost(player_id, cost_str):
-        return False, "Cannot pay mine cost", []
+        return False, cs.shortfall(player_id, cost_str), []
 
     events = _move_object_zone(game, obj, ZoneType.BATTLEFIELD, source=obj.id)
     obj.state.depth_band = band
@@ -747,6 +873,18 @@ def lay_mine(
     return True, "Mine laid", events
 
 
+# Why an attachment, a cast's targets or an ability's targets are refused, in a player's words.
+NOT_AN_ATTACHMENT = "Not a Crew or Weapon"
+HOST_NOT_A_VESSEL = "Host is not a Vessel"
+HOST_IS_FLAGSHIP = "Can't attach to a Flagship"
+TAKES_NO_TARGET = "Takes no target"
+
+
+def too_many_targets(count: int) -> str:
+    """The refusal of more targets than a card or ability takes."""
+    return TAKES_NO_TARGET if count <= 0 else f"At most {count} target{'s' if count > 1 else ''}"
+
+
 def attach(
     game,
     player_id: str,
@@ -754,23 +892,33 @@ def attach(
     attachment_id: Optional[str] = None,
     target_id: Optional[str] = None,
 ) -> tuple[bool, str, list[Event]]:
-    """Pay cost, move attachment to BATTLEFIELD, emit ATTACH event."""
+    """Pay cost, move attachment to BATTLEFIELD, emit ATTACH event.
+
+    Only a Crew or a Weapon attaches, and only to a Vessel its controller
+    controls that is not a Flagship; anything else is refused before paying.
+    """
     state = game.state
     if not attachment_id or not target_id:
         return False, "attach requires attachment_id and target_id", []
     attachment = _hand_obj(state, player_id, attachment_id)
     if attachment is None:
         return False, "Attachment card not in hand", []
+    if not attachment.characteristics.types & {CardType.DEPTHS_CREW, CardType.DEPTHS_WEAPON}:
+        return False, NOT_AN_ATTACHMENT, []
     target = state.objects.get(target_id)
     if target is None or target.zone != ZoneType.BATTLEFIELD:
         return False, "Attach target not on battlefield", []
     if target.controller != player_id:
         return False, "Cannot attach to opposing permanent", []
+    if not is_vessel(target):
+        return False, HOST_NOT_A_VESSEL, []
+    if "Flagship" in target.characteristics.subtypes:
+        return False, HOST_IS_FLAGSHIP, []
 
     cost_str = _card_cost_str(attachment)
     cs = _charge_system(game)
     if cost_str and not cs.pay_cost(player_id, cost_str):
-        return False, "Cannot pay attach cost", []
+        return False, cs.shortfall(player_id, cost_str), []
 
     events = _move_object_zone(game, attachment, ZoneType.BATTLEFIELD, source=attachment.id)
     events.extend(list(game.emit(Event(
@@ -785,6 +933,70 @@ def attach(
     return True, "Attached", events
 
 
+# =============================================================================
+# Targets
+# =============================================================================
+#
+# A targeted Action carries ``depths_target`` on its CardDefinition:
+#   {"side": "own" | "opp" | "any", "flagship": bool, "count": int}
+# plus, where its text restricts them, "subtype" (e.g. "Submarine") and
+# "bands" (band names). A card that prints "Vessel" may not choose a
+# Flagship; only one whose text names the Flagship sets "flagship" True.
+# An activated ability names a further rule by its ``target_kind``, a key of
+# TARGET_RULES. cast_spell and activate_ability check targets before paying.
+
+def _within_two_bands(source: GameObject, target: GameObject, state: GameState) -> Optional[str]:
+    """Wire-Guided Spread: the target within 2 bands of the Weapon's host."""
+    if depth_difference(source.state.depth_band, target.state.depth_band) > 2:
+        return "Out of range"
+    return None
+
+
+TARGET_RULES = {
+    "within 2 bands": _within_two_bands,
+}
+
+
+def target_refusal(
+    state: GameState,
+    player_id: str,
+    source: Optional[GameObject],
+    target_id,
+    spec: Optional[dict] = None,
+    *,
+    rule: Optional[str] = None,
+) -> Optional[str]:
+    """Why ``target_id`` is not a legal target, or None.
+
+    Every target is a Vessel on the battlefield; ``spec`` (a ``depths_target``)
+    restricts its side, whether a Flagship may be chosen, its subtype and its
+    band; ``rule`` names a further check in TARGET_RULES.
+    """
+    obj = state.objects.get(target_id) if isinstance(target_id, str) else None
+    if obj is None or obj.zone != ZoneType.BATTLEFIELD:
+        return "Target is not on the battlefield"
+    if not is_vessel(obj):
+        return f"{obj.name} is not a Vessel"
+    spec = spec or {}
+    if "Flagship" in obj.characteristics.subtypes and not spec.get("flagship", True):
+        return "Can't target a Flagship"
+    side = spec.get("side", "any")
+    if side == "own" and obj.controller != player_id:
+        return "Target a Vessel you control"
+    if side == "opp" and obj.controller == player_id:
+        return "Target an opposing Vessel"
+    subtype = spec.get("subtype")
+    if subtype and subtype not in obj.characteristics.subtypes:
+        return f"Target a {subtype}"
+    bands = spec.get("bands")
+    if bands and getattr(obj.state.depth_band, "name", None) not in bands:
+        return "Target a Vessel at " + ", ".join(band.title() for band in bands)
+    check = TARGET_RULES.get(rule) if rule else None
+    if check is not None and source is not None:
+        return check(source, obj, state)
+    return None
+
+
 def cast_spell(
     game,
     player_id: str,
@@ -792,15 +1004,22 @@ def cast_spell(
     card_id: Optional[str] = None,
     targets: Optional[list] = None,
     modes: Optional[list] = None,
+    x: int = 0,
 ) -> tuple[bool, str, list[Event]]:
     """Pay cost, resolve a Doctrine / Action card from hand into the GRAVEYARD.
+
+    Before paying: a card with an X cost and ``x`` below 1 is refused
+    "Choose X"; a card with no ``depths_target`` is refused when sent a
+    target; a card with ``depths_target`` is refused when a sent target is
+    not legal (``target_refusal``) or more are sent than its count. The card's
+    effect then reads ``obj.state.chosen_targets`` (what was sent; with none,
+    the card picks) and ``obj.state.x_value``; ``SPELL_CAST`` names the same
+    targets.
 
     The current scaffold doesn't run cards through the MTG stack — Depths
     Doctrine cards are sorcery-speed effects that resolve immediately. We
     emit a marker SPELL_CAST event for triggers, then route the card to
     the graveyard via ZONE_CHANGE so the engine's existing handlers fire.
-    A future revision can route Action cards through the stack if Depths
-    grows instant-speed responses.
     """
     state = game.state
     obj = _hand_obj(state, player_id, card_id)
@@ -812,16 +1031,32 @@ def cast_spell(
         return False, "Card is not a castable spell", []
 
     cost_str = _card_cost_str(obj)
+    has_x = parse_charge_cost(cost_str).x_pool is not None
+    x = int(x or 0) if has_x else 0
+    if has_x and x < 1:
+        return False, "Choose X", []
+    spec = getattr(obj.card_def, "depths_target", None) if obj.card_def else None
+    chosen = list(targets or [])
+    if not spec and chosen:
+        return False, TAKES_NO_TARGET, []
+    if spec and len(chosen) > spec.get("count", 1):
+        return False, f"At most {spec['count']} targets", []
+    for target_id in chosen:
+        reason = target_refusal(state, player_id, obj, target_id, spec)
+        if reason:
+            return False, reason, []
     cs = _charge_system(game)
-    if cost_str and not cs.pay_cost(player_id, cost_str):
-        return False, "Cannot pay spell cost", []
+    if cost_str and not cs.pay_cost(player_id, cost_str, x=x):
+        return False, cs.shortfall(player_id, cost_str, x=x), []
+    obj.state.chosen_targets = chosen
+    obj.state.x_value = x
 
     cast_event = Event(
         type=EventType.SPELL_CAST,
         payload={
             "object_id": obj.id,
             "controller": player_id,
-            "targets": list(targets or []),
+            "targets": list(chosen),
             "modes": list(modes or []),
         },
         source=obj.id,
@@ -836,15 +1071,7 @@ def cast_spell(
     # +2 power buff never reached the DAMAGE event.
     cast_effect_fn = getattr(obj.card_def, "cast_effect_fn", None) if obj.card_def else None
     if callable(cast_effect_fn):
-        try:
-            produced = cast_effect_fn(obj, state)
-        except TypeError:
-            # Some effect_fns expect (game, player_id, source, targets) — try that.
-            try:
-                produced = cast_effect_fn(game, player_id, obj, list(targets or []))
-            except Exception:
-                produced = []
-        for ev in produced or []:
+        for ev in cast_effect_fn(obj, state) or []:
             events.extend(list(game.emit(ev) or []) or [ev])
 
     if CardType.ENCHANTMENT in types:
@@ -862,17 +1089,21 @@ def activate_ability(
     ability_index: int = 0,
     targets: Optional[list] = None,
 ) -> tuple[bool, str, list[Event]]:
-    """Activate an indexed ability registered on a permanent.
+    """Pay an activated ability's charge cost and run its effect.
 
-    Activated abilities are stored on ``obj.state.activated_abilities``
-    as a list of descriptors with shape::
-
-        {"cost": str, "effect": callable(game, player_id, source, targets) -> list[Event]}
-
-    Cards that haven't shipped activated abilities yet will report
-    "no such ability" — the AI's legal-action enumerator only emits
-    ActivateAbility for permanents whose state actually exposes one,
-    so this is a defensive guard rather than a hot path.
+    Abilities are ``ActivatedAbility`` descriptors on
+    ``obj.state.activated_abilities``, registered by ``make_activated_ability``
+    or granted to a host by an attached Weapon. Depths reads ``cost_text``
+    with ``parse_charge_cost`` (never the MTG cost parse), refuses before
+    paying when the cost is short, a once-per-turn ability was used this turn,
+    a once-per-game ability was used, fewer or more targets are given than the
+    ability takes, or a target is not a Vessel on the battlefield or fails the
+    rule its ``target_kind`` names in TARGET_RULES ("Out of range"); then
+    counts the activation in ``activations_this_turn``,
+    ``last_activation_turn`` and ``total_activations``, emits one
+    ``ACTIVATE`` (``object_id`` the source, ``player``, ``ability_index``,
+    ``targets``: the use, which the log writes before what it did), calls
+    ``effect_fn(source, state, targets)`` and emits what it returns.
     """
     state = game.state
     if not source_id:
@@ -883,31 +1114,51 @@ def activate_ability(
     if src.controller != player_id:
         return False, "Not your permanent", []
 
-    abilities = list(getattr(src.state, "activated_abilities", []) or [])
-    try:
-        ability = abilities[int(ability_index)]
-    except (IndexError, TypeError, ValueError):
+    abilities = src.state.activated_abilities
+    index = int(ability_index or 0)
+    if not 0 <= index < len(abilities):
         return False, "No such ability", []
+    ability = abilities[index]
+    targets = list(targets or [])
+    turn = state.turn_number
 
-    cost_str = ability.get("cost") if isinstance(ability, dict) else getattr(ability, "cost", None)
+    if ability.once_per_turn and ability.last_activation_turn == turn:
+        return False, "Already used this turn", []
+    if ability.once_per_game and ability.once_per_game_used:
+        return False, "Already used", []
+    if len(targets) < ability.targets_required:
+        return False, "Needs a target", []
+    if len(targets) > ability.targets_required:
+        return False, too_many_targets(ability.targets_required), []
+    for target in targets:
+        reason = target_refusal(state, player_id, src, getattr(target, "object_id", target),
+                                rule=ability.target_kind)
+        if reason:
+            return False, reason, []
     cs = _charge_system(game)
-    if cost_str and not cs.pay_cost(player_id, cost_str):
-        return False, "Cannot pay activation cost", []
+    if not cs.pay_cost(player_id, ability.cost_text):
+        return False, cs.shortfall(player_id, ability.cost_text), []
 
-    effect_fn = (ability.get("effect") if isinstance(ability, dict)
-                 else getattr(ability, "effect", None))
-    events: list[Event] = []
-    if callable(effect_fn):
-        try:
-            produced = effect_fn(game, player_id, src, list(targets or []))
-        except TypeError:
-            try:
-                produced = effect_fn(game, src, list(targets or []))
-            except Exception:
-                produced = []
-        for ev in produced or []:
-            game.emit(ev)
-            events.append(ev)
+    ability.activations_this_turn = (
+        ability.activations_this_turn if ability.last_activation_turn == turn else 0
+    ) + 1
+    ability.last_activation_turn = turn
+    ability.total_activations += 1
+    if ability.once_per_game:
+        ability.once_per_game_used = True
+
+    used = Event(
+        type=EventType.ACTIVATE,
+        payload={"object_id": src.id, "player": player_id, "ability_index": index,
+                 "targets": [getattr(t, "object_id", t) for t in targets]},
+        source=src.id,
+        controller=player_id,
+    )
+    game.emit(used)
+    events: list[Event] = [used]
+    for ev in ability.effect_fn(src, state, targets) or []:
+        game.emit(ev)
+        events.append(ev)
     return True, "Ability activated", events
 
 
@@ -999,20 +1250,25 @@ def _install_depths_system_interceptors(game) -> None:
 
       1. Mine triggers — on DEPTHS_DIVE / DEPTHS_SURFACE_VESSEL, check
          for opposing mines at the destination band and fire
-         DEPTHS_MINE_TRIGGER + DAMAGE.
-      2. Sonar Decay — on PHASE_END for the SURFACE phase, clear
-         ``state.detected`` for any vessel whose detection persistence
-         is ``end_of_turn`` and emit DEPTHS_PING_DECAY markers.
-      3. Resupply — on DEPTHS_RESUPPLY, grant +1/+1 charges capped by
-         the per-turn ceiling.
+         DEPTHS_MINE_TRIGGER + DAMAGE (+ a detection for a Mine that
+         detects). A Bottom-crawler Vessel sets off no Mine.
+      2. Sonar Decay — on PHASE_END for the SURFACE phase of turn T, clear
+         each detection that lasts no longer than T and emit
+         DEPTHS_PING_DECAY markers.
+      2b. Detection — on DEPTHS_DETECT, mark the Vessel detected until the
+         event's ``until``, never shortening a longer detection.
+      3. Charges — on DEPTHS_RESUPPLY, apply its ``tc_gain`` / ``sc_gain``
+         up to its ``cap`` (the Dive's turn cap; ``MAX_CHARGE_CAP`` for a card).
       4. depth_band tracking — when a Vessel enters the battlefield via
          ZONE_CHANGE without a depth_band, default it to PERISCOPE.
 
     Filters/handlers all gate on ``state.game_mode == 'depths'`` so a
     misconfigured registry can't fire mine triggers in MTG / HS games.
-    """
-    state = game.state
 
+    The handlers added since DEP-6 have fixed ids (one each per game): an id
+    from ``new_id`` draws from ``uuid4``, and in a seeded game one more draw
+    shifts every later id and every tie broken by id.
+    """
     # ------------------------------------------------------------------
     # (1) Mine triggers on DIVE / SURFACE_VESSEL
     # ------------------------------------------------------------------
@@ -1030,6 +1286,9 @@ def _install_depths_system_interceptors(game) -> None:
         if to_band is None:
             to_band = vessel.state.depth_band
         if to_band is None:
+            return InterceptorResult(action=InterceptorAction.PASS)
+
+        if has_ability(vessel, "bottom_crawler", st):
             return InterceptorResult(action=InterceptorAction.PASS)
 
         new_events: list[Event] = []
@@ -1066,6 +1325,8 @@ def _install_depths_system_interceptors(game) -> None:
                 source=mine.id,
                 controller=mine.controller,
             ))
+            if mine.card_def is not None and getattr(mine.card_def, "depths_mine_detects", False):
+                new_events.append(scan_event(st, vessel.id, mine.id, mine.controller))
             # Mines are one-shot — destroy after firing.
             new_events.append(Event(
                 type=EventType.OBJECT_DESTROYED,
@@ -1104,13 +1365,14 @@ def _install_depths_system_interceptors(game) -> None:
         battlefield = st.zones.get("battlefield")
         if not battlefield:
             return InterceptorResult(action=InterceptorAction.PASS)
+        turn = st.turn_number
         for oid in battlefield.objects:
             obj = st.objects.get(oid)
             if not obj or not is_vessel(obj):
                 continue
             if not obj.state.detected:
                 continue
-            if obj.state.detected_until in (None, "end_of_turn"):
+            if _last_turn_detected(obj.state.detected_until, turn) <= turn:
                 obj.state.detected = False
                 obj.state.detected_until = None
                 new_events.append(Event(
@@ -1133,28 +1395,49 @@ def _install_depths_system_interceptors(game) -> None:
     ))
 
     # ------------------------------------------------------------------
-    # (3) Resupply: grant capped charges on DEPTHS_RESUPPLY
+    # (2b) Detection: every DEPTHS_DETECT, combat's and each card's
+    # ------------------------------------------------------------------
+    def _detect_filter(event: Event, st: GameState) -> bool:
+        return st.game_mode == "depths" and event.type == EventType.DEPTHS_DETECT
+
+    def _detect_handler(event: Event, st: GameState) -> InterceptorResult:
+        obj = st.objects.get(event.payload.get("object_id") or event.payload.get("attacker_id"))
+        if not obj or not is_vessel(obj):
+            return InterceptorResult(action=InterceptorAction.PASS)
+        until = event.payload.get("until", "end_of_turn")
+        turn = st.turn_number
+        if (not obj.state.detected
+                or _last_turn_detected(until, turn) > _last_turn_detected(obj.state.detected_until, turn)):
+            obj.state.detected_until = until
+        obj.state.detected = True
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    game.register_interceptor(Interceptor(
+        id="depths-system:detect",
+        source="DEPTHS_SYSTEM",
+        controller="SYSTEM",
+        priority=InterceptorPriority.REACT,
+        filter=_detect_filter,
+        handler=_detect_handler,
+        duration="forever",
+    ))
+
+    # ------------------------------------------------------------------
+    # (3) Charges: every gain and loss, the Dive's and each card's
     # ------------------------------------------------------------------
     def _resupply_filter(event: Event, st: GameState) -> bool:
         return st.game_mode == "depths" and event.type == EventType.DEPTHS_RESUPPLY
 
     def _resupply_handler(event: Event, st: GameState) -> InterceptorResult:
-        player_id = event.payload.get("player")
+        payload = event.payload
+        player_id = payload.get("player")
         if not player_id or player_id not in st.players:
             return InterceptorResult(action=InterceptorAction.PASS)
-        # If the payload already declares actual gains (because the turn
-        # manager pre-computed them), skip — we just observe.
-        if "tc_gained" in event.payload or "sc_gained" in event.payload:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        charge_system = getattr(getattr(st, "_game", None), "mana_system", None)
-        if not isinstance(charge_system, DepthsChargeSystem):
-            charge_system = DepthsChargeSystem(st)
-        cap = DepthsChargeSystem.cap_for_turn(st.turn_number)
-        gained_tc, gained_sc = charge_system.resupply(player_id, st.turn_number)
-        # Mutate the payload in-place so the marker carries truthful counts.
-        event.payload["tc_gained"] = gained_tc
-        event.payload["sc_gained"] = gained_sc
-        event.payload["cap"] = cap
+        gained_tc, gained_sc = DepthsChargeSystem(st).add_charges(
+            player_id, tc=payload.get("tc_gain", 0), sc=payload.get("sc_gain", 0), cap=payload.get("cap"),
+        )
+        payload["tc_gained"] = gained_tc
+        payload["sc_gained"] = gained_sc
         return InterceptorResult(action=InterceptorAction.PASS)
 
     game.register_interceptor(Interceptor(
@@ -1206,6 +1489,23 @@ def _install_depths_system_interceptors(game) -> None:
     def _undetect_filter(event: Event, st: GameState) -> bool:
         return (st.game_mode == "depths"
                 and event.type == EventType.DEPTHS_BECOME_UNDETECTED)
+
+    def _was_detected_handler(event: Event, st: GameState) -> InterceptorResult:
+        # Before anything reacts: say whether the Vessel was detected, which
+        # Silent Service Doctrine reads once it is flipped.
+        obj = st.objects.get(event.payload.get("object_id"))
+        event.payload["was_detected"] = bool(obj is not None and obj.state.detected)
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    game.register_interceptor(Interceptor(
+        id="depths-system:was-detected",
+        source="DEPTHS_SYSTEM",
+        controller="SYSTEM",
+        priority=InterceptorPriority.TRANSFORM,
+        filter=_undetect_filter,
+        handler=_was_detected_handler,
+        duration="forever",
+    ))
 
     def _undetect_handler(event: Event, st: GameState) -> InterceptorResult:
         oid = event.payload.get("object_id")
@@ -1270,6 +1570,54 @@ def _install_depths_system_interceptors(game) -> None:
         duration="forever",
     ))
 
+    # ------------------------------------------------------------------
+    # (7) Brace — Brace for Impact's BRACE_COUNTER counters on a Vessel
+    # prevent that much damage this turn. At PREVENT, after every TRANSFORM
+    # (the depth modifier among them), so they take off the damage dealt.
+    # The Surface phase's end removes what is left.
+    # ------------------------------------------------------------------
+    def _brace_filter(event: Event, st: GameState) -> bool:
+        if st.game_mode != "depths" or event.type != EventType.DAMAGE:
+            return False
+        obj = st.objects.get(event.payload.get("target"))
+        return obj is not None and obj.state.counters.get(BRACE_COUNTER, 0) > 0
+
+    def _brace_handler(event: Event, st: GameState) -> InterceptorResult:
+        obj = st.objects[event.payload["target"]]
+        amount = max(0, int(event.payload.get("amount", 0) or 0))
+        absorbed = min(amount, obj.state.counters[BRACE_COUNTER])
+        obj.state.counters[BRACE_COUNTER] -= absorbed
+        if absorbed == amount:
+            return InterceptorResult(action=InterceptorAction.PREVENT)
+        event.payload["amount"] = amount - absorbed
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    game.register_interceptor(Interceptor(
+        id="depths-system:brace",
+        source="DEPTHS_SYSTEM",
+        controller="SYSTEM",
+        priority=InterceptorPriority.PREVENT,
+        filter=_brace_filter,
+        handler=_brace_handler,
+        duration="forever",
+    ))
+
+    def _brace_ends_handler(event: Event, st: GameState) -> InterceptorResult:
+        for obj in st.objects.values():
+            if obj.state.counters.get(BRACE_COUNTER):
+                obj.state.counters[BRACE_COUNTER] = 0
+        return InterceptorResult(action=InterceptorAction.PASS)
+
+    game.register_interceptor(Interceptor(
+        id="depths-system:brace-ends",
+        source="DEPTHS_SYSTEM",
+        controller="SYSTEM",
+        priority=InterceptorPriority.REACT,
+        filter=_decay_filter,
+        handler=_brace_ends_handler,
+        duration="forever",
+    ))
+
 
 # =============================================================================
 # Mode Adapter
@@ -1289,15 +1637,19 @@ def _depths_mode_adapter_class():
         """
         Game-mode adapter for the Depths submarine card game.
 
+        ``game.combat_manager`` is a ``DepthsCombatManager``, the one the
+        turn's combat runs on (``depths_actions``).
+
         Hooks overridden:
           - hand_size_limit -> 8 (Surface phase discard-to)
           - life_cap        -> FLAGSHIP_HULL (the Flagship is the life total)
           - default_max_hand_size -> HAND_SIZE_LIMIT
           - create_mana_system    -> DepthsChargeSystem
+          - create_combat_manager -> DepthsCombatManager
           - register_system_interceptors -> install mine + decay + resupply
           - post_creature_damage_destroy_check -> sink Vessels at hull == 0
           - apply_player_damage   -> route into Flagship hull damage
-          - check_loss            -> custom (flagship sunk OR scuttle-loss)
+          - check_loss            -> Flagship sunk, or no Vessel but the Flagship left (fleet wipe)
 
         Hooks intentionally NOT overridden:
           - clear_damage_on_cleanup defaults — but Depths damage *persists*,
@@ -1326,24 +1678,15 @@ def _depths_mode_adapter_class():
         def create_mana_system(self, state):
             return DepthsChargeSystem(state)
 
-        # --- Combat / turn / AI factories ----------------------------
-        # Subclasses defined by Agent 2 / Agent 3 / Agent 4 are imported
-        # lazily; if they don't exist yet we fall back to the MTG default
-        # so the engine can still boot for smoke tests.
+        # --- Combat and turn factories --------------------------------
 
         def create_combat_manager(self, state):
-            try:
-                from .depths_combat import DepthsCombatManager
-                return DepthsCombatManager(state)
-            except Exception:
-                return super().create_combat_manager(state)
+            from .depths_combat import DepthsCombatManager
+            return DepthsCombatManager()
 
         def create_turn_manager(self, state):
-            try:
-                from .depths_turn import DepthsTurnManager
-                return DepthsTurnManager(state)
-            except Exception:
-                return super().create_turn_manager(state)
+            from .depths_turn import DepthsTurnManager
+            return DepthsTurnManager(state)
 
         # --- Setup hooks ----------------------------------------------
 
@@ -1397,8 +1740,9 @@ def _depths_mode_adapter_class():
             """
             A Depths player loses when:
               - Their Flagship's hull is 0 (Flagship sunk), OR
-              - They have no Vessels in board + hand + library
-                (scuttle-loss).
+              - They have no Vessel in play, in hand or in the library,
+                the Flagship not counted (fleet wipe).
+            Drawing from an empty library is the base adapter's loss.
             """
             flagship = get_flagship(player.id, state)
             if flagship is None:
@@ -1418,9 +1762,6 @@ def _depths_mode_adapter_class():
             # cleanup-damage flag off — sub damage persists across turns.
             game.state.clear_damage_on_cleanup = False
             _install_depths_system_interceptors(game)
-
-        def includes_game_log_in_state(self):
-            return True
 
         # --- Server / AI registration --------------------------------
 

@@ -38,12 +38,12 @@ function stopCopyThenNoClient(): { readonly s: Scratch; readonly runDir: string;
 }
 
 describe("a stop's copy outlives the client on the trunk (LN386)", () => {
-  it("is named first, with the trunk holding no client, and served by `pnpm yard play`; a send-back keeps it as it is", async () => {
+  it("is named first, with the trunk holding no client, and served by `pnpm yard stage-play`; a send-back keeps it as it is", async () => {
     const { s, runDir } = stopCopyThenNoClient();
-    expect(playNowLine(runDir, s.repo, "plant", NOW)).toBe("Play now: `pnpm yard play --game plant` serves the copy T7's end built at " + newestPlayable(runDir)!.commit.slice(0, 12) + ", of 2026-12-15, 3 hours old; the trunk holds no client now.");
+    expect(playNowLine(runDir, s.repo, "plant", NOW)).toBe("Play now: `pnpm yard stage-play --game plant` serves the copy T7's end built at " + newestPlayable(runDir)!.commit.slice(0, 12) + ", of 2026-12-15, 3 hours old; the trunk holds no client now.");
     const kept = await keepPlayable({ repo: s.repo, game: "plant", runDir, why: "the owner's send-back to T3", now: NOW });
     expect(kept.lines.join("\n")).toMatch(/newest playable copy stays as it is: the copy T7's end built at/);
-    const r = spawnSync(process.execPath, [join(YARD, "harness/bin/yard.ts"), "play", "--game", "plant", "--runs", join(s.root, "runs"), "--repo", s.repo, "--port", "0", "--logs", join(s.root, "logs")], { cwd: YARD, encoding: "utf8", timeout: 120_000 });
+    const r = spawnSync(process.execPath, [join(YARD, "harness/bin/yard.ts"), "stage-play", "--game", "plant", "--runs", join(s.root, "runs"), "--repo", s.repo, "--port", "0", "--logs", join(s.root, "logs")], { cwd: YARD, encoding: "utf8", timeout: 120_000 });
     expect(r.status, `${r.stdout}\n${r.stderr}`).toBe(0);
     const url = / at (http:\/\/127\.0\.0\.1:\d+\/)/.exec(r.stdout)![1]!;
     const pid = Number(/`kill (\d+)` stops it/.exec(r.stdout)![1]);

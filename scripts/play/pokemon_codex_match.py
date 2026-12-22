@@ -20,8 +20,10 @@ from pathlib import Path
 from typing import Any
 
 from src.engine.game import Game
+from src.engine.pokemon_choices import choice_kind, chosen_ids, default_answer
 from src.engine.types import Event, EventType
 from src.engine.pokemon_legal_actions import (
+    apply_pokemon_action,
     legal_pokemon_actions,
     validate_pokemon_action,
     visible_pokemon_packet,
@@ -98,6 +100,7 @@ async def initialize_referee(
 ) -> CodexPokemonRefereeState:
     random.seed(seed)
     game = Game(mode="pokemon")
+    game.state.rng_seed = seed
     p1 = game.add_player("Codex-P1")
     p2 = game.add_player("Codex-P2")
     game.setup_pokemon_player(p1, _resolve_deck(p1_deck))
@@ -193,10 +196,7 @@ def begin_turn_if_needed(referee: CodexPokemonRefereeState) -> None:
         "player": active,
         "turn_number": game.state.turn_number,
     })
-    if not (
-        turn_mgr.pkm_turn_state.game_turn_count == 1
-        and active == turn_mgr.pkm_turn_state.first_player_id
-    ):
+    if not turn_mgr.pkm_turn_state.is_first_players_first_turn(active):
         game.draw_cards(active, 1)
     turn_mgr.pkm_turn_state.phase = PokemonPhase.MAIN
     referee.phase = "action"
@@ -220,6 +220,45 @@ def end_turn(referee: CodexPokemonRefereeState) -> list[Event]:
     referee.phase = "need_turn_start"
     game.state.priority_player = None
     return events
+
+
+# The most choices answered after one move (Ultra Ball asks two, a knockout
+# of both Actives asks two promotions).
+_CHOICES_CAP = 16
+
+
+def answer_open_choices(game: Game) -> tuple[list[Event], list[dict[str, Any]]]:
+    """Answer every open choice with its default: the card's own pick.
+
+    The referee's players choose moves, not a Trainer's target or a
+    promotion, so each choice gets the pick the card or the rule makes for a
+    seat that does not choose. Returns the answers' events and, per answer,
+    the seat, the kind, the prompt and the chosen cards' names.
+    """
+    events: list[Event] = []
+    answers: list[dict[str, Any]] = []
+    for _ in range(_CHOICES_CAP):
+        if game.state.pending_choice is None:
+            events.extend(game.combat_manager.open_owed_promotion())
+        choice = game.state.pending_choice
+        if choice is None:
+            break
+        picked = default_answer(choice)
+        ok, _reason, answered = game.submit_choice(choice.id, choice.player, picked)
+        if not ok:
+            break
+        kind = choice_kind(choice)
+        labels = {option.get("id"): option.get("label") for option in choice.options if isinstance(option, dict)}
+        answers.append({
+            "player": choice.player,
+            "kind": kind.value if kind else choice.choice_type,
+            "prompt": choice.prompt,
+            # A Pokémon choice names its options; another set's (Beyond
+            # Ravnica's) is recorded as answered.
+            "chosen": [labels.get(i, i) for i in chosen_ids(choice, picked)] if kind else list(picked),
+        })
+        events.extend(answered)
+    return events, answers
 
 
 def current_packet(referee: CodexPokemonRefereeState) -> dict[str, Any]:
@@ -301,49 +340,16 @@ async def apply_action_id(
         validation = {"ok": True, "action": fallback, "error": None}
 
     action = validation["action"]
-    payload = dict(action["payload"])
     action_type = action["type"]
-    turn_mgr = game.turn_manager
-    events: list[Event] = []
-
-    if action_type == "PKM_END_TURN":
-        events.extend(end_turn(referee))
-    elif action_type == "PKM_ATTACK":
-        events.extend(await turn_mgr._execute_attack(
-            player_id,
-            int(payload.get("attack_index", 0)),
-            list(payload.get("targets", [])),
-        ))
-        events.extend(end_turn(referee))
-    elif action_type == "PKM_PLAY_BASIC":
-        events.extend(turn_mgr._play_basic(player_id, payload["card_id"]))
-        events.extend(turn_mgr._check_pokemon_knockouts())
-    elif action_type == "PKM_EVOLVE":
-        events.extend(turn_mgr.evolve_pokemon(payload["target_id"], payload["card_id"]))
-        events.extend(turn_mgr._check_pokemon_knockouts())
-    elif action_type == "PKM_ATTACH_ENERGY":
-        events.extend(turn_mgr._attach_energy(player_id, payload["energy_id"], payload["target_id"]))
-        events.extend(turn_mgr._check_pokemon_knockouts())
-    elif action_type == "PKM_PLAY_ITEM":
-        events.extend(turn_mgr._play_trainer(player_id, payload["card_id"], "item"))
-        events.extend(turn_mgr._check_pokemon_knockouts())
-    elif action_type == "PKM_PLAY_SUPPORTER":
-        events.extend(turn_mgr._play_trainer(player_id, payload["card_id"], "supporter"))
-        events.extend(turn_mgr._check_pokemon_knockouts())
-    elif action_type == "PKM_PLAY_STADIUM":
-        events.extend(turn_mgr._play_trainer(player_id, payload["card_id"], "stadium"))
-        events.extend(turn_mgr._check_pokemon_knockouts())
-    elif action_type == "PKM_RETREAT":
-        events.extend(turn_mgr._retreat(player_id, payload["bench_pokemon_id"]))
-        events.extend(turn_mgr._check_pokemon_knockouts())
-    elif action_type == "PKM_USE_ABILITY":
-        events.extend(turn_mgr._use_ability(player_id, payload["pokemon_id"]))
-        pokemon = game.state.objects.get(payload["pokemon_id"])
-        if pokemon:
-            pokemon.state.ability_used_this_turn = True
-        events.extend(turn_mgr._check_pokemon_knockouts())
-    else:  # pragma: no cover - legal generator controls action types.
-        raise ValueError(f"Unsupported Pokemon Codex action type: {action_type}")
+    ok, _reason, events = apply_pokemon_action(game, player_id, dict(action["payload"]))
+    choice_events, choices = answer_open_choices(game)
+    events = [*events, *choice_events]
+    if action_type == "PKM_END_TURN" or (ok and action_type == "PKM_ATTACK"):
+        events = [*events, *end_turn(referee)]
+        # The checkup can knock out an Active.
+        choice_events, more = answer_open_choices(game)
+        events = [*events, *choice_events]
+        choices += more
 
     entry["action"] = {
         "id": action["id"],
@@ -351,7 +357,8 @@ async def apply_action_id(
         "label": action["label"],
         "tags": list(action.get("tags", [])),
     }
-    entry["engine_ok"] = action_type == "PKM_END_TURN" or bool(events)
+    entry["engine_ok"] = ok
+    entry["choices"] = choices
     entry["events"] = [event.type.name for event in events]
     entry["public_summary"] = public_summary(referee)
     referee.transcript.append(entry)

@@ -7,46 +7,33 @@ Supports multiple strategies (aggro, control, midrange, ultra) and difficulty le
 Strategy Layers:
 - Hard AI uses programmatic layer scoring
 - Ultra AI uses LLM-guided decisions with full layer context
+
+A part is read when somebody first asks for it: every game's port lives below this package, and most need none of these.
 """
 
-from .engine import AIEngine
-from .evaluator import BoardEvaluator
-from .heuristics import Heuristics
-from .benchmark import AIBenchmarkRun
-from .benchmark_scenarios import ScenarioResult, run_fixed_decision_benchmark
-from .strategy_pass import DEFAULT_DECK_SPECS, run_strategy_pass_report
-from .tracing import AITraceRecorder, DecisionTraceEvent
-from .reactive import ReactiveEvaluator, ReactiveContext, StackThreatAssessment, CombatCreatureInfo
-from .strategies import AIStrategy, AggroStrategy, ControlStrategy, MidrangeStrategy, UltraStrategy
+from importlib import import_module
 
-# LLM and Layers modules available for advanced usage
-from . import llm
-from . import layers
+_PARTS = {
+    'engine': ('AIEngine',),
+    'evaluator': ('BoardEvaluator',),
+    'heuristics': ('Heuristics',),
+    'benchmark': ('AIBenchmarkRun',),
+    'benchmark_scenarios': ('ScenarioResult', 'run_fixed_decision_benchmark'),
+    'strategy_pass': ('DEFAULT_DECK_SPECS', 'run_strategy_pass_report'),
+    'tracing': ('AITraceRecorder', 'DecisionTraceEvent'),
+    'reactive': ('ReactiveEvaluator', 'ReactiveContext', 'StackThreatAssessment', 'CombatCreatureInfo'),
+    'strategies': ('AIStrategy', 'AggroStrategy', 'ControlStrategy', 'MidrangeStrategy', 'UltraStrategy'),
+    'llm': (),
+    'layers': (),
+}
+_HOME = {name: part for part, names in _PARTS.items() for name in names}
 
-__all__ = [
-    # Core
-    'AIEngine',
-    'BoardEvaluator',
-    'Heuristics',
-    'AIBenchmarkRun',
-    'ScenarioResult',
-    'run_fixed_decision_benchmark',
-    'DEFAULT_DECK_SPECS',
-    'run_strategy_pass_report',
-    'AITraceRecorder',
-    'DecisionTraceEvent',
-    # Reactive
-    'ReactiveEvaluator',
-    'ReactiveContext',
-    'StackThreatAssessment',
-    'CombatCreatureInfo',
-    # Strategies
-    'AIStrategy',
-    'AggroStrategy',
-    'ControlStrategy',
-    'MidrangeStrategy',
-    'UltraStrategy',
-    # Submodules
-    'llm',
-    'layers',
-]
+__all__ = [*_HOME, 'llm', 'layers']
+
+
+def __getattr__(name: str):
+    if name in _PARTS:
+        return import_module(f'.{name}', __name__)
+    if name in _HOME:
+        return globals().setdefault(name, getattr(import_module(f'.{_HOME[name]}', __name__), name))
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')

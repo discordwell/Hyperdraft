@@ -4,9 +4,9 @@
 
 import type { BossDef, CaseDef, CaseStepDef, EnemySlot, NonEmpty, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
-import { DESK_SERGEANT, JUNE, LANDLADY, TUESDAY } from "../people.ts";
+import { DESK_SERGEANT, JUNE, LANDLADY, TUESDAY } from "./people.ts";
 import { DOT } from "../act2/people.ts";
-import { FIRE_UNANSWERED, RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT, WORD_OUT } from "../flags.ts";
+import { FIRE_UNANSWERED, RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT, WORD_OUT } from "./flags.ts";
 import { LAST_WAVE_TURN, action, apply, call, cycle, defeat, fleeAll, later, setFlag, inOrder, step, together, symbols, wave } from "../dsl.ts";
 import { GOON, JUNGLE_BUZZARD, MACK, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { DEBTOR, NIGHT_COURT, RAGMAN, READ_THE_DEBTS } from "./boss.ts";
@@ -389,7 +389,7 @@ export const theLedgerCage: CaseDef = {
   place: { plate: "bg/case/the_ledger_cage", mirror: false, ways: [] },
   // Dot behind the wire of his cage at the right (person.dot_cage).
   opening: ragmanArrives,
-  people: [{ who: DOT, at: { x: 0.84, lift: 0.1 }, figure: "person.dot_cage" }],
+  people: [{ who: DOT, at: { x: 0.92, lift: 0.1 }, figure: "person.dot_cage" }],
   enemies: ragmanEnemies,
   waves: [hisPickers],
   scene: loft,

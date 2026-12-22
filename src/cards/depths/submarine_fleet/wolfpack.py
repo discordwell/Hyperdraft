@@ -14,10 +14,7 @@ Mechanic notes
 * "+X power EOT" / "+X/+Y EOT": emit ``EventType.PT_MODIFICATION`` with
   ``duration='end_of_turn'`` so the engine's existing temp-mod track fires
   on cleanup. Hull damage persists across turns in the depths engine.
-* Charge gain (Torpedo / Sonar): emit ``EventType.DEPTHS_RESUPPLY`` with
-  the explicit ``tc_gained``/``sc_gained`` keys so the resupply system
-  interceptor leaves them intact (the system handler skips when those
-  keys are pre-populated).
+* Charge gain or drain (Torpedo / Sonar): return ``depths.charge_event``.
 * Untap: emit ``EventType.UNTAP`` with ``object_id``.
 * Card draw: ``EventType.DRAW`` with ``player`` + ``count``.
 * Damage to Flagship: ``EventType.DAMAGE`` against the opposing flagship
@@ -28,21 +25,20 @@ from __future__ import annotations
 
 from src.cards.depths.submarine_fleet._factories import (
     DepthBand,
+    card_targets,
     make_action,
     make_crew,
     make_doctrine,
     make_vessel,
     make_weapon,
+    spend_weapon_charge,
 )
 from src.cards.interceptor_helpers import (
     make_attack_trigger,
     make_death_trigger,
-    make_etb_trigger,
-    make_keyword_grant,
     make_static_pt_boost,
 )
 from src.engine import (
-    CardType,
     Event,
     EventType,
     GameObject,
@@ -50,6 +46,7 @@ from src.engine import (
     ZoneType,
 )
 from src.engine.depths import (
+    charge_event,
     get_flagship,
     is_vessel,
 )
@@ -160,21 +157,6 @@ def _pt_mod_event(target_id: str, source_id: str, *, power: int = 0, toughness: 
     )
 
 
-def _gain_charges_event(player_id: str, source_id: str, *, tc: int = 0, sc: int = 0) -> Event:
-    """Pre-fill tc_gained/sc_gained so the system resupply interceptor skips."""
-    return Event(
-        type=EventType.DEPTHS_RESUPPLY,
-        payload={
-            "player": player_id,
-            "tc_gained": tc,
-            "sc_gained": sc,
-            "reason": "card_effect",
-        },
-        source=source_id,
-        controller=player_id,
-    )
-
-
 def _draw_event(player_id: str, source_id: str, count: int = 1) -> Event:
     return Event(
         type=EventType.DRAW,
@@ -205,6 +187,16 @@ def _untap_event(target_id: str, source_id: str) -> Event:
     )
 
 
+def _homing_until_end_of_turn(target_id: str, source: GameObject) -> Event:
+    """``target_id`` gains Homing until end of turn (the Surface phase's sweep removes it)."""
+    return Event(
+        type=EventType.GRANT_KEYWORD,
+        payload={"object_id": target_id, "keyword": "homing", "duration": "end_of_turn"},
+        source=source.id,
+        controller=source.controller,
+    )
+
+
 # ===========================================================================
 # VESSELS
 # ===========================================================================
@@ -218,7 +210,7 @@ U_BOAT_WOLF_CUB = make_vessel(
     hull=1,
     cost="{1T}",
     default_depth=DepthBand.SURFACE,
-    text="Cheap pack body.",
+    text="",
 )
 
 COASTAL_RAIDER = make_vessel(
@@ -239,7 +231,7 @@ SURFACE_SKIRMISHER = make_vessel(
     hull=2,
     cost="{2T}",
     default_depth=DepthBand.SURFACE,
-    text="Vanilla aggressor.",
+    text="",
 )
 
 
@@ -314,7 +306,7 @@ PACK_LEADER_U99 = make_vessel(
 
 def type_vii_veteran_setup(obj: GameObject, state: GameState) -> list:
     def effect(event: Event, st: GameState) -> list[Event]:
-        return [_gain_charges_event(obj.controller, obj.id, tc=1)]
+        return [charge_event(obj.controller, obj.id, tc=1)]
     return [make_attack_trigger(obj, effect)]
 
 
@@ -332,27 +324,11 @@ TYPE_VII_VETERAN = make_vessel(
 # --- Echo Repeater: grant homing to one ally on combined attack -------------
 
 def echo_repeater_setup(obj: GameObject, state: GameState) -> list:
-    """When this attacks alongside another attacking Submarine, grant homing
-    to one such ally EOT.
-
-    Target picking is deliberately deterministic (first allied attacker
-    found) to avoid pending-choice plumbing in v1 — Wolfpack saturation
-    means there's almost always one trivially-eligible ally.
-    """
+    """When this attacks with another attacking Submarine of yours, that
+    Submarine (the first on the battlefield) gains Homing until end of turn."""
     def effect(event: Event, st: GameState) -> list[Event]:
         allies = _attacking_allied_submarines(obj, st)
-        if not allies:
-            return []
-        ally = allies[0]
-        # Stash a temporary keyword on the ally; combat manager reads
-        # depths_keywords and the standard QUERY_ABILITIES surface.
-        if ally.card_def is not None:
-            existing = set(getattr(ally.card_def, "depths_keywords", None) or set())
-            if "homing" not in existing:
-                # Mark via state so EOT cleanup hooks could revoke it.
-                setattr(ally.state, "_temp_keywords_eot",
-                        set(getattr(ally.state, "_temp_keywords_eot", set())) | {"homing"})
-        return []
+        return [_homing_until_end_of_turn(allies[0].id, obj)] if allies else []
     return [make_attack_trigger(obj, effect)]
 
 
@@ -362,7 +338,7 @@ ECHO_REPEATER = make_vessel(
     hull=3,
     cost="{2T,1S}",
     default_depth=DepthBand.PERISCOPE,
-    text="When this attacks alongside another attacking Submarine, that other Submarine gets homing EOT.",
+    text="When this attacks alongside another attacking Submarine, that other Submarine gets Homing EOT.",
     setup_interceptors=echo_repeater_setup,
 )
 
@@ -373,27 +349,8 @@ def kretschmer_setup(obj: GameObject, state: GameState) -> list:
     def effect(event: Event, st: GameState) -> list[Event]:
         if len(_attacking_allied_submarines(obj, st)) < 1:
             return []
-        events: list[Event] = []
-        for pid, player in st.players.items():
-            if pid == obj.controller:
-                continue
-            # Drain via a negative-resupply marker; the resupply handler
-            # respects pre-set tc_gained/sc_gained and we mutate the pool
-            # directly here for fidelity.
-            old = int(getattr(player, "sc", 0) or 0)
-            player.sc = max(0, old - 1)
-            events.append(Event(
-                type=EventType.DEPTHS_RESUPPLY,
-                payload={
-                    "player": pid,
-                    "tc_gained": 0,
-                    "sc_gained": -(old - player.sc),
-                    "reason": "kretschmer_drain",
-                },
-                source=obj.id,
-                controller=obj.controller,
-            ))
-        return events
+        return [charge_event(pid, obj.id, sc=-1, reason="kretschmer_drain")
+                for pid in st.players if pid != obj.controller]
     return [make_attack_trigger(obj, effect)]
 
 
@@ -501,7 +458,7 @@ def type_ix_long_hunter_setup(obj: GameObject, state: GameState) -> list:
     def effect(event: Event, st: GameState) -> list[Event]:
         if len(_attacking_allied_submarines(obj, st)) < 2:
             return []
-        return [_gain_charges_event(obj.controller, obj.id, tc=2)]
+        return [charge_event(obj.controller, obj.id, tc=2)]
     return [make_attack_trigger(obj, effect)]
 
 
@@ -566,7 +523,7 @@ BRASS_CONDUIT_MATE = make_crew(
     power_mod=0,
     toughness_mod=1,
     keywords_to_grant=["silent_running"],
-    text="Equipped Submarine gets +0/+1 and silent_running.",
+    text="Equipped Submarine gets +0/+1 and Silent Running.",
 )
 
 
@@ -603,7 +560,7 @@ def iron_bow_crew_setup(obj: GameObject, state: GameState) -> list:
         def trig_handler(ev: Event, _st: GameState):
             return InterceptorResult(
                 action=InterceptorAction.REACT,
-                new_events=[_gain_charges_event(host.controller, obj.id, tc=1)],
+                new_events=[charge_event(host.controller, obj.id, tc=1)],
             )
 
         rider = Interceptor(
@@ -707,7 +664,7 @@ GUNNERY_OFFICER = make_crew(
     name="Gunnery Officer",
     cost="{1T,1S}",
     keywords_to_grant=["homing"],
-    text="Equipped Submarine has homing.",
+    text="Equipped Submarine has Homing.",
 )
 
 
@@ -716,36 +673,11 @@ GUNNERY_OFFICER = make_crew(
 # ===========================================================================
 
 # Forward Torpedo Tube: equipped {1T}: 1 dmg to target Vessel. 3 charges.
-def _weapon_damage_effect(amount: int):
+# A granted ability runs with the host as its source (``o``), not the Weapon.
+def _weapon_damage_effect(weapon_name: str, amount: int):
     def _effect(o: GameObject, state: GameState, targets) -> list[Event]:
-        if not targets:
-            return []
-        t = targets[0]
-        target_id = getattr(t, "object_id", None) or t
-        events = [_damage_event(target_id, o.id, amount)]
-        # Decrement weapon charges; when 0, sink the weapon. The weapon is
-        # the *attached* card, but since granted_activated_abilities live
-        # on the host, we look up the weapon via host's attachments.
-        host = o
-        equipment_id = None
-        for attach_id in getattr(host.state, "attachments", []) or []:
-            attach = state.objects.get(attach_id)
-            if attach is None or attach.card_def is None:
-                continue
-            charges_left = getattr(attach.card_def, "depths_weapon_charges", None)
-            if charges_left is None:
-                continue
-            equipment_id = attach.id
-            new_charges = max(0, int(charges_left) - 1)
-            attach.card_def.depths_weapon_charges = new_charges
-            if new_charges == 0:
-                events.append(Event(
-                    type=EventType.OBJECT_DESTROYED,
-                    payload={"object_id": equipment_id, "reason": "weapon_depleted"},
-                    source=o.id,
-                ))
-            break
-        return events
+        target_id = getattr(targets[0], "object_id", targets[0])
+        return [_damage_event(target_id, o.id, amount)] + spend_weapon_charge(o, state, weapon_name)
     return _effect
 
 
@@ -755,7 +687,7 @@ FORWARD_TORPEDO_TUBE = make_weapon(
     charges=3,
     granted_activated_abilities=[{
         "cost": "{1T}",
-        "effect_fn": _weapon_damage_effect(1),
+        "effect_fn": _weapon_damage_effect("Forward Torpedo Tube", 1),
         "description": "{1T}: deal 1 damage to a target Vessel",
         "targets_required": 1,
         "target_kind": "vessel",
@@ -764,41 +696,12 @@ FORWARD_TORPEDO_TUBE = make_weapon(
 )
 
 
-# Wire-Guided Spread: {1T}: deal 2 to target within 2 bands. 3 charges.
+# Wire-Guided Spread: {1T}: deal 2 to target within 2 bands. 3 charges. The
+# range is the "within 2 bands" target rule, which activate_ability checks
+# before the cost is paid.
 def _wire_guided_effect(o: GameObject, state: GameState, targets) -> list[Event]:
-    if not targets:
-        return []
-    t = targets[0]
-    target_id = getattr(t, "object_id", None) or t
-    target_obj = state.objects.get(target_id) if isinstance(target_id, str) else None
-    # Range gate: 2 bands. If we can't compute, pass-through (engine target
-    # filter already constrained the legal pick).
-    if target_obj is not None:
-        from src.engine.depths import depth_difference
-        own_band = getattr(o.state, "depth_band", None)
-        tgt_band = getattr(target_obj.state, "depth_band", None)
-        if own_band is not None and tgt_band is not None:
-            if depth_difference(own_band, tgt_band) > 2:
-                return []
-    events = [_damage_event(target_id, o.id, 2)]
-    # Decrement weapon charges (mirrors _weapon_damage_effect logic).
-    for attach_id in getattr(o.state, "attachments", []) or []:
-        attach = state.objects.get(attach_id)
-        if attach is None or attach.card_def is None:
-            continue
-        charges_left = getattr(attach.card_def, "depths_weapon_charges", None)
-        if charges_left is None:
-            continue
-        new_charges = max(0, int(charges_left) - 1)
-        attach.card_def.depths_weapon_charges = new_charges
-        if new_charges == 0:
-            events.append(Event(
-                type=EventType.OBJECT_DESTROYED,
-                payload={"object_id": attach.id, "reason": "weapon_depleted"},
-                source=o.id,
-            ))
-        break
-    return events
+    target_id = getattr(targets[0], "object_id", targets[0])
+    return [_damage_event(target_id, o.id, 2)] + spend_weapon_charge(o, state, "Wire-Guided Spread")
 
 
 WIRE_GUIDED_SPREAD = make_weapon(
@@ -810,7 +713,7 @@ WIRE_GUIDED_SPREAD = make_weapon(
         "effect_fn": _wire_guided_effect,
         "description": "{1T}: deal 2 to target Vessel within 2 bands",
         "targets_required": 1,
-        "target_kind": "vessel",
+        "target_kind": "within 2 bands",
     }],
     text="Equipped: {1T}: deal 2 to target Vessel within 2 bands.",
 )
@@ -878,55 +781,45 @@ DONITZ_RECALL = make_action(
 )
 
 
-# Loaded Tubes: target Submarine gets +3/+0 and homing EOT.
-# v1: target dispatch isn't fully wired through Action targeting yet — we
-# pick the player's first untapped Submarine to keep the code self-contained.
+def _your_submarines(state: GameState, controller: str) -> list[GameObject]:
+    bf = state.zones.get("battlefield")
+    return [
+        o for oid in (bf.objects if bf else [])
+        if (o := state.objects.get(oid)) is not None and o.controller == controller and _is_submarine(o)
+    ]
+
+
+# Loaded Tubes: target Submarine gets +3/+0 and Homing EOT (with no target
+# sent: your first Submarine).
 def loaded_tubes_effect(obj: GameObject, state: GameState) -> list[Event]:
-    battlefield = state.zones.get("battlefield")
-    if not battlefield:
-        return []
-    for oid in battlefield.objects:
-        o = state.objects.get(oid)
-        if o is None or o.controller != obj.controller or not _is_submarine(o):
-            continue
-        # Stash homing EOT.
-        setattr(o.state, "_temp_keywords_eot",
-                set(getattr(o.state, "_temp_keywords_eot", set())) | {"homing"})
-        return [_pt_mod_event(o.id, obj.id, power=3)]
-    return []
+    events = []
+    for o in card_targets(obj, state, _your_submarines(state, obj.controller)):
+        events.append(_pt_mod_event(o.id, obj.id, power=3))
+        events.append(_homing_until_end_of_turn(o.id, obj))
+    return events
 
 
 LOADED_TUBES = make_action(
     name="Loaded Tubes",
     cost="{1T}",
-    text="Target Submarine gets +3/+0 and homing EOT.",
+    text="Target Submarine gets +3/+0 and Homing EOT.",
     cast_effect_fn=loaded_tubes_effect,
+    target={"side": "any", "subtype": "Submarine"},
 )
 
 
-# Reload at Dock: untap target Submarine and remove all damage from it.
+# Reload at Dock: untap target Submarine and remove all damage from it (with
+# no target sent: your most damaged Submarine).
 def reload_at_dock_effect(obj: GameObject, state: GameState) -> list[Event]:
-    battlefield = state.zones.get("battlefield")
-    if not battlefield:
-        return []
-    # Pick the most-damaged Submarine you control — best deterministic fit
-    # for "target Submarine" in the absence of an interactive choice.
-    best = None
-    best_damage = -1
-    for oid in battlefield.objects:
-        o = state.objects.get(oid)
-        if o is None or o.controller != obj.controller or not _is_submarine(o):
-            continue
-        dmg = int(getattr(o.state, "damage", 0) or 0)
-        if dmg > best_damage:
-            best_damage = dmg
-            best = o
-    if best is None:
-        return []
-    best.state.damage = 0
-    best.state.tapped = False
-    best.state.attacking = False
-    return [_untap_event(best.id, obj.id)]
+    damaged_first = sorted(_your_submarines(state, obj.controller),
+                           key=lambda o: -int(getattr(o.state, "damage", 0) or 0))
+    events = []
+    for best in card_targets(obj, state, damaged_first):
+        best.state.damage = 0
+        best.state.tapped = False
+        best.state.attacking = False
+        events.append(_untap_event(best.id, obj.id))
+    return events
 
 
 RELOAD_AT_DOCK = make_action(
@@ -934,6 +827,7 @@ RELOAD_AT_DOCK = make_action(
     cost="{1T}",
     text="Untap target Submarine and remove all damage from it.",
     cast_effect_fn=reload_at_dock_effect,
+    target={"side": "any", "subtype": "Submarine"},
 )
 
 
@@ -941,19 +835,8 @@ RELOAD_AT_DOCK = make_action(
 # Wolfpack-1 EOT is a nuanced trigger; we implement the concrete benefit
 # (untap + the +1 power for the upcoming attack as if WOLFPACK 1 fired).
 def coordinated_strike_effect(obj: GameObject, state: GameState) -> list[Event]:
-    battlefield = state.zones.get("battlefield")
-    if not battlefield:
-        return []
-    picks: list[GameObject] = []
-    for oid in battlefield.objects:
-        if len(picks) >= 3:
-            break
-        o = state.objects.get(oid)
-        if o is None or o.controller != obj.controller or not _is_submarine(o):
-            continue
-        picks.append(o)
     events: list[Event] = []
-    for sub in picks:
+    for sub in card_targets(obj, state, _your_submarines(state, obj.controller)):
         sub.state.tapped = False
         sub.state.attacking = False
         events.append(_untap_event(sub.id, obj.id))
@@ -967,6 +850,7 @@ COORDINATED_STRIKE = make_action(
     cost="{3T}",
     text="Up to 3 target Submarines you control gain Wolfpack 1 EOT and untap.",
     cast_effect_fn=coordinated_strike_effect,
+    target={"side": "own", "subtype": "Submarine", "count": 3},
 )
 
 

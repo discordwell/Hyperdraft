@@ -33,8 +33,9 @@ import type { TurnEnd } from "./turn-end.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
 import { LanternItem, LanternStake } from "./lantern.tsx";
+import { Loss, outcomeOf, useOver } from "./outcome.tsx";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, END_W, HERO, SLOT, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, layoutOf, presentedHand } from "./table.tsx";
+import { BAR_H, END_W, HERO, SLOT, encounterOf, enemyId, enemyPlate, faceOf, habitLine, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -233,6 +234,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const [peek, setPeek] = useState<number | null>(null);
   const touched = useRef(false);
   const dragged = useSyncExternalStore(drags.subscribe, draggedFromHand, draggedFromHand);
+  const over = useOver();
   const dress = props.dress ?? null;
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
@@ -249,6 +251,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The card held now, by a drag or picked up by a press: everywhere it can be played is ringed while it is.
   const heldUid = dragged ?? aim;
   const heldFor = heldUid === null ? [] : playsOf(m.legal, heldUid);
+  // What the play in hand would do: where the card is dragged now, on the stage it was picked up for, or under the pointer if it needs no foe.
+  const tried = outcomeOf(m.obs, dragged !== null ? playAt(heldFor, over) : (aimStage ?? (peek === null ? null : (playsOf(m.legal, peek).find((k) => k.target === null)?.key ?? null))));
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
   const held = presentedHand(m)!;
@@ -293,7 +297,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar
-        style={{ ...at(l.bar) }}
+        style={{ ...at(l.bar), background: "linear-gradient(to bottom, #040b1af2, #040b1acc)", borderColor: "#7fc4cc3d" }}
         middle={<span>{enc.case.name}</span>}
         left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />}
         right={
@@ -310,27 +314,37 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <div data-drop="stage" aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       {aimStage !== null ? <PlayHere card={aimName} actionKey={aimStage} rect={l.stage} /> : heldFor.some((k) => k.target === null) && <PlayRing rect={l.stage} />}
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={hero.plate} />
+      {tried !== null && <Loss at={hero} n={tried.you} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
         const key = aimKeys.find((k) => k.target === e.uid)?.key ?? null;
         const ringed = heldFor.some((k) => k.target === e.uid);
-        const plate = enemyPlate(e, v, enc.intentsHidden);
+        const plate = enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid));
+        const would = tried ?? outcomeOf(m.obs, key);
+        const taken = would?.foes[e.uid];
+        // Its move as the play would leave it, ringed like the card's targets where it is not the move it has now.
+        const next = would?.next[e.uid];
+        const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden);
+        const turns = JSON.stringify(then) !== JSON.stringify(plate.intent);
         const dropRect: Rect = { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y };
         return (
           <div key={e.uid}>
             <div data-drop={enemyId(e.uid)} aria-hidden="true" style={{ ...at(dropRect), pointerEvents: "none" }} />
             {key !== null && <AimAt card={aimName} target={e.name} actionKey={key} rect={dropRect} />}
-            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            <IntentRow figure={plate.figure} intent={then} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} style={ringed ? AIMED_LOOK : undefined} />
+            {taken !== undefined && <Loss at={f} n={taken.lost} falls={taken.falls} />}
           </div>
         );
       })}
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
+      {/* The hand lies over the sea on a shade of its own, dark enough under every word that no light beneath reaches it. */}
+      {dress === null && <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop - 34, bottom: 0, background: "linear-gradient(to bottom, #040b1a00, #040b1ab3 40px, #040b1ad9 74px, #040b1af5)", pointerEvents: "none" }} />}
       <div
         data-region="band"
         style={
           dress === null
-            ? { position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }
+            ? { position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0 }
             : { position: "absolute", left: l.window.x, width: l.window.w, top: l.bandTop, height: l.window.y + l.window.h - l.bandTop, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }
         }
       >

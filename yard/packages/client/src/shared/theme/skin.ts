@@ -253,7 +253,7 @@ export type Skin = {
     readonly inspect: number;
     readonly dialog: number;
     /**
-     * The open tooltip, over every surface a tooltip's anchor can stand on: a dialog and a card's peek above it.
+     * The open tooltip, over every surface a tooltip's anchor can stand on: a dialog above it.
      * Regression (scry look, defect 2, 2026-12-06): at `inspect` the scry panel's own tooltips drew under the panel.
      */
     readonly tip: number;
@@ -293,3 +293,6 @@ export function withAlpha(hex: string, a: number): string {
 export function pixiColor(hex: string): number {
   return Number.parseInt(hex.slice(1), 16);
 }
+
+/** Light on a floor, from its middle to its edge, where it is gone: white, so the stage tints it (stage/actors.ts). */
+export const SOFT_LIGHT: readonly (readonly [number, string])[] = [[0, "#FFFFFF"], [0.45, "#FFFFFFD0"], [1, "#FFFFFF00"]];

@@ -29,17 +29,17 @@ describe("parseFlags --game", () => {
   it("refuses an unknown game with the known ones, and two games in one command", () => {
     expect(() => parseFlags(["--game", "no-such-game"])).toThrow(`no game 'no-such-game'; the games are ${gameIds().join(", ")}`);
     // sim:ab's arm parse: the shared flags, then the arm's.
-    expect(() => parseFlags(["--game", "anchor", "--bot", "t2", "--game", "probe"])).toThrow("--game is given twice: anchor, probe");
+    expect(() => parseFlags(["--game", "stub", "--bot", "t2", "--game", "probe"])).toThrow("--game is given twice: stub, probe");
   });
 
   it("refuses a paired command whose arms play two games", () => {
-    expect(() => oneGame([parseFlags([]), parseFlags(["--game", "anchor"])])).toThrow("the arms play different games (four-dollars, anchor)");
-    expect(() => oneGame([parseFlags(["--game", "anchor"]), parseFlags(["--game", "anchor", "--hard"])])).not.toThrow();
+    expect(() => oneGame([parseFlags([]), parseFlags(["--game", "stub"])])).toThrow("the arms play different games (four-dollars, stub)");
+    expect(() => oneGame([parseFlags(["--game", "stub"]), parseFlags(["--game", "stub", "--hard"])])).not.toThrow();
   });
 
   it("names another game in a label, and leaves the first game's labels as they were", () => {
     expect(describeSpec(parseFlags(["--skill", "expert"]))).toBe("expert: t2 boss-c3=4,6,4");
-    expect(describeSpec(parseFlags(["--skill", "expert", "--game", "anchor"]))).toBe("game=anchor expert: t2 boss-c3=4,6,4");
+    expect(describeSpec(parseFlags(["--skill", "expert", "--game", "stub"]))).toBe("game=stub expert: t2 boss-c3=4,6,4");
   });
 });
 

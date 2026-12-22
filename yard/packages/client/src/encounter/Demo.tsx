@@ -1,10 +1,10 @@
 // The first fight shows how to play before a word is said (BUILD-WORDS W7, 2026-12-09; first-run.new.md screen 11):
-// once a profile, as the first hand is dealt, a pale card rises from the hand and slides onto the lit step, its symbols
-// light the step's, and the card is spent; a second pale card goes to an enemy and his number drops; the waiting
-// figure's «1», the turns until he comes in, is lit last. Only then do the pencil notes show (Margin.tsx), and they say
-// what the board has just shown in one sentence each. Nothing is played: the pale cards are pictures of real cards in
-// the hand, the drop is the engine's own preview of that card on that enemy, and any press ends the showing at once.
-// A profile that learned the fight from the notes before the words build ("step" taught) has seen enough of it.
+// once a profile, as the first hand is dealt, a pale card rises from the hand and slides under the lit step, so both
+// symbols are seen at once and match, and the card is spent into it; a second pale card goes to an enemy and his number
+// drops; the waiting figure's «1», the turns until he comes in, is lit last. Only then do the pencil notes show
+// (Margin.tsx), and they say what the board has just shown in one sentence each. Nothing is played: the pale
+// cards are pictures of real cards in the hand, the drop is the engine's own preview of that card on that enemy, and any
+// press ends the showing at once. A profile that learned the fight from the notes before the words build ("step" taught) has seen enough of it.
 
 import type { CardSymbol } from "@yard/core";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -18,16 +18,28 @@ import { hpCuts } from "./targeting.ts";
 /** The showing's beats, in ms from its start: card A rises, slides, lights the step, is spent; card B rises, goes, drops the number; the «1» is lit. */
 export const DEMO_BEATS = { aRise: 400, aSlide: 1300, aLight: 2000, aSpent: 2400, bRise: 2800, bSlide: 3700, bDrop: 4700, bGone: 5000, wait: 6200 } as const;
 
-type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 type Plan = {
-  /** The card that fills the step, its symbols, where it sits in the hand, and the open step's tile. */
-  readonly a: { readonly symbols: readonly CardSymbol[]; readonly from: Box; readonly to: Box } | null;
+  /** The card that fills the step, its symbols, where it sits in the hand, where it stops, and the open step's tile. */
+  readonly a: { readonly symbols: readonly CardSymbol[]; readonly from: Box; readonly rest: Box; readonly tile: Box } | null;
   /** The card that hits, where it sits, the enemy's plate and its HP now and after the card. */
   readonly b: { readonly symbols: readonly CardSymbol[]; readonly from: Box; readonly to: Box; readonly hp: Box; readonly now: number; readonly after: number } | null;
   /** The waiting figure's chip, «1» on it. */
   readonly wait: Box | null;
 };
+
+/**
+ * Where the pale card stops: hung from the foot of the step's tile, no wider than it, and below any other tile there. It
+ * stood on the tile, so what it matched was hidden, and on a phone, where a card is a wide tab, the next tile with it.
+ */
+export function underTile(card: Box, tile: Box, tiles: readonly Box[]): Box {
+  const h = tile.h * 1.1;
+  const w = Math.min((card.w / card.h) * h, tile.w);
+  const x = tile.x + (tile.w - w) / 2;
+  const foot = Math.max(tile.y + tile.h, ...tiles.filter((t) => t.x < x + w && t.x + t.w > x).map((t) => t.y + t.h));
+  return { x, y: foot + 10, w, h };
+}
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -47,8 +59,9 @@ function planOf(root: HTMLElement, m: EncounterModel, session: ReturnType<Return
   const faces = m.hand.map((h) => ({ uid: h.uid, face: m.faceOf(h.uid) }));
   const fits = faces.find((f) => f.face !== null && f.face.symbols.some((s) => accepts.has(s)));
   const aFrom = fits === undefined ? null : box(root.querySelector(`[data-hand-uid="${fits.uid}"]`));
-  const aTo = box(tile);
-  const a = fits !== undefined && aFrom !== null && aTo !== null ? { symbols: fits.face!.symbols, from: aFrom, to: aTo } : null;
+  const aTile = box(tile);
+  const tiles = [...root.querySelectorAll("[data-step-key]")].flatMap((e) => box(e) ?? []);
+  const a = fits !== undefined && aFrom !== null && aTile !== null ? { symbols: fits.face!.symbols, from: aFrom, rest: underTile(aFrom, aTile, tiles), tile: aTile } : null;
   // The other card: the first in the hand that plays on an enemy, and what the engine says it leaves him.
   let b: Plan["b"] = null;
   for (const f of faces) {
@@ -68,7 +81,7 @@ function planOf(root: HTMLElement, m: EncounterModel, session: ReturnType<Return
 }
 
 /** A pale card: the card's shape in paper, its symbols on it. */
-function Ghost(props: { readonly symbols: readonly CardSymbol[]; readonly at: Box; readonly scale: number; readonly opacity: number; readonly lit: boolean }) {
+function Ghost(props: { readonly symbols: readonly CardSymbol[]; readonly at: Box; readonly scale: number; readonly opacity: number }) {
   const { at } = props;
   return (
     <div
@@ -81,22 +94,22 @@ function Ghost(props: { readonly symbols: readonly CardSymbol[]; readonly at: Bo
         width: at.w,
         height: at.h,
         transform: `scale(${props.scale})`,
-        transformOrigin: "50% 50%",
+        transformOrigin: "50% 0",
         opacity: props.opacity,
         borderRadius: "var(--radius)",
-        background: "color-mix(in srgb, var(--paper) 92%, transparent)",
+        background: "var(--paper)",
         border: "3px dashed var(--on-paper)",
         boxShadow: "0 8px 24px color-mix(in srgb, var(--ink) 45%, transparent)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         gap: 6,
-        color: props.lit ? "var(--spot)" : "var(--on-paper)",
+        color: "var(--on-paper)",
         pointerEvents: "none",
       }}
     >
       {props.symbols.map((s, i) => (
-        <Sym key={i} name={CARD_SYMBOL[s]} size={Math.min(at.w * 0.38, 48)} />
+        <Sym key={i} name={CARD_SYMBOL[s]} size={Math.min(at.w * 0.38, (at.w * 0.8) / props.symbols.length, 48)} />
       ))}
     </div>
   );
@@ -168,15 +181,10 @@ export function FirstFightDemo(props: { readonly m: EncounterModel; readonly red
   const lift = 46;
   const aBox = (): Box | null => {
     if (p?.a == null) return null;
-    const { from, to } = p.a;
+    const { from, rest } = p.a;
     const rise = span(t, 0, DEMO_BEATS.aRise);
     const slide = span(t, DEMO_BEATS.aRise, DEMO_BEATS.aSlide);
-    // Over the tile, the card at the tile's height, its middle on the tile's middle.
-    const h = lerp(from.h, to.h * 1.25, slide);
-    const w = (from.w / from.h) * h;
-    const cx = lerp(from.x + from.w / 2, to.x + to.w / 2, slide);
-    const cy = lerp(from.y + from.h / 2 - lift * rise, to.y + to.h / 2, slide);
-    return { x: cx - w / 2, y: cy - h / 2, w, h };
+    return { x: lerp(from.x, rest.x, slide), y: lerp(from.y - lift * rise, rest.y, slide), w: lerp(from.w, rest.w, slide), h: lerp(from.h, rest.h, slide) };
   };
   const bBox = (): Box | null => {
     if (p?.b == null) return null;
@@ -199,10 +207,10 @@ export function FirstFightDemo(props: { readonly m: EncounterModel; readonly red
   return (
     <div ref={ref} data-region="demo" data-demo-t={Math.round(t)} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
       {p?.a != null && lit && (
-        <div data-demo-lit="true" style={{ position: "absolute", left: p.a.to.x - 4, top: p.a.to.y - 4, width: p.a.to.w + 8, height: p.a.to.h + 8, borderRadius: 10, boxShadow: "0 0 0 3px var(--spot), 0 0 18px 6px color-mix(in srgb, var(--spot) 70%, transparent)" }} />
+        <div data-demo-lit="true" style={{ position: "absolute", left: p.a.tile.x - 4, top: p.a.tile.y - 4, width: p.a.tile.w + 8, height: p.a.tile.h + 8, borderRadius: 10, boxShadow: "0 0 0 3px var(--spot), 0 0 18px 6px color-mix(in srgb, var(--spot) 70%, transparent)" }} />
       )}
-      {a !== null && p?.a != null && <Ghost symbols={p.a.symbols} at={a} scale={1 - 0.6 * aSpent} opacity={0.92 * (1 - aSpent)} lit={lit} />}
-      {b !== null && p?.b != null && <Ghost symbols={p.b.symbols} at={b} scale={1} opacity={0.92 * (1 - span(t, DEMO_BEATS.bDrop, DEMO_BEATS.bGone))} lit={false} />}
+      {a !== null && p?.a != null && <Ghost symbols={p.a.symbols} at={a} scale={1 - 0.6 * aSpent} opacity={1 - aSpent} />}
+      {b !== null && p?.b != null && <Ghost symbols={p.b.symbols} at={b} scale={1} opacity={1 - span(t, DEMO_BEATS.bDrop, DEMO_BEATS.bGone)} />}
       {p?.b != null && t >= DEMO_BEATS.bSlide && t < DEMO_BEATS.wait && hpShown !== null && (
         <span data-demo-hp={hpShown} className="display" style={{ position: "absolute", left: p.b.hp.x - 6, top: p.b.hp.y - 4, minWidth: p.b.hp.w + 12, height: p.b.hp.h + 8, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--paper)", color: "var(--hot)", borderRadius: 6, fontSize: p.b.hp.h * 1.05, boxShadow: "0 0 0 2px var(--hot)" }}>
           {hpShown}

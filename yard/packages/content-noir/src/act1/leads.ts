@@ -12,7 +12,7 @@
 
 import type { LeadDef } from "@yard/core";
 import { leadId } from "@yard/core";
-import { FIRE_UNANSWERED, LETTER_BURNED, RAGMAN_PAYING, WORD_OUT } from "../flags.ts";
+import { FIRE_UNANSWERED, LETTER_BURNED, RAGMAN_PAYING, WORD_OUT } from "./flags.ts";
 import { WINE_CELLAR } from "./wine-cellar.ts";
 import { A1_4, A1_5, ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, CLEAN_HANDS, GRAY_HOMBURG, NINTH_STREET, SORKIN, TAR_STREET, TWELVE_DOLLARS, WATER_TOWER } from "./cases.ts";
 import { THE_JUNGLE_UNDER_THE_VIADUCT } from "./spine.ts";
@@ -90,24 +90,24 @@ export const act1Leads: readonly LeadDef[] = [
   {
     id: A1_7, act: 1, kind: "pool", title: "Smoke Over Tar Street",
     lifespan: 2,
-    cold: { cold: "consequence", flag: FIRE_UNANSWERED, says: "The Jungle Under the Viaduct gets one more enemy." },
+    cold: { cold: "consequence", flag: FIRE_UNANSWERED, says: "One of the men who set it turns up at a big case later." },
     target: { kind: "case", case: TAR_STREET }, reads: [],
   },
 
   // --- Elites (story A1-9 to A1-11).
   {
     id: A1_9, act: 1, kind: "elite", title: "Big Sal's Back Office",
-    lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: BIG_SAL_OFFICE }, reads: [],
+    lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: BIG_SAL_OFFICE }, reads: [RAGMAN_PAYING],
   },
   {
     // Story. The late elite.
     id: A1_10, act: 1, kind: "elite", title: "Twelve Dollars and a Watch",
-    lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: TWELVE_DOLLARS }, reads: [],
+    lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: TWELVE_DOLLARS }, reads: [RAGMAN_PAYING],
   },
   {
     // Story. The Hard-only elite.
     id: A1_11, act: 1, kind: "elite", title: "The School on Cable Street",
-    lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CABLE_STREET_SCHOOL }, reads: [],
+    lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: CABLE_STREET_SCHOOL }, reads: CALENDAR,
   },
 
   // --- Second texts for the pool cases, written in story section 8's voice.

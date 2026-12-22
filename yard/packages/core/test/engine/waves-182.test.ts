@@ -58,11 +58,12 @@ function fightOnly(kase: string, cap: number, g: Game = game): { readonly state:
 
 describe("rule 182: an elite's or boss's last wave comes in again a bounded number of times", () => {
   // The Spur, the boss this ran on at first, went with C10 (Her Mark 4c): the boss is the Ashworth House, one case a kit.
-  it(`ashworths_mirrors: a deck that can only fight passes the case once the last wave has come back ${LAST_WAVE_AGAIN} times`, () => {
-    const { state, again } = fightOnly("ashworths_mirrors", 2000);
+  // Act 3's people get up again (engine/down.ts), so its rooms go quiet and are never cleared: an Act 2 elite stands for the rule.
+  it(`the_deacons_furnace: a deck that can only fight passes the case once the last wave has come back ${LAST_WAVE_AGAIN} times`, () => {
+    const { state, again } = fightOnly("the_deacons_furnace", 2000);
     expect(state.screen.screen).not.toBe("encounter");
     expect(again).toBe(LAST_WAVE_AGAIN);
-    expect(state.run.lastEncounter).toMatchObject({ case: "ashworths_mirrors", result: "victory", way: "passed" });
+    expect(state.run.lastEncounter).toMatchObject({ case: "the_deacons_furnace", result: "victory", way: "passed" });
   });
 
   it("the_ashworth_house_bell_candle_chant: a deck that can only fight is bled out by the glass before the bound, the fight over all the same", () => {
@@ -76,36 +77,36 @@ describe("rule 182: an elite's or boss's last wave comes in again a bounded numb
 });
 
 describe("rule 182's growth, the first game's (Her Mark 5): what repeats with no step filled costs more", () => {
-  const guest = enemyDef(grown.content, enemyId("guest_from_below")).hp;
+  const man = enemyDef(grown.content, enemyId("torpedo")).hp;
   const { lastWaveGrows } = grown.content.tuning;
 
   it("the game states it: 2 Grit and half again the health a return in a row", () => {
     expect(lastWaveGrows).toEqual({ grit: 2, healthBps: 15000 });
   });
 
-  it("at Ashworth's Mirrors, a deck that only fights meets each return in a row with 2 more Grit and half again the health, and the fight ends before the bound", () => {
-    const { state, again, returns } = fightOnly("ashworths_mirrors", 4000, grown);
+  it("at The Deacon's Furnace, a deck that only fights meets each return in a row with 2 more Grit and half again the health, and the fight ends before the bound", () => {
+    const { state, again, returns } = fightOnly("the_deacons_furnace", 4000, grown);
     // The k-th return with nothing filled since the wave first came (k from 1; the check, 2026-12-12: the first return
-    // came as the wave first came, where the rule's words grow it): each Guest at its health x 1.5^k, with 2k Grit.
+    // came as the wave first came, where the rule's words grow it): each man at his health x 1.5^k, with 2k Grit.
     returns.slice(0, 6).forEach((r, i) => {
       const k = i + 1;
       const hps = r.flatMap((e) => (e.e === "arrived" ? [e.hp] : []));
       const grit = r.flatMap((e) => (e.e === "status" ? [e.after] : []));
-      expect(hps).toEqual([grownHealth(guest, 15000, k), grownHealth(guest, 15000, k)]);
+      expect(hps).toEqual([grownHealth(man, 15000, k), grownHealth(man, 15000, k)]);
       expect(grit).toEqual([2 * k, 2 * k]);
     });
     expect(grownHealth(26, 15000, 3)).toBe(87);
-    // The returns outgrow a deck that only fights: the Guests live through its turn, strike with their Grit, and the
+    // The returns outgrow a deck that only fights: the men live through its turn, strike with their Grit, and the
     // fight ends, here with the player beaten, long before the 40 returns that would pass it.
     expect(again).toBeLessThan(LAST_WAVE_AGAIN);
     expect(state.screen.screen).toBe("over");
-    expect(state.run.lastEncounter).toMatchObject({ case: "ashworths_mirrors", result: "loss" });
+    expect(state.run.lastEncounter).toMatchObject({ case: "the_deacons_furnace", result: "loss" });
   });
 
   it("a step filled between two returns puts the next one back as the wave first came", () => {
     // Grind three returns, then fill a step by hand and clear the room once more.
     let state = buildExampleState(grown, {
-      case: caseId("ashworths_mirrors"), difficulty: "regular", hp: 70, gold: 99,
+      case: caseId("the_deacons_furnace"), difficulty: "regular", hp: 70, gold: 99,
       deck: Array.from({ length: 10 }, (_, i) => ({ label: `c${i + 1}`, card: WIPE, upgraded: false })),
       relics: [], flags: [], shuffles: [], picks: [], enemies: {},
     });
@@ -128,13 +129,13 @@ describe("rule 182's growth, the first game's (Her Mark 5): what repeats with no
     };
     let r = comesAgain(state);
     for (let k = 1; k <= 2; k++) r = comesAgain(r.state);
-    expect(r.arrived).toEqual([grownHealth(guest, 15000, 3), grownHealth(guest, 15000, 3)]);
+    expect(r.arrived).toEqual([grownHealth(man, 15000, 3), grownHealth(man, 15000, 3)]);
     state = structuredClone(r.state);
     if (state.screen.screen !== "encounter") throw new Error("not in the fight");
     // Mark the first open step filled, as a spend would: the case has moved since the last return.
     const open = state.screen.enc.progress.beats.flatMap((b) => b.steps).find((x) => !x.filled)!;
     open.filled = true;
     r = comesAgain(state);
-    expect(r.arrived).toEqual([guest, guest]);
+    expect(r.arrived).toEqual([man, man]);
   });
 });

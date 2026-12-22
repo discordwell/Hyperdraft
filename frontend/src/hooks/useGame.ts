@@ -4,8 +4,8 @@
  * High-level hook for game interactions, combining store and socket functionality.
  */
 
-import { useCallback, useMemo, useEffect, useRef } from 'react';
-import { useGameStore } from '../stores/gameStore';
+import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
+import { combatChoiceOf, useGameStore } from '../stores/gameStore';
 import { useSocket } from './useSocket';
 import { matchAPI } from '../services/api';
 import type { LegalActionData, ActionType } from '../types';
@@ -23,15 +23,13 @@ export function useGame() {
     ui,
     selectCard,
     selectAction,
-    toggleAttacker,
-    setBlocker,
-    clearCombatSelections,
+    combatClick,
+    combatSelection,
     buildActionRequest,
     setLoading,
     setError,
     getMyBattlefield,
     getOpponentBattlefield,
-    getOpponentId,
     isMyTurn,
     canAct,
     hasActionsOtherThanPass,
@@ -42,8 +40,11 @@ export function useGame() {
     checkAutoPassConditions,
   } = store;
 
-  // Track if we're currently auto-passing to prevent loops
-  const autoPassingRef = useRef(false);
+  // A pass answers the prompt on screen, so only one is on its way at a time: a second one sent before the first is
+  // answered would be taken for the prompt after it, the person's own main phase included.
+  const passing = useRef(false);
+  // Counts answered auto-passes: the state may have moved while one was on its way, so the effect below looks again.
+  const [autoPasses, setAutoPasses] = useState(0);
 
   // Initialize socket connection
   const { isConnected } = useSocket({
@@ -89,7 +90,8 @@ export function useGame() {
 
   // Pass priority
   const pass = useCallback(async (isAutoPass = false) => {
-    if (!playerId || !matchId) return;
+    if (!playerId || !matchId || passing.current) return;
+    passing.current = true;
 
     // Don't show UI updates for auto-pass
     if (!isAutoPass) {
@@ -119,12 +121,17 @@ export function useGame() {
       if (result.success && result.new_state) {
         store.setGameState(result.new_state);
       } else if (!result.success) {
-        setError(result.message);
+        // The person did not send an auto-pass, so its refusal is no news to them: read where the game stands.
+        if (isAutoPass) store.setGameState(await matchAPI.getState(matchId, playerId));
+        else setError(result.message);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to pass');
     } finally {
-      if (!isAutoPass) {
+      passing.current = false;
+      if (isAutoPass) {
+        setAutoPasses((n) => n + 1);
+      } else {
         setLoading(false);
         selectAction(null);
       }
@@ -133,36 +140,28 @@ export function useGame() {
 
   // Auto-pass effect: when game state changes and we have priority, check if we should auto-pass
   useEffect(() => {
-    // Don't auto-pass if we're already processing one or not connected
-    if (autoPassingRef.current || !gameState || !playerId) return;
+    // Not while a pass is on its way, nor before the first state
+    if (passing.current || !gameState || !playerId) return;
 
     // Check if it's our turn to act
     if (gameState.priority_player !== playerId) return;
 
     // Check if we should auto-pass
-    const { shouldPass, reason } = checkAutoPassConditions();
+    const { shouldPass } = checkAutoPassConditions();
 
     if (shouldPass) {
-      autoPassingRef.current = true;
-
       // Small delay to prevent UI flicker and allow state to settle
-      const timer = setTimeout(async () => {
-        try {
-          await pass(true); // Pass with isAutoPass = true
-        } finally {
-          autoPassingRef.current = false;
-        }
-      }, 50);
-
-      return () => {
-        clearTimeout(timer);
-        autoPassingRef.current = false;
-      };
-    } else if (reason && ui.autoPassMode !== 'off' && ui.autoPassMode !== 'no_actions') {
-      // Update the UI with why auto-pass stopped (only for explicit auto-pass modes)
-      store.setError(null); // Clear any previous error
+      const timer = setTimeout(() => void pass(true), 50);
+      return () => clearTimeout(timer);
     }
-  }, [gameState, playerId, checkAutoPassConditions, pass, ui.autoPassMode, store]);
+
+    // "Pass until end of turn" is over once a later turn has begun. Any other
+    // stop leaves the store alone: this effect runs on every store change, so a
+    // write here that does not end the mode would run it again without end.
+    if (ui.autoPassMode === 'end_of_turn' && ui.autoPassUntilTurn !== null && gameState.turn_number > ui.autoPassUntilTurn) {
+      cancelAutoPass();
+    }
+  }, [autoPasses, gameState, playerId, checkAutoPassConditions, pass, ui.autoPassMode, ui.autoPassUntilTurn, cancelAutoPass, store]);
 
   // Cast a spell from hand
   const castSpell = useCallback(
@@ -231,28 +230,12 @@ export function useGame() {
     };
   }, [gameState]);
 
-  // Combat helpers
-  const isInCombat = useMemo(() => {
-    return gameState?.phase === 'COMBAT';
-  }, [gameState]);
-
-  const canDeclareAttackers = useMemo(() => {
-    return (
-      isInCombat &&
-      gameState?.step === 'DECLARE_ATTACKERS' &&
-      isMyTurn() &&
-      canAct()
-    );
-  }, [isInCombat, gameState, isMyTurn, canAct]);
-
-  const canDeclareBlockers = useMemo(() => {
-    return (
-      isInCombat &&
-      gameState?.step === 'DECLARE_BLOCKERS' &&
-      !isMyTurn() &&
-      canAct()
-    );
-  }, [isInCombat, gameState, isMyTurn, canAct]);
+  // Combat: the board is in attack (block) mode while the person's
+  // declare_attackers (declare_blockers) choice is open, whatever the step.
+  const combatChoice = useMemo(
+    () => (isSpectator ? null : combatChoiceOf(gameState, playerId)),
+    [gameState, playerId, isSpectator],
+  );
 
   return {
     // State
@@ -274,9 +257,9 @@ export function useGame() {
     selectAction,
 
     // Combat
-    toggleAttacker,
-    setBlocker,
-    clearCombatSelections,
+    combatChoice,
+    combatClick,
+    combatSelection,
 
     // Auto-pass
     setAutoPassMode,
@@ -289,14 +272,10 @@ export function useGame() {
     canCast,
     canPlayLand,
     availableActions,
-    isInCombat,
-    canDeclareAttackers,
-    canDeclareBlockers,
     isMyTurn,
     canAct,
     getMyBattlefield,
     getOpponentBattlefield,
-    getOpponentId,
 
     // UI state
     setLoading,

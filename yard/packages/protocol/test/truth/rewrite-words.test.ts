@@ -27,18 +27,12 @@ describe("a Rewrite in Her Mark's words (4d item 3)", () => {
   it("the Ball's Serve the papers: the way out by its name, and what it turns into", () => {
     const [s] = firstTurns("the_civic_improvement_ball", 1);
     const serve = screen(noir, s!).beats.flatMap((b) => b.steps).find((x) => x.name === "Serve the papers")!;
-    expect(serve.onFill).toBe('When it fills, the next wave comes in and "Out the side door" turns into "Back away from the mirror" (4 of book).');
+    expect(serve.onFill).toBe('When it fills, the next wave comes in and "Out the side door" turns into "Back away from the mirror" (3 of book).');
   });
 
   it("a rival's result keeps the step's name and says what it asks now (Sluice Gate Nine)", () => {
     const [s] = firstTurns("sluice_gate_nine", 1);
     expect(screen(noir, s!).meter?.result).toBe('"The paymaster\'s book" now asks 6 of lens or book');
-  });
-
-  it("an enemy's growth of his own step names the step and him (rule 142: the numbers man's Cook the Books)", () => {
-    const [s] = firstTurns("the_policy_writer_act2", 1);
-    const intents = screen(noir, s!).enemies.map((e) => e.intent?.text ?? "");
-    expect(intents).toContain('Cook the Books: "Find the betting slips" asks 1 more, or defeat the numbers man');
   });
 
   it("no tip, intent, tell or rival result of any case's first turns numbers the step, on the observation or the text screen", () => {

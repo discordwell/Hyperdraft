@@ -36,8 +36,8 @@ export type CardAct = {
 /** How long a whole act runs, and how far in its blow lands, the moment the card's first effect shows (ms at Normal). */
 export const ACT_MS = 640;
 export const ACT_LEAD = 320;
-/** How long he chases what ran in, home behind it. */
-export const CHASE_MS = 640;
+/** How long he chases what ran in, home behind it: its own run (at most 900, the shell's `walkMs`), and he is home with it. */
+export const CHASE_MS = 900;
 
 /** A card's own act, by its key (mechanics/cage/pool). */
 export const ACTS: Readonly<Record<string, CardAct>> = {
@@ -78,9 +78,9 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   short_circuit: { motion: "weld", hand: "plug", stand: "behind" },
   free_samples: { motion: "gift", hand: "tray", stand: "end", fly: "crumbs" },
   got_you: { motion: "tiptoe", hand: "grabber" },
-  there_there: { motion: "hug", hand: "teddy" },
+  there_there: { motion: "hug", hand: "teddy", stand: "cage" },
   lose_count: { motion: "read", hand: "abacus", stand: "front" },
-  cut_to_black: { motion: "lights", hand: "clapper", stand: "behind", fly: "dark" },
+  cut_to_black: { motion: "lights", hand: "clapper", stand: "end", fly: "dark" },
   tally_marks: { motion: "weld", hand: "chalk", fly: "crumbs" },
   final_round: { motion: "bang", hand: "ring_bell", fly: "rings" },
   trick_or_treat: { motion: "pounce", hand: "pumpkin", stand: "end" },
@@ -217,8 +217,13 @@ const OWN: Readonly<Record<string, CardAct>> = {
 export const CHASE = "act:chase";
 export const DOOR = "act:door";
 
+/** After a card's name in a pose beat: what he did makes a thing run in, so he stays by it until it does, and chases it. */
+const STAYS = "+stays";
+export const staying = (card: string): string => card + STAYS;
+export const stays = (name: string): boolean => name.endsWith(STAYS);
+
 /** A card's key in the pool: its id without the pack's prefix. */
-export const keyOf = (card: string): string => card.replace(/^beast_/, "");
+export const keyOf = (card: string): string => card.replace(/^beast_/, "").replace(STAYS, "");
 
 /** Whether he goes to a thing for it: the one the card aims at, or the last of the room's. */
 export const goesTo = (row: CardAct): boolean => { const stand = row.stand ?? MOTIONS[row.motion].stand; return stand !== "home" && stand !== "cage" && stand !== "door"; };

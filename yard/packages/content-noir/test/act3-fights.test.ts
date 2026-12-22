@@ -1,0 +1,318 @@
+// Act 3's fights (docs/yard/four-dollars/fights.md): the act's own rule, people who get up again, as a player meets it.
+
+import { describe, expect, it } from "vitest";
+import type { CardDef, FlagId, Game, GameState, RelicId } from "@yard/core";
+import { buildExampleState, cardId, caseId, legalAction, observe, step } from "@yard/core";
+import { PAY_BOOK, STRAND_DOWN } from "../src/act3/flags.ts";
+import { LT_STRAND, MRS_SABO } from "../src/favors.ts";
+import { noir } from "../src/index.ts";
+
+const face = (amount: number, target: "allEnemies" | "chosen") => ({ cost: 0, keywords: [], effect: [{ op: "damage", amount, times: 1, target: { sel: target } }] });
+const card = (id: string, symbols: string[], f: ReturnType<typeof face>) => ({ id: cardId(id), name: id, rarity: "common", archetype: "neutral", type: "attack", symbols, base: f, upgraded: f }) as unknown as CardDef;
+const SWEEP = card("test_sweep", ["key", "lens"], face(900, "allEnemies"));
+/** Puts one man down; pitched, a word or a line in a book. */
+const PUNCH = card("test_punch", ["lips", "book"], face(60, "chosen"));
+/** Costs two, hits for nine, and covers you for five. */
+const HEAVY = card("test_heavy", ["boot"], { cost: 2, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: 5 }] } as unknown as ReturnType<typeof face>);
+/** Neither hits nor covers. */
+const NOTHING = card("test_nothing", ["book"], { cost: 0, keywords: [], effect: [{ op: "gainGrit", n: 1 }] } as unknown as ReturnType<typeof face>);
+const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [NOTHING.id]: NOTHING } } };
+
+const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = []): GameState =>
+  buildExampleState(game, { case: caseId(id), difficulty: "regular", act: 3, hp, gold: 0, deck: Array.from({ length: 20 }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
+const act = (s: GameState, key: string): GameState => {
+  const l = legalAction(game, s, key);
+  if (l === null) throw new Error(`${key} is not legal`);
+  const r = step(game, s, l.action);
+  if (!r.ok) throw new Error(key);
+  return r.state;
+};
+const punch = (s: GameState, uid: number): GameState => act(s, `play:${seen(s).hand[0]!.uid}:e${uid}`);
+/** The turn ended with so many of the hand pitched. */
+const pitch = (s: GameState, n: number): GameState => act(s, `endTurn:${seen(s).hand.slice(0, n).map((c) => c.uid).sort((a, b) => a - b).join(",")}`);
+const sweep = (s: GameState): GameState => act(s, `play:${seen(s).hand[0]!.uid}`);
+const seen = (s: GameState) => {
+  const v = observe(game, s).screen;
+  if (v.view !== "encounter") throw new Error("the fight is over");
+  return v;
+};
+
+describe("people who get up again", () => {
+  it("lie still for your next two turns, then stand at their old places with half their health, and swing at the end of that turn", () => {
+    let s = sweep(start("stop_press"));
+    const before = seen(s);
+    expect(before.enemies).toEqual([]);
+    expect(before.down?.map((d) => [d.name, d.up, d.hp])).toEqual([["Usher", 4, 23], ["Usher", 4, 23]]);
+    for (let t = 2; t <= 3; t++) {
+      s = act(s, "endTurn:");
+      expect(seen(s).turn).toBe(t);
+      expect(seen(s).enemies.filter((e) => e.name === "Usher")).toEqual([]);
+    }
+    const hp = s.run.hp;
+    s = act(s, "endTurn:");
+    const ushers = seen(s).enemies.filter((e) => e.name === "Usher");
+    expect(ushers.map((e) => [e.uid, e.hp])).toEqual(before.down!.map((d) => [d.uid, 23]));
+    expect(ushers.every((e) => e.intent !== null)).toBe(true);
+    expect(seen(s).down).toBeUndefined();
+    expect(hp).toBeGreaterThan(0);
+  });
+
+  it("an ordinary case closes the moment everybody is down at once with nobody left to come", () => {
+    let s = start("stop_press");
+    // Every room he meets goes down in a card; the case still waits for the last people to have come.
+    let turns = 0;
+    while (s.screen.screen === "encounter") {
+      turns = seen(s).turn;
+      s = seen(s).enemies.length > 0 ? sweep(s) : act(s, "endTurn:");
+    }
+    expect(turns).toBe(5);
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "passed" });
+  });
+
+  it("an elite beaten with steps still open gets up; once the steps are filled he stays down where he lies, and the case is done", () => {
+    let s = sweep(start("every_death_in_harrow"));
+    expect(s.screen.screen).toBe("encounter");
+    expect(seen(s).down?.map((d) => d.name)).toContain("The County Recorder");
+    if (s.screen.screen !== "encounter") throw new Error("over");
+    // One symbol short on every step but his, as spends would leave them.
+    s = structuredClone(s);
+    if (s.screen.screen !== "encounter") throw new Error("over");
+    const [ledgers, signature] = s.screen.enc.progress.beats.flatMap((b) => b.steps);
+    ledgers!.filled = true;
+    signature!.placed = 4;
+    s = act(s, `endTurn:${seen(s).hand[0]!.uid}`);
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
+  });
+});
+
+describe("the Wrong Husband", () => {
+  it("feels on both what lands on one, and two put down leave a widow and no pay", () => {
+    let s = punch(start("the_wrong_husband", PUNCH), 1);
+    expect(seen(s).enemies.map((e) => e.hp)).toEqual([40, 40]);
+    s = punch(s, 2);
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "passed" });
+    expect(s.run.gold).toBe(0);
+    expect(s.run.favors ?? []).toEqual([]);
+  });
+
+  it("stands up alone once he is found out, and beaten then, pays, and Mrs. Sabo owes you one", () => {
+    let s = start("the_wrong_husband", PUNCH);
+    while (seen(s).enemies.length > 1) s = pitch(s, 2);
+    expect(seen(s).enemies.map((e) => e.name)).toEqual(["The Wrong One"]);
+    s = punch(punch(s, 3), 3);
+    expect(s.run.lastEncounter).toMatchObject({ way: "cracked" });
+    expect(s.run.gold).toBeGreaterThanOrEqual(20);
+    s = act(s, "skipCard");
+    expect(s.run.favors).toEqual([MRS_SABO]);
+  });
+});
+
+describe("Strand at My Door", () => {
+  it("costs nothing on a turn you tell him something and hit nobody; the second turn you do not, you wake a day later in the cell", () => {
+    expect(seen(pitch(pitch(start("strand_at_my_door", PUNCH), 1), 1)).spendLimit).toBe(2);
+    let s = pitch(start("strand_at_my_door", PUNCH, [], 70), 1);
+    s = pitch(punch(s, 1), 1);
+    expect(seen(s).spendLimit).toBe(1);
+    const { day, hp } = s.run;
+    s = act(s, "endTurn:");
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "unpaid" });
+    // The two guests on the stairs swing before he takes you in, and the case's own day goes too.
+    expect(s.run.hp).toBe(hp - 2 * 12 + 20);
+    expect(s.run.day).toBe(day + 2);
+  });
+
+  it("pays a favor when he turns round, and a policeman in every ordinary case when he is put down", () => {
+    let told = start("strand_at_my_door", PUNCH);
+    while (told.screen.screen === "encounter") told = pitch(told, 2);
+    expect(told.run.favors).toEqual([LT_STRAND]);
+    let down = start("strand_at_my_door", PUNCH);
+    while (down.screen.screen === "encounter") down = punch(down, 1);
+    expect(down.run.favors ?? []).toEqual([]);
+    expect(down.run.flags).toContain(STRAND_DOWN);
+    expect(seen(start("stop_press")).enemies.length + 1).toBe(seen(start("stop_press", SWEEP, [STRAND_DOWN])).enemies.length);
+  });
+});
+
+describe("the Undertaker", () => {
+  it("hits harder for every man beaten in the room", () => {
+    const crale = (s: GameState) => seen(s).enemies.find((e) => e.name === "Amos Crale")!.intent!.parts[0];
+    let s = start("the_undertaker", PUNCH);
+    expect(crale(s)).toMatchObject({ part: "hit", perHit: 10 });
+    s = punch(s, 2);
+    expect(crale(s)).toMatchObject({ perHit: 16 });
+    s = punch(s, 3);
+    expect(crale(s)).toMatchObject({ perHit: 22 });
+  });
+});
+
+describe("Forty Men at the Pay Window", () => {
+  it("pays a man off for two symbols, or for one while he is down, and the next in line steps up", () => {
+    let s = pitch(start("forty_men_at_the_pay_window"), 1);
+    expect(seen(s).enemies.map((e) => e.uid)).toEqual([1, 2, 3]);
+    s = pitch(s, 1);
+    expect(seen(s).enemies.map((e) => e.uid)).toEqual([2, 3, 4]);
+    s = pitch(punch(start("forty_men_at_the_pay_window", PUNCH), 2), 1);
+    expect(seen(s).enemies.map((e) => e.uid)).toEqual([1, 3, 4]);
+    expect(seen(s).down).toBeUndefined();
+  });
+
+  it("gives the pay book and a lamp for six men paid, and nothing for six men down", () => {
+    let s = start("forty_men_at_the_pay_window");
+    while (s.screen.screen === "encounter") s = pitch(s, 2);
+    expect(s.run.flags).toContain(PAY_BOOK);
+    expect(s.run.kit?.map((p) => p.kind)).toEqual(["candle"]);
+    s = start("forty_men_at_the_pay_window");
+    while (s.screen.screen === "encounter") s = seen(s).enemies.length > 0 ? sweep(s) : act(s, "endTurn:");
+    expect(s.run.lastEncounter).toMatchObject({ way: "passed" });
+    expect(s.run.gold).toBe(0);
+  });
+});
+
+describe("Pruitt Against the Ashworth Trust", () => {
+  const COURT = "pruitt_against_the_ashworth_trust";
+  const windows = (s: GameState) => seen(s).windows;
+  const mends = (s: GameState) => seen(s).scene.intent!.parts;
+
+  it("he gets back 10 for each lit window, and a witness puts out the one over their place in the row", () => {
+    // One blow of 60 a turn, and Rosa sworn with the lips of three cards.
+    let s = start(COURT, PUNCH);
+    expect(windows(s)).toEqual([true, true, true, true, true]);
+    s = punch(s, 1);
+    expect(mends(s)).toEqual([{ part: "mend", amount: 50, who: "ashworth_in_court", name: "Corwin Ashworth" }]);
+    for (let t = 0; t < 2 && windows(s)!.every(Boolean); t++) s = pitch(s, 2);
+    const lit = windows(s)!.filter(Boolean).length;
+    expect(lit).toBeLessThan(5);
+    s = punch(s, 1);
+    expect(mends(s)[0]).toMatchObject({ amount: lit * 10 });
+  });
+
+  it("he stands again however often he is beaten, until everybody who will speak has", () => {
+    let s = start(COURT, SWEEP);
+    s = sweep(s);
+    expect(seen(s).down!.map((d) => [d.name, d.up])).toEqual([["Corwin Ashworth", 4]]);
+    for (let t = 2; t <= 4; t++) s = act(s, "endTurn:");
+    expect(seen(s).enemies.map((e) => e.name)).toContain("Corwin Ashworth");
+  });
+});
+
+describe("The Midnight Incline", () => {
+  const TOP = "the_midnight_incline";
+  const wall = (s: GameState) => seen(s).beats[0]!.steps.map((x) => [x.name, x.life!.lost ? "lost" : x.filled ? "home" : (x.life!.left ?? "waits")]);
+  const him = (s: GameState) => seen(s).enemies.find((e) => e.enemy === "ashworth_at_the_top");
+  const at = (s: GameState) => him(s)!.uid;
+  /** What one sleeper is worth to him, as the fight says it. */
+  const each = (s: GameState) => seen(s).beats[0]!.steps[0]!.life!.each;
+  const flags = (s: GameState) => s.run.flags.filter((f) => f.endsWith("_walked_down"));
+
+  it("what he is dealt comes out of the sleepers one after another, and each gets up as his", () => {
+    let s = start(TOP, PUNCH);
+    const [life, all] = [each(s), him(s)!.hp];
+    expect(all).toBeGreaterThan(5 * life);
+    expect(wall(s)).toEqual([["Nell Pacek", life], ["Doc Hennessy", "waits"], ["Rosa Quill", "waits"], ["Old Tuesday", "waits"], ["Ida Pruitt", "waits"]]);
+    for (let t = 0; t < 3 && wall(s)[0]![1] !== "lost"; t++) s = punch(s, at(s));
+    const dealt = all - him(s)!.hp;
+    expect(wall(s).slice(0, 2)).toEqual([["Nell Pacek", "lost"], ["Doc Hennessy", 2 * life - dealt]]);
+    expect(him(s)!.maxHp).toBe(all - life);
+    expect(seen(s).enemies.map((e) => e.name)).toContain("Nell Pacek");
+    expect(seen(s).stage.people.map((p) => p.name)).not.toContain("Nell Pacek");
+    expect(flags(s)).toEqual([]);
+  });
+
+  it("a name said in time takes that one's health off him and brings nobody up", () => {
+    let s = start(TOP, PUNCH);
+    const [life, all] = [each(s), him(s)!.hp];
+    for (let t = 0; t < 2 && flags(s).length === 0; t++) s = pitch(s, 2);
+    expect(flags(s).length).toBeGreaterThan(0);
+    expect(him(s)!.hp).toBe(all - life * flags(s).length);
+    expect(him(s)!.hp).toBe(him(s)!.maxHp);
+    expect(wall(s).map((x) => x[1])).not.toContain("lost");
+  });
+
+  it("one blow can cost all five, and he is beaten with them", () => {
+    const s = sweep(start(TOP, SWEEP));
+    expect(s.screen.screen).not.toBe("encounter");
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory" });
+    expect(flags(s)).toEqual([]);
+  });
+});
+
+describe("Act 3's elites", () => {
+  const foe = (s: GameState, name: string) => seen(s).enemies.filter((e) => e.name === name);
+  const end = (s: GameState) => act(s, "endTurn:");
+
+  it("the Quiet House: three cards wake nobody, the fourth wakes one, who swings once and lies down again", () => {
+    let s = start("the_quiet_house", NOTHING);
+    const up = () => foe(s, "Sleeper").filter((e) => e.traits?.some((t) => t.id === "asleep") !== true).length;
+    for (let i = 0; i < 3; i++) s = sweep(s);
+    expect(up()).toBe(0);
+    s = sweep(s);
+    expect(up()).toBe(1);
+    const hp = s.run.hp;
+    s = end(s);
+    expect(s.run.hp).toBeLessThan(hp);
+    expect(up()).toBe(0);
+  });
+
+  it("the Quiet House: a blow that lands on a sleeper wakes him", () => {
+    const TAP = card("test_tap", ["boot"], { ...face(5, "chosen") });
+    (game.content.cards as Record<string, CardDef>)[TAP.id] = TAP;
+    let s = start("the_quiet_house", TAP);
+    const [first, second] = foe(s, "Sleeper");
+    s = punch(s, first!.uid);
+    const asleep = (uid: number) => seen(s).enemies.find((e) => e.uid === uid)!.traits?.some((t) => t.id === "asleep") === true;
+    expect([asleep(first!.uid), asleep(second!.uid)]).toEqual([false, true]);
+  });
+
+  // A bleeding sleeper woke as the enemy turn began and swung with nothing over his head to say so.
+  it("the Quiet House: bleeding wakes nobody", () => {
+    const CUT = card("test_cut", ["boot"], { cost: 0, keywords: [], effect: [{ op: "applyStatus", status: "bleeding", stacks: 3, target: { sel: "allEnemies" } }] } as unknown as ReturnType<typeof face>);
+    (game.content.cards as Record<string, CardDef>)[CUT.id] = CUT;
+    // Just in, nobody bleeds on turn 1.
+    let s = end(start("the_quiet_house", CUT));
+    const due = seen(s).incoming.afterBlock;
+    s = sweep(s);
+    const hp = foe(s, "Sleeper")[0]!.hp;
+    const mine = s.run.hp;
+    s = end(s);
+    expect(foe(s, "Sleeper")[0]!.hp).toBeLessThan(hp);
+    expect(mine - s.run.hp).toBe(due);
+  });
+
+  it("the Croupier: on red your next card's cost hits you, on black it is energy next turn", () => {
+    let s = end(start("the_croupier", HEAVY));
+    expect(seen(s).window.map((c) => c.name)).toEqual(["test_heavy"]);
+    const hp = s.run.hp;
+    s = end(s);
+    expect(hp - s.run.hp).toBe(2 * 18);
+    const usual = seen(s).energy;
+    s = end(s);
+    expect(seen(s).energy).toBe(usual + 2);
+  });
+
+  it("the Other Mr. Sloane: your next three cards hit you and cover him, and one with neither is thrown", () => {
+    let s = end(start("the_other_mr_sloane", HEAVY));
+    const hp = s.run.hp;
+    s = end(s);
+    expect(hp - s.run.hp).toBe(3 * 9);
+    expect(foe(s, "The Other Mr. Sloane")[0]!.block).toBe(3 * 5);
+    s = end(start("the_other_mr_sloane", NOTHING));
+    const now = s.run.hp;
+    expect(now - end(s).run.hp).toBe(3 * 8);
+  });
+
+  it("the Bailiff: the newest relic is off, reading the writ brings it back, and with his last tag he leaves with one", () => {
+    const relics = Object.keys(noir.content.relics).slice(0, 7) as RelicId[];
+    let s = end(start("the_bailiff_calls", PUNCH, [], 900, relics));
+    const off = () => observe(game, s).run.relics.filter((r) => r.off === true).map((r) => r.relic);
+    expect(off()).toEqual([]);
+    s = end(s);
+    expect(off()).toEqual([relics[6]]);
+    let read = s;
+    for (let t = 0; t < 4 && observe(game, read).run.relics.some((r) => r.off === true); t++) read = pitch(read, 2);
+    expect(observe(game, read).run.relics.filter((r) => r.off === true)).toEqual([]);
+    for (let t = 0; t < 6 && s.screen.screen === "encounter"; t++) s = end(s);
+    expect(s.screen.screen).not.toBe("encounter");
+    expect(s.run.relics).toEqual(relics.filter((r) => r !== relics[2]));
+    expect(s.run.gold).toBe(0);
+  });
+});

@@ -11,6 +11,7 @@ import { memoryStore, storedPast, writePast } from "../src/session/save.ts";
 import type { TinyShape, TinyState } from "./fixture/engine.ts";
 import { newRun } from "./fixture/engine.ts";
 import { driveTo, stepped, tiny } from "./fixture/game.tsx";
+import { foeFrame } from "../src/ui/Foe.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
 type Opts = NonNullable<Parameters<typeof testStore>[0]>;
@@ -206,6 +207,23 @@ describe("the new-run page", () => {
     p.title();
     p.store.send({ kind: "newRunPage" });
     expect(render(p.store)).not.toContain('data-region="replaces-save"');
+  });
+});
+
+describe("the foe that beat you", () => {
+  // Regression (Last Train, 2026-12-22): a hound on a sheet three times as wide as high was 28 by 11 px beside its name.
+  it("fills its picture's height or length with the painted part, wherever that stands on the sheet", () => {
+    const hound = { w: 1900, h: 630, box: [0, 170, 1240, 624] } as const;
+    const { w, h, img } = foeFrame(hound, 44);
+    const k = (img.width as number) / hound.w;
+    expect(Math.round(1240 * k)).toBe(w);
+    expect(Math.abs(img.left as number)).toBeLessThan(1);
+    expect(454 * k).toBeGreaterThan(h * 0.8);
+    const man = { w: 600, h: 700, box: [100, 50, 400, 650] } as const;
+    const f = foeFrame(man, 44);
+    expect(f.w).toBe(44);
+    expect((f.img.top as number) + (50 * 44) / 600).toBeCloseTo(0, 5);
+    expect((f.img.left as number) + (250 * 44) / 600).toBeCloseTo(22, 5);
   });
 });
 

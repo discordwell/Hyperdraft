@@ -89,6 +89,15 @@ describe("A4 r2: the smith's cards act on what the row shows (LN456)", () => {
     expect([tiersOf(f, 1), c.kept?.["1"], eventsOf(f.calls, "kept")]).toEqual([[STONE, STONE + 1, STONE + 2, STONE + 3], 4, [1, 1, 1, 1]]);
   });
 
+  // Regression (2026-12-22, a fresh player on Hard): laid on the ore it dug, came back to the hand and read the same.
+  it("Keld's Heirloom climbs when it digs as when it hits, and digs more for it", () => {
+    const face = courseOf("fell").len - 1;
+    const row = [lay(1, "heirloom", face)];
+    const { f, c } = works([row, row, [lay(1, "heirloom", 0)]]);
+    expect([tiersOf(f, 1), eventsOf(f.calls, "dug").length, callsOf(f.calls, "hit").length]).toEqual([[STONE, STONE + 1, STONE + 2], 2, 1]);
+    expect(c.kept?.["1"]).toBe(3);
+  });
+
   it("Draw the Edge: the next card is an edge this Work alone, whatever it is, and counts as one more", () => {
     // Temper fires first and counts it as drawn: a Brace is two edges, a Pick two, beside the plain Pick's one.
     const brace = works([[lay(1, "temper", 0), lay(2, "drawedge", 1), lay(3, "brace", 2)], [lay(3, "brace", 1)]], every);

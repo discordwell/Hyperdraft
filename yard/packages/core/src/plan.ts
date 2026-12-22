@@ -17,14 +17,16 @@
 // plan says so. What cannot be known is named in `unknown`, never guessed:
 // then `total` and `afterBlock` are the part that is known, a floor.
 
-import type { ActionId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "./ids.ts";
-import type { Mark, PatternDef } from "./content.ts";
+import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "./ids.ts";
+import type { ActionDef, Mark, PatternDef } from "./content.ts";
 import type { IntentActor } from "./rng-keys.ts";
 import type { Statuses } from "./statuses.ts";
 import type { EncSim, EventLog, Game } from "./rules.ts";
 import type { EffectCtx, GameState } from "./state.ts";
 import type { Effect } from "./ops.ts";
-import type { IntentView, TellView } from "./observe.ts";
+import type { AnswerView, IntentView, SecondView, TellView } from "./observe.ts";
+import { answerOf, answeringCards, answersTo } from "./engine/answer.ts";
+import { secondOf } from "./engine/second.ts";
 import type { ActorForecast, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
 import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
@@ -39,10 +41,12 @@ import type { PartView } from "./parts.ts";
 import { partsOf, zeroed } from "./parts.ts";
 import { waitingSlots, waveMark } from "./stage.ts";
 import { toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
-import { openBeatIndex } from "./query.ts";
+import { hereOf } from "./engine/down.ts";
+import { caseSteps, openBeatIndex, openSteps } from "./query.ts";
 import type { ArrivalView } from "./parts.ts";
 import type { TextCtx } from "./rules.ts";
-import { andList, capitalize, enemyCount } from "./text/grammar.ts";
+import { andList, capitalize, enemyCount, midSentence, orList } from "./text/grammar.ts";
+import { answerSays, secondWhen, wordsOf } from "./text/words.ts";
 import type { Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 
@@ -122,12 +126,16 @@ export type EndTurnPlan = {
   /** Rule 154: every hit that lands on you, before Block, and what gets past your Block as it stands when each lands; the known part when `unknown` is not empty. */
   readonly total: number;
   readonly afterBlock: number;
+  /** The part of `total` that comes from cards you still hold (engine/held.ts), in hand order. Absent with none. */
+  readonly fromHand?: readonly { readonly card: CardUid; readonly hits: number }[];
   /**
    * What the modules' steps before Block took of `total` (ask T3-contract 1; the forecast's `taken`): neither Block's
    * nor past it, as the beast's bars a thing breaks getting out (A4 r3; beast LN719, the preview shows them). Absent
    * when none took any.
    */
   readonly taken?: number;
+  /** The hits on you as your turn ends, before any enemy comes to act (a module's own: the beast's Third Chair, ramming him as a door shuts), which `total` and `afterBlock` leave out. Absent when there are none. */
+  readonly early?: { readonly total: number; readonly afterBlock: number };
   readonly unknown: readonly PlanUnknown[];
   /** The hand cards that stay in your hand (rule 19's exceptions: Pocket, endOfTurnKeep). */
   readonly kept: readonly CardUid[];
@@ -158,7 +166,44 @@ export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   const parts = partsOf({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
   const text = actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
   const held = f.nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
-  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts) };
+  const answer = answerView(now, f);
+  const second = secondView(now, f);
+  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(answer === null ? {} : { answer }), ...(second === null ? {} : { second }) };
+}
+
+/** The end of an action's words where he has a second move (engine/second.ts): "; hit him and it is Shovel 9 instead". */
+export function insteadOf(game: Game, kase: CaseId | null, pattern: PatternDef, def: ActionDef, who: "scene" | "enemy"): string {
+  if (def.second === undefined) return "";
+  const { when, to } = def.second;
+  const step = typeof when === "object" && kase !== null ? orList(caseSteps(caseDef(game.content, kase)).filter((s) => when.reach.includes(s.key)).map((s) => s.name)) : null;
+  return `; ${secondWhen(typeof when === "object" ? "reach" : when, step)} and it is ${midSentence(actionText({ game, combat: null }, actionDef(pattern, to), who))} instead`;
+}
+
+/** What this enemy does instead of the move he shows now (engine/second.ts), its numbers as they would land. */
+function secondView(now: EncSim, f: ActorForecast): SecondView | null {
+  const uid = f.actor.actor === "enemy" ? f.actor.uid : null;
+  const e = now.enc.enemies.find((x) => x.uid === uid);
+  const s = e === undefined || f.intent === null ? null : secondOf(now, e);
+  // With a spend staged that he minds, `f.intent` is the second move already.
+  if (e === undefined || s === null || f.intent!.action !== e.intent!.action) return null;
+  const { ctx } = intentAction(f.at, f.actor, { action: s.does.id, hesitate: false });
+  const guards: readonly StepKey[] = typeof s.when === "object" ? s.when.reach : [];
+  const step = openSteps(now.enc.progress).find((x) => guards.includes(x.key))?.def.name ?? null;
+  return {
+    when: typeof s.when === "object" ? "reach" : s.when,
+    step,
+    name: s.does.name, text: actionText({ game: f.at.game, combat: { es: f.at, ctx } }, s.does, f.actor.actor), parts: partsOf({ es: f.at, ctx, how: s.does.how ?? null, now }, s.does.effect),
+  };
+}
+
+/** What stops the move this enemy shows now (engine/answer.ts), and whether you hold it. */
+function answerView(now: EncSim, f: ActorForecast): AnswerView | null {
+  const uid = f.actor.actor === "enemy" ? f.actor.uid : null;
+  const e = now.enc.enemies.find((x) => x.uid === uid);
+  const a = e === undefined ? null : answerOf(now, e);
+  if (e === undefined || a === null) return null;
+  const open = answersTo(now, e).length > 0;
+  return "gold" in a ? { symbol: null, gold: a.gold, cards: [], open } : { symbol: a.symbol, gold: null, cards: answeringCards(now, a), open };
 }
 
 /**
@@ -247,7 +292,7 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
   }
   const kase = caseDef(es.game.content, es.enc.caseId);
   const cap = kase.waves[wave]!.upTo;
-  const standing = (enemy: EnemyId) => es.enc.enemies.filter((e) => e.enemy === enemy).length;
+  const standing = (enemy: EnemyId) => hereOf(es, enemy);
   const cuts = cap !== undefined && (comes.length < slots.length || arrivals.some((a) => standing(a.enemy) + a.count > cap));
   const upTo = cuts ? cap : null;
   const tc: TextCtx = { game: es.game, combat: null };
@@ -300,10 +345,15 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   let held: SymbolPool = { symbols: [...es.enc.progress.held.symbols], wilds: es.enc.progress.held.wilds };
   let certain = true;
   const mech: MechEvent[] = [];
+  const early = { total: 0, afterBlock: 0 };
   const fc = forecastTurn(es, {
     payload,
     listen(e, enemyTurn) {
       if (enemyTurn) return;
+      if (e.e === "hit" && e.target.unit === "player") {
+        early.total += e.amount;
+        early.afterBlock += e.amount - (e.taken ?? 0) - e.absorbed;
+      }
       // Ask T3-plan-about: what each is about, as the log's events keep it, so a screen draws who runs and who is caught.
       if (e.e === "mech") mech.push(e.about === undefined ? { by: e.by, ev: e.ev, n: e.n } : { by: e.by, ev: e.ev, n: e.n, about: e.about });
       else if (e.e === "placed") {
@@ -329,7 +379,7 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
     },
   });
   const { actors, unknown } = planOf(es, fc);
-  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, ...(fc.taken === 0 ? {} : { taken: fc.taken }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }) };
+  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(early.total === 0 ? {} : { early }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */
@@ -382,7 +432,7 @@ function patternView(es: EncSim, actor: IntentActor, pattern: PatternDef): Patte
   const move = (picked: ActionId): PatternMove => {
     const def = actionDef(pattern, effectiveAction(es, actor, picked), es.run.difficulty);
     const ctx = { source, target: null, subject: null, paired: false } as const;
-    return { action: def.id, name: def.name, text: actionText({ game, combat: null }, def, actor.actor), parts: partsOf({ es, ctx, how: def.how ?? null, now: es }, def.effect) };
+    return { action: def.id, name: def.name, text: `${actionText({ game, combat: null }, def, actor.actor)}${def.answer === undefined ? "" : ` (${answerSays(def.answer, wordsOf(game))})`}${insteadOf(game, es.enc.caseId, pattern, def, actor.actor)}`, parts: partsOf({ es, ctx, how: def.how ?? null, now: es }, def.effect) };
   };
   const then = pattern.then;
   return { opener: pattern.opener.map(move), then: then.kind === "cycle" ? { kind: "cycle", moves: then.order.map(move) } : { kind: "pick", moves: then.options.map((o) => move(o.action)) } };

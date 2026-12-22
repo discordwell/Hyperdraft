@@ -6,8 +6,9 @@
 //   selection, and the offer stands beside the three parts: promise 33); every Rest; the pump room, Act 4's Rest. Never
 //   at another stop, and never at the boss.
 // - **What is shown** (`shownAt`): `shown` of the arm's twelve she does not hold, any god's in any act (LN632), drawn by
-//   the act's map, the act and the stop. The draw reads the map the run's seed laid, never the seed itself, so a
-//   searching player's public samples (which draw the seed again) are shown what the truth shows.
+//   the act's map, the act and the stop, and at the pump room by the fights she has won too, since Act 4's map is one
+//   road, the same in every run. The draw reads what the run's seed laid, never the seed itself, so a searching player's
+//   public samples (which draw the seed again) are shown what the truth shows.
 // - **Places** (`placesLeft`): two an act and eight a run (2026-12-19, LN612, the owner's number, built as given),
 //   counted on the blessings she holds, by the act each was taken in, as the gods' screen draws them. A place emptied by
 //   handing a blessing back can be filled again while its act lasts.
@@ -32,7 +33,8 @@ import { gods } from "../../bible/story.ts";
 import type { Blessing, BlessingId, Debt, DebtRun, DebtTuning, Offer, OfferPlace } from "../types.ts";
 import { DEBT, DEBT_EV } from "../types.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
-import { said } from "./observe.ts";
+import { said, toldAs } from "./observe.ts";
+import { debtPrice, priceWords } from "./price.ts";
 import { debtRunInit } from "./run.ts";
 import { debtTuning } from "./tuning.ts";
 import { weighBlessing, weighKeeping } from "./weigh.ts";
@@ -82,13 +84,14 @@ export function standsOn(place: OfferPlace, at: HubAt | undefined): boolean {
 /** The gods' stream at a place, by the act and the stop (rule 129: a stream of its own). It stays `gods/...` (ask T7-story-ids: renaming it moves every seed). */
 const godsKey = (run: RunState, place: OfferPlace): RngKey => `gods/a${run.act}/${place.stop}` as RngKey;
 
-/** The seed the gods draw by in an act: a hash of its map, every stop's place, kind and fight, as the run's seed laid them. */
-function godsSeed(map: MapState): Seed {
+/** The seed the gods draw by at a place: a hash of the act's map, every stop's place, kind and fight, as the run's seed laid them; at the pump room, of the fights won on the way there too. */
+function godsSeed(map: MapState, run: RunState, place: OfferPlace): Seed {
   let h = 0x811c9dc5;
-  for (const s of map.stops) {
-    const text = `${s.id}:${s.kind}:${s.case ?? ""};`;
+  const read = (text: string): void => {
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
-  }
+  };
+  for (const s of map.stops) read(`${s.id}:${s.kind}:${s.case ?? ""};`);
+  if (place.at === "pump") for (const won of run.closed) read(`${won};`);
   return seed(h);
 }
 
@@ -98,7 +101,7 @@ export function shownAt(game: Game, run: RunState, r: DebtRun, place: OfferPlace
   const t = debtTuning(game);
   const held = new Set(r.blessings.map((b) => b.id));
   const ids = blessingsOf(t.bargain, t).map((b) => b.id);
-  return shuffled(godsSeed(run.map), godsKey(run, place), ids)
+  return shuffled(godsSeed(run.map, run, place), godsKey(run, place), ids)
     .filter((id) => !held.has(id))
     .slice(0, t.shown);
 }
@@ -176,10 +179,12 @@ export function answerPassed(game: Game, run: RunState, r: DebtRun): DebtRun {
 
 // ---- the menu --------------------------------------------------------------------------------------------------------------
 
-/** What a blessing costs as the offer says it: a debt to its god, and in the codex arm its price at taking. */
-function priceOf(t: DebtTuning, id: BlessingId): string {
-  const god = gods[blessingDef(t.bargain, id, t).god].name;
-  return t.bargain === "codex" ? `a debt to ${god}, ${t.codex.priceHp} health and ${t.codex.priceMaxHp} most health` : `a debt to ${god}`;
+/** What a blessing costs as the offer says it: a debt to its god, with the feat that pays it and who comes until then (price.ts); in the codex arm its price at taking. */
+function priceOf(game: Game, run: RunState, r: DebtRun, id: BlessingId): string {
+  const t = debtTuning(game);
+  const { god } = blessingDef(t.bargain, id, t);
+  if (t.bargain === "codex") return `a debt to ${gods[god].name}, ${t.codex.priceHp} health and ${t.codex.priceMaxHp} most health`;
+  return priceWords(game, debtPrice(game, god, Number(run.act), r.blessings.length, r.seen));
 }
 
 /** What it gives, in its words; in the session arm, once its debt is paid (promise 43). */
@@ -211,8 +216,9 @@ function menuOf(game: Game, run: RunState, r: DebtRun, o: Offer): Listed[] {
     const ws = xs.map((x, i) => ({ x, w: worth(x), i }));
     return t.offer === "weighed" ? ws.sort((a, b) => b.w - a.w || a.i - b.i) : ws;
   };
-  const takes: Listed[] = best(left, takeWorth).map(({ x, w }) => ({ offer: { payload: `${TAKE}${x}`, name: blessingDef(t.bargain, x, t).name, price: priceOf(t, x), gives: givesOf(t, x) }, worth: w }));
-  const walk: Listed = { offer: { payload: WALK_ON, name: "Walk on", price: o.taken.length === 0 ? "nothing owed" : "take no more" }, worth: 0 };
+  const takes: Listed[] = best(left, takeWorth).map(({ x, w }) => ({ offer: { payload: `${TAKE}${x}`, name: blessingDef(t.bargain, x, t).name, price: priceOf(game, run, r, x), gives: givesOf(t, x) }, worth: w }));
+  // T5 r7 finding 13: "nothing owed" only while she owes nothing; with an older debt unpaid, walking on adds none.
+  const walk: Listed = { offer: { payload: WALK_ON, name: "Walk on", price: o.taken.length > 0 ? "take no more" : r.owed.length > 0 ? "no new debt" : "nothing owed" }, worth: 0 };
   const handBacks: Listed[] = best(backs, backWorth).map(({ x, w }) => {
     const def = blessingDef(t.bargain, x.id, t);
     return { offer: { payload: `${BACK}${x.debt}`, name: `Hand back ${def.name}`, price: `you lose ${def.name}`, gives: `The debt to ${gods[def.god].name} goes with it.` }, worth: w };
@@ -255,7 +261,7 @@ function take(sim: Sim, r: DebtRun, o: Offer, id: BlessingId): DebtRun {
     emitMech(sim, DEBT, DEBT_EV.cut, most, () => `${def.name} costs you ${hp} health and ${most} most health.`);
   }
   const owed = r.owed.length + 1;
-  emitMech(sim, DEBT, DEBT_EV.taken, owed, () => said(`taken/${def.god}`));
+  emitMech(sim, DEBT, DEBT_EV.taken, owed, () => toldAs(said(`taken/${def.god}`)));
   return { ...r, blessings: [...r.blessings, blessing], owed: [...r.owed, debt], nextId: debtId + 1, offer: { ...o, taken: [...o.taken, id] }, receipts };
 }
 
@@ -289,7 +295,7 @@ export const debtHub: HubActs<DebtRun> = {
     const o = offerAt(game, run, mine, place);
     if (payload === WALK_ON) {
       const ended: Offer = { ...o, ended: true };
-      emitMech(sim, DEBT, DEBT_EV.refused, 1, () => said(`refused/act-${run.act}`));
+      emitMech(sim, DEBT, DEBT_EV.refused, 1, () => toldAs(said(`refused/act-${run.act}`)));
       return record({ ...mine, offer: ended }, answered(Number(run.act), ended));
     }
     if (payload.startsWith(TAKE)) return take(sim, mine, o, payload.slice(TAKE.length) as BlessingId);

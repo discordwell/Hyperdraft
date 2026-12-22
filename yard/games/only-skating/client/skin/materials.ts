@@ -132,7 +132,7 @@ export function paint(c: Paint) {
       olive: { value: +[ P.green, P.darkGreen, P.lightGreen].includes(c) },
       uniformCoat: { value: +[P.drab, P.fern, P.blue, P.dusk].includes(c) },
       push: { value: 0 }, relicMetal: { value: +(c === P.tomb || c === P.rubbed) },
-      distant: { value: 0 }, dye: { value: rgb(c) }, grit: { value: soot() },
+      distant: { value: 0 }, horizon: { value: new T.Vector3(1, .187, .534) }, dye: { value: rgb(c) }, grit: { value: soot() },
       hard: { value: metals.has(c) ? 1 : c === P.silk ? .46 : c === P.velvet ? .36 : .018 },
       ply: { value: +(c === P.maple || c === P.wood) }, lit: { value: +fire.has(c) }, skin: { value: +(c === P.green || c === P.face || c === P.skin) }
     },
@@ -161,6 +161,7 @@ export function paint(c: Paint) {
     fragmentShader: `
     ${atmosphere}
     uniform float push,distant;
+    uniform vec3 horizon;
     #ifdef RIGID
       varying vec4 tone,properties;
       varying vec4 weave;
@@ -270,7 +271,7 @@ export function paint(c: Paint) {
       #elif defined(NOON)
         vec3 backlight=vec3(.46,.72,.96);
       #else
-        vec3 backlight=vec3(1.,.187,.534);
+        vec3 backlight=horizon;
       #endif
       float edgePower=mix(.76,1.,hard)*(1.-.32*wool)*(1.-.68*distant);
       // A planar side (gauntlet, gun barrel housing, bevel) may lie

@@ -1,18 +1,20 @@
-"""The roguelike shelf's games are served at /roguelike/<id>/ (src/server/roguelike.py).
+"""The roguelikes are served at /roguelike/<id>/ from the published folder (src/server/roguelike.py, shelf.py).
 
-The server serves exactly the games roguelike/games.json lists, and the list
-itself. A YARD build reads art/<style>/status.json to learn which pictures
-exist; the server writes that status from the art on disk, read from the
-finals folder the game's entry names, so a seeded folder shows its art and a
-missing one leaves every picture drawn in code. A run log chunk posted beside
-the page is streamed to the run log service.
+The server serves the games live.json names, in the versions it names, and asks the folder on every request: a publish
+is served with no restart, and a page opened before one still finds its scripts. A YARD build reads
+art/<style>/status.json to learn which pictures exist; the server writes that status from the art on disk, read from
+the finals folder the game's row names, so a seeded folder shows its art and a missing one leaves every picture drawn
+in code. A run log chunk posted beside the page is streamed to the run log service.
 """
 
 import json
+import os
+import shutil
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+import pytest
 from fastapi import FastAPI
 from fastapi.responses import PlainTextResponse
 from fastapi.testclient import TestClient
@@ -20,28 +22,15 @@ from fastapi.testclient import TestClient
 from src.server.cache_headers import HashedFiles
 from src.server.roguelike import mount_roguelikes
 
+from roguelike_shelf import folder, published, put
 
-ENTRY = {"id": "four-dollars", "title": "Her Mark", "formerly": [], "art": None}
-
-
-def _list(root: Path, *games: dict) -> None:
-    root.mkdir(parents=True, exist_ok=True)
-    (root / "games.json").write_text(json.dumps({"games": list(games)}))
+STATUS = '{"style":"B","source":null,"real":{},"standins":{}}'
+PAGE = '<script src="./assets/index.js"></script>'
 
 
-def _game(root: Path, **entry) -> Path:
-    _list(root, {**ENTRY, **entry})
-    game = root / "four-dollars"
-    (game / "assets").mkdir(parents=True)
-    (game / "index.html").write_text('<script src="./assets/index.js"></script>')
-    (game / "assets" / "index.js").write_text("console.log('yard')")
-    (game / "save-format.json").write_text('{"key":"yard.noir.save","v":1,"schema":9,"contentHash":"abc"}')
-    (game / "wiki").mkdir()
-    (game / "wiki" / "index.html").write_text("wiki")
-    (game / "art" / "B" / "standin").mkdir(parents=True)
-    # What the build's own sync-art wrote with no art on hand.
-    (game / "art" / "B" / "status.json").write_text('{"style":"B","source":null,"real":{},"standins":{}}')
-    return game
+def _game(root: Path, files: dict | None = None, **more) -> str:
+    """Her Mark's build in small: what its own sync-art wrote with no art on hand is its art folder."""
+    return put(root, "four-dollars", {"index.html": PAGE, "assets/index.js": "console.log('yard')", "wiki/index.html": "wiki", "art/B/status.json": STATUS, **(files or {})}, title="Her Mark", artStyle="B", **more)
 
 
 def _app(root: Path, art_root: Path | None = None, runlog: str | None = None) -> TestClient:
@@ -69,15 +58,14 @@ def test_serves_the_build_at_its_folder_url(tmp_path):
     assert "./assets/index.js" in page.text
     assert client.get("/roguelike/four-dollars/assets/index.js").text == "console.log('yard')"
     assert client.get("/roguelike/four-dollars/nope.js").status_code == 404
+    assert client.head("/roguelike/four-dollars/").status_code == 200
+    assert client.post("/roguelike/four-dollars/", content=b"x").status_code == 405
     # The shelf itself is the SPA's.
     assert client.get("/roguelike").text == "spa"
 
 
 def test_art_status_lists_the_art_on_disk(tmp_path):
-    art = _game(tmp_path) / "art" / "B"
-    for name in ["char.augie.idle.webp", "char.augie.idle.png", "bg.district.flats.png", "manifest.json"]:
-        (art / name).write_bytes(b"x")
-    (art / "standin" / "rat.webp").write_bytes(b"x")
+    _game(tmp_path, {f"art/B/{name}": "x" for name in ["char.augie.idle.webp", "char.augie.idle.png", "bg.district.flats.png", "manifest.json", "standin/rat.webp"]})
 
     status = _app(tmp_path).get("/roguelike/four-dollars/art/B/status.json")
 
@@ -97,33 +85,139 @@ def test_without_art_every_picture_is_drawn(tmp_path):
     assert status == {"style": "B", "source": None, "real": {}, "standins": {}}
 
 
-def test_no_builds_no_routes(tmp_path):
-    assert mount_roguelikes(FastAPI(), tmp_path / "missing") == []
-    (tmp_path / "half-built").mkdir()
-    assert mount_roguelikes(FastAPI(), tmp_path) == []
-
-
-def test_serves_exactly_the_listed_games_and_the_list(tmp_path):
+def test_an_unknown_game_is_the_sites_own_page(tmp_path):
+    client = _app(tmp_path / "missing")
+    assert client.get("/roguelike/games.json").json() == {"games": []}
+    assert client.get("/roguelike/four-dollars/").text == "spa"
     _game(tmp_path)
-    # A build the list does not name (an old deploy's folder, a game without a pin) is not served.
-    (tmp_path / "unpinned").mkdir()
-    (tmp_path / "unpinned" / "index.html").write_text("unfinished")
-    # A listed game whose build is missing is not served either.
-    _list(tmp_path, ENTRY, {**ENTRY, "id": "lost"})
+    client = _app(tmp_path)
+    for path in ("/roguelike/nope", "/roguelike/nope/", "/roguelike/nope/assets/index.js", "/roguelike/Four-Dollars/", "/roguelike/.incoming/", "/roguelike/live.json"):
+        assert client.get(path).text == "spa", path
+
+
+def test_serves_exactly_the_live_games_and_the_list(tmp_path):
+    beast = put(tmp_path, "beast", note="Early access", hook="Out.")
+    put(tmp_path, "delve")
+    # A build on the disk that nothing names is not served.
+    published.off(tmp_path, "delve")
+    put(tmp_path / "elsewhere", "pelagic")
+    shutil.move(tmp_path / "elsewhere" / "pelagic", tmp_path / "pelagic")
     client = _app(tmp_path)
 
     listed = client.get("/roguelike/games.json")
     assert listed.headers["cache-control"] == "no-cache"
-    assert [g["id"] for g in listed.json()["games"]] == ["four-dollars", "lost"]
-    assert client.get("/roguelike/four-dollars/").status_code == 200
-    assert client.get("/roguelike/unpinned/").text == "spa"
-    assert client.get("/roguelike/lost/").text == "spa"
+    assert [(g["id"], g["version"], g["title"], g["note"], g["hook"]) for g in listed.json()["games"]] == [("beast", beast, "Beast", "Early access", "Out.")]
+    assert client.get("/roguelike/beast/").status_code == 200
+    assert client.get("/roguelike/delve/").text == client.get("/roguelike/pelagic/").text == "spa"
+
+
+# The site was deployed 12 times on 2026-12-21, mostly to publish one roguelike: each took minutes, answered 502 for a
+# moment and ended every card match in progress. A publish is a file the server reads again.
+def test_a_publish_is_served_with_no_restart(tmp_path):
+    first = put(tmp_path, "beast", {"index.html": "page one", "wiki/index.html": "wiki one"})
+    client = _app(tmp_path)
+    page = client.get("/roguelike/beast/")
+    assert (page.text, page.headers["x-game-version"]) == ("page one", first)
+
+    second = put(tmp_path, "beast", {"index.html": "page two", "wiki/index.html": "wiki two"})
+    page = client.get("/roguelike/beast/")
+    assert (page.text, page.headers["x-game-version"]) == ("page two", second) and first != second
+    assert client.get("/roguelike/beast/wiki/").text == "wiki two"
+    # A new game, its row on the shelf, and one that left.
+    put(tmp_path, "delve", {"index.html": "delve"})
+    assert client.get("/roguelike/delve/").text == "delve"
+    assert [g["id"] for g in client.get("/roguelike/games.json").json()["games"]] == ["beast", "delve"]
+    published.off(tmp_path, "beast")
+    assert client.get("/roguelike/beast/").text == "spa"
+
+
+# Both pages are one size, and the disk gives them one time: the size and the time are what a file's own ETag is made of.
+def test_a_browser_is_never_told_its_old_page_is_still_the_page(tmp_path):
+    put(tmp_path, "beast", {"index.html": "page one"})
+    client = _app(tmp_path)
+    old = client.get("/roguelike/beast/")
+    held = {"if-none-match": old.headers["etag"], "if-modified-since": old.headers["last-modified"]}
+    assert client.get("/roguelike/beast/", headers=held).status_code == 304
+    before = folder(tmp_path, "beast") / "index.html"
+
+    put(tmp_path, "beast", {"index.html": "page two"})
+    times = before.stat()
+    os.utime(folder(tmp_path, "beast") / "index.html", ns=(times.st_atime_ns, times.st_mtime_ns))
+    new = client.get("/roguelike/beast/", headers=held)
+    assert (new.status_code, new.text) == (200, "page two")
+    # And after a step back, whose page is older than the one held.
+    published.back(tmp_path, "beast")
+    held = {"if-none-match": new.headers["etag"], "if-modified-since": "Fri, 31 Dec 2100 00:00:00 GMT"}
+    assert client.get("/roguelike/beast/", headers=held).text == "page one"
+
+
+def test_a_page_opened_before_a_publish_still_finds_its_files(tmp_path):
+    first = put(tmp_path, "beast", {"assets/index-1.js": "one", "assets/Lazy-1.js": "lazy one", "assets/fox-1.webp": "fox", "sound/hit.wav": "hit", "wiki/cards/old.html": "old card"})
+    put(tmp_path, "beast", {"assets/index-2.js": "two"})
+    put(tmp_path, "beast", {"assets/index-3.js": "three"})
+    client = _app(tmp_path)
+    for name, text in [("assets/index-1.js", "one"), ("assets/Lazy-1.js", "lazy one"), ("assets/fox-1.webp", "fox"), ("sound/hit.wav", "hit")]:
+        r = client.get(f"/roguelike/beast/{name}")
+        assert (r.status_code, r.text, r.headers["x-game-version"]) == (200, text, first), name
+    assert client.get("/roguelike/beast/assets/index-1.js").headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert client.get("/roguelike/beast/assets/index-2.js").text == "two"
+    # A page the live version does not have is gone: an old card's would be read as the game's now.
+    assert client.get("/roguelike/beast/wiki/cards/old.html").status_code == 404
+    assert client.get("/roguelike/beast/assets/never.js").status_code == 404
+
+
+def test_an_old_pages_pictures_come_from_its_own_art_folder(tmp_path):
+    art = tmp_path / "art-runs" / "yard-noir" / "final"
+    for name, picture in [("A", "hook"), ("B", "knot")]:
+        (art / name).mkdir(parents=True)
+        (art / name / f"{picture}.webp").write_text(picture)
+        _game(tmp_path / "shelf", {"index.html": name}, art=f"art-runs/yard-noir/final/{name}")
+    client = _app(tmp_path / "shelf", art_root=tmp_path / "art-runs")
+    assert client.get("/roguelike/four-dollars/art/B/status.json").json()["real"] == {"knot": "knot.webp"}
+    assert client.get("/roguelike/four-dollars/art/B/knot.webp").text == "knot"
+    assert client.get("/roguelike/four-dollars/art/B/hook.webp").text == "hook"
+
+
+def test_a_live_json_that_cannot_be_read_leaves_the_games_up(tmp_path):
+    put(tmp_path, "beast", {"index.html": "page one"})
+    client = _app(tmp_path)
+    assert client.get("/roguelike/beast/").text == "page one"
+    whole = (tmp_path / "live.json").read_text()
+    for broken in ('{"games": [{"id": "be', "[]", '{"games": [{"id": "../beast", "version": "1"}]}', '{"games": null}'):
+        (tmp_path / "live.json").write_text(broken)
+        assert client.get("/roguelike/beast/").text == "page one", broken
+    (tmp_path / "live.json").unlink()
+    assert client.get("/roguelike/beast/").text == "page one"
+    (tmp_path / "live.json").write_text(whole)
+    put(tmp_path, "beast", {"index.html": "page two"})
+    assert client.get("/roguelike/beast/").text == "page two"
+
+
+# The hole closed in client_pages.py on 2026-12-21: a request's path joined to a folder read any file the server could.
+# The folder beside a game's build holds the lock, the other games and the versions' own records.
+@pytest.mark.parametrize("name", [
+    "..%2fversion.json", "..%2f..%2f..%2flive.json", "%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fsecret.txt", "assets/..%2f..%2f..%2f..%2f..%2fsecret.txt", "%2f{secret}", "/{secret}",
+    "art/B/..%2f..%2f..%2f..%2fsecret.txt", "art/B/%2f{secret}", "art/..%2f..%2fB/status.json", "art/B/link.webp", "link.txt", "wiki%00.html", pytest.param("a" * 5000, id="too long"),
+])
+def test_no_address_reaches_a_file_outside_the_build_and_its_art(tmp_path, name):
+    secret = tmp_path / "secret.txt"
+    secret.write_text("SECRET")
+    art = tmp_path / "art-runs" / "final" / "B"
+    art.mkdir(parents=True)
+    (art / "link.webp").symlink_to(secret)
+    # Two versions, so the search through the earlier ones is tried as well.
+    _game(tmp_path / "shelf", art="art-runs/final/B")
+    (folder(tmp_path / "shelf", "four-dollars") / "link.txt").symlink_to(secret)
+    _game(tmp_path / "shelf", {"index.html": "two"}, art="art-runs/final/B")
+    client = _app(tmp_path / "shelf", art_root=tmp_path / "art-runs")
+    r = client.get(f"/roguelike/four-dollars/{name.replace('{secret}', str(secret).lstrip('/'))}", follow_redirects=False)
+    assert r.status_code == 404, (name, r.status_code, r.text[:80])
+    assert "SECRET" not in r.text and "sha" not in r.text
 
 
 def test_a_former_id_redirects_with_its_subpath(tmp_path):
-    (tmp_path / "noir").mkdir()
-    (tmp_path / "noir" / "index.html").write_text("noir")
-    _list(tmp_path, {**ENTRY, "id": "noir", "formerly": ["four-dollars"]})
+    put(tmp_path, "four-dollars", {"assets/index-1.js": "one"})
+    put(tmp_path, "noir", {"index.html": "noir"}, formerly=["four-dollars"], saveKey="yard.four-dollars.save", storage="yard.four-dollars.")
     client = _app(tmp_path)
 
     for old, new in [
@@ -135,6 +229,8 @@ def test_a_former_id_redirects_with_its_subpath(tmp_path):
         r = client.get(old, follow_redirects=False)
         assert (r.status_code, r.headers["location"]) == (308, new)
     assert client.get("/roguelike/four-dollars/").text == "noir"
+    # A page opened under the old id still finds its script.
+    assert client.get("/roguelike/four-dollars/assets/index-1.js").text == "one"
 
 
 def test_art_is_read_from_the_folder_the_entry_names(tmp_path):
@@ -143,7 +239,7 @@ def test_art_is_read_from_the_folder_the_entry_names(tmp_path):
     (finals / "standin").mkdir(parents=True)
     (finals / "char.augie.idle.webp").write_bytes(b"augie")
     games = tmp_path / "roguelike"
-    _game(games, art={"folder": "art-runs/yard-noir/final/B-frozen-acts", "style": "B"})
+    _game(games, art="art-runs/yard-noir/final/B-frozen-acts")
     client = _app(games, art_root=art_root)
 
     status = client.get("/roguelike/four-dollars/art/B/status.json")
@@ -154,7 +250,7 @@ def test_art_is_read_from_the_folder_the_entry_names(tmp_path):
 
 def test_art_not_seeded_draws_every_picture(tmp_path):
     games = tmp_path / "roguelike"
-    _game(games, art={"folder": "art-runs/yard-noir/final/not-seeded", "style": "B"})
+    _game(games, art="art-runs/yard-noir/final/not-seeded")
     client = _app(games, art_root=tmp_path / "art-runs")
     assert client.get("/roguelike/four-dollars/art/B/status.json").json() == {"style": "B", "source": None, "real": {}, "standins": {}}
     assert client.get("/roguelike/four-dollars/art/B/char.augie.idle.webp").status_code == 404
@@ -251,13 +347,24 @@ def test_pages_revalidate_and_hashed_assets_keep(tmp_path):
     assert again.status_code == 304
 
 
+def test_a_picture_already_seen_is_shown_at_once_and_asked_for_behind(tmp_path):
+    """On a slow line the first scene of a game stood empty for 17 seconds, and nothing told the browser it might show
+    the pictures it had (2026-12-22). A picture painted again under its name still arrives: the browser asks each time."""
+    _game(tmp_path, {"art/B/card.jab.webp": "painted", "audio/rain.webm": "rain"})
+    client = _app(tmp_path)
+    for name in ("art/B/card.jab.webp", "audio/rain.webm"):
+        seen = client.get(f"/roguelike/four-dollars/{name}")
+        assert (seen.status_code, seen.headers["cache-control"]) == (200, "public, max-age=0, stale-while-revalidate=2592000"), name
+        assert client.get(f"/roguelike/four-dollars/{name}", headers={"if-none-match": seen.headers["etag"]}).status_code == 304
+
+
 # The look, defect 9: behind Caddy the server sees http://, so an absolute redirect sent visitors to http.
 def test_a_folder_without_its_slash_redirects_by_path(tmp_path):
     _game(tmp_path)
     client = _app(tmp_path)
 
     wiki = client.get("/roguelike/four-dollars/wiki?x=1", follow_redirects=False)
-    assert wiki.status_code in (307, 308)
+    assert wiki.status_code == 308
     assert wiki.headers["location"] == "/roguelike/four-dollars/wiki/?x=1"
     assert client.get("/roguelike/four-dollars/wiki/").text == "wiki"
 

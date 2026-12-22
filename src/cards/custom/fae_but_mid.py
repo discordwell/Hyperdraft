@@ -432,30 +432,6 @@ def other_creatures_of_color(source: GameObject, color: "Color"):
     return filter_fn
 
 
-def make_blight_death(source_obj: GameObject, counter_amount: int = 1) -> Interceptor:
-    """
-    Blight — When this creature dies, put N -1/-1 counters on target creature.
-
-    The -1/-1 counter spreading mechanic of Fae but Mid.
-    """
-    def blight_effect(event: Event, state: GameState) -> list[Event]:
-        # Would target and create COUNTER_ADDED event
-        # Targeting system fills in the actual target
-        return []
-
-    return make_death_trigger(source_obj, blight_effect)
-
-
-def make_blight_attack(source_obj: GameObject, counter_amount: int = 1) -> Interceptor:
-    """
-    Blight — Whenever this creature attacks, put N -1/-1 counters on target creature defending player controls.
-    """
-    def blight_effect(event: Event, state: GameState) -> list[Event]:
-        return []  # Targeting system fills this in
-
-    return make_attack_trigger(source_obj, blight_effect)
-
-
 def make_wither_damage(source_obj: GameObject) -> Interceptor:
     """
     Wither — Damage this creature deals to creatures is dealt in the form of -1/-1 counters.
@@ -500,35 +476,6 @@ def make_wither_damage(source_obj: GameObject) -> Interceptor:
         handler=wither_handler,
         duration='while_on_battlefield'
     )
-
-
-def make_vivid_land(source_obj: GameObject, initial_counters: int = 2) -> list[Interceptor]:
-    """
-    Vivid lands — Enter with N charge counters. Tap to add one mana of any color,
-    removing a charge counter.
-
-    Returns ETB trigger for counters and tap ability structure.
-    """
-    interceptors = []
-
-    # ETB: Add charge counters
-    def etb_effect(event: Event, state: GameState) -> list[Event]:
-        return [Event(
-            type=EventType.COUNTER_ADDED,
-            payload={
-                'object_id': source_obj.id,
-                'counter_type': 'charge',
-                'amount': initial_counters
-            },
-            source=source_obj.id
-        )]
-
-    interceptors.append(make_etb_trigger(source_obj, etb_effect))
-
-    # Tap ability would be handled by activated ability system
-    # The mana production requires the mana system integration
-
-    return interceptors
 
 
 def make_tribal_lord(
@@ -1054,34 +1001,7 @@ CURIOUS_COLOSSUS = make_creature(
 # {3}{W}{W} Legendary Creature — Elemental God 5/5
 # Flying, lifelink. Creature spells you cast have convoke.
 # At the beginning of your first main phase, you may pay {B}. If you do, transform.
-
-def eirdu_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    # Simplified: just the lifelink effect (damage -> life gain trigger)
-    def damage_filter(event: Event, state: GameState) -> bool:
-        return (event.type == EventType.DAMAGE and
-                event.source == obj.id)
-
-    def lifelink_handler(event: Event, state: GameState) -> InterceptorResult:
-        amount = event.payload.get('amount', 0)
-        return InterceptorResult(
-            action=InterceptorAction.REACT,
-            new_events=[Event(
-                type=EventType.LIFE_CHANGE,
-                payload={'player': obj.controller, 'amount': amount},
-                source=obj.id
-            )]
-        )
-
-    return [Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=damage_filter,
-        handler=lifelink_handler,
-        duration='while_on_battlefield'
-    )]
-
+# Flying and lifelink are read from the text by the engine.
 
 EIRDU_CARRIER_OF_DAWN = make_creature(
     name="Eirdu, Carrier of Dawn",
@@ -1092,7 +1012,6 @@ EIRDU_CARRIER_OF_DAWN = make_creature(
     subtypes={"Elemental", "God"},
     supertypes={"Legendary"},
     text="Flying, lifelink. Creature spells you cast have convoke. At the beginning of your first main phase, you may pay {B}. If you do, transform Eirdu.",
-    setup_interceptors=eirdu_setup
 )
 
 
@@ -9062,7 +8981,7 @@ def _nettlevine_endstep_effect(target_obj: GameObject, event: Event, state: Game
     if victim_id is None:
         return events
     events.append(Event(type=EventType.OBJECT_DESTROYED, payload={
-        'object_id': victim_id, 'sacrifice': True}, source=(aura_id or target_obj.id)))
+        'object_id': victim_id, 'reason': 'sacrifice'}, source=(aura_id or target_obj.id)))
     # If you do, attach the aura to a permanent you control.
     if aura_id is not None:
         new_host = None
@@ -10275,8 +10194,6 @@ FAE_BUT_MID_CARDS = {
     "The Aurora Cycle": THE_AURORA_CYCLE,
     "Treefolk-bough Spear": TREEFOLK_BOUGH_SPEAR,
 }
-
-print(f"Loaded {len(FAE_BUT_MID_CARDS)} Fae but Mid Custom cards")
 
 
 # =============================================================================
@@ -13388,14 +13305,6 @@ def _each_player_sac_mode(*, only_opponent=False):
                                              'reason': 'sacrifice'},
                                     source=spell_id))
         return events
-    return _mode
-
-
-def _gain_life_mode(amount):
-    def _mode(state, caster_id, spell_id):
-        return [Event(type=EventType.LIFE_CHANGE,
-                      payload={'player': caster_id, 'amount': amount},
-                      source=spell_id)]
     return _mode
 
 

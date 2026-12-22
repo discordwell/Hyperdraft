@@ -4,10 +4,10 @@
 // amended them), every one a draft number. The probe's kinds keep their comments; cards.ts joins this file's kinds into
 // the pack's in the probe's order, then the pool's.
 //
-// Their words are the marks family's (ops/marks.ts) but two: Final Round's `holdNow` is the Build's (ops/build.ts,
-// P-build) and Trick or Treat's `creepLoose` the Dread's (ops/dread.ts, P-dread). The statuses' notes name the answers
-// here from their words (content/statuses.ts `ANSWERS`), so There, There, Lose Count and Cut to Black come before each
-// other in the order the notes read them.
+// Their words are the marks family's (ops/marks.ts) but these: Final Round's `holdNow` is the Build's (ops/build.ts,
+// P-build), Trick or Treat's `creepLoose` the Dread's (ops/dread.ts, P-dread), and There, There's and Cut to Black's the
+// clean break's (ops/clean.ts, P-clean). The statuses' notes name the answers here from their words (content/statuses.ts
+// `ANSWERS`), in the pack's order.
 
 import type { Kind } from "../kind.ts";
 import { block, c, face, hits, up } from "../kind.ts";
@@ -43,16 +43,18 @@ export const MARKS_KINDS = {
   // 2026-12-22 (the owner: "another that's dependent on how many times you drew a card this turn"): the finish on one
   // thing, each hit of a card that hits more than once counted.
   got_you: { name: "Got You Again", group: "marks", aimed: true, rarity: "common", base: face(1, c("scare", 4), c("scareByAims", 4)), upgraded: face(1, c("scare", 4), c("scareByAims", 6)) },
-  // Draft-2 175 (TT uncorner): Cornered's answer, its stacks and its escapes gone.
-  there_there: { name: "There, There", group: "marks", aimed: true, rarity: "common", base: face(0, c("uncorner"), c("scare", 3)), upgraded: face(0, c("uncorner"), c("scare", up(3))) },
+  // 2026-12-22: one big clean break, held for half. Cornered's answer went to Lose Count.
+  // 2026-12-22: its better face halved the one it calmed, and was taken once in 200 offers: a cage brought in clean is
+  // what it pays for now, every clean thing in it.
+  there_there: { name: "There, There", group: "marks", aimed: false, rarity: "common", base: face(0, c("soothe")), upgraded: face(0, c("sootheRoom")) },
   // Draft-1 96: the answer to what has grown, a boss's count and Cornered, taken off whole (2026-12-22).
   lose_count: { name: "Lose Count", group: "marks", aimed: true, usedUp: true, rarity: "common", base: face(0, c("uncount"), c("scare", 4)), upgraded: face(0, c("uncount"), c("scare", 4), c("scareByLost", 3)) },
-  // Codex draft R19; the fixer's F9: it leads with its answer, so it opens as no Frighten card does.
-  cut_to_black: { name: "Cut to Black", group: "marks", aimed: true, usedUp: true, rarity: "rare", base: face(1, c("unbonus"), c("scare", 8), c("star")), upgraded: face(1, c("unbonus"), c("scare", 11), c("star")) },
+  // 2026-12-22: the cliffhanger, everything on the edge tonight and everyone in tomorrow (it was a stronger Selfie).
+  cut_to_black: { name: "Cut to Black", group: "marks", aimed: false, usedUp: true, rarity: "rare", base: face(0, c("edge")), upgraded: face(0, c("edge", 4)) },
   // ---- the cage's own (synthesis 5.3) ----
   // 2026-12-22 (the cards round): it counts everyone he ever caught, small in Act 1 and a wall in Act 3. It read only the
   // cells A Hundred Days shut, one card's.
-  tally_marks: { name: "Tally Marks", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("bars", 5), c("barsByCaught", 5)), upgraded: face(0, c("bars", 5), c("barsByCaught", 3)) },
+  tally_marks: { name: "Tally Marks", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("bars", 6), c("barsByCaught", 5)), upgraded: face(0, c("bars", 6), c("barsByCaughtAgain", 5)) },
   // Draft-2 392 (synthesis 9.12): a held door in the middle of a turn; P-build builds `holdNow` and its refusal.
   // A3 r2 (content.fire-census on the game's drafter: no player played it in a whole run): its door in the middle of the
   // turn now refills the hand, so a new cage can fill and shut again the same turn (a second door for the prize money's
@@ -60,5 +62,5 @@ export const MARKS_KINDS = {
   final_round: { name: "Final Round", group: "cage", aimed: false, rarity: "rare", base: face(1, c("holdNow"), c("draw", 2)), upgraded: face(1, c("holdNow", 1), c("draw", 2)) },
   // ---- variety (synthesis 5.11; L28: something pays for variety) ----
   // Draft-2 438: two marks on the room, for the readers of variety; P-dread builds `creepLoose`.
-  trick_or_treat: { name: "Trick or Treat", group: "variety", aimed: false, rarity: "rare", base: face(2, c("spookLoose"), c("creepLoose", 2)), upgraded: face(2, c("spookLoose"), c("creepLoose", up(2))) },
+  trick_or_treat: { name: "Trick or Treat", group: "variety", aimed: false, rarity: "rare", base: face(2, c("spookLoose"), c("creepLoose", 2)), upgraded: face(2, c("spookLoose", 2), c("creepLoose", 2)) },
 } as const satisfies Record<string, Kind>;

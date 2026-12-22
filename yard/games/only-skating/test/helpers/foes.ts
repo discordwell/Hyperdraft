@@ -69,6 +69,10 @@ const SPECS: Readonly<Record<TestFoe, { readonly party: PartyId; readonly hp: nu
   seize: { party: "priests", hp: 30, act: [hit(4), say("seize", 1)] },
   penance: { party: "nuns", hp: 30, act: [hit(3), say("penance", 1)] },
   mark: { party: "debtors", hp: 30, act: [hit(4), say("mark", 1)] },
+  heckle: { party: "troupe", hp: 70, act: [hit(4), say("heckle", 1)] },
+  frame: { party: "keepers", hp: 70, act: [hit(4), say("frame", 1)] },
+  aim: { party: "hunter", hp: 70, act: [hit(9), say("aim", 15)] },
+  collect: { party: "collectors", hp: 70, act: [hit(4), say("collect", 1)] },
   load: { party: "conscripts", hp: 60, act: [hit(4), say("load", 10)], boss: true },
   // It calls a dummy (20 health) and pays 20 of its own for each it called.
   wages: { party: "conscripts", hp: 60, act: [{ op: "summon", enemy: enemyId("tf_dummy"), count: 1, upTo: 2 }, say("wages", 20), hit(4)] },
@@ -134,7 +138,7 @@ export function fightDef(base: Game, name: string, foes: readonly EnemyId[], spo
 function fights(base: Game): CaseDef[] {
   return [
     ...TEST_FOES.map((k) => fightDef(base, k, [testFoe(k)])),
-    ...(["grab", "seize", "seer"] as const).map((k) => fightDef(base, `${k}_pair`, [testFoe(k), testFoe("dummy")])),
+    ...(["grab", "seize", "seer", "frame"] as const).map((k) => fightDef(base, `${k}_pair`, [testFoe(k), testFoe("dummy")])),
     fightDef(base, "brood_full", [testFoe("brood"), ...Array.from({ length: 4 }, () => testFoe("crawler"))], "floor"),
   ];
 }

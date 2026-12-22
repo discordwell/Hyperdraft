@@ -41,6 +41,18 @@ describe("a key under a layer that takes the page", () => {
     expect(rev(t)).toBe(r + 2);
   });
 
+  it("undoes by Cmd+Z too, a Mac's, and leaves every other Cmd key to the browser", () => {
+    // Regression (Pelagic's undo check, 2026-12-21): Cmd+Z did nothing, on the Mac the owner plays on.
+    const t = played();
+    const r = rev(t);
+    const reload = press("r", { meta: true });
+    expect(routeKey(t.store, reload)).toBe(false);
+    expect(reload.prevented).toBe(false);
+    expect(rev(t)).toBe(r);
+    expect(routeKey(t.store, press("z", { meta: true }))).toBe(true);
+    expect(rev(t)).toBe(r + 1);
+  });
+
   it("changes nothing under the run's introduction: no game key, no undo", () => {
     const t = played();
     t.store.openIntro();

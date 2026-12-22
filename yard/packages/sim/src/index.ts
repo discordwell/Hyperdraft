@@ -13,6 +13,7 @@ export * from "./eval.ts";
 export * from "./turn-search.ts";
 export * from "./policy.ts";
 export * from "./run-policy.ts";
+export * from "./own-table.ts";
 export * from "./bots.ts";
 export * from "./metrics.ts";
 export * from "./encounter-search.ts";

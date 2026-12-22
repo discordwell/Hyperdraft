@@ -75,7 +75,7 @@ export type JobChunk = {
    */
   readonly measure?: true;
   /**
-   * The base name of the result a lab tool's chunk writes in the game's lab folder (`census` for `lab/census.json`), so
+   * The base name of the result a lab tool's chunk writes in the game's lab folder (`growth` for `lab/growth.json`), so
    * the job is priced by that tool's last finished run there (harness/jobs/estimate.ts; harness unit HY, gap 1b).
    */
   readonly lab?: string;
@@ -156,7 +156,7 @@ export function parseSpec(raw: unknown, where: string): JobSpec {
     if (own === undefined && cmd === undefined) fail(`chunk '${id}' has no command and the job names none`);
     if (x["slots"] !== undefined && x["slots"] !== "tool") fail(`chunk '${id}': 'slots' is "tool" (its command's pools take their own slots) or absent`);
     if (x["measure"] !== undefined && x["measure"] !== true) fail(`chunk '${id}': 'measure' is true (it plays games and reads no picture) or absent`);
-    if (x["lab"] !== undefined && (typeof x["lab"] !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(x["lab"]))) fail(`chunk '${id}': 'lab' is the base name of its result in the game's lab folder (census for lab/census.json)`);
+    if (x["lab"] !== undefined && (typeof x["lab"] !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(x["lab"]))) fail(`chunk '${id}': 'lab' is the base name of its result in the game's lab folder (growth for lab/growth.json)`);
     return { id, ...(typeof x["from"] === "number" ? { from: x["from"] } : {}), ...(typeof x["to"] === "number" ? { to: x["to"] } : {}), ...(own ? { cmd: own } : {}), ...(x["slots"] === "tool" ? { slots: "tool" as const } : {}), ...(x["measure"] === true ? { measure: true as const } : {}), ...(typeof x["lab"] === "string" ? { lab: x["lab"] } : {}) };
   });
   const workers = num("workers", 1);

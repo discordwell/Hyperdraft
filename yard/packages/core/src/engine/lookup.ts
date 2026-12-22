@@ -5,6 +5,7 @@
 import type { CardDef, CardFace, CaseDef, Content, EnemyDef, LeadDef, RelicDef } from "../content.ts";
 import type { Brand, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyUid, LeadId, RelicId } from "../ids.ts";
 import { cardUid } from "../ids.ts";
+import { mechFoeReach } from "../mechanic.ts";
 import type { CardInstance, CardLifetime, EncounterState, EnemyState, GameState, RunState } from "../state.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 
@@ -34,6 +35,13 @@ export function faceOf(game: Game, run: RunState, uid: CardUid): CardFace | null
 
 export function enemyByUid(es: EncSim, uid: EnemyUid): EnemyState | null {
   return es.enc.enemies.find((e) => e.uid === uid) ?? null;
+}
+
+/** The enemies a hand of yours can reach: all but those who are not yours to hit (content EnemyDef `untouchable`), now (a module's `reach`). */
+export function touchable(es: EncSim): EnemyState[] {
+  const all = es.enc.enemies;
+  const beyond = (e: EnemyState) => enemyDef(es.game.content, e.enemy).untouchable === true || !mechFoeReach(es, e.uid);
+  return all.some(beyond) ? all.filter((e) => !beyond(e)) : all;
 }
 
 /** Narrows a Sim to the encounter screen, or throws. */
@@ -79,6 +87,17 @@ export function createCard(run: RunState, card: CardId, tier: number, lifetime: 
   return uid;
 }
 
+/**
+ * A card lost for the run between fights (LN360): a removal at the Fence, an act-long card as its act ends, a module's
+ * act (last-train's The Offer). Gone from the deck now, logged as a removal (`cardRemoved`); nothing for a card the deck
+ * does not hold.
+ */
+export function dropFromRun(sim: Sim, uid: CardUid): void {
+  if (sim.state.run.deck[uid] === undefined) return;
+  delete sim.state.run.deck[uid];
+  sim.log.emit({ e: "cardRemoved", card: uid });
+}
+
 function newOrigin(run: RunState, card: CardId, at: GainPlace | "start"): CardOrigin {
   const cards = Object.values(run.deck);
   if (at === "start") return `${cards.length + 1}` as CardOrigin;
@@ -89,7 +108,7 @@ function newOrigin(run: RunState, card: CardId, at: GainPlace | "start"): CardOr
 /** Whether the run gained this card on its way: a starting card's origin is its place in the starting deck alone. */
 export const gainedOnTheWay = (c: Pick<CardInstance, "origin">): boolean => c.origin.includes("/");
 
-/** Deck cards in uid order. */
+/** Deck cards in uid order: every card the run holds but a favor's on the rack. */
 export function deckCards(run: RunState): CardInstance[] {
-  return Object.values(run.deck);
+  return Object.values(run.deck).filter((c) => c.lifetime !== "favor");
 }

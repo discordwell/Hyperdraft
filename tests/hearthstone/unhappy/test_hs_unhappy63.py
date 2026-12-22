@@ -37,7 +37,26 @@ from src.cards.hearthstone.classic import (
 )
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+from src.ai.hearthstone_adapter import HearthstoneAIAdapter
+from src.engine.hearthstone_targets import playing
+
+
+_BOT = HearthstoneAIAdapter(difficulty="hard")
+
+
+def _named(state, card, targets=None):
+    """The move's targets and option: the targets the test names, else those a hard bot names."""
+    bot_targets, choice = _BOT._play_choices(card, state, card.controller)
+    return (list(targets) if targets else bot_targets), choice
+
+
+def _power_target(game, player_id):
+    """The target a hard bot names for the player's Hero Power; None when it takes none."""
+    power = game.state.objects[game.state.players[player_id].hero_power_id]
+    targets, _ = _named(game.state, power)
+    return targets[0] if targets else None
+
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================
@@ -72,7 +91,9 @@ def cast_spell(game, card_def, owner, targets=None):
         name=card_def.name, owner_id=owner.id, zone=ZoneType.BATTLEFIELD,
         characteristics=card_def.characteristics, card_def=card_def
     )
-    events = card_def.spell_effect(obj, game.state, targets or [])
+    named, choice = _named(game.state, obj, targets or [])
+    with playing(game.state, obj.id, named, choice):
+        events = card_def.spell_effect(obj, game.state, named)
     for e in events:
         game.emit(e)
     game.emit(Event(
@@ -203,7 +224,7 @@ class TestShieldSlam:
             name=SHIELD_SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHIELD_SLAM.characteristics, card_def=SHIELD_SLAM
         )
-        events = SHIELD_SLAM.spell_effect(obj, game.state, [])
+        events = SHIELD_SLAM.spell_effect(obj, game.state, [enemy.id])
 
         assert len(events) == 1, f"Shield Slam should produce 1 damage event, got {len(events)}"
         assert events[0].type == EventType.DAMAGE
@@ -221,7 +242,7 @@ class TestShieldSlam:
             name=SHIELD_SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHIELD_SLAM.characteristics, card_def=SHIELD_SLAM
         )
-        events = SHIELD_SLAM.spell_effect(obj, game.state, [])
+        events = SHIELD_SLAM.spell_effect(obj, game.state, [enemy.id])
 
         assert events == [], (
             "Shield Slam with 0 armor should produce no events"
@@ -238,7 +259,7 @@ class TestShieldSlam:
             name=SHIELD_SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SHIELD_SLAM.characteristics, card_def=SHIELD_SLAM
         )
-        events = SHIELD_SLAM.spell_effect(obj, game.state, [])
+        events = SHIELD_SLAM.spell_effect(obj, game.state, [enemy.id])
 
         assert len(events) == 1
         assert events[0].payload['amount'] == 10, (
@@ -292,7 +313,9 @@ class TestMortalStrike:
             name=MORTAL_STRIKE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=MORTAL_STRIKE.characteristics, card_def=MORTAL_STRIKE
         )
-        events = MORTAL_STRIKE.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = MORTAL_STRIKE.spell_effect(obj, game.state, named)
 
         assert len(events) == 1
         assert events[0].type == EventType.DAMAGE
@@ -310,7 +333,9 @@ class TestMortalStrike:
             name=MORTAL_STRIKE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=MORTAL_STRIKE.characteristics, card_def=MORTAL_STRIKE
         )
-        events = MORTAL_STRIKE.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = MORTAL_STRIKE.spell_effect(obj, game.state, named)
 
         assert len(events) == 1
         assert events[0].payload['amount'] == 6, (
@@ -327,7 +352,9 @@ class TestMortalStrike:
             name=MORTAL_STRIKE.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=MORTAL_STRIKE.characteristics, card_def=MORTAL_STRIKE
         )
-        events = MORTAL_STRIKE.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = MORTAL_STRIKE.spell_effect(obj, game.state, named)
 
         assert len(events) == 1
         assert events[0].payload['amount'] == 6, (
@@ -430,7 +457,9 @@ class TestSlam:
             name=SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SLAM.characteristics, card_def=SLAM
         )
-        events = SLAM.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = SLAM.spell_effect(obj, game.state, named)
 
         damage_events = [e for e in events if e.type == EventType.DAMAGE]
         assert len(damage_events) >= 1, "Slam should deal damage"
@@ -448,7 +477,9 @@ class TestSlam:
             name=SLAM.name, owner_id=p1.id, zone=ZoneType.BATTLEFIELD,
             characteristics=SLAM.characteristics, card_def=SLAM
         )
-        events = SLAM.spell_effect(obj, game.state, [])
+        named, choice = _named(game.state, obj, [])
+        with playing(game.state, obj.id, named, choice):
+            events = SLAM.spell_effect(obj, game.state, named)
 
         draw_events = [e for e in events if e.type == EventType.DRAW]
         assert len(draw_events) == 1, (
@@ -503,7 +534,8 @@ class TestCruelTaskmaster:
 
         random.seed(42)
         taskmaster = make_obj(game, CRUEL_TASKMASTER, p1)
-        events = CRUEL_TASKMASTER.battlecry(taskmaster, game.state)
+        with playing(game.state, taskmaster.id, *_named(game.state, taskmaster)):
+            events = CRUEL_TASKMASTER.battlecry(taskmaster, game.state)
 
         assert len(events) == 2, (
             f"Cruel Taskmaster battlecry should produce 2 events, got {len(events)}"

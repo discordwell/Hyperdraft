@@ -10,18 +10,16 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 from typing import Optional
 
-from src.cards.pokemon.set_registry import (
-    POKEMON_SETS,
-    get_all_pokemon_sets,
-    get_pokemon_cards_in_set,
-    get_pokemon_guild,
-    get_pokemon_guilds,
-    get_pokemon_set_info,
-)
 from src.engine.types import CardType, PokemonType
 
 
 router = APIRouter(prefix="/pokemon", tags=["pokemon-gatherer"])
+
+
+def _browser():
+    """The sets this page browses. They are read when somebody first opens it."""
+    from src.cards.pokemon import set_registry
+    return set_registry
 
 
 # =============================================================================
@@ -159,7 +157,7 @@ def _ability_to_data(ability: Optional[dict]) -> Optional[PokemonAbilityData]:
 
 def _card_to_data(card_def, set_code: str) -> PokemonCardData:
     supertype, trainer_subtype = _supertype_for(card_def)
-    guild = get_pokemon_guild(card_def.name) if set_code == "BRV" else None
+    guild = _browser().get_pokemon_guild(card_def.name) if set_code == "BRV" else None
 
     energy_type = None
     if supertype == "Energy":
@@ -252,7 +250,7 @@ def _sort_pokemon_cards(
 async def list_pokemon_sets(
     set_type: Optional[str] = Query(None, description="Filter: starter, beyond"),
 ) -> PokemonSetListResponse:
-    sets = get_all_pokemon_sets(set_type)
+    sets = _browser().get_all_pokemon_sets(set_type)
     return PokemonSetListResponse(
         sets=[
             PokemonSetInfoResponse(
@@ -270,11 +268,11 @@ async def list_pokemon_sets(
 
 @router.get("/sets/{set_code}", response_model=PokemonSetDetailResponse)
 async def get_pokemon_set_detail(set_code: str) -> PokemonSetDetailResponse:
-    info = get_pokemon_set_info(set_code)
+    info = _browser().get_pokemon_set_info(set_code)
     if not info:
         raise HTTPException(status_code=404, detail=f"Pokemon set '{set_code}' not found")
 
-    cards = get_pokemon_cards_in_set(set_code).values()
+    cards = _browser().get_pokemon_cards_in_set(set_code).values()
 
     supertype_breakdown: dict[str, int] = {}
     type_breakdown: dict[str, int] = {}
@@ -286,7 +284,7 @@ async def get_pokemon_set_detail(set_code: str) -> PokemonSetDetailResponse:
 
     guilds: list[str] = []
     if info.code == "BRV":
-        guilds = get_pokemon_guilds()
+        guilds = _browser().get_pokemon_guilds()
 
     return PokemonSetDetailResponse(
         code=info.code,
@@ -319,11 +317,11 @@ async def list_pokemon_set_cards(
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ) -> PokemonCardSearchResponse:
-    info = get_pokemon_set_info(set_code)
+    info = _browser().get_pokemon_set_info(set_code)
     if not info:
         raise HTTPException(status_code=404, detail=f"Pokemon set '{set_code}' not found")
 
-    raw = get_pokemon_cards_in_set(set_code).values()
+    raw = _browser().get_pokemon_cards_in_set(set_code).values()
     cards = [_card_to_data(c, info.code) for c in raw]
 
     needle = text_search.lower().strip() if text_search else None

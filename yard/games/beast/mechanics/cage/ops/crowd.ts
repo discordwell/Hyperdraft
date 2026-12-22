@@ -235,7 +235,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     case "scareClass": {
       if (aim === undefined) return;
-      for (const th of kit.loose().filter((t) => t.cls === aim.cls)) kit.frighten(th.uid, n);
+      for (const th of kit.reached().filter((t) => t.cls === aim.cls)) kit.frighten(th.uid, n);
       return;
     }
     case "passOn":
@@ -274,12 +274,12 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       return;
     }
     case "runAll": {
-      const fit = kit.loose().filter((t) => kit.frightOf(t) >= shareUp(t.nerve, n));
+      const fit = kit.reached().filter((t) => kit.frightOf(t) >= shareUp(t.nerve, n));
       if (fit.length === 0) {
         port.emit("crowd:none", 0);
         return;
       }
-      for (const th of fit) if (th.left > 0) kit.frighten(th.uid, th.left);
+      for (const th of fit) kit.toNerve(th.uid);
       kit.runIn();
       return;
     }
@@ -477,12 +477,13 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
   const money = moneyWorth(es.game);
   const per = perGuest(ctx);
   let v = 0;
-  for (const th of cagePort(es, null).things()) {
+  const port = cagePort(es, null);
+  for (const th of port.things()) {
     if (s.inCage.includes(th.uid)) continue;
     const runs = frightOf(s, th) * 2 >= th.nerve ? 1 : FIGHT.later;
     const g = guestsOf(s, th.uid);
     if (g > 0) v += runs * money * moreHeads(CELL, g * per);
-    if (st.onRun > 0) v += runs * BAR * Math.floor((pushOf(s, th, ctx) * st.onRun) / 100);
+    if (st.onRun > 0) v += runs * BAR * Math.floor((pushOf(s, port, ctx, th) * st.onRun) / 100);
   }
   return v;
 }

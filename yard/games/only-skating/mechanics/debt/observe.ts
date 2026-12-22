@@ -8,6 +8,7 @@
 
 import type { CountDef, EncSim, EnemyUid, Game, Json, MechEvent, MechRule, Words } from "../../../../packages/core/src/index.ts";
 import { gods, story } from "../../bible/story.ts";
+import { askWords } from "../feats.ts";
 import { LINE_TUNING } from "../line/tuning.ts";
 import { bailiffsStanding } from "../state.ts";
 import type { Arm, DebtState, DebtTuning, DebtView, Kind, LineTuning } from "../types.ts";
@@ -26,6 +27,12 @@ export const GODS_PATHS = "gods";
 
 /** One of the gods' lines in the story's strings (`seen`, `taken/<kind>`, `refused/act-N`), or null. */
 export const said = (path: string): string | null => story.strings?.find((x) => x.path === `${GODS_PATHS}/${path}`)?.text ?? null;
+
+/**
+ * A gods' line as the log tells it: each sentence opens with a capital, as the log opens the first (T5 r7 finding 14:
+ * "We've got you now. we won't let go." read as half a style). The story writes them lower case for the screen.
+ */
+export const toldAs = (line: string | null): string | null => (line === null ? null : line.replace(/(^|[.!?]\s+)([a-z])/g, (_, a: string, b: string) => `${a}${b.toUpperCase()}`));
 
 /** A god's name as a sentence opens with it ("The Carver"). */
 const God = (k: Kind): string => gods[k].name.replace(/^the /, "The ");
@@ -56,7 +63,7 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
   const view: DebtView = {
     arm,
     places,
-    owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: standing.has(d.id) ? "standing" : s.out.includes(d.id) ? "out" : null })),
+    owed: s.owed.map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: standing.has(d.id) ? "standing" : s.out.includes(d.id) ? "out" : null, asks: askWords(d.god, now, s.seen) })),
     letGo: s.letGo.length,
     seen: [...s.seen],
     // The state keeps which debts went this fight (`said`), not the step: the owner's line stays up for the fight it was said in.
@@ -71,6 +78,7 @@ export function debtNarrate(view: Json, _words: Words): readonly string[] {
   if (v.owed.length > 0) {
     lines.push(`You owe the gods ${v.owed.length === 1 ? "a debt" : `${v.owed.length} debts`}: ${list(v.owed.map((d) => godsOwn(d.god)))}.`);
     for (const d of v.owed) {
+      lines.push(`To pay ${gods[d.god].name}: ${d.asks}`);
       if (d.bailiff === "standing") lines.push(`${God(d.god)}'s Bailiff is here for it.`);
       if (d.bailiff === "out") lines.push(`${God(d.god)}'s Bailiff is out for this fight.`);
     }
@@ -198,6 +206,14 @@ export function debtRules(t: DebtTuning = DEBT_TUNING, line: LineTuning = LINE_T
       text: `A Bailiff collects in his god's coin. The Carver's hits ${timesWords(t.manners.cut)}. The Scab's first rots ${shareWords(t.manners.rot)} your Block. If the Kick's gets through, your flips save nothing that turn. If the Catch's gets through, it takes ${t.manners.grip} Grip.`,
     },
     { id: "debt.feat", text: `Land the feat the gods ask and a debt goes. They say: “${OWNER_LINE}”` },
+    // T5 r7 finding 6 (ask T7-feat-rule): the feat each act asks, with its counts, as feats.ts `featsOf` makes it. The
+    // counter says how many more a debt needs; how many debts one line lets go is left for play to show (LN615).
+    {
+      id: "debt.feats",
+      text: `The feat each act asks. Act 1: an Ultimate, four of one kind, or a Hat Trick, one each of three kinds. Act 2: the 4x4, four of one kind and one each of the other three. Acts 3 and 4: the Emperor's Own Groove, four of each. ${
+        arm === "session" ? "A god takes only a feat his kind is in: his Ultimate, a Hat Trick with his kind, a 4x4 that is four of his kind. Every god takes the Groove. " : "Any feat pays any god. "
+      }At the Last Park, two Grooves in one line is the 8x4. Land it with all eight blessings free and clear, and once Velvet is at 1 you can skate with her.`,
+    },
     ...(t.seen === "act1" ? [{ id: "debt.seen", text: "In Act 1 a feat that has let a debt go lets no other go." }] : []),
     { id: "debt.blessings", text: `The blessings, by god. ${byGod}` },
   ];

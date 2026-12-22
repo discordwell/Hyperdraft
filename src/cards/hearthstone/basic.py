@@ -4,9 +4,23 @@ Hearthstone Basic Card Set
 Basic minions and spells available to all players.
 """
 
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_weapon, make_spell
 from src.engine.types import Event, EventType, GameObject, GameState, CardType, ZoneType
+from src.cards.hearthstone.classic import (
+    ACIDIC_SWAMP_OOZE as ACIDIC_SWAMP_OOZE_BASIC,
+    ARCANITE_REAPER,
+    BLOODFEN_RAPTOR,
+    BOULDERFIST_OGRE,
+    CHILLWIND_YETI,
+    FIERY_WAR_AXE,
+    HARVEST_GOLEM,
+    IRONFORGE_RIFLEMAN,
+    NOVICE_ENGINEER as NOVICE_ENGINEER_BASIC,
+    SEN_JIN_SHIELDMASTA,
+    SHATTERED_SUN_CLERIC,
+    WISP,
+)
 
 
 # =============================================================================
@@ -25,21 +39,11 @@ THE_COIN = make_spell(
     mana_cost="{0}",
     text="Gain 1 Mana Crystal this turn only.",
     rarity="Common",
-    spell_effect=coin_effect,
-    requires_target=False
+    spell_effect=coin_effect
 )
 
 
 # Neutral Minions
-
-WISP = make_minion(
-    name="Wisp",
-    attack=1,
-    health=1,
-    mana_cost="{0}",
-    text="",
-    rarity="Common"
-)
 
 def elven_archer_battlecry(obj: GameObject, state: GameState) -> list[Event]:
     """Battlecry: Deal 1 damage to a random enemy."""
@@ -54,7 +58,7 @@ def elven_archer_battlecry(obj: GameObject, state: GameState) -> list[Event]:
             if m and m.controller != obj.controller and CardType.MINION in m.characteristics.types:
                 enemies.append(mid)
     if enemies:
-        target_id = random.choice(enemies)
+        target_id = _get_rng(state).choice(enemies)
         return [Event(
             type=EventType.DAMAGE,
             payload={'target': target_id, 'amount': 1, 'source': obj.id},
@@ -80,16 +84,6 @@ STONETUSK_BOAR = make_minion(
     subtypes={"Beast"},
     text="Charge",
     abilities=[{'keyword': 'charge'}],
-    rarity="Common"
-)
-
-BLOODFEN_RAPTOR = make_minion(
-    name="Bloodfen Raptor",
-    attack=3,
-    health=2,
-    mana_cost="{2}",
-    subtypes={"Beast"},
-    text="",
     rarity="Common"
 )
 
@@ -137,55 +131,6 @@ RAID_LEADER = make_minion(
     setup_interceptors=raid_leader_setup
 )
 
-def shattered_sun_cleric_battlecry_basic(obj: GameObject, state: GameState) -> list[Event]:
-    """Battlecry: Give a friendly minion +1/+1."""
-    battlefield = state.zones.get('battlefield')
-    if not battlefield:
-        return []
-    friendly_minions = []
-    for minion_id in battlefield.objects:
-        minion = state.objects.get(minion_id)
-        if minion and minion.controller == obj.controller and minion.id != obj.id:
-            if CardType.MINION in minion.characteristics.types:
-                friendly_minions.append(minion_id)
-    if friendly_minions:
-        target_id = random.choice(friendly_minions)
-        return [Event(
-            type=EventType.PT_MODIFICATION,
-            payload={'object_id': target_id, 'power_mod': 1, 'toughness_mod': 1, 'duration': 'permanent'},
-            source=obj.id
-        )]
-    return []
-
-SHATTERED_SUN_CLERIC = make_minion(
-    name="Shattered Sun Cleric",
-    attack=3,
-    health=2,
-    mana_cost="{3}",
-    text="Battlecry: Give a friendly minion +1/+1",
-    rarity="Common",
-    battlecry=shattered_sun_cleric_battlecry_basic
-)
-
-CHILLWIND_YETI = make_minion(
-    name="Chillwind Yeti",
-    attack=4,
-    health=5,
-    mana_cost="{4}",
-    text="",
-    rarity="Common"
-)
-
-SEN_JIN_SHIELDMASTA = make_minion(
-    name="Sen'jin Shieldmasta",
-    attack=3,
-    health=5,
-    mana_cost="{4}",
-    text="Taunt",
-    abilities=[{'keyword': 'taunt'}],
-    rarity="Common"
-)
-
 GNOMISH_INVENTOR = make_minion(
     name="Gnomish Inventor",
     attack=2,
@@ -213,7 +158,7 @@ def stormpike_commando_battlecry(obj: GameObject, state: GameState) -> list[Even
             if m and m.controller != obj.controller and CardType.MINION in m.characteristics.types:
                 enemies.append(mid)
     if enemies:
-        target_id = random.choice(enemies)
+        target_id = _get_rng(state).choice(enemies)
         return [Event(
             type=EventType.DAMAGE,
             payload={'target': target_id, 'amount': 2, 'source': obj.id},
@@ -229,15 +174,6 @@ STORMPIKE_COMMANDO = make_minion(
     text="Battlecry: Deal 2 damage",
     rarity="Common",
     battlecry=stormpike_commando_battlecry
-)
-
-BOULDERFIST_OGRE = make_minion(
-    name="Boulderfist Ogre",
-    attack=6,
-    health=7,
-    mana_cost="{6}",
-    text="",
-    rarity="Common"
 )
 
 LORD_OF_THE_ARENA = make_minion(
@@ -268,61 +204,6 @@ LEPER_GNOME = make_minion(
         source=obj.id
     )] if any(p.hero_id for pid, p in state.players.items() if pid != obj.controller) else [],
     rarity="Common"
-)
-
-HARVEST_GOLEM = make_minion(
-    name="Harvest Golem",
-    attack=2,
-    health=3,
-    mana_cost="{3}",
-    subtypes={"Mech"},
-    text="Deathrattle: Summon a 2/1 Damaged Golem",
-    deathrattle=lambda obj, state: [Event(
-        type=EventType.CREATE_TOKEN,
-        payload={
-            'controller': obj.controller,
-            'token': {
-                'name': 'Damaged Golem',
-                'power': 2,
-                'toughness': 1,
-                'types': {CardType.MINION},
-                'subtypes': {'Mech'},
-            }
-        },
-        source=obj.id
-    )],
-    rarity="Common"
-)
-
-def ironforge_rifleman_battlecry_basic(obj: GameObject, state: GameState) -> list[Event]:
-    """Battlecry: Deal 1 damage to a random enemy."""
-    enemies = []
-    for pid, player in state.players.items():
-        if pid != obj.controller and player.hero_id:
-            enemies.append(player.hero_id)
-    battlefield = state.zones.get('battlefield')
-    if battlefield:
-        for mid in battlefield.objects:
-            m = state.objects.get(mid)
-            if m and m.controller != obj.controller and CardType.MINION in m.characteristics.types:
-                enemies.append(mid)
-    if enemies:
-        target_id = random.choice(enemies)
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': target_id, 'amount': 1, 'source': obj.id},
-            source=obj.id
-        )]
-    return []
-
-IRONFORGE_RIFLEMAN = make_minion(
-    name="Ironforge Rifleman",
-    attack=2,
-    health=2,
-    mana_cost="{3}",
-    text="Battlecry: Deal 1 damage",
-    rarity="Common",
-    battlecry=ironforge_rifleman_battlecry_basic
 )
 
 NIGHTBLADE = make_minion(
@@ -420,51 +301,6 @@ KOBOLD_GEOMANCER = make_minion(
     text="Spell Damage +1",
     rarity="Common",
     setup_interceptors=kobold_geomancer_setup
-)
-
-def acidic_swamp_ooze_battlecry_basic(obj: GameObject, state: GameState) -> list[Event]:
-    """Battlecry: Destroy opponent's weapon."""
-    # Find opponent
-    opponent_id = None
-    for player_id in state.players:
-        if player_id != obj.controller:
-            opponent_id = player_id
-            break
-
-    if not opponent_id:
-        return []
-
-    opponent = state.players[opponent_id]
-    if opponent.weapon_attack <= 0 and opponent.weapon_durability <= 0:
-        return []
-
-    # Clear weapon stats on player
-    opponent.weapon_attack = 0
-    opponent.weapon_durability = 0
-    return []
-
-ACIDIC_SWAMP_OOZE_BASIC = make_minion(
-    name="Acidic Swamp Ooze",
-    attack=3,
-    health=2,
-    mana_cost="{2}",
-    text="Battlecry: Destroy your opponent's weapon",
-    rarity="Common",
-    battlecry=acidic_swamp_ooze_battlecry_basic
-)
-
-NOVICE_ENGINEER_BASIC = make_minion(
-    name="Novice Engineer",
-    attack=1,
-    health=1,
-    mana_cost="{2}",
-    text="Battlecry: Draw a card",
-    battlecry=lambda obj, state: [Event(
-        type=EventType.DRAW,
-        payload={'player': obj.controller, 'count': 1},
-        source=obj.id
-    )],
-    rarity="Common"
 )
 
 def dalaran_mage_setup(obj: GameObject, state: GameState):
@@ -662,25 +498,6 @@ LIGHT_S_JUSTICE = make_weapon(
     text="",
     rarity="Common"
 )
-
-FIERY_WAR_AXE = make_weapon(
-    name="Fiery War Axe",
-    attack=3,
-    durability=2,
-    mana_cost="{3}",
-    text="",
-    rarity="Common"
-)
-
-ARCANITE_REAPER = make_weapon(
-    name="Arcanite Reaper",
-    attack=5,
-    durability=2,
-    mana_cost="{5}",
-    text="",
-    rarity="Common"
-)
-
 
 # Grimscale Oracle - Murloc lord
 

@@ -154,7 +154,7 @@ describe("the picker", () => {
 
 describe("the audio tools name no game", () => {
   it("import no game's content or tables", () => {
-    for (const f of ["events.ts", "report.ts", "pick.ts"]) expect(readFileSync(join(import.meta.dirname, f), "utf8"), f).not.toMatch(/from "[^"]*(content-noir|content-anchor|games\/|src\/audio|shared\/theme)[^"]*"/);
+    for (const f of ["events.ts", "report.ts", "pick.ts"]) expect(readFileSync(join(import.meta.dirname, f), "utf8"), f).not.toMatch(/from "[^"]*(content-noir|games\/|src\/audio|shared\/theme)[^"]*"/);
   });
 });
 

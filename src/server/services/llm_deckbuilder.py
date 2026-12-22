@@ -19,8 +19,6 @@ from src.ai.llm.deck_prompts import (
     DECK_POLISH_PROMPT,
     POLISH_SCHEMA,
 )
-from src.cards import ALL_CARDS
-from src.cards.set_registry import get_cards_in_set
 from src.decks.deck import Deck, DeckEntry
 from src.engine.types import Color
 
@@ -60,6 +58,8 @@ class LLMDeckBuilderService:
         Returns:
             String summary of available cards by type
         """
+        from src.cards import ALL_CARDS
+
         # Group cards by type
         creatures = []
         instants = []
@@ -204,6 +204,8 @@ class LLMDeckBuilderService:
             }
 
         try:
+            from src.cards import ALL_CARDS
+
             # Calculate stats
             total_cards = sum(e['qty'] for e in mainboard)
             land_count = sum(
@@ -295,6 +297,8 @@ class LLMDeckBuilderService:
                 "deck": skeleton.to_dict(),
                 "swaps": [],
             }
+
+        from src.cards.set_registry import get_cards_in_set
 
         # Resolve the same card pool the heuristic builder used so we can
         # validate "in" cards exist before applying any swap.
@@ -502,6 +506,8 @@ class LLMDeckBuilderService:
         Returns:
             Validated deck data
         """
+        from src.cards import ALL_CARDS
+
         # Ensure required fields
         deck = {
             "name": data.get("name", "AI Generated Deck"),

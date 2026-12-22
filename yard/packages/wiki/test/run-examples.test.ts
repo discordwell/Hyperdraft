@@ -40,7 +40,7 @@ describe("run examples", () => {
     expect(report.start?.events.length).toBeGreaterThan(0);
   });
 
-  it("pass through the Fence and report a wrong check with what was found", () => {
+  it("pass through the shop and report a wrong check with what was found", () => {
     expect(runRunExample(noir, fence).ok).toBe(true);
     const wrong: RunExample = { ...fence, script: [{ act: { do: "fence" } }, { expect: [{ check: "fence", cards: 5, halfPrice: 1, relics: 3, removal: 75 }, { check: "day", is: 9 }] }] };
     expect(runRunExample(noir, wrong).failures.map((f) => f.actual)).toEqual(["Fence: 6 cards, removal 100", "day 6"]);
@@ -54,7 +54,7 @@ describe("run examples", () => {
     expect(report.ok, JSON.stringify(report.failures)).toBe(true);
     expect(report.cards.get("Shelf")?.card).toMatch(/^shelf_/);
     const said = viewExample(g, ex).steps.flatMap((st) => (st.kind === "act" ? [st.text] : []));
-    expect(said[1]).toMatch(/^Buy the Fence's seventh card \(Shelf [A-Za-z ]+, \d+ gold\)\.$/);
+    expect(said[1]).toMatch(/^Buy the shop's seventh card \(Shelf [A-Za-z ]+, \d+ gold\)\.$/);
   });
 
   it("stop at an action with nothing at that place, saying so", () => {

@@ -1,0 +1,682 @@
+{
+ "v": 2,
+ "same": null,
+ "game": "delve",
+ "title": "Delve!",
+ "commit": "e416678ac5da8f7437eed915c54a18a26572adcd",
+ "built": "2026-12-22",
+ "read": "2026-12-22",
+ "minutes": 1,
+ "runs": 120,
+ "kit": "c03ca5c8",
+ "pilot": {
+  "quick": true,
+  "runs": 0,
+  "strongestAlone": 0,
+  "quickAlone": 0,
+  "times": 3
+ },
+ "players": [
+  {
+   "who": "strongest",
+   "won": 25,
+   "runs": 60,
+   "acts": [
+    {
+     "act": 1,
+     "lost": 1
+    },
+    {
+     "act": 2,
+     "lost": 13
+    },
+    {
+     "act": 3,
+     "lost": 21
+    }
+   ],
+   "ends": [
+    {
+     "act": 2,
+     "case": "delve_fight_14",
+     "name": "The Mason",
+     "tier": "boss",
+     "lost": 8,
+     "met": 54,
+     "hpIn": 49,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_301",
+     "name": "The Keystone",
+     "tier": "normal",
+     "lost": 7,
+     "met": 38,
+     "hpIn": 38,
+     "hpWon": 67,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_19",
+     "name": "The Shield-bearer",
+     "tier": "elite",
+     "lost": 5,
+     "met": 18,
+     "hpIn": 70,
+     "hpWon": 68,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_16",
+     "name": "A Mender at the Wall",
+     "tier": "normal",
+     "lost": 3,
+     "met": 16,
+     "hpIn": 67,
+     "hpWon": 69,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "delve_a2_foreman",
+     "name": "The Foreman",
+     "tier": "elite",
+     "lost": 2,
+     "met": 30,
+     "hpIn": 55,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "delve_fight_13",
+     "name": "The Thing in the Lake",
+     "tier": "elite",
+     "lost": 2,
+     "met": 32,
+     "hpIn": 14,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_20",
+     "name": "The King",
+     "tier": "boss",
+     "lost": 2,
+     "met": 27,
+     "hpIn": 61,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_306",
+     "name": "The Lamp-thief",
+     "tier": "elite",
+     "lost": 2,
+     "met": 19,
+     "hpIn": 30,
+     "hpWon": 63,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "delve_fight_7",
+     "name": "The Great Tor",
+     "tier": "boss",
+     "lost": 1,
+     "met": 60,
+     "hpIn": 70,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "delve_a2_lamp",
+     "name": "Marl's Lamp",
+     "tier": "normal",
+     "lost": 1,
+     "met": 58,
+     "hpIn": 33,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_15",
+     "name": "The Miners",
+     "tier": "normal",
+     "lost": 1,
+     "met": 15,
+     "hpIn": 69,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_17",
+     "name": "Lamp-eaters",
+     "tier": "normal",
+     "lost": 1,
+     "met": 15,
+     "hpIn": 64,
+     "hpWon": 69,
+     "maxHp": 70
+    }
+   ],
+   "costs": [
+    {
+     "act": 1,
+     "nth": 1,
+     "runs": 60,
+     "mean": 2.1,
+     "spread": 3.6
+    },
+    {
+     "act": 1,
+     "nth": 2,
+     "runs": 60,
+     "mean": 3.3,
+     "spread": 5.6
+    },
+    {
+     "act": 1,
+     "nth": 3,
+     "runs": 60,
+     "mean": 2.9,
+     "spread": 9.5
+    },
+    {
+     "act": 1,
+     "nth": 4,
+     "runs": 57,
+     "mean": 6.3,
+     "spread": 8.2
+    },
+    {
+     "act": 1,
+     "nth": 5,
+     "runs": 27,
+     "mean": 4.2,
+     "spread": 6.6
+    },
+    {
+     "act": 2,
+     "nth": 1,
+     "runs": 59,
+     "mean": 9.2,
+     "spread": 13.1
+    },
+    {
+     "act": 2,
+     "nth": 2,
+     "runs": 59,
+     "mean": 15.7,
+     "spread": 19.6
+    },
+    {
+     "act": 2,
+     "nth": 3,
+     "runs": 58,
+     "mean": 13.5,
+     "spread": 17.1
+    },
+    {
+     "act": 2,
+     "nth": 4,
+     "runs": 50,
+     "mean": 21.3,
+     "spread": 21.3
+    },
+    {
+     "act": 2,
+     "nth": 5,
+     "runs": 20,
+     "mean": 20.7,
+     "spread": 19.3
+    },
+    {
+     "act": 3,
+     "nth": 1,
+     "runs": 46,
+     "mean": 23.4,
+     "spread": 23.5
+    },
+    {
+     "act": 3,
+     "nth": 2,
+     "runs": 41,
+     "mean": 22.4,
+     "spread": 20.5
+    },
+    {
+     "act": 3,
+     "nth": 3,
+     "runs": 36,
+     "mean": 20.3,
+     "spread": 20.5
+    },
+    {
+     "act": 3,
+     "nth": 4,
+     "runs": 25,
+     "mean": 15.2,
+     "spread": 22.8
+    },
+    {
+     "act": 3,
+     "nth": 5,
+     "runs": 5,
+     "mean": 22.6,
+     "spread": 29.1
+    }
+   ],
+   "unfinished": 0,
+   "mostlyWon": true
+  },
+  {
+   "who": "habits",
+   "won": 26,
+   "runs": 60,
+   "acts": [
+    {
+     "act": 1,
+     "lost": 2
+    },
+    {
+     "act": 2,
+     "lost": 11
+    },
+    {
+     "act": 3,
+     "lost": 21
+    }
+   ],
+   "ends": [
+    {
+     "act": 3,
+     "case": "delve_fight_301",
+     "name": "The Keystone",
+     "tier": "normal",
+     "lost": 10,
+     "met": 44,
+     "hpIn": 41,
+     "hpWon": 64,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_19",
+     "name": "The Shield-bearer",
+     "tier": "elite",
+     "lost": 6,
+     "met": 22,
+     "hpIn": 39,
+     "hpWon": 63,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "delve_fight_14",
+     "name": "The Mason",
+     "tier": "boss",
+     "lost": 5,
+     "met": 52,
+     "hpIn": 16,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "delve_fight_13",
+     "name": "The Thing in the Lake",
+     "tier": "elite",
+     "lost": 3,
+     "met": 32,
+     "hpIn": 70,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "delve_fight_7",
+     "name": "The Great Tor",
+     "tier": "boss",
+     "lost": 2,
+     "met": 60,
+     "hpIn": 70,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "delve_a2_lamp",
+     "name": "Marl's Lamp",
+     "tier": "normal",
+     "lost": 2,
+     "met": 56,
+     "hpIn": 33,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_20",
+     "name": "The King",
+     "tier": "boss",
+     "lost": 2,
+     "met": 28,
+     "hpIn": 51,
+     "hpWon": 57,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "delve_fight_11",
+     "name": "Watch on the Shelf",
+     "tier": "normal",
+     "lost": 1,
+     "met": 13,
+     "hpIn": 69,
+     "hpWon": 70,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_15",
+     "name": "The Miners",
+     "tier": "normal",
+     "lost": 1,
+     "met": 15,
+     "hpIn": 70,
+     "hpWon": 68,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_16",
+     "name": "A Mender at the Wall",
+     "tier": "normal",
+     "lost": 1,
+     "met": 16,
+     "hpIn": 65,
+     "hpWon": 69,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "delve_fight_303",
+     "name": "A Dry Fountain",
+     "tier": "normal",
+     "lost": 1,
+     "met": 3,
+     "hpIn": 54,
+     "hpWon": 70,
+     "maxHp": 70
+    }
+   ],
+   "costs": [
+    {
+     "act": 1,
+     "nth": 1,
+     "runs": 60,
+     "mean": 3.8,
+     "spread": 5.7
+    },
+    {
+     "act": 1,
+     "nth": 2,
+     "runs": 60,
+     "mean": 3.9,
+     "spread": 7.4
+    },
+    {
+     "act": 1,
+     "nth": 3,
+     "runs": 60,
+     "mean": 3.4,
+     "spread": 9.8
+    },
+    {
+     "act": 1,
+     "nth": 4,
+     "runs": 54,
+     "mean": 8.3,
+     "spread": 13.6
+    },
+    {
+     "act": 1,
+     "nth": 5,
+     "runs": 29,
+     "mean": 12.3,
+     "spread": 13.5
+    },
+    {
+     "act": 2,
+     "nth": 1,
+     "runs": 58,
+     "mean": 8.7,
+     "spread": 14.4
+    },
+    {
+     "act": 2,
+     "nth": 2,
+     "runs": 57,
+     "mean": 13.4,
+     "spread": 18.1
+    },
+    {
+     "act": 2,
+     "nth": 3,
+     "runs": 55,
+     "mean": 13.6,
+     "spread": 18.7
+    },
+    {
+     "act": 2,
+     "nth": 4,
+     "runs": 50,
+     "mean": 14.1,
+     "spread": 17.8
+    },
+    {
+     "act": 2,
+     "nth": 5,
+     "runs": 22,
+     "mean": 15,
+     "spread": 15.3
+    },
+    {
+     "act": 3,
+     "nth": 1,
+     "runs": 47,
+     "mean": 19.2,
+     "spread": 19.9
+    },
+    {
+     "act": 3,
+     "nth": 2,
+     "runs": 45,
+     "mean": 14.2,
+     "spread": 20.3
+    },
+    {
+     "act": 3,
+     "nth": 3,
+     "runs": 43,
+     "mean": 21.9,
+     "spread": 21.5
+    },
+    {
+     "act": 3,
+     "nth": 4,
+     "runs": 28,
+     "mean": 18.3,
+     "spread": 20.1
+    },
+    {
+     "act": 3,
+     "nth": 5,
+     "runs": 11,
+     "mean": 7.3,
+     "spread": 13.6
+    }
+   ],
+   "unfinished": 0,
+   "mostlyWon": true
+  }
+ ],
+ "without": [],
+ "before": null,
+ "broken": [],
+ "picks": null,
+ "blind": null,
+ "kinds": [
+  {
+   "name": "Cairns",
+   "cards": [
+    "delve_drive",
+    "delve_cairn",
+    "delve_waymark",
+    "delve_standing",
+    "delve_wedgecairn",
+    "delve_heaped",
+    "delve_guide",
+    "delve_foot",
+    "delve_capstone",
+    "delve_landslide",
+    "delve_behindstones",
+    "delve_counting",
+    "delve_readstones",
+    "delve_cast",
+    "delve_wedge",
+    "delve_throughstone",
+    "delve_cairnhammer",
+    "delve_claimcairn"
+   ]
+  },
+  {
+   "name": "Edges",
+   "cards": [
+    "delve_temper",
+    "delve_hone",
+    "delve_anvil",
+    "delve_mark",
+    "delve_drawedge",
+    "delve_adze",
+    "delve_hatchet",
+    "delve_hammer",
+    "delve_crowbar",
+    "delve_sledge",
+    "delve_edgeonedge",
+    "delve_heirloom",
+    "delve_auger",
+    "delve_bar",
+    "delve_scoring",
+    "delve_drillline",
+    "delve_spalling",
+    "delve_cairnhammer",
+    "delve_walling",
+    "delve_mallet"
+   ]
+  },
+  {
+   "name": "Walls",
+   "cards": [
+    "delve_wall",
+    "delve_fold",
+    "delve_turf",
+    "delve_hurdle",
+    "delve_rampart",
+    "delve_buttress",
+    "delve_gatepost",
+    "delve_topple",
+    "delve_rebuild",
+    "delve_raisecourse",
+    "delve_behindwall",
+    "delve_staggered",
+    "delve_penin",
+    "delve_niche",
+    "delve_tailings",
+    "delve_throughstone",
+    "delve_walling",
+    "delve_shalewall"
+   ]
+  },
+  {
+   "name": "Light",
+   "cards": [
+    "delve_lamp",
+    "delve_waymark",
+    "delve_lightroom",
+    "delve_glowworm",
+    "delve_moonstone",
+    "delve_niche",
+    "delve_mirror",
+    "delve_dazzle",
+    "delve_ineyes",
+    "delve_noon",
+    "delve_cast",
+    "delve_pail",
+    "delve_mallet",
+    "delve_prospector",
+    "delve_flaws"
+   ]
+  },
+  {
+   "name": "Ore",
+   "cards": [
+    "delve_burst",
+    "delve_lode",
+    "delve_muffle",
+    "delve_auger",
+    "delve_follow",
+    "delve_gad",
+    "delve_dowsing",
+    "delve_cart",
+    "delve_motherlode",
+    "delve_tailings",
+    "delve_echo",
+    "delve_ambush",
+    "delve_hush",
+    "delve_paydirt",
+    "delve_shake",
+    "delve_drill",
+    "delve_claimcairn",
+    "delve_prospector"
+   ]
+  },
+  {
+   "name": "Cracks",
+   "cards": [
+    "delve_wedgecairn",
+    "delve_adze",
+    "delve_featherplug",
+    "delve_wedge",
+    "delve_drill",
+    "delve_bar",
+    "delve_brittle",
+    "delve_split",
+    "delve_shatter",
+    "delve_runcrack",
+    "delve_holdsplit",
+    "delve_faultline",
+    "delve_scoring",
+    "delve_drillline",
+    "delve_freezethaw",
+    "delve_spalling",
+    "delve_shalewall",
+    "delve_flaws"
+   ]
+  }
+ ],
+ "stated": true,
+ "decks": null,
+ "held": null,
+ "cards": null
+}

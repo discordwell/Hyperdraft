@@ -36,7 +36,7 @@ import type { EncSim, EventLog, LandedHit, TextCtx } from "../rules.ts";
 import { cloneState } from "../engine/clone.ts";
 import { createLog } from "../engine/log.ts";
 import { defOf, encSim, faceOf } from "../engine/lookup.ts";
-import { namesChosen, needsTarget, playedEffect, startCardPlay } from "../engine/encounter.ts";
+import { namesChosen, needsTarget, playedEffect, startCardPlay, targetsOf } from "../engine/encounter.ts";
 import { evalCondition, runEffect } from "../engine/interpreter.ts";
 import { SCREEN_SEED, redrawPiles } from "../engine/public-sample.ts";
 import type { PartCtx } from "./render.ts";
@@ -50,7 +50,7 @@ export function handCardText(es: EncSim, uid: CardUid): string {
   const def = defOf(es.game, es.run, uid);
   const tier = es.run.deck[uid]?.tier ?? 0;
   // A card a module fires has the module's words (X4b): its face's operations are not what it does.
-  const words = mechCardText(es.game, def, tier, es.run.relics, { run: es.run, fight: es, inHand: uid });
+  const words = mechCardText(es.game, def, tier, es.run.relics, { run: es.run, fight: es, inHand: uid, card: uid });
   if (words !== null) return words;
   const upgraded = tier > 0;
   const later: TextCtx = { game: es.game, combat: { es, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false }, countsUnknown: true } };
@@ -58,7 +58,7 @@ export function handCardText(es: EncSim, uid: CardUid): string {
   if (face === null) return cardText(later, def, upgraded);
   const aimed = needsTarget(face);
   const blind = effectSentences(playParts(es, uid, null), face.effect);
-  const each = aimed ? es.enc.enemies.map((e) => effectSentences(playParts(es, uid, e.uid), face.effect)) : [blind];
+  const each = aimed ? targetsOf(es, uid, face).map((target) => effectSentences(playParts(es, uid, target), face.effect)) : [blind];
   const body = blind.map((s, k) => (each.length > 0 && each.every((t) => t[k] === each[0]![k]) ? each[0]![k]! : s));
   return cardText(later, def, upgraded, body);
 }
@@ -109,7 +109,8 @@ function playParts(es: EncSim, uid: CardUid, target: EnemyUid | null): PartCtx {
   // as the play reads it.
   const effect = playedEffect(sim, face);
   const at: TextCtx[] = [];
-  let unknown = false;
+  // A module's step of the play may have ended the fight before the card's own words.
+  let unknown = sim.enc.outcome !== null;
   effect.forEach((op, i) => {
     // After the play stopped being known nothing more runs, so each later part reads the copy as it stands.
     if (unknown) {

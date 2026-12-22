@@ -12,7 +12,10 @@ import random
 from typing import Optional, TYPE_CHECKING
 
 from .engine import AIEngine
-from src.engine.types import ZoneType
+from src.engine.hearthstone_cost import effective_cost, printed_cost
+from src.engine.hearthstone_play import attack, play_card, play_refusal, use_hero_power
+from src.engine.hearthstone_targets import legal_targets
+from src.engine.types import CardType, ZoneType
 
 if TYPE_CHECKING:
     from src.engine.types import GameState, Event, GameObject
@@ -177,17 +180,15 @@ class HearthstoneAIAdapter:
             if not self._should_continue_playing(game_state, player_id):
                 break
             card_action = self._choose_card_to_play(game_state, player_id, game)
-            if card_action:
-                play_events = await self._execute_card_play(card_action, game_state, game)
-                events.extend(play_events)
-                # Check SBAs after each card play (battlecries may kill minions)
-                if hasattr(game, 'turn_manager') and hasattr(game.turn_manager, '_check_state_based_actions'):
-                    await game.turn_manager._check_state_based_actions()
-                # Stop immediately if someone died mid-turn
-                if game.is_game_over():
-                    return events
-            else:
+            if not card_action:
                 break
+            play_events = await self._execute_card_play(card_action, game_state, game)
+            if not play_events:  # the rule refused the play
+                break
+            events.extend(play_events)
+            # Stop immediately if someone died mid-turn
+            if game.is_game_over():
+                return events
 
         # Hero power phase (use leftover mana for hero power)
         if self._should_use_hero_power(game_state, player_id):
@@ -204,16 +205,14 @@ class HearthstoneAIAdapter:
                 if not self._should_continue_playing(game_state, player_id):
                     break
                 card_action = self._choose_card_to_play(game_state, player_id, game)
-                if card_action:
-                    play_events = await self._execute_card_play(card_action, game_state, game)
-                    events.extend(play_events)
-                    # Check SBAs after each card play
-                    if hasattr(game, 'turn_manager') and hasattr(game.turn_manager, '_check_state_based_actions'):
-                        await game.turn_manager._check_state_based_actions()
-                    if game.is_game_over():
-                        return events
-                else:
+                if not card_action:
                     break
+                play_events = await self._execute_card_play(card_action, game_state, game)
+                if not play_events:  # the rule refused the play
+                    break
+                events.extend(play_events)
+                if game.is_game_over():
+                    return events
 
         # Attack phase
         attack_events = await self._execute_attacks(player_id, game_state, game)
@@ -339,13 +338,10 @@ class HearthstoneAIAdapter:
             if cost > available_for_cards:
                 continue
 
-            # Skip targeted spells with no valid targets
-            if CardType.SPELL in card.characteristics.types:
-                card_def = card.card_def
-                if card_def and getattr(card_def, 'requires_target', False):
-                    targets = self._choose_spell_targets(card, state, player_id)
-                    if not targets:
-                        continue
+            # Skip a card the rule refuses with this bot's target and option
+            # (no legal target, a Secret already in play).
+            if self._refused(game, card, state, player_id):
+                continue
 
             playable_cards.append({
                 'card_id': card_id,
@@ -364,6 +360,7 @@ class HearthstoneAIAdapter:
             state,
             player_id,
             board_full,
+            game,
         )
         if coin_play:
             return {
@@ -401,6 +398,7 @@ class HearthstoneAIAdapter:
         state: 'GameState',
         player_id: str,
         board_full: bool,
+        game,
     ) -> Optional[dict]:
         """Play The Coin first when it unlocks a clearly better card this turn."""
         settings = self._get_hs_settings(player_id)
@@ -432,11 +430,8 @@ class HearthstoneAIAdapter:
             cost = self._get_mana_cost(card, state, player_id)
             if cost != available_mana + 1:
                 continue
-            if CardType.SPELL in card.characteristics.types:
-                card_def = card.card_def
-                if card_def and getattr(card_def, 'requires_target', False):
-                    if not self._choose_spell_targets(card, state, player_id):
-                        continue
+            if self._refused(game, card, state, player_id, extra_mana=1):
+                continue
 
             best_enabled = max(best_enabled, self._score_card_play(card, state, player_id))
 
@@ -657,223 +652,32 @@ class HearthstoneAIAdapter:
         return score
 
     def _get_mana_cost(self, card: 'GameObject', state: 'GameState' = None, player_id: str = None) -> int:
-        """Extract mana cost from card, applying cost modifiers."""
-        if not card.characteristics or not card.characteristics.mana_cost:
-            return 0
+        """The card's cost for player_id now (``effective_cost``); printed without a state and a player."""
+        if state is None or player_id is None:
+            return printed_cost(card)
+        return effective_cost(card, player_id, state)
 
-        # Parse mana cost like "{3}" or "{2}{R}"
-        cost_str = card.characteristics.mana_cost
-        total = 0
+    def _play_choices(self, card: 'GameObject', state: 'GameState', player_id: str) -> tuple[list[str], Optional[int]]:
+        """The targets and option this bot names when it plays ``card``."""
+        choice = self._choose_option(card, state, player_id)
+        targets = [t for group in self._choose_spell_targets(card, state, player_id, choice) for t in group]
+        return targets, choice
 
-        # Simple parser: extract numbers from {}
-        numbers = re.findall(r'\{(\d+)\}', cost_str)
-        for num in numbers:
-            total += int(num)
-
-        # Dynamic self-cost replaces parsed base (Sea Giant, Mountain Giant, Molten Giant, etc.)
-        if card.card_def and hasattr(card.card_def, 'dynamic_cost') and card.card_def.dynamic_cost:
-            # Some dynamic-cost implementations require state/context. For
-            # state-less heuristic calls, keep parsed cost as a safe fallback.
-            if state is not None:
-                try:
-                    total = max(0, card.card_def.dynamic_cost(card, state))
-                except Exception:
-                    pass
-
-        # Apply cost modifiers from player (after dynamic cost so modifiers stack on top)
-        if state and player_id:
-            player = state.players.get(player_id)
-            if player:
-                from src.engine.types import CardType
-                card_types = card.characteristics.types
-                floor = 0
-                for mod in player.cost_modifiers:
-                    mod_type = mod.get('card_type')
-                    if mod_type and mod_type in card_types:
-                        total -= mod.get('amount', 0)
-                        mod_floor = mod.get('floor', 0)
-                        if mod_floor > floor:
-                            floor = mod_floor
-                total = max(floor, total)
-
-        return max(0, total)
+    def _refused(self, game, card: 'GameObject', state: 'GameState', player_id: str, extra_mana: int = 0) -> bool:
+        """Whether the rule refuses ``card`` with this bot's choices, ``extra_mana`` more mana given (The Coin)."""
+        player = state.players[player_id]
+        player.mana_crystals_available += extra_mana
+        try:
+            targets, choice = self._play_choices(card, state, player_id)
+            return play_refusal(game, player_id, card.id, targets, choice) is not None
+        finally:
+            player.mana_crystals_available -= extra_mana
 
     async def _execute_card_play(self, card_action: dict, state: 'GameState', game) -> list['Event']:
-        """Play the chosen card."""
-        from src.engine.types import Event, EventType
-
-        card_id = card_action['card_id']
+        """Play the chosen card at the target and option this bot chooses; [] when the rule refuses it."""
         card = card_action['card']
-
-        # Move card to battlefield or resolve spell
-        events = []
-
-        player_id = card.owner
-        player = state.players.get(player_id)
-        cost = self._get_mana_cost(card, state, player_id) if player else 0
-
-        # Cast the card
-        from src.engine.types import CardType
-
-        from src.engine.types import ZoneType
-
-        if CardType.MINION in card.characteristics.types:
-            # Check board limit BEFORE deducting mana (7 minions max in Hearthstone)
-            if state.game_mode == "hearthstone":
-                battlefield = state.zones.get('battlefield')
-                if battlefield:
-                    minion_count = sum(
-                        1 for oid in battlefield.objects
-                        if oid in state.objects
-                        and state.objects[oid].controller == player_id
-                        and CardType.MINION in state.objects[oid].characteristics.types
-                    )
-                    if minion_count >= 7:
-                        return events
-
-            # Deduct mana after board-full check
-            if player:
-                player.mana_crystals_available -= cost
-
-            # Play minion to battlefield via ZONE_CHANGE event (triggers ETB)
-            zone_event = Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': card_id,
-                    'from_zone': f'hand_{player_id}',
-                    'from_zone_type': ZoneType.HAND,
-                    'to_zone': 'battlefield',
-                    'to_zone_type': ZoneType.BATTLEFIELD
-                },
-                source=card_id
-            )
-            if game.pipeline:
-                game.pipeline.emit(zone_event)
-            events.append(zone_event)
-
-        elif CardType.SPELL in card.characteristics.types:
-            # Deduct mana
-            if player:
-                player.mana_crystals_available -= cost
-
-            # Emit SPELL_CAST event (triggers "whenever you cast a spell" effects)
-            spell_cast_event = Event(
-                type=EventType.SPELL_CAST,
-                payload={'spell_id': card_id, 'caster': player_id},
-                source=card_id
-            )
-            if game.pipeline:
-                game.pipeline.emit(spell_cast_event)
-            events.append(spell_cast_event)
-
-            # Execute spell effect BEFORE moving to graveyard
-            # Defer SBA checks so AOE damage resolves simultaneously
-            card_def = card.card_def
-            if card_def and hasattr(card_def, 'spell_effect') and card_def.spell_effect:
-                targets_nested = self._choose_spell_targets(card, state, player_id)
-                # Flatten nested target lists: [[id1], [id2]] -> [id1, id2]
-                targets = [t for sublist in targets_nested for t in sublist]
-                effect_events = card_def.spell_effect(card, state, targets)
-                try:
-                    if game.pipeline:
-                        game.pipeline.sba_deferred = True
-                    for ev in effect_events:
-                        if game.pipeline:
-                            game.pipeline.emit(ev)
-                        events.append(ev)
-                finally:
-                    if game.pipeline:
-                        game.pipeline.sba_deferred = False
-                # Single SBA check after all spell damage resolves
-                if hasattr(game, 'turn_manager') and hasattr(game.turn_manager, '_check_state_based_actions'):
-                    await game.turn_manager._check_state_based_actions()
-
-            # Move spell to graveyard AFTER effect resolves
-            zone_event = Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': card_id,
-                    'from_zone': f'hand_{player_id}',
-                    'from_zone_type': ZoneType.HAND,
-                    'to_zone': f'graveyard_{player_id}',
-                    'to_zone_type': ZoneType.GRAVEYARD
-                },
-                source=card_id
-            )
-            if game.pipeline:
-                game.pipeline.emit(zone_event)
-            events.append(zone_event)
-
-        elif CardType.WEAPON in card.characteristics.types:
-            # Deduct mana
-            if player:
-                player.mana_crystals_available -= cost
-
-            # Play weapon to battlefield (triggers equip interceptor via ZONE_CHANGE)
-            zone_event = Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': card_id,
-                    'from_zone': f'hand_{player_id}',
-                    'from_zone_type': ZoneType.HAND,
-                    'to_zone': 'battlefield',
-                    'to_zone_type': ZoneType.BATTLEFIELD
-                },
-                source=card_id
-            )
-            if game.pipeline:
-                game.pipeline.emit(zone_event)
-            events.append(zone_event)
-
-        elif CardType.SECRET in card.characteristics.types:
-            # Secrets mirror the weapon branch: hand → battlefield via
-            # ZONE_CHANGE so the secret's setup_interceptor (which is
-            # gated duration='while_on_battlefield') goes live and can
-            # react to opponent actions on the next turn.
-            #
-            # Audit commit 535b7598 surfaced that without this branch the
-            # MINION/WEAPON/SPELL elif chain silently no-ops on SECRET,
-            # so mana was never deducted, hand never decremented, and no
-            # interceptor ever fired — affecting 16 secrets across
-            # Mage/Paladin/Hunter and 3 shipping starter-deck cards.
-            #
-            # NOTE: Real Hearthstone forbids a duplicate active secret
-            # and caps secrets at 5 per player. The legal-action
-            # generator doesn't enforce that today — TODO follow-on.
-            if player:
-                player.mana_crystals_available -= cost
-
-            zone_event = Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    'object_id': card_id,
-                    'from_zone': f'hand_{player_id}',
-                    'from_zone_type': ZoneType.HAND,
-                    'to_zone': 'battlefield',
-                    'to_zone_type': ZoneType.BATTLEFIELD
-                },
-                source=card_id
-            )
-            if game.pipeline:
-                game.pipeline.emit(zone_event)
-            events.append(zone_event)
-
-        # Track cards played this turn (for Combo, etc.) and consume cost modifiers
-        if player:
-            player.cards_played_this_turn += 1
-            # Consume one-shot cost modifiers that apply to this card type
-            new_modifiers = []
-            for mod in player.cost_modifiers:
-                if mod.get('uses_remaining') is not None:
-                    mod_type = mod.get('card_type')
-                    if mod_type and mod_type in card.characteristics.types:
-                        mod['uses_remaining'] -= 1
-                        if mod['uses_remaining'] <= 0:
-                            continue  # Consumed, don't keep
-                new_modifiers.append(mod)
-            player.cost_modifiers = new_modifiers
-
-        return events
+        targets, choice = self._play_choices(card, state, card.owner)
+        return play_card(game, card.owner, card_action['card_id'], targets, choice).events
 
     # ─── Board Evaluation ────────────────────────────────────────
 
@@ -1130,7 +934,7 @@ class HearthstoneAIAdapter:
         if not player.hero_power_used and player.hero_power_id:
             hp_obj = state.objects.get(player.hero_power_id)
             if hp_obj:
-                hp_cost = self._get_mana_cost(hp_obj, state, player_id) or 2
+                hp_cost = self._get_mana_cost(hp_obj, state, player_id)
                 if available_mana - burn_mana_spent >= hp_cost:
                     hp_text = (hp_obj.card_def.text or '').lower() if hp_obj.card_def else ''
                     hp_dmg = re.search(r'deal\s+(\d+)\s+damage', hp_text)
@@ -1229,7 +1033,7 @@ class HearthstoneAIAdapter:
         if not opponent.hero_power_used and opponent.hero_power_id:
             hp_obj = state.objects.get(opponent.hero_power_id)
             if hp_obj and hp_obj.card_def:
-                hp_cost = self._get_mana_cost(hp_obj, state, opponent_id) or 2
+                hp_cost = self._get_mana_cost(hp_obj, state, opponent_id)
                 if opponent.mana_crystals_available >= hp_cost:
                     hp_text = (hp_obj.card_def.text or '').lower()
                     hp_dmg = re.search(r'deal\s+(\d+)\s+damage', hp_text)
@@ -1293,121 +1097,223 @@ class HearthstoneAIAdapter:
 
     # ─── Spell Targeting ─────────────────────────────────────────
 
-    def _choose_spell_targets(self, card: 'GameObject', state: 'GameState', player_id: str) -> list[list[str]]:
-        """Choose targets for a spell. Returns list of target lists."""
-        card_def = card.card_def
-        if not card_def or not card_def.requires_target:
-            return []
+    def _choose_option(self, card: 'GameObject', state: 'GameState', player_id: str) -> Optional[int]:
+        """The Choose One option this bot takes for ``card``; None for a card without options.
 
+        The rules each Choose One card used to apply for every player.
+        """
+        from src.engine.hearthstone_targets import spec_of
+        from src.engine.queries import get_toughness
+        spec = spec_of(card)
+        if not spec or not spec.options:
+            return None
+        player = state.players.get(player_id)
+        name = card.name
+        if name in ('Druid of the Claw', 'Ancient of War'):
+            return 1                                    # the Taunt form
+        if name == 'Nourish':
+            return 0 if player and player.mana_crystals < 8 else 1
+        if name == 'Ancient of Lore':
+            return 1 if player and player.life < 15 else 0
+        if name == 'Cenarius':
+            return 0 if len(self._get_friendly_minions(state, player_id)) >= 3 else 1
+        if name == 'Wrath':
+            low = [m for m in legal_targets(state, player_id, card, 0)
+                   if state.objects[m].controller != player_id
+                   and get_toughness(state.objects[m], state) - state.objects[m].state.damage <= 3]
+            return 0 if low else 1
+        if name == 'Keeper of the Grove':
+            silenceable = [m for m in legal_targets(state, player_id, card, 1)
+                           if state.objects[m].controller != player_id and state.objects[m].interceptor_ids]
+            return 1 if silenceable else 0
+        if name == 'Mark of Nature':
+            target = self._best_friendly_minion(state, player_id, legal_targets(state, player_id, card, 0))
+            if target and get_toughness(state.objects[target], state) <= 3:
+                return 1                                # +4 Health and Taunt on a small minion
+            return 0
+        return 0
+
+    def _choose_spell_targets(
+        self, card: 'GameObject', state: 'GameState', player_id: str, choice: Optional[int] = None,
+    ) -> list[list[str]]:
+        """The target this bot names for a card or Hero Power (option ``choice``): ``[[id]]``, or ``[]`` when none is legal.
+
+        It picks from the card's legal targets only; a pick outside them falls
+        back to the first legal target.
+        """
+        legal = legal_targets(state, player_id, card, choice)
+        if not legal:
+            return []
+        pick = self._pick_target(card, state, player_id, legal, choice)
+        return [[pick if pick in legal else legal[0]]]
+
+    def _effect_text(self, card: 'GameObject', choice: Optional[int]) -> str:
+        """The words the target is for: the option's label, or the card's text."""
+        from src.engine.hearthstone_targets import spec_of
+        spec = spec_of(card)
+        if choice is not None and spec and spec.options:
+            return spec.options[choice].label.lower()
+        return ((card.card_def.text if card.card_def else '') or '').lower()
+
+    def _pick_target(self, card, state, player_id: str, legal: list[str], choice: Optional[int]) -> Optional[str]:
+        text = self._effect_text(card, choice)
+        if card.name == 'Fireblast':
+            return self._fireblast_target(state, player_id, legal)
+        if 'deal' in text and ('give' in text or '+' in text):
+            return self._damage_and_buff_target(text, state, player_id, legal)
+        if 'deal' not in text and ('restore' in text or 'heal' in text):
+            return self._heal_target(state, player_id, legal)
+        if 'deal' not in text and any(word in text for word in ('give', '+', 'double')):
+            return self._best_friendly_minion(state, player_id, legal)
+        if text.startswith('silence'):
+            return self._silence_target(state, player_id, legal)
         settings = self._get_hs_settings(player_id)
         if settings['use_smart_targeting']:
-            return self._smart_spell_targeting(card, state, player_id)
-        return self._basic_spell_targeting(card, state, player_id)
+            picked = self._smart_spell_targeting(card, state, player_id, legal, text)
+        else:
+            picked = self._basic_spell_targeting(card, state, player_id, legal)
+        return picked or self._highest_threat_enemy(state, player_id, legal)
 
-    def _basic_spell_targeting(self, card: 'GameObject', state: 'GameState', player_id: str) -> list[list[str]]:
-        """Original name-matching spell targeting for easy/medium."""
-        from src.engine.types import CardType
+    def _legal_minions(self, state, player_id: str, legal: list[str], *, friendly: bool) -> list[str]:
+        out = []
+        for oid in legal:
+            obj = state.objects.get(oid)
+            if obj and CardType.MINION in obj.characteristics.types and (obj.controller == player_id) == friendly:
+                out.append(oid)
+        return out
 
-        card_def = card.card_def
-
-        # Find an enemy target (prefer minions with highest health, fall back to hero)
-        enemy_minions = []
-        enemy_hero_id = None
-
-        battlefield = state.zones.get('battlefield')
-        if battlefield:
-            for obj_id in battlefield.objects:
-                obj = state.objects.get(obj_id)
-                if obj and obj.controller != player_id:
-                    if CardType.MINION in obj.characteristics.types and not obj.state.stealth:
-                        enemy_minions.append(obj_id)
-
+    def _legal_hero(self, state, player_id: str, legal: list[str], *, friendly: bool) -> Optional[str]:
         for pid, player in state.players.items():
-            if pid != player_id and player.hero_id:
-                enemy_hero_id = player.hero_id
+            if (pid == player_id) == friendly and player.hero_id in legal:
+                return player.hero_id
+        return None
+
+    def _highest_threat_enemy(self, state, player_id: str, legal: list[str]) -> Optional[str]:
+        enemies = self._legal_minions(state, player_id, legal, friendly=False)
+        if enemies:
+            return max(enemies, key=lambda m: self._score_threat(state.objects[m], state))
+        return self._legal_hero(state, player_id, legal, friendly=False)
+
+    def _silence_target(self, state, player_id: str, legal: list[str]) -> Optional[str]:
+        """The most threatening enemy minion with an ability to lose, else the most threatening enemy."""
+        enemies = self._legal_minions(state, player_id, legal, friendly=False)
+        with_abilities = [m for m in enemies if state.objects[m].interceptor_ids]
+        pool = with_abilities or enemies
+        if not pool:
+            return None
+        return max(pool, key=lambda m: self._score_threat(state.objects[m], state))
+
+    def _best_friendly_minion(self, state, player_id: str, legal: list[str]) -> Optional[str]:
+        friendly = self._legal_minions(state, player_id, legal, friendly=True)
+        if not friendly:
+            return None
+        return max(friendly, key=lambda m: self._calculate_minion_value(state.objects[m], state))
+
+    def _heal_target(self, state, player_id: str, legal: list[str]) -> Optional[str]:
+        """Its own hero when it is missing Health, else its most damaged friendly character."""
+        player = state.players.get(player_id)
+        own_hero = self._legal_hero(state, player_id, legal, friendly=True)
+        if own_hero and player and player.life < (getattr(player, 'max_life', 30) or 30):
+            return own_hero
+        friendly = self._legal_minions(state, player_id, legal, friendly=True)
+        damaged = [m for m in friendly if state.objects[m].state.damage > 0]
+        if damaged:
+            return max(damaged, key=lambda m: (state.objects[m].state.damage,
+                                               self._calculate_minion_value(state.objects[m], state)))
+        return own_hero or (friendly[0] if friendly else None)
+
+    def _damage_and_buff_target(self, text: str, state, player_id: str, legal: list[str]) -> Optional[str]:
+        """Deal damage and give Attack (Cruel Taskmaster): kill an enemy it can, else buff a friendly that survives."""
+        from src.engine.queries import get_toughness
+        match = re.search(r'deal\s+(\d+)\s+damage', text)
+        amount = int(match.group(1)) if match else 1
+        health = lambda m: get_toughness(state.objects[m], state) - state.objects[m].state.damage  # noqa: E731
+        killable = [m for m in self._legal_minions(state, player_id, legal, friendly=False) if health(m) <= amount]
+        if killable:
+            return max(killable, key=lambda m: self._score_threat(state.objects[m], state))
+        survivors = [m for m in self._legal_minions(state, player_id, legal, friendly=True) if health(m) > amount]
+        if survivors:
+            return max(survivors, key=lambda m: self._calculate_minion_value(state.objects[m], state))
+        return None
+
+    def _fireblast_target(self, state, player_id: str, legal: list[str]) -> Optional[str]:
+        """A killable enemy minion (the highest Attack), else the enemy hero; the hero when it dies to it."""
+        from src.engine.queries import get_power, get_toughness
+        enemy_hero = self._legal_hero(state, player_id, legal, friendly=False)
+        opponent = next((p for pid, p in state.players.items() if pid != player_id), None)
+        if opponent and opponent.life + opponent.armor <= 1 and enemy_hero:
+            return enemy_hero
+        killable = [m for m in self._legal_minions(state, player_id, legal, friendly=False)
+                    if get_toughness(state.objects[m], state) - state.objects[m].state.damage <= 1]
+        if killable:
+            return max(killable, key=lambda m: get_power(state.objects[m], state))
+        return enemy_hero
+
+    def _basic_spell_targeting(self, card: 'GameObject', state: 'GameState', player_id: str, legal: list[str]) -> Optional[str]:
+        """Original name-matching spell targeting for easy/medium, among ``legal``."""
+        from src.engine.queries import get_power, get_toughness
+
+        enemy_minions = self._legal_minions(state, player_id, legal, friendly=False)
+        enemy_hero_id = self._legal_hero(state, player_id, legal, friendly=False)
 
         # For damage spells, prefer enemy hero; for transform/control, prefer minions
-        spell_name = card_def.name.lower() if card_def.name else ''
+        spell_name = card.name.lower()
         if 'backstab' in spell_name:
             # Backstab only works on undamaged minions
-            undamaged = [m for m in enemy_minions
-                         if m in state.objects and state.objects[m].state.damage == 0]
+            undamaged = [m for m in enemy_minions if state.objects[m].state.damage == 0]
             if undamaged:
-                from src.engine.queries import get_toughness
-                best = max(undamaged, key=lambda m: get_toughness(state.objects[m], state))
-                return [[best]]
-            return []  # No valid targets, don't waste the card
-        elif 'polymorph' in spell_name or 'mind control' in spell_name:
+                return max(undamaged, key=lambda m: get_toughness(state.objects[m], state))
+            return None
+        if 'polymorph' in spell_name or 'mind control' in spell_name:
             # These only target minions, not heroes — pick highest-threat (power)
-            valid_minions = [m for m in enemy_minions if m in state.objects]
-            if valid_minions:
-                from src.engine.queries import get_power as _gp
-                best = max(valid_minions, key=lambda m: _gp(state.objects[m], state))
-                return [[best]]
-            return []  # No valid minion targets, don't waste the card
-        else:
-            # Damage spells - target enemy hero
-            if enemy_hero_id:
-                return [[enemy_hero_id]]
-
-        # Fallback
-        if enemy_minions:
-            return [[enemy_minions[0]]]
+            if enemy_minions:
+                return max(enemy_minions, key=lambda m: get_power(state.objects[m], state))
+            return None
         if enemy_hero_id:
-            return [[enemy_hero_id]]
-        return []
+            return enemy_hero_id
+        return enemy_minions[0] if enemy_minions else None
 
-    def _smart_spell_targeting(self, card: 'GameObject', state: 'GameState', player_id: str) -> list[list[str]]:
-        """Category-based spell targeting for hard/ultra."""
-        from src.engine.types import CardType
+    def _smart_spell_targeting(
+        self, card: 'GameObject', state: 'GameState', player_id: str, legal: list[str], text: str,
+    ) -> Optional[str]:
+        """Category-based spell targeting for hard/ultra, among ``legal``."""
         from src.engine.queries import get_toughness, has_ability
 
-        card_def = card.card_def
-        text = (card_def.text or '').lower() if card_def else ''
-
-        enemy_minions = self._get_enemy_minions(state, player_id)
-        enemy_hero_id = None
-        for pid, player in state.players.items():
-            if pid != player_id and player.hero_id:
-                enemy_hero_id = player.hero_id
+        enemy_minions = self._legal_minions(state, player_id, legal, friendly=False)
+        enemy_hero_id = self._legal_hero(state, player_id, legal, friendly=False)
 
         # Category: Transform / Take Control → always highest threat minion
         if 'transform' in text or 'take control' in text or 'destroy' in text:
-            valid = [m for m in enemy_minions if m in state.objects]
-            if valid:
-                best = max(valid, key=lambda m: self._score_threat(state.objects[m], state))
-                return [[best]]
-            return []
+            if enemy_minions:
+                return max(enemy_minions, key=lambda m: self._score_threat(state.objects[m], state))
+            return None
 
         # Category: Undamaged condition → filter valid, pick highest health
         if 'undamaged' in text:
-            undamaged = [m for m in enemy_minions
-                         if m in state.objects and state.objects[m].state.damage == 0]
+            undamaged = [m for m in enemy_minions if state.objects[m].state.damage == 0]
             if undamaged:
-                best = max(undamaged, key=lambda m: get_toughness(state.objects[m], state))
-                return [[best]]
-            return []
+                return max(undamaged, key=lambda m: get_toughness(state.objects[m], state))
+            return None
 
         # Category: Burn / damage spell with target
         dmg_match = re.search(r'deal\s+(\d+)\s+damage', text)
         if dmg_match:
             spell_damage = int(dmg_match.group(1))
-            can_hit_face = self._damage_spell_can_hit_enemy_hero(text)
+            can_hit_face = self._damage_spell_can_hit_enemy_hero(text) and enemy_hero_id is not None
 
             # Check lethal: if burn to face wins the game, go face
             settings = self._get_hs_settings(player_id)
             if settings['use_lethal_calc'] and can_hit_face:
                 lethal_info = self._calculate_lethal(player_id, state)
-                if lethal_info['is_lethal'] and enemy_hero_id:
-                    return [[enemy_hero_id]]
+                if lethal_info['is_lethal']:
+                    return enemy_hero_id
 
-            valid = [m for m in enemy_minions if m in state.objects]
-            if not valid:
-                return [[enemy_hero_id]] if can_hit_face and enemy_hero_id else []
+            if not enemy_minions:
+                return enemy_hero_id if can_hit_face else None
 
             # Prefer killable threats to avoid wasting burn on unkillable targets.
             killable = []
-            for minion_id in valid:
+            for minion_id in enemy_minions:
                 minion = state.objects[minion_id]
                 minion_health = get_toughness(minion, state) - minion.state.damage
                 has_shield = has_ability(minion, 'divine_shield', state) or minion.state.divine_shield
@@ -1422,35 +1328,20 @@ class HearthstoneAIAdapter:
 
             if killable:
                 killable.sort(key=lambda x: x[1], reverse=True)
-                return [[killable[0][0]]]
+                return killable[0][0]
 
             # No killable minion: Ultra pushes face more aggressively when ahead.
-            if can_hit_face and enemy_hero_id:
+            if can_hit_face:
                 board_score = self._evaluate_board_state(player_id, state)
                 archetype = self._detect_deck_archetype(player_id, state)
                 if self._is_ultra(player_id) and (board_score > 0.20 or archetype == 'aggro'):
-                    return [[enemy_hero_id]]
+                    return enemy_hero_id
 
             # Otherwise, remove the highest threat even if unkillable.
-            best = max(valid, key=lambda m: self._score_threat(state.objects[m], state))
-            return [[best]]
-
-        # Category: Buff spell → target own minions
-        if '+' in text or 'give' in text or 'gains' in text:
-            friendly = self._get_friendly_minions(state, player_id)
-            if friendly:
-                # Pick highest value friendly to buff
-                best = max(friendly, key=lambda m: self._calculate_minion_value(state.objects[m], state)
-                           if m in state.objects else 0)
-                return [[best]]
-            return []
+            return max(enemy_minions, key=lambda m: self._score_threat(state.objects[m], state))
 
         # Fallback: target enemy hero for damage, minion otherwise
-        if enemy_hero_id:
-            return [[enemy_hero_id]]
-        if enemy_minions:
-            return [[enemy_minions[0]]]
-        return []
+        return enemy_hero_id or (enemy_minions[0] if enemy_minions else None)
 
     def _damage_spell_can_hit_enemy_hero(self, text: str) -> bool:
         """Return False for removal text that is restricted to minions."""
@@ -1492,7 +1383,7 @@ class HearthstoneAIAdapter:
             return False
 
         hp_text = (hp_obj.card_def.text or '').lower()
-        hp_cost = self._get_mana_cost(hp_obj, state, player_id) or 2
+        hp_cost = self._get_mana_cost(hp_obj, state, player_id)
         if player.mana_crystals_available < hp_cost:
             return False
 
@@ -1536,7 +1427,7 @@ class HearthstoneAIAdapter:
         if player.hero_power_id:
             hp_obj = state.objects.get(player.hero_power_id)
             if hp_obj:
-                hp_cost = self._get_mana_cost(hp_obj, state, player_id) or 2
+                hp_cost = self._get_mana_cost(hp_obj, state, player_id)
         if player.mana_crystals_available < hp_cost:
             return False
 
@@ -1619,41 +1510,11 @@ class HearthstoneAIAdapter:
         return True
 
     async def _use_hero_power(self, player_id: str, state: 'GameState', game) -> list['Event']:
-        """Activate hero power."""
-        from src.engine.types import Event, EventType, EventStatus
-
+        """Activate hero power at the target this bot names; [] when the rule refuses it."""
         player = state.players.get(player_id)
-        if not player or not player.hero_power_id:
-            return []
-
-        events = []
-
-        # Emit hero power activation event
-        power_event = Event(
-            type=EventType.HERO_POWER_ACTIVATE,
-            payload={'hero_power_id': player.hero_power_id, 'player': player_id},
-            source=player.hero_power_id
-        )
-        if game.pipeline:
-            processed_events = game.pipeline.emit(power_event)
-
-            # Only deduct mana if the hero power event itself wasn't prevented
-            if power_event.status == EventStatus.PREVENTED:
-                return events
-
-            events.extend(processed_events)
-        else:
-            events.append(power_event)
-
-        # Deduct mana after successful activation (use actual cost)
-        hp_cost = 2
-        hp_obj = state.objects.get(player.hero_power_id)
-        if hp_obj:
-            hp_cost = self._get_mana_cost(hp_obj, state, player_id) or 2
-        player.mana_crystals_available -= hp_cost
-        player.hero_power_used = True
-
-        return events
+        power = state.objects.get(player.hero_power_id) if player and player.hero_power_id else None
+        targets = self._choose_spell_targets(power, state, player_id) if power else []
+        return use_hero_power(game, player_id, targets[0][0] if targets else None).events
 
     # ─── Attack Phase ────────────────────────────────────────────
 
@@ -2099,10 +1960,11 @@ class HearthstoneAIAdapter:
         return False
 
     async def _execute_attack(self, attacker_id: str, target_id: str, game) -> list['Event']:
-        """Execute an attack."""
-        if hasattr(game, 'combat_manager') and hasattr(game.combat_manager, 'declare_attack'):
-            return await game.combat_manager.declare_attack(attacker_id, target_id)
-        return []
+        """Execute an attack; [] when the rule refuses it."""
+        attacker = game.state.objects.get(attacker_id)
+        if attacker is None:
+            return []
+        return attack(game, attacker.controller, attacker_id, target_id).events
 
     # ─── Deck Archetype Detection ────────────────────────────────
 

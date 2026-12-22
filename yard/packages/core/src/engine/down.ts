@@ -1,0 +1,92 @@
+// People who get up again (docs/yard/four-dollars/fights.md, rules 5 and 6; EnemyDef.getsUp). Beaten, one leaves the row
+// and lies where he fell (`enc.down`): nothing aims at him, he shows no intent and counts as nobody in the room. His turn
+// come, he stands with part of his health, his statuses gone, at his old place in the row, and swings at the end of the
+// turn after. Two things keep a man down for good: the fight has no more use for him (`staysDown`), or he has fallen
+// FALLS_MOST times, so a fight on fists alone still ends.
+
+import type { EnemyId, EnemyUid } from "../ids.ts";
+import type { EncSim } from "../rules.ts";
+import type { DownState, EnemyState } from "../state.ts";
+import { mulBps } from "../math.ts";
+import { progressSteps } from "../query.ts";
+import { noStatuses, statusTableOf } from "../statuses.ts";
+import { enemyDef } from "./lookup.ts";
+import { runPushed } from "./interpreter.ts";
+import { fireHook } from "./triggers.ts";
+
+/** The most times one person goes down in a fight before he stays there. */
+export const FALLS_MOST = 12;
+
+/** The health he stands up with. */
+export function standingHealth(es: EncSim, e: Pick<EnemyState, "enemy" | "maxHp">): number {
+  return Math.max(1, mulBps(e.maxHp, enemyDef(es.game.content, e.enemy).getsUp?.healthBps ?? 0));
+}
+
+/**
+ * Whether a person beaten now is beaten for good. One a Defeat step names is what the case asked for: in an ordinary case
+ * his fall fills it; an elite or a boss is down for good only once nothing but beating people is left to do.
+ */
+export function staysDown(es: EncSim, e: Pick<EnemyState, "enemy" | "cast" | "falls">): boolean {
+  if (enemyDef(es.game.content, e.enemy).getsUp === undefined || (e.falls ?? 0) >= FALLS_MOST) return true;
+  const open = progressSteps(es.enc.progress).filter((s) => !s.filled);
+  const named = open.some((s) => s.def.goals.some((g) => g.goal === "defeat" && (typeof g.enemy === "object" ? g.enemy.cast === e.cast : g.enemy === e.enemy)));
+  if (!named) return false;
+  return es.enc.tier === "normal" || open.every((s) => s.def.goals.some((g) => g.goal === "defeat"));
+}
+
+/** Lays down a person already off the row, until your next `after` turns are over. Returns the turn he stands on. */
+export function layDown(es: EncSim, e: EnemyState): number {
+  const up = es.enc.turn + 1 + (enemyDef(es.game.content, e.enemy).getsUp?.after ?? 0);
+  (es.enc.down ??= []).push({ enemy: { ...e, hp: 0, block: 0, statuses: noStatuses(statusTableOf(es.game)), intent: null, justIn: false, exposedFresh: false, falls: (e.falls ?? 0) + 1 }, up });
+  return up;
+}
+
+/** Those lying now. */
+export const lying = (es: EncSim): readonly DownState[] => es.enc.down ?? [];
+
+/** How many of a kind are here, standing or lying: what "up to 2 Goons" counts. */
+export function hereOf(es: EncSim, enemy: EnemyId): number {
+  let n = 0;
+  for (const e of es.enc.enemies) if (e.enemy === enemy) n++;
+  for (const d of lying(es)) if (d.enemy.enemy === enemy) n++;
+  return n;
+}
+
+/** Takes somebody lying out of the fight for good: he counts as beaten, or as gone. Does not settle. */
+export function takeAway(es: EncSim, uid: EnemyUid, how: "killed" | "fled"): boolean {
+  const at = lying(es).findIndex((d) => d.enemy.uid === uid);
+  if (at === -1) return false;
+  const [gone] = es.enc.down!.splice(at, 1);
+  es.enc.defeated.push({ enemy: gone!.enemy.enemy, cast: gone!.enemy.cast });
+  es.log.emit({ e: "defeated", enemy: uid, how });
+  return true;
+}
+
+/** Those lying whom the fight has no more use for stay down for good (rule 6: his steps filled while he lay there). */
+export function stayDown(es: EncSim): void {
+  if (lying(es).length === 0) return;
+  for (const d of [...lying(es)]) if (staysDown(es, { ...d.enemy, falls: 0 })) takeAway(es, d.enemy.uid, "killed");
+}
+
+/** Rule 140 for those lying: whoever would leave as a step fills leaves from the floor. */
+export function lyingLeave(es: EncSim, on: "anyStepFilled"): void {
+  for (const d of [...lying(es)]) {
+    const goes = enemyDef(es.game.content, d.enemy.enemy).triggers.some((t) => t.on === on && t.effect.some((op) => op.op === "flee" && op.target.sel === "self"));
+    if (goes) takeAway(es, d.enemy.uid, "fled");
+  }
+}
+
+/** At the end of the enemy turn: whoever's turn is the next one stands, at his old place in the row (uids rise as people arrive). */
+export function standUp(es: EncSim): void {
+  for (const d of [...lying(es)]) {
+    if (d.up > es.enc.turn + 1 || es.enc.outcome !== null) continue;
+    es.enc.down!.splice(es.enc.down!.indexOf(d), 1);
+    const e = d.enemy;
+    e.hp = standingHealth(es, e);
+    const at = es.enc.enemies.findIndex((x) => x.uid > e.uid);
+    es.enc.enemies.splice(at === -1 ? es.enc.enemies.length : at, 0, e);
+    es.log.emit({ e: "stoodUp", enemy: e.uid, hp: e.hp });
+    // What a relic gives everyone who comes in, it gives him again.
+    runPushed(es, () => fireHook(es, { on: "enemyArrived", enemy: e.uid }));
+  }
+}

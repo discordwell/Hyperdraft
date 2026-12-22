@@ -77,13 +77,15 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
       const sum = parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
       return `${actorName(a, enc, enemyName)}: ${sum === a.hits && hits.length > 0 ? and(hits) : a.hits}`;
     });
+  // The cards still in your hand that go off as the turn ends.
+  for (const h of plan.fromHand ?? []) sources.push(`${enc.hand.find((c) => c.uid === h.card)?.name ?? "A card in your hand"}: ${h.hits}`);
   const blocked = plan.total - plan.afterBlock;
   const floor = plan.unknown.length > 0;
   const said = sources.length === 0 ? (floor ? "No hit you can see" : "Nothing you can see") : and(sources);
   const why = plan.unknown.map(unknownLine).join(" ");
   const title = floor ? (plan.afterBlock > 0 ? `At least −${plan.afterBlock} if you end now` : "Not known if you end now") : plan.afterBlock > 0 ? `−${plan.afterBlock} if you end now` : plan.total === 0 ? "Nothing you can see" : "All blocked";
   const block = blocked > 0 ? `; your Block takes ${plan.afterBlock === 0 ? "all " : ""}${blocked}` : "";
-  return { loss: plan.afterBlock, unknown: plan.unknown, tip: { title, line: `${said}.${blocked > 0 ? ` Your Block takes ${plan.afterBlock === 0 ? "all " : ""}${blocked}.` : ""}${why === "" ? "" : ` ${why}`}` } };
+  return { loss: plan.afterBlock, unknown: plan.unknown, tip: { page: "t:incoming", title, line: `${said}.${blocked > 0 ? ` Your Block takes ${plan.afterBlock === 0 ? "all " : ""}${blocked}.` : ""}${why === "" ? "" : ` ${why}`}` } };
 }
 
 /**

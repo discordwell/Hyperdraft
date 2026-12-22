@@ -3,7 +3,7 @@
 // strings are checked by content-noir's text test. Unit: operations and text (U2).
 
 import { describe, expect, it } from "vitest";
-import type { ActionDef, CardDef, CardFace, Effect, HabitFace, Keyword, Op, Passives, RelicDef, TextCtx } from "../../src/index.ts";
+import type { ActionDef, CardDef, CardFace, Effect, HabitFace, Keyword, Op, Passives, RelicDef, TextCtx, Words } from "../../src/index.ts";
 import {
   actionId,
   actionText,
@@ -116,6 +116,7 @@ describe("card text forms", () => {
       "Deal 3 damage for each different symbol among the other cards in your hand.",
     );
     expect(text([{ op: "gainGrit", n: { base: 0, per: 1, of: { count: "drunk" } } }])).toBe("Gain Grit equal to your Drunk.");
+    expect(text([dmg(0, { amount: { base: 4, per: 1, of: { count: "statusStacks", status: "grit", target: { sel: "player" }, every: 5 } } })])).toBe("Deal 4 damage, plus 1 for each 5 Grit you have.");
   });
 
   it("an upgrade that changes the cost prints Costs N first", () => {
@@ -167,6 +168,40 @@ describe("relic text forms", () => {
       "Whenever a card you draw becomes Paired, gain 2 Block.",
     );
     expect(relicOf({ triggers: [{ on: "cardDrawn", when: null, effect: [{ op: "setPaired" }] }], statics: [] })).toBe("Each card you draw is Paired.");
+  });
+});
+
+describe("what a game calls a fight", () => {
+  const relic = (passives: Passives): RelicDef => ({ id: relicId("test"), name: "Test", rarity: "common", passives });
+  const on = (trigger: Passives["triggers"][number]) => relic({ statics: [], triggers: [trigger] });
+  const said = (word?: string) => {
+    const game = makeGame();
+    const at: TextCtx = { game: word === undefined ? game : { ...game, words: { ...game.words!, encounter: word } }, combat: null };
+    const turn = (n: number) => relicText(at, on({ on: "turnStart", when: { cond: "turnIs", turn: n }, effect: [draw(2)] }));
+    return {
+      first: turn(1),
+      third: turn(3),
+      start: relicText(at, on({ on: "encounterStart", when: null, effect: [draw(2)] })),
+      count: relicText(at, on({ on: "turnStart", when: { cond: "compare", of: { count: "exhausted" }, atLeast: 2 }, effect: [draw(1)] })),
+    };
+  };
+
+  it("is an encounter, its turns counted, where the game gives no word", () => {
+    expect(said()).toEqual({
+      first: "At the start of your turn, if it is turn 1, draw 2 cards.",
+      third: "At the start of your turn, if it is turn 3, draw 2 cards.",
+      start: "At the start of each encounter, draw 2 cards.",
+      count: "At the start of your turn, if 2 or more cards are Exhausted this encounter, draw 1 card.",
+    });
+  });
+
+  it("is the game's word where it gives one, and a trigger held to a turn says the turn", () => {
+    expect(said("fight")).toEqual({
+      first: "At the start of each fight, draw 2 cards.",
+      third: "At the start of turn 3, draw 2 cards.",
+      start: "At the start of each fight, draw 2 cards.",
+      count: "At the start of your turn, if 2 or more cards are Exhausted this fight, draw 1 card.",
+    });
   });
 });
 
@@ -321,6 +356,14 @@ describe("the hard setting's junk", () => {
 // Builder B's line (harness unit HU, ask beast T7-junk-words): JunkCardDef.says was added to the content and no text
 // read it, so a junk card still said only its rule.
 describe("a junk card that says what it is for", () => {
+  it("says first that it can't be played, where the game words that", () => {
+    const g = makeGame();
+    const junk = Object.values(g.content.cards).find((c) => c.type === "junk");
+    if (junk === undefined) throw new Error("the fixture has no junk card");
+    const said = (words: Partial<Words>): string => cardText({ game: { ...g, words } as typeof g, combat: null }, { ...junk, id: "other" } as CardDef, false);
+    expect(said({ unplayed: "Can't be played." })).toBe(`Can't be played. ${said({})}`);
+  });
+
   it("says it after its rule, and its rule alone where the content gives none", () => {
     const g = makeGame();
     const junk = Object.values(g.content.cards).find((c) => c.type === "junk");

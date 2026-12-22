@@ -12,7 +12,7 @@ rather than inventing a new `depths_cost` attribute.
 
 from __future__ import annotations
 
-from typing import Any, Callable, Iterable, Optional
+from typing import Callable, Iterable, Optional
 
 from src.engine.types import (
     CardDefinition,
@@ -29,6 +29,7 @@ from src.engine.types import (
     InterceptorResult,
     new_id,
 )
+from src.cards.depths.keywords import CRUSH_DIVE
 from src.engine.depths import DepthBand
 
 
@@ -175,8 +176,9 @@ def make_weapon(
     """A Weapon card — attaches to a Vessel.
 
     `granted_activated_abilities` is a list of dicts in the shape
-    accepted by the existing `make_equipment_setup` helper. `charges`
-    decrements per use; a Weapon at 0 charges sinks.
+    accepted by the existing `make_equipment_setup` helper. `charges` is
+    the printed count; an ability that uses one calls
+    `spend_weapon_charge`, and a Weapon at 0 charges sinks.
     """
     if setup_interceptors is None and (
         power_mod or toughness_mod or keywords_to_grant or granted_activated_abilities
@@ -206,6 +208,31 @@ def make_weapon(
         depths_weapon_charges=charges if charges else None,
         depths_has_activated_ability=bool(granted_activated_abilities) or None,
     )
+
+
+def spend_weapon_charge(host: GameObject, state: GameState, weapon_name: str) -> list[Event]:
+    """Spend one charge of the ``weapon_name`` Weapon attached to ``host``.
+
+    A granted ability runs with the host as its source, so the Weapon is found
+    among the host's attachments by its card. The live count sits on the
+    Weapon object, starting from the printed ``depths_weapon_charges``; at 0
+    the Weapon sinks and the host stays.
+    """
+    for weapon_id in host.state.attachments:
+        weapon = state.objects.get(weapon_id)
+        if weapon is None or weapon.card_def is None or weapon.card_def.name != weapon_name:
+            continue
+        left = getattr(weapon.state, "depths_weapon_charges", weapon.card_def.depths_weapon_charges) - 1
+        weapon.state.depths_weapon_charges = left
+        if left > 0:
+            return []
+        return [Event(
+            type=EventType.OBJECT_DESTROYED,
+            payload={"object_id": weapon.id, "reason": "weapon_spent"},
+            source=weapon.id,
+            controller=weapon.controller,
+        )]
+    return []
 
 
 # ---------------------------------------------------------------------------
@@ -257,12 +284,19 @@ def make_action(
     cost: str,
     text: str,
     cast_effect_fn: Optional[Callable] = None,
+    target: Optional[dict] = None,
 ) -> CardDefinition:
     """An Action — sorcery-speed one-shot effect.
 
     `cast_effect_fn(obj, state) -> list[Event]` runs when the spell
     resolves. Reuses the engine's INSTANT card type so the existing
     cast pipeline routes it correctly.
+
+    `target` is the card's `depths_target` when its text names a target:
+    `{"side": "own" | "opp" | "any", "flagship": bool, "count": int}`, plus
+    `"subtype"` and `"bands"` where the text restricts them (see
+    `src.engine.depths.target_refusal`). The effect reads its targets with
+    `card_targets`.
     """
     card = CardDefinition(
         name=name,
@@ -277,7 +311,24 @@ def make_action(
     )
     if cast_effect_fn is not None:
         card.cast_effect_fn = cast_effect_fn
-    return card
+    if target is not None:
+        target = {"side": "any", "flagship": False, "count": 1, **target}
+    return _attach(card, depths_target=target)
+
+
+def card_targets(obj: GameObject, state: GameState, candidates: Iterable[GameObject]) -> list[GameObject]:
+    """The Vessels a targeted Action acts on.
+
+    The targets sent with its cast (``cast_spell`` checked them), else
+    ``candidates``, the card's own pick best first, without a Flagship the
+    card may not target, up to its count.
+    """
+    sent = [state.objects[t] for t in (getattr(obj.state, "chosen_targets", None) or []) if t in state.objects]
+    if sent:
+        return sent
+    spec = getattr(obj.card_def, "depths_target", None) or {}
+    picks = [v for v in candidates if spec.get("flagship") or "Flagship" not in v.characteristics.subtypes]
+    return picks[:spec.get("count", 1)]
 
 
 # ---------------------------------------------------------------------------
@@ -388,6 +439,61 @@ def _make_depths_phase_trigger(
     )
 
 
+def fires_once_this_turn(obj: GameObject, state: GameState, per: str = "") -> bool:
+    """True the first time it is asked for ``obj`` and ``per`` this turn, False after.
+
+    The record, ``{per: turn number}``, is kept on the object's state, so a
+    forked state carries it. ``per`` names what the limit counts, for example
+    one entry per Vessel.
+    """
+    record = getattr(obj.state, "depths_fired_turn", None)
+    if record is None:
+        record = {}
+        obj.state.depths_fired_turn = record
+    if record.get(per) == state.turn_number:
+        return False
+    record[per] = state.turn_number
+    return True
+
+
+def make_crush_dive_trigger(obj: GameObject, effect_fn) -> Interceptor:
+    """Crush-Dive: ``effect_fn(event, state)`` runs when ``obj`` dives or
+    surfaces (SUBS.md §2), at most once each turn.
+
+    The interceptor is tagged ``depths_mechanic = CRUSH_DIVE``, which the
+    card-text test reads.
+    """
+    src_id = obj.id
+
+    def _filter(event: Event, state: GameState) -> bool:
+        if event.type not in (EventType.DEPTHS_DIVE, EventType.DEPTHS_SURFACE_VESSEL):
+            return False
+        if event.payload.get("object_id") != src_id:
+            return False
+        src = state.objects.get(src_id)
+        return src is not None and src.zone == ZoneType.BATTLEFIELD
+
+    def _handler(event: Event, state: GameState) -> InterceptorResult:
+        if not fires_once_this_turn(state.objects[src_id], state, CRUSH_DIVE):
+            return InterceptorResult(action=InterceptorAction.PASS)
+        return InterceptorResult(
+            action=InterceptorAction.REACT,
+            new_events=list(effect_fn(event, state) or []),
+        )
+
+    interceptor = Interceptor(
+        id=new_id(),
+        source=src_id,
+        controller=obj.controller,
+        priority=InterceptorPriority.REACT,
+        filter=_filter,
+        handler=_handler,
+        duration="while_on_battlefield",
+    )
+    interceptor.depths_mechanic = CRUSH_DIVE
+    return interceptor
+
+
 def make_depths_end_phase_trigger(source_obj, effect_fn, *, controller_only=True):
     """Run effect_fn at the start of the depths SURFACE phase (the end phase)."""
     return _make_depths_phase_trigger(
@@ -408,8 +514,11 @@ __all__ = [
     "make_weapon",
     "make_mine",
     "make_action",
+    "card_targets",
     "make_doctrine",
     "make_drone_token",
+    "fires_once_this_turn",
+    "make_crush_dive_trigger",
     "make_depths_end_phase_trigger",
     "make_depths_dive_phase_trigger",
     "DepthBand",

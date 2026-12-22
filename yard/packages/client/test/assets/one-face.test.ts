@@ -13,7 +13,7 @@ import { artIdOf, buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { castFigure, initAssets } from "../../src/shared/assets/resolve.ts";
 import { ALT_FIGURES, CAST, PAINTED_IN, POSE_OF, WAITING_FIGURES } from "../../src/assets/cast.ts";
 import { PERSON_FACE_FIGURE, PERSON_HEADS } from "../../src/shared/assets/heads.ts";
-import { figureIn } from "../../src/stage/scene.ts";
+import { figureIn } from "../../src/shared/assets/figure-in.ts";
 import { contactOf } from "../../src/run/hub/places.ts";
 import { KEEPER } from "../../src/run/hub/District.tsx";
 

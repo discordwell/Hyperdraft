@@ -3,12 +3,15 @@
 // Text, for example: gain 15 gold; about a step, gives 10 gold
 
 import type { OpModule } from "../rules.ts";
+import type { Content } from "../content.ts";
 import type { RewardGrant } from "../ops.ts";
 import { voiceOf } from "../text/grammar.ts";
 
 export const reward: OpModule<"reward"> = {
   execute(op, _ctx, es) {
     const grant = op.grant;
+    // A case that closed for nothing gives nothing, whatever its close says.
+    if (es.enc.unpaid === true) return;
     if (grant.grant !== "gold") {
       es.enc.bonusRewards.push(grant);
       return;
@@ -18,12 +21,12 @@ export const reward: OpModule<"reward"> = {
   },
   text(op, tc) {
     // About a step, as an optional step's printed reward: "gives 10 gold and sets *cufflink*" (2026-12-06, BRIEF 5.14).
-    return `${voiceOf(tc) === "it" ? "gives" : "gain"} ${grantText(op.grant)}`;
+    return `${voiceOf(tc) === "it" ? "gives" : "gain"} ${grantText(tc.game.content, op.grant)}`;
   },
 };
 
 /** A grant in words ("a rare card"); the lead's pay (run/leads.ts rewardText) says a case's take with it too. */
-export function grantText(g: RewardGrant): string {
+export function grantText(content: Content, g: RewardGrant): string {
   switch (g.grant) {
     case "gold":
       return `${g.amount} gold`;
@@ -31,5 +34,17 @@ export function grantText(g: RewardGrant): string {
       return g.tier === "normal" ? "a card" : g.tier === "elite" ? "a card at elite odds" : g.tier === "power" ? "a power or a rare card" : "a rare card";
     case "relic":
       return g.tier === "boss" ? "a boss relic" : "a relic";
+    case "namedRelic":
+      return content.relics[g.relic]?.name ?? g.relic;
+    case "maxHp":
+      return `${g.amount} max health`;
+    case "deck":
+      return g.does === "upgrade" ? (g.n === 1 ? "a card made better" : `${g.n} cards made better`) : g.does === "remove" ? (g.n === 1 ? "a card thrown out" : `${g.n} cards thrown out`) : g.n === 1 ? "a second of a card you hold" : `seconds of ${g.n} cards you hold`;
+    case "more":
+      return g.of === "picks" ? `${1 + g.n} of the cards` : g.n === 1 ? "one more relic to choose from" : `${g.n} more relics to choose from`;
+    case "piece":
+      return g.find.name;
+    case "favor":
+      return `a favor: ${content.favors?.[g.favor]?.name ?? g.favor} owes you one`;
   }
 }

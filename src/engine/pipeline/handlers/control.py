@@ -24,5 +24,8 @@ def _handle_gain_control(event: Event, state: GameState):
 
     obj.controller = new_controller
 
-    # Stolen minions can't attack the turn they're taken (summoning sickness)
+    # A new controller has not controlled it since their most recent turn
+    # began (CR 302.6): the flag says so, and the stamp says when control
+    # changed, which mana.summoning_sick compares with the turn's start.
     obj.state.summoning_sickness = True
+    obj.state._controlled_since = state.next_timestamp()

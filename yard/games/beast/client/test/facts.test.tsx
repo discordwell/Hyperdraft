@@ -91,7 +91,8 @@ describe("the scripted frames", () => {
         if (f.save === null) continue;
         const back = JSON.parse(JSON.stringify(f.save)) as BeastState;
         expect(engine.observe(back), f.id).toEqual(engine.observe(f.save as BeastState));
-        expect(engine.variantOf(back), f.id).toBe(v);
+        // The sponsors' frames play a deal of the game's; every other plays the variant asked for.
+        expect(engine.variantOf(back), f.id).toEqual(/deal/.test(f.id) ? expect.stringMatching(/^deal-/) : v);
         engine.present(back);
         const over = back.screen.screen === "over";
         expect(engine.legal(engine.observe(back)).length > 0, `${f.id} has a legal action unless the run is over`).toBe(!over);
@@ -188,8 +189,8 @@ describe("the scripted frames", () => {
     expect(block.some((c) => c.hundred && c.days >= 100)).toBe(true);
   });
 
-  it("show the rest of the room: a guard's Cut the Bars, the boss and his count, Hard's junk, the large hands, the fallen", () => {
-    expect(fightOf("guard-cut").enemies.some((e) => e.intent?.parts.some((p) => p.part === "mech" && p.ev === "cut"))).toBe(true);
+  it("show the rest of the room: a cut of the bars, the boss and his count, Hard's junk, the large hands, the fallen", () => {
+    expect(fightOf("bars-cut").enemies.some((e) => e.intent?.parts.some((p) => p.part === "mech" && p.ev === "cut"))).toBe(true);
     expect(fightOf("boss").enemies.map((e) => e.name)).toContain("The Grey Man");
     expect(statusesOf(fightOf("boss-2").enemies.find((e) => e.name === "The Grey Man")!)["grit"]).toBeGreaterThan(0);
     expect(obsOf("fight-hard").run.difficulty).toBe("hard");
@@ -399,7 +400,7 @@ describe("the facts", () => {
       const t = facts.truth(o);
       expect(wanted(o).filter((k) => typeof t[k] !== "number"), f.id).toEqual([]);
       // Every field it names is one the contract names (shape.tsx VALUE and the plates').
-      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|box|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left|cage-panic|next-draw)|(fright|fright-left|nerve|panic|push|out):e\d+|(takes|lets|breaks):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days):\d+)$/);
+      for (const k of Object.keys(t)) expect(k, f.id).toMatch(/^((hero|e\d+)\.(hp|maxHp|block)|(gold|relics|deck|left-behind|draw|discard|played|exhausted|box|free|in-cells|bars|push|short|hype|noise|chalk|cells|caught|hits|hits-past|choice-left|cage-panic|next-draw|plays-left)|(fright|fright-left|nerve|panic|push|out):e\d+|(takes|lets|breaks|stays):(press|hold)|dare-(bet|forfeit|pays):\d+|cell-(heads|days|pays):\d+|pays(-most)?:\d+)$/);
     }
   });
 
@@ -516,7 +517,7 @@ describe("the facts", () => {
         }
       }
     }
-    expect([caught, hidden, lost, hits, cuts].map((n) => n > 0), "a thing caught, a hidden intent, a move lost, a blow and Cut the Bars").toEqual([true, true, true, true, true]);
+    expect([caught, hidden, lost, hits, cuts].map((n) => n > 0), "a thing caught, a hidden intent, a move lost, a blow and a cut of the bars").toEqual([true, true, true, true, true]);
     // The Counting Man's count is held under the classic Grit key and drawn as his count.
     const counting = fightOf("boss-2").enemies.find((e) => e.name === "The Grey Man")!;
     const boss = facts.figures!(obsOf("boss-2")).find((x) => x.figure === thingFigure(counting.uid as number))!;

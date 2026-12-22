@@ -124,7 +124,7 @@ describe("screen.resize-sweep", () => {
     expect(existsSync(join(ctx.root, "loops", ".cache", "four-dollars", "resize", "record.json"))).toBe(true);
     expect((await resizeSweep.run(NO_GAME, ctx)).state).toBe("pass");
     // The same record is the first game's alone: another game's sweep is its own folder's.
-    const anchor = await resizeSweep.run(NO_GAME, { ...ctx, gameId: "anchor" });
-    expect([anchor.state, anchor.examined, anchor.evidence]).toEqual(["blind", 0, "anchor has no client: yard/games/anchor/game.json names none, so no page of it is drawn"]);
+    const probe = await resizeSweep.run(NO_GAME, { ...ctx, gameId: "probe" });
+    expect([probe.state, probe.examined, probe.evidence]).toEqual(["blind", 0, "probe has no client: yard/games/probe/game.json names none, so no page of it is drawn"]);
   });
 });

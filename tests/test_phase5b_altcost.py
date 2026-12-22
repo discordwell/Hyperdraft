@@ -140,7 +140,7 @@ def _make_spree_pump_card():
         # 2 damage to target (any).
         return [Event(
             type=EventType.DAMAGE,
-            payload={'source_id': spell.id, 'target_id': target_id, 'amount': 2},
+            payload={'source': spell.id, 'target': target_id, 'amount': 2},
             source=spell.id,
         )]
 
@@ -167,10 +167,14 @@ def _make_spree_pump_card():
 
 
 def test_spree_opens_mode_prompt_on_cast():
-    """Casting a Spree spell opens a PendingChoice for mode selection."""
+    """Casting a Spree spell opens a PendingChoice for mode selection. A mode
+    that takes a target is offered only when it has one (CR 601.2c), so a
+    creature is on the battlefield for mode 0's "Untap target creature"."""
     game, p1, p2 = _setup_game()
     card_def, _modes = _make_spree_pump_card()
     spell = _put_in_hand(game, p1, card_def)
+    _put_on_battlefield(game, p1, make_creature(
+        name="Untap Bait", power=1, toughness=1, mana_cost="{1}", colors={Color.WHITE}))
 
     # Mana for {R} (base) + {1} mode 0 minimum.
     _add_mana(game, p1.id, "R", 1)
@@ -220,26 +224,28 @@ def test_spree_single_mode_pay_and_targets():
     )
     asyncio.run(game.priority_system._handle_cast_spell(action))
 
-    # Submit mode 0 choice.
+    # Submit mode 0 by its option id, as the client does.
     pc = game.state.pending_choice
     assert pc.choice_type == "spree"
-    ok, err, _ = game.submit_choice(pc.id, p1.id, [{"index": 0}])
+    ok, err, _ = game.submit_choice(pc.id, p1.id, ["0"])
     assert ok, f"submit_choice failed: {err}"
 
-    # The spell should be on the stack now (cast paid {1}{R}).
-    assert spell.zone == ZoneType.STACK, f"expected STACK, got {spell.zone}"
-
-    # Resolve top of stack — Spree resolve emits a PendingChoice for the
-    # untap target since mode 0 has targets_required=1.
-    _resolve_top_of_stack(game)
+    # The mode's target is chosen as the spell is cast, before its cost is
+    # paid (CR 601.2c).
     pc2 = game.state.pending_choice
     assert pc2 is not None, "expected target PendingChoice for untap mode"
-    assert pc2.choice_type == "target_with_callback"
+    assert pc2.choice_type == "target"
     assert bait.id in [o if not isinstance(o, dict) else o.get("id") for o in pc2.options]
+    assert spell.zone == ZoneType.HAND and game.mana_system.get_pool(p1.id).total() == 2
 
-    # Submit the target — bait should untap.
-    ok2, err2, events2 = game.submit_choice(pc2.id, p1.id, [bait.id])
+    ok2, err2, _ = game.submit_choice(pc2.id, p1.id, [bait.id])
     assert ok2, f"submit_choice (target) failed: {err2}"
+
+    # The spell is on the stack now (cast paid {1}{R}); it resolves with the
+    # chosen target, and the bait untaps.
+    assert spell.zone == ZoneType.STACK, f"expected STACK, got {spell.zone}"
+    assert game.mana_system.get_pool(p1.id).total() == 0
+    _resolve_top_of_stack(game)
     assert bait.state.tapped is False, "bait should be untapped after Spree resolves"
     print("PASS test_spree_single_mode_pay_and_targets")
 
@@ -275,14 +281,30 @@ def test_spree_multi_mode_pay():
     option_indices = {opt["index"] for opt in pc.options}
     assert 0 in option_indices and 1 in option_indices
 
-    # Pick both.
-    ok, err, _ = game.submit_choice(pc.id, p1.id, [{"index": 0}, {"index": 1}])
+    # Pick both, by option id.
+    ok, err, _ = game.submit_choice(pc.id, p1.id, ["0", "1"])
     assert ok, f"submit_choice failed: {err}"
+
+    # Both modes' targets are chosen at cast, in printed order (CR 601.2c),
+    # before anything is paid: the untap's creature, then the 2 damage's target.
+    pc = game.state.pending_choice
+    assert pc.choice_type == "target" and spell.zone == ZoneType.HAND
+    assert game.mana_system.get_pool(p1.id).total() == 5
+    ok, err, _ = game.submit_choice(pc.id, p1.id, [bait.id])
+    assert ok, f"untap target refused: {err}"
+    pc = game.state.pending_choice
+    assert pc.choice_type == "target"
+    ok, err, _ = game.submit_choice(pc.id, p1.id, [p2.id])
+    assert ok, f"damage target refused: {err}"
     assert spell.zone == ZoneType.STACK
 
     # All mana paid (2 R + 3 C - {3}{R}{R} = 0 left).
     pool = game.mana_system.get_pool(p1.id)
     assert pool.total() == 0, f"expected pool drained, got {pool.total()}"
+
+    # Both effects resolve.
+    _resolve_top_of_stack(game)
+    assert bait.state.tapped is False and p2.life == 18
     print("PASS test_spree_multi_mode_pay")
 
 

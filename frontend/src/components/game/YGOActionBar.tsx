@@ -9,6 +9,8 @@ import { motion } from 'framer-motion';
 
 interface YGOActionBarProps {
   isMyTurn: boolean;
+  /** Attack is offered only in the Battle Phase. */
+  inBattlePhase: boolean;
   // Hand card state
   selectedHandCard: string | null;
   isMonster: boolean;
@@ -19,6 +21,10 @@ interface YGOActionBarProps {
   isFieldMonster: boolean;
   isFaceDown: boolean;
   isDefPos: boolean;
+  /** The selected field card is my set Spell or Trap. */
+  isSetSpellTrap: boolean;
+  /** The selected monster's name, when the engine would take its effect now. */
+  effectName: string | null;
   // Attack mode
   attackMode: string | null;
   // Actions
@@ -27,6 +33,8 @@ interface YGOActionBarProps {
   onFlipSummon: () => void;
   onChangePosition: () => void;
   onActivateCard: () => void;
+  /** Activate the selected field card: a set Spell or Trap, or a monster's effect. */
+  onActivateField: () => void;
   onSetSpellTrap: () => void;
   onAttack: () => void;
   onCancelAttack: () => void;
@@ -36,6 +44,7 @@ interface YGOActionBarProps {
 
 export function YGOActionBar({
   isMyTurn,
+  inBattlePhase,
   selectedHandCard,
   isMonster,
   isSpell,
@@ -44,12 +53,15 @@ export function YGOActionBar({
   isFieldMonster,
   isFaceDown,
   isDefPos,
+  isSetSpellTrap,
+  effectName,
   attackMode,
   onNormalSummon,
   onSetMonster,
   onFlipSummon,
   onChangePosition,
   onActivateCard,
+  onActivateField,
   onSetSpellTrap,
   onAttack,
   onCancelAttack,
@@ -114,7 +126,23 @@ export function YGOActionBar({
         )}
 
         {/* Field card actions */}
-        {selectedFieldCard && isFieldMonster && !isFaceDown && !isDefPos && (
+        {selectedFieldCard && isSetSpellTrap && (
+          <button
+            onClick={onActivateField}
+            className="px-3 py-1.5 bg-teal-700 hover:bg-teal-600 text-white text-xs font-bold rounded transition-colors"
+          >
+            Activate
+          </button>
+        )}
+        {selectedFieldCard && effectName && (
+          <button
+            onClick={onActivateField}
+            className="px-3 py-1.5 bg-orange-700 hover:bg-orange-600 text-white text-xs font-bold rounded transition-colors"
+          >
+            Use {effectName}
+          </button>
+        )}
+        {selectedFieldCard && isFieldMonster && !isFaceDown && !isDefPos && inBattlePhase && (
           <button
             onClick={onAttack}
             className="px-3 py-1.5 bg-red-700 hover:bg-red-600 text-white text-xs font-bold rounded transition-colors"

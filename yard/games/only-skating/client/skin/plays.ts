@@ -1,0 +1,33 @@
+import { POOL } from '../../mechanics/line/cards.ts';
+import { SLAM_LANDS, ownShape, slamOf, trickOf, type Trick } from './tricks.ts';
+
+export { SLAM_LANDS };
+
+/** What is left of the golden hand's moment, run off (theatre.tsx). */
+export const FIVE_OVER = 'five_over';
+
+/** A landing's line is done again trick by trick: a card's trick, quick and on the spot, by this name (`Beat.pose`). */
+const LINE = 'line/';
+export const inLine = (slug: string): string => LINE + slug;
+
+/** The blow of a landing by its name: a 720 or a stomp, and how much of a landing it is in tenths. */
+const SLAM = 'slam/', SLAM_720 = 'slam-720/';
+export const slam = (seven20: boolean, force: number): string => (seven20 ? SLAM_720 : SLAM) + Math.round(force*10);
+
+/** The trick each card is played with, by the card's art slug, from the symbols it is dealt with; and a landing's own. */
+const TRICKS = new Map<string, Trick>();
+export function trickFor(slug: string): Trick {
+  const known = TRICKS.get(slug);
+  if (known) return known;
+  const made = slug.startsWith(LINE) ? { ...trickFor(slug.slice(LINE.length)), inLine: true }
+    : slug.startsWith(SLAM) ? slamOf(Number(slug.slice(SLAM.length))/10, false)
+    : slug.startsWith(SLAM_720) ? slamOf(Number(slug.slice(SLAM_720.length))/10, true) : null;
+  if (made) { TRICKS.set(slug, made); return made; }
+  const print = (POOL as Readonly<Record<string, (typeof POOL)[keyof typeof POOL] | undefined>>)[slug]?.symbols?.[0];
+  const trick = trickOf(slug, print ? { spin: 0, flip: 0, hands: 0, grind: 0, ...print } : null);
+  TRICKS.set(slug, trick);
+  return trick;
+}
+
+/** Whether she has a trick by this name: every card of the pool has, and so has each moment with a shape of its own. */
+export const plays = (name: string): boolean => name in POOL || ownShape(name) || name.startsWith(SLAM) || name.startsWith(SLAM_720) || (name.startsWith(LINE) && plays(name.slice(LINE.length)));

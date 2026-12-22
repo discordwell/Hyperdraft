@@ -25,7 +25,7 @@ import client from "../index.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
-import { paidTitle } from "../views.tsx";
+import { paidAll, paidTitle } from "../views.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -118,5 +118,33 @@ describe("the phone's reward page after a plain fight", () => {
       expect(markup, `${size.w}x${size.h}`).toContain("data-paid=");
       expect(markup, `${size.w}x${size.h}`).not.toContain("data-paid-tier");
     }
+  });
+});
+
+// Regression (the first player, shot 0087, 2026-12-22): what a room's bonus paid stood nowhere on the page.
+describe("the phone's reward page after a room's bonus", () => {
+  it("draws the bonus under the cells' pay by its name, and its words say the sum the purse gained", () => {
+    const state = wonIn("laundry");
+    const paid = engine.observe(state).paid!;
+    expect(paidAll(paid)).toBe(state.run.gold - game.content.economy.startGold);
+    for (const size of PHONE_SIZES) {
+      const markup = phonePage(state, size);
+      expect(markup, `${size.w}x${size.h}`).toContain(`data-value-of="${VALUE.paidExtra(0)}">${paid.extra![0]!.n}<`);
+      expect(markup, `${size.w}x${size.h}`).toContain(attr(paidTitle(paid)));
+    }
+  });
+
+  // Regression (2026-12-22): with more than one part past the cells the phone said "And more", and no number was the purse's.
+  it("draws a mark and a number for each part where there are more, and last all the purse gained", () => {
+    const state = wonIn("laundry");
+    const cells = engine.observe(state).paid!;
+    const dared = { ...state, run: { ...state.run, mech: { ...state.run.mech, dare: { ...(state.run.mech!["dare"] as object), paid: 10 } } } } as typeof state;
+    for (const size of PHONE_SIZES) {
+      const markup = phonePage(dared, size);
+      expect([...markup.matchAll(/data-paid-extra="([^"]*)"/g)].map((x) => x[1])).toEqual(["Dares won", attr(cells.extra![0]!.name)]);
+      expect(markup, `${size.w}x${size.h}`).toContain(`data-value-of="${VALUE.paidAll}">${paidAll(cells) + 10}<`);
+    }
+    // One part keeps its name, and the sum of both.
+    expect(phonePage(state, PHONE_SIZES[0]!)).toContain(`data-value-of="${VALUE.paidAll}">${paidAll(cells)}<`);
   });
 });

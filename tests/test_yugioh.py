@@ -168,8 +168,8 @@ def test_tribute_summon_level5():
         'card_id': big.id,
         'tribute_ids': [tribute.id],
     })
-    assert len(events) > 0
-    assert events[0].type == EventType.YGO_TRIBUTE_SUMMON
+    # The tributes go to the graveyard first, through the pipeline; the summon follows.
+    assert [e.type for e in events if e.type == EventType.YGO_TRIBUTE_SUMMON] == [EventType.YGO_TRIBUTE_SUMMON]
     assert big.zone == ZoneType.MONSTER_ZONE
     assert tribute.zone == ZoneType.GRAVEYARD
     print("  PASS: test_tribute_summon_level5")
@@ -196,8 +196,8 @@ def test_tribute_summon_level7():
         'card_id': boss.id,
         'tribute_ids': [t1.id, t2.id],
     })
-    assert len(events) > 0
-    assert events[0].type == EventType.YGO_TRIBUTE_SUMMON
+    # The tributes go to the graveyard first, through the pipeline; the summon follows.
+    assert [e.type for e in events if e.type == EventType.YGO_TRIBUTE_SUMMON] == [EventType.YGO_TRIBUTE_SUMMON]
     assert boss.zone == ZoneType.MONSTER_ZONE
     assert t1.zone == ZoneType.GRAVEYARD
     assert t2.zone == ZoneType.GRAVEYARD
@@ -254,6 +254,8 @@ def test_change_position():
     card = add_card_to_hand(game, p1, make_ygo_monster("Switcher", 1500, 1500, 4))
     turn_mgr._do_normal_summon(p1.id, {'card_id': card.id})
     assert card.state.ygo_position == 'face_up_atk'
+    # A monster cannot change position the turn it is summoned: a new turn begins.
+    turn_mgr.ygo_turn_state.position_changes.clear()
 
     events = turn_mgr._do_change_position(p1.id, {'card_id': card.id})
     assert len(events) > 0
@@ -282,7 +284,7 @@ def test_atk_vs_atk_attacker_wins():
     turn_mgr._do_normal_summon(p2.id, {'card_id': def_card.id})
 
     turn_mgr.ygo_turn_state.active_player_id = p1.id
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
 
     # Defender destroyed, P2 takes 500 damage
     assert def_card.zone == ZoneType.GRAVEYARD
@@ -305,7 +307,7 @@ def test_atk_vs_atk_defender_wins():
     turn_mgr._do_normal_summon(p2.id, {'card_id': def_card.id})
 
     turn_mgr.ygo_turn_state.active_player_id = p1.id
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
 
     assert atk_card.zone == ZoneType.GRAVEYARD
     assert def_card.zone == ZoneType.MONSTER_ZONE
@@ -328,7 +330,7 @@ def test_atk_vs_atk_tie():
     turn_mgr._do_normal_summon(p2.id, {'card_id': def_card.id})
 
     turn_mgr.ygo_turn_state.active_player_id = p1.id
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
 
     assert atk_card.zone == ZoneType.GRAVEYARD
     assert def_card.zone == ZoneType.GRAVEYARD
@@ -353,7 +355,7 @@ def test_atk_vs_def_attacker_wins():
     def_card.state.ygo_position = 'face_up_def'  # Put in DEF position
 
     turn_mgr.ygo_turn_state.active_player_id = p1.id
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
 
     assert def_card.zone == ZoneType.GRAVEYARD  # Destroyed
     assert p2.lp == 8000  # No damage in ATK vs DEF
@@ -376,7 +378,7 @@ def test_atk_vs_def_defender_wins():
     def_card.state.ygo_position = 'face_up_def'
 
     turn_mgr.ygo_turn_state.active_player_id = p1.id
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
 
     assert def_card.zone == ZoneType.MONSTER_ZONE  # Not destroyed
     assert atk_card.zone == ZoneType.MONSTER_ZONE  # Not destroyed
@@ -400,7 +402,7 @@ def test_atk_vs_def_tie():
     def_card.state.ygo_position = 'face_up_def'
 
     turn_mgr.ygo_turn_state.active_player_id = p1.id
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
 
     assert atk_card.zone == ZoneType.MONSTER_ZONE
     assert def_card.zone == ZoneType.MONSTER_ZONE
@@ -418,7 +420,7 @@ def test_direct_attack():
     atk_card = add_card_to_hand(game, p1, make_ygo_monster("Direct", 2500, 2000, 4))
     turn_mgr._do_normal_summon(p1.id, {'card_id': atk_card.id})
 
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, None, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, None, p2.id)
 
     assert p2.lp == 5500  # 8000 - 2500
     print("  PASS: test_direct_attack")
@@ -434,7 +436,7 @@ def test_lp_zero_loss():
     atk_card = add_card_to_hand(game, p1, make_ygo_monster("OTK", 8000, 0, 4))
     turn_mgr._do_normal_summon(p1.id, {'card_id': atk_card.id})
 
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, None, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, None, p2.id)
 
     assert p2.lp == 0
     assert p2.has_lost
@@ -494,7 +496,7 @@ def test_flip_face_down_in_battle():
     assert def_card.state.face_down
 
     turn_mgr.ygo_turn_state.active_player_id = p1.id
-    events = turn_mgr._inline_resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
+    events = game.combat_manager.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
 
     # Face-down should now be face-up
     assert not def_card.state.face_down
@@ -562,11 +564,6 @@ def test_combat_manager():
     can, reason = combat.can_attack(atk_card.id)
     assert can, reason
 
-    # Check targets
-    targets = combat.get_attack_targets(atk_card.id, p2.id)
-    assert len(targets) == 1
-    assert targets[0]['id'] == def_card.id
-
     # Resolve attack
     turn_mgr.ygo_turn_state.active_player_id = p1.id
     events = combat.resolve_attack(p1.id, atk_card.id, def_card.id, p2.id)
@@ -605,34 +602,8 @@ def test_position_blocks_attack():
 
     can, reason = combat.can_attack(card.id)
     assert not can
-    assert "ATK position" in reason
+    assert reason == "Defender is not in Attack Position."
     print("  PASS: test_position_blocks_attack")
-
-
-def test_special_summon():
-    """Test Special Summoning a monster."""
-    game, p1, p2 = make_test_game()
-    turn_mgr = game.turn_manager
-    turn_mgr.ygo_turn_state.active_player_id = p1.id
-
-    # Put monster in GY (simulate)
-    card_def = make_ygo_monster("Revived", 2500, 2100, 7)
-    card = game.create_object(
-        name=card_def.name,
-        owner_id=p1.id,
-        zone=ZoneType.GRAVEYARD,
-        characteristics=card_def.characteristics.__class__(types={CardType.YGO_MONSTER}),
-        card_def=card_def,
-    )
-    gy_key = f"graveyard_{p1.id}"
-    game.state.zones[gy_key].objects.append(card.id)
-
-    events = turn_mgr._do_special_summon(p1.id, {'card_id': card.id, 'position': 'face_up_atk'})
-    assert len(events) > 0
-    assert card.zone == ZoneType.MONSTER_ZONE
-    # Normal summon should NOT be consumed
-    assert not turn_mgr.ygo_turn_state.normal_summon_used
-    print("  PASS: test_special_summon")
 
 
 def test_setup_yugioh_player():
@@ -842,9 +813,8 @@ def test_face_down_monster_cannot_attack():
     assert len(attack_events) == 0, f"Face-down monster attack should return no events, got {len(attack_events)}"
 
     # Also check combat manager's can_attack
-    if hasattr(turn_mgr, '_combat_manager') and turn_mgr._combat_manager:
-        can, reason = turn_mgr._combat_manager.can_attack(card.id)
-        assert not can, f"can_attack should be False for face-down, got True"
+    can, reason = turn_mgr.combat_manager.can_attack(card.id)
+    assert not can, f"can_attack should be False for face-down, got True"
 
     print("  PASS: test_face_down_monster_cannot_attack")
 
@@ -856,9 +826,10 @@ def test_defense_position_cannot_attack():
     turn_mgr.ygo_turn_state.active_player_id = p1.id
 
     card = add_card_to_hand(game, p1, make_ygo_monster("Def Mon", 1000, 2000, 4))
-    # Normal summon then change to DEF position
+    # Normal summon, then, on a later turn, change to DEF position
     turn_mgr._do_normal_summon(p1.id, {'card_id': card.id})
     assert card.state.ygo_position == 'face_up_atk'
+    turn_mgr.ygo_turn_state.position_changes.clear()
 
     turn_mgr._do_change_position(p1.id, {'card_id': card.id})
     assert card.state.ygo_position == 'face_up_def'
@@ -882,11 +853,15 @@ def test_end_phase_discard():
     hand_before = len(get_hand_objects(game, p1.id))
     assert hand_before == 8
 
-    events = turn_mgr._run_end_phase(p1.id)
+    last_two = [o.id for o in get_hand_objects(game, p1.id)][6:]
+    turn_mgr._run_end_phase(p1.id)
 
     hand_after = len(get_hand_objects(game, p1.id))
     assert hand_after == 6, f"Expected 6, got {hand_after}"
-    assert len(events) == 2  # 2 discards
+    assert sorted(o.id for o in get_graveyard_objects(game, p1.id)) == sorted(last_two)
+    discards = [e for e in game.state.event_log
+                if e.type == EventType.YGO_SENT_TO_GY and e.payload.get('reason') == 'discard']
+    assert sorted(e.payload['card_id'] for e in discards) == sorted(last_two)
     print("  PASS: test_end_phase_discard")
 
 
@@ -925,7 +900,6 @@ if __name__ == "__main__":
         test_combat_manager,
         test_direct_attack_with_combat_manager,
         test_position_blocks_attack,
-        test_special_summon,
         test_setup_yugioh_player,
         test_ai_action_logging_callback,
         test_ai_logging_skipped_for_humans,

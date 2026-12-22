@@ -13,13 +13,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Optional, Callable, Any
+import functools
 import re
 
 from .types import (
-    GameState, GameObject, PendingChoice,
-    Event, EventType, ZoneType, CardType,
+    GameState, PendingChoice,
+    ZoneType, CardType,
 )
 from .mana import ManaCost, ManaSystem
+from .queries import get_types
 
 
 _NUMBER_WORDS: dict[str, int] = {
@@ -202,7 +204,8 @@ _IN_ADDITION_TO_OTHER_COSTS_RE = re.compile(
 )
 
 
-def extract_additional_cost_plan(text: str) -> Optional[CostPlan]:
+@functools.lru_cache(maxsize=None)
+def extract_additional_cost_plan(text: Optional[str]) -> Optional[CostPlan]:
     """
     Extract a CostPlan from the first line that starts with:
       "As an additional cost to cast this spell, ..."
@@ -221,7 +224,8 @@ def extract_additional_cost_plan(text: str) -> Optional[CostPlan]:
     return None
 
 
-def extract_graveyard_permission_cost_plan(text: str) -> Optional[CostPlan]:
+@functools.lru_cache(maxsize=None)
+def extract_graveyard_permission_cost_plan(text: Optional[str]) -> Optional[CostPlan]:
     """
     Extract a CostPlan from the first line that starts with:
       "You may cast this card from your graveyard by ..."
@@ -547,6 +551,9 @@ def eligible_hand_cards(ctx: CastCostContext, allowed_types: Optional[set[CardTy
 
 
 def eligible_battlefield_permanents(ctx: CastCostContext, allowed_types: Optional[set[CardType]] = None, *, must_be_untapped: bool = False) -> list[str]:
+    """The permanents the player controls that can pay a cost step, by their
+    current types (``queries.get_types``: a land animated this turn is a
+    creature), untapped when ``must_be_untapped``."""
     battlefield = ctx.state.zones.get("battlefield")
     if not battlefield:
         return []
@@ -562,7 +569,7 @@ def eligible_battlefield_permanents(ctx: CastCostContext, allowed_types: Optiona
             continue
         if must_be_untapped and obj.state.tapped:
             continue
-        if allowed_types and not (obj.characteristics.types & allowed_types):
+        if allowed_types and not (get_types(obj, ctx.state) & allowed_types):
             continue
         eligible.append(oid)
     return eligible

@@ -32,6 +32,8 @@ describe("the client template", () => {
       const game = join(root, "games", "copied");
       mkdirSync(game, { recursive: true });
       symlinkSync(join(YARD, "harness/scaffold/content"), join(game, "content"));
+      // The page reads the game's word list (client/pack.tsx), which a new game's folder holds from its start.
+      symlinkSync(join(YARD, "harness/scaffold/wiki"), join(game, "wiki"));
       cpSync(join(YARD, "harness/scaffold/client"), join(game, "client"), { recursive: true });
       const r = spawnSync(join(YARD, "node_modules/.bin/tsc"), ["-p", join(game, "client")], { encoding: "utf8" });
       expect(`${r.stdout}${r.stderr}`).toBe("");

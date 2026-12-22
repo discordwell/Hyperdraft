@@ -141,8 +141,8 @@ export function removedBy(step: Pick<Committed<Shape>, "before" | "action">): Ca
 }
 
 /**
- * Escape (`Slice.cancel`): a peek held open closes, else the trader's deck opened for her removal shuts with nothing
- * taken (ADDENDUM-12, LN539), else the bunk's list with the night still to spend, else the pick goes, or nothing is held.
+ * Escape (`Slice.cancel`): a peek held open closes, else the deck opened at the trader's shuts with nothing taken (LN539),
+ * else the bunk's list with the night still to spend, else the pick goes, or nothing is held.
  */
 export const cancel = (l: Local): Local | null => {
   if ((l.peek ?? null) !== null) return { ...l, peek: null };

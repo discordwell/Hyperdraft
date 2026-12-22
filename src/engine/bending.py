@@ -23,6 +23,7 @@ X is this creature's power").
 
 from typing import Callable, Optional, Union
 
+from . import faults
 from .types import (
     Event,
     EventType,
@@ -50,6 +51,7 @@ def _resolve_amount(amount: AmountSource, obj: GameObject, state: GameState) -> 
         try:
             value = amount(obj, state)
         except Exception:
+            faults.tripped(state, obj.id, "ability")
             value = 0
     else:
         value = int(amount or 0)
@@ -58,22 +60,28 @@ def _resolve_amount(amount: AmountSource, obj: GameObject, state: GameState) -> 
     return int(value)
 
 
-def _tla_lands_you_control(obj: GameObject, state: GameState) -> list[GameObject]:
-    """Return all lands the source's controller owns that are on the battlefield."""
-    return [
-        o for o in state.objects.values()
-        if o.controller == obj.controller
-        and o.zone == ZoneType.BATTLEFIELD
-        and CardType.LAND in o.characteristics.types
-    ]
-
-
 # === BENDING HELPERS ===
 
-def make_firebend_attack_trigger(
-    obj: GameObject,
-    x_amount: AmountSource,
-) -> Interceptor:
+def _bending_trigger(obj: GameObject, filter_fn: Callable[[Event, GameState], bool],
+                     effect_fn: Callable[[Event, GameState], list[Event]], description: str) -> Interceptor:
+    """A triggered ability of ``obj`` while it is on the battlefield: it waits for the stack like any other."""
+    return Interceptor(
+        id=new_id(), source=obj.id, controller=obj.controller, priority=InterceptorPriority.REACT, filter=filter_fn,
+        handler=lambda event, state: InterceptorResult(action=InterceptorAction.REACT, new_events=effect_fn(event, state)),
+        duration='while_on_battlefield', is_triggered_ability=True, effect_fn=effect_fn, description=description,
+    )
+
+
+def _enters(obj: GameObject) -> Callable[[Event, GameState], bool]:
+    return lambda event, state: (event.type == EventType.ZONE_CHANGE and event.payload.get('object_id') == obj.id
+                                 and event.payload.get('to_zone_type') == ZoneType.BATTLEFIELD)
+
+
+def _attacks(obj: GameObject) -> Callable[[Event, GameState], bool]:
+    return lambda event, state: event.type == EventType.ATTACK_DECLARED and event.payload.get('attacker_id') == obj.id
+
+
+def make_firebend_attack_trigger(obj: GameObject, x_amount: AmountSource) -> Interceptor:
     """Firebending X (Whenever this creature attacks, add X {R}).
 
     Emits MANA_ADDED({R: X}) plus a BENDING_FIREBEND marker so trackers can
@@ -83,109 +91,97 @@ def make_firebend_attack_trigger(
     dynamic-X effects like "X is this creature's power".
     """
 
-    def filter_fn(event: Event, state: GameState) -> bool:
-        return (
-            event.type == EventType.ATTACK_DECLARED
-            and event.payload.get('attacker_id') == obj.id
-        )
-
-    def handler(event: Event, state: GameState) -> InterceptorResult:
+    def effect(event: Event, state: GameState) -> list[Event]:
         x = _resolve_amount(x_amount, obj, state)
         if x <= 0:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        new_events = [
-            Event(
-                type=EventType.MANA_ADDED,
-                payload={'player': obj.controller, 'mana': {'R': x}},
-                source=obj.id,
-            ),
-            Event(
-                type=EventType.BENDING_FIREBEND,
-                payload={'amount': x, 'controller': obj.controller, 'source': obj.id},
-                source=obj.id,
-            ),
-        ]
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=new_events)
+            return []
+        return [Event(type=EventType.MANA_ADDED, payload={'player': obj.controller, 'mana': {'R': x}}, source=obj.id),
+                Event(type=EventType.BENDING_FIREBEND,
+                      payload={'amount': x, 'controller': obj.controller, 'source': obj.id}, source=obj.id)]
 
-    return Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=filter_fn,
-        handler=handler,
-        duration='while_on_battlefield',
+    return _bending_trigger(obj, _attacks(obj), effect, "Firebending")
+
+
+def earthbend(source: GameObject, state: GameState, amount: int, then=None) -> list[Event]:
+    """Earthbend N: "Target land you control becomes a 0/0 creature with haste
+    that's still a land. Put N +1/+1 counters on it. When it dies or is
+    exiled, return it to the battlefield tapped." ``then(state)`` gives the
+    events that follow it."""
+    from src.cards.interceptor_helpers import becomes_creature
+    from .pending_choice_helpers import create_choice_and_resolve
+
+    lands = [o for o in state.objects.values() if o.zone == ZoneType.BATTLEFIELD
+             and o.controller == source.controller and CardType.LAND in o.characteristics.types]
+    after = then or (lambda st: [])
+    if not lands:
+        return after(state)
+
+    def bend(choice, selected, st: GameState) -> list[Event]:
+        land = st.objects.get(selected[0]) if selected else None
+        if land is None or land.zone != ZoneType.BATTLEFIELD:
+            return after(st)
+        before = set(st.interceptors)
+        becomes_creature(land, st, power=0, toughness=0, keywords=['haste'], duration='while_on_battlefield')
+        animation = [iid for iid in st.interceptors if iid not in before]
+        _return_tapped_when_it_dies_or_is_exiled(land, animation, st)
+        return [Event(type=EventType.COUNTER_ADDED,
+                      payload={'object_id': land.id, 'counter_type': '+1/+1', 'amount': amount}, source=source.id),
+                Event(type=EventType.BENDING_EARTHBEND,
+                      payload={'amount': amount, 'controller': source.controller, 'source': source.id,
+                               'land_id': land.id}, source=source.id)] + after(st)
+
+    plain = [o for o in lands if not o.state.counters.get('+1/+1')]
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=source.controller,
+        prompt=f"Earthbend {amount}: choose a land you control",
+        options=[{"id": o.id, "label": o.name, "name": o.name} for o in lands],
+        source_id=source.id, handler=bend, heuristic_pick=[(plain or lands)[0].id],
     )
 
 
-def make_earthbend_etb_trigger(
-    obj: GameObject,
-    x_amount: AmountSource,
-) -> Interceptor:
-    """Earthbend X on enter (when this enters, earthbend X).
+def _return_tapped_when_it_dies_or_is_exiled(land: GameObject, animation: list[str], state: GameState) -> None:
+    def left(event: Event, st: GameState) -> bool:
+        if event.payload.get('object_id') != land.id:
+            return False
+        if event.type in (EventType.OBJECT_DESTROYED, EventType.SACRIFICE):
+            return land.zone == ZoneType.GRAVEYARD
+        return (event.type == EventType.ZONE_CHANGE and event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD
+                and event.payload.get('to_zone_type') in (ZoneType.GRAVEYARD, ZoneType.EXILE))
 
-    Picks the first eligible land you control, adds X +1/+1 counters to it,
-    and emits a BENDING_EARTHBEND marker. If no land is available, only the
-    marker is emitted with land_id=None (still counts as bending for trackers).
+    def come_back(event: Event, st: GameState) -> InterceptorResult:
+        for iid in animation + [watch.id]:
+            st.interceptors.pop(iid, None)
+        if land.zone not in (ZoneType.GRAVEYARD, ZoneType.EXILE):
+            return InterceptorResult(action=InterceptorAction.REACT)
+        land.controller = land.owner
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=[
+            Event(type=EventType.ZONE_CHANGE, payload={'object_id': land.id, 'from_zone_type': land.zone,
+                                                       'to_zone_type': ZoneType.BATTLEFIELD}, source=land.id),
+            Event(type=EventType.TAP, payload={'object_id': land.id}, source=land.id),
+        ])
 
-    Earthbend's full text says the chosen land becomes a 0/0 creature with
-    haste; the +1/+1 counters and the bending marker are the engine's current
-    representation. Targeting/animation is the engine gap.
-    """
+    watch = Interceptor(id=new_id(), source=land.id, controller=land.controller,
+                        priority=InterceptorPriority.REACT, filter=left, handler=come_back, duration='forever')
+    watch.timestamp = state.next_timestamp()
+    state.interceptors[watch.id] = watch
 
-    def filter_fn(event: Event, state: GameState) -> bool:
-        return (
-            event.type == EventType.ZONE_CHANGE
-            and event.payload.get('to_zone_type') == ZoneType.BATTLEFIELD
-            and event.payload.get('object_id') == obj.id
-        )
 
-    def handler(event: Event, state: GameState) -> InterceptorResult:
+def _earthbend_trigger(obj: GameObject, x_amount: AmountSource, filter_fn: Callable[[Event, GameState], bool]) -> Interceptor:
+    def effect(event: Event, state: GameState) -> list[Event]:
         x = _resolve_amount(x_amount, obj, state)
-        new_events = _earthbend_events(obj, state, x)
-        if not new_events:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=new_events)
+        return earthbend(obj, state, x) if x > 0 else []
 
-    return Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=filter_fn,
-        handler=handler,
-        duration='while_on_battlefield',
-    )
+    return _bending_trigger(obj, filter_fn, effect, "Earthbend")
 
 
-def make_earthbend_attack_trigger(
-    obj: GameObject,
-    x_amount: AmountSource,
-) -> Interceptor:
-    """Earthbend X on attack."""
+def make_earthbend_etb_trigger(obj: GameObject, x_amount: AmountSource) -> Interceptor:
+    """When this enters, earthbend X."""
+    return _earthbend_trigger(obj, x_amount, _enters(obj))
 
-    def filter_fn(event: Event, state: GameState) -> bool:
-        return (
-            event.type == EventType.ATTACK_DECLARED
-            and event.payload.get('attacker_id') == obj.id
-        )
 
-    def handler(event: Event, state: GameState) -> InterceptorResult:
-        x = _resolve_amount(x_amount, obj, state)
-        new_events = _earthbend_events(obj, state, x)
-        if not new_events:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=new_events)
-
-    return Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=filter_fn,
-        handler=handler,
-        duration='while_on_battlefield',
-    )
+def make_earthbend_attack_trigger(obj: GameObject, x_amount: AmountSource) -> Interceptor:
+    """Whenever this attacks, earthbend X."""
+    return _earthbend_trigger(obj, x_amount, _attacks(obj))
 
 
 def make_earthbend_death_trigger(
@@ -193,13 +189,9 @@ def make_earthbend_death_trigger(
     x_amount: AmountSource,
     on_creature_death_filter: Optional[Callable[[Event, GameState], bool]] = None,
 ) -> Interceptor:
-    """Earthbend X when this dies (or, optionally, when another matching creature dies).
+    """Earthbend X when this dies, or when a creature does that `on_creature_death_filter` accepts."""
 
-    `on_creature_death_filter`, if provided, narrows to deaths of *another*
-    creature. The default is the source itself dying.
-    """
-
-    def default_self_death_filter(event: Event, state: GameState) -> bool:
+    def dies(event: Event, state: GameState) -> bool:
         return (
             event.type == EventType.ZONE_CHANGE
             and event.payload.get('from_zone_type') == ZoneType.BATTLEFIELD
@@ -207,156 +199,47 @@ def make_earthbend_death_trigger(
             and event.payload.get('object_id') == obj.id
         )
 
-    actual_filter = on_creature_death_filter or default_self_death_filter
-
-    def handler(event: Event, state: GameState) -> InterceptorResult:
-        x = _resolve_amount(x_amount, obj, state)
-        new_events = _earthbend_events(obj, state, x)
-        if not new_events:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=new_events)
-
-    return Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=actual_filter,
-        handler=handler,
-        duration='while_on_battlefield',
-    )
+    return _earthbend_trigger(obj, x_amount, on_creature_death_filter or dies)
 
 
-def make_earthbend_spell_cast_trigger(
-    obj: GameObject,
-    x_amount: AmountSource,
-    cast_filter_fn: Optional[Callable[[Event, GameState, GameObject], bool]] = None,
-) -> Interceptor:
-    """Earthbend X whenever you cast a spell (with optional spell filter).
-
-    Used by cards like Toph, Hardheaded Teacher (every spell -> earthbend 1)
-    or scoped variants ("whenever you cast a Lesson, earthbend 1").
-    """
-
-    def default_filter(event: Event, state: GameState, source: GameObject) -> bool:
-        return (
-            event.type == EventType.CAST
-            and event.payload.get('caster') == source.controller
-        )
-
-    actual_filter = cast_filter_fn or default_filter
-
-    def filter_fn(event: Event, state: GameState) -> bool:
-        return actual_filter(event, state, obj)
-
-    def handler(event: Event, state: GameState) -> InterceptorResult:
-        x = _resolve_amount(x_amount, obj, state)
-        new_events = _earthbend_events(obj, state, x)
-        if not new_events:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=new_events)
-
-    return Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=filter_fn,
-        handler=handler,
-        duration='while_on_battlefield',
-    )
+def make_earthbend_spell_cast_trigger(obj: GameObject, x_amount: AmountSource) -> Interceptor:
+    """Whenever you cast a spell, earthbend X."""
+    return _earthbend_trigger(
+        obj, x_amount,
+        lambda event, state: event.type == EventType.CAST and event.payload.get('caster') == obj.controller)
 
 
-def make_earthbend_end_step_trigger(
-    obj: GameObject,
-    x_amount: AmountSource,
-) -> Interceptor:
-    """Earthbend X at the beginning of your end step."""
-
-    def filter_fn(event: Event, state: GameState) -> bool:
-        if event.type not in (EventType.PHASE_START, EventType.PHASE_CHANGE):
-            return False
-        phase = event.payload.get('phase', '')
-        step = event.payload.get('step', '')
-        return 'end' in str(phase).lower() or 'end' in str(step).lower()
-
-    def handler(event: Event, state: GameState) -> InterceptorResult:
-        x = _resolve_amount(x_amount, obj, state)
-        new_events = _earthbend_events(obj, state, x)
-        if not new_events:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=new_events)
-
-    return Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=filter_fn,
-        handler=handler,
-        duration='while_on_battlefield',
-    )
+def make_earthbend_end_step_trigger(obj: GameObject, x_amount: AmountSource) -> Interceptor:
+    """At the beginning of your end step, earthbend X."""
+    return _earthbend_trigger(
+        obj, x_amount,
+        lambda event, state: (event.type == EventType.PHASE_START and event.payload.get('phase') == 'end_step'
+                              and state.active_player == obj.controller))
 
 
-def earthbend_events(obj: GameObject, state: GameState, amount: int) -> list[Event]:
-    """Public alias for ``_earthbend_events`` so card scripts can resolve
-    an earthbend X event list directly (e.g. inside an Exhaust effect_fn
-    or any ad-hoc rider). Behaves identically to the internal helper.
-    """
-    return _earthbend_events(obj, state, amount)
+def _airbend_trigger(obj: GameObject, filter_fn: Callable[[Event, GameState], bool],
+                     target_filter: Optional[Callable[[GameObject, GameState], bool]], min_targets: int, max_targets: int,
+                     prompt: str) -> Interceptor:
+    """Opens the choice of what to airbend; the exile and the cast from exile for {2} are an engine gap. The marker is
+    emitted whatever is chosen."""
 
+    def another_nonland(target: GameObject, state: GameState) -> bool:
+        return (target.id != obj.id and target.zone == ZoneType.BATTLEFIELD
+                and CardType.LAND not in target.characteristics.types)
 
-def _earthbend_events(obj: GameObject, state: GameState, x: int) -> list[Event]:
-    """Build the events for a single earthbend X resolution.
-
-    Picks the first land you control without +1/+1 counters yet (else the
-    first land), adds X counters to it, and emits the marker. Returns an
-    empty list if x <= 0 and no marker is appropriate.
-    """
-    if x <= 0:
-        # Still emit a marker so that "trigger" effects know bending happened,
-        # but only if there's at least one viable target. Cards with X==0
-        # almost never want a no-op marker, so skip entirely.
-        return []
-    lands = _tla_lands_you_control(obj, state)
-    if not lands:
-        # No land to earthbend onto; emit only the marker so transform-style
-        # tracking still notices the action.
-        return [
-            Event(
-                type=EventType.BENDING_EARTHBEND,
-                payload={
-                    'amount': x,
-                    'controller': obj.controller,
-                    'source': obj.id,
-                    'land_id': None,
-                },
-                source=obj.id,
+    def effect(event: Event, state: GameState) -> list[Event]:
+        legal = [o.id for o in state.objects.values() if (target_filter or another_nonland)(o, state)]
+        if legal:
+            state.pending_choice = PendingChoice(
+                choice_type="target", player=obj.controller, prompt=prompt, options=legal, source_id=obj.id,
+                min_choices=min_targets, max_choices=max_targets,
+                callback_data={'effect': 'airbend', 'source_id': obj.id},
             )
-        ]
-    # Prefer a land that doesn't already have +1/+1 counters so we spread
-    # earthbends across multiple lands when possible.
-    chosen = next(
-        (lnd for lnd in lands if lnd.state.counters.get('+1/+1', 0) == 0),
-        lands[0],
-    )
-    return [
-        Event(
-            type=EventType.COUNTER_ADDED,
-            payload={'object_id': chosen.id, 'counter_type': '+1/+1', 'amount': x},
-            source=obj.id,
-        ),
-        Event(
-            type=EventType.BENDING_EARTHBEND,
-            payload={
-                'amount': x,
-                'controller': obj.controller,
-                'source': obj.id,
-                'land_id': chosen.id,
-            },
-            source=obj.id,
-        ),
-    ]
+        return [Event(type=EventType.BENDING_AIRBEND,
+                      payload={'amount': 1, 'controller': obj.controller, 'source': obj.id, 'target_id': None},
+                      source=obj.id)]
+
+    return _bending_trigger(obj, filter_fn, effect, "Airbend")
 
 
 def make_airbend_etb_trigger(
@@ -366,70 +249,9 @@ def make_airbend_etb_trigger(
     max_targets: int = 1,
     prompt: str = "Airbend up to one target nonland permanent",
 ) -> Interceptor:
-    """Airbend on enter (exile target nonland permanent; owner may cast for {2}).
-
-    Schedules a target-choice; the actual exile + flashback-from-exile is the
-    engine gap. Emits BENDING_AIRBEND marker so trackers see the action.
-
-    `target_filter(target_obj, state)` decides which permanents are eligible.
-    Default: any nonland permanent on the battlefield other than the source.
-    """
-
-    def default_filter(target: GameObject, state: GameState) -> bool:
-        return (
-            target.id != obj.id
-            and target.zone == ZoneType.BATTLEFIELD
-            and CardType.LAND not in target.characteristics.types
-        )
-
-    actual_filter = target_filter or default_filter
-
-    def filter_fn(event: Event, state: GameState) -> bool:
-        return (
-            event.type == EventType.ZONE_CHANGE
-            and event.payload.get('to_zone_type') == ZoneType.BATTLEFIELD
-            and event.payload.get('object_id') == obj.id
-        )
-
-    def handler(event: Event, state: GameState) -> InterceptorResult:
-        legal = [o.id for o in state.objects.values() if actual_filter(o, state)]
-        events: list[Event] = []
-        if legal:
-            choice = PendingChoice(
-                choice_type="target",
-                player=obj.controller,
-                prompt=prompt,
-                options=legal,
-                source_id=obj.id,
-                min_choices=min_targets,
-                max_choices=max_targets,
-                callback_data={'effect': 'airbend', 'source_id': obj.id},
-            )
-            state.pending_choice = choice
-        # Emit the marker regardless so tracker effects fire.
-        events.append(
-            Event(
-                type=EventType.BENDING_AIRBEND,
-                payload={
-                    'amount': 1,
-                    'controller': obj.controller,
-                    'source': obj.id,
-                    'target_id': None,
-                },
-                source=obj.id,
-            )
-        )
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
-
-    return Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=filter_fn,
-        handler=handler,
-        duration='while_on_battlefield',
-    )
+    """When this enters, airbend. `target_filter(target_obj, state)` decides which permanents are eligible, by default
+    any other nonland permanent."""
+    return _airbend_trigger(obj, _enters(obj), target_filter, min_targets, max_targets, prompt)
 
 
 def make_airbend_attack_trigger(
@@ -437,75 +259,17 @@ def make_airbend_attack_trigger(
     target_filter: Optional[Callable[[GameObject, GameState], bool]] = None,
     prompt: str = "Airbend target nonland permanent",
 ) -> Interceptor:
-    """Airbend on attack."""
-
-    def default_filter(target: GameObject, state: GameState) -> bool:
-        return (
-            target.id != obj.id
-            and target.zone == ZoneType.BATTLEFIELD
-            and CardType.LAND not in target.characteristics.types
-        )
-
-    actual_filter = target_filter or default_filter
-
-    def filter_fn(event: Event, state: GameState) -> bool:
-        return (
-            event.type == EventType.ATTACK_DECLARED
-            and event.payload.get('attacker_id') == obj.id
-        )
-
-    def handler(event: Event, state: GameState) -> InterceptorResult:
-        legal = [o.id for o in state.objects.values() if actual_filter(o, state)]
-        events: list[Event] = []
-        if legal:
-            choice = PendingChoice(
-                choice_type="target",
-                player=obj.controller,
-                prompt=prompt,
-                options=legal,
-                source_id=obj.id,
-                min_choices=0,
-                max_choices=1,
-                callback_data={'effect': 'airbend', 'source_id': obj.id},
-            )
-            state.pending_choice = choice
-        events.append(
-            Event(
-                type=EventType.BENDING_AIRBEND,
-                payload={
-                    'amount': 1,
-                    'controller': obj.controller,
-                    'source': obj.id,
-                    'target_id': None,
-                },
-                source=obj.id,
-            )
-        )
-        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
-
-    return Interceptor(
-        id=new_id(),
-        source=obj.id,
-        controller=obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=filter_fn,
-        handler=handler,
-        duration='while_on_battlefield',
-    )
+    """Whenever this attacks, airbend."""
+    return _airbend_trigger(obj, _attacks(obj), target_filter, 0, 1, prompt)
 
 
 def emit_waterbend_marker(
     obj: GameObject,
     amount: int,
 ) -> Event:
-    """Build a BENDING_WATERBEND marker event.
-
-    Waterbend itself is an X-cost activated cost (engine gap for the cost-
-    reduction tap-helper), so this helper is used by setup functions that
-    detect a waterbend payment and want to broadcast a marker. Card scripts
-    can include this in their event list when they fire a waterbend rider
-    so that trackers (like Avatar Aang's transform) see the action.
-    """
+    """Build a BENDING_WATERBEND marker event: ``obj`` paid a waterbend cost
+    of ``amount`` in total (mana and the artifacts and creatures tapped to
+    help), so trackers (Avatar Aang's transform) see the action."""
     return Event(
         type=EventType.BENDING_WATERBEND,
         payload={'amount': int(amount or 0), 'controller': obj.controller, 'source': obj.id},
@@ -514,15 +278,8 @@ def emit_waterbend_marker(
 
 
 def _parse_waterbend_amount(waterbend_cost: str) -> int:
-    """Extract the numeric portion of a waterbend cost string for the marker.
-
-    The marker carries an ``amount`` field used by trackers (e.g. Avatar Aang's
-    transform). For "{4}" this is 4; for "{4}{U}" it's 4 (only the generic
-    portion counts toward the waterbend amount paid). For "{X}" it's 0 — the
-    actual X value is unknown at activation-effect time without engine
-    plumbing, so trackers reading the marker need to consult the activation
-    descriptor for {X} amounts (engine gap).
-    """
+    """The generic amount of a waterbend cost, the marker's ``amount``: 4 for
+    "{4}" and for "{4}{U}". {X} counts 0 (no waterbend card has one)."""
     if not waterbend_cost:
         return 0
     total = 0
@@ -565,15 +322,15 @@ def make_waterbend_activated_ability(
         Waterbend {X}: <effect>. (While paying a waterbend cost, you can
         tap your artifacts and creatures to help. Each one pays for {1}.)
 
-    Functionally this is a plain activated ability whose mana cost is
-    ``{X}``. The "tap artifacts/creatures to help" cost-payment hook is
-    not yet wired (engine gap — pending a real "alternate payment with
-    tap-helpers" subsystem), so the ability behaves like a vanilla mana
-    activation for now and the marker reports the printed cost.
+    The returned descriptor is marked ``waterbend = True``. The priority
+    system reads the mark: the ability is offered when its cost, less {1}
+    for each untapped artifact or creature its controller could tap to help,
+    is payable, and the controller chooses which ones help before paying the
+    rest in mana (``PrioritySystem._ask_waterbend_help``).
 
     After the user-supplied ``effect_fn`` runs, this helper appends a
-    ``BENDING_WATERBEND`` marker event so trackers (e.g. Avatar Aang's
-    transform) observe the action.
+    ``BENDING_WATERBEND`` marker event (the generic amount paid in total) so
+    trackers (e.g. Avatar Aang's transform) observe the action.
 
     Args:
         obj: the source permanent.
@@ -596,11 +353,7 @@ def make_waterbend_activated_ability(
     """
     from .activated import register_activated_ability
 
-    # The marker amount reflects the printed generic mana — colored / {X}
-    # symbols contribute 0. TODO(engine-gap): once the tap-helper cost
-    # subsystem lands, the marker should reflect the actual amount paid
-    # (printed cost minus helpers) and {X} announcements should be
-    # forwarded so trackers can see the resolved value.
+    # The generic amount paid in total, in mana or by helpers alike.
     marker_amount = _parse_waterbend_amount(waterbend_cost)
 
     user_effect_fn = effect_fn
@@ -616,7 +369,7 @@ def make_waterbend_activated_ability(
 
     desc = description or f"Waterbend {waterbend_cost}: ..."
 
-    return register_activated_ability(
+    ability = register_activated_ability(
         obj,
         cost=waterbend_cost,
         effect_fn=_wrapped_effect,
@@ -629,6 +382,8 @@ def make_waterbend_activated_ability(
         target_requirements=target_requirements,
         precondition_fn=precondition_fn,
     )
+    ability.waterbend = True  # its generic cost may be paid by tapping helpers
+    return ability
 
 
 # Convenience: build all four "an X-bend happened on attack" wrappers from a

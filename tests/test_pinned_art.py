@@ -2,7 +2,7 @@
 
 The site serves each game's pictures from the finals folder its release pin
 names (yard/games/<id>/release.json "art"; docker-compose.prod.yml mounts the
-host's art-runs, `make seed-yard-art` and deploy.sh's step 4 read the same
+host's art-runs, `make seed-yard-art` and publish.sh read the same
 pins through scripts/roguelike/pinned-art.sh). The first game's client ships
 as real every picture its catalog names that its live finals folder
 (`<art.run>/final/<art.style>`, art-runs/yard-noir/final/B) holds at the

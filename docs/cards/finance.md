@@ -1,0 +1,58 @@
+# Finance
+
+You and a rival stand on a trading floor full of animals. Every Trader you hire is also a line of credit: you can borrow on it at any moment, and the bill comes at the end of the turn. Take the rival's 40 Capital before your own is gone.
+
+The rules live in `src/engine/finance_core.py`, the cards and decks in `src/cards/finance/floor.py`, the seat at the table in `src/table/games/finance.py`, the bots in `src/ai/finance/`.
+
+## The rules
+
+**Start.** 40 Capital each, five cards, and two more for whoever goes second. Before the first turn you may swap any of your cards, once.
+
+**Your turn.** Your Cash fills up: 1 on your first turn, then 1 more each turn, up to 5. You draw a card. Then play cards, borrow, repay and attack in any order. Cash you do not spend is gone.
+
+**Borrow.** Every Trader has Credit. Put Debt on it, up to that much, from the moment it comes. Each Debt gives you 1 Cash now and is +1 Attack on that Trader for as long as it lies there.
+
+**The Rate.** When you end your turn you pay today's Rate in Capital for every Debt you have. The Rate is 0, 1, 2 or 3. The tape shows today and the next three days, and a day is one turn of each side. So a day of free money can be seen coming, and so can the day that ruins you.
+
+**Repay.** 1 Cash takes 1 Debt off, from the turn after you took it.
+
+**When a Trader dies with Debt on it,** the Debt falls due at once: 1 Capital for each.
+
+**Attack.** Once a turn. Line up any of your Traders that were here when the turn began. Each attacker is blocked by one Trader or by none, both hit at the same time, and what is not blocked comes off the rival's Capital. An attacker is spent until your next turn and cannot block. Damage is gone when the turn ends.
+
+**An empty library** costs 1 Capital for the first draw, 2 for the next, and so on.
+
+| Kind | What it does |
+|---|---|
+| Trader | attacks, blocks and borrows; eight fit on a side |
+| Order | happens and is gone |
+| Face-down order | lies hidden until what it waits for happens in the rival's turn, then springs by itself; three fit |
+| Fixture | stays and works all the time; four fit |
+| Gear | is worn by one of your Traders, and its numbers become the Trader's |
+
+**Fast**: can attack the turn it comes. **Slips past**: cannot be blocked. **Tramples**: what its blocker cannot take goes on to their Capital. **Insured**: the first time it would die it stays, and its Debt is wiped out.
+
+## What a turn asks
+
+How much to borrow today, on whom, and whether you will be able to stand the bill. Debt makes a Trader hit harder and pays for the next card, but the Trader is then worth killing. A bill at Rate 0 is nothing; the same Debt two days later can cost a third of what you have. Borrowing everything every turn loses to a player who reads the tape. Never borrowing loses to him too.
+
+## The decks
+
+| Deck | Wants |
+|---|---|
+| **Bull Run** | Debt, as much as it can carry. Its Traders get better with every Debt, a Dove makes the Rate cheaper, gear raises the Credit, and past 8 Debt it is Too Big to Fail and pays nothing at all. |
+| **Bear Raid** | Your Debt. It lends you money you did not ask for, raises the Rate, and has a card for every Trader that owes. |
+| **Old Money** | No Debt at all. It saves, draws, gains Capital, digs for the right card, and owns the floor late; with 50 Capital a Monopoly wins on the spot. |
+| **Vulture Fund** | Deaths, its own above all. Every body that falls draws a card, bites the rival or feeds a Vulture, and the Debt of the dead lands on somebody else. |
+| **Quick Money** | One attacker and a handful of cheap orders in the same turn: borrow, slip past, get ready again, strike twice. |
+| **The Deep End** | You to move first. Its orders lie face down and spring when you attack, borrow or hire, and its Traders grow cheaper and harder to block while they wait. |
+
+## What the board must show
+
+- The coming bill beside your Cash at all times, exact: Debt times the Rate of that day, and the Capital it leaves. The same for the rival.
+- The tape: four days, today first, with what you would pay on each of them if nothing changed.
+- On every Trader, its Attack and Health now, its Debt and its open Credit as places that fill up, and what falls due if it dies.
+- While an attack is lined up or being blocked, who dies and where both sides' Capital ends. A preview is of what happens when no face-down order springs, and it says it is not sure (`sure` is false) where one lies that might.
+- Who is spent, who just came, what each Trader wears, and whom a Weasel bets against.
+
+There are no paintings of these animals: every card carries the name of its drawing (`draw`, "loan-shark"), and `art` is empty.

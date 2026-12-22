@@ -42,6 +42,10 @@ Print the inferred game in the discovery block so it's visible.
 
 Before spawning the subagent:
 
+0. If `src/ai/<game>/registry.py` exists, stop with one line: "`<game>`'s
+   bot is tuned in `src/ai/<game>/` and measured with `scripts/ladder.py`;
+   this command brainstorms bias presets, which it does not have." Every
+   other game goes on to step 1.
 1. Confirm `src/ai/<game>_adapter.py` exists. Halt if not.
 2. Find the bias-preset registry. Pattern: `<UPPER>_BIAS_PRESETS` dict
    in the adapter file. If absent, halt: "Engine `<game>` has no

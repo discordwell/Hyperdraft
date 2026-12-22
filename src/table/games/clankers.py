@@ -1,0 +1,307 @@
+"""Clankers on the table: two workshops, the robots each has built layer by layer, and one yard of parts between them."""
+from __future__ import annotations
+
+import random
+import re
+from typing import Any, Optional
+
+from src.ai.clankers import registry
+from src.ai.clankers.bot import HARD, Bot, play_on
+from src.ai.clankers.port import HAND, PORT, SEATS, ClankersGame
+from src.ai.core.fork import fork_for_seat
+from src.ai.core.port import Action
+from src.engine import clankers_core as C
+from src.table import telling
+from src.table.game import Dealt, Deck, Setup, TableGame
+from src.table.games._ladder import deal_from
+
+PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
+
+
+def picture(name: str) -> str:
+    file = PAINTED.get(name) or re.sub(r"[^\w]+|_+", "_", name.lower().replace("'", "")).strip("_")
+    return f"/api/pic/clankers/CLAN/{file}.png"
+
+
+class Clankers(TableGame):
+    id, name, port, hand = "clankers", "Clankers", PORT, HAND
+
+    def decks(self) -> list[Deck]:
+        return [Deck(d.id, d.name, d.line, picture(d.face)) for d in C.decks().values()]
+
+    def first_match(self) -> tuple[str, str]:
+        return "forge", "bulwark"
+
+    def deal(self, setup: Setup) -> Dealt:
+        return deal_from(registry, setup)
+
+    def library(self, game: ClankersGame, seat: str) -> list[str]:
+        s = game.state
+        return [s.names[x].name for x in s.seats[SEATS.index(seat)].lib]
+
+    # ── what a seat sees ────────────────────────────────────────────────────
+
+    def board(self, game: ClankersGame, seat: str) -> dict[str, Any]:
+        s, me = game.state, SEATS.index(seat)
+        who = C.to_move(s)
+        cards: dict[str, Any] = {}
+        side_of = {me: "you", 1 - me: "foe"}
+
+        def printed(c: C.Card) -> dict[str, Any]:
+            told = {"name": c.name, "kind": c.kind, "text": C.says(c), "art": picture(c.name), "printed_cost": c.cost}
+            if c.kind == C.CHASSIS:
+                told["mounts"] = c.mounts
+            if c.kind in C.PARTS:
+                told |= {"takes_mounts": c.size, "drone": c.drone}
+            return told
+
+        def in_hand(x: str, i: int) -> str:
+            c = s.names[x]
+            told = printed(c) | {"cost": C.price(s, i, c)}
+            if c.kind in (C.CHASSIS, *C.PARTS):
+                told |= {"power": c.power, "body": c.body}
+            if c.kind in C.PARTS:  # what it costs on each robot it can go on
+                if c.drone:
+                    told["cost_alone"] = C.price(s, i, c, alone=True)
+                told["cost_on"] = {r.id: C.price(s, i, c, r) for _, r in C.weld_targets(s, i, c)}
+            cards[x] = told
+            return x
+
+        def acts(c: C.Card, r: Optional[C.Robot], p: Optional[C.Piece], i: int) -> list[dict[str, Any]]:
+            return [{"words": a.words, "cost": a.cost, "exhausts": a.exhaust, "done_this_turn": (p if p is not None else r).used}
+                    for a in c.acts]
+
+        def part(p: C.Piece, layer: Optional[int] = None, r: Optional[C.Robot] = None, i: int = 0) -> str:
+            c = p.card
+            told = printed(c) | {"power": c.power + p.plus, "body": p.body, "full_body": c.body + p.extra}
+            if r is not None:
+                told |= {"on": r.id, "layer": layer, "outermost": layer == len(r.parts)}
+            if c.acts:
+                told["can_do"] = acts(c, r, p, i)
+            cards[p.id] = told
+            return p.id
+
+        def robot(r: C.Robot, i: int, power: int) -> str:
+            c, why = r.card, C.why_no_attack(s, r) if i == s.active else None
+            layers = [part(p, n, r, i) for n, p in enumerate(r.parts, 1)]
+            own = c.power + r.plus + (c.on["power"](s, i, r, None) if "power" in c.on else 0)
+            told = printed(c) | {
+                "side": side_of[i], "power": power, "body": C.body(r),
+                "chassis_power": own, "chassis_body": r.body, "chassis_full_body": c.body + r.extra,
+                "power_from_others": power - own - r.turn - sum(p.card.power + p.plus for p in r.parts),
+                "power_this_turn_only": r.turn, "parts": layers,
+                "mounts": C.mounts(r) if c.kind == C.CHASSIS else 0, "free_mounts": C.free_mounts(r) if c.kind == C.CHASSIS else 0,
+                "ready": r.ready, "built_this_turn": r.fresh and s.active == i, "stays_exhausted_next_turn": r.stuck,
+                "may_attack": i == s.active and why is None and not s.fought, "why_it_may_not_attack": why,
+                "may_attack_next_turn": not (r.stuck or C.flag(r, "rooted") or C.shut(r)),
+                "may_block": (r.ready or C.flag_on(r, "always_blocks")) and not C.shut(r), "sent": r.id in s.sent,
+                "hits_smaller_by": c.hard + sum(p.card.hard for p in r.parts), "hits_the_chassis_first": C.flag(r, "needle")}
+            if c.acts:
+                told["can_do"] = acts(c, r, None, i)
+            cards[r.id] = told
+            return r.id
+
+        def side(i: int) -> dict[str, Any]:
+            x, own = s.seats[i], i == me
+            core = f"core_{SEATS[i]}"
+            cards[core] = {"name": x.core.name, "kind": C.CORE, "text": x.core.text, "art": picture(x.core.name)}
+            for m in x.machines:
+                part(m)
+                cards[m.id] = printed(m.card) | ({"can_do": acts(m.card, None, m, i)} if m.card.acts else {})
+            for p in x.spent:
+                cards[p] = printed(s.names[p])
+            own_turns = (s.turn + (1 if i == 0 else 0)) // 2
+            coming = s.turn + 1 if s.active != i else s.turn + 2
+            return {
+                "id": SEATS[i], "core": core, "workshop": max(0, x.life), "workshop_when_whole": C.WORKSHOP,
+                "turns_begun": own_turns, "compute": x.compute if s.active == i else 0,
+                "compute_next_turn": C.compute_on(coming) + x.bonus,
+                "hand": [in_hand(c, i) for c in x.hand if own or c in x.known], "hand_size": len(x.hand),
+                "library": len(x.lib), "robots": [robot(r, i, n) for r, n in zip(x.floor, C.powers(s, i))],
+                "machines": [m.id for m in x.machines], "programs_run": list(x.spent),
+                "this_turn": {"built": x.built, "welded": x.welded, "programs": x.programs} if s.active == i else None}
+
+        you, foe = side(me), side(1 - me)
+        for p in s.yard:
+            part(p)
+        q = s.asks[0] if s.asks and s.phase != "over" else None
+        return {
+            "turn": s.turn, "active": side_of[s.active], "to_move": None if who is None else side_of[who[0]],
+            "phase": "over" if who is None else "question" if who[1] == "choice" else "blocks" if who[1] == "block" else
+                     "mulligan" if who[1] == "mulligan" else
+                     "attacking" if s.sent else "attacked" if s.fought else "building",
+            "overtime": {"from_turn": C.OVERTIME, "turns_until": max(0, C.OVERTIME - s.turn),
+                         "next_loss": C.overtime(s.turn + 1)},
+            "you": you, "foe": foe, "yard": [p.id for p in s.yard], "yard_price": C.YARD_PRICE,
+            "attack": _lanes(s, side_of) if s.sent and who is not None else None,
+            "question": {"side": side_of[q.seat], "by": q.by, "words": C.ASKS[q.key].words} if q else None,
+            "cards": cards}
+
+    def tell(self, board: dict[str, Any]) -> str:
+        return _told(board)
+
+    # ── what happened inside a move ─────────────────────────────────────────
+
+    def beats(self, before: ClankersGame, after: ClankersGame, action: Action, seat: str) -> list[dict[str, Any]]:
+        """The rules' own log of the move, in order, sides as ``seat`` sees them."""
+        out = []
+        for event in after.state.log or ():
+            told = {k: v for k, v in event.items() if k != "seat" and v is not None}
+            if "seat" in event:
+                told["side"] = "you" if event["seat"] == seat else "foe"
+            out.append(told)
+        return out
+
+    # ── what an AI at the table asks of our search ──────────────────────────
+
+    def lines(self, game: ClankersGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
+        world = fork_for_seat(game, seat, PORT, random.Random(seed))
+        out = []
+        for line in Bot(seat, HARD, random.Random(seed)).lines(world.state, 6):
+            then, moves = world.copied(), []
+            for m in line:
+                d = PORT.decision(then)
+                move = next((a for a in PORT.legal(then, d) if a.id == m), None) if d is not None and d.seat == seat else None
+                if move is None:
+                    break
+                moves.append(move)
+                if move.chance or not PORT.apply(then, move).ok:
+                    break
+            if moves and tuple(moves) not in out:
+                out.append(tuple(moves))
+        return out
+
+    def play_out(self, game: ClankersGame, seat: str, seed: int) -> float:
+        """How the match ends for ``seat`` when a quick player goes on for both: 1.0, 0.5 or 0.0."""
+        winner = play_on(game.state, random.Random(seed))
+        return 0.5 if winner is None else float(SEATS[winner] == seat)
+
+
+def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
+    """The attack under way and what it does as the blocks stand now, fought out in a copy."""
+    then = C.forecast(s)
+    through: dict[str, int] = {}
+    for e in then.log:
+        if e["what"] == "workshop" and e.get("by"):
+            through[e["by"]] = through.get(e["by"], 0) + e["amount"]
+    after = {r.id: r for _, r in C.robots(then)}
+
+    def loses(x: Optional[str]) -> dict[str, Any]:
+        if x is None:
+            return {"breaks": False, "loses": []}
+        r, still = C.find(s, x)[1], after.get(x)
+        left = {p.id for p in still.parts} if still else set()
+        return {"breaks": still is None, "loses": [p.id for p in reversed(r.parts) if p.id not in left]}
+
+    lanes = []
+    for x in s.sent:
+        b = s.blocks.get(x)
+        mine, theirs = loses(x), loses(b)
+        lanes.append({"attacker": x, "blocker": b, "through": through.get(x, 0),
+                      "attacker_breaks": mine["breaks"], "attacker_loses": mine["loses"],
+                      "blocker_breaks": theirs["breaks"], "blocker_loses": theirs["loses"]})
+    return {"by": side_of[s.active], "lanes": lanes,
+            "workshop_after": max(0, then.seats[1 - s.active].life), "ends_the_match": then.phase == "over"}
+
+
+# ── the board in words ──────────────────────────────────────────────────────
+
+def _told(board: dict[str, Any]) -> str:
+    cards, val, short = board["cards"], telling.value, telling.short
+
+    def ids(v: Any) -> list[Any]:
+        return v if isinstance(v, list) else []
+
+    def known(x: Any) -> Optional[dict[str, Any]]:
+        c = cards.get(x) if isinstance(x, str) else None
+        return c if isinstance(c, dict) and not c.get("unsure") else None
+
+    def name(x: Any) -> str:
+        c = known(x)
+        return f"[{short(x)}] {val(c['name'])}" if c else "?"
+
+    def layer(x: Any) -> str:
+        c = known(x)
+        return f"{name(x)} {val(c['power'])}/{val(c['body'])}" + (
+            f" of {val(c['full_body'])}" if c["body"] != c["full_body"] else "") if c else "?"
+
+    def robot(x: Any) -> str:
+        c = known(x)
+        if not c:
+            return "?"
+        marks = ["ready" if c["ready"] is True else "exhausted" if c["ready"] is False else "?"]
+        if c["built_this_turn"] is True and c["may_attack"] is False:
+            marks.append("built this turn, so it cannot attack yet")
+        marks += [words for key, words in (("stays_exhausted_next_turn", "stays exhausted next turn"), ("sent", "sent to attack"),
+                                           ("hits_the_chassis_first", "hits the chassis first")) if c[key] is True]
+        if c["may_attack_next_turn"] is False and c["stays_exhausted_next_turn"] is False:
+            marks.append("cannot attack")
+        if c["hits_smaller_by"]:
+            marks.append(f"every hit on it {val(c['hits_smaller_by'])} smaller")
+        if c["free_mounts"]:
+            marks.append(f"{val(c['free_mounts'])} free mount{'s' if c['free_mounts'] != 1 else ''}")
+        built = [f"chassis {val(c['chassis_power'])}/{val(c['chassis_body'])}" + (
+            f" of {val(c['chassis_full_body'])}" if c["chassis_body"] != c["chassis_full_body"] else ""), *map(layer, ids(c["parts"]))]
+        return f"{name(x)}: hits for {val(c['power'])}, {val(c['body'])} body in all; {', '.join(marks)}" + (
+            f"; from the inside out: {' < '.join(built)}" if len(built) > 1 else "")
+
+    def held(x: Any) -> str:
+        c = known(x)
+        if not c:
+            return "?"
+        said = f"{name(x)} ({val(c['kind'])}{' drone' if c.get('drone') else ''}"
+        if "power" in c:
+            said += f" {val(c['power'])}/{val(c['body'])}"
+        if c.get("mounts"):
+            said += f", {val(c['mounts'])} mounts"
+        if (c.get("takes_mounts") or 1) != 1:
+            said += f", takes {val(c['takes_mounts'])} mounts"
+        return said + f", costs {val(c['cost'])}{', alone ' + val(c['cost_alone']) if 'cost_alone' in c else ''})"
+
+    you, foe = board["you"], board["foe"]
+    active = you if board["active"] == "you" else foe
+    whose = "Your" if board["active"] == "you" else "Their"
+    out = ["Before the first turn: each side may put cards back under its deck, and then draws as many."] if board["phase"] == "mulligan" else [
+        f"{whose} turn {val(active['turns_begun'])}, {val(active['compute'])} compute left. " + {
+        "building": f"{'You have' if active is you else 'They have'} not attacked yet this turn.",
+        "attacked": f"{'You have' if active is you else 'They have'} attacked this turn.",
+        "attacking": "Robots are being sent to attack.", "blocks": "The attack waits for the blocks.",
+        "question": "A card waits for an answer.", "over": "The match is over."}.get(board["phase"], "")]
+    over = board["overtime"]
+    if isinstance(over["turns_until"], int) and over["turns_until"] <= 6:
+        out.append(f"Overtime: from turn {over['from_turn']} of the match (this is turn {val(board['turn'])}) whoever starts a turn loses workshop, "
+                   f"{val(over['next_loss'])} on the next one.")
+    for s, word in ((you, "You"), (foe, "They")):
+        out.append(f"{word} ({val(known(s['core'])['name']) if known(s['core']) else '?'}): workshop {val(s['workshop'])} of {s['workshop_when_whole']}, "
+                   f"{val(s['compute_next_turn'])} compute next turn, {val(s['hand_size'])} cards in hand, {val(s['library'])} in the deck.")
+        out += [f"  {robot(x)}" for x in ids(s["robots"])] or ["  no robots"]
+        if ids(s["machines"]):
+            out.append("  machines: " + ", ".join(name(x) for x in ids(s["machines"])))
+        if ids(s["programs_run"]):
+            out.append("  programs run: " + ", ".join(val(known(x)["name"]) if known(x) else "?" for x in ids(s["programs_run"])))
+        if s is you:
+            out.append("  hand: " + ("; ".join(held(x) for x in ids(s["hand"])) or "empty"))
+        elif ids(s["hand"]):
+            out.append("  seen in their hand: " + "; ".join(held(x) for x in ids(s["hand"])))
+    out.append(f"The yard (either side may weld from it on its own turn, {board['yard_price']} compute each): "
+               + ("; ".join(layer(x) for x in ids(board["yard"])) or "empty"))
+    fight = board["attack"]
+    if isinstance(fight, dict) and not fight.get("unsure"):
+        out.append("The attack as it stands:")
+        for lane in ids(fight["lanes"]):
+            against = f"blocked by {name(lane['blocker'])}" if lane["blocker"] else "not blocked"
+            ends = [f"{val(lane['through'])} to the workshop"]
+            for who, x in (("attacker", lane["attacker"]), ("blocker", lane["blocker"])):
+                if lane[f"{who}_breaks"] is True:
+                    ends.append(f"{name(x)} breaks")
+                elif ids(lane[f"{who}_loses"]):
+                    ends.append(f"{name(x)} loses {', '.join(name(p) for p in ids(lane[f'{who}_loses']))}")
+            out.append(f"  {name(lane['attacker'])}, {against}: {'; '.join(ends)}")
+        out.append(f"  the workshop attacked is at {val(fight['workshop_after'])} after it")
+    q = board["question"]
+    if isinstance(q, dict) and not q.get("unsure"):
+        out.append(f"{val(q['by'])} asks {'you' if q['side'] == 'you' else 'them'}: {val(q['words'])}")
+    return "\n".join(out)
+
+
+GAME = Clankers()

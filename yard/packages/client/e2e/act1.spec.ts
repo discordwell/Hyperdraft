@@ -51,7 +51,9 @@ async function collectRows(page: Page): Promise<void> {
 /** A fresh page on the title with an empty profile and sound started by a first press. */
 async function freshPage(page: Page): Promise<string[]> {
   const errors = watchErrors(page);
-  await page.goto("index.html?hooks=1");
+  // YARD_FLAT=1 plays without the drawn stage, for a machine with no graphics card, where drawing it takes most of the
+  // time: every control and every number is played, the picture is not.
+  await page.goto(`index.html?hooks=1${process.env["YARD_FLAT"] === "1" ? "&nowebgl=1" : ""}`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await hooks(page, (y) => y.ready());
@@ -73,9 +75,9 @@ async function check(page: Page, mirror: Mirror, errors: string[], at: string, r
 }
 
 /** Plays the mirror's actions through the real controls until the run or the script ends. */
-async function playThrough(page: Page, mirror: Mirror, errors: string[], label: string, capture: (kind: string) => Promise<void>): Promise<number> {
+async function playThrough(page: Page, mirror: Mirror, errors: string[], label: string, capture: (kind: string) => Promise<void>, most = 3000): Promise<number> {
   let steps = 0;
-  for (; steps < 3000; steps++) {
+  for (; steps < most; steps++) {
     const kind = await screenKind(page);
     await capture(kind);
     if (mirror.obs().screen.view === "over" || mirror.done()) break;
@@ -118,7 +120,7 @@ async function toCaseFile(page: Page): Promise<void> {
   }
 }
 
-async function wholeRun(page: Page, runSeed: number, difficulty: Difficulty, plan: Plan, label: string): Promise<{ result: string; steps: number; screens: Set<string> }> {
+async function wholeRun(page: Page, runSeed: number, difficulty: Difficulty, plan: Plan, label: string, most?: number): Promise<{ result: string; steps: number; screens: Set<string> }> {
   const errors = await freshPage(page);
   const screens = new Set<string>();
   const capture = async (kind: string) => {
@@ -140,7 +142,8 @@ async function wholeRun(page: Page, runSeed: number, difficulty: Difficulty, pla
   await page.evaluate(([s, d, c]) => (window as unknown as { __yard: { load(x: unknown, o: unknown): Promise<void> } }).__yard.load({ newRun: { seed: s, difficulty: d, coldOpen: c } }, { save: true }), [runSeed, difficulty, COLD_OPEN] as const);
   const mirror = Mirror.run(runSeed, difficulty, COLD_OPEN, plan);
   await check(page, mirror, errors, `${label} at the start`, true);
-  const steps = await playThrough(page, mirror, errors, label, capture);
+  const steps = await playThrough(page, mirror, errors, label, capture, most);
+  if (steps === most) return { result: "stopped", steps, screens };
   const end = mirror.obs().screen;
   expect(end.view, `${label} reached the end of the run`).toBe("over");
   if (end.view === "over" && end.result === "lost") {
@@ -154,6 +157,13 @@ async function wholeRun(page: Page, runSeed: number, difficulty: Difficulty, pla
   await collectRows(page);
   return { result: end.view === "over" ? end.result : "?", steps, screens };
 }
+
+// The quick check before a landing: does the page still play. The whole acts below are for a build about to be played.
+test("the first forty actions of a Hard run, clicked", async ({ page }) => {
+  const run = await wholeRun(page, 3, "hard", WIN_PLAN, "first", 40);
+  console.log(`first forty: ${run.result} after ${run.steps} actions, screens ${[...run.screens].join(" ")}`);
+  expect([...run.screens]).toEqual(expect.arrayContaining(["title", "encounter"]));
+});
 
 test("a won Act 1 run, every action clicked", async ({ page }) => {
   test.setTimeout(20 * 60_000);

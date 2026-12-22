@@ -21,7 +21,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createPortal } from "react-dom";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Card } from "./pictured.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { whenHeld } from "../../../packages/shell/src/ui/hold.ts";
@@ -190,7 +190,8 @@ export const IN_THE_WAY = '[data-move-on], [data-control], [data-action-key], [d
 /** The boxes a raised face of the card in `el` stands clear of, in `host`'s design px (`k` its scale): its layer's controls and cards, never the card itself, what holds it, or the face. */
 function inTheWay(el: HTMLElement, host: HTMLElement, k: number): readonly Box[] {
   const b = host.getBoundingClientRect();
-  const layer = el.closest<HTMLElement>('[data-region^="drawer-"]') ?? host;
+  // In a drawer or a deck opened over the page, that layer's own: what lies under it is in no one's way.
+  const layer = el.closest<HTMLElement>('[data-region^="drawer-"], [data-region="take-out"]') ?? host;
   const out: Box[] = [];
   for (const e of layer.querySelectorAll<HTMLElement>(IN_THE_WAY)) {
     if (el.contains(e) || e.contains(el) || e.closest('[data-region="raised"]') !== null) continue;

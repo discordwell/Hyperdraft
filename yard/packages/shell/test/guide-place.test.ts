@@ -75,4 +75,14 @@ describe("the guide's place", () => {
       expect(meets(p, control)).toBe(true);
     });
   });
+
+  it("beside a whole hand, stands at its middle and not over the button past its end", () => {
+    const table = { w: 1494, h: 934 };
+    const whole = { x: 155, y: 741, w: 1094, h: 185 };
+    const line = { x: 16, y: 656, w: 910, h: 42 };
+    const end = { x: 1318, y: 843, w: 156, h: 66 };
+    const p = guidePlace(whole, { w: 356, h: 64 }, { x: 288, y: 18, w: 68, h: 28 }, table, [whole, line, end]);
+    expect(p.y + 64).toBeLessThanOrEqual(line.y);
+    expect(Math.abs(p.x + 178 - (whole.x + whole.w / 2))).toBeLessThan(40);
+  });
 });

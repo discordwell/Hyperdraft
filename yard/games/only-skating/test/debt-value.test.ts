@@ -90,7 +90,9 @@ describe("the debt's cards and parts", () => {
     const game: Game = withContent((c) => ({ ...c, cards: { ...c.cards, [SIGN_HERE_DEF.id]: SIGN_HERE_DEF } }), fixture);
     const t = debtTuning(game);
     const h = bailiffHit(t, 1, 0, "grind");
-    expect(debtCardWorth(game, SIGN_HERE_DEF.id, false)).toBeCloseTo(-(h + h * t.bailiff.times), 9);
+    // His hits for the turns the weighing says he stands (`weigh.bailiffTurns`), doubling.
+    const hits = Array.from({ length: t.weigh.bailiffTurns }, (_, k) => h * t.bailiff.times ** k).reduce((a, b) => a + b, 0);
+    expect(debtCardWorth(game, SIGN_HERE_DEF.id, false)).toBeCloseTo(-hits, 9);
     for (const k of ["ollie", "five_forty", "boardslide", "owe_it"]) expect(debtCardWorth(game, cardId(k), false), k).toBe(0);
   });
 

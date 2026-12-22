@@ -175,7 +175,7 @@ describe("P-build: the Build's rules, played", () => {
   it("Final Round shuts the door now where the bars hold: a door in the middle of the turn, every bar taken", () => {
     const r = fakeRoom([IN(4), BIG], { inside: [1], s: { bars: 6 } });
     applyCardEv(r.s, r.port, "holdNow", 0, null, r.ctx);
-    expect([r.s.marks, r.caged, r.s.bars, r.hero.health]).toEqual([[{ kind: "door", heads: 1, held: false, mid: true }], [[1]], 0, 70]);
+    expect([r.s.marks, r.caged, r.s.bars, r.hero.health]).toEqual([[{ kind: "door", heads: 1, held: false, mid: true, spare: 2 }], [[1]], 0, 70]);
   });
 
   it("Final Round holds a short door now at the door's price a bar short, Brace Yourself's where it is down", () => {
@@ -234,11 +234,11 @@ describe("P-build: the words", () => {
     expect(Object.fromEntries(cardsOf("P-build").map((k) => [k, [textOf(k, 0), textOf(k, 1)]]))).toMatchObject({
       measure: ["Put up 5 bars. This turn, a shut door takes only the bars it needs. Quiet.", "Put up 5 bars. This turn, a shut door leaves up every bar it did not need, and half of those it did, rounded down. Quiet."],
       brace: ["Gain 6 Block. This turn, holding the door costs 1 health for each bar short. Quiet.", "Gain 6 Block. This turn, holding the door costs 1 health for every 2 bars short. Quiet."],
-      not_you: ["The thing in the cage that pushes least goes back out at half its nerve. Put up 4 bars. Quiet.", "The thing in the cage that pushes least goes back out 1 short of its nerve. Put up 4 bars. Quiet."],
+      not_you: ["The thing in the cage that pushes least goes back out at half its nerve. Put up 4 bars, and as many more as it pushed. Quiet.", "The thing in the cage that pushes least goes back out 1 short of its nerve. Put up 4 bars, and as many more as it pushed. Quiet."],
       carry_set: ["Put up 7 bars. Turn half your Block into bars. Loud 1.", "Put up 7 bars. Turn all your Block into bars. Loud 1."],
       cage_match: [
-        "The two things in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much Block. Quiet.",
-        "The two things in the cage that push hardest fight: take the weaker one's push off both, this turn, and gain that much Block. Do it again until only one still pushes. Quiet.",
+        "Put up 6 bars. The cage's two hardest pushers fight: take the weaker's push off both this turn and gain it as Block. Quiet.",
+        "Put up 6 bars. The cage's two hardest pushers fight: take the weaker's push off both this turn and gain it as Block. Again while two push. Quiet.",
       ],
       deluxe_cage: [
         "For the rest of the fight, every card that puts up bars puts up half again as many. Put up 4 bars. Used up. Quiet.",
@@ -246,7 +246,7 @@ describe("P-build: the words", () => {
       ],
       check_locks: [
         "Draw a card, and 1 more for each cell shut this fight. Put up 3 bars for each card this draws. Quiet.",
-        "Draw a card, and 2 more for each cell shut this fight. Put up 3 bars for each card this draws. Quiet.",
+        "Draw a card, and 1 more for each cell shut this fight. Put up 5 bars for each card you have drawn this turn after your five. Quiet.",
       ],
       scaffolding: [
         "For the rest of the fight, a shut door takes only the bars it needs, and puts up 4 bars for each other copy of this card down. Put up 4 bars. Used up. Quiet.",
@@ -327,14 +327,14 @@ describe("P-build: each new card played through the engine at both faces (P6)", 
       expect(read(held).run.hp).toBe(70 - (tier === 0 ? 7 : 3));
     });
 
-    it(`Not You${tier ? "+" : ""}: one moth goes back out ${tier ? "1 short of" : "at half"} its nerve, and its bars go up`, () => {
+    it(`Not You${tier ? "+" : ""}: one moth goes back out ${tier ? "1 short of" : "at half"} its nerve, and its push goes up as bars`, () => {
       const { s, uid } = opening("moths", ["not_you", tier], (es, c) => {
         putIn(es, c, es.enc.enemies[0]!.uid);
         putIn(es, c, es.enc.enemies[1]!.uid);
       });
       const first = thingAt(s, 0);
       const after = play(s, uid).state;
-      expect([cageIn(after).inCage.length, frightOf(after, first), cageIn(after).bars]).toEqual([1, tier === 0 ? 4 : 7, bars("not_you")]);
+      expect([cageIn(after).inCage.length, frightOf(after, first), cageIn(after).bars]).toEqual([1, tier === 0 ? 4 : 7, bars("not_you") + 4]);
     });
 
     it(`Carry the Set${tier ? "+" : ""}: ${tier ? "all" : "half"} the Block comes off and goes up as bars`, () => {

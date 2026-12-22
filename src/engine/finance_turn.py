@@ -7,96 +7,114 @@ Five-phase turn structure for the Finance TCG:
     PRE_MARKET     — Untap Traders, reset Liquidity, collect passive income,
                      clear summoning sickness
     RESEARCH       — Draw 1 card (or take fatigue damage if deck empty)
-    TRADING_SESSION— Pre-combat action loop; declare attackers; declare
-                     blockers; resolve combat damage
-    SETTLEMENT     — Post-combat action loop (play cards, activate abilities)
+    TRADING_SESSION— Main step; declare attackers; declare blockers;
+                     resolve combat damage
+    SETTLEMENT     — Main step (play cards, activate abilities)
     MARKET_CLOSE   — End-step triggers; discard to 7; clear EOT effects;
                      Leverage-counter cost tick; check win condition
 
 Every phase emits ``PHASE_START`` / ``PHASE_END`` events with payload
 ``{"phase": "<name>", "player": <id>}`` so card triggers can hook them.
 
-Orders (FIN_ORDER) can be played at instant speed during the opponent's
-Research, Trading Session, Settlement, and Market Close phases, and during
-your own Pre-Market, Research, and Market Close phases.
+The turn is data. ``fin_turn_state.step`` (a ``TurnStep``) says where the
+turn resumes; between two decisions nothing else holds progress, so a fork
+of the game is the whole game. ``_advance`` runs the automatic steps (turn
+start, Pre-Market, Research, the Trading Session's start with the Dark Pool,
+combat damage, a stack's resolution, Market Close, turn end) from that step
+to the next decision. ``finance_actions`` is the one rules path over it:
+``decision``, ``legal_actions`` and ``apply``. ``run_turn`` drives it for the
+server and the legacy bots, asking each decision's seat and applying its
+answer.
 
-Imports from finance.py and finance_combat.py are wrapped in try/except so
-this file can be loaded in parallel with those sibling modules.
-
-Primary pattern: HearthstoneTurnManager (hearthstone_turn.py).
-Secondary pattern: DepthsTurnManager (depths_turn.py).
+Cards are played in their controller's Trading Session and Settlement. An
+Order can also be cast in response to an Order or Strategy the opponent casts
+(the ``PRIORITY`` step); ``_order_refusal`` holds the rest of the Order
+timing, and ``_price`` is what a play and a response both cost.
 """
 
 from __future__ import annotations
 
-import inspect
-import random
+import re
 from dataclasses import dataclass, field
 from enum import Enum, auto
-from typing import Any, Optional, TYPE_CHECKING
+from typing import Any, Optional
 
+from . import faults
+from .finance import (
+    get_dark_pool,
+    get_deriv_desk,
+    remove_from_deriv_desk,
+    reset_liquidity_for_turn,
+    retire_fired_dark_pool_order,
+    stage_dark_pool_order,
+)
+from .pending_choice_helpers import drain_pending_choices_for_ai
 from .turn import TurnManager, Phase, Step
 from .types import (
+    CardType,
     Event,
     EventType,
     GameState,
+    PendingChoice,
     ZoneType,
 )
 
-if TYPE_CHECKING:  # pragma: no cover
-    from .pipeline import EventPipeline
-
-
-# =============================================================================
-# Guarded imports from peer modules
-# =============================================================================
-
-try:
-    from .finance import reset_liquidity_for_turn, ensure_finance_state  # type: ignore
-    _HAS_FINANCE_MODULE = True
-except ImportError:
-    _HAS_FINANCE_MODULE = False
-
-    def reset_liquidity_for_turn(state, player_id):  # type: ignore[misc]
-        """Fallback: grow mana_crystals by 1 (cap 10) and refill available."""
-        player = state.players.get(player_id)
-        if player is None:
-            return
-        if player.mana_crystals < 10:
-            player.mana_crystals += 1
-        player.mana_crystals_available = player.mana_crystals
-
-    def ensure_finance_state(state):  # type: ignore[misc]
-        pass
-
-
-try:
-    from .finance_combat import FinanceCombatManager  # type: ignore
-    _HAS_COMBAT_MODULE = True
-except ImportError:
-    _HAS_COMBAT_MODULE = False
-    FinanceCombatManager = None  # type: ignore[assignment,misc]
-
-
-# =============================================================================
-# Action-type sentinels
-# =============================================================================
-
-ACTION_END_PHASE          = "FIN_END_PHASE"
-ACTION_END_TURN           = "FIN_END_TURN"
-ACTION_PLAY_CARD          = "FIN_PLAY_CARD_ACTION"
-ACTION_ACTIVATE           = "FIN_ACTIVATE_ABILITY"
-ACTION_DISCARD            = "FIN_DISCARD"
-ACTION_DECLARE_ATTACKERS  = "FIN_DECLARE_ATTACKERS"
-ACTION_DECLARE_BLOCKERS   = "FIN_DECLARE_BLOCKERS"
-ACTION_PLAY_RESPONSE      = "FIN_PLAY_RESPONSE"
-ACTION_PASS_RESPONSE      = "FIN_PASS_RESPONSE"
-
-# Safety cap: action loops exit after this many iterations regardless.
+# A seat's main step ends after this many asks, whatever it answers; a bot
+# that repeats a refused play spends them all.
 _ACTION_LOOP_CAP = 200
+
+# Choices in a row a person is asked before the engine goes on without an
+# answer, as drain_pending_choices_for_ai caps a bot's.
+_CHOICE_ROUNDS_CAP = 16
 
 # Default hand limit (design doc: 7).
 _DEFAULT_HAND_LIMIT = 7
+
+
+_TYPE_NAMES = {
+    CardType.FIN_TRADER: "Trader",
+    CardType.FIN_ORDER: "Order",
+    CardType.FIN_STRATEGY: "Strategy",
+    CardType.FIN_ASSET: "Asset",
+    CardType.FIN_STRUCTURE: "Structure",
+    CardType.FIN_DERIVATIVE: "Derivative",
+}
+
+
+# What an activated ability's target may be (``ActivatedAbility.target_kind``),
+# and the reason a person is given for any other target.
+_ACTIVATION_TARGETS = {
+    "trader_or_player": "Choose a Trader or an opponent",
+    "trader": "Choose a Trader",
+    "fin_trader": "Choose a Trader you control",
+}
+
+
+def _cost_and_type(obj) -> str:
+    """A hand card's printed cost and type, for a choice option: "3 Liquidity · Trader"."""
+    cost = sum(int(n) for n in re.findall(r"\{(\d+)\}", obj.characteristics.mana_cost or ""))
+    kind = next((name for t, name in _TYPE_NAMES.items() if t in obj.characteristics.types), "Card")
+    return f"{cost} Liquidity · {kind}"
+
+
+def run_sync(coro):
+    """The value of a coroutine that never suspends (the combat manager's
+    methods await only their synchronous ``_emit``). Raises if it suspends,
+    so the engine never starts an event loop and runs the same inside the
+    server's running loop and in plain code."""
+    try:
+        coro.send(None)
+    except StopIteration as done:
+        return done.value
+    coro.close()
+    raise RuntimeError("a Finance engine step waited on something; it must run synchronously")
+
+
+def _record_discards(choice: PendingChoice, selected: list, state: GameState) -> list[Event]:
+    """The discard choice's handler: keeps the chosen ids on the choice for
+    the Market Close step, which discards them."""
+    choice.callback_data["picks"] = [s.get("id") if isinstance(s, dict) else s for s in selected]
+    return []
 
 
 # =============================================================================
@@ -111,6 +129,37 @@ class FinancePhase(Enum):
     MARKET_CLOSE    = auto()
 
 
+class TurnStep(Enum):
+    """Where the turn resumes. ``MAIN``, ``ATTACK``, ``BLOCK`` and
+    ``PRIORITY`` wait on a seat; ``GAME_OVER`` and ``TURN_OVER`` are rests;
+    every other step runs inside ``_advance``. A pending choice a seat
+    outside ``ai_players`` owes pauses ``_advance`` before any step; a bot's
+    is answered there at once."""
+
+    PRE_MARKET = auto()              # after TURN_START
+    RESEARCH = auto()
+    TRADING_SESSION_START = auto()   # PHASE_START: the Dark Pool fires
+    DARK_POOL_RETIRE = auto()        # the fired Order goes to its owner's graveyard
+    MAIN = auto()                    # the active seat's Trading Session or Settlement main step
+    ATTACK = auto()                  # the active seat's attack
+    BLOCK = auto()                   # the defender's blocks; then combat damage
+    TRADING_SESSION_END = auto()
+    SETTLEMENT_START = auto()
+    SETTLEMENT_END = auto()
+    MARKET_CLOSE_START = auto()
+    DISCARD_ASK = auto()             # a seat outside ai_players over the limit is asked
+    DISCARD = auto()                 # the discards to the hand limit
+    MARKET_CLOSE_END = auto()        # then TURN_END
+    TURN_OVER = auto()               # between turns: run_turn returns here
+    PRIORITY = auto()                # a seat may respond to the stack's top
+    RESOLVE = auto()                 # the stack resolves, top first
+    PLAY_DONE = auto()               # the played card's stack is resolved
+    GAME_OVER = auto()
+
+
+_DECISION_STEPS = frozenset({TurnStep.MAIN, TurnStep.ATTACK, TurnStep.BLOCK, TurnStep.PRIORITY})
+
+
 # =============================================================================
 # FinanceTurnState dataclass
 # =============================================================================
@@ -122,9 +171,29 @@ class FinanceTurnState:
     phase: FinancePhase = FinancePhase.PRE_MARKET
     combat_blocks: dict[str, str] = field(default_factory=dict)  # attacker_id -> blocker_id
     attackers_declared: list[str] = field(default_factory=list)
-    # Set while ``_poll_response`` is awaiting a player's response to the
-    # top of the FinanceStack. Cleared when the priority window closes.
+    # Set while a person is asked to respond to the top of the FinanceStack;
+    # the server draws the response prompt while it is set.
     pending_response_player: Optional[str] = None
+    # Set while a person is asked for blocks; the server sends the block
+    # prompt while it is set.
+    awaiting_blocks_from: Optional[str] = None
+    # Where the turn resumes; None until the first turn begins.
+    step: Optional[TurnStep] = None
+    # The seat that may respond to the stack's top now (PRIORITY).
+    priority_player: Optional[str] = None
+    # The Dark Pool Order staged when this Trading Session began.
+    dark_pool_at_open: Optional[str] = None
+    # The seat whose Order or Strategy is on the stack, and the step the
+    # turn returns to once the stack is resolved.
+    stack_player: Optional[str] = None
+    after_stack: Optional[TurnStep] = None
+    # The id of a pending choice the driver left unanswered (no handler, or
+    # the person did not answer): the turn goes on past it, as it always has.
+    left_choice: Optional[str] = None
+    # The Market Close discard choice of a seat outside ai_players.
+    discard_choice: Optional[PendingChoice] = None
+    # The driver's asks in this main step (capped at _ACTION_LOOP_CAP).
+    main_asks: int = 0
 
 
 # =============================================================================
@@ -133,12 +202,12 @@ class FinanceTurnState:
 
 class FinanceTurnManager(TurnManager):
     """
-    Drives the five-phase Finance TCG turn loop.
+    Drives the five-phase Finance TCG turn.
 
     Constructor sets up AI-handler and combat-manager slots. After
     construction, wire the combat manager::
 
-        turn_mgr.finance_combat_manager = FinanceCombatManager(state)
+        turn_mgr.finance_combat_manager = FinanceCombatManager(state, pipeline)
 
     and register AI handlers::
 
@@ -155,7 +224,14 @@ class FinanceTurnManager(TurnManager):
         self.finance_ai_handlers: dict[str, Any] = {}
         self.ai_players: set[str] = set()
         self.human_action_handler = None   # async fn(player_id, state) -> action_dict
-        self.action_log_handler = None     # sync fn(player_id, action_type, obj_or_payload)
+        # The answer to the last action dict human_action_handler returned:
+        # (ok, reason), stored once the engine has taken or refused it, before
+        # it runs anything that can wait on a person (SRV-2's contract).
+        self.human_action_result: tuple[bool, str] | None = None
+        # async fn(player_id, state) -> None: waits until the person answers
+        # state.pending_choice. The server wires it; with none set, a person's
+        # choice is left pending and the engine goes on.
+        self.human_choice_handler = None
         self.finance_combat_manager = None  # set after construction
 
         # MTG-style priority stack for FINA spells. Only Orders/Strategies push;
@@ -193,73 +269,452 @@ class FinanceTurnManager(TurnManager):
             return self.pipeline
         return getattr(self.state, "_pipeline", None)
 
+    def _emit(self, event: Event) -> Event:
+        if (pl := self._emit_pipeline):
+            pl.emit(event)
+        return event
+
     # ------------------------------------------------------------------
-    # Main turn driver
+    # The driver: run_turn asks each decision's seat and applies its answer
     # ------------------------------------------------------------------
 
     async def run_turn(self, player_id: str = None) -> list[Event]:
-        """Run a complete Finance turn for player_id (or next in order)."""
-        events: list[Event] = []
+        """Play one whole turn, for ``player_id`` or the next seat in order,
+        and return the events it logged.
 
-        # Determine active player.
-        if player_id:
-            self.fin_turn_state.active_player_id = player_id
-            self.state.active_player = player_id
-            if player_id in self.turn_order:
-                self.current_player_index = self.turn_order.index(player_id)
+        The first call starts the game (``finance_actions.start``); a call
+        after a turn ended begins the next; a call while a turn is in
+        progress plays it on. Each decision goes to its seat (``_answer``)
+        and through ``finance_actions``. It returns once the turn has ended
+        (TURN_END emitted, the turn pointer advanced) and before the next
+        begins, or when the game is over.
+        """
+        start = len(self.state.event_log)
+        ts = self.fin_turn_state
+        if ts.step in (None, TurnStep.TURN_OVER, TurnStep.GAME_OVER):
+            if player_id is None:
+                player_id = self.turn_order[self.current_player_index]
+            self._begin_turn(player_id)
+        self._advance(stop_at_turn_end=True)
+        await self._drive()
+        return self.state.event_log[start:]
+
+    async def _drive(self) -> None:
+        """Answer decisions until none is open: the turn has ended, the game
+        is over, or (inside ``_play_card_action``) the play is done."""
+        from .finance_actions import decision
+
+        game = self.state._game
+        chained = 0
+        while (d := decision(game)) is not None:
+            chained = chained + 1 if d.kind == "choice" else 0
+            await self._answer(d, chained)
+
+    async def _answer(self, d, chained: int) -> None:
+        """Ask the seat that owes ``d`` and apply its answer.
+
+        A legacy bot (in ``ai_players`` with an adapter) answers through
+        ``finance_actions.legacy_step``. A person answers through the
+        server's ``human_action_handler`` (main, respond, block) and
+        ``human_choice_handler`` (a choice); ``human_action_result`` holds the
+        answer to each action dict. A seat with neither ends its main step,
+        passes, blocks nothing and leaves a choice unanswered. A person's
+        attack is the declaration they stored in the main step.
+
+        Today's rules stay: a refused bot play is asked again (up to
+        ``_ACTION_LOOP_CAP`` asks a main step); a refused response is a
+        pass; a person's refused block is answered with its reason and asked
+        again, and any action but a block at a block prompt is no blocks.
+        """
+        from . import finance_actions as A
+
+        game = self.state._game
+        ts = self.fin_turn_state
+        seat = d.seat
+        bot = self._get_ai(seat) if self._is_ai_player(seat) else None
+
+        def take(action):
+            return A._apply(game, action, stop_at_turn_end=True)
+
+        if d.kind == "choice":
+            # Only a seat outside ai_players owes a choice decision: a bot's
+            # choices are answered as they are made (create_choice_and_resolve).
+            choice = self.state.pending_choice
+            if self.human_choice_handler is not None and chained <= _CHOICE_ROUNDS_CAP:
+                await self.human_choice_handler(seat, self.state)
+            if self.state.pending_choice is choice:
+                ts.left_choice = choice.id
+            self._advance(stop_at_turn_end=True)
+            return
+
+        if bot is not None:
+            A.legacy_step(game, bot, d, stop_at_turn_end=True)
+            return
+
+        if d.kind == "main":
+            if ts.main_asks >= _ACTION_LOOP_CAP:
+                take(A.FinAction("end", seat))
+                return
+            ts.main_asks += 1
+            if self.human_action_handler is not None:
+                action = await self.human_action_handler(seat, self.state)
+                if action is None:
+                    take(A.FinAction("end", seat))
+                    return
+                result = take(A.from_request(seat, action))
+                self.human_action_result = (result.ok, result.reason)
+            else:
+                take(A.FinAction("end", seat))
+            return
+
+        if d.kind == "attack":
+            take(A.FinAction("attack", seat, attackers=A.takeable_attackers(game, seat, ts.attackers_declared)))
+            return
+
+        if d.kind == "block":
+            if seat in self.ai_players or self.human_action_handler is None:
+                take(A.FinAction("block", seat))
+                return
+            for _ in range(_ACTION_LOOP_CAP):
+                ts.awaiting_blocks_from = seat
+                try:
+                    action = await self.human_action_handler(seat, self.state)
+                finally:
+                    ts.awaiting_blocks_from = None
+                requested = A.from_request(seat, action) if action else None
+                if requested is None or requested.kind != "block":
+                    self.human_action_result = (True, "")
+                    take(A.FinAction("block", seat))
+                    return
+                result = take(requested)
+                self.human_action_result = (result.ok, result.reason)
+                if result.ok:
+                    return
+            take(A.FinAction("block", seat))
+            return
+
+        if d.kind == "respond":
+            if seat in self.ai_players or self.human_action_handler is None:
+                take(A.FinAction("pass", seat))
+                return
+            ts.pending_response_player = seat
+            try:
+                action = await self.human_action_handler(seat, self.state)
+            finally:
+                ts.pending_response_player = None
+            requested = A.from_request(seat, action) if action else None
+            if requested is None or requested.kind != "respond" or not requested.card:
+                # A pass, or anything other than a response, passes.
+                self.human_action_result = (True, "")
+                take(A.FinAction("pass", seat))
+                return
+            result = take(requested)
+            self.human_action_result = (result.ok, result.reason)
+            if not result.ok:
+                # A response that cannot be cast is a pass, so a refusal
+                # cannot loop. The window is not asked again.
+                take(A.FinAction("pass", seat))
+            return
+
+        raise RuntimeError(f"no Finance seat answers a {d.kind} decision")
+
+    # ------------------------------------------------------------------
+    # The automatic steps
+    # ------------------------------------------------------------------
+
+    def _owed_choice(self) -> Optional[PendingChoice]:
+        """The pending choice a seat outside ``ai_players`` owes now, unless
+        the driver left it unanswered."""
+        choice = self.state.pending_choice
+        if choice is None or choice.player in self.ai_players or choice.id == self.fin_turn_state.left_choice:
+            return None
+        return choice
+
+    def _answer_bot_choice(self) -> bool:
+        """Answer a pending choice of a seat in ``ai_players`` (its adapter's
+        ``make_choice``, else the choice's heuristic pick), emitting what the
+        answer does. A card that asks through ``create_choice_and_resolve`` is
+        answered as it asks; this answers the rest, as the engine's library
+        search. True when a choice was answered."""
+        choice = self.state.pending_choice
+        if choice is None or choice.player not in self.ai_players:
+            return False
+        for event in drain_pending_choices_for_ai(self.state):
+            self._emit(event)
+        return True
+
+    def _advance(self, *, stop_at_turn_end: bool) -> None:
+        """Run the automatic steps from ``fin_turn_state.step`` until a seat
+        owes a decision, the game is over, or (with ``stop_at_turn_end``) the
+        turn has ended. Without it, a turn's end runs on into the next turn's
+        first decision."""
+        ts = self.fin_turn_state
+        while True:
+            step = ts.step
+            over = self._is_game_over()
+            if step is None or step is TurnStep.GAME_OVER:
+                return
+            if self._answer_bot_choice():
+                continue
+            if not over and self._owed_choice() is not None:
+                return
+            if step is TurnStep.TURN_OVER:
+                if stop_at_turn_end or over:
+                    return
+                self._begin_turn(self.turn_order[self.current_player_index])
+                continue
+            if step in _DECISION_STEPS:
+                if not over:
+                    return
+                self._end_decision_at_game_over()
+                continue
+            self._STEPS[step](self)
+
+    def _end_decision_at_game_over(self) -> None:
+        """The game ended while a seat was to decide: finish as the turn
+        always has. A main step ends its phase; a stack resolves."""
+        ts = self.fin_turn_state
+        if ts.step is TurnStep.PRIORITY:
+            ts.priority_player = None
+            ts.step = TurnStep.RESOLVE
+        elif ts.step is TurnStep.MAIN and ts.phase == FinancePhase.SETTLEMENT:
+            ts.step = TurnStep.SETTLEMENT_END
+        elif ts.step is TurnStep.MAIN:
+            self._emit_phase("trading_session", "end", ts.active_player_id)
+            ts.step = TurnStep.GAME_OVER
         else:
-            self.fin_turn_state.active_player_id = self.turn_order[self.current_player_index]
-            self.state.active_player = self.fin_turn_state.active_player_id
+            ts.step = TurnStep.TRADING_SESSION_END
 
-        pid = self.fin_turn_state.active_player_id
-        self.fin_turn_state.turn_number += 1
-        self.state.turn_number = self.fin_turn_state.turn_number
+    def _begin_turn(self, player_id: str) -> None:
+        ts = self.fin_turn_state
+        ts.active_player_id = player_id
+        self.state.active_player = player_id
+        if player_id in self.turn_order:
+            self.current_player_index = self.turn_order.index(player_id)
+        ts.turn_number += 1
+        self.state.turn_number = ts.turn_number
         # Keep base TurnState in sync for interceptors that read it.
-        self.turn_state.turn_number = self.fin_turn_state.turn_number
-
+        self.turn_state.turn_number = ts.turn_number
         # Reset per-turn combat tracking.
-        self.fin_turn_state.attackers_declared = []
-        self.fin_turn_state.combat_blocks = {}
+        ts.attackers_declared = []
+        ts.combat_blocks = {}
+        self._turn_start()
+        ts.step = TurnStep.PRE_MARKET
 
-        events.extend(await self._emit_turn_start())
+    def _step_pre_market(self) -> None:
+        ts = self.fin_turn_state
+        ts.phase = FinancePhase.PRE_MARKET
+        self._pre_market(ts.active_player_id)
+        ts.step = TurnStep.GAME_OVER if self._is_game_over() else TurnStep.RESEARCH
 
-        # Phase 1: PRE_MARKET
-        self.fin_turn_state.phase = FinancePhase.PRE_MARKET
-        events.extend(await self._run_pre_market(pid))
-        if self._is_game_over():
-            return events
+    def _step_research(self) -> None:
+        ts = self.fin_turn_state
+        ts.phase = FinancePhase.RESEARCH
+        self._research(ts.active_player_id)
+        ts.step = TurnStep.GAME_OVER if self._is_game_over() else TurnStep.TRADING_SESSION_START
 
-        # Phase 2: RESEARCH
-        self.fin_turn_state.phase = FinancePhase.RESEARCH
-        events.extend(await self._run_research(pid))
-        if self._is_game_over():
-            return events
+    def _step_trading_session_start(self) -> None:
+        # The Dark Pool fires at this phase start; its Order may ask its
+        # controller for a target before anyone acts.
+        ts = self.fin_turn_state
+        ts.phase = FinancePhase.TRADING_SESSION
+        ts.dark_pool_at_open = get_dark_pool(self.state)
+        self._emit_phase("trading_session", "start", ts.active_player_id)
+        ts.step = TurnStep.DARK_POOL_RETIRE
 
-        # Phase 3: TRADING SESSION
-        self.fin_turn_state.phase = FinancePhase.TRADING_SESSION
-        events.extend(await self._run_trading_session(pid))
-        if self._is_game_over():
-            return events
+    def _step_dark_pool_retire(self) -> None:
+        # The fired Order goes to its owner's graveyard, unless it staged
+        # itself again.
+        ts = self.fin_turn_state
+        for ev in retire_fired_dark_pool_order(self.state, ts.dark_pool_at_open):
+            self._emit(ev)
+        ts.dark_pool_at_open = None
+        self._open_main()
 
-        # Phase 4: SETTLEMENT
-        self.fin_turn_state.phase = FinancePhase.SETTLEMENT
-        events.extend(await self._run_settlement(pid))
-        if self._is_game_over():
-            return events
+    def _open_main(self) -> None:
+        ts = self.fin_turn_state
+        ts.main_asks = 0
+        ts.step = TurnStep.MAIN
 
-        # Phase 5: MARKET CLOSE
-        self.fin_turn_state.phase = FinancePhase.MARKET_CLOSE
-        events.extend(await self._run_market_close(pid))
+    def _step_trading_session_end(self) -> None:
+        ts = self.fin_turn_state
+        self._check_game_over()
+        self._emit_phase("trading_session", "end", ts.active_player_id)
+        ts.step = TurnStep.GAME_OVER if self._is_game_over() else TurnStep.SETTLEMENT_START
 
-        events.extend(await self._emit_turn_end())
+    def _step_settlement_start(self) -> None:
+        ts = self.fin_turn_state
+        ts.phase = FinancePhase.SETTLEMENT
+        self._emit_phase("settlement", "start", ts.active_player_id)
+        self._open_main()
+
+    def _step_settlement_end(self) -> None:
+        ts = self.fin_turn_state
+        self._check_game_over()
+        self._emit_phase("settlement", "end", ts.active_player_id)
+        ts.step = TurnStep.GAME_OVER if self._is_game_over() else TurnStep.MARKET_CLOSE_START
+
+    def _step_market_close_start(self) -> None:
+        # PHASE_START fires the Leverage tick and any "at the beginning of
+        # your Market Close" interceptors.
+        ts = self.fin_turn_state
+        ts.phase = FinancePhase.MARKET_CLOSE
+        self._emit_phase("market_close", "start", ts.active_player_id)
+        ts.step = TurnStep.DISCARD_ASK
+
+    def _step_discard_ask(self) -> None:
+        # A seat outside ai_players over the hand limit chooses its discards;
+        # a bot's are picked in the DISCARD step.
+        ts = self.fin_turn_state
+        pid = ts.active_player_id
+        hand = self._get_hand(pid)
+        if len(hand) > _DEFAULT_HAND_LIMIT and not self._is_ai_player(pid):
+            ts.discard_choice = self._discard_choice(pid, hand)
+        ts.step = TurnStep.DISCARD
+
+    def _step_discard(self) -> None:
+        # The chosen discards, then (a bot, or what a person left short) one
+        # at a time by _choose_discard.
+        ts = self.fin_turn_state
+        pid = ts.active_player_id
+        choice, ts.discard_choice = ts.discard_choice, None
+        if choice is not None:
+            if self.state.pending_choice is choice:
+                self.state.pending_choice = None
+            hand = self._get_hand(pid)
+            in_hand = set(hand)
+            count = len(hand) - _DEFAULT_HAND_LIMIT
+            picks = [cid for cid in dict.fromkeys(choice.callback_data.get("picks", [])) if cid in in_hand]
+            for card_id in picks[:count]:
+                self._discard(pid, card_id)
+        hand = self._get_hand(pid)
+        while len(hand) > _DEFAULT_HAND_LIMIT:
+            discard_id = self._choose_discard(pid, hand)
+            if discard_id is None:
+                break
+            self._discard(pid, discard_id)
+            hand = self._get_hand(pid)
+        ts.step = TurnStep.MARKET_CLOSE_END
+
+    def _step_market_close_end(self) -> None:
+        ts = self.fin_turn_state
+        # Clear end-of-turn PT modifiers on battlefield objects.
+        self._sweep_eot_modifiers()
+        # Final win-condition check.
+        self._check_game_over()
+        self._emit_phase("market_close", "end", ts.active_player_id)
+        self._turn_end()
         self._advance_turn()
-        return events
+        ts.step = TurnStep.TURN_OVER
+
+    def _step_resolve(self) -> None:
+        # One stack item, top first. state.pending_choice is one slot: a
+        # choice this item left is answered before the next resolves.
+        item = self.fin_stack.pop()
+        if item is None:
+            self.fin_turn_state.step = TurnStep.PLAY_DONE
+            return
+        self._resolve_stack_item(item)
+
+    def _step_play_done(self) -> None:
+        ts = self.fin_turn_state
+        player = self.state.players.get(ts.stack_player)
+        if player is not None and hasattr(player, "cards_played_this_turn"):
+            player.cards_played_this_turn += 1
+        self._check_game_over()
+        ts.step, ts.after_stack, ts.stack_player = ts.after_stack, None, None
+
+    _STEPS = {
+        TurnStep.PRE_MARKET: _step_pre_market,
+        TurnStep.RESEARCH: _step_research,
+        TurnStep.TRADING_SESSION_START: _step_trading_session_start,
+        TurnStep.DARK_POOL_RETIRE: _step_dark_pool_retire,
+        TurnStep.TRADING_SESSION_END: _step_trading_session_end,
+        TurnStep.SETTLEMENT_START: _step_settlement_start,
+        TurnStep.SETTLEMENT_END: _step_settlement_end,
+        TurnStep.MARKET_CLOSE_START: _step_market_close_start,
+        TurnStep.DISCARD_ASK: _step_discard_ask,
+        TurnStep.DISCARD: _step_discard,
+        TurnStep.MARKET_CLOSE_END: _step_market_close_end,
+        TurnStep.RESOLVE: _step_resolve,
+        TurnStep.PLAY_DONE: _step_play_done,
+    }
+
+    # ------------------------------------------------------------------
+    # What an action does (finance_actions checks it first)
+    # ------------------------------------------------------------------
+
+    def _end_main(self) -> None:
+        """The main step ends: the Trading Session goes to the attack (no
+        attack with no opponent), Settlement to its end."""
+        ts = self.fin_turn_state
+        if ts.phase == FinancePhase.TRADING_SESSION:
+            ts.step = TurnStep.ATTACK if self._get_opponent(ts.active_player_id) else TurnStep.TRADING_SESSION_END
+        else:
+            ts.step = TurnStep.SETTLEMENT_END
+
+    def _attack(self, player_id: str, attackers: list[str]) -> None:
+        """Declare ``attackers`` and Momentum Ignition's forced attackers;
+        the fight is between the attackers the combat manager took, each once."""
+        ts = self.fin_turn_state
+        declared = list(attackers) + self.state.turn_data.get("fin_forced_attackers", [])
+        events = run_sync(self.finance_combat_manager.declare_attackers(player_id, list(dict.fromkeys(declared))))
+        ts.attackers_declared = list(dict.fromkeys(
+            e.payload["attacker_id"] for e in events if e.type == EventType.ATTACK_DECLARED
+        ))
+        self._check_game_over()
+        if self._is_game_over() or not ts.attackers_declared:
+            ts.step = TurnStep.TRADING_SESSION_END
+        else:
+            ts.step = TurnStep.BLOCK
+
+    def _block(self, defender: str, blocks: dict[str, str]) -> None:
+        """Declare ``blocks`` (attacker id -> blocker id), then combat damage."""
+        ts = self.fin_turn_state
+        combat = self.finance_combat_manager
+        ts.combat_blocks = dict(blocks)
+        run_sync(combat.declare_blockers(defender, blocks))
+        self._check_game_over()
+        if not self._is_game_over():
+            run_sync(combat.resolve_combat_damage(ts.attackers_declared, blocks, defender))
+            # Post-combat SBA: liquidate Traders with fatal damage.
+            self._check_game_over()
+        ts.step = TurnStep.TRADING_SESSION_END
+
+    def _respond(self, player_id: str, card_id: str, targets: list, cost: int) -> None:
+        """Cast a response ``_response_cost`` accepted; priority passes to
+        the other seat."""
+        self._cast_response_paid(player_id, card_id, targets, cost)
+        self.fin_turn_state.priority_player = self._get_opponent(player_id) or player_id
+
+    def _pass(self) -> None:
+        """The seat with priority passes: the stack resolves."""
+        ts = self.fin_turn_state
+        ts.priority_player = None
+        ts.step = TurnStep.RESOLVE
+
+    def _activate(self, player_id: str, source_id: str, index: int, targets: list) -> None:
+        """Use the ability ``_activation_refusal`` accepted: tap the source if
+        its cost says so, pay the Liquidity, and resolve at once (no stack,
+        no response window)."""
+        from .activated import record_activation
+
+        obj = self.state.objects[source_id]
+        ability = obj.state.activated_abilities[index]
+        if ability.requires_tap:
+            self._emit(Event(type=EventType.TAP, payload={"object_id": source_id},
+                             source=source_id, controller=player_id))
+        self.state.players[player_id].mana_crystals_available -= self._activation_cost(ability)
+        for ev in faults.effect(self.state, source_id, "ability", ability.effect_fn, obj, self.state, list(targets)):
+            self._emit(ev)
+        record_activation(ability, self.state)
+        self._check_game_over()
 
     # ------------------------------------------------------------------
     # Phase 1: PRE_MARKET
     # ------------------------------------------------------------------
 
-    async def _run_pre_market(self, player_id: str) -> list[Event]:
+    def _pre_market(self, player_id: str) -> None:
         """
         PRE_MARKET:
         - Reset Liquidity pool for the turn
@@ -269,13 +724,11 @@ class FinanceTurnManager(TurnManager):
         - Clear summoning sickness on player's Traders
         - Emit PHASE_END
         """
-        events: list[Event] = []
-
         # Refill before start-of-Pre-Market triggers so passive income granted
         # by Assets/Structures is not overwritten by the turn refill.
         reset_liquidity_for_turn(self.state, player_id)
 
-        events.extend(self._emit_phase("pre_market", "start", player_id))
+        self._emit_phase("pre_market", "start", player_id)
 
         # Handle Short Sell returns: derivatives.py stores
         # state.turn_data["short_sell_return_{obj_id}"] = True when a Trader is exiled
@@ -290,7 +743,7 @@ class FinanceTurnManager(TurnManager):
                     counter_count = int(self.state.turn_data.pop(bonus_key, 1))
                     del self.state.turn_data[key]
                     # Return to battlefield
-                    return_evt = Event(
+                    self._emit(Event(
                         type=EventType.ZONE_CHANGE,
                         payload={
                             "object_id": obj_id,
@@ -298,46 +751,39 @@ class FinanceTurnManager(TurnManager):
                             "to_zone": "battlefield",
                             "reason": "short_sell_return",
                         },
-                    )
-                    if self._emit_pipeline:
-                        self._emit_pipeline.emit(return_evt)
-                    events.append(return_evt)
+                    ))
                     # Apply +1/+1 counters via pipeline so _handle_counter_added
                     # updates state.counters — get_power() adds counters on top of
                     # characteristics.power, so we must NOT touch characteristics
                     # here or the Trader gets double the boost (bug #19).
-                    counter_evt = Event(
+                    self._emit(Event(
                         type=EventType.COUNTER_ADDED,
                         payload={
                             "object_id": obj_id,
                             "counter_type": "+1/+1",
                             "amount": counter_count,
                         },
-                    )
-                    if self._emit_pipeline:
-                        self._emit_pipeline.emit(counter_evt)
-                    events.append(counter_evt)
+                    ))
                 else:
                     # Object not found or not in exile; clear the stale marker
                     del self.state.turn_data[key]
                     self.state.turn_data.pop(f"short_sell_bonus_counters_{obj_id}", None)
 
         # Untap all Traders (and other tapped permanents) controlled by player.
+        # A frozen one (Bandwidth Predator) stays tapped through this one
+        # Pre-Market, and is no longer frozen.
         battlefield = self.state.zones.get("battlefield")
         if battlefield:
             for obj_id in list(battlefield.objects):
                 obj = self.state.objects.get(obj_id)
                 if obj is None or obj.controller != player_id:
                     continue
+                if obj.state.frozen:
+                    obj.state.frozen = False
+                    continue
                 if not getattr(obj.state, "tapped", False):
                     continue
-                untap = Event(
-                    type=EventType.UNTAP,
-                    payload={"object_id": obj_id},
-                )
-                if (pl := self._emit_pipeline):
-                    pl.emit(untap)
-                events.append(untap)
+                self._emit(Event(type=EventType.UNTAP, payload={"object_id": obj_id}))
 
         # Clear summoning sickness so Traders that survived from last turn
         # can now attack. Newly played Traders receive summoning_sickness=True
@@ -353,272 +799,162 @@ class FinanceTurnManager(TurnManager):
                 if hasattr(obj.state, "attacks_this_turn"):
                     obj.state.attacks_this_turn = 0
 
-        # If the combat manager is available, ask it to handle its own
-        # summoning-sickness bookkeeping (belt-and-braces).
-        if self.finance_combat_manager and hasattr(
-            self.finance_combat_manager, "clear_summoning_sickness"
-        ):
-            try:
-                self.finance_combat_manager.clear_summoning_sickness(player_id)
-            except Exception:
-                pass
+        self._emit_phase("pre_market", "end", player_id)
 
-        events.extend(self._emit_phase("pre_market", "end", player_id))
-        return events
+    async def _run_pre_market(self, player_id: str) -> list[Event]:
+        """``_pre_market`` for callers that await it (the wet-test harness)."""
+        start = len(self.state.event_log)
+        self._pre_market(player_id)
+        return self.state.event_log[start:]
 
     # ------------------------------------------------------------------
     # Phase 2: RESEARCH
     # ------------------------------------------------------------------
 
-    async def _run_research(self, player_id: str) -> list[Event]:
+    def _research(self, player_id: str) -> None:
         """
         RESEARCH:
         - Emit PHASE_START
         - Draw 1 card. If library is empty, take 1 fatigue damage.
         - Emit PHASE_END
         """
-        events: list[Event] = []
-        events.extend(self._emit_phase("research", "start", player_id))
+        self._emit_phase("research", "start", player_id)
 
-        library = self._get_library(player_id)
-        if library:
-            events.extend(await self._draw_card(player_id))
+        if self._get_library(player_id):
+            self._draw(player_id)
         else:
             player = self.state.players.get(player_id)
             if player is not None:
                 player.fatigue_damage = getattr(player, "fatigue_damage", 0) + 1
-                events.extend(
-                    await self._emit_fatigue(player_id, player.fatigue_damage)
-                )
+                self._fatigue(player_id, player.fatigue_damage)
 
         self._check_game_over()
-        events.extend(self._emit_phase("research", "end", player_id))
-        return events
+        self._emit_phase("research", "end", player_id)
+
+    async def _run_research(self, player_id: str) -> list[Event]:
+        """``_research`` for callers that await it (the wet-test harness)."""
+        start = len(self.state.event_log)
+        self._research(player_id)
+        return self.state.event_log[start:]
 
     # ------------------------------------------------------------------
-    # Phase 3: TRADING SESSION
+    # Refusals (read-only: none changes state, emits or draws)
     # ------------------------------------------------------------------
 
-    async def _run_trading_session(self, player_id: str) -> list[Event]:
+    def _attack_refusal(self, player_id: str, attackers: list[str]) -> Optional[str]:
+        """Why ``attackers`` cannot be declared now, or None. An empty attack is legal."""
+        if self.fin_turn_state.phase != FinancePhase.TRADING_SESSION:
+            return "Attacks are declared in the Trading Session"
+        legal = set(self.finance_combat_manager.get_legal_attackers(player_id))
+        for attacker_id in attackers:
+            if attacker_id not in legal:
+                return self._trader_refusal(attacker_id, player_id, attacking=True)
+        return None
+
+    def _block_refusal(self, defender: str, attackers: list[str], blocks: dict[str, str]) -> Optional[str]:
+        """Why ``blocks`` (attacker id -> blocker id) cannot be declared, or None.
+
+        Each attacker named is attacking in this combat, each blocker can
+        block, and no blocker is named twice. No blocks is legal.
         """
-        TRADING SESSION:
-        - Emit PHASE_START
-        - Pre-combat action window (play cards, activate abilities)
-        - Declare Attackers
-        - Declare Blockers (opponent)
-        - Resolve combat damage
-        - Post-combat SBA check
-        - Emit PHASE_END
+        attacking = set(self.attacking_now(attackers))
+        legal = set(self.finance_combat_manager.get_legal_blockers(defender, list(attackers)))
+        used: set[str] = set()
+        for attacker_id, blocker_id in blocks.items():
+            if attacker_id not in attacking:
+                return f"{self._name(attacker_id)} is not attacking"
+            if blocker_id not in legal:
+                return self._trader_refusal(blocker_id, defender, attacking=False)
+            if blocker_id in used:
+                return f"{self._name(blocker_id)} can block one attacker"
+            used.add(blocker_id)
+        return None
+
+    def attacking_now(self, attackers: list[str]) -> list[str]:
+        """The declared attackers that are on the battlefield and attacking."""
+        battlefield = self.state.zones.get("battlefield")
+        on_field = set(battlefield.objects) if battlefield else set()
+        return [
+            aid for aid in attackers
+            if aid in on_field and getattr(self.state.objects[aid].state, "attacking", False)
+        ]
+
+    def _trader_refusal(self, object_id: str, player_id: str, *, attacking: bool) -> str:
+        """Why the Trader ``object_id`` cannot attack (or block) for ``player_id``."""
+        obj = self.state.objects.get(object_id)
+        battlefield = self.state.zones.get("battlefield")
+        if (
+            obj is None
+            or battlefield is None
+            or object_id not in battlefield.objects
+            or obj.controller != player_id
+            or CardType.FIN_TRADER not in obj.characteristics.types
+        ):
+            return f"{self._name(object_id)} is not your Trader"
+        if obj.state.tapped:
+            return f"{obj.name} is tapped"
+        if attacking and obj.state.summoning_sickness:
+            return f"{obj.name} entered this turn"
+        return f"{obj.name} cannot {'attack' if attacking else 'block'} this turn"
+
+    def _activation_refusal(self, player_id: str, source_id: Optional[str], index: int,
+                            targets: list) -> Optional[str]:
+        """Why ``player_id`` cannot use ability ``index`` of ``source_id`` on
+        ``targets`` now, in its main step, or None. Read-only.
+
+        Design call (FIN-7): a Trader whose cost taps it waits until it has
+        been its controller's since the turn began, as it does to attack; an
+        Asset or Structure may tap the turn it enters.
         """
-        events: list[Event] = []
-        events.extend(self._emit_phase("trading_session", "start", player_id))
+        obj = self.state.objects.get(source_id) if source_id else None
+        battlefield = self.state.zones.get("battlefield")
+        if obj is None or battlefield is None or source_id not in battlefield.objects or obj.controller != player_id:
+            return f"{self._name(source_id)} is not yours"
+        abilities = obj.state.activated_abilities or []
+        if not 0 <= index < len(abilities):
+            return f"{obj.name} has no such ability"
+        ability = abilities[index]
+        if (ability.sac_self or ability.discard_self or ability.exile_self or ability.counter_removal
+                or ability.additional_cost_plan is not None):
+            return f"{obj.name}'s cost cannot be paid in Finance"
+        if ability.requires_tap and obj.state.tapped:
+            return f"{obj.name} is tapped"
+        if (ability.requires_tap and obj.state.summoning_sickness
+                and CardType.FIN_TRADER in obj.characteristics.types):
+            return f"{obj.name} entered this turn"
+        cost = self._activation_cost(ability)
+        available = self.state.players[player_id].mana_crystals_available
+        if available < cost:
+            return f"Need {cost} Liquidity, you have {available}"
+        if ability.targets_required and not self._activation_target_ok(ability, player_id, targets):
+            return _ACTIVATION_TARGETS.get(ability.target_kind, "Choose a target")
+        return None
 
-        # Pre-combat action loop.
-        events.extend(await self._action_loop(player_id))
-        if self._is_game_over():
-            events.extend(self._emit_phase("trading_session", "end", player_id))
-            return events
+    @staticmethod
+    def _activation_cost(ability) -> int:
+        return ability.mana_cost.generic if ability.mana_cost is not None else 0
 
-        # Combat sub-phase.
-        events.extend(await self._run_combat(player_id))
+    def activation_targets(self, ability, player_id: str) -> list[str]:
+        """Every target ``ability`` may take for ``player_id``: the opponent
+        first (where a player may be one), then Traders on the battlefield."""
+        kind = ability.target_kind
+        out = [pid for pid in self.state.players if pid != player_id] if kind == "trader_or_player" else []
+        battlefield = self.state.zones.get("battlefield")
+        for oid in battlefield.objects if battlefield else ():
+            obj = self.state.objects[oid]
+            if CardType.FIN_TRADER in obj.characteristics.types and (kind != "fin_trader" or obj.controller == player_id):
+                out.append(oid)
+        return out
 
-        self._check_game_over()
-        events.extend(self._emit_phase("trading_session", "end", player_id))
-        return events
+    def _activation_target_ok(self, ability, player_id: str, targets: list) -> bool:
+        first = targets[0] if targets else None
+        while isinstance(first, (list, tuple)):
+            first = first[0] if first else None
+        return first is not None and first in self.activation_targets(ability, player_id)
 
-    async def _run_combat(self, player_id: str) -> list[Event]:
-        """Declare attackers → declare blockers → resolve damage."""
-        events: list[Event] = []
-        opponent_id = self._get_opponent(player_id)
-        if opponent_id is None:
-            return events
-
-        combat_mgr = self.finance_combat_manager
-        if combat_mgr is None:
-            # finance_combat.py not yet available — skip gracefully.
-            return events
-
-        # Declare attackers.
-        # Human attackers are declared within the TRADING_SESSION action loop via
-        # FIN_DECLARE_ATTACKERS; we don't prompt again here so FIN_END_TURN cleanly
-        # advances to SETTLEMENT in one step.
-        attackers: list[str] = list(self.fin_turn_state.attackers_declared)
-        if self._is_ai_player(player_id):
-            ai = self._get_ai(player_id)
-            if ai is not None:
-                result = self._call_ai(ai, "choose_attackers", self.state, player_id)
-                attackers = await self._maybe_await(result) or []
-
-        self.fin_turn_state.attackers_declared = list(attackers)
-
-        decl_events = await self._invoke_combat(
-            combat_mgr, "declare_attackers", player_id, attackers
-        )
-        events.extend(decl_events)
-        self._check_game_over()
-        if self._is_game_over():
-            return events
-
-        if not attackers:
-            # No attackers — skip blocker declaration and damage.
-            return events
-
-        # Declare blockers (opponent).
-        blocks: dict[str, str] = {}
-        if self._is_ai_player(opponent_id):
-            ai = self._get_ai(opponent_id)
-            if ai is not None:
-                result = self._call_ai(
-                    ai, "choose_blockers", self.state, opponent_id, attackers
-                )
-                blocks = await self._maybe_await(result) or {}
-        elif self.human_action_handler is not None:
-            action = await self.human_action_handler(opponent_id, self.state)
-            atype = action.get("action_type", "") if action else ""
-            if atype == ACTION_DECLARE_BLOCKERS:
-                blocks = dict(action.get("blocks", {}))
-            # FIN_END_TURN or any other action = pass (no blocks)
-
-        self.fin_turn_state.combat_blocks = dict(blocks)
-
-        block_events = await self._invoke_combat(
-            combat_mgr, "declare_blockers", opponent_id, blocks
-        )
-        events.extend(block_events)
-        self._check_game_over()
-        if self._is_game_over():
-            return events
-
-        # Resolve combat damage.
-        dmg_events = await self._invoke_combat(
-            combat_mgr,
-            "resolve_combat_damage",
-            attackers,
-            blocks,
-            opponent_id,
-        )
-        events.extend(dmg_events)
-
-        # Post-combat SBA: liquidate Traders with fatal damage.
-        self._check_game_over()
-
-        return events
-
-    # ------------------------------------------------------------------
-    # Phase 4: SETTLEMENT
-    # ------------------------------------------------------------------
-
-    async def _run_settlement(self, player_id: str) -> list[Event]:
-        """
-        SETTLEMENT:
-        - Emit PHASE_START
-        - Post-combat action loop (same structure as pre-combat)
-        - Emit PHASE_END
-        """
-        events: list[Event] = []
-        events.extend(self._emit_phase("settlement", "start", player_id))
-
-        events.extend(await self._action_loop(player_id))
-
-        self._check_game_over()
-        events.extend(self._emit_phase("settlement", "end", player_id))
-        return events
-
-    # ------------------------------------------------------------------
-    # Phase 5: MARKET CLOSE
-    # ------------------------------------------------------------------
-
-    async def _run_market_close(self, player_id: str) -> list[Event]:
-        """
-        MARKET CLOSE:
-        - Emit PHASE_START (fires Leverage-tick and end-step trigger interceptors)
-        - Discard down to hand limit (7)
-        - Clear "until end of turn" PT modifiers, abilities, and interceptors
-        - Check win condition (Capital Reserve ≤ 0)
-        - Emit PHASE_END
-        """
-        events: list[Event] = []
-        # PHASE_START fires leverage-tick and any "at the beginning of
-        # your Market Close" interceptors registered by cards in finance.py.
-        events.extend(self._emit_phase("market_close", "start", player_id))
-
-        # Discard to hand limit.
-        hand = self._get_hand(player_id)
-        while len(hand) > _DEFAULT_HAND_LIMIT:
-            discard_id = self._choose_discard(player_id, hand)
-            if discard_id is None:
-                break
-            events.extend(await self._discard_card(player_id, discard_id))
-            hand = self._get_hand(player_id)
-
-        # Clear end-of-turn PT modifiers on battlefield objects.
-        self._sweep_eot_modifiers()
-
-        # Final win-condition check.
-        self._check_game_over()
-
-        events.extend(self._emit_phase("market_close", "end", player_id))
-        return events
-
-    # ------------------------------------------------------------------
-    # Action loop (pre-combat / post-combat)
-    # ------------------------------------------------------------------
-
-    async def _action_loop(self, player_id: str) -> list[Event]:
-        """Drive AI / human play actions until the player passes."""
-        events: list[Event] = []
-        is_ai = self._is_ai_player(player_id)
-        ai = self._get_ai(player_id)
-
-        for _ in range(_ACTION_LOOP_CAP):
-            if self._is_game_over():
-                break
-
-            if is_ai and ai is not None:
-                result = self._call_ai(ai, "choose_play_action", self.state, player_id)
-                action = await self._maybe_await(result)
-            elif self.human_action_handler is not None:
-                action = await self.human_action_handler(player_id, self.state)
-            else:
-                break
-
-            if action is None:
-                break
-
-            action_type = action.get("type") or action.get("action_type", "")
-            if action_type in ("end_phase", "end_turn", ACTION_END_PHASE, ACTION_END_TURN):
-                break
-
-            if action_type in ("play_card", ACTION_PLAY_CARD):
-                card_id = action.get("card_id")
-                targets = action.get("targets", [])
-                if card_id:
-                    play_events = await self._play_card_action(
-                        player_id, card_id, targets
-                    )
-                    events.extend(play_events)
-
-            elif action_type in ("activate_ability", ACTION_ACTIVATE):
-                source_id = action.get("source_id")
-                ability_index = action.get("ability_index", 0)
-                targets = action.get("targets", [])
-                events.extend(
-                    await self._activate_ability(player_id, source_id, ability_index, targets)
-                )
-
-            elif action_type == ACTION_DECLARE_ATTACKERS:
-                # Human declares which traders attack; stored for _run_combat to consume.
-                raw = action.get("attackers", [])
-                self.fin_turn_state.attackers_declared = [
-                    a["attacker_id"] if isinstance(a, dict) else str(a) for a in raw
-                ]
-
-            # SBA check after each action.
-            self._check_game_over()
-            if self._is_game_over():
-                break
-
-        return events
+    def _name(self, object_id: Optional[str]) -> str:
+        obj = self.state.objects.get(object_id) if object_id else None
+        return obj.name if obj is not None else "That card"
 
     # ------------------------------------------------------------------
     # Card play
@@ -630,58 +966,61 @@ class FinanceTurnManager(TurnManager):
         card_id: str,
         targets: list,
     ) -> list[Event]:
-        """Validate cost, emit FIN_PLAY_CARD, deduct Liquidity, resolve effect."""
-        import re as _re
-        events: list[Event] = []
+        """Play ``card_id`` now, whatever the turn's step, and return the
+        events it logged; a refused play returns no events and changes
+        nothing (tests, the puzzle loader, the wet-test harness).
 
-        obj = self.state.objects.get(card_id)
+        An Order or Strategy's response window and resolution are asked of
+        the seats as ``run_turn`` asks them; the turn then stands where it
+        stood.
+        """
+        cost, refusal = self._play_cost(player_id, card_id)
+        if refusal is not None:
+            return []
+        start = len(self.state.event_log)
+        self._play_paid(player_id, card_id, targets, cost)
+        self._advance(stop_at_turn_end=True)
+        await self._drive_window()
+        return self.state.event_log[start:]
+
+    async def _drive_window(self) -> None:
+        """Answer decisions while the stack a play opened is unresolved."""
+        from .finance_actions import decision
+
+        game = self.state._game
+        ts = self.fin_turn_state
+        chained = 0
+        while ts.stack_player is not None and (d := decision(game)) is not None:
+            chained = chained + 1 if d.kind == "choice" else 0
+            await self._answer(d, chained)
+
+    def _play_cost(self, player_id: str, card_id: Optional[str]) -> tuple[int, None] | tuple[None, str]:
+        """The Liquidity a play costs, or why it is refused. Changes nothing.
+
+        Checked in this order: the card exists and is in the player's hand,
+        the Order timing allows it (``_order_refusal``), Liquidity covers its
+        price (``_price``), a Dark Pool consumer finds a staged Order, and the
+        card's ``cast_prerequisite`` holds.
+        """
+        obj = self.state.objects.get(card_id) if card_id else None
         if obj is None:
-            return events
+            return None, "Choose a card to play"
 
         player = self.state.players.get(player_id)
         if player is None:
-            return events
+            return None, "No such player"
 
         if not self._card_is_in_player_hand(player_id, card_id):
-            return events
+            return None, f"{obj.name} is not in your hand"
 
-        # Compute mana cost (simple numeric extraction — finance uses {N}).
-        cost = 0
-        if obj.characteristics and obj.characteristics.mana_cost:
-            nums = _re.findall(r'\{(\d+)\}', obj.characteristics.mana_cost)
-            cost = sum(int(n) for n in nums)
+        # A play is made with the stack empty, so a counter has nothing to counter.
+        refusal = self._order_refusal(player_id, obj, top=None)
+        if refusal is not None:
+            return None, refusal
 
-        # Dynamic cost override.
-        if (
-            getattr(obj, "card_def", None) is not None
-            and hasattr(obj.card_def, "dynamic_cost")
-            and obj.card_def.dynamic_cost
-        ):
-            try:
-                cost = obj.card_def.dynamic_cost(obj, self.state)
-            except Exception:
-                pass
-
-        # Cost modifiers (discount effects).
-        for mod in getattr(player, "cost_modifiers", []):
-            if mod.get("amount"):
-                cost = max(0, cost + mod["amount"])
-
-        # bug #28: apply registered QUERY_COST cost-reduction interceptors
-        # (e.g. Dark Flow Engine "Dark Pool Orders cost {1} less"). Without this
-        # call, those interceptors are registered but never consulted.
-        try:
-            from .cost_query import get_effective_mana_cost as _gemc
-            from .mana import ManaCost as _ManaCost
-            base = _ManaCost(generic=cost)
-            reduced = _gemc(obj, player_id, self.state, base_cost=base)
-            cost = max(0, reduced.generic)
-        except Exception:
-            pass
-
-        # Liquidity check.
+        cost = self._price(player_id, obj)
         if player.mana_crystals_available < cost:
-            return events
+            return None, f"Need {cost} Liquidity, you have {player.mana_crystals_available}"
 
         # bug #13: Off-Exchange Position (and other DP-consumer cards) must
         # refuse to cast when no Dark Pool slot is populated. Check prerequisite
@@ -690,17 +1029,86 @@ class FinanceTurnManager(TurnManager):
         if cd_pre is not None:
             consumer = getattr(cd_pre, "_dark_pool_consumer", False)
             prereq_fn = getattr(cd_pre, "cast_prerequisite", None)
-            if consumer:
-                from .finance import get_dark_pool as _get_dp
-                if _get_dp(self.state) is None:
-                    # Refuse to cast — no DP slot populated. Caller sees no events.
-                    return events
-            if callable(prereq_fn):
-                try:
-                    if not prereq_fn(obj, self.state):
-                        return events
-                except Exception:
-                    pass
+            if consumer and get_dark_pool(self.state) is None:
+                return None, f"{obj.name} needs a staged Dark Pool Order"
+            if callable(prereq_fn) and not prereq_fn(obj, self.state):
+                return None, f"{obj.name} cannot be played now"
+
+        return cost, None
+
+    def _price(self, player_id: str, obj) -> int:
+        """What ``obj`` costs ``player_id`` now, as a play or as a response.
+
+        The printed cost, or the card's ``dynamic_cost``; then the player's
+        cost modifiers; then the QUERY_COST reductions (Dark Flow Engine).
+        A Dark Pool Order costs 0 while Lit-Market Decoy's
+        ``fin_free_dark_pool_<player>`` is set this turn.
+        """
+        from .cost_query import get_effective_mana_cost
+        from .mana import ManaCost
+
+        card_def = obj.card_def
+        if (
+            card_def is not None
+            and getattr(card_def, "_dark_pool", False)
+            and self.state.turn_data.get(f"fin_free_dark_pool_{player_id}")
+        ):
+            return 0
+        cost = sum(int(n) for n in re.findall(r"\{(\d+)\}", obj.characteristics.mana_cost or ""))
+        if card_def is not None and getattr(card_def, "dynamic_cost", None):
+            cost = card_def.dynamic_cost(obj, self.state)
+        for mod in getattr(self.state.players[player_id], "cost_modifiers", []):
+            if mod.get("amount"):
+                cost = max(0, cost + mod["amount"])
+        reduced = get_effective_mana_cost(obj, player_id, self.state, base_cost=ManaCost(generic=cost))
+        return max(0, reduced.generic)
+
+    def _order_refusal(self, player_id: str, obj, top) -> Optional[str]:
+        """Why the Order timing refuses ``obj`` now, or None (PLAN §3.6).
+
+        An Order is played in its controller's Trading Session or Settlement,
+        or cast in response to the Order or Strategy on top of the stack
+        (``top``, None for a play). Beyond that:
+        - "opponent cannot play Orders" (Spoofing Algo, OTC Behemoth) refuses
+          every Order of the locked player this turn;
+        - a counter needs a card of the kind it counters on top of the stack;
+        - Pre-Market Raid is cast only in response, in the opponent's
+          Trading Session.
+        """
+        if CardType.FIN_ORDER not in obj.characteristics.types:
+            return None
+        locked_by = self.state.turn_data.get(f"fin_orders_locked_{player_id}")
+        if locked_by:
+            return f"{locked_by} stops your Orders until Market Close"
+        if getattr(obj.card_def, "_opponents_trading_session_only", False) and (
+            top is None
+            or self.fin_turn_state.phase != FinancePhase.TRADING_SESSION
+            or self.fin_turn_state.active_player_id == player_id
+        ):
+            return f"{obj.name} is cast in the opponent's Trading Session"
+        counters = getattr(obj.card_def, "_counters", None)
+        if counters:
+            if top is None:
+                return "Nothing to counter"
+            top_obj = self.state.objects.get(top.card_id)
+            if top_obj is None or not (top_obj.characteristics.types & counters):
+                kinds = " or ".join(
+                    _TYPE_NAMES[t] for t in (CardType.FIN_ORDER, CardType.FIN_STRATEGY) if t in counters
+                )
+                article = "an" if kinds.startswith("O") else "a"
+                return f"{obj.name} counters {article} {kinds}"
+        return None
+
+    def _play_paid(self, player_id: str, card_id: str, targets: list, cost: int) -> None:
+        """Play ``card_id``, which ``_play_cost`` accepted at ``cost``.
+
+        A permanent enters and a Dark Pool Order stages at once. Any other
+        Order or Strategy goes on the stack and opens the response window
+        (the ``PRIORITY`` step, the opponent first); the turn returns to the
+        step it was at once the stack is resolved (``PLAY_DONE``).
+        """
+        obj = self.state.objects[card_id]
+        player = self.state.players[player_id]
 
         # Deduct Liquidity.
         player.mana_crystals_available -= cost
@@ -708,357 +1116,7 @@ class FinanceTurnManager(TurnManager):
         # Emit FIN_PLAY_CARD marker event.
         # bug #15 (secondary): include both "player" and "controller" keys so
         # card-level filters (Hidden Accumulator) reading "controller" match.
-        fin_et = getattr(EventType, "FIN_PLAY_CARD", None) or EventType.ZONE_CHANGE
-        play_event = Event(
-            type=fin_et,
-            payload={
-                "card_id": card_id,
-                "object_id": card_id,
-                "player": player_id,
-                "controller": player_id,
-                "cost": cost,
-                "targets": list(targets),
-            },
-            source=card_id,
-        )
-        if (pl := self._emit_pipeline):
-            pl.emit(play_event)
-        events.append(play_event)
-
-        # Notify external observers (e.g. server market feed) when an AI
-        # plays a card, so the human player can see it in the log.
-        if self._is_ai_player(player_id) and self.action_log_handler is not None:
-            try:
-                self.action_log_handler(player_id, "play_card", obj)
-            except Exception:
-                pass
-
-        # Move card to battlefield (for Traders / Assets / Structures) or
-        # graveyard (for Orders / Strategies) via ZONE_CHANGE.
-        from .types import CardType
-        fin_trader    = getattr(CardType, "FIN_TRADER",    None)
-        fin_order     = getattr(CardType, "FIN_ORDER",     None)
-        fin_strategy  = getattr(CardType, "FIN_STRATEGY",  None)
-        fin_asset     = getattr(CardType, "FIN_ASSET",     None)
-        fin_structure = getattr(CardType, "FIN_STRUCTURE", None)
-        fin_deriv     = getattr(CardType, "FIN_DERIVATIVE", None)
-
-        card_types = (
-            obj.characteristics.types if obj.characteristics else set()
-        )
-
-        # Permanents → Trading Floor (battlefield).
-        is_permanent = any(
-            t in card_types
-            for t in (fin_trader, fin_asset, fin_structure, fin_deriv)
-            if t is not None
-        )
-        # One-shots → Liquidated (graveyard).
-        is_oneshot = any(
-            t in card_types
-            for t in (fin_order, fin_strategy)
-            if t is not None
-        )
-
-        if is_permanent:
-            zone_ev = Event(
-                type=EventType.ZONE_CHANGE,
-                payload={
-                    "object_id": card_id,
-                    "from_zone": f"hand_{player_id}",
-                    "from_zone_type": ZoneType.HAND,
-                    "to_zone": "battlefield",
-                    "to_zone_type": ZoneType.BATTLEFIELD,
-                },
-                source=card_id,
-            )
-            if (pl := self._emit_pipeline):
-                pl.emit(zone_ev)
-            events.append(zone_ev)
-            # Mark summoning sickness on Traders.
-            re_obj = self.state.objects.get(card_id)
-            if re_obj and fin_trader and fin_trader in card_types:
-                if hasattr(re_obj.state, "summoning_sickness"):
-                    re_obj.state.summoning_sickness = True
-
-            # Auto-attach logic: wire the ATTACH event so stat interceptors fire.
-            if fin_deriv and fin_deriv in card_types:
-                # A Derivative just ETB'd — attach it to the best Trader.
-                events.extend(
-                    await self._attach_derivative_to_trader(card_id, player_id)
-                )
-            elif fin_trader and fin_trader in card_types:
-                # A Trader just ETB'd — attach any staged Derivatives from desk.
-                events.extend(
-                    await self._attach_desk_derivatives_to_trader(card_id, player_id)
-                )
-
-        elif is_oneshot:
-            # bug #15: route Dark Pool Orders to the DP slot via set_dark_pool
-            # instead of straight-to-graveyard. The card object stays alive in
-            # ZoneType.EXILE as a hidden staging zone (mirrors Dark Flow Aggregator).
-            card_def = getattr(obj, "card_def", None)
-            is_dp = bool(card_def and getattr(card_def, "_dark_pool", False))
-            if is_dp:
-                from .finance import get_dark_pool, set_dark_pool
-
-                # If DP slot occupied, the new card overwrites the old (last-in wins).
-                # Move the displaced order to graveyard so it doesn't leak.
-                existing = get_dark_pool(self.state)
-                if existing is not None:
-                    old = self.state.objects.get(existing)
-                    if old is not None:
-                        old.zone = ZoneType.GRAVEYARD
-                        gz = self.state.zones.get(f"graveyard_{old.controller}")
-                        if gz is not None and existing not in gz.objects:
-                            gz.objects.append(existing)
-                    set_dark_pool(self.state, None)
-
-                # Move the staged card out of hand into hidden staging (EXILE proxy).
-                hand_zone = self.state.zones.get(f"hand_{player_id}")
-                if hand_zone and card_id in hand_zone.objects:
-                    hand_zone.objects.remove(card_id)
-                obj.zone = ZoneType.EXILE
-                set_dark_pool(self.state, card_id)
-                # Track DP play count (used by Liquidity Event etc.)
-                key = f"fin_dp_played_{player_id}"
-                self.state.turn_data[key] = self.state.turn_data.get(key, 0) + 1
-                # Run setup_interceptors NOW so dark_pool_setup registers the
-                # card-level FIN_MARKET_EVENT REACT trigger before the next
-                # PHASE_START(trading_session) fires the system interceptor.
-                if card_def and getattr(card_def, "setup_interceptors", None):
-                    try:
-                        ics = card_def.setup_interceptors(obj, self.state)
-                        if ics:
-                            game = getattr(self, "game", None)
-                            for ic in ics:
-                                obj.interceptor_ids.append(ic.id)
-                                if game is not None and hasattr(game, "register_interceptor"):
-                                    game.register_interceptor(ic)
-                                elif (pl := self._emit_pipeline) is not None:
-                                    # Fallback: register via pipeline's interceptor list.
-                                    if hasattr(pl, "register_interceptor"):
-                                        pl.register_interceptor(ic)
-                                    elif hasattr(pl, "interceptors"):
-                                        pl.interceptors.append(ic)
-                    except Exception:
-                        pass
-                # No graveyard event for staged DP Orders — they leave the slot
-                # only when the system interceptor fires FIN_MARKET_EVENT.
-            else:
-                # Non-DP Orders/Strategies push onto the FinanceStack and
-                # the opponent gets a priority window before resolution.
-                # The resolve_fn / ZONE_CHANGE-to-graveyard path runs in
-                # ``_resolve_stack_top``.
-                from .finance_stack import FinanceStackItem
-
-                # Move card out of hand into a "casting" zone (still
-                # battlefield-adjacent — Dark Pool already does this with
-                # EXILE; we use the same approach for stack residency).
-                hand_zone = self.state.zones.get(f"hand_{player_id}")
-                if hand_zone and card_id in hand_zone.objects:
-                    hand_zone.objects.remove(card_id)
-
-                stack_item = FinanceStackItem(
-                    card_id=card_id,
-                    controller=player_id,
-                    targets=list(targets),
-                    resolve_fn=getattr(card_def, "resolve", None) if card_def else None,
-                    is_response=False,
-                    cost_paid=cost,
-                )
-                self.fin_stack.push(stack_item)
-
-                # FIN_CARD_CAST signals the frontend to play "order placed".
-                cast_ev = Event(
-                    type=EventType.FIN_CARD_CAST,
-                    payload={
-                        "card_id": card_id,
-                        "controller": player_id,
-                        "is_response": False,
-                        "stack_depth": self.fin_stack.depth(),
-                    },
-                    source=card_id,
-                    controller=player_id,
-                )
-                if (pl := self._emit_pipeline):
-                    pl.emit(cast_ev)
-                events.append(cast_ev)
-                if self.action_log_handler is not None:
-                    try:
-                        self.action_log_handler(player_id, "fin_card_cast", obj)
-                    except Exception:
-                        pass
-
-                # Run the priority loop — opponent may push responses.
-                opponent_id = self._get_opponent(player_id)
-                if opponent_id:
-                    events.extend(await self._run_priority_loop(opponent_id))
-
-                # Resolve the stack LIFO until empty.
-                events.extend(await self._resolve_stack())
-
-        # Track cards played this turn.
-        if hasattr(player, "cards_played_this_turn"):
-            player.cards_played_this_turn += 1
-
-        self._check_game_over()
-        return events
-
-    # ------------------------------------------------------------------
-    # Stack: priority loop + LIFO resolve
-    # ------------------------------------------------------------------
-
-    async def _run_priority_loop(self, start_player_id: str) -> list[Event]:
-        """Alternate priority between players until both pass.
-
-        On each pass we ask `start_player_id` whether they want to play a
-        responding Order. If yes, we cast it onto the stack and switch
-        priority to the opponent. If they pass, we exit the loop.
-
-        Strategies cannot be played as responses — only Orders. Per the
-        plan: "if response.card not Order: break". This is enforced in
-        ``_poll_response`` (the AI is asked to pick an Order; humans are
-        UI-gated).
-        """
-        events: list[Event] = []
-        current = start_player_id
-        # Bound the loop to keep tournaments terminating even if an AI
-        # bugs into infinite repush.
-        for _ in range(_ACTION_LOOP_CAP):
-            response = await self._poll_response(current)
-            if response is None:
-                break
-            atype = response.get("action_type") or response.get("type", "")
-            if atype in (ACTION_PASS_RESPONSE, "pass", "FIN_PASS"):
-                break
-            if atype not in (ACTION_PLAY_RESPONSE, "play_response"):
-                # Anything other than play_response is treated as pass.
-                break
-            card_id = response.get("card_id")
-            targets = response.get("targets", [])
-            if not card_id:
-                break
-            cast_events = await self._cast_response_to_stack(
-                current, card_id, targets
-            )
-            if not cast_events:
-                # Cast failed (cost, illegal target, not an Order, etc.) —
-                # treat as a pass so we don't loop forever.
-                break
-            events.extend(cast_events)
-            current = self._get_opponent(current) or current
-        return events
-
-    async def _poll_response(self, player_id: str) -> Optional[dict]:
-        """Ask `player_id` whether they want to respond to the top of stack.
-
-        Returns the action dict, or None to pass. AI players decide
-        synchronously via ``choose_response_action``; humans round-trip
-        via ``human_action_handler``.
-        """
-        if self.fin_stack.is_empty():
-            return None
-        if self._is_ai_player(player_id):
-            ai = self._get_ai(player_id)
-            if ai is None or not hasattr(ai, "choose_response_action"):
-                return None
-            top = self.fin_stack.peek()
-            try:
-                result = ai.choose_response_action(self.state, player_id, top)
-            except Exception:
-                return None
-            return await self._maybe_await(result)
-        if self.human_action_handler is not None:
-            self.fin_turn_state.pending_response_player = player_id
-            try:
-                action = await self.human_action_handler(player_id, self.state)
-            except Exception:
-                return None
-            finally:
-                self.fin_turn_state.pending_response_player = None
-            if action is None:
-                return None
-            atype = action.get("action_type") or action.get("type", "")
-            # Only response-flavored actions are honored; anything else
-            # (e.g. play_card, end_turn) is treated as a pass at this
-            # priority window.
-            if atype in (
-                ACTION_PLAY_RESPONSE,
-                ACTION_PASS_RESPONSE,
-                "play_response",
-                "pass",
-                "FIN_PASS",
-            ):
-                return action
-            return None
-        return None
-
-    async def _cast_response_to_stack(
-        self,
-        player_id: str,
-        card_id: str,
-        targets: list,
-    ) -> list[Event]:
-        """Cast a responding Order onto the stack. Mirrors the cost-pay
-        and FIN_PLAY_CARD emission of ``_play_card_action`` for spells."""
-        import re as _re
-        from .finance_stack import FinanceStackItem
-        from .types import CardType
-
-        events: list[Event] = []
-        obj = self.state.objects.get(card_id)
-        if obj is None:
-            return events
-        player = self.state.players.get(player_id)
-        if player is None:
-            return events
-
-        if not self._card_is_in_player_hand(player_id, card_id):
-            return events
-
-        # Only Orders can be played as responses.
-        fin_order = getattr(CardType, "FIN_ORDER", None)
-        if fin_order is None:
-            return events
-        card_types = obj.characteristics.types if obj.characteristics else set()
-        if fin_order not in card_types:
-            return events
-
-        # Compute cost (same path as _play_card_action).
-        cost = 0
-        if obj.characteristics and obj.characteristics.mana_cost:
-            nums = _re.findall(r'\{(\d+)\}', obj.characteristics.mana_cost)
-            cost = sum(int(n) for n in nums)
-        if (
-            getattr(obj, "card_def", None) is not None
-            and hasattr(obj.card_def, "dynamic_cost")
-            and obj.card_def.dynamic_cost
-        ):
-            try:
-                cost = obj.card_def.dynamic_cost(obj, self.state)
-            except Exception:
-                pass
-        for mod in getattr(player, "cost_modifiers", []):
-            if mod.get("amount"):
-                cost = max(0, cost + mod["amount"])
-        if player.mana_crystals_available < cost:
-            return events
-
-        card_def = getattr(obj, "card_def", None)
-        # Dark Pool Orders cannot be played as responses (they stage,
-        # they don't resolve). Skip for now — stack semantics don't fit.
-        if card_def and getattr(card_def, "_dark_pool", False):
-            return events
-
-        # Pay the cost and remove from hand.
-        player.mana_crystals_available -= cost
-        hand_zone = self.state.zones.get(f"hand_{player_id}")
-        if hand_zone and card_id in hand_zone.objects:
-            hand_zone.objects.remove(card_id)
-
-        # Emit FIN_PLAY_CARD marker (existing card filters expect this).
-        play_event = Event(
+        self._emit(Event(
             type=EventType.FIN_PLAY_CARD,
             payload={
                 "card_id": card_id,
@@ -1069,29 +1127,187 @@ class FinanceTurnManager(TurnManager):
                 "targets": list(targets),
             },
             source=card_id,
-        )
-        if (pl := self._emit_pipeline):
-            pl.emit(play_event)
-        events.append(play_event)
+        ))
 
-        if self._is_ai_player(player_id) and self.action_log_handler is not None:
-            try:
-                self.action_log_handler(player_id, "play_response", obj)
-            except Exception:
-                pass
+        # Move card to battlefield (for Traders / Assets / Structures) or
+        # graveyard (for Orders / Strategies) via ZONE_CHANGE.
+        card_types = (
+            obj.characteristics.types if obj.characteristics else set()
+        )
+        is_trader = CardType.FIN_TRADER in card_types
+        is_derivative = CardType.FIN_DERIVATIVE in card_types
+
+        # Permanents → Trading Floor (battlefield).
+        is_permanent = (
+            is_trader
+            or is_derivative
+            or CardType.FIN_ASSET in card_types
+            or CardType.FIN_STRUCTURE in card_types
+        )
+        # One-shots → Liquidated (graveyard).
+        is_oneshot = (
+            CardType.FIN_ORDER in card_types or CardType.FIN_STRATEGY in card_types
+        )
+
+        if is_permanent:
+            # Entering the battlefield makes the Trader summoning sick
+            # (the zone handler), before its entry triggers, so an entry
+            # trigger that readies it (All-In, Colocation Server) holds.
+            self._emit(Event(
+                type=EventType.ZONE_CHANGE,
+                payload={
+                    "object_id": card_id,
+                    "from_zone": f"hand_{player_id}",
+                    "from_zone_type": ZoneType.HAND,
+                    "to_zone": "battlefield",
+                    "to_zone_type": ZoneType.BATTLEFIELD,
+                },
+                source=card_id,
+            ))
+
+            # Auto-attach logic: wire the ATTACH event so stat interceptors fire.
+            if is_derivative:
+                # A Derivative just ETB'd — attach it to the best Trader.
+                self._attach_derivative_to_trader(card_id, player_id)
+            elif is_trader:
+                # A Trader just ETB'd — attach any staged Derivatives from desk.
+                self._attach_desk_derivatives_to_trader(card_id, player_id)
+
+        elif is_oneshot:
+            # A Dark Pool Order stages face-down in the shared slot instead of
+            # going on the stack; it fires at the next Trading Session.
+            card_def = getattr(obj, "card_def", None)
+            if card_def and getattr(card_def, "_dark_pool", False):
+                for ev in stage_dark_pool_order(self.state, card_id):
+                    self._emit(ev)
+                # Lit-Market Decoy's free Dark Pool Order is used.
+                self.state.turn_data.pop(f"fin_free_dark_pool_{player_id}", None)
+            else:
+                self._cast_to_stack(player_id, obj, targets, cost)
+                return
+
+        # Track cards played this turn.
+        if hasattr(player, "cards_played_this_turn"):
+            player.cards_played_this_turn += 1
+
+        self._check_game_over()
+
+    def _cast_to_stack(self, player_id: str, obj, targets: list, cost: int) -> None:
+        """Put a played Order or Strategy on the stack and open the window."""
+        from .finance_stack import FinanceStackItem
+
+        ts = self.fin_turn_state
+        card_id = obj.id
+        card_def = getattr(obj, "card_def", None)
+
+        # The card leaves the hand for the stack.
+        hand_zone = self.state.zones.get(f"hand_{player_id}")
+        if hand_zone and card_id in hand_zone.objects:
+            hand_zone.objects.remove(card_id)
+
+        self.fin_stack.push(FinanceStackItem(
+            card_id=card_id,
+            controller=player_id,
+            targets=list(targets),
+            resolve_fn=getattr(card_def, "resolve", None) if card_def else None,
+            is_response=False,
+            cost_paid=cost,
+        ))
+
+        # FIN_CARD_CAST signals the frontend to play "order placed".
+        self._emit(Event(
+            type=EventType.FIN_CARD_CAST,
+            payload={
+                "card_id": card_id,
+                "controller": player_id,
+                "is_response": False,
+                "stack_depth": self.fin_stack.depth(),
+            },
+            source=card_id,
+            controller=player_id,
+        ))
+
+        ts.stack_player = player_id
+        ts.after_stack = ts.step
+        # The opponent may respond first; the stack resolves when a seat passes.
+        ts.priority_player = self._get_opponent(player_id)
+        ts.step = TurnStep.PRIORITY if ts.priority_player else TurnStep.RESOLVE
+
+    # ------------------------------------------------------------------
+    # Stack: responses and LIFO resolution
+    # ------------------------------------------------------------------
+
+    def _response_cost(self, player_id: str, card_id: str) -> tuple[int, None] | tuple[None, str]:
+        """The Liquidity a responding Order costs (``_price``, as a play's),
+        or why it cannot be cast now. Changes nothing."""
+        obj = self.state.objects.get(card_id)
+        if obj is None:
+            return None, "Choose an Order to respond with"
+        player = self.state.players.get(player_id)
+        if player is None:
+            return None, "No such player"
+
+        if not self._card_is_in_player_hand(player_id, card_id):
+            return None, f"{obj.name} is not in your hand"
+
+        # Only Orders can be played as responses.
+        card_types = obj.characteristics.types if obj.characteristics else set()
+        if CardType.FIN_ORDER not in card_types:
+            return None, f"{obj.name} is not an Order"
+
+        # Dark Pool Orders stage face-down; they do not go on the stack.
+        card_def = getattr(obj, "card_def", None)
+        if card_def and getattr(card_def, "_dark_pool", False):
+            return None, f"{obj.name} is a Dark Pool Order and cannot respond"
+
+        refusal = self._order_refusal(player_id, obj, top=self.fin_stack.peek())
+        if refusal is not None:
+            return None, refusal
+
+        cost = self._price(player_id, obj)
+        if player.mana_crystals_available < cost:
+            return None, f"Need {cost} Liquidity, you have {player.mana_crystals_available}"
+        return cost, None
+
+    def _cast_response_paid(self, player_id: str, card_id: str, targets: list, cost: int) -> None:
+        """Cast ``card_id``, which ``_response_cost`` accepted at ``cost``."""
+        from .finance_stack import FinanceStackItem
+
+        obj = self.state.objects[card_id]
+        player = self.state.players[player_id]
+        card_def = getattr(obj, "card_def", None)
+
+        # Pay the cost and remove from hand.
+        player.mana_crystals_available -= cost
+        hand_zone = self.state.zones.get(f"hand_{player_id}")
+        if hand_zone and card_id in hand_zone.objects:
+            hand_zone.objects.remove(card_id)
+
+        # Emit FIN_PLAY_CARD marker (existing card filters expect this).
+        self._emit(Event(
+            type=EventType.FIN_PLAY_CARD,
+            payload={
+                "card_id": card_id,
+                "object_id": card_id,
+                "player": player_id,
+                "controller": player_id,
+                "cost": cost,
+                "targets": list(targets),
+            },
+            source=card_id,
+        ))
 
         # Push onto the stack.
-        stack_item = FinanceStackItem(
+        self.fin_stack.push(FinanceStackItem(
             card_id=card_id,
             controller=player_id,
             targets=list(targets),
             resolve_fn=getattr(card_def, "resolve", None) if card_def else None,
             is_response=True,
             cost_paid=cost,
-        )
-        self.fin_stack.push(stack_item)
+        ))
 
-        cast_ev = Event(
+        self._emit(Event(
             type=EventType.FIN_CARD_CAST,
             payload={
                 "card_id": card_id,
@@ -1101,38 +1317,14 @@ class FinanceTurnManager(TurnManager):
             },
             source=card_id,
             controller=player_id,
-        )
-        if (pl := self._emit_pipeline):
-            pl.emit(cast_ev)
-        events.append(cast_ev)
-        if self.action_log_handler is not None:
-            try:
-                self.action_log_handler(player_id, "fin_card_cast", obj)
-            except Exception:
-                pass
+        ))
 
         if hasattr(player, "cards_played_this_turn"):
             player.cards_played_this_turn += 1
 
-        return events
-
-    async def _resolve_stack(self) -> list[Event]:
-        """Pop and resolve all stack items LIFO. Countered items skip
-        the resolve_fn but still go to the graveyard with a
-        FIN_CARD_COUNTERED event."""
-        events: list[Event] = []
-        # Bound to prevent runaway infinite resolution.
-        for _ in range(_ACTION_LOOP_CAP):
-            item = self.fin_stack.pop()
-            if item is None:
-                break
-            events.extend(self._resolve_stack_item(item))
-        return events
-
-    def _resolve_stack_item(self, item) -> list[Event]:
-        """Resolve a single stack item. Mirrors the inner block of the
-        old ``_play_card_action`` is_oneshot path."""
-        events: list[Event] = []
+    def _resolve_stack_item(self, item) -> None:
+        """Resolve one stack item: its resolve, or FIN_CARD_COUNTERED if it
+        was countered; then the card goes to its controller's graveyard."""
         card_id = item.card_id
         player_id = item.controller
         targets = list(item.targets)
@@ -1141,7 +1333,7 @@ class FinanceTurnManager(TurnManager):
         card_def = getattr(obj, "card_def", None) if obj else None
 
         if item.countered:
-            counter_ev = Event(
+            self._emit(Event(
                 type=EventType.FIN_CARD_COUNTERED,
                 payload={
                     "card_id": card_id,
@@ -1149,32 +1341,23 @@ class FinanceTurnManager(TurnManager):
                 },
                 source=card_id,
                 controller=player_id,
-            )
-            if (pl := self._emit_pipeline):
-                pl.emit(counter_ev)
-            events.append(counter_ev)
-            if self.action_log_handler is not None:
-                try:
-                    self.action_log_handler(player_id, "fin_card_countered", obj)
-                except Exception:
-                    pass
+            ))
         else:
-            # Run effect via resolve_fn (FINA convention) or legacy
-            # spell_effect/cast_effect/effect for compatibility.
+            # Every Finance Order and Strategy resolves through card_def.resolve.
             resolve_fn = item.resolve_fn or (
                 getattr(card_def, "resolve", None) if card_def else None
             )
             if callable(resolve_fn):
+                target_id = None
+                if targets:
+                    first = targets[0]
+                    if isinstance(first, list) and first:
+                        target_id = first[0]
+                    elif isinstance(first, str):
+                        target_id = first
                 try:
                     if (pl := self._emit_pipeline):
                         pl.sba_deferred = True
-                    target_id = None
-                    if targets:
-                        first = targets[0]
-                        if isinstance(first, list) and first:
-                            target_id = first[0]
-                        elif isinstance(first, str):
-                            target_id = first
                     resolve_event = Event(
                         type=EventType.FIN_PLAY_CARD,
                         payload={
@@ -1186,36 +1369,14 @@ class FinanceTurnManager(TurnManager):
                         source=card_id,
                         controller=player_id,
                     )
-                    effect_events = resolve_fn(resolve_event, self.state) or []
-                    for ev in effect_events:
-                        if (pl := self._emit_pipeline):
-                            pl.emit(ev)
-                        events.append(ev)
-                except Exception:
-                    pass
+                    for ev in faults.effect(self.state, card_id, "effect", resolve_fn, resolve_event, self.state):
+                        self._emit(ev)
                 finally:
                     if (pl := self._emit_pipeline):
                         pl.sba_deferred = False
-            elif card_def is not None:
-                for attr in ("spell_effect", "cast_effect", "effect"):
-                    fn = getattr(card_def, attr, None)
-                    if callable(fn):
-                        try:
-                            if (pl := self._emit_pipeline):
-                                pl.sba_deferred = True
-                            effect_events = fn(obj, self.state, targets)
-                            for ev in effect_events:
-                                if (pl := self._emit_pipeline):
-                                    pl.emit(ev)
-                                events.append(ev)
-                        except Exception:
-                            pass
-                        finally:
-                            if (pl := self._emit_pipeline):
-                                pl.sba_deferred = False
-                        break
+                self._answer_sent_target(card_id, player_id, target_id)
 
-            resolved_ev = Event(
+            self._emit(Event(
                 type=EventType.FIN_CARD_RESOLVED,
                 payload={
                     "card_id": card_id,
@@ -1223,18 +1384,10 @@ class FinanceTurnManager(TurnManager):
                 },
                 source=card_id,
                 controller=player_id,
-            )
-            if (pl := self._emit_pipeline):
-                pl.emit(resolved_ev)
-            events.append(resolved_ev)
-            if self.action_log_handler is not None:
-                try:
-                    self.action_log_handler(player_id, "fin_card_resolved", obj)
-                except Exception:
-                    pass
+            ))
 
         # Move card to graveyard regardless of countered state.
-        grv_ev = Event(
+        self._emit(Event(
             type=EventType.ZONE_CHANGE,
             payload={
                 "object_id": card_id,
@@ -1242,26 +1395,44 @@ class FinanceTurnManager(TurnManager):
                 # removed when it went onto the stack. We still emit the
                 # ZONE_CHANGE so the pipeline runs cleanup interceptors.
                 "from_zone": "stack",
-                "from_zone_type": ZoneType.STACK if hasattr(ZoneType, "STACK") else ZoneType.HAND,
+                "from_zone_type": ZoneType.STACK,
                 "to_zone": f"graveyard_{player_id}",
                 "to_zone_type": ZoneType.GRAVEYARD,
             },
             source=card_id,
-        )
-        if (pl := self._emit_pipeline):
-            pl.emit(grv_ev)
-        events.append(grv_ev)
+        ))
 
         self._check_game_over()
-        return events
+
+    def _answer_sent_target(self, card_id: str, player_id: str, target_id: Optional[str]) -> list[Event]:
+        """Answer the target choice ``card_id``'s resolve left for its
+        controller with the target sent with the play.
+
+        Only a one-target choice from this card, and only when the sent
+        target is one of its options; otherwise the choice stays for the
+        person to answer. ``submit_choice`` emits the events it returns.
+        """
+        choice = self.state.pending_choice
+        if (
+            target_id is None
+            or choice is None
+            or choice.choice_type != "target"
+            or choice.player != player_id
+            or choice.source_id != card_id
+            or choice.max_choices != 1
+        ):
+            return []
+        options = {o.get("id") if isinstance(o, dict) else o for o in choice.options}
+        if target_id not in options:
+            return []
+        _ok, _reason, answered = self.state._game.submit_choice(choice.id, player_id, [target_id])
+        return answered
 
     # ------------------------------------------------------------------
     # Derivative attachment helpers
     # ------------------------------------------------------------------
 
-    async def _attach_derivative_to_trader(
-        self, derivative_id: str, player_id: str
-    ) -> list[Event]:
+    def _attach_derivative_to_trader(self, derivative_id: str, player_id: str) -> None:
         """After a Derivative enters the battlefield, auto-attach to the best
         available Trader (highest power, no summoning sickness).
 
@@ -1269,20 +1440,14 @@ class FinanceTurnManager(TurnManager):
         ``source.state.attached_to = target_id`` and the Derivative's
         QUERY_POWER / QUERY_TOUGHNESS interceptors become live.
         """
-        from .types import CardType
-
-        fin_trader = getattr(CardType, "FIN_TRADER", None)
-        if fin_trader is None:
-            return []
-
         bf = self.state.zones.get("battlefield")
         if not bf:
-            return []
+            return
 
         # Skip if the derivative is already attached.
         deriv_obj = self.state.objects.get(derivative_id)
         if deriv_obj and getattr(deriv_obj.state, "attached_to", None):
-            return []
+            return
 
         best_trader = None
         best_power = -1
@@ -1292,7 +1457,7 @@ class FinanceTurnManager(TurnManager):
                 continue
             if obj.controller != player_id:
                 continue
-            if fin_trader not in obj.characteristics.types:
+            if CardType.FIN_TRADER not in obj.characteristics.types:
                 continue
             # Prefer active (non-summoning-sick) Traders; still allow sick ones
             # as a fallback — the Derivative grants stats regardless.
@@ -1302,16 +1467,12 @@ class FinanceTurnManager(TurnManager):
                 best_trader = obj
 
         if best_trader is None:
-            return []
+            return
 
         # Remove from staging desk; once attached the desk no longer tracks it.
-        try:
-            from .finance import remove_from_deriv_desk
-            remove_from_deriv_desk(self.state, player_id, derivative_id)
-        except ImportError:
-            pass
+        remove_from_deriv_desk(self.state, player_id, derivative_id)
 
-        attach_event = Event(
+        self._emit(Event(
             type=EventType.ATTACH,
             payload={
                 "object_id": derivative_id,
@@ -1319,26 +1480,15 @@ class FinanceTurnManager(TurnManager):
             },
             source=derivative_id,
             controller=player_id,
-        )
-        if (pl := self._emit_pipeline):
-            pl.emit(attach_event)
-        return [attach_event]
+        ))
 
-    async def _attach_desk_derivatives_to_trader(
-        self, trader_id: str, player_id: str
-    ) -> list[Event]:
+    def _attach_desk_derivatives_to_trader(self, trader_id: str, player_id: str) -> None:
         """After a Trader enters the battlefield, attach any staged Derivatives
         from the player's Derivatives Desk to it.
 
         Emits one ATTACH event per Derivative and removes each from the desk.
         """
-        try:
-            from .finance import get_deriv_desk, remove_from_deriv_desk
-        except ImportError:
-            return []
-
         desk = get_deriv_desk(self.state, player_id)
-        events: list[Event] = []
         for deriv_id in list(desk):
             deriv_obj = self.state.objects.get(deriv_id)
             if deriv_obj is None:
@@ -1347,7 +1497,7 @@ class FinanceTurnManager(TurnManager):
             if getattr(deriv_obj.state, "attached_to", None):
                 continue
             remove_from_deriv_desk(self.state, player_id, deriv_id)
-            attach_event = Event(
+            self._emit(Event(
                 type=EventType.ATTACH,
                 payload={
                     "object_id": deriv_id,
@@ -1355,50 +1505,7 @@ class FinanceTurnManager(TurnManager):
                 },
                 source=deriv_id,
                 controller=player_id,
-            )
-            if (pl := self._emit_pipeline):
-                pl.emit(attach_event)
-            events.append(attach_event)
-
-        return events
-
-    # ------------------------------------------------------------------
-    # Activated abilities
-    # ------------------------------------------------------------------
-
-    async def _activate_ability(
-        self,
-        player_id: str,
-        source_id: Optional[str],
-        ability_index: int,
-        targets: list,
-    ) -> list[Event]:
-        """Dispatch an activated ability on source_id to the engine."""
-        events: list[Event] = []
-        if source_id is None:
-            return events
-
-        obj = self.state.objects.get(source_id)
-        if obj is None:
-            return events
-
-        # Delegate to finance.py's activate_ability if available.
-        if _HAS_FINANCE_MODULE:
-            try:
-                from .finance import activate_ability as _fin_activate  # type: ignore
-                result = _fin_activate(
-                    self.state, player_id, source_id,
-                    ability_index=ability_index, targets=targets
-                )
-                if isinstance(result, list):
-                    for ev in result:
-                        if (pl := self._emit_pipeline):
-                            pl.emit(ev)
-                        events.append(ev)
-            except Exception:
-                pass
-
-        return events
+            ))
 
     # ------------------------------------------------------------------
     # Cleanup helpers
@@ -1480,28 +1587,19 @@ class FinanceTurnManager(TurnManager):
     def _check_game_over(self) -> None:
         """Set has_lost on any player whose Capital Reserve reached 0, and
         emit PLAYER_LOSES + FIN_BANKRUPTCY events."""
-        fin_bankrupt = getattr(EventType, "FIN_BANKRUPTCY", None)
-
         for player in list(self.state.players.values()):
             if player.has_lost:
                 continue
             if player.life <= 0:
                 player.has_lost = True
-
-                lose_ev = Event(
+                self._emit(Event(
                     type=EventType.PLAYER_LOSES,
                     payload={"player": player.id, "reason": "bankruptcy"},
-                )
-                if (pl := self._emit_pipeline):
-                    pl.emit(lose_ev)
-
-                if fin_bankrupt is not None:
-                    bankrupt_ev = Event(
-                        type=fin_bankrupt,
-                        payload={"player": player.id},
-                    )
-                    if (pl := self._emit_pipeline):
-                        pl.emit(bankrupt_ev)
+                ))
+                self._emit(Event(
+                    type=EventType.FIN_BANKRUPTCY,
+                    payload={"player": player.id},
+                ))
 
     # ------------------------------------------------------------------
     # Turn-pointer advancement
@@ -1557,30 +1655,23 @@ class FinanceTurnManager(TurnManager):
     # Card movement events
     # ------------------------------------------------------------------
 
+    def _draw(self, player_id: str) -> None:
+        """Emit DRAW; the pipeline's DRAW handler moves the card."""
+        self._emit(Event(type=EventType.DRAW, payload={"player": player_id, "count": 1}))
+
     async def _draw_card(self, player_id: str) -> list[Event]:
-        """Emit DRAW event; the pipeline's DRAW handler moves the card."""
-        draw_ev = Event(
-            type=EventType.DRAW,
-            payload={"player": player_id, "count": 1},
-        )
-        if (pl := self._emit_pipeline):
-            pl.emit(draw_ev)
-        return [draw_ev]
+        start = len(self.state.event_log)
+        self._draw(player_id)
+        return self.state.event_log[start:]
 
-    async def _discard_card(self, player_id: str, card_id: str) -> list[Event]:
+    def _discard(self, player_id: str, card_id: str) -> None:
         """Move card_id from hand to graveyard via ZONE_CHANGE (discard)."""
-        events: list[Event] = []
-
-        discard_ev = Event(
+        self._emit(Event(
             type=EventType.DISCARD,
             payload={"player": player_id, "card_id": card_id},
             source=card_id,
-        )
-        if (pl := self._emit_pipeline):
-            pl.emit(discard_ev)
-        events.append(discard_ev)
-
-        zone_ev = Event(
+        ))
+        self._emit(Event(
             type=EventType.ZONE_CHANGE,
             payload={
                 "object_id": card_id,
@@ -1591,63 +1682,73 @@ class FinanceTurnManager(TurnManager):
                 "reason": "discard_hand_limit",
             },
             source=card_id,
-        )
-        if (pl := self._emit_pipeline):
-            pl.emit(zone_ev)
-        events.append(zone_ev)
+        ))
 
-        return events
+    async def _discard_card(self, player_id: str, card_id: str) -> list[Event]:
+        start = len(self.state.event_log)
+        self._discard(player_id, card_id)
+        return self.state.event_log[start:]
 
-    async def _emit_fatigue(self, player_id: str, amount: int) -> list[Event]:
+    def _fatigue(self, player_id: str, amount: int) -> None:
         """Emit FATIGUE_DAMAGE + a LIFE_CHANGE to apply damage."""
-        events: list[Event] = []
-
-        fat_et = getattr(EventType, "FATIGUE_DAMAGE", EventType.LIFE_CHANGE)
-        fatigue_ev = Event(
-            type=fat_et,
-            payload={"player": player_id, "amount": amount},
-        )
-        if (pl := self._emit_pipeline):
-            pl.emit(fatigue_ev)
-        events.append(fatigue_ev)
-
+        self._emit(Event(type=EventType.FATIGUE_DAMAGE, payload={"player": player_id, "amount": amount}))
         # Apply Capital Reserve damage.
-        life_ev = Event(
-            type=EventType.LIFE_CHANGE,
-            payload={"player": player_id, "amount": -amount},
-        )
-        if (pl := self._emit_pipeline):
-            pl.emit(life_ev)
-        events.append(life_ev)
-
-        return events
+        self._emit(Event(type=EventType.LIFE_CHANGE, payload={"player": player_id, "amount": -amount}))
 
     # ------------------------------------------------------------------
     # Discard choice
     # ------------------------------------------------------------------
 
     def _choose_discard(self, player_id: str, hand: list[str]) -> Optional[str]:
-        """Pick a card to discard. AI: lowest-cost card. Human: prompt."""
+        """Pick a card to discard: a bot's own pick, else the last card in hand."""
         if not hand:
             return None
 
         if self._is_ai_player(player_id):
             ai = self._get_ai(player_id)
             if ai is not None:
-                result = self._call_ai(ai, "choose_discard", self.state, player_id, hand)
+                result = ai.choose_discard(self.state, player_id, hand)
                 if result is not None:
-                    # choose_discard may be sync; return immediately.
                     return result if isinstance(result, str) else None
-            # Fallback: discard last card in hand (least recent draw).
-            return hand[-1]
-
-        # Human: for now fall back to last card; the session layer will
-        # override this with a proper prompt when human_action_handler is set.
-        if self.human_action_handler is not None:
-            # Cannot await here; session code should pre-drain discards before
-            # calling run_turn. Fallback to random.
-            return random.choice(hand)
         return hand[-1]
+
+    def _discard_choice(self, player_id: str, hand: list[str]) -> PendingChoice:
+        """Set the choice of which cards to discard down to the hand limit:
+        exactly the excess, over the hand's cards. Its heuristic pick (a
+        person's timeout) is the last cards in hand."""
+        count = len(hand) - _DEFAULT_HAND_LIMIT
+        choice = PendingChoice(
+            choice_type="discard",
+            player=player_id,
+            prompt=f"Discard {count} down to {_DEFAULT_HAND_LIMIT}",
+            options=[
+                {"id": cid, "label": self.state.objects[cid].name,
+                 "description": _cost_and_type(self.state.objects[cid])}
+                for cid in hand
+            ],
+            source_id=player_id,
+            min_choices=count,
+            max_choices=count,
+            callback_data={"handler": _record_discards, "heuristic_pick": hand[-count:]},
+        )
+        self.state.pending_choice = choice
+        return choice
+
+    async def _person_discards(self, player_id: str, hand: list[str]) -> list[str]:
+        """Ask a person which cards to discard down to the hand limit.
+
+        Sets the discard choice and awaits ``human_choice_handler`` (the
+        recorder calls this). Returns the chosen ids still in hand; an
+        unanswered or short choice returns fewer.
+        """
+        count = len(hand) - _DEFAULT_HAND_LIMIT
+        choice = self._discard_choice(player_id, hand)
+        if self.human_choice_handler is not None and not self._is_game_over():
+            await self.human_choice_handler(player_id, self.state)
+        if self.state.pending_choice is choice:
+            self.state.pending_choice = None
+        in_hand = set(self._get_hand(player_id))
+        return [cid for cid in dict.fromkeys(choice.callback_data.get("picks", [])) if cid in in_hand][:count]
 
     # ------------------------------------------------------------------
     # Turn-start / turn-end events
@@ -1655,28 +1756,28 @@ class FinanceTurnManager(TurnManager):
     # fin_turn_state rather than the MTG turn_state.
     # ------------------------------------------------------------------
 
-    async def _emit_turn_start(self) -> list[Event]:
-        ev = Event(
+    def _turn_start(self) -> None:
+        self._emit(Event(
             type=EventType.TURN_START,
             payload={
                 "player": self.fin_turn_state.active_player_id,
                 "turn_number": self.fin_turn_state.turn_number,
             },
-        )
-        if (pl := self._emit_pipeline):
-            pl.emit(ev)
-        return [ev]
+        ))
 
-    async def _emit_turn_end(self) -> list[Event]:
-        ev = Event(
+    async def _emit_turn_start(self) -> list[Event]:
+        start = len(self.state.event_log)
+        self._turn_start()
+        return self.state.event_log[start:]
+
+    def _turn_end(self) -> None:
+        self._emit(Event(
             type=EventType.TURN_END,
             payload={
                 "player": self.fin_turn_state.active_player_id,
                 "turn_number": self.fin_turn_state.turn_number,
             },
-        )
-        if (pl := self._emit_pipeline):
-            pl.emit(ev)
+        ))
         # Clear per-turn scratchpad, but keep Finance-persistent keys
         # (Derivatives Desk staging, Dark Pool, structure counts) which
         # are conceptually part of the board state, not per-turn flags.
@@ -1706,10 +1807,19 @@ class FinanceTurnManager(TurnManager):
                 # FINM Buyback text is cumulative: "Each Nth Order or Strategy
                 # you cast..." The per-card count must not reset at turn end.
                 or k.startswith("finm_buyback_count_")
+                # "this game" counts: Dark Pool Orders that triggered (Dark
+                # Liquidity Surge, Rho Leverage Amplifier) and Arbitrage
+                # triggers (Machine Learning Optimizer).
+                or (k.startswith("fin_dp_triggered_") and not k.startswith("fin_dp_triggered_this_turn_"))
+                or k.startswith("fin_arb_triggers_")
             }
             self.state.turn_data.clear()
             self.state.turn_data.update(persistent)
-        return [ev]
+
+    async def _emit_turn_end(self) -> list[Event]:
+        start = len(self.state.event_log)
+        self._turn_end()
+        return self.state.event_log[start:]
 
     # ------------------------------------------------------------------
     # Phase-event helper
@@ -1718,80 +1828,7 @@ class FinanceTurnManager(TurnManager):
     def _emit_phase(self, phase: str, kind: str, player_id: str) -> list[Event]:
         """Emit PHASE_START or PHASE_END and return [event]."""
         ev_type = EventType.PHASE_START if kind == "start" else EventType.PHASE_END
-        ev = Event(
-            type=ev_type,
-            payload={"phase": phase, "player": player_id},
-        )
-        if (pl := self._emit_pipeline):
-            pl.emit(ev)
-        return [ev]
-
-    # ------------------------------------------------------------------
-    # AI / combat utility helpers
-    # ------------------------------------------------------------------
-
-    def _call_ai(self, handler, method_name: str, *args):
-        """Look up handler.method_name and call it. Returns result or None."""
-        if handler is None:
-            return None
-        method = getattr(handler, method_name, None)
-        if method is None:
-            return None
-        try:
-            return method(*args)
-        except TypeError:
-            try:
-                return method(args[0], args[1]) if len(args) >= 2 else method(*args)
-            except Exception:
-                return None
-
-    @staticmethod
-    async def _maybe_await(value):
-        if inspect.isawaitable(value):
-            return await value
-        return value
-
-    async def _invoke_combat(self, mgr, method_name: str, *args) -> list[Event]:
-        """Call a method on the combat manager and return its event list.
-
-        Handles both sync and async combat-manager methods.
-        """
-        method = getattr(mgr, method_name, None)
-        if method is None:
-            return []
-        try:
-            result = method(*args)
-        except TypeError:
-            try:
-                result = method(args[0]) if args else method()
-            except Exception:
-                return []
-        if inspect.isawaitable(result):
-            try:
-                result = await result
-            except Exception:
-                return []
-        if isinstance(result, list):
-            return result
-        if isinstance(result, tuple) and len(result) == 3:
-            return result[2] if isinstance(result[2], list) else []
-        return []
-
-    # ------------------------------------------------------------------
-    # MTG-compat overrides (no-ops for Finance)
-    # ------------------------------------------------------------------
-
-    async def _run_beginning_phase(self) -> list[Event]:
-        return []
-
-    async def _run_main_phase(self, *_, **__) -> list[Event]:
-        return []
-
-    async def _run_combat_phase(self) -> list[Event]:
-        return []
-
-    async def _run_ending_phase(self) -> list[Event]:
-        return []
+        return [self._emit(Event(type=ev_type, payload={"phase": phase, "player": player_id}))]
 
     # ------------------------------------------------------------------
     # Properties for client compatibility

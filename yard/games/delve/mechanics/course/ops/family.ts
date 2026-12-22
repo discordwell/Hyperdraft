@@ -98,6 +98,8 @@ export type WorkScratch = {
   readonly faceAt: boolean[];
   /** A card there strikes every foe with each hit (`spread`): the Work's `foes` reads it for that block's fires. */
   readonly spread: boolean[];
+  /** The blocks a foe's pick lies in now (course/foes, the King's Miner; 2026-12-22): it is raised as an edge laid there is, and counted as none. */
+  readonly picks: () => ReadonlySet<number>;
   /**
    * A4 r3 (LN468): a wall built there later this Work holds the light of this card (`lampWalls`, the Lamp Niche to its
    * left), by its uid, and gains `each` health for each light lit then; null for none. The Work reads it as it builds.
@@ -119,12 +121,16 @@ export type WorkScratch = {
   widen: number;
   /** 2026-12-22: the tiers next turn's card gains on each block left empty this Work (`sand`): the Work sands them once it is done. */
   sand: number;
+  /** The blocks the cards that sand lay on as they fired: sanded too. */
+  readonly sandOn: Set<number>;
   /** The rounds more of everything standing, once this Work and what its cards do after it are done (`again`, Long Shift): the tiers higher of each. */
   readonly again: number[];
   /** Things built this Work, in the order built. */
   readonly builtNow: Built[];
   /** The uids of the cards laid this Work. */
   readonly laidNow: ReadonlySet<number>;
+  /** The foes that stopped the last hit this fire made on them (2026-12-22, course/foes): a status its card gives them rides on that hit and is lost with it. */
+  readonly stopped: Set<FoeRef>;
 };
 
 /** A status the hits of one card give, from the card `by`: `stacks` a hit, or as many as its first hit deals past Guard. */
@@ -139,13 +145,18 @@ export type Slot = {
   readonly data: CourseCardData;
   readonly laid: boolean;
   built: Built | null;
+  /** 2026-12-22: it lies under a foe's shield, where it does nothing but dig (course/foes `shieldOver`). */
+  under?: boolean;
 };
 
-/** How a strike is made: `stoned` a foe turned to stone by the hit's own card does not snap; `block` and `edge` the hitting card's, which riders read. */
-export type StrikeOpts = { readonly stoned?: boolean; readonly block?: number; readonly edge?: boolean };
+/** How a strike is made: `stoned` a foe turned to stone by the hit's own card does not snap; `spends` the status its foe loses as the hit lands, which lifts no hit of its own; `block` and `edge` the hitting card's, which riders read. */
+export type StrikeOpts = { readonly stoned?: boolean; readonly spends?: StatusWord; readonly block?: number; readonly edge?: boolean };
 
 /** One hit a card landed, as a standing rider reads it (`onHit`). */
 export type Hit = { readonly card: number; readonly block: number; readonly edge: boolean; readonly foe: FoeRef; readonly amount: number };
+
+/** A thing's blocks: its first (-1 beside the course) and how many. */
+export type Placed = Pick<Built, "at" | "width">;
 
 /** The Work as every fire of it sees it (work.ts builds one a Work). */
 export type WorkCtx = {
@@ -158,8 +169,10 @@ export type WorkCtx = {
   readonly slots: readonly (Slot | null)[];
   /** How many edges the card in each block is this Work, 0 for none (ops/edges.ts `edgesOn`): the one answer every reader of edges reads. */
   readonly edges: readonly number[];
-  /** The foes `who` names now, front to back (2.11's lit and the meadow's lamp included). */
-  readonly foes: (who: Who) => FoeRef[];
+  /** The foes `who` names now, front to back (2.11's lit and the meadow's lamp included), as a hit of the thing `by` finds them from its blocks; without one, a hit of this fire's, or from beside the course (2026-12-22, course/foes `line`). */
+  readonly foes: (who: Who, by?: Placed) => FoeRef[];
+  /** The front foe, found as `foes` finds it; none where the line is empty. */
+  readonly front: (by?: Placed) => FoeRef | undefined;
   /** Hits each foe still standing for what `amount` gives it, with the snap and the riders (work.ts `strike`). */
   readonly strike: (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, opts?: StrikeOpts) => void;
   /** A sized hit at `tier`, a tier higher per `litTier` against a lit foe. */
@@ -183,7 +196,7 @@ export type FireCtx = WorkCtx & {
   /** It was built in this fire. */
   readonly fresh: boolean;
   /** `strike` with this card as the striker, its block and whether it is an edge filled in. */
-  readonly hit: (foes: readonly FoeRef[], amount: (foe: FoeRef) => number, stoned?: boolean) => void;
+  readonly hit: (foes: readonly FoeRef[], amount: (foe: FoeRef) => number, how?: Pick<StrikeOpts, "stoned" | "spends">) => void;
   /**
    * "After this Work" (2026-12-22): `act` is done once the whole row has fired, the card on the face last of all. Every
    * card's go left to right as they fired, one for each fire, and `x` keeps the tier this fire had; Long Shift's rounds come

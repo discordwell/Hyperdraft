@@ -10,11 +10,11 @@
 // Scene's arrivals until encounter v2, 2026-12-04; a wave keeps the turn the
 // Scene brought it on). Each case notes how it differs from the story.
 
-import type { CaseDef, EnemyId, EnemySlot, Mark, Op, Place } from "@yard/core";
+import type { CaseDef, EnemyId, EnemySlot, Growth, Mark, Op, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
-import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "../people.ts";
+import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "./people.ts";
 import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeCast, later, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
-import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_PAYING, RAGMAN_WARNED, SAL_PAGE, SORKIN_TICKETS, WORD_OUT } from "../flags.ts";
+import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_PAYING, RAGMAN_WARNED, SAL_PAGE, SORKIN_TICKETS, WORD_OUT } from "./flags.ts";
 import { BUTLER, GOON, JUNGLE_BUZZARD, MACK, MUGGER, PICKPOCKET, RAGPICKER, RUNNER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
 
@@ -98,13 +98,12 @@ export const ninthStreet: CaseDef = {
  * (lint 19), and cards that target an enemy cannot be played (rule 71). The owner, 2026-12-02 (BRIEF 1.4):
  * "Sometimes there are no enemies and a clock instead: a burning building that deals damage until the symbols are
  * done." The owner, 2026-12-04 (BRIEF 5.4): "I don't want a timer." So the fire burns every enemy turn and its number
- * changes only when something happens in the picture: 5, then 8 from the moment the door is open, since the open
+ * changes only when something happens in the picture: more from the moment the door is open, since the open
  * door draws the fire (rule 139). It no longer grows with the turn's number.
  */
-// tune-attrition (2026-12-05): 5, then 8 through the door (were 4 and 6), so a hand without Block pays; no person in it,
-// so the calendar (rule 185) does not size it.
-const fire = action("fire", "Smoke", [damage(5, { target: player })], "flame");
-const fireThroughTheDoor = action("fire_through_the_door", "Flames", [damage(8, { target: player })], "flame");
+// A hand without Block pays; no person in it, so the calendar (rule 185) does not size it.
+const fire = action("fire", "Smoke", [damage(6, { target: player })], "flame");
+const fireThroughTheDoor = action("fire_through_the_door", "Flames", [damage(10, { target: player })], "flame");
 
 export const tarStreet: CaseDef = {
   id: TAR_STREET, name: "Smoke Over Tar Street", act: 1, tier: "normal", street: false,
@@ -159,8 +158,15 @@ export const eliteTake: Op = { op: "reward", grant: { grant: "card", tier: "powe
  * last wave on turn 5 or 6, and they come back each time the room is cleared until the ledger is read (rule 182): an
  * elite is never passed.
  */
+/**
+ * A hard case taken early catches its man before he is ready, and each day it is left he gets readier: the board says
+ * how ready today and tomorrow (core `LeadView.ready`).
+ */
+export const GETS_READY: Growth = { days: [3, 9], healthBps: [3000, 10000] };
+
 export const bigSalOffice: CaseDef = {
   id: BIG_SAL_OFFICE, name: "Big Sal's Back Office", act: 1, tier: "elite", street: false,
+  grows: GETS_READY,
   place: salsOffice,
   opening: { who: { by: "enemy", enemy: BIG_SAL }, says: "Sloane. You come to pay, or to borrow?" },
   people: [],
@@ -170,7 +176,8 @@ export const bigSalOffice: CaseDef = {
   enemies: [goon],
   waves: [
     wave([slot(BIG_SAL)], 2, undefined, { waits: { x: 0.5, lift: 0.1 } }),
-    wave([goon, slot(MUGGER)], LAST_WAVE_TURN.elite),
+    // His collector comes too once the Ragman is paying for it, on day 9.
+    wave([goon, later(RAGMAN_PAYING, MUGGER)], LAST_WAVE_TURN.elite),
   ],
   scene: { name: "Sal's Office", pattern: null },
   beats: [
@@ -518,11 +525,13 @@ const ON_THE_STEPS = { x: 0.9, lift: 0.15 };
  */
 export const twelveDollars: CaseDef = {
   id: TWELVE_DOLLARS, name: "Twelve Dollars and a Watch", act: 1, tier: "elite", street: false,
+  grows: GETS_READY,
   place: viaduct,
   opening: { who: { by: "enemy", enemy: PEACOAT }, says: "Twelve bucks and a watch, flatfoot. Want the time?" },
   people: [],
-  enemies: [slot(E.pickpocket), slot(E.pickpocket)],
-  waves: [wave([slot(E.peacoat)], 2, undefined, { waits: ON_THE_STEPS }), wave([goon, goon], LAST_WAVE_TURN.elite)],
+  // Before the Ragman pays for it, on day 9, he has one dip and one shipmate with him.
+  enemies: [slot(E.pickpocket), later(RAGMAN_PAYING, E.pickpocket)],
+  waves: [wave([slot(E.peacoat)], 2, undefined, { waits: ON_THE_STEPS }), wave([goon, later(RAGMAN_PAYING, GOON)], LAST_WAVE_TURN.elite)],
   scene: { name: "Under the Viaduct", pattern: null },
   beats: [
     // In the room: the payday crowd presses round the steps, two dips working it, and Augie shoves through toward the
@@ -582,12 +591,13 @@ const school: Place = { plate: "bg/case/the_school_on_cable_street", mirror: fal
  */
 export const cableStreetSchool: CaseDef = {
   id: CABLE_STREET_SCHOOL, name: "The School on Cable Street", act: 1, tier: "elite", street: false,
+  grows: GETS_READY,
   place: cableStreet,
   // BUILD-WORDS W2 (2026-12-09): Stanley says it at the cellar door, never Augie.
   opening: { who: { by: "enemy", enemy: E.pickpocket, cast: STANLEY }, says: "Ma sent you, didn't she?" },
   people: [],
-  enemies: [{ ...slot(E.pickpocket), cast: { cast: "fixed", name: STANLEY } }, slot(E.pickpocket), slot(E.pickpocket)],
-  waves: [wave([slot(E.professor)], 2, undefined, { via: CELLAR_DOOR }), wave([slot(E.pickpocket), slot(E.pickpocket)], LAST_WAVE_TURN.elite, 3)],
+  enemies: [{ ...slot(E.pickpocket), cast: { cast: "fixed", name: STANLEY } }, later(WORD_OUT, E.pickpocket), later(RAGMAN_PAYING, E.pickpocket)],
+  waves: [wave([slot(E.professor)], 2, undefined, { via: CELLAR_DOOR }), wave([slot(E.pickpocket), later(RAGMAN_PAYING, E.pickpocket)], LAST_WAVE_TURN.elite, 3)],
   scene: { name: "The Cellar School", pattern: null },
   beats: [
     // In the room: the lookouts between Augie and the area steps go for him, and he talks his way past them or slips the
@@ -600,7 +610,7 @@ export const cableStreetSchool: CaseDef = {
     // over too.
     {
       steps: [
-        step("talk_stanley_out", "Talk Stanley out", [defeat({ cast: STANLEY }), symbols(3, "lips")], { at: 0.3, pose: "lips", names: { cast: STANLEY }, onFill: [fleeCast(E.pickpocket, STANLEY)] }),
+        step("talk_stanley_out", "Talk Stanley out", [defeat({ cast: STANLEY }), symbols(2, "lips")], { at: 0.3, pose: "lips", names: { cast: STANLEY }, onFill: [fleeCast(E.pickpocket, STANLEY)] }),
         step("defeat_the_professor", "Defeat the Professor", [defeat(E.professor)], { at: 0.36, pose: "boot" }),
       ],
       place: school,

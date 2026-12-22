@@ -32,7 +32,7 @@ from src.cards.hearthstone.mage import FROSTBOLT, FROST_NOVA
 from src.cards.hearthstone.shaman import WINDFURY_SPELL, DOOMHAMMER
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 # ============================================================

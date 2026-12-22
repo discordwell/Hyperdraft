@@ -6,23 +6,26 @@
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
+import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef, Words } from "../../../packages/core/src/index.ts";
-import { cardId, indexById } from "../../../packages/core/src/index.ts";
+import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { cage } from "../mechanics/cage/index.ts";
+import { HAND_CAP } from "../mechanics/cage/kind.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { dare } from "../mechanics/dare/index.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { BeastTuning } from "../mechanics/types.ts";
 import { ACT_DEFS, ACT_ENEMIES, CASES, FLAGS, LEADS } from "./fights.ts";
 import { INTRO } from "./intro.ts";
-import { CORNERED, COUNTED, PREFIX, trophyId } from "./keys.ts";
+import { BAG, CORNERED, COUNTED, PREFIX, trophyId } from "./keys.ts";
 import { PEOPLE, PLAN } from "./map.ts";
 import { NAN_DRAWS, NAN_TEN, RELICS } from "./relics.ts";
 import { STARSTRUCK_BPS, STATUSES } from "./statuses.ts";
 import { ENEMIES } from "./things.ts";
 import { beastTunings } from "../variants/index.ts";
+import { DEALS } from "../deals/index.ts";
 
 export { PREFIX };
 // The rules' examples (A1; bible/rules.json): the text game plays one by `--example <id>`, test/examples.test.ts runs each.
@@ -47,12 +50,6 @@ const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 
 /** The Beast's health (synthesis 12.5: 70 in every act). */
 const MAX_HP = 70;
-/**
- * The hand's cap, above any hand a draw makes: he draws five a turn (`tuning.draw`), and what a card draws comes from
- * his own deck, so no hand is bigger than the deck. No deck the probe or its players build passes 24 cards (16.1).
- */
-const HAND_CAP = 40;
-
 const economy: Economy = {
   maxHp: MAX_HP,
   // Prize money is what a cell, a dare and a story's pockets pay (12.2): the chassis's prices and its purse at a fifth,
@@ -60,8 +57,8 @@ const economy: Economy = {
   startGold: 20,
   // A card costs nothing to play: its price is its Loud number (promise 2).
   energy: 0,
-  // No card is played twice in a turn (`playedStaysOut`), so the plays a turn never pass the hand: a cap on them that
-  // no hand reaches.
+  // No card is played twice in a turn (`playedStaysOut`) but one a thing hands back (cage/foes/gold.ts), so the plays a
+  // turn never pass the hand by more than that: a cap on them that no hand reaches.
   handCap: HAND_CAP,
   playsPerTurn: { limit: 60, shownFrom: 50 },
   // Health carries from fight to fight (2.8): the plan's Rest rooms heal (12.6). The heal between acts is the bible's
@@ -236,7 +233,7 @@ const words: Partial<Words> = {
   // LN229 (asks T5-status-count, T7-shaken-count): Cornered and the count are what they add. A3 r1 (synthesis 3, B6):
   // Starstruck stacks, read by Short Circuit and counted by Never Seen This Before, so its count is said as the chassis
   // says a count.
-  statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds" },
+  statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" },
   // LN229 (ask T7-health-forms): a thing loses nerve ("loses 5 nerve to Surprise!"), where its row's label is "nerve left".
   healthLost: "nerve",
   // T5 r5 triage F10: a burst lets a thing out at half its nerve, which read "Hall Moth 1 mends 4, to 4." as healing.
@@ -260,6 +257,13 @@ const words: Partial<Words> = {
 
 /**
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the cage and the
- * dare, and the variants (variants/: as decided).
+ * dare, the variants (variants/: as decided) and the deals (deals/).
  */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: cage, risk: dare } }, tunings: beastTunings(content), statuses: STATUSES, words };
+export const game: Game = {
+  content,
+  rules: { ...rules, mechanics: { defining: cage, risk: dare } },
+  tunings: withDeals(beastTunings(content), DEALS),
+  statuses: STATUSES,
+  words,
+  deckKinds: DECK_KINDS,
+};

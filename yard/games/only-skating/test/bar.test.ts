@@ -1,13 +1,12 @@
-// The bar (T4 unit line-bar; synthesis 2.2 to 2.5, 2.9, 3): what a play puts on it, spin's multiplier, the signature
-// line, the riding god trick and decay, on planted fights of the fixture (test/helpers/fixture.ts `plantFight`), so each
-// runs whatever state the turn's hooks are in. Promises 9, 12, 17 and 29 (spin's step, a grind spot's Block, the
+// The bar (T4 unit line-bar; synthesis 2.2 to 2.5, 2.9, 3): what a play puts on it, spin's multiplier, the riding god trick and decay, on planted fights of the fixture (test/helpers/fixture.ts `plantFight`), so each
+// runs whatever state the turn's hooks are in. Promises 9, 12 and 29 (spin's step, a grind spot's Block, the
 // Ultimate bonus); the landing's own examples are test/landing.test.ts's.
 
 import { describe, expect, it } from "vitest";
 import type { EncSim, Game, GameState } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
-import { applyDecay, decayOf, printOf, putOnBar, rideTrickOf, signatureFifths, spinTimes } from "../mechanics/line/bar.ts";
+import { applyDecay, decayOf, printOf, putOnBar, rideTrickOf, spinTimes } from "../mechanics/line/bar.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Bar, BlessingId, DebtRun, Kind, LineState, LineTuning } from "../mechanics/types.ts";
 import { barOf, emptyBar } from "../mechanics/types.ts";
@@ -56,45 +55,14 @@ describe("spin's multiplier", () => {
   });
 });
 
-describe("the signature line", () => {
-  /** Promise 17's example: a fifth for each other kind beside four or more of one, none above two; none alone or for an even mix. */
-  function promise17(t: LineTuning): void {
-    expect(signatureFifths(t, bar({ spin: 4, grind: 1 }))).toBe(1);
-    expect(signatureFifths(t, bar({ spin: 5, grind: 2, hands: 2 }))).toBe(2);
-    expect(signatureFifths(t, bar({ hands: 4, spin: 1, grind: 1, flip: 1 }))).toBe(3);
-    expect(signatureFifths(t, bar({ spin: 6 })), "one kind alone").toBe(0);
-    expect(signatureFifths(t, bar({ spin: 4, grind: 3 })), "another kind above two").toBe(0);
-    expect(signatureFifths(t, bar({ spin: 4, grind: 4, hands: 4, flip: 4 })), "an even mix has no lead").toBe(0);
-    expect(signatureFifths(t, bar({ spin: 3, grind: 1, flip: 1 })), "three of a kind").toBe(0);
-  }
-
-  it("promise 17: a landing with four or more of one kind and no other above two is a fifth harder for each other kind", () => {
-    promise17(T);
-  });
-
-  it("fork signature's arms: `two` pays two other kinds at most, `off` none", () => {
-    expect(signatureFifths({ ...T, signature: { ...T.signature, arm: "two" } }, bar({ hands: 4, spin: 1, grind: 1, flip: 1 }))).toBe(2);
-    expect(signatureFifths({ ...T, signature: { ...T.signature, arm: "off" } }, bar({ spin: 4, grind: 1 }))).toBe(0);
-  });
-
-  it("break: a signature line that pays an even mix, caught by promise 17", () => {
-    failsAsExample(() => promise17({ ...T, signature: { ...T.signature, bound: 9 } }));
-  });
-});
-
 describe("the riding god trick", () => {
   it("is the lead kind's at four or more and more than any other (promise 16): Last Rail, Dead Hang, Four Under; never the 720's", () => {
-    expect(rideTrickOf(T, bar({ grind: 4, spin: 3 }))).toBe("lastRail");
-    expect(rideTrickOf(T, bar({ hands: 5, flip: 4 }))).toBe("deadHang");
-    expect(rideTrickOf(T, bar({ flip: 4 }))).toBe("fourUnder");
-    expect(rideTrickOf(T, bar({ spin: 6, grind: 1 })), "spin's Ultimate lands; it covers no ride").toBeNull();
-    expect(rideTrickOf(T, bar({ grind: 4, hands: 4 })), "a tie has no lead").toBeNull();
-    expect(rideTrickOf(T, bar({ grind: 3 }))).toBeNull();
-  });
-
-  it("fork god-tricks: `off` and `oneshot` give a ride none by lead", () => {
-    expect(rideTrickOf({ ...T, godTricks: "off" }, bar({ grind: 4 }))).toBeNull();
-    expect(rideTrickOf({ ...T, godTricks: "oneshot" }, bar({ grind: 4 }))).toBeNull();
+    expect(rideTrickOf(bar({ grind: 4, spin: 3 }))).toBe("lastRail");
+    expect(rideTrickOf(bar({ hands: 5, flip: 4 }))).toBe("deadHang");
+    expect(rideTrickOf(bar({ flip: 4 }))).toBe("fourUnder");
+    expect(rideTrickOf(bar({ spin: 6, grind: 1 })), "spin's Ultimate lands; it covers no ride").toBeNull();
+    expect(rideTrickOf(bar({ grind: 4, hands: 4 })), "a tie has no lead").toBeNull();
+    expect(rideTrickOf(bar({ grind: 3 }))).toBeNull();
   });
 });
 
@@ -138,11 +106,11 @@ describe("what a play puts on the bar", () => {
     expect(line.windUps).toBe(0);
   });
 
-  it("Bell-Metal Bearings: the first spin trick each turn has one more spin; Organ Trucks and Brass Kicktail give Block for grinds and spins", () => {
+  it("Bell-Metal Bearings (LN663): the second trick of a kind each turn puts one more of it; Organ Trucks and Brass Kicktail give Block for grinds and spins", () => {
     const s = handed(FX.ramp, ["three_sixty", "smith"], { parts: ["bell_metal_bearings", "organ_trucks", "brass_kicktail"] });
     playAll(fixture, s, ["three_sixty", "smith"]);
     const line = lineState(fixture, s);
-    expect(line.bar, "the 360 puts three; Smith's spin is the turn's second spin trick").toEqual(bar({ spin: 4, grind: 1 }));
+    expect(line.bar, "the 360 puts two; Smith is the turn's second spin trick, so its spin brings a third").toEqual(bar({ spin: 4, grind: 1 }));
     expect(read(fixture, s).enc.player.block, "Smith's 3; Organ Trucks 2 a grind; Brass Kicktail 2 a spin").toBe(3 + 2 * 1 + 2 * 4);
   });
 

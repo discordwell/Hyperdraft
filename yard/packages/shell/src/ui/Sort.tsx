@@ -13,16 +13,21 @@
 // Each card's switch under it marks it to discard: DISCARD, and once marked DISCARDED, lit, until a press keeps it
 // again. PEEK hides the panel to show the page it covers (the fight's intents, say) and BACK brings it again. DONE
 // sends the order: the cards kept, the first first, the rest discarded; then the focus goes back to the hand.
+//
+// A look that takes one card (`SortChoice.takes`; the owner, 2026-12-21: "always show them the next 3 cards and then let
+// them pick one") is the same panel with one press: a card, by a click, a tap or Enter, goes into the hand, and the panel
+// is answered. PEEK stands beside its line, so the cards have the height DONE and the switches would take.
 
 import type { CSSProperties, KeyboardEvent, PointerEvent, Ref } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey, CardFace, DesignBox } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
+import { ActionButton } from "./Button.tsx";
 import { Card } from "./card/Card.tsx";
 import { TIP_PRESS_MS, focusQuietly, tips, useTip } from "./Tip.tsx";
 import { ATTR, saysAttrs } from "../page.ts";
 import type { SortCardView, SortChoice } from "./sort.ts";
-import { SORT, SORT_WORDS, lookIn, moveTo, plainFace, sortKey, sortLine } from "./sort.ts";
+import { SORT, lookIn, moveTo, plainFace, sortKey, sortLine, wordsOf } from "./sort.ts";
 
 /** A pointer's travel, in design px, past which a press on a card is a drag and not a click. */
 const DRAG_SLOP = 8;
@@ -95,14 +100,103 @@ export function SortLayer(props: { readonly box: DesignBox }) {
   }, [open, snap.shell.busy, snap.shell.screen]);
   if (choice === null) return null;
   // A new look (other cards) starts sorted as shown.
-  return <SortPanel key={choice.cards.map((c) => c.uid).join(",")} choice={choice} box={props.box} />;
+  const Panel = choice.takes ? TakePanel : SortPanel;
+  return <Panel key={choice.cards.map((c) => c.uid).join(",")} choice={choice} box={props.box} />;
 }
 
 type Drag = { readonly uid: number; readonly pointerId: number; readonly x0: number; readonly y0: number; readonly at: number; readonly dx: number; readonly dy: number; readonly moved: boolean };
 
+/** The panel's frame, one for a look that sorts and one that takes. */
+const PANEL = { boxSizing: "border-box", zIndex: "var(--z-inspect)", alignItems: "center", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius)", boxShadow: "0 8px 24px var(--shadow)" } as const satisfies CSSProperties;
+
+/** PEEK: hides the panel to show what it covers, and as BACK brings it again, in sight all the while. */
+function PeekButton(props: { readonly peeking: boolean; readonly onPress: () => void; readonly style?: CSSProperties }) {
+  const words = wordsOf(useStore().game);
+  const tip = useTip(props.peeking ? words.backTip : words.peekTip, { focusOpens: false });
+  return (
+    <button type="button" {...tip} data-control={SORT.peek} aria-pressed={props.peeking} aria-label={words.peekTip.title} onClick={props.onPress} style={{ fontSize: "var(--fs-sm)", minWidth: 96, minHeight: 48, visibility: "visible", ...props.style }}>
+      {props.peeking ? words.back : words.peek}
+    </button>
+  );
+}
+
+/** A take panel's parts besides its cards, by form: the padding, the line's row (PEEK's height), the TAKE strip under a card, the gaps down and across. */
+const TAKE = {
+  desk: { pad: 10, head: 48, strip: 32, gap: 8, between: 14 },
+  phone: { pad: 7, head: 44, strip: 28, gap: 6, between: 10 },
+} as const;
+
+/** Where a panel that takes one of `n` cards stands, and how large its cards are: as tall as the box leaves them over the hand, at most the shell's card and half as much again. */
+export function takeLayout(box: Pick<DesignBox, "size" | "form">, n: number): { readonly left: number; readonly top: number; readonly width: number; readonly height: number; readonly card: { readonly w: number; readonly h: number } } {
+  const { w, h } = box.size;
+  const phone = box.form === "phone";
+  const T = TAKE[phone ? "phone" : "desk"];
+  const top = Math.round(h * (phone ? 0.01 : 0.08));
+  const foot = Math.round(h * (phone ? 0.7 : 0.72));
+  const chrome = 2 * T.pad + T.head + T.strip + T.gap;
+  const count = Math.max(1, n);
+  const byWidth = Math.floor((w - 24 - 2 * T.pad - (count - 1) * T.between) / count / (CARD.w / CARD.h));
+  const ch = Math.max(CARD.least, Math.min(CARD.h * 1.5, foot - top - chrome, byWidth));
+  const cw = Math.round((ch * CARD.w) / CARD.h);
+  // Wide enough for the line in two rows beside PEEK, however few cards it shows.
+  const width = Math.min(w - 24, Math.max(600, count * cw + (count - 1) * T.between + 2 * T.pad));
+  return { left: Math.round((w - width) / 2), top, width, height: chrome + ch, card: { w: cw, h: ch } };
+}
+
+/** A look that takes one card: each card a press that puts it in the hand. */
+export function TakePanel(props: { readonly choice: SortChoice; readonly box: DesignBox }) {
+  const store = useStore();
+  const snap = useSnap();
+  const words = wordsOf(store.game);
+  const [peeking, setPeeking] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const L = takeLayout(props.box, props.choice.cards.length);
+  const T = TAKE[props.box.form === "phone" ? "phone" : "desk"];
+  // The page itself focuses the first card as the look opens, opening no tooltip, so a keyboard player starts on it.
+  useEffect(() => focusQuietly(panel.current?.querySelector<HTMLElement>(`[${SORT.takeAttr}]`) ?? null), []);
+  return (
+    <div ref={panel} role="dialog" aria-label={words.takeTitle} data-region={SORT.region} className="col" data-peeking={peeking ? "true" : undefined} style={{ ...PANEL, position: "absolute", left: L.left, top: L.top, width: L.width, padding: T.pad, gap: T.gap, visibility: peeking ? "hidden" : undefined }}>
+      <div className="row" style={{ width: "100%", minHeight: T.head, gap: T.gap, alignItems: "center", justifyContent: "space-between", flexWrap: "nowrap" }}>
+        <span data-words="prompt" className="display" style={{ flex: "1 1 0", fontSize: props.box.form === "phone" ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1.15, textAlign: "left", textWrap: "balance", paddingLeft: 6 }}>
+          {sortLine(store.game, props.choice, snap.obs)}
+        </span>
+        <PeekButton peeking={peeking} onPress={() => setPeeking((p) => !p)} style={{ flex: "none", minHeight: T.head }} />
+      </div>
+      <div className="row" style={{ gap: T.between, justifyContent: "center", flexWrap: "nowrap" }}>
+        {props.choice.cards.map((c) => (
+          <TakeCard key={c.uid} uid={c.uid} face={store.game.sort?.face?.(c, snap.obs) ?? plainFace(c)} card={L.card} phone={props.box.form === "phone"} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** One card of a look that takes one: its face over the word TAKE, the whole of it one press. It says that the card leaves the look (page.ts `Says`). */
+function TakeCard(props: { readonly uid: number; readonly face: CardFace; readonly card: { readonly w: number; readonly h: number }; readonly phone: boolean }) {
+  const words = wordsOf(useStore().game);
+  const key = sortKey([props.uid], new Set());
+  const tip = useTip({ title: props.face.title, line: words.takeTip }, { focusOpens: false });
+  return (
+    <ActionButton
+      actionKey={key}
+      tip={tip}
+      control="look-take"
+      attrs={{ [SORT.takeAttr]: String(props.uid), ...saysAttrs({ what: "leaves", of: `card:${props.uid}`, n: null, on: [key] }) }}
+      style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0, padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", color: "inherit", cursor: "pointer", borderRadius: "var(--radius-card)" }}
+    >
+      {/* A finger's hold reads the card; its words open on their own only for a mouse, which hovers them. */}
+      <Card face={props.face} w={props.card.w} h={props.card.h} tips={!props.phone} kindWord={false} />
+      <span className="display" style={{ width: "100%", height: TAKE[props.phone ? "phone" : "desk"].strip, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 10, boxSizing: "border-box", fontSize: "var(--fs-md)", lineHeight: 1 }}>
+        {words.taken}
+      </span>
+    </ActionButton>
+  );
+}
+
 export function SortPanel(props: { readonly choice: SortChoice; readonly box: DesignBox }) {
   const store = useStore();
   const snap = useSnap();
+  const words = wordsOf(store.game);
   const shown = props.choice.cards;
   const [order, setOrder] = useState<readonly number[]>(() => shown.map((c) => c.uid));
   const [out, setOut] = useState<ReadonlySet<number>>(() => new Set());
@@ -123,8 +217,7 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
   const byUid = new Map(shown.map((c) => [c.uid, c]));
   const faceOf = (c: SortCardView): CardFace => store.game.sort?.face?.(c, snap.obs) ?? plainFace(c);
   const key = sortKey(order, out);
-  const doneTip = useTip(SORT_WORDS.doneTip);
-  const peekTip = useTip(peeking ? SORT_WORDS.backTip : SORT_WORDS.peekTip, { focusOpens: false });
+  const doneTip = useTip(words.doneTip);
   const line = sortLine(store.game, props.choice, snap.obs);
 
   // The line's rows as drawn, so the panel lays its cards under all of them and still ends above the hand.
@@ -222,13 +315,13 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
   return (
     <div
       role="dialog"
-      aria-label={SORT_WORDS.title}
+      aria-label={words.title}
       data-region={SORT.region}
       className="col"
       data-peeking={peeking ? "true" : undefined}
       // The panel grows past its laid height when its line takes two rows, so DONE stays inside it. Regression (the check
       // of the look, 2026-12-20): a look of one card at the least width wrapped the line and DONE ran over the border.
-      style={{ position: "absolute", left: L.left, top: L.top, width: L.width, minHeight: L.height, boxSizing: "border-box", zIndex: "var(--z-inspect)", padding: PAD, gap: 10, alignItems: "center", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius)", boxShadow: "0 8px 24px var(--shadow)", visibility: peeking ? "hidden" : undefined }}
+      style={{ ...PANEL, position: "absolute", left: L.left, top: L.top, width: L.width, minHeight: L.height, padding: PAD, gap: 10, visibility: peeking ? "hidden" : undefined }}
     >
       <span ref={lineEl} data-words="prompt" className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: `${ROOM.line}px`, textAlign: "center", textWrap: "balance" }}>
         {line}
@@ -267,23 +360,20 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
         ))}
       </div>
       <div className="row" style={{ gap: 12, justifyContent: "center", alignItems: "center", flexWrap: "nowrap" }}>
-        {/* PEEK stays in sight while the panel is hidden, as BACK. */}
-        <button type="button" {...peekTip} data-control={SORT.peek} aria-pressed={peeking} aria-label={SORT_WORDS.peekTip.title} onClick={() => setPeeking((p) => !p)} style={{ fontSize: "var(--fs-sm)", minWidth: 96, minHeight: 48, visibility: "visible" }}>
-          {peeking ? SORT_WORDS.back : SORT_WORDS.peek}
-        </button>
+        <PeekButton peeking={peeking} onPress={() => setPeeking((p) => !p)} />
         <button
           ref={done}
           type="button"
           {...doneTip}
           data-control={SORT.done}
           data-action-key={key}
-          data-action-name={SORT_WORDS.doneTip.title}
+          data-action-name={words.doneTip.title}
           data-move-on="done"
-          aria-label={SORT_WORDS.doneTip.title}
+          aria-label={words.doneTip.title}
           onClick={() => store.send({ kind: "act", key: key as ActionKey })}
           style={{ fontSize: "var(--fs-xl)", minWidth: 160, minHeight: 48 }}
         >
-          {SORT_WORDS.done}
+          {words.done}
         </button>
       </div>
     </div>
@@ -315,15 +405,16 @@ function SortSlot(props: {
   readonly onToggle: () => void;
 }) {
   const { uid, face, out, lifted, drag } = props;
-  const tip = useTip({ title: face.title, line: SORT_WORDS.cardLine }, { focusOpens: false });
-  const switchTip = useTip(out ? SORT_WORDS.discardedTip : SORT_WORDS.discardTip, { focusOpens: false });
+  const words = wordsOf(useStore().game);
+  const tip = useTip({ title: face.title, line: words.cardLine }, { focusOpens: false });
+  const switchTip = useTip(out ? words.discardedTip : words.discardTip, { focusOpens: false });
   const both = <E,>(a: ((e: E) => void) | undefined, b: (e: E) => void) => (e: E) => {
     a?.(e);
     b(e);
   };
   // The switch says the card's state once marked, lit, and a press keeps it again. Regression (the check of the look,
   // 2026-12-20): marked, it read KEEP, lit, which read as the card being kept.
-  const label = out ? SORT_WORDS.discarded : SORT_WORDS.discard;
+  const label = out ? words.discarded : words.discard;
   const switchStyle: CSSProperties = { fontSize: "var(--fs-sm)", minHeight: 36, padding: "4px 10px", width: Math.max(props.card.w, 96), ...(out ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
   return (
     <div className="col" style={{ gap: 8, alignItems: "center" }}>
@@ -335,7 +426,7 @@ function SortSlot(props: {
         {...(out ? { [SORT.outAttr]: "true" } : {})}
         {...saysAttrs({ what: "leaves", of: `card:${uid}`, n: null, on: [props.answer] })}
         data-selected={lifted ? "true" : undefined}
-        aria-label={`${face.title}, ${props.place + 1} of ${props.of}${out ? ", to discard" : ""}. ${SORT_WORDS.cardHow}`}
+        aria-label={`${face.title}, ${props.place + 1} of ${props.of}${out ? `, ${words.discardedTip.title.toLowerCase()}` : ""}. ${words.cardHow}`}
         aria-pressed={lifted}
         onPointerDown={both(tip.onPointerDown, props.onPointerDown)}
         onPointerMove={both(tip.onPointerMove, props.onPointerMove)}
@@ -363,7 +454,7 @@ function SortSlot(props: {
         {/* No part of the face opens words of its own here: a press on it is the card's. */}
         <Card face={face} w={props.card.w} h={props.card.h} tips={false} kindWord={false} selected={lifted} />
       </button>
-      <button type="button" {...switchTip} {...{ [SORT.discardAttr]: String(uid) }} aria-pressed={out} aria-label={`${SORT_WORDS.discardTip.title} ${face.title}`} onClick={props.onToggle} style={switchStyle}>
+      <button type="button" {...switchTip} {...{ [SORT.discardAttr]: String(uid) }} aria-pressed={out} aria-label={`${words.discardTip.title} ${face.title}`} onClick={props.onToggle} style={switchStyle}>
         {label}
       </button>
     </div>

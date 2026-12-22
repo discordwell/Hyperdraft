@@ -10,7 +10,7 @@
 // not change under them. A gamble falls by the run's seed, which those futures do change.
 
 import type { CardId, Game, HubActs, HubAt, HubOffer, Json, MapState, RelicId, RunState, Seed, Sim } from "../../../../packages/core/src/index.ts";
-import { createCard, drawFrom, gainGold, gainPlace, giveRelic, healRun, offerTier, relicPool, rngKeys, rollBelow, seed, stopAt } from "../../../../packages/core/src/index.ts";
+import { createCard, drawFrom, gainGold, gainPlace, giveRelic, healRun, isOffered, offerTier, relicPool, rngKeys, rollBelow, seed, stopAt } from "../../../../packages/core/src/index.ts";
 import type { Change, EventChoice, EventDef, Outcome } from "../../content/events.ts";
 import { EVENTS, EVENT_BY_ID, betOf, givesOf, walksOn } from "../../content/events.ts";
 import type { CourseRun, EventMet } from "../types.ts";
@@ -91,7 +91,7 @@ export function shortfall(game: Game, run: RunState, r: Json | null, c: EventCho
 
 /** Whether the run can take a choice now: it pays all of its price, and all it may give can be had. */
 export function canTake(game: Game, run: RunState, r: Json | null, c: EventChoice): boolean {
-  return shortfall(game, run, r, c) === null;
+  return shortfall(game, run, r, c) === null && !getsOf(c).some((x) => x.k === "card" && !isOffered(game, kindId(x.kind)));
 }
 
 /** The act's events the run may meet next: not met before, and with a choice besides Walk on it can take now. */

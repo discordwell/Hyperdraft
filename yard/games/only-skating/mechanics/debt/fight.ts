@@ -11,20 +11,22 @@
 // debt stands. The codex arm brings no Bailiff into a fight: its Bailiff's line waits on ask T3-judge-line.
 //
 // Chassis blessings, read awake (session) or held (codex): Frenzy's energy after the draw (LN344: core's afterDraw),
-// Callus's Block at each turn's start, Overgrowth's Block kept and its Block as a fight opens, More's cards. Regrowth is
+// Callus's and Nerve's Block at each turn's start, Shelter's on a fight's first turn, Overgrowth's Block kept and its
+// Block as a fight opens, More's and Luck's cards. Regrowth is
 // the run's (`run.ts`). Up the Sleeve's first card a turn costs less through core's `Mechanic.costLess` (ask
 // T4-cost-less, built in this lane at T4 r4).
 //
 // Nothing here writes the line's state (L62): the line is read through `mechanics/state.ts` and its public events.
 
-import type { ActionCardDef, Amount, CardFace, CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, MechFault, TurnEnd } from "../../../../packages/core/src/index.ts";
+import type { ActionCardDef, Amount, CardFace, CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, MechEvent, MechFault, TurnEnd } from "../../../../packages/core/src/index.ts";
 import { addBlock, cardId, createCard, emitMech, gainPlace, loseBlock, opsIn, statusTableOf, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
-import { settle } from "../feats.ts";
+import { featName, settle } from "../feats.ts";
 import { armOf, blessingWorks, debtRunOf, featsInput } from "../state.ts";
 import type { BlessingId, Debt, DebtFrom, DebtState, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV, dueFlag, unpackBar } from "../types.ts";
 import { DUES, DUES_STATUS, SIGNED_GOD, bailiffOf, bringBailiff, faceHit, godOf, leastHit, markOut, seatRails, sendOff, sizeHits, walkIn } from "./bailiff.ts";
+import { blessingNumbers } from "./blessings.ts";
 import { OWNER_LINE } from "./observe.ts";
 import { debtTuning } from "./tuning.ts";
 
@@ -54,8 +56,11 @@ export const SIGN_HERE_DEF: ActionCardDef = { id: SIGN_HERE, name: "Sign Here", 
 
 // ---- small readings ----------------------------------------------------------------------------------------------------------
 
-/** A blessing's number by key, at the game's tuning. */
-const sized = (game: Game, id: BlessingId, key: string): number => debtTuning(game).blessings[id]?.[key] ?? 0;
+/** A blessing's number by key, at the game's tuning in its arm (the codex arm's own where the tuning names none). */
+const sized = (game: Game, id: BlessingId, key: string): number => {
+  const t = debtTuning(game);
+  return blessingNumbers(t.bargain, id, t)[key] ?? 0;
+};
 
 const capital = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -92,11 +97,13 @@ export function openDebt(es: EncSim, s: DebtState, god: Kind, blessing: Blessing
   return debt;
 }
 
-/** Her turn's start: Bailiffs knocked out are marked out (promise 45); every Bailiff's hit is set for this turn, doubling (promise 45); Callus's Block. */
+/** Her turn's start: Bailiffs knocked out are marked out (promise 45); every Bailiff's hit is set for this turn, doubling (promise 45); Callus's and Nerve's Block, and Shelter's on a fight's first turn. */
 export function debtTurnStart(es: EncSim, s: DebtState): void {
   markOut(es, s);
   sizeHits(es, s);
   if (blessingWorks(es, "callus")) addBlock(es, { unit: "player" }, sized(es.game, "callus", "block"));
+  if (blessingWorks(es, "nerve")) addBlock(es, { unit: "player" }, sized(es.game, "nerve", "block"));
+  if (es.enc.turn === 1 && blessingWorks(es, "shelter")) addBlock(es, { unit: "player" }, sized(es.game, "shelter", "block"));
 }
 
 /** After the draw: Frenzy's energy (LN344: core's `afterDraw`, which runs after the turn's energy is set). */
@@ -110,19 +117,28 @@ export function debtAfterDraw(es: EncSim, s: DebtState): void {
 
 /** The turn's end: hears `landed`, settles by `feats.ts` `settle` on `state.ts` `featsInput`, lets each debt go (his Bailiff leaves, the blessing wakes, the owner's line once; promises 19 to 23, 44), says "we've seen that". */
 export function debtTurnEnd(es: EncSim, s: DebtState, end: TurnEnd): void {
-  const landed = end.heard.find((e) => e.by === LINE && e.ev === LINE_EV.landed);
+  debtHears(es, s, end.heard);
+  markOut(es, s);
+}
+
+/** What the gods do of a landing they hear, at her turn's end or from a card in the middle of it. */
+export function debtHears(es: EncSim, s: DebtState, heard: readonly MechEvent[]): void {
+  const landed = heard.find((e) => e.by === LINE && e.ev === LINE_EV.landed);
   if (landed !== undefined && s.owed.length > 0) {
     // `featsInput` reads the debt's own list of who stood, so a Bailiff the landing felled still takes his feat (7.1).
     const settlement = settle(featsInput(es, unpackBar(landed.n)));
     for (const seen of settlement.seen) if (!s.seen.includes(seen)) s.seen.push(seen);
-    for (const { debt: id } of settlement.letGo) letGo(es, s, id);
+    for (const { debt: id, feat } of settlement.letGo) letGo(es, s, id, featName(feat));
     if (settlement.refused.length > 0) emitMech(es, DEBT, DEBT_EV.seen, 1, () => "“We've seen that.”");
   }
-  markOut(es, s);
 }
 
-/** A debt let go by a feat: owed no more, its blessing awake for good, the owner's line said once, and its Bailiff gone. */
-function letGo(es: EncSim, s: DebtState, id: number): void {
+/**
+ * A debt let go by a feat: owed no more, its blessing awake for good, the owner's line said once with the feat that paid
+ * it named, and its Bailiff gone. Only the session arm says a blessing wakes: a codex blessing works from the taking (T5
+ * r7 finding 14).
+ */
+function letGo(es: EncSim, s: DebtState, id: number, feat: string): void {
   const debt = s.owed.find((d) => d.id === id);
   if (debt === undefined) return;
   s.owed = s.owed.filter((d) => d.id !== id);
@@ -133,9 +149,9 @@ function letGo(es: EncSim, s: DebtState, id: number): void {
   // 2026-12-13, LN264: the owner's line, built as given, said once for each debt a feat lets go (promise 23).
   if (!s.said.includes(id)) {
     s.said.push(id);
-    emitMech(es, DEBT, DEBT_EV.letGo, id, () => `${capital(gods[debt.god].name)} lets the debt go. “${OWNER_LINE}”`, his === undefined ? undefined : { foe: his.uid as EnemyUid });
+    emitMech(es, DEBT, DEBT_EV.letGo, id, () => `${capital(gods[debt.god].name)} lets the debt go for ${feat}. “${OWNER_LINE}”`, his === undefined ? undefined : { foe: his.uid as EnemyUid });
   }
-  if (blessing !== undefined) emitMech(es, DEBT, DEBT_EV.woke, id, () => `${capital(gods[debt.god].name)}'s blessing wakes. It is yours for good.`);
+  if (blessing !== undefined && armOf(es.game) === "session") emitMech(es, DEBT, DEBT_EV.woke, id, () => `${capital(gods[debt.god].name)}'s blessing wakes. It is yours for good.`);
   if (his !== undefined) sendOff(es, s, his.uid as EnemyUid);
 }
 
@@ -144,9 +160,11 @@ export function debtCostLess(es: EncSim, _s: DebtState, _card: CardUid, _face: C
   return blessingWorks(es, "upTheSleeve") && es.enc.turnState.played === 0 ? sized(es.game, "upTheSleeve", "less") : 0;
 }
 
-/** The turn's draw: More's cards. */
-export function debtDraw(es: EncSim, s: DebtState, chassis: number): number {
-  return blessingWorks(es, "more") ? chassis + sized(es.game, "more", "cards") : chassis;
+/** The turn's draw: More's cards, and Luck's (the codex arm's). */
+export function debtDraw(es: EncSim, _s: DebtState, chassis: number): number {
+  const more = blessingWorks(es, "more") ? sized(es.game, "more", "cards") : 0;
+  const luck = blessingWorks(es, "luck") ? sized(es.game, "luck", "cards") : 0;
+  return chassis + more + luck;
 }
 
 /** Before Block: the Scab's Bailiff rots half her Block before his hit (promise 26). Nothing else of a hit is the debt's. */

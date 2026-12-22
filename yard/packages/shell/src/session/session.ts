@@ -192,15 +192,35 @@ export class Session<G extends GameShape> {
     return this.undoStack.length;
   }
 
+  /** What one undo takes back now: how many frames from the top (`Engine.undoSpan`), and the one it is named by; null with none. */
+  private undoNow(): { readonly from: number; readonly named: UndoFrame<G> } | null {
+    const n = this.undoStack.length;
+    if (n === 0) return null;
+    const span = this.engine.undoSpan?.(this.undoStack.map((f) => f.key)) ?? { steps: 1, named: n - 1 };
+    return { from: n - span.steps, named: this.undoStack[span.named]! };
+  }
+
   /** The key of the action an undo would take back now, or null. */
   undoKey(): string | null {
-    return this.undoStack.at(-1)?.key ?? null;
+    return this.undoNow()?.named.key ?? null;
+  }
+
+  /**
+   * That action's name, read on the page it was taken on, or null. Regression (2026-12-21): named on
+   * the page after it, a card played had left the hand, and UNDO's words were "Takes back play:11".
+   */
+  undoName(): string | null {
+    const now = this.undoNow();
+    return now === null ? null : this.engine.name(now.named.obs, now.named.key);
   }
 
   undo(): boolean {
-    const frame = this.undoStack.pop();
-    if (frame === undefined) return false;
-    this.recorder?.undo();
+    const now = this.undoNow();
+    if (now === null) return false;
+    const { from } = now;
+    const frame = this.undoStack[from]!;
+    for (let n = this.undoStack.length; n > from; n--) this.recorder?.undo();
+    this.undoStack.length = from;
     this.state = frame.state;
     this.commit(frame.obs);
     this.save();

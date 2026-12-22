@@ -7,7 +7,7 @@
 
 import { pathToFileURL } from "node:url";
 import type { Game, Manifest } from "@yard/core";
-import { ManifestError, gameArg, packUrl, pathIn, readManifest } from "../../core/node/manifest.ts";
+import { ManifestError, gameArg, onCore, packUrl, pathIn, readManifest } from "../../core/node/manifest.ts";
 import type { WikiGame } from "../src/build.ts";
 import type { PackWikiData } from "../src/pack.ts";
 import { loadTerms } from "../src/load-terms.ts";
@@ -32,17 +32,17 @@ export async function wikiFrom(manifest: Manifest, what: string): Promise<WikiFr
 
 /** The game's wiki on what its pack declares, under its manifest's title and hook, with its wiki module's data. */
 async function onPack(manifest: Manifest, what: string, data: PackWikiData): Promise<WikiGame> {
-  const pack = (await import(packUrl(manifest))) as Readonly<Record<string, Game | undefined>>;
+  const pack = (await import(packUrl(onCore(manifest, what)))) as Readonly<Record<string, Game | undefined>>;
   const game = pack[manifest.pack.export];
   if (game === undefined) throw new ManifestError(`${manifest.id}'s pack ${manifest.pack.module} exports no \`${manifest.pack.export}\`, so ${what} has no game to build`);
   // The game's registry (its wiki/terms.ts), where it has one, feeds the glossary (load-terms.ts).
   const terms = (await loadTerms(manifest)) ?? undefined;
   // A game whose client draws every picture in code shows its client's drawings and glyphs, as its screens do, and no
-  // art run's final.
-  const client = data.drawn === "client" ? await drawingClient(manifest, what) : null;
+  // art run's final; one whose client draws its glyphs alone (`glyphs`) shows those, beside the finals.
+  const client = data.drawn === undefined ? null : await drawingClient(manifest, what);
   const drawnData = client === null ? data : { ...data, glyphs: withClientGlyphs(data.glyphs ?? {}, client.glyphs ?? {}) };
   const wiki = packWiki({ title: manifest.title, ...(manifest.hook === undefined ? {} : { hook: manifest.hook }), game }, drawnData, terms);
-  if (client !== null) return { ...wiki, draw: drawOf(manifest, what, client, drawnData.glyphs ?? {}) };
+  if (client !== null && data.drawn === "client") return { ...wiki, draw: drawOf(manifest, what, client, drawnData.glyphs ?? {}) };
   // The art run's finals of its kept style fill the pages' pictures (src/pictures.ts); a game with none leaves them. A
   // final that is a Git LFS pointer fills nothing, and the report says how many there are.
   const art = manifest.art;

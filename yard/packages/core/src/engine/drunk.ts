@@ -20,7 +20,7 @@ import { rollIndex } from "../rng.ts";
 import { defOf } from "./lookup.ts";
 import { hasStatic, staticsOf } from "./triggers.ts";
 import { hasEnergyPool } from "../chassis.ts";
-import { mechCostLess } from "../mechanic.ts";
+import { mechCostLess, mechCosts } from "../mechanic.ts";
 
 /** 100% in basis points: a roll is an integer in [0, ALWAYS). */
 const ALWAYS = 10000;
@@ -101,7 +101,7 @@ export function willMiss(es: EncSim, uid: CardUid): boolean {
 export function playCost(es: EncSim, uid: CardUid, face: CardFace): number {
   // X4b: a game with no energy pool plays its cards free of energy (chassis.ts hasEnergyPool).
   if (!hasEnergyPool(es.game)) return 0;
-  return Math.max(0, face.cost - mechCostLess(es, uid, face)) + (inHand(es, uid)?.miss === true ? (missPaidExtra(es) ?? 0) : 0);
+  return Math.max(0, mechCosts(es, uid, face) - mechCostLess(es, uid, face)) + (inHand(es, uid)?.miss === true ? (missPaidExtra(es) ?? 0) : 0);
 }
 
 /** Rule 168 with Rosa's Tab (part 4 V34c): whether a card with dead symbols may be spent, as 1 wild. */

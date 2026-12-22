@@ -11,7 +11,7 @@ import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { fightCostTable, featChance, linePerTurn, roadAhead, sessionLife, shareOf, weighBlessing, weighKeeping } from "../mechanics/debt/weigh.ts";
 import type { Bar, DebtRun, DebtTuning } from "../mechanics/types.ts";
 import { DEBT, emptyBar } from "../mechanics/types.ts";
-import { FX, fixture, withContent, withTuning } from "./helpers/fixture.ts";
+import { FX, PLAIN_STARTER, fixture, withContent, withTuning } from "./helpers/fixture.ts";
 
 // ---- a run on a road of one stop a row ----------------------------------------------------------------------------------
 
@@ -54,9 +54,9 @@ function boardAt(game: Game, row: number | null, o: At = {}): GameState {
 
 const debtOf = (s: GameState): DebtRun => s.run.mech![DEBT] as unknown as DebtRun;
 
-/** Decks: the starter; the starter and a deep spin package; the starter and a deep grind package. */
-const SPIN = [...STARTER, "five_forty", "five_forty", "three_sixty", "three_sixty", "nine_hundred", "frontside_180", "kick_turn", "carve"];
-const GRIND = [...STARTER, "long_rail", "long_rail", "fifty_fifty", "fifty_fifty", "boardslide", "smith", "darkslide", "dig_in"];
+/** Decks: the starter; a plain starter (before LN661) and a deep spin package; the same and a deep grind package, so each is of one kind. */
+const SPIN = [...PLAIN_STARTER, "five_forty", "five_forty", "three_sixty", "three_sixty", "nine_hundred", "frontside_180", "kick_turn", "carve"];
+const GRIND = [...PLAIN_STARTER, "long_rail", "long_rail", "fifty_fifty", "fifty_fifty", "boardslide", "smith", "darkslide", "dig_in"];
 
 const bar = (b: Partial<Bar>): Bar => ({ ...emptyBar(), ...b });
 
@@ -127,7 +127,9 @@ describe("the chance a line holds the feat", () => {
   });
 
   it("reads the deck's symbols a card, a hand's worth to a line", () => {
-    expect(linePerTurn(game3, boardAt(game3, REST).run)).toEqual(emptyBar());
+    // LN661: the starter's one trick of each kind, five cards of ten drawn a turn: half a symbol of each.
+    expect(linePerTurn(game3, boardAt(game3, REST).run)).toEqual({ spin: 0.5, grind: 0.5, hands: 0.5, flip: 0.5 });
+    expect(linePerTurn(game3, boardAt(game3, REST, { deck: PLAIN_STARTER }).run)).toEqual(emptyBar());
     const spin = linePerTurn(game3, boardAt(game3, REST, { deck: SPIN }).run);
     expect(spin.spin).toBeGreaterThan(2);
     expect(spin.grind).toBe(0);
@@ -135,8 +137,8 @@ describe("the chance a line holds the feat", () => {
 });
 
 describe("what a blessing is worth against its debt", () => {
-  it("LN323, LN324: the starter weighs every blessing below its debt at the stash: it can land no feat to pay", () => {
-    const s = boardAt(game3, STASH);
+  it("LN323, LN324: a deck that prints nothing (the starter before LN661) weighs every blessing below its debt at the stash: it can land no feat to pay", () => {
+    const s = boardAt(game3, STASH, { deck: PLAIN_STARTER });
     for (const id of ["frenzy", "callus", "more", "foresight"] as const) expect(weighBlessing(game3, s.run, debtOf(s), id), id).toBeLessThan(DEBT_TUNING.weigh.margin);
   });
 
@@ -158,7 +160,8 @@ describe("what a blessing is worth against its debt", () => {
 
   it("a debt's life: its Bailiff costs more the less the deck can pay, and the cut stops at the floor", () => {
     const spin = boardAt(game3, STASH, { deck: SPIN });
-    const starter = boardAt(game3, STASH);
+    // A deck that can land no feat (LN661's starter lands a Hat Trick on some hands).
+    const starter = boardAt(game3, STASH, { deck: PLAIN_STARTER });
     const paying = sessionLife(game3, spin.run, debtOf(spin), { god: "spin", heldBefore: 0, ahead: 0 });
     const never = sessionLife(game3, starter.run, debtOf(starter), { god: "spin", heldBefore: 0, ahead: 0 });
     expect(never.paid).toBe(0);

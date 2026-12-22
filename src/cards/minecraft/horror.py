@@ -18,43 +18,43 @@ Mechanical themes:
   - Night Hunter — leverages the existing day/night phase for +1/+1 swings.
 
 The set re-uses the make_mob / make_structure / make_tool / make_action
-factories from alpha; no new engine surface is required.
+factories from alpha and the shared effects in effects.py; no new engine
+surface is required.
 """
 
 from __future__ import annotations
 
 from src.engine.types import (
-    CardDefinition,
-    Characteristics,
     CardType,
     Event,
     EventType,
-    GameObject,
-    GameState,
     ZoneType,
 )
 from src.engine import minecraft as mc
-from src.engine.queries import get_toughness
 from .alpha import (
     make_mob,
     make_structure,
     make_tool,
     make_action,
-    _attach,
     _cost,
+)
+from .effects import (
+    aoe_enemy_grid,
+    aoe_enemy_mobs,
+    damage_attacker,
+    damage_opponent,
+    damage_target,
+    draw,
+    gain,
+    grant_keyword,
+    heal,
+    summon_token,
 )
 
 
 # ---------------------------------------------------------------------------
-# Effect helpers
+# Horror's own effect helpers (the shared ones are in effects.py)
 # ---------------------------------------------------------------------------
-
-def _opponent(state: GameState, controller: str):
-    return next(
-        (pid for pid in state.players if pid != controller and not state.players[pid].has_lost),
-        None,
-    )
-
 
 def _zone_change(target_id: str, owner: str, from_zone_type: ZoneType, to_zone_type: ZoneType, source_id: str, *, reason: str | None = None) -> Event:
     payload = {
@@ -75,7 +75,7 @@ def _opp_discard(count: int):
     collide on the same card.
     """
     def effect(obj, state, target_id=None):
-        opp = _opponent(state, obj.controller)
+        opp = mc.opponent(state, obj.controller)
         if not opp:
             return []
         hand = state.zones.get(f"hand_{opp}")
@@ -92,7 +92,7 @@ def _opp_discard(count: int):
 def _opp_mill(count: int):
     """Move the top `count` cards of opp's library to opp's graveyard."""
     def effect(obj, state, target_id=None):
-        opp = _opponent(state, obj.controller)
+        opp = mc.opponent(state, obj.controller)
         if not opp:
             return []
         library = state.zones.get(f"library_{opp}")
@@ -107,130 +107,39 @@ def _opp_mill(count: int):
     return effect
 
 
-def _draw(count: int):
-    def effect(obj, state, target_id=None):
-        return [Event(type=EventType.DRAW, payload={"player": obj.controller, "count": count}, source=obj.id)]
-    return effect
-
-
-def _heal(amount: int):
-    def effect(obj, state, target_id=None):
-        return [Event(type=EventType.LIFE_CHANGE, payload={"player": obj.controller, "amount": amount}, source=obj.id)]
-    return effect
-
-
-def _damage_avatar(amount: int):
-    def effect(obj, state, target_id=None):
-        opp = _opponent(state, obj.controller)
-        if not opp:
-            return []
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={"target": opp, "amount": amount, "source": obj.id, "is_combat": False},
-            source=obj.id,
-        )]
-    return effect
-
-
-def _damage_target(amount: int):
-    """Resolve target_id (action card) to a frontmost grid object or avatar."""
-    def effect(obj, state, target_id=None):
-        opp = _opponent(state, obj.controller)
-        target = target_id
-        if not target and opp:
-            for column in range(mc.GRID_SIZE):
-                front = mc.column_target(state, opp, column)
-                if front:
-                    target = front
-                    break
-            target = target or opp
-        if not target:
-            return []
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={"target": target, "amount": amount, "source": obj.id, "is_combat": False},
-            source=obj.id,
-        )]
-    return effect
-
-
-def _aoe_enemy_grid(amount: int):
-    def effect(obj, state, target_id=None):
-        opp = _opponent(state, obj.controller)
-        if not opp:
-            return []
-        events: list[Event] = []
-        for row in (state.minecraft_grid.get(opp) or []):
-            for oid in row:
-                if not oid:
-                    continue
-                events.append(Event(
-                    type=EventType.DAMAGE,
-                    payload={"target": oid, "amount": amount, "source": obj.id, "is_combat": False},
-                    source=obj.id,
-                ))
-        return events
-    return effect
-
-
-def _aoe_enemy_mobs(amount: int):
-    def effect(obj, state, target_id=None):
-        opp = _opponent(state, obj.controller)
-        if not opp:
-            return []
-        events: list[Event] = []
-        battlefield = state.zones.get("battlefield")
-        if not battlefield:
-            return events
-        for oid in list(battlefield.objects):
-            o = state.objects.get(oid)
-            if not o or o.controller != opp or CardType.MC_MOB not in o.characteristics.types:
-                continue
-            if o.state.mc_grid_x is not None:
-                continue
-            events.append(Event(
-                type=EventType.DAMAGE,
-                payload={"target": oid, "amount": amount, "source": obj.id, "is_combat": False},
-                source=obj.id,
-            ))
-        return events
-    return effect
-
-
 def _wither_storm_play(obj, state, target_id=None):
     """Deal 1 to every opponent mob, structure, and block."""
-    return _aoe_enemy_mobs(1)(obj, state, target_id) + _aoe_enemy_grid(1)(obj, state, target_id)
+    return aoe_enemy_mobs(1)(obj, state, target_id) + aoe_enemy_grid(1)(obj, state, target_id)
 
 
 def _destroy_low_hp_mob(threshold: int):
-    """Destroy a target mob iff its remaining toughness is <= threshold.
+    """Destroy a target mob, either side's, with ``threshold`` HP left or less.
     Wither-style "drag the wounded into the dark" removal.
     """
     def effect(obj, state, target_id=None):
         target = state.objects.get(target_id) if target_id else None
         if not target or CardType.MC_MOB not in target.characteristics.types:
             return []
-        remaining = max(0, int(get_toughness(target, state) or 0) - int(target.state.damage or 0))
-        if remaining > threshold:
+        if mc.hp_left(target, state) > threshold:
             return []
         return [Event(
             type=EventType.OBJECT_DESTROYED,
             payload={"object_id": target.id, "reason": "horror_drag"},
             source=obj.id,
         )]
-    return effect
+    return mc.targets(mc.TargetRule(("mob",), side="either", max_hp=threshold))(effect)
 
 
 def _possess_low_hp_mob(threshold: int):
-    """Convert a wounded enemy mob to your side, tagging it Horror."""
+    """Convert an enemy mob with ``threshold`` HP left or less to your side,
+    tagging it Horror."""
     def effect(obj, state, target_id=None):
         target = state.objects.get(target_id) if target_id else None
         if not target or CardType.MC_MOB not in target.characteristics.types:
             return []
         if target.controller == obj.controller:
             return []
-        remaining = max(0, int(get_toughness(target, state) or 0) - int(target.state.damage or 0))
-        if remaining > threshold:
+        if mc.hp_left(target, state) > threshold:
             return []
         target.controller = obj.controller
         target.characteristics.subtypes.add("Horror")
@@ -242,21 +151,10 @@ def _possess_low_hp_mob(threshold: int):
             payload={"player": obj.controller, "card_id": obj.id, "kind": "possess", "converted": target.id},
             source=obj.id,
         )]
-    return effect
+    return mc.targets(mc.TargetRule(("mob",), max_hp=threshold))(effect)
 
 
-def _grant_keyword_to_target(keyword: str):
-    def effect(obj, state, target_id=None):
-        target = state.objects.get(target_id) if target_id else None
-        if not target or not target.card_def:
-            return []
-        existing = set(getattr(target.card_def, "mc_keywords", None) or ())
-        existing.add(keyword)
-        target.card_def.mc_keywords = existing
-        return []
-    return effect
-
-
+@mc.targets(mc.ENEMY_MOB)
 def _mimic_target_play(obj, state, target_id=None):
     """The Mimicer: gain X/+X where X = power of the target enemy mob."""
     target = state.objects.get(target_id) if target_id else None
@@ -270,42 +168,34 @@ def _mimic_target_play(obj, state, target_id=None):
     return []
 
 
+@mc.targets(mc.ENEMY_MOB)
 def _skinwalker_play(obj, state, target_id=None):
-    """Skinwalker: copy mc_keywords from target enemy mob (aerial / climb /
-    ranged etc.) and steal one of its subtypes for the lord-pattern flavor."""
+    """Skinwalker: copy the target enemy mob's keywords (aerial / climb /
+    ranged etc.) onto this Skinwalker object and steal one of its subtypes
+    for the lord-pattern flavor."""
     target = state.objects.get(target_id) if target_id else None
     if not target or CardType.MC_MOB not in target.characteristics.types:
         return []
-    other_kw = set(getattr(target.card_def, "mc_keywords", None) or ())
-    if other_kw and obj.card_def is not None:
-        existing = set(getattr(obj.card_def, "mc_keywords", None) or ())
-        obj.card_def.mc_keywords = existing | other_kw
     # Borrow a non-base subtype so lords on the original tribe sees the copy.
     base = {"Hostile", "Horror", "Stalker", "Boss", "Mob", "Spirit"}
     extras = [s for s in target.characteristics.subtypes if s not in base]
     if extras:
         obj.characteristics.subtypes.add(extras[0])
-    return []
+    copied = sorted(mc.mc_keywords_of(target))
+    if not copied:
+        return []
+    return [Event(
+        type=EventType.GRANT_ABILITY,
+        payload={"object_id": obj.id, "abilities": copied, "duration": "permanent"},
+        source=obj.id,
+    )]
 
 
 # ---------- Hook builders ----------
 
-def _on_attack_chip_avatar(amount: int):
-    def hook(obj, state, target_id):
-        opp = _opponent(state, obj.controller)
-        if not opp:
-            return []
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={"target": opp, "amount": amount, "source": obj.id, "is_combat": False},
-            source=obj.id,
-        )]
-    return hook
-
-
 def _on_attack_discard(count: int):
     def hook(obj, state, target_id):
-        opp = _opponent(state, obj.controller)
+        opp = mc.opponent(state, obj.controller)
         if not opp:
             return []
         hand = state.zones.get(f"hand_{opp}")
@@ -330,33 +220,6 @@ def _on_attack_wither_decay(obj, state, target_id):
         return []
     target.characteristics.toughness = max(0, int(target.characteristics.toughness) - 1)
     return []
-
-
-def _on_attack_gain_redstone(obj, state, target_id):
-    """Sculk feeds on noise: gain 1 redstone whenever this attacks."""
-    return [mc.gain_materials(state, obj.controller, {"redstone": 1})]
-
-
-def _on_block_sleep(amount: int):
-    """Whispering Wraith's defense: chip damage to the attacker."""
-    def hook(obj, state, attacker_id):
-        if not attacker_id:
-            return []
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={"target": attacker_id, "amount": amount, "source": obj.id, "is_combat": False},
-            source=obj.id,
-        )]
-    return hook
-
-
-def _on_death_summon(name: str, atk: int, hp: int, subtypes=None, count: int = 1):
-    def hook(obj, state):
-        return [
-            mc.make_minecraft_token(name, obj.controller, atk, hp, set(subtypes or {"Mob", "Horror"}))
-            for _ in range(count)
-        ]
-    return hook
 
 
 def _on_death_draw_one(obj, state):
@@ -392,7 +255,7 @@ _cards = [
              {"Hostile", "Horror", "Stalker", "Boss"},
              "Aerial. When this attacks, deal 2 to defending avatar (a lightning crack from above).",
              mc_keywords={"aerial"},
-             on_attack=_on_attack_chip_avatar(2)),
+             on_attack=damage_opponent(2)),
     make_mob("Cave Dweller", 6, 4, _cost(wood=2, iron=2, redstone=1),
              {"Hostile", "Horror", "Stalker", "Boss"},
              "Climb + Haste. When this attacks, opponent discards the most-recent card in hand.",
@@ -407,7 +270,7 @@ _cards = [
     make_mob("Entity 303", 7, 5, _cost(stone=1, iron=2, redstone=2),
              {"Hostile", "Horror", "Boss"},
              "When played, deal 4 damage to every opponent grid object (a hacker erasing builds).",
-             on_play=_aoe_enemy_grid(4)),
+             on_play=aoe_enemy_grid(4)),
     make_mob("Skinwalker, Wearer of Faces", 4, 5, _cost(wood=1, iron=1, redstone=1, diamond=1),
              {"Hostile", "Horror", "Stalker", "Boss"},
              "When played, copy a target enemy mob's keywords and one of its tribal subtypes.",
@@ -436,14 +299,14 @@ _cards = [
     make_mob("Whispering Wraith", 2, 2, _cost(wood=1, stone=1), {"Horror", "Spirit"},
              "Aerial. When this blocks, deal 1 to the attacker.",
              mc_keywords={"aerial"},
-             on_block=_on_block_sleep(1)),
+             on_block=damage_attacker(1)),
     make_mob("Shadow Crawler", 3, 1, _cost(wood=1, stone=1), {"Hostile", "Horror", "Stalker"},
              "Climb. Slips past walls into the columns behind.",
              mc_keywords={"climb"}),
     make_mob("Sleep-Stealer", 2, 3, _cost(wood=2), {"Horror", "Spirit"},
              "Aerial. When played, deal 1 to opponent's avatar.",
              mc_keywords={"aerial"},
-             on_play=_damage_avatar(1)),
+             on_play=damage_opponent(1)),
     make_mob("Dread Husk", 3, 3, _cost(wood=2, stone=1), {"Hostile", "Horror", "Undead"},
              "Hostile. +1 ATK at Night."),
     make_mob("Stray Skeleton", 2, 2, _cost(wood=1, stone=1), {"Hostile", "Horror", "Undead"},
@@ -454,7 +317,7 @@ _cards = [
              mc_keywords={"ranged"}),
     make_mob("Endermite Cluster", 1, 1, _cost(redstone=1), {"Horror", "End"},
              "Deathrattle: summon a 1/1 Endermite token (Horror).",
-             on_death=_on_death_summon("Endermite", 1, 1, {"Mob", "Horror", "End"})),
+             on_death=summon_token("Endermite", 1, 1, {"Mob", "Horror", "End"})),
     make_mob("Phantom Wing", 2, 2, _cost(wood=2), {"Hostile", "Horror", "Undead"},
              "Aerial. +1 ATK at Night.",
              mc_keywords={"aerial"}),
@@ -464,7 +327,7 @@ _cards = [
     make_mob("Evoker", 3, 3, _cost(wood=1, iron=1, redstone=1), {"Hostile", "Horror", "Raider"},
              "When played, summon a 1/1 Vex token (Aerial, Horror).",
              on_play=lambda obj, state, target_id=None: [
-                 mc.make_minecraft_token("Vex", obj.controller, 1, 1, {"Mob", "Horror", "Spirit"})
+                 mc.make_minecraft_token("Vex", obj.controller, 1, 1, {"Mob", "Horror", "Spirit"}, keywords={"aerial"})
              ]),
     make_mob("Cave Crawler", 4, 2, _cost(wood=1, stone=1, iron=1), {"Hostile", "Horror", "Stalker"},
              "Climb.",
@@ -477,10 +340,10 @@ _cards = [
              mc_keywords={"aerial", "ranged"}),
     make_mob("Magma Cube Heart", 4, 4, _cost(stone=1, iron=2, redstone=1), {"Hostile", "Horror", "Nether"},
              "Deathrattle: summon two 2/2 Magma Cube tokens.",
-             on_death=_on_death_summon("Magma Cube", 2, 2, {"Mob", "Horror", "Nether"}, count=2)),
+             on_death=summon_token("Magma Cube", 2, 2, {"Mob", "Horror", "Nether"}, count=2)),
     make_mob("Silverfish Swarm", 1, 1, _cost(stone=1), {"Hostile", "Horror"},
              "Deathrattle: summon a 1/1 Silverfish token.",
-             on_death=_on_death_summon("Silverfish", 1, 1, {"Mob", "Horror"})),
+             on_death=summon_token("Silverfish", 1, 1, {"Mob", "Horror"})),
     make_mob("Ratman", 3, 2, _cost(wood=1, stone=1, redstone=1), {"Hostile", "Horror", "Stalker"},
              "Climb. When played, opponent discards 1.",
              mc_keywords={"climb"},
@@ -490,7 +353,7 @@ _cards = [
              mc_keywords={"aerial"}),
     make_mob("Sculk Stalker", 4, 3, _cost(stone=1, iron=1, redstone=1), {"Hostile", "Horror", "Stalker"},
              "When this attacks, gain 1 redstone (sculk feeds on noise).",
-             on_attack=_on_attack_gain_redstone),
+             on_attack=gain({"redstone": 1})),
     make_mob("Elder Phantom", 5, 4, _cost(stone=1, redstone=1, diamond=1), {"Hostile", "Horror", "Undead"},
              "Aerial. When played, opponent discards 1.",
              mc_keywords={"aerial"},
@@ -541,7 +404,7 @@ _cards = [
                    {"Block", "Trap", "Horror"},
                    "Block. Deathrattle: summon a 3/2 Wither Skeleton token.",
                    is_block=True,
-                   on_death=_on_death_summon("Wither Skeleton", 3, 2, {"Mob", "Horror", "Undead", "Nether"})),
+                   on_death=summon_token("Wither Skeleton", 3, 2, {"Mob", "Horror", "Undead", "Nether"})),
     make_structure("Stalker's Den", 4, _cost(wood=1, stone=1, redstone=1),
                    {"Structure", "Lair", "Horror"},
                    "Other Stalker mobs you control get +1/+0.",
@@ -563,13 +426,13 @@ _cards = [
               "Avatar attack deals 5.",
               attack=5),
     make_tool("Wraith Cloak", "armor", _cost(wood=1, redstone=1, diamond=1),
-              "Avatar takes 1 less damage. Aerial.",
+              "Avatar takes 1 less damage. Avatar attack has Aerial.",
               armor=1, mc_keywords={"aerial"}),
     make_tool("Reaper's Scythe", "weapon", _cost(iron=2, redstone=1, diamond=1),
               "Avatar attack deals 6. Ranged.",
               attack=6, mc_keywords={"ranged"}),
     make_tool("Skin of the Mimicer", "armor", _cost(wood=1, iron=1, redstone=1),
-              "Avatar takes 2 less damage. Climb.",
+              "Avatar takes 2 less damage. Avatar attack has Climb.",
               armor=2, mc_keywords={"climb"}),
     make_tool("Lantern of the Lost", "tool", _cost(wood=1, redstone=1, diamond=1),
               "Avatar mines +1 diamond.",
@@ -587,24 +450,24 @@ _cards = [
     make_action("Sleep Deprivation", _cost(wood=1, redstone=1),
                 "Deal 2 damage to opponent's avatar; opponent discards 1.",
                 lambda obj, state, target_id=None: (
-                    _damage_avatar(2)(obj, state, target_id)
+                    damage_opponent(2)(obj, state, target_id)
                     + _opp_discard(1)(obj, state, target_id)
                 )),
     make_action("Suspicious Stew", _cost(wood=1),
                 "Heal your avatar 4.",
-                _heal(4)),
+                heal(4)),
     make_action("Wither Skull", _cost(stone=1, redstone=1),
                 "Deal 3 damage to a target.",
-                _damage_target(3)),
+                damage_target(3)),
     make_action("Possession", _cost(iron=1, redstone=1),
                 "Take control of a target enemy mob with 2 or fewer remaining HP; it joins your side as a Horror.",
                 _possess_low_hp_mob(2)),
     make_action("Eldritch Insight", _cost(redstone=1),
                 "Draw 2 cards.",
-                _draw(2)),
+                draw(2)),
     make_action("Fog Roll", _cost(wood=1, stone=1),
                 "Grant a target one of your mobs Climb permanently.",
-                _grant_keyword_to_target("climb")),
+                grant_keyword("climb")),
     make_action("Skinwalker Trick", _cost(wood=1, redstone=1),
                 "Summon a 3/3 Horror token (Stalker).",
                 lambda obj, state, target_id=None: [
@@ -613,30 +476,30 @@ _cards = [
                 ]),
     make_action("The Wither Calls", _cost(stone=1, iron=1, redstone=1),
                 "Deal 3 to every opponent mob.",
-                _aoe_enemy_mobs(3)),
+                aoe_enemy_mobs(3)),
     make_action("Phantom Flock", _cost(wood=1, iron=1, redstone=1),
                 "Summon two 2/2 Phantom tokens (Aerial, Horror).",
                 lambda obj, state, target_id=None: [
                     mc.make_minecraft_token("Phantom", obj.controller, 2, 2,
-                                            {"Mob", "Horror", "Undead"}),
+                                            {"Mob", "Horror", "Undead"}, keywords={"aerial"}),
                     mc.make_minecraft_token("Phantom", obj.controller, 2, 2,
-                                            {"Mob", "Horror", "Undead"}),
+                                            {"Mob", "Horror", "Undead"}, keywords={"aerial"}),
                 ]),
     make_action("The Cave Calls", _cost(wood=1, stone=1, redstone=1),
                 "Summon a 4/2 Cave Crawler token (Climb, Hostile, Horror).",
                 lambda obj, state, target_id=None: [
                     mc.make_minecraft_token("Cave Crawler", obj.controller, 4, 2,
-                                            {"Mob", "Horror", "Stalker", "Hostile"})
+                                            {"Mob", "Horror", "Stalker", "Hostile"}, keywords={"climb"})
                 ]),
     make_action("Backrooms Trip", _cost(stone=1, redstone=1),
                 "Mill the top 3 cards of opponent's library.",
                 _opp_mill(3)),
     make_action("Bloodmoon Ritual", _cost(iron=1, redstone=1),
                 "Grant a target one of your mobs Aerial permanently.",
-                _grant_keyword_to_target("aerial")),
+                grant_keyword("aerial")),
     make_action("Goatman's Hex", _cost(wood=1, redstone=1),
                 "Deal 1 damage to every opponent mob.",
-                _aoe_enemy_mobs(1)),
+                aoe_enemy_mobs(1)),
 ]
 
 

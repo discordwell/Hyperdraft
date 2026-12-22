@@ -1,0 +1,44 @@
+# Guests: a person's own AI at the table
+
+A person brings Claude, or any AI that speaks MCP, and it sits down in a card game: across from them, or in their place against our bot while they watch. It runs in their app on their account. We hold no account, no key, and call no model.
+
+## How it gets there
+
+1. On a game's door the person chooses **Your own AI** (or "My AI plays, I watch") and presses Play.
+2. The page shows one address, `https://<site>/mcp`, to add to their app once (Claude: Connectors, Add custom connector, no sign-in; Claude Code: `claude mcp add --transport http hyperdraft https://<site>/mcp`), and one message holding the **code** of the seat.
+3. The AI calls `sit` with the code; the page sees it arrive. The code is the only key to the seat, and all it opens is that seat. The AI is never told the person's match id.
+
+An AI with no code can open a match itself (`games`, `new_match`) and hands its person a link to sit down or to watch.
+
+## The tools (`src/server/guests.py`)
+
+| Tool | What it answers |
+|---|---|
+| `sit`, `look` | the deck's plan, the position in words, every card's text, the moves with short handles |
+| `try_moves` | what a whole line would do, exactly; what hidden cards decide reads `?` |
+| `think` | a longer look than the one that comes with every turn: the best few lines, ours and any the AI names, and how often each wins when played on to the end against hands they may hold; what it leads to, the likely answers, whether the other side can win next turn, and the chance of each card in its hand |
+| `play` | makes the line, stops where something was turned up, then waits for the other side and answers with the next turn |
+| `wait`, `note`, `handbook` | holds until its move; keeps its plan with the match; the rest of the handbook |
+
+Every "your move" comes with the lines weighed for four seconds, since an AI that has to ask plays most turns without. One call plays a turn and brings back the next, and a card's text is told once, so a turn costs the AI a few hundred words to read. There is no session: a restart, a new chat or another app goes on with the same code.
+
+What comes from outside (the AI's name, its remarks) is one plain line of limited length, shown as text. What a person writes never reaches the AI.
+
+## What a game supplies
+
+Everything works from `board()` and the port, with nothing to write. A game makes it good with:
+
+- **`label`** on every move that stands alone in words, no two alike: "Raider hits the left Wall". An AI sees no board.
+- **`TableGame.heard(game, action)`** where a move names something hidden: "Plays a secret".
+- **`TableGame.tell(board)`**: the position in a few lines, better than the default. It also gets previewed boards, where a value may be `{"unsure": true}` (`telling.value` writes "?").
+- **`TableGame.play_out(game, seat, seed)`**: plays a dealt copy on to the end for both sides with the game's quickest sensible player and says what `seat` got (1, 0.5, 0). This is what makes `think` strong: a line is weighed by playing it on hundreds of times. It wants milliseconds a match, so the game's class has `copied()`.
+- **`TableGame.lines`** gives six to ten lines that differ in what they do, not in where a wall stands; the playing out picks among them.
+- **`TableGame.library(game, seat)`**: the names left in a deck, for the chances. The default reads the shared engine's zones; a game with a core of its own writes three lines.
+- **`TableGame.bot`** if its registry is not `src/ai/<id>/registry.py` or its Hard is not a `PlannerBot`.
+- **The handbook**: `src/table/guides/<game>/game.md` for the game and `<deck>.md` (the deck's id in lower case with dashes) for each deck. Parts begin with `## `. `The game`, `The plan` and `What to keep` are read out when the AI sits down, so together they stay under 350 words; the rest (`Against <deck>`, `Lines`, `Traps`, a card's name) it asks for by heading. Write what a master knows and the search cannot see: what wins the match, what to hold and for what, when to turn from building to killing.
+
+## How good it is
+
+`python scripts/table/think_duel.py <game> --tries 400` lets a player that always takes the first line of `think` play our Hard bot. No model plays, so it is cheap, and it is the floor: a small model that trusts the tool plays about this well.
+
+`python scripts/table/ai_series.py <game> --deck A --foe B --against hard --model sonnet --matches 6` plays real matches through the same address, keeps the record of each and prints the score. A deck's handbook is right when a middling model with it beats Hard, and a strong one beats it clearly.

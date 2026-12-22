@@ -14,13 +14,17 @@ import { describe, expect, it } from "vitest";
 import type { ActionDef, CaseDef, EnemyDef, EventBlock, Game, GameState, Json, LogEntry, Op } from "../../../packages/core/src/index.ts";
 import { actionId, cardId, enemyId, observe } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
-import { game } from "../content/index.ts";
+import { game as pack } from "../content/index.ts";
 import type { CardKey, FoeKey } from "../content/keys.ts";
 import { STARTER, fight, foe } from "../content/keys.ts";
 import { OWNER_LINE, debtTell } from "../mechanics/debt/observe.ts";
 import type { CaseLine, DebtRun, FoeLine, Kind, LineView, PartyId, SpotShape } from "../mechanics/types.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
 import { debtIn, edit, endTurn, fightOf, flat, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
+import { NO_ADDS, withTuning } from "./helpers/fixture.ts";
+
+// The page's examples read with the line's additions off (helpers/fixture.ts `NO_ADDS`; T5 r7, LN665).
+const game: Game = withTuning(NO_ADDS, pack);
 
 const SEED = seedsOf("dev", 1)[0]!;
 
@@ -174,7 +178,7 @@ describe("7.1, two debts at The Stair (session arm)", () => {
     expect(lineIn(STAIR, s).cards).toEqual([]);
   });
 
-  it("turn 2: Frontside 180, the 540 and a Boardslide show 67 on Sister B, a 720 with the signature line; landed, it lets the Carver's debt go and wins the fight with no cut", () => {
+  it("turn 2: Frontside 180, the 540 and a Boardslide show 56 on Sister B, a 720; landed, it lets the Carver's debt go and wins the fight with no cut", () => {
     const s1 = turn1().landed1.state;
     const hpBefore = s1.run.hp;
     const t2 = playAll(STAIR, plantHand(STAIR, s1, ["frontside_180", "five_forty", "boardslide", "ollie", "brace"]), ["frontside_180", "five_forty", "boardslide"]);
@@ -183,7 +187,7 @@ describe("7.1, two debts at The Stair (session arm)", () => {
     expect(v2.points.tricks).toBe(14);
     const sisterB = foesOf(STAIR, t2, "page_sister_b")[0]!;
     const onB = v2.lands.find((l) => l.foe === sisterB.uid)!;
-    expect([onB.landing.seven20, onB.landing.signature, onB.landing.deals, onB.letsGo]).toEqual([true, 1, 67, 1]);
+    expect([onB.landing.seven20, onB.landing.deals, onB.letsGo]).toEqual([true, 56, 1]);
     const r = endTurn(STAIR, t2, `land:${sisterB.uid}`);
     expect(mechEvents(r.events).filter((e) => e.by === DEBT && e.ev === "letGo").map((e) => e.n)).toEqual([2]);
     expect(ownerLines(r.events)).toBe(1);
@@ -247,7 +251,7 @@ describe("7.3, Dead Hang and its bill on a floor", () => {
     expect([v.ride.takes, v.ride.grip, v.ride.godTrick, v.ride.held]).toEqual([15, 1, "deadHang", 2]);
   });
 
-  it("promise 14: turn 2 holds 2 and builds 26; Land shows 31 with the held 2 landing on her, and Ride on shows 11 with 6 held", () => {
+  it("promise 14: turn 2 holds 2 and builds 26; Land shows 26 with the held 2 landing on her, and Ride on shows 11 with 6 held", () => {
     const rode = endTurn(FLOOR, floor1(), "ride").state;
     expect(lineIn(FLOOR, rode).held).toBe(2);
     const t2 = playAll(FLOOR, plantHand(FLOOR, rode, ["tail_grab", "madonna", "ollie", "brace", "boneless"]), ["tail_grab", "madonna"]);
@@ -255,7 +259,7 @@ describe("7.3, Dead Hang and its bill on a floor", () => {
     expect([v.points.tricks, v.bar.hands, v.bar.grind, v.grip]).toEqual([26, 5, 1, 5]);
     const sergeant = foesOf(FLOOR, t2, "page_sergeant")[0]!;
     const onSergeant = v.lands.find((l) => l.foe === sergeant.uid)!;
-    expect([onSergeant.landing.deals, onSergeant.landing.signature, onSergeant.landing.heldLands]).toEqual([31, 1, 2]);
+    expect([onSergeant.landing.deals, onSergeant.landing.heldLands]).toEqual([26, 2]);
     expect([v.ride.takes, v.ride.held]).toEqual([11, 6]);
   });
 });

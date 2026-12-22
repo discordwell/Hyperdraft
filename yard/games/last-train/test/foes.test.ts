@@ -3,9 +3,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { FoeData, TrainCtx, TrainPort, TrainTuning } from "../mechanics/types.ts";
-import { carHit, enemyOpApply, enemyOpText, flatcarNamed, hitWords, settleFoes, smoked } from "../mechanics/train/foes.ts";
-import { aimOf } from "../mechanics/train/aim.ts";
-import { freshTurn, runTrain } from "../mechanics/train/run.ts";
+import { carHit, endsTheFight, enemyOpApply, enemyOpText, flatcarNamed, hitStopped, hitWords, settleFoes, smoked } from "../mechanics/train/foes.ts";
+import { aimOf, setAim } from "../mechanics/train/aim.ts";
+import { coupledFlatcars, freshTurn, runTrain } from "../mechanics/train/run.ts";
+import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
 
@@ -24,13 +25,14 @@ const FOE_DATA: Readonly<Record<string, FoeData>> = {
 
 type Step = typeof carHit;
 
-/** A foe's hit on Daisy on the fake fight, as core's `dealHit` lands it: the train's step before Block, then Block, then health. Returns the health she lost. */
+/** A foe's hit on Daisy on the fake fight, as core's `dealHit` lands it: the train's step before Block, then Block, then health, then what a hit that landed sets off. Returns the health she lost. */
 function land(ctx: TrainCtx, f: FakeFight, hit: { readonly amount: number; readonly flags: readonly string[]; readonly source: number | null }, step: Step = carHit): number {
   const answer = step(ctx, hit, f.block);
   const absorbed = answer.block ? Math.min(f.block, answer.pass) : 0;
   f.block -= absorbed;
   const lost = Math.min(f.hp, answer.pass - absorbed);
   f.hp -= lost;
+  hitStopped(ctx);
   return lost;
 }
 
@@ -91,15 +93,15 @@ function promise12(step: Step): void {
   expect(held.s.cars["1"]).toBeUndefined();
 }
 
-describe("promise 12: a hit on a car meets Block, the car takes up to its Hold of what passes, and Daisy the rest", () => {
-  it("promise 12: a hit of 8 on the rear car at Block 8, and at Block 7; past the Hold Daisy takes the rest; under carHit hold the car holds its Hold", () => promise12(carHit));
+describe("promise 12: a hit on a carriage meets Block, the carriage takes up to its Hold of what passes, and Daisy the rest", () => {
+  it("promise 12: a hit of 8 on the back carriage at Block 8, and at Block 7; past the Hold Daisy takes the rest; under carHit hold the carriage holds its Hold", () => promise12(carHit));
 
-  it("break: Daisy taking a car hit's overflow, caught by promise 12", () => {
+  it("break: Daisy taking a carriage hit's overflow, caught by promise 12", () => {
     const overflow: Step = (ctx, hit, block) => ({ ...carHit(ctx, hit, block), pass: hit.amount });
     expect(() => promise12(overflow)).toThrow(/expected/);
   });
 
-  it("break: a car taking a hit of any size whole (the rule before T5 r1 finding 3), caught by promise 12", () => {
+  it("break: a carriage taking a hit of any size whole (the rule before T5 r1 finding 3), caught by promise 12", () => {
     const whole: Step = (ctx, hit, block) => {
       const answer = carHit(ctx, hit, block);
       return answer.pass === hit.amount ? answer : { ...answer, pass: Math.min(hit.amount, block) };
@@ -107,7 +109,7 @@ describe("promise 12: a hit on a car meets Block, the car takes up to its Hold o
     expect(() => promise12(whole)).toThrow(/expected/);
   });
 
-  it("a hit with no car word, or on the car its source stands on when it stands on none, lands on Daisy as any hit", () => {
+  it("a hit with no carriage word, or on the carriage its source stands on when it stands on none, lands on Daisy as any hit", () => {
     const f = fakeFight([{ key: "rustler", hp: 28, at: "aboard" }]);
     const ctx = ctxOn(f);
     couple(ctx, f, [1]);
@@ -115,7 +117,7 @@ describe("promise 12: a hit on a car meets Block, the car takes up to its Hold o
     expect(carHit(ctx, { amount: 9, flags: ["car:mine"], source: 100 }, 4)).toEqual({ pass: 9, block: true });
   });
 
-  it("a hit on the car its source stands on lands on that car", () => {
+  it("a hit on the carriage its source stands on lands on that carriage", () => {
     const f = fakeFight([{ key: "rustler", hp: 28, at: "aboard" }]);
     const ctx = ctxOn(f);
     couple(ctx, f, [1, 2, 3]);
@@ -126,8 +128,8 @@ describe("promise 12: a hit on a car meets Block, the car takes up to its Hold o
   });
 });
 
-describe("the cars a foe's word names", () => {
-  it("names the third car from the locomotive, not flatcar 3; with fewer than three a hit on the third lands on Daisy and a boarder takes the rearmost", () => {
+describe("the carriages a foe's word names", () => {
+  it("names the third carriage from the locomotive, not carriage 3; with fewer than three a hit on the third lands on Daisy and a boarder takes the rearmost", () => {
     const f = fakeFight();
     const ctx = ctxOn(f, { flatcars: 6 });
     couple(ctx, f, [1, 2, 4, 5]);
@@ -143,11 +145,11 @@ describe("the cars a foe's word names", () => {
     expect(flatcarNamed(fakeCtx(fakeFight()).s, "car:rear", null)).toBeNull();
   });
 
-  it("each car word has its words on an attack, and a word the train does not read has none", () => {
-    expect(hitWords("car:rear")).toBe("on your rear car");
-    expect(hitWords("car:front")).toBe("on your front car");
-    expect(hitWords("car:third")).toBe("on your third car");
-    expect(hitWords("car:mine")).toBe("on the car it stands on");
+  it("each carriage word has its words on an attack, and a word the train does not read has none", () => {
+    expect(hitWords("car:rear")).toBe("on your back carriage");
+    expect(hitWords("car:front")).toBe("on your front carriage");
+    expect(hitWords("car:third")).toBe("on your third carriage");
+    expect(hitWords("car:mine")).toBe("on the carriage it stands on");
     expect(hitWords("batter")).toBeNull();
   });
 });
@@ -155,7 +157,7 @@ describe("the cars a foe's word names", () => {
 // ---- boarding, Drag, the Devil's reach -----------------------------------------------------------------------------
 
 describe("the foes' words on the train", () => {
-  it("a boarder stands on the named car, one a car; with that car taken, on the nearest free car; with none, he waits aboard", () => {
+  it("a boarder stands on the named carriage, one a carriage; with that carriage taken, on the nearest free carriage; with none, he waits aboard", () => {
     const f = fakeFight([
       { key: "rustler", hp: 28, at: "aboard" },
       { key: "rustler", hp: 28, at: "aboard" },
@@ -199,7 +201,7 @@ describe("the foes' words on the train", () => {
     expect(ctx.s.drag).toBe(0);
   });
 
-  it("the Devil's reach pulls off the car that dealt the most last run, the front one of those tied, its card to the discard pile", () => {
+  it("the Devil's reach pulls off the carriage that dealt the most last run, the front one of those tied, its card to the discard pile", () => {
     const f = fakeFight([{ key: "devil", hp: 170, at: "alongside", role: "devil" }]);
     const ctx = ctxOn(f);
     couple(ctx, f, [1, 2, 3]);
@@ -214,7 +216,7 @@ describe("the foes' words on the train", () => {
 
   // The integrator's finding 5: the lines for drag, board, pull, drop, build and sendOff were written (words.ts
   // TRAIN_TELLS) and nothing emitted them, so the text game told a foe's move by its intent words alone.
-  it("tells each foe's word to the train as it lands: Drag laid, a car boarded or pulled off, a model built, the hook car's drop, the Town's fall", () => {
+  it("tells each foe's word to the train as it lands: Drag laid, a carriage boarded or pulled off, a model built, the Hook Car's drop, the Town's fall", () => {
     const told = (f: FakeFight) => f.log.flatMap((e) => (e.e === "mech" ? [[e.ev, e.n, e.about?.flatcar ?? null]] : []));
     const f = fakeFight([
       { key: "rail_gang", hp: 75, at: "ahead" },
@@ -253,22 +255,59 @@ describe("the foes' words on the train", () => {
     expect(told(hang).filter(([ev]) => ev === "drop")).toEqual([["drop", 1, null]]);
   });
 
+  it("sets a carriage alight for one turn's end: the front one, or the one that hit hardest last pass; one alight already keeps its count", () => {
+    const f = fakeFight([{ key: "heeler", hp: 18, at: "alongside" }]);
+    const ctx = ctxOn(f);
+    couple(ctx, f, [1, 2, 3]);
+    ctx.s.lastRun = { "2": 4, "3": 9 };
+    enemyOpApply(ctx, "light:front", 0, 100);
+    enemyOpApply(ctx, "light:hardest", 0, 100);
+    expect(ctx.s.alight).toEqual({ "1": 1, "3": 1 });
+    ctx.s.alight = { "1": 2 };
+    ctx.s.lastRun = {};
+    enemyOpApply(ctx, "light:hardest", 0, 100);
+    expect(ctx.s.alight).toEqual({ "1": 2 });
+    expect(enemyOpText("light:front", 0)).toBe("sets your front carriage alight");
+    expect(enemyOpText("light:hardest", 0)).toBe("sets alight your carriage that hit hardest last pass, or your front carriage if none hit");
+  });
+
+  it("a word that names a carriage follows it in the foes' turn: the front one as the turn began, wherever it stands", () => {
+    const f = fakeFight([{ key: "heeler", hp: 18, at: "alongside" }]);
+    const ctx = ctxOn(f);
+    couple(ctx, f, [1, 2, 3]);
+    ctx.s.turn.lineup = coupledFlatcars(ctx).map((n) => ctx.s.cars[String(n)]!);
+    ctx.s.cars = { "1": 3, "2": 2, "3": 1 };
+    enemyOpApply(ctx, "light:front", 0, 100);
+    expect(ctx.s.alight).toEqual({ "1": 1 });
+    expect([flatcarNamed(ctx.s, "car:rear", null), flatcarNamed(ctx.s, "hook", null)]).toEqual([1, 1]);
+  });
+
   it("a word the train does not know is refused", () => {
     const ctx = ctxOn(fakeFight());
     expect(() => enemyOpApply(ctx, "toString", 1, 100)).toThrow(/no enemy word/);
     expect(() => enemyOpText("board:caboose", 0)).toThrow(/no words/);
   });
+
+  // Regression (ask T7-cold-words; T7 r1's cold read, words.cold-read-list): "lays 2 Drag", "boards your rear car" and
+  // "hooks your rear car" did not read cold. Each intent clause says what it does to the train in plain words.
+  it("the foes' words to the train say plainly what each does to it", () => {
+    expect(enemyOpText("drag", 2)).toBe("adds 2 Drag to your train");
+    expect(enemyOpText("board:rear", 0)).toBe("climbs onto your back carriage, or the carriage nearest it");
+    expect(enemyOpText("board:third", 0)).toBe("climbs onto your third carriage, or the carriage nearest it");
+    expect(enemyOpText("hook", 0)).toBe(`takes your back carriage off the train, and the Hangman Express gains ${TRAIN_TUNING.hangmanStep} Strength for each carriage taken, until the Hook Car falls`);
+    for (const ev of ["drag", "board:rear", "board:front", "board:third", "hook", "pull", "town", "light:front", "light:hardest"]) expect([ev, enemyOpText(ev, 2)]).toEqual([ev, expect.not.stringMatching(/^(lays|boards|hooks)\b|on the hook/)]);
+  });
 });
 
 // ---- promise 15: the Town's words ----------------------------------------------------------------------------------
 
-describe("promise 15: no rule fires on an announced turn, and no count on the screen counts down", () => {
+describe("promise 15: no rule activates on an announced turn, and no count on the screen counts down", () => {
   it("promise 15: the Company Town's words say both of its ways, and no word of a foe's counts down", () => {
     const town = enemyOpText("town", 8);
     expect(town).toContain("builds a model");
-    expect(town).toContain("shells you and your rear car for 8");
+    expect(town).toContain("shells you and your back carriage for 8");
     const words = [
-      ...["drag", "board:rear", "board:front", "board:third", "hook", "pull", "town"].map((ev) => enemyOpText(ev, 3)),
+      ...["drag", "board:rear", "board:front", "board:third", "hook", "pull", "town", "light:front", "light:hardest"].map((ev) => enemyOpText(ev, 3)),
       ...["car:rear", "car:front", "car:third", "car:mine"].map((flag) => hitWords(flag)!),
     ];
     for (const w of words) expect(w).not.toMatch(/\bturns?\b|\bcount(?:s|ing)? ?down\b|\bin \d+\b|\bnext\b/i);
@@ -326,7 +365,26 @@ describe("promise 20: felling the Company Town ends the fight, its models leave 
     expect(() => promise20(stays)).toThrow(/expected/);
   });
 
-  it("the Town builds while fewer than two models stand, each bigger by the number built; else it shells Daisy and the rear car", () => {
+  // Regression: its models cost it nothing and stand in the way, so a train that felled one a turn met the next for ever,
+  // and a fight with the Town ran thirty turns and more.
+  it("the Town pays for each model out of its own health, so felling them fells it; with too little left for the next, it shells", () => {
+    const f = fakeFight([{ key: "company_town", hp: 60, at: "alongside", role: "town" }]);
+    const ctx = ctxOn(f);
+    couple(ctx, f, [1, 2]);
+    const town = () => f.foes[0]!.hp;
+    const fellAll = () => f.foes.filter((x) => x.key === "town_model").forEach((x) => void (x.hp = 0));
+    enemyOpApply(ctx, "town", 8, 100);
+    expect([town(), standing(f, "town_model")]).toEqual([44, 1]);
+    fellAll();
+    enemyOpApply(ctx, "town", 8, 100);
+    expect([town(), standing(f, "town_model")]).toEqual([22, 1]);
+    fellAll();
+    // The third would be 28 and it has 22.
+    enemyOpApply(ctx, "town", 8, 100);
+    expect([town(), standing(f, "town_model"), f.hp]).toEqual([22, 0, 72]);
+  });
+
+  it("the Town builds while fewer than two models stand, each bigger by the number built; else it shells Daisy and the back carriage", () => {
     const f = fakeFight([{ key: "company_town", hp: 120, at: "alongside", role: "town" }]);
     const ctx = ctxOn(f);
     couple(ctx, f, [1, 2]);
@@ -365,14 +423,14 @@ function promise18Hook(settle: typeof settleFoes): void {
 }
 
 describe("promise 18: every state a foe drives the train into has an answer the player always holds", () => {
-  it("promise 18: a hooked card dropped into the discard pile when the hook car falls, and the engine's Strength for it gone", () => promise18Hook(settleFoes));
+  it("promise 18: a hooked card dropped into the discard pile when the Hook Car falls, and the engine's Strength for it gone", () => promise18Hook(settleFoes));
 
-  it("break: the hook's Strength kept after its car falls, caught by promise 18", () => {
+  it("break: the hook's Strength kept after its carriage falls, caught by promise 18", () => {
     const kept: typeof settleFoes = (ctx) => settleFoes({ ...ctx, port: { ...ctx.port, strength: () => undefined } });
     expect(() => promise18Hook(kept)).toThrow(/expected/);
   });
 
-  it("promise 18: a boarder takes the train's hits first, and his fall frees his car", () => {
+  it("promise 18: a boarder in the sight takes the train's hits, and his fall frees his carriage", () => {
     const f = fakeFight([
       { key: "heeler", hp: 18, at: "alongside" },
       { key: "rustler", hp: 28, at: "aboard" },
@@ -381,6 +439,7 @@ describe("promise 18: every state a foe drives the train into has an answer the 
     couple(ctx, f, [1, 2, 3]);
     enemyOpApply(ctx, "board:rear", 0, 101);
     expect(ctx.s.boarders).toEqual({ "3": 101 });
+    setAim(ctx, 101);
     expect(aimOf(ctx)).toBe(101);
     ctx.port.hit(101, 28, 1, true);
     settleFoes(ctx);
@@ -388,7 +447,7 @@ describe("promise 18: every state a foe drives the train into has an answer the 
     expect(aimOf(ctx)).toBe(100);
   });
 
-  it("promise 18: the hook takes the rearmost car and the engine hits harder for each card held; the hook car's fall gives them back", () => {
+  it("promise 18: the hook takes the back carriage and the engine hits harder for each card held; the Hook Car's fall gives them back", () => {
     const f = fakeFight([
       { key: "hangman", hp: 75, at: "alongside", role: "hangman" },
       { key: "hook_car", hp: 25, at: "alongside", role: "hook" },
@@ -406,7 +465,7 @@ describe("promise 18: every state a foe drives the train into has an answer the 
     expect(strengthOf(f, 100)).toBe(0);
   });
 
-  it("promise 18: Drag at the back, and a highball runs every car and clears it", () => {
+  it("promise 18: Drag at the back, and a highball runs every carriage and clears it", () => {
     const f = fakeFight([{ key: "rail_gang", hp: 75, at: "ahead" }]);
     const ctx = ctxOn(f);
     couple(ctx, f, [1, 2, 3]);
@@ -416,7 +475,25 @@ describe("promise 18: every state a foe drives the train into has an answer the 
     expect(ctx.s.drag).toBe(0);
   });
 
-  it("under the hook fork's flatcar arm the flatcar goes with the card and comes back when the hook car falls", () => {
+  it("the Hook Car leaves with the Hangman, dropping what it holds first, and that ends the fight", () => {
+    const f = fakeFight([
+      { key: "hangman", hp: 75, at: "alongside", role: "hangman" },
+      { key: "hook_car", hp: 25, at: "alongside", role: "hook" },
+    ]);
+    const ctx = ctxOn(f);
+    couple(ctx, f, [1, 2]);
+    enemyOpApply(ctx, "hook", 0, 101);
+    f.foes[0]!.hp = 0;
+    f.log = [];
+    settleFoes(ctx);
+    expect([f.discard, ctx.s.hook, ctx.port.over()]).toEqual([[2], [], true]);
+    expect(f.log.flatMap((e) => (e.e === "mech" ? [[e.ev, e.n, e.about?.foe]] : []))).toEqual([
+      ["drop", 1, undefined],
+      ["sendOff", 1, 100],
+    ]);
+  });
+
+  it("under the hook fork's carriage arm the carriage goes with the card and comes back when the Hook Car falls", () => {
     const f = fakeFight([
       { key: "hangman", hp: 75, at: "alongside", role: "hangman" },
       { key: "hook_car", hp: 25, at: "alongside", role: "hook" },
@@ -430,7 +507,7 @@ describe("promise 18: every state a foe drives the train into has an answer the 
     expect(ctx.s.flatcars).toBe(4);
   });
 
-  it("under the hook fork's run arm the engine's fall sends the hook car off with what it holds", () => {
+  it("under the hook fork's run arm the engine's fall sends the Hook Car off with what it holds", () => {
     const f = fakeFight([
       { key: "hangman", hp: 75, at: "alongside", role: "hangman" },
       { key: "hook_car", hp: 25, at: "alongside", role: "hook" },
@@ -443,5 +520,49 @@ describe("promise 18: every state a foe drives the train into has an answer the 
     expect(ctx.port.over()).toBe(true);
     expect(ctx.s.hook).toEqual([7]);
     expect(f.discard).toEqual([]);
+  });
+});
+
+// ---- the bosses whose fall ends the fight --------------------------------------------------------------------------
+
+describe("the bosses whose fall ends the fight", () => {
+  const named = (foes: Parameters<typeof fakeFight>[0]): string[] => endsTheFight(fakeCtx(fakeFight(foes)).port.foes()).map((f) => f.key);
+  it("names the Town over its models, the Hangman over its Hook Car, and the Devil alone; none while another foe stands", () => {
+    expect(named([{ key: "company_town", hp: 90, at: "alongside", role: "town" }, { key: "town_model", hp: 16, at: "alongside", role: "model" }])).toEqual(["company_town"]);
+    expect(named([{ key: "hangman", hp: 75, at: "alongside", role: "hangman" }, { key: "hook_car", hp: 25, at: "alongside", role: "hook" }])).toEqual(["hangman"]);
+    expect(named([{ key: "devil", hp: 170, at: "alongside", role: "devil" }])).toEqual(["devil"]);
+    expect(named([{ key: "devil", hp: 170, at: "alongside", role: "devil" }, { key: "heeler", hp: 18, at: "alongside" }])).toEqual([]);
+    expect(named([{ key: "heeler", hp: 18, at: "alongside" }])).toEqual([]);
+  });
+});
+
+// ---- a hit Block stops ---------------------------------------------------------------------------------------------
+
+describe("a hit your Block stops completely is heard (Cowcatcher)", () => {
+  const fight = (): { readonly f: FakeFight; readonly ctx: TrainCtx } => {
+    const f = fakeFight([{ key: "heeler", hp: 18, at: "alongside" }]);
+    const ctx = ctxOn(f);
+    onFlatcar(ctx, f, 1, addCard(f, 1, "cowcatcher"));
+    onFlatcar(ctx, f, 2, addCard(f, 2, "brace"));
+    return { f, ctx };
+  };
+
+  it("on Daisy or on a carriage, once for each hit, and a cow climbs aboard", () => {
+    const { f, ctx } = fight();
+    f.block = 12;
+    land(ctx, f, { amount: 5, flags: [], source: 100 });
+    land(ctx, f, { amount: 7, flags: ["car:rear"], source: 100 });
+    expect([ctx.s.cows, f.block, f.hp, ctx.s.cars]).toEqual([{ "1": 2 }, 0, 80, { "1": 1, "2": 2 }]);
+  });
+
+  it("not one that any of got past Block, on Daisy, on a carriage, or split between them", () => {
+    const { f, ctx } = fight();
+    f.block = 4;
+    land(ctx, f, { amount: 5, flags: [], source: 100 });
+    f.block = 4;
+    land(ctx, f, { amount: 5, flags: ["car:rear"], source: 100 });
+    f.block = 4;
+    land(ctx, f, { amount: 4 + ctx.t.hold + 3, flags: ["car:front"], source: 100 });
+    expect([ctx.s.cows, ctx.s.cab, ctx.s.turn.stops]).toEqual([{}, 0, false]);
   });
 });

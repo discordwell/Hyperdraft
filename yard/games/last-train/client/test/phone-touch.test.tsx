@@ -40,7 +40,7 @@ describe("a hand card let go on a phone", () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it("plays it at a foe it is slid onto, and lays it on a flatcar it is slid onto, as the desk does", () => {
+  it("plays it at a foe it is slid onto, and lays it on a carriage it is slid onto, as the desk does", () => {
     for (const { id, model, uid } of cards()) {
       for (const p of playsOf(model.legal, uid)) if (p.target !== null) expect(phoneDrop(model.legal, uid, DROP.foe(p.target as never)), `${id} ${uid}`).toEqual({ t: "act", key: p.key });
       for (const l of laysOf(model.legal, uid)) expect(phoneDrop(model.legal, uid, `flatcar:${l.flatcar}`), `${id} ${uid}`).toEqual({ t: "act", key: l.key });

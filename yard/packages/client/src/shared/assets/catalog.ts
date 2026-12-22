@@ -10,10 +10,11 @@
 import type { AugiePose, Content, EnemyDef } from "@yard/core";
 import { KIT_KINDS } from "@yard/core";
 import { leadBringers, leadCorners, leadPictures, noirStory } from "@yard/content-noir";
-import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURE_FILE, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES } from "../../assets/cast.ts";
+import { ALT_FIGURES, BUST_OF, CAST_FIGURES, DRAWN_AS_ENEMY, DRAWN_FACING, FIGURE_FILE, FIGURES, PEOPLE, SPEAKERS, WAITING_FIGURES, WEARS } from "../../assets/cast.ts";
+import { looks } from "../../assets/acts/index.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
-import { HUB_ART } from "./draw/hub.ts";
+import { HUB_ART } from "./hub-art.ts";
 
 /**
  * `person`: a bystander's full figure (rule 184), one image, standing in the picture and never in the fight. `duty`: an
@@ -78,22 +79,24 @@ export const OVERLAYS = [
   { key: "scene/landlord", kind: "scene", id: "landlord" },
 ] as const;
 
-/**
- * An enemy whose art is painted under another id (Her Mark 4b, the split's rulings 1 and 4): Act 2's Mayor Hale and
- * Pale Crawler, with their own numbers, are drawn as the figures painted for them (`char.hale.*`, `char.pale_crawler.*`).
- * Act 3's (Her Mark 4c, rulings 11 and 12): Graves is Act 1's butler, the same man (`char.butler.*`), and Ashworth's
- * Reflection is Ashworth's own poses, silvered by the stage (stage/figure-shade.ts).
- */
-export const ART_OF: Readonly<Record<string, string>> = { mayor_hale: "hale", pale_crawler_act2: "pale_crawler", graves: "butler", ashworths_reflection: "ashworth" };
+/** An enemy drawn in another's paintings: each act says whose, in its own file (assets/acts/). */
+export const ART_OF: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.paintedAs));
 
 /**
  * A boss's pose painted under another pose's name (Her Mark 4c, C10): Ashworth was painted as an elite, his first blow
  * `char.ashworth.attack`; as the boss (and his Reflection, drawn on him) that painting is his `attack1`.
  */
-const POSE_FILE: Readonly<Record<string, Readonly<Record<string, string>>>> = { ashworth: { attack1: "attack" } };
+const POSE_FILE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  ashworth: { attack1: "attack" },
+  // Captain Royce, a boss in the Flatfoot's paintings, which are an ordinary man's.
+  flatfoot: { attack1: "attack", attack2: "attack", defeat: "hit" },
+};
 
 /** A painted figure's id in the finals' manifest (`characters`), for an enemy painted under another id. */
 export const artIdOf = (id: string): string => ART_OF[id] ?? id;
+
+/** The painting of an enemy in a pose, without its ending. */
+export const enemyFile = (id: string, pose: string): string => `char.${artIdOf(id)}.${POSE_FILE[artIdOf(id)]?.[pose] ?? pose}`;
 
 /** A plate content names that is another plate's picture (the build's ask 12: Ashworth's gate is the Act 3 painting). */
 const PLATE_ALIAS: Readonly<Record<string, string>> = { "bg/case/ashworths_gate": "bg/act/3" };
@@ -247,7 +250,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     for (const pose of poses) {
       const from = DERIVED_ENEMY[def.id];
       const art = ART_OF[def.id];
-      const file = `char.${art ?? def.id}.${POSE_FILE[art ?? def.id]?.[pose] ?? pose}`;
+      const file = enemyFile(def.id, pose);
       rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, pose, file, parent: from !== undefined ? `char/${from}/${pose}` : art !== undefined ? `char/${art}/${pose}` : null, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
     }
     // The Debtor's own figures, one per person it is shown as (cast.ts CAST_FIGURES; art top-up 3), drawn only where
@@ -261,6 +264,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
   // A person who falls back on an enemy's idle at bystander scale (Benny at the Bell's door): their own figure first,
   // else that idle's art (art top-up 4 painted the two sandhogs; Benny has none of his own).
   for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, parent: `char/${enemy}/idle`, standin: null, facing: DRAWN_FACING[p] ?? "left", poseScale: 1, role: null, act: null }));
+  for (const [p, worn] of Object.entries(WEARS)) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${worn}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const b of [...BUSTS, ...SPEAKERS, ...HUB_BUSTS, ...PLATE_BUSTS, ...SUMMARY_BUSTS, ...SPEAKER_BUSTS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const [p, b] of Object.entries(BUST_OF)) rows.push(row({ key: `bust/${p}`, kind: "bust", contentId: p, file: `bust.${b}`, parent: `bust/${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DISTRICTS) rows.push(row({ key: `bg/district/${d}`, kind: "bgDistrict", contentId: d, file: `bg.district.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
@@ -271,7 +275,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
     // Acts 2 and 3 stage a case on the plate content names (a district, an Act 1 picture reused, the Bell for Benny's
     // envelope): its picture is that plate's. Act 1 keeps its settings, where a district case has a picture of its own.
     const named = PLATE_ALIAS[c.place.plate] ?? c.place.plate;
-    const parent = c.act > 1 ? (named === `bg/case/${c.id}` ? null : named) : s.place === "district" ? `bg/district/${s.district}` : null;
+    const parent = c.act > 1 ? (named === `bg/case/${c.id}` ? null : named) : s.place === "district" ? `bg/district/${s.district}` : named.startsWith("bg/case/") && named !== `bg/case/${c.id}` ? named : null;
     rows.push(row({ key: `bg/case/${c.id}`, kind: "bgCase", contentId: c.id, file: `bg.case.${c.id}`, parent, standin: casePlateStandin(c.id, c.act), facing: "right", poseScale: 1, role: null, act: c.act }));
   }
   // The plates content names that are no case's own (Under Crown Hill, both its forms'; Ashworth's gate, the Act 3 painting).
@@ -351,17 +355,20 @@ export function storyArt(): string[] {
   return [...keys].sort();
 }
 
+/** How many rows one list of catalog.gen.ts holds: TypeScript gives up on a list of some eleven hundred (TS2590). */
+const PART = 500;
+
 /** catalog.gen.ts's text for a list of rows. */
 export function catalogSource(rows: readonly CatalogRow[]): string {
+  const parts = Array.from({ length: Math.ceil(rows.length / PART) }, (_, i) => rows.slice(i * PART, (i + 1) * PART));
   return [
     "// Generated by scripts/sync-art.ts from content (SPEC §10). Do not edit; run `pnpm client:art`.",
     "// test/shared/assets.test.ts fails when this file is stale.",
     "",
     'import type { CatalogRow } from "./catalog.ts";',
     "",
-    "export const CATALOG: readonly CatalogRow[] = [",
-    ...rows.map((r) => `  ${JSON.stringify(r)},`),
-    "];",
+    ...parts.map((part, i) => [`const PART_${i}: readonly CatalogRow[] = [`, ...part.map((r) => `  ${JSON.stringify(r)},`), "];", ""].join("\n")),
+    `export const CATALOG: readonly CatalogRow[] = [${parts.map((_, i) => `...PART_${i}`).join(", ")}];`,
     "",
   ].join("\n");
 }
@@ -376,6 +383,8 @@ export type ArtStatus = {
   readonly real: Readonly<Record<string, string>>;
   /** Stand-ins present, by stand-in name, with the act recolours (`_red`, `_green`) as their own names. */
   readonly standins: Readonly<Record<string, string>>;
+  /** Each real file's name in a build: a hash of the painting it was made from and how (scripts/pictures.ts). The build's alone. */
+  readonly made?: Readonly<Record<string, string>>;
 };
 
 /** A character's entry in the finals' manifest.json (tools/art/finals.ts `CharacterEntry`). */
@@ -430,8 +439,6 @@ export type ShareBox = readonly [x: number, y: number, w: number, h: number];
 /** The painted map's measurements (`hub["map/harrow"]`): every polygon a share of the map picture. */
 export type HubMap = {
   readonly districts: Readonly<Record<string, Polygon>>;
-  /** A closed district's open corner by name (`act1_crown_hill_gate`). */
-  readonly partial: Readonly<Record<string, Polygon>>;
   /** The days off's buildings, each its painted sign or front. */
   readonly buildings: Readonly<Record<string, Polygon>>;
   /** Cases' pins the art moved onto their painted landmarks. */
@@ -548,7 +555,7 @@ function hubOf(v: unknown): HubManifest {
     const spot = pt(e?.["spot"]);
     if (e !== null && typeof e["district"] === "string" && spot !== null) where[c] = { district: e["district"], spot };
   }
-  const map: HubMap | null = m === null ? null : { districts: polys(m["districts"]), partial: polys(m["partial"]), buildings: polys(m["buildings"]), where };
+  const map: HubMap | null = m === null ? null : { districts: polys(m["districts"]), buildings: polys(m["buildings"]), where };
   const o = obj(h["office/base"]);
   const win = shareBox(o?.["window"]);
   const glass = shareBox(o?.["doorGlass"]);

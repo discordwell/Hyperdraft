@@ -5,6 +5,7 @@
 // one text function (bible part 3 section 2). `OpRegistry` is a mapped type,
 // so leaving an operation out of a game's rules is a type error.
 
+import type { DeckKind } from "./deck-kinds.ts";
 import type { Content, CaseDef, Goal, StepDef, Tuning } from "./content.ts";
 import type { Mechanics } from "./mechanic.ts";
 import type { EffectCtx, CaseProgress, EncounterState, Frame, GameState, RunState } from "./state.ts";
@@ -48,15 +49,20 @@ export type EncSim = Sim & {
   readonly enc: EncounterState;
   readonly run: RunState;
   readonly stack: Frame[];
+  /**
+   * The fight has closed: its outcome set and rule 97 done (engine/encounter.ts `finishEncounter`), as each module's
+   * `run.close` runs. A card lost for the run now leaves the deck at once (engine/zones.ts `loseForRun`). Absent: in the fight.
+   */
+  readonly closed?: true;
 };
 
 /**
  * Where a card is read, so a card that counts something can say the number its count makes now (ask beast, the cards
  * round, 2026-12-22): the run it is in or offered to; the fight under way, null off one; and its uid where it is in the
  * hand and can be played now, null anywhere else (a pile, the deck, an offer), where a count of the fight's prints as
- * its rule.
+ * its rule. `card`: its uid wherever it is one of the run's own cards, for what a run has done to that card alone.
  */
-export type CardNow = { readonly run: RunState; readonly fight: EncSim | null; readonly inHand: CardUid | null };
+export type CardNow = { readonly run: RunState; readonly fight: EncSim | null; readonly inHand: CardUid | null; readonly card?: CardUid };
 
 /**
  * How an operation is rendered. `combat` is set when the text is shown during
@@ -107,7 +113,7 @@ export type OpModule<K extends OpKind> = {
 export type OpRegistry = { readonly [K in OpKind]: OpModule<K> };
 
 /** Operations whose modules live in mechanics/case and mechanics/drink. */
-export type CaseOpKind = "fill" | "spendLimit" | "rewriteStep" | "advance" | "meter";
+export type CaseOpKind = "fill" | "spendLimit" | "rewriteStep" | "advance" | "meter" | "anySymbol" | "cuff" | "hunch";
 export type DrinkOpKind = "drink" | "setDrunk" | "addDrunk" | "restoreSymbols";
 export type CoreOpKind = Exclude<OpKind, CaseOpKind | DrinkOpKind>;
 export type CoreOps = { readonly [K in CoreOpKind]: OpModule<K> };
@@ -155,12 +161,19 @@ export type Game = {
    */
   readonly retired?: readonly RetiredTuning[];
   /**
+   * A run saved on any earlier build goes on where the content can still show it and play it, listed in `retired` or
+   * not: for a game that changes several times a day while people are in the middle of runs.
+   */
+  readonly anyBuild?: true;
+  /**
    * The game's statuses: each one's behaviour from core's list, how it ticks and stacks, and its name (statuses.ts).
    * Absent: the classic four. Beside `content`, as `rules` is, so stating it moves no content hash.
    */
   readonly statuses?: StatusTable;
   /** The game's words for what the chassis's sentences name (text/words.ts). Absent ones are the chassis's. */
   readonly words?: Partial<Words>;
+  /** The kinds of deck it means to be won with (deck-kinds.ts; read it by `deckKindsOf`). Beside `content`, so stating it moves no content hash. */
+  readonly deckKinds?: readonly DeckKind[];
 };
 
 /** The game with some of section 9's tuning numbers changed, for the playtest bots' forks. Content stays immutable. */

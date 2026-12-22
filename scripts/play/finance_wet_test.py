@@ -283,28 +283,13 @@ async def _resolve_declared_combat(payload: dict[str, Any]) -> None:
     # Bug #18 fix: declare_attackers once here with the FULL list so that
     # every ATTACK_DECLARED trigger sees the correct final attacker count.
     # (cmd_attack no longer calls declare_attackers to avoid partial counts.)
-    await tm._invoke_combat(
-        tm.finance_combat_manager,
-        "declare_attackers",
-        pid,
-        attackers,
-    )
+    combat_mgr = tm.finance_combat_manager
+    await combat_mgr.declare_attackers(pid, attackers)
     # Declare blockers (no-op if blocks empty).
     if blocks:
-        await tm._invoke_combat(
-            tm.finance_combat_manager,
-            "declare_blockers",
-            opp_id,
-            blocks,
-        )
+        await combat_mgr.declare_blockers(opp_id, blocks)
     # Resolve combat damage.
-    await tm._invoke_combat(
-        tm.finance_combat_manager,
-        "resolve_combat_damage",
-        attackers,
-        blocks,
-        opp_id,
-    )
+    await combat_mgr.resolve_combat_damage(attackers, blocks, opp_id)
     tm._check_game_over()
     # Bug #32 (iter-4): clear attackers_declared/combat_blocks immediately
     # after combat resolves, so any unexpected re-entry into combat (e.g.

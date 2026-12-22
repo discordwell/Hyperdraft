@@ -67,12 +67,15 @@ export function hitPause(amount: number, attacker: Weight | null): number {
   return hitStop(amount) * PAUSE_K[attacker ?? "medium"];
 }
 
+/** How much longer a blow built up to its fullest holds at contact (game.ts Beat "hit" `force`). */
+export const FORCE_PAUSE = 110;
+
 /**
- * The pause a hit's window holds (timing.ts `hit`: 220 plus it): `hitStop`, or a heavy blow's longer one. Never
- * shorter.
+ * The pause a hit's window holds (timing.ts `hit`: 220 plus it): `hitStop`, or a heavy blow's longer one, and what its
+ * `force` adds. Never shorter.
  */
-export function windowPause(amount: number, attacker: Weight | null): number {
-  return Math.max(hitStop(amount), hitPause(amount, attacker));
+export function windowPause(amount: number, attacker: Weight | null, force = 0): number {
+  return Math.max(hitStop(amount), hitPause(amount, attacker)) + FORCE_PAUSE * force;
 }
 
 /** A fall (400 ms); a boss holds its defeat drawing before it goes, 800. A flight off the stage, 350. */

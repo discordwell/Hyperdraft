@@ -5,13 +5,14 @@
 
 import type { FlagId } from "@yard/core";
 import { leadId } from "@yard/core";
-import { LETTER_BURNED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../flags.ts";
+import { LETTER_BURNED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../act1/flags.ts";
 import { WINE_CELLAR } from "../act1/wine-cellar.ts";
 import { NIGHT_COURT } from "../act1/boss.ts";
 import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, CLEAN_HANDS, GRAY_HOMBURG, NINTH_STREET, SORKIN, TAR_STREET, TWELVE_DOLLARS, WATER_TOWER } from "../act1/cases.ts";
 import { FULTON_STREET_AT_DAWN, SOMEBODYS_BEEN_IN_HER_ROOM, SORKINS_VAULT, THE_JUNGLE_UNDER_THE_VIADUCT, THE_LEDGER_CAGE, THE_ROOFS } from "../act1/spine.ts";
 import { COAL_CELLAR, JUNGLE_COFFEE, PADDY_WAGON, RAGMANS_CART, SHELL_GAME, TROLLEY_DIPS, TRUCK_OFF_THE_PIER, TWO_DRUNKS } from "../act1/street.ts";
 import { A1_1, A1_10, A1_11, A1_1B, A1_3, A1_3B, A1_6, A1_6B, A1_7, A1_7B, A1_8, A1_8B, A1_9, A1_MIDPOINT } from "../act1/leads.ts";
+import { fightArrivals, fightCloses } from "../act1/fights/index.ts";
 import type { ActStory, CaseStory, DayOffStory, FlagCondition, LeadStory } from "./types.ts";
 
 export const on = (flag: FlagId): FlagCondition => ({ cond: "flag", flag, set: true });
@@ -209,6 +210,7 @@ export const act1Cases: readonly CaseStory[] = [
   { case: THE_ROOFS, ...ragmanLoft(null) },
   { case: SORKINS_VAULT, ...ragmanLoft(null) },
   { case: THE_LEDGER_CAGE, ...ragmanLoft("close/ragman") },
+  ...fightCloses,
 ];
 
 const street = (id: string) => leadId(id);
@@ -240,6 +242,7 @@ export const act1Leads: readonly LeadStory[] = [
   { lead: street("street_ragmans_cart_act1"), channel: "tag", circles: ["docks", "morgue"] },
   { lead: street("street_jungle_coffee_act1"), channel: "chalk", circles: ["jungle"] },
   { lead: street("street_trolley_dips_act1"), channel: "cobbler", circles: ["street"], about: ["bust/motorman"] },
+  ...fightArrivals,
 ];
 
 // A day off's close is a picture with no words (first-run.new.md 40 and 97; act1.read.md 83): the desk at two with the

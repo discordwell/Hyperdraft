@@ -4,8 +4,8 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
 import { contentHash, createLog, finishEndedEncounters, giveRelic, initialRun, legalActions, newRun, relicId, SCHEMA, seed, spendAction, startDay, startEncounter, step } from "@yard/core";
-import { A1_1B, A1_3B, A1_8B, A1_MIDPOINT, THE_LEDGER_CAGE, noir } from "../../src/index.ts";
-import { flatEvents, start } from "../verify/helpers.ts";
+import { A1_1B, A1_3B, A1_8B, A1_MIDPOINT, THE_LEDGER_CAGE } from "../../src/index.ts";
+import { flatEvents, start, noir } from "../verify/helpers.ts";
 
 const G = noir;
 function board(day: number, leads: { lead: string; lastDay: number }[]): GameState {
@@ -65,7 +65,7 @@ describe("rule 101 after the Act 1 boss", () => {
     expect(s.run.hp).toBe(35);
     expect(legalActions(G, s).some((l) => l.action.t === "takeRelic")).toBe(true);
   });
-  it("after the Act 1 boss's relic and rare card, rule 186 in one step: Act 1's closing, the heal between acts, Act 2's card and opening, then day 1's cold open", () => {
+  it("after the Act 1 boss's relic and rare card, rule 186 in one step: Act 1's closing, the heal between acts, Act 2's card and opening, then day 1's board", () => {
     let s = closeBoss();
     const relics = legalActions(G, s).filter((l) => l.action.t === "takeRelic");
     expect(relics.length).toBe(3);
@@ -79,11 +79,12 @@ describe("rule 101 after the Act 1 boss", () => {
     if (!r.ok) throw new Error("skipCard");
     expect(r.state.run.act).toBe(2);
     expect(r.state.run.day).toBe(1);
-    expect(r.state.screen.screen).toBe("encounter");
+    expect(r.state.screen.screen).toBe("board");
     expect(r.state.run.hp).toBe(r.state.run.maxHp);
     const events = flatEvents(r.events);
+    // Passing the card pays nothing; the heal is the one between the acts.
     const order = events.filter((e) => ["leadGone", "actEnded", "hp", "actStarted", "day", "encounterStarted"].includes(e.e)).map((e) => e.e);
-    expect(order.filter((e) => e !== "leadGone")).toEqual(["actEnded", "hp", "actStarted", "day", "encounterStarted"]);
+    expect(order.filter((e) => e !== "leadGone")).toEqual(["actEnded", "hp", "actStarted", "day"]);
     expect(order.indexOf("actEnded")).toBe(order.filter((e) => e === "leadGone").length);
     const ended = events.find((e) => e.e === "actEnded");
     expect(ended).toEqual({

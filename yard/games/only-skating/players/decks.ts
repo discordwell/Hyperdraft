@@ -1,7 +1,7 @@
 // The forks' decks (unit forks; bible/forks.json `population`): the deck plans a whole run drafts by, the kits a placed
 // player and a waiter fight with, the 540 census's decks, and what a deck is, read. Nothing here plays.
 //
-// - **Deck plans** (forks god-tricks and signature; synthesis 11.3, 13.2): a strict one-kind deck of each kind, one kind
+// - **Deck plans** (synthesis 11.3, 13.2): a strict one-kind deck of each kind, one kind
 //   and a splash of each kind, and an even mix. A plan says which offered card a run takes (`planTakes`, `planWant`);
 //   players/forks.ts's plan drafter asks it at every card it would take. No plan drafts a plain card, so the plans differ
 //   only in their kinds.

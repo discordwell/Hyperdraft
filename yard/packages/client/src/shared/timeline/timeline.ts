@@ -341,19 +341,6 @@ export class Timeline {
     this.clock.loop(() => this.frame(id));
   }
 
-  /**
-   * Plays `head`, the first part of `replay`'s events, at once, and returns `rest` as a replay of its own that ends where
-   * `replay` ends, to play later: a fight that starts behind rule 186's seam is seen starting once the seam ends (the 4d
-   * look, finding 2: the Ball's start, Head Start serving the papers, had played under the cutscenes).
-   */
-  foldHead(replay: Replay, head: readonly EventBlock[], rest: readonly EventBlock[]): Replay {
-    if (this.running) this.finish();
-    const laid = layoutReplay(this.presented, head, [], "instant", [], undefined, undefined, undefined, undefined, this.statuses);
-    this.play({ ...replay, events: head, expected: laid.cues.at(-1)?.view ?? this.presented });
-    this.finish();
-    return { events: rest, expected: replay.expected, kind: replay.kind };
-  }
-
   /** A press during a replay: the first plays the rest at 4 times speed, the second jumps to the end (SPEC §6.10). */
   skip(): void {
     if (!this.running) return;

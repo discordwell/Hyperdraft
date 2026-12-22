@@ -369,33 +369,6 @@ class ControlStrategy(AIStrategy):
 
         return blocks
 
-    def mulligan_threshold(self, mulligan_count: int) -> float:
-        """
-        Control is pickier about hands - needs interaction.
-        """
-        thresholds = {
-            0: 0.65,  # Need a good hand on 7
-            1: 0.55,  # Still want quality on 6
-            2: 0.35,  # Okay with mediocre on 5
-            3: 0.1,   # Keep almost anything on 4
-        }
-        return thresholds.get(mulligan_count, 0.0)
-
-    def should_counter(
-        self,
-        spell_on_stack,
-        state: 'GameState',
-        evaluator: 'BoardEvaluator',
-        player_id: str
-    ) -> bool:
-        """
-        Control counters important spells.
-        """
-        # Counter creatures with 3+ power
-        # Counter planeswalkers
-        # Counter board wipes when ahead
-        return True  # Default to counter (can refine later)
-
     # Helper methods
 
     def _has_instant_in_hand(self, state: 'GameState', player_id: str) -> bool:

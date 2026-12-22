@@ -1,2 +1,0 @@
-# Pictures from this prototype go to Git LFS like the art runs' pictures.
-*.png filter=lfs diff=lfs merge=lfs -text

@@ -9,6 +9,9 @@ import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Poi
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
+import type { Count } from "./engine.tsx";
+import { glyphs, wordGlyph } from "./glyphs.tsx";
+import { glyphOf, spokenText, terms } from "./pack.tsx";
 
 export const HERO: FigureId = "player";
 export const enemyId = (uid: number): FigureId => `e${uid}`;
@@ -79,7 +82,7 @@ export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { r
     stage,
     bandTop,
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
-    slots: (count) => handRow(count, w - HAND_X - END_COLUMN, SLOT, SLOT.gap, SLOTS),
+    slots: (count) => handRow(count, w - HAND_X - END_COLUMN, SLOT, SLOT.gap, 1),
     figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * (plateW + GAP), Math.min(280, stage.h * 0.72), plateW))],
   };
 }
@@ -126,25 +129,28 @@ export function weightOf(def: string): Weight {
   return role === "boss" ? "boss" : role === "elite" ? "heavy" : "medium";
 }
 
-/** A status's words for its tooltip, by its behaviour in the game's table. */
-const STATUS_LINE: Readonly<Record<string, string>> = {
-  hitBonus: "Each of its hits deals that much more.",
-  takesMore: "Each hit on it deals that much more.",
-  dealsLess: "Each of its hits deals that much less.",
-  overTime: "Loses that much health each turn.",
-};
+/** What a status or a count does, as RULES says it (pack.tsx `terms`). */
+const saysOf = (id: string): string => terms.terms.find((t) => t.id === id)?.short ?? id;
 
 export function statusChips(s: Statuses): StatusChip[] {
-  const table = game.statuses ?? [];
   return (Object.keys(s) as (keyof Statuses)[]).flatMap((k) => {
     const n = s[k];
     if (n <= 0) return [];
-    const def = table.find((d) => d.id === k);
     // How its count is drawn, as the game's words say it (Words.statusCounts): a state on or off by its glyph alone.
     const shown = game.words?.statusCounts?.[k];
-    return [{ glyph: k, n, tip: def === undefined ? k : (STATUS_LINE[def.behaviour] ?? def.name), ...(shown === undefined ? {} : { shown }) }];
+    return [{ glyph: k, n, tip: saysOf(k), ...(shown === undefined ? {} : { shown }) }];
   });
 }
+
+/** The field a count's number is known by on the page and in the facts (counts.tsx, facts.tsx `truth`). */
+export const countField = (id: string): string => `count:${id}`;
+
+/** A foe's share of the counts the game's rule keeps on each foe, as marks for its plate. */
+export const countChips = (counts: readonly Count[], foe: number): StatusChip[] =>
+  counts.flatMap((c) => {
+    const n = typeof c.n === "number" ? undefined : c.n[foe];
+    return n === undefined || n === 0 ? [] : [{ glyph: c.id in glyphs ? c.id : "act", n, title: c.name, tip: c.says }];
+  });
 
 /** A status's name for a tooltip. */
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
@@ -169,9 +175,12 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
     case "mend":
       return { glyph: "health", n: p.amount, times: 1, tip: said(p.who === "self" ? `mends ${p.amount}` : `mends ${p.name} ${p.amount}`) };
     case "junk":
-      return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your ${p.to === "discard" ? "discard pile" : "draw pile"}`) };
+      return { glyph: "junk", n: null, times: 1, tip: said(`puts ${p.name} into your ${p.to === "discard" ? "discard pile" : "draw pile"}`) };
     case "card":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
+    case "mech":
+      // A word of the game's own rule: its number stands on the chip, since a player weighs it as they weigh a hit.
+      return { glyph: wordGlyph(p.ev, p.by), n: p.n === 0 ? null : p.n, times: 1, tip: said(p.text) };
     default:
       // A part of the chassis's first game (a rival's meter, a story flag): the engine's sentence for the whole intent.
       return { glyph: "act", n: null, times: 1, tip: i.text };
@@ -192,19 +201,22 @@ export function intentOf(i: IntentView | null, hidden: boolean): Intent | null {
 /** The presented numbers of a figure, else the observation's. */
 type Presented = NonNullable<View["encounter"]>;
 
-export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number): PlateModel {
-  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null };
+/** The hero's plate. On his turn (`turn`) its bar is striped over the health that ending the turn now would cost him, and pointing at it says the number. */
+export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn = false): PlateModel {
+  const loses = Math.min(hp, enc.incoming.afterBlock);
+  const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? "If you end the turn now you die." : `If you end the turn now you have ${hp - loses}.`;
+  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, ...(turn ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(turn && loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
 /**
  * A foe's plate: its numbers, and its tooltip's line in the game's words, its health and its next move (ask
  * T7-plate-tip: a plate's tooltip said its health alone, where the foe's own hover said its moves).
  */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean): PlateModel {
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, counts: readonly Count[] = []): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : ` Next: ${e.intent.text}.`;
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: statusChips(p?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}` };
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses: [...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid)], intent: intentOf(e.intent, hidden), tip: `Health ${hp} of ${e.maxHp}.${next}` };
 }
 
 /**
@@ -217,11 +229,11 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
   return {
     uid,
     title: word !== null ? cardLabel(c) : `${c.name}${"+".repeat(Math.max(0, plus - 1))}`,
-    text: c.text,
+    text: spokenText(c.card, plus > 0 ? 1 : 0, c.text),
     kind: c.type,
     rarity: c.rarity,
     art: null,
-    glyph: c.type === "attack" ? "hit" : c.type === "junk" ? "junk" : "guard",
+    glyph: glyphOf(c.card, plus > 0 ? 1 : 0),
     cost: c.cost,
     upgraded: plus > 0,
   };

@@ -166,7 +166,7 @@ function Guide(props: { readonly page: PageKind; readonly covered: boolean; read
   } catch {
     return null;
   }
-  return <Bubble key={step.id} id={step.id} at={step.at} clear={step.clear} words={words} phone={phone} onSkip={() => set("done")} />;
+  return <Bubble key={step.id} id={step.id} at={step.at} clear={step.clear} by={step.by} words={words} phone={phone} onSkip={() => set("done")} />;
 }
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -199,9 +199,11 @@ export function guidePlace(t: Box, size: { readonly w: number; readonly h: numbe
   };
   const over = (at: { readonly x: number; readonly y: number }, what: readonly Box[]): number => what.reduce((n, c) => n + overlap({ ...at, w: size.w, h: size.h }, c), 0);
   const beside = placeTip(t, size, room, [t, ...about, ...controls]);
-  if (fits(beside) && over(beside, about) === 0 && over(beside, controls) === 0) return beside;
   const cx = t.x + t.w / 2;
   const cy = t.y + t.h / 2;
+  // Beside a target wider than the box (a whole hand), only at its middle: at its end the words stand by something else.
+  const byIt = t.w <= size.w || (beside.x <= cx && cx <= beside.x + size.w);
+  if (byIt && fits(beside) && over(beside, about) === 0 && over(beside, controls) === 0) return beside;
   let best: { readonly x: number; readonly y: number } | null = null;
   let least: readonly [number, number, number] = [Infinity, Infinity, Infinity];
   const xMax = Math.max(0, room.w - size.w);
@@ -245,8 +247,10 @@ function drawn(box: HTMLElement, scale: number, what: string, is: (el: HTMLEleme
 }
 
 /** The guide's words beside what they point at, never over it, what they speak about or a live control; a ring round it; Skip. */
-function Bubble(props: { readonly id: string; readonly at: string; readonly clear: string | undefined; readonly words: string; readonly phone: boolean; readonly onSkip: () => void }) {
+function Bubble(props: { readonly id: string; readonly at: string; readonly clear: string | undefined; readonly by: string | undefined; readonly words: string; readonly phone: boolean; readonly onSkip: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Said aloud by somebody, it is as big as a spoken line (ui/Caption.tsx).
+  const spoken = props.by !== undefined;
   const [place, setPlace] = useState<{ readonly target: Box; readonly x: number; readonly y: number } | null>(null);
   const measure = () => {
     const el = ref.current;
@@ -279,9 +283,16 @@ function Bubble(props: { readonly id: string; readonly at: string; readonly clea
         data-guide-step={props.id}
         role="status"
         className="tip"
-        style={{ position: "absolute", left: place?.x ?? 0, top: place?.y ?? 0, visibility: place === null ? "hidden" : "visible", maxWidth: 260, padding: "8px 10px", zIndex: "calc(var(--z-flight) + 5)", pointerEvents: "none", display: "flex", alignItems: "center", gap: 8, border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius)", boxShadow: "var(--shadow-hard)", textTransform: "none" }}
+        style={{ position: "absolute", left: place?.x ?? 0, top: place?.y ?? 0, visibility: place === null ? "hidden" : "visible", maxWidth: spoken && !props.phone ? 360 : 260, padding: "8px 10px", zIndex: "calc(var(--z-flight) + 5)", pointerEvents: "none", display: "flex", alignItems: "center", gap: 8, border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius)", boxShadow: "var(--shadow-hard)", textTransform: "none" }}
       >
-        <span style={{ fontSize: props.phone ? 13 : "var(--fs-md)", lineHeight: 1.3 }}>{props.words}</span>
+        <span style={{ fontSize: props.phone ? 13 : spoken ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1.3 }}>
+          {spoken && (
+            <span className="display" data-guide-by="" style={{ display: "block", fontSize: props.phone ? 11 : "var(--fs-sm)", opacity: 0.85 }}>
+              {props.by}
+            </span>
+          )}
+          {props.words}
+        </span>
         <button type="button" data-guide-skip="" onClick={props.onSkip} style={{ pointerEvents: "auto", flex: "none", minHeight: props.phone ? 44 : 28, minWidth: props.phone ? 44 : 0, padding: "0 8px" }}>
           {GUIDE_WORDS.skip.toUpperCase()}
         </button>

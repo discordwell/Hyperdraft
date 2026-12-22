@@ -122,14 +122,13 @@ def load_deck(card_registry: dict, deck: Deck) -> list:
     cards = []
     missing = []
 
-    from src.cards.set_registry import get_cards_in_set, get_sets_for_card
-
     for entry in deck.mainboard:
         card_def = None
         domain = (entry.domain or "").strip()
 
         if domain and domain.upper() != "MTG":
             # Domain is a set code for now (custom sets, or optionally a specific MTG set).
+            from src.cards.set_registry import get_cards_in_set
             domain_cards = get_cards_in_set(domain)
             card_def = domain_cards.get(entry.card_name) if domain_cards else None
         else:
@@ -143,6 +142,7 @@ def load_deck(card_registry: dict, deck: Deck) -> list:
         # defs are name-compatible by construction and the caller didn't
         # disambiguate.
         if card_def is None and not domain:
+            from src.cards.set_registry import get_cards_in_set, get_sets_for_card
             set_codes = get_sets_for_card(entry.card_name)
             for code in set_codes:
                 domain_cards = get_cards_in_set(code)

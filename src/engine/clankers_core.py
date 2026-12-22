@@ -1,0 +1,1118 @@
+"""The rules of Clankers.
+
+Two workshops build robots and send them at each other. A robot is a chassis with parts welded on it, one over
+the other: ``Robot.parts`` is in weld order, so the last one is the outermost.
+
+Before the first turn each side may put cards of its hand back under its deck, once, and draws as many.
+
+A turn. Your robots are ready again, your compute is filled (one more each turn of the match, up to ten) and your
+hand is filled to six. Then, in any order: build a chassis, weld a part from your hand or from the yard onto a robot
+of yours with a free mount, run a program, set up a machine, use what your robots can do, and once a turn attack.
+
+- **A robot rests the turn it is built.** It cannot attack that turn. A part works at once.
+- **A hit goes from the outside in**: the outermost part takes it first, the chassis last. A part with no body left
+  comes off; a robot whose chassis has none left breaks. Damage stays.
+- **What is left of an attack goes on into the workshop**, blocked or not.
+- **What comes off lies in the yard**, between the two workshops, as good as new. Either side may weld it on its own
+  turn for one compute.
+
+An attack: the robots sent are exhausted; the other side puts at most one ready robot in the way of each; each pair
+hits at the same moment. From turn ``OVERTIME`` on, whoever starts a turn loses workshop, more each time.
+
+How it is written. ``State`` is plain values and ``clone`` copies it in microseconds, so a bot can try thousands of
+lines. A card is a ``Card``: its numbers, its words, and a few small functions by moment (``on``) in
+``src/cards/clankers/CLAN/data``. ``moves`` lists what the seat to move may do as plain tuples, ``refused`` what it
+may not and why, ``do`` makes one move, ``label`` says it in words. Nothing here is random after the deal.
+
+A question a card asks ("take a part from the yard") is an ``Ask`` in ``State.asks``: the game waits for ``pick``.
+"""
+from __future__ import annotations
+
+import importlib
+from dataclasses import dataclass, field
+from random import Random
+from typing import Any, Callable, Iterator, NamedTuple, Optional
+
+WORKSHOP = 40
+HAND = 6
+DECK = 40
+COMPUTE_BASE, COMPUTE_CAP = 2, 10
+YARD_PRICE = 1
+DRONE_ALONE = 1  # what a drone costs more when it is built alone
+OVERTIME, OVERTIME_STEP = 25, 3
+
+CORE, CHASSIS, WEAPON, ARMOUR, GADGET, PROGRAM, MACHINE = (
+    "core", "chassis", "weapon", "armour", "gadget", "program", "machine")
+PARTS = (WEAPON, ARMOUR, GADGET)
+SEATS = ("p1", "p2")
+
+
+# ---------------------------------------------------------------- cards
+@dataclass(frozen=True, eq=False)
+class Card:
+    """A card's numbers and words. ``on`` holds what it does, by moment (see ``fire``)."""
+
+    name: str
+    kind: str
+    ai: str
+    cost: int = 0
+    power: int = 0
+    body: int = 0
+    mounts: int = 0  # a chassis: how much it can carry
+    size: int = 1  # a part: the mounts it takes
+    text: str = ""
+    drone: bool = False  # a part that may also be built alone, and climbs on and off a robot
+    needle: bool = False  # its robot hits the chassis first
+    hard: int = 0  # every hit on its robot is this much smaller
+    stops: bool = False  # what is left of a hit it takes goes no further
+    keeps: str = "yard"  # where it goes when it comes off: "yard" or "gone"
+    vigil: bool = False  # its robot attacks without being exhausted
+    quick: bool = False  # its robot may attack the turn it was built
+    rooted: bool = False  # it cannot attack
+    on: dict[str, Callable] = field(default_factory=dict)
+    acts: tuple["Act", ...] = ()
+    needs: Optional[Callable] = None  # a program: (state, seat) -> its targets, a list of ids; None when it has none
+
+    def __reduce__(self):
+        return card, (self.name,)
+
+
+class Act(NamedTuple):
+    """Something a robot, part or machine can be told to do, once a turn."""
+
+    words: str
+    do: Callable  # (state, seat, robot, piece, target)
+    cost: int = 0
+    exhaust: bool = False
+    targets: Optional[Callable] = None  # (state, seat, robot, piece) -> ids
+    price: Optional[Callable] = None  # (state, seat, target) -> what it costs beside ``cost``
+
+
+def says(c: Card) -> str:
+    """All a card's words: its text, then what it can be told to do."""
+    out = [c.text] if c.text else []
+    for a in c.acts:
+        price = ", for what it costs" if a.price else f", for {a.cost}" if a.cost else ""
+        out.append(f"Once a turn{price}: {a.words[0].lower()}{a.words[1:]}.")
+    return " ".join(out)
+
+
+class Ask(NamedTuple):
+    seat: int
+    key: str  # in ASKS
+    by: str  # the card that asks
+    ctx: tuple = ()
+
+
+class Asking(NamedTuple):
+    words: str
+    options: Callable  # (state, ask) -> [(option id, label)]
+    do: Callable  # (state, ask, option id)
+
+
+ASKS: dict[str, Asking] = {}
+MODULES = tuple(f"src.cards.clankers.CLAN.data.{m}" for m in ("forge", "ethos", "mirth", "bulwark"))
+_CARDS: dict[str, Card] = {}
+DECKS: dict[str, "DeckList"] = {}
+
+
+@dataclass(frozen=True)
+class DeckList:
+    id: str
+    name: str
+    core: str
+    line: str
+    face: str  # the card whose painting stands for it
+    cards: tuple[str, ...]
+
+
+def catalog() -> dict[str, Card]:
+    if not _CARDS:
+        for module in MODULES:
+            mod = importlib.import_module(module)
+            for c in mod.CARDS:
+                if c.name in _CARDS:
+                    raise ValueError(f"two cards are named {c.name}")
+                _CARDS[c.name] = c
+            for d in mod.DECKS:
+                DECKS[d.id] = d
+    return _CARDS
+
+
+def card(name: str) -> Card:
+    return catalog()[name]
+
+
+def decks() -> dict[str, DeckList]:
+    catalog()
+    return DECKS
+
+
+# ---------------------------------------------------------------- the state
+class Piece:
+    """A part, on a robot or in the yard."""
+
+    __slots__ = ("id", "card", "dmg", "plus", "extra", "used")
+
+    def __init__(self, id: str, card: Card):
+        self.id, self.card = id, card
+        self.dmg = self.plus = self.extra = 0
+        self.used = False
+
+    def copy(self) -> "Piece":
+        p = Piece.__new__(Piece)
+        p.id, p.card, p.dmg, p.plus, p.extra, p.used = self.id, self.card, self.dmg, self.plus, self.extra, self.used
+        return p
+
+    @property
+    def body(self) -> int:
+        return self.card.body + self.extra - self.dmg
+
+
+class Robot:
+    """A chassis on the floor, or a drone built alone, with its parts from the inside out."""
+
+    __slots__ = ("id", "card", "dmg", "plus", "extra", "parts", "ready", "fresh", "quick", "turn", "stuck", "used", "hits")
+
+    def __init__(self, id: str, card: Card):
+        self.id, self.card = id, card
+        self.dmg = self.plus = self.extra = self.turn = self.hits = 0  # turn: power until the end of the turn
+        self.parts: list[Piece] = []
+        self.ready, self.fresh, self.quick, self.stuck, self.used = True, True, False, False, False
+
+    def copy(self) -> "Robot":
+        r = Robot.__new__(Robot)
+        r.id, r.card, r.dmg, r.plus, r.extra, r.turn, r.hits = (
+            self.id, self.card, self.dmg, self.plus, self.extra, self.turn, self.hits)
+        r.parts = [p.copy() for p in self.parts]
+        r.ready, r.fresh, r.quick, r.stuck, r.used = self.ready, self.fresh, self.quick, self.stuck, self.used
+        return r
+
+    @property
+    def body(self) -> int:
+        """The chassis's own."""
+        return self.card.body + self.extra - self.dmg
+
+
+class Seat:
+    __slots__ = ("core", "life", "compute", "hand", "lib", "spent", "floor", "machines", "programs", "built", "welded",
+                 "bonus", "known")
+
+    def __init__(self, core: Card):
+        self.core, self.life, self.compute = core, WORKSHOP, 0
+        self.hand: list[str] = []
+        self.lib: list[str] = []  # the top is last
+        self.spent: list[str] = []  # programs run, by id
+        self.floor: list[Robot] = []
+        self.machines: list[Piece] = []
+        self.programs = self.built = self.welded = 0  # this turn's
+        self.bonus = 0  # more compute at the start of the next turn
+        self.known: frozenset[str] = frozenset()  # cards in this hand the other side has seen
+
+    def copy(self) -> "Seat":
+        s = Seat.__new__(Seat)
+        s.core, s.life, s.compute = self.core, self.life, self.compute
+        s.hand, s.lib, s.spent = self.hand[:], self.lib[:], self.spent[:]
+        s.floor, s.machines = [r.copy() for r in self.floor], [m.copy() for m in self.machines]
+        s.programs, s.built, s.welded, s.bonus = self.programs, self.built, self.welded, self.bonus
+        s.known = self.known
+        return s
+
+
+class State:
+    __slots__ = ("seats", "names", "yard", "turn", "active", "phase", "sent", "blocks", "fought", "asks", "off", "winner",
+                 "cause", "next_id", "log", "seen")
+
+    def __init__(self) -> None:
+        self.seats: list[Seat] = []
+        self.names: dict[str, Card] = {}  # what each dealt card is; shared by copies until a redeal
+        self.yard: list[Piece] = []
+        self.turn, self.active, self.phase = 0, 0, "mulligan"  # mulligan, main, block, ending, over
+        self.sent: list[str] = []  # robots sent to attack, in lane order
+        self.blocks: dict[str, str] = {}  # attacker -> blocker
+        self.fought = False
+        self.asks: list[Ask] = []
+        self.off: list[tuple] = []  # came off and not yet dealt with: (piece, seat, robot, the robot that did it)
+        self.winner: Optional[int] = None
+        self.cause = ""
+        self.next_id = 1
+        self.log: Optional[list[dict]] = []  # what this move did, in order; None in a bot's copies
+        self.seen = [0, 0]  # how many cards each seat has turned up
+
+    def __getstate__(self):
+        return {k: getattr(self, k) for k in self.__slots__}
+
+    def __setstate__(self, values):
+        for k, v in values.items():
+            setattr(self, k, v)
+
+
+def clone(s: State) -> State:
+    """A copy to try things in: it keeps no log."""
+    c = State.__new__(State)
+    c.seats = [s.seats[0].copy(), s.seats[1].copy()]
+    c.names = s.names
+    c.yard = [p.copy() for p in s.yard]
+    c.turn, c.active, c.phase = s.turn, s.active, s.phase
+    c.sent, c.blocks, c.fought = s.sent[:], dict(s.blocks), s.fought
+    c.asks, c.off = s.asks[:], []
+    c.winner, c.cause, c.next_id, c.log, c.seen = s.winner, s.cause, s.next_id, None, s.seen[:]
+    return c
+
+
+def note(s: State, what: str, **more: Any) -> None:
+    if s.log is not None:
+        s.log.append({"what": what, **more})
+
+
+def new_id(s: State) -> str:
+    s.next_id += 1
+    return f"c{s.next_id - 1}"
+
+
+def new_game(seed: int, first: str, second: str) -> State:
+    """Two decks by id, shuffled and dealt; ``first`` starts."""
+    rng, s, lists = Random(seed), State(), decks()
+    for deck in (lists[first], lists[second]):
+        if len(deck.cards) != DECK:
+            raise ValueError(f"{deck.id} holds {len(deck.cards)} cards, not {DECK}")
+        seat = Seat(card(deck.core))
+        for name in deck.cards:
+            seat.lib.append(new_id(s))
+            s.names[seat.lib[-1]] = card(name)
+        rng.shuffle(seat.lib)
+        s.seats.append(seat)
+    draw(s, 0, HAND)
+    draw(s, 1, HAND)
+    return s
+
+
+# ---------------------------------------------------------------- reading
+def robots(s: State) -> Iterator[tuple[int, Robot]]:
+    for i in (0, 1):
+        for r in s.seats[i].floor:
+            yield i, r
+
+
+def find(s: State, rid: str) -> tuple[int, Robot]:
+    for i in (0, 1):
+        for r in s.seats[i].floor:
+            if r.id == rid:
+                return i, r
+    raise KeyError(rid)
+
+
+def has(s: State, rid: str) -> bool:
+    return any(r.id == rid for _, r in robots(s))
+
+
+def sources(s: State, i: int) -> list[tuple[Card, Optional[Robot], Optional[Piece]]]:
+    """Every card of a seat that may do something: its core, its machines, its robots from the inside out."""
+    seat = s.seats[i]
+    out: list = [(seat.core, None, None)]
+    for m in seat.machines:
+        out.append((m.card, None, m))
+    for r in seat.floor:
+        out.append((r.card, r, None))
+        for p in r.parts:
+            out.append((p.card, r, p))
+    return out
+
+
+def _auras(s: State, i: int) -> list[tuple[Callable, Optional[Robot]]]:
+    return [(c.on["aura"], r) for c, r, _ in sources(s, i) if "aura" in c.on]
+
+
+def _power(s: State, i: int, r: Robot, auras: list) -> int:
+    n = r.card.power + r.plus + r.turn
+    own = r.card.on.get("power")
+    if own:
+        n += own(s, i, r, None)
+    for p in r.parts:
+        n += p.card.power + p.plus
+        own = p.card.on.get("power")
+        if own:
+            n += own(s, i, r, p)
+    for aura, holder in auras:
+        n += aura(s, i, holder, r)
+    return n if n > 0 else 0
+
+
+def power(s: State, i: int, r: Robot) -> int:
+    return _power(s, i, r, _auras(s, i))
+
+
+def powers(s: State, i: int) -> list[int]:
+    """The power of every robot on a seat's floor, in floor order."""
+    auras = _auras(s, i)
+    return [_power(s, i, r, auras) for r in s.seats[i].floor]
+
+
+def body(r: Robot) -> int:
+    """All that stands between a hit and the workshop: every layer, chassis included."""
+    n = r.card.body + r.extra - r.dmg
+    for p in r.parts:
+        n += p.card.body + p.extra - p.dmg
+    return n
+
+
+def mounts(r: Robot) -> int:
+    n = r.card.mounts
+    for p in r.parts:
+        if p.card.on.get("mounts"):
+            n += p.card.on["mounts"]
+    return n
+
+
+def free_mounts(r: Robot) -> int:
+    return mounts(r) - sum(p.card.size for p in r.parts)
+
+
+def flag(r: Robot, name: str) -> bool:
+    return bool(getattr(r.card, name)) or any(getattr(p.card, name) for p in r.parts)
+
+
+def shut(r: Robot) -> Optional[str]:
+    """The part on it that keeps it from attacking and blocking, by name."""
+    return r.parts[-1].card.name if r.parts and r.parts[-1].card.on.get("shuts") else None
+
+
+def why_no_attack(s: State, r: Robot) -> Optional[str]:
+    if not r.ready:
+        return "Exhausted"
+    if r.fresh and not r.quick and not flag(r, "quick"):
+        return "Built this turn"
+    if flag(r, "rooted"):
+        return "It cannot attack"
+    if shut(r):
+        return f"{shut(r)} is on it"
+    return None
+
+
+def can_block(s: State, i: int, b: Robot, a: Robot) -> bool:
+    """Whether ``b`` of seat ``i`` may stand in the way of ``a``."""
+    if not b.ready and not flag_on(b, "always_blocks") or shut(b):
+        return False
+    for c in (a.card, *(p.card for p in a.parts)):
+        dodge = c.on.get("dodges")
+        if dodge and dodge(s, a, b):
+            return False
+    return True
+
+
+def flag_on(r: Robot, key: str) -> bool:
+    return key in r.card.on or any(key in p.card.on for p in r.parts)
+
+
+def price(s: State, i: int, c: Card, r: Optional[Robot] = None, *, yard: bool = False, alone: bool = False) -> int:
+    """What a card costs now; a part's price is for welding it on ``r``, a drone's ``alone`` for building it."""
+    n = YARD_PRICE if yard else c.cost + (DRONE_ALONE if alone and c.drone else 0)
+    own = c.on.get("price")
+    if own and not yard:
+        n += own(s, i)
+    for src, holder, _ in sources(s, i):
+        cut = src.on.get("prices")
+        if cut:
+            n += cut(s, i, holder, c, r, yard)
+    return n if n > 0 else 0
+
+
+# ---------------------------------------------------------------- what cards do
+def fire(s: State, i: int, moment: str, **more: Any) -> None:
+    """Tell every card of a seat that a moment has come. A card's function is (state, seat, robot, piece, **more).
+
+    To the whole seat: ``start`` and ``end`` of its turn, ``program`` (it ran one), ``built`` (it built a robot),
+    ``ally_breaks``, and ``part_off`` (a part came off any robot). To the cards of one robot (``fire_on``):
+    ``welded_here``, ``attacks``, ``blocks``, ``clashes`` (it traded hits), ``through`` (n went on into the workshop),
+    ``wins`` (the robot it fought broke and it stands). To the card itself: ``build``, ``weld``, ``comes_off``,
+    ``run``. Read, not told: ``power``, ``aura``, ``price``, ``prices``, ``mounts``, ``shuts``, ``dodges``,
+    ``always_blocks``, ``cuts``, ``ignores_first``, ``takes_parts``, ``keeps_parts``, ``doubles``, ``twice``, ``cap``,
+    ``guards``."""
+    for c, r, p in sources(s, i):
+        fn = c.on.get(moment)
+        if fn:
+            fn(s, i, r, p, **more)
+
+
+def fire_on(s: State, i: int, r: Robot, moment: str, **more: Any) -> None:
+    fn = r.card.on.get(moment)
+    if fn:
+        fn(s, i, r, None, **more)
+    for p in list(r.parts):
+        fn = p.card.on.get(moment)
+        if fn:
+            fn(s, i, r, p, **more)
+
+
+def draw(s: State, i: int, n: int) -> int:
+    seat = s.seats[i]
+    got = 0
+    while got < n and seat.lib:
+        seat.hand.append(seat.lib.pop())
+        got += 1
+    s.seen[i] += got
+    if got:
+        note(s, "draw", seat=SEATS[i], n=got)
+    return got
+
+
+def ask(s: State, i: int, key: str, by: str, *ctx: Any) -> None:
+    """Have the seat choose, once what is happening has happened."""
+    s.asks.append(Ask(i, key, by, tuple(ctx)))
+
+
+def build(s: State, i: int, c: Card, rid: Optional[str] = None) -> Robot:
+    """Put a new robot on a seat's floor."""
+    seat = s.seats[i]
+    r = Robot(rid or new_id(s), c)
+    r.quick = c.drone
+    seat.floor.append(r)
+    seat.built += 1
+    note(s, "build", robot=r.id, seat=SEATS[i])
+    fn = c.on.get("build")
+    if fn:
+        fn(s, i, r, None)
+    fire(s, i, "built", new=r)
+    return r
+
+
+def weld(s: State, i: int, r: Robot, p: Piece) -> None:
+    """Weld a part over everything on the robot."""
+    p.dmg = 0
+    r.parts.append(p)
+    s.seats[i].welded += 1
+    note(s, "weld", robot=r.id, part=p.id, seat=SEATS[i])
+    fn = p.card.on.get("weld")
+    if fn:
+        fn(s, i, r, p)
+    fire_on(s, i, r, "welded_here", new=p)
+
+
+def to_yard(s: State, p: Piece) -> None:
+    p.dmg = p.plus = p.extra = 0
+    p.used = False
+    s.yard.append(p)
+
+
+def lift(s: State, i: int, r: Robot, p: Piece) -> None:
+    """A part leaves its robot as it is, to be put on another one."""
+    r.parts.remove(p)
+    note(s, "lifted", robot=r.id, part=p.id, seat=SEATS[i])
+
+
+def fresh(p: Piece) -> Piece:
+    return Piece(p.id, p.card)
+
+
+def to_hand(s: State, i: int, p: Piece) -> None:
+    """A part from the open into a hand: the other side knows it is there."""
+    s.names = {**s.names, p.id: p.card}
+    s.seats[i].hand.append(p.id)
+    s.seats[i].known |= {p.id}
+    note(s, "to hand", card=p.id, seat=SEATS[i])
+
+
+def strike(s: State, i: int, r: Robot, n: int, by: Optional[tuple[int, Robot]] = None, *, needle: bool = False) -> int:
+    """A hit of ``n`` on robot ``r`` of seat ``i``, from the outside in (a needle: the chassis alone). Returns what is
+    left of it. ``by``: the seat and robot that dealt it. What comes off waits in ``s.off`` for ``settle``."""
+    if n <= 0:
+        return 0
+    came = n
+    r.hits += 1
+    if r.hits == 1 and flag_on(r, "ignores_first"):
+        n = 0
+    else:
+        n = max(0, n - r.card.hard - sum(p.card.hard for p in r.parts))
+    while r.parts and n > 0 and not needle:
+        p = r.parts[-1]
+        have = p.body
+        if n < have:
+            p.dmg += n
+            n = 0
+            break
+        n -= have
+        r.parts.pop()
+        s.off.append((p, i, r, by))
+        note(s, "off", robot=r.id, part=p.id)
+        if p.card.stops:
+            n = 0
+    if n > 0:
+        took = min(n, r.body)
+        r.dmg += took
+        n -= took
+    note(s, "hit", robot=r.id, amount=came, left=n)
+    return n
+
+
+def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None) -> None:
+    """A workshop loses ``n``. ``by``: the robot that got through to it."""
+    if n > 0:
+        s.seats[i].life -= n
+        s.cause = cause
+        note(s, "workshop", seat=SEATS[i], amount=n, by=by)
+
+
+def repair(s: State, r: Robot, n: int = 99) -> int:
+    """Take up to ``n`` damage off a robot, the outermost layer first."""
+    done = 0
+    for x in [*reversed(r.parts), r]:
+        k = min(n - done, x.dmg)
+        x.dmg -= k
+        done += k
+    if done:
+        note(s, "repair", robot=r.id, amount=done)
+    return done
+
+
+def take_off(s: State, i: int, r: Robot, p: Piece) -> Piece:
+    """Lift a part off a robot, from any layer. The caller says where it goes."""
+    r.parts.remove(p)
+    note(s, "off", robot=r.id, part=p.id)
+    return fresh(p)
+
+
+def settle(s: State) -> None:
+    """Break what is broken, let what came off land, and see whether a workshop is down."""
+    while True:
+        broken = [(i, r) for i, r in robots(s) if r.body <= 0]
+        off, s.off = s.off, []
+        if not broken and not off:
+            break
+        for i, r in broken:
+            s.seats[i].floor.remove(r)
+            if r.id in s.sent:
+                s.sent.remove(r.id)
+            off += [(p, i, r, None) for p in r.parts]
+            r.parts = []
+            note(s, "breaks", robot=r.id, seat=SEATS[i])
+            if r.card.kind != CHASSIS:  # a drone that stood alone is a part again
+                off.append((Piece(r.id, r.card), i, r, None))
+        for p, i, r, by in off:
+            fn = p.card.on.get("comes_off")
+            if fn:
+                fn(s, i, r, p, by=by)
+            if by is not None and flag_on(by[1], "takes_parts"):
+                to_hand(s, by[0], fresh(p))
+            elif "keeps_parts" in r.card.on and p.id != r.id and p.card.keeps == "yard":
+                to_hand(s, i, fresh(p))
+            elif p.card.keeps == "yard":
+                to_yard(s, p)
+            if p.id != r.id:
+                for j in (0, 1):
+                    fire(s, j, "part_off", gone=p)
+        for i, r in broken:
+            fire(s, i, "ally_breaks", gone=r)
+    down = [i for i in (0, 1) if s.seats[i].life <= 0]
+    if down and s.phase != "over":
+        s.phase, s.asks = "over", []
+        s.winner = None if len(down) == 2 else 1 - down[0]
+        note(s, "over")
+
+
+# ---------------------------------------------------------------- the fight
+def _read(s: State, i: int, key: str) -> list[Any]:
+    """What the cards of a seat say under ``key``."""
+    return [c.on[key] for c, _, _ in sources(s, i) if key in c.on]
+
+
+def _cards(r: Robot) -> list[Card]:
+    return [r.card, *(p.card for p in r.parts)]
+
+
+def resolve_fight(s: State) -> None:
+    """Every pair hits at the same moment; what is left of an attack goes on into the workshop."""
+    a, d = s.active, 1 - s.active
+    pairs = []
+    for x in s.sent:
+        r = find(s, x)[1]
+        b = find(s, s.blocks[x])[1] if x in s.blocks else None
+        pairs.append((r, b, power(s, a, r), power(s, d, b) if b else 0, _cards(r)))
+    cap = min(_read(s, d, "cap"), default=None)
+    went = []
+    for r, b, hit, back, cards in pairs:
+        left = hit
+        if b is not None:
+            note(s, "clash", attacker=r.id, blocker=b.id, hit=hit, back=back)
+            theirs = _cards(b)
+            if b.parts and any("cuts" in c.on for c in cards):
+                p = b.parts.pop()
+                s.off.append((p, d, b, (a, r)))
+                note(s, "off", robot=b.id, part=p.id)
+            left = strike(s, d, b, hit, (a, r), needle=any(c.needle for c in cards))
+            if r.parts and any("cuts" in c.on for c in theirs):
+                p = r.parts.pop()
+                s.off.append((p, a, r, (d, b)))
+                note(s, "off", robot=r.id, part=p.id)
+            strike(s, a, r, back, (d, b), needle=any(c.needle for c in theirs))
+            for c in cards:
+                if "clashes" in c.on:
+                    c.on["clashes"](s, a, r, None, other=b)
+            for c in theirs:
+                if "clashes" in c.on:
+                    c.on["clashes"](s, d, b, None, other=r)
+        for c in cards:
+            left *= c.on.get("doubles", 1)
+        if cap is not None:
+            left = min(left, cap)
+        if left > 0:
+            hurt(s, d, left, r.card.name, r.id)
+            went.append((r, left, cards))
+    for r, left, cards in went:
+        for c in cards:
+            if "through" in c.on:
+                c.on["through"](s, a, r, None, n=left)
+    s.sent, s.blocks, s.fought, s.phase = [], {}, True, "main"
+    settle(s)
+    for r, b, *_ in pairs:
+        if b is not None and s.phase != "over" and has(s, r.id) != has(s, b.id):
+            i, won = (a, r) if has(s, r.id) else (d, b)
+            fire_on(s, i, won, "wins")
+
+
+def fight(s: State) -> None:
+    a, d = s.active, 1 - s.active
+    note(s, "attack", robots=list(s.sent))
+    for x in s.sent:
+        r = find(s, x)[1]
+        if not flag(r, "vigil"):
+            r.ready = False
+    for x in list(s.sent):
+        if has(s, x):
+            fire_on(s, a, find(s, x)[1], "attacks")
+    guards = sum(_read(s, d, "guards"))
+    if guards:
+        for x in list(s.sent):
+            strike(s, a, find(s, x)[1], guards)
+        settle(s)
+    s.sent = [x for x in s.sent if has(s, x)]
+    if s.phase == "over":
+        return
+    if not s.sent:
+        s.fought = True
+        return
+    if any(can_block(s, d, b, find(s, x)[1]) for x in s.sent for b in s.seats[d].floor):
+        s.phase = "block"
+    else:
+        resolve_fight(s)
+
+
+def forecast(s: State) -> State:
+    """The attack under way, fought out in a copy with the blocks as they stand now. Its log says what happened."""
+    c = clone(s)
+    c.log = []
+    if c.phase == "main" and c.sent:
+        fight(c)
+    if c.phase == "block":
+        hold(c)
+    return c
+
+
+def hold(s: State) -> None:
+    """The defender is done: its robots stand where they were put."""
+    d = 1 - s.active
+    for b in list(s.blocks.values()):
+        fire_on(s, d, find(s, b)[1], "blocks")
+    resolve_fight(s)
+
+
+# ---------------------------------------------------------------- turns
+def compute_on(turn: int) -> int:
+    """What a turn of the match gives: one more each turn of your own, and to the second seat one more in its first two."""
+    return min(COMPUTE_CAP, COMPUTE_BASE + (turn - 1) // 2 + (turn in (2, 4)))
+
+
+def overtime(turn: int) -> int:
+    """What whoever starts this turn of the match loses to the clock."""
+    return OVERTIME_STEP * ((turn - OVERTIME) // 2 + 1) if turn >= OVERTIME else 0
+
+
+def start_turn(s: State) -> None:
+    s.turn += 1
+    s.active = (s.turn - 1) % 2
+    s.fought, s.sent, s.blocks = False, [], {}
+    i = s.active
+    seat = s.seats[i]
+    for _, r in robots(s):
+        r.hits = 0
+    for r in seat.floor:
+        r.ready, r.stuck = not r.stuck, False
+        r.fresh = r.quick = r.used = False
+        for p in r.parts:
+            p.used = False
+    for m in seat.machines:
+        m.used = False
+    seat.compute = compute_on(s.turn) + seat.bonus
+    seat.bonus = seat.programs = seat.built = seat.welded = 0
+    note(s, "turn", seat=SEATS[i], turn=s.turn)
+    if s.turn >= OVERTIME:
+        hurt(s, i, overtime(s.turn), "overtime")
+        settle(s)
+    if s.phase == "over":
+        return
+    draw(s, i, HAND - len(seat.hand))
+    fire(s, i, "start")
+    settle(s)
+
+
+def end_turn(s: State) -> None:
+    fire(s, s.active, "end")
+    settle(s)
+    if s.phase == "over":
+        return
+    if s.asks:  # the turn ends once they are answered
+        s.phase = "ending"
+        return
+    _pass(s)
+
+
+def _pass(s: State) -> None:
+    for _, r in robots(s):
+        r.turn = 0
+    s.phase = "main"
+    start_turn(s)
+
+
+# ---------------------------------------------------------------- moves
+Move = tuple
+
+
+def to_move(s: State) -> Optional[tuple[int, str]]:
+    """The seat that must choose and what it is asked: "mulligan", "main", "block" or "choice"."""
+    if s.phase == "over":
+        return None
+    if s.asks:
+        return s.asks[0].seat, "choice"
+    return (1 - s.active, "block") if s.phase == "block" else (s.active, "mulligan" if s.phase == "mulligan" else "main")
+
+
+def in_hand(s: State, i: int) -> list[tuple[str, Card]]:
+    return [(x, s.names[x]) for x in s.seats[i].hand]
+
+
+def weld_targets(s: State, i: int, c: Card) -> list[tuple[int, Robot]]:
+    """The robots a part may be welded on: yours, or theirs when the card says so."""
+    side = 1 - i if c.on.get("shuts") else i
+    return [(side, r) for r in s.seats[side].floor if r.card.kind == CHASSIS and free_mounts(r) >= c.size]
+
+
+def moves(s: State) -> list[Move]:
+    """Everything the seat to move may do now."""
+    who = to_move(s)
+    if who is None:
+        return []
+    i, kind = who
+    seat = s.seats[i]
+    if kind == "choice":
+        q = s.asks[0]
+        return [("pick", o) for o, _ in ASKS[q.key].options(s, q)]
+    if kind == "mulligan":
+        return [("back under", x) for x in seat.hand] + [("keep",)]
+    if kind == "block":
+        out: list[Move] = []
+        free = [b for b in seat.floor if b.id not in s.blocks.values()]
+        for x in s.sent:
+            if x in s.blocks:
+                continue
+            a = find(s, x)[1]
+            out += [("block", b.id, x) for b in free if can_block(s, i, b, a)]
+        return out + [("hold",)]
+    out = []
+    for x, c in in_hand(s, i):
+        if c.kind == CHASSIS or c.drone:
+            if price(s, i, c, alone=True) <= seat.compute:
+                out.append(("build", x))
+        if c.kind in PARTS:
+            out += [("weld", x, r.id) for side, r in weld_targets(s, i, c) if price(s, i, c, r) <= seat.compute]
+        elif c.kind == PROGRAM and price(s, i, c) <= seat.compute:
+            out += [("run", x)] if c.needs is None else [("run", x, t) for t in c.needs(s, i)]
+        elif c.kind == MACHINE and price(s, i, c) <= seat.compute:
+            out.append(("set up", x))
+    for p in s.yard:
+        out += [("yard", p.id, r.id) for side, r in weld_targets(s, i, p.card)
+                if price(s, i, p.card, r, yard=True) <= seat.compute]
+    for r in seat.floor:
+        out += [("down", p.id) for p in r.parts if p.card.drone and not p.used]
+        if r.card.kind != CHASSIS and r.ready and not r.used:
+            out += [("climb", r.id, o.id) for o in seat.floor if o.card.kind == CHASSIS and free_mounts(o) >= r.card.size]
+    for c, r, p in sources(s, i):
+        for k, act in enumerate(c.acts):
+            if _act_refused(s, i, r, p, act) is None:
+                src = p.id if p is not None else r.id
+                out += [("act", src, str(k))] if act.targets is None else [
+                    ("act", src, str(k), t) for t in act.targets(s, i, r, p)]
+    if not s.fought:
+        out += [("send", r.id) for r in seat.floor if r.id not in s.sent and why_no_attack(s, r) is None]
+    out += [("back", x) for x in s.sent]
+    out.append(("fight",) if s.sent else ("end",))
+    return out
+
+
+def _act_refused(s: State, i: int, r: Optional[Robot], p: Optional[Piece], act: Act) -> Optional[str]:
+    if (p if p is not None else r).used:
+        return "Done this turn"
+    if act.exhaust and (r is None or not r.ready):
+        return "Its robot is exhausted"
+    if act.exhaust and r.id in s.sent:
+        return "It is sent to attack"
+    if act.cost > s.seats[i].compute:
+        return f"Costs {act.cost}, you have {s.seats[i].compute}"
+    if act.targets is not None and not act.targets(s, i, r, p):
+        return "Nothing to do it to"
+    return None
+
+
+def refused(s: State) -> list[tuple[Move, str]]:
+    """What the seat to move has but cannot use now, and why."""
+    who = to_move(s)
+    if who is None or who[1] != "main":
+        return []
+    i = who[0]
+    seat, out = s.seats[i], []
+
+    def dear(n: int) -> Optional[str]:
+        return f"Costs {n}, you have {seat.compute}" if n > seat.compute else None
+
+    for x, c in in_hand(s, i):
+        if c.kind == CHASSIS or c.drone or c.kind == MACHINE:
+            if dear(price(s, i, c, alone=True)):
+                out.append((("set up" if c.kind == MACHINE else "build", x), dear(price(s, i, c, alone=True))))
+        if c.kind in PARTS:
+            on = weld_targets(s, i, c)
+            cheap = [r for _, r in on if price(s, i, c, r) <= seat.compute]
+            if not on:
+                out.append((("weld", x), "No robot of theirs has a free mount" if c.on.get("shuts") else
+                            "No robot of yours has a free mount" if seat.floor else "You have no robot"))
+            elif not cheap:
+                out.append((("weld", x), dear(min(price(s, i, c, r) for _, r in on))))
+        elif c.kind == PROGRAM:
+            why = dear(price(s, i, c)) or (None if c.needs is None or c.needs(s, i) else "Nothing to run it on")
+            if why:
+                out.append((("run", x), why))
+    for p in s.yard:
+        on = weld_targets(s, i, p.card)
+        if not on:
+            out.append((("yard", p.id), "No robot has a free mount for it"))
+        elif all(price(s, i, p.card, r, yard=True) > seat.compute for _, r in on):
+            out.append((("yard", p.id), dear(price(s, i, p.card, on[0][1], yard=True))))
+    for c, r, p in sources(s, i):
+        for k, act in enumerate(c.acts):
+            why = _act_refused(s, i, r, p, act)
+            if why:
+                out.append((("act", p.id if p is not None else r.id, str(k)), why))
+    for r in seat.floor:
+        why = "You have attacked this turn" if s.fought else why_no_attack(s, r)
+        if why and r.id not in s.sent:
+            out.append((("send", r.id), why))
+    if s.sent:
+        out.append((("end",), "Attack first, or call them back"))
+    return out
+
+
+def do(s: State, m: Move) -> None:
+    """Make a move of ``moves``. Nothing is checked here: the port asks ``moves`` first."""
+    i = to_move(s)[0]
+    seat, kind = s.seats[i], m[0]
+    if kind in ("build", "set up", "run", "weld"):
+        x = m[1]
+        c = s.names[x]
+        r = find(s, m[2])[1] if kind == "weld" else None
+        seat.compute -= price(s, i, c, r, alone=kind == "build")
+        seat.hand.remove(x)
+        seat.known -= {x}
+        if kind == "build":
+            build(s, i, c, x)
+        elif kind == "weld":
+            weld(s, i, r, Piece(x, c))
+        elif kind == "set up":
+            seat.machines.append(Piece(x, c))
+            note(s, "set up", card=x)
+        else:
+            run(s, i, x, m[2] if len(m) > 2 else None)
+    elif kind == "yard":
+        p = next(p for p in s.yard if p.id == m[1])
+        r = find(s, m[2])[1]
+        seat.compute -= price(s, i, p.card, r, yard=True)
+        s.yard.remove(p)
+        weld(s, i, r, p)
+    elif kind == "climb":
+        rider, r = find(s, m[1])[1], find(s, m[2])[1]
+        seat.floor.remove(rider)
+        if rider.id in s.sent:
+            s.sent.remove(rider.id)
+        weld(s, i, r, Piece(rider.id, rider.card))
+        r.parts[-1].dmg, r.parts[-1].used = rider.dmg, True
+    elif kind == "down":
+        r, p = _holder(s, i, m[1])
+        lift(s, i, r, p)
+        alone = Robot(p.id, p.card)
+        alone.dmg, alone.plus, alone.extra, alone.fresh, alone.used = p.dmg, p.plus, p.extra, False, True
+        seat.floor.append(alone)
+    elif kind == "act":
+        r, p = _holder(s, i, m[1])
+        c = p.card if p is not None else r.card
+        act = c.acts[int(m[2])]
+        seat.compute -= act.cost + (act.price(s, i, m[3]) if act.price else 0)
+        (p if p is not None else r).used = True
+        if act.exhaust:
+            r.ready = False
+        note(s, "act", card=m[1])
+        act.do(s, i, r, p, m[3] if len(m) > 3 else None)
+    elif kind == "send":
+        s.sent.append(m[1])
+    elif kind == "back":
+        s.sent.remove(m[1])
+    elif kind == "fight":
+        fight(s)
+    elif kind == "block":
+        s.blocks[m[2]] = m[1]
+    elif kind == "hold":
+        hold(s)
+    elif kind == "back under":
+        seat.hand.remove(m[1])
+        seat.lib.insert(0, m[1])
+    elif kind == "keep":
+        draw(s, i, HAND - len(seat.hand))
+        if i == 0:
+            s.active = 1
+        else:
+            s.phase = "main"
+            start_turn(s)
+    elif kind == "pick":
+        q = s.asks.pop(0)
+        ASKS[q.key].do(s, q, m[1])
+    elif kind == "end":
+        end_turn(s)
+    else:
+        raise ValueError(m)
+    settle(s)
+    _unasked(s)
+    if s.phase == "ending" and not s.asks:
+        _pass(s)
+        _unasked(s)
+
+
+def _unasked(s: State) -> None:
+    """Drop the questions that have no answer any more."""
+    while s.asks and not ASKS[s.asks[0].key].options(s, s.asks[0]):
+        s.asks.pop(0)
+
+
+def _holder(s: State, i: int, x: str) -> tuple[Optional[Robot], Optional[Piece]]:
+    for c, r, p in sources(s, i):
+        if (p.id if p is not None else r.id if r is not None else None) == x:
+            return r, p
+    raise KeyError(x)
+
+
+def run(s: State, i: int, x: str, target: Optional[str], old: bool = False) -> None:
+    """Run a program: what it does, then what running one sets off. ``old``: one that was run before."""
+    seat, c = s.seats[i], s.names[x]
+    seat.programs += 1
+    note(s, "run", card=x, target=target)
+    again = seat.programs == 1 and any("twice" in src.on for src, _, _ in sources(s, i))
+    c.on["run"](s, i, target)
+    settle(s)
+    if again and s.phase != "over" and (target is None or target in (c.needs(s, i) if c.needs else ())):
+        note(s, "run", card=x, target=target)
+        c.on["run"](s, i, target)
+        settle(s)
+    if not old:
+        seat.spent.append(x)
+    if s.phase != "over":
+        fire(s, i, "program", card=c)
+
+
+# ---------------------------------------------------------------- words
+def name_of(s: State, r: Robot) -> str:
+    """The robot's name; with a number when its side has two of them."""
+    for i in (0, 1):
+        same = [o.id for o in s.seats[i].floor if o.card is r.card]
+        if r.id in same:
+            return r.card.name if len(same) == 1 else f"{r.card.name} {same.index(r.id) + 1}"
+    return r.card.name
+
+
+def _numbered(p: Piece, among: list[Piece]) -> str:
+    same = [o.id for o in among if o.card is p.card]
+    return p.card.name if len(same) == 1 else f"{p.card.name} {same.index(p.id) + 1}"
+
+
+def named(s: State, x: str, seat: Optional[int] = None) -> str:
+    """Any id in words. ``seat``: who is speaking, so a robot on the other side is "their"."""
+    for i, r in robots(s):
+        whose = "their " if seat is not None and i != seat else ""
+        if r.id == x:
+            return whose + name_of(s, r)
+        for p in r.parts:
+            if p.id == x:
+                return f"{_numbered(p, r.parts)} on {whose}{name_of(s, r)}"
+    for among in (s.yard, s.seats[0].machines, s.seats[1].machines):
+        for p in among:
+            if p.id == x:
+                return _numbered(p, among)
+    return s.names[x].name
+
+
+def _copy(s: State, i: int, x: str) -> str:
+    """A card in hand by name; the second of two alike says so."""
+    c = s.names[x]
+    same = [o for o in s.seats[i].hand if s.names[o] is c]
+    k = same.index(x) if x in same else 0
+    return c.name if k == 0 else f"{c.name} (copy {k + 1})"
+
+
+def label(s: State, m: Move) -> str:
+    """The move in words that stand alone."""
+    i = to_move(s)[0]
+    kind = m[0]
+    if kind == "build":
+        c = s.names[m[1]]
+        return f"Build {_copy(s, i, m[1])}{' alone' if c.drone else ''} for {price(s, i, c, alone=True)}"
+    if kind == "set up":
+        return f"Set up {_copy(s, i, m[1])} for {price(s, i, s.names[m[1]])}"
+    if kind == "run":
+        on = f" on {named(s, m[2], i)}" if len(m) > 2 else ""
+        return f"Run {_copy(s, i, m[1])}{on} for {price(s, i, s.names[m[1]])}"
+    if kind == "weld":
+        c = s.names[m[1]]
+        if len(m) < 3:
+            return f"Weld {_copy(s, i, m[1])}"
+        return f"Weld {_copy(s, i, m[1])} on {named(s, m[2], i)} for {price(s, i, c, find(s, m[2])[1])}"
+    if kind == "yard":
+        p = next(p for p in s.yard if p.id == m[1])
+        if len(m) < 3:
+            return f"Weld {named(s, p.id)} from the yard"
+        cost = price(s, i, p.card, find(s, m[2])[1], yard=True)
+        return f"Weld {named(s, p.id)} from the yard on {named(s, m[2], i)} for {cost}"
+    if kind == "climb":
+        return f"{named(s, m[1])} climbs onto {named(s, m[2])}"
+    if kind == "down":
+        r, p = _holder(s, i, m[1])
+        return f"{_numbered(p, r.parts)} climbs down from {name_of(s, r)}"
+    if kind == "act":
+        r, p = _holder(s, i, m[1])
+        c = p.card if p is not None else r.card
+        act = c.acts[int(m[2])]
+        cost = act.cost + (act.price(s, i, m[3]) if act.price and len(m) > 3 else 0)
+        price_ = f" for {cost}" if cost or act.price else ""
+        on = f": {named(s, m[3], i)}" if len(m) > 3 else ""
+        return f"{named(s, m[1])}: {act.words}{on}{price_}"
+    if kind == "send":
+        return f"Send {named(s, m[1])} to attack"
+    if kind == "back":
+        return f"Call {named(s, m[1])} back"
+    if kind == "fight":
+        return "Attack with " + " and ".join(named(s, x) for x in s.sent)
+    if kind == "block":
+        return f"Block their {named(s, m[2])} with {named(s, m[1])}"
+    if kind == "hold":
+        return "Fight it out with these blocks" if s.blocks else "Block nothing"
+    if kind == "back under":
+        return f"Put {_copy(s, i, m[1])} back under the deck"
+    if kind == "keep":
+        n = HAND - len(s.seats[i].hand)
+        return f"Keep the rest and draw {n}" if n else "Keep this hand"
+    if kind == "pick":
+        q = s.asks[0]
+        return dict(ASKS[q.key].options(s, q))[m[1]]
+    return "End the turn"

@@ -1,0 +1,5 @@
+# Paths that a tool names but that git does not track, one per line:
+# "<missing path> <file that names it>". tests/test_tool_paths.py fails on any
+# other. A line is a path that cannot be reworded: only the wave's baseline
+# owner (PLAN 4.2, 4.3) adds one, and a unit that fixes a line deletes it.
+tests/test_star_wars_spice.py .claude/skills/spice-pass.md

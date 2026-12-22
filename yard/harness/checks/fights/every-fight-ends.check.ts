@@ -54,7 +54,7 @@ export function endsScript(root: string): string | null {
 }
 
 /**
- * The reading's arguments: the ladder's strongest rung on Hard over the census's runs, and the first-time player's runs
+ * The reading's arguments: the ladder's strongest rung on Hard over the measures' runs, and the first-time player's runs
  * (`fights.first-runs`), written to `out`.
  */
 export const endsArgv = (gameId: string, flags: readonly string[], workers: string, out: string): string[] => ["--game", gameId, ...flags, "--hard", "--runs", String(LIMITS["census.runs"].value), "--workers", workers, "--first", String(LIMITS["fights.first-runs"].value), "--out", out];

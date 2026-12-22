@@ -35,7 +35,7 @@ function look(s: LtState): LtObs {
   const legal = o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: { t: "inner" as const, action: l.action } }));
   if (o.screen.view !== "encounter") return { inner: o, lays: [], seam: [], fight: null, legal };
   const mech = o.screen.mech as Record<string, unknown>;
-  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, reserved: 0, highballCost: 0, forecast: null, forecastHighball: null } };
+  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, reserved: 0, highballCost: 0, end: null, highball: null, aim: null, aimed: [] } };
 }
 
 function present(s: LtState): LtView {
@@ -52,8 +52,8 @@ const client = {
   art,
   glyphs,
   slice: {
-    init: () => ({ aim: null, rest: null, seamAt: 0, taken: [] }),
-    model: (i: { obs: LtObs | null; shown: LtObs | null; view: LtView | null; legal: Model["legal"]; shell: Model["shell"] }): Model => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: null, rest: null, seamAt: 0, taken: [], shell: i.shell }),
+    init: () => ({ aim: null, rest: null, seamAt: 0 }),
+    model: (i: { obs: LtObs | null; shown: LtObs | null; view: LtView | null; legal: Model["legal"]; shell: Model["shell"] }): Model => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: null, rest: null, seamAt: 0, shell: i.shell }),
     update: (l: object) => l,
   },
   stage,
@@ -91,7 +91,7 @@ const fight = newRun(game, { seed: seed(7), difficulty: "regular" });
 if (fight.screen.screen !== "encounter") throw new Error("seed 7 opens on no fight");
 
 const box = (w: number, h: number): DesignBox => {
-  const b = boxFor({ w, h });
+  const b = boxFor({ w, h }, "desk", true);
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return b.box;
 };

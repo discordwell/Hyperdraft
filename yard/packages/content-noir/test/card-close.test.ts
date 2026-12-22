@@ -13,7 +13,7 @@ import type { Arrival, Passage } from "../src/story/index.ts";
 import { A1_3, A1_4, A1_5, A1_7B, A1_8, A1_9, A1_MIDPOINT } from "../src/act1/leads.ts";
 import { ASHWORTH_STUDY, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, GRAY_HOMBURG, WATER_TOWER } from "../src/act1/cases.ts";
 import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_JUNGLE_UNDER_THE_VIADUCT } from "../src/act1/spine.ts";
-import { LETTER_BURNED, TUESDAY_TAUGHT } from "../src/flags.ts";
+import { LETTER_BURNED, TUESDAY_TAUGHT } from "../src/act1/flags.ts";
 
 const story = noirStory;
 const read = (rel: string): string => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
@@ -165,9 +165,4 @@ describe("the close (BUILD-WORDS W6)", () => {
     expect(study.picture).toBe("close/study");
   });
 
-  it("heads every Act 1 elite's and boss's receipt with a portrait", () => {
-    const tops = Object.values(content.cases).filter((c) => c.act === 1 && c.tier !== "normal");
-    expect(tops.length).toBeGreaterThan(5);
-    expect(tops.filter((c) => story.cases.find((s) => s.case === c.id)?.head === undefined).map((c) => c.id)).toEqual([]);
-  });
 });

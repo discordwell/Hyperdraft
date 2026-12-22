@@ -8,8 +8,12 @@
 // chassis's names where it is (`GameClient.sort.observation`, `lookIn`). The answer is core's key, `scryPlace:` and the
 // kept cards' uids in order, which the engine's step takes for any arrangement of the cards shown (core step.ts
 // `legalAction`), listed or not.
+//
+// A look may take one card instead (core Choice `take`; the owner, 2026-12-21: "show them the next 3 cards and then let
+// them pick one"): the same panel shows the cards, a press on one takes it into the hand, and its key is that card's.
+// Where a card she does not keep goes is the game's word (`SortParts.letGo`): the discard pile, or the bottom of her deck.
 
-import type { CardFace, GameClient, GameShape, Gesture, ObsOf, Rarity } from "../game.ts";
+import type { CardFace, GameClient, GameShape, Gesture, LetGo, ObsOf, Rarity } from "../game.ts";
 
 /** A card a look shows, as the chassis's observation gives it (core observe.ts `CardView`): the fields read here. */
 export type SortCardView = {
@@ -23,8 +27,8 @@ export type SortCardView = {
   readonly tierMark?: { readonly word: string | null; readonly plus: number };
 };
 
-/** A look the engine waits on: the cards it shows, in the order they will be drawn, and the card whose words look, if any. */
-export type SortChoice = { readonly cards: readonly SortCardView[]; readonly by: SortCardView | null };
+/** A look the engine waits on: the cards it shows, in the order they will be drawn, the card whose words look, if any, and whether she takes one of them. */
+export type SortChoice = { readonly cards: readonly SortCardView[]; readonly by: SortCardView | null; readonly takes: boolean };
 
 /** The answer's prefix: core's key for the look's one answer. */
 const ANSWER = "scryPlace:";
@@ -38,11 +42,11 @@ const isCard = (x: unknown): x is SortCardView => typeof x === "object" && x !==
 export function sortChoiceOf(obs: unknown): SortChoice | null {
   const screen = (obs as { readonly screen?: { readonly view?: unknown; readonly pending?: unknown } } | null)?.screen;
   if (screen?.view !== "encounter") return null;
-  const p = screen.pending as { readonly choice?: unknown; readonly window?: unknown; readonly revealed?: unknown; readonly by?: unknown } | null | undefined;
+  const p = screen.pending as { readonly choice?: unknown; readonly window?: unknown; readonly revealed?: unknown; readonly by?: unknown; readonly take?: unknown } | null | undefined;
   if (p?.choice !== "scryPlace" || !Array.isArray(p.window) || !Array.isArray(p.revealed)) return null;
   const cards = [...p.window, ...p.revealed];
   if (!cards.every(isCard)) return null;
-  return { cards, by: isCard(p.by) ? p.by : null };
+  return { cards, by: isCard(p.by) ? p.by : null, takes: p.take === 1 };
 }
 
 /** The look the engine waits on in a game's observation, read off the chassis's observation inside it, or null. */
@@ -54,7 +58,10 @@ export function lookIn<G extends GameShape>(game: Pick<GameClient<G>, "sort">, o
 
 /** The look's one line: the shell's (`SORT_WORDS.line`), or the game's own (`GameClient.sort.line`). */
 export function sortLine<G extends GameShape>(game: Pick<GameClient<G>, "sort">, choice: SortChoice, obs: ObsOf<G> | null): string {
-  return game.sort?.line?.(choice, obs) ?? SORT_WORDS.line(choice.cards.length);
+  const own = game.sort?.line?.(choice, obs);
+  if (own !== undefined) return own;
+  const words = wordsOf(game);
+  return choice.takes ? words.take(choice.cards.length) : words.line(choice.cards.length);
 }
 
 /** A card's face as the shell draws it when the game gives none (`GameClient.sort.face`): its name, words, kind and cost. */
@@ -99,6 +106,7 @@ export const SORT = {
   cardAttr: "data-sort-card",
   discardAttr: "data-sort-discard",
   outAttr: "data-sort-out",
+  takeAttr: "data-sort-take",
   done: "sort-done",
   peek: "sort-peek",
 } as const;
@@ -106,6 +114,7 @@ export const SORT = {
 export const sortSel = {
   card: (uid: number): string => `[${SORT.cardAttr}="${uid}"]`,
   discard: (uid: number): string => `[${SORT.discardAttr}="${uid}"]`,
+  take: (uid: number): string => `[${SORT.takeAttr}="${uid}"]`,
   done: `[data-control="${SORT.done}"]`,
   peek: `[data-control="${SORT.peek}"]`,
 } as const;
@@ -114,12 +123,13 @@ export const sortSel = {
  * How a player makes a look's answer on the panel as it opens (the cards in the order shown, none discarded), for the
  * drivers that make every action by its gesture (gfx/drive.ts): each card brought to its place by a click on it and a
  * click on the card standing there, each card left out discarded by its switch, then DONE. An answer the panel opens on
- * is DONE alone. Null when the key is no answer to this look.
+ * is DONE alone. A look that takes one card is answered by a press on it. Null when the key is no answer to this look.
  */
 export function sortGesture(choice: SortChoice, key: string): Gesture | null {
   const kept = keptOf(key);
   const shown = choice.cards.map((c) => c.uid);
   if (kept === null || new Set(kept).size !== kept.length || !kept.every((u) => shown.includes(u))) return null;
+  if (choice.takes) return kept.length === 1 ? { kind: "click", at: sortSel.take(kept[0]!) } : null;
   const out = shown.filter((u) => !kept.includes(u));
   if (out.length === 0 && kept.every((u, i) => shown[i] === u)) return { kind: "click", at: `${sortSel.done}[data-action-key="${key}"]` };
   const target = [...kept, ...out];
@@ -135,28 +145,46 @@ export function sortGesture(choice: SortChoice, key: string): Gesture | null {
   return { kind: "steps", steps };
 }
 
-/** The panel's words (the owner, 2026-12-20: "show the next X cards and let you sort them"). */
-export const SORT_WORDS = {
-  /**
-   * The one line, as the chassis draws: the kept cards come off the pile first, the left one first. With one card there
-   * is no left.
-   */
-  line: (n: number): string => (n === 1 ? "Keep it on top, or discard it." : "The card on the left is drawn first."),
-  title: "Sort the cards",
-  done: "DONE",
-  /** A card's switch: DISCARD marks it, and marked it reads DISCARDED, lit, until a press keeps it again. */
-  discard: "DISCARD",
-  discarded: "DISCARDED",
-  doneTip: { title: "Done", line: "The cards go back in this order. Any marked to discard go to your discard pile." },
-  /** What a card of the panel says to a screen reader: how it moves. */
-  cardHow: "Drag it to a new place, or press it and then the card whose place it takes; the arrow keys move it too.",
-  /** A card's tooltip, under its name. */
-  cardLine: "Drag it to a new place, or tap it and then the card whose place it takes.",
-  discardTip: { title: "Discard", line: "It goes to your discard pile when you press Done." },
-  discardedTip: { title: "Discarded", line: "It goes to your discard pile when you press Done. Press again to keep it." },
-  /** The control that hides the panel to show what it covers, and brings it back. */
-  peek: "PEEK",
-  back: "BACK",
-  peekTip: { title: "Peek", line: "Hide these cards to see what is under them." },
-  backTip: { title: "Back", line: "Show the cards again." },
-} as const;
+/** Where a card she does not keep goes when the game says nothing (`SortParts.letGo`): the chassis's scry discards it. */
+export const LET_GO: LetGo = { word: "DISCARD", marked: "DISCARDED", place: "your discard pile" };
+
+/** The panel's words (the owner, 2026-12-20: "show the next X cards and let you sort them"), with the game's word for a card let go. */
+export const sortWords = ({ word, marked, place }: LetGo) =>
+  ({
+    /**
+     * The one line, as the chassis draws: the kept cards come off the pile first, the left one first. With one card there
+     * is no left.
+     */
+    line: (n: number): string => (n === 1 ? `Keep it on top, or send it to ${place}.` : "The card on the left is drawn first."),
+    title: "Sort the cards",
+    done: "DONE",
+    /** A look that takes one card: its line, its title, and the word on each card's press. */
+    take: (n: number): string => (n === 1 ? "Take this card." : `Take one card. The ${n === 2 ? "other goes" : "others go"} to ${place}.`),
+    takeTitle: "Take a card",
+    taken: "TAKE",
+    takeTip: "It goes into your hand.",
+    /** A card's switch: DISCARD marks it, and marked it reads DISCARDED, lit, until a press keeps it again. */
+    discard: word,
+    discarded: marked,
+    doneTip: { title: "Done", line: `The cards go back in this order. The ones you marked go to ${place}.` },
+    /** What a card of the panel says to a screen reader: how it moves. */
+    cardHow: "Drag it to a new place, or press it and then the card whose place it takes; the arrow keys move it too.",
+    /** A card's tooltip, under its name. */
+    cardLine: "Drag it to a new place, or tap it and then the card whose place it takes.",
+    discardTip: { title: said(word), line: `It goes to ${place} when you press Done.` },
+    discardedTip: { title: said(marked), line: `It goes to ${place} when you press Done. Press again to keep it.` },
+    /** The control that hides the panel to show what it covers, and brings it back. */
+    peek: "PEEK",
+    back: "BACK",
+    peekTip: { title: "Peek", line: "Hide these cards to see what is under them." },
+    backTip: { title: "Back", line: "Show the cards again." },
+  }) as const;
+
+/** A face's word as a tooltip's title says it: "Discard". */
+const said = (face: string): string => `${face.charAt(0)}${face.slice(1).toLowerCase()}`;
+
+/** The shell's own words, for a game that says nothing of a card let go. */
+export const SORT_WORDS = sortWords(LET_GO);
+
+/** The panel's words in this game. */
+export const wordsOf = <G extends GameShape>(game: Pick<GameClient<G>, "sort">) => (game.sort?.letGo === undefined ? SORT_WORDS : sortWords(game.sort.letGo));

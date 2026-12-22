@@ -2,11 +2,12 @@
 // every end of the turn is offered, and each is priced by what its own step does (turn.tsx), so a page drawn from `turn`
 // says what the engine will do (B5.29-page-says), and each says the line's own words for it (promises 3 and 4). The
 // fights are the pack's, built by the game's own test helpers; each turn's hand is planted from the pack's tricks of a
-// kind (test/pack.tsx), every play and every end is the engine's.
+// kind (test/pack.tsx), every play and every end is the engine's. A card's upgrades are the faces its tiers become
+// (`upgradesOf`, LN528; T7 r5, the fight unit).
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { endTurnPlan } from "../../../../packages/core/src/index.ts";
+import { cardId, endTurnPlan, topTier } from "../../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, fight } from "../../content/keys.ts";
@@ -15,7 +16,7 @@ import { engine } from "../engine.tsx";
 import type { End, SkateObs } from "../shape.tsx";
 import { END, HUB, mechOf, offerOf, planHides, readHub } from "../shape.tsx";
 import { slice } from "../slice.tsx";
-import { godsOf, turnOf } from "../turn.tsx";
+import { godsOf, turnOf, upgradesOf } from "../turn.tsx";
 import { blessingOfGod, lay, owing, plainCards, tricksOf, uidOf } from "./pack.tsx";
 
 // ---- fights -------------------------------------------------------------------------------------------------------------
@@ -294,5 +295,45 @@ describe("the slice", () => {
     const seam = [{ picture: "scene/a1-close", lines: [{ by: null, text: "Off they go." }] }];
     expect(slice.kept!.read({ seam })).toMatchObject({ aim: null, seam });
     expect(slice.kept!.read({ seam: "nonsense" })).toMatchObject({ seam: null });
+  });
+});
+
+// LN528 (2026-12-19): wherever a card is offered or chosen, a right click shows its upgrades, each as the card it becomes.
+describe("a card's upgrades", () => {
+  it("shows a card at its first tier as the face it becomes at each tier up to the top, and none at the top or for Junk", () => {
+    const s = fightOf(game, fight("a1-first-boots"), STARTER);
+    const ollie = engine.observe(s).run.deck.find((c) => c.card === cardId("ollie"))!;
+    expect(ollie.tier).toBe(0);
+    const ups = upgradesOf(ollie);
+    expect(ups).toHaveLength(topTier(game) - ollie.tier);
+    const next = ups[0]!;
+    expect(next.tier).toBe(1);
+    expect(next.upgraded).toBe(true);
+    expect(next.card).toBe(ollie.card);
+    // The face it becomes is the card's own printed upgrade (core's peek).
+    expect(next.text).toBe(ollie.upgrade!.to.text);
+    expect(next.cost).toBe(ollie.upgrade!.to.cost);
+    expect(next.tierMark).not.toEqual(ollie.tierMark);
+    // At the top tier, nothing more.
+    const top = edit(game, s, (es) => {
+      for (const c of Object.values(es.run.deck)) if (c.card === cardId("ollie")) (c as { tier: number }).tier = topTier(game);
+    });
+    const raised = engine.observe(top).run.deck.find((c) => c.card === cardId("ollie"))!;
+    expect(raised.tier).toBe(topTier(game));
+    expect(upgradesOf(raised)).toEqual([]);
+    expect(upgradesOf({ ...ollie, type: "junk", upgrade: null })).toEqual([]);
+  });
+
+  it("gives every card of the pool at its first tier an upgrade that changes what it says or costs", () => {
+    const s = fightOf(game, fight("a1-first-boots"), STARTER);
+    const o = engine.observe(s);
+    let seen = 0;
+    for (const c of o.run.deck) {
+      const up = upgradesOf(c)[0];
+      if (up === undefined) continue;
+      seen++;
+      expect(up.text !== c.text || up.cost !== c.cost, c.name).toBe(true);
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });

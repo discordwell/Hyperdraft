@@ -215,7 +215,9 @@ export type FrameRecord = { readonly id: string; readonly tags: readonly string[
  *   press draws, shows or marks one (not there before it, as an element nor in its place), which closes what that press
  *   opened (a step back, or more); or, past the first part, the way back of the part under it stays, as it was, made
  *   anew in its place or moved, or drawn over it (a drawer's one BACK; a stack of screens, each BACK in one spot), and
- *   pressing it is a step back to that press's control. The proof backs out of each in turn, through every element of
+ *   pressing it is a step back to that press's control. A press that only picks its own control, which stays marked
+ *   `data-selected="true"` (a card of an opened deck), opened nothing: the way back of the part it stands in may leave
+ *   that part whole. The proof backs out of each in turn, through every element of
  *   each control that is drawn: a list two presses away has two ways back.
  * - Of several gestures in turn (`steps`), the first made is held to these rules, as `firstControl` reads it; a later
  *   click's `via` is pressed in turn as `clicksOf` reads it.
@@ -236,6 +238,9 @@ export const encounterTag = (id: string): string => `case:${id}`;
  * new run opens it. The intro question (harness/readers/intro.ts) is asked of these frames.
  */
 export const INTRO_TAG = "intro";
+
+/** The tag of a frame drawn with the game's deals laid out, as for a player who has won on Hard (engine.ts `DealTable`). */
+export const DEALS_TAG = "deals";
 
 /**
  * `intro-screen:<n>`: on a frame tagged `intro`, the screen of an introduction of screens drawn, from 1 (absent: the
@@ -280,6 +285,8 @@ export type FigureFacts = {
  */
 export type GamePageFacts = {
   readonly budget: number | null;
+  /** The words of the game's turn clock (game.ts `FactsTable.clockWords`); absent, the reader's own: `heat`. */
+  readonly clockWords?: readonly string[];
   readonly reach: readonly string[];
   readonly truth: Readonly<Record<string, number>>;
   /** While the run's introduction is drawn: what it says, and the screen drawn (`IntroFacts`). */
@@ -482,16 +489,28 @@ export type SoundOutcome =
   | "late";
 
 /** A sound a cue asked for: by the table's id, which rule named it, its bus, and what became of it. */
-export type SoundLog = { readonly sound: string; readonly from: "event" | "beat"; readonly outcome: SoundOutcome; readonly bus: "effects" | "ui" | null; readonly replay: number; readonly seq: number };
+export type SoundLog = {
+  readonly sound: string;
+  readonly from: "event" | "beat" | "page";
+  readonly outcome: SoundOutcome;
+  readonly bus: "effects" | "ui" | null;
+  readonly replay: number;
+  readonly seq: number;
+  /** How it was played, where it was asked for otherwise than as drawn (game.ts `SoundAsk`). */
+  readonly rate?: number;
+  readonly gain?: number;
+};
 
 /** What the page's sound is doing (`ShellHooks.audio`), read by a test, never by ear. */
 export type AudioProbe = {
   /** The page's audio context: "none" until the player's first press. */
   readonly context: "none" | "suspended" | "running" | "closed" | "interrupted";
-  /** The bed the page wants now, by the table's id, or null. */
+  /** The bed the page wants now, by the table's id, or null; the first, where it wants several. */
   readonly wants: string | null;
-  /** The bed sounding: its id, whether it plays, and why not. */
+  /** The bed sounding: its id, whether it plays, and why not. The first wanted, where several sound. */
   readonly bed: { readonly id: string; readonly playing: boolean; readonly error: string | null } | null;
+  /** Every bed sounding, those on their way out left out. */
+  readonly beds: readonly { readonly id: string; readonly playing: boolean; readonly error: string | null }[];
   /** Every sound asked for since the last probe, and what became of it. */
   readonly log: readonly SoundLog[];
   readonly errors: readonly string[];
@@ -546,6 +565,11 @@ export type ShellHooks = {
    */
   press(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   idle(): boolean;
+  /**
+   * Whether every control that moves the game takes a press now: a game may have one settle for a moment after it comes
+   * into the open (`GameClient.settleMs`), and a press made sooner goes nowhere. Absent on a page with no such rule.
+   */
+  pressable?(): boolean;
   /** Plays what is playing to its end at once. */
   settle(): Promise<void>;
   setSpeed(speed: "normal" | "fast" | "instant"): void;

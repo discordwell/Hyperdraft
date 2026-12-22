@@ -138,7 +138,8 @@ describe("the scripted frames", () => {
         if (f.save === null) continue;
         const back = JSON.parse(JSON.stringify(f.save)) as DelveState;
         expect(engine.observe(back), f.id).toEqual(engine.observe(f.save as DelveState));
-        expect(engine.variantOf(back), f.id).toBe(v);
+        // The wagers' frames play a deal of the game's; every other plays the variant asked for.
+        expect(engine.variantOf(back), f.id).toEqual(/deal/.test(f.id) ? expect.stringMatching(/^deal-/) : v);
         engine.present(back);
         const over = back.inner.screen.screen === "over";
         expect(engine.legal(engine.observe(back)).length > 0, `${f.id} has a legal action unless the run is over`).toBe(!over);
@@ -209,6 +210,7 @@ describe("the scripted frames", () => {
     expect(obsOf(FRAME.cache).event?.chose).not.toBeNull();
     expect(screenOf(FRAME.trader).view).toBe("fence");
     expect(byId(FRAME.trader).tags).toContain("page:service");
+    expect(byId(FRAME.traderTraded).tags.some((t) => /^press:.*tradeCard:/.test(t))).toBe(true);
     expect(screenOf(FRAME.rest).view).toBe("board");
     expect(byId(FRAME.rest).tags).toContain("page:rest");
     expect(nightsAt(obsOf(FRAME.rest))?.heals).toBeGreaterThan(0);
@@ -376,7 +378,7 @@ describe("the screen list's frames", () => {
     const last = Math.max(...game.content.acts.map((a) => a.act));
     const over = (f: FrameRecord) => engine.observe(x(f)).inner.screen;
     const won = all.filter((f) => f.save !== null && over(f).view === "over" && (over(f) as { readonly result?: string }).result === "won");
-    expect(won.map((f) => f.id).sort()).toEqual([FRAME.credits, FRAME.summary].sort());
+    expect(won.map((f) => f.id).sort()).toEqual([FRAME.credits, FRAME.summary, "ending-won-deals"].sort());
     for (const f of won) {
       const o = engine.observe(x(f));
       const map = o.inner.run.map!;
@@ -516,7 +518,8 @@ describe("the facts", () => {
           expect(h.intent, f.id).toEqual(nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: [{ glyph: "unread", n: null, times: 1 }] });
           continue;
         }
-        const hits = (x.intent?.parts ?? []).flatMap((p) => (p.part === "hit" && !x.intent!.hesitate && (x.intent!.nothing ?? null) === null ? [{ n: p.perHit, times: p.hits }] : []));
+        // A move that will do nothing draws no number, but one that runs her row draws its 0 (2026-12-22; table.tsx `runsRow`).
+        const hits = (x.intent?.parts ?? []).flatMap((p) => (p.part === "hit" && !x.intent!.hesitate && ((x.intent!.nothing ?? null) === null || p.flags?.includes("stretch") === true) ? [{ n: p.perHit, times: p.hits }] : []));
         const drawn = (h.intent?.chips ?? []).filter((c) => c.glyph === "hit").map((c) => ({ n: c.n, times: c.times }));
         expect(drawn, `${f.id} ${x.name}`).toEqual(hits);
         numbers += hits.length;

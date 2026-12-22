@@ -147,7 +147,7 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
         pool("spendOre", n);
         return true;
       },
-      reachToWalls: () => pool("reachToWalls"),
+      reachToWalls: (card) => pool("reachToWalls", card),
       marks: () => f.marks,
       hush: (n) => pool("hush", n),
       called: () => f.called,

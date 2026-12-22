@@ -27,6 +27,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from .abilities import register_abilities
 from .types import (
     CardType,
     Event,
@@ -107,11 +108,7 @@ def turn_face_up(obj: GameObject, state: GameState) -> None:
     # marker so generic ETB triggers (make_etb_trigger) — which filter on
     # ZONE_CHANGE -> BATTLEFIELD — see this card "entering" face-up. CR 707.4.
     if card_def is not None and getattr(card_def, "setup_interceptors", None):
-        new_interceptors = card_def.setup_interceptors(obj, state) or []
-        for interceptor in new_interceptors:
-            interceptor.timestamp = state.next_timestamp()
-            state.interceptors[interceptor.id] = interceptor
-            obj.interceptor_ids.append(interceptor.id)
+        register_abilities(obj, state, card_def.setup_interceptors)
 
     # Fire ETB triggers as if the card were entering the battlefield now.
     # (Per CR 707.4, turning face-up is treated as "becoming a new permanent"

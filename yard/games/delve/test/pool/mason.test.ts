@@ -73,6 +73,17 @@ describe("P-mason: the walls' ops at the edges of their words", () => {
     expect(callsOf(f.calls, "guard").map((g) => g.amount)).toContain(M());
   });
 
+  // Regression (2026-12-22, a fresh player on Hard): laid beside Raise the Fold it hit for 13 and for 53, and gave no Guard
+  // until its second turn.
+  it("a Rampart laid while a Fold stands gives Guard for the gain it hits for at once; with no Fold it gains nothing yet", () => {
+    const first = (standing: ReturnType<typeof built>[]) => workOnce([laid(1, rampart, 3)], { cards: [rampart, wall, fold], course: { built: standing } }).f;
+    const under = first([built(2, fold, 0, { health: 10 }), built(3, wall, 1, { health: 10 }), built(4, wall, 2, { health: 10 })]);
+    const hit = hitsBy(under.calls, 1)[0]!;
+    expect(hit).toBeGreaterThan(M());
+    expect(callsOf(under.calls, "guard").map((g) => g.amount)).toEqual([hit]);
+    expect(callsOf(first([]).calls, "guard")).toEqual([]);
+  });
+
   it("a mend reaches only walls standing: a flat wall and a thing that is not a wall gain nothing", () => {
     const post = stands("post", { op: "guard", size: size(1) });
     const { c } = workOnce([laid(1, raise, 2)], { cards: [wall, post], course: { built: [built(2, wall, 0, { health: 0, flat: true }), built(3, post, 1)] } });

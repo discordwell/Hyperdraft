@@ -54,10 +54,9 @@ export type Side =
 export type Falls = "unplayable" | "private" | "before hosting" | "advice";
 
 /**
- * The long measures a check reads, in the order a reading makes them: the player's reading first, then the census before
- * the growth measure that reads it (ask T5-growth-table).
+ * The long measures a check reads, in the order a reading makes them: the player's reading first.
  */
-export const MEASURES = ["player-cause", "strength", "strength-tiers", "census", "pool-seen", "growth", "boss", "fight-ends"] as const;
+export const MEASURES = ["player-cause", "strength", "strength-tiers", "pool-seen", "growth", "boss", "fight-ends"] as const;
 export type MeasureId = (typeof MEASURES)[number];
 
 export type CheckLevel = "data" | "engine" | "lab" | "reference" | "reader";
