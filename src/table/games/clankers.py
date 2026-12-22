@@ -7,7 +7,7 @@ import time
 from typing import Any, Optional, Sequence
 
 from src.ai.clankers import registry
-from src.ai.clankers.bot import HARD, QUICKER, Bot, opened, play_on, tried
+from src.ai.clankers.bot import HARD, QUICKER, QUICKEST, Bot, Level, opened, play_on, tried
 from src.ai.clankers.port import HAND, PORT, SEATS, SEND_ALL, ClankersGame
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Action
@@ -16,7 +16,8 @@ from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
-PLAYER, AHEAD, OPENING = QUICKER, 2, 6  # who plays a guest's lines on for both sides, for how many turns, and an opening hand
+AHEAD, OPENING = 2, 6  # for how many turns a guest's line is played on, and an opening hand
+CROWD = 16  # robots on the floor from which on the quickest player does it: the other takes 30 to 100 ms a try there
 PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
 
 
@@ -205,14 +206,19 @@ class Clankers(TableGame):
     def play_out(self, game: ClankersGame, seat: str, seed: int) -> float:
         """The chance of ``seat`` once a quick player has gone on for both for some turns. To the end of the match it told the
         better line less often."""
-        return play_on(game.state, SEATS.index(seat), random.Random(seed), _until(game.state), PLAYER)
+        return play_on(game.state, SEATS.index(seat), random.Random(seed), _until(game.state), _player(game.state))
 
     def try_line(self, game: ClankersGame, seat: str, line: Sequence[Action], seed: int) -> float:
         moves = [a.id for a in line]
         if SEND_ALL in moves:  # a move of the person's port alone
             return super().try_line(game, seat, line, seed)
         weigh = opened if game.state.phase == "mulligan" else tried
-        return weigh(game.state, SEATS.index(seat), moves, seed, _until(game.state), PLAYER)
+        return weigh(game.state, SEATS.index(seat), moves, seed, _until(game.state), _player(game.state))
+
+
+def _player(s: C.State) -> Level:
+    """Who plays a line on for both sides."""
+    return QUICKER if len(s.seats[0].floor) + len(s.seats[1].floor) < CROWD else QUICKEST
 
 
 def _until(s: C.State) -> int:
