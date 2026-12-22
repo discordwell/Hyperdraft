@@ -16,7 +16,8 @@ const SACK = 6;
 export function doingOf(f: Asking | undefined, told: Told): string | null {
   if (f?.ask === undefined) return null;
   const said = (list: readonly FoeSign[], kind: FoeSign["kind"]): number => list.filter((s) => s.foe === f.uid && s.kind === kind).length;
-  const held = (f.holds?.length ?? 0) - said(told.done, "shakes") + said(told.done, "takes");
+  // A card, a block or both.
+  const has = (f.holds?.length ?? 0) > 0 || (f.n ?? 0) > 0;
   switch (f.ask) {
     // Shut from the first card it stops until the Work is over.
     case "shell": return said(told.done, "stops") > 0 ? "shut" : null;
@@ -25,8 +26,11 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "crawler": return f.at === undefined ? null : "hangs";
     case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : `calls-${f.n}`;
     case "hungry": return said(told.will, "eats") > 0 && said(told.done, "eats") === 0 ? "reach" : null;
-    case "thief": return `sack-${Math.max(0, Math.min(SACK, held))}`;
-    case "hallminer": return held > 0 ? "laden" : null;
+    // Those he came with are no card of hers, so the sack is counted by its number.
+    case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done, "takes")))}`;
+    // What the King takes lies in his own hand until his next turn; then a Hall Miner has it, or she has it back.
+    case "stowe": return said(told.done, "takes") > 0 || (has && said(told.done, "hands") + said(told.done, "gives") === 0) ? "laden" : null;
+    case "hallminer": return has || told.done.some((s) => s.kind === "hands" && "foe" in s.on && s.on.foe === f.uid) ? "laden" : null;
     default: return null;
   }
 }

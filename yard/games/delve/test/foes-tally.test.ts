@@ -3,12 +3,14 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { changeStacks } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
 import { CRACKS } from "../content/statuses.ts";
 import type { Foe } from "../mechanics/course/foes/foe.ts";
 import { FOES } from "../mechanics/course/foes/index.ts";
 import { harmOf, rightOverLeft } from "../mechanics/course/tally.ts";
 import type { Tallied } from "../mechanics/types.ts";
 import type { FoeFight, Row } from "./helpers/foe-fight.ts";
+import { read } from "./helpers/course-fixture.ts";
 import { foeFight, press } from "./helpers/foe-fight.ts";
 
 const table = FOES as Record<string, Foe>;
@@ -21,8 +23,8 @@ afterAll(() => void (was === undefined ? delete table["hod"] : (table["hod"] = w
 /** The Work of `row` against two hod-carriers; the harm of the row's thing `i`, to one of them or both. */
 function worked(row: Row, before?: Parameters<typeof foeFight>[2]) {
   const f: FoeFight = foeFight([{ key: "hod" }, { key: "hod" }], row, before);
-  press(f);
-  return { f, harm: (i: number, foe?: number) => harmOf(tally, f.uids[i] as number, foe === undefined ? undefined : f.foes[foe]) };
+  const after = press(f).next;
+  return { f, after, harm: (i: number, foe?: number) => harmOf(tally, f.uids[i] as number, foe === undefined ? undefined : f.foes[foe]) };
 }
 
 describe("the tally of a Work", () => {
@@ -44,7 +46,16 @@ describe("the tally of a Work", () => {
     expect([x.harm(0, 0) > 0, x.harm(0, 0) === x.harm(0, 1), x.harm(0)]).toEqual([true, true, 2 * x.harm(0, 0)]);
   });
 
-  it("gives what Cracks do to no card", () => {
+  it("gives what Cracks do to the card that laid them, a point of health each and nothing past the foe's last, and to none what lay there before", () => {
+    // Feather and Plug lays Cracks and then doubles them.
+    const x = worked(["pick", "featherplug"]);
+    const laid = Number((read(x.after, game).enc.enemies[0]!.statuses as Readonly<Record<string, number>>)[CRACKS]);
+    expect([laid > 0, x.harm(1, 0), tally.at(-1)!.block]).toEqual([true, laid, 1]);
+    expect(worked(["featherplug"], { before: (es) => void (es.enc.enemies[0]!.hp = 1) }).harm(0, 0)).toBe(1);
+    const own = worked(["split"]).harm(0) / 2;
+    const split = worked(["split"], { before: (es) => es.enc.enemies.forEach((e) => changeStacks(es, { unit: "enemy", uid: e.uid }, CRACKS, 9)) });
+    // It lays its own on the front foe, then makes every foe's take their health at once.
+    expect([split.harm(0, 0), split.harm(0, 1)]).toEqual([2 * own + 9, 9]);
     const plain = worked(["pick"]).harm(0);
     expect(worked(["pick"], { before: (es) => void changeStacks(es, { unit: "enemy", uid: es.enc.enemies[0]!.uid }, CRACKS, 9) }).harm(0)).toBe(plain);
   });
