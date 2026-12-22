@@ -169,7 +169,7 @@ export function mountTable(root, toy, words = {}, options = {}) {
     return legal.filter((k) => k.card === uid).map((k) => {
       const t = k.to ?? {}
       if (t.cell) return { key: k.key, cells: [t.cell], pts: [sc.px(sc.flat(t.cell))] }
-      if (t.own) return { key: k.key, own: true, cells: [t.own], pts: [sc.px(sc.flat(t.own), sc.UP)] }
+      if (t.own) { const cells = Array.isArray(t.own[0]) ? t.own : [t.own]; return { key: k.key, own: true, cells, pts: cells.map((c) => sc.px(sc.flat(c), sc.UP)) } }
       if (t.id) { const q = bodies(V).find((b) => b.id === t.id); return { key: k.key, cells: q.cells, own: q.id === 'me', pts: q.cells.map((c) => sc.px(sc.flat(c))) } }
       if (t.side && V.me.sides) { const q = V.me.sides.find((s) => s.side === t.side), i = V.me.sides.indexOf(q), [a, b] = sc.g.dirs[(((V.me.face - i) % 6) + 6) % 6], mine = q.cells[i % 3 ? 1 : 0]; return { key: k.key, side: t.side, pts: [...q.cells.map((c) => sc.px(sc.flat(c), sc.UP)), ...[1, 2].map((n) => sc.px(sc.flat([mine[0] + a * n, mine[1] + b * n])))] } }
       if (t.side) { const cells = sc.rim(V.me.cells).filter((e) => sideOf(e.face) === t.side).flatMap(({ cell, face }) => [1, 2].map((n) => walk(sc.g, cell, face, n))).filter((c, i, all) => all.findIndex((d) => same(c, d)) === i && !hers(c)); return { key: k.key, cells, side: t.side, pts: cells.map((c) => sc.px(sc.flat(c))) } }
@@ -200,9 +200,9 @@ export function mountTable(root, toy, words = {}, options = {}) {
   // ------------------------------------------------ the words around it
   const name = (k) => k.undo ?? (k.card ? cards[V.hand.find((c) => c.uid === k.card)?.id]?.name : null) ?? k.text
   function gauge() { const h = Math.max(0, hull), b = top.querySelector('.tb-hull'); if (!b) return; b.style.setProperty('--k', h / V.me.hullMax); b.querySelector('b').textContent = h }
-  const ORDER = ['A', 'D', 'W', 'Q', 'E', ''], HOT = { wheel: { '-1': 'A', 1: 'D' }, side: { port: 'Q', starboard: 'E' } }
+  const ORDER = ['A', 'D', 'W', 'F', 'Q', 'E', ''], HOT = { wheel: { '-1': 'A', 1: 'D' }, side: { port: 'Q', starboard: 'E' } }
   const chosen = () => { const o = legal.some((k) => k.to?.wheel) ? null : S.wheel; return o ? -o : 0 }
-  const keyOf = (k) => (k.to?.wheel ? HOT.wheel[k.to.wheel] : k.to?.side && k.kind === 'fire' ? HOT.side[k.to.side] : /ahead/i.test(k.text) ? 'W' : '')
+  const keyOf = (k) => k.hot ?? (k.to?.wheel ? HOT.wheel[k.to.wheel] : k.to?.side && k.kind === 'fire' ? HOT.side[k.to.side] : /ahead/i.test(k.text) ? 'W' : '')
   function dress() {
     top.innerHTML = `<button data-do="menu">Menu</button><div class="tb-hull"><i></i><b>${V.me.hull}</b><small>of ${V.me.hullMax} ${esc(her)}</small></div><span class="tb-turn">Turn ${V.turn}</span>${V.clock ? `<span class="tb-clock${V.clock.left < 4 ? ' near' : ''}">${esc(words.clock?.(V.clock.left) ?? `${V.clock.left} to go`)}</span>` : ''}${words.turn ? '<button data-do="how" title="How a turn goes">?</button>' : ''}`; gauge()
     first.textContent = V.turn === 1 && !guide && !V.me.sides ? words.first ?? '' : ''
