@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
 import { callOf } from "../../../../packages/shell/src/art/names.ts";
-import { backdropSource } from "../../../../packages/shell/src/stage/backdrop.ts";
+import { backdropSource } from "../../../../packages/shell/src/stage/place.ts";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { packetFile } from "../../../../tools/art/catalog.ts";
 import { readPacket } from "../../../../tools/art/packets.ts";

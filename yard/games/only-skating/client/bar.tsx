@@ -22,7 +22,7 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import type { Arm, BlessingId } from "../mechanics/types.ts";
-import { debtBoard } from "./skin/ui.ts";
+import { debtBoard } from "./skin/flat.ts";
 import { BehindItem } from "./grid.tsx";
 import { GODS_SAY_INK, debtMeans, godName, owedWords } from "./offer.tsx";
 import type { Gods as GodsView, Kind, RunBarProps } from "./shape.tsx";

@@ -8,6 +8,7 @@ import {
 } from "../../../../packages/core/src/index.ts";
 import type { CourseState, Laid, StoodFoe } from "../types.ts";
 import { cardData, workRules } from "./data.ts";
+import { placeOf } from "./foes/arrive.ts";
 import { kindId } from "./kinds.ts";
 import { emitAbout } from "./port.ts";
 import { freeBlocks } from "./work.ts";
@@ -149,7 +150,7 @@ export function getsUp(es: EncSim, wall: { readonly uid: number; readonly at: nu
   const hp = data.wall!.health.plus;
   emitAbout(es, "rose", risesWith(hp), { card: uid, block: wall.at });
   loseForRun(es, uid);
-  addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, hp, left: risesWith(hp) });
+  addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, hp, left: risesWith(hp), ...placeOf(es, enemy) });
   return true;
 }
 

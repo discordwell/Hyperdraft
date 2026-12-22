@@ -2,6 +2,8 @@
 // none lit it makes its move, twice as hard. What it ate is lit again beside the course the moment it falls. (A light
 // bought its whole turn at first, so the player was safest going slowly.)
 
+import type { EnemyUid } from "../../../../../packages/core/src/index.ts";
+import { caseDef, enemyByUid } from "../../../../../packages/core/src/index.ts";
 import type { Built, HeldLight } from "../../types.ts";
 import { giveLight, lightsByAge, takeLight } from "../ops/lights.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
@@ -14,6 +16,11 @@ const its = (x: FoeCtx): Built | undefined => {
   const line = x.es.enc.enemies;
   const before = line.slice(0, line.findIndex((e) => e.uid === x.foe)).filter((e) => x.c.foes?.[e.uid]?.ask === x.me.ask && e.intent?.hesitate === false && !e.justIn);
   return lightsByAge(x.c, x.data)[before.length];
+};
+/** Whether its fight sets two of its kind together: each strikes half as hard the whole fight, the one left standing too (2026-12-22: at their full hits the pair took 457 health where the two in order took 124; test/act3.soak.test.ts). */
+const paired = (x: FoeCtx): boolean => {
+  const kind = enemyByUid(x.es, x.foe as EnemyUid)?.enemy;
+  return caseDef(x.es.game.content, x.es.enc.caseId).enemies.filter((e) => e.enemy === kind).length > 1;
 };
 /** Shows the move the lights give it now. */
 const look = (x: FoeCtx): void => {
@@ -28,11 +35,13 @@ export const hungry: Foe = {
     "Your lights stay in it while it stands. The moment it falls, each is lit again beside the course.",
     "The light of a wall or of a Waymark goes out, and the thing itself stays where it stands. It burns there again when the Lamp-eater falls.",
     "Two Lamp-eaters eat a light each. With one light between them, the second finds none and makes its whole move.",
+    "Two together strike half as hard.",
     "It cannot eat the light of a fight that is lit from the start. If it loses its move, it eats nothing that turn.",
   ],
   seen: true,
   shows: (x, picked) => (its(x) === undefined ? picked : FEED),
   counted: look,
+  blow: (x, as) => (paired(x) ? { amount: Math.round(as.amount / 2), times: as.times } : null),
   // One before it that falls leaves it a light, and gives back those it had eaten.
   sees: look,
   acts: (x) => {
