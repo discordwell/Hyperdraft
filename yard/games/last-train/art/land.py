@@ -96,46 +96,46 @@ class Cuts:
 
 
 def track(cuts):
-    # A joint every 366 train pixels, just where the axles dip.
-    act = cuts.act
+    # A clean railhead stays still while the evenly spaced ties pass beneath it.
     w, h = 366 * 4, 36
-    rng = np.random.default_rng(871)
     im = Image.new("RGBA", ((w + 80) * 3, h * 3))
     d = ImageDraw.Draw(im)
-    dark, edge, steel = INK["plumDeep"], INK["soot"], INK["steel"]
-    stone = INK["plumLight" if act == 1 else "slate"]
     def rect(x, y, width, height, color, r=0):
-        d.rounded_rectangle(((x + 40)*3, y*3, (x + 40 + width)*3-1, (y + height)*3-1), r*3, color)
+        d.rounded_rectangle(((x + 40) * 3, y * 3, (x + 40 + width) * 3 - 1, (y + height) * 3 - 1), r * 3, color)
 
-    rect(-40, 7, w+80, 25, edge + "64")
-    rect(-40, 7, w+80, 22, edge)
-    for _ in range(850):
-        x = rng.uniform(0, w)
-        y = rng.uniform(12, 28)
-        size = rng.uniform(3, 12)
-        shade = rng.choice([dark, stone, edge, INK["slateDeep"]])
-        for i in (x, x-w):
-            rect(i, y, size, size/2, shade, 2)
-            rect(i+1, y, size*.7, 1, INK["slate"], .5)
-    for i in range(-1, 7*4+1):
-        x = round((i+.5)*366/7)
-        rect(x-16, 6, 32, 18, dark, 3)
-        rect(x-14, 7, 28, 14, stone, 2)
-        rect(x-14, 8, 28, 5, INK["wash"], 1)
-        rect(x-14, 14, 28, 6, edge, 1)
-        rect(x-10, 16, 7, 1.3, dark, .5)
-        rect(x+4, 15, 6, 1, dark, .5)
-    rect(-40, 0, w+80, 10, dark)
-    rect(-40, 1, w+80, 2, INK["bone"])
-    rect(-40, 3, w+80, 3.3, steel)
-    for x in range(0, w+1, 366):
-        rect(x-1.5, 0, 3, 9, dark)
-        rect(x-19, 4, 38, 8, dark, 2)
-        rect(x-18, 5, 36, 5, edge, 1)
-        for offset in (-14, -6, 4, 12):
-            rect(x+offset, 6, 3, 3, steel, 1.5)
-    im = im.resize((w+80, h), Image.Resampling.LANCZOS).crop((40, 0, w+40, h))
-    cuts.strip("track", im, [(2.5, 2), (6, 4), (13, 8), (27, 12)])
+    rect(-40, 7, w + 80, 27, INK["slateDeep"])
+    rect(-40, 9, w + 80, 23, INK["slate"])
+    for x in range(-52, w + 52, 52):
+        rect(x - 9, 8, 18, 24, INK["plumDeep"], 2)
+        rect(x - 6, 10, 12, 20, INK["soot"], 1)
+        rect(x - 5, 11, 10, 3, INK["plumLight"], 1)
+    for x in range(-366, w + 366, 366):
+        rect(x - 2, 7, 4, 26, INK["slateDeep"])
+    rect(-40, 0, w + 80, 9, INK["plumDeep"])
+    rect(-40, 1, w + 80, 2, INK["bone"])
+    rect(-40, 3, w + 80, 3, INK["steel"])
+    rect(-40, 6, w + 80, 2, INK["plumLight"])
+    im = im.resize((w + 80, h), Image.Resampling.LANCZOS).crop((40, 0, w + 40, h))
+    cuts.strip("track", im, [(1.6, 2), (3.4, 4), (7, 8), (14, 12)])
+
+
+def side_track(cuts):
+    # A quieter duplicate rail for a foe or trolley travelling beside the train.
+    w, h = 366 * 4, 31
+    im = Image.new("RGBA", ((w + 80) * 3, h * 3))
+    d = ImageDraw.Draw(im)
+    def rect(x, y, width, height, color, r=0):
+        d.rounded_rectangle(((x + 40) * 3, y * 3, (x + 40 + width) * 3 - 1, (y + height) * 3 - 1), r * 3, color)
+    rect(-40, 7, w + 80, 24, INK["slateDeep"])
+    rect(-40, 9, w + 80, 20, INK["slate"])
+    for x in range(-26, w + 26, 52):
+        rect(x - 8, 8, 16, 21, INK["plumDeep"], 2)
+        rect(x - 5, 10, 10, 18, INK["soot"], 1)
+    rect(-40, 0, w + 80, 8, INK["plumDeep"])
+    rect(-40, 1, w + 80, 2, INK["bone"])
+    rect(-40, 3, w + 80, 3, INK["steel"])
+    im = im.resize((w + 80, h), Image.Resampling.LANCZOS).crop((40, 0, w + 40, h))
+    cuts.strip("side-track", im, [(1.6, 2), (3.4, 4), (7, 8), (14, 12)])
 
 
 CLUMPS = {
@@ -250,6 +250,24 @@ def low_country(cuts, bg):
     alpha *= np.sin(np.linspace(0,np.pi,len(mist)))[:,None]**2
     cuts.strip("mist", rgba(mist,nd.gaussian_filter(alpha,2)*.17))
     cuts.strip("sky", pixels(loop(sky,96)))
+    herd = Image.new("L", (840, 420))
+    hd = ImageDraw.Draw(herd)
+    def cow(cx, base, size):
+        hd.ellipse((cx - .45*size, base - .82*size, cx + .38*size, base - .31*size), fill=210)
+        hd.ellipse((cx + .22*size, base - .72*size, cx + .6*size, base - .42*size), fill=210)
+        hd.polygon([(cx + .53*size, base - .68*size), (cx + .8*size, base - .78*size),
+                    (cx + .7*size, base - .49*size), (cx + .46*size, base - .42*size)], fill=210)
+        for leg in (-.27, .16):
+            hd.line((cx + leg*size, base - .38*size, cx + (leg - .04)*size, base), fill=190, width=10)
+        hd.line((cx - .4*size, base - .68*size, cx - .68*size, base - .92*size), fill=170, width=7)
+        hd.line((cx + .52*size, base - .61*size, cx + .73*size, base - .86*size), fill=170, width=6)
+    for cx, base, size in [(116, 325, 122), (340, 350, 142), (588, 326, 112), (742, 357, 128)]:
+        cow(cx, base, size)
+    herd = herd.filter(ImageFilter.GaussianBlur(7)).resize((420, 210), Image.Resampling.LANCZOS)
+    tone = np.mean(bg[95:190], axis=(0, 1)) * .46
+    rgb = np.empty((210, 420, 3), dtype=np.float32)
+    rgb[:] = tone
+    cuts.add("giant", rgba(rgb, np.asarray(herd, dtype=np.float32) / 255 * .48))
     trees(cuts, bg)
 
 
@@ -385,6 +403,7 @@ def works(cuts,bg):
         (1003,266),(1005,286),(1016,286),(1016,301),(979,301),(979,286),(990,286),
         (991,237),(977,247),(947,281),(952,366),(903,366)],
         [(895,215,1020,355,190),(911,232,993,350,158),(978,240,1015,285,163)])
+    cuts.add("giant", crane.resize((360, 430), Image.Resampling.LANCZOS))
     near = Image.new("RGBA",(2*W,250))
     near.paste(Image.fromarray(np.uint8(np.tile(bg[358:366],(1,2,1)))),(0,242))
     for piece, x, w, h, reverse in [
@@ -410,6 +429,10 @@ def works(cuts,bg):
     near.alpha_composite(annex,(2*W-148,100))
     near.alpha_composite(annex,(-148,100))
     cuts.torches.append([2*W-35,-147,.73])
+    near_a = np.asarray(near, dtype=np.float32)
+    near_a[:,:,:3] = near_a[:,:,:3] * .84 + np.asarray([82, 139, 194], dtype=np.float32) * .16
+    near_a[:,:,3] *= .88
+    near = pixels(near_a)
     cuts.strip("near",near,[(10,6)])
 
 
@@ -530,6 +553,80 @@ def trestle(cuts):
             beam(bolt-2,13,bolt+2,13,4,INK["steel"])
     im = im.resize((w+200,70),Image.Resampling.LANCZOS).crop((100,0,w+100,70))
     cuts.strip("track",im,[(2.5,2),(6,4),(13,8),(27,12)])
+
+
+def ground_life(cuts, bg):
+    # Large, sparse silhouettes keep the open ground alive without making a pattern.
+    def canvas(w, h):
+        return Image.new("RGBA", (w * 3, h * 3))
+
+    def line(draw, points, fill, width=3):
+        draw.line([(3 * x, 3 * y) for x, y in points], fill=fill, width=width * 3, joint="curve")
+
+    def finish(im):
+        return im.resize((im.width // 3, im.height // 3), Image.Resampling.LANCZOS)
+
+    if cuts.act == 1:
+        boulder = canvas(210, 92)
+        d = ImageDraw.Draw(boulder)
+        d.polygon([(3*x, 3*y) for x,y in [(8,74),(35,43),(78,30),(121,38),(160,55),(195,79),(195,88),(8,88)]], fill=INK["plumLight"], outline=INK["plumDeep"], width=9)
+        line(d, [(35,67),(81,46),(119,53),(159,72)], INK["wash"], 3)
+        line(d, [(20,84),(58,72),(108,77),(180,85)], INK["plumDeep"], 3)
+        cuts.add("big0", finish(boulder))
+        sign = canvas(164, 120)
+        d = ImageDraw.Draw(sign)
+        d.rounded_rectangle((48,24,432,201), radius=21, fill=INK["slate"], outline=INK["plumDeep"], width=12)
+        d.rectangle((63,42,417,183), fill=INK["slateDeep"], outline=INK["plumLight"], width=6)
+        line(d, [(240,201),(240,360)], INK["plumDeep"], 13)
+        line(d, [(240,201),(240,360)], INK["soot"], 7)
+        cuts.add("big1", finish(sign))
+        rib = canvas(188, 92)
+        d = ImageDraw.Draw(rib)
+        line(d, [(20,72),(168,72)], INK["plumDeep"], 5)
+        for x in (35,62,89,116,143):
+            line(d, [(x,72),(x-18,28),(x-12,9)], INK["plumLight"], 6)
+            line(d, [(x,72),(x+18,28),(x+12,9)], INK["plumLight"], 6)
+        cuts.add("big2", finish(rib))
+    elif cuts.act == 2:
+        slag = canvas(200, 82)
+        d = ImageDraw.Draw(slag)
+        d.polygon([(3*x,3*y) for x,y in [(8,74),(25,43),(63,51),(92,23),(131,47),(164,30),(194,74)]], fill=INK["slateDeep"], outline=INK["plumDeep"], width=9)
+        for x,y,w in [(35,49,18),(72,36,26),(111,53,22),(153,45,16)]:
+            d.ellipse((3*(x-w/2),3*(y-w/3),3*(x+w/2),3*(y+w/3)), fill=INK["soot"], outline=INK["plumLight"], width=5)
+        cuts.add("big0", finish(slag))
+        pipe = canvas(190, 88)
+        d = ImageDraw.Draw(pipe)
+        line(d, [(12,67),(55,67),(81,42),(173,42)], INK["plumDeep"], 17)
+        line(d, [(12,67),(55,67),(81,42),(173,42)], INK["steel"], 9)
+        d.ellipse((3*3,3*57,3*22,3*76), fill=INK["slate"], outline=INK["plumDeep"], width=6)
+        d.ellipse((3*163,3*32,3*186,3*55), fill=INK["slate"], outline=INK["plumDeep"], width=6)
+        cuts.add("big1", finish(pipe))
+        puddle = canvas(200, 65)
+        d = ImageDraw.Draw(puddle)
+        d.ellipse((12,48,588,180), fill=INK["brim"], outline=INK["plumDeep"], width=9)
+        d.ellipse((45,65,555,156), fill=INK["lemon"], outline=INK["brim"], width=5)
+        cuts.add("big2", finish(puddle))
+    else:
+        boulder = canvas(210, 92)
+        d = ImageDraw.Draw(boulder)
+        d.polygon([(3*x,3*y) for x,y in [(8,78),(41,41),(93,28),(141,42),(195,76),(195,88),(8,88)]], fill=INK["plumLight"], outline=INK["plumDeep"], width=9)
+        line(d, [(28,75),(81,48),(128,61),(183,78)], INK["wash"], 3)
+        line(d, [(16,88),(75,76),(142,82),(193,88)], INK["plumDeep"], 3)
+        cuts.add("big0", finish(boulder))
+        cracks = canvas(196, 90)
+        d = ImageDraw.Draw(cracks)
+        line(d, [(8,61),(39,55),(66,65),(98,47),(127,56),(183,43)], INK["plumDeep"], 5)
+        line(d, [(39,55),(44,28),(63,11)], INK["lime"], 3)
+        line(d, [(98,47),(95,18),(111,6)], INK["lime"], 3)
+        line(d, [(127,56),(145,31),(174,20)], INK["lime"], 3)
+        cuts.add("big1", finish(cracks))
+        cart = canvas(200, 104)
+        d = ImageDraw.Draw(cart)
+        d.polygon([(27,33),(170,33),(185,78),(14,78)], fill=INK["soot"], outline=INK["plumDeep"], width=9)
+        line(d, [(28,34),(55,12),(166,21),(170,34)], INK["plumLight"], 6)
+        for x in (47,151):
+            d.ellipse((3*(x-15),3*68,3*(x+15),3*98), fill=INK["slate"], outline=INK["plumDeep"], width=7)
+        cuts.add("big2", finish(cart))
 
 
 class Paint:
@@ -684,11 +781,13 @@ def build(act, name):
     bg = np.asarray(Image.open(ART / f"bg.{name}.webp").convert("RGB"), dtype=np.float32)
     cuts = Cuts(act)
     floor(cuts, bg)
+    [low_country, works, canyon][act-1](cuts, bg)
     if act != 3:
         track(cuts)
     else:
         trestle(cuts)
-    [low_country, works, canyon][act-1](cuts, bg)
+    side_track(cuts)
+    ground_life(cuts, bg)
     wayside(cuts,bg)
     return cuts.pack()
 
