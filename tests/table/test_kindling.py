@@ -5,6 +5,7 @@ import random
 
 import pytest
 
+from src.ai.kindling.bot import HARD, REGULAR, Bot
 from src.ai.kindling.port import PORT, THINKING, KindlingGame, new_game
 from src.cards.kindling import BOOK, DECKS
 from src.engine import kindling_core as C
@@ -115,3 +116,27 @@ def test_a_deal_of_what_is_hidden_leaves_the_same_moves():
         moves_here = PORT.legal(game, d)
         assert [(a.id, a.label) for a in PORT.legal(world, d)] == [(a.id, a.label) for a in moves_here]
         PORT.apply(game, rng.choice([a for a in moves_here if not a.disabled_reason]))
+
+
+def test_the_opponent_does_not_rest_a_front_that_could_fell_yours():
+    """It once played Hold Fast whenever it held it, and so never looked at the blow that would have won."""
+    for effort in (REGULAR, HARD):
+        st = scene("nightreader", "carrion", hand=["holdfast", "mending", "harvest"], bench=["petal"], foe_bench=["munch"],
+                   lights=["leaf", "sun", "sun", "sun"], foe_lights=["moon"] * 4)
+        st.sides[0].front.hurt, st.sides[1].front.hurt, st.sides[1].candles = 6, 9, 3
+        bot, turn = Bot("p1", effort, random.Random(3)), st.turn
+        while st.winner is None and st.turn == turn:
+            C.do(st, bot.move(st))
+        assert st.winner == 0
+
+
+def test_the_opponent_plans_no_further_than_the_next_card_it_draws():
+    """Bookdrop puts a card under the deck and draws one, so the deck is as large as before."""
+    st = scene("bookdrop", "acornguard", hand=["sizzle", "temper", "firecracker", "stormglass"], bench=["bookdrop", "windup"])
+    held = {id for id, _ in st.sides[0].hand}
+    bot = Bot("p1", HARD, random.Random(1))
+    lines = bot.lines(st)
+    lines = bot.like(st, lines)
+    assert any(m.kind == "power" for line in lines for m in line)
+    drawn = {id for id, _ in st.sides[0].deck}
+    assert not any(m.source in drawn - held or drawn & set(m.targets) for line in lines for m in line)
