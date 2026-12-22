@@ -7,12 +7,14 @@
 // yard/games/<id>/client/, where every path below reaches the same files. Every file is .tsx so the harness's own
 // TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
-import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { Action, EncounterView, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, createLog, encSim, foldPlayerEvents, gameForRun, legalAction, mechState, modulesOf, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
+import { MOULT } from "../mechanics/kinds.ts";
+import { MOULT_KEY } from "./stage/keys.ts";
 
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
 export type CellKind = "fight" | "find" | "rest" | "on";
@@ -83,7 +85,11 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
  * pile or into `revealed`, no shuffle, no intent, no arrival, no new turn, no end of the fight or the run.
  */
 const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing"]);
-function reveals(e: GameEvent): boolean {
+/** The moult: hers to take back and to press through, as a play is. */
+const isMoult = (a: Action): boolean => a.t === "mech" && a.id === MOULT;
+/** A foe that smells her changes what it shows; the page said so before the press (`Tried.climb`), so it reveals nothing. */
+function reveals(e: GameEvent, moulted = false): boolean {
+  if (moulted && e.e === "intent") return false;
   switch (e.e) {
     case "cardMoved":
       return e.from === "unseen" || e.to === "revealed";
@@ -110,9 +116,22 @@ export type Count = { readonly id: string; readonly name: string; readonly says:
 
 /**
  * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
- * the health of every foe, by action key and foe. `counts`: every count the game's modules declare.
+ * the health of every foe, by action key and foe. `counts`: every count the game's modules declare. `climb`: the fight
+ * after a moult now.
  */
-export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[] };
+export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null };
+
+/** The fight as it would stand if she moulted now, played on a copy: every foe's new intent and what is then coming. Null when she cannot, or when it would show a card not yet hers to know. */
+function climbOf(state: GameState): EncounterView | null {
+  if (state.screen.screen !== "encounter") return null;
+  const g = played(state);
+  const l = legalAction(g, state, MOULT_KEY);
+  if (l === null) return null;
+  const r = step(g, state, l.action);
+  if (!r.ok || walk(r.events, drew)) return null;
+  const after = observe(g, r.state).screen;
+  return after.view === "encounter" ? after : null;
+}
 
 function countsOf(state: GameState): readonly Count[] {
   if (state.screen.screen !== "encounter") return [];
@@ -150,7 +169,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state) }) as Observation,
+  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state), climb: climbOf(state) }) as Observation,
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
   // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
   // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.
@@ -175,8 +194,8 @@ export const engine: Engine<Shape> = {
   name: (obs, key) => spokenName(obs, key as string),
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
-  own: (action) => OWN.has(action.t),
-  undoable: (action, log) => UNDOABLE.has(action.t) && !walk(asBlocks(log), reveals),
+  own: (action) => OWN.has(action.t) || isMoult(action),
+  undoable: (action, log) => (UNDOABLE.has(action.t) || isMoult(action)) && !walk(asBlocks(log), (e) => reveals(e, isMoult(action))),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(asBlocks(log), (e) => {

@@ -6,6 +6,7 @@
 // glyphs, their words in tooltips. A game with dress (dress.tsx) stands the fight in its window, dresses the bar, says
 // its line over the stage and draws END TURN beside its own drawing.
 
+import { useState } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -32,7 +33,9 @@ import { isStandIn } from "./art.tsx";
 import { Counts } from "./counts.tsx";
 import type { Layout, Placed } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
-import { BAR_H, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
+import { viewOf } from "../mechanics/moult.ts";
+import { Shelled } from "./stage/Moult.tsx";
+import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf, presentedHand } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -129,10 +132,15 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const { model: m, send, box } = props;
   // The card held now, by a drag or picked up: what it would do is said over each foe while it is.
   const inHand = useHandNow((n) => (n === null ? undefined : n.by === "read" ? null : n.uid));
+  // The moult's control pointed at: the plates and the intents show the fight as it would stand after it.
+  const [peeking, setPeek] = useState(false);
   const dress = props.dress ?? null;
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
+  const shell = viewOf(enc);
+  const climb = o === m.obs ? ((o as Tried).climb ?? null) : null;
+  const then = peeking ? climb : null;
   const v = m.view?.encounter ?? null;
   // Until the replay has folded the fight's start in (a step that cuts to the fight through another cut: a day ends,
   // then its first fight), nothing of it is dealt: no enemy stands, the hand is empty and the numbers are blank.
@@ -174,14 +182,17 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         variant={o.run.tuning?.name ?? null}
       />
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={box.form === "phone"} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
-      <Plate plate={heroPlate(o, enc, v, hp, choice === null && end !== null)} name="You" rect={hero.plate} />
+      <Plate plate={{ ...heroPlate(o, then ?? enc, then === null ? v : null, hp, choice === null && end !== null), ...(shell === null ? {} : { block: 0 }) }} name="Dame Gunnora Tull" rect={hero.plate} />
+      {shell !== null && <Shelled view={shell} enc={enc} then={climb} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
-        const plate = enemyPlate(e, v, enc.intentsHidden, (o as Tried).counts);
+        const next = then?.enemies.find((x) => x.uid === e.uid) ?? e;
+        const turned = next !== e && shell?.moult.smells.includes(e.uid) === true;
+        const plate = enemyPlate(turned ? next : e, v, enc.intentsHidden, (o as Tried).counts);
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={plate.tip ?? ""} rect={foeRect(f)} />
-            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turned ? { outline: "3px dashed var(--focus)", outlineOffset: 4, borderRadius: 6 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
             {heldWays.map((w) => {
               const after = tries?.[w.key as string]?.[e.uid];
@@ -190,7 +201,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           </div>
         );
       })}
-      <Counts counts={(o as Tried).counts ?? []} at={hero.intent} />
+      <Counts counts={((o as Tried).counts ?? []).filter((c) => shell === null || c.id !== "holds")} at={hero.intent} />
       {enemies.map((e) => (isStandIn(`enemy/${e.enemy}`) ? <StandInName key={e.uid} name={e.name} of={placed(enemyId(e.uid))} /> : null))}
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       <div

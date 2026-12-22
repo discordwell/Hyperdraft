@@ -31,6 +31,8 @@ export type Layout = {
   /** Everywhere a card may be let go over the table: from the bar down to the hand's band, the plates among it. */
   readonly ground: Rect;
   readonly figures: readonly Placed[];
+  /** Her Shell, her limbs and the moult's control: behind her, away from the foes. */
+  readonly shell: Rect;
 };
 
 /** Where the band's piles end and its right column (UNDO and END TURN, fight.tsx) begins, from the right edge. */
@@ -89,6 +91,7 @@ export function layoutOf(box: DesignBox, enemies: readonly number[], framed: { r
     bandTop,
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
+    shell: { x: win.x + 16, y: ground - 74, w: Math.min(200, w * 0.2 - PLATE_W / 2 - 28), h: 160 },
     figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((uid, i) => place(enemyId(uid), first + i * (plateW + GAP), Math.min(280, stage.h * 0.72), plateW))],
   };
 }
