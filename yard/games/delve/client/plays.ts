@@ -132,9 +132,7 @@ export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | nu
   const stood = spot === null || (type && !built && at.view.row.every((l) => l.uid !== (fired.about?.card as unknown as number)));
   const next = fires[i+1], then = next === undefined ? null : cardOf(next.fired.about?.card, at);
   const last = does.findLastIndex((e) => struckBy(e) !== null);
-  // She goes on from where the ring left the next Stone, not to where it stood as her blow landed.
-  const goesOn = then !== null && (onOf(next!.does)[0] ?? null) !== null;
-  const answered = last >= 0 && does.slice(last+1).some((e) => (e.e === "hit" && e.attack && e.target.unit === "player") || (goesOn && e.e === "mech" && signIn(e)?.kind === "rounds"));
+  const answered = last >= 0 && does.slice(last+1).some((e) => e.e === "hit" && e.attack && e.target.unit === "player");
   const plan: Plan = {
     spot, on, blows, ...(answered ? { answered } : {}), digs, sets, nth, stood,
     metal: metalOf(at),

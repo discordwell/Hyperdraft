@@ -19,7 +19,7 @@
 // A kit file: it runs in builds from before it, so it uses only names of core they all have.
 
 import type { Effect, EnemyDef, Game, Json, Observation, Op } from "@yard/core";
-import { mechHitWords } from "@yard/core";
+import * as core from "@yard/core";
 
 const flagsIn = (effect: Effect): string[] => effect.flatMap((op) => (op.op === "if" ? [...flagsIn(op.then), ...flagsIn(op.else)] : op.op === "attack" ? [...(op.flags ?? [])] : []));
 
@@ -42,9 +42,12 @@ const effectsOf = (def: EnemyDef): Effect[] => def.pattern.actions.flatMap((a) =
 
 const letters = (s: string): string => s.toLowerCase().replace(/[^a-z]/g, "");
 
+/** Core's `mechHitWords`, which an older hosted build's core lacks: its intents say no more of a mark than its name. */
+const mechHitWords = (core as { readonly mechHitWords?: typeof core.mechHitWords }).mechHitWords;
+
 /** Whether the intent says what a mark does: it says more than the mark's own name. */
 function isWorded(game: Game, flag: string): boolean {
-  const said = letters(mechHitWords(game, [flag]).join(" "));
+  const said = letters((mechHitWords?.(game, [flag]) ?? []).join(" "));
   return said !== "" && said !== letters(markOf(flag));
 }
 

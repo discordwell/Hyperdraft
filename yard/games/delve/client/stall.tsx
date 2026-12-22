@@ -3,8 +3,11 @@
 // 2026-12-22 (BRIEF 5.103; own.md): she trades. A card of the pack, dragged onto one of hers of the same rarity, pays for
 // it, and hers comes in the metal of the card given; a card of the first pack pays for a common with gold on top (core
 // run/fence.ts `tradeWorth`). While a card is held, hers that it would pay for light up in the metal they would come in,
-// the gold it takes on a tag under them, and the others stand dark; let go anywhere else it goes back. A click never
-// trades. The mouse over one of hers lights the cards of the pack that pay for it. Her own two cards and her keepsakes
+// the gold it takes on a tag under them, and the others stand dark; let go anywhere else it goes back. Presses do it too
+// (a player at the hosted copy, 2026-12-22, pressed one of hers, then one of the pack that glowed, and nothing came of it):
+// one pressed lights what trades for it, and a press on one of those lays the two side by side with the price and a Trade
+// button (trade.tsx). A press alone never spends a card. The mouse over one of hers lights the cards of the pack that pay
+// for it. A starting card wears the gold it takes with it, as her tag says it. Her own two cards and her keepsakes
 // are for gold, a press each. A card dragged onto the take-out tile leaves the deck for gold, once a visit: without it
 // only a rest makes a deck smaller. LN539 (the owner, 2026-12-19: a removal "should only show your deck when you click and
 // should allow you to back out"): a press on the tile opens the deck over the stall (takeout.tsx `DeckOut`), where a card
@@ -14,7 +17,7 @@
 // engine's legal actions alone.
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFaceView, CardView, FenceView, Observation, OnSale, RelicId, TradeWorth } from "../../../packages/core/src/index.ts";
 import { cardsForSale, tradeWorth } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -32,11 +35,12 @@ import { useDragged } from "./course.tsx";
 import { LiftedFromHand } from "./fight.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
-import type { DelveObs, Msg, Shape } from "./shape.tsx";
+import type { DelveObs, Msg, Shape, TradePick } from "./shape.tsx";
 import { DROP, VALUE, ZONE } from "./shape.tsx";
 import { TraderRoom } from "./skin/theatre.tsx";
 import { faceFor, faceOf, playedGame } from "./table.tsx";
-import { DeckOut, GoldPrice, TAKE_OUT_WORDS, removalCosts } from "./takeout.tsx";
+import { DeckOut, GoldPrice, TAKE_OUT_WORDS, removalCosts, staysWhy } from "./takeout.tsx";
+import { TRADE, TradePair } from "./trade.tsx";
 import type { Stock } from "./views.tsx";
 import { BAR, CARD, CARD_BUTTON, GoneCard, HostBust, KeepsakeWare, Leftover, ON_TAG, PAD, Page, SMALL, STOCK_INK, SmallCard, SoldMark, CardForGold, WarePrice, leftOver, pageObs, smallLayout, stockLine, wareInk } from "./views.tsx";
 
@@ -119,7 +123,7 @@ export function stallOf(o: DelveObs, legal: readonly Legal<Shape>[]): Stall | nu
 
 /** Her words on this visit, true now: how a trade is made while the pack can make one, else what the gold still buys. */
 export function traderLine(trades: boolean, card: boolean, keepsake: boolean): string | null {
-  if (trades) return "Drag a card of yours onto one of hers.";
+  if (trades) return "Drag your card onto hers, or press both.";
   return card ? "Buy a card with gold." : keepsake ? "Buy a keepsake with gold." : null;
 }
 
@@ -178,6 +182,8 @@ export function useLift(props: Props, s: Stall): (uid: number, tab?: (card: Rect
         blocked: () => latest.current.model.shell.replayKind === "other",
         onDrop: (held, target) => {
           const key = letGoAt(latest.current.s, held, target);
+          // One of hers it does not pay for: it goes back, still picked, and her line says why (`lineOf`).
+          if (key === null && target?.startsWith(DROP.trade("")) === true) send({ kind: "local", msg: { t: "picked", pick: { mine: held, hers: null } } });
           if (key === null) return "none";
           send({ kind: "act", key });
           return "taken";
@@ -199,6 +205,101 @@ export function useOver(): string | null {
   const over = () => drags.get()?.over ?? null;
   return useSyncExternalStore(drags.subscribe, over, over);
 }
+
+// ---- the cards pressed ---------------------------------------------------------------------------------------------------
+
+type Hers = Stall["first"][number];
+
+/** What a press on a card of the pack, or on one of hers, leaves picked: the same again, nothing; one that trades for the other picked, both; else that one alone. */
+export function pressed(s: Stall, was: TradePick | null, on: { readonly mine: number } | { readonly hers: string }): TradePick | null {
+  if ("mine" in on) {
+    if (was?.mine === on.mine) return null;
+    const hers = was?.hers ?? null;
+    return { mine: on.mine, hers: hers !== null && s.trade(on.mine, hers) !== null ? hers : null };
+  }
+  if (was?.hers === on.hers) return null;
+  const mine = was?.mine ?? null;
+  return { hers: on.hers, mine: mine !== null && s.trade(mine, on.hers) !== null ? mine : null };
+}
+
+/** The cards picked, as the stall holds them; `key` makes the trade where both are. */
+export type Picked = { readonly mine: PackCard | null; readonly hers: Hers | null; readonly key: ActionKey | null };
+
+export function pickedOf(s: Stall, pick: TradePick | null): Picked {
+  const mine = s.pack.find((c) => c.uid === pick?.mine) ?? null;
+  const hers = s.first.find((c) => c.slot.card.card === pick?.hers && !c.slot.sold) ?? null;
+  return { mine, hers, key: mine === null || hers === null ? null : s.trade(mine.uid, hers.slot.card.card) };
+}
+
+/** Whether a card of the pack pays for any of hers now. */
+const pays = (s: Stall, c: PackCard): boolean => s.first.some((x) => s.trade(c.uid, x.slot.card.card) !== null);
+
+/** Why a card of the pack pays for none of hers. */
+export function whyNot(s: Stall, c: PackCard, o: Observation): string {
+  if (c.worth === null) return `Tansy won't trade for ${c.card.name}.`;
+  const { rarity, gold } = c.worth;
+  if (!s.first.some((x) => !x.slot.sold && x.slot.card.rarity === rarity && x.slot.card.card !== c.card.card)) return `Tansy has no ${rarity} card to trade for it.`;
+  return gold > s.gold ? `It takes ${gold} gold with it, and you have ${s.gold}.` : staysWhy(c.card, playedGame(o));
+}
+
+/** Why no card of the pack pays for one of hers. */
+function whyNone(s: Stall, { slot: { card } }: Hers): string {
+  const short = s.pack.find((c) => c.worth?.rarity === card.rarity && c.worth.gold > s.gold);
+  return short === undefined ? `You have no ${card.rarity} card to give for it.` : `A starting card takes ${short.worth!.gold} gold with it, and you have ${s.gold}.`;
+}
+
+/** Her line now: what to press next for the card picked, or why nothing trades for it; else how she trades (`Stall.line`). */
+export function lineOf(s: Stall, inHand: PackCard | null, p: Picked, o: Observation): string | null {
+  const mine = inHand ?? p.mine;
+  if (mine !== null) return !pays(s, mine) ? whyNot(s, mine, o) : inHand === null ? "Press one of hers that glows." : s.line;
+  if (p.hers === null) return s.line;
+  return s.pack.some((c) => s.trade(c.uid, p.hers!.slot.card.card) !== null) ? "Press a card of yours that glows." : whyNone(s, p.hers);
+}
+
+/** Runs `shut` at a press on neither a card nor a button, while `on`. */
+function usePressElsewhere(on: boolean, shut: () => void): void {
+  const latest = useRef(shut);
+  latest.current = shut;
+  useEffect(() => {
+    if (!on) return;
+    const press = (e: globalThis.MouseEvent) => {
+      if (e.target instanceof Element && e.target.closest("[data-trade], [data-pack-card], button") === null) latest.current();
+    };
+    window.addEventListener("click", press);
+    return () => window.removeEventListener("click", press);
+  }, [on]);
+}
+
+/** What the drag, the presses and the mouse on her page come to, for both its forms. `top`: where the page starts under its bar. */
+export function useTrading(props: Props, s: Stall, o: Observation, top: number) {
+  const inHand = useHeld(s);
+  const [asked, ask] = useState<string | null>(null);
+  const pick = props.model.picked ?? null;
+  const p = pickedOf(s, pick);
+  const set = (next: TradePick | null): void => props.send({ kind: "local", msg: { t: "picked", pick: next } });
+  usePressElsewhere(pick !== null && p.key === null, () => set(null));
+  /** The card whose trades are lit: the one held, or the one pressed where it pays for any. */
+  const lights = inHand ?? (p.mine !== null && pays(s, p.mine) ? p.mine : null);
+  /** The one of hers whose payers are lit: under the mouse, or pressed. */
+  const asking = lights === null ? (asked ?? p.hers?.slot.card.card ?? null) : null;
+  return {
+    inHand,
+    lights,
+    ask,
+    asked: asked !== null,
+    line: lineOf(s, inHand, p, o),
+    open: p.key !== null,
+    hers: (card: string) => ({ picked: inHand === null && p.hers?.slot.card.card === card, press: () => set(pressed(s, pick, { hers: card })) }),
+    mine: (uid: number) => ({ picked: inHand === null && p.mine?.uid === uid, lit: asking !== null && s.trade(uid, asking) !== null, press: () => set(pressed(s, pick, { mine: uid })) }),
+    pair:
+      p.key === null || p.mine === null || p.hers === null ? null : (
+        <TradePair give={p.mine} get={{ card: inMetal(p.hers.slot.card, p.mine.card.tier, o), uid: WARE_UID + p.hers.index }} gold={p.mine.worth?.gold ?? 0} actionKey={p.key} o={o} top={top} onBack={() => set(null)} />
+      ),
+  };
+}
+
+/** The uids her first shelf's cards are drawn under. */
+const WARE_UID = 3000;
 
 /** The cards that came into the pack on this visit since the page opened. */
 export function useCame(s: Stall): ReadonlySet<number> {
@@ -242,17 +343,51 @@ export function tradeLine(c: FenceView["cards"][number], starter: number): strin
 
 /** What a card of the pack says of its worth to her. */
 export const worthLine = (w: TradeWorth | null): string =>
-  w === null ? "Tansy won't trade for it." : `It pays for ${w.rarity === "uncommon" ? "an uncommon" : `a ${w.rarity}`} card of hers${w.gold > 0 ? `, with ${w.gold} gold` : ""}.`;
+  w === null ? "Tansy won't trade for it." : `${w.gold > 0 ? "It's a starting card. " : ""}It pays for ${w.rarity === "uncommon" ? "an uncommon" : `a ${w.rarity}`} card of hers${w.gold > 0 ? `, with ${w.gold} gold` : ""}.`;
+
+/** What of the pack pays for a card of hers: one of its own rarity, a starting card with gold on top (0, none does), or either. */
+export function waysToPay(s: Stall, rarity: string): { readonly card: boolean; readonly gold: number } {
+  const of = s.pack.flatMap((c) => (c.worth?.rarity === rarity ? [c.worth.gold] : []));
+  const gold = Math.max(0, ...of);
+  return { card: gold === 0 || of.includes(0), gold };
+}
+
+/** The gold a starting card takes with it: on the card's corner and on her tag alike, so the one says which cards the other means. */
+export function PlusGold(props: { readonly n: number; readonly style?: CSSProperties }) {
+  return (
+    <span className="display" data-plus-gold={String(props.n)} style={{ display: "inline-flex", alignItems: "center", gap: 1, padding: "0 6px", borderRadius: 999, background: "var(--paper)", color: "var(--on-paper)", fontSize: "var(--fs-sm)", lineHeight: 1.35, whiteSpace: "nowrap", ...props.style }}>
+      +{props.n}
+      <Glyph name="gold" size={14} />
+    </span>
+  );
+}
 
 // ---- the desk's page ---------------------------------------------------------------------------------------------------
 
-/** What pays for one of hers: a card for a card, on the tag a price in gold stands on, as high. Traded for, it keeps its room (B5.13). */
-function CardForCard(props: { readonly sold: boolean }) {
+/** The width of a ware both ways to pay for it stand whole under. */
+const WIDE_TAG = 120;
+
+/** What pays for one of hers: a card for a card, or a starting card and its gold, or either, on the tag a price in gold stands on, as high. Traded for, it keeps its room (B5.13). */
+function CardForCard(props: { readonly sold: boolean; readonly ways: ReturnType<typeof waysToPay>; readonly w: number }) {
+  const { card, gold } = props.ways;
+  const says = gold === 0 ? "A card for a card" : `${card ? "A common card, or a" : "A"} starting card and ${gold} gold`;
   return (
-    <span data-card-for-card="" role="img" aria-label="A card for a card" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", ...ON_TAG, visibility: props.sold ? "hidden" : undefined }}>
+    <span data-card-for-card={gold === 0 ? "card" : card ? "either" : "starter"} role="img" aria-label={says} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...ON_TAG, visibility: props.sold ? "hidden" : undefined }}>
       <Glyph name="card" size={18} />
-      <Glyph name="trade" size={14} />
-      <Glyph name="card" size={18} />
+      {gold === 0 && (
+        <>
+          <Glyph name="trade" size={14} />
+          <Glyph name="card" size={18} />
+        </>
+      )}
+      {gold > 0 && card && (
+        <>
+          <span style={{ fontSize: "var(--fs-sm)" }}>or</span>
+          {/* Under a narrow card the gold stands for the card that wears it. */}
+          {props.w >= WIDE_TAG && <Glyph name="card" size={18} />}
+        </>
+      )}
+      {gold > 0 && <PlusGold n={gold} />}
       {/* As high as a line of a price's words. */}
       <span className="display" aria-hidden="true">
         {"\u200b"}
@@ -262,32 +397,43 @@ function CardForCard(props: { readonly sold: boolean }) {
 }
 
 /** One of hers to trade for: where a card of the pack is let go. Under it, a card for a card; or the gold the card held needs on top. `layout`: the size its face is laid out at, a card's on the desk. `clear`: no explanation stands on it. */
-export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]>; readonly s: Stall; readonly o: Observation; readonly held: PackCard | null; readonly size: Size; readonly layout?: Size; readonly clear?: boolean; readonly ask: (card: string | null) => void }) {
+export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]>; readonly s: Stall; readonly o: Observation; readonly held: PackCard | null; readonly size: Size; readonly layout?: Size; readonly clear?: boolean; readonly picked: boolean; readonly press: () => void; readonly ask: (card: string | null) => void }) {
   const { c, held, size, layout = CARD } = props;
   const lit = litFor(props.s, c.slot, held);
   const target = DROP.trade(c.slot.card.card);
   const over = useOver() === target;
   const names = useSnap().shell.settings.labels;
   const shown = lit.as === "lit" ? inMetal(c.slot.card, held!.card.tier, props.o) : c.slot.card;
-  const uid = 3000 + c.index;
+  const uid = WARE_UID + c.index;
   const f = faceOf(shown, uid, props.o);
   const tip = useSaid({ title: f.said.title, line: `${tradeLine(c.slot, props.s.starter)} ${f.said.line}` });
   const costs = lit.key === null || lit.gold === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: lit.gold, on: [lit.key] });
+  const style: CSSProperties = { position: "relative", display: "block", width: size.w, height: size.h, ...lightOf(props.picked ? "lit" : lit.as, over || props.picked) };
+  const clear = props.clear === true ? { "data-tip-clear": "" } : {};
+  const face = (
+    <span style={{ display: "block", opacity: c.slot.sold ? STOCK_INK.sold : 1 }}>
+      <SmallCard layout={layout} size={size}>
+        <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone="shop" tips kindWord={false} />
+      </SmallCard>
+    </span>
+  );
   return (
-    <span className="col" style={{ alignItems: "center", gap: 4 }} data-trade={c.slot.card.card} data-stock={c.slot.sold ? "sold" : undefined} data-lit={lit.as} onPointerEnter={() => props.ask(c.slot.sold ? null : c.slot.card.card)} onPointerLeave={() => props.ask(null)}>
+    <span className="col" style={{ alignItems: "center", gap: 4, width: size.w }} data-trade={c.slot.card.card} data-stock={c.slot.sold ? "sold" : undefined} data-lit={lit.as} onPointerEnter={() => props.ask(c.slot.sold ? null : c.slot.card.card)} onPointerLeave={() => props.ask(null)}>
       <Peekable card={shown} uid={uid} o={props.o} w={size.w} h={size.h} face={layout}>
-        <span {...tip} {...(c.slot.sold ? {} : { "data-drop": target })} {...(props.clear === true ? { "data-tip-clear": "" } : {})} role="img" aria-label={f.said.title} style={{ position: "relative", display: "block", width: size.w, height: size.h, ...lightOf(lit.as, over) }}>
-          <span style={{ display: "block", opacity: c.slot.sold ? STOCK_INK.sold : 1 }}>
-            <SmallCard layout={layout} size={size}>
-              <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone="shop" tips kindWord={false} />
-            </SmallCard>
+        {c.slot.sold ? (
+          <span {...tip} {...clear} role="img" aria-label={f.said.title} style={style}>
+            {face}
+            <SoldMark glyph="deck" />
           </span>
-          {c.slot.sold && <SoldMark glyph="deck" />}
-        </span>
+        ) : (
+          <UiButton control={TRADE.hers(c.slot.card.card)} label={f.said.title} tip={tip} selected={props.picked} onClick={props.press} attrs={{ "data-drop": target, ...clear }} style={{ ...CARD_BUTTON, ...style }}>
+            {face}
+          </UiButton>
+        )}
       </Peekable>
       {/* What pays for it stands where a ware for gold has its price, over the light; the gold a starting card takes, while one is held. */}
-      <span style={{ position: "relative", zIndex: 1, transition: EASE, ...(lit.as === "dark" ? DARK : {}) }}>
-        {lit.gold > 0 ? <WarePrice price={lit.gold} stock={lit.as === "lit" ? "open" : "short"} claims={costs} /> : <CardForCard sold={c.slot.sold} />}
+      <span style={{ position: "relative", zIndex: 1, flex: "none", margin: "0 -8px", transition: EASE, ...(lit.as === "dark" ? DARK : {}) }}>
+        {lit.gold > 0 ? <WarePrice price={lit.gold} stock={lit.as === "lit" ? "open" : "short"} claims={costs} /> : <CardForCard sold={c.slot.sold} ways={waysToPay(props.s, c.slot.card.rarity)} w={size.w} />}
       </span>
     </span>
   );
@@ -361,22 +507,23 @@ export function StallTakeOut(props: { readonly s: Stall; readonly o: DelveObs; r
   return <DeckOut o={props.o} cards={s.pack.map(({ card, uid }) => ({ card, key: s.takeOut(uid) }))} words={TAKE_OUT_WORDS.trader} price={<GoldPrice n={s.fence.removalPrice} />} zone="remove" top={props.top} onBack={() => props.send({ kind: "local", msg: SHUT_REMOVAL })} />;
 }
 
-/** A card of the pack: dragged onto one of hers, or onto the take-out tile. A press does nothing. */
-function PackTile(props: { readonly c: PackCard; readonly o: Observation; readonly size: Size; readonly lit: boolean; readonly came: boolean; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
+/** A card of the pack: dragged onto one of hers, or onto the take-out tile, or pressed to trade it. */
+function PackTile(props: { readonly c: PackCard; readonly o: Observation; readonly size: Size; readonly lit: boolean; readonly picked: boolean; readonly came: boolean; readonly press: () => void; readonly lift: (e: PointerEvent<HTMLElement>) => void }) {
   const { card, uid } = props.c;
   const f = faceOf(card, uid, props.o);
   const names = useSnap().shell.settings.labels;
   const tip = useSaid({ title: f.said.title, line: `${worthLine(props.c.worth)} ${f.said.line}` });
   const layout = smallLayout(names);
   return (
-    <span data-pack-card={uid} {...(props.lit ? { "data-lit": "lit" } : {})} {...(props.came ? { "data-came": "" } : {})} style={{ display: "block", ...lightOf(props.lit ? "lit" : "rest", false), ...(props.came ? { outline: "3px solid var(--game-lit)" } : {}) }}>
+    <span data-pack-card={uid} {...(props.lit ? { "data-lit": "lit" } : {})} {...(props.came ? { "data-came": "" } : {})} style={{ position: "relative", display: "block", ...lightOf(props.lit || props.picked ? "lit" : "rest", props.picked), ...(props.came ? { outline: "3px solid var(--game-lit)" } : {}) }}>
       <Peekable card={card} uid={uid} o={props.o} w={props.size.w} h={props.size.h} face={CARD}>
-        <span {...tip} style={{ display: "block" }}>
+        <UiButton control={TRADE.mine(uid)} label={f.said.title} tip={tip} selected={props.picked} onClick={props.press} style={{ ...CARD_BUTTON, display: "block" }}>
           <SmallCard layout={layout} size={props.size}>
             <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={ZONE.hand} kindWord={false} onPointerDown={props.lift} />
           </SmallCard>
-        </span>
+        </UiButton>
       </Peekable>
+      {(props.c.worth?.gold ?? 0) > 0 && <PlusGold n={props.c.worth!.gold} style={{ position: "absolute", right: -4, top: -WORN, pointerEvents: "none" }} />}
     </span>
   );
 }
@@ -393,6 +540,8 @@ const HEAD = 116;
 const ASIDE = 40;
 const ROW_GAP = 14;
 const PACK_GAP = 10;
+/** How far the gold a starting card wears stands over the pack's first row. */
+const WORN = 9;
 const LEAVE = 44;
 
 /** The size of the pack's cards and how many stand in a line: the largest at which all `n` stand in `room`, none wider than `most`, and at that size the most to a line. */
@@ -421,7 +570,7 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly sec
   const byHeight = (h - HEAD - CAPTION - LEAVE - 2 * WARE_PRICE - 4 * ROW_GAP) / (2 * k);
   const cw = Math.floor(Math.min(CARD.w, byWidth, byHeight));
   const stall = across * cw + gaps;
-  return { ware: { w: cw, h: Math.round(cw * k) }, stall, pack: { w: w - stall - ASIDE, h: h - CAPTION } };
+  return { ware: { w: cw, h: Math.round(cw * k) }, stall, pack: { w: w - stall - ASIDE, h: h - CAPTION - WORN } };
 }
 
 /** A caption over a group, on its tag. */
@@ -444,34 +593,35 @@ export function Trader(props: Props) {
 function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   const { s } = props;
   const o = props.o.inner;
-  const held = useHeld(s);
+  const t = useTrading(props, s, o, 0);
+  const held = t.inHand;
   const came = useCame(s);
   const lift = useLift(props, s);
-  const [asked, ask] = useState<string | null>(null);
   const names = useSnap().shell.settings.labels;
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
   const l = stallLayout(props.box.size, { first: s.first.length + 1, second: s.own.length + s.fence.relics.length });
   const grid = packGrid(s.pack.length, l.pack, l.ware.w);
   const opened = props.model.removing === true && s.removal === "open";
+  const under = opened || t.open;
   // A drag begun beside a card picks out no words of the page (seen 2026-12-22).
   return (
     <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-start", gap: ASIDE, isolation: "isolate", userSelect: "none" }}>
       {/* Her door and her cart stand behind her wares and the pack, a tenth of the page in from each side. */}
       <TraderRoom clear={0.8} />
-      <div className="col" inert={opened} aria-hidden={opened ? true : undefined} style={{ width: l.stall, flex: "none", alignItems: "flex-start", justifyContent: "center", gap: ROW_GAP }}>
-        <div className="row" style={{ height: HEAD, alignItems: "center", gap: 16 }}>
+      <div className="col" inert={under} aria-hidden={under ? true : undefined} style={{ width: l.stall, flex: "none", alignItems: "flex-start", justifyContent: "center", gap: ROW_GAP }}>
+        <div className="row" style={{ height: HEAD, alignItems: "center", flexWrap: "nowrap", gap: 16 }}>
           <HostBust who="trader" size={HEAD} />
           {/* The line keeps its room when it says nothing, so nothing on the page moves (B5.13). No explanation
               stands on it (`data-tip-clear`): the first hover covered how she trades (2026-12-22). One of hers says its own under
               it, the others beside it in sight to compare. */}
-          <h2 className="display" {...(s.line === null ? {} : { "data-tip-clear": "" })} style={{ margin: 0, fontSize: "var(--fs-xl)", minHeight: "1.2em", lineHeight: 1.2, ...(s.line === null ? {} : { ...ON_TAG, padding: "0 12px" }) }}>
-            {s.line}
+          <h2 className="display" {...(t.line === null ? {} : { "data-tip-clear": "" })} style={{ margin: 0, fontSize: "var(--fs-xl)", minHeight: "1.2em", lineHeight: 1.2, ...(t.line === null ? {} : { ...ON_TAG, padding: "0 12px" }) }}>
+            {t.line}
           </h2>
         </div>
         <div className="row" style={{ alignItems: "flex-start", gap: GROUP_GAP }}>
           <div className="row" data-zone="shop" style={{ gap: WARE_GAP }}>
             {s.first.map((c) => (
-              <TradeWare key={c.slot.card.card} c={c} s={s} o={o} held={held} size={l.ware} clear={asked !== null} ask={ask} />
+              <TradeWare key={c.slot.card.card} c={c} s={s} o={o} held={t.lights} size={l.ware} clear={t.asked} ask={t.ask} {...t.hers(c.slot.card.card)} />
             ))}
           </div>
           <TakeOutTile s={s} held={held} gone={props.model.removed ?? null} o={o} size={l.ware} open={() => props.send({ kind: "local", msg: OPEN_REMOVAL })} />
@@ -505,15 +655,16 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
         )}
         <Leftover legal={s.rest} />
       </div>
-      <div className="col" inert={opened} aria-hidden={opened ? true : undefined} style={{ flex: "none", width: l.pack.w, alignItems: "center", justifyContent: "center", gap: 0 }}>
-        <Caption of="data-pack-caption" text="Your pack" line="Drag a card onto one of hers of the same rarity. Hers comes in the same metal." />
-        <div data-zone={ZONE.hand} style={{ display: "grid", gridTemplateColumns: `repeat(${grid.cols}, ${grid.size.w}px)`, gap: PACK_GAP }}>
+      <div className="col" inert={under} aria-hidden={under ? true : undefined} style={{ flex: "none", width: l.pack.w, alignItems: "center", justifyContent: "center", gap: 0 }}>
+        <Caption of="data-pack-caption" text="Your pack" line="A card pays for one of hers of the same rarity, and hers comes in the same metal." />
+        <div data-zone={ZONE.hand} style={{ display: "grid", gridTemplateColumns: `repeat(${grid.cols}, ${grid.size.w}px)`, gap: PACK_GAP, marginTop: WORN }}>
           {s.pack.map((c) => (
-            <PackTile key={c.uid} c={c} o={o} size={grid.size} lit={asked !== null && held === null && s.trade(c.uid, asked) !== null} came={came.has(c.uid)} lift={lift(c.uid)} />
+            <PackTile key={c.uid} c={c} o={o} size={grid.size} came={came.has(c.uid)} lift={lift(c.uid)} {...t.mine(c.uid)} />
           ))}
         </div>
       </div>
       {opened && <StallTakeOut s={s} o={props.o} top={0} send={props.send} />}
+      {t.pair}
       <LiftedFromHand />
       <DragLayer faceOf={(uid) => ((c) => (c === undefined ? null : faceFor(faceOf(c.card, uid, o).face, names)))(s.pack.find((x) => x.uid === uid))} />
     </Page>
