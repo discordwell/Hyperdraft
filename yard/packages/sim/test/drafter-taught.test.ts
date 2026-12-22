@@ -2,14 +2,18 @@
 // join. Scry alone measures about nothing to the reference (the starter's slot, and the label fit of 2026-12-07 that
 // held it at 0), and a drink costs only where the deck drinks, so no fitted scalar can see the pool's lines; each test
 // here shows a choice the deck's reading changes, and that a table fitted on faces alone is read as it was fitted.
+//
+// The cards named are the frozen first game's (fixtures/first-game.ts). Two tests ask the game as it is now: whether the
+// drafter sees every card it can be offered, and whether the shipped table has a rate for every hook they read.
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardId, Condition, Effect, Game, GameState, Passives, RelicDef, RelicId, Trigger } from "@yard/core";
 import { legalAction, newRun, observe, seed, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir as live } from "@yard/content-noir";
 import type { DeckCard, Features, PlayRates } from "../src/index.ts";
 import { RUN_POLICY, RUN_TABLE, SearchBot, BOT_DEFAULTS, botOptions, cardFeatures, deckRates, dot, drunkTurns, effectFeatures, heldAtEnd, hookKey, newSums, parseFlags, publicModel, relicFeatures, rewardFeatures, seedsOf } from "../src/index.ts";
-import { attackCard, gameWith, skill } from "../../content-noir/test/verify/helpers.ts";
+import { attackCard, skill } from "../../content-noir/test/verify/helpers.ts";
+import { gameWith, noir } from "./fixtures/first-game.ts";
 
 const STARTER = ["jab", "jab", "duck", "duck", "rough_up", "snoop", "sweet_talk", "shot_of_rye", "case_file", "gumshoe"];
 const deck = (...more: string[]): DeckCard[] => [...STARTER, ...more].map((card) => ({ card, upgraded: false }));
@@ -339,13 +343,13 @@ describe("the census reads what the taught drafter prices", () => {
 // card. A card that only makes what other cards read (a scry, a pair) is seen where one of them is in the deck.
 describe("every offerable card is worth something to the drafter beyond its cost", () => {
   it("each face, in the starter or beside one card or relic of the pool that reads what it makes", () => {
-    const offered = Object.values(noir.content.cards).filter((c) => c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare");
+    const offered = Object.values(live.content.cards).filter((c) => c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare");
     const cards = offered.map((c) => c.id as string);
-    const relics = Object.keys(noir.content.relics);
+    const relics = Object.keys(live.content.relics);
     const unseen: string[] = [];
     for (const c of offered)
       for (const upgraded of [false, true]) {
-        const seen = (more: string[], held: string[]) => does(inDeck(noir, c.id, more, held, upgraded)) > 0;
+        const seen = (more: string[], held: string[]) => does(inDeck(live, c.id, more, held, upgraded)) > 0;
         if (seen([], []) || cards.some((o) => seen([o], [])) || relics.some((r) => seen([], [r]))) continue;
         unseen.push(`${c.id}${upgraded ? "+" : ""}`);
       }
@@ -383,12 +387,13 @@ describe("the worth fit", () => {
 });
 
 // A hook with no rate is worth nothing to the drafter, which then never takes the card (the doubled pool's map of the engine: what any new form touches).
+// A relic whose place is `none` is offered nowhere: a case gives it by name, and no choice reads its price.
 describe("every hook and count the pool and the doubled pool's forms read has a rate in the shipped table", () => {
-  it("each trigger of a relic or a Habit, the forms' hooks (F2's spent symbols, F4's Grit), and F3's Block", async () => {
+  it("each trigger of a relic that is offered or a Habit, the forms' hooks (F2's spent symbols, F4's Grit), and F3's Block", async () => {
     const { hookRate } = await import("../src/index.ts");
     const triggers: Trigger[] = [
-      ...Object.values(noir.content.relics).flatMap((r) => r.passives.triggers),
-      ...Object.values(noir.content.cards).flatMap((c) => (c.type === "habit" ? [...c.base.passives.triggers, ...c.upgraded.passives.triggers] : [])),
+      ...Object.values(live.content.relics).flatMap((r) => (r.place?.at === "none" ? [] : r.passives.triggers)),
+      ...Object.values(live.content.cards).flatMap((c) => (c.type === "habit" ? [...c.base.passives.triggers, ...c.upgraded.passives.triggers] : [])),
     ];
     const keys = new Set([...triggers.map(hookKey), "statusApplied.player.grit", "statusApplied.enemy.exposed", "statusApplied.enemy.shaken", "statusApplied.enemy.bleeding", "scried", "drinkPlayed"]);
     // A hook the census counts only where it can happen: caseClosed and encounterStart are read once a fight.

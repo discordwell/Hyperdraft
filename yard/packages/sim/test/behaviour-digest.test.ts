@@ -1,9 +1,10 @@
 // The behaviour digest (src/behaviour-digest.ts; BUILD.md X2) on a share of the trace gate's items: G1's runs and
 // encounters and two of the expert's encounters. Moving a field of state leaves it as it was, where the trace gate's
-// byte-equal proof breaks; a rule change changes it. behaviour-digest.soak.test.ts holds the move over every item.
+// byte-equal proof breaks; a rule change changes it. The game is the first one as frozen in fixtures/: which fights a seed
+// draws, and so whether one more energy changes them, moves with the content. behaviour-digest.soak.test.ts holds the
+// move over every item of the live game.
 
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
 import type { GameState, LegalAction, Observation } from "@yard/core";
 import { cardId, caseId, legalActions, observe, step } from "@yard/core";
 import { CORE, ENCOUNTER_CAP, behaviourItems, behaviourLine, compareDigests, decisionLine, healthOf, playThrough, sameBehaviour, sampledSetup, skillSpec } from "../src/behaviour-digest.ts";
@@ -12,6 +13,7 @@ import { makeBot } from "../src/task.ts";
 import { traceLabel } from "../src/trace.ts";
 import type { PlantLines } from "./behaviour-plants.ts";
 import { MOVED, fightStatesRead, moveDrunk, movesMade, plantLines, ruleChanged, unmoveDrunk } from "./behaviour-plants.ts";
+import { noir } from "./fixtures/first-game.ts";
 
 const items = behaviourItems();
 const share = items.flatMap((it, i) => ((it.kind !== "bench" && it.skill === "greedy" && (it.kind === "run" || it.seed % 2 === 1)) || (it.kind === "encounter" && it.skill === "expert" && it.seed <= 7_300_002) ? [i] : []));
