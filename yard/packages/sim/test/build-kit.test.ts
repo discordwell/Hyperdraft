@@ -11,7 +11,9 @@ import type { Bot, Decision } from "../src/index.ts";
 import { RUN_DEFAULTS, makeBot, newStats, parseFlags, playMeasuredRun, publicModel, splitFlags } from "../src/index.ts";
 import { RunRecord } from "../src/kit-record.ts";
 import type { RunPart } from "../src/kit-record.ts";
-import type { PlayedRow, Start } from "../src/kit-play.ts";
+import type { Ask, PlayedRow, Start } from "../src/kit-play.ts";
+import { playerOf } from "../src/kit-play.ts";
+import { signedFlags } from "../src/signed-table.ts";
 import { CannotPlay, WorkersDied, nameOf, playAll } from "../src/kit-runner.ts";
 import { KIT, kitHash, layKit } from "../src/kit.ts";
 import { MENDS, mendBuild, withRestKeys } from "../src/kit-mend.ts";
@@ -315,4 +317,38 @@ describe("a player's name", () => {
     expect(by(copy)).toBe(by(one));
     expect(nameOf({ player: " strongest  --omit jab", laid: {} })).toBe("strongest --omit jab");
   });
+});
+
+describe("a build that refuses the table in its own game's folder", () => {
+  it("is handed the same table with the game's name in it, and its own file stays as it was", () => {
+    const yard = testDir("yard-signed-");
+    const folder = join(yard, "games/mine");
+    mkdirSync(join(folder, "players"), { recursive: true });
+    const own = join(folder, "players/run-policy.json");
+    const text = JSON.stringify({ version: 1, weights: { rest: 2 } });
+    writeFileSync(own, text);
+    const mine = { id: "mine", name: "Mine" };
+    const flags = ["--bot", "p4", "--policy", "games/mine/players/run-policy.json", "--probes", "1"];
+    const signed = signedFlags(flags, yard, folder, mine)!;
+    expect(signed.filter((_f, i) => i !== 3)).toEqual(flags.filter((_f, i) => i !== 3));
+    expect(JSON.parse(readFileSync(signed[3]!, "utf8"))).toEqual({ version: 1, weights: { rest: 2 }, fitted: { game: "mine", name: "Mine" } });
+    expect(readFileSync(own, "utf8")).toBe(text);
+    // Another game's table, one that names its game, and no table at all are none of this file's business.
+    expect(signedFlags(flags, yard, join(yard, "games/other"), mine)).toBeNull();
+    expect(signedFlags(["--bot", "p4"], yard, folder, mine)).toBeNull();
+    writeFileSync(own, JSON.stringify({ version: 1, weights: {}, fitted: { game: "other", name: "Other" } }));
+    expect(signedFlags(flags, yard, folder, mine)).toBeNull();
+  });
+
+  it("has its strongest player all the same: every game here that keeps a table of its own", async () => {
+    const games = join(import.meta.dirname, "../../../games");
+    const own = readdirSync(games).filter((id) => existsSync(join(games, id, "players/run-policy.json")));
+    expect(own.length).toBeGreaterThan(0);
+    for (const id of own) {
+      const { pack } = JSON.parse(readFileSync(join(games, id, "game.json"), "utf8")) as { pack: Ask["pack"] };
+      const p = await playerOf({ game: id, pack, player: "strongest", laid: {} });
+      expect(p.plays, id).toContain("--bot");
+      expect(p.plays, id).not.toContain("yard-table-");
+    }
+  }, 60_000);
 });
