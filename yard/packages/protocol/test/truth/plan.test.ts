@@ -163,14 +163,19 @@ describe("the plan after a staged spend is what ending the turn with it does", (
             const at = `seed ${i} turn ${(s.screen as { enc: { turn: number } }).enc.turn} ${l.key}`;
             const w = events.findIndex((x) => x.e.e === "waveIn" && x.e.wave === tell.wave);
             const inNow = plan.actors.some((a) => a.arrival !== null && a.arrival.wave === tell.wave);
-            if (plan.closes && w >= 0) bad.push(`${at}: the plan closes the case, and the told wave came`);
+            // A plan that closes the case ends the encounter in this step. The told wave may still come in on the way and
+            // fall in the same step (the doubled pool's merge, 2026-12-20: in the coal cellar Closing Argument's hit on the
+            // filled step clears the room, the told rats come in, and Cut Me In's hit on the spend clears them too): the
+            // screen shows the case closing and no tell, and nobody is left to act. Before, nothing your spend set off could
+            // clear a room, and this line read "the plan closes the case, and the told wave came".
+            if (plan.closes && real.state.screen.screen === "encounter") bad.push(`${at}: the plan closes the case, and the encounter goes on`);
             if (w < 0) continue;
             const why = (events[w]!.e as { why: string }).why;
             // A wave that comes during the enemy turn (on its turn, or a room the enemy turn cleared: Bleeding ticking out
             // the last man, 2026-12-06's The Long Con) comes before your next turn either way; only one your spend brings
             // in comes now, before the enemy turn.
             const now = !events[w]!.inEnemyTurn && why !== "turn";
-            if (inNow !== now) bad.push(`${at}: the plan ${inNow ? "brings the told wave in now" : "leaves it for its turn"}, and it came ${why}`);
+            if (!plan.closes && inNow !== now) bad.push(`${at}: the plan ${inNow ? "brings the told wave in now" : "leaves it for its turn"}, and it came ${why}`);
             told++;
             const came: string[] = [];
             // The wave's own arrivals: the ones beside its waveIn, not a Scene's summon that follows in a block of its own.

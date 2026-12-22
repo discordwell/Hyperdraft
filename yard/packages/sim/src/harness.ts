@@ -11,6 +11,7 @@ import type { RunRow, Stats } from "./metrics.ts";
 import { TURN_BANDS, cardStat, encounterStat, leadStat, newStats, relicStat, turnClass } from "./metrics.ts";
 import { publicModel } from "./model.ts";
 import { WatchedBot } from "./player-cause.ts";
+import { HabitBot } from "./habits.ts";
 import { runGrowthOf } from "./growth.ts";
 import { watchStep } from "./step-watch.ts";
 
@@ -99,21 +100,25 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
   let encounters = 0;
   let enc: EncounterTrack | null = null;
   let bossHp: number | null = null;
+  // The deck's size as each boss case starts (the doubled pool's measure (c): a line arm starved of offers shows here).
+  const bossDecks: number[] = [];
+  const deckSize = (s: GameState) => Object.values(s.run.deck).filter((c) => c.lifetime === "run").length;
   // The relic table (metrics.ts RelicStat): relics held as some encounter
   // started; relics offered since the last start; relics offered with an
   // encounter still to come.
   const held = new Set<string>();
   const offeredSince = new Set<string>();
   const offeredAhead = new Set<string>();
-  const open = (caseId: CaseId, hp: number, relics: Iterable<string>): EncounterTrack => {
+  const open = (caseId: CaseId, hp: number, relics: Iterable<string>, deck: number): EncounterTrack => {
     if (game.content.cases[caseId]?.tier === "boss" && bossHp === null) bossHp = hp;
+    if (game.content.cases[caseId]?.tier === "boss") bossDecks.push(deck);
     encounters++;
     for (const r of relics) held.add(r);
     for (const r of offeredSince) offeredAhead.add(r);
     offeredSince.clear();
     return { caseId, hpStart: hp, turns: 0, zero: 0, progressThisTurn: false, played: [] };
   };
-  if (state.screen.screen === "encounter") enc = open(state.screen.enc.caseId, state.run.hp, state.run.relics);
+  if (state.screen.screen === "encounter") enc = open(state.screen.enc.caseId, state.run.hp, state.run.relics, deckSize(state));
   // The player's health at each of this fight's turn starts, for a run cut off inside a fight (endAtCap).
   let hpByTurn: number[] = [state.run.hp];
   // The keys of the actions taken between fights, for the run's growth (growth.ts).
@@ -246,7 +251,7 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
         case "encounterStarted":
           if (curvePending) hpCurve.push(hp);
           curvePending = false;
-          enc = open(e.case, hp, relics);
+          enc = open(e.case, hp, relics, deckSize(state));
           hpByTurn = [hp];
           segment = [];
           break;
@@ -295,8 +300,9 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
   }
 
   const seconds = (now() - t0) / 1e6;
-  const watched = bot instanceof WatchedBot ? { watch: bot.watch() } : {};
-  const row: RunRow = { seed: runSeed, result, act: state.run.act, day: state.run.day, encounters, hpCurve, fightHp, bossHp, botSeconds: botMicros / 1e6, seconds, growth: runGrowthOf(between), ...watched };
+  const under = bot instanceof HabitBot ? bot.inner : bot;
+  const watched = under instanceof WatchedBot ? { watch: under.watch() } : {};
+  const row: RunRow = { seed: runSeed, result, act: state.run.act, day: state.run.day, encounters, hpCurve, fightHp, bossHp, bossDecks, botSeconds: botMicros / 1e6, seconds, growth: runGrowthOf(between), ...watched };
   addRun(stats, row, held, offeredAhead);
   return row;
 }
@@ -364,6 +370,10 @@ function addRun(stats: Stats, row: RunRow, held: ReadonlySet<string>, offeredAhe
     stats.bossReached++;
     stats.bossHpSum += row.bossHp;
   }
+  (row.bossDecks ?? []).forEach((n, i) => {
+    stats.bossDeckSum[i] = (stats.bossDeckSum[i] ?? 0) + n;
+    stats.bossDeckN[i] = (stats.bossDeckN[i] ?? 0) + 1;
+  });
   row.hpCurve.forEach((hp, i) => {
     stats.hpCurveSum[i] = (stats.hpCurveSum[i] ?? 0) + hp;
     stats.hpCurveN[i] = (stats.hpCurveN[i] ?? 0) + 1;

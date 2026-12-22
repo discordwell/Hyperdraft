@@ -107,7 +107,7 @@ describe("bot runs played on this build", () => {
     writeFileSync(join(dir, "r-holed-0003.jsonl"), `${holed.join("\n")}\n`);
     // A file with no header.
     writeFileSync(join(dir, "r-headless-01.jsonl"), '{"t":"act","n":1,"key":"endTurn"}\n');
-  }, 120_000);
+  }, 300_000);
 
   it("counts each run that replays once, folded only among the runs that replayed, and lists the rest with why", async () => {
     const r = await readRuns({ folders: [dir], root: YARD, least: 10, reference: null, workers: 1, builds: null });

@@ -29,6 +29,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExtern
 import { PopoutTerms, Words } from "./Words.tsx";
 import { looked, tipLook } from "../app/looks.ts";
 import { swallowReleaseClick } from "./click.ts";
+import { eventNow, whenHeld } from "./hold.ts";
 import { BoxContext } from "../app/box.ts";
 import { StoreContext } from "../app/context.tsx";
 import type { CardFace } from "../game.ts";
@@ -94,9 +95,6 @@ type PointerAt = { readonly pointerType: string; readonly clientX: number; reado
  */
 export type TouchAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly timeStamp?: number };
 
-/** Now, on the clock pointer events' `timeStamp` is on. */
-const eventNow = (): number => (typeof performance === "undefined" ? Date.now() : performance.now());
-
 /** Hover opens after this, long-press after that (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
 /** How long after the page's first drawing its wiki file is read, out of the way of what it draws with. */
@@ -151,7 +149,7 @@ export class Tips {
    * The finger's press under way, claimed by the innermost anchor under it (`touchDown`): its hold's timer, and where it
    * came down. `ev` is the press's event, which every anchor the press bubbles through hands in.
    */
-  private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly timer: ReturnType<typeof setTimeout> } | null = null;
+  private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number; readonly off: () => void } | null = null;
   /** Whether a tap of the press under way may open words (`holdOnly`: a tap during a replay the player did not start skips it). */
   private tapsOpen = true;
   private readonly on: TipsOn;
@@ -449,15 +447,14 @@ export class Tips {
     // Regression (delve-phone's second player, 2026-12-20): timed from the handler, a finger held 400 ms on a page busy
     // as it landed lifted before the timer ran, read as a tap, and the control under it acted.
     const at = e.timeStamp ?? eventNow();
-    const timer = setTimeout(() => {
-      if (this.pressing?.timer !== timer) return;
+    const off = whenHeld(at, TIP_PRESS_MS, () => {
       this.pressing = null;
       // The page took the anchor away while the finger held it: it opens none.
       if (!p.from.isConnected) return;
       this.take(p, e.pointerId);
       this.show(p.id, p.words(), p.el, true, p.from);
-    }, Math.max(0, TIP_PRESS_MS - (eventNow() - at)));
-    this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, at, timer };
+    });
+    this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, at, off };
   }
   /** A finger moved: past the slop, the press under way is no hold and no tap (touch rule 2). */
   touchMove(e: TouchAt): void {
@@ -526,7 +523,7 @@ export class Tips {
     return this.pressing !== null;
   }
   private dropPress(): void {
-    if (this.pressing !== null) clearTimeout(this.pressing.timer);
+    this.pressing?.off();
     this.pressing = null;
   }
   hide(id: number): void {

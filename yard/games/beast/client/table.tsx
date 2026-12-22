@@ -21,9 +21,11 @@ import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
+import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import { game } from "../content/index.ts";
 import { COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
+import { numberWord } from "../mechanics/cage/words.ts";
 import { DARE } from "../mechanics/types.ts";
 import { SCENE_ART, figureReach, figureScale, look, reachDrawn } from "./art.tsx";
 import { gameAt } from "./acts.ts";
@@ -174,6 +176,23 @@ export const END_TURN_W = 118;
 /** The slots the table always shows, and a slot's size: a card's. */
 export const SLOTS = 5;
 export const SLOT = { w: 120, h: 170, gap: 10 } as const;
+/** A card's size in a hand's row, and the gap between two. */
+export type SlotSize = { readonly w: number; readonly h: number; readonly gap: number };
+/** What a window wider than 1440 design px gives a hand card, at the most, and how fast: seven stand side by side at every width. */
+const SLOT_GROWS = { w: 48, h: 30, perPx: 0.25 } as const;
+/**
+ * A hand card's size in a box: `SLOT` up to 1440 wide, and larger in the room a wider box has (game.ts
+ * `GameClient.fillsWindow`), taller too where the box is as tall as 900, so the picture keeps its height in a low window.
+ * Regression (the owner's window, 2026-12-22): at 1728 by 934 a hand of five stood as cards 120 px wide with words of 11
+ * px, a third of its row empty.
+ */
+export function slotOf(size: { readonly w: number; readonly h: number }): SlotSize {
+  const grown = Math.min(SLOT_GROWS.w, Math.max(0, size.w - 1440) * SLOT_GROWS.perPx) / SLOT_GROWS.w;
+  const high = Math.min(1, Math.max(0, (size.h - 768) / 132));
+  return { w: Math.round(SLOT.w + SLOT_GROWS.w * grown), h: Math.round(SLOT.h + SLOT_GROWS.h * grown * high), gap: SLOT.gap };
+}
+/** The least size the words of a grown hand card are drawn at, in design px (Card `textLeast`): the owner reads his hand without hovering it. */
+export const HAND_WORDS = 14;
 /**
  * A card out this turn, face up in the piles' column, drawn by its spine: wide enough for its Loud chip whole (the
  * chip's one digit is 38 px at its size, in a spine's room of its width less 5 px each side). Regression (T7 r10 p1,
@@ -319,7 +338,7 @@ export type LayoutInput = {
   /** The cells shut this fight, each by its things' uids (`cellGroups`); absent, each shut thing is a cell of its own. */
   readonly cells?: readonly (readonly number[])[];
   readonly fallen: readonly Fallen[];
-  /** How each body lies, carried from the reference floor (`layoutWith`); absent, found here. */
+  /** How each body lies on a phone, carried from the reference floor (`layoutWith`); absent, found there. */
   readonly fallenShares?: ReadonlyMap<FigureId, Lain>;
   /** The case's Scene that acts, standing in the picture and not in the fight (`sceneAsideOf`); absent, none. */
   readonly aside?: AsideSize | null;
@@ -338,7 +357,10 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   const bar: Rect = { x: 0, y: 0, w: W, h: i.framed?.bar ?? BAR_H };
   const win: Rect = i.framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
-  const bandTop = win.y + win.h - BAND_H;
+  const slot = slotOf(i.box.size);
+  // The band grows with its cards.
+  const bandH = BAND_H + slot.h - SLOT.h;
+  const bandTop = win.y + win.h - bandH;
   // Below the usual minimum width the bar and chips wrap. Keep up to two extra rows clear of
   // the figures and the hand. Use all the homes, so aiming or catching a thing never moves the floor.
   const homeWidth = ((w * (1 - ACROSS.things) - EDGE) * rowRoom(i).share + GAP) / Math.max(1, rowRoom(i).most) - GAP;
@@ -502,8 +524,8 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     counts,
     dares: { ...counts, y: counts.y - 34 },
     notes: { ...counts, y: counts.y - 68 },
-    hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: SLOT.h + 8 },
-    ends: { x: endsX + 8, y: bandTop + 34, w: END_COLUMN - 16 - UNDO_W, h: BAND_H - 42 },
+    hand: { x: win.x + HAND_X, y: bandTop + 18, w: handW, h: slot.h + 8 },
+    ends: { x: endsX + 8, y: bandTop + 34, w: END_COLUMN - 16 - UNDO_W, h: bandH - 42 },
     undo: { x: win.x + w - UNDO_W - 4, y: bandTop + 120, w: UNDO_W, h: 44 },
     choice: { x: endsX + 8, y: bandTop + 30, w: END_COLUMN - 16 - UNDO_W, h: 40 },
     done: { x: endsX + 24, y: bandTop + 96, w: END_COLUMN - 48 - UNDO_W, h: 64 },
@@ -514,7 +536,7 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     exhausted: { x: win.x + 8, y: bandTop + 86 + TAG_ABOVE + OUT_CARD.h, w: HAND_X - 16, h: 34 },
     refusal: { x: win.x + 16, y: Math.round(stage.y + stage.h * 0.42), w: w - 32, h: 30 },
     camera,
-    slots: (count) => handSlots(count, handW),
+    slots: (count) => handSlots(count, handW, slot),
   };
 }
 
@@ -656,10 +678,13 @@ const CARD_GAP_LEAST = 4;
  * The hand's slots in a row `room` wide, by the shell's rule (ui/hand.ts `handRow`; LN160): a card's size side by side
  * while that fits; else smaller, down to `CARD_WHOLE_LEAST`; else a fan, bottoms on one line. Regression (the lookers,
  * T7 r1 p1, 2026-12-11): at 1024 by 768 a hand of six fanned with 98 px of each card in sight and drew five of them as
- * spines with no name, so the hand was read by hovering each card.
+ * spines with no name, so the hand was read by hovering each card. A card larger than `SLOT` (`slotOf`) gives a longer
+ * hand its width first, down to `SLOT`'s, and keeps its height, so its words keep their room.
  */
-export function handSlots(count: number, room: number): readonly HandSlot[] {
-  return handRow(count, room, SLOT, SLOT.gap, SLOTS, { wholeLeast: CARD_WHOLE_LEAST });
+export function handSlots(count: number, room: number, slot: SlotSize = SLOT): readonly HandSlot[] {
+  const k = Math.max(SLOTS, count);
+  const w = Math.max(SLOT.w, Math.min(slot.w, Math.floor((room - (k - 1) * slot.gap) / k)));
+  return handRow(count, room, { w, h: slot.h }, slot.gap, SLOTS, { wholeLeast: CARD_WHOLE_LEAST });
 }
 
 /**
@@ -974,9 +999,20 @@ export const LOUD_TITLE_MOST = 20;
  * px), fits the room the chip leaves on a face `w` wide. Where it does not, the chip stands off the title, over the
  * picture. Regression (the first-timer, T7 r3, 2026-12-12): the chip left Megaphone a 49 px name box ("MEGAPH / ONE").
  */
-export function loudBesideTitle(title: string, w: number): boolean {
-  return Math.max(...title.split(/\s+/).map((x) => x.length)) * TITLE_CAP <= w - LOUD_TITLE_ROOM;
+export function loudBesideTitle(title: string, w: number, upgraded = false): boolean {
+  const room = w - LOUD_TITLE_ROOM;
+  // A better card's "+" stands beside both of its title's lines.
+  if (w > SLOT.w) return titleLines(title, Math.floor(room / GROWN_CAP) - (upgraded ? 1 : 0)) <= 2;
+  return Math.max(...title.split(/\s+/).map((x) => x.length)) * TITLE_CAP <= room;
 }
+/** The widest capitals' width in a grown card's title, tracking and all, at the least size its words are drawn at: a title that would go under it beside the chip has its row to itself. */
+const GROWN_CAP = HAND_WORDS * 0.8;
+/** How many lines a title's words take, `most` letters to a line; a word longer than a line, more than any title may. */
+const titleLines = (title: string, most: number): number =>
+  title.split(/\s+/).reduce(
+    (a, x) => (x.length > most ? { n: 99, at: 0 } : a.n > 0 && a.at + 1 + x.length <= most ? { n: a.n, at: a.at + 1 + x.length } : { n: a.n + 1, at: x.length }),
+    { n: 0, at: 0 },
+  ).n;
 const TITLE_CAP = 11 * 0.68;
 const LOUD_TITLE_ROOM = 71;
 
@@ -1080,9 +1116,11 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
 /**
  * One part of a thing's intent as its chips, with its own words (the move's name and what this part does): a blow, a
  * status, a word to the cage (a guard's Cut the Bars), a call. The frames' facts read the intent from the observation,
- * so a part of any other kind (none of beast's things has one) is not drawn.
+ * so a part of any other kind (none of beast's things has one) is not drawn. `waiting`: the line behind the Doorman's
+ * doors (`CageView.waiting`), whose first All Doors Open lets in. Regression (the Hard tuning, 2026-12-22): that part drew
+ * nothing, so no page said on the turn before that anyone was coming in.
  */
-export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: Readonly<Record<string, number>> = {}): IntentChip[] {
+export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: Readonly<Record<string, number>> = {}, waiting: readonly string[] = []): IntentChip[] {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
@@ -1100,6 +1138,8 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
     case "mech":
       // A4 r3 (LN715): a spider entity's Derealizing says so, with its own glyph.
       if (p.ev === "fade") return [{ glyph: "fade", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
+      if (p.ev === "swing") return [{ glyph: "swing", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }];
+      if (p.ev === "open") return waiting.length === 0 ? [] : [{ glyph: "call", n: null, times: 1, tip: said(`${waiting[0]!} comes in, unless ${numberWord(p.n)} things are out already`) }];
       return p.ev === "cut" ? [{ glyph: "cut", n: p.n, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : p.ev === "call" ? [{ glyph: "call", n: null, times: 1, tip: said(p.text.replace(/\.$/, "")) }] : [];
     case "arrives":
     case "call":
@@ -1126,33 +1166,23 @@ export const CAUGHT_TIP = "It's in the cage, and the door shuts on it when you e
  * shuts in (`caught`) shows the cage, since it never moves again; the unread stamp while it is hidden; one that loses its
  * next move (a prize: core's Hesitate) a move lost; else each part. Null for a thing with none.
  */
-export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught = false, g: Game = game): Intent | null {
+export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught = false, g: Game = game, waiting: readonly string[] = []): Intent | null {
   if (caught) return { chips: [{ glyph: "cage", n: null, times: 1, tip: CAUGHT_TIP }], unread: false };
   if (e.intentHidden === true) return { chips: [], unread: true };
   const i = e.intent;
   if (i === null) return null;
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostTip(e.enemy === undefined ? 0 : (thingDataOf(g, e.enemy)?.counts ?? 0)) }], unread: false };
   const now = (e.statuses ?? {}) as unknown as Readonly<Record<string, number>>;
-  return { chips: i.parts.flatMap((p) => chipsOf(p, i, now)), unread: false };
+  return { chips: i.parts.flatMap((p) => chipsOf(p, i, now, waiting)), unread: false };
 }
 
-const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
-
 /**
- * A kind of thing's moves in order, as its content writes them (`PatternDef`), for its hover (G2's standing affordance:
- * "Every enemy's hover shows its pattern"; delve's `movesLine`): its opener once, then the order it goes round, or the
- * moves it picks among at random. The intent over its head says which comes next. Null for a kind the game lacks.
+ * A kind of thing's moves in order, for its hover (G2's standing affordance: "Every enemy's hover shows its pattern"), in
+ * the words its wiki page has (`foeOrder`). The intent over its head says which comes next. Null for a kind the game lacks.
  */
 export function movesLine(enemy: string, g: Game = game): string | null {
   const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
-  if (def === undefined) return null;
-  const p = def.pattern;
-  const name = (id: string): string => p.actions.find((a) => a.id === id)?.name ?? id;
-  const opens = p.opener.map(name);
-  if (p.then.kind === "pick") return `${opens.length > 0 ? `It opens with ${listed(opens)}. After that it` : "It"} picks its move at random from ${listed(p.then.options.map((o) => name(o.action)))}.`;
-  const order = p.then.order.map(name);
-  const ring = order.length === 1 ? `it uses ${order[0]} every turn` : `its moves go in order: ${order.join(", then ")}, then round again`;
-  return opens.length > 0 ? `It opens with ${listed(opens)}. After that ${ring}.` : `${ring.charAt(0).toUpperCase()}${ring.slice(1)}.`;
+  return def === undefined ? null : foeOrder(g, def);
 }
 
 /**

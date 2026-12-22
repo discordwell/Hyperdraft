@@ -368,13 +368,13 @@ describe("the Crowd's words, worth and what they grow with", () => {
 
   it("each card says it at both faces, a reader with the count it reads (a floor and its reader may be said as one clause)", () => {
     const says: readonly [KindKey, string, string][] = [
-      ["plus_one", "Make it a Special Guest: in the cage it counts 1 more head.", "Make it a Special Guest: in the cage it counts 1 more head."],
+      ["plus_one", "Make it a Special Guest: in the cage it counts 1 more head.", "Make it a Special Guest: in the cage it counts 2 more heads."],
       ["lean_in_hard", "for each head in the cage", "for each head in the cage"],
       ["group_photo", "for each head in the cage", "for each head in the cage"],
       ["packed_house", "for each head in the cage", "for each head in the cage"],
       ["help_me_out", "each thing that runs in puts up bars equal to half its push.", "each thing that runs in puts up bars equal to three quarters of its push."],
-      ["peer_pressure", "Frighten a thing 2, and 3 more for each head in the cage.", "Frighten a thing 2, and 4 more for each head in the cage."],
-      ["bring_friend", "Frighten it and every other loose thing of its class 5.", "Frighten it and every other loose thing of its class 8."],
+      ["peer_pressure", "Frighten a thing 2, and 3 more for each head in the cage.", "Frighten a thing 2, and 5 more for each head in the cage."],
+      ["bring_friend", "Frighten it and every other loose thing of its class 5.", "Frighten it and every other loose thing of its class 9."],
       ["domino", "All its Fright lands on the loose thing to its right too, and on down the row past each thing it brings to its nerve.", "All its Fright lands on the loose thing to its right too, and on down the row past each thing it brings to its nerve."],
       ["conga_line", "Every loose thing at half its nerve or more runs into the cage now.", "Every loose thing at half its nerve or more runs into the cage now."],
     ];

@@ -29,12 +29,13 @@ export const PLAIN_KINDS = {
   // pays by the panic it takes off, here in the card's own coin. Its upgrade was two bars more; now it is the rate too
   // (LN735, LN740).
   hold_still: { name: "Hold Still", group: "plain", aimed: false, rarity: "common", base: face(0, c("calm"), c("bars", 4), c("barsByCalm", 50)), upgraded: face(0, c("calm"), c("bars", up(4)), c("barsByCalm", 75)) },
-  selfie: { name: "Selfie", group: "plain", aimed: true, rarity: "common", base: face(0, c("scare", 4), c("star")), upgraded: face(0, c("scare", up(4)), c("star")) },
+  // 2026-12-22: its better face reads the Starstruck the last ones left, so a thing's second Selfie is not its first.
+  selfie: { name: "Selfie", group: "plain", aimed: true, rarity: "common", base: face(0, c("scare", 4), c("star")), upgraded: face(0, c("scare", 4), c("scareByStar", 4), c("star")) },
   // A3 r1 (draft-2 171): its better face frightens 3 first, so the Fright it doubles is never none.
-  double_take: { name: "Double Take", group: "plain", aimed: true, rarity: "uncommon", base: face(1, c("doubleFright")), upgraded: face(0, c("scare", 3), c("doubleFright")) },
+  double_take: { name: "Double Take", group: "plain", aimed: true, rarity: "uncommon", base: face(1, c("doubleFright")), upgraded: face(1, c("scare", 3), c("doubleFright")) },
   creepy_mask: { name: "Creepy Mask", group: "plain", aimed: true, rarity: "common", base: face(1, c("scare", 4), c("spook")), upgraded: face(1, c("scare", up(4)), c("spook")) },
   // A3 r1 (draft-1 102; ask T7-name-five: no name past four words): a floor of 3, then 6 for each status and mark on it.
-  never_seen: { name: "Never Seen This Before", group: "plain", aimed: true, rarity: "uncommon", base: face(1, c("scare", 3), c("scareByStatuses", 6)), upgraded: face(1, c("scare", up(3)), c("scareByStatuses", 6)) },
+  never_seen: { name: "Never Seen This Before", group: "plain", aimed: true, rarity: "uncommon", base: face(1, c("scare", 3), c("scareByStatuses", 6)), upgraded: face(1, c("scare", 3), c("scareByStatuses", 9)) },
   // ---- A3 r1's new plain finds (synthesis 5.1) ----
   // Draft-2 151 (Toolbelt, draft-1 200): bars and a card.
   cardboard_box: { name: "Cardboard Box", group: "plain", aimed: false, rarity: "common", base: face(0, c("bars", 4), c("draw", 1)), upgraded: face(0, c("bars", up(4)), c("draw", 1)) },

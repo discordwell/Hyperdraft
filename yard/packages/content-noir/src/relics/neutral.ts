@@ -1,9 +1,9 @@
-// Bible part 4 section 8.3: the 13 case and neutral relics, in the section's
-// table order. Press Card is part 1 section 6.3's sample.
+// Bible part 4 section 8.3: the 17 case and neutral relics (13, and four the
+// doubled pool added), in the section's table order. Press Card is part 1 section 6.3's sample.
 
 import type { RelicDef } from "@yard/core";
 import { relicId } from "@yard/core";
-import { allEnemies, apply, block, draw, gainEnergy } from "../dsl.ts";
+import { allEnemies, apply, block, damage, draw, fill, gainEnergy } from "../dsl.ts";
 
 export const neutralRelics: readonly RelicDef[] = [
   {
@@ -63,5 +63,24 @@ export const neutralRelics: readonly RelicDef[] = [
   {
     id: relicId("typewriter"), name: "Typewriter", rarity: "rare",
     passives: { triggers: [], statics: [{ mod: "spendLimitAlways", delta: 1, when: { cond: "compare", of: { count: "playedThisTurn" }, atMost: 1 } }] },
+  },
+  // The doubled pool (2026-12-19).
+  {
+    id: relicId("gossip_column"), name: "Gossip Column", rarity: "common",
+    passives: { triggers: [{ on: "floor", when: null, effect: [apply("shaken", 2, allEnemies)] }], statics: [] },
+  },
+  {
+    id: relicId("gold_tooth"), name: "Gold Tooth", rarity: "rare",
+    passives: { triggers: [{ on: "enemyDefeated", when: null, effect: [fill(1)] }], statics: [] },
+  },
+  {
+    // Form F3 of the doubled pool: your Block, the number on screen, in a compare.
+    id: relicId("sap_gloves"), name: "Sap Gloves", rarity: "uncommon",
+    passives: { triggers: [{ on: "turnEnd", when: { cond: "compare", of: { count: "block" }, atLeast: 10 }, effect: [damage(5, { target: allEnemies })] }], statics: [] },
+  },
+  {
+    // 4 cards, not 5 (2026-12-19): the reference player plays 2.7 cards a turn.
+    id: relicId("roll_of_nickels"), name: "Roll of Nickels", rarity: "common",
+    passives: { triggers: [{ on: "turnEnd", when: { cond: "compare", of: { count: "playedThisTurn" }, atLeast: 4 }, effect: [apply("exposed", 2, allEnemies)] }], statics: [] },
   },
 ];

@@ -185,8 +185,24 @@ export function tallOf(enemy: string): number | undefined {
 const COMMON_PACK = 3;
 const PILE_W = 78;
 const RIGHT_COL = 96;
-/** A hand card's width at 1440 by 900, its widest. */
+/** A hand card's width at 1440 by 900, its widest there. */
 export const HAND_WIDEST = 112;
+/** The least size the words of a hand card grown past that are drawn at, in design px (Card `textLeast`): the owner reads his hand without hovering it. */
+export const HAND_WORDS = 14;
+/** What a window wider than 1440 design px gives a hand card, at the most, and how fast. */
+const HAND_GROWS = { w: 40, h: 27, perPx: 0.2 } as const;
+/**
+ * A hand card's size in a box `W` by `H`: up to 1440 wide as it always was, and larger in the room a wider box has (game.ts
+ * `GameClient.fillsWindow`), taller too where the box is as tall as 900, so the picture keeps its height in a low window.
+ * With Names on it starts from its widest. Regression (the owner's window, 2026-12-22): at 1728 by 934 a hand of five
+ * stood as cards 112 px wide with half its row empty, words down to 11 px, and the Landslide's last line cut.
+ */
+export function handCardOf(W: number, H: number, names: boolean): { readonly w: number; readonly h: number } {
+  const fy = clamp01((H - 768) / 132);
+  const w = names ? HAND_WIDEST : Math.round(lerp(96, HAND_WIDEST, fy));
+  const grown = Math.min(HAND_GROWS.w, Math.max(0, W - 1440) * HAND_GROWS.perPx) / HAND_GROWS.w;
+  return { w: w + Math.round(HAND_GROWS.w * grown), h: Math.round(w * 1.4) + Math.round(HAND_GROWS.h * grown * fy) };
+}
 
 /** A cell's box on the course: block `at`, `width` blocks wide (a wide card spans its blocks and the gaps between). */
 export function cellAt(c: CourseBox, at: number, width = 1): Rect {
@@ -228,8 +244,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // The hand's band. With Names on a card is drawn at its widest at every size, so a line holds a mark's name beside
   // another's (G2 r2, LN191: at 96 px, Chisel's, the Cairn's, Drive Home's and Set a Prop's two marks and their names
   // took two lines, and Temper's and Raise the Fold's three and four, so their pictures gave the words their height).
-  const card = { w: names ? HAND_WIDEST : Math.round(lerp(96, HAND_WIDEST, fy)), h: 0 };
-  card.h = Math.round(card.w * 1.4);
+  const card = handCardOf(W, H, names);
   const bandTop = H - 10 - card.h - 14;
   // The course: blocks sized so the cap fits the width with Work at its end, no taller than the height allows.
   const workW = Math.round(lerp(124, 150, fx));
@@ -396,7 +411,9 @@ export const NAMES_LEAST = Math.ceil(100 * Math.max(...SIZE_GRID.map(([w, h], i)
  * spec on hall-8 at 1024 by 768): a hand of ten, each card 80 px, laid out at the widest card's 112 px, drew the names
  * at 7.85 px against the floor of 8.
  */
-export function handFull(l: Pick<FightLayout, "card">, slot: Pick<Rect, "w">, names: boolean): { readonly w: number; readonly h: number } {
+export function handFull(l: Pick<FightLayout, "card">, slot: Pick<Rect, "w" | "h">, names: boolean): { readonly w: number; readonly h: number } {
+  // A card grown past its widest at 1440 keeps its words' size as a longer hand narrows it: laid out at its slot's own.
+  if (slot.w >= HAND_WIDEST) return { w: slot.w, h: slot.h };
   if (!names || slot.w >= l.card.w * NAMES_LEAST) return l.card;
   const w = Math.floor(slot.w / NAMES_LEAST);
   return { w, h: Math.round(w * 1.4) };
@@ -419,8 +436,10 @@ export function handSlots(l: Pick<FightLayout, "hand" | "card">, n: number): rea
   const fanned = (w: number): number => (n === 1 ? 0 : Math.min(w + 8, (l.hand.w - w) / (n - 1)));
   // A3 r1 cap 2 (bold B8): the hand has no top. Cards shrink to share the band, down to their least width; past that they
   // keep it and overlap, each a strip in from the last (HAND_STRIP at the most a turn can draw on the page's sizes).
-  const w = n === 1 || fanned(l.card.w) >= l.card.w ? l.card.w : Math.max(Math.min(l.card.w, HAND_LEAST), Math.floor(l.hand.w / n));
-  const h = w === l.card.w ? l.card.h : Math.round(w * 1.4);
+  // A grown card (`handCardOf`) gives a longer hand its width first, down to its widest at 1440, and keeps its height.
+  const full = l.card.w <= HAND_WIDEST ? l.card.w : Math.max(HAND_WIDEST, Math.min(l.card.w, Math.floor((l.hand.w + 8) / n) - 8));
+  const w = n === 1 || fanned(full) >= full ? full : Math.max(Math.min(full, HAND_LEAST), Math.floor(l.hand.w / n));
+  const h = w === full ? l.card.h : Math.min(l.card.h, Math.round(w * 1.4));
   const step = fanned(w);
   const span = step * (n - 1) + w;
   const x0 = Math.round((l.hand.w - span) / 2);
