@@ -118,7 +118,8 @@ function phone(W: number, H: number): Court {
     return { at: taken.indexOf(slot) + (n - taken.length) / 2, n };
   };
   const cell = (n: number, at: number, z: number) => {
-    const wide = W / n, left = xAt(wide * at + 3, z), right = xAt(wide * (at + 1) - 3, z);
+    // The near edge of a slab is wider than its middle: the outer two must not reach over the side of the screen.
+    const side = n > 3 ? 6 : 0, wide = (W - 2 * side) / n, left = xAt(side + wide * at + 3, z), right = xAt(side + wide * (at + 1) - 3, z);
     return { x: (left + right) / 2, w: right - left };
   };
   const box = (left: number, y: number, width: number, h: number): Rect => ({ left, top: y, width, height: h });

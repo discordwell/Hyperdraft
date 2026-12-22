@@ -13,7 +13,6 @@ import { DOOR, DRAFT, OLDER, ROGUELIKE, doorOf } from './routes';
 // Code-split: mode views + heavyweight pages are loaded on-demand
 const GameView = lazy(() => import('./pages/GameView'));
 const PKMGameView = lazy(() => import('./pages/PKMGameView'));
-const YGOGameView = lazy(() => import('./pages/YGOGameView').then(m => ({ default: m.YGOGameView })));
 const MCGameView = lazy(() => import('./pages/MCGameView'));
 const SpectatorView = lazy(() => import('./pages/SpectatorView'));
 const WatchLive = lazy(() => import('./pages/WatchLive'));
@@ -85,7 +84,6 @@ export function App() {
           <Route path={ROGUELIKE} element={<Navigate to={DOOR} replace />} />
           <Route path="/game/:matchId" element={<GameView />} />
           <Route path="/game/:matchId/pkm" element={<PKMGameView />} />
-          <Route path="/game/:matchId/ygo" element={<YGOGameView />} />
           <Route path="/game/:matchId/mc" element={<MCGameView />} />
           <Route path="/spectate/:gameId" element={<SpectatorView />} />
           <Route path="/watch/live" element={<WatchLive />} />
