@@ -3,6 +3,7 @@
 // only its model knows them. (The X5 check, 2026-12-08: one size for every ghost drew a bench card two slots wide at a
 // hand card's size.)
 
+import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import type { CardFace } from "../game.ts";
 import { Card } from "./card/Card.tsx";
@@ -11,10 +12,12 @@ import { BACK_MS, drags, refit } from "./drag.ts";
 
 /**
  * `sizeAt`: the size a held card takes over a place that is not its own size (a board's slot smaller than a hand card),
- * so it covers no more than its place; null where it keeps the size it was lifted at.
+ * so it covers no more than its place; null where it keeps the size it was lifted at. `draw`: the face as it stood in its
+ * place, where that is not the shell's whole card.
  */
-export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => { readonly w: number; readonly h: number } | null; readonly store?: DragStore }) {
+export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => { readonly w: number; readonly h: number } | null; readonly store?: DragStore; readonly draw?: (face: CardFace, w: number, h: number) => ReactNode }) {
   const store = props.store ?? drags;
+  const draw = props.draw ?? ((face, w, h) => <Card face={face} w={w} h={h} kindWord={false} />);
   const held = useSyncExternalStore(store.subscribe, store.get, store.get);
   const size = held === null ? null : (props.sizeAt?.(held) ?? null);
   const s = held === null || size === null ? held : refit(held, size, held);
@@ -25,12 +28,12 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
     <>
       {s !== null && face !== null && (
         <div data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top: s.y - s.grab.y, zIndex: "var(--z-flight)", pointerEvents: "none", transform: "rotate(-3deg)" }}>
-          <Card face={face} w={s.w} h={s.h} kindWord={false} />
+          {draw(face, s.w, s.h)}
         </div>
       )}
       {back !== null && backFace !== null && (
         <div key={back.id} data-drag-back={back.uid} aria-hidden="true" style={{ position: "absolute", left: back.x, top: back.y, zIndex: "var(--z-flight)", pointerEvents: "none", opacity: 0, transition: `opacity ${BACK_MS}ms` }}>
-          <Card face={backFace} w={back.w} h={back.h} kindWord={false} />
+          {draw(backFace, back.w, back.h)}
         </div>
       )}
     </>

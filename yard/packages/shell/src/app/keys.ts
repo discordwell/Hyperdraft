@@ -1,10 +1,11 @@
 // Where a key goes (SPEC §6.10; game.ts `Views.keys`): the shell's own keys first (Space skips, Escape cancels, Ctrl+Z
-// and Command+Z undo), then the game's. Nothing reaches the game, and nothing is undone, while a layer that takes the page
+// and Command+Z undo), then the game's, then the hand's (ui/hand/now.ts: the numbers, Enter, the arrows). Nothing reaches the game, and nothing is undone, while a layer that takes the page
 // is drawn over it: the run's introduction, a drawer, a panel over the page (ask T7-intro-keys: on the second game, W
 // under the introduction worked the first turn before the player had seen it, and Undo could not take it back). The
 // player acts on the page only once they can see it.
 
 import type { GameShape } from "../game.ts";
+import { handKey } from "../ui/hand/now.ts";
 import type { Store } from "./store.ts";
 import { sendOf } from "./store.ts";
 
@@ -56,7 +57,7 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     return true;
   }
   if (now.shell.screen !== "game") return false;
-  if (!store.game.views.keys(e as KeyboardEvent, now.model, sendOf(store))) return false;
+  if (!store.game.views.keys(e as KeyboardEvent, now.model, sendOf(store)) && !handKey(e)) return false;
   e.preventDefault();
   return true;
 }

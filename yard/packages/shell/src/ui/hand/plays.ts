@@ -1,0 +1,187 @@
+// The one rule for playing a card of the hand, for every game: what a press, a drop and Enter do. A game says which
+// cards it holds, the ways each can be played (its legal action's key and the place it is played at) and where those
+// places stand; everything here is pure, and Hand.tsx draws it.
+//
+// A press on a card never spends it: it picks the card up and shows its places, and a second press puts it back. A card
+// is played by a press on one of its places, or by letting it go there. Let go over the open table it is played where it
+// can only go one way (one foe standing takes an attack let go anywhere); with several places it stays up, its places
+// shown, for a press. Let go over the hand, or over nothing, it goes back.
+
+import type { ActionKey, CardFace, Rect } from "../../game.ts";
+import type { Says } from "../../page.ts";
+
+/** The open table's name as a place (page.ts `data-drop`): where a card with no target is played. */
+export const TABLE = "stage";
+
+/** The name a card of the hand has as a place another card is played at. */
+export const cardPlace = (uid: number): string => `card:${uid}`;
+
+/** One way to play a card: the legal action's key, and the place it is played at (`TABLE`, or a `Place`'s name). */
+export type Way = {
+  readonly key: ActionKey;
+  readonly at: string;
+  /** What this way is, where one place takes the card in two ways ("for 2 energy"): said on its own part of the place. */
+  readonly says?: string;
+};
+
+/** A place a card may be played at: a foe, the hero, a creature of hers, a laid card, a pile. */
+export type Place = {
+  /** The game's name for it (page.ts `data-drop`). */
+  readonly name: string;
+  /** Where it stands, in the page's design px. */
+  readonly rect: Rect;
+  /** Its words, as they follow "on": "Gull", "the coal car". */
+  readonly says: string;
+  /**
+   * Taken only by a card let go right on it or pressed onto it, never for one let go on the open table: a way to play a
+   * card that is not the plain one (a card laid on a car instead of played).
+   */
+  readonly exact?: boolean;
+};
+
+/**
+ * A card that takes any number of things. A press or a drop on one marks it and the card stays up; a press on the open
+ * table lets the card go with what is marked, none included.
+ */
+export type AnyNumber = {
+  /** The places it can mark. */
+  readonly of: readonly string[];
+  /** The most it takes; absent, all of them. */
+  readonly most?: number;
+  /** The legal action's key with these marked; null where the card cannot be let go so. */
+  readonly go: (marked: readonly string[]) => ActionKey | null;
+};
+
+/** A card of the hand, as the game gives it. */
+export type HandCard = {
+  readonly uid: number;
+  readonly face: CardFace;
+  /** Every way it can be played now; none for a card that can go nowhere. */
+  readonly ways: readonly Way[];
+  readonly any?: AnyNumber;
+  /** While a question is asked of the hand ("discard one"): the key that answers with this card, null for one it cannot take. */
+  readonly answer?: ActionKey | null;
+  /** The card's rule, for its tooltip where it says more than the face does; absent, the face's text. */
+  readonly rule?: string;
+  /** Why it can go nowhere now, in a sentence. */
+  readonly whyNot?: string | null;
+  /** What its cost mark claims playing it takes (page.ts `Says`). */
+  readonly says?: Says | null;
+};
+
+type Playable = Pick<HandCard, "ways" | "any">;
+
+/** What a place does to the card held: plays it, takes a mark, or lets a card of any number go. */
+type Does = { readonly t: "play"; readonly key: ActionKey } | { readonly t: "mark"; readonly marked: boolean } | { readonly t: "go"; readonly key: ActionKey | null };
+
+/** A place of one held card, or a part of a place that takes it in two ways. */
+export type Spot = { readonly id: string; readonly name: string; readonly rect: Rect; readonly says: string; readonly exact: boolean; readonly does: Does };
+
+/** What a press or a drop comes to: the card is played, is up with what it has marked, or is back in the hand. */
+export type Then = { readonly t: "play"; readonly key: ActionKey } | { readonly t: "up"; readonly marked: readonly string[] } | { readonly t: "back" };
+
+const BACK: Then = { t: "back" };
+const up = (marked: readonly string[] = []): Then => ({ t: "up", marked });
+
+/** Whether a card can be picked up at all: it can go somewhere. */
+export const lifts = (card: Playable): boolean => card.ways.length > 0 || card.any !== undefined;
+
+/** The one key a card at rest can be played by, which Enter sends; null for a card with a choice still to make. */
+export const oneKey = (card: Playable): ActionKey | null => (card.any === undefined && card.ways.length === 1 ? card.ways[0]!.key : null);
+
+/** Between the parts of a place that takes a card in two ways. */
+const PART_GAP = 12;
+
+/** The `i`th of `n` parts of a place, side by side. */
+function part(r: Rect, i: number, n: number): Rect {
+  const w = (r.w - PART_GAP * (n - 1)) / n;
+  return { x: r.x + i * (w + PART_GAP), y: r.y, w, h: r.h };
+}
+
+/** Where a held card can go now, in the order the places are given: the open table first, so every other place lies over it. */
+export function spotsOf(card: Playable, places: readonly Place[], marked: readonly string[] = []): readonly Spot[] {
+  return places.flatMap((p): readonly Spot[] => {
+    const base = { name: p.name, says: p.says, exact: p.exact === true };
+    const ways = card.ways.filter((w) => w.at === p.name);
+    if (ways.length > 0) return ways.map((w, i) => ({ ...base, id: ways.length === 1 ? p.name : `${p.name}#${i}`, rect: part(p.rect, i, ways.length), says: w.says ?? p.says, does: { t: "play", key: w.key } }));
+    if (card.any === undefined) return [];
+    if (card.any.of.includes(p.name)) return [{ ...base, id: p.name, rect: p.rect, does: { t: "mark", marked: marked.includes(p.name) } }];
+    return p.name === TABLE ? [{ ...base, id: p.name, rect: p.rect, does: { t: "go", key: card.any.go(marked) } }] : [];
+  });
+}
+
+/** What a press on a card of the hand does: picks it up, or puts it back; null for a card that can go nowhere. */
+export const pressCard = (card: Playable, isUp: boolean): Then | null => (isUp ? BACK : lifts(card) ? up() : null);
+
+function marking(any: AnyNumber, marked: readonly string[], name: string): Then {
+  if (marked.includes(name)) return up(marked.filter((m) => m !== name));
+  const room = (any.most ?? Number.POSITIVE_INFINITY) - 1;
+  return up([...(marked.length > room ? marked.slice(marked.length - room) : marked), name]);
+}
+
+/** What a press on one of the places of the card held does. */
+export function pressSpot(card: Playable, spot: Spot, marked: readonly string[]): Then {
+  if (spot.does.t === "mark") return card.any === undefined ? up(marked) : marking(card.any, marked, spot.name);
+  return spot.does.key === null ? up(marked) : { t: "play", key: spot.does.key };
+}
+
+/** The place a card let go on the open table goes to: its only one that is not `exact`. */
+function onlyPlace(spots: readonly Spot[]): Spot | null {
+  const plain = spots.filter((s) => !s.exact && s.does.t === "play");
+  return plain.length === 1 ? plain[0]! : null;
+}
+
+/**
+ * What letting a dragged card go does. `over` is where (`spotUnder`): a spot's id, `TABLE` for the open table where the
+ * card has no place of its own, or null for the hand and for nothing. `held` is what it was before the drag.
+ */
+export function dropCard(card: Playable, spots: readonly Spot[], over: string | null, held: { readonly up: boolean; readonly marked: readonly string[] }): Then {
+  if (over === null) return BACK;
+  const spot = spots.find((s) => s.id === over) ?? onlyPlace(spots);
+  if (spot === null) return spots.length === 0 ? BACK : up(held.marked);
+  // A card that may be let go with nothing marked is not spent by its first drop: it stays up and shows what it can take.
+  if (spot.does.t === "go" && !held.up && held.marked.length === 0) return up();
+  return pressSpot(card, spot, held.marked);
+}
+
+/** What Enter does with the card up: plays it where it has one place or something marked; else null, and its places are next. */
+export function enterCard(card: Playable, spots: readonly Spot[], marked: readonly string[]): Then | null {
+  if (card.any !== undefined) {
+    const key = marked.length > 0 ? card.any.go(marked) : null;
+    return key === null ? null : { t: "play", key };
+  }
+  const only = spots.length === 1 ? spots[0]! : null;
+  return only === null ? null : pressSpot(card, only, marked);
+}
+
+const holds = (r: Rect, x: number, y: number, by = 0): boolean => x >= r.x - by && x <= r.x + r.w + by && y >= r.y - by && y <= r.y + r.h + by;
+
+/** How far past a place's edge a card still lands on it: the line between two places is no place of its own. */
+const SEAM = 4;
+
+/**
+ * Where a dragged card is, at a point of the page: over one of its places, the last given first; over the hand (null);
+ * over the open table (`TABLE`); or over nothing (null).
+ */
+export function spotUnder(spots: readonly Spot[], hand: Rect, table: Rect, x: number, y: number): string | null {
+  for (const by of [0, SEAM]) {
+    for (let i = spots.length - 1; i >= 0; i--) {
+      const s = spots[i]!;
+      if (s.name !== TABLE && holds(s.rect, x, y, by)) return s.id;
+    }
+  }
+  if (holds(hand, x, y)) return null;
+  const open = spots.find((s) => s.name === TABLE && holds(s.rect, x, y, PART_GAP));
+  return open !== undefined ? open.id : holds(table, x, y) ? TABLE : null;
+}
+
+/** The spot a held card would go to from `over`: the one under it, or, dragged over the open table, its only one. */
+export const aimedSpot = (spots: readonly Spot[], over: string | null, dragged: boolean): Spot | null => (over === null ? null : (spots.find((s) => s.id === over) ?? (dragged ? onlyPlace(spots) : null)));
+
+/** The place a held card's next move is at, and the action it would send: what the game draws a card's outcome from. */
+export function outcome(card: Playable, spots: readonly Spot[], over: string | null, held: { readonly up: boolean; readonly marked: readonly string[] }, dragged: boolean): { readonly over: string | null; readonly key: ActionKey | null } {
+  const spot = aimedSpot(spots, over, dragged);
+  if (spot === null) return { over: null, key: null };
+  const then = dragged ? dropCard(card, spots, over, held) : pressSpot(card, spot, held.marked);
+  return { over: spot.name, key: then.t === "play" ? then.key : null };
+}

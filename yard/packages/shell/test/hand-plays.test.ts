@@ -1,0 +1,174 @@
+// The one rule for playing a card of the hand (ui/hand/plays.ts), on made-up cards: what a press, a drop and Enter do,
+// row by row, and the six kinds of card a game with creatures, sources and costs of any number of cards needs.
+// Regression (the owner, 2026-12-22): with one foe standing, an attack let go over open ground sprang back to the hand.
+
+import { describe, expect, it } from "vitest";
+import type { ActionKey } from "../src/game.ts";
+import { handKey, handNow, takeHandKeys } from "../src/ui/hand/now.ts";
+import { NARROW_LEAST, layHand } from "../src/ui/hand/lay.ts";
+import type { HandCard, Place, Spot, Then } from "../src/ui/hand/plays.ts";
+import { TABLE, cardPlace, dropCard, enterCard, lifts, oneKey, outcome, pressCard, pressSpot, spotUnder, spotsOf } from "../src/ui/hand/plays.ts";
+
+const key = (s: string) => s as ActionKey;
+const HAND = { x: 100, y: 600, w: 800, h: 180 };
+const GROUND = { x: 0, y: 40, w: 1000, h: 550 };
+const place = (name: string, x: number, exact = false): Place => ({ name, rect: { x, y: 300, w: 100, h: 100 }, says: name, exact });
+/** The table: two foes, a creature of hers, a laid source, the hero, the spent pile beside the hand, and a card in it. */
+const PLACES: readonly Place[] = [
+  { name: TABLE, rect: GROUND, says: "the table" },
+  place("e1", 600),
+  place("e2", 750),
+  place("ally1", 300),
+  place("source1", 450, true),
+  place("hero", 100),
+  { name: "spent", rect: { x: 920, y: 620, w: 60, h: 90 }, says: "the spent pile" },
+  { name: cardPlace(7), rect: { x: 300, y: 600, w: 90, h: 180 }, says: "another card" },
+];
+const card = (ways: readonly (readonly [string, string])[], any?: HandCard["any"]): Pick<HandCard, "ways" | "any"> => ({ ways: ways.map(([k, at]) => ({ key: key(k), at })), ...(any === undefined ? {} : { any }) });
+const REST = { up: false, marked: [] as readonly string[] };
+const spots = (c: ReturnType<typeof card>, marked: readonly string[] = []): readonly Spot[] => spotsOf(c, PLACES, marked);
+/** Lets a card go at a point of the page. */
+const letGo = (c: ReturnType<typeof card>, x: number, y: number, held = REST): Then => dropCard(c, spots(c, held.marked), spotUnder(spots(c, held.marked), HAND, GROUND, x, y), held);
+const press = (c: ReturnType<typeof card>, name: string, marked: readonly string[] = []): Then => pressSpot(c, spots(c, marked).find((s) => s.id === name)!, marked);
+const play = (k: string): Then => ({ t: "play", key: key(k) });
+const BACK: Then = { t: "back" };
+const OPEN = [520, 100] as const;
+const ON_E2 = [800, 350] as const;
+const IN_HAND = [500, 700] as const;
+const NOWHERE = [500, 10] as const;
+
+describe("a card of the hand", () => {
+  const free = card([["free", TABLE]]);
+  const sole = card([["one", "e1"]]);
+  const several = card([["one", "e1"], ["two", "e2"]]);
+
+  it("is picked up by a press, never played, and put back by a second", () => {
+    for (const c of [free, sole, several]) {
+      expect(pressCard(c, false)).toEqual({ t: "up", marked: [] });
+      expect(pressCard(c, true)).toEqual(BACK);
+    }
+    expect(pressCard(card([]), false)).toBeNull();
+  });
+
+  it("is played by a press on one of its places", () => {
+    expect(press(free, TABLE)).toEqual(play("free"));
+    expect(press(several, "e2")).toEqual(play("two"));
+  });
+
+  it("with one foe standing is played at it wherever over the table it is let go", () => {
+    for (const [x, y] of [OPEN, ON_E2, [650, 350]] as const) expect(letGo(sole, x, y)).toEqual(play("one"));
+  });
+
+  it("with several foes is played at the one it is let go over, and stays up over open ground", () => {
+    expect(letGo(several, ...ON_E2)).toEqual(play("two"));
+    expect(letGo(several, ...OPEN)).toEqual({ t: "up", marked: [] });
+  });
+
+  it("goes back when it is let go over the hand or over nothing", () => {
+    for (const c of [free, sole, several]) for (const [x, y] of [IN_HAND, NOWHERE]) expect(letGo(c, x, y)).toEqual(BACK);
+  });
+
+  it("is played by Enter where it has one place, and shows its places where it has several", () => {
+    expect(oneKey(sole)).toBe("one");
+    expect(enterCard(free, spots(free), [])).toEqual(play("free"));
+    expect(oneKey(several)).toBeNull();
+    expect(enterCard(several, spots(several), [])).toBeNull();
+  });
+});
+
+describe("the six kinds of card of a game with more on its table", () => {
+  it("is let go on a creature, a laid source, a card of the hand, the spent pile or the hero", () => {
+    const c = card([["ally", "ally1"], ["source", "source1"], ["card", cardPlace(7)], ["spent", "spent"], ["hero", "hero"]]);
+    expect(letGo(c, 350, 350)).toEqual(play("ally"));
+    expect(letGo(c, 500, 350)).toEqual(play("source"));
+    expect(letGo(c, 340, 700)).toEqual(play("card"));
+    expect(letGo(c, 950, 660)).toEqual(play("spent"));
+    expect(letGo(c, 150, 350)).toEqual(play("hero"));
+    expect(letGo(c, 600, 700)).toEqual(BACK);
+  });
+
+  it("lifts with no plain play while it can go anywhere at all, and is not spent on open ground", () => {
+    const c = card([["lay", "source1"]]);
+    expect(lifts(c)).toBe(true);
+    expect(letGo(c, ...OPEN)).toEqual({ t: "up", marked: [] });
+    expect(lifts(card([]))).toBe(false);
+    // One foe and a source it could be laid on: open ground is the foe.
+    expect(letGo(card([["one", "e1"], ["lay", "source1"]]), ...OPEN)).toEqual(play("one"));
+  });
+
+  const any = card([], { of: ["e1", "e2", "ally1"], most: 2, go: (m) => key(`go:${[...m].sort().join("+")}`) });
+
+  it("of any number marks what it is pressed onto or let go over, and stays up", () => {
+    expect(letGo(any, ...ON_E2)).toEqual({ t: "up", marked: ["e2"] });
+    expect(press(any, "e1", ["e2"])).toEqual({ t: "up", marked: ["e2", "e1"] });
+    expect(press(any, "e2", ["e2", "e1"])).toEqual({ t: "up", marked: ["e1"] });
+    expect(press(any, "ally1", ["e2", "e1"])).toEqual({ t: "up", marked: ["e1", "ally1"] });
+    expect(letGo(any, ...OPEN, { up: true, marked: ["e1", "e2"] })).toEqual(play("go:e1+e2"));
+    expect(enterCard(any, spots(any, ["e1"]), ["e1"])).toEqual(play("go:e1"));
+  });
+
+  it("with nothing marked stays up on its first drop on open ground, and a press there lets it go as it stands", () => {
+    expect(letGo(any, ...OPEN)).toEqual({ t: "up", marked: [] });
+    expect(press(any, TABLE)).toEqual(play("go:"));
+    expect(enterCard(any, spots(any), [])).toBeNull();
+    const must = card([], { of: ["e1"], go: (m) => (m.length === 0 ? null : key("go")) });
+    expect(press(must, TABLE)).toEqual({ t: "up", marked: [] });
+  });
+
+  it("with two ways to be played on open ground shows two places, and each is its own way", () => {
+    const c = card([["plain", TABLE], ["dear", TABLE]]);
+    const two = spots(c);
+    expect(two.map((s) => s.id)).toEqual(["stage#0", "stage#1"]);
+    expect(two[0]!.rect.x + two[0]!.rect.w).toBeLessThan(two[1]!.rect.x);
+    expect(letGo(c, 200, 100)).toEqual(play("plain"));
+    expect(letGo(c, 800, 100)).toEqual(play("dear"));
+    expect(enterCard(c, two, [])).toBeNull();
+  });
+
+  it("tells what it will do by what is under the pointer, all the time it is held", () => {
+    const sole = card([["one", "e1"]]);
+    const at = (c: ReturnType<typeof card>, x: number, y: number, held = REST) => outcome(c, spots(c, held.marked), spotUnder(spots(c, held.marked), HAND, GROUND, x, y), held, true);
+    expect(at(sole, ...OPEN)).toEqual({ over: "e1", key: "one" });
+    expect(at(sole, ...IN_HAND)).toEqual({ over: null, key: null });
+    expect(at(any, ...ON_E2)).toEqual({ over: "e2", key: null });
+    expect(at(any, ...OPEN, { up: true, marked: ["e2"] })).toEqual({ over: TABLE, key: "go:e2" });
+    // Up and pointed at a place, not dragged: the open table is not that foe.
+    expect(outcome(sole, spots(sole), TABLE, { up: true, marked: [] }, false)).toEqual({ over: null, key: null });
+  });
+});
+
+describe("the hand's row", () => {
+  const LAY = { h: 186, w: 150, whole: 140 };
+  it("draws cards whole while they read, then narrow side by side, then in a fan, always inside the row", () => {
+    for (let n = 1; n <= 24; n++) {
+      const row = layHand(n, 1089, LAY);
+      expect(row).toHaveLength(n);
+      for (const s of row) expect(s.narrow ? s.w >= NARROW_LEAST : s.w >= LAY.whole, `${n} cards`).toBe(true);
+      expect(row[0]!.x).toBeGreaterThanOrEqual(0);
+      expect(row.at(-1)!.x + row.at(-1)!.w).toBeLessThanOrEqual(1090);
+      if (n <= 14) for (const s of row) expect(s.inSight, `${n} cards`).toBe(s.w);
+    }
+    expect(layHand(5, 1089, LAY)[0]!.narrow).toBe(false);
+    expect(layHand(10, 1089, LAY)[0]!.narrow).toBe(true);
+  });
+});
+
+describe("the hand on the page", () => {
+  it("takes the page's keys while it is drawn, and tells what it holds only when that changes", () => {
+    expect(handKey({ key: "1", target: null })).toBe(false);
+    const off = takeHandKeys((e) => e.key === "1");
+    expect(handKey({ key: "1", target: null })).toBe(true);
+    expect(handKey({ key: "x", target: null })).toBe(false);
+    off();
+    expect(handKey({ key: "1", target: null })).toBe(false);
+    let told = 0;
+    const stop = handNow.subscribe(() => told++);
+    const now = { uid: 1, by: "drag", over: "e1", key: key("one"), marked: [] } as const;
+    handNow.set(now);
+    handNow.set({ ...now, marked: [] });
+    handNow.set({ ...now, over: null, key: null });
+    handNow.set(null);
+    stop();
+    expect(told).toBe(3);
+  });
+});

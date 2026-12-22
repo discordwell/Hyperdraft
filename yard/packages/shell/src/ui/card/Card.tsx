@@ -95,7 +95,7 @@ export type CardProps = {
  * Whether the card is in flight on the effects overlay (stage/fx/fx.ts): the card stands hidden in its place while its
  * copy flies, so a card drawn arrives in its place, never appearing there before it lands.
  */
-function useFlying(uid: number): boolean {
+export function useFlying(uid: number): boolean {
   const fx = useStore().fx;
   const flying = () => fx.flying(uid);
   return useSyncExternalStore(fx.subscribe, flying, flying);
