@@ -127,7 +127,7 @@ function foe(t, q, { turns: [next] }, { turns: [come, later] }) {
   const under = gone?.why === 'crushed'
   if (under || soon) { for (const c of q.cells) t.scene.low.hatch(t.scene.poly(c), GOLD, under ? 0.9 : 0.4, 0.7); t.outline(t.scene.low, q.cells, GOLD, 1, under ? { w: 4, y: 0.8 } : { w: 3, dash: 8, y: 0.8 }) }
   const said = gone ? (under ? 'crushed' : 'wrecked') : soon ? 'crushed the turn after' : q.aims ? 'fires now' : q.fires === 1 ? '' : q.fires === 2 ? 'fires next turn' : `fires in ${q.fires - 1} turns`
-  const more = [!gone && (q.throws ? `its ice goes past every card, ${q.hull} left` : q.wake && 'in her wake: only a Tug stops it'), (gone ?? soon)?.lights && `${gives(gone ?? soon)} back`, !gone && next.events.some((e) => e.t === 'gone' && e.held?.some((h) => h.id === q.id)) && 'the ice will hold it', !gone && q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
+  const more = [!gone && (q.throws ? `its ice goes past every card, ${q.hull} left` : q.wake && 'in her wake: only a Tug stops it'), (gone ?? soon)?.lights && `${gives(gone ?? soon)} back`, !gone && next.events.some((e) => e.t === 'gone' && e.held?.some((h) => h.id === q.id)) && 'the ice will hold it', !gone && next.events.some((e) => e.t === 'state' && e.id === q.id && e.is === 'held') && !next.gone.some((e) => e.held?.some((h) => h.id === q.id)) && 'will be held', !gone && q.held && `held ${q.held === 1 ? 'this turn' : 'for two turns'}`].filter(Boolean)
   t.tag(t.scene.flat(q.at), 4, `<b>${last && gone?.why !== 'crushed' ? `${last.took} of ${q.hull}` : q.hull}</b><span class="${gone || soon ? '' : q.aims ? 'now' : ''}">${said}${more.map((m) => `<em>${m}</em>`).join('')}</span><u>${kinds[q.kind].name}</u>`, `needs ${outer(t, q)}${gone ? ` lost ${gone.why}` : soon ? ' soon' : ''}`, true)
 }
 function due(t, v) {
@@ -154,7 +154,7 @@ function land(what, d, t) {
   const clear = () => t.root.querySelectorAll('.tag.chip').forEach((e) => e.remove())
   if (what === 'act') { if (['move', 'turn'].includes(d.do) && d.id === 'me' && was?.chips.length) { was.chips = []; clear(); t.scene.high.clear(); t.scene.high.done() } return false }
   if (what === 'hit' && d.to === 'me' && d.card) {
-    t.fly(d.cell, d.doors ? 'The doors hold' : d.side ? 'The whole side is out' : d.card === 'tug' ? (d.lost ? 'The Tug is gone' : 'The Tug holds') : `${short(d.card)} ${d.lost ? 'is out' : 'holds'}`, d.lost ? 'harm' : 'held')
+    t.fly(d.cell, d.side ? 'The whole side is out' : d.card === 'tug' ? (d.lost ? 'The Tug is gone' : 'The Tug holds') : `${short(d.card)} ${d.lost ? 'is out' : 'holds'}`, d.lost ? 'harm' : 'held')
     if (was) { was.chips = was.chips.map((c) => (d.card === 'tug' ? (c.bay === d.bay ? { ...c, tug: c.tug - 1 } : c) : (d.side ?? [d.bay]).includes(c.bay) ? (d.lost ? { ...c, id: null } : { ...c, takes: c.takes - 1 }) : c)); clear(); t.scene.high.clear(); for (const c of was.chips) bay(t, was.me, c, t.seen); t.scene.high.done() }
     return true
   }

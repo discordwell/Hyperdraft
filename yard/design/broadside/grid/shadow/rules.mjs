@@ -1,6 +1,6 @@
 // Her Shadow on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md.
 import { FIGHTS, NOTES, WORDS } from './words.mjs'
-import { B, CARDS, FOES, ROWS, RULES, W, asNow, bodyOf, canFire, canLay, canPull, canRing, covered, cell, cellsOf, clone, count, course, end, fid, fire, fullSide, grid, inWake, isShip, lay, lineOf, listen, marksOf, newFight, pull, ring, shuffle, smallOf, speedNow, tugOf, wheel } from './core.mjs'
+import { B, CARDS, FOES, ROWS, RULES, W, asNow, blocked, bodyOf, canFire, canLay, canPull, canRing, covered, cell, cellsOf, clone, count, course, end, fid, fire, fullSide, grid, inWake, isShip, lay, lineOf, listen, marksOf, newFight, pull, ring, shuffle, smallOf, speedNow, tugOf, wheel } from './core.mjs'
 
 export const GRID = 'square'
 const n = (k, card) => Array(k).fill(card)
@@ -24,13 +24,13 @@ export const DECKS = {
 export const VOYAGE = {
   fights: ['morning', ['ferries', 'depot'], ['convoy', 'last']], mends: 4,
   cards: ['roll', 'breath', 'hands', 'echo', 'hook', 'gust', 'winch', 'deep', 'torpedo', 'escort', 'tug'],
-  parts: [{ id: 'telegraph', moves: true }, { id: 'bowTugs', moves: true }, { id: 'breech' }, { id: 'doors' }, { id: 'davits' }],
+  parts: [{ id: 'telegraph', moves: true }, { id: 'bowTugs', moves: true }, { id: 'breech' }, { id: 'grapnels' }, { id: 'davits' }],
 }
 export const NAMES = Object.fromEntries(Object.entries(WORDS.cards).map(([id, c]) => [id, c.name]))
 const LIGHTS = { hard: RULES.lights, regular: 18 }, BAYS = ['port bow', 'port middle', 'port stern', 'starboard bow', 'starboard middle', 'starboard stern']
 
 /** Where each part stands on her: [ahead, across], and the piece that stands there. */
-const STANDS = { telegraph: [-2, 0, 'thruster'], bowTugs: [3, 0, 'claw'], breech: [0, 0, 'twin'], doors: [-1, -1, 'plating'], davits: [1, 0, 'hangar'] }
+const STANDS = { telegraph: [-2, 0, 'thruster'], bowTugs: [3, 0, 'claw'], breech: [0, 0, 'twin'], grapnels: [0, 0, 'anchor'], davits: [1, 0, 'hangar'] }
 /** deck: one of DECKS, or on a voyage what she has by now: { deck, parts, lights: what is left of them }. */
 export function start(seed, lineup, difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = LIGHTS[difficulty]
@@ -100,7 +100,7 @@ export function see(s) {
   })
 }
 /** What her bays bring once the cards on `lost` are shot out: they fire before she does. */
-export function left(s, lost) { const c = clone(s); for (const b of lost) c.bays[b] = null; return { n: c.bays.map((q, b) => (q && CARDS[q.card].count && !c.tugs[b] ? count(c, b) : 0)), full: { port: fullSide(c, 0), starboard: fullSide(c, 3) } } }
+export function left(s, lost) { const c = clone(s); for (const b of lost) c.bays[b] = null; return { n: c.bays.map((q, b) => (q && CARDS[q.card].count && !blocked(c, b) ? count(c, b) : 0)), full: { port: fullSide(c, 0), starboard: fullSide(c, 3) } } }
 /** The same turn if she had lights enough to come through it: whom she comes down on is true even when she is lost first. */
 export const afloat = (s) => ({ ...s, lights: 99 })
 /** Which side of her everybody lies on: the rows beside the wheel. */

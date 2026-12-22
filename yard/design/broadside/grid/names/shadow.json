@@ -60,8 +60,8 @@
     "telegraph": { "was": "Telegraph", "name": "Telegraph", "text": "An order, answered next turn: she goes one space more or less, from 1 to 3.", "piece": "thruster" },
     "bowTugs": { "was": "Tugs at the Bow", "name": "Bow Tugs", "text": "The wheel can answer this turn. That takes both orders.", "piece": "claw" },
     "breech": { "was": "Twin Breech", "name": "Twin Breech", "text": "Her middle bays count double. No Shutter and no Tug can cover them.", "piece": "twin" },
-    "doors": { "was": "new", "name": "Iron Doors", "text": "The first hit on each full side breaks nothing. Once a fight.", "piece": "plating" },
-    "davits": { "was": "new", "name": "Davits", "text": "A Tug takes three hits, not two.", "piece": "hangar" }
+    "grapnels": { "was": "new", "name": "Grapnels", "text": "What her middle bays hit and do not break cannot move for two turns.", "piece": "anchor" },
+    "davits": { "was": "new", "name": "Davits", "text": "A bay with a Tug beside it can still fire.", "piece": "hangar" }
   },
   "foes": {
     "tollBoat": { "was": "Gadfly", "name": "Toll Boat", "size": 1, "hits": 1, "text": "Goes for your small ships, then for a loaded bay. Hits for 1 every turn.", "asks": "What will you feed it?", "piece": "fighters" },
