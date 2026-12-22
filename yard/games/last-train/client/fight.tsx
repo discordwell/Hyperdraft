@@ -324,21 +324,6 @@ function HookLoad(props: { readonly names: readonly string[]; readonly kinds: re
 }
 
 /**
- * A slash over the cost disc of a hand card that can be neither played nor laid now, so it reads apart from one that
- * can at a glance (the shell's Card only dashes the disc's ring). It stands on the disc of the shell's face, whole or
- * narrow (ui/hand/NarrowFace.tsx). Regression (T7 r2 looker-screen 5): at 0 energy every card kept its
- * frame, picture and words at full strength, and only the tooltip said it could not be played.
- */
-export function CantMark(props: { readonly narrow: boolean }) {
-  const pad = props.narrow ? 5 : 7;
-  return (
-    <svg data-cant-play="" aria-hidden="true" width={26} height={26} viewBox="0 0 24 24" style={{ position: "absolute", left: pad, top: pad, pointerEvents: "none", overflow: "visible", zIndex: 1 }}>
-      <line x1={3} y1={21} x2={21} y2={3} style={{ stroke: "var(--game-devil)", strokeWidth: 3.5, strokeLinecap: "round" }} />
-    </svg>
-  );
-}
-
-/**
  * Each plate on a layer of its own for good. Its arrival fades its opacity (ui/presence.ts), and a hit that moves its
  * figure fades it again, so the browser lifted it onto a layer for some replays and not others, and painted the health
  * bar's rounded corners a few levels apart: two replays of one play drew different pictures (LN405, pnpm gfx:input
@@ -348,16 +333,16 @@ export function CantMark(props: { readonly narrow: boolean }) {
 export const PLATE_LAYER = { willChange: "opacity" } as const;
 
 /**
- * On a phone, a foe's plate a picked-up card can be played at: ringed round the box it stands in, however tall its
- * statuses make it, and played by a tap anywhere on it. The explainers inside it (its Strength, its block, its health)
- * let the tap through to the plate's play while the card is held, and explain again once it is put down. Regression
- * (last-train-phone verify r1, plate3.mjs): with a card held for a foe aboard a flatcar, the sheet stood over most of
- * its ring, and a tap on the plate's lower half met its Strength chip and opened it; the card was not played (a ring
- * drawn from the plate's layout box fell short of the box its statuses wrap to: 64 px tall in Chromium, 50 in WebKit).
+ * On a phone, a foe's plate a picked-up card can be played at takes a tap anywhere on it: the hand rings the foe and its
+ * plate as one place, and a plate its statuses make taller than that is played by itself. The explainers inside it (its
+ * Strength, its block, its health) let the tap through to the plate's play while the card is held, and explain again once
+ * it is put down. Regression (last-train-phone verify r1, plate3.mjs): with a card held for a foe aboard a flatcar, a tap
+ * on the plate's lower half met its Strength chip and opened it; the card was not played.
  */
 export const HELD_AT = "data-held-at";
 export const HELD_AT_RULE = `[${HELD_AT}] .plate [data-tip]:not([data-action-key]), [${HELD_AT}] .plate [data-tip]:not([data-action-key]) * { pointer-events: none; }`;
-const PLATE_HELD_AT: CSSProperties = { ...PLATE_LAYER, outline: "2px dashed var(--game-ring)", outlineOffset: 2 };
+/** The control in it is a finger's size by itself: with the plate's own padding round it the plate grew over the hand. */
+const PLATE_HELD_AT: CSSProperties = { ...PLATE_LAYER, padding: 0 };
 
 // ---- the train's parts ---------------------------------------------------------------------------------------------
 
@@ -855,7 +840,7 @@ export function Fight(props: Props) {
         places={places}
         ring={{ borderColor: "var(--game-ring)", borderRadius: 6 }}
         {...(tabs === null
-          ? { spots: layHand(cards.length, row.w, HAND_LAY), over: (c, s, on) => (c.answer !== undefined || on.playable || c.face.cost === null ? null : <CantMark narrow={s.narrow} />) }
+          ? { spots: layHand(cards.length, row.w, HAND_LAY), cantInk: "var(--game-devil)" }
           : {
               spots: tabSpots(tabs.slots),
               ghost: TAB_GHOST,

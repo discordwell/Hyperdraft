@@ -16,6 +16,7 @@ import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
+import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
@@ -81,18 +82,12 @@ function Counter(props: { readonly glyph: string; readonly n: number | null; rea
 }
 
 /**
- * The pending choice's prompt, drawn in the band above END TURN and never over the hand: what to pick and how many are
- * left. Its words are the prompt the screen checks read; DONE takes END TURN's place while the engine lets the player
- * stop.
+ * What the hand is asked while the engine waits on a pick from it: what to pick and how many are left. DONE takes END
+ * TURN's place while the engine lets the player stop.
  */
-function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number } }) {
-  const n = props.choice.remaining;
-  const cards = n === 1 ? "a card" : `${n} cards`;
-  return (
-    <span data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", left: 0, right: 0, top: -64, textAlign: "center", fontSize: "var(--fs-xl)", pointerEvents: "none" }}>
-      <span style={{ background: "var(--ink)", padding: "8px 20px", borderRadius: 8, border: "1px solid var(--focus)" }}>{props.choice.choice === "topdeck" ? `Put ${cards} on top of your draw pile` : `Exhaust ${cards}`}</span>
-    </span>
-  );
+function askOf(choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }): string {
+  const cards = choice.remaining === 1 ? "a card" : `${choice.remaining} cards`;
+  return choice.choice === "topdeck" ? `Put ${cards} on top of your draw pile` : `Exhaust ${cards}`;
 }
 
 /** A foe where its figure stands: pointing at it says what its plate says. */
@@ -155,7 +150,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
   const cards = held.hand.map((h): HandCard => {
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
-    if (choice === null) return { uid: h.uid, face: faceOf(h), ways, says: costSays(h.cost, ways, enc) };
+    if (choice === null) return { uid: h.uid, face: faceOf(h), ways, why: enc.unused?.includes("energy") === true ? undefined : tooDear(h.cost, v?.energy ?? enc.energy), says: costSays(h.cost, ways, enc) };
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
     return { uid: h.uid, face: faceOf(h), ways, answer, says: choiceSays(h.uid, answer) };
   });
@@ -212,7 +207,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf="draw" zone="draw" onOpen={() => send({ kind: "drawer", open: "draw" })} />
           <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf="discard" zone="discard" onOpen={() => send({ kind: "drawer", open: "discard" })} />
         </div>
-        {choice !== null && <ChoicePrompt choice={choice} />}
         <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10 }}>
           <UndoButton />
           {done !== null ? (
@@ -241,6 +235,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         row={l.hand}
         spots={layHand(cards.length, l.hand.w, HAND_LAY)}
         table={{ rect: l.ground, says: "the table" }}
+        ask={choice === null ? undefined : askOf(choice)}
         places={enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
       />
     </div>

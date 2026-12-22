@@ -42,7 +42,8 @@ draws the table under it. From the template's `client/fight.tsx`:
 
 A place may be a creature, a source, the hero or a pile; another card of the hand is `cardPlace(uid)`. An `exact` place takes only a card let go
 right on it, and one that is `shut` says its word and sends the card back. `any` on a card is a cost of any number of things. `useHandNow` tells
-the page which card is held, what is under it and what it would play there, for what it will do. A card too narrow for its rules shows its name and
+the page which card is held, what is under it and what it would play there, for what it will do. `why` on a card says what it lacks while it can go
+nowhere (`tooDear` for its cost), and `ask` is the question its `answer`s answer, said over the row. A card too narrow for its rules shows its name and
 `face.marks`, two or three things it gives (`marksOf`).
 
 ## A rule of its own

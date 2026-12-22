@@ -70,6 +70,8 @@ export type HandCard = {
   readonly answer?: ActionKey | null;
   /** The card's rule, for its tooltip where it says more than the face does; absent, the face's text. */
   readonly rule?: string;
+  /** Why it can go nowhere now, for its tooltip ("It costs 1 energy, and you have none left."): the game knows what it lacks. */
+  readonly why?: string | undefined;
   /** The game's own words for the card's tooltip, in the place of the hand's: how it is played, or why it can't be. */
   readonly tip?: TipWords;
   /** What its cost mark claims playing it takes (page.ts `Says`). */

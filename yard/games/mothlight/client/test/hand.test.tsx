@@ -66,11 +66,13 @@ describe("a card of the hand", () => {
     }
   });
 
-  it("says what to do next once it is picked, and nothing at rest", () => {
-    for (const h of [free, sole, several]) {
-      expect(drawn(storeOf(h.s, h.uid)), h.frame).toContain("Click where it goes.");
-      expect(drawn(storeOf(h.s)), h.frame).not.toContain("where it goes.");
-    }
+  it("says what to do next once it is picked, by name where it has one place, and nothing at rest", () => {
+    const next = (m: string): string | null => m.match(/data-where-it-goes=""[^>]*><span[^>]*>([^<]*)</)?.[1] ?? null;
+    expect(next(drawn(storeOf(free.s, free.uid)))).toBe("Click the sea.");
+    expect(next(drawn(storeOf(several.s, several.uid)))).toBe("Click where it goes.");
+    const foe = (client.engine.observe(sole.s).screen as { readonly enemies: readonly { readonly name: string }[] }).enemies[0]!.name;
+    expect(next(drawn(storeOf(sole.s, sole.uid)))).toBe(`Click ${foe}.`);
+    for (const h of [free, sole, several]) expect(next(drawn(storeOf(h.s))), h.frame).toBeNull();
   });
 
   it("names every card of a hand of ten, and shows the whole face of one with its rules", () => {

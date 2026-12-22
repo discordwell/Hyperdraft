@@ -1,6 +1,7 @@
 // The fight's page. Its hand is the shell's (ui/hand/Hand.tsx: a press picks a card up and never spends it, LN4015); this
 // page says which cards it holds and where each can go: the open sea, or a foe.
 
+import type { ReactNode } from "react";
 import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/game.ts";
@@ -12,6 +13,7 @@ import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
+import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
@@ -79,12 +81,12 @@ function Reminders({ enc }: { readonly enc: EncounterView }) {
   );
 }
 
-function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number } }) {
-  const top = props.choice.choice === "topdeck";
+function askOf(choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }): ReactNode {
+  const top = choice.choice === "topdeck";
   return (
-    <span role="status" data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", right: 20, bottom: 98, fontSize: "var(--fs-md)", color: "var(--focus)" }}>
-      {top ? "Pick" : "Exhaust up to"} <span data-value-of="choice-left">{props.choice.remaining}</span>{top && " to draw next"}
-    </span>
+    <>
+      {top ? "Pick" : "Exhaust up to"} <span data-value-of="choice-left">{choice.remaining}</span>{top && " to draw next"}
+    </>
   );
 }
 
@@ -158,7 +160,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
     const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
     const rule = rules.get(h.uid);
-    return { uid: h.uid, face: faceOf(h), ways, says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice === null ? {} : { answer }) };
+    return { uid: h.uid, face: faceOf(h), ways, why: tooDear(h.cost, v?.energy ?? enc.energy), says: costSays(h.cost, ways, enc), ...(rule === undefined ? {} : { rule }), ...(choice === null ? {} : { answer }) };
   });
   const places = enemies.map((e) => {
     const f = placed(enemyId(e.uid));
@@ -218,7 +220,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <Counter glyph="exhausted" n={held.exhausted} title="Exhausted" line="Cards set aside until this fight ends." valueOf="exhausted" zone="exhausted" />
         </div>
         <Reminders enc={enc} />
-        {choice !== null && <ChoicePrompt choice={choice} />}
         {/* Undo and the lantern stand over the button, inside its width, so a hand of ten cards never covers them. */}
         <div style={{ position: "absolute", right: 20, bottom: 24, width: END_W, display: "grid", justifyItems: "stretch", gap: 10 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
@@ -239,6 +240,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         row={l.hand}
         spots={layHand(cards.length, l.hand.w, HAND_LAY)}
         table={{ rect: l.ground, says: "the sea" }}
+        ask={choice === null ? undefined : askOf(choice)}
         places={places}
         kindWord={(c) => c.face.kind === "habit"}
       />

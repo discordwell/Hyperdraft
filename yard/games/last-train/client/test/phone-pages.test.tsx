@@ -33,7 +33,7 @@ import { refusal, thingPage } from "../wiki.tsx";
 import { keyKinds } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { KeyLines } from "../phone/chart.tsx";
 import { terms } from "../../wiki/terms.ts";
-import { VALUE } from "../shape.tsx";
+import { DROP, VALUE } from "../shape.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
@@ -458,8 +458,8 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
 
   // Regression (last-train-phone verify r1, plate3.mjs in Chromium and WebKit): with a card held for a foe aboard a
   // carriage, the sheet covers most of its ring, and a tap on the lower half of its plate met the plate's Strength chip and
-  // opened it; the card was not played. A ring drawn from the plate's layout box fell short of the box its statuses wrap
-  // to (64 px tall in Chromium, 50 in WebKit), so the plate itself is ringed and its explainers let the tap through.
+  // opened it; the card was not played. Its statuses wrap to a taller box than its layout's (64 px tall in Chromium, 50 in
+  // WebKit), so the plate itself takes the tap too, and its explainers let it through.
   it("lets a tap anywhere on a foe's plate play a held card at it", () => {
     const { model } = onPhone("fight-aboard", PHONES[1]!, "touch");
     const plays = model.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "play" && l.action.action.target !== null ? [{ key: l.key, ...l.action.action }] : []));
@@ -480,9 +480,10 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
         const held = markup.lastIndexOf(`${HELD_AT}=""`, at);
         expect(held, where).toBeGreaterThan(0);
         expect(markup.slice(held, at).includes("data-plate-of="), where).toBe(false);
-        // Ringed round its own box, however tall its statuses make it.
+        // Ringed once, by the hand's place round the foe and its plate.
         const tag = markup.slice(markup.lastIndexOf("<div", at), markup.indexOf(">", at) + 1);
-        expect(styleOf(tag, "outline"), where).toBe("2px dashed var(--game-ring)");
+        expect(styleOf(tag, "outline"), where).toBeUndefined();
+        expect(markup.split(`data-spot="${DROP.foe(p.target as unknown as number)}"`), where).toHaveLength(2);
         // Inside it, the play itself and the explainers the rule lets a tap through (its Strength among them).
         const end = markup.indexOf("data-plate-of=", at + 1);
         const inside = markup.slice(at, end < 0 ? undefined : end);

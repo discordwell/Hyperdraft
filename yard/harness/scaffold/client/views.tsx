@@ -536,12 +536,6 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
 
 /** E ends the turn with nothing spent. */
 const keys: Views<Shape>["keys"] = (e, m, send) => {
-  // 1 to 9 pick up a card of the hand.
-  const nth = /^[1-9]$/.test(e.key) ? encounterOf(pageObs(m))?.hand[Number(e.key) - 1] : undefined;
-  if (nth !== undefined && route(m).view === "fight" && nth.playable) {
-    send({ kind: "local", msg: m.aim === (nth.uid as unknown as number) ? { t: "drop" } : { t: "aim", card: nth.uid as unknown as number } });
-    return true;
-  }
   const end = endTurnKey(m.legal);
   if (e.key.toLowerCase() === "e" && end !== null && route(m).view === "fight") {
     send({ kind: "act", key: end });

@@ -68,6 +68,16 @@ describe("the hand", () => {
     expect(m.match(/data-card-name="true"[^>]*>[^<]+</g)).toHaveLength(10);
   });
 
+  // Regression (2026-12-22, one person's play of a game made from this template): the page's own number keys picked a card
+  // up without giving it the keys, and Enter then played the card pressed before it.
+  it("leaves the number keys to the shell's hand", () => {
+    const s = saveOf("fight");
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.loadFixture(s);
+    store.settleNow();
+    for (const key of "1234567890") expect(client.views.keys({ key } as KeyboardEvent, store.getSnapshot().model, () => undefined), key).toBe(false);
+  });
+
   // Regression (2026-12-19, an owner's play of a game copied from this template: "I can't seem to play" a card with a
   // target): against one foe the card had one play, so a press did nothing and nothing marked the foe.
   it("shows a card with a target every foe it can go to, however many stand, and one with none the open table", () => {
