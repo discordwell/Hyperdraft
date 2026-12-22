@@ -286,6 +286,25 @@ def test_crush_depth_doctrine_dives_without_sonar():
     assert (s.sides[0].sonar, s.flagship(1).left) == (0, hull - 1)
 
 
+def test_the_wolf_admiral_loads_the_pack_and_fires_with_it():
+    s = sea({"Hammerhead": MID}, {"Triton": MID}, hand=("Wolf Admiral",))
+    s.find(s.boats["Triton"])
+    C.do(s, Move("fire", "Hammerhead", ("Triton",)))
+    if s.shot is not None:
+        C.do(s, Move("let"))
+    assert not fires(s, "Hammerhead")
+    C.do(s, Move("launch", "Wolf Admiral", depth=MID))
+    assert fires(s, "Hammerhead") and fires(s, "Wolf Admiral")
+
+
+def test_aurora_is_paid_a_torpedo_for_a_drone_and_for_nothing_else():
+    s = C.new_sea((FLEETS["carrier"], FLEETS["deep"]), 1)
+    s.sides[0].torpedoes = s.sides[0].sonar = 0
+    for name in ("Drone", "Patrol Bomber"):
+        s.sink(s.put(0, CARDS[name], SURFACE, name))
+    assert (s.sides[0].torpedoes, s.sides[0].sonar) == (1, 0)
+
+
 def test_every_wolfpack_doctrine_counts():
     s = sea({"Hammerhead": MID, "Wolf Cub": MID})
     s.sides[0].shots = 2

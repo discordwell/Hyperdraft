@@ -115,7 +115,7 @@ def _load_all(sea, boat):
 
 
 WOLF_ADMIRAL = _boat("Wolf Admiral", 4, 3, 4, "When launched, load all your other boats.",
-                     art="scuba_saboteur", on={"launch": _load_all})
+                     art="scuba_saboteur", keys="quick, pack", on={"launch": _load_all})
 RELOAD = _order("Quick Reload", 1, 0, "Load one of your boats.", lambda sea, me, target: sea.load(sea.boats[target]),
                 art="loaded_tubes", aim="own empty boat")
 
@@ -344,8 +344,8 @@ def _pattern(sea, me, depth, n):
             sea.hurt(boat, n, "Charge Pattern")
 
 
-CHARGE_PATTERN = _order("Charge Pattern", 2, 1, "{n} damage to every enemy boat at one depth, seen or not.", _pattern,
-                        n=3, art="pressure_wave", aim="enemy depth")
+CHARGE_PATTERN = _order("Charge Pattern", 2, 1, "{n} damage to every enemy boat at one depth below the Surface, seen or not.", _pattern,
+                        n=3, art="pressure_wave", aim="enemy depth below")
 
 
 def _implode(sea, me, target):
@@ -379,8 +379,8 @@ def _flagship(name: str, text: str = "", *, keys: str = "", **more) -> Card:
 WOLF_FLAG = _flagship("Flagship Fenris", keys="pack", art="shadow_vector")
 SILENT_FLAG = _flagship("Flagship Umbra", "Your other boats have +{n} power while they are dark.", n=2, keys="silent",
                         art="pressure_hull_veteran", aura=lambda sea, source, boat, n: 0 if sea.seen(boat) else n)
-CARRIER_FLAG = _flagship("Flagship Aurora", "When one of your Drones is lost, gain {n} Sonar.", n=1, art="wolf_at_the_door",
-                         on={"loss": lambda sea, flag, boat, n: sea.gain(flag.side, sonar=n) if "drone" in boat.card.keys else None})
+CARRIER_FLAG = _flagship("Flagship Aurora", "When one of your Drones is lost, gain {n} Torpedo.", n=1, art="wolf_at_the_door",
+                         on={"loss": lambda sea, flag, boat, n: sea.gain(flag.side, torpedoes=n) if "drone" in boat.card.keys else None})
 DEEP_FLAG = _flagship("Flagship Leviathan", "When it dives, repair {n} of its hull.", n=2, floor=CRUSH, art="coelacanth_class",
                       on={"dive": lambda sea, flag, n: sea.mend(flag, n)})
 
