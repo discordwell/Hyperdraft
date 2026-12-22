@@ -166,6 +166,7 @@ export const caseModule: Mechanic = {
   canPlay: (es, s, card, face) => ruleOf(es)?.canPlay?.(es, s, card, face) ?? null,
   draw: (es, s, n) => ruleOf(es)?.draw?.(es, s, n) ?? n,
   spendLimit: (es, s, n) => ruleOf(es)?.spendLimit?.(es, s, n) ?? n,
+  keepsEnergy: (es, s) => ruleOf(es)?.keepsEnergy?.(es, s) ?? false,
   keepsBlock: (es, s) => ruleOf(es)?.keepsBlock?.(es, s) ?? 0,
   foesKeepBlock: (es, s) => ruleOf(es)?.foesKeepBlock?.(es, s) ?? false,
   keepsHand: (es, s) => ruleOf(es)?.keepsHand?.(es, s) ?? [],

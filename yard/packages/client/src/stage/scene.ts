@@ -31,7 +31,7 @@ export type StageActor = {
   readonly slotWidth: number;
   /** He lies beaten and will get up (core engine/down.ts). */
   readonly down?: true;
-  /** Out of the light, in a case where only the one in it can be hit (its `in_the_dark` trait): drawn dark. */
+  /** Out of the light, by one of the traits that say so (`DARK`): drawn dark. */
   readonly dark?: true;
 };
 
@@ -155,6 +155,8 @@ export function standingOf(enc: EncounterView): Standing {
 
 /** Where a told wave with no way stands while its tell shows: at the picture's right edge, which it comes in by (core's `waveMark` null). */
 const EDGE: Mark = 0.95;
+/** The traits that put a man out of the light: the lamp is not on him, or the picture is running and he can't see you. */
+const DARK: ReadonlySet<string> = new Set(["in_the_dark", "cant_see_you"]);
 
 /**
  * The bystanders and the waiting figures as the stage stands them: a step upstage of the fight line, at their spots,
@@ -360,7 +362,7 @@ export function sceneOf(i: SceneInput): StageScene {
     enemies: [...presented.enemies.map((e, n) => ({ uid: e.uid, feet: layout.enemyFeet[n], height: layout.enemyHeights[n], slot: layout.enemySlots[n], down: false })), ...i.lying.map((d) => ({ uid: d.uid, feet: d.feet, height: d.height, slot: d.slot, down: true }))].map((e) => {
       const def = i.kindOf(e.uid);
       const role = def === null ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");
-      return { uid: e.uid, id: i.drawnAs(e.uid) ?? def ?? "goon", role, feet: e.feet ?? { x: 0, y: 0 }, height: e.height ?? layout.augie.height, slotWidth: e.slot?.w ?? 100, ...(e.down ? { down: true as const } : {}), ...(i.enc.enemies.some((x) => x.uid === e.uid && x.traits?.some((t) => t.id === "in_the_dark")) ? { dark: true as const } : {}) };
+      return { uid: e.uid, id: i.drawnAs(e.uid) ?? def ?? "goon", role, feet: e.feet ?? { x: 0, y: 0 }, height: e.height ?? layout.augie.height, slotWidth: e.slot?.w ?? 100, ...(e.down ? { down: true as const } : {}), ...(i.enc.enemies.some((x) => x.uid === e.uid && x.traits?.some((t) => DARK.has(t.id))) ? { dark: true as const } : {}) };
     }),
     people: wadeIn(standers.people, look, layout.picture),
     waiting: standers.waiting,

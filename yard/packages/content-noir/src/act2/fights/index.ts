@@ -5,23 +5,28 @@ import type { BossDef, LeadId } from "@yard/core";
 import type { ActPack } from "../../pack.ts";
 import type { CaseStory, LeadStory } from "../../story/types.ts";
 import type { Fight, FightLead } from "../fight.ts";
+import { air } from "./air.ts";
+import { bothSides } from "./both-sides.ts";
 import { breakwaterLight } from "./breakwater-light.ts";
 import { electionNight } from "./election-night.ts";
+import { everybodySitDown } from "./everybody-sit-down.ts";
 import { goingUp } from "./going-up.ts";
 import { knockThreeTimes } from "./knock-three-times.ts";
 import { lastBox } from "./last-box.ts";
 import { mayorsSpecial } from "./mayors-special.ts";
+import { nightExchange } from "./night-exchange.ts";
 import { nobodyMove } from "./nobody-move.ts";
 import { onTheBook } from "./on-the-book.ts";
 import { oneOfEach } from "./one-of-each.ts";
 import { otherDetective } from "./other-detective.ts";
 import { powderShed } from "./powder-shed.ts";
 import { soldierDace } from "./soldier-dace.ts";
+import { theRoxy } from "./the-roxy.ts";
 import { wireChief } from "./wire-chief.ts";
 import { womenAtTheGate } from "./women-at-the-gate.ts";
 import { yesOrNo } from "./yes-or-no.ts";
 
-export const act2Fights: readonly Fight[] = [mayorsSpecial, goingUp, oneOfEach, otherDetective, nobodyMove, onTheBook, powderShed, electionNight, soldierDace, womenAtTheGate, breakwaterLight, wireChief, knockThreeTimes, yesOrNo, lastBox];
+export const act2Fights: readonly Fight[] = [mayorsSpecial, goingUp, oneOfEach, otherDetective, nobodyMove, onTheBook, powderShed, electionNight, soldierDace, womenAtTheGate, breakwaterLight, wireChief, knockThreeTimes, yesOrNo, lastBox, theRoxy, air, everybodySitDown, bothSides, nightExchange];
 
 const leads: readonly FightLead[] = act2Fights.flatMap((f) => f.leads);
 const byLead = <T>(of: (l: FightLead) => T | undefined): Readonly<Record<LeadId, T>> =>

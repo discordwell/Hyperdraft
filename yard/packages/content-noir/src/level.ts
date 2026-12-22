@@ -42,7 +42,7 @@ const OWN: ReadonlySet<string> = new Set<string>([
   // On the Book: 8 for each you owe. Yes or No: 6 for each symbol. The Quiet House: 7 for a sleeper woken.
   "mr_pope", "alden_rooke", "ward_sleeper",
   // To be kept alive, or not to be hit at all.
-  "agnes_bloor", "ore_car_man", "jimmy_zelenko", "miss_vera_toole", "janos_sabo", "old_tuesday",
+  "striker", "agnes_bloor", "ore_car_man", "jimmy_zelenko", "miss_vera_toole", "janos_sabo", "old_tuesday",
   // His health is traded for yours.
   "man_in_the_glass",
 ]);
@@ -90,8 +90,8 @@ function askingMore<T>(x: T, k: number): T {
   return Object.fromEntries(Object.entries(x).map(([key, y]) => [key, askingMore(y as unknown, k)])) as T;
 }
 
-/** Cases that ask in a way of their own (all in one turn; out of ten cards), and what theirs is times. */
-const ITS_OWN: Readonly<Record<string, number>> = { the_old_mans_last_box: 1.17, ten_cards: 1.1 };
+/** Cases that ask in a way of their own (all in one turn; out of ten cards; lines that last a turn), and what theirs is times. */
+const ITS_OWN: Readonly<Record<string, number>> = { the_old_mans_last_box: 1.17, ten_cards: 1.1, the_night_exchange: 1 };
 
 /** One of an act's cases at the act's level: what its steps ask on Hard, and the days' growth unless it names its own. */
 export function levelledCase(c: CaseDef, act: 2 | 3): CaseDef {

@@ -41,7 +41,9 @@ export type RoomRule<S extends Json = Json> = {
   readonly pitched?: (es: EncSim, s: S, symbols: readonly CardSymbol[]) => void;
   /** A step of the case has filled, the optional one too, and what it does as it fills is done; the case may have more to come. */
   readonly stepFilled?: (es: EncSim, s: S, step: StepKey) => void;
-} & Partial<Pick<Mechanic<S>, "canPlay" | "draw" | "spendLimit" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "symbolsOf" | "foes" | "value" | "observe" | "narrate">>;
+  /** Every step has filled, and the case is not over yet: somebody has a last word. The rule closes it with `closeNow` (../steps.ts). */
+  readonly holds?: (es: EncSim, s: S) => boolean;
+} & Partial<Pick<Mechanic<S>, "canPlay" | "draw" | "spendLimit" | "keepsEnergy" | "keepsBlock" | "foesKeepBlock" | "keepsHand" | "symbolsOf" | "foes" | "value" | "observe" | "narrate">>;
 
 /** What a rule remembers through its fight, as the `s` its hooks are given. */
 export function keep(es: EncSim, s: Json): void {
