@@ -308,7 +308,8 @@ describe("the pages between fights on a phone", () => {
         expect(tagsWith(markup, { "data-region": "title-board" }).length, where).toBe(1);
         const ctl = id === "title" ? ["new-run", "settings"] : ["back", "start"];
         for (const c of ctl) expect(tagsWith(markup, { "data-control": c }).length, `${where}: ${c}`).toBe(1);
-        for (const m of ["cowtrain", "cowtrans"]) {
+        // The new-run page's top right corner is the shell's Rules control's, so CowTrans's mark stands on the title alone.
+        for (const m of id === "title" ? ["cowtrain", "cowtrans"] : ["cowtrain"]) {
           const t = tagsWith(markup, { "data-logo": m });
           expect(t.length, `${where}: ${m}`).toBe(1);
           const r = boxOf(t[0]!);
