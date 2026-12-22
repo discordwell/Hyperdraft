@@ -1,10 +1,10 @@
-# Harrow, 1931: the build of 22 December 2026, evening (03dfd675b), read by 22:43
+# Harrow, 1931: the build of 22 December 2026, evening (03dfd675b), read whole at 23:15
 
-- **The build that is live since 22:38 (14a2cc4ad) has the same fights.** Seven of them have their own room pictures now, and one mistake that hurt only our test players is mended.
-- **On Hard the strongest test player won 22 of 37 runs, so 43 to 74 in 100.** The player with a person's habits won 15 of 36, so 28 to 58.
-- **It is harder than the build of 17:57:** on the same starts the two together won 34 of 65 where they won 42. That much is luck about once in ten times.
-- **Act 2's ordinary fights cost twice what they did,** 8 health where they cost 4, and nine runs ended in them. The Roxy takes 26, The Old Man's Last Box 17, Both Sides of the Street 16, and that one ended 4 of the 30 runs that met it.
-- **Election Night is the boss of Act 2 to fear:** it ended 6 of 26, where it ended 1 of 25. The Midnight Incline is the one of Act 3, 6 of 19.
-- **Act 3's hard fights got gentler:** 6 health where they took 12. Act 1 loses nobody.
-- **Five lost runs ended in The Toll on Hill Road for a reason that is not the game's:** the build told our test players a finished fight there was worth less than an open one, so they never closed it. Without those five it is 22 of 36 and 15 of 32.
-- How: 73 runs on Hard from forty starts by two test players that see only what a player sees. Seven long ones are not in. Kinds of deck were not forced, and Regular was not played.
+- **The builds live since then (14a2cc4ad at 22:38, 6dfda27c3 at 23:03) have the same fights,** with rooms, cards and people painted.
+- **On Hard the strongest test player wins 26 of 40 runs, so 50 to 78 in 100.** The player with a person's habits wins 21 of 39, so 39 to 68.
+- **That counts five runs again.** They ended in The Toll on Hill Road because the build told our test players a finished fight there was worth less than an open one. With that mended they were played again and all five were won, each with 3 health lost at most. As first played it was 25 and 17.
+- **It is about as hard as the build of 17:57 (678dd4907):** 41 of the 70 runs both played were won, where that one won 44. This page said "harder" before; that was mostly those five runs.
+- **The weight moved from Act 3 to Act 2.** An ordinary fight of Act 2 costs 8 health where it cost 4, and eight runs ended in one (three before). Act 3's hard fights cost 7 where they cost 12, and one run ended in them (seven before). Act 1 loses nobody.
+- **The dearest ordinary rooms of Act 2:** The Roxy 26 health, The Old Man's Last Box 15 (5 before) and Both Sides of the Street 15, which ended 4 of the 31 runs that met it.
+- **Election Night is the boss of Act 2 to fear:** it ended 5 of 23, where it ended 1 of 24. The Midnight Incline is the one of Act 3, 6 of 21, as before.
+- How: 79 runs on Hard from forty starts by two test players that see only what a player sees; one long run is not in. The comparisons are over the 70 starts both builds played. Kinds of deck were not forced, and Regular was not played.

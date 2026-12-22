@@ -61,14 +61,14 @@ export const glossary: readonly WikiTerm[] = [
   { id: "case", name: "Case", kind: "term", glyph: "folder", short: "A day's work: steps you fill with symbols. It closes the moment its last step fills.", forms: ["case", "cases"], rules: [30, 39] },
   { id: "step", name: "Step", kind: "term", glyph: "pip", short: "A part of the case: a number of the symbols it lists, or an enemy's defeat. Progress on it stays.", forms: ["steps?"], rules: [32, 34, 35, 37] },
   { id: "beat", name: "Beat", kind: "term", glyph: "chevron", short: "A group of steps open together. The next beat opens when all of them have filled.", forms: ["(?<!walk(?:ing)? the )beats?"], rules: [183, 31, 33] },
-  { id: "defeat", name: "Defeat step", kind: "term", glyph: "ko", short: "A step, or one way of a step, that fills once the enemy it names is defeated, before or after it opens.", forms: ["Defeat"], rules: [35, 37, 28] },
+  { id: "defeat", name: "Defeat step", kind: "term", glyph: "ko", short: "A step, or one way of a step, that fills once the enemy it names is defeated, before or after it opens.", forms: ["Defeat"], rules: [35, 37, 28, 194] },
   { id: "held", name: "Held symbols", kind: "term", short: "When only a Defeat is left in the open beat, symbols that fit no step wait for the next beat.", forms: ["held symbols", "(?<=(?:are|is|be) )held"], rules: [28, 33] },
   // Story v3 10.3: rule 41's glossary says an optional step "pays something small when it fills" (R7, 2026-12-09).
   { id: "optional-step", name: "Optional step", kind: "term", glyph: "first", short: "A step beside the case that pays something small when it fills. It takes what the case has no use for. Press it, or drop a card on it, and it goes first.", forms: ["optional steps?"], rules: [41, 42, 43] },
   { id: "rewrite", name: "Rewrite", kind: "term", glyph: "rewrite", short: "Replaces an unfilled step with another, keeping its progress.", forms: ["Rewrite", "Rewrites", "Rewritten"], rules: [44, 45, 142] },
   { id: "on-fill", name: "On-fill", kind: "term", short: "What a step does the moment it fills: enemies flee or arrive, a wave comes in, a step is Rewritten, or a move changes.", forms: ["on-fill"], rules: [138, 139] },
   { id: "passed", name: "Passing by fighting", kind: "term", glyph: "folder", short: "Clear an ordinary case's room with no wave left to come and it closes, with the same rewards. Elite and boss cases send their last wave again.", forms: ["passed", "Passing by fighting"], rules: [181, 182] },
-  { id: "victory", name: "Victory", kind: "term", short: "The case closes the moment its last step fills, or everyone in it is beaten. Nothing happens after.", rules: [39, 40] },
+  { id: "victory", name: "Victory", kind: "term", short: "The case closes the moment its last step fills, everyone in it is beaten, or the elite or boss its last beat asks for is down. Nothing happens after.", rules: [39, 194, 40] },
 
   // Enemies and the room
   { id: "intent", name: "Intent", kind: "term", canonical: "intent", short: "What an enemy or the Scene will do on the next enemy turn, shown as a glyph and a number.", forms: ["intents?"], rules: [46, 47, 155] },

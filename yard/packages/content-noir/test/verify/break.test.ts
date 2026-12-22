@@ -178,16 +178,17 @@ describe("Drunk at the cap", () => {
 });
 
 describe("a Rewrite on a filled step", () => {
-  // Encounter v2 batch B2 (2026-12-04): the Butler turns the lamps down on his second action (it was the room's, on turn 2).
-  it("the Butler's lamps going down on enemy turn 2 leave a filled 'Search the study' alone (rule 45)", () => {
-    let s = start(noir, { case: "ashworth_study", deck: ["sweet_talk", "snoop", "case_file", "gumshoe", "duck", "duck", "duck", "duck", "duck", "duck"] });
-    s = edit(s, (c) => { enc(c).encounterSpendDelta = 1; });
-    // Snoop's lens, Case File's lens and Gumshoe's lens and key fill step 1's 4 of lens or key (3 kinds: no Hunch).
-    s = end(noir, s, [2, 3, 4]);
-    expect(caseShape(s)[0]).toBe("done");
-    const def = JSON.stringify(progressSteps(enc(s).progress)[0]!.def);
-    s = end(noir, s, []);
-    expect(JSON.stringify(progressSteps(enc(s).progress)[0]!.def)).toBe(def);
+  it("the letter in the Butler's fire leaves a locked cabinet that is open already alone (rule 45)", () => {
+    const cabinet = (s: GameState) => progressSteps(enc(s).progress).find((x) => x.key === "the_locked_cabinet")!;
+    /** Two turns on, the second of them his at the fire, with one more page to go. */
+    const burned = (open: boolean) => {
+      const s = edit(start(noir, { case: "ashworth_study", deck: Array<string>(10).fill("duck"), hp: 200 }), (c) => { enc(c).progress.meter!.filled = 1; cabinet(c).filled = open; });
+      return end(noir, end(noir, s, []), []);
+    };
+    const [shut, open] = [burned(false), burned(true)];
+    expect([shut, open].map((s) => s.run.flags.includes("letter_burned" as never))).toEqual([true, true]);
+    const asked = (s: GameState) => cabinet(s).def.goals.flatMap((x) => (x.goal === "symbols" ? x.accepts : []));
+    expect([asked(shut), asked(open)]).toEqual([["book"], ["key"]]);
   });
 });
 

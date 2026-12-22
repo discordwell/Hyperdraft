@@ -165,7 +165,8 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const inspect = () => store.inspect({ kind: "enemy", uid });
   const press = () => (raised !== null ? store.press(raised) : inspect());
   const label = named && person !== null && cast !== null ? <NameLabel who={person} name={cast} size={13 * Math.max(1, u)} style={{ alignSelf: phone ? "center" : "flex-start" }} /> : null;
-  const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} reduced={props.reduced} exposedFresh={m.enc.enemies.find((x) => x.uid === uid)?.exposedFresh === true} traits={m.enc.enemies.find((x) => x.uid === uid)?.traits ?? []} />;
+  const foe = m.enc.enemies.find((x) => x.uid === uid);
+  const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={foe?.traits ?? []} />;
   const body = (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span

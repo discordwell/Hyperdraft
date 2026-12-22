@@ -106,6 +106,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   stepsIn: { ms: 1150, aim: "on", at: (t, to) => ({ across: (to === null ? -0.6 : to.across - 0.35) * trip(t, 0, L - 40, 760, 1150), up: leap(t, 0, L - 40, 0.12) + leap(t, 760, 1100, 0.08), attack: 0.4 * trip(t, 120, L, 700, 1000) }) },
   // The Gatehouse Guard strides up to the cage, stands wide before it with his baton out, and goes back.
   noBars: { ms: 900, aim: "none", at: (t) => ({ across: -0.5 * trip(t, 0, L - 40, 600, 900), up: leap(t, 0, L - 40, 0.1), wide: 1 + 0.22 * trip(t, 120, L, 560, 760), attack: 0.6 * trip(t, 120, L, 560, 800) }) },
+  // SCP-079 has one card too many: it jumps on its trolley, shakes from side to side with its cables out, and settles.
+  overflows: { ms: 820, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.16) + leap(t, L + 40, 620, 0.07), tip: 0.13 * sin(t / 19) * trip(t, 60, L, 560, 820), wide: 1 + 0.12 * swell(t, L - 60, L + 40, 620), attack: 0.9 * trip(t, 120, L, 520, 820) }) },
   // The Kennel Dog barks twice, all of it off the floor.
   barks: { ms: 600, aim: "none", at: (t) => ({ attack: swell(t, 20, 130, 240) + swell(t, 250, 360, 540), up: leap(t, 20, 230, 0.16) + leap(t, 250, 470, 0.2), across: -0.1 * (swell(t, 20, 130, 240) + swell(t, 250, 360, 540)) }) },
   // A Storm Arm reaches into the cage and drags one out.
@@ -249,6 +251,9 @@ export const STANCES = {
   // ---- each key hung on the Doorman's ring, and each he has turned (2026-12-22; mechanics/cage/ring.ts): doorman.ts draws them, and he stands as he stood.
   key_1: ofItsBody, key_2: ofItsBody, key_3: ofItsBody, key_4: ofItsBody, key_5: ofItsBody, key_6: ofItsBody, key_7: ofItsBody,
   lit_1: ofItsBody, lit_2: ofItsBody, lit_3: ofItsBody, lit_4: ofItsBody, lit_5: ofItsBody, lit_6: ofItsBody, lit_7: ofItsBody,
+
+  // ---- each card in SCP-079's memory (2026-12-22; mechanics/cage/foes/scp_079.ts): elites3.ts draws them on its screen, and with the third the whole picture turns.
+  mem_1: ofItsBody, mem_2: ofItsBody, mem_3: ofItsBody,
 } as const;
 export type Stance = keyof typeof STANCES;
 const SHUT = ["shut", "shut_2", "shut_3"] as const satisfies readonly Stance[];
@@ -257,10 +262,13 @@ export const isShut = (so: Stance): boolean => (SHUT as readonly Stance[]).inclu
 export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.length - 1)]!;
 /** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
-export const isKey = (so: Stance): boolean => /^(key|lit)_\d$/.test(so);
+/** Whether a stance is a number drawn on a body, a key or a card in a memory, and no way to stand. */
+export const isKey = (so: Stance): boolean => /^(key|lit|mem)_\d$/.test(so);
 /** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);
+/** The cards in SCP-079's memory as the words of its art key; none for a thing with no memory. */
+export const memoryOn = (held: number | undefined): readonly Stance[] => ([1, 2, 3] as const).filter((n) => n <= (held ?? 0)).map((n) => `mem_${n}` as const);
 /**
  * How the Doorman stands before each move of his two forms, by its name (content/act3/things.ts), so his body says what
  * comes next: a bow, his door flapping, his bell, three gloves up, his little door open for whoever comes in, or, before

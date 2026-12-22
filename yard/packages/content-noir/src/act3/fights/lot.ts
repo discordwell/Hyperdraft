@@ -73,7 +73,7 @@ export const lotThirtyOne: Fight = {
     speaker: "bust/dot", knows: [],
     picture: { cracked: "close/reading_room" },
     cracked: ["That's your name next to mine, mister. You'll tell the judge about that."],
-    passed: [],
+    passed: ["The hammer never came down, mister. So there wasn't any sale."],
     hands: {},
   },
 };

@@ -17,7 +17,7 @@ export const EVENTS: readonly EventDef[] = [
     id: "trader", name: "A Fire off the Road", says: "A trader warms her hands at a small fire. She has soup, and she likes the look of your coat.", leave: "Walk on",
     choices: [
       { label: "Buy a bowl of soup", pays: [{ gold: 30 }], gets: [{ health: 20 }] },
-      { label: "Give a coat for her lantern", pays: [{ card: "coat" }], gets: [{ relic: "lantern" }] },
+      { label: "Give a coat for her goggles", pays: [{ card: "coat" }], gets: [{ relic: "goggles" }] },
     ],
   },
   {

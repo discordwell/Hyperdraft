@@ -3,8 +3,8 @@
 // observation lists it (shape.tsx `offerOf`: Act 1's stash beside the first three parts, each Rest, the pump room),
 // each blessing shown is held out of the dark (its own picture, `relic/gift_<blessing>`, long hands round it, DON'T scrawled
 // on it), under its own god's mark and name, with its name, what it gives and its price written on it: the feat its god
-// asks in the kinds' symbols, the Bailiff who comes until she lands it, now and in the next act, and what he does for her then. A blessing is
-// usually a trap (LN577), and a trap is fair when its price is on it. The whole of it is the control that brings it up
+// asks in the kinds' symbols, the Bailiff who comes until she lands it, and the same Bailiff on her side from then on, now and in the next
+// act: he is drawn both ways where there is room. A blessing is a temptation, and its price is on it (LN577). The whole of it is the control that brings it up
 // large (closer.tsx), its price in words; the button there takes it, for a debt is not taken back. Walk on stands apart from them, plainly
 // a way past (LN597); the gods' line for the act is said over them in their violet and their lower case, and is never a control. She may take either blessing, both or neither
 // (LN317), two an act and eight a run (LN612).
@@ -27,6 +27,7 @@ import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import type { DebtPrice, PriceIn } from "../mechanics/debt/price.ts";
 import { debtPrice, priceWords } from "../mechanics/debt/price.ts";
+import { outWords } from "../mechanics/debt/observe.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Way } from "../mechanics/feats.ts";
 import type { BlessingId } from "../mechanics/types.ts";
@@ -50,8 +51,11 @@ export const godName = (k: Kind): string => gods[k].name;
 /** What a debt means while she owes it: when its Bailiff comes, what lets it go, and what he does then. */
 export const DEBT_MEANS = "Its god's Bailiff walks into every fight until it is paid. Pay it while he stands and he fights for you from then on. Knock him out and he's gone till the next fight.";
 
-/** Each debt she owes with what pays it now, by its god: "The Kick: land 4 flips in one line, or a flip and two other kinds." */
-export const owedWords = (g: Pick<Gods, "owed">): string => g.owed.map((d) => `${capital(godName(d.god))}: ${lower(d.asks)}`).join(" ");
+/** The deal in two lines, beside the gods' words until she has taken her first. */
+export const DEAL_RULE = ["Take one and it works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he fights for you."] as const;
+
+/** Each debt she owes with what pays it now, by its god: "The Kick: land 4 flips in one line, or a flip and two other kinds."; or that it can't be paid while his Bailiff is out. */
+export const owedWords = (g: Pick<Gods, "owed">): string => g.owed.map((d) => (d.bailiff === "out" ? outWords(d.god) : `${capital(godName(d.god))}: ${lower(d.asks)}`)).join(" ");
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
@@ -97,6 +101,10 @@ export function offerParts(offer: readonly HubView[]): { readonly blessings: rea
 /** The offer laid in a row when its place is at least this wide (a band under a reward), else in a column (a page's side). */
 const ROW_FROM = 600;
 const WALK_W = 132;
+/** The room between the gifts of a row. */
+const GAP = 12;
+/** A gift's tile draws the Bailiff himself, after her and then hers, when it is at least this wide. */
+const DRAWN_FROM = 600;
 
 /**
  * The gods' offer in its place on a page: the gods' line (`say`, from `godsLine`) over the blessings, each its own
@@ -110,13 +118,24 @@ export function Offer(props: OfferProps & { readonly say?: string | null; readon
   if (blessings.length === 0 && walk === null) return null;
   const r = props.rect;
   const row = r.w >= ROW_FROM;
+  const drawn = row && (r.w - (walk === null ? 0 : WALK_W + 2 * GAP)) / Math.max(1, blessings.length) - GAP >= DRAWN_FROM;
   const box: CSSProperties = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, display: "flex", flexDirection: "column", gap: 10, justifyContent: row ? "flex-end" : "flex-start" };
   return (
     <div data-region="offer" style={box}>
-      {props.say !== undefined && props.say !== null && <GodsSay line={props.say} />}
-      <div style={{ display: "flex", flexDirection: row ? "row" : "column", gap: 12, alignItems: "stretch", minHeight: 0 }}>
+      {props.say !== undefined && props.say !== null && (
+        <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+          <GodsSay line={props.say} />
+          {drawn && props.gods.places.every((x) => x.blessing === null) && (
+            <div data-deal-rule="" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.35 }}>
+              <div>{DEAL_RULE[0]}</div>
+              <div>{DEAL_RULE[1]}</div>
+            </div>
+          )}
+        </div>
+      )}
+      <div style={{ display: "flex", flexDirection: row ? "row" : "column", gap: GAP, alignItems: "stretch", minHeight: 0 }}>
         {blessings.map((g) => (
-          <BlessingTile key={g.id} id={g.id} view={g.view} gods={props.gods} act={props.act} deck={props.deck} row={row} onLook={props.onLook} />
+          <BlessingTile key={g.id} id={g.id} view={g.view} gods={props.gods} act={props.act} deck={props.deck} row={row} drawn={drawn} onLook={props.onLook} />
         ))}
         {walk !== null && <WalkOn k={walk} row={row} />}
       </div>
@@ -197,9 +216,7 @@ export function blessingCloser(p: OfferProps, key: string): CloseUp | null {
       text: gives,
       under: (
         <>
-          <span aria-hidden="true" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <Price price={price} deck={p.deck} wide />
-          </span>
+          <PriceClose price={price} deck={p.deck} />
           <p data-words="rules" style={{ margin: 0, fontSize: "var(--fs-sm)", lineHeight: 1.4 }}>
             <RulesText text={words} size={14} tips />
           </p>
@@ -217,7 +234,7 @@ export function blessingCloser(p: OfferProps, key: string): CloseUp | null {
  * kinds' own symbols, and the Bailiff who comes until she lands it, in this act and in the next. In a phone's column,
  * where two gifts and Walk on share the page's height, the next act's price waits for the closer look.
  */
-function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; readonly gods: Gods; readonly act: number; readonly deck: OfferProps["deck"]; readonly row: boolean; readonly onLook: (key: string) => void }) {
+function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; readonly gods: Gods; readonly act: number; readonly deck: OfferProps["deck"]; readonly row: boolean; readonly drawn: boolean; readonly onLook: (key: string) => void }) {
   const h = props.view;
   const { def, gives, price, words } = readBlessing(h, props.id, props);
   const px = props.row ? GIFT_PX.row : GIFT_PX.col;
@@ -236,7 +253,7 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
       <span style={{ display: "inline-flex", ...(props.row ? { gridRow: "1 / 3" } : {}) }}>
         <Held id={props.id} px={px} />
       </span>
-      <span style={{ display: "flex", flexDirection: "column", gap: props.row ? 3 : 1, minWidth: 0, alignItems: "flex-start", ...(props.row ? { alignSelf: "end" } : {}) }}>
+      <span style={{ display: "flex", flexDirection: "column", gap: props.row ? 3 : 1, minWidth: 0, alignItems: "flex-start", ...(props.row ? { alignSelf: "end" } : {}), ...(props.drawn ? { minHeight: HIM.h, justifyContent: "flex-end", paddingRight: 2 * (HIM.col + 8) } : {}) }}>
         <span className="row" style={{ gap: 8, alignItems: "baseline", rowGap: 0 }}>
           <span className="display" style={{ fontSize: props.row ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1.1 }}>
             {h.name}
@@ -249,61 +266,136 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
       </span>
       {/* The engine's step holds the page to the debt it opens (B5.29-page-says). */}
       <span {...saysAttrs({ what: "gains", of: VALUE.debts, n: 1, on: [h.key as string] })} role="img" aria-label={priceWords(price)} data-price="" style={{ display: "flex", flexDirection: "column", gap: 2, ...(props.row ? { alignSelf: "start" } : { gridColumn: "1 / 3" }) }}>
-        <Price price={props.row ? price : { ...price, next: null }} deck={props.deck} wide={props.row} />
+        <Price price={props.row ? price : { ...price, next: null }} deck={props.deck} as={props.drawn ? "drawn" : props.row ? "wide" : "narrow"} />
       </span>
     </LookAt>
   );
 }
 
-/** What the debt asks and who collects it, a line for this act and one for the next. */
-function Price(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"]; readonly wide: boolean }) {
-  const p = props.price;
+/** The price as a closer look holds it. */
+function PriceClose(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"] }) {
+  const phone = useForm() === "phone";
   return (
-    <>
-      <PriceLine label="Land" at={p.now} god={p.god} deck={props.deck} until={props.wide} wide={props.wide} />
-      {p.next !== null && <PriceLine label={`Act ${p.next.act}`} at={p.next} god={p.god} deck={props.deck} until={false} wide={props.wide} />}
-    </>
+    <span aria-hidden="true" style={{ display: "flex", flexDirection: "column", gap: 6, ...(phone ? {} : { paddingTop: HIM.h }) }}>
+      <Price {...props} as={phone ? "wide" : "drawn"} />
+    </span>
   );
 }
 
-/** A price's symbols, and the least room the feats take: beside a tile's picture, so that the Bailiffs of its two lines
- * stand one under the other; a narrow place has one line, and the feats take what they need. Where a line is too long for
- * its offer the Bailiff goes under it, whole: how hard he hits is never cut off. */
+/** How a price is laid: `drawn` with the Bailiff himself over his numbers, `wide` in words alone, `narrow` on a phone. */
+type PriceAs = "drawn" | "wide" | "narrow";
+
+/** What the debt asks, who collects it and what he does once it is paid: a line for this act and one for the next. */
+function Price(props: { readonly price: DebtPrice; readonly deck: OfferProps["deck"]; readonly as: PriceAs }) {
+  const { price: p, deck, as } = props;
+  const rows = [{ label: "Land", at: p.now }, ...(p.next === null ? [] : [{ label: `Act ${p.next.act}`, at: p.next }])];
+  if (as !== "drawn") return rows.map((r, i) => <PriceLine key={r.label} label={r.label} at={r.at} god={p.god} deck={deck} until={as === "wide" && i === 0} wide={as === "wide"} />);
+  return (
+    <span style={{ display: "grid", gridTemplateColumns: `auto minmax(0, 1fr) repeat(2, ${HIM.col}px)`, columnGap: 8, rowGap: 3, alignItems: "center", whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1 }}>
+      <span style={{ gridColumn: "1 / 3" }} />
+      <Him says="until then" hers={false} />
+      <Him says="then he's yours" hers />
+      {rows.map((r) => (
+        <span key={r.label} data-price-act={r.at.act} style={{ display: "contents" }}>
+          <PriceLabel>{r.label}</PriceLabel>
+          <Ways ways={r.at.ways} god={p.god} deck={deck} wide />
+          <After bailiff={r.at.bailiff} wide centred />
+          <Hers yours={r.at.yours} god={p.god} wide centred />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The Bailiff over his numbers: the room each of the two takes, and how tall he stands over his words. */
+const HIM = { col: 112, h: 78 } as const;
+/** His still (the look's `char.bailiff.idle`): its size, and the box in it he fills. */
+const HIS = { w: 1208, h: 815, at: { x: 175, y: 72, w: 598, h: 700 } } as const;
+
+/** The Bailiff as the price draws him, over the numbers under him: after her in the dark, or on her side, turned the way she faces. */
+function Him(props: { readonly says: string; readonly hers: boolean }) {
+  const k = HIM.h / HIS.at.h;
+  return (
+    <span data-him={props.hers ? "hers" : "after"} style={{ position: "relative", textAlign: "center", color: props.hers ? "inherit" : GODS_SAY_INK }}>
+      <span aria-hidden="true" style={{ position: "absolute", bottom: "100%", left: "50%", width: HIS.at.w * k, height: HIM.h, marginBottom: 2, marginLeft: (-HIS.at.w * k) / 2, ...(props.hers ? { transform: "scaleX(-1)", filter: `brightness(1.9) drop-shadow(0 0 1px ${GODS_INK})` } : { filter: "drop-shadow(0 0 1px var(--ink))" }) }}>
+        <span style={{ position: "absolute", left: -HIS.at.x * k, top: -HIS.at.y * k, width: HIS.w * k, height: HIS.h * k }}>
+          <Art artKey="char/bailiff/idle" w={HIS.w * k} h={HIS.h * k} fit="contain" />
+        </span>
+      </span>
+      {props.says}
+    </span>
+  );
+}
+
+/** A price's symbols, and the least room the feats take in words alone, so that the Bailiffs of its two lines stand one
+ * under the other; a narrow place has one line, and the feats take what they need. Where a line is too long for its offer
+ * the Bailiff goes under it, whole: how hard he hits is never cut off. */
 const PRICE = { wide: { px: 17, ways: 158, gap: 8 }, narrow: { px: 16, ways: 0, gap: 5 } } as const;
+const priceAt = (wide: boolean) => (wide ? PRICE.wide : PRICE.narrow);
 /** The most symbols a feat is drawn with one by one; a longer one is drawn as each kind's symbol and its count. */
 const DRAWN_MOST = 8;
 
 function PriceLine(props: { readonly label: string; readonly at: PriceIn; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly until: boolean; readonly wide: boolean }) {
   const { ways, bailiff, yours } = props.at;
-  const at = props.wide ? PRICE.wide : PRICE.narrow;
+  const at = priceAt(props.wide);
   return (
     <span data-price-act={props.at.act} className="row" style={{ gap: at.gap, alignItems: "center", flexWrap: "wrap", rowGap: 2, minWidth: 0, whiteSpace: "nowrap", fontSize: "var(--fs-sm)", lineHeight: 1 }}>
-      <span className="display" style={{ minWidth: 42, color: GODS_SAY_INK }}>
-        {props.label}
-      </span>
-      <span className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", flexShrink: 0, minWidth: at.ways }}>
-        {ways.map((w, i) => (
-          <span key={w.feat} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap" }}>
-            {i > 0 && <span>or</span>}
-            <WayDrawn way={w} god={props.god} deck={props.deck} px={at.px} wide={props.wide} />
-          </span>
-        ))}
-      </span>
-      <span className="row" data-price-bailiff="" style={{ gap: 3, alignItems: "center", flex: "none", flexWrap: "nowrap", marginLeft: 4, color: GODS_SAY_INK }}>
-        {props.until && <span style={{ marginRight: 4 }}>until then</span>}
-        <Glyph name="dues" size={at.px} />
-        <Glyph name="health" size={13} style={{ marginLeft: 2 }} />
-        <span>{bailiff.hp}</span>
-        <Glyph name="hit" size={13} style={{ marginLeft: 3 }} />
-        <span>{bailiff.hit}</span>
-      </span>
-      {/* Paid, he is hers: what he hits for, for each trick of his god's kind she lands. */}
-      <span className="row" data-price-yours="" style={{ gap: 3, alignItems: "center", flex: "none", flexWrap: "nowrap", marginLeft: 4 }}>
-        {props.wide && <span style={{ marginRight: 2 }}>then he's yours</span>}
-        <Glyph name="hit" size={13} />
-        <span>{yours}</span>
-        <Glyph name={kindGlyph(props.god)} size={at.px} />
-      </span>
+      <PriceLabel>{props.label}</PriceLabel>
+      <Ways ways={ways} god={props.god} deck={props.deck} wide={props.wide} least={at.ways} />
+      <After bailiff={bailiff} wide={props.wide} {...(props.until ? { says: "until then" } : {})} />
+      <Hers yours={yours} god={props.god} wide={props.wide} says="then he's yours" />
+    </span>
+  );
+}
+
+function PriceLabel(props: { readonly children: string }) {
+  return (
+    <span className="display" style={{ minWidth: 42, color: GODS_SAY_INK }}>
+      {props.children}
+    </span>
+  );
+}
+
+/** The feats that pay it, each in its symbols. */
+function Ways(props: { readonly ways: readonly Way[]; readonly god: Kind; readonly deck: OfferProps["deck"]; readonly wide: boolean; readonly least?: number }) {
+  return (
+    <span className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap", flexShrink: 0, minWidth: props.least ?? 0 }}>
+      {props.ways.map((w, i) => (
+        <span key={w.feat} className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap" }}>
+          {i > 0 && <span>or</span>}
+          <WayDrawn way={w} god={props.god} deck={props.deck} px={priceAt(props.wide).px} wide={props.wide} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+const CELL: CSSProperties = { gap: 3, alignItems: "center", flex: "none", flexWrap: "nowrap" };
+/** Under his picture a cell stands in the middle of its column; in a line, a little off what is before it. */
+const cell = (centred: boolean): CSSProperties => ({ ...CELL, ...(centred ? { justifyContent: "center" } : { marginLeft: 4 }) });
+
+/** The Bailiff who comes until it is paid: his health and his first hit. */
+function After(props: { readonly bailiff: PriceIn["bailiff"]; readonly wide: boolean; readonly says?: string; readonly centred?: boolean }) {
+  return (
+    <span className="row" data-price-bailiff="" style={{ ...cell(props.centred === true), color: GODS_SAY_INK }}>
+      {props.says !== undefined && <span style={{ marginRight: 4 }}>{props.says}</span>}
+      {props.centred !== true && <Glyph name="dues" size={priceAt(props.wide).px} />}
+      <Glyph name="health" size={13} style={{ marginLeft: 2 }} />
+      <span>{props.bailiff.hp}</span>
+      <Glyph name="hit" size={13} style={{ marginLeft: 3 }} />
+      <span>{props.bailiff.hit}</span>
+    </span>
+  );
+}
+
+/** The same Bailiff once he is hers: what he hits for, for each trick of his god's kind she lands. */
+function Hers(props: { readonly yours: number; readonly god: Kind; readonly wide: boolean; readonly says?: string; readonly centred?: boolean }) {
+  return (
+    <span className="row" data-price-yours="" style={cell(props.centred === true)}>
+      {props.says !== undefined && <span style={{ marginRight: 2 }}>{props.says}</span>}
+      <Glyph name="hit" size={13} />
+      <span>{props.yours} ×</span>
+      <Glyph name={kindGlyph(props.god)} size={priceAt(props.wide).px} />
     </span>
   );
 }

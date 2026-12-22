@@ -233,9 +233,9 @@ function ridesAsShown(game: Game, s: GameState): LineView["ride"] {
 }
 
 describe("promise 4: what the Ride on button shows their turn would take is what happens", () => {
-  it("promise 4: 7.1's ride: their hits, a Grip spent, the Kick's Bailiff stopping the flip's save, and decay", () => {
+  it("promise 4: 7.1's ride: their hits, a Grip spent and decay; the Kick's Bailiff only shows his hit on turn 1", () => {
     const price = ridesAsShown(fixture, stair71());
-    expect(price.words).toBe("Ride on: you take 7 and spend 1 Grip. Your flips save nothing this turn. Decay takes a spin and a hand trick.");
+    expect(price.words).toBe("Ride on: you take 3 and spend 1 Grip. Decay takes a flip.");
     // Two Grip at a hand trick spot take the closing-in hit's 2 off.
     expect(price.closingHit).toBe(0);
   });
