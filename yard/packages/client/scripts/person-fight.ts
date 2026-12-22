@@ -4,7 +4,7 @@
 //
 //   fight-<id>.png       the first case he fights in, at rest: he is there from the start, comes with a later wave, or is
 //                        called (by another, or by what goes on in the room). One whom only your own work in the case
-//                        brings in (the Wrong One) stands in the first man's place. For someone who only stands by
+//                        or its rule brings in (the Wrong One, the men under the towels) stands in the first man's place. For someone who only stands by
 //                        (`person.<id>`), the first case that is drawn with that painting
 //   fight-<id>-blow.png  only with BLOW=yes, for it takes minutes: the moment his blow lands, or his own move where he strikes nobody
 //
@@ -105,7 +105,7 @@ try {
       continue;
     }
     let found = false;
-    const only = Object.values(noir.content.cases).find((c) => JSON.stringify(c.beats).includes(`"enemy":"${id}"`));
+    const only = Object.values(noir.content.cases).find((c) => JSON.stringify(c.beats).includes(`"enemy":"${id}"`) || JSON.stringify(c.mech ?? null).includes(`"${id}"`));
     for (const [c, instead] of [...casesOf(id).map((c) => [c, null] as const), ...(only === undefined ? [] : [[String(only.id), id] as const])]) {
       await load(c, instead);
       for (let turn = 1; turn <= 5; turn++) {
