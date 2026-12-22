@@ -168,7 +168,7 @@ function Poster(props: { readonly W: number; readonly H: number; readonly alt: s
 
 /** What each difficulty says behind a hover (the shell's new-run page's words; Hard's, the game's own). */
 export const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
-  { v: "regular", label: "REGULAR", title: "Regular", line: "Play at normal difficulty." },
+  { v: "regular", label: "REGULAR", title: "Regular", line: "Easier fights. Good for a first run." },
   { v: "hard", label: "HARD", title: "Hard", line: hard },
 ];
 

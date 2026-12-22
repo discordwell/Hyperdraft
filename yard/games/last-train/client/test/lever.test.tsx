@@ -240,6 +240,19 @@ describe("a notch of the lever", () => {
     expect([0, 10, 36, 64, 86].map(notchAt)).toEqual([null, null, "end", "highball", "wide"]);
   });
 
+  // Regression (2026-12-22): let go on the word HIGHBALL the arm ended the turn, and on WIDE OPEN it highballed. The hand
+  // may have taken the grip a few degrees above or below the arm's middle.
+  it("goes to the notch whose word the hand lets go on", () => {
+    const { hub } = leverPlace(box.size);
+    const els = drawn(slag());
+    for (const n of NOTCHES) {
+      const at = (deg: number) => ({ x: hub.x - 160 * Math.cos((deg * Math.PI) / 180), y: hub.y - 160 * Math.sin((deg * Math.PI) / 180) });
+      const face = Array.from({ length: 100 }, (_, deg) => deg).filter((deg) => takes(notchOf(els, n).attrs["style"]!, at(deg)));
+      const middle = (face[0]! + face.at(-1)!) / 2;
+      expect([-5, 0, 5].map((off) => notchAt(middle + off)), `${n}, its middle at ${middle} degrees`).toEqual([n, n, n]);
+    }
+  });
+
   it("moves its arm the whole way of a pull and rests at its end", () => {
     const move = [[0, 0], [100, 40], [200, 36]] as const;
     expect([0, 100, 200, 900].map((t) => angleAt(move, t))).toEqual([0, 40, 36, 36]);
