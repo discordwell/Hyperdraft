@@ -14,7 +14,7 @@ import { guardCards } from "../content/cards/guard.ts";
 import { tideCards } from "../content/cards/tide.ts";
 import { wingCards } from "../content/cards/wing.ts";
 import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
-import { choices, wreck } from "../content/road.ts";
+import { AMBUSH_FLAME, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
 import type { Lantern } from "./wick.ts";
 import { flameOf } from "./wick.ts";
@@ -218,6 +218,7 @@ export function answersAt(game: Game, run: RunState, r: Json | null, stop: MapSt
 
 /** What a stop asks, for the chart's page: its name, and its answers one to a line. */
 export const stands: NonNullable<HubActs<Lantern>["stands"]> = (game, run, r, stop) => {
+  if (stop.kind === "ambush") return { says: `each foe starts with ${AMBUSH_FLAME[run.act]} Flame` };
   const choice = choiceAt(run, stop);
   if (choice === null) return null;
   const says = answersAt(game, run, r, stop, choice).map(answer => `${answer.says}: ${answer.lines.map(line => line.text).join(". ")}.`).join("\n");
@@ -346,8 +347,12 @@ export const hub: HubActs<Lantern> = { menu: (game, run, r, at) => (at !== undef
 
 const atBeacon = (es: EncSim): boolean => caseDef(es.game.content, es.enc.caseId).tier === "boss";
 
-/** What of the road waits in this fight. */
-export const waitingIn = (es: EncSim, r: Json | null): readonly Waiting[] => roadIn(r).omens.filter(omen => omen.fights !== "beacon" || (atBeacon(es) && omen.act === es.run.act));
+/** What of the road waits in this fight: what earlier answers left, and an ambush's own start. */
+export function waitingIn(es: EncSim, r: Json | null): readonly Waiting[] {
+  const { map, act } = es.run;
+  const left = roadIn(r).omens.filter(omen => omen.fights !== "beacon" || (atBeacon(es) && omen.act === act));
+  return map === undefined || stopAt(map)?.kind !== "ambush" ? left : [...left, { fights: 1, foes: { flame: AMBUSH_FLAME[act] }, from: "Ambush", act }];
+}
 
 /** Turn 1, before the draw: what was left waiting lands on each foe, and on Pip. */
 export function openFight(es: EncSim, waiting: readonly Waiting[]): void {

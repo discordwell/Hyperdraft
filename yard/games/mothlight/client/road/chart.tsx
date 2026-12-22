@@ -81,7 +81,7 @@ function wordsOf(s: MapStopView, map: MapView, road: RoadView, act: number): { r
   if (does === "event") return { title: s.name ?? map.kinds[s.kind]!, lines: s.says.split("\n") };
   if (does === "either") return { title: map.kinds[s.kind]!, lines: ["Rest, or upgrade two cards."] };
   if (does === "fence") return { title: map.kinds[s.kind]!, lines: ["Five cards, three relics, and a fire for a card you are done with."] };
-  return { title: foes === undefined ? map.kinds[s.kind]! : `${map.kinds[s.kind]}: ${list(foes)}`, lines: [sentence(s.says)] };
+  return { title: foes === undefined ? map.kinds[s.kind]! : `${map.kinds[s.kind]}: ${list(foes)}`, lines: s.says.split("; ").map(sentence) };
 }
 
 type Props = {

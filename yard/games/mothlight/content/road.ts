@@ -19,6 +19,9 @@ const caseRows: Readonly<Record<CaseId, number>> = Object.fromEntries(([1, 2, 3]
   return plain.slice(Math.ceil(plain.length / 2)).map(kase => [kase.id, HEAVY_FROM] as const);
 }));
 
+/** What each foe of an ambush starts with, by act: it pays better than the fight beside it, and hits harder. */
+export const AMBUSH_FLAME: Readonly<Record<ActNo, number>> = { 1: 2, 2: 3, 3: 4 };
+
 export const road: MapRules = {
   kinds: {
     fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 10 },

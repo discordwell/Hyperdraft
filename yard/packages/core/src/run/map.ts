@@ -780,12 +780,12 @@ function reachable(map: Pick<MapState, "stops" | "at">): Set<StopId> {
   return seen;
 }
 
-/** What a module says stands at an event stop (`HubActs.stands`), in place of the kind's own words. */
-function eventAt(game: Game, run: RunState, does: StopDoes | undefined, s: MapStop): Partial<Pick<MapStopView, "name" | "says">> {
-  if (does?.does !== "event") return {};
+/** What a module says stands at a stop (`HubActs.stands`): at an event in place of the kind's own words, at a fight after `says`, what it pays. */
+function stoodAt(game: Game, run: RunState, does: StopDoes | undefined, s: MapStop, says: string): Partial<Pick<MapStopView, "name" | "says">> {
+  if (does?.does !== "event" && does?.does !== "fight") return {};
   for (const m of modulesOf(game)) {
     const it = m.hub?.stands?.(game, run, run.mech?.[m.id] ?? null, s);
-    if (it !== undefined && it !== null) return it;
+    if (it !== undefined && it !== null) return does.does === "event" ? it : { says: [says, it.says].filter((x) => x !== "").join("; ") };
   }
   return {};
 }
@@ -810,14 +810,16 @@ export function mapView(game: Game, run: RunState): MapView | null {
     kinds[kind] = kind === LAST_STOP ? rules.last.word : kind === UNKNOWN_STOP ? (rules.unknown ?? "Unknown") : d!.word;
     if (secret && !seen) {
       if (been === undefined && ahead.has(s.id)) hidden += 1;
-      return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), says: "" };
+      const said = saysOf(game, run, s, rules);
+    return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), says: "" };
     }
     const kase = caseAt(map, s);
     // A fight dealt onto a stop still ahead (a module's tip: beast A4 r1, synthesis 12) is named as a stop behind is.
     const told = been === undefined && map.dealt?.[s.id] !== undefined;
     const named = kase !== null && (d?.named === true || been !== undefined || told || seen) ? { name: caseDef(game.content, kase).name } : {};
     const marks = kase === null ? undefined : caseDef(game.content, kase).marks;
-    return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), ...named, ...(marks === undefined || marks.length === 0 ? {} : { marks }), ...saysOf(game, run, s, rules), ...eventAt(game, run, d?.does, s) };
+    const said = saysOf(game, run, s, rules);
+    return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), ...named, ...(marks === undefined || marks.length === 0 ? {} : { marks }), ...said, ...stoodAt(game, run, d?.does, s, said.says) };
   });
   const scenes = (map.scenes ?? []).flatMap((id) => {
     const x = (rules.scenes ?? []).find((y) => y.id === id && y.act === map.act);

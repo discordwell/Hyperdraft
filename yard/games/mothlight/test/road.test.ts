@@ -4,7 +4,7 @@ import { caseAt, createLog, legalAction, makeMap, mapFaults, newRun, observe, se
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import type { Change } from "../content/road.ts";
-import { choices } from "../content/road.ts";
+import { AMBUSH_FLAME, choices } from "../content/road.ts";
 import { answersAt, choiceAt, choiceHere, reachOf, roadOf } from "../mechanics/road.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { flameOf, lanternOf } from "../mechanics/wick.ts";
@@ -47,8 +47,7 @@ function first(on: ActNo, find: (stop: MapStop, state: GameState) => boolean, li
 it("draws a chart for every act that keeps its own rules", () => {
   for (let n = 1; n <= 20; n++) for (const on of ACTS) {
     const map = makeMap(game, newRun(game, { seed: seed(n), difficulty: "hard" }).run, on);
-    // An act with few ordinary fights may have to meet one again on a long way; everything else holds.
-    expect(mapFaults(game, map).filter(fault => !fault.includes("met already") && !fault.includes("fork")), `run ${n}, act ${on}`).toEqual([]);
+    expect(mapFaults(game, map), `run ${n}, act ${on}`).toEqual([]);
     expect(map.stops.filter(s => s.kind === "hard").length).toBeGreaterThanOrEqual(2);
   }
 });
@@ -62,6 +61,20 @@ it("shows what waits in the dark water as far as the lantern reaches", () => {
   lit.run.mech!["wick"] = { ...lanternOf(state.run), lit: 2, last: "lit" } as unknown as Lantern;
   expect(reachOf(2)).toBe(3);
   expect(Math.min(...secrets(lit), 99)).toBeGreaterThan(stop.row + 3);
+});
+
+it("starts an ambush's foes with the Flame its stop says", () => {
+  for (const on of ACTS) {
+    const { state, stop } = first(on, s => s.kind === "ambush", 0);
+    const before = state.run.map!.stops.find(s => s.to.includes(stop.id))!;
+    state.run.map = { ...state.run.map!, at: before.id, taken: state.run.map!.taken.slice(0, -1) };
+    const fight = act(state, `travel:${stop.id}`);
+    const says = observe(game, fight).run.map!.stops.find(s => s.id === stop.id)!.says;
+    if (fight.screen.screen !== "encounter") throw new Error(fight.screen.screen);
+    const flames = fight.screen.enc.enemies.map(e => e.statuses.grit ?? 0);
+    expect(says).toContain(`each foe starts with ${flames[0]} Flame`);
+    expect(new Set(flames)).toEqual(new Set([AMBUSH_FLAME[on]]));
+  }
 });
 
 /** What an answer's change does, told apart from the page's words: the run before and after. */

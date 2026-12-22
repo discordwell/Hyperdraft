@@ -1,6 +1,6 @@
 // What a run may know of its map beyond what the kinds say (Mothlight's road): a stop hidden on purpose that a module
 // sees shows what it is and who waits there (`Mechanic.sees`), an event stop is named by the module that stands there
-// (`HubActs.stands`), and a kind's fights pay their own gold and card odds in the tier's place (`StopPay`).
+// (`HubActs.stands`), which may also add to what a fight says, and a kind's fights pay their own gold and card odds in the tier's place (`StopPay`).
 
 import { describe, expect, it } from "vitest";
 import type { Game, GameState, HubActs, Mechanic, StopKindDef } from "../../src/index.ts";
@@ -12,7 +12,7 @@ const dark: StopKindDef = { does: { does: "event", says: "" }, word: "Dark water
 
 /** The fixture with a hidden fight that pays better and a hidden event, and a module that sees rows up to `row`. */
 function lit(row: number): Game {
-  const hub: HubActs = { menu: () => [], apply: () => null, stands: (_g, _run, _r, stop) => ({ name: `The Buoy at ${stop.id}`, says: "ring it" }) };
+  const hub: HubActs = { menu: () => [], apply: () => null, stands: (_g, _run, _r, stop) => (stop.kind === "dark" ? { name: `The Buoy at ${stop.id}`, says: "ring it" } : stop.kind === "ambush" ? { says: "they hit first" } : null) };
   const defining: Mechanic = { ...game.rules.mechanics.defining, hub, sees: (_g, _run, _r, stop) => stop.row <= row };
   const map = { ...MAP, spacing: { ...MAP.spacing, first: ["fight"] }, kinds: { ...MAP.kinds, ambush, dark } };
   return { ...game, content: { ...game.content, map }, rules: { ...game.rules, mechanics: { ...game.rules.mechanics, defining } } };
@@ -40,7 +40,7 @@ describe("a stop a module sees", () => {
         shown++;
         expect(v.kind).toBe(at.kind);
         expect(v.name).toBe(at.kind === "dark" ? `The Buoy at ${at.id}` : caseDef(g.content, at.case!).name);
-        expect(v.says).toBe(at.kind === "dark" ? "ring it" : "51 to 59 gold and a card");
+        expect(v.says).toBe(at.kind === "dark" ? "ring it" : "51 to 59 gold and a card; they hit first");
       }
     }
     expect(shown).toBeGreaterThan(0);
