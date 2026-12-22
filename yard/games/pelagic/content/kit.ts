@@ -5,10 +5,12 @@
 import type { CardDef } from "../../../packages/core/src/index.ts";
 import { cardDefOf } from "../mechanics/fall/data.ts";
 import type { NamedCard } from "./cards.ts";
-import { KIT } from "./keys.ts";
+import type { ActNumber, Kin } from "./foes.ts";
+import { KIN_SPECS, kinKey } from "./foes.ts";
+import type { KitPiece } from "./keys.ts";
+import { KIN, KIT } from "./keys.ts";
 import { cost, follower } from "./pool/form.ts";
 
-export type KitPiece = (typeof KIT)[number];
 type Follower = Parameters<typeof follower>[0];
 
 /** A follower that costs nothing and is the same at both tiers. */
@@ -29,16 +31,18 @@ export const KIT_CARDS: Readonly<Record<KitPiece, NamedCard>> = {
   "kit-pigs": piece("The Sea Pigs", "sea pigs", [1, 3], "Gulp 2.", { keywords: ["Gulp 2"] }),
 };
 
-/** How many bodies each piece stands as. */
-export const KIT_BODIES: Readonly<Record<KitPiece, number>> = {
-  "kit-first": 3,
-  "kit-freed": 1,
-  "kit-sparks": 1,
-  "kit-deserter": 1,
-  "kit-deserter-late": 1,
-  "kit-unfed": 1,
-  "kit-pigs": 2,
+/** One of these is the same at both tiers, so there is nothing to practise. */
+const oneForm = (def: CardDef): CardDef => (def.type === "junk" ? def : { ...def, oneForm: true });
+
+/** A kin that comes to her as a card: its body and no words, for a kin that is hers loses its own habits. */
+const kinCard = (kin: Kin, act: ActNumber): CardDef => {
+  const k = KIN_SPECS[kin];
+  const card = piece(k.name, k.name.toLowerCase(), k.bodies[act - 1]!, "");
+  return oneForm(cardDefOf(kinKey(kin, act), card));
 };
 
-/** The pieces as core's cards, which is how the floor finds their data. */
-export const KIT_DEFS: readonly CardDef[] = KIT.map((k) => cardDefOf(k, KIT_CARDS[k]));
+/** The pieces of the kit and the kin as core's cards, a kin's under its own id: in no offer, no shop and no starting deck. */
+export const KIT_DEFS: readonly CardDef[] = [
+  ...KIT.map((k) => oneForm(cardDefOf(k, KIT_CARDS[k]))),
+  ...KIN.flatMap((k) => ([1, 2, 3] as const).map((act) => kinCard(k, act))),
+];

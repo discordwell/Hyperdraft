@@ -8,7 +8,7 @@ import type { EncSim, EnemyId, EnemyState } from "../../../../../packages/core/s
 import { arrivalOrigin, addEnemy, defeatEnemies } from "../../../../../packages/core/src/index.ts";
 import type { Cause, FallState, Follower } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
-import { cardByUid, faceAt, foeOf, wordsOf, youngOf } from "../data.ts";
+import { cardByUid, faceAt, foeOf, owns, wordsOf, youngOf } from "../data.ts";
 import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeStatic, keptStatic, kinPower, lastOf, ownStatic, sizeOf, stands, topOf, wordsNow } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import type { Named } from "../queue.ts";
@@ -76,7 +76,7 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
     f = newBody(id, who.key, who.tier ?? 0, null, who.power, who.toughness);
     if (who.key === "fry") {
       s.ledger.fight.fries += 1;
-      if (s.ledger.fight.fries % 3 === 0 && keepsakeStatic(es, s, "third_pup") > 0) [f.key, f.power, f.toughness] = ["pup", 3, 3];
+      if (s.ledger.fight.fries % 3 === 0 && keepsakeStatic(es, s, "third_pup") > 0) f = newBody(id, "pup", 0, null, 3, 3);
     }
   }
   f.growth = growth;
@@ -86,15 +86,23 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
   return f;
 }
 
+/** It is the last to have joined. */
+function takesPlace(s: FallState, f: Follower): void {
+  s.joins += 1;
+  Object.assign(f, { joined: s.joins });
+}
 /** The body stands, aboard its host or in a place of its own, and has joined. */
 function stand(es: EncSim, s: FallState, f: Follower, cause: Cause, host: Follower | null = null, named?: Named): void {
-  s.joins += 1;
-  f.joined = s.joins;
+  takesPlace(s, f);
   if (host === null) s.followers.push(f);
   else host.guests.push(f);
-  for (const k of wordsNow(es, f).keywords) s.flags[HAD + k] = 1;
+  hadKeywords(es, s, f);
   hasJoined(es, s, f, cause, named);
   if (host === null) makeRoom(s);
+}
+/** Siphonophore, practised, has every keyword that stood this fight. */
+function hadKeywords(es: EncSim, s: FallState, f: Follower): void {
+  if (owns(es.run, "siphonophore")) for (const k of wordsNow(es, f).keywords) s.flags[HAD + k] = 1;
 }
 function hasJoined(es: EncSim, s: FallState, f: Follower, cause: Cause, named?: Named): void {
   const who = { f: f.id };
@@ -109,7 +117,7 @@ export function growUp(es: EncSim, s: FallState, f: Follower, cause: Cause): voi
   f.young = null;
   if (body !== undefined) [f.power, f.toughness] = [body.power, body.toughness];
   if (card !== null) f.growth += s.memo[String(f.card)]?.growth ?? 0;
-  for (const k of wordsNow(es, f).keywords) s.flags[HAD + k] = 1;
+  hadKeywords(es, s, f);
   tell(es, s, FALL_EV.grown, f.id, { who: { f: f.id }, cause });
   hasJoined(es, s, f, cause);
 }
@@ -138,8 +146,7 @@ function takeOff(es: EncSim, s: FallState, f: Follower, sunk: boolean): readonly
 function swimOn(es: EncSim, s: FallState, host: Follower, guests: readonly Follower[], cause: Cause): void {
   for (const g of guests) {
     Object.assign(g, { damage: 0, isNew: true, tapped: host.tapped });
-    s.joins += 1;
-    g.joined = s.joins;
+    takesPlace(s, g);
     s.followers.push(g);
     happen(es, s, { what: "hostleaves", who: { f: g.id }, n: host.growth, cause }, { body: g });
     hasJoined(es, s, g, cause);

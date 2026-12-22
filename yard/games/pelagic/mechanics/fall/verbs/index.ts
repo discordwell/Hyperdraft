@@ -325,7 +325,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
     for (const f of all) {
       if (!stands(c.s, f) || c.es.enc.outcome !== null) continue;
       const before = hunterOf(c.es)?.hp ?? 0;
-      strikeNow(c.es, c.s, f, c.cause, { clear: Boolean(clear), together: all.length });
+      strikeNow(c.es, c.s, f, c.cause, { clear: Boolean(clear), ...{ together: all.length } });
       if (grows && (hunterOf(c.es)?.hp ?? 0) < before) grow(c.es, c.s, f, 1, c.cause);
     }
   }),
