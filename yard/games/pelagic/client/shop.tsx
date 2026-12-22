@@ -20,7 +20,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
-import { TERM } from "../content/terms.ts";
+import { TERM } from "../content/term-ids.ts";
 import { Practise, PractiseButton, practices } from "./practise.tsx";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";

@@ -19,16 +19,13 @@ import type { BotKind } from "../../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
-import { idOf } from "../../mechanics/fall/data.ts";
-import { join } from "../../mechanics/fall/verbs/join.ts";
-import { fallOf } from "../../mechanics/state.ts";
-import { edit } from "../../test/helpers/fight.ts";
+import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
 import { placeAt, refusedAt } from "../board/hold.ts";
 import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
-import { along, letter, lifeBox, measureOf } from "../board/measure.ts";
+import { along, letter, lifeBox, lifeLeft, measureOf } from "../board/measure.ts";
 import { plateH, restPins } from "../board/pins.ts";
 import { Scene } from "../board/scene.ts";
 import { attackers, fishScale, fishSize, guardSpot, hunterTag, kinSize, lies, restOf } from "../board/stand.ts";
@@ -38,7 +35,7 @@ import client from "../index.tsx";
 import type { Model, Msg, OrderChoice, PgState, Shape } from "../shape.tsx";
 import { DROP, FIG, KEY, mechOf } from "../shape.tsx";
 import { isHunter, layoutFor } from "../table.tsx";
-import { orderOf, sameOrder } from "../turn.tsx";
+import { NO_DRAFT, orderOf, sameOrder } from "../turn.tsx";
 
 const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
 
@@ -86,25 +83,13 @@ function at(m: Model, box = DESK): { readonly b: Board; readonly u: Measure } {
   return { b: boardOf(m)!, u: measureOf(layoutFor(m, box)!.stage, box.form === "phone") };
 }
 
-const FISH = ["grouper", "rockfish", "moray", "krill", "sea_cucumber", "goatfish"].map(idOf);
-
-/** A state with its fish made six, all untapped, and its kin copied up to `kin` of them, each doing what the first does. */
-function crowd(s: PgState, kin: number): PgState {
-  const full = edit(game, s.inner, (es) => {
-    const f = fallOf(es)!;
-    for (let i = 0; f.followers.length < 6; i++) join(es, f, { key: FISH[i % FISH.length]!, power: 1 + (i % 3), toughness: 2 + (i % 2) }, { cause: { by: "rule", key: "test" } });
-    for (const x of f.followers) Object.assign(x, { isNew: false, tapped: false });
-  });
-  const inner = structuredClone(full) as unknown as { screen: { enc: { enemies: { uid: number; enemy: string; origin: string }[] } } };
-  const all = inner.screen.enc.enemies;
-  const some = all.filter((e) => !isHunter(e as never));
-  let uid = Math.max(...all.map((e) => e.uid)) + 1;
-  for (let i = 0; all.length < kin + 1; i++) all.push({ ...structuredClone(some[i % some.length]!), uid, origin: `crowd${uid++}` });
-  return { ...s, inner: inner as unknown as PgState["inner"] };
-}
-const withKin = turns.filter((s) => mechOf(engine.observe(s))!.fall.kin.length > 0);
-/** Turns of the sim's made full ones: six fish and six kin. */
-const crowds = withKin.filter((_, i) => i % Math.ceil(withKin.length / 7) === 0).map((s) => crowd(s, 6));
+const FISH = ["grouper", "rockfish", "moray", "krill", "sea-cucumber", "goatfish"];
+const withKin = turns.filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly enemy: string }[] }).enemies?.some((e) => !isHunter(e as never)) === true);
+/** Full water: her six fish and six kin beside a hunter of each act. */
+const crowds = [["a1-long", 1], ["a1-shark", 1], ["boss-1", 1], ["a2-fangtooth", 2], ["boss-2", 2], ["a3-spider", 3], ["boss-3", 3]].map(([hunt, act]): PgState => {
+  const kin = Array.from({ length: 6 }, (_, i) => `kin-${["squid", "thread", "isopod", "light"][i % 4]}-${act}`);
+  return { inner: new Water({ hunt: hunt as string, floor: FISH, hand: ["nip", "krill"], kin, food: 4 }).state, draft: NO_DRAFT, spending: false };
+});
 
 /** Turns against a hunter whose strike is dark: its next move hidden, and the turn read by the engine as such. */
 const dark = turns.filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly intentHidden?: boolean }[] }).enemies?.some((e) => e.intentHidden === true) === true && mechOf(engine.observe(s))!.fall.followers.length > 0);
@@ -264,13 +249,14 @@ describe("a fish held where it may not act", () => {
   it("says it on the page as it is let go", () => {
     const s = turns.find((q) => mechOf(engine.observe(q))!.fall.followers.some((f) => f.isNew && !f.ready))!;
     const { b, u } = at(modelOf(s));
-    live.show(b, u, () => false);
+    live.show(b, u, () => false, (_, place) => place);
     live.scene!.settle();
     const f = b.fish.find((x) => x.fresh)!;
     live.take(f.id, null, { touch: false, stuck: false });
     live.carry({ x: u.zone.cx, y: u.zone.cy });
     expect(live.said()).toBeNull();
-    live.drop();
+    // It is let go into no other order: not the last place it passed over on its way.
+    expect(live.drop()?.order).toEqual(f.order);
     expect(live.said()?.text).toBe(REFUSED.new);
     live.leave();
   });
@@ -288,8 +274,8 @@ describe("the page with a fish picked up", () => {
         const now = orderOf(t.draft, id);
         for (const c of t.choices[id]!) {
           const drawn = html.includes(`data-action-key="${KEY.order(id, c.order).replace(">", "&gt;")}"`);
-          // The hand's band, where a fish is told to rise, is not drawn yet: the key R tells it.
-          if (c.order.kind !== "r") expect(drawn, `${id} ${KEY.order(id, c.order)}`).toBe(c.key !== null && !sameOrder(c.order, now));
+          // One that strikes or eats and guards besides is put at each in turn (turn.test.tsx `putAt`).
+          if (c.order.kind === "g" || c.order.guards === undefined) expect(drawn, `${id} ${KEY.order(id, c.order)}`).toBe(c.key !== null && !sameOrder(c.order, now));
           if (drawn) offered++;
         }
         store.send({ kind: "local", msg: { t: "pick", follower: null } });
@@ -416,7 +402,8 @@ describe("where everyone stands", () => {
       scene.settle();
       const html = htmlOf(m, store);
       for (const k of b.kin) {
-        expect(lies(k), k.name).toBe(true);
+        // One that strikes from its home the next turn has woken by then: whoever lies is what is meant here.
+        if (!lies(k)) continue;
         const a = scene.actor(k.fig)!;
         const hits = k.does === "strike" || k.does === "hidden";
         expect(a.lie, `${k.name} lies turned`).toBe(1);
@@ -451,8 +438,10 @@ describe("where everyone stands", () => {
         for (const k of b.kin) add(k.fig, pins.get(`plate:${k.fig}`)!, px * (`${k.plate.power}/${k.plate.toughness}`.length * 0.56 + 0.9), plateH(u) * u.k);
         for (const [what, p] of [["hero", u.marenBar], ["hunter", u.hunterBar]] as const) {
           // With all a life may carry: a promise, what the dark hides, two statuses.
-          const { w: wide, h: high, more } = lifeBox(u, { moves: true, doubt: what === "hero", marks: what === "hero" ? 2 : 1 });
-          add(what, { x: p.x + ((what === "hero" ? 1 : -1) * more) / 2 / u.k, y: p.y }, wide, high);
+          const box_ = lifeBox(u, { moves: true, doubt: what === "hero", marks: what === "hero" ? 2 : 1 });
+          const left = lifeLeft(u, p.x, box_, what === "hero");
+          if (left < 0 || left + box_.w > u.W * u.k) faults.push(`${form} ${w}x${h}: the life of the ${what} stands past the page's edge`);
+          add(what, { x: (left + box_.w / 2) / u.k, y: p.y }, box_.w, box_.h);
         }
         const lane = restOf(b, u, new Map()).ways.get("h");
         if (lane !== undefined) add("the hunter's strike", along(lane.way, hunterTag(marked, u)), px * 2.4, px * 1.6);

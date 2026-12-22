@@ -13,7 +13,7 @@ import { FALL, FALL_EV } from "../mechanics/types.ts";
 import { offeredAs } from "./deck.tsx";
 import type { Shape } from "./shape.tsx";
 import { FIG, ZONE } from "./shape.tsx";
-import { isHunter, weightOf } from "./table.tsx";
+import { isHunter, weightOf } from "./foes.ts";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 type Kid = GameEvent | Block<GameEvent>;

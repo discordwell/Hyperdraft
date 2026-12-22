@@ -8,7 +8,7 @@ import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { TERM } from "../content/terms.ts";
+import { TERM } from "../content/term-ids.ts";
 import { FALL } from "../mechanics/types.ts";
 import type { PgObs, Shape } from "./shape.tsx";
 import { CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
