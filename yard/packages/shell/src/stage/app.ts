@@ -137,6 +137,12 @@ export class StageApp {
       head: (who, pose) => reads((v, r) => v.headIn(r, pose))(who),
       sway: (who) => (this.scenery !== null && this.rolling ? this.scenery.carry(who) : null),
       seen: (who) => this.views.get(who)?.seen ?? false,
+      renamed: (was, who) => {
+        const v = this.views.get(was);
+        if (v === undefined || this.views.has(who)) return;
+        this.views.delete(was);
+        this.views.set(who, v);
+      },
     });
     // A fight's start on the page: its fighters walk in (director.ts `enters`).
     this.driver.director.enters = true;

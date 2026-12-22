@@ -5,7 +5,7 @@ import { useState } from "react";
 import { AskLayer, DesignBox, useFrame } from "../shared/app/frame.tsx";
 import type { Past } from "../shared/session/past.ts";
 import type { Press, TitleRun } from "./TitlePage.tsx";
-import { SoftStreet, TitlePage } from "./TitlePage.tsx";
+import { TitleStill, TitlePage } from "./TitlePage.tsx";
 
 /** The run a save holds, read without the game: what the title says of it, or null for none that reads so. */
 export function savedRun(raw: string | null): TitleRun | null {
@@ -25,7 +25,7 @@ export function Door(props: { readonly run: TitleRun | null; readonly past: Past
   if (!fit.ok) return <AskLayer ask={fit.reason} over={false} past={props.past} />;
   return (
     <DesignBox frame={fit.frame} ask={null} past={props.past}>
-      <TitlePage run={props.run} past={props.past} still behind={<SoftStreet />} pressed={pressed} press={(what) => { setPressed(what); props.press(what); }} />
+      <TitlePage run={props.run} past={props.past} still behind={<TitleStill />} pressed={pressed} press={(what) => { setPressed(what); props.press(what); }} />
     </DesignBox>
   );
 }

@@ -7,7 +7,7 @@ import { game } from "../../content/index.ts";
 import { MASON_KINDS } from "../../content/pool/mason.ts";
 import { course } from "../../mechanics/course/index.ts";
 import { KEEP, KEEPSAKE_WORDS } from "../../mechanics/course/keepsakes.ts";
-import { FOE_HP_AT_LEAF, WALLS_SCALE, WALL_OPS, frontWall, unbattered } from "../../mechanics/course/ops/walls.ts";
+import { FOE_HP_AT_LEAF, WALLS_SCALE, WALL_OPS, unbattered } from "../../mechanics/course/ops/walls.ts";
 import { SCALES, courseScales } from "../../mechanics/course/scales.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { FOE_HP } from "../../mechanics/course/value.ts";
@@ -36,11 +36,21 @@ describe("P-mason: the walls' ops (synthesis 12.2 S17 to S19)", () => {
     expect(c.built.find((b) => b.uid === 2)!.health).toBe(10 + M() + M());
   });
 
-  it("S18 guardFrom: Behind the Wall gives Guard equal to the health of the wall nearest the foes", () => {
-    const behind = move("behind", { op: "guardFrom", what: "frontWall" });
-    const { f } = workOnce([laid(3, behind, 0)], { cards: [wall], course: { built: [built(1, wall, 1, { health: 7 }), built(2, wall, 2, { health: 12 })] } });
-    // Walls fire after it in the Work, so it reads their health as the Work reaches it: the nearer, block 3's, 12.
-    expect(f.guard).toBe(12);
+  const rob = move("rob", { op: "robWalls", who: "front", size: size(1) });
+  const healths = (c: { readonly built: readonly { readonly uid: number; readonly health: number }[] }) => [...c.built].sort((a, b) => a.uid - b.uid).map((b) => b.health);
+
+  it("S18 robWalls: each wall standing loses half its health, and the front foe is hit once for M and all they lost", () => {
+    // Laid to their left it fires before they mend, so it takes half of 7 and of 12; laid to their right, after it.
+    const standing = (at: number) => [built(1, wall, at, { health: 7 }), built(2, wall, at + 1, { health: 12 })];
+    const before = workOnce([laid(3, rob, 0)], { cards: [wall], course: { built: standing(1) } });
+    expect([hitsBy(before.f.calls, 3), eventsOf(before.f.calls, "robbed"), healths(before.c)]).toEqual([[M() + 3 + 6], [3, 6], [4 + M(), 6 + M()]]);
+    const after = workOnce([laid(3, rob, 2)], { cards: [wall], course: { built: standing(0) } });
+    expect([hitsBy(after.f.calls, 3), eventsOf(after.f.calls, "robbed"), healths(after.c)]).toEqual([[M() + 6 + 8], [6, 8], [6, 9]]);
+  });
+
+  it("robWalls: a wall of 1 gives nothing and stands", () => {
+    const { c, f } = workOnce([laid(3, rob, 0)], { cards: [wall], course: { built: [built(1, wall, 1, { health: 1 })] } });
+    expect([hitsBy(f.calls, 3), eventsOf(f.calls, "robbed"), healths(c)]).toEqual([[M()], [], [1 + M()]]);
   });
 
   it("S19 unbatter: a wall to the right of a Gatepost takes a batter hit as a plain one", () => {
@@ -100,16 +110,9 @@ describe("P-mason: the walls' ops at the edges of their words", () => {
     expect([c.built.find((b) => b.uid === 1)!.health, c.built.find((b) => b.uid === 3)!.health]).toEqual([10 + M(), 10 + M() + M()]);
   });
 
-  it("Behind the Wall with no wall standing gives no Guard", () => {
-    const behind = move("behind", { op: "guardFrom", what: "frontWall" });
-    const { f } = workOnce([laid(3, behind, 0)], { cards: [wall], course: { built: [built(1, wall, 1, { health: 0, flat: true })] } });
-    expect(f.guard).toBe(0);
-  });
-
-  it("the front wall is the one on the last block, a Fold among them; a flat one is not", () => {
-    const r = rulesWith("fell", [wall, fold]);
-    const c = { built: [built(1, wall, 0, { health: 9 }), built(2, fold, 1, { health: 4 }), built(3, wall, 2, { health: 0, flat: true })] } as never;
-    expect(frontWall(c, r.data)?.uid).toBe(2);
+  it("Rob the Walls with no wall standing hits for its own M, and a flat wall is none", () => {
+    const { f } = workOnce([laid(3, move("rob", { op: "robWalls", who: "front", size: size(1) }), 0)], { cards: [wall], course: { built: [built(1, wall, 1, { health: 0, flat: true })] } });
+    expect([hitsBy(f.calls, 3), eventsOf(f.calls, "robbed")]).toEqual([[M()], []]);
   });
 });
 
@@ -123,7 +126,7 @@ describe("P-mason: the mason road's cards", () => {
 
   it("each mason op's card says what it does, at its numbers", () => {
     expect(words("raisecourse")).toContain(`Every wall standing gains ${2 * M()} health`);
-    expect(words("behindwall")).toContain("Guard equal to the health of the wall nearest the foes");
+    expect(words("behindwall")).toBe(`Every wall loses half its health. Hit the front foe for ${M()} and for all they lose.`);
   });
 
   it("the ops that grow with the walls standing say so to the routes measure, and the others name no count", () => {

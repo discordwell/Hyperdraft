@@ -58,6 +58,8 @@ export type ShoreProps = Pick<ViewProps<Shape>, "box" | "model"> & {
   readonly stand?: "water" | "quay";
   readonly wide?: boolean;
   readonly quiet?: boolean;
+  /** A phone's head stands in the strip over the page, as on every quiet page. */
+  readonly strip?: boolean;
   readonly act?: number;
   readonly beacon?: boolean;
   /** A picture of the page's own, in the coast's place. */
@@ -76,7 +78,7 @@ export function Shore(props: ShoreProps) {
     <div className="shore" data-region={props.region} data-act={act} data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px`, "--bar": props.bar === undefined ? "0px" : `${barOf(box)}px`, ...scaled(box) } as CSSProperties}>
       {props.ground ?? <Coast box={box} act={act} beacon={props.beacon ?? beaconLit(o)} />}
       {props.quiet === true && <div className="shore-quiet" style={overWindow(box)} />}
-      <div className="shore-page" data-stand={props.stand ?? "water"} data-wide={props.wide === true ? "" : undefined} data-full={props.quiet === true ? "" : undefined}>
+      <div className="shore-page" data-stand={props.stand ?? "water"} data-wide={props.wide === true ? "" : undefined} data-full={props.quiet === true ? "" : undefined} data-strip={props.quiet === true || props.strip === true ? "" : undefined}>
         {props.head !== undefined && <div className="shore-head">{typeof props.head === "string" ? <h2>{props.head}</h2> : props.head}</div>}
         {props.wide !== true && <div className="shore-side">{left}</div>}
         <div className="shore-main">{props.children}</div>

@@ -29,6 +29,7 @@ import { guideMarks } from "./guide.ts";
 import type { IntentContext } from "./chips.ts";
 import { aimChip, clearedFlags } from "./chips.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
+import { Holds } from "./Holds.tsx";
 import { stepsOf } from "./beats.ts";
 import { patternTip } from "./Pattern.tsx";
 import { IntentChip, IntentRow } from "./IntentChips.tsx";
@@ -159,6 +160,8 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const raised = raisedPlayOn(m, snap, uid);
   const inspect = () => store.inspect({ kind: "enemy", uid });
   const press = () => (raised !== null ? store.press(raised) : inspect());
+  const label = named && person !== null && cast !== null ? <NameLabel who={person} name={cast} size={13 * Math.max(1, u)} style={{ alignSelf: phone ? "center" : "flex-start" }} /> : null;
+  const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} reduced={props.reduced} exposedFresh={m.enc.enemies.find((x) => x.uid === uid)?.exposedFresh === true} traits={m.enc.enemies.find((x) => x.uid === uid)?.traits ?? []} />;
   const body = (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span
@@ -187,8 +190,18 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         </HpNumbers>}
         {!untouchable && <HpBar hp={e.hp} max={max} cutTo={cut ?? null} height={12 * u} label={`${name} HP ${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}`} />}
       </span>
-      {named && person !== null && cast !== null && <NameLabel who={person} name={cast} size={13 * Math.max(1, u)} style={{ alignSelf: "flex-start" }} />}
-      <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} reduced={props.reduced} exposedFresh={m.enc.enemies.find((x) => x.uid === uid)?.exposedFresh === true} traits={m.enc.enemies.find((x) => x.uid === uid)?.traits ?? []} />
+      {/* On a phone the plate stands on the hand and grows upward, where a rule's line lies: a first meeting's name shares the statuses' row. */}
+      {phone && label !== null ? (
+        <span style={{ display: "flex", alignItems: "center", gap: 5 * u }}>
+          {label}
+          {statuses}
+        </span>
+      ) : (
+        <>
+          {label}
+          {statuses}
+        </>
+      )}
     </span>
   );
   const clears = props.clears.get(uid);
@@ -241,6 +254,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
       ) : (
         body
       )}
+      <Holds m={m} uid={uid} />
       {clears !== undefined && <ClearTag m={m} then={clears} plate={r} reduced={props.reduced} />}
     </div>
   );

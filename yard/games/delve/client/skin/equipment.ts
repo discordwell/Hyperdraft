@@ -58,6 +58,17 @@ export function build(m: Model, kind: BuiltLook, place: Place) {
       b(I.rootsMetal,0,0,0, 3,3,3,"steel");
       b(I.bluesilver,17,0,0, 2,2,2,"steel");
       break;
+    case "fault":
+      // A slab the bar has split, the crack running down it (2026-12-22: beside the course it was a heap like the Cairn's).
+      for (let j = 0; j < 4; j++) {
+        const gap = 8 + [0,2,-1,1][j]!;
+        b(j%2 ? I.slateLight : I.stone,0,j*4,0, gap,4,6);
+        b(I.hit,gap,j*4,1, 2,4,4);
+        b(j%2 ? I.stone : I.slateLight,gap+2,j*4,0, 16-gap,4,6);
+      }
+      for (let i = 0; i < 4; i++) b(I.iron,9+2*i,15+3*i,1, 3,4,3,"steel");
+      b(I.rime,15,26,1, 3,2,3,"steel");
+      break;
     case "spike":
       b(local,0,0,0, 14,5,8);
       for (let i = 0; i < 5; i++) b(I.rootsMetal,2+i,5+i*3,1, 10-2*i,3,5,"glass");

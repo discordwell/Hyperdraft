@@ -10,7 +10,7 @@
 //
 // `--wait`: seconds the title is looked at before NEW RUN. The scene is whole when the stage shows the place's own
 // painting (`place`: when the page first shows it, before its stage has come), every figure it
-// stands is drawn in his own body, and every picture on the page has come. The server sends scripts, style sheets and JSON
+// stands is drawn in his own body (`everybody`), and every picture on the page has come. The server sends scripts, style sheets and JSON
 // pressed with brotli as the site's build presses them (frontend/press.mjs on main), gzips what else the site's proxy gzips
 // (caddy.conf), and says of keeping a file what the site's server says
 // (src/server/cache_headers.py on main). `--mbit 0` holds the line to nothing: what is left is the machine's own
@@ -141,8 +141,8 @@ async function reading(url: string, wait: number, shots: string | null) {
     await page.waitForTimeout(wait * 1000);
     // The page's own clock from the press on: a wait on the test's side would count the slow frames of software drawing twice.
     await page.evaluate(() => {
-      const w = window as unknown as { __line: { from: number; place: number; whole: number; first: number } };
-      w.__line = { from: 0, place: 0, whole: 0, first: 0 };
+      const w = window as unknown as { __line: { from: number; place: number; people: number; whole: number; first: number } };
+      w.__line = { from: 0, place: 0, people: 0, whole: 0, first: 0 };
       const stage = () => (globalThis as { __yardStage?: { probe(): { plate: { key: string } | null; figures: { box: unknown; alpha: number; coming?: boolean }[] } } }).__yardStage;
       const look = () => {
         const l = w.__line;
@@ -152,7 +152,8 @@ async function reading(url: string, wait: number, shots: string | null) {
           if (l.first === 0) l.first = now;
           const under = document.querySelector<HTMLImageElement>("[data-soft-place] img");
           if (l.place === 0 && (p?.plate != null || (under !== null && under.complete && under.naturalWidth > 0))) l.place = now;
-          if (p?.plate != null && p.figures.length > 1 && p.figures.every((f) => f.box !== null && f.coming !== true) && [...document.images].every((i) => i.complete)) { l.whole = now; return; }
+          if (p?.plate != null && p.figures.length > 1 && p.figures.every((f) => f.box !== null && f.coming !== true) && l.people === 0) l.people = now;
+          if (l.people > 0 && [...document.images].every((i) => i.complete && !i.hasAttribute("data-waits"))) { l.whole = now; return; }
         }
         setTimeout(look, 15);
       };
@@ -163,7 +164,7 @@ async function reading(url: string, wait: number, shots: string | null) {
     await page.locator("[data-control=hard]").click({ force: true });
     if (shots !== null) for (const at of [300, 1000, 2500]) { await page.waitForTimeout(at === 300 ? 300 : 700); await page.screenshot({ path: `${shots}/wait${wait}-${at}.png` }).catch(() => {}); }
     await page.waitForFunction(() => (window as unknown as { __line: { whole: number } }).__line.whole > 0, null, { timeout: 300_000 });
-    const l = await page.evaluate(() => (window as unknown as { __line: { from: number; place: number; whole: number; first: number } }).__line);
+    const l = await page.evaluate(() => (window as unknown as { __line: { from: number; place: number; people: number; whole: number; first: number } }).__line);
     const wholeBytes = total();
     if (shots !== null) await page.screenshot({ path: `${shots}/wait${wait}-whole.png` });
     let fight: { s: number; bytes: number; ended: boolean } | null = null;
@@ -194,7 +195,7 @@ async function reading(url: string, wait: number, shots: string | null) {
       const late = [...got.values()].slice(n);
       again = { title: up, kept: late.filter((g) => g.kept).length, asked: late.filter((g) => !g.kept).map((g) => `${pathOf(g.url).split("?")[0] || "the page"} ${(g.bytes / 1000).toFixed(1)} KB`) };
     }
-    return { again, wait, title, titleKB: titleBytes / 1000, place: (l.place - l.from) / 1000, whole: (l.whole - l.from) / 1000, wholeKB: wholeBytes / 1000, fight, by, errors };
+    return { again, wait, title, titleKB: titleBytes / 1000, place: (l.place - l.from) / 1000, people: (l.people - l.from) / 1000, whole: (l.whole - l.from) / 1000, wholeKB: wholeBytes / 1000, fight, by, errors };
   } finally {
     await browser.close();
   }
@@ -208,7 +209,7 @@ for (const w of opt.wait.split(",").map(Number))
   for (let i = 0; i < Number(opt.runs); i++) {
     const r = await reading(served ?? `http://127.0.0.1:${port}/game/`, w, opt.shots ?? null);
     const kinds = Object.entries(r.by).sort((a, b) => b[1][1] - a[1][1]).map(([k, [n, b]]) => `${k} ${(b / 1e6).toFixed(2)} MB in ${n}`).join(", ");
-    console.log(`title looked at ${r.wait} s: title up after ${r.title.toFixed(1)} s (${r.titleKB.toFixed(0)} KB); after NEW RUN the place in ${r.place.toFixed(2)} s, the scene whole in ${r.whole.toFixed(2)} s (${(r.wholeKB / 1000).toFixed(2)} MB so far)${r.fight === null ? "" : `; the first fight ${r.fight.ended ? "over" : "NOT over"} ${r.fight.s.toFixed(0)} s later, ${(r.fight.bytes / 1e6).toFixed(2)} MB fetched`}`);
+    console.log(`title looked at ${r.wait} s: title up after ${r.title.toFixed(1)} s (${r.titleKB.toFixed(0)} KB); after NEW RUN the place in ${r.place.toFixed(2)} s, everybody in ${r.people.toFixed(2)} s, the scene whole in ${r.whole.toFixed(2)} s (${(r.wholeKB / 1000).toFixed(2)} MB so far)${r.fight === null ? "" : `; the first fight ${r.fight.ended ? "over" : "NOT over"} ${r.fight.s.toFixed(0)} s later, ${(r.fight.bytes / 1e6).toFixed(2)} MB fetched`}`);
     console.log(`  ${kinds}${r.errors.length > 0 ? `\n  errors: ${r.errors.join(" | ")}` : ""}`);
     if (r.again !== null) console.log(`  a second visit: title up after ${r.again.title.toFixed(1)} s; ${r.again.kept} files from the browser's own copies, ${r.again.asked.length} asked for: ${r.again.asked.join(", ")}`);
   }

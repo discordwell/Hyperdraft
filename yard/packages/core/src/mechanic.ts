@@ -50,8 +50,6 @@ export type MechAbout = {
   readonly shares?: readonly { readonly card: CardUid; readonly share: number }[];
   /** The whole of the event as the module holds it, for its own readers alone (its screen, its text, its log). */
   readonly own?: Json;
-  /** It comes so whatever cards nobody has seen are drawn before it, so what an action would do can say it past them. */
-  readonly sure?: true;
 };
 
 /**
@@ -67,7 +65,8 @@ export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly En
 export type FoeAttack = { readonly amount: number; readonly times: number; readonly flags: readonly string[] };
 
 /** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
-export type FoeTrait = { readonly id: string; readonly name: string; readonly says: string };
+/** `n`: its number, drawn beside its mark (steps off, cards come back). */
+export type FoeTrait = { readonly id: string; readonly name: string; readonly says: string; readonly n?: number };
 
 /**
  * A module's rules for single foes (delve, 2026-12-22: "a rule for each thing"), each asked for every foe; a module
@@ -92,6 +91,8 @@ export type FoeRules<S = Json> = {
   readonly acts?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
   /** A hit has taken health from it and it still stands. Bleeding is no hit: it comes as the foe is about to act, too late to be shown. */
   readonly hurt?: (es: EncSim, s: S, foe: EnemyUid) => void;
+  /** You gave it its answer (engine/answer.ts): it Hesitates, and the card or the gold is gone. */
+  readonly answered?: (es: EncSim, s: S, foe: EnemyUid) => void;
   /** Whether a hand of yours can reach it now, aimed at it or at all of them (engine/lookup.ts `touchable`). Changes nothing. */
   readonly reach?: (es: EncSim, s: S, foe: EnemyUid) => boolean;
   /** What one of your hits comes to on it, its Block still to meet: read wherever one lands or its number is shown. Changes nothing. */
@@ -628,9 +629,15 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly turnsLeft?: (es: EncSim) => number;
   /**
    * An enemy's operation `{ op: "mech", id, ev, n }` naming this module (X4b; ops.ts MechOp): what it does to the
-   * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block").
+   * module's state (delve's rime, a move with no hit), and its words in an intent, a clause ("rimes 1 block"). `now` is
+   * the n its intent shows and says in play, from the n as written and the foe as it stands (beast, 2026-12-22: a boss
+   * whose hits grow says a turn ahead what his next one comes to). Absent: n as written.
    */
-  readonly enemyOp?: { readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void; readonly text: (ev: string, n: number) => string };
+  readonly enemyOp?: {
+    readonly apply: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid | null) => void;
+    readonly text: (ev: string, n: number) => string;
+    readonly now?: (es: EncSim, s: S, ev: string, n: number, by: EnemyUid) => number;
+  };
   /** What a foe does by a rule of its own beside its moves (`FoeRules`; delve, 2026-12-22). Absent: a foe is its moves. */
   readonly foes?: FoeRules<S>;
   /**
@@ -1671,7 +1678,8 @@ export function mechHidesIntent(es: EncSim, enemy: EnemyUid): boolean {
 /** Asks each module that has the rule `k` for its foes, in a fight whose modules have their state. */
 function foeRule<K extends keyof FoeRules>(es: EncSim, k: K, ask: (rule: NonNullable<FoeRules[K]>, s: Json) => void): void {
   // The engine's own rule tests play on a game built by hand with no modules, and a fight's first foes stand before its modules' state is made.
-  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined || es.enc.mech === undefined) return;
+  // From the first turn on, no state at all means that no module here keeps any, and a rule is asked all the same.
+  if ((es.game.rules as { readonly mechanics?: Mechanics }).mechanics === undefined || (es.enc.mech === undefined && es.enc.turn === 0)) return;
   for (const m of modulesOf(es.game)) {
     const rule = m.foes?.[k];
     if (rule === undefined) continue;
@@ -1710,6 +1718,9 @@ export function runFoeActs(es: EncSim, foe: EnemyUid): boolean {
 
 /** A hit has taken a foe's health and it still stands (`FoeRules.hurt`). */
 export const runFoeHurt = (es: EncSim, foe: EnemyUid): void => foeRule(es, "hurt", (rule, s) => rule(es, s, foe));
+
+/** This foe was given its answer (`FoeRules.answered`). */
+export const runFoeAnswered = (es: EncSim, foe: EnemyUid): void => foeRule(es, "answered", (rule, s) => rule(es, s, foe));
 
 /** Whether your hands can reach this foe (`FoeRules.reach`), for all the modules know. */
 export function mechFoeReach(es: EncSim, foe: EnemyUid): boolean {
@@ -1751,10 +1762,17 @@ export function mechEnemyOp(es: EncSim, op: { readonly id: MechanicId; readonly 
   guarded(es, m, "enemyOp", () => take.apply(es, mechState(es, m), op.ev, n, by));
 }
 
-/** The module's words for an enemy's `mech` operation, a clause. An enemy's takes a whole number (the module words it). */
-export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }): string {
+/** The n of an enemy's `mech` operation as its intent shows it now (`enemyOp.now`). */
+export function mechEnemyOpNow(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, by: EnemyUid | null): number {
+  const { m, op: take } = enemyOpOf(es.game, op.id);
+  const now = take.now;
+  return now === undefined || by === null ? n : guarded(es, m, "enemyOp.now", () => now(es, mechState(es, m), op.ev, n, by));
+}
+
+/** The module's words for an enemy's `mech` operation, a clause; in play, `at` whose it is, at the n it shows. An enemy's takes a whole number (the module words it). */
+export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, at?: { readonly es: EncSim; readonly by: EnemyUid | null }): string {
   if (typeof op.n !== "number") throw new Error(`an enemy's mech operation ${op.id}.${op.ev} takes a whole number, not an amount per a count`);
-  return enemyOpOf(game, op.id).op.text(op.ev, op.n);
+  return enemyOpOf(game, op.id).op.text(op.ev, at === undefined ? op.n : mechEnemyOpNow(at.es, op, op.n, at.by));
 }
 
 /** The module a card's `mech` operation names, with its `cardOp`; throws for one the game lacks or that takes none. */
