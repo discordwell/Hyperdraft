@@ -6,10 +6,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { legalAction, newRun, observe, seed, step } from "@yard/core";
+import { caseId, legalAction, newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { PublicModel } from "../src/index.ts";
-import { BOT_DEFAULTS, C3_DEFAULTS, EncounterSearchBot, publicModel, seedsOf } from "../src/index.ts";
+import { BOT_DEFAULTS, C3_DEFAULTS, EncounterSearchBot, encounterState, publicModel, seedsOf } from "../src/index.ts";
 
 /** A PublicModel that keeps every rollout sample it hands out (k >= 1); C3 plays each rollout on its sample in place. */
 function spy(game: typeof noir, truth: GameState): { model: PublicModel; rollouts: GameState[] } {
@@ -30,6 +30,20 @@ function spy(game: typeof noir, truth: GameState): { model: PublicModel; rollout
 }
 
 describe("C3's rollouts", () => {
+  // A favor is played from the rack, not the hand: a rollout that took it for a card not come would find the same plan
+  // again for ever, and a run with somebody owing it one never made its first decision.
+  it("play a favor from the rack", () => {
+    const p = { ...C3_DEFAULTS(BOT_DEFAULTS.t2), width: 3, rollouts: 1, horizon: 1 };
+    const bot = new EncounterSearchBot(noir, BOT_DEFAULTS, p);
+    const thrown = Object.values(noir.content.favors!).filter(({ id }) => {
+      let state = encounterState(noir, { caseId: caseId("the_undertaker"), act: 3, difficulty: "hard", deck: noir.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [], flags: [], hp: 40, favors: [id] }, 7);
+      bot.reset();
+      for (let d = 0; d < 12 && state.screen.screen === "encounter" && state.screen.enc.turn === 1; d++) state = step(noir, state, legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action, { events: false }).state;
+      return state.run.favors!.length === 0;
+    });
+    expect(thrown.length).toBeGreaterThan(0);
+  });
+
   // R29: playPlan ends the turn only for a plan that does not stop at a chance
   // play, and rollout() then played `horizon` ends of turn from there. A
   // chance candidate's first rollout turn only finishes the current turn, so
