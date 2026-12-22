@@ -20,6 +20,8 @@ import type { Behaviour } from "./behaviour.ts";
 import { actionText, cardText, caseSteps, enemiesOfCase, standsAsClause, withVoice } from "@yard/core";
 import { openingView } from "./cases.ts";
 import { flagsSaid } from "./flag-words.ts";
+import type { LeftOut } from "./left-out.ts";
+import { nameSpotter } from "./left-out.ts";
 import type { Model } from "./model.ts";
 import { textCtx } from "./model.ts";
 import type { RuleBook } from "./rules.ts";
@@ -364,6 +366,14 @@ export function checkFlagClauses(model: Model): CheckResult {
     summary: `${read.length} flags read in conditions; ${details.length} whose meaning is no clause`,
     details,
   };
+}
+
+/** A wiki that leaves the last act out (left-out.ts) names none of its foes or fights in any file: its pages, tips, search and manual. */
+export function checkLeftOut(out: LeftOut, files: ReadonlyMap<string, string>): CheckResult {
+  const { act, names } = out;
+  const spotters = names.map((n) => [n, nameSpotter(n)] as const);
+  const details = [...files].flatMap(([path, text]) => spotters.flatMap(([n, re]) => (re.test(text) ? [`${path} names ${n}`] : [])));
+  return { id: "left-out", title: `Act ${act}'s own foes and fights are named nowhere`, ok: details.length === 0, summary: `${names.length} names looked for in ${files.size} files`, details };
 }
 
 export function checkLinks(files: ReadonlyMap<string, string>, carried: ReadonlySet<string> = new Set()): CheckResult {
