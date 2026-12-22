@@ -6,7 +6,7 @@
 // writes nothing.
 
 import type { EndTurnPlan, Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
-import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, statusKit, statusTableOf, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
 import { foesTurn, forecastWork, preview, startsFire } from "../mechanics/course/forecast.ts";
@@ -169,19 +169,11 @@ export function hitsOf(i: IntentView | null | undefined): HitPart[] | null {
 
 const sameHits = (a: readonly HitPart[], b: readonly HitPart[]): boolean => a.length === b.length && a.every((x, k) => x.n === b[k]!.n && x.times === b[k]!.times);
 
-/** The health a foe's damage over time (its Cracks) takes as its turn starts, before it moves (core rule 77): never more than it has. */
-function biteOf(game: Game, s: GameState, uid: number, hp: number): number {
-  if (s.screen.screen !== "encounter") return 0;
-  const held = s.screen.enc.enemies.find((e) => (e.uid as unknown as number) === uid)?.statuses as Readonly<Record<string, number>> | undefined;
-  const n = statusKit(statusTableOf(game)).byBehaviour.overTime.reduce((sum, id) => sum + (held?.[id] ?? 0), 0);
-  return Math.min(hp, n);
-}
-
 /** The fight once the row's Work is done, before the foes' turn (course/forecast.ts `forecastWork`), as `observe` shows it. */
 function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview | null, plan: EndTurnPlan | null, payload: string): Outcome {
   const after = f === null ? inner : f.after;
   // What the foes' turn does to them and the walls, and the Guard it leaves Wren (2026-12-22; Buttress, Rebuild, Standing Stone, Get Behind the Wall).
-  const then = f === null ? { hits: [], walls: [], guard: 0, signs: [] } : foesTurn(game, inner, payload, after);
+  const then = f === null ? { hits: [], walls: [], guard: 0, bites: [], signs: [] } : foesTurn(game, inner, payload, after);
   const o = observe(game, after);
   const enc = o.screen.view === "encounter" ? o.screen : null;
   const was = before.screen.view === "encounter" ? before.screen.enemies : [];
@@ -207,7 +199,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
     const counts = countsRow.has(e.uid as number);
     const planned = !counts || down || lost || e.justIn === true ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
-    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !counts && !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => h.by === "wall" && h.foe === (e.uid as number)).map((h) => h.amount), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: down || now === undefined || now.justIn === true ? 0 : biteOf(game, after, e.uid as number, now.hp) };
+    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), hp: now?.hp ?? 0, block: now?.block ?? 0, down, lost, hit: !counts && !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => h.by === "wall" && h.foe === (e.uid as number)).map((h) => h.amount), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the

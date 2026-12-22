@@ -20,7 +20,7 @@
 
 import type { CardUid, Difficulty, EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
 import { enemyMaxHp, starterTier } from "../../../../packages/core/src/index.ts";
-import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Who } from "../types.ts";
+import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Tier, Who } from "../types.ts";
 import { PLACES, placeIndex } from "../types.ts";
 import type { OneMore } from "../noise/index.ts";
 import { arrivalCost } from "../noise/index.ts";
@@ -460,6 +460,8 @@ const readsLights = (cd: CourseCardData): boolean => cd.ops.some((o) => o.op ===
 
 /** The hit a card makes for the ore beyond the seam's own (Burst the Vein), if it makes one. */
 const burstOp = (cd: CourseCardData | null) => cd?.ops.find((o): o is Extract<CourseOp, { readonly op: "hitPer" }> => o.op === "hitPer" && o.count === "oreBeyond");
+/** The ore a card shakes loose itself each time it fires, at `tier`: a Burst's own counts in its hit. */
+const looseOf = (cd: CourseCardData | null, tier: Tier): number => (cd?.ops ?? []).reduce((n, o) => (o.op === "loose" ? n + stepsAt(o.n, tier) : n), 0);
 
 /** The ops that take a foe's health. */
 export const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "stone", "oreHits", "cairnfall"]);
@@ -505,9 +507,12 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   v += Math.max(0, lengthOwed(c) - t.lengths[pi]!) * WIDER_TURNS * FOE_HP * m - c.rime.n * FOE_HP * m;
   const burst = drawShare(es, c, t, (cd) => burstOp(cd) !== undefined);
   if (leaf.lodeTerm > 0 && burst > 0) {
-    const op = Object.values(es.run.deck).flatMap((d) => burstOp(cardData(es.game, d.card)) ?? [])[0]!;
-    const per = typeof op.per === "number" ? op.per : sizeAt(t, op.per, placeTier(c.place));
-    v += leaf.lodeTerm * lodeTerm(c, t, data, { foes: es.enc.enemies.length, deals: (n) => perCount(op, n, per) }, burst, horizon);
+    const cd = Object.values(es.run.deck).map((d) => cardData(es.game, d.card)).find((d) => burstOp(d) !== undefined)!;
+    const op = burstOp(cd)!;
+    const tier = placeTier(c.place);
+    const per = typeof op.per === "number" ? op.per : sizeAt(t, op.per, tier);
+    const own = looseOf(cd, tier);
+    v += leaf.lodeTerm * lodeTerm(c, t, data, { foes: es.enc.enemies.length, deals: (n) => perCount(op, n + own, per) }, burst, horizon);
   }
   if (revealed(c) && !c.litAlways && !c.built.some((x) => isLight(data(x.card)) || lightStands(x, data))) v += lightWorth(es, c, t, horizon);
   // A tier a card keeps for the fight (Hone, S15 `tierKeep`; P-edge's join 5.4, LN90): the place's step on its hit each
