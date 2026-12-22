@@ -430,8 +430,8 @@ export const EXACT_ARMS: Readonly<Record<string, string>> = {
 };
 
 /** "Fires harder", said of the ships of one row. */
-const HARDER = "By {more} for each that breaks, on Hard.";
-/** What the line of a ship leaves open, a line each. `{more}`: a number out of its record. */
+const HARDER = "By {more:hits} for each that breaks, on Hard, and now and then by one more, as the whole shot is rounded.";
+/** What the line of a ship leaves open, a line each. `{more}`: a number out of its record; `{more:hits}`: the same as it is on Hard. */
 export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   picket: ["If it stands first or third from the left, it first fires on the second turn. If it stands second, on the third."],
   bailiff: ["A thing is a container, a wreck, a shell or a plate, in a hand of hers.", "What it leaves with is lost, and so is its own wreck. Caught or broken before that, it drops what it took."],
@@ -452,13 +452,13 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   oyster: ["It is open on the turn it fires, and a hand that is on it as that turn ends keeps it open. A hand can take hold of it shut, too. That does not open it, and the squeeze does nothing until it opens."],
   pressBoat: ["It takes the hand after it has fired, so that hand's grip counts from the next shot on. The hand lets go of what it held.", "Caught or broken, it gives the hand back at once, empty and with its act."],
   ram: ["The line shows from the first of the turns where it will come in. Caught on the turn it comes in, it does no harm and sets out anew. Being caught before that does not hold it up."],
-  relief: ["Six ships have a job it can do: Monitor, Oyster, Hospital Ship, Ram, Duellist and Lighter. It does what they do on their turn, and nothing else that their line says. When any other ship breaks, it fires for {hit} every turn, on Hard.", "The first ship to break settles it for the rest of the fight. A Blockship does not count. Caught, it does nothing."],
+  relief: ["Six ships have a job it can do: Monitor, Oyster, Hospital Ship, Ram, Duellist and Lighter. It does what they do on their turn, and nothing else that their line says. When any other ship breaks, it fires for {hit:hits} every turn, on Hard.", "The first ship to break settles it for the rest of the fight. A Blockship does not count. Caught, it does nothing."],
   tick: ["It mends when the hands have squeezed. A wound with a hand on it does not count."],
   boom: ["It gets back what it lost in that turn, as the turn ends. If its other half breaks in that turn or is gone already, it gets nothing back."],
   everythingInItsPlace: ["A window with a hand on it is skipped: its light goes to the next one that has none, and from the last round to the first. If every window has a hand on it, none is lit.", "A window that is lit already fires with a hand on it too, unless it is caught."],
   seenAndNotHeard: ["A hand that has stayed on it from the turn before does not tell where it will fire, and taking over from another hand does not either. If the hand that told lets go again, it has still told, and the shots are smaller again."],
-  ifEveryoneDidThat: ["If it was throws and hits, it fires once more for each of them, for {thrown} on Hard. If it was hands laid on ships, every hand that holds loses {tires} more grip. If it was hands laid on anything else, it takes one container.", "A hand that only goes on holding has done nothing. Of two that were as many, throws come first, then hands on ships."],
-  wrecker: ["{more} larger is Hard's number. On Regular it is less than half of it."],
+  ifEveryoneDidThat: ["If it was throws and hits, it fires once more for each of them, for {thrown:hits} on Hard. If it was hands laid on ships, every hand that holds loses {tires} more grip. If it was hands laid on anything else, it takes one container.", "A hand that only goes on holding has done nothing. Of two that were as many, throws come first, then hands on ships."],
+  wrecker: ["{more:hits} larger is Hard's number. On Regular it is less than half of it."],
   handsToYourself: ["The hands squeeze first. Then they have let go, and one wound after another comes at a rib that has none, or where the smallest is.", "These wounds bleed as that same turn ends, before a hand can be put on them. What a shot opens bleeds a turn later."],
   kettle: ["Each time it is {times:times} as large as before, and it stays so. What the siege adds is added after that."],
   turretB: [HARDER],
@@ -469,6 +469,6 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   thankYouForWaiting: ["Taking hold, taking over, throwing and hitting count, whatever they are done to. Letting go does not."],
   leastSaid: ["A hand with more grip than that hurts it by as much as is allowed. Each hand is asked by itself, and so is each throw. For catching it, all of their grip counts."],
   lightsOutAtNine: ["Turns are counted as they end. Of hands that have held as long, the one further left goes first. It lets go, but keeps its place and the grip it has. It is no use until it wakes."],
-  wipeYourFeet: ["Containers go back as large as they are, also those that drift. Everything else drifts, and hands can take it again.", "{more} larger is Hard's number. On Regular it is less than half of it."],
+  wipeYourFeet: ["Containers go back as large as they are, also those that drift. Everything else drifts, and hands can take it again.", "{more:hits} larger is Hard's number. On Regular it is less than half of it."],
   weDontDoThatHere: ["Taking over from another hand is taking hold. Hands that are on it already stay, and it can be caught on every turn. On the turn without squeezing they tire as always."],
 };

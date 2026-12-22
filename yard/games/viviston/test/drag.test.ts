@@ -59,15 +59,75 @@ test("a hand whose act is put off to the next turn says so when it is pulled at"
 });
 
 test("a hand that is full says what to do instead, and what it says can be done", () => {
-  const no = (hand: readonly string[]) => { const s = board({ hand, foes: ["picket"], crates: 2, wounds: { 2: 5 }, on: { a0: "c1" } }); return { s, it: rules.refuses(s as unknown as Fight, "a0", "w2") }; };
-  // Another hand is free: that one, and it can take hold of the wound.
+  const no = (hand: readonly string[]) => { const s = step(K, board({ hand, foes: ["picket"], crates: 2, wounds: { 2: 5 } }), "grab:a0:c1").state; return { s, it: rules.refuses(s as unknown as Fight, "a0", "w2") }; };
+  // It took this one just now, and can do no more. Another hand is free: that one, and it can take hold of the wound.
   const two = no(["palm", "palm"]);
-  expect(two.it).toEqual({ text: "The Palm holds a container already. Use an empty hand.", light: ["a1"] });
+  expect(two.it).toEqual({ text: "The Palm has had its act this turn. Use another hand.", light: ["a1"] });
   expect(keys(K, two.s)).toContain("grab:a1:w2");
-  // None is: this one may let go, but it can take hold of nothing more this turn.
+  // None is, and all that is left to do is to put the container somewhere else.
   const one = no(["palm"]);
-  expect(one.it).toEqual({ text: "The Palm holds a container already. Let go, and a new hand comes next turn.", light: ["slota0"] });
-  expect(keys(K, step(K, one.s, "drop:a0").state)).not.toContain("grab:a0:w2");
+  expect(one.it).toEqual({ text: "The Palm has had its act this turn.", light: [] });
+  expect(keys(K, one.s).every((k) => /^(drop|put|end)/.test(k))).toBe(true);
+  // One that is never let go of has not had its act, and is full all the same.
+  const fast = board({ hand: ["coldHands", "palm"], foes: ["picket"], wounds: { 2: 5 }, on: { a0: "f1" }, turn: 2 });
+  expect(keys(K, fast)).not.toContain("move:a0:w2");
+  expect(rules.refuses(fast as unknown as Fight, "a0", "w2")).toEqual({ text: "The Cold Hands holds Picket already. Use an empty hand.", light: ["a1"] });
+});
+
+const mid = (s: State): Fight => s as unknown as Fight;
+/** One hand full, one ship more, a wound, a wreck that drifts, a container on her back, and a hand that holds something. */
+const FULL: Board = { hand: ["palm:5", "palm:3"], foes: [{ kind: "picket", hull: 30, pull: 4 }, { kind: "bailiff", hull: 30, pull: 9 }], things: [{ kind: "wreck", n: 5 }, { kind: "crate", rib: 4 }], crates: 1, wounds: { 1: 8 }, turn: 2 };
+test("a hand that goes over to something else says before it is let go what it leaves and what it takes", () => {
+  const on = (what: string): State => board({ ...FULL, on: { a0: what, a1: "f2" } }), s = on("f1"), thing = (kind: string): string => s.things.find((x) => x.kind === kind && x.home === null)?.id ?? "";
+  const from: Readonly<Record<string, string>> = { f1: "Frees the Picket.", w1: "Lets go of the wound.", a1: "Lets go of the other hand.", [thing("wreck")]: "Lets go of the wreck.", [thing("crate")]: "Lets go of the container." };
+  const to: Readonly<Record<string, RegExp>> = { f1: /^(Catches|Holds)/, f2: /^Holds: 8 of 9\.$/, w1: /bleed|clos/i, c0: /container|rib|stops/i, a1: /hand/i, [thing("wreck")]: /wreck|ours|holds/i, [thing("crate")]: /container|rib|stops/i };
+  let looked = 0;
+  for (const [what, leaves] of Object.entries(from)) {
+    const t = on(what), it = taken(mid(t), moves(t), "a0");
+    for (const m of it.moves.filter((x) => x.verb === "move")) {
+      const said = does(t, m.key);
+      expect(said.startsWith(`${leaves} `), `${what} to ${m.to}: ${said}`).toBe(true);
+      // The second half is what an empty hand would be told there.
+      expect(said.slice(leaves.length + 1), `${what} to ${m.to}`).toMatch(to[m.to as string] ?? /^$/);
+      looked++;
+    }
+  }
+  expect(looked).toBeGreaterThan(20);
+  expect(does(s, "move:a0:f2")).toBe("Frees the Picket. Holds: 8 of 9.");
+  // Whoever holds this hand loses it, and that is said as well.
+  expect(does(board({ ...FULL, on: { a0: "f1", a1: "a0" } }), "move:a0:w1")).toMatch(/^Frees the Picket\. The hand on it lets go too\. Holds/);
+  // Of two of a kind it says which one it takes.
+  const pickets = board({ ...FULL, foes: [{ kind: "picket", hull: 30, pull: 9 }, { kind: "picket", hull: 30, pull: 4 }], on: { a0: "f1" } });
+  expect(does(pickets, "move:a0:f2")).toBe("Lets go of the Picket. Catches this one.");
+  // A ship it had not caught is not said to come free.
+  const loose = board({ ...FULL, on: { a0: "f2" } });
+  expect(does(loose, "move:a0:w1")).toMatch(/^Lets go of the Bailiff\. /);
+  // Nor one that another hand still has.
+  const two = board({ ...FULL, hand: ["palm:5", "palm:5"], on: { a0: "f1", a1: "f1" } });
+  expect(does(two, "move:a0:f2")).toBe("Lets go of the Picket. Holds: 5 of 9.");
+});
+
+test("where a full hand can throw what it holds, it throws, and it goes over to all else", () => {
+  const s = board({ ...FULL, on: { a0: "c0" } }), goals = (id: string): string[] => taken(mid(s), moves(s), id).moves.map((m) => `${m.verb}:${m.to}`);
+  for (const id of ["a0", "c0"]) for (const ship of ["f1", "f2"]) expect(goals(id).filter((x) => x.endsWith(`:${ship}`)), id).toEqual([`throw:${ship}`]);
+  expect(goals("a0")).toContain("move:w1");
+  // The container itself is pulled to be put or thrown.
+  expect(goals("c0").some((x) => x.startsWith("move:"))).toBe(false);
+});
+
+test("a wound, and a ship that is not caught, go nowhere themselves: pulled, it is the hand on them that goes over", () => {
+  const s = board({ ...FULL, on: { a0: "w1", a1: "f2" } }), wound = taken(mid(s), moves(s), "w1"), ship = taken(mid(s), moves(s), "f2");
+  expect([wound.id, wound.moves.find((m) => m.to === "f1")?.key]).toEqual(["a0", "move:a0:f1"]);
+  expect(ship.moves.find((m) => m.to === "w1")?.key).toBe("move:a1:w1");
+  // A ship brought to a ship is meant to be thrown, and is told why not.
+  expect(ship.moves.some((m) => m.to === "f1")).toBe(false);
+  expect(rules.refuses(mid(s), "f2", "f1")?.text).toBe("Catch it first. Then it can be thrown.");
+});
+
+test("what would be out of reach once the hand has let go is refused before, and says so", () => {
+  const s = board({ hand: ["palm:4"], foes: [{ kind: "wrecker", acts: [], pull: 4 }, { kind: "tagalong", acts: [] }], on: { a0: "f1" }, turn: 3 });
+  expect(moves(s).some((m) => m.key === "move:a0:f2")).toBe(false);
+  expect(rules.refuses(mid(s), "a0", "f2")).toEqual({ text: "Once this hand lets go of the Wrecker, that one is out of reach.", light: ["f1"] });
 });
 
 test("a hand that springs up in a turn comes at the end, and no other moves; without room they draw together", () => {
@@ -125,13 +185,35 @@ test("a turn that begins with a caught ship or with full hands says what they ar
   const alone = tamed({ hand: ["palm:5"], foes: [{ kind: "picket", caught: true }], on: { a0: "f1" }, turn: 2 }) as unknown as Fight;
   expect(line(alone, rules, null)?.what).not.toBe("fling");
   learnt("fling");
-  expect(line(f, rules, null)).toEqual({ what: "full", at: "end", text: "Every hand is holding. They work again as the turn ends, and each is 1 weaker after." });
+  expect(line(f, rules, null)).toEqual({ what: "full", at: "end", text: "Every hand is holding. They work again as the turn ends, and each is 1 weaker after. To hold something else, pull a hand to it." });
+  // And one can.
+  expect(keys(K, s)).toContain("move:a1:f1");
   // They do what it says: both ships lose hull, and each hand that still holds has 1 less.
   const after = step(K, s, "end"), lost = (after.events as readonly Ev[]).filter((e) => e.t === "hurt").map((e) => e.id);
   expect(new Set(lost)).toEqual(new Set(["f1", "f2"]));
   expect(after.state.arms.filter((a) => a.id === "a1" || a.id === "a2").map((a) => a.grip)).toEqual([4, 4]);
   learnt("full");
   expect(line(f, rules, null)).toBe(null);
+  // That line has said it: it is not said again.
+  expect(known("holds")).toBe(true);
+});
+
+test("that a full hand can go over to something else is said once, when no empty one is left to act", async () => {
+  vi.resetModules();
+  const { line, learnt, known } = await import("../client/fight/teach.ts");
+  for (const what of ["caught", "slips", "half", "box", "scrape", "fling", "wound", "wound2", "wound3", "cover", "cover2", "cover3", "front", "idle"]) learnt(what);
+  const s = board({ hand: ["palm:3", "palm:5", "palm:5"], foes: [{ kind: "picket", hull: 90, pull: 20, acts: [] }], crates: 2, on: { a0: "f1", a1: "f1" }, turn: 2 }), said = (x: State) => line(mid(x), rules, null);
+  // One is empty: that one is for it.
+  expect(said(s)).toBe(null);
+  const full = step(K, s, "grab:a2:f1").state;
+  expect(said(full)).toEqual({ what: "holds", at: "a1", text: "This hand can still let go and hold something else: pull it there." });
+  expect(keys(K, full)).toContain("move:a1:c1");
+  // Not in the first turn, and not of a hand that has nothing to go to.
+  expect(said({ ...full, turn: 1 })).toBe(null);
+  expect(said({ ...full, things: [] })).toBe(null);
+  learnt("holds");
+  expect(said(full)).toBe(null);
+  expect(known("full")).toBe(false);
 });
 
 test("where a shot comes to an open rib, a container is said to stop it: until one has, again when she has lost blood", () => {
@@ -317,8 +399,8 @@ test("Cold Hands say that they can't throw, on the card and to whoever tries", (
 });
 
 test("a hand on a ship brought to a wound is told of the hand, and which one can go there", () => {
-  // Player seven (2026-12-22) was told how to catch the ship.
-  const at = (hand: string[]) => board({ hand, foes: ["picket"], wounds: { 3: 9 }, on: { a0: "f1" }, turn: 2 }) as unknown as Fight;
+  // Player seven (2026-12-22) was told how to catch the ship. A hand that has had its act this turn: any other goes there itself.
+  const at = (hand: string[]) => step(K, board({ hand, foes: ["picket"], wounds: { 3: 9 }, turn: 2 }), "grab:a0:f1").state as unknown as Fight;
   expect(rules.refuses(at(["palm", "seam"]), "f1", "w3")).toEqual({ text: "That hand is busy with the ship. Use an empty one.", light: ["a1"] });
   expect(rules.refuses(at(["palm"]), "f1", "w3")?.text).toBe("That hand is busy with the ship, and no other is free.");
 });

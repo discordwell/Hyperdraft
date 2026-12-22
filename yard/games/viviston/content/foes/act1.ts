@@ -79,7 +79,7 @@ export const bumboat = foe({
 /** Which wreck do you want enough to hold now? */
 export const wrecker = foe({
   act: 1, hull: 36, pull: 7, wreck: 7, parts: CARRIES.wrecker, n: { first: 5, hit: 6, more: 3 },
-  text: "Takes a loose wreck instead of firing. Each one makes its shot {more} larger.",
+  text: "Takes a loose wreck instead of firing. Each one makes its shot {more:hits} larger.",
   plan: (f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: (turn === 1 ? n.first : n.hit) + n.more * f.has.length }],
   on: {
     look: (c, f) => {

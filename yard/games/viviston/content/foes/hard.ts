@@ -165,7 +165,7 @@ export const lightsOutAtNine = foe({
 /** What can you finish in two turns? */
 export const wipeYourFeet = foe({
   act: 3, hull: 154, pull: 26, wreck: 14, parts: CARRIES.wipeYourFeet, frees: "colin", n: { first: 13, big: 19, small: 11, more: 4, graze: 3 },
-  text: "Caught or not, it scrapes us for {graze} a turn, and every second turn tidies up: every hand lets go, and our containers go back. Each hand that did makes its next shot {more} larger.",
+  text: "Caught or not, it scrapes us for {graze} a turn, and every second turn tidies up: every hand lets go, and our containers go back. Each hand that did makes its next shot {more:hits} larger.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn % 2 === 0) return [shot(n.small), { t: "tidy", always: true }, graze(n.graze)];
