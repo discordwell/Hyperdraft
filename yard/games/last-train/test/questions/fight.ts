@@ -714,11 +714,16 @@ export const PROOFS: Proofs = {
   // ---- the aim -------------------------------------------------------------------------------------------------------------
   "aim-who": {
     says: "fact",
-    shows: "A Headbutt carriage hits the Rustler on a carriage and not the Heeler beside the train, the model ahead and not the Town beside it, and the first of two Heelers. With a foe of each kind at once: the one on a carriage, the one ahead, the first alongside.",
+    shows: "A Headbutt carriage hits the Rustler on a carriage and not the Heeler beside the train, the model ahead and not the Town beside it, and the first of two Heelers. With no carriage under the Rustler, it hits the Heeler. With a foe of each kind at once: the one on a carriage, the one ahead, the first alongside.",
     plays: [
       {
         setup: fightOf("a1_rustlers", RUSTLERS, [c("Head", "headbutt"), ...cinders(1), ...spare(8)]),
         script: [end("{Head}@1,{Ash1}@2"), now(foeHp("Heeler", healthOf("heeler") - BUTT), foeHp("Rustler", healthOf("rustler") - BUTT))],
+      },
+      {
+        // The Rustler with no carriage under him: the Heeler beside the train is hit first (his nip takes the Cinder).
+        setup: fightOf("a1_rustlers", RUSTLERS, [...spare(5), c("Head", "headbutt"), ...cinders(1), ...spare(8, 6)]),
+        script: [end(), end("{Head}@1,{Ash1}@2"), now(foeHp("Heeler", healthOf("heeler") - 2 * BUTT), foeHp("Rustler", healthOf("rustler")))],
       },
       { setup: fightOf("a2_town", MODELS, [c("Head", "headbutt"), ...spare(9)]), script: [end("{Head}@1"), now(foeHp("Town", healthOf("company_town") - BUTT), foeHp("Model1", FIRST_MODEL - BUTT))] },
       { setup: fightOf("a1_heelers", HEELERS, [c("Head", "headbutt"), ...spare(9)]), script: [end("{Head}@1"), now(foeHp("HeelerA", healthOf("heeler") - 2 * BUTT), foeHp("HeelerB", healthOf("heeler")))] },
@@ -922,15 +927,15 @@ export const PROOFS: Proofs = {
     ],
   },
   "berth-loose": {
-    says: "no",
-    shows: `The Berth's Headbutt is knocked loose on turn 1. Drawn again, it stays in the hand, and costs ${KINDS.headbutt.cost[0]} to lay. The next fight starts with it coupled.`,
+    says: "fact",
+    shows: `The Berth's Headbutt is knocked loose on turn 1. Drawn again, it stays in the hand, and costs ${KINDS.headbutt.cost[0]} to lay. The fight won, the next one starts with it coupled.`,
     plays: [
       {
         setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(4)], berthOn("berth_1", 1)),
         script: [
           now(car(1, "headbutt")),
           end(),
-          now(car(1, null), canPlay("Head", true)),
+          now(car(1, null), canPlay("Head", true), can("{Head}@1", true)),
           play("Spare1"),
           play("Spare2"),
           play("Spare3"),
@@ -939,10 +944,11 @@ export const PROOFS: Proofs = {
       },
     ],
     run: () => {
-      const s = buildExampleState(game, fightOf("a1_gate", BULL, [c("Head", "headbutt"), ...many("More", "headbutt", 5), ...spare(4)], berthOn("berth_1", 1)));
-      const next = stopAt(winFight(s).state, "fight");
-      expect(next.screen.screen).toBe("encounter");
-      expect(fightTrain(next).cars).toEqual({ "1": 1 });
+      const s = buildExampleState(game, fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(4)], berthOn("berth_1", 1)));
+      expect(fightTrain(s).cars).toEqual({ "1": 1 });
+      const lost = take(s, "endTurn:").state;
+      expect(fightTrain(lost).cars).toEqual({});
+      expect(fightTrain(stopAt(winFight(lost).state, "fight")).cars).toEqual({ "1": 1 });
     },
   },
   "berth-sold": {
