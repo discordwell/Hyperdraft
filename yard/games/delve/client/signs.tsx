@@ -23,7 +23,7 @@ import { blockAt, cellAt, foeNameIn, foesDid, foeNamed, pageObs, rosterOf } from
  * Crawler over one, a pick laid in one, a Hound's head over one, a shield over a run of them, a stone left on one, and
  * the one a Fieldstone faces, and the one a Great Digger has cracked.
  */
-type Now = "lit" | "hangs" | "laid-pick" | "waits" | "covers" | "lies" | "faces" | "cracked";
+type Now = "lit" | "hangs" | "laid-pick" | "digs-under" | "waits" | "covers" | "lies" | "faces" | "cracked";
 /** The kinds the page draws: what a foe is doing now, and what it will do. */
 export type SignKind = FoeSign["kind"] | Now;
 /** One mark on something of hers: a foe's own sign, or what it is doing already. `away`: on a light the page does not show yet, one a foe still has. */
@@ -39,6 +39,7 @@ export const signsNow = (course: Pick<CourseView, "foes"> & { readonly blocks: r
   ...course.foes.flatMap((f): readonly Sign[] => {
     const kind = f.ask === undefined ? undefined : NOW[f.ask];
     if (kind === undefined) return [];
+    if (kind === "laid-pick" && typeof f.mines === "number" && f.at !== undefined) return [{ foe: f.uid, kind: "digs-under", on: { block: f.at } }];
     if (kind === "covers") return f.from === undefined || f.to === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.from, to: f.to } }];
     return f.at === undefined ? [] : [{ foe: f.uid, kind, on: { block: f.at }, ...(f.n === undefined ? {} : { n: f.n }) }];
   }),
@@ -47,7 +48,7 @@ const NOBODY = -1;
 
 const sameThing = (a: Sign["on"], b: Sign["on"]): boolean => JSON.stringify(a) === JSON.stringify(b);
 /** What a foe is doing that its own sign says with its number: the pick laid in a block, once the Work will fire it. */
-const SAID_BY: { readonly [K in Now]?: FoeSign["kind"] } = { "laid-pick": "pick", waits: "bite", lit: "spear", lies: "breaks", faces: "rolls", cracked: "bursts" };
+const SAID_BY: { readonly [K in Now]?: FoeSign["kind"] } = { "laid-pick": "pick", "digs-under": "pick", waits: "bite", lit: "spear", lies: "breaks", faces: "rolls", cracked: "bursts" };
 /** Whether `x` says `s` too: a card spent on a stone says that the stone breaks. */
 const saidBy = (s: Sign, x: Sign): boolean => (x.kind === SAID_BY[s.kind as Now] && (x.foe === s.foe || s.foe === NOBODY)) || (s.kind === "breaks" && x.kind === "breaks" && "block" in s.on && "card" in x.on);
 /** Whether `x` says `s` of the same thing. A rock rolls down the block it faces, whatever of hers it rolls into there. */
@@ -144,6 +145,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   splits: { as: "tag", glyph: "stuck", title: "Splits", rank: 69, good: true },
   throws: { as: "tag", glyph: "thrown", title: "Thrown down", rank: 66 },
   gnaws: { as: "tag", glyph: "jaws", title: "Brought down", rank: 66 },
+  // The pick's number stands on the block: this says why the wall there is no help.
+  past: { as: "tag", glyph: "broken", title: "Dug under", rank: 41 },
   bursts: { as: "ground", glyph: "broken", title: "Comes up here", rank: 28 },
   cracked: { as: "ground", glyph: "broken", title: "Cracked", rank: 28 },
   // On the card laid there: a Cairn on that block has one Work, and only this says so in time.
@@ -169,6 +172,7 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   stone: { as: "ground", glyph: "boulder", title: "Stone", rank: 45 },
   frost: { as: "ground", glyph: "frozen", title: "Will freeze", rank: 44 },
   "laid-pick": { as: "ground", glyph: "foe-pick", title: "Pick", rank: 25 },
+  "digs-under": { as: "ground", glyph: "foe-pick", title: "Pick", rank: 25 },
   waits: { as: "ground", glyph: "jaws", title: "Waits", rank: 24 },
   faces: { as: "tag", glyph: "rolls", title: "Faces this block", rank: 23 },
   hangs: { as: "ground", glyph: "crawler", title: "Hangs here", rank: 22 },
@@ -241,6 +245,7 @@ const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   lit: (foe) => `A card laid here draws ${foe}'s spear once it has fired.`,
   hangs: (foe) => `${foe} hangs over this block. Only a card under it reaches it, or one that hits every foe.`,
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
+  "digs-under": (foe) => `${foe}'s pick lies under this wall. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,
   faces: (foe) => `${foe} faces this block. It won't roll this turn.`,
   covers: (foe) => `${foe}'s shield is over this block. Nothing here does anything but dig.`,

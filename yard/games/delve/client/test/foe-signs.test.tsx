@@ -106,6 +106,27 @@ describe("a move that her row changes", () => {
   });
 });
 
+// 2026-12-22, asked for Act 3's rooms that cost nothing: what a foe does there is "shown on the block or the foe before Work".
+describe("the King's Miner's pick under her wall, on the page before Work", () => {
+  const miner = (turn: number) => laid([{ key: "household" }], [null, { stands: { kind: "wall", tier: 4, health: 40 } }], { len: 6, before: (es, c) => { es.enc.turn = turn; Object.assign(c, { place: "hall" }); } });
+
+  it("has its number on the wall's block and says why the wall is no help", () => {
+    const s = miner(2);
+    for (const box of ["desk", "phone"] as const) for (const say of ['data-sign="pick" data-sign-n="18"', "His pick is under your Drystone Wall, which does not meet it."]) expect(render(s, box), box).toContain(say);
+    expect(signsListed(engine.observe(s).turn!.after.signs, { foe: () => "The Miner", thing: () => "your wall" }).map((x) => [x.title, x.line])).toEqual([
+      ["Dug under", "The Miner's pick comes up from under your wall, which does not meet it."],
+      ["Pick", "The Miner's pick fires on block 2 for 18."],
+    ]);
+  });
+
+  it("is said on his plate the turn before", () => {
+    for (const box of ["desk", "phone"] as const) {
+      expect(render(miner(1), box), box).toContain("Next turn he digs under");
+      expect(render(miner(3), box), box).not.toContain("Next turn he digs under");
+    }
+  });
+});
+
 describe("the harder foes of the caves on the page", () => {
   it("the Foreman's blows change with the cards laid", () => {
     const blows = (n: number) => laid([{ key: "foreman", move: "Sweep" }], Array.from({ length: n }, () => "brace" as const));
