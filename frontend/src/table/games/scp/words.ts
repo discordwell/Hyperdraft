@@ -39,6 +39,7 @@ export const SAYS = {
   strength: 'Its strength. Power breaks it, and every money paid adds 1 to the power.',
   risk: (n: number) => `What a lie would burn now: ${n}.`,
   purse: 'Money for the doors of this break-in only.',
+  suspect: (name: string, need: number, worth: number, hot: boolean) => `${name}. Stolen, it is worth ${worth}. It needs ${need} heat${hot ? ': hot enough here for the guards to lock it up.' : '.'}`,
 };
 
 /** A card you do not know: what it can be is all there is to say. */
@@ -147,6 +148,12 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
     case 'way': return { kind: 'way', card: b.card, by_crew: b.by, source: null, lasts: 2.4, sound: 'play', says: `${name(b.by) ?? 'The crew'} gets past ${name(b.card) ?? 'the door'}` };
     case 'take': return { kind: 'take', card: b.card, n, lasts: 1.6, sound: 'hit', says: `Walks on through ${name(b.card) ?? 'the door'}` };
     case 'open': return opened(b, step, board);
+    case 'back': { // the guards see what their curtain has done; at the last door only the thieves' doubt can have turned them back
+      const cell = board.cells[place - 1], card = cell?.card ? board.cards[cell.card] : undefined;
+      if (sideOf(board, 'guards') !== 'you' || !known(card)) return null;
+      const lie = card.kind !== 'monster', tape = board.run?.door !== null ? 'They turn back' : lie ? 'They believed it' : 'They let it lie';
+      return { kind: 'back', place: b.place, tape, lasts: 2.2, sound: 'block', set: { run: null }, says: null }; // written on the curtain (`Room`)
+    }
     case 'lock': return {
       kind: 'reveal', shows: b.card as string, outcome: 'locked', sound: 'block', place: b.place as string, n: Number(b.worth), burned: [],
       says: `${name(b.card)} is locked up: ${b.worth}`,

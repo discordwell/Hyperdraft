@@ -5,7 +5,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { BoardProps } from '../../module';
 import type { Who } from '../../types';
-import { Controls, Hand, Pile, Place, Stat, Thing, usePlay } from '../../kit';
+import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import { Bit, Bits, Picture, Sign } from './art';
 import { meets } from './beats';
 import { MOBS, STUFFS, known, type Mats, type McBoard, type McCard, type Side } from './board';
@@ -237,6 +237,9 @@ function Life({ who, side }: { who: Who; side: Side }) {
   );
 }
 
+/** So many cards a phone shows side by side. */
+const SEEN = 5;
+
 /**
  * More cards than fit lie on a strip that a finger pushes along; up out of it, a card is taken as anywhere else. The frame
  * would read the same finger as looking through the hand, so once it slides the frame is told that this touch is over.
@@ -245,10 +248,11 @@ function Slide({ on, cards, children }: { on: boolean; cards: number; children: 
   const box = useRef<HTMLDivElement>(null);
   const x = useRef(0);
   const had = useRef(cards);
-  const put = (to: number) => {
+  const put = (to: number, rests = true) => {
     const el = box.current!;
     const least = Math.min(0, el.clientWidth - (el.firstElementChild as HTMLElement).offsetWidth);
-    x.current = Math.max(least, Math.min(0, to));
+    const step = -least / Math.max(1, cards - SEEN);
+    x.current = Math.max(least, Math.min(0, rests && step ? Math.round(to / step) * step : to));
     el.style.setProperty('--slide', `${x.current}px`);
     el.toggleAttribute('data-before', x.current < -1);
     el.toggleAttribute('data-after', x.current > least + 1);
@@ -256,6 +260,8 @@ function Slide({ on, cards, children }: { on: boolean; cards: number; children: 
   useLayoutEffect(() => {
     put(on ? (cards > had.current ? -1e4 : x.current) : 0); // a card just drawn is brought into sight
     had.current = cards;
+    const card = box.current!.querySelector<HTMLElement>('.t-hand-gauge')!.offsetWidth;
+    box.current!.toggleAttribute('data-crowded', box.current!.clientWidth - card < .75 * card * (Math.min(cards, on ? SEEN : cards) - 1)); // little of each is left free
   });
   useEffect(() => {
     const el = box.current;
@@ -276,7 +282,7 @@ function Slide({ on, cards, children }: { on: boolean; cards: number; children: 
       from.speed = (e.clientX - from.last) / Math.max(1, e.timeStamp - from.t);
       from.last = e.clientX;
       from.t = e.timeStamp;
-      put(from.at + dx);
+      put(from.at + dx, false);
     };
     const up = () => {
       if (from?.slides) { delete el.dataset.sliding; put(x.current + from.speed * 180); }
@@ -293,8 +299,8 @@ function Slide({ on, cards, children }: { on: boolean; cards: number; children: 
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     return () => { el.removeEventListener('focusin', show); el.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
-  }, [on]);
-  return <div ref={box} className="mc-slide" style={{ '--cards': cards } as CSSProperties}>{children}</div>;
+  }, [on, cards]);
+  return <div ref={box} className="mc-slide" style={{ '--cards': cards, '--seen': SEEN } as CSSProperties}>{children}</div>;
 }
 
 const CRAFTS = [['torch', 'Torch'], ['wall', 'Wall'], ['sword', 'Iron Sword']] as const;
@@ -383,7 +389,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
   return useMemo(() => {
     const out: Mark[] = [];
     const { L } = places;
-    const corners = (at: P3, rx: number, rz: number, col: number[], a = 0.8) => out.push({ kind: 2, at: [at[0], at[1] + 0.035, at[2]], ux: [rx, 0, 0], uy: [0, 0, -rz], col, a });
+    const corners = (at: P3, rx: number, rz: number, col: number[], a = 0.8, kind: 2 | 5 = 2) => out.push({ kind, at: [at[0], at[1] + 0.035, at[2]], ux: [rx, 0, 0], uy: [0, 0, -rz], col, a });
     const where = (id: string): P3 | null => {
       for (const who of SIDES) {
         const side = board[who];
@@ -425,7 +431,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       else if (/^place:torch/.test(spot)) corners(places.torch(n), 0.34 * grown, 0.34 * grown, RED, a);
       else if (/^place:sq/.test(spot)) corners(places.square('you', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
       else if (/^place:foe/.test(spot)) corners(places.square('foe', n), tile * 0.96 * grown, (L.W[n % 3] / 32) * 0.92 * grown, SKY, a);
-      else if (/^place:lane/.test(spot)) corners(L.spot(n, (places.phone ? 24 : 36) / L.lane, 0.52), (places.phone ? 0.75 : 1.25) * (on ? 1.05 : 1), (L.W[n] / 32) * 0.86, SKY, on ? 1.5 : 1);
+      else if (/^place:lane/.test(spot)) corners(L.spot(n, (places.phone ? 20 : 36) / L.lane, 0.52), (places.phone ? 1.1 : 1.25) * (on ? 1.05 : 1), (L.W[n] / 32) * 0.86, SKY, on ? 1.4 : 0.9, 5); // a crowd stands on it: the ground itself is lit
     }
     // the way a blow goes, down the lane to what it reaches first
     if (aimed && /strike|hit/.test(aimed.kind) && aim) {
@@ -445,7 +451,7 @@ function useMarks(board: McBoard, places: Places): Mark[] {
       const lane = n < 0 ? null : board.lanes[n];
       const raiders = lane && !lane.you.mobs.some((k) => board.cards[k]?.guards) ? rowOf(board, places, 'foe', n).mobs : [];
       if (raiders.length) {
-        const [mx, my] = places.out('you', n, aimed.kind === 'mine');
+        const [mx, my] = places.out('you', n, aimed.kind === 'mine', board.lanes[n].you.mobs.length);
         const z = L.spot(n, 0.5, places.phone ? 0.5 : 0.3)[2];
         const from = Math.min(...raiders.map((m) => m.at[0]));
         for (let x = from - 0.5; x > mx + 0.5; x -= 0.42) out.push({ kind: 3, at: [x, my + 0.045, z], ux: [-0.2, 0, 0], uy: [0, 0, 0.2], col: RED, a: 0.7 });
@@ -530,6 +536,7 @@ export function World({ board }: BoardProps<McBoard>) {
   const [ready, setReady] = useState(false);
   const [standing, setStanding] = useState(false);
   const places = useMemo(() => placesOf(...size), [size]);
+  const world = useCanvasKey(canvas);
 
   useLayoutEffect(() => {
     const box = own.current!;
@@ -546,9 +553,9 @@ export function World({ board }: BoardProps<McBoard>) {
     made.onReady = () => setReady(true);
     if (!made.works) setStanding(true);
     setStage(made);
-    return () => made.close();
+    return () => { setReady(false); made.close(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [world]);
 
   const { seen, light, ghosts } = useScene(board);
   const { decks } = table.page ?? {};
@@ -589,7 +596,7 @@ export function World({ board }: BoardProps<McBoard>) {
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" src={`/minecraft/land${places.phone ? '-phone' : ''}.webp`} style={places.painted} alt="" draggable={false} />
-      <canvas ref={canvas} className="mc-world" aria-hidden />
+      <canvas key={world} ref={canvas} className="mc-world" aria-hidden />
       <canvas ref={fog} className="mc-banks" aria-hidden />
       <div className="mc-over-world">
         {SQUARES.map((q) => <Square key={q} who="you" q={q} board={seen} places={places} />)}
