@@ -200,7 +200,9 @@ function checkPlay(seen: Observation, card: HandCardView, play: LegalAction, sta
   // Double Shift said that this card happens twice; the card says what it does once.
   if (state.screen.screen === "encounter" && state.screen.enc.turnState.nextPlayTwice === true) return [];
   const target = play.action.target;
-  const { expects, unchecked } = promisesOf(card);
+  // Aimed at him, the card reads what it does to him where that is not its text (core `HandCardView.against`).
+  const said = card.against?.find((a) => a.target === target)?.text ?? card.text;
+  const { expects, unchecked } = promisesOf({ ...card, text: said });
   const { events, started, after } = playTagged(state, card.uid, target, r);
   const def = game.content.cards[card.card]!;
   const printed = new Set<Op>(def.type === "junk" ? [] : opsIn((card.upgraded ? def.upgraded : def.base).effect));
@@ -209,7 +211,7 @@ function checkPlay(seen: Observation, card: HandCardView, play: LegalAction, sta
   // The card's own events: its operations', and those outside any operation (its start, its end, a choice answered).
   const mine = events.filter((t) => t.by === null || (t.by.src === "card" && t.by.card === card.uid));
   const bad: string[] = [];
-  const say = (what: string) => bad.push(`${card.name}${card.upgraded ? "+" : ""} "${card.text}" (paired ${card.paired}, target ${target ?? "-"}): ${what}`);
+  const say = (what: string) => bad.push(`${card.name}${card.upgraded ? "+" : ""} "${said}" (paired ${card.paired}, target ${target ?? "-"}): ${what}`);
   const of = <K extends GameEvent["e"]>(e: K) => mine.filter((t): t is Tagged & { e: Extract<GameEvent, { e: K }> } => t.e.e === e);
   const kinds = new Set(expects.map((x) => x.kind));
   for (const kind of kinds) {

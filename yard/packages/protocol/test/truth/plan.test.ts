@@ -186,7 +186,8 @@ describe("the plan after a staged spend is what ending the turn with it does", (
             told++;
             const came: string[] = [];
             // The wave's own arrivals: the ones beside its waveIn, not a Scene's summon that follows in a block of its own.
-            for (let k = w + 1; events[k]?.parent === events[w]!.parent && (events[k]!.e.e === "arrived" || events[k]!.e.e === "intent"); k++) {
+            // What meets them as they come (the Duchess bites each) lies between them.
+            for (let k = w + 1; events[k]?.parent === events[w]!.parent && events[k]!.e.e !== "waveIn"; k++) {
               if (events[k]!.e.e === "arrived") came.push((events[k]!.e as { def: string }).def);
             }
             if (sorted(came) === sorted(said)) continue;
