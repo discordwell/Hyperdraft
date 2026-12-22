@@ -303,12 +303,12 @@ describe("rule 180's Tier 0 check: no enemy turn starts on an empty board in a c
     const bare: CaseDef = { ...sal, id: "t_bare_elite" as CaseId, enemies: [{ enemy: sal.enemies[0]!.enemy, cast: null, ownStep: null }], waves: [] };
     const game = { ...noir, content: { ...noir.content, cases: { ...noir.content.cases, ...indexById([bare]) } } };
     let s = encounterState(game, setup("t_bare_elite"), 1);
-    for (let i = 0; i < 2; i++) {
+    while (enc(s).enemies.length > 0) {
       const r = step(game, s, { t: "play", card: enc(s).piles.hand[0]!.uid, target: enc(s).enemies[0]!.uid });
       if (!r.ok) throw new Error("rejected");
       s = r.state;
     }
-    expect(enc(s).enemies).toEqual([]);
+    expect(enc(s).turn).toBe(1);
     const end = observe(game, s).legal.find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 0)!;
     expect(() => tier0Step(game, s, end, false)).toThrow(InvariantError);
   });
