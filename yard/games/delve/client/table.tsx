@@ -1336,6 +1336,18 @@ const GIVES_GUARD: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>(["guard
 export type LaidCounts = Counted & { readonly times?: number };
 
 /**
+ * The hits a wall deals in the Work as laid, in words: a wall hits only while a Fold stands, for the health it gains, and
+ * no word of its own says so. Empty for a wall that deals none, and for any other card. (The owner's fresh player,
+ * 2026-12-22: under Raise the Fold a laid Drystone Wall's face showed a hit of 5 its words never spoke of.)
+ */
+export function wallHits(o: DelveObs, uid: number): string {
+  const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
+  const dealt = o.turn?.dealt[uid] ?? [];
+  if (c === undefined || dealt.length === 0 || cardData(playedGame(o.inner), c.card)?.wall === undefined) return "";
+  return ` In this Work it hits for ${dealt.map((d) => d.amount).join(" and ")}, for the health it gains.`;
+}
+
+/**
  * A wall's numbers on its face (2.5; A3 r1 S16): its health, or `per` for each of a count (Tailings Heap), and its gain
  * a fire; the status a foe that hits it gains (Gate Hurdle); Guard at each gain (Rampart).
  */
@@ -1447,6 +1459,10 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   // A3 r1 (the integrator, P-counts's join): what a card counts as (a Cairn, two, a footing for the cards to its right).
   const field = fieldLine(data, own);
   if (field !== "") parts.push(field);
+  // The noise a spike makes at each fire (words.ts `ringText`), as an op that makes noise shows it: Raise the Fold's
+  // words said "Noise 1" and its face nothing (the owner's fresh player, 2026-12-22). Last, clear of the spike's own mark,
+  // where a number is what it grows by. Struck Lode's is its ore's.
+  if (data.kind === "spike" && data.spike !== undefined && data.spike.ring !== "ore") parts.push(opLine({ op: "noise", n: 1 }, tier, t));
   if (data.digs !== undefined) parts.push(`${g("seam")}${data.digs * digAt(t, tier)}`);
   if (data.usedUp === true) parts.push(g("exhausted"));
   return parts.map(held).join(" ");

@@ -6,12 +6,18 @@
 import { useSyncExternalStore } from "react";
 import type { CardFace } from "../game.ts";
 import { Card } from "./card/Card.tsx";
-import type { DragStore } from "./drag.ts";
-import { BACK_MS, drags } from "./drag.ts";
+import type { DragState, DragStore } from "./drag.ts";
+import { BACK_MS, drags, refit } from "./drag.ts";
 
-export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly store?: DragStore }) {
+/**
+ * `sizeAt`: the size a held card takes over a place that is not its own size (a board's slot smaller than a hand card),
+ * so it covers no more than its place; null where it keeps the size it was lifted at.
+ */
+export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => { readonly w: number; readonly h: number } | null; readonly store?: DragStore }) {
   const store = props.store ?? drags;
-  const s = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const held = useSyncExternalStore(store.subscribe, store.get, store.get);
+  const size = held === null ? null : (props.sizeAt?.(held) ?? null);
+  const s = held === null || size === null ? held : refit(held, size, held);
   const back = useSyncExternalStore(store.subscribe, store.getBack, store.getBack);
   const face = s === null ? null : props.faceOf(s.uid);
   const backFace = back === null ? null : props.faceOf(back.uid);

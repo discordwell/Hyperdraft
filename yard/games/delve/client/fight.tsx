@@ -49,7 +49,7 @@ import { wholeSentence } from "./turn.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
-import { EDGE, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE } from "./table.tsx";
+import { EDGE, cellAt, HAND_WIDEST, HAND_WORDS, JUST_IN_LINE, LINE_GAP, VILLAIN, chipHeight, chipNamePx, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foeNameIn, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, letGo, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -641,8 +641,21 @@ export function openingRoom(l: FightLayout): Rect {
   return { x: left, y: top, w: right - left, h: bottom - top };
 }
 
-/** The opening's box in its room, centred, and the size its title is set at: the largest that fits, up to 40. */
-export function openingBox(l: FightLayout, o: Pick<Opening, "over" | "title">): Rect & { readonly px: number } {
+/** The height a stage's line may take at the foot of the opening's room: its speaker and three lines of a caption, its longest in a gap between figures. */
+const LINE_H = 120;
+
+/**
+ * Whether the opening and a stage's line both have their place in the room: the opening at its top, the line at its foot.
+ * Regression (the owner's fresh player at 1728 by 934, 2026-12-22): with the opening in the room's middle, the first
+ * fight's line lay over its title.
+ */
+export const openingShares = (l: FightLayout, o: Pick<Opening, "over" | "title">): boolean => openingRoom(l).h >= openingBox(l, o).h + OPENING_GAP + LINE_H;
+
+/**
+ * The opening's box in its room, and the size its title is set at: the largest that fits, up to 40. Centred, or at the
+ * room's top where a line stands at its foot (`line`, `openingShares`).
+ */
+export function openingBox(l: FightLayout, o: Pick<Opening, "over" | "title">, line = false): Rect & { readonly px: number } {
   const room = openingRoom(l);
   const over = o.over === null ? 0 : OPENING_OVER.px + OPENING_OVER.gap;
   const chars = Math.max(o.title.length, o.over === null ? 0 : (o.over.length * OPENING_OVER.px) / OPENING_PX.most);
@@ -651,7 +664,7 @@ export function openingBox(l: FightLayout, o: Pick<Opening, "over" | "title">): 
   const px = Math.max(OPENING_PX.least, Math.floor(Math.min(OPENING_PX.most, byW, byH)));
   const w = Math.ceil(Math.max(o.title.length * CAP_EM * px, o.over === null ? 0 : o.over.length * CAP_EM * OPENING_OVER.px) + 2 * OPENING_PAD.x);
   const h = Math.ceil(px + over + 2 * OPENING_PAD.y);
-  return { x: Math.round(room.x + (room.w - w) / 2), y: Math.round(room.y + (room.h - h) / 2), w, h, px };
+  return { x: Math.round(room.x + (room.w - w) / 2), y: Math.round(line ? room.y : room.y + (room.h - h) / 2), w, h, px };
 }
 
 /**
@@ -659,7 +672,7 @@ export function openingBox(l: FightLayout, o: Pick<Opening, "over" | "title">): 
  * press, stands where no intent, plate or control is (`openingRoom`), and goes by itself (T7 r3 fixer, 2026-12-09,
  * looker-rules 4, looker-first-timer F10).
  */
-function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout; readonly onGone?: (() => void) | undefined }) {
+function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout; readonly line: boolean; readonly onGone?: (() => void) | undefined }) {
   const [gone, setGone] = useState(false);
   const motion = levelOf(useSnap().shell.settings.motion);
   const ref = useRef<HTMLDivElement>(null);
@@ -675,7 +688,7 @@ function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout
     return () => clearTimeout(t);
   }, []);
   if (gone) return null;
-  const b = openingBox(props.l, props.opening);
+  const b = openingBox(props.l, props.opening, props.line);
   return (
     <div ref={ref} data-opening={props.opening.n} className="col display" style={{ position: "absolute", left: b.x, top: b.y, width: b.w, height: b.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: OPENING_OVER.gap, padding: `${OPENING_PAD.y}px 0`, background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 8, pointerEvents: "none", zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
       {props.opening.over !== null && <span style={{ fontSize: OPENING_OVER.px, lineHeight: 1 }}>{props.opening.over}</span>}
@@ -993,10 +1006,10 @@ function useDropKey(m: Model): ActionKey | null {
   return useSyncExternalStore(drags.subscribe, read, () => null);
 }
 
-/** A hand card dragged is under the pointer: its place in the hand is kept, faint, so the card is seen in one place. */
+/** A hand card dragged is under the pointer: its place in the hand is kept, faint, so the card is seen in one place. A phone's tab writes its own opacity. */
 function LiftedFromHand() {
   const uid = useDragged();
-  return uid === null ? null : <style>{`[data-zone="${ZONE.hand}"] [data-card-uid="${uid}"] { opacity: 0.3; }`}</style>;
+  return uid === null ? null : <style>{`[data-zone="${ZONE.hand}"] [data-card-uid="${uid}"] { opacity: 0.3 !important; }`}</style>;
 }
 
 /**
@@ -1014,6 +1027,20 @@ export function modelIf(m: Model, key: ActionKey | null): Model {
  * The fight's page. No text on it is selected by a drag: a drag that began between two hand cards selected the page's
  * words, and Work and the piles stayed lit until the next click (T7 r1 p1 fixer, 2026-12-09, looker-first-timer F11).
  */
+/** The least a held card is drawn at over a block: its name and its marks read, and on a phone it leaves the hero's forecast in sight. */
+const HELD_LEAST = { w: 84, h: 80 } as const;
+
+/**
+ * A laid card a finger lifts, as it is held: above the finger, which hides none of it and the row none of its cards, at a
+ * size its face reads at, held at the same share of its width as it was taken (`letGo` reads its place from that). `x` is
+ * the finger's.
+ */
+export function overFinger(card: Rect, x: number): Rect {
+  const w = Math.max(card.w, HELD_LEAST.w);
+  const h = Math.max(card.h, HELD_LEAST.h);
+  return { x: x - ((x - card.x) / card.w) * w, y: card.y - h, w, h };
+}
+
 const FIGHT: CSSProperties = { position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" };
 
 /**
@@ -1137,12 +1164,22 @@ export function Fight(props: Props) {
     startDrag({ uid, from, event: e.nativeEvent, card, blocked, away: from !== ZONE.hand, onDrop: (_, over) => dropped({ uid, over, grab, w: card.w }) });
   };
   const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => lifted(uid, ZONE.hand, e, designRect(e.currentTarget));
-  const dragLaid = (uid: number, from: number) => (e: PointerEvent<HTMLElement>) => lifted(uid, ZONE.block(from), e, designRect(e.currentTarget));
+  const dragLaid = (uid: number, from: number) => (e: PointerEvent<HTMLElement>) => {
+    const r = designRect(e.currentTarget);
+    lifted(uid, ZONE.block(from), e, isPhone(l) ? overFinger(r, designPoint(e.clientX, e.clientY).x) : r);
+  };
   // The face a held card is drawn with: over a place, as the row there works it; else as it lay or as the hand has it.
   const heldFace = (uid: number): CardFace | null => {
     const inHand = hand.find((h) => h.uid === uid)?.faced.face ?? null;
     const worked = laidNow.has(uid) || inHand === null ? (rowFace(o, uid)?.face ?? null) : null;
     return worked === null ? inHand : faceFor(worked, names);
+  };
+  // Over a place that takes it, a held card is the size it lies there, so the cards beside it are seen; on a phone, whose
+  // blocks are too small for a face, the least size its name and its marks read at (`HELD_LEAST`).
+  const heldSize = (s: DragState) => {
+    if (dropKey === null || s.over === null) return null;
+    const { w, h } = cellAt(l.course, 0, turn?.widths[s.uid] ?? 1);
+    return { w: Math.max(w, HELD_LEAST.w), h: Math.max(h, HELD_LEAST.h) };
   };
   const pick = (uid: number) => {
     const p = pressCard(turn, m.aim, uid);
@@ -1157,6 +1194,8 @@ export function Fight(props: Props) {
   // The first-time hints are the shell's guide now (client/wiki.tsx `tutorial`, from hints.tsx: the YARD kit's design
   // 2.5): beside what each names, by the player's own act, never drawn here as well.
   const phone = isPhone(l) ? l : null;
+  // Whether the fight's opening stands over its line, each in its place, rather than before it.
+  const shares = phone === null && m.opening !== null && stageLineOf(o) !== null && openingShares(l, m.opening);
   // Each foe's marks on the course, and which plate names each kind of mark (`namedFirst`).
   const hat = o.inner.run.relics.some((r) => r.relic === keepsakeId("hardhat"));
   const marksAll = foes.map((e) => {
@@ -1231,10 +1270,10 @@ export function Fight(props: Props) {
         );
       })}
       <Rim l={l} m={m} noise={noise} after={after} />
-      {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} onGone={phone === null ? undefined : ((n) => () => setOpeningGone(n))(m.opening.n)} />}
-      {/* On a phone the line waits while the opening stands: the stage is too short for both (verify-r1: the boss's
-          opening, "LAST FIGHT", lay under Wren's line). Its time starts once it shows, so it is still read. */}
-      {stageLineOf(o) !== null && lineKeyOf(o) !== (m.linePassed ?? null) && (phone === null || m.opening === null || openingGone === m.opening.n) && <StageLine key={lineKeyOf(o)!} line={stageLineOf(o)!} l={l} figures={[figureBox(hero, figureAspect("hero")), ...foes.map((e) => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))]} />}
+      {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} line={shares} onGone={((n) => () => setOpeningGone(n))(m.opening.n)} />}
+      {/* Where the stage is too short for both, a phone's always, the line waits while the opening stands (verify-r1: the
+          boss's opening, "LAST FIGHT", lay under Wren's line). Its time starts once it shows, so it is still read. */}
+      {stageLineOf(o) !== null && lineKeyOf(o) !== (m.linePassed ?? null) && (m.opening === null || shares || openingGone === m.opening.n) && <StageLine key={lineKeyOf(o)!} line={stageLineOf(o)!} l={l} figures={[figureBox(hero, figureAspect("hero")), ...foes.map((e) => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))]} />}
       </UnderSheet>
       <Course m={m} real={real} l={l} act={act} say={say} hands={{ onDown: turn !== null ? dragLaid : undefined, over: (key) => setPointed(key === null ? null : { key, aim: real.aim, obs: real.obs }) }} />
       {refusal !== null && (
@@ -1285,7 +1324,7 @@ export function Fight(props: Props) {
         </div>
       )}
       <LiftedFromHand />
-      <DragLayer faceOf={heldFace} />
+      <DragLayer faceOf={heldFace} sizeAt={heldSize} />
     </div>
     </SheetRoom.Provider>
   );
