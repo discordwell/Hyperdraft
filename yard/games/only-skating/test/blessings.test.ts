@@ -93,7 +93,7 @@ describe("what a player sees of the gods", () => {
     expect(v.line).toBeNull();
     const said = edit(fixture, s, (es) => void (es.enc.mech![DEBT] as unknown as DebtState).said.push(1));
     expect(viewOf(fixture, said).line).toBe(OWNER_LINE);
-    expect(debtNarrate(viewOf(fixture, s) as unknown as Json, wordsOf(fixture))).toEqual(["You owe the gods a debt: the Carver's.", "The Carver's Bailiff is here for it.", "Awake: Callus.", "Asleep until paid: Frenzy."]);
+    expect(debtNarrate(viewOf(fixture, s) as unknown as Json, wordsOf(fixture))).toEqual(["You owe the gods a debt: the Carver's.", "To pay the Carver: Land 4 spins and one of each other kind in one line.", "The Carver's Bailiff is here for it.", "Awake: Callus.", "Asleep until paid: Frenzy."]);
   });
 
   it("LN264: the owner's line is the story's, to the letter, and the gods say it when a debt goes", () => {

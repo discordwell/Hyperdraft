@@ -228,7 +228,8 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
   // A kind whose pool is the act's cold opens deals the run's own cold open first (ask beast T7-cold-open-plan: the run
   // opened on the plan's deal while `run.coldOpen`, which the profile records and a replay names, said another).
   const opens: readonly CaseId[] = game.content.acts.find((a) => a.act === act)?.coldOpens ?? [];
-  const opening = (pool: readonly CaseId[]) => pool.length > 0 && pool.every((c) => opens.includes(c)) && pool.includes(run.coldOpen);
+  const firstRun = game.content.acts.find((a) => a.act === act)?.firstRun;
+  const opening = (pool: readonly CaseId[]) => pool.length > 0 && pool.every((c) => opens.includes(c)) && (pool.includes(run.coldOpen) || run.coldOpen === firstRun);
   const orders = new Map(
     [...pools].map(([k, pool]) => {
       const order = shuffled(run.seed, rngKeys.mapCases(act, k), pool);

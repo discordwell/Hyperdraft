@@ -187,6 +187,11 @@ const act1: Scene[] = [
   { key: "a1-first-boots", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Boots on the Stair", fight: true,
     opening: say("chaser", "There she goes! Get the bag, lads!"),
     close: shown("The troopers lie in a heap at the foot of the stairs, their sacks still empty.") },
+  // The first fight a new player ever has, in place of the three: two troopers, and a turn before they start.
+  { key: "a1-new-boots", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "New Boots", fight: true,
+    meets: meet(["ranker", "ranker"]),
+    opening: say("ranker", "Hang on! These boots are new!"),
+    close: say("player", "Nice boots.", { when: "over her shoulder" }) },
   { key: "a1-first-shrine", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Wrights at the Bottom", fight: true,
     meets: meet(["priest", "priest"]),
     opening: say("priest", "Those wheels aren't blessed! Bring them to the shrine!"),
@@ -857,6 +862,7 @@ export type PageStop = { readonly stop: "fight" | "hard-fight"; readonly party: 
 
 export const page: Readonly<Record<string, PageStop>> = {
   "a1-first-boots": { stop: "fight", party: "conscripts", spot: "stairs" },
+  "a1-new-boots": { stop: "fight", party: "conscripts", spot: "stairs" },
   "a1-first-shrine": { stop: "fight", party: "priests", spot: "stairs" },
   "a1-first-bell": { stop: "fight", party: "nuns", spot: "stairs" },
   "a1-sacks": { stop: "fight", party: "conscripts", spot: "ledges" },
