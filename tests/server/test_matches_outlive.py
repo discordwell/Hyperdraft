@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import random
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -13,7 +14,7 @@ from fastapi import FastAPI
 
 from src.server.routes import table
 from src.table import store
-from src.table.match import Match, Stale
+from src.table.match import UPDATED, Match, Stale
 from tests.table.test_match import GAMES, begin
 
 
@@ -44,6 +45,24 @@ async def test_what_the_page_was_told_is_there_after_a_restart(site, game):
             break
         page = (await site.get(f"/table/{page['id']}", params={"since": page["last"], "wait": 20}) if page["turn"] == "foe" else
                 await site.post(f"/table/{page['id']}/move", json={"move": rng.choice(possible(page)), "at": page["last"]})).json()
+
+
+def test_a_match_of_before_positions_were_kept_says_that_the_game_was_updated(tmp_path):
+    """Its moves are all there is, and under other cards they lead to another board: Silent Running's did, without a word
+    (2026-12-22)."""
+    match = begin("depths", 4)
+    match.id = "3" * 16
+    match.act(next(a.id for a in match.legal() if not a.disabled_reason))
+    store.save(match, tmp_path)
+    path = tmp_path / f"{match.id}.json"
+    record = json.loads(path.read_text())
+    path.write_text(json.dumps({k: record[k] for k in ("id", "setup", "log", "guest", "faults", "over")}))
+    kept, _ = store.load(match.id, tmp_path)
+    assert [s.label for s in kept.steps] == [*(s.label for s in match.steps), UPDATED]
+    assert kept.board() == match.board() and kept.undo_refusal == match.undo_refusal
+    store.save(kept, tmp_path)
+    again, _ = store.load(match.id, tmp_path)
+    assert [s.label for s in again.steps] == [s.label for s in kept.steps] and again.board() == match.board()
 
 
 @pytest.mark.parametrize("game", GAMES)

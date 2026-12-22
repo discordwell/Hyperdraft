@@ -892,6 +892,12 @@ describe('a match in the page', () => {
     expect(recordOf('small').matches.hard).toMatchObject({ played: 1, lost: 1 });
   });
 
+  it('says over the board that the match goes on under cards that have changed', async () => {
+    first = page([step(0, board()), step(1, board(), { by: null, kind: 'still', label: 'The game was updated' })]);
+    await sit();
+    expect(screen.getByText('The game was updated. Your turn')).toBeInTheDocument();
+  });
+
   it.each([
     [{ ...page([step(0, board())]), id: 'm2' }, 'the new match'],
     [{ game: 'small', run: 'r1' }, 'the draft it belongs to'],
