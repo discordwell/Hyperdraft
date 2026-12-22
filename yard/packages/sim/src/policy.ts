@@ -1907,6 +1907,13 @@ export function workFeatures(game: Game, obs: Observation, does: DeckWork, card:
   return scaled(cardFeatures(game, card.card, false, rates, shares), -1, { ...cardFeatures(game, card.card, true, rates, shares) });
 }
 
+/** How many cards the held relics take out of the deck for a card passed (core `Economy` "passRemoves"). */
+function passOut(game: Game, obs: Observation): number {
+  let n = 0;
+  for (const { relic } of obs.run.relics) for (const s of game.content.relics[relic]?.passives.statics ?? []) if (s.mod === "economy" && s.field === "passRemoves") n = s.set ?? n + (s.delta ?? 0);
+  return n;
+}
+
 /** What a thing of a prize stop is worth (core `PrizeThing`): its card, its gold as money saved, or the best cards of the deck its work would be done to. */
 function thingFeatures(game: Game, obs: Observation, thing: ThingView, p: RunPolicy, rates: PlayRates, shares: Record<Sym, number>): Features {
   if (thing.gives === "gold") return { price: -thing.n / 100 };
@@ -1943,7 +1950,12 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
         const choice = screen.choice;
         return obs.legal.flatMap((legal) => {
           const a = legal.action;
-          if (a.t === "skipCard") return [{ legal, x: passFeatures(choice.pass, obs.run.maxHp) }];
+          if (a.t === "skipCard") {
+            // A held relic may take cards out for a card passed (core `Economy` "passRemoves").
+            const out = passOut(game, obs);
+            const x = passFeatures(choice.pass, obs.run.maxHp);
+            return [{ legal, x: out === 0 ? x : scaled(thingFeatures(game, obs, { gives: "deck", does: "remove", n: out }, p, rates, shares), 1, x) }];
+          }
           if (a.t === "mech") return [{ legal, x: {} }];
           if (a.t !== "takeCard") return [];
           const got = facesTaken(obs, a.card);
