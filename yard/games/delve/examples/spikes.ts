@@ -152,15 +152,15 @@ const BURST_ORE: ModuleExample = {
   id: "burst-ore",
   title: "Each ore adds more to Burst the Vein than the one before: it hits for 6 with two ore, and for 20 with four",
   teaches: [],
-  setup: { ...base, case: fightId(4), deck: [card("Burst", "burst"), card("Shake", "shake"), card("Pick", "pick")], shuffles: [], picks: [], enemies: { Bear: 1 } },
+  setup: { ...STILL, deck: [card("Burst", "burst"), card("Shake", "shake"), card("Pick", "pick")], shuffles: [] },
   script: [
-    { expect: [{ check: "enemyHp", enemy: "Bear", is: 47 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 570 }] },
     // The Pick digs two on the face, after Burst the Vein's block.
     { act: { do: "endTurn", payload: "{Burst}@0,{Pick}@3" } },
-    { expect: [{ check: "observed", id: "course", at: "dug", is: 2 }, { check: "enemyHp", enemy: "Bear", is: 41 }] },
+    { expect: [{ check: "observed", id: "course", at: "dug", is: 2 }, { check: "enemyHp", enemy: "M", is: 564 }] },
     // Two more from the Pick and two that Shake Loose shakes loose, which hits for 5 itself.
     { act: { do: "endTurn", payload: "{Burst}@0,{Shake}@1,{Pick}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "Bear", is: 16 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 539 }] },
   ],
 };
 
