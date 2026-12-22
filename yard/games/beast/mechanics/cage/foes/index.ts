@@ -22,6 +22,7 @@ import { masked } from "./masked.ts";
 import { moth } from "./moth.ts";
 import { patient } from "./patient.ts";
 import { quiet } from "./quiet.ts";
+import { rats } from "./rats.ts";
 import { runner } from "./runner.ts";
 import { kennelDog } from "./kennel_dog.ts";
 import { labRat } from "./lab_rat.ts";
@@ -38,6 +39,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   moth,
   guard,
   hands,
+  rats,
   big_moth: bigMoth,
   copy,
   extra_dog: extraDog,
