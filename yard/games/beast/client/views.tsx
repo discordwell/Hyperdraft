@@ -1543,7 +1543,7 @@ export const AGAIN_WORDS = { won: "Next video", lost: "Shoot it again" } as cons
 
 /** The ending's main control: his paper with his pink round it, as the page marks a thing chosen; the others stay quiet beside it. */
 const MAIN: CSSProperties = { flex: "none", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--focus)" };
-/** On a phone the ending's controls share a column 290 px wide: small letters, two lines each. */
+/** On a phone the ending's controls share a column 290 px wide: small letters, the main one a row of its own on the last page. */
 const PHONE_ENDS: CSSProperties = { flex: "1 1 0", minHeight: TAP, padding: "2px 6px", fontSize: 13, lineHeight: 1.15 };
 
 /** A page of the ending: its picture, the lines said over it, and whether it is the video's end card. */
@@ -1687,7 +1687,7 @@ function Ending(props: Dressed) {
   const ends = phone ? PHONE_ENDS : undefined;
   // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
   // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
-  const again = o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} style={{ ...MAIN, ...ends, ...(phone ? { flex: "1.4 1 0" } : {}) }} />;
+  const again = o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} style={{ ...MAIN, ...ends, ...(phone ? { flex: last ? "1 0 100%" : "1.4 1 0" } : {}) }} />;
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
@@ -1706,7 +1706,7 @@ function Ending(props: Dressed) {
                 )}
                 {won && o !== null && <GateCaught o={o} />}
               </span>
-              <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: "nowrap", ...(phone ? { flex: 1 } : {}) }}>
+              <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
                 <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...ends }} onClick={() => props.send({ kind: "title" })}>
                   TITLE SCREEN
                 </TipButton>

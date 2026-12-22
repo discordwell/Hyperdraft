@@ -986,8 +986,8 @@ export const CREDITS = ["Made with Claude.", "Thank you for playing."] as const;
  * G2 (2026-12-12): a lost run names the fight Wren fell in and how deep she got, over the place she fell (screens.json,
  * Death and victory; Death and respawn). A won run shows the run's counts by the house, then the credits, then the
  * title. Its last line is the owner's (2026-12-13, through Codex): "Your house is still standing." or "The King's miners
- * got through.", with no pictures played before it. Each page starts the next run in one press (AGAIN_WORDS), first in
- * the row; the page that says how hard, the credits and the title stand quieter beside it.
+ * got through.", with no pictures played before it. Each page starts the next run in one press (AGAIN_WORDS); the
+ * page that says how hard, the credits and the title stand quieter under it.
  */
 function Ending(props: Props) {
   const m = props.model;
@@ -1003,11 +1003,13 @@ function Ending(props: Props) {
     </button>
   );
   const ways = (more: ReactNode = null) => (
-    <div className="row" style={{ gap: props.box.form === "phone" ? 10 : 16, justifyContent: "center" }}>
+    <div className="col" style={{ gap: props.box.form === "phone" ? 10 : 14, alignItems: "center" }}>
       <AgainButton label={AGAIN_WORDS} difficulty={o.inner.run.difficulty} send={props.send} />
-      <ChooseButton send={props.send} />
-      {more}
-      {toTitle}
+      <div className="row" style={{ gap: 10, justifyContent: "center" }}>
+        <ChooseButton send={props.send} />
+        {more}
+        {toTitle}
+      </div>
     </div>
   );
   const heading = (words: string, attrs: Readonly<Record<string, string>> = {}) => (
