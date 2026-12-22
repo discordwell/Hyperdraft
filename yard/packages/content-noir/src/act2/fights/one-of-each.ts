@@ -1,5 +1,6 @@
 // One of Each (docs/yard/four-dollars/fights.md, 48): five people have to get through the door of the polling place, and
-// no two of them are the same symbol. The ward heeler keeps voting the same dead man in a new hat until he is beaten.
+// no two of them are the same symbol. The ward heeler votes the same dead man again, in a new hat, whenever nobody is
+// left to vote for him.
 
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, personId } from "@yard/core";
@@ -19,10 +20,10 @@ const people: readonly EnemyDef[] = [
     id: ZUCKER, name: "Honest Abe Zucker", acts: [2], role: "caller", hp: 34, triggers: [],
     pattern: cycle([], [
       action("stands_you_a_drink", "Stands You a Drink", [{ op: "addDrunk", n: 1 }]),
-      action("votes_a_dead_man", "Votes a Dead Man", [summon(REPEATER, 1, 3)]),
+      action("votes_a_dead_man", "Votes a Dead Man", [summon(REPEATER, 1, 1)]),
     ]),
   },
-  { id: REPEATER, name: "Repeater", acts: [2], role: "minion", hp: 18, triggers: [], pattern: always("cuts_the_line", "Cuts the Line", [attack(7)], "fist") },
+  { id: REPEATER, name: "Repeater", acts: [2], role: "minion", hp: 18, triggers: [], pattern: always("cuts_the_line", "Cuts the Line", [attack(8)], "fist") },
 ];
 
 /** The five at the door, each a step of its own that one symbol fills. */
@@ -33,8 +34,8 @@ export const oneOfEach: Fight = {
     id: ONE_OF_EACH, name: "One of Each", act: 2, tier: "normal", street: false,
     place: { plate: "bg/case/the_school_on_cable_street", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ZUCKER }, says: "Five of you, and no two alike? The machine only takes regulars." },
-    people: [{ who: VOTERS, at: 0.06 }],
-    enemies: [slot(ZUCKER), slot(REPEATER)],
+    people: [{ who: VOTERS, at: { x: 0.08, lift: 0.07 } }],
+    enemies: [slot(ZUCKER), slot(REPEATER), slot(REPEATER)],
     waves: [wave([slot(FLATFOOT)], 3), wave([slot(FLATFOOT), slot(REPEATER)], [5, 6])],
     scene: { name: "The Polling Place", pattern: null },
     beats: [
@@ -45,7 +46,10 @@ export const oneOfEach: Fight = {
         voter("the_locksmith", "The locksmith", "key", 0.18),
         voter("the_printer", "The printer", "book", 0.14),
       ),
-      together(step("strike_the_dead", "Strike the dead from the list", [symbols(2, "book", "lens")], { at: 0.3, pose: "book" })),
+      together(
+        step("strike_the_dead", "Strike the dead from the list", [symbols(3, "lens", "book")], { at: 0.3, pose: "book" }),
+        step("past_the_heeler", "Walk them out past Zucker", [symbols(3, "boot", "lips")], { at: 0.36, pose: "lips" }),
+      ),
     ],
     optional: null, rival: null, onClose: [], followUps: [],
   },

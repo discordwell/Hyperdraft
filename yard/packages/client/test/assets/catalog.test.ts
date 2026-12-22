@@ -10,7 +10,7 @@ import { buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { initAssets, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { hashId } from "../../src/shared/assets/draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../src/assets/busts.ts";
-import { ALT_FIGURES, CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, POSE_OF, SPEAKERS, VOICES } from "../../src/assets/cast.ts";
+import { ALT_FIGURES, CAST, CAST_FIGURES, DRAWN_AS_ENEMY, FIGURES, PAINTED_IN, PEOPLE, POSE_OF, SPEAKERS, VOICES, WEARS } from "../../src/assets/cast.ts";
 import { ART_OF } from "../../src/shared/assets/catalog.ts";
 import { AUGIE_POSES } from "../../src/shared/theme/poses.ts";
 import { DRAWN_CHARACTERS, figureSvg } from "../../src/assets/figures.ts";
@@ -75,7 +75,7 @@ describe("content names no character the catalog lacks", () => {
       }
     const onlyPosed = [...posed].filter((p) => !plain.has(p));
     expect(onlyPosed).toEqual(expect.arrayContaining(["ashworth", "chairman"]));
-    for (const p of Object.keys(content.people)) expect([...FIGURES, ...VOICES, ...Object.keys(DRAWN_AS_ENEMY), ...PAINTED_IN, ...onlyPosed] as string[], `content names the person "${p}"`).toContain(p);
+    for (const p of Object.keys(content.people)) expect([...FIGURES, ...VOICES, ...Object.keys(DRAWN_AS_ENEMY), ...Object.keys(WEARS), ...PAINTED_IN, ...onlyPosed] as string[], `content names the person "${p}"`).toContain(p);
     for (const f of ALT_FIGURES) expect(keys.has(`person/${f}`), f).toBe(true);
     for (const [p, enemy] of Object.entries(DRAWN_AS_ENEMY)) expect(rows.find((r) => r.key === `person/${p}`)?.parent, p).toBe(`char/${enemy}/idle`);
     for (const p of FIGURES) {

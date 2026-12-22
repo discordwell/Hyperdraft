@@ -1,9 +1,9 @@
 // Going Up (docs/yard/four-dollars/fights.md, 43): the car holds three, so the best man to have in the elevator is one
 // who is no trouble. Whoever goes down makes room, and at the next floor somebody worse gets on.
 
-import type { EnemyDef, EnemyId, EnemySlot, Op } from "@yard/core";
+import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
-import { action, always, apply, attack, call, cycle, player, step, symbols, together, wave } from "../../dsl.ts";
+import { action, always, apply, attack, cycle, player, step, symbols, together, wave } from "../../dsl.ts";
 import { BOUNCER, PRECINCT_DICK, TORPEDO } from "../enemies.ts";
 import type { Fight } from "../fight.ts";
 
@@ -22,22 +22,20 @@ const people: readonly EnemyDef[] = [
 ];
 
 const slot = (enemy: EnemyId, own: EnemySlot["ownStep"] = null): EnemySlot => ({ enemy, cast: null, ownStep: own });
-/** One place in the car: if it is empty as the doors open, the next one waiting takes it. */
-const aPlace: Op = { op: "if", cond: { cond: "compare", of: { count: "enemies" }, atMost: HOLDS - 1 }, then: [call], else: [] };
 
 export const goingUp: Fight = {
   kase: {
     id: GOING_UP, name: "Going Up", act: 2, tier: "normal", street: false,
     place: { plate: "bg/case/the_hill_account", mirror: false, ways: [] },
     opening: { who: { by: "person", person: CLEO }, says: "Car holds three, mister. One gets off, one gets on." },
-    people: [{ who: CLEO, at: 0.05 }],
+    people: [{ who: CLEO, at: { x: 0.035, lift: 0.05 } }],
     enemies: [slot(CLERK), slot(FITCH), slot(PRECINCT_DICK)],
     waves: [wave([slot(BOUNCER, ELEVENTH)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null), wave([slot(TORPEDO)], null)],
-    scene: { name: "The Elevator", pattern: cycle([], [action("the_doors_open", "The Doors Open", [aPlace, aPlace, aPlace])]), at: { x: 0.93, lift: 0.1 } },
+    scene: { name: "The Elevator", pattern: cycle([], [action("the_doors_open", "The Doors Open", [{ op: "call", upTo: HOLDS }])]) },
     beats: [
       together(
-        step(ELEVENTH, "Eleventh floor", [symbols(4, "key", "boot")], { at: 0.12, pose: "key", faces: "left", subject: { person: CLEO } }),
-        step("what_the_alderman_is_carrying", "What the alderman is carrying", [symbols(3, "lens", "lips")], { at: 0.28, pose: "look" }),
+        step(ELEVENTH, "Eleventh floor", [symbols(4, "boot", "key")], { at: 0.12, pose: "key", faces: "left", subject: { person: CLEO } }),
+        step("what_fitch_is_carrying", "What Fitch is carrying", [symbols(4, "lens", "lips")], { at: 0.28, pose: "look" }),
       ),
     ],
     optional: null, rival: null, onClose: [], followUps: [],
@@ -54,9 +52,9 @@ export const goingUp: Fight = {
   ],
   spot: { district: "lantern_row", spot: [0.55, 0.28] },
   story: {
-    speaker: "augie", knows: ["hill", "precinct"],
-    cracked: ["Eleven floors, and a list of every man the mayor pays. Fitch had it in with his cigars."],
-    passed: ["Eleven floors, and a list of every man the mayor pays. Fitch had it in with his cigars."],
+    speaker: "bust/nell", knows: ["hill", "precinct"],
+    cracked: ["Every man the mayor pays. Fitch kept the list in with his cigars."],
+    passed: ["Every man the mayor pays. Fitch kept the list in with his cigars."],
     hands: {},
   },
 };

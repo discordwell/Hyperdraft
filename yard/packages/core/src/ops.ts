@@ -237,8 +237,11 @@ export type RewardOp = { readonly op: "reward"; readonly grant: RewardGrant };
 export type HealOp = { readonly op: "heal"; readonly amount: Amount };
 /** Rule 139. */
 export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId };
-/** Rules 138, 176: the next wave still to come comes in now; nothing when none is left. */
-export type CallOp = { readonly op: "call" };
+/**
+ * Rules 138, 176: the next wave still to come comes in now; nothing when none is left. With `upTo`, wave after wave comes
+ * in until that many enemies stand in the room: a car that holds three (Harrow's Going Up).
+ */
+export type CallOp = { readonly op: "call"; readonly upTo?: number };
 /**
  * The hot tip (story v2 BUILD R7; story v3 10.3): the act's next elite lead that has not arrived, other than Hard's first,
  * joins the board as the case closes, open the next day only; with none left, 15 gold at once (run/leads.ts tipLead).
