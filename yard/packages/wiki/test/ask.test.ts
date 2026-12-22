@@ -143,6 +143,22 @@ describe("the ask file of a game the shell draws", () => {
       // A game that leaves its last act out has none of it in the file, held back or not.
       expect(shellAskFile(game, "stub", stub.title, terms, { foldsFrom: 2, lastAct: "left out" }).later!.map((p) => p.id)).toEqual(["e:eel"]);
     });
+
+    // A boss's second shape is a surprise in its own act too: opened by the act alone, its page stood in the game's list
+    // of foes from the act's first stop.
+    it("tells what a foe comes back as only once it has stood: no page or line before that names it", async () => {
+      const { game } = await three();
+      const { eel, whale } = Object.fromEntries(Object.values(game.content.enemies).map((d) => [d.name.toLowerCase(), d]));
+      const traits = [{ id: "bites", name: "Bites", says: "It bites." }, { id: "back", name: "Comes back", says: "When it falls, the Kraken." }];
+      const enemies = { ...game.content.enemies, [eel!.id]: { ...eel!, traits }, kraken: { ...eel!, id: "kraken" as typeof eel.id, name: "Kraken" } };
+      const f = shellAskFile({ ...game, content: { ...game.content, enemies } }, "stub", stub.title, terms, { foldsFrom: 2, comesBack: { trait: "back", as: { [eel!.id]: ["kraken"] } } });
+      expect(f.later!.map((p) => p.id)).toEqual(["e:eel", `e:${whale!.id}`]);
+      expect(JSON.stringify([f.pages, f.later])).not.toMatch(/Kraken|kraken|Comes back/);
+      expect(f.later![0]!.text).toContain("Bites: It bites.");
+      expect(f.met!.map((p) => [p.id, p.met])).toEqual([["e:eel", ["e:kraken"]], ["e:kraken", ["e:kraken"]]]);
+      expect(f.met![0]!.text).toContain("Comes back: When it falls, the Kraken.");
+      expect(f.met![0]!.links).toContain("e:kraken");
+    });
   });
 
   // Regression (2026-12-22): what a game's wiki data says of a foe (how hard a thing pushes in the cage, where a foe of

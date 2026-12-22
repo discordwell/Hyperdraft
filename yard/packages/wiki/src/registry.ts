@@ -199,8 +199,15 @@ export type AskRule = { readonly id: string; readonly title: string; readonly te
 /** A page the file holds back until the run has reached its act: a foe first met there (pack.ts `PackWikiData.foldsFrom`). */
 export type LaterPage = AskPage & { readonly act: number };
 
-/** `later`: the pages held back, which a reader that knows nothing of them passes over; absent for a game with none. */
-export type AskFile = { readonly v: 1; readonly game: string; readonly title: string; readonly build: string; readonly pages: readonly AskPage[]; readonly later?: readonly LaterPage[] };
+/**
+ * A page the file holds back until each foe of `met` (a page id, `e:<foe>`) has stood in front of the player: the foe one
+ * comes back as when it falls, and the whole page of the one that does (pack.ts `PackWikiData.comesBack`). It takes the
+ * place of a page of its id.
+ */
+export type MetPage = AskPage & { readonly met: readonly string[] };
+
+/** `later` and `met`: the pages held back, which a reader that knows nothing of them passes over; absent for a game with none. */
+export type AskFile = { readonly v: 1; readonly game: string; readonly title: string; readonly build: string; readonly pages: readonly AskPage[]; readonly later?: readonly LaterPage[]; readonly met?: readonly MetPage[] };
 
 /** The file's pages for a run that has come as far as `act`, and those still held back. */
 export function pagesAt(file: AskFile, act: number): { readonly pages: readonly AskPage[]; readonly held: readonly LaterPage[] } {
