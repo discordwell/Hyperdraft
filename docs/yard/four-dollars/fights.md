@@ -1277,7 +1277,7 @@ A box · its own plate, drawn in code: boards, a crack of light, dirt coming thr
 
 - **Says:** "10 cards, no more to draw, and he takes one every turn. Energy opens the lid too."
 - **Who:** a man sits on the lid (70). As each of your turns ends he reaches in and takes the card at the right of your hand. Knock him off, and all of them fall back in, free. The top ten cards of your deck are in your hand on T1; what you do not use stays there. The air goes from T2: 8, and 5 more every turn.
-- **Asks:** together *The nails*, key or boot 7, *Get an arm loose*, boot or lens 5, and *Which way is up*, lens, lips or book 5. Only the steps open the lid.
+- **Asks:** together *The nails*, key or boot 6, *Get an arm loose*, boot or lens 5, and *Which way is up*, lens, lips or book 5. Only the steps open the lid.
 - **Pays:** gold and a card, and of the cards still in your hand when the lid opens, one made better.
 - **Breaks:** counting on next turn's hand, and leaving energy lying about.
 - **Best:** four to pitch, four to live on, two left to choose from. **Wrong:** play it like a hand of five.

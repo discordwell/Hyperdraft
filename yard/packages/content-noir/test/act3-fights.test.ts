@@ -689,7 +689,7 @@ describe("the Last Car Up the Hill", () => {
     // Pitched, it is any symbol, and out of the way.
     const spent = act(s, `endTurn:${hat(s)}`);
     const held = act(s, "endTurn:");
-    expect(grits(held).map((g, i) => g - grits(spent)[i]!)).toEqual([2, 2]);
+    expect(grits(held).map((g, i) => g - grits(spent)[i]!)).toEqual([2, 2, 2]);
     // On the singer's head, it is the singer who gets the Usher's swing, there and then, and nobody else does.
     const at = (x: GameState): number => seen(x).enemies.find((e) => e.uid === singer)?.hp ?? 0;
     for (const x of [start("the_last_car_up_the_hill_act3", NOTHING), spent]) {
