@@ -1,5 +1,6 @@
 // The game's wiki inside the game (`[data-region=wiki]`), drawn over whatever is on screen: a panel at the right on a
-// desk, a sheet over the box on a phone. A search on top, then a page: what a term means, how it works, the questions it
+// desk, a sheet over the box on a phone. A box on top that finds a page by its name as it is typed and answers a question
+// as it is asked (ask.ts), then a page: what a term means, how it works, the questions it
 // answers, what makes it and what reads it, cards drawn small, and the rules it rests on; a card's, a relic's, a foe's or
 // a rule's page the same way. The page under it is inert while it is open (app/App.tsx) and stands as it was after.
 
@@ -8,25 +9,30 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { AskPage } from "../../../../wiki/src/registry.ts";
 import { OTHER_WORDS } from "../../../../wiki/src/registry.ts";
 import { useSnap } from "../app/context.tsx";
+import { inputKind } from "../app/input.ts";
 import { PHONE, useForm } from "../layout/phone.ts";
 import { Art } from "../ui/Art.tsx";
 import { Card } from "../ui/card/Card.tsx";
 import { Words } from "../ui/Words.tsx";
+import { useSaid } from "./ask.ts";
 import type { WikiPages } from "./pages.ts";
 import { hasPage, pageAt, pagesNow, printedCard, subscribePages, wantPages } from "./pages.ts";
-import { wiki } from "./store.ts";
+import { questionOf, wiki } from "./store.ts";
 
 /** The panel's words. */
 export const WIKI_WORDS = {
   title: "Rules",
-  search: "Search the rules",
+  /** The box and its button. */
+  ask: "Ask about a rule",
+  askButton: "Ask",
   words: "Words",
   makes: "Makes it",
   reads: "Reads it",
   rests: "Rules",
   questions: "Questions",
   see: "See also",
-  none: "Nothing by that name.",
+  /** Under a question being typed that names no page. */
+  asking: "Press Ask for an answer.",
   missing: "No page for that here.",
 } as const;
 
@@ -44,6 +50,7 @@ function WikiPanel(props: { readonly stack: readonly (string | null)[] }) {
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const page = props.stack.at(-1) ?? null;
+  const question = questionOf(page);
   useEffect(() => {
     wantPages();
     root.current?.focus();
@@ -56,7 +63,7 @@ function WikiPanel(props: { readonly stack: readonly (string | null)[] }) {
   // A page opens at its top; and where the control that went there has left with the page it stood on, the panel keeps
   // the keyboard.
   useEffect(() => {
-    setAsked("");
+    setAsked(questionOf(page) ?? "");
     if (body.current !== null) body.current.scrollTop = 0;
     if (root.current !== null && !root.current.contains(document.activeElement)) root.current.focus();
   }, [page, props.stack.length]);
@@ -77,7 +84,17 @@ function WikiPanel(props: { readonly stack: readonly (string | null)[] }) {
       {/* The page under it, dimmed: a press there closes the panel and presses nothing. */}
       <div data-wiki-scrim="" aria-hidden="true" onClick={() => wiki.close()} style={{ position: "absolute", inset: 0, background: "var(--ground)", opacity: 0.55 }} />
       <div ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={WIKI_WORDS.title} className="ink" style={{ position: "absolute", ...frame, display: "flex", flexDirection: "column", gap: phone ? 4 : 8, outline: "none" }}>
-        <div className="row" style={{ alignItems: "center", gap: 8, flex: "none", flexWrap: "nowrap" }}>
+        <form
+          data-wiki-ask=""
+          className="row"
+          style={{ alignItems: "center", gap: 8, flex: "none", flexWrap: "nowrap", margin: 0 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            // A phone's own keyboard goes, so the answer is in sight (its presses read as the keys', so the form says it too).
+            if (phone || inputKind() === "touch") root.current?.focus();
+            if (asked.trim() !== question) wiki.ask(asked);
+          }}
+        >
           {props.stack.length > 1 && (
             <button type="button" data-wiki-back="" aria-label="Back" onClick={() => wiki.back()} style={square}>
               ‹
@@ -88,18 +105,21 @@ function WikiPanel(props: { readonly stack: readonly (string | null)[] }) {
             type="text"
             value={asked}
             onChange={(e) => setAsked(e.currentTarget.value)}
-            placeholder={WIKI_WORDS.search}
-            aria-label={WIKI_WORDS.search}
+            placeholder={WIKI_WORDS.ask}
+            aria-label={WIKI_WORDS.ask}
             enterKeyHint="search"
             autoComplete="off"
             style={{ flex: 1, minWidth: 0, minHeight: tap, padding: "0 10px", fontFamily: "var(--font-body)", fontSize: 16, background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--paper)", borderRadius: "var(--radius)" }}
           />
+          <button type="submit" style={{ minHeight: tap, padding: "0 12px", flex: "none" }}>
+            {WIKI_WORDS.askButton.toUpperCase()}
+          </button>
           <button type="button" data-wiki-close="" aria-label="Close" onClick={() => wiki.close()} style={square}>
             ✕
           </button>
-        </div>
+        </form>
         <div ref={body} data-wiki-body="" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", fontSize: "var(--fs-md)", lineHeight: "var(--lh-body)", paddingBottom: 16 }}>
-          {asked.trim() !== "" ? <Named asked={asked} pages={pages} tap={tap} /> : page === null ? <WordsIndex pages={pages} tap={tap} /> : <PageView id={page} pages={pages} tap={tap} />}
+          {asked.trim() !== (question ?? "") && asked.trim() !== "" ? <Named asked={asked} pages={pages} tap={tap} /> : question !== null ? <AnswerView q={question} pages={pages} tap={tap} /> : page === null ? <WordsIndex pages={pages} tap={tap} /> : <PageView id={page} pages={pages} tap={tap} />}
         </div>
       </div>
     </div>
@@ -150,7 +170,27 @@ function Rows(props: { readonly pages: readonly AskPage[]; readonly tap: number 
 
 function Named(props: { readonly asked: string; readonly pages: WikiPages; readonly tap: number }) {
   const found = pagesNamed(props.asked, props.pages);
-  return <section data-wiki-page="search">{found.length === 0 ? <p style={{ margin: 0 }}>{WIKI_WORDS.none}</p> : <Rows pages={found} tap={props.tap} />}</section>;
+  return <section data-wiki-page="search">{found.length === 0 ? <p style={{ margin: 0 }}>{WIKI_WORDS.asking}</p> : <Rows pages={found} tap={props.tap} />}</section>;
+}
+
+/** The answer to a question, and the pages it rests on. It can hold what the player typed: text, never markup. */
+export function AnswerView(props: { readonly q: string; readonly pages: WikiPages; readonly tap: number }) {
+  const said = useSaid(props.q, props.pages);
+  return (
+    <section data-wiki-answer="" data-from={said.from} aria-live="polite">
+      {said.head !== null && (
+        <h2 data-wiki-meaning="" style={{ margin: "0 0 4px", fontSize: "var(--fs-xl)" }}>
+          {said.head}
+        </h2>
+      )}
+      {said.answer.split("\n").map((l, i) => (
+        <p key={i} style={{ margin: "0 0 6px" }}>
+          <Words text={l} way="link" />
+        </p>
+      ))}
+      <Links heading={WIKI_WORDS.see} ids={said.pages} pages={props.pages} tap={props.tap} />
+    </section>
+  );
 }
 
 /** The game's words, each a way to its page: the panel opened from its Rules control. */

@@ -9,7 +9,7 @@ import { actionId, leadId, relicId, runRunExample } from "../../../packages/core
 import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../packages/wiki/src/examples/dsl.ts";
 import { act, after, card, endTurn, expect as check, inCase, play } from "../../../packages/wiki/src/examples/dsl.ts";
-import { SOUR_DAYS, eco, floor, tune } from "../wiki/numbers.ts";
+import { REST_HP, SOUR_DAYS, eco, floor, tune } from "../wiki/numbers.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 
 /** `saved`: the symbols the case holds for the next steps once the script has run (rule 28), which no check of an example reads. */
@@ -324,6 +324,17 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         setup: inCase("ashworth_study", { deck: [card("Duck", "duck"), ...jabs(4)], shuffles: [1, 2, 3, 4, 5].map(() => ["Duck", "J1", "J2", "J3", "J4"]), picks: punches, enemies: { Butler: 1, Goon: 2 } }),
         script: [endTurn(), endTurn(), endTurn(), endTurn(), after({ check: "meter", is: 4 }), check({ check: "screen", is: "encounter" }, { check: "turn", is: 5 })],
       },
+    ],
+  },
+  "hp-back": {
+    says: "fact",
+    shows: "The coal cellar closed at 60 HP, and a rest at 40 HP and one a point under full: what each heals, never past full.",
+    plays: [
+      {
+        setup: inCase("rats_in_the_coal_cellar_act1", { hp: 60, deck: [card("Shot", "shot_of_rye"), card("BrawlA", "bar_brawl"), card("BrawlB", "bar_brawl"), card("Duck", "duck"), card("Jab", "jab")], shuffles: [["Shot", "BrawlA", "BrawlB", "Duck", "Jab"]], enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 } }),
+        script: [play("Shot"), play("BrawlA"), play("BrawlB"), check({ check: "ended", result: "victory", way: "passed" }, { check: "hp", is: 60 + eco.healAfterCase.regular })],
+      },
+      ...[40, eco.maxHp - 1].map((hp): Play => ({ setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, hp, board: [open(MIDPOINT, 11)], offDutyLeft: 3 }, script: [act({ do: "rest" }), check({ check: "hp", is: Math.min(eco.maxHp, hp + REST_HP) })] })),
     ],
   },
   "off-twice": {

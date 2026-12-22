@@ -9,7 +9,7 @@
 // - Every number is read from the pack (numbers.ts).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { SOUR_DAYS, eco, floor, tune } from "./numbers.ts";
+import { REST_HP, SOUR_DAYS, eco, floor, tune } from "./numbers.ts";
 
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- drinking -----------------------------------------------------------------------------------------------------------
@@ -49,6 +49,10 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:passed": [
     { id: "passed-pay", q: "Do I get less if I beat everyone and leave the steps?", a: "No. The case closes with the same gold and the same choice of a card.", also: ["is fighting worth less than solving", "can I ignore the case and fight"] },
     { id: "passed-elite", q: "Can I close an elite case just by fighting?", a: "Not in practice. Each time you clear the room its last wave comes back, so fill the steps.", also: ["can I kill everyone in an elite fight", "can I beat a boss by fighting"] },
+  ],
+
+  "t:hp": [
+    { id: "hp-back", q: "How do I get HP back?", a: `Closing a case heals ${eco.healAfterCase.regular}. Rest, on a day off, heals up to ${REST_HP}.`, also: ["how do I heal", "when do I heal", "how do I get health back", "where can I heal", "is there a way to heal"] },
   ],
 
   // ---- the cards ------------------------------------------------------------------------------------------------------------

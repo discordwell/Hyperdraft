@@ -4,11 +4,14 @@
 import { readManifest } from "../../../core/node/manifest.ts";
 import { noir } from "@yard/content-noir";
 import { afterEach, describe, expect, it } from "vitest";
+import type { ModelAnswer } from "../../../shell/src/wiki/ask.ts";
 import { parseAskFile } from "../../../shell/src/wiki/ask.ts";
 import { askFor } from "../../../wiki/bin/ask.ts";
+import { onLook } from "../../src/shared/app/looks.ts";
+import { saidOf, wikiSays } from "../../src/shared/wiki/ask.ts";
 import { pagesNamed } from "../../src/shared/wiki/Panel.tsx";
 import { hasPage, pageAt, pagesNow, printedCard, setPagesFile } from "../../src/shared/wiki/pages.ts";
-import { WikiStore } from "../../src/shared/wiki/store.ts";
+import { WikiStore, questionOf } from "../../src/shared/wiki/store.ts";
 import { GAME_TERMS } from "../../src/shared/wiki/terms.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 
@@ -54,6 +57,55 @@ describe("the wiki's pages in the game", () => {
     const deck = firstTurnSession(noir, "ninth_street_shakedown").obs().run.deck.filter((c) => !c.upgraded);
     expect(deck.length).toBeGreaterThan(5);
     for (const { uid: _, ...face } of deck) expect(printedCard(face.card)).toEqual(face);
+  });
+});
+
+describe("the ask box", () => {
+  const model = (held: boolean): ModelAnswer => ({ answer: "Exposed makes a hit deal half again as much.", pages: ["t:exposed"], held });
+
+  it("answers the wiki's own questions in their words, and what a word means with its page's", async () => {
+    setPagesFile(await read());
+    const pages = pagesNow();
+    const all = [...pages.byId.values()].flatMap((p) => p.questions ?? []);
+    expect(all.length).toBeGreaterThan(30);
+    for (const x of all) {
+      const said = saidOf(wikiSays(x.q, pages), null, pages);
+      expect([said.from, said.head, said.answer], x.q).toEqual(["wiki", x.q, x.a]);
+      expect(said.pages.length, x.q).toBeGreaterThan(0);
+    }
+    const grit = saidOf(wikiSays("what is grit?", pages), null, pages);
+    expect(grit.head).toBe("Grit");
+    expect(grit.answer).toContain(pageAt("t:grit")!.short);
+    expect(grit.pages[0]).toBe("t:grit");
+  });
+
+  it("answers from the game's own words before the wiki's file is in", () => {
+    const said = saidOf(wikiSays("what is exposed", pagesNow()), null, pagesNow());
+    expect([said.head, said.pages[0]]).toEqual(["Exposed", "t:exposed"]);
+  });
+
+  it("puts the model's answer in the place of a search's, never of the wiki's own words or a named page's by a model that holds none", async () => {
+    setPagesFile(await read());
+    const pages = pagesNow();
+    const from = (q: string, held: boolean) => saidOf(wikiSays(q, pages), model(held), pages).from;
+    expect(from("does being exposed twice stack with grit", true)).toBe("model");
+    expect(from("does being exposed twice stack with grit", false)).toBe("wiki");
+    expect(from("what is exposed", true)).toBe("wiki");
+    expect(from("xyzzy", false)).toBe("model");
+  });
+
+  it("is a place of the panel: back goes from a page it links to the answer, and the look kept says no word of it", () => {
+    const looks: string[] = [];
+    const off = onLook((l) => looks.push(l));
+    const w = new WikiStore();
+    w.open();
+    w.ask("  how do I block  ");
+    w.ask(" ?! ");
+    w.open("t:block");
+    w.back();
+    off();
+    expect(questionOf(w.get()!.stack.at(-1)!)).toBe("how do I block");
+    expect(looks).toEqual(["wiki:index", "wiki:ask", "wiki:t:block"]);
   });
 });
 
