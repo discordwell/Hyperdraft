@@ -9,7 +9,7 @@ import { type FoePut, foeFight, type Row } from "../../test/helpers/foe-fight.ts
 import { stage as table } from "../art.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_KNEELS, KING_STRIKES, ROUNDS } from "../foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_STRIKES, ROUNDS } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
@@ -161,7 +161,7 @@ describe("The King's fight", () => {
     for (let turn = 1; turn <= 5; turn++) {
       s = whole(page.works(s, (stage) => void (turn === 4 && (least = Math.min(least, 5 - stage.shaken().size)))));
       page.rests();
-      dark.push(page.stage.king.dims(page.now()));
+      dark.push(page.stage.boss.dims(page.now()));
       expect(page.stage.shaken().size, "every block lies where it lay").toBe(0);
     }
     expect(own(page.seen)).toEqual([KING_CALLS, KING_DARKENS, KING_STRIKES, KING_CRASHES, KING_CALLS]);
@@ -211,10 +211,10 @@ describe("The King's fight", () => {
   it("ends with his fall, in three seconds at most, and a press goes past it", () => {
     const f = foeFight([{ key: "stowe", hp: 2 }, { key: "hallminer" }], [null, null, null, null, "pick"], { lit: true, len: 5 }), king = foeFigure(f.foes[0]!);
     let down = false;
-    const { seen, stage } = played(lay(f), (st) => void (down ||= st.king.down(king)));
+    const { seen, stage } = played(lay(f), (st) => void (down ||= st.boss.down(king)));
     const falls = (c: (typeof seen)[number]) => c.beats.some((b) => b.beat === "defeat"), first = seen.find(falls)!, over = seen[seen.findLastIndex(falls) + 1]!;
     expect(down).toBe(true);
-    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "own", move: KING_KNEELS }));
+    expect(first.beats).toContainEqual(expect.objectContaining({ beat: "own", move: BOSS_FALLS }));
     expect(first.beats).toContainEqual(expect.objectContaining({ beat: "hold", press: "ends" }));
     expect(over.t - first.t).toBeLessThanOrEqual(3000);
     expect(stage.leaving().size + stage.shaken().size).toBe(0);
@@ -225,7 +225,7 @@ describe("The King's fight", () => {
   it("falls in the dark he stood in, and the lamps come on once", () => {
     const f = foeFight([{ key: "hallminer", hp: 2 }, { key: "stowe", hp: 2 }], [null, null, null, null, "pick"], { lit: true, len: 5, before: (es) => void (es.enc.enemies[1]!.block = 5) });
     const dark: number[] = [];
-    played(lay(f), (stage) => void dark.push(stage.king.dims(stage.driver.time.now())));
+    played(lay(f), (stage) => void dark.push(stage.boss.dims(stage.driver.time.now())));
     expect(dark[0]).toBe(3);
     expect(dark.at(-1)).toBe(0);
     for (const [i, d] of dark.entries()) if (i > 0) expect(d).toBeLessThanOrEqual(dark[i - 1]!);

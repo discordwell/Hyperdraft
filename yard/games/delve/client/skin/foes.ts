@@ -114,8 +114,8 @@ export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, els
   shell: ["drop", "stand"], crawler: ["stab", "stand"], climber: ["stab", "stand"],
 };
 
-/** The King's five turns: what he does with his blows in each, and with none (his rows have come by themselves, or what she wears keeps his dark off her). */
-export const KING_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
+/** The bosses' own turns: what each does with his blows in it, and with none (The King's rows have come by themselves, or what she wears keeps his dark off her). */
+export const BOSS_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
   [KING_CALLS]: ["swing", "summon"], [KING_DARKENS]: ["snuff", "snuff"], [KING_STRIKES]: ["chop", "stand"], [KING_CRASHES]: ["crash", "stand"],
 };
 
