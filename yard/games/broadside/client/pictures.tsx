@@ -11,13 +11,13 @@ const card = (x: number, y: number, turn = 0): ReactNode => <rect x={x} y={y} wi
 
 const PICTURES = {
   // The kinds of stop.
-  fight: <>{solid("M3 29H45L41 39H9ZM17 29V21H22V14H28V21H32V29ZM7 28V24H14V28ZM35 28V24H42V28Z")}{line("M25 14V6M8 25L2 22M41 25L47 22", 2.6)}</>,
-  hard: <>{solid("M1 30H47L42 42H7ZM15 30V22H19V12H29V22H33V30ZM4 29V24H12V29ZM36 29V24H44V29ZM10 23V19H17V23ZM31 23V19H38V23Z")}{line("M24 12V3M5 25L0 22M43 25L48 22M11 20L6 17M37 20L42 17", 2.6)}{solid("M24 2L36 5.5L24 9Z")}<path d="M21 16H27M21 20H27" {...cutLine} strokeWidth={2} /></>,
-  shop: <>{solid("M8 8H40L45 20A5.2 5.2 0 0 1 35 21A5.5 5.5 0 0 1 24 21A5.5 5.5 0 0 1 13 21A5.2 5.2 0 0 1 3 20ZM7 27H11V41H37V27H41V44H7ZM11 31H37V36H11Z")}<path d="M17 8L13 20M24 8V20M31 8L35 20" {...cutLine} strokeWidth={2.4} /></>,
-  dock: <><circle cx={24} cy={8.5} r={4.5} fill="none" stroke="currentColor" strokeWidth={3.6} />{line("M24 13V42M15 19H33M8 29C9 38 16 42 24 42C32 42 39 38 40 29", 4.4)}{solid("M8 23L2 34L13 33ZM40 23L46 34L35 33Z")}</>,
-  unknown: <>{line("M15 17A9.2 9.2 0 1 1 28.5 25C25 27 24 28.5 24 32", 6)}<circle cx={24} cy={41} r={3.8} fill="currentColor" /></>,
-  find: <>{solid("M6 21C6 12 10 9 15 9H33C38 9 42 12 42 21ZM6 24H42V40H6Z")}<path d="M20 19H28V30H20Z" {...cut} /><circle cx={24} cy={25} r={2.2} fill="currentColor" /></>,
-  boss: <>{solid("M9 25H39L31 46H17ZM15 25L18 12H30L33 25Z")}{line("M18 13L9 3M30 13L39 3M24 12V5M9 26L2 21M39 26L46 21", 3.4)}<path d="M16.5 29L22 32.5V35.5L17.5 34ZM31.5 29L26 32.5V35.5L30.5 34ZM20 16H28V19H20Z" {...cut} /></>,
+  fight: <>{solid("M14 7H34L39 21H43Q46 21 46 25V37H43V41Q43 43 41 43H36Q34 43 34 41V37H14V41Q14 43 12 43H7Q5 43 5 41V37H2V25Q2 21 5 21H9Z")}<path d="M17 11H31L34 21H14Z" {...cut} /><circle cx={11} cy={29} r={4.6} {...cut} /><circle cx={37} cy={29} r={4.6} {...cut} /><path d="M19 27H29V31H19Z" {...cut} /></>,
+  hard: <>{solid("M14 5H34L39 17L47 13V37H43V41Q43 43 41 43H36Q34 43 34 41V38H14V41Q14 43 12 43H7Q5 43 5 41V37H1V13L9 17Z")}<path d="M17 9H31L33.4 16H14.6Z" {...cut} /><path d="M5 20L18 25.5A6.6 6.6 0 0 1 5 25.5ZM43 20L30 25.5A6.6 6.6 0 0 0 43 25.5Z" {...cut} /><path d="M14 36L16.5 31L19 36L21.5 31L24 36L26.5 31L29 36L31.5 31L34 36" {...cutLine} strokeWidth={2.2} strokeLinejoin="round" /></>,
+  shop: <><path d="M8 43V9Q8 4 13 4H25Q30 4 30 9V43Z" fill="currentColor" /><rect x={4} y={40} width={30} height={5} rx={1.5} fill="currentColor" /><rect x={12.5} y={9} width={13} height={10} rx={1.5} {...cut} />{line("M30 25H33Q36.5 25 36.5 28.5V34Q36.5 38 40 38T43.5 34V18L37 11", 3.4)}</>,
+  dock: <g transform="rotate(45 24 24)"><path d="M20 14H28V36H20Z" fill="currentColor" /><circle cx={24} cy={9} r={10} fill="currentColor" /><circle cx={24} cy={40} r={7} fill="currentColor" /><path d="M20 -4H28V9.5L24 12.5L20 9.5Z" {...cut} /><circle cx={24} cy={40} r={2.8} {...cut} /></g>,
+  unknown: <>{solid("M15 21L22 6Q23 4 25.5 4.6Q28.6 5.6 28.2 9.5L27 18H38.5Q43 18 42.5 22.4L40 38.5Q39 43 34.5 43H20Q17 43 15 40.5Z")}<rect x={4} y={20.5} width={8} height={22} rx={2} fill="currentColor" /></>,
+  find: <>{solid("M7 16H41L44 42Q44 45 41 45H7Q4 45 4 42Z")}{line("M16 17V12Q16 4 24 4T32 12V17", 3.4)}<path d="M24 29C18 29 14 22.5 18 21.5C21.5 21 23.4 25 24 29C24.6 25 26.5 21 30 21.5C34 22.5 30 29 24 29L19.5 38M24 29L28.5 38" {...cutLine} strokeWidth={2.8} strokeLinejoin="round" strokeLinecap="round" /></>,
+  boss: <>{solid("M7 9Q7 3 13 3H35Q41 3 41 9V17H45V26H41V40H39V43Q39 45 37 45H33Q31 45 31 43V40H17V43Q17 45 15 45H11Q9 45 9 43V40H7V26H3V17H7Z")}<path d="M11 13H37V25H11Z" {...cut} /><path d="M24 13V25" fill="none" stroke="currentColor" strokeWidth={2.4} /><circle cx={13} cy={32} r={3.4} {...cut} /><circle cx={35} cy={32} r={3.4} {...cut} /><path d="M19.5 30H28.5M19.5 34H28.5M18 8H30" {...cutLine} strokeWidth={2.4} /></>,
 
   // What cards and artifacts do.
   hit: <>{solid("M3 20H15C22 20 26 15 29 7V41C26 33 22 28 15 28H3Z")}{line("M35 18Q38 24 35 30M40 12Q47 24 40 36", 3.4)}</>,
@@ -35,6 +35,7 @@ const PICTURES = {
   alarm: solid("M24 4C15 4 12 13 12 21C12 29 9 32 6 35H42C39 32 36 29 36 21C36 13 33 4 24 4ZM19 38H29A5 5 0 0 1 19 38Z"),
   dial: <>{line("M9 38A19 19 0 1 1 39 38M24 27L34 15", 4.6)}<circle cx={24} cy={27} r={4.5} fill="currentColor" /></>,
   speed: line("M7 9L21 24L7 39M24 9L38 24L24 39", 6),
+  brake: <>{solid("M16 4H32L44 16V32L32 44H16L4 32V16Z")}<path d="M13 24H35" fill="none" stroke="var(--cut, #fff)" strokeWidth={7} /></>,
   bend: line("M12 43V28C12 19 18 14 26 14H39M29 4L39 14L29 24", 5.4),
   spin: <>{line("M37 17A16 16 0 1 0 40 26", 5.4)}{solid("M42 6V22H26Z")}</>,
   back: line("M6 14H40M31 5L40 14L31 23M42 34H8M17 25L8 34L17 43", 4.6),

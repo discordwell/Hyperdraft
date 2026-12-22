@@ -23,8 +23,14 @@ function eye(name, w, h, phone) { const k = [name, w, h, phone].join(); if (!eye
 /** the planes of a set that things of the page are pinned to, by name */
 export const pinsOf = (name, phone) => SETS[name].pins?.(phone) ?? {}
 
+/** points of a set that the page lays things at, by name */
+export const marksOf = (name, phone) => SETS[name].marks?.(phone) ?? {}
+
 /** where a point of the set is in the window */
 export function spot(name, win, phone, p) { const q = V(p).project(eye(name, win.w, win.h, phone)); return [(q.x + 1) / 2 * win.w, (1 - q.y) / 2 * win.h] }
+
+/** the point of the road that is seen at a pixel of the window */
+export function ground(name, win, phone, [x, y]) { const cam = eye(name, win.w, win.h, phone), o = cam.position, d = new T.Vector3(x / win.w * 2 - 1, 1 - y / win.h * 2, 0.5).unproject(cam).sub(o), k = -o.y / d.y; return [o.x + d.x * k, o.z + d.z * k] }
 
 /**
  * The matrix that lays an element of pw by ph design pixels on a plane of the set. pin: { o: its middle, x: which way is right, y: which way is down, w: how wide it is there, k: how much longer it is drawn, as letters on a road are }.
@@ -66,6 +72,8 @@ export function makePlace(canvas, { phone = false, still = false } = {}) {
   return {
     /** data: what the set is told of the page, plain JSON */
     show(name, act, data) { now = world(name, act); now.set?.(data ?? {}); if (still) clock = 2; dirty = true; awake = true; canvas.style.display = ''; canvas.dataset.drawn = 'no'; canvas.dataset.place = name; wake() },
+    /** whether it lies over a page rather than behind one */
+    lift(on) { canvas.style.zIndex = on ? '3' : '' },
     resize(w, h) { if (w === W && h === H) return; W = w; H = h; size() },
     /** something a page did that the set plays: a press, a hover */
     does(what) { now?.does?.(what, clock); dirty = true },

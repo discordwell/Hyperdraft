@@ -74,6 +74,24 @@ export function merge(b: Drive, x: number, y: number, heading: number, len: numb
   }
   return b;
 }
+/** The way of something that nobody steers: straight on, and off the rim as a ball goes. It is wide, so it turns back before the rim. */
+export function bounce(b: Drive, x: number, y: number, heading: number, len: number): Drive {
+  const n = Math.max(4, Math.min(MAXN / 2 - 1, Math.ceil(len / 0.45)));
+  let c = Math.cos(heading * RAD);
+  let q = Math.sin(heading * RAD);
+  b.ds = len / n;
+  b.n = n;
+  for (let i = 0; i <= n; i++) {
+    if (i > 0) { x += c * b.ds; y += q * b.ds; }
+    const nx = x / (K.A * K.A);
+    const ny = y / (K.B * K.B);
+    const m = Math.hypot(nx, ny);
+    const out = (c * nx + q * ny) / (m || 1);
+    if (rim(x, y) > 0.78 && out > 0) { c -= (2 * out * nx) / m; q -= (2 * out * ny) / m; }
+    b.x[i] = x; b.y[i] = y; b.c[i] = c; b.s[i] = q; b.h[i] = Math.atan2(q, c);
+  }
+  return b;
+}
 /** How much a change of lanes bends each way, to end so far to the side of where it began. */
 export function bendFor(aside: number, len: number): number {
   const q = Math.min(0.59, Math.abs(aside) / len);
@@ -82,8 +100,8 @@ export function bendFor(aside: number, len: number): number {
   return (Math.sign(aside) * Math.round((t / RAD) * 10)) / 10 + 0;
 }
 /** The way a driver has planned. */
-export const course = (b: Drive, at: { readonly x: number; readonly y: number; readonly h: number }, p: { readonly len: number; readonly turn: number; readonly lane?: 1 }): Drive =>
-  p.lane ? merge(b, at.x, at.y, at.h, p.len, p.turn) : drive(b, at.x, at.y, at.h, p.len, p.turn);
+export const course = (b: Drive, at: { readonly x: number; readonly y: number; readonly h: number }, p: { readonly len: number; readonly turn: number; readonly lane?: 1; readonly bounce?: 1 }): Drive =>
+  p.bounce ? bounce(b, at.x, at.y, at.h, p.len) : p.lane ? merge(b, at.x, at.y, at.h, p.len, p.turn) : drive(b, at.x, at.y, at.h, p.len, p.turn);
 
 /** The drive as x, y, heading, x, y, heading and so on, up to a step. */
 export function pathOf(b: Drive, upto = b.n): number[] {
@@ -120,6 +138,9 @@ export function ahead(x: number, y: number, h: number, tx: number, ty: number, t
   const along = dx * c + dy * s;
   return along > 0 && along - tr <= reach && Math.abs(dy * c - dx * s) <= 0.25 + tr ? along : -1;
 }
+
+/** Where a front or a back looks, against the way a ship goes. */
+export const LOOKS = { bow: 0, stern: Math.PI } as const;
 
 export type Side = "port" | "starboard" | "bow" | "stern";
 export const SIDES: readonly Side[] = ["port", "starboard", "bow", "stern"];

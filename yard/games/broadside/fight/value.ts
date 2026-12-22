@@ -4,13 +4,14 @@
 import { abeam, beside, course, drive, newDrive, r3, RAD, SIDES } from "./geo.ts";
 import { K } from "./numbers.ts";
 import { goal } from "./item.ts";
-import { bearing, covers, PARTS, tow } from "./plot.ts";
+import { answer, bearing, covers, PARTS, tow } from "./plot.ts";
 import type { FightRules } from "./rules.ts";
 import type { Act } from "./rules.ts";
 import type { Fight } from "./state.ts";
 
 const PLANS = Array.from({ length: 10 }, newDrive);
 const TRY = newDrive();
+const COPY = newDrive();
 /** What a point of a driver's hull is worth, and a driver that still stands. */
 const HULL = 0.8;
 const SHIP = 6;
@@ -52,7 +53,7 @@ export function value(R: FightRules, s: Fight): number {
       if (at >= 0 && beside.gap - k.r <= K.REACH) {
         g += Math.min(f.hp, power * (beside.gap - k.r <= K.CLOSE ? 2 : 1)) * 0.3;
       }
-      const p = k.chain ? PARTS[chain.indexOf(f)] : PLANS[i];
+      const p = k.chain ? PARTS[chain.indexOf(f)] : k.wish === "copy" ? course(COPY, f, answer(f, k, s.me, { len, turn: q * R.most(s, len) })) : PLANS[i];
       if (!p) return;
       for (const u of bearing(f, k)) {
         if (k.wish === "follow" ? Math.hypot(f.x - ex, f.y - ey) <= f.plan.len + k.r + K.BODY : covers(p, k.r, u, ex, ey, K.BODY)) g -= R.bite(s, u) * 0.7;

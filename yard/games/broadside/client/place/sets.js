@@ -6,6 +6,8 @@ import * as S from '../board/look/ships.js'
 import { film, Paint, lot, streetLamps, trafficLight } from '../board/look/road.js'
 import { Fx, honk, smoke } from '../board/look/effects.js'
 import { gnats, post } from './props.js'
+import { gift, prize, won } from './cabin.js'
+import { map } from './map.js'
 
 /** a sign turned a little towards the eye, as a sign on a road is */
 const FACING = { x: [1, 0, 0.10], y: [0, -1, 0] }
@@ -56,4 +58,4 @@ const street = {
   },
 }
 
-export const SETS = { kerb, street }
+export const SETS = { kerb, street, gift, won, prize, map }

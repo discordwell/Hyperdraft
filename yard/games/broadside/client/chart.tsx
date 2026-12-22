@@ -1,5 +1,6 @@
-// The chart of an act, seen whole: it is sailed from left to right, every stop is its picture, and pointing at one
-// lights the ways there.
+// The map of a road, seen whole from high above: you drive from left to right, every stop is a road sign, and pointing at
+// one lights the ways there. The streets, your ship and the boss are drawn by the place behind it (place/map.js); what is
+// here is where they run, and the signs.
 
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
@@ -10,8 +11,10 @@ import type { StopKind } from "../rules/types.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useThing } from "../../../packages/shell/src/ui/Tip.tsx";
 import { groupName } from "./engine.ts";
-import { Picture, marksOf } from "./pictures.tsx";
-import { STOP_INK, ink } from "./theme.ts";
+import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import { marksOf } from "./pictures.tsx";
+import { Place, groundOf, roadOf } from "./place.tsx";
+import { ink } from "./theme.ts";
 
 type At = { readonly x: number; readonly y: number };
 
@@ -67,81 +70,109 @@ function saysOf(stop: SeenStop): string {
   return `${CHART_WORDS.kinds[stop.kind]}${list.length > 0 ? ` ${CHART_WORDS.pays(list)}` : ""}${far}`;
 }
 
-/** The ground each kind's picture stands on: a kind is told by its shape as well as its colour. */
-const GROUND: Readonly<Record<StopKind, ReactNode>> = {
-  fight: <circle cx={32} cy={32} r={28} />,
-  hard: <path d="M32 0L40 9L52 6L54 18L64 24L58 34L64 45L53 49L50 61L38 57L28 64L21 55L9 56L9 44L0 36L7 27L3 15L15 13L21 2Z" />,
-  shop: <path d="M6 8H58V56H6Z" />,
-  dock: <path d="M4 14H60V38C60 52 46 60 32 62C18 60 4 52 4 38Z" />,
-  unknown: <circle cx={32} cy={32} r={28} strokeDasharray="7 6" />,
-  find: <path d="M32 0L64 32L32 64L0 32Z" />,
-  boss: <circle cx={32} cy={32} r={31} />,
+type Ink = Parameters<typeof ink>[0];
+
+/** Each kind's road sign: told by its shape and its colour as well as by its picture. */
+const SIGN: Readonly<Record<Exclude<StopKind, "boss">, { readonly shape: ReactNode; readonly paint: Ink; readonly pic: Ink; readonly line: Ink; readonly at?: string }>> = {
+  fight: { shape: <circle cx={32} cy={32} r={27} />, paint: "paper", pic: "ink", line: "coral" },
+  hard: { shape: <path d="M32 3L61 32L32 61L3 32Z" strokeLinejoin="round" />, paint: "gold", pic: "ink", line: "ink", at: "translate(15 14) scale(0.71)" },
+  shop: { shape: <rect x={6} y={6} width={52} height={52} rx={7} />, paint: "sky", pic: "white", line: "white" },
+  dock: { shape: <path d="M32 4C38 9 48 9 55 6C62 20 62 34 56 45C51 54 40 57 32 61C24 57 13 54 8 45C2 34 2 20 9 6C16 9 26 9 32 4Z" />, paint: "mint", pic: "white", line: "white" },
+  unknown: { shape: <circle cx={32} cy={32} r={27} />, paint: "pink", pic: "white", line: "white" },
+  find: { shape: <rect x={3} y={9} width={58} height={46} rx={6} />, paint: "brown", pic: "white", line: "white", at: "translate(16 15) scale(0.67)" },
 };
 
-function Stop(props: { readonly stop: SeenStop; readonly at: At; readonly size: number; readonly here: boolean; readonly live: boolean; readonly boss: string; readonly onLook: (id: string | null) => void }) {
+export function Sign({ kind, size }: { readonly kind: StopKind; readonly size: number }) {
+  if (kind === "boss") return null;
+  const { shape, paint, pic, line, at = "translate(15 15) scale(0.71)" } = SIGN[kind];
+  const [out, inner, wide] = kind === "fight" ? [13, 9, 9] : [9, 5, 2.4];
+  return (
+    <svg className="bs-sign" viewBox="-2 -2 68 68" width={size} height={size} aria-hidden="true">
+      <g fill={ink("ink")} stroke={ink("ink")} strokeWidth={out - 6}>{shape}</g>
+      <g fill={ink(paint)}>{shape}</g>
+      <g fill="none" stroke={ink(line)} strokeWidth={wide} transform={`translate(32 32) scale(${1 - inner / 58}) translate(-32 -32)`}>{shape}</g>
+      <g transform={at} style={{ color: ink(pic), "--cut": ink(paint) } as React.CSSProperties}>{marksOf(kind)}</g>
+    </svg>
+  );
+}
+
+function Stop(props: { readonly stop: SeenStop; readonly at: At; readonly size: number; readonly here: boolean; readonly live: boolean; readonly lit: boolean; readonly boss: string; readonly onLook: (id: string | null) => void }) {
   const { stop, at, here } = props;
-  const size = stop.kind === "boss" ? props.size * 1.9 : props.size;
+  const size = stop.kind === "boss" ? props.size * 2.4 : props.size;
   const name = stop.kind === "boss" ? groupName(props.boss) : STOP_NAMES[stop.kind];
   const tip = useThing(null, { title: name, line: saysOf(stop) });
   const look = {
     ...tip,
     onPointerEnter: (e: React.PointerEvent<HTMLElement>) => (props.onLook(stop.id), tip.onPointerEnter(e)),
-    onPointerLeave: (e: React.PointerEvent<HTMLElement>) => (props.onLook(null), tip.onPointerLeave(e)),
+    // A finger leaves as soon as it lifts: what it lit stays lit until it points at something else.
+    onPointerLeave: (e: React.PointerEvent<HTMLElement>) => (e.pointerType !== "touch" && props.onLook(null), tip.onPointerLeave(e)),
   };
-  const open = stop.open && props.live;
-  const drawn = (
-    <svg viewBox="-3 -3 70 70" width={size} height={size} aria-hidden="true">
-      <g className="bs-stop-ground">{GROUND[stop.kind]}</g>
-      <g className="bs-stop-pic" transform={stop.kind === "find" ? "translate(17 16) scale(0.63)" : "translate(13 13) scale(0.79)"}>{marksOf(stop.kind)}</g>
-    </svg>
-  );
-  const attrs = { "data-stop": stop.id, "data-kind": stop.kind, "data-been": stop.been, "data-here": String(here) };
-  const style = { left: at.x - size / 2, top: at.y - size / 2, width: size, height: size, "--tone": ink(STOP_INK[stop.kind]) } as React.CSSProperties;
-  return open ? (
+  const attrs = { "data-stop": stop.id, "data-kind": stop.kind, "data-been": stop.been, "data-here": String(here), "data-lit": String(props.lit) };
+  const style = { left: at.x - size / 2, top: at.y - size / 2, width: size, height: size } as React.CSSProperties;
+  const drawn = <Sign kind={stop.kind} size={size} />;
+  return stop.open && props.live ? (
     <ActionButton actionKey={`sail:${stop.id}`} className="bs-stop" attrs={{ ...attrs, "data-open": "true" }} style={style} tip={look}>{drawn}</ActionButton>
   ) : (
     <span className="bs-stop" {...attrs} style={style} role="img" aria-label={name} {...look}>{drawn}</span>
   );
 }
 
-export function Chart(props: { readonly obs: Observation; readonly w: number; readonly h: number; /** Stops can be sailed to from here. */ readonly live: boolean }) {
-  const { obs, w, h } = props;
+/** A way between two stops: it leaves each of them along the road. */
+function way(a: At, b: At, n = 14): At[] {
+  const m = (a.x + b.x) / 2;
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
+    const u = 1 - t;
+    return { x: u * u * u * a.x + 3 * u * u * t * m + 3 * u * t * t * m + t * t * t * b.x, y: (u * u * u + 3 * u * u * t) * a.y + (3 * u * t * t + t * t * t) * b.y };
+  });
+}
+
+export function Chart(props: { readonly obs: Observation; readonly box: DesignBox; /** Where on the page it may lay its stops, and how far down the page its own parent begins. */ readonly room: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly under: number; /** Stops can be driven to from here. */ readonly live: boolean }) {
+  const { obs, box, room, live } = props;
+  const { w, h } = room;
   const { stops, at: here, boss } = obs.chart;
   const [look, onLook] = useState<string | null>(null);
   const large = h > 500;
   const bossW = large ? 230 : 128;
-  const size = large ? Math.min(80, (w - bossW) / 14) : 46;
+  const size = large ? 64 : 46;
   const spots = useMemo(() => placesOf(stops, w, h, bossW, size), [stops, w, h, bossW, size]);
   const spot = (id: string): At => spots.get(id) ?? { x: 0, y: 0 };
-  const start: At = { x: large ? 24 : 16, y: h / 2 };
+  const start: At = { x: large ? 14 : 10, y: h / 2 };
   const from = here === null ? stops.filter((s) => s.row === 0).map((s) => s.id) : [here];
   const reach = onFrom(stops, from);
   /** The stops on some way from here to the one pointed at. */
-  const lit = look !== null && reach.has(look) ? new Set(stops.filter((s) => reach.has(s.id) && onFrom(stops, [s.id]).has(look)).map((s) => s.id)) : null;
+  const lit = look !== null && look !== here && reach.has(look) ? new Set(stops.filter((s) => reach.has(s.id) && onFrom(stops, [s.id]).has(look)).map((s) => s.id)) : null;
   const taken = stops.filter((s) => s.been === "taken").sort((a, b) => a.row - b.row).map((s) => s.id);
-  const way = (a: At, b: At): string => `M${a.x} ${a.y}C${a.x + (b.x - a.x) * 0.5} ${a.y} ${b.x - (b.x - a.x) * 0.5} ${b.y} ${b.x} ${b.y}`;
+  const bossAt = spots.get("boss") ?? start;
+  const ground = (p: At): [number, number] => {
+    const [x, z] = groundOf(box, "map", { x: p.x + room.x, y: p.y + room.y });
+    return [Math.round(x * 100) / 100, Math.round(z * 100) / 100];
+  };
+  type State = "ahead" | "passed" | "taken" | "lit";
+  const leg = (a: At, b: At, s: State): { p: [number, number][]; s: State } => ({ p: way(a, b).map(ground), s });
   const legs = [
-    ...stops.filter((s) => s.row === 0).map((s) => ({ key: `>${s.id}`, a: start, b: spot(s.id), state: taken[0] === s.id ? "taken" : here !== null ? "passed" : lit?.has(s.id) === true ? "lit" : "ahead" })),
+    leg({ x: start.x - w, y: start.y }, start, "taken"),
+    ...stops.filter((s) => s.row === 0).map((s) => leg(start, spot(s.id), taken[0] === s.id ? "taken" : here !== null ? "passed" : lit?.has(s.id) === true ? "lit" : "ahead")),
     ...stops.flatMap((s) => s.next.map((n) => {
       const i = taken.indexOf(s.id);
-      const state = i >= 0 && taken[i + 1] === n ? "taken" : !reach.has(s.id) ? "passed" : lit?.has(s.id) === true && lit.has(n) ? "lit" : "ahead";
-      return { key: `${s.id}>${n}`, a: spot(s.id), b: spot(n), state };
+      return leg(spot(s.id), spot(n), i >= 0 && taken[i + 1] === n ? "taken" : !reach.has(s.id) ? "passed" : lit?.has(s.id) === true && lit.has(n) ? "lit" : "ahead");
     })),
+    leg(bossAt, { x: w * 2, y: bossAt.y }, "passed"),
   ];
-  const ship = here === null ? start : { x: spot(here).x, y: spot(here).y - size * 0.72 };
-  const bossAt = spots.get("boss");
+  const last = here === null ? null : taken.length > 1 ? spot(taken[taken.length - 2] ?? "") : start;
+  const data = {
+    legs,
+    stops: stops.filter((s) => s.open && s.kind !== "boss").map((s) => { const [x, z] = ground(spot(s.id)); return { x, z, s: "open" }; }),
+    here: [...ground(here === null ? start : spot(here)), 0],
+    from: last === null || here === null ? null : way(last, spot(here)).map(ground),
+    boss: ground(bossAt),
+    over: here === "boss",
+  };
   return (
-    <div className="bs-chart" data-large={large} style={{ width: w, height: h }}>
-      <svg width={w} height={h} aria-hidden="true">
-        {["passed", "ahead", "taken", "lit"].flatMap((state) => legs.filter((l) => l.state === state).map((l) => <path key={l.key} d={way(l.a, l.b)} data-state={state} />))}
-        <circle cx={start.x} cy={start.y} r={large ? 9 : 6} className="bs-start" />
-      </svg>
-      {stops.map((s) => <Stop key={s.id} stop={s} at={spot(s.id)} size={size} here={s.id === here} live={props.live} boss={boss} onLook={onLook} />)}
-      {bossAt !== undefined && <span className="bs-boss-name" style={{ left: w - bossW, width: bossW, top: bossAt.y + size * 1.02 }}>{groupName(boss)}</span>}
-      <svg className="bs-ship" viewBox="0 0 60 30" width={large ? 56 : 36} height={large ? 28 : 18} style={{ left: ship.x, top: ship.y }} aria-hidden="true">
-        <path d="M4 8H36C48 8 57 15 57 15C57 15 48 22 36 22H4C1 18 1 12 4 8Z" fill="currentColor" />
-        <path d="M14 12H24V18H14ZM30 13H36V17H30Z" fill="var(--game-abyss)" />
-      </svg>
+    <div className="bs-chart" data-large={large} data-plotting={lit !== null} style={{ left: room.x, top: room.y - props.under, width: w, height: h }}>
+      <Place box={box} name="map" road={roadOf(obs.act)} data={data} over={!live && props.under === 0} />
+      {stops.map((s) => <Stop key={s.id} stop={s} at={spot(s.id)} size={size} here={s.id === here} live={live} lit={lit?.has(s.id) === true} boss={boss} onLook={onLook} />)}
+      <span className="bs-boss-name" style={{ left: bossAt.x, top: bossAt.y + (large ? 84 : 46) }}><b>{groupName(boss)}</b></span>
     </div>
   );
 }
@@ -159,5 +190,5 @@ export function Legend() {
 
 function Key({ kind }: { readonly kind: StopKind }) {
   const tip = useThing(null, { title: STOP_NAMES[kind], line: CHART_WORDS.kinds[kind] });
-  return <li {...tip} style={{ color: ink(STOP_INK[kind]) }}><Picture name={kind} size={24} /><span>{STOP_NAMES[kind]}</span></li>;
+  return <li {...tip}><Sign kind={kind} size={32} /><span>{STOP_NAMES[kind]}</span></li>;
 }

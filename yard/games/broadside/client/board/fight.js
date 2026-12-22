@@ -4,7 +4,7 @@
 import { makeBoard, pathAt } from './scene.js'
 import { STYLE } from './style.js'
 
-const RAD = Math.PI / 180, DULL = ['crash', 'mine', 'ram', 'spark']
+const RAD = Math.PI / 180, DULL = ['crash', 'mine', 'ram', 'spark', 'tank']
 const el = (cls, html, parent) => { const e = document.createElement('div'); e.className = cls; if (html !== undefined) e.innerHTML = html; parent?.append(e); return e }
 
 const FINGER = '<svg viewBox="0 0 48 56"><path d="M17 4c3 0 5 2 5 5v13l15 3c4 1 6 4 6 8l-2 13c-1 4-4 7-8 7H21c-3 0-5-1-7-3L4 36c-3-4 1-8 5-6l4 3V9c0-3 1-5 4-5Z" fill="#fff" stroke="#22104a" stroke-width="3.4" stroke-linejoin="round"/></svg>'
@@ -50,7 +50,7 @@ export function mountFight(root, canvas, o) {
   const mark = (cls, x, y, html, { h = 1, dy = 0, dx = 0, rank = 5, id, hue } = {}) => { const e = el('bf-mark bf-' + cls, html, labels), l = { e, x, y, h, dy, dx, rank, id, live: true }; if (hue) e.style.setProperty('--hue', hue); put.push(l); return l }
   const wipe = () => { labels.textContent = ''; put = []; sinkers = [] }
   const fire = (n) => n > 0 ? `<i class="bf-fire">${svg('flame')}${n}</i>` : ''
-  const plate = (f, q) => { const to = q ? q.end : f.hp, now = `<b>${f.hp}</b>`; return `<span class="bf-plate${to <= 0 ? ' dead' : ''}">${q && to !== f.hp ? `${now}<u></u><b class="to">${to <= 0 ? svg('blast') : to}</b>` : now}${q?.yields ? svg('flag') : ''}</span>${fire(f.burn)}` }
+  const plate = (f, q) => { const to = q ? q.end : f.hp, now = `<b>${f.hp}</b>`; return `<span class="bf-plate${to <= 0 ? ' dead' : ''}">${q && to !== f.hp ? `${now}<u></u><b class="to">${to <= 0 ? svg('blast') : to}</b>` : now}${q?.yields ? svg('flag') : ''}</span>${fire(f.burn)}${f.has ? `<i class="bf-has">${svg(card(f.has).pic)}${card(f.has).name ?? ''}</i>` : ''}` }
   const plateAt = (f) => ({ h: board.high(f.kind), dy: at.phone ? -9 : -14, rank: 1, id: f.id, hue: board.hue(f.id) })
   function label(s, by, p, aims) {
     wipe(); const ev = fc.events, mine = ev.find((e) => e.t === 'sail' && e.id === 'me'), foe = (id) => s.foes.find((q) => q.id === id), sailOf = (id) => ev.find((e) => e.t === 'sail' && e.id === id)
@@ -61,15 +61,17 @@ export function mountFight(root, canvas, o) {
     const g = new Map(); for (const e of ev) if (e.t === 'hit') { const own = e.by === 'me' && !e.wake && e.side && !DULL.includes(e.card), k = own ? `${e.to}|${e.at}|${e.side}|${e.answer ?? 0}|${e.again ?? 0}` : `${e.to}|${e.by}|${DULL.includes(e.card) || e.card === 'fire' ? e.card : e.wake ? 'wake' : e.at}`; if (!g.has(k)) g.set(k, { own, l: [] }); g.get(k).l.push(e) }
     for (const { own, l } of g.values()) {
       const e = l[0], f = foe(e.to), n = l.reduce((a, q) => a + q.dmg, 0); if (!f || !mine) continue; const go = sailOf(f.id), b = own && !e.act ? [f.x, f.y] : (e.act && go && e.card !== 'fire' ? (go.act === e.act ? pathAt(go.path, go.of, e.at ?? 1) : go.act < e.act ? p.ends[f.id] : p.where[f.id]) : p.where[f.id]) ?? [f.x, f.y]
-      const a = own ? (e.act ? p.end : pathAt(mine.path, mine.of, e.at)) : null, src = e.card === 'fire' || e.card === 'spark' ? 'flame' : e.card === 'crash' || e.card === 'ram' ? 'blast' : e.card === 'mine' ? 'cone' : e.wake ? card(e.card).pic : null, [x, y] = own ? [a[0] + (b[0] - a[0]) * 0.55, a[1] + (b[1] - a[1]) * 0.55] : b
+      const a = own ? (e.act ? p.end : pathAt(mine.path, mine.of, e.at)) : null, src = e.card === 'fire' || e.card === 'spark' ? 'flame' : e.card === 'crash' || e.card === 'ram' || e.card === 'tank' ? 'blast' : e.card === 'mine' ? 'cone' : e.wake ? card(e.card).pic : null, [x, y] = own ? [a[0] + (b[0] - a[0]) * 0.55, a[1] + (b[1] - a[1]) * 0.55] : b
       mark(e.by === 'me' || e.by === 'fire' ? 'mine' : 'theirs', x, y, `${src ? svg(src) : ''}−${n}${own && e.m > 1 ? `<i>×${e.m}</i>` : ''}`, { rank: 2, dy: own ? 0 : 20 })
     }
     // what lands on you, by whom
     const h = new Map(); for (const e of ev) if (e.t === 'hurt') { const k = (e.from ?? e.card ?? 'x') + '|' + (e.answer ? 1 : 0); if (!h.has(k)) h.set(k, { n: 0, s: 0, e }); const q = h.get(k); q.n += e.dmg; q.s += e.stopped }
-    if (mine) for (const { n, s: st, e } of h.values()) { const me = e.answer || !e.act ? pathAt(mine.path, mine.of, e.at ?? 0) : p.end, f = e.from && e.answer ? foe(e.from) : null, b = f ? [f.x, f.y] : (e.from && p.ends[e.from]) || me; mark('hurt' + (n ? '' : ' none'), me[0] + (b[0] - me[0]) * 0.4, me[1] + (b[1] - me[1]) * 0.4, `${n ? '−' + n : ''}${st ? `<i>${svg('bumper')}${st}</i>` : ''}`, { rank: 2 }) }
+    if (mine) for (const { n, s: st, e } of h.values()) { const me = e.answer || !e.act ? pathAt(mine.path, mine.of, e.at ?? 0) : p.stood.get(e) ?? p.end, f = e.from && e.answer ? foe(e.from) : null, b = f ? [f.x, f.y] : (e.from && p.ends[e.from]) || me; mark('hurt' + (n ? '' : ' none'), me[0] + (b[0] - me[0]) * 0.4, me[1] + (b[1] - me[1]) * 0.4, `${n ? '−' + n : ''}${st ? `<i>${svg('bumper')}${st}</i>` : ''}`, { rank: 2 }) }
+    if (ev.some((e) => e.t === 'stop' && e.to === 'me')) mark('slow', p.end[0], p.end[1], `${svg('brake')}${K.SLOW}`, { rank: 2, dy: at.phone ? 20 : 34 })
+    for (const e of ev) if (e.t === 'takes' || (e.t === 'leaves' && e.card)) { const at = p.ends[e.to] ?? p.end, c = card(e.card); mark('has' + (e.t === 'leaves' ? ' gone' : ''), at[0], at[1], `${svg(c.pic)}${c.name ?? ''}`, { rank: 2, dy: 22 }) }
     // what each of the others would do, where it will stand when it honks, if it lands on nobody
     const lands = new Set(ev.filter((e) => e.t === 'hurt' && e.from).map((e) => e.from))
-    for (const f of s.foes) { const u = rules.kindOf(f).guns[0], e = p.ends[f.id]; if (!u || !e || !f.open || lands.has(f.id) || (rules.kindOf(f).chain && f !== s.foes.find((q) => rules.kindOf(q).chain) && hover !== f.id)) continue; const c = Math.cos(e[2] * RAD), q = Math.sin(e[2] * RAD), out = u.side === 'bow' ? 1.9 : 0; mark('aim', e[0] + c * out, e[1] + q * out, `${rules.bite(s, u)}`, { rank: 4, hue: board.hue(f.id) }) }
+    for (const f of s.foes) { const u = rules.kindOf(f).guns[0], e = p.ends[f.id]; if (!u || !e || !f.open || f.has || lands.has(f.id) || (rules.kindOf(f).chain && f !== s.foes.find((q) => rules.kindOf(q).chain) && hover !== f.id)) continue; const c = Math.cos(e[2] * RAD), q = Math.sin(e[2] * RAD), out = u.side === 'bow' ? 1.9 : u.side === 'stern' ? -1.9 : 0; mark('aim', e[0] + c * out, e[1] + q * out, rules.kindOf(f).plow ? svg('shove') : `${rules.bite(s, u)}`, { rank: 4, hue: board.hue(f.id) }) }
     for (const d of s.due) { const e = Math.atan2(d.y / K.B, d.x / K.A); mark('late', Math.cos(e) * K.A * 1.03, Math.sin(e) * K.B * 1.03, `${svg('clock')}<b>${d.turn - s.turn}</b>`, { rank: 3, hue: board.hue(d.id) }) }
     if (drag?.kind === 'course' || (s.plan.len !== s.me.len && !held)) mark('speed', p.end[0], p.end[1], `${s.plan.len}${svg('speed')}`, { rank: 6, dy: at.phone ? 26 : 40 })
     lay()
@@ -181,11 +183,11 @@ export function mountFight(root, canvas, o) {
   }
 
   // ------------------------------------------------------------ the turn as it plays, by the page's own clock
-  function play(was, events, next) {
+  function play(was, events, loads, next) {
     halt(); S = was; busy = true; tip(); wipe(); held = drag = hover = over = null; lift(); hint(); goals(was); root.classList.add('playing')
     const P = P_ = {}; for (const f of was.foes) P[f.id] = Object.assign(mark('foe', f.x, f.y, plate(f), plateAt(f)), { f: { ...f } })
     const again = (id) => { const l = P[id]; if (l) l.e.innerHTML = plate(l.f) }, sinks = (l) => { stand(l); sinkers.push({ l, t: 0 }) }
-    board.play(was, events, next, {
+    board.play(was, events, loads, next, {
       pop: (x, y, n, who, m) => sinks(mark((who === 'you' ? 'mine' : 'theirs') + ' pop', x, y, `−${n}${m > 1 ? `<i>×${m}</i>` : ''}`, { h: 3, dy: at.phone ? 4 : 10 })),
       hp(id, hp) { const l = P[id]; if (!l) return; l.f.hp = hp; if (hp <= 0) { l.e.remove(); l.live = false } else again(id) },
       burn(id, b) { const l = P[id]; if (l) { l.f.burn = b; again(id) } },

@@ -1,12 +1,13 @@
 // The fight's board as the page's TypeScript sees it: fight.js and what it hands out.
 
+import type { Loads } from "./turn.js";
 import type { Ev, Fight, FightGame, Foe, Side, endsOf } from "../../fight/index.ts";
 
 export type Place = Side | "helm";
 export type Sums = { readonly me: { readonly n: number; readonly stopped: number } };
 export type Box = { readonly w: number; readonly h: number; readonly k: number; readonly x: number; readonly y: number; readonly phone: boolean; readonly free: readonly [number, number, number, number] };
 export type Options = {
-  readonly rules: FightGame & { readonly SIDES: readonly Side[]; readonly endsOf: typeof endsOf };
+  readonly rules: FightGame & { readonly SIDES: readonly Side[]; readonly endsOf: typeof endsOf; loadsOf(s: Fight): Loads };
   readonly phone: boolean;
   /** For a hand that looks at one picture at a time: draws only what changed. */
   readonly still: boolean;
@@ -31,7 +32,7 @@ export type Options = {
 export type Mounted = {
   layout(box: Box): void;
   show(s: Fight, how?: { readonly where?: string; readonly fresh?: boolean }): void;
-  play(was: Fight, events: readonly Ev[], next: Fight | null): void;
+  play(was: Fight, events: readonly Ev[], loads: Loads, next: Fight | null): void;
   key(k: string): boolean;
   letGo(): void;
   goal(side: Place): [number, number];

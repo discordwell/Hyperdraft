@@ -161,6 +161,17 @@ describe("fights", () => {
     }
   });
 
+  test("come with what the crew repaired, never more than was broken, and the page says how much", () => {
+    const chart = { ...find((s) => s.path.length === 2 && s.asks.length === 0 && quick.legal(s).some((a) => press(s, a.key).place.at === "fight")), artifacts: [] };
+    const { key } = quick.legal(chart).find((a) => press(chart, a.key).place.at === "fight") as { key: string };
+    for (const [hull, mended] of [[30, book.numbers.rules.crew], [chart.hullMax - 3, 3], [chart.hullMax, 0]] as const) {
+      const won = press({ ...chart, hull }, key, "f:win");
+      expect(won.hull - hull).toBe(mended);
+      expect(pageOf(won)).toMatchObject({ mended });
+    }
+    expect(book.numbers.rules.crew).toBeGreaterThan(3);
+  });
+
   test("pay a little gold and hull for taking no card, as the page says", () => {
     const s = { ...find((_, page) => "ask" in page && page.ask === "offer" && page.from === "fight"), hull: 40, artifacts: [] };
     const page = pageOf(s) as { pass: { gold: number; hull: number } };
@@ -284,7 +295,8 @@ describe("roadside stops", () => {
         // A hard fight's own artifact may be the one that strengthens the hull.
         const keel = s.artifacts.some((a) => a.id === "keel") ? 10 : 0;
         expect(s.hullMax - before.hullMax, said).toBe(keel - n(/Lose (\d+) max hull/));
-        expect(s.hull - before.hull, said).toBe(keel + (/Repair all/.test(said) ? 30 : Math.min(30, n(/Repair (\d+)/))) - n(/Lose (\d+) hull/));
+        const crew = fought ? book.numbers.rules.crew : 0;
+        expect(s.hull - before.hull, said).toBe(keel + (/Repair all/.test(said) ? 30 : Math.min(30, crew + n(/Repair (\d+)/))) - n(/Lose (\d+) hull/));
         expect(s.begins.length > 0, said).toBe(/in the (next|last) fight/i.test(said));
         expect(s.promises.length > 0, said).toBe(/You'll/.test(said));
         const deck = (x: RunState): number => x.deck.length;
@@ -348,8 +360,8 @@ describe("artifacts", () => {
   const holding = (s: RunState, id: string): RunState => ({ ...s, artifacts: [{ id, counts: {} }] });
 
   test("act when their moment comes, and bend the numbers the pages show", () => {
-    const fight = find((s) => s.place.at === "fight" && s.asks.length === 0 && s.hullMax - s.hull >= 10 && (s.place as { rank: string }).rank === "fight");
-    expect(press(holding(fight, "surgeon"), "f:win").hull - fight.hull).toBe(4);
+    const fight = find((s) => s.place.at === "fight" && s.asks.length === 0 && s.hullMax - s.hull >= 20 && (s.place as { rank: string }).rank === "fight");
+    expect(press(holding(fight, "surgeon"), "f:win").hull - press({ ...fight, artifacts: [] }, "f:win").hull).toBe(4);
 
     const shop = find((_, page) => "at" in page && page.at === "shop");
     const prices = (s: RunState): number[] => (pageOf({ ...s, gold: 999 }) as { cards: readonly { price: number }[] }).cards.map((c) => c.price);
