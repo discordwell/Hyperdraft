@@ -111,6 +111,8 @@ export const facts: FactsTable<Shape> = {
     if (mech === null) return t;
     const l = mech.line;
     Object.assign(t, { [VALUE.line]: l.points.tricks + l.points.plain, [VALUE.grip]: l.grip, [VALUE.closing]: l.closing.next, [VALUE.held]: l.held, [VALUE.sand]: l.marks.sand });
+    // Where a multiplier raises the tricks' points, the plain cards' are written after it, on their own.
+    if (l.points.plain > 0 && (l.lands[0]?.landing.times ?? 1) !== 1) Object.assign(t, { [VALUE.line]: l.points.tricks, [VALUE.linePlain]: l.points.plain });
     for (const k of KINDS) t[VALUE.bar(k)] = l.bar[k];
     for (const land of l.lands) t[VALUE.lands(land.foe)] = land.landing.deals;
     return t;
@@ -131,7 +133,7 @@ export const facts: FactsTable<Shape> = {
   reach: ["hand"],
   // Each figure as the observation holds it, by the chips its plate draws under it: her statuses, her marks (the line's
   // Grabbed, Roped, Whistled and the Bought's mark) and the debts she owes, a crack with their count; a foe's statuses,
-  // the tricks it has seized from her discard pile, and a Bailiff's god's mark. Its intent is the chips the fight draws it
+  // the tricks it has seized from her discard pile or framed off her line, and a Bailiff's god's mark. Its intent is the chips the fight draws it
   // with (table.tsx `intentOf`: a glyph by the party's want or its act, and a number), or unread while hidden.
   figures: (o) => {
     if (o.screen.view !== "encounter") return [];
@@ -144,12 +146,15 @@ export const facts: FactsTable<Shape> = {
       if (m.roped) marks["roped"] = 1;
       if (m.whistled) marks["whistled"] = 1;
       if (m.marked) marks["marked"] = 1;
+      if (m.heckled) marks["heckled"] = 1;
     }
     if (o.gods.owed.length > 0) marks["debt"] = o.gods.owed.length;
     const holds = (uid: number, enemy: string): Record<string, number> => {
       const out: Record<string, number> = {};
       const seized = o.seized.filter((x) => x.by === uid).length;
       if (seized > 0) out["seized"] = seized;
+      const framed = (mech?.line.cards ?? []).filter((c) => c.framed === uid).length;
+      if (framed > 0) out["framed"] = framed;
       const god = bailiffGod(enemy);
       if (god !== null) out[godGlyph(god)] = 1;
       return out;

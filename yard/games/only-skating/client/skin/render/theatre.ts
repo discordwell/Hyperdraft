@@ -29,6 +29,7 @@ export const BOUTS: readonly Bout[] = [
   { name: 'holy-shrine', place: 'holy-ground', gods: ['spin'], foes: ['shrine_walker', 'wright', 'wright'] },
   { name: 'front-swarm', place: 'no-mans-land', gods: ['grind'], foes: ['swarm_mother', 'crawler', 'crawler'] },
   { name: 'front-hunt', place: 'no-mans-land', gods: ['hands'], foes: ['huntsman', 'privateer', 'bought'] },
+  { name: 'deep-critics', place: 'deep-end', gods: ['spin'], foes: ['critic', 'framer', 'deep_attendant'] },
   { name: 'deep-masks', place: 'deep-end', gods: ['flip'], foes: ['seer', 'mummer', 'mummer'] },
 ];
 /** The boxes: the desk's narrow and wide, and the phone's narrow and wide (layout/screens.ts `FORMS`). */

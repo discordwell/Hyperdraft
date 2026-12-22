@@ -4,6 +4,8 @@
 //
 //   lay    a drag of the hand card onto its block            (fight.tsx; a click on the card, then on the block, too)
 //   lift   a click on the laid card                          (its button carries the lift's key)
+//   move   a drag of the laid card, or of the hand card, onto the block it is put on, where laid cards make room for it
+//                                                            (rearrange.ts; a laid card dragged off the course is a lift)
 //   work   a click on Work, at the course's far end          (the W key too, fight.tsx `fightKeys`; its keycap shows in
 //                                                             Work's tooltip once a key has been used, as every shell
 //                                                             keycap does, app/input.ts)
@@ -16,14 +18,21 @@ import { sel } from "../../../packages/shell/src/page.ts";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, DROP, ZONE } from "./shape.tsx";
 
+/** A laid card's selector: the card on its first block. */
+export const laidCard = (uid: number, at: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.block(at)}"]`;
+
 /** A hand card's selector: the card drawn in the hand, not its copy in a drawer or on a block. */
 export const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
 
-export const gestures: Gestures<Shape> = (l) => {
+export const gestures: Gestures<Shape> = (l, o) => {
   const a = l.action;
   switch (a.t) {
     case "lay":
       return { kind: "drag", from: handCard(a.card), to: sel.drop(DROP.block(a.at)) };
+    case "move": {
+      const from = o.row.find((x) => x.uid === a.card);
+      return { kind: "drag", from: from === undefined ? handCard(a.card) : laidCard(a.card, from.at), to: sel.drop(DROP.block(a.at)) };
+    }
     case "work":
       return { kind: "click", at: sel.control(CONTROL.work) };
     case "inner":

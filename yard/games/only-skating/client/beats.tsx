@@ -397,7 +397,7 @@ function hitBeat(e: Of<"hit">, force?: number): Beat {
 // ---- the line's and the gods' moments ----------------------------------------------------------------------------
 
 /** What a foe did to her, by the line's event for it (line/foes.ts `FOE_EV`), as the stamp it leaves on her. */
-const ON_HER: Readonly<Record<string, GlyphName>> = { [FOE_EV.grabbed]: "grabbed", [FOE_EV.roped]: "roped", [FOE_EV.whistled]: "whistled", [FOE_EV.sanded]: "sand", [FOE_EV.marked]: "marked", [FOE_EV.netted]: "grip" };
+const ON_HER: Readonly<Record<string, GlyphName>> = { [FOE_EV.grabbed]: "grabbed", [FOE_EV.roped]: "roped", [FOE_EV.whistled]: "whistled", [FOE_EV.sanded]: "sand", [FOE_EV.marked]: "marked", [FOE_EV.heckled]: "heckled", [FOE_EV.framed]: "framed", [FOE_EV.netted]: "grip" };
 
 function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   switch (e.ev) {
@@ -440,7 +440,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       // A trick's flight is its card's leaving the hand; a landing is its turn end's block; coin a foe takes is its
       // `gold` event's stamp.
       const mark = ON_HER[e.ev];
-      return mark === undefined ? [] : [stamp(HERO, mark, mark === "grip" ? 1 : e.n)];
+      return mark === undefined ? [] : [stamp(HERO, mark, mark === "grip" || mark === "framed" ? 1 : e.n)];
     }
   }
 }

@@ -192,6 +192,8 @@ const FOE_EV_ROLES: Readonly<Record<string, readonly RoleOf[]>> = {
   "line:seize": [reads("trick")],
   "line:penance": [reads("trick")],
   "line:mark": [{ term: "marked", role: "makes", on: "you", way: "puts" }, reads("land")],
+  "line:heckle": [{ term: "heckled", role: "makes", on: "you", way: "puts" }, reads("trick")],
+  "line:frame": [{ term: "framed", role: "makes", on: "you", way: "puts" }, reads("ride"), reads("land")],
   "debt:sign": [makes("bailiff")],
   "flag:cue": [reads("ride")],
   "flag:lantern": [reads("blessing")],
@@ -415,6 +417,8 @@ export function termsFor(g: Game): GameTerms {
     mark("roped", "Roped"),
     mark("whistled", "Whistled"),
     mark("marked", "Marked"),
+    mark("heckled", "Heckled"),
+    mark("framed", "Framed"),
     { id: "sand", name: "Sand", kind: "term", forms: ["Sand"], short: about("line.marks", "Sand")[0] ?? "", rules: only("line.marks"), page: about("line.marks", "Sand"), glyph: "sand" },
 
     // The feats (LN509, LN611, LN615, LN621): what each is, read off the feats' own function, and in which acts it lets a debt go.

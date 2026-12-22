@@ -126,9 +126,10 @@ type ActRow = {
   readonly reads?: readonly string[];
 };
 
-/** Adds points to a card's own place in the line; a Style's go to the last trick in it. */
+/** Adds points to a card's own place in the line; a Style's go to the last trick in it. A stale trick takes none. */
 export function addPoints(s: LineState, mine: LineCard | null, n: number): void {
   const to = mine ?? [...s.cards].reverse().find((c) => !c.plain) ?? null;
+  if (to?.stale === true) return;
   if (to !== null) to.points += n;
   s.trickPoints += n;
 }
@@ -380,8 +381,8 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     reads: ["spin"],
   }),
   hang: isSo({
-    say: () => "the closing-in hit goes into your line as points and not into you",
-    worth: (_n, p) => 10 * p.point + 8 * p.block,
+    say: (n) => `the closing-in hit goes into your line as points${n === 1 ? "" : n === 2 ? ", twice over," : `, ${numberWord(n)} times over,`} and not into you`,
+    worth: (n, p) => 5 * n * p.point + 8 * p.block,
     terms: ["closing-in"],
   }),
   freeGrind: isSo({

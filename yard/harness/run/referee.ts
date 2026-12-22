@@ -141,7 +141,7 @@ export function ownerReadings(dir: string, journal: readonly JournalRow[], since
  * round launched before the shape mended them (it says `gateTaken` once it has). Its findings of the gate are the round's
  * open items, the lane's own, so the runner opens a look round for them rather than dropping them at a passing gate.
  */
-export function unmendedGate(raw: unknown): readonly { readonly what: string; readonly worst: number; readonly asks: readonly string[]; readonly band: null }[] {
+export function unmendedGate(raw: unknown): readonly { readonly what: string; readonly worst: number; readonly asks: readonly string[] }[] {
   if (obj(raw)["gateTaken"] === true) return [];
-  return (refereeOf([raw]) ?? []).filter((f) => f.of === "gate").map((f) => ({ what: f.what, worst: Math.min(3, f.worst), asks: [], band: null }));
+  return (refereeOf([raw]) ?? []).filter((f) => f.of === "gate").map((f) => ({ what: f.what, worst: Math.min(3, f.worst), asks: [] }));
 }

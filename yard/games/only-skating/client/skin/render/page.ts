@@ -31,11 +31,11 @@ portraits('player', ['idle', ...skaterPoses]);
 portraits('villain', ['idle','sit','attack','hit','hang']);
 portraits('mentor', ['idle']);
 for (const id of ['trooper','sergeant','front_trooper','deep_trooper','knight','knight_captain','oathless',
-  'attendant','crater_attendant','deep_attendant','lord','brute','cook','bailiff','pay_wagon','receiver']) {
+  'attendant','crater_attendant','deep_attendant','framer','lord','brute','cook','bailiff','pay_wagon','receiver']) {
   portraits(id, ['idle','attack','hit']);
 }
 // T7 r5 fixer (2026-12-20): the twelve parties that drew as the plain figure on the Theatre, once each has a height.
-for (const id of ['provost','marshal','sister','wright','shrine_walker','crawler','swarm_mother','bought','privateer','huntsman','mummer','seer']) {
+for (const id of ['provost','marshal','sister','wright','shrine_walker','crawler','swarm_mother','bought','privateer','huntsman','mummer','critic','seer']) {
   if (heights[id] !== undefined) portraits(id, ['idle','attack','hit']);
 }
 // Act 4's two places (story 5.2): the Last Park under its sheet, and the Deep End's old pump room, its one Rest.

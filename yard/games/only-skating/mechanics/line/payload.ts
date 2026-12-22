@@ -285,4 +285,5 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   else rideOn(es, s);
   s.whistled = false;
   s.roped = false;
+  s.heckled = false;
 }

@@ -27,6 +27,7 @@ import { DRESS } from "./dress.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
+import { tutorial } from "./guide.ts";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
@@ -149,6 +150,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // The gesture table (gestures.tsx): a card dragged onto the stage or its foe, the line dragged onto a foe to land,
   // the kicktail sticker clicked to ride on or end the turn, every other action clicked.
   gestures,
+  // The first fight's guide (guide.ts), in the shell's own bubble beside what it speaks of.
+  tutorial,
   frames,
   facts,
   // The desk and a phone held on its side (LN4011 to LN4014; the architect's decision 3).

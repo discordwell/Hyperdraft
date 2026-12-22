@@ -13,7 +13,7 @@ const check: Check = {
   gameRows: true,
   level: "data",
   cls: "advisory",
-  holds: { stage: false, why: "a list; research.names holds it at the end" },
+  side: { is: "advice", why: "a list; research.names holds it at the end" },
   stages: ["T2", "T4", "T7", "A1", "A3", "A4", "G4", "W1", "F1", "F5"],
   plants: ["research.listed-name", "research.titled-name"],
   run: (game, ctx) => listVerdict("names", check, ctx, false, game),

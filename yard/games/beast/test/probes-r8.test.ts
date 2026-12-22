@@ -15,8 +15,10 @@ import { PREFIX, trophyId } from "../content/keys.ts";
 import { PLAN } from "../content/map.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
+import { statusNames } from "../mechanics/cage/rules.ts";
 import { MARKS } from "../mechanics/cage/words.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
+import { T, terms } from "../wiki/terms.ts";
 import { edit, putIn, read } from "./helpers/cage-fixture.ts";
 
 /** A fight of the pack: the case by its key (content/fights.ts), the deck these kinds in order, trophies, at full health. */
@@ -142,11 +144,14 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(lines[1]).toMatch(/: panic 2\.$/);
   });
 
-  // Looker-first-timer F8: Never Seen Anything Like It counted "each different status", a word no screen used.
-  it("F8: Never Seen Anything Like It names the four it counts", () => {
+  // Looker-first-timer F8: Never Seen Anything Like It counted "each different status", a word no screen used. It counts
+  // each kind of "mark" since the cards round (2026-12-22), a word the wiki holds, whose tip names every kind there is.
+  it("F8: Never Seen Anything Like It counts by a word whose tip names every kind it counts", () => {
     const text = pack.rules.mechanics.defining.cardText?.(pack, pack.content.cards[kindId("never_seen")]!, 0) ?? "";
-    expect(text).toContain("Cornered, Spooked, Starstruck, a prize");
+    expect(text).toContain("for each kind of mark on it");
     expect(text).not.toContain("status");
+    const tip = terms.terms.find((t) => t.id === T.mark)!.short;
+    for (const kind of statusNames()) expect(tip, kind).toContain(kind);
   });
 
   // Looker-screen S11: one step said "No card in your deck reads Hype yet." twice.

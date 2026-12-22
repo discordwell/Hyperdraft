@@ -38,8 +38,12 @@ const ownHit = (hit: IncomingHit): boolean => hit.source.src === "module" && hit
  */
 const hpBefore = new WeakMap<object, number>();
 
-/** The next closing-in hit (promise 7): first times growth to the count of turns since her last landing, less a Grip a point at a Hands spot, later under Loophole. */
+/** Whether nobody can close in: every foe standing has only just come in, and sits their next turn out (core rule 54). */
+export const allJustIn = (es: EncSim): boolean => es.enc.enemies.length > 0 && es.enc.enemies.every((e) => e.justIn);
+
+/** The next closing-in hit (promise 7; none while `allJustIn`): first times growth to the count of turns since her last landing, less a Grip a point at a Hands spot, later under Loophole. */
 export function closingHit(es: EncSim, s: LineState): number {
+  if (allJustIn(es)) return 0;
   const t = lineTuning(es.game);
   // Loophole (the Catch's, session): they close in two turns late.
   const late = blessingWorks(es, "loophole") ? (debtTuning(es.game).blessings.loophole?.["late"] ?? 0) : 0;
@@ -77,10 +81,11 @@ export function rideOn(es: EncSim, s: LineState): void {
   if (s.held > 0 && trick !== "deadHang") payHeld(es, s);
   s.riding = trick;
   const hit = closingHit(es, s);
-  s.closing += 1;
+  if (!allJustIn(es)) s.closing += 1;
   // Hangtime: they close in on her line, not on her.
-  if (hit > 0 && standing(es, s, "hang") > 0) {
-    addPoints(s, null, hit);
+  const hung = hit > 0 ? standing(es, s, "hang") : 0;
+  if (hung > 0) {
+    addPoints(s, null, hit * hung);
     stood(es, s, "hang");
     emitMech(es, LINE, LINE_EV.rode, 0);
     if (es.enc.outcome === null) foesAtRide(es, s);
