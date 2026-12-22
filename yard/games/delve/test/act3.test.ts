@@ -202,8 +202,10 @@ describe("act three's foes and fights", () => {
       for (const a of e.pattern.actions.filter((x) => !(e.id === THE_KING && x.id === e.pattern.opener[0]))) expect(hits(a.effect) || calls(a.effect) > 0, `${e.name}: ${a.name}`).toBe(true);
   });
 
-  it("a fight of more than one wave brings its second when the room is cleared, never on a turn of its own", () => {
-    for (const c of ACT3_CASES) for (const w of c.waves) expect(w.turn, c.name).toBeNull();
+  // As asked on 2026-12-22, for these two and for Shell and Eel only: a strong row felled the first and met the second alone.
+  it("a fight of more than one wave brings its second when the room is cleared, but for Stone Hounds by turn two and The Keystone by turn three", () => {
+    const by: Readonly<Record<string, number>> = { "Stone Hounds": 2, "The Keystone": 3 };
+    for (const c of ACT3_CASES) for (const w of c.waves) expect(w.turn, c.name).toBe(by[c.name] ?? null);
   });
 
   it("the act has three cold opens, a middle fight, a late fight no higher than the row before the bunk, four plain fights and two elites", () => {

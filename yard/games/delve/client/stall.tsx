@@ -33,6 +33,7 @@ import { cardText, tierName } from "../mechanics/course/words.ts";
 import { Card, OFFERS } from "./card.tsx";
 import { useDragged } from "./course.tsx";
 import { LiftedFromHand } from "./fight.tsx";
+import { placeOfAct } from "./grid.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SHAKE_CSS, shake, useMoves } from "./refused.tsx";
@@ -619,8 +620,8 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   return (
     <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-start", gap: ASIDE, isolation: "isolate", userSelect: "none" }}>
       <style>{SHAKE_CSS}</style>
-      {/* Her door stands behind her wares, in the first tenth of the page. */}
-      <TraderRoom clear={0.8} />
+      {/* In Act 1 her door stands behind her wares, in the first tenth of the page. */}
+      <TraderRoom place={placeOfAct(o.run.act)} clear={0.8} />
       <div className="col" inert={under} aria-hidden={under ? true : undefined} style={{ width: l.stall, flex: "none", alignItems: "flex-start", justifyContent: "center", gap: ROW_GAP }}>
         <div className="row" style={{ height: HEAD, alignItems: "center", flexWrap: "nowrap", gap: 16 }}>
           <HostBust who="trader" size={HEAD} />

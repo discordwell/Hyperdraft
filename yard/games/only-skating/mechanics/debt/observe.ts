@@ -13,9 +13,11 @@ import { barLanded } from "../line/bar.ts";
 import { bailiffsStanding, lineOf } from "../state.ts";
 import type { DebtState, DebtTuning, DebtView, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, dueFlag, emptyBar } from "../types.ts";
+import { awayWords } from "./away.ts";
 import { bailiffName, sendOff, yoursHits } from "./bailiff.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
 import { openDebt } from "./fight.ts";
+import { moreEach } from "./price.ts";
 import { DEBT_TUNING, debtTuning } from "./tuning.ts";
 
 /** 2026-12-13, LN264: the owner's line, built as given: said each time a debt goes by a feat. */
@@ -41,6 +43,9 @@ const godsOwn = (k: Kind): string => `${gods[k].name}'s`;
 
 /** "a, b and c". */
 const list = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/** What a debt says while its Bailiff is out of the fight she is in. */
+export const outWords = (god: Kind): string => `${God(god)}'s Bailiff is out for this fight, so you can't pay him till the next.`;
 
 // ---- the view ------------------------------------------------------------------------------------------------------------
 
@@ -85,7 +90,7 @@ export function debtNarrate(view: Json, _words: Words): readonly string[] {
     for (const d of v.owed) {
       lines.push(`To pay ${gods[d.god].name}: ${d.asks}`);
       if (d.bailiff === "standing") lines.push(`${God(d.god)}'s Bailiff is here for it.`);
-      if (d.bailiff === "out") lines.push(`${God(d.god)}'s Bailiff is out for this fight.`);
+      if (d.bailiff === "out") lines.push(outWords(d.god));
     }
   }
   const held = v.places.flatMap((p) => (p.blessing === null ? [] : [p.blessing]));
@@ -106,6 +111,7 @@ const TELLS: Readonly<Record<string, (n: number) => string | null>> = {
   [DEBT_EV.helps]: () => "A Bailiff hits for you.",
   [DEBT_EV.turned]: () => "His Bailiff fights for you now.",
   [DEBT_EV.seen]: () => `The gods: “${said("seen") ?? "we've seen that."}”`,
+  [DEBT_EV.away]: (n) => (KINDS[n] === undefined ? null : awayWords(KINDS[n])),
   [DEBT_EV.refused]: () => "You walk on.",
 };
 
@@ -203,7 +209,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
     { id: "debt.debt", text: "A blessing works from the moment you take it, and it's yours for good. It is a debt to its god too, a crack in your board." },
     {
       id: "debt.bailiff",
-      text: `Until you pay a debt, its god's Bailiff is after you in every fight. Owe more than one and they walk in one a turn, oldest debt first. In Acts 1 to 4 he has ${each(t.bailiff.hp)} health and hits for ${each(t.bailiff.hit)}, ${Math.round(t.bailiff.perBlessing * 100)} per cent harder for each blessing you held when you took his. His hit doubles each turn he stands. Knock him out and he's gone for that fight.`,
+      text: `Until you pay a debt, its god's Bailiff is after you in every fight. Owe more than one and they walk in one a turn, oldest debt first. On a fight's first turn he only shows you his hit. In Acts 1 to 4 he has ${each(t.bailiff.hp)} health and hits for ${each(t.bailiff.hit)}, and ${moreEach(t)} for each blessing you held when you took his. His hit doubles each turn he stands. Knock him out and he's gone for that fight.`,
     },
     {
       id: "debt.pay",

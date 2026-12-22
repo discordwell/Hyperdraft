@@ -185,11 +185,11 @@ export const facts: FactsTable<Shape> = {
 
 /**
  * A new run's seed. For a player who has started a run before, it opens on the Levy's cold open, Boots on the Stair (three troopers on
- * the stair), with a first hand of a Boneless and four Ollies, so a line of three is the first turn's (`compose:fight`).
+ * the stair), with tricks and plain cards in the first hand, so a line of three is the first turn's (`compose:fight`).
  * Its first row of the map offers a Rest, a fight, a Stash and the Shop side by side, and its Act 1 offers a hard fight
  * beside a plain one further on.
  */
-export const RUN_SEED = 22;
+export const RUN_SEED = 40;
 
 /** The seed of every fight a moment enters (`enter`). A moment's deck of five is dealt whole by the first hand on any seed. */
 export const ENTER_SEED = 1000;
@@ -882,9 +882,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("seized", s);
   });
   moment("Sand", () => {
+    // He comes down once his people are off the floor.
     let s = withHealth(at("a3_boss"), TOUGH);
+    const his = (x: S): boolean => encOf(x)?.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss") === true;
+    for (let i = 0; i < 8 && inFight(s) && !his(s); i++) s = turn(worn(s));
     for (let i = 0; i < 4 && inFight(s) && mechIn(s).line.marks.sand === 0; i++) s = turn(s);
-    if (!inFight(s) || mechIn(s).line.marks.sand === 0) throw new Missed("no sand thrown in four turns");
+    if (!inFight(s) || mechIn(s).line.marks.sand === 0) throw new Missed("no sand thrown in his first four turns");
     push("sand", asDrawn(build(s, 2)));
   });
 

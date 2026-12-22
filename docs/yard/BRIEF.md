@@ -4919,3 +4919,43 @@ Read as:
   polygons our agents fall into.
 - Of Pelagic: the keepsake that gives everyone Gulp carried a run alone;
   two 1/1 bodies with Shoal beat a 2/2.
+
+### 5.104 HOLD FAST: the play stands, the look is wrong; and a traditional deckbuilder (2026-12-22)
+
+The owner, after playing HOLD FAST (id `viviston`, the living ship of
+5.103), word for word:
+
+> Okay, nice work on the space game.
+>
+> The enemies are bit too goofy! They should look more alien.
+>
+> Escape pods: take 1 leave 2 *in order* feels unsatisfying, even if it is weaker. Also because a lot of people have drawbacks it would be nice to be able to avoid taking them if we desire.
+>
+> These humans should look like posthumans. People with a more-or-less arbitrary ability to alter their biology, so they're going to have human faces but a lot of absolutely wild variety. This is a science fiction setting; the alien ships should look alien; the lamps and letterboxes and suchlike just don't fit. Medium-hard SF setting
+>
+> I like the grabbing hands mechanic or maybe you could take it to a completely different setting. Basically I like the game so far re: gameplay just a lot of stylistic choices don't line up
+>
+>
+> Since we still have plenty of claude credit, while you work on that, I would also like you to make me a more "traditional" roguelike deckbuilder on the new model. Claude's choice; just don't use the same tired AI tropes of dreams and light.
+
+What it asks:
+
+- **HOLD FAST.** Its rules stay. Its ships become alien, each people of
+  them with a logic of its own; what she takes from them is alien
+  hardware and no household thing; the people aboard are posthuman, a
+  human face over any body at all; the setting is medium-hard science
+  fiction, the chart too. At a lifeboat all three stand there at once,
+  and nobody comes aboard anywhere without the player's yes.
+- **For every game:** a comic world is not a safe default. The look, the
+  names and the foes belong to the setting the owner gave; when it is a
+  serious one, only the people in it may be funny.
+- **For every game:** an offer whose choices come one after another, the
+  earlier ones gone, feels bad even when it is balanced. Show them
+  together, weaker if need be. A gift with a drawback can be refused.
+- **A new game, the traditional kind:** one hero, a deck, energy, foes that
+  show what they will do, a branching map, shops, relics, bosses. World
+  and hero are Claude's choice. **Never dreams or light**, nor the other
+  worn themes a model reaches for first: lanterns, memory, echoes,
+  whispers, tides, stars, clockwork, mirrors, weaving, ink, forgotten
+  gods, keepers of lighthouses, archives and gardens. This holds for
+  every world we choose ourselves from now on.

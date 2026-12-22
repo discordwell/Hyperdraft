@@ -84,7 +84,7 @@ describe("the deck", () => {
     const r = step(g, more, way.action);
     if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("no fight on the first row");
     const piles = r.state.screen.enc.piles;
-    const all = [...piles.window, ...piles.unseen, ...piles.hand, ...piles.discard, ...piles.exhausted];
+    const all = [...piles.window, ...piles.unseen, ...piles.hand.map((h) => h.uid), ...piles.discard, ...piles.exhausted];
     expect(all).not.toContain(home);
     expect(all).toContain(uidOf(more, "lanternfish"));
     // Nor is it changed while the fight is on.

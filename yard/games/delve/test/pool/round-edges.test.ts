@@ -17,7 +17,7 @@ import { courseText } from "../../mechanics/course/words.ts";
 import type { StatusWord } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import type { Entry } from "../helpers/course-fixture.ts";
-import { courseIn, deckOf, edit, flat, raise, read, work } from "../helpers/course-fixture.ts";
+import { courseIn, deckOf, edit, flat, noneSleeps, raise, read, work } from "../helpers/course-fixture.ts";
 
 const TIERS = [0, 1, 2, 3, 4] as const;
 const M = (tier: number): number => sizeAt(COURSE_TUNING, { m: 1, plus: 0 }, tier);
@@ -46,6 +46,7 @@ function open(row: readonly Entry[], { foes = [{}, {}], standing = [] }: Setup =
     const e0 = es.enc.enemies[0]!;
     // As many foes as asked, each its own copy of the fight's first.
     es.enc.enemies.splice(0, es.enc.enemies.length, ...foes.map((f, i) => ({ ...structuredClone(e0), uid: ((e0.uid as unknown as number) + i) as never, hp: f.hp ?? 9999, maxHp: 9999, block: f.block ?? 0, statuses: Object.fromEntries((["rise", "cracks", "undermined", "blinded"] as const).flatMap((w) => (f[w] === undefined ? [] : [[STATUS_ID[w], f[w]]]))) as never })));
+    noneSleeps(es.enc);
     es.enc.player.block = 0;
     c.len = 6;
     c.seam.ore = 0;

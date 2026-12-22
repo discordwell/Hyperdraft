@@ -15,6 +15,8 @@ import { RISE } from "../content/statuses.ts";
 import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
 import { SPEAR } from "../mechanics/course/foes/watch.ts";
 import { SHOCK } from "../mechanics/course/foes/eel.ts";
+import { LIT, LIT_MOST } from "../mechanics/course/foes/hungry.ts";
+import { RING } from "../mechanics/course/foes/shell.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { allOps } from "../mechanics/course/ops/counts.ts";
@@ -36,12 +38,14 @@ const movesOf = (e: EnemyDef, difficulty: Difficulty) => e.pattern.actions.map((
 /** Every foe a fight brings, its waves too. */
 const foesOf = (c: CaseDef): EnemyDef[] => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)].map((s) => game.content.enemies[s.enemy]!);
 
+const lit = (on: Difficulty): number => LIT_MOST * onEither(LIT, on);
+const rings = (on: Difficulty, turn: number): number => Math.min(6, 2 * (turn - 1)) * onEither(RING, on);
 /**
  * What a foe's counted move takes at its worst, by the number its move says and its Rise by then (the foes' round,
  * 2026-12-22): the row, the sack or the lifts it counts at the most they can be. A foe whose head counts and whose number
  * is never more than its move says has an empty row.
  */
-const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise: number, on: Difficulty) => number>>>> = {
+const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise: number, on: Difficulty, turn: number) => number>>>> = {
   // One more blow for each noise of the Work, four at most.
   bear: { Swipe: (n, rise) => 4 * (n + rise) },
   // Two harder for each ore it has dug, one a turn over the six turns.
@@ -57,8 +61,10 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   hound: {},
   // Its Break is less for the ore she digs, and never more than its move says.
   maren: {},
-  // Two of them together strike half as hard.
-  hungry: {},
+  // The lights in it add to its blow, two at most. Two of them together strike half as hard.
+  hungry: { Reach: (n, rise, on) => n + rise + lit(on), Grasp: (n, rise, on) => 2 * (n + rise) + lit(on), Feed: (n, rise, on) => n + rise + lit(on) },
+  // Two rings grow on it a turn, six at most, and each adds to its blow where her row broke none.
+  shell: { Snap: (n, rise, on, turn) => n + rise + rings(on, turn), Spines: (n, rise, on, turn) => 3 * (n + rise) + rings(on, turn), Uncoil: (n, rise, on, turn) => n + rise + rings(on, turn) },
 };
 
 /** A blow past walls that a foe strikes in her Work beside its move, once a turn at most, each hit of it with the foe's Rise in it. */
@@ -82,7 +88,7 @@ function blows(e: EnemyDef, difficulty: Difficulty): Blow[] {
       for (const op of ops) {
         if (op.op === "if") play(op.else);
         else if (op.op === "applyStatus" && op.status === RISE && op.target.sel === "self") rise += Number(op.stacks);
-        else if (op.op === "attack") blow[op.flags?.includes("reach") === true ? "past" : "at"] += counted === undefined ? (Number(op.amount) + rise) * Number(op.times) : counted(Number(op.amount), rise, difficulty);
+        else if (op.op === "attack") blow[op.flags?.includes("reach") === true ? "past" : "at"] += counted === undefined ? (Number(op.amount) + rise) * Number(op.times) : counted(Number(op.amount), rise, difficulty, turn);
       }
     };
     play(effect);

@@ -34,10 +34,17 @@ describe("a name that holds a term's word", () => {
     expect(answerLocal("what does Break Guard do", delve, null).pages[0]).toBe("c:delve_breakguard");
   });
 
-  it("leaves the term its own word said alone, and beside a name", () => {
+  it("leaves the term its own word said alone", () => {
     expect(first("what does guard do")).toBe("t:guard");
     expect(first("what is a wall")).toBe("t:wall");
-    expect(first("does Break Guard give guard")).toBe("t:guard");
+  });
+
+  // Regression (2026-12-22, a player's own question): "what does the Folded Deck do at a ride?" was answered with what a
+  // ride is.
+  it("is the page of a question that says the term's word beside it, with what the term is under it", () => {
+    const a = answerLocal("does Break Guard give guard", delve, null);
+    expect(a.pages.slice(0, 2)).toEqual(["c:delve_breakguard", "t:guard"]);
+    expect(a.answer.split("\n")).toHaveLength(2);
   });
 
   it("holds with a game's compiled terms: bench-wiki's Scaffold Guard is the card, not the Guard term", () => {

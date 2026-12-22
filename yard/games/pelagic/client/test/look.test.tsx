@@ -140,9 +140,9 @@ function check(key: string, size: { w: number; h: number }) {
   expect(svg, key).not.toMatch(/<text|<image|NaN|Infinity|undefined/);
   expect(art.standIn(key)(size), key).toBe(svg);
   const contours = paths(svg).filter(d => !stampPaths.has(d));
-  // A card's, a keepsake's or an Unknown's picture may draw one shape again on purpose (the warm source's two flames),
+  // A card's, a keepsake's, an Unknown's or the story's picture may draw one shape again on purpose (the warm source's two flames),
   // and works out its curves.
-  if (!/^(card|relic|met)\//.test(key)) {
+  if (!/^(card|relic|met|panel)\//.test(key)) {
     expect(contours.find(d => /\d\.\d/.test(d)), key).toBeUndefined();
     expect(new Set(contours).size, key).toBe(contours.length);
   }

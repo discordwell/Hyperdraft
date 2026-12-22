@@ -10,15 +10,20 @@ import type { Given } from "./helpers/water.ts";
 import { Water } from "./helpers/water.ts";
 
 const NUMBER: Readonly<Record<string, number>> = { a: 1, two: 2, three: 3, four: 4 };
+/** How often a strike is made that is made once for so much health: here nobody takes any off it. */
+const times = (fight: string, text: string): number => {
+  const each = /for every (\d+) health it has left/.exec(text);
+  return each === null ? 1 : Math.ceil(game.content.enemies[idOf(hunterOf(fight)) as keyof typeof game.content.enemies]!.hp / Number(each[1]));
+};
 /** What the strikes a page's words name come to: "two light strikes for 4 each and a heavy strike for 6" is 14. */
-const sum = (text: string): number => [...text.matchAll(/(a|two|three|four) (?:light|heavy) strikes? for (\d+)/gi)].reduce((n, [, many, each]) => n + NUMBER[many!.toLowerCase()]! * Number(each), 0);
+const sum = (fight: string, text: string): number => times(fight, text) * [...text.matchAll(/(a|two|three|four) (?:light|heavy) strikes? for (\d+)/gi)].reduce((n, [, many, each]) => n + NUMBER[many!.toLowerCase()]! * Number(each), 0);
 const linesOf = (fight: string, title: string): readonly string[] => enemyParts(idOf(hunterOf(fight))).find((p) => p.title === title)?.lines ?? [];
 
 /** What the page says Maren loses on a turn if nothing stands in the way. */
 function told(fight: string, turn: number): number {
   const lines = linesOf(fight, "Turn by turn");
   const own = lines.find((l) => l.startsWith(`Turn ${turn}.`));
-  if (own !== undefined) return sum(own);
+  if (own !== undefined) return sum(fight, own);
   const frenzy = lines.find((l) => l.includes("frenzies"))!;
   const from = Number(/From turn (\d+)/.exec(frenzy)![1]);
   const grows = Number(/(\d+) stronger/.exec(frenzy)![1]);
@@ -26,7 +31,7 @@ function told(fight: string, turn: number): number {
   const each = two === null ? [frenzy] : [two[1]!, two[2]!];
   const step = (turn - from) % each.length;
   const strikes = [...each[step]!.matchAll(/(a|two|three|four) (?:light|heavy) strikes?/gi)].reduce((n, [, many]) => n + NUMBER[many!.toLowerCase()]!, 0);
-  return sum(each[step]!) + (turn - from - step) * grows * strikes;
+  return sum(fight, each[step]!) + (turn - from - step) * grows * strikes * times(fight, each[step]!);
 }
 
 /** The hunt with its hunter alone, on a turn of hers. */
@@ -50,7 +55,7 @@ class Alone extends Water {
 describe("a hunter's page", () => {
   for (const { key } of FIGHTS)
     it(`gives what lands, turn by turn: ${key}`, () => {
-      const w = new Alone({ hunt: key });
+      const w = new Alone({ hunt: key, health: game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.hp });
       w.s.fall = 0;
       const lost: number[] = [];
       const says: number[] = [];
@@ -66,9 +71,11 @@ describe("a hunter's page", () => {
   it("gives Hard's strikes as so much stronger", () => {
     for (const { key } of FIGHTS) {
       const by = Number(/On Hard each strike is (\d+) stronger/.exec(linesOf(key, "Turn by turn").join(" "))![1]);
+      const same = [.../but not on turns? ([\d, and]+)/.exec(linesOf(key, "Turn by turn").join(" "))?.[1]?.match(/\d+/g) ?? []];
       for (const a of game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.pattern.actions) {
         const strikes = (ops: typeof a.effect | undefined) => (ops ?? []).flatMap((op) => (op.op === "attack" ? [op.amount as number] : []));
-        expect(strikes(a.hardEffect)).toEqual(strikes(a.effect).map((n) => n + by));
+        const more = same.includes(/^turn_(\d+)/.exec(a.id)?.[1] ?? "") ? 0 : by;
+        expect([key, a.id, strikes(a.hardEffect)]).toEqual([key, a.id, strikes(a.effect).map((n) => n + more)]);
       }
     }
   });
@@ -96,6 +103,7 @@ describe("a hunter's page", () => {
   });
 
   it("gives when it eats, how much, and that its strikes are stronger from the next turn on", () => {
+    // The Tiger Shark, which eats every turn, is told so in one line, and is watched in its own hunt below.
     const eaters = FIGHTS.filter(({ key }) => /as turn \d+ starts/.test(linesOf(key, "What it eats").join(" ")));
     expect(eaters.map((f) => f.key)).toEqual(["a1-shark", "a3-first-slime", "a3-unfed", "boss-3"]);
     for (const { key } of eaters) {
@@ -109,8 +117,20 @@ describe("a hunter's page", () => {
       }
       w.end();
       const strikes = linesOf(key, "Turn by turn").find((l) => l.startsWith(`Turn ${turn! + 1}.`))!;
-      expect(w.hurt).toBe(sum(strikes) + most! * [...strikes.matchAll(/strike for/g)].length);
+      expect(w.hurt).toBe(sum(key, strikes) + most! * [...strikes.matchAll(/strike for/g)].length);
     }
+  });
+
+  it("of one that swims away once it has eaten so much says how much, and that is the hunt won", () => {
+    expect(linesOf("a1-tiger", "What it eats")).toEqual(["The fall opens on 3 food.", "If there is food in the fall as a turn starts, from turn 2 on, it eats up to 2, and from the next turn its strikes are 1 stronger for each."]);
+    const at = Number(/When it has eaten (\d+) food, it swims away and you win/.exec(linesOf("a1-tiger", "Its own rule")[0]!)![1]);
+    const w = new Alone({ hunt: "a1-tiger" });
+    w.s.fall = at;
+    for (let left = at; left > 0; left -= 2) {
+      expect([left, w.state.screen.screen]).toEqual([left, "encounter"]);
+      w.end();
+    }
+    expect(w.state.screen.screen).toBe("reward");
   });
 
   it("gives who comes, and on which turns", () => {

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, MapStop, RelicRarity, RunState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, cloneState, makeMap, newRun, relicPool, seed } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, cloneState, makeMap, newRun, relicPool, rngKeys, rollRelics, seed, step } from "../../../packages/core/src/index.ts";
 import { DIGS } from "../content/digs.ts";
 import type { DigKey } from "../content/digs.ts";
 import { game } from "../content/index.ts";
@@ -95,6 +95,27 @@ describe("a keepsake is offered while what it does can still come", () => {
       }
       if (act < 3) for (const run of runsAt(act, atBoss)) expect(relicPool(game, run, ["boss"]).length).toBeGreaterThanOrEqual(6);
     }
+  });
+});
+
+// Regression (a first-time player, 2026-12-22): the second boss offered the Mason's Plumb he had passed over at the first.
+describe("a boss's keepsake passed over", () => {
+  /** What the second boss shows of the first's three, the first of them taken. */
+  function again(g: typeof game, n: number): readonly string[] {
+    const s = cloneState(start);
+    Object.assign(s.run, { seed: seed(n) });
+    const three = rollRelics(s.run, rngKeys.bossRelics(1), relicPool(g, s.run, ["boss"]), 3, 0);
+    const r = step(g, { ...s, screen: { screen: "reward", queue: [{ choice: "bossRelic", options: three }], later: [{ choice: "bossRelic", key: rngKeys.bossRelics(2) }], followUps: [], bossClosed: false } }, { t: "takeRelic", relic: three[0]! });
+    const open = r.ok && r.state.screen.screen === "reward" ? r.state.screen.queue[0] : undefined;
+    if (open?.choice !== "bossRelic") throw new Error("no second boss's choice");
+    expect(open.options, `seed ${n}`).toHaveLength(3);
+    return open.options.filter((x) => three.includes(x));
+  }
+
+  it("is not among the next boss's three", () => {
+    expect(SEEDS.flatMap((n) => again(game, n))).toEqual([]);
+    const { leftLast: _, ...economy } = game.content.economy;
+    expect(SEEDS.flatMap((n) => again({ ...game, content: { ...game.content, economy } }, n)).length, "drawn as any other, some come again").toBeGreaterThan(0);
   });
 });
 

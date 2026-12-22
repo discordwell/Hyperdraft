@@ -7,6 +7,7 @@ import { fightId } from "../content/fights.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { shownStrikes } from "../mechanics/fall/block.ts";
 import { foesCheck } from "../mechanics/fall/foes.ts";
+import { fallView } from "../mechanics/fall/observe.ts";
 import { endTurn, fallIn, fightOf, read } from "./helpers/fight.ts";
 import type { Stage, TestHunt } from "./helpers/hunt.ts";
 import { eat, foeAt, follower, rake, stage, standing, strike, toldIn, wait, withCards, withHunt } from "./helpers/hunt.ts";
@@ -88,6 +89,8 @@ describe("the hunter", () => {
   it("with a second body it eats the kin that stand and rises, unmarked, and falls for good the second time", () => {
     const h: TestHunt = { health: 3, second: { health: 5, each: 10 }, kin: { squid: { power: 1, toughness: 9 } }, comes: { 2: ["squid"], 3: ["squid"] } };
     const [g, s] = at(h, { floor: [body(8, 8, { clear: true }), body(9, 9)], foes: { 0: { stung: 1 } } });
+    // What the page says it rises with is what it rises with.
+    expect(fallView(read(g, s), fallIn(g, s)).hunter!.second).toEqual({ health: 5, each: 10, now: 15 });
     const fell = endTurn(g, s, "1:s");
     const risen = fell.state;
     // The blow is told before the rise it brings.

@@ -255,6 +255,29 @@ export const PROOFS: Proofs = {
       expect(a).toContain(`for ${Math.min(...prices)} to ${Math.max(...prices)} coin`);
     },
   },
+  "a-part-i-left": {
+    says: "fact",
+    shows: "over many runs, a part left at one hard fight is among the three at a later one, and a part taken never is",
+    run: () => {
+      const offer = (s: GameState): readonly string[] => {
+        const head = s.screen.screen === "reward" ? s.screen.queue.find((c) => c.choice === "eliteRelic") : undefined;
+        if (head === undefined || !("options" in head)) throw new Error("a hard fight offers parts");
+        return head.options as readonly string[];
+      };
+      const later = (relics: readonly PartKey[], n: number): readonly string[] => {
+        const s = fightOf(game, fight("a1-orders"), STARTER, { seed: n + 1000, parts: relics });
+        s.run.closed = [fight(AT_PLAIN)];
+        return offer(wins(s));
+      };
+      let again = 0;
+      for (const n of SEEDS) {
+        const [first] = offer(won("a1-orders", { n })) as readonly PartKey[];
+        if (later([], n).includes(first!)) again++;
+        expect(later([first!], n)).not.toContain(first);
+      }
+      expect(again).toBeGreaterThan(0);
+    },
+  },
   // ---- the ones who get back up -------------------------------------------------------------------------------------------
   "got-up-again": {
     says: "fact",
@@ -360,9 +383,11 @@ export const PROOFS: Proofs = {
         const only = edit(game, x, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => e.uid === debtIn(game, x).standing[0]!.uid)));
         return hp(only) - hp(rides(only)) - viewOf(only).closing.next;
       };
-      const next = rides(s);
-      expect(his(s)).toBeGreaterThan(0);
-      expect(his(next)).toBe(2 * his(s));
+      // He takes aim on the fight's first turn, and swings from the second.
+      const first = rides(s);
+      expect(his(s)).toBe(0);
+      expect(his(first)).toBeGreaterThan(0);
+      expect(his(rides(first))).toBe(2 * his(first));
     },
   },
   "hand-a-blessing-back": {

@@ -15,7 +15,7 @@ import { CORNERED } from "../../content/keys.ts";
 import { countedWhy } from "../table.tsx";
 import { IN_CAGE_TIP, STATUS_GLYPH, breakPreview, corneredLine, familyWords, markN, pickWords, pushOfLine, statusWords } from "../cage.tsx";
 import type { CageThing, CardPick, GlyphName, PlayPreview, SignMark } from "../shape.tsx";
-import { CLASS_GLYPH, FAMILY_GLYPH, MARK_GLYPH, VALUE, thingFigure } from "../shape.tsx";
+import { CLASS_GLYPH, FAMILY_GLYPH, MARK_GLYPH, VALUE, plateMarks, thingFigure } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { chipNumber } from "../table.tsx";
 import { tipOf } from "../who.ts";
@@ -50,7 +50,7 @@ export function lineChips(x: CageThing, e: (Pick<EnemyView, "block" | "statuses"
   if (x.inCage) out.push({ key: "in-cage", glyph: "cage", n: null, tip: IN_CAGE_TIP, attrs: { "data-line-in-cage": fig }, tone: "his" });
   out.push({ key: "push", glyph: CLASS_GLYPH[x.cls], n: x.push, tip: { title: `Push: ${x.push}`, line: pushOfLine(x) }, attrs: {}, field: VALUE.thingPush(fig) });
   if (x.out > 0) out.push({ key: "cornered", glyph: "cornered", n: x.out, tip: { title: "Cornered", line: corneredLine(x.out) }, attrs: { "data-status-of": fig, "data-status": CORNERED }, field: VALUE.out(fig) });
-  for (const m of x.marks) out.push({ key: `mark-${m.id}`, glyph: MARK_GLYPH[m.id], n: markN(m), tip: { title: m.name, line: m.tip }, attrs: { "data-mark": m.id, "data-mark-of": fig } });
+  for (const m of plateMarks(x, preview)) out.push({ key: `mark-${m.id}`, glyph: MARK_GLYPH[m.id], n: markN(m), tip: { title: m.name, line: m.tip }, attrs: { "data-mark": m.id, "data-mark-of": fig }, ...(m.id === "leftOver" ? { tone: "warn" as const } : {}) });
   for (const m of x.family) out.push({ key: `mark-${m.id}`, glyph: FAMILY_GLYPH[m.id], n: m.n, tip: familyWords(m), attrs: { "data-mark": m.id, "data-mark-of": fig } });
   for (const [id, n] of Object.entries((e?.statuses ?? {}) as Readonly<Record<string, number>>)) {
     const glyph = STATUS_GLYPH[id];

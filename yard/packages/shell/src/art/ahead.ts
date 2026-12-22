@@ -132,3 +132,13 @@ export function plainOrder<G extends GameShape>(game: GameClient<G>, started: bo
   });
   return [...intro, ...things.flat()];
 }
+
+/**
+ * The pictures fetched behind the page now, nearest first. Before a run those of the title and the new-run page come
+ * first (`near`: what the title that stood before the script left small copies of, app/early.ts `leftStills`), then the
+ * game's own order, else the plain one. Regression (a first visit on the owner's line, 2026-12-22): a new-run page asked
+ * for its own pictures as it opened, and one game's hero came into it after 1.3 seconds.
+ */
+export function comesNext<G extends GameShape>(game: GameClient<G>, obs: G["obs"] | null, pages: Iterable<string>, near: readonly string[]): readonly (string | null)[] {
+  return [...(obs === null ? near : []), ...(game.nextPictures?.(obs) ?? plainOrder(game, obs !== null, pages))];
+}

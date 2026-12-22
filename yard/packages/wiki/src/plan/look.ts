@@ -32,10 +32,16 @@ export function contrast(a: string, b: string): number {
 }
 const gap = (a: Rgb, b: Rgb): number => Math.hypot(...a.map((v, i) => v - b[i]!));
 
-/** The share of a cell's colour that is the bar's, at a chance `p`: as the stylesheet has it. */
-const FILL = (p: number): number => 0.06 + 0.78 * p;
 /** The chance above which a cell's number is drawn in the paper's colour. */
 export const DEEP = 0.55;
+/**
+ * The share of a cell's colour that is the bar's, at a chance `p`, in hundredths, as `from` and `by` the chance: near the
+ * ground under the ink's number, near the bar's own under the paper's. Between the two neither can be read, so no cell
+ * stands there.
+ */
+const FILL = { low: { from: 6, by: 38 }, deep: { from: 70, by: 28 } } as const;
+const fill = (p: number): number => ((f) => (f.from + f.by * p) / 100)(p > DEEP ? FILL.deep : FILL.low);
+const cell = (of: "bar" | "hard", { from, by }: { readonly from: number; readonly by: number }): string => `background: color-mix(in srgb, var(--pl-${of}) calc(${from}% + var(--p, 0) * ${by}%), var(--pl-panel));`;
 
 /**
  * The page in a game's own colours: words on the ground its panels have, its line, its foe's ink for the hard fights and
@@ -55,7 +61,7 @@ export function lookOf(skin: SkinOf): PlanLook {
   // The chance's own colour: the first that is not the hard fights', and then the shade of it on which every cell's
   // number can be read, light words under `DEEP` and dark ones over it.
   const own = [t.focus, t.hot.fill, t.line].map(rgb).find((c): c is Rgb => c !== null && gap(c, hard) > 90) ?? mix(ink, paper, 0.3);
-  const worst = (c: Rgb): number => Math.min(...[0.05, 0.3, DEEP, DEEP + 0.01, 0.8, 1].map((p) => contrast(hex(mix(panel, c, FILL(p))), hex(p > DEEP ? paper : ink))));
+  const worst = (c: Rgb): number => Math.min(...[0.05, 0.3, DEEP, DEEP + 0.01, 0.8, 1].map((p) => contrast(hex(mix(panel, c, fill(p))), hex(p > DEEP ? paper : ink))));
   const shades = [...Array.from({ length: 21 }, (_, i) => mix(own, ink, i * 0.05)), ...Array.from({ length: 13 }, (_, i) => mix(own, paper, i * 0.05))];
   const bar = shades.reduce((best, c) => (worst(c) > worst(best) + 0.05 ? c : best));
   return { ...faces, paper: hex(paper), panel: hex(panel), ink: hex(ink), soft: hex(mix(ink, paper, 0.28)), line: hex(mix(paper, rgb(t.line) ?? ink, 0.55)), hard: hex(hard), bar: hex(bar) };
@@ -135,9 +141,10 @@ export const PLAN_CSS = `
 .pl-rh, .pl-crew { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; line-height: 1.1; padding: 0; text-align: left; }
 .pl-crew { background: none; border: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .pl-gr[data-of] .pl-rh { padding-left: 21px; font-size: 13px; color: var(--pl-soft); }
-.pl-cell { border: 0; padding: 0; min-height: 28px; border-radius: 3px; cursor: pointer; background: color-mix(in srgb, var(--pl-bar) calc(6% + var(--p, 0) * 78%), var(--pl-panel)); position: relative; }
-.pl-cell.deep { color: var(--pl-paper); }
-.pl-gr[data-as=hard] .pl-cell { background: color-mix(in srgb, var(--pl-hard) calc(10% + var(--p, 0) * 85%), var(--pl-panel)); }
+.pl-cell { border: 0; padding: 0; min-height: 28px; border-radius: 3px; cursor: pointer; ${cell("bar", FILL.low)} position: relative; }
+.pl .pl-cell.deep { color: var(--pl-paper); ${cell("bar", FILL.deep)} }
+.pl-gr[data-as=hard] .pl-cell { ${cell("hard", FILL.low)} }
+.pl .pl-gr[data-as=hard] .pl-cell.deep { ${cell("hard", FILL.deep)} }
 .pl-gr[data-as=hard] .pl-rh, .pl-gr[data-as=hard] .pl-crew { color: var(--pl-hard); font-weight: 700; }
 .pl-cell:hover { box-shadow: inset 0 0 0 1px var(--pl-ink); }
 .pl-cell[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--pl-ink); font-weight: 700; }
@@ -151,6 +158,13 @@ export const PLAN_CSS = `
 .pl .pl-crowd { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 15px; }
 .pl-crowd b, .pl-rar b, .pl-ends b, .pl-src td { font-family: var(--pl-num); font-variant-numeric: tabular-nums; }
 .pl-crowd b { font-size: 13px; }
+/* A fight a row, its foes beside its name. */
+.pl .pl-crowd.pl-with { display: block; }
+.pl-with li { display: grid; grid-template-columns: minmax(0, 12em) minmax(0, 1fr); gap: 0 14px; padding: 4px 0; border-top: 1px solid var(--pl-line); }
+.pl-with li:first-child { border-top: 0; }
+.pl .pl-told dl { display: block; }
+.pl-told dt { font-weight: 600; margin-top: 10px; }
+.pl-foes { font-variant-numeric: tabular-nums; }
 .pl-shut { border: 1px dashed var(--pl-soft); border-radius: 4px; padding: 0 12px; }
 .pl-shut > div { padding-bottom: 6px; }
 .pl-shut dl, .pl-shut dd { margin: 0; }
@@ -244,6 +258,7 @@ export const PLAN_CSS = `
   .pl-rh, .pl-crew { font-size: 12px; gap: 4px; }
   .pl-gh, .pl-n { font-size: 11px !important; }
   .pl-stops { columns: auto; }
+  .pl-with li { grid-template-columns: 1fr; }
 }
 /* In the wiki's frame: as wide as the map wants, and a picture without the wiki's own border. */
 main.wide:has(> .pl), body:has(.pl) :is(.masthead-inner, .sitenav) { max-width: 1660px; }

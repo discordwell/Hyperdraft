@@ -764,7 +764,7 @@ A mile in, Number Nine · plate `case/section_four`, mirrored
 *They're three turns away, and you can hear them coming.*
 
 - **Says:** "Nobody until turn 4. Then five men at once."
-- **Who:** nobody. Then, on T4 on both settings, three Miners (30) and two of the Deep Shift (32). By END TURN the screen counts them in: "They're 3 turns away".
+- **Who:** nobody. Then, on T4 on both settings, three Miners (30) and two of the Deep Shift (32). A Miner and one of the Deep Shift swing on T5 and not on T4: he props the roof, he hums. By END TURN the screen counts them in: "They're 3 turns away".
 - **Asks:** together *Shore it*, boot or key 4, *Find the seam*, lens or lips 4, *Copy the marks*, book or lens 3.
 - **Pays:** 14 to 24 gold and a card; out before they come, a second card, one tier better.
 - **Breaks:** leaving one harmless man up to buy time. Here the time is given to you, and the question is what for.
@@ -1128,10 +1128,10 @@ Station WHRW, on the Ledger's roof · plate `case/the_roofs`
 #### 63. After Hours at Lindauer's
 The department store, the street windows · plate `district/lantern_row`
 
-*The dummies only move when you're not looking.*
+*The mannequins only move when you're not looking.*
 
 - **Says:** "They come a step nearer every turn. Each lens you pitch holds one of them still, and a scry holds them all."
-- **Who:** three dummies in evening clothes, 80 each, *get up*, two steps off; two more come out of the window on T3. As your turn ends each one you are not looking at takes a step, and at arm's length hits for 16. A lens you pitch holds one, the nearest first; a scry holds the lot. The feet under each say how many steps off he is, and the whole row stands nearer as they come.
+- **Who:** three mannequins in evening clothes, 80 each, *get up*, two steps off; two more come out of the window on T3. As your turn ends each one you are not looking at takes a step, and at arm's length hits for 16. A lens you pitch holds one, the nearest first; a scry holds the lot. The feet under each say how many steps off he is, and the whole row stands nearer as they come.
 - **Asks:** *The night gate*, key or boot 6, then *Through Housewares*, boot or lips 6. No lens: a lens only holds them.
 - **Pays:** 16 to 28 gold and a card.
 - **Rewards:** scry. And a man on the floor is not walking.
@@ -1315,7 +1315,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | The men of 1889 | Caps with candles, water running out of their sleeves | "Is it Friday?" |
 | The Sabos | Her in an apron with the bread knife; him, twice | "Joe takes sugar." |
 | Guy Merrill | Dinner jacket, wet face, both hands on the stand | "And this one goes out to Mr. Harold Beck." |
-| The dummies | Evening clothes with price tags, painted smiles, real shoes | (nothing; one of them is nearer) |
+| The mannequins | Evening clothes with price tags, painted smiles, real shoes | (nothing; one of them is nearer) |
 | Lt. Strand (he has a face; he needs a body) | Hat in one hand, cuffs in the other | "Make it easy on both of us, Augie." |
 | Caspar Lund | Evening clothes, very sunburned, one suitcase, empty | "I had a lovely time." |
 | The two in gray gloves | Tall, patient, the same coat | (they wait for him to finish his drink) |
@@ -1563,18 +1563,18 @@ The last two rows are short: too few fights to set a number by. Of four blind ru
 
 ### At the door
 
-**Built** 2026-12-22 (core run/door.ts; who comes, content-noir `door.ts`). Money used to meet a player only on a day off, and there the desk is the better place, so a run ended with 400 to 600 gold nobody had missed. Now, on a morning no caller sits in the chair, somebody stands at the office door with one thing under his coat, today only, at half as much again as the shop asks. He stands in the door's pane, and on a tag under him is the thing itself, small, with its price. A press opens what he has, a second buys it. He costs no day and waits for no answer. Nobody comes twice in an act, and nobody comes with a thing you have no use for (no doctor for a healthy man, no upgrade for a finished deck).
+**Built** 2026-12-22 (core run/door.ts; who comes, content-noir `door.ts`). Money used to meet a player only on a day off, and there the desk is the better place, so a run ended with 400 to 600 gold nobody had missed. Now, on a morning no caller sits in the chair, somebody stands at the office door with one thing under his coat, today only, at half as much again as the shop asks (the Stevedore at three quarters of it: his fell off the boat). He stands in the door's pane, and on a tag under him is the thing itself, small, with its price. A press opens what he has, a second buys it. He costs no day and waits for no answer. Nobody comes twice in an act, and nobody comes with a thing you have no use for (no doctor for a healthy man, no upgrade for a finished deck).
 
 | Who | What | Gold |
 |---|---|---|
 | Sid Pomeroy | A card of the kind most of your deck is, upgraded | 75, 112 or 225 by rarity |
-| The Stevedore | A relic | 225, 375 or 450 by rarity |
+| The Stevedore | A relic | 112, 187 or 225 by rarity |
 | Madame Zofia | One of three rare cards, upgraded | 240 |
 | Kid Donnelly | Every Jab and every Duck upgraded | 180 |
-| Emil Ostrow (Acts 1 and 3) | A second copy of a card you hold | 130 |
+| Emil Ostrow (Acts 1 and 3) | A second copy of a card you hold | 100 |
 | The Super | Takes a card out of your deck | 112, and more after each |
 | Local 12 | Owes you one | 100 |
-| The Landlady | 10 max health | 120 |
+| The Landlady | 10 max health | 90 |
 | The Doc | All your health back, when you are at 60% or less | 100 |
 | The Night Man | Upgrades a card | 90 |
 | Opal Finch | Every lead waits a day longer | 60 |
@@ -1589,6 +1589,8 @@ The last two rows are short: too few fights to set a number by. Of four blind ru
 | His habits | 5, then 5 | 8, then 7 | 0.8, 1.1, 0.9 | 110, then 110 |
 
 Two more won in 20 is inside chance. These two earn 180 to 330 an act and take their money to the shop on one or two days off, so there is less left for the door. A player who never shops buys 1.5, 2.4 and 3.3 things there and ends with 120 (30 runs whose fights were won at once, for the money alone). A relic at 375 and the one under the counter at 350 were each bought once in these 20 runs: they are for somebody who earns 450 and saves.
+
+**The prices, again** (2026-12-22, from the players' 31 whole runs on 03dfd675b): the money was there on one morning in four or five, and then it was spent more often than not (77 of 135). Three were hardly ever within reach: the Stevedore on one morning of 55, Ostrow on 2 of 35, the Landlady on 6 of 68. So the Stevedore asks half of what he did (225, 375 or 450), Ostrow 100 for 130, the Landlady 90 for 120.
 
 ### Act 1
 

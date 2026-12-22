@@ -246,6 +246,9 @@ function sizeOf(fights: readonly { readonly id: string; readonly told: number; r
 export const foretells = (cases: readonly Case[], r: Reads): number => share(cases.map((c) => ({ id: c.at.id, told: costsHer(game, turnOf(game, c.deck, r), c.at, r), lost: c.lost })));
 const foretellsRows = (rows: readonly Row[], told: (r: Row) => number): number => share(rows.map((r) => ({ id: r.fight, told: told(r), lost: r.lost })));
 
+/** The most a size may come to where 5 is not it: a turn is ridden or not, and a run's parts make her points count for many times what the cards say. */
+const MOST: Partial<Record<keyof Reads, number>> = { rides: 0.9, tricks: 40 };
+
 /** How hard a size, and a card's own share, are held back to where they stood: the more fights speak of one, the less it counts. */
 const OWN_PULL = 400;
 const PULL = 8;
@@ -261,7 +264,7 @@ export function fitReads(cases: readonly Case[], from: Reads, say: (r: Reads, sc
       moved = false;
       for (const k of Object.keys(r) as (keyof Reads)[])
         for (const by of [1 + step, 1 / (1 + step)]) {
-          const next = { ...r, [k]: Math.min(k === "rides" ? 0.9 : 5, r[k] * by) };
+          const next = { ...r, [k]: Math.min(MOST[k] ?? 5, r[k] * by) };
           const score = scoreOf(next);
           if (score <= best + 1e-5) continue;
           [r, best, moved] = [next, score, true];

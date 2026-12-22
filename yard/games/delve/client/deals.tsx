@@ -117,4 +117,4 @@ function NoWager(props: { readonly held: boolean; readonly phone: boolean }) {
   );
 }
 
-export const DEALS_DRESS: DealDress = { Card: Wager, Mark: Chip, words: { wall: "Wagers", none: { title: "No deal", line: "Defend the house with no wager." } } };
+export const DEALS_DRESS: DealDress = { Card: Wager, Mark: Chip, words: { wall: "Wagers", none: { title: "No deal", line: "Defend the house with no wager." }, closed: "Win on Hard and your next run can take a wager." } };
