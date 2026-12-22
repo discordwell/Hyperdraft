@@ -4,7 +4,7 @@ import type { EncSim } from "../../../../../packages/core/src/index.ts";
 import type { Cause, FallState, Follower } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { owns } from "../data.ts";
-import { cardStatic, floorStatic, keepsakeStatic, keptWords, ownStatic, stands } from "../floor.ts";
+import { cardStatic, eatsNothing, floorStatic, keepsakeStatic, keptWords, stands } from "../floor.ts";
 import { countTurn } from "../ledger.ts";
 import { Ctx } from "../lines.ts";
 import { happen, tell } from "../queue.ts";
@@ -26,7 +26,7 @@ export function drop(es: EncSim, s: FallState, n: number, cause: Cause, mine = t
  * as if the others had not, and the food stays. Returns the food taken.
  */
 export function gulp(es: EncSim, s: FallState, f: Follower, n: number, cause: Cause, how: "eat" | "gulp" = "gulp", whole = false): number {
-  if (!stands(s, f) || ownStatic(es, s, f, "noeat") > 0) return 0;
+  if (!stands(s, f) || eatsNothing(es, s, f)) return 0;
   const took = Math.min(n, s.fall);
   if (took <= 0) return 0;
   if (!whole) s.fall -= took;

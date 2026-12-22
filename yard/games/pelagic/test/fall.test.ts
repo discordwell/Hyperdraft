@@ -194,6 +194,11 @@ describe("the ink", () => {
     w.ink("wee:g", "still:d");
     expect([w.mark("hunter", "dazzled"), w.floor]).toEqual([1, ["ghost 0/3"]]);
   });
+  it("a ghost eats nothing, whatever feeds it, and leaves nothing", () => {
+    const w = at({ floor: ["ghost", "wee"], hand: ["what-falls", "drown"], food: 2 }).cast("what-falls");
+    expect(w.floor).toEqual(["ghost 0/3", "wee 3/3"]);
+    expect(w.cast("drown", { name: ["ghost"] }).food).toBe(0);
+  });
 });
 
 describe("a fight opens", () => {

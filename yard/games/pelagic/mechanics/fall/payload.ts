@@ -13,7 +13,7 @@ import { parsePayload, payloadText } from "../types.ts";
 import type { ShownStrike } from "./block.ts";
 import { canStillGuard, kinBlocks, shownStrikes } from "./block.ts";
 import { idOf } from "./data.ts";
-import { byId, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, theHunter } from "./floor.ts";
+import { byId, eatsNothing, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, theHunter } from "./floor.ts";
 import { handLimit } from "./hand.ts";
 import { eatsUpTo } from "./round.ts";
 
@@ -33,8 +33,6 @@ const floorOf = (s: FallState): readonly Follower[] => [...s.followers].sort(byJ
 /** Whether this follower can rise: it has Rise and a card to go back to. */
 const canRise = (es: EncSim, s: FallState, f: Follower): boolean => f.card !== null && has(es, s, f, "rise");
 
-/** Whether it never eats: a ghost of the ink, and one whose card says so. */
-export const eatsNothing = (es: EncSim, s: FallState, f: Follower): boolean => f.key === "ghost" || staticOf(es, s, f, "noeat") > 0;
 
 /** Why this order cannot be taken now, or null. */
 function orderProblem(es: EncSim, s: FallState, o: Order, shown: readonly ShownStrike[]): string | null {
