@@ -653,7 +653,7 @@ describe("the sticker", () => {
     expect(t.words).toBe("Ride on");
     expect(t.tag).toContain("disabled");
     expect(t.tag).not.toContain("data-action-key");
-    expect(t.tag).toContain(`data-tip-line="${turnOf(s)!.noRide!}"`);
+    expect(t.tag).toContain(`data-tip-line="${turnOf(s)!.noRide!.replaceAll("'", "&#x27;")}`);
   });
 
   // The integrator, 2026-12-14: while Whistled the sticker was off with its reason only in its tooltip, which
