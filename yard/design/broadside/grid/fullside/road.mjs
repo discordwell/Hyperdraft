@@ -23,10 +23,10 @@ const plain = {
 }
 /** Hard ones: seen from the first stop with the part that stands on the largest one's deck, and each is the kind of fight that part is for. */
 const hard = {
-  both: { part: 'passage', name: 'The Salvage Company', about: 'Two Freighters, one from each side, and both hit in the same turn. Which side is full first?', foes: [[0, 'breaker', 0, 6], [0, 'breaker', 0, -6], [1, 'fireboat', 1, 4, 2], [2, 'fireboat', -1, -4, 2], [3, 'laden', 0, 6]] },
+  both: { part: 'passage', name: 'The Salvage Company', about: 'A Freighter from each side. A Fire Boat lies before one of them, and holds it off for as long as it is there.', foes: [[0, 'breaker', 0, 6], [0, 'breaker', 0, -6], [0, 'fireboat', 0, 4, 2], [2, 'fireboat', -1, -4, 1], [3, 'laden', 0, 6], [3, 'toll', 0, -4, 0]] },
   gate: { part: 'battery', name: 'The Gate Crew', about: 'An 8 ahead and an 8 astern. One swing brings both beside you, for one turn.', foes: [[0, 'gunbarge', 5, 0, 4], [0, 'laden', -6, 0], [0, 'toll', 1, 4, 1], [1, 'toll', 0, -4, 1], [2, 'fireboat', 0, 4, 1]] },
-  pilots: { part: 'deck', name: 'The Pilot Service', about: 'Chasers astern, Torpedo Boats far out. Nobody here comes before your guns by himself.', foes: [[0, 'pilot', -5, 1, 1], [0, 'torpedoer', 0, 6, 1], [1, 'pilot', -5, -1, 1], [2, 'torpedoer', 0, -6, 1], [3, 'fireboat', 0, 4, 1]] },
-  relief: { part: 'magazine', name: 'The Relief Shift', about: 'Somebody new comes at the end of every turn, and is ready to fire.', foes: [[0, 'fireboat', 0, 4, 1], [1, 'fireboat', 0, -4, 0], [2, 'pilot', -5, 1, 0], [3, 'fireboat', 1, 4, 0], [4, 'gunbarge', 5, 0, 2], [5, 'toll', 0, -4, 0]] },
+  pilots: { part: 'deck', name: 'The Pilot Service', about: 'Chasers astern, Torpedo Boats far out. Nobody here comes before your guns by himself.', foes: [[0, 'pilot', -5, 1, 1], [0, 'pilot', -5, -1, 2], [0, 'torpedoer', 0, 6, 1], [1, 'torpedoer', 0, -6, 1], [3, 'gunbarge', 5, 0, 2]] },
+  relief: { part: 'magazine', name: 'The Relief Shift', about: 'Somebody new comes at the end of every turn, and is ready to fire.', foes: [[0, 'fireboat', 0, 4, 1], [1, 'toll', 0, -4, 0], [2, 'pilot', -5, 1, 0], [3, 'fireboat', 0, -4, 0], [4, 'fireboat', 1, 4, 0], [5, 'toll', 0, -4, 0]] },
 }
 export const HARD = Object.entries(hard).map(([id, { part }]) => ({ id: `road.hard.${id}`, part }))
 export const FIGHTS = [...Object.entries(plain), ...Object.entries(hard).map(([id, { part, ...f }]) => [`hard.${id}`, f])].map(([id, f]) => ({ id: `road.${id}`, ...f }))
