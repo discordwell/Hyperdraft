@@ -563,8 +563,6 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return "A thing that stood is laid over and goes to the discard pile.";
     case "widened":
       return n === 1 ? "The course gains a block." : `The course gains ${n} blocks.`;
-    case "rimed":
-      return n === 1 ? "A block of the course freezes." : `${n} blocks of the course freeze.`;
     case "shied":
       return "A night thing shies from the light and loses its next move.";
     // T4 round 4 (LN87: the owner saw Light the Room not go away): a thing that leaves its block is said to go.
@@ -668,6 +666,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "shied") return `${foe} shies from the light and loses its next move.`;
     if (ev === "stoned") return `${foe} stops still and loses its next move.`;
     if (ev === "snapped") return `${foe} snaps back at you.`;
+    if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
     return null;
   }
   if (card === undefined) return null;
@@ -873,9 +872,9 @@ export type CourseView = {
   /**
    * Each standing foe front to back: its name, whether it is the front one, lit, a night thing, and what it snaps back
    * for (0 for none). Never its intent: the chassis shows or hides that. `says` (2026-12-22): the question it asks, in
-   * one sentence; absent for a foe that asks none. `counts`: its move, or the number of it, is read from her row.
+   * one sentence; absent for a foe that asks none. `snapsPast`: its snap goes past any wall. `counts`: its move, or the number of it, is read from her row.
    */
-  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly says?: string; readonly has?: string; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
+  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly snapsPast?: true; readonly says?: string; readonly has?: string; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
   /** A row of the hand as the text game types one, cards named as the actions name them; null when nothing can be laid. */
   readonly example: string | null;
 };
@@ -936,7 +935,8 @@ function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean)
 function snapLines(foes: CourseView["foes"]): string[] {
   const out: string[] = [];
   for (const f of foes) {
-    if (f.snaps <= 0 || out.some((l) => l.includes(`${f.name} snaps`))) continue;
+    // One that snaps past any wall says so in its own sentence.
+    if (f.snaps <= 0 || f.snapsPast === true || out.some((l) => l.includes(`${f.name} snaps`))) continue;
     const each = foes.filter((g) => g.name === f.name).length > 1 ? "Each " : "";
     out.push(`${each}${f.name} snaps back ${f.snaps} when a card you lay hits it and no wall stands, unless that hit fells it or stops it still.`);
   }

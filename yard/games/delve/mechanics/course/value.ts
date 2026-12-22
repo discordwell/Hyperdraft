@@ -25,7 +25,8 @@ import { placeIndex } from "../types.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
 import { counted, driveTimes, foldSteps, temperTiers } from "./standing.ts";
 import { drawLength } from "./foes/holds.ts";
-import { foesOwn, shutBlocks, foesPush } from "./foes/index.ts";
+import { oreCarried } from "./foes/noonman.ts";
+import { foesOwn, shutBlocks, worksLeft } from "./foes/index.ts";
 import { countAtLeaf, fedCount, feedWeight, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
 import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
@@ -210,7 +211,8 @@ export function orePrice(game: Game, run: RunState, place: Place, t: CourseTunin
 export function orePaid(c: CourseState, t: CourseTuning): number {
   // The integrator (2026-12-12; P-lode's open 2): the ore put in the pack beside what was dug (Ore Cart's, Lucky Find's
   // `extra`) is paid at the close as the rest is (index.ts `paid`).
-  const extra = c.extra ?? 0;
+  // 2026-12-22: what a Digger carries is hers when it falls, and a fight won has felled it.
+  const extra = (c.extra ?? 0) + oreCarried(c.foes);
   if (t.seamPays === "by-ore" || c.seam.ore === 0) return c.dug + c.loose + extra;
   return c.loose + extra + (c.seam.start === 0 ? 0 : (c.dug * c.dug) / c.seam.start);
 }
@@ -545,6 +547,7 @@ function fireOver(es: EncSim, uid: CardUid, r: Reading): number {
  *   - a block a foe shuts (a pick on it): a card's hit, as a frozen one is;
  *   - a stone: the card spent on it, but for the stones the digging cards of a hand break as they fire;
  *   - what a foe strikes for by what it has in its sack, each turn left;
+ *   - the other way, the health of a Risen Stone that the cards stuck in it have done with;
  *   - the foes a Mender can still get up, standing or lying, as their health in the room, and never more than the Mender's
  *     own, whose fall ends it. Only the lying priced, a Miner at 1 health was worth more than the same Miner felled.
  */
@@ -557,7 +560,7 @@ function foesHold(es: EncSim, r: Reading, turns: number, foeHp: number): number 
   v += shutBlocks(c).size * hit;
   v += Math.max(0, Object.keys(c.stones ?? {}).length - drawn(es, c, t, (d) => (d.digs ?? 0) > 0)) * hit;
   const own = foesOwn(es, c);
-  v += own.blows * turns;
+  v += own.blows * turns - FOE_HP * own.spent;
   for (const { by, health } of own.raises) v += FOE_HP * Math.min(health, by.hp + by.block / 2);
   return v;
 }
@@ -599,9 +602,9 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
   const paid = carried - leaf.foesTerm * foesHold(es, r, horizon, foeHp);
   // What stands is worth what it yields past the leaf, only while the fight goes on.
   if (c.built.length === 0) return paid;
-  // Under a foe that pushes the course along, a thing has the Works before it comes to the end and falls (2026-12-22).
-  const pushed = foesPush(c);
-  const left = (x: Built): number => (pushed && onCourse(x) ? c.len - x.at - x.width + 1 : HORIZON);
+  // A thing a foe will have down has the Works until then (2026-12-22).
+  const down = worksLeft(es, c);
+  const left = (x: Built): number => (down !== null && onCourse(x) ? Math.min(HORIZON, down(x)) : HORIZON);
   const works = (...of: readonly Built[]): number => Math.min(horizon, Math.max(...of.map(left)));
   let stands = 0;
   for (const thing of c.built) {
@@ -629,9 +632,9 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
   // turn the fight has left that the deck draws one.
   const drive = drawShare(es, c, t, (cd) => cd.ops.some((o) => o.op === "hitStanding"));
   const cairns = rise(fedCount(c, data, "cairn"));
-  // Pushed along, they add at each Work what those still on the course do: the share of `cairns` over the Works.
+  // Those a foe has down add nothing after: the share of `cairns` over the Works.
   const then = (work: number): number => rise(fedCount({ ...c, built: c.built.filter((x) => left(x) >= work) }, data, "cairn"));
-  const stay = pushed ? Array.from({ length: Math.ceil(horizon) }, (_, i) => Math.min(1, horizon - i) * then(i + 1)).reduce((a, n) => a + n, 0) / (horizon * cairns) : 1;
+  const stay = down !== null ? Array.from({ length: Math.ceil(horizon) }, (_, i) => Math.min(1, horizon - i) * then(i + 1)).reduce((a, n) => a + n, 0) / (horizon * cairns) : 1;
   if (leaf.driveTerm > 0 && cairns > 0) stands += horizon * leaf.driveTerm * drive * FOE_HP * cairns * m * stay;
 
   // Round 5's Fold term: the walls standing while a Fold is still in the deck, at what they add to it once it stands.

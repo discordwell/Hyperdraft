@@ -346,10 +346,10 @@ export function WishMark(props: { readonly wish: NonNullable<ReturnType<typeof w
   );
 }
 
-/** Over a thing in the air that the card held goes under (mechanics/cage/foes/shoes.ts). */
+/** Over a thing that is up out of the held card's reach (mechanics/cage/foes/shoes.ts, vents.ts). */
 export function Misses(props: { readonly who: string; readonly uid: number; readonly at: Rect; readonly u: number }) {
   return (
-    <Said tip={{ title: "This card misses it", line: `${props.who} hopped, so nothing this card does reaches it. The rest of the card still works.` }} attrs={{ "data-misses": String(props.uid), "data-preview": "" }} at={props.at} style={{ display: "flex", justifyContent: "center" }}>
+    <Said tip={{ title: "This card misses it", line: `Nothing this card does reaches ${props.who}, up out of its way. The rest of the card still works.` }} attrs={{ "data-misses": String(props.uid), "data-preview": "" }} at={props.at} style={{ display: "flex", justifyContent: "center" }}>
       <Tag faint u={props.u}>MISSES</Tag>
     </Said>
   );
@@ -462,10 +462,7 @@ export function Signs(props: SignsProps) {
         const now = handUp(t.x);
         const then = t.after !== null && t.after.waits === true && !now;
         if (!now && !then) return null;
-        const tip =
-          t.x.foe?.ask === "head"
-            ? { title: "It goes in last", line: "Everyone else who's loose has to run in before it. Fright past its nerve is panic." }
-            : { title: now ? "It's waiting" : "It will wait", line: `Its nerve is gone, and ${t.x.keptBy ?? "something in there"} keeps it out of the cage. More Fright on it is panic.` };
+        const tip = { title: now ? "It's waiting" : "It will wait", line: `Its nerve is gone, and ${t.x.keptBy ?? "something in there"} keeps it out of the cage. More Fright on it is panic.` };
         return (
           <Said key={t.x.uid} tip={tip} attrs={{ "data-hand-up": String(t.x.uid), ...(now ? {} : { "data-preview": "" }) }} at={{ x: Math.min(t.head.x + 50 * u, props.stage.x + props.stage.w - w - 4 * u), y: t.head.y - 36 * u, w, h: w * 1.33 }}>
             <HandUp w={w} faint={!now} />

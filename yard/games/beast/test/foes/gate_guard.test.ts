@@ -19,7 +19,7 @@ describe("the Gatehouse Guard", () => {
     const g = playIn(f, 0, 0);
     expect(frights(g)).toEqual(frights(at));
     expect(g.signs).toEqual([{ foe: f.things[1], kind: "stepsIn", on: { thing: f.things[0] } }]);
-    expect(g.said).toEqual(["Gatehouse Guard steps in front of The Hall Monitor, and the card lands on him."]);
+    expect(g.said).toEqual(["Gatehouse Guard steps in front of The Hall Monitor and takes the card."]);
     expect(at.signs).toEqual([]);
   });
 
