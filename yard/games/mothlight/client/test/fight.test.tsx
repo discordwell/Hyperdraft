@@ -26,7 +26,7 @@ function endTurn(state: GameState) {
   return { obs, enc: obs.screen, html: renderState(client, result.state, [1024, 768]) };
 }
 
-// Regression (2026-12-22): a stop left on its own day gave the chart of that day twice, and no check of the built page ran.
+// Regression (2026-12-22): a stop that asks something first gave two pages the name of their day, and no check of the built page ran.
 it("gives each of its pages a name of its own", () => {
   const ids = frames.map((f) => f.id);
   expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);

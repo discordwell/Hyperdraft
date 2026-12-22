@@ -250,8 +250,9 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
       }
     } else if (v === "board" && o.run.map !== undefined) {
       const chart = `run-map-${o.run.act}-${o.run.day}`;
-      if (!seen.has(chart)) push(chart, s);
-      seen.add(chart);
+      // A stop that asks something first, and a cove, are pages of their day too.
+      const pages = out.filter((f) => f.id === chart || f.id.startsWith(`${chart}+`)).length;
+      push(pages === 0 ? chart : `${chart}+${pages}`, s);
       const kinds = game.content.map?.kinds ?? {};
       const prize = o.legal.find((l) => l.action.t === "travel" && kinds[o.run.map!.stops.find((x) => x.id === (l.action as { stop: string }).stop)?.kind ?? ""]?.does.does === "prize");
       const at = prize === undefined || seen.has("reward-relic") ? null : after(g, s, prize.action);
