@@ -10,7 +10,7 @@
 // phone/views.tsx `PhoneRest`, drawn from the same parts.
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK, saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -210,18 +210,22 @@ const once = (e: MouseEvent<HTMLElement>): void => {
   if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp });
 };
 
-/** A card of Keld's list, as it is now: a press picks it, as one picks a card for the fire, and spends nothing. */
-export function NightPick(props: { readonly pick: RaisedCard; readonly picked: boolean; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"] }) {
+/**
+ * A card of Keld's list, as it is now: a press picks it, as one picks a card for the fire, and spends nothing. `tipBy`:
+ * what its tooltip stands by in place of the card, so it covers no other card of the list.
+ */
+export function NightPick(props: { readonly pick: RaisedCard; readonly picked: boolean; readonly o: DelveObs; readonly size: Size; readonly send: Props["send"]; readonly tipBy?: () => HTMLElement | null }) {
   const { pick, size } = props;
   const c = pick.card;
   const uid = c.uid as unknown as number;
   const names = useSnap().shell.settings.labels;
   const words = pickWords(pick);
+  const tip = useTip(words, props.tipBy === undefined ? {} : { anchor: props.tipBy });
   const layout = size.w === SMALL.w ? smallLayout(names) : size;
   return (
     <span data-night-card={String(uid)} onClickCapture={once} style={{ position: "relative", display: "block", flex: "none", ...cardFrame(c.tier) }}>
       <Peekable card={c} uid={uid} o={props.o.inner} w={size.w} h={size.h} face={CARD} frame={false} note={{ title: words.title, line: `${words.line} It will read: ${pick.to.text}` }}>
-        <UiButton control={TAKE_OUT.pick(uid)} label={`Pick ${c.name}`} selected={props.picked} onClick={() => props.send({ kind: "local", msg: pickNight(uid) })} attrs={{ [TAP_WHOLE]: "" }} style={CARD_BUTTON}>
+        <UiButton control={TAKE_OUT.pick(uid)} tip={tip} label={`Pick ${c.name}`} selected={props.picked} onClick={() => props.send({ kind: "local", msg: pickNight(uid) })} attrs={{ [TAP_WHOLE]: "" }} style={CARD_BUTTON}>
           <SmallCard layout={layout} size={size}>
             <Card face={faceFor(faceOf(c, uid, props.o.inner).face, names)} w={layout.w} h={layout.h} zone="sit" tips kindWord={false} />
           </SmallCard>
@@ -410,6 +414,7 @@ export function FireOut(props: { readonly picks: readonly NightCard[]; readonly 
 function NightList(props: { readonly picks: readonly RaisedCard[]; readonly picked: number | null; readonly o: DelveObs; readonly room: Size; readonly send: Props["send"] }) {
   const { picks, o, room } = props;
   const [over, setOver] = useState<ActionKey | null>(null);
+  const faces = useRef<HTMLDivElement | null>(null);
   const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
   useOpenedByPress();
   const held = pickedOf(picks, props.picked);
@@ -428,12 +433,13 @@ function NightList(props: { readonly picks: readonly RaisedCard[]; readonly pick
           <div data-zone="sit" style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${SMALL.w}px)`, columnGap: LIST.gap, rowGap: picks.some((p) => p.alike > 1) ? ALIKE_H + 6 : LIST.gap, padding: `8px 8px ${ALIKE_H + 4}px`, maxHeight: Math.max(SMALL.h + ALIKE_H + 12, room.h - 200), overflowY: "auto", overflowX: "hidden" }}>
             {picks.map((p) => (
               <span key={p.key} onPointerEnter={() => setOver(p.key)} onFocus={() => setOver(p.key)} style={{ display: "block", borderRadius: "var(--radius-card)", outline: p === at ? "3px solid var(--hot)" : undefined, outlineOffset: 2 }}>
-                <NightPick pick={p} picked={p === held} o={o} size={SMALL} send={props.send} />
+                {/* The pane's faces are the picked card's once one is picked: another's words stand by itself. */}
+                <NightPick pick={p} picked={p === held} o={o} size={SMALL} send={props.send} {...(held === null || p === held ? { tipBy: () => faces.current } : {})} />
               </span>
             ))}
           </div>
           <div data-night-pane={String(uid)} className="col" style={{ width: pane, flex: "none", alignItems: "center", gap: 12 }}>
-            <div className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}>
+            <div ref={faces} className="row" style={{ gap: 8, flexWrap: "nowrap", alignItems: "flex-start" }}>
               <span style={{ display: "block", paddingTop: RAISE.pad }}>
                 <PaneFace faced={now} tier={at.card.tier} size={CARD} />
               </span>

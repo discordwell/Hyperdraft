@@ -876,7 +876,7 @@ describe("a card a thing took", () => {
     const { markup } = render(s);
     expect(markup).not.toContain('data-card-zone="box"');
     expect(markup).toMatch(new RegExp(`data-mark="net" data-mark-of="${thingFigure(things[0]!)}"`));
-    expect(markup).toContain("It holds Put Up Bars.");
+    expect(markup).toContain("He holds Put Up Bars.");
   });
 });
 
@@ -969,7 +969,7 @@ describe("a thing that holds a prize", () => {
     const lost = (enemy: string) => intentOf({ intent: { hesitate: true, parts: [] } as never, enemy: enemy as never } as Parameters<typeof intentOf>[0], false, game, [], "prize")!.chips[0]!;
     const boss = lost(thingId("grey"));
     expect(boss.glyph).toBe("lost");
-    expect(boss.tip).toMatch(/loses its next move\. It still counts that move: its Counted goes up by \d+\./);
+    expect(boss.tip).toMatch(/loses his next move\. He still counts that move: his Counted goes up by \d+\./);
     expect(lost(thingId("moth")).tip).toBe("It holds a prize, so it loses its next move.");
     for (const t of [boss.tip, lost(thingId("moth")).tip]) expect(t).not.toMatch(/does nothing/);
   });

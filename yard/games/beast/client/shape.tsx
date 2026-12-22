@@ -77,9 +77,10 @@ export type EndOffer = {
   /**
    * The things' hits on him after this end: all of it, what gets past his Block, and whether a part cannot be known; and
    * `bars`, what the bars take of it first (A4 r3; LN704, LN719: a thing that got out breaks a bar for each point of its
-   * hits, and only the rest reaches his Block), core's plan `taken`.
+   * hits, and only the rest reaches his Block), core's plan `taken`; `breakers`, the things outside the cage whose every hit
+   * breaks bars by their own rule (SCP-079; 2026-12-22), by name.
    */
-  readonly hits: { readonly total: number; readonly bars: number; readonly afterBlock: number; readonly unknown: boolean };
+  readonly hits: { readonly total: number; readonly bars: number; readonly breakers: readonly string[]; readonly afterBlock: number; readonly unknown: boolean };
   /**
    * The bars that stand once the door has shut (`does: "shut"`), or, after a burst, once what got out has broken its share
    * of them on the things' turn (A4 r3; LN717: the bars past its hits stay up), or, with nothing in the cage, all of them
@@ -112,6 +113,8 @@ export const barsDrawn = (c: Pick<CageView, "bars" | "counted">): number => (c.c
 
 /** The day a thing waits for by its own rule (mechanics/cage/foes/white.ts): "tomorrow" today, then his next card; null for one that waits for none. */
 export const dueOf = (x: Pick<CageThing, "foe">): "tomorrow" | "next" | null => (x.foe?.ask !== "white" || x.foe.n === undefined ? null : x.foe.n > 0 ? "tomorrow" : "next");
+/** Where Fright past its nerve goes by a thing's own rule, when that is no panic on it (mechanics/cage/foes `passes`): null for one it panics. */
+export const pastGoes = (x: Pick<CageThing, "foe" | "inCage">): "lost" | "rolls" | null => (x.foe?.ask === "chair" ? "rolls" : x.foe?.ask === "white" && !x.inCage ? "lost" : null);
 
 /** The mark a thing wears for why it loses its next move (mechanics/cage/words.ts `MARKS`): a prize, or that it stopped one short of its nerve (Cut to Black). Null for one that wears neither. */
 export type LostBy = "prize" | "stopped" | null;
@@ -559,6 +562,8 @@ export const GLYPHS = [
   "hit", "cut", "call", "lost", "unread",
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him where his Block takes the move, and a nerve in parts
   "swing", "parts",
+  // 2026-12-22: a move that takes Fright off the thing itself (SCP-914 on 1:1)
+  "mend",
   // a thing that holds some of his cards
   "net",
   // 2026-12-22: a thing that winds up, with what its next move hits for
@@ -735,7 +740,7 @@ export type Layout = {
 // gestures.tsx  `gestures: Gestures<Shape>`
 // grid.tsx      `layerOf: (m: Model) => RunLayer<Place>`, `mapGlyphs`, `MARKS`
 // behind.ts     the template's, unchanged: what a route left behind
-// views.tsx     `viewsOf: (dress: Dress | null) => Views<Shape>`, `route`, `removalEnds` (the template's, kept)
+// views.tsx     `viewsOf: (dress: Dress | null) => Views<Shape>`, `route`
 // dress.tsx     `DRESS: Dress`, `DiscFace` (play on the cover, next video in the fight)
 // cover.tsx     `Cover: View<Shape>` (the title page as his video's cover, on the 3D `Broadcast`)
 // facts.tsx     `facts: FactsTable<Shape>`, `frames: FrameSource<Shape>`

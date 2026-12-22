@@ -21,7 +21,7 @@ import { game } from "../../content/index.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
-import { HERO, VALUE } from "../shape.tsx";
+import { HERO, KEY, VALUE } from "../shape.tsx";
 
 /** Where the saves stand: test/fixtures. */
 export const FIXTURES = join(import.meta.dirname, "fixtures");
@@ -141,14 +141,20 @@ export function opensAsLeft(h: Hosted, f: string): { readonly store: Store<Shape
   return page;
 }
 
-/** Plays on with the sim's T2 player, each key pressed on the page, until a fight begun after the load has ended or the run is over. */
-export function playOn(store: Store<Shape>, state: () => DelveState, name: string): { readonly ended: number; readonly over: boolean } {
-  const player = enginePlayer(engine, game, makeBot(game, { bot: "t2", t2: { beam: 10 } }));
-  let ended = 0;
-  let begun = 0;
+/**
+ * Plays a save on with the sim's T2 player, each key pressed on the page. One saved in a fight goes
+ * on until a fight begun after the load has ended: its own fight, the reward, the map and a whole fight. One saved between
+ * fights goes on until the first Work of the fight it comes to: the rest of it is a fight as any the pack begins, and the
+ * saves in a fight play one whole (2026-12-22: ten saves a hosted head, each played for a whole fight, took the longest of
+ * all the page tests, and longer with each head). Either stops where the run is over.
+ */
+export function playOn(store: Store<Shape>, state: () => DelveState, name: string): void {
+  const player = enginePlayer(engine, game, makeBot(game, { bot: "t2", t2: { beam: 2 } }));
+  const whole = state().inner.screen.screen === "encounter";
+  let begun = false;
   for (let n = 0; n < 1500; ) {
     const s = state();
-    if (s.inner.screen.screen === "over") return { ended, over: true };
+    if (s.inner.screen.screen === "over") return;
     for (const key of player.next(s)) {
       const before = state().inner.screen.screen;
       const r = store.press(key);
@@ -156,14 +162,13 @@ export function playOn(store: Store<Shape>, state: () => DelveState, name: strin
       store.settleNow();
       n++;
       const after = state().inner.screen.screen;
-      if (after === before) continue;
-      expect(pageOf(store).length, `${name}: the page after ${key}`).toBeGreaterThan(0);
-      if (after === "encounter") begun++;
-      if (before === "encounter") ended++;
-      if (begun > 0 && before === "encounter") return { ended, over: after === "over" };
+      const worked = begun && key === KEY.work;
+      if (after !== before) expect(pageOf(store).length, `${name}: the page after ${key}`).toBeGreaterThan(0);
+      if (worked && (after !== before || !whole)) return;
+      if (after === "encounter" && after !== before) begun = true;
     }
   }
-  throw new Error(`${name}: no fight begun after the load ended in 1500 keys`);
+  throw new Error(`${name}: no fight begun after the load in 1500 keys, or none that ended`);
 }
 
 /** Opens a Trader save of `h` and holds that her visit keeps the stock it had, what was bought marked so, and that she trades from it, whatever its cards cost then. */

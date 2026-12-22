@@ -21,7 +21,7 @@ type Sprite = { readonly img: HTMLCanvasElement; readonly x: number; readonly y:
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const both = (u: number) => u*u*(3-2*u);
 /** A number from 0 to 1, the same for the same act and the same `i`. */
-function chance(seed: number, i: number): number {
+export function chance(seed: number, i: number): number {
   let h = Math.imul(seed*7919+i*104729+13, 0x9e3779b1)>>>0;
   h = Math.imul(h^(h>>>15), 0x85ebca6b)>>>0;
   return ((h^(h>>>13))>>>0)/4294967296;
@@ -43,7 +43,7 @@ const things = cached(90, key => {
   const [item, angle, k] = JSON.parse(key) as [Item, number, number];
   return sprite(modelOf(item, angle), k);
 });
-const thing = (item: Item, angle: number, k: number) => things(JSON.stringify([item, ((Math.round(angle/30)*30)%360+360)%360, k]));
+export const thing = (item: Item, angle: number, k: number) => things(JSON.stringify([item, ((Math.round(angle/30)*30)%360+360)%360, k]));
 
 /** The first `n` stones of a wall three stones long, away from the viewer, laid course on course. */
 const walls = cached(60, key => {
@@ -130,11 +130,11 @@ const point = (v: View, at: number, x: number, up: number, z = 0): readonly [num
   return [at+(x+z*.625)*c, v.floor-(up-x*.25+z*.5)*c];
 };
 const snap = (v: View, n: number) => Math.round(n/v.unit)*v.unit;
-function put(v: View, s: Sprite, [x, y]: readonly [number, number], alpha = 1) {
+export function put(v: View, s: Sprite, [x, y]: readonly [number, number], alpha = 1) {
   v.stamp(s.img, snap(v, x)-s.x*v.unit, snap(v, y)-s.y*v.unit, s.img.width*v.unit, s.img.height*v.unit, alpha);
 }
 /** A square chip, `cells` of the stage across. */
-function chip(v: View, ink: string, [x, y]: readonly [number, number], cells = 1, alpha = 1) {
+export function chip(v: View, ink: string, [x, y]: readonly [number, number], cells = 1, alpha = 1) {
   if (alpha > 0) v.stamp(solid(ink), snap(v, x), snap(v, y), cells*v.unit, cells*v.unit, alpha);
 }
 /** Going down into the floor again at the end of its time, 0 to 1. */
@@ -368,21 +368,24 @@ function crack(v: View, r: Running, actor: Actor, p: Of<"crack">, since: number)
   if (since < 0) return;
   const foes = targets(r, actor), from = r.move.stand === "foe" ? r.mark-6*actor.ground.cell : r.mark;
   const ends = foes.length > 0 ? foes.map(f => f.x) : [from+34*actor.ground.cell], fade = 1-clamp((since-620)/300);
-  ends.forEach((end, j) => {
-    const far = Math.max(18, Math.abs(end-from)/(v.unit*2)+6), way = Math.sign(end-from) || 1, n = Math.floor(far*clamp(since/150));
-    for (let i = 0; i < n; i++) {
-      const bend = Math.round(Math.sin(i*.9+j*2)*1.4+(chance(r.seed+j, Math.floor(i/3))-.5)*3), x = from+way*i*v.unit*2, y = v.floor+(bend-j*3)*v.unit;
-      v.stamp(solid(I.coal), snap(v, x), y, 2*v.unit, (i%5 === 0 ? 3 : 2)*v.unit, .9*fade);
-      v.stamp(solid(p.ink ?? I.amber), snap(v, x), y, 2*v.unit, v.unit, fade*(i > n-6 ? 1 : .55)*(since < 400 ? 1 : .6));
-      if (i%7 === 3) v.stamp(solid(I.coal), snap(v, x), y+2*v.unit, v.unit, 3*v.unit, .8*fade);
-    }
-    // At its end it opens up them.
-    if (foes[j] !== undefined && since > 130) {
-      const tall = Math.min(foes[j]!.tall*.8, (since-130)/7);
-      for (let i = 0; i < tall; i += 1.4) chip(v, i%2.8 < 1.4 ? p.ink ?? I.amber : I.coal, point(v, end, Math.sin(i*.8)*2.4-1, i), 1, fade*.9);
-    }
-  });
+  ends.forEach((end, j) => fissure(v, { from, end, tall: foes[j]?.tall ?? 0, ink: p.ink ?? I.amber, seed: r.seed, j }, since, fade));
 }
+/** A crack that runs along the ground, `since` ms old, the `j`th of those that run together. At its end it opens up one so `tall` (0: nobody is there). */
+function fissure(v: View, { from, end, tall, ink, seed, j }: { readonly from: number; readonly end: number; readonly tall: number; readonly ink: string; readonly seed: number; readonly j: number }, since: number, fade: number) {
+  const far = Math.max(18, Math.abs(end-from)/(v.unit*2)+6), way = Math.sign(end-from) || 1, n = Math.floor(far*clamp(since/150));
+  for (let i = 0; i < n; i++) {
+    const bend = Math.round(Math.sin(i*.9+j*2)*1.4+(chance(seed+j, Math.floor(i/3))-.5)*3), x = from+way*i*v.unit*2, y = v.floor+(bend-j*3)*v.unit;
+    v.stamp(solid(I.coal), snap(v, x), y, 2*v.unit, (i%5 === 0 ? 3 : 2)*v.unit, .9*fade);
+    v.stamp(solid(ink), snap(v, x), y, 2*v.unit, v.unit, fade*(i > n-6 ? 1 : .55)*(since < 400 ? 1 : .6));
+    if (i%7 === 3) v.stamp(solid(I.coal), snap(v, x), y+2*v.unit, v.unit, 3*v.unit, .8*fade);
+  }
+  if (tall === 0 || since <= 130) return;
+  for (let i = 0; i < Math.min(tall*.8, (since-130)/7); i += 1.4) chip(v, i%2.8 < 1.4 ? ink : I.coal, point(v, end, Math.sin(i*.8)*2.4-1, i), 1, fade*.9);
+}
+
+/** The Cracks of one that fell at `from`, on their way to the one at `end` from `t0` to `t1`. */
+export type RunsOn = { readonly from: number; readonly end: number; readonly tall: number; readonly t0: number; readonly t1: number };
+export const cracksOn = (v: View, o: RunsOn) => fissure(v, { ...o, ink: I.slateLight, seed: 7, j: 0 }, (v.t-o.t0)*.6, 1-clamp((v.t-o.t1+300)/300));
 
 function sparks(v: View, r: Running, actor: Actor, p: Of<"sparks">, since: number) {
   const hone = r.move.motion === "hone";

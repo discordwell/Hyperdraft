@@ -154,6 +154,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   call: { svg: line("M14 3h7v18h-7") + inked(PERSON(16.6, 0.66), PALETTE.lilac, 1.2) + line("M2.6 12h8.4M7.8 8.6L11.2 12l-3.4 3.4", 2.2), title: "Calls one in" },
   // The Doorman's door: his Block, and off it an arrow back the way the move came (the Hard tuning, 2026-12-22).
   swing: { svg: inked("M3 5l6-2 6 2v6c0 5-2.6 8-6 10-3.4-2-6-5-6-10Z", PALETTE.tileLight, 1.6) + line("M9 11.6h11.4M16.8 7.6l4 4-4 4", 2.4), title: "Swings back on him" },
+  // A nerve filled up again: the thing takes Fright off itself.
+  mend: { svg: line("M3.6 3h6.4v18H3.6Z") + solid("M3.6 7.4h6.4V21H3.6Z") + line("M17 20V5.6M12.9 9.8L17 5.6l4.1 4.2", 2.4), title: "Mends" },
   // A nerve in three parts, one of them gone.
   parts: { svg: line("M3 8h18v8H3ZM9 8v8M15 8v8", 1.8) + solid("M3 8h6v8H3Z", PALETTE.tileLight), title: "Nerve in parts" },
   lost: { svg: solid(burst(8, 8, 4)) + line("M3.4 3.4l17.2 17.2", 2.6) + line("M3.4 3.4l17.2 17.2", 1, PALETTE.paper), title: "Skips its move" },

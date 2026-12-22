@@ -111,7 +111,7 @@ describe.each(["desk", "phone"] as const)("the bag on a %s", (size) => {
 
 describe("the bag at the shop's take-out", () => {
   it("says the same count going down with the card picked", () => {
-    const means = (n: number) => takeOutMeans(observe(game, deckOf(at.shop!, n)), false).replaceAll("\u2060", "");
+    const means = (n: number) => takeOutMeans(observe(game, deckOf(at.shop!, n))).replaceAll("\u2060", "");
     expect(means(22)).toBe("It's gone for good. 22 → 21 of 25 free");
     expect(means(28)).toBe("It's gone for good. 28 cards, 25 free. Doorman's hits +3 → +2");
   });
