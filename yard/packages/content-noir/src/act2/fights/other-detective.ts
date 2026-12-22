@@ -10,6 +10,8 @@ import type { Fight } from "../fight.ts";
 const OTHER_DETECTIVE = caseId("the_other_detective");
 const VERA = enemyId("miss_vera_toole");
 
+/** Her boxes: two a turn from turn 2, so the case is hers as turn 3 ends if nobody pays her. */
+const BOXES = 4;
 /** What she takes to sit a turn out, and how much dearer each time makes the next. */
 const PRICE = { gold: 10, more: 5 } as const;
 
@@ -19,14 +21,14 @@ const people: readonly EnemyDef[] = [
   {
     id: VERA, name: "Miss Vera Toole", acts: [2], role: "rival", hp: 60, named: true, triggers: [], untouchable: true,
     traits: [{ id: "not_yours_to_hit", name: "Not yours to hit", says: "No card of yours touches her." }],
-    pattern: cycle([stoppedBy(PRICE, action("asks_around", "Asks Around", [advance(1)]))], [stoppedBy(PRICE, action("gets_an_answer", "Gets an Answer", [advance(2)]))]),
+    pattern: cycle([], [stoppedBy(PRICE, action("gets_an_answer", "Gets an Answer", [advance(2)]))]),
   },
 ];
 
 export const otherDetective: Fight = {
   kase: {
     id: OTHER_DETECTIVE, name: "The Other Detective", act: 2, tier: "normal", street: false,
-    mech: says(`Five boxes, and the case is hers. ${PRICE.gold} gold and she sits a turn out, ${PRICE.more} more each time.`, `Five boxes, and it is hers`),
+    mech: says(`Four boxes, and the case is hers. ${PRICE.gold} gold and she sits a turn out, ${PRICE.more} more each time.`, "Four boxes, and it is hers"),
     place: { plate: "bg/case/somebodys_been_in_her_room", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: VERA }, says: "I'd have had it by lunch. Ten dollars, and I'll have lunch." },
     people: [],
@@ -41,7 +43,7 @@ export const otherDetective: Fight = {
       ),
     ],
     optional: null,
-    rival: { name: "Miss Toole", meter: 5, advancedBy: [VERA], result: [{ op: "getOut" }] },
+    rival: { name: "Miss Toole", meter: BOXES, advancedBy: [VERA], result: [{ op: "getOut" }] },
     onClose: [], followUps: [], goldTimes: 2,
   },
   enemies: people,

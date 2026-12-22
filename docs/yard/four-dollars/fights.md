@@ -636,8 +636,8 @@ Room 512, the Bellweather Hotel · plate `case/somebodys_been_in_her_room`
 
 *She's quicker than you are, and she can be bought.*
 
-- **Says:** "Five boxes, and the case is hers. 10 gold and she sits a turn out, 5 more each time."
-- **Who:** Miss Vera Toole, of the Toole Agency, not yours to hit. Her boxes: 1 on T1, then 2 a turn, so she is done as T3 ends. *Answer: 10 gold*, then 15, then 20. A Torpedo is there from the start, and another comes in on T2.
+- **Says:** "Four boxes, and the case is hers. 10 gold and she sits a turn out, 5 more each time."
+- **Who:** Miss Vera Toole, of the Toole Agency, not yours to hit. Her boxes: 2 a turn from T2, so she is done as T3 ends. *Answer: 10 gold*, then 15, then 20. A Torpedo is there from the start, and another comes in on T2.
 - **Asks:** together *The bellhop's story*, lips or lens 4, *The register*, book or lens 3, and *The connecting door*, key or boot 3.
 - **Pays:** double gold and a card. If she fills hers first, you go home with your health and nothing else.
 - **Rewards:** gold spent in a fight, and Beat Him to It.

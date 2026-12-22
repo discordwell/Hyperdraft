@@ -4,8 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardUid, EnemyUid, GameState } from "@yard/core";
 import { legalActions, observe } from "@yard/core";
-import { noir } from "../src/index.ts";
-import { act, edit, enc, end, play, start } from "./verify/helpers.ts";
+import { act, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
 
 const answers = (s: GameState): string[] => legalActions(noir, s).map((l) => l.key).filter((k) => k.startsWith("answer:"));
 const answer = (s: GameState, enemy: number, card: number | null): GameState => act(noir, s, { t: "answer", enemy: enemy as EnemyUid, card: card as CardUid | null }).state;
@@ -40,10 +39,9 @@ describe("an intent you can answer with a card", () => {
 describe("The Other Detective", () => {
   const s = purse(start(noir, { case: "the_other_detective", deck: Array<string>(12).fill("jab") }), 40);
 
-  it("has her fifth box as turn 3 ends, and the case pays nothing", () => {
-    let t = s;
-    for (let i = 0; i < 2; i++) t = end(noir, t);
-    expect(enc(t).progress.meter?.filled).toBe(3);
+  it("has her fourth box as her second turn ends, and the case pays nothing", () => {
+    const t = end(noir, s);
+    expect(enc(t).progress.meter?.filled).toBe(2);
     const over = end(noir, t);
     expect(over.screen.screen).not.toBe("encounter");
     expect(over.run.lastEncounter?.way).toBe("unpaid");
