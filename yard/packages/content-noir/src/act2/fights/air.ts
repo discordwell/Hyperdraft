@@ -30,7 +30,7 @@ const diver: EnemyDef = {
 export const air: Fight = {
   kase: {
     id: AIR, name: "Air", act: 2, tier: "normal", street: false,
-    mech: says(`${TANK} energy, and it doesn't refill. Spending cards needs no air.`, `${TANK} energy for the whole dive`, { rule: { id: "tank", energy: TANK, up: FIRST_DECK } }),
+    mech: says(`${TANK} energy, and it doesn't refill. Spending cards needs no air. Going up takes a turn.`, `${TANK} energy for the whole dive`, { rule: { id: "tank", energy: TANK, up: FIRST_DECK } }),
     place: { plate: "bg/case/air", mirror: false, ways: [] },
     opening: { who: { by: "person", person: HOSE_MAN }, says: "Can you hear me, Sloane? Don't answer. It's air." },
     people: [],
@@ -43,7 +43,7 @@ export const air: Fight = {
       step(TRUNK, "What the divers came for", [symbols(5, "lens", "key")], { at: 0.36, pose: "lens", subject: { thing: "the hatch", at: 0.46 } }),
     ),
     // Open once the first deck is done (mechanics case/rooms/act2/tank.ts).
-    optional: { key: stepKey("blow_the_tanks"), name: "Blow the tanks", goal: symbols(1, "boot", "lens", "lips", "key", "book"), reward: [{ op: "getOut", paid: true }], does: "you come up with what you have" },
+    optional: { key: stepKey("blow_the_tanks"), name: "Blow the tanks", goal: symbols(1, "boot", "lens", "lips", "key", "book"), reward: [{ op: "mech", id: "case", ev: "goes_up", n: 1 }], does: "you go up with what you have", asked: true },
     rival: null, onClose: [], followUps: [],
     // Beating the divers gets you nothing: what they came for is still down there.
     shut: true,

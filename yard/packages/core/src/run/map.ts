@@ -18,7 +18,7 @@
 
 import type { Action } from "../actions.ts";
 import type { CaseId, FlagId, RelicId, Seed } from "../ids.ts";
-import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, PrizeThing, RowScene, StopDoes, StopKind, StopKindDef, StopPay } from "../content.ts";
+import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef, StopPay } from "../content.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
@@ -42,6 +42,7 @@ import { idivCeil, mulBps } from "../math.ts";
 import type { HubOffer, ModulePay } from "../mechanic.ts";
 import { applyHub, hubOffers, modulesOf, stopOffers, stopSays } from "../mechanic.ts";
 import { andList, article, orList } from "../text/grammar.ts";
+import { thingSaid } from "../text/things.ts";
 
 /** The game's map rules, or null for a run on the lead board. */
 export function mapRulesOf(game: Game): MapRules | null {
@@ -1003,14 +1004,6 @@ export type MapView = {
    * screen the step left, until the player's next action; absent when none shows.
    */
   readonly scenes?: readonly { readonly id: string; readonly panels: readonly EndingPanel[] }[];
-};
-
-/** A thing a prize stop holds, in a few words: "a rare card", "a card taken out". */
-export const thingSaid = (t: PrizeThing, w: Pick<Words, "money">): string => {
-  if (t.gives === "card") return `a ${t.rarity} card`;
-  if (t.gives === "gold") return `${t.n} ${moneyWord(w)}`;
-  const n = t.n === 1 ? "a card" : `${t.n} cards`;
-  return t.does === "remove" ? `${n} taken out` : t.does === "copy" ? (t.n === 1 ? "a second of a card" : `a second of ${n}`) : `${n} made better`;
 };
 
 /**
