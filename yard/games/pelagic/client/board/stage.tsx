@@ -14,7 +14,7 @@ import { coast, svg } from "../../skin/sea.ts";
 import { makesWebgl2 } from "../../skin/theatre.ts";
 import type { Cast } from "./cast.ts";
 import { cast3d, castFlat, onSheet } from "./cast.ts";
-import { figureOfActor, order, paintOver, paintUnder } from "./draw.ts";
+import { figureOfActor, inInk, order, paintOver, paintUnder } from "./draw.ts";
 import { live } from "./live.ts";
 import type { Sea } from "./sea.ts";
 import { sea3d } from "./sea.ts";
@@ -63,6 +63,7 @@ export function WaterStage(props: StageProps) {
     let present = "";
     let facts: StageProbe = { t: 0, acting: null, figures: [], moving: false, renders: 0 };
 
+    const telling = (): boolean => replay.progress() !== null;
     const draw = (): void => {
       const p = latest.current;
       const s = live.scene;
@@ -71,6 +72,7 @@ export function WaterStage(props: StageProps) {
       const held = p.frozen && p.holding?.() !== true;
       if (s === null) return;
       s.calm = level === "off" || held;
+      s.telling = telling;
       if (s.calm && level === "off") {
         s.step(Math.max(0, now - at) / 1000);
         if (replay.progress() === null) s.settle();
@@ -109,7 +111,7 @@ export function WaterStage(props: StageProps) {
         paint(pencil, s, act);
       }
       const list = order(s);
-      animals.draw(list.map((a) => figureOfActor(a, s)), s.m);
+      animals.draw(list.filter((a) => !inInk(a)).map((a) => figureOfActor(a, s)), s.m);
       live.ride();
       renders++;
       facts = {
