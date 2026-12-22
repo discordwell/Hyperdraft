@@ -39,7 +39,7 @@ function Spot({ name, box, label, className = '', children }: { name: string; bo
   const style = useBox(box);
   return (
     <Origin.Provider value={[box.left, box.top]}>
-      <Place exact name={name} className={`mc-spot ${className}`} style={style} label={label}>{children}</Place>
+      <Place name={name} className={`mc-spot ${className}`} style={style} label={label}>{children}</Place>
     </Origin.Provider>
   );
 }

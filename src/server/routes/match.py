@@ -20,7 +20,7 @@ from ..models import (
     SubmitChoiceRequest, ChoiceResultResponse,
     ReplayResponse,
 )
-from .. import agents, replay_archive, ultra_telemetry
+from .. import agents, bot_room, replay_archive, ultra_telemetry
 from ..modes.base import broadcast_state
 
 # Deck imports
@@ -973,11 +973,15 @@ async def start_match(
     if not session:
         raise HTTPException(status_code=404, detail="Match not found")
 
-    if session.is_started:
+    if session.is_started or session.home is not None:
         raise HTTPException(status_code=400, detail="Match already started")
 
     # Start the game in background
-    background_tasks.add_task(run_game_session, session)
+    if session.mode == "bot_vs_bot":
+        bot_room.refuse_when_full()
+        background_tasks.add_task(bot_room.play, session, run_game_session)
+    else:
+        background_tasks.add_task(run_game_session, session)
 
     return {"status": "started", "match_id": match_id}
 
@@ -987,6 +991,12 @@ async def run_game_session(session: GameSession):
     try:
         await session.start_game()
         await session.run_until_human_input()
+    except asyncio.CancelledError:
+        # finish_match cancels the question the match waits on. When that is the opening hand (a match conceded there, or
+        # lost there with too few cards to draw), it ends start_game; let through, it would fail the /start request this
+        # runs behind, and with it the visitor's connection.
+        if not session.is_finished:
+            raise
     except Exception as e:
         import traceback
         print(f"Game session error: {e}")
@@ -1185,9 +1195,7 @@ async def get_match_state(
     if not session:
         raise HTTPException(status_code=404, detail="Match not found")
 
-    state = session.get_client_state(player_id)
-    state.state_seq = session.next_state_seq()
-    return state
+    return await bot_room.at(session.home, session.next_state, player_id)
 
 
 @router.post("/{match_id}/action", response_model=ActionResultResponse)
@@ -1204,7 +1212,10 @@ async def submit_action(
     session = session_manager.get_session(match_id)
     if not session:
         raise HTTPException(status_code=404, detail="Match not found")
+    return await bot_room.at(session.home, _take_action, session, action)
 
+
+async def _take_action(session: GameSession, action: PlayerActionRequest) -> ActionResultResponse:
     if session.game.is_game_over():
         session.finish_match()
         raise HTTPException(status_code=400, detail="Game is finished")
@@ -1234,7 +1245,7 @@ async def submit_action(
                 else str(action.action_type)
             )
             ultra_telemetry.append_decision(
-                match_id=match_id,
+                match_id=session.id,
                 player_id=action.player_id,
                 turn=pre_state_snapshot.get("turn"),
                 phase=pre_state_snapshot.get("phase"),
@@ -1246,16 +1257,12 @@ async def submit_action(
             )
     except Exception as exc:  # noqa: BLE001
         # Telemetry must never break a real action — log and move on.
-        print(f"[ultra_telemetry] decision logging failed for match={match_id}: {exc}", flush=True)
-
-    # Get updated state
-    new_state = session.get_client_state(action.player_id)
-    new_state.state_seq = session.next_state_seq()
+        print(f"[ultra_telemetry] decision logging failed for match={session.id}: {exc}", flush=True)
 
     return ActionResultResponse(
         success=True,
         message=message,
-        new_state=new_state
+        new_state=session.next_state(action.player_id)
     )
 
 
@@ -1310,7 +1317,10 @@ async def submit_choice(
     session = session_manager.get_session(match_id)
     if not session:
         raise HTTPException(status_code=404, detail="Match not found")
+    return await bot_room.at(session.home, _take_choice, session, request)
 
+
+async def _take_choice(session: GameSession, request: SubmitChoiceRequest) -> ChoiceResultResponse:
     if session.game.is_game_over():
         session.finish_match()
         raise HTTPException(status_code=400, detail="Game is finished")
@@ -1333,14 +1343,10 @@ async def submit_choice(
             message=message
         )
 
-    # Get updated state
-    new_state = session.get_client_state(request.player_id)
-    new_state.state_seq = session.next_state_seq()
-
     return ChoiceResultResponse(
         success=True,
         message="Choice submitted",
-        new_state=new_state,
+        new_state=session.next_state(request.player_id),
         events=[{'type': e.type.name, 'payload': to_jsonable_python(e.payload, fallback=_name_of)} for e in events]
     )
 
@@ -1364,7 +1370,10 @@ async def get_pending_choice(
     session = session_manager.get_session(match_id)
     if not session:
         raise HTTPException(status_code=404, detail="Match not found")
+    return await bot_room.at(session.home, _asked, session, player_id)
 
+
+def _asked(session: GameSession, player_id: Optional[str]) -> dict:
     pending_choice = session.game.get_pending_choice()
     if not pending_choice:
         return {"pending_choice": None}
@@ -1407,7 +1416,10 @@ async def concede_match(
     session = session_manager.get_session(match_id)
     if not session:
         raise HTTPException(status_code=404, detail="Match not found")
+    return await bot_room.at(session.home, _concede, session, player_id)
 
+
+async def _concede(session: GameSession, player_id: str) -> dict:
     if session.is_finished:
         raise HTTPException(status_code=400, detail="Game is already finished")
 

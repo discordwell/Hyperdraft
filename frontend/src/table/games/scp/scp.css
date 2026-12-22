@@ -507,3 +507,5 @@
 .scp-says p[data-under] { translate: -50% 0; }
 .scp-money .t-stat { font-variant-numeric: proportional-nums; }
 .scp-price em { font-size: .62em; }
+
+@media (max-width: 700px) { .scp .t-reminder { display: none; } } /* what has been stolen stands there */

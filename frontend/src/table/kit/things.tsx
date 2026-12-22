@@ -208,7 +208,9 @@ export function MoveButton({ move, children, className = '', twice = false, auto
   );
 }
 
-/** Undo and the button that ends the turn. Every board stands these by its hand; without them the frame does, in the corner. */
+const ENDS_TURN = /^end/;
+
+/** Undo and the button that ends the turn, with the game's reminder over it. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
   const { game, table, board, bind, asked, hold, marked, make, drop, sent, note } = usePlay();
   const own = useRef<HTMLDivElement>(null);
@@ -219,6 +221,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     return () => ref(null);
   }, [bind]);
   const end = (game.endMove ?? endMoveOf)(table.moves);
+  const reminder = end && ENDS_TURN.test(end.kind) ? typeof game.reminder === 'function' ? game.reminder(board) : game.reminder : null;
   const stop = hold?.picked.length && !sent && asked.whole.length === 1 && !asked.spots.has('table') ? asked.whole[0] : null;
   return (
     <div ref={own} className={`t-controls ${className}`}>
@@ -234,7 +237,7 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
       {stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>Done</button>
         : hold && !sent ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
           : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{marked.label}</button>
-          : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? endWordOf)(end, board)}</MoveButton>
+          : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? endWordOf)(end, board)}{reminder && <span className="t-reminder">{reminder}</span>}</MoveButton>
             : table.watching && (
               <button type="button" className="t-button t-end" data-quiet="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>
             )}

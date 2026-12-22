@@ -70,7 +70,8 @@ function lying(at: Layout, board: CatsBoard, zone: (path: string) => Shown[], fi
 export function useSpots(at: Layout, over: PlaceName | null, bout: boolean): Spot[] {
   const play = usePlay<CatsBoard>(), { board, zone, card: find } = play, { trick } = board, settled = bout || board.phase !== 'answer'; // before that nobody is seen to have won
   const out: Spot[] = [...lying(at, board, zone, find, 'you'), ...lying(at, board, zone, find, 'foe')];
-  const home = new Set(out.filter((s) => !s.ghost).map((s) => s.id));
+  // Who has gone somewhere from the last trick, home, back to a hand or out into the garden, is not on the sill any more.
+  const home = new Set([...out, ...['you.hand', 'foe.hand', 'gone'].flatMap(zone)].filter((s) => !s.ghost).map((s) => s.id));
 
   // The two on the sill, theirs on the left and yours on the right, whoever leads.
   const put = (id: string | null | undefined, who: Who, ghost: boolean, tag: number | null | undefined, lead: boolean) => {
