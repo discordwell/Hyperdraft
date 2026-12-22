@@ -13,7 +13,7 @@ import type { Action, Game, GameState, LegalAction, Observation, RelicId } from 
 import { noir } from "@yard/content-noir";
 import type { FitLabel, RunPolicy } from "../src/index.ts";
 import {
-  BENCH, BENCH_DEATH, BENCH_HP, BOT_DEFAULTS, FightLog, PRIOR_WEIGHTS, RUN_POLICY, SIGNS, SearchBot, applyOverrides, benchBuild, benchGame, benchMean, botOptions, cardFeatures, caseHp, decisionsOf,
+  BENCH, BENCH_DEATH, BENCH_HP, BOT_DEFAULTS, FightLog, PRIOR_WEIGHTS, RUN_POLICY, RUN_TABLE, SIGNS, SearchBot, applyOverrides, benchBuild, benchGame, benchMean, botOptions, cardFeatures, caseHp, decisionsOf,
   deckShares, dot, eliteRisk, fitWeights,
   makeBot, newStats, parseFlags, playMeasuredRun, publicModel, rollout, runChoice, runFeatures, scoreRunActions, seedsOf, splitFlags, withKey,
 } from "../src/index.ts";
@@ -463,7 +463,7 @@ describe("sim:fit", () => {
     const path = join(dir, "never-takes.json");
     // A card that costs nothing and draws pays no `take` (policy.ts takeFeatures), so the table that never takes a card
     // also prices drawing far below nothing.
-    writeFileSync(path, JSON.stringify({ version: 1, about: {}, weights: { ...RUN_POLICY.weights, take: -1000, draw: -1000 }, rates: RUN_POLICY.rates }));
+    writeFileSync(path, JSON.stringify({ version: 1, fitted: RUN_TABLE.fitted, about: {}, weights: { ...RUN_POLICY.weights, take: -1000, draw: -1000 }, rates: RUN_POLICY.rates }));
     const spec = parseFlags(["--bot", "greedy", "--policy", path]).spec;
     expect(botOptions(spec).run.weights["take"]).toBe(-1000);
     // A name reads a table in policy/: the prior table.

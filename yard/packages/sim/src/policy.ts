@@ -77,8 +77,8 @@ export type FittedOn = { readonly game: string; readonly name: string; readonly 
 
 export type PolicyTable = {
   readonly version: 1;
-  /** Absent in a table fitted on no game (the prior), and in one written before 2026-12-22. own-table.ts reads it. */
-  readonly fitted?: FittedOn;
+  /** Null in a table fitted on no game (the prior). Absent in one written before 2026-12-22. own-table.ts reads it. */
+  readonly fitted?: FittedOn | null;
   readonly about: TableAbout;
   readonly weights: RunWeights;
   readonly rates: PlayRates;

@@ -1,14 +1,15 @@
 // A run policy table fitted on another game is refused, and a player that names none plays by one that is this game's
 // (own-table.ts). Before 2026-12-22 every player that named no table drafted every game by the first game's.
 
-import { existsSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Game } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import type { LiftTable, PolicyTable } from "../src/index.ts";
-import { OWN_TABLE, RUN_DEFAULTS, RUN_TABLE, foreignTo, gameRefOf, loadGame, loadTable, makeBot, makeDrafter, manifestOf, newStats, parseFlags, playMeasuredRun, tableFor } from "../src/index.ts";
+import type { Bot, LiftTable, PolicyTable } from "../src/index.ts";
+import { BOT_DEFAULTS, OWN_TABLE, RUN_DEFAULTS, RUN_TABLE, SearchBot, foreignTo, gameRefOf, loadGame, loadTable, makeBot, makeDrafter, manifestOf, newStats, ownTable, parseFlags, playMeasuredRun, tableFor } from "../src/index.ts";
+import { game as stubMap } from "../../../games/stub-map/content/index.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { testDir } from "../../tmp/src/test.ts";
 
@@ -45,12 +46,45 @@ describe("the table a player drafts by when it names none", () => {
     expect(Object.values(read).filter(Boolean).length).toBeGreaterThan(1);
   });
 
+  const run = (game: Game, n: number, bot: Bot) => {
+    const { seconds: _s, botSeconds: _b, ...row } = playMeasuredRun(game, n, bot, newStats(), { ...RUN_DEFAULTS, difficulty: "hard" });
+    return row;
+  };
+
   it("plays the same run as the prior named, on a game with no table", () => {
-    const run = (...flags: string[]) => {
-      const { seconds: _s, botSeconds: _b, ...row } = playMeasuredRun(scaffold, 7, makeBot(scaffold, spec("--skill", "expert", ...flags)), newStats(), { ...RUN_DEFAULTS, difficulty: "hard" });
-      return row;
+    const expert = (...flags: string[]) => makeBot(scaffold, spec("--skill", "expert", ...flags));
+    expect(run(scaffold, 7, expert())).toEqual(run(scaffold, 7, expert("--policy", "prior")));
+  });
+
+  it("is the same for a search bot built with no options as for one built from flags", () => {
+    const runs = (make: () => Bot) => [1, 2, 3].map((n) => run(stubMap, n, make()));
+    const bare = runs(() => new SearchBot(stubMap));
+    expect(bare).toEqual(runs(() => makeBot(stubMap, spec("--bot", "t2", "--policy", "prior"))));
+    // The first game's table plays these runs another way, so the line above can tell.
+    expect(bare).not.toEqual(runs(() => new SearchBot(stubMap, BOT_DEFAULTS)));
+  });
+
+  it("is never passed over where it does not read: a game that may own it throws, with the file's name", () => {
+    const keep = (games: string, id: string, text: string): string => {
+      const path = join(dir, games, id, OWN_TABLE);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, text);
+      return path;
     };
-    expect(run()).toEqual(run("--policy", "prior"));
+    const mine = { ...prior, fitted: { game: "mine", name: scaffold.content.name } };
+    const torn = `<<<<<<< HEAD\n${JSON.stringify(mine)}`;
+
+    keep("whole", "mine", JSON.stringify(mine));
+    expect(ownTable(scaffold, join(dir, "whole"))).toEqual(mine);
+    expect(ownTable(noir, join(dir, "whole"))).toBeNull();
+
+    const path = keep("torn", "mine", torn);
+    expect(() => ownTable(scaffold, join(dir, "torn"))).toThrow(path);
+
+    // A game whose own table reads plays on: the torn one is another's.
+    keep("theirs-torn", "another", torn);
+    keep("theirs-torn", "mine", JSON.stringify(mine));
+    expect(ownTable(scaffold, join(dir, "theirs-torn"))).toEqual(mine);
   });
 });
 
@@ -63,14 +97,21 @@ describe("a table a player names", () => {
 
   it("is refused when it says nothing and most of the cards it prices are not this game's", () => {
     const theirs = some(scaffold, 6).filter((c) => !Object.hasOwn(noir.content.cards, c));
-    const path = written("theirs", [...theirs, ...some(noir, 1)]);
+    const path = written("theirs", [...theirs, ...some(noir, 1)], { fitted: undefined });
     expect(() => makeBot(noir, spec("--policy", path))).toThrow(new RegExp(`1 of the ${theirs.length + 1} cards it prices are this game's`));
     expect(() => makeBot(scaffold, spec("--policy", path))).not.toThrow();
   });
 
-  it("is played by when most of its cards are this game's, or it prices none and names no game", () => {
-    expect(() => makeBot(noir, spec("--policy", written("retuned", [...some(noir, 5), "a_card_since_cut"])))).not.toThrow();
-    expect(() => makeBot(scaffold, spec("--policy", "prior"))).not.toThrow();
+  it("is refused when nothing in it says whose it is, as the first game's own table did not before 2026-12-22", () => {
+    const { fitted: _, ...old } = RUN_TABLE;
+    const path = join(dir, "old-shipped.json");
+    writeFileSync(path, JSON.stringify(old));
+    for (const game of [scaffold, noir]) expect(() => makeBot(game, spec("--policy", path))).toThrow(/old-shipped.json is not this game's .*does not say which game it was fitted on/);
+  });
+
+  it("is played by when most of its cards are this game's, or it is the prior or a copy of it", () => {
+    expect(() => makeBot(noir, spec("--policy", written("retuned", [...some(noir, 5), "a_card_since_cut"], { fitted: undefined })))).not.toThrow();
+    for (const p of ["prior", written("prior-copy", [])]) expect(() => makeBot(scaffold, spec("--policy", p))).not.toThrow();
   });
 });
 
