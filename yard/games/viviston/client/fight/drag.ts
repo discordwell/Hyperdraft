@@ -12,14 +12,16 @@ export function taken(f: Fight, all: readonly Move[], id: string): Taken {
   const load = pressed === undefined ? [id] : [pressed.on, ...(pressed.also ?? [])].flatMap((x) => (x == null ? [] : [x]));
   // Of a hand that is held only itself is handed on: what it does, it does when it is pulled at itself.
   const theirs = load.flatMap((x) => all.filter((m) => m.who === x && (m.verb === "pass" ? by === undefined || m.key.endsWith(`:${by.id}`) : pressed === undefined || handOf(f, x) === undefined)));
-  const own = by === undefined ? [] : all.filter((m) => m.who === by.id && (pressed !== undefined || m.verb === "drop" || m.verb === "use"));
+  // What can go nowhere itself, a wound or a ship that is not caught, is pulled for the hand on it. A ship brought to a ship is meant to be thrown, and is told why not.
+  const itself = pressed === undefined && theirs.some((m) => m.verb === "put" || m.verb === "throw");
+  const own = by === undefined ? [] : all.filter((m) => m.who === by.id && (pressed !== undefined || m.verb === "drop" || m.verb === "use" || (m.verb === "move" && !itself && thingOf(f, id) === undefined && (isWound(id) || foeOf(f, m.to) === undefined))));
   // Taking over goes both ways: what is held is brought to the hand that takes it, or that hand to the one that holds it (asked for so by the lead, 2026-12-22).
   const takes = pressed === undefined ? [] : all.flatMap((m): Move[] => { const from = m.verb === "pass" && m.to === pressed.id ? m.key.split(":")[3] : undefined; return from === undefined ? [] : [{ key: m.key, verb: m.verb, who: pressed.id, to: from }]; });
   const moves: Move[] = [];
   for (const m of [...theirs, ...own, ...takes]) if (!moves.some((q) => q.verb === m.verb && q.to === m.to)) moves.push(m);
   // A ship that can only be handed over stays where it is while the hand on it is pulled.
   const comes = load.find((x) => thingOf(f, x) !== undefined || (foeOf(f, x) !== undefined && theirs.some((m) => m.who === x && m.verb !== "pass")));
-  return { id: pressed === undefined ? id : (comes ?? id), hand: by?.id ?? null, load: pressed === undefined ? id : (load.find((x) => thingOf(f, x) !== undefined || foeOf(f, x) !== undefined) ?? null), moves };
+  return { id: pressed !== undefined ? (comes ?? id) : isWound(id) ? (by?.id ?? id) : id, hand: by?.id ?? null, load: pressed === undefined ? (isWound(id) && by !== undefined ? null : id) : (load.find((x) => thingOf(f, x) !== undefined || foeOf(f, x) !== undefined) ?? null), moves };
 }
 
 /** Two things that can be done at one place, each named by what it does: "Hold", "Throw the Palm" (asked for so, 2026-12-22). */
@@ -30,6 +32,7 @@ export function called(m: Move, f: Fight, rules: Rules): string {
     case "strike": return "Hit";
     case "use": return a === undefined ? "Use" : `Use ${rules.name(a)}`;
     case "pass": return a === undefined ? "Hand it over" : "Take it over";
+    case "move": return handOf(f, m.to) === undefined ? "Hold this instead" : "Hold this hand instead";
     default: return handOf(f, m.to) === undefined ? "Hold" : "Hold this hand";
   }
 }
@@ -43,8 +46,20 @@ function louder(was: Foe, is: Foe, caught: boolean): string {
   return most(was) > 0 && most(is) > most(was) ? `. Its shots grow to ${most(is)}.` : "";
 }
 
+const THINGS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "shell", plate: "plate" };
+/** What a hand that goes over to something else leaves behind, in a sentence of its own: whoever it had caught is free. */
+function leaves(m: Move, before: Fight, it: Tried, rules: Rules): string {
+  const a = handOf(before, m.who), all = a === undefined ? [] : [a.on, ...(a.also ?? [])].flatMap((x) => (x == null ? [] : [x]));
+  const the = (id: string): string => { const foe = foeOf(before, id), kind = THINGS[thingOf(before, id)?.kind ?? ""]; return foe !== undefined ? rules.who(foe.kind).replace(/^(The )?/, "the ") : isWound(id) ? "the wound" : handOf(before, id) !== undefined ? "the other hand" : kind === undefined ? "what it holds" : `the ${kind}`; };
+  const freed = all.find((id) => { const was = foeOf(before, id), is = foeOf(it.state, id); return was !== undefined && is !== undefined && rules.caught(before, was) && !rules.caught(it.state, is); });
+  // A hand that holds this one loses it.
+  const loses = before.arms.some((q) => q.id !== m.who && (q.on === m.who || q.also?.includes(m.who) === true) && handOf(it.state, q.id)?.on !== m.who);
+  return (freed !== undefined ? `Frees ${the(freed)}.` : `Lets go of ${all.length === 1 ? the(all[0] as string) : "all it holds"}.`) + (loses ? " The hand on it lets go too." : "");
+}
+
+/** `instead`: the hand holds something else until then. */
 /** What letting go here will do, in a word or two at the pointer: "Throw: 36 to 28", "Lets go", "Holds" (asked for so, 2026-12-22). */
-export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rules: Rules): string {
+export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rules: Rules, instead = false): string {
   if (it.events.some((e: Ev) => e.t === "putoff")) return "Next turn";
   const was = m.to === null ? undefined : foeOf(before, m.to), is = m.to === null ? undefined : foeOf(it.state, m.to);
   const loses = (word: string): string => (was === undefined ? word : is === undefined ? `${word}: breaks it` : is.hull === was.hull ? word : `${word}: ${was.hull} to ${is.hull}`);
@@ -60,14 +75,18 @@ export function effect(m: Move, before: Fight, it: Tried, end: Tried | null, rul
     case "put": return end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, Number(m.to?.slice(1))) ? "Stands here. Its own shot passes it." : "Stands here";
     case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
     case "pass": { const [, taker = "", , giver = ""] = m.key.split(":"); return done(taker) && done(giver) ? "Takes it over. Both are done for this turn." : "Takes it over"; }
+    // Both halves of it, before it is done (asked for so by the lead, 2026-12-22: "Frees the Picket. Holds: 9 of 12.").
+    case "move": return `${leaves(m, before, it, rules)} ${effect({ ...m, verb: "grab" }, before, it, end, rules, true)}`.replace(/[^.]$/, "$&.");
     default: {
+      // Two ships of a kind, or two containers: what it takes now is this one (2026-12-22: "Lets go of the Picket. Catches it").
+      const one = instead ? "this one" : "it", the = instead ? "this" : "the";
       // A rib that a hand takes hold of itself: what comes of it, a plate before it or a wound in it (player five, 2026-12-22).
       if (m.to !== null && /^r\d$/.test(m.to)) { const made = it.events.find((e) => (e.t === "make" && e.kind === "plate") || e.t === "wound"); return made === undefined ? "Holds the rib" : made.t === "make" ? `Grows a plate of ${made.n ?? 0} here` : `Opens a wound of ${made.n ?? 0} here`; }
-      if (is !== undefined && was !== undefined) { const pull = rules.pull(it.state, is); return (rules.caught(it.state, is) ? "Catches it" : pull === null ? "Holds the ship" : `Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`) + louder(was, is, rules.caught(it.state, is)); }
-      if (m.to !== null && isWound(m.to) && end !== null) { const n = end.events.find((e) => e.t === "bleed" && e.rib === Number(m.to?.[1]))?.n ?? 0; return n > 0 ? `Holds: bleeds ${n}` : "Holds it shut"; }
+      if (is !== undefined && was !== undefined) { const pull = rules.pull(it.state, is); return (rules.caught(it.state, is) ? `Catches ${one}` : pull === null ? `Holds ${the} ship` : `Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`) + louder(was, is, rules.caught(it.state, is)); }
+      if (m.to !== null && isWound(m.to) && end !== null) { const n = end.events.find((e) => e.t === "bleed" && e.rib === Number(m.to?.[1]))?.n ?? 0; return n > 0 ? `Holds: bleeds ${n}` : `Holds ${one} shut`; }
       // What it takes hold of, by name: a hand and a ship can lie over each other (asked for so by the lead, 2026-12-22).
-      const thing = m.to === null ? undefined : thingOf(before, m.to), kinds: Readonly<Record<string, string>> = { crate: "the container", wreck: "the wreck", shell: "the shell" };
-      return m.to === null ? "Holds" : handOf(before, m.to) !== undefined ? "Holds this hand" : handsOn(before, m.to).length > 0 ? "Holds it too" : `Holds ${kinds[thing?.kind ?? ""] ?? "it"}${thing?.home != null && thingOf(it.state, m.to)?.rib != null ? " before this rib" : ""}`;
+      const thing = m.to === null ? undefined : thingOf(before, m.to), kind = THINGS[thing?.kind ?? ""], stands = thing?.home != null && m.to !== null && thingOf(it.state, m.to)?.rib != null;
+      return m.to === null ? "Holds" : handOf(before, m.to) !== undefined ? "Holds this hand" : handsOn(before, m.to).length > 0 ? `Holds ${one} too` : stands ? `Holds the ${kind ?? "container"} before this rib` : `Holds ${kind === undefined ? one : `${the} ${kind}`}`;
     }
   }
 }

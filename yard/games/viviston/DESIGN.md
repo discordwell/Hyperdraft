@@ -33,7 +33,7 @@ There is no gold. **Containers** are the money, and in a fight they are armour a
 
 1. **A card is one of her hands.** Its number is its grip: how strong it is, and how many turns it lasts.
 2. She has five places. Each turn the free ones are filled from her deck. A hand that holds on keeps its place, so one fewer comes.
-3. A hand does one thing a turn: grab, or throw. Letting go is free, but a hand that let go, threw or slipped is limp until the turn ends.
+3. A hand does one thing a turn: grab, throw, or go over from what it holds to something else. Letting go is free, but a hand that let go, threw or slipped is limp until the turn ends.
 4. It can take hold of anything: a ship, a wound, a container, a wreck, a shell, a plate, another hand.
 5. When the turn ends, everything held is worked: ships are squeezed for the grip on them, wounds bleed only what the grip leaves. Then every hand that holds tires by 1. At 0 it slips.
 6. A ship is **caught** when the grip on it reaches its pull. It does nothing, and can be put in front of a rib or thrown.

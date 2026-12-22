@@ -77,6 +77,8 @@ export interface Rules {
   tell(f: Fight, id: string): Told | null;
   /** The special arm the hand sits in, as The Davit: its kind, what it is called, and its words; null: a plain one. */
   arm(f: Fight, hand: Hand): { readonly kind: string; readonly name: string; readonly text: string } | null;
+  /** Whether this hand can let go now and hold something else, that is not only another hand. */
+  changes(f: Fight, hand: Hand): boolean;
   /** Whether this hand is one that throws other hands. */
   tosses(hand: Hand): boolean;
   /** Why what is taken up cannot go to a thing, and what to do instead: null when there is nothing to say. */

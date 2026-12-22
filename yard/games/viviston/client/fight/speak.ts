@@ -57,7 +57,8 @@ export function speak(m: Moment): Line | null {
     them: m.spoke.them === null || turn - m.spoke.them >= (last === undefined ? 2 : 1),
   };
   for (const it of last === undefined ? heard(m, act) : inTheLast(m, act, last)) {
-    if (!(it.who === "her" ? may.her : may.them)) continue;
+    // That the last ship comes open is said whatever she has said this turn: it happens once, and he speaks after it.
+    if (!(it.who === "her" ? may.her || it.lines === SHE_SAYS.brokenOpen : may.them)) continue;
     const left = it.lines.filter((x) => !m.said.has(x));
     if (left.length === 0 || chance(m, `${it.who}${it.at}`) >= it.odds) continue;
     // The last ship's lines have an order; every other is as good as the next.
@@ -132,9 +133,9 @@ function heard(m: Moment, act: number): readonly May[] {
     if (lost >= 0) her("containerDropped", lost, 0.3);
   } else {
     const hand = handOf(before, what), held = foeOf(before, hand?.on);
-    if (verb === "drop" && held !== undefined && foeOf(after, held.id) !== undefined) her("foeLetGo", all, 0.6);
-    if (verb === "drop" && hand?.on?.[0] === "c") her("containerDropped", all, 0.4);
-    if (verb === "grab" && isWound(on) && handOf(after, what)?.on === on) {
+    if ((verb === "drop" || verb === "move") && held !== undefined && foeOf(after, held.id) !== undefined) her("foeLetGo", all, 0.6);
+    if ((verb === "drop" || verb === "move") && hand?.on?.[0] === "c") her("containerDropped", all, 0.4);
+    if ((verb === "grab" || verb === "move") && isWound(on) && handOf(after, what)?.on === on) {
       // "It's shut." only of one that is (player seven, 2026-12-22).
       const open = rules.ends(after).events.some((e) => e.t === "bleed" && e.rib === Number(on[1]) && (e.n ?? 0) > 0);
       add("her", all, 0.25, hers(m, act, "woundHeld").filter((x) => !open || !/shut|stopped/.test(x)));

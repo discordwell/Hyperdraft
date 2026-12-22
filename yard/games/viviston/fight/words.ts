@@ -62,6 +62,7 @@ export function actText(k: Known, s: State, key: string): string {
   switch (verb) {
     case "grab": return `${it(who)}: take hold of ${it(to)}`;
     case "pass": return `${it(who)}: take ${it(to)}`;
+    case "move": return `${it(who)}: let go, and take hold of ${it(to)}`;
     case "throw": return `Throw ${it(who)} at ${it(to)}`;
     case "strike": return `${it(who)}: hit ${it(to)}`;
     case "use": return `${it(who)}: ${it(to)}`;
@@ -141,7 +142,7 @@ export function tell(k: Known, s: State, id: string): Told {
     const caught = f.caught(foe);
     const acts = foe.still > 0 ? [] : caught ? foe.acts.filter((x) => x.always) : foe.acts;
     return {
-      title: nameOf(k, s, foe.id), words: fill(kind.text, kind.n), now: [foe.thin === null ? "" : fill(foe.thin === "" ? "The first hand on it counts {x:times}." : "The first hand on it counts {x:times}, as long as it holds on.", { x: RULES.thin }), caught ? "Caught." : "", foe.still > 0 ? "Does nothing this turn." : "", plans(k, s, foe, acts)].filter((x) => x !== "").join(" "),
+      title: nameOf(k, s, foe.id), words: fill(kind.text, { ...kind.n, hits: s.hits }), now: [foe.thin === null ? "" : fill(foe.thin === "" ? "The first hand on it counts {x:times}." : "The first hand on it counts {x:times}, as long as it holds on.", { x: RULES.thin }), caught ? "Caught." : "", foe.still > 0 ? "Does nothing this turn." : "", plans(k, s, foe, acts)].filter((x) => x !== "").join(" "),
       ...(foe.next === null ? {} : { next: plans(k, s, foe, unlit(s, foe) ? [{ t: "none" }] : foe.next.map((x) => f.sized(foe, x, s.turn + 1))) }),
     };
   }

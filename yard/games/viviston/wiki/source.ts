@@ -41,7 +41,7 @@ export function sheetOf(id: string): Sheet {
   return sheet;
 }
 /** What stands under a ship's line, "Exactly", with its own numbers. */
-export const exactOf = (id: string): string[] => (EXACT_FOES[id] ?? []).map((x) => fill(x, KINDS[id]?.n ?? {}));
+export const exactOf = (id: string): string[] => (EXACT_FOES[id] ?? []).map((x) => fill(x, { ...KINDS[id]?.n, hits: book.numbers.foeHits.hard }));
 /** Foes whose plan calls this one. */
 export const calledBy = (id: string): string[] => Object.keys(FOES).filter((f) => f !== id && sheetOf(f).rounds.some((r) => r.moves.some((m) => m.words.hard.includes(` ${nameOf(id)},`))));
 
