@@ -1346,13 +1346,16 @@ export type Detour = { readonly act: ActNo; readonly from: number; readonly road
  * A kind's count on an act's map (`MapRules.counts`): at least `least` stops of it and at most `most`, each reached from
  * the start by at least `ways` routes (2: never a stop only one way leads to). `before`: how many of them stand on the
  * rows before `row`, at least `least` and at most `most`; the rest stand from `row` on (beast LN729, the owner,
- * 2026-12-21: "one elite before the midpoint choke / then 2 after").
+ * 2026-12-21: "one elite before the midpoint choke / then 2 after"). `then`: from each of them some way on meets a stop
+ * of `kind` before the row `before`, so whoever a hard fight has hurt can mend before the next room every route runs
+ * through (beast, 2026-12-22: three hard rooms in four led to the last guard post with no Rest on any way).
  */
 export type KindCount = {
   readonly least?: number;
   readonly most?: number;
   readonly ways?: number;
   readonly before?: { readonly row: number; readonly least?: number; readonly most?: number };
+  readonly then?: { readonly kind: StopKind; readonly before: number };
 };
 
 /**

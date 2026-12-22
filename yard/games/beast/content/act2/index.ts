@@ -115,10 +115,11 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // The thing at the head of the table, whose first move calls a clerk to the meeting. 2026-12-22: no clerk from the start.
   // On Hard the room ended 8 of the 23 runs that met it; on the same decks it costs 6 health where it cost 16.
   { key: "a2_meeting", scene: "a2-meeting", kind: "fight", things: ["head"], calls: ["clerk"] },
-  // Row 3. In order: two clerks at their desks, then one more out of the back office. 2026-12-22: three at once and then
-  // Security. On Hard the room ended 6 of the 17 runs that met it; on the same decks it costs 5 health where it cost
-  // 17, and 14 with the three at once and no Security, most of that on the first turn.
-  { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "clerk"], then: { things: ["clerk"], via: BACK_OFFICE } },
+  // Row 3. In order: a clerk at his desk and one of Lab Two's rats, then one more clerk out of the back office.
+  // 2026-12-22: three clerks at once and then Security; on Hard the room ended 6 of the 17 runs that met it, and cost 17
+  // health on the same decks. Then two clerks and a third, which was the Filing Room's fight over again a row later. With
+  // the rat, what he starts on it he has to finish today, and in the clerk's order. It costs 7.
+  { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "lab_rat"], then: { things: ["clerk"], via: BACK_OFFICE } },
   // Four of Lab Four's small things, which go in by twos (mechanics/cage/foes/specimen.ts).
   { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"] },
   // The thing in the white room with its tally, and one of Lab Four's small things come to wait with it.
