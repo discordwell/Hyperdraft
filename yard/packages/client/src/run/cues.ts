@@ -30,6 +30,7 @@ export const runCues: EventCueTable<RunCue | null> = {
   stepWorked: null,
   defeated: null,
   stoodUp: null,
+  moved: null,
   triggered: (e) => (e.by.src === "relic" ? { effect: "flash", target: `[data-relic-id="${e.by.relic}"]` } : null),
   intent: null,
   spent: null,

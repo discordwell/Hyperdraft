@@ -14,7 +14,7 @@ import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
 import { countEdges, edgesOn, onBlocks } from "../mechanics/course/ops/edges.ts";
-import { driveHits, foldCounted, foldSteps, temperTiers } from "../mechanics/course/standing.ts";
+import { driveHits, foldCounted, foldGives, temperTiers } from "../mechanics/course/standing.ts";
 import { kindCount } from "../mechanics/course/ops/counts.ts";
 import { heldCards } from "../mechanics/course/foes/holds.ts";
 import { handStays } from "../mechanics/course/ops/row.ts";
@@ -231,7 +231,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
   const edgesUp = Object.fromEntries((course?.blocks ?? []).flatMap((b) => (b.stands?.edgesUp === undefined || b.stands.edgesUp === (upNow.get(b.stands.uid) ?? 0) ? [] : [[b.stands.uid, b.stands.edgesUp - (upNow.get(b.stands.uid) ?? 0)] as const])));
   // What the snaps take from Wren in the Work (T7 r3 fixer, 2026-12-09, looker-first-timer F8: her tag read "28 health
   // left" and nothing said three snaps cost the 18).
-  const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped").length;
+  const snapped = f === null ? 0 : flat(f.events).filter((e) => e.e === "mech" && e.by === COURSE && e.ev === "snapped").length + f.signs.filter((s) => s.kind === "snaps").length;
   // What stands on the last block as the Work leaves the course (LN106): the forecast's own Work says which thing keeps
   // its block and which goes beside the course, so the page keeps no rule of its own on it.
   const onFace = course?.blocks[course.len - 1]?.stands?.uid ?? null;
@@ -416,14 +416,14 @@ const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find
  *
  * - Drive Home: the Cairns standing as it fires (those built to its left this Work count, those to its right do not
  *   yet, and what a Set the Foot to its left has count as one), and its hits in sizes (`driveHits`);
- * - Raise the Fold: the other walls standing once the Work is done (`foldCounted`), and its step (`foldSteps`);
+ * - Raise the Fold: the other walls standing once the Work is done (`foldCounted`), and what it gives (`foldGives`);
  * - Temper: its tiers, the lift the Work gave it as it fired it (its number, promise 29), and the edges it read
  *   for that lift (`temperTiers`: every one from beside the course, those to its right from its block);
  * - Counting Stones: the cards it has counted once the Work is done, toward the next that fires more (its own number).
  *
  * Whether the Work counts a Fold or a Temper: under `foldCopies` and `temperCopies` "add" (A3 r1 caps 4 and 5, as
  * decided) every one counts. Under "largest" it is read off the Work's own events: the one it counts rings (work.ts: a
- * Fold the walls do not mend by rings nothing, LN111), and the only one of its kind counts.
+ * Fold that gives nothing rings nothing, LN111), and the only one of its kind counts.
  */
 export function scalesOf(game: Game, inner: GameState, payload: string): Record<number, Scale> {
   const es = encSim({ game, state: cloneState(inner), log: createLog(false) });
@@ -485,7 +485,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         break;
       }
       case "foldMend":
-        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), steps: foldSteps(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid) };
+        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), gives: foldGives(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid) };
         break;
       case "edgeTier": {
         // The Work's own lift: a Temper it fired holds it as its number. The count is the one the Work makes for that lift,

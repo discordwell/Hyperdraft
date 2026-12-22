@@ -26,8 +26,8 @@ import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
 
 const DECK: readonly KindKey[] = [...Array.from({ length: 6 }, () => "surprise" as const), "put_up_bars", "put_up_bars", "put_up_bars", "hello"];
 
-const start = (key: string, seed: number, trophies: readonly TrophyKey[] = []): GameState =>
-  encounterState(game, { caseId: pieceCaseId({ key }), difficulty: "regular", soured: false, deck: DECK.map((k) => ({ card: kindId(k), upgraded: false })), relics: trophies.map(trophyId), flags: [], hp: game.content.economy.maxHp }, seed);
+const start = (key: string, seed: number, trophies: readonly TrophyKey[] = [], deck: readonly KindKey[] = DECK): GameState =>
+  encounterState(game, { caseId: pieceCaseId({ key }), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: trophies.map(trophyId), flags: [], hp: game.content.economy.maxHp }, seed);
 
 const seen = (s: GameState): BeastObs => engine.observe(s as unknown as BeastState);
 const pays = (o: BeastObs): CageView["pays"] => o.turn!.cage.pays;
@@ -96,6 +96,27 @@ describe("what the cage pays", () => {
       }
     }
     expect(rang).toBeGreaterThan(0);
+  });
+
+  // Regression (a first-time player, 2026-12-22): the tag dashed the price of so many things as they stood before the
+  // play, so Knitted for You, whose Special Guest counts for two, promised 1 and paid 4.
+  it("rings the price the play itself makes of it: a Special Guest counts for two, one already in the cage too", () => {
+    let guests = 0;
+    for (const s of played(start("chairs", 3, [], [...DECK, "knitted", "knitted", "knitted", "knitted"]))) {
+      if (s.screen.screen !== "encounter") continue;
+      const o = seen(s);
+      const now = pays(o);
+      for (const l of o.legal.filter((x) => x.action.t === "play")) {
+        const then = o.turn!.previews[l.key as string]!;
+        const price = then.pays.rungs[then.pays.at - 1];
+        if (price === undefined) continue;
+        const was = now.rungs[then.pays.at - 1]!;
+        if (then.pays.at === now.at && was.least === price.least && was.most === price.most) continue;
+        if (was.least !== price.least) guests++;
+        expect(tag(now, then).replace(/<title>[^<]*<\/title>/g, "")).toMatch(new RegExp(`data-rung="${then.pays.at}" data-preview=""[^>]*><span[^>]*>${price.least}<`));
+      }
+    }
+    expect(guests, "plays that make a guest of what is in the cage or runs in").toBeGreaterThan(2);
   });
 
   it("gives the least and the most where it hangs on which thing runs in", () => {

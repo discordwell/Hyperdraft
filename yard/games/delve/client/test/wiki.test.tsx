@@ -32,7 +32,6 @@ import { game } from "../../content/index.ts";
 import MANIFEST from "../../game.json" with { type: "json" };
 import { wikiData } from "../../wiki/index.ts";
 import { terms } from "../../wiki/terms.ts";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { ListedRows } from "../phone/hand.tsx";
 import type { DelveState, HintId, Model, Shape } from "../shape.tsx";
@@ -42,6 +41,7 @@ import { whyMore } from "../things.tsx";
 import { forgeRaises } from "../views.tsx";
 import { tutorial } from "../wiki.tsx";
 import { firstFight } from "./first-fight.tsx";
+import { script } from "./scripted.ts";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -148,8 +148,7 @@ describe("the wiki's pages of delve's things", () => {
   it("names, on every thing it draws, a page wiki/ask.json holds", () => {
     const named = new Map<string, string>();
     for (const p of allPages()) for (const m of p.markup.matchAll(/ data-thing="([^"]+)"/g)) named.set(m[1]!, `${p.form} ${p.id}`);
-    // The keepsakes a frame's fixture stands in (client/fixtures.ts `delve_keepsake_*`) are no pack's: no player meets them.
-    for (const [page, where] of named) if (!page.startsWith("r:delve_keepsake_")) expect(ids.has(page), `${page} (${where})`).toBe(true);
+    for (const [page, where] of named) expect(ids.has(page), `${page} (${where})`).toBe(true);
     // Foes, keepsakes, cards and terms are each named somewhere.
     for (const kind of ["e:", "r:", "c:", "t:"]) expect([...named.keys()].some((k) => k.startsWith(kind)), kind).toBe(true);
   });

@@ -30,7 +30,7 @@ import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { HandChoiceWords, Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -713,8 +713,8 @@ export function whoItIsAbout(game: Game, id: CaseId): { readonly enemy: EnemyId;
   return best;
 }
 
-/** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes, and `instead`, one of the choices of the stop stood on (HubOffer). */
-export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string; readonly instead?: true };
+/** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes, `instead`, one of the choices of the stop stood on, and `leave`, one that may be left (HubOffer). */
+export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string; readonly instead?: true; readonly leave?: { readonly worth: number } };
 
 /**
  * One setting a module lists between fights (mechanic.ts Settings; ask T3-settings), as the screens show it: taken by its
@@ -919,10 +919,17 @@ function printedSymbols(def: CardDef): readonly CardSymbol[] {
   return def.type === "junk" ? [] : inSymbolOrder(def.symbols);
 }
 
-/** A face's cost in energy: null for Junk, and for every card of a game with no energy pool (X4b). */
+/** What a card in the hand costs now; null for one that has no cost. */
+function costInHand(es: EncSim, uid: CardUid): number | null {
+  const face = faceOf(es.game, es.run, uid);
+  return face === null || !hasEnergyPool(es.game) || face.keywords.includes("unplayable") ? null : playCost(es, uid, face);
+}
+
+/** A face's cost in energy: null for Junk, for a card that cannot be played, and for every card of a game with no energy pool (X4b). */
 function faceCost(game: Game, def: CardDef, upgraded: boolean): number | null {
   if (def.type === "junk" || !hasEnergyPool(game)) return null;
-  return (upgraded ? def.upgraded : def.base).cost;
+  const face = upgraded ? def.upgraded : def.base;
+  return face.keywords.includes("unplayable") ? null : face.cost;
 }
 
 /** Printed faces by game and card, both sides: a card's printed text reads no run and no case. */
@@ -1012,12 +1019,13 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   const def = cardDef(es.game.content, inst.card);
   const symbols = effectiveSymbols(es, uid);
   const text = (s: EncSim): string => (where === "hand" ? mechTextNow(s, uid, handCardText(s, uid)) : cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier));
-  const view = { uid, ...faceViewOf({ game: es.game, combat: null, relics: es.run.relics }, def, inst.tier, symbols, text(es)) };
+  const head = where === "hand" ? mechCardHead(es.game, def, inst.tier, { run: es.run, fight: es, inHand: uid }) : null;
+  const view = { uid, ...faceViewOf({ game: es.game, combat: null, relics: es.run.relics }, def, inst.tier, symbols, text(es)), ...(head === null ? {} : { head }) };
   if (view.upgrade === null) return view;
   // Rule 11 in an encounter: the upgrade read the way this card reads now, before and after, so the peek's struck
   // numbers are the card's own (peek look, defect 1: a Strength-boosted Jab read 7 in hand and 6 struck in its peek).
   const up = upgradedCopy(es, uid);
-  const handCost = (s: EncSim) => (hasEnergyPool(s.game) ? playCost(s, uid, faceOf(s.game, s.run, uid)!) : null);
+  const handCost = (s: EncSim) => costInHand(s, uid);
   return {
     ...view,
     upgrade: where === "hand" ? { from: { cost: handCost(es), text: view.text }, to: { cost: handCost(up), text: text(up) } } : { from: { cost: view.cost, text: view.text }, to: { cost: faceCost(es.game, def, true), text: text(up) } },
@@ -1433,7 +1441,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       const miss = h.miss !== true ? null : willMiss(es, h.uid) ? "misses" : "paid";
       return {
         ...combatCardView(es, h.uid, "hand"),
-        cost: face === null || !hasEnergyPool(game) ? null : playCost(es, h.uid, face),
+        cost: costInHand(es, h.uid),
         ...((n) => (n === null ? {} : { health: n }))(face === null || !hasEnergyPool(game) ? null : shortNow(es, playCost(es, h.uid, face))),
         paired: h.paired,
         miss,
@@ -1493,7 +1501,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ...mechView(es),
     ...unusedView(game),
     // V11: they happen next turn, so a count in them prints as its rule.
-    nextTurn: enc.delayed.map((d) => `Next turn: ${clauses({ game, combat: { es, ctx: { source: d.source, target: null, subject: null, paired: false }, countsUnknown: true }, voice: "you" }, d.effect)}`),
+    nextTurn: enc.delayed.map((d) => mechLineText(es, d) ?? `Next turn: ${clauses({ game, combat: { es, ctx: { source: d.source, target: null, subject: null, paired: false }, countsUnknown: true }, voice: "you" }, d.effect)}`),
     nextPlayHasBoth: enc.turnState.nextPlayHasBoth,
     bothSpends: enc.turnState.bothPlayed.map(cview),
     floorOff: enc.turnState.placed,
@@ -1730,7 +1738,7 @@ function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>;
  */
 function hubView(game: Game, state: GameState): { readonly hub?: readonly HubView[]; readonly settings?: readonly SettingView[] } {
   const at = hubAtOf(state) ?? ON_BOARD;
-  const hub = hubOffers(game, state.run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }), ...(h.offer.instead === true ? { instead: true as const } : {}) }));
+  const hub = hubOffers(game, state.run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }), ...(h.offer.instead === true ? { instead: true as const } : {}), ...(h.offer.leave === undefined ? {} : { leave: h.offer.leave }) }));
   const settings = settingOffers(game, state.run, at).map((s): SettingView => ({ key: actionKey(s.action), by: s.action.id, name: s.offer.name, ...(s.offer.now === undefined ? {} : { now: s.offer.now }) }));
   return { ...(hub.length === 0 ? {} : { hub }), ...(settings.length === 0 ? {} : { settings }) };
 }

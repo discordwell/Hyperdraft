@@ -47,7 +47,7 @@ const starsLoose = (things: readonly ThingView[]): number => things.reduce((n, t
 /** A prize for one thing, and what its move would have hit him for as its Fright. */
 function prizeBack(w: WordAct, th: ThingView): void {
   const looked = w.s.fam?.aims?.looked;
-  const blow = looked?.uid === th.uid ? looked.blow : th.blow;
+  const blow = looked?.uid === th.uid ? looked.blow : th.blow();
   w.kit.prize(th.uid);
   w.port.emit("aims:back", blow, th.uid);
   w.kit.frighten(th.uid, blow);
@@ -234,7 +234,8 @@ export const aims: Family = {
     aim: ({ s, th }) => {
       const st = aimsOf(s);
       st.at[key(th.uid)] = (st.at[key(th.uid)] ?? 0) + 1;
-      if (th.still === true && th.blow > 0) st.looked = { uid: th.uid, blow: th.blow };
+      const blow = th.still === true ? th.blow() : 0;
+      if (blow > 0) st.looked = { uid: th.uid, blow };
     },
     played: ({ s }) => {
       if (s.fam?.aims?.looked !== undefined) delete s.fam.aims.looked;

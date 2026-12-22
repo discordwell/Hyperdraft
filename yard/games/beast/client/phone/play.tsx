@@ -14,6 +14,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, Game, Observation } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, PlateModel, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
@@ -37,6 +38,7 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { lensSmudgeSvg, look } from "../art.tsx";
+import { useCardPicture } from "../pictured.tsx";
 import { CagePlate, CageCounts, Count, DareChips, LandsOn, NerveParts, END_TURN_WORDS, HOLD_WORDS, useEndGate, endLine, frightLine, hitsLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, freeNow, signMarks } from "../cage.tsx";
 import { CHALK } from "../skin.tsx";
 import type { Dress } from "../dress.tsx";
@@ -47,7 +49,6 @@ import type { FreePlay, HandChoice } from "../fight.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape, WasCut } from "../shape.tsx";
 import { CLASS_GLYPH, CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "../shape.tsx";
-import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import type { HandCard, comingOf } from "../table.tsx";
 import { encounterOf, enemyShown, faceOf, fallenOf, handNumbers, intentOf, keeperOf, loudNow, movesLine, traitsLine, thingNow, caughtByEvery, signAfter, withTaken } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
@@ -639,7 +640,7 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
           if (h === undefined) return null;
           const chosen = b.choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as unknown as number) === h.uid)?.key ?? null);
           const plays = b.choice === null ? playsOf(m.legal, h.uid) : [];
-          const says = b.choice === null ? playSays(h, plays, enc) : choiceSays(h.uid, chosen);
+          const says = b.choice === null ? playSays(h, plays, enc, m.obs?.turn ?? null) : choiceSays(h.uid, chosen);
           return <Tab key={uid} h={h} away={dragged === uid} stays={keeps.includes(uid) ? keeper : null} better={b.cage?.better?.includes(uid) === true} o={o} r={tabs.slots[i]!} px={tabs.px} lines={tabs.lines} picked={props.aim === uid || props.reading === uid} can={b.choice === null ? h.playable && plays.length > 0 : chosen !== null} aims={takesThing(plays)} chosen={chosen} says={says} pan={tabs.scrolls} tap={() => props.tap(h)} hold={() => props.hold(h)} drag={plays.length > 0 ? props.drag(h) : undefined} />;
         })}
       </div>
@@ -661,6 +662,16 @@ function MoreMark(props: { readonly n: number }) {
 /** The mark of a card that playing now makes better, in its tab's corner; the numbers at the tab's foot leave it its room. */
 const BETTER_PX = 14;
 
+/** The paper left over a tab's picture: the name's upper half stands on it, so the name hides less of his face. */
+const TAB_SKY = 10;
+/** Where in a still his face is, from the top (skin/shots.ts, about), and how far under a tab's picture's top it goes: under a name of one line, over the marks. */
+const STILL_FACE = 0.43, FACE_DOWN = 18;
+/** Which part of a still a tab wider than it shows, as `object-position`'s per cent: the one with his face at `FACE_DOWN`. */
+const tabFaceAt = (r: Rect): number => {
+  const whole = r.w / 2, spare = whole - (r.h - TAB_SKY);
+  return spare <= 0 ? 0 : Math.round(100 * Math.min(1, Math.max(0, (whole * STILL_FACE - FACE_DOWN) / spare)));
+};
+
 /** How long a finger holds a tab before its sheet opens, and how far it may move: the shell's tooltips' own. */
 function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly away: boolean; readonly stays: ReturnType<typeof keeperOf>; readonly better: boolean; readonly o: BeastObs; readonly r: Rect; readonly px: number; readonly lines: number; readonly picked: boolean; readonly can: boolean; readonly aims: boolean; readonly chosen: ActionKey | null; readonly says: ReturnType<typeof playSays>; readonly pan: boolean; readonly tap: () => void; readonly hold: () => void; readonly drag: ((e: PointerEvent<HTMLElement>) => void) | undefined }) {
   const { h, r } = props;
@@ -674,13 +685,18 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
   useEffect(() => stop, []);
   const loud = loudNow(props.o, h);
   const dead = props.chosen === null && !props.can ? deadLine(h) : null;
+  const picture = useCardPicture(h.card as string);
+  const paper = props.picked ? "color-mix(in srgb, var(--focus) 30%, var(--card, var(--paper)))" : "var(--card, var(--paper))";
+  // On a picture the words and the marks stand on strips of the tab's own paper, where they stand without one.
+  const strip: CSSProperties | undefined = picture === null ? undefined : { background: paper, boxShadow: `0 0 0 2px ${paper}`, borderRadius: 1, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" };
   const style: CSSProperties = {
     ...box(r),
+    isolation: "isolate",
     boxSizing: "border-box",
     padding: "3px 4px",
     borderRadius: 6,
     border: `2px solid ${props.picked ? "var(--focus)" : "var(--card-frame, var(--line))"}`,
-    background: props.picked ? "color-mix(in srgb, var(--focus) 30%, var(--card, var(--paper)))" : "var(--card, var(--paper))",
+    background: paper,
     color: "var(--on-card, var(--ink))",
     opacity: props.away ? 0 : props.can || props.chosen !== null ? 1 : 0.6,
     transform: props.picked ? "translateY(-4px)" : undefined,
@@ -703,10 +719,15 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
   const marked = (props.better ? BETTER_PX + 2 : 0) + (props.stays !== null ? BETTER_PX + 4 : 0);
   const body = (
     <>
-      <span className="display" style={{ fontSize: props.px, lineHeight: `${lineH(props.px)}px`, display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere", wordBreak: "normal", hyphens: "none", width: "100%" }}>{h.name}</span>
+      <span className="display" style={{ fontSize: props.px, lineHeight: `${lineH(props.px)}px`, display: "-webkit-box", WebkitLineClamp: props.lines, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere", wordBreak: "normal", hyphens: "none", width: "100%" }}>{strip === undefined ? h.name : <span style={strip}>{h.name}</span>}</span>
       <span style={{ paddingRight: marked }}>
-        <TabMarks numbers={handNumbers(props.o, h)} loud={loud !== null && loud > 0 ? loud : null} w={r.w - TAB_IN - marked} most={2} />
+        <TabMarks numbers={handNumbers(props.o, h)} loud={loud !== null && loud > 0 ? loud : null} w={r.w - TAB_IN - marked} most={2} paper={strip} />
       </span>
+      {picture !== null && (
+        <span aria-hidden="true" data-tab-picture="" style={{ position: "absolute", inset: 0, top: TAB_SKY, zIndex: -1 }}>
+          <Art artKey={picture} w={r.w} h={r.h - TAB_SKY} style={{ objectPosition: `50% ${tabFaceAt(r)}%` }} />
+        </span>
+      )}
       {props.stays !== null && (
         <span data-stays="" role="img" aria-label="Stays in your hand" style={{ position: "absolute", right: 1 + (props.better ? BETTER_PX + 2 : 0), bottom: 1, lineHeight: 0 }}>
           <Art artKey={`relic/${props.stays.relic}`} w={BETTER_PX + 2} h={BETTER_PX + 2} fit="contain" />

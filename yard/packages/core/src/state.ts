@@ -448,6 +448,8 @@ export type TurnState = {
   placed: boolean;
   /** V2: cards whose play has finished this turn. */
   played: number;
+  /** The modules' acts done this turn (mechanic.ts Acts), which are no card's play. Absent while none is. */
+  acts?: number;
   /** V16: the next card played this turn has Both. */
   nextPlayHasBoth: boolean;
   /** The next card played this turn happens twice (the `twice` operation). Absent while none is to. */
@@ -557,13 +559,17 @@ export type Frame = {
 export type Choice =
   | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null; readonly take?: 1 }
   | { readonly choice: "topdeck"; readonly remaining: number }
-  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord };
+  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord; readonly must?: true };
 
 /** A module's word that asks for cards of the hand: the module, and the word its card said to it. */
 export type ModuleWord = { readonly id: MechanicId; readonly ev: string };
 
 /** V11: an effect stored to happen at the end of rule 13 on `turn`. */
-export type DelayedEffect = { readonly effect: Effect; readonly source: EffectSource; readonly turn: number };
+/**
+ * `turns`: how many turns it still happens on, 1 where absent. `target`: the enemy its card was played on, where the
+ * effect names one. `open`: its numbers are read as this turn ends (ops.ts `DelayOp`).
+ */
+export type DelayedEffect = { readonly effect: Effect; readonly source: EffectSource; readonly turn: number; readonly turns?: number; readonly target?: EnemyUid; readonly open?: true };
 
 /** A paused resolution: the open choice and the frames to resume, top of the stack last. */
 export type Pending = { readonly choice: Choice; readonly stack: Frame[] };

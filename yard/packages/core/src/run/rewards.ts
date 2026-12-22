@@ -26,7 +26,7 @@ import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
 import type { OfferPlace } from "../mechanic.ts";
-import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOfferWeight, mechOffersRelic, settleRun } from "../mechanic.ts";
+import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOfferTier, mechOfferWeight, mechOffersRelic, settleRun } from "../mechanic.ts";
 import { dealFindOf, dealOnClose } from "./kit.ts";
 import { RACK, favorsOf, gainFavor } from "../engine/favors.ts";
 import { workable } from "./off-duty.ts";
@@ -108,9 +108,9 @@ export const foundTier = (game: Game): number => game.content.tuning.starterTier
 export function offerTier(game: Game, run: RunState, rarity: RewardRarity, roll: () => number): number {
   const eco = game.content.economy;
   const byAct = actTier(game, run, roll);
-  if (byAct !== null) return byAct;
+  if (byAct !== null) return mechOfferTier(game, run, byAct);
   const chance = rarity === "rare" ? 0 : eco.upgradedOfferByAct[Math.min(run.act, 3) - 1]!;
-  return foundTier(game) + (chance > 0 && roll() < chance ? 1 : 0);
+  return mechOfferTier(game, run, foundTier(game) + (chance > 0 && roll() < chance ? 1 : 0));
 }
 
 /** The act's tier under `Economy.offerTierByAct`, or one below it at the act's share, never below the found tier; null without it. */
@@ -128,7 +128,7 @@ function actTier(game: Game, run: RunState, roll: () => number): number | null {
  * or one below, as an offer's; else, or for a roll saved with no key, the found tier.
  */
 function prizeTier(game: Game, run: RunState, key: RngKey | undefined, i: number): number {
-  return (key === undefined ? null : actTier(game, run, () => rollBelow(run.seed, key, i, 10000))) ?? foundTier(game);
+  return mechOfferTier(game, run, (key === undefined ? null : actTier(game, run, () => rollBelow(run.seed, key, i, 10000))) ?? foundTier(game));
 }
 
 /** Whether this run may offer the card or relic at all (`Content.notOffered`: what a deal keeps out). */
@@ -216,6 +216,18 @@ export function rollRarity(odds: ByRarity<Bps>, pity: Bps, roll: number): Reward
   return "common";
 }
 
+/** Which rarity stands in for one the pool has no card of, the nearest first: a rare's place never goes to a common while an uncommon is left. */
+const INSTEAD: Readonly<Record<RewardRarity, readonly RewardRarity[]>> = { rare: ["rare", "uncommon", "common"], uncommon: ["uncommon", "common", "rare"], common: ["common", "uncommon", "rare"] };
+
+/** The cards of the rarity rolled, or where none is left those of the nearest. */
+export function nearestRarity(left: readonly RewardCard[], wanted: RewardRarity): readonly RewardCard[] {
+  for (const r of INSTEAD[wanted]) {
+    const of = left.filter((c) => c.rarity === r);
+    if (of.length > 0) return of;
+  }
+  return left;
+}
+
 function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly OfferSlot[], tier: OfferPlace["tier"]): CardOffer[] {
   const eco = game.content.economy;
   const pool = mechOfferCards(game, run, rewardCards(game));
@@ -235,8 +247,7 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
     // else a rare.
     const power = slot === "power" ? left.filter((c) => (eco.powers ?? []).includes(c.id)) : [];
     const wanted = slot === "power" || slot === "rare" ? "rare" : rollRarity(eco.offerOdds[slot], run.rarePity, rollBelow(run.seed, key, n, 10000));
-    const ofRarity = power.length > 0 ? power : left.filter((c) => c.rarity === wanted);
-    const from = ofRarity.length > 0 ? ofRarity : left;
+    const from = power.length > 0 ? power : nearestRarity(left, wanted);
     const card = (weigh === null ? drawFrom(run.seed, key, n + 1, from, (c) => c.id) : drawWeighted(run.seed, key, n + 1, from, (c) => c.id, (c) => (may.length > 0 ? weight.get(c.id)! : 1)))!;
     if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
     if (card.rarity === "rare") run.rarePity = eco.rarePity.start;

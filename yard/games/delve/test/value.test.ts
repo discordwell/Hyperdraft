@@ -547,22 +547,27 @@ const foldThenWall = (row: readonly string[]): boolean => row.includes("fold") &
 const noFold = (game: Game = pack): GameState => position(packFight(17, [...TRACE_STARTER, "wall"], 1), game, [], ["wall", "wall", "pick", "chisel"], "discard");
 
 /**
- * What the Fold's term pays past its road's bonus (the T4 r4 verifier's finding 2, break V6): the Great Tor, three
- * drystone walls standing and one block free, a wall and a stone Pick in hand; `fold` puts a Fold in the draw pile, else
- * a Brace. Once the Fold stands, a fourth wall takes its step from 3 to 6. The bonus alone pays a wall less than the Pick.
+ * What the Fold's term pays past its road's bonus (the T4 r4 verifier's finding 2, break V6): the Great Tor, two
+ * drystone walls standing and two blocks free, a wall and a Mattock in hand, which holds both; `fold` puts a Fold in the
+ * draw pile, else a Brace. Once the Fold stands, a third wall takes what it gives from 3 to 6. The bonus alone pays a
+ * wall less than the Mattock.
  */
-const fourthWall = (fold: boolean, game: Game = fixture): GameState =>
-  atTheTor([fold ? "fold" : "brace", "wall", "wall", "wall", "wall", "pick", "pick", "chisel", "mattock", "brace", "brace", "brace"], THREE_WALLS, ["wall", "pick"], null, game);
+const thirdWall = (fold: boolean, game: Game = fixture): GameState =>
+  atTheTor([fold ? "fold" : "brace", "wall", "wall", "wall", "wall", "pick", "pick", "mattock", "chisel", "brace", "brace", "brace"], THREE_WALLS.slice(1), ["wall", "mattock"], null, game);
+
+/** The same with three walls standing and one block free, a wall and a Pick in hand: the one block a card can lift walls from. */
+const lastBlock = (game: Game = fixture): GameState =>
+  atTheTor(["fold", "wall", "wall", "wall", "wall", "pick", "pick", "chisel", "mattock", "brace", "brace", "brace"], THREE_WALLS, ["wall", "pick"], null, game);
 
 /**
- * The Fold's road bonus is paid only while the deck holds a drystone wall (break V8): the Great Tor, three Hones
- * standing and one block free, the Fold and a stone Pick in hand; `wall` puts a drystone wall in the draw pile, else a
- * second Pick.
+ * The Fold's road bonus is paid only while the deck holds a drystone wall (break V8): the Great Tor, two Hones standing
+ * and two blocks free, the Fold and a Mattock in hand, which holds both; `wall` puts a drystone wall in the draw pile,
+ * else a Brace.
  */
 const foldAlone = (wall: boolean, game: Game = fixture): GameState =>
-  atTheTor(["fold", "pick", "chisel", "brace", "brace", "hone", "hone", "hone", "mattock", "swing", "grain", wall ? "wall" : "pick"], [{ k: "hone" }, { k: "hone" }, { k: "hone" }], ["fold", "pick"], null, game);
+  atTheTor(["fold", wall ? "wall" : "brace", "hone", "hone", "hone", "pick", "pick", "mattock", "chisel", "brace", "brace", "brace"], [{ k: "hone" }, { k: "hone" }], ["fold", "mattock"], null, game);
 
-describe("the mason's road at the leaf: a wall standing is worth what a Fold will add to it (rounds 5 and 6)", () => {
+describe("the mason's road at the leaf: a wall standing is worth what cards laid next to it will give it under a Fold", () => {
   it("16.0 item 8: with a Fold in the deck and one wall standing, the player builds a second wall in a fight with turns left", () => {
     expect(laid(fixture, secondWall())).toContain("wall");
   }, 60_000);
@@ -593,23 +598,35 @@ describe("the mason's road at the leaf: a wall standing is worth what a Fold wil
     expect(laid(planted, noFold(planted))).toContain("wall");
   }, 60_000);
 
-  it("with a Fold in the deck and three walls standing, the player builds a fourth wall on the last free block over a stone Pick; with no Fold, it lays the Pick", () => {
-    expect(laid(fixture, fourthWall(true))).toEqual(["wall"]);
-    expect(laid(fixture, fourthWall(false))).toEqual(["pick"]);
+  it("with a Fold in the deck and two walls standing, the player builds a third wall over a Mattock, a block kept free beside it; with no Fold, it lays the Mattock", () => {
+    expect(laid(fixture, thirdWall(true))).toEqual(["wall"]);
+    expect(chosen(fixture, thirdWall(true))).toMatch(/@3$/);
+    expect(laid(fixture, thirdWall(false))).toEqual(["mattock"]);
   }, 60_000);
 
-  it("break: the leaf with no term for the Fold's count and its road bonus kept, caught by the Pick laid where the fourth wall goes", () => {
+  it("break: the leaf with no term for the Fold's count and its road bonus kept, caught by the Mattock laid where the third wall goes", () => {
     const planted = leafed({ ...LEAF, foldTerm: 0 }, fixture);
-    expect(laid(planted, fourthWall(true, planted))).toEqual(["pick"]);
+    expect(laid(planted, thirdWall(true, planted))).toEqual(["mattock"]);
   }, 60_000);
 
-  it("with no drystone wall in the deck, the player does not set the Fold on the last free block: it lays the Pick; with a wall in the draw pile, it sets the Fold", () => {
-    expect(laid(fixture, foldAlone(false))).toEqual(["pick"]);
+  // 2026-12-22: under the Fold a wall hits only for what a card laid next to it gives it. The player filled the course
+  // with walls, and they hit for nothing.
+  it("with three walls standing, the player keeps the last free block for the hand: it lays the Pick there, not a fourth wall", () => {
+    expect(laid(fixture, lastBlock())).toEqual(["pick"]);
+  }, 60_000);
+
+  it("break: walls paid as if a card could always be laid beside them, caught by the fourth wall on the last block", async () => {
+    const planted = await plantedLeaf(fixture, ["[w.at - 1, w.at + w.width].filter((b) => b >= 0 && b < c.len && ", "[0, 1].filter((b) => b >= 0 || "]);
+    expect(laid(planted, lastBlock(planted))).toEqual(["wall"]);
+  }, 60_000);
+
+  it("with no drystone wall in the deck, the player does not set the Fold: it lays the Mattock; with a wall in the draw pile, it sets the Fold", () => {
+    expect(laid(fixture, foldAlone(false))).toEqual(["mattock"]);
     expect(laid(fixture, foldAlone(true))).toEqual(["fold"]);
   }, 60_000);
 
-  it("break: the Fold's road bonus paid with no wall in the deck, caught by the Fold set where the Pick goes", async () => {
-    const planted = await plantedLeaf(fixture, ["if (fed !== undefined && !foldPaid && onCourse(thing) && deckHolds(es, isOtherWall)) {", "if (fed !== undefined && !foldPaid && onCourse(thing)) {"]);
+  it("break: the Fold's road bonus paid with no wall in the deck, caught by the Fold set where the Mattock goes", async () => {
+    const planted = await plantedLeaf(fixture, ["onCourse(thing) && deckHolds(es, isOtherWall) && givenAt(r) > 0) {", "onCourse(thing) && givenAt(r) > 0) {"]);
     expect(laid(planted, foldAlone(false, planted))).toEqual(["fold"]);
   }, 60_000);
 });

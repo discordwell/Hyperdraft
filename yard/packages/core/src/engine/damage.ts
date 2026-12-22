@@ -14,7 +14,7 @@ import { mulBps } from "../math.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { settle } from "./encounter.ts";
 import { provoke } from "./second.ts";
-import { blockComing, mechFoeTakes, runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit, runFoeHurt, runFoeStruck } from "../mechanic.ts";
+import { blockComing, mechFoeTakes, mechHitBonus, runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit, runFoeHurt, runFoeStruck } from "../mechanic.ts";
 
 /**
  * Rule 65's factors in basis points. Shaken cuts a third (rule 75; 2026-12-06, BRIEF 5.8, the owner: "Weaken, the
@@ -137,16 +137,18 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   if (isGone(es, target)) return 0;
   const attackerStatuses = attacker === null || isGone(es, attacker) ? null : statusesOfUnit(es, attacker);
   const yours = attacker?.unit === "player" && target.unit === "enemy";
-  const thrown = Math.min(most, hitOn(es, attacker, target, computeHit(base, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game))));
   const e = enemyOrNull(es, target);
+  const more = e !== null && attack ? mechHitBonus(es, e.uid, source) : 0;
+  const thrown = Math.min(most, hitOn(es, attacker, target, computeHit(base + more, attackerStatuses, statusesOfUnit(es, target), attack, hitFactors(es.game.content.tuning), statusTableOf(es.game))));
   const foe = e === null || thrown <= 0 ? null : { foe: e.uid, attack, source };
   const amount = foe === null ? thrown : runFoeHit(es, { ...foe, amount: thrown });
   const answer = e === null && amount > 0 ? runBeforeBlock(es, { amount, attack, flags, source }) : { pass: amount, block: true };
   if (answer.to !== undefined) return dealHit(es, source, null, { unit: "enemy", uid: answer.to }, answer.pass, false, flags);
   const passed = answer.pass;
+  const dealt = answer.amount ?? amount;
   const block = e === null ? es.enc.player.block : e.block;
   const absorbed = answer.block ? Math.min(block, passed) : 0;
-  es.log.emit(passed === amount ? { e: "hit", target, amount, attack, absorbed } : { e: "hit", target, amount, attack, absorbed, taken: amount - passed });
+  if (dealt > 0 || amount === 0) es.log.emit(passed === dealt ? { e: "hit", target, amount: dealt, attack, absorbed } : { e: "hit", target, amount: dealt, attack, absorbed, taken: dealt - passed });
   if (absorbed > 0) {
     if (e === null) es.enc.player.block -= absorbed;
     else e.block -= absorbed;
@@ -160,7 +162,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
       es.log.emit({ e: "hit", target: twin, amount: lost, attack, absorbed: 0 });
       takeHp(es, twin, lost, "damage");
     }
-  if (e === null && amount > 0) runAfterHit(es, { amount, attack, flags, source });
+  if (e === null && amount > 0) runAfterHit(es, { amount, attack, flags, source, absorbed, lost });
   if (foe !== null) runAfterFoeHit(es, { ...foe, amount, lost });
   if (yours) runFoeStruck(es, target.uid);
   if (e !== null && lost > 0 && e.hp > 0) runFoeHurt(es, e.uid);
@@ -180,7 +182,7 @@ export function loseHp(es: EncSim, unit: UnitRef, n: number, by?: EffectSource):
   settle(es);
 }
 
-export function addBlock(es: EncSim, unit: UnitRef, n: number): void {
+export function addBlock(es: EncSim, unit: UnitRef, n: number, by?: EffectSource): void {
   if (n <= 0 || isGone(es, unit)) return;
   const e = enemyOrNull(es, unit);
   if (e !== null) {
@@ -192,7 +194,7 @@ export function addBlock(es: EncSim, unit: UnitRef, n: number): void {
   if (mine <= 0) return;
   es.enc.player.block += mine;
   es.log.emit({ e: "block", unit, delta: mine, after: es.enc.player.block });
-  runBlockGained(es, mine);
+  runBlockGained(es, mine, by);
 }
 
 /**
@@ -213,14 +215,16 @@ export function loseBlock(es: EncSim, unit: UnitRef, n: number): number {
 
 /**
  * Moves a foe to place `to` in the line, the others keeping their order (ask delve A3-move-foe: the farthest to the
- * front); the board's order is where it stands, as each foe's rolls and a card's "front" read it. Nothing for a foe no
- * longer on the board.
+ * front), and says so (`moved`); the board's order is where it stands, as each foe's rolls and a card's "front" read it.
+ * Nothing for a foe no longer on the board, or there already.
  */
 export function moveEnemy(es: EncSim, uid: EnemyUid, to: number): void {
   const from = es.enc.enemies.findIndex((x) => x.uid === uid);
-  if (from === -1) return;
+  const at = Math.max(0, Math.min(to, es.enc.enemies.length - 1));
+  if (from === -1 || from === at) return;
   const [e] = es.enc.enemies.splice(from, 1);
-  es.enc.enemies.splice(Math.max(0, Math.min(to, es.enc.enemies.length)), 0, e!);
+  es.enc.enemies.splice(at, 0, e!);
+  es.log.emit({ e: "moved", enemy: uid, at });
 }
 
 /**

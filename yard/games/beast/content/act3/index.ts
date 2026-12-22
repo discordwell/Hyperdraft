@@ -39,7 +39,7 @@ import type { CaseData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX, thingId } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
-import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeThingId } from "./things.ts";
+import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeThingId, actThreeWaits } from "./things.ts";
 import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
@@ -96,6 +96,12 @@ export type Piece = {
   readonly kind: PieceKind;
   /** The first wave, front first: on the board from the first turn. */
   readonly things: NonEmpty<Foe>;
+  /**
+   * Only so many of them, from the front, hit on turn one: each other waits that turn, its next hit over its head, and then
+   * goes its own way (things.ts `actThreeWaits`). 2026-12-22: the act's two first rooms opened on 15 and 21, two of its Hard
+   * rooms on 20 and Over the Fence on 18, which no hand could stop.
+   */
+  readonly hitFirst?: 1 | 2;
   /** The waves after it, "in order": each comes in by its way once the room is clear. */
   readonly then?: readonly { readonly things: NonEmpty<Foe>; readonly via: Way }[];
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
@@ -130,13 +136,14 @@ const QUEUE: Way = { id: wayId("queue"), at: 0.95 };
 export const ACT_THREE_PIECES: readonly Piece[] = [
   // The cold opens, one a run: the yard at night, the first fight. Together.
   // "Three of the Site's dogs are loose in the yard."
-  { key: "a3_dogs", scene: "a3-first-dogs", kind: "open", things: ["kennel_dog", "kennel_dog", "kennel_dog"], people: [RUTH_BEHIND] },
+  { key: "a3_dogs", scene: "a3-first-dogs", kind: "open", things: ["kennel_dog", "kennel_dog", "kennel_dog"], hitFirst: 1, people: [RUTH_BEHIND] },
   // "Things are coming up under the loading dock's shutters."
-  { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["crawler", "crawler", "crawler"], people: [RUTH_BEHIND] },
+  { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["crawler", "crawler", "crawler"], hitFirst: 1, people: [RUTH_BEHIND] },
 
   // Row 2. Two walkers on the wire. 2026-12-22 (`LIGHTER`): no crawler under it and no third walker after them. Both in the
-  // cage push 20, and 20 bars is the lowest wall that holds one, so on Hard the two together ask for no more than either.
-  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], people: [RUTH_BEHIND] },
+  // cage push 20, past the lowest wall that holds one, so the wall is asked of a walker shut in alone.
+  // 2026-12-22, later: the second waits on turn one, so their hits come one at a time for three turns: 9, 9, 14.
+  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], hitFirst: 1, people: [RUTH_BEHIND] },
   // Row 2: the Radio Room (an Unknown room): a guard at the set, and something in the static, hiding.
   { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["gate_guard", "crawler"], hides: ["crawler"], people: [RUTH_BEHIND] },
 
@@ -155,7 +162,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "fight", things: ["gate_guard", "kennel_dog"], then: [{ things: ["security"], via: GATEHOUSE_DOOR }], people: [RUTH_BEHIND] },
   // Hard, the one before the middle room (A4 r3, LN703, LN729, LN730: the bible's row 4, one row before the middle's 5):
   // SCP-079 in the gatehouse cupboard, and the crawlers it let up through every hatch it opened.
-  { key: "a3_machine_room", scene: "a3-machine-room", kind: "hard", things: ["scp_079", "crawler", "crawler"], people: [RUTH_BEHIND] },
+  { key: "a3_machine_room", scene: "a3-machine-room", kind: "hard", things: ["scp_079", "crawler", "crawler"], hitFirst: 2, people: [RUTH_BEHIND] },
 
   // Row 5. The extra dog, after the kennels: one dog sits with it (`LIGHTER`: two before), and no more come, for it gets up
   // when it is alone.
@@ -173,12 +180,13 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // another, each called in once.
   { key: "a3_mask", scene: "a3-mask", kind: "hard", things: ["scp_035"], calls: ["gate_guard", "gate_guard"], people: [RUTH_BEHIND] },
 
-  // Row 8. Hard, the last (A4 r3, LN703: SCP-682 late, never in Act 1): SCP-682 out by the kennels, two dogs with it.
-  { key: "a3_reptile", scene: "a3-reptile", kind: "hard", things: ["scp_682", "crawler", "crawler"], people: [RUTH_BEHIND] },
+  // Row 8. Hard, the last (A4 r3, LN703: SCP-682 late, never in Act 1): SCP-682 out by the kennels, two crawlers with it.
+  { key: "a3_reptile", scene: "a3-reptile", kind: "hard", things: ["scp_682", "crawler", "crawler"], hitFirst: 2, people: [RUTH_BEHIND] },
 
-  // Row 10: the last guard post, the queue at the gate: two at the front, then two more. 2026-12-22 (`LIGHTER`): four
-  // things and two waves in place of six and three.
-  { key: "a3_queue", scene: "a3-late", kind: "post", things: ["gate_guard", "fence_walker"], then: [{ things: ["storm_arm", "crawler"], via: QUEUE }], people: [RUTH_BEHIND] },
+  // Row 10: the last guard post, the queue at the gate: two at the front, then a crawler. 2026-12-22 (`LIGHTER`): three
+  // things and two waves in place of six and three. The guard wants his bars up first and the walker wants a tall wall of them. With a
+  // storm drain arm beside the crawler, once the guard asked that, it cost 30 health and not 21 (9 to 12 Hard fights).
+  { key: "a3_queue", scene: "a3-late", kind: "post", things: ["gate_guard", "fence_walker"], then: [{ things: ["crawler"], via: QUEUE }], people: [RUTH_BEHIND] },
 
   // Row 12: the front gate. The Doorman alone (LN696); his second form lets the queue through, a guard and a walker of
   // the yard at its end; then the door of SCP-3125's room (`GATE_CHAIN`; mechanics/cage/gate.ts).
@@ -288,7 +296,7 @@ function caseOf(p: Piece): CaseDef {
     place: { plate: `bg/case/${id}`, mirror: false, ways: [...new Map((p.then ?? []).map((w) => [w.via.id, w.via])).values()] },
     opening: opening === null ? null : { who: HERO, says: opening },
     people: p.people ?? [],
-    enemies: p.things.map(slot),
+    enemies: p.things.map((k, i): EnemySlot => (i >= (p.hitFirst ?? Infinity) ? { ...slot(k), opensWith: actThreeWaits(k) } : slot(k))),
     waves,
     scene: { name: s.title, pattern: null },
     beats: [],

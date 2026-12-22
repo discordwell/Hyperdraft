@@ -151,7 +151,8 @@ export class Actor {
     if (r === undefined || r.landed >= r.plan.blows.length) return;
     r.contacts[r.landed++] = t;
     if (r.landed === r.plan.blows.length) {
-      this.leave(r, t);
+      // Regression (2026-12-22, seen at the Den Mother): she was over her and away as the snap came, which bit at nobody.
+      if (r.plan.answered !== true) this.leave(r, t);
       return;
     }
     r.contacts.push(t+dur);
@@ -161,7 +162,27 @@ export class Actor {
       r.ways.push({ t0: t+30, t1: t+dur-30, from: this.x(t+30), to: foe.near+(3-reachOf(r.move))*this.ground.cell });
   }
 
-  struck(t: number, hard: boolean) { if (this.busy(t)) this.hurt = { t, hard }; }
+  struck(t: number, hard: boolean) {
+    if (!this.busy(t)) return;
+    this.hurt = { t, hard };
+    this.answered(t);
+  }
+
+  /** A foe has answered her last blow at `t`: she goes on. */
+  answered(t: number) {
+    const r = this.last();
+    if (r !== undefined && r.plan.answered === true && r.left === null && r.landed >= r.plan.blows.length) this.leave(r, t);
+  }
+
+  /** Everything stands where `ground` has it now: on her way to her next card's foe, or about to set off, she goes to where that is. */
+  aim(ground: Ground, t: number) {
+    this.ground = ground;
+    const r = this.last(), n = r?.plan.then ?? null, way = r?.ways.at(-1), foe = n?.on == null ? null : ground.foe(n.on);
+    if (r?.left !== "on" || n === null || foe === null || way === undefined || moveOf(n.card, n.digs, n.sets === true).stand !== "foe") return;
+    if (Math.abs(this.goalOf(n, t)-way.to) < ground.cell) return;
+    if (t < way.t0) r.ways.pop();
+    this.onward(r, Math.max(t, way.t0));
+  }
 
   /** A foe sets out at her at `t`: what her finished acts have left standing goes down, so that its blow is seen. */
   clearWay(t: number) {
@@ -176,10 +197,14 @@ export class Actor {
 
   /** The way on, once the act's last blow has landed at `t`. */
   private leave(r: Running, t: number) {
-    const n = r.plan.then;
-    if (n === null) this.go(r, t+STAY.home, this.ground.home, true);
-    else this.go(r, t+STAY.on, this.place(n.card, n.spot, n.digs, n.sets === true, n.on, t).goal, false);
+    if (r.plan.then === null) this.go(r, t+STAY.home, this.ground.home, true);
+    else this.onward(r, t+STAY.on);
   }
+  /** To her next card's place, from `t0`. */
+  private onward(r: Running, t0: number) {
+    this.go(r, t0, this.goalOf(r.plan.then!, t0), false);
+  }
+  private goalOf(n: NonNullable<Plan["then"]>, t: number): number { return this.place(n.card, n.spot, n.digs, n.sets === true, n.on, t).goal; }
 
   private go(r: Running, t0: number, to: number, home: boolean) {
     const from = this.x(t0), far = Math.abs(to-from)/this.ground.cell;

@@ -5,13 +5,18 @@
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseView } from "./shape.tsx";
 
-type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "at" | "n" | "holds">;
+type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "at" | "under" | "n" | "holds">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
-export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
+export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
 
 /** How many lights the sack shows; past them it is full. */
 const SACK = 6;
+/** How many lumps of ore a Digger's creel shows; past them it is full. */
+const ORE = 6;
+
+/** How many steps the Bear gets up by. */
+const HEARS = 3;
 
 const hasCard = (h: Held | undefined): boolean => (h?.holds?.length ?? 0) > 0;
 const hasBlock = (h: Held | undefined): boolean => (h?.n ?? 0) > 0;
@@ -34,11 +39,25 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "hungry": return said(told.will, "eats") > 0 && said(told.done, "eats") === 0 ? "reach" : null;
     // Those he came with are no card of hers, so the sack is counted by its number.
     case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done, "takes")))}`;
+    // Under the ground from its Heave until it comes up: a heap of earth is all there is to see.
+    case "delver": return (f.under === true && said(told.done, "bursts") === 0) || said(told.done, "cracks") > 0 ? "under" : null;
     // His box holds up a card for each he has, and his hand is out while there is one in her hand he will take.
     case "toll": {
       const took = said(told.done, "takes");
       return `box-${Math.min(BOX, (f.holds?.length ?? 0) + took)}${took === 0 && said(told.will, "takes") > 0 ? "-asks" : ""}`;
     }
+    // The third card splits it.
+    case "stone": { if (said(told.done, "splits") > 0) return "split"; const n = (f.n ?? 0) + said(told.done, "sticks"); return n === 0 ? null : `stuck-${Math.min(n, 3)}`; }
+    // It gets up as it hears her: a step for each blow past its first.
+    case "bear": return told.blows > 1 ? `hears-${Math.min(HEARS, told.blows - 1)}` : null;
+    // The Den Mother crouches with her teeth bared while a blow of the row is still to come that she will snap at.
+    case "dam": return said(told.will, "snaps") > said(told.done, "snaps") ? "bristles" : null;
+    // Its teeth are bared for what it will bring down.
+    case "gnawer": return said(told.will, "gnaws") > said(told.done, "gnaws") ? "gapes" : null;
+    // Cold hangs at its mouth while it has a block to freeze that struck it.
+    case "thaw": return said(told.will, "frost") > said(told.done, "frost") ? "cold" : null;
+    // The ore on its back, a lump each.
+    case "noonman": { const n = (f.n ?? 0) + said(told.done, "digs"); return n === 0 ? null : `ore-${Math.min(ORE, n)}`; }
     // What the King takes lies in his own hand until his next turn; then a Hall Miner has it, or she has it back.
     case "stowe": {
       const opened = said(told.done, "hands") + said(told.done, "gives") > 0;
@@ -62,3 +81,28 @@ export const LIES = "lies";
 export const GETS_UP = "gets-up";
 /** The Toll-taker's own move: his hand goes out to hers, and to his box with what was in it (beats.tsx, skin/stage.ts). */
 export const TAKES_TOLL = "takes-toll";
+/** A blow of hers lands on a foe and takes nothing from it. */
+export const STOPPED = "stopped";
+/** A Fieldstone's own move where something stands on its block: it rolls to that block (the beat's `n`, from 0) and into it, and home again. */
+export const ROLLS_INTO = "rolls-into";
+/** A Digger's own move as its turn starts: to its side of the seam (the block `n`) and its pick into it, before its blow. */
+export const DIGS_SEAM = "digs-seam";
+/** The Great Digger's own moves: into the ground at its own place, once it has struck; and up through the block `n` it cracked, before it strikes. */
+export const GOES_UNDER = "goes-under";
+export const COMES_UP = "comes-up";
+/** A Root Gnawer's own move where something of hers has stood longest: to that thing (its block `n`), its teeth in it, and it worries it until it comes down. */
+export const GNAWS = "gnaws";
+/** The Thaw's own move as its turn starts: it draws breath and blows cold down over the course; and the cold on its way to one block, the beat's `n`. */
+export const FREEZES = "freezes";
+export const COLD_TO = "cold-to";
+/** A Standing Stone her hit has just moved goes round behind the others to the back of the ring, and they each come a place nearer. */
+export const ROUNDS = "rounds";
+/**
+ * What a foe does as it falls, its fall and its blow in one (skin/last.ts): a Crawler lets go of the roof over Wren, a Lake
+ * Eel runs back along the blocks to her, and a Stair Watch throws his spear.
+ */
+export const LETS_GO = "lets-go";
+export const RUNS_BACK = "runs-back";
+export const HURLS = "hurls";
+/** What a felled Digger carried, `n` ore, tumbles out of its creel and goes to her. */
+export const SPILLS = "spills";

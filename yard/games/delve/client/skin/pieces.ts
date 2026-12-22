@@ -21,7 +21,7 @@ type Sprite = { readonly img: HTMLCanvasElement; readonly x: number; readonly y:
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const both = (u: number) => u*u*(3-2*u);
 /** A number from 0 to 1, the same for the same act and the same `i`. */
-function chance(seed: number, i: number): number {
+export function chance(seed: number, i: number): number {
   let h = Math.imul(seed*7919+i*104729+13, 0x9e3779b1)>>>0;
   h = Math.imul(h^(h>>>15), 0x85ebca6b)>>>0;
   return ((h^(h>>>13))>>>0)/4294967296;
@@ -43,7 +43,7 @@ const things = cached(90, key => {
   const [item, angle, k] = JSON.parse(key) as [Item, number, number];
   return sprite(modelOf(item, angle), k);
 });
-const thing = (item: Item, angle: number, k: number) => things(JSON.stringify([item, ((Math.round(angle/30)*30)%360+360)%360, k]));
+export const thing = (item: Item, angle: number, k: number) => things(JSON.stringify([item, ((Math.round(angle/30)*30)%360+360)%360, k]));
 
 /** The first `n` stones of a wall three stones long, away from the viewer, laid course on course. */
 const walls = cached(60, key => {
@@ -130,11 +130,11 @@ const point = (v: View, at: number, x: number, up: number, z = 0): readonly [num
   return [at+(x+z*.625)*c, v.floor-(up-x*.25+z*.5)*c];
 };
 const snap = (v: View, n: number) => Math.round(n/v.unit)*v.unit;
-function put(v: View, s: Sprite, [x, y]: readonly [number, number], alpha = 1) {
+export function put(v: View, s: Sprite, [x, y]: readonly [number, number], alpha = 1) {
   v.stamp(s.img, snap(v, x)-s.x*v.unit, snap(v, y)-s.y*v.unit, s.img.width*v.unit, s.img.height*v.unit, alpha);
 }
 /** A square chip, `cells` of the stage across. */
-function chip(v: View, ink: string, [x, y]: readonly [number, number], cells = 1, alpha = 1) {
+export function chip(v: View, ink: string, [x, y]: readonly [number, number], cells = 1, alpha = 1) {
   if (alpha > 0) v.stamp(solid(ink), snap(v, x), snap(v, y), cells*v.unit, cells*v.unit, alpha);
 }
 /** Going down into the floor again at the end of its time, 0 to 1. */
@@ -323,6 +323,44 @@ function ore(v: View, r: Running, actor: Actor, p: Of<"ore">, since: number) {
     const x = -3+out*Math.min(s, fall+.2), gone = clamp((v.t-(goneAt(r)-300))/200);
     if (lump) put(v, thing({ kind: "ore", size: .55+.3*b, ink }, s < fall ? Math.floor(since/50)*30 : 0, v.k), point(v, from, x, up+2, a*12-4), 1-gone);
     else if (since < 360) chip(v, i%2 ? I.slateLight : I.lamp, point(v, from, x*1.5, up+4, a*8), i%3 ? 1 : 2, 1-since/360);
+  }
+}
+
+/** What a foe carried as it fell: `n` ore out of the creel at `x`, `up` px off the floor, from `t0` to `t1`. */
+export type Spilt = { readonly x: number; readonly up: number; readonly n: number; readonly t0: number; readonly t1: number };
+/** Each lump falls, lies a moment, and leaps into her bag, at `to` across the stage and `bag` down it. */
+export function looseOre(v: View, o: Spilt, to: number, bag: number) {
+  for (let i = 0; i < o.n; i++) {
+    const late = .3*i/o.n, s = ((v.t-o.t0)/(o.t1-o.t0)-late)/(1-late);
+    if (s <= 0 || s >= 1) continue;
+    const a = chance(i, 3), down = clamp(s/.4), on = both(clamp((s-.5)/.5)), lies = o.x+(a-.35)*20*v.k*v.unit*down, foot = v.floor-v.k*v.unit;
+    put(v, thing({ kind: "ore", size: .55+.15*a, ink: I.bluesilver }, down < 1 || on > 0 ? Math.floor(s*14)*30 : 0, v.k), [lies+(to-lies)*on, foot-o.up*(1-down*down)+(bag-foot)*on-o.up*2.4*on*(1-on)]);
+  }
+}
+
+/** Earth and stones thrown up where one digs himself in or comes up, at (`x`, `y`), from `t0` to `t1`. */
+export type Clods = { readonly x: number; readonly y: number; readonly t0: number; readonly t1: number };
+export function clods(v: View, o: Clods) {
+  const cell = v.k*v.unit, all = o.t1-o.t0;
+  for (let i = 0; i < 26; i++) {
+    const a = chance(i, 2)-.5, b = chance(i, 7), late = .62*i/26*all, s = (v.t-o.t0-late)/(260+b*160);
+    if (s <= 0 || s >= 1) continue;
+    chip(v, i%4 === 0 ? I.granite : i%4 === 1 ? I.stone : i%4 === 2 ? I.peat : I.furDeep, [o.x+(a*8+a*34*s)*cell, o.y-(4*s*(1-s)*(9+b*17))*cell], 1+Math.round(b*2), 1);
+  }
+}
+
+/** Cold on its way from a mouth at (`x`, `y`) to the block at `to`, from `t0` to `t1`. */
+export type Cold = { readonly x: number; readonly y: number; readonly to: number; readonly t0: number; readonly t1: number };
+/** It rolls down and spreads as it goes, and is off the stage's foot over the block. */
+export function coldBreath(v: View, o: Cold) {
+  const n = 22, cell = v.k*v.unit;
+  for (let i = 0; i < n; i++) {
+    const late = .5*i/n, u = ((v.t-o.t0)/(o.t1-o.t0)-late)/(1-late);
+    if (u <= 0 || u >= 1) continue;
+    const a = chance(i, 5)-.5, b = chance(i, 9), on = 1-(1-u)**1.7, wide = (4+14*on)*cell;
+    const y = o.y+(v.h+3*cell-o.y)*u**1.5+(b-.5)*wide*.5, size = 2+Math.round(b*2+on*2);
+    // The stage ends over the blocks: none of it hangs there, cut in half.
+    if (y+size*v.unit < v.h) chip(v, i%3 === 0 ? I.rime : i%3 === 1 ? I.ice : I.azure, [o.x+(o.to-o.x)*on+a*wide, y], size, .9*Math.min(1, (1-u)*3));
   }
 }
 

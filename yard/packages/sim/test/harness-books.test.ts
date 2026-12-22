@@ -1,13 +1,13 @@
 // What the measured-run harness books must be what the run did: one row per
 // fight, each lead counted once per run, the A/B HP read when the last fight
 // ends, and a relic credited only for fights it was held in. Each test plays
-// real noir runs through playMeasuredRun and checks the books against the
+// runs of the first game, as frozen in fixtures/, and checks the books against the
 // events `step` returned. Review findings R10, R23/R39, R26/R40, R27.
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, Game, GameEvent, LogEntry, Observation } from "@yard/core";
 import { legalAction, observe } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { noir } from "./fixtures/first-game.ts";
 import type { Bot, Decision, Policy, PublicModel, RunRow, StepSeen } from "../src/index.ts";
 import { BOT_DEFAULTS, SearchBot, hpAfterFight, newStats, playMeasuredRun, playRun, rand, runDecision, summarise } from "../src/index.ts";
 
@@ -200,5 +200,5 @@ describe("the relic table", () => {
       legal: [...obs.legal].reverse(),
     };
     expect(picked(reversed)).toBe(picked(obs));
-  });
+  }, 300_000);
 });

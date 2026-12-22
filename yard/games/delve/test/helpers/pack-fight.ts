@@ -17,7 +17,7 @@ import type { CourseCaseData, CourseFoeData, CourseState, Place, StatusWord } fr
 import { COURSE } from "../../mechanics/types.ts";
 import { courseIn, deckOf, edit, flat, read, work } from "./course-fixture.ts";
 
-export type Foe = { readonly hp?: number; readonly hit?: number; readonly night?: boolean; readonly holds?: Partial<Record<StatusWord, number>> };
+export type Foe = { readonly hp?: number; readonly hit?: number; readonly night?: boolean; /** Its hit reaches past walls. */ readonly reach?: true; readonly holds?: Partial<Record<StatusWord, number>> };
 /** A card of the deck, at stone unless a tier is given. */
 export type Card = KindKey | readonly [KindKey, number];
 /** `game`: the pack with cards of a test's own. */
@@ -37,7 +37,7 @@ const keyOf = (c: Card): KindKey => (typeof c === "string" ? c : c[0]);
 const foeDef = (f: Foe, i: number): EnemyDef => {
   const move: ActionDef = {
     id: actionId(`pf_${i}`), name: "Move", how: "bite",
-    effect: [f.hit === undefined ? { op: "applyStatus", status: RISE, stacks: 1, target: { sel: "self" } } : { op: "attack", amount: f.hit, times: 1 }],
+    effect: [f.hit === undefined ? { op: "applyStatus", status: RISE, stacks: 1, target: { sel: "self" } } : { op: "attack", amount: f.hit, times: 1, ...(f.reach === true ? { flags: ["reach"] } : {}) }],
   };
   return {
     id: enemyId(`pf_${i}`), name: `Foe ${i + 1}`, acts: [1, 2, 3], role: "regular", hp: f.hp ?? 9999,

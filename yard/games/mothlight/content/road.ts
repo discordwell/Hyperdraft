@@ -38,7 +38,8 @@ export const road: MapRules = {
   width: [2, 4],
   spacing: {
     first: ["fight"],
-    beforeLast: ["cove"],
+    beforeLast: ["cove", "shop", "dark", "ambush"],
+    lastFork: "cove",
     from: { hard: 3, cove: 4, shop: 3, wreck: 3, dark: 1, ambush: 1 },
     notTwice: ["hard", "cove", "shop", "wreck", "ambush"],
   },
@@ -67,7 +68,8 @@ export type Change =
   | { readonly do: "mostHealth"; readonly n: number }
   /** Lights the lantern if it is out, and the next fight starts with 2 Flame for each `n`. */
   | { readonly do: "lantern"; readonly n: number }
-  | { readonly do: "lanternOut"; readonly goldEach?: number }
+  /** `least`: only a lantern with so many lights will do, so what one fight lit does not buy a rare card. */
+  | { readonly do: "lanternOut"; readonly goldEach?: number; readonly least?: number }
   | { readonly do: "card"; readonly plan: Plan; readonly rarity: "uncommon" | "rare"; readonly better?: true }
   | { readonly do: "relic"; readonly pick?: number }
   | { readonly do: "soot"; readonly n: number }
@@ -88,6 +90,7 @@ const heal = (n: number | "all"): Change => ({ do: "health", n });
 const most = (n: number): Change => ({ do: "mostHealth", n });
 const brighter = (n: number): Change => ({ do: "lantern", n });
 const out: Change = { do: "lanternOut" };
+const outAfter = (least: number): Change => ({ do: "lanternOut", least });
 const rare = (plan: Plan): Change => ({ do: "card", plan, rarity: "rare" });
 const uncommon = (plan: Plan): Change => ({ do: "card", plan, rarity: "uncommon" });
 const relic: Change = { do: "relic" };
@@ -123,7 +126,7 @@ export const choices: readonly Choice[] = [
   { id: "cat", act: 1, name: "The Harbour Cat", lines: ["She has a feather in her mouth.", "It is one of yours."], answers: [
     answer("back", "Take it back", lose(8), { do: "card", plan: "wing", rarity: "uncommon", better: true }),
     answer("follow", "Follow her home", omen(1, { foes: { flame: 3 } }), gold(45)),
-    answer("play", "Play with her", out, better(2)),
+    answer("play", "Play with her", outAfter(2), better(2)),
   ] },
   { id: "net", act: 1, name: "The Stinging Net", lines: ["A net full of jellyfish, and something bright under them.", "They are still alive."], answers: [
     answer("reach", "Reach in", lose(9), gold(60)),
@@ -152,14 +155,14 @@ export const choices: readonly Choice[] = [
     answer("sift", "Sift the ash", gold(40)),
   ] },
   { id: "moths", act: 2, name: "The Little Ones", lines: ["A hundred small moths, all going to your lantern.", "They are cold."], answers: [
-    answer("give", "Let them have it", out, rare("wing")),
+    answer("give", "Let them have it", outAfter(2), rare("wing")),
     answer("fly", "Fly with them", lose(4), better(1), sail),
     answer("keep", "Keep them off", lose(5), brighter(2)),
   ] },
   { id: "rope", act: 2, name: "The Bell Rope", lines: ["A rope comes up out of the water.", "Something below gives it a small pull."], answers: [
     answer("pull", "Pull back", omen(1, { foes: { flame: 3 } }), better(2)),
     answer("down", "Climb down", lose(11), rare("glow")),
-    answer("tie", "Tie your lantern to it", out, gold(80)),
+    answer("tie", "Tie your lantern to it", outAfter(2), gold(80)),
   ] },
   // Midnight Sound
   { id: "shark", act: 3, name: "The Old Shark", lines: ["It has followed your blood for three days.", "It is tired too."], answers: [
@@ -169,17 +172,17 @@ export const choices: readonly Choice[] = [
   ] },
   { id: "keeper", act: 3, name: "The Last Keeper", lines: ["He has kept one small light for forty years.", "\"Take it,\" he says, \"or let me sleep.\""], answers: [
     answer("take", "Take his light", soot(1), omen(3, { you: { flame: 4 } })),
-    answer("give", "Give him yours", out, relic),
+    answer("give", "Give him yours", outAfter(3), relic),
     answer("sleep", "Let him sleep", heal(16)),
   ] },
   { id: "slack", act: 3, name: "Slack Water", lines: ["The sea has stopped, and everything in it.", "You could stay a while."], answers: [
     answer("stay", "Stay", omen(2, { foes: { flame: 4 } }), heal("all")),
     answer("row", "Row", lose(9), better(2)),
-    answer("wait", "Wait for the turn", out, rare("tide")),
+    answer("wait", "Wait for the turn", outAfter(2), rare("tide")),
   ] },
   { id: "voice", act: 3, name: "A Voice You Know", lines: ["\"Is that you?\" she calls, from under the water.", "It has asked that of everyone."], answers: [
     answer("answer", "Answer her", lose(12), omen("beacon", { you: { flame: 8 } })),
-    answer("light", "Hold up your light", out, most(12)),
+    answer("light", "Hold up your light", outAfter(2), most(12)),
     answer("ears", "Do not listen", omen(1, { you: { draw: -2 } }), burn),
   ] },
   { id: "wake", act: 3, name: "The Ferry's Wake", lines: ["Warm water, and a smell of coal.", "She came this way an hour ago."], answers: [
