@@ -117,7 +117,7 @@ export function runOf(book: Book): Run {
         rare: numbers.rare.start, removals: 0, begins: [], promises: [], left: [], chosen: [], story: null, shown: { events: [], artifacts: [], groups: [] }, nextUid: book.starter.length + 1, tally: newTally(),
       });
       w.beginAct(1);
-      w.s.asks.push({ ask: "offer", from: "opening", gold: 0, mended: 0, gained: null, cards: null, pass: null, artifacts: artifactsOf(book, w.s, "opening", 3) });
+      w.s.asks.push({ ask: "offer", from: "opening", gold: 0, mended: 0, gained: null, cards: null, artifacts: artifactsOf(book, w.s, "opening", 3) });
       return w.s;
     },
     legal,
@@ -158,8 +158,6 @@ class Work {
         const ask = s.asks[0] as AskOf<"offer">;
         s.tally.passed++;
         this.leaveBehind(ask, null);
-        this.earn(ask.pass?.gold ?? 0);
-        this.hands.hull(ask.pass?.hull ?? 0);
         ask.cards = null;
         this.moment("cardPassed");
         return this.answered();
@@ -326,7 +324,7 @@ class Work {
     this.hands.hull(mended);
     const [found] = rank === "hard" ? artifactsOf(book, s, "plain", 1) : [];
     const artifacts = rank === "boss" ? artifactsOf(book, s, "boss", 3) : [];
-    s.asks.push({ ask: "offer", from: rank, gold, mended, gained: found ?? null, cards: cardsAfter(book, s, rank, rules.offer), pass: { gold: rules.passGold, hull: rules.passHull }, artifacts: artifacts.length > 0 ? artifacts : null });
+    s.asks.push({ ask: "offer", from: rank, gold, mended, gained: found ?? null, cards: cardsAfter(book, s, rank, rules.offer), artifacts: artifacts.length > 0 ? artifacts : null });
     this.say(result.earned);
     this.say(then);
     this.moment("fightWon");
@@ -470,12 +468,12 @@ class Work {
       const { book, s } = this;
       const n = rulesOf(book, s).offer;
       const cards = rarity === null ? cardsAfter(book, s, "fight", n) : cardsAt(book, s, rarity, n);
-      s.asks.push({ ask: "offer", from: "event", gold: 0, mended: 0, gained: null, cards, pass: null, artifacts: null });
+      s.asks.push({ ask: "offer", from: "event", gold: 0, mended: 0, gained: null, cards, artifacts: null });
     },
     salvage: () => {
       const { book, s } = this;
       const cards = leftBehind(book, s, rulesOf(book, s).offer);
-      s.asks.push({ ask: "offer", from: "event", gold: 0, mended: 0, gained: null, cards, pass: null, artifacts: null });
+      s.asks.push({ ask: "offer", from: "event", gold: 0, mended: 0, gained: null, cards, artifacts: null });
     },
     next: (how: Begin) => void (this.s.begins.includes(how) || this.s.begins.push(how)),
     promise: (id) => void this.s.promises.push({ id, act: this.s.act }),
@@ -493,7 +491,7 @@ class Work {
   offerArtifact(from: "find" | "event"): void {
     const { s, book } = this;
     const artifacts = artifactsOf(book, s, "plain", 1);
-    if (artifacts.length > 0) s.asks.push({ ask: "offer", from, gold: 0, mended: 0, gained: null, cards: null, pass: null, artifacts });
+    if (artifacts.length > 0) s.asks.push({ ask: "offer", from, gold: 0, mended: 0, gained: null, cards: null, artifacts });
     else this.earn(book.numbers.noArtifact);
   }
 

@@ -302,7 +302,7 @@ export const END_WORDS = { won: "You passed.", lost: (name: string) => `Towed. I
 
 /** What the buttons say. */
 export const BUTTONS = {
-  pass: (pays: { readonly gold: number; readonly hull: number } | null) => (pays ? `Take none: get ${pays.gold} coins, repair ${pays.hull}` : "Take none"),
+  pass: "Take none",
   decline: (n: number) => (n > 1 ? "Take none" : "Leave it"),
   leave: "Drive on",
   back: "Go back",

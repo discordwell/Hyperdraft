@@ -15,9 +15,6 @@ export type Use = { readonly v: string; readonly [param: string]: Json };
 export type Rules = Record<string, number> & {
   /** Cards shown after a fight. */
   offer: number;
-  /** What taking none of them pays. */
-  passGold: number;
-  passHull: number;
   /** What the crew repairs after every fight won. */
   crew: number;
   /** What shops ask, as a share of the printed price. */
@@ -156,8 +153,6 @@ export type Ask =
       readonly gained: string | null;
       /** One of these cards, or none; null when there is nothing to answer. */
       cards: readonly CardOffer[] | null;
-      /** What taking none of the cards pays, or null when it pays nothing. */
-      readonly pass: { readonly gold: number; readonly hull: number } | null;
       /** One of these artifacts, or none; null when there is nothing to answer. */
       artifacts: readonly string[] | null;
     }
