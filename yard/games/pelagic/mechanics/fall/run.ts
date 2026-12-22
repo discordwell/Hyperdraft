@@ -94,7 +94,7 @@ export function fallSettle(sim: Sim, r: FallRun, after: RunStep): FallRun {
 }
 
 /** The cards that stay at home, which no fight's draw pile holds. */
-export const fallSitsOut = (_run: RunState, r: FallRun): readonly CardUid[] => r.home as CardUid[];
+export const fallSitsOut = (_run: RunState, r: FallRun | null): readonly CardUid[] => (r?.home ?? []) as CardUid[];
 
 /** Her mana stones in this act. */
 export const stonesIn = (game: Game, act: number): number => fallTuning(game).stones[Math.min(Math.max(act, 1), 3) - 1]!;
