@@ -332,9 +332,18 @@ export type StepDef = {
    * of them lies beaten. While one lies there a symbol counts as `down` of them. Absent: a plain step.
    */
   readonly payroll?: Payroll;
+  /** The step is somebody's life, and some of the enemy's health is theirs (`Life`). Absent: a plain step. */
+  readonly life?: Life;
   /** Rules 141, 193: more start progress, after startProgress's; the step's whole start stays capped at its size. Absent: none. */
   readonly startFrom?: readonly StartFrom[];
 };
+
+/**
+ * Somebody he lives on (StepDef `life`): `each` of this enemy's full health is theirs, on top of his own, and what you deal
+ * him comes out of theirs first, one of them after another in the case's order. Fill the step and they go home with their
+ * `each`; let his health fall past it first and the step is lost: it asks nothing more, and they get up as `rises`.
+ */
+export type Life = { readonly enemy: EnemyId; readonly each: number; readonly rises: EnemyId };
 
 /** Whom a step pays off (StepDef `payroll`), what one costs, and what a symbol is worth while one of them lies beaten. */
 export type Payroll = { readonly enemy: EnemyId; readonly each: number; readonly down: number };

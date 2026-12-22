@@ -753,7 +753,8 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
   enc.progress.beats.forEach((b, i) => {
     for (const s of b.steps) {
       if (s.filled) {
-        v += w.stepFilled;
+        // Somebody lost is a step out of the way and no more: he is worth half of one sent home.
+        v += s.lost === true ? w.stepFilled / 2 : w.stepFilled;
         continue;
       }
       const g = stepGoalCount(s.def);

@@ -190,3 +190,40 @@ describe("Pruitt Against the Ashworth Trust", () => {
     expect(seen(s).enemies.map((e) => e.name)).toContain("Corwin Ashworth");
   });
 });
+
+describe("The Midnight Incline", () => {
+  const TOP = "the_midnight_incline";
+  const wall = (s: GameState) => seen(s).beats[0]!.steps.map((x) => [x.name, x.life!.lost ? "lost" : x.filled ? "home" : (x.life!.left ?? "waits")]);
+  const him = (s: GameState) => seen(s).enemies.find((e) => e.enemy === "ashworth_at_the_top");
+  const at = (s: GameState) => him(s)!.uid;
+  const flags = (s: GameState) => s.run.flags.filter((f) => f.endsWith("_walked_down"));
+
+  it("what he is dealt comes out of the sleepers one after another, and each gets up as his", () => {
+    let s = start(TOP, PUNCH);
+    expect([him(s)!.hp, him(s)!.maxHp]).toEqual([295, 295]);
+    expect(wall(s)).toEqual([["Nell Pacek", 50], ["Doc Hennessy", "waits"], ["Rosa Quill", "waits"], ["Old Tuesday", "waits"], ["Ida Pruitt", "waits"]]);
+    s = punch(s, at(s));
+    expect(wall(s).slice(0, 2)).toEqual([["Nell Pacek", "lost"], ["Doc Hennessy", 40]]);
+    expect([him(s)!.hp, him(s)!.maxHp]).toEqual([235, 245]);
+    expect(seen(s).enemies.map((e) => e.name)).toContain("Nell Pacek");
+    expect(seen(s).stage.people.map((p) => p.name)).not.toContain("Nell Pacek");
+    expect(flags(s)).toEqual([]);
+  });
+
+  it("a name said in time takes that one's health off him and brings nobody up", () => {
+    let s = start(TOP, PUNCH);
+    const row = seen(s).enemies.length;
+    for (let t = 0; t < 2 && flags(s).length === 0; t++) s = pitch(s, 2);
+    expect(flags(s).length).toBeGreaterThan(0);
+    expect(him(s)!.hp).toBe(295 - 50 * flags(s).length);
+    expect(him(s)!.hp).toBe(him(s)!.maxHp);
+    expect(seen(s).enemies.length).toBe(row);
+  });
+
+  it("one blow can cost all five, and he is beaten with them", () => {
+    const s = sweep(start(TOP, SWEEP));
+    expect(s.screen.screen).not.toBe("encounter");
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory" });
+    expect(flags(s)).toEqual([]);
+  });
+});

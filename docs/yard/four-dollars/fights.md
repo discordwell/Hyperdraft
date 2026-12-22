@@ -886,31 +886,33 @@ Night session, Courtroom One · plate `case/night_court`, five tall windows behi
 *Five windows are lit behind the bench, and he lives on them. Every witness puts one out.*
 
 - **Says:** "Each lit window mends him 10 a turn. Swear a witness, and one goes dark."
-- **Who:** Corwin Ashworth, 280, *gets up* until everybody has spoken. In turn: *Cross-Examines*, 17 twice; *Objects*, 28, *answer: book* ("Overruled"). From his fourth swing, 2 Grit a turn. Each time a witness swears, a Masked Guest (46, 12, *gets up*) comes for him, never more than two up. With all five lit he mends 50.
+- **Who:** Corwin Ashworth, 311, *gets up* until everybody has spoken. In turn: *Cross-Examines*, 17 twice; *Objects*, 28, *answer: book* ("Overruled"). From his third swing he gains 3 Grit with each. Each time a witness swears, a Masked Guest (46, 12, *gets up*) comes for him, never more than two up. With all five lit he mends 50.
 - **Asks:** five witnesses, in any order, 3 symbols apiece: Nell Pacek boot, Doc Hennessy lens, Rosa Quill lips, Abe Sorkin key, Ida Pruitt book. Each says what they saw, and the window over their place in the row goes dark. The kit piece of their symbol starts one at 1, and so does a paper of theirs you kept. Then *Swear yourself*, lips or book 5, and beat Ashworth.
 - **Pays:** the ending the story has: the notes void, Ida at the table, dust and gloves.
 - **Asks you:** what did you do for people? Whoever owes you one can be thrown tonight or spent on a witness (section 8). With nobody behind you he mends 50 a turn and you are doing it all yourself.
 - **Breaks:** racing.
 - **Best:** all act long, keep the favors whose symbols your deck lacks; witnesses first, then him. **Wrong:** race him with five windows lit.
 - **Cost** most of what you have · **Needs** favors; answer; exhibits and lit windows
+- **Built** 2026-12-22, all but the papers you kept and the windows you lit for him. 11 played carefully with two favors in hand (7 fights), 25 by the middle player and 25 blind (11 and 8), in five to seven turns, always by the witnesses; nobody died. The careful one spends the favors on the witnesses its deck cannot swear.
 
 #### 54. The Midnight Incline
-The cable car up Crown Hill · plate `district/crown_hill`, going down past the windows
+The top of the cable line on Crown Hill · plate `district/crown_hill`
 
-*He has as many lives as he has passengers, and it comes out of them.*
+*He has as many lives as he has sleepers, and it comes out of them.*
 
-Served with papers, Ashworth takes the last car home. Five people he has collected are asleep on the benches, and they are people this run has met.
+Served with papers, Ashworth waits for the last car home. Five people he has collected are asleep on their feet along the wall, and they are people this run has met.
 
-- **Says:** "The first 250 you deal him comes out of the sleepers, 50 each. Name one, and he gets off and takes his 50 with him."
+- **Says:** "The first 350 you deal him comes out of the sleepers, 70 each. Name one, and he loses that 70 instead."
 - **Who:**
-  - Ashworth reads his newspaper at the top end: 300 health, 50 of it his own and 50 for each passenger, theirs first. T1 he opens the paper; T3 24; T4 12 twice; T5 14 Block; round again from T3. Every 50 you deal him, one sleeper gets up as his (46, 10, *gets up*).
-  - The Conductor, 80, *gets up*: 18 on T2 and every third turn after, *answer: key* ("Tickets, please"); 10 on the others.
-  - Landings on T4, T6, T8 and T10: the sleepers you have named get off, an Usher gets on, and every swing in the car is 2 bigger.
-- **Asks:** *Say his name*, once for each passenger, 3 of that one's own symbol. A kit piece, or a favor of that symbol, fills 2. When nobody is left on the benches, beat him at his last 50, or *Read him his own name*, book or lips 3.
-- **Pays:** the ending. The last picture is the people who walked back down, and it is as many as you saved.
+  - Ashworth: 450 health, 100 of it his own and 70 for each sleeper, theirs first. In turn: 28; 15 twice; 20 Block. Every 70 you deal him, the next sleeper along the wall gets up as his (60, 14, *gets up*), and there is no naming that one any more.
+  - The Conductor, 80, *gets up*: 20 on T2 and every third turn after, *answer: key* ("Tickets, please"); 14 on the others.
+  - The cable: a car comes up on T3 and every second turn after. An Usher gets out of it, if none is up here, and everybody of his gains 2 Grit.
+- **Asks:** a name each, in any order, 3 of that one's own symbol: Nell Pacek boot, Doc Hennessy lens, Rosa Quill lips, Old Tuesday key, Ida Pruitt book. The kit piece of their symbol starts one at 1, and a favor of it fills one. The next he will spend has what is left of him on a red tab. When nobody is left to name, beat Ashworth, or *Read him his own name*, book or lips 5.
+- **Pays:** the ending. The last line counts who walked back down, and it is as many as you saved.
 - **Breaks:** the biggest number at the biggest man. Fists still win this one, and you will see what they cost.
-- **Best:** the Conductor down for two quiet turns, wake the ones whose symbols you hold, and save every hit for the last 50. **Wrong:** 130 damage on T2, and two dead men on their feet.
+- **Best:** hit the Conductor, name the one he will spend next, and save every big hit for his last 100. **Wrong:** 130 damage on T2, and two dead men on their feet.
 - **Cost** most of what you have · **Needs** own rule (lives); gets up; answer; exhibits and lit windows
+- **Built** 2026-12-22. A car with a floor going downhill had no room for eleven people, so it is the station. At 50 a sleeper and 50 of his own a late deck had him down in two or three turns for nothing. At these numbers it costs 32 blind (18 fights, three of them lost) and 22 to 42 played carefully (the first fights in), in about four turns, with four or five of the five walking down.
 
 ### Elites
 
