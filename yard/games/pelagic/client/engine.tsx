@@ -32,7 +32,7 @@ import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
 import type { TurnKeys } from "./turn.tsx";
-import { NO_DRAFT, extraIn, gangOf, newest, onTurn, orderOf, outcomeOf, planned, played, quiet, redraft, sameFight, sameOrder, turnKeys, turnKeysOf, turnOf, winsOf, withOrder } from "./turn.tsx";
+import { NO_DRAFT, drafting, extraIn, gangOf, newest, onTurn, orderOf, outcomeOf, planned, played, quiet, redraft, sameFight, sameOrder, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf, withOrder } from "./turn.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -144,7 +144,23 @@ function packStep(s: PgState, a: Action): Stepped<Shape> | { readonly ok: false;
   if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
   const carried = s.draft !== null && sameFight(s.inner, r.state) ? s.draft : null;
   const draft = redraft(carried, r.state);
-  return { ok: true, state: { inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false }, action: { t: "pack", action: a }, log: r.events as unknown as Log<GameEvent> };
+  return { ok: true, state: { inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false }, action: { t: "pack", action: a }, log: [...r.events, ...litBy(s.inner, r.state)] as unknown as Log<GameEvent> };
+}
+
+/**
+ * The moves a step brought to light: a dark hunter's, once her floor glows. The pack tells of a move only as it is
+ * chosen, so the step says here that it shows now, and undo cannot take the step back. Regression (the player of
+ * 2026-12-22): Lanternfish cast, the strikes read, and UNDO put it back in the hand and the mana in the cup.
+ */
+function litBy(before: GameState, after: GameState): readonly EventBlock[] {
+  if (!onTurn(before) || !drafting(after) || !sameFight(before, after)) return [];
+  const still = unreadBy(after);
+  const enc = quiet(after).enc;
+  const children = unreadBy(before).flatMap((uid): GameEvent[] => {
+    const intent = still.includes(uid) ? null : (enc.enemies.find((e) => e.uid === uid)?.intent ?? null);
+    return intent === null ? [] : [{ e: "intent", actor: uid, action: intent.action, hesitate: intent.hesitate }];
+  });
+  return children.length === 0 ? [] : [{ block: "play", label: "light", children }];
 }
 
 /** END TURN's key as the page offers it: on a turn that wins, the end of it, with the hand over its limit too (turn.tsx `endOf`). Only that case asks for the forecast. */

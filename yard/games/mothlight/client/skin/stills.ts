@@ -13,7 +13,7 @@ import { makePip } from "./pip.ts";
 import { tint } from "./pen.ts";
 
 const stand = (id: string, art: string, x: number, y: number, size: number, more: Partial<Stand> = {}): Stand => ({ id, art, x, y, size, sx: 1, sy: 1, turn: 0, attack: 0, hit: 0, alpha: 1, act: null, away: 0, sunk: 0, ...more });
-const LIGHTS: Lights = { time: 4, flame: 0, caught: 0, catching: -1, alive: 1, afloat: 0, newest: 1, waiting: 0, cover: 0, beacon: beaconAt(0), dark: 0 };
+const LIGHTS: Lights = { time: 4, flame: 0, caught: 0, catching: -1, alive: 1, afloat: 0, newest: 1, given: -1, waiting: 0, cover: 0, beacon: beaconAt(0), dark: 0 };
 
 const HULL = tint("#0a1a2a");
 /** The night ferry, a long way out with only its own few windows to see by. */
@@ -49,7 +49,7 @@ const STILLS: Readonly<Record<string, Still>> = {
   },
   // What the whole run is for: a beacon lit, and its beam over the water.
   cover: {
-    act: 1, beacons: 0, ground: -1.35, lights: { flame: 7, afloat: 4, beacon: { lamp: 1, beam: 1, fog: 0.35, turn: -1.12 } },
+    act: 1, beacons: 0, ground: -1.35, lights: { flame: 7, afloat: 4, beacon: { lamp: 1, beam: 1, fog: 0.35, turn: -1.12, windows: 1 } },
     stands: [stand("hero", "hero", 2, -0.05, 2.7)],
   },
 };

@@ -619,7 +619,7 @@ The coroner's inquest, County Building · plate `case/night_court`
 
 *A plain card is worth two here, and a clever one gets you shouted at.*
 
-- **Says:** "A card with one symbol counts twice. A card with more counts once. Rooke hits for 6, and 6 more for each different symbol you pitch."
+- **Says:** "A card with one symbol counts twice. A card with more counts once. Rooke hits for 6, and 6 more for each different symbol you spend."
 - **Who:** Counselor Alden Rooke, for the company, 80 (88 on Hard by day 2, 176 from day 9). T1 he swears you in. From T2 the question, by what you pitch: one kind of symbol 12, four kinds 30. Two deputies (27), one on T3, one on T5: 10 each.
 - **Asks:** *What did you see*, lens or book 7, then *Who told you to say that*, lips or boot 6. Beat Rooke.
 - **Pays:** an elite's prize.

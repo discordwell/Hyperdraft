@@ -21,7 +21,7 @@
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
-import type { Body, EatView, FallView, FollowerView, KinView } from "../mechanics/fall/observe.ts";
+import type { Body, EatView, FallView, FollowerView, KinView, PlateNumbers } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
 import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
@@ -114,6 +114,8 @@ export type Outcome = {
   readonly huntEats: number;
   /** Each follower a Beckon strike pulls in front of it in the hunt's turn, whatever she had told it. */
   readonly pulled: readonly number[];
+  /** Who joins her floor by itself before the hunt's turn has ended, and stands then: with the food it cost, or as others sink. */
+  readonly joins: readonly FollowerView[];
   /** Each strike the hunt shows, and what becomes of it. */
   readonly strikes: readonly StrikeAhead[];
   /** Each striker as it strikes, by follower id: its power and toughness with what it eats first, and the parts of its strike. */
@@ -317,6 +319,8 @@ export type InkCard = { readonly card: number; readonly colour?: Colour };
 export type Local = {
   readonly hand: HandHeld | null;
   readonly arms: readonly InkCard[];
+  /** How many of the cards in her arms were given since the last step: each is one press of UNDO, before any step is. */
+  readonly laid: number;
   readonly act: number | null;
   /** The follower picked up by a tap or a key, waiting for its place (the owner, 2026-12-21: a fish is put where it is to act), or null. */
   readonly pick: number | null;
@@ -397,7 +401,10 @@ export type CardHead = {
   readonly words: string;
   readonly cost: ManaCost | null;
   readonly kind: CardKind;
-  readonly body: { readonly power: number; readonly toughness: number } | null;
+  /** As printed, or, for a card in her hand, as it would join now, each number with how it stands to the printed one. */
+  readonly body: ({ readonly power: number; readonly toughness: number } & Partial<PlateNumbers>) | null;
+  /** It costs nothing now, whatever it was printed at: said as 0. */
+  readonly free?: boolean;
 };
 
 /**
@@ -447,6 +454,8 @@ export const ART = {
   relic: (relic: string) => `relic/${relic}`,
   /** An intro screen's picture, as the pack names it: `panel/intro_<n>`, from 1. */
   intro: (n: number) => `panel/intro_${n}`,
+  /** The picture an Unknown opens on, by its piece in the story: `met/a1-net`. */
+  met: (piece: string) => `met/${piece}`,
   /** A fight's place, by depth and the skin's place kind (skin/places.ts `Place`): `bg.blue.fight`, `bg.bottom.ribs`. */
   backdrop: (depth: Depth, place: string) => `bg.${depth}.${place}`,
   /** The run page's slope for an act. */
@@ -553,7 +562,7 @@ export const VALUE = {
    * and the hunter's health after; Maren's health after; the fall after; what each strike of the hunt's turn lands on her.
    */
   strikes: (follower: number) => `f${follower}:strikes`,
-  /** Its power and toughness with what it eats this turn, on its plate where it eats. */
+  /** Its power and toughness as this turn leaves them, beside what they are, where that is another. */
   powerThen: (follower: number) => `f${follower}:then:power`,
   toughnessThen: (follower: number) => `f${follower}:then:toughness`,
   takes: (follower: number) => `f${follower}:takes`,
@@ -615,7 +624,8 @@ export type FightLayout = {
   readonly endTurn: Rect;
   readonly verdict: Rect | null;
   /** The toggle of the numbers' working, in the water's corner. */
-  readonly math: Rect;
+  /** Null on a phone, whose bar holds it (fight.tsx). */
+  readonly math: Rect | null;
 };
 
 // ---- what each file exports (the table every unit codes against) -----------------------------------------------------

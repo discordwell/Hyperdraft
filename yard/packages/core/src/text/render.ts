@@ -573,7 +573,7 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
     case "statusesStay":
       return mod.side === undefined ? "Statuses do not drop." : "Statuses on enemies do not drop.";
     case "arrivals":
-      return mod.first === "never" ? "Nobody new comes in." : `The first to come in come ${mod.first.later === 1 ? "a turn" : `${mod.first.later} turns`} later.`;
+      return mod.first === "never" ? "Nobody new comes in but whoever the case is about." : `The first to come in come ${mod.first.later === 1 ? "a turn" : `${mod.first.later} turns`} later.`;
     case "staysDown":
       return "Whoever goes down stays down.";
     case "symbolTwice":

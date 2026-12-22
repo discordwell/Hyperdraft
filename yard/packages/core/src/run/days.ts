@@ -314,7 +314,7 @@ export function boardAction(sim: Sim, action: Action): void {
       return followLead(sim, action.lead, action.route);
     case "offDuty":
       if (action.what === "rest") return rest(sim);
-      if (action.what === "study") return openStudy(sim, onMap(sim.game) && choosingAt(sim.game, sim.state.run) !== null);
+      if (action.what === "study") return openStudy(sim, onMap(sim.game) && choosingAt(sim.game, sim.state.run) !== null && boardActions(sim.game, sim.state).length > 1);
       return openFence(sim);
     case "walkBeat":
       return walkBeat(sim);

@@ -64,7 +64,7 @@ describe("an offer a player may leave", () => {
     const bot = new LookaheadBot(game, BOT_DEFAULTS, { ...LOOKAHEAD_DEFAULTS, kinds: ["hub"], samples: 2, horizon: 0 });
     const d = bot.decide(observe(game, s), publicModel(game, s));
     expect(d.key.startsWith("mech:")).toBe(false);
-  }, 300_000);
+  });
 });
 
 /**
@@ -122,5 +122,5 @@ describe("one offer that may be left, in a module whose others are to be taken (
     expect(bot.decide(observe(game, s), publicModel(game, s)).key).toBe(RAISE);
     const raised = after(game, s, RAISE);
     expect(bot.decide(observe(game, raised), publicModel(game, raised)).key).not.toBe(CURSE);
-  }, 300_000);
+  });
 });

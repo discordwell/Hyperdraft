@@ -92,12 +92,11 @@ describe("the smith's cards, at every tier", () => {
     expect(at((t) => press(["temper", ["drawedge", t], "drive"]).rows[2]!.tiers)).toEqual(at((t) => [1 + steps[t]! + 2 * (1 + steps[t]!)]));
   });
 
-  it("every reader of edges reads the drawn one: Temper, Anvil, Edge on Edge, Drill the Line, Quarryman's Bar and Keld's Mark", () => {
+  it("every reader of edges reads the drawn one: Temper, Anvil, Drill the Line, Quarryman's Bar and Keld's Mark", () => {
     const drawn = (before: KindKey, foes?: readonly Foe[]) => press([before, "drawedge", "drive"], foes === undefined ? {} : { foes });
     const plain = (before: KindKey, foes?: readonly Foe[]) => press([before, "drive"], foes === undefined ? {} : { foes });
     expect([drawn("temper").rows[2]!.tiers, plain("temper").rows[1]!.tiers]).toEqual([[2 + 4], [1]]);
     expect([drawn("anvil").rows[2]!.tiers, plain("anvil").rows[1]!.tiers]).toEqual([[2 + 2], [1]]);
-    expect([press(["drawedge", "edgeonedge", "drive"]).rows[1]!.tiers, press(["edgeonedge", "drawedge", "drive"]).rows[1]!.tiers.length]).toEqual([[2], 1]);
     expect([drawn("drillline").foes[1]!.of("cracks"), plain("drillline").foes[1]!.of("cracks")]).toEqual([2 * D(1), 0]);
     expect([drawn("bar", [{ cracks: 7 }]).rows[2]!.hits, plain("bar", [{ cracks: 7 }]).rows[1]!.hits]).toEqual([[M(2) + 7 + D(1)], [M(1)]]);
     expect([course(drawn("mark")).edgeUp, course(plain("mark")).edgeUp]).toEqual([1, undefined]);

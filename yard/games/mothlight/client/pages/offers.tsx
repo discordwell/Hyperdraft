@@ -69,11 +69,13 @@ export function fitCards(n: number, room: { readonly w: number; readonly h: numb
 /** The width of each side of a phone's page: three cards stand between them on the narrowest (skin/phone.ts). */
 export const PHONE_SIDE = 118;
 
-/** The room a page's middle has (skin/pages.ts lays it out): `sides` for a page with something standing at each side, `lines` under its head. */
-export function roomOf(box: Box, sides: boolean, lines = 0): { readonly w: number; readonly h: number } {
+/**
+ * The room a page's middle has (skin/pages.ts lays it out): `sides` for a page with something standing at each side,
+ * `strip` where a phone's head stands in the strip over it, as it does on a page full of cards (skin/phone.ts).
+ */
+export function roomOf(box: Box, sides: boolean, strip = !sides): { readonly w: number; readonly h: number } {
   const u = unitOf(box);
-  // A phone's page full of cards has its head in the strip over it (skin/phone.ts).
-  const head = box.form === "phone" && !sides ? 6 : Math.max(8, 34 * u) + Math.max(21, 40 * u) * 1.15 + lines * Math.max(18, 32 * u);
+  const head = box.form === "phone" && strip ? 6 : Math.max(8, 34 * u) + Math.max(21, 40 * u) * 1.15;
   const foot = Math.max(52, 88 * u);
   return { w: box.size.w - 2 * (sides ? (box.form === "phone" ? PHONE_SIDE : Math.max(124, 272 * u)) : Math.max(12, 40 * u)), h: box.size.h - barOf(box) - head - foot - Math.max(12, 34 * u) };
 }
@@ -140,15 +142,18 @@ export function Face(props: FaceAt) {
 export function Reward(props: PageProps) {
   const o = pageObs(props.model);
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
-  if (o !== null && choice !== null && choice.choice !== "card") return <Things {...props} choice={choice} />;
+  if (o !== null && choice !== null && choice.choice !== "card" && choice.choice !== "thing") return <Things {...props} choice={choice} />;
   const { legal } = props.model;
   const cards = choice?.choice === "card" ? choice.options : [];
   const skip = legal.filter((l) => l.action.t !== "takeCard" && l.action.t !== "takeRelic" && l.action.t !== "travel");
   const phone = props.box.form === "phone";
+  // Regression (750 by 340, 2026-12-22): the cards stood taller than their room, and the last line of each faded over Skip.
+  const strip = phone && roomOf(props.box, true).h < FACE.phone.h;
   return (
     <Shore
       {...props}
       region="reward"
+      strip={strip}
       {...(cards.length > 0 ? { head: "Add a card to your deck" } : {})}
       left={o === null ? null : <LanternStand o={o} told />}
       right={<Paid model={props.model} />}
@@ -158,7 +163,7 @@ export function Reward(props: PageProps) {
         </OnButton>
       ))}
     >
-      <Deal zone="reward" fit={fitCards(Math.max(1, cards.length), roomOf(props.box, true), unitOf(props.box), phone)} cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))} />
+      <Deal zone="reward" fit={fitCards(Math.max(1, cards.length), roomOf(props.box, true, strip), unitOf(props.box), phone)} cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))} />
     </Shore>
   );
 }
@@ -221,7 +226,7 @@ function Things(props: PageProps & { readonly choice: Choice }) {
               {lanterns ? "Go without" : "Leave it"}
             </OnButton>
           ))}
-          {taken !== null && <OnButton k={taken} moveOn="take" warm>{lanterns ? "Carry it" : "Take it"}</OnButton>}
+          {taken !== null && <span data-at-once="" style={{ display: "contents" }}><OnButton k={taken} moveOn="take" warm>{lanterns ? "Carry it" : "Take it"}</OnButton></span>}
         </>
       }
     >

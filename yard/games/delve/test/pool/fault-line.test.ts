@@ -11,7 +11,7 @@ import { kindId } from "../../mechanics/course/kinds.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { courseIn, deckOf, edit, flat, raise, read, work } from "../helpers/course-fixture.ts";
 import type { FoePut, Row } from "../helpers/foe-fight.ts";
-import { asShown, foeFight } from "../helpers/foe-fight.ts";
+import { asShown, foeFight, nextTurn } from "../helpers/foe-fight.ts";
 
 type Held = Record<string, number>;
 const cracksOf = (s: GameState): number[] => read(s, game).enc.enemies.map((e) => (e.statuses as Held)["cracks"] ?? 0);
@@ -52,6 +52,18 @@ describe("Fault Line: a foe its own Cracks fell as its turn starts", () => {
     const t = asShown(fight([{ ...WATCH, hp: 6 }, WATCH], [null], cracked(6)));
     expect([cracksOf(t.next), hpOf(t.next)]).toEqual([[0], [40]]);
   });
+});
+
+// 2026-12-22: on its block it cost a block for the whole fight, and a deck did worse with it than without.
+it("Fault Line leaves its block after the Work it is laid in, and passes the Cracks on from beside the course", () => {
+  const f = fight([{ ...WATCH, hp: 6 }, WATCH], ["faultline"], () => undefined);
+  const laid = asShown(f);
+  // It gave each 5 as it was laid, which bit both; the first has 1 left.
+  expect([courseIn(laid.next, game).built.map((b) => b.at), cracksOf(laid.next), hpOf(laid.next)]).toEqual([[-1], [5, 5], [1, 35]]);
+  const on = nextTurn(f, laid.next, ["brace"]);
+  expect(on.payload).toMatch(/@0$/);
+  const t = asShown(on);
+  expect([cracksOf(t.next), hpOf(t.next)]).toEqual([[10], [25]]);
 });
 
 describe("Fault Line: with no other foe standing", () => {

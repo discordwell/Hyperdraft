@@ -111,7 +111,7 @@ describe("a foe whose hits pass walls", () => {
       sweep.hardEffect = was!;
     }
     expect(of("hard", "delve_wolf")).toEqual([]);
-    expect(of("hard", foe("The King")).map((x) => [x.name, x.whole])).toEqual([["Great Blow", false], ["Stand in the Dark", true]]);
+    expect(of("hard", foe("The King")).map((x) => [x.name, x.whole])).toEqual([["Stand in the Dark", true], ["Great Blow", false]]);
   });
 
   it("on the meadow's dark says such a hit passes Guard too, and in the light that Guard takes it first", () => {

@@ -19,6 +19,7 @@ import { blessingsOf } from "../mechanics/debt/blessings.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { armOf, debtRunOf } from "../mechanics/state.ts";
 import type { Arm, DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import { FOE_EV } from "../mechanics/line/foes.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took, UpgradesOf } from "./shape.tsx";
 import { mechOf, planHides, readEnd } from "./shape.tsx";
@@ -26,8 +27,8 @@ import { faceOf, viewOfFace } from "./table.tsx";
 
 /** What one end's step did. */
 type Read = {
-  /** By foe, in the order the step first touched its health: what it is down, and whether it fell. */
-  readonly foes: Map<number, { down: number; falls: boolean; healed: number }>;
+  /** By foe, in the order the step first touched its health: what it is down, whether it fell, and the health it got back up with. */
+  readonly foes: Map<number, { down: number; falls: boolean; healed: number; up: number }>;
   /** Her health and coin, as the step moved them (negative: taken). */
   hers: number;
   coin: number;
@@ -41,7 +42,7 @@ type Read = {
 };
 
 const foeAt = (r: Read, uid: number) => {
-  const at = r.foes.get(uid) ?? { down: 0, falls: false, healed: 0 };
+  const at = r.foes.get(uid) ?? { down: 0, falls: false, healed: 0, up: 0 };
   r.foes.set(uid, at);
   return at;
 };
@@ -64,10 +65,14 @@ function readEvent(r: Read, e: GameEvent): void {
     case "defeated":
       if (e.how !== "fled") foeAt(r, e.enemy).falls = true;
       return;
+    case "arrived":
+      if (r.foes.get(e.enemy)?.falls === true) foeAt(r, e.enemy).up = e.hp;
+      return;
     case "mech":
       if (e.by !== LINE) return;
       if (e.ev === LINE_EV.ultimate && KINDS[e.n] !== undefined) r.ultimates.add(KINDS[e.n]!);
       else if (e.ev === LINE_EV.grip) r.grip += 1;
+      else if (e.ev === FOE_EV.torn) r.grip += e.n;
       else if (e.ev === LINE_EV.wipedOut) r.wipeOut = true;
       else if (e.ev === LINE_EV.held) r.held = e.n;
       else if (e.ev === LINE_EV.heldLanded) r.held = 0;
@@ -111,7 +116,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
   const done = step(g, state, l.action);
   if (!done.ok) throw new Error(`turn.tsx: the engine refused ${l.key}, which it lists as legal`);
   const r = readStep(done.events);
-  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(f.healed > 0 ? { healed: f.healed } : {}) }] : []));
+  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(f.healed > 0 ? { healed: f.healed } : {}), ...(f.up > 0 ? { up: f.up } : {}) }] : []));
   const known = { takes: Math.max(0, -r.hers), coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held };
   const line = mech?.line ?? null;
   const land = end.t === "land" ? (line?.lands.find((x) => x.foe === end.foe) ?? null) : null;
@@ -143,7 +148,6 @@ function foeName(obs: Observation, uid: number): string {
 function noRideOf(g: Game, state: GameState, obs: Observation): string | null {
   const line = mechOf(obs)?.line;
   if (line === undefined) return null;
-  if (line.marks.grabbedBy !== null) return `${foeName(obs, line.marks.grabbedBy)} has you Grabbed: land on him to get free.`;
   if (line.marks.whistled) return "You are Whistled: you can't ride on this turn.";
   return payloadsOf(g).problem(encSim({ game: g, state, log: createLog(false) }), "ride");
 }

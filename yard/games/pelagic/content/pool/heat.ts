@@ -1,7 +1,7 @@
 // Heat's cards: food burned, followers spent, and blows in the middle of the turn.
 
 import type { Cards } from "./form.ts";
-import { anyOf, cost, follower, one, trick } from "./form.ts";
+import { anyOf, cost, follower, one, some, trick } from "./form.ts";
 
 export const HEAT: Cards = {
   // ---- common ----------------------------------------------------------------------------------------------------
@@ -136,13 +136,13 @@ export const HEAT: Cards = {
     name: "Jet", rarity: "common", step: 3, builds: ["ink", "vent"],
     cost: cost(1, "heat"),
     plain: {
-      text: "3 damage to a foe. If you Vented this turn, it comes back to your hand.",
-      rule: ["cast: hit(aim,3); comeback(vented>0)"],
+      text: "4 damage to a foe. If you Vented this turn, it comes back to your hand.",
+      rule: ["cast: hit(aim,4); comeback(vented>0)"],
       ask: one("foe"),
     },
     practised: {
-      text: "3 damage to a foe, and 1 more for each time you have played it this fight. If you Vented this turn, it comes back to your hand.",
-      rule: ["cast: hit(aim,3+played); comeback(vented>0)"],
+      text: "4 damage to a foe, and 1 more for each time you have played it this fight. If you Vented this turn, it comes back to your hand.",
+      rule: ["cast: hit(aim,4+played); comeback(vented>0)"],
       ask: one("foe"),
     },
   }),
@@ -367,13 +367,13 @@ export const HEAT: Cards = {
     name: "Old Seep Worm", animal: "old seep worm", rarity: "rare", step: 5, builds: ["vent", "ink"],
     cost: cost(1, "heat"), body: [0, 3],
     plain: {
-      text: "Act: gain 1 Heat mana for each turn it has stood.",
-      rule: ['act: mana(stood,"heat")'],
+      text: "Act: gain 2 Heat mana for each turn it has stood.",
+      rule: ['act: mana(2*stood,"heat")'],
       act: "gain mana",
     },
     practised: {
-      text: "Act: gain 1 mana of any colour for each turn it has stood.",
-      rule: ["act: mana(stood)"],
+      text: "Act: gain 2 mana of any colour for each turn it has stood.",
+      rule: ["act: mana(2*stood)"],
       act: "gain mana",
     },
     fact: "Grows a hand's width in ten years. The oldest are 250.",
@@ -383,11 +383,11 @@ export const HEAT: Cards = {
     name: "Pearl Octopus", animal: "pearl octopus", rarity: "rare", step: 5, builds: ["vent", "bones", "gulp"],
     cost: cost(2, "heat"), body: [1, 4],
     plain: {
-      text: "The first time you Vent each turn, all that your followers do as a turn starts or ends happens now.",
+      text: "The first time you Vent each turn, all that your followers and the tricks in your arms do as a turn starts or ends happens now.",
       rule: ["vents once: allnow(1)"],
     },
     practised: {
-      text: "The first time you Vent each turn, all that your followers do as a turn starts or ends happens now, twice.",
+      text: "The first time you Vent each turn, all that your followers and the tricks in your arms do as a turn starts or ends happens now, twice.",
       rule: ["vents once: allnow(2)"],
     },
     fact: "Nests in warm springs, where its eggs hatch in two years and not in eight.",
@@ -397,27 +397,27 @@ export const HEAT: Cards = {
     name: "Black Smoker", rarity: "rare", step: 5, builds: ["vent"],
     cost: cost(2, "heat"),
     plain: {
-      text: "For the rest of the fight, each food you Vent deals 1 more than the one before it this turn.",
-      rule: ["keep: smoker=1"],
+      text: "For the rest of the fight, each food you Vent deals 1 more for each food you Vented before it this turn.",
+      rule: ["keep: smoker=burned"],
     },
     practised: {
-      text: "For the rest of the fight, each food you Vent deals 1 more than the one before it this fight.",
-      rule: ["keep: smoker=2"],
+      text: "For the rest of the fight, each food you Vent deals 1 more for each food you Vented before it this fight.",
+      rule: ["keep: smoker=burnedfight"],
     },
   }),
 
   "elephant-seal": follower({
     name: "Elephant Seal", animal: "elephant seal", rarity: "rare", step: 5, builds: ["gulp", "vent", "ink"],
-    cost: cost(3, "heat"), body: [4, 5],
+    cost: cost(3, "heat"), body: [4, 5], keywords: ["Quick"],
     plain: {
-      text: "Act: it loses what it has grown. Gain 1 mana of any colour for each.",
-      rule: ["act: k=gr(me); ungrow(me); mana(k)"],
-      act: "trade growth",
+      text: "Quick. Act: gain 1 mana of any colour for each it has grown.",
+      rule: ["act: mana(gr(me))"],
+      act: "gain mana",
     },
     practised: {
-      text: "Act: all followers lose what they have grown. Gain 1 mana of any colour for each.",
-      rule: ["act: mana(ungrow_all())"],
-      act: "trade growth",
+      text: "Quick. Act: gain 1 mana of any colour for each your followers have grown.",
+      rule: ["act: mana(allgrown)"],
+      act: "gain mana",
     },
     fact: "Dives two kilometres down, again and again, for months.",
   }),
@@ -428,12 +428,12 @@ export const HEAT: Cards = {
     plain: {
       text: "Sink any number of your sources. For each, the hunter takes 3.",
       rule: ["cast: hit(hunter,3*sinksources(picked))"],
-      ask: anyOf("sources"),
+      ask: some("sources", 1, "any"),
     },
     practised: {
       text: "Sink any number of your sources. For each, the hunter takes 3. Then lay them all again.",
       rule: ["cast: k=sinksources(picked); hit(hunter,3*k); relay(k)"],
-      ask: anyOf("sources"),
+      ask: some("sources", 1, "any"),
     },
   }),
 };

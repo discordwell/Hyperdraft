@@ -111,7 +111,7 @@ describe("what a play puts on the bar", () => {
     playAll(fixture, s, ["three_sixty", "smith"]);
     const line = lineState(fixture, s);
     expect(line.bar, "the 360 puts two; Smith is the turn's second spin trick, so its spin brings a third").toEqual(bar({ spin: 4, grind: 1 }));
-    expect(read(fixture, s).enc.player.block, "Smith's 3; Organ Trucks 2 a grind; Brass Kicktail 2 a spin").toBe(3 + 2 * 1 + 2 * 4);
+    expect(read(fixture, s).enc.player.block, "Smith's 3; Organ Trucks' a grind; Brass Kicktail's a spin").toBe(3 + LINE_TUNING.parts.organTrucks + LINE_TUNING.parts.brassKicktail * 4);
   });
 
   it("Again, awake: the first trick each turn puts its symbols twice; asleep it does nothing", () => {
@@ -161,9 +161,9 @@ describe("decay", () => {
     expect(decayed({ grind: 1, flip: 3 }), "flips go no other way").toEqual({ takes: emptyBar(), flipsSpent: 1 });
   });
 
-  it("each flip saves one more at a flip spot, with Folded Deck and with Afterglow awake", () => {
+  it("each flip saves one more at a flip spot and with Afterglow awake, and with the Folded Deck nothing goes and no flip is spent", () => {
     expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp)).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 1 });
-    expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp, { parts: ["folded_deck"] })).toEqual({ takes: emptyBar(), flipsSpent: 1 });
+    expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.ramp, { parts: ["folded_deck"] })).toEqual({ takes: emptyBar(), flipsSpent: 0 });
     expect(decayed({ spin: 1, grind: 1, hands: 1, flip: 1 }, FX.rail, { debt: holding(["afterglow"]) })).toEqual({ takes: bar({ hands: 1 }), flipsSpent: 1 });
   });
 
