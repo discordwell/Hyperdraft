@@ -80,3 +80,11 @@ test('whom she comes down on is told even on the turn she is lost', () => { // 2
   const s = { ...board([['toll', 11, 6, 2, { held: 2, aims: 1 }], ['freighter', 1, 8, 2]]), lights: 1 }, crushed = (q) => rules.step(q, 'end').events.filter((e) => e.why === 'crushed').length
   assert.equal(rules.over(rules.step(s, 'end').state), 'lost'); assert.equal(crushed(s), 0); assert.equal(crushed(rules.afloat(s)), 1)
 })
+
+test('a Chain Ferry that runs beside her lays its chain anew and comes to hit her', () => { // 22 December: it could never hit her from there, and such fights went on for ever
+  for (const [x, y] of [[6, 0], [6, 12]]) {
+    let s = board([['ferry', x, y, 0]], { orders: 2 }); const lights = s.lights
+    for (let i = 0; i < 12 && s.lights === lights; i++) s = rules.step(s, 'end').state
+    assert.ok(s.lights < lights, `a ferry at ${x},${y} never hits her`)
+  }
+})
