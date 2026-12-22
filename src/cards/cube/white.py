@@ -1,7 +1,7 @@
 """White: creatures that arrive and arrive again, small teams that attack together, life gained."""
 from src.cards.cube.kit import *  # noqa: F403
 from src.cards.cube.kit import ANYTIME, TRICK, _creature
-from src.engine.draft_core import destroy, leave
+from src.engine.draft_core import destroy, gain_life, leave
 
 
 rule("Thraben Inspector", etb(tokens("Clue")))
@@ -102,7 +102,6 @@ def _condemn(c):
     o, n = c.g.obj[c.t()], seen(c.g, c.t()).t
     seat = o.ctl
     leave(c.g, o.id, "lib", bottom=True, why="tuck")
-    from src.engine.draft_core import gain_life
     gain_life(c.g, seat, n)
 
 
@@ -110,14 +109,6 @@ rule("Condemn", **spell(_condemn, aim(lambda g, s, src, o: o.id in g.att, "Targe
 rule("Ephemerate", **spell(lambda c: c.blink(c.t()), MINE, stops=TRICK))
 
 
-def _willing(c):
-    if c.t() is not None:
-        colour = c.choose([("colour", x) for x in "WUBRG"], "Protection from which colour?")[1]
-        c.pump(c.t(), 0, 0, f"protection from {colour}")
-    c.scry(1)
-
-
-rule("Gods Willing", **spell(_willing, MINE, stops=TRICK))
 rule("Journey to Nowhere", etb(hold, CREATURE))
 rule("Raise the Alarm", **spell(tokens("Soldier", 2), stops="attack end"))
 rule("Valorous Stance", stops=frozenset(ANYTIME.split()), modes=(
@@ -143,3 +134,39 @@ def _fumigate(c):
 
 
 rule("Fumigate", **spell(_fumigate))
+rule("Seeker of the Way", noncreature(lambda c: c.pump(c.me if c.src else None, 0, 0, "lifelink")))
+rule("Attended Knight", etb(tokens("Soldier")))
+rule("Wall of Omens", etb(draws(1)))
+rule("Luminarch Aspirant", my("combat", lambda c: c.put(c.t()), MINE))
+
+
+def _swords(c):
+    n, seat = seen(c.g, c.t()).p, c.g.obj[c.t()].ctl
+    c.exile(c.t())
+    gain_life(c.g, seat, n)
+
+
+rule("Swords to Plowshares", **spell(_swords, CREATURE, stops=ANYTIME))
+rule("Sunlance", **spell(lambda c: c.hurt(c.t(), 3), aim(lambda g, s, src, o: is_creature(o) and "W" not in o.card.colors,
+                                                        "Target nonwhite creature")))
+
+
+def _fabricate(c):
+    grow = ("mode", "Two +1/+1 counters")
+    if c.src is not None and c.choose((grow, ("mode", "Two Servos")), "Fabricate 2") == grow:
+        c.put(c.me, 2)
+    else:
+        c.token("Servo", 2)
+
+
+rule("Angel of Invention", etb(_fabricate), stat=(team(1, 1, others=True),))
+
+
+def _skies(c):
+    c.token("Bird")
+    kinds = {o.card.name: o.id for o in creatures(c.g, c.ctl) if o.token}
+    c.token(c.g.obj[c.pick(kinds.values(), "Populate: one more of")].card.name)
+
+
+rule("Eyes in the Skies", **spell(_skies, stops="attack end"))
+rule("Lone Missionary", etb(lambda c: c.gain(4)))

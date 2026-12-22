@@ -123,6 +123,8 @@ def value(paths: list[str]) -> None:
                         continue
                     held = 0
                     for name in hand:
+                        if name not in CARDS:
+                            continue
                         if CARDS[name].land:
                             held += 1
                             add(features, "hand land 1" if held <= 2 else "hand land 3", sign)

@@ -7,12 +7,12 @@ import re
 from pathlib import Path
 
 from src.engine.draft_core import (
-    BASIC, CARDS, COLORS, FREE, Act, Card, Cost, Ctx, Mode, Spec, Trigger, creatures, enter, is_creature, is_spellcard,
+    BASIC, CARDS, COLORS, FREE, Act, Card, Cost, Ctx, Mode, Spec, Trigger, creatures, emit, enter, is_creature, is_spellcard,
     leave, mine, on_bf, seen, set_tapped)
 from src.cards.cube.kit import MINE, RULES, attacks, sac_self
 
 WORDS = ("flying", "reach", "first strike", "double strike", "deathtouch", "lifelink", "trample", "vigilance", "haste",
-         "flash", "menace", "hexproof", "indestructible", "shadow", "defender", "prowess", "evolve", "undying",
+         "flash", "menace", "indestructible", "shadow", "defender", "prowess", "evolve", "undying",
          "mentor", "changeling", "delve", "cascade", "rebound", "battle cry")
 PRINTED = Path(__file__).with_name("cards.json")
 
@@ -36,6 +36,7 @@ def _evolve(c: Ctx) -> None:
     new, old = seen(c.g, c.ev["id"]), seen(c.g, c.me)
     if c.g.obj[c.ev["id"]].zone != "bf" or new.p > old.p or new.t > old.t:
         c.put(c.me)
+        emit(c.g, "evolved", {"id": c.me})
 
 
 def _battle_cry(c: Ctx) -> None:
@@ -96,7 +97,8 @@ def _ninjutsu(cost: str) -> Act:
         if c.g.obj[c.me].zone == "hand":
             c.enter(c.me, tapped=True, attacking=True)
     return Act(cost, swap, zone="hand", specs=(unblocked,), stops="blocks", label="Ninjutsu", swap=True,
-               can=lambda g, me, seat: g.active == seat and g.step == "blocked")
+               can=lambda g, me, seat: g.active == seat and g.step == "blocked",
+               less=lambda g, seat: sum(1 for o in mine(g, seat) if o.card.makes == "ninjutsu-1"))
 
 
 def _cycle(c: Ctx) -> None:
@@ -125,8 +127,14 @@ def build(printed: dict) -> Card:
         kw.add("too big for power 2")
     elif "creature can't block and can't be blocked" in plain:
         kw |= {"cannot block", "unblockable"}
+    elif "This creature can't be blocked." in plain:
+        kw.add("unblockable")
     elif "This creature can't block." in plain:
         kw.add("cannot block")
+    if "can't be blocked by Walls" in plain:
+        kw.add("past walls")
+    if "This creature attacks each combat if able." in plain:
+        kw.add("must attack")
     on: dict[str, tuple[Trigger, ...]] = {}
     for trig in [*rules.pop("on", ()), *(WORD_TRIGGERS[w] for w in WORDS if w in kw and w in WORD_TRIGGERS)]:
         on[trig.event] = on.get(trig.event, ()) + (trig,)
@@ -141,7 +149,6 @@ def build(printed: dict) -> Card:
     crew = re.search(r"^Crew (\d+)", plain, re.M)
     if crew:
         acts.append(_crew(int(crew.group(1))))
-    ward = re.search(r"^Ward \{(\d+)\}", plain, re.M)
     subtypes = frozenset(subs.split())
     if "Aura" in subtypes and "aura" not in rules:
         from src.cards.cube.kit import CREATURE
@@ -153,7 +160,7 @@ def build(printed: dict) -> Card:
         name, cost=cost, mv=cost.value, colors=rules.pop("colors", frozenset(printed["colors"])), types=types, subs=subtypes,
         supers=frozenset(w for w in kind.split() if w in ("Legendary", "Basic")), p=number["power"], t=number["toughness"],
         kw=frozenset(kw), text=text, rarity=printed["rarity"], picture=printed["picture"], artist=printed["artist"],
-        token="Token" in kind.split(), on=on, acts=tuple(acts), taps=taps, ward=int(ward.group(1)) if ward else 0,
+        token="Token" in kind.split(), on=on, acts=tuple(acts), taps=taps,
         flashback=_cost(plain, "Flashback"), evoke=_cost(plain, "Evoke"),
         kicker=_cost(plain, "Kicker") or (FREE if "kick_pay" in rules else None),
         delve="delve" in kw, cascade="cascade" in kw, rebound="rebound" in kw or None,

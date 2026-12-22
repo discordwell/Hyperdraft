@@ -9,29 +9,27 @@ from typing import Iterable, Optional
 from src.ai.draft.value import life_value, permanent_value
 from src.engine import draft_core as D
 
-FLY, REACH, FIRST, DOUBLE, DEATH, TRAMPLE, LINK, MENACE, SAFE, SHADOW, FREE, BIG, WATCH = (1 << n for n in range(13))
+FLY, REACH, FIRST, DOUBLE, DEATH, TRAMPLE, LINK, MENACE, SAFE, SHADOW, FREE, BIG, WATCH, PAST, WALL = (1 << n for n in range(15))
 _BITS = {"flying": FLY, "reach": REACH, "first strike": FIRST, "double strike": DOUBLE, "deathtouch": DEATH,
          "trample": TRAMPLE, "lifelink": LINK, "menace": MENACE, "indestructible": SAFE, "shadow": SHADOW,
-         "unblockable": FREE, "too big for power 2": BIG, "vigilance": WATCH}
+         "unblockable": FREE, "too big for power 2": BIG, "vigilance": WATCH, "past walls": PAST}
 
 
 class Unit:
-    __slots__ = ("id", "p", "t", "f", "worth", "pro", "colors")
+    __slots__ = ("id", "p", "t", "f", "worth")
 
     def __init__(self, g: D.Game, o: D.Obj, v: D.Seen):
         self.id, self.p, self.t = o.id, max(v.p, 0), v.t - o.dmg
         self.f = 0
-        self.pro = ()
         for w in v.kw:
             bit = _BITS.get(w)
             if bit is not None:
                 self.f |= bit
-            elif w.startswith("protection"):
-                self.pro += (w[-1],)
         if o.regen:
             self.f |= SAFE
+        if "Wall" in o.card.subs:
+            self.f |= WALL
         self.worth = permanent_value(g, o, v)
-        self.colors = o.card.colors
 
 
 def units(g: D.Game, ids: Iterable[str]) -> list[Unit]:
@@ -43,7 +41,7 @@ def may_block(b: Unit, a: Unit) -> bool:
     f = a.f
     if f & FREE or (f & FLY and not b.f & (FLY | REACH)) or (f & SHADOW) != (b.f & SHADOW) or (f & BIG and b.p <= 2):
         return False
-    return not (a.pro and any(c in b.colors for c in a.pro))
+    return not (f & PAST and b.f & WALL)
 
 
 def fight(a: Unit, bs: tuple[Unit, ...]) -> tuple[int, bool, tuple[Unit, ...], int]:

@@ -1,5 +1,5 @@
 """Two colours: each pair's three cards say what the pair is for."""
-from src.cards.cube.blue import adapt, look_for, may_draw
+from src.cards.cube.blue import adapt, may_draw
 from src.cards.cube.kit import *  # noqa: F403
 from src.cards.cube.kit import ANYTIME, TRICK, _creature
 from src.cards.cube.red import burn
@@ -121,8 +121,6 @@ rule("Electrolyze", stops=frozenset(ANYTIME.split()), modes=(
     Mode(_electrolyze, (ANY,), label="2 damage"), Mode(_electrolyze, (SPARK, SPARK), True, label="1 and 1")))
 # black green: the graveyard
 rule("Rhizome Lurcher", enters=lambda g, o, x: in_grave(g, o.ctl, _creature_card))
-rule("Grisly Salvage", **spell(look_for(5, lambda card: card.creature or card.land, "Take a creature or land", "grave"),
-                               stops="end"))
 
 
 def _izoni(c):
@@ -181,3 +179,59 @@ rule("Zegana, Utopian Speaker", Trigger("enters", lambda g, me, e: e["id"] == me
     o.plus and o.id != me.id for o in creatures(g, me.ctl)), draws(1)),
      acts=(Act("{4}{G}{U}", adapt(4), can=lambda g, me, seat: not me.plus, stops="end", label="Adapt 4"),),
      stat=(team(0, 0, "trample", ok=lambda o: o.plus > 0),))
+
+
+# the fourth card of each pair
+def _reflect(c):
+    if c.t() is not None:
+        was = c.g.obj[c.t()]
+        c.bounce(c.t())
+        c.g.barred += ((was.card.name, was.owner, c.g.turn + (2 if c.g.active == c.ctl else 1)),)
+
+
+rule("Reflector Mage", etb(_reflect, THEIRS))
+rule("Silver-Fur Master", makes="ninjutsu-1", stat=(team(1, 1, others=True, ok=lambda o: named(o, "Ninja") or named(o, "Rogue")),))
+
+
+def _blightning(c):
+    if c.t() is not None:
+        c.hurt(c.t(), 3)
+        c.discard(2, seat_of(c.t()))
+
+
+rule("Blightning", **spell(_blightning, PLAYER))
+
+
+def _ambush(c):
+    c.put(c.t(0))
+    if c.t(0) is not None and c.t(1) is not None:
+        v = seen(c.g, c.t(0))
+        hurt(c.g, c.g.obj[c.t(0)], v.kw, c.t(1), v.p)
+
+
+rule("Domri's Ambush", **spell(_ambush, MINE, THEIRS))
+rule("Conclave Mentor", dies(lambda c: c.gain(c.ev["p"])), makes="counter+1")
+
+
+def _celebrate(c):
+    c.lose(1)
+    c.gain(1)
+
+
+rule("Cruel Celebrant", Trigger("dies", lambda g, me, e: e["ctl"] == me.ctl, _celebrate))
+rule("Sprite Dragon", noncreature(lambda c: c.put(c.me if c.src else None)))
+rule("Putrefy", **spell(lambda c: c.destroy(c.t(), regenerate=False), aim(
+    lambda g, s, src, o: is_creature(o) or "Artifact" in o.card.types, "Target artifact or creature"), stops=ANYTIME))
+
+
+def _spores(c):
+    c.mill(3)
+    lands = [i for i in c.g.grave[c.ctl] if c.g.obj[i].card.land]
+    one = c.pick(lands, "A land goes on top of your library", optional=True) if lands else None
+    if one is not None:
+        put_card(c.g, one, "lib")
+
+
+rule("Glowspore Shaman", etb(_spores))
+rule("Skyknight Legionnaire")
+rule("Master Biomancer", makes="strong young")

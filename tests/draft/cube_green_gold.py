@@ -24,7 +24,7 @@ def _():
 
 @card("Satyr Wayfinder")
 def _():
-    s = Scene(hand=["Satyr Wayfinder"], library=["Island", "Opt", "Grave Titan", "Soul Warden"], colours="G")
+    s = Scene(hand=["Satyr Wayfinder"], library=["Island", "Lightning Bolt", "Grave Titan", "Soul Warden"], colours="G")
     s.cast("Satyr Wayfinder").pick("Island")
     assert s.names("hand") == ["Island"] and len(s.names("grave")) == 3
 
@@ -36,9 +36,9 @@ def _():
 
 @card("Scavenging Ooze")
 def _():
-    s = Scene(mine=["Scavenging Ooze"], their_grave=["Grave Titan", "Opt"], colours="G").use("Scavenging Ooze", "Grave Titan")
+    s = Scene(mine=["Scavenging Ooze"], their_grave=["Grave Titan", "Lightning Bolt"], colours="G").use("Scavenging Ooze", "Grave Titan")
     assert s.size("Scavenging Ooze") == (3, 3) and s.life[0] == 21 and s.zone("Grave Titan") == "exile"
-    s.use("Scavenging Ooze", "Opt")
+    s.use("Scavenging Ooze", "Lightning Bolt")
     assert s.size("Scavenging Ooze") == (3, 3)
 
 
@@ -51,8 +51,8 @@ def _():
 
 @card("Eternal Witness")
 def _():
-    s = Scene(hand=["Eternal Witness"], grave=["Opt", "Island"], colours="G").cast("Eternal Witness").pick("Opt")
-    assert s.names("hand") == ["Opt"]
+    s = Scene(hand=["Eternal Witness"], grave=["Lightning Bolt", "Island"], colours="G").cast("Eternal Witness").pick("Lightning Bolt")
+    assert s.names("hand") == ["Lightning Bolt"]
 
 
 @card("Reclamation Sage")
@@ -71,7 +71,7 @@ def _():
 
 @card("Splinterfright")
 def _():
-    s = Scene(mine=["Splinterfright"], grave=["Soul Warden", "Opt", "Grave Titan"])
+    s = Scene(mine=["Splinterfright"], grave=["Soul Warden", "Lightning Bolt", "Grave Titan"])
     assert s.size("Splinterfright") == (2, 2)
     n = len(s.names("lib"))
     s.end().end()
@@ -104,13 +104,13 @@ def _():
 
 @card("Kessig Cagebreakers")
 def _():
-    s = Scene(mine=["Kessig Cagebreakers"], grave=["Soul Warden", "Grave Titan", "Opt"]).attack("Kessig Cagebreakers")
+    s = Scene(mine=["Kessig Cagebreakers"], grave=["Soul Warden", "Grave Titan", "Lightning Bolt"]).attack("Kessig Cagebreakers")
     assert s.count("Wolf") == 2 and s.life[1] == 13
 
 
 @card("Thragtusk")
 def _():
-    s = Scene(hand=["Thragtusk", "Essence Flux"], colours="GU").cast("Thragtusk").cast("Essence Flux", "Thragtusk")
+    s = Scene(hand=["Thragtusk", "Ephemerate"], colours="GW").cast("Thragtusk").cast("Ephemerate", "Thragtusk")
     assert s.life[0] == 30 and s.count("Beast") == 1 and s.count("Thragtusk") == 1
 
 
@@ -142,23 +142,11 @@ def _():
     assert s.zone("Llanowar Elves") == "grave" and s.life[1] == 16 and not s.obj("Charging Monstrosaur").dmg
 
 
-@card("Blossoming Defense")
-def _():
-    s = Scene(hand=["Blossoming Defense"], mine=["Soul Warden"], colours="G").cast("Blossoming Defense", "Soul Warden")
-    assert s.size("Soul Warden") == (3, 3) and s.has("Soul Warden", "hexproof")
-
-
 @card("Travel Preparations")
 def _():
     s = Scene(hand=["Travel Preparations"], mine=["Soul Warden", "Llanowar Elves"], colours="GW")
     s.cast("Travel Preparations", "Soul Warden", "Llanowar Elves").cast("Travel Preparations", "Soul Warden", None, how="flashback")
     assert s.size("Soul Warden") == (3, 3) and s.size("Llanowar Elves") == (2, 2)
-
-
-@card("Cultivate")
-def _():
-    s = Scene(hand=["Cultivate"], library=["Forest", "Island"], colours="G", lands=3).cast("Cultivate").pick("Forest", "Island")
-    assert s.count("Forest") == 4 and s.names("hand") == ["Island"]
 
 
 @card("Overrun")
@@ -321,7 +309,7 @@ def _():
 
 @card("Crackling Drake")
 def _():
-    s = Scene(hand=["Crackling Drake"], grave=["Opt", "Fling", "Island"], colours="UR").cast("Crackling Drake")
+    s = Scene(hand=["Crackling Drake"], grave=["Lightning Bolt", "Fling", "Island"], colours="UR").cast("Crackling Drake")
     assert s.size("Crackling Drake") == (2, 4) and s.names("hand") == ["Plains"]
 
 
@@ -342,22 +330,15 @@ def _():
 
 @card("Rhizome Lurcher")
 def _():
-    s = Scene(hand=["Rhizome Lurcher"], grave=["Soul Warden", "Grave Titan", "Opt"], colours="BG").cast("Rhizome Lurcher")
+    s = Scene(hand=["Rhizome Lurcher"], grave=["Soul Warden", "Grave Titan", "Lightning Bolt"], colours="BG").cast("Rhizome Lurcher")
     assert s.size("Rhizome Lurcher") == (4, 4)
-
-
-@card("Grisly Salvage")
-def _():
-    s = Scene(hand=["Grisly Salvage"], library=["Island", "Opt", "Grave Titan", "Soul Warden", "Fling"], colours="BG")
-    s.cast("Grisly Salvage").pick("Grave Titan")
-    assert s.names("hand") == ["Grave Titan"] and len(s.names("grave")) == 5
 
 
 @card("Izoni, Thousand-Eyed")
 def _():
     s = Scene(hand=["Izoni, Thousand-Eyed"], grave=["Soul Warden", "Grave Titan"], colours="BG").cast("Izoni, Thousand-Eyed")
     assert s.count("Insect") == 2
-    s.use("Izoni, Thousand-Eyed").pick("Insect")
+    s.use("Izoni, Thousand-Eyed")
     assert s.life[0] == 21 and s.names("hand") == ["Plains"]
 
 
@@ -423,13 +404,6 @@ def _():
     assert s.life == (24, 17)
 
 
-@card("Mind Stone")
-def _():
-    s = Scene(mine=["Mind Stone"], hand=["Cloudblazer"], lands=4).cast("Cloudblazer")
-    assert s.obj("Mind Stone").tapped
-    assert Scene(mine=["Mind Stone"]).use("Mind Stone").names("hand") == ["Plains"]
-
-
 @card("Bottle Gnomes")
 def _():
     s = Scene(mine=["Bottle Gnomes"]).use("Bottle Gnomes")
@@ -464,7 +438,7 @@ def _():
 
 @card("Smuggler's Copter")
 def _():
-    s = Scene(mine=["Smuggler's Copter", "Soul Warden"], hand=["Opt"]).use("Smuggler's Copter")
+    s = Scene(mine=["Smuggler's Copter", "Soul Warden"], hand=["Lightning Bolt"]).use("Smuggler's Copter")
     assert s.obj("Soul Warden").tapped
-    s.attack("Smuggler's Copter").pick(True, "Opt")
+    s.attack("Smuggler's Copter").pick(True, "Lightning Bolt")
     assert s.life[1] == 17 and s.names("hand") == ["Plains"]

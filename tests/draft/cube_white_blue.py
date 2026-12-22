@@ -130,7 +130,7 @@ def _():
 def _():
     s = Scene(hand=["Cloudgoat Ranger"]).cast("Cloudgoat Ranger")
     assert s.count("Kithkin Soldier") == 3
-    s.use("Cloudgoat Ranger").pick("Kithkin Soldier", "Kithkin Soldier")
+    s.use("Cloudgoat Ranger")
     assert s.size("Cloudgoat Ranger") == (5, 3) and s.has("Cloudgoat Ranger", "flying")
 
 
@@ -156,13 +156,6 @@ def _():
         s.pass_()
     s.pick("Ephemerate")      # rebound: free, at your next upkeep
     assert s.life[0] == 18
-
-
-@card("Gods Willing")
-def _():
-    s = Scene(hand=["Gods Willing"], mine=["Soul Warden"], library=["Island"]).cast("Gods Willing", "Soul Warden")
-    s.pick("R", "bottom")
-    assert s.has("Soul Warden", "protection from R") and s.names("lib")[-1] == "Island"
 
 
 @card("Journey to Nowhere")
@@ -224,16 +217,16 @@ def _():
 
 @card("Pteramander")
 def _():
-    s = Scene(mine=["Pteramander"], grave=["Opt", "Think Twice"], lands=6).use("Pteramander")
+    s = Scene(mine=["Pteramander"], grave=["Lightning Bolt", "Village Rites"], lands=6).use("Pteramander")
     assert s.size("Pteramander") == (5, 5) and not [m for m in s.ways("Pteramander")]
 
 
 @card("Looter il-Kor")
 def _():
-    s = Scene(mine=["Looter il-Kor"], theirs=["Llanowar Elves"], hand=["Opt"]).attack("Looter il-Kor")
+    s = Scene(mine=["Looter il-Kor"], theirs=["Llanowar Elves"], hand=["Lightning Bolt"]).attack("Looter il-Kor")
     assert s.life[1] == 19      # nobody without shadow blocks it
-    s.pick("Opt")
-    assert s.names("hand") == ["Plains"] and s.names("grave") == ["Opt"]
+    s.pick("Lightning Bolt")
+    assert s.names("hand") == ["Plains"] and s.names("grave") == ["Lightning Bolt"]
 
 
 @card("Thrummingbird")
@@ -244,8 +237,8 @@ def _():
 
 @card("Augur of Bolas")
 def _():
-    s = Scene(hand=["Augur of Bolas"], library=["Island", "Opt", "Soul Warden"]).cast("Augur of Bolas").pick("Opt")
-    assert s.names("hand") == ["Opt"] and set(s.names("lib")[-2:]) == {"Island", "Soul Warden"}
+    s = Scene(hand=["Augur of Bolas"], library=["Island", "Lightning Bolt", "Soul Warden"]).cast("Augur of Bolas").pick("Lightning Bolt")
+    assert s.names("hand") == ["Lightning Bolt"] and set(s.names("lib")[-2:]) == {"Island", "Soul Warden"}
 
 
 @card("Ninja of the Deep Hours")
@@ -276,8 +269,8 @@ def _():
 
 @card("Archaeomancer")
 def _():
-    s = Scene(hand=["Archaeomancer"], grave=["Opt", "Soul Warden"]).cast("Archaeomancer")
-    assert s.names("hand") == ["Opt"]
+    s = Scene(hand=["Archaeomancer"], grave=["Lightning Bolt", "Soul Warden"]).cast("Archaeomancer")
+    assert s.names("hand") == ["Lightning Bolt"]
 
 
 @card("Murmuring Mystic")
@@ -288,8 +281,8 @@ def _():
 
 @card("Phantasmal Dragon")
 def _():
-    s = Scene(hand=["Essence Flux"], mine=["Phantasmal Dragon"]).cast("Essence Flux", "Phantasmal Dragon")
-    assert s.zone("Phantasmal Dragon") == "grave" and s.zone("Essence Flux") == "grave"
+    s = Scene(hand=["Ephemerate"], mine=["Phantasmal Dragon"]).cast("Ephemerate", "Phantasmal Dragon")
+    assert s.zone("Phantasmal Dragon") == "grave" and s.zone("Ephemerate") == "grave"
 
 
 @card("Sower of Temptation")
@@ -307,39 +300,11 @@ def _():
     assert len(s.names("hand")) == 2 and s.zone("Mulldrifter") == "grave"
 
 
-@card("Tolarian Terror")
-def _():
-    s = Scene(hand=["Tolarian Terror"], grave=["Opt"] * 4, lands=3, colours="U").cast("Tolarian Terror")
-    assert s.size("Tolarian Terror") == (5, 5)
-    s = Scene(hand=["Doom Blade"], theirs=["Tolarian Terror"], colours="B", lands=2).cast("Doom Blade", "Tolarian Terror")
-    assert s.zone("Tolarian Terror") == "bf" and s.zone("Doom Blade") == "grave"      # ward: two more to pay
-    s = Scene(hand=["Doom Blade"], theirs=["Tolarian Terror"], colours="B", lands=4).cast("Doom Blade", "Tolarian Terror")
-    assert s.pick(True).zone("Tolarian Terror") == "grave"
-
-
 @card("Keiga, the Tide Star")
 def _():
     s = Scene(hand=["Fumigate", "Doom Blade"], mine=["Keiga, the Tide Star"], theirs=["Steel Leaf Champion", "Llanowar Elves"],
               colours="B").cast("Doom Blade", "Keiga, the Tide Star").pick("Steel Leaf Champion")
     assert s.count("Steel Leaf Champion") == 1
-
-
-@card("Opt")
-def _():
-    s = Scene(hand=["Opt"], library=["Island", "Swamp"]).cast("Opt").pick("bottom")
-    assert s.names("hand") == ["Swamp"] and s.names("lib")[-1] == "Island"
-
-
-@card("Slip Through Space")
-def _():
-    s = Scene(hand=["Slip Through Space"], mine=["Soul Warden"], theirs=["Mogg Fanatic"]).cast("Slip Through Space", "Soul Warden")
-    assert s.attack("Soul Warden").life[1] == 19 and s.names("hand") == ["Plains"]
-
-
-@card("Essence Flux")
-def _():
-    s = Scene(hand=["Essence Flux"], mine=["Selfless Spirit"]).cast("Essence Flux", "Selfless Spirit")
-    assert s.size("Selfless Spirit") == (3, 2)
 
 
 @card("Rapid Hybridization")
@@ -385,16 +350,10 @@ def _():
 
 @card("Chart a Course")
 def _():
-    s = Scene(hand=["Chart a Course", "Opt"]).cast("Chart a Course").pick("Opt")
+    s = Scene(hand=["Chart a Course", "Lightning Bolt"]).cast("Chart a Course").pick("Lightning Bolt")
     assert s.names("hand") == ["Plains"] * 2
-    s = Scene(hand=["Chart a Course", "Opt"], mine=["Soul Warden"]).attack("Soul Warden").cast("Chart a Course")
+    s = Scene(hand=["Chart a Course", "Lightning Bolt"], mine=["Soul Warden"]).attack("Soul Warden").cast("Chart a Course")
     assert len(s.names("hand")) == 3
-
-
-@card("Think Twice")
-def _():
-    s = Scene(hand=["Think Twice"]).cast("Think Twice").cast("Think Twice", how="flashback")
-    assert len(s.names("hand")) == 2 and s.zone("Think Twice") == "exile"
 
 
 @card("Curiosity")

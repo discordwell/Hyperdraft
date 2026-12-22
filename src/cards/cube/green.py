@@ -123,17 +123,7 @@ def _ram(c):
 
 
 rule("Ram Through", **spell(_ram, MINE, THEIRS, stops=ANYTIME))
-rule("Blossoming Defense", **spell(lambda c: c.pump(c.t(), 2, 2, "hexproof"), MINE, stops=TRICK))
 rule("Travel Preparations", **spell(_two_grow, UP_TO, UP_TO))
-
-
-def _cultivate(c):
-    if c.search_basic("bf", "One comes onto the battlefield tapped") is not None:
-        c.search_basic("hand", "The other goes to your hand")
-    c.shuffle()
-
-
-rule("Cultivate", **spell(_cultivate))
 
 
 def _overrun(c):
@@ -152,3 +142,48 @@ rule("Garruk's Uprising", Trigger("enters", lambda g, me, e: e["id"] == me.id an
      arrives(lambda g, me, o: o.ctl == me.ctl and seen(g, o.id).p >= 4, draws(1)), stat=(team(0, 0, "trample"),))
 rule("Hardened Scales", makes="counter+1")
 rule("Call of the Herd", **spell(tokens("Elephant")))
+rule("Thornweald Archer")
+rule("Merfolk Branchwalker", etb(explore))
+
+
+def _explore_twice(c):
+    explore(c)
+    explore(c)
+
+
+rule("Jadelight Ranger", etb(_explore_twice))
+
+
+def _monstrous(c):
+    if c.src is not None and "monstrous" not in c.src.marks:
+        c.src.marks |= {"monstrous"}
+        c.put(c.me, 4)
+
+
+rule("Nessian Asp", acts=(Act("{6}{G}", _monstrous, stops="end blocks", label="Monstrosity 4",
+                              can=lambda g, me, seat: "monstrous" not in me.marks),))
+
+
+def _others_grow(c):
+    for o in creatures(c.g, c.ctl):
+        if o.plus and o.id != c.me:
+            c.put(o.id)
+
+
+rule("Renegade Krasis", Trigger("evolved", lambda g, me, e: e["id"] == me.id, _others_grow))
+rule("Crocanura")
+rule("Elephant Guide", Trigger("dies", lambda g, me, e: any(w.id == me.id for w in e["attached"]), tokens("Elephant")),
+     aura=GOOD, stat=(attached(3, 3),))
+
+
+def _beast(c):
+    seat = c.g.obj[c.t()].ctl
+    c.destroy(c.t())
+    c.token("Beast", ctl=seat)
+
+
+rule("Beast Within", **spell(_beast, aim(lambda g, s, src, o: True, "Target permanent"), stops=ANYTIME))
+rule("Tireless Tracker", Trigger("enters", lambda g, me, e: e["o"].card.land and e["ctl"] == me.ctl, tokens("Clue")),
+     Trigger("sacrificed", lambda g, me, e: e["seat"] == me.ctl and e["o"].card.name == "Clue",
+             lambda c: c.put(c.me if c.src else None)))
+rule("Vorstclaw")

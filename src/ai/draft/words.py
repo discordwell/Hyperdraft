@@ -132,6 +132,8 @@ class Words:
                 return self.cast(option)
             if head in ("top", "bottom"):
                 return f"Leave {self.name(option[1])} on top" if head == "top" else f"Put {self.name(option[1])} on the bottom"
+            if head == "grave":
+                return f"Put {self.name(option[1])} into the graveyard"
             if head == "colour":
                 return f"Protection from {COLOUR[option[1]]}"
             if head == "riot":

@@ -122,5 +122,29 @@ def _rage(c):
 
 
 rule("Temur Battle Rage", **spell(_rage, GOOD, stops="blocks"))
-rule("Banefire", **spell(lambda c: c.hurt(c.t(), c.x, sure=c.x >= 5), ANY, uncounterable=lambda it: it.x >= 5))
+rule("Banefire", **spell(lambda c: c.hurt(c.t(), c.x), ANY, uncounterable=lambda it: it.x >= 5))
 rule("Impact Tremors", arrives(lambda g, me, o: o.ctl == me.ctl, lambda c: c.hurt(("p1", "p2")[c.foe], 1)))
+rule("Goblin Instigator", etb(tokens("Goblin")))
+rule("Thermo-Alchemist", magecraft(lambda c: c.tap(c.me if c.src else None, False)),
+     acts=(Act("", lambda c: c.hurt(("p1", "p2")[c.foe], 1), tap=True, stops="end", label="1 damage to them"),))
+rule("Lightning Bolt", **spell(burn(3), ANY, stops=ANYTIME))
+
+
+def _cannonade(c):
+    for i in [o.id for seat in (0, 1) for o in creatures(c.g, seat) if not named(o, "Pirate")]:
+        c.hurt(i, 2)
+
+
+rule("Fiery Cannonade", **spell(_cannonade, stops="attack blocks end"))
+
+
+def _an_artifact(c):
+    c.sacrifice(lambda o: "Artifact" in o.card.types, "Sacrifice an artifact")
+
+
+rule("Pia and Kiran Nalaar", etb(tokens("Thopter", 2)),
+     acts=(Act("{2}{R}", burn(2), specs=(ANY,), pay=_an_artifact, stops=TRICK, label="Sacrifice an artifact: 2 damage",
+               can=lambda g, me, seat: any("Artifact" in o.card.types for o in mine(g, seat))),))
+rule("Hellrider", Trigger("attacks", lambda g, me, e: g.obj[e["id"]].ctl == me.ctl, lambda c: c.hurt(("p1", "p2")[c.foe], 1)))
+rule("Kiln Fiend", magecraft(lambda c: c.pump(c.me if c.src else None, 3, 0)))
+rule("Ripscale Predator")

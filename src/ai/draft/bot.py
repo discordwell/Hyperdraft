@@ -23,7 +23,7 @@ LEVELS = {
 REPLY = {"beam": 1, "depth": 4, "nodes": 40, "seconds": 0.3, "replies": 0, "worlds": 0}
 PASS = D.PASS
 #: What only ever answers something: never used at leisure in one's own main phase.
-WAITS = {"Gods Willing", "Blossoming Defense", "Temur Battle Rage", "Adanto Vanguard", "Selfless Spirit", "Experiment One"}
+WAITS = {"Temur Battle Rage", "Adanto Vanguard", "Selfless Spirit", "Experiment One"}
 
 
 class Mind:

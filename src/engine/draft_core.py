@@ -122,7 +122,7 @@ class Card:
 
     __slots__ = ("name", "cost", "mv", "colors", "types", "subs", "supers", "p", "t", "kw", "text", "rarity", "picture",
                  "artist", "token", "stat", "pt", "on", "acts", "modes", "taps", "kicker", "kick_pay", "kick_can",
-                 "flashback", "evoke", "pay", "can", "less", "enters", "ward", "crew", "aura", "delve", "cascade",
+                 "flashback", "evoke", "pay", "can", "less", "enters", "crew", "aura", "delve", "cascade",
                  "rebound", "stops", "makes", "answer", "uncounterable", "printed_cost", "type_line", "steady")
 
     def __init__(self, name: str, **given: Any):
@@ -151,7 +151,7 @@ class Card:
 DEFAULTS: dict[str, Any] = {
     "cost": FREE, "mv": 0, "colors": frozenset(), "types": frozenset(), "subs": frozenset(), "supers": frozenset(),
     "p": 0, "t": 0, "kw": frozenset(), "text": "", "stat": (), "on": {}, "acts": (), "modes": (), "taps": "",
-    "stops": frozenset(), "printed_cost": "", "type_line": "", "ward": 0, "crew": 0, "steady": False}
+    "stops": frozenset(), "printed_cost": "", "type_line": "", "crew": 0, "steady": False}
 CARDS: dict[str, Card] = {}
 
 
@@ -249,7 +249,7 @@ class NeedChoice(Exception):
 
 
 _PLAIN = ("seed", "rolls", "count", "turn", "active", "step", "passed", "ask", "over", "cause", "died", "attacked",
-          "fs", "quiet", "wary", "mull", "sorted", "steal", "delayed", "free")
+          "fs", "quiet", "wary", "mull", "sorted", "steal", "delayed", "free", "barred")
 _LISTS = ("life", "exile", "bf", "stack", "pending", "att", "lands", "gained", "left", "drawn", "peeks", "wins")
 _PAIRS = ("lib", "hand", "grave")
 
@@ -270,6 +270,7 @@ class Game:
         self.steal: tuple = ()            # (creature, new controller, until: "end" or the id of what holds it)
         self.delayed: tuple = ()          # (when, whose, do, data, card, label)
         self.free: tuple = ()             # (exiled card, who may play it free, the turn it lasts)
+        self.barred: tuple = ()           # (a card's name, who cannot cast it, the turn they can again)
         self.life = [START_LIFE, START_LIFE]
         self.exile, self.bf, self.stack, self.pending, self.att = [], [], [], [], []
         self.lands, self.gained, self.left, self.drawn, self.peeks = [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]
@@ -369,6 +370,12 @@ def view(g: Game) -> dict[str, Seen]:
                 if got[2]:
                     extra = extra + got[2]
         out[o.id] = Seen(p, t, kw.union(extra) if extra else kw)
+    for me in objs:
+        if me.card.makes == "small slip by":
+            for o in objs:
+                v = out.get(o.id)
+                if v is not None and o.ctl == me.ctl and (v.p <= 1 or v.t <= 1):
+                    v.kw = v.kw | {"unblockable"}
     g.vw = out
     return out
 
@@ -679,6 +686,8 @@ def enter(g: Game, oid: str, ctl: int, *, tapped: bool = False, plus: int = 0, x
     g.vw = None
     note(g, "enters", oid, ctl)
     plus += o.card.enters(g, o, x) if o.card.enters is not None else 0
+    if "Creature" in o.card.types:
+        plus += sum(max(0, seen(g, i).p) for i in g.bf if i != oid and g.obj[i].ctl == ctl and g.obj[i].card.makes == "strong young")
     if "Creature" in o.card.types and not o.token:
         for _ in range(sum(1 for i in g.bf if g.obj[i].ctl == ctl and g.obj[i].card.makes == "riot")):
             if c is None or c.choose([("riot", "counter"), ("riot", "haste")], "Riot", kind="choice", source=oid,
@@ -819,7 +828,7 @@ def destroy(g: Game, oids: Iterable[str], regenerate: bool = True) -> int:
     return len(dying)
 
 
-def hurt(g: Game, src: Obj, words: frozenset, ref: str, n: int, *, combat: bool = False, sure: bool = False) -> int:
+def hurt(g: Game, src: Obj, words: frozenset, ref: str, n: int, *, combat: bool = False) -> int:
     """``src`` (with ``words`` as it dealt it) deals ``n`` damage to a player or a creature. Returns what was dealt."""
     if n <= 0:
         return 0
@@ -832,8 +841,6 @@ def hurt(g: Game, src: Obj, words: frozenset, ref: str, n: int, *, combat: bool 
         o = on_bf(g, ref)
         if o is None or not is_creature(o):
             return 0
-        if not sure and _protected(g, ref, src.card.colors):
-            return 0
         o.dmg += n
         o.burnt = o.burnt or "deathtouch" in words
         note(g, "hit", src.id, ref, n, combat)
@@ -841,11 +848,6 @@ def hurt(g: Game, src: Obj, words: frozenset, ref: str, n: int, *, combat: bool 
         gain_life(g, src.ctl, n)
     emit(g, "deals damage", {"o": src, "id": src.id, "to": ref, "n": n, "combat": combat})
     return n
-
-
-def _protected(g: Game, oid: str, colors: Iterable[str]) -> bool:
-    kw = seen(g, oid).kw
-    return any(f"protection from {c}" in kw for c in colors)
 
 
 # ---------------------------------------------------------------- aiming
@@ -856,18 +858,7 @@ def legal_targets(g: Game, spec: Spec, seat: int, src: Optional[Obj], card: Card
         if spec.ok is None:
             return out
     if spec.where == "bf":
-        vw = view(g)
-        for i in g.bf:
-            o = g.obj[i]
-            if not spec.ok(g, seat, src, o):
-                continue
-            v = vw.get(i)
-            if v is not None and v.kw:
-                if "hexproof" in v.kw and o.ctl != seat:
-                    continue
-                if _protected(g, i, card.colors):
-                    continue
-            out.append(i)
+        out += [i for i in g.bf if spec.ok(g, seat, src, g.obj[i])]
     elif spec.where == "grave":
         out += [i for pile in g.grave for i in pile if spec.ok(g, seat, src, g.obj[i])]
     elif spec.where == "stack":
@@ -913,6 +904,15 @@ def _stamped(g: Game, refs: tuple) -> tuple:
 
 
 # ---------------------------------------------------------------- what a card's rule may do
+def alike(g: Game, oid: str) -> tuple:
+    """Two cards with the same answer are the same card in every way the game can tell."""
+    o = g.obj[oid]
+    if o.zone != "bf":
+        return o.card.name, o.zone, o.owner
+    return (o.card.name, o.owner, o.ctl, o.token, o.tapped, o.since == g.turn, o.dmg, o.burnt, o.plus, o.ep, o.et, o.ekw, o.base,
+            o.marks, o.link, o.att, oid in g.att, any(g.obj[i].att == oid for i in g.bf), len(g.blk.get(oid, ())))
+
+
 class Ctx:
     """Handed to a card's rule. ``ctl`` is who controls it; ``me`` the source's id; ``ev`` what set it off."""
 
@@ -961,7 +961,11 @@ class Ctx:
     def pick(self, options: Iterable[str], prompt: str, *, optional: bool = False, seat: Optional[int] = None) -> Any:
         """One card or permanent of ``options``; None for none, where that is allowed."""
         options = tuple(options)
-        return self.choose(options + (None,) if optional and options else options, prompt, seat=seat)
+        if optional:
+            return self.choose(options + (None,) if options else (), prompt, seat=seat)
+        if len(options) > 1 and len({alike(self.g, i) for i in options}) == 1:
+            return options[0]       # seven Islands: no choice at all
+        return self.choose(options, prompt, seat=seat)
 
     # players
     def draw(self, n: int = 1, seat: Optional[int] = None) -> None:
@@ -1020,7 +1024,7 @@ class Ctx:
         was = self.item.seen
         return seen(self.g, self.me).kw if self.me and on_bf(self.g, self.me) else was.card.kw if was is not None else frozenset()
 
-    def hurt(self, ref: Optional[str], n: int, sure: bool = False) -> int:
+    def hurt(self, ref: Optional[str], n: int) -> int:
         """This card deals the damage (a creature with lifelink or deathtouch deals it so)."""
         if ref is None:
             return 0
@@ -1030,7 +1034,7 @@ class Ctx:
         elif o.ctl != self.ctl:
             o = o.copy()
             o.ctl = self.ctl
-        return hurt(self.g, o, self.words(), ref, n, sure=sure)
+        return hurt(self.g, o, self.words(), ref, n)
 
     def destroy(self, *refs: Optional[str], regenerate: bool = True) -> int:
         return destroy(self.g, [r for r in refs if r is not None], regenerate)
@@ -1152,6 +1156,8 @@ def _casts(g: Game, seat: int, oid: str, how: str, purse: list, kick: bool = Tru
     o = g.obj[oid]
     card = o.card
     if card.can is not None and not card.can(g, seat):
+        return []
+    if g.barred and any(name == card.name and who == seat and g.turn < until for name, who, until in g.barred):
         return []
     cost = cost_of(g, seat, oid, how)
     room = len(purse)
@@ -1422,22 +1428,12 @@ def _delve(g: Game, c: Ctx, oid: str, cost: Cost) -> int:
 
 
 def _aimed(g: Game, item: Item) -> None:
-    """Something became a target: what minds that says so (ward, Phantasmal Dragon)."""
+    """Something became a target: what minds that says so (Phantasmal Dragon)."""
     for t in item.tg:
         o = on_bf(g, t[0]) if t is not None else None
         if o is None:
             continue
         emit(g, "targeted", {"id": o.id, "seat": item.ctl}, [o])
-        if o.card.ward and o.ctl != item.ctl:
-            g.pending.append(Item(kind="trigger", src=o.id, card=o.card, ctl=o.ctl, do=_ward, specs=(), tg=(), ev={},
-                                  data=(item.id, item.ctl, o.card.ward), asks=True, label="Ward", x=0, seen=o))
-
-
-def _ward(c: Ctx) -> None:
-    item_id, seat, n = c.data
-    if not any(it.id == item_id for it in c.g.stack):
-        return
-    unless_paid(c, item_id, seat, n)
 
 
 def unless_paid(c: Ctx, item_id: str, seat: int, n: int) -> None:
@@ -1523,10 +1519,6 @@ def _still(g: Game, it: Item, spec: Spec, t: tuple) -> Optional[str]:
     src = g.obj.get(it.src) if it.src else None
     if not spec.ok(g, it.ctl, src, o):
         return None
-    if spec.where == "bf":
-        kw = seen(g, ref).kw
-        if ("hexproof" in kw and o.ctl != it.ctl) or _protected(g, ref, it.card.colors):
-            return None
     return ref
 
 
@@ -1550,7 +1542,7 @@ def state_based(g: Game) -> bool:
                 killed.append(i)
         if o.att is not None:
             host = on_bf(g, o.att)
-            if host is None or not is_creature(host) or _protected(g, o.att, o.card.colors):
+            if host is None or not is_creature(host):
                 if o.card.aura is not None:
                     gone.append(i)
                 else:
@@ -1725,7 +1717,7 @@ def _attack_step(g: Game) -> None:
 
 
 def must_attack(g: Game) -> list[str]:
-    return [i for i in can_attack(g, g.active) if "must attack" in g.obj[i].marks]
+    return [i for i in can_attack(g, g.active) if "must attack" in g.obj[i].marks or has(g, i, "must attack")]
 
 
 def attacks(g: Game) -> list[tuple]:
@@ -1766,7 +1758,7 @@ def _attack(g: Game, group: tuple[str, ...]) -> None:
     note(g, "attack", tuple(group))
     tell(g, "attack", sent=tuple(group))
     for i in group:
-        emit(g, "attacks", {"id": i, "all": tuple(group)}, [g.obj[i]])
+        emit(g, "attacks", {"id": i, "all": tuple(group)})
     _to(g, "attacked")
 
 
@@ -1786,7 +1778,7 @@ def can_block(g: Game, blocker: str, attacker: str) -> bool:
         return False
     if "too big for power 2" in a.kw and b.p <= 2:
         return False
-    return not _protected(g, attacker, g.obj[blocker].card.colors)
+    return not ("past walls" in a.kw and "Wall" in g.obj[blocker].card.subs)
 
 
 def block_pairs(g: Game) -> list[tuple[str, str]]:

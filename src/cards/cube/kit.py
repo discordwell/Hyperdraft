@@ -5,7 +5,7 @@ from typing import Any, Callable
 
 from src.engine.draft_core import (  # noqa: F401  the cards write in these words
     Act, Card, Cost, Ctx, Mode, Obj, Spec, Trigger, can_pay, creatures, hurt, in_grave, is_creature, is_player,
-    is_spellcard, mine, on_bf, sacrifice, seat_of, seen, unless_paid, view)
+    is_spellcard, mine, note, on_bf, put_card, sacrifice, seat_of, seen, unless_paid, view)
 
 ANYTIME = "stack attack blocks end"     # an answer: every moment worth stopping for
 TRICK = "stack blocks"                  # a combat trick, or saving a creature
@@ -105,6 +105,29 @@ def attached(p: int, t: int, *words: str) -> Callable:
 def team(p: int, t: int, *words: str, others: bool = False, ok: Callable[[Obj], bool] = None) -> Callable:
     return lambda g, me, o: (p, t, words) if o.ctl == me.ctl and not (others and o.id == me.id) and (
         ok is None or ok(o)) else None
+
+
+def explore(c: Ctx) -> None:
+    """The source explores: a land goes to hand; anything else is a counter, and may go to the graveyard."""
+    g, seat = c.g, c.ctl
+    top = g.lib[seat][0] if g.lib[seat] else None
+    if top is not None:
+        g.peeks[0] += 1
+        g.peeks[1] += 1
+        g.known = tuple(k | {top} for k in g.known)
+        note(g, "reveal", seat, top)
+        if g.obj[top].card.land:
+            c.to_hand(top)
+            return
+    c.put(c.me if c.src else None)
+    if top is not None and c.choose((("top", top), ("grave", top)), "Explore", source=top)[0] == "grave":
+        put_card(g, top, "grave")
+        note(g, "mill", seat, top)
+
+
+def noncreature(do: Callable[[Ctx], Any]) -> Trigger:
+    """You cast a noncreature spell."""
+    return Trigger("cast", lambda g, me, e: e["seat"] == me.ctl and not e["card"].creature, do)
 
 
 def sac_self(c: Ctx) -> None:

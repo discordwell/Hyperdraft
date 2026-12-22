@@ -1,7 +1,7 @@
 """Blue: flyers and ninjas that get through, spells that count, creatures that come back to do it again."""
 from src.cards.cube.kit import *  # noqa: F403
-from src.cards.cube.kit import ANYTIME, DRAWS, TRICK
-from src.engine.draft_core import counters, note, put_card
+from src.cards.cube.kit import ANYTIME, TRICK
+from src.engine.draft_core import counters, take_control
 
 
 def spells_in_grave(g, seat):
@@ -93,33 +93,7 @@ def _sower(c):
 
 rule("Sower of Temptation", etb(_sower, CREATURE))
 rule("Mulldrifter", etb(draws(2)))
-rule("Tolarian Terror", less=spells_in_grave)
 rule("Keiga, the Tide Star", dies(lambda c: c.steal(c.t(), "for good"), CREATURE))
-
-
-def _opt(c):
-    c.scry(1)
-    c.draw(1)
-
-
-rule("Opt", **spell(_opt, stops=DRAWS))
-
-
-def _slip(c):
-    c.pump(c.t(), 0, 0, "unblockable")
-    c.draw(1)
-
-
-rule("Slip Through Space", colors=frozenset(), **spell(_slip, GOOD))
-
-
-def _flux(c):
-    ident = c.blink(c.t())
-    if ident is not None and on_bf(c.g, ident) and named(c.g.obj[ident], "Spirit"):
-        c.put(ident)
-
-
-rule("Essence Flux", **spell(_flux, MINE, stops=TRICK))
 
 
 def _hybrid(c):
@@ -164,5 +138,55 @@ def _course(c):
 
 
 rule("Chart a Course", **spell(_course))
-rule("Think Twice", **spell(draws(1), stops=DRAWS))
 rule("Curiosity", Trigger("hits player", lambda g, me, e: e["id"] == me.att and e["seat"] != me.ctl, may_draw), aura=GOOD)
+rule("Cloudkin Seer", etb(draws(1)))
+rule("Spectral Sailor", acts=(Act("{3}{U}", draws(1), stops="end", label="Draw a card"),), stops="end blocks")
+
+
+def _hack(c):
+    if c.may("Draw a card?"):
+        c.draw(1)
+        if c.src is None or c.src.since != c.g.turn:
+            c.discard(1)
+
+
+rule("Moon-Circuit Hacker", connects(_hack))
+rule("Moonsnare Specialist", etb(lambda c: c.bounce(c.t()), aim(lambda g, s, src, o: is_creature(o), "Return a creature to hand",
+                                                               optional=True)))
+rule("Slither Blade")
+
+
+def _artifacts(g, seat):
+    return [o.id for o in mine(g, seat) if "Artifact" in o.card.types and not o.tapped]
+
+
+def _tap_two(c):
+    for _ in range(2):
+        c.tap(c.pick(_artifacts(c.g, c.ctl), "Tap an artifact"))
+
+
+rule("Whirler Rogue", etb(tokens("Thopter", 2)),
+     acts=(Act("", lambda c: c.pump(c.t(), 0, 0, "unblockable"), specs=(GOOD,), pay=_tap_two,
+               can=lambda g, me, seat: len(_artifacts(g, seat)) >= 2, label="Tap two artifacts: cannot be blocked"),))
+
+
+def _mine_now(g, o, x):
+    take_control(g, o.att, o.ctl, o.id)
+    return 0
+
+
+rule("Control Magic", enters=_mine_now)
+rule("Serendib Efreet", my("upkeep", lambda c: c.hurt(("p1", "p2")[c.ctl], 1)))
+
+
+def _freeze(c):
+    if c.t() is not None:
+        c.tap(c.t())
+        c.g.obj[c.t()].marks |= {"stays tapped"}
+
+
+rule("Frost Lynx", etb(_freeze, THEIRS))
+rule("Mist-Syndicate Naga", connects(tokens("Mist-Syndicate Naga")))
+rule("Cloudreader Sphinx", etb(lambda c: c.scry(2)))
+rule("Treasure Cruise", **spell(draws(3)))
+rule("Tetsuko Umezawa, Fugitive", makes="small slip by")

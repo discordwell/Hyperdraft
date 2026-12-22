@@ -51,7 +51,7 @@ def _():
 
 @card("Gorging Vulture")
 def _():
-    s = Scene(hand=["Gorging Vulture"], library=["Opt", "Soul Warden", "Mogg Fanatic", "Island"], colours="B").cast("Gorging Vulture")
+    s = Scene(hand=["Gorging Vulture"], library=["Lightning Bolt", "Soul Warden", "Mogg Fanatic", "Island"], colours="B").cast("Gorging Vulture")
     assert len(s.names("grave")) == 4 and s.life[0] == 22
 
 
@@ -69,7 +69,7 @@ def _():
 
 @card("Gravedigger")
 def _():
-    s = Scene(hand=["Gravedigger"], grave=["Grave Titan", "Opt"], colours="B").cast("Gravedigger").pick("Grave Titan")
+    s = Scene(hand=["Gravedigger"], grave=["Grave Titan", "Lightning Bolt"], colours="B").cast("Gravedigger").pick("Grave Titan")
     assert s.names("hand") == ["Grave Titan"]
 
 
@@ -94,10 +94,10 @@ def _():
 
 @card("Okiba-Gang Shinobi")
 def _():
-    s = Scene(hand=["Okiba-Gang Shinobi"], mine=["Changeling Outcast"], their_hand=["Opt", "Mogg Fanatic", "Island"],
+    s = Scene(hand=["Okiba-Gang Shinobi"], mine=["Changeling Outcast"], their_hand=["Lightning Bolt", "Mogg Fanatic", "Island"],
               colours="B").attack("Changeling Outcast").use("Okiba-Gang Shinobi", "Changeling Outcast")
     assert s.ask.seat == 1
-    s.pick("Opt", "Island")
+    s.pick("Lightning Bolt", "Island")
     assert s.names("hand", 1) == ["Mogg Fanatic"] and s.names("hand") == ["Changeling Outcast"]
 
 
@@ -112,8 +112,8 @@ def _():
 
 @card("Gurmag Angler")
 def _():
-    s = Scene(hand=["Gurmag Angler"], grave=["Opt", "Soul Warden", "Think Twice", "Island"], lands=4, colours="B")
-    s.cast("Gurmag Angler").pick("Opt", "Island", "Think Twice").pick(None)
+    s = Scene(hand=["Gurmag Angler"], grave=["Lightning Bolt", "Soul Warden", "Village Rites", "Island"], lands=4, colours="B")
+    s.cast("Gurmag Angler").pick("Lightning Bolt", "Island", "Village Rites").pick(None)
     assert s.size("Gurmag Angler") == (5, 5) and s.names("grave") == ["Soul Warden"]
 
 
@@ -145,12 +145,6 @@ def _():
     s = Scene(hand=["Village Rites"], mine=["Mogg Fanatic", "Soul Warden"], colours="B").cast("Village Rites").pick("Mogg Fanatic")
     assert len(s.names("hand")) == 2 and s.zone("Mogg Fanatic") == "grave"
     assert not Scene(hand=["Village Rites"], colours="B").ways("Village Rites")
-
-
-@card("Dead Weight")
-def _():
-    s = Scene(hand=["Dead Weight"], theirs=["Penumbra Spider"], colours="B").cast("Dead Weight", "Penumbra Spider")
-    assert s.size("Penumbra Spider") == (0, 2)
 
 
 @card("Doom Blade")
@@ -199,8 +193,8 @@ def _():
 
 @card("Monastery Swiftspear")
 def _():
-    s = Scene(hand=["Monastery Swiftspear", "Opt"], colours="RU").cast("Monastery Swiftspear").cast("Opt").pick("top")
-    assert s.attack("Monastery Swiftspear").life[1] == 18
+    s = Scene(hand=["Monastery Swiftspear", "Lightning Bolt"], colours="RU").cast("Monastery Swiftspear").cast("Lightning Bolt", "them")
+    assert s.attack("Monastery Swiftspear").life[1] == 15
 
 
 @card("Mogg Fanatic")
@@ -236,8 +230,8 @@ def _():
 
 @card("Bloodrage Brawler")
 def _():
-    s = Scene(hand=["Bloodrage Brawler", "Opt", "Island"], colours="R").cast("Bloodrage Brawler").pick("Island")
-    assert s.names("hand") == ["Opt"] and s.size("Bloodrage Brawler") == (4, 3)
+    s = Scene(hand=["Bloodrage Brawler", "Lightning Bolt", "Island"], colours="R").cast("Bloodrage Brawler").pick("Island")
+    assert s.names("hand") == ["Lightning Bolt"] and s.size("Bloodrage Brawler") == (4, 3)
 
 
 @card("Viashino Pyromancer")
@@ -348,7 +342,7 @@ def _():
 
 @card("Faithless Looting")
 def _():
-    s = Scene(hand=["Faithless Looting", "Opt", "Grave Titan"], colours="R").cast("Faithless Looting").pick("Opt", "Grave Titan")
+    s = Scene(hand=["Faithless Looting", "Lightning Bolt", "Grave Titan"], colours="R").cast("Faithless Looting").pick("Lightning Bolt", "Grave Titan")
     assert s.names("hand") == ["Plains", "Plains"]
     assert s.ways("Faithless Looting", "flashback")
 

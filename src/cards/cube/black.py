@@ -1,6 +1,7 @@
 """Black: creatures worth more dead, a graveyard to draw on, small teeth that gain life."""
 from src.cards.cube.kit import *  # noqa: F403
 from src.cards.cube.kit import ANYTIME, TRICK
+from src.engine.draft_core import legal_targets
 
 GRAVE_CREATURE = grave(lambda card: card.creature, "A creature card in your graveyard")
 
@@ -106,7 +107,6 @@ def _slip(c):
 
 rule("Tragic Slip", **spell(_slip, CREATURE, stops=ANYTIME))
 rule("Village Rites", **spell(draws(2), stops=TRICK, pay=sac_creature, can=has_creature))
-rule("Dead Weight", stat=(attached(-2, -2),))
 rule("Doom Blade", **spell(lambda c: c.destroy(c.t()), aim(
     lambda g, s, src, o: is_creature(o) and "B" not in o.card.colors, "Target nonblack creature"), stops=ANYTIME))
 
@@ -146,3 +146,39 @@ def _contempt(c):
 
 
 rule("Vraska's Contempt", **spell(_contempt, CREATURE, stops=ANYTIME))
+rule("Dauthi Marauder")
+
+
+def _silence(c):
+    able = [i for i in c.g.hand[c.ctl] if c.g.obj[i].card.creature]
+    gone = c.pick(able, "Discard a creature card to destroy a creature of theirs?", optional=True) if able else None
+    if gone is not None:
+        put_card(c.g, gone, "grave")
+        note(c.g, "discard", c.ctl, gone)
+        c.destroy(c.pick(legal_targets(c.g, THEIRS, c.ctl, c.src, c.card), "Destroy"))
+
+
+rule("Dokuchi Silencer", connects(_silence))
+rule("Typhoid Rats")
+rule("Stitcher's Supplier", etb(lambda c: c.mill(3)), dies(lambda c: c.mill(3)))
+rule("Ophiomancer", Trigger("upkeep", lambda g, me, e: not any(named(o, "Snake") for o in mine(g, me.ctl)), tokens("Snake")))
+rule("Liliana's Specter", etb(lambda c: c.discard(1, c.foe)))
+
+
+def _reanimate(c):
+    n = mv(c.g.obj[c.t()])
+    c.enter(c.t())
+    c.lose(n, c.ctl)
+
+
+rule("Reanimate", **spell(_reanimate, Spec(lambda g, s, src, o: o.card.creature, where="grave", good=True,
+                                          label="A creature card in a graveyard")))
+rule("Bone Splinters", **spell(lambda c: c.destroy(c.t()), CREATURE, pay=sac_creature, can=has_creature))
+
+
+def _kokusho(c):
+    c.lose(5)
+    c.gain(5)
+
+
+rule("Kokusho, the Evening Star", dies(_kokusho))

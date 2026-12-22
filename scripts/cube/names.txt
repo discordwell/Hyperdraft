@@ -20,13 +20,21 @@ Cloudgoat Ranger
 Archangel of Thune
 Condemn
 Ephemerate
-Gods Willing
 Journey to Nowhere
 Raise the Alarm
 Valorous Stance
 Glorious Anthem
 Unbreakable Formation
 Fumigate
+Seeker of the Way
+Attended Knight
+Wall of Omens
+Luminarch Aspirant
+Swords to Plowshares
+Sunlance
+Angel of Invention
+Eyes in the Skies
+Lone Missionary
 # blue
 Faerie Seer
 Cloudfin Raptor
@@ -43,19 +51,27 @@ Murmuring Mystic
 Phantasmal Dragon
 Sower of Temptation
 Mulldrifter
-Tolarian Terror
 Keiga, the Tide Star
-Opt
-Slip Through Space
-Essence Flux
 Rapid Hybridization
 Mana Leak
 Into the Roil
 Exclude
 Claustrophobia
 Chart a Course
-Think Twice
 Curiosity
+Cloudkin Seer
+Spectral Sailor
+Moon-Circuit Hacker
+Moonsnare Specialist
+Slither Blade
+Whirler Rogue
+Control Magic
+Serendib Efreet
+Frost Lynx
+Mist-Syndicate Naga
+Cloudreader Sphinx
+Treasure Cruise
+Tetsuko Umezawa, Fugitive
 # black
 Carrion Feeder
 Changeling Outcast
@@ -78,13 +94,21 @@ Grave Titan
 Fatal Push
 Tragic Slip
 Village Rites
-Dead Weight
 Doom Blade
 Vicious Offering
 Unearth
 Read the Bones
 Victimize
 Vraska's Contempt
+Dauthi Marauder
+Dokuchi Silencer
+Typhoid Rats
+Stitcher's Supplier
+Ophiomancer
+Liliana's Specter
+Reanimate
+Bone Splinters
+Kokusho, the Evening Star
 # red
 Monastery Swiftspear
 Mogg Fanatic
@@ -114,6 +138,14 @@ Goblin Bombardment
 Temur Battle Rage
 Banefire
 Impact Tremors
+Goblin Instigator
+Thermo-Alchemist
+Lightning Bolt
+Fiery Cannonade
+Pia and Kiran Nalaar
+Hellrider
+Kiln Fiend
+Ripscale Predator
 # green
 Llanowar Elves
 Experiment One
@@ -136,13 +168,21 @@ Verdurous Gearhulk
 Rancor
 Prey Upon
 Ram Through
-Blossoming Defense
 Travel Preparations
-Cultivate
 Overrun
 Garruk's Uprising
 Hardened Scales
 Call of the Herd
+Thornweald Archer
+Merfolk Branchwalker
+Jadelight Ranger
+Nessian Asp
+Renegade Krasis
+Crocanura
+Elephant Guide
+Beast Within
+Tireless Tracker
+Vorstclaw
 # two colours
 Soulherder
 Cloudblazer
@@ -166,7 +206,6 @@ Crackling Drake
 Balmor, Battlemage Captain
 Electrolyze
 Rhizome Lurcher
-Grisly Salvage
 Izoni, Thousand-Eyed
 Heroic Reinforcements
 Lightning Helix
@@ -174,17 +213,38 @@ Figure of Destiny
 Shambleshark
 Fathom Mage
 Zegana, Utopian Speaker
+Reflector Mage
+Silver-Fur Master
+Blightning
+Domri's Ambush
+Conclave Mentor
+Cruel Celebrant
+Sprite Dragon
+Putrefy
+Glowspore Shaman
+Skyknight Legionnaire
+Master Biomancer
 # no colour
 Bonesplitter
 Skullclamp
 Loxodon Warhammer
-Mind Stone
 Bottle Gnomes
 Perilous Myr
 Solemn Simulacrum
 Hangarback Walker
 Triskelion
 Smuggler's Copter
+Ornithopter
+Pilgrim's Eye
+Filigree Familiar
+Alloy Myr
+Vulshok Morningstar
+Sylvok Lifestaff
+Walking Ballista
+Juggernaut
+Burnished Hart
+Myr Battlesphere
+Meteor Golem
 # lands
 Plains
 Island
@@ -210,3 +270,7 @@ token:elephant c:g pow=3 tou=3
 token:insect c=bg pow=1 tou=1 -o:flying -o:deathtouch
 token:knight c:w pow=2 tou=2 o:vigilance
 token:thopter pow=1 tou=1 id=c o:flying
+token:servo pow=1 tou=1 id=c
+token:snake c:b pow=1 tou=1 o:deathtouch -t:enchantment
+token:myr pow=1 tou=1 id=c -o:{T}
+token:bird c:w pow=1 tou=1 o:flying -t:soldier -t:spirit
