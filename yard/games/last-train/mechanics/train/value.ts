@@ -16,7 +16,14 @@
 //   (it is not on the train yet). So the next run pays the whole Drag, and a later one only what free flatcars cannot
 //   take: a train with nowhere to put a car keeps its Drag until a highball. The health the runs take is priced at
 //   `FOE_HP` a point: never more than the foes have, so a hit never lowers the leaf (a point dealt now is a point the
-//   train no longer has to deal, at most). A foe the next run fells sheds its `FOE_ALIVE`.
+//   train no longer has to deal, at most). A foe the next run fells sheds its `FOE_ALIVE`. The copy plays the foes'
+//   own rules where they decide where the train's hits land: what the engine sends off leaves the copy (`settleFoes`:
+//   the Town's models as it falls, the hook car under fork F6's arms `run` and `flatcar`), so the runs end where the
+//   fight does; and between runs the Company Town makes its one move (foes.ts `town`: its next model, bigger than the
+//   last, while fewer than `townModels` stand). While the Town stands, a run's hits on a model take nothing the fight
+//   needs (`replaced`: the Town builds another), a model the next run fells sheds its `FOE_ALIVE`, and a felled model
+//   stays down for the rest of its run, so the car's next hit lands where the train aims next, on the Town once no
+//   model stands.
 // - Heat at what the spenders make of it: the train's in the runs (a Steam Hammer turns 2 Heat into 12), and the
 //   hand's each turn after its run, at the share of turns the hand plays one (`HandRates.spend`, `perHeat`, `blast`): a
 //   played Steam Hammer's 12 for 2 Heat over its 4 without. None where no card of the fight spends it.
@@ -42,7 +49,7 @@ import { computeHit, defOf, faceOf, hitFactors, mechDraw, statusTableOf } from "
 import type { Act, AshState, CardData, FoeView, HandCard, TrainCtx, TrainPort, TrainState, TrainTuning } from "../types.ts";
 import { ASH } from "../types.ts";
 import { hearOpeningDraw } from "./acts.ts";
-import { settleFoes } from "./foes.ts";
+import { enemyOpApply, settleFoes } from "./foes.ts";
 import { aimOf } from "./aim.ts";
 import { ctxOf } from "./port.ts";
 import { freshTurn, runTrain } from "./run.ts";
@@ -124,28 +131,40 @@ export function blockShare(block: number, hits: number, typicalHits: number): nu
 }
 
 /**
- * A port that reads the fight through `real` and writes nothing: every write lands in the copy's own foes, hand and
- * tally. Its foes are those standing, with the health the copy has left them; a hit meets a foe's Block, then its health.
+ * Whether a standing foe's health is not the fight's: a Company Town's model while the Town stands (promise 20: they
+ * leave with it; `townModels`). The Town builds another as they fall, so a hit on one takes nothing the fight needs.
+ * `standing`: the foes standing now.
  */
-function dryPort(real: TrainPort, leaf: Leaf, foes: readonly FoeView[], hp: Map<number, { hp: number; block: number }>, at: { ran: Ran; hand: HandCard[]; drawn: number }): TrainPort {
+export function replaced(standing: readonly FoeView[], uid: number): boolean {
+  return standing.some((f) => f.uid === uid && f.role === "model") && standing.some((f) => f.role === "town");
+}
+
+/**
+ * A port that reads the fight through `real` and writes nothing: every write lands in the copy's own foes, hand and
+ * tally. Its foes are those standing, with the health the copy has left them; a hit meets a foe's Block, then its health,
+ * and a foe at 0 is down. A hit on a `replaced` foe takes nothing tallied, though a fell is tallied. A foe sent off
+ * leaves, tallied as felled; one brought in (the Town's next model) stands where its train data says (`foe`).
+ */
+function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, { hp: number; block: number }>, at: { ran: Ran; hand: HandCard[]; drawn: number }, foe: TrainCtx["foe"]): TrainPort {
   const standing = () => foes.filter((f) => (hp.get(f.uid)?.hp ?? 0) > 0);
+  const views = () => standing().map((f) => ({ ...f, hp: hp.get(f.uid)!.hp }));
   const none = (): void => {};
   return {
-    foes: () => standing().map((f) => ({ ...f, hp: hp.get(f.uid)!.hp })),
+    foes: views,
     hand: () => at.hand,
     energy: () => leaf.energy + at.ran.energy,
     block: () => at.ran.block,
     card: (uid) => real.card(uid),
     fittings: () => real.fittings(),
     over: () => standing().length === 0,
-    hit: (foe, n) => {
-      const x = hp.get(foe);
+    hit: (uid, n) => {
+      const x = hp.get(uid);
       if (x === undefined || x.hp <= 0 || n <= 0) return 0;
       const met = Math.min(x.block, n);
       x.block -= met;
       const took = Math.min(x.hp, n - met);
+      if (!replaced(views(), uid)) at.ran.dmg += took;
       x.hp -= took;
-      at.ran.dmg += took;
       if (x.hp === 0) at.ran.felled += 1;
       return took;
     },
@@ -177,8 +196,21 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: readonly FoeView[], hp: Map<
       at.hand = at.hand.filter((c) => c.uid !== uid);
     },
     strength: none,
-    addFoe: () => -1,
-    sendOff: none,
+    addFoe: (key, health) => {
+      const uid = Math.max(0, ...foes.map((f) => f.uid)) + 1;
+      const d = foe(key);
+      foes.push({ uid, key, hp: health, maxHp: health, at: d?.at ?? "ahead", role: d?.role ?? null, names: [] });
+      hp.set(uid, { hp: health, block: 0 });
+      return uid;
+    },
+    sendOff: (uids) => {
+      for (const uid of uids) {
+        const x = hp.get(uid);
+        if (x === undefined || x.hp <= 0) continue;
+        x.hp = 0;
+        at.ran.felled += 1;
+      }
+    },
     emit: none,
     foeHit: () => 0,
   };
@@ -198,7 +230,7 @@ function copyOf(base: TrainCtx, leaf: Leaf, foes: readonly FoeView[], health: (f
   const hp = new Map(foes.map((f) => [f.uid, { hp: health(f), block: leaf.foeBlock[f.uid] ?? 0 }]));
   const cinders: HandCard[] = Array.from({ length: Math.max(0, Math.floor(leaf.cinders)) }, (_, i) => ({ uid: -1 - i, key: CINDER_KEY, cinder: true, cost: 1 }));
   const at = { ran: freshRan(), hand: cinders, drawn: 0 };
-  return { s, hp, at, ctx: { ...base, s, port: dryPort(base.port, leaf, foes, hp, at) } };
+  return { s, hp, at, ctx: { ...base, s, port: dryPort(base.port, leaf, [...foes], hp, at, base.foe) } };
 }
 
 /**
@@ -237,17 +269,23 @@ const blockOf = (r: Ran, h: HandRates): number => r.block + extraPlays(h, r.ener
  */
 export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly Ran[]; readonly dealt: number; readonly felled: number; readonly share: number; readonly health: number } {
   const foes = base.port.foes();
-  const health = foes.reduce((n, f) => n + f.hp + FOE_BLOCK * (leaf.foeBlock[f.uid] ?? 0), 0);
+  const health = foes.reduce((n, f) => (replaced(foes, f.uid) ? n : n + f.hp + FOE_BLOCK * (leaf.foeBlock[f.uid] ?? 0)), 0);
   const named = namedBy(foes);
   const c = copyOf(base, leaf, foes, (f) => f.hp);
   const perTurn = leaf.hand.plays * leaf.hand.dmg;
+  /** Where the hand's hits land: where the train's do, but past a model to its Town, where a played attack is aimed (promise 18). */
+  const handAim = (): number | null => {
+    const foe = aimOf(c.ctx);
+    const now = c.ctx.port.foes();
+    return foe === null || !replaced(now, foe) ? foe : (now.find((f) => f.role === "town")?.uid ?? null);
+  };
 
-  /** The hand's damage on the foes the train aims at, in turn; returns what it took. */
+  /** The hand's damage on the foes it aims at, in turn; returns what it took. */
   const handHit = (n: number): number => {
     let left = n;
     let took = 0;
     for (let guard = 0; left > 0 && guard < foes.length; guard++) {
-      const foe = aimOf(c.ctx);
+      const foe = handAim();
       if (foe === null) break;
       const x = c.hp.get(foe)!;
       const t = Math.min(x.hp, left);
@@ -261,7 +299,8 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
   const runs: Ran[] = [];
   let dealt = 0;
   for (let k = 0; k < HORIZON && !c.ctx.port.over(); k++) {
-    const ran = runOf(c, leaf, k, named);
+    // The run's tally as the run leaves it: the hand's fells after it are not the run's.
+    const ran = { ...runOf(c, leaf, k, named) };
     runs.push(ran);
     // The hand: the plays the run added are the train's, and the train's Heat its spenders spend; then its own plays.
     const fixed = Math.min(c.s.heat, leaf.hand.spend);
@@ -270,6 +309,9 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
     dealt += ran.dmg + handHit(extraPlays(leaf.hand, ran.energy, ran.draws) * leaf.hand.dmg + fixed * leaf.hand.perHeat + blasted * leaf.hand.blastPer);
     handHit(perTurn);
     settleFoes(c.ctx);
+    // The foes' turn: the Company Town's one move builds its next model while fewer than `townModels` stand. Its shelling
+    // lands nothing on the copy (`foeHit`): the Block share prices the foes' hits.
+    for (const f of c.ctx.port.foes()) if (f.role === "town") enemyOpApply(c.ctx, "town", 0, f.uid);
     // A foe's Block lasts to its own turn.
     for (const x of c.hp.values()) x.block = 0;
   }

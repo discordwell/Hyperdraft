@@ -8,7 +8,7 @@ import type { FenceCard, FenceStock, GameState, RunState } from "../state.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
-import { cardDef, cardOf, createCard, deckCards, gainPlace, relicDef } from "../engine/lookup.ts";
+import { cardDef, cardOf, createCard, deckCards, dropFromRun, gainPlace, relicDef } from "../engine/lookup.ts";
 import { AT_FENCE, applyHub, hubOffers, settleRun } from "../mechanic.ts";
 import type { Bps } from "../math.ts";
 import { idiv, mulBps } from "../math.ts";
@@ -269,10 +269,9 @@ export function fenceAction(sim: Sim, action: Action): void {
       const card = cardOf(run, action.card);
       if (!removable(game, run).includes(card)) throw new Error(`card ${action.card} cannot be removed`);
       pay(stock.removalPrice);
-      delete run.deck[card.uid];
+      dropFromRun(sim, card.uid);
       run.removals += 1;
       stock.removalUsed = true;
-      sim.log.emit({ e: "cardRemoved", card: card.uid });
       settleRun(sim, "card");
       return leaveIfOneWay(sim);
     }

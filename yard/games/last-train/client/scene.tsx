@@ -7,10 +7,10 @@
 // faces right, toward the train it strikes. The stage moves by beats alone (beats.tsx); this says only where each
 // stands at rest.
 
-import type { DesignBox, StageFigure, StageScene, Weight } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, FigureId, StageFigure, StageScene, Weight } from "../../../packages/shell/src/game.ts";
 import { aspectOf } from "./art.tsx";
 import type { Aspect, FoeSpot, LayoutInput, Model, Spot, TrainLayout } from "./shape.tsx";
-import { pageObs } from "./shape.tsx";
+import { FIG, pageObs } from "./shape.tsx";
 import { layoutInputOf, weightOf } from "./table.tsx";
 import { trainLayout } from "./layout.tsx";
 import { phoneTrainLayout } from "./phone/fight.tsx";
@@ -41,12 +41,21 @@ export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"]): StageFigur
   ];
 }
 
+/**
+ * The cars a foe's intent names this turn (the train's view, `TrainView.named`; ask T7-early-named), each by its figure,
+ * which the shell brackets where it stands (game.ts `StageScene.marked`). A flatcar the layout does not stand is left out.
+ */
+export function markedOf(l: Pick<TrainLayout, "cars">, named: readonly number[]): readonly FigureId[] {
+  return named.flatMap((n) => (l.cars.some((c) => c.flatcar === n) ? [FIG.car(n)] : []));
+}
+
 /** The scene for a model at a box with the given pictures' aspects: null off a fight, and until the replay has folded the fight in. */
 export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen">>, box: DesignBox, aspect: Aspect): StageScene | null {
   const input = layoutInputOf(m);
   if (input === null || m.view?.inner.encounter == null) return null;
   const l = (box.form === "phone" ? phoneTrainLayout : trainLayout)(box, input, aspect);
-  return { rect: l.stage, backdrop: backdropOf(pageObs(m)!.inner.run.act), figures: figuresOf(l, input.foes), acting: null, bandTop: l.bandTop };
+  const marked = markedOf(l, pageObs(m)?.fight?.train.named ?? []);
+  return { rect: l.stage, backdrop: backdropOf(pageObs(m)!.inner.run.act), figures: figuresOf(l, input.foes), acting: null, bandTop: l.bandTop, ...(marked.length === 0 ? {} : { marked }) };
 }
 
 export function stageScene(m: Model, box: DesignBox): StageScene | null {

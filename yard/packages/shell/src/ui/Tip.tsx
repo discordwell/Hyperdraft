@@ -1001,19 +1001,19 @@ const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w &&
  * held inside the box. Where that covers a part the game keeps clear (`clear`, `data-tip-clear`: the numbers a hovered
  * card's own forecast changes), it leans to the anchor's left or right, above or below, at the first place that covers
  * none (ask T7-tip-clear: the hand's end cards' tooltips stood over the pen's count and the draw pile they change). Where
- * it fits neither above nor below, it stands beside the anchor where a side has room.
+ * it fits neither above nor below, or is asked to (`beside`), it stands beside the anchor where a side has room.
  *
  * Never on its own anchor for the sake of what is kept clear. Regression (the Beast's first player, shot 0100, 2026-12-22):
  * with the plates kept clear over the hand, the tooltip that says how to play a card stood on that card's words.
  */
-export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[] = []): { readonly x: number; readonly y: number } {
+export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[] = [], beside = false): { readonly x: number; readonly y: number } {
   const inX = (x: number) => Math.max(GAP, Math.min(room.w - tip.w - GAP, x));
   const inY = (y: number) => Math.max(GAP, Math.min(room.h - tip.h - GAP, y));
   const above = anchor.y - GAP - tip.h;
   const below = anchor.y + anchor.h + GAP;
   // Fitting neither above nor below (a held card's explanation, its upgrades with it, on a phone's short box): beside it,
   // where a side has the room, so the anchor and the finger on it stay in sight.
-  if (above < GAP && below + tip.h > room.h - GAP) {
+  if (beside || (above < GAP && below + tip.h > room.h - GAP)) {
     const right = anchor.x + anchor.w + GAP;
     const left = anchor.x - GAP - tip.w;
     const x = right + tip.w <= room.w - GAP ? right : left >= GAP ? left : null;
@@ -1098,21 +1098,19 @@ const UPGRADE_FACE: { readonly desk: readonly [FaceSize, ...FaceSize[]]; readonl
   desk: [{ w: 120, h: 168 }, { w: 144, h: 202 }],
   phone: [{ w: 96, h: 134 }, { w: 120, h: 168 }, { w: 144, h: 202 }],
 };
-const faceSize = (phone: boolean, at: number): FaceSize => {
-  const sizes = phone ? UPGRADE_FACE.phone : UPGRADE_FACE.desk;
-  return sizes[Math.min(at, sizes.length - 1)] ?? sizes[0];
-};
+/** The sizes for this form, the game's own (`CardSlots.upgrade`) on a desk. */
+const faceSizes = (phone: boolean, own: FaceSize | undefined): readonly [FaceSize, ...FaceSize[]] => (phone ? UPGRADE_FACE.phone : own !== undefined ? [own] : UPGRADE_FACE.desk);
 
-/** The size a held card's upgrades are drawn at, by its place in `UPGRADE_FACE`, and what asks for the next larger one: undefined at the largest. */
-type Faces = { readonly at: number; readonly larger: (() => void) | undefined };
+/** The size a held card's upgrades are drawn at, and what asks for the next larger one: undefined at the largest. */
+type Faces = { readonly at: number; readonly size: FaceSize; readonly larger: (() => void) | undefined };
 
 /**
  * A card's upgrades in a row, all at the least size that holds every one's words whole; many tiers scroll inside the
  * explanation, sideways. Regression (LN528, 2026-12-22): on a phone each stood at 96 by 134 whatever it said, and the
  * last lines of one game's longer cards, a third of them, were cut off inside the face with no way to read them.
  */
-function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly phone: boolean; readonly faces: Faces }) {
-  const size = faceSize(props.phone, props.faces.at);
+function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces: Faces }) {
+  const { size } = props.faces;
   return (
     <div data-upgrade-faces="" style={{ display: "flex", gap: 8, overflowX: "auto", overscrollBehavior: "contain", touchAction: "pan-x", paddingBottom: 2 }}>
       {props.ups.map((u, i) => (
@@ -1150,7 +1148,7 @@ function CardSection(props: { readonly face: CardFace; readonly held: boolean; r
             <div className="small" style={{ fontSize: props.phone ? PHONE.text : "var(--fs-xs)", marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
               {ups.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades}
             </div>
-            <UpgradeFaces key={props.faces.at} ups={ups} phone={props.phone} faces={props.faces} />
+            <UpgradeFaces key={props.faces.at} ups={ups} faces={props.faces} />
           </div>
         ))}
     </div>
@@ -1169,9 +1167,9 @@ const FINGER_HEAD: CSSProperties = { ...HEAD, flexWrap: "wrap", position: "stick
 /** Its title breaks between words only: as wide as its longest, and then all the room its controls leave. */
 const FINGER_TITLE: CSSProperties = { width: "min-content", flex: "1 0 auto", maxWidth: "100%", paddingTop: 6 };
 
-/** The widest an explanation stands: a card's shows its upgrades' faces side by side, up to three, at the size they are drawn (`at`). */
-function widthFor(face: CardFace | null, held: boolean, phone: boolean, at: number): number {
-  return face === null || !held ? WIDTH : Math.max(WIDTH, 3 * faceSize(phone, at).w + 2 * 8 + 24);
+/** The widest an explanation stands: a card's shows its upgrades' faces side by side, up to three, at the size they are drawn. */
+function widthFor(face: CardFace | null, held: boolean, size: FaceSize): number {
+  return face === null || !held ? WIDTH : Math.max(WIDTH, 3 * size.w + 2 * 8 + 24);
 }
 
 /**
@@ -1207,13 +1205,14 @@ function Explanation(props: {
   const of = card === null ? "" : `${card.face.title}|${card.face.text}`;
   const [grown, setGrown] = useState({ of: "", at: 0 });
   const at = grown.of === of ? grown.at : 0;
-  const faces: Faces = { at, larger: at + 1 < UPGRADE_FACE[props.phone ? "phone" : "desk"].length ? () => setGrown({ of, at: at + 1 }) : undefined };
+  const sizes = faceSizes(props.phone, useContext(StoreContext)?.skin.card?.upgrade);
+  const faces: Faces = { at, size: sizes[Math.min(at, sizes.length - 1)] ?? sizes[0], larger: at + 1 < sizes.length ? () => setGrown({ of, at: at + 1 }) : undefined };
   const style: CSSProperties = {
     position: "absolute",
     left: props.place?.x ?? 0,
     top: props.place?.y ?? 0,
     visibility: props.place !== null ? "visible" : "hidden",
-    maxWidth: widthFor(card?.face ?? null, held, props.phone, at),
+    maxWidth: widthFor(card?.face ?? null, held, faces.size),
     padding: `${PAD.y}px ${PAD.x}px`,
     zIndex: "var(--z-tip)",
     pointerEvents: "none",
@@ -1224,7 +1223,7 @@ function Explanation(props: {
     textTransform: "none",
     // Held: touchable and scrolling inside, never past the box's edges, with a firmer edge (rule 2: plain that it stays).
     ...(held
-      ? { pointerEvents: "auto", maxWidth: `min(${widthFor(card?.face ?? null, held, props.phone, at)}px, calc(100% - ${2 * GAP}px))`, maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
+      ? { pointerEvents: "auto", maxWidth: `min(${widthFor(card?.face ?? null, held, faces.size)}px, calc(100% - ${2 * GAP}px))`, maxHeight: `calc(100% - ${2 * GAP}px)`, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y", outline: "2px solid var(--focus)", outlineOffset: 0 }
       : {}),
   };
   const title = (
@@ -1435,7 +1434,9 @@ export function TipLayer() {
       if (el == null) return;
       const size = { w: el.offsetWidth, h: el.offsetHeight };
       if (i === 0) {
-        const p = placeTip(rel(root.el.getBoundingClientRect()), size, room, clear);
+        const card = !phone && root.pinned && store?.skin.card?.upgrade !== undefined ? cardFaceOf(root.from ?? root.el) : null;
+        const beside = card !== null && (store?.game.upgradesOf?.(card.face, store.getSnapshot().model)?.length ?? 0) > 0;
+        const p = placeTip(rel(root.el.getBoundingClientRect()), size, room, clear, beside);
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;
       }

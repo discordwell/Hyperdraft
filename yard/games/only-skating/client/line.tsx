@@ -47,6 +47,7 @@ import { story } from "../bible/story.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { GOD_TRICK_OF, type TimesPart } from "../mechanics/types.ts";
 import { SumParts, figure, partsSaid } from "./sum.tsx";
+import { FRAMED_EDGE } from "./skin.tsx";
 import type { End, FightLayout, GlyphName, Kind, LineTurn, LineView, SpotShape, Took } from "./shape.tsx";
 import { CONTROL, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, spotGlyph } from "./shape.tsx";
 
@@ -296,9 +297,6 @@ function Times(props: { readonly line: LineView }) {
     </span>
   );
 }
-
-/** A card of the line in somebody's picture frame: the frame, in gilt. */
-const FRAMED_EDGE = "3px ridge #c9a24b";
 
 /** Over a card in hand that would score nothing now, being the same kind of trick as the last (`LineView.stale`). */
 export function StaleStamp(props: { readonly left: number; readonly top: number }) {

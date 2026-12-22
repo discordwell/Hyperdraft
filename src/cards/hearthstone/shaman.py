@@ -1,9 +1,10 @@
 """Hearthstone Shaman Cards - Basic + Classic"""
-import random
+from src.engine.turn_state import _get_rng
 from src.engine.game import make_minion, make_spell, make_weapon
 from src.engine.types import Event, EventType, CardType, GameObject, GameState, ZoneType, Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult, new_id
+from src.engine.hearthstone_targets import PlaySpec, TargetSpec, chosen, declare, target_in_play
 from src.cards.interceptor_helpers import (
-    get_enemy_targets, get_enemy_minions, get_friendly_minions, get_all_minions,
+    get_enemy_targets, get_enemy_minions, get_friendly_minions,
     get_enemy_hero_id, other_friendly_minions, make_static_pt_boost,
     make_end_of_turn_trigger
 )
@@ -40,7 +41,7 @@ def frost_shock_effect(obj: GameObject, state: GameState, targets: list) -> list
     enemies = get_enemy_targets(obj, state)
     events = []
     if enemies:
-        target = random.choice(enemies)
+        target = _get_rng(state).choice(enemies)
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': target, 'amount': 1, 'source': obj.id, 'from_spell': True},
@@ -70,7 +71,7 @@ def rockbiter_weapon_effect(obj: GameObject, state: GameState, targets: list) ->
         friendly_targets.append(player.hero_id)  # Can target own hero
     events = []
     if friendly_targets:
-        target = random.choice(friendly_targets)
+        target = _get_rng(state).choice(friendly_targets)
         events.append(Event(
             type=EventType.PT_MODIFICATION,
             payload={'object_id': target, 'power_mod': 3, 'toughness_mod': 0, 'duration': 'end_of_turn'},
@@ -87,78 +88,24 @@ ROCKBITER_WEAPON = make_spell(
 )
 
 
-def _windfury_resolve(obj: GameObject, state: GameState, target_id: str, friendly_set: set) -> list[Event]:
-    """Grant Windfury to the chosen friendly minion."""
-    if not target_id or target_id not in friendly_set:
+def windfury_spell_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
+    """Give the minion the move names Windfury."""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
     return [Event(
         type=EventType.KEYWORD_GRANT,
-        payload={'object_id': target_id, 'keyword': 'windfury', 'duration': 'permanent'},
+        payload={'object_id': target.id, 'keyword': 'windfury', 'duration': 'permanent'},
         source=obj.id
     )]
 
 
-def windfury_spell_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Give a friendly minion Windfury.
-
-    PendingChoice: caster picks the minion to double-tap. AI preserves the
-    highest-attack pick via ``heuristic_pick`` — the most damage scaling
-    from Windfury comes from the biggest attacker.
-    """
-    friendly = get_friendly_minions(obj, state, exclude_self=False)
-    friendly_set = set(friendly)
-    if not friendly:
-        return []
-
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in friendly_set:
-            return _windfury_resolve(obj, state, explicit, friendly_set)
-
-    friendly_objs = [state.objects[fid] for fid in friendly if fid in state.objects]
-    if not friendly_objs:
-        return []
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(friendly_objs, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in friendly_objs
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _windfury_resolve(obj, st, tid, friendly_set)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose a friendly minion to grant Windfury.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
-
-
-WINDFURY_SPELL = make_spell(
+WINDFURY_SPELL = declare(make_spell(
     name="Windfury",
     mana_cost="{2}",
     text="Give a minion Windfury.",
     spell_effect=windfury_spell_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 
 def flametongue_totem_setup(obj: GameObject, state: GameState) -> list:
@@ -207,17 +154,15 @@ FLAMETONGUE_TOTEM = make_minion(
 )
 
 
-def _hex_resolve(obj: GameObject, state: GameState, target_id: str, enemy_set: set) -> list[Event]:
-    """Polymorph the chosen enemy minion into a 0/1 Frog with Taunt."""
-    if not target_id or target_id not in enemy_set:
-        return []
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
+def hex_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
+    """Transform the minion the move names into a 0/1 Frog with Taunt."""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
     return [Event(
         type=EventType.TRANSFORM,
         payload={
-            'object_id': target_id,
+            'object_id': target.id,
             'new_name': 'Frog',
             'new_characteristics': {
                 'power': 0,
@@ -237,78 +182,22 @@ def _hex_resolve(obj: GameObject, state: GameState, target_id: str, enemy_set: s
     )]
 
 
-def hex_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Transform a minion into a 0/1 Frog with Taunt.
-
-    PendingChoice: caster picks the enemy to polymorph. AI preserves the
-    highest-attack pick via ``heuristic_pick`` (biggest threat removed).
-    """
-    enemies = get_enemy_minions(obj, state)
-    enemy_set = set(enemies)
-    if not enemies:
-        return []
-
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in enemy_set:
-            return _hex_resolve(obj, state, explicit, enemy_set)
-
-    enemy_objs = [state.objects[mid] for mid in enemies if mid in state.objects]
-    if not enemy_objs:
-        return []
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(enemy_objs, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in enemy_objs
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _hex_resolve(obj, st, tid, enemy_set)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose an enemy minion to transform into a 0/1 Frog with Taunt.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
-
-
-HEX = make_spell(
+HEX = declare(make_spell(
     name="Hex",
     mana_cost="{3}",
     text="Transform a minion into a 0/1 Frog with Taunt.",
     spell_effect=hex_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 
 def lightning_bolt_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Deal 3 damage. Overload: (1)."""
-    enemies = get_enemy_targets(obj, state)
+    """Deal 3 damage to the character the move names. Overload: (1)."""
     events = []
-
-    if enemies:
-        target = random.choice(enemies)
+    target = target_in_play(targets, state)
+    if target is not None:
         events.append(Event(
             type=EventType.DAMAGE,
-            payload={'target': target, 'amount': 3, 'source': obj.id, 'from_spell': True},
+            payload={'target': target.id, 'amount': 3, 'source': obj.id, 'from_spell': True},
             source=obj.id
         ))
 
@@ -319,12 +208,12 @@ def lightning_bolt_effect(obj: GameObject, state: GameState, targets: list) -> l
     return events
 
 
-LIGHTNING_BOLT = make_spell(
+LIGHTNING_BOLT = declare(make_spell(
     name="Lightning Bolt",
     mana_cost="{1}",
     text="Deal 3 damage. Overload: (1).",
     spell_effect=lightning_bolt_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 
 def feral_spirit_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
@@ -376,15 +265,13 @@ FERAL_SPIRIT = make_spell(
 
 
 def lava_burst_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Deal 5 damage. Overload: (2)."""
-    enemies = get_enemy_targets(obj, state)
+    """Deal 5 damage to the character the move names. Overload: (2)."""
     events = []
-
-    if enemies:
-        target = random.choice(enemies)
+    target = target_in_play(targets, state)
+    if target is not None:
         events.append(Event(
             type=EventType.DAMAGE,
-            payload={'target': target, 'amount': 5, 'source': obj.id, 'from_spell': True},
+            payload={'target': target.id, 'amount': 5, 'source': obj.id, 'from_spell': True},
             source=obj.id
         ))
 
@@ -395,12 +282,12 @@ def lava_burst_effect(obj: GameObject, state: GameState, targets: list) -> list[
     return events
 
 
-LAVA_BURST = make_spell(
+LAVA_BURST = declare(make_spell(
     name="Lava Burst",
     mana_cost="{3}",
     text="Deal 5 damage. Overload: (2).",
     spell_effect=lava_burst_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 
 def bloodlust_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
@@ -424,19 +311,18 @@ BLOODLUST = make_spell(
 
 
 def fire_elemental_effect(obj: GameObject, state: GameState) -> list[Event]:
-    """Battlecry: Deal 3 damage."""
-    enemies = get_enemy_targets(obj, state)
-    if enemies:
-        target = random.choice(enemies)
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': target, 'amount': 3, 'source': obj.id},
-            source=obj.id
-        )]
-    return []
+    """Battlecry: Deal 3 damage to the character the move names."""
+    target = target_in_play(chosen(obj, state).targets, state)
+    if target is None:
+        return []
+    return [Event(
+        type=EventType.DAMAGE,
+        payload={'target': target.id, 'amount': 3, 'source': obj.id},
+        source=obj.id
+    )]
 
 
-FIRE_ELEMENTAL = make_minion(
+FIRE_ELEMENTAL = declare(make_minion(
     name="Fire Elemental",
     attack=6,
     health=5,
@@ -444,7 +330,7 @@ FIRE_ELEMENTAL = make_minion(
     subtypes={"Elemental"},
     text="Battlecry: Deal 3 damage.",
     battlecry=fire_elemental_effect
-)
+), PlaySpec(target=TargetSpec(heroes=True)))
 
 
 # ============================================================================
@@ -452,20 +338,18 @@ FIRE_ELEMENTAL = make_minion(
 # ============================================================================
 
 def earth_shock_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Silence a minion, then deal 1 damage to it. Overload: (1)."""
-    enemies = get_enemy_minions(obj, state)
+    """Silence the minion the move names, then deal 1 damage to it. Overload: (1)."""
     events = []
-
-    if enemies:
-        target = random.choice(enemies)
+    target = target_in_play(targets, state)
+    if target is not None:
         events.append(Event(
             type=EventType.SILENCE_TARGET,
-            payload={'target': target},
+            payload={'target': target.id},
             source=obj.id
         ))
         events.append(Event(
             type=EventType.DAMAGE,
-            payload={'target': target, 'amount': 1, 'source': obj.id, 'from_spell': True},
+            payload={'target': target.id, 'amount': 1, 'source': obj.id, 'from_spell': True},
             source=obj.id
         ))
 
@@ -476,12 +360,12 @@ def earth_shock_effect(obj: GameObject, state: GameState, targets: list) -> list
     return events
 
 
-EARTH_SHOCK = make_spell(
+EARTH_SHOCK = declare(make_spell(
     name="Earth Shock",
     mana_cost="{1}",
     text="Silence a minion, then deal 1 damage to it. Overload: (1).",
     spell_effect=earth_shock_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 
 def forked_lightning_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
@@ -491,7 +375,7 @@ def forked_lightning_effect(obj: GameObject, state: GameState, targets: list) ->
 
     if enemies:
         # Pick up to 2 random targets
-        targets_to_hit = random.sample(enemies, min(2, len(enemies)))
+        targets_to_hit = _get_rng(state).sample(enemies, min(2, len(enemies)))
         for target in targets_to_hit:
             events.append(Event(
                 type=EventType.DAMAGE,
@@ -519,7 +403,7 @@ def lightning_storm_effect(obj: GameObject, state: GameState, targets: list) -> 
     events = []
 
     for mid in get_enemy_minions(obj, state):
-        damage = random.choice([2, 3])
+        damage = _get_rng(state).choice([2, 3])
         events.append(Event(
             type=EventType.DAMAGE,
             payload={'target': mid, 'amount': damage, 'source': obj.id, 'from_spell': True},
@@ -882,150 +766,47 @@ def _ancestral_spirit_resolve(obj, state, target_id):
 
 
 def ancestral_spirit_effect(obj, state, targets):
-    """Give a minion 'Deathrattle: Resummon this minion.'
-
-    PendingChoice: caster picks the friendly minion to bless. AI preserves
-    the highest-attack pick via ``heuristic_pick`` — re-summoning the
-    biggest body is generally the best return on the spell slot.
-    """
-    friendly = get_friendly_minions(obj, state, exclude_self=False)
-    if not friendly:
+    """Give the minion the move names 'Deathrattle: Resummon this minion.'"""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
+    return _ancestral_spirit_resolve(obj, state, target.id)
 
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in friendly:
-            return _ancestral_spirit_resolve(obj, state, explicit)
 
-    friendly_objs = [state.objects[fid] for fid in friendly if fid in state.objects]
-    if not friendly_objs:
-        return []
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(friendly_objs, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in friendly_objs
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _ancestral_spirit_resolve(obj, st, tid)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose a friendly minion — it will be resummoned when it dies.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
-
-ANCESTRAL_SPIRIT = make_spell(
+ANCESTRAL_SPIRIT = declare(make_spell(
     name="Ancestral Spirit",
     mana_cost="{2}",
     text="Give a minion \"Deathrattle: Resummon this minion.\"",
     spell_effect=ancestral_spirit_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 
-def _ancestral_healing_resolve(obj: GameObject, state: GameState, target_id: str, valid_set: set) -> list[Event]:
-    """Heal-to-full + grant Taunt on the chosen minion."""
-    if not target_id or target_id not in valid_set:
+def ancestral_healing_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
+    """Restore the minion the move names to full Health and give it Taunt."""
+    target = target_in_play(targets, state)
+    if target is None:
         return []
-    target = state.objects.get(target_id)
-    if not target or target.zone != ZoneType.BATTLEFIELD:
-        return []
-
     events = []
     if target.state.damage > 0:
         events.append(Event(
             type=EventType.LIFE_CHANGE,
-            payload={'object_id': target_id, 'amount': target.state.damage},
+            payload={'object_id': target.id, 'amount': target.state.damage},
             source=obj.id
         ))
     events.append(Event(
         type=EventType.KEYWORD_GRANT,
-        payload={'object_id': target_id, 'keyword': 'taunt', 'duration': 'permanent'},
+        payload={'object_id': target.id, 'keyword': 'taunt', 'duration': 'permanent'},
         source=obj.id
     ))
     return events
 
 
-def ancestral_healing_effect(obj: GameObject, state: GameState, targets: list) -> list[Event]:
-    """Restore a minion to full Health and give it Taunt.
-
-    PendingChoice: caster picks from ALL minions on the board (this is the
-    classic HS rule). AI preserves the highest-attack pick via
-    ``heuristic_pick`` — the biggest attacker with Taunt locks up the board.
-    """
-    all_minions = get_all_minions(state)
-    valid_set = set(all_minions)
-    if not all_minions:
-        return []
-
-    if targets:
-        explicit = targets[0]
-        if isinstance(explicit, dict):
-            explicit = explicit.get('id')
-        if explicit in valid_set:
-            return _ancestral_healing_resolve(obj, state, explicit, valid_set)
-
-    all_objs = [state.objects[mid] for mid in all_minions if mid in state.objects]
-    if not all_objs:
-        return []
-
-    from src.engine.pending_choice_helpers import create_choice_and_resolve
-
-    best = max(all_objs, key=lambda m: m.characteristics.power or 0)
-    options = [
-        {
-            'id': m.id,
-            'label': getattr(m.card_def, 'name', None) or m.name,
-            'description': f"{m.characteristics.power}/{m.characteristics.toughness}",
-        }
-        for m in all_objs
-    ]
-
-    def _resolve_handler(choice, selected, st):
-        tid = selected[0] if selected else best.id
-        if isinstance(tid, dict):
-            tid = tid.get('id', best.id)
-        return _ancestral_healing_resolve(obj, st, tid, valid_set)
-
-    return create_choice_and_resolve(
-        state,
-        choice_type='target',
-        player_id=obj.controller,
-        prompt='Choose a minion to fully heal and grant Taunt.',
-        options=options,
-        source_id=obj.id,
-        min_choices=1,
-        max_choices=1,
-        handler=_resolve_handler,
-        heuristic_pick=[best.id],
-    )
-
-
-ANCESTRAL_HEALING = make_spell(
+ANCESTRAL_HEALING = declare(make_spell(
     name="Ancestral Healing",
     mana_cost="{0}",
     text="Restore a minion to full Health and give it Taunt.",
     spell_effect=ancestral_healing_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 
 def dust_devil_on_play(obj: GameObject, state: GameState) -> list[Event]:
@@ -1052,7 +833,7 @@ def windspeaker_battlecry(obj: GameObject, state: GameState) -> list[Event]:
     """Battlecry: Give a friendly minion Windfury."""
     friendly = get_friendly_minions(obj, state, exclude_self=True)
     if friendly:
-        target_id = random.choice(friendly)
+        target_id = _get_rng(state).choice(friendly)
         target = state.objects.get(target_id)
         if target:
             target.state.windfury = True

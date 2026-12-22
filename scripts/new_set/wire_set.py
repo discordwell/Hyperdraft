@@ -149,7 +149,15 @@ def register_mtg_set(
     # 1a. Expose the registry symbol from cards/(custom/)__init__.py
     init_text = _read(init_path)
     import_line = f"from .{module} import {registry_var}\n"
-    if import_line.strip() not in init_text:
+    if not custom:
+        # The printed sets are rows of one table there, each read when asked for.
+        row = f"    '{registry_var}': '{module}',\n"
+        if row not in init_text:
+            table = re.search(r"^_SETS = \{\n(?:.*\n)*?(?=\}\n)", init_text, flags=re.MULTILINE)
+            if not table:
+                raise ValueError(f"_SETS table not found in {init_path}")
+            _write(init_path, init_text[:table.end()] + row + init_text[table.end():])
+    elif import_line.strip() not in init_text:
         # Append at the very top of the existing imports — these init files
         # have their imports clustered at the top, so prepending after the
         # docstring is safe.

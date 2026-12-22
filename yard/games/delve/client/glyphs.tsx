@@ -3,7 +3,7 @@
 // legibility at the smallest chip size.
 import { forge, monolith } from "./skin/cards.ts";
 import { courseStone } from "./skin/rooms.ts";
-import { construction, crossed, cuttingEdge, farHit, guardStone, implement, tiers } from "./skin/equipment.ts";
+import { construction, crossed, cuttingEdge, farHit, guardStone, implement, tiers, whetted } from "./skin/equipment.ts";
 import { Raster } from "./skin/voxels.ts";
 import type { GlyphName } from "./shape.tsx";
 import { INK, RUN } from "./skin.tsx";
@@ -155,6 +155,10 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   mattock: { svg: miniature(implement("mattock")), title: "Mattock" },
   // A sledge: a haft under a block of a head.
   sledge: { svg: miniature(implement("maul")), title: "Sledge" },
+  // Hone and Read the Grain wore one ladder on the forge's tiles (2026-12-22): a blade on its stone, and a split board
+  // whose grain rises to the right.
+  hone: { svg: miniature(whetted()), title: "Honed" },
+  grain: { svg: block(1.8, 4.2, 20.4, 15.6, INK.wood) + line("M3.6 17.4H9C14.4 17.4 14.4 14.4 20.4 14.4M3.6 13.8H6.6C13.2 13.8 13.2 9.6 20.4 9.6M3.6 10.2H4.8C10.8 10.2 12 5.4 18.6 5.4", 1.6, INK.key), title: "Grain" },
   // A flash of the lamp's light.
   dazzle: { svg: inked("M12 1.2L14.4 8.4L21.6 6L16.8 12L21.6 18L14.4 15.6L12 22.8L9.6 15.6L2.4 18L7.2 12L2.4 6L9.6 8.4Z", INK.lamp) + flat(10.2, 10.2, 3.6, 3.6, INK.moss), title: "Dazzle" },
   // A wall with an arrow rising from it: walls raised.

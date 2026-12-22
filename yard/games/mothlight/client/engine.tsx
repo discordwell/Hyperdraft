@@ -25,7 +25,10 @@ export type Cell = {
 
 export type Dug = { readonly col: number; readonly what: CellKind };
 
-export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number };
+/** What the fight just won gave back, before anything is chosen: null once the run goes on. */
+export type Paid = { readonly gold: number; readonly health: number };
+
+export type Local = { readonly paid: Paid | null; readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "scene" };
 
 export type Model = {
@@ -38,6 +41,7 @@ export type Model = {
   readonly aim: number | null;
   readonly dug: readonly Dug[];
   readonly rest: { readonly heal: number } | null;
+  readonly paid: Paid | null;
 
   readonly scene: number;
   readonly shell: ShellState;

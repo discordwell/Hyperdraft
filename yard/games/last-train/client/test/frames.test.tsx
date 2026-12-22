@@ -123,8 +123,8 @@ describe("this client's scripted frames", () => {
   });
 
   // screen.map-shows-ahead (LN22, the early slice's gate, 2026-12-14) read nothing: every run frame offered one lead.
-  it("records a run page with two ways on or more, so the chart's choice is read against the act ahead", () => {
-    const ways = all.filter((f) => f.id.startsWith("run-") && isLt(f.save)).map((f) => observe(game, (f.save as LtState).inner).legal.filter((l) => l.action.t === "follow").length);
+  it("records a run page with two stops open or more, so the chart's choice is read against the act ahead", () => {
+    const ways = all.filter((f) => f.id.startsWith("run-") && isLt(f.save)).map((f) => observe(game, (f.save as LtState).inner).legal.filter((l) => l.action.t === "travel").length);
     expect(Math.max(0, ...ways)).toBeGreaterThanOrEqual(2);
   });
 

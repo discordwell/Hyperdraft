@@ -220,8 +220,8 @@ function scryAnswerLegal(state: GameState, action: Action): boolean {
   return action.t === "scryPlace" && state.screen.screen === "encounter" && state.screen.enc.outcome === null && scryAnswerProblem(state.screen.enc, action.window) === null;
 }
 
-/** The event block a setting is logged in, by the screen it is taken on (`hubAtOf`'s screens). */
-const SETTING_BLOCK = { board: "day", reward: "reward", fence: "fence" } as const satisfies Readonly<Record<HubAt["screen"], BlockKind>>;
+/** The event block a setting is logged in, by the screen it is taken on (`hubAtOf`'s screens; a stop's offers stand on the board). */
+const SETTING_BLOCK = { board: "day", stop: "day", reward: "reward", fence: "fence" } as const satisfies Readonly<Record<HubAt["screen"], BlockKind>>;
 
 /**
  * Whether `action` is a module's setting listed on this screen now (mechanic.ts Settings; ask T3-settings): legal though

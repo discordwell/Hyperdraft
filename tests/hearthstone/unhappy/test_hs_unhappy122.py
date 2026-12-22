@@ -25,7 +25,7 @@ from src.cards.hearthstone.classic import (
 )
 
 import pytest
-pytestmark = [pytest.mark.hs_unhappy, pytest.mark.slow]
+pytestmark = [pytest.mark.hs_unhappy]
 
 
 def new_hs_game(p1_class="Warrior", p2_class="Mage"):

@@ -48,7 +48,6 @@ import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunB
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { art, pictureReady, warmPictures } from "./art.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
 import { story } from "../bible/story.ts";
@@ -1662,13 +1661,13 @@ const endingFoot = (rows: number): number => rows * 32 + (rows - 1) * 6 + 26 + 1
  * `BlockCard`), each cell's heads and days as the facts give them, at the picture's top right and no lower than the
  * picture. It replaces round 1's "Locked up: 6, in 3 cells", which named what the doors now show (L60).
  */
-function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number; readonly style: CSSProperties | undefined }) {
+function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number }) {
   // On a phone, over the picture's top right, one tap (phone/views.tsx).
   const phone = useForm() === "phone";
-  if (phone) return <PhonePinnedBlock block={props.block} rect={props.rect} style={props.style} />;
+  if (phone) return <PhonePinnedBlock block={props.block} rect={props.rect} />;
   const r = props.rect;
   return (
-    <div data-region="ending-block" style={{ position: "absolute", left: r.x + r.w - BLOCK_W - PAD, top: r.y + PAD, width: BLOCK_W, ...props.style }}>
+    <div data-region="ending-block" style={{ position: "absolute", left: r.x + r.w - BLOCK_W - PAD, top: r.y + PAD, width: BLOCK_W }}>
       <BlockCard block={props.block} w={BLOCK_W} h={Math.max(0, r.h - endingFoot(props.rows) - 2 * PAD)} />
     </div>
   );
@@ -1686,9 +1685,6 @@ function Ending(props: Dressed) {
   // Every page keeps the room of the most lines any page says, so the picture holds still from page to page (Frame.tsx
   // `SceneWindow`, ask T7-scene-steady).
   const rows = Math.max(SCENE_ROWS, ...pages.map((p) => p.lines.length));
-  // The window stands whole once its picture is decoded (the fights decode the story's pictures ahead).
-  const ready = usePictureReady(art.picture(page.picture));
-  const hidden: CSSProperties | undefined = ready ? undefined : { visibility: "hidden" };
   // The end card says no line of the story: that the run is won stands where the lines stand. Regression (G2 r2 p0, the
   // looker-screen 4, 2026-12-17): it stood in small letters at the card's foot under an empty band of lines, a third of
   // the screen at 2560 wide.
@@ -1701,7 +1697,7 @@ function Ending(props: Dressed) {
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
-      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={lines} rows={rows} words="story" style={hidden}>
+      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={lines} rows={rows} words="story">
         <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
           {last ? (
             <>
@@ -1743,7 +1739,7 @@ function Ending(props: Dressed) {
           )}
         </div>
       </SceneWindow>
-      {last && o !== null && o.block.length > 0 && <PinnedBlock block={o.block} rect={rect} rows={rows} style={hidden} />}
+      {last && o !== null && o.block.length > 0 && <PinnedBlock block={o.block} rect={rect} rows={rows} />}
     </div>
   );
 }
@@ -1894,37 +1890,18 @@ export function scenesNow(m: Model): readonly ScenePicture[] {
 }
 
 /**
- * Whether a picture is decoded, drawing again once it is (art.tsx `warmPictures`): a story's panel is drawn with its
- * picture whole, or not yet. Regression (the looker-screen, T7 r7, 2026-12-12): at the boss's shut the act's close drew
- * its lines and CONTINUE over an empty panel, and its picture came about 125 ms later.
- */
-function usePictureReady(url: string | null): boolean {
-  const ready = pictureReady(url);
-  const [, decodedNow] = useState(0);
-  useEffect(() => {
-    if (ready || url === null) return;
-    let live = true;
-    void warmPictures([url]).then(() => live && decodedNow((k) => k + 1));
-    return () => {
-      live = false;
-    };
-  }, [url, ready]);
-  return ready;
-}
-
-/**
  * A scene the run plays as it comes to a row of the plan, over the page the step left, one picture at a time, in the
  * window; CONTINUE goes on, and after the last the page is the player's. The core keeps the scene until the player's
- * next action, so a save taken on it opens on it again (LN40: the template's, kept). The story's painted pictures are
- * decoded as soon as the page is up, and a panel waits for its own.
+ * next action, so a save taken on it opens on it again (LN40: the template's, kept). Its picture is fetched ahead
+ * (next.ts), and its frame draws the scene in code until it is here. Regression (2026-12-22): the scene waited for its
+ * picture, and on a slow line the page under it, the next act's first fight, was shown and pressed before the scene.
  */
 function SceneOver(props: Dressed) {
   const m = props.model;
   const pictures = scenesNow(m);
   const n = Math.min(m.scene, pictures.length - 1);
   const picture = pictures[n];
-  const ready = usePictureReady(picture?.picture === null || picture === undefined ? null : art.picture(picture.picture));
-  if (picture === undefined || !ready) return null;
+  if (picture === undefined) return null;
   const rect = windowOf(props.dress, props.box, pageObs(m));
   return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} />;
 }

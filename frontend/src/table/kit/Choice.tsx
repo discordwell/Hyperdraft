@@ -1,0 +1,80 @@
+/** Pick one: of cards, or of words. Resting on one shows on the board what it would do. */
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { usePlay } from '../here';
+import type { Move } from '../types';
+import { TABLE, endMoveOf, outOfReach, thing, type Spot } from './acting';
+import { MoveButton } from './things';
+
+export interface ChoiceProps {
+  moves: Move[];
+  title?: ReactNode;
+  /** What one is drawn as. Default: the card it is about, or its words. */
+  children?: (move: Move) => ReactNode;
+  /** Shown when the choice can be put off. */
+  onClose?: () => void;
+  /** Stand by this thing or place (on a phone: at the foot, as without it). */
+  at?: Spot;
+}
+
+export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
+  const { game, board, card, el } = usePlay();
+  const own = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = own.current;
+    const by = at === undefined ? null : el(at);
+    if (!box || !by || window.innerWidth < 700) return;
+    const r = by.getBoundingClientRect();
+    const { offsetWidth: w, offsetHeight: h } = box;
+    // Over a card of the hand, which stands up out of it; under anything else, where it hides nothing that can be aimed at.
+    const under = r.bottom + 10;
+    const raised = by.closest('[data-hand]') ? r.height * 0.42 : 0;
+    const top = raised || under + h > window.innerHeight - 8 ? r.top - raised - h - 10 : under;
+    Object.assign(box.style, { inset: 'auto', margin: '0', left: `${Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`, top: `${Math.max(48, top)}px` });
+  }, [at, el, moves]);
+  const { Face } = game;
+  // Of different cards: their faces. Several ways of one thing: numbers, or words.
+  const cardOf = (m: Move) => (m.source !== null && moves.some((o) => o.source !== m.source) ? m.source : m.targets[m.targets.length - 1]);
+  const differ = (of: (m: Move) => unknown) => moves.length > 1 && new Set(moves.map(of)).size === moves.length;
+  const faces = differ(cardOf) && moves.every((m) => card(cardOf(m) ?? '') !== undefined);
+  const numbers = differ((m) => m.x) && moves.every((m) => m.x !== null);
+  const face = (m: Move): ReactNode => {
+    if (faces) {
+      const id = cardOf(m);
+      return <span data-look={id}><Face id={id} card={card(id)} size="hand" /></span>;
+    }
+    const word = game.modeName?.(m, board);
+    if (m.why_not !== null) return <><span className="t-choice-word">{word ?? m.label}</span><small>{m.why_not}</small></>;
+    return word === undefined && numbers ? <span className="t-choice-number" aria-label={m.label}>{m.x}</span> : <span className="t-choice-word">{word ?? m.label}</span>;
+  };
+  return (
+    <div ref={own} className="t-choice" data-at={at === undefined ? undefined : ''} role="dialog" aria-label={typeof title === 'string' ? title : 'Choose one'}>
+      {(title || at === undefined) && <div className="t-choice-head">{title ?? 'Choose one'}</div>}
+      <div className="t-choice-row">
+        {moves.map((m, i) => <MoveButton key={m.id} move={m} twice autoFocus={i === 0} className="t-choice-one">{(children ?? face)(m)}</MoveButton>)}
+      </div>
+      {onClose && <button type="button" className="t-button t-choice-close" onClick={onClose}>Put back</button>}
+    </div>
+  );
+}
+
+/** The two choices the frame asks itself: the ways a held move can go, and any move that nothing on the board leads to. */
+export function AskedChoice() {
+  const { game, table, ways, beside, hold, aim, drop, stands } = usePlay();
+  const { moves, yours, step } = table;
+  const [lost, setLost] = useState<Move[]>([]);
+  useLayoutEffect(() => {
+    if (!yours) {
+      setLost((was) => (was.length ? [] : was));
+      return;
+    }
+    const end = (game.endMove ?? endMoveOf)(moves);
+    setLost((was) => {
+      const now = outOfReach(moves.filter((m) => m !== end), stands);
+      return was.length === 0 && now.length === 0 ? was : now;
+    });
+  }, [moves, yours, step, game, stands]);
+  const asks = ways ?? beside;
+  if (asks) return <Choice moves={asks} onClose={hold ? drop : undefined} at={aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined} />;
+  if (yours && lost.length && !hold) return <div className="t-asked"><Choice moves={lost} /></div>;
+  return null;
+}
