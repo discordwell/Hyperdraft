@@ -172,8 +172,8 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 17, push: 7, cls: "euclid", moves: [move("Snap", "bite", 4, 2), move("Lunge", "bite", 9)] },
   // 7, then a grab at each ankle. What it asks is in mechanics/cage/foes/crawler.ts (2026-12-22).
   crawler: { name: "Shutter Crawler", role: "regular", nerve: 16, push: 6, cls: "safe", moves: [move("Squeeze Under", "reach", 7), move("Grab an Ankle", "reach", 4, 2)] },
-  // Night Guard's (14/5; 6, 9) without the cut: a step over, then a stab down from the top of the fence.
-  fence_walker: { name: "Fence Walker", role: "regular", nerve: 24, push: 9, cls: "euclid", moves: [move("Step Over", "club", 8), move("Stab Down", "club", 12)] },
+  // A step over, then a stab down from the top of the fence: 9, 14. What it asks is in mechanics/cage/foes/fence_walker.ts (2026-12-22).
+  fence_walker: { name: "Fence Walker", role: "regular", nerve: 28, push: 10, cls: "euclid", moves: [move("Step Over", "club", 9), move("Stab Down", "club", 14)] },
   // Hall Moth's (8/4; 4, 6), a car's size (12/5): 5, then 9.
   big_moth: { name: "Floodlight Moth", role: "regular", nerve: 20, push: 9, cls: "safe", moves: [move("Batter", "fist", 5), move("Dive at the Light", "fist", 9)] },
   // Drain Hands' (12/4; 4, 3x3): one grab, then feeling about three times.
