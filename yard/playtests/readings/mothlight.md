@@ -1,4 +1,4 @@
-# Mothlight: the build of 22 December 2026, 21:24 (9dea9fcba), read by 21:42
+# Mothlight: the build of 22 December 2026, 21:24 (9dea9fcba), read by 21:40
 
 - **Hard is about half as winnable as on the build before.** The strongest test player won 4 of 30 runs, so 5 to 30 in 100, where it won 9 of 30 from the same starts; the game's lead counted 14 of 80 with it.
 - **A player that also looks one turn ahead won 18 of 60, so 20 to 43 in 100.** On the thirty starts it also has on the build before it won 6 where it won 10. No start got easier for either player.
