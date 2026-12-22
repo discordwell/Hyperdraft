@@ -68,7 +68,7 @@ export function sleepRows(room: RoomNow | undefined, uid: number, name: string):
 /** What a sign pays, drawn: its prize money, a card made better, a card taken out, or the trophies themselves. */
 function Pays(props: { readonly r: Rung; readonly size: number; /** The number is a sign's own already, and this one repeats it. */ readonly plain?: boolean }) {
   const { r, size } = props;
-  if (r.pays === "trophy") return <>{(r.trophies ?? []).map((t) => <Art key={t.relic} artKey={`relic/${t.relic}`} w={size} h={size} fit="contain" />)}</>;
+  if (r.pays === "trophy") return <>{(r.trophies ?? []).map((t) => <span key={t.relic} style={{ display: "inline-flex", width: size, height: size, flex: "none" }}><Art artKey={`relic/${t.relic}`} w={size} h={size} fit="contain" /></span>)}</>;
   if (r.pays !== "money") return <Glyph name={r.pays === "page" ? "raised" : "exhausted"} size={size} />;
   return (
     <>

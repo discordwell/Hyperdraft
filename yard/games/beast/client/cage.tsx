@@ -1052,7 +1052,7 @@ function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; reado
       <Leaving room={props.room} />
       <FreeCards n={props.free} />
       <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
-        <DiscFace size={props.disc} mark="next" />
+        <DiscFace size={props.disc - (props.room === undefined ? 0 : 16)} mark="next" />
         <span className="display" style={LABEL}>
           {END_TURN_WORDS}
         </span>
