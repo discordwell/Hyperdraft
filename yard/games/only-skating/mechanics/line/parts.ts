@@ -179,7 +179,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     works: (c, h) => trickNow(c, h) && costOf(c) >= 1,
     // Most decks are mostly such tricks.
     wants: 0.8,
-    says: (p) => `Your first trick each turn adds ${p.shrineNose} more to the line for each energy it costs.`,
+    says: (p) => `Your first trick each turn adds ${p.shrineNose} more to the line for each energy of its printed cost.`,
     did: plus,
     worth: (w, p) => w.turns * 1.4 * p.shrineNose * w.times * w.foe,
     makes: ["line"],
@@ -434,7 +434,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   heavy_wheels: {
     works: (c, h) => trickNow(c, h) && costOf(c) >= 2,
-    says: (p) => `Your tricks that cost ${p.heavyCost} or more have ${p.heavyPoints} more points.`,
+    says: (p) => `Your tricks with a printed cost of ${p.heavyCost} or more have ${p.heavyPoints} more points.`,
     did: plus,
     // One such trick on half her turns.
     worth: (w, p) => 0.5 * w.turns * p.heavyPoints * w.times * w.foe,

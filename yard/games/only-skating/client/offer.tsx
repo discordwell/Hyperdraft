@@ -27,6 +27,7 @@ import { game } from "../content/index.ts";
 import { blessingDef } from "../mechanics/debt/blessings.ts";
 import type { DebtPrice, PriceIn } from "../mechanics/debt/price.ts";
 import { debtPrice, priceWords } from "../mechanics/debt/price.ts";
+import { outWords } from "../mechanics/debt/observe.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { Way } from "../mechanics/feats.ts";
 import type { BlessingId } from "../mechanics/types.ts";
@@ -53,8 +54,8 @@ export const DEBT_MEANS = "Its god's Bailiff walks into every fight until it is 
 /** The deal in two lines, beside the gods' words until she has taken her first. */
 export const DEAL_RULE = ["Take one and it works at once, for good.", "Its god's Bailiff comes to every fight until you land what he wants. Then he fights for you."] as const;
 
-/** Each debt she owes with what pays it now, by its god: "The Kick: land 4 flips in one line, or a flip and two other kinds." */
-export const owedWords = (g: Pick<Gods, "owed">): string => g.owed.map((d) => `${capital(godName(d.god))}: ${lower(d.asks)}`).join(" ");
+/** Each debt she owes with what pays it now, by its god: "The Kick: land 4 flips in one line, or a flip and two other kinds."; or that it can't be paid while his Bailiff is out. */
+export const owedWords = (g: Pick<Gods, "owed">): string => g.owed.map((d) => (d.bailiff === "out" ? outWords(d.god) : `${capital(godName(d.god))}: ${lower(d.asks)}`)).join(" ");
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);

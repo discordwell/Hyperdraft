@@ -173,6 +173,8 @@ const content: Content = {
   // pick 1"; LN551): at the stash under the rail, after the first fight, three board parts drawn by the run's seed, one
   // taken or all left. The gods' first offer of two stands beside it (the debt's `hub` at Act 1's stash).
   firstChoice: { at: "firstFight", relics: FIRST_PARTS, drawRelics: 3 },
+  // A part passed by is gone for the act, and no run opens on the last one's three.
+  offersRelics: "fresh",
   // A day with one way on and nothing else goes straight on (core content.ts `oneWay`; `content.board-ways`).
   oneWay: "on",
   // Only a line marked as the zine's note is narration; Scuff's own words are drawn under her name.
@@ -201,7 +203,7 @@ const words: Partial<Words> = {
   dayOffName: { rest: "Rest", study: "Fix", fence: "Shop" },
   dayOffAction: { rest: "rest", study: "fix a card", fence: "shop" },
   upgrade: { act: "fix", done: "fixed" },
-  finishUpgrades: "leave without fixing a card",
+  finishUpgrades: "done fixing",
   leaveShop: "leave the shop",
   money: "coin",
   relic: "part",

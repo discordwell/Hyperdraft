@@ -1470,7 +1470,9 @@ export type Detour = {
  * stop leads to it alone, so whoever has just been hurt can go another way (beast, 2026-12-22: nine of the eleven runs
  * that ended in one hard room had walked into it from the room before, with 1 to 29 health). `acts`: the acts whose maps
  * hold the count, every act the kind stands in where it is absent (beast, 2026-12-22: a rest on the first half of the
- * later acts' maps, the first act's left as they were).
+ * later acts' maps, the first act's left as they were). `ahead`: from each stop of that row, and so from every stop
+ * before it, some way on meets one, whichever side of the map the run is on (Only Skating, 2026-12-22: a run with 400 coin
+ * in hand met no Shop in a whole act).
  */
 export type KindCount = {
   readonly least?: number;
@@ -1480,6 +1482,7 @@ export type KindCount = {
   readonly then?: { readonly kind: StopKind; readonly before: number };
   readonly chosen?: true;
   readonly acts?: readonly ActNo[];
+  readonly ahead?: number;
 };
 
 /**
@@ -1671,6 +1674,13 @@ export type Content = {
    * G2-keepsake-leave, beast T5-trophy-leave). Absent: only a prize stop's can, the first game's play.
    */
   readonly leaveRelics?: "any";
+  /**
+   * "fresh": a relic once shown to a run, in a choice or a shop, is not shown again in the same act while enough others
+   * are left for an offer, and the run's first choice leaves out what the last run's held (Only Skating, 2026-12-22: one
+   * part stood in the first offer of three runs, and two came round four times in two). Absent: every offer is rolled
+   * apart from the ones before it.
+   */
+  readonly offersRelics?: "fresh";
   /** The run's introduction (`IntroData`), the pack's to export so the text game and the shell read the same data. Absent: none. */
   readonly intro?: IntroData;
 };

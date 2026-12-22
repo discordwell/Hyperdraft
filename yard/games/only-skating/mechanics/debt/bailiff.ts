@@ -13,7 +13,7 @@ import type { EncSim, EnemyDef, EnemyId, EnemyState, EnemyUid, Game, RunState, S
 import { addEnemy, arrivalOrigin, changeStacks, defeatEnemies, emitMech, opsIn } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { caseLineOf, foeLineOf } from "../line/data.ts";
-import { bailiffsYours, debtRunOf, landedNow } from "../state.ts";
+import { bailiffsYours, debtOf, debtRunOf, landedNow } from "../state.ts";
 import type { BailiffOn, BarRead, Debt, DebtState, FoeDebt, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS } from "../types.ts";
 import { debtTuning } from "./tuning.ts";
@@ -133,6 +133,12 @@ export function sizePlaced(es: EncSim): void {
   es.enc.enemies = es.enc.enemies.map((e) => (placed(e) && godOf(es.game.content.enemies[e.enemy]) !== null ? { ...e, hp, maxHp: hp } : e));
 }
 
+/** What a Bailiff who is still standing hits for the turn after the hit he shows; null for any other foe. */
+export function hitAfter(es: EncSim, e: EnemyState): number | null {
+  const s = debtOf(es);
+  return s === null ? null : hitOn(es, s, e, Math.max(1, es.enc.turn) + 1);
+}
+
 /**
  * The Bailiff who stands as a fight opens is just in, as anyone new is (core rule 54): turn 1 shows his hit and waits, and
  * he hits from turn 2. The owner: "Taking unavoidable T1 damage feels bad." (2026-12-21) New foes "should not attack right
@@ -146,20 +152,21 @@ export function waitsFirst(es: EncSim, s: DebtState): void {
 /** The first turn a foe hits: the one after he came in, and for a debt's Bailiff never a fight's first (`waitsFirst`). */
 const hitsFrom = (s: DebtState, e: EnemyState): number => Math.max(cameIn(e) + 1, s.standing.some((b) => b.uid === (e.uid as number)) ? 2 : 1);
 
+/** What a Bailiff's hit is on a turn: his first hit until the turn he first hits (`hitsFrom`), and doubled each turn after it; null for a foe the debt does not size. */
+function hitOn(es: EncSim, s: DebtState, e: EnemyState, turn: number): number | null {
+  const first = firstHitOf(es, s, e);
+  return first === null ? null : Math.round(first * debtTuning(es.game).bailiff.times ** Math.max(0, turn - hitsFrom(s, e)));
+}
+
 /**
- * Sets every Bailiff's hit for this turn (promise 45): his first hit until the turn he first hits (`hitsFrom`), and
- * doubled each turn after it. A foe that came in during a turn sits that turn out (core rule 54) and first hits in the
- * next. Idempotent: it sets the Dues the turn asks, whatever they were.
+ * Sets every Bailiff's hit for this turn (promise 45, `hitOn`). A foe that came in during a turn sits that turn out
+ * (core rule 54) and first hits in the next. Idempotent: it sets the Dues the turn asks, whatever they were.
  */
 export function sizeHits(es: EncSim, s: DebtState): void {
-  const turn = Math.max(1, es.enc.turn);
-  const times = debtTuning(es.game).bailiff.times;
   for (const e of es.enc.enemies) {
     if (e.hp <= 0) continue;
-    const first = firstHitOf(es, s, e);
-    if (first === null) continue;
-    const doubled = Math.max(0, turn - hitsFrom(s, e));
-    const want = Math.round(first * times ** doubled);
+    const want = hitOn(es, s, e, Math.max(1, es.enc.turn));
+    if (want === null) continue;
     const dues = Math.max(0, want - faceHit(es.game, e.enemy));
     const has = (e.statuses as Readonly<Record<string, number>>)[DUES] ?? 0;
     if (has !== dues) changeStacks(es, { unit: "enemy", uid: e.uid }, DUES, dues - has);

@@ -367,7 +367,7 @@ describe("the parts' words", () => {
       "Every landing deals a tenth more for each blessing you hold.",
       "Every trick adds 1 more to the line for each blessing you hold.",
       "If you end your turn with no Block, gain 10.",
-      "Your first trick each turn adds 6 more to the line for each energy it costs.",
+      "Your first trick each turn adds 6 more to the line for each energy of its printed cost.",
       "Gain 3 Block for each spin you put on the bar.",
       "Each turn, gain 1 Block for every card your deck is short of 20.",
       "After you ride on, draw 3 more cards next turn.",
