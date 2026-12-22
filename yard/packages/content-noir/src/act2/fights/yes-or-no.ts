@@ -24,7 +24,7 @@ const people: readonly EnemyDef[] = [
 export const yesOrNo: Fight = {
   kase: {
     id: YES_OR_NO, name: "Yes or No, Mr. Sloane", act: 2, tier: "elite", street: false,
-    mech: says(`A card with one symbol counts twice. Rooke hits for ${EACH}, and ${EACH} more for each different symbol you pitch.`, "One symbol counts twice", { rule: { id: "yes_or_no", enemy: ROOKE, each: EACH } }),
+    mech: says(`A card with one symbol counts twice. Rooke hits for ${EACH}, and ${EACH} more for each different symbol you spend.`, "One symbol counts twice", { rule: { id: "yes_or_no", enemy: ROOKE, each: EACH } }),
     place: { plate: "bg/case/night_court", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ROOKE }, says: "Yes or no, Mr. Sloane. The jury is easily tired." },
     people: [],
