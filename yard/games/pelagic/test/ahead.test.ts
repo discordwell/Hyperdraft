@@ -19,7 +19,7 @@ function dice(seed: number): (n: number) => number {
   let x = seed;
   return (n) => {
     x = (Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0;
-    return (x ^ (x >>> 13)) % n;
+    return ((x ^ (x >>> 13)) >>> 0) % n;
   };
 }
 

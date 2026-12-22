@@ -11,15 +11,16 @@
 import type { EncSim, EnemyState, EnemyUid, HitAnswer, IncomingHit } from "../../../../packages/core/src/index.ts";
 import { cloneState, computeHit, createLog, encSim, enemyByUid, evalAmount, hitFactors, opsIn, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
-import type { BlockWhy, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
+import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, StrikeRef } from "../types.ts";
 import { FALL_EV } from "../types.ts";
-import { FALL_SOURCE, fallIntentHidden, foeCause, foeData, foeTakes, showMarks, shownAction } from "./foes.ts";
+import { FALL_SOURCE, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { anyStatic, byId, canBlock, causeOf, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { ordersTaken } from "./payload.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { setOut, strikersOf } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
-import { sting } from "./verbs/mark.ts";
+import { draw } from "./verbs/card.ts";
+import { sting, weakBy } from "./verbs/mark.ts";
 
 /** What a strike with Threads leaves on the one it hits. */
 const THREADS = 2;
@@ -201,7 +202,7 @@ export function shownStrikes(es: EncSim): readonly ShownStrike[] {
     for (const op of opsIn(action.effect)) {
       if (op.op !== "attack") continue;
       const whole = computeHit(evalAmount(es, op.amount, ctx), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
-      const lands = !kin && i < marks.dazzled ? Math.floor(whole / 2) : whole;
+      const lands = Math.max(0, (!kin && i < marks.dazzled ? Math.floor(whole / 2) : whole) - weakBy(s, e.uid));
       out.push({ ref: kin ? (e.uid as number) : hunterRef(i), foe: e.uid, amount: misses > 0 ? 0 : lands, flags: op.flags ?? [] });
       misses -= 1;
       i += 1;
@@ -246,24 +247,25 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
     g.damage += takes;
     hurtFrom(g, cause);
     if (o.gape) s.flags["gape"] = g.id;
-    if (kin) hitsKin(es, s, g, e, back, true);
+    blowHeard(es, s, [...(kin ? hitsKin(es, s, g, e, back) : []), { what: "struck", who, n: takes, foe, cause }]);
     if (o.threads > 0) sting(es, s, g, o.threads, cause, foe);
-    happen(es, s, { what: "struck", who, n: takes, foe, cause });
   });
   delete s.flags["gape"];
   return o.through === null ? 0 : Math.max(0, n - shell - room - o.through);
 }
 
-/** A follower's blow lands on a kin: it is told, and heard as a hurt and, where it sinks it, as a kill. */
-export function hitsKin(es: EncSim, s: FallState, f: Follower, kin: EnemyState, n: number, blocked: boolean): void {
+/** What one blow did is heard event by event, and the dead wait for the last: one that goes back to her hand as it is hit goes unhurt. */
+export const blowHeard = (es: EncSim, s: FallState, all: readonly Ev[]): void => all.forEach((ev, i) => happen(es, s, ev, i < all.length - 1 ? { more: true } : {}));
+
+/** A follower's blow lands on a kin and is told. Returns what is heard of it: a hurt and, where the kin has nothing left, a kill. */
+export function hitsKin(es: EncSim, s: FallState, f: Follower, kin: EnemyState, n: number): readonly Ev[] {
   const cause = causeOf(f);
   const own = { who: { f: f.id }, foe: { e: kin.uid }, cause } as const;
   hurtFrom(kin, cause);
   const lost = foeTakes(es, s, kin.uid, n, FALL_SOURCE);
-  if (lost <= 0) return;
+  if (lost <= 0) return [];
   tell(es, s, FALL_EV.blow, lost, own);
-  happen(es, s, { what: "hurts", n: lost, ...own, ...(blocked ? { blocked: true } : {}) });
-  if (kin.hp <= 0) happen(es, s, { what: "kills", n: lost, ...own });
+  return [{ what: "hurts", n: lost, ...own, blocked: true }, ...(kin.hp <= 0 ? [{ what: "kills", n: lost, ...own } as const] : [])];
 }
 
 export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): HitAnswer {
@@ -285,6 +287,7 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
       n = Math.floor(n / 2);
     }
   }
+  n = Math.max(0, n - weakBy(s, e.uid));
   const misses = s.flags["turn.miss"] ?? 0;
   if (misses > 0) {
     s.flags["turn.miss"] = misses - 1;
@@ -302,6 +305,8 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
     met += 1;
     if (es.enc.outcome !== null) return { pass: 0, block: true };
   }
+  const draws = s.flags["turn.wakedraws"] ?? 0;
+  if (met > 0 && n <= 0 && draws > 0) oneThing(es, s, () => draw(es, s, draws, ruleCause("guard")));
   return { pass: n, block: true };
 }
 
