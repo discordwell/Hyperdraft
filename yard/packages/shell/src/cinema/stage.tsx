@@ -40,7 +40,11 @@ export function makeStage(style:Cinema) {
         if (Number.isNaN(rig.born)) rig.born = stamp;
         const pose = director.sampleOf(rig,stamp,{now:stamp,reduced,idles:idle,level,scale:width/1440});
         const rise = (pose.body?.rise ?? 0) * rig.height;
-        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + (pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0));
+        // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
+        const move = director.actAt(rig,stamp);
+        const act = move && scene.plays(rig.who,move.name) ? move : null;
+        const lean = act ? 0 : pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0;
+        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + lean);
         let hit = pose.flash ? 1 : 0, guard = 0;
         for (const effect of director.fx) {
           if (reduced || effect.who !== rig.who || stamp < effect.t0) continue;
@@ -51,7 +55,7 @@ export function makeStage(style:Cinema) {
         const size = rig.height * .92;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
         const up = (height/2-pose.y+rig.height*.53+rise-director.punchDownAt(stamp))*unit;
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value);
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,time,attack,hit,guard,pose.alpha,rig.dark ? .18 : pose.value,act);
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
         if (rig.kind === "down") { group.scale.y *= .52; group.position.y -= size * unit * .24; }
