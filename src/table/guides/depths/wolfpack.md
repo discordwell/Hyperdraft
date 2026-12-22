@@ -30,12 +30,12 @@ One Charge Pattern at your depth sinks a whole pack of Cubs. It does not reach t
 
 ## Against Silent Hunter
 
-Your hardest match. End it by round 5: after that they win two in three. Look at the dearest shape every turn: a Phantom left alone grows by 1 each turn. Do not walk into the depth where two cheap shapes lie; one is a mine.
+End it by round 5: you win three in four of those, after that they win two in three. Look at the dearest shape every turn: a Phantom left alone grows by 1 each turn. Do not walk into the depth where two cheap shapes lie; one is a mine.
 
 ## Against Carrier
 
-Its boats are always seen. Kill Light Carrier first, then guards; Drones only when a shot is left over. You win four in five of the matches that end by round 5 and three in ten of those that go past round 6, so once Aurora is found every shot goes there.
+Its boats are always seen. Kill Light Carrier first, then guards; Drones only when a shot is left over. Your hardest match: up to round 6 it is even, after it they win three in four, so once Aurora is found every shot goes there.
 
 ## Against Deep Strike
 
-Strike by round 5 as well, before Leviathan has mended and the Bathyscaphes lie in between. It dives out of sight each turn: keep a Sea Scout or a Sweep in hand for the turn you fire.
+A match that ends by round 5 is yours, a longer one is theirs by a little. Strike before Leviathan has mended and the Bathyscaphes lie in between. It dives out of sight each turn: keep a Sea Scout or a Sweep in hand for the turn you fire.

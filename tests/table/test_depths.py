@@ -305,6 +305,16 @@ def test_aurora_is_paid_a_torpedo_for_a_drone_and_for_nothing_else():
     assert (s.sides[0].torpedoes, s.sides[0].sonar) == (1, 0)
 
 
+def test_a_patrol_bomber_costs_the_enemy_sonar_whenever_it_fires():
+    s = sea({"Patrol Bomber": SURFACE}, {"Triton": SURFACE})
+    for left in (1, 0):
+        s.sides[1].sonar, s.boats["Patrol Bomber"].loaded = left, True
+        C.do(s, Move("fire", "Patrol Bomber", ("Triton",)))
+        if s.shot is not None:
+            C.do(s, Move("let"))
+        assert s.sides[1].sonar == 0
+
+
 def test_every_wolfpack_doctrine_counts():
     s = sea({"Hammerhead": MID, "Wolf Cub": MID})
     s.sides[0].shots = 2
