@@ -10,6 +10,15 @@ const BRASS = { c: '#ffc95a', m: 0.85, r: 0.2, d: 0 }, CHROME = { c: '#f1f4fb', 
 const put = (k, g, o = {}) => k.add(many(g.bake({ maxEdge: 0.9, ...o }), 1))
 /** A ring as thick as a pipe, lying flat round +Y. */
 const hoop = (g, R, r, seg = 24, n = 8) => g.lathe(Array.from({ length: n + 1 }, (_, i) => { const a = i / n * 6.28318; return [R + Math.cos(a) * r, Math.sin(a) * r] }), seg)
+/** A lathe whose skin is smooth from end to end: rubber, cloth, eyes. */
+function turned(g, prof, seg = 24) {
+  const n = prof.map((_, i) => { const a = prof[Math.max(0, i - 1)], b = prof[Math.min(prof.length - 1, i + 1)], l = Math.hypot(b[1] - a[1], a[0] - b[0]) || 1; return [(b[1] - a[1]) / l, (a[0] - b[0]) / l] })
+  for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < seg; j++) {
+    const P = (q, a) => [Math.cos(a) * prof[q][0], prof[q][1], Math.sin(a) * prof[q][0]], N = (q, a) => [Math.cos(a) * n[q][0], n[q][1], Math.sin(a) * n[q][0]], a = j / seg * 6.28318, b = (j + 1) / seg * 6.28318
+    if (prof[i][0] > 1e-6) g.tri(P(i, a), P(i, b), P(i + 1, b), N(i, a), N(i, b), N(i + 1, b)); if (prof[i + 1][0] > 1e-6) g.tri(P(i, a), P(i + 1, b), P(i + 1, a), N(i, a), N(i + 1, b), N(i + 1, a))
+  }
+}
+const blob = (g, x, y, z, r, seg = 16) => g.at(x, y, z, () => turned(g, Array.from({ length: seg / 2 + 1 }, (_, i) => { const a = i / seg * 6.28318; return [i % (seg / 2) ? Math.sin(a) * r : 0, -Math.cos(a) * r] }), seg))
 /** Something round lying along +X instead of standing up. */
 const along = (g, x, y, z, f) => g.at(x, y, z, [0, 0, -Math.PI / 2], f)
 const steam = (fx, x, y, z, t, k = 1, n = 5) => { for (let i = 0; i < n; i++) { const q = (t * 0.4 + i / n) % 1; fx.puff({ x: x + Math.sin(i * 2 + t) * 0.08 * k + q * 0.3 * k, y: y + q * 1.5 * k, z }, (0.1 + q * 0.3) * k, '#ffffff', { alpha: 0.6 * (1 - q), age: q, seed: i / n }) } }
@@ -36,7 +45,7 @@ export const STREETS = {
   junkyard: { act: 'dawn', tall: 12, aim: [3.1, 4.1, -5], pitch: 0.27, yaw: -0.24, bubble: 'right', build(k) {
     streets(k, { deep: 26, yard: '#f0d3d6' }); k.you(-8.6, 5.2, 0.04)
     // dead ships in heaps, faded and dark
-    const dead = [['van', -9.5, 0.2, -14, 0.3, '#9db4ff', 0.05, 0.04], ['saloon', -8.6, 2.5, -14, -0.45, '#ffb3a0', -0.12, 0.13], ['tug', -10.8, 4.1, -14, 2.6, '#ffd98a', 0.2, -0.16], ['saloon', -17.5, 0.2, -9, 1.0, '#8fd8c8', 0.1, 0], ['van', -20, 0.6, -14, 0.2, '#ff9dbd', -0.3, 0.1],
+    const dead = [['van', -9.5, 0.2, -14, 0.3, '#9db4ff', 0.05, 0.04], ['saloon', -8.6, 2.5, -14, -0.45, '#ffb3a0', -0.12, 0.13], ['tug', -10.8, 4.1, -14, 2.6, '#ffd98a', 0.2, -0.16], ['saloon', -17.5, 0.2, -9, 1.0, '#8fd8c8', 0.1, 0],
       ['saloon', -1.6, 0.5, -20, 0.15, '#c3b2f2', 0.5, 0.05], ['van', 17.2, 0.2, -12.5, -0.3, '#8fd8c8', 0.04, -0.04], ['saloon', 18, 2.4, -12.5, 0.3, '#ff9dbd', 0.14, 0.1], ['van', 16.6, 4.1, -12.6, -0.75, '#ffe0a0', -0.1, 0.24], ['saloon', 26, 0.2, -9, 0.7, '#ffd98a', -0.1, 0], ['van', 32, 0.2, -13, -0.3, '#ffb3a0', 0.1, 0]]
     const hulks = k.add(S.fleet(dead.map(([kind, x, y, z, a, c, roll, pitch]) => ({ kind, x, y, z, a, c, roll, pitch, wreck: 1 }))))
     hulks.children.forEach((m) => { if (m.state) { for (let i = 0; i < m.count; i++) m.state.setXYZW(i, 1, 0.42, 0.42, 1) } })
@@ -54,14 +63,15 @@ export const STREETS = {
     const h = new Geo()
     h.at(0, 0, 0, [0, 0, 1.24], () => {
       h.with(BRASS, () => {
-        h.lathe([[0.62, -3.3], [0.62, -2.95], [0.36, -2.8], [0.36, -1.2], [0.42, -1.2], [0.42, -0.95], [0.38, -0.95], [0.44, 1.2], [0.6, 2.6], [0.95, 3.8], [1.6, 4.8], [2.55, 5.5], [2.75, 5.56], [2.8, 5.68], [2.7, 5.76]], 36)
+        h.lathe([[0.62, -3.3], [0.62, -2.95], [0.36, -2.8], [0.36, -1.2], [0.42, -1.2], [0.42, -0.95], [0.38, -0.95], [0.44, 1.2]], 36)
+        turned(h, [[0.44, 1.2], [0.51, 2], [0.62, 2.7], [0.78, 3.35], [1.0, 3.95], [1.32, 4.5], [1.75, 4.98], [2.2, 5.32], [2.6, 5.52], [2.78, 5.6], [2.8, 5.7], [2.7, 5.77]], 40)
         h.at(0, -1.9, 0, [Math.PI / 2, 0, 0], () => h.at(0, 0.42, -0.95, () => hoop(h, 0.95, 0.27, 30, 10)))
       })
       h.with({ c: '#e88a3c', m: 0.5, r: 0.4, d: 0 }, () => h.lathe([[0, 2.4], [0.5, 2.6], [0.85, 3.85], [1.5, 4.9], [2.45, 5.62], [2.7, 5.76]], 36, { out: -1 }))
-      h.with('#ee3b55', { r: 0.42, d: 0 }, () => h.lathe([...Array.from({ length: 13 }, (_, i) => { const a = i / 12 * 2.45; return [Math.sin(a) * 1.35, -4.75 - Math.cos(a) * 1.35] }), [0.66, -3.5], [0.58, -3.2]], 30))
+      h.with('#ee3b55', { r: 0.42, d: 0 }, () => turned(h, [...Array.from({ length: 13 }, (_, i) => { const a = i / 12 * 2.45; return [Math.sin(a) * 1.35, -4.75 - Math.cos(a) * 1.35] }), [0.66, -3.5], [0.58, -3.2]], 30))
     })
     const horn = put(k, h, { ao: false }); horn.position.set(3.4, 6.1, -6.3); horn.rotation.y = -0.42
-    const moose = k.add(someone('moose', 7.4, 0.3, -2.6, { a: 0.1, pose: 'up' }))
+    const moose = k.add(someone('moose', 7.2, 0.3, -2.6, { a: 0.1, pose: [[0.07, 0.46, 0.08], [0.05, 0.48, 0.08]] }))
     return { says: moose.mouth, tick(t) { moose.nod(t, 2); horn.rotation.z = Math.sin(t * 1.1) * 0.018 } }
   } },
 
@@ -81,13 +91,13 @@ export const STREETS = {
       for (const [i, x, y, z] of [[0, -7.6, 2.2, 4.4], [1, -2.2, 1.9, 4.4], [2, 9.9, 2.1, 4.4], [3, 15.1, 2.2, 4.3], [4, 11.6, 3.3, 3.8]]) { const q = Math.max(0, Math.sin(t * 1.9 + i * 1.9)); fx.flare({ x, y, z }, 0.35 + q * 0.75, '#ffffff', { k: q, points: 4 }) } } }
   } },
 
-  yardSale: { act: 'dawn', tall: 11, aim: [2.8, 2.8, -4.5], pitch: 0.3, yaw: -0.2, bubble: 'up', build(k) {
+  yardSale: { act: 'dawn', tall: 11, aim: [3.2, 2.8, -4.5], pitch: 0.3, yaw: -0.2, bubble: 'up', build(k) {
     streets(k, { deep: 19, yard: '#9fdf9c', lamps: false }); k.you(-8.8, 5.2, 0.04)
     const g = new Geo(), r = rng(12)
     const far = new Geo(); far.at(4.2, 0.3, -16.4, () => home(far)); put(k, far, { ao: false })
     g.with(WHITE, () => { for (const [a, b] of [[-60, -5.4], [13.8, 60]]) { for (const y of [0.65, 1.25]) g.box((a + b) / 2, y, -13.4, b - a, 0.14, 0.1, { bev: 0 }); for (let x = a; x <= b; x += 0.62) g.prism([[x - 0.18, -13.36], [x + 0.18, -13.36], [x + 0.18, -13.26], [x - 0.18, -13.26]], 0.3, 1.75, { bev: 0.05 }) } })
     // the crate, the torpedoes and a price as big as a door
-    g.at(4.6, 0.3, -5.6, -0.12, () => {
+    g.at(3.3, 0.3, -5.6, -0.12, () => {
       const plank = (y, i) => g.with(['#e9ad70', '#dd9b5e'][i % 2], WOOD, () => { g.box(0, y, 1.6, 6.0, 0.62, 0.16); g.box(0, y, -1.6, 6.0, 0.62, 0.16); for (const s of [-1, 1]) g.box(s * 2.92, y, 0, 0.16, 0.62, 3.1) })
       for (let i = 0; i < 4; i++) plank(0.12 + i * 0.7, i); g.with('#c9824a', WOOD, () => { for (const s of [-1, 1]) for (const z of [-1.62, 1.72]) g.box(s * 2.75, 0, z, 0.42, 2.95, 0.14) })
       g.with('#fff0c0', { r: 1, d: 0 }, () => { g.box(0, 1.9, 0, 5.7, 0.2, 3.0, { bev: 0 }); for (let i = 0; i < 46; i++) { const x = (r() - 0.5) * 5.6, z = (r() - 0.5) * 2.9; g.bar([x, 2.1, z], [x + r() - 0.5, 2.5 + r() * 0.3, z + r() - 0.5], 0.04, 3) } })
@@ -97,10 +107,10 @@ export const STREETS = {
       for (const [x, z, a] of [[4.2, 0.9, 0.1], [4.9, 0.3, -0.03]]) g.at(x, 0, z, [0, 0.42, a], () => ski(g, '#ff4f93'))
       for (const [x, a] of [[5.9, -0.06], [6.3, 0.09]]) g.at(x, 0, 0.7, [0, 0, a], () => pole(g))
     })
-    g.at(-3.1, 0.95, -2.7, [0, 0.16, -1.5708], () => torpedo(g)); g.with('#c9824a', WOOD, () => { for (const x of [-2.3, 0.1]) g.box(x, 0.3, -2.7 - x * 0.16, 0.35, 0.35, 1.3) })
+    g.at(-4.1, 0.95, -2.5, [0, 0.16, -1.5708], () => torpedo(g)); g.with('#c9824a', WOOD, () => { for (const x of [-3.3, -0.9]) g.box(x, 0.3, -3.15 - x * 0.16, 0.35, 0.35, 1.3) })
     // tables with the rest of a life on them
-    for (const [x, z, a, c] of [[-3.1, -7.6, 0.1, '#ff9dbd'], [13.6, -8.6, -0.1, '#9db4ff'], [21.5, -5.4, -0.3, '#ffd98a'], [-11.5, -7.4, 0.2, '#8fd8c8']]) g.at(x, 0.3, z, a, () => { g.with('#ffffff', WHITE, () => { for (const s of [-1, 1]) for (const q of [-1, 1]) g.bar([s * 1.9, 0, q * 0.8], [s * 1.7, 1.4, q * 0.7], 0.08, 5) }); g.with(c, { r: 0.9, d: 0 }, () => g.box(0, 1.2, 0, 4.6, 0.5, 2.1, { bev: 0.06 })) })
-    g.at(-4.2, 2.0, -7.5, () => lamp(g, '#ffb03c', '#39a7b8')); g.at(-2.2, 2.0, -7.7, () => g.scale(0.8, 0.8, 0.8, () => lamp(g, '#ff8fb4', '#fff4e2')))
+    for (const [x, z, a, c] of [[-4.1, -7.6, 0.1, '#ff9dbd'], [13.6, -8.6, -0.1, '#9db4ff'], [21.5, -5.4, -0.3, '#ffd98a'], [-11.5, -7.4, 0.2, '#8fd8c8']]) g.at(x, 0.3, z, a, () => { g.with('#ffffff', WHITE, () => { for (const s of [-1, 1]) for (const q of [-1, 1]) g.bar([s * 1.9, 0, q * 0.8], [s * 1.7, 1.4, q * 0.7], 0.08, 5) }); g.with(c, { r: 0.9, d: 0 }, () => g.box(0, 1.2, 0, 4.6, 0.5, 2.1, { bev: 0.06 })) })
+    g.at(-5.2, 2.0, -7.5, () => lamp(g, '#ffb03c', '#39a7b8')); g.at(-3.2, 2.0, -7.7, () => g.scale(0.8, 0.8, 0.8, () => lamp(g, '#ff8fb4', '#fff4e2')))
     for (const [x, y, z] of [[12.6, 2.0, -8.6], [14.6, 2.0, -8.7], [20.6, 2.0, -5.0], [22.4, 2.0, -5.7], [-12.6, 2.0, -7.7], [-10.6, 2.0, -7.2]]) g.at(x, y, z, x, () => junk(g, r))
     put(k, g)
     const w = k.add(someone({ coat: '#ff8fb4', hair: '#f0d9a0', bun: 1 }, 13.2, 1.05, -2.6, { a: -0.35, sit: true, pose: [[0.44, 0.1, 0.12], [0.06, -0.24, 0.2]], seed: 5 }))
@@ -168,9 +178,9 @@ export const STREETS = {
     k.add(film(k.act, [[[-15, -90], [19, -90], [19, 30], [-15, 30]]])); for (const [a, b, s] of [[-75, -15.05, 5], [19.05, 80, 9]]) { k.add(pad(rect(a, b, -70, 14))); k.add(lot((a < 0 ? [[-56, -44], [-22, -44], [-22, 3], [-56, 3]] : [[26, -44], [60, -44], [60, 3], [26, 3]]), { seed: s })) }
     k.road.crossing(2, -2.2, Math.PI / 2, { wide: 33, deep: 5.4, bar: 0.9, gap: 2.1, k: 0.9 }); for (const x of [-14.5, 18.5]) k.road.stroke([[x, -90], [x, 30]], { w: 0.1, k: 0.9 }); for (const [a, b] of [[-90, -6.5], [2.6, 30]]) k.road.stroke([[2, a], [2, b]], { w: 0.1, style: 'dash', period: 3.6, k: 0.8 })
     k.you(-10.6, 7.4, -1.36)
-    const g = new Geo(), mum = put(k, (tug(g, '#ff5a63', '#fff0d6', '#39a7b8', [0.75, 0, 1]), g)); mum.scale.setScalar(1.5)
+    const g = new Geo(), mum = put(k, (tug(g, '#ff5a63', '#fff0d6', '#39a7b8', [0.05, 0.1, 1]), g)); mum.scale.setScalar(1.5)
     const one = (look) => { const s = new Geo(); tug(s, '#ffcf2e', '#fff6e4', '#ff6a5c', look); return s.bake({ maxEdge: 0.9 }) }
-    const line = k.add(many(one([1, 0, 0.8]), 5)), last = k.add(many(one([1, 0.35, 0]), 1)); last.scale.setScalar(0.62)
+    const line = k.add(many(one([0.45, 0.05, 1]), 5)), last = k.add(many(one([1, 0.35, 0]), 1)); last.scale.setScalar(0.62)
     const jo = k.add(someone('jo', 0.2, 0, 5.8, { a: -0.8, pose: [[0.42, 0.12, 0.2], [0.42, 0.12, 0.2]] })), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), E = new T.Euler(), one3 = new T.Vector3(0.62, 0.62, 0.62), hop = (t, i) => Math.abs(Math.sin(t * 2.6 - i * 0.7)) * 0.16
     return { says: jo.mouth, tick(t, fx) {
       mum.position.set(10.4, Math.abs(Math.sin(t * 1.8)) * 0.08, -2.4); mum.rotation.z = Math.sin(t * 1.8) * 0.02
@@ -186,51 +196,52 @@ export const STREETS = {
       g.with(WOOD, () => { for (let i = 0; i < 4; i++) g.box(0, 1.6, -0.95 + i * 0.62, 9.6, 0.22, 0.52); for (let i = 0; i < 3; i++) g.at(0, 2.35 + i * 0.72, -1.4 - i * 0.12, [-0.16, 0, 0], () => g.box(0, 0, 0, 9.6, 0.56, 0.2)) })
       g.with('#8d6bd8', { r: 0.4, d: 0 }, () => { for (const x of [-4.0, 4.0]) { g.box(x, 0, 0.75, 0.42, 1.6, 0.42); g.box(x, 0, -1.1, 0.42, 1.6, 0.42); g.box(x, 1.36, -0.1, 0.42, 0.26, 2.4); g.at(x, 1.6, -1.6, [-0.16, 0, 0], () => g.box(0, 0, 0, 0.42, 2.7, 0.26)); g.box(x, 0, -0.15, 0.9, 0.2, 2.6) } })
       // his suitcase
-      g.at(2.0, 1.82, 0, -0.25, () => { g.with('#d9763c', { r: 0.6, d: 0 }, () => g.box(0, 0, 0, 1.9, 1.25, 0.6, { bev: 0.1, bb: 0.08 })); g.with('#ffd98a', { r: 0.4, d: 0 }, () => { for (const x of [-0.6, 0.6]) g.box(x, -0.01, 0, 0.16, 1.28, 0.64, { bev: 0.02 }) }); g.with('#43305f', { r: 0.5, d: 0 }, () => { g.bar([-0.28, 1.25, 0], [-0.22, 1.5, 0], 0.05, 5); g.bar([0.28, 1.25, 0], [0.22, 1.5, 0], 0.05, 5); g.bar([-0.22, 1.5, 0], [0.22, 1.5, 0], 0.06, 5) }) })
+      g.at(2.4, 1.82, 0, -0.25, () => { g.with('#d9763c', { r: 0.6, d: 0 }, () => g.box(0, 0, 0, 1.9, 1.25, 0.6, { bev: 0.1, bb: 0.08 })); g.with('#ffd98a', { r: 0.4, d: 0 }, () => { for (const x of [-0.6, 0.6]) g.box(x, -0.01, 0, 0.16, 1.28, 0.64, { bev: 0.02 }) }); g.with('#43305f', { r: 0.5, d: 0 }, () => { g.bar([-0.28, 1.25, 0], [-0.22, 1.5, 0], 0.05, 5); g.bar([0.28, 1.25, 0], [0.22, 1.5, 0], 0.05, 5); g.bar([-0.22, 1.5, 0], [0.22, 1.5, 0], 0.06, 5) }) })
     })
     put(k, g)
-    const him = k.add(someone('hitch', 5.0, 2.12, -4.0, { a: -0.3, pose: [[0.0, 0.06, 0.5], [0.0, 0.06, 0.5]] }))
+    const him = k.add(someone('hitch', 7.0, 2.12, -3.5, { a: -0.2, pose: [[0.56, 0.02, 0.34], [-0.74, 0.04, 0.42]] }))
     // what he holds out: longer than he is, and awake
     const b = new Geo(), bag = new T.Group(), cloth = { c: '#22b3a4', r: 0.85, d: 0 }, R = 1.08, skin = (x, a, r) => [x, Math.cos(a) * r, Math.sin(a) * r]
-    b.with(cloth, () => along(b, 0, 0, 0, () => b.lathe([[0, -2.35], [0.62, -2.3], [0.95, -2.1], [R, -1.75], [R, 1.75], [0.95, 2.1], [0.62, 2.3], [0, 2.35]], 30)))
-    b.with('#ffc31f', { r: 0.7, d: 0 }, () => { for (const x of [-1.35, 1.35]) along(b, x - 0.13, 0, 0, () => b.lathe([[R, 0], [R + 0.05, 0.01], [R + 0.05, 0.25], [R, 0.26]], 30)); for (const s of [-1, 1]) { const q = [[s * 1.35, 1.05, 0.12], [s * 1.0, 1.75, 0.1], [s * 0.3, 2.3, 0.02], [0, 2.36, 0]]; for (let i = 1; i < 4; i++) b.bar(q[i - 1], q[i], 0.08, 6) } })
+    b.with(cloth, () => along(b, 0, 0, 0, () => turned(b, [[0, -2.36], [0.4, -2.34], [0.72, -2.25], [0.93, -2.08], [1.05, -1.84], [R, -1.6], [R, -0.8], [R, 0.8], [R, 1.6], [1.05, 1.84], [0.93, 2.08], [0.72, 2.25], [0.4, 2.34], [0, 2.36]], 32)))
+    b.with('#ffc31f', { r: 0.7, d: 0 }, () => { for (const x of [-1.35, 1.35]) along(b, x - 0.13, 0, 0, () => b.lathe([[R, 0], [R + 0.05, 0.01], [R + 0.05, 0.25], [R, 0.26]], 30)); for (const s of [-1, 1]) { const q = [[s * 1.35, 1.05, 0], [s * 1.1 + 0.25, 1.4, -0.15], [s * 0.4 + 0.95, 1.68, -0.3], [1.15, 1.72, -0.34]]; for (let i = 1; i < 4; i++) { b.bar(q[i - 1], q[i], 0.08, 7); blob(b, ...q[i], 0.08, 8) } } })
     const mid = 0.74, open = (x) => 0.44 * Math.sqrt(Math.max(0, 1 - (x / 1.02) ** 2))
     b.with('#3a1f5c', { r: 1, d: 0 }, () => { for (let i = 0; i < 16; i++) { const x0 = -1.02 + i * 0.1275, x1 = x0 + 0.1275; for (let j = 0; j < 4; j++) { const A = (x, q) => skin(x, mid + open(x) * (q / 2 - 1), R + 0.015); b.face([A(x0, j), A(x1, j), A(x1, j + 1), A(x0, j + 1)], [0, 0.7, 0.7]) } } })
     b.with('#fff4e2', { r: 0.4, d: 0 }, () => { for (let i = 0; i <= 22; i++) for (const s of [-1, 1]) { const x = -1.6 + i * 0.1455, a = mid + s * (Math.abs(x) < 1.02 ? open(x) + 0.02 : 0.02), [, y, z] = skin(x, a, R + 0.02); b.at(x, y, z, [a, 0, 0], () => b.box(0, 0, 0, 0.09, 0.05, 0.09, { bev: 0 })) } })
     bag.add(many(b.bake({ maxEdge: 0 }), 1))
-    const e = new Geo(); for (const s of [-1, 1]) e.at(s * 0.31, 0, 0, () => { e.with({ c: '#fff26a', g: 1.1, r: 0.3, d: 0 }, () => ball(e, 0, 0, 0, 0.25, 14)); e.with('#2b1a4a', { r: 0.2, d: 0 }, () => { e.scale(0.55, 1, 1, () => ball(e, 0, 0, 0.13, 0.155, 10)) }) })
-    const eyes = many(e.bake({ ao: false }), 1), lump = new Geo(); eyes.position.set(0, Math.cos(mid) * 0.98, Math.sin(mid) * 0.98); lump.with(cloth, () => ball(lump, 0, 0, 0, 0.62, 16)); const lumps = many(lump.bake({ ao: false }), 3); bag.add(eyes, lumps); k.add(bag)
+    const e = new Geo(); for (const s of [-1, 1]) e.at(s * 0.31, 0, 0, () => { e.with({ c: '#fff26a', g: 1.1, r: 0.3, d: 0 }, () => blob(e, 0, 0, 0, 0.25, 16)); e.with('#2b1a4a', { r: 0.2, d: 0 }, () => { e.scale(0.55, 1, 1, () => blob(e, 0, 0, 0.13, 0.155, 12)) }) })
+    const eyes = many(e.bake({ ao: false }), 1), lump = new Geo(); eyes.position.set(0, Math.cos(mid) * 0.98, Math.sin(mid) * 0.98); lump.with(cloth, () => blob(lump, 0, 0, 0, 0.8, 24)); const lumps = many(lump.bake({ ao: false }), 3); bag.add(eyes, lumps); k.add(bag)
     const M = new T.Matrix4()
     return { says: him.mouth, tick(t) {
       him.rotation.z = Math.sin(t * 3) * 0.025; const kick = Math.max(0, Math.sin(t * 1.7)) ** 3
-      bag.position.set(4.35, 1.95 + kick * 0.06, -2.55); bag.rotation.set(0, -0.12, Math.sin(t * 3) * 0.05 + Math.sin(t * 11) * 0.05 * kick)
-      ;[[-1.7, 0.35, 0.55], [1.75, 0.1, 0.75], [0.7, -0.6, 0.6]].forEach(([x, y, z], i) => { const q = 0.55 + 0.45 * Math.sin(t * (2.3 + i * 0.7) + i * 2.2); lumps.setMatrixAt(i, M.makeTranslation(x + Math.sin(t * 1.3 + i) * 0.15, y * (0.8 + q * 0.35), z * (0.8 + q * 0.35))) }); lumps.instanceMatrix.needsUpdate = true
+      bag.scale.setScalar(1.2); bag.position.set(3.9, 1.72 + kick * 0.06, -2.15); bag.rotation.set(0, -0.12, Math.sin(t * 3) * 0.05 + Math.sin(t * 11) * 0.05 * kick)
+      ;[[-1.45, 0.3, 0.42], [1.5, 0.02, 0.5], [0.35, -0.36, 0.38]].forEach(([x, y, z], i) => { const q = 0.55 + 0.45 * Math.sin(t * (2.3 + i * 0.7) + i * 2.2); lumps.setMatrixAt(i, M.makeTranslation(x + Math.sin(t * 1.3 + i) * 0.15, y * (0.8 + q * 0.35), z * (0.8 + q * 0.35))) }); lumps.instanceMatrix.needsUpdate = true
       eyes.rotation.set(-0.15, Math.sin(t * 0.9 + 4.4) * 0.45, 0); eyes.scale.y = Math.sin(t * 1.15 + 1) > 0.985 ? 0.12 : 1 } }
   } },
 
-  envelope: { act: 'dawn', tall: 9.6, aim: [1.2, 4.0, -1], pitch: 0.2, yaw: 0.1, bubble: 'right', build(k) {
+  envelope: { act: 'dawn', tall: 7.4, aim: [0.9, 4.65, -1], pitch: 0.2, yaw: 0.08, bubble: 'right', build(k) {
     // your own bridge, near enough to look in at; the street is far below
-    const low = -6.5; k.add(film(k.act, [[[-13, -90], [13, -90], [13, 40], [-13, 40]]], { y: low })); for (const [poly, seed] of [[[[-60, -52], [-13.5, -52], [-13.5, 8], [-60, 8]], 5], [[[13.5, -52], [60, -52], [60, 8], [13.5, 8]], 9]]) { const l = lot(poly, { seed }); l.position.y = low; k.add(l) }
+    const low = -6.5; k.add(film(k.act, [[[-13, -52], [13, -52], [13, 40], [-13, 40]]], { y: low })); for (const [poly, seed] of [[[[-60, -52], [-13.5, -52], [-13.5, 8], [-60, 8]], 5], [[[13.5, -52], [60, -52], [60, 8], [13.5, 8]], 9]]) { const l = lot(poly, { seed }); l.position.y = low; k.add(l) }
     const g = new Geo(), r = rng(21), cream = { c: '#fbe9cf', r: 0.4, d: 0 }, green = { c: '#2ab586', r: 0.34, d: 0 }
     g.with('#118a66', { r: 0.32 }, () => g.prism([[-7.2, -22], [7.2, -22], [7.2, 1.5], [5.2, 6], [2.6, 8], [-2.6, 8], [-5.2, 6], [-7.2, 1.5]], low + 1, 0, { bev: 0.25, top: { c: '#86d4b2', r: 0.62 }, edge: { c: '#fbe9cf', d: 0 } }))
     g.with(green, () => g.prism(round(-5.9, 5.9, -9, 0.6, 0.6), -0.1, 1.5, { bev: 0.12, top: { c: '#fbe9cf', d: 0 } })); g.lights(-5.3, 5.3, -8, 0.6, 0.25, 3, r, { rowH: 0.36, gap: 0.3, size: [0.17, 0.22] }); S.village(g, -5.4, 5.4, 1.7, 2.3, 0, 13, r, 2.4); S.village(g, -5.6, -4.4, -7, 0.2, 1.5, 4, r, 2)
     // the cab: a low wall, posts, a roof, and nothing in the frame of the windscreen
     g.with(cream, () => { g.box(0, 1.5, -0.55, 7.4, 1.0, 0.3, { bev: 0.08 }); g.box(0, 1.5, -4.0, 7.4, 3.7, 0.2); for (const s of [-1, 1]) { g.box(s * 3.6, 1.5, -2.3, 0.22, 1.0, 3.6); g.bar([s * 3.58, 2.4, -0.55], [s * 3.4, 5.05, -0.85], 0.14, 8); g.bar([s * 3.58, 2.4, -4.0], [s * 3.4, 5.05, -3.9], 0.16, 8) } g.prism(round(-3.9, 3.9, -4.4, -0.35, 0.5), 5.0, 5.55, { bev: 0.16, bb: 0.1, edge: { c: '#ffffff' } }) })
-    g.with('#ffd0a8', { r: 0.8, d: 0, g: 0.25 }, () => g.face([[-3.5, 1.7, -3.88], [3.5, 1.7, -3.88], [3.5, 5.0, -3.88], [-3.5, 5.0, -3.88]], [0, 0, 1])); g.with({ c: '#bfe0ff', g: 0.7, r: 0.3, d: 0 }, () => { for (const x of [-1.75, 1.75]) g.box(x, 3.5, -3.86, 2.0, 1.0, 0.04, { bev: 0 }) })
+    g.with('#ffd9b4', { r: 0.8, d: 0, g: 0.7 }, () => g.face([[-3.5, 1.7, -3.88], [3.5, 1.7, -3.88], [3.5, 5.0, -3.88], [-3.5, 5.0, -3.88]], [0, 0, 1])); g.with({ c: '#bfe0ff', g: 0.7, r: 0.3, d: 0 }, () => { for (const x of [-1.75, 1.75]) g.box(x, 3.5, -3.86, 2.0, 1.0, 0.04, { bev: 0 }) })
     g.with('#e2304a', { r: 0.7, d: 0 }, () => { for (const x of [-1.75, 1.65]) { g.box(x, 1.5, -2.5, 2.3, 0.95, 1.5, { bev: 0.18 }); g.at(x, 2.3, -3.2, [-0.12, 0, 0], () => g.prism(round(-1.1, 1.1, -0.2, 0.2, 0.18), 0, 1.75, { bev: 0.18 })) } })
-    g.with('#5a4a86', { r: 0.5, d: 0 }, () => g.box(0, 2.35, -0.85, 7.0, 0.22, 0.5)); g.at(1.55, 2.95, -1.1, [1.12, 0, 0], () => { g.with('#43305f', { r: 0.4, d: 0 }, () => { hoop(g, 0.78, 0.1, 28, 8); for (const a of [0, 2.1, 4.2]) g.bar([0, 0, 0], [Math.sin(a) * 0.75, 0, Math.cos(a) * 0.75], 0.07, 5) }); g.with('#ffc31f', { r: 0.3, d: 0 }, () => g.lathe([[0.24, -0.05], [0.24, 0.08], [0, 0.12]], 16)) })
+    g.with('#5a4a86', { r: 0.5, d: 0 }, () => g.box(0, 2.35, -0.85, 7.0, 0.22, 0.5)); g.at(1.35, 2.42, -1.15, [1.12, 0, 0], () => { g.with('#43305f', { r: 0.4, d: 0 }, () => { hoop(g, 0.78, 0.1, 28, 8); for (const a of [0, 2.1, 4.2]) g.bar([0, 0, 0], [Math.sin(a) * 0.75, 0, Math.cos(a) * 0.75], 0.07, 5) }); g.with('#ffc31f', { r: 0.3, d: 0 }, () => g.lathe([[0.24, -0.05], [0.24, 0.08], [0, 0.12]], 16)) })
     g.with('#2c2547', { r: 0.5, d: 0 }, () => { for (const x of [-2.6, 0.6]) g.bar([x, 2.52, -0.42], [x + 1.5, 2.95, -0.5], 0.045, 4) })
-    for (const s of [-1, 1]) { g.with(WHITE, () => g.bar([s * 3.6, 3.0, -0.7], [s * 4.6, 2.75 + 0.1, -0.3], 0.07, 6)); g.with(green, () => g.box(s * 4.95, 2.2, -0.2, 0.95, 1.25, 0.4, { bev: 0.12, bb: 0.12 })) }
+    g.with(WHITE, () => g.bar([-3.6, 3.0, -0.7], [-4.6, 2.85, -0.3], 0.07, 6)); g.with(green, () => g.box(-4.95, 2.2, -0.2, 0.95, 1.25, 0.4, { bev: 0.12, bb: 0.12 }))
     S.funnel(g, -4.6, 1.4, -7.4, 1.05, 5.0, { rake: 0, band: HUE.stop }); g.with('#8d6bd8', { r: 0.4, d: 0 }, () => { for (const x of [-2, 2]) g.bar([x, 5.4, -2.4], [x, 6.0, -2.4], 0.1, 6) })
     put(k, g, { cell: 0.1 })
-    const sign = S.student().parts.sign; sign.removeFromParent(); sign.scale.setScalar(1.9); sign.position.set(-0.2, 5.75, -2.4); k.add(sign)
+    const sign = S.student().parts.sign; sign.removeFromParent(); sign.scale.setScalar(1.5); sign.position.set(-0.4, 5.6, -2.4); k.add(sign)
     const pell = k.add(someone('pell', -1.75, 2.55, -2.1, { a: 0.12, sit: true, pose: [[-0.02, -0.26, 0.2], [-0.02, -0.26, 0.2]] }))
-    const letter = (h) => h.at(-1.02, 0.86, 0.34, [-0.1, 0.35, -0.62], () => { const w = 0.52, y = 0.34, heart = (q) => Array.from({ length: 24 }, (_, i) => { const a = i / 24 * 6.28318; return [Math.sin(a) ** 3 * q, -(0.81 * Math.cos(a) - 0.31 * Math.cos(2 * a) - 0.12 * Math.cos(3 * a) - 0.06 * Math.cos(4 * a)) * q] })
-      h.at(0, 0, 0, [Math.PI / 2, 0, 0], () => { h.with('#fffaf0', { r: 0.8, d: 0, g: 0.15 }, () => h.prism(rect(-w, w, -y, y), -0.02, 0.02, { bev: 0, both: true })); h.with('#e9cfae', { r: 0.8, d: 0 }, () => { h.bar([-w, 0.025, -y], [0, 0.025, 0.05], 0.012, 4); h.bar([w, 0.025, -y], [0, 0.025, 0.05], 0.012, 4) }); h.with('#ff3b5f', { r: 0.5, d: 0, g: 0.2 }, () => h.at(0, 0.03, 0.03, () => h.prism(heart(0.15), 0, 0.03, { bev: 0.01 })))
-        h.with('#2b1a4a', { r: 0.9, d: 0 }, () => { h.at(0.33, 0.026, 0.13, 0.4, () => h.scale(1, 1, 1.4, () => { for (const q of [0.03, 0.065, 0.1]) hoop(h, q, 0.011, 14, 4) })) }) }) })
-    const sal = someone('sal', 0, 0, 0, { a: -0.25, pose: [[0.62, 0.02, 0.3], [0.2, -0.3, 0.2]], held: letter }), lean = new T.Group(); lean.add(sal); lean.position.set(4.75, 1.5, -1.9); lean.rotation.z = 0.62; k.add(lean)
-    const top = sal.mouth[1], says = [lean.position.x - Math.sin(0.62) * top, 1.5 + Math.cos(0.62) * top, -1.9]
-    return { says, tick(t, fx) { pell.nod(t, 0.25); lean.rotation.z = 0.62 + Math.sin(t * 1.6) * 0.03; steam(fx, -4.6, 6.5, -7.4, t, 2.6, 7) } }
+    const h = new Geo(), w = 1.0, y = 0.66; { const heart = (q) => Array.from({ length: 24 }, (_, i) => { const a = i / 24 * 6.28318; return [Math.sin(a) ** 3 * q, -(0.81 * Math.cos(a) - 0.31 * Math.cos(2 * a) - 0.12 * Math.cos(3 * a) - 0.06 * Math.cos(4 * a)) * q] })
+      h.at(0, 0, 0, [Math.PI / 2, 0, 0], () => { h.with('#fffaf0', { r: 0.8, d: 0, g: 0.15 }, () => h.prism(rect(-w, w, -y, y), -0.02, 0.02, { bev: 0, both: true })); h.with('#e9cfae', { r: 0.8, d: 0 }, () => { h.bar([-w, 0.025, -y], [0, 0.025, 0.1], 0.022, 4); h.bar([w, 0.025, -y], [0, 0.025, 0.1], 0.022, 4) }); h.with('#ff3b5f', { r: 0.5, d: 0, g: 0.2 }, () => h.at(0, 0.03, 0.08, () => h.prism(heart(0.3), 0, 0.05, { bev: 0.02 })))
+        h.with('#2b1a4a', { r: 0.9, d: 0 }, () => { h.at(-0.64, 0.02, 0.24, 0.45, () => { h.prism(ring(1, 22).map(([a, b]) => [a * 0.2, b * 0.29]), 0, 0.012, { bev: 0, top: { c: '#2b1a4a' } }); h.with('#fffaf0', { r: 0.8, d: 0 }, () => { for (const q of [0.05, 0.1, 0.15]) for (let i = 0; i < 9; i++) { const A = (j) => { const a = 3.5 + j / 9 * 5.4; return [Math.cos(a) * q, 0.014, Math.sin(a) * q * 1.45 + 0.02] }; h.bar(A(i), A(i + 1), 0.011, 3) } }) }) }) }) }
+    const letter = k.add(many(h.bake({ ao: false }), 1))
+    const sal = someone('sal', 0, 0, 0, { a: -0.25, pose: [[0.25, 0.6, 0.3], [0.05, -0.3, 0.2]] }), lean = new T.Group(); lean.add(sal); lean.position.set(3.8, 2.2, -1.9); lean.rotation.z = 0.62; k.add(lean)
+    const top = sal.mouth[1], says = [lean.position.x - Math.sin(0.62) * top, 2.2 + Math.cos(0.62) * top, -1.9]
+    return { says, tick(t, fx) { pell.nod(t, 0.25); const q = Math.sin(t * 1.6); lean.rotation.z = 0.62 + q * 0.03; letter.position.set(1.05 - q * 0.04, 3.85 - q * 0.05, -1.4); letter.rotation.set(-0.12, 0.08, 0.12 + q * 0.03); steam(fx, -4.6, 6.5, -7.4, t, 2.6, 7) } }
   } },
 }
 
@@ -274,7 +285,7 @@ function tug(g, c, house, top, look) {
   g.with('#5a4a86', { r: 0.8, d: 0 }, () => { plan.forEach((p, i) => { const q = plan[(i + 1) % plan.length]; g.bar([p[0], 1.36, p[1]], [q[0], 1.36, q[1]], 0.15, 7); ball(g, p[0], 1.36, p[1], 0.15, 6) }); for (const s of [-1, 1]) for (const x of [-0.9, 0.2]) g.at(x, 0.86, s * 1.32, [Math.PI / 2, 0, 0], () => hoop(g, 0.24, 0.1, 14, 6)) })
   g.with(house, { r: 0.45, d: 0 }, () => { g.prism(round(-1.35, 0.75, -0.85, 0.85, 0.25), 1.3, 1.95, { bev: 0.06 }); g.prism(round(-0.55, 0.65, -0.68, 0.68, 0.22), 1.9, 2.95, { bev: 0.04 }) }); g.with(top, { r: 0.4, d: 0 }, () => g.prism(round(-0.75, 0.9, -0.85, 0.85, 0.25), 2.9, 3.12, { bev: 0.08, bb: 0.04 }))
   g.with({ c: '#8fc4ff', r: 0.06, m: 0.3, g: 0.4, d: 0 }, () => { for (const s of [-1, 1]) for (const x of [-0.25, 0.32]) g.box(x, 2.2, s * 0.69, 0.42, 0.46, 0.04, { bev: 0 }); g.box(0.66, 2.2, 0, 0.04, 0.46, 1.0, { bev: 0 }) }); S.funnel(g, -0.98, 1.9, 0, 0.3, 1.6, { rake: 0.12, c: top, band: '#fff4e2' })
-  for (const s of [-1, 1]) { g.with({ c: '#ffffff', r: 0.2, g: 0.35, d: 0 }, () => ball(g, 1.5, 1.86, s * 0.5, 0.42, 14)); g.with('#2b1a4a', { r: 0.1, d: 0 }, () => ball(g, 1.5 + L[0] * 0.3, 1.86 + L[1] * 0.3, s * 0.5 + L[2] * 0.3, 0.225, 10)); g.with('#ffffff', { r: 0.2, g: 1, d: 0 }, () => ball(g, 1.5 + L[0] * 0.47, 1.97 + L[1] * 0.47, s * 0.5 + L[2] * 0.47 + 0.04, 0.06, 6)) }
+  for (const s of [-1, 1]) { g.with({ c: '#ffffff', r: 0.2, g: 0.35, d: 0 }, () => blob(g, 1.5, 1.86, s * 0.5, 0.42, 16)); g.with('#2b1a4a', { r: 0.1, d: 0 }, () => blob(g, 1.5 + L[0] * 0.3, 1.86 + L[1] * 0.3, s * 0.5 + L[2] * 0.3, 0.225, 12)); g.with('#ffffff', { r: 0.2, g: 1, d: 0 }, () => ball(g, 1.5 + L[0] * 0.47, 1.97 + L[1] * 0.47, s * 0.5 + L[2] * 0.47 + 0.04, 0.06, 6)) }
 }
 
 /** A torpedo standing on its tail, nose up. */

@@ -98,10 +98,12 @@ export function ChartPage(props: Props) {
   const { box, model } = props;
   const phone = isPhone(box);
   if (model.obs === null) return null;
-  const room = { w: box.size.w - (phone ? 16 : 64), h: box.size.h - barOf(box) - (phone ? 12 : 104) };
+  const bar = barOf(box);
+  const side = phone ? 8 : 24;
+  const room = { x: side, y: bar + (phone ? 2 : 14), w: box.size.w - side * 2, h: box.size.h - bar - (phone ? 6 : 96) };
   return (
-    <Page {...props} at="chart">
-      <div className="bs-chart-room"><Chart obs={model.obs} w={room.w} h={room.h} live={!model.shell.busy} /></div>
+    <Page {...props} at="chart" behind={null}>
+      <Chart obs={model.obs} box={box} room={room} under={bar} live={!model.shell.busy} />
       {!phone && <Legend />}
     </Page>
   );
@@ -122,7 +124,7 @@ export function OfferPage(props: Props) {
   const page = model.obs?.page;
   if (page === undefined || !("ask" in page) || page.ask !== "offer") return null;
   const phone = isPhone(box);
-  const { cards, artifacts, pass, gained, gold } = page;
+  const { cards, artifacts, pass, gained, gold, mended } = page;
   const both = cards !== null && artifacts !== null;
   const { w, h } = box.size;
   const n = cards?.length ?? 1;
@@ -134,7 +136,7 @@ export function OfferPage(props: Props) {
   return (
     <Page {...props} at="offer" behind={<Place box={box} name={set} road={roadOf(model.obs?.act ?? 1)} data={{ gold, boss: page.from === "boss", fought }} />}>
       <div className="bs-offer" data-both={both} data-from={page.from} style={{ "--mirror": `${mirror.y - barOf(box)}px` } as CSSProperties}>
-        <Head>{title}</Head>
+        <Head under={mended > 0 ? <b className="bs-mend"><Picture name="hull" size={phone ? 22 : 30} />{OFFER_WORDS.crew(mended)}</b> : undefined}>{title}</Head>
         {artifacts !== null && (
           <section className="bs-hangs" data-n={artifacts.length}>
             {both && <h2 className="bs-unseen">{OFFER_WORDS.half.artifacts}</h2>}
@@ -155,12 +157,7 @@ export function OfferPage(props: Props) {
         )}
       </div>
       {gained !== null && <div className="bs-gained" style={{ left: mirror.x, top: mirror.y - barOf(box) }}><Gained id={gained} size={phone ? 54 : 92} /></div>}
-      {(gold > 0 || page.mended > 0) && (
-        <div className="bs-spoils" style={{ left: spotOf(box, set, "tray").x, top: spotOf(box, set, "tray").y - barOf(box) }}>
-          {gold > 0 && <Coin n={gold} plus size={phone ? 20 : 30} />}
-          {page.mended > 0 && <b className="bs-mend"><Picture name="hull" size={phone ? 20 : 30} />{OFFER_WORDS.crew(page.mended)}</b>}
-        </div>
-      )}
+      {gold > 0 && <div className="bs-spoils" style={{ left: spotOf(box, set, "tray").x, top: spotOf(box, set, "tray").y - barOf(box) }}><Coin n={gold} plus size={phone ? 20 : 30} /></div>}
     </Page>
   );
 }

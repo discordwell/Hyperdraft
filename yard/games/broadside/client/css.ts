@@ -144,7 +144,7 @@ export const CSS = `
 .bs-offer[data-both="true"] .bs-hangs .bs-pass { position: absolute; right: 24px; top: 40px; }
 .bs-offer[data-both="true"] .bs-offer-cards { position: absolute; bottom: 92px; left: 0; right: 0; gap: 16px; }
 .bs-gained { position: absolute; transform: translateX(-50%); width: 300px; }
-.bs-spoils { position: absolute; display: flex; align-items: center; gap: 18px; white-space: nowrap; transform: translate(-50%, 52px); ${PLATE} padding: 4px 16px 6px 11px; font-size: 32px; }
+.bs-spoils { position: absolute; transform: translate(-50%, 52px); ${PLATE} padding: 4px 16px 6px 11px; font-size: 32px; }
 
 /* A pile, and a pick from one. */
 .bs-pick { flex: 1; display: flex; align-items: center; justify-content: center; gap: 24px; width: 100%; padding: 0 40px 90px; }
@@ -178,33 +178,28 @@ export const CSS = `
 .bs-kept li > span:last-child { display: grid; font-size: 17px; line-height: 1.25; color: var(--game-buff); }
 .bs-kept li > span:last-child b { font: 700 23px/1.1 var(--font-display); color: var(--game-ink); }
 
-/* The map. */
-.bs-chart-room { display: flex; justify-content: center; padding-top: 14px; }
-.bs-chart { position: relative; flex: none; }
-.bs-chart > svg:first-child { position: absolute; inset: 0; overflow: visible; }
-.bs-chart > svg:first-child path { fill: none; stroke-linecap: round; stroke-width: 3; }
-.bs-chart > svg:first-child path[data-state="ahead"] { stroke: var(--game-plum); stroke-dasharray: 3 9; }
-.bs-chart > svg:first-child path[data-state="passed"] { stroke: var(--game-faded); stroke-dasharray: 2 10; opacity: 0.5; }
-.bs-chart > svg:first-child path[data-state="taken"] { stroke: var(--game-mint); stroke-width: 6; }
-.bs-chart > svg:first-child path[data-state="lit"] { stroke: var(--game-coral); stroke-width: 5; stroke-dasharray: 9 8; }
-.bs-chart[data-large="false"] > svg:first-child path { stroke-width: 2; }
-.bs-start { fill: var(--game-mint); }
-.bs-stop { position: absolute; display: block; }
-.bs button.bs-stop { padding: 0; margin: 0; min-width: 0; min-height: 0; background: none; border: none; border-radius: 0; }
-.bs-stop svg { display: block; overflow: visible; }
-.bs-stop .bs-stop-ground path, .bs-stop .bs-stop-ground circle { fill: var(--game-paper); stroke: var(--game-ink); stroke-width: 3; stroke-linejoin: round; }
-.bs-stop .bs-stop-pic { color: var(--game-ink); --cut: var(--game-paper); }
-.bs-stop[data-been="passed"] { opacity: 0.35; }
-.bs-stop[data-been="taken"] .bs-stop-ground > * { fill: var(--game-lilac); stroke: var(--game-mint); }
-.bs-stop[data-open="true"] .bs-stop-ground > * { fill: var(--game-gold); stroke-width: 4; }
-.bs-stop[data-open="true"] .bs-stop-pic { --cut: var(--game-gold); }
-.bs-stop[data-open="true"]::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 3px solid var(--game-mint); animation: bs-call 1.6s ease-out infinite; pointer-events: none; }
-.bs-stop[data-open="true"]:hover { transform: scale(1.12); }
-@keyframes bs-call { from { transform: scale(0.84); opacity: 1; } to { transform: scale(1.22); opacity: 0; } }
-.bs-boss-name { position: absolute; text-align: center; font: 700 28px/1 var(--font-display); color: var(--game-ink); }
-.bs-ship { position: absolute; color: var(--game-mint); transform: translate(-50%, -50%); transition: left var(--t-slow), top var(--t-slow); pointer-events: none; }
-.bs-legend { position: absolute; left: 24px; bottom: 24px; margin: 0; padding: 0 16px; list-style: none; display: flex; gap: 20px; font: 600 18px/1 var(--font-display); ${PLATE} --cut: var(--game-paper); }
-.bs-legend li { display: flex; align-items: center; gap: 7px; height: 44px; }
+/* The map: signs over the streets. */
+.bs-chart { position: absolute; }
+.bs-look[data-look="chart"] { background: none; }
+#root:has(.bs-look[data-look="chart"]) .bs:not(.bs-look) { opacity: 0; }
+.bs-look[data-look="chart"] button.bs-tab { ${PLATE} --cut: var(--game-paper); }
+.bs-look[data-look="chart"] button.bs-tab[data-selected="true"] { background: var(--game-gold); --cut: var(--game-gold); }
+.bs-stop { position: absolute; display: block; transition: opacity var(--t-fast), transform var(--t-fast); }
+.bs button.bs-stop { padding: 0; margin: 0; min-width: 0; min-height: 0; background: none; border: none; border-radius: 0; box-shadow: none; }
+.bs-sign { display: block; overflow: visible; filter: drop-shadow(0 4px 0 color-mix(in srgb, var(--game-ink) 38%, transparent)); }
+.bs-stop[data-been="passed"] { opacity: 0.4; transform: scale(0.82); }
+.bs-stop[data-been="taken"] { opacity: 0.8; transform: scale(0.72); }
+.bs-stop[data-here="true"]:not([data-kind="boss"]) { opacity: 0; }
+.bs-chart[data-plotting="true"] .bs-stop:not([data-lit="true"], [data-here="true"], [data-been="passed"], [data-open="true"], [data-kind="boss"]) { opacity: 0.5; }
+.bs button.bs-stop[data-open="true"] { animation: bs-call 0.9s ease-in-out infinite alternate; }
+.bs button.bs-stop[data-open="true"]:hover, .bs button.bs-stop[data-open="true"]:focus-visible { animation: none; transform: scale(1.24); outline: none; }
+@keyframes bs-call { from { transform: scale(1.02); } to { transform: scale(1.14); } }
+@media (prefers-reduced-motion: reduce) { .bs button.bs-stop[data-open="true"] { animation: none; transform: scale(1.1); } }
+.bs-boss-name { position: absolute; transform: translateX(-50%); pointer-events: none; }
+.bs-boss-name b { ${sign("coral")} display: block; padding: 7px 16px 9px; font: 700 25px/1 var(--font-display); white-space: nowrap; }
+.bs-legend { position: absolute; left: 24px; bottom: 22px; margin: 0; padding: 0 16px 0 10px; list-style: none; display: flex; gap: 18px; font: 700 18px/1 var(--font-display); ${PLATE} --cut: var(--game-paper); }
+.bs-legend li { display: flex; align-items: center; gap: 7px; height: 50px; }
+.bs-legend .bs-sign { filter: none; }
 
 /* The shop, the dock and what is met on the way. */
 .bs-shop { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; padding: 8px 32px 84px; }
@@ -299,7 +294,7 @@ main > .bs-place { flex: 1; width: 100%; display: grid; grid-template-columns: 5
 .bs[data-form="phone"] .bs-offer[data-both="true"] .bs-offer-cards { bottom: 6px; flex-direction: row; justify-content: center; align-items: flex-end; }
 .bs[data-form="phone"] .bs-gained { width: 178px; }
 .bs[data-form="phone"] .bs-gained .bs-hang { --chain: 12px; }
-.bs[data-form="phone"] .bs-spoils { gap: 11px; font-size: 21px; padding: 2px 11px 4px 8px; transform: translate(-50%, calc(-100% - 24px)); }
+.bs[data-form="phone"] .bs-spoils { font-size: 21px; padding: 2px 11px 4px 8px; transform: translate(-50%, calc(-100% - 24px)); }
 .bs[data-form="phone"] .bs-pick { padding: 0 12px 4px; gap: 12px; }
 .bs[data-form="phone"] .bs-main > .bs-head:first-child { padding-top: 4px; }
 .bs[data-form="phone"] .bs-side { min-height: 200px; gap: 8px; align-self: flex-start; justify-content: flex-start; }
@@ -311,9 +306,7 @@ main > .bs-place { flex: 1; width: 100%; display: grid; grid-template-columns: 5
 .bs[data-form="phone"] .bs-kept li { min-height: 44px; gap: 8px; }
 .bs[data-form="phone"] .bs-kept li > span:last-child { font-size: 13px; line-height: 1.12; }
 .bs[data-form="phone"] .bs-kept li > span:last-child b { font-size: 16px; }
-.bs[data-form="phone"] .bs-chart-room { padding-top: 4px; }
-.bs[data-form="phone"] .bs-boss-name { font-size: 18px; }
-.bs[data-form="phone"] .bs-stop[data-open="true"]::after { inset: -5px; border-width: 2px; }
+.bs[data-form="phone"] .bs-boss-name b { font-size: 16px; padding: 5px 11px 6px; }
 .bs[data-form="phone"] .bs-shop { padding: 6px 10px 0; justify-content: flex-start; }
 .bs[data-form="phone"] .bs-shop .bs-row { margin-bottom: 0; }
 .bs[data-form="phone"] .bs-ware { gap: 3px; }

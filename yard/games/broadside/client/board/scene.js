@@ -27,7 +27,7 @@ const DRIVERS = {
   tailgater: { likes: ['red', 'orange', 'yellow'], size: 1.2, high: 2.6, make: (c) => S.tailgater({ hull: c, deck: mix(c, '#ffffff', 0.25) }) },
   camper: { likes: ['yellow', 'sky', 'pink'], size: 1.15, high: 3.8, make: (c) => S.camper({ hull: c }) },
   rig: { likes: ['orange', 'sky', 'pink'], size: 1.4, high: 4.6, make: (c) => S.bigRig({ only: 'cab', hull: c }) }, load: { likes: ['orange'], size: 1.4, high: 3.8, make: (c) => S.bigRig({ only: 'trailer', hull: c }) },
-  phone: { likes: ['white', 'sky', 'pink'], size: 1.05, high: 4.2, make: NEW.phone }, tanker: { likes: ['white', 'orange', 'yellow'], size: 1.15, high: 3.4, make: NEW.tanker }, plow: { likes: ['orange', 'sky', 'yellow'], size: 1.25, high: 3.8, make: NEW.plow }, weaver: { likes: ['yellow', 'sky', 'orange'], size: 1.05, high: 3.2, make: NEW.weaver }, hog: { likes: ['red', 'yellow', 'pink'], size: 1.05, high: 3.4, make: NEW.hog },
+  phone: { likes: ['white', 'sky', 'pink'], size: 1.05, high: 4.2, make: NEW.phone }, repo: { likes: ['red', 'sky', 'yellow'], size: 1.05, high: 3.6, make: NEW.repo }, tanker: { likes: ['white', 'orange', 'yellow'], size: 1.15, high: 3.4, make: NEW.tanker }, plow: { likes: ['orange', 'sky', 'yellow'], size: 1.25, high: 3.8, make: NEW.plow }, weaver: { likes: ['yellow', 'sky', 'orange'], size: 1.05, high: 3.2, make: NEW.weaver }, hog: { likes: ['red', 'yellow', 'pink'], size: 1.05, high: 3.4, make: NEW.hog },
   bus: { likes: ['yellow'], size: 1.5, high: 4.6, make: (c) => S.busPart({ front: true, hull: c }) }, trailer: { likes: ['yellow'], size: 1.45, high: 4.4, make: (c) => S.busPart({ hull: c }) },
 }
 const ME = { size: 1, high: 3.4, make: () => { const s = S.student(); s.addGuns(s.sway, [{ side: 0, x: 3.0, y: 2.35, z: 0, s: 1.15 }]); return s } }
@@ -210,7 +210,7 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
       if (wx !== f.x || wy !== f.y || wh !== f.h) { P.ghost(out, wx * F, wy * F, wh * RAD, 'them', { k: 0.5, color }); if (Math.hypot(wx - f.x, wy - f.y) > 0.1) P.stroke([[f.x * F, f.y * F], [wx * F, wy * F]], { w: 0.5, style: 'chevron', period: 1.6, color: '#ffe07a', k: 1.1 }) }
       if (!go) continue
       const p = go.path, m = p.length - 3, g = [p[m], p[m + 1], p[m + 2]], a = (hover === f.id ? 1.25 : lands.has(f.id) ? 0.95 : 0.42) * dim; ends[f.id] = g
-      if (f.open) for (const u of k.guns) {
+      if (f.has) {} else if (f.open) for (const u of k.guns) {
         if (u.side === 'touch') strip(p, 0, 0, k.r, 'them', a * 0.9, { ends: 0, color }); else if (u.side === 'round') { if (!mute[f.id]) disc(g[0], g[1], u.reach, color, a) } else if (mute[f.id] & BIT[LR[u.side]]) continue
         else if (u.side === 'bow' || u.side === 'stern') strip(ahead(g[0], g[1], g[2] + (u.side === 'bow' ? 0 : 180), u.reach), 0, 0, 0.25, 'them', a * 1.15, { ends: 0, color }); else strip(p, u.side === 'port' ? -1 : 1, 0.3, u.reach, 'them', a * 0.8, { color })
       } else for (const u of k.guns) if (u.side === 'round') P.ring(g[0] * F, g[1] * F, u.reach * F, { w: 0.14, style: 'dash', period: 1.6, color, k: 0.8 * dim }) // it will stand open there the turn after
@@ -224,7 +224,7 @@ export function makeBoard(canvas, { rules, phone = false, still = false, calm = 
     for (const v of ev) if (v.t === 'boom' && v.n) disc(v.x, v.y, v.n, '#ff5a2c', 1.5)
     // a wreck that is shoved, and who drives off the road and where it comes in again
     for (const q of s.blocks) { const [x, y, h] = where[q.id], r = recs[q.id]; if (r && (x !== q.x || y !== q.y)) { P.ghost(r.ship.outline.map((o) => o.map((p) => [p[0] * look(q.kind).size, p[1] * look(q.kind).size])), x * F, y * F, h * RAD, 'them', { k: 0.6, color: '#ffb13c' }); P.stroke([[q.x * F, q.y * F], [x * F, y * F]], { w: 0.5, style: 'chevron', period: 1.6, color: '#ffe07a', k: 1.1 }) } }
-    for (const v of ev) if (v.t === 'leaves' && ends[v.to]) { const [x, y, h] = ends[v.to]; for (const q of v.done ? [x + Math.sign(x) * 0.4] : [x + Math.sign(x) * 0.4, -x * 0.96]) P.arrow(q * F, y * F, h * RAD, 'ahead', { s: 1.3, color: hues[v.to], k: 1.3 }) }
+    for (const v of ev) if (v.t === 'leaves' && ends[v.to]) { const [x, y, h] = ends[v.to]; for (const q of v.card ? [x] : v.done ? [x + Math.sign(x) * 0.4] : [x + Math.sign(x) * 0.4, -x * 0.96]) P.arrow(q * F, y * F, h * RAD, 'ahead', { s: 1.3, color: hues[v.to], k: 1.3 }) }
     // over all of theirs: the examiner's item, and over that your own course
     test(P, s, ev.some((e) => e.t === 'test' && e.done))
     const pts = toWorld(path); if (pts.length > 2) P.course(pts, 'you', { body: 1.8 }); P.ghost(recs.me.ship.outline, end[0] * F, end[1] * F, end[2] * RAD, 'you')

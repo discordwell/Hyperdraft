@@ -9,3 +9,5 @@
 - A card is drawn once (`card.tsx`) for the hand, deck, gift and shop: name and picture at the top, because a hand sunk below the edge shows only those.
 - A souvenir is an enamel charm: round when it always works, six-sided when it waits for its moment.
 - A page without a place of its own stands on an empty street in its road's light.
+- The offers after a fight are the driver's seat (`cabin.js`): the mirror hangs to the right when there is only something won on it, in the middle and wide when there are souvenirs to choose from.
+- The map (`map.js`): the page lays out the stops in its own pixels and tells the set where the ways run; the town is what is left over when the streets are cut out of the ground, so any chart fits. A stop's sign is the same on the map and in the legend; where you can go next is a mint ring and a sign that grows, never another colour.
