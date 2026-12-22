@@ -4,7 +4,7 @@ import { B, CARDS, FOES, ROWS, RULES, W, asNow, bodyOf, canFire, canLay, cell, c
 
 export const GRID = 'square'
 const n = (k, card) => Array(k).fill(card)
-export const OPEN = [10, 8]
+export const OPEN = [8, 5.8, 0.76]
 export const FOES_OF = {
   morning: [[0, 'toll', 10, 3, 1], [0, 'freighter', 12, 8, 2], [2, 'chaser', -7, -4, 0], [3, 'toll', 9, 0, 2]],
   ferries: [[0, 'ferry', 14, 2, 2], [0, 'chaser', 8, 0, 1], [0, 'freighter', 9, 9, 3], [3, 'ferry', 9, 7, 3], [4, 'toll', 9, 0, 2], [5, 'toll', 7, -4, 2]],
