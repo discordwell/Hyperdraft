@@ -648,16 +648,12 @@ export type MetLayout = { readonly picture: Rect; readonly words: Rect; readonly
 
 /**
  * The picture fills a wide desk's body, the words over its last third, where it has only water (skin/unknowns/frame.ts).
- * A narrower box, and a phone held on its side, has that third cut away and the words beside the picture; a phone held
- * upright has them under it.
+ * A narrower box, a phone's among them, has that third cut away and the words beside the picture. No box is upright
+ * (packages/shell/src/layout/screens.ts `FORMS`).
  */
 export function metLayout(box: DesignBox, body: Rect, pad: number): MetLayout {
   const { x, y, w, h } = body;
   const told = frame.story / frame.h;
-  if (h > w) {
-    const high = Math.round(Math.min(w / told, 0.45 * h));
-    return { picture: { x, y, w, h: high }, words: { x, y: y + high, w, h: h - high }, over: false };
-  }
   const free = Math.round(Math.min(480, w - 0.92 * frame.story * Math.max(w / frame.w, h / frame.h) - 2 * pad));
   if (box.form !== "phone" && free >= 320) return { picture: body, words: { x: x + w - free - pad, y: y + pad, w: free, h: h - 2 * pad }, over: true };
   const wide = Math.round(Math.min(told * h, w - (box.form === "phone" ? 300 : 340)));

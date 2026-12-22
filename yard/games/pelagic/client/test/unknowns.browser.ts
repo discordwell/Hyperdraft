@@ -1,6 +1,6 @@
 // Every Unknown's page as it opens, in a real browser: its picture is drawn, its title, its line and each of its ways stand
-// whole in the window with nothing over them, and a press on a way takes it. At 1728 by 934, or at --size 844x390 and the
-// like (under 500 high or wide it is a phone's). --shots DIR pictures each page. On a page served by
+// whole in the window with nothing over them. At 1728 by 934, or at --size 844x390 and the like (under 500 high it is a
+// phone's, held on its side; held upright the shell asks for a turn and draws no page). --shots DIR pictures each page. On a page served by
 // `pnpm yard play --game pelagic --live --port 5301`, from yard/:
 //   node games/pelagic/client/test/unknowns.browser.ts [--url http://127.0.0.1:5301/] [--only a1-net] [--size 1728x934] [--shots DIR]
 // A Sunken Boat is dealt to nobody until a fight can start where it stands (mechanics/fall/gang.ts `built`), so its page is
@@ -25,11 +25,11 @@ import { FALL } from "../../mechanics/types.ts";
 import { fresh, runOf } from "../../test/helpers/run.ts";
 import type { Shape } from "../shape.tsx";
 
-const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, only: { type: "string", multiple: true }, size: { type: "string", default: "1728x934" }, shots: { type: "string" }, step: { type: "boolean", default: false } } });
+const { values: o } = parseArgs({ options: { url: { type: "string", default: "http://127.0.0.1:5301/" }, only: { type: "string", multiple: true }, size: { type: "string", default: "1728x934" }, shots: { type: "string" } } });
 const { engine } = (await loadClientWith<typeof import("../play.ts")>(readManifest("pelagic"), join(import.meta.dirname, "../play.ts"))).client as unknown as GameClient<Shape>;
 type Win = { __yard: ShellHooks };
 const [width, height] = o.size.split("x").map(Number) as [number, number];
-const phone = Math.min(width, height) < 500;
+const phone = height < 500;
 
 /** A run come to an Unknown of this act with `met` of the act's behind it. */
 function stood(act: number, met: number): GameState {
@@ -66,7 +66,7 @@ for (const piece of pieces) {
   const act = Number(piece[1]);
   let here = false;
   for (let met = 0; met < 5 && !here; met++) {
-    await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x as never), engine.pack!.enter(stood(act, met)) as unknown);
+    await page.evaluate((x) => (window as unknown as Win).__yard.loadSave(x as never), engine.pack!.enter!(stood(act, met)) as unknown);
     here = await page.evaluate((k) => JSON.stringify((window as unknown as Win).__yard.observation()).includes(`way:${k}:`), piece);
   }
   if (!here) {

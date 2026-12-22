@@ -11,7 +11,7 @@ const pale = '#e2d3ee', warm = '#ffc27a'
 export const bottom: Readonly<Record<string,Picture>> = {
   // A lake with a shore, and the shore has some who did not listen. Something shines in it.
   'a3-lake': () => {
-    const [X,Y,A,B] = [760,740,650,176], r = sequence(5)
+    const [X,Y,A,B] = [735,740,620,176], r = sequence(5)
     const crew = actor('whisk','bottom',760,500,250,{ angle: 34 }) + actor('bosun','bottom',560,400,360,{ angle: 24 })
     const maren = octopus('bottom',250,520,400,{ arms: { 5: { to: [[380,560],[500,540],[600,600],[640,690],[648,734]] } } })
     let rim = '', salt = ''
@@ -23,8 +23,8 @@ export const bottom: Readonly<Record<string,Picture>> = {
     return lit(water('bottom',{ pool: [760,560,900,300], far: ['fight',.5], foot: .35, top: 1, shine: .5, light: pale }) + snow(60,3) + ledge('bottom',[[-20,560],[420,540],[900,548],[1400,530],[1990,560]]) + mussel() +
       salt + gradient('lake-water',['#dff0b8','#7fb8ae','#3c6f86','#33456e']) + `<clipPath id="lake"><path d="${ring(X,Y,A,B)}"/></clipPath>` + path(ring(X,Y,A,B),'url(#lake-water)','#4d4a6a',8) +
       `<g clip-path="url(#lake)">${faint(`<g transform="translate(0 1290) scale(1 -1)">${crew}${maren}</g>`,.36)}${glow(820,800,210,90,'#ffd86a',.95)}${path('M820 752L834 790L880 800L834 810L820 848L806 810L760 800L806 790Z','#fff3b8')}` +
-      stroke('M250 700Q500 650 700 690M930 660Q1120 660 1280 720M420 860Q560 900 700 890',p.foam,7,.55) + '</g>' + rim +
-      stroke('M604 740a44 12 0 1 0 88 0a44 12 0 1 0 -88 0M570 742a78 22 0 1 0 156 0a78 22 0 1 0 -156 0',p.foam,5,.8) + actor('isopod','bottom',1210,560,260,{ angle: 180 }) + actor('kit_first','bottom',1330,840,170) + crew + maren)
+      stroke('M250 700Q500 650 700 690M930 660Q1100 660 1240 716M420 860Q560 900 700 890',p.foam,7,.55) + '</g>' + rim +
+      stroke('M604 740a44 12 0 1 0 88 0a44 12 0 1 0 -88 0M570 742a78 22 0 1 0 156 0a78 22 0 1 0 -156 0',p.foam,5,.8) + actor('isopod','bottom',1180,560,260,{ angle: 180 }) + actor('kit_first','bottom',1260,850,170) + crew + maren)
   },
   // Bosun has found the best place on the whole sea floor, and he is not coming out of it.
   'a3-warm': () => {
@@ -54,7 +54,7 @@ export const bottom: Readonly<Record<string,Picture>> = {
       actor('bosun','bottom',...bosun,{ flip: true, angle: 180 }) + asleep('bosun','bottom',...bosun,'#87a196',{ flip: true, angle: 180 }) + use('shrimp',800,176,.8,-4) + use('shrimp',918,196,.62,8,true) + use('shrimp',700,196,.56,10,true) + bubbles([1096,214,15],[1122,160,22],[1108,92,30]) +
       crust + actor('eelpout','bottom',1010,892,330,{ flip: true }) + asleep('eelpout','bottom',1010,892,330,'#837a8f',{ flip: true }) +
       octopus('bottom',480,600,430,{ arms: { 5: { to: [[610,610],[740,560],[870,560],[950,600]], front: true }, 6: { to: [[600,720],[740,740],[880,720],[976,740]], front: true }, 2: { to: [[400,470],[360,400],[384,340]] } } }) + use('shrimp',400,316,.9,-30) +
-      actor('whisk','bottom',1260,560,250,{ flip: true, angle: -30, recoil: .8 }))
+      actor('whisk','bottom',1218,560,230,{ flip: true, angle: -30, recoil: .8 }))
   },
   // They have, and Whisk has gone underneath to count them.
   'a3-walkers': () => {

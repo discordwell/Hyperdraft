@@ -25,7 +25,7 @@ export const blue: Readonly<Record<string,Picture>> = {
   // Thousands of them wind in from the deep to her lamp. Bosun has had one already, and it shows.
   'a1-lanterns': () => {
     const r = sequence(52)
-    const n = 380, line = [[2100,900],[1700,950],[1150,905],[560,935],[170,790],[70,470],[260,190],[720,85],[1180,120],[1370,300],[1230,440],[1030,372]] as const
+    const n = 380, line = [[2100,900],[1700,950],[1150,905],[560,935],[170,790],[70,470],[260,190],[700,85],[1110,115],[1270,280],[1180,440],[1030,372]] as const
     const school = trail(line,n)
     let far = '', near = '', shine = ''
     for (const s of trail(line,30)) shine += glow(s.x,s.y,130+90*s.t,110+80*s.t,p.light,.5)
@@ -37,7 +37,7 @@ export const blue: Readonly<Record<string,Picture>> = {
       else near += one
     }
     let up = ''
-    for (const s of trail([[1180,120],[1500,40],[1800,90],[2100,-20]],44)) up += swim('spark',s.x,s.y+(r()-.5)*130,.42-.2*s.t+.1*r(),s.angle+(r()-.5)*20,.8-.3*s.t)
+    for (const s of trail([[1110,115],[1500,40],[1800,90],[2100,-20]],44)) up += swim('spark',s.x,s.y+(r()-.5)*130,.42-.2*s.t+.1*r(),s.angle+(r()-.5)*20,.8-.3*s.t)
     return lit(water('blue',{ pool: [760,520,560,330], far: ['fight',.24], foot: 1, top: .95, shine: .34 }) + shine + spark + up + far + near +
       actor('bosun','blue',330,545,390,{ angle: 2 }) + glow(286,586,150,80,p.glow,.95) + faint(use('spark',266,582,1.15,6),.8) +
       path('M516 553L574 524L562 556L584 588Z','#24524a',p.ink,5) + stroke('M527 554h0M541 553h0',p.foam,10) +
@@ -49,7 +49,7 @@ export const blue: Readonly<Record<string,Picture>> = {
     const top = (u: number) => 70+96*sin(Math.PI*u)-24*u
     const net = (u: number, v: number): readonly [number, number] => {
       const bag = .34+.66*Math.sqrt(Math.max(0,1-v**4)), sag = sin(Math.PI*u)
-      return [950-40*v+(u-.5)*(1060+90*sin(Math.PI*v))*bag+9*sin(9*v+7*u), top(u)+v*(690+110*sag-60*v)]
+      return [905-20*v+(u-.5)*(920+90*sin(Math.PI*v))*bag+9*sin(9*v+7*u), top(u)+v*(690+110*sag-60*v)]
     }
     const point = (u: number, v: number) => net(u,v).map(round).join(' ')
     // The hole she has cut, on the near side.
@@ -66,10 +66,10 @@ export const blue: Readonly<Record<string,Picture>> = {
     }
     const rope = Array.from({ length: 33 },(_,i) => (i ? 'L' : 'M')+point(i/32,0)).join('')
     const one = (x: number, y: number, k: number, a: number, id = 'captive') => swim(id,x,y,k,a)
-    const boot = at(905,690,shape('M-60 -110L46 -120L50 20Q120 26 150 70Q152 104 120 108L-54 104Q-74 20 -60 -110Z',coat('#8a5a3c','#c99a6a'),fine) + path('M-58 84L-54 106L122 108Q150 104 150 82Z','#4a3040') + stroke('M46 -60L12 -52M48 -30L14 -22M50 0L18 6',p.cream,8) + path('M-66 -112L50 -124L52 -98L-62 -86Z','#a87452',p.ink,fine),-20,1.05)
-    const outside = [[1240,300,1.15,-24],[1290,560,1.2,14],[716,640,1.1,160]] as const
+    const boot = at(890,690,shape('M-60 -110L46 -120L50 20Q120 26 150 70Q152 104 120 108L-54 104Q-74 20 -60 -110Z',coat('#8a5a3c','#c99a6a'),fine) + path('M-58 84L-54 106L122 108Q150 104 150 82Z','#4a3040') + stroke('M46 -60L12 -52M48 -30L14 -22M50 0L18 6',p.cream,8) + path('M-66 -112L50 -124L52 -98L-62 -86Z','#a87452',p.ink,fine),-20,1.05)
+    const outside = [[1180,290,1.15,-24],[1205,575,1.15,14],[716,640,1.1,160]] as const
     return lit(water('blue',{ pool: [820,430,760,430], far: ['fight',.3], foot: .9, top: .2, shine: .62 }) + captive + glow(960,470,600,430,p.core,.4) +
-      one(820,270,.95,190) + one(1010,250,1,-14) + one(1080,400,1.05,172) + one(880,420,1.1,24) + one(1100,690,1,-16) + one(1000,570,1.15,184) + one(1190,440,1,20) + boot + actor('squat_lobster','blue',1110,790,200,{ angle: -14 }) +
+      one(820,270,.95,190) + one(990,250,1,-14) + one(1040,400,1.05,172) + one(880,420,1.1,24) + one(1070,690,1,-16) + one(1000,570,1.15,184) + one(1150,440,1,20) + boot + actor('squat_lobster','blue',1070,790,200,{ angle: -14 }) +
       outside.map(([x,y,k,a]) => one(x,y,k,a)).join('') + path(mesh,'none',p.ink,8).replace('/>',' opacity=".45" transform="translate(3 5)"/>') + stroke(mesh,'#f3edd2',5) + outside.map(([x,y,k,a]) => one(x,y,k,a,'poking')).join('') +
       stroke('M536 330q-40 10 -44 44t-34 26M560 610q-44 -6 -60 -40M620 650q-30 40 -14 70','#f3edd2',5) +
       one(560,470,1.25,186,'loose') + stroke('M700 420L742 400M716 470H764M700 520L740 544',p.foam,8,.9) +
@@ -120,10 +120,10 @@ export const blue: Readonly<Record<string,Picture>> = {
       shape(band([[-250,-60],[-262,10],[-236,60],[-250,130]],13,3),'#5d8f3f',4) + shape(band([[-190,-46],[-176,20],[-200,70]],12,3),'#76a845',4) + shape(band([[470,-170],[486,-100],[462,-50],[478,0]],13,3),'#5d8f3f',4)
     return lit(water('blue',{ pool: [800,430,820,440], far: ['fight',.42], foot: .85, top: .15, shine: .62 }) +
       ledge('blue',[[-20,760],[420,790],[860,800],[1300,770],[1990,800]]) + oval(790,852,560,46,p.ink,.45) +
-      at(810,640,boat,-7,.98) + shape(ring(1216,520,52,56),'#b98556',8) + oval(1216,520,38,42,'#1a0f1c') +
+      '<g transform="translate(22 60) scale(.93)">' + at(810,640,boat,-7,.98) + shape(ring(1216,520,52,56),'#b98556',8) + oval(1216,520,38,42,'#1a0f1c') +
       '<clipPath id="port"><path d="M1216 478a38 42 0 0 0 0 84V900H1700V200H1216Z"/></clipPath><g clip-path="url(#port)">' + shape(band([[1190,520],[1280,512],[1362,560],[1392,660],[1352,752],[1270,770],[1222,716],[1252,664],[1290,684]],36,4),coat(eel,'#d8cf9a'),fine) + '</g>' + stroke('M1262 494Q1356 520 1380 610','#b5ad78',7,.8) +
-      actor('bosun','blue',560,430,330,{ angle: 24 }) + actor('whisk','blue',1140,330,240,{ recoil: 1 }) +
-      octopus('blue',215,560,400,{ arms: { 4: { to: [[290,500],[350,500],[384,540],[366,580]] }, 5: { to: [[300,640],[360,690],[420,690],[436,650]] } } }) + food(372,556,20) + food(210,868,26) + food(300,890,20) + food(140,880,18))
+      actor('bosun','blue',560,430,330,{ angle: 24 }) + actor('whisk','blue',1140,330,240,{ recoil: 1 }) + '</g>' +
+      octopus('blue',215,560,400,{ arms: { 4: { to: [[290,500],[356,506],[400,556],[384,596]] }, 5: { to: [[300,640],[360,690],[420,690],[436,650]] } } }) + food(388,574,20) + food(210,868,26) + food(300,890,20) + food(140,880,18))
   },
   // The pack goes over, looking. Maren has nothing under her at all.
   'a1-swarm': () => {
@@ -132,6 +132,6 @@ export const blue: Readonly<Record<string,Picture>> = {
     return lit(water('blue',{ pool: [700,700,700,330], far: ['fight',.26], foot: 1, top: .8, shine: .5 }) + glow(700,700,560,330,sea,.85) + glimmer +
       define('dart',actor('pack_squid','blue',0,0,300) + path('M-70 -28Q-58 0 -72 28L-56 26Q-42 0 -54 -30ZM-34 -26Q-22 0 -36 26L-20 24Q-6 0 -18 -26Z',p.red)) + pack + actor('pack_squid','blue',1140,250,640,{ flip: true, angle: -16 }) +
       hid + octopus('blue',700,560,640,{ arms: { 0: { to: [[560,560],[430,600],[380,720],[420,840],[480,850]] }, 4: { to: [[850,560],[990,590],[1050,700],[1020,830],[950,850]] } } }) +
-      use('glimmer',236,428,.8,-8) + actor('bosun','blue',210,560,360,{ angle: -4 }) + actor('whisk','blue',1250,700,230,{ flip: true, recoil: .5 }))
+      use('glimmer',236,428,.8,-8) + actor('bosun','blue',210,560,360,{ angle: -4 }) + actor('whisk','blue',1200,700,230,{ flip: true, recoil: .5 }))
   },
 }

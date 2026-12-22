@@ -48,11 +48,11 @@ export const sparks: Readonly<Record<string,Picture>> = {
     const striped = (id: string, x: number, y: number, w: number, art: string, a: number) => `<linearGradient id="${id}-hue" x1="${x}" y1="${y}" x2="${x+w}" y2="${y+w*.5}" gradientUnits="userSpaceOnUse" spreadMethod="repeat">${[...rainbow,rainbow[0]!].map((c,i) => `<stop offset="${(i/7).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>` +
       `<mask id="${id}-in" maskUnits="userSpaceOnUse" x="0" y="0" width="1960" height="1000">${art}</mask><path d="M0 0H1960V1000H0Z" fill="url(#${id}-hue)" mask="url(#${id}-in)" opacity="${a}"/>`
     const arms = { 4: { to: [[520,660],[570,590],[640,570],[700,600],[716,640]] } } as const
-    const whisk = [1230,690,280,{ flip: true, recoil: .5 }] as const
+    const whisk = [1180,700,280,{ flip: true, recoil: .5 }] as const
     return lit(water('sparks',{ pool: [820,440,900,480], far: ['passage',.7], foot: .9, top: .55, shine: .3, light: '#cbb9ee' }) +
       rainbow.map((c,i) => glow(840+470*cos(i*2*PI/7),390+360*sin(i*2*PI/7),430,350,c,.42)).join('') + at(850,380,jelly,-13) +
       actor('flashlight_fish','sparks',900,830,150,{ flip: true }) + actor('fry','sparks',1040,900,120) + actor('barreleye','sparks',770,910,130,{ angle: -12 }) +
-      actor('bosun','sparks',190,430,350,{ recoil: .3 }) + actor('whisk','sparks',...whisk) + striped('whisk',1090,600,150,shade('whisk','sparks',whisk[0],whisk[1],whisk[2],'#fff',whisk[3]),.5) +
+      actor('bosun','sparks',190,430,350,{ recoil: .3 }) + actor('whisk','sparks',...whisk) + striped('whisk',1040,610,150,shade('whisk','sparks',whisk[0],whisk[1],whisk[2],'#fff',whisk[3]),.5) +
       octopus('sparks',410,740,430,{ arms }) + striped('maren',220,540,190,octopus('sparks',410,740,430,{ arms, ink: '#fff' }),.34) +
       stroke('M716 636L742 566M704 606L716 548M660 574L668 520M690 590L700 530','#f3d6ff',5,.9))
   },
@@ -62,16 +62,16 @@ export const sparks: Readonly<Record<string,Picture>> = {
     let burst = ''
     for (let i=0; i<230; i++) {
       const a = r()*2*PI, d = Math.sqrt(r()), k = 3+9*r()*r()
-      burst += oval(930+400*d*cos(a),390+310*d*sin(a),k,k,i%3 ? p.glow : p.foam,.95)
+      burst += oval(800+390*d*cos(a),390+310*d*sin(a),k,k,i%3 ? p.glow : p.foam,.95)
     }
-    const wake = trail([[650,650],[720,600],[770,520],[800,440]],34).map((s,i) => { const k = 3+6*r(); return oval(s.x+(r()-.5)*70,s.y+(r()-.5)*70,k,k,i%5 < 3 ? p.glow : p.foam,.95) }).join('')
+    const wake = trail([[600,660],[650,610],[690,530],[700,450]],34).map((s,i) => { const k = 3+6*r(); return oval(s.x+(r()-.5)*70,s.y+(r()-.5)*70,k,k,i%5 < 3 ? p.glow : p.foam,.95) }).join('')
     const puff = Array.from({ length: 9 },(_,n) => { const k = 4+4*r(); return oval(430+34*cos(n*2.4)*r(),262+30*sin(n*2.4)*r(),k,k,n%2 ? p.glow : p.foam) }).join('')
-    const W = 560, ghost = at(930,400,oval(-see.x*W,see.y*W*.79,64,64,'#a8f0dc') + oval(-see.x*W,see.y*W*.79,50,50,'#6fd0b8') + oval(-see.x*W-14,see.y*W*.79+14,12,12,p.foam),8)
-    return lit(water('sparks',{ pool: [930,400,900,520], far: ['passage',.9], foot: .9, top: .45, shine: .4, light: '#a8f0dc' }) + glow(930,390,600,480,'#a8f0dc',.95) + glow(930,390,400,320,p.core,.9) +
-      faint(shade('agnes','sparks',930,400,W,p.foam,{ flip: true, angle: 8 }),.9) + ghost + burst + wake +
-      actor('viperfish','sparks',1330,300,700,{ flip: true, strike: 1, angle: 4 }) +
+    const W = 520, ghost = at(790,400,oval(-see.x*W,see.y*W*.79,64,64,'#a8f0dc') + oval(-see.x*W,see.y*W*.79,50,50,'#6fd0b8') + oval(-see.x*W-14,see.y*W*.79+14,12,12,p.foam),8)
+    return lit(water('sparks',{ pool: [820,400,900,520], far: ['passage',.9], foot: .9, top: .45, shine: .4, light: '#a8f0dc' }) + glow(800,390,600,480,'#a8f0dc',.95) + glow(800,390,400,320,p.core,.9) +
+      faint(shade('agnes','sparks',790,400,W,p.foam,{ flip: true, angle: 8 }),.9) + ghost + burst + wake +
+      actor('viperfish','sparks',1130,310,600,{ flip: true, strike: 1, angle: 4 }) +
       actor('bosun','sparks',170,800,340,{ recoil: .3 }) + glow(430,262,110,100,'#a8f0dc',.9) + octopus('sparks',250,470,400,{ arms: { 4: { to: [[330,440],[400,400],[436,340],[430,290]] } } }) + puff +
-      actor('agnes','sparks',540,700,360,{ angle: 14, strike: .4 }) + actor('whisk','sparks',600,190,210,{ recoil: 1 }))
+      actor('agnes','sparks',560,740,380,{ angle: 14, strike: .4 }) + actor('whisk','sparks',560,150,210,{ recoil: 1 }))
   },
   // The pack's lights are going away down the canyon, and here is the one they did not wait for.
   'a2-left': () => {
