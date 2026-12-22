@@ -131,6 +131,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A horn, its mouth to the left.
   horn: { svg: solid("M1.2 4.8L6 3.6L10.2 9.6C13.2 13.2 16.8 13.8 22.8 12.6V16.2C15.6 18.6 9 17.4 4.8 13.2L1.2 12.6Z") + line("M4.2 17.4L1.8 20.4M8.4 19.8L7.2 22.8", 2.2), title: "Calls" },
   // A rock on its way, what it leaves behind it on the right.
+  broken: { svg: `<path d="M1.2 7.2H22.8V22.2H1.2ZM10.8 7.2L7.2 12L11.4 15L8.4 22.2H12L15.6 14.4L11.4 11.4L14.4 7.2Z" fill="currentColor" fill-rule="evenodd"/>` + line("M12 1.8V5.4M6 2.4L7.8 5.4M18 2.4L16.2 5.4", 2.2), title: "Broken ground" },
   rolls: { svg: `<path d="M8.4 5.4L14.4 8.4L16.2 14.4L13.2 20.4L7.2 22.2L2.4 18.6L1.2 12L3.6 7.2ZM6.6 10.2L9.6 12.6L8.4 17.4H10.8L12 12L8.4 9Z" fill="currentColor" fill-rule="evenodd"/>` + line("M13.2 3.6H22.8M18 9H22.8M18.6 15H22.8", 2.6), title: "Rolls here" },
   // A shield with a bar across it: nothing gets in.
   stopped: { svg: `<path d="M12 1.2L22.2 4.8V12C22.2 17.4 18 21 12 22.8C6 21 1.8 17.4 1.8 12V4.8ZM5.4 9.6V13.8H18.6V9.6Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Stopped" },

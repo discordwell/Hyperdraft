@@ -20,6 +20,7 @@ import { bearer } from "./bearer.ts";
 import { climber } from "./climber.ts";
 import { crawler } from "./crawler.ts";
 import { dam } from "./dam.ts";
+import { delver } from "./delver.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { foreman } from "./foreman.ts";
@@ -52,6 +53,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   climber,
   crawler,
   dam,
+  delver,
   eel,
   foreman,
   gnawer,

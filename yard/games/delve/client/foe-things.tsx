@@ -1,5 +1,5 @@
 // What a foe has of its own on Wren's course, over the blocks and under the marks (2026-12-22, the foes' round): the
-// Stone Hound's head over its block, the Crawler on one, a Miner's pick or a stone in one, the shield behind a run of them. Where each is comes from the course as the page sees it
+// Stone Hound's head over its block, the Crawler on one, a Miner's pick, a stone or a Great Digger's crack in one, the shield behind a run of them. Where each is comes from the course as the page sees it
 // (`CourseView.foes`, `blocks[].stone`); while a turn is replayed, what the foe has done so far moves it (table.tsx `stillDone`).
 // They take no press and say nothing: the signs do (signs.tsx).
 
@@ -44,6 +44,9 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
         const on = (block: number) => (high(block) ? ({ block, from: "cell", x: .66, y: .08, cell: .017, over: true } as const) : ({ block, from: "face", x: .5, y: .22 } as const));
         return [{ key, thing: "crawler", layer: "front", ...on(at) }, ...(has(f.next) && f.next !== at ? [{ key: `${key}-next`, thing: "crawler", layer: "front", ...on(f.next), faint: true } as const] : [])];
       }
+      // The crack it comes up through, gone once it is up: the stone it leaves lies there.
+      case "delver":
+        return done(f.uid, "bursts") ? [] : [{ key, thing: "crack", block: at, layer: "front", from: "face", x: .5, y: .12 }];
       // It is out of the block once it has struck.
       case "household":
         return done(f.uid, "pick") ? [] : [{ key, thing: "pick", block: at, layer: "front", from: "face", x: .4, y: .2 }];

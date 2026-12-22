@@ -33,9 +33,11 @@ describe("the Thaw", () => {
   });
 
   it("leaves the leftmost free block open when all of them struck it", () => {
-    expect(turn(["pick", "pick", "pick", "pick"])).toMatchObject(both([1, 2, 3]));
-    expect(turn([{ stands: "wall" }, { stands: "wall" }, "pick", "pick"])).toMatchObject(both([3]));
-    expect(turn([{ stands: "wall" }, { stands: "wall" }, { stands: "wall" }, "pick"])).toMatchObject(both([]));
+    // On the seam's face a Pick digs, and a Chisel strikes.
+    expect(turn(["pick", "pick", "pick", "chisel"])).toMatchObject(both([1, 2, 3]));
+    expect(turn(["pick", "pick", "pick", "pick"])).toMatchObject(both([0, 1, 2]));
+    expect(turn([{ stands: "wall" }, { stands: "wall" }, "pick", "chisel"])).toMatchObject(both([3]));
+    expect(turn([{ stands: "wall" }, { stands: "wall" }, { stands: "wall" }, "chisel"])).toMatchObject(both([]));
   });
 
   it("freezes nothing for a thing that stands, for Cracks, for a turn it loses, nor on sanded blocks", () => {

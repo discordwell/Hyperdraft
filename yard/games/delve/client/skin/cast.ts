@@ -548,12 +548,27 @@ export function headOf(m: Model, key: string, blow: Partial<Blow> = {}) {
   });
 }
 
+/** The earth a digger went down through, and the haft of its mattock out of it. */
+function heap(m: Model) {
+  const b = m.add.bind(m);
+  b(I.peat, -8,0,-3, 30,4,12, "rock", 1);
+  b(I.furDeep, -4,4,-1, 21,4,9, "rock");
+  b(I.peat, 1,8,1, 11,3,6, "rock", 2);
+  b(I.granite, -11,0,-5, 5,3,5, "rock", 2);
+  b(I.granite, 18,3,-3, 5,3,5, "rock", 1);
+  about(m, 8,8, -24, () => {
+    b(I.oak, 7,6,3, 3,18,3, "grain");
+    b(I.copper, 6.5,18,2.5, 4,5,4, "weave", 2);
+  });
+}
+
 /** A whole figure, as part of a model. */
 export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   const id = nameOf(key), p = look(key), lies = pose === "defeat" && key.endsWith(`+${LIES}`) && p.family === "person";
   const s = stance(lies ? "hit" : pose, blow, key);
   // One who lies there for the Mender is flat on his back, his feet to her.
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
+  if (s.doing === "under") return heap(m);
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
   if (p.family === "person") miner(m, id, p, s, pose === "empty" || s.doing.startsWith("laden") || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);

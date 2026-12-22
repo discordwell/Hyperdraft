@@ -614,7 +614,7 @@ export type FoeSign = {
   readonly foe: number;
   readonly kind:
     | "frost" | "stone" | "breaks" | "lamp" | "spear" | "bite" | "snaps" | "pick" | "stops" | "cap" | "sticks" | "splits"
-    | "rolls" | "digs" | "throws" | "gnaws" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "rounds"
+    | "rolls" | "digs" | "throws" | "gnaws" | "cracks" | "bursts" | "pushes" | "takes" | "eats" | "stretch" | "calls" | "raises" | "comes" | "shakes" | "turns" | "rounds"
     /** What he took goes to the foe who will carry it; what a foe held is hers again (a card, a light, or the block of the foe it is said of). */
     | "hands" | "gives";
   /** What it does it to: a block or a run of them (from 0), a card or thing by its uid, a light, another foe. */
@@ -638,6 +638,8 @@ export type FoeState = {
   to?: number;
   /** The cards, lights or blocks it has taken. */
   holds?: readonly number[];
+  /** It is under the ground, its block `at` cracked: no hit finds it. */
+  under?: true;
   /** It hangs over its block `at` and stands in no line: only what is under it, or a hit on every foe, finds it. */
   hangs?: true;
   /** The number on it. */

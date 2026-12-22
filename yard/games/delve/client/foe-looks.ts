@@ -5,7 +5,7 @@
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseView } from "./shape.tsx";
 
-type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "at" | "n" | "holds">;
+type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "at" | "under" | "n" | "holds">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
 export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
@@ -37,6 +37,8 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "stone": { const n = (f.n ?? 0) + said(told.done, "sticks"); return n === 0 ? null : `stuck-${Math.min(n, 3)}`; }
     // The ore on its back, a lump each.
     case "noonman": { const n = (f.n ?? 0) + said(told.done, "digs"); return n === 0 ? null : `ore-${Math.min(ORE, n)}`; }
+    // Under the ground from its Heave until it comes up: a heap of earth is all there is to see.
+    case "delver": return (f.under === true && said(told.done, "bursts") === 0) || said(told.done, "cracks") > 0 ? "under" : null;
     // What the King takes lies in his own hand until his next turn; then a Hall Miner has it, or she has it back.
     case "stowe": {
       const opened = said(told.done, "hands") + said(told.done, "gives") > 0;

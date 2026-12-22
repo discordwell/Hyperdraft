@@ -203,7 +203,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       work("{PickA}@0"),
       {
         expect: [
-          events("cleared:1@0/WallA", "fired:1@0/PickA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/Cairn", "alone:0@2/Cairn", "fired:1@3/WallC", "mended:5@3/WallC", "walled:10@3/WallC"),
+          events("cleared:1@0/WallA", "fired:1@0/PickA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:1@2/Cairn", "fired:2@3/WallC", "mended:8@3/WallC", "walled:10@3/WallC"),
           seen("blocks.0.stands", null),
           // The wall went to the discard pile, so the next shuffle deals it.
           { check: "hand", is: ["WallA", "PickA", "BraceA"] },

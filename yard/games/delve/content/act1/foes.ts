@@ -29,8 +29,9 @@
 //   (2026-12-22, course/foes/ringstone.ts). A Lampstone set down makes every one of them shy.
 // - Den Mother: the wolves' den under the meadow. She snarls and every Starving Wolf in the room bites harder for the
 //   rest of the fight, the noise's wolves too, so she is the one to fell first.
-// - Great Digger: a digger as big as a cart, blind like the small ones (no light means anything to it). It heaves,
-//   digs under your walls (its hits reach past them), and digs in. Under the orchard, and at the burrow's end.
+// - Great Digger: a digger as big as a cart, blind like the small ones (no light means anything to it). It heaves and
+//   goes under the ground, and comes up through a block of the course (2026-12-22, course/foes/delver.ts). Under the
+//   orchard, and at the burrow's end.
 // - Root Gnawer: a small beast of the dark that chews roots and timber props. It brings down what has stood longest on the
 //   course, and with nothing there it bites (2026-12-22, course/foes/gnawer.ts). In Marl's old diggings, and where
 //   Tansy's mule is cornered.
@@ -89,7 +90,8 @@ const FOES = {
   // a wall that held the lean is struck twice as hard (an old wall never holds it for good).
   ringstone: { name: "Standing Stone", role: "elite", hp: 23, night: true, first: [FACE_IN], cycle: [move("Lean", "earth", hit(7)), move("Topple", "earth", hit(9, 1, "batter")), FACE_IN] },
   dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 6, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(10)), move("Tear", "bite", hit(5, 2))] },
-  delver: { name: "Great Digger", role: "regular", hp: 44, night: false, cycle: [move("Heave", "fist", hit(14)), move("Dig Under", "earth", hit(6, 2, "reach")), move("Dig In", null, guard(10))] },
+  // A fight saved while it dug in, its third move until 2026-12-22, goes on with a Heave.
+  delver: { name: "Great Digger", role: "regular", hp: 36, night: false, cycle: [move("Heave", "fist", hit(14)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(14))] },
   gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7))], asides: [move("Bring Down", null, { op: "mech", id: COURSE, ev: "fells", n: 1 })] },
 } as const satisfies Record<string, Foe>;
 
