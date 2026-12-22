@@ -472,12 +472,10 @@ export type CourseFoeData = { readonly night: boolean; readonly snaps?: number }
 
 /**
  * An enemy's hit words, carried on its `attack` operation's `flags` (X4 ask 1): `batter` strikes walls twice as hard,
- * `reach` passes walls, `rime` or `rime:N` freezes the N rightmost free blocks through Wren's next turn (1 when no N).
- * A rime with no hit is its own operation, `{ op: "mech", id: "course", ev: "rime", n }` (the course's `enemyOp`), and
- * both are read. `stretch` (2026-12-22) is the Lake Eel's: its number is for each block of her row's longest unbroken
- * stretch (course/foes/eel.ts).
+ * `reach` passes walls. `stretch` (2026-12-22) is the Lake Eel's: its number is for each block of her row's longest
+ * unbroken stretch (course/foes/eel.ts).
  */
-export type HitFlag = "batter" | "reach" | "stretch" | "rime" | `rime:${number}`;
+export type HitFlag = "batter" | "reach" | "stretch";
 
 // ---- the course's state ----------------------------------------------------------------------------------------------
 
@@ -529,7 +527,10 @@ export type CourseState = {
   len: number;
   /** What stands, ordered by `at`. */
   built: Built[];
-  /** `n` blocks are frozen through turn `until` (2.8): those of `at` where they are (2026-12-22, the Thaw), the rest the rightmost free ones. */
+  /**
+   * `n` blocks are frozen through turn `until`, each of them in `at` (course/foes/frost.ts). A fight saved before
+   * 2026-12-22 can hold `n` with no `at`: the rightmost free blocks, as the Thaw's breath froze them then (`freeBlocks`).
+   */
   rime: { n: number; until: number; at?: readonly number[] };
   /** The seam (2.9): its metal, the ore left in it, and its ore at the fight's start. */
   seam: { readonly metal: Tier; ore: number; readonly start: number };
@@ -697,8 +698,8 @@ export type FoesInWork = {
 /** A foe as it stood, by what its body is made from: its uid, its enemy id and its full health. */
 export type StoodFoe = { readonly uid: number; readonly enemy: string; readonly hp: number };
 
-/** A foe's hit on the course, told after the hit: the blocks each of its rimes froze, and each wall it struck, nearest the foes first. */
-export type CourseDue = { readonly rimed: readonly number[]; readonly walls: readonly WallStruck[] };
+/** A foe's hit on the course, told after the hit: each wall it struck, nearest the foes first. */
+export type CourseDue = { readonly walls: readonly WallStruck[] };
 
 /**
  * A wall a foe's hit struck: what it took, how many times as hard (a battering hit's), the status it gives the foe
@@ -950,7 +951,6 @@ export const COURSE_EVENTS = {
   toppled: "walls were thrown down (n: how many)",
   cleared: "a thing that stood was laid over on a full course and went to the discard pile (n: 1)",
   widened: "the course gained blocks (n: how many)",
-  rimed: "blocks froze (n: how many)",
   shied: "a night thing shied from a light (n: 1)",
   beside: "a thing built this Work moved beside the course after it and holds no block now (n: 1); the screen shows it go (LN87)",
   stoned: "a foe turned to stone: it lost its next move (n: 1)",

@@ -563,8 +563,6 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return "A thing that stood is laid over and goes to the discard pile.";
     case "widened":
       return n === 1 ? "The course gains a block." : `The course gains ${n} blocks.`;
-    case "rimed":
-      return n === 1 ? "A block of the course freezes." : `${n} blocks of the course freeze.`;
     case "shied":
       return "A night thing shies from the light and loses its next move.";
     // T4 round 4 (LN87: the owner saw Light the Room not go away): a thing that leaves its block is said to go.

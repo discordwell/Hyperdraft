@@ -835,10 +835,6 @@ function flagParts(flags: readonly string[], hits: number): { readonly glyph: Gl
     if (f === "reach") return [{ glyph: "reach" as GlyphName, n: null, line: `${these} your walls.` }];
     if (f === "batter") return [{ glyph: "batter" as GlyphName, n: null, line: `${strike} walls twice as hard.` }];
     if (f === "stretch") return [{ glyph: "stretch" as GlyphName, n: null, line: "It runs the longest unbroken stretch of your row." }];
-    if (f === "rime" || f.startsWith("rime:")) {
-      const n = f === "rime" ? 1 : Number(f.slice(5));
-      return [{ glyph: "rime" as GlyphName, n, line: `It freezes ${n === 1 ? "the last free block" : `the last ${n} free blocks`} of your course until after your next turn.` }];
-    }
     return [];
   });
 }
@@ -1791,7 +1787,7 @@ const strikesFoes = (op: CourseOp): boolean => STRIKE_OPS.has(op.op) || (op.op =
  * T7 r6 fixer), the foe in front, the blocks it changes nothing on, the fight it lasts for, what stands. The hit's mark
  * is here too: a card that does not hit may still say what the next card's hit does (Cast the Light).
  */
-const NOT_WHAT: ReadonlySet<string> = new Set(["reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits", "ravenous", "front", "idle", "fight", "stands", "hit"]);
+const NOT_WHAT: ReadonlySet<string> = new Set(["reach", "batter", "snap", "arrive", "flee", "act", "unread", "waits", "ravenous", "front", "idle", "fight", "stands", "hit"]);
 
 /** The first mark of what a card that does not hit does, as its face line says it, or what it counts as, or a card. */
 function leadGlyph(data: CourseCardData): GlyphName {

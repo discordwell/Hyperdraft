@@ -1122,13 +1122,13 @@ describe("a foe's words", () => {
   // T7 r2 fixer, 2026-12-09 (looker-rules 7): the Thaw's hover said "Breath of Rime: hits you for 8. Breath of Rime:
   // freezes...", the move's name before each part.
   it("names the move once in its figure's hover", () => {
-    const thaw = game.content.enemies["delve_thaw" as keyof typeof game.content.enemies]!;
+    const stone = game.content.enemies["delve_ringstone" as keyof typeof game.content.enemies]!;
     const s = frame("encounter-delve_fight_7");
     const e = (engine.observe(s).inner.screen as { readonly enemies: readonly EnemyView[] }).enemies[0]!;
-    const breath: IntentView = { ...e.intent!, name: "Breath of Rime", hesitate: false, parts: [{ part: "hit", how: null, perHit: 5, hits: 1, byThen: [], flags: ["rime:2"] }] };
-    const words = foeWords(thaw.name, 60, 60, breath, false);
+    const topple: IntentView = { ...e.intent!, name: "Topple", hesitate: false, parts: [{ part: "hit", how: null, perHit: 5, hits: 1, byThen: [], flags: ["batter"] }] };
+    const words = foeWords(stone.name, 60, 60, topple, false);
     // Each part a whole sentence (T7 r7 fixer, 2026-12-10, looker-rules 1).
-    expect(words.line).toBe("It has 60 of 60 health. Breath of Rime: it hits you for 5. It freezes the last 2 free blocks of your course until after your next turn.");
+    expect(words.line).toBe("It has 60 of 60 health. Topple: it hits you for 5. The hit strikes walls twice as hard.");
   });
 });
 

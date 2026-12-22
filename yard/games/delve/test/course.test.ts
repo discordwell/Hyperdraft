@@ -2,7 +2,7 @@
 // docs/yard/delve/mechanic/synthesis.md that the module holds (2, 6, 13, 14, 16, 20, 21, 23, and 1 and 7 through the
 // engine), the rules it adds around the Work (rime, the draw, the first hand, the dark of each place), and the
 // contract's X4b members as the course gives them (the forge between fights, a card's words on every screen, an event's
-// words in the narration, rime as an enemy's word). Its value at the search's leaf, and a player that reads it, are in
+// words in the narration, frozen blocks). Its value at the search's leaf, and a player that reads it, are in
 // value.test.ts (T4 round 3 moved them there, so the unit that owns value.ts owns its examples). T4 round 4 adds the
 // three roads through the engine (9.0's mason and smith, promises 28 and 29), the forecast with Temper's lift (promise
 // 30), Light the Room keeping its block (promise 33; LN99), a spike first in the first hand (promise 20, round 6), and
@@ -220,36 +220,19 @@ describe("the seam (2.9)", () => {
   });
 });
 
-describe("rime (2.8): a foe's rime freezes the rightmost free blocks through Wren's next turn", () => {
-  it("the Thaw's Frost Breath freezes blocks 3 and 4 for the next turn", () => {
-    const s = fightOf("thaw", ["pick", ...BRACES]);
-    const { state, events } = work(s, "");
-    expect(courseEvents(events)).toContain("rimed:2");
-    expect(courseIn(state).rime).toEqual({ n: 2, until: 2 });
-    const [b] = inHand(state, "brace");
-    expect(legalAction(fixture, state, `endTurn:${b}@3`)).toBeNull();
-    expect(legalAction(fixture, state, `endTurn:${b}@1`)).not.toBeNull();
-    expect(view(state).mech![COURSE]).toMatchObject({ blocks: [{ rime: false }, { rime: false }, { rime: true }, { rime: true }] });
-  });
-
-  it("rime thaws at the start of the turn after, and two rimes in one foes' turn add up", () => {
-    const s = edit(fightOf("thaw", BRACES), (es, c) => {
-      const hit = { amount: 5, attack: true, flags: ["rime:2"], source: { src: "enemy" as const, enemy: foeAt(fightOf("thaw", BRACES), 0) } };
-      course.beforeBlock!(es, c as never, hit);
-      course.beforeBlock!(es, c as never, hit);
-    });
-    expect(courseIn(s).rime).toEqual({ n: 4, until: 2 });
+// What the Thaw freezes, and when, is in foe-thaw.test.ts.
+describe("frozen blocks (2.8)", () => {
+  it("a fight saved before 2026-12-22 holds how many were frozen, not which: they are the rightmost free ones, and they thaw at the start of the turn after", () => {
+    const s = edit(fightOf("thaw", BRACES), (_es, c) => void (c.rime = { n: 2, until: 1 }));
+    const [b] = inHand(s, "brace");
+    expect(legalAction(fixture, s, `endTurn:${b}@3`)).toBeNull();
+    expect(legalAction(fixture, s, `endTurn:${b}@1`)).not.toBeNull();
+    expect(view(s).mech![COURSE]).toMatchObject({ blocks: [{ rime: false }, { rime: false }, { rime: true }, { rime: true }] });
     const thawed = edit(s, (es, c) => {
-      es.enc.turn = 3;
+      es.enc.turn = 2;
       course.hooks.turnStart!(es, c as never);
     });
     expect(courseIn(thawed).rime).toEqual({ n: 0, until: 0 });
-  });
-
-  it("X4b's enemy word: { op: \"mech\", id: \"course\", ev: \"rime\" } freezes as the hit word does, and says so", () => {
-    const s = edit(fightOf("thaw", BRACES), (es, c) => course.enemyOp!.apply(es, c as never, "rime", 2, null));
-    expect(courseIn(s).rime).toEqual({ n: 2, until: 2 });
-    expect(course.enemyOp!.text("rime", 2)).toBe("freezes the 2 rightmost blocks of the course with nothing built on them for your next turn");
   });
 });
 

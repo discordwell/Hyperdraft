@@ -1,7 +1,7 @@
 // The fight unit's tests (table.tsx, gestures.tsx): the fight's layout holds a full course (8 blocks) and a full hand
 // (10 cards) at every size of the grid with nothing clipped and no part over another (T3-course-screen-r2); every lay
 // is a drag onto the block its drop resolves to, and every other action a click; each block's tier and fire count are
-// the forecast's; a card's face shows its width and its numbers at its tier; a hit's words for walls and rime are
+// the forecast's; a card's face shows its width and its numbers at its tier; a hit's words for walls are
 // chips on the intent; a foe in the Fell's dark says that its hits pass Guard. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/fight.test.tsx
 
@@ -339,7 +339,7 @@ describe("a card's face", () => {
   // T7 r6 fixer, 2026-12-09 (looker-first-timer F10): the screen reader named the Chisel's picture "Passes walls" and
   // Topple's "Batters walls": the card window wore a foe's intent glyphs, whose names say what a foe's hit does to you.
   it("wears no foe's intent glyph in its picture window", () => {
-    const foeWords = new Set(["reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits", "ravenous"]);
+    const foeWords = new Set(["reach", "batter", "snap", "arrive", "flee", "act", "unread", "waits", "ravenous"]);
     for (const def of Object.values(game.content.cards)) {
       const d = cardData(game, def.id);
       if (d === null) continue;
@@ -466,15 +466,13 @@ describe("a card's face", () => {
 describe("a foe's intent and marks", () => {
   const hit = (flags: readonly string[]): IntentView => ({ action: "a" as never, name: "Batter", text: "Batter 9", hesitate: false, nothing: null, parts: [{ part: "hit", how: null, hits: 1, perHit: 9, byThen: [], flags }] });
 
-  it("marks a hit that batters walls, passes them or leaves rime, each a chip with its own words", () => {
-    const i = intentOf(hit(["batter", "reach", "rime:2"]), false)!;
+  it("marks a hit that batters walls or passes them, each a chip with its own words", () => {
+    const i = intentOf(hit(["batter", "reach"]), false)!;
     expect(i.chips.map((c) => [c.glyph, c.n])).toEqual([
       ["hit", 9],
       ["batter", null],
       ["reach", null],
-      ["rime", 2],
     ]);
-    expect(i.chips[3]!.tip).toContain("2 free blocks");
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-screen 1 and 6, looker-rules 8, looker-first-timer F5): a foe's marks stood in one

@@ -10,8 +10,8 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { RAVENOUS, RISE } from "../content/statuses.ts";
-import { startsFire } from "../mechanics/course/forecast.ts";
-import type { CourseEvent, NoiseEvent } from "../mechanics/types.ts";
+import { signIn, startsFire } from "../mechanics/course/forecast.ts";
+import type { CourseEvent, FoeSign, NoiseEvent } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import type { BedId } from "./beds.ts";
 
@@ -22,7 +22,7 @@ export const SOUNDS = [
   // The course: what the player lays and lifts, and what a Work does block by block
   "row.lay", "row.lift", "fire.wood", "fire.stone", "fire.metal",
   "course.built", "course.dug", "course.quiet", "course.loosed", "course.rang", "course.walled", "course.flat", "course.broke", "course.stood",
-  "course.mended", "course.toppled", "course.cleared", "course.widened", "course.rimed", "course.shied", "course.beside", "course.stoned", "course.nothing",
+  "course.mended", "course.toppled", "course.cleared", "course.widened", "course.frost", "course.shied", "course.beside", "course.stoned", "course.nothing",
   "ore.pay",
   // The noise
   "noise.mark", "noise.tell",
@@ -127,7 +127,6 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   toppled: "course.toppled",
   cleared: "course.cleared",
   widened: "course.widened",
-  rimed: "course.rimed",
   shied: "course.shied",
   beside: "course.beside",
   stoned: "course.stoned",
@@ -172,8 +171,12 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   // 2026-12-22: the fourth card a Counting Stones counts is heard as a stone set upright; a Brace the Door as it fires.
   counted: "course.stood",
   barred: null,
+  // By its kind: `SIGN_SOUND`.
   sign: null,
 };
+
+/** What a foe does to something of hers (types.ts `FoeSign`), by its kind, where no other event of the act is heard. */
+const SIGN_SOUND: { readonly [K in FoeSign["kind"]]?: DelveSound } = { frost: "course.frost" };
 
 /** The noise's own events. An arrival it told is heard as the arrival itself (`arrived`). */
 const NOISE_SOUND: { readonly [K in NoiseEvent]: DelveSound | null } = {
@@ -211,6 +214,8 @@ export function soundOf(e: GameEvent): DelveSound | null {
     case "status":
       return e.delta > 0 ? statusSound(e.status) : null;
     case "mech":
+      const sign = signIn(e);
+      if (sign !== null) return SIGN_SOUND[sign.kind] ?? null;
       if (e.by === COURSE) return startsFire(e.ev) ? fireSound(e.n) : (COURSE_SOUND[e.ev as CourseEvent] ?? null);
       if (e.by === NOISE) return NOISE_SOUND[e.ev as NoiseEvent] ?? null;
       return null;

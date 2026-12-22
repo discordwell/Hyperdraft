@@ -10,7 +10,7 @@
 // for the caves' course here as the meadow's are; act three's are written at their size in the Old Country, and an arm
 // that shortens its course plays them as written (A4 r1 integrator: they have no draft-1 size to fall back to).
 //
-// In the chassis's words (T4 architect, unit 4): a hit word is a flag on its `attack` (`batter`, `reach`, `rime:N`;
+// In the chassis's words (T4 architect, unit 4): a hit word is a flag on its `attack` (`batter`, `reach`, `stretch`;
 // types.ts `HitFlag`), Guard is `gainBlock`, Rise is the pack's `rise` status, and a foe that picks at random has a
 // `pick` pattern with the simulation's odds as whole weights. Each foe says on `mech.course` whether it is a night thing
 // (2.11). Names are this world's (story section 12, "The foes, kind for kind"; T3 round 3, LN48, LN50). Keys keep the
