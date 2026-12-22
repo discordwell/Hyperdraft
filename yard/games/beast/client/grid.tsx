@@ -1029,6 +1029,26 @@ function PayMark(props: { readonly size: number }) {
 }
 
 /**
+ * Whether a room ahead has been named to him: a tip names a Fight that is dealt only as he enters it (steps.ts `tell`), so
+ * one of those with a name before he has been there was told.
+ */
+export const toldRoom = (s: MapStopFacts, g: Game): boolean => s.name !== undefined && s.been === undefined && g.content.map?.kinds[s.kind]?.dealt === "entered";
+
+/**
+ * The name of a room a tip told him, on a slip of paper stuck to its foot from then on. Regression (a first-time player,
+ * 2026-12-22): No Such Department's tip said "The Meeting" in the log, nothing on the map said where that was, and he
+ * pointed at rooms one at a time until he found it.
+ */
+function ToldName(props: { readonly name: string; readonly room: Room; readonly most: number; readonly shut: boolean }) {
+  const b = props.room.box;
+  return (
+    <span aria-hidden="true" data-stop-told={props.room.id} className="display" style={{ position: "absolute", left: props.room.cx, top: b.y + b.h - 3, transform: "translateX(-50%) rotate(-2deg)", width: "max-content", maxWidth: props.most, boxSizing: "border-box", padding: "1px 4px", textAlign: "center", fontSize: 11, lineHeight: 1.05, letterSpacing: 0, background: INK.highlighter, color: INK.pencil, boxShadow: `1px 1px 0 ${INK.faded}`, opacity: props.shut ? 0.5 : 1, pointerEvents: "none", zIndex: 1 }}>
+      {props.name}
+    </span>
+  );
+}
+
+/**
  * A room's tooltip line: its name, as a sentence of its own, then what it holds and pays, what it left behind and what
  * waits there, and what a click does to the course (`plot`). Regression (the lookers, T7 r5, 2026-12-12): "Win a card.
  * The Night Shift's Lockers Click to plot your course through it."
@@ -1242,6 +1262,10 @@ export function SitePlan(props: { readonly note?: string | null; readonly map: M
             ...(s.waits === undefined ? [] : [<RoomMark key={`${s.id}:waits`} stop={s.id} mark="waits" n={s.waits.n} says={s.waits.says} room={room} middle={middle} edge={edge} />]),
           ];
         })}
+        {map.stops.map((s) => {
+          const room = sheet.rooms.get(s.id);
+          return room !== undefined && toldRoom(s, g) && <ToldName key={`${s.id}:told`} name={s.name!} room={room} most={2 * sheet.colW - 6} shut={state(s.id) === "shut"} />;
+        })}
         {keep !== null && <div data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: keep.x, top: keep.y, width: keep.r - keep.x, height: keep.b - keep.y, pointerEvents: "none" }} />}
         {page !== null && <BossSpot page={page} box={bossPageOf(sheet, page)} thing={bossThing(g, props.act)} g={g} act={props.act} />}
         {/* His face, pinned on the room he stands in. */}
@@ -1347,6 +1371,10 @@ export function PlanAcross(props: { readonly map: MapFacts; readonly open: Reado
         if (r === undefined) return null;
         const boss = s.kind === LAST_STOP ? (bossOf(g, props.act)?.name ?? null) : null;
         return <RoomOf key={s.id} stop={s} map={map} room={r.room} hit={r.hit} boss={boss} page={s.kind === LAST_STOP ? bossThing(g, props.act) : null} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past(s.id)} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} leaves={props.open[s.id] !== undefined && leavingKinds(g).has(s.kind)} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
+      })}
+      {map.stops.map((s) => {
+        const r = rooms.get(s.id);
+        return r !== undefined && toldRoom(s, g) && <ToldName key={`${s.id}:told`} name={s.name!} room={r.room} most={2 * geo.pitch.x} shut={state(s.id) === "shut"} />;
       })}
       {here !== null && (
         <span aria-hidden="true" data-here-face="" style={{ position: "absolute", left: here.box.x - face / 3, top: here.box.y - face / 3, width: face, height: face, borderRadius: "50%", overflow: "hidden", boxShadow: `0 0 0 2px ${INK.chalk}`, pointerEvents: "none", zIndex: 1 }}>

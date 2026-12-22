@@ -38,6 +38,7 @@ import {
   KEY_WORDS,
   PLAN_COLS,
   PLAN_ROWS,
+  PlanAcross,
   SitePlan,
   TALLY_MOST,
   blockFit,
@@ -756,6 +757,22 @@ describe("a way on that walks past a Hard room", () => {
     const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(PAGES.get("board")!) as unknown as Store<GameShape> }, createElement(SitePlan, { note: hard, map, open: { b: "travel:b" as ActionKey, h: "travel:h" as ActionKey }, w: 1200, h: 800, act: 1, game })));
     expect(html2text(markup)).toContain(hard);
     expect(html2text(/data-tip-line="([^"]*)"/.exec(/<button[^>]*data-stop="h"[^>]*>/.exec(markup)![0])![1]!)).toContain(WALK_PAST);
+  });
+});
+
+describe("a room a tip has named", () => {
+  // Regression (a first-time player, 2026-12-22): No Such Department's tip said "The Meeting" in the log, nothing on the
+  // map said where that was, and he pointed at rooms one at a time until he found it.
+  it("wears its name on the map, on both plans, and no room he was not told of does", () => {
+    const stop = (id: string, kind: string, row: number, col: number, more: object = {}) => ({ id, kind, row, col, ...more });
+    const real = page("board").run.map!;
+    const stops = [stop("a", "fight", 0, 1, { been: "taken", name: "Hall Moths" }), stop("b", "fight", 1, 0), stop("c", "fight", 1, 2, { name: "The Meeting" }), stop("h", "hard", 2, 0), stop("d", "fight", 2, 2)];
+    const map = { ...real, at: "a", stops, paths: [["a", "b"], ["a", "c"], ["b", "h"], ["c", "d"]], scenes: [] } as unknown as MapFacts;
+    const open = { b: "travel:b" as ActionKey, c: "travel:c" as ActionKey };
+    for (const plan of [createElement(SitePlan, { map, open, w: 900, h: 600, act: 1, game }), createElement(PlanAcross, { map, open, box: { x: 0, y: 0, w: 690, h: 220 }, geometry: { pitch: { x: 60, y: 50 }, at: (row, col) => ({ x: row * 60, y: col * 50, w: 48, h: 48 }), drawnAt: (row, col) => ({ x: row * 60 + 6, y: col * 50 + 12, w: 36, h: 24 }) }, act: 1, game })]) {
+      const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(PAGES.get("board")!) as unknown as Store<GameShape> }, plan));
+      expect([...markup.matchAll(/data-stop-told="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]])).toEqual([["c", "The Meeting"]]);
+    }
   });
 });
 
