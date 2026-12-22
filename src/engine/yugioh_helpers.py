@@ -4,6 +4,8 @@ Yu-Gi-Oh! Effect Helper Factories
 Reusable helpers for creating card effects, following the interceptor_helpers.py pattern.
 """
 
+from . import faults
+from .abilities import register_abilities
 from .types import (
     GameState, GameObject, Event, EventType, ZoneType,
     Interceptor, InterceptorPriority, InterceptorAction, InterceptorResult,
@@ -84,11 +86,9 @@ def _resolve_ygo_query(obj: GameObject, state: GameState,
         try:
             if not inter.filter(ev, state):
                 continue
-        except Exception:
-            continue
-        try:
             result = inter.handler(ev, state)
         except Exception:
+            faults.tripped(state, inter.source, "ability")
             continue
         if result and result.transformed_event:
             value = result.transformed_event.payload.get('value', value)
@@ -331,13 +331,7 @@ def _reregister_setup_interceptors(state: GameState, obj: GameObject) -> None:
             del state.interceptors[int_id]
     obj.interceptor_ids = []
 
-    interceptors = obj.card_def.setup_interceptors(obj, state) or []
-    for interceptor in interceptors:
-        ts = getattr(state, 'next_timestamp', None)
-        if callable(ts):
-            interceptor.timestamp = state.next_timestamp()
-        state.interceptors[interceptor.id] = interceptor
-        obj.interceptor_ids.append(interceptor.id)
+    register_abilities(obj, state, obj.card_def.setup_interceptors)
 
 
 def revive_from_graveyard(state: GameState, player_id: str, card_id: str) -> list[Event]:

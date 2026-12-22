@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Move } from '../types';
-import { TABLE, answer, endMoveOf, outOfReach, place, question, refusalOf, standingOf, thing } from './acting';
+import { TABLE, answer, endMoveOf, outOfReach, place, question, refusalOf, standingOf, thing, waysOf } from './acting';
 
 const move = (id: string, more: Partial<Move> = {}): Move => ({
   id, label: id, kind: 'play', source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [], ...more,
@@ -46,6 +46,22 @@ describe('what a hand may do with the legal moves', () => {
     expect(answer([move('t', { source: 'a', targets: ['x'] })], held('a'), TABLE)).toBeNull();
   });
 
+  it('plays a card let go on the open board, and never puts it in the one place it could be burned instead', () => {
+    const moves = [move('play', { source: 'a' }), move('burn', { source: 'a', placement: 'fire' })];
+    expect(answer(moves, held('a'), TABLE)).toEqual({ kind: 'move', move: moves[0] });
+    expect(answer(moves, held('a'), place('fire'))).toEqual({ kind: 'move', move: moves[1] });
+    expect(waysOf(moves, held('a'), question(moves, held('a')))).toBeNull();
+  });
+
+  it('asks which of its uses is meant: beside what it can be aimed at, with those that cannot be made now', () => {
+    const moves = [move('send', { source: 'a' }), move('hit', { source: 'a', targets: ['x'] }), move('rest', { source: 'a', why_not: 'It is tired' })];
+    expect(waysOf(moves, held('a'), question(moves, held('a')))).toEqual({ ways: [moves[0], moves[2]], aimless: false });
+    expect(waysOf(moves.slice(1), held('a'), question(moves.slice(1), held('a')))).toBeNull();
+    const two = [move('up', { source: 'a', placement: 'faceup' }), move('down', { source: 'a', placement: 'facedown' })];
+    const nowhere = new Set(['faceup', 'facedown']); // no such place on the board: they are ways
+    expect(waysOf(two, held('a'), question(two, held('a'), nowhere))).toEqual({ ways: two, aimless: true });
+  });
+
   it('lights places and targets at once when the choice starts from nothing', () => {
     const moves = [move('nap', { placement: 'nap' }), move('hit', { targets: ['x'] }), move('no', { placement: 'full', why_not: 'It is full' })];
     expect([...question(moves, held(null)).spots.keys()]).toEqual([place('nap'), thing('x')]);
@@ -64,5 +80,7 @@ describe('what a hand may do with the legal moves', () => {
     const stands = new Set(['thing:a', 'move:end']);
     expect(outOfReach(moves, (k) => stands.has(k)).map((m) => m.id)).toEqual(['b', 'c', 'yes']);
     expect(endMoveOf(moves)?.id).toBe('end');
+    // "Attack first" stands on the end: the big button is the attack.
+    expect(endMoveOf([move('end', { kind: 'end', why_not: 'Attack first' }), move('fight', { kind: 'fight' }), move('s', { source: 'a' })])?.id).toBe('fight');
   });
 });

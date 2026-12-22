@@ -135,7 +135,7 @@ class Back:
         self.id, self.card, self.owner, self.up, self.born = cid, card, owner, up, turn
         self.on = ""  # the monster it holds
         self.mark = 0  # turns counted
-        self.seen = ()  # face-down: the moments it let pass, each (moment, size)
+        self.seen = ()  # face-down: the moments it let pass, each (moment, size), and what a guess ruled out, (NOT, moment)
 
     def copy(self) -> "Back":
         new = Back.__new__(Back)
@@ -341,7 +341,7 @@ def why_no_attack(d: Duel, m: Mon) -> Optional[str]:
         return "It has attacked"
     if d.flags.get(("held", m.id)) == d.turn:
         return "It cannot attack this turn"
-    if m.card.lock is not None and m.card.lock(d, seat, seat, m):
+    if "own_lock" in m.card.tags and m.card.lock(d, seat, seat, m):
         return "It cannot attack alone"
     for cid, where in d.standing:
         card = CARDS[d.name[cid]]
@@ -1210,7 +1210,8 @@ def moves(d: Duel, every: bool = False) -> list[Move]:
         if "from_grave" in card.tags and card.call(d, seat, cid):
             out.append(("call", cid, ()))
     if not d.flag("guessed", seat):
-        out += [("guess", cid, (what,)) for cid in guessable(d, 1 - seat) for what in GUESSES]
+        out += [("guess", cid, (what,)) for cid in guessable(d, 1 - seat) for what in GUESSES
+                if (NOT, what) not in d.spell(cid).seen]
     if d.turn > 1 and d.phase != "after":
         targets = None
         for m in d.field[seat]:
@@ -1233,6 +1234,12 @@ def could_hide(d: Duel, seat: int) -> list[str]:
 
 GUESSES = ("attack", "summon", "neither")  # what a face-down card may be said to answer
 GUESS_COST = 1500
+NOT = "not"  # in ``Back.seen``: (NOT, "attack") when a guess has shown that it does not answer an attack
+
+
+def may_be(card: Card, b: Back) -> bool:
+    """Whether a face-down card can still be this one after the guesses made at it."""
+    return not any(kind == NOT and guessed_right(card, what) for kind, what in b.seen)
 
 
 def guessable(d: Duel, seat: int) -> list[str]:
@@ -1255,6 +1262,7 @@ def _guess(d: Duel, seat: int, cid: str, picks: tuple) -> None:
     if right:
         destroy(d, [cid])
     else:
+        d.spell(cid).seen += ((NOT, picks[0]),)
         hurt(d, seat, GUESS_COST, cid)
 
 
@@ -1276,10 +1284,11 @@ def ends_battle(d: Duel, move: Move) -> bool:
     return True
 
 
-def take(d: Duel, move: Move) -> None:
-    """Make a move that ``moves`` lists, and run on to the next decision."""
+def take(d: Duel, move: Move, eyes: Optional[int] = None) -> None:
+    """Make a move that ``moves`` lists, and run on to the next decision. ``d.shown`` then says whether that turned up
+    something hidden from ``eyes``, or from the seat that moved."""
     ask, (verb, cid, picks) = d.ask, move
-    d.mover = ask.seat
+    d.mover = ask.seat if eyes is None else eyes
     if d.log is not None:
         d.log = []
     d.shown = False
@@ -1433,10 +1442,10 @@ def redeal(d: Duel, seat: int, rng: Any, guess: Optional[Callable[..., float]] =
     loose = [c for c in d.hand[foe] if c not in known] + [c for c in d.deck[foe] if c not in known]
     pool = [d.name[c] for c in loose] + [d.name[b.id] for b in downs] + [d.name[m.id] for m in monsters]
     pool.sort()
+    downs.sort(key=lambda b: -sum(1 for kind, _ in b.seen if kind == NOT))  # the one most is known of takes its card first
     for thing, wants_monster in [(b, False) for b in downs] + [(m, True) for m in monsters]:
-        fit = [n for n in pool if (CARDS[n].kind == MONSTER) == wants_monster and CARDS[n].sub != "field"]
-        if not fit:
-            fit = pool
+        kin = [n for n in pool if (CARDS[n].kind == MONSTER) == wants_monster and CARDS[n].sub != "field"]
+        fit = kin if wants_monster else [n for n in kin if may_be(CARDS[n], thing)] or kin
         if guess is not None:
             weights = [guess(d, CARDS[n], thing) for n in fit]
             name = rng.choices(fit, weights)[0] if sum(weights) > 0 else rng.choice(fit)

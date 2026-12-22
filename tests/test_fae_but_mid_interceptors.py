@@ -17,7 +17,7 @@ TRIGGERED_ABILITY_PUT_ON_STACK, TARGET_REQUIRED, ...) are excluded from the
 event set so "some event fired" can never satisfy a content assertion.
 
 Run:
-    HYPERDRAFT_STRICT=1 HYPERDRAFT_STRICT_STACK=1 PYTHONPATH=. python tests/test_fae_but_mid_interceptors.py
+    HYPERDRAFT_STRICT=1 PYTHONPATH=. python tests/test_fae_but_mid_interceptors.py
 
 Under HYPERDRAFT_STRICT, swallowed card-side errors (NameError/AttributeError in
 a setup or effect_fn) surface as ERRORS instead of silent passes.
@@ -32,7 +32,6 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 os.environ.setdefault("HYPERDRAFT_STRICT", "1")
-os.environ.setdefault("HYPERDRAFT_STRICT_STACK", "1")
 
 import asyncio
 

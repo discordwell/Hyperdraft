@@ -65,6 +65,10 @@ export interface GameModule<B extends Board = Board> {
   DeckFace?: ComponentType<{ deck: Deck }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
   DoorTop?: ComponentType;
+  /** What there is between the matches of a run (`/draft/<id>/run/<run>`), and where the end of one of its matches leads
+   * instead of a rematch. */
+  Run?: ComponentType<{ id: string; onIntro: () => void }>;
+  after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
   /** What each word on the cards means, for hover. The key is the word as it is printed. */
   terms?: Readonly<Record<string, string>>;
   about?: (card: CardOf<B>, id: string, board: B) => About;
@@ -75,8 +79,8 @@ export interface GameModule<B extends Board = Board> {
    * verb for "You". Default: "Warrior: " and the step's label. */
   tell?: (step: Step<B>, before: B) => string;
   /** How one of the server's beats is shown (`Beat`), given the board as the beats before it left it. Null: it is not.
-   * Default: as it came. */
-  beat?: (beat: Beat, board: B, step: Step<B>) => Beat | null;
+   * Default: as it came, if it has something the frame can draw. */
+  beat?: (raw: Record<string, unknown>, board: B, step: Step<B>) => Beat | null;
   /** Why the match ended, in words: "Your hero fell". Default: the server's words. */
   cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>) => string;
   /** What the strip and the banner call this turn. Default: "Turn 4". */
@@ -85,9 +89,10 @@ export interface GameModule<B extends Board = Board> {
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
   banner?: (board: B) => string | null;
 
-  /** The move that ends your turn, drawn by `Controls`. Default: the one move of kind end_turn, end, pass or done. */
+  /** The move on the big button by your hand (`Controls`): it ends the turn, the attack, the answering. Default: the one
+   * of kind end_turn, end, pass or done, or the only one that starts at nothing. */
   endMove?: (moves: Move[]) => Move | undefined;
-  /** Its word: "End turn" by default. */
+  /** Its word. Default: "End turn", or the move's label when it ends something else. */
   endWord?: (move: Move, board: B) => string;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;

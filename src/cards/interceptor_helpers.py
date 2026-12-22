@@ -4,6 +4,7 @@ Interceptor Helper Functions
 Common patterns for creating interceptors across all card sets.
 """
 
+import re
 from functools import lru_cache
 from typing import Callable, Optional, Any
 from src.engine import (
@@ -26,10 +27,8 @@ def _mark_triggered_ability(
 ) -> Interceptor:
     """Tag a REACT-priority interceptor as a triggered ability.
 
-    The pipeline reads ``is_triggered_ability`` and ``effect_fn`` directly
-    when queueing the trigger onto ``state.pending_triggers``. The original
-    ``handler`` is preserved for legacy/fallback paths (e.g. tests that
-    flip is_triggered_ability=False to disable trigger queueing).
+    The pipeline reads ``is_triggered_ability`` and ``effect_fn`` when it queues the trigger onto
+    ``state.pending_triggers``; the interceptor's ``handler`` is not called.
     """
     interceptor.is_triggered_ability = True
     interceptor.effect_fn = effect_fn
@@ -142,12 +141,26 @@ def make_etb_trigger(
         handler=trigger_handler,
         duration='while_on_battlefield'
     )
+    if not _prints(source_obj, _ENTERS_TRIGGER):
+        return interceptor
     return _mark_triggered_ability(interceptor, effect_fn, description="ETB trigger")
+
+
+_ENTERS_TRIGGER = re.compile(r"\bWhen(?:ever)?\b[^.\n]*\b(?:enters?|put onto the battlefield)\b", re.IGNORECASE)
+_LEAVES_TRIGGER = re.compile(r"\bWhen(?:ever)?\b(?:(?!\buntil\b)[^.\n])*\b(?:leaves?|dies?|put into)\b", re.IGNORECASE)
+
+
+def _prints(obj: GameObject, trigger: "re.Pattern[str]") -> bool:
+    """Whether the card says "When ... enters" (or "leaves"). What else a card does as it enters or leaves ("enters
+    tapped", "until this leaves the battlefield") is no triggered ability. True of a card with no text to go by."""
+    text = getattr(getattr(obj, "card_def", None), "text", None)
+    return not text or trigger.search(text) is not None
 
 
 def make_as_enters(source_obj: GameObject, effect_fn: Callable[[Event, GameState], list[Event]]) -> Interceptor:
     """What happens *as* a permanent enters ("as this land enters, ...", "enters tapped unless ..."): it is no
-    triggered ability, so it never waits on the stack and nobody can answer it."""
+    triggered ability, so it never waits on the stack and nobody can answer it. ``make_etb_trigger`` knows it by the
+    card's text; this says so for a card that also prints "When ... enters"."""
     interceptor = make_etb_trigger(source_obj, effect_fn)
     interceptor.is_triggered_ability = False
     return interceptor
@@ -927,14 +940,12 @@ def make_cost_reduction(
 # an opponent's spell or ability targets the warded permanent:
 #   * ``make_ward`` is a REACT-priority interceptor with
 #     ``is_triggered_ability=True``. The pipeline queues a TriggeredStackItem
-#     onto ``state.pending_triggers`` instead of firing the effect inline.
+#     onto ``state.pending_triggers``.
 #   * Targets are committed to a stack item; priority emits one
 #     ``EventType.TARGET_CHOSEN`` per chosen target. Ward triggers off those.
 #   * As the trigger resolves, ``counter_unless_paid`` asks the targeting
 #     player to pay the ward cost.
-#   * In auto-resolve mode (default for tests) the trigger drains inline
-#     after the REACT phase.
-#   * Under the priority loop, the Ward trigger goes on top of the stack
+#   * The Ward trigger goes on top of the stack
 #     and resolves *before* the spell that targeted the warded creature
 #     (LIFO), per CR 603.
 # A waterbend ward cost (``custom_cost="Waterbend {4}"``, The Unagi of Kyoshi
@@ -1045,10 +1056,6 @@ def make_ward(
     Per CR 603 the trigger goes onto the stack (via ``TriggeredStackItem``)
     and resolves in the next priority window — *before* the spell that
     targeted the warded creature, since both sit on the stack in LIFO order.
-
-    In auto-resolve mode (``state.options.auto_resolve_triggers=True``,
-    default for tests) the trigger drains inline immediately after the
-    REACT phase.
     """
     return make_granted_ward(
         source_obj, lambda target, state: target.id == source_obj.id,
@@ -2844,6 +2851,8 @@ def make_leaves_battlefield_trigger(
         handler=trigger_handler,
         duration='until_leaves'  # Fire once when leaving
     )
+    if not _prints(source_obj, _LEAVES_TRIGGER):
+        return interceptor
     return _mark_triggered_ability(interceptor, effect_fn, description="Leaves-battlefield trigger")
 
 
@@ -5686,15 +5695,7 @@ def make_warp_setup(
     setattr(_warp_setup, "_warp_inner", inner_setup)
     return _warp_setup
 
-    return Interceptor(
-        id=new_id(),
-        source=source_obj.id,
-        controller=source_obj.controller,
-        priority=InterceptorPriority.REACT,
-        filter=trigger_filter,
-        handler=trigger_handler,
-        duration='while_on_battlefield',
-    )
+
 # === SPM MECHANICS HELPERS ===
 # =============================================================================
 # Helpers for the Marvel's Spider-Man set's two alt-cast mechanics:
@@ -6292,6 +6293,45 @@ def _map_rules(token: GameObject, state: GameState) -> list[Interceptor]:
     return []
 
 
+FOOD_TEXT = "{2}, {T}, Sacrifice this token: You gain 3 life."
+CLUE_TEXT = "{2}, Sacrifice this token: Draw a card."
+
+
+def _food_rules(token: GameObject, state: GameState) -> list[Interceptor]:
+    make_activated_ability(
+        token, "{2}, {T}, Sacrifice this token",
+        lambda food, st, targets: [Event(type=EventType.LIFE_CHANGE, payload={'player': food.controller, 'amount': 3},
+                                         source=food.id, controller=food.controller)],
+        description=FOOD_TEXT)
+    return []
+
+
+def _clue_rules(token: GameObject, state: GameState) -> list[Interceptor]:
+    make_activated_ability(
+        token, "{2}, Sacrifice this token",
+        lambda clue, st, targets: [Event(type=EventType.DRAW, payload={'player': clue.controller, 'amount': 1},
+                                         source=clue.id, controller=clue.controller)],
+        description=CLUE_TEXT)
+    return []
+
+
+_PREDEFINED_TOKENS = {'Treasure': (_treasure_rules, TREASURE_TEXT), 'Map': (_map_rules, MAP_TEXT),
+                      'Food': (_food_rules, FOOD_TEXT), 'Clue': (_clue_rules, CLUE_TEXT)}
+
+
+def give_token_its_rules(token: GameObject, state: GameState) -> None:
+    """A Treasure, Map, Food or Clue has the rules text the game gives every one of its kind (CR 111.10), whichever card
+    made it: the pipeline calls this for a created token that came with none of its own."""
+    from src.engine import CardDefinition, Characteristics
+    kind = next((k for k in _PREDEFINED_TOKENS if token.characteristics.subtypes == {k}), None)
+    if kind is None or token.characteristics.types != {CardType.ARTIFACT}:
+        return
+    rules, text = _PREDEFINED_TOKENS[kind]
+    token.card_def = CardDefinition(name=token.name, mana_cost="", text=text,
+                                    characteristics=Characteristics(types={CardType.ARTIFACT}, subtypes={kind}))
+    rules(token, state)
+
+
 def map_token(controller: str, source_id: Optional[str]) -> Event:
     """Create a Map token for ``controller``: an artifact with "{1}, {T},
     Sacrifice this token: Target creature you control explores. Activate only
@@ -6418,8 +6458,8 @@ def exile_until_this_leaves(obj: GameObject, prompt: str, requirement,
                             *, optional: bool) -> list[Interceptor]:
     """"When this enters, exile [up to one] target <requirement> until this
     leaves the battlefield": the enters trigger asks for a target the
-    targeting rules allow (hexproof and shroud included) and exiles it; the
-    leaves trigger returns it under its owner's control. ``requirement`` is a
+    targeting rules allow (hexproof and shroud included) and exiles it; as
+    this leaves, it returns under its owner's control. ``requirement`` is a
     ``TargetRequirement``. The bot exiles the opponent's costliest legal
     permanent, else none when the exile is optional."""
     from src.engine.pending_choice_helpers import create_choice_and_resolve
@@ -7067,7 +7107,7 @@ def make_static_keyword_etb(
     obj: 'GameObject',
     keywords: list[str],
 ) -> 'Interceptor':
-    """Return an ETB-triggered interceptor that grants each keyword in
+    """Return an interceptor that, as ``obj`` enters, grants each keyword in
     ``keywords`` to ``obj`` while it remains on the battlefield.
 
     This is the simplest fix for cards whose rules text lists static keywords
@@ -7108,7 +7148,7 @@ def make_static_keyword_etb(
                 source=obj.id, controller=obj.controller,
             ))
         return out
-    return make_etb_trigger(obj, _effect)
+    return make_as_enters(obj, _effect)
 
 
 # =============================================================================
@@ -11555,11 +11595,16 @@ def make_room_setup(
 
         interceptors: list[Interceptor] = []
 
-        # UNLOCK_DOOR REACT — emits the door-specific unlock effect events.
+        # UNLOCK_DOOR REACT — emits the door-specific unlock effect events. Only a door that prints "When you unlock
+        # this door" triggers.
+        halves = ((obj.card_def.text if obj.card_def else None) or "").split("//")
+        triggers = {name for name, half, effect in ((door1_name, halves[0], door1_unlock_effect),
+                                                    (door2_name, halves[-1], door2_unlock_effect))
+                    if effect is not None and (not halves[0] or "unlock this door" in half)}
+
         def _unlock_filter(event: Event, st: GameState) -> bool:
-            if event.type != EventType.UNLOCK_DOOR:
-                return False
-            return event.payload.get("object_id") == obj.id
+            return (event.type == EventType.UNLOCK_DOOR and event.payload.get("object_id") == obj.id
+                    and event.payload.get("door_name") in triggers)
 
         def _unlock_handler(event: Event, st: GameState) -> InterceptorResult:
             door_name = event.payload.get("door_name")
@@ -11611,12 +11656,12 @@ def make_room_setup(
             obj,
             cost=door2_cost,
             effect_fn=_door2_effect,
-            description=f"Unlock {door2_name}",
+            description=f"{door2_cost}: Unlock {door2_name}",
             sorcery_speed=True,
             once_per_turn=False,
         )
 
-        # ETB trigger: unlock Door 1.
+        # As it enters, Door 1 is unlocked (no trigger: a door's own "When you unlock this door" is one).
         def _etb_filter(event: Event, st: GameState) -> bool:
             if event.type != EventType.ZONE_CHANGE:
                 return False
@@ -11640,17 +11685,6 @@ def make_room_setup(
                 )],
             )
 
-        def _etb_effect_fn(event: Event, st: GameState) -> list[Event]:
-            if _fired_etb["done"]:
-                return []
-            _fired_etb["done"] = True
-            return [Event(
-                type=EventType.UNLOCK_DOOR,
-                payload={"object_id": obj.id, "door_name": door1_name},
-                source=obj.id,
-                controller=obj.controller,
-            )]
-
         etb_int = Interceptor(
             id=new_id(),
             source=obj.id,
@@ -11660,7 +11694,6 @@ def make_room_setup(
             handler=_etb_handler,
             duration='forever',
         )
-        _mark_triggered_ability(etb_int, _etb_effect_fn, description="Room ETB unlock trigger")
         interceptors.append(etb_int)
 
         if extra_setup is not None:
@@ -12614,10 +12647,6 @@ def make_impending_setup(
             filter=lambda e, st: etb_filter(e, st, obj),
             handler=etb_handler,
             duration='while_on_battlefield',
-        )
-        _mark_triggered_ability(
-            etb_interceptor, etb_install_effect,
-            description=f"Impending {n_counters} — install time counters on ETB",
         )
 
         # ----- 2) QUERY_TYPES strip while time counters > 0 ---------------

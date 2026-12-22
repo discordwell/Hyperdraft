@@ -231,12 +231,15 @@ class Move:
 
 
 def new_state(book: Book, decks: tuple[Iterable[str], Iterable[str]], seed: int) -> State:
-    st, rng = State(), random.Random(seed)
+    """A match dealt. A card's id is drawn by lot: everybody knows the lists, and a hidden card's move names its id."""
+    st, rng, lot = State(), random.Random(seed), random.Random(f"ids {seed}")
     st.book, st.sides, st.turn, st.active = book, [Side(), Side()], 1, 0
     st.phase, st.ending, st.looking, st.place = "open", 0, (), None
     st.winner, st.cause, st.events = None, "", None
     for i, deck in enumerate(decks):
-        side, cards = st.sides[i], [(f"{'ab'[i]}{n + 1}", book.cards[c]) for n, c in enumerate(deck)]
+        deck = list(deck)
+        numbers = lot.sample(range(1, len(deck) + 1), len(deck))
+        side, cards = st.sides[i], [(f"{'ab'[i]}{n}", book.cards[c]) for n, c in zip(numbers, deck)]
         while True:
             rng.shuffle(cards)
             if sum(c.kind == KIN for _, c in cards[-HAND:]) >= 2:

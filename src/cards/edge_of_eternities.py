@@ -22,9 +22,11 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import is_creature
 from typing import Optional, Callable
 
 from src.cards.interceptor_helpers import (
+    make_as_enters,
     make_etb_trigger, make_death_trigger, make_attack_trigger,
     make_static_pt_boost, make_keyword_grant, make_upkeep_trigger,
     make_end_step_trigger, make_life_gain_trigger, make_tap_trigger,
@@ -1787,8 +1789,8 @@ def ouroboroid_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
         events = []
         for o in state.objects.values():
             if (o.controller == obj.controller and
-                CardType.CREATURE in o.characteristics.types and
-                o.zone == ZoneType.BATTLEFIELD):
+                o.zone == ZoneType.BATTLEFIELD and
+                is_creature(o, state)):
                 events.append(Event(
                     type=EventType.COUNTER_ADDED,
                     payload={'object_id': o.id, 'counter_type': '+1/+1', 'amount': power},
@@ -3020,7 +3022,7 @@ def icetill_explorer_setup(obj: GameObject, state: GameState) -> list[Intercepto
 
     if obj.zone == ZoneType.BATTLEFIELD:
         grant(state)
-    interceptors.append(make_etb_trigger(obj, enters))
+    interceptors.append(make_as_enters(obj, enters))
     interceptors.append(make_leaves_battlefield_trigger(obj, leaves, left_battlefield))
 
     def landfall_filter(event: Event, state: GameState, source_obj: GameObject) -> bool:

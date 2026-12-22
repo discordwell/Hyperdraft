@@ -937,19 +937,22 @@ def yaddle_setup(obj, state):
 
 def coruscant_peacekeeper_setup(obj, state):
     """First strike. {1}{W}: gains lifelink until end of turn."""
-    return [make_pump_self_ability(obj, "{1}{W}", power_mod=0, toughness_mod=0,
-                                   grant_keyword='lifelink', description="gains lifelink")]
+    make_pump_self_ability(obj, "{1}{W}", power_mod=0, toughness_mod=0,
+                                   grant_keyword='lifelink', description="gains lifelink")
+    return []
 
 
 def pyke_enforcer_setup(obj, state):
     """First strike. {R}: gets +1/+0 until end of turn."""
-    return [make_pump_self_ability(obj, "{R}", power_mod=1, toughness_mod=0)]
+    make_pump_self_ability(obj, "{R}", power_mod=1, toughness_mod=0)
+    return []
 
 
 def aurra_sing_setup(obj, state):
     """Reach. {T}: deal 2 damage to target creature or planeswalker."""
-    return [make_damage_ability(obj, "{T}", 2, target_kind="creature",
-                                description="deal 2 damage to target creature or planeswalker")]
+    make_damage_ability(obj, "{T}", 2, target_kind="creature",
+                                description="deal 2 damage to target creature or planeswalker")
+    return []
 
 
 def ewok_shaman_setup(obj, state):
@@ -960,13 +963,15 @@ def ewok_shaman_setup(obj, state):
         return []
     def mana(o, st, targets):
         return [Event(type=EventType.MANA_PRODUCED, payload={'player': o.controller, 'mana': {'G': 1}}, source=o.id)]
-    return [make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {G}"),
-            make_activated_ability(obj, cost="{2}{G}{T}", effect_fn=pump, description="+2/+2 to a creature you control")]
+    make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {G}")
+    make_activated_ability(obj, cost="{2}{G}{T}", effect_fn=pump, description="+2/+2 to a creature you control")
+    return []
 
 
 def coruscant_archivist_setup(obj, state):
     """{1}{U},{T}: Draw a card, then discard a card (loot)."""
-    return [make_loot_ability(obj, "{1}{U}{T}")]
+    make_loot_ability(obj, "{1}{U}{T}")
+    return []
 
 
 def gungan_warrior_setup(obj, state):
@@ -1207,7 +1212,8 @@ def protocol_droid_setup(obj, state):
     """{T}: Add {U} (artifact-spell-only)."""
     def mana(o, st, targets):
         return [Event(type=EventType.MANA_PRODUCED, payload={'player': o.controller, 'mana': {'U': 1}}, source=o.id)]
-    return [make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {U}")]
+    make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {U}")
+    return []
 
 
 def holo_projector_droid_setup(obj, state):
@@ -1219,7 +1225,8 @@ def holo_projector_droid_setup(obj, state):
                                    set(c.characteristics.colors or set()),
                                    set(c.characteristics.subtypes or set()) | {'Illusion'}, o.id)]
         return []
-    return [make_activated_ability(obj, cost="{T}", effect_fn=eff, description="Create illusion copy")]
+    make_activated_ability(obj, cost="{T}", effect_fn=eff, description="Create illusion copy")
+    return []
 
 
 # --- Lands with static/triggered sub-abilities (base mana is text-parsed) ---
@@ -1402,15 +1409,17 @@ def sith_holocron_setup(obj, state):
         evs = [_swr_life(opp, -1, o.id) for opp in all_opponents(o, st)]
         evs.append(_swr_life(o.controller, 1, o.id))
         return evs
-    return [make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {B}{B}, pay 1 life"),
-            make_activated_ability(obj, cost="{2}{T}", effect_fn=drain, description="each opp -1, you +1")]
+    make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {B}{B}, pay 1 life")
+    make_activated_ability(obj, cost="{2}{T}", effect_fn=drain, description="each opp -1, you +1")
+    return []
 
 
 def bacta_tank_setup(obj, state):
     """{2},{T}: remove all damage from target creature; gain 2 life."""
     def eff(o, st, targets):
         return [_swr_life(o.controller, 2, o.id)]
-    return [make_activated_ability(obj, cost="{2}{T}", effect_fn=eff, description="heal + gain 2 life")]
+    make_activated_ability(obj, cost="{2}{T}", effect_fn=eff, description="heal + gain 2 life")
+    return []
 
 
 def jedi_holocron_setup(obj, state):
@@ -1419,15 +1428,17 @@ def jedi_holocron_setup(obj, state):
         return [Event(type=EventType.MANA_PRODUCED, payload={'player': o.controller, 'mana': {'C': 1}}, source=o.id)]
     def scry(o, st, targets):
         return [Event(type=EventType.SCRY, payload={'player': o.controller, 'amount': 2}, source=o.id)]
-    return [make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add one mana (creature spells)"),
-            make_activated_ability(obj, cost="{2}{T}", effect_fn=scry, description="Scry 2")]
+    make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add one mana (creature spells)")
+    make_activated_ability(obj, cost="{2}{T}", effect_fn=scry, description="Scry 2")
+    return []
 
 
 def kyber_crystal_setup(obj, state):
     """{T}: Add {C}. {T},Sac: Add any color."""
     def mana(o, st, targets):
         return [Event(type=EventType.MANA_PRODUCED, payload={'player': o.controller, 'mana': {'C': 1}}, source=o.id)]
-    return [make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {C}")]
+    make_activated_ability(obj, cost="{T}", effect_fn=mana, description="Add {C}")
+    return []
 
 
 def training_remote_setup(obj, state):
@@ -1436,7 +1447,8 @@ def training_remote_setup(obj, state):
         for c in _swr_my_creatures(st, o.controller):
             return [_swr_grant(c.id, 'first_strike', o.id)]
         return []
-    return [make_activated_ability(obj, cost="{2}{T}", effect_fn=eff, description="grant first strike")]
+    make_activated_ability(obj, cost="{2}{T}", effect_fn=eff, description="grant first strike")
+    return []
 
 
 # --- Pilot / block-trigger creatures ---
@@ -8656,8 +8668,6 @@ STAR_WARS_CARDS = {
     "Asajj Ventress, Dathomiri Bounty Hunter": ASAJJ_VENTRESS,
     "Jocasta Nu, Jedi Archivist": JOCASTA_NU_ARCHIVIST,
 }
-
-print(f"Loaded {len(STAR_WARS_CARDS)} Star Wars: Galactic Conflict cards")
 
 
 # =============================================================================

@@ -4176,7 +4176,7 @@ def team_7_formation_setup(obj: GameObject, state: GameState) -> list[Intercepto
             return False
         if target.zone != ZoneType.BATTLEFIELD:
             return False
-        name = target.characteristics.name
+        name = target.name
         return 'Naruto' in name or 'Sasuke' in name or 'Sakura' in name
 
     interceptors = []

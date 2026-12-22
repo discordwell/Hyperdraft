@@ -7324,8 +7324,6 @@ ATTACK_ON_TITAN_CARDS = {
     "Hange's Field Experiment": HANGES_FIELD_EXPERIMENT,
 }
 
-print(f"Loaded {len(ATTACK_ON_TITAN_CARDS)} Attack on Titan cards")
-
 
 # =============================================================================
 # CARDS EXPORT

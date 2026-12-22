@@ -20,9 +20,13 @@ export interface Hold {
 
 export const can = (m: Move): boolean => m.why_not === null;
 
+/** Placements that stand nowhere on the board ("face down", a colour of mana): no spot, but one of the ways to choose from. */
+export type Nowhere = ReadonlySet<string>;
+export const NONE: Nowhere = new Set();
+
 /** The spots a move is answered at, in order. */
-export function spotsOf(m: Move): Spot[] {
-  return [...(m.placement !== null ? [place(m.placement)] : []), ...m.targets.map(thing)];
+export function spotsOf(m: Move, nowhere = NONE): Spot[] {
+  return [...(m.placement !== null && !nowhere.has(m.placement) ? [place(m.placement)] : []), ...m.targets.map(thing)];
 }
 
 export interface Question {
@@ -34,29 +38,32 @@ export interface Question {
 }
 
 /** The moves still open to a hold. */
-export function openTo(moves: readonly Move[], hold: Hold): Move[] {
+export function openTo(moves: readonly Move[], hold: Hold, nowhere = NONE): Move[] {
   return moves.filter((m) => {
     if (!can(m) || m.source !== hold.source) return false;
-    const spots = spotsOf(m);
+    const spots = spotsOf(m, nowhere);
     return hold.picked.every((p, i) => spots[i] === p);
   });
 }
 
-export function question(moves: readonly Move[], hold: Hold): Question {
+export function question(moves: readonly Move[], hold: Hold, nowhere = NONE): Question {
   const spots = new Map<Spot, Move[]>();
   const whole: Move[] = [];
   const add = (spot: Spot, m: Move) => spots.set(spot, [...(spots.get(spot) ?? []), m]);
-  for (const m of openTo(moves, hold)) {
-    const next = spotsOf(m)[hold.picked.length];
+  for (const m of openTo(moves, hold, nowhere)) {
+    const next = spotsOf(m, nowhere)[hold.picked.length];
     if (next === undefined) whole.push(m);
     else add(next, m);
   }
-  // Nothing more to ask: letting go anywhere on the board does it.
-  if (whole.length && spots.size === 0 && hold.source !== null) spots.set(TABLE, whole);
-  // Only one place it can go: the board at large means that place.
-  else if (spots.size === 1 && [...spots.keys()][0].startsWith('place:')) spots.set(TABLE, [...spots.values()][0]);
+  // Where nothing has to be hit, letting go on the open board does what needs no place; or goes to the only place there is.
+  const things = hasThings({ spots, whole });
+  if (whole.length && !things && hold.source !== null) spots.set(TABLE, whole);
+  else if (!whole.length && spots.size === 1 && !things) spots.set(TABLE, [...spots.values()][0]);
   return { spots, whole };
 }
+
+/** Whether the next answer is a thing on the board, not a place for it. */
+export const hasThings = (q: Question): boolean => [...q.spots.keys()].some((s) => s.startsWith('thing:'));
 
 export type Answer =
   /** One move is meant. */
@@ -67,17 +74,29 @@ export type Answer =
   | { kind: 'more'; hold: Hold };
 
 /** What giving the next answer at `spot` comes to, or null when the spot is no answer. */
-export function answer(moves: readonly Move[], hold: Hold, spot: Spot): Answer | null {
-  const asked = question(moves, hold);
+export function answer(moves: readonly Move[], hold: Hold, spot: Spot, nowhere = NONE): Answer | null {
+  const asked = question(moves, hold, nowhere);
   const left = asked.spots.get(spot);
   if (!left) return null;
   if (left === asked.whole) return left.length === 1 ? { kind: 'move', move: left[0] } : { kind: 'ways', moves: left };
   const meant = spot === TABLE ? [...asked.spots.keys()][0] : spot;
   const next: Hold = { source: hold.source, picked: [...hold.picked, meant] };
-  const after = question(moves, next);
+  const after = question(moves, next, nowhere);
   const more = [...after.spots.keys()].some((s) => s !== TABLE);
   if (more) return { kind: 'more', hold: next };
   return left.length === 1 ? { kind: 'move', move: left[0] } : { kind: 'ways', moves: left };
+}
+
+/** What to ask of one who holds a thing with more uses than one can be aimed at. `aimless`: and nothing else is open to it. */
+export function waysOf(moves: readonly Move[], hold: Hold, asked: Question): { ways: Move[]; aimless: boolean } | null {
+  const { spots, whole } = asked;
+  if (hold.source === null || !whole.length) return null;
+  const board = spots.get(TABLE) === whole; // the open board does it
+  const aimless = board && spots.size === 1;
+  if (hold.picked.length) return !board && whole.length > 1 ? { ways: whole, aimless } : null;
+  const off = moves.filter((m) => m.source === hold.source && !can(m) && !m.targets.length && !whole.some((o) => o.label === m.label));
+  if (board && whole.length + (aimless ? off.length : 0) === 1) return null;
+  return { ways: [...whole, ...off], aimless };
 }
 
 /** What a thing on the board can be to the hand now. */
@@ -92,10 +111,12 @@ export function standingOf(moves: readonly Move[], hold: Hold | null, id: string
   return own.length ? 'no' : null;
 }
 
-/** Why this thing cannot be used, when it has moves and none can be made. */
+/** Why this thing cannot be used, when it has moves and none can be made: each of them, if they differ. */
 export function refusalOf(moves: readonly Move[], id: string): string | null {
   const own = moves.filter((m) => m.source === id);
-  return own.length && !own.some(can) ? own[0].why_not : null;
+  if (!own.length || own.some(can)) return null;
+  const whys = new Set(own.map((m) => m.why_not));
+  return whys.size === 1 ? own[0].why_not : [...new Set(own.map((m) => `${m.label}: ${m.why_not!}`))].join('\n');
 }
 
 /** Moves that stand on no thing or place: end the turn, pass, yes and no. */
@@ -104,17 +125,22 @@ export function bare(moves: readonly Move[]): Move[] {
 }
 
 const ENDS = new Set(['end_turn', 'end', 'pass', 'done']);
+/** The big button's move: the one that ends the turn, or the only bare one there is ("Let it hit"). */
 export function endMoveOf(moves: readonly Move[]): Move | undefined {
-  return bare(moves).find((m) => ENDS.has(m.kind));
+  const own = bare(moves);
+  const open = own.filter(can);
+  return open.find((m) => ENDS.has(m.kind)) ?? (open.length === 1 ? open[0] : undefined) ?? own.find((m) => ENDS.has(m.kind));
 }
+export const endWordOf = (move: Move): string => (/^end/.test(move.kind) ? 'End turn' : move.label);
 
-/** The moves that nothing on the board leads to, given what stands on it: the frame offers them itself. */
+/** The moves that nothing on the board leads to, given what stands on it: the frame offers them itself. (One whose source
+ * stands and whose place does not is offered as a way to use the source.) */
 export function outOfReach(moves: readonly Move[], stands: (key: string) => boolean): Move[] {
   return moves.filter((m) => {
     if (!can(m) || stands(`move:${m.id}`)) return false;
     if (m.source !== null && !stands(thing(m.source))) return true;
     const spots = spotsOf(m);
-    if (m.source === null && spots.length === 0) return true;
-    return !spots.every(stands);
+    if (m.source === null) return !spots.length || !spots.every(stands);
+    return !m.targets.map(thing).every(stands);
   });
 }

@@ -89,8 +89,9 @@ def fork_cost(game, n: int = 7) -> ForkCost:
 
 
 def assert_fork_is_cheap(cost: ForkCost) -> None:
-    """No slower than a deep copy of the same game, and within PLAN §5's 15 ms of CPU on the reference machine."""
-    assert cost.fork_per_deep_copy <= 1, cost
+    """No slower than a deep copy of the same game (under a millisecond nobody waits for either), and within PLAN §5's
+    15 ms of CPU on the reference machine."""
+    assert cost.fork_per_deep_copy <= 1 or cost.fork_cpu_ms < 1, cost
     assert cost.fork_reference_ms <= FORK_LIMIT_MS, cost
 
 

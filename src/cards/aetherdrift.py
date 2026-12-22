@@ -25,6 +25,7 @@ from src.engine import (
 )
 from typing import Callable
 from src.cards.interceptor_helpers import (
+    make_as_enters,
     make_etb_trigger, create_target_choice, create_modal_choice,
     make_cycling_setup, make_exhaust_ability,
     make_activate_exhaust_trigger, make_activated_cost_reduction,
@@ -4151,7 +4152,7 @@ def start_your_engines(obj: GameObject) -> list[Interceptor]:
         return InterceptorResult(action=InterceptorAction.REACT)
 
     return [
-        make_etb_trigger(obj, start),
+        make_as_enters(obj, start),
         Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
                     priority=InterceptorPriority.REACT, filter=opponent_lost_life, handler=raise_speed,
                     duration='forever'),

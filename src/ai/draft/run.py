@@ -52,6 +52,7 @@ class Drafting:
     def __init__(self, run: Run):
         """Raises ``Refused`` when today's packs are not the ones the picks were made from."""
         self.run = run
+        self.packs: list[list[str]] = []        # what lay in front of the person at each pick so far
         self.pod: Optional[R.Pod] = None if run.pools else R.Pod(
             R.deal_packs(run.seed, CUBE, colour_of), [Drafter(f"{run.seed} {name}") for name in NAMES])
         for names in run.picks if self.pod else ():
@@ -69,10 +70,29 @@ class Drafting:
             self.run.deck = self.suggested()
 
     def _take(self, names: list[str]) -> None:
+        pack = list(self.pod.pack)
         try:
             self.pod.pick(names)
         except ValueError as why:
             raise Refused(str(why)) from why
+        self.packs.append(pack)
+
+    def gone(self) -> list[str]:
+        """What the three others took out of this pack since the person last held it; nothing the first time it comes."""
+        before = len(self.packs) - R.SEATS
+        if self.pod.number < R.SEATS:
+            return []
+        return [n for n in self.packs[before] if n not in self.pod.pack and n not in self.run.picks[before]]
+
+    def around(self) -> list[dict[str, Any]]:
+        """The three others while the packs go round: how much each has taken, and, once the first packs are empty and they
+        have sorted their piles on the table, in which two colours most of it is."""
+        rows = []
+        for k, one in enumerate(self.pod.others, 1):
+            depth = one.depth()
+            two = sorted(sorted(D.COLORS, key=lambda c: -depth[c])[:2], key=D.COLORS.index)
+            rows.append({"seat": k, "name": NAMES[k - 1], "taken": len(one.pool), "colours": "".join(two) if self.pod.round else ""})
+        return rows
 
     @property
     def pool(self) -> list[str]:
@@ -188,7 +208,7 @@ class Drafting:
 
     def _between(self, a: int, b: int) -> bool:
         """Whether ``a`` beats ``b``: they play it out."""
-        from src.ai.draft.bot import Player
+        from src.ai.draft.player import Player
         dice = random.Random(f"others {self.run.seed} {a} {b}")
         flip = dice.random() < 0.5
         lists = (self.list_of(b), self.list_of(a)) if flip else (self.list_of(a), self.list_of(b))
@@ -222,7 +242,8 @@ class Drafting:
         if pod is not None:
             names |= set(pod.pack)
             out.update(round=pod.round + 1, rounds=R.PACKS, take=min(pod.take, len(pod.pack)), pack=sorted(pod.pack, key=_by_sight),
-                       passing="right" if pod.round % 2 else "left")
+                       passing="right" if pod.round % 2 else "left", gone=sorted(self.gone(), key=_by_sight), around=self.around())
+            names |= set(out["gone"])
         else:
             out.update(deck=run.deck, suggested=self.suggested(), size=self.size(), table=self.table(),
                        matches=[{**m, "name": NAMES[m["foe"] - 1]} for m in run.matches],

@@ -1,10 +1,13 @@
 /** What the frame draws over a board: the held card, the line to what it is aimed at, the opponent's move as it is announced, and notes. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { usePlay } from '../here';
+import { POINTER, usePlay } from '../here';
+import type { Step } from '../types';
 import { TABLE, thing } from './acting';
 import { copyOf } from './motion';
 import { CardBack } from './face';
 
+/** Where a step puts its thing: a place has one name in your moves and one in the other side's. */
+const placeOf = (step: Step) => `${step.by === 'foe' ? 'theirs' : 'place'}:${step.placement}`;
 const middle = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
 /** The held card under the pointer, or a line from it when what it asks for is a target. */
@@ -14,9 +17,9 @@ export function Held() {
   const card = useRef<HTMLDivElement>(null);
   const source = hold?.source ?? null;
   const targets = [...asked.spots.keys()].some((s) => s.startsWith('thing:')) || (sent && play.aim?.startsWith('thing:'));
-  const from = hold?.picked.length ? [...hold.picked].reverse().map(el).find((e) => e !== null) ?? null : null;
+  const from = hold?.picked.length ? el(`ghost:${source}`) ?? [...hold.picked].reverse().map(el).find((e) => e !== null) ?? null : null;
   const lines = !!source && (targets || hold!.picked.length > 0);
-  const carried = !!source && !lines && by !== 'tap';
+  const carried = !!source && !lines && !ways && by !== 'tap';
 
   useLayoutEffect(() => {
     const box = card.current;
@@ -55,7 +58,7 @@ export function Held() {
   return (
     <>
       <div ref={card} className="t-held" data-aimed={aim ? '' : undefined} hidden={!carried} />
-      {lines && !ways && <Line from={() => (from ?? el(thing(source!)))?.getBoundingClientRect() ?? null}
+      {lines && !ways && !(play.aimed && !aim) && <Line from={() => (from ?? el(thing(source!)))?.getBoundingClientRect() ?? null}
         to={() => (aim && aim !== TABLE ? el(aim)?.getBoundingClientRect() ?? null : null)} follow={!sent && by !== 'tap'} sure={!!aim && aim !== TABLE} />}
     </>
   );
@@ -129,7 +132,7 @@ export function Announce() {
   const { Face } = game;
   const played = id !== null && (!stands || !!el(thing(id))?.closest('[data-hand]')); // from a hand, theirs or the one that is shown
   const spots = beat ? (beat.targets ?? []).map(thing)
-    : coming.beats.length ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [`place:${coming.placement}`] : [])];
+    : coming.beats.length ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [placeOf(coming)] : [])];
   const from = beat ? (beat.source ?? null) : id;
   const lines = spots.filter((spot) => from === null || spot !== thing(from));
   const origin = () => (from === id && card.current) || (from !== null && el(thing(from))) || card.current || el('foe');
@@ -162,19 +165,20 @@ function Said({ words, good, at }: { words: string; good?: boolean; at: string[]
 
 /** A few words where they are needed: why a thing cannot be used, or that a card did not work. */
 export function Notes() {
-  const { notes, el } = usePlay();
+  const { notes, el, pointer } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
     if (!box || !notes) return;
-    const at = notes.at ? el(notes.at)?.getBoundingClientRect() : undefined;
+    const p = pointer.current;
+    const at = notes.at === POINTER ? new DOMRect(p.x, p.y - 12, 0, 0) : notes.at ? el(notes.at)?.getBoundingClientRect() : undefined;
     const w = box.offsetWidth;
     const h = box.offsetHeight;
     const x = at ? at.left + at.width / 2 : window.innerWidth / 2;
     const y = at ? at.top - h - 10 : window.innerHeight * 0.4;
     box.style.left = `${Math.max(8, Math.min(window.innerWidth - w - 8, x - w / 2))}px`;
     box.style.top = `${Math.max(48, y)}px`;
-  }, [notes, el]);
+  }, [notes, el, pointer]);
   return (
     <div role="status" aria-live="polite">
       {notes && <div ref={own} key={notes.n} className="t-note">{notes.words}</div>}

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
+from . import faults
 from .hearthstone_cost import effective_cost, pricing_modifiers, spend_modifiers
 from .hearthstone_targets import legal_targets, playing, spec_of, target_spec
 from .types import CardType, Event, EventStatus, EventType, ZoneType
@@ -170,7 +171,7 @@ def play_card(game, player_id: str, card_id: str | None, targets=(), choice=None
             if cast.status != EventStatus.PREVENTED and spell_effect:
                 game.pipeline.sba_deferred = True
                 try:
-                    for event in spell_effect(card, state, list(targets)):
+                    for event in faults.effect(state, card_id, "spell", spell_effect, card, state, list(targets)):
                         game.pipeline.emit(event)
                         events.append(event)
                 finally:

@@ -16,13 +16,13 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
   Picture, DeckFace, DoorTop,                 // the door: its picture, a deck's face card, something above the decks
   terms: { Taunt: 'Must be attacked first.' }, about: (card) => ({ text, line, flavour, terms }), wiki: true,   // hover
   tell: (step, before) => 'plays Fireball',   // a step in the log, after the name of who did it; from its verb on
-  beat: (beat, board, step) => ({ ...beat, targets: [beat.to], set: { [`${beat.to}.health`]: beat.left } }),   // see Beats
+  beat: (raw, board, step) => raw.what === 'hit' ? { kind: 'strike', source: raw.by, targets: [raw.to], set: { [`${raw.to}.health`]: raw.left } } : null,   // see Beats
   cause: (over, last) => 'Your hero fell', turnName: (board) => 'Round 3 of 9', banner: () => null,
   endMove, endWord, modeName, dies,           // which move ends the turn; its word; what a mode is called; what counts as dead
 });
 ```
 
-**On the shelf** (`/` and `/draft`) a game is a box: its name and one sentence in `frontend/src/shelf/cards.ts`, and a picture of its board, `node scripts/shelf/shoot.mjs <id>` against your server. Take it again when your board changes; say in `scripts/shelf/games.mjs` which deal and turn show it best.
+**On the shelf** (`/` and `/draft`) a game is a box: its name and one sentence in `frontend/src/shelf/cards.ts`, and a picture of its board, `node scripts/shelf/shoot.mjs <id>` against your server with the client built (it lands in `frontend/src/shelf/pictures/`). `--look <folder> <id>` shows every candidate; say in `scripts/shelf/games.mjs` which is the best. Take it again when your board changes. A new game waits in `COMING` in `cards.ts` until its screen is there.
 
 ## The kit
 
@@ -31,7 +31,7 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 | Piece | Use |
 |---|---|
 | `<Thing id={id} className="unit">` | Anything with an id a move can start from or be aimed at: a card, a unit, a hero, a power button. It becomes draggable, tappable, focusable, lit, readable on hover, and shows a skull or "?" in a preview. |
-| `<Place name="pile_nap">` | Somewhere a move's `placement` can be. Also clickable by itself when the move has no source. |
+| `<Place name="pile_nap">` | Somewhere a move's `placement` can be. Also clickable by itself when the move has no source. With `exact` it must be hit: a card that can only go there does not go there from the open board. |
 | `<Row prefix="">` | Units side by side whose gaps are the placements "0", "1", ... The nearest gap is meant. |
 | `play.zone('you.minions')` | The ids to draw there, **with ghosts** of what the previewed move would bring: `.map(m => <Thing key={m.id} id={m.id} ghost={m.ghost}>)`. Take the card with `play.card(id)`: it can be undefined ("?"). |
 | `<Stat of={`${id}.health`} />`, `<Stat of="you.life" />` | A number of the board by its path. It shows what it would become, and floats the difference when it changes. `floats={false}` for mana and counts, `good="down"` for costs, `quiet` to hide 0. |
@@ -46,9 +46,12 @@ export default defineGame<MyBoard>({          // MyBoard extends Board: the JSON
 ## Moves become touch by their fields
 
 - `source` is what is picked up; then `placement`, then each of `targets` in order, is asked for one at a time; then `modes` or `x`, if several moves are left, in a Choice.
-- A move with a source and nothing else is played by dropping the card anywhere on the board.
+- A move with a source and nothing else is played by dropping the card anywhere on the open board. Beside other moves that need a place (burn it in the hearth), the open board still means this one.
+- **One thing with several uses** (attack, line up, borrow 1, borrow 2, an ability): what can be aimed at lights up, and the rest is listed beside the thing, those that cannot be made now with their `why_not`.
+- **A `placement` no `Place` or `Row` stands for is a choice in words**: "Summon" or "Set face-down", which colour a land gives. So leave such a place out, or draw it as a `Place` and it is dragged to.
 - A move with no source and a place or target lights that place or thing directly.
 - A disabled move's `why_not` is what the person reads when they touch the thing.
+- **The big button** by the hand is the move of kind `end`, `end_turn`, `pass` or `done`, or the only one that starts at nothing ("Let it hit", "Attack with two"). `endMove` picks another; `endWord` words it.
 - **A move nothing on your board leads to is offered in a panel by the frame**, so nobody is ever stuck. If you see that panel and did not mean it, a `Thing`, `Place` or `MoveButton` is missing.
 
 ## Beats: what happens inside one move
@@ -62,7 +65,7 @@ A fight, a round of wages or a chain of effects is one move with many parts. `Ta
 | `words` | Said at the targets, for what no number says: "Guarded", "Countered". |
 | `good` | It is good for whom it happens to: green, not red. |
 
-If the server's beats have other fields, the module's `beat(beat, board, step)` turns each into these, given the board as the beats before it left it. **Null leaves one out**: show what a person would want to see happen, not all that did. Your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. More than six go faster by themselves. The step's own `board` always comes last and is the truth.
+If the server's beats have other fields, the module's `beat(raw, board, step)` turns each into these, given the board as the beats before it left it. Without it, only those that already have `targets`, `words` or `set` are shown. **Null leaves one out**: show what a person would want to see happen, not all that did. Put any fields of your own in the beat too: your `Board` can read `table.beat` (the one happening now) and `table.beats` (those so far) and draw more. More than six go faster by themselves. The step's own `board` always comes last and is the truth.
 
 ## Watching, and an AI in a seat
 
@@ -76,5 +79,5 @@ The other side's moves are shown one at a time at the pace the person set; a cli
 - `table.lookingBack` is true when an old step is on the screen, `table.coming` is the opponent's step being announced.
 - A card drawn outside the board or without `Thing` (in a panel of yours) can be read on hover and long press too: put `data-look={id}` on its element.
 - A card new in a hand flies from that side's deck if `<Pile of="you.library">` (or `you.deck`) stands on the board; one that dies fades where it stood; one that goes to another zone flies to that zone's `Pile`.
-- A thing with buttons or its own dragging inside: put `data-own-touch` on that part.
+- A thing with buttons or its own dragging inside: put `data-own-touch` on that part. Resting on it does not hold the card up to be read.
 - It must hold at 1728 by 934 and at 390 by 844; the breakpoint is 700px. The board is everything under a 40 px strip, and never scrolls.

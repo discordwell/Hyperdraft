@@ -23,6 +23,7 @@ from src.engine import (
     make_creature, make_enchantment,
     new_id, get_power, get_toughness
 )
+from src.engine.queries import is_creature
 from typing import Optional, Callable
 
 from src.cards.interceptor_helpers import (
@@ -3906,7 +3907,7 @@ def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Intercept
     def ten_lands(target: GameObject, st: GameState) -> bool:
         if target.controller != obj.controller or target.zone != ZoneType.BATTLEFIELD:
             return False
-        if CardType.CREATURE not in target.characteristics.types:
+        if not is_creature(target, st):
             return False
         return sum(1 for o in st.objects.values() if o.zone == ZoneType.BATTLEFIELD
                    and o.controller == obj.controller and CardType.LAND in o.characteristics.types) >= 10

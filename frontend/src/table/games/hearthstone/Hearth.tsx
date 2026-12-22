@@ -1,0 +1,100 @@
+/** The bold thing of this game: the kiln that takes a card, and the row of stones the cards become. */
+import { useMemo, type CSSProperties } from 'react';
+import { Place, Thing, usePlay } from '../../kit';
+import { useBaked } from './bake';
+import { Gem } from './Gem';
+import { beds, type Box, type Layout, type Trough } from './layout';
+import { Lit, Pane, Picture, useScale } from './Pane';
+import { Mark } from './signs';
+import { known, type Hearthstone, type Side } from './types';
+
+const u = (n: number) => `calc(${+n.toFixed(2)} * var(--u))`;
+export const at = ({ x, y, w, h }: Box): CSSProperties => ({ left: u(x), top: u(y), width: u(w), height: u(h) });
+
+/** How many of its stones shine: those whose mana is not spent. When it is the other's turn, those of the turn to come. */
+function shining(side: Side, now: boolean): number {
+  if (!now) return side.stones - side.dim_next;
+  return Math.max(0, Math.min(side.stones - side.dim_now, side.mana - 1));
+}
+
+export function Stones({ who, side, trough }: { who: 'you' | 'foe'; side: Side; trough: Trough }) {
+  const { zone, card: find, preview, board } = usePlay<Hearthstone>();
+  const k = useScale(), now = board.active === who, stones = zone(`${who}.hearth`);
+  const later = preview?.board as Hearthstone | undefined, then = later && typeof later[who]?.mana === 'number' ? later[who] : undefined;
+  const lit = shining(side, now), stays = then && now ? shining(then, true) : lit;
+  const middles = useMemo(() => beds(trough, side.stones_max), [trough, side.stones_max]);
+  const [bw, bh] = trough.bed, dark = now ? side.dim_now : 0, falls = side.dim_next || (then?.dim_next ?? 0);
+  const down = new Set([...side.face_down, ...(then && Array.isArray(then.face_down) ? then.face_down : [])]);
+  const open = who === 'you' && now && board.phase === 'main' && side.burns_left > 0;
+  const inside = (
+    <>
+      <Lit className="hs-trough-glass" job={{ what: 'trough', whose: who, w: trough.w, h: trough.h, k, beds: middles, bed: trough.bed }} />
+      {open && middles[stones.length] && <i className="hs-bed" style={at({ x: middles[stones.length][0] - bw / 2, y: middles[stones.length][1] - bh / 2, w: bw, h: bh })} />}
+      {stones.slice(0, middles.length).map((s, i) => {
+        const card = known(find(s.id)) ? find(s.id) : undefined, [x, y] = middles[i];
+        return (
+          <Thing
+            key={s.id} id={s.id} ghost={s.ghost} className="hs-stone" style={at({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh })}
+            data-lit={i < lit && i < stays || s.ghost ? '' : undefined} data-spends={i < lit && i >= stays ? '' : undefined}
+            data-dim={dark && i >= side.stones - dark ? '' : undefined} data-falls={!now || !falls ? undefined : i >= stones.length - falls ? '' : undefined}
+            data-down={down.has(s.id) ? '' : undefined} label={card?.name ?? 'A trap, face down'}
+          >
+            {card ? <Pane art={card.art} shape="stone" edge={who === 'you' ? 'warm' : 'cool'} size={trough.bed} />
+              : <Lit job={{ what: 'blind', shape: 'stone', edge: 'cool', w: Math.round(bw * k), h: Math.round(bh * k) }} />}
+            {card && down.has(s.id) && <span className="hs-grille" />}
+            {card?.glow != null && <span className="hs-lamp"><Mark sign="lamp" /></span>}
+            {card && card.trap === null && <Gem kind="mana" of={`${s.id}.cost`} good="down" floats={false} className="hs-price" label="Taken back it costs" />}
+          </Thing>
+        );
+      })}
+    </>
+  );
+  return who === 'you' ? <Place name="hearth" exact className="hs-trough" data-who={who} style={at(trough)} label="Your hearth">{inside}</Place>
+    : <Place theirs="hearth" className="hs-trough" data-who={who} style={at(trough)} label="Their hearth">{inside}</Place>;
+}
+
+/** One tongue of a fire: its foot, its width and height, and how it leans. */
+const lick = (x: number, y: number, w: number, h: number, l: number) =>
+  `M${x - w * 0.5} ${y}C${x - w * 0.66} ${y - h * 0.3} ${x - w * 0.16 + l * 0.2} ${y - h * 0.4} ${x - w * 0.2 + l * 0.5} ${y - h * 0.66}`
+  + `C${x - w * 0.2 + l * 0.7} ${y - h * 0.8} ${x - w * 0.05 + l} ${y - h * 0.92} ${x + l * 1.3} ${y - h}`
+  + `C${x + w * 0.06 + l} ${y - h * 0.8} ${x + w * 0.34 + l * 0.4} ${y - h * 0.66} ${x + w * 0.24 + l * 0.2} ${y - h * 0.44}`
+  + `C${x + w * 0.34} ${y - h * 0.4} ${x + w * 0.66} ${y - h * 0.26} ${x + w * 0.5} ${y}Z`;
+const TONGUES = ([[3, '#b3201d', 0.98, 1.5], [4, '#ea5a1a', 0.84, 1.45], [3, '#ffa42a', 0.68, 1.25], [4, '#ffd76a', 0.46, 1.15], [3, '#fff6d2', 0.28, 1]] as const)
+  .flatMap(([n, fill, tall, wide], layer) => Array.from({ length: n }, (_, i) => {
+    const mid = 1 - Math.abs((i + 0.5) / n - 0.5) * 0.7, x = 10 + (80 * (i + 0.5)) / n;
+    return { fill, d: lick(x, 100, (80 / n) * wide, 100 * tall * mid, Math.sin(i * 2.4 + layer) * 4), x, wait: -((i * 0.37 + layer * 0.61) % 1.6), long: 0.9 + ((i * 7 + layer * 3) % 5) * 0.17 };
+  }));
+
+export function Fire() {
+  return (
+    <svg className="hs-fire" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+      {TONGUES.map((t, i) => <path key={i} d={t.d} fill={t.fill} style={{ transformOrigin: `${t.x}px 100px`, animationDelay: `${t.wait}s`, animationDuration: `${t.long}s` }} />)}
+    </svg>
+  );
+}
+
+export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
+  const { board, table, hold, aim, note, open, preview } = usePlay<Hearthstone>();
+  const k = useScale(), { w, h } = layout.kiln, got = useBaked({ what: 'kiln', w, h, k });
+  const mine = board.active === 'you' && board.phase === 'main', takes = mine && side.burns_left > 0;
+  const after = (preview?.board as Hearthstone | undefined)?.you?.burns_left, left = mine ? side.burns_left : 0;
+  const mouth = (h * 0.44 + (40 * w) / 300) / h;
+  return (
+    <Place
+      name="hearth" exact className="hs-kiln" style={at(layout.kiln)} label="The kiln: burn a card here"
+      data-fire={aim === 'place:hearth' && open('place:hearth') ? 'roars' : takes ? 'burns' : 'glows'} data-calls={hold && open('place:hearth') ? '' : undefined}
+      onClick={() => {
+        if (hold || !table.yours) return;
+        note(takes ? 'Drag a card here. It becomes a stone: 1 mana every turn.' : 'It has had its card this turn.', 'place:hearth');
+      }}
+    >
+      <span className="hs-mouth" style={{ left: '24%', width: '52%', top: `${100 - mouth * 100}%`, height: '46%' }}><Fire /></span>
+      <Picture of={got?.on} className="hs-kiln-brick" />
+      {mine && (
+        <span className="hs-pips" aria-label={`${left} to burn`}>
+          {Array.from({ length: Math.max(1, left) }, (_, i) => <i key={i} data-on={i < left ? '' : undefined} data-goes={typeof after === 'number' && i >= after && i < left ? '' : undefined}><Mark sign="flame" /></i>)}
+        </span>
+      )}
+    </Place>
+  );
+}
