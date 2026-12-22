@@ -86,7 +86,8 @@
 .t-end { font: 700 17px var(--t-display); }
 
 /* ---- over the board */
-.t-held { position: fixed; left: 0; top: 0; z-index: 52; pointer-events: none !important; will-change: transform; }
+.t-held { position: fixed; left: 0; top: 0; z-index: 52; will-change: transform; }
+.t-held, .t-held * { pointer-events: none !important; } /* the copy under the pointer is never what one lets go over */
 .t-held-card { filter: drop-shadow(0 14px 16px rgb(0 0 0 / .45)); scale: 1.12; transition: scale .12s; }
 .t-held[data-aimed] .t-held-card { scale: 1; }
 .t-held-card::after { display: none; }
