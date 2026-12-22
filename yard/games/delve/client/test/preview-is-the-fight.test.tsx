@@ -237,6 +237,7 @@ describe("a laid face shows every strike a fire makes on one foe (ADDENDUM 10 it
 // The owner's fresh player, 2026-12-22: under Raise the Fold a laid Drystone Wall's face showed a hit of 5, and its words
 // never said it hits. Held for every wall the pool lays beside a Fold.
 describe("a wall that hits under a Fold", () => {
+  // The Brace laid beside each gives it the health it hits for.
   it("says so in its words, by the hit its face shows", () => {
     const first = Object.values(game.content.cases).find((c) => c.act === 1)!;
     const walls = (Object.keys(KINDS) as KindKey[]).filter((k) => k !== "fold" && game.content.cards[kindId(k)] !== undefined && cardData(game, kindId(k))?.wall !== undefined);
@@ -247,7 +248,7 @@ describe("a wall that hits under a Fold", () => {
       if (inner.screen.screen !== "encounter") throw new Error("no fight");
       const uidOf = (x: KindKey): number => inner.screen.screen === "encounter" ? (inner.screen.enc.piles.hand.find((h) => inner.run.deck[h.uid]?.card === kindId(x))!.uid as unknown as number) : -1;
       const uid = uidOf(k);
-      const o = engine.observe({ inner, row: [{ uid: uidOf("fold"), at: 0 }, { uid, at: 1 }] });
+      const o = engine.observe({ inner, row: [{ uid: uidOf("fold"), at: 0 }, { uid, at: 1 }, { uid: uidOf("brace"), at: 2 }] });
       const dealt = o.turn?.dealt[uid] ?? [];
       const face = rowFace(o, uid)!;
       const said = laidWords(o, uid, face.said).line;
