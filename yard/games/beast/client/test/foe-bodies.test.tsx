@@ -2,7 +2,7 @@
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/foe-bodies.test.tsx
 
 import { describe, expect, it } from "vitest";
-import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { foeFight, thingId } from "../../test/helpers/foe-fight.ts";
 import { look } from "../art.tsx";
 import { shutOn } from "../fight.tsx";
 import { castKind, makeCast } from "../skin/cast.ts";
@@ -13,7 +13,7 @@ import { engine } from "../engine.tsx";
 import type { BeastState } from "../shape.tsx";
 
 const KINDS = Object.keys(BODIES) as BodyKind[];
-const kindOf = (key: string): BodyKind => bodyKind(castKind(look.figureArt(`beast_${key}`))!);
+const kindOf = (key: string): BodyKind => bodyKind(castKind(look.figureArt(thingId(key)))!);
 
 describe("the kinds of body", () => {
   it("are the things' own: wings, wheels, four feet, a heap, arms, a rug, long legs, and the rest on two feet", () => {
@@ -29,7 +29,7 @@ describe("behind the door as it slams", () => {
       const { shut } = BODIES[k];
       expect(shut(0, 0), k).toMatchObject({ up: 0, down: 0, eyes: 1 });
       const start = shut(90, 0);
-      expect(Math.max(start.up!, start.tall! - 1), k).toBeGreaterThan(0.05);
+      expect(Math.max(start.up ?? 0, (start.tall ?? 1) - 1), k).toBeGreaterThan(0.05);
       expect(start.eyes, k).toBeGreaterThan(1.2);
       expect(start.spin, k).toBeGreaterThan(1);
       for (const nth of [0, 1, 2]) {
