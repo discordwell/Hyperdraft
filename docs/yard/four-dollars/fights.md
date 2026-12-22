@@ -1561,18 +1561,18 @@ The last two rows are short: too few fights to set a number by. Of four blind ru
 
 ### At the door
 
-**Built** 2026-12-22 (core run/door.ts; who comes, content-noir `door.ts`). Money used to meet a player only on a day off, and there the desk is the better place, so a run ended with 400 to 600 gold nobody had missed. Now, on a morning no caller sits in the chair, somebody stands at the office door with one thing under his coat, today only, at half as much again as the shop asks. He stands in the door's pane, and on a tag under him is the thing itself, small, with its price. A press opens what he has, a second buys it. He costs no day and waits for no answer. Nobody comes twice in an act, and nobody comes with a thing you have no use for (no doctor for a healthy man, no upgrade for a finished deck).
+**Built** 2026-12-22 (core run/door.ts; who comes, content-noir `door.ts`). Money used to meet a player only on a day off, and there the desk is the better place, so a run ended with 400 to 600 gold nobody had missed. Now, on a morning no caller sits in the chair, somebody stands at the office door with one thing under his coat, today only, at half as much again as the shop asks (the Stevedore at three quarters of it: his fell off the boat). He stands in the door's pane, and on a tag under him is the thing itself, small, with its price. A press opens what he has, a second buys it. He costs no day and waits for no answer. Nobody comes twice in an act, and nobody comes with a thing you have no use for (no doctor for a healthy man, no upgrade for a finished deck).
 
 | Who | What | Gold |
 |---|---|---|
 | Sid Pomeroy | A card of the kind most of your deck is, upgraded | 75, 112 or 225 by rarity |
-| The Stevedore | A relic | 225, 375 or 450 by rarity |
+| The Stevedore | A relic | 112, 187 or 225 by rarity |
 | Madame Zofia | One of three rare cards, upgraded | 240 |
 | Kid Donnelly | Every Jab and every Duck upgraded | 180 |
-| Emil Ostrow (Acts 1 and 3) | A second copy of a card you hold | 130 |
+| Emil Ostrow (Acts 1 and 3) | A second copy of a card you hold | 100 |
 | The Super | Takes a card out of your deck | 112, and more after each |
 | Local 12 | Owes you one | 100 |
-| The Landlady | 10 max health | 120 |
+| The Landlady | 10 max health | 90 |
 | The Doc | All your health back, when you are at 60% or less | 100 |
 | The Night Man | Upgrades a card | 90 |
 | Opal Finch | Every lead waits a day longer | 60 |
@@ -1587,6 +1587,8 @@ The last two rows are short: too few fights to set a number by. Of four blind ru
 | His habits | 5, then 5 | 8, then 7 | 0.8, 1.1, 0.9 | 110, then 110 |
 
 Two more won in 20 is inside chance. These two earn 180 to 330 an act and take their money to the shop on one or two days off, so there is less left for the door. A player who never shops buys 1.5, 2.4 and 3.3 things there and ends with 120 (30 runs whose fights were won at once, for the money alone). A relic at 375 and the one under the counter at 350 were each bought once in these 20 runs: they are for somebody who earns 450 and saves.
+
+**The prices, again** (2026-12-22, from the players' 31 whole runs on 03dfd675b): the money was there on one morning in four or five, and then it was spent more often than not (77 of 135). Three were hardly ever within reach: the Stevedore on one morning of 55, Ostrow on 2 of 35, the Landlady on 6 of 68. So the Stevedore asks half of what he did (225, 375 or 450), Ostrow 100 for 130, the Landlady 90 for 120.
 
 ### Act 1
 

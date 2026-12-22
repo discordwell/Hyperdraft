@@ -65,7 +65,7 @@ function useful(game: Game, run: RunState, g: CallerGift): boolean {
 /** What this one has under his coat this morning, or null where he has nothing for you. */
 function offerOf(game: Game, run: RunState, d: DoorDef): Offer | null {
   const { sells } = d;
-  const stiff = (shop: number): number => mulBps(shop, game.content.door!.asks);
+  const stiff = (shop: number): number => mulBps(shop, d.asks ?? game.content.door!.asks);
   if ("suits" in sells) {
     const o = sells.suits === "card" ? cardFor(game, run) : relicFor(game, run);
     return o === null ? null : { ...o, price: stiff(o.price) };
