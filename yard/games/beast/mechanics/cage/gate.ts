@@ -4,7 +4,8 @@
 // - LN696: the first fight is the Doorman alone. When he is shut in, the room is cleared, and he unlocks his own cell
 //   (cage `cleared`): his second form comes in, says his line (content/act3/script.ts `UNLOCKED_SAYS`), sits out the
 //   things' turn as every arrival on his turn does (core rule 54), and so is out the turn after. It is bigger, hits
-//   harder and calls things in (his moves, content/act3/things.ts). Shut that one in and it is over for good: everything
+//   harder and calls things in (his moves, content/act3/things.ts; rules.ts `door` pays `allOne` for each shut in, and
+//   parts.ts holds his nerve's three parts). Shut that one in and it is over for good: everything
 //   still loose goes (`afterDoors`), and no one else waiting at the gate comes through.
 // - LN697: then the door of SCP-3125's room stands open, a figure that stands aside (types.ts `ThingData.aside`), and the
 //   turn's end is the choice: press walks away (the fight is won, and the act's ending is the one that does not read the

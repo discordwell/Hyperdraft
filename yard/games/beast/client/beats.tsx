@@ -10,7 +10,7 @@
 //   "bleeding") and what runs past it is the cage's `panicked`. One landing of Fright is a hit on the thing: its number
 //   pops and it takes its hit pose, which the style paints afraid (packet 10: fear is painted, never a move made in
 //   code). A landing that runs past the nerve stamps `panic` on it too.
-// - A card's own Fright on its target is his attack, set on the play's start, each landing one of its blows. He scares
+// - A card's own Fright on its target is his attack, set on the play's start, each aim one of its blows (`byAim`). He scares
 //   from where he stands (a sweep): the open cage stands between him and the room, and he never walks through it. Fright
 //   that lands on every thing at once is a volley: the card's Loud number last (2.3), a Fright on every loose thing
 //   (Bump in the Night), Everybody Back In's echo after a run-in, the Stick of Chalk's after a door. A volley's pops
@@ -54,6 +54,8 @@ const HOLD = {
   power: 300,
   /** A dare is taken, won, lost or owed. */
   dare: 300,
+  /** What one hit of a card that hits more than once sets off beside its Fright: Hype from On Camera, a look counted. */
+  hit: 90,
   /** Every thing takes Fright at once. */
   volley: 200,
   /** The door locks by itself, the cage bursts: a beat before what it does lands. */
@@ -322,6 +324,28 @@ function ownGroups(landings: readonly Landing[], at: At): Group[] {
   return out;
 }
 
+/** The next hit of a card that hits more than once begins (mechanics/cage/ops/aims.ts `aimAgain`). */
+const isAgain = (e: BeastEvent): boolean => e.e === "mech" && e.by === CAGE && e.ev === "aims:again";
+
+/** A moment of the cage's inside a play: short in a card that hits more than once, so its hits come quickly. */
+const inHits = (cue: EventCue, ms: number): number => (frightBlock(cue.within) !== null && flat(frightBlock(cue.within)!).some(isAgain) ? HOLD.hit : ms);
+
+/**
+ * One aim, one blow (2026-12-22): all that a card's one aim lands on its thing, its own Fright with Jittery's, Megaphone's
+ * and Prop Box's, pops as one number, so a card that hits three times is seen to land three and one that hits once, one.
+ */
+function byAim(groups: readonly Group[], events: readonly BeastEvent[]): Group[] {
+  const aim = (l: Landing): number => events.slice(0, events.indexOf(l.events[0]!)).filter(isAgain).length;
+  const out: Group[] = [];
+  for (const g of groups) {
+    const last = out.at(-1);
+    const [a, b] = [last?.landings[0], g.landings[0]];
+    if (last?.kind === "blow" && g.kind === "blow" && a!.uid === b!.uid && aim(a!) === aim(b!)) out[out.length - 1] = { kind: "blow", landings: [landingOf([...a!.events, ...b!.events])] };
+    else out.push(g);
+  }
+  return out;
+}
+
 /**
  * How the Fright in a block lands, in order. A play: its own landings (blows on its target, or volleys on every loose
  * thing), then its Loud number's volley, then, after a run-in, Everybody Back In's echo, each run of it a volley. Any
@@ -349,7 +373,7 @@ function groupsOf(block: Block<BeastEvent> | null, events: readonly BeastEvent[]
   const echo = new Set(runs.filter((r) => r.echo).flatMap((r) => r.evs));
   const card = events.filter((e) => isLanding(e) && !echo.has(e));
   const { volley, rest } = loudVolley(card, loudWritten(block, at), at);
-  const groups: Group[] = [...ownGroups(landingsOf(rest), at), ...(volley.length === 0 ? [] : [{ kind: "volley" as const, landings: volley }])];
+  const groups: Group[] = [...byAim(ownGroups(landingsOf(rest), at), events), ...(volley.length === 0 ? [] : [{ kind: "volley" as const, landings: volley }])];
   for (const r of runs) if (r.echo) groups.push({ kind: "volley", landings: landingsOf(r.evs) });
   return groups;
 }
@@ -506,20 +530,31 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     const foe = foeOf(e);
     return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.prize, at);
   },
-  faced: (_e, _cue, at) => [hold(HOLD.power, at)],
+  faced: (_e, cue, at) => [hold(inHits(cue, HOLD.power), at)],
   // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman unlocks his own cell, a beat for his line; going
   // into SCP-3125's room and each line of the script hold a moment for their words; the spiders' fading, a beat.
   unlocked: (_e, _cue, at) => [hold(HOLD.door, at)],
   entered: (_e, _cue, at) => [hold(HOLD.door, at)],
   script: (_e, _cue, at) => [hold(HOLD.power, at)],
   derealized: (_e, _cue, at) => [hold(HOLD.door, at)],
+  // The Hard tuning (2026-12-22): the Doorman's door swings back on him, and a part of his nerve is gone, each its stamp.
+  // Their Fright pops as it lands, as what a cell gives him does.
+  swung: (e, _cue, at) => {
+    const foe = foeOf(e);
+    return foe === null ? [] : stampOn(thingFigure(foe), "swing", at);
+  },
+  part: (e, _cue, at) => {
+    const foe = foeOf(e);
+    return foe === null ? [] : stampOn(thingFigure(foe), MARK_GLYPH.parts, at);
+  },
+  allOne: () => [],
   // Core's `arrived` brings the figure in; the cage's is its word for it.
   arrived: () => [],
   // A guard's Cut the Bars: its act's attack is set on the act's start, and the bars it took hold a moment.
   cut: numberHold(HOLD.cage),
   barsUp: numberHold(HOLD.cage),
   barsDown: numberHold(HOLD.cage),
-  hypeUp: numberHold(HOLD.cage),
+  hypeUp: (e, cue, at) => numberHold(inHits(cue, HOLD.cage))(e, cue, at),
   hypeSpent: numberHold(HOLD.cage),
   power: (e, _cue, at) => [hold(HOLD.power, at, e.n === 0 ? null : e.n)],
   megaphone: (_e, _cue, at) => [hold(HOLD.power, at)],

@@ -326,7 +326,7 @@ export async function runsStage(x: RunsInput): Promise<RunsReport> {
       for (const item of new Set(d.offered)) {
         const p = table.get(item) ?? { offered: 0, taken: 0 };
         p.offered++;
-        if (d.took === item) p.taken++;
+        if (d.took.includes(item)) p.taken++;
         table.set(item, p);
       }
     }

@@ -27,13 +27,14 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { CardFaceView, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, andList, cardsForSale, onMap, wordsOf } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EndingPanel, FenceView, Game, Observation, PassPay } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, andList, cardsForSale, onMap, passSaid, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { AgainButton, ChooseButton, QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -42,6 +43,7 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { SCENE_ROWS, ScenePanel, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
+import { PassPays } from "../../../packages/shell/src/ui/PassPays.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -55,7 +57,7 @@ import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
-import { byFlags, moreAhead } from "./behind.ts";
+import { byFlags, doorsNote, moreAhead } from "./behind.ts";
 import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
 import { CHALK, TAG_ABOVE } from "./skin.tsx";
 import { DECK_LINE, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys, healedWords } from "./fight.tsx";
@@ -239,33 +241,45 @@ const MOVE_ON: Readonly<Record<string, string>> = { skipCard: "skip", leaveRelic
  * The actions a page draws no part of its own for, each a button with its name: the plain controls that move on (skip,
  * leave, done), under what a page offers. `back`: Ruth's page goes back to the Rest room's choice while no card is made
  * better (core `StudyView.back`), so its finish says BACK and moves nothing on. `offered`: how many trophies the page
- * offers, which its leave names. They glide when a new window size moves them by a step (the shell's `data-glide`,
- * ui/glide.ts). Regression (the resize sweep, T7 r10, 2026-12-14): dragging the window across the width where Nan's
- * deck row takes one card more or fewer moved LEAVE 141 to 169 px in one frame.
+ * offers, which its leave names. `pass`: what skipping the card pays (core `passPay`), said on the skip. They glide when
+ * a new window size moves them by a step (the shell's `data-glide`, ui/glide.ts). Regression (the resize sweep, T7 r10,
+ * 2026-12-14): dragging the window across the width where Nan's deck row takes one card more or fewer moved LEAVE 141 to
+ * 169 px in one frame.
  */
-export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords> }) {
+export function Plain(props: { readonly legal: readonly Legal<Shape>[]; readonly back?: boolean; readonly offered?: number; readonly finish?: ReturnType<typeof finishWords>; readonly pass?: PassPay | undefined }) {
   if (props.legal.length === 0) return null;
   const many = (props.offered ?? 0) > 1;
   return (
     <div className="row" data-glide="" style={{ justifyContent: "center", gap: 10, flex: "none" }}>
       {props.legal.map((l) => (
-        <PlainButton key={l.key} l={l} back={props.back === true && l.action.t === "finishStudy"} many={many} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} />
+        <PlainButton key={l.key} l={l} back={props.back === true && l.action.t === "finishStudy"} many={many} finish={l.action.t === "finishStudy" ? (props.finish ?? null) : null} pass={l.action.t === "skipCard" ? props.pass : undefined} />
       ))}
     </div>
   );
 }
 
+/**
+ * What skipping a card says behind its hover: what it pays now, exactly (core `passPay`; the owner, 2026-12-22, BRIEF
+ * 5.95), and at full health that it would heal too.
+ */
+export function skipTip(pay: PassPay): { readonly title: string; readonly line: string } {
+  const heal = game.content.economy.passPays?.health ?? 0;
+  const whole = pay.health === 0 && heal > 0 ? ` When you are hurt it also heals up to ${heal}.` : "";
+  return { title: "Skip", line: `Take no card, and get ${passSaid(pay, wordsOf(game))}.${whole}` };
+}
+
 /** What leaving a trophy offer says behind its hover: what it does, in the game's words (G2: a boss's trophies). */
 export const leaveTip = (many: boolean): { readonly title: string; readonly line: string } => ({ title: many ? "Leave them" : "Leave it", line: "Take no trophy, and go on." });
 
-export function PlainButton(props: { readonly l: Legal<Shape>; readonly back: boolean; readonly many: boolean; readonly finish: ReturnType<typeof finishWords> }) {
+export function PlainButton(props: { readonly l: Legal<Shape>; readonly back: boolean; readonly many: boolean; readonly finish: ReturnType<typeof finishWords>; readonly pass?: PassPay | undefined }) {
   const l = props.l;
   const leave = useTip(leaveTip(props.many));
   const rest = useTip(props.finish?.tip ?? { title: "", line: "" });
-  const tip = l.action.t === "leaveRelic" ? leave : props.finish !== null ? rest : undefined;
+  const skip = useTip(props.pass === undefined ? { title: "", line: "" } : skipTip(props.pass));
+  const tip = l.action.t === "leaveRelic" ? leave : props.pass !== undefined ? skip : props.finish !== null ? rest : undefined;
   return (
     <ActionButton actionKey={l.key} moveOn={props.back ? undefined : MOVE_ON[l.action.t]} {...(tip === undefined ? {} : { tip })}>
-      <span data-action-label={l.key}>{props.back ? "BACK" : (props.finish?.label ?? nameOf(l.key, props.many))}</span>
+      <span data-action-label={l.key}>{props.pass !== undefined ? <PassPays label="SKIP FOR" pay={props.pass} health="health" money="prize" /> : props.back ? "BACK" : (props.finish?.label ?? nameOf(l.key, props.many))}</span>
     </ActionButton>
   );
 }
@@ -473,7 +487,7 @@ function Plan(props: { readonly model: Model; readonly w: number; readonly h: nu
   const act = o?.run.act ?? 1;
   const open = props.open ? Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const)) : {};
   // His block stands beside the plan on the run page, where the plan's rooms are the page's controls.
-  return <SitePlan map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} {...(props.legend === undefined ? {} : { legend: props.legend })} {...(props.open ? { block: o?.block ?? [] } : {})} />;
+  return <SitePlan note={o === null ? null : doorsNote(gameAt(o), o, Object.keys(open))} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} {...(props.legend === undefined ? {} : { legend: props.legend })} {...(props.open ? { block: o?.block ?? [] } : {})} />;
 }
 
 // ---- a stop of one thing or another -------------------------------------------------------------------------------------
@@ -626,7 +640,7 @@ export type TrophyOffered = { readonly relic: string; readonly name: string; rea
 export type BonusOffered = { readonly name: string; readonly price: string; readonly gives: string | null; readonly k: ActionKey | null };
 
 /** The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain buttons. */
-export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[] } {
+export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[]; readonly pass: PassPay | undefined } {
   const o = pageObs(m);
   const legal = m.legal;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
@@ -634,7 +648,8 @@ export function rewardParts(m: Model): { readonly cards: readonly Offered[]; rea
   const trophies = choice !== null && choice.choice !== "card" ? choice.options.map((r) => ({ relic: r.relic, name: r.name, text: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) : [];
   const hub = o?.screen.view === "reward" ? (o.screen.hub ?? []) : [];
   const bonus = hub.map((h) => ({ name: h.name, price: h.price, gives: h.gives ?? null, k: legal.find((l) => (l.key as string) === (h.key as string))?.key ?? null }));
-  return { cards, trophies, bonus, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]) };
+  const pass = choice?.choice === "card" ? choice.pass : undefined;
+  return { cards, trophies, bonus, pass, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]) };
 }
 
 /**
@@ -650,7 +665,7 @@ function BonusOffer(props: { readonly b: BonusOffered }) {
   const pays = b.gives === null ? "" : `: ${b.gives}`;
   const tip = useTip(bonusTip(b));
   return (
-    <ActionButton actionKey={b.k} tip={tip} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, textTransform: "none", whiteSpace: "normal", textAlign: "left" }}>
+    <ActionButton actionKey={b.k} tip={tip} attrs={thingAttr("t:bonus")} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, textTransform: "none", whiteSpace: "normal", textAlign: "left" }}>
       <Glyph name="liked" size={30} title="Bonus" />
       <span className="col" style={{ gap: 2, minWidth: 0 }}>
         <span data-bonus-name="" className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
@@ -858,7 +873,7 @@ function Reward(props: Dressed) {
               ))}
             </div>
           )}
-          <Plain legal={parts.plain} offered={parts.trophies.length} />
+          <Plain legal={parts.plain} offered={parts.trophies.length} pass={parts.pass} />
         </>
       )}
     </Page>
@@ -1534,9 +1549,16 @@ export const WON_WORDS = "You won the run!";
  */
 export const ENDING_TIPS = {
   next: { title: "Continue", line: "See the next part of the ending." },
-  title: { title: "Title screen", line: "Back to the cover, to start a new run." },
-  video: { title: "Next video", line: "Start a new run." },
+  title: { title: "Title screen", line: "Back to the cover." },
 } as const;
+
+/** The ending's one press to the next run, by how this one ended (ui/Again.tsx says the difficulty after it). */
+export const AGAIN_WORDS = { won: "Next video", lost: "Shoot it again" } as const;
+
+/** The ending's main control: his paper with his pink round it, as the page marks a thing chosen; the others stay quiet beside it. */
+const MAIN: CSSProperties = { flex: "none", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--focus)" };
+/** On a phone the ending's controls share a column 290 px wide: small letters, the main one a row of its own on the last page. */
+const PHONE_ENDS: CSSProperties = { flex: "1 1 0", minHeight: TAP, padding: "2px 6px", fontSize: 13, lineHeight: 1.15 };
 
 /** A page of the ending: its picture, the lines said over it, and whether it is the video's end card. */
 export type EndingPage = { readonly picture: string; readonly lines: readonly Said[]; readonly card?: true };
@@ -1676,6 +1698,10 @@ function Ending(props: Dressed) {
   // the screen at 2560 wide.
   const wonCard = won && last && page.lines.length === 0;
   const lines: readonly Said[] = wonCard ? [{ by: null, text: WON_WORDS }] : page.lines;
+  const ends = phone ? PHONE_ENDS : undefined;
+  // The next run is one press from any page of a lost ending, and from a won run's end card, always at the row's right end,
+  // so it holds still while the player goes on through a lost run's two pages (2026-12-22).
+  const again = o !== null && <AgainButton label={won ? AGAIN_WORDS.won : AGAIN_WORDS.lost} difficulty={o.run.difficulty} send={props.send} style={{ ...MAIN, ...ends, ...(phone ? { flex: last ? "1 0 100%" : "1.4 1 0" } : {}) }} />;
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
@@ -1684,7 +1710,7 @@ function Ending(props: Dressed) {
           {last ? (
             <>
               {/* Said plainly, so the won ending does not read as a break between acts (the first-timer, T7 r2,
-                  2026-12-11). The left of the row always holds something, so TITLE SCREEN stands at the right on every
+                  2026-12-11). The left of the row always holds something, so the controls stand at the right on every
                   ending (the looker-screen). */}
               <span className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>
                 {won && !wonCard && (
@@ -1694,16 +1720,12 @@ function Ending(props: Dressed) {
                 )}
                 {won && o !== null && <GateCaught o={o} />}
               </span>
-              <span className="row" style={{ gap: 12, alignItems: "center", flexWrap: "nowrap" }}>
-                {/* The end card offers the next video (screens.json "Death and victory"): a new run, as the cover's NEW RUN starts one. */}
-                {page.card === true && (
-                  <TipButton words={ENDING_TIPS.video} data-control="next-video" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })}>
-                    NEXT VIDEO
-                  </TipButton>
-                )}
-                <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" onClick={() => props.send({ kind: "title" })}>
+              <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
+                <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={{ ...QUIET, ...ends }} onClick={() => props.send({ kind: "title" })}>
                   TITLE SCREEN
                 </TipButton>
+                <ChooseButton send={props.send} style={ends} />
+                {again}
               </span>
             </>
           ) : (
@@ -1715,9 +1737,12 @@ function Ending(props: Dressed) {
                   <span key={i} style={{ width: phone ? 8 : 10, height: phone ? 8 : 10, borderRadius: 5, background: i === n ? "var(--paper)" : "transparent", border: "var(--stroke-hair) solid var(--paper)" }} />
                 ))}
               </span>
-              <TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" style={{ flex: "none" }} onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
-                CONTINUE
-              </TipButton>
+              <span className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: "nowrap", ...(phone && !won ? { flex: 1 } : {}) }}>
+                <TipButton words={ENDING_TIPS.next} data-control="ending-continue" data-move-on="scene" style={{ flex: "none", ...(won ? {} : { ...QUIET, ...ends }) }} onClick={() => props.send({ kind: "local", msg: { t: "scene" } })}>
+                  CONTINUE
+                </TipButton>
+                {!won && again}
+              </span>
             </>
           )}
         </div>

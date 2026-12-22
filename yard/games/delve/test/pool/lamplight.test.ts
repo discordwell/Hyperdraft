@@ -17,7 +17,7 @@ import { course } from "../../mechanics/course/index.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { lightPort, revealed } from "../../mechanics/course/ops/lights.ts";
-import { magnitudeAt } from "../../mechanics/course/tiers.ts";
+import { LIFT_NEXT, magnitudeAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { courseText } from "../../mechanics/course/words.ts";
 import type { Built, CourseState } from "../../mechanics/types.ts";
@@ -92,7 +92,7 @@ describe("P-lamplight: the lamplight road's cards", () => {
   it("Light the Room is B3 the referee's other way: a spike set beside the course, grows by nothing, rings, and reads the lights from the second (LN167 R2); promise 12", () => {
     const d = KINDS.lightroom.course;
     // A4 r2 (2026-12-18, LN442): it is a light, so its first op lights.
-    expect([d.kind, d.beside, d.spike, d.ops]).toEqual(["spike", true, { grows: 0, ring: "ring" }, [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }]]);
+    expect([d.kind, d.beside, d.spike, d.ops]).toEqual(["spike", true, { grows: 0, ring: "ring" }, [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }, LIFT_NEXT]]);
   });
 
   // Regression (A4 r2, 2026-12-18, LN442 fault 2: "it should, itself, count as a light source"). The A3 r1 fixer had
