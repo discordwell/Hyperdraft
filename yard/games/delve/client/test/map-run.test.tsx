@@ -278,9 +278,10 @@ describe("the stops of the map that are no fight", () => {
   // your deck", Hard's Rubble among them, which the engine never takes out (core run/fence.ts `removable`).
   it("lets her take only the cards the engine takes out: never a Junk card that never leaves, which says so", () => {
     const base = frame(FRAME.trader);
-    const s = { ...base, inner: { ...base.inner, run: { ...base.inner.run, gold: 999 } } } as DelveState;
+    const rubble = 9999;
+    const { deck } = base.inner.run;
+    const s = { ...base, inner: { ...base.inner, run: { ...base.inner.run, gold: 999, deck: { ...deck, [rubble]: { ...Object.values(deck)[0]!, uid: rubble, card: "delve_rubble", tier: 0 } } } } } as unknown as DelveState;
     const o = engine.observe(s);
-    const rubble = o.inner.run.deck.find((c) => c.card === "delve_rubble")!.uid as unknown as number;
     const removals = o.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard");
     expect(removals.some((l) => l.action.t === "inner" && l.action.action.t === "removeCard" && (l.action.action.card as unknown as number) === rubble)).toBe(false);
     const opened = storeOf(s);

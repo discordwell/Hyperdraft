@@ -32,11 +32,13 @@ import { swapAction } from "./swapAction.ts";
 import { call } from "./call.ts";
 import { tip } from "./tip.ts";
 import { ifOp } from "./if.ts";
+import { repeat } from "./repeat.ts";
 import { delay } from "./delay.ts";
 import { topdeck } from "./topdeck.ts";
 import { exhaustFromHand } from "./exhaustFromHand.ts";
 import { giveBoth } from "./giveBoth.ts";
 import { turnAround } from "./turnAround.ts";
+import { trade } from "./trade.ts";
 import { twice } from "./twice.ts";
 import { spread } from "./spread.ts";
 import { mech } from "./mech.ts";
@@ -72,10 +74,12 @@ export const coreOps: CoreOps = {
   call,
   tip,
   if: ifOp,
+  repeat,
   delay,
   topdeck,
   exhaustFromHand,
   giveBoth,
+  trade,
   twice,
   spread,
   turnAround,

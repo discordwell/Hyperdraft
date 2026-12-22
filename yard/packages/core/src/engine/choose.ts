@@ -31,10 +31,10 @@ export function beginHandChoice(es: EncSim, choice: HandChoice, n: number): void
  * The exhaust's pause asked by a module's word: up to n cards of the hand, each handed to the module as it is chosen
  * (mechanic.ts `handChoice`), which moves it where the word says; it may stop early.
  */
-export function beginModuleChoice(es: EncSim, by: ModuleWord, n: number): void {
+export function beginModuleChoice(es: EncSim, by: ModuleWord, n: number, must = false): void {
   const remaining = Math.min(n, es.enc.piles.hand.length);
   if (remaining <= 0) return;
-  pause(es, { choice: "exhaustFromHand", remaining, by });
+  pause(es, { choice: "exhaustFromHand", remaining, by, ...(must ? { must: true as const } : {}) });
 }
 
 /** The legal answers: every card in hand (Junk included), and for an exhaust, `doneChoosing`. */
@@ -42,7 +42,7 @@ export function handChoiceOptions(enc: EncounterState): Action[] {
   const choice = enc.pending?.choice;
   if (choice === undefined || choice.choice === "scryPlace") return [];
   const out: Action[] = enc.piles.hand.map((h) => ({ t: "chooseCard", card: h.uid }));
-  if (choice.choice === "exhaustFromHand") out.push({ t: "doneChoosing" });
+  if (choice.choice === "exhaustFromHand" && choice.must !== true) out.push({ t: "doneChoosing" });
   return out;
 }
 
@@ -71,7 +71,7 @@ export function chooseCard(es: EncSim, uid: CardUid): void {
 /** V13: "up to N": Exhaust no more. */
 export function doneChoosing(es: EncSim): void {
   const pending = es.enc.pending;
-  if (pending?.choice.choice !== "exhaustFromHand") throw new Error("doneChoosing: no exhaust choice is pending");
+  if (pending?.choice.choice !== "exhaustFromHand" || pending.choice.must === true) throw new Error("doneChoosing: no exhaust choice is pending");
   resume(es);
 }
 

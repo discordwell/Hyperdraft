@@ -17,7 +17,7 @@ import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
 import type { DrunkChances } from "./drunk.ts";
 import { rollMarks } from "./drunk.ts";
-import { mechKeptHand, mechSitsOut, runCardDrawn, runShuffled } from "../mechanic.ts";
+import { mechKeptHand, mechSitsOut, runCardDrawn, runCardExhausted, runShuffled } from "../mechanic.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
@@ -30,9 +30,14 @@ export function formDrawPile(es: EncSim): void {
   const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).flatMap((c) => (out.has(c.uid) ? [] : [c.uid])));
   es.enc.shuffles = 1;
   piles.window = [];
-  piles.unseen = order;
-  es.log.emit({ e: "shuffled", from: "deck", order: [...order] });
+  const dealt = dealtOf(es);
+  piles.unseen = order.slice(0, dealt ?? order.length);
+  if (dealt !== undefined) es.enc.undealt = order.slice(dealt);
+  es.log.emit({ e: "shuffled", from: "deck", order: [...piles.unseen] });
 }
+
+/** How many cards of the deck the case plays with (content CaseDef.dealt), or undefined for all of it. */
+const dealtOf = (es: EncSim): number | undefined => es.game.content.cases[es.enc.caseId]?.dealt;
 
 /**
  * Where a case plays with the coming cards face up (content CaseDef.faceUp), turns up as many as are short of it: at the
@@ -121,7 +126,7 @@ export function shuffleDiscardIntoDraw(es: EncSim): void {
   const out = es.enc.turnState.out ?? [];
   const kept = piles.discard.filter((uid) => out.includes(uid));
   const taken = kept.length === 0 ? piles.discard : piles.discard.filter((uid) => !out.includes(uid));
-  if (taken.length === 0) return;
+  if (taken.length === 0 || dealtOf(es) !== undefined) return;
   const n = es.enc.shuffles + 1;
   const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, n), taken);
   es.enc.shuffles = n;
@@ -148,6 +153,7 @@ export function removeFromHand(es: EncSim, uid: CardUid): void {
 /** Puts a card on the discard pile from wherever it is. */
 export function toDiscard(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;
+  if (isFleeting(es, uid)) return vanish(es, uid);
   move(es, uid, "discard", () => piles.discard.push(uid) - 1);
 }
 
@@ -155,6 +161,15 @@ export function toDiscard(es: EncSim, uid: CardUid): void {
 export function toExhausted(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;
   move(es, uid, "exhausted", () => piles.exhausted.push(uid) - 1);
+  runCardExhausted(es, uid);
+}
+
+const isFleeting = (es: EncSim, uid: CardUid): boolean => faceOf(es.game, es.run, uid)?.keywords.includes("fleeting") === true;
+
+/** A fleeting card leaves the fight and the run, to no pile. */
+function vanish(es: EncSim, uid: CardUid): void {
+  move(es, uid, "gone", () => 0);
+  dropFromRun(es, uid);
 }
 
 /**
@@ -192,6 +207,7 @@ export function toTaken(es: EncSim, uid: CardUid, by: EnemyUid): void {
 /** Rule 89: on top of the draw pile, joining the front of the window. */
 export function toDrawTop(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;
+  if (isFleeting(es, uid)) return vanish(es, uid);
   move(es, uid, "window", () => {
     piles.window.unshift(uid);
     return 0;
@@ -222,6 +238,7 @@ export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
  * with the leftmost on top; the rest go to the discard pile left to right.
  */
 export function discardHandAtEndOfTurn(es: EncSim): void {
+  for (const h of es.enc.piles.hand.filter((x) => isFleeting(es, x.uid))) vanish(es, h.uid);
   const candidates = es.enc.piles.hand.filter((h) => !faceOf(es.game, es.run, h.uid)?.keywords.includes("pocket"));
   const kept = new Set<CardUid>([...mechKeptHand(es), ...candidates.filter((h) => h.free === true).map((h) => h.uid)]);
   const toTop: CardUid[] = [];

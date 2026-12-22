@@ -3,23 +3,77 @@
 /** The poses painted of each person of the new fights, by the name his paintings go by. */
 export const POSES: Readonly<Record<string, readonly string[]>> = {
   bandsman: ["idle"],
+  big_pat: ["idle"],
   cap: ["idle"],
   captain_royce: ["idle"],
   captain_strake: ["idle"],
   committee_lady: ["idle"],
   dominic: ["idle"],
+  hale_1889: ["idle"],
+  hale_1909: ["idle"],
+  ma_mulcahy: ["idle"],
   major_dix_farrell: ["idle"],
   mr_pope: ["idle"],
   mr_thorne: ["idle"],
   mrs_van_alst: ["idle"],
+  ray_dolan: ["idle"],
   special: ["idle"],
+  store_clerk: ["idle"],
   striker: ["idle"],
   the_conductor: ["idle"],
   well_wisher: ["idle"],
 };
 /** Those who only stand by and are painted. */
-export const PEOPLE: readonly string[] = ["mr_pryce","mrs_sabo","young_wife"];
+export const PEOPLE: readonly string[] = [
+  "eddie_kane",
+  "mr_pryce",
+  "mrs_sabo",
+  "young_wife",
+];
 /** Whose face there is, painted or cut from the standing painting (`bust.<name>`). */
-export const FACES: readonly string[] = ["bandsman","cap","captain_royce","captain_strake","committee_lady","dominic","major_dix_farrell","mr_pope","mr_pryce","mr_thorne","mrs_sabo","mrs_van_alst","special","striker","the_conductor","well_wisher","young_wife"];
+export const FACES: readonly string[] = [
+  "bandsman",
+  "big_pat",
+  "cap",
+  "captain_royce",
+  "captain_strake",
+  "committee_lady",
+  "dominic",
+  "eddie_kane",
+  "hale_1889",
+  "hale_1909",
+  "ma_mulcahy",
+  "major_dix_farrell",
+  "mr_pope",
+  "mr_pryce",
+  "mr_thorne",
+  "mrs_sabo",
+  "mrs_van_alst",
+  "ray_dolan",
+  "special",
+  "store_clerk",
+  "striker",
+  "the_conductor",
+  "well_wisher",
+  "young_wife",
+];
 /** Of these paintings, the ones with a 3D body: whose own he stands in, not the one he borrowed. */
-export const BODIES: readonly string[] = ["char.bandsman.idle","char.captain_royce.idle","char.committee_lady.idle","char.major_dix_farrell.idle","char.well_wisher.idle","person.mrs_sabo","person.young_wife"];
+export const BODIES: readonly string[] = [
+  "char.bandsman.idle",
+  "char.cap.idle",
+  "char.captain_royce.idle",
+  "char.captain_strake.idle",
+  "char.committee_lady.idle",
+  "char.dominic.idle",
+  "char.major_dix_farrell.idle",
+  "char.mr_pope.idle",
+  "char.mr_thorne.idle",
+  "char.mrs_van_alst.idle",
+  "char.special.idle",
+  "char.striker.idle",
+  "char.the_conductor.idle",
+  "char.well_wisher.idle",
+  "person.mr_pryce",
+  "person.mrs_sabo",
+  "person.young_wife",
+];

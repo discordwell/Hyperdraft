@@ -12,11 +12,12 @@ import { filesOf, nextFrom } from "../../src/shared/assets/next.ts";
 import { initAssets, resolveAsset, undrawn } from "../../src/shared/assets/resolve.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { ActorView, loadPose, posesOf, poseShape } from "../../src/stage/actors.ts";
-import { hasBody, loadBody } from "../../src/stage/body.ts";
+import { loadBody } from "../../src/stage/body.ts";
+import { hasBody } from "../../src/stage/made.ts";
 import { GEO, realArt } from "../stage/art-geometry.ts";
 
 // The build writes the list of bodies into the page (scripts/made-bodies.ts); here Augie has two.
-vi.mock("../../src/stage/made.ts", () => ({ MADE: ["char.augie.boot", "char.augie.idle"] }));
+vi.hoisted(() => Object.assign(globalThis, { __BODIES__: ["char.augie.boot", "char.augie.idle"] }));
 
 /** Errands that end when told to, and the order they were started in. */
 function errands() {

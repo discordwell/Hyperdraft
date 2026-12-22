@@ -138,6 +138,10 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   // An action a sequence names a second time is that action "again", never its bare name, which reads as another move
   // (W1 r1 p1, looker-rules F22: Fieldstone "Roll 8 (...), then Roll, then Settle").
   const inOrder = (ids: readonly ActionId[]): Part[] => ids.map((id, i) => (ids.indexOf(id) < i ? `${actionOf(pattern, id).name} again` : part(id)));
+  if (pattern.ruled === true) {
+    const all = pattern.actions.map((x) => x.id);
+    return { sentences: [["The room's rule picks its move each turn: ", ...all.flatMap((id, i) => (i === 0 ? [part(id)] : [i === all.length - 1 ? " or " : ", ", part(id)])), "."]], claims, swapsBack: [] };
+  }
   const k = pattern.opener.length;
   const opener = inOrder(pattern.opener);
   if (k > 0) claims.push({ kind: "opens", actions: pattern.opener });
@@ -264,13 +268,25 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
     sentences.push([capitalize(cond), " when the fight starts, ", ...each(clauses), " for the whole fight."]);
   }
 
+  // What a slot of some fight has it make before its order (core `EnemySlot.opensWith`; the Beast's wind-ups, 2026-12-22).
+  const openings = actor === "enemy" ? opensWith(game, pattern) : [];
+  if (openings.length > 0) sentences.push(["In some fights it opens with ", ...openings.flatMap((ids, k): Part[] => [...(k === 0 ? [] : [", or with "]), ...ids.flatMap((id, i): Part[] => [...(i === 0 ? [] : [", then "]), part(id)])]), "."]);
+
   // A move the pattern holds and never picks is one the fight itself sets (a game module: the Beast's spiders on the
   // last turn of SCP-3125's script). No odds or place in an order can be claimed for it, so it is only named.
   // Regression (2026-12-21, ask A4-wiki-besides): the page left it out, and the game's shelf build failed on it.
   const swapped = new Set(pattern.swaps.map((w) => w.to));
-  const setByFight = pattern.actions.filter((a) => !told.has(a.id) && !swapped.has(a.id));
+  const setByFight = pattern.actions.filter((a) => !told.has(a.id) && !swapped.has(a.id) && !openings.flat().includes(a.id));
   if (actor === "enemy" && setByFight.length > 0) sentences.push([called, ...setByFight.flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
   return { sentences, claims, swapsBack };
+}
+
+/** The moves the game's fights have a kind open with, each list of them once. */
+function opensWith(game: Game, pattern: PatternDef): readonly (readonly ActionId[])[] {
+  const own = new Set<ActionId>(pattern.actions.map((a) => a.id));
+  const slots = Object.values(game.content.cases).flatMap((c) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]);
+  const lists = slots.flatMap((s) => (s.opensWith?.every((id) => own.has(id)) === true && s.opensWith.length > 0 ? [s.opensWith] : []));
+  return [...new Map(lists.map((ids) => [ids.join(" "), ids])).values()];
 }
 
 /** A pattern's moves, each once: two ids that name one move (an old id a save may still hold, 2026-12-22) are one. */
@@ -325,6 +341,7 @@ export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern"> & Partial<
   // Two moves of one name that do other things are told apart by their words (SCP-914's 1:1, which calls one in, then mends).
   const said = (id: ActionId): string => (pattern.actions.some((a) => a.name === name(id) && move(a.id) !== move(id)) ? words(id) : name(id));
   const inTurn = (ids: readonly ActionId[]): string => ids.map(said).join(", then ");
+  if (pattern.ruled === true) return `The room's rule picks its move each turn: ${pattern.actions.map((x) => said(x.id)).join(", ")}.`;
   const opener = [...pattern.opener];
   const then = pattern.then;
   const out: string[] = [];

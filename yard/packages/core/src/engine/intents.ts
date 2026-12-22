@@ -19,12 +19,18 @@ import { mechFoeMove, mechHidesIntent } from "../mechanic.ts";
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
 
 /**
- * The pattern's next action for `turn`, advancing the cursor: the opener in
- * order, then the cycle, or a weighted pick rolled now (rule 48) with key
+ * The pattern's next action for `turn`, advancing the cursor: what its slot opens
+ * with (`PatternCursor.first`), the opener in order, then the cycle, or a weighted pick rolled now (rule 48) with key
  * rngKeys.intent(enc, the Scene or the enemy's origin, turn), a stated pick
  * found by rngKeys.statedIntent, and "never twice in a row" honoured.
  */
 export function nextAction(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ActionId {
+  if (cursor.first !== undefined) {
+    const [now, ...rest] = cursor.first;
+    if (rest.length === 0) delete cursor.first;
+    else cursor.first = rest;
+    if (now !== undefined) return now;
+  }
   const index = cursor.taken;
   cursor.taken += 1;
   const opened = pattern.opener[index];
@@ -173,8 +179,8 @@ export function showEnemyIntent(es: EncSim, uid: EnemyUid, turn: number): void {
   e.intent = show(es, { actor: "enemy", uid }, enemyDef(es.game.content, e.enemy).pattern, e.cursor, turn);
 }
 
-/** A foe's move changed in the middle of a turn by a module's rule (a man the noise wakes): he makes this one as the turn ends, just in or not. */
-export function showMove(es: EncSim, uid: EnemyUid, action: ActionId): void {
+/** Somebody a rule wakes in the middle of a turn: he makes this move as the turn ends, just in or not, whatever he showed (showMove, ops/changeIntent.ts, only changes what an acting foe shows). */
+export function rouse(es: EncSim, uid: EnemyUid, action: ActionId): void {
   const e = enemyByUid(es, uid);
   if (e === null || e.intent?.action === action) return;
   e.intent = { action, hesitate: false };

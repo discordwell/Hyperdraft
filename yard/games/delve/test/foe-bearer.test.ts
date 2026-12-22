@@ -31,7 +31,7 @@ const under = (s: Fight["s"], f: Fight) => {
 };
 
 describe("the Shield-bearer covers half the course", () => {
-  it.each([[false, 215, [10, 20, 24]], [true, 423, [11, 21, 24]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
+  it.each([[false, 215, [10, 20, 24]], [true, 423, [9, 18, 20]]] as const)("on Hard %s: %i health, and moves of %j", (hard, hp, blows) => {
     const f = fight([], { hard, foes: [{ key: "bearer" }] });
     expect(read(f.s, game).enc.enemies[0]!.hp).toBe(hp);
     expect(["Set the Shield", "Bash", "Shove"].map((move) => asShown(fight([], { hard, foes: [{ key: "bearer", move }] })).lost)).toEqual(blows);
@@ -119,10 +119,10 @@ describe("the Shield-bearer covers half the course", () => {
     const f = fight(row, { foes: [{ key: "bearer" }] });
     const first = asShown(f);
     // The right was covered as he struck, so his blow met no wall; then he turned the shield to the Pick.
-    expect([first.hits.length, first.lost, wall(first.next, f), under(first.next, f)]).toEqual([1, 11, 90, [1, 3]]);
+    expect([first.hits.length, first.lost, wall(first.next, f), under(first.next, f)]).toEqual([1, 9, 90, [1, 3]]);
     const second = asShown({ ...f, s: first.next, payload: "" });
     expect(second.hits.length, "Struck Lode strikes").toBeGreaterThan(0);
-    expect(wall(second.next, f), "the wall mends 5, and his Bash of 21 batters it").toBe(53);
+    expect(wall(second.next, f), "the wall mends 5, and his Bash of 18 batters it").toBe(59);
     const felled = fight(row, { foes: [{ key: "bearer", hp: 5 }, { key: "tender2" }] });
     const turn = asShown(felled);
     expect(turn.hits.map(([foe]) => foe), "the Pick on him, then Struck Lode on the Mender").toEqual(felled.foes);

@@ -10,6 +10,8 @@ export const rats: Foe = {
   says: (hard) => `Once it's in the cage, every card you play makes it push ${grow(hard)} harder.`,
   more: ["The card that runs it in doesn't count.", "If it gets out of the cage it is back to its own push."],
   done: (x, card) => {
-    if (x.inside && card.in.includes(x.uid)) x.me.gathered = (x.me.gathered ?? 0) + grow(x.hard);
+    if (!x.inside || !card.in.includes(x.uid)) return;
+    x.me.gathered = (x.me.gathered ?? 0) + grow(x.hard);
+    x.sign("swells", { thing: x.uid }, grow(x.hard));
   },
 };

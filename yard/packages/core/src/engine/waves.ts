@@ -148,7 +148,7 @@ export function checkCleared(es: EncSim): void {
   const { enc } = es;
   const def = caseDef(es.game.content, enc.caseId);
   // Lint 19: a case with no enemies has no waves and no room to clear; its Scene is the pressure.
-  if (def.enemies.length === 0 && def.waves.length === 0) return;
+  if ((def.enemies.length === 0 && def.waves.length === 0) || def.shut === true) return;
   for (;;) {
     if (enc.outcome !== null || enc.enemies.length > 0) return;
     const next = enc.waves.findIndex((w) => w.came === 0);
@@ -228,7 +228,7 @@ function bringIn(es: EncSim, i: number, why: WaveWhy): void {
     // Rule 142: an arrival takes the step named for its case's first enemy of that type, as a summon's does (ops/summon.ts).
     const ownStep = slot.ownStep ?? kase.enemies.find((first) => first.enemy === slot.enemy)?.ownStep ?? null;
     const hp = grows === undefined ? undefined : grownHealth(enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy), kase), grows.healthBps, streak);
-    const uid = addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from, ...(hp === undefined ? {} : { hp }), ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }) });
+    const uid = addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep, from, ...(hp === undefined ? {} : { hp }), ...(slot.opensOn === undefined ? {} : { opensOn: slot.opensOn }), ...(slot.opensWith === undefined ? {} : { opensWith: slot.opensWith }) });
     if (grows !== undefined && grows.grit > 0) changeStacks(es, { unit: "enemy", uid }, "grit", grows.grit * streak);
   });
   // Rule 176 (ruling 27): the wave's own effect, the first time it comes, on a stack of its own (it can come in the

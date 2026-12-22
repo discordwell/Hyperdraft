@@ -134,6 +134,8 @@ type Uniforms = {
   /** The opening he is seen through, on the canvas, and how many corners it has (0: none). */
   readonly uClip: { value: THREE.Vector2[] };
   readonly uCorners: { value: number };
+  /** Where a shadow's head falls, across and up the floor, for each step up the figure. */
+  readonly uFalls: { value: THREE.Vector2 };
   /**
    * A body's joints, each as a turn and a shift that can be mixed (a dual quaternion, two to a joint): cloth between two joints
    * goes round the bend. Mixed as matrices it was pinched to a thread where an arm goes over his head.
@@ -274,11 +276,12 @@ function thrownMaterial(u: Uniforms): THREE.ShaderMaterial {
     side: THREE.DoubleSide,
     uniforms: { ...u, map: { value: null }, uAlpha: { value: 1 } },
     vertexShader: `${BEND}
+      uniform vec2 uFalls;
       varying vec2 vUv; varying float vUp;
       void main() {
         vUv = uv; vUp = position.y / uFigure;
         vec3 p = bent(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x + p.y * 0.62, p.y * 0.17, 0.0, 1.0);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x + p.y * uFalls.x, p.y * uFalls.y, 0.0, 1.0);
       }`,
     fragmentShader: `
       uniform sampler2D map; uniform float uAlpha, uKeep, uFigure;
@@ -298,12 +301,13 @@ function shadowMaterial(u: Uniforms): THREE.ShaderMaterial {
     depthTest: false,
     uniforms: { ...u, map: { value: null }, uAlpha: { value: 1 } },
     vertexShader: `${BEND}
+      uniform vec2 uFalls;
       varying vec2 vUv; varying float vUp;
       void main() {
         vUv = uv; vUp = position.y / uFigure;
         vec3 p = bent(position);
         // Laid down: every height goes over and back along the floor.
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x + p.y * 0.62, p.y * 0.17, 0.0, 1.0);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p.x + p.y * uFalls.x, p.y * uFalls.y, 0.0, 1.0);
       }`,
     fragmentShader: `
       uniform sampler2D map; uniform float uAlpha, uKeep, uFigure;
@@ -366,7 +370,12 @@ export type Shown = {
   readonly turn?: number;
   /** How far the wind lifts a body's coat, radians. */
   readonly wind?: number;
+  /** Where his shadow's head falls on the floor, across and up it, in his heights; away from the fights' key light unless said. */
+  readonly falls?: readonly [across: number, up: number];
 };
+
+/** Away from the key light of a fight, which stands over the left. */
+const FALLS = [0.62, 0.17] as const;
 
 /** A colour of the skin's, as the lights mix it. */
 export const inkOf = (hex: string): THREE.Color => new THREE.Color(hex);
@@ -438,6 +447,7 @@ export class Standing {
     uClip: { value: Array.from({ length: CORNERS }, () => new THREE.Vector2()) },
     uCorners: { value: 0 },
     uUnder: { value: 0 },
+    uFalls: { value: new THREE.Vector2() },
     uJoints: { value: JOINTS.flatMap(() => [new THREE.Vector4(), new THREE.Vector4()]) },
   };
   /**
@@ -513,6 +523,7 @@ export class Standing {
     const b = s.body ?? REST;
     this.u.uBody.value.set(b.rise, b.nod, b.waist, b.hem);
     this.u.uFigure.value = tall;
+    this.u.uFalls.value.set(...(o.falls ?? FALLS));
     this.u.uRelief.value = relief?.map ?? null;
     this.u.uCarved.value = relief === null ? 0 : 1;
     this.u.uKeep.value = o.drain > 0 ? tall * (1 - o.drain) : 1e6;

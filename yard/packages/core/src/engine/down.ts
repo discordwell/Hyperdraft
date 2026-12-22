@@ -78,15 +78,17 @@ export function lyingLeave(es: EncSim, on: "anyStepFilled"): void {
 
 /** At the end of the enemy turn: whoever's turn is the next one stands, at his old place in the row (uids rise as people arrive). */
 export function standUp(es: EncSim): void {
-  for (const d of [...lying(es)]) {
-    if (d.up > es.enc.turn + 1 || es.enc.outcome !== null) continue;
-    es.enc.down!.splice(es.enc.down!.indexOf(d), 1);
-    const e = d.enemy;
-    e.hp = standingHealth(es, e);
-    const at = es.enc.enemies.findIndex((x) => x.uid > e.uid);
-    es.enc.enemies.splice(at === -1 ? es.enc.enemies.length : at, 0, e);
-    es.log.emit({ e: "stoodUp", enemy: e.uid, hp: e.hp });
-    // What a relic gives everyone who comes in, it gives him again.
-    runPushed(es, () => fireHook(es, { on: "enemyArrived", enemy: e.uid }));
-  }
+  for (const d of [...lying(es)]) if (d.up <= es.enc.turn + 1 && es.enc.outcome === null) stand(es, d, standingHealth(es, d.enemy));
+}
+
+/** One of those lying stands, with this much health. */
+export function stand(es: EncSim, d: DownState, hp: number): void {
+  es.enc.down!.splice(es.enc.down!.indexOf(d), 1);
+  const e = d.enemy;
+  e.hp = hp;
+  const at = es.enc.enemies.findIndex((x) => x.uid > e.uid);
+  es.enc.enemies.splice(at === -1 ? es.enc.enemies.length : at, 0, e);
+  es.log.emit({ e: "stoodUp", enemy: e.uid, hp: e.hp });
+  // What a relic gives everyone who comes in, it gives him again.
+  runPushed(es, () => fireHook(es, { on: "enemyArrived", enemy: e.uid }));
 }

@@ -181,6 +181,15 @@
       "twice": "big-noise-twice"
     },
     {
+      "id": "cage.winds",
+      "by": "cage",
+      "text": "A thing that winds up hits nobody that turn. Its sign says what it hits for on the next.",
+      "kind": "exact",
+      "examples": [
+        "winds-up"
+      ]
+    },
+    {
       "id": "cage.hider",
       "by": "cage",
       "text": "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it.",

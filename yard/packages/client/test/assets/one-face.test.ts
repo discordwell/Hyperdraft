@@ -11,7 +11,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { noir, noirCity, noirStory } from "@yard/content-noir";
 import { artIdOf, buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { castFigure, initAssets } from "../../src/shared/assets/resolve.ts";
-import { ALT_FIGURES, CAST, PAINTED_IN, POSE_OF, WAITING_FIGURES } from "../../src/assets/cast.ts";
+import { ALT_FIGURES, CAST, CAST_AS, PAINTED_IN, POSE_OF, WAITING_FIGURES } from "../../src/assets/cast.ts";
 import { PERSON_FACE_FIGURE, PERSON_HEADS } from "../../src/shared/assets/heads.ts";
 import { figureIn } from "../../src/shared/assets/figure-in.ts";
 import { contactOf } from "../../src/run/hub/places.ts";
@@ -19,7 +19,8 @@ import { KEEPER } from "../../src/run/hub/District.tsx";
 
 const content = noir.content;
 const rows = buildCatalog(content);
-const personRows = rows.filter((r) => r.kind === "person");
+// The wiki's rows of the new fights' own paintings (`own/`) stand on no stage.
+const personRows = rows.filter((r) => r.kind === "person" && !r.key.startsWith("own/"));
 const FINALS = new URL("../../../../../art-runs/yard-noir/final/B/", import.meta.url);
 
 /**
@@ -109,6 +110,8 @@ describe("one person, one look (story v2 C12)", () => {
     expect(pairs.length).toBeGreaterThan(20);
     const figures = new Map<string, Set<string>>();
     for (const { enemy, name } of pairs) figures.set(name, new Set([...(figures.get(name) ?? []), castFigure(enemy, name, new Set()) ?? `char.${artIdOf(enemy)}`]));
+    // Two of a kind who are two people (cast.ts CAST_AS) are each the kind until he has a body of his own.
+    for (const name of Object.keys(CAST_AS)) figures.delete(name);
     // A name for a person (cast.ts CAST) is one man; a name for a job is the table's to keep on two kinds (ruling 6).
     const people = [...figures].filter(([name]) => CAST[name] != null);
     expect(people.map(([name]) => name).sort()).toEqual(["Fritz Haller", "Leon Hatch", "Stanley Kowalczyk"]);

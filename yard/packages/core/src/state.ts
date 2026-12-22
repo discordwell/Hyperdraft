@@ -277,6 +277,8 @@ export type PatternCursor = {
   taken: number;
   /** The place in its order it opened on, from 0 (content `EnemySlot.opensOn`); absent, the first. */
   from?: number;
+  /** The moves still to make before its order begins (content `EnemySlot.opensWith`), which `taken` does not count; absent, none. */
+  first?: readonly ActionId[];
   /** The previous random pick, for "never twice in a row". */
   lastPick: ActionId | null;
   /** The pick before `lastPick`, so the shown intent can be rolled again as it was (publicSample under hideIntents). */
@@ -561,13 +563,17 @@ export type Frame = {
 export type Choice =
   | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null; readonly take?: 1 }
   | { readonly choice: "topdeck"; readonly remaining: number }
-  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord };
+  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord; readonly must?: true };
 
 /** A module's word that asks for cards of the hand: the module, and the word its card said to it. */
 export type ModuleWord = { readonly id: MechanicId; readonly ev: string };
 
 /** V11: an effect stored to happen at the end of rule 13 on `turn`. */
-export type DelayedEffect = { readonly effect: Effect; readonly source: EffectSource; readonly turn: number };
+/**
+ * `turns`: how many turns it still happens on, 1 where absent. `target`: the enemy its card was played on, where the
+ * effect names one. `open`: its numbers are read as this turn ends (ops.ts `DelayOp`).
+ */
+export type DelayedEffect = { readonly effect: Effect; readonly source: EffectSource; readonly turn: number; readonly turns?: number; readonly target?: EnemyUid; readonly open?: true };
 
 /** A paused resolution: the open choice and the frames to resume, top of the stack last. */
 export type Pending = { readonly choice: Choice; readonly stack: Frame[] };
@@ -623,6 +629,10 @@ export type EncounterState = {
   noRelic?: true;
   /** Gold paid in this encounter, to an enemy (engine/answer.ts) or onto the case. Absent while none is. */
   goldPaid?: number;
+  /** The cards of the deck this fight is played without (content CaseDef.dealt). Absent where all are in it. */
+  undealt?: readonly CardUid[];
+  /** Symbols bought with your own health in this fight: each costs more than the one before it. */
+  pints?: number;
   /** How often each enemy has been paid off this encounter (engine/answer.ts), by uid, for a price that grows. Absent while none has. */
   paidOff?: Readonly<Record<EnemyUid, number>>;
   /** Cards spent so far, for the `spentThisEncounter` count. Absent while none is. */
@@ -690,15 +700,16 @@ export type RewardRoll =
    */
   | { readonly choice: "prizeCards"; readonly cards: readonly CardId[]; readonly key?: RngKey }
   /** Work on the deck a case paid (`RewardGrant` deck), done on the study screen, which comes back to these choices. */
-  | { readonly choice: "deck"; readonly does: DeckWork; readonly n: number }
+  | { readonly choice: "deck"; readonly does: DeckWork; readonly n: number; /** Only these cards. */ readonly of?: readonly CardUid[] }
   /** Somebody owes you one; past the rack's room, which one goes is picked on the study screen. */
   | { readonly choice: "favor"; readonly favor: FavorId }
   /** The run's own first choice (content `FirstChoice`), its cards or its relics, as the data lists them: no roll. */
   | { readonly choice: "opening"; readonly of: "cards" | "relics" };
 
 /** A card for sale at the Fence: what it is, its price, and whether it is sold this visit. */
-/** `full`: what it would cost, where it is sold at half price. */
-export type FenceCard = { readonly offer: CardOffer; readonly price: number; readonly full?: number; sold: boolean };
+/** `full`: what it would cost, where it is sold at half price. `with`: the card on its tray, which comes with it (content `FenceDef.trays`). */
+export type FenceCard = { readonly offer: CardOffer; readonly price: number; readonly full?: number; readonly with?: CardOffer; sold: boolean };
+export type FenceRelic = { readonly relic: RelicId; readonly price: number; readonly full?: number; readonly with?: CardOffer; sold: boolean };
 
 export type FenceStock = {
   cards: FenceCard[];
@@ -707,7 +718,7 @@ export type FenceStock = {
    * is on both shelves. Absent where the game's Fence has none, and in a save written before there was one.
    */
   secondShelf?: FenceCard[];
-  relics: { readonly relic: RelicId; readonly price: number; sold: boolean }[];
+  relics: FenceRelic[];
   readonly removalPrice: number;
   removalUsed: boolean;
 };
@@ -739,7 +750,7 @@ export type Screen =
    * `does`: what each pick does to a card in place of Study's upgrade, or "letGo": which of those who owe you one goes,
    * the rack being full. `then`: work a case paid, not a day off; done, the case's other choices come.
    */
-  | { readonly screen: "study"; left: number; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly then?: Extract<Screen, { screen: "reward" }> }
+  | { readonly screen: "study"; left: number; readonly back?: true; readonly does?: DeckWork | "letGo"; readonly of?: readonly CardUid[]; readonly then?: Extract<Screen, { screen: "reward" }> }
   | { readonly screen: "over"; readonly result: "won" | "lost" };
 
 export type ScreenKind = Screen["screen"];

@@ -26,7 +26,7 @@ import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
 import type { OfferPlace } from "../mechanic.ts";
-import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOfferWeight, mechOffersRelic, settleRun } from "../mechanic.ts";
+import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOfferTier, mechOfferWeight, mechOffersRelic, settleRun } from "../mechanic.ts";
 import { dealFindOf, dealOnClose } from "./kit.ts";
 import { RACK, favorsOf, gainFavor } from "../engine/favors.ts";
 import { topTier, workable } from "./off-duty.ts";
@@ -110,9 +110,9 @@ export const foundTier = (game: Game): number => game.content.tuning.starterTier
 export function offerTier(game: Game, run: RunState, rarity: RewardRarity, roll: () => number): number {
   const eco = game.content.economy;
   const byAct = actTier(game, run, roll);
-  if (byAct !== null) return byAct;
+  if (byAct !== null) return mechOfferTier(game, run, byAct);
   const chance = rarity === "rare" ? 0 : eco.upgradedOfferByAct[Math.min(run.act, 3) - 1]!;
-  return foundTier(game) + (chance > 0 && roll() < chance ? 1 : 0);
+  return mechOfferTier(game, run, foundTier(game) + (chance > 0 && roll() < chance ? 1 : 0));
 }
 
 /** The act's tier under `Economy.offerTierByAct`, or one below it at the act's share, never below the found tier; null without it. */
@@ -130,7 +130,7 @@ function actTier(game: Game, run: RunState, roll: () => number): number | null {
  * or one below, as an offer's; else, or for a roll saved with no key, the found tier.
  */
 function prizeTier(game: Game, run: RunState, key: RngKey | undefined, i: number): number {
-  return (key === undefined ? null : actTier(game, run, () => rollBelow(run.seed, key, i, 10000))) ?? foundTier(game);
+  return mechOfferTier(game, run, (key === undefined ? null : actTier(game, run, () => rollBelow(run.seed, key, i, 10000))) ?? foundTier(game));
 }
 
 /** Whether this run may offer the card or relic at all (`Content.notOffered`: what a deal keeps out). */
@@ -420,9 +420,10 @@ export function closeCase(es: EncSim): void {
     if (grant.grant === "namedRelic" && !run.relics.includes(grant.relic)) giveRelic(es, grant.relic);
     if (grant.grant === "maxHp") raiseMostHealth(es, grant.amount);
     if (grant.grant === "piece") dealFindOf(es, { id: def.id, tier: def.tier, find: grant.find }, gainGold);
-    if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n });
+    if (grant.grant === "deck") bonus.push({ choice: "deck", does: grant.does, n: grant.n, ...(grant.held === true ? { of: enc.piles.hand.map((h) => h.uid) } : {}) });
     if (grant.grant === "favor") bonus.push({ choice: "favor", favor: grant.favor });
   });
+  if (way?.relic === true) for (const relic of rollRelics(run, rngKeys.bonus(enc.key, 0), relicPool(game, run, ["common"]), 1, 0)) giveRelic(es, relic);
   if (way?.owes !== undefined) bonus.push({ choice: "favor", favor: way.owes });
   const more = (of: "relics" | "picks"): number => enc.bonusRewards.reduce((n, g) => n + (g.grant === "more" && g.of === of ? g.n : 0), 0);
   const firstWon = run.closed.length === 0;
@@ -543,8 +544,8 @@ export function nextChoice(sim: Sim, screen: RewardScreen): void {
       return;
     }
     if (roll!.choice === "deck") {
-      if (workable(sim.game, sim.state.run, roll!.does).length === 0) continue;
-      sim.state.screen = { screen: "study", left: roll!.n, does: roll!.does, then: screen };
+      if (workable(sim.game, sim.state.run, roll!.does, roll!.of).length === 0) continue;
+      sim.state.screen = { screen: "study", left: roll!.n, does: roll!.does, ...(roll!.of === undefined ? {} : { of: roll!.of }), then: screen };
       return;
     }
     const choice = rollChoice(sim.game, sim.state.run, roll!);
