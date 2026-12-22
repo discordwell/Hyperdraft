@@ -229,6 +229,35 @@ describe('a match in the page', () => {
       await waitFor(() => expect(moves()).toEqual([name.toLowerCase()]));
     });
 
+    // Cats draws its own hand: a cat let go over the others, or on "Put back", was played (2026-12-22).
+    it('let go over a hand the board draws itself, or on the button that puts it back, it goes back', async () => {
+      await sit();
+      const card = screen.getByLabelText('Rock');
+      const own = document.createElement('div');
+      own.dataset.hand = '';
+      table().append(own);
+      for (const to of [() => own, () => screen.getByText('Put back')]) {
+        under(card);
+        point('pointerdown', card, 30, 300);
+        under(table());
+        point('pointermove', window, 300, 100);
+        under(to());
+        point('pointermove', window, 400, 300);
+        point('pointerup', window, 400, 300);
+        expect(card.dataset.held).toBeUndefined();
+      }
+      expect(moves()).toEqual([]);
+    });
+
+    it.each([[60, 'drag'], [160, undefined]])('a finger that goes %i aside and 40 up out of the hand: %s', async (aside, held) => {
+      await sit();
+      const card = screen.getByLabelText('Rock');
+      under(card);
+      point('pointerdown', card, 30, 300, 'touch');
+      point('pointermove', window, 30 + aside, 260, 'touch');
+      expect(card.dataset.held).toBe(held);
+    });
+
     it.each(['mouse', 'touch'])('lifted by one, it is played by a second on the table: %s', async (type) => {
       await sit();
       press(screen.getByLabelText('Rock'), type, 30, 300);
