@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
-import { takenUp } from "../../packages/sim/src/strongest.ts";
+import { flagsTakenUp } from "../../packages/sim/src/strongest.ts";
 import { LIMITS } from "../targets.ts";
 import type { JobChunk, Lack } from "../cmd/job.ts";
 import { fittedPolicy, jobWorkers, pairedDiff, seedBlocks, startBudget, wilson } from "./common.ts";
@@ -78,16 +78,15 @@ export function searchBeam(m: Manifest): number | null {
  * turns with the two probes (RUN_SEARCH). On the second game's T4 r4 build it wins 95 of 200 bare Hard runs where the
  * lane's driver wins 91 and the search rung at beam 60 wins 18 (HT-a). Where no module lists an act between fights and
  * none grows its rows, it plays every decision as its rung does. It searches at the beam the game states, else the
- * search's own. What a game was measured to be won more by goes after that (packages/sim/players/strongest.json);
- * `measured` false leaves it out.
+ * search's own. The flags a game was measured to be won more by go after that (packages/sim/players/strongest.json);
+ * `measured` false leaves them out.
  */
 export function measuringRung(m: Manifest, rungs: readonly Rung[] = rungsOf(m).rungs, measured = true): Rung | null {
   const r = rungs.find((x) => x.id === "reference") ?? rungs.find((x) => x.id === "search");
   if (r === undefined) return null;
   const beam = searchBeam(m);
   const bot = r.flags.indexOf("--bot");
-  const { flags: more, route } = measured ? takenUp(join(m.root, "yard"), m.id) : { flags: [], route: null };
-  const taken = [...more, ...(route === null ? [] : ["--route", route.name, "--route-numbers", route.numbers])];
+  const taken = measured ? flagsTakenUp(join(m.root, "yard"), m.id) : [];
   const flags = [...r.flags.map((f, i) => (i === bot + 1 && bot >= 0 ? "p4" : f)), ...(bot < 0 ? ["--bot", "p4"] : []), ...RUN_SEARCH, ...(beam === null ? [] : ["--beam", String(beam)]), ...taken];
   return { id: r.id, what: `${r.what}, a module's act between fights chosen by rollouts${beam === null ? "" : `, at beam ${beam}`}${taken.length === 0 ? "" : ", and what the game was won more by"} (${flags.join(" ")})`, flags, runSeconds: r.runSeconds * 10 };
 }

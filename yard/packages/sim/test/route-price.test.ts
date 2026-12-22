@@ -24,6 +24,10 @@ const withEconomy = (game: Game, over: Partial<Game["content"]["economy"]>): Gam
 const NO_HEAL = { healAfterCase: { regular: 0, hard: 0 } };
 const field = withEconomy(stubMap, NO_HEAL);
 
+const map = stubMap.content.map!;
+/** The map with its Rest stop a choice of a heal or better cards. */
+const either = withEconomy({ ...stubMap, content: { ...stubMap.content, map: { ...map, kinds: { ...map.kinds, rest: { ...map.kinds["rest"]!, does: { does: "either", of: ["rest", "study"] } } } } } }, NO_HEAL);
+
 /** The ways a player under the rule may choose among here. */
 function open(game: Game, state: GameState, numbers = HAND, route?: RouteName): string[] {
   let seen: string[] = [];
@@ -126,6 +130,11 @@ describe("between doors on a map", () => {
     expect(open(field, onMap(field, two, 80))).toEqual(["travel:1b"]);
   });
 
+  it("counts a stop that offers a choice once: of two doors one stop off, neither is the nearer", () => {
+    const same: Drawn = { "1a": ["rest", "2a"], "1b": ["shop", "2b"], "2a": ["elite", "3a"], "2b": ["elite", "3a"], "3a": ["rest", "end"] };
+    expect(open(either, onMap(either, same, 80))).toEqual(["travel:1a", "travel:1b"]);
+  });
+
   it("with no door that passes keeps off a way that must meet one, and at the last goes in where it must", () => {
     const forced: Drawn = { "1a": ["shop", "2a"], "1b": ["shop", "2b"], "2a": ["elite", "3a"], "2b": ["fight", "3a"], "3a": ["rest", "end"] };
     expect(open(field, onMap(field, forced, 45))).toEqual(["travel:1b"]);
@@ -139,6 +148,35 @@ describe("between doors on a map", () => {
     const back: Drawn = { "1a": ["elite", "2a", "2b"], "2a": ["fight", "3a"], "2b": ["shop", "3a"], "3a": ["rest", "4a", "4b"], "4a": ["elite", "5a"], "4b": ["shop", "5a"], "5a": ["rest", "end"] };
     expect(open(field, onMap(field, back, 80, ["1a"]))).toEqual(["travel:2b"]);
     expect(open(field, onMap(field, back, 80, ["1a", "2b", "3a"]))).toEqual(["travel:4a"]);
+  });
+
+  it("after a hard fight goes back by no other hard fight, though that way costs the least", () => {
+    // By 2a a hard fight and the rest: 5. By 2b two plain fights: 20.
+    const cheap = numbersOf(act(5, 10, 25));
+    const back: Drawn = { "1a": ["elite", "2a", "2b"], "2a": ["elite", "3a"], "2b": ["fight", "3b"], "3a": ["rest", "4a"], "3b": ["fight", "4a"], "4a": ["rest", "end"] };
+    expect(open(field, onMap(field, back, 80, ["1a"]), cheap)).toEqual(["travel:2b"]);
+  });
+
+  it("is hurt no more once it has stood on a stop that offers a rest among other things", () => {
+    // Past the stop the way on leads by a door that passes, or round it to the nearer rest.
+    const past: Drawn = { "1a": ["elite", "2a"], "2a": ["rest", "3a", "3b"], "3a": ["elite", "4a"], "3b": ["shop", "4a"], "4a": ["rest", "end"] };
+    for (const game of [field, either]) expect(open(game, onMap(game, past, 80, ["1a", "2a"]))).toEqual(["travel:3a"]);
+  });
+
+  it("counts no door behind a plain fight it would not live through, whatever comes back after it", () => {
+    // 10 health does not outlast a plain fight of 10, so the only door is no door and the rule keeps off it.
+    const some = withEconomy(stubMap, { healAfterCase: { regular: 80, hard: 80 } });
+    const behind: Drawn = { "1a": ["fight", "2a"], "1b": ["shop", "2b"], "2a": ["elite", "3a"], "2b": ["shop", "3a"], "3a": ["rest", "end"] };
+    expect(open(some, onMap(some, behind, 11))).toEqual(["travel:1a"]);
+    expect(open(some, onMap(some, behind, 10))).toEqual(["travel:1b"]);
+  });
+
+  it("chooses among the ways that are open to the player: one taken from it is none", () => {
+    const three: Drawn = { "1a": ["elite", "2a"], "1b": ["shop", "2b"], "1c": ["shop", "2c"], "2a": ["rest", "end"], "2b": ["elite", "3a"], "2c": ["shop", "3a"], "3a": ["rest", "end"] };
+    const obs = observe(field, onMap(field, three, 80));
+    expect(steerAt(field, obs, HAND)?.closed).toEqual(["travel:1b", "travel:1c"]);
+    const without = { ...obs, legal: obs.legal.filter((l) => l.key !== "travel:1a") };
+    expect(steerAt(field, without, HAND)?.closed).toEqual(["travel:1c"]);
   });
 
   it("takes a hidden stop for the mean of what it may be", () => {
@@ -157,9 +195,6 @@ describe("between doors on a map", () => {
 });
 
 describe("at a rest, on the routes that rest", () => {
-  // Its Rest stop a choice of a heal or better cards.
-  const map = stubMap.content.map!;
-  const either = withEconomy({ ...stubMap, content: { ...stubMap.content, map: { ...map, kinds: { ...map.kinds, rest: { ...map.kinds["rest"]!, does: { does: "either", of: ["rest", "study"] } } } } } }, NO_HEAL);
   const BOTH = ["offDuty:rest", "offDuty:study"];
 
   /** Standing on the rest at 1a, its choice not made yet. */
@@ -418,5 +453,10 @@ describe("--route priced", () => {
     expect(read()).toEqual(read());
     const row = playMeasuredRun(stubMap, 5, makeBot(stubMap, spec), newStats(), { ...RUN_DEFAULTS, difficulty: "hard" });
     expect(read()[0]).toMatchObject({ result: row.result, hpCurve: row.hpCurve });
+  });
+
+  it("leaves what is read of the player under it to be read", () => {
+    const spec = { bot: "greedy" as const, watch: { width: 5, margin: 1 }, priced: { route: "priced" as const, numbers: HAND } };
+    expect(playMeasuredRun(stubMap, 5, makeBot(stubMap, spec), newStats(), { ...RUN_DEFAULTS, difficulty: "hard" }).watch).toBeDefined();
   });
 });

@@ -53,13 +53,13 @@
       ]
     },
     "pelagic": {
-      "player": "strongest --bot t2 --max-steps 5000 --route priced-rests",
+      "player": "strongest --bot t2 --max-steps 5000",
       "build": "be1e8bb2e137dc7708fc48069d397fcd8b34e634",
       "wins": {"won": 32, "of": 40},
-      "route": {"name": "priced-rests", "numbers": "route/pelagic.json"},
       "tried": [
-        {"laid": "--route priced-rests", "on": "strongest --bot t2 --max-steps 5000", "build": "be1e8bb2e137dc7708fc48069d397fcd8b34e634", "pairs": 40, "own": 22, "with": 32, "points": 25.0, "interval": [9.7, 40.3], "p": 0.006},
-        {"laid": "--route priced-rests", "on": "strongest --bot t2 --max-steps 5000", "build": "da4a68b1582d444e438b6467cc86811ee047efe7", "pairs": 28, "own": 6, "with": 11, "points": 17.9, "interval": [0.2, 35.5], "p": 0.125}
+        {"laid": "--route priced-rests", "on": "strongest --bot t2 --max-steps 5000", "build": "be1e8bb2e137dc7708fc48069d397fcd8b34e634", "pairs": 40, "own": 22, "with": 32, "points": 25.0, "interval": [9.7, 40.3], "p": 0.006, "numbers": "route/pelagic.json"},
+        {"laid": "--route priced-rests", "on": "strongest --bot t2 --max-steps 5000", "build": "da4a68b1582d444e438b6467cc86811ee047efe7", "pairs": 28, "own": 6, "with": 11, "points": 17.9, "interval": [0.2, 35.5], "p": 0.125, "numbers": "route/pelagic.json"},
+        {"laid": "--route priced-rests", "on": "strongest", "build": "6ba2c6e96b4c93a632d3b837f55e90563bcc0c0c", "pairs": 12, "own": 12, "with": 11, "points": -8.3, "interval": [-24.7, 8.0], "p": 1, "numbers": "route/pelagic.json"}
       ]
     }
   }

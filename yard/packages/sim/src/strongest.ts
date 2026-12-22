@@ -1,15 +1,23 @@
-// The strongest player measured for each game, on Hard: players/strongest.json. The ladder's measuring player
-// (harness/jobs/ladder.ts) and "strongest" of bin/play-build.ts take up from it what a game was won more by: flags of the
-// sim, such as a deeper search in a boss's fight, and a route (route-price.ts).
+// The strongest player measured for each game, on Hard: players/strongest.json, and what "strongest" takes up from it.
 //
-// Something is taken up only where it was measured against the player without it on the same seeds and won more, with the
-// 95% interval of the difference above 0 and the sign test under 0.05. What was tried and not taken up is kept too, so
-// nobody plays it again unknowing. A route's numbers are the player's own (bin/route-numbers.ts), in players/route/.
-// To measure a game again: play both arms with bin/play-build.ts, then write the entry.
+// A thing is taken up only where it was measured against the player without it on the same seeds and won more, with the
+// 95% interval of the difference above 0 and the sign test under 0.05. Two kinds of thing:
+//
+// - Flags of the sim, such as a deeper search in a boss's fight. The ladder's measuring player (harness/jobs/ladder.ts)
+//   and "strongest" of bin/play-build.ts take them up on every build of the game whose sim knows them.
+// - A route (route-price.ts). It plays by what fights cost on one build, and what it won there says little of the next: on
+//   one game it won 32 of 40 where the player's own way won 22, and on another build of that game, whose fights cost far
+//   more than its numbers say, it took a hurt player into a hard fight. So bin/play-build.ts lays it only on the player
+//   and the build of a trial it won, and the ladder, which measures a build nobody has tried yet, never does.
+//
+// What was tried and not taken up is kept too, so nobody plays it again unknowing. A route's numbers are the player's own
+// (bin/route-numbers.ts), in players/route/. To measure a game again: play both arms with bin/play-build.ts, then write
+// the trial.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { RouteName } from "./route-price.ts";
+import { isRoute } from "./route-price.ts";
 
 /** Runs won of runs played. */
 export type Wins = { readonly won: number; readonly of: number };
@@ -17,7 +25,7 @@ export type Wins = { readonly won: number; readonly of: number };
 /** One trial: `laid` on the player `on` and played against it, on the seeds both ended. */
 export type Tried = {
   readonly laid: string;
-  /** As bin/play-build.ts takes it after --player. */
+  /** The player, as its rows name it (kit-row.ts). */
   readonly on: string;
   readonly build: string;
   readonly pairs: number;
@@ -28,6 +36,8 @@ export type Tried = {
   readonly points: number;
   readonly interval: readonly [number, number];
   readonly p: number;
+  /** For a route, the file of the numbers it was played by, in players/; one that was not taken up need not be kept. */
+  readonly numbers?: string;
 };
 
 export type Strongest = {
@@ -37,8 +47,6 @@ export type Strongest = {
   readonly wins: Wins;
   /** Flags taken up: they go after the measuring player's own. */
   readonly flags?: string;
-  /** The route taken up, and the file of its numbers in players/. */
-  readonly route?: { readonly name: RouteName; readonly numbers: string };
   readonly tried?: readonly Tried[];
 };
 
@@ -51,13 +59,17 @@ export function strongestOf(yard: string, game: string): Strongest | null {
   return (JSON.parse(readFileSync(file, "utf8")) as { readonly games: Readonly<Record<string, Strongest>> }).games[game] ?? null;
 }
 
-/** What the game's measuring player takes up: flags to go after its own, and a route, its numbers' file by its path from `yard`. */
-export type TakenUp = { readonly flags: readonly string[]; readonly route: { readonly name: RouteName; readonly numbers: string } | null };
+/** Whether a trial showed that the player wins more with what was laid on it. */
+export const wonMore = (t: Tried): boolean => t.interval[0] > 0 && t.p < 0.05;
 
-export function takenUp(yard: string, game: string): TakenUp {
-  const s = strongestOf(yard, game);
-  return {
-    flags: s?.flags?.split(" ") ?? [],
-    route: s?.route === undefined ? null : { name: s.route.name, numbers: `${PLAYERS}/${s.route.numbers}` },
-  };
+/** The flags the game's measuring player takes up, to go after its own. */
+export const flagsTakenUp = (yard: string, game: string): readonly string[] => strongestOf(yard, game)?.flags?.split(" ") ?? [];
+
+/** The route a player goes by on a build, on Hard, and the file of its numbers: where a trial of just that was won. Null: its own way. */
+export function routeTakenUp(yard: string, game: string, at: { readonly player: string; readonly build: string }): { readonly name: RouteName; readonly numbers: string } | null {
+  for (const t of strongestOf(yard, game)?.tried ?? []) {
+    const name = t.laid.replace(/^--route /, "");
+    if (isRoute(name) && t.numbers !== undefined && t.on === at.player && t.build === at.build && wonMore(t)) return { name, numbers: join(yard, PLAYERS, t.numbers) };
+  }
+  return null;
 }

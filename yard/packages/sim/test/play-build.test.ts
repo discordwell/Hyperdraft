@@ -123,6 +123,12 @@ describe("play-build", () => {
     const sim = (JSON.parse(readFileSync(join(dir, "sim-priced.json"), "utf8")) as { rows: { fightHp: number[] }[] }).rows;
     expect(rows.map((r) => r.fights.map((f) => f.hpOut))).toEqual(sim.map((r) => r.fightHp));
     expect(play("none.jsonl", ...random, "--route", "priced").said).toContain("--route-numbers FILE");
+    writeFileSync(join(dir, "empty.jsonl"), "");
+    for (const [file, why] of [["empty.jsonl", "no runs"], ["no-such.jsonl", "there is no file"]] as const) {
+      const r = spawnSync(process.execPath, ["packages/sim/bin/route-numbers.ts", join(dir, file), "--out", join(dir, "nothing.json")], { cwd: YARD, encoding: "utf8" });
+      expect([r.status, r.stderr.trim().split("\n")]).toEqual([1, [expect.stringContaining(why)]]);
+      expect(existsSync(join(dir, "nothing.json"))).toBe(false);
+    }
     const others = join(dir, "others.json");
     writeFileSync(others, readFileSync(numbers, "utf8").replace('"stub-map"', '"another"'));
     expect(play("none.jsonl", ...random, "--route", "priced", "--route-numbers", others).said).toContain("numbers are another's");
@@ -151,26 +157,40 @@ describe("play-build", () => {
     expect(chose(habits)).not.toEqual(chose(strongest));
   }, 120_000);
 
-  it("has the strongest player take up what it was measured to win more by, once, on a build that measures by it too, and nobody else", () => {
+  it("has the strongest player take up what it was measured to win more by, and nobody else: flags where the build's sim takes them, a route on the build and the difficulty of its trial", () => {
     const { yard, git } = aBuild("routed");
+    const commit = (what: string): string => (git("commit", "-qam", what), git("rev-parse", "HEAD").trim());
+    // A build from before the sim had the flag, and one with it.
+    const cli = join(yard, "packages/sim/src/cli.ts");
+    const now = readFileSync(cli, "utf8");
+    writeFileSync(cli, now.replace('case "--boss-c3":', 'case "--not-yet":'));
+    const old = commit("before the flag");
+    writeFileSync(cli, now);
+    const build = commit("with the flag");
     const numbers = join(yard, "packages/sim/players/route/stub-map.json");
     mkdirSync(join(numbers, ".."), { recursive: true });
     const act = { hard: 30, plain: 6, boss: 20, from: { hard: 50, plain: 50, boss: 50 } };
-    writeFileSync(numbers, JSON.stringify({ v: 1, game: "stub-map", commit: "abc", player: "strongest", difficulty: "hard", runs: 50, reserve: 0.25, acts: { 1: act, 2: act, 3: act } }));
-    const file = join(yard, "packages/sim/players/strongest.json");
-    const all = JSON.parse(readFileSync(file, "utf8")) as { games: Record<string, unknown> };
-    writeFileSync(file, JSON.stringify({ ...all, games: { ...all.games, "stub-map": { player: "strongest", flags: "--bot t2 --boss-c3 2,1,1", route: { name: "priced-rests", numbers: "route/stub-map.json" }, build: "abc", wins: { won: 1, of: 2 } } } }));
-    git("commit", "-qam", "both are taken up");
-    const mine = ["--commit", "HEAD", "--runs", "4", "--player"];
-    const [its, asked, own, habits] = ([["strongest"], ["strongest --bot t2 --boss-c3 2,1,1", "--route", "priced-rests", "--route-numbers", numbers], ["strongest --bot p4", "--route", "own"], ["habits"]] as const).map((flags, i) => {
-      const r = playIn(yard, `routed-${i}.jsonl`, [...mine, ...flags]);
+    writeFileSync(numbers, JSON.stringify({ v: 1, game: "stub-map", commit: build, player: "strongest", difficulty: "hard", runs: 50, reserve: 0.25, acts: { 1: act, 2: act, 3: act } }));
+    const flags = "--bot t2 --boss-c3 2,1,1";
+    const trial = { laid: "--route priced-rests", on: `strongest ${flags}`, build, pairs: 40, own: 22, with: 32, points: 25, interval: [9.7, 40.3], p: 0.006, numbers: "route/stub-map.json" };
+    writeFileSync(join(yard, "packages/sim/players/strongest.json"), JSON.stringify({ games: { "stub-map": { player: "strongest", flags, build, wins: { won: 1, of: 2 }, tried: [trial] } } }));
+    const played = (name: string, ...more: string[]) => {
+      const r = playIn(yard, `routed-${name}.jsonl`, ["--runs", "4", ...more]);
       expect(r).toMatchObject({ code: 0 });
-      return same(rowsOf(`routed-${i}.jsonl`));
-    });
-    expect(its).toEqual(asked);
-    expect(its!.every((r) => r.plays.split("--route ").length === 2)).toBe(true);
-    expect(its!.map((r) => r.fights)).not.toEqual(own!.map((r) => r.fights));
-    expect([...own!, ...habits!].filter((r) => /--route|boss-c3/.test(`${r.player} ${r.plays}`))).toEqual([]);
+      return { said: r.said, rows: same(rowsOf(`routed-${name}.jsonl`)) };
+    };
+    const its = played("its", "--commit", build, "--player", "strongest");
+    expect(its.said).toContain("goes by the route priced-rests");
+    expect(its.rows).toEqual(played("asked", "--commit", build, "--player", `strongest ${flags}`, "--route", "priced-rests", "--route-numbers", numbers).rows);
+    const laid = (rows: readonly KitRow[]) => [...new Set(rows.map((r) => `${r.player} | ${r.plays}`.match(/--route \S+|--boss-c3/g)?.join(" ") ?? "none"))];
+    expect(laid(its.rows)).toEqual(["--boss-c3 --route priced-rests --boss-c3 --route priced-rests"]);
+    const own = played("own", "--commit", build, "--player", "strongest --bot p4", "--route", "own");
+    expect(own.rows.map((r) => r.fights)).not.toEqual(its.rows.map((r) => r.fights));
+    expect([laid(own.rows), laid(played("habits", "--commit", build, "--player", "habits").rows)]).toEqual([["none"], ["none"]]);
+    expect(laid(played("regular", "--commit", build, "--player", "strongest", "--regular").rows)).toEqual(["--boss-c3 --boss-c3"]);
+    const before = played("old", "--commit", old, "--player", "strongest");
+    expect(before.said).toContain(`its sim does not take ${flags}`);
+    expect([laid(before.rows), before.rows.map((r) => r.player)]).toEqual([["none"], Array(4).fill("strongest")]);
   }, 180_000);
 
   it("plays a commit as it was committed, whatever the tree holds now", () => {

@@ -10,8 +10,9 @@
 //                      strongest with the kit's whole set of habits. blind: a first run, that plays the hand as it lies
 //                      (src/blind.ts) and has the habits between fights. Or flags of the build's sim ("--bot t2 --beam 12").
 //                      A name takes more flags after it: "strongest --omit jab". What strongest was measured to win more runs
-//                      of the game by (players/strongest.json) is laid on it on every build, and rows name it: a route, and
-//                      flags unless the player names a --bot of its own. "strongest --bot p4" --route own has neither
+//                      of the game by (players/strongest.json) is laid on it, and rows name it: flags, on every build whose
+//                      sim takes them, unless the player names a --bot of its own; a route, on Hard, for just the player and
+//                      the build it was measured on. A line says so. "strongest --bot p4" --route own has neither
 //   --habits NAME      lay these habits on the player (src/habits.ts)
 //   --cards FILE       tell the player what each card is worth (src/known-cards.ts); rows name FILE by a hash of what it holds
 //   --route NAME --route-numbers FILE   lay a route by the price of its fights on the player: priced, rests or priced-rests
@@ -54,7 +55,7 @@ import { KIT, kitHash, layKit } from "../src/kit.ts";
 import { mendBuild } from "../src/kit-mend.ts";
 import { ROUTES, isRoute, readRouteNumbers } from "../src/route-price.ts";
 import { SEED_POOLS, seedsOf } from "../src/seeds.ts";
-import { takenUp } from "../src/strongest.ts";
+import { flagsTakenUp, routeTakenUp } from "../src/strongest.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -187,35 +188,53 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
 /** The player's own way, where the strongest player would go by a route. */
 const OWN_WAY = "own";
 
-function askOf(a: Args, game: string, pack: Ask["pack"], player: string): Ask {
+type Asked = { readonly game: string; readonly build: Build; readonly pack: Ask["pack"]; readonly player: string; readonly starts: readonly Pick<Start, "difficulty">[] };
+
+async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Promise<Ask> {
   const asked = text(a, "route");
   if (asked !== undefined && asked !== OWN_WAY && !isRoute(asked)) throw new Say(`--route takes ${[...Object.keys(ROUTES), OWN_WAY].join(", ")}; a route of the sim's own goes with the player: --player "strongest --route ${asked}"`);
   const words = player.trim().split(/\s+/);
-  // What was measured is the strongest player's; one with a person's habits chooses by those.
-  const taken = words[0] === "strongest" && a["habits"] === undefined ? takenUp(YARD, game) : { flags: [], route: null };
-  const its = asked === undefined && a["route-numbers"] === undefined && !words.includes("--route") ? taken.route : null;
-  const who = taken.flags.length === 0 || words.includes("--bot") ? player : [words[0], ...taken.flags, ...words.slice(1)].join(" ");
-  const route = asked === OWN_WAY ? undefined : (asked ?? its?.name);
-  const numbers = text(a, "route-numbers") ?? (its === null ? undefined : join(YARD, its.numbers));
+  const numbers = text(a, "route-numbers");
   const cards = text(a, "cards");
-  if (numbers !== undefined && route === undefined) throw new Say("--route-numbers goes with --route: without it the player does not read them");
+  if (numbers !== undefined && (asked === undefined || asked === OWN_WAY)) throw new Say("--route-numbers goes with --route: without it the player does not read them");
   if (numbers !== undefined && statSync(numbers, { throwIfNoEntry: false })?.isFile() !== true) throw new Say(`there is no file ${numbers}`);
   if (cards !== undefined && statSync(cards, { throwIfNoEntry: false })?.isFile() !== true) throw new Say(`there is no file ${cards}`);
   const laid: Laid = {
     ...(cards === undefined ? {} : { cards: resolve(cards) }),
     ...(a["habits"] === undefined ? {} : { habits: text(a, "habits")! }),
-    ...(route === undefined ? {} : { route }),
+    ...(asked === undefined || asked === OWN_WAY ? {} : { route: asked }),
     ...(numbers === undefined ? {} : { routeNumbers: resolve(numbers) }),
     ...(a["draft"] === undefined ? {} : { draft: text(a, "draft")! }),
   };
-  return { game, pack, player: who, laid };
+  // What was measured is the strongest player's; one with a person's habits chooses by those.
+  if (words[0] !== "strongest" || a["habits"] !== undefined) return { game, pack, player, laid };
+  const more = words.includes("--bot") ? [] : await flagsHere(game, build);
+  const who = more.length === 0 ? player : [words[0], ...more, ...words.slice(1)].join(" ");
+  // Every trial was on Hard, and a fight there costs what it costs there.
+  const route = asked === undefined && starts.every((s) => s.difficulty === "hard") ? routeTakenUp(YARD, game, { player: nameOf({ player: who, laid }), build: build.commit }) : null;
+  if (route === null) return { game, pack, player: who, laid };
+  console.error(`${game} ${build.commit.slice(0, 9)}: ${who} goes by the route ${route.name}, by which it was measured to win more on this build (--route own: its own way)`);
+  return { game, pack, player: who, laid: { ...laid, route: route.name, routeNumbers: route.numbers } };
 }
 
-/** The numbers a route plays by are the player's own on this build: another game's are refused, another build's said. */
-function checkNumbers(file: string, game: string, commit: string): void {
+/** The flags the game's strongest player takes up; none on a build whose sim does not take them. */
+async function flagsHere(game: string, build: Build): Promise<readonly string[]> {
+  const flags = flagsTakenUp(YARD, game);
+  if (flags.length === 0) return flags;
+  // The build's own sim is asked. One that does not load here is left to its workers, which say why.
+  const its = (await import(pathToFileURL(join(build.kit, "kit-play.ts")).href).catch(() => null)) as { knows(game: string, flags: readonly string[]): boolean } | null;
+  if (its === null || its.knows(game, flags)) return flags;
+  console.error(`${game} ${build.commit.slice(0, 9)}: its sim does not take ${flags.join(" ")}, by which the strongest player was measured to win more: it plays without`);
+  return [];
+}
+
+/** The numbers a route plays by are the player's own on this build: another game's are refused, another build's or difficulty's said. */
+function checkNumbers(file: string, game: string, commit: string, starts: readonly Pick<Start, "difficulty">[]): void {
   const n = readRouteNumbers(readFileSync(file, "utf8"));
   if (n.game !== game) throw new Say(`the route's numbers are ${n.game}'s, and the game is ${game}`);
   if (n.commit !== commit) console.error(`the route's numbers were read on build ${n.commit.slice(0, 9)}, and this is ${commit.slice(0, 9)}`);
+  const other = starts.find((s) => s.difficulty !== n.difficulty);
+  if (other !== undefined) console.error(`the route's numbers were read on ${n.difficulty}, and there are runs on ${other.difficulty} here`);
 }
 
 const percent = (x: number): string => `${Math.round(x)}%`;
@@ -250,10 +269,10 @@ async function play(a: Args): Promise<void> {
   const out = resolve(file);
   const build = buildOf(a, game);
   const pack = packOf(build.yard, game);
-  const ask = askOf(a, game, pack, player);
-  const name = nameOf(ask);
-  if (ask.laid.routeNumbers !== undefined) checkNumbers(ask.laid.routeNumbers, game, build.commit);
   const starts = await startsOf(a, game, build, pack);
+  const ask = await askOf(a, { game, build, pack, player, starts });
+  const name = nameOf(ask);
+  if (ask.laid.routeNumbers !== undefined) checkNumbers(ask.laid.routeNumbers, game, build.commit, starts);
   const kit = kitHash();
   mkdirSync(dirname(out), { recursive: true });
   const held = holdFile(out);
@@ -339,12 +358,13 @@ async function check(a: Args): Promise<void> {
           lacks++;
           lines.push(`LACKS IT: ${why.split("\n")[0]!.trim()}`);
         };
+        const starts: Start[] = [{ seed: seedsOf("dev", 1)[0]!, difficulty: "hard", salt: 0 }];
         try {
           await playAll({
             yard: build.yard,
             kit: build.kit,
-            ask: askOf({}, game, pack, player),
-            starts: [{ seed: seedsOf("dev", 1)[0]!, difficulty: "hard", salt: 0 }],
+            ask: await askOf({}, { game, build, pack, player, starts }),
+            starts,
             workers: 1,
             limitMs: 10 * 60_000,
             cut: { ms: SHORT_MS },

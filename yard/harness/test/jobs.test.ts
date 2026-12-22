@@ -201,7 +201,7 @@ describe("the ladder (A5, F2)", () => {
     expect(() => measuringRung(m)).toThrow(/yard\/games\/toy\/players\/search\.json must be \{ "beam": N \}/);
   });
 
-  it("measures by what its strongest player was measured to win more by, and as before elsewhere", async () => {
+  it("measures by the flags its strongest player was measured to win more by, and as before elsewhere", async () => {
     const { measuringRung } = await import("../jobs/ladder.ts");
     const root = join(tmp, "measured");
     const players = join(root, "yard/packages/sim/players");
@@ -212,8 +212,8 @@ describe("the ladder (A5, F2)", () => {
     const write = (toy: object) => writeFileSync(join(players, "strongest.json"), JSON.stringify({ games: { toy } }));
     write(entry);
     expect(flags()).toEqual(own);
-    write({ ...entry, flags: "--bot t2 --boss-c3 4,6,4", route: { name: "rests", numbers: "route/toy.json" } });
-    expect(flags()).toEqual([...own, "--bot", "t2", "--boss-c3", "4,6,4", "--route", "rests", "--route-numbers", "packages/sim/players/route/toy.json"]);
+    write({ ...entry, flags: "--bot t2 --boss-c3 4,6,4" });
+    expect(flags()).toEqual([...own, "--bot", "t2", "--boss-c3", "4,6,4"]);
     expect(flags("toy", false)).toEqual(own);
     expect(flags("another")).not.toContain("--boss-c3");
   });

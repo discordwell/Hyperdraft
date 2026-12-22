@@ -11,10 +11,11 @@
 // cost, so read its numbers from the same player with `--habits full`, which takes them. The reserve is the share of full
 // health the route keeps in hand (0.25 unless said).
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { readRows } from "../src/kit-row.ts";
 import { mix, unit } from "../src/model.ts";
+import type { RouteNumbers } from "../src/route-price.ts";
 import { actNumbers, fightsOf, routeNumbers } from "../src/route-price.ts";
 
 const { values, positionals: files } = parseArgs({ options: { out: { type: "string" }, reserve: { type: "string" } }, allowPositionals: true });
@@ -24,9 +25,25 @@ if (values.out === undefined || files.length === 0 || (reserve !== undefined && 
   process.exit(2);
 }
 
+const missing = files.find((f) => statSync(f, { throwIfNoEntry: false })?.isFile() !== true);
+if (missing !== undefined) refuse(`there is no file ${missing}`);
 const rows = files.flatMap((f) => readRows(readFileSync(f, "utf8")));
-const numbers = routeNumbers(rows, reserve);
+const numbers = read();
 writeFileSync(values.out, `${JSON.stringify(numbers, null, 1)}\n`);
+
+/** The numbers, or what is wrong with the rows, in a line. */
+function read(): RouteNumbers {
+  try {
+    return routeNumbers(rows, reserve);
+  } catch (e) {
+    return refuse(e instanceof Error ? e.message : String(e));
+  }
+}
+
+function refuse(why: string): never {
+  console.error(why);
+  process.exit(1);
+}
 
 /** Each number's 95% interval, by drawing as many runs from the runs again and again, the same way every time. */
 const DRAWS = 400;

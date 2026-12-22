@@ -197,7 +197,7 @@ function parse(game: string, flags: readonly string[]): ReturnType<typeof cli.pa
  * The flags of the build's strongest player: the one it measures its own content by (harness/jobs/ladder.ts
  * `measuringRung`). A build from before it had one gets the same player as far as it knows the flags: the lookahead
  * player, on the game's own card table where it has one, else on the prior one. What a game was measured to be won more by
- * is the command's to lay (bin/play-build.ts), the same on every build: a build is asked for its player without it.
+ * is the command's to lay (bin/play-build.ts): a build is asked for its player without it.
  */
 async function strongestFlags(game: string): Promise<readonly string[]> {
   const ladder = join(YARD, "harness/jobs/ladder.ts");
@@ -214,7 +214,8 @@ async function strongestFlags(game: string): Promise<readonly string[]> {
   return [...start, ...rest.filter((f) => knows(game, f)).flat()];
 }
 
-function knows(game: string, flags: readonly string[]): boolean {
+/** Whether the build's sim takes these flags of a player. */
+export function knows(game: string, flags: readonly string[]): boolean {
   try {
     parse(game, flags);
     return true;
