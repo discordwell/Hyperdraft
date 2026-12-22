@@ -112,7 +112,7 @@ export class RunRecord {
 
     if (screen.view === "fence") {
       const onSale = [...screen.cards, ...(screen.secondShelf ?? [])].filter((c) => !c.sold).map((c) => c.card.card as string);
-      if (action.t === "buyCard") {
+      if (action.t === "buyCard" || action.t === "tradeCard") {
         this.cards.push({ act, from: "shop", offered: onSale, took: action.card });
         this.shop = null;
       } else if (action.t === "leaveFence") {
@@ -164,7 +164,10 @@ export class RunRecord {
       const open = ({ action: a }: (typeof acts)[number]): boolean => hubOf(a.id)?.leave !== undefined || hubOf(a.id)?.trap?.(game, a.payload) === true;
       // A choice the game waits on: nothing but the module's acts can be done, and there is more than one.
       const waits = acts.length > 1 && acts.length === obs.legal.length;
-      if (waits || acts.some(open)) listed.push(...acts.filter((l) => !wayOut(l.key)).map((l) => ({ id: `${l.action.id}:${l.action.payload}`, name: shown.get(l.key)?.name ?? l.action.payload })));
+      // An act that alone may be left (`HubOffer.leave`) is listed without its module's others, which are only to be taken.
+      const alone = (l: (typeof acts)[number]): boolean => shown.get(l.key)?.leave !== undefined;
+      const all = waits || acts.some((l) => open(l) && !alone(l));
+      listed.push(...acts.filter((l) => (all ? !wayOut(l.key) : alone(l))).map((l) => ({ id: `${l.action.id}:${l.action.payload}`, name: shown.get(l.key)?.name ?? l.action.payload })));
     }
     if (listed.length === 0) return;
     let g = this.gifts.at(-1);

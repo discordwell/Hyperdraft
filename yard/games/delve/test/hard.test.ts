@@ -14,6 +14,7 @@ import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
 import { SPEAR } from "../mechanics/course/foes/watch.ts";
+import { SHOCK } from "../mechanics/course/foes/eel.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../mechanics/course/kinds.ts";
 import { allOps } from "../mechanics/course/ops/counts.ts";
@@ -41,6 +42,10 @@ const foesOf = (c: CaseDef): EnemyDef[] => [...c.enemies, ...c.waves.flatMap((w)
  * is never more than its move says has an empty row.
  */
 const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise: number, on: Difficulty) => number>>>> = {
+  // One more blow for each noise of the Work, four at most.
+  bear: { Swipe: (n, rise) => 4 * (n + rise) },
+  // Two harder for each ore it has dug, one a turn over the six turns.
+  noonman: { Strike: (n, rise) => n + rise + 12, "Two Blows": (n, rise) => 2 * (n + rise + 12) },
   // One hit, for each block of the caves' five.
   eel: { Shock: (n, rise) => 5 * n + rise },
   // One more blow for each card over or under his number, three at most.
@@ -104,9 +109,12 @@ function blows(e: EnemyDef, difficulty: Difficulty): Blow[] {
 }
 
 describe("Hard's foes", () => {
-  it("are Regular's or stronger: no move hits for less, none has less health", () => {
+  // 2026-12-22, as asked: a few points off the Shield-bearer's hits and the Menders', on Hard alone.
+  const SOFTER = ["delve_bearer", "delve_tender", "delve_tender2"];
+  it("are Regular's or stronger: none has less health, and no move hits for less but the Shield-bearer's and the Menders'", () => {
     for (const e of ENEMIES) {
       expect(enemyMaxHp(game, run("hard"), e), e.name).toBeGreaterThanOrEqual(enemyMaxHp(game, run("regular"), e));
+      if (SOFTER.includes(e.id)) continue;
       const [hard, regular] = [movesOf(e, "hard"), movesOf(e, "regular")];
       regular.forEach((r, i) => {
         const [h, move] = [hard[i]!, `${e.name}: ${e.pattern.actions[i]!.name}`];
@@ -134,6 +142,16 @@ describe("Hard's foes", () => {
       expect(e.hardBaseHp, e.name).toBeUndefined();
     }
   });
+});
+
+// Regression (2026-12-22): Hard's growth of a foe's hits also grew the number its rule holds. The Eel's Shock hit for 8 a
+// block where its line and the page said 6, and the Miner's page gave his Pick 14 where he strikes for 18.
+it("a move whose number is its foe's rule's says that number on Hard, whatever the foe's other hits gain", () => {
+  const says = (key: string, move: string): readonly number[] => {
+    const e = game.content.enemies[`delve_${key}` as never] as EnemyDef;
+    return [...new Set(movesOf(e, "hard")[e.pattern.actions.findIndex((x) => x.name === move)])];
+  };
+  expect([says("eel", "Shock"), says("household", "Pick"), says("thief", "Snatch")]).toEqual([[SHOCK[1]], [MINERS_PICK.from[1]], [THIEF.snatch[1]]]);
 });
 
 it("every foe whose blow is counted has it here at its worst", () => {

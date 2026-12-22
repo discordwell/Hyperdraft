@@ -14,8 +14,10 @@ import { Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
 import type { AnswerView, ChoiceView, LineView } from "./view.ts";
 
-const GLYPH: Readonly<Record<LineView["icon"], string>> = { gold: "gold", health: "health", most: "health", lantern: "lantern", dark: "lantern-out", card: "deck", relic: "relic", soot: "junk", burn: "grit", better: "upgrade", sail: "map", foe: "bleeding", wings: "draw" };
-const keyOf = (answer: string, card?: number): string => `mech:wick:${answer}${card === undefined ? "" : `:${card}`}`;
+export const GLYPH: Readonly<Record<LineView["icon"], string>> = { gold: "gold", health: "health", most: "health", lantern: "lantern", dark: "lantern-out", card: "deck", relic: "relic", soot: "junk", burn: "grit", better: "upgrade", sail: "map", foe: "bleeding", wings: "draw" };
+export const answerKey = (answer: string, card?: number): string => `mech:wick:${answer}${card === undefined ? "" : `:${card}`}`;
+/** What an answer is called: one thing to carry away is named by what it is. */
+export const nameOfAnswer = (answer: AnswerView): string => { const found = answer.lines.length === 1 ? answer.lines[0]!.relic : undefined; return found === undefined ? answer.says : `Take ${found.name}`; };
 
 export function Dark(props: { readonly box: DesignBox; readonly act: number; readonly choice: ChoiceView; readonly deck: readonly CardView[] }) {
   const { choice } = props;
@@ -31,7 +33,7 @@ export function Dark(props: { readonly box: DesignBox; readonly act: number; rea
           <h2 className="display" style={{ margin: 0, fontSize: 50, lineHeight: 1.05, textShadow: shadowText }}>{choice.name}</h2>
           <p style={{ margin: "0 0 16px", fontSize: 23, lineHeight: 1.4, color: "var(--pale)", textShadow: shadowText }}>{choice.lines.map(l => <span key={l} style={{ display: "block" }}>{l}</span>)}</p>
           {choice.answers.map(a => <AnswerRow key={a.id} answer={a} ask={() => setAsking(a.id)} />)}
-          {none && <ActionButton actionKey={keyOf("on")} className="road-answer" moveOn="on"><strong style={{ fontSize: 23 }}>Sail on</strong></ActionButton>}
+          {none && <ActionButton actionKey={answerKey("on")} className="road-answer" moveOn="on"><strong style={{ fontSize: 23 }}>Sail on</strong></ActionButton>}
         </div>
       )}
     </Place>
@@ -41,9 +43,8 @@ export function Dark(props: { readonly box: DesignBox; readonly act: number; rea
 function AnswerRow({ answer, ask }: { readonly answer: AnswerView; readonly ask: () => void }) {
   const card = answer.lines.find(l => l.card !== undefined)?.card;
   const relic = answer.lines.find(l => l.relic !== undefined)?.relic;
-  /** One thing to carry away is named by what it is. */
   const found = answer.lines.length === 1 ? relic : undefined;
-  const says = found === undefined ? answer.says : `Take ${found.name}`;
+  const says = nameOfAnswer(answer);
   const tip = useTip({ title: says, line: "", extra: card === undefined ? undefined : { key: `${card.card}${card.upgraded}`, node: <Card face={faceOf(card, 0)} w={200} h={280} zone="shown" /> } });
   const body = <span style={{ display: "grid", gridTemplateColumns: card !== undefined ? "1fr 146px" : relic !== undefined ? "1fr 92px" : "1fr", gap: 16, alignItems: "center" }}>
     <span style={{ display: "grid", gap: 6 }}>
@@ -55,7 +56,7 @@ function AnswerRow({ answer, ask }: { readonly answer: AnswerView; readonly ask:
     {card !== undefined && <span style={{ pointerEvents: "none", margin: "-4px 0" }}><Card face={faceOf(card, 0)} w={146} h={204} zone="shown" /></span>}
   </span>;
   if (answer.burns !== null && answer.not === null) return <button type="button" {...tip} className="road-answer" data-control={`ask-${answer.id}`} onClick={ask}>{body}</button>;
-  return <ActionButton actionKey={answer.not === null ? keyOf(answer.id) : null} className="road-answer" control={`answer-${answer.id}`} tip={tip} moveOn="answer">{body}</ActionButton>;
+  return <ActionButton actionKey={answer.not === null ? answerKey(answer.id) : null} className="road-answer" control={`answer-${answer.id}`} tip={tip} moveOn="answer">{body}</ActionButton>;
 }
 
 function Line({ line }: { readonly line: LineView }) {
@@ -71,7 +72,7 @@ function Line({ line }: { readonly line: LineView }) {
 
 /** Every card an answer may burn, large enough to read. */
 function Burn(props: { readonly choice: AnswerView; readonly cards: readonly CardView[]; readonly wide: number; readonly back: () => void }) {
-  return <PickCard title={`${props.choice.says}: which card?`} cards={props.cards} wide={props.wide} keyFor={uid => keyOf(props.choice.id, uid)} back={props.back} />;
+  return <PickCard title={`${props.choice.says}: which card?`} cards={props.cards} wide={props.wide} keyFor={uid => answerKey(props.choice.id, uid)} back={props.back} />;
 }
 
 export function PickCard(props: { readonly title: string; readonly cards: readonly CardView[]; readonly wide: number; readonly keyFor: (uid: number) => string; readonly back: () => void }) {

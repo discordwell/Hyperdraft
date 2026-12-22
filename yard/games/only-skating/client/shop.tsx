@@ -10,11 +10,13 @@ import { shelfParts } from "../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import type { CloseUp } from "./closer.tsx";
+import { LookAt, PartPicture, WithCloser } from "./closer.tsx";
 import type { Model } from "./shape.tsx";
 import { ART, TERM, VALUE, ZONE, pageObs } from "./shape.tsx";
 import { faceOf } from "./table.tsx";
@@ -60,6 +62,26 @@ export function shopOf(m: Model): ShopRead | null {
 /** The words over the shelf's two parts no fight offers. */
 export const SHELF_WORDS = { fixed: "Fixed already", only: "Only sold here" } as const;
 
+/** The names the shelf's things are looked at by: the key of the act that buys each, whether her coin reaches it or not. */
+export const shelfName = { card: (c: CardFaceView): string => `buyCard:${c.card}`, part: (relic: string): string => `buyRelic:${relic}` } as const;
+
+/** What a thing of the shelf shows once it is looked at closer, by its name; null for one that is gone. */
+export function shelfCloser(shop: ShopRead, name: string): CloseUp | null {
+  const buy = (n: number, full?: number): ReactNode => (
+    <>
+      <span className="display">Buy it</span>
+      <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+        <Coin n={n} full={full} />
+      </span>
+    </>
+  );
+  const short = (key: ActionKey | null, n: number) => (key === null ? { says: `You need ${n} coin.` } : {});
+  const c = [...shop.offered, ...shop.fixed, ...shop.only].find((x) => !x.sold && shelfName.card(x.face) === name);
+  if (c !== undefined) return { key: c.key, show: { cards: [faceOf(c.face, c.uid)] }, take: buy(c.price, c.full), ...short(c.key, c.price) };
+  const p = shop.parts.find((x) => !x.sold && shelfName.part(x.relic) === name);
+  return p === undefined ? null : { key: p.key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text }, take: buy(p.price), ...short(p.key, p.price) };
+}
+
 /** What a price says when pointed at: what buying takes, or that her coin does not reach it. */
 export const priceLine = (can: boolean): string => (can ? "Buying it takes this much of your coin." : "You don't have the coin for it yet, or it's gone.");
 
@@ -90,14 +112,13 @@ export function Price(props: { readonly n: number; readonly on: ActionKey | null
   );
 }
 
-/** A part for sale: its picture, name and price, the button that buys it; what it does when pointed at. */
-export function PartForSale(props: { readonly part: ShelfPartFor; readonly w: number; readonly h: number; readonly art: number; readonly name: number }) {
+/** A part for sale: its picture, name and price; what it does when pointed at, and once it is looked at closer. */
+export function PartForSale(props: { readonly part: ShelfPartFor; readonly w: number; readonly h: number; readonly art: number; readonly name: number; readonly onLook: (name: string) => void }) {
   const { part, w, h, art } = props;
-  const tip = useTip({ title: `${part.name}: ${part.price} coin`, line: part.text });
   // A part bought is gone from the cart, its place kept.
   if (part.sold) return <span data-sold="" aria-hidden="true" style={{ width: w, height: h, boxSizing: "border-box", border: "var(--stroke-base) dashed var(--line)", borderRadius: 6, opacity: 0.5 }} />;
   return (
-    <ActionButton actionKey={part.key} tip={tip} attrs={{ "data-part": part.relic }} style={{ width: w, height: h, minHeight: 0, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 8, padding: "4px 10px", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
+    <LookAt at={shelfName.part(part.relic)} label={part.name} tip={{ title: `${part.name}: ${part.price} coin`, line: part.text }} onLook={props.onLook} attrs={{ "data-part": part.relic }} style={{ width: w, height: h, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 8, padding: "4px 10px", textAlign: "left", whiteSpace: "normal", ...(part.key === null ? { opacity: 0.6 } : {}) }}>
       <span aria-hidden="true" style={{ width: art, height: art, flex: "none" }}>
         <Art artKey={ART.part(part.relic)} w={art} h={art} fit="contain" />
       </span>
@@ -107,7 +128,7 @@ export function PartForSale(props: { readonly part: ShelfPartFor; readonly w: nu
         </span>{" "}
         <Price n={part.price} on={part.key} px={16} />
       </span>
-    </ActionButton>
+    </LookAt>
   );
 }
 
@@ -132,10 +153,10 @@ export function TakeOutTile(props: { readonly takeOut: ShopRead["takeOut"]; read
 }
 
 /**
- * The shop's page and the deck over it: `page` draws the shelf with what opens the deck. While the deck is open the page
- * under it is out of reach.
+ * The shop's page, and over it the deck a card is taken out of or the thing looked at closer: `page` draws the shelf with
+ * what opens the deck and what brings a thing up. While either is open the page under it is out of reach.
  */
-export function ShopWithDeck(props: { readonly shop: ShopRead; readonly top: number; readonly page: (open: () => void) => ReactNode }) {
+export function ShopWithDeck(props: { readonly shop: ShopRead; readonly room: Size; readonly top: number; readonly page: (open: () => void, look: (name: string) => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const back = useCallback(() => setOpen(false), []);
   const t = props.shop.takeOut;
@@ -143,7 +164,7 @@ export function ShopWithDeck(props: { readonly shop: ShopRead; readonly top: num
   return (
     <>
       <div inert={deckOpen} style={{ display: "contents" }}>
-        {props.page(() => setOpen(true))}
+        <WithCloser room={props.room} zone={ZONE.shop} find={(name) => shelfCloser(props.shop, name)} page={(look) => props.page(() => setOpen(true), look)} />
       </div>
       {deckOpen && <TakeOut top={props.top} zone={ZONE.remove} cards={t.deck.map((c) => ({ uid: c.face.uid, face: faceOf(c.face, c.face.uid), key: c.key }))} words={{ ask: "Which one goes?", gone: "It's gone for good.", take: "Take it out" }} price={<Coin n={t.price} />} onBack={back} />}
     </>

@@ -118,6 +118,9 @@ function letOut(cue: EventCue): readonly number[] {
   return (end < 0 ? next : next.slice(0, end)).flatMap((e) => (e.e === "arrived" && e.was !== undefined ? [e.was as number] : []));
 }
 
+/** Who ran in last before a cue: whom the Night Guard goes to the cage for (mechanics/cage/foes/guard.ts). */
+const justIn = (cue: EventCue): readonly number[] => earlier(cue).flatMap((e) => (isCage(e, "ran") && e.about?.foe !== undefined ? [e.about.foe as unknown as number] : [])).slice(-1);
+
 /** The events of the step's outermost block around a cue's event, before it. */
 function earlier(cue: EventCue): readonly BeastEvent[] {
   const root = cue.within[0];
@@ -414,7 +417,8 @@ function scareOf(play: Block<BeastEvent>, at: At): Beat | null {
 
 /**
  * What a thing's body does as its own rule works, and what the things it touches do (skin/foe-acts.ts): what the rule does
- * lands `FOE_LEAD` in, and it runs on under what comes next. `cell`: who is in the cell its sign is on.
+ * lands `FOE_LEAD` in, and it runs on under what comes next. `cell`: who is in the cell its sign is on, or in the cage
+ * whose bars it is on.
  */
 function ruleBeats(sign: FoeSign, cell: readonly number[], at: At): readonly Beat[] {
   if (at.level === "off") return [];
@@ -557,7 +561,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     if (sign === null) return [];
     // One whose Fright rolled off it rolled as it was hit (`frightBeats`).
     if (sign.kind === "rolls" && rolledAsHit(cue, sign.foe)) return [];
-    const act = ruleBeats(sign, "cell" in sign.on ? letOut(cue) : [], at);
+    const act = ruleBeats(sign, "cell" in sign.on ? letOut(cue) : "bars" in sign.on ? justIn(cue) : [], at);
     return [...act, hold(HOLD.foe, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];
   },
   // He leans on the door himself: a hit on him for its price, which Block does not stop (2.6). The door shuts after it.
@@ -609,7 +613,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   gone: (_e, _cue, at) => [hold(HOLD.power, at)],
   // Core's `arrived` brings the figure in; the cage's is its word for it.
   arrived: () => [],
-  // A guard's Cut the Bars: its act's attack is set on the act's start, and the bars it took hold a moment.
+  // A move that cuts the bars: its act's attack is set on the act's start, and the bars it took hold a moment.
   cut: numberHold(HOLD.cage),
   barsUp: numberHold(HOLD.cage),
   barsDown: numberHold(HOLD.cage),

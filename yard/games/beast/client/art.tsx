@@ -39,6 +39,7 @@ import { PALETTE } from "./skin.tsx";
 import { CONTAINMENT, drawnRoom } from "./skin/drawn-room.ts";
 import { DIRECTOR, PORTER, SMUDGE } from "./skin/names.ts";
 import { drawnPicture } from "./skin/pictures.ts";
+import { unstanced } from "./skin/foe-acts.ts";
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
 import { BOSSES_LATER } from "./acts.ts";
@@ -122,7 +123,7 @@ function finalOf(key: string): string | null {
   const role = fallenRoleOf(key);
   if (role !== null) return `fallen_${role}`;
   if (!key.startsWith("enemy/")) return null;
-  const id = key.slice("enemy/".length);
+  const id = unstanced(key)[0].slice("enemy/".length);
   const own = id.startsWith("beast_") ? (THING_ART as Readonly<Record<string, string>>)[id.slice("beast_".length)] : undefined;
   return own ?? id;
 }
@@ -794,11 +795,12 @@ function heard(who: string, scene: string, whens: readonly string[]): boolean {
 
 /**
  * Who is in a story picture: the people the bible's scene of that key gives lines to before its fight (the lines the
- * run plays on its row, content/map.ts), its voice over the wall, and him.
+ * run plays on its row, content/map.ts), its voice over the wall, and him. The scene's first line is one of them: O-5
+ * said hers in `a2-mid` over speakers the picture did not have.
  */
 function presentIn(key: string): { readonly people: readonly string[]; readonly voice: boolean } {
   const scene = sceneOf(key);
-  const lines = scene?.lines ?? [];
+  const lines = [...(scene?.opening === undefined ? [] : [scene.opening]), ...(scene?.lines ?? [])];
   const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
   const before = after < 0 ? lines : lines.slice(0, after);
   const by = new Set(before.map((l) => l.by as string));
@@ -1022,10 +1024,10 @@ function panel(key: string): Drawn {
 /** The scene Gus speaks in from inside his locker (sets.ts `lockers`). */
 const GUS_INSIDE = "a1-locker";
 
-/** Where the horn hangs on the Offices' plate, laid over the picture from its foot (`plateOver`): over the door, under the ceiling. */
+/** Where the horn hangs on the Offices' plate, laid over the picture from its foot (`plateOver`): on the side of the pillar right of the door, under the ceiling. */
 const HORN_ON_PLATE = ({ w, h }: Size): { readonly x: number; readonly y: number; readonly s: number } => {
   const k = Math.max(w / PLATE.w, h / PLATE.h);
-  return { x: w / 2 + 0.16 * PLATE.w * k, y: Math.max(h * 0.11, h - 0.86 * PLATE.h * k), s: h * 0.15 };
+  return { x: w / 2 + 0.241 * PLATE.w * k, y: Math.max(h * 0.11, h - 0.86 * PLATE.h * k), s: h * 0.15 };
 };
 
 /** The plate's tally board on his cell wall (bg.block.home), in the plate's measure: 70 to 616 across, 106 to 561 down. */

@@ -279,15 +279,10 @@ describe("P-rules: the course reads the keepsakes and the row's marks where the 
     expect([reach(false), reach(true)]).toEqual([10, 7]);
   });
 
-  it("S40 (Sand the Blocks): while its mark holds, a foe's rime freezes nothing, and the mark is spent as Wren's turn starts", () => {
+  it("S40 (Sand the Blocks): its mark, under which no foe's frost freezes a block (foe-thaw.test.ts), is spent as Wren's turn starts", () => {
     const s = fightOf("thaw", ["brace", "brace"]);
-    const rimed = (marked: boolean) =>
-      edit(s, (es, c) => {
-        if (marked) (c as CourseState & { row?: object }).row = { salted: true };
-        course.beforeBlock!(es, c as never, { amount: 1, attack: true, flags: ["rime:2"], source: { src: "enemy", enemy: foeAt(s, 0) } });
-      });
-    expect([courseIn(rimed(false)).rime.n, courseIn(rimed(true)).rime.n]).toEqual([2, 0]);
-    const next = edit(rimed(true), (es, c) => {
+    const next = edit(s, (es, c) => {
+      (c as CourseState & { row?: object }).row = { salted: true };
       es.enc.turn = 2;
       course.hooks.turnStart!(es, c as never);
     });

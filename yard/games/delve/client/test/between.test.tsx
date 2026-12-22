@@ -15,6 +15,7 @@ import type { RelicId } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, cardsForSale } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, Legal, View } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -31,16 +32,17 @@ import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { RESTED_TAG, script } from "../facts.tsx";
 import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
-import { nightsAt, spentWords } from "../bunk.tsx";
+import { choicesAt, nightsAt, openNight, pickNight, spentWords } from "../bunk.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, COUNTS, DRAWER, FRAME, PANEL_COUNTS, VALUE } from "../shape.tsx";
-import { RUN } from "../skin.tsx";
+import { INK, RUN, ramp } from "../skin.tsx";
+import { homeyard } from "../skin/world.ts";
 import { slice } from "../slice.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
 import { deskPair } from "../pair.tsx";
-import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
+import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, runForge, tookWren } from "../views.tsx";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
@@ -49,6 +51,10 @@ vi.mock("../peek.tsx", async (actual) => {
   const react = await import("react");
   return { ...real, Peekable: (p: { readonly uid: number; readonly children: ReactNode }) => react.createElement("span", { "data-peek-of": String(p.uid) }, p.children) };
 });
+
+// Told as what a press opened is drawn: its effect, which no page drawn to markup runs, keeps the press's second off it.
+const openedByPress = vi.hoisted(() => vi.fn());
+vi.mock("../../../../packages/shell/src/ui/click.ts", async (actual) => ({ ...(await actual<typeof import("../../../../packages/shell/src/ui/click.ts")>()), useOpenedByPress: openedByPress }));
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -282,6 +288,24 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     expect(store.getSnapshot().model.rested).toBe(nights.heals);
   });
 
+  // Regression (the kit's proof of a control behind a click, 2026-12-22): a double click on Keld's night, or two quick
+  // taps, raised whichever card of her list came to stand where the choice had been, and the night was spent.
+  it("opens each list as what a press opened, so the press's second takes no card of it, on the desk and on a phone", () => {
+    const phone = boxFor({ w: 750, h: 340 }, "phone");
+    if (!phone.ok) throw new Error("no phone box");
+    for (const box of [BOX, phone.box])
+      for (const work of ["sit", "burn"] as const) {
+        const store = bunk();
+        const page = () => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+        openedByPress.mockClear();
+        page();
+        expect(openedByPress, `${box.form} ${work} shut`).not.toHaveBeenCalled();
+        store.send({ kind: "local", msg: { t: "night", open: work } });
+        page();
+        expect(openedByPress, `${box.form} ${work} open`).toHaveBeenCalledTimes(1);
+      }
+  });
+
   it("opens each list over the page, every card of it a control, and shuts it with the night unspent", () => {
     for (const work of ["sit", "burn"] as const) {
       const store = bunk();
@@ -291,15 +315,37 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       expect(pageOf(store)).not.toContain('data-region="night-list"');
       store.send({ kind: "local", msg: { t: "night", open: work } });
       const open = pageOf(store);
-      // A card burned is picked first, as every card taken out of the deck is; a press spends Keld's night on a card.
+      // A card is picked first for both: a press on the list spends nothing.
       for (const p of picks) {
-        expect(open.includes(`data-action-key="${html(p.key)}"`), p.key).toBe(work === "sit");
-        expect(open.includes(`data-control="${TAKE_OUT.pick(p.card.uid as unknown as number)}"`), p.key).toBe(work === "burn");
+        expect(open.includes(`data-action-key="${html(p.key)}"`), p.key).toBe(false);
+        expect(open.includes(`data-control="${TAKE_OUT.pick(p.card.uid as unknown as number)}"`), p.key).toBe(true);
       }
-      expect(open).toContain(`data-control="${work === "sit" ? CONTROL.nightBack : WAY_BACK}"`);
+      expect(open).toContain(`data-control="${WAY_BACK}"`);
       expect(open.includes("data-pane-tier=")).toBe(work === "sit");
       const shut = slice.cancel!({ ...slice.init(), night: work });
       expect(shut?.night).toBeNull();
+    }
+  });
+
+  // Regression (the kit's lead, 2026-12-22): one press on a card of Keld's list spent the night, where the fire beside it
+  // picks a card first and asks for a second act.
+  it("picks a card of Keld's at the first press, and spends the night at a press on its raise alone, at a desk and on a phone", () => {
+    const phone = boxFor({ w: 844, h: 390 }, "phone");
+    if (!phone.ok) throw new Error("no phone box");
+    for (const box of [BOX, phone.box]) {
+      const store = bunk();
+      const picks = nightsAt(store.obs())!.cards.sit;
+      const [first, second] = picks as readonly [(typeof picks)[number], (typeof picks)[number]];
+      const page = () => (box === BOX ? pageOf(store, box) : renderToStaticMarkup(createElement(BoxContext.Provider, { value: box }, createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box })))));
+      store.send({ kind: "local", msg: openNight("sit") });
+      for (const p of [first, second]) {
+        store.send({ kind: "local", msg: pickNight(p.card.uid as unknown as number) });
+        const open = page();
+        expect(store.obs()!.inner.run.deck.find((c) => c.uid === p.card.uid)?.tier, `${box.form}: nothing is raised yet`).toBe(p.card.tier);
+        expect(picks.filter((q) => open.includes(`data-action-key="${html(q.key)}"`)), `${box.form}: the raise of the one picked`).toEqual([p]);
+        expect(tagsWithAttr(open, "data-pane-tier").map((t) => Number(/data-pane-tier="(\d+)"/.exec(t)![1])), `${box.form}: before and after`).toEqual([p.card.tier, p.to.tier]);
+      }
+      expect(slice.cancel!({ ...slice.init(), night: "sit", nightPick: 1 })).toMatchObject({ night: null, nightPick: null });
     }
   });
 
@@ -317,6 +363,50 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
       expect(page).toContain(`data-night-done="${work}"`);
       expect(page).toContain(html(spentWords(work, is ?? pick.card)));
       expect(page).toContain("data-way=");
+    }
+  });
+
+  // Regression (the page looked at by hand at 1728 by 934, 2026-12-22): the forge lost the raised card's tile, and its
+  // slab, centred on the page, shifted under the pointer.
+  it("keeps the forge where it stood when the night takes a card from its list", () => {
+    const room = (page: string) => tagsWithAttr(page, "data-forge-tiles").map((t) => [/data-forge-tiles="(\d+)"/.exec(t)![1], px(t, "min-height")]);
+    for (const work of ["sit", "burn"] as const) {
+      const store = bunk();
+      const before = pageOf(store);
+      const listed = new Set(forgeTiles(store.obs(), store.obs()!.legal).map((t) => ("open" in t ? t.open.card : t.short.card)?.uid));
+      press(store, nightsAt(store.obs())!.cards[work].find((c) => listed.has(c.card.uid))!.key);
+      expect(room(pageOf(store)), work).toEqual(room(before));
+    }
+  });
+
+  // Regression (the same look): the count sat on the card's lower corner, over the last number on Brace.
+  it("hangs a listed card's count under its frame, over nothing the card says", () => {
+    const store = bunk();
+    store.send({ kind: "local", msg: { t: "night", open: "sit" } });
+    const counts = tagsWithAttr(pageOf(store), "data-alike");
+    expect(counts.length).toBeGreaterThan(0);
+    for (const t of counts) expect(t).toMatch(/[";]top:calc\(100% - 1px\)/);
+  });
+
+  // Regression (the same look): the house's lit window was cut at the page's edge, and the forge's list stood over most of
+  // Keld's forge in the yard.
+  it("draws the house's window whole, and Keld's fire between the night's choices and the forge's list", () => {
+    const columns = (r: ReturnType<typeof homeyard>, inks: readonly string[]) => r.pixels.flatMap((ink, i) => (inks.includes(ink) ? [i % r.w] : []));
+    // As wide as the window, as the game asks its page to be (index.tsx `fillsWindow`).
+    for (const [w, h] of [[1728, 934], [1920, 1080]] as const) {
+      const b = boxFor({ w, h }, "desk", client.fillsWindow);
+      if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+      const { size } = b.box;
+      const room = { w: size.w, h: size.h - 36 };
+      const { clear } = runForge(room);
+      const at = choicesAt(room, clear);
+      const world = Math.round((168 * room.w) / room.h);
+      const texel = (x: number) => (x / room.w) * world;
+      const r = homeyard(world, 168, Math.floor(texel(at.x)), Math.floor(texel(clear)));
+      expect(Math.min(...columns(r, ramp(INK.lamp))), `${w}x${h}: the window`).toBeGreaterThan(0);
+      const fire = columns(r, ramp(INK.flame));
+      expect(Math.min(...fire), `${w}x${h}: the fire`).toBeGreaterThan(texel(room.w - clear - at.x));
+      expect(Math.max(...fire), `${w}x${h}: the fire`).toBeLessThan(texel(room.w - clear));
     }
   });
 
@@ -503,10 +593,11 @@ describe("a keepsake offered", () => {
       const ev = engine.observe(at).event;
       expect(ev?.id, def.id).toBe(def.id);
       within(def.id, wordsAtRest(pageOf(storeOf(at))));
-      const first = ev!.choices.find((c) => !c.walk)!;
+      // One that is dug has swings for choices.
+      const first = def.dig === undefined ? ev!.choices.find((c) => !c.walk)!.payload : `event:${def.id}:b`;
       const store = storeOf(at);
-      const legal = store.getSnapshot().legal.find((l) => (l.key as string).endsWith(first.payload));
-      if (legal === undefined) throw new Error(`${def.id}: no legal action takes ${first.payload}`);
+      const legal = store.getSnapshot().legal.find((l) => (def.dig === undefined ? (l.key as string).endsWith(first) : (l.key as string).includes(first)));
+      if (legal === undefined) throw new Error(`${def.id}: no legal action takes ${first}`);
       store.send({ kind: "act", key: legal.key });
       store.settleNow();
       within(`${def.id} after`, wordsAtRest(pageOf(store)));
@@ -523,7 +614,7 @@ describe("a keepsake offered", () => {
     const all = Object.values(game.content.relics).filter((r) => ["common", "uncommon", "rare"].includes(r.rarity)).map((r) => r.id);
     const wrong: string[] = [];
     let greyed = 0;
-    for (const def of EVENTS)
+    for (const def of EVENTS.filter((e) => e.dig === undefined))
       for (const [hp, gold, held] of [[8, 300, false], [5, 300, false], [3, 0, false], [60, 300, true], [60, 20, true]] as const) {
         const inner = structuredClone(s.inner);
         Object.assign(inner.run, { act: def.acts[0]!, gold, hp, relics: held ? all : [] });
@@ -547,15 +638,15 @@ describe("a keepsake offered", () => {
           if (!so) wrong.push(at);
         });
       }
-    expect(greyed).toBeGreaterThan(5);
+    expect(greyed).toBeGreaterThan(2);
     expect(wrong).toEqual([]);
   });
 });
 
 describe("the trader's page", () => {
   // A4 r4 fixer (2026-12-20; LN34, B5.21-words): her page at rest holds the service page's budget (facts.tsx
-  // `budgets.service`) whatever her line says. Her second shelf (ADDENDUM-12) set "Half price", "Only at Tansy's", three
-  // keepsakes and her removal's offer beside the line, and the graphics loop's frame `trader` held 32 words of 30.
+  // `budgets.service`) whatever her line says. Her second shelf (ADDENDUM-12) set "Only at Tansy's", three keepsakes and
+  // her removal beside the line, and the graphics loop's frame `trader` held 32 words of 30.
   it("keeps its words at rest inside the service page's budget, with her removal in reach, used or out of reach", () => {
     const s = frame(FRAME.trader);
     const o = engine.observe(s);
@@ -566,7 +657,7 @@ describe("the trader's page", () => {
     const over: string[] = [];
     for (const [name, at] of [["in reach", s], ["used", used], ["out of reach", short]] as const) {
       const page = pageOf(storeOf(at));
-      expect(drawn(page), name).toContain("Buy a card");
+      expect(drawn(page), name).toContain("Drag a card of yours onto one of hers.");
       const words = wordsAtRest(page);
       if (words.length > facts.budgets.service!) over.push(`${name} (${words.length}): ${words.join(" ").replaceAll("&#x27;", "'")}`);
     }
@@ -686,12 +777,12 @@ describe("every card a page draws stands in its peek (L118: any card anywhere sh
     expect(peeks(pageOf(storeOf(s)))).toBe(cards.length + forgeTiles(o, o.legal).length);
   });
 
-  it("on the trader: each card she sells", () => {
+  it("on the trader: each card she trades or sells, and each card of the pack", () => {
     const s = frame(FRAME.trader);
     const o = engine.observe(s);
     const fence = o.inner.screen.view === "fence" ? o.inner.screen : null;
-    // ADDENDUM-12 (2026-12-19; LN538): both her shelves. Her opened deck's cards are the shell's to raise (ui/TakeOut.tsx).
-    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length);
+    // Her opened deck's cards are the shell's to raise (ui/TakeOut.tsx).
+    expect(peeks(pageOf(storeOf(s)))).toBe(cardsForSale(fence!).length + o.inner.run.deck.length);
   });
 
   it("in the deck's drawer: every card of the deck", () => {

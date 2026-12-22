@@ -36,11 +36,11 @@
 // - The Doorman (A4 r3, LN696, LN709): Act 3's boss, in the Porter's place, a tall formal hotel doorman in livery with
 //   his keys and a door of his own. Alone at first, and each move he makes swings back on him where none of it gets past
 //   his Block (`swing`). Shut in, he unlocks his own cell the turn after and changes: his second form, the Doorman
-//   Unlocked, is bigger, hits harder, counts by two, and lets things in, one at a time and never on the turn of his
-//   three hits: what the run walked past, then a guard and a walker of the yard (mechanics/cage/index.ts `open`). "All
-//   are one in me": what he let in is part of him, so shutting one of them in frightens him (`allOne`), and his nerve is
-//   in three parts, one a turn at most to his cards (`parts`). Shut that one in and it is over for good
-//   (mechanics/cage/gate.ts).
+//   Unlocked, is bigger, hits harder, counts by two, and lets things in, one at a time, the first as his third turn ends
+//   and never on the turn of his three hits: what the run walked past, then a guard and a walker of the yard
+//   (mechanics/cage/index.ts `open`). "All are one in me": what he let in is part of him, so shutting one of them in
+//   frightens him (`allOne`), and his nerve is in three parts, one a turn at most to his cards (`parts`). Shut that one in
+//   and it is over for good (mechanics/cage/gate.ts).
 // - SCP-3125's part (LN697, LN699): the optional last fight, behind the door of its room. Only a part of a vast spider-
 //   like thing: shut it in, and the script plays. Its field (LN698: a card discarded from the hand at random for each
 //   card played) is the one rule with two strengths (LN741; mechanics/cage/field.ts); its strength is
@@ -148,8 +148,8 @@ export const ALL_ONE = 75;
 const DOORMAN_PARTS = 3;
 /** The first in his line comes in, while fewer than three things are out (the row a fight's screen lays). */
 const LETS_IN: Move["cage"] = { ev: "open", n: 3 };
-const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 2, 3);
-const EVERY_DOOR = move("Every Door at Once", "reach", 17, 1, swing(DOOR_SWINGS));
+const PAST_PRESENT_FUTURE = move("Past, Present, Future", "reach", 1, 3);
+const EVERY_DOOR = move("Every Door at Once", "reach", 11, 1, swing(DOOR_SWINGS));
 
 /** The card that shuts the hardest pusher in the cage in a cell of its own, whatever the bars (its name, as the pool gives it). */
 const HUNDRED = CARDS.hundred_days.name;
@@ -172,7 +172,9 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // A nip of 5, once, then 5 twice and 11 in turn. What it asks is in mechanics/cage/foes/kennel_dog.ts (2026-12-22).
   // 2026-12-22: the nip is new. Three dogs opened the act on 30 hits where the Loading Dock opens on 21, and the owner has
   // said "Taking unavoidable T1 damage feels bad"; now it is 15, and the two that run in at the Kennels nip first too.
-  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 8, cls: "euclid", opener: [move("Warning Nip", "bite", 5)], moves: [move("Snap", "bite", 5, 2), move("Lunge", "bite", 11)] },
+  // 2026-12-22: push 6 (8 before). Three dogs' barking is panic on those in the cage, so a loud first turn was paid for at the
+  // door, 36 to 50 health at a time: Loose Dogs cost 20 and costs 15 (9 fights, a cheap search).
+  kennel_dog: { name: "Kennel Dog", role: "regular", nerve: 20, push: 6, cls: "euclid", opener: [move("Warning Nip", "bite", 5)], moves: [move("Snap", "bite", 5, 2), move("Lunge", "bite", 11)] },
   // 7, then a grab at each ankle. What it asks is in mechanics/cage/foes/crawler.ts (2026-12-22).
   crawler: { name: "Shutter Crawler", role: "regular", nerve: 16, push: 6, cls: "safe", moves: [move("Squeeze Under", "reach", 7), move("Grab an Ankle", "reach", 4, 2)] },
   // A step over, then a stab down from the top of the fence: 9, 14. What it asks is in mechanics/cage/foes/fence_walker.ts (2026-12-22).
@@ -227,14 +229,16 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   },
   // His second form (LN696: more health, more dangerous, summons): counting by two, and letting in what the run walked
   // past, then a guard and a walker of the yard (the case's `calls`).
-  // 2026-12-22, the Hard tuning: 250/50 in three parts (150/50 before). The calls came on his first two turns and the
-  // three hits of 7 on the fourth, with everyone he had let in still there; now a turn that brings one in is one hit, the
-  // next is his three hits (5 each with three cards over) or his door (20, 22 before), and shutting one in frightens him.
-  // Arrivals on Hard: the plain player won 45% of 47 in 9 turns (34 to 39% on 41 of them, old to new, within 14 either
-  // way), the drawing one 85% of 26 in 7 (28 of 32 in 4 or 5 before). Read before 2026-12-22's better card faces.
+  // 2026-12-22, the Hard tuning: 250/50 in three parts (150/50 before), a turn that brings one in is one hit, the next is
+  // his three hits or his door, and shutting one in frightens him.
+  // 2026-12-22, on the bag's numbers: his guests ended the runs, not his nerve (at 150 in three parts the same fights were
+  // won). So Ring for Service lets nobody in and the first comes as his third turn ends, his three hits are 1 each (2
+  // before) and Every Door at Once is 11 (17 before). Hard runs' own boards at his door with 45 health or more, played by a
+  // cheap search: 44% won to 51% over 55 pairs (7 either way), no fight lost that was won before, somebody let in in 41 of
+  // 55. Nobody let in before his fifth turn read as well, and in 55 of 81 fights he then let nobody in at all.
   gate_two: {
     name: "The Doorman Unlocked", role: "boss", nerve: 250, push: 50, cls: "keter", counts: 2, allOne: ALL_ONE, parts: DOORMAN_PARTS, bag: FREE_CARDS,
-    opener: [move("Ring for Service", "reach", 5, 1, LETS_IN), PAST_PRESENT_FUTURE, move("Key to Every Lock", "reach", 5, 1, LETS_IN), EVERY_DOOR],
+    opener: [move("Ring for Service", "reach", 5), PAST_PRESENT_FUTURE, move("Key to Every Lock", "reach", 5, 1, LETS_IN), EVERY_DOOR],
     moves: [move("All Doors Open", "reach", 7, 1, LETS_IN), PAST_PRESENT_FUTURE, EVERY_DOOR],
     traits: [
       { name: "All Are One", says: `Shut in anything he let in, and he takes ${ALL_ONE} Fright, short of running him in.` },

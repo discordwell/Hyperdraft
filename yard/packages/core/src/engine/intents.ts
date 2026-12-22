@@ -19,12 +19,18 @@ import { mechFoeMove, mechHidesIntent } from "../mechanic.ts";
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
 
 /**
- * The pattern's next action for `turn`, advancing the cursor: the opener in
- * order, then the cycle, or a weighted pick rolled now (rule 48) with key
+ * The pattern's next action for `turn`, advancing the cursor: what its slot opens
+ * with (`PatternCursor.first`), the opener in order, then the cycle, or a weighted pick rolled now (rule 48) with key
  * rngKeys.intent(enc, the Scene or the enemy's origin, turn), a stated pick
  * found by rngKeys.statedIntent, and "never twice in a row" honoured.
  */
 export function nextAction(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ActionId {
+  if (cursor.first !== undefined) {
+    const [now, ...rest] = cursor.first;
+    if (rest.length === 0) delete cursor.first;
+    else cursor.first = rest;
+    if (now !== undefined) return now;
+  }
   const index = cursor.taken;
   cursor.taken += 1;
   const opened = pattern.opener[index];
@@ -171,6 +177,15 @@ export function showEnemyIntent(es: EncSim, uid: EnemyUid, turn: number): void {
   const e = enemyByUid(es, uid);
   if (e === null) throw new Error(`enemy ${uid} is not on the board`);
   e.intent = show(es, { actor: "enemy", uid }, enemyDef(es.game.content, e.enemy).pattern, e.cursor, turn);
+}
+
+/** A foe's move changed in the middle of a turn by a module's rule (a man the noise wakes): he makes this one as the turn ends, just in or not. */
+export function showMove(es: EncSim, uid: EnemyUid, action: ActionId): void {
+  const e = enemyByUid(es, uid);
+  if (e === null || e.intent?.action === action) return;
+  e.intent = { action, hesitate: false };
+  e.justIn = false;
+  es.log.emit({ e: "intent", actor: uid, action, hesitate: false });
 }
 
 /** Rule 139 "at once": re-derive shown intents after a swap became active. */

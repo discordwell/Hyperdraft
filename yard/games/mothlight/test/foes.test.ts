@@ -1,9 +1,25 @@
 import { describe, expect, it } from "vitest";
-import type { ActNo, EnemyView, GameState } from "../../../packages/core/src/index.ts";
+import type { ActNo, EnemyView, Game, GameState } from "../../../packages/core/src/index.ts";
 import { cardUid, caseId, createLog, encounterKey, legalAction, newRun, observe, relicId, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
-import { game } from "../content/index.ts";
+import { block, card, draw, energy, grit, habit, hit, kill, next, oil, plays, scale, sweep, turnStart, when } from "../content/cards/kit.ts";
+import { game as built } from "../content/index.ts";
 import type { FoesView } from "../mechanics/foes.ts";
+
+/** Plain cards of the tests' own, so that no change to the pool moves a number here. */
+const PLAIN = [
+  card("flash", "Flash", "common", 0, () => [hit(5)], "", { burns: true }),
+  card("sweep", "Sweep", "common", 2, () => [sweep(13)], ""),
+  card("lens", "Lens", "common", 1, () => [hit(scale(energy, 3, 7)), block(6)], ""),
+  card("spark", "Sparks", "common", 1, () => [hit(3, 3)], ""),
+  card("diver", "Dive", "common", 1, () => [hit(12), when(kill, oil(1), draw(2))], ""),
+  card("ripples", "Ripple", "common", 1, () => [sweep(6), next(sweep(8))], ""),
+  card("wisp", "Wisp", "common", 0, () => [oil(1)], "", { burns: true }),
+  card("echo", "Echo", "common", 1, () => [hit(scale(plays, 2, 2), 3)], ""),
+  card("tonight", "Moonrise", "common", 0, () => [next(grit(3), draw(2))], "", { burns: true }),
+  habit("chorus", "Chorus", "common", 1, () => [], () => [turnStart([sweep(scale(plays, 6))])], ""),
+];
+const game: Game = { ...built, content: { ...built.content, cards: { ...built.content.cards, ...Object.fromEntries(PLAIN.map((c) => [c.id, c])) } } };
 
 type Setup = { readonly hp?: number; readonly foes?: readonly number[] };
 

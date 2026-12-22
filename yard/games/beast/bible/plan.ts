@@ -89,9 +89,9 @@ const SCALES_SAID = {
   "your Hype": /\bfor each Hype\b(?! it gives)|\bby your Hype\b|\bdouble your Hype\b|\bfor every \d+ Hype\b/i,
   "the big noise this turn": /\bfor each point of big noise\b|\b(?:half|twice|one and a half times|all|three quarters of|a third of|a quarter of) the big noise this turn\b/i,
   "loud cards of 3 or more": /\bevery Loud number of 3 or more\b/i,
-  "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b/i,
+  "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b(?! short)|\bfor each bar up\b/i,
   // 2026-12-22: Double Dare counts by it, and Cage Match pays the weaker one's push.
-  "the push in the cage": /\bthe push in the cage\b|\bfor every \d+ the cage pushes\b|\bthe weaker one's push\b/i,
+  "the push in the cage": /\bthe push in the cage\b|\bfor every \d+ the cage pushes\b|\bthe weaker(?: one)?'s push\b/i,
   "things in the cage": /\bfor each thing in the cage\b(?! with no panic)/i,
   "things in the cage with no panic": "for each thing in the cage with no panic",
   "classes in the cage": "for each different class in the cage",
@@ -106,11 +106,11 @@ const SCALES_SAID = {
   // reader. A part that words its reader otherwise says so in its report, and the integrator moves the words here.
   // A3 r1's integrator (P-dread's report): Contagious copies all of it; the better faces say "three quarters of".
   "its Creeped Out": /\bfor each Creeped Out on it\b|\b(?:double|twice|half|all|one and a half times|three quarters(?: of)?|a third of|a quarter of|three times) its Creeped Out\b/i,
-  "Creeped Out on what is loose": "the Creeped Out on every loose thing",
+  "Creeped Out on what is loose": /\bthe Creeped Out on every loose thing\b|\bturn all Creeped Out into\b/i,
   "Fright on what is loose": /\b(?:half|three quarters(?: of)?|a third of|a quarter of) its Fright\b/i,
   // 2026-12-22: Slam the Door's better face reads the heads its own door shut in.
   "heads in the cage": /\bfor each head (?:in the cage|shut in)\b/i,
-  "the push of each runner": /\b(?:half|three quarters|a third of|a quarter of|all) its push\b/i,
+  "the push of each runner": /\b(?:half|three quarters|a third of|a quarter of|all|equal to) its push\b/i,
   // A3 r1's integrator (P-show's report; the fixer's F1): Live Stream reads the stacks on loose things.
   "On Camera things": /\bfor each thing On Camera\b|\bfor each On Camera (?:on a loose thing|out there)\b/i,
   "Starstruck on it": "for each Starstruck on it",
@@ -162,8 +162,8 @@ export const WAITING = {
  * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 82 scalers (2026-12-22: Selfie's better face
- * reads Starstruck; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 83 scalers (2026-12-22: Selfie's better face
+ * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
  * hand; Put Up Bars' better face reads the things in the cage with no panic, Duck's the panic it calms and Under the Bed's
  * the Creeped Out on its thing; Shout-Out reads marks, Free Samples heads loose, Lose Count what a thing's hits lose, and
  * the two prizes the hit they take away; Hype Man, Like and Subscribe, Encore, Gift Card and Double Dare read a count;
@@ -174,7 +174,7 @@ export const WAITING = {
  * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): Nan's own 4 cards, sold on her
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 129, relics: 62, scalers: 82 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 83 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {
@@ -210,7 +210,8 @@ export const plan: Plan = {
     // A4 r3, the act-three author: Act 2's sixteen as the act-two author left its content (SCP-049's patient beside
     // its fifteen), counted here so the plan and the pack agree.
     enemies: 8 + 10 + 16 + 19,
-    encounters: 28 + 19 + 17,
+    // 2026-12-22: Act 1's 30, a run's first fight being one small thing at a time (two rooms more).
+    encounters: 30 + 19 + 17,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.

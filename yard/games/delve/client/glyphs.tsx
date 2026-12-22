@@ -75,7 +75,6 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   reach: { svg: block(7.8, 12.6, 7.8, 9.6, INK.stone) + line("M2.2 20C3 3.4 19 3.4 20.4 15.4", 3.2, INK.hit) + line("M16.4 13.2L20.4 17.6L23.6 12.6", 3.2, INK.hit), title: "Passes walls" },
   batter: { svg: block(12, 2.4, 9.6, 9, INK.stone) + block(12, 12.6, 9.6, 9, INK.stone) + line("M15 3.6L17.4 8.4L15.4 12.6L17.8 18", 1.4, INK.key) + line("M1.8 7.2L6 12L1.8 16.8M6 7.2L10.2 12L6 16.8", 2.2, INK.hit), title: "Batters walls" },
   stretch: { svg: block(1.6, 7.2, 6.4, 6.4, INK.stone) + block(8.8, 7.2, 6.4, 6.4, INK.stone) + block(16, 7.2, 6.4, 6.4, INK.stone) + line("M2.4 18.6H21.6", 2.6, INK.hit), title: "Each block of your longest stretch" },
-  rime: { svg: keyed(STAR, INK.rime, 2.6), title: "Rime" },
   snap: { svg: line("M20.4 8.4C16 3 7 4 5.4 10.8", 2.2) + line("M2.8 8.2L5.4 11.4L8.6 9", 2.2) + keyed("M4.8 19.2L7.2 15.6L9.6 19.2L12 15.6L14.4 19.2L16.8 15.6L19.2 19.2", INK.hit, 2.2), title: "Snaps back" },
   // A horn: the call that brings more in (packet section 8).
   arrive: { svg: miniature(implement("horn")), title: "Arrives" },
@@ -130,6 +129,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   boulder: { svg: `<path d="M2.4 22.2L1.2 13.8L4.8 6L11.4 1.8L18.6 3.6L22.8 11.4V22.2ZM5.6 8.6L10 11.4L8.8 20.4L11.4 20.4L12.4 11.4L18.4 5.4L16.6 4.6L11 9.4L6.8 6.8Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Stone" },
   // A horn, its mouth to the left.
   horn: { svg: solid("M1.2 4.8L6 3.6L10.2 9.6C13.2 13.2 16.8 13.8 22.8 12.6V16.2C15.6 18.6 9 17.4 4.8 13.2L1.2 12.6Z") + line("M4.2 17.4L1.8 20.4M8.4 19.8L7.2 22.8", 2.2), title: "Calls" },
+  // A rock on its way, what it leaves behind it on the right.
+  broken: { svg: `<path d="M1.2 7.2H22.8V22.2H1.2ZM10.8 7.2L7.2 12L11.4 15L8.4 22.2H12L15.6 14.4L11.4 11.4L14.4 7.2Z" fill="currentColor" fill-rule="evenodd"/>` + line("M12 1.8V5.4M6 2.4L7.8 5.4M18 2.4L16.2 5.4", 2.2), title: "Broken ground" },
+  rolls: { svg: `<path d="M8.4 5.4L14.4 8.4L16.2 14.4L13.2 20.4L7.2 22.2L2.4 18.6L1.2 12L3.6 7.2ZM6.6 10.2L9.6 12.6L8.4 17.4H10.8L12 12L8.4 9Z" fill="currentColor" fill-rule="evenodd"/>` + line("M13.2 3.6H22.8M18 9H22.8M18.6 15H22.8", 2.6), title: "Rolls here" },
   // A shield with a bar across it: nothing gets in.
   stopped: { svg: `<path d="M12 1.2L22.2 4.8V12C22.2 17.4 18 21 12 22.8C6 21 1.8 17.4 1.8 12V4.8ZM5.4 9.6V13.8H18.6V9.6Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Stopped" },
   // An arrow against a bar: a hit goes no further than the coil's end.
@@ -209,6 +211,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   forge: { svg: miniature(forge()), title: "Forge" },
   // A paper slip: its own marks in the text's ink, so they read on the dark run bar too.
   card: { svg: block(5.4, 2.4, 13.2, 19.2, INK.paper) + flat(8.4, 6, 7.2, 1.6, INK.text) + flat(10.2, 15, 3.6, 3.6, INK.uncommon), title: "Card" },
+  // One for one: an arrow each way.
+  trade: { svg: line("M2.4 7.2H20.4M15 1.8L20.4 7.2L15 12.6", 2.6) + line("M21.6 16.8H3.6M9 11.4L3.6 16.8L9 22.2", 2.6), title: "Traded for" },
   // A4 r3 (2026-12-19; LN469): an event's stop, a stone with a question on it, since which event stands there is drawn as
   // the run comes to it.
   event: { svg: block(3.6, 2.4, 16.8, 19.2, INK.stone) + keyed("M8.4 8.4C8.4 4.8 15.6 4.8 15.6 8.4C15.6 11.4 12 11.4 12 14.4", INK.paper) + flat(10.8, 16.8, 2.4, 2.4, INK.paper), title: "Event" },

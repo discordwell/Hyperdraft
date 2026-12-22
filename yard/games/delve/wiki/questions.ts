@@ -344,7 +344,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "stop-what-comes",
       q: "Can I stop something that is already coming?",
-      a: "Yes. Clear the room before it comes in, and it never comes. Lowering the noise is too late once the dark has heard you, and Brace the Door only puts it off a turn, once.",
+      a: "Not for good. Clear the room before it comes in, and it goes on ahead to wait with the act's boss. Lowering the noise is too late once the dark has heard you, and Brace the Door only puts it off a turn, once.",
       also: [
         "How do I stop what the noise woke?",
         "How do I stop a new monster coming in?",
@@ -380,12 +380,78 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["What happens if I skip the cards?", "What do I get if I take no card?", "Do I get anything for skipping?", "Why would I skip a card?", "Should I skip a card?"],
     },
   ],
+  "u:run.trader": [
+    {
+      id: "shop-gives",
+      q: "What does the Trader give me?",
+      a: "A card of hers for a card of yours of the same rarity. It comes at the tier of the card you give. A starting card pays for a common, with gold on top. For gold she sells keepsakes and cards no fight gives, and takes a card out of your deck.",
+      also: [
+        "What does the shop give?",
+        "What does a shop sell?",
+        "What can I buy at the shop?",
+        "What do I get at the Trader?",
+        "How do I pay for a card at the shop?",
+        "How do I trade a card?",
+        "How does trading work?",
+        "What does Tansy want for a card?",
+        "How do I trade with Tansy?",
+      ],
+    },
+    {
+      id: "lose-a-card",
+      q: "How do I get rid of a card?",
+      a: "Drag it onto a card of the Trader's of the same rarity, and hers takes its place in your deck. To have one card fewer, pay the Trader gold to take it out, or burn it at a Rest.",
+      also: [
+        "How do I remove a card from my deck?",
+        "How do I take a card out of my deck?",
+        "Where can I remove cards?",
+        "How do I make my deck smaller?",
+        "How do I thin my deck?",
+        "How do I sell a card?", "How do I remove a card?", "How do I get a smaller deck?",
+        "How do I swap a card I don't want?",
+        "How do I get rid of a starting card?",
+        "How do I lose a bad card?",
+      ],
+    },
+  ],
   "u:course.first-hand": [
     {
       id: "first-pair",
       q: "Why do I choose two cards at the start?",
       a: "The first morning offers pairs: a strong card, and one that feeds it. You take both into your deck, and your first fight deals both into your first hand.",
       also: ["What is a pair?", "What are the pairs at the start?", "Why do I pick two cards at the start?", "What does the first choice do?", "What is the second card in the pair for?", "Why did my first hand have both cards?", "What does the first morning give me?"],
+    },
+  ],
+  "u:course.dig-event": [
+    {
+      id: "dig-at-an-event",
+      q: "Should I dig an Event out to the end?",
+      a: "No, not every time. Each swing is noise on the act's count, and the higher the count, the heavier what every later fight of the act wakes. So dig less when the act has just begun, and more when its boss is near. The page shows what a block holds and what a swing at it wakes before you press.",
+      also: [
+        "What happens when I dig at an Event?",
+        "How deep should I go down the well?",
+        "When should I stop digging?",
+        "What does the eye in the rock mean?",
+        "Why did a stone wake up?",
+        "Why is there a stone in my next fight?",
+        "Why did I lose health climbing out of the well?",
+      ],
+    },
+  ],
+  "u:course.dig-on": [
+    {
+      id: "dig-on-pays",
+      q: "Should I dig on after a fight?",
+      a: "When you need the ore more than you fear the act's boss. The button shows both before you press: the ore, and who will wait with the boss, with the health it comes with. Every dig of the act makes that one heavier, so the first is cheap and the later ones are not. It steps in front of the boss on turn 2, so a deck that can fell both is paid for it.",
+      also: [
+        "What does Dig on do?",
+        "What is the Dig on button?",
+        "How do I get more ore after a fight?",
+        "How often can I dig on?",
+        "Who is waiting with the boss?",
+        "Why is there a wolf next to the boss on the map?",
+        "Why does another monster join the boss's fight?",
+      ],
     },
   ],
 };
