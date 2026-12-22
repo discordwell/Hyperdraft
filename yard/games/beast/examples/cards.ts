@@ -606,7 +606,7 @@ const tallyCounts: ModuleExample = {
   id: "tally-counts",
   title: "The Thing up the Flagpole counts the extra cards he draws: the first is free, and three more give the cage 1, 2 and 3 panic. Duck halves it, the empty cage keeps it, and the next turn it counts from none",
   teaches: [],
-  setup: room("a3_pole", [card("Gift", "gift_card"), card("Count1", "head_count"), card("Count2", "head_count"), card("Count3", "head_count"), D(1), S(1), S(2), B(1), B(2), D(2), HELLO, B(3), S(3)], { P: 1, M1: 2, M2: 3 }),
+  setup: room("a3_pole", [card("Gift", "gift_card"), card("Count1", "head_count"), card("Count2", "head_count"), card("Count3", "head_count"), D(1), S(1), S(2), B(1), B(2), D(2), HELLO, B(3), S(3)], { P: 1, M: 2 }),
   script: [
     expect(shown("own", 0), shown("nextDraw", null)),
     play("Gift"),

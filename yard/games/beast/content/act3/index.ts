@@ -108,15 +108,20 @@ export type Piece = {
 /** Ruth, behind him at the picture's left: she walks with him through the yard (story 7.3). */
 const RUTH_BEHIND: Person = { who: RUTH, at: 0.07 };
 
-/** The ways the later waves come in by: the fence's top wire, a floodlight pole, the kennel run, the drain grate, the gatehouse door, the gate itself. */
+/** The ways the later waves come in by: the fence's top wire, a floodlight pole, the street lights outside the gate, the kennel run, the drain grate, the gatehouse door, the gate itself. */
 const FENCE: Way = { id: wayId("fence"), at: { x: 0.92, lift: 0.2 } };
 const POLE_TOP: Way = { id: wayId("pole_top"), at: { x: 0.85, lift: 0.3 } };
+const STREET_LIGHTS: Way = { id: wayId("street_lights"), at: { x: 0.85, lift: 0.3 } };
 const RUN: Way = { id: wayId("kennel_run"), at: 0.9 };
 const GRATE: Way = { id: wayId("grate"), at: 0.8 };
 const GATEHOUSE_DOOR: Way = { id: wayId("gatehouse_door"), at: 0.9 };
 const QUEUE: Way = { id: wayId("queue"), at: 0.95 };
 
-/** Act 3's pieces, in the bible's order. A piece's own row is the bible's day less one (`ACT_THREE.caseRows`). */
+/**
+ * Act 3's pieces, in the bible's order. 2026-12-22, with a question on every common thing (mechanics/cage/foes): the
+ * drains, the gatehouse, the Extra Dog, the middle room and the flagpole have company chosen for what the things ask
+ * together. A piece's own row is the bible's day less one (`ACT_THREE.caseRows`).
+ */
 export const ACT_THREE_PIECES: readonly Piece[] = [
   // The cold opens, one a run: the yard at night, the first fight. Together.
   // "Three of the Site's dogs are loose in the yard."
@@ -134,23 +139,24 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
   // The tracking dogs: three out, two more down the run. He counts them back in, and there is one too many.
   { key: "a3_kennels", scene: "a3-kennels", kind: "fight", things: ["kennel_dog", "kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog", "kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
 
-  // Row 4. Arms up out of the drain, two more up the grate.
-  { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["storm_arm", "storm_arm", "storm_arm"], then: [{ things: ["storm_arm", "crawler"], via: GRATE }], people: [RUTH_BEHIND] },
-  // The last guards, a fourth out of the gatehouse door.
-  { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "fight", things: ["gate_guard", "gate_guard", "gate_guard"], then: [{ things: ["gate_guard"], via: GATEHOUSE_DOOR }], people: [RUTH_BEHIND] },
+  // Row 4. Two arms up out of the drain and a crawler between them, then one of each up the grate.
+  { key: "a3_storm_drains", scene: "a3-storm-drains", kind: "fight", things: ["storm_arm", "crawler", "storm_arm"], then: [{ things: ["storm_arm", "crawler"], via: GRATE }], people: [RUTH_BEHIND] },
+  // The last guards with a dog between them, one more out of the gatehouse door.
+  { key: "a3_gatehouse", scene: "a3-gatehouse", kind: "fight", things: ["gate_guard", "kennel_dog", "gate_guard"], then: [{ things: ["gate_guard"], via: GATEHOUSE_DOOR }], people: [RUTH_BEHIND] },
   // Hard, the one before the middle room (A4 r3, LN703, LN729, LN730: the bible's row 4, one row before the middle's 5):
   // SCP-079 in the gatehouse cupboard, and the crawlers it let up through every hatch it opened.
   { key: "a3_machine_room", scene: "a3-machine-room", kind: "hard", things: ["scp_079", "crawler", "crawler"], people: [RUTH_BEHIND] },
 
-  // Row 5. The extra dog, after the kennels: two dogs sit with it, a third comes down the run.
-  { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "fight", things: ["extra_dog", "kennel_dog", "kennel_dog"], then: [{ things: ["kennel_dog"], via: RUN }], people: [RUTH_BEHIND] },
+  // Row 5. The extra dog, after the kennels: two dogs sit with it, and no more come, for it gets up when it is alone.
+  { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "fight", things: ["extra_dog", "kennel_dog", "kennel_dog"], people: [RUTH_BEHIND] },
   // The Old Watchtower (an Unknown room): a moth at the dark searchlight, a walker on the fence beside it.
   { key: "a3_watchtower", scene: "a3-watchtower", kind: "odd", things: ["big_moth", "fence_walker"], people: [RUTH_BEHIND] },
 
-  // Row 6: the middle room, on the road outside the gate: the big one, and the moths it put the street lights out for.
-  { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "big_moth", "big_moth"], people: [RUTH_BEHIND] },
-  // The flagpole: the thing at the top, moths round the lights, one more off the pole once they are in.
-  { key: "a3_pole", scene: "a3-pole", kind: "fight", things: ["pole", "big_moth", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], people: [RUTH_BEHIND] },
+  // Row 6: the middle room, on the road outside the gate: the big one with a moth, then the two it put the street lights
+  // out for.
+  { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "big_moth"], then: [{ things: ["big_moth", "big_moth"], via: STREET_LIGHTS }], people: [RUTH_BEHIND] },
+  // The flagpole: the thing at the top, a moth round the lights, one more off the pole once they are in.
+  { key: "a3_pole", scene: "a3-pole", kind: "fight", things: ["pole", "big_moth"], then: [{ things: ["big_moth"], via: POLE_TOP }], people: [RUTH_BEHIND] },
 
   // Row 7. Hard, after the middle (A4 r3, LN703): SCP-035 on the gatehouse desk; its opener puts it on a guard, then on
   // another, each called in once.
