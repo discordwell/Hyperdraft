@@ -17,7 +17,7 @@ const ELVES = known('Llanowar Elves', '{G}', ['G'], 1, 1), CUB = known('Badgermo
 
 const GREEN: Dye[] = ['G'], BLACK: Dye[] = ['B'];
 const ground = (w: number, h: number, theirs: number, mine: number, k: number): Job => ({ what: 'ground', plan: {
-  w, h, k, scale: 0.9, theirs: { y: theirs, hang: 10, ripple: [2, 40] }, mine: { y: mine, hang: -10, ripple: [2, 33] }, dyes: { foe: BLACK, you: GREEN }, border: 0, beasts: [],
+  w, h, k, scale: 0.9, theirs: { y: theirs, hang: 10, ripple: [2, 40] }, mine: { y: mine, hang: -10, ripple: [2, 33] }, dyes: { foe: BLACK, you: GREEN }, border: null, beasts: [],
 } });
 
 function Scene({ job, children }: { job: Job; children: ReactNode }) {
