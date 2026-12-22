@@ -181,7 +181,7 @@ export function unplanned(source: PlanSource, plan: RunPlan): string[] {
 // Pools, odds and offers
 
 /** The names of core's own pools. */
-const POOL = { cards: "cards", shelf: "shelf", own: "shopOnly", second: "secondShelf", found: "found", sold: "sold", boss: "boss", powers: "powers", firstCards: "firstCards", firstRelics: "firstRelics" } as const;
+const POOL = { cards: "cards", shelf: "shelf", own: "shopOnly", second: "secondShelf", found: "found", sold: "sold", boss: "boss", powers: "powers", firstCards: "firstCards", firstPartners: "firstPartners", firstRelics: "firstRelics" } as const;
 const LUCK = "rare";
 
 type Rarities = Readonly<Record<Rarity, number>>;
@@ -272,10 +272,10 @@ function comes(game: Game, draws: readonly Draw[]): Pick<Offer, "improved" | "no
     const at = Math.min(a, by.tier.length) - 1;
     const share = by.below[at]! / 10000;
     const [up, down] = [by.tier[at]!, Math.max(from, by.tier[at]! - 1)].map((t) => lower(steps[t - from]!)) as [string, string];
-    const what = share === 0 || up === down ? up : share === 1 ? down : share === 0.5 ? `${down} or ${up}, as likely` : `${up}, or ${down} ${Math.round(100 * share)} times in 100`;
-    return `Act ${a}: ${what}.`;
+    const what = share === 0 || up === down ? up : share === 1 ? down : share === 0.5 ? `${down} or ${up}, as likely,` : `${up}, or ${down} ${Math.round(100 * share)} times in 100`;
+    return `${what} in Act ${a}`;
   });
-  return { note: says.join(" ") };
+  return { note: `A card comes at ${says.join("; at ")}.` };
 }
 
 /** A page of cards by act, as the game's module has it where it weighs them. */
@@ -367,6 +367,13 @@ function shopOffers(r: Reader): Offer[] {
   return out;
 }
 
+/** Each card of the run's first choice that comes with another, and the ones it may come with, each as likely (core `FirstChoice.partners`). */
+const partnersOf = (game: Game): readonly { readonly card: string; readonly partners: readonly string[] }[] =>
+  (game.content.firstChoice?.cards ?? []).flatMap((card) => {
+    const partners = (game.content.firstChoice?.partners?.[card] ?? []).map((p) => p.card as string);
+    return partners.length === 0 ? [] : [{ card, partners }];
+  });
+
 /** Core's pools, by the rarities and the marks its rolls read, and the game's own over them. */
 function poolsOf(game: Game, own: OwnPlan): { readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity> } {
   const relics = Object.values(game.content.relics);
@@ -383,6 +390,7 @@ function poolsOf(game: Game, own: OwnPlan): { readonly pools: Record<string, Poo
     [POOL.sold]: ofRelics(["common", "uncommon", "rare", "fence"]),
     [POOL.boss]: ofRelics(["boss"]),
     [POOL.firstCards]: ofCards((firstChoice?.cards ?? []).map((id) => ({ id }))),
+    [POOL.firstPartners]: { holds: partnersOf(game).flatMap(({ partners }) => partners.map((id) => ({ id: cardId(id) }))) },
     [POOL.firstRelics]: { leaves: "owned", holds: (firstChoice?.relics ?? []).map((id) => ({ id: relicId(id) })) },
     ...own.pools,
   };
@@ -579,8 +587,20 @@ function opensOf(r: Reader): Offer[] {
   const first = r.game.content.firstChoice;
   if (first === undefined) return [];
   const note = first.at === "firstFight" ? { note: "After your first fight." } : {};
+  const cards = first.cards ?? [];
+  const shown = first.draw ?? cards.length;
+  const pairs = partnersOf(r.game);
+  // A partner is one of its card's own: that is one of all the partners as often, where every card has as many and no two share one.
+  const sizes = new Set(pairs.map((p) => p.partners.length));
+  if (pairs.length > 0 && (pairs.length < cards.length || sizes.size > 1 || new Set(pairs.flatMap((p) => p.partners)).size < pairs.length * [...sizes][0]!)) throw new Error(`${r.game.content.name}'s first cards do not each come with as many of their own, and a plan cannot say how often each comes`);
+  const name = (id: string): string => r.game.content.cards[id as keyof typeof r.game.content.cards]!.name;
+  const inPairs = `They come in pairs, and you take one pair. ${pairs.map((p) => `${name(p.card)} comes with ${orList(p.partners.map(name))}.`).join(" ")}`;
   return [
-    ...((first.cards ?? []).length > 0 ? [{ how: "choose" as const, draws: [relicDraw(POOL.firstCards, first.draw ?? first.cards!.length)], ...note }] : []),
+    ...(cards.length === 0
+      ? []
+      : pairs.length === 0
+        ? [{ how: "choose" as const, draws: [relicDraw(POOL.firstCards, shown)], ...note }]
+        : [{ how: "choose" as const, take: 2, draws: [relicDraw(POOL.firstCards, shown), relicDraw(POOL.firstPartners, shown)], note: [note.note, inPairs].filter((n) => n !== undefined).join(" ") }]),
     ...((first.relics ?? []).length > 0 ? [{ how: "choose" as const, draws: [relicDraw(POOL.firstRelics, first.drawRelics ?? first.relics!.length)], ...note }] : []),
   ];
 }
