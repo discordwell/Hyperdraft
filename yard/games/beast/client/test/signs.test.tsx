@@ -18,15 +18,16 @@ import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, lineOf, playIn, press, viewOf } from "../../test/helpers/foe-fight.ts";
 import { game as pack } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
+import { KIND_KEYS } from "../../mechanics/cage/cards.ts";
 import { keyOf } from "../../mechanics/cage/foes/index.ts";
 import client from "../index.tsx";
 import { turnOf } from "../turn.tsx";
 import { OVER_IT, landsOn } from "../signs.tsx";
 import { signMarks } from "../cage.tsx";
-import { holdsPrize, intentOf, signAfter } from "../table.tsx";
+import { intentOf, signAfter } from "../table.tsx";
 import { filedPlaces, filesHand, shutOn } from "../fight.tsx";
 import type { Shape } from "../shape.tsx";
-import { barsDrawn, thingFigure } from "../shape.tsx";
+import { barsDrawn, lostBy, thingFigure } from "../shape.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { CAST_AIR } from "../skin/reach.ts";
 import { sceneOf } from "../table.tsx";
@@ -170,7 +171,7 @@ describe("the sign over a thing while a card is held", () => {
     const { screen } = observe(f.game, s);
     return screen.view === "encounter" ? screen.enemies : [];
   };
-  const chips = (e: EnemyView, prized: boolean) => intentOf(e, false, pack, [], prized)?.chips.map(({ glyph, n, times }) => ({ glyph, n, times })) ?? null;
+  const chips = (e: EnemyView, lost: ReturnType<typeof lostBy>) => intentOf(e, false, pack, [], lost)?.chips.map(({ glyph, n, times }) => ({ glyph, n, times })) ?? null;
 
   /** Each play whose signs, as the page draws them with the card held, are not the signs after it. A hidden move stays hidden while held. */
   function lies(f: FoeFight): string[] {
@@ -182,8 +183,8 @@ describe("the sign over a thing while a card is held", () => {
       return now.flatMap((e) => {
         const [a, x, y] = [then.find((t) => t.uid === e.uid), ...[cage, cageThen].map((c) => c.things.find((t) => t.uid === (e.uid as number)))] as const;
         if (a === undefined || x === undefined || y === undefined || y.inCage !== x.inCage || e.intentHidden === true) return [];
-        const sign = signAfter(e, pv.things[String(e.uid)]?.move, holdsPrize(x));
-        const [held, after] = [chips(sign.enemy, sign.prized), chips(a, holdsPrize(y))].map((c) => JSON.stringify(c));
+        const sign = signAfter(e, pv.things[String(e.uid)]?.move, lostBy(x));
+        const [held, after] = [chips(sign.enemy, sign.lost), chips(a, lostBy(y))].map((c) => JSON.stringify(c));
         return held === after ? [] : [`${key} on ${e.name}: ${held}, then ${after}`];
       });
     });
@@ -194,6 +195,74 @@ describe("the sign over a thing while a card is held", () => {
     expect(lies(f)).toEqual([]);
     expect(lies(press(f).after)).toEqual([]);
   }, 60_000);
+});
+
+// Regression (the fresh player, 2026-12-22, on the build of 018a6b393): SCP-173, looked at, said "It holds a prize, so it
+// loses its next move". A thing Cut to Black had stopped still said so on this day's page.
+describe("the reason over a thing that loses its next move", () => {
+  const lost = (f: FoeFight) => {
+    const { screen } = observe(f.game, f.s);
+    const things = viewOf(f).things;
+    return (screen.view === "encounter" ? screen.enemies : []).flatMap((e) => {
+      const x = things.find((t) => t.uid === (e.uid as number))!;
+      const chip = intentOf(e, false, pack, [], lostBy(x))?.chips.find((c) => c.glyph === "lost");
+      return chip === undefined || x.inCage ? [] : [{ says: chip.tip, prize: x.marks.some((m) => m.id === "prize"), who: e.name }];
+    });
+  };
+
+  it("is a prize only where it holds one, whatever card was played", () => {
+    let seen = 0;
+    for (const k of KIND_KEYS) {
+      const f = foeFight(["scp_173", { key: "kennel_dog", fright: 4 }], [k, "duck", "duck"], { bars: 20 });
+      for (const to of [null, 0, 1]) {
+        let g: FoeFight;
+        try {
+          g = playIn(f, 0, to);
+        } catch {
+          continue;
+        }
+        for (const x of lost(g)) {
+          seen++;
+          expect(x.says.includes("prize"), `${k}: ${x.who} says "${x.says}"`).toBe(x.prize);
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+  }, 60_000);
+
+  it("is the stop, where Cut to Black stopped it one short of its nerve", () => {
+    const nerve = lineOf(foeFight(["kennel_dog"], ["duck"]), 0).nerve;
+    // Surprise! is 5 and a noise of 1.
+    const f = playIn(foeFight([{ key: "kennel_dog", fright: nerve - 7 }], ["cut_to_black", "surprise"], { bars: 20 }), 0);
+    expect(lost(playIn(f, 1, 0)).map((x) => x.says)).toEqual(["It stopped 1 short of its nerve, so it loses its next move."]);
+  });
+});
+
+// "The leftmost card in your hand" goes by the hand as it was drawn, and a Clerk's hand lies from A to Z (2026-12-22).
+describe("the card Sticky Note keeps", () => {
+  const opts = { bars: 8, trophies: ["sticky_note"] } as const;
+  /** The cards that wear the note, by their place in the hand as it was given. */
+  const noted = (f: FoeFight, held: number | null = null): readonly number[] => {
+    const markup = page(f, held);
+    const zone = markup.slice(markup.indexOf('data-zone="hand"'));
+    return zone.split(/(?= data-card-uid=")/).flatMap((part) => (part.includes("data-stays=") ? [f.hand.findIndex((u) => String(u) === / data-card-uid="(\d+)"/.exec(part)?.[1])] : []));
+  };
+  const inHand = (f: FoeFight): readonly number[] => (f.s.screen.screen === "encounter" ? f.s.screen.enc.piles.hand.map((h) => f.hand.indexOf(h.uid)) : []);
+
+  it.each([["alone", ["kennel_dog"]], ["filed by a Clerk", ["clerk", "kennel_dog"]]] as const)("wears the note, and is still in the hand after the turn: the hand %s", (_, things) => {
+    const f = foeFight([...things], ["surprise", "hello", "duck", "put_up_bars"], opts);
+    expect(noted(f)).toEqual([0]);
+    expect(inHand(press(f).after)).toContain(0);
+    // With the first held, the next one is what would stay.
+    expect(noted(f, 0)).toEqual([things.length === 1 ? 1 : 0]);
+    const g = playIn(f, 0, 0);
+    expect(noted(g)).toEqual([1]);
+    expect(inHand(press(g).after)).toContain(1);
+  });
+
+  it("is on none without the trophy", () => {
+    expect(noted(foeFight(["kennel_dog"], ["surprise", "hello"], { bars: 8 }))).toEqual([]);
+  });
 });
 
 describe("a loose Clerk's order", () => {
