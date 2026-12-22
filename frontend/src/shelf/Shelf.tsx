@@ -16,6 +16,7 @@ import { useShelf, type Roguelike } from '../roguelike/games';
 import { useRunsInProgress } from '../roguelike/visit';
 import { DOOR, DRAFT, OLDER, doorOf } from '../routes';
 import { NOT_OPENED, useOpening } from '../table/opening';
+import { YourRecord } from '../table/YourRecord';
 import { sorted } from './cards';
 import { begin, useLeft } from './matches';
 import { Picture } from './Picture';
@@ -102,7 +103,7 @@ function CardGames({ linked = false }: { linked?: boolean }) {
       <div className="shelf-small" style={columns(boxes.length)}>
         {boxes.map((g) => (
           <article key={g.id} className="shelf-box" data-testid={`shelf-${g.id}`}>
-            <Link className="shelf-picture" to={doorOf(g.id)} aria-label={`${g.name}: decks and rules`}><Picture id={g.id} name={g.name} faces={g.faces} /></Link>
+            <Link className="shelf-picture" to={doorOf(g.id)} aria-label={`${g.name}: decks and rules`}><Picture id={g.id} name={g.name} faces={g.faces} /><YourRecord game={g.id} few /></Link>
             <div className="shelf-words">
               <h3>{g.name}</h3>
               <p>{failed === g.id ? <span role="alert">{NOT_OPENED}</span> : g.line}</p>

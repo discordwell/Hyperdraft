@@ -13,8 +13,9 @@ export const RECIPES = {
   'last-train': { pick: 'fight-three-places' },
   pelagic: { pick: 'compose-fight-blue' },
   'only-skating': { pick: 'fight-land-light' },
-  hearthstone: { pick: 'turn4-played', unready: '.hs-glass:not([data-ready])' },
+  hearthstone: { seed: 42, pick: 'turn8', unready: '.hs-glass:not([data-ready])' },
   cats: { pick: 'turn8' },
   pokemon: { pick: 'turn8' },
   draft: { pick: 'pack3' },
+  minecraft: { pick: 'turn4', unready: '.mc:not([data-ready])' },
 };
