@@ -282,6 +282,8 @@ function sees(t: T, e: Happened, s: Scene): void {
       Object.assign(x, { ate: e.n });
       s.past.fed.delete(e.who);
       now.eaten.set(x.id, (now.eaten.get(x.id) ?? 0) + e.n);
+      // The heap's number goes with the pearls, not a moment after.
+      p.lives = { ...p.lives, food: e.lives.food };
     }
   }
   if (e.t === "own" && e.what === "ward") {
