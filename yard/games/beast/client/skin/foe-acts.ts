@@ -84,6 +84,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   cutsBars: { ms: 780, aim: "on", at: (t, to) => ({ across: short(to, 0.8, -0.7) * trip(t, 0, 200, 500, 780), tip: 0.16 * trip(t, 80, 220, 480, 700), attack: swell(t, 140, 220, L) + swell(t, L, 380, 500) }) },
   // What winds up leans away from him, its blow held back, and settles.
   winds: { ms: 760, aim: "none", at: (t) => ({ tip: -0.3 * trip(t, 0, L, 460, 760) + 0.03 * sin(t / 22) * trip(t, 200, L, 440, 560), attack: 0.5 * trip(t, 60, L, 460, 760), tall: 1 + 0.12 * trip(t, 0, L, 460, 760) }) },
+  windsLong: { ms: 760, aim: "none", at: (t) => ({ tip: -0.3 * trip(t, 0, L, 460, 760) + 0.03 * sin(t / 22) * trip(t, 200, L, 440, 560), attack: 0.5 * trip(t, 60, L, 460, 760), tall: 1 + 0.12 * trip(t, 0, L, 460, 760) }) },
   // Left Shoes jump clear of his card.
   misses: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 0, 520, 0.42), tip: 0.2 * sin((t / 560) * 2 * PI) * swell(t, 0, 280, 560) }) },
 
@@ -107,7 +108,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   // The Quiet Thing swallows the noise: up on its toes, wide with it, and down again.
   eatsOutside: { ms: 700, aim: "none", at: (t) => gulp(t) },
   eatsInside: { ms: 700, aim: "none", at: (t) => gulp(t) },
-  // The One from the Vents takes the scare in and swells with it, past its new size and back to it; the Rat Swarm in the cage as one more is in it.
+  // The Rat Swarm in the cage swells at the card he played, past its new size and back to it.
   swells: { ms: 680, aim: "none", at: (t) => ({ wide: 1 + 0.36 * swell(t, 40, L, 480) + 0.1 * swell(t, 440, 540, 680), tall: 1 + 0.24 * swell(t, 40, L, 480) + 0.07 * swell(t, 440, 540, 680), tip: 0.06 * sin(t / 24) * swell(t, 60, L, 420) }) },
   // The Wrong Copy does his scare back at him, from where it stands: up on its toes, arms out, a step at him.
   copies: { ms: 760, aim: "none", at: (t) => ({ attack: trip(t, 60, L, 460, 720), tall: 1 - 0.14 * swell(t, 0, 110, 210) + 0.26 * trip(t, 170, L, 460, 720), across: -0.32 * trip(t, 140, L, 460, 720), up: leap(t, 130, L + 60, 0.2), tip: 0.12 * trip(t, 170, L, 460, 720) }) },
@@ -162,8 +163,10 @@ export const STANCES = {
   holds: (t: number): FoePose => ({ spin: 2.5 * ease(t, 0, 360), tip: -0.16 * ease(t, 60, 360), attack: 0.55 * ease(t, 100, 420) + 0.08 * sin(t / 260) }),
   // The Little Bear squeezes the one it hugs, and sways with it.
   hugs: (t: number): FoePose => ({ attack: 0.75 * ease(t, 0, 360) + 0.12 * sin(t / 300), tip: 0.14 * sin(t / 620) + 0.08 * ease(t, 0, 360), tall: 1 + 0.03 * sin(t / 300) }),
-  // The Head of the Table sits up with its gavel in the air until everyone else is in (its arm is act2.ts's).
-  waits: (t: number): FoePose => ({ tall: 1 + 0.05 * ease(t, 0, 300) }),
+  // The One from the Vents is up off the floor and squeezed small, its head no higher than it was, once his cards miss it.
+  hides: (t: number): FoePose => ({ up: 0.34 * ease(t, 0, 320) + 0.01 * sin(t / 420), tall: 1 - 0.36 * ease(t, 0, 320), wide: 1 - 0.26 * ease(t, 0, 320), tip: 0.03 * sin(t / 700) }),
+  // The Head of the Table sits up with its gavel in the air while he can aim no card (its arm is act2.ts's).
+  order: (t: number): FoePose => ({ tall: 1 + 0.05 * ease(t, 0, 300) }),
 } as const;
 export type Stance = keyof typeof STANCES;
 /** A thing's art key as it stands, and back: the figure alone, and how it stands. */

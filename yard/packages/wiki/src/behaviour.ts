@@ -10,7 +10,7 @@
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
 import type { ActionDef, ActionId, Condition, Difficulty, Effect, EnemyDef, FoePut, Game, PatternDef, PatternSwap, PickOption, PieceKind, TextCtx } from "@yard/core";
-import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, mechFoePuts, opsIn, standsAsClause, triggerText, withVoice, enemiesOfCase, enemyMaxHp } from "@yard/core";
+import { actionText, andList, caseEffects, capitalize, caseSteps, conditionText, mechFoePuts, opsIn, standsAsClause, triggerText, withVoice, wordsOf, enemiesOfCase, enemyMaxHp } from "@yard/core";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
 export type Part = string | { readonly intent: string; readonly name: string };
@@ -306,8 +306,11 @@ export function healthMet(game: Game, enemy: EnemyDef, difficulty: Difficulty): 
   return [Math.min(...all), Math.max(...all)];
 }
 
-/** Said after a health that is a range. */
-export const BY_DAY = "How much depends on the case and the day you go in.";
+/** Said after a health that is a range: by the fight a foe stands in, and by the day where any fight of its own gets ready (content `Growth`). */
+export function healthBy(game: Game, enemy: EnemyDef): string {
+  const waits = Object.values(game.content.cases).some((c) => c.grows !== undefined && c.grows.days[0] < c.grows.days[1] && enemiesOfCase(game.content, c).has(enemy.id));
+  return `How much depends on the ${wordsOf(game).encounter ?? "case"}${waits ? " and the day you go in" : ""}.`;
+}
 
 /**
  * A foe's health as its page gives it, Hard's where it is another: one number, or from the least to the most a fight

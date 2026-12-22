@@ -54,23 +54,17 @@ export const COURSE_TUNING: CourseTuning = {
   // about the whole seam again.
   digOnOre: [1, 2, 3],
   digOnMost: 3,
-  // 2026-12-22: read at the bosses' doors, the same boards and shuffles with him and without him (30 boards, Hard, the
-  // reference player). An act's first three digs, at 4 levels each, cost about 1, 0 and 5 health in Act 1 and 1, 6 and 8 in
-  // Acts 2 and 3, and each dig after that about 4 more. One level a dig cost next to nothing.
-  digOnLevels: 4,
+  // 2026-12-22: one dig after each fight of an act (three or four) is to cost about 7 health at its boss's, two about 15, and
+  // three the run as often as not. At the Great Tor's door on Hard, eleven decks lost 9 more to one with 100 health more, 19
+  // with 240, and half their runs with 600. In Act 2 half the decks fell the Mason before he who waits strikes, whatever he
+  // has, and the others lose far more; in Act 3 nothing under about 300 was felt. Health alone, and no harder hits: those
+  // grew unseen, and cost next to nothing until they cost the run. An act's first dig also brings the foe itself (16 health in
+  // Act 1, at most 57 in Act 2, 54 in Act 3), and still adds less than the second.
+  digOnHealth: [[20, 40, 90], [70, 130, 250], [100, 160, 500]],
   dead: [],
   wallOffers: 2,
   // The roads (T3 rounds 5 and 6, synthesis 6.1 and 16.4; the decided rule is synthesis/r6/rules/Y.json): each value is
   // the fork's as-decided arm. Forks mason-blow and temper-step (bible/forks.json) read every key below.
-  // T5 r8 closed fork mason-blow on its arm strike-base (bible/forks.json; the run's results/T5/r8/p1/fixer.md, on
-  // LN109's starter): a drystone wall built while the Fold stands strikes at once for its own mend alone (the mason 83.0%
-  // of Hard runs and 1.5 points over the cairn road's 81.5%, against 90.5% and 9.0 as round 6 had it, "whole").
-  // T5 r9 (2026-12-11, the fixer; looker-rules R1, LN90: a reading from a player that misses the plain play is not
-  // trusted until the play is mended) read it again with the mended player: strike-base leaves the mason at 79.0%, 13
-  // points under the cairn road's 92.0%, and "whole" at 90.0%, 2 under, with 30.9% of its Works at height laying no card
-  // against 28.1%. Neither holds clause (a); "whole" keeps the mason a rival road that wins (LN73) with the larger swing,
-  // so it is written back (the run's results/T5/r9/p0/fixer.md).
-  foldFresh: "whole",
   foldShape: "rising",
   toppleFold: 0,
   // T5 r8 closed fork temper-step on its arm two-a-step: Temper's steps are 2, 6 and 12 tiers (the smith 97.5% of Hard

@@ -243,6 +243,12 @@ export function foeMisses(s: CageState, uid: number): boolean {
   return a?.foe.misses?.(selfOf(s, a)) === true;
 }
 
+/** Whether a thing's own rule lets him play no card he aims now (`Foe.shuts`). */
+export function foeShutsAim(s: CageState, uid: number): boolean {
+  const a = asking(s).find((y) => y.uid === uid);
+  return (a?.foe.shuts?.(selfOf(s, a), { aimed: true }) ?? null) !== null;
+}
+
 /** Who keeps a thing out of the cage now, by uid: itself by its own rule, or another, which is the one told where both do. Null where nothing does. */
 export function foeKeeps(s: CageState, port: CagePort, th: ThingView): number | null {
   const by = asking(s).filter((a) => a.foe.waits?.({ ...selfOf(s, a), row: port.things() }, th) === true).map((a) => a.uid);

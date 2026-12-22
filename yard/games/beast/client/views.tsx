@@ -1905,8 +1905,9 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   const sceneView = at(SceneOver);
   const restedView = at(RestedOver);
   return {
-    // The title as his video's cover (cover.tsx).
+    // The title as his video's cover, and the new-run page on it (cover.tsx).
     title: Cover,
+    newRun: Cover,
     run: byForm(Run, PhoneRun),
     layer: layerOf,
     fight: at(Fight),
