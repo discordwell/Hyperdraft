@@ -22,7 +22,10 @@ End your turn with exactly 1 energy and gain 2 Flame: +2 damage a hit for this f
 | What an answer does, what waits for the next fights, how far the lantern shows, the way come | `mechanics/road.ts` |
 | Pay, prices, rest | `content/economy.ts` |
 | The wick and the lantern | `mechanics/wick.ts` |
-| The 3D sea, Pip and the foes | `client/skin/`, tied to the shell's replay clock in `client/crossing.tsx` |
+| The bodies: Pip and the foes | `client/skin/pip.ts`, `client/skin/foes.ts` |
+| The night, and the light in it | `client/skin/`: `light.ts` says how bright and how far by the state of the fight, `night.ts` draws the sky and the sea, `shores.ts` each act's shore and beacon, `show.ts` one frame of it all, `theatre.tsx` ties it to the shell's clock |
+| How a card or a foe strikes | `client/skin/blows.ts` reads it off the card's own data, so a new card has a blow without being named; a card named in its `OWN` has one to itself, drawn in `rares.ts`. `strikes.ts` draws each plan's blows and each foe's moves, and `client/beats.tsx` says when they come |
+| The opening pictures and the cover | drawn from the same scene: `node export-panels.mjs` in `yard/games/mothlight/`, run again when the night changes |
 | The chart, the shop, the cove, the wreck, the dark water, the last page | `client/road/` (their pictures, drawn by code: `client/road/skin/pictures/`) |
 | The title, the new run, a card or a relic to take, an upgrade | `client/pages/`; `client/views.tsx` says which page stands when |
 | Every sound and all the music, drawn by code in the page | `client/audio/` (`cues.ts` says what each event sounds like; `node games/mothlight/client/audio/render.ts OUT` writes a WAV, a picture and the measured levels of each) |
@@ -55,7 +58,9 @@ The painted places are drawn once each into a canvas kept off the graphics card 
 
 ## Numbers on 2026-12-22
 
-The searching test player (`t2`, runs from the `dev` seeds), on Hard: 61 of 160 won, 22% of ordinary fights won on turn 1, no run lost in Act 1. On Regular 41 of 60. These are a bot's numbers: they compare two builds, and do not say how often a person wins. It always walks to the first hard fight listed, so most of the other fights were measured alone, from the decks its runs held.
+The searching test player (`t2`, runs from the `dev` seeds), on Hard: 57 of 160 won, 23% of ordinary fights won on turn 1, no run lost in Act 1. On Regular 39 of 60. These are a bot's numbers: they compare two builds, and do not say how often a person wins.
+
+The seed deals each act one of its hard fights and one of its bosses, and what the last run met goes to the bottom of the pile (`packages/core/src/run/deal.ts`).
 
 Set on the same decks, the hard fights of Acts 2 and 3 cost 10 to 14 of about 50 health and the dearest ordinary ones 9 to 10.
 
