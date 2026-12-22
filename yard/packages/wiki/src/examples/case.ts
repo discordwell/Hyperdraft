@@ -334,31 +334,30 @@ export const eliteWaveAgain: RunExample = {
     day: 9,
     flags: [flagId("ragman_paying")],
     relics: [relicId("brass_knuckles")],
-    deck: [card("Bourbon", "bourbon"), card("DC1", "double_cross", true), card("DC2", "double_cross", true), card("DC3", "double_cross", true), card("DC4", "double_cross", true)],
+    deck: [card("Bourbon", "bourbon"), card("BJ1", "blackjack", true), card("BJ2", "blackjack", true), card("BJ3", "blackjack", true), card("BJ4", "blackjack", true)],
     shuffles: [
-      ["Bourbon", "DC1", "DC2", "DC3", "DC4"],
-      ["Bourbon", "DC1", "DC2", "DC3", "DC4"],
+      ["Bourbon", "BJ1", "BJ2", "BJ3", "BJ4"],
+      ["Bourbon", "BJ1", "BJ2", "BJ3", "BJ4"],
     ],
     enemies: { Goon: 1, Sal: 2, Collector: 3, Mugger: 4, AgainGoon: 5, AgainMugger: 6 },
   }),
   script: [
     play("Bourbon"),
     // His boy down: the room is cleared, and the first wave still to come, Big Sal, comes in at once (rule 180).
-    play("DC1", "Goon"),
+    play("BJ1", "Goon"),
     expect({ check: "enemies", are: ["Sal"] }),
-    play("DC2", "Sal"),
-    play("DC3", "Sal"),
-    // Sal down (72 HP, three Paired Double Crosses of 13 and 13): "Talk terms, or put Sal down" fills as he falls, and its call brings the
+    play("BJ2", "Sal"),
+    play("BJ3", "Sal"),
+    // Sal down (72 HP, three Paired Blackjacks of 7 four times): "Talk terms, or put Sal down" fills as he falls, and its call brings the
     // next wave, his collectors, the last, before its own turn (rules 37, 176); his Defeat step fills as his beat opens
     // (rule 35).
-    play("DC4", "Sal"),
+    play("BJ4", "Sal"),
     expect({ check: "enemies", are: ["Collector", "Mugger"] }),
     endTurn(),
     play("Bourbon"),
-    play("DC1", "Collector"),
-    play("DC2", "Mugger"),
+    play("BJ1", "Collector"),
+    play("BJ2", "Mugger"),
     // Cleared with no wave left to come: an elite case is not passed, and its last wave comes in again (rule 182).
-    play("DC3", "Mugger"),
     expect({ check: "enemies", are: ["AgainGoon", "AgainMugger"] }, { check: "screen", is: "encounter" }, { check: "case", steps: ["done", [0, 4], "done"] }),
   ],
 };
