@@ -528,14 +528,14 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "sand",
-    title: "Sand the Blocks sands the two blocks left empty: next turn a Mattock over both gains 2 tiers once, and the Pick beside it none",
+    title: "Sand the Blocks sands its own block and the two left empty: next turn a Mattock over those two gains 2 tiers once, and a Pick where the Brace lay none",
     teaches: [],
     setup: fight(7, [card("Salt", "salt"), card("BraceA", "brace"), card("PickA", "pick"), card("Mattock", "mattock")], { enemies: { Tor: 1 } }),
     script: [
       work("{Salt}@0,{BraceA}@1"),
-      { expect: [events("fired:1@0/Salt", "fired:1@1/BraceA", "sanded:2"), seen("blocks.2.sand", 2), seen("blocks.3.sand", 2)] },
-      work("{PickA}@0,{Mattock}@2"),
-      { expect: [events("fired:1@0/PickA", "snapped:6", "fired:3@2/Mattock", "dug:4@2/Mattock")] },
+      { expect: [events("fired:1@0/Salt", "fired:1@1/BraceA", "sanded:3"), seen("blocks.0.sand", 2), seen("blocks.2.sand", 2), seen("blocks.3.sand", 2)] },
+      work("{PickA}@1,{Mattock}@2"),
+      { expect: [events("fired:1@1/PickA", "snapped:6", "fired:3@2/Mattock", "dug:4@2/Mattock")] },
     ],
   },
 

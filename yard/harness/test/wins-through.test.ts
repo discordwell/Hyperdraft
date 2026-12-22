@@ -1,15 +1,16 @@
-// A number read where nobody wins says so (the HT check's "Not held" 3): players.wins-through fails a census whose
-// measuring player wins no run, and the census and growth bands read such a census as untrusted, saying why; a sound
-// census, whose starter wins about half its runs, passes.
+// A number read where nobody wins says so (the HT check's "Not held" 3): players.wins-through fails a growth measure
+// whose player wins no run taking no card, and balance.growth-pays reads such a measure as untrusted, saying why; a
+// sound one passes.
 
 import { rmSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
 import wins from "../checks/players/wins-through.check.ts";
-import census from "../checks/content/dud-census.check.ts";
+import growth from "../checks/balance/growth-pays.check.ts";
 import { nobodyWins } from "../checks/content/lab-result.ts";
 import nobody from "../plants/players/nobody-wins.plant.ts";
-import { plantLab, soundCensus } from "../plants/content/census-base.ts";
+import { soundGrowth } from "../plants/balance/growth-base.ts";
+import { plantLab } from "../plants/content/lab-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 
 const game = scaffold as unknown as Game;
@@ -19,21 +20,21 @@ const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none",
 const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root, stamp: STAMP, workers: 0, plant: "test" };
 
 describe("a measure read where nobody wins", () => {
-  it("passes a census whose measuring player wins through", async () => {
-    const v = await wins.run(game, plantLab(ctx, "sound", "census", await soundCensus(game, "stub")));
+  it("passes a game whose measuring player wins through", async () => {
+    const v = await wins.run(game, plantLab(ctx, "sound", "growth", soundGrowth(game, "stub", {})));
     expect(v.state).toBe("pass");
     expect(v.value).toBeGreaterThanOrEqual(5);
   });
 
-  it("fails its plant, every run lost, and the census reads untrusted, saying why", async () => {
+  it("fails its plant, every run lost, and the growth band reads untrusted, saying why", async () => {
     const made = await nobody.make(game, ctx);
     const v = await wins.run(made.game, made.ctx);
     expect(v.state).toBe("fail");
     expect(v.faults!.map((f) => f.code)).toEqual(["players.nobody-wins"]);
     expect(v.faults![0]!.message).toMatch(/wins 0 of 120 runs on Hard with the starter/);
-    const c = await census.run(made.game, made.ctx);
+    const c = await growth.run(made.game, made.ctx);
     expect(c.state).toBe("untrusted");
-    expect(c.evidence).toMatch(/untrusted: the measuring player wins 0 of 120 runs by the run's end with the starter/);
+    expect(c.evidence).toMatch(/untrusted: the measuring player wins 0 of 120 runs past act 1's boss/);
   });
 
   it("says nothing of a measure read where its player wins enough", () => {

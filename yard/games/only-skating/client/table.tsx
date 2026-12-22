@@ -28,6 +28,7 @@ import { debtHitWords } from "../mechanics/debt/observe.ts";
 import { DEBT, GOD_TRICK_OF, type ManagementView } from "../mechanics/types.ts";
 import { GOD_TRICK_NAME, KIND_WORD } from "../mechanics/line/words.ts";
 import { cardLineOf, kindOf } from "../mechanics/line/data.ts";
+import type { Her } from "../mechanics/line/glance.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { debtMeans, godName, owedWords } from "./offer.tsx";
@@ -543,7 +544,7 @@ export const sceneOf: SceneOf = (m, box) => {
 // ---- the hand -----------------------------------------------------------------------------------------------------------
 
 /** A card in the hand as the page draws it: its face, and whether it can be played now. */
-export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean };
+export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean; readonly health?: number };
 
 /**
  * The hand and its piles as the replay has folded them (the presented view): a card leaves the hand when its discard
@@ -609,10 +610,10 @@ export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
  * on the first row what it puts on the line, as the line's own sticker of it reads; under it its Block, its cards and
  * its energy, and "…" where there is more to it than these say.
  */
-export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier">): readonly (readonly CardMark[])[] {
+export function cardMarks(c: Pick<CardFaceView, "type" | "card" | "tier">, her?: Her): readonly (readonly CardMark[])[] {
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
   if (def === undefined) return [[{ glyph: cardGlyph(c) }]];
-  const g = glanceOf(game, def, c.tier);
+  const g = glanceOf(game, def, c.tier, her);
   const kinds = g.line?.symbols ?? [];
   const icons: CardMark[] = kinds.length > 0 ? kinds.map((k) => ({ glyph: kindGlyph(k) })) : g.line !== null ? [{ glyph: "plain" }] : c.type === "habit" || c.type === "junk" ? [{ glyph: cardGlyph(c) }] : [];
   const line = [...icons, ...(g.line !== null && g.line.points > 0 ? [{ text: `+${g.line.points}` }] : [])];
@@ -635,7 +636,7 @@ export function faceKind(c: Pick<CardFaceView, "type" | "card">): string {
  * `tierMark` says: by the game's word in the title, or by its "+" marks, the last of them the frame's own mark. Its
  * picture is the art run's where one is painted (look's `cardArt`), else its kind's glyph.
  */
-export const faceOf: FaceOf = (c, uid = c.uid ?? 0) => {
+export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?: Her): ReturnType<FaceOf> => {
   const { word, plus } = c.tierMark;
   const face = {
     uid,
@@ -647,7 +648,7 @@ export const faceOf: FaceOf = (c, uid = c.uid ?? 0) => {
     rarity: c.rarity,
     art: look.cardArt(c.card as string),
     glyph: cardGlyph(c),
-    marks: cardMarks(c),
+    marks: cardMarks(c, her),
     cost: c.cost,
     upgraded: plus > 0,
   } satisfies CardFace;

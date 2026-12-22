@@ -1,0 +1,1615 @@
+{
+ "v": 2,
+ "same": null,
+ "game": "only-skating",
+ "title": "Only Skating",
+ "commit": "75da6786013a409578874fe5e43f0511c0ed22b1",
+ "built": "2026-12-22",
+ "read": "2026-12-22",
+ "minutes": 17,
+ "runs": 145,
+ "kit": "8d20afca",
+ "pilot": {
+  "quick": true,
+  "runs": 6,
+  "strongestAlone": 1,
+  "quickAlone": 0,
+  "times": 3
+ },
+ "players": [
+  {
+   "who": "strongest",
+   "won": 9,
+   "runs": 77,
+   "acts": [
+    {
+     "act": 1,
+     "lost": 6
+    },
+    {
+     "act": 2,
+     "lost": 33
+    },
+    {
+     "act": 3,
+     "lost": 26
+    },
+    {
+     "act": 4,
+     "lost": 3
+    }
+   ],
+   "ends": [
+    {
+     "act": 2,
+     "case": "a2_boss",
+     "name": "Suet the Cook",
+     "tier": "boss",
+     "lost": 15,
+     "met": 53,
+     "hpIn": 36,
+     "hpWon": 58,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "a2_hunt",
+     "name": "The Huntsman",
+     "tier": "elite",
+     "lost": 8,
+     "met": 56,
+     "hpIn": 40,
+     "hpWon": 55,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "a3_private",
+     "name": "Private View",
+     "tier": "elite",
+     "lost": 8,
+     "met": 14,
+     "hpIn": 19,
+     "hpWon": 54,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "a3_oath",
+     "name": "The Oathless",
+     "tier": "elite",
+     "lost": 5,
+     "met": 17,
+     "hpIn": 31,
+     "hpWon": 47,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "a1_boss",
+     "name": "The Pay Wagon",
+     "tier": "boss",
+     "lost": 3,
+     "met": 74,
+     "hpIn": 34,
+     "hpWon": 63,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "a2_road",
+     "name": "The Teeming, Grown",
+     "tier": "elite",
+     "lost": 3,
+     "met": 22,
+     "hpIn": 3,
+     "hpWon": 50,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "a3_blind",
+     "name": "Bad News",
+     "tier": "normal",
+     "lost": 3,
+     "met": 10,
+     "hpIn": 8,
+     "hpWon": 60,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "a3_masks",
+     "name": "The Forewarned",
+     "tier": "normal",
+     "lost": 3,
+     "met": 7,
+     "hpIn": 57,
+     "hpWon": 46,
+     "maxHp": 70
+    },
+    {
+     "act": 4,
+     "case": "a4_park",
+     "name": "The Last Park",
+     "tier": "boss",
+     "lost": 3,
+     "met": 12,
+     "hpIn": 66,
+     "hpWon": 67,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "a1_walker",
+     "name": "The Walking Cathedral",
+     "tier": "elite",
+     "lost": 2,
+     "met": 43,
+     "hpIn": 57,
+     "hpWon": 59,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "a2_gap",
+     "name": "The Flyover",
+     "tier": "normal",
+     "lost": 2,
+     "met": 17,
+     "hpIn": 1,
+     "hpWon": 36,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "a2_pots",
+     "name": "The Field Kitchen",
+     "tier": "normal",
+     "lost": 2,
+     "met": 14,
+     "hpIn": 3,
+     "hpWon": 36,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "a3_boss",
+     "name": "Lord Alabaster",
+     "tier": "boss",
+     "lost": 2,
+     "met": 14,
+     "hpIn": 28,
+     "hpWon": 50,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "a1_rite",
+     "name": "Wrights",
+     "tier": "normal",
+     "lost": 1,
+     "met": 15,
+     "hpIn": 10,
+     "hpWon": 54,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "a2_bowl",
+     "name": "The Crater",
+     "tier": "normal",
+     "lost": 1,
+     "met": 22,
+     "hpIn": 7,
+     "hpWon": 65,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "a2_fees",
+     "name": "Two Licences",
+     "tier": "normal",
+     "lost": 1,
+     "met": 16,
+     "hpIn": 11,
+     "hpWon": 61,
+     "maxHp": 70
+    },
+    {
+     "act": 2,
+     "case": "a2_rubble",
+     "name": "Acquired",
+     "tier": "normal",
+     "lost": 1,
+     "met": 15,
+     "hpIn": 5,
+     "hpWon": 37,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "a3_ditch",
+     "name": "The Ditch",
+     "tier": "normal",
+     "lost": 1,
+     "met": 10,
+     "hpIn": 17,
+     "hpWon": 48,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "a3_famous",
+     "name": "The Stairs of Old",
+     "tier": "normal",
+     "lost": 1,
+     "met": 7,
+     "hpIn": 10,
+     "hpWon": 60,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "a3_first_brooms",
+     "name": "Attendants",
+     "tier": "normal",
+     "lost": 1,
+     "met": 20,
+     "hpIn": 65,
+     "hpWon": 66,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "a3_hook",
+     "name": "One for the Wall",
+     "tier": "normal",
+     "lost": 1,
+     "met": 11,
+     "hpIn": 39,
+     "hpWon": 42,
+     "maxHp": 70
+    },
+    {
+     "act": 3,
+     "case": "a3_review",
+     "name": "First Night",
+     "tier": "normal",
+     "lost": 1,
+     "met": 13,
+     "hpIn": 3,
+     "hpWon": 60,
+     "maxHp": 70
+    }
+   ],
+   "costs": [
+    {
+     "act": 1,
+     "nth": 1,
+     "runs": 77,
+     "mean": 8.6,
+     "spread": 5.9
+    },
+    {
+     "act": 1,
+     "nth": 2,
+     "runs": 77,
+     "mean": 6.3,
+     "spread": 6
+    },
+    {
+     "act": 1,
+     "nth": 3,
+     "runs": 77,
+     "mean": 7.6,
+     "spread": 10.4
+    },
+    {
+     "act": 1,
+     "nth": 4,
+     "runs": 75,
+     "mean": 7.6,
+     "spread": 9
+    },
+    {
+     "act": 1,
+     "nth": 5,
+     "runs": 69,
+     "mean": 8,
+     "spread": 9
+    },
+    {
+     "act": 1,
+     "nth": 6,
+     "runs": 51,
+     "mean": 10.6,
+     "spread": 10.3
+    },
+    {
+     "act": 1,
+     "nth": 7,
+     "runs": 23,
+     "mean": 10.4,
+     "spread": 10.1
+    },
+    {
+     "act": 1,
+     "nth": 8,
+     "runs": 4,
+     "mean": 14,
+     "spread": 24.8
+    },
+    {
+     "act": 2,
+     "nth": 1,
+     "runs": 71,
+     "mean": 1.1,
+     "spread": 2.2
+    },
+    {
+     "act": 2,
+     "nth": 2,
+     "runs": 71,
+     "mean": 9.3,
+     "spread": 8.9
+    },
+    {
+     "act": 2,
+     "nth": 3,
+     "runs": 71,
+     "mean": 18.9,
+     "spread": 15.2
+    },
+    {
+     "act": 2,
+     "nth": 4,
+     "runs": 68,
+     "mean": 15.3,
+     "spread": 15.8
+    },
+    {
+     "act": 2,
+     "nth": 5,
+     "runs": 56,
+     "mean": 14.5,
+     "spread": 14.4
+    },
+    {
+     "act": 2,
+     "nth": 6,
+     "runs": 40,
+     "mean": 15.7,
+     "spread": 14.9
+    },
+    {
+     "act": 2,
+     "nth": 7,
+     "runs": 17,
+     "mean": 19.2,
+     "spread": 14.3
+    },
+    {
+     "act": 2,
+     "nth": 8,
+     "runs": 3,
+     "mean": 18.7,
+     "spread": 24.9
+    },
+    {
+     "act": 3,
+     "nth": 1,
+     "runs": 38,
+     "mean": 20.7,
+     "spread": 16.7
+    },
+    {
+     "act": 3,
+     "nth": 2,
+     "runs": 37,
+     "mean": 19.7,
+     "spread": 17.7
+    },
+    {
+     "act": 3,
+     "nth": 3,
+     "runs": 32,
+     "mean": 19.4,
+     "spread": 18.8
+    },
+    {
+     "act": 3,
+     "nth": 4,
+     "runs": 24,
+     "mean": 12.2,
+     "spread": 14.7
+    },
+    {
+     "act": 3,
+     "nth": 5,
+     "runs": 14,
+     "mean": 9.6,
+     "spread": 13.9
+    },
+    {
+     "act": 3,
+     "nth": 6,
+     "runs": 11,
+     "mean": 15,
+     "spread": 17.6
+    },
+    {
+     "act": 3,
+     "nth": 7,
+     "runs": 4,
+     "mean": 3.8,
+     "spread": 7.5
+    },
+    {
+     "act": 4,
+     "nth": 1,
+     "runs": 12,
+     "mean": 46.9,
+     "spread": 24.5
+    }
+   ],
+   "unfinished": 1,
+   "mostlyWon": true
+  },
+  {
+   "who": "habits",
+   "won": 1,
+   "runs": 51,
+   "acts": [
+    {
+     "act": 1,
+     "lost": 15
+    },
+    {
+     "act": 2,
+     "lost": 33
+    },
+    {
+     "act": 3,
+     "lost": 2
+    },
+    {
+     "act": 4,
+     "lost": 0
+    }
+   ],
+   "ends": [
+    {
+     "act": 2,
+     "case": "a2_boss",
+     "name": "Suet the Cook",
+     "tier": "boss",
+     "lost": 7,
+     "met": 10,
+     "hpIn": 13,
+     "hpWon": 23,
+     "maxHp": 30
+    },
+    {
+     "act": 1,
+     "case": "a1_boss",
+     "name": "The Pay Wagon",
+     "tier": "boss",
+     "lost": 5,
+     "met": 41,
+     "hpIn": 14,
+     "hpWon": 39,
+     "maxHp": 46
+    },
+    {
+     "act": 1,
+     "case": "a1_orders",
+     "name": "The Unbending",
+     "tier": "elite",
+     "lost": 5,
+     "met": 21,
+     "hpIn": 34,
+     "hpWon": 38,
+     "maxHp": 62
+    },
+    {
+     "act": 2,
+     "case": "a2_gravy",
+     "name": "Gravy",
+     "tier": "normal",
+     "lost": 5,
+     "met": 13,
+     "hpIn": 42,
+     "hpWon": 38,
+     "maxHp": 46
+    },
+    {
+     "act": 2,
+     "case": "a2_bowl",
+     "name": "The Crater",
+     "tier": "normal",
+     "lost": 4,
+     "met": 11,
+     "hpIn": 12,
+     "hpWon": 38,
+     "maxHp": 38
+    },
+    {
+     "act": 2,
+     "case": "a2_air",
+     "name": "The Floating Man",
+     "tier": "normal",
+     "lost": 3,
+     "met": 10,
+     "hpIn": 37,
+     "hpWon": 38,
+     "maxHp": 46
+    },
+    {
+     "act": 2,
+     "case": "a2_fees",
+     "name": "Two Licences",
+     "tier": "normal",
+     "lost": 3,
+     "met": 8,
+     "hpIn": 23,
+     "hpWon": 34,
+     "maxHp": 46
+    },
+    {
+     "act": 2,
+     "case": "a2_hunt",
+     "name": "The Huntsman",
+     "tier": "elite",
+     "lost": 3,
+     "met": 10,
+     "hpIn": 28,
+     "hpWon": 32,
+     "maxHp": 38
+    },
+    {
+     "act": 2,
+     "case": "a2_seal",
+     "name": "The Licensed",
+     "tier": "normal",
+     "lost": 2,
+     "met": 8,
+     "hpIn": 14,
+     "hpWon": 38,
+     "maxHp": 57
+    },
+    {
+     "act": 2,
+     "case": "a2_trench",
+     "name": "The Long Trench",
+     "tier": "normal",
+     "lost": 2,
+     "met": 8,
+     "hpIn": 46,
+     "hpWon": 38,
+     "maxHp": 46
+    },
+    {
+     "act": 1,
+     "case": "a1_bells",
+     "name": "The Bell Tower",
+     "tier": "normal",
+     "lost": 1,
+     "met": 6,
+     "hpIn": 70,
+     "hpWon": 41,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "a1_bridge",
+     "name": "The Closed Bridge",
+     "tier": "normal",
+     "lost": 1,
+     "met": 11,
+     "hpIn": 6,
+     "hpWon": 41,
+     "maxHp": 54
+    },
+    {
+     "act": 1,
+     "case": "a1_poster",
+     "name": "Wanted",
+     "tier": "normal",
+     "lost": 1,
+     "met": 19,
+     "hpIn": 65,
+     "hpWon": 58,
+     "maxHp": 70
+    },
+    {
+     "act": 1,
+     "case": "a1_rite",
+     "name": "Wrights",
+     "tier": "normal",
+     "lost": 1,
+     "met": 12,
+     "hpIn": 2,
+     "hpWon": 44,
+     "maxHp": 58
+    },
+    {
+     "act": 1,
+     "case": "a1_walker",
+     "name": "The Walking Cathedral",
+     "tier": "elite",
+     "lost": 1,
+     "met": 25,
+     "hpIn": 7,
+     "hpWon": 45,
+     "maxHp": 46
+    },
+    {
+     "act": 2,
+     "case": "a2_debt",
+     "name": "The Bought",
+     "tier": "normal",
+     "lost": 1,
+     "met": 2,
+     "hpIn": 14,
+     "hpWon": 18,
+     "maxHp": 30
+    },
+    {
+     "act": 2,
+     "case": "a2_larder",
+     "name": "The Larder",
+     "tier": "normal",
+     "lost": 1,
+     "met": 6,
+     "hpIn": 12,
+     "hpWon": 38,
+     "maxHp": 42
+    },
+    {
+     "act": 2,
+     "case": "a2_road",
+     "name": "The Teeming, Grown",
+     "tier": "elite",
+     "lost": 1,
+     "met": 6,
+     "hpIn": 1,
+     "hpWon": 24,
+     "maxHp": 30
+    },
+    {
+     "act": 2,
+     "case": "a2_rubble",
+     "name": "Acquired",
+     "tier": "normal",
+     "lost": 1,
+     "met": 5,
+     "hpIn": 30,
+     "hpWon": 8,
+     "maxHp": 30
+    },
+    {
+     "act": 3,
+     "case": "a3_first_play",
+     "name": "The Play",
+     "tier": "normal",
+     "lost": 1,
+     "met": 2,
+     "hpIn": 28,
+     "hpWon": 30,
+     "maxHp": 30
+    },
+    {
+     "act": 3,
+     "case": "a3_hook",
+     "name": "One for the Wall",
+     "tier": "normal",
+     "lost": 1,
+     "met": 2,
+     "hpIn": 26,
+     "hpWon": 30,
+     "maxHp": 30
+    }
+   ],
+   "costs": [
+    {
+     "act": 1,
+     "nth": 1,
+     "runs": 51,
+     "mean": 8.9,
+     "spread": 6.1
+    },
+    {
+     "act": 1,
+     "nth": 2,
+     "runs": 51,
+     "mean": 17.6,
+     "spread": 16.1
+    },
+    {
+     "act": 1,
+     "nth": 3,
+     "runs": 48,
+     "mean": 9.5,
+     "spread": 7.8
+    },
+    {
+     "act": 1,
+     "nth": 4,
+     "runs": 47,
+     "mean": 8,
+     "spread": 9
+    },
+    {
+     "act": 1,
+     "nth": 5,
+     "runs": 41,
+     "mean": 7.6,
+     "spread": 9.1
+    },
+    {
+     "act": 1,
+     "nth": 6,
+     "runs": 28,
+     "mean": 6.9,
+     "spread": 6.4
+    },
+    {
+     "act": 1,
+     "nth": 7,
+     "runs": 10,
+     "mean": 6.1,
+     "spread": 7.6
+    },
+    {
+     "act": 1,
+     "nth": 8,
+     "runs": 2,
+     "mean": 2,
+     "spread": 2.8
+    },
+    {
+     "act": 2,
+     "nth": 1,
+     "runs": 36,
+     "mean": 4.2,
+     "spread": 7.3
+    },
+    {
+     "act": 2,
+     "nth": 2,
+     "runs": 36,
+     "mean": 22.7,
+     "spread": 18.8
+    },
+    {
+     "act": 2,
+     "nth": 3,
+     "runs": 24,
+     "mean": 11,
+     "spread": 12.5
+    },
+    {
+     "act": 2,
+     "nth": 4,
+     "runs": 18,
+     "mean": 10.6,
+     "spread": 11.1
+    },
+    {
+     "act": 2,
+     "nth": 5,
+     "runs": 11,
+     "mean": 5.5,
+     "spread": 6.1
+    },
+    {
+     "act": 2,
+     "nth": 6,
+     "runs": 9,
+     "mean": 1.8,
+     "spread": 4.6
+    },
+    {
+     "act": 2,
+     "nth": 7,
+     "runs": 6,
+     "mean": 18.3,
+     "spread": 11.3
+    },
+    {
+     "act": 3,
+     "nth": 1,
+     "runs": 3,
+     "mean": 10.3,
+     "spread": 15.4
+    },
+    {
+     "act": 3,
+     "nth": 2,
+     "runs": 2,
+     "mean": 13,
+     "spread": 18.4
+    },
+    {
+     "act": 3,
+     "nth": 3,
+     "runs": 1,
+     "mean": 0,
+     "spread": 0
+    },
+    {
+     "act": 3,
+     "nth": 4,
+     "runs": 1,
+     "mean": 0,
+     "spread": 0
+    },
+    {
+     "act": 3,
+     "nth": 5,
+     "runs": 1,
+     "mean": 0,
+     "spread": 0
+    },
+    {
+     "act": 4,
+     "nth": 1,
+     "runs": 1,
+     "mean": 0,
+     "spread": 0
+    }
+   ],
+   "unfinished": 0,
+   "mostlyWon": false
+  }
+ ],
+ "without": [],
+ "before": {
+  "commit": "be38cf26cbe99be10ba03f68a70b8ed4bcba8276",
+  "built": "2026-12-22",
+  "players": [
+   {
+    "who": "strongest",
+    "won": 5,
+    "runs": 17,
+    "acts": [
+     {
+      "act": 1,
+      "lost": 0
+     },
+     {
+      "act": 2,
+      "lost": 5
+     },
+     {
+      "act": 3,
+      "lost": 7
+     },
+     {
+      "act": 4,
+      "lost": 0
+     }
+    ],
+    "ends": [
+     {
+      "act": 3,
+      "case": "a3_private",
+      "name": "Private View",
+      "tier": "elite",
+      "lost": 3,
+      "met": 7,
+      "hpIn": 5,
+      "hpWon": 39,
+      "maxHp": 70
+     },
+     {
+      "act": 2,
+      "case": "a2_gap",
+      "name": "The Flyover",
+      "tier": "normal",
+      "lost": 2,
+      "met": 6,
+      "hpIn": 6,
+      "hpWon": 35,
+      "maxHp": 70
+     },
+     {
+      "act": 2,
+      "case": "a2_hunt",
+      "name": "The Huntsman",
+      "tier": "elite",
+      "lost": 2,
+      "met": 14,
+      "hpIn": 3,
+      "hpWon": 55,
+      "maxHp": 70
+     },
+     {
+      "act": 2,
+      "case": "a2_road",
+      "name": "The Teeming, Grown",
+      "tier": "elite",
+      "lost": 1,
+      "met": 4,
+      "hpIn": 1,
+      "hpWon": 55,
+      "maxHp": 70
+     },
+     {
+      "act": 3,
+      "case": "a3_blind",
+      "name": "Bad News",
+      "tier": "normal",
+      "lost": 1,
+      "met": 5,
+      "hpIn": 12,
+      "hpWon": 43,
+      "maxHp": 70
+     },
+     {
+      "act": 3,
+      "case": "a3_ditch",
+      "name": "The Ditch",
+      "tier": "normal",
+      "lost": 1,
+      "met": 4,
+      "hpIn": 20,
+      "hpWon": 53,
+      "maxHp": 70
+     },
+     {
+      "act": 3,
+      "case": "a3_first_brooms",
+      "name": "Attendants",
+      "tier": "normal",
+      "lost": 1,
+      "met": 10,
+      "hpIn": 66,
+      "hpWon": 67,
+      "maxHp": 70
+     },
+     {
+      "act": 3,
+      "case": "a3_seen",
+      "name": "More Attendants",
+      "tier": "normal",
+      "lost": 1,
+      "met": 1,
+      "hpIn": 7,
+      "hpWon": null,
+      "maxHp": 70
+     }
+    ],
+    "costs": [
+     {
+      "act": 1,
+      "nth": 1,
+      "runs": 17,
+      "mean": 8.5,
+      "spread": 4.7
+     },
+     {
+      "act": 1,
+      "nth": 2,
+      "runs": 17,
+      "mean": 5,
+      "spread": 6.3
+     },
+     {
+      "act": 1,
+      "nth": 3,
+      "runs": 17,
+      "mean": 4.9,
+      "spread": 6
+     },
+     {
+      "act": 1,
+      "nth": 4,
+      "runs": 17,
+      "mean": 6,
+      "spread": 6.3
+     },
+     {
+      "act": 1,
+      "nth": 5,
+      "runs": 15,
+      "mean": 3.3,
+      "spread": 5.4
+     },
+     {
+      "act": 1,
+      "nth": 6,
+      "runs": 11,
+      "mean": 4.4,
+      "spread": 4.1
+     },
+     {
+      "act": 1,
+      "nth": 7,
+      "runs": 6,
+      "mean": 9.5,
+      "spread": 8.5
+     },
+     {
+      "act": 1,
+      "nth": 8,
+      "runs": 2,
+      "mean": 11.5,
+      "spread": 0.7
+     },
+     {
+      "act": 2,
+      "nth": 1,
+      "runs": 17,
+      "mean": 3.1,
+      "spread": 5.6
+     },
+     {
+      "act": 2,
+      "nth": 2,
+      "runs": 17,
+      "mean": 12.3,
+      "spread": 11.4
+     },
+     {
+      "act": 2,
+      "nth": 3,
+      "runs": 17,
+      "mean": 18.1,
+      "spread": 11.9
+     },
+     {
+      "act": 2,
+      "nth": 4,
+      "runs": 17,
+      "mean": 12.6,
+      "spread": 9.7
+     },
+     {
+      "act": 2,
+      "nth": 5,
+      "runs": 15,
+      "mean": 8.1,
+      "spread": 8.1
+     },
+     {
+      "act": 2,
+      "nth": 6,
+      "runs": 9,
+      "mean": 10.2,
+      "spread": 9
+     },
+     {
+      "act": 2,
+      "nth": 7,
+      "runs": 2,
+      "mean": 34.5,
+      "spread": 16.3
+     },
+     {
+      "act": 3,
+      "nth": 1,
+      "runs": 12,
+      "mean": 29.4,
+      "spread": 18
+     },
+     {
+      "act": 3,
+      "nth": 2,
+      "runs": 11,
+      "mean": 17.5,
+      "spread": 14.2
+     },
+     {
+      "act": 3,
+      "nth": 3,
+      "runs": 10,
+      "mean": 7.9,
+      "spread": 11.2
+     },
+     {
+      "act": 3,
+      "nth": 4,
+      "runs": 9,
+      "mean": 11.1,
+      "spread": 11.7
+     },
+     {
+      "act": 3,
+      "nth": 5,
+      "runs": 8,
+      "mean": 17.1,
+      "spread": 10.4
+     },
+     {
+      "act": 3,
+      "nth": 6,
+      "runs": 7,
+      "mean": 3.3,
+      "spread": 2.8
+     },
+     {
+      "act": 3,
+      "nth": 7,
+      "runs": 3,
+      "mean": 17.3,
+      "spread": 17
+     },
+     {
+      "act": 3,
+      "nth": 8,
+      "runs": 1,
+      "mean": 3,
+      "spread": 0
+     },
+     {
+      "act": 4,
+      "nth": 1,
+      "runs": 5,
+      "mean": 10.8,
+      "spread": 15.8
+     }
+    ],
+    "unfinished": 1,
+    "mostlyWon": true
+   },
+   {
+    "who": "habits",
+    "won": 0,
+    "runs": 23,
+    "acts": [
+     {
+      "act": 1,
+      "lost": 3
+     },
+     {
+      "act": 2,
+      "lost": 19
+     },
+     {
+      "act": 3,
+      "lost": 1
+     }
+    ],
+    "ends": [
+     {
+      "act": 2,
+      "case": "a2_bowl",
+      "name": "The Crater",
+      "tier": "normal",
+      "lost": 3,
+      "met": 6,
+      "hpIn": 8,
+      "hpWon": 40,
+      "maxHp": 42
+     },
+     {
+      "act": 2,
+      "case": "a2_gravy",
+      "name": "Gravy",
+      "tier": "normal",
+      "lost": 3,
+      "met": 6,
+      "hpIn": 44,
+      "hpWon": 37,
+      "maxHp": 50
+     },
+     {
+      "act": 2,
+      "case": "a2_hunt",
+      "name": "The Huntsman",
+      "tier": "elite",
+      "lost": 3,
+      "met": 7,
+      "hpIn": 16,
+      "hpWon": 26,
+      "maxHp": 42
+     },
+     {
+      "act": 1,
+      "case": "a1_orders",
+      "name": "The Unbending",
+      "tier": "elite",
+      "lost": 2,
+      "met": 14,
+      "hpIn": 9,
+      "hpWon": 50,
+      "maxHp": 62
+     },
+     {
+      "act": 2,
+      "case": "a2_air",
+      "name": "The Floating Man",
+      "tier": "normal",
+      "lost": 2,
+      "met": 5,
+      "hpIn": 3,
+      "hpWon": 45,
+      "maxHp": 42
+     },
+     {
+      "act": 2,
+      "case": "a2_fees",
+      "name": "Two Licences",
+      "tier": "normal",
+      "lost": 2,
+      "met": 3,
+      "hpIn": 46,
+      "hpWon": 12,
+      "maxHp": 46
+     },
+     {
+      "act": 2,
+      "case": "a2_pots",
+      "name": "The Field Kitchen",
+      "tier": "normal",
+      "lost": 2,
+      "met": 2,
+      "hpIn": 7,
+      "hpWon": null,
+      "maxHp": 30
+     },
+     {
+      "act": 1,
+      "case": "a1_statue",
+      "name": "The Statue",
+      "tier": "normal",
+      "lost": 1,
+      "met": 5,
+      "hpIn": 5,
+      "hpWon": 33,
+      "maxHp": 62
+     },
+     {
+      "act": 2,
+      "case": "a2_boss",
+      "name": "Suet the Cook",
+      "tier": "boss",
+      "lost": 1,
+      "met": 2,
+      "hpIn": 31,
+      "hpWon": 12,
+      "maxHp": 62
+     },
+     {
+      "act": 2,
+      "case": "a2_first_scouts",
+      "name": "Scouts",
+      "tier": "normal",
+      "lost": 1,
+      "met": 11,
+      "hpIn": 54,
+      "hpWon": 49,
+      "maxHp": 54
+     },
+     {
+      "act": 2,
+      "case": "a2_seal",
+      "name": "The Licensed",
+      "tier": "normal",
+      "lost": 1,
+      "met": 4,
+      "hpIn": 11,
+      "hpWon": 21,
+      "maxHp": 30
+     },
+     {
+      "act": 2,
+      "case": "a2_trench",
+      "name": "The Long Trench",
+      "tier": "normal",
+      "lost": 1,
+      "met": 5,
+      "hpIn": 42,
+      "hpWon": 40,
+      "maxHp": 42
+     },
+     {
+      "act": 3,
+      "case": "a3_first_brooms",
+      "name": "Attendants",
+      "tier": "normal",
+      "lost": 1,
+      "met": 1,
+      "hpIn": 27,
+      "hpWon": null,
+      "maxHp": 30
+     }
+    ],
+    "costs": [
+     {
+      "act": 1,
+      "nth": 1,
+      "runs": 23,
+      "mean": 8.6,
+      "spread": 4.6
+     },
+     {
+      "act": 1,
+      "nth": 2,
+      "runs": 23,
+      "mean": 11.7,
+      "spread": 13.5
+     },
+     {
+      "act": 1,
+      "nth": 3,
+      "runs": 23,
+      "mean": 6.2,
+      "spread": 8.3
+     },
+     {
+      "act": 1,
+      "nth": 4,
+      "runs": 21,
+      "mean": 4.6,
+      "spread": 5.7
+     },
+     {
+      "act": 1,
+      "nth": 5,
+      "runs": 18,
+      "mean": 2.2,
+      "spread": 3.9
+     },
+     {
+      "act": 1,
+      "nth": 6,
+      "runs": 12,
+      "mean": 3.3,
+      "spread": 3.8
+     },
+     {
+      "act": 1,
+      "nth": 7,
+      "runs": 5,
+      "mean": 6.2,
+      "spread": 5.8
+     },
+     {
+      "act": 1,
+      "nth": 8,
+      "runs": 2,
+      "mean": 5.5,
+      "spread": 7.8
+     },
+     {
+      "act": 2,
+      "nth": 1,
+      "runs": 20,
+      "mean": 9.2,
+      "spread": 16.6
+     },
+     {
+      "act": 2,
+      "nth": 2,
+      "runs": 19,
+      "mean": 25.9,
+      "spread": 22.2
+     },
+     {
+      "act": 2,
+      "nth": 3,
+      "runs": 12,
+      "mean": 16.6,
+      "spread": 12.1
+     },
+     {
+      "act": 2,
+      "nth": 4,
+      "runs": 8,
+      "mean": 8.3,
+      "spread": 7
+     },
+     {
+      "act": 2,
+      "nth": 5,
+      "runs": 3,
+      "mean": 1.3,
+      "spread": 2.3
+     },
+     {
+      "act": 2,
+      "nth": 6,
+      "runs": 2,
+      "mean": 5.5,
+      "spread": 7.8
+     },
+     {
+      "act": 2,
+      "nth": 7,
+      "runs": 1,
+      "mean": 31,
+      "spread": 0
+     },
+     {
+      "act": 3,
+      "nth": 1,
+      "runs": 1,
+      "mean": 27,
+      "spread": 0
+     }
+    ],
+    "unfinished": 0,
+    "mostlyWon": false
+   }
+  ],
+  "broke": 0,
+  "drawn": null
+ },
+ "broken": [],
+ "picks": null,
+ "blind": null,
+ "kinds": [
+  {
+   "name": "Spins",
+   "cards": [
+    "frontside_180",
+    "three_sixty",
+    "revert",
+    "body_varial",
+    "wind_up",
+    "five_forty",
+    "carve",
+    "nine_hundred",
+    "smith",
+    "japan",
+    "windmill",
+    "blur",
+    "overrotate",
+    "big_spin",
+    "backspin",
+    "red_mist",
+    "vertigo",
+    "centrifuge",
+    "storm_eye",
+    "kinetic",
+    "tough_crowd"
+   ]
+  },
+  {
+   "name": "Grinds",
+   "cards": [
+    "rail_ride",
+    "smith",
+    "feeble",
+    "dig_in",
+    "long_rail",
+    "darkslide",
+    "late_grab",
+    "handrail",
+    "sparks",
+    "not_a_scratch",
+    "body_armour",
+    "slow_grind",
+    "dead_weight",
+    "wax",
+    "wallride",
+    "rot",
+    "gravel_rash",
+    "lean_on_it",
+    "hung_up"
+   ]
+  },
+  {
+   "name": "Hands",
+   "cards": [
+    "stalefish",
+    "hang_on",
+    "one_foot",
+    "nosebone",
+    "hold_tight",
+    "japan",
+    "late_grab",
+    "handplant",
+    "body_armour",
+    "white_knuckles",
+    "take_the_hit",
+    "death_grip",
+    "long_game",
+    "yank",
+    "let_go",
+    "grudge",
+    "crash_test",
+    "hangtime",
+    "ambidextrous",
+    "show_off",
+    "let_it_ride",
+    "cannonball"
+   ]
+  },
+  {
+   "name": "Flips",
+   "cards": [
+    "body_varial",
+    "carve",
+    "feeble",
+    "nosebone",
+    "kickflip",
+    "pop_shove_it",
+    "double_flip",
+    "showboat",
+    "triple_flip",
+    "sticky_feet",
+    "switch_up",
+    "quick_feet",
+    "flip_out",
+    "double_take",
+    "clean_catch",
+    "ghost_ride",
+    "kitchen_sink",
+    "deja_vu",
+    "come_at_me",
+    "hospital_flip"
+   ]
+  },
+  {
+   "name": "the Long Ride",
+   "cards": [
+    "handrail",
+    "sparks",
+    "slow_grind",
+    "rot",
+    "take_the_hit",
+    "death_grip",
+    "crash_test",
+    "hangtime",
+    "ghost_ride",
+    "long_way_round",
+    "let_it_ride"
+   ]
+  },
+  {
+   "name": "the Groove",
+   "cards": [
+    "body_varial",
+    "carve",
+    "smith",
+    "feeble",
+    "nosebone",
+    "japan",
+    "late_grab",
+    "body_armour",
+    "kitchen_sink",
+    "everything_at_once"
+   ]
+  },
+  {
+   "name": "the Slam",
+   "cards": [
+    "hospital_flip",
+    "drop_in",
+    "slam_section"
+   ]
+  },
+  {
+   "name": "Quickfire",
+   "cards": [
+    "big_spin",
+    "stomp",
+    "cannonball"
+   ]
+  },
+  {
+   "name": "the Crowd",
+   "cards": [
+    "tough_crowd",
+    "come_at_me",
+    "cannonball"
+   ]
+  },
+  {
+   "name": "the Endless Trick",
+   "cards": [
+    "kinetic",
+    "slow_grind",
+    "hung_up"
+   ]
+  }
+ ],
+ "stated": true,
+ "decks": null,
+ "held": null,
+ "cards": null
+}

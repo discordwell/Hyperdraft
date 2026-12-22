@@ -15,7 +15,9 @@ export const sent: SentTable = {
   "char.devil": { tall: Math.ceil(HIS * FOE * RIDER) },
   "char.engine.": { tall: Math.ceil(HIS * ENGINE_MOST) },
   "char.car_": { tall: 260 },
-  // The Devil at his desk, in the introduction's second picture, stands two thirds of it.
+  // The bare carriage of the desk, as long as a laid one.
+  flatcar: { across: 510 },
+  // The Devil on the page a lost run ends on.
   "char.villain": { tall: 840 },
   "logo.": { across: 700 },
   "logo.last_train": { across: 1480 },

@@ -111,6 +111,8 @@ export type End = {
   readonly deals: number | null;
   /** A landing: each kind it lands four or more of, an Ultimate (LN509), in `KINDS` order. */
   readonly ultimates: readonly Kind[];
+  /** A landing that leaves her turn going on (`LandPrice.goesOn`). */
+  readonly goesOn?: boolean;
   /** A landing: the debts its feats let go (`LandPrice.letsGo`). */
   readonly letsGo: number;
   /** A landing: it is on Velvet at 1, and what is in her comes out (`LandPrice.brings`). */

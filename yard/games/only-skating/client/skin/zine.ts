@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { canvas, group, mesh, rgb, soot } from './materials.ts';
 import { random } from './palette.ts';
-import { symbols } from './signs.ts';
+import { symbols } from './flat.ts';
 import { gods } from '../../bible/story.ts';
 
 // Both opens use a 1500 by 850 spread. The spine is at 750 and the

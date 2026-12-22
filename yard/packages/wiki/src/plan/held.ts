@@ -2,9 +2,11 @@
 // each thing the share of them that had met it by each act's end, beside the chance the plan page gives (odds.ts). A
 // plan that says a rule wrongly, or leaves one out, shows here as a chance that is off.
 
-import { alike, Odds } from "./odds.ts";
+import { alike, Odds, rolls } from "./odds.ts";
 import type { Route, RunPlan } from "./plan.ts";
 import { usualRoute } from "./plan.ts";
+
+export { rolls } from "./odds.ts";
 
 /** What one stop of a dealt run laid before him: what was his to choose or simply given, and what stood for sale. */
 export type Dealt = { readonly free: readonly string[]; readonly sale: readonly string[] };
@@ -22,18 +24,6 @@ export type Held = {
   /** The widest gap between a group of things alike and the plan, in points. */
   readonly widest: number;
 };
-
-/** A stream of numbers below 1 that is the same for the same seed (mulberry32). */
-export function rolls(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const points = (p: number): string => `${(100 * p).toFixed(1)}%`;
 

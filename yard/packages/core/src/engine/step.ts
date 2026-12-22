@@ -21,6 +21,7 @@ import { cardUid, enemyUid } from "../ids.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { defOf, encSim, faceOf } from "./lookup.ts";
+import { answersTo, giveAnswer } from "./answer.ts";
 import { cannotPlay, canPlayCard, finishEncounter, needsTarget, playCard, settle, targetsOf } from "./encounter.ts";
 import { drive } from "./interpreter.ts";
 import { endTurn } from "./turn.ts";
@@ -65,6 +66,9 @@ function encounterAction(es: EncSim, action: Action, between?: (es: EncSim) => v
       inBlock(es, "play", name, () => playCard(es, action.card, action.target, action.how));
       return;
     }
+    case "answer":
+      inBlock(es, "play", "answer", () => giveAnswer(es, action.enemy, action.card));
+      return;
     case "mech":
       inBlock(es, "play", mechActName(es, action.id, action.payload), () => {
         mechAct(es, action.id, action.payload);
@@ -153,7 +157,7 @@ export function finishEndedEncounters(sim: Sim): void {
 }
 
 /** The encounter screen's actions: the answers to a pending choice, else plays then spends. */
-/** The plays a player-phase encounter allows (rules 15, 71), in hand order, then the rack's favors, each in target order: encounterActions without the spends, for a search that expands plays only. */
+/** The plays a player-phase encounter allows (rules 15, 71), in hand order, then the rack's favors, each in target order, then the answers to the enemies' intents (answer.ts) and the acts a module counts as plays: encounterActions without the spends, for a search that expands plays only. */
 export function playActionsOf(es: EncSim): Action[] {
   const out: Action[] = [];
   for (const uid of [...es.enc.piles.hand.map((h) => h.uid), ...(es.enc.rack ?? []).map((r) => r.card)]) {
@@ -170,6 +174,8 @@ export function playActionsOf(es: EncSim): Action[] {
       out.push({ t: "play", card: uid, target: null });
     }
   }
+  for (const e of es.enc.enemies) out.push(...answersTo(es, e));
+  out.push(...mechActs(es, "plays"));
   return out;
 }
 
@@ -180,7 +186,7 @@ function encounterActions(es: EncSim): LegalAction[] {
     if (enc.pending.choice.choice === "scryPlace") return scryMenu(enc).map((window) => legal({ t: "scryPlace", window }));
     return handChoiceOptions(enc).map(legal);
   }
-  const out: LegalAction[] = [...playActionsOf(es), ...mechActs(es)].map(legal);
+  const out: LegalAction[] = [...playActionsOf(es), ...mechActs(es, "rest")].map(legal);
   for (const payload of payloadsOf(es.game).menu(es)) out.push(legal({ t: "endTurn", payload }));
   return out;
 }
@@ -191,7 +197,7 @@ function legal(action: Action): LegalAction {
 
 /**
  * Every legal action, in a deterministic order: plays (hand order, then target
- * order), then endTurn spends (by size, then ascending uids; optionalFirst
+ * order), answers (enemy order, then hand order), then endTurn spends (by size, then ascending uids; optionalFirst
  * false before true), or the answers to a pending choice (a scry's menu,
  * scry.ts scryMenu, of the many arrangements `step` takes; hand cards in
  * order, then doneChoosing), or the screen's actions. Empty only on the `over`
@@ -318,6 +324,8 @@ function keyText(a: Action): string {
   switch (a.t) {
     case "play":
       return `play:${a.card}${a.target === null ? "" : `:e${a.target}`}${a.how === undefined ? "" : `>${a.how}`}`;
+    case "answer":
+      return `answer:e${a.enemy}:${a.card ?? "gold"}`;
     case "endTurn":
       return `endTurn:${a.payload}`;
     case "scryPlace":
