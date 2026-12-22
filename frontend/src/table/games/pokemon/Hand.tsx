@@ -8,10 +8,10 @@ import { Back } from './signs';
 const ORDER: Record<Card['kind'], number> = { 'Pokémon': 0, Supporter: 1, Item: 2, Tool: 3, Stadium: 4, Energy: 5 };
 const STAGES = { Basic: 0, 'Stage 1': 1, 'Stage 2': 2 };
 
-interface Heap { id: string; n: number; ghost: boolean; card: Card | undefined }
+interface Heap { id: string; n: number; ghost: boolean; picked: boolean; card: Card | undefined }
 
 export function PokemonHand() {
-  const { zone, card, raised, hold, bind } = usePlay<PokemonBoard>();
+  const { zone, card, raised, hold, bind, board, table: { moves } } = usePlay<PokemonBoard>();
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, card: 0 });
   useLayoutEffect(() => {
@@ -31,30 +31,39 @@ export function PokemonHand() {
   const shown = zone('you.hand');
   const heaps = useMemo(() => {
     const by = new Map<string, Heap>();
+    const named = new Set(moves.flatMap((m) => (m.source === null ? m.targets : [m.source, ...m.targets]))); // of cards alike, a move names one
+    const chosen = new Set(board.ask?.picked);
     for (const s of shown) {
       const c = card(s.id);
-      const key = c?.name ? `${c.name}${s.ghost ? '+' : ''}` : s.id;
+      const picked = chosen.has(s.id);
+      const key = c?.name ? `${c.name}${s.ghost ? '+' : ''}${picked ? '*' : ''}` : s.id;
       const heap = by.get(key);
-      if (heap) heap.n += 1;
-      else by.set(key, { id: s.id, n: 1, ghost: s.ghost, card: c?.name ? c : undefined });
+      if (!heap) by.set(key, { id: s.id, n: 1, ghost: s.ghost, picked, card: c?.name ? c : undefined });
+      else {
+        heap.n += 1;
+        if (named.has(s.id) && !named.has(heap.id)) heap.id = s.id;
+      }
     }
     const rank = (h: Heap) => (h.card ? ORDER[h.card.kind] * 10 + (h.card.stage ? STAGES[h.card.stage] : 0) : 99);
     return [...by.values()].sort((a, b) => rank(a) - rank(b));
-  }, [shown, card]);
+  }, [shown, card, moves, board.ask]);
 
   const n = heaps.length;
   const step = n > 1 ? Math.min(size.card + 8, (size.width - size.card - 12) / (n - 1)) : 0;
+  const inside = Math.max(0, (size.width - size.card * 1.5) / 2); // one that is raised grows, and stays in the window
   return (
     <div ref={box} className="t-hand pk-hand" data-hand="" role="group" aria-label="Your hand">
       <span className="t-hand-gauge" aria-hidden />
       <span ref={bind('pk:hand:you')} className="pk-hand-mid" aria-hidden />
       {heaps.map((h, i) => {
         const off = i - (n - 1) / 2;
+        const up = raised === h.id || hold?.source === h.id;
+        const x = up ? Math.max(-inside, Math.min(inside, off * step)) : off * step;
         return (
           <Thing
-            key={h.id} id={h.id} ghost={h.ghost} className="t-hand-card" data-heap={h.n > 1 ? h.n : undefined}
+            key={h.id} id={h.id} ghost={h.ghost} className="t-hand-card" data-heap={h.n > 1 ? h.n : undefined} data-picked={h.picked ? '' : undefined}
             data-raised={raised === h.id && hold === null ? '' : undefined}
-            style={{ '--x': `${off * step}px`, '--turn': `${off * (n > 9 ? 0.5 : 0.9)}deg`, '--sink': `${off * off * (n > 9 ? 0.35 : 0.7)}px`, zIndex: i + 1 } as CSSProperties}
+            style={{ '--x': `${x}px`, '--turn': `${off * (n > 9 ? 0.5 : 0.9)}deg`, '--sink': `${off * off * (n > 9 ? 0.35 : 0.7)}px`, zIndex: i + 1 } as CSSProperties}
           >
             {h.card ? <Scan card={h.card} width={170} /> : <Back />}
             {h.n > 1 && <b className="pk-heap">×{h.n}</b>}

@@ -79,6 +79,8 @@ export interface Question {
   words: string;
   where: 'play' | 'hand' | 'deck' | 'discard' | 'energy' | 'words';
   options: string[];
+  /** Chosen already, by the answers before this one. */
+  picked: string[];
   source: string | null;
   option_words: string[] | null;
   may_stop: string | null;

@@ -15,24 +15,23 @@ const GROUPS: [string, (c: Card) => boolean][] = [
 function Spread({ ask, stop }: { ask: Question; stop?: Move }) {
   const { card } = usePlay<PokemonBoard>();
   const [aside, setAside] = useState(false);
-  const ids = useMemo(() => [...new Set([...ask.options, ...ask.looked_at])], [ask]);
+  const ids = useMemo(() => [...new Set([...ask.picked, ...ask.options, ...ask.looked_at])], [ask]);
   useEffect(() => setAside(false), [ask.source, ask.where]);
   const groups = GROUPS.map(([name, fits]) => [name, ids.filter((id) => card(id) && fits(card(id)!))] as const).filter(([, g]) => g.length);
   const from = ask.where === 'discard' ? 'Your discard pile' : ask.looked_at.length ? 'The top of your deck' : 'Your deck';
   return (
-    <div className="pk-spread" data-aside={aside ? '' : undefined}>
+    <div className="pk-spread" data-aside={aside ? '' : undefined} data-few={ids.length < 5 ? '' : undefined}>
       <div className="pk-spread-head">
-        <small>{from}</small>
-        <strong>{ask.words}</strong>
+        <span><small>{from}</small><strong>{ask.words}</strong></span>
         <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
         {stop && <MoveButton move={stop} className="t-main">{ask.may_stop}</MoveButton>}
       </div>
       {!aside && (
         <div className="pk-spread-cards">
           {groups.map(([name, g]) => (
-            <div key={name} className="pk-spread-group" style={{ flexGrow: g.length }}>
+            <div key={name} className="pk-spread-group">
               {g.map((id) => (
-                <Thing key={id} id={id} className="pk-spread-card" data-no={ask.options.includes(id) ? undefined : ''}><Scan card={card(id)!} width={200} /></Thing>
+                <Thing key={id} id={id} className="pk-spread-card" data-picked={ask.picked.includes(id) ? '' : undefined} data-no={ask.options.includes(id) || ask.picked.includes(id) ? undefined : ''}><Scan card={card(id)!} width={200} /></Thing>
               ))}
             </div>
           ))}

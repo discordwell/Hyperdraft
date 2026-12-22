@@ -164,7 +164,8 @@ class Pokemon(TableGame):
         if a.where in ("deck", "discard", "hand", "energy"):
             for o in a.options:
                 shown(o)
-        return {"words": a.prompt, "where": a.where, "options": list(a.options), "source": a.source or None,
+        picked = [shown(c) for c in a.data[0]] if a.then is C._pick_more and a.where != "play" else []
+        return {"words": a.prompt, "where": a.where, "options": list(a.options), "picked": picked, "source": a.source or None,
                 "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": [shown(c) for c in a.look]}
 
     @staticmethod
