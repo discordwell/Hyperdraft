@@ -60,7 +60,8 @@ import { PhoneSheet, PhoneStyle, box, listedWords, wordsIn } from "./parts.tsx";
 import { holdPress } from "./press.ts";
 import { TAP, lineH } from "./rect.tsx";
 import { sayFor, useSaid } from "./words.tsx";
-import { Due, Misses, clerksIn, cutOf, slipRed } from "../signs.tsx";
+import type { BarsThen } from "../signs.tsx";
+import { Due, Misses, NewBars, clerksIn, cutOf, slipRed } from "../signs.tsx";
 import { PhoneHeld, phoneDress } from "./views.tsx";
 import { phoneBar } from "./bar.tsx";
 import { OfferFan, offerTip } from "../offer.tsx";
@@ -93,6 +94,7 @@ export type PhoneFightBits = {
   readonly aimKeys: readonly { readonly key: ActionKey; readonly target: number | null }[];
   readonly freeAim: FreePlay | null;
   readonly preview: PlayPreview | null;
+  readonly barsThen: BarsThen;
   /** The things the card held misses whole, by uid. */
   readonly missed: readonly number[];
   /** The room, where it is one hand long, as the replay has it (table.tsx `roomNow`). */
@@ -271,6 +273,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           {b.cage.oneHand !== undefined && <Mores cage={b.cage} plays={b.heldPlays} feetOf={(uid) => l.stands.get(thingFigure(uid))?.feet ?? null} />}
           <OfferFan offer={b.cage.offer} preview={b.preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf: b.enemyOf, g: b.played }, on))} />
           <CagePlate cage={b.cage} box={l.plate} preview={b.preview} />
+          {!shutting && door !== "there" && b.barsThen.counted !== undefined && <NewBars n={b.barsThen.bars - b.barsThen.counted.bars} old={b.barsThen.counted.bars} who={b.barsThen.counted.by} faint={b.barsThen.then} cage={l.cage} u={0.8} />}
         </div>
       )}
       {b.things.map((e) => {

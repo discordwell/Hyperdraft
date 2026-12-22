@@ -31,7 +31,7 @@ export type SignsProps = {
   /** The same as the turn stands, so that what only the card held would bring is drawn as that. */
   readonly endsNow: readonly FoeSign[];
   /** The bars up and which of them count at the door (`CageView.counted`), the card held played or not; `then`: only the card held makes them so. */
-  readonly bars: Pick<CageView, "bars" | "counted"> & { readonly then: boolean };
+  readonly bars: BarsThen;
   /** His figure's box, and his Block now and as the turn would end. */
   readonly him: Rect;
   readonly block: { readonly now: number; readonly end: number };
@@ -264,8 +264,11 @@ function StepsOut(props: { readonly who: string; readonly faint: boolean; readon
   );
 }
 
+/** The bars up, and those that count at the door where not all do; `then` where the card held would make it so. */
+export type BarsThen = Pick<CageView, "bars" | "counted"> & { readonly then: boolean };
+
 /** The bars that went up too late to count at the door (mechanics/cage/foes/old_wing.ts), pale before the cage's own and under its price tag, with how many. */
-function NewBars(props: { readonly n: number; readonly old: number; readonly who: string; readonly faint: boolean; readonly cage: Rect; readonly u: number }) {
+export function NewBars(props: { readonly n: number; readonly old: number; readonly who: string; readonly faint: boolean; readonly cage: Rect; readonly u: number }) {
   const { n, old, who, faint, cage, u } = props;
   const rods = Math.min(5, n);
   const tip = { title: `${n} too new to count`, line: `Only the ${old} that stood before this turn hold ${who}. The rest count from tomorrow.` };
