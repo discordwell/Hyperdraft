@@ -109,10 +109,11 @@ function Once({ side }: { side: Side }) {
     ['stadium_played_this_turn', 'Play one Stadium', <FlagSign key="f" />],
     ['retreated_this_turn', 'Retreat once', <SwapSign key="s" />],
   ];
+  const no = (key: string) => board.turn === 1 && key === 'supporter_played_this_turn';
   return (
     <div className="pk-once" aria-label="Once this turn">
       {all.map(([key, words, sign]) => (
-        <span key={key} data-used={side[key] ? '' : undefined} data-uses={preview?.change(`you.${key}`) ? '' : undefined} title={side[key] ? `${words}: done` : words}>{sign}</span>
+        <span key={key} data-used={side[key] || no(key) ? '' : undefined} data-uses={preview?.change(`you.${key}`) ? '' : undefined} title={side[key] ? `${words}: done` : no(key) ? 'No Supporter on the very first turn' : words}>{sign}</span>
       ))}
     </div>
   );
