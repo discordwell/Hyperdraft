@@ -47,6 +47,7 @@ function marks(t, future) {
   }
   const falls = new Set(Object.values(t.sides).flatMap((q) => q.shot?.gone ?? []))
   for (const q of now.foes) foe(t, q, falls.has(q.id))
+  apart(t)
   for (const q of now.small) if (q.mine && q.kind === 'barge') t.tag(sc.flat(q.at), 6, q.hull, `keeps ${from(now.me, q.at)[1] < 0 ? 'port' : ''}`)
   for (const q of now.small) if (q.mine && q.hits) t.tag(sc.flat(q.at), 6, q.hits, 'keeps')
   runs(t, future)
@@ -88,6 +89,15 @@ function gun(t, g, struck, out) {
 function foe(t, q, falls) {
   const n = q.wait, breaks = q.rams, said = n === null ? (q.hides ? (breaks ? 'waits' : 'hides') : q.held ? 'held off' : '') : n === 0 ? 'now' : `in ${n}`
   t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks && n !== null ? 'hits ' : ''}${said}</span>` : ''}${q.carries ? `<em>${cards[q.carries].name}${q.carries === 'bombers' ? ` ${q.due === 1 ? 'now' : 'next turn'}` : ''}</em>` : q.last ? `<em>${WORDS.last[q.last]}</em>` : ''}`, `needs${falls ? ' falls' : ''}`)
+}
+/** Two marks that would lie on each other, as when one foe lies behind another astern: the later one goes a line down, or up. (On a phone "8 hits in 2" covered the "4 in 2" beside it, 2026-12-22.) */
+function apart(t) {
+  const put = []
+  for (const e of t.root.querySelectorAll('.tag.needs:not(.comes)')) {
+    const { left, right, top, height } = e.getBoundingClientRect(), hit = (d) => put.some((q) => q.left < right && left < q.right && Math.abs(q.top - top - d) < height), by = [0, 1, -1, 2, -2].map((k) => k * (height + 2)).find((d) => !hit(d)) ?? 0
+    if (by) e.style.marginTop = `${by}px`
+    put.push({ left, right, top: top + by })
+  }
 }
 /** Who comes at the end of this turn and of the next, where they will be. */
 function coming(t, future) {

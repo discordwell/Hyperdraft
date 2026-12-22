@@ -4,6 +4,7 @@ import * as T from 'three'
 import * as blows from '../pieces/blows.js'
 import * as hurt from '../pieces/hurt.js'
 import * as boats from '../pieces/boats.js'
+import { makeCards } from '../pieces/cards.js'
 import * as pieces from '../pieces/pieces.js'
 import { her as ship } from '../her/ships.js'
 import { LAG } from '../her/weight.js'
@@ -304,8 +305,9 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
     pieces.frame(cam, clock); boats.frame(cam, clock, on.get('me'), sea.feel); if (show) space.render(cam); return moved
   }
 
+  const cards = makeCards({ R, space, ship, her: () => on.get('me'), board: () => [B.group, marks] })
   return {
-    lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me') }) }, home,
+    cards, lend: (make) => { home(); guest = make({ R, cam, space, ship, her: on.get('me') }) }, home,
     /** The next time everybody is put where they belong, the picture stands there at once. */
     stands: () => { eye.new = !!(B?.open || B?.turns) },
     cast: (on) => { ship.cast?.(on); sea.water(on) }, lamps: (on) => ship.lamps?.(on), jolt, falls, sound: (name) => sound(name, on.get('me')), field, open, hold, lean, get aside() { return aside }, deck, resize, settle, arm, parts, run, tick, px, flat, poly, face, low, high, hear: (on) => { hear(on); ship.hear?.(on) }, UP, S, rim: (cells) => rim(g, cells), get g() { return g }, get size() { return size },

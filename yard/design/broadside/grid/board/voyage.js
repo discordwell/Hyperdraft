@@ -36,10 +36,10 @@ export function pages(rules, words) {
   const cards = words.cards ?? {}, parts = words.parts ?? {}, lights = words.hull ?? 'hull', all = legs(rules)
   const COUNT = ['None', 'One', 'Two', 'Three']
   /** n: how many come, said on the card. Under it stands `when` one wants it, if the toy says so. */
-  const face = (id, n = 0) => { const w = cards[id] ?? { name: id, text: '' }; return `<div class="card${w.text.length > 66 ? ' long' : ''}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${n ? `${COUNT[n] ?? n} of it` : esc(w.goes ?? '')}</footer></div>${n && w.when ? `<span class="when">${esc(w.when)}</span>` : ''}` }
+  const face = (id, n = 0) => { const w = cards[id] ?? { name: id, text: '' }; return `<div class="card${w.text.length > 66 ? ' long' : ''}" data-pic="${esc(w.pic ?? id)}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${w.cost != null ? `<b>${w.cost}</b>` : ''}</header><p>${esc(w.text)}</p><footer>${n ? `${COUNT[n] ?? n} of it` : esc(w.goes ?? '')}</footer></div>${n && w.when ? `<span class="when">${esc(w.when)}</span>` : ''}` }
   /** words.seat(id or null, the parts she has): a small drawing of her, with the place of that part and its guns lit. It stands in the fourth place, beside the three parts. */
   const seat = (id, v) => (words.seat ? words.seat(id, v.parts) : '')
-  const part = (id) => `<div class="card part"><header>${esc(parts[id]?.name ?? id)}</header><p>${esc(parts[id]?.text)}</p><footer>On her deck</footer></div>`
+  const part = (id) => `<div class="card part" data-pic="${esc(parts[id]?.pic ?? id)}"><header>${esc(parts[id]?.name ?? id)}</header><p>${esc(parts[id]?.text)}</p><footer>On her deck</footer></div>`
   const pick = (what, id, html, on) => `<button class="pick${on ? ' on' : ''}" data-pick="${what}:${id}">${html}</button>`
   /** The deck as it is, or as it will be with what is chosen: then what is new is marked. What a new card would do in it is for the player to see. */
   function deck(v, was = v.deck) {
