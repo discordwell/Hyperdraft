@@ -63,6 +63,7 @@ class Happening:
     by: Optional[str] = None  # "you", "foe", or None
     source: Optional[str] = None
     targets: tuple[str, ...] = ()
+    beats: tuple[dict[str, Any], ...] = ()  # what happened inside it, in order (``TableGame.beats``)
 
 
 class TableGame:

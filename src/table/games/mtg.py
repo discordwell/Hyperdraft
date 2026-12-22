@@ -31,7 +31,8 @@ drop, done, first | stop, hold. A ``pick`` names its option after the colon, as 
 creature as its source. Its target is the planeswalker or attacker it is put before; one sent at the player goes to the
 place ``front``, and one called back to ``home``.
 
-Steps the table adds inside a move: trigger (an ability has gone on the stack), resolve, attack, block, damage, turn.
+Steps the table adds inside a move: trigger (an ability has gone on the stack), resolve, attack, block, damage, turn. A
+``damage`` has a beat for each attacker: {kind: "blow", source, targets, blows: [[from, to, amount]]}, with what strikes back.
 """
 from __future__ import annotations
 
