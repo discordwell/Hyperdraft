@@ -859,7 +859,7 @@ export const terms: GameTerms = {
       short: "At 0 the run is over. A foe falls when its own is gone.",
       page: [
         `You start with ${eco.maxHp}. It isn't filled up between fights.`,
-        `You heal ${eco.healAfterCase.regular} after each fight, ${pct(eco.restHeal)} of your max health when you rest at a cove, all of it in a warm bed for ${BED} gold, and ${pct(eco.bossHealMissing.regular)} of what you have lost after a boss.`,
+        `You heal ${eco.healAfterCase.regular} after each fight, ${pct(eco.restHeal)} of your max health when you rest at a cove, all of it in a warm bed for ${BED.base} gold or more, and ${pct(eco.bossHealMissing.regular)} of what you have lost after a boss.`,
         ...each(RELICS.heals, (it, n) => `The ${it} heals ${n} more after every fight you win.`),
         `On Hard a fight heals ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard}, and a boss ${pct(eco.bossHealMissing.hard)} of what you have lost.`,
       ],
@@ -930,7 +930,7 @@ export const terms: GameTerms = {
       short: "A quiet stop. Rest to heal, pay for a warm bed, or upgrade a card.",
       page: [
         `Resting heals ${pct(eco.restHeal)} of your max health: ${MENDED} with ${eco.maxHp}.`,
-        `A warm bed costs ${BED} gold and heals you to full.`,
+        `A warm bed heals you to full. The first costs ${BED.base} gold, and each one after it ${BED.step} more.`,
         `Or make ${word(eco.studyUpgrades)} card better, for the rest of the run.`,
         "You do one of the three, then sail on.",
         "Your lantern stays as it is.",
@@ -1048,7 +1048,7 @@ export const terms: GameTerms = {
       id: "healing",
       title: "Healing",
       text: [
-        `Rest at a cove, and you heal ${pct(eco.restHeal)} of your max health, or pay ${BED} gold there and heal to full. You also heal ${eco.healAfterCase.regular} after each fight, but ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard} on Hard.`,
+        `Rest at a cove, and you heal ${pct(eco.restHeal)} of your max health, or pay ${BED.base} gold or more there and heal to full. You also heal ${eco.healAfterCase.regular} after each fight, but ${eco.healAfterCase.hard === 0 ? "nothing" : eco.healAfterCase.hard} on Hard.`,
         `After a boss you heal ${pct(eco.bossHealMissing.regular)} of the health you have lost, or ${pct(eco.bossHealMissing.hard)} on Hard.`,
         ...each(RELICS.heals, (it, n) => `The ${it} heals ${n} more after every fight you win.`),
       ].join("\n"),

@@ -522,14 +522,12 @@ describe("10. Happens twice", () => {
     expect(page(play(on, `play:${first}`, `play:${second}`)).block).toBe(18);
   });
 
-  it("doubles the card that lands on 1 with the Black Candle, and costs 3 health on any other ending", () => {
+  it("doubles the card that lands on 1 with the Black Candle, and draws one card fewer", () => {
     const s = fight(["fold", "fold", "stump", "fold", "fold", ...FILL], { relics: ["candle"] });
     const lit = play(s, "play:1", "play:2");
     expect(page(lit)).toMatchObject({ energy: 1, block: 18 });
     expect(page(play(lit, "play:4"))).toMatchObject({ energy: 0, block: 24 });
-    enc(s).player.block = 200;
-    expect(play(s, "endTurn:").run.hp).toBe(497);
-    expect(play(s, "play:1", "play:2", "endTurn:").run.hp).toBe(500);
+    expect(hand(fight([...FILL, ...FILL], { relics: ["candle"] }))).toHaveLength(4);
   });
 });
 

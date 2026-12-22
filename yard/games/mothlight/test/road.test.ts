@@ -268,12 +268,15 @@ it("sells a warm bed at a cove in place of its two choices, to someone hurt who 
   const keys = (at: GameState) => observe(game, at).legal.map(l => l.key);
   expect(keys(state)).toContain("mech:wick:bed");
   const slept = act(structuredClone(state), "mech:wick:bed");
-  expect([slept.run.hp, slept.run.gold]).toEqual([state.run.maxHp, state.run.gold - BED]);
+  expect([slept.run.hp, slept.run.gold]).toEqual([state.run.maxHp, state.run.gold - BED.base]);
   expect(lanternOf(slept.run).lit).toBe(lanternOf(state.run).lit);
   expect(keys(slept).every(key => key.startsWith("travel:"))).toBe(true);
   const at = (change: Partial<GameState["run"]>) => { const s = structuredClone(state); Object.assign(s.run, change); return s; };
-  expect(keys(at({ gold: BED - 1 }))).not.toContain("mech:wick:bed");
+  expect(keys(at({ gold: BED.base - 1 }))).not.toContain("mech:wick:bed");
   expect(keys(at({ hp: state.run.maxHp }))).not.toContain("mech:wick:bed");
+  const next = structuredClone(state);
+  next.run.mech = { ...next.run.mech, wick: slept.run.mech!["wick"]! };
+  expect(act(next, "mech:wick:bed").run.gold).toBe(state.run.gold - BED.base - BED.step);
   const warm = act(at({ relics: [relicId("moth_stone")] }), "mech:wick:bed");
   expect(lanternOf(warm.run).lit).toBe(lanternOf(state.run).lit + 3);
 });

@@ -38,11 +38,11 @@ const options = () => [""];
 export type Lantern = { readonly lit: number; readonly last: "lit" | "kept" | "out" | "dark" | "given" | null; readonly gave?: number; readonly road?: Road };
 
 /**
- * What the fight's page shows of it: the lights and what one more would give, the energy that counts as 1 (`ones`), what
- * a Black Candle takes on any other, and what the plays of this turn have left waiting.
+ * What the fight's page shows of it: the lights and what one more would give, the energy that counts as 1 (`ones`), and
+ * what the plays of this turn have left waiting.
  */
 export type WickView = {
-  readonly lit: number; readonly next: number; readonly played: number; readonly caught: number; readonly ones: readonly number[]; readonly candle: number;
+  readonly lit: number; readonly next: number; readonly played: number; readonly caught: number; readonly ones: readonly number[];
   readonly twice: number; readonly wave: number; readonly raft: number; readonly waves: number;
   /** The Flame a turn ended on such an energy gives. */
   readonly spark: number;
@@ -491,7 +491,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   },
   observe: (es, s): WickView => ({
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,
-    ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), candle: rules(es, "candle")[0] ?? 0, twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es), spark: tuned(es.game).spark, everyWin: litByEveryWin(es.game), beacon: beaconGives(es),
+    ones: [...new Set([1, ...rules(es, "asOne")])].sort((a, b) => a - b), twice: s.twice, wave: s.wave, raft: s.raft, waves: waves(es), spark: tuned(es.game).spark, everyWin: litByEveryWin(es.game), beacon: beaconGives(es),
     won: holds(es, "neverLit") || endsRun(es) ? null : lightsAfter(es, s, es.enc.player.energy),
   }),
   canPlay: (es, _s, card) => {
@@ -633,8 +633,6 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       drive(es);
       fireHook(es, { on: "turnEnd" });
       drive(es);
-      const [hurts] = rules(es, "candle");
-      if (hurts !== undefined && !spark) loseHp(es, PLAYER, hurts, { src: "relic", relic: relicId("moth_candle") });
     },
   },
   foes: {
