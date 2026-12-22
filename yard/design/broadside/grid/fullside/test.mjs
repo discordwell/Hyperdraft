@@ -72,10 +72,11 @@ test('on Hard a loaded gun stops 1 of a hit, on Regular the whole of it', () => 
   assert.deepEqual([cost('regular', null), cost('regular', 'shell'), cost('hard', null), cost('hard', 'shell'), cost('hard', 'breath')], [2, 0, 2, 1, 2])
 })
 
-test('the last one alone turns away, but not from astern and not while one hit could sink her', () => { // 22 December: one Freighter was left that could do nothing, and somebody waited two turns for it to come round
+test('the last one alone turns away, but not from astern and not while it could sink her within two turns', () => { // 22 December: one Freighter was left that could do nothing, and somebody waited two turns for it to come round
   const end = (kind, f, l, hull, late = []) => { const s = rules.start(1, 'quay', 'hard', 'first'), p = s.pieces[0]; s.pieces = [Object.assign(p, { kind, f, l, needs: 9, wait: 5, to: null })]; s.late = late; s.hull = hull; s.hand = []; const { state, events } = rules.step(s, 'end'); return [rules.over(state), events.some((e) => e.t === 'gone' && e.why === 'left')] }
   assert.deepEqual(end('breaker', 5, 0, 12), ['won', true]); assert.deepEqual(end('fireboat', 0, 4, 5), ['won', true])
-  assert.deepEqual(end('breaker', 5, 0, 6), [null, false]); assert.deepEqual(end('pilot', -5, 1, 12), [null, false])
+  assert.deepEqual(end('breaker', 0, 5, 5), [null, false]); assert.deepEqual(end('pilot', -5, 1, 12), [null, false])
+  assert.deepEqual(end('breaker', 0, 6, 5), ['won', true]); assert.deepEqual(end('breaker', 5, 0, 5), ['won', true]) // far out, or before her bow, which turns it off: somebody with one light left loaded for two turns against one like that
   assert.deepEqual(end('breaker', 5, 0, 12, [{ t: 9, kind: 'toll', f: 0, l: 4 }]), [null, false])
 })
 
