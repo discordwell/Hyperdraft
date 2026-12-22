@@ -110,12 +110,10 @@ export type WorkScratch = {
   readonly onHits: HitGives[][];
   /** The tier each block last fired at this Work, null for one that has not: what a standing rider's own size reads, and which edges fired. */
   readonly firedAt: (Tier | null)[];
-  /** 2026-12-22: what the cards that act after this Work do then, in the order they fired (Keld's Mark). */
-  readonly after: (() => void)[];
   /** Blocks the course gains after this Work (`widen`). */
   widen: number;
-  /** After this Work everything standing fires once more (`again`, Long Shift): the Work calls family `row`'s `again`. */
-  again: boolean;
+  /** The rounds more of everything standing, once this Work and what its cards do after it are done (`again`, Long Shift): the tiers higher of each. */
+  readonly again: number[];
   /** Things built this Work, in the order built. */
   readonly builtNow: Built[];
   /** The uids of the cards laid this Work. */
@@ -179,6 +177,12 @@ export type FireCtx = WorkCtx & {
   readonly fresh: boolean;
   /** `strike` with this card as the striker, its block and whether it is an edge filled in. */
   readonly hit: (foes: readonly FoeRef[], amount: (foe: FoeRef) => number, stoned?: boolean) => void;
+  /**
+   * "After this Work" (2026-12-22): `act` is done once the whole row has fired, the card on the face last of all. Every
+   * card's go left to right as they fired, one for each fire, and `x` keeps the tier this fire had; Long Shift's rounds come
+   * after them. A fight that ends in the Work does none of them.
+   */
+  readonly later: (act: () => void) => void;
 };
 
 /** A thing standing, as its rider sees the Work (`onHit`, `onFall`). */

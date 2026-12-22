@@ -170,7 +170,7 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "timesPer
     fire: (op, x) => {
       const self = x.self;
       if (self === null) return;
-      x.w.after.push(() => {
+      x.later(() => {
         if (!x.edges.some((edges, b) => b > x.end && edges > 0 && x.w.firedAt[b] !== null)) return;
         const n = stepsAt(op.n, x.s.tier);
         x.c.edgeUp = (x.c.edgeUp ?? 0) + n;
@@ -211,6 +211,6 @@ export const EDGE_OPS: Family<"liftEdges" | "tierKeep" | "edgesKeep" | "timesPer
       return `the next card is an edge this Work. It counts as ${n === 1 ? "one edge" : `${numberWord(n)} edges`} more, and gains ${tiersWord(n)}`;
     },
     worth: () => 0,
-    scales: () => [EDGES_SCALE],
+    scales: () => [],
   },
 };

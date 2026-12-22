@@ -235,7 +235,8 @@ describe("P-keepsakes: each point as the keepsakes held change its number", () =
     expect(atPoint("workStart", held(["echostone"], { block: 2, data: moveCard, port }))).toBe(2 * KEEP.echostone.tiers);
     expect(atPoint("workStart", held(["box"], { block: 2, data: moveCard, port }))).toBe(3 * KEEP.box.tiers);
     expect(atPoint("workStart", held(["bargain"], { block: -1, data: moveCard, n: 1 }))).toBe(1 + KEEP.bargain.tiers);
-    expect([edge, moveCard].map((data) => atPoint("workStart", held(["heavyhammer"], { block: 3, data })))).toEqual([KEEP.heavyhammer.tiers, 0]);
+    // 2026-12-22: an edge as the row counts it, a card drawn by Draw the Edge too.
+    expect([true, false].map((edge) => atPoint("workStart", held(["heavyhammer"], { block: 3, data: moveCard, edge })))).toEqual([KEEP.heavyhammer.tiers, 0]);
     expect(atPoint("workStart", held([], { block: 0, data: edge, n: 2, port }))).toBe(2);
   });
 

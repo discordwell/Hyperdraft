@@ -429,6 +429,30 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       expect(rings(f.work())).toBe(0);
     },
   },
+  "drawn-edge": {
+    says: "yes",
+    shows: "a Temper lifts a Drive Home after Draw the Edge and no other Drive Home; a Pick beside the drawn one hits harder than beside another Pick; laid again with no Draw the Edge, the Drive Home hits as it always did",
+    play: () => {
+      const deck: Card[] = ["temper", "drawedge", "drive", "pick", "pick"];
+      expect(dealt("temper@1 drive@2", deck)).toBe(dealt("drive@1", deck));
+      expect(dealt("temper@1 drawedge@2 drive@3", deck)).toBeGreaterThan(dealt("drawedge@1 drive@2", deck));
+      const beside = (row: string): number => dealt(row, deck) - dealt(row.replace("pick@2 ", ""), deck);
+      expect(beside("temper@1 pick@2 drawedge@3 drive@4")).toBeGreaterThan(beside("temper@1 pick@2 pick2@3"));
+      expect(fight(deck).work("drawedge@1 drive@2").work("drive@1").hurt()).toBe(dealt("drawedge@1 drive@2", deck) + dealt("drive@1", deck));
+    },
+  },
+  "honed-twice": {
+    says: "yes",
+    shows: "a Pick after Hone and Swing Through hits as it is and then a tier higher, and fires two tiers higher at the next Work; after two Hones it climbs two tiers each time",
+    play: () => {
+      const deck: Card[] = ["hone", "hone", "swing", "pick"];
+      const at = (tier: number): number => dealt("pick@1", [["pick", tier]]);
+      const f = fight(deck).work("hone@1 pick@2").work("swing@1 pick@2");
+      expect(f.hurt()).toBe(at(1) + at(2) + at(3));
+      expect(f.work("pick@1").hurt()).toBe(at(1) + at(2) + at(3) + at(4));
+      expect(fight(deck).work("hone@1 pick@2").work("hone2@1 pick@2").work("pick@1").hurt()).toBe(at(1) + at(2) + at(4));
+    },
+  },
   "dig-past-the-seam": {
     says: "no",
     shows: "a Mattock that digs more than 1 ore takes the 1 a seam holds, and 1 noise is heard; laid there again, it hits, and nothing more is heard",

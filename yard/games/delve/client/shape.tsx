@@ -289,7 +289,7 @@ export type CourseTurn = {
    * (`cost` is null: the game has no energy), so a card's face draws its width from here.
    */
   readonly widths: Readonly<Record<number, number>>;
-  /** What the row as laid fires, in the Work's order: laid cards and built things (course/forecast.ts `forecast`). */
+  /** What the row as laid fires, in the Work's order: laid cards and built things, then what any does after this Work (`Fire.after`; course/forecast.ts `forecast`). */
   readonly fires: readonly Fire[];
   /**
    * Each fire whose word for the next block, or for the blocks to its right, finds nothing there and does nothing: the
@@ -337,7 +337,8 @@ export type DelveView = {
   readonly inner: View;
   readonly row: readonly Laid[];
   /**
-   * The course's `fired` events folded so far in the Work being replayed: the k-th is `turn.fires[k - 1]` of the step's
+   * The course's events that begin a card's turn folded so far in the Work being replayed, a fire or what a card does
+   * after this Work (course/forecast.ts `startsFire`): the k-th is `turn.fires[k - 1]` of the step's
    * first page (the Work has no chance in it, so the forecast is what happens). 0 at rest: the Work's last event, the row
    * cleared, ends the count (engine.tsx `fold`).
    */

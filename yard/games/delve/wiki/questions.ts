@@ -20,7 +20,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "give-cracks",
       q: "How do I give a foe Cracks?",
-      a: "Lay a card whose words say a foe gains Cracks, such as Wedge. A card that doubles Cracks, or adds them only to a foe that has some, does nothing to a foe with none.",
+      a: "Lay a card whose words say a foe gains Cracks, such as Wedge. A card that adds them only to a foe that has some does nothing to a foe with none.",
       also: [
         "How do I put Cracks on an enemy?",
         "How do I get Cracks on a monster?",
@@ -29,7 +29,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "What cards give Cracks?",
         "Which cards put on Cracks?",
         "Why did my card not give any Cracks?",
-        "Why does doubling Cracks do nothing?",
       ],
     },
   ],
@@ -236,6 +235,30 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
         "Does a second Temper do anything?",
         "Can I use two Tempers at once?",
         "What happens if I have two Tempers?",
+      ],
+    },
+    {
+      id: "drawn-edge",
+      q: "Does Temper count a card I draw the edge on?",
+      a: "Yes. In that Work it is an edge for every card that counts or lifts edges, a Temper to its left too, and it counts as more than one. Lay it again without Draw the Edge and it is itself again.",
+      also: [
+        "Does Draw the Edge work with Temper?",
+        "Does Draw the Edge make a Cairn an edge?",
+        "Is a card after Draw the Edge an edge?",
+        "Does Anvil lift a card I draw the edge on?",
+        "Does Draw the Edge last?",
+      ],
+    },
+    {
+      id: "honed-twice",
+      q: "Does a honed card that fires twice gain two tiers?",
+      a: "Yes. It gains one after each time it fires, so the second is already a tier higher, and it keeps both for the rest of the fight. A second Hone on it gives it two each time.",
+      also: [
+        "How does Hone work with Swing Through?",
+        "Does Hone stack?",
+        "Does Hone last the whole fight?",
+        "Can I hone a card twice?",
+        "Does a honed Cairn keep getting better?",
       ],
     },
   ],

@@ -999,7 +999,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   it("break: Drive Home counting the fires before it (the rule before T3 round 3), caught by promise 25 behind two Picks", async () => {
     const m = await planted(
       ["  const builtNow: Built[] = [];\n", "  const builtNow: Built[] = [];\n  let fires = 0;\n"],
-      ["      fire(s, b, tier);\n", "      fire(s, b, tier);\n      fires++;\n"],
+      ["      fire(s, b, tier, k);\n", "      fire(s, b, tier, k);\n      fires++;\n"],
       [DRIVE, "const times = 1 + fires;"],
     );
     expect(() => promise25(m)).toThrow(/behind two Picks: expected/);
@@ -1032,7 +1032,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   it("break: Drive Home raised by Temper (an edge, as before T3 round 4), caught by promise 25 and promise 29", async () => {
-    const m = await planted(['(s.data.kind === "edge" ? edgeTiers(b) : 0)', '(s.data.kind !== "stands" ? edgeTiers(b) : 0)']);
+    const m = await planted(["(x.edges[b]! > 0 ? edgeTiers(b) : 0)", '(s.data.kind !== "stands" ? edgeTiers(b) : 0)']);
     expect(() => promise25(m)).toThrow(/Drive Home's tier beside Temper: expected/);
     expect(() => promise29(m, "fewer")).toThrow(/fewer: Drive Home is not lifted: expected/);
   });
@@ -1088,16 +1088,16 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   // Promise 29's and promise 12's breaks for Temper (16.3; T3 rounds 5 and 6; LN92 (4)).
-  // A4 r2 (LN456): the bar is read in one place, ops/edges.ts `countedEdge`, which work.ts calls as `counts`.
-  const COUNTS = "const counts = (l: LaidCard): boolean => countedEdge(x, l);";
+  // A4 r2 (LN456): the bar is read in one place, ops/edges.ts `countedEdges`.
+  const COUNTS = "return temperTiers(t, countedEdges(x, end), set);";
 
   it("break: a Temper that counts stone edges, caught by promise 29", async () => {
-    const m = await planted([COUNTS, 'const counts = (l: LaidCard): boolean => l.data.kind === "edge";']);
+    const m = await planted([COUNTS, "return temperTiers(t, x.edges.filter((edges, at) => at > end && edges > 0).length, set);"]);
     expect(() => promise29(m, "fewer")).toThrow(/a stone Pick and a stone Chisel count for nothing: expected/);
   });
 
   it("break: a Temper that counts Chisels at any tier (draft-4's), caught by promise 29", async () => {
-    const m = await planted([COUNTS, 'const counts = (l: LaidCard): boolean => countedEdge(x, l) || (l.data.kind === "edge" && l.data.ops.some((op) => op.op === "tier"));']);
+    const m = await planted([COUNTS, 'return temperTiers(t, countedEdges(x, end) + row.filter((l) => l.at > end && l.tier === r.starterTier && l.data.kind === "edge" && l.data.ops.some((op) => op.op === "tier")).length, set);']);
     expect(() => promise29(m, "fewer")).toThrow(/a stone Pick and a stone Chisel count for nothing: expected/);
   });
 

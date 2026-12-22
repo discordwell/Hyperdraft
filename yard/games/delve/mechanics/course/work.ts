@@ -39,7 +39,6 @@ import { countedEdges, edgesOn, honeAfter, keptTiers } from "./ops/edges.ts";
 import type { FireCtx, HitGives, Slot, StrikeOpts, WorkCtx, WorkScratch } from "./ops/family.ts";
 import { QUIET_POOL_PORT } from "./ops/family.ts";
 import { firePool, isPoolOp, liftHit, liftsHits, rideFall, rideHit, ridesFall } from "./ops/index.ts";
-import { againAfterWork, comeBack } from "./ops/row.ts";
 import { idleAt, magnitudeAt, sizeAt, stepsAt } from "./tiers.ts";
 
 /** Whether a built thing holds block `x`. A thing beside the course (`at` -1, `width` 0) holds none. */
@@ -136,8 +135,9 @@ type Fold = { readonly uid: number; readonly more: number; readonly who: Who; re
  * they were set. Then each laid card and each built thing fires in its block at its tier (its instance tier, raised
  * by what stands or fired to its left this Work, by Temper if it is an edge, and by the tuning's `litTier` against a lit
  * foe); a card that stands is built when the Work reaches it and fires as it is built; a card on the face digs in place
- * of its ops when its tier reaches the seam; used-up cards leave the fight; the Work stops when the fight ends. After
- * the Work, a thing built in it that goes beside the course moves there.
+ * of its ops when its tier reaches the seam; used-up cards leave the fight; the Work stops when the fight ends. Once the
+ * row has fired, each card that says "after this Work" does it (`FireCtx.later`), then Long Shift's rounds; then a thing
+ * built in it that goes beside the course moves there.
  */
 export const work: WorkFn = (c, row, port, r, up = 0) => {
   const t = r.t;
@@ -151,7 +151,9 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
   /** The cards laid this Work: a snap answers their hits, not what stood before it (rule course.snaps, T5 r3). */
   const laidNow = new Set(row.map((l) => l.uid));
   /** The Work's scratch as the pool's families read and write it (ops/family.ts `WorkScratch`). */
-  const w: WorkScratch = { gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<number | null>(len).fill(null), onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), after: [], widen: 0, again: false, builtNow, laidNow };
+  const w: WorkScratch = { gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), spread: new Array<boolean>(len).fill(false), lampAt: new Array<number | null>(len).fill(null), onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, again: [], builtNow, laidNow };
+  /** What each fire does after this Work, in the order they fired (ops/family.ts `FireCtx.later`). */
+  const later: { readonly at: number; readonly card: number; readonly tier: Tier; readonly times: number; readonly act: () => void }[] = [];
   /** The most a Temper that fired this Work lifts the edges by: a Temper that lifts no higher changes nothing. */
   let temperBest = 0;
 
@@ -434,8 +436,8 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     if ((rightWord && right.length === 0) || (isTemper(s.data) && !x.edges.some((edges, at) => at > end && edges > 0))) port.emit("alone", right.length, { card: s.uid, block: b });
   };
 
-  /** One fire of the slot in block `b` at `tier`; `b` is -1 for a thing beside the course. */
-  const fire = (s: Slot, b: number, tier: Tier): void => {
+  /** One fire of the slot in block `b` at `tier`, its `times`th this Work; `b` is -1 for a thing beside the course. */
+  const fire = (s: Slot, b: number, tier: Tier, times: number): void => {
     const end = b + s.width - 1;
     /** This fire as the pool's families see it (ops/family.ts `FireCtx`); a block after Cast the Light strikes every foe. */
     const at = (built: Built | null, fresh: boolean): FireCtx => ({
@@ -448,6 +450,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       self: built,
       fresh,
       hit: (foes, amount, stoned) => strike(s.uid, foes, amount, { stoned: stoned === true, block: b, edge: (x.edges[b] ?? 0) > 0 }),
+      later: (act) => void later.push({ at: b, card: s.uid, tier, times, act }),
     });
     // The face's dig (2.9) is family `dig`'s (ops/dig.ts, A3 r1), and a digger's `onFace` ops fire after it (S31: Plug
     // Drill's Cracks), as its ops would.
@@ -580,7 +583,7 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
     const s: Slot = { uid: thing.uid, card: thing.card, tier: thing.tier, width: 0, data: r.data(thing.card), laid: false, built: thing };
     const tier = thing.tier + up + keptTiers(x, s, -1);
     port.fired(-1, thing.uid, tier, 1);
-    fire(s, -1, tier);
+    fire(s, -1, tier, 1);
     honeAfter(x, s, -1);
   }
 
@@ -592,17 +595,24 @@ export const work: WorkFn = (c, row, port, r, up = 0) => {
       const tier = s.tier + gain[b]! + (x.edges[b]! > 0 ? edgeTiers(b) : 0) + keptTiers(x, s, b);
       port.fired(b, s.uid, tier, k);
       w.firedAt[b] = tier;
-      fire(s, b, tier);
+      fire(s, b, tier, k);
       honeAfter(x, s, b);
     }
     if (s.laid && s.data.usedUp === true) port.usedUp(s.uid);
-    if (s.laid && s.data.comesBack === true) comeBack(x, s.uid);
+    // 2026-12-22 (Keld's Heirloom): dug on the face or not, it comes back to the hand next turn.
+    if (s.laid && s.data.comesBack === true) later.push({ at: b, card: s.uid, tier: w.firedAt[b]!, times: 1, act: () => port.returnNext(s.uid) });
   }
   if (port.over()) return;
-  for (const act of w.after) act();
-  // A3 r1 S32: after a Work with Long Shift in it, everything standing fires once more (family `row`).
-  if (w.again) {
-    againAfterWork(x);
+  // "After this Work" (2026-12-22): the whole row has fired, the card on the face last. A card fired from here may add its own.
+  for (const l of later) {
+    port.acts(l.at, l.card, l.tier, l.times);
+    l.act();
+    if (port.over()) return;
+  }
+  // A3 r1 S32, Long Shift: everything standing fires once more, as one more Work of no row, for each of its fires.
+  for (const more of w.again) {
+    port.emit("again", c.built.length);
+    work(c, [], port, r, more);
     if (port.over()) return;
   }
 
@@ -650,6 +660,7 @@ export function tierAt(c: CourseState, card: LaidCard, r: WorkRules, before: rea
     fired: (_at, uid, t, times) => {
       if (uid === card.uid && times === 1) tier ??= t;
     },
+    acts: none,
     over: () => false,
     ...QUIET_POOL_PORT,
   };

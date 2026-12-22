@@ -597,7 +597,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["edges?"],
       short: "A tool that hits. The cards that lift edges lift every card whose words start with Edge.",
-      page: ["A card whose words start with Edge is an edge: a tool that hits.", "Temper, the Anvil and some other cards lift or repeat the edges to their right, and say so.", "Temper counts the edges to its right, one laid on the seam's face to dig among them."],
+      page: ["A card whose words start with Edge is an edge: a tool that hits.", "Temper, the Anvil and some other cards lift or repeat the edges to their right, and say so.", "Temper counts the edges to its right, one laid on the seam's face to dig among them.", "Draw the Edge makes the next card an edge for that Work alone, whatever it is."],
       rules: ["course.temper-row", "course.count"],
     }),
     row({

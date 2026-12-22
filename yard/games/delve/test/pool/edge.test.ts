@@ -141,8 +141,7 @@ describe("P-edge: the smith's cards", () => {
 
   it("Edge on Edge grows with the count Temper reads, in the measure's own word (scales.ts SCALES.edges); the rest grow with none", () => {
     expect(EDGE_OPS.timesPer.scales({ op: "timesPer", at: "next", count: "edges" })).toEqual([SCALES.edges]);
-    expect(EDGE_OPS.asEdge.scales({ op: "asEdge", at: "next", n: 1 })).toEqual([SCALES.edges]);
-    for (const op of ["liftEdges", "tierKeep", "edgesKeep"] as const) expect([op, EDGE_OPS[op].scales(undefined as never)]).toEqual([op, []]);
+    for (const op of ["liftEdges", "tierKeep", "edgesKeep", "asEdge"] as const) expect([op, EDGE_OPS[op].scales(undefined as never)]).toEqual([op, []]);
   });
 
   it("an inline smith op on a fake row: the Anvil's lift reaches only edges", () => {

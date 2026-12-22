@@ -209,8 +209,8 @@ describe("a count given for each tier (types.ts `Steps`)", () => {
 describe("the forge offers what a raise changes", () => {
   /** The cards whose words are the same a tier up, somewhere below roots-metal: the forge cannot raise them there. Each has its new number in another part of the 2026-12-22 round, which takes it off this list. */
   const NOT_YET: readonly KindKey[] = [
-    "grain", "hone", "temper", "foot", "counting", "gatepost", "rebuild", "staggered", "mark", "drawedge", "glowworm", "niche", "noon", "eyes", "featherplug",
-    "shatter", "runcrack", "gap", "aside", "wind", "getbehind", "salt", "peg", "sap", "clear", "counterweight",
+    "grain", "temper", "foot", "counting", "gatepost", "rebuild", "staggered", "glowworm", "niche", "noon", "eyes",
+    "gap", "aside", "wind", "getbehind", "salt", "clear", "counterweight",
     // LN80: Struck Lode stays as it is.
     "lode",
   ];

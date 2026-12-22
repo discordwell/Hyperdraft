@@ -4,9 +4,6 @@
 // P-roads's too (work.ts `strike`).
 //
 // What this family keeps beyond the contract's fields, and who reads it:
-//   - The after-Work step. Long Shift's second fire, the card Wheelbarrow sends back and the cards Set Aside keeps all
-//     happen once the Work is done. The Work calls `againAfterWork` when `WorkScratch.again` is set, so each of those ops
-//     sets it and notes what it wants in `AFTER`, keyed by the Work's scratch; Long Shift's fire is one of them.
 //   - `RowMarks` on the course's fight state (types.ts `CourseState` has no field for them yet): Sand the Blocks'
 //     `salted`, Get Behind the Wall's `reach` and Dig In's `guard`, each until the next turn starts. The course reads
 //     them where the foes act (index.ts `rime`, `beforeBlock`) and clears them as Wren's turn starts (`rowTurnStart`).
@@ -24,11 +21,10 @@ import { SCALES } from "../scales.ts";
 import { sizeAt, stepsAt } from "../tiers.ts";
 import { FOE_HP } from "../value.ts";
 import type { Reading } from "../value.ts";
-import { work } from "../work.ts";
 import type { Say } from "../words.ts";
 import { countWords } from "./counts.ts";
 import { is } from "./family.ts";
-import type { Family, FireCtx, OpHandler, PortSlice, WorkCtx, WorkScratch } from "./family.ts";
+import type { Family, FireCtx, OpHandler, PortSlice, WorkScratch } from "./family.ts";
 
 type RowOp = "again" | "acrossGap" | "drawNext" | "drawPer" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "guardStays" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk";
 
@@ -64,36 +60,13 @@ export const reachMeetsWalls = (c: CourseState): boolean => rowMarks(c).reach ==
 /** Wren's Guard stays as her next turn starts (Dig In): the chassis reads it once ask A3-guard-stays lands. */
 export const guardKept = (c: CourseState): boolean => rowMarks(c).guard === true;
 
-/** What one Work's row ops want done once it is over (`againAfterWork`): `again` holds the tiers higher of each fire more. */
-type After = { readonly again: number[]; readonly back: number[]; keep: number };
-
-/** By the Work's scratch: what its row ops want done once it is over. Gone with the Work. */
-const AFTER = new WeakMap<WorkScratch, After>();
-
-/** What this Work's row ops want once it is over; asking for it sets the scratch's `again`, so the Work calls the step. */
-function after(x: WorkCtx): After {
-  let a = AFTER.get(x.w);
-  if (a === undefined) {
-    a = { again: [], back: [], keep: 0 };
-    AFTER.set(x.w, a);
-  }
-  x.w.again = true;
-  return a;
-}
-
-/** The card goes back to the hand for next turn once this Work is over, once however often it is asked (Wheelbarrow; a card that `comesBack`). */
-export function comeBack(x: WorkCtx, uid: number): void {
-  const { back } = after(x);
-  if (!back.includes(uid)) back.push(uid);
-}
-
 /** By the Work's scratch, the foes each card's `hits` felled in it, by the card's uid, not yet paid for by `oreOnFall`. */
 const FELLED = new WeakMap<WorkScratch, Map<number, number>>();
 
 /**
  * By the course's fight state, the cards laid in the Work now ending, for the real port's `keep`, which reads the hand
- * and must leave the cards laid there (a laid move stays in the hand until the turn's end). Set just before the after-Work
- * step calls `keep`; the Work's `c` is the encounter's own course state (index.ts `turnEnd`).
+ * and must leave the cards laid there (a laid move stays in the hand until the turn's end). Set just before the call; the
+ * Work's `c` is the encounter's own course state (index.ts `turnEnd`).
  */
 const LAID = new WeakMap<object, ReadonlySet<number>>();
 
@@ -156,11 +129,11 @@ function thenWords(o: CourseOp, s: Say): string {
 export const ROW_OPS: Family<RowOp> = {
   // S32 Long Shift: after this Work everything standing fires once more, in the Work's own order (beside the course
   // first, then block by block), as one more Work of no row: a Cairn lifts what stands to its right, a wall mends, a spike
-  // grows and rings. Each fire of it is one more such Work, so a Swing Through before it gives two.
+  // grows and rings. Each fire of it is one more such Work, so a Swing Through before it gives two (work.ts fires them).
   again: op<"again">(
     { up: is.opt(is.whole) },
     (o, x) => {
-      after(x).again.push(stepsAt(o.up ?? 0, x.s.tier));
+      x.w.again.push(stepsAt(o.up ?? 0, x.s.tier));
     },
     (o, s) => {
       const up = s.n(o.up ?? 0);
@@ -224,7 +197,10 @@ export const ROW_OPS: Family<RowOp> = {
   keep: op<"keep">(
     { n: is.whole },
     (o, x) => {
-      after(x).keep += stepsAt(o.n, x.s.tier);
+      x.later(() => {
+        LAID.set(x.c, x.w.laidNow);
+        x.port.keep(stepsAt(o.n, x.s.tier));
+      });
     },
     (o, s) => `after this Work, the first ${s.n(o.n) === 1 ? "card left in your hand stays" : `${s.n(o.n)} cards left in your hand stay`} there for next turn`,
   ),
@@ -238,7 +214,7 @@ export const ROW_OPS: Family<RowOp> = {
       const [b] = x.reach("next", x.end);
       const s = b === undefined ? null : (x.slots[b] ?? null);
       if (s === null || !s.laid || s.data.kind === "stands" || s.data.kind === "spike" || s.data.usedUp === true) return;
-      comeBack(x, s.uid);
+      x.later(() => x.port.returnNext(s.uid));
     },
     () => "after this Work, the next card comes back to your hand next turn instead of going to your discard pile",
   ),
@@ -369,27 +345,6 @@ export const ROW_OPS: Family<RowOp> = {
     () => "every Rubble in your hand leaves the fight, and you draw that many more cards next turn",
   ),
 };
-
-/**
- * Once the Work is over, when a row op asked for it (`WorkScratch.again`; work.ts calls it): Long Shift's second fire of
- * everything standing, once for each of its fires, then the cards Wheelbarrow sends back, then the cards Set Aside keeps.
- */
-export function againAfterWork(x: WorkCtx): void {
-  const a = AFTER.get(x.w);
-  if (a === undefined) return;
-  AFTER.delete(x.w);
-  for (const up of a.again) {
-    if (x.port.over()) return;
-    x.port.emit("again", x.c.built.length);
-    work(x.c, [], x.port, x.r, up);
-  }
-  if (x.port.over()) return;
-  for (const card of a.back) x.port.returnNext(card);
-  if (a.keep > 0) {
-    LAID.set(x.c, new Set([...x.w.laidNow, ...a.back]));
-    x.port.keep(a.keep);
-  }
-}
 
 // ---- the real port ----------------------------------------------------------------------------------------------------
 

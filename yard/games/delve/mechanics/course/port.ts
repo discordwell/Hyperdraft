@@ -10,12 +10,19 @@ import { atPoint } from "./keepsakes.ts";
 import { namesIn } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
 import { courseTuning } from "./tuning.ts";
-import { edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
+import { actText, edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
 
 /** A card by its name, as the Work's lines say it ("Drive Home"). */
 export function cardName(es: EncSim, card: number): string {
   const id = es.run.deck[card as CardUid]?.card;
   return id === undefined ? `card #${card}` : (es.game.content.cards[id]?.name ?? id);
+}
+
+/** Whether a card's numbers come from its tier, so its lines say the tier. */
+function byTier(es: EncSim, card: number): boolean {
+  const id = es.run.deck[card as CardUid]?.card;
+  const data = id === undefined ? null : cardData(es.game, id);
+  return data !== null && tiered(data, courseTuning(es.game));
 }
 
 /** A foe by the one name it keeps through the fight, as the log, its plate and its hover name it (names.ts). */
@@ -64,12 +71,13 @@ function leaveHand(es: EncSim, card: number): void {
 
 /**
  * What a watcher of the turn's end sees as it is made (forecast.ts `preview`, the one function the damage preview and
- * the fight share; A4 r2, LN446, LN457): each fire the Work makes, and each hit a card makes, the hit dealt inside
+ * the fight share; A4 r2, LN446, LN457): each fire the Work makes, each card's turn after it, and each hit a card makes, dealt inside
  * `deal`, so the watcher credits the hit core says to the card that made it. The real port reports to it only while
  * `watchingWork` runs; the fight itself is never watched.
  */
 export type WorkWatch = {
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
+  readonly acts: (at: number, card: number, tier: number, times: number) => void;
   readonly hitting: (card: number, foe: number, deal: () => void) => void;
 };
 
@@ -147,12 +155,14 @@ export function coursePort(es: EncSim): WorkPort {
         "fired",
         tier,
         () => {
-          const inst = es.run.deck[card as CardUid];
-          const data = inst === undefined ? null : cardData(es.game, inst.card);
-          return fireText(cardName(es, card), at, tier, times, inst?.tier ?? tier, data !== null && tiered(data, courseTuning(es.game)));
+          return fireText(cardName(es, card), at, tier, times, es.run.deck[card as CardUid]?.tier ?? tier, byTier(es, card));
         },
         { card: card as CardUid, block: at },
       );
+    },
+    acts: (at, card, tier, times) => {
+      watch?.acts(at, card, tier, times);
+      emitMech(es, COURSE, "acted", tier, () => actText(cardName(es, card), at, tier, byTier(es, card)), { card: card as CardUid, block: at });
     },
     over: () => es.enc.outcome !== null,
     // A3 r1 S38: what fells a foe now, its health and its Guard (a hit's overflow carries what passes it).

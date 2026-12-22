@@ -59,9 +59,9 @@ describe("the skeleton itself: the decided pool, whole and consistent", () => {
   // A3 r2 (bold R2): the Anvil, an uncommon, makes 101. A4 r2 (2026-12-18, LN452): a starter of Cracks at each rarity, 104.
   // A4 r3 (2026-12-19, LN465): Spalling Hammer, a common, 105. (LN467) Wedge Cairn, an uncommon bridge, 106.
   // 2026-12-22: three uncommons made common (Heaped Cairn, Hammer, Wedge Cairn) and six rares uncommon, now that a raise adds to every card.
-  it("holds the plan's counts: 106 reward cards (44 common, 46 uncommon, 16 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {
+  it("holds the plan's counts: 106 reward cards (45 common, 45 uncommon, 16 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {
     const by = (r: string) => REWARDS.filter(([, c]) => c.rarity === r).length;
-    expect([REWARDS.length, by("common"), by("uncommon"), by("rare")]).toEqual([plan.counts["cards"], 44, 46, 16]);
+    expect([REWARDS.length, by("common"), by("uncommon"), by("rare")]).toEqual([plan.counts["cards"], 45, 45, 16]);
     expect(CARDS.length - REWARDS.length - TRADER.length).toBe(6);
     expect(TRADER.length).toBe(plan.counts["traderCards"]);
     expect(Object.keys(KEEPSAKE_POOL)).toHaveLength(plan.counts["relics"]!);
@@ -216,7 +216,7 @@ describe("every card has a rarity and an archetype tag, and every written card i
 describe("every status has a card that applies it", () => {
   /** The statuses a card's data puts on, by the word its ops name. */
   const applies = (d: CourseCardData): StatusWord[] => [
-    ...opsOf(d).flatMap((op) => (op.op === "status" || op.op === "statusPer" || op.op === "statusOnHits" || op.op === "copyStatus" || op.op === "carryStatus" ? [op.status] : [])),
+    ...opsOf(d).flatMap((op) => (op.op === "status" || op.op === "statusPer" || op.op === "statusOnHits" || op.op === "statusByNext" || op.op === "copyStatus" || op.op === "carryStatus" ? [op.status] : [])),
     ...(d.wall?.bites === undefined ? [] : [d.wall.bites.status]),
   ];
 

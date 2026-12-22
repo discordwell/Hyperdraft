@@ -10,6 +10,7 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { RAVENOUS, RISE } from "../content/statuses.ts";
+import { startsFire } from "../mechanics/course/forecast.ts";
 import type { CourseEvent, NoiseEvent } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import type { BedId } from "./beds.ts";
@@ -124,8 +125,9 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   shied: "course.shied",
   beside: "course.beside",
   stoned: "course.stoned",
-  // A fire is heard by the tier it fired at: `fireSound`.
+  // A fire, and what a card does after this Work, is heard by the tier it fired at: `fireSound`.
   fired: null,
+  acted: null,
   nothing: "course.nothing",
   alone: "course.nothing",
   unfired: null,
@@ -190,7 +192,7 @@ export function soundOf(e: GameEvent): DelveSound | null {
     case "status":
       return e.delta > 0 ? statusSound(e.status) : null;
     case "mech":
-      if (e.by === COURSE) return e.ev === "fired" ? fireSound(e.n) : (COURSE_SOUND[e.ev as CourseEvent] ?? null);
+      if (e.by === COURSE) return startsFire(e.ev) ? fireSound(e.n) : (COURSE_SOUND[e.ev as CourseEvent] ?? null);
       if (e.by === NOISE) return NOISE_SOUND[e.ev as NoiseEvent] ?? null;
       return null;
     case "arrived":
