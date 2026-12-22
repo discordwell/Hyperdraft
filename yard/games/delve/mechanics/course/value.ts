@@ -460,7 +460,7 @@ const readsLights = (cd: CourseCardData): boolean => cd.ops.some((o) => o.op ===
 const burstOp = (cd: CourseCardData | null) => cd?.ops.find((o): o is Extract<CourseOp, { readonly op: "hitPer" }> => o.op === "hitPer" && o.count === "oreBeyond");
 
 /** The ops that take a foe's health. */
-export const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "stone", "oreHits", "cairnfall"]);
+export const HITS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "topple", "robWall", "stone", "oreHits", "cairnfall"]);
 
 /** Whether the card of deck uid `uid` takes a foe's health when it fires (a Pick, Drive Home), so a tier it keeps lifts a hit. */
 function hitsAFoe(es: EncSim, uid: string, data: (card: string) => CourseCardData): boolean {

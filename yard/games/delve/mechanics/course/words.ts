@@ -247,7 +247,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
   // Crust of Bread (2026-12-22): the hit is for all the foes' last turn took, her walls' part too, so that a turn she sat out behind them pays.
   if (op.op === "hitPer" && op.count === "lost" && op.per === 1 && before.op === "mend") return `, and hit ${whoObject(op.who)} for what it took from you and your walls`;
   if (op.op === "exhaustJunk" && before.op === "hitPer" && before.count === "hand") return ". Every Rubble among them leaves the fight";
-  if (op.op === "guard" && (before.op === "guardPer" || before.op === "guardFrom")) return `, and ${say.n(op.size)} more`;
+  if (op.op === "guard" && before.op === "guardPer") return `, and ${say.n(op.size)} more`;
   if (op.op === "status" && before.op === "statusPer" && op.who === before.who && op.status === before.status) return `, and ${say.n(op.stacks)} more`;
   return null;
 }
@@ -551,6 +551,8 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `A flat wall stands again with health ${n}.`;
     case "mended":
       return `A wall mends ${n}.`;
+    case "robbed":
+      return `A wall loses ${n}.`;
     case "toppled":
       return n === 1 ? "A wall is thrown down." : `${n} walls are thrown down.`;
     case "cleared":
@@ -701,6 +703,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card}${at} stands again with health ${n}.`;
     case "mended":
       return `${card}${at} mends ${n}.`;
+    case "robbed":
+      return `${card}${at} loses ${n}.`;
     case "toppled":
       return `${card} throws down ${n === 1 ? "a wall" : `${n} walls`}.`;
     // A3 r1's events, named.

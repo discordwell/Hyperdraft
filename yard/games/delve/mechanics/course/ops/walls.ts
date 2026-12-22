@@ -59,7 +59,7 @@ const wallsRight = (thing: Built, r: Reading): Built[] => r.c.built.filter((w) =
 /** What a Gatepost does for its walls besides their health (2026-12-22): words.ts joins it to the health before it. */
 export const UNBATTERED = "meet every hit: none batters them or reaches past them";
 
-export const WALL_OPS: Family<"mendWalls" | "guardFrom" | "unbatter" | "hitBack" | "rebuild" | "stagger"> = {
+export const WALL_OPS: Family<"mendWalls" | "robWall" | "unbatter" | "hitBack" | "rebuild" | "stagger"> = {
   // S17: Raise a Course and Walling Hammer (all, now), Gatepost (right, at every Work).
   mendWalls: {
     part: "P-mason",
@@ -80,16 +80,23 @@ export const WALL_OPS: Family<"mendWalls" | "guardFrom" | "unbatter" | "hitBack"
     },
     scales: () => [WALLS_SCALE],
   },
-  // S18: Behind the Wall.
-  guardFrom: {
+  // S18: Rob the Wall (2026-12-22; it gave Guard for the wall's health, and a deck of walls lived and felled nothing).
+  // The stones come off the wall before they land, so what a foe answers the hit with meets the wall it left.
+  robWall: {
     part: "P-mason",
-    fields: { what: is.word("frontWall") },
-    fire: (_op, x) => {
-      const front = frontWall(x.c, x.r.data);
-      if (front !== null) x.port.guard(front.health);
+    fields: { who: is.word("front"), size: is.size },
+    fire: (op, x) => {
+      const wall = frontWall(x.c, x.r.data);
+      const own = sizeAt(x.r.t, op.size, x.tier);
+      if (wall === null) return x.hit(x.foes(op.who), () => own);
+      const hits = own + wall.health;
+      const lost = Math.floor(wall.health / 2);
+      wall.health -= lost;
+      if (lost > 0) x.port.emit("robbed", lost, { card: wall.uid, block: wall.at });
+      x.hit(x.foes(op.who), () => hits);
     },
-    words: () => "Guard equal to the health of the wall nearest the foes",
-    // A move: what it guards is in the leaf's HP after the foes' turn.
+    words: (op, s) => `hit the front foe for ${s.n(op.size)} and the health of the wall nearest the foes. That wall loses half its health`,
+    // A move: its hit and what the wall has left are in the state the leaf reads.
     worth: () => 0,
     scales: () => [],
   },

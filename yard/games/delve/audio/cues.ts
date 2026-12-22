@@ -124,6 +124,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   broke: "course.broke",
   stood: "course.stood",
   mended: "course.mended",
+  robbed: "course.walled",
   toppled: "course.toppled",
   cleared: "course.cleared",
   widened: "course.widened",
