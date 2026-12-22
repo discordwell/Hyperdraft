@@ -51,7 +51,7 @@ const SHEET = { w: 1152, h: 630 } as const;
 /** The planks' top, where a load stands. */
 const DECK = 396;
 /** The wheels' row and radius, and their middles (rail/gear.ts turns them, as gear-cuts.ts has them for a painted one). */
-export const DRAWN_TRUCKS: readonly number[] = [580, 40, 159, 292, 393, 761, 862, 991];
+const DRAWN_TRUCKS: readonly number[] = [580, 40, 159, 292, 393, 761, 862, 991];
 
 const wheel = (x: number): string => solid(ring(x, 580, 37), DRAW.steel, 6) + flat(ring(x, 580, 24), DRAW.iron, 4) + rivet(x, 580, 10);
 
@@ -255,10 +255,10 @@ const LOADS: Readonly<Record<string, () => Load>> = {
 // ---- the Slag Ladle -------------------------------------------------------------------------------------------------
 
 const LADLE = { w: 1000, h: 800 } as const;
-/** Its four wheels, as `DRAWN_TRUCKS`. */
-export const LADLE_TRUCKS: readonly number[] = [736, 56, 300, 436, 664, 800];
+/** Its wheels' row, radius and middles, as `DRAWN_TRUCKS`. */
+const LADLE_TRUCKS: readonly number[] = [736, 56, 200, 336, 564, 700];
 
-/** A pot of white-hot slag hung between two uprights on a low chassis, its lip toward the train. */
+/** A pot of white-hot slag hung between two uprights on a low chassis, drawn with its lip to the left. */
 function slagLadle(pose: string): string {
   const pot = [
     // the handle, and the lip drawn out toward the train
@@ -274,13 +274,13 @@ function slagLadle(pose: string): string {
   const hung = moved(turned((pose === "hit" ? licks(1.3) : licks(1)) + pot, a, 552, 356), dx, 0);
   const upright = (x: number): string => solid(`M${x - 34} 640L${x - 24} 326Q${x} 292 ${x + 24} 326L${x + 34} 640Z`, S, 8);
   const chassis = solid(slab(196, 626, 716, 62, 12), I, 8) + bare("M224 656H884", DRAW.devil, 8) + solid(slab(150, 640, 60, 38, 10), I, 6) + solid(slab(898, 640, 60, 38, 10), I, 6) + [240, 868].map((x) => rivet(x, 656, 11)).join("");
-  const wheels = LADLE_TRUCKS.slice(2).map((x) => solid(ring(x, 736, 54), S, 7) + flat(ring(x, 736, 36), I, 5) + rivet(x, 736, 14)).join("");
+  const wheels = LADLE_TRUCKS.slice(2).map((at) => LADLE.w - at).map((x) => solid(ring(x, 736, 54), S, 7) + flat(ring(x, 736, 36), I, 5) + rivet(x, 736, 14)).join("");
   // it pours short of the rail, so its wheels stay the lowest thing on it
   const pour = pose !== "attack" ? "" : flat("M118 342Q58 356 50 440L34 742Q88 772 132 740L122 470Q126 420 196 392Z", DRAW.lamp, 8) + bare("M104 372Q80 392 82 450L80 716", DRAW.white, 20) + flame(52, 760, 64, 100, -0.05) + flame(136, 762, 76, 120, 0.1);
   const splash = pose !== "hit" ? "" : [[196, 96, 20], [282, 46, 14], [150, 160, 13], [360, 82, 12]].map(([x, y, r]) => flat(ring(x!, y!, r!), DRAW.lamp, 6)).join("");
   return upright(552 - 236) + upright(552 + 236) + hung + solid(ring(552 + dx - 250, 352, 32), S, 7) + solid(ring(552 + dx + 250, 352, 32), S, 7) + chassis + wheels + pour + splash;
 }
-const LADLE_BOX: Readonly<Record<string, Box>> = { idle: [92, 108, 958, 794], attack: [2, 60, 958, 794], hit: [92, 30, 958, 794] };
+const LADLE_BOX: Readonly<Record<string, Box>> = { idle: [42, 108, 908, 794], attack: [42, 60, 998, 794], hit: [42, 30, 908, 794] };
 
 // ---- what art.tsx asks ----------------------------------------------------------------------------------------------
 
@@ -308,14 +308,14 @@ export function drawnSheet(id: string, pose: string): DrawnSheet | null {
   return Object.hasOwn(FOES, id) ? { ...LADLE, box: LADLE_BOX[pose] ?? LADLE_BOX["idle"]! } : null;
 }
 
-/** A figure's drawing in a pose. */
+/** A figure's drawing in a pose. The Slag Ladle comes on ahead of the train and pours back at it, so it is turned to the right. */
 export function drawnFigure(id: string, pose: string): string | null {
   const kind = kindOf(id);
   if (kind !== null) {
     const l = load(kind);
     return page(SHEET.w, SHEET.h, 0.5, flatcar(PAINT[l.paint], l.name) + l[pose === "attack" ? "attack" : "idle"]);
   }
-  return Object.hasOwn(FOES, id) ? page(LADLE.w, LADLE.h, 1, slagLadle(pose)) : null;
+  return Object.hasOwn(FOES, id) ? page(LADLE.w, LADLE.h, 1, `<g transform="translate(${LADLE.w} 0) scale(-1 1)">${slagLadle(pose)}</g>`) : null;
 }
 
 /** A card's picture: its load at work, close to, on the act's first night, with the speed of the line behind it. 2 to 1. */
