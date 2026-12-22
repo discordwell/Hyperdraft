@@ -41,7 +41,7 @@ import { git, gitTry } from "../../../harness/run/lanes.ts";
 import { keptBuild, treeBuild } from "../../../harness/run/build-cache.ts";
 import { wilson } from "../../../harness/jobs/common.ts";
 import { capacity } from "../../lock/src/index.ts";
-import { Held, holdFile } from "../src/hold-file.ts";
+import { HELD, holdFile } from "../src/hold-file.ts";
 import type { Ask, Laid, Start } from "../src/kit-play.ts";
 import type { KitRow } from "../src/kit-row.ts";
 import { readRows, runKey } from "../src/kit-row.ts";
@@ -232,7 +232,8 @@ async function play(a: Args): Promise<void> {
   const starts = await startsOf(a, game, build, pack);
   const kit = kitHash();
   mkdirSync(dirname(out), { recursive: true });
-  holdFile(out);
+  const held = holdFile(out);
+  if (held !== null) throw new Say(`${out} ${HELD} (process ${held.heldBy})`);
 
   const keyOf = (s: Start): string => runKey({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, start: s.log?.id });
   const before = existsSync(out) ? readFileSync(out, "utf8") : "";
@@ -344,7 +345,7 @@ try {
   else if (a["check"] === true) await check(a);
   else await play(a);
 } catch (e) {
-  if (!(e instanceof Say || e instanceof Held || e instanceof CannotPlay || e instanceof WorkersDied)) throw e;
+  if (!(e instanceof Say || e instanceof CannotPlay || e instanceof WorkersDied)) throw e;
   console.error(e instanceof CannotPlay ? `this build cannot play it: ${e.message}` : e instanceof WorkersDied ? `${e.message}. The machine may be short of memory: run the command again, with fewer --workers.` : e.message);
   process.exitCode = 1;
 }

@@ -10,6 +10,8 @@ import { voiceOf } from "../text/grammar.ts";
 export const reward: OpModule<"reward"> = {
   execute(op, _ctx, es) {
     const grant = op.grant;
+    // A case that closed for nothing gives nothing, whatever its close says.
+    if (es.enc.unpaid === true) return;
     if (grant.grant !== "gold") {
       es.enc.bonusRewards.push(grant);
       return;
