@@ -176,13 +176,13 @@ function choiceFrames(g: Game, push: (id: string, s: GameState) => void) {
     if (!result) throw new Error(`Mothlight frame could not take ${key}`);
     return result;
   };
-  /** The first fight, drawing `cards` in this order. */
+  /** The first fight, drawing `cards` in this order, with no lantern to change the count. */
   const fightWith = (cards: readonly string[]) => {
     const state = play(newRun(g, {
       seed: seed(1), difficulty: "hard",
       deck: cards.map(key => ({ card: cardKey(key), upgraded: false })),
       forced: { [shuffle]: { forced: "order", uids: cards.map((_, i) => cardUid(i + 1)) } },
-    }), "takeRelic:moth_flint");
+    }), "leaveRelic");
     startEncounter({ game: g, state, log: createLog(false) }, { caseId: coldOpen, soured: false, street: null });
     return state;
   };
